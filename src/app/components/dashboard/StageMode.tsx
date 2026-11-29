@@ -372,6 +372,11 @@ export const StageMode: React.FC<StageModeProps> = ({
     return { written, order, words: arrangementWords(order ?? written.map((_, i) => i), written) };
   }, [live?.v2, live?.canReorder, followSong]);
   const follow = useFollowTempo({ playhead: live?.playhead, song: followSong, isLeader: !!live?.isLeader, click, chords: !!live?.v2 });
+  // Live v2 (part T): the click ticks on the playhead's bars, so it follows a track whose tempo changes.
+  const clickFollow = useMemo(
+    () => (live?.v2 && follow.ctx ? { timeline: follow.ctx.timeline, playhead: live.playhead?.state, offset: live.playhead?.offset ?? 0 } : null),
+    [live?.v2, follow.ctx, live?.playhead?.state, live?.playhead?.offset],
+  );
   // Count-in (plan §6): the leader's button by the click, the countdown on every phone.
   const [countStyle, setCountStyle, countStyleFailed] = useBandCountInStyle(bandId);
   const regiaPlaying = (!!regia?.on && regia.status === 'playing') || !!regia?.nowPlaying?.state.playing;
@@ -1508,7 +1513,7 @@ export const StageMode: React.FC<StageModeProps> = ({
         )}
       </div>
       {showClick && clickState && click && !(songOnly && !laptop) && (
-        <StageClickFrame state={clickState} offset={click.offset} accent={accentColor} onDone={clickUi.onDone} />
+        <StageClickFrame state={clickState} offset={click.offset} accent={accentColor} onDone={clickUi.onDone} follow={clickFollow} />
       )}
       {songOnly && !laptop && lyricsSong && (
         <VoiceAssignmentScope songId={lyricsSong.songId} setlistSongId={rehearsal ? undefined : lyricsSong.id} songTitle={lyricsSong.title} lyrics={lyricsContent.lyrics} songParts={lyricsSong.vocalParts} setlistParts={lyricsSong.setlistVocalParts}>
@@ -1546,7 +1551,7 @@ export const StageMode: React.FC<StageModeProps> = ({
           }
           clickFrame={
             showClick && clickState && click ? (
-              <StageClickFrame state={clickState} offset={click.offset} accent={accentColor} onDone={clickUi.onDone} />
+              <StageClickFrame state={clickState} offset={click.offset} accent={accentColor} onDone={clickUi.onDone} follow={clickFollow} />
             ) : undefined
           }
         />

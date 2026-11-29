@@ -175,7 +175,8 @@ export function useCountInUi(opts: {
       countIn.set(plan.countIn);
       playhead?.set(plan.playhead);
       const clickRunning = !!click?.state?.on && click.mine && (click.state.songId == null || click.state.songId === song.id);
-      if (clickRunning) click!.setOn(true, { ...clickForSong(song.bpm, meter), startAt: plan.countIn.startAt });
+      // At bar 1's tempo, as the count (part T); from bar 1 on the click follows the playhead (clickBeatAt).
+      if (clickRunning) click!.setOn(true, { ...clickForSong(firstBarBpm(song, { marks: true }) ?? song.bpm, meter), startAt: plan.countIn.startAt });
       return;
     }
     const next = startCountIn({

@@ -1,6 +1,6 @@
 import React from 'react';
 import { Capacitor } from '@capacitor/core';
-import { beatAt, clickForSong, type ClickState } from '@/lib/stageClick';
+import { clickBeatAt, clickForSong, type ClickFollow, type ClickState } from '@/lib/stageClick';
 import { songMeter } from '@/lib/meter';
 import { haptic } from '@/lib/haptics';
 import { cn } from '@/app/components/ui/utils';
@@ -23,16 +23,20 @@ const prefersReducedMotion = () => typeof window !== 'undefined' && !!window.mat
  * usable underneath. Drawn with requestAnimationFrame straight on the
  * element, so React doesn't re-render 60 times a second.
  */
-export const StageClickFrame: React.FC<{ state: ClickState; offset: number; accent: string; onDone?: () => void; zIndex?: number }> = ({
-  state,
-  offset,
-  accent,
-  onDone,
-  zIndex = 60,
-}) => {
+export const StageClickFrame: React.FC<{
+  state: ClickState;
+  offset: number;
+  accent: string;
+  onDone?: () => void;
+  zIndex?: number;
+  /** Live v2 (part T): the song and its playhead, so the click follows a track whose tempo changes (clickBeatAt). */
+  follow?: ClickFollow | null;
+}> = ({ state, offset, accent, onDone, zIndex = 60, follow }) => {
   const ring = React.useRef<HTMLDivElement>(null);
   const doneRef = React.useRef(onDone);
   doneRef.current = onDone;
+  const followRef = React.useRef(follow);
+  followRef.current = follow;
 
   React.useEffect(() => {
     const el = ring.current;
@@ -40,7 +44,7 @@ export const StageClickFrame: React.FC<{ state: ClickState; offset: number; acce
     const still = prefersReducedMotion();
     let raf = 0;
     const draw = () => {
-      const pos = beatAt(state, nowMs(), offset);
+      const pos = clickBeatAt(state, nowMs(), offset, followRef.current);
       if (pos.done) {
         el.style.opacity = '0';
         doneRef.current?.();

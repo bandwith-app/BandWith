@@ -93,6 +93,17 @@ describe('Live v2: one Play, always counted in (plan L4)', () => {
     expect(playhead.set.mock.calls[0][0]).toMatchObject({ bpm: 99, bar: 0 });
   });
 
+  it('a click running on that song restarts with the count, at bar 1\'s tempo too (part T)', () => {
+    const url = 'https://cdn.example.com/b1/crazy.mp3';
+    const tempoMap = { v: 1, audio: audioKey(url), source: 'midi', segments: [{ at: 0, bpm: 80 }, { at: 9_000, bpm: 99 }] };
+    const setOn = vi.fn();
+    const click = { state: { seq: 1, from: 'me', on: true, bpm: 99, beats: 4, bars: null, startAt: 0, songId: 'r2' }, mine: true, offset: 0, setOn };
+    const { controls, countIn } = live({ v2: true, click });
+    stage(controls, { songs: [songs[0], { ...songs[1], audio: url, tempoMap }] });
+    fireEvent.click(screen.getByRole('button', { name: 'Play: count in the band, then the song starts' }));
+    expect(setOn).toHaveBeenCalledWith(true, expect.objectContaining({ bpm: 80, beats: 4, startAt: (countIn.set.mock.calls[0][0] as CountInState).startAt }));
+  });
+
   it('the stage manager playing does not hide Play under live v2 (the audio follows the playhead)', () => {
     const regia = { on: false, status: 'idle', nowPlaying: { state: { playing: true, songId: 'r1' }, receivedAt: 0 } } as unknown as StageRegia;
     stage(live({ v2: true, index: 0 }).controls, { regia });
