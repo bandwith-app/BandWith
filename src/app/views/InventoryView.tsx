@@ -27,7 +27,8 @@ import { useRailLayout } from '@/lib/deviceRegions';
 import { todayLocal } from '@/lib/dates';
 import { summarizeKit, type EventGearKit, type GearKit, type GearKitItemLink, type KitGig } from '@/lib/gearKits';
 import { createKit, deleteKit, listBandKits, listKitGigs, removeKitFromGig, updateKit, addKitToGig } from '@/lib/services/gearKits';
-import { KitCard, KitTile } from '@/app/components/gear/KitParts';
+import { KitCard } from '@/app/components/gear/KitParts';
+import { HubLayout, useHubShell } from '@/app/components/bw/HubLayout';
 import { KitDetail } from '@/app/components/gear/KitDetail';
 import { KitEditorSheet, UseKitSheet, type KitEditorValue } from '@/app/components/gear/KitSheets';
 import { flushDeletes, scheduleDelete } from '@/lib/deferredDelete';
@@ -118,9 +119,10 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
   const myId = useOptionalAuth()?.user?.id ?? null;
   const mayEdit = (item: InventoryItem) => canEditInventoryItem(item, myId, canEdit);
   const ownerName = (id: string) => (id === myId ? t('You') : ownerNames?.[id]?.split(' ')[0] || t('A member'));
-  const { wide, rail, twoPane } = useRailLayout();
-  // iPad (Figma "iPad · 08 Gear & kits"): kits sit as a strip above the items, no segment.
-  const tablet = wide && !rail;
+  const { wide, twoPane } = useRailLayout();
+  // Part U · U1.5 (c): on a tablet the hub shell (rail or top tabs, Items and
+  // Kits as tabs, the kit beside the list). Phones and the Duo keep this page.
+  const hubShell = useHubShell();
   const [tab, setTab] = useState<GearTab>('items');
 
   // Kits (migration 094)
@@ -165,7 +167,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
   // Purchase data is shown and saved only when it was loaded (115): every
   // item for admins, a member's own gear. Otherwise a save keeps what is stored.
   const showPrivate = isNew || (!!editing && editing.private_loaded !== false);
-  const showKits = !tablet && tab === 'kits';
+  const showKits = tab === 'kits';
   // Part U · U1.1: the one primary (New kit / Add equipment) is pinned at the bottom.
   const gearCta = showKits ? canEdit && !kitsError : !loading && !loadError;
   // Display labels only; category ids and status values stay English (stored in the DB).
@@ -417,76 +419,35 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
   const minQty = isNew ? 1 : 0;
   const sheetField = 'w-full px-4 py-3.5 rounded-[24px] bg-white/10 border border-white/20 text-[18px] font-medium text-white placeholder:text-white/40 outline-none focus:border-2 focus:border-white resize-none';
 
-  return (
-    <motion.div
-      initial={{ x: '100%' }}
-      animate={{ x: 0 }}
-      exit={{ x: '100%' }}
-      transition={{ type: 'tween', duration: 0.3, ease: 'easeOut' }}
-      className="bw-pane-hub fixed inset-0 z-[70] bg-background text-foreground flex flex-col overflow-y-auto"
+  const searchField = (
+    <SearchField value={searchQuery} onChange={setSearchQuery} label={t('Search equipment')} placeholder={t('Search equipment, mics, cables…')} />
+  );
+  /* Category filter: one row that scrolls sideways (Part U · U1.3), so the gear
+     starts above the fold; in the tablet rail the chips wrap. py-1: room for the 44 px tap. */
+  const categoryChips = (
+    <div
+      role="group"
+      aria-label={t('Category')}
+      className={hubShell === 'rail' ? 'flex flex-wrap gap-2' : 'flex gap-2 overflow-x-auto scrollbar-hide -mx-4 px-4 py-1 -my-1'}
     >
-      <ScreenHeader
-        sticky
-        onBack={onBack}
-        backLabel={t('Go back')}
-        overline={t('Equipment & assets')}
-        title={tablet ? t('Gear & kits') : t('Gear & inventory')}
-        actions={
-          <>
-            <AcademyHelpButton article={showKits ? 'gear-kits' : 'gear-inventory'} />
-            {/* Part U · U1.1: no "+" here; the button pinned at the bottom is the one primary. */}
-          </>
-        }
-      >
-        {!tablet && (
-          // Figma "Items 32 | Kits 3" segment.
-          <div role="tablist" aria-label={t('Gear')} className="flex p-1 gap-1 rounded-full bg-card">
-            {(['items', 'kits'] as const).map((id) => (
-              <button
-                key={id}
-                type="button"
-                role="tab"
-                aria-selected={tab === id}
-                onClick={() => {
-                  setTab(id);
-                  if (id === 'items') setOpenKitId(null);
-                }}
-                className={cn(
-                  'flex-1 h-11 px-3 rounded-full bw-label-sm inline-flex items-center justify-center gap-2 transition-colors',
-                  tab === id ? 'bg-foreground text-background' : 'text-foreground',
-                )}
-              >
-                {id === 'items' ? t('Items') : t('Kits')}
-                <span className="opacity-60">{id === 'items' ? items.length : kits.length}</span>
-              </button>
-            ))}
-          </div>
-        )}
-      </ScreenHeader>
-
-      <div className="flex-1 flex flex-col gap-4 px-4 pt-4 max-w-2xl mx-auto w-full" style={{ paddingBottom: gearCta ? 0 : 'calc(var(--safe-bottom) + 40px)' }}>
-        {tablet && (kits.length > 0 || canEdit) && !kitsError && (
-          // iPad: the kits as a strip of tiles above the gear list.
-          <ul className="grid gap-3 [grid-template-columns:repeat(auto-fill,minmax(200px,1fr))]" aria-label={t('Kits')}>
-            {kits.map((kit) => {
-              const summary = kitSummaries.get(kit.id);
-              return summary ? <KitTile key={kit.id} name={kit.name} summary={summary} selected={openKitId === kit.id} onOpen={() => setOpenKitId(kit.id)} /> : null;
-            })}
-            {canEdit && (
-              <li>
-                <button
-                  type="button"
-                  onClick={() => openKitEditor('new')}
-                  className="w-full h-full min-h-[120px] flex flex-col items-center justify-center gap-2 rounded-[24px] border-[1.5px] border-dashed border-border text-muted-foreground hover:text-foreground"
-                >
-                  <Plus className="w-5 h-5" />
-                  <span className="bw-label-xs">{t('New kit')}</span>
-                </button>
-              </li>
-            )}
-          </ul>
-        )}
-
+      {categories.map((cat) => {
+        const count = cat === 'All' ? items.length : categoryCounts[cat.toLowerCase()];
+        return (
+          <Selector
+            key={cat}
+            size={hubShell === 'rail' ? 'sm' : 'md'}
+            selected={selectedCategory === cat}
+            onClick={() => setSelectedCategory(cat)}
+            count={count ? count : undefined}
+          >
+            {categoryLabel[cat] ?? cat}
+          </Selector>
+        );
+      })}
+    </div>
+  );
+  const gearBody = (
+    <>
         {showKits ? (
           <>
             {kitsLoading && kits.length === 0 ? (
@@ -517,7 +478,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
                 {kits.map((kit) => {
                   const summary = kitSummaries.get(kit.id);
                   return summary ? (
-                    <KitCard key={kit.id} name={kit.name} summary={summary} selected={twoPane && openKitId === kit.id} onOpen={() => setOpenKitId(kit.id)} />
+                    <KitCard key={kit.id} name={kit.name} summary={summary} selected={(twoPane || !!hubShell) && openKitId === kit.id} onOpen={() => setOpenKitId(kit.id)} />
                   ) : null;
                 })}
               </ul>
@@ -528,7 +489,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
                 {t('A kit bundles items from your inventory. Add it to a gig and the gig lists its items as the gear to bring. Items are not reserved for that date.')}
               </p>
             )}
-            {canEdit && !kitsError && (
+            {!hubShell && canEdit && !kitsError && (
               <div className="bw-sticky-cta sticky bottom-0 -mx-4 px-4 pt-3 bg-background" style={{ paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}>
                 <PillButton icon={<Plus className="w-[18px] h-[18px]" />} onClick={() => openKitEditor('new')}>
                   {t('New kit')}
@@ -538,26 +499,9 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
           </>
         ) : (
         <>
-        <SearchField value={searchQuery} onChange={setSearchQuery} label={t('Search equipment')} placeholder={t('Search equipment, mics, cables…')} />
+        {!hubShell && searchField}
 
-        {/* Category filter: one row that scrolls sideways (Part U · U1.3), so
-            the gear starts above the fold. py-1: room for the 44 px tap. */}
-        <div role="group" aria-label={t('Category')} className="flex gap-2 overflow-x-auto scrollbar-hide -mx-4 px-4 py-1 -my-1">
-          {categories.map((cat) => {
-            const count = cat === 'All' ? items.length : categoryCounts[cat.toLowerCase()];
-            return (
-              <Selector
-                key={cat}
-                size="md"
-                selected={selectedCategory === cat}
-                onClick={() => setSelectedCategory(cat)}
-                count={count ? count : undefined}
-              >
-                {categoryLabel[cat] ?? cat}
-              </Selector>
-            );
-          })}
-        </div>
+        {!hubShell && categoryChips}
 
         {listError && <FormError>{listError}</FormError>}
 
@@ -663,7 +607,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
           </p>
         )}
 
-        {!loading && !loadError && (
+        {!hubShell && !loading && !loadError && (
           <div className="bw-sticky-cta sticky bottom-0 -mx-4 px-4 pt-3 bg-background" style={{ paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}>
             <PillButton icon={<Plus className="w-[18px] h-[18px]" />} onClick={openAdd}>
               {canEdit ? t('Add equipment') : t('Add my gear')}
@@ -672,8 +616,10 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
         )}
         </>
         )}
-      </div>
-
+    </>
+  );
+  const gearOverlays = (
+    <>
       {/* Kit detail: trailing page (Duo open), beside the list (tablet), full screen (phone).
           At the top of the document: inside this hub's stacking context it would stay
           under the trailing page that is already open (the profile editor, an event). */}
@@ -932,6 +878,123 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
         onCancel={() => !deleting && setPendingDelete(null)}
         onConfirm={() => void confirmDeleteItem()}
       />
+    </>
+  );
+  if (hubShell) {
+    const statusCounts = items.reduce<Record<string, number>>((acc, i) => ((acc[i.status] = (acc[i.status] || 0) + 1), acc), {});
+    return (
+      <>
+        <HubLayout
+          data-testid="gear-hub"
+          title={t('Gear & kits')}
+          overline={t('Equipment & assets')}
+          onBack={onBack}
+          actions={<AcademyHelpButton article={showKits ? 'gear-kits' : 'gear-inventory'} />}
+          search={showKits ? undefined : { value: searchQuery, onChange: setSearchQuery, placeholder: t('Search equipment, mics, cables…') }}
+          tabs={[
+            { key: 'items', label: t('Items'), count: items.length },
+            { key: 'kits', label: t('Kits'), count: kits.length },
+          ]}
+          tab={tab}
+          onTab={(k) => {
+            setTab(k as GearTab);
+            if (k === 'items') setOpenKitId(null);
+          }}
+          extra={
+            showKits ? undefined : (
+              <>
+                {categoryChips}
+                {hubShell === 'rail' && !loading && items.length > 0 && (
+                  <dl className="flex flex-col gap-2 pt-2" data-testid="gear-stats">
+                    {[
+                      { label: t('Available'), value: statusCounts.available ?? 0 },
+                      { label: t('In use'), value: statusCounts.in_use ?? 0 },
+                      { label: t('Maintenance'), value: (statusCounts.maintenance ?? 0) + (statusCounts.lost ?? 0) },
+                    ].map((r) => (
+                      <div key={r.label} className="flex items-center justify-between gap-3">
+                        <dt className="bw-label-xs text-muted-foreground">{r.label}</dt>
+                        <dd className="bw-label-md tabular-nums">{r.value}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                )}
+              </>
+            )
+          }
+          primary={
+            gearCta ? (
+              showKits ? (
+                <PillButton icon={<Plus className="w-[18px] h-[18px]" />} onClick={() => openKitEditor('new')}>
+                  {t('New kit')}
+                </PillButton>
+              ) : (
+                <PillButton icon={<Plus className="w-[18px] h-[18px]" />} onClick={openAdd}>
+                  {canEdit ? t('Add equipment') : t('Add my gear')}
+                </PillButton>
+              )
+            ) : undefined
+          }
+          detailOpen={!!openKit}
+          onCloseDetail={() => setOpenKitId(null)}
+          emptyDetail={showKits ? t('Pick a kit to see its gear and its next gig.') : t('Tap an item to edit it.')}
+        >
+          {gearBody}
+        </HubLayout>
+        {gearOverlays}
+      </>
+    );
+  }
+
+  return (
+    <motion.div
+      initial={{ x: '100%' }}
+      animate={{ x: 0 }}
+      exit={{ x: '100%' }}
+      transition={{ type: 'tween', duration: 0.3, ease: 'easeOut' }}
+      className="bw-pane-hub fixed inset-0 z-[70] bg-background text-foreground flex flex-col overflow-y-auto"
+    >
+      <ScreenHeader
+        sticky
+        onBack={onBack}
+        backLabel={t('Go back')}
+        overline={t('Equipment & assets')}
+        title={t('Gear & inventory')}
+        actions={
+          <>
+            <AcademyHelpButton article={showKits ? 'gear-kits' : 'gear-inventory'} />
+            {/* Part U · U1.1: no "+" here; the button pinned at the bottom is the one primary. */}
+          </>
+        }
+      >
+        {/* Figma "Items 32 | Kits 3" segment. */}
+        <div role="tablist" aria-label={t('Gear')} className="flex p-1 gap-1 rounded-full bg-card">
+          {(['items', 'kits'] as const).map((id) => (
+            <button
+              key={id}
+              type="button"
+              role="tab"
+              aria-selected={tab === id}
+              onClick={() => {
+                setTab(id);
+                if (id === 'items') setOpenKitId(null);
+              }}
+              className={cn(
+                'flex-1 h-11 px-3 rounded-full bw-label-sm inline-flex items-center justify-center gap-2 transition-colors',
+                tab === id ? 'bg-foreground text-background' : 'text-foreground',
+              )}
+            >
+              {id === 'items' ? t('Items') : t('Kits')}
+              <span className="opacity-60">{id === 'items' ? items.length : kits.length}</span>
+            </button>
+          ))}
+        </div>
+      </ScreenHeader>
+
+      <div className="flex-1 flex flex-col gap-4 px-4 pt-4 max-w-2xl mx-auto w-full" style={{ paddingBottom: gearCta ? 0 : 'calc(var(--safe-bottom) + 40px)' }}>
+        {gearBody}
+      </div>
+
+      {gearOverlays}
     </motion.div>
   );
 };

@@ -5059,6 +5059,9 @@ const dict: Dictionary = {
   "Tap a song to play it, open its lyrics or edit it.": "Touchez un morceau pour l’écouter, ouvrir les paroles ou le modifier.",
   "Pick a setlist to edit it here.": "Choisissez une setlist pour la modifier ici.",
   "Undo: back to {title}": "Annuler : revenir à {title}",
+  "Pick a kit to see its gear and its next gig.": "Choisissez un kit pour voir son matériel et sa prochaine date.",
+  "Tap an item to edit it.": "Touchez un élément pour le modifier.",
+  "Pick a document to see it, send it or mark it signed.": "Choisissez un document pour le voir, l'envoyer ou le marquer comme signé.",
 };
 
 export default dict;
