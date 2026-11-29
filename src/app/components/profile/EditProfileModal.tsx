@@ -13,6 +13,8 @@ interface EditProfileModalProps {
   isOpen: boolean;
   onClose: () => void;
   onProfileUpdated?: () => void;
+  /** Whether the form differs from the saved profile (something typed or picked). */
+  onDirtyChange?: (dirty: boolean) => void;
 }
 
 /**
@@ -52,7 +54,8 @@ const instrumentOptionFor = (stored: string): string | null => {
 export const EditProfileModal: React.FC<EditProfileModalProps> = ({
   isOpen,
   onClose,
-  onProfileUpdated
+  onProfileUpdated,
+  onDirtyChange,
 }) => {
   const { user, profile, refreshProfile } = useAuth();
   const tr = useT();
@@ -85,6 +88,18 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({
       setAvatarUrl(profile.avatar_url || null);
     }
   }, [isOpen, profile]);
+
+  // Something typed or picked that is not saved yet (the photo saves at once).
+  const dirty =
+    !!profile &&
+    filledRef.current &&
+    (fullName !== realName(profile.full_name, profile.email) ||
+      phone !== (profile.phone || '') ||
+      instrument !== (profile.instrument || '') ||
+      bio !== (profile.bio || ''));
+  useEffect(() => {
+    onDirtyChange?.(dirty);
+  }, [dirty, onDirtyChange]);
 
   const handleAvatarUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
