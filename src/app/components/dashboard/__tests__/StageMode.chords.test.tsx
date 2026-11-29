@@ -24,8 +24,14 @@ globalThis.ResizeObserver = class {
   disconnect() {}
 } as unknown as typeof ResizeObserver;
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+});
 beforeEach(() => {
+  // Fake timers, performance.now() included: the playhead's clock (nowMs) moves only when a test
+  // says so, so "0.3 beats to go" is still 0.3 beats when it checks, however slow the machine is.
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'performance', 'Date'] });
   localStorage.clear();
   document.documentElement.removeAttribute(STAGE_FULL_ATTR);
   localStorage.setItem('bw-song-view', 'chords');
