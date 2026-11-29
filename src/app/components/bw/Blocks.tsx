@@ -1,7 +1,7 @@
 import React from 'react';
 import { cn } from '@/app/components/ui/utils';
 import { t } from '@/lib/i18n';
-import { ArrowUpRight } from '@/app/components/icons';
+import { ArrowUpRight, Check } from '@/app/components/icons';
 import { EventMark, type EventKind } from './EventMark';
 
 /* ─────────────────────────── Section Header ─────────────────────────── */
@@ -50,10 +50,12 @@ interface StepPadProps {
 
 /** A step-sequencer pad: one option of a rehearsal poll. */
 export const StepPad: React.FC<StepPadProps> = ({ day, date, time, votes = [], selected, onDark, onClick, disabled }) => {
-  const fg = selected ? 'var(--accent-fg)' : onDark ? '#FFFFFF' : 'var(--fg)';
-  const bg = selected ? 'var(--accent)' : onDark ? 'rgba(255,255,255,0.08)' : 'var(--muted)';
-  const dotOn = selected ? '#000000' : onDark ? '#FFFFFF' : 'var(--dot-on)';
-  const dotOff = selected ? 'rgba(0,0,0,0.18)' : onDark ? 'rgba(255,255,255,0.18)' : 'var(--dot-off)';
+  // Part U · U1.4: selected = the inverse surface with a check (white with
+  // black on a dark sheet), never lime.
+  const fg = selected ? (onDark ? '#000000' : 'var(--surface-inverse-fg)') : onDark ? '#FFFFFF' : 'var(--fg)';
+  const bg = selected ? (onDark ? '#FFFFFF' : 'var(--surface-inverse)') : onDark ? 'rgba(255,255,255,0.08)' : 'var(--muted)';
+  const dotOn = selected ? 'currentColor' : onDark ? '#FFFFFF' : 'var(--dot-on)';
+  const dotOff = selected ? 'color-mix(in srgb, currentColor 22%, transparent)' : onDark ? 'rgba(255,255,255,0.18)' : 'var(--dot-off)';
   return (
     <button
       type="button"
@@ -65,7 +67,11 @@ export const StepPad: React.FC<StepPadProps> = ({ day, date, time, votes = [], s
     >
       <span className="flex items-center justify-between">
         <span className="bw-label-sm">{day}</span>
-        <span className="w-2 h-2 rounded-full" style={{ backgroundColor: selected ? '#000' : dotOff }} />
+        {selected ? (
+          <Check className="w-3.5 h-3.5 shrink-0" aria-hidden />
+        ) : (
+          <span className="w-2 h-2 rounded-full" style={{ backgroundColor: dotOff }} />
+        )}
       </span>
       <span className="bw-num">{date}</span>
       {time && (() => {

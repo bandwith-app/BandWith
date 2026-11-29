@@ -4,6 +4,7 @@ import { Selector } from '../bw/Form';
 import { ChoicePill } from '../onboarding/OnboardingChrome';
 import { Toggle } from '../bw/Toggle';
 import { DotCheckbox } from '../ui/DotCheckbox';
+import { StepPad } from '../bw/Blocks';
 
 /**
  * Part U · U1.4: "selected" is the inverse surface (black on light, white on
@@ -55,6 +56,10 @@ const SOURCES = import.meta.glob(['/src/app/**/*.tsx', '!/src/**/__tests__/**'],
   eager: true,
 }) as Record<string, string>;
 const gone: [string, string][] = [
+  // The six files shared with v2-fixes (hub OK 29 Nov).
+  ['app/components/notifications/EventRSVPSheet.tsx', "on ? 'bg-accent text-accent-foreground'"],
+  ['app/components/onboarding/DuoAuthLayout.tsx', "'current' ? 'bg-accent'"],
+  ['app/components/dashboard/CreateEventModal.tsx', 'activeColor="var(--wizard-accent)"'],
   ['app/components/ui/SongPicker.tsx', "bg-accent text-accent-foreground"],
   ['app/views/SetlistManagerView.tsx', "'bg-accent text-accent-foreground'"],
   ['app/components/layout/SwitchBandPopup.tsx', "isActive ? 'bg-accent"],
@@ -78,4 +83,21 @@ describe('selected states in screens are not lime', () => {
       expect(src.includes(pattern), `${file} still has ${JSON.stringify(pattern)}`).toBe(false);
     });
   }
+});
+
+describe('poll pads', () => {
+  it('StepPad: selected is the inverse surface with a check, not lime', () => {
+    render(<StepPad day="SAT" date={6} selected onClick={() => {}} />);
+    const b = screen.getByRole('button', { pressed: true });
+    expect(b.getAttribute('style') ?? '').not.toMatch(/--accent\)/);
+    expect(b.getAttribute('style') ?? '').toMatch(/--surface-inverse/);
+    expect(b.querySelector('svg')).toBeTruthy();
+  });
+
+  it('StepPad on a dark sheet: selected is white with black text and a check', () => {
+    render(<StepPad day="SAT" date={6} selected onDark onClick={() => {}} />);
+    const b = screen.getByRole('button', { pressed: true });
+    expect(b.style.backgroundColor).toMatch(/rgb\(255, 255, 255\)|#fff/i);
+    expect(b.querySelector('svg')).toBeTruthy();
+  });
 });

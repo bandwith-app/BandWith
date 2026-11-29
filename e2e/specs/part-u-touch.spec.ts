@@ -1,7 +1,7 @@
 import { test, expect } from '../fixtures';
 import { openChatTab, openHubPage, chip } from '../support/hub';
-import { toPollCards } from '../models/poll.steps';
-import { leaveBand } from '../support/flows';
+import { toPollCards, pollCard, reachable, actionItem } from '../models/poll.steps';
+import { leaveBand, SEED } from '../support/flows';
 
 /**
  * Part U · U1.6 touch targets: calendar days are 40 px, the small chips and
@@ -85,4 +85,29 @@ test('@smoke Deputy gigs: the answers stay in reach at the bottom of the screen'
   expect(b.y + b.height).toBeLessThanOrEqual(vh);
   expect(b.y).toBeGreaterThanOrEqual(0);
   await app.check('Deputy gigs with the answer bar');
+});
+
+/**
+ * Part U · U1.4 on the poll pads (StepPad, shared by the poll card, the vote
+ * sheet and the Duo laptop's "Find a date"): the picked day is the inverse
+ * surface with a check, never lime, in every posture.
+ */
+test('@smoke poll pads: the picked day is inverse with a check, not lime', async ({ app }) => {
+  await toPollCards(app);
+  const card = pollCard(app, SEED.poll);
+  if (!(await reachable(card.getByRole('button', { pressed: false })))) {
+    // Duo Laptop: the poll opens "Find a date" from Home's list.
+    await actionItem(app, SEED.poll).click();
+    await app.settle();
+  }
+  const scope = (await card.isVisible()) ? card : app.page;
+  const free = scope.getByRole('button', { pressed: false, name: /\d{1,2}:\d{2}/ }).filter({ visible: true }).first();
+  await free.click();
+  await app.settle();
+  const picked = scope.getByRole('button', { pressed: true, name: /\d{1,2}:\d{2}/ }).filter({ visible: true }).first();
+  await expect(picked).toBeVisible();
+  await expect(picked.locator('svg').first()).toBeAttached();
+  const bg = await picked.evaluate((el) => getComputedStyle(el).backgroundColor);
+  expect(bg, 'not lime').not.toBe('rgb(213, 251, 70)');
+  await app.check('Poll pad picked');
 });

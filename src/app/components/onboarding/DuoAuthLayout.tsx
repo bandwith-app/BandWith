@@ -74,7 +74,8 @@ export const DuoAuthBrand: React.FC<DuoAuthBrandProps> = ({ plan }) => {
             aria-current={row.state === 'current' ? 'step' : undefined}
             className={cn('flex items-center gap-[10px] h-[14px]', rowTone(row.state))}
           >
-            <span className={cn('w-2 h-2 rounded-full shrink-0', row.state === 'current' ? 'bg-accent' : 'bg-white')} />
+            {/* Part U · U1.4: the current step is a ringed white dot, not lime. */}
+            <span className={cn('w-2 h-2 rounded-full shrink-0 bg-white', row.state === 'current' && 'ring-2 ring-white ring-offset-2 ring-offset-black')} />
             <span className="bw-label-md text-white whitespace-pre">{`${brandRowNumber(row).padEnd(numberWidth)}  ${rowLabel[row.id]}`}</span>
           </li>
         ))}
@@ -86,7 +87,7 @@ export const DuoAuthBrand: React.FC<DuoAuthBrandProps> = ({ plan }) => {
           <span
             className={cn(
               'w-2 h-2 rounded-full shrink-0',
-              plan.finish === 'current' ? 'bg-accent' : 'border-[1.5px] border-white',
+              plan.finish === 'current' ? 'bg-white ring-2 ring-white ring-offset-2 ring-offset-black' : 'border-[1.5px] border-white',
             )}
           />
           <span className="bw-label-md text-white whitespace-pre">{`${' '.repeat(numberWidth)}  ${t('Ready to rock')}`}</span>

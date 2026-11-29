@@ -352,7 +352,8 @@ export const EventRSVPSheet: React.FC<EventRSVPSheetProps> = ({
                   className={cn(
                     'flex items-center justify-center gap-2 min-h-14 px-3 rounded-full text-center transition-colors cursor-pointer',
                     'active:scale-[var(--press-scale,0.97)] disabled:opacity-60',
-                    on ? 'bg-accent text-accent-foreground' : 'bg-sheet-foreground/[0.08]',
+                    // Part U · U1.4: the chosen answer is the inverse of the sheet, not lime.
+                    on ? 'bg-sheet-foreground text-sheet' : 'bg-sheet-foreground/[0.08]',
                   )}
                 >
                   <span
