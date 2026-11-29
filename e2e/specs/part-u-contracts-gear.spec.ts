@@ -100,3 +100,22 @@ test('@smoke Gear on a tablet: Items and Kits as tabs, the kit beside the list',
   await checkDetail(app, list, W, H, landscape);
   await app.check('Gear hub shell');
 });
+
+test('@smoke Gear on a tablet: an item opens its edit beside the list, as a kit does', async ({ app }) => {
+  test.skip(!(await isWide(app)), 'tablet windows only');
+  await openHubPage(app, 'Gear & inventory');
+  const { W, H, landscape, list } = await checkShell(app, 'Add equipment', 'gear-stats');
+
+  const prefix = app.t('Edit {name}', { name: '' }).trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const item = shell(app).locator('.bw-hub-list').getByRole('button', { name: new RegExp(`^${prefix}`) }).first();
+  await item.click();
+  await app.settle();
+  // The edit is a light pane, not the dark sheet.
+  await expect(app.page.getByTestId('gear-item-detail')).toHaveClass(/bw-pane-detail/);
+  await expect(detail(app).getByRole('heading', { name: app.t('Edit equipment') })).toBeVisible();
+  await expect(detail(app).getByRole('button', { name: app.t('Save changes') })).toBeVisible();
+  await expect(app.page.locator('.bw-rail-sheet').filter({ visible: true })).toHaveCount(0);
+  if (landscape) await expect(item).toHaveAttribute('aria-current', 'true');
+  await checkDetail(app, list, W, H, landscape);
+  await app.check('Gear item edit pane');
+});
