@@ -100,7 +100,8 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 
   // iPhone Duo: only where the device reports posture (fold / hinge / Duo
   // status column); ordinary phones never see it.
-  const { detected: postureDetected } = usePosture();
+  // The Duo's Laptop pose setting: only on a foldable, not on an iPad (P9).
+  const { foldable: postureDetected } = usePosture();
   const laptopPoseEnabled = useLaptopPoseEnabled();
   const distanceUnit = useDistanceUnit();
   const appLockAvailable = appLockSupported();

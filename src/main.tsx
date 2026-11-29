@@ -10,6 +10,7 @@ import { ErrorBoundary } from "./app/components/ui/ErrorBoundary";
 import { UpdateRequired } from "./app/components/layout/UpdateRequired";
 import { UnsentChangesSignOut } from './app/components/layout/UnsentChangesSignOut';
 import { enableEdgeToEdge } from "./lib/systemBars";
+import { resyncBackdropAfterSplash } from "./lib/androidBackdrop";
 import { installDuoLayout } from "./lib/deviceRegions";
 import { installKeyboardInsets } from "./lib/keyboardInsets";
 import { initAppAnalytics } from "./lib/appAnalytics";
@@ -25,6 +26,8 @@ if (Capacitor.isNativePlatform()) {
     document.documentElement.setAttribute("data-platform", "android");
   }
   void enableEdgeToEdge();
+  // Android, older WebView: the strip above the page follows it once the launch splash is gone (P10).
+  resyncBackdropAfterSplash();
   // Usage analytics stay off until the user says yes (src/lib/appAnalytics.ts).
   void initAppAnalytics();
 }

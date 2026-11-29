@@ -66,6 +66,18 @@ export function syncAndroidBackdrop(find: ElementsAtTop = atTop): void {
   });
 }
 
+/**
+ * The launch splash (index.html, #050505) covers the page while the app
+ * boots, and the first sync (the theme's) can run under it: the strip stayed
+ * black over a light Home (release checklist P10). Sync again once it is gone
+ * (index.html dispatches 'bw:splash-gone' after removing it).
+ */
+export function resyncBackdropAfterSplash(find: ElementsAtTop = atTop): void {
+  if (!Capacitor.isNativePlatform() || Capacitor.getPlatform() !== 'android' || typeof window === 'undefined') return;
+  if ((window as { __bwSplashGone?: boolean }).__bwSplashGone) syncAndroidBackdrop(find);
+  else window.addEventListener('bw:splash-gone', () => syncAndroidBackdrop(find), { once: true });
+}
+
 export function resetAndroidBackdropForTests(): void {
   last = null;
   cancelAnimationFrame(frame);

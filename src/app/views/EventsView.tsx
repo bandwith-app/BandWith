@@ -1104,7 +1104,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
   // covers the page, so it shows the same row on its Deck: a filter picked in
   // Book must stay changeable there.
   const typePills = (size: 'sm' | 'md') => (
-    <div role="group" aria-label={t('Filter by type')} className="flex gap-2 items-center shrink-0 overflow-x-auto scrollbar-hide -mx-4 px-4">
+    <div role="group" aria-label={t('Filter by type')} className="bw-type-pills flex gap-2 items-center shrink-0 overflow-x-auto scrollbar-hide -mx-4 px-4">
       {visibleFilters.map((f) => {
         const isActive = eventFilter === f || (f === 'ALL' && eventFilter === 'All') || (f === 'REHEARSALS' && eventFilter === 'REHEARSAL') || (f === 'QUOTES' && eventFilter === 'QUOTE') || (f === 'DRAFTS' && eventFilter === 'DRAFT');
         return (

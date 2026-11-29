@@ -391,8 +391,9 @@
   min-height: 100%;
   padding-bottom: 20px;
 }
-/* Only the title row steps aside for the clock block; the rows under it run
-   the full width (like the Display of the Band desk). */
+/* Only the top bar and the title row step aside for the clock block (the
+   top bar's Help sat under the clock: release checklist P7); the rows under
+   them run the full width (like the Display of the Band desk). */
 :root[data-bw-status-block]:not([data-bw-status-edge="left"]) .bw-event-detail header.bw-ed-hero {
   padding-inline-end: 0;
 }
@@ -400,12 +401,14 @@
   margin-left: auto;
   margin-right: auto;
 }
-:root[data-bw-status-block]:not([data-bw-rail-edge="left"]) .bw-event-detail .bw-ed-hero > div > :nth-child(2) {
+:root[data-bw-status-block]:not([data-bw-rail-edge="left"]) .bw-event-detail .bw-ed-hero > div > :nth-child(2),
+:root[data-bw-status-block]:not([data-bw-rail-edge="left"]) .bw-event-detail .bw-ed-topbar {
   padding-inline-end: max(0px, calc(var(--bw-display-head-x, 0px) - 16px));
 }
 /* Rail on the left: the clock block sits in the top-left corner, so the
    title row steps aside on its leading side instead. */
-:root[data-bw-status-block][data-bw-rail-edge="left"] .bw-event-detail .bw-ed-hero > div > :nth-child(2) {
+:root[data-bw-status-block][data-bw-rail-edge="left"] .bw-event-detail .bw-ed-hero > div > :nth-child(2),
+:root[data-bw-status-block][data-bw-rail-edge="left"] .bw-event-detail .bw-ed-topbar {
   padding-inline-start: max(0px, calc(var(--bw-display-head-x, 0px) - 16px));
 }
 /* The time tiles move up to the Display, under the title, tinted like the
@@ -903,4 +906,12 @@ span.bw-voice-bv[data-voice-cont='true'] {
 /* "Highlight my part": the parts I don't sing step back a little. */
 [data-voice-dim='true'] {
   opacity: 0.5;
+}
+
+/* Closed iPhone Duo: the Calendar's type filters wrap instead of running
+   into the clock / camera block (84 × 174 pt on the device), where Drafts
+   was cut off beside the clock (release checklist P8). */
+:root[data-bw-rail-host][data-bw-posture="closed"] .bw-type-pills {
+  flex-wrap: wrap;
+  overflow-x: visible;
 }
