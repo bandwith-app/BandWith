@@ -21,7 +21,7 @@ import { HeaderAction, IconButton } from '@/app/components/bw/Screen';
 import { RailCover, useRailTone } from '@/lib/railActions';
 import { setStatusBarTone } from '@/lib/systemBars';
 import { useRailLayout } from '@/lib/deviceRegions';
-import { exitBrowserFullScreen, requestBrowserFullScreen, setStageSongOnly, useBrowserFullScreenExit, useStageBarHidden, useStageFullScreen, useStageSongOnly } from '@/lib/stageChrome';
+import { exitBrowserFullScreen, requestBrowserFullScreen, setStageSongOnly, useBrowserFullScreenExit, useLiveOwnsScreen, useStageBarHidden, useStageFullScreen, useStageSongOnly } from '@/lib/stageChrome';
 import { FoldSplit, useLaptopPose } from '@/app/components/duo/FoldSplit';
 import { StageSongOnly } from './StageSongOnly';
 import { VoiceAssignmentScope } from '@/app/components/songs/WhoSingsWhat';
@@ -458,6 +458,8 @@ export const StageMode: React.FC<StageModeProps> = ({
   const songOnly = songOnlyOn && showLyrics && !!lyricsSong && !live?.v2;
   // Live v2 (plan part D): with a song open, the strip, the transport and one Options sheet.
   const v2Song = !!live?.v2 && showLyrics && !!lyricsSong;
+  // Live v2 owns the screen: no rail, pill or nav over it (src/lib/stageChrome.ts).
+  useLiveOwnsScreen(!!live?.v2);
   // Live v2: this song's backing track is playing (on this phone as the Regia, or on the Regia's device).
   const trackOn =
     !!currentSong?.id &&
@@ -1509,7 +1511,8 @@ export const StageMode: React.FC<StageModeProps> = ({
           deckLabel={t('Controls')}
           display={
             <div className="bw-fold-pad flex flex-col gap-3 px-4 pt-3 pb-6 text-white">
-              <StageV2TitleRow songs={songs} index={Math.max(0, current)} mode={live.followMode} leader={!!live.isLeader} onStay={live.stayHere} accent={accentColor} offline={v2Offline} />
+              {/* Pinned: the display half scrolls to the lit line, the title stays in sight. */}
+              <StageV2TitleRow songs={songs} index={Math.max(0, current)} mode={live.followMode} leader={!!live.isLeader} onStay={live.stayHere} accent={accentColor} offline={v2Offline} className="sticky top-0 z-[2] bg-black -mt-3 pt-3 pb-2" />
               <TransposeProvider semitones={semitones} songKey={lyricsKey}>
                 <FollowArea follow={follow} accent={accentColor}>
                   <div data-v2-laptop-song>

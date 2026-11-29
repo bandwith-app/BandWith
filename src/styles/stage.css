@@ -31,6 +31,16 @@
 :root[data-bw-stage-full] .bw-nav-bar {
   display: none !important;
 }
+/* Live v2 owns the screen (useLiveOwnsScreen): no app or event chrome over it,
+   in any posture. In Laptop pose the Deck's last row no longer keeps clear of
+   the rail laid along its bottom edge. */
+:root[data-bw-live-v2] .bw-duo-rail,
+:root[data-bw-live-v2] .bw-nav-bar {
+  display: none !important;
+}
+:root[data-bw-live-v2][data-bw-rail-host] .bw-fold-split--stage .bw-fold-deck {
+  padding-bottom: calc(var(--safe-bottom, 0px) + 12px);
+}
 /* Laptop pose (FloorWedgeMode): the Deck no longer keeps its last row clear
    of the rail laid along its bottom edge. */
 :root[data-bw-stage-full][data-bw-rail-host] .bw-fold-split--stage .bw-fold-deck {
