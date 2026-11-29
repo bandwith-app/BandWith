@@ -39,6 +39,13 @@ const openSetlist = async () => {
   render(<SetlistManagerView onClose={() => {}} />);
   fireEvent.click(await screen.findByRole('button', { name: /^setlists/i }));
   fireEvent.click(await screen.findByText('Wedding main set'));
+  await screen.findByRole('button', { name: /back to repertoire/i });
+};
+
+/** Part U · U1.1: the editor's Export and Delete are in its Options (the last ••• on screen). */
+const openEditorOptions = async () => {
+  const more = await screen.findAllByRole('button', { name: /^options$/i });
+  fireEvent.click(more[more.length - 1]);
   await screen.findByRole('button', { name: /export setlist as pdf/i });
 };
 
@@ -46,6 +53,7 @@ describe('SetlistManagerView permissions', () => {
   it('a member reads setlists but cannot create, edit or delete them', async () => {
     band.isAdmin = false;
     await openSetlist();
+    await openEditorOptions();
     expect(screen.queryByRole('button', { name: /new setlist/i })).toBeNull();
     expect(screen.queryByRole('button', { name: /delete setlist/i })).toBeNull();
     expect(screen.queryByRole('button', { name: /save setlist/i })).toBeNull();
@@ -57,6 +65,7 @@ describe('SetlistManagerView permissions', () => {
   it('an admin keeps every action', async () => {
     band.isAdmin = true;
     await openSetlist();
+    await openEditorOptions();
     await waitFor(() => expect(screen.getByRole('button', { name: /delete setlist/i })).toBeTruthy());
     expect(screen.getByRole('button', { name: /save setlist/i })).toBeTruthy();
     expect(screen.getByRole('button', { name: /remove o sole mio/i })).toBeTruthy();
