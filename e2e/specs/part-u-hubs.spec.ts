@@ -1,0 +1,79 @@
+import { test, expect, type App } from '../fixtures';
+import { openHub } from '../support/hub';
+import { isWide } from '../support/flows';
+
+/**
+ * Part U · U1.5 hub shell on a tablet (designs a/20 landscape, a/21
+ * portrait): Band members is no longer a 760 px column in the middle of the
+ * window. Landscape: a rail (title, search, tabs with counts, the one primary
+ * at its foot) | the list | the member beside it. Portrait: tabs across the
+ * top, the list full width, the member sliding over from the right.
+ */
+
+const openMembers = async (app: App) => {
+  await openHub(app);
+  await app.page
+    .getByRole('button', { name: new RegExp(`^${app.t('Members ({count})', { count: '\\d+' }).replace(/[()]/g, '\\$&')}`) })
+    .filter({ visible: true })
+    .first()
+    .click();
+  await app.settle();
+};
+
+const shell = (app: App) => app.page.locator('[data-bw-hub-shell]');
+const tab = (app: App, name: string) => shell(app).getByRole('tab', { name: new RegExp(`^${app.t(name)}`) });
+const rows = (app: App) => shell(app).getByRole('list', { name: app.t('All members') }).getByRole('listitem');
+const detail = (app: App) => app.page.locator('.bw-member-detail').filter({ visible: true });
+
+test('@smoke Band members on a tablet: rail or top tabs, the list, the member beside it', async ({ app }) => {
+  test.skip(!(await isWide(app)), 'tablet windows only');
+  const { width: W, height: H } = app.page.viewportSize()!;
+  const landscape = W > H;
+  await openMembers(app);
+
+  await expect(shell(app)).toHaveAttribute('data-bw-hub-shell', landscape ? 'rail' : 'top');
+  for (const name of ['Everyone', 'Band', 'Deputies', 'Admins']) await expect(tab(app, name)).toBeVisible();
+  await expect(tab(app, 'Everyone')).toHaveAttribute('aria-selected', 'true');
+  const invite = shell(app).getByRole('button', { name: app.t('Invite member') });
+  await expect(invite).toHaveCount(1);
+
+  const list = (await shell(app).locator('.bw-hub-list').boundingBox())!;
+  if (landscape) {
+    // The rail beside the nav rail, then the list; Invite member at the rail's foot.
+    const railBox = (await shell(app).locator('.bw-hub-rail').boundingBox())!;
+    expect(railBox.x).toBeGreaterThanOrEqual(84 - 1);
+    expect(railBox.width).toBeGreaterThanOrEqual(230);
+    expect(railBox.width).toBeLessThanOrEqual(272);
+    expect(list.x).toBeGreaterThanOrEqual(railBox.x + railBox.width - 1);
+    const inv = (await invite.boundingBox())!;
+    expect(inv.x + inv.width).toBeLessThanOrEqual(railBox.x + railBox.width + 1);
+  } else {
+    expect(list.width).toBeGreaterThan(W * 0.85);
+  }
+
+  // Admins: only the admins.
+  await tab(app, 'Admins').click();
+  await expect(tab(app, 'Admins')).toHaveAttribute('aria-selected', 'true');
+  const admins = await rows(app).count();
+  expect(admins).toBeGreaterThan(0);
+  await tab(app, 'Band').click();
+  expect(await rows(app).count()).toBeGreaterThan(admins);
+
+  // A member opens beside the list (landscape) or slides over (portrait).
+  await rows(app).first().getByRole('button').first().click();
+  await app.settle();
+  await expect(detail(app)).toBeVisible();
+  const d = (await detail(app).boundingBox())!;
+  expect(Math.round(d.x + d.width)).toBe(W);
+  if (landscape) {
+    expect(d.x).toBeGreaterThanOrEqual(list.x + list.width - 1);
+    await expect(rows(app).first()).toBeVisible();
+  } else {
+    expect(d.width).toBeLessThanOrEqual(561);
+    expect(d.x).toBeGreaterThan(0);
+    // The dimmed hub closes it.
+    await app.page.mouse.click(20, H / 2);
+    await expect(detail(app)).toHaveCount(0);
+  }
+  await app.check('Members hub shell');
+});

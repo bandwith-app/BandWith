@@ -5012,6 +5012,10 @@ const dict: Dictionary = {
   "Tap 1 more": "Encore 1 tap",
   "Tap {n} more": "Encore {n} taps",
   "Long-press a bar, line or section: Sync here moves everyone there, on the beat.": "Appui long sur une mesure, une ligne ou une section : Synchroniser ici y amène tout le monde, en rythme.",
+  // Part U · U1.5 hub shell
+  "Everyone": "Tout le monde",
+  "Name, instrument…": "Nom, instrument…",
+  "Pick someone to see their gigs and pay.": "Choisissez quelqu’un pour voir ses dates et sa paie.",
 };
 
 export default dict;

@@ -21,6 +21,9 @@ import {
   X,
   LogOut,
   InstrumentIcon,
+  Users,
+  UserCheck,
+  Music,
 } from '@/app/components/icons';
 import { cn } from '@/app/components/ui/utils';
 import { useBand } from '@/lib/BandContext';
@@ -50,6 +53,7 @@ import { isValidEmail } from '@/lib/services/contracts';
 import { useLaptopPose } from '@/app/components/duo/FoldSplit';
 import { instrumentText } from '@/lib/instruments';
 import { AcademyHelpButton } from '@/app/components/academy/AcademyHelpButton';
+import { HubLayout, useHubShell, type HubTab } from '@/app/components/bw/HubLayout';
 
 /** Small stat card (Figma: label + 24pt dot value). */
 const StatCard: React.FC<{ label: string; value: number; delay: number }> = ({ label, value, delay }) => (
@@ -138,6 +142,8 @@ interface SearchUser {
   avatar_url?: string;
 }
 
+type MemberTab = 'all' | 'band' | 'deputies' | 'admins';
+
 export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCreateBand }) => {
   const t = useT();
   const { selectedBand, bands, isAdmin, refreshBands, refreshMembers, loading: bandsLoading } = useBand();
@@ -167,6 +173,10 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
   const [error, setError] = useState<string | null>(null);
   const [inviteMode, setInviteMode] = useState<'search' | 'email'>('search');
   const [invitesReload, setInvitesReload] = useState(0);
+  // Part U · U1.5 tablet shell: tab, search and the deputies' count for the tabs.
+  const [memberTab, setMemberTab] = useState<MemberTab>('all');
+  const [memberFind, setMemberFind] = useState('');
+  const [deputyCount, setDeputyCount] = useState<number | undefined>(undefined);
 
   useEffect(() => {
     if (selectedBand?.id) {
@@ -430,6 +440,39 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
       .slice(0, 2)
       .toUpperCase() || user.email.slice(0, 2).toUpperCase();
 
+  const hubShell = useHubShell();
+  const memberContext =
+    !loading && members.length > 0
+      ? [
+          stats.total === 1 ? t('1 member') : t('{count} members', { count: stats.total }),
+          stats.admins === 1 ? t('1 admin') : t('{count} admins', { count: stats.admins }),
+        ].join(' · ')
+      : undefined;
+  // Tablet shell tabs (a/20): Everyone · Band · Deputies · Admins. Deputies
+  // are the admins' list only. Phones keep everything on one page.
+  const memberTabs: HubTab[] = [
+    ...(isAdmin
+      ? [{ key: 'all', label: t('Everyone'), icon: <Users />, count: deputyCount === undefined ? undefined : members.length + deputyCount }]
+      : []),
+    { key: 'band', label: t('Band'), icon: <Music />, count: members.length },
+    ...(isAdmin ? [{ key: 'deputies', label: t('Deputies'), icon: <UserCheck />, count: deputyCount }] : []),
+    { key: 'admins', label: t('Admins'), icon: <Crown />, count: stats.admins },
+  ];
+  const tabKeys = memberTabs.map((x) => x.key);
+  const activeTab: MemberTab = hubShell ? (tabKeys.includes(memberTab) ? memberTab : (tabKeys[0] as MemberTab)) : 'all';
+  const showMemberList = activeTab !== 'deputies';
+  const showInvites = activeTab === 'all' || activeTab === 'band';
+  const showDeputies = activeTab === 'all' || activeTab === 'deputies';
+  const visibleMembers = useMemo(() => {
+    const q = hubShell ? memberFind.trim().toLowerCase() : '';
+    return members.filter((m) => {
+      if (activeTab === 'admins' && m.role !== 'admin') return false;
+      if (!q) return true;
+      const name = (m.stage_name || personName(m.profile, '')).toLowerCase();
+      return name.includes(q) || instrumentText(memberInstrument(m)).toLowerCase().includes(q);
+    });
+  }, [members, activeTab, memberFind, hubShell]);
+
   const laptop = useLaptopPose();
   const statsRow = (
     <div className="flex gap-2">
@@ -455,41 +498,10 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
     );
   }
 
-  return (
-    <motion.div
-      initial={{ x: '100%' }}
-      animate={{ x: 0 }}
-      exit={{ x: '100%' }}
-      transition={{ type: 'tween', duration: 0.3, ease: 'easeOut' }}
-      className="bw-pane-hub fixed inset-0 z-[70] bg-background text-foreground flex flex-col overflow-y-auto overflow-x-hidden"
-      style={{ overscrollBehaviorX: 'none', touchAction: 'pan-y' }}
-    >
-      <ScreenHeader
-        onBack={onClose}
-        overline={selectedBand?.name}
-        title={screenTitle}
-        collapseTitle={t('Band members')}
-        // Part U · U1.3: the counts are one line, the people come first.
-        context={
-          !loading && members.length > 0
-            ? [
-                stats.total === 1 ? t('1 member') : t('{count} members', { count: stats.total }),
-                stats.admins === 1 ? t('1 admin') : t('{count} admins', { count: stats.admins }),
-              ].join(' · ')
-            : undefined
-        }
-        actions={
-          <>
-            <AcademyHelpButton article="band-members" />
-            {/* Part U · U1.1: no "+" here; "Invite member" at the bottom is the one primary. */}
-          </>
-        }
-      >
-        {/* Duo Laptop: the band's numbers sit on the Display, the people on the Deck. */}
-        {laptop && !loading && members.length > 0 && <div className="bw-hub-fold">{statsRow}</div>}
-      </ScreenHeader>
-
-      <div className="flex-1 flex flex-col gap-4 px-4 pt-4 max-w-2xl mx-auto w-full" style={{ paddingBottom: isAdmin ? 24 : 'calc(var(--safe-bottom) + 40px)' }}>
+  // Part U · U1.5: on a tablet the hub is the shell (rail or top tabs, list,
+  // detail beside it or sliding over); phones and the Duo keep the page below.
+  const memberContent = (
+    <>
         {memberNotice && (
           <p role="alert" className="bw-body-sm text-destructive">{memberNotice}</p>
         )}
@@ -509,8 +521,12 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
           <>
             {/* Phone: the counts are the line under the title (U1.3). */}
 
+            {showMemberList && visibleMembers.length === 0 && (
+              <p className="bw-body-md text-muted-foreground py-6">{t('No matches')}</p>
+            )}
+            {showMemberList && visibleMembers.length > 0 && (
             <ul className="flex flex-col gap-4" aria-label={t('All members')}>
-              {members.map((member, i) => {
+              {visibleMembers.map((member, i) => {
                 const name = member.stage_name || personName(member.profile, t('Unknown'));
                 const open = actionMenuId === member.id;
                 const roleLabel = member.role === 'admin' ? t('Admin') : member.role === 'member' ? t('Member') : member.role;
@@ -525,8 +541,11 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
                   >
                     <div
                       className={cn(
-                        'flex items-center gap-3 p-4 pr-3 rounded-[24px] bg-card text-card-foreground border-[1.5px]',
-                        open || detailId === member.id ? 'border-foreground' : 'border-transparent',
+                        'flex items-center gap-3 p-4 pr-3 rounded-[24px] border-[1.5px]',
+                        // Tablet shell (a/20): the member open beside the list is the selected row (inverse + check).
+                        hubShell && detailId === member.id
+                          ? 'bg-surface-inverse text-surface-inverse-foreground border-transparent'
+                          : cn('bg-card text-card-foreground', open || detailId === member.id ? 'border-foreground' : 'border-transparent'),
                       )}
                     >
                       <button
@@ -556,6 +575,7 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
                         </span>
                       </div>
                       </button>
+                      {hubShell && detailId === member.id && <Check className="w-5 h-5 shrink-0" aria-hidden />}
                       <IconButton
                         label={t('Actions for {name}', { name })}
                         variant="ghost"
@@ -602,22 +622,26 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
                 );
               })}
             </ul>
+            )}
           </>
         )}
-        {isAdmin && !loading && selectedBand?.id && (
+        {isAdmin && !loading && selectedBand?.id && showInvites && (
           <PendingInvitesSection
             bandId={selectedBand.id}
             inviterName={currentProfile?.full_name ?? undefined}
             reloadKey={invitesReload}
           />
         )}
-        {isAdmin && !loading && selectedBand?.id && <DeputiesSection
+        {isAdmin && !loading && selectedBand?.id && showDeputies && <DeputiesSection
             bandId={selectedBand.id}
             bandName={selectedBand.name}
             members={members.map((m) => ({ name: m.stage_name || personName(m.profile, t('Unknown')), instrument: memberInstrument(m) }))}
+            onCount={setDeputyCount}
           />}
-      </div>
-
+    </>
+  );
+  const memberDetail = (
+    <>
       {/* Member detail (Figma "Band / Member detail – stats"): trailing pane on the open Duo, detail column on a tablet. */}
       <AnimatePresence>
         {(() => {
@@ -666,16 +690,10 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
         })()}
       </AnimatePresence>
 
-      {/* Primary CTA (Figma Button, lime) */}
-      {isAdmin && !loading && (
-        <div className="bw-sticky-cta sticky bottom-0 px-4 pt-3 bg-background" style={{ paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}>
-          <div className="max-w-2xl mx-auto w-full">
-            <PillButton icon={<Plus className="w-[18px] h-[18px]" />} onClick={() => setShowInvite(true)}>
-              {members.length === 0 ? t('Invite first member') : t('Invite member')}
-            </PillButton>
-          </div>
-        </div>
-      )}
+    </>
+  );
+  const memberOverlays = (
+    <>
 
       <BwSheet
         open={leaveOpen}
@@ -900,6 +918,85 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
           )}
         </div>
       </BwSheet>
+    </>
+  );
+
+  if (hubShell) {
+    return (
+      <>
+        <HubLayout
+          data-testid="members-hub"
+          title={t('Band members')}
+          overline={selectedBand?.name}
+          context={memberContext}
+          onBack={onClose}
+          actions={<AcademyHelpButton article="band-members" />}
+          search={members.length > 0 ? { value: memberFind, onChange: setMemberFind, placeholder: t('Name, instrument…') } : undefined}
+          tabs={memberTabs}
+          tab={memberTab}
+          onTab={(k) => setMemberTab(k as MemberTab)}
+          primary={isAdmin && !loading ? (
+        <PillButton icon={<Plus className="w-[18px] h-[18px]" />} onClick={() => setShowInvite(true)}>
+          {members.length === 0 ? t('Invite first member') : t('Invite member')}
+        </PillButton>
+          ) : undefined}
+          detailOpen={!!detailId}
+          onCloseDetail={() => setDetailId(null)}
+          emptyDetail={t('Pick someone to see their gigs and pay.')}
+        >
+          {memberContent}
+        </HubLayout>
+        {memberDetail}
+        {memberOverlays}
+      </>
+    );
+  }
+
+  return (
+    <motion.div
+      initial={{ x: '100%' }}
+      animate={{ x: 0 }}
+      exit={{ x: '100%' }}
+      transition={{ type: 'tween', duration: 0.3, ease: 'easeOut' }}
+      className="bw-pane-hub fixed inset-0 z-[70] bg-background text-foreground flex flex-col overflow-y-auto overflow-x-hidden"
+      style={{ overscrollBehaviorX: 'none', touchAction: 'pan-y' }}
+    >
+      <ScreenHeader
+        onBack={onClose}
+        overline={selectedBand?.name}
+        title={screenTitle}
+        collapseTitle={t('Band members')}
+        // Part U · U1.3: the counts are one line, the people come first.
+        context={memberContext}
+        actions={
+          <>
+            <AcademyHelpButton article="band-members" />
+            {/* Part U · U1.1: no "+" here; "Invite member" at the bottom is the one primary. */}
+          </>
+        }
+      >
+        {/* Duo Laptop: the band's numbers sit on the Display, the people on the Deck. */}
+        {laptop && !loading && members.length > 0 && <div className="bw-hub-fold">{statsRow}</div>}
+      </ScreenHeader>
+
+      <div className="flex-1 flex flex-col gap-4 px-4 pt-4 max-w-2xl mx-auto w-full" style={{ paddingBottom: isAdmin ? 24 : 'calc(var(--safe-bottom) + 40px)' }}>
+        {memberContent}
+      </div>
+
+      {memberDetail}
+
+      {/* Primary CTA (Figma Button, lime) */}
+      {isAdmin && !loading && (
+        <div className="bw-sticky-cta sticky bottom-0 px-4 pt-3 bg-background" style={{ paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}>
+          <div className="max-w-2xl mx-auto w-full">
+            <PillButton icon={<Plus className="w-[18px] h-[18px]" />} onClick={() => setShowInvite(true)}>
+              {members.length === 0 ? t('Invite first member') : t('Invite member')}
+            </PillButton>
+          </div>
+        </div>
+      )}
+
+      {memberOverlays}
     </motion.div>
   );
 };
