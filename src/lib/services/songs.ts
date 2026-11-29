@@ -126,6 +126,8 @@ export const getSongs = async (
     limit?: number;
     /** 'list': no lyrics, chord chart or notes (they come back undefined). */
     columns?: 'list' | 'full';
+    /** Archived songs too (by default they are left out, like asking for no status). */
+    includeArchived?: boolean;
   }
 ): Promise<{ data: Song[] | null; error: Error | null }> => {
   try {
@@ -142,6 +144,12 @@ export const getSongs = async (
         query = query.eq('status', options.status);
       }
     }
+    // Archived songs (the catalogue clean-up's rows, Q2) are out of every
+    // list unless asked for. A row without a status stays: neq alone would
+    // drop it too. The search below has an or() of its own, so with it the
+    // archived rows are left out here instead of in a second or().
+    const hideArchived = !options?.status && !options?.includeArchived;
+    if (hideArchived && !options?.search) query = query.or(NOT_ARCHIVED);
 
     if (options?.priority) {
       query = query.eq('priority', options.priority);
@@ -164,9 +172,28 @@ export const getSongs = async (
     if (error) throw error;
 
     // A list-columns row has no lyrics/chord_chart/notes: those fields stay undefined.
-    return { data: data as unknown as Song[] | null, error: null };
+    const rows = data as unknown as Song[] | null;
+    return { data: hideArchived && options?.search && rows ? rows.filter((s) => s.status !== 'archived') : rows, error: null };
   } catch (error: any) {
     return { data: null, error };
+  }
+};
+
+/** PostgREST filter: a song that is not archived (no status counts as not archived). */
+export const NOT_ARCHIVED = 'status.is.null,status.neq.archived';
+
+/**
+ * How many songs the band's library holds (archived ones left out), or with
+ * one status. 0 when it can't be read.
+ */
+export const countSongs = async (bandId: string, status?: Exclude<SongStatus, 'archived'>): Promise<number> => {
+  try {
+    let query = supabase.from('songs').select('id', { count: 'exact', head: true }).eq('band_id', bandId);
+    query = status ? query.eq('status', status) : query.or(NOT_ARCHIVED);
+    const { count } = await query;
+    return count ?? 0;
+  } catch {
+    return 0;
   }
 };
 

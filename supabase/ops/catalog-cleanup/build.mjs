@@ -63,11 +63,15 @@ seed AS (
 burst AS (
   -- Added in one go: 50+ such rows from the same person in the same band
   -- within 10 minutes (the button added them 100 at a time, in seconds).
-  SELECT a.id
-  FROM seed a
-  WHERE (SELECT count(*) FROM seed b
-         WHERE b.band_id = a.band_id AND b.added_by IS NOT DISTINCT FROM a.added_by
-           AND b.created_at BETWEEN a.created_at - interval '10 minutes' AND a.created_at + interval '10 minutes') >= 50
+  -- One window pass (a NULL added_by is one group, like IS NOT DISTINCT FROM).
+  SELECT w.id
+  FROM (
+    SELECT id, count(*) OVER (
+             PARTITION BY band_id, added_by ORDER BY created_at
+             RANGE BETWEEN interval '10 minutes' PRECEDING AND interval '10 minutes' FOLLOWING) AS n
+    FROM seed
+  ) w
+  WHERE w.n >= 50
 ),
 blank AS (
   -- Nothing added to them since. to_jsonb reads a column that may not
@@ -82,6 +86,8 @@ blank AS (
     AND coalesce(j->'line_timing', 'null'::jsonb) = 'null'::jsonb
     AND coalesce(j->'vocal_parts', 'null'::jsonb) IN ('null'::jsonb, '{}'::jsonb)
     AND coalesce((j->>'times_played')::int, 0) = 0 AND j->>'last_played_at' IS NULL
+    -- Picked from the new song list (199): never the old button's rows.
+    AND j->>'source' IS NULL
 ),
 unchanged AS (
   -- Never edited: updated_at is still the insert's (the update trigger
@@ -101,7 +107,7 @@ used AS (
   UNION SELECT unnest(focus_song_ids) FROM public.rehearsal_polls
 ),
 archivable AS (
-  SELECT s.id, s.band_id, s.status
+  SELECT s.id, s.band_id, s.status, s.updated_at
   FROM seed s
   WHERE s.status::text <> 'archived'
     AND s.id IN (SELECT id FROM burst)
@@ -119,11 +125,13 @@ const header = (what) => `-- ===================================================
 `;
 
 const count = `${header('READ ONLY count, band by band')}
--- Runs in a read-only transaction and rolls back: it cannot change anything.
+-- Two SELECTs and nothing else: no statement here can write.
+-- SQL editor: running the whole file shows the last result, block 2 (per
+-- band). For block 1 (the tables), select it alone and Run.
+-- CLI: npx supabase db query --remote --yes -f supabase/ops/catalog-cleanup/count.sql
 
-BEGIN TRANSACTION READ ONLY;
-
--- Step 1. Every table with a song id column. The archive treats a song as
+-- ---- Block 1 -----------------------------------------------------------------
+-- Every table with a song id column. The archive treats a song as
 -- used when setlist_songs, song_proposals, rehearsal_setlist,
 -- song_personal_notes, song_personal_files, song_suggestions, rehearsal_notes
 -- or rehearsal_polls.focus_song_ids point at it. song_file_adoptions and
@@ -139,8 +147,10 @@ WHERE c.table_schema = 'public' AND c.table_name <> 'songs'
   AND (c.column_name IN ('song_id', 'song_ids') OR c.column_name LIKE '%\\_song\\_id' OR c.column_name LIKE '%\\_song\\_ids')
 ORDER BY 1, 2;
 
--- Step 2. Per band: all songs, rows exactly as the button wrote them,
--- how many of those can go, and why the others stay.
+-- ---- Block 2 -----------------------------------------------------------------
+-- Per band: all songs, rows exactly as the button wrote them, how many of
+-- those can go (archivable: the number archive.sql expects), and why the
+-- others stay.
 WITH ${candidates('')},
 per_band AS (
   SELECT s.band_id,
@@ -161,67 +171,110 @@ SELECT b.id AS band_id, b.name AS band,
 FROM per_band p
 JOIN public.bands b ON b.id = p.band_id
 ORDER BY p.archivable DESC, b.name;
-
-ROLLBACK;
 `;
 
+const BACKUP = 'public.songs_catalog_archive_20261128';
 const archive = `${header('archive the untouched rows of the bands named below')}
--- Run only after the count, for the bands the owner names. Put their ids in
--- "chosen" (the only edit). The rows are archived (status 'archived'), not
--- deleted: they leave the lists and come back with undo.sql. A song that got
--- used, edited or a file between the count and now stays.
-
+-- Run only after count.sql, for the bands the owner names. The only edit:
+-- in "chosen", one row per band: its id and the archivable number count.sql
+-- showed for it. The rows are archived (status 'archived'), not deleted, and
+-- come back with undo.sql. A song used, edited or given a file between the
+-- count and now stays, so a band can archive fewer than counted: then this
+-- stops with an error naming the band, and nothing is kept.
+--
+-- Archived songs leave the library in builds with PR #340 (getSongs and the
+-- other lists leave them out). Installed builds from before still list them
+-- until they update.
+--
+-- It ends with ROLLBACK: a dry run, nothing is kept. Once it runs clean
+-- (no error), change the last line to COMMIT; and run it again.
 BEGIN;
+SET LOCAL lock_timeout = '3s';
 
-CREATE TABLE IF NOT EXISTS public.songs_catalog_archive_20261128 (
+CREATE TABLE IF NOT EXISTS ${BACKUP} (
   song_id uuid PRIMARY KEY,
   band_id uuid NOT NULL,
   old_status text NOT NULL,
+  old_updated_at timestamptz,
   archived_at timestamptz NOT NULL DEFAULT now()
 );
-ALTER TABLE public.songs_catalog_archive_20261128 ENABLE ROW LEVEL SECURITY;
-REVOKE ALL ON public.songs_catalog_archive_20261128 FROM anon, authenticated;
+ALTER TABLE ${BACKUP} ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON ${BACKUP} FROM anon, authenticated;
 
-WITH chosen (band_id) AS (
-  VALUES
-    ('00000000-0000-0000-0000-000000000000'::uuid)  -- replace with the bands' ids
-),
+CREATE TEMP TABLE catalog_cleanup_chosen (band_id uuid PRIMARY KEY, expected int) ON COMMIT DROP;
+INSERT INTO catalog_cleanup_chosen (band_id, expected) VALUES
+    ('00000000-0000-0000-0000-000000000000'::uuid, NULL);  -- replace: (band id, archivable from count.sql)
+
+WITH chosen AS (SELECT band_id FROM catalog_cleanup_chosen),
 ${candidates('\n    AND s.band_id IN (SELECT band_id FROM chosen)')},
-saved AS (
-  INSERT INTO public.songs_catalog_archive_20261128 (song_id, band_id, old_status)
-  SELECT id, band_id, status::text FROM archivable
-  ON CONFLICT (song_id) DO NOTHING
-  RETURNING song_id
+moved AS (
+  -- Checked again on the row itself: one edited since the snapshot stays.
+  UPDATE public.songs s
+  SET status = 'archived'
+  FROM archivable a
+  WHERE s.id = a.id
+    AND s.status::text <> 'archived'
+    AND s.updated_at <= s.created_at + interval '5 seconds'
+  RETURNING s.id, s.band_id, a.status::text AS old_status, a.updated_at AS old_updated_at
 )
-UPDATE public.songs s
-SET status = 'archived'
-WHERE s.id IN (SELECT song_id FROM saved);
+INSERT INTO ${BACKUP} (song_id, band_id, old_status, old_updated_at)
+SELECT id, band_id, old_status, old_updated_at FROM moved
+ON CONFLICT (song_id) DO NOTHING;
 
--- How many per band (check it against the count before COMMIT).
-SELECT band_id, count(*) AS archived
-FROM public.songs_catalog_archive_20261128
-WHERE archived_at >= now() - interval '1 minute'
-GROUP BY band_id;
+-- Each band archived exactly what count.sql said, or nothing is kept.
+DO $check$
+DECLARE r record;
+BEGIN
+  FOR r IN
+    SELECT c.band_id, c.expected,
+           (SELECT count(*) FROM ${BACKUP} b WHERE b.band_id = c.band_id AND b.archived_at = now()) AS archived
+    FROM catalog_cleanup_chosen c
+  LOOP
+    IF r.expected IS NULL THEN
+      RAISE EXCEPTION 'archive: band % has no expected number (put count.sql''s archivable in "chosen")', r.band_id;
+    END IF;
+    IF r.archived <> r.expected THEN
+      RAISE EXCEPTION 'archive: band % archived % rows, count.sql said %: nothing kept, run count.sql again', r.band_id, r.archived, r.expected;
+    END IF;
+  END LOOP;
+END
+$check$;
 
-COMMIT;
+-- What was archived, per band (CLI output).
+SELECT band_id, count(*) AS archived FROM ${BACKUP} WHERE archived_at = now() GROUP BY band_id;
+
+ROLLBACK;  -- dry run: nothing is kept. Once it runs clean, change this line to COMMIT; and run again.
 `;
-
 const undo = `${header('undo the archive')}
--- Puts every archived row back as it was (only rows still archived: a song
--- an admin restored by hand since is left alone). Then drops the backup table.
-
+-- Puts every archived row back as it was: its status, and its updated_at
+-- when nothing touched it since the archive (so count.sql sees it as never
+-- edited again). Only rows still archived: a song an admin restored by hand
+-- since is left alone. The backup table is kept, renamed with the time of
+-- the undo, so a new archive starts a fresh one.
+--
+-- update_songs_updated_at is off for this one UPDATE, inside this
+-- transaction (ALTER TABLE holds the table's lock until the end, so no other
+-- session writes songs meanwhile). Ends with ROLLBACK like archive.sql:
+-- change the last line to COMMIT; once it runs clean.
 BEGIN;
+SET LOCAL lock_timeout = '3s';
 
+ALTER TABLE public.songs DISABLE TRIGGER update_songs_updated_at;
 UPDATE public.songs s
-SET status = a.old_status
-FROM public.songs_catalog_archive_20261128 a
+SET status = a.old_status,
+    updated_at = CASE WHEN s.updated_at = a.archived_at THEN coalesce(a.old_updated_at, s.updated_at) ELSE s.updated_at END
+FROM ${BACKUP} a
 WHERE s.id = a.song_id AND s.status::text = 'archived';
+ALTER TABLE public.songs ENABLE TRIGGER update_songs_updated_at;
 
-DROP TABLE public.songs_catalog_archive_20261128;
+DO $rename$
+BEGIN
+  EXECUTE format('ALTER TABLE ${BACKUP} RENAME TO %I', 'songs_catalog_archive_20261128_undone_' || to_char(now(), 'YYYYMMDDHH24MISS'));
+END
+$rename$;
 
-COMMIT;
+ROLLBACK;  -- dry run: nothing is kept. Once it runs clean, change this line to COMMIT; and run again.
 `;
-
 writeFileSync(join(HERE, 'count.sql'), count);
 writeFileSync(join(HERE, 'archive.sql'), archive);
 writeFileSync(join(HERE, 'undo.sql'), undo);

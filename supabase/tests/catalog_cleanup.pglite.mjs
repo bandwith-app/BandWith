@@ -22,7 +22,7 @@ let fails = 0;
 const ok = (cond, msg) => { if (!cond) { fails++; console.log('FAIL', msg); } else console.log('ok  ', msg); };
 const id = (n) => `00000000-0000-0000-0000-${String(n).padStart(12, '0')}`;
 const MIRAGE = 'a99115df-0000-0000-0000-000000000001';
-const [BAND_A, BAND_B, BAND_C, ADMIN, ADMIN_C] = [1, 2, 3, 10, 11].map(id);
+const [BAND_A, BAND_B, BAND_C, BAND_D, ADMIN, ADMIN_C] = [1, 2, 3, 4, 10, 11].map(id);
 
 await db.exec(`
 CREATE ROLE anon; CREATE ROLE authenticated; GRANT USAGE ON SCHEMA public TO anon, authenticated;
@@ -57,7 +57,7 @@ await db.exec(mig); // idempotent
 const col = await db.query(`SELECT data_type, column_default FROM information_schema.columns WHERE table_name = 'songs' AND column_name = 'source'`);
 ok(col.rows.length === 1 && col.rows[0].data_type === 'text', '199 adds songs.source (text)');
 ok(col.rows.length === 1 && col.rows[0].column_default === null, 'songs.source has no default: old rows and old builds stay null');
-await db.exec(`INSERT INTO public.bands VALUES ('${BAND_A}', 'Velvet Static'), ('${BAND_B}', 'Hudson Line'), ('${BAND_C}', 'Brooklyn Brass'), ('${MIRAGE}', 'Mirage Music')`);
+await db.exec(`INSERT INTO public.bands VALUES ('${BAND_A}', 'Velvet Static'), ('${BAND_B}', 'Hudson Line'), ('${BAND_C}', 'Brooklyn Brass'), ('${BAND_D}', 'Queens Quartet'), ('${MIRAGE}', 'Mirage Music')`);
 const tryInsert = async (src) => {
   try { await db.query(`INSERT INTO public.songs (band_id, title, source) VALUES ($1, 'Probe', $2)`, [BAND_B, src]); return true; } catch { return false; }
 };
@@ -73,20 +73,21 @@ const cat = [...readFileSync(`${REPO}/src/app/data/repertoire-songs.ts`, 'utf8')
   /\{ title: '((?:[^'\\]|\\.)*)', artist: '((?:[^'\\]|\\.)*)', genre: '((?:[^'\\]|\\.)*)', category: '((?:[^'\\]|\\.)*)', duration_seconds: (\d+), status: '(\w+)', priority: '(\w+)'/g,
 )].map((m) => ({ title: m[1].replace(/\\'/g, "'"), artist: m[2].replace(/\\'/g, "'"), genre: m[3].replace(/\\'/g, "'"), category: m[4].replace(/\\'/g, "'"), duration_seconds: +m[5], status: m[6], priority: m[7] }));
 ok(cat.length > 600, `read the built-in list (${cat.length} songs)`);
-const seed = async (band, n, { by = ADMIN, spreadMinutes = 0, from = 0 } = {}) => {
+const seed = async (band, n, { by = ADMIN, spreadMinutes = 0, from = 0, source = null } = {}) => {
   for (let i = 0; i < n; i++) {
     const s = cat[from + i];
     const at = `now() - interval '${(n - i) * spreadMinutes} minutes' - interval '1 day'`;
     await db.query(
-      `INSERT INTO public.songs (band_id, title, artist, genre, category, duration_seconds, status, priority, added_by, created_at, updated_at)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9, ${at}, ${at})`,
-      [band, s.title, s.artist, s.genre, s.category, s.duration_seconds, s.status, s.priority, by]);
+      `INSERT INTO public.songs (band_id, title, artist, genre, category, duration_seconds, status, priority, added_by, created_at, updated_at, source)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9, ${at}, ${at}, $10)`,
+      [band, s.title, s.artist, s.genre, s.category, s.duration_seconds, s.status, s.priority, by, source]);
   }
 };
 await seed(BAND_A, 60);
 await seed(BAND_B, 10);                       // too few: not a bulk load
 await seed(BAND_C, 60, { by: ADMIN_C, spreadMinutes: 3 }); // one every 3 minutes over 3 hours: typed in
 await seed(MIRAGE, 60);
+await seed(BAND_D, 60, { source: 'catalog' }); // picked one by one from the new list (199), same fields
 // Band A: a song of their own, and catalogue songs that were used or changed.
 await db.exec(`INSERT INTO public.songs (band_id, title, artist, status, added_by) VALUES ('${BAND_A}', 'Our Song', 'Velvet Static', 'ready', '${ADMIN}')`);
 const songA = async (i) => (await db.query(`SELECT id FROM public.songs WHERE band_id = $1 AND title = $2`, [BAND_A, cat[i].title])).rows[0].id;
@@ -117,38 +118,70 @@ ok(Number(row('Velvet Static')?.all_songs) === 61 && Number(row('Velvet Static')
   'Velvet Static: all songs 61, kept 3 used + 2 edited');
 ok(Number(row('Hudson Line')?.archivable) === 0 && Number(row('Hudson Line')?.kept_not_bulk) === 10, 'Hudson Line: 10 songs, not a bulk load, none can go');
 ok(Number(row('Brooklyn Brass')?.archivable) === 0, 'Brooklyn Brass: songs added one by one over hours, none can go');
+ok(Number(row('Queens Quartet')?.archivable) === 0, 'Queens Quartet: songs picked from the new list (source catalog) never go');
 ok(!perBand?.rows.some((r) => r.band === 'Mirage Music'), 'Mirage Music is never listed');
+ok(!/\b(INSERT|UPDATE|DELETE|ALTER|CREATE|DROP|TRUNCATE|GRANT|REVOKE|BEGIN|COMMIT)\b/i.test(ops('count.sql').replace(/'(?:[^']|'')*'/g, "''").replace(/--.*$/gm, '')),
+  'count.sql is SELECTs only (no write, no transaction: the SQL editor shows the per-band report last)');
+ok(results.at(-1)?.fields.some((f) => f.name === 'archivable'), 'the last result of count.sql is the per-band report');
 
 // ---- archive.sql -----------------------------------------------------------
-const archiveFor = (bands) => {
-  const sql = ops('archive.sql');
-  const placeholder = `('00000000-0000-0000-0000-000000000000'::uuid)  -- replace with the bands' ids`;
-  if (!sql.includes(placeholder)) throw new Error('archive.sql: placeholder not found');
-  return sql.replace(placeholder, bands.map((b) => `('${b}'::uuid)`).join(',\n    '));
+const PLACEHOLDER = `('00000000-0000-0000-0000-000000000000'::uuid, NULL);  -- replace: (band id, archivable from count.sql)`;
+const END = 'ROLLBACK;  -- dry run: nothing is kept. Once it runs clean, change this line to COMMIT; and run again.';
+/** archive.sql for these [band, expected] pairs; commit = the switched last line. */
+const archiveFor = (pairs, { commit = false, file = 'archive.sql' } = {}) => {
+  let sql = ops(file);
+  if (file === 'archive.sql') {
+    if (!sql.includes(PLACEHOLDER)) throw new Error('archive.sql: placeholder not found');
+    sql = sql.replace(PLACEHOLDER, pairs.map(([b, n]) => `('${b}'::uuid, ${n})`).join(',\n    ') + ';');
+  }
+  if (!sql.trimEnd().endsWith(END)) throw new Error(`${file}: does not end with the dry-run ROLLBACK line`);
+  return commit ? sql.replace(END, 'COMMIT;') : sql;
 };
 const status = async (band) => Object.fromEntries((await db.query(`SELECT status, count(*)::int AS n FROM public.songs WHERE band_id = $1 GROUP BY 1`, [band])).rows.map((r) => [r.status, r.n]));
-await db.exec(archiveFor([BAND_A, BAND_B, MIRAGE]));
+const snapshot = async () => (await db.query(`SELECT md5(string_agg(id::text || coalesce(status, '') || updated_at::text, ',' ORDER BY id)) AS h FROM public.songs`)).rows[0].h;
+const fails_ = async (sql) => { try { await db.exec(sql); return null; } catch (e) { await db.exec('ROLLBACK').catch(() => {}); return e.message; } };
+const backupExists = async () => (await db.query(`SELECT to_regclass('public.songs_catalog_archive_20261128') AS t`)).rows[0].t !== null;
+
+// As written: a dry run. It ends with ROLLBACK, so nothing is kept.
+let h0 = await snapshot();
+ok(await fails_(archiveFor([[BAND_A, 54], [BAND_B, 0], [MIRAGE, 0]])) === null, 'archive.sql dry run runs clean with the counted numbers');
+ok(await snapshot() === h0 && !(await backupExists()), 'archive.sql ends with ROLLBACK by default: nothing is kept, no backup table');
+// A number that is not the count's: it stops, nothing kept, even with COMMIT.
+const wrong = await fails_(archiveFor([[BAND_A, 50]], { commit: true }));
+ok(/archived 54 rows, count.sql said 50/.test(wrong ?? '') && await snapshot() === h0, `a band archiving other than counted stops it, nothing kept (${wrong})`);
+const blank = await fails_(archiveFor([[BAND_A, 'NULL']], { commit: true }));
+ok(/no expected number/.test(blank ?? '') && await snapshot() === h0, 'a band without its expected number stops it');
+
+await db.exec(archiveFor([[BAND_A, 54], [BAND_B, 0], [MIRAGE, 0]], { commit: true }));
 let a = await status(BAND_A);
 ok(a.archived === 55 && a.ready === 6, `Velvet Static: 54 archived (+1 before), 6 kept (got ${JSON.stringify(a)})`);
 ok((await status(BAND_B)).ready === 10, 'Hudson Line untouched');
 ok((await status(MIRAGE)).ready === 60, 'Mirage Music untouched even when named');
 ok((await status(BAND_C)).ready === 60, 'a band not named is untouched');
 ok((await db.query(`SELECT 1 FROM public.songs WHERE id = $1 AND status = 'ready'`, [await songA(0)])).rows.length === 1, 'a song in a setlist stays');
-const backup = await db.query(`SELECT count(*)::int AS n FROM public.songs_catalog_archive_20261128`);
-ok(backup.rows[0].n === 54, 'the backup table holds the 54 archived rows');
+const backup = await db.query(`SELECT count(*)::int AS n, count(old_updated_at)::int AS t FROM public.songs_catalog_archive_20261128`);
+ok(backup.rows[0].n === 54 && backup.rows[0].t === 54, 'the backup table holds the 54 archived rows, each with its old updated_at');
 const rls = await db.query(`SELECT relrowsecurity FROM pg_class WHERE relname = 'songs_catalog_archive_20261128'`);
 const priv = await db.query(`SELECT count(*)::int AS n FROM information_schema.role_table_grants WHERE table_name = 'songs_catalog_archive_20261128' AND grantee IN ('anon', 'authenticated')`);
 ok(rls.rows[0].relrowsecurity && priv.rows[0].n === 0, 'backup table: RLS on, no access for anon or authenticated');
-await db.exec(archiveFor([BAND_A]));
-ok((await db.query(`SELECT count(*)::int AS n FROM public.songs_catalog_archive_20261128`)).rows[0].n === 54 && (await status(BAND_A)).archived === 55, 'running it again changes nothing');
+await db.exec(archiveFor([[BAND_A, 0]], { commit: true }));
+ok((await db.query(`SELECT count(*)::int AS n FROM public.songs_catalog_archive_20261128`)).rows[0].n === 54 && (await status(BAND_A)).archived === 55, 'running it again (expected 0) changes nothing');
 
 // ---- undo.sql --------------------------------------------------------------
 const restoredByHand = (await db.query(`SELECT song_id FROM public.songs_catalog_archive_20261128 LIMIT 1`)).rows[0].song_id;
 await db.query(`UPDATE public.songs SET status = 'learning' WHERE id = $1`, [restoredByHand]);
-await db.exec(ops('undo.sql'));
+h0 = await snapshot();
+ok(await fails_(archiveFor([], { file: 'undo.sql' })) === null && await snapshot() === h0 && await backupExists(), 'undo.sql dry run (ROLLBACK by default) changes nothing');
+await db.exec(archiveFor([], { file: 'undo.sql', commit: true }));
 a = await status(BAND_A);
 ok(a.archived === 1 && a.ready === 59 && a.learning === 1, `undo puts the rows back; the one archived before stays archived, one restored by hand keeps its status (got ${JSON.stringify(a)})`);
-ok((await db.query(`SELECT to_regclass('public.songs_catalog_archive_20261128') AS t`)).rows[0].t === null, 'undo drops the backup table');
+ok(!(await backupExists()) && (await db.query(`SELECT count(*)::int AS n FROM pg_class WHERE relname LIKE 'songs_catalog_archive_20261128_undone_%'`)).rows[0].n === 1,
+  'undo keeps the backup, renamed with the time of the undo');
+const trig = await db.query(`SELECT tgenabled FROM pg_trigger WHERE tgname = 'update_songs_updated_at'`);
+ok(trig.rows[0]?.tgenabled === 'O', 'update_songs_updated_at is on again after undo');
+// Restored with their old updated_at: never edited again, so they can be archived again.
+const again = (await db.exec(ops('count.sql'))).at(-1).rows.find((r) => r.band === 'Velvet Static');
+ok(Number(again?.archivable) === 53, `after undo, count.sql sees the restored rows as untouched again (got ${again?.archivable}, 54 less the one restored by hand)`);
 
 console.log(fails ? `${fails} FAILED` : 'all passed');
 process.exit(fails ? 1 : 0);

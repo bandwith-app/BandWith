@@ -21,7 +21,7 @@ import {
 import { IconButton, NavBackButton, PillButton, PillField, Selector, FormError } from '@/app/components/bw';
 import { useRailAction } from '@/lib/railActions';
 import { cn } from '@/app/components/ui/utils';
-import { createSong, getSong, saveSongLyricsIfUnchanged, updateSong, type Song } from '@/lib/services/songs';
+import { createSong, getSong, NOT_ARCHIVED, saveSongLyricsIfUnchanged, updateSong, type Song } from '@/lib/services/songs';
 import { lyricsTooLong, MAX_LYRICS_LENGTH, replacedFiles, savedLyricsLength, songCreatePayload, songIdentity, songUpdatePayload, type SongFormValues } from '@/lib/songPayload';
 import { UserError, userMessage } from '@/lib/userError';
 import {
@@ -281,6 +281,8 @@ export const AddSongModal: React.FC<AddSongModalProps> = ({
         .from('songs')
         .select('title, artist')
         .eq('band_id', bandId)
+        // An archived song (catalogue clean-up) is not in the library any more.
+        .or(NOT_ARCHIVED)
         .ilike('title', title.trim().replace(/[\\%_]/g, (c) => `\\${c}`));
       const hit = (data || []).find((s: { title: string; artist?: string | null }) => songIdentity(s.title, s.artist) === wanted);
       return hit ? hit.title : null;

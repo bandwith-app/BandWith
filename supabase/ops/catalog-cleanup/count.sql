@@ -5,11 +5,13 @@
 -- Mirage Music (band a99115df…) is always left out.
 -- ============================================================================
 
--- Runs in a read-only transaction and rolls back: it cannot change anything.
+-- Two SELECTs and nothing else: no statement here can write.
+-- SQL editor: running the whole file shows the last result, block 2 (per
+-- band). For block 1 (the tables), select it alone and Run.
+-- CLI: npx supabase db query --remote --yes -f supabase/ops/catalog-cleanup/count.sql
 
-BEGIN TRANSACTION READ ONLY;
-
--- Step 1. Every table with a song id column. The archive treats a song as
+-- ---- Block 1 -----------------------------------------------------------------
+-- Every table with a song id column. The archive treats a song as
 -- used when setlist_songs, song_proposals, rehearsal_setlist,
 -- song_personal_notes, song_personal_files, song_suggestions, rehearsal_notes
 -- or rehearsal_polls.focus_song_ids point at it. song_file_adoptions and
@@ -25,8 +27,10 @@ WHERE c.table_schema = 'public' AND c.table_name <> 'songs'
   AND (c.column_name IN ('song_id', 'song_ids') OR c.column_name LIKE '%\_song\_id' OR c.column_name LIKE '%\_song\_ids')
 ORDER BY 1, 2;
 
--- Step 2. Per band: all songs, rows exactly as the button wrote them,
--- how many of those can go, and why the others stay.
+-- ---- Block 2 -----------------------------------------------------------------
+-- Per band: all songs, rows exactly as the button wrote them, how many of
+-- those can go (archivable: the number archive.sql expects), and why the
+-- others stay.
 WITH catalog (title, artist, genre, category, duration_seconds, status, priority) AS (
   VALUES
     ('Mr. Brightside', 'The Killers', 'Indie Rock', 'Party Anthem', 222, 'ready', 'medium'),
@@ -761,11 +765,15 @@ seed AS (
 burst AS (
   -- Added in one go: 50+ such rows from the same person in the same band
   -- within 10 minutes (the button added them 100 at a time, in seconds).
-  SELECT a.id
-  FROM seed a
-  WHERE (SELECT count(*) FROM seed b
-         WHERE b.band_id = a.band_id AND b.added_by IS NOT DISTINCT FROM a.added_by
-           AND b.created_at BETWEEN a.created_at - interval '10 minutes' AND a.created_at + interval '10 minutes') >= 50
+  -- One window pass (a NULL added_by is one group, like IS NOT DISTINCT FROM).
+  SELECT w.id
+  FROM (
+    SELECT id, count(*) OVER (
+             PARTITION BY band_id, added_by ORDER BY created_at
+             RANGE BETWEEN interval '10 minutes' PRECEDING AND interval '10 minutes' FOLLOWING) AS n
+    FROM seed
+  ) w
+  WHERE w.n >= 50
 ),
 blank AS (
   -- Nothing added to them since. to_jsonb reads a column that may not
@@ -780,6 +788,8 @@ blank AS (
     AND coalesce(j->'line_timing', 'null'::jsonb) = 'null'::jsonb
     AND coalesce(j->'vocal_parts', 'null'::jsonb) IN ('null'::jsonb, '{}'::jsonb)
     AND coalesce((j->>'times_played')::int, 0) = 0 AND j->>'last_played_at' IS NULL
+    -- Picked from the new song list (199): never the old button's rows.
+    AND j->>'source' IS NULL
 ),
 unchanged AS (
   -- Never edited: updated_at is still the insert's (the update trigger
@@ -799,7 +809,7 @@ used AS (
   UNION SELECT unnest(focus_song_ids) FROM public.rehearsal_polls
 ),
 archivable AS (
-  SELECT s.id, s.band_id, s.status
+  SELECT s.id, s.band_id, s.status, s.updated_at
   FROM seed s
   WHERE s.status::text <> 'archived'
     AND s.id IN (SELECT id FROM burst)
@@ -826,5 +836,3 @@ SELECT b.id AS band_id, b.name AS band,
 FROM per_band p
 JOIN public.bands b ON b.id = p.band_id
 ORDER BY p.archivable DESC, b.name;
-
-ROLLBACK;

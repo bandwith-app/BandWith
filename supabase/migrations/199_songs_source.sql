@@ -20,6 +20,7 @@
 -- ============================================================================
 
 BEGIN;
+SET LOCAL lock_timeout = '3s';
 
 ALTER TABLE public.songs ADD COLUMN IF NOT EXISTS source text;
 
