@@ -56,6 +56,7 @@ import { ScreenHeader, IconButton, SearchField, Card, Tag, BwSheet, ListRow } fr
 import { ToPractiseRow } from '@/app/components/songs/ToPractiseRow';
 import { NewBadge, useNewBadge } from '@/app/components/onboarding/NewBadge';
 import { OptionsButton, OptionsSheet } from '@/app/components/bw/Sheets';
+import { HubLayout, useHubShell, type HubTab } from '@/app/components/bw/HubLayout';
 import { PillButton, PillField, Selector, FormError } from '@/app/components/bw/Form';
 import { adoptSuggestionFiles, hasUnadoptedFiles, isStorageFullError, isStoredSongFile, openSongResource, songFilesFit, sweepAdoptedFiles } from '@/lib/services/songFiles';
 import { formatHoursMinutes, genresOf, parseGenres, songHasGenre } from '@/lib/songGenres';
@@ -214,6 +215,26 @@ type ViewMode = 'songs' | 'setlists';
 const editorSnapshot = (name: string, songIds: string[], sets: number[], rowIds: (string | undefined)[]) =>
   JSON.stringify([name.trim(), songIds, compactSets(sets), rowIds.map((r) => r ?? null)]);
 
+type SongFilter = 'all' | 'ready' | 'learning' | 'suggested';
+
+/** A song's status in the tablet rail list (a/17): ready filled, learning a ring, suggested dashed. */
+const SongStatusDot: React.FC<{ status?: string | null; label: string }> = ({ status, label }) => (
+  <span className="w-5 h-5 shrink-0 flex items-center justify-center" title={label}>
+    <span
+      className={cn(
+        'w-2.5 h-2.5 rounded-full',
+        status === 'ready'
+          ? 'bg-current opacity-40'
+          : status === 'learning'
+            ? 'border-2 border-current opacity-60'
+            : 'border border-dashed border-current opacity-60',
+      )}
+      aria-hidden
+    />
+    <span className="sr-only">{label}</span>
+  </span>
+);
+
 export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose, onCreateBand }) => {
   const t = useT();
   const { selectedBand, bands, isAdmin, refreshBands, loading: bandsLoading } = useBand();
@@ -234,6 +255,9 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
   // The band whose songs were last loaded (also when it has none).
   const [songsFor, setSongsFor] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
+  // Part U · U1.5 (b): the tablet hub shell (rail / top) and its status filter.
+  const hubShell = useHubShell();
+  const [songFilter, setSongFilter] = useState<SongFilter>('all');
   const [showAddSong, setShowAddSong] = useState(false);
   // What's new (Part N): "New" on Add song (title suggestions, #340) until it is opened.
   const addSongBadge = useNewBadge('add-song');
@@ -547,9 +571,11 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
 
   // Part U · U1.1: the one add action, pinned at the bottom once there is a list (empty: the card's button).
   const repCta = !loading && (viewMode === 'songs' ? songs.length > 0 : canEditSetlists && setlists.length > 0);
-  const filteredSongs = songs.filter(song => 
-    song.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    song.artist?.toLowerCase().includes(searchQuery.toLowerCase())
+  const filteredSongs = songs.filter(song =>
+    (song.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      song.artist?.toLowerCase().includes(searchQuery.toLowerCase())) &&
+    // The status chips live in the tablet rail only; the phone lists every song.
+    (!hubShell || songFilter === 'all' || song.status === songFilter)
   );
 
   const filteredSetlists = setlists.filter(setlist =>
@@ -965,49 +991,37 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
     );
   }
 
-  return (
-    <motion.div
-      initial={{ x: '100%' }}
-      animate={{ x: 0 }}
-      exit={{ x: '100%' }}
-      transition={{ type: 'tween', duration: 0.3, ease: 'easeOut' }}
-      className="bw-pane-hub fixed inset-0 z-[70] bg-background text-foreground flex flex-col overflow-y-auto"
-      style={{
-        overscrollBehaviorX: 'none',
-        touchAction: 'pan-y',
-      }}
-    >
-      <ScreenHeader
-        onBack={onClose}
-        backLabel={t('Go back')}
-        overline={t('Songs & setlists')}
-        title={t('Repertoire')}
-        // Part U · U1.3: the numbers are one line under the title, so the
-        // songs start above the fold (the full card stays on iPad and the Duo Display).
-        context={repertoireLine}
-        actions={
-          <>
-            <AcademyHelpButton article={viewMode === 'songs' ? 'repertoire-overview' : 'setlists-and-sets'} />
-            {/* Bulk import goes straight into the library: admins only.
-                Members suggest one song at a time, reviewed by an admin. */}
-            {/* Part U · U1.1: import is secondary (Options); the one add action is pinned at the bottom. */}
-            {viewMode === 'songs' && isAdmin && <OptionsButton disabled={importing} onClick={() => setRepOptionsOpen(true)} />}
-          </>
-        }
-      >
-        {laptop && repertoireCard && <div className="bw-hub-fold">{repertoireCard}</div>}
-      </ScreenHeader>
+  const repActions = (
+    <>
+      <AcademyHelpButton article={viewMode === 'songs' ? 'repertoire-overview' : 'setlists-and-sets'} />
+      {/* Bulk import goes straight into the library: admins only.
+          Members suggest one song at a time, reviewed by an admin. */}
+      {/* Part U · U1.1: import is secondary (Options); the one add action is pinned at the bottom. */}
+      {viewMode === 'songs' && isAdmin && <OptionsButton disabled={importing} onClick={() => setRepOptionsOpen(true)} />}
+    </>
+  );
 
-      <input
-        ref={importInputRef}
-        type="file"
-        accept={SONG_LIST_ACCEPT}
-        className="hidden"
-        onChange={handleImportList}
-        aria-hidden
-        tabIndex={-1}
-      />
-      <div className="flex-1 flex flex-col gap-4 px-4 pt-4 max-w-2xl mx-auto w-full" style={{ paddingBottom: repCta ? 24 : 'calc(var(--safe-bottom) + 40px)' }}>
+  const suggestionsRow = viewMode === 'songs' && (isAdmin ? pendingSuggestions > 0 : true) ? (
+    <ListRow
+      icon={<MessageSquare />}
+      title={isAdmin ? t('Suggestions from members') : t('My suggestions')}
+      subtitle={
+        isAdmin
+          ? pendingSuggestions === 1 ? t('1 to review') : t('{count} to review', { count: pendingSuggestions })
+          : pendingSuggestions > 0
+            ? pendingSuggestions === 1 ? t('1 waiting for the admin') : t('{count} waiting for the admin', { count: pendingSuggestions })
+            : t('Corrections to lyrics or chords, notes for the band')
+      }
+      trailing={isAdmin ? <Tag variant="accent">{pendingSuggestions}</Tag> : undefined}
+      onClick={() => openSongSuggestions()}
+    />
+  ) : null;
+
+  const songStatusLabel = (status?: string | null) =>
+    status === 'ready' ? t('Ready') : status === 'learning' ? t('Learning') : status === 'suggested' ? t('Suggested') : '—';
+
+  const repBody = (
+    <>
         {notice && (
           notice.error ? (
             <FormError>{notice.text}</FormError>
@@ -1017,22 +1031,26 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
             </p>
           )
         )}
-        {/* View toggle (Figma Selector MD) */}
-        <div className="flex gap-2">
-          <Selector size="md" selected={viewMode === 'songs'} onClick={() => setViewMode('songs')} count={songs.length}>
-            {t('Songs')}
-          </Selector>
-          <Selector size="md" selected={viewMode === 'setlists'} onClick={() => setViewMode('setlists')} count={setlists.length}>
-            {t('Setlists')}
-          </Selector>
-        </div>
+        {!hubShell && (
+          <>
+            {/* View toggle (Figma Selector MD) */}
+            <div className="flex gap-2">
+              <Selector size="md" selected={viewMode === 'songs'} onClick={() => setViewMode('songs')} count={songs.length}>
+                {t('Songs')}
+              </Selector>
+              <Selector size="md" selected={viewMode === 'setlists'} onClick={() => setViewMode('setlists')} count={setlists.length}>
+                {t('Setlists')}
+              </Selector>
+            </div>
 
-        <SearchField
-          value={searchQuery}
-          onChange={setSearchQuery}
-          label={viewMode === 'songs' ? t('Search songs') : t('Search setlists')}
-          placeholder={viewMode === 'songs' ? t('Search songs, artists…') : t('Search setlists…')}
-        />
+            <SearchField
+              value={searchQuery}
+              onChange={setSearchQuery}
+              label={viewMode === 'songs' ? t('Search songs') : t('Search setlists')}
+              placeholder={viewMode === 'songs' ? t('Search songs, artists…') : t('Search setlists…')}
+            />
+          </>
+        )}
 
         {loading ? (
           <div className="flex items-center justify-center py-20">
@@ -1042,24 +1060,10 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
           <>
             {/* Band repertoire (Figma: inverse card): iPad only now; the phone has
                 the line under the title. Duo Laptop: on the Display. */}
-            {!laptop && repertoireCard && <div className="hidden [[data-bw-wide]_&]:block">{repertoireCard}</div>}
+            {!laptop && !hubShell && repertoireCard && <div className="hidden [[data-bw-wide]_&]:block">{repertoireCard}</div>}
 
-            {/* Members suggest changes; admins review them (108). */}
-            {viewMode === 'songs' && (isAdmin ? pendingSuggestions > 0 : true) && (
-              <ListRow
-                icon={<MessageSquare />}
-                title={isAdmin ? t('Suggestions from members') : t('My suggestions')}
-                subtitle={
-                  isAdmin
-                    ? pendingSuggestions === 1 ? t('1 to review') : t('{count} to review', { count: pendingSuggestions })
-                    : pendingSuggestions > 0
-                      ? pendingSuggestions === 1 ? t('1 waiting for the admin') : t('{count} waiting for the admin', { count: pendingSuggestions })
-                      : t('Corrections to lyrics or chords, notes for the band')
-                }
-                trailing={isAdmin ? <Tag variant="accent">{pendingSuggestions}</Tag> : undefined}
-                onClick={() => openSongSuggestions()}
-              />
-            )}
+            {/* Members suggest changes; admins review them (108). In the tablet shell: in the rail. */}
+            {!hubShell && suggestionsRow}
 
             {/* Songs with open rehearsal notes, also the ones hidden from Home (live v2 Q4). */}
             {viewMode === 'songs' && <ToPractiseRow bandId={selectedBand?.id} userId={user?.id} />}
@@ -1093,7 +1097,17 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
                   )}
                 </Card>
               ) : (
-                <ul className="flex flex-col gap-4" aria-label={t('All songs ({count})', { count: filteredSongs.length })}>
+                <>
+                {hubShell === 'top' && (
+                  <div className="flex items-center gap-4 px-4 bw-label-xs text-muted-foreground" aria-hidden>
+                    <span className="flex-1">{t('Title · artist')}</span>
+                    <span className="w-14 text-center">{t('Key')}</span>
+                    <span className="w-16 text-center">{t('Tempo')}</span>
+                    <span className="w-24 text-right">{t('Status')}</span>
+                    <span className="w-5" />
+                  </div>
+                )}
+                <ul className={cn('flex flex-col', hubShell ? 'gap-1' : 'gap-4')} aria-label={t('All songs ({count})', { count: filteredSongs.length })}>
                   {filteredSongs.map((song, i) => {
                     const canPlay = !!(song.spotify_id || song.youtube_url || song.audio_url);
                     const hasChart = !!song.chart_url;
@@ -1106,38 +1120,74 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
                         transition={{ delay: Math.min(i * 0.02, 0.3) }}
                         className="relative"
                       >
-                        <div className="flex items-center gap-3 px-4 py-3 rounded-[24px] bg-card text-card-foreground">
-                          <IconButton
-                            label={t('Play {title}', { title: song.title })}
-                            size="sm"
-                            icon={<Play />}
-                            disabled={!canPlay}
-                            onClick={() => handlePlaySong(song)}
-                          />
+                        {hubShell ? (
+                          // Part U · U1.5 (b) a/17 a/18: a flat row; key, tempo and status in
+                          // the portrait table columns, a status dot in landscape.
                           <button
                             type="button"
                             onClick={() => setActionMenuId(open ? null : song.id)}
                             aria-haspopup="menu"
                             aria-expanded={open}
                             aria-label={t('Actions for {title}', { title: song.title })}
-                            className="flex-1 min-w-0 flex items-center gap-3 text-left"
+                            data-testid="rep-song-row"
+                            className={cn(
+                              'w-full min-h-[64px] flex items-center gap-4 px-4 py-3 rounded-[20px] text-left transition-colors',
+                              open ? 'bg-surface-inverse text-surface-inverse-foreground' : 'active:bg-foreground/[0.06]',
+                            )}
                           >
                             <span className="flex-1 min-w-0 flex flex-col gap-1">
-                              <span className="flex items-center gap-2 min-w-0">
-                                <span className="bw-label-md truncate">{song.title}</span>
-                                {song.status === 'suggested' && <Tag variant="outline">{t('Suggested')}</Tag>}
-                                {song.status === 'learning' && <Tag>{t('Learning')}</Tag>}
-                              </span>
-                              <span className="bw-body-sm text-muted-foreground truncate">
-                                {[song.artist, song.key].filter(Boolean).join(' · ') || t('Unknown artist')}
+                              <span className="bw-label-md truncate">{song.title}</span>
+                              <span className={cn('bw-label-xs truncate', open ? 'opacity-70' : 'text-muted-foreground')}>
+                                {hubShell === 'rail'
+                                  ? [song.artist || t('Unknown artist'), song.key, song.bpm ? String(song.bpm) : null].filter(Boolean).join(' · ')
+                                  : song.artist || t('Unknown artist')}
                               </span>
                             </span>
-                            <span className="flex flex-col items-end gap-1 shrink-0">
-                              <span className="bw-label-md">{formatClock(song.duration_seconds)}</span>
-                              {song.bpm ? <span className="bw-label-xs text-muted-foreground">{song.bpm} BPM</span> : null}
-                            </span>
+                            {hubShell === 'top' ? (
+                              <>
+                                <span className="w-14 shrink-0 text-center bw-label-sm">{song.key || '—'}</span>
+                                <span className="w-16 shrink-0 text-center bw-label-sm">{song.bpm || '—'}</span>
+                                <span className={cn('w-24 shrink-0 text-right bw-label-xs', open ? '' : 'text-muted-foreground')}>{songStatusLabel(song.status)}</span>
+                              </>
+                            ) : (
+                              <SongStatusDot status={song.status} label={songStatusLabel(song.status)} />
+                            )}
+                            {open ? <Check className="w-5 h-5 shrink-0" aria-hidden /> : <ChevronRight className="w-5 h-5 shrink-0 text-muted-foreground" aria-hidden />}
                           </button>
-                        </div>
+                        ) : (
+                          <div className="flex items-center gap-3 px-4 py-3 rounded-[24px] bg-card text-card-foreground">
+                            <IconButton
+                              label={t('Play {title}', { title: song.title })}
+                              size="sm"
+                              icon={<Play />}
+                              disabled={!canPlay}
+                              onClick={() => handlePlaySong(song)}
+                            />
+                            <button
+                              type="button"
+                              onClick={() => setActionMenuId(open ? null : song.id)}
+                              aria-haspopup="menu"
+                              aria-expanded={open}
+                              aria-label={t('Actions for {title}', { title: song.title })}
+                              className="flex-1 min-w-0 flex items-center gap-3 text-left"
+                            >
+                              <span className="flex-1 min-w-0 flex flex-col gap-1">
+                                <span className="flex items-center gap-2 min-w-0">
+                                  <span className="bw-label-md truncate">{song.title}</span>
+                                  {song.status === 'suggested' && <Tag variant="outline">{t('Suggested')}</Tag>}
+                                  {song.status === 'learning' && <Tag>{t('Learning')}</Tag>}
+                                </span>
+                                <span className="bw-body-sm text-muted-foreground truncate">
+                                  {[song.artist, song.key].filter(Boolean).join(' · ') || t('Unknown artist')}
+                                </span>
+                              </span>
+                              <span className="flex flex-col items-end gap-1 shrink-0">
+                                <span className="bw-label-md">{formatClock(song.duration_seconds)}</span>
+                                {song.bpm ? <span className="bw-label-xs text-muted-foreground">{song.bpm} BPM</span> : null}
+                              </span>
+                            </button>
+                          </div>
+                        )}
                         <AnimatePresence>
                           {open && (
                             <RowMenu
@@ -1184,6 +1234,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
                     );
                   })}
                 </ul>
+                </>
               )
             ) : filteredSetlists.length === 0 ? (
               <Card className="items-center text-center py-10 gap-4">
@@ -1212,7 +1263,11 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
                     <button
                       type="button"
                       onClick={() => (setlist.id === editingSetlistId ? undefined : guardEditor(() => void openSetlistEditor(setlist.id)))}
-                      className="w-full flex items-center gap-3 p-4 rounded-[24px] bg-card text-card-foreground text-left active:scale-[0.99] transition-transform"
+                      aria-current={hubShell && setlist.id === editingSetlistId ? 'true' : undefined}
+                      className={cn(
+                        'w-full flex items-center gap-3 p-4 rounded-[24px] text-left active:scale-[0.99] transition-transform',
+                        hubShell && setlist.id === editingSetlistId ? 'bg-surface-inverse text-surface-inverse-foreground' : 'bg-card text-card-foreground',
+                      )}
                     >
                       <span className="w-11 h-11 rounded-full bg-foreground/[0.08] flex items-center justify-center shrink-0">
                         <ListMusic className="w-5 h-5" />
@@ -1227,7 +1282,9 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
                       <span className="bw-label-md shrink-0 text-right">
                         {setlist.total_duration_seconds ? formatHoursMinutes(setlist.total_duration_seconds) : '—'}
                       </span>
-                      <ChevronRight className="w-5 h-5 shrink-0" aria-hidden />
+                      {hubShell && setlist.id === editingSetlistId
+                        ? <Check className="w-5 h-5 shrink-0" aria-hidden />
+                        : <ChevronRight className="w-5 h-5 shrink-0" aria-hidden />}
                     </button>
                   </motion.li>
                 ))}
@@ -1235,20 +1292,20 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
             )}
           </>
         )}
-      </div>
+    </>
+  );
 
-      {/* Part U · U1.1: the screen's one primary, pinned at the bottom (the empty states have their own). */}
-      {repCta && (
-        <div className="bw-sticky-cta sticky bottom-0 px-4 pt-3 bg-background" style={{ paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}>
-          <div className="max-w-2xl mx-auto w-full">
-            <PillButton icon={<Plus className="w-[18px] h-[18px]" />} onClick={() => (viewMode === 'songs' ? setShowAddSong(true) : setShowAddSetlist(true))}>
-              {viewMode === 'songs' ? (isAdmin ? t('Add song') : t('Suggest a song')) : t('New setlist')}
-              {viewMode === 'songs' && addSongBadge.shown && <NewBadge className="ml-2" />}
-            </PillButton>
-          </div>
-        </div>
-      )}
-
+  const repOverlays = (
+    <>
+      <input
+        ref={importInputRef}
+        type="file"
+        accept={SONG_LIST_ACCEPT}
+        className="hidden"
+        onChange={handleImportList}
+        aria-hidden
+        tabIndex={-1}
+      />
       <OptionsSheet
         open={repOptionsOpen}
         onClose={() => setRepOptionsOpen(false)}
@@ -1629,6 +1686,134 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
         onCancel={() => !deleting && setConfirmDelete(null)}
         onConfirm={() => void confirmDeletion()}
       />
+    </>
+  );
+
+  if (hubShell) {
+    const repTabs: HubTab[] = [
+      { key: 'songs', label: t('Songs'), icon: <Music2 className="w-5 h-5" />, count: songs.length },
+      { key: 'setlists', label: t('Setlists'), icon: <ListMusic className="w-5 h-5" />, count: setlists.length },
+    ];
+    const filters: { key: SongFilter; label: string; count?: number }[] = [
+      { key: 'all', label: t('All') },
+      { key: 'ready', label: t('Ready'), count: stats.ready },
+      { key: 'learning', label: t('Learning'), count: stats.learning },
+      ...(stats.suggested > 0 ? [{ key: 'suggested' as const, label: t('Suggested'), count: stats.suggested }] : []),
+    ];
+    const showFilters = viewMode === 'songs' && songs.length > 0;
+    const extra = (
+      <>
+        {showFilters && (
+          <div className="flex flex-col gap-3">
+            {hubShell === 'rail' && <h2 className="bw-label-xs text-muted-foreground">{t('Filter')}</h2>}
+            <div className="flex flex-wrap gap-2" role="group" aria-label={t('Filter by status')}>
+              {filters.map((f) => (
+                <Selector key={f.key} size="sm" selected={songFilter === f.key} onClick={() => setSongFilter(f.key)} count={f.count}>
+                  {f.label}
+                </Selector>
+              ))}
+            </div>
+          </div>
+        )}
+        {suggestionsRow}
+        {hubShell === 'rail' && !loading && songs.length > 0 && (
+          <dl className="flex flex-col gap-2 pt-2" data-testid="rep-stats">
+            {[
+              { label: t('Ready'), value: String(stats.ready) },
+              { label: t('Learning'), value: String(stats.learning) },
+              { label: t('Total duration'), value: stats.totalDuration },
+            ].map((r) => (
+              <div key={r.label} className="flex items-center justify-between gap-3">
+                <dt className="bw-label-xs text-muted-foreground">{r.label}</dt>
+                <dd className="bw-label-md">{r.value}</dd>
+              </div>
+            ))}
+          </dl>
+        )}
+      </>
+    );
+    return (
+      <>
+        <HubLayout
+          data-testid="repertoire-hub"
+          title={t('Repertoire')}
+          overline={t('Songs & setlists')}
+          context={repertoireLine}
+          onBack={onClose}
+          actions={repActions}
+          search={{
+            value: searchQuery,
+            onChange: setSearchQuery,
+            placeholder: viewMode === 'songs' ? t('Search songs, artists…') : t('Search setlists…'),
+          }}
+          tabs={repTabs}
+          tab={viewMode}
+          onTab={(k) => {
+            if (k === viewMode) return;
+            setActionMenuId(null);
+            setViewMode(k as ViewMode);
+          }}
+          extra={extra}
+          listLabel={viewMode === 'songs' ? t('Songs · A–Z') : t('Setlists')}
+          primary={repCta ? (
+    <PillButton icon={<Plus className="w-[18px] h-[18px]" />} onClick={() => (viewMode === 'songs' ? setShowAddSong(true) : setShowAddSetlist(true))}>
+      {viewMode === 'songs' ? (isAdmin ? t('Add song') : t('Suggest a song')) : t('New setlist')}
+      {viewMode === 'songs' && addSongBadge.shown && <NewBadge className="ml-2" />}
+    </PillButton>
+          ) : undefined}
+          detailOpen={!!editingSetlistId}
+          onCloseDetail={requestCloseSetlistEditor}
+          emptyDetail={viewMode === 'songs' ? t('Tap a song to play it, open its lyrics or edit it.') : t('Pick a setlist to edit it here.')}
+        >
+          <div className="flex flex-col gap-4 px-4 pt-2 pb-6">{repBody}</div>
+        </HubLayout>
+        {repOverlays}
+      </>
+    );
+  }
+
+  return (
+    <motion.div
+      initial={{ x: '100%' }}
+      animate={{ x: 0 }}
+      exit={{ x: '100%' }}
+      transition={{ type: 'tween', duration: 0.3, ease: 'easeOut' }}
+      className="bw-pane-hub fixed inset-0 z-[70] bg-background text-foreground flex flex-col overflow-y-auto"
+      style={{
+        overscrollBehaviorX: 'none',
+        touchAction: 'pan-y',
+      }}
+    >
+      <ScreenHeader
+        onBack={onClose}
+        backLabel={t('Go back')}
+        overline={t('Songs & setlists')}
+        title={t('Repertoire')}
+        // Part U · U1.3: the numbers are one line under the title, so the
+        // songs start above the fold (the full card stays on iPad and the Duo Display).
+        context={repertoireLine}
+        actions={repActions}
+      >
+        {laptop && repertoireCard && <div className="bw-hub-fold">{repertoireCard}</div>}
+      </ScreenHeader>
+
+      <div className="flex-1 flex flex-col gap-4 px-4 pt-4 max-w-2xl mx-auto w-full" style={{ paddingBottom: repCta ? 24 : 'calc(var(--safe-bottom) + 40px)' }}>
+        {repBody}
+      </div>
+
+      {/* Part U · U1.1: the screen's one primary, pinned at the bottom (the empty states have their own). */}
+      {repCta && (
+        <div className="bw-sticky-cta sticky bottom-0 px-4 pt-3 bg-background" style={{ paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}>
+          <div className="max-w-2xl mx-auto w-full">
+            <PillButton icon={<Plus className="w-[18px] h-[18px]" />} onClick={() => (viewMode === 'songs' ? setShowAddSong(true) : setShowAddSetlist(true))}>
+              {viewMode === 'songs' ? (isAdmin ? t('Add song') : t('Suggest a song')) : t('New setlist')}
+              {viewMode === 'songs' && addSongBadge.shown && <NewBadge className="ml-2" />}
+            </PillButton>
+          </div>
+        </div>
+      )}
+
+      {repOverlays}
     </motion.div>
   );
 };

@@ -56,7 +56,14 @@ test('@smoke Setlist editor: export and delete are in Options', async ({ app }) 
   await openHub(app);
   await app.page.getByRole('button', { name: new RegExp(`^${app.t('Repertoire')}:`, 'i') }).filter({ visible: true }).first().click();
   await app.settle();
-  await app.page.getByRole('button', { name: new RegExp(`^${app.t('Setlists')}`) }).filter({ visible: true }).first().click();
+  // A toggle on phones, a tab of the hub shell on a tablet (U1.5 b).
+  const setlistsName = new RegExp(`^${app.t('Setlists')}`);
+  await app.page
+    .getByRole('button', { name: setlistsName })
+    .or(app.page.getByRole('tab', { name: setlistsName }))
+    .filter({ visible: true })
+    .first()
+    .click();
   await app.page.getByRole('list', { name: new RegExp(app.t('All setlists ({count})', { count: '\\d+' }).replace(/[()]/g, '\\$&')) })
     .getByRole('button').filter({ visible: true }).first().click();
   await app.settle();

@@ -5046,6 +5046,13 @@ const dict: Dictionary = {
   "Up next": "Dopo",
   "a chord": "un accordo",
   "the track": "la traccia",
+  // Part U · U1.5 (b) Repertoire in the hub shell
+  "Title · artist": "Titolo · artista",
+  "Filter": "Filtro",
+  "Filter by status": "Filtra per stato",
+  "Songs · A–Z": "Brani · A–Z",
+  "Tap a song to play it, open its lyrics or edit it.": "Tocca un brano per ascoltarlo, aprire il testo o modificarlo.",
+  "Pick a setlist to edit it here.": "Scegli una scaletta per modificarla qui.",
 };
 
 export default dict;
