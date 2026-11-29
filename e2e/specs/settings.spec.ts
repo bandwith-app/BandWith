@@ -84,10 +84,15 @@ test.describe('Account hub as admin', () => {
     await openHubPage(app, 'Contracts & docs');
     const docs = /Wedding performance agreement/i;
     await expect(app.page.getByRole('button', { name: docs }).first()).toBeVisible();
-    await app.page.getByRole('button', { name: new RegExp(`^${escapeRe(app.t('RIDERS'))}`, 'i') }).first().click();
+    // A chip on phones, the hub's tab on a tablet (U1.5 c).
+    const filter = (name: string) => {
+      const re = new RegExp(`^${escapeRe(app.t(name))}`, 'i');
+      return app.page.getByRole('button', { name: re }).or(app.page.getByRole('tab', { name: re })).first();
+    };
+    await filter('RIDERS').click();
     await expect(app.page.getByRole('button', { name: /^STAGE & TECH RIDER/i }).first()).toBeVisible();
     await expect(app.page.getByRole('button', { name: /^WEDDING PERFORMANCE AGREEMENT/i })).toHaveCount(0);
-    await app.page.getByRole('button', { name: new RegExp(`^${escapeRe(app.t('ALL'))}`, 'i') }).first().click();
+    await filter('ALL').click();
     expect(await app.page.locator('body').innerText()).not.toMatch(/\bseen\b/i);
     await app.check('Contracts & docs');
 

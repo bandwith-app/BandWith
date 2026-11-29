@@ -1124,6 +1124,7 @@ export const ContractsView: React.FC<ContractsViewProps> = ({ onBack, bandId, pr
           title={t('Contracts & docs')}
           overline={t('Legal & riders')}
           onBack={onBack}
+          backLabel={t('Go back')}
           actions={<AcademyHelpButton article="contracts-and-docs" />}
           search={contracts.length > 0 ? { value: searchQuery, onChange: setSearchQuery, placeholder: t('Search by title, client or event…') } : undefined}
           tabs={TABS.map((x) => ({ key: x, label: tabLabel(x), count: getTabCount(x) }))}

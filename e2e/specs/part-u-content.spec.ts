@@ -61,6 +61,11 @@ test('@smoke Gear: the category filters are one row that scrolls sideways', asyn
   await openHubPage(app, 'Gear & inventory');
   const group = app.page.getByRole('group', { name: app.t('Category') }).filter({ visible: true }).first();
   await expect(group).toBeVisible();
+  // In the tablet rail the chips wrap (U1.5 c): the rail is narrow and tall.
+  if (await app.page.locator('[data-bw-hub-shell="rail"]').count()) {
+    await expect(group).toHaveCSS('flex-wrap', 'wrap');
+    return;
+  }
   const tops = await group.locator('button').evaluateAll((els) => [...new Set(els.map((e) => Math.round(e.getBoundingClientRect().top)))]);
   expect(tops).toHaveLength(1);
   await expect(group).toHaveCSS('overflow-x', 'auto');
