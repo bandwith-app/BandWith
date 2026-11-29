@@ -198,7 +198,7 @@ const music: AreaText = {
             ["**Marquer comme prêt**", "Passe le statut à Prêt.", "Admins, quand le morceau n’est pas Prêt"],
             ["**Approuver · à l’étude**", "Approuve un morceau suggéré et le passe À l’étude.", "Admins, sur un morceau Suggéré"],
             ["**Remettre à l’étude**", "Repasse un morceau Prêt À l’étude.", "Admins, sur un morceau Prêt"],
-            ["**Supprimer**", "Supprime le morceau après confirmation.", "Admins"],
+            ["**Supprimer**", "Supprime le morceau ; **Annuler** le fait revenir pendant 10 secondes.", "Admins"],
           ],
         },
         {
@@ -242,14 +242,14 @@ const music: AreaText = {
           title: "Supprimer un morceau",
           items: [
             "Touche la ligne du morceau, puis **Supprimer**.",
-            "Lis la confirmation : elle cite les setlists qui perdent le morceau et les prochains concerts qui le jouent.",
-            "Touche **Supprimer** pour confirmer, ou **Annuler**.",
+            "Le morceau quitte la liste et **Supprimé « … »** s’affiche en bas avec **Annuler** et un compte à rebours de 10 secondes.",
+            "Touche **Annuler** pour le récupérer. Une fois les 10 secondes passées, ou l’écran quitté, il est supprimé.",
           ],
         },
         {
           type: "note",
           tone: "warning",
-          text: "Supprimer un morceau le retire de toutes les setlists qui l’ont, et son enregistrement et sa grille envoyés sont supprimés définitivement. C’est irréversible.",
+          text: "Supprimer un morceau le retire de toutes les setlists qui l’ont, et son enregistrement et sa grille envoyés sont supprimés définitivement une fois les 10 secondes passées. Si la suppression échoue (pas de réseau), le morceau revient et l’app le dit.",
         },
         {
           type: "roles",
@@ -1258,15 +1258,15 @@ const music: AreaText = {
           type: "steps",
           items: [
             "Dans le Répertoire, touche **Setlists** et ouvre la setlist.",
-            "Touche **Supprimer la setlist** (la corbeille rouge en haut à droite).",
-            "Lis la confirmation : elle cite les prochains concerts qui perdent leur setlist.",
-            "Touche **Supprimer**, ou **Annuler**.",
+            "Touche **Options** (•••) en haut à droite, puis **Supprimer la setlist**.",
+            "La setlist quitte la liste et **Annuler** s’affiche en bas pendant 10 secondes.",
+            "Touche **Annuler** pour la récupérer ; ensuite elle est supprimée.",
           ],
         },
         {
           type: "note",
           tone: "warning",
-          text: "Les concerts qui utilisent la setlist la perdent. Les morceaux restent dans ta bibliothèque. C’est irréversible.",
+          text: "Les concerts qui utilisent la setlist la perdent une fois supprimée. Les morceaux restent dans ta bibliothèque.",
         },
       ],
     },

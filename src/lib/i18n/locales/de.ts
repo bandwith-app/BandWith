@@ -5026,6 +5026,10 @@ const dict: Dictionary = {
   "Play|live": "Play",
   "Play: count in the band, then the song starts": "Play: Einzählen für die Band, dann startet der Song",
   "Press Play: the band is counted in, then the song starts": "Drück Play: Die Band wird eingezählt, dann startet der Song",
+  // U2.5 · Undo instead of confirm
+  "Deleted “{name}”": "„{name}“ gelöscht",
+  "+{count} more": "+{count} weitere",
+  "Couldn’t delete “{name}”. It’s back.": "„{name}“ konnte nicht gelöscht werden. Es ist wieder da.",
 };
 
 export default dict;

@@ -682,7 +682,7 @@ const people: AreaText = {
           title: "Edita o elimina",
           items: [
             "Toca el elemento (**Editar …**), cámbialo y toca **Guardar cambios**.",
-            "Para eliminarlo, toca **Eliminar artículo** en la hoja, o la papelera de la fila del elemento.",
+            "Para eliminarlo, toca **Eliminar artículo** en la hoja, o **…** en la fila del elemento y luego **Eliminar artículo**.",
           ],
         },
         {
@@ -692,7 +692,7 @@ const people: AreaText = {
             { role: "member", text: "Solo puede editar y eliminar los elementos marcados como suyos. La hoja dice «Equipo personal: la banda lo ve, solo tú y los admins podéis cambiarlo.» Los demás elementos muestran un candado en lugar de los botones." },
           ],
         },
-        { type: "note", tone: "warning", text: "La papelera de una fila, o **Eliminar artículo** en la hoja, pregunta antes «¿Eliminar …?». Al eliminar un elemento también se quita de todos los kits." },
+        { type: "note", tone: "warning", text: "El elemento sale de la lista enseguida, con **Deshacer** abajo durante 10 segundos. Al eliminar un elemento también se quita de todos los kits." },
         { type: "note", tone: "privacy", text: "Todos los de la banda ven todos los elementos, su estado y dónde están. El **Número de serie**, la **Fecha de compra** y el **Precio de compra** solo se muestran a los admins, y al dueño del equipo personal." },
       ],
     },

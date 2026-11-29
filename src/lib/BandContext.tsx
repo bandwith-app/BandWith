@@ -7,6 +7,7 @@ import { setActiveCurrency } from './currency';
 import { onAppResume } from './appResume';
 import { subscribeToNotifications } from './services/notifications';
 import { bandsUnchanged, isRosterChange } from './bandMembership';
+import { flushDeletes } from './deferredDelete';
 
 export type MemberRole = 'admin' | 'member';
 
@@ -261,6 +262,12 @@ export const BandProvider: React.FC<BandProviderProps> = ({ children }) => {
 
   // Keep the app-wide money labels in the selected band's currency.
   const selectedBandId = selectedBand?.id ?? null;
+  // U2.5: deletes still waiting for their Undo run before another band shows.
+  const lastBandRef = useRef(selectedBandId);
+  useEffect(() => {
+    if (lastBandRef.current !== selectedBandId) void flushDeletes();
+    lastBandRef.current = selectedBandId;
+  }, [selectedBandId]);
   useEffect(() => {
     setActiveCurrency((selectedBand as { pricing_currency?: string } | null)?.pricing_currency, selectedBandId, true);
     if (!selectedBandId) return;

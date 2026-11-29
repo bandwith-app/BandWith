@@ -693,7 +693,7 @@ const people: AreaModule = {
           title: 'Edit or delete',
           items: [
             'Tap the item (**Edit {name}**), change it and tap **Save changes**.',
-            'To delete, tap **Delete item** in the sheet, or the bin on the item’s row.',
+            'To delete, tap **Delete item** in the sheet, or **…** on the item’s row, then **Delete item**.',
           ],
         },
         {
@@ -703,7 +703,7 @@ const people: AreaModule = {
             { role: 'member', text: 'Can edit and delete only items marked as theirs. The sheet says “Personal gear: the band sees it, only you and the admins can change it.” Other items show a lock instead of the buttons.' },
           ],
         },
-        { type: 'note', tone: 'warning', text: 'The bin on a row, or **Delete item** in the sheet, asks “Delete {name}?” first. Deleting an item also takes it out of every kit.' },
+        { type: 'note', tone: 'warning', text: 'The item leaves the list at once, with **Undo** at the bottom for 10 seconds. Deleting an item also takes it out of every kit.' },
         { type: 'note', tone: 'privacy', text: 'Everyone in the band sees every item, its status and where it is. The **Serial number**, **Purchase date** and **Purchase price** are shown only to admins, and to the owner of personal gear.' },
       ],
     },

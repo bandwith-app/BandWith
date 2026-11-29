@@ -30,7 +30,7 @@ import { createKit, deleteKit, listBandKits, listKitGigs, removeKitFromGig, upda
 import { KitCard, KitTile } from '@/app/components/gear/KitParts';
 import { KitDetail } from '@/app/components/gear/KitDetail';
 import { KitEditorSheet, UseKitSheet, type KitEditorValue } from '@/app/components/gear/KitSheets';
-import { DeleteChatSheet } from '@/app/components/chat/DeleteChatSheet';
+import { flushDeletes, scheduleDelete } from '@/lib/deferredDelete';
 import { AcademyHelpButton } from '@/app/components/academy/AcademyHelpButton';
 
 interface InventoryViewProps {
@@ -149,11 +149,8 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
   // "Custom" chip: the category is typed in a field instead of picked.
   const [customCategory, setCustomCategory] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [deleting, setDeleting] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
-  const [deletingId, setDeletingId] = useState<string | null>(null);
   // Item waiting for "Delete?" (the row's bin or the sheet's Delete item).
-  const [pendingDelete, setPendingDelete] = useState<{ item: InventoryItem; fromSheet: boolean } | null>(null);
   /** The row whose Options ("…") are open. */
   const [rowOptions, setRowOptions] = useState<InventoryItem | null>(null);
 
@@ -193,6 +190,8 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
     setLoading(false);
   }, [bandId]);
 
+  // U2.5: deletes still waiting for their Undo run as the screen closes.
+  useEffect(() => () => void flushDeletes(), []);
   useEffect(() => {
     fetchItems();
   }, [fetchItems]);
@@ -311,7 +310,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
   };
 
   const closeSheet = () => {
-    if (saving || deleting) return;
+    if (saving) return;
     setEditing(null);
   };
 
@@ -335,45 +334,26 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
     setEditing(null);
   };
 
-  const handleDeleteFromSheet = async () => {
-    if (!editing || isNew || deleting) return;
-    const item = editing as InventoryItem;
-    setDeleting(true);
-    setFormError(null);
-    const { error } = await deleteInventoryItem(item.id);
-    setDeleting(false);
-    setPendingDelete(null);
-    if (error) {
-      setFormError(error.message);
-      return;
-    }
-    setItems((prev) => prev.filter((i) => i.id !== item.id));
+  /**
+   * U2.5 · Undo instead of "Are you sure?": the item leaves the list now and
+   * is deleted after 10 s (or as the screen closes / the app goes to the
+   * background). Undo, or a delete that fails, puts it back.
+   */
+  const deleteItemWithUndo = (item: InventoryItem) => {
+    setRowOptions(null);
     setEditing(null);
-  };
-
-  const handleDeleteItem = async (item: InventoryItem) => {
-    if (deletingId) return;
-    setDeletingId(item.id);
-    setListError(null);
-    const { error } = await deleteInventoryItem(item.id);
-    setDeletingId(null);
-    setPendingDelete(null);
-    if (error) {
-      setListError(t("Couldn't delete {name}. {error}", { name: item.name, error: error.message }));
-      return;
-    }
     setItems((prev) => prev.filter((i) => i.id !== item.id));
+    scheduleDelete({
+      key: `gear:${item.id}`,
+      label: item.name,
+      run: () => deleteInventoryItem(item.id),
+      restore: () =>
+        setItems((prev) =>
+          prev.some((i) => i.id === item.id) ? prev : [...prev, item].sort((a, b) => a.name.localeCompare(b.name)),
+        ),
+    });
   };
 
-  const confirmDelete = () => {
-    if (!pendingDelete) return;
-    if (pendingDelete.fromSheet) void handleDeleteFromSheet();
-    else void handleDeleteItem(pendingDelete.item);
-  };
-  const cancelDelete = () => {
-    if (deleting || deletingId) return;
-    setPendingDelete(null);
-  };
 
   const filteredItems = items.filter((item) => {
     const matchesSearch = item.name.toLowerCase().includes(searchQuery.toLowerCase());
@@ -615,10 +595,9 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
                       label={t('Actions for {name}', { name: item.name })}
                       variant="ghost"
                       size="sm"
-                      icon={deletingId === item.id ? <Loader2 className="animate-spin" /> : <MoreHorizontal />}
+                      icon={<MoreHorizontal />}
                       aria-haspopup="dialog"
                       className="relative z-10 text-muted-foreground"
-                      disabled={!!deletingId}
                       onClick={() => setRowOptions(item)}
                     />
                   ) : (
@@ -721,7 +700,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
         zIndex={105}
         footer={
           <div className="flex flex-col gap-2">
-            <PillButton type="submit" form="gear-form" loading={saving} disabled={!form.name.trim() || !form.category.trim() || deleting}>
+            <PillButton type="submit" form="gear-form" loading={saving} disabled={!form.name.trim() || !form.category.trim()}>
               {isNew ? t('Save item') : t('Save changes')}
             </PillButton>
             {!isNew && (
@@ -729,9 +708,8 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
                 variant="ghost"
                 className="text-destructive"
                 icon={<Trash2 className="w-[18px] h-[18px]" />}
-                loading={deleting}
                 disabled={saving}
-                onClick={() => editing && setPendingDelete({ item: editing, fromSheet: true })}
+                onClick={() => editing && !isNew && deleteItemWithUndo(editing as InventoryItem)}
               >
                 {t('Delete item')}
               </PillButton>
@@ -904,21 +882,12 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
           rowOptions
             ? [
                 { key: 'edit', label: t('Edit'), icon: <Pencil />, onSelect: () => openEdit(rowOptions) },
-                { key: 'delete', label: t('Delete item'), icon: <Trash2 />, danger: true, onSelect: () => setPendingDelete({ item: rowOptions, fromSheet: false }) },
+                { key: 'delete', label: t('Delete item'), icon: <Trash2 />, danger: true, onSelect: () => deleteItemWithUndo(rowOptions) },
               ]
             : []
         }
       />
 
-      {/* "Delete?" for the row's Options and the sheet's Delete item (above the sheet). */}
-      <DeleteChatSheet
-        open={!!pendingDelete}
-        title={pendingDelete ? t('Delete {name}?', { name: pendingDelete.item.name }) : undefined}
-        body={t("It leaves the gear list and every kit it's in. This can't be undone.")}
-        deleting={deleting || !!deletingId}
-        onCancel={cancelDelete}
-        onConfirm={confirmDelete}
-      />
     </motion.div>
   );
 };
