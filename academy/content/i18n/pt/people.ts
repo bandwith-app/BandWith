@@ -697,7 +697,7 @@ const people: AreaText = {
             { role: 'member', text: 'Só pode editar e excluir os itens marcados como seus. A janela diz “Equipamento pessoal: a banda vê, só você e os admins podem alterar.” Os outros itens mostram um cadeado no lugar dos botões.' },
           ],
         },
-        { type: 'note', tone: 'warning', text: 'O item sai da lista na hora, com **Desfazer** embaixo por 10 segundos. Excluir um item também o tira de todos os kits.' },
+        { type: 'note', tone: 'warning', text: 'O item sai da lista na hora, com **Desfazer** embaixo por 10 segundos. Excluir um item também o tira de todos os kits. Um item num kit para um show futuro pergunta antes, citando os shows, e essa exclusão não dá para desfazer.' },
         { type: 'note', tone: 'privacy', text: 'Todos da banda veem todos os itens, o status e onde estão. **Número de série**, **Data da compra** e **Preço de compra** só aparecem para os admins e para o dono do equipamento pessoal.' },
       ],
     },

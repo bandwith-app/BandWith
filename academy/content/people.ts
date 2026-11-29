@@ -703,7 +703,7 @@ const people: AreaModule = {
             { role: 'member', text: 'Can edit and delete only items marked as theirs. The sheet says “Personal gear: the band sees it, only you and the admins can change it.” Other items show a lock instead of the buttons.' },
           ],
         },
-        { type: 'note', tone: 'warning', text: 'The item leaves the list at once, with **Undo** at the bottom for 10 seconds. Deleting an item also takes it out of every kit.' },
+        { type: 'note', tone: 'warning', text: 'The item leaves the list at once, with **Undo** at the bottom for 10 seconds. Deleting an item also takes it out of every kit. An item in a kit for an upcoming gig asks first instead, naming the gigs, and that delete can’t be undone.' },
         { type: 'note', tone: 'privacy', text: 'Everyone in the band sees every item, its status and where it is. The **Serial number**, **Purchase date** and **Purchase price** are shown only to admins, and to the owner of personal gear.' },
       ],
     },

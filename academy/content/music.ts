@@ -259,7 +259,7 @@ const music: AreaModule = {
         {
           type: "note",
           tone: "warning",
-          text: "Deleting a song removes it from every setlist that has it, and its uploaded recording and chart are deleted for good once the 10 seconds are up. If the delete can't go through (no signal), the song comes back and the app says so.",
+          text: "Deleting a song removes it from every setlist that has it, and its uploaded recording and chart are deleted for good once the 10 seconds are up. If the delete can't go through (no signal), the song comes back and the app says so. A song an upcoming gig plays asks first instead, naming the setlists and gigs that lose it, and that delete can't be undone.",
         },
         {
           type: "roles",
@@ -1276,7 +1276,7 @@ const music: AreaModule = {
         {
           type: "note",
           tone: "warning",
-          text: "Gigs that use the setlist lose it once it is deleted. The songs stay in your library.",
+          text: "Gigs that use the setlist lose it once it is deleted. The songs stay in your library. A setlist attached to an upcoming gig asks first instead, naming the gigs, and that delete can't be undone.",
         },
       ],
     },

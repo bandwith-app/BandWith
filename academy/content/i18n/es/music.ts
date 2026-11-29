@@ -219,7 +219,7 @@ const music: AreaText = {
             "Toca **Deshacer** para recuperarla. Pasados los 10 segundos, o al salir de la pantalla, se elimina.",
           ],
         },
-        { type: "note", tone: "warning", text: "Al eliminar una canción se quita de todas las setlists que la tienen, y su grabación y su cifrado subidos se borran para siempre pasados los 10 segundos. Si no se puede eliminar (sin conexión), la canción vuelve y la app lo dice." },
+        { type: "note", tone: "warning", text: "Al eliminar una canción se quita de todas las setlists que la tienen, y su grabación y su cifrado subidos se borran para siempre pasados los 10 segundos. Si no se puede eliminar (sin conexión), la canción vuelve y la app lo dice. Una canción que suena en un próximo concierto pregunta antes, indicando las setlists y los conciertos que la pierden, y esa eliminación no se puede deshacer." },
         {
           type: "roles",
           rows: [
@@ -1147,7 +1147,7 @@ const music: AreaText = {
             "Toca **Deshacer** para recuperarla; después se elimina.",
           ],
         },
-        { type: "note", tone: "warning", text: "Los conciertos que usan la setlist la pierden cuando se elimina. Las canciones se quedan en tu biblioteca." },
+        { type: "note", tone: "warning", text: "Los conciertos que usan la setlist la pierden cuando se elimina. Las canciones se quedan en tu biblioteca. Una setlist asignada a un próximo concierto pregunta antes, indicando los conciertos, y esa eliminación no se puede deshacer." },
       ],
     },
     {

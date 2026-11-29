@@ -5027,6 +5027,7 @@ const dict: Dictionary = {
   "Play: count in the band, then the song starts": "Play: conta la band, poi parte il brano",
   "Press Play: the band is counted in, then the song starts": "Premi Play: la band viene contata, poi parte il brano",
   // U2.5 · Undo instead of confirm
+  "Upcoming gigs that use it: {gigs}.": "Prossimi gig che lo usano: {gigs}.",
   "Deleted “{name}”": "Eliminato “{name}”",
   "+{count} more": "+{count} altri",
   "Couldn’t delete “{name}”. It’s back.": "Impossibile eliminare “{name}”. È tornato al suo posto.",

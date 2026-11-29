@@ -249,7 +249,7 @@ const music: AreaText = {
         {
           type: "note",
           tone: "warning",
-          text: "Supprimer un morceau le retire de toutes les setlists qui l’ont, et son enregistrement et sa grille envoyés sont supprimés définitivement une fois les 10 secondes passées. Si la suppression échoue (pas de réseau), le morceau revient et l’app le dit.",
+          text: "Supprimer un morceau le retire de toutes les setlists qui l’ont, et son enregistrement et sa grille envoyés sont supprimés définitivement une fois les 10 secondes passées. Si la suppression échoue (pas de réseau), le morceau revient et l’app le dit. Un morceau joué à un concert à venir demande d’abord, en citant les setlists et les concerts qui le perdent, et cette suppression est irréversible.",
         },
         {
           type: "roles",
@@ -1266,7 +1266,7 @@ const music: AreaText = {
         {
           type: "note",
           tone: "warning",
-          text: "Les concerts qui utilisent la setlist la perdent une fois supprimée. Les morceaux restent dans ta bibliothèque.",
+          text: "Les concerts qui utilisent la setlist la perdent une fois supprimée. Les morceaux restent dans ta bibliothèque. Une setlist liée à un concert à venir demande d’abord, en citant les concerts, et cette suppression est irréversible.",
         },
       ],
     },

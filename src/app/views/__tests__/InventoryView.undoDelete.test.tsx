@@ -15,6 +15,8 @@ vi.mock('@/lib/haptics', () => ({
 
 const svc = vi.hoisted(() => ({
   deleteInventoryItem: vi.fn(async (_id: string) => ({ error: null as Error | null })),
+  kits: { kits: [] as unknown[], links: [] as unknown[], uses: [] as unknown[] },
+  gigs: [] as unknown[] | null,
 }));
 const amp = {
   id: 'inv-1', band_id: 'band-1', name: 'Fender Twin amp', category: 'Amps', quantity: 1, status: 'available',
@@ -26,8 +28,8 @@ vi.mock('@/lib/services/inventory', async (orig) => ({
   deleteInventoryItem: svc.deleteInventoryItem,
 }));
 vi.mock('@/lib/services/gearKits', () => ({
-  listBandKits: vi.fn(async () => ({ data: { kits: [], links: [], uses: [] }, error: null })),
-  listKitGigs: vi.fn(async () => ({ data: [], error: null })),
+  listBandKits: vi.fn(async () => ({ data: svc.kits, error: null })),
+  listKitGigs: vi.fn(async () => (svc.gigs ? { data: svc.gigs, error: null } : { data: null, error: new Error('offline') })),
   createKit: vi.fn(), deleteKit: vi.fn(), updateKit: vi.fn(), addKitToGig: vi.fn(), removeKitFromGig: vi.fn(),
 }));
 
@@ -43,6 +45,8 @@ import { flushDeletes, pendingDeletes, resetDeferredDeletes, undoDelete } from '
 beforeEach(() => {
   resetDeferredDeletes();
   svc.deleteInventoryItem.mockClear();
+  svc.kits = { kits: [], links: [], uses: [] };
+  svc.gigs = [];
 });
 afterEach(() => {
   cleanup();
@@ -62,7 +66,7 @@ describe('InventoryView · Undo instead of confirm (U2.5)', () => {
   it('the item leaves at once, with no "Delete?" question and no delete yet', async () => {
     await deleteTheAmp();
     await waitFor(() => expect(row()).toBeNull());
-    expect(screen.queryByRole('dialog', { name: /Delete Fender Twin amp\?/ })).toBeNull();
+    expect(screen.queryByRole('alertdialog', { name: /Delete Fender Twin amp\?/ })).toBeNull();
     expect(pendingDeletes().map((p) => [p.key, p.label])).toEqual([['gear:inv-1', 'Fender Twin amp']]);
     expect(svc.deleteInventoryItem).not.toHaveBeenCalled();
   });
@@ -91,5 +95,40 @@ describe('InventoryView · Undo instead of confirm (U2.5)', () => {
     await waitFor(() => expect(row()).toBeNull());
     await act(() => flushDeletes());
     await waitFor(() => expect(row()).not.toBeNull());
+  });
+
+  // Hub 11-29: the impact warning stays where an upcoming gig is affected.
+  it('gear in a kit for an upcoming gig: asks first, naming the gig, and deletes on Delete', async () => {
+    svc.kits = {
+      kits: [{ id: 'k1', band_id: 'band-1', name: 'Backline', created_at: '2026-11-01T10:00:00Z' }],
+      links: [{ kit_id: 'k1', inventory_id: 'inv-1', position: 0 }],
+      uses: [{ event_id: 'g1', kit_id: 'k1' }],
+    };
+    svc.gigs = [{ id: 'g1', title: 'Harbor Lights', date: '2026-12-05' }];
+    await deleteTheAmp();
+    const dialog = await screen.findByRole('alertdialog', { name: /Delete Fender Twin amp\?/ });
+    expect(dialog.textContent).toContain('Harbor Lights (Dec 5)');
+    expect(pendingDeletes()).toEqual([]);
+    fireEvent.click(within(dialog).getByRole('button', { name: /^Delete$/i }));
+    await waitFor(() => expect(svc.deleteInventoryItem).toHaveBeenCalledWith('inv-1'));
+    await waitFor(() => expect(row()).toBeNull());
+  });
+
+  it("gear when the gigs can't be loaded: asks first", async () => {
+    svc.gigs = null;
+    await deleteTheAmp();
+    await screen.findByRole('alertdialog', { name: /Delete Fender Twin amp\?/ });
+    expect(pendingDeletes()).toEqual([]);
+  });
+
+  it('gear in a kit with no upcoming gig: undo, no question', async () => {
+    svc.kits = {
+      kits: [{ id: 'k1', band_id: 'band-1', name: 'Backline', created_at: '2026-11-01T10:00:00Z' }],
+      links: [{ kit_id: 'k1', inventory_id: 'inv-1', position: 0 }],
+      uses: [],
+    };
+    await deleteTheAmp();
+    await waitFor(() => expect(row()).toBeNull());
+    expect(pendingDeletes().map((p) => p.key)).toEqual(['gear:inv-1']);
   });
 });

@@ -697,7 +697,7 @@ const people: AreaText = {
             { role: "member", text: "Può modificare ed eliminare solo gli oggetti segnati come suoi. Il foglio dice “Attrezzatura personale: la band la vede, solo tu e gli admin potete modificarla.” Gli altri oggetti mostrano un lucchetto al posto dei pulsanti." },
           ],
         },
-        { type: "note", tone: "warning", text: "L’oggetto sparisce subito dalla lista, con **Annulla** in basso per 10 secondi. Eliminando un oggetto lo togli anche da tutti i kit." },
+        { type: "note", tone: "warning", text: "L’oggetto sparisce subito dalla lista, con **Annulla** in basso per 10 secondi. Eliminando un oggetto lo togli anche da tutti i kit. Un oggetto in un kit per un gig in arrivo chiede invece prima, indicando i gig, e quell’eliminazione non si può annullare." },
         { type: "note", tone: "privacy", text: "Tutti nella band vedono ogni oggetto, il suo stato e dove si trova. **Numero di serie**, **Data di acquisto** e **Prezzo di acquisto** li vedono solo gli admin e, per l’attrezzatura personale, il proprietario." },
       ],
     },

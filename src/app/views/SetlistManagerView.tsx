@@ -43,8 +43,11 @@ import {
   getSongs, createSong, deleteSong, updateSong,
   getSetlists, getSetlist, createSetlist, deleteSetlist,
   replaceSetlistSongs, bulkCreateSongs,
+  getSongUsage, getUpcomingGigsForSetlists,
 } from '@/lib/services/songs';
 import { flushDeletes, scheduleDelete } from '@/lib/deferredDelete';
+import { needsDeleteConfirm, setlistDeleteText, songDeleteText } from '@/lib/deleteImpact';
+import { DeleteChatSheet } from '@/app/components/chat/DeleteChatSheet';
 import { parseSongList, SONG_LIST_ACCEPT } from '@/lib/songListImport';
 import type { Song, Setlist, SetlistState } from '@/lib/services/songs';
 import { AddSongModal } from '@/app/components/rehearsal/AddSongModal';
@@ -246,6 +249,10 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
   /** The setlist as loaded (name, songs, sets), to tell unsaved edits apart. */
   const [editorBaseline, setEditorBaseline] = useState<string | null>(null);
 
+  /** A delete that touches an upcoming gig asks first, with what it takes along (U2.5). */
+  const [confirmDelete, setConfirmDelete] = useState<{ kind: 'song' | 'setlist'; id: string; title: string; body: string } | null>(null);
+  const [deleting, setDeleting] = useState(false);
+
   const [newSong, setNewSong] = useState({
     title: '',
     artist: '',
@@ -360,9 +367,17 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
    * U2.5 · Undo instead of "Are you sure?": the song leaves the list now and
    * is deleted after 10 s (or as the screen closes / the app goes to the
    * background). Undo, or a delete that fails, puts it back where it was.
+   * A song an upcoming gig plays (or whose use can't be checked) asks first,
+   * naming the setlists and gigs that lose it.
    */
-  const deleteSongWithUndo = (song: Song) => {
+  const requestDeleteSong = async (song: Song) => {
     setActionMenuId(null);
+    const usage = await getSongUsage(song.id);
+    if (needsDeleteConfirm(usage ? usage.gigs : null)) {
+      const hasFiles = isStoredSongFile(song.audio_url) || isStoredSongFile(song.chart_url);
+      setConfirmDelete({ kind: 'song', id: song.id, title: t('Delete {title}?', { title: song.title }), body: songDeleteText(usage, hasFiles) });
+      return;
+    }
     const index = songs.findIndex((s) => s.id === song.id);
     setSongs((prev) => prev.filter((s) => s.id !== song.id));
     scheduleDelete({
@@ -371,6 +386,16 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
       run: () => deleteSong(song.id),
       restore: () => setSongs((prev) => putBack(prev, song, index)),
     });
+  };
+
+  /** After "Delete" in the confirm: deleted now. */
+  const handleDeleteSong = async (songId: string) => {
+    const { error } = await deleteSong(songId);
+    if (error) {
+      setNotice({ text: errorText(error, t('Could not delete the song')), error: true });
+      return;
+    }
+    setSongs((prev) => prev.filter((s) => s.id !== songId));
   };
 
   /**
@@ -755,10 +780,23 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
   }, [editingSetlistId, editorLoadedId, editingSetlistName, editorItems, editorSets, setlistEditorSaving, editorLoadFailed, setlists, t]);
   const handleSaveSetlist = useCallback(() => saveSetlist(), [saveSetlist]);
 
-  /** U2.5: the setlist leaves at once; Undo (10 s) or a failed delete brings it back. */
-  const deleteSetlistWithUndo = () => {
+  /**
+   * U2.5: the setlist leaves at once; Undo (10 s) or a failed delete brings
+   * it back. Attached to an upcoming gig (or unknown, offline): asks first.
+   */
+  const requestDeleteSetlist = async () => {
     if (!editingSetlistId) return;
     const id = editingSetlistId;
+    const { data: gigs } = await getUpcomingGigsForSetlists([id]);
+    if (needsDeleteConfirm(gigs)) {
+      setConfirmDelete({
+        kind: 'setlist',
+        id,
+        title: t('Delete {name}?', { name: editingSetlistName.trim() || t('Setlist') }),
+        body: setlistDeleteText(gigs),
+      });
+      return;
+    }
     const index = setlists.findIndex((sl) => sl.id === id);
     const removed: Setlist | undefined = setlists[index];
     setSetlists((prev) => prev.filter((sl) => sl.id !== id));
@@ -771,6 +809,31 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
         if (removed) setSetlists((prev) => putBack(prev, removed, index));
       },
     });
+  };
+
+  const confirmDeletion = async () => {
+    const pending = confirmDelete;
+    if (!pending || deleting) return;
+    setDeleting(true);
+    try {
+      if (pending.kind === 'song') await handleDeleteSong(pending.id);
+      else await handleDeleteSetlist(pending.id);
+    } finally {
+      setDeleting(false);
+      setConfirmDelete(null);
+    }
+  };
+
+  /** After "Delete" in the confirm: deleted now. */
+  const handleDeleteSetlist = async (id: string) => {
+    setEditorError(null);
+    const { error } = await deleteSetlist(id);
+    if (error) {
+      setEditorError(errorText(error, t('Could not delete the setlist')));
+      return;
+    }
+    setSetlists((prev) => prev.filter((sl) => sl.id !== id));
+    closeSetlistEditor();
   };
 
   const handleEditorRemoveSong = (key: string) => {
@@ -1145,7 +1208,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
                                   ? [{ label: song.status === 'suggested' ? t('Approve · learning') : t('Back to learning'), icon: <Music2 className="w-4 h-4" />, run: () => handleSetSongStatus(song, 'learning') }]
                                   : []),
                                 ...(isAdmin
-                                  ? [{ label: t('Delete'), icon: <Trash2 className="w-4 h-4" />, run: () => deleteSongWithUndo(song), danger: true }]
+                                  ? [{ label: t('Delete'), icon: <Trash2 className="w-4 h-4" />, run: () => void requestDeleteSong(song), danger: true }]
                                   : []),
                               ]}
                             />
@@ -1242,7 +1305,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
             onSelect: () => void handleExportSetlistPdf(),
           },
           ...(canEditSetlists
-            ? [{ key: 'delete', label: t('Delete setlist'), icon: <Trash2 />, danger: true, onSelect: deleteSetlistWithUndo }]
+            ? [{ key: 'delete', label: t('Delete setlist'), icon: <Trash2 />, danger: true, onSelect: () => void requestDeleteSetlist() }]
             : []),
         ]}
       />
@@ -1591,6 +1654,14 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
       document.body,
       )}
 
+      <DeleteChatSheet
+        open={!!confirmDelete}
+        title={confirmDelete?.title}
+        body={confirmDelete?.body}
+        deleting={deleting}
+        onCancel={() => !deleting && setConfirmDelete(null)}
+        onConfirm={() => void confirmDeletion()}
+      />
     </motion.div>
   );
 };

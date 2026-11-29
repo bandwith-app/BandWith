@@ -697,7 +697,7 @@ const people: AreaText = {
             { role: "member", text: "Ne peut modifier et supprimer que les éléments marqués comme les siens. La feuille indique « Matériel perso : le groupe le voit, seuls toi et les admins pouvez le modifier. » Les autres éléments affichent un cadenas à la place des boutons." },
           ],
         },
-        { type: "note", tone: "warning", text: "L’élément quitte la liste tout de suite, avec **Annuler** en bas pendant 10 secondes. Supprimer un élément le retire aussi de tous les kits." },
+        { type: "note", tone: "warning", text: "L’élément quitte la liste tout de suite, avec **Annuler** en bas pendant 10 secondes. Supprimer un élément le retire aussi de tous les kits. Un élément dans un kit pour un concert à venir demande d’abord, en citant les concerts, et cette suppression est irréversible." },
         { type: "note", tone: "privacy", text: "Tout le groupe voit chaque élément, son statut et son emplacement. Le **Numéro de série**, la **Date d’achat** et le **Prix d’achat** ne s’affichent qu’aux admins, et au propriétaire d’un matériel perso." },
       ],
     },

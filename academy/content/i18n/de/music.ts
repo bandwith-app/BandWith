@@ -249,7 +249,7 @@ const music: AreaText = {
         {
           type: "note",
           tone: "warning",
-          text: "Wenn du einen Song löschst, verschwindet er aus jeder Setlist, in der er steht, und seine hochgeladene Aufnahme und sein Chart werden nach den 10 Sekunden endgültig gelöscht. Klappt das Löschen nicht (kein Netz), kommt der Song zurück und die App sagt es.",
+          text: "Wenn du einen Song löschst, verschwindet er aus jeder Setlist, in der er steht, und seine hochgeladene Aufnahme und sein Chart werden nach den 10 Sekunden endgültig gelöscht. Klappt das Löschen nicht (kein Netz), kommt der Song zurück und die App sagt es. Ein Song, den ein kommender Gig spielt, fragt stattdessen zuerst und nennt die betroffenen Setlists und Gigs; dieses Löschen lässt sich nicht rückgängig machen.",
         },
         {
           type: "roles",
@@ -1266,7 +1266,7 @@ const music: AreaText = {
         {
           type: "note",
           tone: "warning",
-          text: "Gigs, die die Setlist nutzen, verlieren sie, sobald sie gelöscht ist. Die Songs bleiben in deiner Bibliothek.",
+          text: "Gigs, die die Setlist nutzen, verlieren sie, sobald sie gelöscht ist. Die Songs bleiben in deiner Bibliothek. Eine Setlist, die an einem kommenden Gig hängt, fragt stattdessen zuerst und nennt die Gigs; dieses Löschen lässt sich nicht rückgängig machen.",
         },
       ],
     },

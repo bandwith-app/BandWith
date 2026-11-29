@@ -249,7 +249,7 @@ const music: AreaText = {
         {
           type: "note",
           tone: "warning",
-          text: "Excluir uma música a tira de todas as setlists em que ela está, e a gravação e a cifra enviadas são apagadas de vez passados os 10 segundos. Se a exclusão não der certo (sem sinal), a música volta e o app avisa.",
+          text: "Excluir uma música a tira de todas as setlists em que ela está, e a gravação e a cifra enviadas são apagadas de vez passados os 10 segundos. Se a exclusão não der certo (sem sinal), a música volta e o app avisa. Uma música tocada num show futuro pergunta antes, citando as setlists e os shows que a perdem, e essa exclusão não dá para desfazer.",
         },
         {
           type: "roles",
@@ -1266,7 +1266,7 @@ const music: AreaText = {
         {
           type: "note",
           tone: "warning",
-          text: "Os shows que usam a setlist ficam sem ela quando é excluída. As músicas continuam na sua biblioteca.",
+          text: "Os shows que usam a setlist ficam sem ela quando é excluída. As músicas continuam na sua biblioteca. Uma setlist ligada a um show futuro pergunta antes, citando os shows, e essa exclusão não dá para desfazer.",
         },
       ],
     },

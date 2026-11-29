@@ -31,6 +31,8 @@ import { KitCard, KitTile } from '@/app/components/gear/KitParts';
 import { KitDetail } from '@/app/components/gear/KitDetail';
 import { KitEditorSheet, UseKitSheet, type KitEditorValue } from '@/app/components/gear/KitSheets';
 import { flushDeletes, scheduleDelete } from '@/lib/deferredDelete';
+import { gearDeleteText, gearUpcomingGigs, needsDeleteConfirm, type ImpactGig } from '@/lib/deleteImpact';
+import { DeleteChatSheet } from '@/app/components/chat/DeleteChatSheet';
 import { AcademyHelpButton } from '@/app/components/academy/AcademyHelpButton';
 
 interface InventoryViewProps {
@@ -126,6 +128,8 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
   const [links, setLinks] = useState<GearKitItemLink[]>([]);
   const [uses, setUses] = useState<EventGearKit[]>([]);
   const [gigs, setGigs] = useState<KitGig[] | null>(null);
+  /** The upcoming gigs couldn't be loaded: a delete can't tell what it affects. */
+  const [gigsFailed, setGigsFailed] = useState(false);
   const [kitsError, setKitsError] = useState<string | null>(null);
   const [kitsLoading, setKitsLoading] = useState(true);
   const [openKitId, setOpenKitId] = useState<string | null>(null);
@@ -153,6 +157,9 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
   // Item waiting for "Delete?" (the row's bin or the sheet's Delete item).
   /** The row whose Options ("…") are open. */
   const [rowOptions, setRowOptions] = useState<InventoryItem | null>(null);
+  /** Gear in a kit for an upcoming gig asks first, naming the gigs (U2.5). */
+  const [pendingDelete, setPendingDelete] = useState<{ item: InventoryItem; gigs: ImpactGig[] | null } | null>(null);
+  const [deleting, setDeleting] = useState(false);
 
   const isNew = editing === 'new';
   // Purchase data is shown and saved only when it was loaded (115): every
@@ -207,6 +214,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
       setUses(data.uses);
     }
     setGigs(gigRes.data ?? []);
+    setGigsFailed(!!gigRes.error);
     setKitsLoading(false);
   }, [bandId]);
 
@@ -337,8 +345,35 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
   /**
    * U2.5 · Undo instead of "Are you sure?": the item leaves the list now and
    * is deleted after 10 s (or as the screen closes / the app goes to the
-   * background). Undo, or a delete that fails, puts it back.
+   * background). Undo, or a delete that fails, puts it back. In a kit for an
+   * upcoming gig (or when that can't be told): asks first, naming the gigs.
    */
+  const requestDeleteItem = (item: InventoryItem) => {
+    const gigsHit = kitsError || gigsFailed ? null : gearUpcomingGigs(item.id, links, uses, gigs);
+    if (needsDeleteConfirm(gigsHit)) {
+      setRowOptions(null);
+      setPendingDelete({ item, gigs: gigsHit });
+      return;
+    }
+    deleteItemWithUndo(item);
+  };
+
+  /** After "Delete" in the confirm: deleted now. */
+  const confirmDeleteItem = async () => {
+    if (!pendingDelete || deleting) return;
+    const { item } = pendingDelete;
+    setDeleting(true);
+    const { error } = await deleteInventoryItem(item.id);
+    setDeleting(false);
+    setPendingDelete(null);
+    if (error) {
+      setListError(t("Couldn't delete {name}. {error}", { name: item.name, error: error.message }));
+      return;
+    }
+    setItems((prev) => prev.filter((i) => i.id !== item.id));
+    setEditing((cur) => (cur && (cur as InventoryItem).id === item.id ? null : cur));
+  };
+
   const deleteItemWithUndo = (item: InventoryItem) => {
     setRowOptions(null);
     setEditing(null);
@@ -709,7 +744,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
                 className="text-destructive"
                 icon={<Trash2 className="w-[18px] h-[18px]" />}
                 disabled={saving}
-                onClick={() => editing && !isNew && deleteItemWithUndo(editing as InventoryItem)}
+                onClick={() => editing && !isNew && requestDeleteItem(editing as InventoryItem)}
               >
                 {t('Delete item')}
               </PillButton>
@@ -882,12 +917,21 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
           rowOptions
             ? [
                 { key: 'edit', label: t('Edit'), icon: <Pencil />, onSelect: () => openEdit(rowOptions) },
-                { key: 'delete', label: t('Delete item'), icon: <Trash2 />, danger: true, onSelect: () => deleteItemWithUndo(rowOptions) },
+                { key: 'delete', label: t('Delete item'), icon: <Trash2 />, danger: true, onSelect: () => requestDeleteItem(rowOptions) },
               ]
             : []
         }
       />
 
+      {/* Gear an upcoming gig uses: "Delete?" with the gigs (above the sheet). */}
+      <DeleteChatSheet
+        open={!!pendingDelete}
+        title={pendingDelete ? t('Delete {name}?', { name: pendingDelete.item.name }) : undefined}
+        body={pendingDelete ? gearDeleteText(pendingDelete.gigs) : undefined}
+        deleting={deleting}
+        onCancel={() => !deleting && setPendingDelete(null)}
+        onConfirm={() => void confirmDeleteItem()}
+      />
     </motion.div>
   );
 };

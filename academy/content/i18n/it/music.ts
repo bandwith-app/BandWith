@@ -249,7 +249,7 @@ const music: AreaText = {
         {
           type: "note",
           tone: "warning",
-          text: "Eliminando un brano lo togli da tutte le scalette che lo contengono, e la registrazione e lo spartito caricati vengono cancellati per sempre passati i 10 secondi. Se l’eliminazione non va a buon fine (niente rete), il brano torna e l’app lo dice.",
+          text: "Eliminando un brano lo togli da tutte le scalette che lo contengono, e la registrazione e lo spartito caricati vengono cancellati per sempre passati i 10 secondi. Se l’eliminazione non va a buon fine (niente rete), il brano torna e l’app lo dice. Un brano suonato in un gig in arrivo chiede invece prima, indicando scalette e gig che lo perdono, e quell’eliminazione non si può annullare.",
         },
         {
           type: "roles",
@@ -1266,7 +1266,7 @@ const music: AreaText = {
         {
           type: "note",
           tone: "warning",
-          text: "I gig che usano la scaletta la perdono quando viene eliminata. I brani restano nella tua libreria.",
+          text: "I gig che usano la scaletta la perdono quando viene eliminata. I brani restano nella tua libreria. Una scaletta collegata a un gig in arrivo chiede invece prima, indicando i gig, e quell’eliminazione non si può annullare.",
         },
       ],
     },
