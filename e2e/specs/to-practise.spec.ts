@@ -62,6 +62,44 @@ for (const role of ['admin', 'member'] as const) {
       await app.check('song page, From rehearsals');
     });
 
+    test(`${role}: Home → See all → the To practise page; a song hidden from Home leaves Your turn and comes back`, async ({ app }) => {
+      test.skip(isLaptop(), 'Duo Laptop: Home is the Band desk');
+      await openWithFocusSongs(app, undefined, LAST_WEEK);
+      const turn = app.page.getByTestId('your-turn');
+      const row = () => turn.locator('[data-turn="practise"]', { hasText: FOCUS[1] });
+      const more = turn.getByRole('button', { name: /^\d+ / }).filter({ hasText: /\d/ }).last();
+      if ((await turn.locator('[data-turn]').count()) >= 5 && (await more.isVisible())) await more.click();
+      await expect(row()).toBeVisible();
+
+      // Live v2 Q4: "See all" under Your turn opens every song to practise.
+      await app.page.getByRole('button', { name: `${app.t('See all')}: ${app.t('To practise')}` }).click();
+      await app.settle();
+      const page = app.page.getByRole('dialog', { name: app.t('To practise') });
+      const card = page.getByRole('region', { name: app.t('To practise · {title}', { title: FOCUS[1] }) });
+      await expect(card).toBeVisible();
+      await app.check('To practise page');
+      await card.getByRole('button', { name: app.t('Hide {title} from Home', { title: FOCUS[1] }) }).click();
+      await expect(card).toHaveCount(0);
+      await page.getByRole('button', { name: app.t('Hidden') }).click();
+      await expect(card).toBeVisible();
+      await page.getByRole('button', { name: app.t('Back') }).first().click();
+      await app.settle();
+      await expect(page).toHaveCount(0);
+      // Hidden is not Practised: off Your turn, still on the page.
+      if ((await turn.locator('[data-turn]').count()) >= 5 && (await more.isVisible())) await more.click();
+      await expect(row()).toHaveCount(0);
+      await expect(turn.locator('[data-turn="practise"]', { hasText: FOCUS[0] })).toBeVisible();
+
+      await app.page.getByRole('button', { name: `${app.t('See all')}: ${app.t('To practise')}` }).click();
+      await app.settle();
+      await page.getByRole('button', { name: app.t('Hidden') }).click();
+      await card.getByRole('button', { name: app.t('Show {title} on Home', { title: FOCUS[1] }) }).click();
+      await page.getByRole('button', { name: app.t('Back') }).first().click();
+      await app.settle();
+      if ((await turn.locator('[data-turn]').count()) >= 5 && (await more.isVisible())) await more.click();
+      await expect(row()).toBeVisible();
+    });
+
     test(`${role}: the next rehearsal shows "From last time"; Live mode badges open them`, async ({ app }) => {
       await openWithFocusSongs(app, undefined, LAST_WEEK);
       await openEvent(app, WEEKLY);

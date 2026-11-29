@@ -11,7 +11,7 @@ const ME = 'u-me';
 const state = vi.hoisted(() => ({ notes: [] as unknown[], isAdmin: false, flag: true }));
 const practised = vi.fn();
 vi.mock('@/app/components/event/useBandNotes', () => ({
-  useBandNotes: () => ({ notes: state.notes, loaded: true, practised, ok: vi.fn() }),
+  useBandNotes: () => ({ notes: state.notes, hidden: new Set(), hide: vi.fn(), loaded: true, practised, ok: vi.fn() }),
 }));
 vi.mock('@/lib/AuthContext', () => ({ useOptionalAuth: () => ({ user: { id: 'u-me' } }) }));
 vi.mock('@/lib/BandContext', () => ({ useOptionalBand: () => ({ isAdmin: state.isAdmin, selectedBand: { id: 'b' } }) }));
@@ -56,23 +56,32 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 
-describe('Home "To practise" (A3)', () => {
-  it('a song per card, Practised on the notes for me, the song opens', () => {
+describe('Home "To practise" (A3, compact since live v2 Q4)', () => {
+  it('one line per song with its count; the song opens; no Practised on Home', () => {
     const onOpen = vi.fn();
     const mine = note({ id: 'm', scope: 'members', assignees: [{ userId: ME, practisedAt: null }] });
     const groups = toPractise([note({ id: 'b1' }), mine, note({ id: 'x', songId: 's2', songTitle: 'Harbor Lights' })], ME);
-    render(<ToPractiseCard groups={groups} userId={ME} onOpenSong={onOpen} onPractised={practised} />);
-    const card = screen.getByRole('region', { name: 'To practise · Paper Boats' });
-    expect(within(card).getAllByRole('button', { name: /Practised/ })).toHaveLength(1);
-    fireEvent.click(within(card).getByRole('button', { name: /Practised/ }));
-    expect(practised).toHaveBeenCalledWith('m', true);
+    render(<ToPractiseCard groups={groups} onOpenSong={onOpen} onHide={vi.fn()} />);
+    const list = screen.getByRole('list', { name: 'To practise' });
+    expect(within(list).getAllByRole('listitem')).toHaveLength(2);
+    expect(within(list).getByRole('button', { name: 'Open Paper Boats' })).toHaveTextContent('Paper Boats · 2 notes');
+    expect(within(list).getByRole('button', { name: 'Open Harbor Lights' })).toHaveTextContent('Harbor Lights · 1 note');
+    expect(screen.queryByRole('button', { name: /Practised/ })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Open Harbor Lights' }));
     expect(onOpen).toHaveBeenCalledWith('s2');
   });
 
+  it('Hide from Home hands back the song with all its notes', () => {
+    const onHide = vi.fn();
+    const groups = toPractise([note({ id: 'a' }), note({ id: 'b' })], ME);
+    render(<ToPractiseCard groups={groups} onHide={onHide} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Hide Paper Boats from Home' }));
+    expect(onHide.mock.calls[0][0].notes.map((n: RehearsalNote) => n.id).sort()).toEqual(['a', 'b']);
+  });
+
   it('more than four songs: the rest are counted', () => {
     const groups = toPractise(['a', 'b', 'c', 'd', 'e', 'f'].map((s) => note({ songId: s, songTitle: s.toUpperCase() })), ME);
-    render(<ToPractiseCard groups={groups} userId={ME} onPractised={practised} />);
+    render(<ToPractiseCard groups={groups} />);
     expect(screen.getByText('More songs: 2')).toBeInTheDocument();
   });
 });

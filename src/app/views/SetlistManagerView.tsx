@@ -53,6 +53,7 @@ import { AddSongModal } from '@/app/components/rehearsal/AddSongModal';
 import { diffSetlist, entriesFromRows } from '@/lib/setlistChanges';
 import { notifySetlistSaved } from '@/lib/services/setlistNotify';
 import { ScreenHeader, IconButton, SearchField, Card, Tag, BwSheet, ListRow } from '@/app/components/bw/Screen';
+import { ToPractiseRow } from '@/app/components/songs/ToPractiseRow';
 import { OptionsButton, OptionsSheet } from '@/app/components/bw/Sheets';
 import { PillButton, PillField, Selector, FormError } from '@/app/components/bw/Form';
 import { adoptSuggestionFiles, hasUnadoptedFiles, isStorageFullError, isStoredSongFile, openSongResource, songFilesFit, sweepAdoptedFiles } from '@/lib/services/songFiles';
@@ -1052,6 +1053,9 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
                 onClick={() => openSongSuggestions()}
               />
             )}
+
+            {/* Songs with open rehearsal notes, also the ones hidden from Home (live v2 Q4). */}
+            {viewMode === 'songs' && <ToPractiseRow bandId={selectedBand?.id} userId={user?.id} />}
 
             {/* List */}
             {viewMode === 'songs' ? (

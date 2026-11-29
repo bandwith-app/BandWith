@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { supabase } from '@/lib/supabase';
-import { deleteNote, fetchOccurrenceNotes, saveNote, setNoteOk, setPractised } from '@/lib/services/rehearsalNotes';
+import { deleteNote, fetchOccurrenceNotes, saveNote, setNoteHidden, setNoteOk, setPractised } from '@/lib/services/rehearsalNotes';
 import { canMarkOk, type RehearsalNote } from '@/lib/rehearsalNotes';
 import { occurrenceNotesFromPack } from '@/lib/livePackStore';
 import {
@@ -16,7 +16,7 @@ import {
   type OutboxApi,
 } from '@/lib/rehearsalNotesOutbox';
 
-const api: OutboxApi = { save: saveNote, remove: deleteNote, practised: setPractised, ok: setNoteOk };
+const api: OutboxApi = { save: saveNote, remove: deleteNote, practised: setPractised, ok: setNoteOk, hide: setNoteHidden };
 
 /** Changes arriving together cause one reload. */
 const SETTLE_MS = 300;

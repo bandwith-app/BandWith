@@ -38,6 +38,7 @@ const PORTALS: Record<string, Kind> = {
   '/src/app/components/dashboard/StageCountIn.tsx': 'dialog',
   '/src/app/components/songs/ChordEditor.tsx': 'dialog',
   '/src/app/components/songs/SongSuggestionsView.tsx': 'dialog',
+  '/src/app/components/dashboard/ToPractisePage.tsx': 'dialog',
   '/src/app/components/songs/PersonalLayer.tsx': 'dialog',
   '/src/app/views/EventsView.tsx': 'dialog',
   '/src/app/components/event/GigSetlistEditor.tsx': { via: 'SongPicker', file: '/src/app/components/ui/SongPicker.tsx' },
