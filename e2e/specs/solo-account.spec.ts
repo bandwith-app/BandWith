@@ -194,11 +194,11 @@ test.describe('solo account: nothing band-only is offered', () => {
     await expect(anyButton(app, 'Plan')).toHaveCount(0);
     await look(app, 'solo Settings & account');
 
-    // Help & support: the Academy, but no role tour (its cards are a band's
-    // admin's or member's; a deputy has its own on Deputy gigs).
+    // Help & support: the Academy and the solo guided tour (Part N, owner
+    // 11-29: no band's admin or member cards; a deputy has its own).
     await anyButton(app, 'Help & support').first().click();
     await expect(anyButton(app, 'BandWith Academy').first()).toBeVisible();
-    await expect(anyButton(app, 'Show the tour again')).toHaveCount(0);
+    await expect(anyButton(app, 'Show the tour again').first()).toBeVisible();
     await look(app, 'solo Help & support');
   });
 });

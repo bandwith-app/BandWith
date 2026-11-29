@@ -41,9 +41,9 @@ import { usePlan } from '@/lib/usePlan';
 import { planName } from '@/lib/planText';
 import { LegalSheet, type LegalDoc } from '@/app/components/legal/LegalSheet';
 import { AcademySheet } from '@/app/components/academy/AcademySheet';
-import { RoleTourModal } from '@/app/components/onboarding/RoleTourModal';
 import { listMyDeputyGigs } from '@/lib/services/deputies';
-import { settingsTourRole } from '@/lib/tourRole';
+import { settingsTourRole, START_TOUR_EVENT, type StartTourDetail } from '@/lib/tourRole';
+import { NewBadge, useNewBadge } from '@/app/components/onboarding/NewBadge';
 import type { AcademyTarget } from '@/lib/academy';
 import { useAppVersion } from '@/lib/appVersion';
 import { allowAndroidInstalls, androidInstallMessage, openAndroidUpdate, useAndroidInstallState, useAndroidUpdate } from '@/lib/androidUpdate';
@@ -70,7 +70,7 @@ interface SettingsViewProps {
   onClose: () => void;
   initialSection?: string;
   isAdmin?: boolean;
-  /** No real band (`!useBandFeatures()`): the tour row only for a deputy (src/lib/tourRole.ts). */
+  /** No real band (`!useBandFeatures()`): the deputy or the solo tour (src/lib/tourRole.ts). */
   isSolo?: boolean;
 }
 
@@ -235,9 +235,8 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   const [exporting, setExporting] = useState(false);
   const [legalDoc, setLegalDoc] = useState<LegalDoc | null>(null);
   const [academy, setAcademy] = useState<AcademyTarget | undefined>(undefined);
-  const [showTour, setShowTour] = useState(false);
   const role = isAdmin ? 'admin' : 'member';
-  // "Show the tour again": the role's tour; with no band only a deputy's (src/lib/tourRole.ts).
+  // "Show the tour again": the role's tour; with no band a deputy's or the solo one (src/lib/tourRole.ts).
   const [deputyBands, setDeputyBands] = useState<number | null>(null);
   useEffect(() => {
     if (!isSolo) return;
@@ -250,6 +249,8 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
     };
   }, [isSolo]);
   const tourRole = settingsTourRole({ isSolo, isAdmin, deputyBands });
+  // What's new (Part N): "New" on Help & support and on the tour row until the tour is opened from here.
+  const tourBadge = useNewBadge('tour');
   const [exportError, setExportError] = useState<string | null>(null);
   const handleExport = async () => {
     if (exporting) return;
@@ -374,6 +375,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               <Icon />
             </IconTile>
             <RowText title={sec.label} hint={sec.hint} />
+            {sec.id === 'help' && tourBadge.shown && tourRole && <NewBadge />}
             {sec.value && (
               <span className="bw-label-sm text-muted-foreground shrink-0">{sec.value}</span>
             )}
@@ -645,17 +647,21 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         <RowText title={t('BandWith Academy')} hint={t('Guides for every role and device')} />
         <ChevronRight aria-hidden className="w-[18px] h-[18px] text-foreground shrink-0" />
       </button>
-      {/* With no band: the deputy tour for a deputy, none for a solo account (plan live-v2 A5). */}
+      {/* The guided tour of this account's role: AuthenticatedApp closes Settings and runs it on the main screen. */}
       {tourRole && (
         <button
           type="button"
-          onClick={() => setShowTour(true)}
+          onClick={() => {
+            tourBadge.seen();
+            window.dispatchEvent(new CustomEvent<StartTourDetail>(START_TOUR_EVENT, { detail: { role: tourRole } }));
+          }}
           className={cn(CARD, ROW, PRESSABLE)}
         >
           <IconTile>
             <RotateCcw />
           </IconTile>
-          <RowText title={t('Show the tour again')} hint={t('The welcome cards for your role')} />
+          <RowText title={t('Show the tour again')} hint={t('A short tour of the main controls')} />
+          {tourBadge.shown && <NewBadge />}
           <ChevronRight aria-hidden className="w-[18px] h-[18px] text-foreground shrink-0" />
         </button>
       )}
@@ -673,7 +679,6 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       </button>
       <LegalSheet doc={legalDoc} onClose={() => setLegalDoc(null)} />
       <AcademySheet target={academy} onClose={() => setAcademy(undefined)} />
-      {showTour && tourRole && <RoleTourModal role={tourRole} onClose={() => setShowTour(false)} />}
     </>
   );
 

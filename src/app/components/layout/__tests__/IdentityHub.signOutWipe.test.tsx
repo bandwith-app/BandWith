@@ -10,6 +10,7 @@ const bandState = vi.hoisted(() => ({ isAdmin: false }));
 // Who is signed in when the hold starts watching (main's condition, round 10).
 const signedInNow = vi.hoisted(() => ({ uid: null as string | null }));
 vi.mock('@/lib/supabase', () => ({
+  isDemoMode: false,
   supabase: {
     auth: {
       onAuthStateChange: (cb: (event: string, session: { user: { id: string } } | null) => void) => {

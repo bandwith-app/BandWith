@@ -136,7 +136,10 @@ export const DeputyGigsScreen: React.FC<{
               <p className="bw-label-sm text-muted-foreground">BandWith</p>
               <h1 className="bw-display-lg">{t('Deputy gigs')}</h1>
             </div>
-            <AcademyHelpButton article="deputy-gigs" />
+            {/* First-run tour anchor (src/lib/guidedTour.ts). */}
+            <span data-tour="deputy-help" className="inline-flex rounded-full">
+              <AcademyHelpButton article="deputy-gigs" />
+            </span>
           </header>
         </div>
         <div className="pt-4">{body}</div>
@@ -168,7 +171,7 @@ export const DeputyGigsScreen: React.FC<{
 export const DeputyHomeFooter: React.FC<{ onStartBand: () => void; onSignOut: () => void }> = ({ onStartBand, onSignOut }) => {
   const t = useT();
   return (
-    <section className="rounded-[24px] bg-foreground/[0.05] p-5 flex flex-col gap-3" aria-label={t('Your own band')}>
+    <section data-tour="deputy-own-band" className="rounded-[24px] bg-foreground/[0.05] p-5 flex flex-col gap-3" aria-label={t('Your own band')}>
       <p className="bw-label-md">{t('Playing in a band too?')}</p>
       <p className="bw-body-sm text-muted-foreground">{t('Create your band or join one with an invite: your deputy gigs stay here, in the menu.')}</p>
       <div className="flex flex-wrap gap-2">

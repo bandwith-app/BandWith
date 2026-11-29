@@ -259,6 +259,10 @@ export const DeputyGigCard: React.FC<{
               on the field. */}
           <div
             data-deputy-answers
+            // The first-run tour ends on these answers (src/lib/guidedTour.ts): a
+            // real box (the block above is `contents`), small enough to leave
+            // the tour card room on a phone; the whole card would not.
+            data-tour="deputy-requests"
             className={cn(typing ? 'relative' : 'sticky', 'z-[1] -mx-2 px-2 py-2 rounded-[20px] bg-card dark:bg-sheet grid grid-cols-1 @min-[520px]:grid-cols-3 gap-2')}
             style={{ bottom: 'calc(var(--safe-bottom, 0px) + 8px)' }}
           >
@@ -366,7 +370,7 @@ export const DeputyGigsList: React.FC<{
   }
   const { open, closed } = sortDeputyGigs(gigs);
   if (open.length === 0 && closed.length === 0) {
-    return <p className="bw-body-md text-muted-foreground py-6">{t('No requests right now. When a band asks you to play, it shows up here and you get a notification.')}</p>;
+    return <p data-tour="deputy-requests" className="bw-body-md text-muted-foreground py-6">{t('No requests right now. When a band asks you to play, it shows up here and you get a notification.')}</p>;
   }
   return (
     <div className="@container flex flex-col gap-6">
