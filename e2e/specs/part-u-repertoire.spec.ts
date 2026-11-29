@@ -77,6 +77,10 @@ test('@smoke Repertoire on a tablet: rail or top tabs, the songs, the setlist be
     await expect(setlistList(app).getByRole('button').first()).toHaveAttribute('aria-current', 'true');
   } else {
     expect(d.width).toBeLessThanOrEqual(561);
+    // Over the tab bar, full height, with the bar dimmed under the scrim (a/18 a/21).
+    expect(Math.round(d.y + d.height)).toBe(H);
+    await expect.poll(() => app.page.evaluate((y) => document.elementFromPoint(20, y)?.classList.contains('bw-hub-scrim') ?? false, H - 30)).toBe(true);
+    // The dimmed hub closes it.
     await app.page.mouse.click(20, H / 2);
     await expect(editor(app)).toHaveCount(0);
   }

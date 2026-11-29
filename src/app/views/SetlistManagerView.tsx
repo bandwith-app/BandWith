@@ -1136,7 +1136,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
                             )}
                           >
                             <span className="flex-1 min-w-0 flex flex-col gap-1">
-                              <span className="bw-label-md truncate">{song.title}</span>
+                              <span className="[font-family:var(--font-display)] font-bold text-[17px] leading-[1.15] tracking-[-0.02em] truncate">{song.title}</span>
                               <span className={cn('bw-label-xs truncate', open ? 'opacity-70' : 'text-muted-foreground')}>
                                 {hubShell === 'rail'
                                   ? [song.artist || t('Unknown artist'), song.key, song.bpm ? String(song.bpm) : null].filter(Boolean).join(' · ')
@@ -1715,7 +1715,21 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
             </div>
           </div>
         )}
-        {suggestionsRow}
+        {hubShell === 'rail' && suggestionsRow ? (
+          // In the rail: a row like the tabs above it (a/17), which opens the suggestions.
+          <button
+            type="button"
+            aria-haspopup="dialog"
+            onClick={() => openSongSuggestions()}
+            className="w-full min-h-[52px] px-4 rounded-[18px] flex items-center gap-3 text-left transition-colors cursor-pointer hover:bg-foreground/[0.06] outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <MessageSquare className="w-5 h-5 shrink-0" aria-hidden />
+            <span className="flex-1 min-w-0 truncate bw-body-lg">{isAdmin ? t('Suggestions') : t('My suggestions')}</span>
+            {pendingSuggestions > 0 && <span className="font-mono text-[13px] tabular-nums">{pendingSuggestions}</span>}
+          </button>
+        ) : (
+          suggestionsRow
+        )}
         {hubShell === 'rail' && !loading && songs.length > 0 && (
           <dl className="flex flex-col gap-2 pt-2" data-testid="rep-stats">
             {[
