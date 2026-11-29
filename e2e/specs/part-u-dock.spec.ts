@@ -1,5 +1,5 @@
 import { test, expect, type App } from '../fixtures';
-import { openHub } from '../support/hub';
+import { openChatTab, openHub } from '../support/hub';
 import { isWide } from '../support/flows';
 
 /**
@@ -117,4 +117,26 @@ test('@smoke iPad create menu opens beside the docked nav, not over it', async (
   const n = (await dock(app).boundingBox())!;
   const overlaps = m.x < n.x + n.width && n.x < m.x + m.width && m.y < n.y + n.height && n.y < m.y + m.height;
   expect(overlaps).toBe(false);
+});
+
+test('@smoke iPad conversation: the portrait tab bar steps away, the message field rests at the bottom', async ({ app }) => {
+  // keyboard-chat on the iPad gate: with the bar kept over a conversation,
+  // the keyboard put it away first and the field dropped 70 px before it
+  // climbed above the keyboard (a jump).
+  test.skip(!(await isWide(app)), 'tablet windows only');
+  const { width: W, height: H } = app.page.viewportSize()!;
+  await openChatTab(app);
+  await app.page.getByRole('button', { name: /^Velvet Static(,|$)/ }).first().click();
+  await app.settle();
+  const field = app.page.getByRole('textbox', { name: app.t('Message') }).filter({ visible: true });
+  await expect(field).toBeVisible();
+  if (W > H) {
+    // Landscape: the rail is beside the conversation and stays.
+    await expect(dock(app)).toBeVisible();
+  } else {
+    await expect(dock(app)).toHaveCount(0);
+    const f = (await field.boundingBox())!;
+    // The composer rests at the window's bottom edge, not 88 px above it.
+    expect(f.y + f.height).toBeGreaterThan(H - 70);
+  }
 });

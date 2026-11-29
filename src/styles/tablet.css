@@ -19,7 +19,7 @@
 [data-bw-wide][data-bw-nav-dock="left"][data-bw-tab-nav]:not([data-bw-stage-full]):not(:has(.bw-stage)) {
   --bw-nav-left: 84px;
 }
-[data-bw-wide][data-bw-nav-dock="bottom"][data-bw-tab-nav]:not([data-bw-stage-full]):not([data-keyboard="open"]):not(:has(.bw-stage)):not(:has(.bw-pane-detail[data-bw-composer])) {
+[data-bw-wide][data-bw-nav-dock="bottom"][data-bw-tab-nav]:not([data-bw-stage-full]):not([data-keyboard="open"]):not(:has(.bw-stage)):not(:has(.bw-pane-detail[data-bw-composer])):not(:has(.bw-chat-detail)) {
   --bw-nav-bottom: calc(70px + max(18px, var(--safe-bottom, 0px)));
   --bw-nav-clear: 16px;
 }
@@ -27,13 +27,13 @@
    bar end above it, so nothing scrolls or rests under it (a row half under
    the bar took the tap). Not the slide-over detail and its scrim, which go
    over the bar (a/21). */
-[data-bw-wide][data-bw-nav-dock="bottom"][data-bw-tab-nav]:not([data-bw-stage-full]):not([data-keyboard="open"]):not(:has(.bw-stage)):not(:has(.bw-pane-detail[data-bw-composer])) :is(.fixed.inset-0, .bw-pane-detail):not(.bw-hub-scrim):not(.z-\[9999\]) {
+[data-bw-wide][data-bw-nav-dock="bottom"][data-bw-tab-nav]:not([data-bw-stage-full]):not([data-keyboard="open"]):not(:has(.bw-stage)):not(:has(.bw-pane-detail[data-bw-composer])):not(:has(.bw-chat-detail)) :is(.fixed.inset-0, .bw-pane-detail):not(.bw-hub-scrim):not(.z-\[9999\]) {
   bottom: var(--bw-nav-bottom) !important;
 }
 [data-bw-wide][data-bw-nav-dock="bottom"] .bw-pane-main {
   height: calc(100vh - var(--bw-nav-bottom)) !important;
 }
-[data-bw-wide][data-bw-nav-dock="bottom"][data-bw-tab-nav]:not([data-bw-stage-full]):not([data-keyboard="open"]):not(:has(.bw-stage)):not(:has(.bw-pane-detail[data-bw-composer])) body:has(.bw-hub-shell[data-bw-hub-shell="top"]) .bw-pane-detail {
+[data-bw-wide][data-bw-nav-dock="bottom"][data-bw-tab-nav]:not([data-bw-stage-full]):not([data-keyboard="open"]):not(:has(.bw-stage)):not(:has(.bw-pane-detail[data-bw-composer])):not(:has(.bw-chat-detail)) body:has(.bw-hub-shell[data-bw-hub-shell="top"]) .bw-pane-detail {
   bottom: 0 !important;
 }
 /* Landscape: the list column's content and every full-window layer start
@@ -86,6 +86,13 @@ html[data-keyboard="open"][data-bw-nav-dock="left"] .bw-nav-bar {
 }
 [data-bw-wide][data-bw-two-pane][data-bw-tab-nav] .bw-pane-detail[data-bw-composer] {
   padding-bottom: 0 !important;
+}
+/* A conversation is a composer too: in portrait the tab bar steps away while
+   one is open (as in Messages), so the conversation keeps the window's full
+   height and its message field does not drop by the bar's height when the
+   keyboard comes up and then climb back (keyboard-chat on the iPad gate). */
+[data-bw-wide][data-bw-nav-dock="bottom"] body:has(.bw-chat-detail) .bw-nav-bar {
+  display: none !important;
 }
 /* Detail content ends above the docked tab bar (portrait). */
 [data-bw-wide][data-bw-tab-nav] .bw-pane-detail {
