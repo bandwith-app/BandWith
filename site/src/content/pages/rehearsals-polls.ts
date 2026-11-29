@@ -3,7 +3,7 @@ import type { ChannelPage } from './types';
 export const page: ChannelPage = {
   slug: 'rehearsals-polls',
   title: 'Rehearsals & polls',
-  description: 'Schedule a rehearsal, or send the band a few dates to vote on. Run it in Live mode with a shared timer and notes. Everyone leaves with songs to practise.',
+  description: 'Schedule a rehearsal, or send the band a few dates to vote on. Run it in Live with a shared timer and notes. Everyone leaves with songs to practise.',
   ogTitle: 'Rehearsals & polls · Find the date in one round.',
   hero: {
     heading: { lines: ['Find the date', 'in one round.'], em: 'round.' },
@@ -55,7 +55,7 @@ export const page: ChannelPage = {
         title: 'One clock for the band',
         tag: 'Admin starts it',
         body: 'Start rehearsal, Pause for the break, then End. The Rehearsal summary keeps the time played and every song you went through.',
-        ui: { shot: 'music-rehearsal-live', region: [0, 0.3], alt: 'Live mode at a weekly rehearsal: Start rehearsal, then Mark and Notes' },
+        ui: { shot: 'music-rehearsal-live', region: [0, 0.3], alt: 'Live at a weekly rehearsal: Start rehearsal, then Mark and Notes' },
       },
       {
         title: 'Songs to practise',
@@ -99,7 +99,7 @@ export const page: ChannelPage = {
     { id: 'vote-in-a-rehearsal-poll', title: 'Vote', line: 'Tap the dates that work, or say none do.' },
     { id: 'lock-in-a-poll-date', title: 'Lock in a date', line: 'Pick the winner and create the rehearsal.' },
     { id: 'create-a-rehearsal', title: 'Create a rehearsal', line: 'Schedule it directly when you know the date.' },
-    { id: 'stage-mode', title: 'Live mode at a rehearsal', line: 'The timer, the marks, the notes and what to practise.' },
+    { id: 'stage-mode', title: 'Live at a rehearsal', line: 'The timer, the marks, the notes and what to practise.' },
     { id: 'the-rehearsal-page', title: 'The rehearsal page', line: 'Attendance, focus songs, tasks and the room.' },
   ],
 };

@@ -7,7 +7,7 @@
  * Each one is checked against the app's own screen and uses the app's labels
  * (src/lib/i18n, English source; the dictionaries hold the Italian and
  * Spanish UI's words):
- * - stage-tempo: Stage mode with Follow the tempo on, Harbor Lights at 88 BPM
+ * - stage-tempo: Live with Follow the tempo on, Harbor Lights at 88 BPM
  *   (academy capture stage-follow-tempo, lyrics as in music-reader). The strip
  *   is the app's "Next: {section} in {n} bars".
  * - stage-offline: the gig's "Offline: {n} of {m} members ready" card with
@@ -33,7 +33,7 @@ const MEMBERS = ['Leo', 'Sara', 'Nico', 'Tom'];
 
 export const FRAGMENTS: Record<string, Fragment> = {
   'stage-tempo': {
-    alt: 'Stage mode following the tempo: the bar being played is lit, and a strip says the chorus comes in 2 bars',
+    alt: 'Live following the tempo: the bar being played is lit, and a strip says the chorus comes in 2 bars',
     html:
       `<div class="frag fr-card fr-tempo">` +
         `<p class="fr-m fr-tempo__top"><span>Harbor Lights · Verse 2</span><span>88 BPM</span></p>` +

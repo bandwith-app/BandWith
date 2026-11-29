@@ -19,7 +19,7 @@ pnpm preview:site  # serve the build on :5181
 | Page | File | Script |
 |---|---|---|
 | Home | `index.html` | `src/pages/home.ts` |
-| Stage mode (CH 07) | `features/stage/index.html` | `src/pages/stage.ts` |
+| Live (CH 07) | `features/stage/index.html` | `src/pages/stage.ts` |
 | Get the beta | `get/index.html` | `src/pages/get.ts` |
 | Questions & answers | `faq/index.html` | `src/pages/faq.ts` |
 | Not found | `404.html` | `src/pages/faq.ts` |

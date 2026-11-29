@@ -15,7 +15,7 @@ export const SIGNUP_SPOTS = ['site-hero', 'site-nav', 'site-menu', 'site-get-web
 export type SignupSpot = (typeof SIGNUP_SPOTS)[number];
 export const signupUrl = (spot: SignupSpot) => `${APP_URL}/?start=signup&src=${spot}`;
 
-/** "Try it first, no account": the Stage mode demo, straight at the demo (content/pageRender.ts, id="try"). */
+/** "Try it first, no account": the Live demo, straight at the demo (content/pageRender.ts, id="try"). */
 export const STAGE_DEMO_URL = '/features/stage/#try';
 
 /**

@@ -69,7 +69,7 @@ test.describe('features panel (wide screens)', () => {
     await page.locator('[data-rack-btn]').click();
     const current = page.locator('#rack-panel a[aria-current="page"]');
     await expect(current).toHaveCount(1);
-    await expect(current.locator('.mm__name')).toHaveText('Stage mode');
+    await expect(current.locator('.mm__name')).toHaveText('Live');
     await expect(current.locator('.mm__name')).toHaveCSS('color', LIME);
     await expect(current.locator('.mm__cell')).toHaveCSS('background-color', LIME);
     await page.goto('/');
@@ -228,7 +228,7 @@ test.describe('menu sheet (phones and tablets)', () => {
     const current = sheet.locator('a.acc__row[aria-current="page"]');
     await expect(current).toHaveCount(1);
     await expect(current).toBeVisible();
-    await expect(current.locator('b')).toHaveText('Stage mode');
+    await expect(current.locator('b')).toHaveText('Live');
     await expect(current.locator('b')).toHaveCSS('color', LIME);
     // Closed groups keep their rows out of sight and out of the tab order.
     await expect(sheet.locator('a[href="/features/money/"]')).toBeHidden();

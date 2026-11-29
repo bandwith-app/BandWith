@@ -184,7 +184,7 @@ describe('the Get page orders its doors before the first paint', () => {
     }
   });
 
-  const PHONE_LINE = 'Fastest way in. Works on your phone right now, nothing to install. Add the phone app later for Bluetooth and offline Stage mode.';
+  const PHONE_LINE = 'Fastest way in. Works on your phone right now, nothing to install. Add the phone app later for Bluetooth and Live offline.';
   const OTHER_LINE = 'Create your account in the browser. Nothing to install. Good on a laptop or a tablet.';
 
   it('on a phone the web door says it is the fastest way in, and drops the minus about Bluetooth', () => {
@@ -199,7 +199,7 @@ describe('the Get page orders its doors before the first paint', () => {
     for (const [ua, touch] of [[UA.mac, 0], [UA.mac, 5], [UA.androidTablet, 5], [UA.windows, 10]] as const) {
       const p = open(ua, touch);
       expect(p.webLine).toEqual([OTHER_LINE]);
-      expect(p.webFacts).toEqual(['Every feature, live sync and the click', 'No Bluetooth or offline Stage mode']);
+      expect(p.webFacts).toEqual(['Every feature, live sync and the click', 'No Bluetooth or Live offline']);
     }
   });
 

@@ -18,6 +18,7 @@ import { ANSWERS, DEFINITION, HOME_ANSWERS } from '../src/content/answers';
 import { CHANNELS } from '../src/content/features';
 import { academyArticle, ACADEMY_GUIDE } from '../src/content/site';
 import { BY_ID } from '../../academy/content';
+import { SAME } from '../src/i18n/same';
 
 const SITE = path.resolve(__dirname, '..');
 const words = (s: string) => s.trim().split(/\s+/).filter(Boolean).length;
@@ -226,6 +227,8 @@ describe('every built page', () => {
       const slug = b.rel.split('/')[1];
       const name = CHANNELS.find((c) => c.slug === slug)!.name;
       if (b.lang === 'en') expect(crumbs.itemListElement[1].name).toBe(name);
+      // A product name (SAME, e.g. Live) reads the same in every language.
+      else if (SAME.includes(name)) expect(crumbs.itemListElement[1].name).toBe(name);
       else expect(crumbs.itemListElement[1].name).not.toBe(name);
     }
   });
