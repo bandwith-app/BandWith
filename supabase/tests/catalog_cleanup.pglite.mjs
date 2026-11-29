@@ -131,14 +131,24 @@ ok(/MISSING OR DISABLED/.test(trigRow(await db.exec(ops('count.sql')))?.data_typ
 await db.exec(`ALTER TABLE public.songs ENABLE TRIGGER update_songs_updated_at`);
 
 // ---- archive.sql -----------------------------------------------------------
-const PLACEHOLDER = `('00000000-0000-0000-0000-000000000000'::uuid, NULL);  -- replace: (band id, archivable from count.sql)`;
+// The owner's choice (11-29, count.sql on prod): 4 Jackets and A-TEAS, 703 each.
+const CHOSEN_BLOCK = /(INSERT INTO catalog_cleanup_chosen \(band_id, expected\) VALUES\n)[\s\S]*?;[^\n]*\n/;
+{
+  const block = ops('archive.sql').match(CHOSEN_BLOCK)?.[0] ?? '';
+  const rows = [...block.matchAll(/\('([0-9a-f-]{36})'::uuid, (\w+)\)/g)].map((m) => [m[1], m[2]]);
+  ok(
+    JSON.stringify(rows) === JSON.stringify([['c5aa5c57-f7e7-4388-90e5-ac17da8a26d3', '703'], ['36712608-6d91-4999-8473-195cfd2a9135', '703']]),
+    `archive.sql names the owner's two bands with 703 each (got ${JSON.stringify(rows)})`,
+  );
+  ok(!/a99115df/.test(block), 'archive.sql never names Mirage');
+}
 const END = 'ROLLBACK;  -- dry run: nothing is kept. Once it runs clean, change this line to COMMIT; and run again.';
 /** archive.sql for these [band, expected] pairs; commit = the switched last line. */
 const archiveFor = (pairs, { commit = false, file = 'archive.sql' } = {}) => {
   let sql = ops(file);
   if (file === 'archive.sql') {
-    if (!sql.includes(PLACEHOLDER)) throw new Error('archive.sql: placeholder not found');
-    sql = sql.replace(PLACEHOLDER, pairs.map(([b, n]) => `('${b}'::uuid, ${n})`).join(',\n    ') + ';');
+    if (!CHOSEN_BLOCK.test(sql)) throw new Error('archive.sql: chosen list not found');
+    sql = sql.replace(CHOSEN_BLOCK, (_, head) => head + '    ' + pairs.map(([b, n]) => `('${b}'::uuid, ${n})`).join(',\n    ') + ';\n');
   }
   if (!sql.trimEnd().endsWith(END)) throw new Error(`${file}: does not end with the dry-run ROLLBACK line`);
   return commit ? sql.replace(END, 'COMMIT;') : sql;

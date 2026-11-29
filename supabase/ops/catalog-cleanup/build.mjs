@@ -189,9 +189,11 @@ ORDER BY p.archivable DESC, b.name;
 
 const BACKUP = 'public.songs_catalog_archive_20261128';
 const archive = `${header('archive the untouched rows of the bands named below')}
--- Run only after count.sql, for the bands the owner names. The only edit:
--- in "chosen", one row per band: its id and the archivable number count.sql
--- showed for it. The rows are archived (status 'archived'), not deleted, and
+-- Run only after count.sql, for the bands the owner names. "chosen" has one
+-- row per band: its id and the archivable number count.sql showed for it.
+-- Filled 11-29 from count.sql on prod, on the owner's word ("sì, archiviamo
+-- dopo la release"): 4 Jackets and A-TEAS, 703 each; no other band has
+-- catalogue rows. Run it again (dry run) right before the COMMIT. The rows are archived (status 'archived'), not deleted, and
 -- come back with undo.sql. A song used, edited or given a file between the
 -- count and now stays, so a band can archive fewer than counted: then this
 -- stops with an error naming the band, and nothing is kept.
@@ -219,7 +221,8 @@ REVOKE ALL ON ${BACKUP} FROM anon, authenticated;
 
 CREATE TEMP TABLE catalog_cleanup_chosen (band_id uuid PRIMARY KEY, expected int) ON COMMIT DROP;
 INSERT INTO catalog_cleanup_chosen (band_id, expected) VALUES
-    ('00000000-0000-0000-0000-000000000000'::uuid, NULL);  -- replace: (band id, archivable from count.sql)
+    ('c5aa5c57-f7e7-4388-90e5-ac17da8a26d3'::uuid, 703),  -- 4 Jackets (count.sql 11-29: 716 songs, 703 archivable)
+    ('36712608-6d91-4999-8473-195cfd2a9135'::uuid, 703);  -- A-TEAS (count.sql 11-29: 717 songs, 703 archivable)
 
 WITH chosen AS (SELECT band_id FROM catalog_cleanup_chosen),
 ${candidates('\n    AND s.band_id IN (SELECT band_id FROM chosen)')},
