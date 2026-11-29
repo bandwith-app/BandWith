@@ -906,7 +906,7 @@ await check('#294 cross-PR: the same gig, reverted, gives an existing deputy not
   const f = (await one(`SELECT public.bw_deputy_calendar_feed($1) AS f`, [await col(RQ2, 'calendar_token')])).f;
   const g = (await one(`SELECT public.bw_deputy_gig_calendar($1) AS g`, [await col(RQ2, 'gig_calendar_token')])).g;
   const o = (await one(`SELECT public.bw_deputy_feed($1) AS f`, [await col(RQ2, 'calendar_token')])).f;
-  const leaks = (x) => /Gala at the Boathouse|2 Dock St|Boathouse|600/.test(JSON.stringify(x));
+  const leaks = (x) => /Gala at the Boathouse|2 Dock St|Boathouse|(?<![0-9a-f])600(?![0-9a-f])/.test(JSON.stringify(x));
   await q(`UPDATE events SET status = 'confirmed' WHERE id = $1`, [EV_Q2]);
   return v?.closed === true && !leaks(v) && !leaks(f) && !leaks(g) && !leaks(o);
 });
@@ -933,7 +933,10 @@ await check('#294 B2: reverted to a quote, then a client and a new title: no dep
   await as(UB2);
   const mine = (await one(`SELECT public.bw_my_deputy_gigs() AS g`)).g;
   await db.exec('RESET ROLE');
-  const leaks = (x) => /Hartwell|Secret Ln|Spring Social|8 Elm St|700/.test(JSON.stringify(x ?? null));
+  // The fee, as an amount: not "700" inside a random hex token (CI merge_group
+  // 46236904371 failed on a reply token that happened to contain it).
+  const leaks = (x) => /Hartwell|Secret Ln|Spring Social|8 Elm St|(?<![0-9a-f])700(?![0-9a-f])/.test(JSON.stringify(x ?? null));
+  if (leaks({ token: '08cc2d6a647d48e0be907700cd' }) || !leaks({ fee: 700 }) || !leaks({ fee_offered: '700.00' })) return false;
   const ok = v?.closed === true && !leaks(v) && !leaks(f) && !leaks(g) && !leaks(o) && !leaks(mine)
     && (mine?.gigs ?? []).some((x) => x.id === RB2 && x.closed === true);
   if (!ok) console.log('   ', [v, f, g, o, mine].map((x) => leaks(x)).join(' '));

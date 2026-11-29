@@ -541,7 +541,7 @@ export const rlsPass = async (d) => {
   check(false, 'admin reads the quote and its chat', !r.error && r.rows[0]?.e === 1 && r.rows[0]?.m === 1, r.error ?? JSON.stringify(r.rows[0]));
   r = await as(MEM, `SELECT * FROM public.bw_my_date_holds()`);
   const hold = r.rows.find((x) => x.event_id === QE);
-  check(true, 'member sees the hold, without title, client, fee or notes', !r.error && !!hold && !/Smith|Jane|4200|secret/.test(JSON.stringify(hold)), r.error ?? JSON.stringify(hold ?? null));
+  check(true, 'member sees the hold, without title, client, fee or notes', !r.error && !!hold && !/Smith|Jane|(?<![0-9a-f])4200(?![0-9a-f])|secret/.test(JSON.stringify(hold)), r.error ?? JSON.stringify(hold ?? null));
   r = await as(OUT, `SELECT * FROM public.bw_my_date_holds()`);
   check(true, 'outsider gets no hold', !r.error && r.rows.length === 0, r.error ?? `${r.rows.length} rows`);
   return out;
