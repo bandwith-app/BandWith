@@ -1,4 +1,5 @@
 import React from 'react';
+import { AccText } from '@/app/components/ui/Accidentals';
 import {
   CodaSign,
   DoubleBarSign,
@@ -127,7 +128,11 @@ export const MusicSymbol: React.FC<MusicSymbolProps> = ({ id, n, name, text, siz
 export const ChordToken: React.FC<{ token: string; size?: number; className?: string }> = ({ token, size = 0.9, className }) => {
   const sym = chordTokenSymbol(token);
   if (sym) return <MusicSymbol id={sym} size={size} className={className} />;
-  return <span className={className}>{chordLabel(token)}</span>;
+  return (
+    <span className={className}>
+      <AccText text={chordLabel(token)} />
+    </span>
+  );
 };
 
 /** Every symbol a chart can show, with what it means: the chart's legend and the Academy's. */

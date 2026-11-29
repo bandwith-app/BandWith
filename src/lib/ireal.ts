@@ -436,4 +436,13 @@ export const keyLabel = (key?: string): string | undefined => {
   return /^[A-G][b#]?$/.test(root) ? `${root}${minor ? 'm' : ''}` : key;
 };
 
+/** Note names with real accidentals, for show: "Ebm" → "E♭m", "F#" → "F♯". */
+export const accidentals = (text: string): string => text.replace(/([A-G])b/g, '$1♭').replace(/([A-G])#/g, '$1♯');
+
+/** A key to read on screen: keyLabel() with ♭/♯ ("Eb-" → "E♭m"). */
+export const keyText = (key?: string): string | undefined => {
+  const k = keyLabel(key);
+  return k ? accidentals(k) : undefined;
+};
+
 export const chartBarCount = (c: SongChart) => c.sections.reduce((n, s) => n + s.bars.length, 0);

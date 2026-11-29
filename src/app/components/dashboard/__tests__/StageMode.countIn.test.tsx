@@ -184,6 +184,29 @@ describe('Stage mode count-in (plan §6)', () => {
     expect(num.dataset.at).toBe(beat(4));
   });
 
+  it('live v2: the last beat shows the first chord, big, so everyone knows what to play on 1', () => {
+    vi.useFakeTimers({ toFake: ['requestAnimationFrame', 'cancelAnimationFrame', 'performance', 'setTimeout', 'clearTimeout'] });
+    const now = performance.timeOrigin + performance.now();
+    const chart = { v: 1 as const, source: 'ireal' as const, title: 'Bb Song', time: '4/4', sections: [{ label: 'A', bars: [{ chords: ['Bb7'] }, { chords: ['F'] }] }] };
+    const list: StageSong[] = [{ id: 'r1', songId: 's1', title: 'Bb Song', bpm: 120, chart }];
+    const state = startCountIn({ from: 'leader', songId: 'r1', bpm: 120, meter: meterOf('4/4'), now });
+    const member = live({ isLeader: false, v2: true }, state);
+    render(<StageMode title="Gig" dateLabel="Fri" steps={[]} songs={list} bandId="band-1" live={member.controls} onClose={() => {}} />);
+    const first = () => document.querySelector('[data-countin-first]') as HTMLElement;
+    act(() => void vi.advanceTimersByTime(COUNTIN_LEAD_MS + 20));
+    expect(screen.getByTestId('countin-number').textContent).toBe('4');
+    expect(first().hidden).toBe(true);
+    // 4 3 2 … 1: the last beat.
+    act(() => void vi.advanceTimersByTime(1500));
+    expect(screen.getByTestId('countin-number').textContent).toBe('1');
+    expect(first().hidden).toBe(false);
+    expect(first()).toHaveTextContent('First chord');
+    expect(first()).toHaveTextContent('B♭7');
+    // GO: the song shows it now.
+    act(() => void vi.advanceTimersByTime(500));
+    expect(first().hidden).toBe(true);
+  });
+
   // CI 11-23 (live-tempo e2e, Duo profiles): the number was written only by
   // the animation frame, so a screen drawing about one frame a second skipped
   // a count ("3 2 GO") and buzzed late.
