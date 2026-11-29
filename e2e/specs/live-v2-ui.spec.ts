@@ -1,6 +1,7 @@
 import { test, expect, type App } from '../fixtures';
 import type { Locator } from '@playwright/test';
 import { openEvent, SEED } from '../support/flows';
+import { isLaptop } from '../support/live';
 
 /**
  * Live v2 (plan part D, direction A on phones): with the band flag on (here
@@ -91,6 +92,18 @@ test.describe('Live v2 screen', () => {
     await expect.poll(async () => (await Promise.all(heads.map((h) => page.locator(h).count()))).reduce((a, b) => a + b, 0)).toBe(1);
     const transport = page.locator('[data-v2-transport]');
     await expect(transport).toBeVisible();
+    // Live owns the screen in every posture: one transport (strict locator above), and no app or
+    // event chrome over it (the Duo rail, laid flat along the Deck in Laptop pose; the tablet nav).
+    await expect(page.locator('html')).toHaveAttribute('data-bw-live-v2', '');
+    for (const chrome of await page.locator('.bw-duo-rail, .bw-nav-bar').all()) await expect(chrome).toBeHidden();
+    // The title has priority: "SUPERSTITION" (12 characters) is never cut short where the title row shows
+    // (key · BPM and the role chip wrap below it on the Duo's Laptop top half).
+    for (const h of await page.locator('[data-v2-title-row] h2').all()) {
+      if (!(await h.isVisible())) continue;
+      await expect(h).toHaveText(/^superstition$/i);
+      const cut = await h.evaluate((el) => el.scrollWidth > el.clientWidth + 1);
+      expect(cut, 'the song title is ellipsized').toBe(false);
+    }
     await expect(transport.getByRole('button', { name: app.t('Previous song') })).toBeVisible();
     // The demo user leads tonight's gig: Play, counted in.
     await expect(transport.getByRole('button', { name: app.t('Play: count in the band, then the song starts') })).toBeVisible();
@@ -170,6 +183,14 @@ test.describe('Live v2 screen', () => {
       );
       expect(pairs.length).toBeGreaterThan(0);
       expect(pairs.filter(([a, b]) => a !== b)).toEqual([]);
+    }
+    if (isLaptop()) {
+      // The upright half scrolls to the lit line; the title row stays pinned in sight.
+      await page.waitForTimeout(1500);
+      const half = (await page.locator('.bw-fold-display').boundingBox())!;
+      const row = (await page.locator('.bw-fold-display [data-v2-title-row]').boundingBox())!;
+      expect(row.y).toBeGreaterThanOrEqual(half.y - 1);
+      expect(row.y + row.height).toBeLessThanOrEqual(half.y + half.height + 1);
     }
     if (process.env.V2_SHOTS) {
       // After GO has faded (within a beat): the song as the band reads it.
