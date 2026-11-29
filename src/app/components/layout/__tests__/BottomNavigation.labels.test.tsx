@@ -51,6 +51,10 @@ describe('phone tab bar labels', () => {
       expect(tab.getAttribute('aria-label')).toContain(name);
     }
     expect(screen.getByRole('button', { name: 'Chat, 2 unread' })).toBeTruthy();
+    // The visible text reads as the name does: "Chat 2", not "2Chat" or "Chat2"
+    // (axe label-content-name-mismatch, WCAG 2.5.3).
+    const chat = document.querySelector('[data-tab-key="Chat"]') as HTMLElement;
+    expect(chat.textContent?.replace(/\s+/g, ' ').trim()).toBe('Chat 2');
     expect(document.querySelector('[data-tab-key="Home"]')?.getAttribute('aria-current')).toBe('page');
   });
 });

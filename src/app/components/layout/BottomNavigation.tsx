@@ -147,10 +147,8 @@ const NavTab: React.FC<{
         isActive ? 'text-foreground' : 'text-foreground/55 hover:text-foreground/80'
       )}
     >
-      <span className="relative w-6 h-6 flex items-center justify-center">
-        <Icon color="currentColor" size={22} strokeWidth={isActive ? 2.2 : 2} />
-        {badge}
-      </span>
+      {/* The name comes first in the DOM (the icon is drawn above it): the
+          visible text reads "Chat 2" as the accessible name does (WCAG 2.5.3). */}
       <FitText
         aria-hidden="true"
         data-nav-label=""
@@ -159,6 +157,11 @@ const NavTab: React.FC<{
         maxLines={1}
         className={cn('block max-w-full font-mono uppercase leading-none tracking-[0.02em] whitespace-nowrap', isActive && 'font-semibold')}
       />
+      {/* A space between the name and the badge: "Chat 2", not "Chat2". */}{' '}
+      <span className="relative order-first w-6 h-6 flex items-center justify-center">
+        <Icon color="currentColor" size={22} strokeWidth={isActive ? 2.2 : 2} />
+        {badge}
+      </span>
     </button>
   );
 };
