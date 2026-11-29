@@ -34,6 +34,8 @@ export interface TimelineBar {
   meter: Meter;
   /** Wait here for the leader (fermata, ad lib). */
   hold?: boolean;
+  /** Chart bars: the chords played (unrollChart: `%` resolved), for chord-level sync (chordSync.ts). */
+  chords?: string[];
 }
 
 export interface Timeline {
@@ -97,6 +99,7 @@ export function buildTimeline(song: TimelineSong): Timeline | null {
       label: b.label,
       meter: b.time === meter.time ? meter : meterOf(b.time, null, meter.perTick),
       ...(b.hold ? { hold: true } : {}),
+      chords: b.chords,
     }));
   } else if (lyricSections.length) {
     source = 'lyrics';

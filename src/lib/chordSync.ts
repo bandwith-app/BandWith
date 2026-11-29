@@ -1,0 +1,318 @@
+/**
+ * Chord-level sync (live v2, plan docs/plans/live-v2-and-feedback.md §L3).
+ *
+ * Follow the tempo lit the whole bar, line or section (O3). Here every chord
+ * gets a beat position, so the screen can light the chord to play now, on
+ * its beat, and the next one a little early:
+ * - chart chords (`TimelineBar.chords`): the bar split by its tokens; "/"
+ *   is the same chord one slot on (iReal), several chords with no slashes
+ *   share the bar's counted beats (2 in 4/4 = beats 1 and 3; 3 in 4/4 =
+ *   1, 3, 4), more chords than beats split the ticks evenly;
+ * - inline lyric chords (`[Am]words`): placed by where they sit in the
+ *   line's words, inside the line's time span (exact span after "Sync
+ *   lines"), snapped to the nearest counted beat.
+ *
+ * Positions are ticks (the meter's `den` notes) from the first beat of bar 1,
+ * so a change of meter adds up bar by bar. Keys match the drawn song:
+ * chart "section:bar:token" (ChordChart's data-cell + data-chord), or the
+ * cell "section:bar" when it is drawn as a repeat sign; lyrics
+ * "section:line:chord" (LyricsViewer's data-line + data-chord).
+ *
+ * Pure: no React, no clock.
+ */
+import type { FollowContext } from './followTempo';
+import type { SongChart } from './ireal';
+import { parseLyrics, splitChords } from './lyrics';
+import type { Meter } from './meter';
+import type { PlayheadPosition } from './playhead';
+import { stripVoiceMarkers } from './voiceParts';
+
+/** How early the next chord lights, per device: off, half a beat, one beat. */
+export const ANTICIPATION_BEATS = { off: 0, half: 0.5, one: 1 } as const;
+export type Anticipation = keyof typeof ANTICIPATION_BEATS;
+
+export interface BarSlot {
+  chord: string;
+  /** Token index in the bar's chords (ChordChart's data-chord). */
+  i: number;
+  /** Start and length in ticks inside the bar. */
+  tick: number;
+  len: number;
+}
+
+export interface ChordEvent {
+  chord: string;
+  /** Ticks from bar 1 beat 1. */
+  tick: number;
+  /** Until when it is the chord to play (the next chord, the end of its bar or line). */
+  end: number;
+  /** Where it is drawn (see the header); null: nowhere to light. */
+  key: string | null;
+  /**
+   * Lyric chords: its box in the Structure view of a song with no chart
+   * ("section:box", SongViews' data-structure-section + data-chord): the
+   * section's chords in order, a chord repeated right after itself one box.
+   */
+  box?: string;
+}
+
+export interface ChordSync {
+  /** Chart chords in playing order (empty with no chart). */
+  chart: ChordEvent[];
+  /** Inline lyric chords in playing order (empty with no inline chords). */
+  lyric: ChordEvent[];
+  /** Start of every timeline bar in ticks (one more: the end). */
+  ticksAt: number[];
+  /** Counted beat length in ticks, per bar. */
+  beatTicks: number[];
+}
+
+const SAME = '/';
+const REPEATS = new Set(['%', '%%']);
+
+/** How many of `units` each of `n` slots gets: evenly, the first slots one more when it doesn't divide. */
+const share = (units: number, n: number) => {
+  const base = Math.floor(units / n);
+  const extra = units % n;
+  return Array.from({ length: n }, (_, k) => base + (k < extra ? 1 : 0));
+};
+
+/** A bar's chord tokens → the chord changes in it, in ticks. */
+export function barSlots(tokens: string[], meter: Meter): BarSlot[] {
+  const n = tokens.length;
+  if (!n) return [];
+  // Slot starts in ticks: on counted beats when they go round, else even ticks.
+  let starts: number[];
+  if (n <= meter.beats.length) {
+    const beats = share(meter.beats.length, n);
+    let b = 0;
+    starts = beats.map((k) => {
+      const at = meter.starts[b];
+      b += k;
+      return at;
+    });
+  } else {
+    starts = tokens.map((_, k) => (meter.num * k) / n);
+  }
+  const ends = starts.slice(1).concat(meter.num);
+  const out: BarSlot[] = [];
+  tokens.forEach((tok, i) => {
+    if (tok === SAME || REPEATS.has(tok)) {
+      // The chord before goes on (a leading "/" carries the last bar's chord).
+      if (tok === SAME && out.length) out[out.length - 1].len = ends[i] - out[out.length - 1].tick;
+      return;
+    }
+    out.push({ chord: tok, i, tick: starts[i], len: ends[i] - starts[i] });
+  });
+  return out;
+}
+
+export interface LineChord {
+  chord: string;
+  /** Index among the line's chords (data-chord). */
+  k: number;
+  /** Where it sits in the line's words, 0…1. */
+  frac: number;
+}
+
+/** A lyric line's inline chords and where they sit in its words (voice markers aren't words). */
+export function lineChords(raw: string): LineChord[] {
+  const segs = splitChords(stripVoiceMarkers(raw));
+  if (!segs) return [];
+  const total = segs.reduce((n, s) => n + s.text.length, 0);
+  const count = segs.filter((s) => s.chord).length;
+  const out: LineChord[] = [];
+  let off = 0;
+  for (const s of segs) {
+    // `frac` holds the offset in characters until the division below.
+    if (s.chord) out.push({ chord: s.chord, k: out.length, frac: off });
+    off += s.text.length;
+  }
+  // Only chords (or nothing but spaces): evenly over the line.
+  if (!lyricText(segs)) return out.map((c) => ({ ...c, frac: c.k / count }));
+  return out.map((c) => ({ ...c, frac: c.frac / total }));
+}
+const lyricText = (segs: { text: string }[]) => segs.some((s) => s.text.trim());
+
+/** Bar position (index + fraction) → ticks. */
+const toTick = (ticksAt: number[], pos: number) => {
+  const n = ticksAt.length - 1;
+  if (pos >= n) return ticksAt[n];
+  const b = Math.max(0, Math.floor(pos + 1e-9));
+  return ticksAt[b] + (pos - b) * (ticksAt[b + 1] - ticksAt[b]);
+};
+
+/** The nearest counted beat (or the next bar's downbeat). */
+function snapToBeat(sync: Pick<ChordSync, 'ticksAt'>, meters: Meter[], tick: number): number {
+  const { ticksAt } = sync;
+  let b = 0;
+  while (b + 1 < ticksAt.length - 1 && ticksAt[b + 1] <= tick + 1e-9) b++;
+  const local = tick - ticksAt[b];
+  const m = meters[b];
+  let best = 0;
+  for (const s of [...m.starts, m.num]) if (Math.abs(s - local) < Math.abs(best - local) - 1e-9) best = s;
+  return ticksAt[b] + best;
+}
+
+/** The lines played in each timeline section, with their start (bar position): as followFrame lights them. */
+function lineOccurrences(ctx: FollowContext): { line: number; start: number; end: number }[] {
+  const { timeline } = ctx;
+  const out: { line: number; start: number; end: number }[] = [];
+  timeline.sections.forEach((sec, k) => {
+    const secEnd = sec.start + sec.length;
+    let here: { line: number; start: number }[] = [];
+    if (timeline.timedLines) {
+      here = timeline.cues.filter((q) => q.at >= sec.start - 1e-9 && q.at < secEnd - 1e-9).map((q) => ({ line: q.line, start: q.at }));
+    } else if (ctx.ownLines[k]?.length) {
+      here = ctx.ownLines[k].map((i) => ({ line: i, start: timeline.lines[i] }));
+    } else if (ctx.mirror[k] != null) {
+      const j = ctx.mirror[k]!;
+      const there = timeline.sections[j];
+      here = ctx.ownLines[j].map((i) => ({ line: i, start: sec.start + ((timeline.lines[i] - there.start) * sec.length) / Math.max(1, there.length) }));
+    }
+    here.sort((a, b) => a.start - b.start);
+    here.forEach((h, n) => out.push({ ...h, end: n + 1 < here.length ? here[n + 1].start : secEnd }));
+  });
+  return out;
+}
+
+export function buildChordSync(ctx: FollowContext, chart: SongChart | null | undefined, lyrics: string | null | undefined): ChordSync {
+  const { timeline } = ctx;
+  const meters = timeline.bars.map((b) => b.meter);
+  const ticksAt = [0];
+  for (const m of meters) ticksAt.push(ticksAt[ticksAt.length - 1] + m.num);
+  const beatTicks = meters.map((m) => m.num / Math.max(1, m.beats.length));
+  const sync: ChordSync = { chart: [], lyric: [], ticksAt, beatTicks };
+
+  // Chart chords.
+  if (timeline.source === 'chart') {
+    timeline.bars.forEach((bar, i) => {
+      const drawn = chart?.sections?.[bar.section]?.bars?.[bar.bar]?.chords ?? [];
+      const played = bar.chords ?? [];
+      // Drawn as written (not a repeat sign, not the second bar of one): each token is addressable.
+      const asDrawn = !bar.part && drawn.length === played.length && drawn.every((c, k) => c === played[k]);
+      for (const s of barSlots(played, bar.meter)) {
+        const tick = ticksAt[i] + s.tick;
+        sync.chart.push({ chord: s.chord, tick, end: tick + s.len, key: asDrawn ? `${bar.section}:${bar.bar}:${s.i}` : `${bar.section}:${bar.bar}` });
+      }
+    });
+    // A chord rings on through bars with none of their own ("/" or empty): until the next change.
+    for (let k = 0; k + 1 < sync.chart.length; k++) sync.chart[k].end = Math.max(sync.chart[k].end, sync.chart[k + 1].tick);
+  }
+
+  // Inline lyric chords.
+  const sections = parseLyrics(lyrics);
+  // Their boxes in the Structure view (songFormat's sectionProgressions).
+  const boxOf = new Map<string, number>();
+  sections.forEach((sec, si) => {
+    let box = -1;
+    let last: string | null = null;
+    sec.lines.forEach((raw, li) =>
+      lineChords(raw).forEach((c) => {
+        if (c.chord !== last) box += 1;
+        last = c.chord;
+        boxOf.set(`${si}:${li}:${c.k}`, box);
+      }),
+    );
+  });
+  for (const occ of lineOccurrences(ctx)) {
+    const l = ctx.lines[occ.line];
+    const raw = l ? sections[l.section]?.lines[l.line] : undefined;
+    if (!raw) continue;
+    const chords = lineChords(raw);
+    if (!chords.length) continue;
+    const start = toTick(ticksAt, occ.start);
+    const end = toTick(ticksAt, occ.end);
+    const events = chords.map((c) => ({
+      chord: c.chord,
+      tick: snapToBeat(sync, meters, start + c.frac * (end - start)),
+      end,
+      key: `${l.section}:${l.line}:${c.k}`,
+      box: `${l.section}:${boxOf.get(`${l.section}:${l.line}:${c.k}`) ?? 0}`,
+    }));
+    // In order inside the line; each until the next one.
+    for (let k = 1; k < events.length; k++) events[k].tick = Math.max(events[k].tick, events[k - 1].tick);
+    for (let k = 0; k + 1 < events.length; k++) events[k].end = events[k + 1].tick;
+    sync.lyric.push(...events.filter((e) => e.tick < e.end || e === events[events.length - 1]));
+  }
+  sync.lyric.sort((a, b) => a.tick - b.tick);
+  return sync;
+}
+
+export interface ChordAt {
+  chord: string;
+  key: string | null;
+  box?: string;
+}
+export interface ChordAhead extends ChordAt {
+  /** Counted beats until it (rounded up). */
+  beatsLeft: number;
+}
+export interface ChordFrame {
+  /** The chord to play now (null before the first, between lines, after the end). */
+  now: ChordAt | null;
+  /** The next chord event (the next token to light). */
+  next: ChordAhead | null;
+  /** The next chord with another name (for the Now / Next readout). */
+  change: ChordAhead | null;
+  /** The next chord is inside the anticipation window: light it softly. */
+  anticipate: boolean;
+}
+
+const NONE: ChordFrame = Object.freeze({ now: null, next: null, change: null, anticipate: false }) as ChordFrame;
+
+/** Where the playhead is, in ticks. */
+export const positionTick = (sync: ChordSync, pos: PlayheadPosition) => {
+  const b = Math.min(pos.bar, sync.ticksAt.length - 2);
+  return sync.ticksAt[b] + pos.phase * (sync.ticksAt[b + 1] - sync.ticksAt[b]);
+};
+
+export function chordFrame(events: ChordEvent[], sync: ChordSync, pos: PlayheadPosition, opts: { anticipation: number }): ChordFrame {
+  if (!events.length || pos.done) return NONE;
+  const cur = pos.before ? -Infinity : positionTick(sync, pos);
+  // The last event started (binary search).
+  let lo = 0;
+  let hi = events.length - 1;
+  let idx = -1;
+  while (lo <= hi) {
+    const mid = (lo + hi) >> 1;
+    if (events[mid].tick <= cur + 1e-6) {
+      idx = mid;
+      lo = mid + 1;
+    } else hi = mid - 1;
+  }
+  const playing = idx >= 0 && cur < events[idx].end - 1e-6 ? events[idx] : null;
+  const beat = sync.beatTicks[Math.min(pos.bar, sync.beatTicks.length - 1)] || 1;
+  const ahead = (e: ChordEvent | undefined): ChordAhead | null =>
+    e ? { chord: e.chord, key: e.key, ...(e.box ? { box: e.box } : {}), beatsLeft: pos.before ? Math.ceil(e.tick / beat) : Math.max(0, Math.ceil((e.tick - cur) / beat - 1e-6)) } : null;
+  const nextEv = events[idx + 1];
+  let changeEv: ChordEvent | undefined;
+  for (let k = idx + 1; k < events.length; k++) {
+    if (!playing || events[k].chord !== playing.chord) {
+      changeEv = events[k];
+      break;
+    }
+  }
+  const window = Math.max(0, opts.anticipation) * beat;
+  const anticipate = !!nextEv && window > 0 && !pos.before && nextEv.tick - cur <= window + 1e-6;
+  return {
+    now: playing ? { chord: playing.chord, key: playing.key, ...(playing.box ? { box: playing.box } : {}) } : null,
+    next: ahead(nextEv),
+    change: ahead(changeEv),
+    anticipate,
+  };
+}
+
+/** Same chord frame (no re-render needed). */
+export const sameChordFrame = (a: ChordFrame | null | undefined, b: ChordFrame | null | undefined) =>
+  a === b ||
+  (!!a &&
+    !!b &&
+    a.now?.key === b.now?.key &&
+    a.now?.box === b.now?.box &&
+    a.now?.chord === b.now?.chord &&
+    a.next?.key === b.next?.key &&
+    a.next?.beatsLeft === b.next?.beatsLeft &&
+    a.change?.chord === b.change?.chord &&
+    a.change?.beatsLeft === b.change?.beatsLeft &&
+    a.anticipate === b.anticipate);

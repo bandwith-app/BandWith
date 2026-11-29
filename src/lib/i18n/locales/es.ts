@@ -4995,6 +4995,9 @@ const dict: Dictionary = {
   "Back to live in {n} s": "Vuelvo al directo en {n} s",
   "Stay here": "Me quedo aquí",
   "Time left before going back to live": "Tiempo que falta para volver al directo",
+  "Now: {chord}": "Ahora: {chord}",
+  "Next: {chord} in 1 beat": "Luego: {chord} en 1 tiempo",
+  "Next: {chord} in {n} beats": "Luego: {chord} en {n} tiempos",
 };
 
 export default dict;
