@@ -209,7 +209,7 @@ function Segmented<T extends string>({
             className={cn(
               'flex-1 min-w-0 h-9 px-2 rounded-full bw-button-sm whitespace-nowrap transition-colors cursor-pointer',
               selected
-                ? 'bg-accent-rehearsal text-accent-rehearsal-foreground'
+                ? 'bg-surface-inverse text-surface-inverse-foreground'
                 : 'text-muted-foreground hover:text-foreground'
             )}
           >
@@ -996,7 +996,7 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onCreate, ed
                 'min-w-0 flex flex-col gap-1 p-4 rounded-[20px] border text-left transition-colors cursor-pointer active:scale-[0.98]',
                 isLastOdd && 'col-span-2',
                 isSelected
-                  ? 'bg-accent-rehearsal text-accent-rehearsal-foreground border-accent-rehearsal'
+                  ? 'bg-surface-inverse text-surface-inverse-foreground border-surface-inverse'
                   : 'bg-card text-foreground border-border'
               )}
             >

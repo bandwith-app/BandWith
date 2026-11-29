@@ -117,7 +117,7 @@ export const IntentSelector: React.FC<IntentSelectorProps> = ({
                         key={d}
                         className={cn(
                           'w-2.5 h-2.5 rounded-full',
-                          d < opt.dots ? (selected ? 'bg-accent' : 'bg-dot-on') : 'bg-dot-off',
+                          d < opt.dots ? (selected ? 'bg-foreground' : 'bg-dot-on') : 'bg-dot-off',
                         )}
                       />
                     ))}
@@ -125,7 +125,7 @@ export const IntentSelector: React.FC<IntentSelectorProps> = ({
                   <span
                     className={cn(
                       'inline-flex items-center h-7 px-3 rounded-full bw-label-sm',
-                      opt.accentBadge ? 'bg-accent text-accent-foreground' : 'border border-border text-muted-foreground',
+                      opt.accentBadge ? 'bg-foreground text-background' : 'border border-border text-muted-foreground',
                     )}
                   >
                     {opt.badge}
@@ -143,7 +143,7 @@ export const IntentSelector: React.FC<IntentSelectorProps> = ({
                 <span className="bw-intent-select flex items-center gap-2">
                   <DotMatrixRadio checked={selected} className="bw-intent-radio" />
                   <Check className="bw-intent-check hidden w-3.5 h-3.5 shrink-0" strokeWidth={2.5} aria-hidden />
-                  <span className={cn('bw-label-sm', selected ? 'text-accent' : 'text-muted-foreground')}>
+                  <span className={cn('bw-label-sm', selected ? 'text-foreground' : 'text-muted-foreground')}>
                     {selected ? t('Selected') : t('Select')}
                   </span>
                 </span>

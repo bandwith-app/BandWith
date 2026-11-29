@@ -882,7 +882,7 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
                           className={cn(
                             'w-full px-4 py-3 rounded-[16px] text-left flex items-center gap-3 transition-colors active:scale-[0.99] focus:outline-none focus-visible:ring-2 focus-visible:ring-ring',
                             isActive
-                              ? 'bg-accent text-accent-foreground'
+                              ? 'bg-surface-inverse text-surface-inverse-foreground'
                               : 'bg-foreground/[0.08] text-foreground'
                           )}
                         >
@@ -908,14 +908,14 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
                             <span
                               className={cn(
                                 'bw-body-sm truncate',
-                                isActive ? 'text-accent-foreground/70' : 'text-muted-foreground'
+                                isActive ? 'text-surface-inverse-foreground/70' : 'text-muted-foreground'
                               )}
                             >
                               {b.members === 1 ? t('{count} member', { count: b.members }) : t('{count} members', { count: b.members })}
                             </span>
                           </span>
                           {isActive ? (
-                            <Tag variant="solid">{t('Active')}</Tag>
+                            <Tag variant="subtle" className="bg-background text-foreground">{t('Active')}</Tag>
                           ) : (
                             <span className="bw-label-xs text-muted-foreground shrink-0">{t('Switch')}</span>
                           )}

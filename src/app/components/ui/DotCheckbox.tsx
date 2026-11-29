@@ -22,7 +22,7 @@ interface DotCheckboxProps {
 export const DotCheckbox: React.FC<DotCheckboxProps> = ({
   checked,
   disabled = false,
-  activeColor = 'var(--wizard-accent, var(--fg))',
+  activeColor = 'var(--surface-inverse)',
   inactiveColor,
   checkColor,
   className,
@@ -36,7 +36,7 @@ export const DotCheckbox: React.FC<DotCheckboxProps> = ({
   const fg = disabled
     ? 'rgba(0,0,0,0.2)'
     : checked
-      ? checkColor ?? 'var(--wizard-accent-fg, var(--surface-inverse-fg))'
+      ? checkColor ?? 'var(--surface-inverse-fg)'
       : 'transparent';
 
   const boxClasses = cn(

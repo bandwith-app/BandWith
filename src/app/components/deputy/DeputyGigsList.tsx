@@ -64,6 +64,8 @@ export const DeputyGigCard: React.FC<{
   const t = useT();
   const [editing, setEditing] = React.useState(false);
   const [note, setNote] = React.useState(gig.reply_note ?? '');
+  /** The message field has focus (keyboard up): the answer bar stops sticking. */
+  const [typing, setTyping] = React.useState(false);
   const [busy, setBusy] = React.useState<DeputyAnswer | null>(null);
   const [error, setError] = React.useState<string | null>(null);
   const noteId = `deputy-note-${gig.id}`;
@@ -234,7 +236,8 @@ export const DeputyGigCard: React.FC<{
       )}
 
       {showAnswers ? (
-        <div className="flex flex-col gap-3">
+        // `contents`: the answer bar below sticks within the whole card, not this block.
+        <div className="contents">
           <p className="bw-label-md">{t('Can you make it?')}</p>
           <label htmlFor={noteId} className="flex flex-col gap-1.5">
             <span className="bw-label-sm text-muted-foreground">{t('Message to the band (optional)')}</span>
@@ -244,11 +247,21 @@ export const DeputyGigCard: React.FC<{
               maxLength={500}
               rows={2}
               onChange={(e) => setNote(e.target.value)}
+              onFocus={() => setTyping(true)}
+              onBlur={() => setTyping(false)}
               placeholder={t('e.g. I can bring my own amp')}
               className="w-full rounded-[16px] bg-foreground/[0.06] px-4 py-3 bw-body-md text-foreground placeholder:text-muted-foreground resize-none focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             />
           </label>
-          <div className="grid grid-cols-1 @min-[520px]:grid-cols-3 gap-2">
+          {/* Part U · U1.8: the answers stay in reach at the bottom of the screen
+              while the card is on it (the RSVP sheet's fixed footer, Q1). Not
+              while typing the message: with the keyboard up the bar would sit
+              on the field. */}
+          <div
+            data-deputy-answers
+            className={cn(typing ? 'relative' : 'sticky', 'z-[1] -mx-2 px-2 py-2 rounded-[20px] bg-card dark:bg-sheet grid grid-cols-1 @min-[520px]:grid-cols-3 gap-2')}
+            style={{ bottom: 'calc(var(--safe-bottom, 0px) + 8px)' }}
+          >
             <PillButton size="md" variant="primary" loading={busy === 'available'} disabled={!!busy} onClick={() => void reply('available')}>
               {t('Yes')}
             </PillButton>

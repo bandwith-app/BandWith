@@ -773,7 +773,7 @@ const BringsEditorSheet: React.FC<{
           className="flex items-center justify-between gap-3 min-h-12 rounded-full bg-foreground/[0.08] px-4 cursor-pointer"
         >
           <span className="bw-body-md">{t('The venue agreed to this')}</span>
-          <span className={cn('w-11 h-6 rounded-full p-0.5 transition-colors', agreed ? 'bg-accent' : 'bg-white/25')}>
+          <span className={cn('w-11 h-6 rounded-full p-0.5 transition-colors', agreed ? 'bg-white' : 'bg-white/25')}>
             <span className={cn('block w-5 h-5 rounded-full bg-black transition-transform', agreed && 'translate-x-5')} />
           </span>
         </button>

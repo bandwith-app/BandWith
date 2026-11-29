@@ -991,9 +991,10 @@ export const EventsView: React.FC<EventsViewProps> = ({
     );
   };
 
-  // Figma "Calendar Month": pill cells 24px high, 8px row gap.
-  const CELL_H = 24;
-  const ROW_GAP = 8;
+  // Figma "Calendar Month": pill cells, 4px row gap.
+  // Part U (U1.6): a 40 px day is a real tap target (it was a 24 px pill).
+  const CELL_H = 40;
+  const ROW_GAP = 4;
   const gridHeight = (rows: number) => rows * CELL_H + (rows - 1) * ROW_GAP;
 
   const renderMonthGrid = (

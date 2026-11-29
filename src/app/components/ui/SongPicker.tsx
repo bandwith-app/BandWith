@@ -428,10 +428,10 @@ export const SongPicker: React.FC<SongPickerProps> = ({
   );
 };
 
-/** Selector on the dark sheet: Accent (lime) when active, white outline otherwise. */
+/** Selector on the dark sheet: the sheet's inverse (+ check) when active, an outline otherwise. */
 const sheetSelector = (active: boolean) =>
   active
-    ? 'bg-accent text-accent-foreground'
+    ? 'bg-sheet-foreground text-sheet'
     : 'border-sheet-foreground/85 text-sheet-foreground';
 
 const SourceTabs: React.FC<{ tab: Tab; onLibrary: () => void; onManual: () => void }> = ({ tab, onLibrary, onManual }) => {

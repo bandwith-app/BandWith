@@ -192,7 +192,7 @@ export const CreateBandModal: React.FC<CreateBandModalProps> = ({
                   key={g}
                   selected={genre === g}
                   onClick={() => setGenre(genre === g ? '' : g)}
-                  className={cn('justify-center', genre === g && 'bg-accent text-accent-foreground')}
+                  className="justify-center"
                 >
                   {genreText(g)}
                 </Selector>

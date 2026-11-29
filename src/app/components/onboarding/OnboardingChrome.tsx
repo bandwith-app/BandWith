@@ -1,6 +1,7 @@
 import { keyboardSafeTap } from '@/lib/keyboardSafeTap';
 import React from 'react';
 import { cn } from '@/app/components/ui/utils';
+import { Check } from '@/app/components/icons';
 import { BackButton } from '@/app/components/bw/Form';
 import { useT } from '@/lib/i18n';
 
@@ -24,7 +25,7 @@ export const StepIndicator: React.FC<{ step: number; total: number; className?: 
           key={i}
           className={cn(
             'h-1.5 rounded-full shrink-0 transition-[width,background-color] duration-300',
-            n === step ? 'w-10 bg-accent' : 'w-4',
+            n === step ? 'w-10 bg-foreground' : 'w-4',
             n < step && 'bg-foreground',
             n > step && 'bg-dot-off',
           )}
@@ -54,8 +55,8 @@ export const WizardTop: React.FC<{ onBack: () => void; step: number; total: numb
 };
 
 /**
- * Selector SM pill (28pt) for inline multi-choices. `tone` sets the selected
- * look: accent (lime, instruments) or inverse (black, songs).
+ * Selector pill for inline multi-choices. Part U (U1.4): selected is the
+ * inverse surface with a check, never lime (`tone` is kept for callers).
  */
 export const ChoicePill: React.FC<{
   selected: boolean;
@@ -64,7 +65,7 @@ export const ChoicePill: React.FC<{
   children: React.ReactNode;
   className?: string;
   'aria-label'?: string;
-}> = ({ selected, onClick, tone = 'accent', children, className, ...rest }) => (
+}> = ({ selected, onClick, children, className, ...rest }) => (
   <button
     type="button"
     aria-pressed={selected}
@@ -74,14 +75,11 @@ export const ChoicePill: React.FC<{
       'inline-flex items-center gap-1.5 h-7 px-3 rounded-full bw-label-sm whitespace-nowrap shrink-0',
       'transition-[transform,background-color,color] active:scale-[var(--press-scale,0.97)]',
       'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground',
-      selected
-        ? tone === 'accent'
-          ? 'bg-accent text-accent-foreground'
-          : 'bg-surface-inverse text-surface-inverse-foreground'
-        : 'border border-border text-muted-foreground',
+      selected ? 'bg-surface-inverse text-surface-inverse-foreground' : 'border border-border text-muted-foreground',
       className,
     )}
   >
+    {selected && <Check className="w-3.5 h-3.5 shrink-0" aria-hidden />}
     {children}
   </button>
 );
@@ -112,7 +110,7 @@ export const DotMatrixRadio: React.FC<{ checked: boolean; className?: string }> 
       aria-hidden="true"
       className={cn(
         'grid grid-cols-4 gap-0.5 place-items-center w-6 h-6 p-[3px] rounded-[6px] shrink-0',
-        checked && 'ring-[1.5px] ring-inset ring-accent',
+        checked && 'ring-[1.5px] ring-inset ring-foreground',
         className,
       )}
     >

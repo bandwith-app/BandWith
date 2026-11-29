@@ -229,7 +229,7 @@ export const RoleTourModal: React.FC<{
 
   const header = (
     <div className="flex items-center justify-between">
-      <Selector className="bg-accent text-accent-foreground">
+      <Selector>
         {t('Step {step} of {total}', { step: current + 1, total: steps.length })}
       </Selector>
       <button
@@ -302,7 +302,7 @@ export const RoleTourModal: React.FC<{
             key={i}
             className={cn(
               'h-2.5 rounded-full transition-all duration-300',
-              i === current ? 'w-6 bg-accent' : 'w-2.5 bg-dot-off',
+              i === current ? 'w-6 bg-foreground' : 'w-2.5 bg-dot-off',
             )}
           />
         ))}
