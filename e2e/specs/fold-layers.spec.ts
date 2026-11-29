@@ -3,6 +3,7 @@ import { test, expect, type App } from '../fixtures';
 import { escapeRe, eventDetail, isWide, leaveBand, openCreate, openEvent, SEED } from '../support/flows';
 import { hubRow, openHub, openHubPage } from '../support/hub';
 import { DUO_KEYBOARD_DECK_H, focusedField, showKeyboard } from '../support/keyboard';
+import { songAction } from '../support/songs';
 
 /**
  * Layers that must work on special layouts.
@@ -173,9 +174,7 @@ test.describe('Duo Laptop pose: screens off the fold', () => {
     await openHub(app);
     await app.page.getByRole('button', { name: new RegExp(`^${app.t('Repertoire')}:`, 'i') }).first().click();
     await app.settle();
-    await app.page.getByRole('button', { name: 'Actions for Paper Boats' }).first().click();
-    await app.page.getByRole('menuitem', { name: app.t('Edit'), exact: true }).first().click();
-    await app.settle();
+    await songAction(app, 'Paper Boats', 'Edit');
     const lyrics = app.page.locator('label', { hasText: app.t('Lyrics · text, Markdown or JSON') }).locator('textarea');
     for (let step = 0; step < 3 && !(await lyrics.isVisible()); step++) {
       await app.page.getByRole('button', { name: app.t('Next') }).filter({ visible: true }).last().click();
@@ -298,9 +297,7 @@ test.describe('Duo Laptop pose: the field being typed in stays in sight', () => 
     await openHub(app);
     await app.page.getByRole('button', { name: new RegExp(`^${app.t('Repertoire')}:`, 'i') }).first().click();
     await app.settle();
-    await app.page.getByRole('button', { name: 'Actions for Paper Boats' }).first().click();
-    await app.page.getByRole('menuitem', { name: app.t('Edit'), exact: true }).first().click();
-    await app.settle();
+    await songAction(app, 'Paper Boats', 'Edit');
     const fields = app.page.locator('.bw-fold-form input[type="text"]:visible, .bw-fold-form input:not([type]):visible, .bw-fold-form textarea:visible');
     await expect(fields.first()).toBeVisible();
     await typeOnDeck(app, fields.first(), duo!.foldBand!);

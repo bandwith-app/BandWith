@@ -3,6 +3,7 @@ import { openEvent } from '../support/flows';
 import { openHub } from '../support/hub';
 import { isLaptop, liveDialog, openLive, openWithFocusSongs, WEEKLY } from '../support/live';
 import { expectHelp } from '../support/academy';
+import { songAction } from '../support/songs';
 
 /**
  * Voice parts (plan "live offline & tempo" §5): lines marked in the lyrics
@@ -137,9 +138,7 @@ test.describe('voice parts in Live mode', () => {
     await openHub(app);
     await app.page.getByRole('button', { name: new RegExp(`^${app.t('Repertoire')}:`, 'i') }).first().click();
     await app.settle();
-    await app.page.getByRole('button', { name: 'Actions for Paper Boats' }).first().click();
-    await app.page.getByRole('menuitem', { name: app.t('Edit'), exact: true }).first().click();
-    await app.settle();
+    await songAction(app, 'Paper Boats', 'Edit');
 
     // The form's steps: on to the lyrics, on the third and last one, each
     // Next pressed once the step before it is on screen, as a user does.

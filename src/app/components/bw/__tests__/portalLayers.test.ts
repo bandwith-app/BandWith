@@ -44,6 +44,8 @@ const PORTALS: Record<string, Kind> = {
   '/src/app/components/songs/SongSuggestionsView.tsx': 'dialog',
   '/src/app/components/dashboard/ToPractisePage.tsx': 'dialog',
   '/src/app/components/songs/PersonalLayer.tsx': 'dialog',
+  // Part U · U2.4: the song page (role="dialog"), over the list on a phone, beside it on two panes.
+  '/src/app/components/songs/SongPage.tsx': 'dialog',
   '/src/app/views/EventsView.tsx': 'dialog',
   '/src/app/components/event/GigSetlistEditor.tsx': { via: 'SongPicker', file: '/src/app/components/ui/SongPicker.tsx' },
   '/src/app/views/SetlistManagerView.tsx': { via: 'AddSongModal', file: '/src/app/components/rehearsal/AddSongModal.tsx' },
@@ -115,7 +117,6 @@ const POPOVERS: Record<string, { inline: string; controls?: true }> = {
   '/src/app/components/event/rider/StagePlotView.tsx': { inline: '"Add here" on the stage' },
   '/src/app/views/BandMembersView.tsx': { inline: 'member row actions' },
   '/src/app/views/ContractsView.tsx': { inline: 'document row menu' },
-  '/src/app/views/SetlistManagerView.tsx': { inline: 'setlist row menu' },
   '/src/app/views/TaskTemplatesView.tsx': { inline: 'to-do list row menu' },
 };
 
