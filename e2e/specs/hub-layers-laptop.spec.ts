@@ -111,6 +111,25 @@ test.describe('Duo Laptop pose: Account hub layers on top', () => {
     });
   }
 
+  // CI (main 361b12fc8, run 46249799371): Settings is a lazy layer. With its
+  // code slow to arrive, the screen was still for a moment between the hub
+  // closing and Settings mounting, settle() returned, and the title was
+  // measured mid slide-in, below the screen ("covered"). Here its code
+  // always arrives late.
+  test('@laptop Settings & account from Chat, its code slow to load: measured where it rests', async ({ app, duo }) => {
+    await app.page.route(/\/assets\/SettingsView-[^/]+\.js$/, async (route) => {
+      await new Promise((r) => setTimeout(r, 1200));
+      await route.fallback();
+    });
+    await goTo(app, 'Chat');
+    await markPageSplits(app);
+    await openHub(app);
+    await tapHubRow(app, hubRow(app, 'Settings & account'), duo!.foldBand!.bottom);
+    const title = app.page.getByRole('heading', { name: app.t('App settings'), exact: true }).filter({ visible: true }).first();
+    await expectOnTop(title, 'the App settings title');
+    await expectPageCovered(app, 'Settings from Chat (slow code)');
+  });
+
   // The other full-screen layers the hub opens, from the page with a split.
   for (const [row, title] of [
     ['Help & support', 'Help & support'],
