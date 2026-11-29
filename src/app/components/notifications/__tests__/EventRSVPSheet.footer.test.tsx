@@ -1,0 +1,94 @@
+/**
+ * P3 (28 Nov): on an Android phone the RSVP sheet was too long, the answers
+ * and Send sat at the end of the scroller. They now live in a fixed footer
+ * outside it (like the rehearsal poll sheet); the note stays in the body, and
+ * "Lineup so far" / the conflict check are one line each.
+ */
+import React from 'react';
+import { describe, it, expect, vi, afterEach } from 'vitest';
+import { render, cleanup, screen, fireEvent } from '@testing-library/react';
+
+vi.mock('@/lib/supabase', () => ({ supabase: {} }));
+const lineup = vi.hoisted(() => ({
+  value: {
+    total: 3,
+    counts: { in: 1, maybe: 0, pending: 1, out: 0 },
+    others: [
+      { userId: 'u2', name: 'Maya Brooks', initials: 'MB', instrument: 'drums', status: 'in' },
+      { userId: 'u3', name: 'Theo Grant', initials: 'TG', instrument: 'bass', status: 'pending' },
+    ],
+  } as any,
+}));
+vi.mock('@/app/hooks/useLineupSoFar', () => ({ useLineupSoFar: () => lineup.value }));
+vi.mock('@/lib/haptics', () => ({
+  haptic: { tap: vi.fn(), medium: vi.fn(), confirm: vi.fn(), delete: vi.fn(), selection: vi.fn() },
+}));
+globalThis.ResizeObserver = class {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+} as unknown as typeof ResizeObserver;
+
+import { EventRSVPSheet } from '../EventRSVPSheet';
+import type { Notification } from '@/lib/services/notifications';
+
+afterEach(cleanup);
+
+const invite = {
+  id: 'n1',
+  user_id: 'u1',
+  type: 'event_invite',
+  title: 'Gig invitation',
+  data: { event_id: 'e1', event_title: 'Rooftop Session', venue: 'Brooklyn Bowl', event_date: '2026-12-05', event_type: 'gig' },
+  read: false,
+  created_at: '2026-11-22T10:00:00Z',
+} as unknown as Notification;
+
+const open = () =>
+  render(<EventRSVPSheet notification={invite} onAccept={async () => {}} onDecline={async () => {}} onClose={() => {}} currentUserId="u1" />);
+
+const scroller = () => screen.getByTestId('rsvp-scroll');
+
+describe('EventRSVPSheet footer', () => {
+  it('keeps the answers and Send outside the scroller, the note inside it', () => {
+    open();
+    const footer = screen.getByTestId('rsvp-footer');
+    expect(scroller().contains(footer)).toBe(false);
+    const going = screen.getByRole('radio', { name: 'GOING' });
+    const cant = screen.getByRole('radio', { name: "CAN'T MAKE IT" });
+    const send = screen.getByRole('button', { name: 'Send RSVP' });
+    for (const el of [going, cant, send]) expect(footer.contains(el)).toBe(true);
+    expect(scroller().contains(screen.getByLabelText('Note for the band (optional)'))).toBe(true);
+  });
+
+  it('shows the two answers side by side', () => {
+    open();
+    expect(screen.getByRole('radiogroup', { name: 'Your answer' }).className).toMatch(/grid-cols-2/);
+  });
+
+  it('folds the lineup into one line that opens on tap', () => {
+    open();
+    const row = screen.getByRole('button', { name: /Lineup so far/ });
+    expect(row.getAttribute('aria-expanded')).toBe('false');
+    expect(screen.queryByText('Theo Grant')).toBeNull();
+    fireEvent.click(row);
+    expect(row.getAttribute('aria-expanded')).toBe('true');
+    expect(screen.getByText('Theo Grant')).toBeTruthy();
+  });
+
+  it('says "no conflicts" in one line, without a card', () => {
+    open();
+    const line = screen.getByText('No schedule conflicts in your calendar');
+    const box = line.closest('[data-testid="rsvp-conflict"]');
+    expect(box).not.toBeNull();
+    expect(box!.className).not.toMatch(/\bp-4\b/);
+  });
+
+  it('can still send: choose an answer, then Send', async () => {
+    const onAccept = vi.fn(async () => {});
+    render(<EventRSVPSheet notification={invite} onAccept={onAccept} onDecline={async () => {}} onClose={() => {}} currentUserId="u1" />);
+    fireEvent.click(screen.getByRole('radio', { name: 'GOING' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Send RSVP' }));
+    await vi.waitFor(() => expect(onAccept).toHaveBeenCalled());
+  });
+});
