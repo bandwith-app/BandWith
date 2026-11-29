@@ -284,7 +284,7 @@ const basics: AreaModule = {
             ["Home", "Your personal gigs, no band quick actions", "Band cards, action center, quick actions"],
             ["Create menu", "**Add personal gig**", "Admin: **New gig**, **New rehearsal**, **New quote**, **Log personal gig**. Member: **Add personal gig**, **Propose rehearsal**"],
             ["Menu", "**My calendar** with the tag **Solo schedule**", "Your band, its members and assets"],
-            ["Chat tab", "Not shown (there is no band to chat with)", "Band and private chats"],
+            ["Chat tab", "Only while you still have a chat (there is no band to chat with)", "Band and private chats"],
           ],
         },
         { type: "p", text: "You leave solo mode by creating a band ([[several-bands]]) or by joining one with an invite ([[join-with-an-invite]]). The app switches to band mode on its own: your personal gigs stay." },

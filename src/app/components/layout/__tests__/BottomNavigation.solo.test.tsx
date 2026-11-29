@@ -71,6 +71,16 @@ describe('Create menu and Chat tab with no band', () => {
     expect(props.onBandRequired).not.toHaveBeenCalled();
   });
 
+  // Owner via the hub, 11-29: hide Chat only with no band AND no chats. A
+  // no-band account that still has a chat (a direct chat kept after leaving
+  // a band, a deputy thread) reads it from the Chat tab.
+  it('with a chat of its own, the Chat tab is there and opens', () => {
+    const props = renderNav({ isSolo: true, hasChats: true, isPlusMenuOpen: false });
+    fireEvent.click(chatTab());
+    expect(props.setActiveTab).toHaveBeenCalledWith('Chat');
+    expect(props.onBandRequired).not.toHaveBeenCalled();
+  });
+
   it('keeps the + in the middle of the bar with one tab on its right', () => {
     renderNav({ isSolo: true, isPlusMenuOpen: false });
     const plus = screen.getByRole('button', { name: /^create$/i });

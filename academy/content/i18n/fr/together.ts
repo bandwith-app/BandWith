@@ -691,7 +691,7 @@ const together: AreaText = {
         {
           type: "note",
           tone: "tip",
-          text: "En mode solo (sans groupe), il n’y a pas de chat, donc pas d’onglet **Chat** non plus.",
+          text: "En mode solo (sans groupe), il n’y a pas de chat de groupe : l’onglet **Chat** n’apparaît que s’il te reste une discussion, par exemple une discussion directe gardée après avoir quitté un groupe.",
         },
       ],
     },

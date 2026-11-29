@@ -44,6 +44,8 @@ interface BottomNavigationProps {
   isAdmin: boolean;
   /** The account may not use band features (`!useBandFeatures()`, src/lib/bandFeatures.ts): nothing that needs a band is offered. */
   isSolo?: boolean;
+  /** The account has at least one chat: with no band, Chat stays only then (owner, 11-29). */
+  hasChats?: boolean;
   /** No band, Chat pressed: the app answers "Band required" (the tab does not change). */
   onBandRequired?: (reason: 'chat') => void;
   isScrollingDown?: boolean;
@@ -178,6 +180,7 @@ export const BottomNavigation: React.FC<BottomNavigationProps> = ({
   isHidden,
   isAdmin,
   isSolo = false,
+  hasChats = false,
   onBandRequired,
   isScrollingDown = false,
   unreadChatCount = 0,
@@ -275,7 +278,7 @@ export const BottomNavigation: React.FC<BottomNavigationProps> = ({
     haptic.tap();
     // No band: there is no Chat tab (below). Should one be reached anyway,
     // say so and offer a band, instead of opening another tab under its name.
-    if (isSolo && tab === 'Chat') {
+    if (isSolo && !hasChats && tab === 'Chat') {
       onBandRequired?.('chat');
       return;
     }
@@ -293,9 +296,10 @@ export const BottomNavigation: React.FC<BottomNavigationProps> = ({
   const tabs: TabDescriptor[] = [
     { key: 'Home', label: t('Home'), icon: IconHome, isActive: isHomeActive, onClick: () => handleTabClick('Home') },
     { key: 'Events', label: t('Calendar'), icon: IconCalendar, isActive: isEventsActive, onClick: () => handleTabClick('Events') },
-    // No band, nobody to chat with: no Chat tab at all (plan live-v2 A5),
-    // rather than a tab that only answers "you need a band".
-    ...(isSolo
+    // No band and no chat: no Chat tab at all (plan live-v2 A5), rather
+    // than a tab that only answers "you need a band". A no-band account
+    // that still has a chat keeps the tab to read it (owner, 11-29).
+    ...(isSolo && !hasChats
       ? []
       : [{ key: 'Chat' as const, label: t('Chat'), icon: IconChat, isActive: isChatActive, badgeCount: unreadChatCount, onClick: () => handleTabClick('Chat') }]),
     {

@@ -277,7 +277,7 @@ const basics: AreaText = {
             ["Início", "Seus shows pessoais, sem atalhos da banda", "Cartões da banda, pendências, atalhos"],
             ["Menu Criar", "**Adicionar show pessoal**", "Admin: **Novo show**, **Novo ensaio**, **Novo orçamento**, **Registrar show pessoal**. Membro: **Adicionar show pessoal**, **Propor ensaio**"],
             ["Menu", "**Meu calendário** com a etiqueta **Agenda solo**", "Sua banda, os membros e os recursos dela"],
-            ["Aba Chat", "Não aparece (não há banda com quem conversar)", "Conversas da banda e particulares"],
+            ["Aba Chat", "Só se você ainda tiver uma conversa (não há banda com quem conversar)", "Conversas da banda e particulares"],
           ],
         },
         { type: "p", text: "Você sai do modo solo criando uma banda ([[several-bands]]) ou entrando em uma com um convite ([[join-with-an-invite]]). O app passa sozinho para o modo banda: seus shows pessoais continuam lá." },

@@ -698,7 +698,7 @@ const together: AreaModule = {
         {
           type: 'note',
           tone: 'tip',
-          text: 'In solo mode (no band) there is no chat, so there is no **Chat** tab either.',
+          text: 'In solo mode (no band) there is no band chat: the **Chat** tab shows only while you still have a chat, for example a direct chat kept after leaving a band.',
         },
       ],
     },

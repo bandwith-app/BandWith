@@ -277,7 +277,7 @@ const basics: AreaText = {
             ["Start", "Deine privaten Gigs, keine Band-Schnellaktionen", "Bandkarten, Aufgabenbereich, Schnellaktionen"],
             ["Erstellen-Menü", "**Privaten Gig hinzufügen**", "Admin: **Neuer Gig**, **Neue Probe**, **Neues Angebot**, **Privaten Gig eintragen**. Mitglied: **Privaten Gig hinzufügen**, **Probe vorschlagen**"],
             ["Menü", "**Mein Kalender** mit dem Tag **Solo-Kalender**", "Deine Band, ihre Mitglieder und Ressourcen"],
-            ["Chat-Tab", "Nicht vorhanden (es gibt keine Band zum Chatten)", "Band- und Privatchats"],
+            ["Chat-Tab", "Nur solange du noch einen Chat hast (es gibt keine Band zum Chatten)", "Band- und Privatchats"],
           ],
         },
         { type: "p", text: "Den Solo-Modus verlässt du, indem du eine Band gründest ([[several-bands]]) oder einer per Einladung beitrittst ([[join-with-an-invite]]). Die App wechselt von selbst in den Bandmodus: Deine privaten Gigs bleiben erhalten." },

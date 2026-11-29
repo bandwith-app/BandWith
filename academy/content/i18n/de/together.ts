@@ -691,7 +691,7 @@ const together: AreaText = {
         {
           type: "note",
           tone: "tip",
-          text: "Im Solo-Modus (ohne Band) gibt es keinen Chat und daher auch keinen Tab **Chat**.",
+          text: "Im Solo-Modus (ohne Band) gibt es keinen Bandchat: Der Tab **Chat** erscheint nur, solange du noch einen Chat hast, etwa einen Direktchat nach dem Verlassen einer Band.",
         },
       ],
     },

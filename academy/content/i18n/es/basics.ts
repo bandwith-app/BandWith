@@ -276,7 +276,7 @@ const basics: AreaText = {
             ["Inicio", "Tus conciertos personales, sin accesos rápidos de banda", "Tarjetas de la banda, pendientes, accesos rápidos"],
             ["Menú de crear", "**Añadir concierto personal**", "Admin: **Nuevo concierto**, **Nuevo ensayo**, **Presupuesto**, **Registrar concierto personal**. Miembro: **Añadir concierto personal**, **Proponer ensayo**"],
             ["Menú", "**Mi calendario** con la etiqueta **Agenda solista**", "Tu banda, sus miembros y sus recursos"],
-            ["Pestaña Chat", "No aparece (no hay banda con la que chatear)", "Chats de la banda y privados"],
+            ["Pestaña Chat", "Solo si aún tienes un chat (no hay banda con la que chatear)", "Chats de la banda y privados"],
           ],
         },
         { type: "p", text: "Sales del modo solista creando una banda ([[several-bands]]) o uniéndote a una con una invitación ([[join-with-an-invite]]). La app pasa sola al modo banda: tus conciertos personales se quedan." },

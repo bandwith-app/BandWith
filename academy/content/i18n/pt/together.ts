@@ -691,7 +691,7 @@ const together: AreaText = {
         {
           type: "note",
           tone: "tip",
-          text: "No modo solo (sem banda) não há chat, então também não há a aba **Chat**.",
+          text: "No modo solo (sem banda) não há chat da banda: a aba **Chat** só aparece se você ainda tiver uma conversa, por exemplo uma conversa direta que ficou depois de sair de uma banda.",
         },
       ],
     },

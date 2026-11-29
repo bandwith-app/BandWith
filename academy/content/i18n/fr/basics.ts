@@ -277,7 +277,7 @@ const basics: AreaText = {
             ["Accueil", "Tes concerts perso, sans raccourcis de groupe", "Cartes du groupe, à traiter, raccourcis"],
             ["Menu Créer", "**Ajouter un concert perso**", "Admin : **Nouveau concert**, **Répétition**, **Nouveau devis**, **Noter un concert perso**. Membre : **Ajouter un concert perso**, **Proposer une répétition**"],
             ["Menu", "**Mon calendrier** avec l’étiquette **Agenda solo**", "Ton groupe, ses membres et ses ressources"],
-            ["Onglet Chat", "Absent (il n’y a pas de groupe avec qui discuter)", "Discussions du groupe et privées"],
+            ["Onglet Chat", "Seulement s’il te reste une discussion (il n’y a pas de groupe avec qui discuter)", "Discussions du groupe et privées"],
           ],
         },
         { type: "p", text: "Tu quittes le mode solo en créant un groupe ([[several-bands]]) ou en en rejoignant un avec une invitation ([[join-with-an-invite]]). L’app passe d’elle-même en mode groupe : tes concerts perso restent." },
