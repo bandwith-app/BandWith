@@ -246,9 +246,18 @@ export const StageV2Transport: React.FC<{
   style?: React.CSSProperties;
 }> = ({ state, canPrev, canNext, onPrev, onNext, onPlay, onStop, onFollow, onStayOwn, playHint, hint, onOptions, accent, className, style }) => {
   const t = useT();
-  const side = 'min-h-16 rounded-[28px] bg-white/10 text-white flex items-center justify-center gap-2 bw-button-sm disabled:opacity-40';
+  const side = 'min-h-16 min-w-0 px-3 rounded-[28px] bg-white/10 text-white flex items-center justify-center gap-2 bw-button-sm disabled:opacity-40';
+  // Sized by its own width (a pane, a page of the Duo, the Deck), not the window's: under
+  // 560 px Prev / Next are icons only (their names stay in aria-label) and the main button
+  // gets the room; its hint wraps instead of being cut.
   return (
-    <div data-v2-transport style={style} className={cn('grid gap-2 shrink-0 items-stretch', onOptions ? 'grid-cols-[1fr_minmax(0,2fr)_1fr_auto]' : 'grid-cols-[1fr_minmax(0,2fr)_1fr]', className)}>
+    <div data-v2-transport style={style} className={cn('@container shrink-0', className)}>
+      <div
+        className={cn(
+          'grid gap-2 items-stretch',
+          onOptions ? 'grid-cols-[1fr_minmax(0,2fr)_1fr_auto] @max-[560px]:grid-cols-[3.5rem_minmax(0,1fr)_3.5rem_auto]' : 'grid-cols-[1fr_minmax(0,2fr)_1fr] @max-[560px]:grid-cols-[3.5rem_minmax(0,1fr)_3.5rem]',
+        )}
+      >
       <button
         type="button"
         disabled={!canPrev}
@@ -260,7 +269,9 @@ export const StageV2Transport: React.FC<{
         className={side}
       >
         <ChevronLeft className="w-6 h-6 shrink-0" />
-        <span style={MONO}>{t('Prev')}</span>
+        <span className="@max-[560px]:hidden" style={MONO}>
+          {t('Prev')}
+        </span>
       </button>
       <StateButton state={state} onPlay={onPlay} onStop={onStop} onFollow={onFollow} onStayOwn={onStayOwn} playHint={playHint} hint={hint} accent={accent} />
       <button
@@ -273,19 +284,22 @@ export const StageV2Transport: React.FC<{
         aria-label={t('Next song')}
         className={side}
       >
-        <span style={MONO}>{t('Next')}</span>
+        <span className="@max-[560px]:hidden" style={MONO}>
+          {t('Next')}
+        </span>
         <ChevronRight className="w-6 h-6 shrink-0" />
       </button>
-      {onOptions && <OptionsButton onPress={onOptions} className="w-16 h-16" />}
+      {onOptions && <OptionsButton onPress={onOptions} className="w-16 h-16 @max-[560px]:w-14" />}
+      </div>
     </div>
   );
 };
 
 /** The switch look on Following / Follow (a picture: the button itself is the switch). */
-const Toggle: React.FC<{ on: boolean; accent: string }> = ({ on, accent }) => (
+const Toggle: React.FC<{ on: boolean; accent: string; className?: string }> = ({ on, accent, className }) => (
   <span
     aria-hidden
-    className="relative shrink-0 w-11 h-7 rounded-full border-2"
+    className={cn('relative shrink-0 w-11 h-7 rounded-full border-2', className)}
     style={on ? { backgroundColor: accent, borderColor: accent } : { borderColor: 'currentColor' }}
   >
     <span className={cn('absolute top-0.5 w-5 h-5 rounded-full', on ? 'right-0.5 bg-black' : 'left-0.5 bg-current')} />
@@ -303,14 +317,14 @@ const StateButton: React.FC<{
   accent: string;
 }> = ({ state, onPlay, onStop, onFollow, onStayOwn, playHint, hint, accent }) => {
   const t = useT();
-  const base = 'min-h-16 min-w-0 rounded-[28px] flex items-center justify-center gap-3 px-3 text-left';
+  const base = 'min-h-16 min-w-0 rounded-[28px] flex items-center justify-center gap-3 @max-[560px]:gap-2 px-3 text-left';
   const words = (main: string, sub?: string, color?: string) => (
     <span className="flex flex-col min-w-0">
       <span className="bw-button-sm truncate" style={{ ...MONO, color }}>
         {main}
       </span>
       {sub && (
-        <span className="bw-label-xs truncate opacity-70" style={MONO}>
+        <span className="bw-label-xs truncate @max-[560px]:whitespace-normal opacity-70" style={MONO}>
           {sub}
         </span>
       )}
@@ -353,7 +367,7 @@ const StateButton: React.FC<{
           className={cn(base, 'border-2 text-white')}
           style={{ borderColor: `${accent}99` }}
         >
-          <Toggle on accent={accent} />
+          <Toggle on accent={accent} className="@max-[560px]:hidden" />
           {words(t('Following'), hint ?? t('The leader leads'), accent)}
         </button>
       );
@@ -371,7 +385,7 @@ const StateButton: React.FC<{
           className={cn(base, 'text-black')}
           style={{ backgroundColor: accent }}
         >
-          <Toggle on={false} accent={accent} />
+          <Toggle on={false} accent={accent} className="@max-[560px]:hidden" />
           {words(t('Follow'), t('Back to the band'))}
         </button>
       );
