@@ -21,6 +21,7 @@ import { parseSectionName } from './songFormat';
 import { nextSeq } from './stageLive';
 import { unrollChart, unrolledSections, type UnrolledSection } from './unrollChart';
 import { liveLines, validLineTiming } from './lineTiming';
+import { applyArrangement, arrangementOrder } from './arrangement';
 
 /** Realtime broadcast event on the stage channel. */
 export const PLAYHEAD_EVENT = 'playhead';
@@ -41,7 +42,8 @@ export interface TimelineBar {
 export interface Timeline {
   source: 'chart' | 'lyrics';
   bars: TimelineBar[];
-  sections: UnrolledSection[];
+  /** Played-out sections; lyrics only: `lyric`, the lyric section sung there. */
+  sections: (UnrolledSection & { lyric?: number })[];
   /** Start of each lyric line (liveLines order) as a bar position (bar index + fraction); empty with no lyrics. */
   lines: number[];
   /**
@@ -51,6 +53,8 @@ export interface Timeline {
   cues: { at: number; line: number }[];
   /** The lines come from the song's own timing (Sync lines), not a spread. */
   timedLines: boolean;
+  /** Live v2 (S3): played in an arrangement's order (not the chart as written). */
+  arranged?: true;
 }
 
 export interface TimelineSong {
@@ -61,6 +65,11 @@ export interface TimelineSong {
   durationSeconds?: number | null;
   bpm?: number | null;
   lineTiming?: unknown;
+  /**
+   * Live v2 (plan S3): the arrangement played (arrangement.resolveArrangement:
+   * the gig's over the song's, none with a backing track). Raw: checked here.
+   */
+  arrangement?: unknown;
 }
 
 const DEFAULT_BARS_PER_LINE = 2;
@@ -125,7 +134,7 @@ export function buildTimeline(song: TimelineSong): Timeline | null {
   const sections =
     source === 'chart'
       ? unrolledSections(played)
-      : lyricSpans.map((s, k) => ({ label: bars[s.start].label, section: k, start: s.start, length: s.length }));
+      : lyricSpans.map((s, k) => ({ label: bars[s.start].label, section: k, start: s.start, length: s.length, lyric: s.lyric }));
 
   // Lyric lines on the bars.
   let starts: number[] = [];
@@ -138,7 +147,10 @@ export function buildTimeline(song: TimelineSong): Timeline | null {
     if (source === 'chart') lyricSpans = matchLyricsToChart(lyricSections.map((s) => s.name), sections, bars.length, lyricSections.map((s) => s.lines.filter((l) => l.trim()).length));
     ({ starts, cues } = spreadLines(lines, lyricSpans));
   }
-  return { source, bars, sections, lines: starts, cues, timedLines: !!timing };
+  const timeline: Timeline = { source, bars, sections, lines: starts, cues, timedLines: !!timing };
+  // Live v2 (S3): the sections in the arrangement's order.
+  const order = song.arrangement != null ? arrangementOrder(song.arrangement, sections) : null;
+  return order ? applyArrangement(timeline, order) : timeline;
 }
 
 /**

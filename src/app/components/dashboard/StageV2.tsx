@@ -455,6 +455,8 @@ export interface OptionsSheetProps {
   onCountIn?: (() => void) | null;
   /** Full screen (browser) on / off. */
   full?: { on: boolean; toggle: () => void } | null;
+  /** Live v2 (S3), admins: the order played ("Chorus · Verse · Chorus"), and the sheet that changes it. */
+  arrangement?: { words: string; open: () => void } | null;
   onExit: () => void;
   accent: string;
 }
@@ -530,6 +532,17 @@ export const StageV2Options: React.FC<OptionsSheetProps> = (p) => {
               </button>
             </span>
           </div>
+        )}
+        {p.arrangement && (
+          <button type="button" onClick={p.arrangement.open} className={cn(row, 'text-left')}>
+            <span className="flex flex-col min-w-0">
+              <span className="bw-body">{t('Arrangement')}</span>
+              <span className="bw-label-xs text-white/60 truncate" style={MONO}>
+                {p.arrangement.words}
+              </span>
+            </span>
+            <ChevronRight className="w-5 h-5 shrink-0 text-white/60" />
+          </button>
         )}
         {p.follow.v2 && p.follow.canFollow && (
           <>

@@ -31,6 +31,7 @@
 -- Rows without a body marker: 199 (no function: its column and check),
 -- 200 (no function: its table and insert policy),
 -- 201 (no function: its columns, a check and the trigger it re-creates),
+-- 202 (no function: its columns, their checks and the trigger it re-creates),
 -- 172 (live before this release), 173 and 170
 -- (one version only, 170 frozen on main: their tables), 177 (no function: a bucket flag), 171 (its
 -- final trigger, read with pg_get_triggerdef).
@@ -43,7 +44,7 @@
 -- Apply order (docs/release-checklist.md, "Constraints").
 -- Hard (the later one raises without the earlier): 170 → 198 (and they go
 -- in one transaction), 170 → 171, 178 → 182, 175 → 193, 175 → 181, 193 → 181,
--- 183 → 187, 185 → 187, 175 → 192, 194 → 192, 171 → 201.
+-- 183 → 187, 185 → 187, 175 → 192, 194 → 192, 171 → 201, 201 → 202.
 -- Soft (no raise): 180 → 197, 192 → 193, 183 → 185 → 186 → 187,
 -- 175 → 178 → 193, 178 → 191. A row can be true out of order;
 -- redefined_functions.sql catches a wrong live body.
@@ -191,7 +192,8 @@ source(m, pr) AS (VALUES
   ('197', '#295'),
   ('199', '#340'),
   ('200', '#341'),
-  ('201', '#355')
+  ('201', '#355'),
+  ('202', '#365')
 ),
 marked(m, ok, fns) AS (
   SELECT k.m,
@@ -286,7 +288,16 @@ FROM (VALUES
           AND EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'setlist_songs_start_cue_shape' AND conrelid = to_regclass('public.setlist_songs'))
           AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_live_pack_song' AND tg.tgrelid = to_regclass('public.songs')
                       AND strpos(pg_get_triggerdef(tg.oid), 'start_cue') > 0 AND strpos(pg_get_triggerdef(tg.oid), 'vocal_parts') > 0),
-          'columns songs.first_downbeat_ms, songs.start_cue, setlist_songs.start_cue; trigger bw_live_pack_song follows start_cue and vocal_parts (final)')
+          'columns songs.first_downbeat_ms, songs.start_cue, setlist_songs.start_cue; trigger bw_live_pack_song follows start_cue and vocal_parts (final)'),
+  -- 202 adds no function: the two arrangement columns, their shape checks, and
+  -- the live pack trigger re-created to follow songs.arrangement.
+  ('202', EXISTS (SELECT 1 FROM col WHERE t = 'songs' AND c = 'arrangement')
+          AND EXISTS (SELECT 1 FROM col WHERE t = 'setlist_songs' AND c = 'arrangement')
+          AND EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'songs_arrangement_shape' AND conrelid = to_regclass('public.songs'))
+          AND EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'setlist_songs_arrangement_shape' AND conrelid = to_regclass('public.setlist_songs'))
+          AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_live_pack_song' AND tg.tgrelid = to_regclass('public.songs')
+                      AND strpos(pg_get_triggerdef(tg.oid), 'arrangement') > 0),
+          'columns songs.arrangement, setlist_songs.arrangement, checks songs_arrangement_shape, setlist_songs_arrangement_shape; trigger bw_live_pack_song follows arrangement')
 ) AS v(m, applied, proof)
 LEFT JOIN marked mk ON mk.m = v.m
 LEFT JOIN source src ON src.m = v.m

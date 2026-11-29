@@ -5,6 +5,7 @@
  * in the playhead sender's (sent to the band with the Regia state).
  */
 import { useMemo } from 'react';
+import { resolveArrangement } from '@/lib/arrangement';
 import { buildTimeline, type PlayheadState } from '@/lib/playhead';
 import { audioCue } from '@/lib/playSequence';
 import { normalizeLyrics } from '@/lib/songFormat';
@@ -20,6 +21,10 @@ export interface CueSong {
   lineTiming?: unknown;
   durationSeconds?: number | null;
   firstDownbeatMs?: number | null;
+  /** Live v2 (S3): the song's and this gig's arrangement (raw), and whether a backing track plays it. */
+  arrangement?: unknown;
+  setlistArrangement?: unknown;
+  backingTrack?: boolean;
 }
 
 export function regiaCueOf(state: PlayheadState | null | undefined, offset: number, songs: CueSong[]): RegiaCue | null {
@@ -33,7 +38,11 @@ export function regiaCueOf(state: PlayheadState | null | undefined, offset: numb
     bpm: song.bpm,
     durationSeconds: song.durationSeconds,
     lineTiming: song.lineTiming,
+    arrangement: resolveArrangement(song.arrangement, song.setlistArrangement, { backingTrack: song.backingTrack }),
   });
+  // Arranged (S3): the band plays the sections in another order than the
+  // recording; a file can't be cut on stage, so the Regia plays none.
+  if (timeline?.arranged) return null;
   // Nothing to follow (no chart, no lyrics): bar 1 is where the playhead starts.
   const cue = timeline
     ? audioCue(state, timeline, { firstDownbeatMs: song.firstDownbeatMs, offset })

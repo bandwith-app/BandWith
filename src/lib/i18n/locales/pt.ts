@@ -5130,6 +5130,23 @@ const dict: Dictionary = {
   "Offline · band via Bluetooth": "Offline · banda via Bluetooth",
   "Track + band": "Faixa + banda",
   "Controls": "Controlos",
+  // Live v2: arrangements (plan S3).
+  "Arrangement": "Arranjo",
+  "Section {n}": "Seção {n}",
+  "Move {name} up": "Subir {name}",
+  "Move {name} down": "Descer {name}",
+  "Add at least one section.": "Adicione pelo menos uma seção.",
+  "Add a section": "Adicionar uma seção",
+  "Save for": "Salvar para",
+  "Tonight only": "Só hoje à noite",
+  "Every time": "Sempre",
+  "Couldn’t save the arrangement. Try again.": "Não foi possível salvar o arranjo. Tente de novo.",
+  "Played with a backing track: the band follows the recording’s order.": "Tocada com playback: a banda segue a ordem da gravação.",
+  "Tonight has its own order.": "Hoje à noite tem uma ordem própria.",
+  "The song has its own order.": "A música tem uma ordem própria.",
+  "As written": "Como está escrito",
+  "Order": "Ordem",
+  "As the recording": "Como a gravação",
 };
 
 export default dict;
