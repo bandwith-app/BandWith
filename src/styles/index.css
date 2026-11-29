@@ -494,6 +494,20 @@
   overflow: visible !important;
 }
 
+:root[data-bw-posture="tabletop"][data-keyboard="open"] .bw-code-field > label {
+  /* "Check your email" (ConfirmEmailCode): the strip above the keys holds
+     the code and Verify on one line; the label stays for screen readers. */
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border-width: 0;
+}
+
 /* Hubs (Identity, Repertoire, Members…) are one scroller: in Laptop pose the
    header holds the Display and stays, and the cards and rows scroll on the
    Deck under it, so no row or button lies across the fold. */

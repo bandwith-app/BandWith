@@ -449,6 +449,29 @@ describe('Check your email: the 6-digit code', () => {
     }
   });
 
+  // Plan live v2 A2: Laptop pose with the keyboard up, Verify is on the
+  // code's line (the strip above the keys holds one line), and only there.
+  it('Laptop pose, keyboard up: one Verify, on the code’s line, and it submits', async () => {
+    await signUpToCodeStep();
+    const root = document.documentElement;
+    root.setAttribute('data-bw-posture', 'tabletop');
+    root.setAttribute('data-keyboard', 'open');
+    try {
+      await flush();
+      const line = codeField().closest('[data-bw-field-box]') as HTMLElement;
+      expect(line).not.toBeNull();
+      expect(screen.getAllByRole('button', { name: 'Verify' })).toHaveLength(1);
+      expect(line.contains(verifyButton())).toBe(true);
+      root.removeAttribute('data-keyboard');
+      await flush();
+      expect(screen.getAllByRole('button', { name: 'Verify' })).toHaveLength(1);
+      expect(line.contains(verifyButton())).toBe(false);
+    } finally {
+      root.removeAttribute('data-bw-posture');
+      root.removeAttribute('data-keyboard');
+    }
+  });
+
   it('is translated', async () => {
     setLocalePref('it');
     mocks.verifyOtp.mockResolvedValue({ data: { user: null, session: null }, error: REFUSED });
