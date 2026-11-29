@@ -1453,8 +1453,12 @@ export const EventsView: React.FC<EventsViewProps> = ({
           )}
 
       {/* ═══ SEARCH EVENTS (Figma "Calendar / Search") ═══ */}
+      {/* No exit animation: closing also empties the query, so the screen's
+          content changed while it left, and on a slow device the exit did not
+          finish; the search stayed over the Account hub (A7, live-pack-consent
+          on Android CI). Closed means gone at once; it still fades in. */}
       {typeof document !== 'undefined' && createPortal(
-        <AnimatePresence>
+        <>
           {searchOpen && (() => {
             const q = eventSearch.trim();
             const upcoming = autocompleteResults.upcomingMatches as EventData[];
@@ -1479,7 +1483,6 @@ export const EventsView: React.FC<EventsViewProps> = ({
                 key="event-search"
                 initial={{ opacity: 0, y: 16 }}
                 animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: 16 }}
                 transition={{ type: 'tween', duration: 0.22, ease: 'easeOut' }}
                 role="dialog"
                 aria-modal="true"
@@ -1604,7 +1607,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
               </motion.div>
             );
           })()}
-        </AnimatePresence>,
+        </>,
         document.body,
       )}
 
