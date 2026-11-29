@@ -30,6 +30,9 @@ test('@smoke Repertoire on a tablet: rail or top tabs, the songs, the setlist be
   await openRepertoire(app);
 
   await expect(shell(app)).toHaveAttribute('data-bw-hub-shell', landscape ? 'rail' : 'top');
+  // The hub owns its detail column: Settings' profile editor (opened beside
+  // "Who you are" on two panes) waits under it instead of showing there.
+  await expect(editor(app)).toHaveCount(0);
   await expect(tab(app, 'Songs')).toHaveAttribute('aria-selected', 'true');
   await expect(tab(app, 'Setlists')).toBeVisible();
   const add = shell(app).getByRole('button', { name: app.t('Add song') });
@@ -85,4 +88,25 @@ test('@smoke Repertoire on a tablet: rail or top tabs, the songs, the setlist be
     await expect(editor(app)).toHaveCount(0);
   }
   await app.check('Repertoire hub shell');
+});
+
+test('@smoke turning the iPad with a hub open: the hub keeps its detail column', async ({ app }) => {
+  test.skip(!(await isWide(app)), 'tablet windows only');
+  const { width: W, height: H } = app.page.viewportSize()!;
+  test.skip(W > H, 'starts in portrait and turns to landscape');
+  await openRepertoire(app);
+  await expect(shell(app)).toHaveAttribute('data-bw-hub-shell', 'top');
+  // Two panes now: Settings opens its profile editor beside "Who you are",
+  // under the hub. It must not show in the hub's empty detail column.
+  await app.page.setViewportSize({ width: H, height: W });
+  await expect(shell(app)).toHaveAttribute('data-bw-hub-shell', 'rail');
+  await app.settle();
+  await expect(app.page.locator('.bw-pane-detail').filter({ visible: true })).toHaveCount(0);
+  await expect(shell(app).locator('.bw-hub-detail-slot')).toContainText(app.t('Tap a song to play it, open its lyrics or edit it.'));
+  await app.check('Repertoire after turning the iPad');
+  // Back in Settings, the profile editor is beside "Who you are" again.
+  await shell(app).getByRole('button', { name: app.t('Back'), exact: true }).first().click();
+  await app.settle();
+  await expect(shell(app)).toHaveCount(0);
+  await expect(app.page.locator('.bw-identity-detail').filter({ visible: true })).toHaveCount(1);
 });

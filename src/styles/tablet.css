@@ -231,6 +231,12 @@ html[data-keyboard="open"][data-bw-nav-dock="left"] .bw-nav-bar {
   width: auto !important;
   max-width: none !important;
 }
+/* The hub owns its detail column. Settings' profile editor, opened beside
+   "Who you are" on two panes (also when the iPad turns with a hub open),
+   waits under the hub and comes back with Settings. */
+[data-bw-wide] body:has(.bw-hub-shell) .bw-identity-detail {
+  display: none !important;
+}
 [data-bw-wide][data-bw-two-pane] body:has(.bw-hub-shell)::after,
 [data-bw-wide] body:has(.bw-hub-shell) .bw-pane-placeholder {
   display: none !important;
