@@ -15,6 +15,7 @@ import { installKeyboardInsets } from "./lib/keyboardInsets";
 import { initAppAnalytics } from "./lib/appAnalytics";
 import { installCrashReports } from "./lib/crashReports";
 import { localeReady } from "./lib/i18n";
+import { captureSignupSource } from "./lib/signupSource";
 
 // Detect native platform and set safe margin attributes
 if (Capacitor.isNativePlatform()) {
@@ -27,6 +28,9 @@ if (Capacitor.isNativePlatform()) {
   // Usage analytics stay off until the user says yes (src/lib/appAnalytics.ts).
   void initAppAnalytics();
 }
+// Where a sign-up comes from (?src=, utm_source, invite/deputy links, referrer), read
+// before the app takes its flags off the address (src/lib/signupSource.ts).
+captureSignupSource();
 // Crash reports (Settings › Privacy & account, on by default): JS errors on every platform, Crashlytics natively.
 installCrashReports();
 // The keyboard's window events (Keyboard plugin, iOS and Android); idle in a browser.

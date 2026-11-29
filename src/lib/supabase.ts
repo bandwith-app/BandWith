@@ -4,6 +4,7 @@ import { Capacitor } from '@capacitor/core';
 import { createDemoClient } from './demo/demoClient';
 import { isOfflineAuthError, parseStoredSession } from './authSession';
 import { noteRecovery, passwordUpdateWithToken, recoveryExchangeFetch } from './recoveryProof';
+import { signupSourceMeta } from './signupSource';
 
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
 // Publishable key (sb_publishable_…): safe to ship in the app, RLS applies.
@@ -100,7 +101,8 @@ export const signUp = async (
     email,
     password,
     options: {
-      data: metadata,
+      // Where the sign-up came from (src/lib/signupSource.ts, plan live-v2 A4).
+      data: { ...metadata, ...signupSourceMeta() },
       // With email confirmation on, the link brings the person back to the
       // app (deep link on iOS/Android), not to the web page.
       emailRedirectTo: getAuthCallbackUrl(),
