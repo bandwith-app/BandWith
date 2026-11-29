@@ -5069,6 +5069,13 @@ const dict: Dictionary = {
   "Up next": "A seguir",
   "a chord": "um acorde",
   "the track": "a faixa",
+  // U2.2 part 2: the event page's Options sheet
+  "Delete this gig": "Excluir este show",
+  "Delete this rehearsal": "Excluir este ensaio",
+  "Delete this draft": "Excluir este rascunho",
+  "Remove from archive": "Remover do arquivo",
+  "Drop out of this gig": "Desistir deste show",
+  "The admin will be notified.": "O admin será avisado.",
   // Part U · U1.5 (b) Repertoire in the hub shell
   "Title · artist": "Título · artista",
   "Filter": "Filtro",

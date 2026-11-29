@@ -1,6 +1,6 @@
 import React from 'react';
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { render, cleanup, screen, fireEvent } from '@testing-library/react';
+import { render, cleanup, screen, fireEvent, within } from '@testing-library/react';
 
 // Every query resolves empty; the event row update and the lineup are mocked.
 vi.mock('@/lib/supabase', () => {
@@ -75,6 +75,13 @@ import { EventDetail } from '../EventDetail';
 import type { EventData } from '../EventCard';
 import appSource from '@/app/AuthenticatedApp.tsx?raw';
 
+/** U2.2 part 2: edit, calendar, revert and delete live in the page's Options sheet. */
+const openOption = async (name: string) => {
+  fireEvent.click((await screen.findAllByRole('button', { name: 'Options' }))[0]);
+  const sheet = await screen.findByRole('dialog', { name: /Options/ });
+  fireEvent.click(within(sheet).getByRole('button', { name }));
+};
+
 /** Audit 05 #4: deleting one date of a weekly rehearsal must not delete the series. */
 const rehearsal: EventData = {
   id: 1,
@@ -107,7 +114,7 @@ const show = (event: EventData, onDelete = vi.fn()) => {
 describe('Event detail: deleting a repeating rehearsal (audit 05 #4)', () => {
   it('offers this date or the whole series, and this date is the first choice', async () => {
     const onDelete = show(rehearsal);
-    fireEvent.click(await screen.findByRole('button', { name: 'DELETE THIS REHEARSAL' }));
+    await openOption('Delete this rehearsal');
     expect(screen.queryByRole('button', { name: 'Confirm delete' })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Delete this date' }));
     expect(onDelete).toHaveBeenCalledWith('date');
@@ -115,14 +122,14 @@ describe('Event detail: deleting a repeating rehearsal (audit 05 #4)', () => {
 
   it('the whole series is still there as its own choice', async () => {
     const onDelete = show(rehearsal);
-    fireEvent.click(await screen.findByRole('button', { name: 'DELETE THIS REHEARSAL' }));
+    await openOption('Delete this rehearsal');
     fireEvent.click(screen.getByRole('button', { name: 'Delete the whole series' }));
     expect(onDelete).toHaveBeenCalledWith('series');
   });
 
   it('a one-off rehearsal keeps the single confirm', async () => {
     const onDelete = show({ ...rehearsal, is_recurring: false, recurrence_rule: undefined } as EventData);
-    fireEvent.click(await screen.findByRole('button', { name: 'DELETE THIS REHEARSAL' }));
+    await openOption('Delete this rehearsal');
     expect(screen.queryByRole('button', { name: 'Delete this date' })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Confirm delete' }));
     expect(onDelete).toHaveBeenCalled();
@@ -156,7 +163,7 @@ describe('Claude #297 r5: deleted dates (minors 2, 5, 6)', () => {
     showWith(later, { isAdmin: true, onRestoreDate });
     fireEvent.click(await screen.findByRole('button', { name: /Restore this date/ }));
     expect(onRestoreDate).toHaveBeenCalledWith('2099-12-19');
-    fireEvent.click(screen.getByRole('button', { name: 'DELETE THIS REHEARSAL' }));
+    await openOption('Delete this rehearsal');
     expect(screen.queryByRole('button', { name: 'Delete this date' })).toBeNull();
     expect(screen.getByRole('button', { name: 'Delete the whole series' })).toBeTruthy();
   });

@@ -1,6 +1,6 @@
 import React from 'react';
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { render, cleanup, screen, fireEvent } from '@testing-library/react';
+import { render, cleanup, screen, fireEvent, within } from '@testing-library/react';
 
 // Every query resolves empty; the event row update and the lineup are mocked.
 vi.mock('@/lib/supabase', () => {
@@ -85,6 +85,13 @@ globalThis.ResizeObserver = class {
 import { EventDetail } from '../EventDetail';
 import type { EventData } from '../EventCard';
 
+/** U2.2 part 2: edit, calendar, revert and delete live in the page's Options sheet. */
+const openOption = async (name: string) => {
+  fireEvent.click((await screen.findAllByRole('button', { name: 'Options' }))[0]);
+  const sheet = await screen.findByRole('dialog', { name: /Options/ });
+  fireEvent.click(within(sheet).getByRole('button', { name }));
+};
+
 const EVT = '11111111-2222-4333-8444-555555555555';
 const gig: EventData = {
   id: 1,
@@ -114,7 +121,8 @@ const show = (event: EventData, extra: Record<string, unknown> = {}) =>
 describe('Event detail: add to calendar', () => {
   it('a member on the gig adds it to Apple Calendar (.ics) or Google Calendar', async () => {
     show(gig, { userResponse: 'accepted' });
-    fireEvent.click(await screen.findByRole('button', { name: 'Add to calendar' }));
+    await openOption('Add to calendar');
+    fireEvent.click(within(await screen.findByRole('dialog', { name: 'Add to calendar' })).getByRole('button', { name: 'Add to calendar' }));
     // A link bound to this one event (182), not the account's feed token
     // (forwarding it would hand over the whole calendar).
     const file = lastOpened() as string;
@@ -142,7 +150,8 @@ describe('Event detail: add to calendar', () => {
       recurrence_rule: { frequency: 'weekly', interval: 1 },
     } as EventData;
     show(rehearsal, { userResponse: 'accepted' });
-    fireEvent.click(await screen.findByRole('button', { name: 'Add to calendar' }));
+    await openOption('Add to calendar');
+    fireEvent.click(within(await screen.findByRole('dialog', { name: 'Add to calendar' })).getByRole('button', { name: 'Add to calendar' }));
     expect(evLink.hook).toHaveBeenLastCalledWith(EVT, '2099-12-19');
     expect(lastOpened()).toMatch(/member-calendar\?o=d{64}&l=en$/);
   });

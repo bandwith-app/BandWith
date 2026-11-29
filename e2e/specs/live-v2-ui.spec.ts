@@ -55,6 +55,13 @@ const LYRICS = [
   '[F]Hold on, the [C]night',
 ].join('\n');
 
+/**
+ * Live's own Options. The event page under it has an Options button too (U2.2 part 2), and in
+ * the Duo's Laptop pose Live's transport sits in the fold split, outside [data-bw-stage].
+ */
+const liveOptions = (app: App) =>
+  app.page.locator('button[data-v2-options]').filter({ visible: true }).and(app.page.getByRole('button', { name: app.t('Options'), exact: true })).first();
+
 async function openV2(app: App) {
   const { page } = app;
   await page.goto('/');
@@ -220,7 +227,7 @@ test.describe('Live v2 screen', () => {
     const titleRow = page.locator('[data-v2-title-row]');
     if (await titleRow.count()) await checkAccidentals(titleRow.first());
 
-    await page.getByRole('button', { name: app.t('Options'), exact: true }).first().click();
+    await liveOptions(app).click();
     const sheet = page.getByRole('dialog', { name: app.t('Options') });
     await expect(sheet).toBeVisible();
     await expect(sheet.getByRole('button', { name: app.t('Exit live') })).toBeVisible();
@@ -277,7 +284,7 @@ test.describe('Live v2 screen', () => {
 
     // iPad landscape in full screen: the whole width, B's side rail.
     if (info.project.name === 'ipad-landscape') {
-      await page.getByRole('button', { name: app.t('Options'), exact: true }).first().click();
+      await liveOptions(app).click();
       await page.getByRole('dialog', { name: app.t('Options') }).getByRole('switch', { name: new RegExp('^' + app.t('Full screen')) }).click();
       await page.getByRole('dialog', { name: app.t('Options') }).getByRole('button', { name: app.t('Close') }).click();
       await expect(page.locator('[data-v2-rail]')).toBeVisible();
@@ -292,7 +299,7 @@ test.describe('Live v2 screen', () => {
       if (process.env.V2_SHOTS) await page.screenshot({ path: `${process.env.V2_SHOTS}/${info.project.name}-full.png` });
       await transport.getByRole('button', { name: app.t('Stop the song for everyone') }).click();
       // Leaving Full screen (the system bars) keeps Live's own full-screen layout.
-      await page.getByRole('button', { name: app.t('Options'), exact: true }).first().click();
+      await liveOptions(app).click();
       await page.getByRole('dialog', { name: app.t('Options') }).getByRole('switch', { name: new RegExp('^' + app.t('Full screen')) }).click();
       await page.getByRole('dialog', { name: app.t('Options') }).getByRole('button', { name: app.t('Close') }).click();
       await expect(page.locator('html')).toHaveAttribute('data-bw-stage-full', '');
@@ -300,7 +307,7 @@ test.describe('Live v2 screen', () => {
     }
 
     // Exit live (Options): back on the same event page, panes and chrome as they were.
-    await page.getByRole('button', { name: app.t('Options'), exact: true }).first().click();
+    await liveOptions(app).click();
     await page.getByRole('dialog', { name: app.t('Options') }).getByRole('button', { name: app.t('Exit live') }).click();
     await expect(page.locator('[data-bw-stage]')).toHaveCount(0);
     await expect(page.locator('html')).not.toHaveAttribute('data-bw-stage-full', /.*/);

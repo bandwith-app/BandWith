@@ -827,7 +827,7 @@ const basics: AreaText = {
             "En tu calendario, añade un calendario desde una URL (suscripción) y pega el enlace.",
           ],
         },
-        { type: "p", text: "Solo un evento: abre el concierto o el ensayo y toca **Añadir al calendario** debajo de los horarios (Calendario de Apple, Outlook) o **Google Calendar**. Así añades una copia: usa **Sincronizar calendario** si quieres que los cambios lleguen solos." },
+        { type: "p", text: "Solo un evento: abre el concierto o el ensayo, toca **Opciones** (el botón … de arriba) y luego **Añadir al calendario**: **Añadir al calendario** (Calendario de Apple, Outlook) o **Google Calendar**. Así añades una copia: usa **Sincronizar calendario** si quieres que los cambios lleguen solos." },
         {
           type: "list",
           title: "Qué muestra el calendario",

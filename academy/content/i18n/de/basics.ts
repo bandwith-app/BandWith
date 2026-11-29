@@ -832,7 +832,7 @@ const basics: AreaText = {
             "Füge in deinem Kalender einen Kalender per URL (Abonnement) hinzu und füge den Link ein.",
           ],
         },
-        { type: "p", text: "Nur ein Termin: Öffne den Gig oder die Probe und tippe unter den Zeiten auf **Zum Kalender hinzufügen** (Apple Kalender, Outlook) oder **Google Kalender**. Das fügt eine Kopie hinzu: Nutze **Kalender-Sync**, wenn Änderungen nachkommen sollen." },
+        { type: "p", text: "Nur ein Termin: Öffne den Gig oder die Probe, tippe auf **Optionen** (den …-Button oben) und dann auf **Zum Kalender hinzufügen**: **Zum Kalender hinzufügen** (Apple Kalender, Outlook) oder **Google Kalender**. Das fügt eine Kopie hinzu: Nutze **Kalender-Sync**, wenn Änderungen nachkommen sollen." },
         {
           type: "list",
           title: "Was der Kalender zeigt",

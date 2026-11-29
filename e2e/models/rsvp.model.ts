@@ -6,7 +6,7 @@ import { defineLifecycle } from './lifecycle.ts';
  * From the code:
  * - Gigs: a pending invite shows "Your RSVP · Are you in?" with ACCEPT /
  *   DECLINE (EventDetail.tsx showRsvpCard). Once going, the member gets
- *   DROP OUT → "Drop out?" Confirm drop / CANCEL (EventDetail.tsx, member view).
+ *   Options → Drop out of this gig → "Drop out?" Confirm drop / Cancel (EventDetail.tsx, U2.2 part 2).
  * - Rehearsals: RsvpChoiceCard, always shown to invited members, GOING /
  *   CAN'T; answered, it shrinks to "Going" + Change (RsvpChoiceCard.tsx).
  * - An answer saved as "maybe" by an older version asks for GOING / CAN'T:
@@ -47,12 +47,12 @@ export const rsvpGig = defineLifecycle({
       on: { REOPEN: 'goingOpen' },
     },
     goingOpen: {
-      see: 'No ACCEPT / GOING any more: DROP OUT and EVENT CHAT.',
+      see: 'No ACCEPT / GOING any more: EVENT CHAT, and Drop out in Options.',
       source: 'EventDetail.tsx member view (accepted gig)',
       on: { DROP_OUT: 'dropPrompt' },
     },
     dropPrompt: {
-      see: '"Drop out?" with Confirm drop and CANCEL.',
+      see: '"Drop out?" with Confirm drop and Cancel.',
       on: { CONFIRM_DROP: 'out', KEEP: 'goingOpen' },
     },
     out: {
@@ -74,9 +74,9 @@ export const rsvpGig = defineLifecycle({
     GOING: { do: 'Tap GOING.' },
     CANT: { do: 'Tap CAN\'T.' },
     REOPEN: { do: 'Open the gig again from the calendar.' },
-    DROP_OUT: { do: 'Tap DROP OUT.' },
+    DROP_OUT: { do: 'Options → Drop out of this gig.' },
     CONFIRM_DROP: { do: 'Tap Confirm drop.' },
-    KEEP: { do: 'Tap CANCEL next to "Drop out?".' },
+    KEEP: { do: 'Tap Cancel on "Drop out?".' },
   },
   wide: [],
   knownBugs: [],

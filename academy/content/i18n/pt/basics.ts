@@ -832,7 +832,7 @@ const basics: AreaText = {
             "No seu calendário, adicione um calendário por URL (assinatura) e cole o link.",
           ],
         },
-        { type: "p", text: "Só um evento: abra o show ou o ensaio e toque em **Adicionar ao calendário** abaixo dos horários (Calendário Apple, Outlook) ou em **Google Agenda**. Isso adiciona uma cópia: use **Sincronizar calendário** se quiser que as mudanças cheguem sozinhas." },
+        { type: "p", text: "Só um evento: abra o show ou o ensaio, toque em **Opções** (o botão … no alto) e depois em **Adicionar ao calendário**: **Adicionar ao calendário** (Calendário Apple, Outlook) ou **Google Agenda**. Isso adiciona uma cópia: use **Sincronizar calendário** se quiser que as mudanças cheguem sozinhas." },
         {
           type: "list",
           title: "O que o calendário mostra",

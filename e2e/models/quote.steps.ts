@@ -1,6 +1,6 @@
 import { expect } from '../fixtures';
 import type { App } from '../fixtures';
-import { escapeRe, eventDetail, openEvent, SEED } from '../support/flows';
+import { escapeRe, eventDetail, eventOption, eventOptionRows, openEvent, SEED } from '../support/flows';
 import { quote } from './quote.model.ts';
 import { stepsFor, type Ctx } from './steps.ts';
 
@@ -85,7 +85,7 @@ export const quoteSteps = stepsFor(quote, {
       const { app } = c;
       await expect(eventDetail(app)).toBeVisible();
       await expect(eventDetail(app).getByRole('heading', { name: new RegExp(escapeRe(EVENT), 'i') }).first()).toBeVisible();
-      await expect(eventDetail(app).getByRole('button', { name: app.t('REVERT TO QUOTE') })).toBeVisible();
+      expect(await eventOptionRows(app), 'Options has Revert to quote').toContain('revert');
       const ev = await dbEvent(app, EVENT);
       expect(ev?.status).toBe('confirmed');
       expect((await dbQuote(app)).converted_to_event_id).toBe(ev?.id);
@@ -96,15 +96,16 @@ export const quoteSteps = stepsFor(quote, {
       await app.check('rider & stage of the new gig');
     },
     revertPrompt: async ({ app }) => {
-      const g = app.page.getByRole('group', { name: app.t('Revert to quote?') });
+      const g = app.page.getByRole('dialog', { name: app.t('Revert to quote?') });
       await expect(g).toBeVisible();
       await expect(g.getByRole('button', { name: app.t('Revert to quote'), exact: true })).toBeVisible();
-      await expect(g.getByRole('button', { name: app.t('Keep the gig'), exact: true })).toBeVisible();
+      // The sheet's X and its Cancel both say Keep the gig.
+      await expect(g.getByRole('button', { name: app.t('Keep the gig'), exact: true }).last()).toBeVisible();
     },
     quoteAgain: async (c) => {
       const { app } = c;
       await expect(eventDetail(app).getByRole('button', { name: app.t('CONFIRM AS GIG') })).toBeVisible();
-      await expect(eventDetail(app).getByRole('button', { name: app.t('REVERT TO QUOTE') })).toHaveCount(0);
+      expect(await eventOptionRows(app), 'no Revert to quote').not.toContain('revert');
       await expect.poll(async () => (await dbEvent(app, EVENT))?.status).toBe('tentative');
       await expect.poll(async () => (await dbQuote(app)).status).toBe('sent');
       await app.check('back to a quote');
@@ -113,7 +114,7 @@ export const quoteSteps = stepsFor(quote, {
       const { app } = c;
       c.data.title = JAZZ;
       await expect(eventDetail(app).getByRole('button', { name: app.t('CONFIRM AS GIG') })).toBeVisible();
-      await expect(eventDetail(app).getByRole('button', { name: app.t('REVERT TO QUOTE') })).toHaveCount(0);
+      expect(await eventOptionRows(app), 'no Revert to quote').not.toContain('revert');
       await app.check('tentative gig (quote)');
     },
     confirmed: async (c) => {
@@ -127,7 +128,7 @@ export const quoteSteps = stepsFor(quote, {
     },
     noRevert: async ({ app }) => {
       await expect(eventDetail(app)).toBeVisible();
-      await expect(eventDetail(app).getByRole('button', { name: app.t('REVERT TO QUOTE') })).toHaveCount(0);
+      expect(await eventOptionRows(app), 'no Revert to quote').not.toContain('revert');
       await app.check('no revert to quote');
     },
   },
@@ -171,10 +172,14 @@ export const quoteSteps = stepsFor(quote, {
       else await eventDetail(app).getByRole('button', { name: new RegExp(`^${escapeRe(app.t('OPEN'))}: ${escapeRe(app.t('RIDER & STAGE'))}`, 'i') }).click();
       await app.settle();
     },
-    REVERT: ({ app }) => eventDetail(app).getByRole('button', { name: app.t('REVERT TO QUOTE') }).click(),
-    KEEP_GIG: ({ app }) => app.page.getByRole('button', { name: app.t('Keep the gig'), exact: true }).click(),
+    REVERT: ({ app }) => eventOption(app, 'Revert to quote'),
+    KEEP_GIG: async ({ app }) => {
+      const g = app.page.getByRole('dialog', { name: app.t('Revert to quote?') });
+      await g.getByRole('button', { name: app.t('Keep the gig'), exact: true }).last().click();
+      await expect(g).toBeHidden();
+    },
     CONFIRM_REVERT: async ({ app }) => {
-      await app.page.getByRole('group', { name: app.t('Revert to quote?') }).getByRole('button', { name: app.t('Revert to quote'), exact: true }).click();
+      await app.page.getByRole('dialog', { name: app.t('Revert to quote?') }).getByRole('button', { name: app.t('Revert to quote'), exact: true }).click();
       await app.settle();
     },
     CONFIRM_AS_GIG: async ({ app }) => {

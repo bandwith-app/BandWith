@@ -23,6 +23,7 @@ import {
   XCircle,
   ListChecks,
   Wallet,
+  CalendarPlus,
 } from '@/app/components/icons';
 import { springs } from '@/styles/motion';
 import { EventData } from './EventCard';
@@ -35,6 +36,7 @@ import { useRailAction, useRailOwnsChrome } from '@/lib/railActions';
 import { DotText } from '@/app/components/bw';
 import { IconButton, NavBackButton, Tag, BwSheet } from '@/app/components/bw/Screen';
 import { PillButton, Selector } from '@/app/components/bw/Form';
+import { ActionSheet, ConfirmSheet, OptionsButton, OptionsSheet, type SheetAction } from '@/app/components/bw/Sheets';
 import { AddToCalendar } from '@/app/components/calendar/AddToCalendar';
 import { haptic } from '@/lib/haptics';
 import { useT, dateName, intlLocale, getLocale } from '@/lib/i18n';
@@ -223,26 +225,25 @@ const getEventType = (status?: string): EventCategory => {
   return 'draft';
 };
 
+/** The phone jump row's sections (the tablet's gig workspace tabs). */
+type JumpKey = 'overview' | 'setlist' | 'rider' | 'money';
+
 const THEME = {
   rehearsal: {
     accentColor: 'var(--accent-rehearsal)',
     accentFg: 'var(--accent-rehearsal-fg)',
-    deleteLabel: 'DELETE THIS REHEARSAL',
   },
   gig: {
     accentColor: 'var(--accent-gig)',
     accentFg: 'var(--accent-gig-fg)',
-    deleteLabel: 'DELETE THIS GIG',
   },
   quote: {
     accentColor: 'var(--accent-quote)',
     accentFg: 'var(--accent-quote-fg)',
-    deleteLabel: 'DELETE THIS QUOTE',
   },
   draft: {
     accentColor: 'var(--muted-fg)',
     accentFg: 'var(--bg)',
-    deleteLabel: 'DELETE THIS DRAFT',
   },
 };
 
@@ -380,7 +381,6 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   useCurrency(); // re-render money labels when the band currency changes
   const railChrome = useRailOwnsChrome();
   const { selectedBand, bands } = useBand();
-  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   // Counts the times this detail was closed. ACCEPT / DECLINE close it at
   // once and then wait for the background sync: by then the user may have
@@ -399,8 +399,10 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   const [deputyRequests, setDeputyRequests] = useState<DeputyRequest[]>([]);
   const [copiedAddress, setCopiedAddress] = useState(false);
   const [isShareQuoteOpen, setIsShareQuoteOpen] = useState(false);
+  // The page's one Options sheet (U2.2 part 2), what it asks before acting, and Add to calendar.
   const [optionsOpen, setOptionsOpen] = useState(false);
-  const [confirmDrop, setConfirmDrop] = useState(false);
+  const [ask, setAsk] = useState<null | 'delete' | 'revert' | 'drop'>(null);
+  const [calendarOpen, setCalendarOpen] = useState(false);
   const [isStageOpen, setIsStageOpen] = useState(false);
   // Stage mode's song view (lyrics / chords), shared by Book and Laptop pose.
   const [stageSongOpen, setStageSongOpen] = useState(false);
@@ -675,12 +677,43 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   // pinned at the top instead, like Rider & stage's, so Back is always in
   // reach (coming back from Rider & stage lands mid-page).
   const [topBarPinned, setTopBarPinned] = useState(false);
+  // Phones: the pinned bar's jump row (Overview · Setlist · Rider & stage ·
+  // Money) scrolls to these sections and follows the one on screen.
+  const jumpRefs = React.useRef<Partial<Record<JumpKey, HTMLElement | null>>>({});
+  const pinnedRef = React.useRef<HTMLDivElement>(null);
+  const [jumpAt, setJumpAt] = useState<JumpKey>('overview');
   const handleScroll = React.useCallback(() => {
     const bottom = heroRef.current?.getBoundingClientRect().bottom ?? 0;
     const barHeight = scrimRef.current?.offsetHeight || 24;
     setHeroUnderBar(bottom > barHeight);
-    setTopBarPinned((heroRef.current?.parentElement?.scrollTop ?? 0) > 2);
+    const scroller = heroRef.current?.parentElement;
+    setTopBarPinned((scroller?.scrollTop ?? 0) > 2);
+    if (scroller) {
+      const line = scroller.getBoundingClientRect().top + (pinnedRef.current?.offsetHeight ?? 0) + 24;
+      let at: JumpKey = 'overview';
+      let best = -Infinity;
+      for (const [key, el] of Object.entries(jumpRefs.current) as [JumpKey, HTMLElement | null][]) {
+        const top = el?.getBoundingClientRect().top;
+        if (top != null && top <= line && top > best) {
+          best = top;
+          at = key;
+        }
+      }
+      setJumpAt(at);
+    }
   }, []);
+  const jumpTo = (key: JumpKey) => {
+    const scroller = heroRef.current?.parentElement;
+    if (!scroller) return;
+    haptic.tap();
+    const behavior: ScrollBehavior = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
+    const el = key === 'overview' ? null : jumpRefs.current[key];
+    if (key !== 'overview' && !el) return;
+    const top = el
+      ? el.getBoundingClientRect().top - scroller.getBoundingClientRect().top + scroller.scrollTop - (pinnedRef.current?.offsetHeight ?? 0) - 8
+      : 0;
+    scroller.scrollTo?.({ top: Math.max(0, top), behavior });
+  };
   useEffect(() => {
     if (!heroUnderBar) return;
     return setStatusBarTone(toneForForeground(heroFg));
@@ -945,32 +978,70 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     },
   );
 
-  // iPhone Duo: the "…" menu (member rehearsal options) joins the rail's Side
-  // Actions like every other header action, instead of sitting by the camera.
-  // canRespond false: the member's own answer has not loaded yet.
-  const optionsMenuAvailable =
-    isRehearsal && !isAdmin && !isPersonalGig && !isPast && !!onDecline && userResponse !== 'declined' && canRespond !== false;
-  const optionsInRail = useRailAction(
-    optionsMenuAvailable
-      ? () => {
-          haptic.tap();
-          setConfirmDrop(false);
-          setOptionsOpen(true);
-        }
-      : undefined,
-    { label: t('More options'), icon: <MoreHorizontal />, pane: true },
-  );
-
-  // iPhone Duo: the hero's edit button joins the rail's Side Actions too.
-  const editInRail = useRailAction(canEditOverview ? () => openEdit('event') : undefined, {
-    label: t('Edit title, date & times'),
-    icon: <Pencil />,
+  // ─── OPTIONS ("…", U2.2 part 2): everything secondary, for every role ───
+  // A date deleted from its series, opened from the "Rehearsal cancelled"
+  // push: shown as cancelled, with no RSVP or calendar (Claude #297 r5 minor 6).
+  const cancelledDate = isRehearsal && !!event.is_recurring && isSkippedOccurrence(event, event.date);
+  // "Add to calendar": a saved event with a date, that the user is part of.
+  const calendarDate =
+    !cancelledDate && !isQuote && !isPast && !!event.eventId && /^[0-9a-f-]{36}$/i.test(event.eventId) && (isPersonalGig || userResponse !== 'declined')
+      ? occurrenceDate(event.date)
+      : null;
+  // Back to a quote: band gigs only (a rehearsal or a personal gig never was one).
+  const canRevertToQuote = !!onRevertQuote && !isRehearsal && !isPersonalGig;
+  // Who runs the event: its admins, or the owner of a personal gig (past: admins).
+  const canManage = isPast ? isAdmin : isAdmin || isPersonalGig;
+  // Members drop out of what they said yes to (a pending gig invite is
+  // answered in the bar at the bottom). canRespond false: their own answer
+  // has not loaded yet.
+  const canDropOut =
+    !isAdmin && !isPersonalGig && !isPast && !!onDecline && userResponse !== 'declined' && canRespond !== false &&
+    (isRehearsal || !(isPending && !!onAccept));
+  const deleteRowLabel = isPast
+    ? t('Remove from archive')
+    : isPersonalGig || eventType === 'gig'
+      ? t('Delete this gig')
+      : eventType === 'rehearsal'
+        ? t('Delete this rehearsal')
+        : eventType === 'quote'
+          ? t('Delete this quote')
+          : t('Delete this draft');
+  const optionActions: SheetAction[] = [];
+  if (canManage && canEditOverview) {
+    optionActions.push({ key: 'edit', label: t('Edit title, date & times'), icon: <Pencil />, onSelect: () => openEdit('event') });
+  } else if (canManage && onEdit) {
+    optionActions.push({ key: 'edit', label: isQuote ? t('Edit quote') : t('Edit'), icon: <Pencil />, onSelect: onEdit });
+  }
+  if (calendarDate) {
+    optionActions.push({ key: 'calendar', label: t('Add to calendar'), icon: <CalendarPlus />, more: true, onSelect: () => setCalendarOpen(true) });
+  }
+  if (isAdmin && !isPast && !isQuote && canRevertToQuote) {
+    optionActions.push({ key: 'revert', label: t('Revert to quote'), icon: <RotateCcw />, onSelect: () => setAsk('revert') });
+  }
+  if (canDropOut) {
+    optionActions.push({
+      key: 'drop',
+      label: isRehearsal ? t('Drop out of this rehearsal') : t('Drop out of this gig'),
+      icon: <LogOut />,
+      danger: true,
+      onSelect: () => setAsk('drop'),
+    });
+  }
+  if (canManage && onDelete) {
+    optionActions.push({ key: 'delete', label: deleteRowLabel, icon: <Trash2 />, danger: true, onSelect: () => setAsk('delete') });
+  }
+  const openOptions = () => {
+    haptic.tap();
+    setOptionsOpen(true);
+  };
+  // iPhone Duo: Options joins the rail's Side Actions like every other
+  // header action, instead of sitting by the camera.
+  const optionsInRail = useRailAction(optionActions.length > 0 ? openOptions : undefined, {
+    label: t('Options'),
+    icon: <MoreHorizontal />,
     pane: true,
   });
 
-  // Reverting a gig to a quote asks first. Declared before the early return
-  // below: every hook must run on every render.
-  const [showRevertConfirm, setShowRevertConfirm] = useState(false);
   // "Restore" in progress on a deleted date (Claude #297 r5 minor 5).
   const [restoringDate, setRestoringDate] = useState<string | null>(null);
 
@@ -979,12 +1050,6 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   }
 
   // Display labels for the event kind (eventType stays the logic value).
-  const deleteLabels: Record<EventCategory, string> = {
-    rehearsal: t('DELETE THIS REHEARSAL'),
-    gig: t('DELETE THIS GIG'),
-    quote: t('DELETE THIS QUOTE'),
-    draft: t('DELETE THIS DRAFT'),
-  };
   const typeLabels: Record<EventCategory, string> = {
     rehearsal: t('REHEARSAL'),
     gig: t('GIG'),
@@ -1004,11 +1069,10 @@ export const EventDetail: React.FC<EventDetailProps> = ({
         ...baseTheme,
         accentColor: 'var(--accent-past)',
         accentFg: 'var(--accent-past-fg)',
-        deleteLabel: deleteLabels[eventType],
       }
     : isPersonalGig
-      ? { ...baseTheme, accentColor: 'var(--accent-personal)', accentFg: 'var(--accent-personal-fg)', deleteLabel: t('DELETE THIS GIG') }
-      : { ...baseTheme, deleteLabel: deleteLabels[eventType] };
+      ? { ...baseTheme, accentColor: 'var(--accent-personal)', accentFg: 'var(--accent-personal-fg)' }
+      : baseTheme;
 
   const memberCount = resolvedMembers.length;
 
@@ -1025,13 +1089,11 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     }
   };
 
-  // Back to a quote: band gigs only (a rehearsal or a personal gig never was one).
-  const canRevertToQuote = !!onRevertQuote && !isRehearsal && !isPersonalGig;
   // Reverting takes the gig off the lineup's calendars: it asks first.
   const handleRevertQuote = async () => {
     if (isReverting || !onRevertQuote || !canRevertToQuote) return;
     haptic.tap();
-    setShowRevertConfirm(false);
+    setAsk(null);
     setIsReverting(true);
     try {
       await onRevertQuote(event);
@@ -1099,9 +1161,6 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   const fullLocationQuery = [venueName !== 'TBD' ? venueName : '', venueAddress, venueCityPart].filter(Boolean).join(', ');
   const venueShown = venueName === 'TBD' ? t('TBD') : venueName;
 
-  // A date deleted from its series, opened from the "Rehearsal cancelled"
-  // push: shown as cancelled, with no RSVP or calendar (Claude #297 r5 minor 6).
-  const cancelledDate = isRehearsal && !!event.is_recurring && isSkippedOccurrence(event, event.date);
   // The series' other deleted dates still to come, for admins to restore (minor 5).
   const todayYmd = (() => {
     const n = new Date();
@@ -1122,12 +1181,6 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   };
   const longDate = (day: string) =>
     parseLocalDate(day).toLocaleDateString(intlLocale(), { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
-
-  // "Add to calendar": a saved event with a date, that the user is part of.
-  const calendarDate =
-    !cancelledDate && !isQuote && !isPast && !!event.eventId && /^[0-9a-f-]{36}$/i.test(event.eventId) && (isPersonalGig || userResponse !== 'declined')
-      ? occurrenceDate(event.date)
-      : null;
 
   const handleOpenMaps = () => {
     if (!hasValidLocation) return;
@@ -1407,9 +1460,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     answerByDate && answerByDays != null && answerByDays >= 0
       ? t('Answer by {date} so the admin can confirm the room.', { date: formatDayShort(answerByDate) })
       : undefined;
-  // Members drop out of a rehearsal from the "…" menu.
+  // Members of a rehearsal: one chat button (Drop out is in Options).
   const memberRehearsal = isRehearsal && !isAdmin && !isPersonalGig;
-  const showOptionsMenu = memberRehearsal && !isPast && !!onDecline && userResponse !== 'declined' && canRespond !== false;
 
   // ─── Rehearsal studio cost ───
   const roomLabel = shortPlace(event.venueName || event.location) || '';
@@ -1453,60 +1505,6 @@ export const EventDetail: React.FC<EventDetailProps> = ({
 
   // A repeating rehearsal: this date only, or the whole series (audit 05 #4).
   const repeatingRehearsal = isRehearsal && !!event.is_recurring && !!event.recurrence_rule;
-  const renderDeleteConfirm = (onCancel: () => void) => repeatingRehearsal ? (
-    <div className="flex flex-col gap-3 w-full" role="group" aria-label={t('Delete which dates?')}>
-      <p className="bw-body-sm text-muted-foreground">
-        {t('This rehearsal repeats. Delete only this date, or every date with its notes?')}
-      </p>
-      <div className="flex flex-wrap items-center gap-3">
-        {!cancelledDate && (
-          <PillButton
-            size="sm"
-            fullWidth={false}
-            className="bg-destructive-solid text-white"
-            onClick={() => {
-              onDelete?.('date');
-              setShowDeleteConfirm(false);
-            }}
-          >
-            {t('Delete this date')}
-          </PillButton>
-        )}
-        <PillButton
-          size="sm"
-          fullWidth={false}
-          variant="outline"
-          className="text-destructive-solid"
-          onClick={() => {
-            onDelete?.('series');
-            setShowDeleteConfirm(false);
-          }}
-        >
-          {t('Delete the whole series')}
-        </PillButton>
-        <button onClick={onCancel} className={LINK_CLASS}>
-          {t('CANCEL')}
-        </button>
-      </div>
-    </div>
-  ) : (
-    <div className="flex items-center gap-3">
-      <PillButton
-        size="sm"
-        fullWidth={false}
-        className="bg-destructive-solid text-white"
-        onClick={() => {
-          onDelete?.();
-          setShowDeleteConfirm(false);
-        }}
-      >
-        {t('Confirm delete')}
-      </PillButton>
-      <button onClick={onCancel} className={LINK_CLASS}>
-        {t('CANCEL')}
-      </button>
-    </div>
-  );
 
   const chip = (label: React.ReactNode, style: React.CSSProperties, key?: React.Key, extra?: string) => (
     <span
@@ -1575,15 +1573,6 @@ export const EventDetail: React.FC<EventDetailProps> = ({
         size="sm"
         className="ml-auto"
       />
-      {canEditOverview && !editInRail && (
-        <IconButton
-          label={t('Edit title, date & times')}
-          icon={<Pencil />}
-          variant="event"
-          size="sm"
-          onClick={() => openEdit('event')}
-        />
-      )}
       {/* On the day the Stage entry is the bottom primary instead (U2.2). */}
       {canStage && !stageInRail && primary?.kind !== 'live' && (
         <button
@@ -1600,23 +1589,23 @@ export const EventDetail: React.FC<EventDetailProps> = ({
           <Play className="w-6 h-6" />
         </button>
       )}
-      {showOptionsMenu && !optionsInRail && (
-        <IconButton
-          label={t('More options')}
-          icon={<MoreHorizontal />}
-          variant="event"
-          size="sm"
-          onClick={() => {
-            haptic.tap();
-            setConfirmDrop(false);
-            setOptionsOpen(true);
-          }}
-        />
-      )}
+      {/* Edit, calendar, revert, delete / drop out: one Options sheet (U2.2). */}
+      {optionActions.length > 0 && !optionsInRail && <OptionsButton variant="event" size="sm" onClick={openOptions} />}
     </>
   );
   // Pinned while the page is scrolled; the iPhone Duo has these in its rail.
   const pinnedBar = topBarPinned && !railChrome;
+  // Phones (tablets have these as tabs): jump to a section of a band gig.
+  const jumpTargets: { key: JumpKey; label: string }[] =
+    !tab && !isPersonalGig && !isQuote && !isRehearsal
+      ? [
+          { key: 'overview', label: t('OVERVIEW') },
+          { key: 'setlist', label: t('SETLIST') },
+          ...(showRiderStage ? [{ key: 'rider' as const, label: t('RIDER & STAGE') }] : []),
+          // The band's money: admins only (members see their own fee in the overview).
+          ...(isAdmin ? [{ key: 'money' as const, label: t('MONEY') }] : []),
+        ]
+      : [];
 
   return (
     <>
@@ -1649,6 +1638,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
         />
         {pinnedBar && (
           <div
+            ref={pinnedRef}
             className={cn(
               'bw-ed-pinned @container absolute inset-x-0 top-0 z-20',
               !heroUnderBar && 'bg-background text-foreground',
@@ -1664,6 +1654,29 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                 {!heroUnderBar && <p className="bw-label-md flex-1 min-w-0 truncate">{event.title}</p>}
                 {topBarActions}
               </div>
+              {jumpTargets.length > 0 && (
+                <nav aria-label={t('Gig workspace')} className="flex items-center gap-0.5 -mx-1 overflow-x-auto [scrollbar-width:none]">
+                  {jumpTargets.map(({ key, label }) => (
+                    <button
+                      key={key}
+                      type="button"
+                      aria-current={jumpAt === key ? 'location' : undefined}
+                      onClick={() => jumpTo(key)}
+                      className="h-11 px-0.5 shrink-0 flex items-center cursor-pointer group"
+                    >
+                      <span
+                        className={cn(
+                          'h-8 px-3 rounded-full bw-label-xs flex items-center transition-colors whitespace-nowrap',
+                          jumpAt === key ? 'opacity-100' : 'opacity-70 group-active:opacity-100',
+                        )}
+                        style={jumpAt === key ? { background: 'color-mix(in srgb, currentColor 14%, transparent)' } : undefined}
+                      >
+                        {label}
+                      </span>
+                    </button>
+                  ))}
+                </nav>
+              )}
             </div>
           </div>
         )}
@@ -1865,26 +1878,6 @@ export const EventDetail: React.FC<EventDetailProps> = ({
               {/* ─── TIME TILES ─── */}
               {timeTiles && <div className={cn('bw-ed-times-sheet', spanAll)}>{timeTiles}</div>}
 
-              {/* ─── ADD TO CALENDAR (not for quotes, past or declined events) ─── */}
-              {calendarDate && (
-                <AddToCalendar
-                  className={spanAll}
-                  event={{
-                    eventId: event.eventId as string,
-                    title: event.title,
-                    bandName: isPersonalGig ? null : event.band_name,
-                    rehearsal: isRehearsal,
-                    date: calendarDate,
-                    loadIn: event.loadInTime,
-                    soundcheck: event.soundcheckTime,
-                    start: event.timeSet === false ? null : event.time,
-                    end: event.endTime,
-                    venue: hasValidLocation ? venueName : null,
-                    city: event.venueCity,
-                    address: venueAddress,
-                  }}
-                />
-              )}
 
               {/* ─── iPad: gig workspace tabs ─── */}
               {tab && (
@@ -2094,7 +2087,12 @@ export const EventDetail: React.FC<EventDetailProps> = ({
 
               {/* ─── FEE (band gig / draft) ─── */}
               {inOverview && !isRehearsal && !isPersonalGig && !isQuote && (
-                <section className="dark bg-sheet text-sheet-foreground rounded-[16px] p-5 flex flex-col gap-4">
+                <section
+                  ref={(el) => {
+                    jumpRefs.current.money = isAdmin ? el : null;
+                  }}
+                  className="dark bg-sheet text-sheet-foreground rounded-[16px] p-5 flex flex-col gap-4"
+                >
                   <div className="flex items-start justify-between gap-3">
                     <div className="flex flex-col gap-1 min-w-0">
                       <span className="bw-label-sm">{feeCardLabel}</span>
@@ -2211,7 +2209,12 @@ export const EventDetail: React.FC<EventDetailProps> = ({
 
               {/* ─── RIDER & STAGE (band gig; its own tab on tablets) ─── */}
               {!tab && showRiderStage && (
-                <section className="flex flex-col gap-6">
+                <section
+                  ref={(el) => {
+                    jumpRefs.current.rider = el;
+                  }}
+                  className="flex flex-col gap-6"
+                >
                   <SectionTitle title={t('RIDER & STAGE')} actionLabel={t('OPEN')} onAction={() => setRiderOpen(true)} />
                   <RiderStageCard
                     rider={riderStage.rider}
@@ -2254,7 +2257,12 @@ export const EventDetail: React.FC<EventDetailProps> = ({
 
               {/* ─── SETLIST (gig / draft; its own tab on tablets) ─── */}
               {!tab && !isPersonalGig && !isQuote && !isRehearsal && (
-                <section className="flex flex-col gap-6">
+                <section
+                  ref={(el) => {
+                    jumpRefs.current.setlist = el;
+                  }}
+                  className="flex flex-col gap-6"
+                >
                   <SectionTitle
                     title={t('SETLIST')}
                     actionLabel={
@@ -2539,212 +2547,53 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                 </section>
               )}
 
-              {/* ─── ACTIONS ─── */}
-              <section className={cn('flex flex-col items-center gap-4', spanAll)}>
-                {isPast ? (
-                  <>
-                    <div
-                      className={cn(
-                        'grid gap-3 w-full',
-                        isAdmin || userResponse === 'accepted' ? 'grid-cols-2' : 'grid-cols-1'
-                      )}
-                    >
-                      <PillButton variant="outline" size="lg" onClick={() => setActiveSheet('setlist')}>
-                        <Music className="w-4 h-4" />
-                        {t('VIEW SETLIST')}
-                      </PillButton>
-                      {(isAdmin || userResponse === 'accepted') && (
-                        <PillButton variant="dark" size="lg" onClick={onChat}>
-                          <MessageSquare className="w-4 h-4" />
-                          {chatLabel}
-                        </PillButton>
-                      )}
-                    </div>
-                    {isAdmin &&
-                      (showDeleteConfirm ? (
-                        renderDeleteConfirm(() => setShowDeleteConfirm(false))
-                      ) : (
-                        <div className="flex items-center gap-5">
-                          {/* Gigs and rehearsals are edited on their cards above. */}
-                          {!canEditOverview && (
-                            <button onClick={onEdit} className={LINK_CLASS}>
-                              <Pencil className="w-3.5 h-3.5" />
-                              {t('EDIT DETAILS')}
-                            </button>
-                          )}
-                          <button
-                            onClick={() => setShowDeleteConfirm(true)}
-                            className={cn(LINK_CLASS, 'text-destructive-solid hover:text-destructive-solid')}
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                            {t('REMOVE FROM ARCHIVE')}
-                          </button>
-                        </div>
-                      ))}
-                  </>
-                ) : isPersonalGig ? (
-                  <>
-                    <PillButton variant="outline" size="lg" onClick={onEdit}>
-                      <Pencil className="w-4 h-4" />
-                      {t('EDIT')}
-                    </PillButton>
-                    {showDeleteConfirm ? (
-                      renderDeleteConfirm(() => setShowDeleteConfirm(false))
-                    ) : (
-                      <button
-                        onClick={() => setShowDeleteConfirm(true)}
-                        aria-label={theme.deleteLabel}
-                        className={cn(LINK_CLASS, 'text-destructive-solid hover:text-destructive-solid')}
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                        {t('DELETE')}
-                      </button>
+              {/* ─── ACTIONS (edit, calendar, revert, delete, drop out: in Options) ─── */}
+              {isPast ? (
+                <section className={cn('flex flex-col items-center gap-4', spanAll)}>
+                  <div
+                    className={cn(
+                      'grid gap-3 w-full',
+                      isAdmin || userResponse === 'accepted' ? 'grid-cols-2' : 'grid-cols-1'
                     )}
-                  </>
-                ) : showRsvpCard && !(isAdmin && isQuote) ? null : isAdmin ? (
-                  isQuote ? (
-                    <>
-                      <div className="grid grid-cols-2 gap-3 w-full">
-                        <PillButton
-                          variant="outline"
-                          size="lg"
-                          onClick={() => {
-                            if (onShareQuote) onShareQuote(event);
-                            else setIsShareQuoteOpen(true);
-                          }}
-                        >
-                          <Share2 className="w-4 h-4" />
-                          {t('SHARE QUOTE')}
-                        </PillButton>
-                        <PillButton variant="primary" size="lg" onClick={handleConfirmQuote} disabled={isConfirming}>
-                          <Check className="w-4 h-4" />
-                          {isConfirming ? '...' : t('CONFIRM AS GIG')}
-                        </PillButton>
-                      </div>
-                      {showDeleteConfirm ? (
-                        renderDeleteConfirm(() => setShowDeleteConfirm(false))
-                      ) : (
-                        <div className="flex items-center gap-5">
-                          <button onClick={onEdit} className={LINK_CLASS}>
-                            <Pencil className="w-3.5 h-3.5" />
-                            {t('EDIT QUOTE')}
-                          </button>
-                          <button
-                            onClick={() => setShowDeleteConfirm(true)}
-                            aria-label={theme.deleteLabel}
-                            className={cn(LINK_CLASS, 'text-destructive-solid hover:text-destructive-solid')}
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                            {t('DELETE')}
-                          </button>
-                        </div>
-                      )}
-                    </>
-                  ) : (
-                    <>
-                      {/* No Edit page for gigs and rehearsals: each card above has its EDIT. */}
-                      <div className={cn('grid gap-3 w-full', canEditOverview ? 'grid-cols-1' : 'grid-cols-2')}>
-                        {!canEditOverview && (
-                          <PillButton variant="outline" size="lg" onClick={onEdit}>
-                            <Pencil className="w-4 h-4" />
-                            {t('EDIT')}
-                          </PillButton>
-                        )}
-                        <PillButton variant="dark" size="lg" onClick={onChat}>
-                          <MessageSquare className="w-4 h-4" />
-                          {chatLabel}
-                        </PillButton>
-                      </div>
-                      {showRevertConfirm ? (
-                        <div className="flex flex-col gap-3 w-full" role="group" aria-label={t('Revert to quote?')}>
-                          <p className="bw-body-sm text-muted-foreground">
-                            {memberCount > 0
-                              ? t(
-                                  "Back to a quote: the gig leaves the musicians' calendars ({count} in the lineup) until you confirm it again. Their answers are kept.",
-                                  { count: memberCount },
-                                )
-                              : t(
-                                  "Back to a quote: the gig leaves the musicians' calendars until you confirm it again. Their answers are kept.",
-                                )}
-                          </p>
-                          <div className="flex items-center gap-3">
-                            <PillButton size="sm" fullWidth={false} onClick={handleRevertQuote} disabled={isReverting}>
-                              <RotateCcw className="w-3.5 h-3.5" />
-                              {t('Revert to quote')}
-                            </PillButton>
-                            <button onClick={() => setShowRevertConfirm(false)} className={LINK_CLASS}>
-                              {t('Keep the gig')}
-                            </button>
-                          </div>
-                        </div>
-                      ) : showDeleteConfirm ? (
-                        renderDeleteConfirm(() => setShowDeleteConfirm(false))
-                      ) : (
-                        <div className="flex items-center gap-5">
-                          {canRevertToQuote && (
-                            <button onClick={() => setShowRevertConfirm(true)} disabled={isReverting} className={LINK_CLASS}>
-                              <RotateCcw className="w-3.5 h-3.5" />
-                              {isReverting ? t('REVERTING...') : t('REVERT TO QUOTE')}
-                            </button>
-                          )}
-                          <button
-                            onClick={() => setShowDeleteConfirm(true)}
-                            aria-label={theme.deleteLabel}
-                            className={cn(LINK_CLASS, 'text-destructive-solid hover:text-destructive-solid')}
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                            {t('DELETE')}
-                          </button>
-                        </div>
-                      )}
-                    </>
-                  )
-                ) : memberRehearsal ? (
-                  /* MEMBER VIEW (rehearsal): one chat button; Drop out lives in the "…" menu */
-                  userResponse === 'accepted' || userResponse === 'maybe' ? (
-                    <PillButton variant="dark" size="lg" onClick={onChat}>
-                      <MessageSquare className="w-4 h-4" />
-                      {chatLabel}
+                  >
+                    <PillButton variant="outline" size="lg" onClick={() => setActiveSheet('setlist')}>
+                      <Music className="w-4 h-4" />
+                      {t('VIEW SETLIST')}
                     </PillButton>
-                  ) : null
-                ) : (
-                  /* MEMBER VIEW (Accepted gig) */
-                  <>
-                    <div className="grid grid-cols-2 gap-3 w-full">
-                      <PillButton
-                        variant="outline"
-                        size="lg"
-                        onClick={() => setShowDeleteConfirm(true)}
-                        // Until the member's own answer has loaded there is nothing to drop out of.
-                        disabled={isSubmitting || canRespond === false}
-                      >
-                        {isSubmitting ? '...' : t('DROP OUT')}
-                      </PillButton>
+                    {(isAdmin || userResponse === 'accepted') && (
                       <PillButton variant="dark" size="lg" onClick={onChat}>
                         <MessageSquare className="w-4 h-4" />
                         {chatLabel}
                       </PillButton>
-                    </div>
-                    {showDeleteConfirm && (
-                      <div className="flex items-center gap-3">
-                        <span className="bw-label-sm text-muted-foreground">{t('Drop out?')}</span>
-                        <PillButton
-                          size="sm"
-                          fullWidth={false}
-                          className="bg-destructive-solid text-white"
-                          onClick={handleDecline}
-                          loading={isSubmitting}
-                        >
-                          {t('Confirm drop')}
-                        </PillButton>
-                        <button onClick={() => setShowDeleteConfirm(false)} className={LINK_CLASS}>
-                          {t('CANCEL')}
-                        </button>
-                      </div>
                     )}
-                  </>
-                )}
-              </section>
+                  </div>
+                </section>
+              ) : isPersonalGig || (showRsvpCard && !(isAdmin && isQuote)) ? null : isAdmin && isQuote ? (
+                <section className={cn('grid grid-cols-2 gap-3 w-full', spanAll)}>
+                  <PillButton
+                    variant="outline"
+                    size="lg"
+                    onClick={() => {
+                      if (onShareQuote) onShareQuote(event);
+                      else setIsShareQuoteOpen(true);
+                    }}
+                  >
+                    <Share2 className="w-4 h-4" />
+                    {t('SHARE QUOTE')}
+                  </PillButton>
+                  <PillButton variant="primary" size="lg" onClick={handleConfirmQuote} disabled={isConfirming}>
+                    <Check className="w-4 h-4" />
+                    {isConfirming ? '...' : t('CONFIRM AS GIG')}
+                  </PillButton>
+                </section>
+              ) : memberRehearsal && !(userResponse === 'accepted' || userResponse === 'maybe') ? null : (
+                <section className={cn('flex flex-col items-center', spanAll)}>
+                  <PillButton variant="dark" size="lg" onClick={onChat}>
+                    <MessageSquare className="w-4 h-4" />
+                    {chatLabel}
+                  </PillButton>
+                </section>
+              )}
             </div>
             {/* ─── ANSWER BAR (an answer still to give: fixed at the bottom) ─── */}
             {showAnswerBar && (
@@ -3144,48 +2993,108 @@ export const EventDetail: React.FC<EventDetailProps> = ({
           </div>
         </BwSheet>
 
-        {/* ═══ "…" OPTIONS (member rehearsal: drop out) ═══ */}
+        {/* ═══ OPTIONS ("…"): every role's secondary actions (U2.2 part 2) ═══ */}
+        <OptionsSheet open={optionsOpen} onClose={() => setOptionsOpen(false)} overline={event.title} zIndex={110} actions={optionActions} />
+
+        {/* Add to calendar: the .ics file and Google Calendar (not for quotes, past or declined events). */}
         <BwSheet
-          open={optionsOpen}
-          onClose={() => setOptionsOpen(false)}
-          closeLabel={t('Close options')}
+          open={calendarOpen && !!calendarDate}
+          onClose={() => setCalendarOpen(false)}
+          closeLabel={t('Close')}
+          tone="light"
           zIndex={110}
           overline={event.title}
-          title={t('Rehearsal options')}
+          title={t('Add to calendar')}
         >
-          <div className="dark flex flex-col gap-3">
-            {confirmDrop ? (
-              <>
-                <p className="bw-body-md">{t('Drop out of this rehearsal? The admin will be notified.')}</p>
-                <div className="grid grid-cols-2 gap-2">
-                  <PillButton variant="outline" size="md" onClick={() => setConfirmDrop(false)} disabled={isSubmitting}>
-                    {t('CANCEL')}
-                  </PillButton>
-                  <PillButton
-                    size="md"
-                    className="bg-destructive-solid text-white"
-                    onClick={async () => {
-                      await handleDecline();
-                      setOptionsOpen(false);
-                    }}
-                    loading={isSubmitting}
-                  >
-                    {t('DROP OUT')}
-                  </PillButton>
-                </div>
-              </>
-            ) : (
-              <button
-                type="button"
-                onClick={() => setConfirmDrop(true)}
-                className="flex items-center gap-3 min-h-14 px-4 rounded-[16px] bg-foreground/[0.08] text-left text-destructive cursor-pointer active:scale-[var(--press-scale,0.97)] transition-transform"
-              >
-                <LogOut className="w-5 h-5 shrink-0" />
-                <span className="bw-label-md">{t('Drop out of this rehearsal')}</span>
-              </button>
-            )}
-          </div>
+          {calendarDate && (
+            <AddToCalendar
+              event={{
+                eventId: event.eventId as string,
+                title: event.title,
+                bandName: isPersonalGig ? null : event.band_name,
+                rehearsal: isRehearsal,
+                date: calendarDate,
+                loadIn: event.loadInTime,
+                soundcheck: event.soundcheckTime,
+                start: event.timeSet === false ? null : event.time,
+                end: event.endTime,
+                venue: hasValidLocation ? venueName : null,
+                city: event.venueCity,
+                address: venueAddress,
+              }}
+            />
+          )}
         </BwSheet>
+
+        {/* Back to a quote: the gig leaves the lineup's calendars, so it asks. */}
+        <ConfirmSheet
+          open={ask === 'revert'}
+          title={t('Revert to quote?')}
+          body={
+            memberCount > 0
+              ? t(
+                  "Back to a quote: the gig leaves the musicians' calendars ({count} in the lineup) until you confirm it again. Their answers are kept.",
+                  { count: memberCount },
+                )
+              : t("Back to a quote: the gig leaves the musicians' calendars until you confirm it again. Their answers are kept.")
+          }
+          confirmLabel={t('Revert to quote')}
+          cancelLabel={t('Keep the gig')}
+          busy={isReverting}
+          onConfirm={() => void handleRevertQuote()}
+          onCancel={() => setAsk(null)}
+          zIndex={120}
+        />
+
+        {/* Drop out: the admin is told. */}
+        <ConfirmSheet
+          open={ask === 'drop'}
+          title={t('Drop out?')}
+          body={t('The admin will be notified.')}
+          confirmLabel={t('Confirm drop')}
+          destructive
+          busy={isSubmitting}
+          onConfirm={async () => {
+            await handleDecline();
+            setAsk(null);
+          }}
+          onCancel={() => setAsk(null)}
+          zIndex={120}
+        />
+
+        {/* Delete: a repeating rehearsal asks which dates (audit 05 #4). */}
+        {repeatingRehearsal ? (
+          <ActionSheet
+            open={ask === 'delete'}
+            onClose={() => setAsk(null)}
+            overline={event.title}
+            title={t('Delete which dates?')}
+            zIndex={120}
+            actions={[
+              ...(cancelledDate
+                ? []
+                : [{ key: 'date', label: t('Delete this date'), icon: <Trash2 />, danger: true, onSelect: () => onDelete?.('date') }]),
+              { key: 'series', label: t('Delete the whole series'), icon: <Trash2 />, danger: true, onSelect: () => onDelete?.('series') },
+            ]}
+          >
+            <p className="bw-body-md text-sheet-foreground/80 mb-4">
+              {t('This rehearsal repeats. Delete only this date, or every date with its notes?')}
+            </p>
+          </ActionSheet>
+        ) : (
+          <ConfirmSheet
+            open={ask === 'delete'}
+            title={t('Delete {name}?', { name: event.title })}
+            confirmLabel={t('Confirm delete')}
+            destructive
+            onConfirm={() => {
+              setAsk(null);
+              onDelete?.();
+            }}
+            onCancel={() => setAsk(null)}
+            zIndex={120}
+          />
+        )}
       </motion.div>
 
       {canFindDeputy && (

@@ -1,5 +1,5 @@
 import { test, expect } from '../fixtures';
-import { openEvent, eventDetail, systemBack, SEED } from '../support/flows';
+import { openEvent, eventDetail, eventOption, openEventOptions, systemBack, SEED } from '../support/flows';
 import {
   EVENT_IDS,
   editSheet,
@@ -23,7 +23,11 @@ test.describe('admin edits a gig from its overview', () => {
 
   test('gigs have no bottom Edit button: every card has its own editor', async ({ app }) => {
     const detail = eventDetail(app);
-    await expect(detail.getByRole('button', { name: app.t('Edit title, date & times') }).first()).toBeVisible();
+    // The title & times edit is in the page's Options (U2.2 part 2).
+    const options = await openEventOptions(app);
+    await expect(options.getByRole('button', { name: app.t('Edit title, date & times'), exact: true })).toBeVisible();
+    await systemBack(app);
+    await expect(options).toBeHidden();
     await expect(detail.getByRole('button', { name: app.t('Edit venue') })).toBeVisible();
     await expect(detail.getByRole('button', { name: app.t('Edit fee') })).toBeVisible();
     await expect(sectionEdit(app, 'LINEUP')).toBeVisible();
@@ -31,12 +35,11 @@ test.describe('admin edits a gig from its overview', () => {
     await app.check('gig overview (admin)');
   });
 
-  test('hero pencil: a new title shows on the overview at once', async ({ app }) => {
-    const sheet = await openEditor(
-      app,
-      eventDetail(app).getByRole('button', { name: app.t('Edit title, date & times'), exact: true }).first(),
-      'Title, date & times',
-    );
+  test('Options → Edit title: a new title shows on the overview at once', async ({ app }) => {
+    await eventOption(app, 'Edit title, date & times');
+    const sheet = editSheet(app, 'Title, date & times');
+    await expect(sheet).toBeVisible();
+    await app.settle();
     await app.check('title, date & times sheet');
     await sheet.getByLabel(app.t('Event title')).fill('Rooftop Session XL');
     await saveSheet(app, sheet);
@@ -287,10 +290,14 @@ test.describe('admin edits a rehearsal from its overview', () => {
   });
 });
 
-test('a personal gig keeps its Edit button', async ({ app }) => {
+test('a personal gig keeps its Edit, now in Options', async ({ app }) => {
   await openEvent(app, SEED.personal);
-  await expect(eventDetail(app).getByRole('button', { name: app.t('EDIT'), exact: true })).toBeVisible();
+  // No card editors on a personal gig: its one Edit page is the Options row (U2.2 part 2).
   await expect(eventDetail(app).getByRole('button', { name: app.t('Edit venue') })).toHaveCount(0);
+  const options = await openEventOptions(app);
+  await expect(options.getByRole('button', { name: app.t('Edit'), exact: true })).toBeVisible();
+  await systemBack(app);
+  await expect(options).toBeHidden();
 });
 
 test.describe('Show readiness (admin)', () => {

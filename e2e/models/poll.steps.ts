@@ -1,7 +1,7 @@
 import type { Locator } from '@playwright/test';
 import { expect } from '../fixtures';
 import type { App } from '../fixtures';
-import { escapeRe, eventDetail, openCreate, openEvent, SEED } from '../support/flows';
+import { escapeRe, eventDetail, eventOption, openCreate, openEvent, SEED } from '../support/flows';
 import { poll } from './poll.model.ts';
 import { stepsFor } from './steps.ts';
 
@@ -226,8 +226,8 @@ export const pollSteps = stepsFor(poll, {
     },
     CANCEL_REHEARSAL: async ({ app }) => {
       await openEvent(app, TITLE);
-      await eventDetail(app).getByRole('button', { name: app.t('DELETE THIS REHEARSAL') }).click();
-      await eventDetail(app).getByRole('button', { name: app.t('Confirm delete') }).click();
+      await eventOption(app, 'Delete this rehearsal');
+      await app.page.getByRole('dialog').getByRole('button', { name: app.t('Confirm delete'), exact: true }).click();
       await app.settle();
     },
     DELETE_POLL: async ({ app }) => {

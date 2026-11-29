@@ -1,5 +1,5 @@
 import { test, expect, type App } from '../fixtures';
-import { openEvent, eventDetail, SEED } from '../support/flows';
+import { openEvent, eventDetail, eventOptionRows, SEED } from '../support/flows';
 import { readableText } from '../support/event';
 
 /**
@@ -60,6 +60,9 @@ async function expectNoEditing(app: App) {
     await expect(detail.getByRole('button', { name: app.t(label), exact: true })).toHaveCount(0);
   }
   await expect(detail.getByRole('button', { name: new RegExp(`^${app.t('EDIT')}:`) })).toHaveCount(0);
+  // Their Options (U2.2 part 2): calendar and Drop out at most, never edit, revert or delete.
+  const rows = await eventOptionRows(app);
+  for (const row of ['edit', 'revert', 'delete']) expect(rows, `member Options: no ${row}`).not.toContain(row);
 }
 
 test.describe('member: band gigs are read-only and private', () => {

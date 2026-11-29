@@ -134,7 +134,7 @@ const together: AreaText = {
           type: "steps",
           items: [
             "Apri la prova dal **Calendario** o dalla Home.",
-            "Tocca quello che vuoi cambiare: la matita in alto o i riquadri **INIZIO** e **FINE**, il riquadro **SALA**, o **MODIFICA** accanto a **PRESENZE**, **BRANI DA PROVARE**, **NOTE**, **ATTIVITÀ** o **COSTO SALA**.",
+            "Tocca quello che vuoi cambiare: **Opzioni** (…) → **Modifica titolo, data e orari** o i riquadri **INIZIO** e **FINE**, il riquadro **SALA**, o **MODIFICA** accanto a **PRESENZE**, **BRANI DA PROVARE**, **NOTE**, **ATTIVITÀ** o **COSTO SALA**.",
             "Si apre un foglio con solo quella parte. **Titolo, data e orari** ha anche **Ricorrenza**; **Organico** ha **Seleziona tutti**.",
             "Tocca **Salva**. Resta disattivato finché non cambi qualcosa.",
           ],
@@ -171,8 +171,8 @@ const together: AreaText = {
           type: "steps",
           items: [
             "Apri la prova.",
-            "Tocca **ELIMINA** sotto **CHAT PROVA**.",
-            "Tocca **Sì, elimina**, oppure **ANNULLA** per tenerla. Una prova che si ripete chiede invece quali date: **Elimina questa data** toglie solo la data che hai aperto, **Elimina tutta la serie** toglie tutte le date con le loro note.",
+            "Tocca **Opzioni** (il pulsante … in alto), poi **Elimina questa prova**.",
+            "Tocca **Sì, elimina**, oppure **Annulla** per tenerla. Una prova che si ripete chiede invece quali date: **Elimina questa data** toglie solo la data che hai aperto, **Elimina tutta la serie** toglie tutte le date con le loro note.",
           ],
         },
         {
@@ -273,14 +273,14 @@ const together: AreaText = {
             "**NOTE**: la nota della prova, quando c’è.",
             "**ATTIVITÀ**: i compiti di preparazione e quanti sono fatti. Tocca un compito per spuntarlo.",
             "**COSTO SALA**: la sala, le ore, il totale e **Diviso tra {count} presenti**, con l’importo **A TESTA**.",
-            "Pulsanti in fondo: **CHAT PROVA** ed **ELIMINA** per gli admin, che cambiano tutto il resto con **MODIFICA** su ogni parte; **CHAT PROVA** per i membri che hanno risposto ci sono.",
+            "In fondo: **CHAT PROVA** per gli admin e per i membri che hanno risposto ci sono. In **Opzioni** (…): **Aggiungi al calendario**, più **Elimina questa prova** per gli admin (che cambiano tutto il resto con **MODIFICA** su ogni parte) o **Ritirati da questa prova** per i membri.",
           ],
         },
         {
           type: "roles",
           rows: [
             { role: "admin", text: "Vede tutto quello che c’è sopra, compreso il **COSTO SALA**, e può modificare o eliminare la prova." },
-            { role: "member", text: "Vede la prova solo se l’admin l’ha messo nell’organico. Vede orari, sala, presenze, brani da provare, note e compiti. La sezione del costo della sala non viene mostrata ai membri. Per ritirarsi c’è il menu **Altre opzioni**." },
+            { role: "member", text: "Vede la prova solo se l’admin l’ha messo nell’organico. Vede orari, sala, presenze, brani da provare, note e compiti. La sezione del costo della sala non viene mostrata ai membri. Per ritirarsi c’è **Opzioni**." },
             { role: "deputy", text: "Ai sostituti si chiedono gig, non prove, e non vedono le prove della band." },
           ],
         },
@@ -314,9 +314,9 @@ const together: AreaText = {
           type: "steps",
           title: "Ritirarsi",
           items: [
-            "Apri la prova e tocca **Altre opzioni** (il pulsante … in alto).",
-            "In **Opzioni prova**, tocca **Ritirati da questa prova**.",
-            "Conferma con **MI RITIRO**. L’admin viene avvisato.",
+            "Apri la prova e tocca **Opzioni** (il pulsante … in alto).",
+            "Tocca **Ritirati da questa prova**.",
+            "In **Ti ritiri?**, tocca **Conferma**. L’admin viene avvisato.",
           ],
         },
         {
@@ -326,7 +326,7 @@ const together: AreaText = {
         },
         {
           type: "devices",
-          rows: [{ devices: ["duoClosed", "duoBook", "duoLand"], text: "Su iPhone Duo, **Altre opzioni** si trova nella barra laterale con le altre azioni dell’intestazione." }],
+          rows: [{ devices: ["duoClosed", "duoBook", "duoLand"], text: "Su iPhone Duo, **Opzioni** si trova nella barra laterale con le altre azioni dell’intestazione." }],
         },
       ],
     },

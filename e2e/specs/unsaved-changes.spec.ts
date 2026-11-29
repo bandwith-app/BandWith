@@ -26,7 +26,8 @@ const EDITORS: Editor[] = [
   {
     name: 'title, date & times',
     event: SEED.gigToday,
-    open: (app) => eventDetail(app).getByRole('button', { name: app.t('Edit title, date & times'), exact: true }).first(),
+    // A time tile opens the same sheet (the title & times edit is in Options, U2.2 part 2).
+    open: (app) => eventDetail(app).getByRole('button', { name: new RegExp(`${app.t('Edit date & times')}$`) }).filter({ visible: true }).first(),
     title: 'Title, date & times',
     change: async (app, sheet) => {
       const field = sheet.getByLabel(app.t('Event title'));

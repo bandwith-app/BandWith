@@ -73,6 +73,13 @@ globalThis.ResizeObserver = class {
 import { EventDetail } from '../EventDetail';
 import type { EventData } from '../EventCard';
 
+/** U2.2 part 2: edit, calendar, revert and delete live in the page's Options sheet. */
+const openOption = async (name: string) => {
+  fireEvent.click((await screen.findAllByRole('button', { name: 'Options' }))[0]);
+  const sheet = await screen.findByRole('dialog', { name: /Options/ });
+  fireEvent.click(within(sheet).getByRole('button', { name }));
+};
+
 const gig: EventData = {
   id: 1,
   eventId: 'evt-a',
@@ -117,7 +124,7 @@ const sheet = async (title: string) => {
 
 /** Opens the title sheet and types a new title (Save becomes available). */
 const editTitle = async () => {
-  fireEvent.click(screen.getByRole('button', { name: 'Edit title, date & times' }));
+  await openOption('Edit title, date & times');
   const dialog = await sheet('Title, date & times');
   fireEvent.change(within(dialog).getByLabelText('Event title'), { target: { value: 'Wedding Rossi & Bianchi' } });
   return dialog;
@@ -165,7 +172,7 @@ describe('Overview edit sheets keep unsaved changes until the admin decides', ()
 
   it('edit sheet without changes closes at once', async () => {
     renderAdminGig();
-    fireEvent.click(screen.getByRole('button', { name: 'Edit title, date & times' }));
+    await openOption('Edit title, date & times');
     const dialog = await sheet('Title, date & times');
     fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
     await waitFor(() => expect(screen.queryByText('Title, date & times')).toBeNull());

@@ -832,7 +832,7 @@ const basics: AreaText = {
             "Dans ton calendrier, ajoute un calendrier depuis une URL (abonnement) et colle le lien.",
           ],
         },
-        { type: "p", text: "Un seul événement : ouvre le concert ou la répétition et touche **Ajouter au calendrier** sous les horaires (Calendrier Apple, Outlook) ou **Google Agenda**. Tu ajoutes ainsi une copie : utilise **Synchroniser le calendrier** si tu veux que les changements suivent." },
+        { type: "p", text: "Un seul événement : ouvre le concert ou la répétition, touche **Options** (le bouton … en haut), puis **Ajouter au calendrier** : **Ajouter au calendrier** (Calendrier Apple, Outlook) ou **Google Agenda**. Tu ajoutes ainsi une copie : utilise **Synchroniser le calendrier** si tu veux que les changements suivent." },
         {
           type: "list",
           title: "Ce que montre le calendrier",
