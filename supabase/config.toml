@@ -28,3 +28,7 @@ verify_jwt = false
 # Public: a quote's PDF, only while its quote link is on (176/177).
 [functions.quote-pdf]
 verify_jwt = false
+
+# Private: the owner's home-screen counter; its own token (OWNER_STATS_TOKEN) is the key.
+[functions.owner-stats]
+verify_jwt = false

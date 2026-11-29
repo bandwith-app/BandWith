@@ -24,7 +24,7 @@ export const page: ChannelPage = {
       { title: 'Sign in anywhere', body: 'Use the same account on your phone, an iPad or a browser. Your bands, gigs, setlists and settings are the same everywhere, and so is who sees what.', shot: 'basics-home-admin', region: [0, 0.32], badge: 'Same data' },
       { title: 'One screen at a time', body: 'On iPhone and Android you see one screen, with the tab bar at the bottom. Sheets slide up and swipe down. Turn the phone sideways and it keeps the phone layout.', shot: 'calendar-month', region: [0.6, 1], badge: 'Phone layout' },
       { title: 'No signal, still there', body: 'Offline, the app shows what it last loaded: bands, gigs and setlists. In the phone apps, say yes once and the setlists of your next 7 days download by themselves. Create or edit a gig or rehearsal and it says Saved offline • Will sync when connected.', shot: 'music-stage', region: [0.42, 0.9], badge: 'Cached' },
-      { title: 'Gig day on the phone', body: 'The phone apps add what the hardware gives: push, Face ID or fingerprint, app lock, and Bluetooth in Stage mode when the venue has no signal. Stage mode keeps the screen awake.', shot: 'music-stage', region: [0, 0.4], badge: 'Screen awake' },
+      { title: 'Gig day on the phone', body: 'The phone apps add what the hardware gives: push, Face ID or fingerprint, app lock, and Bluetooth in Live when the venue has no signal. Live keeps the screen awake.', shot: 'music-stage', region: [0, 0.4], badge: 'Screen awake' },
     ],
   },
   demo: {
@@ -34,7 +34,7 @@ export const page: ChannelPage = {
   },
   roles: {
     heading: { lines: ['Same rules.', 'Every screen.'] },
-    lead: 'Roles don’t change with the device: an admin is an admin on a phone, an iPad or the web. What changes is the hardware, and that is the same for everyone. The one gap: deputies have no Stage mode anywhere.',
+    lead: 'Roles don’t change with the device: an admin is an admin on a phone, an iPad or the web. What changes is the hardware, and that is the same for everyone. The one gap: deputies can’t open Live anywhere.',
     rows: [
       { what: 'Same bands, gigs and rights on every device', admin: true, member: true, deputy: true },
       { what: 'Shows what it last loaded when offline', admin: true, member: true, deputy: true },
@@ -42,7 +42,7 @@ export const page: ChannelPage = {
       { what: 'Push notifications', admin: 'In the apps', member: 'In the apps', deputy: 'In the apps' },
       { what: 'Face ID or fingerprint sign-in, app lock', admin: 'In the apps', member: 'In the apps', deputy: 'In the apps' },
       { what: 'Two panes on iPad and on an open Duo', admin: true, member: true, deputy: true },
-      { what: 'Bluetooth sync in Stage mode', admin: 'In the apps', member: 'In the apps', deputy: { dash: 'No Stage mode' } },
+      { what: 'Bluetooth sync in Live', admin: 'In the apps', member: 'In the apps', deputy: { dash: 'No Live' } },
     ],
   },
   details: {
@@ -53,13 +53,13 @@ export const page: ChannelPage = {
         title: 'Works without a connection',
         tag: 'Phone apps',
         body: 'In Settings › Offline & live, keep every setlist of your next 7 days, on Wi-Fi only if you like. Offline edits wait: 2 changes waiting for signal.',
-        ui: { shot: 'stage-offline-banner', region: [0.04, 0.38], alt: 'Stage mode with no signal: Offline, content from 18:31, and 2 changes waiting for signal' },
+        ui: { shot: 'stage-offline-banner', region: [0.04, 0.38], alt: 'Live with no signal: Offline, content from 18:31, and 2 changes waiting for signal' },
       },
       {
         title: 'Laptop pose',
         tag: 'Dual-screen, half folded',
         body: 'Read on the top half, touch on the bottom. Band desk, Planner, Find a date, Floor wedge, Quote desk.',
-        ui: { shot: 'music-stage', device: 'duoLaptop', region: [0.42, 0.98], alt: 'Stage mode in Laptop pose: the next song on the top half, and Prev, the click and a large Next on the bottom half' },
+        ui: { shot: 'music-stage', device: 'duoLaptop', region: [0.42, 0.98], alt: 'Live in Laptop pose: the next song on the top half, and Prev, the click and a large Next on the bottom half' },
       },
       {
         title: 'One-screen composers',
@@ -73,7 +73,7 @@ export const page: ChannelPage = {
         label: 'Getting in',
         items: [
           { title: 'Android, from an APK', line: 'Installed from the release page, not a store. A new version shows up in the app: Update, then Install.' },
-          { title: 'In any browser', line: 'Same account. No push, no app lock, no Bluetooth in Stage mode, no setlists downloaded ahead.' },
+          { title: 'In any browser', line: 'Same account. No push, no app lock, no Bluetooth in Live, no setlists downloaded ahead.' },
         ],
       },
       {

@@ -17,7 +17,7 @@ export type QA = { q: string; a: string };
 export const DEFINITION =
   'BandWith is a band-management app for working bands, their musicians and the deputies who cover for them. ' +
   'It keeps gigs, rehearsals, quotes, contracts, setlists, fees and chat in one shared place, shows each person only their part, ' +
-  'and runs the show itself in Stage mode. It works on iPhone, iPad, Android and the web.';
+  'and runs the show itself with Live. It works on iPhone, iPad, Android and the web.';
 
 export const HOME_ANSWERS: QA[] = [
   {
@@ -42,7 +42,7 @@ export const HOME_ANSWERS: QA[] = [
   },
   {
     q: 'Does BandWith work without internet at the venue?',
-    a: 'Yes. BandWith keeps the bands, gigs and setlists you last loaded on the device, and the phone apps download the setlists of your next 7 days once you say yes. In Stage mode the leader’s phone keeps the whole band on the same song and the same click over Bluetooth, with no pairing, when the venue has no signal.',
+    a: 'Yes. BandWith keeps the bands, gigs and setlists you last loaded on the device, and the phone apps download the setlists of your next 7 days once you say yes. In Live the leader’s phone keeps the whole band on the same song and the same click over Bluetooth, with no pairing, when the venue has no signal.',
   },
   {
     q: 'Which languages is BandWith in?',
@@ -149,24 +149,24 @@ export const ANSWERS: Record<string, QA[]> = {
   ],
   stage: [
     {
-      q: 'What is Stage mode?',
-      a: 'Stage mode is the BandWith gig-day screen: the run of show, the setlist and each song’s lyrics, chords or structure on every phone in the band. The leader moves to the next song and every phone follows.',
+      q: 'What is Live in BandWith?',
+      a: 'Live is the BandWith gig-day screen: the run of show, the setlist and each song’s lyrics, chords or structure on every phone in the band. The leader moves to the next song and every phone follows.',
     },
     {
-      q: 'Does Stage mode work without internet?',
+      q: 'Does Live work without internet?',
       a: 'Yes. Say yes once and the BandWith phone apps keep the setlists of your next 7 days on the phone, with lyrics, chords and your notes. With no signal, the leader’s phone keeps the band on the same song, the same count-in and the same visual click over Bluetooth, with no pairing. The web app has no Bluetooth: in a browser the band’s sync needs the internet.',
     },
     {
-      q: 'Is the Stage mode click an audible metronome?',
+      q: 'Is the Live click an audible metronome?',
       a: 'No. The BandWith click is visual only: a glow flashes around the edge of every phone on the beat, brighter on one, as a tempo reference. It isn’t meant for in-ear monitors. To start a song there is the count-in, which can add a click sound in headphones.',
     },
     {
       q: 'How does the band count in a song?',
-      a: 'In BandWith’s Stage mode the leader taps Count in and every phone shows the same full-screen countdown, one or two bars in the song’s meter, then GO. Stop the count-in ends it on every phone. Each player can add vibration or a click in headphones. With no internet it reaches the iPhone and Android apps over Bluetooth, if the gig was opened once online before; in a browser it needs the internet.',
+      a: 'In BandWith Live the leader taps Count in and every phone shows the same full-screen countdown, one or two bars in the song’s meter, then GO. Stop the count-in ends it on every phone. Each player can add vibration or a click in headphones. With no internet it reaches the iPhone and Android apps over Bluetooth, if the gig was opened once online before; in a browser it needs the internet.',
     },
     {
       q: 'Can every phone follow the song bar by bar?',
-      a: 'Yes. Turn on Follow the tempo in BandWith’s Stage mode: when the leader taps Start, the bar, the lyric line or the section being played is lit on every phone that follows, and a strip says what comes next. The leader can repeat a section or stop. The song needs a BPM.',
+      a: 'Yes. Turn on Follow the tempo in BandWith Live: when the leader taps Start, the bar, the lyric line or the section being played is lit on every phone that follows, and a strip says what comes next. The leader can repeat a section or stop. The song needs a BPM.',
     },
   ],
   'stage-plot-rider': [
@@ -230,7 +230,7 @@ export const ANSWERS: Record<string, QA[]> = {
     },
     {
       q: 'What can the phone apps do that the web can’t?',
-      a: 'The BandWith phone apps add push notifications, Face ID or fingerprint, app lock, setlists downloaded ahead for gigs with no signal, and Bluetooth sync in Stage mode. The web app has the same data and roles, without those.',
+      a: 'The BandWith phone apps add push notifications, Face ID or fingerprint, app lock, setlists downloaded ahead for gigs with no signal, and Bluetooth sync in Live. The web app has the same data and roles, without those.',
     },
   ],
 };

@@ -228,7 +228,7 @@ test.describe('home hero: the web app is the main door', () => {
 
 test.describe('Get page on a phone: the web door first', () => {
   const doorIds = (page: Page) => page.locator('[data-doors] > .gdoor').evaluateAll((els) => els.map((e) => e.id));
-  const PHONE_LINE = 'Fastest way in. Works on your phone right now, nothing to install. Add the phone app later for Bluetooth and offline Stage mode.';
+  const PHONE_LINE = 'Fastest way in. Works on your phone right now, nothing to install. Add the phone app later for Bluetooth and Live offline.';
   const OTHER_LINE = 'Create your account in the browser. Nothing to install. Good on a laptop or a tablet.';
 
   for (const [name, v, order] of [
@@ -287,7 +287,7 @@ test.describe('Get page on a phone: the web door first', () => {
       expect(await doorIds(page)).toEqual(order);
       await expect(page.locator('html')).not.toHaveAttribute('data-phone', '');
       await expect(page.locator('#web .gdoor__line:visible')).toHaveText(OTHER_LINE);
-      await expect(page.locator('#web .gdoor__facts li:visible')).toHaveText(['Every feature, live sync and the click', 'No Bluetooth or offline Stage mode']);
+      await expect(page.locator('#web .gdoor__facts li:visible')).toHaveText(['Every feature, live sync and the click', 'No Bluetooth or Live offline']);
       const trust = await box(page, '[data-trust]');
       for (const id of order) { const d = await box(page, `#${id}`); expect(trust.y, id).toBeGreaterThanOrEqual(d.y + d.height); }
       expect(await noSideScroll(page)).toBe(true);
@@ -296,8 +296,8 @@ test.describe('Get page on a phone: the web door first', () => {
   }
 
   for (const [lang, line, trust] of [
-    ['it', 'Il modo più veloce per entrare. Funziona subito sul tuo telefono, senza installare niente. L’app per telefono la aggiungi dopo, per il Bluetooth e la Modalità palco offline.', 'Beta vuol dire: gratis, aggiornata ogni settimana, e i tuoi dati restano tuoi: puoi esportarne una copia o eliminare l’account quando vuoi.'],
-    ['es', 'La forma más rápida de entrar. Funciona ya mismo en tu teléfono, sin instalar nada. Añade la app del teléfono más adelante para el Bluetooth y el Modo escenario sin conexión.', 'Beta significa: gratis, con novedades cada semana, y tus datos siguen siendo tuyos: exporta una copia o elimina tu cuenta cuando quieras.'],
+    ['it', 'Il modo più veloce per entrare. Funziona subito sul tuo telefono, senza installare niente. L’app per telefono la aggiungi dopo, per il Bluetooth e Live offline.', 'Beta vuol dire: gratis, aggiornata ogni settimana, e i tuoi dati restano tuoi: puoi esportarne una copia o eliminare l’account quando vuoi.'],
+    ['es', 'La forma más rápida de entrar. Funciona ya mismo en tu teléfono, sin instalar nada. Añade la app del teléfono más adelante para el Bluetooth y el Live sin conexión.', 'Beta significa: gratis, con novedades cada semana, y tus datos siguen siendo tuyos: exporta una copia o elimina tu cuenta cuando quieras.'],
   ] as const) {
     test(`/${lang}/get/ on an iPhone: the web door first, in ${lang}`, async ({ browser }) => {
       const { context, page } = await visitor(browser, { ua: UA.iphone, touch: 5, lang });

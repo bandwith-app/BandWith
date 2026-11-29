@@ -6,7 +6,7 @@ import {
 } from './stageModel';
 
 /**
- * Try Stage mode: the leader's phone and three band phones, built in HTML
+ * Try Live: the leader's phone and three band phones, built in HTML
  * (not screenshots) so every control works. Rules live in stageModel.ts.
  * The click is visual only, like in the app: a glow around the screen edge,
  * brighter on beat one. No sound. It keeps going without internet on the
@@ -35,7 +35,7 @@ function leaderHtml(s: StageState, step: number) {
       `</li>`;
   }).join('');
   return `<div class="sdp__screen">` +
-    `<p class="sdp__kick"><span class="sdp__dot"></span>Stage mode · Nov 15</p>` +
+    `<p class="sdp__kick"><span class="sdp__dot"></span>Live · Nov 15</p>` +
     `<p class="sdp__gig">Rooftop session</p><p class="sdp__venue">Terrazza Aurora · Milano</p>` +
     `<div class="sdl__head"><span>Setlist <em>${SETLIST.length} songs</em></span><span class="sdp__st" data-tone="${st.tone}">${st.label}</span></div>` +
     `<ol class="sdl">${rows}</ol>` +
@@ -53,7 +53,7 @@ function memberHtml(s: StageState, m: Member, step: number) {
   const next = SETLIST.findIndex((_, i) => i > m.song && !s.struck.includes(i));
   const follow = !m.following && reachable(s, m);
   return `<div class="sdp__screen">` +
-    `<p class="sdp__kick"><span class="sdp__dot"></span>Stage mode</p>` +
+    `<p class="sdp__kick"><span class="sdp__dot"></span>Live</p>` +
     `<button type="button" class="sdm__follow" data-tone="${st.tone}" data-k="f-${m.id}" data-act="follow" data-m="${m.id}" ${follow ? '' : 'disabled'}>${st.label}</button>` +
     `<p class="sdm__n">Song ${m.song + 1} of ${SETLIST.length}</p>` +
     `<p class="sdm__title">${esc(song.title)}</p>` +

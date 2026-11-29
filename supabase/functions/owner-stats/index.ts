@@ -1,0 +1,277 @@
+// The owner's home-screen counter: new sign-ups and bands, active bands,
+// beta seats and waitlist, Live this week, and the free-plan limits.
+//
+// GET /functions/v1/owner-stats
+//   x-owner-token: <OWNER_STATS_TOKEN>   (or Authorization: Bearer <token>)
+// → JSON of aggregate counts only (no names, emails or ids), cached 60 s.
+// A missing or wrong token, or no secret set, gets 404 and reads nothing.
+//
+// Read-only: selects with the secret key, one read-only RPC
+// (bw_capacity_status, the site's public seat counter) and Resend's list of
+// sent emails. No migration. The rules (New York days, who is a test, limit
+// levels, the token) live in _shared/owner-stats.ts, tested by the app's
+// suite (src/lib/__tests__/ownerStats.test.ts).
+//
+// Secrets: OWNER_STATS_TOKEN (set by the owner, ≥ 32 characters);
+// RESEND_API_KEY (already set for send-email) or OWNER_STATS_RESEND_KEY (a
+// full-access key, if the sending key cannot list emails).
+// Deploy with --no-verify-jwt (the token is the key). Widgets: scripts/owner-widget/.
+
+import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import {
+  nyDay,
+  nyMidnight,
+  nyWeekStart,
+  ownerStatsHandler,
+  parseResendDate,
+  shiftDay,
+  type OwnerStatsInput,
+} from "../_shared/owner-stats.ts";
+
+/**
+ * The secret-key client, made as the shared auth helpers make it. Not
+ * imported from them: their users ship with the 175 release step
+ * (docs/release-checklist.md), and this function needs none of their rules.
+ */
+function adminClient() {
+  let key = "";
+  try {
+    const keys = JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS") ?? "{}");
+    if (typeof keys?.default === "string") key = keys.default;
+  } catch { /* the CLI's local stack: a single key */ }
+  key ||= Deno.env.get("SUPABASE_SECRET_KEY") ?? "";
+  if (!key) throw new Error("Server is missing its secret key");
+  return createClient(Deno.env.get("SUPABASE_URL")!, key, { auth: { autoRefreshToken: false, persistSession: false } });
+}
+
+type Admin = ReturnType<typeof adminClient>;
+type Rows<T> = PromiseLike<{ data: T[] | null; error: unknown }>;
+
+const PAGE = 1000;
+const MAX_PAGES = 50;
+
+/** Every row of a query, a page at a time (PostgREST answers 1000 at most). */
+async function all<T>(query: (from: number, to: number) => Rows<T>): Promise<T[]> {
+  const out: T[] = [];
+  for (let page = 0; page < MAX_PAGES; page++) {
+    const { data, error } = await query(page * PAGE, page * PAGE + PAGE - 1);
+    if (error) throw error;
+    out.push(...(data ?? []));
+    if (!data || data.length < PAGE) break;
+  }
+  return out;
+}
+
+async function listAccounts(admin: Admin): Promise<OwnerStatsInput["accounts"]> {
+  const out: OwnerStatsInput["accounts"] = [];
+  for (let page = 1; page <= MAX_PAGES; page++) {
+    const { data, error } = await admin.auth.admin.listUsers({ page, perPage: PAGE });
+    if (error) throw error;
+    const users = data?.users ?? [];
+    for (const u of users) {
+      out.push({
+        id: u.id,
+        email: u.email ?? null,
+        created_at: u.created_at,
+        email_confirmed_at: u.email_confirmed_at ?? null,
+        last_sign_in_at: u.last_sign_in_at ?? null,
+        is_anonymous: (u as { is_anonymous?: boolean }).is_anonymous ?? false,
+      });
+    }
+    if (users.length < PAGE) break;
+  }
+  return out;
+}
+
+/** Emails Resend sent in the last 24 h (its free plan allows 100 a day). Null when the key cannot list. */
+async function resendEmails24h(now: Date): Promise<number | null> {
+  const key = Deno.env.get("OWNER_STATS_RESEND_KEY") || Deno.env.get("RESEND_API_KEY");
+  if (!key) return null;
+  const since = now.getTime() - 86_400_000;
+  let count = 0;
+  let after = "";
+  for (let page = 0; page < 5; page++) {
+    const res = await fetch(`https://api.resend.com/emails?limit=100${after ? `&after=${encodeURIComponent(after)}` : ""}`, {
+      headers: { Authorization: `Bearer ${key}` },
+      signal: AbortSignal.timeout(6000),
+    });
+    if (!res.ok) {
+      await res.body?.cancel();
+      return null;
+    }
+    const body = (await res.json()) as { data?: { id: string; created_at: string }[]; has_more?: boolean };
+    const rows = body.data ?? [];
+    let older = false;
+    for (const r of rows) {
+      if (parseResendDate(r.created_at) >= since) count++;
+      else older = true;
+    }
+    if (older || !body.has_more || rows.length === 0) break;
+    after = rows[rows.length - 1].id;
+  }
+  return count;
+}
+
+async function load(now: Date): Promise<OwnerStatsInput> {
+  const admin = adminClient();
+  const errors: string[] = [];
+  const today = nyDay(now);
+  const weekStart = nyWeekStart(today);
+  const since30 = nyMidnight(shiftDay(today, -29)).toISOString();
+
+  /** One source; a failure is named in the answer and counts as empty. */
+  const read = async <T>(name: string, fallback: T, get: () => Promise<T>): Promise<T> => {
+    try {
+      return await get();
+    } catch (e) {
+      console.error(`owner-stats: ${name} failed`, (e as { message?: string })?.message ?? e);
+      if (!errors.includes(name)) errors.push(name);
+      return fallback;
+    }
+  };
+
+  const [accounts, bands, memberships, exempt] = await Promise.all([
+    read("accounts", [], () => listAccounts(admin)),
+    read("bands", [], () => all<OwnerStatsInput["bands"][number]>((f, t) => admin.from("bands").select("id,name,created_at,created_by").range(f, t))),
+    read("members", [], () => all<OwnerStatsInput["memberships"][number]>((f, t) => admin.from("band_members").select("band_id,user_id,joined_at").range(f, t))),
+    read("exempt", [], () => all<{ user_id: string }>((f, t) => admin.from("beta_capacity_exempt").select("user_id").range(f, t))),
+  ]);
+
+  const activity: OwnerStatsInput["activity"] = [];
+  const devices: OwnerStatsInput["devices"] = [];
+  await Promise.all([
+    // Events created or edited (gigs, rehearsals, personal gigs have no band).
+    read("events", null, async () => {
+      const made = await all<{ band_id: string | null; created_by: string | null; created_at: string }>((f, t) =>
+        admin.from("events").select("band_id,created_by,created_at").gte("created_at", since30).range(f, t));
+      for (const e of made) activity.push({ band_id: e.band_id, user_id: e.created_by, at: e.created_at });
+      const edited = await all<{ band_id: string | null; updated_at: string }>((f, t) =>
+        admin.from("events").select("band_id,updated_at").gte("updated_at", since30).range(f, t));
+      for (const e of edited) activity.push({ band_id: e.band_id, at: e.updated_at });
+      return null;
+    }),
+    // Chat messages: the band of the chat (an event chat: the event's band).
+    read("chat", null, async () => {
+      const msgs = await all<{ chat_id: string; sender_id: string | null; created_at: string }>((f, t) =>
+        admin.from("messages").select("chat_id,sender_id,created_at").gte("created_at", since30).range(f, t));
+      if (msgs.length === 0) return null;
+      const chats = await all<{ id: string; band_id: string | null; event_id: string | null }>((f, t) =>
+        admin.from("chats").select("id,band_id,event_id").range(f, t));
+      const eventIds = [...new Set(chats.filter((c) => !c.band_id && c.event_id).map((c) => c.event_id as string))];
+      const eventBand = new Map<string, string | null>();
+      for (let i = 0; i < eventIds.length; i += 100) {
+        const { data, error } = await admin.from("events").select("id,band_id").in("id", eventIds.slice(i, i + 100));
+        if (error) throw error;
+        for (const e of data ?? []) eventBand.set(e.id, e.band_id);
+      }
+      const chatBand = new Map(chats.map((c) => [c.id, c.band_id ?? (c.event_id ? eventBand.get(c.event_id) ?? null : null)]));
+      for (const m of msgs) activity.push({ band_id: chatBand.get(m.chat_id) ?? null, user_id: m.sender_id, at: m.created_at });
+      return null;
+    }),
+    // Setlist edits.
+    read("setlists", null, async () => {
+      const rows = await all<{ band_id: string; updated_at: string }>((f, t) =>
+        admin.from("setlists").select("band_id,updated_at").gte("updated_at", since30).range(f, t));
+      for (const s of rows) activity.push({ band_id: s.band_id, at: s.updated_at });
+      return null;
+    }),
+    // The app registering its push token (each launch): people only.
+    read("devices", null, async () => {
+      const rows = await all<{ user_id: string; platform: string | null; updated_at: string }>((f, t) =>
+        admin.from("push_tokens").select("user_id,platform,updated_at").gte("updated_at", since30).range(f, t));
+      for (const p of rows) {
+        activity.push({ user_id: p.user_id, at: p.updated_at });
+        devices.push(p);
+      }
+      return null;
+    }),
+  ]);
+
+  const [rehearsalSessions, weekGigs] = await Promise.all([
+    read("live", [], () => all<{ band_id: string; started_at: string; started_by: string | null }>((f, t) =>
+      admin.from("rehearsal_sessions").select("band_id,started_at,started_by").gte("started_at", since30).range(f, t))),
+    read("gigs", [], () => all<OwnerStatsInput["weekGigs"][number]>((f, t) =>
+      admin.from("events").select("id,band_id,event_date,event_type,status")
+        .gte("event_date", weekStart).lte("event_date", today).not("band_id", "is", null).range(f, t))),
+  ]);
+  for (const r of rehearsalSessions) activity.push({ band_id: r.band_id, user_id: r.started_by, at: r.started_at });
+
+  // The last 7 days' sign-ups (a few): their bands' events and their language.
+  const since7 = nyMidnight(shiftDay(today, -6)).getTime();
+  const newIds = accounts.filter((a) => Date.parse(a.created_at) >= since7).map((a) => a.id);
+  const newIdSet = new Set(newIds);
+  const newBandIds = [...new Set(memberships.filter((m) => newIdSet.has(m.user_id)).map((m) => m.band_id))];
+  const chunks = <T>(xs: T[]) => Array.from({ length: Math.ceil(xs.length / 100) }, (_, i) => xs.slice(i * 100, i * 100 + 100));
+  const [bandEvents, languages, invites] = await Promise.all([
+    read("activation", [] as OwnerStatsInput["bandEvents"], async () => {
+      const out: OwnerStatsInput["bandEvents"] = [];
+      for (const ids of chunks(newBandIds)) {
+        out.push(...await all<{ band_id: string; created_at: string }>((f, t) =>
+          admin.from("events").select("band_id,created_at").in("band_id", ids).order("created_at").range(f, t)));
+      }
+      return out;
+    }),
+    read("profiles", [] as OwnerStatsInput["languages"], async () => {
+      const out: OwnerStatsInput["languages"] = [];
+      for (const ids of chunks(newIds)) {
+        const { data, error } = await admin.from("profiles").select("id,preferred_language").in("id", ids);
+        if (error) throw error;
+        out.push(...(data ?? []));
+      }
+      return out;
+    }),
+    read("invites", [] as OwnerStatsInput["invites"], () => all<OwnerStatsInput["invites"][number]>((f, t) =>
+      admin.from("band_invitations").select("band_id,email,expires_at").eq("status", "pending").range(f, t))),
+  ]);
+
+  const gigIds = weekGigs.map((g) => g.id);
+  const [livePackEventIds, capacity, waitlist, emails24h] = await Promise.all([
+    read("packs", [] as string[], async () => {
+      const ids = new Set<string>();
+      for (let i = 0; i < gigIds.length; i += 100) {
+        const { data, error } = await admin.from("live_pack_status").select("event_id").in("event_id", gigIds.slice(i, i + 100));
+        if (error) throw error;
+        for (const p of data ?? []) ids.add(p.event_id);
+      }
+      return [...ids];
+    }),
+    read("beta", null, async () => {
+      const { data, error } = await admin.rpc("bw_capacity_status");
+      if (error) throw error;
+      const c = (data ?? {}) as { cap?: number | null; taken?: number | null; state?: string | null };
+      return { cap: c.cap ?? null, taken: c.taken ?? null, state: c.state ?? null };
+    }),
+    read("waitlist", null, async () => {
+      const { count, error } = await admin.from("beta_waitlist").select("id", { count: "exact", head: true }).is("invited_at", null);
+      if (error) throw error;
+      return count ?? 0;
+    }),
+    read("resend", null, async () => {
+      const n = await resendEmails24h(now);
+      if (n === null) throw new Error("Resend list unavailable");
+      return n;
+    }),
+  ]);
+
+  return {
+    accounts,
+    bands,
+    memberships,
+    exemptUserIds: exempt.map((e) => e.user_id),
+    activity,
+    rehearsalSessions,
+    weekGigs,
+    livePackEventIds,
+    capacity,
+    waitlist,
+    emails24h,
+    errors,
+    bandEvents,
+    languages,
+    devices,
+    invites,
+  };
+}
+
+serve(ownerStatsHandler({ token: () => Deno.env.get("OWNER_STATS_TOKEN"), load }));

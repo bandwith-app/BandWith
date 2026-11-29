@@ -1,5 +1,5 @@
 /**
- * The Stage mode demo's rules, kept apart from the DOM so they can be tested
+ * The Live demo's rules, kept apart from the DOM so they can be tested
  * (stageModel.test.ts). They follow the app's behaviour (src/app/components/
  * event/useStageLive.ts and useStageBle.ts):
  * - the leader (admin) moves the song for everyone who follows;

@@ -151,6 +151,20 @@ export const AddSongModal: React.FC<AddSongModalProps> = ({
   /** Save in progress (a ref too: closing is refused while it runs). */
   const savingRef = useRef(false);
   const successTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  // Unmounted during "Saved!" (CI 11-29: "window is not defined" from
+  // handleClose after the run): the timer dies with the form. The saved song
+  // still refreshes the list, once; nothing closes or sets state afterwards.
+  const onSongAddedRef = useRef(onSongAdded);
+  onSongAddedRef.current = onSongAdded;
+  useEffect(
+    () => () => {
+      if (!successTimer.current) return;
+      clearTimeout(successTimer.current);
+      successTimer.current = undefined;
+      onSongAddedRef.current?.();
+    },
+    [],
+  );
   /** The song as the form was filled from it (edit): only changes are saved. */
   const openedRef = useRef<SongFormValues | null>(null);
   /** songs.lyrics exactly as stored when the form opened: lyrics are written only over it (189). */
