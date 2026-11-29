@@ -106,3 +106,72 @@ test.describe('member answers a gig invitation, then opens an event at once', ()
     });
   }
 });
+
+/**
+ * P3 (28 Nov): on a phone the answers were below the fold (the end of the
+ * RSVP sheet's scroller, under the event's hero). They are in reach at once,
+ * on every device and Duo posture.
+ */
+test.describe('the answer is in reach without scrolling', () => {
+  test.use({ role: 'member' });
+
+  test('@smoke the RSVP sheet keeps GOING / CAN\'T and Send on screen', async ({ app }) => {
+    // One unanswered gig invitation, nothing else urgent (the member's poll
+    // would come first).
+    await app.editDb((db, { me }) => {
+      const ev = db.events.find((e) => e.title === SEED.wedding)!;
+      for (const m of db.event_members) if (m.event_id === ev.id && m.user_id === me) m.status = 'pending';
+      db.notifications = db.notifications.filter((n) => n.priority !== 'high');
+      db.notifications.push({
+        id: 'e2e00000-0000-4000-8000-000000000001',
+        user_id: me,
+        band_id: ev.band_id,
+        type: 'event_invite',
+        title: `Gig invitation: ${SEED.wedding}`,
+        body: 'Are you in?',
+        data: { event_id: ev.id, event_title: SEED.wedding, event_type: 'gig', requires_rsvp: true },
+        read: false,
+        priority: 'high',
+        reference_id: ev.id,
+        reference_type: 'event',
+        created_at: new Date().toISOString(),
+      });
+    });
+    // The suite closes the urgent pop-up as the app opens: let it wait instead.
+    await app.page.removeLocatorHandler(app.page.getByRole('button', { name: app.t('Dismiss alert'), exact: true }));
+    await app.page.reload();
+    const urgent = app.page.getByRole('alertdialog').filter({ hasText: app.t('Urgent') });
+    await expect(urgent).toBeVisible({ timeout: 20_000 });
+    await urgent.getByRole('button', { name: app.t('CONFIRM'), exact: true }).click();
+    const sheet = app.page.getByRole('dialog', { name: new RegExp(escapeRe(app.t('RSVP: {title}', { title: SEED.wedding }))) });
+    await expect(sheet).toBeVisible();
+    await app.settle();
+    for (const el of [
+      sheet.getByRole('radio', { name: app.t('GOING'), exact: true }),
+      sheet.getByRole('radio', { name: app.t("CAN'T MAKE IT"), exact: true }),
+      sheet.getByRole('button', { name: app.t('Send RSVP'), exact: true }),
+    ]) {
+      await expect(el).toBeInViewport({ ratio: 1 });
+    }
+    await app.check('RSVP sheet, answers in the footer');
+  });
+
+  test('@smoke a pending gig invite answers from the bar at the bottom of the event', async ({ app }) => {
+    await setMyAnswer(app, SEED.wedding, 'pending');
+    await openEvent(app, SEED.wedding);
+    const bar = eventDetail(app).getByTestId('ed-answer-bar');
+    await expect(bar).toBeVisible();
+    await app.settle();
+    await expect(bar.getByRole('button', { name: app.t('ACCEPT'), exact: true })).toBeInViewport({ ratio: 1 });
+    await expect(bar.getByRole('button', { name: app.t('DECLINE'), exact: true })).toBeInViewport({ ratio: 1 });
+    // Nothing on top of them (in Laptop pose the Deck's floating pill).
+    for (const name of ['ACCEPT', 'DECLINE']) {
+      const covered = await bar.getByRole('button', { name: app.t(name), exact: true }).evaluate((el) => {
+        const r = el.getBoundingClientRect();
+        return [0.1, 0.5, 0.9].some((f) => !el.contains(document.elementFromPoint(r.left + r.width * f, r.top + r.height / 2)));
+      });
+      expect(covered, `${name} is covered`).toBe(false);
+    }
+    await app.check('event answer bar');
+  });
+});
