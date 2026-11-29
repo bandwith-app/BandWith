@@ -3,7 +3,8 @@ import { AlertTriangle, ChevronRight, Loader2, Pause, Play, Plus, RotateCw, Sear
 import { haptic } from '@/lib/haptics';
 import { cn } from '@/app/components/ui/utils';
 import { useT } from '@/lib/i18n';
-import { formatClock, playPosition } from '@/lib/stageRegia';
+import { formatClock, regiaPosition } from '@/lib/stageRegia';
+import { nowMs } from '@/lib/stageClick';
 import { getSongs } from '@/lib/services/songs';
 import { useSystemBack } from '@/lib/backStack';
 import type { PlayFailure, SongAudio, StageRegia } from '@/app/components/event/useStageRegia';
@@ -483,14 +484,21 @@ interface StripProps {
   onGo?: () => void;
   accent: string;
   className?: string;
+  /**
+   * Live v2: the Regia's clock (the playhead sender's) minus this phone's,
+   * when this phone knows it: the time then reads off the shared clock, so
+   * every phone shows the same second as the file. Null: as before.
+   */
+  clockOffset?: number | null;
 }
 
 /** The musicians' "Now playing · 1:12 / 3:58" (from the Regia). */
-export const NowPlayingStrip: React.FC<StripProps> = ({ nowPlaying, inView, onGo, accent, className }) => {
+export const NowPlayingStrip: React.FC<StripProps> = ({ nowPlaying, inView, onGo, accent, className, clockOffset }) => {
   const t = useT();
   const { state, receivedAt } = nowPlaying;
   useTick(state.playing);
-  const pos = playPosition(state, receivedAt, Date.now());
+  const shared = clockOffset != null && state.zeroAt != null;
+  const pos = shared ? regiaPosition(state, receivedAt, nowMs(), clockOffset) : regiaPosition(state, receivedAt, Date.now(), null);
   const label = state.playing ? t('Now playing') : t('Paused');
   return (
     <div className={cn('flex items-center gap-3 shrink-0 min-h-11', className)} role="status" aria-live="off">

@@ -16,6 +16,7 @@ import {
   type RegiaPlayer,
   type RegiaPlayerSnapshot,
 } from '@/lib/regiaAudio';
+import { audioStart } from '@/lib/playSequence';
 import { stopPlayer } from '@/lib/audioPlayer';
 import { currentAudioOutput, onAudioOutputChange, outputWarning, setPlaybackSession, type AudioOutput } from '@/lib/audioOutput';
 import { replaceSetlistSongs } from '@/lib/services/songs';
@@ -62,6 +63,8 @@ const writeOn = (eventId: string | undefined, on: boolean) => {
 };
 
 const nowMs = () => Date.now();
+/** The playhead's clock (stageClick nowMs): the cue is in it. */
+const clockNow = () => performance.timeOrigin + performance.now();
 
 interface Options {
   eventId?: string;
@@ -100,7 +103,26 @@ interface Options {
   jumpTo: (id: string, order: string[], rows?: { id: string; songId: string; setNumber: number }[]) => void;
   /** Tests: a fake player. */
   createPlayer?: () => RegiaPlayer;
+  /**
+   * Live v2 (plan L4): the shared playhead says when the file plays
+   * (playSequence.ts audioCue). This device, as the Regia, starts the song's
+   * file then (a late one: from where the song is), re-aligns it after a
+   * Sync here, stops it when the playhead stops. Null / absent: as before.
+   */
+  cue?: RegiaCue | null;
 }
+
+/** Live v2: when position 0 of a song's file plays, in this device's clock and in the playhead sender's. */
+export interface RegiaCue {
+  songId: string | null;
+  zeroAt: number;
+  /** The same moment in the clock of `clock` (sent to the band). */
+  leaderZeroAt: number;
+  clock: string;
+}
+
+/** A file this far off the shared playhead is moved back to it (after a Sync here, a slow start). */
+export const CUE_DRIFT_MS = 80;
 
 /** Why Play didn't work: a download reason, or the song is still coming down (no copy to play yet). */
 export type PlayFailure = AudioFailure | 'pending';
@@ -149,6 +171,7 @@ export function useStageRegia({
   select,
   jumpTo,
   createPlayer = createRegiaPlayer,
+  cue = null,
 }: Options) {
   const available = open && isAdmin && !!eventId;
   const [on, setOn] = useState(false);
@@ -175,6 +198,8 @@ export function useStageRegia({
    */
   const fileRef = useRef<string | null>(null);
   const [error, setError] = useState<RegiaError | null>(null);
+  /** Live v2: the cue the file plays on, while it does (sent with the state: the band reads it on the shared clock). */
+  const cueRef = useRef<RegiaCue | null>(null);
 
   const stored = savedSongs ?? songs;
   const ctx = useRef({ songs, stored, pendingOrder, clearPendingOrder, rebasePendingOrder, holdOrderSaves, currentId, setlistId, myName, select, jumpTo, send, clientId, skipped });
@@ -205,6 +230,7 @@ export function useStageRegia({
       playing: p.status === 'playing',
       positionMs: p.positionMs,
       durationMs: p.durationMs,
+      ...(cueRef.current && p.status === 'playing' && cueRef.current.songId === loaded?.id ? { zeroAt: cueRef.current.leaderZeroAt, clock: cueRef.current.clock } : {}),
       ...next,
     };
     mineRef.current = state;
@@ -363,7 +389,8 @@ export function useStageRegia({
 
   // ── Playing ──────────────────────────────────────────────────────────
   const start = useCallback(
-    async (song: { id: string; title: string; audio?: string | null }) => {
+    /** `at`: live v2, when position 0 of the file plays (this device's clock); absent: now, from where it is. */
+    async (song: { id: string; title: string; audio?: string | null }, at?: number) => {
       const player = playerRef.current;
       if (!player) return false;
       const op = ++playOp.current;
@@ -408,7 +435,15 @@ export function useStageRegia({
           return false;
         }
       }
-      return current() ? player.play() : false;
+      if (!current()) return false;
+      if (at != null) {
+        // On the shared playhead: wait for the moment, or start late from where the song is.
+        const { waitMs } = audioStart(at, clockNow());
+        if (waitMs > 0) await new Promise((r) => setTimeout(r, waitMs));
+        if (!current()) return false;
+        player.seek?.(audioStart(at, clockNow()).seekMs);
+      }
+      return player.play();
     },
     [publish],
   );
@@ -418,6 +453,7 @@ export function useStageRegia({
     async (i: number) => {
       const song = ctx.current.songs[i];
       if (!on || !song?.id) return;
+      cueRef.current = null;
       ctx.current.select(i);
       await start({ id: song.id, title: song.title, audio: song.audio });
     },
@@ -446,8 +482,43 @@ export function useStageRegia({
   const stop = useCallback(async () => {
     // A song still loading doesn't start after Stop either.
     playOp.current += 1;
+    cueRef.current = null;
     await playerRef.current?.stop();
   }, []);
+
+  // Live v2: the file follows the shared playhead (Play counted in, Sync here, Stop).
+  const cueKey = cue ? `${cue.songId}:${Math.round(cue.zeroAt)}` : null;
+  const cueNow = useRef(cue);
+  cueNow.current = cue;
+  useEffect(() => {
+    if (!on) return;
+    const next = cueNow.current;
+    const prev = cueRef.current;
+    if (!next) {
+      // The playhead stopped: so does a file that was playing on it.
+      if (prev) void stop();
+      return;
+    }
+    const song = ctx.current.songs.find((s) => s.id === next.songId);
+    // A song with no file: the band plays on the count-in alone (no error card every time).
+    if (!song?.id || !song.audio) {
+      if (prev) void stop();
+      return;
+    }
+    const player = playerRef.current;
+    const snapNow = player?.snapshot();
+    if (prev && prev.songId === song.id && fileRef.current === song.id && snapNow?.status === 'playing') {
+      // Same song, moved (Sync here): back on the playhead if it drifted.
+      cueRef.current = next;
+      const want = clockNow() - next.zeroAt;
+      if (Math.abs(want - snapNow.positionMs) > CUE_DRIFT_MS) player?.seek?.(Math.max(0, want));
+      publish({ on: true });
+      return;
+    }
+    cueRef.current = next;
+    void start({ id: song.id, title: song.title, audio: song.audio }, next.zeroAt);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [on, cueKey, start, stop, publish]);
 
   /** The song after the one loaded (or the current one), struck-off songs skipped. */
   const nextIndex = useMemo(() => {
