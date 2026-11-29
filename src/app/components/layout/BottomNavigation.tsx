@@ -478,7 +478,7 @@ export const BottomNavigation: React.FC<BottomNavigationProps> = ({
       ) : (
       /* Main Bar Centering Wrapper */
       <motion.div
-        className="bw-nav-bar fixed bottom-0 left-0 right-0 z-[80] flex justify-center pointer-events-none"
+        className="bw-nav-bar fixed bottom-0 left-0 right-0 z-[80] flex justify-center pointer-events-none select-none [-webkit-touch-callout:none]"
         style={{ paddingBottom: labelled ? 'calc(var(--safe-bottom) + 24px)' : 'calc(var(--safe-bottom) + 20px)' }}
         animate={{ y: isHidden ? 200 : 0, opacity: isHidden ? 0 : 1 }}
         transition={{ duration: 0.3, ease: 'easeInOut' }}
