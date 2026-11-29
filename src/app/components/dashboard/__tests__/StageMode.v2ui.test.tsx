@@ -35,7 +35,13 @@ const size = (w: number, h: number) => {
 };
 const jsdomSize = { w: window.innerWidth, h: window.innerHeight };
 afterEach(() => size(jsdomSize.w, jsdomSize.h));
+// The playhead's clock (nowMs: performance.now) stands still: a test that puts the song 0.4 beats
+// before a change must still be there when it checks, however slow the machine is.
+let clockSpy: ReturnType<typeof vi.spyOn> | null = null;
+afterEach(() => clockSpy?.mockRestore());
 beforeEach(() => {
+  const frozen = performance.now();
+  clockSpy = vi.spyOn(performance, 'now').mockReturnValue(frozen);
   // A phone unless a test says otherwise (liveLayout() reads the window).
   size(390, 844);
   localStorage.clear();
