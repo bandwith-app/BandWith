@@ -188,12 +188,12 @@ const rows: Record<string, Record<Locale, string>> = {
     de: "Der Event-Button folgt dem Tag",
     pt: "O botão do evento acompanha o dia",
   },
-  "Before the date it shows what’s missing, on the day it says Live, after it says Mark paid.": {
-    it: "Prima della data mostra cosa manca, il giorno stesso dice Live, dopo dice Segna come pagato.",
-    es: "Antes de la fecha muestra lo que falta, el mismo día dice En directo y después, Marcar como pagado.",
-    fr: "Avant la date il montre ce qui manque, le jour même il dit Live, après il dit Marquer comme payé.",
-    de: "Vor dem Termin zeigt er, was fehlt, am Tag selbst sagt er Live, danach Als bezahlt markieren.",
-    pt: "Antes da data mostra o que falta, no dia diz Ao vivo, depois diz Marcar como pago.",
+  "Before the gig it names what’s still missing, on the day it opens Stage, after it says Mark paid.": {
+    it: "Prima del gig indica cosa manca ancora, il giorno stesso apre il palco, dopo dice Segna pagati.",
+    es: "Antes del concierto indica lo que aún falta, el mismo día abre el escenario y después dice Marcar pagado.",
+    fr: "Avant le concert il indique ce qui manque encore, le jour même il ouvre la scène, après il dit Marquer payé.",
+    de: "Vor dem Gig zeigt er, was noch fehlt, am Tag selbst öffnet er die Bühne, danach heißt er Als bezahlt markieren.",
+    pt: "Antes do show indica o que ainda falta, no dia abre o palco, depois diz Marcar pago.",
   },
   "Answer from the notification": {
     it: "Rispondi dalla notifica",

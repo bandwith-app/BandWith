@@ -57,7 +57,7 @@ export const SHIPPED: Record<WhatsNewFeature, boolean> = {
   'song-suggestions': true, // #340
   'event-chat-colours': true, // #338
   'answer-in-reach': true, // #337
-  'event-button-by-day': false, // Part U
+  'event-button-by-day': true, // #358
   'answer-from-push': false, // Part U · U2.6
   'wide-list-detail': false, // Part U (iPad / Duo list + detail)
   'tempo-map-tracks': false, // Part T
@@ -193,7 +193,7 @@ export const RELEASES: WhatsNewRelease[] = [
           {
             feature: 'event-button-by-day',
             title: 'The event button follows the day',
-            text: 'Before the date it shows what’s missing, on the day it says Live, after it says Mark paid.',
+            text: 'Before the gig it names what’s still missing, on the day it opens Stage, after it says Mark paid.',
             bandOnly: true,
           },
           {

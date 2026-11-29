@@ -287,6 +287,7 @@ const basics: AreaModule = {
             "**Add songs faster**: start typing a title and BandWith suggests well-known songs, with artist, genre and length filled in. Nothing is added until you save (see [[add-a-song]]).",
             "**Event chats in their colours**: a rehearsal chat has the rehearsal colour, a gig chat the gig colour; chats of past events are greyed, today's never (see [[event-and-rehearsal-chats]]).",
             "**Yes and No always in reach**: on a gig or rehearsal you haven't answered, **Yes** and **No** stay at the bottom of the screen, on every phone size.",
+            "**The event button follows the day**: one big button at the bottom of a gig. Before the gig **Complete: …** names what is still missing and opens it (admins), on the gig day it is **Open stage mode**, after the gig **Mark paid** while musicians are still owed (admins) (see [[gig-workspace]], [[stage-mode]]).",
             "**A short tour of the app**: Settings, **Help & support**, **Show the tour again** (see [[welcome-tour]]).",
           ],
         },

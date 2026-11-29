@@ -279,6 +279,7 @@ const basics: AreaText = {
             "**Añade canciones más rápido**: empieza a escribir un título y BandWith sugiere canciones conocidas, con artista, género y duración ya completados. No se añade nada hasta que guardes (ver [[add-a-song]]).",
             "**Los chats de eventos con sus colores**: el chat de un ensayo tiene el color de los ensayos, el de un concierto el de los conciertos; los chats de eventos pasados aparecen en gris, los de hoy nunca (ver [[event-and-rehearsal-chats]]).",
             "**Sí y No siempre a mano**: en un concierto o ensayo que no has respondido, **Sí** y **No** se quedan abajo en la pantalla, en cualquier teléfono.",
+            "**El botón del evento sigue el día**: un solo botón grande al pie del concierto. Antes del concierto **Completa: …** indica lo que aún falta y lo abre (admins), el día del concierto es **Abrir modo escenario**, después **Marcar pagado** mientras queden músicos por pagar (admins) (ver [[gig-workspace]], [[stage-mode]]).",
             "**Un recorrido breve por la app**: Ajustes, **Ayuda y soporte**, **Ver el tour otra vez** (ver [[welcome-tour]]).",
           ],
         },
