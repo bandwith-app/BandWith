@@ -5049,7 +5049,6 @@ const dict: Dictionary = {
   "{where} {title}. {next}. Open the setlist": "{where} {title}. {next}. Abrir el setlist",
   "On your own": "Por tu cuenta",
   "Looking": "Mirando",
-  "Options": "Opciones",
   "Stop the song for everyone": "Parar la canción para todos",
   "Leading": "Diriges tú",
   "The band follows you": "La banda te sigue",
