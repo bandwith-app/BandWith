@@ -1,6 +1,6 @@
 # Live mode v2 and test feedback (28 Nov)
 
-Status: **APPROVED by the owner 2026-11-28 (revision 3: + song preparation from the SongSheet review).** Build started 28 Nov.
+Status: **APPROVED by the owner 2026-11-28 (revision 3: + song preparation from the SongSheet review); revision 4 of 29 Nov adds Part U (UX/UI pass, U1 + U2), approved by the owner and part of this same release.** Build started 28 Nov.
 Planned on top of `main` ea9dd09e6 (release of 26 Nov). Code references are relative to the repo root at that commit.
 
 Source: a few days of real use by the owner and the partner. The partner's notes and the owner's six points are quoted in §1; every item has an owner below.
@@ -12,7 +12,7 @@ Contents
 3. Principles for the live screen
 4. Part Q: quick fixes outside live mode
 5. Part L: live engine
-6. Part D: live screen redesign (design first); 6b tempo map; 6c Practice; 6d app fixes; 6e What's new + tour; 6f song preparation
+6. Part D: live screen redesign (design first); 6b tempo map; 6c Practice; 6d app fixes; 6e What's new + tour; 6f song preparation; 6g UX/UI pass for the rest of the app
 7. Ideas that go further (proposals)
 8. Things left open from earlier days
 9. Order, sessions and time
@@ -150,6 +150,8 @@ Screens for both: member phone portrait, leader phone portrait, iPad landscape, 
 
 Made as HTML/Figma mockups with real demo data (NY area, English), no photos, BandWith palette. After the choice, the build replaces the current chrome step by step behind `live_v2`.
 
+**Decided 28 Nov: the hybrid**, in the owner's words "A con la colonna di B sugli schermi grandi". Phones and the closed Duo use A (one-line strip on top, labelled transport Prev · state · Next, one Options sheet). iPad, Duo book and Duo laptop use B's rail (setlist with the start cue under the next song, big NOW/NEXT chord, section + bar map; left on iPad and on the Duo book, bottom-half deck on the Duo laptop) with A's labelled transport + Options. The narrow/wide switch lives in one function. **iPad portrait** (834×1194, 1024×1366) is rendered separately before the breakpoint is fixed, because many musicians use tablets upright. Mockups and notes: owner's local strategy folder, `2026-11-28-live-v2-design/` (not in the repo).
+
 ## 6b. Part T: tempo map for backing tracks and sequences
 
 Owner, 28 Nov: a backing track or sequence can have a variable BPM (several changes, at different points). A single BPM is not enough.
@@ -201,6 +203,32 @@ SongSheet Pro (iPad/iPhone, single musician, file-copy sharing, stanza-level hig
 
 Later (not in this release): own phone as remote for own iPad, capo per member (shapes vs concert key), lyrics projection to an external display (worship market).
 
+## 6g. Part U: UX/UI pass for the rest of the app (approved 29 Nov, U1 + U2)
+
+A read-only review of `main` b4b51ae39 (three reviewers: Home and events; songs, chat and band; design system and iPad/Duo) found that the foundation is healthy (tokens, Dot Icons, no emoji) but the same things are done in different ways from screen to screen. Part U applies the live v2 language everywhere else: the content owns the screen, one worded primary action, a context line, everything else in one Options sheet, lime only for the primary action and "your turn", touch targets of at least 44 px, a side rail on wide screens. Nothing here overlaps Parts Q, A, N or S. Live/Stage is Part D.
+
+**Design first.** Two directions for Home, the event page, the Repertoire hub (+ Song page) and Band members, on phone, iPad **landscape and portrait** and Duo book, shown to the owner before building (owner, 29 Nov: many people use tablets upright). Both directions carry U2; they differ in layout and visual approach.
+
+**U1, interface (same functions, same wording)**
+- U1.1 **One primary action + Options sheet** on every hub and detail screen. Duplicate "+" in headers goes (Members, Gear, Repertoire, Contracts, Chat); the bin leaves headers and rows (Chat, setlist editor, Gear) and becomes a danger row in Options; one row-action pattern ("…").
+- U1.2 **Stage entry with words**: the 24 px Play icon on the event page (`EventDetail.tsx` ~1514) becomes a worded state button, lime on gig day.
+- U1.3 **Content first**: Repertoire song list above the fold (stats become one mono line, the card stays in the iPad rail); Gear filters on one scrolling row; Members tiles become one line; two-line display titles collapse on scroll.
+- U1.4 **Lime and selection rules**: selected = inverse surface + check everywhere (today white, lime, blue and a white tile); lime only for the one primary action and "your turn". Includes Find a deputy, Invite, setlist picker, Contracts chips, Quote share.
+- U1.5 **iPad and Duo hubs**: side rail + list + detail for Repertoire, Band members, Contracts, Gear (today a 760 px column, `tablet.css` 98–104), the nav as a left rail so it no longer covers rows; portrait gets its own layout. Reuses the Part D rail.
+- U1.6 **Touch targets**: calendar day cells 24 → 40–44 px; `Selector` default 28 → 44 px hit area; deputy and `PillButton` sm buttons; "Vote now" on the poll card becomes a real control; chat Reply by long-press (swipe stays).
+- U1.7 **One of each**: one sheet family (action sheet, form sheet with sticky footer, full-screen composer, confirm) replacing 55 hand-rolled overlays and the last `window.confirm`; one `WizardHeader` (X in the header, Back/Next in the footer, title not truncated); one `SegmentedTabs` for views; `ScreenHeader` everywhere; one `EmptyState` with the screen's primary action + skeleton rows; three motion presets using the existing tokens; labels under the phone tab icons.
+- U1.8 **Small clean-ups**: one time format per locale on the event page (hero vs tiles); quote review shows the total once; setlist editor keeps one confirm button (picker in its own sheet); draft sheet with Delete as a quiet action; Deputy gigs answers in a fixed footer (same pattern as Q1).
+
+**U2, functions (same goal: fewer places, fewer taps)**
+- U2.1 **"Your turn" on Home**: one prioritised list merging Possible gigs/holds, payouts, rehearsal polls, To practise, pending invites, deputy answers and RSVPs to give, each row with its one inline action. Home order: next event (readiness + Live), Your turn (n), one compact metrics row. Empty: "You're all caught up". Computed from existing data, no migration.
+- U2.2 **Event page that follows time**: the bottom primary button changes with the date: before = what is missing ("Complete: setlist, rider"), gig day = "Live", after = "Mark paid" / payouts. Phone gets the Overview · Setlist · Rider & stage · Money jump row in the pinned bar; edit, calendar, revert, delete go to Options for every role.
+- U2.3 **One name for live**: today "Go live" (Home), "Stage mode" and "Live mode" (event page). One name, "Live", in the 5 languages, Academy and handbook.
+- U2.4 **Song page**: tapping a song opens its page (lyrics & chords, chart, audio, band notes, my notes, primary "Practise" into Part P or live) instead of a hidden menu of up to 12 actions; edit, status and delete in Options. Home for the Part S chord editor and arrangements.
+- U2.5 **Undo instead of confirm**: "Deleted · Undo" for 10 s on songs, gear, messages, setlists, drafts (recoverable delete). Confirmation stays for the band, the account and events with a contract. Needs a soft-delete migration, shown before it is applied.
+- U2.6 **Answer without opening the app**: actionable push notifications (I'm in / I'm out, vote) on iOS and Android; deputies answer first and write the optional message after; rehearsal polls suggest the best slot and the organiser locks it with one tap.
+
+Part U ships **in this release** (owner, 29 Nov). Time: U1 about 5–6 days, U2 about 5–6 days, built on the shared Options sheet and rail from the live v2 build. Each part is shown to the owner before merge.
+
 ## 7. Ideas that go further (proposals)
 
 - **Your cue first**: when the start cue names you, your phone shows a bigger, coloured "You start" card and a short vibration before the count-in.
@@ -235,8 +263,9 @@ Sessions in their own worktrees, reporting to the main session, at most 3 heavy 
 3. **Design** (Part D, two directions, ~1 day) → owner's choice → build of the new screen (~3 days) → **Practice** step 1 on top of it (~1.5 days).
 4. When session 1 is done: **What's new + tour** (Part N, ~1.5 days), shown to the owner before merge; then **song preparation** S1, S2, S5 (~2 days). S3 and S4 go with the engine.
 5. After the engine: automatic tempo analysis (T3), tested on the band's tracks.
+6. **Part U** (29 Nov): design (two directions, phone + iPad landscape/portrait + Duo) while the live screen is built; then U1 (~5–6 days) and U2 (~5–6 days) on top of the shared Options sheet and rail. It is part of this release: Fixes and Part N free a session first, so U1 starts as soon as the Options sheet exists, and U2 follows.
 
-Integration pass, emulator gate and real-device test: about 1 day. Candidate: about 9–10 working days after approval, released by the owner as usual.
+Integration pass, emulator gate and real-device test: about 1–2 days. Candidate with Part U: about 18–20 working days after the 28 Nov approval (was 9–10 without it), released by the owner as usual.
 
 ## 10. Tests and release
 
@@ -250,4 +279,5 @@ Integration pass, emulator gate and real-device test: about 1 day. Candidate: ab
 
 1. Approve the plan (revision 2, 28 Nov: + tempo map, Practice, app fixes, What's new and tour).
 2. Q2: catalogue clean-up. Default unless the owner says otherwise: a read-only count per band is shown first, then untouched catalogue rows are **archived** (reversible), Mirage Music excluded.
-3. Migrations, each still shown before it is applied: `songs.source`, `rehearsal_note_hidden`, track "first downbeat at" + tempo map reference, start-cue fields, Practice data (personal band).
+3. Migrations, each still shown before it is applied: `songs.source` (199), `rehearsal_note_hidden` (200), track "first downbeat at" + tempo map reference, start-cue fields, Practice data (personal band) (201+), soft delete for Undo (U2.5), push action categories (U2.6, no table change expected).
+4. Part U: which design direction (after the renders). It ships in this release.
