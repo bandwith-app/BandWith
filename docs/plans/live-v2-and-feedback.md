@@ -209,6 +209,8 @@ A read-only review of `main` b4b51ae39 (three reviewers: Home and events; songs,
 
 **Design first.** Two directions for Home, the event page, the Repertoire hub (+ Song page) and Band members, on phone, iPad **landscape and portrait** and Duo book, shown to the owner before building (owner, 29 Nov: many people use tablets upright). Both directions carry U2; they differ in layout and visual approach.
 
+**Decided 29 Nov.** Home: "Needs you first": Your turn → Next up → Coming up → today's 2×2 dot-meter cards and the Quick actions grid (kept, same look; second column on iPad/Duo). Empty states: "You're all caught up" line; no dates = card with "New gig" (admin) or a calm line (member); quiet week = dot cards and Quick actions move up; new band = "Get started" checklist; no-band account = Practice + Deputy gigs. Rest of the app: direction A "List-first" (compact rows with one action each; iPad nav docked, portrait = bottom + top tabs with the detail as a slide-over). Mockups in the owner's local strategy folder (`2026-11-29-part-u-design/`, not in the repo).
+
 **U1, interface (same functions, same wording)**
 - U1.1 **One primary action + Options sheet** on every hub and detail screen. Duplicate "+" in headers goes (Members, Gear, Repertoire, Contracts, Chat); the bin leaves headers and rows (Chat, setlist editor, Gear) and becomes a danger row in Options; one row-action pattern ("…").
 - U1.2 **Stage entry with words**: the 24 px Play icon on the event page (`EventDetail.tsx` ~1514) becomes a worded state button, lime on gig day.
@@ -265,7 +267,7 @@ Sessions in their own worktrees, reporting to the main session, at most 3 heavy 
 5. After the engine: automatic tempo analysis (T3), tested on the band's tracks.
 6. **Part U** (29 Nov): design (two directions, phone + iPad landscape/portrait + Duo) while the live screen is built; then U1 (~5–6 days) and U2 (~5–6 days) on top of the shared Options sheet and rail. It is part of this release: Fixes and Part N free a session first, so U1 starts as soon as the Options sheet exists, and U2 follows.
 
-Integration pass, emulator gate and real-device test: about 1–2 days. Candidate with Part U: about 18–20 working days after the 28 Nov approval (was 9–10 without it), released by the owner as usual.
+Integration pass, emulator gate and real-device test: about 1 day. Candidate with Part U: **about 7–8 working days** after the 28 Nov approval, at the pace measured on the first night (three PRs within an hour of approval). The earlier per-part figures above are person-day estimates and overstate agent time. What can stretch it: the owner's design and migration approvals, the two-phone live test with the partner, usage limits.
 
 ## 10. Tests and release
 
@@ -280,4 +282,4 @@ Integration pass, emulator gate and real-device test: about 1–2 days. Candidat
 1. Approve the plan (revision 2, 28 Nov: + tempo map, Practice, app fixes, What's new and tour).
 2. Q2: catalogue clean-up. Default unless the owner says otherwise: a read-only count per band is shown first, then untouched catalogue rows are **archived** (reversible), Mirage Music excluded.
 3. Migrations, each still shown before it is applied: `songs.source` (199), `rehearsal_note_hidden` (200), track "first downbeat at" + tempo map reference, start-cue fields, Practice data (personal band) (201+), soft delete for Undo (U2.5), push action categories (U2.6, no table change expected).
-4. Part U: which design direction (after the renders). It ships in this release.
+4. Part U: decided 29 Nov (Home "Needs you first" with the dot cards and Quick actions kept; the rest in direction A "List-first"). It ships in this release.
