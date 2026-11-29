@@ -15,9 +15,10 @@ import {
   Reply,
   ArrowUpRight,
   Lock,
+  MoreHorizontal,
 } from '@/app/components/icons';
 import { cn } from '@/app/components/ui/utils';
-import { eventKindOf, type EventKind, HeaderAction, IconButton, NavBackButton, Tag, PillButton } from '@/app/components/bw';
+import { eventKindOf, type EventKind, HeaderAction, IconButton, NavBackButton, Tag, PillButton, OptionsSheet } from '@/app/components/bw';
 import { eventTileStyle, type ChatEventKind } from '@/lib/chatEventLook';
 import { supabase } from '@/lib/supabase';
 import { createChatSync } from '@/lib/chatSync';
@@ -38,6 +39,7 @@ import { createPortal } from 'react-dom';
 import { useRailLayout } from '@/lib/deviceRegions';
 import { useLineupSoFar } from '@/app/hooks/useLineupSoFar';
 import { ChatEventContextPane } from '@/app/components/chat/ChatEventContextPane';
+import { useLongPress } from '@/app/hooks/useLongPress';
 import { CHAT_PAGE_SIZE, mergeLatestPage, restartFromLatest, prependOlder, appendIncoming, normalizeChatType, isReplySwipe, catchUpPage, markSendFailed, canReplyTo, firstWords, newClientId, type ChatKind } from '@/lib/chatMessages';
 import { isOfflineError } from '@/lib/offline/networkErrors';
 import { offlinePermission, readChatPermission, saveChatPermission, type ChatPermission } from '@/lib/chatPermission';
@@ -130,6 +132,7 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
   const [sending, setSending] = useState(false);
   const [newMessage, setNewMessage] = useState('');
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  const [showOptions, setShowOptions] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [otherParticipants, setOtherParticipants] = useState<ChatParticipant[]>([]);
   const [replyingTo, setReplyingTo] = useState<Message | null>(null);
@@ -1140,7 +1143,8 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
           </div>
         </div>
 
-        <HeaderAction pane label={t('Delete chat')} variant="ghost" icon={<Trash2 />} onClick={() => setShowDeleteConfirm(true)} />
+        {/* Part U · U1.1: no bin in the header; Delete chat is the red row in Options. */}
+        <HeaderAction pane label={t('Options')} variant="ghost" icon={<MoreHorizontal />} aria-haspopup="dialog" onClick={() => setShowOptions(true)} />
       </div>
 
       {chatType === 'event' && eventContext && (
@@ -1167,6 +1171,14 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
           </motion.aside>,
           document.body,
         )}
+
+      <OptionsSheet
+        open={showOptions}
+        onClose={() => setShowOptions(false)}
+        overline={displayTitle}
+        zIndex={101}
+        actions={[{ key: 'delete', label: t('Delete chat'), icon: <Trash2 />, danger: true, onSelect: () => setShowDeleteConfirm(true) }]}
+      />
 
       <DeleteChatSheet
         open={showDeleteConfirm}
@@ -1310,7 +1322,13 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
                           </p>
                         )}
 
-                        <div className={cn(
+                        <HoldToReply
+                          enabled={touchReply && canReplyTo(message)}
+                          onReply={() => {
+                            haptic.tap();
+                            handleReply(message);
+                          }}
+                          className={cn(
                           "flex flex-col gap-2 px-4 py-3 rounded-[20px] max-w-full",
                           isMe
                             ? "bg-accent text-accent-foreground"
@@ -1330,7 +1348,7 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
                           <p className="bw-body-md break-words">
                             {renderMessageContent(message.content, isMe)}
                           </p>
-                        </div>
+                        </HoldToReply>
 
                         {/* Not sent: Try again / Delete are 44 px touch targets (Claude review #291 r4). */}
                         {message.failed ? (
@@ -1558,6 +1576,24 @@ const ChatEventStrip: React.FC<{ context: ChatEventContext; onOpen?: () => void 
       ) : (
         <div className={cls}>{body}</div>
       )}
+    </div>
+  );
+};
+
+/**
+ * A message bubble you can hold to reply (Part U · U1.6, touch screens; the
+ * swipe stays). Holding never opens the system's text menu on the bubble.
+ */
+const HoldToReply: React.FC<{ enabled: boolean; onReply: () => void; className?: string; children: React.ReactNode }> = ({
+  enabled,
+  onReply,
+  className,
+  children,
+}) => {
+  const press = useLongPress(onReply, { enabled });
+  return (
+    <div {...press} data-hold-reply={enabled ? '' : undefined} className={cn(className, enabled && '[-webkit-touch-callout:none]')}>
+      {children}
     </div>
   );
 };

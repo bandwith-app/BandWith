@@ -483,7 +483,7 @@ export const BottomNavigation: React.FC<BottomNavigationProps> = ({
       ) : (
       /* Main Bar Centering Wrapper */
       <motion.div
-        className="bw-nav-bar fixed bottom-0 left-0 right-0 z-[80] flex justify-center pointer-events-none"
+        className="bw-nav-bar fixed bottom-0 left-0 right-0 z-[80] flex justify-center pointer-events-none select-none [-webkit-touch-callout:none]"
         style={{ paddingBottom: labelled ? 'calc(var(--safe-bottom) + 24px)' : 'calc(var(--safe-bottom) + 20px)' }}
         animate={{ y: isHidden ? 200 : 0, opacity: isHidden ? 0 : 1 }}
         transition={{ duration: 0.3, ease: 'easeInOut' }}
@@ -528,7 +528,8 @@ export const BottomNavigation: React.FC<BottomNavigationProps> = ({
               className={cn(
                 'rounded-full flex items-center justify-center cursor-pointer transition-colors duration-200',
                 labelled ? 'absolute -top-[20px] w-16 h-16' : 'absolute -top-[24px] w-[60px] h-[60px]',
-                isPlusMenuOpen ? 'bg-surface-inverse text-surface-inverse-foreground' : 'bg-accent text-accent-foreground',
+                // Part U (U1.4): the "+" is white; lime is kept for the screen's one primary action.
+                isPlusMenuOpen ? 'bg-surface-inverse text-surface-inverse-foreground' : 'bg-white text-black ring-1 ring-black/10',
               )}
               style={{ boxShadow: '0 12px 32px rgba(0,0,0,0.14)' }}
               whileTap={{ scale: 0.94 }}

@@ -250,9 +250,10 @@ export const PickerChip: React.FC<{ selected?: boolean; onClick: () => void; chi
     onClick={onClick}
     className={cn(
       'inline-flex items-center h-7 px-3 rounded-full bw-label-sm whitespace-nowrap shrink-0 transition-[transform,colors] active:scale-[var(--press-scale,0.97)]',
-      selected ? 'bg-accent text-accent-foreground' : 'border border-border text-muted-foreground',
+      selected ? 'bg-surface-inverse text-surface-inverse-foreground' : 'border border-border text-muted-foreground',
     )}
   >
+    {selected && <Check className="w-3.5 h-3.5 mr-1 shrink-0" aria-hidden />}
     {children}
   </button>
 );

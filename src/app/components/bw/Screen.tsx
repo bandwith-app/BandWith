@@ -221,11 +221,47 @@ export interface ScreenHeaderProps {
   /** Stick the control row to the top while the page scrolls. */
   sticky?: boolean;
   /**
+   * Part U · U1.3, for two-line display titles: once the title has scrolled
+   * away, the Back/actions row stays pinned at the top and shows this
+   * one-line title between them.
+   */
+  collapseTitle?: string;
+  /**
    * iPhone Duo open: the screen is on the trailing page (`bw-pane-detail`),
    * so its Back and actions leave the leading page's entries in the rail.
    */
   pane?: boolean;
   className?: string;
+}
+
+/**
+ * The collapsing header (U1.3): `collapsed` is true once the big title has
+ * gone under the pinned Back/actions row.
+ */
+function useCollapsingHeader(on: boolean) {
+  const rowRef = React.useRef<HTMLDivElement>(null);
+  const titleRef = React.useRef<HTMLHeadingElement>(null);
+  const [collapsed, setCollapsed] = React.useState(false);
+  React.useLayoutEffect(() => {
+    if (!on) return;
+    const row = rowRef.current;
+    const title = titleRef.current;
+    if (!row || !title) return;
+    const check = () => setCollapsed(title.getBoundingClientRect().bottom <= row.getBoundingClientRect().bottom);
+    check();
+    // The page scroller is the nearest scrolling ancestor (hubs scroll their own pane).
+    let scroller: HTMLElement | Window = window;
+    for (let p = row.parentElement; p; p = p.parentElement) {
+      const oy = getComputedStyle(p).overflowY;
+      if (oy === 'auto' || oy === 'scroll') {
+        scroller = p;
+        break;
+      }
+    }
+    scroller.addEventListener('scroll', check, { passive: true });
+    return () => scroller.removeEventListener('scroll', check);
+  }, [on]);
+  return { rowRef, titleRef, collapsed };
 }
 
 /**
@@ -244,6 +280,7 @@ export const ScreenHeader: React.FC<ScreenHeaderProps> = ({
   contextTone,
   children,
   sticky = false,
+  collapseTitle,
   pane = false,
   className,
 }) => {
@@ -253,24 +290,51 @@ export const ScreenHeader: React.FC<ScreenHeaderProps> = ({
   // ...and the actions (IconButtons) join it too, so the row goes away.
   const railOwns = useRailOwnsChrome();
   const actionsInRow = !!actions && !railOwns;
+  const hasRow = showBack || actionsInRow;
+  const collapse = !!collapseTitle && hasRow && !!title;
+  const { rowRef, titleRef, collapsed } = useCollapsingHeader(collapse);
   return (
   <header
-    className={cn('px-4 flex flex-col gap-3 bg-background', sticky && 'sticky top-0 z-30', className)}
-    style={{ paddingTop: 'calc(var(--safe-top) + 8px)' }}
+    data-collapsed={collapse ? (collapsed ? 'true' : 'false') : undefined}
+    // Collapsing: the header steps out of the layout (`contents`) so its row
+    // can stick to the top of the page while the title scrolls under it.
+    className={cn(
+      collapse ? 'contents' : 'px-4 flex flex-col gap-3 bg-background',
+      sticky && !collapse && 'sticky top-0 z-30',
+      !collapse && className,
+    )}
+    style={collapse ? undefined : { paddingTop: 'calc(var(--safe-top) + 8px)' }}
   >
-    {(showBack || actionsInRow) && (
-      <div className="flex items-center gap-3 min-h-11">
+    {hasRow && (
+      <div
+        ref={rowRef}
+        className={cn('flex items-center gap-3 min-h-11', collapse && 'sticky top-0 z-30 px-4 pb-2 bg-background')}
+        style={collapse ? { paddingTop: 'calc(var(--safe-top) + 8px)' } : undefined}
+      >
         {showBack && <IconButton label={backLabel} icon={<ArrowLeft />} onClick={onBack} />}
-        <div className="flex-1" />
+        {collapse ? (
+          <span
+            aria-hidden
+            className={cn(
+              'flex-1 min-w-0 truncate bw-h3 transition-opacity duration-150',
+              collapsed ? 'opacity-100' : 'opacity-0',
+            )}
+          >
+            {collapseTitle}
+          </span>
+        ) : (
+          <div className="flex-1" />
+        )}
         {actionsInRow && <div className="flex items-center gap-2">{actions}</div>}
       </div>
     )}
     {actions && railOwns && <RailHeaderActions pane={pane}>{actions}</RailHeaderActions>}
     {(overline || title) && (
-      <div className="flex flex-col gap-1 min-w-0">
+      <div className={cn('flex flex-col gap-1 min-w-0', collapse && 'px-4 pt-1')}>
         {overline && <p className="bw-label-sm text-muted-foreground">{overline}</p>}
         {title && (
           <h1
+            ref={titleRef}
             className={cn(
               'text-foreground [overflow-wrap:anywhere]',
               titleSize === 'xl' && 'bw-display-xl',
@@ -284,7 +348,7 @@ export const ScreenHeader: React.FC<ScreenHeaderProps> = ({
         {context && <ContextLine tone={contextTone} className="mt-1">{context}</ContextLine>}
       </div>
     )}
-    {children}
+    {collapse && children ? <div className={cn('px-4 pt-3 flex flex-col gap-3', className)}>{children}</div> : children}
   </header>
   );
 };

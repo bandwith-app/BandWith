@@ -1,5 +1,5 @@
 import React from 'react';
-import { AlertCircle, ArrowLeft, Loader2 } from '@/app/components/icons';
+import { AlertCircle, ArrowLeft, Check, Loader2 } from '@/app/components/icons';
 import { cn } from '@/app/components/ui/utils';
 import { useRailBack } from '@/lib/railActions';
 import { t, useT } from '@/lib/i18n';
@@ -24,7 +24,8 @@ const VARIANT: Record<PillVariant, string> = {
 const SIZE: Record<PillSize, string> = {
   lg: 'h-14 px-5 text-[14px] gap-2',
   md: 'h-11 px-4 text-[14px] gap-2',
-  sm: 'h-9 px-3 text-[12px] tracking-[0.02em] gap-2',
+  // 36 px to see, 44 px to tap (U1.6): the hit area reaches 4 px above and below.
+  sm: "h-9 px-3 text-[12px] tracking-[0.02em] gap-2 after:absolute after:-inset-y-1 after:inset-x-0 after:content-['']",
 };
 
 export interface PillButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
@@ -256,10 +257,15 @@ export const Selector: React.FC<{
     size === 'sm' ? 'h-7 px-3' : 'h-9 px-4',
     selected ? 'bg-surface-inverse text-surface-inverse-foreground' : 'border border-foreground/25 text-foreground',
     onClick && 'active:scale-[var(--press-scale,0.97)] transition-transform',
+    // A 44 px tap on a 28/36 px chip (U1.6): the hit area grows above and below.
+    onClick && "relative after:absolute after:inset-x-0 after:content-['']",
+    onClick && (size === 'sm' ? 'after:-inset-y-2' : 'after:-inset-y-1'),
     className,
   );
   const body = (
     <>
+      {/* Part U (U1.4): selected = inverse surface + a check, never lime. */}
+      {onClick && selected && <Check className="w-3.5 h-3.5 shrink-0" aria-hidden />}
       {children}
       {count != null && <span className="opacity-60">{count}</span>}
     </>

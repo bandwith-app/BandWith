@@ -162,6 +162,12 @@ export function barForCell(ctx: FollowContext, section: number, bar: number, nea
 
 /** A tapped lyric line ("section:line") → the bar it starts in (also on a repeat that reads it). */
 export function barForLine(ctx: FollowContext, key: string, near: number): number | null {
+  const at = posForLine(ctx, key, near);
+  return at == null ? null : Math.min(ctx.timeline.bars.length - 1, Math.floor(at + 1e-9));
+}
+
+/** The same, as a bar position (bar + fraction: a line can start mid-bar), the time through nearest `near`. */
+export function posForLine(ctx: FollowContext, key: string, near: number): number | null {
   const [s, l] = key.split(':').map(Number);
   const i = ctx.lines.findIndex((x) => x.section === s && x.line === l);
   if (i < 0) return null;
@@ -175,10 +181,12 @@ export function barForLine(ctx: FollowContext, key: string, near: number): numbe
       if (ctx.mirror[k] === home) at.push(sec.start + ((start - h.start) * sec.length) / Math.max(1, h.length));
     });
   }
-  return nearest(
-    at.map((x) => Math.min(timeline.bars.length - 1, Math.floor(x + 1e-9))),
-    near,
-  );
+  // Nearest by the bar it starts in (as before), then that occurrence's exact start.
+  const bars = at.map((x) => Math.min(timeline.bars.length - 1, Math.floor(x + 1e-9)));
+  const best = nearest(bars, near);
+  if (best == null) return null;
+  const k = bars.lastIndexOf(best);
+  return at[k];
 }
 
 /** A tapped section heading → its first bar (a chart section, or a lyric section). */

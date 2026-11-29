@@ -39,22 +39,30 @@ export function useBandNotes(bandId: string | null | undefined, userId: string |
     return [...rows, ...[...okHere.current.values()].filter((n) => !ids.has(n.id))];
   }, []);
 
+  // The effect run this screen is on; 0 once it is gone (A7: no state, no live packs after that).
+  const run = useRef(0);
+  const runs = useRef(0);
+
   const load = useCallback(
     async (force = false) => {
       if (!on) return;
+      const mine = run.current;
+      const here = () => mine !== 0 && run.current === mine;
       const hit = cache.get(bandId!);
       if (hit && !force && Date.now() - hit.at < FRESH_MS) {
         setSaved(withOkHere(hit.notes));
         setLoaded(true);
         return;
       }
-      const rows = await fetchOpenBandNotes(bandId!);
+      const rows = await fetchOpenBandNotes(bandId!).catch(() => null);
+      if (rows) cache.set(bandId!, { at: Date.now(), notes: rows });
+      if (!here()) return;
       if (rows) {
-        cache.set(bandId!, { at: Date.now(), notes: rows });
         setSaved(withOkHere(rows));
       } else if (!hit) {
         // No signal: the band's notes kept in its live packs (plan §3.1).
-        const kept = await openBandNotesFromPacks(userId, bandId!);
+        const kept = await openBandNotesFromPacks(userId, bandId!).catch(() => null);
+        if (!here()) return;
         if (kept) setSaved(withOkHere(kept));
       }
       setLoaded(true);
@@ -68,6 +76,7 @@ export function useBandNotes(bandId: string | null | undefined, userId: string |
       setLoaded(false);
       return;
     }
+    run.current = ++runs.current;
     void load();
     const reread = () => void load(true);
     const sync = () => setOps(readOutbox(userId));
@@ -75,6 +84,7 @@ export function useBandNotes(bandId: string | null | undefined, userId: string |
     window.addEventListener(BAND_NOTES_CHANGED, reread);
     window.addEventListener(OUTBOX_EVENT, sync);
     return () => {
+      run.current = 0;
       window.removeEventListener(BAND_NOTES_CHANGED, reread);
       window.removeEventListener(OUTBOX_EVENT, sync);
     };

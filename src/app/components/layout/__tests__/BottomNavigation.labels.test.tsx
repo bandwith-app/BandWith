@@ -57,4 +57,23 @@ describe('phone tab bar labels', () => {
     expect(chat.textContent?.replace(/\s+/g, ' ').trim()).toBe('Chat 2');
     expect(document.querySelector('[data-tab-key="Home"]')?.getAttribute('aria-current')).toBe('page');
   });
+
+  it('a long press on a tab never selects its name (Android showed Copy / Share / Select all)', () => {
+    render(
+      <BottomNavigation
+        activeTab="Home"
+        setActiveTab={vi.fn()}
+        isPlusMenuOpen={false}
+        setIsPlusMenuOpen={vi.fn()}
+        isIdentityOpen={false}
+        closeMenus={vi.fn()}
+        onCreateEvent={vi.fn()}
+        isHidden={false}
+        isAdmin
+      />,
+    );
+    const bar = document.querySelector('.bw-nav-bar') as HTMLElement;
+    expect(bar.className).toMatch(/\bselect-none\b/);
+    expect(bar.className).toContain('[-webkit-touch-callout:none]');
+  });
 });

@@ -798,10 +798,10 @@ const music: AreaModule = {
     {
       id: "import-a-song-list",
       title: "Import a song list",
-      summary: "Add many songs at once from a CSV or text file, or load the curated repertoire.",
+      summary: "Add many songs at once from a CSV or text file, or pick songs from our list as you type.",
       roles: ["admin"],
       kind: "task",
-      keywords: ["csv", "excel", "spreadsheet", "bulk import", "txt", "numbers", "google sheets", "700 songs"],
+      keywords: ["csv", "excel", "spreadsheet", "bulk import", "txt", "numbers", "google sheets", "suggestions"],
       related: ["add-a-song", "repertoire-overview"],
       body: [
         {
@@ -827,10 +827,10 @@ const music: AreaModule = {
         },
         {
           type: "steps",
-          title: "Load the curated repertoire",
+          title: "Pick from our song list",
           items: [
-            "With an empty library, tap **Load 700+ songs**.",
-            "The app adds the curated songs that aren't in your library yet and says how many.",
+            "In **Add song**, type a few letters of the title or the artist: songs from our list show up under the field.",
+            "Tap one to fill in the title, artist, genre and duration. Nothing goes into your library until you add the song.",
           ],
         },
         {
@@ -841,7 +841,7 @@ const music: AreaModule = {
         {
           type: "roles",
           rows: [
-            { role: "admin", text: "Sees **Import song list** and **Load 700+ songs**." },
+            { role: "admin", text: "Sees **Import song list**." },
             { role: "member", text: "Doesn't see these buttons." },
           ],
         },
@@ -1325,7 +1325,7 @@ const music: AreaModule = {
             ["Read every song, lyrics, chords and files", "Yes", "Yes"],
             ["Add a song to the library", "Yes, as Ready", "Suggests it, as Suggested"],
             ["Edit, transpose for the band, edit chords, delete a song", "Yes", "No: suggests a change"],
-            ["Import a song list or load 700+ songs", "Yes", "No"],
+            ["Import a song list", "Yes", "No"],
             ["Review suggestions", "Yes, all of the band's", "Sees only their own"],
             ["My notes and my files", "Own only", "Own only"],
             ["Read setlists and export them as PDF", "Yes", "Yes"],

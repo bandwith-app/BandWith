@@ -468,10 +468,20 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
         onBack={onClose}
         overline={selectedBand?.name}
         title={screenTitle}
+        collapseTitle={t('Band members')}
+        // Part U · U1.3: the counts are one line, the people come first.
+        context={
+          !loading && members.length > 0
+            ? [
+                stats.total === 1 ? t('1 member') : t('{count} members', { count: stats.total }),
+                stats.admins === 1 ? t('1 admin') : t('{count} admins', { count: stats.admins }),
+              ].join(' · ')
+            : undefined
+        }
         actions={
           <>
             <AcademyHelpButton article="band-members" />
-            {isAdmin && <IconButton label={t('Invite member')} variant="filled" icon={<Plus />} onClick={() => setShowInvite(true)} />}
+            {/* Part U · U1.1: no "+" here; "Invite member" at the bottom is the one primary. */}
           </>
         }
       >
@@ -497,7 +507,7 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
           </Card>
         ) : (
           <>
-            {!laptop && statsRow}
+            {/* Phone: the counts are the line under the title (U1.3). */}
 
             <ul className="flex flex-col gap-4" aria-label={t('All members')}>
               {members.map((member, i) => {
@@ -819,10 +829,13 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
                     {...keyboardSafeTap(() => setInviteRole(role.value))}
                     className={cn(
                       'flex flex-col gap-1 p-4 rounded-[24px] text-left active:scale-[0.98] transition-[transform,background-color]',
-                      selected ? 'bg-accent text-accent-foreground' : 'bg-sheet-foreground/[0.08] text-sheet-foreground',
+                      selected ? 'bg-sheet-foreground text-sheet' : 'bg-sheet-foreground/[0.08] text-sheet-foreground',
                     )}
                   >
-                    <span className="bw-label-md">{role.label}</span>
+                    <span className="bw-label-md flex items-center gap-1.5">
+                      {selected && <Check className="w-4 h-4 shrink-0" aria-hidden />}
+                      {role.label}
+                    </span>
                     <span className={cn('bw-body-sm', !selected && 'text-sheet-foreground/80')}>{role.desc}</span>
                   </button>
                 );

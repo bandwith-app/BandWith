@@ -264,10 +264,10 @@ export const NewChatModal: React.FC<NewChatModalProps> = ({ onClose, onChatCreat
 
   const canMessageAnyMember = allBands.some(b => b.user_role === 'admin');
 
-  /** Shared row chrome: 16px-radius row, lime outline when selected. */
+  /** Shared row chrome: 16px-radius row, an outline when selected (Part U: never lime). */
   const rowClass = (isSelected: boolean) => cn(
     "w-full p-3 rounded-[16px] border-[1.5px] flex items-center gap-3 text-left transition-colors cursor-pointer",
-    isSelected ? "bg-foreground/[0.08] border-accent" : "border-transparent hover:bg-foreground/[0.05]"
+    isSelected ? "bg-foreground/[0.08] border-foreground" : "border-transparent hover:bg-foreground/[0.05]"
   );
 
   const avatarClass = "w-11 h-11 rounded-full bg-white text-black border-[1.5px] border-border flex items-center justify-center shrink-0 overflow-hidden";
@@ -338,7 +338,7 @@ export const NewChatModal: React.FC<NewChatModalProps> = ({ onClose, onChatCreat
                 className={cn(
                   "h-7 px-3 rounded-full bw-label-sm whitespace-nowrap transition-colors cursor-pointer",
                   chatType === type
-                    ? "bg-accent text-accent-foreground"
+                    ? "bg-surface-inverse text-surface-inverse-foreground"
                     : "border border-foreground/85 text-foreground hover:bg-foreground/[0.08]"
                 )}
               >
