@@ -21,7 +21,20 @@
 }
 [data-bw-wide][data-bw-nav-dock="bottom"][data-bw-tab-nav]:not([data-bw-stage-full]):not([data-keyboard="open"]):not(:has(.bw-stage)):not(:has(.bw-pane-detail[data-bw-composer])) {
   --bw-nav-bottom: calc(70px + max(18px, var(--safe-bottom, 0px)));
-  --bw-nav-clear: calc(var(--bw-nav-bottom) + 16px);
+  --bw-nav-clear: 16px;
+}
+/* Portrait: the main column and every full-window layer that keeps the tab
+   bar end above it, so nothing scrolls or rests under it (a row half under
+   the bar took the tap). Not the slide-over detail and its scrim, which go
+   over the bar (a/21). */
+[data-bw-wide][data-bw-nav-dock="bottom"][data-bw-tab-nav]:not([data-bw-stage-full]):not([data-keyboard="open"]):not(:has(.bw-stage)):not(:has(.bw-pane-detail[data-bw-composer])) :is(.fixed.inset-0, .bw-pane-detail):not(.bw-hub-scrim):not(.z-\[9999\]) {
+  bottom: var(--bw-nav-bottom) !important;
+}
+[data-bw-wide][data-bw-nav-dock="bottom"] .bw-pane-main {
+  height: calc(100vh - var(--bw-nav-bottom)) !important;
+}
+[data-bw-wide][data-bw-nav-dock="bottom"][data-bw-tab-nav]:not([data-bw-stage-full]):not([data-keyboard="open"]):not(:has(.bw-stage)):not(:has(.bw-pane-detail[data-bw-composer])) body:has(.bw-hub-shell[data-bw-hub-shell="top"]) .bw-pane-detail {
+  bottom: 0 !important;
 }
 /* Landscape: the list column's content and every full-window layer start
    after the rail (their background still runs under it). */

@@ -27,10 +27,19 @@ const coveredByNav = (app: App) =>
         if (s.visibility === 'hidden' || s.display === 'none' || Number(s.opacity) === 0) return;
         const r = e.getBoundingClientRect();
         if (r.width < 1 || r.height < 1) return;
-        const x0 = Math.max(r.left, n.left);
-        const x1 = Math.min(r.right, n.right);
-        const y0 = Math.max(r.top, n.top);
-        const y1 = Math.min(r.bottom, n.bottom);
+        // What is left of it after its scrolling / clipping ancestors.
+        let [l, t, rt, b] = [r.left, r.top, r.right, r.bottom];
+        for (let p = e.parentElement; p && p !== document.body; p = p.parentElement) {
+          const ps = getComputedStyle(p);
+          if (ps.overflowX === 'visible' && ps.overflowY === 'visible') continue;
+          const pr = p.getBoundingClientRect();
+          l = Math.max(l, pr.left); t = Math.max(t, pr.top); rt = Math.min(rt, pr.right); b = Math.min(b, pr.bottom);
+        }
+        if (rt - l < 1 || b - t < 1) return;
+        const x0 = Math.max(l, n.left);
+        const x1 = Math.min(rt, n.right);
+        const y0 = Math.max(t, n.top);
+        const y1 = Math.min(b, n.bottom);
         if (x1 - x0 < 2 || y1 - y0 < 2) return;
         const hit = document.elementFromPoint((x0 + x1) / 2, (y0 + y1) / 2);
         if (hit && nav.contains(hit)) {
@@ -80,15 +89,21 @@ test('@smoke iPad nav is docked to the edge and stays over hubs', async ({ app }
     expect(box.height).toBeGreaterThanOrEqual(80);
     expect(box.height).toBeLessThanOrEqual(112);
   }
-  // Home: nothing under the nav.
-  if (!landscape) await scrollAllToEnd(app);
+  // Home: nothing under the nav, at rest (portrait: the column ends above the bar).
   expect(await coveredByNav(app)).toEqual([]);
 
   // A hub keeps the nav (it used to hide on portrait) and lays out beside it.
   await openMembers(app);
   await expect(dock(app)).toHaveCount(1);
   await expect(app.page.getByRole('button', { name: app.t('Invite member') }).filter({ visible: true })).toHaveCount(1);
-  if (!landscape) await scrollAllToEnd(app);
+  expect(await coveredByNav(app)).toEqual([]);
+  await scrollAllToEnd(app);
+  expect(await coveredByNav(app)).toEqual([]);
+
+  // Settings (the identity hub): its last rows end above the bar too (the
+  // "Settings & account" row half under the portrait bar took the tap).
+  await dock(app).getByRole('button', { name: app.t('Settings'), exact: true }).click();
+  await app.settle();
   expect(await coveredByNav(app)).toEqual([]);
   await app.check('Members beside the docked nav');
 });
