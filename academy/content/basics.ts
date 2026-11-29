@@ -282,6 +282,8 @@ const basics: AreaModule = {
           type: "list",
           title: "In this version",
           items: [
+            "**To practise, tidier**: Home shows one line per song. Hide a song from Home and find all its notes again on the **To practise** page, also from Repertoire (see [[stage-mode]]).",
+            "**Add songs faster**: start typing a title and BandWith suggests well-known songs, with artist, genre and length filled in. Nothing is added until you save (see [[add-a-song]]).",
             "**Event chats in their colours**: a rehearsal chat has the rehearsal colour, a gig chat the gig colour; chats of past events are greyed, today's never (see [[event-and-rehearsal-chats]]).",
             "**Yes and No always in reach**: on a gig or rehearsal you haven't answered, **Yes** and **No** stay at the bottom of the screen, on every phone size.",
             "**A short tour of the app**: Settings, **Help & support**, **Show the tour again** (see [[welcome-tour]]).",

@@ -53,8 +53,8 @@ export const SHIPPED: Record<WhatsNewFeature, boolean> = {
   practice: false, // Part P
   'song-page': false, // Part U · U2.4
   undo: false, // Part U · U2.5
-  'to-practise-page': false, // #341
-  'song-suggestions': false, // #340
+  'to-practise-page': true, // #341
+  'song-suggestions': true, // #340
   'event-chat-colours': true, // #338
   'answer-in-reach': true, // #337
   'event-button-by-day': false, // Part U

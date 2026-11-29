@@ -5048,6 +5048,11 @@ const dict: Dictionary = {
   "deposit": "acconto",
   "start time": "orario d'inizio",
   "venue": "locale",
+  // U2.5 · Undo instead of confirm
+  "Upcoming gigs that use it: {gigs}.": "Prossimi gig che lo usano: {gigs}.",
+  "Deleted “{name}”": "Eliminato “{name}”",
+  "+{count} more": "+{count} altri",
+  "Couldn’t delete “{name}”. It’s back.": "Impossibile eliminare “{name}”. È tornato al suo posto.",
   "count-in": "conteggio",
   "drum fill": "fill di batteria",
   "single note": "nota singola",
@@ -5071,6 +5076,14 @@ const dict: Dictionary = {
   "Remove from archive": "Rimuovi dall’archivio",
   "Drop out of this gig": "Ritirati da questo gig",
   "The admin will be notified.": "L’admin riceverà un avviso.",
+  // Part U · U1.5 (b) Repertoire in the hub shell
+  "Title · artist": "Titolo · artista",
+  "Filter": "Filtro",
+  "Filter by status": "Filtra per stato",
+  "Songs · A–Z": "Brani · A–Z",
+  "Tap a song to play it, open its lyrics or edit it.": "Tocca un brano per ascoltarlo, aprire il testo o modificarlo.",
+  "Pick a setlist to edit it here.": "Scegli una scaletta per modificarla qui.",
+  "Undo: back to {title}": "Annulla: torna a {title}",
 };
 
 export default dict;
