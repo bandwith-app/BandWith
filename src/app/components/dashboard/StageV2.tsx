@@ -100,7 +100,7 @@ export const StageV2Strip: React.FC<{
   const peeking = mode === 'peeking' && !!peekUntil;
   const where = `${pad2(line.position)}/${pad2(line.total)}`;
   return (
-    <div data-v2-strip className={cn('flex flex-col gap-2 shrink-0', className)}>
+    <div data-v2-strip className={cn('@container flex flex-col gap-2 shrink-0', className)}>
       <div className="flex items-center gap-2 min-h-14">
         {peeking && <PeekRing until={peekUntil!} accent={accent} size={36} />}
         <button
@@ -127,13 +127,17 @@ export const StageV2Strip: React.FC<{
                 {t('Looking')} · {where}
               </span>
             )}
-            <span className="flex items-baseline gap-2 min-w-0">
+            {/* The title has priority: up to two lines; in a narrow strip (under 320 px, the
+                closed Duo on its side) the number goes above it so the title gets the width. */}
+            <span className="flex items-baseline gap-2 min-w-0 @max-[320px]:flex-col @max-[320px]:gap-0">
               {!peeking && (
                 <span className="bw-num text-[15px] text-white/60 shrink-0" style={MONO}>
                   {where}
                 </span>
               )}
-              <span className={cn('font-semibold uppercase truncate text-white text-[20px] leading-tight', line.struck && 'line-through text-white/50')}>{line.title}</span>
+              <span data-v2-strip-title className={cn('min-w-0 font-semibold uppercase line-clamp-2 [overflow-wrap:anywhere] text-white text-[20px] leading-tight', line.struck && 'line-through text-white/50')}>
+                {line.title}
+              </span>
             </span>
             {/* Under the title, so the title keeps the whole width. */}
             {!peeking && (
