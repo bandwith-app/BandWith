@@ -343,7 +343,7 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ onClose, dashboard
       className="bw-pane-hub fixed inset-0 z-[70] bg-background text-foreground overflow-y-auto overflow-x-hidden"
       style={{ overscrollBehaviorX: 'none', touchAction: 'pan-y' }}
     >
-      <ScreenHeader sticky onBack={onClose} overline={overline} actions={<AcademyHelpButton article="analytics" />} title={(() => {
+      <ScreenHeader sticky collapseTitle={t('Data insights')} onBack={onClose} overline={overline} actions={<AcademyHelpButton article="analytics" />} title={(() => {
         // Two lines: the first word, then the rest ("Data / insights").
         const [first, ...rest] = t('Data insights').split(' ');
         return rest.length ? <>{first}<br />{rest.join(' ')}</> : first;

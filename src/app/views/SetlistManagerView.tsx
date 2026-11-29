@@ -942,6 +942,18 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
     </motion.section>
   ) : null;
 
+  const repertoireLine =
+    !loading && (songs.length > 0 || setlists.length > 0)
+      ? [
+          stats.totalSongs === 1 ? t('{count} song', { count: 1 }) : t('{count} songs', { count: stats.totalSongs }),
+          stats.totalSetlists === 1 ? t('1 setlist') : t('{count} setlists', { count: stats.totalSetlists }),
+          stats.totalSongs > 0 ? t('{count} ready', { count: stats.ready }) : null,
+          stats.totalDuration,
+        ]
+          .filter(Boolean)
+          .join(' · ')
+      : undefined;
+
   if (!bandFeatures || bandsNotLoaded) {
     return (
       <BandRequiredScreen
@@ -973,6 +985,9 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
         backLabel={t('Go back')}
         overline={t('Songs & setlists')}
         title={t('Repertoire')}
+        // Part U · U1.3: the numbers are one line under the title, so the
+        // songs start above the fold (the full card stays on iPad and the Duo Display).
+        context={repertoireLine}
         actions={
           <>
             <AcademyHelpButton article={viewMode === 'songs' ? 'repertoire-overview' : 'setlists-and-sets'} />
@@ -1042,8 +1057,9 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
           </div>
         ) : (
           <>
-            {/* Band repertoire (Figma: inverse card). Duo Laptop: on the Display. */}
-            {!laptop && repertoireCard}
+            {/* Band repertoire (Figma: inverse card): iPad only now; the phone has
+                the line under the title. Duo Laptop: on the Display. */}
+            {!laptop && repertoireCard && <div className="hidden [[data-bw-wide]_&]:block">{repertoireCard}</div>}
 
             {/* Members suggest changes; admins review them (108). */}
             {viewMode === 'songs' && (isAdmin ? pendingSuggestions > 0 : true) && (

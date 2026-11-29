@@ -522,8 +522,9 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
         <>
         <SearchField value={searchQuery} onChange={setSearchQuery} label={t('Search equipment')} placeholder={t('Search equipment, mics, cables…')} />
 
-        {/* Category filter (Figma Selector MD, wrapping) */}
-        <div className="flex flex-wrap gap-2">
+        {/* Category filter: one row that scrolls sideways (Part U · U1.3), so
+            the gear starts above the fold. py-1: room for the 44 px tap. */}
+        <div role="group" aria-label={t('Category')} className="flex gap-2 overflow-x-auto scrollbar-hide -mx-4 px-4 py-1 -my-1">
           {categories.map((cat) => {
             const count = cat === 'All' ? items.length : categoryCounts[cat.toLowerCase()];
             return (

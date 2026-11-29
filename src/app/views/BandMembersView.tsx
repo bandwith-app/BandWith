@@ -468,6 +468,16 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
         onBack={onClose}
         overline={selectedBand?.name}
         title={screenTitle}
+        collapseTitle={t('Band members')}
+        // Part U · U1.3: the counts are one line, the people come first.
+        context={
+          !loading && members.length > 0
+            ? [
+                stats.total === 1 ? t('1 member') : t('{count} members', { count: stats.total }),
+                stats.admins === 1 ? t('1 admin') : t('{count} admins', { count: stats.admins }),
+              ].join(' · ')
+            : undefined
+        }
         actions={
           <>
             <AcademyHelpButton article="band-members" />
@@ -497,7 +507,7 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
           </Card>
         ) : (
           <>
-            {!laptop && statsRow}
+            {/* Phone: the counts are the line under the title (U1.3). */}
 
             <ul className="flex flex-col gap-4" aria-label={t('All members')}>
               {members.map((member, i) => {
