@@ -7,6 +7,7 @@
  * Every control is at least 56 px. Words on every button.
  */
 import React, { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { AccText } from '@/app/components/ui/Accidentals';
 import { ChevronDown, ChevronLeft, ChevronRight, Minus, Play, Plus, Square, X } from '@/app/components/icons';
 import { cn } from '@/app/components/ui/utils';
 import { useT } from '@/lib/i18n';
@@ -501,7 +502,7 @@ export const StageV2Options: React.FC<OptionsSheetProps> = (p) => {
                 <Minus className="w-5 h-5" />
               </button>
               <span className="bw-num min-w-12 text-center" style={MONO}>
-                {[p.transpose.label, p.transpose.semitones > 0 ? `+${p.transpose.semitones}` : String(p.transpose.semitones)].filter(Boolean).join(' · ')}
+                <AccText text={[p.transpose.label, p.transpose.semitones > 0 ? `+${p.transpose.semitones}` : String(p.transpose.semitones)].filter(Boolean).join(' · ')} />
               </span>
               <button type="button" onClick={() => p.transpose!.set(p.transpose!.semitones + 1)} aria-label={t('Up a semitone')} className={round}>
                 <Plus className="w-5 h-5" />

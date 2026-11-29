@@ -12,6 +12,7 @@
  * The transport stays A's (StageV2Transport, with Options).
  */
 import React, { useEffect, useState } from 'react';
+import { AccText } from '@/app/components/ui/Accidentals';
 import { cn } from '@/app/components/ui/utils';
 import { useT } from '@/lib/i18n';
 import { haptic } from '@/lib/haptics';
@@ -108,7 +109,7 @@ export const NowNextChord: React.FC<{ follow: FollowTempo; accent: string; size?
           {t('Now', { context: 'chord' })}
         </p>
         <p className="font-semibold leading-none normal-case" style={{ fontSize: big }}>
-          {nn.now ?? '–'}
+          {nn.now ? <AccText text={nn.now} /> : '–'}
         </p>
       </div>
       {nn.next && (
@@ -117,7 +118,7 @@ export const NowNextChord: React.FC<{ follow: FollowTempo; accent: string; size?
             {nn.next.beats === 1 ? t('Next · 1 beat') : t('Next · {n} beats', { n: nn.next.beats })}
           </p>
           <p data-v2-next-chord className="font-semibold leading-none truncate normal-case" style={{ fontSize: `calc(${big} * 0.75)`, color: accent }}>
-            {nn.next.chord}
+            <AccText text={nn.next.chord} />
           </p>
         </div>
       )}
@@ -194,14 +195,14 @@ export const NextSongCue: React.FC<{
         <p className="bw-label-xs" style={MONO}>
           {t('Up next · {n} {title}', { n: num, title: next.title })}
         </p>
-        <p className="text-xl font-semibold">{cue.text}</p>
+        <p className="text-xl font-semibold"><AccText text={cue.text} /></p>
       </div>
     );
   }
   return (
     <p data-v2-cue role="status" className={cn('bw-label-xs text-white/70 truncate', className)} style={MONO}>
       {t('Next song {n} {title}', { n: num, title: next.title })}
-      {cue ? ` · ${cue.text}` : ''}
+      {cue ? <> · <AccText text={cue.text} /></> : ''}
     </p>
   );
 };
@@ -238,7 +239,7 @@ export const StageV2TitleRow: React.FC<{
       </h2>
       {facts && (
         <span className="bw-label-xs normal-case text-white/60 shrink-0 hidden sm:inline" style={MONO}>
-          {facts}
+          <AccText text={facts} />
         </span>
       )}
       {offline && <OfflinePill text={offline} className="ml-auto" />}
@@ -319,13 +320,13 @@ export const StageV2Rail: React.FC<{
                 </span>
                 {keyText(s.key) && (
                   <span className="bw-label-xs normal-case shrink-0 opacity-70" style={MONO}>
-                    {keyText(s.key)}
+                    <AccText text={keyText(s.key)} />
                   </span>
                 )}
               </button>
               {cue && (
                 <p data-cue-mine={cue.mine || undefined} className={cn('bw-label-xs pl-12 pr-2 py-1', cue.mine ? 'font-semibold' : 'text-white/70')} style={{ ...MONO, ...(cue.mine ? { color: accent } : null) }}>
-                  {cue.text}
+                  <AccText text={cue.text} />
                 </p>
               )}
             </li>

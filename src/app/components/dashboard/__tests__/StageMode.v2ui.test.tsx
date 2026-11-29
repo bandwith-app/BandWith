@@ -379,10 +379,14 @@ describe('Live v2 UI on wide screens (B\'s rail, the portrait top deck)', () => 
     const flat: StageSong[] = [{ ...songs[0], key: 'Ebm' }, { ...cued[1], key: 'Ab' }];
     wide(live().controls, flat);
     const rail = document.querySelector('[data-v2-rail]') as HTMLElement;
-    expect(within(rail).getByText('A♭')).not.toHaveClass('uppercase');
-    const facts = within(document.querySelector('[data-v2-title-row]') as HTMLElement).getByText(/E♭m/);
+    const railKey = Array.from(rail.querySelectorAll('span')).find((s) => s.textContent === 'A♭') as HTMLElement;
+    expect(railKey.className).toMatch(/normal-case/);
+    const facts = Array.from(document.querySelectorAll('[data-v2-title-row] span')).find((s) => s.textContent?.startsWith('E♭m')) as HTMLElement;
     expect(facts.className).toMatch(/normal-case/);
     expect(document.body.textContent).not.toMatch(/Eb|Ab/);
+    // ♭ is drawn at the letters' size (Geist has no glyph for it); the character stays for text.
+    expect(facts.querySelector('[data-acc] [data-acc-glyph="flat"]')).not.toBeNull();
+    expect(railKey.querySelector('[data-acc] .bw-acc-char')?.textContent).toBe('♭');
   });
 
   it('a phone keeps the strip', () => {
