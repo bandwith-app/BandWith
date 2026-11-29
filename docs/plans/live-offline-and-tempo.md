@@ -1,6 +1,6 @@
 # Live mode: setlists offline on every device, follow the tempo, voice parts, count-in
 
-Status: **plan, waiting for the owner's approval (2026-11-21, revision 3).** Nothing is built.
+Status: **built and shipped** (parts A–D, releases of 22–26 Nov). Follow-up: `live-v2-and-feedback.md`.
 Planned on top of `main` b30d77c. Ships as its own release, before the refactor, the community and sheet music (§10).
 
 Revision 3 (owner, 2026-11-21): adds the **count-in** (§6): an evident countdown on every device, in the song's tempo and time signature, so the band starts together when playing without backing tracks.
