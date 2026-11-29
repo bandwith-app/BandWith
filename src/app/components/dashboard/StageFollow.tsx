@@ -50,6 +50,7 @@ import { useFlag } from '@/lib/appFlags';
 import { ANTICIPATION_BEATS, buildChordSync, chordFrame, sameChordFrame, type Anticipation, type ChordFrame } from '@/lib/chordSync';
 import { useTranspose } from '@/app/components/ui/Transpose';
 import { transposeChord } from '@/lib/transpose';
+import { songTempo } from '@/lib/tempoMap';
 import '@/styles/follow.css';
 
 /** useStageLive().playhead */
@@ -77,6 +78,10 @@ export interface FollowSong {
   arrangement?: unknown;
   setlistArrangement?: unknown;
   backingTrack?: boolean;
+  /** Live v2 (part T): songs.audio_url, its tempo map (raw) and where bar 1 is in it. */
+  audio?: string | null;
+  tempoMap?: unknown;
+  firstDownbeatMs?: number | null;
 }
 
 // ── The per-device switch ──────────────────────────────────────────────────
@@ -301,7 +306,14 @@ export function useFollowTempo(opts: {
             durationSeconds: secondsOf(song.duration),
             lineTiming: song.lineTiming,
             // Live v2 (S3): every phone follows the same arranged timeline.
-            ...(v2 ? { arrangement: resolveArrangement(song.arrangement, song.setlistArrangement, { backingTrack: song.backingTrack }) } : {}),
+            ...(v2
+              ? {
+                  arrangement: resolveArrangement(song.arrangement, song.setlistArrangement, { backingTrack: song.backingTrack }),
+                  // Part T: the bars at the track's tempo map, or a section's "= 92".
+                  tempoMap: songTempo(song),
+                  tempoMarks: true,
+                }
+              : {}),
           })
         : null,
     [song, canFollow, v2],

@@ -54,6 +54,8 @@ import { foldSemitones, parseKey, prefersFlats, transposeChart, transposeKey, tr
 import { TempoKeyTools } from './TempoKeyTools';
 import { useVoiceSafeText, VoicePartsKept } from '@/app/components/songs/VoiceSafeText';
 import { LIVE_TEMPO_DEFAULTS, LiveTempoFields, type LiveTempoValues } from './LiveTempoFields';
+import { TempoMapField } from '@/app/components/songs/TempoMapField';
+import { songMeter } from '@/lib/meter';
 import { CatalogSuggestions, useCatalogSearch } from '@/app/components/songs/CatalogSuggestions';
 import type { CatalogSong } from '@/lib/songCatalog';
 
@@ -800,6 +802,18 @@ export const AddSongModal: React.FC<AddSongModalProps> = ({
                 onTranspose={transposeSong}
               />
               <LiveTempoFields value={liveTempo} onChange={setLiveTempo} chartTime={chordChart?.time} />
+              {/* Live v2 (part T): the track's tempo map, for an admin, on a stored track. */}
+              <TempoMapField
+                bandId={bandId}
+                isAdmin={isAdmin}
+                songId={song?.id}
+                songTitle={title || song?.title}
+                audio={existingAudio}
+                pendingAudio={!!audioFile}
+                bpm={Number(bpm) > 0 ? Number(bpm) : null}
+                meter={songMeter({ timeSignature: liveTempo.timeSignature || null, chart: chordChart })}
+                onBpm={(v) => setBpm(String(v).slice(0, 3))}
+              />
 
               {/* Genre tags: used to filter the library when building a setlist */}
               <fieldset className="flex flex-col gap-2 pt-2">

@@ -30,6 +30,12 @@ export interface PlaySong {
   audio?: boolean;
   /** Where bar 1 is in the audio file (ms); null: at 0. */
   firstDownbeatMs?: number | null;
+  /**
+   * Part T: bar 1's BPM when it isn't the song's (a tempo map, an "Intro =
+   * 92"; tempoMap.firstBarBpm). The count-in runs at it; the playhead keeps
+   * the song's BPM, the timeline's bars carry their own tempo.
+   */
+  countInBpm?: number | null;
 }
 
 export interface PlayPlan {
@@ -55,7 +61,7 @@ export function planPlay(opts: {
   const countIn = startCountIn({
     from: opts.from,
     songId: song.id,
-    bpm: song.bpm,
+    bpm: song.countInBpm && song.countInBpm > 0 ? song.countInBpm : song.bpm,
     meter: song.meter,
     bars: song.countInBars,
     pickup: song.pickupBeats,
@@ -71,7 +77,7 @@ export function planPlay(opts: {
 /**
  * Where the audio file is on the shared playhead: when its position 0 plays,
  * in this phone's clock (`offset`: the playhead sender's clock minus mine).
- * Constant tempo from bar 1 (the tempo map, plan part T, replaces barStarts).
+ * barStarts reads each bar's tempo (the tempo map, plan part T).
  * Stopped or holding a section: no cue (a recording can't loop a section).
  */
 export function audioCue(state: PlayheadState, timeline: Timeline, opts: { firstDownbeatMs?: number | null; offset: number }): { songId: string | null; zeroAt: number } | null {

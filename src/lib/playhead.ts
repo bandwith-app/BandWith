@@ -22,6 +22,7 @@ import { nextSeq } from './stageLive';
 import { unrollChart, unrolledSections, type UnrolledSection } from './unrollChart';
 import { liveLines, validLineTiming } from './lineTiming';
 import { applyArrangement, arrangementOrder } from './arrangement';
+import { barTempos, sectionTempo, type TimelineTempo } from './tempoMap';
 
 /** Realtime broadcast event on the stage channel. */
 export const PLAYHEAD_EVENT = 'playhead';
@@ -37,6 +38,11 @@ export interface TimelineBar {
   hold?: boolean;
   /** Chart bars: the chords played (unrollChart: `%` resolved), for chord-level sync (chordSync.ts). */
   chords?: string[];
+  /**
+   * Live v2 (part T): this bar's BPM over the song's (tempoMap.ts): the
+   * track's tempo map, or the section's "= 92". None: the song's BPM.
+   */
+  tempo?: number;
 }
 
 export interface Timeline {
@@ -70,6 +76,14 @@ export interface TimelineSong {
    * the gig's over the song's, none with a backing track). Raw: checked here.
    */
   arrangement?: unknown;
+  /**
+   * Live v2 (part T): the tempo map of the file played with the song
+   * (tempoMapFor: only for that file), with where bar 1 is in it. Not used
+   * when the song is arranged (no file plays then).
+   */
+  tempoMap?: TimelineTempo | null;
+  /** Live v2 (part T): read a section's "= 92" as its tempo (off: only words in its name). */
+  tempoMarks?: boolean;
 }
 
 const DEFAULT_BARS_PER_LINE = 2;
@@ -150,7 +164,32 @@ export function buildTimeline(song: TimelineSong): Timeline | null {
   const timeline: Timeline = { source, bars, sections, lines: starts, cues, timedLines: !!timing };
   // Live v2 (S3): the sections in the arrangement's order.
   const order = song.arrangement != null ? arrangementOrder(song.arrangement, sections) : null;
-  return order ? applyArrangement(timeline, order) : timeline;
+  return withTempo(order ? applyArrangement(timeline, order) : timeline, song);
+}
+
+/**
+ * Live v2 (part T): each bar's tempo. The track's map when one plays (and the
+ * timeline is not arranged); else a section's "= 92". Nothing to change: the
+ * timeline as it was.
+ */
+function withTempo(tl: Timeline, song: TimelineSong): Timeline {
+  const bpm = song.bpm && song.bpm > 0 ? song.bpm : 0;
+  if (!bpm) return tl;
+  let tempos: number[] | null = null;
+  if (song.tempoMap?.segments?.length && !tl.arranged) {
+    tempos = barTempos(tl.bars.map((b) => b.meter), song.tempoMap.segments, bpm, song.tempoMap.firstDownbeatMs);
+  } else if (song.tempoMarks && tl.bars.some((b) => sectionTempo(b.label) != null)) {
+    tempos = tl.bars.map((b) => {
+      const t = sectionTempo(b.label);
+      return t == null ? 1 : t / bpm;
+    });
+  }
+  if (!tempos || tempos.every((t) => Math.abs(t - 1) < 1e-6)) return tl;
+  const bars = tl.bars.map((b, i) => {
+    const { tempo: _old, ...rest } = b;
+    return Math.abs(tempos![i] - 1) < 1e-6 ? rest : { ...rest, tempo: tempos![i] };
+  });
+  return { ...tl, bars };
 }
 
 /**
@@ -294,7 +333,7 @@ export function barStarts(timeline: Timeline, bpm: number): number[] {
   const hit = byBpm.get(bpm);
   if (hit) return hit;
   const out = [0];
-  for (const b of timeline.bars) out.push(out[out.length - 1] + barMs(b.meter, bpm));
+  for (const b of timeline.bars) out.push(out[out.length - 1] + barMs(b.meter, bpm * (b.tempo ?? 1)));
   byBpm.set(bpm, out);
   return out;
 }

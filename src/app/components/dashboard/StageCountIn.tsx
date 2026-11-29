@@ -3,6 +3,7 @@ import { AccText } from '@/app/components/ui/Accidentals';
 import { createPortal } from 'react-dom';
 import { Play, Timer, X } from '@/app/components/icons';
 import { planPlay } from '@/lib/playSequence';
+import { firstBarBpm } from '@/lib/tempoMap';
 import { cn } from '@/app/components/ui/utils';
 import { useT } from '@/lib/i18n';
 import { haptic } from '@/lib/haptics';
@@ -45,7 +46,7 @@ export interface CountInSong {
   title?: string;
   bpm?: number | null;
   timeSignature?: string | null;
-  chart?: { time?: string; sections?: { bars: { text?: string }[] }[] } | null;
+  chart?: { time?: string; sections?: { label?: string | null; bars: { text?: string }[] }[] } | null;
   countInBars?: number | null;
   pickupBeats?: number | null;
   backingTrack?: boolean | null;
@@ -53,6 +54,8 @@ export interface CountInSong {
   audio?: string | null;
   /** Live v2: where bar 1 is in the audio file (ms). */
   firstDownbeatMs?: number | null;
+  /** Live v2 (part T): the file's tempo map (raw): the count-in runs at bar 1's tempo. */
+  tempoMap?: unknown;
 }
 
 // The band's direction, read once per band while Stage is open (two screens share it).
@@ -163,6 +166,7 @@ export function useCountInUi(opts: {
           pickupBeats: song.pickupBeats,
           audio: !!song.audio || !!song.backingTrack,
           firstDownbeatMs: song.firstDownbeatMs,
+          countInBpm: firstBarBpm(song, { marks: true }),
         },
         style,
         now: wallNow(),

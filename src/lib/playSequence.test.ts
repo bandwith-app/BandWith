@@ -36,6 +36,14 @@ describe('one Play (plan L4): count-in, then bar 1, then the audio', () => {
     expect(planPlay({ from: 'l', song: { ...song, audio: true }, style: 'down', now: 0 }).audio?.zeroAt).toBe(planPlay({ from: 'l', song, style: 'down', now: 0 }).bar1At);
   });
 
+  it('a track that starts at another tempo (part T): the count-in runs at bar 1\'s, the playhead keeps the song\'s BPM', () => {
+    const p = planPlay({ from: 'leader', song: { ...song, countInBpm: 100 }, style: 'down', now: 10_000 });
+    expect(p.countIn.bpm).toBe(100);
+    // 4 beats at 600 ms.
+    expect(p.bar1At).toBe(10_000 + COUNTIN_LEAD_MS + 2_400);
+    expect(p.playhead.bpm).toBe(120);
+  });
+
   it('no audio: nothing to play', () => {
     expect(planPlay({ from: 'l', song, style: 'down', now: 0 }).audio).toBeNull();
   });

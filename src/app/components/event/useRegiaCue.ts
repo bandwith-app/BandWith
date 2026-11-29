@@ -9,6 +9,7 @@ import { resolveArrangement } from '@/lib/arrangement';
 import { buildTimeline, type PlayheadState } from '@/lib/playhead';
 import { audioCue } from '@/lib/playSequence';
 import { normalizeLyrics } from '@/lib/songFormat';
+import { songTempo } from '@/lib/tempoMap';
 import type { SongChart } from '@/lib/ireal';
 import type { RegiaCue } from './useStageRegia';
 
@@ -25,6 +26,9 @@ export interface CueSong {
   arrangement?: unknown;
   setlistArrangement?: unknown;
   backingTrack?: boolean;
+  /** Part T: songs.audio_url and its tempo map (raw), for the bars' own tempo. */
+  audio?: string | null;
+  tempoMap?: unknown;
 }
 
 export function regiaCueOf(state: PlayheadState | null | undefined, offset: number, songs: CueSong[]): RegiaCue | null {
@@ -39,6 +43,9 @@ export function regiaCueOf(state: PlayheadState | null | undefined, offset: numb
     durationSeconds: song.durationSeconds,
     lineTiming: song.lineTiming,
     arrangement: resolveArrangement(song.arrangement, song.setlistArrangement, { backingTrack: song.backingTrack }),
+    // Part T: the track's tempo map (its bars as the file plays them), or a section's "= 92".
+    tempoMap: songTempo(song),
+    tempoMarks: true,
   });
   // Arranged (S3): the band plays the sections in another order than the
   // recording; a file can't be cut on stage, so the Regia plays none.
