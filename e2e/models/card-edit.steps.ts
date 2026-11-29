@@ -51,12 +51,12 @@ const CARD: Record<Card, CardDef> = {
     event: SEED.gigToday,
     open: venueBtn,
     title: 'Venue & location',
-    change: (app, s) => s.getByLabel(app.t('Address')).fill('Via Roma 1'),
-    changed: (app, s) => expect(s.getByLabel(app.t('Address'))).toHaveValue('Via Roma 1'),
-    saved: (app) => expect(detail(app).getByText(/Via Roma 1/i).first()).toBeVisible(),
+    change: (app, s) => s.getByLabel(app.t('Address')).fill('1 Front St'),
+    changed: (app, s) => expect(s.getByLabel(app.t('Address'))).toHaveValue('1 Front St'),
+    saved: (app) => expect(detail(app).getByText(/1 Front St/i).first()).toBeVisible(),
     unchanged: async (app) => {
-      await expect(detail(app).getByText(/Via Mazzini 12/i).first()).toBeVisible();
-      await expect(detail(app).getByText(/Via Roma 1/i)).toHaveCount(0);
+      await expect(detail(app).getByText(/212 Water St/i).first()).toBeVisible();
+      await expect(detail(app).getByText(/1 Front St/i)).toHaveCount(0);
     },
     other: { open: feeBtn, title: 'Edit fee' },
   },
@@ -76,10 +76,10 @@ const CARD: Record<Card, CardDef> = {
     title: 'Edit fee',
     change: (app, s) => s.getByLabel(app.t('Extra band fee / services')).fill('700'),
     changed: (app, s) => expect(s.getByLabel(app.t('Extra band fee / services'))).toHaveValue('700'),
-    saved: (app) => expect(detail(app).getByText('€700').first()).toBeVisible(),
+    saved: (app) => expect(detail(app).getByText('$700').first()).toBeVisible(),
     unchanged: async (app) => {
-      await expect(detail(app).getByText('€500').first()).toBeVisible();
-      await expect(detail(app).getByText('€700')).toHaveCount(0);
+      await expect(detail(app).getByText('$500').first()).toBeVisible();
+      await expect(detail(app).getByText('$700')).toHaveCount(0);
     },
     other: { open: venueBtn, title: 'Venue & location' },
   },
@@ -119,8 +119,8 @@ const CARD: Record<Card, CardDef> = {
       await s.getByRole('spinbutton').fill('120');
     },
     changed: (_app, s) => expect(s.getByRole('spinbutton')).toHaveValue('120'),
-    saved: (app) => expect(detail(app).getByText('€120').first()).toBeVisible(),
-    unchanged: (app) => expect(detail(app).getByText('€120')).toHaveCount(0),
+    saved: (app) => expect(detail(app).getByText('$120').first()).toBeVisible(),
+    unchanged: (app) => expect(detail(app).getByText('$120')).toHaveCount(0),
     other: { open: (app) => sectionEdit(app, 'TASKS'), title: 'Tasks' },
   },
 };
