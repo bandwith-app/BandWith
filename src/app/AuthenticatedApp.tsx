@@ -1,4 +1,5 @@
 import { handleBackFromStack, setAppBack, type BackMode } from '@/lib/backStack';
+import { UndoDeleteToast } from '@/app/components/ui/UndoDeleteToast';
 import { allowAndroidInstalls, androidInstallMessage, openAndroidUpdate, useAndroidInstallState, useAndroidUpdate } from '@/lib/androidUpdate';
 import { runGuarded } from '@/lib/unsavedGuard';
 import { APP_TOAST_EVENT, type AppToast } from '@/lib/appToast';
@@ -5487,6 +5488,8 @@ export default function AuthenticatedApp() {
       <PersonalLayerSheets />
       {/* A MusicXML chord chart opened with the app: attach it to a song. */}
       <ReceivedChartSheet />
+      {/* U2.5: "Deleted “X” · Undo" for songs, setlists and gear. */}
+      <UndoDeleteToast />
       <AnimatePresence>
         {saveToast && (
           saveToast.minimal ? (

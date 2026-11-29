@@ -198,7 +198,7 @@ const music: AreaText = {
             ["**Als bereit markieren**", "Setzt den Status auf Bereit.", "Admins, wenn der Song nicht Bereit ist"],
             ["**Annehmen · üben**", "Nimmt einen vorgeschlagenen Song an und setzt ihn auf Wird geübt.", "Admins, bei einem Song mit Vorschlag"],
             ["**Wieder üben**", "Setzt einen bereiten Song zurück auf Wird geübt.", "Admins, bei einem bereiten Song"],
-            ["**Löschen**", "Löscht den Song nach einer Bestätigung.", "Admins"],
+            ["**Löschen**", "Löscht den Song; **Rückgängig** holt ihn 10 Sekunden lang zurück.", "Admins"],
           ],
         },
         {
@@ -242,14 +242,14 @@ const music: AreaText = {
           title: "Einen Song löschen",
           items: [
             "Tippe auf die Songzeile und dann auf **Löschen**.",
-            "Lies die Bestätigung: Sie nennt die Setlists, aus denen der Song verschwindet, und die kommenden Gigs, in denen er gespielt wird.",
-            "Tippe zum Bestätigen auf **Löschen** oder auf **Abbrechen**.",
+            "Der Song verschwindet aus der Liste, unten erscheint **„…“ gelöscht** mit **Rückgängig** und einem 10-Sekunden-Countdown.",
+            "Tippe auf **Rückgängig**, um ihn zurückzuholen. Nach den 10 Sekunden, oder wenn du den Bildschirm verlässt, wird er gelöscht.",
           ],
         },
         {
           type: "note",
           tone: "warning",
-          text: "Wenn du einen Song löschst, verschwindet er aus jeder Setlist, in der er steht, und seine hochgeladene Aufnahme und sein Chart werden endgültig gelöscht. Das lässt sich nicht rückgängig machen.",
+          text: "Wenn du einen Song löschst, verschwindet er aus jeder Setlist, in der er steht, und seine hochgeladene Aufnahme und sein Chart werden nach den 10 Sekunden endgültig gelöscht. Klappt das Löschen nicht (kein Netz), kommt der Song zurück und die App sagt es. Ein Song, den ein kommender Gig spielt, fragt stattdessen zuerst und nennt die betroffenen Setlists und Gigs; dieses Löschen lässt sich nicht rückgängig machen.",
         },
         {
           type: "roles",
@@ -1258,15 +1258,15 @@ const music: AreaText = {
           type: "steps",
           items: [
             "Tippe im Repertoire auf **Setlists** und öffne die Setlist.",
-            "Tippe auf **Setlist löschen** (den roten Papierkorb oben rechts).",
-            "Lies die Bestätigung: Sie nennt die kommenden Gigs, die ihre Setlist verlieren.",
-            "Tippe auf **Löschen** oder auf **Abbrechen**.",
+            "Tippe oben rechts auf **Optionen** (•••), dann auf **Setlist löschen**.",
+            "Die Setlist verschwindet aus der Liste, unten erscheint 10 Sekunden lang **Rückgängig**.",
+            "Tippe auf **Rückgängig**, um sie zurückzuholen; danach wird sie gelöscht.",
           ],
         },
         {
           type: "note",
           tone: "warning",
-          text: "Gigs, die die Setlist nutzen, verlieren sie. Die Songs bleiben in deiner Bibliothek. Das lässt sich nicht rückgängig machen.",
+          text: "Gigs, die die Setlist nutzen, verlieren sie, sobald sie gelöscht ist. Die Songs bleiben in deiner Bibliothek. Eine Setlist, die an einem kommenden Gig hängt, fragt stattdessen zuerst und nennt die Gigs; dieses Löschen lässt sich nicht rückgängig machen.",
         },
       ],
     },

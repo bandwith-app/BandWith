@@ -48,3 +48,35 @@ export function setlistDeleteText(gigs: ImpactGig[] | null): string {
   parts.push(t('This can’t be undone.'));
   return parts.join(' ');
 }
+
+/**
+ * U2.5 (hub 11-29): a delete is undone from a toast by default; it asks first
+ * (with the text above) when an upcoming gig is affected, or when that can't
+ * be told (offline: null).
+ */
+export function needsDeleteConfirm(gigs: ImpactGig[] | null): boolean {
+  return gigs === null || gigs.length > 0;
+}
+
+/**
+ * Gear: the upcoming gigs that use a kit the item is in. `gigs` is the band's
+ * upcoming gigs (listKitGigs); null when they couldn't be loaded.
+ */
+export function gearUpcomingGigs(
+  itemId: string,
+  links: { kit_id: string; inventory_id: string }[],
+  uses: { kit_id: string; event_id: string }[],
+  gigs: { id: string; title: string; date: string }[] | null,
+): ImpactGig[] | null {
+  if (gigs === null) return null;
+  const kits = new Set(links.filter((l) => l.inventory_id === itemId).map((l) => l.kit_id));
+  const events = new Set(uses.filter((u) => kits.has(u.kit_id)).map((u) => u.event_id));
+  return gigs.filter((g) => events.has(g.id)).map((g) => ({ title: g.title, date: g.date }));
+}
+
+export function gearDeleteText(gigs: ImpactGig[] | null): string {
+  const parts: string[] = [];
+  if (gigs?.length) parts.push(t('Upcoming gigs that use it: {gigs}.', { gigs: named(gigs.map(gigLabel)) }));
+  parts.push(t("It leaves the gear list and every kit it's in. This can't be undone."));
+  return parts.join(' ');
+}

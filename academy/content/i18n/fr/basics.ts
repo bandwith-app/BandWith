@@ -275,6 +275,8 @@ const basics: AreaText = {
           type: "list",
           title: "Dans cette version",
           items: [
+            "**À travailler, plus clair** : l’accueil affiche une ligne par morceau. Masque un morceau de l’accueil et retrouve toutes ses notes sur la page **À travailler**, aussi depuis le Répertoire (voir [[stage-mode]]).",
+            "**Ajoute des morceaux plus vite** : commence à taper un titre et BandWith propose des morceaux connus, avec l’artiste, le genre et la durée déjà remplis. Rien n’est ajouté tant que tu n’enregistres pas (voir [[add-a-song]]).",
             "**Les discussions d’événements dans leurs couleurs** : la discussion d’une répétition a la couleur des répétitions, celle d’un concert la couleur des concerts ; celles des événements passés sont grisées, jamais celles du jour (voir [[event-and-rehearsal-chats]]).",
             "**Oui et Non toujours à portée** : sur un concert ou une répétition sans réponse, **Oui** et **Non** restent en bas de l’écran, sur tous les téléphones.",
             "**Une courte visite de l’app** : Réglages, **Aide et assistance**, **Revoir la visite** (voir [[welcome-tour]]).",

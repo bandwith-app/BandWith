@@ -1,4 +1,5 @@
 import * as React from 'react';
+import { createPortal } from 'react-dom';
 import { motion } from 'motion/react';
 import { cn } from '@/app/components/ui/utils';
 import { useT } from '@/lib/i18n';
@@ -229,16 +230,20 @@ export const HubLayout: React.FC<HubLayoutProps> = ({
               {primary}
             </div>
           )}
-          {/* The detail slides over from the right; the hub dims behind it. */}
-          {detailOpen && (
-            <button
-              type="button"
-              aria-label={t('Close')}
-              tabIndex={-1}
-              onClick={onCloseDetail}
-              className="bw-hub-scrim fixed inset-0 z-[104] bg-black/50 cursor-default"
-            />
-          )}
+          {/* The detail slides over from the right; the hub and the tab bar dim
+              behind it (a/18 a/21). On <body>, like the detail: inside this
+              z-70 screen the scrim stayed under the bar (z-103). */}
+          {detailOpen &&
+            createPortal(
+              <button
+                type="button"
+                aria-label={t('Close')}
+                tabIndex={-1}
+                onClick={onCloseDetail}
+                className="bw-hub-scrim fixed inset-0 z-[104] bg-black/50 cursor-default"
+              />,
+              document.body,
+            )}
         </>
       )}
     </motion.div>

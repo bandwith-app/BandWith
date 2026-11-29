@@ -178,7 +178,7 @@ const music: AreaText = {
             ["**Marcar como lista**", "Cambia el estado a Lista.", "Admins, cuando la canción no está Lista"],
             ["**Aprobar · aprendiendo**", "Aprueba una canción sugerida y la pone en Aprendiendo.", "Admins, en una canción Sugerida"],
             ["**Volver a aprendiendo**", "Devuelve una canción Lista a Aprendiendo.", "Admins, en una canción Lista"],
-            ["**Eliminar**", "Elimina la canción después de una confirmación.", "Admins"],
+            ["**Eliminar**", "Elimina la canción; **Deshacer** la recupera durante 10 segundos.", "Admins"],
           ],
         },
         { type: "note", tone: "tip", text: "Pasar una canción sugerida a Aprendiendo o a Lista desde este menú acepta la sugerencia del miembro, y eliminarla la rechaza. En los dos casos se avisa al miembro que la sugirió." },
@@ -215,11 +215,11 @@ const music: AreaText = {
           title: "Elimina una canción",
           items: [
             "Toca la fila de la canción y luego **Eliminar**.",
-            "Lee la confirmación: indica las setlists que pierden la canción y los próximos conciertos en los que se toca.",
-            "Toca **Eliminar** para confirmar, o **Cancelar**.",
+            "La canción sale de la lista y abajo aparece **Eliminada “…”** con **Deshacer** y una cuenta atrás de 10 segundos.",
+            "Toca **Deshacer** para recuperarla. Pasados los 10 segundos, o al salir de la pantalla, se elimina.",
           ],
         },
-        { type: "note", tone: "warning", text: "Al eliminar una canción se quita de todas las setlists que la tienen, y su grabación y su cifrado subidos se borran para siempre. No se puede deshacer." },
+        { type: "note", tone: "warning", text: "Al eliminar una canción se quita de todas las setlists que la tienen, y su grabación y su cifrado subidos se borran para siempre pasados los 10 segundos. Si no se puede eliminar (sin conexión), la canción vuelve y la app lo dice. Una canción que suena en un próximo concierto pregunta antes, indicando las setlists y los conciertos que la pierden, y esa eliminación no se puede deshacer." },
         {
           type: "roles",
           rows: [
@@ -1142,12 +1142,12 @@ const music: AreaText = {
           type: "steps",
           items: [
             "En el Repertorio, toca **Setlists** y abre la setlist.",
-            "Toca **Eliminar setlist** (la papelera roja de arriba a la derecha).",
-            "Lee la confirmación: indica los próximos conciertos que pierden su setlist.",
-            "Toca **Eliminar**, o **Cancelar**.",
+            "Toca **Opciones** (•••) arriba a la derecha y luego **Eliminar setlist**.",
+            "La setlist sale de la lista y abajo aparece **Deshacer** durante 10 segundos.",
+            "Toca **Deshacer** para recuperarla; después se elimina.",
           ],
         },
-        { type: "note", tone: "warning", text: "Los conciertos que usan la setlist la pierden. Las canciones se quedan en tu biblioteca. No se puede deshacer." },
+        { type: "note", tone: "warning", text: "Los conciertos que usan la setlist la pierden cuando se elimina. Las canciones se quedan en tu biblioteca. Una setlist asignada a un próximo concierto pregunta antes, indicando los conciertos, y esa eliminación no se puede deshacer." },
       ],
     },
     {

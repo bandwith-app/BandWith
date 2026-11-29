@@ -1,0 +1,98 @@
+/**
+ * U2.5 · "Deleted “X” · Undo" for 10 s, above the nav (songs, setlists,
+ * gear). Mounted once for the whole app; it also flushes waiting deletes
+ * when the app goes to the background. A delete that failed is said here
+ * (the row is already back on its screen).
+ */
+import React, { useEffect, useState } from 'react';
+import { AlertCircle, RotateCcw, X } from '@/app/components/icons';
+import { useT } from '@/lib/i18n';
+import { haptic } from '@/lib/haptics';
+import {
+  dismissDeleteFailure,
+  installDeleteFlush,
+  undoDelete,
+  useDeferredDeletes,
+} from '@/lib/deferredDelete';
+
+const FAILURE_MS = 8_000;
+
+export const UndoDeleteToast: React.FC = () => {
+  const t = useT();
+  const { pending, failure } = useDeferredDeletes();
+  const latest = pending[pending.length - 1] ?? null;
+  const [now, setNow] = useState(() => Date.now());
+
+  useEffect(() => installDeleteFlush(), []);
+
+  // The countdown ticks while a delete waits.
+  useEffect(() => {
+    if (!latest) return;
+    setNow(Date.now());
+    const id = setInterval(() => setNow(Date.now()), 250);
+    return () => clearInterval(id);
+  }, [latest]);
+
+  // A failure stays a few seconds, or until closed.
+  useEffect(() => {
+    if (!failure) return;
+    const id = setTimeout(dismissDeleteFailure, FAILURE_MS);
+    return () => clearTimeout(id);
+  }, [failure]);
+
+  const seconds = latest ? Math.max(0, Math.ceil((latest.dueAt - now) / 1000)) : 0;
+  const more = pending.length - 1;
+
+  return (
+    <>
+      {latest ? (
+        <div
+          key="undo"
+          role="status"
+          data-testid="undo-delete-toast"
+          className="bw-toast bw-pane-float animate-in fade-in slide-in-from-bottom-2 duration-200 fixed left-4 right-4 max-w-[500px] mx-auto z-[250] pl-4 pr-2 py-2 min-h-14 rounded-2xl shadow-2xl flex items-center gap-3 border border-white/15 backdrop-blur-md bg-zinc-900/95 text-white"
+          style={{ bottom: 'calc(var(--content-bottom-clearance) + 8px)' }}
+        >
+          <span className="flex-1 min-w-0 bw-label-md line-clamp-2 [overflow-wrap:anywhere]">
+            {t('Deleted “{name}”', { name: latest.label })}
+            {more > 0 && <span className="text-white/70"> {t('+{count} more', { count: more })}</span>}
+          </span>
+          <button
+            type="button"
+            aria-label={t('Undo')}
+            onClick={() => {
+              haptic.tap();
+              undoDelete(latest.key);
+            }}
+            className="shrink-0 h-10 min-w-11 px-4 rounded-full bg-accent text-accent-foreground bw-label-sm flex items-center gap-2 cursor-pointer active:scale-[var(--press-scale,0.97)] transition-transform"
+          >
+            <RotateCcw className="w-4 h-4" aria-hidden />
+            {t('Undo')}
+            <span aria-hidden className="tabular-nums opacity-70">{seconds}</span>
+          </button>
+        </div>
+      ) : failure ? (
+        <div
+          key="failure"
+          role="alert"
+          className="bw-toast bw-pane-float animate-in fade-in slide-in-from-bottom-2 duration-200 fixed left-4 right-4 max-w-[500px] mx-auto z-[250] pl-4 pr-2 py-2 min-h-14 rounded-2xl shadow-2xl flex items-center gap-3 border border-white/10 backdrop-blur-md bg-destructive-solid text-white"
+          style={{ bottom: 'calc(var(--content-bottom-clearance) + 8px)' }}
+        >
+          <AlertCircle className="w-4 h-4 shrink-0" aria-hidden />
+          <span className="flex-1 min-w-0 bw-label-md line-clamp-3 [overflow-wrap:anywhere]">
+            {t('Couldn’t delete “{name}”. It’s back.', { name: failure.label })}{' '}
+            <span className="text-white/80">{failure.message}</span>
+          </span>
+          <button
+            type="button"
+            aria-label={t('Close')}
+            onClick={dismissDeleteFailure}
+            className="shrink-0 w-11 h-11 rounded-full flex items-center justify-center cursor-pointer"
+          >
+            <X className="w-4 h-4" aria-hidden />
+          </button>
+        </div>
+      ) : null}
+    </>
+  );
+};

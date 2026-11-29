@@ -6,6 +6,7 @@ import React, {
   ReactNode,
 } from 'react';
 import { User, Session, AuthError } from '@supabase/supabase-js';
+import { flushDeletes } from './deferredDelete';
 import { supabase, getSafeUser, getSessionOfflineSafe, signIn, signUp, signOut, resetPassword, signInWithOAuth, updatePasswordWithToken, RECOVERY_FLAG } from './supabase';
 import { callbackProblem, callbackProblemText, callbackUrlError, markLaunchUrlHandled, recoveryRefusedText, wasLaunchUrlHandled } from './authCallback';
 import { Capacitor } from '@capacitor/core';
@@ -471,6 +472,11 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   };
 
   const handleSignOut = async (opts?: { discardPendingWrites?: boolean }) => {
+    // U2.5: deletes still waiting for their Undo run now, while the session
+    // is still valid (3 s at most: a delete that can't go stays undone).
+    if (!opts?.discardPendingWrites) {
+      await Promise.race([flushDeletes(), new Promise((r) => setTimeout(r, 3000))]);
+    }
     // Offline edits not sent yet: try now, while the session is still valid.
     // What still can't be sent is kept on this device for this account only
     // (its own queue key) and syncs at its next sign-in, instead of being
