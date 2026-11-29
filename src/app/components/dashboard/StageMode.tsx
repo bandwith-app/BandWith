@@ -1401,8 +1401,9 @@ export const StageMode: React.FC<StageModeProps> = ({
             {t('Undo: back to {title}', { title: songs[undoShown.from]?.title ?? '' })}
           </button>
         )}
-        {/* Live v2, a song open: A's labelled transport (Prev · state · Next). */}
-        {v2Song && live && (
+        {/* Live v2, a song open: A's labelled transport (Prev · state · Next).
+            In Laptop pose the deck carries it: one transport, not two. */}
+        {v2Song && live && !laptop && (
           renderV2Transport({
             onOptions: v2Wide ? () => setOptionsOpen(true) : undefined,
             style: v2Layout === 'rail' ? { gridColumn: 2, gridRow: 3 } : undefined,

@@ -99,6 +99,8 @@ describe('Live v2 in Laptop pose (the Duo folded like a laptop): the song up, th
     expect(deck()!.querySelector('[data-v2-section-map]')).not.toBeNull();
     expect(d.getByText('Next song 02 Valerie · Drums starts: drum fill · 1 bar')).toBeTruthy();
     expect(deck()!.querySelector('[data-v2-transport]')).not.toBeNull();
+    // One transport only: the deck's (none left under the fold split).
+    expect(document.querySelectorAll('[data-v2-transport]')).toHaveLength(1);
     expect(d.getByRole('button', { name: 'Options' })).toBeTruthy();
     // NOW in the deck is the chord lit in the song above.
     const lit = display()!.querySelector('[data-follow-chord="now"] .bw-chord')?.textContent?.trim();
