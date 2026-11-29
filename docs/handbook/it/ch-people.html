@@ -25,7 +25,8 @@
   </div>
   <figure class="shot" data-shot="people-band-members" data-device="phone"><figcaption>Band members visto da un admin: contatori, formazione e pulsante Invite member.</figcaption></figure>
   <div class="devnote" data-devices="duoLaptop">I tre contatori stanno nella metà superiore, l'elenco delle persone in quella inferiore.</div>
-  <div class="devnote" data-devices="duoBook,duoLand,tablet">La pagina di una persona si apre accanto all'elenco invece di coprirlo.</div>
+  <div class="devnote" data-devices="tablet">In orizzontale una colonna a sinistra contiene il titolo, la ricerca (<b class="ui">Name, instrument…</b>), le schede <b class="ui">Everyone</b>, <b class="ui">Band</b>, <b class="ui">Deputies</b> e <b class="ui">Admins</b> con i loro conteggi (<b class="ui">Everyone</b> e <b class="ui">Deputies</b> solo per gli admin) e <b class="ui">Invite member</b> in fondo. L'elenco sta accanto e la pagina di una persona si apre accanto all'elenco. In verticale le schede stanno in alto e la pagina della persona scorre sopra l'elenco da destra. La riga della persona aperta è evidenziata con un segno di spunta.</div>
+  <div class="devnote" data-devices="duoBook,duoLand">L'elenco è la pagina sinistra, con la ricerca, <b class="ui">Invite member</b> accanto e le stesse schede. La pagina di una persona si apre sulla pagina destra.</div>
   <div class="devnote" data-devices="android">Il gesto Indietro chiude prima la pagina della persona, poi Band members.</div>
   <aside class="note tip">Una band vuota mostra <b class="ui">No members yet</b> e, agli admin, <b class="ui">Invite first member</b>.</aside>
 
@@ -144,7 +145,7 @@
   <aside class="note privacy">Un member non vede mai quanto viene pagato un altro member. I contatori arrivano dal server, che restituisce i dati di tutti agli admin e solo la propria riga al member.</aside>
   <div class="devnote" data-devices="phone,duoClosed">Si apre a schermo intero.</div>
   <div class="devnote" data-devices="duoBook,duoLand">Si apre sul secondo schermo, accanto all'elenco.</div>
-  <div class="devnote" data-devices="tablet">Si apre nella colonna di dettaglio accanto all'elenco.</div>
+  <div class="devnote" data-devices="tablet">In orizzontale si apre accanto all'elenco; in verticale scorre sopra l'elenco da destra.</div>
 
   <h3 id="art-default-fees-and-instruments" data-roles="admin,member">Compensi predefiniti e strumenti</h3>
   <p>Ogni persona può avere un compenso predefinito nella band. Quando un admin la aggiunge a un nuovo gig o preventivo, il compenso viene precompilato con quel valore (le prove non hanno compenso); in sua assenza si usa la tariffa per musicista impostata in <b class="ui">Pricing, fees &amp; services</b>. L'admin può comunque modificare il compenso su ogni gig.</p>
@@ -352,8 +353,8 @@
   </div>
   <p>Il riquadro nell'Account Hub mostra il numero di oggetti e una riga di stato: <b class="ui">{count} in repair</b>, <b class="ui">{count} missing</b> o <b class="ui">All in order</b>.</p>
   <figure class="shot" data-shot="people-gear" data-device="phone"><figcaption>L'elenco dell'attrezzatura della band, con i kit e gli oggetti.</figcaption></figure>
-  <div class="devnote" data-devices="tablet">La schermata si chiama <b class="ui">Gear &amp; kits</b>: i kit sono una fila di riquadri sopra gli oggetti, senza le schede Items/Kits.</div>
-  <div class="devnote" data-devices="duoBook,duoLand">Un kit si apre sul secondo schermo.</div>
+  <div class="devnote" data-devices="tablet">La schermata si chiama <b class="ui">Gear &amp; kits</b>. <b class="ui">Items</b> e <b class="ui">Kits</b> sono schede con i loro conteggi. In orizzontale una colonna a sinistra le contiene insieme alla ricerca, ai chip delle categorie, ai conteggi per stato e a un solo pulsante in fondo: <b class="ui">Add equipment</b> (<b class="ui">Add my gear</b> per i membri), oppure <b class="ui">New kit</b> in <b class="ui">Kits</b>. Un kit, o il modulo per aggiungere o modificare un oggetto, si apre accanto all'elenco; in verticale scorre sopra l'elenco da destra.</div>
+  <div class="devnote" data-devices="duoBook,duoLand">L'elenco è la pagina sinistra, con la ricerca e il pulsante principale accanto, poi le schede <b class="ui">Items</b> e <b class="ui">Kits</b>. Un kit, o il modulo per aggiungere o modificare un oggetto, si apre sulla pagina destra.</div>
 
   <h3 id="art-add-gear" data-roles="admin,member">Aggiungere, modificare o eliminare un oggetto</h3>
   <ol class="steps">

@@ -219,14 +219,14 @@
   <h3 id="art-edit-a-gig" data-roles="admin">Modificare un gig</h3>
   <p>Il gig si modifica direttamente dalla sua pagina, una parte alla volta.</p>
   <ol class="steps">
-    <li>Aprire il gig. L'admin trova i comandi sulla pagina stessa: la matita in alto, la matita accanto al locale, i riquadri degli orari ed <b class="ui">EDIT</b> accanto a una sezione.</li>
+    <li>Aprire il gig. L'admin trova i comandi sulla pagina stessa: <b class="ui">Options</b> (il pulsante … in alto), la matita accanto al locale, i riquadri degli orari ed <b class="ui">EDIT</b> accanto a una sezione.</li>
     <li>Si apre un foglio con la sola parte scelta, per esempio <b class="ui">Title, date &amp; times</b>, <b class="ui">Venue &amp; location</b> o <b class="ui">Lineup</b>.</li>
     <li>Fare le modifiche e toccare <b class="ui">Save</b>, attivo solo quando qualcosa è cambiato. <b class="ui">Cancel</b>, ✕, Indietro o un trascinamento verso il basso chiudono il foglio lasciando il gig com'era; se c'erano modifiche, <b class="ui">Save your changes?</b> chiede prima: <b class="ui">Save changes</b>, <b class="ui">Discard</b> o <b class="ui">Keep editing</b>. Lo stesso accade aprendo un'altra parte del gig.</li>
     <li>La scaletta si modifica direttamente nella sezione <b class="ui">SETLIST</b>, con il suo <b class="ui">Save</b> (<a data-ref="edit-a-gig-setlist">modificare la scaletta</a>).</li>
   </ol>
   <p class="steps-title">Cosa cambia ogni parte</p>
   <ul>
-    <li><b class="ui">Title, date &amp; times</b> (la matita in alto o un riquadro orario): titolo, tipo di evento, data, inizio e fine, load-in e soundcheck.</li>
+    <li><b class="ui">Title, date &amp; times</b> (<b class="ui">Options</b> → <b class="ui">Edit title, date &amp; times</b> o un riquadro orario): titolo, tipo di evento, data, inizio e fine, load-in e soundcheck.</li>
     <li><b class="ui">Venue &amp; location</b> (la matita accanto al locale, o il locale quando è <b class="ui">TBD</b>): nome del locale, indirizzo, città e <b class="ui">Setting</b>.</li>
     <li><b class="ui">Lineup</b> (<b class="ui">EDIT</b> accanto a <b class="ui">LINEUP</b>, o <b class="ui">ADD MUSICIAN</b>): un <b class="ui">Lineup preset</b> o chi suona, con i compensi. La matita sulla scheda del compenso (<b class="ui">Edit fee</b>): i compensi, <b class="ui">Fee to be discussed (TBD)</b> e l'extra della band.</li>
     <li><b class="ui">TASKS</b> e <b class="ui">CLIENT &amp; NOTES</b>: <b class="ui">EDIT</b> per aggiungere, rinominare o eliminare attività (o <b class="ui">Load a to-do list</b>) e per cambiare il cliente e le <b class="ui">Notes for the band</b>.</li>
@@ -243,8 +243,8 @@
 
   <h3 id="art-delete-a-gig" data-roles="admin">Eliminare un gig</h3>
   <ol class="steps">
-    <li>In fondo al gig, <b class="ui">DELETE</b> (gig passato: <b class="ui">REMOVE FROM ARCHIVE</b>).</li>
-    <li><b class="ui">Confirm delete</b>, oppure <b class="ui">CANCEL</b>.</li>
+    <li><b class="ui">Options</b> (il pulsante … in alto) → <b class="ui">Delete this gig</b> (gig passato: <b class="ui">Remove from archive</b>).</li>
+    <li><b class="ui">Confirm delete</b>, oppure <b class="ui">Cancel</b>.</li>
   </ol>
   <ul>
     <li>Il gig esce da tutti i calendari; appare <b class="ui">Event deleted</b>.</li>
@@ -253,7 +253,7 @@
     <li>Il preventivo da cui era nato resta in Quotes come archivio, senza collegamento al gig.</li>
   </ul>
   <aside class="note warning">L'eliminazione è definitiva. Non esiste uno stato "annullato": per disdire un gig lo si elimina.</aside>
-  <aside class="note tip">Se il gig torna in trattativa, <b class="ui">REVERT TO QUOTE</b> lo toglie dai calendari dei musicisti ma ne conserva le risposte (<a data-ref="create-a-quote">preventivi</a>).</aside>
+  <aside class="note tip">Se il gig torna in trattativa, <b class="ui">Revert to quote</b> in <b class="ui">Options</b> lo toglie dai calendari dei musicisti ma ne conserva le risposte (<a data-ref="create-a-quote">preventivi</a>).</aside>
   <p>Senza connessione l'eliminazione fallisce con <b class="ui">No connection. Try again when you are online.</b> e il gig resta aperto.</p>
 
   <h2>Il workspace del gig</h2>
@@ -263,9 +263,9 @@
   <figure class="shot" data-shot="gig-workspace-admin" data-device="phone"><figcaption>Il gig visto dall'admin: intestazione, convocazioni, preparazione e compenso.</figcaption></figure>
   <p class="steps-title">Intestazione</p>
   <ul>
-    <li>Indietro a sinistra. A destra: <b class="ui">Help for this screen</b> (?), la matita (<b class="ui">Edit title, date &amp; times</b>, admin) e <b class="ui">Open Live</b> (play) sui gig di band in arrivo, pieno nel giorno del gig (<a data-ref="stage-mode">Live</a>).</li>
+    <li>Indietro a sinistra. A destra: <b class="ui">Help for this screen</b> (?), <b class="ui">Open Live</b> (play) sui gig di band in arrivo, pieno nel giorno del gig, e <b class="ui">Options</b> (…) (<a data-ref="stage-mode">Live</a>).</li>
     <li>In basso, un unico pulsante grande segue la data: prima del gig <b class="ui">Complete: …</b> indica cosa manca ancora e lo apre (admin), il giorno del gig è <b class="ui">Open Live</b>, dopo il gig <b class="ui">Mark paid</b> finché ci sono musicisti da pagare (admin). Se c'è ancora una risposta da dare, in basso resta quella.</li>
-    <li>Appena si scorre, questa barra resta fissata in alto, così Indietro è sempre a portata di mano: sopra l'intestazione mantiene il colore del gig, più in basso mostra il titolo del gig.</li>
+    <li>Appena si scorre, questa barra resta fissata in alto, così Indietro è sempre a portata di mano: sopra l'intestazione mantiene il colore del gig, più in basso mostra il titolo del gig. Sul telefono ha anche <b class="ui">OVERVIEW</b>, <b class="ui">SETLIST</b>, <b class="ui">RIDER &amp; STAGE</b> e <b class="ui">MONEY</b> (admin): un tocco porta a quella parte della pagina.</li>
     <li>Chip: <b class="ui">GIG</b> (o <b class="ui">PAST GIG</b>), <b class="ui">CONFIRMED</b>, <b class="ui">INVITE PENDING</b> finché la propria risposta è aperta, tipo di evento (<b class="ui">WEDDING</b>, <b class="ui">CLUB</b>…), nome della band.</li>
     <li>Titolo, giorno in grandi cifre a punti, mese; locale (con <b class="ui">MAP</b> apre le mappe), indirizzo, data con inizio e fine.</li>
     <li>Meteo della data; su un gig passato, <b class="ui">ATTENDANCE</b> con il numero di membri.</li>
@@ -281,9 +281,9 @@
     <li><b class="ui">RIDER &amp; STAGE</b> con <b class="ui">OPEN</b> (<a data-ref="rider-and-stage">rider</a>); <b class="ui">SETLIST</b> con il numero di brani (<a data-ref="gig-setlist">scaletta</a>).</li>
     <li><b class="ui">TASKS</b> con <b class="ui">{done} of {total} done</b>: un tocco spunta l'attività.</li>
     <li><b class="ui">CLIENT &amp; NOTES</b> (admin) o <b class="ui">NOTES</b>: un tocco o <b class="ui">DETAILS</b> apre <b class="ui">Logistics &amp; notes</b> (locale, copia indirizzo, contatti cliente, dress code, setting, ospiti, note). Lì gli admin hanno <b class="ui">EDIT</b> per cambiare cliente e note.</li>
-    <li>Azioni. Admin: <b class="ui">EVENT CHAT</b>, <b class="ui">REVERT TO QUOTE</b>, <b class="ui">DELETE</b>; tutto il resto si modifica nella propria sezione (<a data-ref="edit-a-gig">modificare un gig</a>). Membri: <b class="ui">DROP OUT</b>, <b class="ui">EVENT CHAT</b> (<a data-ref="event-and-rehearsal-chats">chat</a>).</li>
+    <li>Azioni. In fondo: <b class="ui">EVENT CHAT</b> (<a data-ref="event-and-rehearsal-chats">chat</a>). In <b class="ui">Options</b> (…): gli admin hanno <b class="ui">Edit title, date &amp; times</b>, <b class="ui">Add to calendar</b>, <b class="ui">Revert to quote</b> e <b class="ui">Delete this gig</b>, e tutto il resto si modifica nella propria sezione (<a data-ref="edit-a-gig">modificare un gig</a>); i membri hanno <b class="ui">Add to calendar</b> e <b class="ui">Drop out of this gig</b>.</li>
   </ul>
-  <p>Su un gig passato l'intestazione diventa grigia con <b class="ui">PAST GIG</b> e <b class="ui">COMPLETED</b>; le azioni diventano <b class="ui">VIEW SETLIST</b> ed <b class="ui">EVENT CHAT</b> (admin e membri che avevano accettato), più <b class="ui">REMOVE FROM ARCHIVE</b> per gli admin, che continuano a modificare il gig dalle sue sezioni. Live, preparazione e ricerca del sostituto scompaiono.</p>
+  <p>Su un gig passato l'intestazione diventa grigia con <b class="ui">PAST GIG</b> e <b class="ui">COMPLETED</b>; le azioni diventano <b class="ui">VIEW SETLIST</b> ed <b class="ui">EVENT CHAT</b> (admin e membri che avevano accettato), più <b class="ui">Remove from archive</b> in <b class="ui">Options</b> per gli admin, che continuano a modificare il gig dalle sue sezioni. Live, preparazione e ricerca del sostituto scompaiono.</p>
   <div class="devnote" data-devices="tablet">Sotto i riquadri orari i gig di band hanno le schede <b class="ui">OVERVIEW</b>, <b class="ui">SETLIST</b>, <b class="ui">RIDER &amp; STAGE</b> e, per gli admin, <b class="ui">MONEY</b>; in finestra ampia la panoramica è su due colonne. Il gig si apre accanto al calendario.</div>
   <div class="devnote" data-devices="duoClosed">Indietro e <b class="ui">Open Live</b> passano nella barra laterale; nel giorno del gig Live ne è l'azione principale.</div>
   <div class="devnote" data-devices="duoBook,duoLand">Il gig si apre sulla pagina destra; un pannello come <b class="ui">Fee &amp; payouts</b> prende la destra e il gig si sposta a sinistra.</div>
@@ -388,12 +388,12 @@
 
   <h3 id="art-drop-out-of-a-gig" data-roles="member">Ritirarsi da un gig</h3>
   <ol class="steps">
-    <li>In fondo al gig, <b class="ui">DROP OUT</b>.</li>
-    <li>In <b class="ui">Drop out?</b>, <b class="ui">Confirm drop</b> (o <b class="ui">CANCEL</b>).</li>
+    <li>In alto, <b class="ui">Options</b> (il pulsante …) → <b class="ui">Drop out of this gig</b>.</li>
+    <li>In <b class="ui">Drop out?</b>, <b class="ui">Confirm drop</b> (o <b class="ui">Cancel</b>).</li>
   </ol>
   <p>Appare <b class="ui">You dropped out of this event.</b> e il gig esce dal calendario del membro; tutti gli admin attivi della band e chi ha creato il gig ricevono la notifica che serve un sostituto.</p>
   <aside class="note warning">Il ritiro non si annulla da soli: per tornare a suonare serve che un admin reinserisca il membro in formazione.</aside>
-  <p><b class="ui">DROP OUT</b> resta disattivato finché la propria risposta non è caricata; con connessione debole appare <b class="ui">Could not load your answer. Check your connection.</b></p>
+  <p><b class="ui">Drop out of this gig</b> compare in <b class="ui">Options</b> quando la propria risposta è caricata; con connessione debole appare <b class="ui">Could not load your answer. Check your connection.</b></p>
 
   <h3 id="art-find-a-deputy" data-roles="admin">Trovare un sostituto</h3>
   <ol class="steps">
@@ -461,7 +461,7 @@
     <li>Intestazione rosa con <b class="ui">PERSONAL</b> e <b class="ui">ONLY YOU</b>; riquadri <b class="ui">CALL</b>, <b class="ui">START</b>, <b class="ui">END</b>.</li>
     <li>Se nella stessa data c'è un gig o una prova della band: <b class="ui">SCHEDULE CONFLICT</b>; <b class="ui">NOTIFY {band} ADMIN</b> avvisa gli admin di quella band e diventa <b class="ui">ADMIN NOTIFIED</b>.</li>
     <li><b class="ui">EARNINGS</b>: <b class="ui">My fee</b> e interruttore <b class="ui">Paid</b>; questi compensi rientrano in <b class="ui">Earned</b> nell'archivio.</li>
-    <li><b class="ui">EDIT</b> e <b class="ui">DELETE</b> (poi <b class="ui">Confirm delete</b>).</li>
+    <li><b class="ui">Options</b> (…): <b class="ui">Edit</b>, <b class="ui">Add to calendar</b> e <b class="ui">Delete this gig</b> (poi <b class="ui">Confirm delete</b>).</li>
   </ul>
   <p>Nessuna formazione, scaletta, rider o chat. Per suonarlo con altri, il modulo propone <b class="ui">Create a free band</b>.</p>
 
@@ -523,7 +523,7 @@
   <div class="devnote" data-devices="tablet">Calendario ed evento aperto affiancati, con l'evento evidenziato nell'elenco. I gig hanno le schede <b class="ui">OVERVIEW / SETLIST / RIDER &amp; STAGE / MONEY</b>; <b class="ui">New gig</b> apre il composer.</div>
   <div class="devnote" data-devices="duoLaptop">Il calendario diventa il Planner. Metà superiore: il mese con un punto per tipo di evento e i conteggi <b class="ui">Gigs</b>, <b class="ui">Rehearsals</b>, <b class="ui">Fees</b> (solo admin), <b class="ui">Free weekends</b>. Metà inferiore: filtri, <b class="ui">Agenda</b> del giorno con <b class="ui">Previous day</b> e <b class="ui">Next day</b>, <b class="ui">+ Gig</b> / <b class="ui">+ Rehearsal</b> per gli admin. I giorni vuoti indicano <b class="ui">Nothing on this day.</b></div>
   <div class="devnote" data-devices="duoBook,duoLand">Calendario sulla pagina sinistra, evento aperto sulla destra; la ricerca tiene i risultati a sinistra; nella procedura del gig, al passo 1, a sinistra c'è l'anteprima dal vivo.</div>
-  <div class="devnote" data-devices="duoClosed">Indietro, <b class="ui">Search</b>, <b class="ui">Close gig wizard</b>, <b class="ui">Open Live</b> e <b class="ui">More options</b> stanno nella barra laterale, non nelle singole schermate.</div>
+  <div class="devnote" data-devices="duoClosed">Indietro, <b class="ui">Search</b>, <b class="ui">Close gig wizard</b>, <b class="ui">Open Live</b> e <b class="ui">Options</b> stanno nella barra laterale, non nelle singole schermate.</div>
   <aside class="note tip">Ogni schermata si adatta a ogni postura. Se un pannello si apre sopra un gig a dispositivo aperto, il gig passa a sinistra e il pannello occupa la destra.</aside>
 
   <h2>Domande frequenti</h2>

@@ -636,7 +636,14 @@ const business: AreaText = {
             { role: "deputy", text: "Sem acesso." },
           ],
         },
-        { type: "devices", rows: [{ devices: ["duoLaptop"], text: "Na posição notebook, os três totais ficam na metade de cima." }] },
+        {
+          type: "devices",
+          rows: [
+            { devices: ["tablet"], text: "Em paisagem, uma coluna à esquerda traz a busca, as abas **Tudo**, **Contratos** e **Riders** com as suas contagens, os três totais e **Criar documento** no pé. O documento que você toca abre ao lado da lista e a linha dele fica destacada, com um visto. Em retrato as abas ficam no topo, os totais acima da lista e o documento desliza sobre a lista a partir da direita." },
+            { devices: ["duoBook", "duoLand"], text: "A lista é a página da esquerda, com a busca e **Criar documento** ao lado. O documento que você toca abre na página da direita." },
+            { devices: ["duoLaptop"], text: "Na posição notebook, os três totais ficam na metade de cima." },
+          ],
+        },
       ],
     },
     {
@@ -669,7 +676,7 @@ const business: AreaText = {
         {
           type: "devices",
           rows: [
-            { devices: ["tablet"], text: "Na horizontal, o formulário ocupa todo o painel da direita e **Criar contrato** fica na borda de baixo dele; a barra de abas sai do caminho enquanto você escreve." },
+            { devices: ["tablet"], text: "O formulário abre no painel de detalhes, ao lado da lista em paisagem, e **Criar contrato** fica na borda de baixo dele." },
             { devices: ["duoLaptop"], text: "Na posição notebook, o cabeçalho fica na metade de cima; os campos e **Criar contrato**, na metade de baixo. O campo em que você digita fica à vista, acima do teclado ou logo acima da dobra." },
           ],
         },

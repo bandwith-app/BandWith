@@ -636,7 +636,14 @@ const business: AreaText = {
             { role: "deputy", text: "Pas d’accès." },
           ],
         },
-        { type: "devices", rows: [{ devices: ["duoLaptop"], text: "En position ordinateur, les trois totaux sont sur la moitié haute." }] },
+        {
+          type: "devices",
+          rows: [
+            { devices: ["tablet"], text: "En paysage, une colonne à gauche contient la recherche, les onglets **Tout**, **Contrats** et **Fiches techniques** avec leur compteur, les trois totaux et **Créer un document** en bas. Le document que tu touches s’ouvre à côté de la liste et sa ligne est surlignée, avec une coche. En portrait, les onglets sont en haut, les totaux au-dessus de la liste et le document glisse sur la liste depuis la droite." },
+            { devices: ["duoBook", "duoLand"], text: "La liste est la page de gauche, avec la recherche et **Créer un document** à côté. Le document que tu touches s’ouvre sur la page de droite." },
+            { devices: ["duoLaptop"], text: "En position ordinateur, les trois totaux sont sur la moitié haute." },
+          ],
+        },
       ],
     },
     {
@@ -669,7 +676,7 @@ const business: AreaText = {
         {
           type: "devices",
           rows: [
-            { devices: ["tablet"], text: "En paysage, le formulaire occupe tout le volet de droite et **Créer un contrat** se trouve en bas de celui-ci ; la barre d’onglets s’écarte pendant que tu écris." },
+            { devices: ["tablet"], text: "Le formulaire s’ouvre dans le volet de détail, à côté de la liste en paysage, et **Créer un contrat** se trouve en bas de celui-ci." },
             { devices: ["duoLaptop"], text: "En position ordinateur, l’en-tête reste sur la moitié haute, les champs et **Créer un contrat** sur la moitié basse. Le champ où tu écris reste visible, au-dessus du clavier ou juste au-dessus de la charnière." },
           ],
         },

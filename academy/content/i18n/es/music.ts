@@ -33,10 +33,10 @@ const music: AreaText = {
           items: [
             "**Canciones** y **Setlists**, arriba, cambian entre las dos listas. Cada una muestra cuántas hay.",
             "El campo de búsqueda filtra la lista en la que estás: **Buscar canciones, artistas…** busca en títulos y artistas, **Buscar setlists…** en los nombres de las setlists.",
-            "La tarjeta **Repertorio de la banda** muestra el número de **Canciones** y **Setlists**, la **Duración total** de todas las canciones y la **Preparación**: un punto por canción, coloreado según su estado, con los totales de **Lista**, **Aprendiendo** y **Sugerida** debajo.",
+            "La línea bajo el título da los números: cuántas canciones y setlists hay, cuántas canciones están listas y la duración total de todas las canciones.",
             "Cada fila de canción muestra el título, el artista y el tono, la duración y los BPM. Una etiqueta **Sugerida** o **Aprendiendo** aparece cuando la canción aún no está lista.",
             "El botón redondo **Reproducir** a la izquierda de una fila reproduce la grabación de la canción o abre su enlace. Aparece en gris cuando la canción no tiene ninguna de las dos cosas.",
-            "Toca cualquier otra parte de una fila para abrir su menú (consulta [[song-menu-actions]]).",
+            "Toca cualquier otra parte de una fila para abrir la página de la canción (consulta [[song-menu-actions]]).",
             "Encima de las canciones, los admins ven **Sugerencias de los miembros** cuando hay algo pendiente de revisar; los miembros siempre ven **Mis sugerencias** (consulta [[review-song-suggestions]] y [[suggest-a-change-to-a-song]]).",
           ],
         },
@@ -52,19 +52,20 @@ const music: AreaText = {
         {
           type: "roles",
           rows: [
-            { role: "admin", text: "Ve **Importar lista de canciones** y **Añadir canción** arriba a la derecha en la lista de canciones, y **Nueva setlist** en la lista de setlists. Puede editar, cambiar el estado y eliminar cualquier canción." },
-            { role: "member", text: "Lee todas las canciones y setlists. El botón + de arriba a la derecha es **Sugerir una canción** en la lista de canciones; en la lista de setlists no hay botón." },
+            { role: "admin", text: "Ve **Añadir canción** al pie de la lista de canciones y **Nueva setlist** al pie de la lista de setlists. **Opciones** (•••), arriba, tiene **Importar lista de canciones**. Puede editar, cambiar el estado y eliminar cualquier canción." },
+            { role: "member", text: "Lee todas las canciones y setlists. El botón al pie de la lista de canciones es **Sugerir una canción**; en la lista de setlists no hay botón." },
             { role: "deputy", text: "Un sustituto no es miembro de la banda y no tiene Repertorio. Los sustitutos solo ven los conciertos que se les ha pedido tocar (consulta [[deputy-gigs]])." },
           ],
         },
         {
           type: "devices",
           rows: [
-            { devices: ["tablet", "duoBook", "duoLand"], text: "El Repertorio es la columna de la lista. Una setlist, el formulario de una canción o las sugerencias se abren al lado, en el segundo panel." },
+            { devices: ["tablet"], text: "En horizontal, una columna a la izquierda contiene el título, la línea de números, la búsqueda, las pestañas **Canciones** y **Setlists** con sus totales, los filtros por estado (**Todo**, **Lista**, **Aprendiendo**, **Sugerida**), la fila de sugerencias, los números **Lista**, **Aprendiendo** y **Duración total**, y al pie **Añadir canción**. Las canciones son filas sencillas con artista · tono · BPM y un punto de estado. La canción o la setlist abierta se muestra al lado de la lista, y su fila queda señalada con una marca. En vertical, las pestañas van arriba, las canciones son una tabla con las columnas **Tono**, **Tempo** y **Estado**, y la canción o la setlist abierta se desliza sobre la lista desde la derecha." },
+            { devices: ["duoBook", "duoLand"], text: "El Repertorio es la página izquierda: la cabecera, la búsqueda con **Añadir canción** al lado, las pestañas, los filtros y la lista. Las filas de canción muestran artista · tono · BPM en una línea. La página derecha muestra la canción o la setlist abierta; hasta que abres una dice «Toca una canción para escucharla, abrir la letra o editarla.»" },
             { devices: ["duoLaptop"], text: "La tarjeta **Repertorio de la banda** pasa a la mitad de arriba (la pantalla), y las listas se quedan en la mitad de abajo." },
           ],
         },
-        { type: "shot", id: "music-repertoire", caption: "El Repertorio con la tarjeta Repertorio de la banda y la lista de canciones." },
+        { type: "shot", id: "music-repertoire", caption: "El Repertorio en la lista de canciones." },
       ],
     },
     {
@@ -79,7 +80,7 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "En el Repertorio, en **Canciones**, toca **Añadir canción** (el botón + de arriba a la derecha). Con la biblioteca vacía también puedes tocar **Añadir primera canción**.",
+            "En el Repertorio, en **Canciones**, toca **Añadir canción**. Con la biblioteca vacía también puedes tocar **Añadir primera canción**.",
             "En el paso 1, **Canción**, escribe el **Título de la canción \\***. Añade el **Artista original** si lo sabes. Para traer ahora acordes o letra, toca **Importar acordes y letras** (consulta [[import-chords-and-lyrics]]).",
             "Toca **Siguiente**. En el paso 2, **Detalles · opcional**, rellena si quieres la **Duración**, los **BPM**, el **Tono** y el **Género**.",
             "Toca **Siguiente**. En el paso 3, **Archivos y enlaces · opcional**, añade una grabación, un cifrado, enlaces, notas o la letra.",
@@ -155,33 +156,68 @@ const music: AreaText = {
     },
     {
       id: "song-menu-actions",
-      title: "El menú de una canción: todas las acciones",
-      summary: "Qué hace cada opción del menú de una canción y quién la ve.",
+      title: "La página de la canción: todas las acciones",
+      summary: "Qué muestra la página de una canción, qué hace cada opción de Opciones y quién la ve.",
       roles: ["admin", "member"],
       kind: "reference",
-      keywords: ["acciones de la canción", "opciones de la canción", "menú", "ultimate guitar", "marcar como lista"],
+      keywords: ["página de la canción", "acciones de la canción", "opciones de la canción", "opciones", "practicar", "ultimate guitar", "marcar como lista"],
       related: ["read-a-song", "edit-or-delete-a-song", "play-a-song-recording", "chord-editor"],
       body: [
-        { type: "p", text: "Toca una fila de canción en el Repertorio para abrir su menú. Las opciones solo aparecen cuando se aplican a esa canción." },
+        { type: "p", text: "Toca una canción en el Repertorio para abrir su página. La página reúne la canción en un solo lugar: letra y acordes, partitura, audio y notas." },
+        {
+          type: "list",
+          title: "Arriba",
+          items: [
+            "**Atrás** vuelve a la lista. La línea sobre el título indica el artista y en cuántas setlists está la canción, por ejemplo «En 3 setlists».",
+            "Debajo del título, unas etiquetas muestran el tono, el BPM, el compás, la duración y el estado: **Lista** (con una marca), **Aprendiendo** o **Sugerida**. Una etiqueta solo aparece cuando la canción tiene ese dato.",
+          ],
+        },
+        {
+          type: "table",
+          head: ["Pestaña", "Qué muestra", "Cuándo"],
+          rows: [
+            ["**Letra y acordes**", "La letra de la canción. La primera línea de las notas para la banda aparece arriba como tarjeta: tócala para ir a **Notas para la banda**. Cambia entre **Letra** y **Letra y acordes**; en los acordes, − y + junto al tono transponen lo que ves.", "Siempre. Se llama **Letra** cuando la canción no tiene acordes"],
+            ["**Partitura**", "El cuadro de acordes. **Abrir partitura** abre el cifrado subido o el enlace a la partitura.", "Cuando la canción tiene un cuadro de acordes o un cifrado subido"],
+            ["**Audio**", "**Escuchar la grabación** la reproduce en el minirreproductor, y sigue sonando mientras lees la letra; **Pausa** la detiene. Si solo hay un enlace, el botón es **Abrir en Spotify** o **Abrir en YouTube** y se abre fuera de la app.", "Cuando la canción tiene una grabación o un enlace de Spotify o YouTube"],
+            ["**Notas para la banda**", "Lo que se anotó en los ensayos y las notas de la banda sobre la canción, o «Aún no hay notas de la banda en esta canción.»", "Siempre"],
+            ["**Mis notas**", "Tus notas y archivos sobre la canción. Solo los ves tú (consulta [[my-notes-and-files]]).", "Siempre"],
+          ],
+        },
+        {
+          type: "list",
+          title: "Abajo",
+          items: [
+            "**Practicar** abre la canción a pantalla completa en el lector de canciones (consulta [[read-a-song]]). Si la canción tiene una grabación, empieza a sonar. La línea de debajo dice **Pantalla completa**, con el BPM cuando la canción lo tiene.",
+            "**Opciones** (•••) abre las acciones de la canción. Las opciones solo aparecen cuando se aplican a esa canción.",
+          ],
+        },
         {
           type: "table",
           head: ["Opción", "Qué hace", "Quién"],
           rows: [
-            ["**Reproducir**", "Reproduce la grabación en el minirreproductor, o abre el enlace de Spotify o YouTube.", "Todos, cuando la canción tiene grabación o enlace"],
-            ["**Letra**", "Abre el lector de canciones en la letra.", "Todos, cuando la canción tiene letra"],
-            ["**Cuadro de acordes**", "Abre el lector de canciones en el cifrado.", "Todos, cuando la canción tiene un cifrado de iReal"],
-            ["**Abrir partitura**", "Abre el cifrado subido o el enlace a la partitura.", "Todos, cuando la canción tiene uno"],
-            ["**Abrir en Ultimate Guitar**", "Abre una búsqueda de la canción en Ultimate Guitar, fuera de la app.", "Todos"],
-            ["**Editar acordes**", "Abre el editor de acordes.", "Admins, cuando la canción tiene letra"],
             ["**Editar**", "Abre el formulario de la canción.", "Admins"],
             ["**Sugerir un cambio**", "Envía una corrección o una nota al admin.", "Miembros"],
+            ["**Editar acordes**", "Abre el editor de acordes.", "Admins, cuando la canción tiene letra"],
             ["**Marcar como lista**", "Cambia el estado a Lista.", "Admins, cuando la canción no está Lista"],
             ["**Aprobar · aprendiendo**", "Aprueba una canción sugerida y la pone en Aprendiendo.", "Admins, en una canción Sugerida"],
             ["**Volver a aprendiendo**", "Devuelve una canción Lista a Aprendiendo.", "Admins, en una canción Lista"],
+            ["**Abrir en Ultimate Guitar**", "Abre una búsqueda de la canción en Ultimate Guitar, fuera de la app.", "Todos"],
             ["**Eliminar**", "Elimina la canción; **Deshacer** la recupera durante 10 segundos.", "Admins"],
           ],
         },
-        { type: "note", tone: "tip", text: "Pasar una canción sugerida a Aprendiendo o a Lista desde este menú acepta la sugerencia del miembro, y eliminarla la rechaza. En los dos casos se avisa al miembro que la sugirió." },
+        {
+          type: "note",
+          tone: "tip",
+          text: "Pasar una canción sugerida a Aprendiendo o a Lista desde **Opciones** acepta la sugerencia del miembro, y eliminarla la rechaza. En los dos casos se avisa al miembro que la sugirió.",
+        },
+        {
+          type: "devices",
+          rows: [
+            { devices: ["phone", "duoClosed"], text: "La página ocupa toda la pantalla. El botón redondo **Reproducir** de la fila sigue reproduciendo la canción sin abrir la página." },
+            { devices: ["tablet"], text: "En horizontal, la página se abre al lado de la lista y la fila de la canción queda señalada con una marca. En vertical, se desliza sobre la lista desde la derecha." },
+            { devices: ["duoBook", "duoLand"], text: "La página se abre en la página derecha, al lado de la lista, y la fila de la canción queda señalada con una marca. **Atrás** es la flecha de la barra lateral." },
+          ],
+        },
       ],
     },
     {
@@ -197,7 +233,7 @@ const music: AreaText = {
           type: "steps",
           title: "Edita una canción",
           items: [
-            "En el Repertorio, toca la fila de la canción y luego **Editar**.",
+            "En el Repertorio, toca la canción y luego **Opciones** (•••) y **Editar**.",
             "Cambia lo que necesites en cualquiera de los tres pasos. Toca **Guardar ahora** para guardar desde el paso 1 o 2, o **Siguiente** y luego **Guardar canción** en el paso 3.",
           ],
         },
@@ -206,7 +242,7 @@ const music: AreaText = {
           type: "steps",
           title: "Cambia el estado de una canción",
           items: [
-            "Toca la fila de la canción.",
+            "Toca la canción y luego **Opciones** (•••).",
             "Toca **Marcar como lista**, **Aprobar · aprendiendo** o **Volver a aprendiendo**. La etiqueta de la fila cambia al momento.",
           ],
         },
@@ -214,7 +250,7 @@ const music: AreaText = {
           type: "steps",
           title: "Elimina una canción",
           items: [
-            "Toca la fila de la canción y luego **Eliminar**.",
+            "Toca la canción y luego **Opciones** (•••) y **Eliminar**.",
             "La canción sale de la lista y abajo aparece **Eliminada “…”** con **Deshacer** y una cuenta atrás de 10 segundos.",
             "Toca **Deshacer** para recuperarla. Pasados los 10 segundos, o al salir de la pantalla, se elimina.",
           ],
@@ -277,7 +313,7 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "En el Repertorio, toca la fila de la canción y toca **Letra** o **Cuadro de acordes**. Desde el minirreproductor, toca **Letra**.",
+            "En el Repertorio, toca la canción: su página muestra la letra. Toca **Practicar** para leerla a pantalla completa en el lector de canciones. Desde el minirreproductor, toca **Letra**.",
             "Cambia entre **Letra**, **Letra y acordes** y **Cuadro de acordes** con las pestañas debajo del título. Solo se muestran las vistas que tiene la canción.",
             "Toca los botones − y + (**Texto más pequeño**, **Texto más grande**) de arriba para cambiar el tamaño del texto.",
             "Para leer en otro tono, usa − y + alrededor del tono, debajo de las pestañas. Toca el tono para volver al original.",
@@ -385,7 +421,7 @@ const music: AreaText = {
           type: "steps",
           title: "Transpón para toda la banda",
           items: [
-            "Abre el menú de la canción y toca **Editar**, y luego **Siguiente** para llegar a **Detalles · opcional**.",
+            "Abre la página de la canción, toca **Opciones** (•••) y **Editar**, y luego **Siguiente** para llegar a **Detalles · opcional**.",
             "Debajo de **Tono**, toca **Bajar un semitono** (−) o **Subir un semitono** (+). El número entre los dos indica cuánto lo has movido.",
             "Toca **Guardar ahora**. Se avisa a la banda de que han cambiado el tono y los acordes.",
           ],
@@ -414,7 +450,7 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "En el Repertorio, toca la fila de la canción y toca **Editar acordes**. También puedes tocar **Editar acordes** en la cabecera del lector de canciones.",
+            "En el Repertorio, toca la canción y luego **Opciones** (•••) y **Editar acordes**. También puedes tocar **Editar acordes** en la cabecera del lector de canciones.",
             "Toca una palabra. La barra de abajo muestra **Acorde en «…»** y los acordes que ya usa la canción.",
             "Toca un acorde para ponerlo en la palabra, o escribe uno nuevo en **Acorde nuevo, p. ej. F#m7** y toca **Añadir**. Toca **Sin acorde** para quitarlo. Toca **Listo** para cerrar la barra.",
             "Para mover un acorde, arrástralo a otra palabra.",
@@ -505,7 +541,7 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "En el Repertorio, toca la fila de la canción y toca **Editar acordes**.",
+            "En el Repertorio, toca la canción y luego **Opciones** (•••) y **Editar acordes**.",
             "Toca una palabra de la línea que quieres marcar. La barra de abajo muestra **Voz** encima de los acordes.",
             "Deja **Toda la línea** para marcar la línea entera. Para marcar solo algunas palabras, toca **Solo estas palabras** y luego toca las otras palabras de la misma línea.",
             "Toca una parte: **Voz principal**, **Segunda voz**, **Coros**, **Todos** o **Hablado**. Las palabras toman su aspecto al momento.",
@@ -734,7 +770,7 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "En el Repertorio, en **Canciones**, toca **Importar lista de canciones** (el botón de subir de arriba a la derecha). Con la biblioteca vacía también puedes tocar **Importar lista (CSV/TXT)**.",
+            "En el Repertorio, en **Canciones**, toca **Opciones** (•••) arriba y luego **Importar lista de canciones**. Con la biblioteca vacía también puedes tocar **Importar lista (CSV/TXT)**.",
             "Elige un archivo .csv, .tsv o .txt, de hasta 2 MB.",
             "Lee la línea encima de la lista: indica cuántas canciones se han importado y cuántas ya estaban en tu biblioteca.",
           ],
@@ -779,10 +815,10 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "En el Repertorio, toca el botón redondo **Reproducir** de una fila de canción, o toca la fila y luego **Reproducir**.",
+            "En el Repertorio, toca el botón redondo **Reproducir** de una fila de canción, o toca la canción y luego **Escuchar la grabación** en la pestaña **Audio**.",
             "Una grabación (un archivo subido, un enlace de Google Drive o cualquier enlace de audio) suena en el minirreproductor. Usa ahí **Pausa**, **Reproducir** y **Detener**, y **Letra** para abrir el lector de canciones.",
             "Un enlace de Spotify o YouTube se abre fuera de la app.",
-            "Para ver el cifrado, toca la fila y luego **Abrir partitura**.",
+            "Para ver el cifrado, toca la canción y abre la pestaña **Partitura**. **Abrir partitura** abre un cifrado subido o un enlace a la partitura.",
           ],
         },
         { type: "note", tone: "tip", text: "Si no se abre nada, la app dice «No se pudo abrir la canción. Revisa su grabación o sus enlaces.» Si un enlace falla en el reproductor, **Abrir el enlace** lo abre en otro sitio." },
@@ -847,7 +883,7 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "En el Repertorio, en **Canciones**, toca **Sugerir una canción** (el botón + de arriba a la derecha).",
+            "En el Repertorio, en **Canciones**, toca **Sugerir una canción**.",
             "Rellena el formulario como para cualquier canción: **Título de la canción \\*** es el único campo obligatorio. Puedes importar acordes y letra y adjuntar una grabación o un cifrado.",
             "Toca **Sugerir ahora** para enviarla antes, o recorre los pasos y toca **Sugerir una canción** en el último.",
           ],
@@ -876,7 +912,7 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "En el Repertorio, toca la fila de la canción y toca **Sugerir un cambio**.",
+            "En el Repertorio, toca la canción y luego **Opciones** (•••) y **Sugerir un cambio**.",
             "Elige **Letra o acordes** o **Nota para la banda**.",
             "Para la letra o los acordes, cambia el texto en **Letra con acordes**. Los acordes van entre corchetes antes de la palabra: [Am]palabra. La línea debajo de la casilla indica qué has cambiado, por ejemplo «Acordes cambiados en 2 líneas».",
             "Añade un **Mensaje para el admin (opcional)** si ayuda.",
@@ -977,7 +1013,7 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "En el Repertorio, toca **Setlists** y luego **Nueva setlist** (el botón + de arriba a la derecha). Si aún no hay setlists, también puedes tocar **Crear primera setlist**.",
+            "En el Repertorio, toca **Setlists** y luego **Nueva setlist**. Si aún no hay setlists, también puedes tocar **Crear primera setlist**.",
             "Escribe un **Nombre de la setlist \\***, por ejemplo Noche de jazz 1.er set, y toca **Crear setlist**.",
             "Toca la nueva setlist en la lista para abrirla.",
             "Toca **Añadir canciones…**. Busca con **Buscar en la biblioteca…** o toca la etiqueta de un género para filtrar. Toca una canción para añadirla; vuelve a tocarla para quitarla. Las canciones de la setlist aparecen resaltadas.",
@@ -1456,7 +1492,7 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "Abre el menú de la canción y toca **Editar**, luego **Siguiente** para llegar a **Detalles · opcional**.",
+            "Abre la página de la canción, toca **Opciones** (•••) y **Editar**, y luego **Siguiente** para llegar a **Detalles · opcional**.",
             "Debajo de **BPM** y **Tono**, elige el **Compás**: 4/4, 3/4, 2/4, 5/4, 6/8, 9/8, 12/8, 5/8 o 7/8.",
             "En **Cuenta**, elige **1 compás** o **2 compases**. Dos compases van bien en las canciones lentas: el primero se cuenta a medio tiempo.",
             "La línea de debajo dice dónde entra la banda. **Empieza en el tiempo 1** es el primer tiempo del compás. Si la canción empieza antes, toca − (**Un tiempo antes**): en 4/4, **Empieza en el tiempo 4** es un tiempo antes del compás. Toca + (**Un tiempo después**) para volver.",

@@ -636,7 +636,14 @@ const business: AreaText = {
             { role: "deputy", text: "Kein Zugriff." },
           ],
         },
-        { type: "devices", rows: [{ devices: ["duoLaptop"], text: "In der Laptop-Haltung sitzen die drei Summen in der oberen Hälfte." }] },
+        {
+          type: "devices",
+          rows: [
+            { devices: ["tablet"], text: "Im Querformat enthält eine Spalte links die Suche, die Tabs **Alle**, **Verträge** und **Rider** mit ihren Zählern, die drei Summen und unten **Dokument erstellen**. Das Dokument, das du antippst, öffnet sich neben der Liste, und seine Zeile ist hervorgehoben und trägt ein Häkchen. Im Hochformat stehen die Tabs oben, die Summen über der Liste, und das Dokument schiebt sich von rechts über die Liste." },
+            { devices: ["duoBook", "duoLand"], text: "Die Liste ist die linke Seite, mit der Suche und **Dokument erstellen** daneben. Das Dokument, das du antippst, öffnet sich auf der rechten Seite." },
+            { devices: ["duoLaptop"], text: "In der Laptop-Haltung sitzen die drei Summen in der oberen Hälfte." },
+          ],
+        },
       ],
     },
     {
@@ -669,7 +676,7 @@ const business: AreaText = {
         {
           type: "devices",
           rows: [
-            { devices: ["tablet"], text: "Im Querformat füllt das Formular den ganzen rechten Bereich, und **Vertrag erstellen** sitzt an seinem unteren Rand; die Tab-Leiste weicht zur Seite, während du schreibst." },
+            { devices: ["tablet"], text: "Das Formular öffnet sich im Detailbereich, im Querformat neben der Liste, und **Vertrag erstellen** sitzt an seinem unteren Rand." },
             { devices: ["duoLaptop"], text: "In der Laptop-Haltung bleibt die Kopfzeile in der oberen Hälfte, die Felder und **Vertrag erstellen** liegen in der unteren. Das Feld, in dem du tippst, bleibt sichtbar, über der Tastatur oder direkt über dem Falz." },
           ],
         },

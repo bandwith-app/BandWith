@@ -295,17 +295,17 @@
   <h3 id="art-revert-gig-to-quote" data-roles="admin">Riportare un gig a preventivo</h3>
   <ol class="steps">
     <li>Aprire il gig.</li>
-    <li>Toccare <b class="ui">REVERT TO QUOTE</b> in fondo.</li>
+    <li>Toccare <b class="ui">Options</b> (il pulsante … in alto), poi <b class="ui">Revert to quote</b>.</li>
     <li>Leggere l'avviso e toccare <b class="ui">Revert to quote</b>, oppure <b class="ui">Keep the gig</b>.</li>
   </ol>
   <p>L'avviso spiega: <b class="ui">Back to a quote: the gig leaves the musicians' calendars until you confirm it again. Their answers are kept.</b> Il preventivo collegato torna allo stato precedente al sì: <b class="ui">Viewed</b> o <b class="ui">Sent</b> se il cliente lo aveva ricevuto, <b class="ui">Draft</b> se non era mai stato condiviso.</p>
-  <p>Prove e gig personali non hanno <b class="ui">REVERT TO QUOTE</b>: non sono mai stati preventivi.</p>
+  <p>Prove e gig personali non hanno <b class="ui">Revert to quote</b>: non sono mai stati preventivi.</p>
   <aside class="note tip">Un membro che nel frattempo apre un link al gig vede <b class="ui">Not confirmed yet</b>; il gig torna nel suo calendario appena viene riconfermato.</aside>
 
   <h3 id="art-edit-duplicate-delete-quote" data-roles="admin">Modificare, duplicare o eliminare un preventivo</h3>
   <p class="steps-title">Modificare</p>
   <ol class="steps">
-    <li>Aprire il preventivo e toccare <b class="ui">Edit quote</b> (o <b class="ui">EDIT QUOTE</b> sul suo evento in calendario).</li>
+    <li>Aprire il preventivo e toccare <b class="ui">Edit quote</b> (o <b class="ui">Options</b> → <b class="ui">Edit quote</b> sul suo evento in calendario).</li>
     <li>Aprire le sezioni necessarie: <b class="ui">Client &amp; occasion</b>, <b class="ui">Date &amp; venue</b>, <b class="ui">Lineup &amp; extra sets</b>, <b class="ui">Pricing, logistics &amp; billing</b>, <b class="ui">Proposal options &amp; terms</b>.</li>
     <li>Toccare <b class="ui">Save</b>, oppure <b class="ui">Save &amp; share</b> per inviarlo subito.</li>
   </ol>
@@ -362,6 +362,8 @@
     <div data-role="member">Nessun accesso: i contratti contengono il cliente e il prezzo del gig, quindi la voce è nascosta e il database non restituisce nulla ai membri.</div>
     <div data-role="deputy">Nessun accesso.</div>
   </div>
+  <div class="devnote" data-devices="tablet">In orizzontale una colonna a sinistra contiene la ricerca, le schede <b class="ui">All</b>, <b class="ui">Contracts</b> e <b class="ui">Riders</b> con i loro conteggi, i tre totali e <b class="ui">Create document</b> in fondo. Il documento toccato si apre accanto all'elenco e la sua riga è evidenziata con un segno di spunta. In verticale le schede stanno in alto, i totali sopra l'elenco e il documento scorre sopra l'elenco da destra.</div>
+  <div class="devnote" data-devices="duoBook,duoLand">L'elenco è la pagina sinistra, con la ricerca e <b class="ui">Create document</b> accanto. Il documento toccato si apre sulla pagina destra.</div>
   <div class="devnote" data-devices="duoLaptop">In postura laptop i tre totali stanno nella metà superiore.</div>
 
   <h3 id="art-create-a-contract" data-roles="admin">Creare o modificare un contratto</h3>
@@ -380,7 +382,7 @@
   <p>Per modificare un documento: toccarlo e poi <b class="ui">Edit</b>, oppure <b class="ui">⋯</b> &gt; <b class="ui">Edit</b>, e confermare con <b class="ui">Save changes</b>. Un contratto firmato non è più modificabile.</p>
   <aside class="note tip">Le condizioni di pagamento vanno in <b class="ui">Notes &amp; terms</b>. Il testo standard prevede che l'acconto confermi la prenotazione e il saldo sia dovuto alla data dell'evento: va adattato a quanto concordato nel preventivo.</aside>
   <p>Il PDF del contratto termina con due righe di firma, <b class="ui">For {band}</b> e <b class="ui">For {client}</b>, da firmare su carta o con lo strumento del cliente. BandWith non raccoglie firme: registra la data di firma quando si tocca <b class="ui">Mark as signed</b>.</p>
-  <div class="devnote" data-devices="tablet">In orizzontale il modulo occupa tutto il pannello destro e <b class="ui">Create contract</b> sta sul suo bordo inferiore; la pillola delle schede si sposta mentre si scrive.</div>
+  <div class="devnote" data-devices="tablet">Il modulo si apre nel pannello di dettaglio, accanto all'elenco in orizzontale, e <b class="ui">Create contract</b> sta sul suo bordo inferiore.</div>
   <div class="devnote" data-devices="duoLaptop">In postura Laptop l'intestazione resta sulla metà superiore, i campi e <b class="ui">Create contract</b> sulla metà inferiore. Il campo in cui si scrive resta in vista, sopra la tastiera o appena sopra la piega.</div>
 
   <h3 id="art-send-a-contract" data-roles="admin">Inviare, esportare e segnare come firmato un contratto</h3>
@@ -620,7 +622,7 @@
     <dt>Un membro può cambiare il proprio compenso?</dt>
     <dd>No. Solo gli admin cambiano compensi e pagamenti.</dd>
     <dt>Perché una prova non si può riportare a preventivo?</dt>
-    <dd>Prove e gig personali non sono mai stati preventivi, quindi non hanno <b class="ui">REVERT TO QUOTE</b>.</dd>
+    <dd>Prove e gig personali non sono mai stati preventivi, quindi non hanno <b class="ui">Revert to quote</b>.</dd>
     <dt>I clienti possono pagare l'acconto online?</dt>
     <dd>Sì, con il link di pagamento Stripe della band, da impostare nel listino in <b class="ui">Branding &amp; payment</b>: la pagina del cliente e il PDF lo mostrano e i soldi arrivano direttamente alla band. Quando arrivano, tocca <b class="ui">Deposit received</b> sul preventivo accettato.</dd>
     <dt>I membri non vedono Contracts: è un problema?</dt>

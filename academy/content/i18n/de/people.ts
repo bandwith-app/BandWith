@@ -51,7 +51,8 @@ const people: AreaText = {
           type: "devices",
           rows: [
             { devices: ["duoLaptop"], text: "Die drei Zähler stehen in der oberen Hälfte, die Liste der Personen in der unteren." },
-            { devices: ["duoBook", "duoLand", "tablet"], text: "Die Seite einer Person öffnet sich neben der Liste, statt sie zu verdecken." },
+            { devices: ["tablet"], text: "Im Querformat enthält eine Spalte links den Titel, die Suche (**Name, Instrument…**), die Tabs **Alle**, **Band**, **Vertretungen** und **Admins** mit ihren Zählern (**Alle** und **Vertretungen** nur für Admins) und unten **Mitglied einladen**. Die Liste steht daneben, und die Seite einer Person öffnet sich neben der Liste. Im Hochformat stehen die Tabs oben, und die Seite der Person schiebt sich von rechts über die Liste. Die Zeile der geöffneten Person ist hervorgehoben und trägt ein Häkchen." },
+            { devices: ["duoBook", "duoLand"], text: "Die Liste ist die linke Seite, mit der Suche, **Mitglied einladen** daneben und denselben Tabs. Die Seite einer Person öffnet sich auf der rechten Seite." },
             { devices: ["android"], text: "Die Zurück-Geste schließt zuerst die Seite einer Person, dann Bandmitglieder." },
           ],
         },
@@ -276,7 +277,7 @@ const people: AreaText = {
           rows: [
             { devices: ["phone", "duoClosed"], text: "Öffnet sich im Vollbild." },
             { devices: ["duoBook", "duoLand"], text: "Öffnet sich auf dem zweiten Bildschirm, neben der Liste." },
-            { devices: ["tablet"], text: "Öffnet sich in der Detailspalte neben der Liste." },
+            { devices: ["tablet"], text: "Öffnet sich im Querformat neben der Liste; im Hochformat schiebt sie sich von rechts über die Liste." },
           ],
         },
       ],
@@ -651,12 +652,12 @@ const people: AreaText = {
           ],
         },
         { type: "p", text: "Die Kachel in Profil und Konto zeigt die Zahl der Teile und eine Statuszeile: „{count} in Reparatur“, „{count} verloren“ oder „Alles in Ordnung“." },
-        { type: "shot", id: "people-gear", caption: "Equipment & Kits auf dem Tablet: die Kit-Leiste über der Liste der Teile." },
+        { type: "shot", id: "people-gear", caption: "Equipment & Kits auf dem Tablet." },
         {
           type: "devices",
           rows: [
-            { devices: ["tablet"], text: "Der Bildschirm heißt **Equipment & Kits**. Kits sind eine Reihe von Kacheln über den Teilen, ohne die Tabs Teile/Kits." },
-            { devices: ["duoBook", "duoLand"], text: "Ein Kit öffnet sich auf dem zweiten Bildschirm." },
+            { devices: ["tablet"], text: "Der Bildschirm heißt **Equipment & Kits**. **Teile** und **Kits** sind Tabs mit ihren Zählern. Im Querformat stehen sie in einer Spalte links, zusammen mit der Suche, den Kategorie-Chips, den Zahlen je Status und einem einzigen Button am Fuß: **Equipment hinzufügen** (**Meine Ausrüstung hinzufügen** für Mitglieder) oder **Neues Kit** unter **Kits**. Ein Kit oder das Formular zum Hinzufügen oder Bearbeiten eines Teils öffnet sich neben der Liste; im Hochformat schiebt es sich von rechts über die Liste." },
+            { devices: ["duoBook", "duoLand"], text: "Die Liste ist die linke Seite, mit der Suche und dem Hauptbutton daneben, dann die Tabs **Teile** und **Kits**. Ein Kit oder das Formular zum Hinzufügen oder Bearbeiten eines Teils öffnet sich auf der rechten Seite." },
           ],
         },
       ],

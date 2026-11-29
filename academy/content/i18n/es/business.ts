@@ -633,7 +633,14 @@ const business: AreaText = {
             { role: "deputy", text: "Sin acceso." },
           ],
         },
-        { type: "devices", rows: [{ devices: ["duoLaptop"], text: "En postura portátil, los tres totales van en la mitad de arriba." }] },
+        {
+          type: "devices",
+          rows: [
+            { devices: ["tablet"], text: "En horizontal, una columna a la izquierda lleva la búsqueda, las pestañas **Todo**, **Contratos** y **Riders** con su número, los tres totales y **Crear documento** al pie. El documento que tocas se abre junto a la lista y su fila queda resaltada con una marca. En vertical las pestañas van arriba, los totales encima de la lista y el documento se desliza sobre la lista desde la derecha." },
+            { devices: ["duoBook", "duoLand"], text: "La lista es la página izquierda, con la búsqueda y **Crear documento** al lado. El documento que tocas se abre en la página derecha." },
+            { devices: ["duoLaptop"], text: "En postura portátil, los tres totales van en la mitad de arriba." },
+          ],
+        },
       ],
     },
     {
@@ -666,7 +673,7 @@ const business: AreaText = {
         {
           type: "devices",
           rows: [
-            { devices: ["tablet"], text: "En horizontal el formulario ocupa todo el panel derecho y **Crear contrato** queda en su borde inferior; la barra de pestañas se aparta mientras escribes." },
+            { devices: ["tablet"], text: "El formulario se abre en el panel de detalle, junto a la lista en horizontal, y **Crear contrato** queda en su borde inferior." },
             { devices: ["duoLaptop"], text: "En postura portátil, la cabecera se queda en la mitad de arriba; los campos y **Crear contrato**, en la de abajo. El campo en el que escribes sigue a la vista, encima del teclado o justo encima del pliegue." },
           ],
         },

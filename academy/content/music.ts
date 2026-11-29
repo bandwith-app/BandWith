@@ -48,10 +48,10 @@ const music: AreaModule = {
           items: [
             "**Songs** and **Setlists** at the top switch between the two lists. Each shows how many there are.",
             "The search field filters the list you are on: **Search songs, artists…** matches titles and artists, **Search setlists…** matches setlist names.",
-            "The **Band repertoire** card shows the number of **Songs** and **Setlists**, the **Total duration** of all songs, and **Status readiness**: one dot per song, coloured by status, with the counts for **Ready**, **Learning** and **Suggested** below.",
+            "The line under the title gives the numbers: how many songs and setlists there are, how many songs are ready, and the total duration of all songs.",
             "Each song row shows the title, the artist and key, the duration and the BPM. A **Suggested** or **Learning** tag shows when the song is not ready yet.",
             "The round **Play** button at the left of a row plays the song's recording or opens its link. It is greyed out when the song has neither.",
-            "Tap anywhere else on a song row to open its menu (see [[song-menu-actions]]).",
+            "Tap anywhere else on a song row to open the song's page (see [[song-menu-actions]]).",
             "Above the songs, admins see **Suggestions from members** when something waits for review; members always see **My suggestions** (see [[review-song-suggestions]] and [[suggest-a-change-to-a-song]]).",
           ],
         },
@@ -67,19 +67,20 @@ const music: AreaModule = {
         {
           type: "roles",
           rows: [
-            { role: "admin", text: "Sees **Import song list** and **Add song** at the top right on the Songs list, and **New setlist** on the Setlists list. Can edit, change the status of and delete every song." },
-            { role: "member", text: "Reads every song and setlist. The + button at the top right is **Suggest a song** on the Songs list; there is no button on the Setlists list." },
+            { role: "admin", text: "Sees **Add song** at the bottom of the Songs list and **New setlist** at the bottom of the Setlists list. **Options** (•••) at the top has **Import song list**. Can edit, change the status of and delete every song." },
+            { role: "member", text: "Reads every song and setlist. The button at the bottom of the Songs list is **Suggest a song**; there is no button on the Setlists list." },
             { role: "deputy", text: "A deputy is not a band member and has no Repertoire. Deputies see only the gigs they were asked to play (see [[deputy-gigs]])." },
           ],
         },
         {
           type: "devices",
           rows: [
-            { devices: ["tablet", "duoBook", "duoLand"], text: "The Repertoire is the list column. A setlist, a song form or the suggestions open beside it in the second pane." },
+            { devices: ["tablet"], text: "In landscape, a rail on the left holds the title, the numbers line, the search, the **Songs** and **Setlists** tabs with their counts, the status filters (**All**, **Ready**, **Learning**, **Suggested**), the suggestions row, the **Ready**, **Learning** and **Total duration** numbers, and **Add song** at its foot. Songs are flat rows with artist · key · BPM and a status dot. The open song or setlist shows beside the list, and its row is marked with a check. In portrait, the tabs run across the top, the songs are a table with **Key**, **Tempo** and **Status** columns, and the open song or setlist slides over the list from the right." },
+            { devices: ["duoBook", "duoLand"], text: "The Repertoire is the left page: the header, the search with **Add song** beside it, the tabs, the filters and the list. Song rows show artist · key · BPM on one line. The right page shows the open song or setlist; until you open one it says “Tap a song to play it, open its lyrics or edit it.”" },
             { devices: ["duoLaptop"], text: "The **Band repertoire** card moves to the top half (the Display), and the lists stay on the bottom half." },
           ],
         },
-        { type: "shot", id: "music-repertoire", caption: "The Repertoire with the Band repertoire card and the song list." },
+        { type: "shot", id: "music-repertoire", caption: "The Repertoire on the Songs list." },
       ],
     },
     {
@@ -94,7 +95,7 @@ const music: AreaModule = {
         {
           type: "steps",
           items: [
-            "In the Repertoire, on **Songs**, tap **Add song** (the + button at the top right). With an empty library you can also tap **Add first song**.",
+            "In the Repertoire, on **Songs**, tap **Add song**. With an empty library you can also tap **Add first song**.",
             "On step 1, **Song**, type the **Song title \\***. Add the **Original artist** if you know it. To bring in chords or lyrics now, tap **Import chords and lyrics** (see [[import-chords-and-lyrics]]).",
             "Tap **Next**. On step 2, **Details · optional**, fill in **Duration**, **BPM**, **Key** and **Genre** if you want.",
             "Tap **Next**. On step 3, **Files & links · optional**, add a recording, a chart, links, notes or lyrics.",
@@ -185,36 +186,67 @@ const music: AreaModule = {
     },
     {
       id: "song-menu-actions",
-      title: "Song menu: every action",
-      summary: "What each item in a song's menu does, and who sees it.",
+      title: "The song page: every action",
+      summary: "What a song's page shows, what each item under Options does, and who sees it.",
       roles: ["admin", "member"],
       kind: "reference",
-      keywords: ["song actions", "song options", "menu", "ultimate guitar", "mark as ready"],
+      keywords: ["song page", "song actions", "song options", "options", "practise", "practice", "ultimate guitar", "mark as ready"],
       related: ["read-a-song", "edit-or-delete-a-song", "play-a-song-recording", "chord-editor"],
       body: [
-        { type: "p", text: "Tap a song row in the Repertoire to open its menu. Items appear only when they apply to that song." },
+        { type: "p", text: "Tap a song in the Repertoire to open its page. The page keeps the song in one place: lyrics and chords, the chart, the audio and the notes." },
+        {
+          type: "list",
+          title: "At the top",
+          items: [
+            "**Back** returns to the list. The line above the title gives the artist and how many setlists the song is in, for example “In 3 setlists”.",
+            "Under the title, chips show the key, the BPM, the time signature, the length and the status: **Ready** (with a check), **Learning** or **Suggested**. A chip shows only when the song has that detail.",
+          ],
+        },
+        {
+          type: "table",
+          head: ["Tab", "What it shows", "When"],
+          rows: [
+            ["**Lyrics & chords**", "The song's words. The first line of the band notes sits on top as a card: tap it to jump to **Band notes**. Switch between **Lyrics** and **Lyrics & chords**; on chords, − and + around the key transpose what you see.", "Always. It is named **Lyrics** when the song has no chords"],
+            ["**Chart**", "The chord chart. **Open chart** opens the uploaded chart or the sheet music link.", "When the song has a chord chart or an uploaded chart"],
+            ["**Audio**", "**Play the recording** plays it in the mini player, and it keeps playing while you read the lyrics; **Pause** stops it. With only a link, the button is **Open in Spotify** or **Open in YouTube** and opens outside the app.", "When the song has a recording or a Spotify or YouTube link"],
+            ["**Band notes**", "What was noted at rehearsals and the band's notes on the song, or “No band notes on this song yet.”", "Always"],
+            ["**My notes**", "Your own notes and files on the song. Only you see them (see [[my-notes-and-files]]).", "Always"],
+          ],
+        },
+        {
+          type: "list",
+          title: "At the bottom",
+          items: [
+            "**Practise** opens the song full screen in the song reader (see [[read-a-song]]). If the song has a recording, it starts playing. The line under the label says **Full screen**, with the BPM when the song has one.",
+            "**Options** (•••) opens the song's actions. Items appear only when they apply to that song.",
+          ],
+        },
         {
           type: "table",
           head: ["Item", "What it does", "Who"],
           rows: [
-            ["**Play**", "Plays the recording in the mini player, or opens the Spotify or YouTube link.", "Everyone, when the song has a recording or link"],
-            ["**Lyrics**", "Opens the song reader on the lyrics.", "Everyone, when the song has lyrics"],
-            ["**Chord chart**", "Opens the song reader on the chord chart.", "Everyone, when the song has an iReal chart"],
-            ["**Open chart**", "Opens the uploaded chart or the sheet music link.", "Everyone, when the song has one"],
-            ["**Open in Ultimate Guitar**", "Opens a search for the song on Ultimate Guitar, outside the app.", "Everyone"],
-            ["**Edit chords**", "Opens the chord editor.", "Admins, when the song has lyrics"],
             ["**Edit**", "Opens the song form.", "Admins"],
             ["**Suggest a change**", "Sends a correction or a note to the admin.", "Members"],
+            ["**Edit chords**", "Opens the chord editor.", "Admins, when the song has lyrics"],
             ["**Mark as ready**", "Sets the status to Ready.", "Admins, when the song is not Ready"],
             ["**Approve · learning**", "Approves a suggested song and sets it to Learning.", "Admins, on a Suggested song"],
             ["**Back to learning**", "Moves a Ready song back to Learning.", "Admins, on a Ready song"],
+            ["**Open in Ultimate Guitar**", "Opens a search for the song on Ultimate Guitar, outside the app.", "Everyone"],
             ["**Delete**", "Deletes the song; **Undo** brings it back for 10 seconds.", "Admins"],
           ],
         },
         {
           type: "note",
           tone: "tip",
-          text: "Moving a suggested song to Learning or Ready from this menu accepts the member's suggestion, and deleting it rejects it. Either way the member who suggested it is told.",
+          text: "Moving a suggested song to Learning or Ready from **Options** accepts the member's suggestion, and deleting it rejects it. Either way the member who suggested it is told.",
+        },
+        {
+          type: "devices",
+          rows: [
+            { devices: ["phone", "duoClosed"], text: "The page fills the screen. The round **Play** button on a song row still plays the song without opening the page." },
+            { devices: ["tablet"], text: "In landscape the page opens beside the list, and the song's row is marked with a check. In portrait it slides over the list from the right." },
+            { devices: ["duoBook", "duoLand"], text: "The page opens on the right page, beside the list, and the song's row is marked with a check. **Back** is the arrow in the rail." },
+          ],
         },
       ],
     },
@@ -231,7 +263,7 @@ const music: AreaModule = {
           type: "steps",
           title: "Edit a song",
           items: [
-            "In the Repertoire, tap the song row, then tap **Edit**.",
+            "In the Repertoire, tap the song, then tap **Options** (•••) and **Edit**.",
             "Change what you need on any of the three steps. Tap **Save now** to save from step 1 or 2, or **Next** and then **Save song** on step 3.",
           ],
         },
@@ -243,7 +275,7 @@ const music: AreaModule = {
           type: "steps",
           title: "Change a song's status",
           items: [
-            "Tap the song row.",
+            "Tap the song, then tap **Options** (•••).",
             "Tap **Mark as ready**, **Approve · learning** or **Back to learning**. The tag on the row changes at once.",
           ],
         },
@@ -251,7 +283,7 @@ const music: AreaModule = {
           type: "steps",
           title: "Delete a song",
           items: [
-            "Tap the song row, then tap **Delete**.",
+            "Tap the song, tap **Options** (•••), then **Delete**.",
             "The song leaves the list and **Deleted “…”** shows at the bottom with **Undo** and a 10-second countdown.",
             "Tap **Undo** to bring it back. Once the 10 seconds are up, or you leave the screen, it is deleted.",
           ],
@@ -325,7 +357,7 @@ const music: AreaModule = {
         {
           type: "steps",
           items: [
-            "In the Repertoire, tap the song row and tap **Lyrics** or **Chord chart**. From the mini player, tap **Lyrics**.",
+            "In the Repertoire, tap the song: its page shows the lyrics. Tap **Practise** to read them full screen in the song reader. From the mini player, tap **Lyrics**.",
             "Switch between **Lyrics**, **Lyrics & chords** and **Chord chart** with the tabs under the title. Only the views the song has are shown.",
             "Tap the − and + buttons (**Smaller text**, **Bigger text**) at the top to change the text size.",
             "To read in another key, use − and + around the key under the tabs. Tap the key to go back to the original.",
@@ -436,7 +468,7 @@ const music: AreaModule = {
           type: "steps",
           title: "Transpose for the whole band",
           items: [
-            "Open the song's menu and tap **Edit**, then **Next** to reach **Details · optional**.",
+            "Open the song's page, tap **Options** (•••) and **Edit**, then **Next** to reach **Details · optional**.",
             "Under **Key**, tap **Transpose down a semitone** (−) or **Transpose up a semitone** (+). The number between them shows how far you moved.",
             "Tap **Save now**. The band is notified that the key and chords changed.",
           ],
@@ -469,7 +501,7 @@ const music: AreaModule = {
         {
           type: "steps",
           items: [
-            "In the Repertoire, tap the song row and tap **Edit chords**. You can also tap **Edit chords** in the song reader's header.",
+            "In the Repertoire, tap the song, then tap **Options** (•••) and **Edit chords**. You can also tap **Edit chords** in the song reader's header.",
             "Tap a word. The bar at the bottom shows **Chord on “…”** and the chords the song already uses.",
             "Tap a chord to put it on the word, or type a new one in **New chord, e.g. F#m7** and tap **Add**. Tap **No chord** to remove it. Tap **Done** to close the bar.",
             "To move a chord, drag it onto another word.",
@@ -567,7 +599,7 @@ const music: AreaModule = {
         {
           type: "steps",
           items: [
-            "In the Repertoire, tap the song row and tap **Edit chords**.",
+            "In the Repertoire, tap the song, then tap **Options** (•••) and **Edit chords**.",
             "Tap a word in the line you want to mark. The bar at the bottom shows **Voice** above the chords.",
             "Leave **Whole line** to mark the whole line. To mark only some words, tap **Just these words**, then tap the other words of the same line.",
             "Tap a part: **Lead**, **2nd voice**, **Backing**, **All** or **Spoken**. The words take its look at once.",
@@ -807,7 +839,7 @@ const music: AreaModule = {
         {
           type: "steps",
           items: [
-            "In the Repertoire, on **Songs**, tap **Import song list** (the upload button at the top right). With an empty library you can also tap **Import list (CSV/TXT)**.",
+            "In the Repertoire, on **Songs**, tap **Options** (•••) at the top, then **Import song list**. With an empty library you can also tap **Import list (CSV/TXT)**.",
             "Pick a .csv, .tsv or .txt file, up to 2 MB.",
             "Read the line above the list: it says how many songs were imported and how many were already in your library.",
           ],
@@ -859,10 +891,10 @@ const music: AreaModule = {
         {
           type: "steps",
           items: [
-            "In the Repertoire, tap the round **Play** button on a song row, or tap the row and tap **Play**.",
+            "In the Repertoire, tap the round **Play** button on a song row, or tap the song and tap **Play the recording** on the **Audio** tab.",
             "A recording (an uploaded file, a Google Drive link or any audio link) plays in the mini player. Use **Pause**, **Play** and **Stop** there, and **Lyrics** to open the song reader.",
             "A Spotify or YouTube link opens outside the app.",
-            "To see the chart, tap the row and tap **Open chart**.",
+            "To see the chart, tap the song and open the **Chart** tab. **Open chart** opens an uploaded chart or a sheet music link.",
           ],
         },
         {
@@ -940,7 +972,7 @@ const music: AreaModule = {
         {
           type: "steps",
           items: [
-            "In the Repertoire, on **Songs**, tap **Suggest a song** (the + button at the top right).",
+            "In the Repertoire, on **Songs**, tap **Suggest a song**.",
             "Fill in the form as for any song: **Song title \\*** is the only required field. You can import chords and lyrics and attach a recording or a chart.",
             "Tap **Suggest now** to send it early, or go through the steps and tap **Suggest a song** on the last one.",
           ],
@@ -972,7 +1004,7 @@ const music: AreaModule = {
         {
           type: "steps",
           items: [
-            "In the Repertoire, tap the song row and tap **Suggest a change**.",
+            "In the Repertoire, tap the song, then tap **Options** (•••) and **Suggest a change**.",
             "Choose **Lyrics or chords** or **Note for the band**.",
             "For lyrics or chords, change the text in **Lyrics with chords**. Chords go in brackets before the word: [Am]word. The line under the box says what you changed, for example “Chords changed on 2 lines”.",
             "Add a **Message for the admin (optional)** if it helps.",
@@ -1089,7 +1121,7 @@ const music: AreaModule = {
         {
           type: "steps",
           items: [
-            "In the Repertoire, tap **Setlists**, then **New setlist** (the + button at the top right). With no setlists yet you can also tap **Create first setlist**.",
+            "In the Repertoire, tap **Setlists**, then **New setlist**. With no setlists yet you can also tap **Create first setlist**.",
             "Type a **Setlist name \\***, for example Jazz night 1st set, and tap **Create setlist**.",
             "Tap the new setlist in the list to open it.",
             "Tap **Add songs from library…**. Search with **Search library…** or tap a genre chip to filter. Tap a song to add it; tap it again to take it out. Songs in the setlist are highlighted.",
@@ -1599,7 +1631,7 @@ const music: AreaModule = {
         {
           type: "steps",
           items: [
-            "Open the song's menu and tap **Edit**, then **Next** to reach **Details · optional**.",
+            "Open the song's page, tap **Options** (•••) and **Edit**, then **Next** to reach **Details · optional**.",
             "Under **BPM** and **Key**, pick the **Time signature**: 4/4, 3/4, 2/4, 5/4, 6/8, 9/8, 12/8, 5/8 or 7/8.",
             "Under **Count-in**, pick **1 bar** or **2 bars**. Two bars suit slow songs: the first bar counts in half time.",
             "The line below says where the band comes in. **Starts on beat 1** is the first beat of the bar. If the song starts earlier, tap − (**One beat earlier**): in 4/4, **Starts on beat 4** is one beat before the bar. Tap + (**One beat later**) to go back.",
@@ -2230,13 +2262,13 @@ const music: AreaModule = {
   shots: [
     {
       id: "music-repertoire",
-      how: "Open the web demo. On Home, tap Repertoire under Quick Actions. Stay on Songs, scroll so the Band repertoire card and the first songs show.",
+      how: "Open the web demo. On Home, tap Repertoire under Quick Actions. Stay on Songs, with the first songs showing.",
       role: "admin",
       viewport: "phone",
     },
     {
       id: "music-reader",
-      how: "Home › Quick Actions › Repertoire. Tap the Harbor Lights row, then tap Chord chart. Switch to the Lyrics & chords tab.",
+      how: "Home › Quick Actions › Repertoire. Tap the Harbor Lights row, then tap Practise. Switch to the Lyrics & chords tab.",
       role: "admin",
       viewport: "phone",
     },

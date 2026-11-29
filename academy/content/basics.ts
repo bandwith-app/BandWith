@@ -493,7 +493,7 @@ const basics: AreaModule = {
         {
           type: "devices",
           rows: [
-            { devices: ["tablet"], text: "The tabs become a floating pill with icons and labels; the active tab is solid. **Create** opens as a popover above the button." },
+            { devices: ["tablet"], text: "The tabs are docked to the edge of the window, with icons and labels: a rail down the left edge in landscape, a tab bar across the bottom in portrait. Nothing rests under them. **Create** opens as a popover above its button in portrait, beside the rail in landscape." },
             { devices: ["duoClosed", "duoBook", "duoLand"], text: "There is no bottom bar: the side rail holds Home, Calendar, Create and Chat, then Back, the screen's own actions, Search and your profile ([[duo-closed]])." },
             { devices: ["duoLaptop"], text: "The rail lies along the bottom edge of the lower half, close to your hands ([[duo-laptop-pose]])." },
           ],
@@ -1112,7 +1112,7 @@ const basics: AreaModule = {
           rows: [
             ["iPhone / Android phone, portrait", "One screen at a time, tab bar at the bottom", "The reference layout. Face ID / fingerprint, app lock, push and Bluetooth Live sync all work."],
             ["Phone in landscape", "Still the phone layout (a phone on its side is never treated as a tablet)", "The tab bar hides while the keyboard is open."],
-            ["iPad (and Android tablets, desktop browsers)", "Wide layout: list column (320–420 px) with the detail beside it in landscape, or in portrait from 960 px wide", "Floating labelled tab pill, centred sheets, Create as a popover, one-screen composers for new gigs, rehearsals and quotes."],
+            ["iPad (and Android tablets, desktop browsers)", "Wide layout: list column (320–420 px) with the detail beside it in landscape, or in portrait from 960 px wide", "Docked nav with labels (a rail on the left in landscape, a tab bar at the bottom in portrait), centred sheets, Create as a popover, one-screen composers for new gigs, rehearsals and quotes."],
             ["Dual-screen, closed (outer display)", "One page, the side rail in the system column", "Back, Search and your profile live in the rail."],
             ["Dual-screen, Book", "Two pages: lists on the left, details on the right", "Wizards show a live preview on the left page."],
             ["Dual-screen, Laptop pose", "Upper half (Display) to read, lower half (Deck) to touch", "Special layouts: Band desk, Planner, Find a date, Floor wedge, Quote desk. Can be switched off in **Settings › iPhone Duo**."],
@@ -1126,7 +1126,7 @@ const basics: AreaModule = {
           rows: [
             { devices: ["phone"], text: "One screen at a time. Sheets slide up from the bottom and can be swiped down." },
             { devices: ["phoneLand"], text: "Same layout as portrait. Screens scroll as one when the keyboard leaves little room." },
-            { devices: ["tablet"], text: "List and detail side by side; sheets become centred cards; the nav is a floating pill with labels." },
+            { devices: ["tablet"], text: "List and detail side by side; sheets become centred cards; the nav is docked: a rail on the left in landscape, a tab bar at the bottom in portrait." },
             { devices: ["duoClosed"], text: "The side rail replaces the tab bar and every screen's Back and Search." },
             { devices: ["duoBook"], text: "Lists on the left page, details on the right; empty right page says **Pick an event** or **Pick a chat**." },
             { devices: ["duoLaptop"], text: "Glanceable content on the Display, every control on the Deck, nothing across the fold." },
@@ -1135,7 +1135,7 @@ const basics: AreaModule = {
             { devices: ["web"], text: "Everything that needs the phone's hardware is missing; the rest is the same." },
           ],
         },
-        { type: "shot", id: "basics-tablet-home", caption: "The wide layout on a tablet: floating nav pill, list column and detail." },
+        { type: "shot", id: "basics-tablet-home", caption: "The wide layout on a tablet: the nav, the list column and the detail." },
         { type: "p", text: "Short guides per device: [[iphone-and-android-phones]], [[ipad-layout]], [[duo-closed]], [[duo-book]], [[duo-laptop-pose]], [[duo-landscape]], [[android-app]] and [[using-the-web-app]]." },
       ],
     },
@@ -1167,9 +1167,10 @@ const basics: AreaModule = {
           type: "list",
           items: [
             "In landscape (or in portrait on large iPads from 960 px), lists sit in a column on the left (320–420 px) and the item you open fills the rest. Your selection stays highlighted in the list.",
-            "The tab bar is a floating pill with icons and labels, over both panes.",
-            "Sheets open as centred cards without a grabber. **Create** opens as a popover above its button.",
+            "The tabs are docked, with icons and labels: a rail down the left edge in landscape, a tab bar across the bottom in portrait. Nothing rests under them.",
+            "Sheets open as centred cards without a grabber. **Create** opens as a popover above its button in portrait, beside the rail in landscape.",
             "The menu, the inbox and other hubs take the whole window until you open something; then they step back to the list column.",
+            "**Band members**, **Contracts & docs** and **Gear & kits** share one layout. In landscape: a rail on the left with the title, the search, the tabs with their counts and one main button at its foot, then the list, then the item you open. In portrait: the tabs run across the top, the list is full width and the item you open slides over from the right, with the list dimmed behind it.",
             "New gig, new rehearsal and new quote open as one-screen composers: every step in numbered cards with a live preview beside them. Saving works exactly as in the step-by-step wizard.",
             "Event chats in landscape show three columns: the chat list, the thread and the event's details.",
             "With a hardware keyboard, Escape closes the top layer.",
@@ -1219,6 +1220,7 @@ const basics: AreaModule = {
             "Switch band: the sheet opens on the right page beside Home.",
             "The new gig wizard shows the gig as it will be saved on the left page while you type; the quote wizard shows the quote as the client will read it.",
             "Sign-up and onboarding: the brand page with the named steps on the left.",
+            "**Band members**, **Contracts & docs** and **Gear & kits**: the left page holds the header, the search with the one main button beside it, the tabs, the filters and the list. The right page shows the item you open, or a short caption while nothing is open.",
           ],
         },
         { type: "p", text: "The side rail stays in the system column, as when closed." },
@@ -1368,7 +1370,7 @@ const basics: AreaModule = {
     { id: "basics-home-admin", how: "Open the demo and sign in with any email and password (or tap **Enter demo**). Stay on the **Home** tab, scrolled to the top.", role: "admin", viewport: "phone" },
     { id: "basics-menu", how: "Open the demo, signed in as Leo M. Tap the last tab (**Settings**, menu icon). The menu **Who you are** opens; stay at the top.", role: "admin", viewport: "phone" },
     { id: "basics-settings-privacy", how: "Open the demo, signed in as Leo M. Tap the last tab, scroll down and tap **Settings & account**, then **Privacy & account**.", role: "admin", viewport: "phone" },
-    { id: "basics-tablet-home", how: "Open the demo at tablet size, signed in as Leo M. Tap **Calendar** in the floating nav pill, then tap the Rooftop Session gig so the list and the detail show side by side.", role: "admin", viewport: "tablet" },
+    { id: "basics-tablet-home", how: "Open the demo at tablet size, signed in as Leo M. Tap **Calendar** in the nav, then tap the Rooftop Session gig so the list and the detail show side by side.", role: "admin", viewport: "tablet" },
   ],
 };
 

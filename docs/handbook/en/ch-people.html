@@ -25,7 +25,8 @@
   </div>
   <figure class="shot" data-shot="people-band-members" data-device="phone"><figcaption>Band members as an admin: counters, the lineup and the Invite member button.</figcaption></figure>
   <div class="devnote" data-devices="duoLaptop">The three counters sit on the top half; the list of people is on the bottom half.</div>
-  <div class="devnote" data-devices="duoBook,duoLand,tablet">A person's page opens beside the list instead of covering it.</div>
+  <div class="devnote" data-devices="tablet">In landscape a rail on the left holds the title, the search (<b class="ui">Name, instrument…</b>), the tabs <b class="ui">Everyone</b>, <b class="ui">Band</b>, <b class="ui">Deputies</b> and <b class="ui">Admins</b> with their counts (<b class="ui">Everyone</b> and <b class="ui">Deputies</b> for admins only) and <b class="ui">Invite member</b> at its foot. The list is beside it and a person’s page opens beside the list. In portrait the tabs run across the top and the person’s page slides over the list from the right. The open person’s row is highlighted with a check.</div>
+  <div class="devnote" data-devices="duoBook,duoLand">The list is the left page, with the search, <b class="ui">Invite member</b> beside it and the same tabs. A person’s page opens on the right page.</div>
   <div class="devnote" data-devices="android">The Back gesture closes a person's page first, then Band members.</div>
   <aside class="note tip">An empty band shows <b class="ui">No members yet</b> and, for admins, <b class="ui">Invite first member</b>.</aside>
 
@@ -144,7 +145,7 @@
   <aside class="note privacy">A member never sees what another member is paid. The counters come from the server, which returns everyone's figures to admins and only a member's own row to that member.</aside>
   <div class="devnote" data-devices="phone,duoClosed">Opens full screen.</div>
   <div class="devnote" data-devices="duoBook,duoLand">Opens on the second screen, next to the list.</div>
-  <div class="devnote" data-devices="tablet">Opens in the detail column beside the list.</div>
+  <div class="devnote" data-devices="tablet">Opens beside the list in landscape; in portrait it slides over the list from the right.</div>
 
   <h3 id="art-default-fees-and-instruments" data-roles="admin,member">Default fees and instruments</h3>
   <p>Each person in a band can have a default fee. When an admin adds them to a new gig or quote, their fee is pre-filled with it (rehearsals carry no fee); without one, the band's member rate from <b class="ui">Pricing, fees &amp; services</b> is used. The admin can still change the fee on each gig.</p>
@@ -352,8 +353,8 @@
   </div>
   <p>The Account Hub tile shows the item count and a status line: <b class="ui">{count} in repair</b>, <b class="ui">{count} missing</b> or <b class="ui">All in order</b>.</p>
   <figure class="shot" data-shot="people-gear" data-device="phone"><figcaption>The band's gear list, with kits and items.</figcaption></figure>
-  <div class="devnote" data-devices="tablet">The screen is called <b class="ui">Gear &amp; kits</b>: kits are a strip of tiles above the items, with no Items/Kits tabs.</div>
-  <div class="devnote" data-devices="duoBook,duoLand">A kit opens on the second screen.</div>
+  <div class="devnote" data-devices="tablet">The screen is called <b class="ui">Gear &amp; kits</b>. <b class="ui">Items</b> and <b class="ui">Kits</b> are tabs with their counts. In landscape a rail on the left holds them with the search, the category chips, the status counts and one button at its foot: <b class="ui">Add equipment</b> (<b class="ui">Add my gear</b> for members), or <b class="ui">New kit</b> on <b class="ui">Kits</b>. A kit, or the form to add or edit an item, opens beside the list; in portrait it slides over the list from the right.</div>
+  <div class="devnote" data-devices="duoBook,duoLand">The gear list is the left page, with the search and the main button beside it, then the <b class="ui">Items</b> and <b class="ui">Kits</b> tabs. A kit, or the form to add or edit an item, opens on the right page.</div>
 
   <h3 id="art-add-gear" data-roles="admin,member">Add, edit or delete an item of gear</h3>
   <ol class="steps">

@@ -486,7 +486,7 @@ const basics: AreaText = {
         {
           type: "devices",
           rows: [
-            { devices: ["tablet"], text: "Le schede diventano una pillola fluttuante con icone ed etichette; la scheda attiva è piena. **Crea** si apre come un popover sopra il pulsante." },
+            { devices: ["tablet"], text: "Le schede sono ancorate al bordo della finestra, con icone ed etichette: una barra lungo il bordo sinistro in orizzontale, una barra in basso in verticale. Niente finisce sotto. **Crea** si apre come un popover sopra il suo pulsante in verticale, accanto alla barra in orizzontale." },
             { devices: ["duoClosed", "duoBook", "duoLand"], text: "Non c’è la barra in basso: la barra laterale contiene Home, Calendario, Crea e Chat, poi Indietro, le azioni della schermata, Cerca e il tuo profilo ([[duo-closed]])." },
             { devices: ["duoLaptop"], text: "La barra laterale si trova lungo il bordo inferiore della metà bassa, vicino alle mani ([[duo-laptop-pose]])." },
           ],
@@ -1105,7 +1105,7 @@ const basics: AreaText = {
           rows: [
             ["iPhone / telefono Android, verticale", "Una schermata alla volta, barra delle schede in basso", "Il layout di riferimento. Face ID / impronta, blocco app, push e sincronizzazione Bluetooth di Live funzionano tutti."],
             ["Telefono in orizzontale", "Sempre il layout del telefono (un telefono girato non viene mai trattato come un tablet)", "La barra delle schede si nasconde mentre la tastiera è aperta."],
-            ["iPad (e tablet Android, browser desktop)", "Layout largo: colonna dell’elenco (320–420 px) con il dettaglio accanto in orizzontale, oppure in verticale da 960 px di larghezza", "Pillola delle schede fluttuante con etichette, fogli centrati, Crea come popover, composer a schermata unica per nuovi gig, prove e preventivi."],
+            ["iPad (e tablet Android, browser desktop)", "Layout largo: colonna dell’elenco (320–420 px) con il dettaglio accanto in orizzontale, oppure in verticale da 960 px di larghezza", "Navigazione ancorata con etichette (barra a sinistra in orizzontale, in basso in verticale), fogli centrati, Crea come popover, composer a schermata unica per nuovi gig, prove e preventivi."],
             ["Doppio schermo, chiuso (display esterno)", "Una pagina, la barra laterale nella colonna di sistema", "Indietro, Cerca e il tuo profilo stanno nella barra laterale."],
             ["Doppio schermo, a libro", "Due pagine: elenchi a sinistra, dettagli a destra", "Le procedure guidate mostrano un’anteprima dal vivo sulla pagina sinistra."],
             ["Doppio schermo, posizione laptop", "Metà alta (Display) per leggere, metà bassa (Deck) per toccare", "Layout speciali: Scrivania della band, Planner, Trova una data, Spia da palco, Banco preventivi. Si possono disattivare in **Impostazioni › iPhone Duo**."],
@@ -1119,7 +1119,7 @@ const basics: AreaText = {
           rows: [
             { devices: ["phone"], text: "Una schermata alla volta. I fogli salgono dal basso e si chiudono trascinandoli giù." },
             { devices: ["phoneLand"], text: "Stesso layout del verticale. Le schermate scorrono come un blocco unico quando la tastiera lascia poco spazio." },
-            { devices: ["tablet"], text: "Elenco e dettaglio affiancati; i fogli diventano schede centrate; la navigazione è una pillola fluttuante con etichette." },
+            { devices: ["tablet"], text: "Elenco e dettaglio affiancati; i fogli diventano schede centrate; la navigazione è ancorata: una barra a sinistra in orizzontale, in basso in verticale." },
             { devices: ["duoClosed"], text: "La barra laterale sostituisce la barra delle schede e Indietro e Cerca di ogni schermata." },
             { devices: ["duoBook"], text: "Elenchi sulla pagina sinistra, dettagli a destra; la pagina destra vuota dice **Scegli un evento** o **Scegli una chat**." },
             { devices: ["duoLaptop"], text: "I contenuti da guardare sul Display, tutti i comandi sul Deck, niente a cavallo della piega." },
@@ -1128,7 +1128,7 @@ const basics: AreaText = {
             { devices: ["web"], text: "Manca tutto ciò che richiede l’hardware del telefono; il resto è uguale." },
           ],
         },
-        { type: "shot", id: "basics-tablet-home", caption: "Il layout largo su un tablet: pillola di navigazione fluttuante, colonna dell’elenco e dettaglio." },
+        { type: "shot", id: "basics-tablet-home", caption: "Il layout largo su un tablet: navigazione, colonna dell’elenco e dettaglio." },
         { type: "p", text: "Guide brevi per dispositivo: [[iphone-and-android-phones]], [[ipad-layout]], [[duo-closed]], [[duo-book]], [[duo-laptop-pose]], [[duo-landscape]], [[android-app]] e [[using-the-web-app]]." },
       ],
     },
@@ -1160,9 +1160,10 @@ const basics: AreaText = {
           type: "list",
           items: [
             "In orizzontale (o in verticale sugli iPad grandi, da 960 px), gli elenchi stanno in una colonna a sinistra (320–420 px) e l’elemento che apri occupa il resto. La tua selezione resta evidenziata nell’elenco.",
-            "La barra delle schede è una pillola fluttuante con icone ed etichette, sopra entrambi i riquadri.",
-            "I fogli si aprono come schede centrate, senza maniglia. **Crea** si apre come popover sopra il suo pulsante.",
+            "Le schede sono ancorate, con icone ed etichette: una barra lungo il bordo sinistro in orizzontale, una barra in basso in verticale. Niente finisce sotto.",
+            "I fogli si aprono come schede centrate, senza maniglia. **Crea** si apre come popover sopra il suo pulsante in verticale, accanto alla barra in orizzontale.",
             "Il menu, le notifiche e le altre sezioni principali occupano tutta la finestra finché non apri qualcosa; poi si spostano nella colonna dell’elenco.",
+            "**Membri della band**, **Contratti & doc** e **Attrezzatura e kit** hanno lo stesso layout. In orizzontale: una colonna a sinistra con il titolo, la ricerca, le schede con i loro conteggi e un solo pulsante principale in fondo, poi l’elenco, poi l’elemento che apri. In verticale: le schede stanno in alto, l’elenco occupa tutta la larghezza e l’elemento che apri scorre sopra da destra, con l’elenco attenuato dietro.",
             "Nuovo gig, nuova prova e nuovo preventivo si aprono come composer a schermata unica: tutti i passaggi in schede numerate con un’anteprima dal vivo accanto. Il salvataggio funziona esattamente come nella procedura passo passo.",
             "In orizzontale, le chat degli eventi mostrano tre colonne: l’elenco delle chat, la conversazione e i dettagli dell’evento.",
             "Con una tastiera fisica, Esc chiude il livello in cima.",
@@ -1212,6 +1213,7 @@ const basics: AreaText = {
             "Cambia band: il foglio si apre sulla pagina destra accanto alla Home.",
             "La procedura del nuovo gig mostra a sinistra il gig come verrà salvato mentre scrivi; quella del preventivo mostra il preventivo come lo leggerà il cliente.",
             "Registrazione e configurazione iniziale: la pagina del marchio con i nomi dei passaggi a sinistra.",
+            "**Membri della band**, **Contratti & doc** e **Attrezzatura e kit**: la pagina sinistra contiene l’intestazione, la ricerca con l’unico pulsante principale accanto, le schede, i filtri e l’elenco. La pagina destra mostra l’elemento che apri, oppure una breve didascalia finché non apri niente.",
           ],
         },
         { type: "p", text: "La barra laterale resta nella colonna di sistema, come da chiuso." },

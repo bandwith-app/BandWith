@@ -1,0 +1,214 @@
+<section class="chapter" id="ch-live-v2">
+  <h1>Live sul palco: schermata, Play e follow</h1>
+  <p class="lead">In Live la band legge lo stesso brano e lo stesso punto del brano. L'admin che guida dà il via con un solo pulsante, i membri seguono, e chi vuole guardare avanti torna da solo al punto in cui si trova la band.</p>
+
+  <h2>La schermata</h2>
+
+  <h3 id="art-live-v2-screen" data-roles="admin,member">La schermata Live: striscia, brano e pulsanti</h3>
+  <p>Live si apre sul brano. Una striscia in alto dice a che punto della setlist è la band, il brano occupa il centro e tre grandi pulsanti stanno in basso. Tutto il resto è in <b class="ui">Options</b> (vedi <a data-ref="live-v2-options">Options in Live: viste, dimensione del testo e strumenti</a>).</p>
+  <p class="steps-title">La striscia in alto</p>
+  <ul>
+    <li>Il posto del brano nella setlist e il titolo, per esempio “04/12 Superstition”. Un brano tolto per la serata è barrato.</li>
+    <li>Sotto il titolo, <b class="ui">Next</b> e il titolo del brano successivo, oppure <b class="ui">Last song</b>. I brani tolti per la serata vengono saltati.</li>
+    <li>Una barra sottile con un pezzo per ogni sezione del brano. Mentre la band suona, la sezione in corso è accesa.</li>
+    <li>Toccando la striscia si apre la setlist. Mentre la si legge si continua a seguire il leader.</li>
+    <li>Il pulsante rotondo a destra è <b class="ui">Options</b>.</li>
+    <li>Senza internet, un'etichetta indica <b class="ui">Offline</b>, <b class="ui">Offline · band via Bluetooth</b>, oppure “Offline · content from …” con l'ora in cui i brani sono stati salvati sul dispositivo.</li>
+  </ul>
+  <p class="steps-title">I pulsanti in basso</p>
+  <ul>
+    <li><b class="ui">Prev</b> e <b class="ui">Next</b> portano al brano precedente e al successivo. Su uno schermo stretto sono solo frecce.</li>
+    <li>Il pulsante al centro cambia secondo il momento. Per l'admin che guida è <b class="ui">Play</b>, <b class="ui">Stop</b>, oppure <b class="ui">Leading</b> su un brano senza BPM (vedi <a data-ref="live-v2-lead-a-song">Guidare un brano: Play, Sync here e tap tempo</a>).</li>
+    <li>Per un membro è <b class="ui">Following</b>, <b class="ui">Back now</b> oppure <b class="ui">Follow</b> (vedi <a data-ref="live-v2-follow-the-leader">Seguire il leader, guardare avanti e tornare</a>).</li>
+  </ul>
+  <p class="steps-title">Sopra il brano</p>
+  <ul>
+    <li><b class="ui">Up next</b>, verso la fine del brano (vedi <a data-ref="live-v2-up-next">Up next: il brano successivo e chi lo fa partire</a>).</li>
+    <li>Le note personali sul brano, quando sono attive (vedi <a data-ref="my-notes-and-files">Le mie note e i miei file su un brano</a>).</li>
+    <li>Quando l'ultimo brano della setlist è finito, <b class="ui">End of the setlist</b> con il numero di brani suonati e <b class="ui">Exit live</b>.</li>
+  </ul>
+  <div class="roles">
+    <div data-role="admin">Guida. Il pulsante al centro è <b class="ui">Play</b> o <b class="ui">Stop</b>, e passare a un altro brano sposta tutta la band.</div>
+    <div data-role="member">Segue. Il pulsante al centro è <b class="ui">Following</b>, e passare a un altro brano è un'occhiata che torna da sola al brano del leader.</div>
+  </div>
+  <div class="devnote" data-devices="phone,phoneLand,duoClosed">La striscia, il brano e i pulsanti, come descritto sopra.</div>
+  <div class="devnote" data-devices="tablet,web,duoBook">Su uno schermo largo in orizzontale e sul Duo aperto a libro, una colonna accanto al brano contiene il locale, <b class="ui">Setlist</b> con tutti i brani (quello in corso evidenziato, il successivo cerchiato con il suo attacco sotto), l'accordo da suonare ora e il successivo in grande, il punto in cui è la band (“Verse 1 · Bar 7”) e una mappa delle sezioni. Toccando un brano nella colonna ci si va. Una riga del titolo sopra il brano indica <b class="ui">Leading</b>, <b class="ui">Following</b>, <b class="ui">Looking</b> oppure <b class="ui">On your own</b>. <b class="ui">Options</b> si sposta in fondo alla riga in basso.</div>
+  <div class="devnote" data-devices="tablet">Su un tablet in verticale, un deck sopra il brano contiene un punto per ogni brano della setlist, la riga del titolo, l'accordo di ora e il successivo in grande, il punto in cui è la band, le sezioni con il loro nome e l'attacco del brano successivo. Il testo va su due colonne quando lo schermo è abbastanza largo.</div>
+  <div class="devnote" data-devices="duoLaptop">Il brano è sulla metà verticale. La metà piana contiene l'accordo di ora e il successivo, il punto in cui è la band, la mappa delle sezioni, l'attacco del brano successivo e i pulsanti.</div>
+
+  <h3 id="art-live-v2-options" data-roles="admin,member">Options in Live: viste, dimensione del testo e strumenti</h3>
+  <p><b class="ui">Options</b> si apre dalla striscia, oppure dal fondo della riga in basso su uno schermo largo. Il foglio contiene tutto quello che non serve a ogni battuta. Una riga compare solo quando riguarda il brano e chi guarda.</p>
+  <table class="grid">
+    <thead><tr><th>Riga</th><th>Cosa fa</th></tr></thead>
+    <tbody>
+      <tr><td><b class="ui">Lyrics</b>, <b class="ui">Lyrics &amp; chords</b>, <b class="ui">Chord chart</b>, <b class="ui">Big chords</b></td><td>La vista del brano. Vengono proposte solo le viste che il brano ha. <b class="ui">Big chords</b> mostra l'accordo da suonare ora e il successivo in caratteri molto grandi al posto del brano. È proposta per un brano con accordi e BPM, e la scelta resta sul dispositivo.</td></tr>
+      <tr><td><b class="ui">Text size</b></td><td>− e + rimpiccioliscono o ingrandiscono il testo del brano.</td></tr>
+      <tr><td><b class="ui">Transpose</b></td><td>− e + spostano gli accordi di un semitono in giù o in su sul proprio schermo. Compare quando il brano ha accordi.</td></tr>
+      <tr><td><b class="ui">Arrangement</b></td><td>Solo admin: l'ordine in cui si suonano le sezioni del brano (vedi <a data-ref="live-v2-arrangement">Cambiare l'ordine in cui si suonano le sezioni di un brano</a>).</td></tr>
+      <tr><td><b class="ui">Moving highlight</b></td><td>Attiva, l'accordo da suonare ora si accende mentre la band suona. Disattivata, lo nasconde sul dispositivo (vedi <a data-ref="live-v2-chords-on-the-beat">L'accordo da suonare ora, acceso sul suo movimento</a>).</td></tr>
+      <tr><td><b class="ui">Show the next chord</b></td><td><b class="ui">Off</b>, <b class="ui">½ beat</b> o <b class="ui">1 beat</b>: con quanto anticipo viene contornato l'accordo successivo, sul dispositivo.</td></tr>
+      <tr><td><b class="ui">Connection</b></td><td><b class="ui">Internet</b> e <b class="ui">Bluetooth</b>: un punto acceso indica che quel collegamento con la band funziona in quel momento.</td></tr>
+      <tr><td><b class="ui">For rehearsals</b></td><td><b class="ui">Click</b> e <b class="ui">Count-in</b> aprono il click e le opzioni del count-in (vedi <a data-ref="stage-click">Il click in Live</a> e <a data-ref="count-in">Contare l'attacco della band</a>).</td></tr>
+      <tr><td><b class="ui">While the song plays</b></td><td><b class="ui">Hold</b> e <b class="ui">Tap tempo</b> del leader, mostrati mentre la band suona il brano (vedi <a data-ref="live-v2-lead-a-song">Guidare un brano: Play, Sync here e tap tempo</a>).</td></tr>
+      <tr><td>Le note personali</td><td>L'interruttore e i pulsanti delle note personali sul brano (vedi <a data-ref="my-notes-and-files">Le mie note e i miei file su un brano</a>).</td></tr>
+      <tr><td><b class="ui">Stage manager: play audio here</b></td><td>Solo admin: fa del dispositivo quello che riproduce l'audio dei brani (vedi <a data-ref="stage-manager">Suonare l’audio dei brani dalla regia</a>). Quando riproduce, i suoi comandi tornano sullo schermo.</td></tr>
+      <tr><td><b class="ui">Full screen</b></td><td>Dà a Live tutto lo schermo. La striscia e i pulsanti restano.</td></tr>
+      <tr><td><b class="ui">Exit live</b></td><td>Chiude Live.</td></tr>
+    </tbody>
+  </table>
+
+  <h2>Guidare e seguire</h2>
+
+  <h3 id="art-live-v2-lead-a-song" data-roles="admin">Guidare un brano: Play, Sync here e tap tempo</h3>
+  <p>L'admin che guida fa partire ogni brano con un solo pulsante. La band riceve il count-in, poi ogni telefono segue il brano dalla battuta 1.</p>
+  <p class="steps-title">Far partire un brano</p>
+  <ol class="steps">
+    <li>L'admin va al brano con <b class="ui">Next</b>, <b class="ui">Prev</b> o dalla setlist.</li>
+    <li>Tocca <b class="ui">Play</b>. Sotto si legge il tempo del count-in, per esempio “Count-in · 100 BPM”.</li>
+    <li>Il count-in scorre su ogni telefono. Sull'ultimo movimento lo schermo mostra <b class="ui">First chord</b> con l'accordo su cui partire.</li>
+    <li>Il brano parte dalla battuta 1 per tutti. Il pulsante ora è <b class="ui">Stop</b>: toccandolo si ferma il count-in o il brano per tutta la band.</li>
+  </ol>
+  <ul>
+    <li><b class="ui">Play</b> c'è su ogni brano con un BPM, anche con una base o mentre lo stage manager riproduce l'audio. Il file dello stage manager parte allineato alla battuta 1 della band, e sotto il pulsante si legge <b class="ui">Track + band</b> mentre quella traccia suona.</li>
+    <li>Un brano senza BPM non può avere il count-in: il pulsante indica <b class="ui">Leading</b> e la band segue comunque l'admin da un brano all'altro. Per aggiungere il BPM vedi <a data-ref="song-live-settings">Preparare un brano per il count-in</a>.</li>
+    <li>Come conta la band si imposta nelle opzioni del count-in (vedi <a data-ref="count-in">Contare l'attacco della band</a>).</li>
+  </ul>
+  <p class="steps-title">Portare la band a un punto del brano</p>
+  <ol class="steps">
+    <li>Mentre la band suona il brano, l'admin tiene premuta una battuta, una riga o una sezione.</li>
+    <li>Il punto viene segnato, e una scheda chiede <b class="ui">Sync the band here?</b></li>
+    <li>Toccando <b class="ui">Sync the band here</b> tutti saltano a quel punto, sul movimento più vicino. <b class="ui">Cancel</b> lascia la band dov'è.</li>
+  </ol>
+  <aside class="note tip">Un tocco semplice sul brano non sposta nessuno, così un tocco per sbaglio non può spostare la band. La scheda sparisce da sola dopo 8 secondi senza risposta.</aside>
+  <p class="steps-title">Impostare il tempo con i tocchi</p>
+  <ol class="steps">
+    <li>Mentre la band suona il brano, l'admin apre <b class="ui">Options</b>.</li>
+    <li>Sotto <b class="ui">While the song plays</b> tocca <b class="ui">Tap tempo</b> quattro volte, regolare sul tempo. Dopo il primo tocco il pulsante conta alla rovescia: <b class="ui">Tap 3 more</b>.</li>
+    <li>Dopo il quarto tocco il pulsante mostra il nuovo BPM. Gli schermi della band lo seguono e nessuno perde il punto nel brano.</li>
+  </ol>
+  <p class="steps-title">Ripetere una sezione o aspettare</p>
+  <ul>
+    <li><b class="ui">Hold</b>, accanto a <b class="ui">Tap tempo</b>, ripete la sezione in corso (un vamp, un assolo) finché non si tocca <b class="ui">Let go</b>. Mentre si ripete, <b class="ui">Let go</b> è anche sopra il brano.</li>
+    <li>Su una corona il brano aspetta il leader: si riparte toccando <b class="ui">Go on</b> sopra il brano.</li>
+    <li>Con un pedale, mentre la band suona il brano, una pressione porta tutti alla sezione successiva o precedente, a tempo.</li>
+  </ul>
+
+  <h3 id="art-live-v2-follow-the-leader" data-roles="member">Seguire il leader, guardare avanti e tornare</h3>
+  <p>Chi apre Live segue il leader. Il brano sullo schermo cambia quando il leader si sposta, e mentre la band suona l'evidenziazione si muove con la musica. Un solo interruttore vale per entrambe le cose: il pulsante al centro, <b class="ui">Following</b>.</p>
+  <p class="steps-title">Guardare un altro brano</p>
+  <ol class="steps">
+    <li>Il membro tocca <b class="ui">Next</b> o <b class="ui">Prev</b>, scorre il brano di lato, oppure tocca la striscia e sceglie un brano dalla setlist.</li>
+    <li>La striscia indica <b class="ui">Looking</b> e un anello fa il conto alla rovescia. Il pulsante al centro indica <b class="ui">Back now</b>, con i secondi rimasti sotto.</li>
+    <li>Dopo 8 secondi lo schermo torna al brano del leader, nel punto in cui è la band. Ogni tocco fa ripartire gli 8 secondi.</li>
+    <li>Toccando <b class="ui">Back now</b> si torna subito.</li>
+  </ol>
+  <p class="steps-title">Restare per conto proprio</p>
+  <ol class="steps">
+    <li>Mentre guarda un altro brano, il membro tocca <b class="ui">Stay here</b> sulla striscia. La striscia indica <b class="ui">On your own</b> e niente sposta lo schermo.</li>
+    <li>Toccando <b class="ui">Follow</b> si torna con la band.</li>
+  </ol>
+  <ul>
+    <li>Anche toccare <b class="ui">Following</b> mette per conto proprio, in qualsiasi momento.</li>
+    <li>Guardare un altro brano cambia solo il proprio schermo. Il leader e il resto della band non lo vedono.</li>
+    <li>Sotto <b class="ui">Following</b> si legge <b class="ui">Track + band</b> mentre suona la base del brano.</li>
+    <li>Senza internet si continua a seguire via Bluetooth quando il telefono del leader è vicino (vedi <a data-ref="stage-bluetooth-sync">Live senza internet (Bluetooth)</a>).</li>
+  </ul>
+
+  <h3 id="art-live-v2-chords-on-the-beat" data-roles="admin,member">L'accordo da suonare ora, acceso sul suo movimento</h3>
+  <p>Mentre la band suona un brano, l'accordo da suonare ora si accende sul suo movimento, nella griglia degli accordi e negli accordi sopra il testo. La battuta e la riga in cui si trova restano leggermente evidenziate.</p>
+  <ul>
+    <li>L'accordo successivo viene contornato un po' prima, così si vede arrivare il cambio. La ripetizione dell'accordo in corso non viene contornata.</li>
+    <li>L'anticipo si sceglie in <b class="ui">Options</b>, sotto <b class="ui">Show the next chord</b>: <b class="ui">Off</b>, <b class="ui">½ beat</b> o <b class="ui">1 beat</b>. All'inizio è <b class="ui">½ beat</b>.</li>
+    <li><b class="ui">Moving highlight</b> in <b class="ui">Options</b> nasconde l'evidenziazione sul dispositivo. All'inizio è attiva.</li>
+    <li>Entrambe le scelte restano sul dispositivo, non sull'account.</li>
+    <li><b class="ui">Big chords</b> in <b class="ui">Options</b> mostra solo l'accordo di ora e il successivo, molto grandi.</li>
+    <li>Serve un brano con accordi e BPM che il leader ha fatto partire con <b class="ui">Play</b> (vedi <a data-ref="live-v2-lead-a-song">Guidare un brano: Play, Sync here e tap tempo</a>).</li>
+  </ul>
+  <div class="devnote" data-devices="tablet,web,duoBook,duoLaptop">L'accordo di ora e il successivo compaiono anche in grande accanto, sopra o sotto il brano, con i movimenti che mancano al cambio.</div>
+
+  <h3 id="art-live-v2-step-songs" data-roles="admin,member">Passare a un altro brano: pulsanti, scorrimento, pedali e Undo</h3>
+  <p>Ci sono quattro modi per passare a un altro brano in Live. I brani tolti per la serata vengono saltati.</p>
+  <ul>
+    <li>Toccare <b class="ui">Next</b> o <b class="ui">Prev</b> in basso.</li>
+    <li>Scorrere il brano di lato: verso sinistra per il brano successivo, verso destra per il precedente.</li>
+    <li>Premere un pedale voltapagine o un tasto: → e Page Down vanno al brano successivo, ← e Page Up al precedente, in ogni vista.</li>
+    <li>Toccare la striscia e scegliere un brano dalla setlist.</li>
+  </ul>
+  <div class="roles">
+    <div data-role="admin">Ogni passo sposta tutta la band. Dopo uno scorrimento, <b class="ui">Undo: back to …</b> resta per 3 secondi: toccandolo la band torna al brano di prima. Mentre la band suona un brano, il pedale passa invece da una sezione all'altra (vedi <a data-ref="live-v2-lead-a-song">Guidare un brano: Play, Sync here e tap tempo</a>).</div>
+    <div data-role="member">Un passo è un'occhiata a un altro brano: lo schermo torna da solo al brano del leader (vedi <a data-ref="live-v2-follow-the-leader">Seguire il leader, guardare avanti e tornare</a>).</div>
+  </div>
+  <aside class="note tip">Uno scorrimento conta solo se è chiaramente laterale e non parte dal bordo dello schermo, così scorrere il testo non cambia brano. In una griglia di accordi che scorre di lato, lo scorrimento cambia brano solo quando la griglia è arrivata alla fine.</aside>
+
+  <h3 id="art-live-v2-up-next" data-roles="admin,member">Up next: il brano successivo e chi lo fa partire</h3>
+  <p>Mentre la band suona un brano, nella sua ultima sezione o nelle ultime 8 battute, una scheda sopra il brano indica <b class="ui">Up next</b>. La striscia nomina già il brano successivo; la scheda aggiunge quello che serve per farlo partire.</p>
+  <ul>
+    <li>La tonalità e il BPM del brano successivo.</li>
+    <li>Il suo attacco, quando il brano ne ha uno: chi parte, come (count-in, drum fill, a chord, single note, pad, the track o free start), su quale accordo, per quante battute e movimenti, e una breve nota. Per esempio “Sam starts: drum fill · on Em7 · 1 bar”.</li>
+    <li>Quando l'attacco nomina chi guarda, per account o per lo strumento che suona, la scheda è piena del colore di evidenziazione e indica <b class="ui">You start</b>.</li>
+    <li>La setlist di un gig può avere un attacco proprio per un brano. Vince su quello del brano, dettaglio per dettaglio.</li>
+    <li>Sull'ultimo movimento del count-in, <b class="ui">First chord</b> mostra l'accordo dell'attacco, oppure il primo accordo del brano.</li>
+    <li>I brani tolti per la serata vengono saltati: la scheda riguarda il prossimo brano che la band suonerà.</li>
+    <li>L'ultimo brano non ha scheda. Quando è finito, lo schermo indica <b class="ui">End of the setlist</b>.</li>
+  </ul>
+  <div class="devnote" data-devices="tablet,web,duoBook">In orizzontale, l'attacco sta anche sotto il brano successivo nella colonna della setlist.</div>
+  <div class="devnote" data-devices="tablet,duoLaptop">Su un tablet in verticale e sulla metà piana del Duo, l'attacco del brano successivo è sul deck per tutto il brano: una scheda piena <b class="ui">You start</b> quando tocca a chi guarda, una riga negli altri casi.</div>
+
+  <h2>Arrangiamenti e mappe del tempo</h2>
+
+  <h3 id="art-live-v2-arrangement" data-roles="admin">Cambiare l'ordine in cui si suonano le sezioni di un brano</h3>
+  <p>L'arrangiamento di un brano è l'ordine in cui la band suona le sue sezioni: ripetere il ritornello, togliere una strofa, fare una versione corta per la serata. L'evidenziazione, le battute, le righe e gli accordi seguono quell'ordine su ogni telefono.</p>
+  <ol class="steps">
+    <li>In Live l'admin va al brano e tocca <b class="ui">Options</b>.</li>
+    <li>Tocca <b class="ui">Arrangement</b>. La riga mostra l'ordine suonato in quel momento.</li>
+    <li>Sotto <b class="ui">Order</b> sposta una sezione in su o in giù con le frecce, oppure la toglie con ×.</li>
+    <li>Sotto <b class="ui">Add a section</b> tocca il nome di una sezione per aggiungerla in fondo all'ordine. Toccandolo di nuovo la si suona un'altra volta.</li>
+    <li>Sotto <b class="ui">Save for</b> sceglie <b class="ui">Tonight only</b> (la setlist di questo gig) o <b class="ui">Every time</b> (il brano stesso).</li>
+    <li>Tocca <b class="ui">Save</b>.</li>
+  </ol>
+  <ul>
+    <li><b class="ui">As written</b> riporta l'ordine al brano così com'è scritto. Toccando <b class="ui">Save</b> resta così.</li>
+    <li>L'ordine della serata vince su quello del brano, per intero. Il foglio dice quale è in uso: “Tonight has its own order.” oppure “The song has its own order.”</li>
+    <li>La riga c'è per un brano con almeno due sezioni.</li>
+    <li>Un brano suonato con una base tiene l'ordine della registrazione: la riga indica <b class="ui">As the recording</b> e il foglio non ha niente da cambiare.</li>
+    <li>A una prova non c'è <b class="ui">Tonight only</b>: l'ordine si salva sul brano.</li>
+    <li>Il dispositivo dello stage manager non riproduce nessun file audio per un brano con un ordine proprio.</li>
+  </ul>
+  <div class="roles">
+    <div data-role="admin">Imposta l'ordine da <b class="ui">Options</b>.</div>
+    <div data-role="member">Segue l'ordine sullo schermo. In <b class="ui">Options</b> non c'è la riga <b class="ui">Arrangement</b>.</div>
+  </div>
+
+  <h3 id="art-live-v2-tempo-map" data-roles="admin">Creare la tempo map di una base</h3>
+  <p>Una base il cui tempo cambia ha bisogno di una tempo map: l'elenco dei cambi di tempo nel file. Con la mappa l'evidenziazione, gli accordi, il click e il count-in seguono la base battuta per battuta su ogni telefono.</p>
+  <p class="steps-title">Aprire la tempo map</p>
+  <ol class="steps">
+    <li>Nel Repertoire l'admin tocca il brano, poi <b class="ui">Options</b> (•••) e <b class="ui">Edit</b>.</li>
+    <li>Va al passo 2, <b class="ui">Details · optional</b>, e tocca <b class="ui">Tempo map</b> sotto gli strumenti del tempo. La riga mostra cosa è salvato: <b class="ui">None</b>, <b class="ui">One tempo all through</b>, il numero di cambi di tempo, oppure <b class="ui">Made for another track</b>.</li>
+  </ol>
+  <aside class="note tip">La riga c'è per un brano salvato con una registrazione caricata. Dopo aver scelto una nuova registrazione la riga indica “Save the song with its new track first.”</aside>
+  <p class="steps-title">Crearla da un file</p>
+  <ol class="steps">
+    <li>L'admin tocca <b class="ui">From a click track</b> e sceglie il click da solo, esportato dalla DAW dallo stesso inizio della base. L'app trova i click.</li>
+    <li>Oppure tocca <b class="ui">From a MIDI file</b> e sceglie un file MIDI standard con la traccia del tempo, esportato dallo stesso inizio.</li>
+    <li>Controlla l'immagine della base: le linee sottili sono le battute, le linee marcate sono i cambi di tempo e la linea bianca è la battuta 1.</li>
+    <li>Sotto <b class="ui">Bar 1 starts at</b> sposta la battuta 1 prima o dopo con − e +: quelli piccoli di 10 ms, quelli grandi di 100 ms.</li>
+    <li>Tocca <b class="ui">Listen with the click</b> per sentire la base con un click sui movimenti della mappa. <b class="ui">Stop</b> lo ferma.</li>
+    <li>Tocca <b class="ui">Save</b>.</li>
+  </ol>
+  <p class="steps-title">Correggerla a mano</p>
+  <ul>
+    <li>Sotto <b class="ui">Tempo changes</b>, ogni riga ha il secondo da cui parte e il suo BPM. Si possono cambiare l'uno e l'altro.</li>
+    <li><b class="ui">Add a tempo change</b> aggiunge una riga; senza righe il pulsante è <b class="ui">Add the first tempo</b>. × toglie una riga.</li>
+    <li>Ogni cambio deve venire dopo il precedente, tra 20 e 400 BPM.</li>
+    <li><b class="ui">Remove the tempo map</b> elimina la mappa salvata.</li>
+  </ul>
+  <p class="steps-title">Da sapere</p>
+  <ul>
+    <li>La mappa è fatta per una sola registrazione. Se si cambia la registrazione del brano, la mappa non viene usata finché non la si rifà.</li>
+    <li>Il count-in usa il tempo della battuta 1.</li>
+    <li>Un brano senza mappa suona a un solo BPM. Una sezione che ha un tempo nel nome, per esempio “Bridge = 92”, suona a 92.</li>
+    <li>La mappa non viene usata per un brano con un ordine delle sezioni proprio (vedi <a data-ref="live-v2-arrangement">Cambiare l'ordine in cui si suonano le sezioni di un brano</a>).</li>
+  </ul>
+  <aside class="note privacy">La traccia del click e il file MIDI scelti vengono letti sul dispositivo. Non vengono caricati.</aside>
+</section>

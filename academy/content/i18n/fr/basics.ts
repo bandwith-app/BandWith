@@ -486,7 +486,7 @@ const basics: AreaText = {
         {
           type: "devices",
           rows: [
-            { devices: ["tablet"], text: "Les onglets deviennent une pilule flottante avec icônes et libellés ; l’onglet actif est plein. **Créer** s’ouvre dans une bulle au-dessus du bouton." },
+            { devices: ["tablet"], text: "Les onglets sont fixés au bord de la fenêtre, avec icônes et libellés : une barre le long du bord gauche en paysage, une barre en bas en portrait. Rien ne passe dessous. **Créer** s’ouvre dans une bulle au-dessus de son bouton en portrait, à côté de la barre en paysage." },
             { devices: ["duoClosed", "duoBook", "duoLand"], text: "Pas de barre en bas : le rail latéral contient Accueil, Calendrier, Créer et Chat, puis Retour, les actions de l’écran, Recherche et ton profil ([[duo-closed]])." },
             { devices: ["duoLaptop"], text: "Le rail se place le long du bord inférieur de la moitié basse, près de tes mains ([[duo-laptop-pose]])." },
           ],
@@ -1105,7 +1105,7 @@ const basics: AreaText = {
           rows: [
             ["iPhone / téléphone Android, portrait", "Un écran à la fois, barre d’onglets en bas", "La mise en page de référence. Face ID / empreinte, verrouillage de l’app, push et synchro Bluetooth du Live fonctionnent."],
             ["Téléphone en paysage", "Toujours la mise en page téléphone (un téléphone couché n’est jamais traité comme une tablette)", "La barre d’onglets se masque quand le clavier est ouvert."],
-            ["iPad (et tablettes Android, navigateurs d’ordinateur)", "Mise en page large : colonne de liste (320–420 px) avec le détail à côté en paysage, ou en portrait à partir de 960 px de large", "Pilule d’onglets flottante avec libellés, feuilles centrées, Créer dans une bulle, éditeurs sur un seul écran pour les nouveaux concerts, répétitions et devis."],
+            ["iPad (et tablettes Android, navigateurs d’ordinateur)", "Mise en page large : colonne de liste (320–420 px) avec le détail à côté en paysage, ou en portrait à partir de 960 px de large", "Navigation fixée avec libellés (barre à gauche en paysage, en bas en portrait), feuilles centrées, Créer dans une bulle, éditeurs sur un seul écran pour les nouveaux concerts, répétitions et devis."],
             ["Double écran, fermé (écran extérieur)", "Une page, le rail latéral dans la colonne système", "Retour, Recherche et ton profil se trouvent dans le rail."],
             ["Double écran, livre", "Deux pages : listes à gauche, détails à droite", "Les assistants montrent un aperçu en direct sur la page de gauche."],
             ["Double écran, position ordinateur", "Moitié haute (Display) pour lire, moitié basse (Deck) pour toucher", "Mises en page spéciales : bureau du groupe, planning, trouver une date, retour de scène, bureau des devis. Désactivable dans **Réglages › iPhone Duo**."],
@@ -1119,7 +1119,7 @@ const basics: AreaText = {
           rows: [
             { devices: ["phone"], text: "Un écran à la fois. Les feuilles montent depuis le bas et se ferment en glissant vers le bas." },
             { devices: ["phoneLand"], text: "Même mise en page qu’en portrait. Les écrans défilent d’un bloc quand le clavier laisse peu de place." },
-            { devices: ["tablet"], text: "Liste et détail côte à côte ; les feuilles deviennent des cartes centrées ; la navigation est une pilule flottante avec libellés." },
+            { devices: ["tablet"], text: "Liste et détail côte à côte ; les feuilles deviennent des cartes centrées ; la navigation est fixée : une barre à gauche en paysage, en bas en portrait." },
             { devices: ["duoClosed"], text: "Le rail latéral remplace la barre d’onglets ainsi que le Retour et la Recherche de chaque écran." },
             { devices: ["duoBook"], text: "Listes sur la page de gauche, détails à droite ; une page de droite vide indique **Choisis un événement** ou **Choisis une discussion**." },
             { devices: ["duoLaptop"], text: "Le contenu à consulter d’un coup d’œil sur le Display, toutes les commandes sur le Deck, rien à cheval sur la charnière." },
@@ -1128,7 +1128,7 @@ const basics: AreaText = {
             { devices: ["web"], text: "Tout ce qui a besoin du matériel du téléphone manque ; le reste est identique." },
           ],
         },
-        { type: "shot", id: "basics-tablet-home", caption: "La mise en page large sur tablette : pilule de navigation flottante, colonne de liste et détail." },
+        { type: "shot", id: "basics-tablet-home", caption: "La mise en page large sur tablette : navigation, colonne de liste et détail." },
         { type: "p", text: "Guides courts par appareil : [[iphone-and-android-phones]], [[ipad-layout]], [[duo-closed]], [[duo-book]], [[duo-laptop-pose]], [[duo-landscape]], [[android-app]] et [[using-the-web-app]]." },
       ],
     },
@@ -1160,9 +1160,10 @@ const basics: AreaText = {
           type: "list",
           items: [
             "En paysage (ou en portrait sur les grands iPad à partir de 960 px), les listes se placent dans une colonne à gauche (320–420 px) et l’élément ouvert occupe le reste. Ta sélection reste surlignée dans la liste.",
-            "La barre d’onglets est une pilule flottante avec icônes et libellés, au-dessus des deux volets.",
-            "Les feuilles s’ouvrent comme des cartes centrées, sans poignée. **Créer** s’ouvre dans une bulle au-dessus de son bouton.",
+            "Les onglets sont fixés, avec icônes et libellés : une barre le long du bord gauche en paysage, une barre en bas en portrait. Rien ne passe dessous.",
+            "Les feuilles s’ouvrent comme des cartes centrées, sans poignée. **Créer** s’ouvre dans une bulle au-dessus de son bouton en portrait, à côté de la barre en paysage.",
             "Le menu, les alertes et les autres hubs occupent toute la fenêtre jusqu’à ce que tu ouvres quelque chose ; ils se replient alors dans la colonne de liste.",
+            "**Membres du groupe**, **Contrats & docs** et **Matériel & kits** partagent la même mise en page. En paysage : une colonne à gauche avec le titre, la recherche, les onglets avec leur compteur et un seul bouton principal en bas, puis la liste, puis l’élément ouvert. En portrait : les onglets sont en haut, la liste prend toute la largeur et l’élément ouvert glisse par-dessus depuis la droite, la liste assombrie derrière.",
             "Nouveau concert, nouvelle répétition et nouveau devis s’ouvrent dans des éditeurs sur un seul écran : chaque étape dans des cartes numérotées, avec un aperçu en direct à côté. L’enregistrement fonctionne exactement comme dans l’assistant pas à pas.",
             "Les chats d’événement en paysage montrent trois colonnes : la liste des discussions, le fil et les détails de l’événement.",
             "Avec un clavier physique, Échap ferme la couche du dessus.",
@@ -1212,6 +1213,7 @@ const basics: AreaText = {
             "Changer de groupe : la feuille s’ouvre sur la page de droite, à côté de l’accueil.",
             "L’assistant de nouveau concert montre le concert tel qu’il sera enregistré sur la page de gauche pendant que tu tapes ; l’assistant de devis montre le devis tel que le client le lira.",
             "Inscription et accueil : la page de marque avec les étapes nommées à gauche.",
+            "**Membres du groupe**, **Contrats & docs** et **Matériel & kits** : la page de gauche contient l’en-tête, la recherche avec le seul bouton principal à côté, les onglets, les filtres et la liste. La page de droite montre l’élément ouvert, ou une courte légende tant que rien n’est ouvert.",
           ],
         },
         { type: "p", text: "Le rail latéral reste dans la colonne système, comme en position fermée." },

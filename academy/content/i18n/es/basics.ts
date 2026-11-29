@@ -483,7 +483,7 @@ const basics: AreaText = {
         {
           type: "devices",
           rows: [
-            { devices: ["tablet"], text: "Las pestañas se convierten en una píldora flotante con iconos y nombres; la pestaña activa va rellena. **Crear** se abre como un menú emergente sobre el botón." },
+            { devices: ["tablet"], text: "Las pestañas van ancladas al borde de la ventana, con iconos y nombres: una barra a lo largo del borde izquierdo en horizontal, una barra abajo en vertical. Nada queda debajo de ellas. **Crear** se abre como un menú emergente sobre su botón en vertical, junto a la barra en horizontal." },
             { devices: ["duoClosed", "duoBook", "duoLand"], text: "No hay barra inferior: la barra lateral contiene Inicio, Calendario, Crear y Chat, y luego Atrás, las acciones de la pantalla, Buscar y tu perfil ([[duo-closed]])." },
             { devices: ["duoLaptop"], text: "La barra va a lo largo del borde inferior de la mitad de abajo, cerca de tus manos ([[duo-laptop-pose]])." },
           ],
@@ -1094,7 +1094,7 @@ const basics: AreaText = {
           rows: [
             ["iPhone / móvil Android, en vertical", "Una pantalla cada vez, barra de pestañas abajo", "El diseño de referencia. Face ID / huella, bloqueo de la app, push y sincronización por Bluetooth en el Live funcionan."],
             ["Móvil en horizontal", "Sigue siendo el diseño de móvil (un móvil tumbado nunca se trata como una tablet)", "La barra de pestañas se oculta mientras el teclado está abierto."],
-            ["iPad (y tablets Android, navegadores de escritorio)", "Diseño ancho: columna de lista (320–420 px) con el detalle al lado en horizontal, o en vertical desde 960 px de ancho", "Píldora de pestañas flotante con nombres, hojas centradas, Crear como menú emergente, editores en una sola pantalla para conciertos, ensayos y presupuestos nuevos."],
+            ["iPad (y tablets Android, navegadores de escritorio)", "Diseño ancho: columna de lista (320–420 px) con el detalle al lado en horizontal, o en vertical desde 960 px de ancho", "Navegación anclada con nombres (barra a la izquierda en horizontal, abajo en vertical), hojas centradas, Crear como menú emergente, editores en una sola pantalla para conciertos, ensayos y presupuestos nuevos."],
             ["Doble pantalla, cerrado (pantalla exterior)", "Una página, con la barra lateral en la columna del sistema", "Atrás, Buscar y tu perfil están en la barra lateral."],
             ["Doble pantalla, libro", "Dos páginas: listas a la izquierda, detalles a la derecha", "Los asistentes muestran una vista previa en directo en la página izquierda."],
             ["Doble pantalla, postura portátil", "Mitad de arriba (Display) para leer, mitad de abajo (Deck) para tocar", "Diseños especiales: escritorio de la banda, planificador, busca una fecha, monitor de suelo, mesa de presupuestos. Se puede desactivar en **Ajustes › iPhone Duo**."],
@@ -1108,7 +1108,7 @@ const basics: AreaText = {
           rows: [
             { devices: ["phone"], text: "Una pantalla cada vez. Las hojas suben desde abajo y se pueden deslizar hacia abajo." },
             { devices: ["phoneLand"], text: "El mismo diseño que en vertical. Las pantallas se desplazan enteras cuando el teclado deja poco espacio." },
-            { devices: ["tablet"], text: "Lista y detalle lado a lado; las hojas se convierten en tarjetas centradas; la navegación es una píldora flotante con nombres." },
+            { devices: ["tablet"], text: "Lista y detalle lado a lado; las hojas se convierten en tarjetas centradas; la navegación va anclada: una barra a la izquierda en horizontal, abajo en vertical." },
             { devices: ["duoClosed"], text: "La barra lateral sustituye a la barra de pestañas y al Atrás y Buscar de cada pantalla." },
             { devices: ["duoBook"], text: "Listas en la página izquierda, detalles en la derecha; la página derecha vacía dice **Elige un evento** o **Elige un chat**." },
             { devices: ["duoLaptop"], text: "Lo que se lee de un vistazo en el Display, todos los controles en el Deck, nada sobre el pliegue." },
@@ -1117,7 +1117,7 @@ const basics: AreaText = {
             { devices: ["web"], text: "Falta todo lo que necesita el hardware del móvil; el resto es igual." },
           ],
         },
-        { type: "shot", id: "basics-tablet-home", caption: "El diseño ancho en una tablet: píldora de navegación flotante, columna de lista y detalle." },
+        { type: "shot", id: "basics-tablet-home", caption: "El diseño ancho en una tablet: navegación, columna de lista y detalle." },
         { type: "p", text: "Guías cortas por dispositivo: [[iphone-and-android-phones]], [[ipad-layout]], [[duo-closed]], [[duo-book]], [[duo-laptop-pose]], [[duo-landscape]], [[android-app]] y [[using-the-web-app]]." },
       ],
     },
@@ -1149,9 +1149,10 @@ const basics: AreaText = {
           type: "list",
           items: [
             "En horizontal (o en vertical en los iPad grandes desde 960 px), las listas van en una columna a la izquierda (320–420 px) y lo que abres ocupa el resto. Lo que has elegido sigue resaltado en la lista.",
-            "La barra de pestañas es una píldora flotante con iconos y nombres, sobre los dos paneles.",
-            "Las hojas se abren como tarjetas centradas sin tirador. **Crear** se abre como un menú emergente sobre su botón.",
+            "Las pestañas van ancladas, con iconos y nombres: una barra a lo largo del borde izquierdo en horizontal, una barra abajo en vertical. Nada queda debajo de ellas.",
+            "Las hojas se abren como tarjetas centradas sin tirador. **Crear** se abre como un menú emergente sobre su botón en vertical, junto a la barra en horizontal.",
             "El menú, el buzón y otros centros ocupan toda la ventana hasta que abres algo; entonces se retiran a la columna de la lista.",
+            "**Miembros de la banda**, **Contratos y docs** y **Equipo y kits** comparten un mismo diseño. En horizontal: una columna a la izquierda con el título, la búsqueda, las pestañas con su número y un solo botón principal al pie; luego la lista y luego lo que abres. En vertical: las pestañas van arriba, la lista ocupa todo el ancho y lo que abres se desliza por encima desde la derecha, con la lista atenuada detrás.",
             "Nuevo concierto, nuevo ensayo y nuevo presupuesto se abren como editores en una sola pantalla: todos los pasos en tarjetas numeradas con una vista previa en directo al lado. Se guarda exactamente igual que en el asistente paso a paso.",
             "Los chats de los eventos en horizontal muestran tres columnas: la lista de chats, la conversación y los detalles del evento.",
             "Con un teclado físico, Escape cierra la capa de arriba.",
@@ -1201,6 +1202,7 @@ const basics: AreaText = {
             "Cambiar de banda: la hoja se abre en la página derecha junto a Inicio.",
             "El asistente de nuevo concierto muestra en la página izquierda el concierto tal como se guardará mientras escribes; el del presupuesto muestra el presupuesto tal como lo leerá el cliente.",
             "Registro y bienvenida: la página de marca con los pasos a la izquierda.",
+            "**Miembros de la banda**, **Contratos y docs** y **Equipo y kits**: la página izquierda lleva la cabecera, la búsqueda con el único botón principal al lado, las pestañas, los filtros y la lista. La página derecha muestra lo que abres, o un texto breve mientras no hay nada abierto.",
           ],
         },
         { type: "p", text: "La barra lateral se queda en la columna del sistema, como con el móvil cerrado." },

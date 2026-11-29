@@ -486,7 +486,7 @@ const basics: AreaText = {
         {
           type: "devices",
           rows: [
-            { devices: ["tablet"], text: "As abas viram uma cápsula flutuante com ícones e nomes; a aba ativa fica preenchida. **Criar** abre como um balão acima do botão." },
+            { devices: ["tablet"], text: "As abas ficam fixas na borda da janela, com ícones e nomes: uma barra ao longo da borda esquerda em paisagem, uma barra embaixo em retrato. Nada fica por baixo delas. **Criar** abre como um balão acima do botão em retrato, ao lado da barra em paisagem." },
             { devices: ["duoClosed", "duoBook", "duoLand"], text: "Não há barra embaixo: a barra lateral reúne Início, Calendário, Criar e Chat, depois Voltar, as ações da tela, a busca e o seu perfil ([[duo-closed]])." },
             { devices: ["duoLaptop"], text: "A barra lateral fica ao longo da borda de baixo da metade inferior, perto das suas mãos ([[duo-laptop-pose]])." },
           ],
@@ -1105,7 +1105,7 @@ const basics: AreaText = {
           rows: [
             ["iPhone / celular Android, em retrato", "Uma tela de cada vez, barra de abas embaixo", "O layout de referência. Face ID / impressão digital, bloqueio do app, push e sincronização do Live por Bluetooth funcionam."],
             ["Celular em paisagem", "Continua o layout de celular (um celular deitado nunca é tratado como tablet)", "A barra de abas some enquanto o teclado está aberto."],
-            ["iPad (e tablets Android, navegadores de computador)", "Layout largo: coluna da lista (320–420 px) com o detalhe ao lado em paisagem, ou em retrato a partir de 960 px de largura", "Cápsula de abas flutuante com nomes, painéis centralizados, Criar como balão, criação em uma tela só para novos shows, ensaios e orçamentos."],
+            ["iPad (e tablets Android, navegadores de computador)", "Layout largo: coluna da lista (320–420 px) com o detalhe ao lado em paisagem, ou em retrato a partir de 960 px de largura", "Navegação fixa com nomes (barra à esquerda em paisagem, embaixo em retrato), painéis centralizados, Criar como balão, criação em uma tela só para novos shows, ensaios e orçamentos."],
             ["Duas telas, fechado (tela externa)", "Uma página, a barra lateral na coluna do sistema", "Voltar, a busca e o seu perfil ficam na barra lateral."],
             ["Duas telas, modo livro", "Duas páginas: listas à esquerda, detalhes à direita", "Os assistentes mostram uma prévia ao vivo na página da esquerda."],
             ["Duas telas, posição notebook", "Metade de cima (Display) para ler, metade de baixo (Deck) para tocar", "Layouts especiais: mesa da banda, planejador, achar uma data, retorno de palco, mesa de orçamento. Pode ser desativada em **Ajustes › iPhone Duo**."],
@@ -1119,7 +1119,7 @@ const basics: AreaText = {
           rows: [
             { devices: ["phone"], text: "Uma tela de cada vez. Os painéis sobem da parte de baixo e podem ser deslizados para baixo." },
             { devices: ["phoneLand"], text: "O mesmo layout do modo retrato. As telas rolam como um bloco só quando o teclado deixa pouco espaço." },
-            { devices: ["tablet"], text: "Lista e detalhe lado a lado; os painéis viram cartões centralizados; a navegação é uma cápsula flutuante com nomes." },
+            { devices: ["tablet"], text: "Lista e detalhe lado a lado; os painéis viram cartões centralizados; a navegação fica fixa: uma barra à esquerda em paisagem, embaixo em retrato." },
             { devices: ["duoClosed"], text: "A barra lateral substitui a barra de abas e os botões Voltar e de busca de cada tela." },
             { devices: ["duoBook"], text: "Listas na página da esquerda, detalhes na da direita; a página da direita vazia diz **Escolha um evento** ou **Escolha uma conversa**." },
             { devices: ["duoLaptop"], text: "Conteúdo para ler de relance no Display, todos os controles no Deck, nada atravessando a dobra." },
@@ -1128,7 +1128,7 @@ const basics: AreaText = {
             { devices: ["web"], text: "Falta tudo o que depende do hardware do celular; o resto é igual." },
           ],
         },
-        { type: "shot", id: "basics-tablet-home", caption: "O layout largo num tablet: cápsula de navegação flutuante, coluna da lista e detalhe." },
+        { type: "shot", id: "basics-tablet-home", caption: "O layout largo num tablet: navegação, coluna da lista e detalhe." },
         { type: "p", text: "Guias rápidos por dispositivo: [[iphone-and-android-phones]], [[ipad-layout]], [[duo-closed]], [[duo-book]], [[duo-laptop-pose]], [[duo-landscape]], [[android-app]] e [[using-the-web-app]]." },
       ],
     },
@@ -1160,9 +1160,10 @@ const basics: AreaText = {
           type: "list",
           items: [
             "Em paisagem (ou em retrato nos iPads grandes, a partir de 960 px), as listas ficam numa coluna à esquerda (320–420 px) e o item que você abre ocupa o resto. A sua seleção continua destacada na lista.",
-            "A barra de abas é uma cápsula flutuante com ícones e nomes, por cima dos dois painéis.",
-            "Os painéis abrem como cartões centralizados, sem alça. **Criar** abre como um balão acima do botão.",
+            "As abas ficam fixas, com ícones e nomes: uma barra ao longo da borda esquerda em paisagem, uma barra embaixo em retrato. Nada fica por baixo delas.",
+            "Os painéis abrem como cartões centralizados, sem alça. **Criar** abre como um balão acima do botão em retrato, ao lado da barra em paisagem.",
             "O menu, os avisos e outras centrais ocupam a janela inteira até você abrir alguma coisa; aí eles recuam para a coluna da lista.",
+            "**Membros da banda**, **Contratos e docs** e **Equipamento e kits** têm o mesmo layout. Em paisagem: uma coluna à esquerda com o título, a busca, as abas com as suas contagens e um único botão principal no pé, depois a lista, depois o item que você abre. Em retrato: as abas ficam no topo, a lista ocupa toda a largura e o item que você abre desliza por cima a partir da direita, com a lista escurecida atrás.",
             "Novo show, novo ensaio e novo orçamento abrem numa tela só: todas as etapas em cartões numerados, com uma prévia ao vivo ao lado. Salvar funciona exatamente como no assistente passo a passo.",
             "As conversas dos eventos em paisagem mostram três colunas: a lista de conversas, a conversa e os detalhes do evento.",
             "Com um teclado físico, Esc fecha a camada de cima.",
@@ -1212,6 +1213,7 @@ const basics: AreaText = {
             "Trocar banda: o painel abre na página da direita, ao lado da tela Início.",
             "O assistente de novo show mostra na página da esquerda o show do jeito que vai ser salvo, enquanto você digita; o assistente de orçamento mostra o orçamento do jeito que o cliente vai ler.",
             "Cadastro e primeiros passos: a página de apresentação com as etapas à esquerda.",
+            "**Membros da banda**, **Contratos e docs** e **Equipamento e kits**: a página da esquerda traz o cabeçalho, a busca com o único botão principal ao lado, as abas, os filtros e a lista. A página da direita mostra o item que você abre, ou uma legenda curta enquanto nada está aberto.",
           ],
         },
         { type: "p", text: "A barra lateral continua na coluna do sistema, como com o celular fechado." },

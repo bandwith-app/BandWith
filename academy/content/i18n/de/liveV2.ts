@@ -1,0 +1,436 @@
+import type { AreaText } from '../../types';
+
+/** The new Live (docs switch live-v2): the texts of ../../liveV2.ts, same ids and block order. */
+export const liveV2Texts: AreaText['articles'] = [
+  {
+    id: "live-v2-screen",
+    title: "Der Live-Bildschirm: Leiste, Song und Tasten",
+    summary: "Was auf dem Live-Bildschirm ist: die Leiste oben, der Song, die drei Tasten unten, und was sich auf breiten Bildschirmen ändert.",
+    roles: ["admin", "member"],
+    kind: "reference",
+    keywords: ["live-bildschirm", "leiste", "transport", "zurück", "weiter", "spalte", "deck", "ende der setlist", "offline"],
+    related: ["live-v2-options", "live-v2-lead-a-song", "live-v2-follow-the-leader", "stage-mode"],
+    body: [
+      {
+        type: "p",
+        text: "Live öffnet sich auf dem Song. Eine Leiste oben sagt, wo die Band in der Setlist ist, der Song füllt die Mitte, und unten sitzen drei große Tasten. Alles andere ist in **Optionen** (siehe [[live-v2-options]]).",
+      },
+      {
+        type: "list",
+        title: "Die Leiste oben",
+        items: [
+          "Der Platz des Songs in der Setlist und sein Titel, zum Beispiel „04/12 Superstition“. Ein für heute gestrichener Song ist durchgestrichen.",
+          "Unter dem Titel **Weiter** und der Titel des nächsten Songs, oder **Letzter Song**. Für heute gestrichene Songs werden übersprungen.",
+          "Ein dünner Balken mit einem Stück pro Teil des Songs. Während die Band spielt, leuchtet der Teil, der gerade läuft.",
+          "Tippe auf die Leiste, um die Setlist zu öffnen. Du folgst dem Leader weiter, während du sie liest.",
+          "Die runde Taste rechts ist **Optionen**.",
+          "Ohne Internet steht dort **Offline**, **Offline · Band über Bluetooth** oder „Offline · Inhalte von …“ mit der Zeit, zu der die Songs auf dem Gerät gespeichert wurden.",
+        ],
+      },
+      {
+        type: "list",
+        title: "Die Tasten unten",
+        items: [
+          "**Zurück** und **Weiter** gehen zum vorigen und zum nächsten Song. Auf einem schmalen Bildschirm sind es nur Pfeile.",
+          "Die Taste in der Mitte ändert sich mit dem Moment. Für den Admin, der leitet, ist sie **Play**, **Stopp** oder **Du leitest** bei einem Song ohne BPM (siehe [[live-v2-lead-a-song]]).",
+          "Für ein Mitglied ist sie **Du folgst**, **Jetzt zurück** oder **Folgen** (siehe [[live-v2-follow-the-leader]]).",
+        ],
+      },
+      {
+        type: "list",
+        title: "Über dem Song",
+        items: [
+          "**Als Nächstes**, gegen Ende des Songs (siehe [[live-v2-up-next]]).",
+          "Deine eigenen Notizen zum Song, wenn sie eingeschaltet sind (siehe [[my-notes-and-files]]).",
+          "Wenn der letzte Song der Setlist zu Ende gespielt ist, **Ende der Setlist** mit der Zahl der gespielten Songs und **Live beenden**.",
+        ],
+      },
+      {
+        type: "roles",
+        rows: [
+          { role: "admin", text: "Leitet. Die mittlere Taste ist **Play** oder **Stopp**, und der Wechsel zu einem anderen Song bewegt die ganze Band." },
+          { role: "member", text: "Folgt. Die mittlere Taste ist **Du folgst**, und der Wechsel zu einem anderen Song ist ein Blick, der von selbst zum Song des Leaders zurückgeht." },
+        ],
+      },
+      {
+        type: "devices",
+        rows: [
+          { devices: ["phone", "phoneLand", "duoClosed"], text: "Die Leiste, der Song und die Tasten, wie oben beschrieben." },
+          {
+            devices: ["tablet", "web", "duoBook"],
+            text: "Auf einem breiten Bildschirm im Querformat und auf dem Duo, aufgeklappt wie ein Buch, zeigt eine Spalte neben dem Song den Ort, **Setlist** mit allen Songs (der aktuelle hervorgehoben, der nächste umrandet mit seinem Einstieg darunter), den Akkord für jetzt und den nächsten in groß, wo die Band ist („Strophe 1 · Takt 7“) und eine Karte der Teile. Tippe in der Spalte auf einen Song, um dorthin zu gehen. Eine Titelzeile über dem Song zeigt **Du leitest**, **Du folgst**, **Vorschau** oder **Auf eigene Faust**. **Optionen** rückt ans Ende der unteren Reihe.",
+          },
+          {
+            devices: ["tablet"],
+            text: "Auf einem Tablet im Hochformat zeigt ein Deck über dem Song einen Punkt pro Song der Setlist, die Titelzeile, den Akkord für jetzt und den nächsten in groß, wo die Band ist, die Teile mit Namen und den Einstieg des nächsten Songs. Der Songtext läuft in zwei Spalten, wenn der Bildschirm breit genug ist.",
+          },
+          {
+            devices: ["duoLaptop"],
+            text: "Der Song ist auf der aufrechten Hälfte. Die flache Hälfte zeigt den Akkord für jetzt und den nächsten, wo die Band ist, die Karte der Teile, den Einstieg des nächsten Songs und die Tasten.",
+          },
+        ],
+      },
+    ],
+  },
+  {
+    id: "live-v2-options",
+    title: "Optionen in Live: Ansichten, Textgröße und Werkzeuge",
+    summary: "Alles im Blatt Optionen des Live-Bildschirms, Zeile für Zeile.",
+    roles: ["admin", "member"],
+    kind: "reference",
+    keywords: ["optionen", "große akkorde", "textgröße", "transponieren", "mitlaufende markierung", "nächster akkord", "verbindung", "vollbild", "live beenden"],
+    related: ["live-v2-screen", "live-v2-chords-on-the-beat", "live-v2-arrangement"],
+    body: [
+      {
+        type: "p",
+        text: "Tippe auf **Optionen** in der Leiste, oder am Ende der unteren Reihe auf einem breiten Bildschirm. Das Blatt enthält alles, was du nicht in jedem Takt brauchst. Eine Zeile erscheint nur, wenn sie zum Song und zu dir passt.",
+      },
+      {
+        type: "table",
+        head: ["Zeile", "Was sie tut"],
+        rows: [
+          [
+            "**Songtext**, **Text & Akkorde**, **Akkordchart**, **Große Akkorde**",
+            "Die Ansicht des Songs. Angeboten werden nur die Ansichten, die dieser Song hat. **Große Akkorde** zeigt den Akkord für jetzt und den nächsten sehr groß anstelle des Songs. Sie wird für einen Song mit Akkorden und BPM angeboten, und die Wahl bleibt auf diesem Gerät.",
+          ],
+          ["**Textgröße**", "− und + machen den Text des Songs kleiner oder größer."],
+          ["**Transponieren**", "− und + verschieben die Akkorde auf deinem Bildschirm um einen Halbton nach unten oder oben. Erscheint, wenn der Song Akkorde hat."],
+          ["**Arrangement**", "Nur Admins: die Reihenfolge, in der die Teile des Songs gespielt werden (siehe [[live-v2-arrangement]])."],
+          ["**Mitlaufende Markierung**", "Eingeschaltet leuchtet der Akkord für jetzt auf, während die Band spielt. Ausgeschaltet ist er auf diesem Gerät verborgen (siehe [[live-v2-chords-on-the-beat]])."],
+          ["**Nächsten Akkord zeigen**", "**Aus**, **½ Schlag** oder **1 Schlag**: wie früh der nächste Akkord umrandet wird, auf diesem Gerät."],
+          ["**Verbindung**", "**Internet** und **Bluetooth**: Ein leuchtender Punkt heißt, dass diese Verbindung zur Band gerade funktioniert."],
+          ["**Für Proben**", "**Klick** und **Einzählen** öffnen den Klick und die Optionen zum Einzählen (siehe [[stage-click]] und [[count-in]])."],
+          ["**Während der Song läuft**", "**Wiederholen** und **Tap Tempo** des Leaders, sichtbar während die Band den Song spielt (siehe [[live-v2-lead-a-song]])."],
+          ["Deine Notizen", "Der Schalter und die Tasten für deine eigenen Notizen zu diesem Song (siehe [[my-notes-and-files]])."],
+          ["**Regie: Audio von hier**", "Nur Admins: macht dieses Gerät zu dem, das das Audio der Songs abspielt (siehe [[stage-manager]]). Sobald es spielt, sind seine Bedienelemente wieder auf dem Bildschirm."],
+          ["**Vollbild**", "Gibt Live den ganzen Bildschirm. Die Leiste und die Tasten bleiben."],
+          ["**Live beenden**", "Schließt Live."],
+        ],
+      },
+    ],
+  },
+  {
+    id: "live-v2-lead-a-song",
+    title: "Einen Song leiten: Play, hierher synchronisieren und Tap Tempo",
+    summary: "Zähle als leitender Admin die Band mit einer Taste ein, bring alle an eine Stelle im Song und gib das Tempo durch Tippen vor.",
+    roles: ["admin"],
+    kind: "task",
+    keywords: ["play", "einzählen", "stopp", "erster akkord", "hierher synchronisieren", "lange drücken", "tap tempo", "wiederholen", "loslassen", "weiter", "playback", "track + band"],
+    related: ["live-v2-screen", "live-v2-chords-on-the-beat", "live-v2-step-songs", "count-in", "song-live-settings"],
+    body: [
+      {
+        type: "p",
+        text: "Als Admin, der leitet, startest du jeden Song mit einer Taste. Die Band wird eingezählt, dann folgt jedes Handy dem Song ab Takt 1.",
+      },
+      {
+        type: "steps",
+        title: "Einen Song starten",
+        items: [
+          "Geh mit **Weiter**, **Zurück** oder über die Setlist zum Song.",
+          "Tippe auf **Play**. Darunter liest du das Tempo des Einzählens, zum Beispiel „Einzählen · 100 BPM“.",
+          "Achte auf das Einzählen: Es läuft auf jedem Handy. Auf dem letzten Schlag zeigt der Bildschirm **Erster Akkord** mit dem Akkord, auf dem es losgeht.",
+          "Spiel: Der Song beginnt für alle in Takt 1. Die Taste ist jetzt **Stopp**. Tippe darauf, um das Einzählen oder den Song für die ganze Band zu stoppen.",
+        ],
+      },
+      {
+        type: "list",
+        items: [
+          "**Play** gibt es bei jedem Song mit BPM, auch mit Playback oder während die Regie das Audio abspielt. Die Datei der Regie startet passend zu Takt 1 der Band, und unter der Taste liest du **Track + Band**, solange dieser Track läuft.",
+          "Ein Song ohne BPM kann nicht eingezählt werden: Die Taste zeigt **Du leitest**, und die Band folgt dir trotzdem von Song zu Song. Wie du die BPM einträgst, siehe [[song-live-settings]].",
+          "Wie die Band zählt, stellst du in den Optionen zum Einzählen ein (siehe [[count-in]]).",
+        ],
+      },
+      {
+        type: "steps",
+        title: "Die Band an eine Stelle im Song bringen",
+        items: [
+          "Halte, während die Band den Song spielt, einen Takt, eine Zeile oder einen Teil gedrückt.",
+          "Prüfe die Stelle: Sie wird markiert, und eine Karte fragt **Band hierher synchronisieren?**",
+          "Tippe auf **Band hierher synchronisieren**. Alle springen an diese Stelle, auf den nächsten Schlag. **Abbrechen** lässt die Band, wo sie ist.",
+        ],
+      },
+      {
+        type: "note",
+        tone: "tip",
+        text: "Ein einfaches Tippen auf den Song bewegt niemanden, also kann eine versehentliche Berührung die Band nicht verschieben. Die Karte verschwindet nach 8 Sekunden ohne Antwort von selbst.",
+      },
+      {
+        type: "steps",
+        title: "Das Tempo durch Tippen vorgeben",
+        items: [
+          "Öffne **Optionen**, während die Band den Song spielt.",
+          "Tippe unter **Während der Song läuft** viermal gleichmäßig im Takt auf **Tap Tempo**. Nach dem ersten Tippen zählt die Taste herunter: **Noch 3-mal tippen**.",
+          "Lies nach dem vierten Tippen die neuen BPM auf der Taste. Die Bildschirme der Band folgen ihnen, und niemand verliert seine Stelle im Song.",
+        ],
+      },
+      {
+        type: "list",
+        title: "Einen Teil wiederholen oder warten",
+        items: [
+          "**Wiederholen**, neben **Tap Tempo**, wiederholt den laufenden Teil (ein Vamp, ein Solo), bis du auf **Loslassen** tippst. Während er sich wiederholt, steht **Loslassen** auch über dem Song.",
+          "Bei einer Fermate wartet der Song auf dich: Tippe über dem Song auf **Weiter**.",
+          "Mit einem Pedal bringt ein Tritt, während die Band den Song spielt, alle zum nächsten oder vorigen Teil, auf den Schlag.",
+        ],
+      },
+    ],
+  },
+  {
+    id: "live-v2-follow-the-leader",
+    title: "Dem Leader folgen, vorausschauen und zurückkommen",
+    summary: "Folge als Mitglied dem Song und der Position des Leaders, schau kurz auf einen anderen Song oder bleib auf eigene Faust.",
+    roles: ["member"],
+    kind: "task",
+    keywords: ["folgen", "du folgst", "blick", "vorschau", "jetzt zurück", "hier bleiben", "auf eigene faust", "zurück zu live"],
+    related: ["live-v2-screen", "live-v2-step-songs", "live-v2-chords-on-the-beat", "stage-bluetooth-sync"],
+    body: [
+      {
+        type: "p",
+        text: "Wenn du Live öffnest, folgst du dem Leader. Der Song auf deinem Bildschirm wechselt, wenn der Leader weitergeht, und während die Band spielt, läuft die Markierung mit der Musik mit. Ein Schalter gilt für beides: die mittlere Taste, **Du folgst**.",
+      },
+      {
+        type: "steps",
+        title: "Auf einen anderen Song schauen",
+        items: [
+          "Tippe auf **Weiter** oder **Zurück**, wische den Song zur Seite, oder tippe auf die Leiste und wähle einen Song aus der Setlist.",
+          "Schau auf die Leiste: Sie zeigt **Vorschau**, und ein Ring zählt herunter. Die mittlere Taste zeigt **Jetzt zurück**, darunter die verbleibenden Sekunden.",
+          "Warte: Nach 8 Sekunden geht dein Bildschirm zurück zum Song des Leaders, an die Stelle, an der die Band ist. Jede Berührung startet die 8 Sekunden neu.",
+          "Tippe auf **Jetzt zurück**, um sofort zurückzugehen.",
+        ],
+      },
+      {
+        type: "steps",
+        title: "Auf eigene Faust bleiben",
+        items: [
+          "Tippe in der Leiste auf **Hier bleiben**, während du auf einen anderen Song schaust. Die Leiste zeigt **Auf eigene Faust**, und nichts bewegt deinen Bildschirm.",
+          "Tippe auf **Folgen**, um zur Band zurückzugehen.",
+        ],
+      },
+      {
+        type: "list",
+        items: [
+          "Auch ein Tippen auf **Du folgst** bringt dich auf eigene Faust, jederzeit.",
+          "Der Blick auf einen anderen Song ändert nur deinen Bildschirm. Der Leader und der Rest der Band sehen ihn nicht.",
+          "Unter **Du folgst** liest du **Track + Band**, solange das Playback des Songs läuft.",
+          "Ohne Internet folgst du weiter über Bluetooth, wenn das Handy des Leaders in der Nähe ist (siehe [[stage-bluetooth-sync]]).",
+        ],
+      },
+    ],
+  },
+  {
+    id: "live-v2-chords-on-the-beat",
+    title: "Der Akkord für jetzt, auf seinem Schlag beleuchtet",
+    summary: "Während die Band spielt, leuchtet der Akkord für jetzt auf seinem Schlag auf, und der nächste wird etwas früher umrandet.",
+    roles: ["admin", "member"],
+    kind: "reference",
+    keywords: ["akkord-sync", "markierung", "mitlaufende markierung", "nächster akkord", "halber schlag", "große akkorde", "jetzt", "weiter"],
+    related: ["live-v2-options", "live-v2-lead-a-song", "live-v2-follow-the-leader"],
+    body: [
+      {
+        type: "p",
+        text: "Während die Band einen Song spielt, leuchtet der Akkord für jetzt auf seinem Schlag auf, im Akkordchart und in den Akkorden über dem Songtext. Der Takt und die Zeile, in denen er steht, bleiben leicht markiert.",
+      },
+      {
+        type: "list",
+        items: [
+          "Der nächste Akkord wird etwas früher umrandet, damit du den Wechsel kommen siehst. Eine Wiederholung des laufenden Akkords wird nicht umrandet.",
+          "Wähle in **Optionen** unter **Nächsten Akkord zeigen**, wie früh: **Aus**, **½ Schlag** oder **1 Schlag**. Am Anfang ist es **½ Schlag**.",
+          "**Mitlaufende Markierung** in **Optionen** verbirgt die Markierung auf diesem Gerät. Am Anfang ist sie eingeschaltet.",
+          "Beide Einstellungen bleiben auf dem Gerät, nicht in deinem Konto.",
+          "**Große Akkorde** in **Optionen** zeigt nur den Akkord für jetzt und den nächsten, sehr groß.",
+          "Dafür braucht es einen Song mit Akkorden und BPM, den der Leader mit **Play** gestartet hat (siehe [[live-v2-lead-a-song]]).",
+        ],
+      },
+      {
+        type: "devices",
+        rows: [
+          {
+            devices: ["tablet", "web", "duoBook", "duoLaptop"],
+            text: "Der Akkord für jetzt und der nächste stehen auch groß neben, über oder unter dem Song, mit den Schlägen bis zum Wechsel.",
+          },
+        ],
+      },
+    ],
+  },
+  {
+    id: "live-v2-step-songs",
+    title: "Zu einem anderen Song gehen: Tasten, Wischen, Pedale und Rückgängig",
+    summary: "Vier Wege zum nächsten oder vorigen Song in Live, und wie der Leader ein Wischen zurücknimmt.",
+    roles: ["admin", "member"],
+    kind: "task",
+    keywords: ["wischen", "pedal", "seitenwender", "nächster song", "voriger song", "rückgängig", "pfeiltasten", "bild ab"],
+    related: ["live-v2-screen", "live-v2-follow-the-leader", "live-v2-lead-a-song"],
+    body: [
+      {
+        type: "p",
+        text: "Es gibt vier Wege, in Live zu einem anderen Song zu gehen. Für heute gestrichene Songs werden übersprungen.",
+      },
+      {
+        type: "list",
+        items: [
+          "Tippe unten auf **Weiter** oder **Zurück**.",
+          "Wische den Song zur Seite: nach links für den nächsten Song, nach rechts für den vorigen.",
+          "Tritt auf ein Seitenwender-Pedal oder drücke eine Taste: → und Bild ab gehen zum nächsten Song, ← und Bild auf zum vorigen, in jeder Ansicht.",
+          "Tippe auf die Leiste und wähle einen Song aus der Setlist.",
+        ],
+      },
+      {
+        type: "roles",
+        rows: [
+          {
+            role: "admin",
+            text: "Jeder Schritt bewegt die ganze Band. Nach einem Wischen erscheint 3 Sekunden lang **Rückgängig: zurück zu …**: Tippe darauf, um die Band zum Song davor zurückzubringen. Während die Band einen Song spielt, geht das Pedal stattdessen durch seine Teile (siehe [[live-v2-lead-a-song]]).",
+          },
+          { role: "member", text: "Ein Schritt ist ein Blick auf einen anderen Song: Dein Bildschirm geht von selbst zum Song des Leaders zurück (siehe [[live-v2-follow-the-leader]])." },
+        ],
+      },
+      {
+        type: "note",
+        tone: "tip",
+        text: "Ein Wischen zählt nur, wenn es klar seitwärts geht und nicht am Bildschirmrand beginnt, also wechselt das Scrollen im Songtext nicht den Song. In einem Akkordchart, das seitwärts scrollt, wechselt das Wischen den Song erst, wenn das Chart am Ende ist.",
+      },
+    ],
+  },
+  {
+    id: "live-v2-up-next",
+    title: "Als Nächstes: der nächste Song und wer ihn beginnt",
+    summary: "Gegen Ende eines Songs zeigt eine Karte Tonart, BPM und Einstieg des nächsten Songs und sagt dir, wenn du anfängst.",
+    roles: ["admin", "member"],
+    kind: "reference",
+    keywords: ["als nächstes", "einstieg", "wer fängt an", "du fängst an", "erster akkord", "nächster song", "tonart", "übergang"],
+    related: ["live-v2-screen", "live-v2-lead-a-song", "live-v2-step-songs"],
+    body: [
+      {
+        type: "p",
+        text: "Während die Band einen Song spielt, zeigt in seinem letzten Teil oder in seinen letzten 8 Takten eine Karte über dem Song **Als Nächstes**. Die Leiste nennt den nächsten Song schon; die Karte ergänzt, was du brauchst, um ihn zu beginnen.",
+      },
+      {
+        type: "list",
+        items: [
+          "Tonart und BPM des nächsten Songs.",
+          "Sein Einstieg, wenn der Song einen hat: wer anfängt, wie (Einzählen, Drum-Fill, ein Akkord, einzelner Ton, Pad, der Track oder freier Einstieg), auf welchem Akkord, wie viele Takte und Schläge lang, und eine kurze Notiz. Zum Beispiel „Sam fängt an: Drum-Fill · auf Em7 · 1 Takt“.",
+          "Wenn der Einstieg dich nennt, über dein Konto oder das Instrument, das du spielst, ist die Karte mit der Markierungsfarbe gefüllt und zeigt **Du fängst an**.",
+          "Die Setlist eines Gigs kann für einen Song einen eigenen Einstieg haben. Er gilt vor dem des Songs, Angabe für Angabe.",
+          "Auf dem letzten Schlag des Einzählens zeigt **Erster Akkord** den Akkord des Einstiegs, sonst den ersten Akkord des Songs.",
+          "Für heute gestrichene Songs werden übersprungen: Die Karte gilt dem nächsten Song, den die Band spielt.",
+          "Der letzte Song hat keine Karte. Wenn er zu Ende gespielt ist, zeigt der Bildschirm **Ende der Setlist**.",
+        ],
+      },
+      {
+        type: "devices",
+        rows: [
+          { devices: ["tablet", "web", "duoBook"], text: "Im Querformat steht der Einstieg auch unter dem nächsten Song in der Setlist-Spalte." },
+          { devices: ["tablet", "duoLaptop"], text: "Auf einem Tablet im Hochformat und auf der flachen Hälfte des Duo steht der Einstieg des nächsten Songs den ganzen Song über auf dem Deck: eine gefüllte Karte **Du fängst an**, wenn du dran bist, sonst eine Zeile." },
+        ],
+      },
+    ],
+  },
+  {
+    id: "live-v2-arrangement",
+    title: "Die Reihenfolge ändern, in der die Teile eines Songs gespielt werden",
+    summary: "Lege als Admin die Reihenfolge der Teile eines Songs nur für heute Abend oder für immer fest, über Optionen in Live.",
+    roles: ["admin"],
+    kind: "task",
+    keywords: ["arrangement", "reihenfolge der teile", "kurze version", "nur heute abend", "immer", "refrain wiederholen", "strophe auslassen", "wie notiert"],
+    related: ["live-v2-options", "live-v2-lead-a-song", "lyrics-and-chords-format"],
+    body: [
+      {
+        type: "p",
+        text: "Das Arrangement eines Songs ist die Reihenfolge, in der die Band seine Teile spielt: den Refrain wiederholen, eine Strophe weglassen, heute Abend eine kurze Version spielen. Die Markierung, die Takte, die Zeilen und die Akkorde folgen dieser Reihenfolge auf jedem Handy.",
+      },
+      {
+        type: "steps",
+        items: [
+          "Geh in Live zum Song und tippe auf **Optionen**.",
+          "Tippe auf **Arrangement**. Die Zeile zeigt die Reihenfolge, die jetzt gespielt wird.",
+          "Verschiebe unter **Reihenfolge** einen Teil mit den Pfeilen nach oben oder unten, oder nimm ihn mit × heraus.",
+          "Tippe unter **Teil hinzufügen** auf den Namen eines Teils, um ihn ans Ende der Reihenfolge zu setzen. Tippe noch einmal, um ihn ein weiteres Mal zu spielen.",
+          "Wähle unter **Speichern für** **Nur heute Abend** (die Setlist dieses Gigs) oder **Immer** (den Song selbst).",
+          "Tippe auf **Speichern**.",
+        ],
+      },
+      {
+        type: "list",
+        items: [
+          "**Wie notiert** setzt die Reihenfolge auf den Song zurück, wie er notiert ist. Tippe auf **Speichern**, damit es so bleibt.",
+          "Die Reihenfolge von heute Abend gilt vor der des Songs, als Ganzes. Das Blatt sagt, welche gilt: „Heute Abend gilt eine eigene Reihenfolge.“ oder „Der Song hat eine eigene Reihenfolge.“",
+          "Die Zeile gibt es bei einem Song mit mindestens zwei Teilen.",
+          "Ein Song, der mit Playback gespielt wird, behält die Reihenfolge der Aufnahme: Die Zeile zeigt **Wie die Aufnahme**, und im Blatt gibt es nichts zu ändern.",
+          "Bei einer Probe gibt es kein **Nur heute Abend**: Die Reihenfolge wird am Song gespeichert.",
+          "Das Gerät der Regie spielt für einen Song mit eigener Reihenfolge keine Audiodatei ab.",
+        ],
+      },
+      {
+        type: "roles",
+        rows: [
+          { role: "admin", text: "Legt die Reihenfolge über **Optionen** fest." },
+          { role: "member", text: "Folgt der Reihenfolge auf dem Bildschirm. In **Optionen** gibt es keine Zeile **Arrangement**." },
+        ],
+      },
+    ],
+  },
+  {
+    id: "live-v2-tempo-map",
+    title: "Eine Tempo-Map für ein Playback erstellen",
+    summary: "Sag der App als Admin, wo ein Playback das Tempo wechselt, aus einer Klickspur oder einer MIDI-Datei, damit jeder Bildschirm dem Playback Takt für Takt folgt.",
+    roles: ["admin"],
+    kind: "task",
+    keywords: ["tempo-map", "tempowechsel", "playback", "sequenz", "klickspur", "klick", "midi", "daw", "takt 1", "erste eins", "ritardando"],
+    related: ["live-v2-lead-a-song", "edit-or-delete-a-song", "song-live-settings", "song-fields"],
+    body: [
+      {
+        type: "p",
+        text: "Ein Playback, dessen Tempo wechselt, braucht eine Tempo-Map: die Liste der Tempowechsel in der Datei. Mit ihr folgen die Markierung, die Akkorde, der Klick und das Einzählen dem Playback Takt für Takt auf jedem Handy.",
+      },
+      {
+        type: "steps",
+        title: "Die Tempo-Map öffnen",
+        items: [
+          "Tippe im Repertoire auf den Song, dann auf **Optionen** (•••) und **Ändern**.",
+          "Geh zu Schritt 2, **Details · optional**, und tippe unter den Tempo-Werkzeugen auf **Tempo-Map**. Die Zeile zeigt, was gespeichert ist: **Keiner**, **Ein Tempo durchgehend**, die Zahl der Tempowechsel oder **Für ein anderes Playback erstellt**.",
+        ],
+      },
+      {
+        type: "note",
+        tone: "tip",
+        text: "Die Zeile gibt es bei einem gespeicherten Song mit einer hochgeladenen Aufnahme. Nachdem du eine neue Aufnahme gewählt hast, zeigt die Zeile „Speichere zuerst den Song mit seinem neuen Playback.“",
+      },
+      {
+        type: "steps",
+        title: "Sie aus einer Datei erstellen",
+        items: [
+          "Tippe auf **Aus einer Klickspur** und wähle den Klick allein, aus deiner DAW vom selben Start wie das Playback exportiert. Die App findet die Klicks.",
+          "Oder tippe auf **Aus einer MIDI-Datei** und wähle eine Standard-MIDI-Datei mit der Tempospur, vom selben Start exportiert.",
+          "Prüfe das Bild des Playbacks: Die dünnen Linien sind die Takte, die markierten Linien die Tempowechsel, und die weiße Linie ist Takt 1.",
+          "Verschiebe unter **Takt 1 beginnt bei** Takt 1 mit − und + früher oder später: die kleinen um 10 ms, die großen um 100 ms.",
+          "Tippe auf **Mit Klick anhören**, um das Playback mit einem Klick auf den Schlägen der Map zu hören. Tippe auf **Stopp**, um es zu beenden.",
+          "Tippe auf **Speichern**.",
+        ],
+      },
+      {
+        type: "list",
+        title: "Von Hand korrigieren",
+        items: [
+          "Unter **Tempowechsel** hat jede Zeile die Sekunde, ab der sie gilt, und ihre BPM. Du kannst beides ändern.",
+          "**Tempowechsel hinzufügen** fügt eine Zeile hinzu; ohne Zeile heißt die Taste **Erstes Tempo hinzufügen**. × nimmt eine Zeile heraus.",
+          "Jeder Wechsel muss nach dem vorigen kommen, zwischen 20 und 400 BPM.",
+          "**Tempo-Map entfernen** löscht die gespeicherte Map.",
+        ],
+      },
+      {
+        type: "list",
+        title: "Gut zu wissen",
+        items: [
+          "Die Map wird für eine Aufnahme erstellt. Wenn du die Aufnahme des Songs wechselst, wird die Map nicht verwendet, bis du sie neu erstellst.",
+          "Das Einzählen nimmt das Tempo von Takt 1.",
+          "Ein Song ohne Map läuft mit einem BPM-Wert. Ein Teil mit einem Tempo im Namen, zum Beispiel „Bridge = 92“, läuft mit 92.",
+          "Die Map wird für einen Song mit eigener Reihenfolge der Teile nicht verwendet (siehe [[live-v2-arrangement]]).",
+        ],
+      },
+      {
+        type: "note",
+        tone: "privacy",
+        text: "Die Klickspur und die MIDI-Datei, die du wählst, werden auf deinem Gerät gelesen. Sie werden nicht hochgeladen.",
+      },
+    ],
+  },
+];

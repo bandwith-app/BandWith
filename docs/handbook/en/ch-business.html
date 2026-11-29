@@ -295,17 +295,17 @@
   <h3 id="art-revert-gig-to-quote" data-roles="admin">Turn a gig back into a quote</h3>
   <ol class="steps">
     <li>Open the gig.</li>
-    <li>Tap <b class="ui">REVERT TO QUOTE</b> at the bottom.</li>
+    <li>Tap <b class="ui">Options</b> (the … button at the top), then <b class="ui">Revert to quote</b>.</li>
     <li>Read the warning and tap <b class="ui">Revert to quote</b>, or <b class="ui">Keep the gig</b>.</li>
   </ol>
   <p>The warning explains: <b class="ui">Back to a quote: the gig leaves the musicians' calendars until you confirm it again. Their answers are kept.</b> The linked quote goes back to where it was before the yes: <b class="ui">Viewed</b> or <b class="ui">Sent</b> if the client had it, <b class="ui">Draft</b> if it was never shared.</p>
-  <p>Rehearsals and personal gigs have no <b class="ui">REVERT TO QUOTE</b>: they never were quotes.</p>
+  <p>Rehearsals and personal gigs have no <b class="ui">Revert to quote</b>: they never were quotes.</p>
   <aside class="note tip">A member who opens a link to the gig in the meantime sees <b class="ui">Not confirmed yet</b>; the gig comes back to their calendar as soon as it is confirmed again.</aside>
 
   <h3 id="art-edit-duplicate-delete-quote" data-roles="admin">Edit, duplicate or delete a quote</h3>
   <p class="steps-title">Edit</p>
   <ol class="steps">
-    <li>Open the quote and tap <b class="ui">Edit quote</b> (or <b class="ui">EDIT QUOTE</b> on its calendar event).</li>
+    <li>Open the quote and tap <b class="ui">Edit quote</b> (or <b class="ui">Options</b> → <b class="ui">Edit quote</b> on its calendar event).</li>
     <li>Open the sections you need: <b class="ui">Client &amp; occasion</b>, <b class="ui">Date &amp; venue</b>, <b class="ui">Lineup &amp; extra sets</b>, <b class="ui">Pricing, logistics &amp; billing</b>, <b class="ui">Proposal options &amp; terms</b>.</li>
     <li>Tap <b class="ui">Save</b>, or <b class="ui">Save &amp; share</b> to send it right away.</li>
   </ol>
@@ -362,6 +362,8 @@
     <div data-role="member">No access: contracts hold the client and the gig price, so the entry is hidden and the database returns nothing to members.</div>
     <div data-role="deputy">No access.</div>
   </div>
+  <div class="devnote" data-devices="tablet">In landscape a rail on the left holds the search, the tabs <b class="ui">All</b>, <b class="ui">Contracts</b> and <b class="ui">Riders</b> with their counts, the three totals and <b class="ui">Create document</b> at its foot. The document you tap opens beside the list and its row is highlighted with a check. In portrait the tabs run across the top, the totals sit above the list and the document slides over the list from the right.</div>
+  <div class="devnote" data-devices="duoBook,duoLand">The list is the left page, with the search and <b class="ui">Create document</b> beside it. The document you tap opens on the right page.</div>
   <div class="devnote" data-devices="duoLaptop">In laptop posture the three totals sit on the top half.</div>
 
   <h3 id="art-create-a-contract" data-roles="admin">Create or edit a contract</h3>
@@ -380,7 +382,7 @@
   <p>To change a document, tap it and then <b class="ui">Edit</b>, or <b class="ui">⋯</b> &gt; <b class="ui">Edit</b>, and tap <b class="ui">Save changes</b>. A signed contract can no longer be edited.</p>
   <aside class="note tip">Payment terms go in <b class="ui">Notes &amp; terms</b>. The standard text says the deposit confirms the booking and the balance is due on the event date: change it to match what you agreed in the quote.</aside>
   <p>The contract PDF ends with two signature lines, <b class="ui">For {band}</b> and <b class="ui">For {client}</b>, to sign on paper or in the client's own tool. BandWith does not collect signatures: it records the signature date when you tap <b class="ui">Mark as signed</b>.</p>
-  <div class="devnote" data-devices="tablet">In landscape the form fills the right pane and <b class="ui">Create contract</b> sits at its bottom edge; the tab pill steps aside while you write.</div>
+  <div class="devnote" data-devices="tablet">The form opens in the detail pane, beside the list in landscape, and <b class="ui">Create contract</b> sits at its bottom edge.</div>
   <div class="devnote" data-devices="duoLaptop">In Laptop pose the header stays on the top half, the fields and <b class="ui">Create contract</b> on the bottom half. The field you type in stays in sight, above the keyboard or just above the fold.</div>
 
   <h3 id="art-send-a-contract" data-roles="admin">Send, export and sign off a contract</h3>
@@ -620,7 +622,7 @@
     <dt>Can a member change their own fee?</dt>
     <dd>No. Only admins change fees and payouts.</dd>
     <dt>Why can't I revert a rehearsal to a quote?</dt>
-    <dd>Rehearsals and personal gigs never were quotes, so they have no <b class="ui">REVERT TO QUOTE</b>.</dd>
+    <dd>Rehearsals and personal gigs never were quotes, so they have no <b class="ui">Revert to quote</b>.</dd>
     <dt>Can clients pay the deposit online?</dt>
     <dd>Through your own Stripe payment link, set in the pricing sheet on <b class="ui">Branding &amp; payment</b>: the client page and the PDF show it, and the money goes straight to you. When it arrives, tap <b class="ui">Deposit received</b> on the accepted quote.</dd>
     <dt>Members don't see Contracts. Is something wrong?</dt>

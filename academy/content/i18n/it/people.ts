@@ -51,7 +51,8 @@ const people: AreaText = {
           type: "devices",
           rows: [
             { devices: ["duoLaptop"], text: "I tre contatori stanno nella metà superiore; l’elenco delle persone nella metà inferiore." },
-            { devices: ["duoBook", "duoLand", "tablet"], text: "La pagina di una persona si apre accanto all’elenco invece di coprirlo." },
+            { devices: ["tablet"], text: "In orizzontale una colonna a sinistra contiene il titolo, la ricerca (**Nome, strumento…**), le schede **Tutti**, **Band**, **Sostituti** e **Admin** con i loro conteggi (**Tutti** e **Sostituti** solo per gli admin) e **Invita membro** in fondo. L’elenco sta accanto e la pagina di una persona si apre accanto all’elenco. In verticale le schede stanno in alto e la pagina della persona scorre sopra l’elenco da destra. La riga della persona aperta è evidenziata con un segno di spunta." },
+            { devices: ["duoBook", "duoLand"], text: "L’elenco è la pagina sinistra, con la ricerca, **Invita membro** accanto e le stesse schede. La pagina di una persona si apre sulla pagina destra." },
             { devices: ["android"], text: "Il gesto Indietro chiude prima la pagina della persona, poi Membri della band." },
           ],
         },
@@ -276,7 +277,7 @@ const people: AreaText = {
           rows: [
             { devices: ["phone", "duoClosed"], text: "Si apre a tutto schermo." },
             { devices: ["duoBook", "duoLand"], text: "Si apre sul secondo schermo, accanto all’elenco." },
-            { devices: ["tablet"], text: "Si apre nella colonna dei dettagli accanto all’elenco." },
+            { devices: ["tablet"], text: "In orizzontale si apre accanto all’elenco; in verticale scorre sopra l’elenco da destra." },
           ],
         },
       ],
@@ -651,12 +652,12 @@ const people: AreaText = {
           ],
         },
         { type: "p", text: "Il riquadro nel menu Profilo e account mostra il numero di oggetti e una riga di stato: “{count} in riparazione”, “{count} smarriti” o “Tutto in ordine”." },
-        { type: "shot", id: "people-gear", caption: "Attrezzatura e kit su un tablet: la striscia dei kit sopra l’elenco degli oggetti." },
+        { type: "shot", id: "people-gear", caption: "Attrezzatura e kit su un tablet." },
         {
           type: "devices",
           rows: [
-            { devices: ["tablet"], text: "La schermata si chiama **Attrezzatura e kit**. I kit sono una striscia di riquadri sopra gli oggetti, senza le schede Elementi/Kit." },
-            { devices: ["duoBook", "duoLand"], text: "Un kit si apre sul secondo schermo." },
+            { devices: ["tablet"], text: "La schermata si chiama **Attrezzatura e kit**. **Elementi** e **Kit** sono schede con i loro conteggi. In orizzontale una colonna a sinistra le contiene insieme alla ricerca, ai chip delle categorie, ai conteggi per stato e a un solo pulsante in fondo: **Aggiungi attrezzatura** (**Aggiungi la mia attrezzatura** per i membri), oppure **Nuovo kit** in **Kit**. Un kit, o il modulo per aggiungere o modificare un oggetto, si apre accanto all’elenco; in verticale scorre sopra l’elenco da destra." },
+            { devices: ["duoBook", "duoLand"], text: "L’elenco è la pagina sinistra, con la ricerca e il pulsante principale accanto, poi le schede **Elementi** e **Kit**. Un kit, o il modulo per aggiungere o modificare un oggetto, si apre sulla pagina destra." },
           ],
         },
       ],

@@ -38,10 +38,10 @@ const music: AreaText = {
           items: [
             "**Songs** und **Setlists** oben wechseln zwischen den beiden Listen. Jede zeigt, wie viele es gibt.",
             "Das Suchfeld filtert die Liste, auf der du gerade bist: **Songs, Künstler suchen…** findet Titel und Künstler, **Setlists suchen…** findet Namen von Setlists.",
-            "Die Karte **Band-Repertoire** zeigt die Zahl der **Songs** und **Setlists**, die **Gesamtdauer** aller Songs und die **Bereitschaft**: ein Punkt pro Song, gefärbt nach Status, darunter die Zahlen für **Bereit**, **Wird geübt** und **Vorschlag**.",
+            "Die Zeile unter dem Titel nennt die Zahlen: wie viele Songs und Setlists es gibt, wie viele Songs bereit sind und die Gesamtdauer aller Songs.",
             "Jede Songzeile zeigt Titel, Künstler und Tonart, die Dauer und das BPM. Ein Etikett **Vorschlag** oder **Wird geübt** erscheint, wenn der Song noch nicht bereit ist.",
             "Der runde Button **Abspielen** links in einer Zeile spielt die Aufnahme des Songs ab oder öffnet seinen Link. Er ist ausgegraut, wenn der Song beides nicht hat.",
-            "Tippe an eine andere Stelle einer Songzeile, um ihr Menü zu öffnen (siehe [[song-menu-actions]]).",
+            "Tippe an eine andere Stelle einer Songzeile, um die Seite des Songs zu öffnen (siehe [[song-menu-actions]]).",
             "Über den Songs sehen Admins **Vorschläge der Mitglieder**, wenn etwas auf Prüfung wartet; Mitglieder sehen immer **Meine Vorschläge** (siehe [[review-song-suggestions]] und [[suggest-a-change-to-a-song]]).",
           ],
         },
@@ -57,19 +57,20 @@ const music: AreaText = {
         {
           type: "roles",
           rows: [
-            { role: "admin", text: "Sieht in der Songliste oben rechts **Songliste importieren** und **Song hinzufügen** und in der Setlist-Liste **Neue Setlist**. Kann jeden Song bearbeiten, seinen Status ändern und ihn löschen." },
-            { role: "member", text: "Liest jeden Song und jede Setlist. Der +-Button oben rechts ist in der Songliste **Song vorschlagen**; in der Setlist-Liste gibt es keinen Button." },
+            { role: "admin", text: "Sieht unten in der Songliste **Song hinzufügen** und unten in der Setlist-Liste **Neue Setlist**. **Optionen** (•••) oben enthält **Songliste importieren**. Kann jeden Song bearbeiten, seinen Status ändern und ihn löschen." },
+            { role: "member", text: "Liest jeden Song und jede Setlist. Der Button unten in der Songliste ist **Song vorschlagen**; in der Setlist-Liste gibt es keinen Button." },
             { role: "deputy", text: "Eine Vertretung ist kein Bandmitglied und hat kein Repertoire. Vertretungen sehen nur die Gigs, für die sie angefragt wurden (siehe [[deputy-gigs]])." },
           ],
         },
         {
           type: "devices",
           rows: [
-            { devices: ["tablet", "duoBook", "duoLand"], text: "Das Repertoire ist die Listenspalte. Eine Setlist, ein Songformular oder die Vorschläge öffnen sich daneben im zweiten Bereich." },
+            { devices: ["tablet"], text: "Im Querformat enthält eine Spalte links den Titel, die Zahlenzeile, die Suche, die Tabs **Songs** und **Setlists** mit ihren Zahlen, die Statusfilter (**Alle**, **Bereit**, **Wird geübt**, **Vorschlag**), die Zeile mit den Vorschlägen, die Zahlen **Bereit**, **Wird geübt** und **Gesamtdauer** und ganz unten **Song hinzufügen**. Songs sind flache Zeilen mit Interpret · Tonart · BPM und einem Statuspunkt. Der offene Song oder die offene Setlist steht neben der Liste, und die Zeile ist mit einem Häkchen markiert. Im Hochformat liegen die Tabs oben, die Songs sind eine Tabelle mit den Spalten **Tonart**, **Tempo** und **Status**, und der offene Song oder die offene Setlist schiebt sich von rechts über die Liste." },
+            { devices: ["duoBook", "duoLand"], text: "Das Repertoire ist die linke Seite: die Kopfzeile, die Suche mit **Song hinzufügen** daneben, die Tabs, die Filter und die Liste. Songzeilen zeigen Interpret · Tonart · BPM in einer Zeile. Die rechte Seite zeigt den offenen Song oder die offene Setlist; solange nichts offen ist, steht dort „Tippe auf einen Song, um ihn abzuspielen, den Text zu öffnen oder ihn zu bearbeiten.“" },
             { devices: ["duoLaptop"], text: "Die Karte **Band-Repertoire** wandert in die obere Hälfte (das Display), die Listen bleiben in der unteren Hälfte." },
           ],
         },
-        { type: "shot", id: "music-repertoire", caption: "Das Repertoire mit der Karte Band-Repertoire und der Songliste." },
+        { type: "shot", id: "music-repertoire", caption: "Das Repertoire in der Songliste." },
       ],
     },
     {
@@ -84,7 +85,7 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "Tippe im Repertoire bei **Songs** auf **Song hinzufügen** (den +-Button oben rechts). Ist die Bibliothek leer, kannst du auch auf **Ersten Song hinzufügen** tippen.",
+            "Tippe im Repertoire bei **Songs** auf **Song hinzufügen**. Ist die Bibliothek leer, kannst du auch auf **Ersten Song hinzufügen** tippen.",
             "Gib in Schritt 1, **Song**, den **Songtitel \\*** ein. Füge den **Originalinterpret** hinzu, wenn du ihn kennst. Um gleich Akkorde oder Songtext mitzubringen, tippe auf **Akkorde und Songtexte importieren** (siehe [[import-chords-and-lyrics]]).",
             "Tippe auf **Weiter**. Fülle in Schritt 2, **Details · optional**, nach Belieben **Dauer**, **BPM**, **Tonart** und **Genre** aus.",
             "Tippe auf **Weiter**. Füge in Schritt 3, **Dateien & Links · optional**, eine Aufnahme, ein Chart, Links, Notizen oder einen Songtext hinzu.",
@@ -175,36 +176,67 @@ const music: AreaText = {
     },
     {
       id: "song-menu-actions",
-      title: "Song-Menü: alle Aktionen",
-      summary: "Was jeder Eintrag im Menü eines Songs macht und wer ihn sieht.",
+      title: "Die Song-Seite: alle Aktionen",
+      summary: "Was die Seite eines Songs zeigt, was jeder Eintrag unter Optionen macht und wer ihn sieht.",
       roles: ["admin", "member"],
       kind: "reference",
-      keywords: ["Song-Aktionen", "Song-Optionen", "Menü", "Ultimate Guitar", "als bereit markieren"],
+      keywords: ["Song-Seite", "Song-Aktionen", "Song-Optionen", "Optionen", "üben", "Ultimate Guitar", "als bereit markieren"],
       related: ["read-a-song", "edit-or-delete-a-song", "play-a-song-recording", "chord-editor"],
       body: [
-        { type: "p", text: "Tippe im Repertoire auf eine Songzeile, um ihr Menü zu öffnen. Einträge erscheinen nur, wenn sie für diesen Song gelten." },
+        { type: "p", text: "Tippe im Repertoire auf einen Song, um seine Seite zu öffnen. Die Seite hält den Song an einem Ort zusammen: Text und Akkorde, Noten, Audio und Notizen." },
+        {
+          type: "list",
+          title: "Oben",
+          items: [
+            "**Zurück** führt zur Liste. Die Zeile über dem Titel nennt den Interpreten und in wie vielen Setlists der Song steht, zum Beispiel „In 3 Setlists“.",
+            "Unter dem Titel zeigen Chips Tonart, BPM, Taktart, Dauer und Status: **Bereit** (mit Häkchen), **Wird geübt** oder **Vorschlag**. Ein Chip erscheint nur, wenn der Song diese Angabe hat.",
+          ],
+        },
+        {
+          type: "table",
+          head: ["Tab", "Was er zeigt", "Wann"],
+          rows: [
+            ["**Text & Akkorde**", "Der Text des Songs. Die erste Zeile der Band-Notizen steht oben als Karte: Tippe darauf, um zu **Band-Notizen** zu springen. Wechsle zwischen **Songtext** und **Text & Akkorde**; bei den Akkorden transponieren − und + neben der Tonart, was du siehst.", "Immer. Er heißt **Songtext**, wenn der Song keine Akkorde hat"],
+            ["**Noten**", "Das Akkordchart. **Chart öffnen** öffnet das hochgeladene Chart oder den Noten-Link.", "Wenn der Song ein Akkordchart oder ein hochgeladenes Chart hat"],
+            ["**Audio**", "**Aufnahme abspielen** spielt sie im Mini-Player ab, und sie läuft weiter, während du den Text liest; **Pause** hält sie an. Gibt es nur einen Link, heißt der Button **In Spotify öffnen** oder **In YouTube öffnen** und öffnet außerhalb der App.", "Wenn der Song eine Aufnahme oder einen Spotify- oder YouTube-Link hat"],
+            ["**Band-Notizen**", "Was bei Proben notiert wurde und die Notizen der Band zum Song, oder „Noch keine Band-Notizen zu diesem Song.“", "Immer"],
+            ["**Meine Notizen**", "Deine eigenen Notizen und Dateien zum Song. Nur du siehst sie (siehe [[my-notes-and-files]]).", "Immer"],
+          ],
+        },
+        {
+          type: "list",
+          title: "Unten",
+          items: [
+            "**Üben** öffnet den Song im Vollbild im Song-Reader (siehe [[read-a-song]]). Hat der Song eine Aufnahme, startet sie. Die Zeile darunter sagt **Vollbild**, mit dem BPM, wenn der Song eines hat.",
+            "**Optionen** (•••) öffnet die Aktionen des Songs. Einträge erscheinen nur, wenn sie für diesen Song gelten.",
+          ],
+        },
         {
           type: "table",
           head: ["Eintrag", "Was er macht", "Wer"],
           rows: [
-            ["**Abspielen**", "Spielt die Aufnahme im Mini-Player ab oder öffnet den Spotify- oder YouTube-Link.", "Alle, wenn der Song eine Aufnahme oder einen Link hat"],
-            ["**Songtext**", "Öffnet den Song-Reader beim Songtext.", "Alle, wenn der Song einen Songtext hat"],
-            ["**Akkordchart**", "Öffnet den Song-Reader beim Akkordchart.", "Alle, wenn der Song ein iReal-Chart hat"],
-            ["**Chart öffnen**", "Öffnet das hochgeladene Chart oder den Noten-Link.", "Alle, wenn der Song eins hat"],
-            ["**In Ultimate Guitar öffnen**", "Öffnet eine Suche nach dem Song auf Ultimate Guitar, außerhalb der App.", "Alle"],
-            ["**Akkorde bearbeiten**", "Öffnet den Akkord-Editor.", "Admins, wenn der Song einen Songtext hat"],
             ["**Ändern**", "Öffnet das Songformular.", "Admins"],
             ["**Änderung vorschlagen**", "Schickt dem Admin eine Korrektur oder eine Notiz.", "Mitglieder"],
+            ["**Akkorde bearbeiten**", "Öffnet den Akkord-Editor.", "Admins, wenn der Song einen Songtext hat"],
             ["**Als bereit markieren**", "Setzt den Status auf Bereit.", "Admins, wenn der Song nicht Bereit ist"],
             ["**Annehmen · üben**", "Nimmt einen vorgeschlagenen Song an und setzt ihn auf Wird geübt.", "Admins, bei einem Song mit Vorschlag"],
             ["**Wieder üben**", "Setzt einen bereiten Song zurück auf Wird geübt.", "Admins, bei einem bereiten Song"],
+            ["**In Ultimate Guitar öffnen**", "Öffnet eine Suche nach dem Song auf Ultimate Guitar, außerhalb der App.", "Alle"],
             ["**Löschen**", "Löscht den Song; **Rückgängig** holt ihn 10 Sekunden lang zurück.", "Admins"],
           ],
         },
         {
           type: "note",
           tone: "tip",
-          text: "Setzt du einen vorgeschlagenen Song über dieses Menü auf Wird geübt oder Bereit, nimmst du den Vorschlag des Mitglieds an; löschst du ihn, lehnst du ihn ab. In beiden Fällen wird das Mitglied, das ihn vorgeschlagen hat, informiert.",
+          text: "Setzt du einen vorgeschlagenen Song über **Optionen** auf Wird geübt oder Bereit, nimmst du den Vorschlag des Mitglieds an; löschst du ihn, lehnst du ihn ab. In beiden Fällen wird das Mitglied, das ihn vorgeschlagen hat, informiert.",
+        },
+        {
+          type: "devices",
+          rows: [
+            { devices: ["phone", "duoClosed"], text: "Die Seite füllt den Bildschirm. Der runde Button **Abspielen** in der Songzeile spielt den Song weiterhin ab, ohne die Seite zu öffnen." },
+            { devices: ["tablet"], text: "Im Querformat öffnet sich die Seite neben der Liste, und die Zeile des Songs ist mit einem Häkchen markiert. Im Hochformat schiebt sie sich von rechts über die Liste." },
+            { devices: ["duoBook", "duoLand"], text: "Die Seite öffnet sich auf der rechten Seite neben der Liste, und die Zeile des Songs ist mit einem Häkchen markiert. **Zurück** ist der Pfeil in der Leiste." },
+          ],
         },
       ],
     },
@@ -221,7 +253,7 @@ const music: AreaText = {
           type: "steps",
           title: "Einen Song bearbeiten",
           items: [
-            "Tippe im Repertoire auf die Songzeile und dann auf **Ändern**.",
+            "Tippe im Repertoire auf den Song, dann auf **Optionen** (•••) und **Ändern**.",
             "Ändere, was du brauchst, in einem der drei Schritte. Tippe auf **Jetzt speichern**, um aus Schritt 1 oder 2 zu speichern, oder auf **Weiter** und dann in Schritt 3 auf **Song speichern**.",
           ],
         },
@@ -233,7 +265,7 @@ const music: AreaText = {
           type: "steps",
           title: "Den Status eines Songs ändern",
           items: [
-            "Tippe auf die Songzeile.",
+            "Tippe auf den Song und dann auf **Optionen** (•••).",
             "Tippe auf **Als bereit markieren**, **Annehmen · üben** oder **Wieder üben**. Das Etikett in der Zeile ändert sich sofort.",
           ],
         },
@@ -241,7 +273,7 @@ const music: AreaText = {
           type: "steps",
           title: "Einen Song löschen",
           items: [
-            "Tippe auf die Songzeile und dann auf **Löschen**.",
+            "Tippe auf den Song, dann auf **Optionen** (•••) und **Löschen**.",
             "Der Song verschwindet aus der Liste, unten erscheint **„…“ gelöscht** mit **Rückgängig** und einem 10-Sekunden-Countdown.",
             "Tippe auf **Rückgängig**, um ihn zurückzuholen. Nach den 10 Sekunden, oder wenn du den Bildschirm verlässt, wird er gelöscht.",
           ],
@@ -315,7 +347,7 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "Tippe im Repertoire auf die Songzeile und dann auf **Songtext** oder **Akkordchart**. Im Mini-Player tippst du auf **Songtext**.",
+            "Tippe im Repertoire auf den Song: Seine Seite zeigt den Songtext. Tippe auf **Üben**, um ihn im Vollbild im Song-Reader zu lesen. Im Mini-Player tippst du auf **Songtext**.",
             "Wechsle mit den Tabs unter dem Titel zwischen **Songtext**, **Text & Akkorde** und **Akkordchart**. Es erscheinen nur die Ansichten, die der Song hat.",
             "Tippe oben auf die Buttons − und + (**Kleinere Schrift**, **Größere Schrift**), um die Schriftgröße zu ändern.",
             "Um in einer anderen Tonart zu lesen, nutze − und + neben der Tonart unter den Tabs. Tippe auf die Tonart, um zum Original zurückzukehren.",
@@ -426,7 +458,7 @@ const music: AreaText = {
           type: "steps",
           title: "Für die ganze Band transponieren",
           items: [
-            "Öffne das Menü des Songs und tippe auf **Ändern**, dann auf **Weiter**, um zu **Details · optional** zu kommen.",
+            "Öffne die Seite des Songs, tippe auf **Optionen** (•••) und **Ändern**, dann auf **Weiter**, um zu **Details · optional** zu kommen.",
             "Tippe unter **Tonart** auf **Einen Halbton tiefer** (−) oder **Einen Halbton höher** (+). Die Zahl dazwischen zeigt, wie weit du verschoben hast.",
             "Tippe auf **Jetzt speichern**. Die Band wird informiert, dass sich Tonart und Akkorde geändert haben.",
           ],
@@ -459,7 +491,7 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "Tippe im Repertoire auf die Songzeile und dann auf **Akkorde bearbeiten**. Du kannst auch in der Kopfzeile des Song-Readers auf **Akkorde bearbeiten** tippen.",
+            "Tippe im Repertoire auf den Song, dann auf **Optionen** (•••) und **Akkorde bearbeiten**. Du kannst auch in der Kopfzeile des Song-Readers auf **Akkorde bearbeiten** tippen.",
             "Tippe auf ein Wort. Die Leiste unten zeigt **Akkord auf „…“** und die Akkorde, die der Song schon verwendet.",
             "Tippe auf einen Akkord, um ihn auf das Wort zu setzen, oder gib einen neuen in **Neuer Akkord, z. B. F#m7** ein und tippe auf **Hinzufügen**. Tippe auf **Kein Akkord**, um ihn zu entfernen. Tippe auf **Fertig**, um die Leiste zu schließen.",
             "Um einen Akkord zu verschieben, zieh ihn auf ein anderes Wort.",
@@ -557,7 +589,7 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "Tippe im Repertoire auf die Songzeile und dann auf **Akkorde bearbeiten**.",
+            "Tippe im Repertoire auf den Song, dann auf **Optionen** (•••) und **Akkorde bearbeiten**.",
             "Tippe auf ein Wort in der Zeile, die du markieren willst. Die Leiste unten zeigt **Stimme** über den Akkorden.",
             "Lass **Ganze Zeile** gewählt, um die ganze Zeile zu markieren. Um nur einige Wörter zu markieren, tippe auf **Nur diese Wörter** und dann auf die anderen Wörter derselben Zeile.",
             "Tippe auf eine Stimme: **Hauptstimme**, **Zweite Stimme**, **Chor**, **Alle** oder **Gesprochen**. Die Wörter ändern sofort ihr Aussehen.",
@@ -797,7 +829,7 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "Tippe im Repertoire bei **Songs** auf **Songliste importieren** (den Upload-Button oben rechts). Ist die Bibliothek leer, kannst du auch auf **Liste importieren (CSV/TXT)** tippen.",
+            "Tippe im Repertoire bei **Songs** oben auf **Optionen** (•••) und dann auf **Songliste importieren**. Ist die Bibliothek leer, kannst du auch auf **Liste importieren (CSV/TXT)** tippen.",
             "Wähle eine .csv-, .tsv- oder .txt-Datei bis 2 MB.",
             "Lies die Zeile über der Liste: Sie sagt, wie viele Songs importiert wurden und wie viele schon in deiner Bibliothek waren.",
           ],
@@ -849,10 +881,10 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "Tippe im Repertoire in einer Songzeile auf den runden Button **Abspielen** oder tippe auf die Zeile und dann auf **Abspielen**.",
+            "Tippe im Repertoire in einer Songzeile auf den runden Button **Abspielen** oder tippe auf den Song und dann im Tab **Audio** auf **Aufnahme abspielen**.",
             "Eine Aufnahme (eine hochgeladene Datei, ein Google-Drive-Link oder ein beliebiger Audio-Link) läuft im Mini-Player. Nutze dort **Pause**, **Abspielen** und **Stopp** und **Songtext**, um den Song-Reader zu öffnen.",
             "Ein Spotify- oder YouTube-Link öffnet sich außerhalb der App.",
-            "Um das Chart zu sehen, tippe auf die Zeile und dann auf **Chart öffnen**.",
+            "Um das Chart zu sehen, tippe auf den Song und öffne den Tab **Noten**. **Chart öffnen** öffnet ein hochgeladenes Chart oder einen Noten-Link.",
           ],
         },
         {
@@ -930,7 +962,7 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "Tippe im Repertoire bei **Songs** auf **Song vorschlagen** (den +-Button oben rechts).",
+            "Tippe im Repertoire bei **Songs** auf **Song vorschlagen**.",
             "Füll das Formular wie bei jedem Song aus: **Songtitel \\*** ist das einzige Pflichtfeld. Du kannst Akkorde und Songtext importieren und eine Aufnahme oder ein Chart anhängen.",
             "Tippe auf **Jetzt vorschlagen**, um ihn gleich zu senden, oder geh die Schritte durch und tippe im letzten auf **Song vorschlagen**.",
           ],
@@ -962,7 +994,7 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "Tippe im Repertoire auf die Songzeile und dann auf **Änderung vorschlagen**.",
+            "Tippe im Repertoire auf den Song, dann auf **Optionen** (•••) und **Änderung vorschlagen**.",
             "Wähle **Text oder Akkorde** oder **Notiz für die Band**.",
             "Bei Text oder Akkorden änderst du den Text in **Text mit Akkorden**. Akkorde stehen in Klammern vor dem Wort: [Am]Wort. Die Zeile unter dem Feld sagt, was du geändert hast, zum Beispiel „Akkorde in 2 Zeilen geändert“.",
             "Füge eine **Nachricht an den Admin (optional)** hinzu, wenn das hilft.",
@@ -1079,7 +1111,7 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "Tippe im Repertoire auf **Setlists** und dann auf **Neue Setlist** (den +-Button oben rechts). Gibt es noch keine Setlists, kannst du auch auf **Erste Setlist erstellen** tippen.",
+            "Tippe im Repertoire auf **Setlists** und dann auf **Neue Setlist**. Gibt es noch keine Setlists, kannst du auch auf **Erste Setlist erstellen** tippen.",
             "Gib einen **Name der Setlist \\*** ein, zum Beispiel Jazzabend 1. Set, und tippe auf **Setlist erstellen**.",
             "Tippe in der Liste auf die neue Setlist, um sie zu öffnen.",
             "Tippe auf **Songs hinzufügen…**. Such mit **Bibliothek durchsuchen…** oder tippe auf einen Genre-Chip zum Filtern. Tippe auf einen Song, um ihn hinzuzufügen; tippe noch einmal, um ihn wieder herauszunehmen. Songs in der Setlist sind hervorgehoben.",
@@ -1589,7 +1621,7 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "Öffne das Menü des Songs und tippe auf **Ändern**, dann auf **Weiter**, bis **Details · optional** erscheint.",
+            "Öffne die Seite des Songs, tippe auf **Optionen** (•••) und **Ändern**, dann auf **Weiter**, um zu **Details · optional** zu kommen.",
             "Wähle unter **BPM** und **Tonart** die **Taktart**: 4/4, 3/4, 2/4, 5/4, 6/8, 9/8, 12/8, 5/8 oder 7/8.",
             "Wähle unter **Einzählen** **1 Takt** oder **2 Takte**. Zwei Takte passen zu langsamen Songs: Der erste Takt zählt im halben Tempo.",
             "Die Zeile darunter sagt, wo die Band einsetzt. **Beginnt auf Schlag 1** ist der erste Schlag des Takts. Beginnt der Song früher, tippe auf − (**Einen Schlag früher**): Im 4/4 ist **Beginnt auf Schlag 4** ein Schlag vor dem Takt. Tippe auf + (**Einen Schlag später**), um zurückzugehen.",

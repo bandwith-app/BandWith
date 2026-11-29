@@ -9,7 +9,7 @@
     <tbody>
       <tr><td>iPhone / telefono Android, verticale</td><td>Una schermata alla volta, barra delle schede in basso</td><td>Il layout di riferimento. Face ID / impronta, blocco app, notifiche push e sincronizzazione Bluetooth di Live funzionano tutti.</td></tr>
       <tr><td>Telefono in orizzontale</td><td>Resta il layout del telefono (un telefono di lato non viene mai trattato come tablet)</td><td>La barra delle schede si nasconde mentre la tastiera è aperta.</td></tr>
-      <tr><td>iPad, tablet Android, browser desktop</td><td>Layout largo: colonna elenco (320–420 px) con il dettaglio accanto, in orizzontale o in verticale da 960 px</td><td>Barra delle schede a «pillola» flottante con etichette, finestre centrate, <b class="ui">Create</b> come popover, composer a schermata unica per nuovi gig, prove e preventivi.</td></tr>
+      <tr><td>iPad, tablet Android, browser desktop</td><td>Layout largo: colonna elenco (320–420 px) con il dettaglio accanto, in orizzontale o in verticale da 960 px</td><td>Navigazione ancorata con etichette (barra a sinistra in orizzontale, in basso in verticale), finestre centrate, <b class="ui">Create</b> come popover, composer a schermata unica per nuovi gig, prove e preventivi.</td></tr>
       <tr><td>iPhone Duo chiuso (schermo esterno)</td><td>Una pagina, con la barra laterale (rail) nella colonna di sistema</td><td>Indietro, Cerca e il profilo stanno nel rail.</td></tr>
       <tr><td>iPhone Duo aperto a libro (Book)</td><td>Due pagine: elenchi a sinistra, dettagli a destra</td><td>Le procedure guidate mostrano un'anteprima dal vivo sulla pagina sinistra.</td></tr>
       <tr><td>iPhone Duo in postura Laptop</td><td>Metà superiore (Display) per leggere, metà inferiore (Deck) per toccare</td><td>Layout speciali: Band desk, Planner, Find a date, Floor wedge, Quote desk. Disattivabile in <b class="ui">Settings › iPhone Duo</b>.</td></tr>
@@ -67,9 +67,9 @@
   <p>Ogni finestra larga almeno 744 px e alta almeno 600 px riceve il layout largo: iPad (anche iPad mini in verticale), tablet Android e browser desktop.</p>
   <ul>
     <li><b>Elenco e dettaglio.</b> In orizzontale (o in verticale sugli iPad grandi, da 960 px) gli elenchi stanno in una colonna a sinistra (320–420 px) e l'elemento aperto riempie il resto. La selezione resta evidenziata nell'elenco. L'evento aperto da Home, dalla ricerca o dal calendario si apre accanto all'elenco e resta contornato nei risultati.</li>
-    <li><b>Navigazione.</b> La barra delle schede è una «pillola» flottante con icone ed etichette, sopra entrambi i pannelli; la scheda attiva è piena. <b class="ui">Create</b> si apre come popover sopra il pulsante.</li>
+    <li><b>Navigazione.</b> Le schede sono ancorate, con icone ed etichette: una barra lungo il bordo sinistro in orizzontale, una barra in basso in verticale. Nulla finisce sotto. <b class="ui">Create</b> si apre come popover sopra il suo pulsante in verticale, accanto alla barra in orizzontale.</li>
     <li><b>Fogli.</b> Si aprono come schede centrate, senza maniglia. Accesso, onboarding e schermata di blocco restano in una colonna leggibile al centro, senza allargarsi su tutta la finestra.</li>
-    <li><b>Hub.</b> Il menu, l'inbox delle notifiche e gli altri hub occupano tutta la finestra finché non si apre qualcosa; poi diventano la colonna elenco con la pagina aperta accanto.</li>
+    <li><b>Hub.</b> Il menu, l'inbox delle notifiche e gli altri hub occupano tutta la finestra finché non si apre qualcosa; poi diventano la colonna elenco con la pagina aperta accanto. <b class="ui">Band members</b>, <b class="ui">Contracts &amp; docs</b> e <b class="ui">Gear &amp; kits</b> hanno lo stesso layout. In orizzontale: una colonna a sinistra con il titolo, la ricerca, le schede con i loro conteggi e un solo pulsante principale in fondo, poi l'elenco, poi l'elemento aperto. In verticale: le schede stanno in alto, l'elenco occupa tutta la larghezza e l'elemento aperto scorre sopra da destra, con l'elenco attenuato dietro.</li>
     <li><b>Home.</b> Il secondo pannello mostra il prossimo evento accanto a Home (non una bozza né un preventivo), una volta per visita; se lo si chiude, resta chiuso finché non si esce da Home e si torna. Finché non c'è un evento, il pannello dice <b class="ui">Pick an event</b>.</li>
     <li><b>Composer a schermata unica.</b> Nuovo gig, nuova prova, sondaggio e nuovo preventivo si aprono come un'unica schermata: tutti i passi in schede numerate, con un'anteprima dal vivo accanto e un contatore delle schede pronte nell'intestazione, insieme al pulsante per salvare la bozza. Il salvataggio funziona esattamente come nella procedura a passi.
       <ul>
@@ -81,21 +81,21 @@
     </li>
     <li><b>Workspace del gig a schede.</b> I gig di band hanno le schede <b class="ui">OVERVIEW</b>, <b class="ui">SETLIST</b>, <b class="ui">RIDER &amp; STAGE</b> e, per gli admin, <b class="ui">MONEY</b>. Su una finestra larga l'overview è su due colonne; il rider è una bacheca dove si modifica anche la pianta del palco; la sezione GEAR KIT è nella scheda del rider; <b class="ui">MONEY</b> contiene compenso e pagamenti.</li>
     <li><b>Chat di evento.</b> In orizzontale tre colonne: elenco delle chat, conversazione e un pannello di contesto con gli orari (<b class="ui">Load in</b>, <b class="ui">Soundcheck</b>, <b class="ui">Show</b>, <b class="ui">Out</b>), luogo, stato, <b class="ui">In this chat · Lineup {count}/{total}</b>, chi è online e <b class="ui">Open gig</b>.</li>
-    <li><b>Repertorio.</b> Il Repertoire è la colonna elenco; scaletta, scheda del brano, lettore e suggerimenti si aprono nel secondo pannello.</li>
+    <li><b>Repertorio.</b> In orizzontale la barra laterale contiene la ricerca, <b class="ui">Songs</b> e <b class="ui">Setlists</b> con i conteggi, i filtri di stato (<b class="ui">All</b>, <b class="ui">Ready</b>, <b class="ui">Learning</b>, <b class="ui">Suggested</b>), i suggerimenti dei membri, i totali e <b class="ui">Add song</b> in fondo; la pagina di un brano o una scaletta si apre accanto all’elenco, con la riga evidenziata da una spunta. In verticale le schede sono in alto, i brani sono una tabella (tonalità, tempo, stato) e la pagina scorre sopra l’elenco.</li>
     <li><b>Live.</b> Si apre accanto all'elenco. <b class="ui">Hide sidebar</b> gli dà tutto lo schermo: orari e passaggi nel primo pannello, scaletta o brano nel secondo; <b class="ui">Show sidebar</b> riporta l'elenco. La scelta è ricordata sul dispositivo.</li>
-    <li><b>Membri e attrezzatura.</b> La pagina di una persona si apre nella colonna dettaglio; i sostituti sono su due colonne quando lo schermo è largo. L'inventario si chiama <b class="ui">Gear &amp; kits</b>: i kit sono una striscia di riquadri sopra gli oggetti, senza schede Items/Kits.</li>
-    <li><b>Contratti.</b> In orizzontale il modulo <b class="ui">Create contract</b> occupa l'intero pannello di dettaglio: la pillola di navigazione si sposta come per i composer e il pulsante per creare il contratto sta sul bordo inferiore del pannello.</li>
+    <li><b>Membri e attrezzatura.</b> In <b class="ui">Band members</b> le schede sono <b class="ui">Everyone</b>, <b class="ui">Band</b>, <b class="ui">Deputies</b> e <b class="ui">Admins</b>, e l'unico pulsante è <b class="ui">Invite member</b>; la pagina di una persona si apre accanto all'elenco, oppure vi scorre sopra in verticale. L'inventario si chiama <b class="ui">Gear &amp; kits</b>: <b class="ui">Items</b> e <b class="ui">Kits</b> sono schede, i chip delle categorie e i conteggi per stato stanno nella colonna a sinistra, e l'unico pulsante è <b class="ui">Add equipment</b> (<b class="ui">Add my gear</b> per i membri) oppure <b class="ui">New kit</b>. Un kit, o il modulo per aggiungere o modificare un oggetto, si apre accanto all'elenco.</li>
+    <li><b>Contratti.</b> Le schede sono <b class="ui">All</b>, <b class="ui">Contracts</b> e <b class="ui">Riders</b> con i loro conteggi, accanto ai tre totali e a <b class="ui">Create document</b>. Il documento toccato si apre accanto all'elenco e la sua riga è evidenziata con un segno di spunta. Il modulo <b class="ui">Create contract</b> si apre nel pannello di dettaglio e il pulsante per creare il contratto sta sul bordo inferiore del pannello.</li>
     <li><b>Tastiera.</b> Con una tastiera fisica, Esc chiude il livello in cima (Esc digitato in un campo resta al campo).</li>
   </ul>
   <div class="gallery wide">
-    <figure class="shot" data-shot="basics-tablet-home" data-device="tablet"><figcaption>Layout largo: pillola di navigazione, colonna elenco e dettaglio dell'evento.</figcaption></figure>
+    <figure class="shot" data-shot="basics-tablet-home" data-device="tablet"><figcaption>Layout largo: navigazione, colonna elenco e dettaglio dell'evento.</figcaption></figure>
     <figure class="shot" data-shot="gig-workspace-admin" data-device="tablet"><figcaption>Workspace del gig su iPad, con le schede OVERVIEW / SETLIST / RIDER &amp; STAGE / MONEY.</figcaption></figure>
     <figure class="shot" data-shot="quote-wizard-review" data-device="tablet"><figcaption>Composer del preventivo: cinque schede e il Live PDF come lo vede il cliente.</figcaption></figure>
     <figure class="shot" data-shot="shot-rehearsal-wizard" data-device="tablet"><figcaption>Composer della prova con disponibilità della band sui prossimi 7 giorni.</figcaption></figure>
     <figure class="shot" data-shot="shot-poll-builder" data-device="tablet"><figcaption>Composer del sondaggio: settimana colorata per membri liberi e anteprima del voto.</figcaption></figure>
     <figure class="shot" data-shot="shot-event-chat" data-device="tablet"><figcaption>Chat di evento in tre colonne con il pannello di contesto del gig.</figcaption></figure>
     <figure class="shot" data-shot="music-stage" data-device="tablet"><figcaption>Live accanto all'elenco.</figcaption></figure>
-    <figure class="shot" data-shot="people-gear" data-device="tablet"><figcaption>Gear &amp; kits: i kit come riquadri sopra gli oggetti.</figcaption></figure>
+    <figure class="shot" data-shot="people-gear" data-device="tablet"><figcaption>Gear &amp; kits su un tablet.</figcaption></figure>
   </div>
 
   <h2>Web (browser)</h2>
@@ -124,7 +124,7 @@
   <p>Dall'alto in basso il rail contiene:</p>
   <ol class="steps">
     <li>Le schede <b class="ui">Home</b>, <b class="ui">Calendar</b>, <b class="ui">Create</b> e <b class="ui">Chat</b>; si nascondono mentre è aperta una pagina a tutto schermo.</li>
-    <li>Indietro, poi le azioni proprie della schermata corrente (la chiusura di una procedura come <b class="ui">Close gig wizard</b>, <b class="ui">New chat</b>, <b class="ui">Open Live</b>, <b class="ui">More options</b>), poi Cerca.</li>
+    <li>Indietro, poi le azioni proprie della schermata corrente (la chiusura di una procedura come <b class="ui">Close gig wizard</b>, <b class="ui">New chat</b>, <b class="ui">Open Live</b>, <b class="ui">Options</b>), poi Cerca.</li>
     <li>Il profilo, che apre il menu sopra qualsiasi schermata (<b class="ui">Open profile</b>). Al posto della scheda Settings del telefono.</li>
   </ol>
   <p>Cerca apre un campo accanto al rail; con la tastiera aperta il campo sta appena sopra. Con il dispositivo aperto la ricerca resta sulla pagina sinistra e l'evento scelto si apre sulla destra. Il rail segue la colonna di sistema: a destra normalmente, a sinistra quando l'app gira in una finestra Split View sul lato sinistro. Nel giorno del gig, <b class="ui">Open Live</b> è l'azione principale del rail; in Live <b class="ui">Hide sidebar</b> nasconde il rail.</p>
@@ -149,7 +149,8 @@
     <li><b>Workspace del gig:</b> il gig si apre a destra; un foglio come <b class="ui">Fee &amp; payouts</b> si apre a destra mentre il gig passa a sinistra.</li>
     <li><b>Analytics:</b> <b class="ui">Revenue by event type</b> e <b class="ui">Payouts due</b> passano sul secondo schermo, intitolato <b class="ui">Where it comes from</b>.</li>
     <li><b>Chat:</b> elenco e conversazione affiancati; nelle chat di evento il pannello di contesto con orari, luogo, lineup e <b class="ui">Open gig</b>.</li>
-    <li><b>Repertorio, scalette, brani, suggerimenti:</b> nel secondo pannello accanto all'elenco. <b>Membri, kit:</b> sul secondo schermo accanto all'elenco.</li>
+    <li><b>Repertorio, scalette, brani, suggerimenti:</b> nel secondo pannello accanto all'elenco.</li>
+    <li><b>Band members, Contracts &amp; docs, Gear &amp; kits:</b> la pagina sinistra contiene l'intestazione, la ricerca con l'unico pulsante principale accanto, le schede, i filtri e l'elenco. La pagina destra mostra l'elemento aperto, oppure una breve didascalia finché non si apre nulla.</li>
     <li><b>Live:</b> accanto all'elenco; con <b class="ui">Hide sidebar</b> orari e passaggi sulla prima pagina e scaletta o brano sulla seconda, divisi esattamente sul bordo dei pannelli.</li>
   </ul>
   <div class="gallery wide">

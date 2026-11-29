@@ -636,7 +636,14 @@ const business: AreaText = {
             { role: "deputy", text: "Nessun accesso." },
           ],
         },
-        { type: "devices", rows: [{ devices: ["duoLaptop"], text: "In posizione laptop i tre totali stanno nella metà alta." }] },
+        {
+          type: "devices",
+          rows: [
+            { devices: ["tablet"], text: "In orizzontale una colonna a sinistra contiene la ricerca, le schede **Tutto**, **Contratti** e **Rider** con i loro conteggi, i tre totali e **Crea documento** in fondo. Il documento che tocchi si apre accanto all’elenco e la sua riga è evidenziata con un segno di spunta. In verticale le schede stanno in alto, i totali sopra l’elenco e il documento scorre sopra l’elenco da destra." },
+            { devices: ["duoBook", "duoLand"], text: "L’elenco è la pagina sinistra, con la ricerca e **Crea documento** accanto. Il documento che tocchi si apre sulla pagina destra." },
+            { devices: ["duoLaptop"], text: "In posizione laptop i tre totali stanno nella metà alta." },
+          ],
+        },
       ],
     },
     {
@@ -669,7 +676,7 @@ const business: AreaText = {
         {
           type: "devices",
           rows: [
-            { devices: ["tablet"], text: "In orizzontale il modulo occupa tutto il riquadro destro e **Crea contratto** sta sul suo bordo inferiore; la barra delle schede si fa da parte mentre scrivi." },
+            { devices: ["tablet"], text: "Il modulo si apre nel riquadro dei dettagli, accanto all’elenco in orizzontale, e **Crea contratto** sta sul suo bordo inferiore." },
             { devices: ["duoLaptop"], text: "In posizione laptop l’intestazione resta nella metà alta, i campi e **Crea contratto** nella metà bassa. Il campo in cui scrivi resta in vista, sopra la tastiera o appena sopra la piega." },
           ],
         },

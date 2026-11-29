@@ -38,10 +38,10 @@ const music: AreaText = {
           items: [
             "**Músicas** e **Setlists**, no alto, alternam entre as duas listas. Cada uma mostra quantos itens tem.",
             "O campo de busca filtra a lista em que você está: **Buscar músicas, artistas…** procura em títulos e artistas, **Buscar setlists…** procura nos nomes das setlists.",
-            "O cartão **Repertório da banda** mostra o número de **Músicas** e **Setlists**, a **Duração total** de todas as músicas e a **Preparação**: um ponto por música, colorido pelo status, com as contagens de **Pronta**, **Aprendendo** e **Sugerida** embaixo.",
+            "A linha abaixo do título traz os números: quantas músicas e setlists existem, quantas músicas estão prontas e a duração total de todas as músicas.",
             "Cada linha de música mostra o título, o artista e o tom, a duração e o BPM. Uma etiqueta **Sugerida** ou **Aprendendo** aparece quando a música ainda não está pronta.",
             "O botão redondo **Tocar**, à esquerda da linha, toca a gravação da música ou abre o link dela. Ele fica cinza quando a música não tem nenhum dos dois.",
-            "Toque em qualquer outro ponto da linha para abrir o menu da música (veja [[song-menu-actions]]).",
+            "Toque em qualquer outro ponto da linha para abrir a página da música (veja [[song-menu-actions]]).",
             "Acima das músicas, os admins veem **Sugestões dos membros** quando há algo para revisar; os membros sempre veem **Minhas sugestões** (veja [[review-song-suggestions]] e [[suggest-a-change-to-a-song]]).",
           ],
         },
@@ -57,19 +57,20 @@ const music: AreaText = {
         {
           type: "roles",
           rows: [
-            { role: "admin", text: "Vê **Importar lista de músicas** e **Adicionar música** no canto superior direito da lista de músicas, e **Nova setlist** na lista de setlists. Pode editar, mudar o status e excluir todas as músicas." },
-            { role: "member", text: "Lê todas as músicas e setlists. O botão + no canto superior direito é **Sugerir uma música** na lista de músicas; na lista de setlists não há botão." },
+            { role: "admin", text: "Vê **Adicionar música** no pé da lista de músicas e **Nova setlist** no pé da lista de setlists. **Opções** (•••), no alto, tem **Importar lista de músicas**. Pode editar, mudar o status e excluir todas as músicas." },
+            { role: "member", text: "Lê todas as músicas e setlists. O botão no pé da lista de músicas é **Sugerir uma música**; na lista de setlists não há botão." },
             { role: "deputy", text: "Um substituto não é membro da banda e não tem Repertório. Os substitutos só veem os shows para os quais foram chamados (veja [[deputy-gigs]])." },
           ],
         },
         {
           type: "devices",
           rows: [
-            { devices: ["tablet", "duoBook", "duoLand"], text: "O Repertório é a coluna da lista. Uma setlist, o formulário de música ou as sugestões abrem ao lado, no segundo painel." },
+            { devices: ["tablet"], text: "Deitado, uma coluna à esquerda traz o título, a linha de números, a busca, as abas **Músicas** e **Setlists** com suas contagens, os filtros por status (**Tudo**, **Pronta**, **Aprendendo**, **Sugerida**), a linha das sugestões, os números **Pronta**, **Aprendendo** e **Duração total** e, no pé, **Adicionar música**. As músicas são linhas simples com artista · tom · BPM e um ponto de status. A música ou a setlist aberta aparece ao lado da lista, e a linha dela fica marcada com um visto. Em pé, as abas ficam no alto, as músicas viram uma tabela com as colunas **Tom**, **Andamento** e **Status**, e a música ou a setlist aberta desliza sobre a lista a partir da direita." },
+            { devices: ["duoBook", "duoLand"], text: "O Repertório é a página da esquerda: o cabeçalho, a busca com **Adicionar música** ao lado, as abas, os filtros e a lista. As linhas de música mostram artista · tom · BPM numa linha só. A página da direita mostra a música ou a setlist aberta; até você abrir uma, ela diz “Toque em uma música para ouvi-la, abrir a letra ou editá-la.”" },
             { devices: ["duoLaptop"], text: "O cartão **Repertório da banda** vai para a metade de cima (o Display), e as listas ficam na metade de baixo." },
           ],
         },
-        { type: "shot", id: "music-repertoire", caption: "O Repertório com o cartão Repertório da banda e a lista de músicas." },
+        { type: "shot", id: "music-repertoire", caption: "O Repertório na lista de músicas." },
       ],
     },
     {
@@ -84,7 +85,7 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "No Repertório, em **Músicas**, toque em **Adicionar música** (o botão + no canto superior direito). Com a biblioteca vazia, você também pode tocar em **Adicionar 1ª música**.",
+            "No Repertório, em **Músicas**, toque em **Adicionar música**. Com a biblioteca vazia, você também pode tocar em **Adicionar 1ª música**.",
             "Na etapa 1, **Música**, digite o **Título da música \\***. Adicione o **Artista original** se souber. Para trazer acordes ou letra agora, toque em **Importar acordes e letras** (veja [[import-chords-and-lyrics]]).",
             "Toque em **Próximo**. Na etapa 2, **Detalhes · opcional**, preencha **Duração**, **BPM**, **Tom** e **Gênero** se quiser.",
             "Toque em **Próximo**. Na etapa 3, **Arquivos e links · opcional**, adicione uma gravação, uma cifra, links, notas ou a letra.",
@@ -175,36 +176,67 @@ const music: AreaText = {
     },
     {
       id: "song-menu-actions",
-      title: "Menu da música: todas as ações",
-      summary: "O que faz cada item do menu de uma música, e quem o vê.",
+      title: "A página da música: todas as ações",
+      summary: "O que a página de uma música mostra, o que faz cada item de Opções e quem o vê.",
       roles: ["admin", "member"],
       kind: "reference",
-      keywords: ["ações da música", "opções da música", "menu", "ultimate guitar", "marcar como pronta"],
+      keywords: ["página da música", "ações da música", "opções da música", "opções", "praticar", "ultimate guitar", "marcar como pronta"],
       related: ["read-a-song", "edit-or-delete-a-song", "play-a-song-recording", "chord-editor"],
       body: [
-        { type: "p", text: "Toque numa linha de música no Repertório para abrir o menu dela. Os itens só aparecem quando se aplicam àquela música." },
+        { type: "p", text: "Toque em uma música no Repertório para abrir a página dela. A página reúne a música num só lugar: letra e acordes, partitura, áudio e notas." },
+        {
+          type: "list",
+          title: "No alto",
+          items: [
+            "**Voltar** retorna à lista. A linha acima do título traz o artista e em quantas setlists a música está, por exemplo “Em 3 setlists”.",
+            "Abaixo do título, etiquetas mostram o tom, o BPM, o compasso, a duração e o status: **Pronta** (com um visto), **Aprendendo** ou **Sugerida**. Uma etiqueta só aparece quando a música tem aquele dado.",
+          ],
+        },
+        {
+          type: "table",
+          head: ["Aba", "O que mostra", "Quando"],
+          rows: [
+            ["**Letra e acordes**", "A letra da música. A primeira linha das notas para a banda fica no alto como um cartão: toque nele para ir a **Notas para a banda**. Alterne entre **Letra** e **Letra e acordes**; nos acordes, − e + ao lado do tom transpõem o que você vê.", "Sempre. Chama-se **Letra** quando a música não tem acordes"],
+            ["**Partitura**", "A grade de acordes. **Abrir cifra** abre a cifra enviada ou o link da partitura.", "Quando a música tem uma grade de acordes ou uma cifra enviada"],
+            ["**Áudio**", "**Ouvir a gravação** toca no mini player, e continua tocando enquanto você lê a letra; **Pausar** interrompe. Só com um link, o botão é **Abrir no Spotify** ou **Abrir no YouTube** e abre fora do app.", "Quando a música tem uma gravação ou um link do Spotify ou do YouTube"],
+            ["**Notas para a banda**", "O que foi anotado nos ensaios e as notas da banda sobre a música, ou “Ainda não há notas da banda nesta música.”", "Sempre"],
+            ["**Minhas notas**", "Suas notas e seus arquivos sobre a música. Só você os vê (veja [[my-notes-and-files]]).", "Sempre"],
+          ],
+        },
+        {
+          type: "list",
+          title: "Embaixo",
+          items: [
+            "**Praticar** abre a música em tela cheia no leitor da música (veja [[read-a-song]]). Se a música tem uma gravação, ela começa a tocar. A linha abaixo diz **Tela cheia**, com o BPM quando a música tem um.",
+            "**Opções** (•••) abre as ações da música. Os itens só aparecem quando valem para aquela música.",
+          ],
+        },
         {
           type: "table",
           head: ["Item", "O que faz", "Quem"],
           rows: [
-            ["**Tocar**", "Toca a gravação no mini player ou abre o link do Spotify ou do YouTube.", "Todos, quando a música tem gravação ou link"],
-            ["**Letra**", "Abre o leitor da música na letra.", "Todos, quando a música tem letra"],
-            ["**Grade de acordes**", "Abre o leitor da música na grade de acordes.", "Todos, quando a música tem uma grade do iReal"],
-            ["**Abrir cifra**", "Abre a cifra enviada ou o link da partitura.", "Todos, quando a música tem uma"],
-            ["**Abrir no Ultimate Guitar**", "Abre uma busca da música no Ultimate Guitar, fora do app.", "Todos"],
-            ["**Editar acordes**", "Abre o editor de acordes.", "Admins, quando a música tem letra"],
             ["**Editar**", "Abre o formulário da música.", "Admins"],
             ["**Sugerir uma alteração**", "Envia uma correção ou uma nota ao admin.", "Membros"],
+            ["**Editar acordes**", "Abre o editor de acordes.", "Admins, quando a música tem letra"],
             ["**Marcar como pronta**", "Muda o status para Pronta.", "Admins, quando a música não está Pronta"],
             ["**Aprovar · aprendendo**", "Aprova uma música sugerida e a coloca em Aprendendo.", "Admins, numa música Sugerida"],
             ["**Voltar a aprendendo**", "Leva uma música Pronta de volta para Aprendendo.", "Admins, numa música Pronta"],
+            ["**Abrir no Ultimate Guitar**", "Abre uma busca da música no Ultimate Guitar, fora do app.", "Todos"],
             ["**Excluir**", "Exclui a música; **Desfazer** a traz de volta por 10 segundos.", "Admins"],
           ],
         },
         {
           type: "note",
           tone: "tip",
-          text: "Passar uma música sugerida para Aprendendo ou Pronta por este menu aceita a sugestão do membro, e excluí-la recusa a sugestão. Nos dois casos, o membro que sugeriu é avisado.",
+          text: "Passar uma música sugerida para Aprendendo ou Pronta por **Opções** aceita a sugestão do membro, e excluí-la recusa a sugestão. Nos dois casos, o membro que sugeriu é avisado.",
+        },
+        {
+          type: "devices",
+          rows: [
+            { devices: ["phone", "duoClosed"], text: "A página ocupa a tela toda. O botão redondo **Tocar** na linha continua tocando a música sem abrir a página." },
+            { devices: ["tablet"], text: "Deitado, a página abre ao lado da lista e a linha da música fica marcada com um visto. Em pé, ela desliza sobre a lista a partir da direita." },
+            { devices: ["duoBook", "duoLand"], text: "A página abre na página da direita, ao lado da lista, e a linha da música fica marcada com um visto. **Voltar** é a seta na barra lateral." },
+          ],
         },
       ],
     },
@@ -221,7 +253,7 @@ const music: AreaText = {
           type: "steps",
           title: "Editar uma música",
           items: [
-            "No Repertório, toque na linha da música e depois em **Editar**.",
+            "No Repertório, toque na música e depois em **Opções** (•••) e **Editar**.",
             "Mude o que precisar em qualquer uma das três etapas. Toque em **Salvar agora** para salvar na etapa 1 ou 2, ou em **Próximo** e depois em **Salvar música** na etapa 3.",
           ],
         },
@@ -233,7 +265,7 @@ const music: AreaText = {
           type: "steps",
           title: "Mudar o status de uma música",
           items: [
-            "Toque na linha da música.",
+            "Toque na música e depois em **Opções** (•••).",
             "Toque em **Marcar como pronta**, **Aprovar · aprendendo** ou **Voltar a aprendendo**. A etiqueta na linha muda na hora.",
           ],
         },
@@ -241,7 +273,7 @@ const music: AreaText = {
           type: "steps",
           title: "Excluir uma música",
           items: [
-            "Toque na linha da música e depois em **Excluir**.",
+            "Toque na música e depois em **Opções** (•••) e **Excluir**.",
             "A música sai da lista e embaixo aparece **Excluída “…”** com **Desfazer** e uma contagem de 10 segundos.",
             "Toque em **Desfazer** para trazê-la de volta. Passados os 10 segundos, ou ao sair da tela, ela é excluída.",
           ],
@@ -315,7 +347,7 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "No Repertório, toque na linha da música e em **Letra** ou **Grade de acordes**. No mini player, toque em **Letra**.",
+            "No Repertório, toque na música: a página dela mostra a letra. Toque em **Praticar** para ler em tela cheia no leitor da música. No mini player, toque em **Letra**.",
             "Alterne entre **Letra**, **Letra e acordes** e **Grade de acordes** com as abas embaixo do título. Só aparecem as visualizações que a música tem.",
             "Toque nos botões − e + (**Texto menor**, **Texto maior**) no alto para mudar o tamanho do texto.",
             "Para ler em outro tom, use − e + ao redor do tom, embaixo das abas. Toque no tom para voltar ao original.",
@@ -426,7 +458,7 @@ const music: AreaText = {
           type: "steps",
           title: "Transpor para a banda toda",
           items: [
-            "Abra o menu da música e toque em **Editar**, depois em **Próximo** para chegar a **Detalhes · opcional**.",
+            "Abra a página da música, toque em **Opções** (•••) e **Editar**, depois em **Próximo** para chegar a **Detalhes · opcional**.",
             "Em **Tom**, toque em **Descer um semitom** (−) ou **Subir um semitom** (+). O número entre eles mostra quanto você mudou.",
             "Toque em **Salvar agora**. A banda é avisada de que o tom e os acordes mudaram.",
           ],
@@ -459,7 +491,7 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "No Repertório, toque na linha da música e em **Editar acordes**. Você também pode tocar em **Editar acordes** no cabeçalho do leitor.",
+            "No Repertório, toque na música e depois em **Opções** (•••) e **Editar acordes**. Você também pode tocar em **Editar acordes** no cabeçalho do leitor.",
             "Toque numa palavra. A barra embaixo mostra **Acorde em “…”** e os acordes que a música já usa.",
             "Toque num acorde para colocá-lo na palavra, ou digite um novo em **Novo acorde, p. ex. F#m7** e toque em **Adicionar**. Toque em **Sem acorde** para removê-lo. Toque em **Pronto** para fechar a barra.",
             "Para mover um acorde, arraste-o para outra palavra.",
@@ -557,7 +589,7 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "No Repertório, toque na linha da música e em **Editar acordes**.",
+            "No Repertório, toque na música e depois em **Opções** (•••) e **Editar acordes**.",
             "Toque numa palavra da linha que você quer marcar. A barra embaixo mostra **Voz** acima dos acordes.",
             "Deixe **Linha inteira** para marcar a linha toda. Para marcar só algumas palavras, toque em **Só estas palavras** e depois nas outras palavras da mesma linha.",
             "Toque numa parte: **Voz principal**, **Segunda voz**, **Coro**, **Todos** ou **Falado**. As palavras ganham o visual dela na hora.",
@@ -797,7 +829,7 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "No Repertório, em **Músicas**, toque em **Importar lista de músicas** (o botão de envio no canto superior direito). Com a biblioteca vazia, você também pode tocar em **Importar lista (CSV/TXT)**.",
+            "No Repertório, em **Músicas**, toque em **Opções** (•••) no alto e depois em **Importar lista de músicas**. Com a biblioteca vazia, você também pode tocar em **Importar lista (CSV/TXT)**.",
             "Escolha um arquivo .csv, .tsv ou .txt de até 2 MB.",
             "Leia a linha acima da lista: ela diz quantas músicas foram importadas e quantas já estavam na sua biblioteca.",
           ],
@@ -849,10 +881,10 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "No Repertório, toque no botão redondo **Tocar** numa linha de música, ou toque na linha e em **Tocar**.",
+            "No Repertório, toque no botão redondo **Tocar** numa linha de música, ou toque na música e em **Ouvir a gravação** na aba **Áudio**.",
             "Uma gravação (um arquivo enviado, um link do Google Drive ou qualquer link de áudio) toca no mini player. Use **Pausar**, **Tocar** e **Parar** ali, e **Letra** para abrir o leitor da música.",
             "Um link do Spotify ou do YouTube abre fora do app.",
-            "Para ver a cifra, toque na linha e em **Abrir cifra**.",
+            "Para ver a cifra, toque na música e abra a aba **Partitura**. **Abrir cifra** abre uma cifra enviada ou um link de partitura.",
           ],
         },
         {
@@ -930,7 +962,7 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "No Repertório, em **Músicas**, toque em **Sugerir uma música** (o botão + no canto superior direito).",
+            "No Repertório, em **Músicas**, toque em **Sugerir uma música**.",
             "Preencha o formulário como para qualquer música: **Título da música \\*** é o único campo obrigatório. Você pode importar acordes e letra e anexar uma gravação ou uma cifra.",
             "Toque em **Sugerir agora** para enviar antes, ou passe pelas etapas e toque em **Sugerir uma música** na última.",
           ],
@@ -962,7 +994,7 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "No Repertório, toque na linha da música e em **Sugerir uma alteração**.",
+            "No Repertório, toque na música e depois em **Opções** (•••) e **Sugerir uma alteração**.",
             "Escolha **Letra ou cifras** ou **Nota para a banda**.",
             "Para letra ou cifras, mude o texto em **Letra com cifras**. Os acordes vão entre colchetes antes da palavra: [Am]palavra. A linha embaixo da caixa diz o que você mudou, por exemplo “Acordes alterados em 2 linhas”.",
             "Adicione uma **Mensagem para o admin (opcional)** se ajudar.",
@@ -1079,7 +1111,7 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "No Repertório, toque em **Setlists** e depois em **Nova setlist** (o botão + no canto superior direito). Sem nenhuma setlist ainda, você também pode tocar em **Criar 1ª setlist**.",
+            "No Repertório, toque em **Setlists** e depois em **Nova setlist**. Sem nenhuma setlist ainda, você também pode tocar em **Criar 1ª setlist**.",
             "Digite um **Nome da setlist \\***, por exemplo Noite de jazz 1º set, e toque em **Criar setlist**.",
             "Toque na nova setlist na lista para abri-la.",
             "Toque em **Adicionar músicas…**. Busque com **Buscar na biblioteca…** ou toque num chip de gênero para filtrar. Toque numa música para adicioná-la; toque de novo para tirá-la. As músicas da setlist ficam destacadas.",
@@ -1589,7 +1621,7 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "Abra o menu da música e toque em **Editar**, depois em **Próximo** para chegar a **Detalhes · opcional**.",
+            "Abra a página da música, toque em **Opções** (•••) e **Editar**, depois em **Próximo** para chegar a **Detalhes · opcional**.",
             "Embaixo de **BPM** e **Tom**, escolha o **Compasso**: 4/4, 3/4, 2/4, 5/4, 6/8, 9/8, 12/8, 5/8 ou 7/8.",
             "Em **Contagem**, escolha **1 compasso** ou **2 compassos**. Dois compassos combinam com músicas lentas: o primeiro compasso conta em meio tempo.",
             "A linha embaixo diz onde a banda entra. **Começa no tempo 1** é o primeiro tempo do compasso. Se a música começa antes, toque em − (**Um tempo antes**): em 4/4, **Começa no tempo 4** é um tempo antes do compasso. Toque em + (**Um tempo depois**) para voltar.",

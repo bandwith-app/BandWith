@@ -1,0 +1,436 @@
+import type { AreaText } from '../../types';
+
+/** The new Live (docs switch live-v2): the texts of ../../liveV2.ts, same ids and block order. */
+export const liveV2Texts: AreaText['articles'] = [
+  {
+    id: "live-v2-screen",
+    title: "La schermata Live: striscia, brano e pulsanti",
+    summary: "Cosa c’è nella schermata Live: la striscia in alto, il brano, i tre pulsanti in basso, e come cambia sugli schermi larghi.",
+    roles: ["admin", "member"],
+    kind: "reference",
+    keywords: ["schermata live", "striscia", "trasporto", "indietro", "avanti", "colonna", "deck", "fine della scaletta", "offline"],
+    related: ["live-v2-options", "live-v2-lead-a-song", "live-v2-follow-the-leader", "stage-mode"],
+    body: [
+      {
+        type: "p",
+        text: "Live si apre sul brano. Una striscia in alto dice a che punto della scaletta è la band, il brano occupa il centro e tre grandi pulsanti stanno in basso. Tutto il resto è in **Opzioni** (vedi [[live-v2-options]]).",
+      },
+      {
+        type: "list",
+        title: "La striscia in alto",
+        items: [
+          "Il posto del brano nella scaletta e il suo titolo, per esempio “04/12 Superstition”. Un brano tolto per stasera è barrato.",
+          "Sotto il titolo, **Avanti** e il titolo del brano successivo, oppure **Ultimo brano**. I brani tolti per stasera vengono saltati.",
+          "Una barra sottile con un pezzo per ogni sezione del brano. Mentre la band suona, la sezione in corso è accesa.",
+          "Tocca la striscia per aprire la scaletta. Mentre la leggi continui a seguire il leader.",
+          "Il pulsante rotondo a destra è **Opzioni**.",
+          "Senza internet, un’etichetta dice **Offline**, **Offline · band via Bluetooth**, oppure “Offline · contenuti di …” con l’ora in cui i brani sono stati salvati sul dispositivo.",
+        ],
+      },
+      {
+        type: "list",
+        title: "I pulsanti in basso",
+        items: [
+          "**Indietro** e **Avanti** portano al brano precedente e al successivo. Su uno schermo stretto sono solo frecce.",
+          "Il pulsante al centro cambia secondo il momento. Per l’admin che guida è **Play**, **Stop**, oppure **Guidi tu** su un brano senza BPM (vedi [[live-v2-lead-a-song]]).",
+          "Per un membro è **Stai seguendo**, **Torna ora** oppure **Segui** (vedi [[live-v2-follow-the-leader]]).",
+        ],
+      },
+      {
+        type: "list",
+        title: "Sopra il brano",
+        items: [
+          "**Dopo**, verso la fine del brano (vedi [[live-v2-up-next]]).",
+          "Le tue note sul brano, quando sono attive (vedi [[my-notes-and-files]]).",
+          "Quando l’ultimo brano della scaletta è finito, **Fine della scaletta** con il numero di brani suonati e **Esci dal live**.",
+        ],
+      },
+      {
+        type: "roles",
+        rows: [
+          { role: "admin", text: "Guida. Il pulsante al centro è **Play** o **Stop**, e passare a un altro brano sposta tutta la band." },
+          { role: "member", text: "Segue. Il pulsante al centro è **Stai seguendo**, e passare a un altro brano è un’occhiata che torna da sola al brano del leader." },
+        ],
+      },
+      {
+        type: "devices",
+        rows: [
+          { devices: ["phone", "phoneLand", "duoClosed"], text: "La striscia, il brano e i pulsanti, come descritto sopra." },
+          {
+            devices: ["tablet", "web", "duoBook"],
+            text: "Su uno schermo largo in orizzontale e sul Duo aperto a libro, una colonna accanto al brano contiene il locale, **Scaletta** con tutti i brani (quello in corso evidenziato, il successivo cerchiato con il suo attacco sotto), l’accordo da suonare ora e il successivo in grande, il punto in cui è la band (“Strofa 1 · Battuta 7”) e una mappa delle sezioni. Tocca un brano nella colonna per andarci. Una riga del titolo sopra il brano dice **Guidi tu**, **Stai seguendo**, **Stai guardando** oppure **Per conto tuo**. **Opzioni** si sposta in fondo alla riga in basso.",
+          },
+          {
+            devices: ["tablet"],
+            text: "Su un tablet in verticale, un deck sopra il brano contiene un punto per ogni brano della scaletta, la riga del titolo, l’accordo di ora e il successivo in grande, il punto in cui è la band, le sezioni con il loro nome e l’attacco del brano successivo. Il testo va su due colonne quando lo schermo è abbastanza largo.",
+          },
+          {
+            devices: ["duoLaptop"],
+            text: "Il brano è sulla metà verticale. La metà piana contiene l’accordo di ora e il successivo, il punto in cui è la band, la mappa delle sezioni, l’attacco del brano successivo e i pulsanti.",
+          },
+        ],
+      },
+    ],
+  },
+  {
+    id: "live-v2-options",
+    title: "Opzioni in Live: viste, dimensione del testo e strumenti",
+    summary: "Tutto quello che c’è nel foglio Opzioni della schermata Live, riga per riga.",
+    roles: ["admin", "member"],
+    kind: "reference",
+    keywords: ["opzioni", "accordi grandi", "dimensione testo", "trasponi", "evidenziazione mobile", "accordo successivo", "connessione", "schermo intero", "esci dal live"],
+    related: ["live-v2-screen", "live-v2-chords-on-the-beat", "live-v2-arrangement"],
+    body: [
+      {
+        type: "p",
+        text: "Tocca **Opzioni** sulla striscia, oppure in fondo alla riga in basso su uno schermo largo. Il foglio contiene tutto quello che non ti serve a ogni battuta. Una riga compare solo quando riguarda il brano e te.",
+      },
+      {
+        type: "table",
+        head: ["Riga", "Cosa fa"],
+        rows: [
+          [
+            "**Testo**, **Testo e accordi**, **Griglia accordi**, **Accordi grandi**",
+            "La vista del brano. Vengono proposte solo le viste che questo brano ha. **Accordi grandi** mostra l’accordo da suonare ora e il successivo in caratteri molto grandi al posto del brano. È proposta per un brano con accordi e BPM, e la scelta resta su questo dispositivo.",
+          ],
+          ["**Dimensione testo**", "− e + rimpiccioliscono o ingrandiscono il testo del brano."],
+          ["**Trasponi**", "− e + spostano gli accordi di un semitono in giù o in su sul tuo schermo. Compare quando il brano ha accordi."],
+          ["**Arrangiamento**", "Solo admin: l’ordine in cui si suonano le sezioni del brano (vedi [[live-v2-arrangement]])."],
+          ["**Evidenziazione mobile**", "Attiva, l’accordo da suonare ora si accende mentre la band suona. Disattivata, lo nasconde su questo dispositivo (vedi [[live-v2-chords-on-the-beat]])."],
+          ["**Mostra l’accordo successivo**", "**Disattivata**, **½ movimento** o **1 movimento**: con quanto anticipo viene contornato l’accordo successivo, su questo dispositivo."],
+          ["**Connessione**", "**Internet** e **Bluetooth**: un punto acceso vuol dire che quel collegamento con la band funziona adesso."],
+          ["**Per le prove**", "**Click** e **Conteggio** aprono il click e le opzioni del conteggio (vedi [[stage-click]] e [[count-in]])."],
+          ["**Mentre suona il brano**", "**Ripeti** e **Tap tempo** del leader, mostrati mentre la band suona il brano (vedi [[live-v2-lead-a-song]])."],
+          ["Le tue note", "L’interruttore e i pulsanti delle tue note su questo brano (vedi [[my-notes-and-files]])."],
+          ["**Regia: audio da qui**", "Solo admin: fa di questo dispositivo quello che riproduce l’audio dei brani (vedi [[stage-manager]]). Quando riproduce, i suoi comandi tornano sullo schermo."],
+          ["**Schermo intero**", "Dà a Live tutto lo schermo. La striscia e i pulsanti restano."],
+          ["**Esci dal live**", "Chiude Live."],
+        ],
+      },
+    ],
+  },
+  {
+    id: "live-v2-lead-a-song",
+    title: "Guidare un brano: Play, sincronizza qui e tap tempo",
+    summary: "Da admin che guida, dai il conteggio alla band con un solo pulsante, porta tutti a un punto del brano e imposta il tempo con i tocchi.",
+    roles: ["admin"],
+    kind: "task",
+    keywords: ["play", "conteggio", "stop", "primo accordo", "sincronizza qui", "pressione lunga", "tap tempo", "ripeti", "lascia", "prosegui", "base", "traccia + band"],
+    related: ["live-v2-screen", "live-v2-chords-on-the-beat", "live-v2-step-songs", "count-in", "song-live-settings"],
+    body: [
+      {
+        type: "p",
+        text: "Da admin che guida, fai partire ogni brano con un solo pulsante. La band riceve il conteggio, poi ogni telefono segue il brano dalla battuta 1.",
+      },
+      {
+        type: "steps",
+        title: "Far partire un brano",
+        items: [
+          "Vai al brano con **Avanti**, **Indietro** o dalla scaletta.",
+          "Tocca **Play**. Sotto leggi il tempo del conteggio, per esempio “Conteggio · 100 BPM”.",
+          "Guarda il conteggio: scorre su ogni telefono. Sull’ultimo movimento lo schermo mostra **Primo accordo** con l’accordo su cui partire.",
+          "Suona: il brano parte dalla battuta 1 per tutti. Il pulsante ora è **Stop**. Toccalo per fermare il conteggio o il brano per tutta la band.",
+        ],
+      },
+      {
+        type: "list",
+        items: [
+          "**Play** c’è su ogni brano con un BPM, anche con una base o mentre la regia riproduce l’audio. Il file della regia parte allineato alla battuta 1 della band, e sotto il pulsante leggi **Traccia + band** mentre quella traccia suona.",
+          "Un brano senza BPM non può avere il conteggio: il pulsante dice **Guidi tu** e la band ti segue comunque da un brano all’altro. Per aggiungere il BPM vedi [[song-live-settings]].",
+          "Come conta la band si imposta nelle opzioni del conteggio (vedi [[count-in]]).",
+        ],
+      },
+      {
+        type: "steps",
+        title: "Portare la band a un punto del brano",
+        items: [
+          "Mentre la band suona il brano, tieni premuta una battuta, una riga o una sezione.",
+          "Controlla il punto: viene segnato, e una scheda chiede **Sincronizzare la band qui?**",
+          "Tocca **Sincronizza la band qui**. Tutti saltano a quel punto, sul movimento più vicino. **Annulla** lascia la band dov’è.",
+        ],
+      },
+      {
+        type: "note",
+        tone: "tip",
+        text: "Un tocco semplice sul brano non sposta nessuno, così un tocco per sbaglio non può spostare la band. La scheda sparisce da sola dopo 8 secondi senza risposta.",
+      },
+      {
+        type: "steps",
+        title: "Impostare il tempo con i tocchi",
+        items: [
+          "Mentre la band suona il brano, apri **Opzioni**.",
+          "Sotto **Mentre suona il brano**, tocca **Tap tempo** quattro volte, regolare sul tempo. Dopo il primo tocco il pulsante conta alla rovescia: **Ancora 3 tocchi**.",
+          "Leggi il nuovo BPM sul pulsante dopo il quarto tocco. Gli schermi della band lo seguono e nessuno perde il punto nel brano.",
+        ],
+      },
+      {
+        type: "list",
+        title: "Ripetere una sezione o aspettare",
+        items: [
+          "**Ripeti**, accanto a **Tap tempo**, ripete la sezione in corso (un vamp, un assolo) finché non tocchi **Lascia**. Mentre si ripete, **Lascia** è anche sopra il brano.",
+          "Su una corona il brano ti aspetta: tocca **Prosegui** sopra il brano.",
+          "Con un pedale, mentre la band suona il brano, una pressione porta tutti alla sezione successiva o precedente, a tempo.",
+        ],
+      },
+    ],
+  },
+  {
+    id: "live-v2-follow-the-leader",
+    title: "Seguire il leader, guardare avanti e tornare",
+    summary: "Da membro, segui il brano e la posizione del leader, guarda un altro brano per un momento, oppure resta per conto tuo.",
+    roles: ["member"],
+    kind: "task",
+    keywords: ["segui", "stai seguendo", "occhiata", "stai guardando", "torna ora", "resto qui", "per conto tuo", "torna al live"],
+    related: ["live-v2-screen", "live-v2-step-songs", "live-v2-chords-on-the-beat", "stage-bluetooth-sync"],
+    body: [
+      {
+        type: "p",
+        text: "Quando apri Live segui il leader. Il brano sul tuo schermo cambia quando il leader si sposta, e mentre la band suona l’evidenziazione si muove con la musica. Un solo interruttore vale per entrambe le cose: il pulsante al centro, **Stai seguendo**.",
+      },
+      {
+        type: "steps",
+        title: "Guardare un altro brano",
+        items: [
+          "Tocca **Avanti** o **Indietro**, scorri il brano di lato, oppure tocca la striscia e scegli un brano dalla scaletta.",
+          "Controlla la striscia: dice **Stai guardando** e un anello fa il conto alla rovescia. Il pulsante al centro dice **Torna ora**, con i secondi rimasti sotto.",
+          "Aspetta: dopo 8 secondi il tuo schermo torna al brano del leader, nel punto in cui è la band. Ogni tocco fa ripartire gli 8 secondi.",
+          "Tocca **Torna ora** per tornare subito.",
+        ],
+      },
+      {
+        type: "steps",
+        title: "Restare per conto tuo",
+        items: [
+          "Tocca **Resto qui** sulla striscia mentre guardi un altro brano. La striscia dice **Per conto tuo** e niente sposta il tuo schermo.",
+          "Tocca **Segui** per tornare con la band.",
+        ],
+      },
+      {
+        type: "list",
+        items: [
+          "Anche toccare **Stai seguendo** ti mette per conto tuo, in qualsiasi momento.",
+          "Guardare un altro brano cambia solo il tuo schermo. Il leader e il resto della band non lo vedono.",
+          "Sotto **Stai seguendo** leggi **Traccia + band** mentre suona la base del brano.",
+          "Senza internet continui a seguire via Bluetooth quando il telefono del leader è vicino (vedi [[stage-bluetooth-sync]]).",
+        ],
+      },
+    ],
+  },
+  {
+    id: "live-v2-chords-on-the-beat",
+    title: "L’accordo da suonare ora, acceso sul suo movimento",
+    summary: "Mentre la band suona, l’accordo da suonare ora si accende sul suo movimento e il successivo viene contornato un po’ prima.",
+    roles: ["admin", "member"],
+    kind: "reference",
+    keywords: ["sincronizzazione accordi", "evidenziazione", "evidenziazione mobile", "accordo successivo", "mezzo movimento", "accordi grandi", "ora", "dopo"],
+    related: ["live-v2-options", "live-v2-lead-a-song", "live-v2-follow-the-leader"],
+    body: [
+      {
+        type: "p",
+        text: "Mentre la band suona un brano, l’accordo da suonare ora si accende sul suo movimento, nella griglia accordi e negli accordi sopra il testo. La battuta e la riga in cui si trova restano leggermente evidenziate.",
+      },
+      {
+        type: "list",
+        items: [
+          "L’accordo successivo viene contornato un po’ prima, così vedi arrivare il cambio. La ripetizione dell’accordo in corso non viene contornata.",
+          "Scegli l’anticipo in **Opzioni**, sotto **Mostra l’accordo successivo**: **Disattivata**, **½ movimento** o **1 movimento**. All’inizio è **½ movimento**.",
+          "**Evidenziazione mobile** in **Opzioni** nasconde l’evidenziazione su questo dispositivo. All’inizio è attiva.",
+          "Entrambe le scelte restano sul dispositivo, non sul tuo account.",
+          "**Accordi grandi** in **Opzioni** mostra solo l’accordo di ora e il successivo, molto grandi.",
+          "Serve un brano con accordi e BPM che il leader ha fatto partire con **Play** (vedi [[live-v2-lead-a-song]]).",
+        ],
+      },
+      {
+        type: "devices",
+        rows: [
+          {
+            devices: ["tablet", "web", "duoBook", "duoLaptop"],
+            text: "L’accordo di ora e il successivo compaiono anche in grande accanto, sopra o sotto il brano, con i movimenti che mancano al cambio.",
+          },
+        ],
+      },
+    ],
+  },
+  {
+    id: "live-v2-step-songs",
+    title: "Passare a un altro brano: pulsanti, scorrimento, pedali e Annulla",
+    summary: "Quattro modi per andare al brano successivo o precedente in Live, e come il leader annulla uno scorrimento.",
+    roles: ["admin", "member"],
+    kind: "task",
+    keywords: ["scorrimento", "pedale", "voltapagine", "brano successivo", "brano precedente", "annulla", "frecce", "pagina giù"],
+    related: ["live-v2-screen", "live-v2-follow-the-leader", "live-v2-lead-a-song"],
+    body: [
+      {
+        type: "p",
+        text: "Ci sono quattro modi per passare a un altro brano in Live. I brani tolti per stasera vengono saltati.",
+      },
+      {
+        type: "list",
+        items: [
+          "Tocca **Avanti** o **Indietro** in basso.",
+          "Scorri il brano di lato: verso sinistra per il brano successivo, verso destra per il precedente.",
+          "Premi un pedale voltapagine o un tasto: → e Pag giù vanno al brano successivo, ← e Pag su al precedente, in ogni vista.",
+          "Tocca la striscia e scegli un brano dalla scaletta.",
+        ],
+      },
+      {
+        type: "roles",
+        rows: [
+          {
+            role: "admin",
+            text: "Ogni passo sposta tutta la band. Dopo uno scorrimento, **Annulla: torna a …** resta per 3 secondi: toccalo per riportare la band al brano di prima. Mentre la band suona un brano, il pedale passa invece da una sezione all’altra (vedi [[live-v2-lead-a-song]]).",
+          },
+          { role: "member", text: "Un passo è un’occhiata a un altro brano: il tuo schermo torna da solo al brano del leader (vedi [[live-v2-follow-the-leader]])." },
+        ],
+      },
+      {
+        type: "note",
+        tone: "tip",
+        text: "Uno scorrimento conta solo se è chiaramente laterale e non parte dal bordo dello schermo, così scorrere il testo non cambia brano. In una griglia accordi che scorre di lato, lo scorrimento cambia brano solo quando la griglia è arrivata alla fine.",
+      },
+    ],
+  },
+  {
+    id: "live-v2-up-next",
+    title: "Dopo: il brano successivo e chi lo fa partire",
+    summary: "Verso la fine di un brano, una scheda mostra tonalità, BPM e attacco del brano successivo, e ti dice quando sei tu a partire.",
+    roles: ["admin", "member"],
+    kind: "reference",
+    keywords: ["dopo", "attacco", "chi parte", "parti tu", "primo accordo", "brano successivo", "tonalità", "segue"],
+    related: ["live-v2-screen", "live-v2-lead-a-song", "live-v2-step-songs"],
+    body: [
+      {
+        type: "p",
+        text: "Mentre la band suona un brano, nella sua ultima sezione o nelle ultime 8 battute, una scheda sopra il brano dice **Dopo**. La striscia nomina già il brano successivo; la scheda aggiunge quello che ti serve per farlo partire.",
+      },
+      {
+        type: "list",
+        items: [
+          "La tonalità e il BPM del brano successivo.",
+          "Il suo attacco, quando il brano ne ha uno: chi parte, come (conteggio, fill di batteria, un accordo, nota singola, pad, la traccia o partenza libera), su quale accordo, per quante battute e movimenti, e una breve nota. Per esempio “Parte Sam: fill di batteria · su Em7 · 1 battuta”.",
+          "Quando l’attacco nomina te, per account o per lo strumento che suoni, la scheda è piena del colore di evidenziazione e dice **Parti tu**.",
+          "La scaletta di un gig può avere un attacco suo per un brano. Vince su quello del brano, dettaglio per dettaglio.",
+          "Sull’ultimo movimento del conteggio, **Primo accordo** mostra l’accordo dell’attacco, oppure il primo accordo del brano.",
+          "I brani tolti per stasera vengono saltati: la scheda riguarda il prossimo brano che la band suonerà.",
+          "L’ultimo brano non ha scheda. Quando è finito, lo schermo dice **Fine della scaletta**.",
+        ],
+      },
+      {
+        type: "devices",
+        rows: [
+          { devices: ["tablet", "web", "duoBook"], text: "In orizzontale, l’attacco sta anche sotto il brano successivo nella colonna della scaletta." },
+          { devices: ["tablet", "duoLaptop"], text: "Su un tablet in verticale e sulla metà piana del Duo, l’attacco del brano successivo è sul deck per tutto il brano: una scheda piena **Parti tu** quando tocca a te, una riga negli altri casi." },
+        ],
+      },
+    ],
+  },
+  {
+    id: "live-v2-arrangement",
+    title: "Cambiare l’ordine in cui si suonano le sezioni di un brano",
+    summary: "Da admin, imposta l’ordine delle sezioni di un brano solo per stasera o per sempre, da Opzioni in Live.",
+    roles: ["admin"],
+    kind: "task",
+    keywords: ["arrangiamento", "ordine delle sezioni", "versione corta", "solo stasera", "sempre", "ripetere il ritornello", "saltare una strofa", "come scritto"],
+    related: ["live-v2-options", "live-v2-lead-a-song", "lyrics-and-chords-format"],
+    body: [
+      {
+        type: "p",
+        text: "L’arrangiamento di un brano è l’ordine in cui la band suona le sue sezioni: ripetere il ritornello, togliere una strofa, fare una versione corta stasera. L’evidenziazione, le battute, le righe e gli accordi seguono quell’ordine su ogni telefono.",
+      },
+      {
+        type: "steps",
+        items: [
+          "In Live, vai al brano e tocca **Opzioni**.",
+          "Tocca **Arrangiamento**. La riga mostra l’ordine suonato adesso.",
+          "Sotto **Ordine**, sposta una sezione in su o in giù con le frecce, oppure toglila con ×.",
+          "Sotto **Aggiungi una sezione**, tocca il nome di una sezione per aggiungerla in fondo all’ordine. Toccalo di nuovo per suonarla un’altra volta.",
+          "Sotto **Salva per**, scegli **Solo stasera** (la scaletta di questo gig) o **Sempre** (il brano stesso).",
+          "Tocca **Salva**.",
+        ],
+      },
+      {
+        type: "list",
+        items: [
+          "**Come scritto** riporta l’ordine al brano così com’è scritto. Tocca **Salva** per lasciarlo così.",
+          "L’ordine di stasera vince su quello del brano, per intero. Il foglio dice quale è in uso: “Stasera ha un ordine suo.” oppure “Il brano ha un ordine suo.”",
+          "La riga c’è per un brano con almeno due sezioni.",
+          "Un brano suonato con una base tiene l’ordine della registrazione: la riga dice **Come la registrazione** e il foglio non ha niente da cambiare.",
+          "A una prova non c’è **Solo stasera**: l’ordine si salva sul brano.",
+          "Il dispositivo della regia non riproduce nessun file audio per un brano con un ordine suo.",
+        ],
+      },
+      {
+        type: "roles",
+        rows: [
+          { role: "admin", text: "Imposta l’ordine da **Opzioni**." },
+          { role: "member", text: "Segue l’ordine sullo schermo. In **Opzioni** non c’è la riga **Arrangiamento**." },
+        ],
+      },
+    ],
+  },
+  {
+    id: "live-v2-tempo-map",
+    title: "Creare la mappa del tempo di una base",
+    summary: "Da admin, indica all’app dove una base cambia tempo, da una traccia del click o da un file MIDI, così ogni schermo segue la base battuta per battuta.",
+    roles: ["admin"],
+    kind: "task",
+    keywords: ["mappa del tempo", "cambio di tempo", "base", "sequenza", "traccia del click", "click", "midi", "daw", "battuta 1", "primo battere", "ritardando"],
+    related: ["live-v2-lead-a-song", "edit-or-delete-a-song", "song-live-settings", "song-fields"],
+    body: [
+      {
+        type: "p",
+        text: "Una base il cui tempo cambia ha bisogno di una mappa del tempo: l’elenco dei cambi di tempo nel file. Con la mappa l’evidenziazione, gli accordi, il click e il conteggio seguono la base battuta per battuta su ogni telefono.",
+      },
+      {
+        type: "steps",
+        title: "Aprire la mappa del tempo",
+        items: [
+          "Nel Repertorio, tocca il brano, poi **Opzioni** (•••) e **Modifica**.",
+          "Vai al passo 2, **Dettagli · opzionale**, e tocca **Mappa del tempo** sotto gli strumenti del tempo. La riga mostra cosa è salvato: **Nessuno**, **Un solo tempo per tutto il brano**, il numero di cambi di tempo, oppure **Fatta per un’altra base**.",
+        ],
+      },
+      {
+        type: "note",
+        tone: "tip",
+        text: "La riga c’è per un brano salvato con una registrazione caricata. Dopo aver scelto una nuova registrazione la riga dice “Prima salva la canzone con la nuova base.”",
+      },
+      {
+        type: "steps",
+        title: "Crearla da un file",
+        items: [
+          "Tocca **Da una traccia del click** e scegli il click da solo, esportato dalla tua DAW dallo stesso inizio della base. L’app trova i click.",
+          "Oppure tocca **Da un file MIDI** e scegli un file MIDI standard con la traccia del tempo, esportato dallo stesso inizio.",
+          "Controlla l’immagine della base: le linee sottili sono le battute, le linee marcate sono i cambi di tempo e la linea bianca è la battuta 1.",
+          "Sotto **La battuta 1 inizia a**, sposta la battuta 1 prima o dopo con − e +: quelli piccoli di 10 ms, quelli grandi di 100 ms.",
+          "Tocca **Ascolta con il click** per sentire la base con un click sui movimenti della mappa. Tocca **Stop** per finire.",
+          "Tocca **Salva**.",
+        ],
+      },
+      {
+        type: "list",
+        title: "Correggerla a mano",
+        items: [
+          "Sotto **Cambi di tempo**, ogni riga ha il secondo da cui parte e il suo BPM. Puoi cambiare l’uno e l’altro.",
+          "**Aggiungi un cambio di tempo** aggiunge una riga; senza righe il pulsante è **Aggiungi il primo tempo**. × toglie una riga.",
+          "Ogni cambio deve venire dopo il precedente, tra 20 e 400 BPM.",
+          "**Togli la mappa del tempo** elimina la mappa salvata.",
+        ],
+      },
+      {
+        type: "list",
+        title: "Da sapere",
+        items: [
+          "La mappa è fatta per una sola registrazione. Se cambi la registrazione del brano, la mappa non viene usata finché non la rifai.",
+          "Il conteggio usa il tempo della battuta 1.",
+          "Un brano senza mappa suona a un solo BPM. Una sezione che ha un tempo nel nome, per esempio “Bridge = 92”, suona a 92.",
+          "La mappa non viene usata per un brano con un ordine delle sezioni suo (vedi [[live-v2-arrangement]]).",
+        ],
+      },
+      {
+        type: "note",
+        tone: "privacy",
+        text: "La traccia del click e il file MIDI che scegli vengono letti sul tuo dispositivo. Non vengono caricati.",
+      },
+    ],
+  },
+];

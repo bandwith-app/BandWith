@@ -51,7 +51,8 @@ const people: AreaText = {
           type: "devices",
           rows: [
             { devices: ["duoLaptop"], text: "Les trois compteurs sont sur la moitié haute ; la liste des personnes est sur la moitié basse." },
-            { devices: ["duoBook", "duoLand", "tablet"], text: "La page d’une personne s’ouvre à côté de la liste au lieu de la recouvrir." },
+            { devices: ["tablet"], text: "En paysage, une colonne à gauche contient le titre, la recherche (**Nom, instrument…**), les onglets **Tout le monde**, **Groupe**, **Remplaçants** et **Admins** avec leur compteur (**Tout le monde** et **Remplaçants** pour les admins seulement) et **Inviter un membre** en bas. La liste est à côté et la page d’une personne s’ouvre à côté de la liste. En portrait, les onglets sont en haut et la page de la personne glisse sur la liste depuis la droite. La ligne de la personne ouverte est surlignée, avec une coche." },
+            { devices: ["duoBook", "duoLand"], text: "La liste est la page de gauche, avec la recherche, **Inviter un membre** à côté et les mêmes onglets. La page d’une personne s’ouvre sur la page de droite." },
             { devices: ["android"], text: "Le geste Retour ferme d’abord la page d’une personne, puis Membres du groupe." },
           ],
         },
@@ -276,7 +277,7 @@ const people: AreaText = {
           rows: [
             { devices: ["phone", "duoClosed"], text: "S’ouvre en plein écran." },
             { devices: ["duoBook", "duoLand"], text: "S’ouvre sur le second écran, à côté de la liste." },
-            { devices: ["tablet"], text: "S’ouvre dans la colonne de détail à côté de la liste." },
+            { devices: ["tablet"], text: "En paysage, s’ouvre à côté de la liste ; en portrait, glisse sur la liste depuis la droite." },
           ],
         },
       ],
@@ -651,12 +652,12 @@ const people: AreaText = {
           ],
         },
         { type: "p", text: "La tuile de l’espace compte affiche le nombre d’éléments et une ligne d’état : « {count} en réparation », « {count} perdus » ou « Tout est en ordre »." },
-        { type: "shot", id: "people-gear", caption: "Matériel & kits sur une tablette : la bande des kits au-dessus de la liste des éléments." },
+        { type: "shot", id: "people-gear", caption: "Matériel & kits sur une tablette." },
         {
           type: "devices",
           rows: [
-            { devices: ["tablet"], text: "L’écran s’appelle **Matériel & kits**. Les kits forment une bande de tuiles au-dessus des éléments, sans onglets Éléments/Kits." },
-            { devices: ["duoBook", "duoLand"], text: "Un kit s’ouvre sur le second écran." },
+            { devices: ["tablet"], text: "L’écran s’appelle **Matériel & kits**. **Éléments** et **Kits** sont des onglets avec leur compteur. En paysage, une colonne à gauche les contient avec la recherche, les puces de catégorie, les compteurs par état et un seul bouton en bas : **Ajouter du matériel** (**Ajouter mon matériel** pour les membres), ou **Nouveau kit** dans **Kits**. Un kit, ou le formulaire pour ajouter ou modifier un élément, s’ouvre à côté de la liste ; en portrait, il glisse sur la liste depuis la droite." },
+            { devices: ["duoBook", "duoLand"], text: "La liste est la page de gauche, avec la recherche et le bouton principal à côté, puis les onglets **Éléments** et **Kits**. Un kit, ou le formulaire pour ajouter ou modifier un élément, s’ouvre sur la page de droite." },
           ],
         },
       ],

@@ -38,10 +38,10 @@ const music: AreaText = {
           items: [
             "**Brani** e **Scalette** in alto passano da un elenco all’altro. Ognuno mostra quanti elementi contiene.",
             "Il campo di ricerca filtra l’elenco in cui sei: **Cerca brani, artisti…** cerca nei titoli e negli artisti, **Cerca scalette…** nei nomi delle scalette.",
-            "La scheda **Repertorio della band** mostra il numero di **Brani** e di **Scalette**, la **Durata totale** di tutti i brani e lo **Stato di preparazione**: un pallino per brano, colorato secondo lo stato, con sotto i conteggi di **Pronto**, **In studio** e **Proposto**.",
+            "La riga sotto il titolo riporta i numeri: quanti brani e quante scalette ci sono, quanti brani sono pronti e la durata totale di tutti i brani.",
             "Ogni riga mostra il titolo, l’artista e la tonalità, la durata e il BPM. Un’etichetta **Proposto** o **In studio** compare quando il brano non è ancora pronto.",
             "Il pulsante rotondo **Riproduci** a sinistra della riga fa partire la registrazione del brano o ne apre il link. È grigio quando il brano non ha né l’una né l’altro.",
-            "Tocca un altro punto della riga per aprire il menu del brano (vedi [[song-menu-actions]]).",
+            "Tocca un altro punto della riga per aprire la pagina del brano (vedi [[song-menu-actions]]).",
             "Sopra i brani, gli admin vedono **Suggerimenti dei membri** quando c’è qualcosa da rivedere; i membri vedono sempre **I miei suggerimenti** (vedi [[review-song-suggestions]] e [[suggest-a-change-to-a-song]]).",
           ],
         },
@@ -57,19 +57,20 @@ const music: AreaText = {
         {
           type: "roles",
           rows: [
-            { role: "admin", text: "Vede **Importa lista brani** e **Aggiungi brano** in alto a destra nell’elenco dei brani, e **Nuova scaletta** in quello delle scalette. Può modificare, cambiare stato ed eliminare ogni brano." },
-            { role: "member", text: "Legge tutti i brani e le scalette. Il pulsante + in alto a destra nell’elenco dei brani è **Suggerisci un brano**; nell’elenco delle scalette non c’è nessun pulsante." },
+            { role: "admin", text: "Vede **Aggiungi brano** in fondo all’elenco dei brani e **Nuova scaletta** in fondo a quello delle scalette. **Opzioni** (•••) in alto contiene **Importa lista brani**. Può modificare, cambiare stato ed eliminare ogni brano." },
+            { role: "member", text: "Legge tutti i brani e le scalette. Il pulsante in fondo all’elenco dei brani è **Suggerisci un brano**; nell’elenco delle scalette non c’è nessun pulsante." },
             { role: "deputy", text: "Un sostituto non è membro della band e non ha un Repertorio. I sostituti vedono solo i gig per cui sono stati chiamati (vedi [[deputy-gigs]])." },
           ],
         },
         {
           type: "devices",
           rows: [
-            { devices: ["tablet", "duoBook", "duoLand"], text: "Il Repertorio è la colonna dell’elenco. Una scaletta, il modulo di un brano o i suggerimenti si aprono accanto, nel secondo pannello." },
+            { devices: ["tablet"], text: "In orizzontale, una colonna a sinistra contiene il titolo, la riga dei numeri, la ricerca, le schede **Brani** e **Scalette** con i loro conteggi, i filtri per stato (**Tutto**, **Pronto**, **In studio**, **Proposto**), la riga dei suggerimenti, i numeri **Pronto**, **In studio** e **Durata totale**, e in fondo **Aggiungi brano**. I brani sono righe semplici con artista · tonalità · BPM e un pallino di stato. Il brano o la scaletta aperti stanno accanto all’elenco, e la loro riga è segnata con una spunta. In verticale, le schede stanno in alto, i brani sono una tabella con le colonne **Tonalità**, **Tempo** e **Stato**, e il brano o la scaletta aperti scorrono sopra l’elenco da destra." },
+            { devices: ["duoBook", "duoLand"], text: "Il Repertorio è la pagina di sinistra: l’intestazione, la ricerca con **Aggiungi brano** accanto, le schede, i filtri e l’elenco. Le righe dei brani mostrano artista · tonalità · BPM su una riga. La pagina di destra mostra il brano o la scaletta aperti; finché non ne apri uno dice “Tocca un brano per ascoltarlo, aprire il testo o modificarlo.”" },
             { devices: ["duoLaptop"], text: "La scheda **Repertorio della band** passa nella metà superiore (il Display) e gli elenchi restano nella metà inferiore." },
           ],
         },
-        { type: "shot", id: "music-repertoire", caption: "Il Repertorio con la scheda Repertorio della band e l’elenco dei brani." },
+        { type: "shot", id: "music-repertoire", caption: "Il Repertorio sull’elenco dei brani." },
       ],
     },
     {
@@ -84,7 +85,7 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "Nel Repertorio, su **Brani**, tocca **Aggiungi brano** (il pulsante + in alto a destra). Con la libreria vuota puoi anche toccare **Aggiungi il primo brano**.",
+            "Nel Repertorio, su **Brani**, tocca **Aggiungi brano**. Con la libreria vuota puoi anche toccare **Aggiungi il primo brano**.",
             "Al passo 1, **Brano**, scrivi il **Titolo del brano \\***. Aggiungi l’**Artista originale** se lo conosci. Per inserire subito accordi o testo, tocca **Importa accordi e testi** (vedi [[import-chords-and-lyrics]]).",
             "Tocca **Avanti**. Al passo 2, **Dettagli · opzionale**, compila se vuoi **Durata**, **BPM**, **Tonalità** e **Genere**.",
             "Tocca **Avanti**. Al passo 3, **File e link · opzionale**, aggiungi una registrazione, uno spartito, dei link, delle note o il testo.",
@@ -175,36 +176,67 @@ const music: AreaText = {
     },
     {
       id: "song-menu-actions",
-      title: "Il menu del brano: tutte le azioni",
-      summary: "Cosa fa ogni voce del menu di un brano, e chi la vede.",
+      title: "La pagina del brano: tutte le azioni",
+      summary: "Cosa mostra la pagina di un brano, cosa fa ogni voce di Opzioni e chi la vede.",
       roles: ["admin", "member"],
       kind: "reference",
-      keywords: ["azioni brano", "opzioni brano", "menu", "ultimate guitar", "segna come pronto"],
+      keywords: ["pagina del brano", "azioni brano", "opzioni brano", "opzioni", "esercitati", "ultimate guitar", "segna come pronto"],
       related: ["read-a-song", "edit-or-delete-a-song", "play-a-song-recording", "chord-editor"],
       body: [
-        { type: "p", text: "Tocca la riga di un brano nel Repertorio per aprirne il menu. Le voci compaiono solo quando valgono per quel brano." },
+        { type: "p", text: "Tocca un brano nel Repertorio per aprire la sua pagina. La pagina tiene il brano in un posto solo: testo e accordi, spartito, audio e note." },
+        {
+          type: "list",
+          title: "In alto",
+          items: [
+            "**Indietro** torna all’elenco. La riga sopra il titolo indica l’artista e in quante scalette si trova il brano, per esempio “In 3 scalette”.",
+            "Sotto il titolo, le etichette mostrano tonalità, BPM, tempo (metro), durata e stato: **Pronto** (con una spunta), **In studio** o **Proposto**. Un’etichetta compare solo se il brano ha quel dato.",
+          ],
+        },
+        {
+          type: "table",
+          head: ["Scheda", "Cosa mostra", "Quando"],
+          rows: [
+            ["**Testo e accordi**", "Le parole del brano. La prima riga delle note per la band sta in cima in un riquadro: toccalo per passare a **Note per la band**. Passa da **Testo** a **Testo e accordi**; sugli accordi, − e + accanto alla tonalità traspongono quello che vedi.", "Sempre. Si chiama **Testo** se il brano non ha accordi"],
+            ["**Spartito**", "La griglia degli accordi. **Apri spartito** apre lo spartito caricato o il link allo spartito.", "Se il brano ha una griglia accordi o uno spartito caricato"],
+            ["**Audio**", "**Ascolta la registrazione** la fa partire nel mini player, e continua a suonare mentre leggi il testo; **Pausa** la ferma. Con solo un link, il pulsante è **Apri in Spotify** o **Apri in YouTube** e si apre fuori dall’app.", "Se il brano ha una registrazione o un link Spotify o YouTube"],
+            ["**Note per la band**", "Quello che è stato annotato alle prove e le note della band sul brano, oppure “Ancora nessuna nota della band su questo brano.”", "Sempre"],
+            ["**Le mie note**", "Le tue note e i tuoi file sul brano. Li vedi solo tu (vedi [[my-notes-and-files]]).", "Sempre"],
+          ],
+        },
+        {
+          type: "list",
+          title: "In basso",
+          items: [
+            "**Esercitati** apre il brano a schermo intero nel lettore del brano (vedi [[read-a-song]]). Se il brano ha una registrazione, parte. La riga sotto dice **Schermo intero**, con il BPM se il brano ne ha uno.",
+            "**Opzioni** (•••) apre le azioni del brano. Le voci compaiono solo quando valgono per quel brano.",
+          ],
+        },
         {
           type: "table",
           head: ["Voce", "Cosa fa", "Chi"],
           rows: [
-            ["**Riproduci**", "Fa partire la registrazione nel mini player, oppure apre il link Spotify o YouTube.", "Tutti, se il brano ha una registrazione o un link"],
-            ["**Testo**", "Apre il lettore del brano sul testo.", "Tutti, se il brano ha un testo"],
-            ["**Griglia accordi**", "Apre il lettore del brano sulla griglia accordi.", "Tutti, se il brano ha una chart iReal"],
-            ["**Apri spartito**", "Apre lo spartito caricato o il link allo spartito.", "Tutti, se il brano ne ha uno"],
-            ["**Apri in Ultimate Guitar**", "Apre una ricerca del brano su Ultimate Guitar, fuori dall’app.", "Tutti"],
-            ["**Modifica accordi**", "Apre l’editor degli accordi.", "Admin, se il brano ha un testo"],
             ["**Modifica**", "Apre il modulo del brano.", "Admin"],
             ["**Suggerisci una modifica**", "Manda una correzione o una nota all’admin.", "Membri"],
+            ["**Modifica accordi**", "Apre l’editor degli accordi.", "Admin, se il brano ha un testo"],
             ["**Segna come pronto**", "Imposta lo stato su Pronto.", "Admin, se il brano non è Pronto"],
             ["**Approva · in studio**", "Approva un brano proposto e lo mette In studio.", "Admin, su un brano Proposto"],
             ["**Rimetti in studio**", "Riporta un brano Pronto a In studio.", "Admin, su un brano Pronto"],
+            ["**Apri in Ultimate Guitar**", "Apre una ricerca del brano su Ultimate Guitar, fuori dall’app.", "Tutti"],
             ["**Elimina**", "Elimina il brano; **Annulla** lo riporta per 10 secondi.", "Admin"],
           ],
         },
         {
           type: "note",
           tone: "tip",
-          text: "Mettere un brano proposto In studio o Pronto da questo menu accetta il suggerimento del membro, eliminarlo lo rifiuta. In entrambi i casi il membro che l’ha proposto viene avvisato.",
+          text: "Mettere un brano proposto In studio o Pronto da **Opzioni** accetta il suggerimento del membro, eliminarlo lo rifiuta. In entrambi i casi il membro che l’ha proposto viene avvisato.",
+        },
+        {
+          type: "devices",
+          rows: [
+            { devices: ["phone", "duoClosed"], text: "La pagina occupa tutto lo schermo. Il pulsante rotondo **Riproduci** sulla riga continua a far partire il brano senza aprire la pagina." },
+            { devices: ["tablet"], text: "In orizzontale la pagina si apre accanto all’elenco e la riga del brano è segnata con una spunta. In verticale scorre sopra l’elenco da destra." },
+            { devices: ["duoBook", "duoLand"], text: "La pagina si apre sulla pagina di destra, accanto all’elenco, e la riga del brano è segnata con una spunta. **Indietro** è la freccia nella barra laterale." },
+          ],
         },
       ],
     },
@@ -221,7 +253,7 @@ const music: AreaText = {
           type: "steps",
           title: "Modificare un brano",
           items: [
-            "Nel Repertorio, tocca la riga del brano, poi **Modifica**.",
+            "Nel Repertorio, tocca il brano, poi **Opzioni** (•••) e **Modifica**.",
             "Cambia quello che ti serve in uno qualsiasi dei tre passi. Tocca **Salva ora** per salvare dal passo 1 o 2, oppure **Avanti** e poi **Salva brano** al passo 3.",
           ],
         },
@@ -233,7 +265,7 @@ const music: AreaText = {
           type: "steps",
           title: "Cambiare lo stato di un brano",
           items: [
-            "Tocca la riga del brano.",
+            "Tocca il brano, poi **Opzioni** (•••).",
             "Tocca **Segna come pronto**, **Approva · in studio** o **Rimetti in studio**. L’etichetta sulla riga cambia subito.",
           ],
         },
@@ -241,7 +273,7 @@ const music: AreaText = {
           type: "steps",
           title: "Eliminare un brano",
           items: [
-            "Tocca la riga del brano, poi **Elimina**.",
+            "Tocca il brano, poi **Opzioni** (•••) e **Elimina**.",
             "Il brano sparisce dalla lista e in basso compare **Eliminato “…”** con **Annulla** e un conto alla rovescia di 10 secondi.",
             "Tocca **Annulla** per riaverlo. Passati i 10 secondi, o lasciata la schermata, viene eliminato.",
           ],
@@ -315,7 +347,7 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "Nel Repertorio, tocca la riga del brano e poi **Testo** o **Griglia accordi**. Dal mini player, tocca **Testo**.",
+            "Nel Repertorio, tocca il brano: la sua pagina mostra il testo. Tocca **Esercitati** per leggerlo a schermo intero nel lettore del brano. Dal mini player, tocca **Testo**.",
             "Passa tra **Testo**, **Testo e accordi** e **Griglia accordi** con le schede sotto il titolo. Compaiono solo le viste che il brano ha.",
             "Tocca i pulsanti − e + (**Testo più piccolo**, **Testo più grande**) in alto per cambiare la dimensione del testo.",
             "Per leggere in un’altra tonalità, usa − e + attorno alla tonalità sotto le schede. Tocca la tonalità per tornare all’originale.",
@@ -426,7 +458,7 @@ const music: AreaText = {
           type: "steps",
           title: "Trasporre per tutta la band",
           items: [
-            "Apri il menu del brano e tocca **Modifica**, poi **Avanti** per arrivare a **Dettagli · opzionale**.",
+            "Apri la pagina del brano, tocca **Opzioni** (•••) e **Modifica**, poi **Avanti** per arrivare a **Dettagli · opzionale**.",
             "Sotto **Tonalità**, tocca **Abbassa di un semitono** (−) o **Alza di un semitono** (+). Il numero in mezzo mostra di quanto ti sei spostato.",
             "Tocca **Salva ora**. La band viene avvisata che tonalità e accordi sono cambiati.",
           ],
@@ -459,7 +491,7 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "Nel Repertorio, tocca la riga del brano e poi **Modifica accordi**. Puoi toccare **Modifica accordi** anche nell’intestazione del lettore.",
+            "Nel Repertorio, tocca il brano, poi **Opzioni** (•••) e **Modifica accordi**. Puoi toccare **Modifica accordi** anche nell’intestazione del lettore.",
             "Tocca una parola. La barra in basso mostra **Accordo su “…”** e gli accordi che il brano usa già.",
             "Tocca un accordo per metterlo sulla parola, oppure scrivine uno nuovo in **Nuovo accordo, es. F#m7** e tocca **Aggiungi**. Tocca **Nessun accordo** per toglierlo. Tocca **Fatto** per chiudere la barra.",
             "Per spostare un accordo, trascinalo su un’altra parola.",
@@ -557,7 +589,7 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "Nel Repertorio, tocca la riga del brano e poi **Modifica accordi**.",
+            "Nel Repertorio, tocca il brano, poi **Opzioni** (•••) e **Modifica accordi**.",
             "Tocca una parola della riga che vuoi segnare. La barra in basso mostra **Voce** sopra gli accordi.",
             "Lascia **Tutta la riga** per segnare la riga intera. Per segnare solo alcune parole, tocca **Solo queste parole**, poi tocca le altre parole della stessa riga.",
             "Tocca una parte: **Voce principale**, **Seconda voce**, **Cori**, **Tutti** o **Parlato**. Le parole prendono subito il suo aspetto.",
@@ -797,7 +829,7 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "Nel Repertorio, su **Brani**, tocca **Importa lista brani** (il pulsante di caricamento in alto a destra). Con la libreria vuota puoi anche toccare **Importa lista (CSV/TXT)**.",
+            "Nel Repertorio, su **Brani**, tocca **Opzioni** (•••) in alto, poi **Importa lista brani**. Con la libreria vuota puoi anche toccare **Importa lista (CSV/TXT)**.",
             "Scegli un file .csv, .tsv o .txt, fino a 2 MB.",
             "Leggi la riga sopra l’elenco: dice quanti brani sono stati importati e quanti erano già nella tua libreria.",
           ],
@@ -849,10 +881,10 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "Nel Repertorio, tocca il pulsante rotondo **Riproduci** sulla riga di un brano, oppure tocca la riga e poi **Riproduci**.",
+            "Nel Repertorio, tocca il pulsante rotondo **Riproduci** sulla riga di un brano, oppure tocca il brano e poi **Ascolta la registrazione** nella scheda **Audio**.",
             "Una registrazione (un file caricato, un link a Google Drive o qualsiasi link audio) parte nel mini player. Lì usa **Pausa**, **Riproduci** e **Stop**, e **Testo** per aprire il lettore del brano.",
             "Un link Spotify o YouTube si apre fuori dall’app.",
-            "Per vedere lo spartito, tocca la riga e poi **Apri spartito**.",
+            "Per vedere lo spartito, tocca il brano e apri la scheda **Spartito**. **Apri spartito** apre uno spartito caricato o un link allo spartito.",
           ],
         },
         {
@@ -930,7 +962,7 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "Nel Repertorio, su **Brani**, tocca **Suggerisci un brano** (il pulsante + in alto a destra).",
+            "Nel Repertorio, su **Brani**, tocca **Suggerisci un brano**.",
             "Compila il modulo come per qualsiasi brano: **Titolo del brano \\*** è l’unico campo obbligatorio. Puoi importare accordi e testo e allegare una registrazione o uno spartito.",
             "Tocca **Suggerisci ora** per inviarlo subito, oppure segui i passi e tocca **Suggerisci un brano** all’ultimo.",
           ],
@@ -962,7 +994,7 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "Nel Repertorio, tocca la riga del brano e poi **Suggerisci una modifica**.",
+            "Nel Repertorio, tocca il brano, poi **Opzioni** (•••) e **Suggerisci una modifica**.",
             "Scegli **Testo o accordi** oppure **Nota per la band**.",
             "Per testo o accordi, cambia il testo in **Testo con accordi**. Gli accordi vanno tra parentesi quadre prima della parola: [Am]parola. La riga sotto la casella dice cosa hai cambiato, per esempio “Accordi cambiati su 2 righe”.",
             "Aggiungi un **Messaggio per l’admin (facoltativo)** se può aiutare.",
@@ -1079,7 +1111,7 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "Nel Repertorio, tocca **Scalette**, poi **Nuova scaletta** (il pulsante + in alto a destra). Se non hai ancora scalette, puoi anche toccare **Crea la prima scaletta**.",
+            "Nel Repertorio, tocca **Scalette**, poi **Nuova scaletta**. Se non hai ancora scalette, puoi anche toccare **Crea la prima scaletta**.",
             "Scrivi un **Nome scaletta \\***, per esempio Serata jazz primo set, e tocca **Crea scaletta**.",
             "Tocca la nuova scaletta nell’elenco per aprirla.",
             "Tocca **Aggiungi brani…**. Cerca con **Cerca nella libreria…** o tocca il chip di un genere per filtrare. Tocca un brano per aggiungerlo; toccalo di nuovo per toglierlo. I brani in scaletta sono evidenziati.",
@@ -1589,7 +1621,7 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "Apri il menu del brano e tocca **Modifica**, poi **Avanti** per arrivare a **Dettagli · opzionale**.",
+            "Apri la pagina del brano, tocca **Opzioni** (•••) e **Modifica**, poi **Avanti** per arrivare a **Dettagli · opzionale**.",
             "Sotto **BPM** e **Tonalità**, scegli il **Tempo (metro)**: 4/4, 3/4, 2/4, 5/4, 6/8, 9/8, 12/8, 5/8 o 7/8.",
             "Sotto **Conteggio**, scegli **1 battuta** o **2 battute**. Due battute vanno bene per i brani lenti: la prima battuta conta a metà tempo.",
             "La riga sotto dice dove entra la band. **Parte sul movimento 1** è il primo movimento della battuta. Se il brano parte prima, tocca − (**Un movimento prima**): in 4/4, **Parte sul movimento 4** è un movimento prima della battuta. Tocca + (**Un movimento dopo**) per tornare indietro.",

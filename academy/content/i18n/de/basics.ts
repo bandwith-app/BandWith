@@ -486,7 +486,7 @@ const basics: AreaText = {
         {
           type: "devices",
           rows: [
-            { devices: ["tablet"], text: "Die Tabs werden zu einer schwebenden Leiste mit Symbolen und Beschriftungen; der aktive Tab ist ausgefüllt. **Erstellen** öffnet sich als Popover über dem Button." },
+            { devices: ["tablet"], text: "Die Tabs sind am Fensterrand angedockt, mit Symbolen und Beschriftungen: eine Leiste am linken Rand im Querformat, eine Leiste unten im Hochformat. Nichts liegt darunter. **Erstellen** öffnet sich als Popover über seinem Button im Hochformat, neben der Leiste im Querformat." },
             { devices: ["duoClosed", "duoBook", "duoLand"], text: "Es gibt keine Leiste unten: Die seitliche Leiste enthält Start, Kalender, Erstellen und Chat, dann Zurück, die Aktionen des Bildschirms, Suche und dein Profil ([[duo-closed]])." },
             { devices: ["duoLaptop"], text: "Die Leiste liegt am unteren Rand der unteren Hälfte, nah an deinen Händen ([[duo-laptop-pose]])." },
           ],
@@ -1105,7 +1105,7 @@ const basics: AreaText = {
           rows: [
             ["iPhone / Android-Handy, Hochformat", "Ein Bildschirm nach dem anderen, Tab-Leiste unten", "Das Referenz-Layout. Face ID / Fingerabdruck, App-Sperre, Push und Bühnen-Sync per Bluetooth funktionieren alle."],
             ["Handy im Querformat", "Weiterhin das Handy-Layout (ein quer gehaltenes Handy wird nie als Tablet behandelt)", "Die Tab-Leiste verschwindet, solange die Tastatur offen ist."],
-            ["iPad (und Android-Tablets, Desktop-Browser)", "Breites Layout: Listenspalte (320–420 px) mit dem Detail daneben im Querformat, im Hochformat ab 960 px Breite", "Schwebende Tab-Leiste mit Beschriftung, zentrierte Fenster, Erstellen als Popover, Editoren auf einem Bildschirm für neue Gigs, Proben und Angebote."],
+            ["iPad (und Android-Tablets, Desktop-Browser)", "Breites Layout: Listenspalte (320–420 px) mit dem Detail daneben im Querformat, im Hochformat ab 960 px Breite", "Angedockte Navigation mit Beschriftung (Leiste links im Querformat, unten im Hochformat), zentrierte Fenster, Erstellen als Popover, Editoren auf einem Bildschirm für neue Gigs, Proben und Angebote."],
             ["Dual-Screen, zugeklappt (Außendisplay)", "Eine Seite, die seitliche Leiste in der Systemspalte", "Zurück, Suche und dein Profil sitzen in der Leiste."],
             ["Dual-Screen, Buch", "Zwei Seiten: Listen links, Details rechts", "Assistenten zeigen links eine Live-Vorschau."],
             ["Dual-Screen, Laptop-Haltung", "Obere Hälfte (Display) zum Lesen, untere Hälfte (Deck) zum Tippen", "Eigene Layouts: Band-Pult, Planer, Termin finden, Bühnenmonitor, Angebots-Pult. Abschaltbar unter **Einstellungen › iPhone Duo**."],
@@ -1119,7 +1119,7 @@ const basics: AreaText = {
           rows: [
             { devices: ["phone"], text: "Ein Bildschirm nach dem anderen. Fenster gleiten von unten herein und lassen sich nach unten wegwischen." },
             { devices: ["phoneLand"], text: "Dasselbe Layout wie im Hochformat. Lässt die Tastatur wenig Platz, scrollt der Bildschirm als Ganzes." },
-            { devices: ["tablet"], text: "Liste und Detail nebeneinander; Fenster werden zu zentrierten Karten; die Navigation ist eine schwebende Leiste mit Beschriftungen." },
+            { devices: ["tablet"], text: "Liste und Detail nebeneinander; Fenster werden zu zentrierten Karten; die Navigation ist angedockt: eine Leiste links im Querformat, unten im Hochformat." },
             { devices: ["duoClosed"], text: "Die seitliche Leiste ersetzt die Tab-Leiste sowie Zurück und Suche auf jedem Bildschirm." },
             { devices: ["duoBook"], text: "Listen auf der linken Seite, Details rechts; eine leere rechte Seite zeigt **Wähle einen Termin** oder **Wähle einen Chat**." },
             { devices: ["duoLaptop"], text: "Inhalte zum schnellen Ablesen auf dem Display, alle Bedienelemente auf dem Deck, nichts über dem Falz." },
@@ -1128,7 +1128,7 @@ const basics: AreaText = {
             { devices: ["web"], text: "Alles, was die Hardware des Handys braucht, fehlt; der Rest ist gleich." },
           ],
         },
-        { type: "shot", id: "basics-tablet-home", caption: "Das breite Layout auf einem Tablet: schwebende Navigationsleiste, Listenspalte und Detail." },
+        { type: "shot", id: "basics-tablet-home", caption: "Das breite Layout auf einem Tablet: Navigation, Listenspalte und Detail." },
         { type: "p", text: "Kurze Anleitungen pro Gerät: [[iphone-and-android-phones]], [[ipad-layout]], [[duo-closed]], [[duo-book]], [[duo-laptop-pose]], [[duo-landscape]], [[android-app]] und [[using-the-web-app]]." },
       ],
     },
@@ -1160,9 +1160,10 @@ const basics: AreaText = {
           type: "list",
           items: [
             "Im Querformat (oder im Hochformat auf großen iPads ab 960 px) stehen Listen in einer Spalte links (320–420 px), und was du öffnest, füllt den Rest. Deine Auswahl bleibt in der Liste hervorgehoben.",
-            "Die Tab-Leiste schwebt mit Symbolen und Beschriftungen über beiden Bereichen.",
-            "Fenster öffnen sich als zentrierte Karten ohne Griff. **Erstellen** öffnet sich als Popover über seinem Button.",
+            "Die Tabs sind angedockt, mit Symbolen und Beschriftungen: eine Leiste am linken Rand im Querformat, eine Leiste unten im Hochformat. Nichts liegt darunter.",
+            "Fenster öffnen sich als zentrierte Karten ohne Griff. **Erstellen** öffnet sich als Popover über seinem Button im Hochformat, neben der Leiste im Querformat.",
             "Das Menü, der Posteingang und andere Übersichten füllen das ganze Fenster, bis du etwas öffnest; dann treten sie in die Listenspalte zurück.",
+            "**Bandmitglieder**, **Verträge & Docs** und **Equipment & Kits** haben dasselbe Layout. Im Querformat: links eine Spalte mit Titel, Suche, den Tabs mit ihren Zählern und einem einzigen Hauptbutton am Fuß, dann die Liste, dann das, was du öffnest. Im Hochformat: Die Tabs stehen oben, die Liste nimmt die ganze Breite ein, und was du öffnest, schiebt sich von rechts darüber, die Liste dahinter abgedunkelt.",
             "Neuer Gig, neue Probe und neues Angebot öffnen sich als Editoren auf einem Bildschirm: alle Schritte in nummerierten Karten, daneben eine Live-Vorschau. Gespeichert wird genau wie im Schritt-für-Schritt-Assistenten.",
             "Event-Chats zeigen im Querformat drei Spalten: die Chatliste, den Verlauf und die Details des Termins.",
             "Mit einer Hardware-Tastatur schließt Escape die oberste Ebene.",
@@ -1212,6 +1213,7 @@ const basics: AreaText = {
             "Band wechseln: Das Fenster öffnet sich auf der rechten Seite neben Start.",
             "Der Assistent für neue Gigs zeigt links den Gig so, wie er gespeichert wird, während du tippst; der Angebots-Assistent zeigt das Angebot so, wie der Kunde es liest.",
             "Registrierung und Einrichtung: links die Markenseite mit den benannten Schritten.",
+            "**Bandmitglieder**, **Verträge & Docs** und **Equipment & Kits**: Die linke Seite enthält Kopfzeile, Suche mit dem einen Hauptbutton daneben, die Tabs, die Filter und die Liste. Die rechte Seite zeigt, was du öffnest, oder einen kurzen Hinweis, solange nichts geöffnet ist.",
           ],
         },
         { type: "p", text: "Die seitliche Leiste bleibt in der Systemspalte, wie im zugeklappten Zustand." },

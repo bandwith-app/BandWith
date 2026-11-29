@@ -50,7 +50,8 @@ const people: AreaText = {
           type: "devices",
           rows: [
             { devices: ["duoLaptop"], text: "Los tres contadores quedan en la mitad de arriba; la lista de personas está en la mitad de abajo." },
-            { devices: ["duoBook", "duoLand", "tablet"], text: "La página de una persona se abre junto a la lista en vez de taparla." },
+            { devices: ["tablet"], text: "En horizontal, una columna a la izquierda lleva el título, la búsqueda (**Nombre, instrumento…**), las pestañas **Todos**, **Banda**, **Sustitutos** y **Admins** con su número (**Todos** y **Sustitutos** solo para los admins) e **Invitar miembro** al pie. La lista queda al lado y la página de una persona se abre junto a la lista. En vertical las pestañas van arriba y la página de la persona se desliza sobre la lista desde la derecha. La fila de la persona abierta queda resaltada con una marca." },
+            { devices: ["duoBook", "duoLand"], text: "La lista es la página izquierda, con la búsqueda, **Invitar miembro** al lado y las mismas pestañas. La página de una persona se abre en la página derecha." },
             { devices: ["android"], text: "El gesto Atrás cierra primero la página de una persona y luego Miembros de la banda." },
           ],
         },
@@ -275,7 +276,7 @@ const people: AreaText = {
           rows: [
             { devices: ["phone", "duoClosed"], text: "Se abre a pantalla completa." },
             { devices: ["duoBook", "duoLand"], text: "Se abre en la segunda pantalla, junto a la lista." },
-            { devices: ["tablet"], text: "Se abre en la columna de detalle, junto a la lista." },
+            { devices: ["tablet"], text: "En horizontal se abre junto a la lista; en vertical se desliza sobre la lista desde la derecha." },
           ],
         },
       ],
@@ -646,12 +647,12 @@ const people: AreaText = {
           ],
         },
         { type: "p", text: "La casilla de tu perfil y cuenta muestra el número de elementos y una línea de estado: «{count} en reparación», «{count} perdidos» o «Todo en orden»." },
-        { type: "shot", id: "people-gear", caption: "Equipo y kits en una tablet: la franja de kits encima de la lista de elementos." },
+        { type: "shot", id: "people-gear", caption: "Equipo y kits en una tablet." },
         {
           type: "devices",
           rows: [
-            { devices: ["tablet"], text: "La pantalla se llama **Equipo y kits**. Los kits son una franja de casillas encima de los elementos, sin pestañas Elementos/Kits." },
-            { devices: ["duoBook", "duoLand"], text: "Un kit se abre en la segunda pantalla." },
+            { devices: ["tablet"], text: "La pantalla se llama **Equipo y kits**. **Elementos** y **Kits** son pestañas con su número. En horizontal, una columna a la izquierda las lleva junto con la búsqueda, las etiquetas de categoría, los recuentos por estado y un solo botón al pie: **Añadir equipo** (**Añadir mi equipo** para los miembros), o **Nuevo kit** en **Kits**. Un kit, o el formulario para añadir o editar un elemento, se abre junto a la lista; en vertical se desliza sobre la lista desde la derecha." },
+            { devices: ["duoBook", "duoLand"], text: "La lista es la página izquierda, con la búsqueda y el botón principal al lado, y luego las pestañas **Elementos** y **Kits**. Un kit, o el formulario para añadir o editar un elemento, se abre en la página derecha." },
           ],
         },
       ],

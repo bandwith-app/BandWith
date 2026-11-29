@@ -644,7 +644,14 @@ const business: AreaModule = {
             { role: 'deputy', text: 'No access.' },
           ],
         },
-        { type: 'devices', rows: [{ devices: ['duoLaptop'], text: 'In laptop posture the three totals sit on the top half.' }] },
+        {
+          type: 'devices',
+          rows: [
+            { devices: ['tablet'], text: 'In landscape a rail on the left holds the search, the tabs **All**, **Contracts** and **Riders** with their counts, the three totals and **Create document** at its foot. The document you tap opens beside the list and its row is highlighted with a check. In portrait the tabs run across the top, the totals sit above the list and the document slides over the list from the right.' },
+            { devices: ['duoBook', 'duoLand'], text: 'The list is the left page, with the search and **Create document** beside it. The document you tap opens on the right page.' },
+            { devices: ['duoLaptop'], text: 'In laptop posture the three totals sit on the top half.' },
+          ],
+        },
       ],
     },
     {
@@ -677,7 +684,7 @@ const business: AreaModule = {
         {
           type: 'devices',
           rows: [
-            { devices: ['tablet'], text: 'In landscape the form fills the right pane and **Create contract** sits at its bottom edge; the tab pill steps aside while you write.' },
+            { devices: ['tablet'], text: 'The form opens in the detail pane, beside the list in landscape, and **Create contract** sits at its bottom edge.' },
             { devices: ['duoLaptop'], text: 'In Laptop pose the header stays on the top half, the fields and **Create contract** on the bottom half. The field you type in stays in sight, above the keyboard or just above the fold.' },
           ],
         },
