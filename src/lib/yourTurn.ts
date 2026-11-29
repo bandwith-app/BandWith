@@ -1,0 +1,230 @@
+/**
+ * Part U (U2.1): Home's "Your turn". One prioritised list of what is waiting
+ * on the signed-in person, merged from data Home already has: their RSVPs,
+ * possible gigs (date holds) to answer, payouts, rehearsal polls to vote on
+ * (and proposals for admins), line-ups still waiting (admins), quotes with no
+ * reply (admins) and songs to practise. Each item carries one action.
+ * Pure: no React, no fetching, no strings (the row formats them).
+ */
+
+export type TurnKind = 'rsvp' | 'hold' | 'payout' | 'vote' | 'proposal' | 'lineup' | 'quote' | 'practise';
+
+/** Order of the kinds: answers others wait on first, then money, then the rest. */
+export const TURN_ORDER: TurnKind[] = ['rsvp', 'hold', 'payout', 'vote', 'proposal', 'lineup', 'quote', 'practise'];
+
+export interface TurnEvent {
+  id: string;
+  title: string;
+  date: string | null;
+  type: 'gig' | 'rehearsal' | 'personal' | 'other';
+}
+
+export type TurnItem =
+  | { kind: 'rsvp'; id: string; event: TurnEvent; sortKey: string }
+  | { kind: 'hold'; id: string; eventId: string; date: string; place: string; time: string; bandName: string; sortKey: string }
+  | { kind: 'payout'; id: string; eventId: string; title: string; date: string | null; total: number; people: number; sortKey: string }
+  | { kind: 'vote'; id: string; pollId: string; title: string; voted: number; invited: number; closesAt: string | null; sortKey: string }
+  | { kind: 'proposal'; id: string; pollId: string; title: string; sortKey: string }
+  | { kind: 'lineup'; id: string; event: TurnEvent; pending: string[]; sortKey: string }
+  | { kind: 'quote'; id: string; quoteId: string; title: string; client: string; days: number; sortKey: string }
+  | { kind: 'practise'; id: string; songId: string; title: string; notes: number; lastDate: string; sortKey: string };
+
+export interface YourTurnInput {
+  today: string; // YYYY-MM-DD
+  now?: Date;
+  userId?: string | null;
+  isAdmin: boolean;
+  /** Upcoming events (band + personal), with their line-up by event id. */
+  events: Array<{
+    id?: string | null;
+    eventId?: string | null;
+    occurrence_of?: string | null;
+    title?: string | null;
+    event_date?: string | null;
+    date?: string | null;
+    event_type?: string | null;
+    eventType?: string | null;
+    status?: string | null;
+    band_id?: string | null;
+  }>;
+  lineups?: Record<string, { name: string; userId?: string; status?: string }[]>;
+  holds?: Array<{ eventId: string; date: string; myAnswer: string | null; bandName?: string; place?: string; time?: string }>;
+  payouts?: Array<{ eventId: string; title?: string | null; date?: string | null; total: number; payouts: unknown[] }>;
+  polls?: Array<{
+    id: string;
+    title?: string | null;
+    status: string;
+    created_by?: string | null;
+    invited_user_ids?: string[] | null;
+    vote_deadline?: string | null;
+    vote_by?: string | null;
+    total_members_count?: number | null;
+    options?: Array<{ has_voted?: boolean; votes?: Array<{ user_id?: string }> | null }> | null;
+  }>;
+  /** Whether this person may vote in the poll (src/lib/pollPermissions canVoteInPoll). */
+  canVote?: (poll: NonNullable<YourTurnInput['polls']>[number]) => boolean;
+  quotes?: Array<{ id: string; status: string; client_name?: string | null; event_name?: string | null; event_date?: string | null; sent_at?: string | null; viewed_at?: string | null }>;
+  practise?: Array<{ songId: string; title?: string | null; notes: unknown[]; lastDate: string }>;
+  /** Line-ups count as waiting when the event is within this many days (admins). */
+  lineupWindowDays?: number;
+  /** A sent quote counts as "no reply" after this many days. */
+  quoteQuietDays?: number;
+}
+
+const day = (raw?: string | null) => (raw ? String(raw).slice(0, 10) : '');
+const eventDay = (e: YourTurnInput['events'][number]) => day(e.event_date || e.date);
+const typeOf = (e: YourTurnInput['events'][number]): TurnEvent['type'] => {
+  const t = String(e.event_type || e.eventType || '').toLowerCase();
+  if (t === 'rehearsal') return 'rehearsal';
+  if (!e.band_id) return 'personal';
+  return t === 'gig' || !t ? 'gig' : 'other';
+};
+const addDays = (iso: string, n: number) => {
+  const d = new Date(`${iso}T12:00:00`);
+  d.setDate(d.getDate() + n);
+  return d.toISOString().slice(0, 10);
+};
+const daysBetween = (fromIso: string, to: Date) => Math.floor((to.getTime() - new Date(fromIso).getTime()) / 86_400_000);
+
+export function yourTurn(input: YourTurnInput): TurnItem[] {
+  const { today, userId, isAdmin } = input;
+  const now = input.now ?? new Date(`${today}T12:00:00`);
+  const items: TurnItem[] = [];
+
+  // One entry per event: the dates of a repeating rehearsal share the series' line-up.
+  const seen = new Set<string>();
+  const upcoming: Array<{ id: string; e: YourTurnInput['events'][number] }> = [];
+  for (const e of [...input.events].sort((a, b) => eventDay(a).localeCompare(eventDay(b)))) {
+    const id = String(e.occurrence_of || e.eventId || e.id || '');
+    if (!id || id.includes('-occ-') || seen.has(id)) continue;
+    if (String(e.status || '').toLowerCase() === 'cancelled') continue;
+    const d = eventDay(e);
+    if (d && d < today) continue;
+    seen.add(id);
+    upcoming.push({ id, e });
+  }
+
+  // My RSVPs.
+  if (userId) {
+    for (const { id, e } of upcoming) {
+      const me = input.lineups?.[id]?.find((m) => m.userId === userId);
+      if (me?.status !== 'pending') continue;
+      items.push({
+        kind: 'rsvp',
+        id: `rsvp-${id}`,
+        event: { id, title: e.title || '', date: eventDay(e) || null, type: typeOf(e) },
+        sortKey: eventDay(e) || '9999',
+      });
+    }
+  }
+
+  // Possible gigs to keep free, not answered yet.
+  for (const h of input.holds ?? []) {
+    if (h.myAnswer) continue;
+    items.push({
+      kind: 'hold',
+      id: `hold-${h.eventId}`,
+      eventId: h.eventId,
+      date: h.date,
+      place: h.place ?? '',
+      time: h.time ?? '',
+      bandName: h.bandName ?? '',
+      sortKey: day(h.date) || '9999',
+    });
+  }
+
+  // Payouts after a show (admin: the musicians; member: their own fee).
+  for (const p of input.payouts ?? []) {
+    items.push({
+      kind: 'payout',
+      id: `payout-${p.eventId}`,
+      eventId: p.eventId,
+      title: p.title || '',
+      date: day(p.date) || null,
+      total: p.total,
+      people: p.payouts.length,
+      sortKey: day(p.date) || '0000',
+    });
+  }
+
+  // Rehearsal polls: vote where invited and not voted yet; proposals wait on admins.
+  for (const p of input.polls ?? []) {
+    if (p.status === 'polling') {
+      const voted = (p.options ?? []).some((o) => o.has_voted);
+      if (voted) continue;
+      if (input.canVote && !input.canVote(p)) continue;
+      const voters = new Set<string>();
+      for (const o of p.options ?? []) for (const v of o.votes ?? []) if (v.user_id) voters.add(v.user_id);
+      items.push({
+        kind: 'vote',
+        id: `vote-${p.id}`,
+        pollId: p.id,
+        title: p.title || '',
+        voted: voters.size,
+        invited: p.invited_user_ids?.length || p.total_members_count || 0,
+        closesAt: p.vote_deadline || p.vote_by || null,
+        sortKey: day(p.vote_deadline || p.vote_by) || '9999',
+      });
+    } else if (p.status === 'proposed' && isAdmin && p.created_by !== userId) {
+      items.push({ kind: 'proposal', id: `proposal-${p.id}`, pollId: p.id, title: p.title || '', sortKey: '9999' });
+    }
+  }
+
+  // Admins: band events coming up soon whose line-up hasn't answered.
+  if (isAdmin) {
+    const until = addDays(today, input.lineupWindowDays ?? 14);
+    for (const { id, e } of upcoming) {
+      const d = eventDay(e);
+      if (!d || d > until || typeOf(e) === 'personal') continue;
+      const pending = (input.lineups?.[id] ?? []).filter((m) => m.status === 'pending' && m.userId !== userId).map((m) => m.name);
+      if (!pending.length) continue;
+      items.push({
+        kind: 'lineup',
+        id: `lineup-${id}`,
+        event: { id, title: e.title || '', date: d, type: typeOf(e) },
+        pending,
+        sortKey: d,
+      });
+    }
+
+    // Quotes sent a while ago with no answer (not yet past their date).
+    const quiet = input.quoteQuietDays ?? 3;
+    for (const q of input.quotes ?? []) {
+      const status = String(q.status || '').toLowerCase();
+      if (status !== 'sent' && status !== 'viewed') continue;
+      const since = q.viewed_at || q.sent_at;
+      if (!since) continue;
+      const days = daysBetween(since, now);
+      if (days < quiet) continue;
+      if (q.event_date && day(q.event_date) < today) continue;
+      items.push({
+        kind: 'quote',
+        id: `quote-${q.id}`,
+        quoteId: q.id,
+        title: q.event_name || '',
+        client: q.client_name || '',
+        days,
+        sortKey: day(since),
+      });
+    }
+  }
+
+  // Songs with open rehearsal notes for me.
+  for (const g of input.practise ?? []) {
+    items.push({
+      kind: 'practise',
+      id: `practise-${g.songId}`,
+      songId: g.songId,
+      title: g.title || '',
+      notes: g.notes.length,
+      lastDate: g.lastDate,
+      sortKey: `~${g.lastDate}`,
+    });
+  }
+
+  const rank = (k: TurnKind) => TURN_ORDER.indexOf(k);
+  return items.sort((a, b) => rank(a.kind) - rank(b.kind) || a.sortKey.localeCompare(b.sortKey));
+}
+
+/** How many rows the phone shows before "n more" (the iPad shows them all). */
+export const TURN_PHONE_LIMIT = 5;

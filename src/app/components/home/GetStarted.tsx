@@ -1,0 +1,92 @@
+import React from 'react';
+import { Check } from '@/app/components/icons';
+import { cn } from '@/app/components/ui/utils';
+import { useT } from '@/lib/i18n';
+import { supabase } from '@/lib/supabase';
+import { HomeLabel, ROW_TITLE } from './HomeLabel';
+
+/**
+ * Part U · Home empty state "new band" (Home A rev 2, ec): the admin of a band
+ * with nothing in it yet gets three steps (songs, the band, a first date).
+ * The first open step's button is the lime one; done steps show a check.
+ */
+
+/** Songs in the band, counted without loading them (null while unknown). */
+export function useBandSongCount(bandId: string | null | undefined, enabled: boolean): number | null {
+  const [count, setCount] = React.useState<number | null>(null);
+  React.useEffect(() => {
+    if (!bandId || !enabled) return;
+    let alive = true;
+    supabase
+      .from('songs')
+      .select('id', { count: 'exact', head: true })
+      .eq('band_id', bandId)
+      .then(({ count: n, error }: { count: number | null; error: unknown }) => {
+        if (alive && !error) setCount(n ?? 0);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [bandId, enabled]);
+  return enabled ? count : null;
+}
+
+export interface GetStartedStep {
+  key: 'songs' | 'band' | 'date';
+  done: boolean;
+  onGo: () => void;
+}
+
+export const GetStarted: React.FC<{ steps: GetStartedStep[] }> = ({ steps }) => {
+  const t = useT();
+  const done = steps.filter((s) => s.done).length;
+  const firstOpen = steps.find((s) => !s.done)?.key;
+  const copy: Record<GetStartedStep['key'], { title: string; hint: string; action: string }> = {
+    songs: { title: t('Add your songs'), hint: t('Import a list or start with 5 songs'), action: t('Add songs') },
+    band: { title: t('Invite the band'), hint: t('Send the band code or an email'), action: t('Invite') },
+    date: { title: t('Add your first date'), hint: t('A gig, a rehearsal or a date on hold'), action: t('New gig') },
+  };
+  return (
+    <section className="flex flex-col gap-3" aria-label={t('Get started')} data-testid="get-started">
+      <HomeLabel turn>
+        {t('Get started')} · {t('{done} of {total}', { done, total: steps.length })}
+      </HomeLabel>
+      <ol className="rounded-[24px] bg-card overflow-hidden divide-y divide-border">
+        {steps.map((s, i) => {
+          const c = copy[s.key];
+          const lime = s.key === firstOpen;
+          return (
+            <li key={s.key} className="flex items-center gap-3 px-4 py-3 min-h-[72px]">
+              <span
+                aria-hidden
+                className={cn(
+                  'w-11 h-11 rounded-full flex items-center justify-center shrink-0 bw-h3',
+                  s.done ? 'bg-surface-inverse text-surface-inverse-foreground' : 'bg-background/60 dark:bg-black/25',
+                )}
+              >
+                {s.done ? <Check className="w-5 h-5" /> : i + 1}
+              </span>
+              <span className="flex-1 min-w-0 flex flex-col gap-1">
+                <span className={cn(ROW_TITLE, s.done && 'line-through opacity-60')}>{c.title}</span>
+                <span className="bw-label-sm text-muted-foreground">{c.hint}</span>
+              </span>
+              {!s.done && (
+                <button
+                  type="button"
+                  onClick={s.onGo}
+                  aria-label={`${c.action}: ${c.title}`}
+                  className={cn(
+                    'shrink-0 min-h-11 px-4 rounded-full bw-label-sm whitespace-nowrap active:scale-[var(--press-scale,0.97)] transition-transform',
+                    lime ? 'bg-accent text-accent-foreground' : 'border-[1.5px] border-foreground/40',
+                  )}
+                >
+                  {c.action}
+                </button>
+              )}
+            </li>
+          );
+        })}
+      </ol>
+    </section>
+  );
+};

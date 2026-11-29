@@ -2,7 +2,7 @@ import { expect } from '../fixtures';
 import type { App } from '../fixtures';
 import { escapeRe, openCreate } from '../support/flows';
 import { proposal } from './proposal.model.ts';
-import { actionItem, builderTitle, dbPoll, JONAH, lockedToast, lockInTopPick, ME, publishBtn, reachable } from './poll.steps.ts';
+import { actionItem, builderTitle, dbPoll, JONAH, lockedToast, lockInTopPick, ME, publishBtn, reachable, toPollCards } from './poll.steps.ts';
 import { stepsFor } from './steps.ts';
 
 const BAND = '10000064-0000-4000-8000-000000000100';
@@ -35,6 +35,7 @@ async function jonahProposal(app: App, sent: string, days: string | null) {
 }
 
 async function adminCard(app: App) {
+  await toPollCards(app);
   await expect(app.page.getByText(app.t('Member rehearsal proposal')).first()).toBeVisible();
   await expect(app.page.getByText(TOPIC).first()).toBeVisible();
   await expect(openUntil(app).first()).toBeVisible();
@@ -60,13 +61,14 @@ export const proposalSteps = stepsFor(proposal, {
     },
     proposed: async ({ app }) => {
       await expect(topicField(app)).toBeHidden();
+      await toPollCards(app);
       await expect(app.page.getByText(app.t('Your rehearsal proposal')).first()).toBeVisible();
       await expect(app.page.getByText(app.t('Pending admin')).first()).toBeVisible();
       await expect(openUntil(app).first()).toBeVisible();
       const p = await dbPoll(app, TOPIC);
       expect(p?.status).toBe('proposed');
       expect(p?.created_by).toBe(ME);
-      await app.check('member proposal on Home');
+      await app.check('member proposal on the Calendar');
     },
     limitReached: async ({ app }) => {
       await expect(app.page.getByText(app.t('Weekly limit reached'))).toBeVisible();
@@ -118,6 +120,7 @@ export const proposalSteps = stepsFor(proposal, {
     },
     polling: async ({ app }) => {
       await expect(app.page.getByText(app.t('Rehearsal availability poll published to band!'))).toBeVisible();
+      await toPollCards(app);
       await expect(app.page.getByRole('heading', { name: TOPIC }).first()).toBeVisible();
       await expect(app.page.getByText(app.t('Member rehearsal proposal'))).toHaveCount(0);
       expect((await dbPoll(app, TOPIC))?.status).toBe('polling');
@@ -130,7 +133,10 @@ export const proposalSteps = stepsFor(proposal, {
       expect(db.events.find((e) => e.id === p?.confirmed_event_id)?.event_type).toBe('rehearsal');
     },
     expired: async ({ app }) => {
-      await expect(app.page.getByRole('heading', { name: app.t('Action center') })).toBeVisible();
+      // Past its window: not on Home's "Your turn", nor with the Calendar's polls.
+      await expect(app.page.getByTestId('your-turn').or(app.page.getByRole('region', { name: app.t('Band desk') })).filter({ visible: true }).first()).toBeVisible();
+      await expect(app.page.getByText(TOPIC)).toHaveCount(0);
+      await toPollCards(app);
       await expect(app.page.getByText(TOPIC)).toHaveCount(0);
       await expect(app.page.getByText(app.t('Member rehearsal proposal'))).toHaveCount(0);
     },

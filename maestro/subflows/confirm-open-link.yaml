@@ -1,0 +1,12 @@
+# iOS asks before an app opens its own custom-scheme link: "Open in “BandWith”?"
+# with Cancel / Open. Only that dialog's Open is tapped: Home has its own
+# "Open" button (the Next up card), which a bare "Open" would hit instead.
+appId: ${APP_ID}
+---
+- runFlow:
+    when:
+      visible: "(?i)open in .*"
+    commands:
+      - tapOn:
+          text: "Open"
+          below: "(?i)open in .*"

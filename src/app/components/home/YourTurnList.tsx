@@ -1,0 +1,244 @@
+import React from 'react';
+import { Calendar, FileText, Music, Poll, Users, Wallet } from '@/app/components/icons';
+import { cn } from '@/app/components/ui/utils';
+import { EmptyState } from '@/app/components/ui/EmptyState';
+import { useT, dateName } from '@/lib/i18n';
+import { money } from '@/lib/currency';
+import { parseLocalDate } from '@/lib/dates';
+import { holdDay } from '@/lib/dateHolds';
+import type { TurnItem } from '@/lib/yourTurn';
+import type { ContextTone } from '@/app/components/bw/Screen';
+import { HomeLabel, ROW_TITLE } from './HomeLabel';
+
+/**
+ * Part U (U2.1): Home's "Your turn · n". One row per thing waiting on the
+ * person: icon, what it is, a dot + mono line, and ONE action (44 px).
+ * The first row's action is the filled one; the phone shows `limit` rows and
+ * "n more".
+ */
+
+export interface YourTurnHandlers {
+  onOpenEvent: (eventId: string, date?: string) => void;
+  onOpenHold: (eventId: string) => void;
+  onPay: (eventId: string) => void;
+  onVote: (pollId: string) => void;
+  onBuildPoll: (pollId: string) => void;
+  onFollowUp: (quoteId: string) => void;
+  onPractise: (songId: string) => void;
+}
+
+const TONE_DOT: Record<ContextTone, string> = {
+  turn: 'bg-accent',
+  gig: 'bg-accent-gig',
+  rehearsal: 'bg-accent-rehearsal',
+  quote: 'bg-accent-quote',
+  personal: 'bg-accent-personal',
+  danger: 'bg-destructive-solid',
+  muted: 'bg-muted-foreground/60',
+};
+
+const shortDate = (raw?: string | null) => {
+  if (!raw) return '';
+  const d = parseLocalDate(raw);
+  return isNaN(d.getTime()) ? '' : `${dateName(d, { month: 'short' })} ${d.getDate()}`;
+};
+const weekday = (raw?: string | null) => {
+  if (!raw) return '';
+  const d = new Date(raw);
+  return isNaN(d.getTime()) ? '' : dateName(d, { weekday: 'short' });
+};
+
+interface RowView {
+  icon: React.ReactNode;
+  title: string;
+  meta: string;
+  tone: ContextTone;
+  action: string;
+  onAction: () => void;
+}
+
+function useRow(item: TurnItem, isAdmin: boolean, h: YourTurnHandlers): RowView {
+  const t = useT();
+  switch (item.kind) {
+    case 'rsvp':
+      return {
+        icon: <Users />,
+        title: t('Are you in?'),
+        meta: [item.event.title, shortDate(item.event.date)].filter(Boolean).join(' · '),
+        tone: 'turn',
+        action: t('Answer'),
+        onAction: () => h.onOpenEvent(item.event.id, item.event.date ?? undefined),
+      };
+    case 'hold':
+      return {
+        icon: <Calendar />,
+        title: t('Possible gig'),
+        meta: [holdDay(item.date), item.time, item.place].filter(Boolean).join(' · '),
+        tone: 'gig',
+        action: t('Answer'),
+        onAction: () => h.onOpenHold(item.eventId),
+      };
+    case 'payout':
+      return isAdmin
+        ? {
+            icon: <Wallet />,
+            title: t('Payouts due'),
+            meta: [
+              t('{amount} to {count}', { amount: money(item.total, 'auto'), count: item.people }),
+              [item.title, shortDate(item.date)].filter(Boolean).join(', '),
+            ]
+              .filter(Boolean)
+              .join(' · '),
+            tone: 'muted',
+            action: t('Pay'),
+            onAction: () => h.onPay(item.eventId),
+          }
+        : {
+            icon: <Wallet />,
+            title: t("You're owed {amount}", { amount: money(item.total, 'auto') }),
+            meta: [item.title, shortDate(item.date)].filter(Boolean).join(', '),
+            tone: 'muted',
+            action: t('Open'),
+            onAction: () => h.onPay(item.eventId),
+          };
+    case 'vote':
+      return {
+        icon: <Poll />,
+        title: t('Pick a rehearsal date'),
+        meta: [
+          item.invited ? t('{done} of {total} voted', { done: item.voted, total: item.invited }) : item.title,
+          item.closesAt ? t('Closes {day}', { day: weekday(item.closesAt) }) : '',
+        ]
+          .filter(Boolean)
+          .join(' · '),
+        tone: 'rehearsal',
+        action: t('Vote'),
+        onAction: () => h.onVote(item.pollId),
+      };
+    case 'proposal':
+      return {
+        icon: <Poll />,
+        title: t('Rehearsal proposal'),
+        meta: item.title,
+        tone: 'rehearsal',
+        action: t('Build poll'),
+        onAction: () => h.onBuildPoll(item.pollId),
+      };
+    case 'lineup':
+      return {
+        icon: <Users />,
+        title:
+          item.pending.length === 1
+            ? t("{name} hasn't answered", { name: item.pending[0].split(' ')[0] })
+            : t("{count} haven't answered", { count: item.pending.length }),
+        meta: [item.event.title, shortDate(item.event.date)].filter(Boolean).join(' · '),
+        tone: item.event.type === 'rehearsal' ? 'rehearsal' : 'gig',
+        action: t('Open'),
+        onAction: () => h.onOpenEvent(item.event.id, item.event.date ?? undefined),
+      };
+    case 'quote':
+      return {
+        icon: <FileText />,
+        title: t('Quote: no reply'),
+        meta: [t('{count} days', { count: item.days }), item.client || item.title].filter(Boolean).join(' · '),
+        tone: 'quote',
+        action: t('Follow up'),
+        onAction: () => h.onFollowUp(item.quoteId),
+      };
+    case 'practise':
+      return {
+        icon: <Music />,
+        title: t('To practise: {title}', { title: item.title || t('Song') }),
+        meta: [
+          item.notes === 1 ? t('1 note') : t('{count} notes', { count: item.notes }),
+          t('From the rehearsal of {date}', { date: shortDate(item.lastDate) }),
+        ].join(' · '),
+        tone: 'rehearsal',
+        action: t('Open'),
+        onAction: () => h.onPractise(item.songId),
+      };
+  }
+}
+
+const TurnRow: React.FC<{ item: TurnItem; first: boolean; isAdmin: boolean; handlers: YourTurnHandlers }> = ({ item, first, isAdmin, handlers }) => {
+  const row = useRow(item, isAdmin, handlers);
+  return (
+    <li className="flex items-center gap-3 px-4 py-3 min-h-[72px]" data-turn={item.kind}>
+      <span
+        aria-hidden
+        className="w-11 h-11 rounded-full bg-background/60 dark:bg-black/25 flex items-center justify-center shrink-0 [&_svg]:w-5 [&_svg]:h-5"
+      >
+        {row.icon}
+      </span>
+      <span className="flex-1 min-w-0 flex flex-col gap-1">
+        <span className={ROW_TITLE}>{row.title}</span>
+        {row.meta && (
+          <span className="flex items-center gap-2 bw-label-sm text-muted-foreground min-w-0">
+            <span aria-hidden className={cn('w-2 h-2 rounded-full shrink-0', TONE_DOT[row.tone])} />
+            <span className="truncate">{row.meta}</span>
+          </span>
+        )}
+      </span>
+      <button
+        type="button"
+        onClick={row.onAction}
+        // The row's subject is in the name: "Pay: Payouts due".
+        aria-label={`${row.action}: ${row.title}`}
+        className={cn(
+          'shrink-0 min-h-11 min-w-11 px-4 rounded-full bw-label-sm whitespace-nowrap',
+          'transition-transform active:scale-[var(--press-scale,0.97)]',
+          'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground',
+          first ? 'bg-surface-inverse text-surface-inverse-foreground' : 'border-[1.5px] border-foreground/40 text-foreground',
+        )}
+      >
+        {row.action}
+      </button>
+    </li>
+  );
+};
+
+export const YourTurnList: React.FC<{
+  items: TurnItem[];
+  isAdmin: boolean;
+  handlers: YourTurnHandlers;
+  /** Rows shown before "n more" (phone); omit to show all (iPad). */
+  limit?: number;
+  className?: string;
+}> = ({ items, isAdmin, handlers, limit, className }) => {
+  const t = useT();
+  const [all, setAll] = React.useState(false);
+  const headingId = React.useId();
+  const shown = all || !limit ? items : items.slice(0, limit);
+  const hidden = items.length - shown.length;
+  if (!items.length) {
+    return (
+      <section className={cn('flex flex-col gap-1', className)} aria-labelledby={headingId} data-testid="your-turn">
+        <h2 id={headingId} className={ROW_TITLE}>
+          {t('You’re all caught up')}
+        </h2>
+        <EmptyState variant="line" title={t('Nothing needs you right now')} className="py-0" />
+      </section>
+    );
+  }
+  return (
+    <section className={cn('flex flex-col gap-3', className)} aria-labelledby={headingId} data-testid="your-turn">
+      <HomeLabel id={headingId} turn>
+        {t('Your turn · {count}', { count: items.length })}
+      </HomeLabel>
+      <ul className="rounded-[24px] bg-card text-card-foreground overflow-hidden divide-y divide-border">
+        {shown.map((item, i) => (
+          <TurnRow key={item.id} item={item} first={i === 0} isAdmin={isAdmin} handlers={handlers} />
+        ))}
+      </ul>
+      {hidden > 0 && (
+        <button
+          type="button"
+          onClick={() => setAll(true)}
+          className="self-start min-h-11 px-1 bw-label-sm text-muted-foreground underline-offset-4 hover:underline"
+        >
+          {t('{count} more', { count: hidden })}
+        </button>
+      )}
+    </section>
+  );
+};

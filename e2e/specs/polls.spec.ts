@@ -85,8 +85,14 @@ test.describe('poll on Home', () => {
       .map((v) => String(v.option_id));
   };
 
+  // Part U: Home lists the poll in "Your turn"; Vote opens it in its sheet.
+  const openFromHome = async (app: App) => {
+    await app.page.getByRole('button', { name: `${app.t('Vote')}: ${app.t('Pick a rehearsal date')}` }).filter({ visible: true }).first().click();
+    await expect(app.page.getByRole('dialog').getByText(SEED.poll, { exact: false }).first()).toBeVisible();
+  };
+
   test('fast taps: the pads follow at once and the last tap wins', async ({ app }) => {
-    await expect(app.page.getByText(SEED.poll, { exact: false }).first()).toBeVisible();
+    await openFromHome(app);
     const wed = pad(app, /25/);
     const thu = pad(app, /26/);
     // Wed: on, off, on → on. Thu: on, off → off.
@@ -102,10 +108,10 @@ test.describe('poll on Home', () => {
   });
 
   test('the admin locks in a date: the rehearsal is on the calendar', async ({ app }) => {
-    await app.button('Details · Lock in').first().click();
-    await app.page.getByRole('button', { name: new RegExp(`^${app.t('Lock in')}$`, 'i') }).first().click();
+    await openFromHome(app);
+    await app.page.getByRole('dialog').getByRole('button', { name: new RegExp(`^${app.t('Lock in')}$`, 'i') }).first().click();
     // Lock-in may ask for the room first; confirm whatever it needs.
-    const confirm = app.page.getByRole('button', { name: new RegExp(`^(${app.t('Lock in')}|${app.t('Confirm')}|${app.t('Lock in this date')})`, 'i') });
+    const confirm = app.page.getByRole('button', { name: new RegExp(`^(${app.t('Lock in')}|${app.t('Confirm')}|${app.t('Lock in this date')}|${app.t('Confirm & create event')})`, 'i') });
     await expect
       .poll(async () => {
         const db = await app.readDb();
