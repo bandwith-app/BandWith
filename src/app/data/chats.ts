@@ -1,4 +1,5 @@
 import type { ReceiptStatus } from '@/lib/services/chats';
+import type { ChatEventKind } from '@/lib/chatEventLook';
 // Chat types
 export type ChatType = 'direct' | 'band' | 'event';
 export type ChatFilterType = 'all' | 'direct' | 'band' | 'event';
@@ -28,8 +29,11 @@ export interface ChatItem {
    * bands, so it's clear where the conversation lives.
    */
   bandLabel?: string;
+  /** Event chats: the event's day (a repeating rehearsal's next one), YYYY-MM-DD. */
   eventDate?: string;
-  eventType?: 'gig' | 'rehearsal';
+  eventType?: ChatEventKind;
+  /** Event chats: the event is over (its tile is desaturated). Today never is. */
+  eventPast?: boolean;
   lastMessageAt?: Date;
   isOnline?: boolean;
   isLastMessageMine?: boolean;

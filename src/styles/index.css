@@ -532,6 +532,17 @@
   /* The header runs to the Deck: the summary ends 12px above the hinge band. */
   padding-bottom: calc(var(--bw-deck-top) - var(--bw-display-h) + 12px);
 }
+/* The Chat tab in Laptop pose, like the hubs: its header holds the Display
+   and the filters and chats scroll on the Deck under it, so no chat lies
+   across the fold (five chats put the fifth on it, emulator pass 11-28). */
+:root[data-bw-posture="tabletop"] .bw-pane-main[data-bw-main-tab="Chat"] > header:first-child {
+  min-height: var(--bw-deck-top);
+  background: var(--color-background);
+}
+:root[data-bw-posture="tabletop"]:not([data-keyboard="open"]) .bw-pane-main[data-bw-main-tab="Chat"] {
+  scroll-padding-top: var(--bw-deck-top);
+  scroll-padding-bottom: var(--content-bottom-clearance);
+}
 /* Their bottom action bars (Invite member) stay above the Deck bar. */
 :root[data-bw-rail-host][data-bw-posture="tabletop"] .bw-pane-hub > .sticky.bottom-0 {
   padding-bottom: var(--content-bottom-clearance) !important;
