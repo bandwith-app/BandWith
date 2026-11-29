@@ -1,4 +1,5 @@
 import { tickBpm, type Meter } from './meter';
+import { playheadAt, type PlayheadState, type Timeline } from './playhead';
 
 /**
  * Visual metronome in Stage mode, kept in step across the band's phones.
@@ -250,6 +251,55 @@ export function beatAt(state: Pick<ClickState, 'bpm' | 'beats' | 'bars' | 'start
     }
   }
   return { beat, phase: (elapsed - beat * period) / period, downbeat: inBar === 0, count, onBeat, done };
+}
+
+/** The song the click plays over, as the playhead has it (live v2, plan part T). */
+export interface ClickFollow {
+  /** The song's timeline (buildTimeline), with each bar's tempo from the track's map. */
+  timeline: Timeline;
+  playhead: Pick<PlayheadState, 'on' | 'songId' | 'bpm' | 'bar' | 'startAt' | 'hold'> | null | undefined;
+  /** The playhead sender's clock minus mine. */
+  offset: number;
+}
+
+const RESTING: BeatPosition = { beat: -1, phase: 0, downbeat: false, count: 0, onBeat: false, done: false };
+
+/**
+ * Where the click is, for a song whose track changes tempo (a tempo map, or
+ * a section's "= 92"): once the playhead runs on the song, the click ticks
+ * on the playhead's own bars (playheadAt, the same timeline as the lit bar
+ * and the track), so it slows down and speeds up with them instead of
+ * drifting at one BPM. It loops with a held section and rests while the
+ * band waits on a fermata or the song is over. Before bar 1 (the count-in,
+ * at bar 1's tempo), for a count-in click, a song with one tempo or another
+ * song: `beatAt`, unchanged. Every phone works it out from the same song
+ * and the same playhead, so nothing new goes on the wire.
+ */
+export function clickBeatAt(
+  state: Pick<ClickState, 'bpm' | 'beats' | 'bars' | 'startAt' | 'groups' | 'songId'>,
+  now: number,
+  offset: number,
+  follow?: ClickFollow | null,
+): BeatPosition {
+  const ph = follow?.playhead;
+  const tl = follow?.timeline;
+  const own = () => beatAt(state, now, offset);
+  if (!follow || !tl || !ph?.on || state.bars != null || !tl.bars.length) return own();
+  if (!tl.bars.some((b) => b.tempo != null)) return own();
+  if (state.songId != null && ph.songId != null && state.songId !== ph.songId) return own();
+  if (now + follow.offset < ph.startAt) return own();
+  const pos = playheadAt(tl, ph, now, follow.offset);
+  if (pos.done || pos.waiting) return RESTING;
+  const m = tl.bars[pos.bar].meter;
+  const ticks = pos.phase * m.num;
+  const tick = Math.min(m.num - 1, Math.floor(ticks + 1e-9));
+  let count = tick + 1;
+  let onBeat = true;
+  if (state.groups?.length) {
+    count = m.starts.filter((s) => s <= tick).length;
+    onBeat = m.starts.includes(tick);
+  }
+  return { beat: pos.bar * m.num + tick, phase: Math.max(0, ticks - tick), downbeat: tick === 0, count, onBeat, done: false };
 }
 
 /**

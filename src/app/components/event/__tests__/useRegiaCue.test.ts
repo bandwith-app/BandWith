@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { regiaCueOf } from '../useRegiaCue';
 import { startPlayhead } from '@/lib/playhead';
+import { audioKey } from '@/lib/tempoMap';
 
 // 4/4 at 120: a bar is 2 s.
 const chart = { v: 1 as const, source: 'ireal' as const, title: 'x', time: '4/4', sections: [{ label: 'A', bars: [{ chords: ['C'] }, { chords: ['F'] }, { chords: ['G'] }] }] };
@@ -36,5 +37,16 @@ describe('the Regia cue from the shared playhead (live v2)', () => {
     expect(regiaCueOf(head, 0, [{ id: 'a1', bpm: 120, chart: two, arrangement: short, backingTrack: true }])?.zeroAt).toBe(10_000);
     // The gig plays it as written: the file plays.
     expect(regiaCueOf(head, 0, [{ id: 'a1', bpm: 120, chart: two, arrangement: short, setlistArrangement: { v: 1, full: true } }])?.zeroAt).toBe(10_000);
+  });
+
+  it('a track with a tempo map (part T): Sync here on bar 3 seeks to where bar 3 is in the track, not at one BPM', () => {
+    const url = 'https://cdn.example.com/b1/r1.mp3';
+    // Bar 1 at 120 (2 s), then the track slows to 60 (bars of 4 s).
+    const tempoMap = { v: 1, audio: audioKey(url), source: 'click', segments: [{ at: 0, bpm: 120 }, { at: 2_000, bpm: 60 }] };
+    const head = { ...startPlayhead({ from: 'leader-phone', songId: 'r1', bpm: 120, startAt: 50_000 }), bar: 2 };
+    const song = { id: 'r1', bpm: 120, chart, audio: url, tempoMap };
+    expect(regiaCueOf(head, 0, [song])?.zeroAt).toBe(50_000 - 6_000);
+    // Another file than the one the map was made from: one BPM, as before.
+    expect(regiaCueOf(head, 0, [{ ...song, audio: 'https://cdn.example.com/b1/new.mp3' }])?.zeroAt).toBe(50_000 - 4_000);
   });
 });

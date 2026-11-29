@@ -333,3 +333,15 @@ describe('pack size on the consent sheet', () => {
     expect(packSizeMb(2_340_000)).toBe('2.3');
   });
 });
+
+describe('songFromRow: tempo map (part T)', () => {
+  it('the song\'s tempo map, raw (tempoMap.tempoMapFor checks it against the file); bad shapes dropped', () => {
+    const map = { v: 1, audio: 'a1b2c3d4', source: 'midi', segments: [{ at: 0, bpm: 120 }] };
+    expect(songFromRow(row({}, { tempo_map: map }), 'Unknown Song').tempoMap).toEqual(map);
+    expect(songFromRow(row({}, { tempo_map: [1, 2] }), 'Unknown Song').tempoMap).toBeUndefined();
+  });
+
+  it('the live pack asks for songs.tempo_map (dropped while a database lacks it)', () => {
+    expect(EXTRA_SONG_COLUMNS.split(',').map((c) => c.trim())).toContain('tempo_map');
+  });
+});

@@ -13,6 +13,7 @@ import { freeSlotsFromRows, type MemberCommitment } from '@/lib/freeSlots';
 import { computeEntitlements, limitFor, type BandPlanRow, type Entitlements, type LimitKey } from '@/lib/plans';
 import { reportPlanLimit } from '@/lib/planLimit';
 import { isDateHoldType, isQuoteStageEvent } from '@/lib/dateHoldRules';
+import { applyDemoFixtures, demoFileUrl } from './fixtures/tempoTestSong';
 
 // v5: song suggestions (108) refer to seed songs added with them.
 const DB_KEY = 'bw-demo-db-v6';
@@ -46,12 +47,15 @@ const getDB = (): DemoDB => {
       // Tables added to the seed after this demo was saved start seeded.
       const seed = buildSeed();
       for (const t of Object.keys(seed)) if (!(t in db)) db[t] = seed[t];
+      // A test fixture this device asked for (live v2 part T's emulator gate).
+      if (applyDemoFixtures(db)) persist();
       return db;
     } catch {
       /* corrupt: reseed */
     }
   }
   db = buildSeed();
+  applyDemoFixtures(db);
   persist();
   return db;
 };
@@ -859,7 +863,8 @@ const storage = {
     list: async () => ({ data: [], error: null }),
     download: async () => ({ data: null, error: { message: 'Not available in demo mode' } }),
     getPublicUrl: () => ({ data: { publicUrl: '' } }),
-    createSignedUrl: async () => ({ data: { signedUrl: '' }, error: null }),
+    // A test fixture's files (fixtures/tempoTestSong.ts) are on the dev server; nothing else is.
+    createSignedUrl: async (path: string) => ({ data: { signedUrl: demoFileUrl(bucket, path) }, error: null }),
   }),
 };
 
