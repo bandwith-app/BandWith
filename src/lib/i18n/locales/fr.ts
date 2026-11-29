@@ -5096,6 +5096,7 @@ const dict: Dictionary = {
   "First chord": "Premier accord",
   "Offline · band via Bluetooth": "Hors ligne · groupe via Bluetooth",
   "Track + band": "Piste + groupe",
+  "Controls": "Commandes",
 };
 
 export default dict;
