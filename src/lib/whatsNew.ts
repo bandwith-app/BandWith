@@ -16,18 +16,82 @@
  * t() (src/lib/i18n/locales/whatsNew.ts).
  */
 
+import type { FlagKey } from './flags';
+
 /** Places that can carry a "New" badge (each badge names one). */
 export type NewPlace = 'to-practise' | 'add-song' | 'tour';
+
+/** The features this release's What's new talks about. */
+export type WhatsNewFeature =
+  | 'live-v2'
+  | 'your-turn'
+  | 'practice'
+  | 'song-page'
+  | 'undo'
+  | 'to-practise-page'
+  | 'song-suggestions'
+  | 'event-chat-colours'
+  | 'answer-in-reach'
+  | 'event-button-by-day'
+  | 'answer-from-push'
+  | 'wide-list-detail'
+  | 'tempo-map-tracks'
+  | 'chordpro-import'
+  | 'guided-tour';
+
+/**
+ * Which of them are on main. A card (or a line of the "smaller things"
+ * card) shows only when its feature is here: the PR that merges a feature
+ * flips its line to true, gives its card the Academy article, and adds it to
+ * the Academy page `whats-new` (a test checks all three).
+ */
+export const SHIPPED: Record<WhatsNewFeature, boolean> = {
+  // Part L + D: one Play with count-in, Follow that holds, chord in time,
+  // full screen with the setlist. Only L1 (follow with peek, #336) is in.
+  'live-v2': false,
+  'your-turn': false, // Part U · U2.1
+  practice: false, // Part P
+  'song-page': false, // Part U · U2.4
+  undo: false, // Part U · U2.5
+  'to-practise-page': false, // #341
+  'song-suggestions': false, // #340
+  'event-chat-colours': true, // #338
+  'answer-in-reach': true, // #337
+  'event-button-by-day': false, // Part U
+  'answer-from-push': false, // Part U · U2.6
+  'wide-list-detail': false, // Part U (iPad / Duo list + detail)
+  'tempo-map-tracks': false, // Part T
+  'chordpro-import': false, // Part S
+  'guided-tour': true, // this PR
+};
+
+/** One line of a card that groups small changes. */
+export interface WhatsNewLine {
+  feature: WhatsNewFeature;
+  title: string;
+  text: string;
+  place?: NewPlace;
+  bandOnly?: boolean;
+}
 
 export interface WhatsNewItem {
   id: string;
   title: string;
-  body: string;
+  /** The card's text; a grouping card may have only lines. */
+  body?: string;
+  /** A card that groups small changes: one line each, only the shipped ones. */
+  lines?: WhatsNewLine[];
+  /** Set by itemsFor: more shipped lines than MAX_LINES (the Academy lists them all). */
+  more?: boolean;
+  /** Shown only once this feature is on main (SHIPPED). */
+  feature?: WhatsNewFeature;
+  /** …and only where this band flag is on (e.g. live_v2). */
+  flag?: FlagKey;
   /** Academy article behind "Learn more". */
   article?: string;
   /** The place that changed: it carries a "New" badge until opened. */
   place?: NewPlace;
-  /** Only for accounts in a band (most items), or for everyone. */
+  /** Only for accounts in a band, or for everyone. */
   bandOnly?: boolean;
 }
 
@@ -46,9 +110,14 @@ export interface WhatsNewRelease {
 /** Accounts younger than this get the tour, not What's new (while `shippedAt` is unset). */
 export const NEW_ACCOUNT_DAYS = 3;
 
+/** At most this many cards in a release (owner, 29 Nov). */
+export const MAX_CARDS = 7;
+/** At most this many lines on a grouping card; "See all in the Academy" covers the rest. */
+export const MAX_LINES = 6;
+
 /**
- * The current release first. Add an item when its feature is merged; the
- * Academy page `whats-new` lists the same titles.
+ * The current release first. Order (owner, 29 Nov): the big features, then
+ * one card for the smaller things, then the tour.
  */
 export const RELEASES: WhatsNewRelease[] = [
   {
@@ -56,37 +125,105 @@ export const RELEASES: WhatsNewRelease[] = [
     shippedAt: null,
     items: [
       {
-        id: 'to-practise',
-        title: 'To practise, tidier',
-        body: 'Home shows one line per song. Hide a song from Home and find all its notes again on the To practise page, also from Repertoire.',
+        id: 'live',
+        title: 'The new Live',
+        body: 'One Play starts the song for the whole band, with a count-in. Follow keeps up even without signal (over Bluetooth), chords change right on the beat, and on iPad and Duo the full screen keeps the setlist next to the song.',
+        feature: 'live-v2',
+        flag: 'live_v2',
         article: 'stage-mode',
-        place: 'to-practise',
         bandOnly: true,
       },
       {
-        id: 'add-song',
-        title: 'Add songs faster',
-        body: 'Start typing a title: BandWith suggests well-known songs and fills in the artist, genre and length. Nothing is added until you save.',
-        article: 'add-a-song',
-        place: 'add-song',
-      },
-      {
-        id: 'event-chats',
-        title: 'Event chats in their colours',
-        body: 'A rehearsal chat has the rehearsal colour, a gig chat the gig colour. Chats of past events are greyed, today’s never.',
-        article: 'event-and-rehearsal-chats',
+        id: 'your-turn',
+        title: 'Your turn, at the top of Home',
+        body: 'Home opens with one list of what needs you: gigs to confirm, payouts, polls, songs to practise, invites. Each line has its own button. When it’s empty, you’re all caught up.',
+        feature: 'your-turn',
         bandOnly: true,
       },
       {
-        id: 'answer-bar',
-        title: 'Yes and No always in reach',
-        body: 'Yes and No stay at the bottom of a gig or rehearsal until you answer, on every phone size.',
+        id: 'practice',
+        title: 'Practise at home',
+        body: 'Run a song or a whole set on your own, with the same chords, lyrics and click as on stage. Your tempo and notes stay private. You don’t need a band for it.',
+        feature: 'practice',
+      },
+      {
+        id: 'song-page',
+        title: 'Every song has its page',
+        body: 'Tap a song to open it: lyrics and chords, chart, audio, band notes, your notes and Practise. Edit and Delete are under Options.',
+        feature: 'song-page',
+      },
+      {
+        id: 'undo',
+        title: 'Undo instead of “Are you sure?”',
+        body: 'Delete a song, a piece of gear, a message or a setlist and Undo stays on screen for 10 seconds. The band, your account and events with a contract still ask first.',
+        feature: 'undo',
         bandOnly: true,
+      },
+      {
+        id: 'smaller',
+        title: 'Smaller things',
+        body: 'Also in this version:',
+        lines: [
+          {
+            feature: 'to-practise-page',
+            title: 'To practise, tidier',
+            text: 'One line per song on Home; a hidden song keeps its notes on the To practise page.',
+            place: 'to-practise',
+            bandOnly: true,
+          },
+          {
+            feature: 'song-suggestions',
+            title: 'Add songs faster',
+            text: 'Start typing a title and BandWith fills in the artist, genre and length.',
+            place: 'add-song',
+          },
+          {
+            feature: 'event-chat-colours',
+            title: 'Event chats in their colours',
+            text: 'Each chat has its event’s colour; past ones are greyed.',
+            bandOnly: true,
+          },
+          {
+            feature: 'answer-in-reach',
+            title: 'Yes and No always in reach',
+            text: 'On a gig or rehearsal you haven’t answered, on every phone.',
+            bandOnly: true,
+          },
+          {
+            feature: 'event-button-by-day',
+            title: 'The event button follows the day',
+            text: 'Before the date it shows what’s missing, on the day it says Live, after it says Mark paid.',
+            bandOnly: true,
+          },
+          {
+            feature: 'answer-from-push',
+            title: 'Answer from the notification',
+            text: 'I’m in / I’m out and poll votes right from the push.',
+            bandOnly: true,
+          },
+          {
+            feature: 'wide-list-detail',
+            title: 'iPad and Duo side by side',
+            text: 'Repertoire, Members, Contracts and Gear show the list and the detail together.',
+          },
+          {
+            feature: 'tempo-map-tracks',
+            title: 'Backing tracks with tempo changes',
+            text: 'Ritardandos and tempo changes stay in time with lyrics and chords.',
+          },
+          {
+            feature: 'chordpro-import',
+            title: 'Import ChordPro',
+            text: 'Bring your songs from SongSheet or OnSong in minutes.',
+          },
+        ],
+        article: 'whats-new',
       },
       {
         id: 'tour',
         title: 'A short tour of the app',
         body: 'Settings › Help & support › Show the tour again: a few steps that point at the main controls.',
+        feature: 'guided-tour',
         article: 'welcome-tour',
         place: 'tour',
       },
@@ -109,9 +246,48 @@ export function isExistingAccount(createdAt: string | null | undefined, release:
   return now - created > NEW_ACCOUNT_DAYS * DAY_MS;
 }
 
-/** The items this account sees (band-only ones only in a band). */
-export function itemsFor(release: WhatsNewRelease, a: { hasBand: boolean }): WhatsNewItem[] {
-  return release.items.filter((i) => a.hasBand || !i.bandOnly);
+/** What decides which cards an account sees. */
+export interface WhatsNewContext {
+  hasBand: boolean;
+  /** Band flags that are on for this account's band (e.g. live_v2). */
+  flags?: Partial<Record<FlagKey, boolean>>;
+  /** Defaults to SHIPPED; tests pass their own. */
+  shipped?: Partial<Record<WhatsNewFeature, boolean>>;
+}
+
+const isShipped = (f: WhatsNewFeature | undefined, ctx: WhatsNewContext) =>
+  !f || !!(ctx.shipped ?? SHIPPED)[f];
+
+/**
+ * The cards this account sees: features on main, their flag on, band-only
+ * ones only in a band; a grouping card keeps only its shipped lines (and
+ * goes when none is left).
+ */
+export function itemsFor(release: WhatsNewRelease, ctx: WhatsNewContext): WhatsNewItem[] {
+  const out: WhatsNewItem[] = [];
+  for (const i of release.items) {
+    if (i.bandOnly && !ctx.hasBand) continue;
+    if (!isShipped(i.feature, ctx)) continue;
+    if (i.flag && !ctx.flags?.[i.flag]) continue;
+    if (i.lines) {
+      const lines = i.lines.filter((l) => isShipped(l.feature, ctx) && (ctx.hasBand || !l.bandOnly));
+      if (!lines.length) continue;
+      out.push({ ...i, lines: lines.slice(0, MAX_LINES), more: lines.length > MAX_LINES });
+    } else out.push(i);
+  }
+  return out;
+}
+
+/** The places this release changed that are on main (they can carry a badge). */
+function placesOf(release: WhatsNewRelease, shipped?: WhatsNewContext['shipped']): Set<NewPlace> {
+  const ctx: WhatsNewContext = { hasBand: true, shipped };
+  const set = new Set<NewPlace>();
+  for (const i of release.items) {
+    if (!isShipped(i.feature, ctx)) continue;
+    if (i.place) set.add(i.place);
+    for (const l of i.lines ?? []) if (l.place && isShipped(l.feature, ctx)) set.add(l.place);
+  }
+  return set;
 }
 
 // ---- This device's memory, per account ------------------------------------
@@ -160,6 +336,8 @@ export function shouldShowCards(a: {
   createdAt: string | null | undefined;
   hasBand: boolean;
   tourRunning: boolean;
+  flags?: WhatsNewContext['flags'];
+  shipped?: WhatsNewContext['shipped'];
   release?: WhatsNewRelease;
   now?: number;
   /** Running on the demo backend (see DEMO_ON_KEY). */
@@ -169,7 +347,7 @@ export function shouldShowCards(a: {
   if (!a.userId || a.tourRunning || quietOnDemo(a.demo)) return false;
   if (cardsSeen(a.userId, release)) return false;
   if (!isExistingAccount(a.createdAt, release, a.now)) return false;
-  return itemsFor(release, { hasBand: a.hasBand }).length > 0;
+  return itemsFor(release, { hasBand: a.hasBand, flags: a.flags, shipped: a.shipped }).length > 0;
 }
 
 function readBadges(userId: string, release: WhatsNewRelease): Set<string> {
@@ -185,10 +363,17 @@ function readBadges(userId: string, release: WhatsNewRelease): Set<string> {
 /** Does this place carry a "New" badge for this account? */
 export function badgeShown(
   place: NewPlace,
-  a: { userId: string | null | undefined; createdAt: string | null | undefined; release?: WhatsNewRelease; now?: number; demo?: boolean },
+  a: {
+    userId: string | null | undefined;
+    createdAt: string | null | undefined;
+    release?: WhatsNewRelease;
+    now?: number;
+    demo?: boolean;
+    shipped?: WhatsNewContext['shipped'];
+  },
 ): boolean {
   const release = a.release ?? CURRENT;
-  if (!a.userId || quietOnDemo(a.demo) || !release.items.some((i) => i.place === place)) return false;
+  if (!a.userId || quietOnDemo(a.demo) || !placesOf(release, a.shipped).has(place)) return false;
   if (!isExistingAccount(a.createdAt, release, a.now)) return false;
   return !readBadges(a.userId, release).has(place);
 }

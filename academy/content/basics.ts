@@ -275,15 +275,13 @@ const basics: AreaModule = {
       roles: ["admin", "member", "deputy"],
       kind: "reference",
       keywords: ["what's new", "new version", "update", "changes", "release notes", "new"],
-      related: ["welcome-tour", "stage-mode", "add-a-song", "event-and-rehearsal-chats"],
+      related: ["welcome-tour", "event-and-rehearsal-chats"],
       body: [
         { type: "p", text: "The first time you open a new version, a few cards show what changed; **Skip** or **Done** and they don't come back. A small **New** label stays on the places that changed until you open them." },
         {
           type: "list",
           title: "In this version",
           items: [
-            "**To practise, tidier**: Home shows one line per song. Hide a song from Home and find all its notes again on the **To practise** page, also from Repertoire (see [[stage-mode]]).",
-            "**Add songs faster**: start typing a title and BandWith suggests well-known songs, with artist, genre and length filled in. Nothing is added until you save (see [[add-a-song]]).",
             "**Event chats in their colours**: a rehearsal chat has the rehearsal colour, a gig chat the gig colour; chats of past events are greyed, today's never (see [[event-and-rehearsal-chats]]).",
             "**Yes and No always in reach**: on a gig or rehearsal you haven't answered, **Yes** and **No** stay at the bottom of the screen, on every phone size.",
             "**A short tour of the app**: Settings, **Help & support**, **Show the tour again** (see [[welcome-tour]]).",

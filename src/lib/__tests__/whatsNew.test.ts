@@ -5,6 +5,9 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
   CURRENT,
+  MAX_CARDS,
+  MAX_LINES,
+  SHIPPED,
   DEMO_ON_KEY,
   RELEASES,
   badgeShown,
@@ -36,11 +39,52 @@ describe('who gets What\'s new', () => {
     expect(isExistingAccount('2026-12-06T10:00:00Z', shipped, NOW)).toBe(false);
   });
 
-  it('band-only items stay out for an account with no band', () => {
+  it('band-only items and lines stay out for an account with no band', () => {
     const solo = itemsFor(CURRENT, { hasBand: false });
-    expect(solo.every((i) => !i.bandOnly)).toBe(true);
+    expect(solo.every((i) => !i.bandOnly && (i.lines ?? []).every((l) => !l.bandOnly))).toBe(true);
     expect(solo.length).toBeGreaterThan(0);
-    expect(itemsFor(CURRENT, { hasBand: true })).toHaveLength(CURRENT.items.length);
+  });
+});
+
+describe('cards follow what is on main and switched on (owner, 29 Nov)', () => {
+  const all = Object.fromEntries(Object.keys(SHIPPED).map((k) => [k, true]));
+  const none = Object.fromEntries(Object.keys(SHIPPED).map((k) => [k, false]));
+
+  it('the big features first, then one card of smaller things, then the tour; at most 7', () => {
+    expect(CURRENT.items.map((i) => i.id)).toEqual(['live', 'your-turn', 'practice', 'song-page', 'undo', 'smaller', 'tour']);
+    expect(CURRENT.items.length).toBeLessThanOrEqual(MAX_CARDS);
+  });
+
+  it('a feature not on main has no card, and no line in the smaller things', () => {
+    expect(itemsFor(CURRENT, { hasBand: true, shipped: none, flags: { live_v2: true } })).toEqual([]);
+    const some = itemsFor(CURRENT, { hasBand: true, shipped: { 'event-chat-colours': true, 'guided-tour': true } });
+    expect(some.map((i) => i.id)).toEqual(['smaller', 'tour']);
+    expect(some[0].lines!.map((l) => l.feature)).toEqual(['event-chat-colours']);
+  });
+
+  it('the new Live only where the band has live_v2 on', () => {
+    const off = itemsFor(CURRENT, { hasBand: true, shipped: all, flags: { live_v2: false } });
+    const on = itemsFor(CURRENT, { hasBand: true, shipped: all, flags: { live_v2: true } });
+    expect(off.map((i) => i.id)).not.toContain('live');
+    expect(on[0].id).toBe('live');
+    expect(on).toHaveLength(CURRENT.items.length);
+  });
+
+  it('smaller things: at most 6 lines, the rest behind "See all in the Academy"', () => {
+    const smaller = itemsFor(CURRENT, { hasBand: true, shipped: all }).find((i) => i.id === 'smaller')!;
+    const total = CURRENT.items.find((i) => i.id === 'smaller')!.lines!.length;
+    expect(total).toBeGreaterThan(MAX_LINES);
+    expect(smaller.lines).toHaveLength(MAX_LINES);
+    expect(smaller.more).toBe(true);
+    const few = itemsFor(CURRENT, { hasBand: true, shipped: { 'answer-in-reach': true } }).find((i) => i.id === 'smaller')!;
+    expect(few.lines).toHaveLength(1);
+    expect(few.more).toBe(false);
+  });
+
+  it('a badge only on a place whose feature is on main', () => {
+    const who = { userId: 'u9', createdAt: OLD, now: NOW };
+    expect(badgeShown('add-song', { ...who, shipped: { 'song-suggestions': false } })).toBe(false);
+    expect(badgeShown('add-song', { ...who, shipped: { 'song-suggestions': true } })).toBe(true);
   });
 });
 
@@ -81,19 +125,18 @@ describe('"New" badges', () => {
   const who = { userId: 'u1', createdAt: OLD, now: NOW };
 
   it('on a changed place until it is opened, then gone for good', () => {
-    expect(badgeShown('add-song', who)).toBe(true);
-    markPlaceSeen('u1', 'add-song');
-    expect(badgeShown('add-song', who)).toBe(false);
     expect(badgeShown('tour', who)).toBe(true);
+    markPlaceSeen('u1', 'tour');
+    expect(badgeShown('tour', who)).toBe(false);
   });
 
   it('none for a new account (everything is new to it)', () => {
-    expect(badgeShown('add-song', { ...who, createdAt: FRESH })).toBe(false);
+    expect(badgeShown('tour', { ...who, createdAt: FRESH })).toBe(false);
   });
 
   it('a place this release did not change has no badge', () => {
     const none: WhatsNewRelease = { id: 'r', shippedAt: null, items: [{ id: 'x', title: 'X', body: 'Y' }] };
-    expect(badgeShown('add-song', { ...who, release: none })).toBe(false);
+    expect(badgeShown('tour', { ...who, release: none })).toBe(false);
   });
 
   it('never throws without storage', () => {
@@ -113,7 +156,8 @@ describe('the list itself', () => {
       expect(new Set(r.items.map((i) => i.id)).size).toBe(r.items.length);
       for (const i of r.items) {
         expect(i.title.length).toBeGreaterThan(3);
-        expect(i.body.length).toBeGreaterThan(10);
+        expect((i.body ?? '').length + (i.lines?.length ?? 0)).toBeGreaterThan(0);
+        for (const l of i.lines ?? []) expect(l.text.length).toBeGreaterThan(10);
       }
     }
   });
@@ -125,11 +169,11 @@ describe('in the 5 app languages', () => {
     for (const l of ['it', 'es', 'fr', 'de', 'pt'] as const) {
       for (const r of RELEASES) {
         for (const i of r.items) {
-          expect(WHATS_NEW_STRINGS[l][i.title], `${l}: ${i.title}`).toBeTruthy();
-          expect(WHATS_NEW_STRINGS[l][i.body], `${l}: ${i.body}`).toBeTruthy();
+          const keys = [i.title, i.body, ...(i.lines ?? []).flatMap((x) => [x.title, x.text])].filter((k): k is string => !!k);
+          for (const k of keys) expect(WHATS_NEW_STRINGS[l][k], `${l}: ${k}`).toBeTruthy();
         }
       }
-      for (const k of ['New', 'New · {step} of {total}', 'Close What’s new', 'What’s new in BandWith']) {
+      for (const k of ['New', 'New · {step} of {total}', 'Close What’s new', 'What’s new in BandWith', 'See all in the Academy']) {
         expect(WHATS_NEW_STRINGS[l][k], `${l}: ${k}`).toBeTruthy();
       }
     }
@@ -144,9 +188,13 @@ describe('in step with the Academy', () => {
     expect(page, 'academy article whats-new').toBeTruthy();
     const list = page!.body.find((b) => b.type === 'list');
     const listed = list && list.type === 'list' ? list.items.join('\n') : '';
-    for (const i of CURRENT.items) {
-      if (i.article) expect(articles.has(i.article), `${i.id} → ${i.article}`).toBe(true);
-      expect(listed, `whats-new lists "${i.title}"`).toContain(`**${i.title}**`);
-    }
+    // Every card on main, or line of the smaller-things card, is listed with
+    // its title (in bold), and each listed title is something on main.
+    const shown = itemsFor(CURRENT, { hasBand: true, flags: { live_v2: true } });
+    const titles = shown.flatMap((i) => (i.lines ? i.lines.map((l) => l.title) : [i.title]));
+    for (const i of shown) if (i.article) expect(articles.has(i.article), `${i.id} → ${i.article}`).toBe(true);
+    for (const t of titles) expect(listed, `whats-new lists "${t}"`).toContain(`**${t}**`);
+    const bold = [...listed.matchAll(/^\*\*([^*]+)\*\*/gm)].map((m) => m[1]);
+    expect(bold.filter((b) => !titles.includes(b)), 'listed but not on main').toEqual([]);
   });
 });

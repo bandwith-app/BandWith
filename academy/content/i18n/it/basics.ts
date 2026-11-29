@@ -268,15 +268,13 @@ const basics: AreaText = {
       roles: ["admin", "member", "deputy"],
       kind: "reference",
       keywords: ["novità", "nuova versione", "aggiornamento", "cambiamenti", "note di rilascio", "nuovo"],
-      related: ["welcome-tour", "stage-mode", "add-a-song", "event-and-rehearsal-chats"],
+      related: ["welcome-tour", "event-and-rehearsal-chats"],
       body: [
         { type: "p", text: "La prima volta che apri una nuova versione, alcune schede mostrano cosa è cambiato; con **Salta** o **Fatto** non tornano più. Una piccola etichetta **Novità** resta sui punti cambiati finché non li apri." },
         {
           type: "list",
           title: "In questa versione",
           items: [
-            "**Da studiare, più in ordine**: la Home mostra una riga per brano. Nascondi un brano dalla Home e ritrova tutte le sue note nella pagina **Da studiare**, anche dal Repertorio (vedi [[stage-mode]]).",
-            "**Aggiungi brani più in fretta**: inizia a scrivere un titolo e BandWith suggerisce brani noti, con artista, genere e durata già compilati. Non viene aggiunto niente finché non salvi (vedi [[add-a-song]]).",
             "**Le chat degli eventi nei loro colori**: la chat di una prova ha il colore delle prove, quella di un gig il colore dei gig; le chat di eventi passati sono in grigio, quelle di oggi mai (vedi [[event-and-rehearsal-chats]]).",
             "**Sì e No sempre a portata**: su un gig o una prova a cui non hai risposto, **Sì** e **No** restano in fondo allo schermo, su ogni telefono.",
             "**Un breve tour dell’app**: Impostazioni, **Aiuto e assistenza**, **Rivedi il tour** (vedi [[welcome-tour]]).",

@@ -80,4 +80,25 @@ describe('WhatsNewCards', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Done' }));
     expect(onClose).toHaveBeenCalledOnce();
   });
+
+  it('a grouping card lists its lines; with more than it shows, "See all in the Academy"', () => {
+    const group: WhatsNewItem = {
+      id: 'smaller',
+      title: 'Smaller things',
+      body: 'Also in this version:',
+      article: 'whats-new',
+      more: true,
+      lines: [
+        { feature: 'event-chat-colours', title: 'Event chats in their colours', text: 'Each chat has its event’s colour; past ones are greyed.' },
+        { feature: 'answer-in-reach', title: 'Yes and No always in reach', text: 'On a gig or rehearsal you haven’t answered, on every phone.' },
+      ],
+    };
+    render(<WhatsNewCards items={[group]} onClose={() => {}} />);
+    const items = screen.getAllByRole('listitem');
+    expect(items).toHaveLength(2);
+    expect(items[0]).toHaveTextContent('Event chats in their colours');
+    expect(items[1]).toHaveTextContent('On a gig or rehearsal');
+    fireEvent.click(screen.getByRole('button', { name: 'See all in the Academy' }));
+    expect(screen.getByRole('dialog', { name: 'Academy' })).toHaveTextContent('whats-new');
+  });
 });

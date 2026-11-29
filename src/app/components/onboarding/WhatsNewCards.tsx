@@ -128,9 +128,19 @@ export const WhatsNewCards: React.FC<{ items: WhatsNewItem[]; onClose: () => voi
           <h2 id="whats-new-title" ref={titleRef} tabIndex={-1} className="bw-h3 text-foreground outline-none">
             {t(item.title)}
           </h2>
-          <p id="whats-new-body" className="bw-body-md text-muted-foreground">
-            {t(item.body)}
-          </p>
+          <div id="whats-new-body" className="flex flex-col gap-2">
+            {item.body && <p className="bw-body-md text-muted-foreground">{t(item.body)}</p>}
+            {item.lines && (
+              <ul className="flex flex-col gap-2">
+                {item.lines.map((l) => (
+                  <li key={l.feature} className="bw-body-md text-muted-foreground">
+                    <span className="block font-semibold text-foreground">{t(l.title)}</span>
+                    {t(l.text)}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
 
           {item.article && (
             <button
@@ -139,7 +149,7 @@ export const WhatsNewCards: React.FC<{ items: WhatsNewItem[]; onClose: () => voi
               className="self-start flex items-center gap-2 min-h-[32px] bw-label-sm text-accent underline underline-offset-4 active:opacity-70"
             >
               <BookOpen className="w-4 h-4" aria-hidden />
-              {t('Learn more in the Academy')}
+              {item.more ? t('See all in the Academy') : t('Learn more in the Academy')}
             </button>
           )}
 

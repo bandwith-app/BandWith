@@ -268,15 +268,13 @@ const basics: AreaText = {
       roles: ["admin", "member", "deputy"],
       kind: "reference",
       keywords: ["novidades", "nova versão", "atualização", "mudanças", "notas da versão", "novo"],
-      related: ["welcome-tour", "stage-mode", "add-a-song", "event-and-rehearsal-chats"],
+      related: ["welcome-tour", "event-and-rehearsal-chats"],
       body: [
         { type: "p", text: "Na primeira vez que você abre uma versão nova, alguns cartões mostram o que mudou; com **Pular** ou **Pronto** eles não voltam. Uma pequena etiqueta **Novo** fica nos lugares que mudaram até você abri-los." },
         {
           type: "list",
           title: "Nesta versão",
           items: [
-            "**Para praticar, mais organizado**: o Início mostra uma linha por música. Oculte uma música do Início e encontre todas as notas dela na página **Para praticar**, também pelo Repertório (veja [[stage-mode]]).",
-            "**Adicione músicas mais rápido**: comece a digitar um título e o BandWith sugere músicas conhecidas, com artista, gênero e duração já preenchidos. Nada é adicionado até você salvar (veja [[add-a-song]]).",
             "**Os chats de eventos com suas cores**: o chat de um ensaio tem a cor dos ensaios, o de um show a cor dos shows; chats de eventos passados ficam em cinza, os de hoje nunca (veja [[event-and-rehearsal-chats]]).",
             "**Sim e Não sempre à mão**: num show ou ensaio que você não respondeu, **Sim** e **Não** ficam na parte de baixo da tela, em qualquer celular.",
             "**Um tour rápido pelo app**: Ajustes, **Ajuda e suporte**, **Ver o tour outra vez** (veja [[welcome-tour]]).",

@@ -159,6 +159,7 @@ import { resumeTour, tourAutoStart, tourRoleFor, type TourActionKind, type TourR
 import { START_TOUR_EVENT, type StartTourDetail } from "@/lib/tourRole";
 import { CURRENT as WHATS_NEW, itemsFor as whatsNewItems, markCardsSeen, shouldShowCards } from "@/lib/whatsNew";
 import { WhatsNewCards } from "@/app/components/onboarding/WhatsNewCards";
+import { useLiveV2 } from "@/lib/liveV2";
 import { Quote } from "@/app/data/quotes";
 import { createQuote as createQuoteDB, updateQuote as updateQuoteDB, getQuote as getQuoteDB, appQuoteToDbRecord, quoteUpdateRecord, appMusiciansToDb, dbQuoteToAppQuote, saveQuoteWithLineup, isLineupChangedError, changedQuoteLineup } from "@/lib/services/quotes";
 import { republishClientQuote } from "@/lib/services/quoteLinks";
@@ -1815,12 +1816,18 @@ export default function AuthenticatedApp() {
   // release gets a few cards once, after the band has loaded and with no
   // other layer or the tour on screen. A new account gets the tour instead.
   const [whatsNewOpen, setWhatsNewOpen] = useState(false);
+  // Cards of flagged features (the new Live) only where the band has the flag.
+  const whatsNewLiveV2 = useLiveV2(realBand?.id);
+  const whatsNewCtx = useMemo(
+    () => ({ hasBand: !!realBand?.id, flags: { live_v2: whatsNewLiveV2 } }),
+    [realBand?.id, whatsNewLiveV2],
+  );
   useEffect(() => {
     if (whatsNewOpen || showAdminTour || layerOpen || !tourReady) return;
-    if (shouldShowCards({ userId: user?.id, createdAt: user?.created_at, hasBand: !!realBand?.id, tourRunning: showAdminTour, demo: isDemoMode })) {
+    if (shouldShowCards({ userId: user?.id, createdAt: user?.created_at, ...whatsNewCtx, tourRunning: showAdminTour, demo: isDemoMode })) {
       setWhatsNewOpen(true);
     }
-  }, [whatsNewOpen, showAdminTour, layerOpen, tourReady, user?.id, user?.created_at, realBand?.id]);
+  }, [whatsNewOpen, showAdminTour, layerOpen, tourReady, user?.id, user?.created_at, whatsNewCtx]);
   const closeWhatsNew = useCallback(() => {
     if (user?.id) markCardsSeen(user.id);
     setWhatsNewOpen(false);
@@ -5446,7 +5453,7 @@ export default function AuthenticatedApp() {
 
       {/* First-run guided tour: portals to <body>, waits while another layer is open. */}
       {showAdminTour && <GuidedTour key={`tour-${tourShown ?? tourRole}`} role={tourShown ?? tourRole} onClose={() => setShowAdminTour(false)} onAction={runTourAction} />}
-      {whatsNewOpen && !showAdminTour && <WhatsNewCards items={whatsNewItems(WHATS_NEW, { hasBand: !!realBand?.id })} onClose={closeWhatsNew} />}
+      {whatsNewOpen && !showAdminTour && <WhatsNewCards items={whatsNewItems(WHATS_NEW, whatsNewCtx)} onClose={closeWhatsNew} />}
 
       <AnimatePresence>
         {/* Waits for the welcome tour: one layer at a time on first launch. */}
