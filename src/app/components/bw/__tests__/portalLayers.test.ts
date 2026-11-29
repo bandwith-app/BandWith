@@ -34,6 +34,8 @@ const PORTALS: Record<string, Kind> = {
   '/src/app/components/dashboard/StageSongOnly.tsx': 'dialog',
   // #290: the count-in countdown and its options sheet (both role="dialog").
   '/src/app/components/dashboard/StageCountIn.tsx': 'dialog',
+  // Live v2: "Sync the band here?" after the leader's long-press (role="alertdialog").
+  '/src/app/components/dashboard/StageFollow.tsx': 'dialog',
   '/src/app/components/songs/ChordEditor.tsx': 'dialog',
   '/src/app/components/songs/SongSuggestionsView.tsx': 'dialog',
   '/src/app/components/songs/PersonalLayer.tsx': 'dialog',
