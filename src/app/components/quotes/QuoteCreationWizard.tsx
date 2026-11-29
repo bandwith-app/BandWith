@@ -3772,9 +3772,10 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
         <div className="max-w-xl mx-auto w-full">{!laptopPose && stepBody}</div>
       </PeekingScrollContainer>
 
-      {/* Footer: live estimate + actions */}
+      {/* Footer: live estimate + actions. On Review the breakdown ends on the
+          total, so the bar steps aside: the total shows once (Part U · U1.8). */}
       <div className="shrink-0">
-        {renderLiveEstimateBar()}
+        {!(step === 2 && !isEditing) && renderLiveEstimateBar()}
         <div className="px-4 pt-4 bg-background" style={footerPadBottom}>
           <div className="max-w-xl mx-auto w-full">{!laptopPose && stepActions}</div>
         </div>

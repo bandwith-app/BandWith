@@ -234,7 +234,8 @@ export const DeputyGigCard: React.FC<{
       )}
 
       {showAnswers ? (
-        <div className="flex flex-col gap-3">
+        // `contents`: the answer bar below sticks within the whole card, not this block.
+        <div className="contents">
           <p className="bw-label-md">{t('Can you make it?')}</p>
           <label htmlFor={noteId} className="flex flex-col gap-1.5">
             <span className="bw-label-sm text-muted-foreground">{t('Message to the band (optional)')}</span>
@@ -248,7 +249,13 @@ export const DeputyGigCard: React.FC<{
               className="w-full rounded-[16px] bg-foreground/[0.06] px-4 py-3 bw-body-md text-foreground placeholder:text-muted-foreground resize-none focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             />
           </label>
-          <div className="grid grid-cols-1 @min-[520px]:grid-cols-3 gap-2">
+          {/* Part U · U1.8: the answers stay in reach at the bottom of the screen
+              while the card is on it (the RSVP sheet's fixed footer, Q1). */}
+          <div
+            data-deputy-answers
+            className="sticky z-[1] -mx-2 px-2 py-2 rounded-[20px] bg-card dark:bg-sheet grid grid-cols-1 @min-[520px]:grid-cols-3 gap-2"
+            style={{ bottom: 'calc(var(--safe-bottom, 0px) + 8px)' }}
+          >
             <PillButton size="md" variant="primary" loading={busy === 'available'} disabled={!!busy} onClick={() => void reply('available')}>
               {t('Yes')}
             </PillButton>

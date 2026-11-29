@@ -239,10 +239,12 @@ export const RehearsalSetlistEditorModal: React.FC<Props> = ({
       onClose();
   };
 
-  const sheetTitle = isSearchExpanded ? t('Add songs') : initialTemplate ? t('Edit setlist') : t('New setlist');
+  const sheetTitle = initialTemplate ? t('Edit setlist') : t('New setlist');
   const addCount = currentSongIds.length;
 
-  const footer = isSearchExpanded ? (
+  // Part U · U1.8: the picker is its own sheet with its own Done; the setlist
+  // keeps one confirm button ("Save as new" is a quiet action by the name).
+  const pickerFooter = (
     <div className="dark">
       {overlayTab === 'library' ? (
         <PillButton onClick={handleAddSelected} icon={<Check className="w-[18px] h-[18px]" />}>
@@ -259,13 +261,10 @@ export const RehearsalSetlistEditorModal: React.FC<Props> = ({
         </PillButton>
       )}
     </div>
-  ) : (
-    <div className="dark flex gap-3">
-      {initialTemplate && hasChanges && (
-        <PillButton variant="outline" onClick={() => handleSaveAction(true)} disabled={!name} icon={<Copy className="w-4 h-4" />}>
-          {t('Save as new')}
-        </PillButton>
-      )}
+  );
+
+  const footer = (
+    <div className="dark">
       {hasChanges ? (
         <PillButton onClick={() => handleSaveAction(false)} disabled={!name} icon={<Save className="w-[18px] h-[18px]" />}>
           {initialTemplate ? t('Update setlist') : t('Create setlist')}
@@ -279,17 +278,17 @@ export const RehearsalSetlistEditorModal: React.FC<Props> = ({
   );
 
   return (
+    <>
     <BwSheet
       open={isOpen}
-      onClose={isSearchExpanded ? () => setIsSearchExpanded(false) : onClose}
-      closeLabel={isSearchExpanded ? t('Back to setlist') : t('Close')}
-      overline={isSearchExpanded ? name || t('Setlist') : currentSongs.length === 1 ? t('Setlist · {count} song', { count: currentSongs.length }) : t('Setlist · {count} songs', { count: currentSongs.length })}
+      onClose={onClose}
+      closeLabel={t('Close')}
+      overline={currentSongs.length === 1 ? t('Setlist · {count} song', { count: currentSongs.length }) : t('Setlist · {count} songs', { count: currentSongs.length })}
       title={sheetTitle}
       footer={footer}
       zIndex={110}
     >
       <div className="dark flex flex-col gap-4">
-        {!isSearchExpanded ? (
           <>
             {/* Name + meta */}
             <PillField
@@ -308,6 +307,17 @@ export const RehearsalSetlistEditorModal: React.FC<Props> = ({
                   name: initialTemplate.updatedBy,
                 })}
               </p>
+            )}
+            {initialTemplate && hasChanges && (
+              <button
+                type="button"
+                onClick={() => handleSaveAction(true)}
+                disabled={!name}
+                className="self-start min-h-11 -my-2 inline-flex items-center gap-1.5 bw-label-sm text-sheet-foreground/80 hover:text-sheet-foreground disabled:opacity-40 cursor-pointer"
+              >
+                <Copy className="w-4 h-4" />
+                {t('Save as new')}
+              </button>
             )}
 
             {/* Search trigger */}
@@ -365,7 +375,20 @@ export const RehearsalSetlistEditorModal: React.FC<Props> = ({
               </ol>
             )}
           </>
-        ) : (
+      </div>
+    </BwSheet>
+
+    {/* The song picker: its own sheet over the setlist, with its own Done. */}
+    <BwSheet
+      open={isOpen && isSearchExpanded}
+      onClose={() => setIsSearchExpanded(false)}
+      closeLabel={t('Back to setlist')}
+      overline={name || t('Setlist')}
+      title={t('Add songs')}
+      footer={pickerFooter}
+      zIndex={120}
+    >
+      <div className="dark flex flex-col gap-4">
           <>
             {/* Figma "Picker / Songs" */}
             {overlayTab === 'library' && (
@@ -397,7 +420,6 @@ export const RehearsalSetlistEditorModal: React.FC<Props> = ({
               <>
                 <div className="flex items-center justify-between gap-3">
                   <Selector size="sm" selected={hideAlreadyInList} onClick={() => setHideAlreadyInList(!hideAlreadyInList)}>
-                    {hideAlreadyInList && <Check className="w-3 h-3" />}
                     {t('Hide added')}
                   </Selector>
                   <span className="bw-label-sm text-sheet-foreground/60">
@@ -470,9 +492,9 @@ export const RehearsalSetlistEditorModal: React.FC<Props> = ({
               </>
             )}
           </>
-        )}
       </div>
     </BwSheet>
+    </>
   );
 };
 

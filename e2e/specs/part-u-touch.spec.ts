@@ -1,6 +1,7 @@
 import { test, expect } from '../fixtures';
 import { openChatTab, openHubPage, chip } from '../support/hub';
 import { toPollCards } from '../models/poll.steps';
+import { leaveBand } from '../support/flows';
 
 /**
  * Part U · U1.6 touch targets: calendar days are 40 px, the small chips and
@@ -60,3 +61,28 @@ test.describe('as member', () => {
   });
 });
 
+/**
+ * U1.8: Deputy gigs. The answers (Yes / Not sure yet / No) stay at the bottom
+ * of the screen while their gig card is on it, so a long card never hides them.
+ */
+test('@smoke Deputy gigs: the answers stay in reach at the bottom of the screen', async ({ app }) => {
+  await leaveBand(app, true);
+  const yes = app.page.getByRole('button', { name: app.t('Yes'), exact: true }).filter({ visible: true }).first();
+  await expect(yes).toBeVisible({ timeout: 30_000 });
+  const bar = yes.locator('xpath=ancestor::*[@data-deputy-answers][1]');
+  await expect(bar).toHaveCSS('position', 'sticky');
+  // Scroll the card's top out of sight: the bar is still on screen, above the bottom edge.
+  const vh = app.page.viewportSize()!.height;
+  const card = bar.locator('xpath=ancestor::article[1]');
+  await card.evaluate((el) => {
+    let p: HTMLElement | null = el.parentElement;
+    while (p && !(p.scrollHeight > p.clientHeight && /(auto|scroll)/.test(getComputedStyle(p).overflowY))) p = p.parentElement;
+    const scroller = p ?? (document.scrollingElement as HTMLElement);
+    scroller.scrollBy(0, el.getBoundingClientRect().top + 40);
+  });
+  await app.page.waitForTimeout(300);
+  const b = (await bar.boundingBox())!;
+  expect(b.y + b.height).toBeLessThanOrEqual(vh);
+  expect(b.y).toBeGreaterThanOrEqual(0);
+  await app.check('Deputy gigs with the answer bar');
+});

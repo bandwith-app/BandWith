@@ -31,6 +31,18 @@ export const formatTime12 = (time?: string | null): string => {
   return m[2] !== '00' ? `${h}:${m[2]} ${ampm}` : `${h} ${ampm}`;
 };
 
+/**
+ * A time tile's big digits and small suffix, in the same clock as the rest
+ * of the event page (Part U · U1.8: one time format per language).
+ * English: "5 PM" → ["5:00", "PM"], "6:30 PM" → ["6:30", "PM"];
+ * 24-hour languages: "17:00" → ["17:00", ""]; anything else as is.
+ */
+export const timeTileParts = (display: string): [string, string] => {
+  const m = display.match(/^(\d{1,2})(?::(\d{2}))?\s*(AM|PM)$/i);
+  if (!m) return [display, ''];
+  return [`${parseInt(m[1], 10)}:${m[2] || '00'}`, m[3].toUpperCase()];
+};
+
 const validDate = (dateStr?: string | null): Date | null => {
   if (!dateStr) return null;
   const d = parseLocalDate(String(dateStr).slice(0, 10));
