@@ -38,6 +38,7 @@ import { createPortal } from 'react-dom';
 import { useRailLayout } from '@/lib/deviceRegions';
 import { useLineupSoFar } from '@/app/hooks/useLineupSoFar';
 import { ChatEventContextPane } from '@/app/components/chat/ChatEventContextPane';
+import { useLongPress } from '@/app/hooks/useLongPress';
 import { CHAT_PAGE_SIZE, mergeLatestPage, restartFromLatest, prependOlder, appendIncoming, normalizeChatType, isReplySwipe, catchUpPage, markSendFailed, canReplyTo, firstWords, newClientId, type ChatKind } from '@/lib/chatMessages';
 import { isOfflineError } from '@/lib/offline/networkErrors';
 import { offlinePermission, readChatPermission, saveChatPermission, type ChatPermission } from '@/lib/chatPermission';
@@ -1310,7 +1311,13 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
                           </p>
                         )}
 
-                        <div className={cn(
+                        <HoldToReply
+                          enabled={touchReply && canReplyTo(message)}
+                          onReply={() => {
+                            haptic.tap();
+                            handleReply(message);
+                          }}
+                          className={cn(
                           "flex flex-col gap-2 px-4 py-3 rounded-[20px] max-w-full",
                           isMe
                             ? "bg-accent text-accent-foreground"
@@ -1330,7 +1337,7 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
                           <p className="bw-body-md break-words">
                             {renderMessageContent(message.content, isMe)}
                           </p>
-                        </div>
+                        </HoldToReply>
 
                         {/* Not sent: Try again / Delete are 44 px touch targets (Claude review #291 r4). */}
                         {message.failed ? (
@@ -1558,6 +1565,24 @@ const ChatEventStrip: React.FC<{ context: ChatEventContext; onOpen?: () => void 
       ) : (
         <div className={cls}>{body}</div>
       )}
+    </div>
+  );
+};
+
+/**
+ * A message bubble you can hold to reply (Part U · U1.6, touch screens; the
+ * swipe stays). Holding never opens the system's text menu on the bubble.
+ */
+const HoldToReply: React.FC<{ enabled: boolean; onReply: () => void; className?: string; children: React.ReactNode }> = ({
+  enabled,
+  onReply,
+  className,
+  children,
+}) => {
+  const press = useLongPress(onReply, { enabled });
+  return (
+    <div {...press} data-hold-reply={enabled ? '' : undefined} className={cn(className, enabled && '[-webkit-touch-callout:none]')}>
+      {children}
     </div>
   );
 };
