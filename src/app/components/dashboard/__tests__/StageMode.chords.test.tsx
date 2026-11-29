@@ -1,0 +1,112 @@
+import React from 'react';
+import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
+import { render, screen, cleanup, fireEvent, within } from '@testing-library/react';
+
+vi.mock('@/lib/haptics', () => ({
+  haptic: { tap: vi.fn(), medium: vi.fn(), confirm: vi.fn(), delete: vi.fn(), selection: vi.fn() },
+}));
+
+import { StageMode, type StageLiveControls, type StageSong } from '../StageMode';
+import { STAGE_FULL_ATTR } from '@/lib/stageChrome';
+import { nowMs } from '@/lib/stageClick';
+import { startPlayhead, type PlayheadState } from '@/lib/playhead';
+import { CHORD_ANTICIPATION_KEY, FOLLOW_TEMPO_KEY } from '../StageFollow';
+
+globalThis.ResizeObserver = class {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+} as unknown as typeof ResizeObserver;
+
+afterEach(cleanup);
+beforeEach(() => {
+  localStorage.clear();
+  document.documentElement.removeAttribute(STAGE_FULL_ATTR);
+  localStorage.setItem('bw-song-view', 'chords');
+  localStorage.setItem(FOLLOW_TEMPO_KEY, '1');
+});
+
+// Live v2, plan L3 (O3): the chord to play now lights, not the whole row.
+// 4/4 at 120: a bar is 2 s, a beat 0.5 s.
+const chart = {
+  v: 1 as const,
+  source: 'ireal' as const,
+  title: 'Canal Street',
+  time: '4/4',
+  sections: [
+    { label: 'Verse', bars: [{ chords: ['C'] }, { chords: ['F', 'G'] }, { chords: ['G'] }, { chords: ['C'] }] },
+    { label: 'Chorus', bars: [{ chords: ['F'] }, { chords: ['G'] }] },
+  ],
+};
+const lyrics = '# Verse\n[C]Walking down to [F]Canal Street\n[G]The train is running [C]late\n# Chorus\n[F]Hold on\n[G]Hold on tight';
+const songs: StageSong[] = [{ id: 'r1', songId: 's1', title: 'Canal Street', key: 'C', bpm: 120, lyrics, chart }];
+
+const playing = (ms: number): PlayheadState => startPlayhead({ from: 'leader-phone', songId: 'r1', bpm: 120, startAt: nowMs() - ms });
+
+const live = (state: PlayheadState, v2: boolean): StageLiveControls => ({
+  v2,
+  index: 0,
+  select: vi.fn(),
+  go: vi.fn(),
+  following: true,
+  setFollowing: vi.fn(),
+  leaderSeen: true,
+  connected: true,
+  isLeader: false,
+  canReorder: false,
+  move: vi.fn(),
+  saveState: 'idle',
+  skipped: new Set(),
+  click: { state: null, mine: false, offset: 0, setOn: vi.fn() },
+  playhead: { state, mine: false, offset: 0, set: vi.fn(), clientId: 'member-phone' },
+});
+
+const stage = (state: PlayheadState, v2 = true) => {
+  render(<StageMode title="Friday at the Bowery" dateLabel="Fri 27 Nov" date="2026-11-27" steps={[]} songs={songs} live={live(state, v2)} onClose={vi.fn()} />);
+  fireEvent.click(within(screen.getByRole('tablist', { name: 'Setlist' })).getAllByRole('tab')[1]);
+};
+const chordState = (sel: string) => document.querySelector(sel)?.getAttribute('data-follow-chord') ?? null;
+
+describe('Stage mode, live v2: chord-level follow', () => {
+  it('lyrics: the inline chord being played lights, inside the softly lit line', () => {
+    // Beat 2 of bar 2: F (it sits 16/28 into line 1 → beat 6).
+    stage(playing(2_600));
+    expect(document.querySelector('[data-follow-chords]')).not.toBeNull();
+    expect(chordState('[data-line="0:0"] [data-chord="1"]')).toBe('now');
+    expect(chordState('[data-line="0:0"] [data-chord="0"]')).toBeNull();
+    expect(document.querySelector('[data-line="0:0"]')?.hasAttribute('data-follow-now')).toBe(true);
+  });
+
+  it('the next chord is outlined half a beat early (default), not earlier', () => {
+    stage(playing(3_850));
+    // G opens line 2 at bar 3; 0.3 beats to go.
+    expect(chordState('[data-line="0:1"] [data-chord="0"]')).toBe('next');
+    cleanup();
+    stage(playing(3_500));
+    expect(document.querySelector('[data-follow-chord="next"]')).toBeNull();
+  });
+
+  it('anticipation off on this device: only the chord now', () => {
+    localStorage.setItem(CHORD_ANTICIPATION_KEY, 'off');
+    stage(playing(3_850));
+    expect(document.querySelector('[data-follow-chord="next"]')).toBeNull();
+    expect(chordState('[data-line="0:0"] [data-chord="1"]')).toBe('now');
+  });
+
+  it('chart: the chord in the bar, on its beat (F on 1, G on 3)', () => {
+    localStorage.setItem('bw-song-view', 'structure');
+    stage(playing(2_400));
+    expect(chordState('[data-cell="0:1"] [data-chord="0"]')).toBe('now');
+    cleanup();
+    stage(playing(3_100));
+    expect(chordState('[data-cell="0:1"] [data-chord="1"]')).toBe('now');
+    expect(chordState('[data-cell="0:1"] [data-chord="0"]')).toBeNull();
+  });
+
+  it('without live v2: the whole bar / line as before, no chord lit', () => {
+    stage(playing(2_600), false);
+    expect(document.querySelector('[data-follow-chords]')).toBeNull();
+    expect(document.querySelector('[data-follow-chord]')).toBeNull();
+    expect(document.querySelector('[data-line="0:0"]')?.hasAttribute('data-follow-now')).toBe(true);
+  });
+});

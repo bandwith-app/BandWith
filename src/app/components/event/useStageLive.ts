@@ -1549,6 +1549,8 @@ export function useStageLive<T extends LiveSongRef>({ eventId, setlistId, songs,
     go,
     following,
     setFollowing,
+    /** Live v2 is on for this band on this phone (band flag live_v2). */
+    v2,
     /** Live v2: following / peeking / on your own, and (peeking) when the screen comes back (Date.now ms). */
     followMode: peekState.mode,
     peekUntil: peekState.until,

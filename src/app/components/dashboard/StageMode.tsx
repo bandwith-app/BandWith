@@ -91,6 +91,8 @@ export interface StageLiveControls {
   go: (delta: number) => void;
   following: boolean;
   setFollowing: (on: boolean) => void;
+  /** Live v2 (band flag live_v2): follow with peek, chord-level sync. */
+  v2?: boolean;
   /** Live v2 (followPeek.ts): following / peeking / on your own. Absent: following is a plain switch. */
   followMode?: 'following' | 'peeking' | 'own';
   /** Live v2, peeking: when the screen goes back to the live song (Date.now ms). */
@@ -316,7 +318,7 @@ export const StageMode: React.FC<StageModeProps> = ({
   const { state: clickState, running: clickRunning, hidden: clickHidden, show: showClick, press: pressClick } = clickUi;
   // Follow the tempo (StageFollow): the switch, the strip, the lit bar / line.
   const followSong = useMemo(() => (lyricsSong ? { ...lyricsSong, lyrics: lyricsContent.lyrics } : null), [lyricsSong, lyricsContent.lyrics]);
-  const follow = useFollowTempo({ playhead: live?.playhead, song: followSong, isLeader: !!live?.isLeader, click });
+  const follow = useFollowTempo({ playhead: live?.playhead, song: followSong, isLeader: !!live?.isLeader, click, chords: !!live?.v2 });
   // Count-in (plan §6): the leader's button by the click, the countdown on every phone.
   const [countStyle, setCountStyle, countStyleFailed] = useBandCountInStyle(bandId);
   const regiaPlaying = (!!regia?.on && regia.status === 'playing') || !!regia?.nowPlaying?.state.playing;
