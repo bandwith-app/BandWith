@@ -265,7 +265,7 @@ FROM (VALUES
           'table song_file_adoptions, function bw_song_file_adopt_begin'),
   -- 199 adds no function: the column and the check that keeps its three values.
   ('199', EXISTS (SELECT 1 FROM col WHERE t = 'songs' AND c = 'source')
-          AND EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'songs_source_check' AND conrelid = 'public.songs'::regclass),
+          AND EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'songs_source_check' AND conrelid = to_regclass('public.songs')),
           'column songs.source, check songs_source_check')
 ) AS v(m, applied, proof)
 LEFT JOIN marked mk ON mk.m = v.m
