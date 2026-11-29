@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { StageNowNext, StageUpNext, type CrewMember } from './StageSetlist';
 import { AnimatePresence, motion } from 'motion/react';
 import { ChevronLeft, ChevronRight, Maximize, Minimize, Minus, Plus, StickyNote, X } from '@/app/components/icons';
 import { useLyricsSize } from '@/app/components/ui/LyricsViewer';
@@ -158,6 +159,8 @@ interface StageModeProps {
   offlineFrom?: string;
   /** Signed-in person: "N changes waiting for signal" (plan §3.5). */
   currentUserId?: string;
+  /** Live v2 (plan L5): the lineup, to name who starts a song ("Drums start", "You start"). */
+  crew?: CrewMember[];
   onRetrySongs?: () => void;
   accentColor?: string;
   live?: StageLiveControls;
@@ -199,6 +202,7 @@ export const StageMode: React.FC<StageModeProps> = ({
   dateLabel,
   offlineFrom,
   currentUserId,
+  crew,
   date,
   steps,
   songs,
@@ -909,7 +913,20 @@ export const StageMode: React.FC<StageModeProps> = ({
                 {lyricsHasChords && <TransposeControl tone="stage" semitones={semitones} onChange={setSemitones} songKey={lyricsKey} className="ml-auto" />}
               </div>
               {/* Sticky: where the whole column scrolls (a phone on its side), following the line keeps it in view. */}
+              {live?.v2 && <StageNowNext songs={songs} index={Math.max(0, current)} skipped={live.skipped} onOpen={() => setView('setlist')} className="shrink-0" />}
               <FollowStrip follow={follow} accent={accentColor} className="pb-2 sticky top-0 z-[1] bg-black" noStart={!!live?.v2 && countUi.forceable} />
+              {live?.v2 && (
+                <StageUpNext
+                  follow={follow}
+                  songs={songs}
+                  index={Math.max(0, current)}
+                  skipped={live.skipped}
+                  me={crew?.find((m) => !!currentUserId && m.userId === currentUserId)}
+                  crew={crew}
+                  accent={accentColor}
+                  className="shrink-0 mb-2"
+                />
+              )}
               <PersonalLayerScope
                 song={mine}
                 stage

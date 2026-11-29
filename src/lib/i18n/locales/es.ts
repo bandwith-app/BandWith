@@ -5015,6 +5015,22 @@ const dict: Dictionary = {
   "Play|live": "Play",
   "Play: count in the band, then the song starts": "Play: cuenta a la banda y luego empieza la canción",
   "Press Play: the band is counted in, then the song starts": "Pulsa Play: se cuenta a la banda y luego empieza la canción",
+  "count-in": "cuenta",
+  "drum fill": "redoble de batería",
+  "single note": "nota sola",
+  "pad": "pad",
+  "free start": "entrada libre",
+  "{n} bars": "{n} compases",
+  "1 beat": "1 tiempo",
+  "{n} beats": "{n} tiempos",
+  "on {chord}": "en {chord}",
+  "You start": "Empiezas tú",
+  "{who} starts": "Empieza {who}",
+  "Struck": "Quitada",
+  "Open the setlist": "Abrir el setlist",
+  "Up next": "A continuación",
+  "a chord": "un acorde",
+  "the track": "la pista",
 };
 
 export default dict;

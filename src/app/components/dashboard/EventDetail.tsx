@@ -881,6 +881,11 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     () => resolvedMembers.filter((m) => !!m.userId && m.status !== 'declined').map((m) => ({ userId: m.userId, name: m.name })),
     [resolvedMembers],
   );
+  // Live v2 (plan L5): who starts a song, by name or by instrument.
+  const stageCrew = useMemo(
+    () => resolvedMembers.filter((m) => m.status !== 'declined').map((m) => ({ userId: m.userId || undefined, name: m.name, instrument: m.role })),
+    [resolvedMembers],
+  );
   const sessionStateRef = useRef(rehearsalSession.state);
   sessionStateRef.current = rehearsalSession.state;
   // A3: notes from earlier rehearsals on this one's songs ("From last time",
@@ -3209,6 +3214,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
             songsError={setlistError}
             offlineFrom={songsFromPack ?? (!online && livePack ? livePack.savedAt : undefined)}
             currentUserId={currentUserId}
+            crew={stageCrew}
             onRetrySongs={() => setSetlistReloadKey((k) => k + 1)}
             live={stageLive}
             session={isRehearsalLive ? rehearsalSession : undefined}
