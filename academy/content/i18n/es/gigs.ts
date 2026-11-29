@@ -526,7 +526,7 @@ const gigs: AreaText = {
           type: "list",
           title: "La cabecera",
           items: [
-            "Atrás arriba a la izquierda. Arriba a la derecha: **Ayuda para esta pantalla** (?), el lápiz (**Editar título, fecha y horarios**, admins) y **Abrir modo escenario** (el botón de reproducir) en los próximos conciertos de la banda; el día del concierto va relleno. Consulta [[stage-mode]].",
+            "Atrás arriba a la izquierda. Arriba a la derecha: **Ayuda para esta pantalla** (?), el lápiz (**Editar título, fecha y horarios**, admins) y **Abrir modo escenario** (el botón de reproducir) en los próximos conciertos de la banda. Consulta [[stage-mode]]. Abajo, un botón grande sigue la fecha: antes del concierto **Completa: …** dice lo que aún falta y lo abre (admins), el día del concierto es **Abrir modo escenario**, después del concierto **Marcar pagado** mientras haya músicos por pagar (admins).",
             "Cuando te desplazas, esta barra se queda fija arriba, así que Atrás siempre está a mano. Sobre la cabecera conserva el color del concierto; más abajo muestra el título del concierto.",
             "Etiquetas: **CONCIERTO** (o **CONCIERTO PASADO**), **CONFIRMADO**, **INVITACIÓN PENDIENTE** mientras tu respuesta está abierta, el tipo de evento (**BODA**, **CLUB**…) y el nombre de la banda.",
             "El título, el día con números grandes de puntos y el mes.",
