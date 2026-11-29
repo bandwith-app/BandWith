@@ -820,6 +820,8 @@ export interface RegiaPlayer {
   load(url: string): Promise<boolean>;
   play(): Promise<boolean>;
   pause(): void;
+  /** Live v2: jump to a position (ms) in the loaded file (the shared playhead says where the song is). */
+  seek?(ms: number): void;
   /** Stop and rewind, fading out first where the device allows it. */
   stop(fadeMs?: number): Promise<void>;
   /** Stop and drop the file: nothing is loaded any more (a song with no audio is up). */
@@ -922,6 +924,14 @@ export function createRegiaPlayer(): RegiaPlayer {
     },
     pause() {
       audio.pause();
+    },
+    seek(ms: number) {
+      if (disposed || !Number.isFinite(ms)) return;
+      try {
+        audio.currentTime = Math.max(0, ms) / 1000;
+      } catch {
+        /* not seekable yet: plays from where it is */
+      }
     },
     async stop(fadeMs = 600) {
       if (canFade && !audio.paused && fadeMs > 0) {

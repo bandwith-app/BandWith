@@ -1,0 +1,52 @@
+/**
+ * Live v2 (plan L4): the Regia's cue from the shared playhead. The audio has
+ * no clock of its own: whichever admin device is the Regia starts the song's
+ * file when the playhead says (playSequence.audioCue), in its own clock and
+ * in the playhead sender's (sent to the band with the Regia state).
+ */
+import { useMemo } from 'react';
+import { buildTimeline, type PlayheadState } from '@/lib/playhead';
+import { audioCue } from '@/lib/playSequence';
+import { normalizeLyrics } from '@/lib/songFormat';
+import type { SongChart } from '@/lib/ireal';
+import type { RegiaCue } from './useStageRegia';
+
+export interface CueSong {
+  id?: string;
+  bpm?: number | null;
+  chart?: SongChart | null;
+  lyrics?: string | null;
+  timeSignature?: string | null;
+  lineTiming?: unknown;
+  durationSeconds?: number | null;
+  firstDownbeatMs?: number | null;
+}
+
+export function regiaCueOf(state: PlayheadState | null | undefined, offset: number, songs: CueSong[]): RegiaCue | null {
+  if (!state?.on) return null;
+  const song = songs.find((s) => s.id && s.id === state.songId);
+  if (!song) return null;
+  const timeline = buildTimeline({
+    chart: song.chart,
+    lyrics: normalizeLyrics(song.lyrics),
+    timeSignature: song.timeSignature,
+    bpm: song.bpm,
+    durationSeconds: song.durationSeconds,
+    lineTiming: song.lineTiming,
+  });
+  // Nothing to follow (no chart, no lyrics): bar 1 is where the playhead starts.
+  const cue = timeline
+    ? audioCue(state, timeline, { firstDownbeatMs: song.firstDownbeatMs, offset })
+    : state.hold
+      ? null
+      : { songId: state.songId, zeroAt: state.startAt - offset - Math.max(0, song.firstDownbeatMs ?? 0) };
+  if (!cue) return null;
+  return { songId: cue.songId, zeroAt: cue.zeroAt, leaderZeroAt: cue.zeroAt + offset, clock: state.from };
+}
+
+/** The cue while live v2 is on (null otherwise: the Regia works as before). */
+export function useRegiaCue(v2: boolean, playhead: { state: PlayheadState | null; offset: number } | undefined, songs: CueSong[]): RegiaCue | null {
+  const state = playhead?.state ?? null;
+  const offset = playhead?.offset ?? 0;
+  return useMemo(() => (v2 ? regiaCueOf(state, offset, songs) : null), [v2, state, offset, songs]);
+}

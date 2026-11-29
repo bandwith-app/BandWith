@@ -17,6 +17,8 @@ export interface LiveSongFields {
   lineTiming?: LineTiming;
   /** songs.duration_seconds (stretches a lyrics-only timeline). */
   durationSeconds?: number;
+  /** Live v2 (plan L4): where bar 1 is in the song's audio file, ms (null / absent: at 0). */
+  firstDownbeatMs?: number | null;
 }
 
 /**

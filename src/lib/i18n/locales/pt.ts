@@ -4997,6 +4997,17 @@ const dict: Dictionary = {
   "Vibrate on every beat": "Vibrar em cada tempo",
   "The stage manager is playing this song.": "A cabine está tocando esta música.",
   "This song is played with a backing track: the track starts the band.": "Esta música é tocada com playback: é o playback que dá a entrada da banda.",
+  "Hide {title} from Home": "Ocultar {title} do Início",
+  "Show {title} on Home": "Mostrar {title} no Início",
+  "Hide from Home": "Ocultar do Início",
+  "Show on Home": "Mostrar no Início",
+  "On Home": "No Início",
+  "Nothing to practise. Notes from rehearsals for you or the band show here.": "Nada para praticar. Aqui aparecem as notas dos ensaios para você ou para a banda.",
+  "No hidden songs. Hide a song from Home and it waits here.": "Nenhuma música oculta. Se ocultar uma música do Início, ela fica aqui.",
+  "All notes to practise": "Todas as notas para praticar",
+  "1 song from rehearsals": "1 música dos ensaios",
+  "{count} songs from rehearsals": "{count} músicas dos ensaios",
+  "{count} hidden": "{count} ocultas",
   "Add your first song or import your song list.": "Adicione a primeira música ou importe a sua lista.",
   "Songs you can pick": "Músicas para escolher",
   "Pick one to fill in the details": "Escolha uma para preencher os detalhes",
@@ -5016,6 +5027,9 @@ const dict: Dictionary = {
   "Everyone": "Todos",
   "Name, instrument…": "Nome, instrumento…",
   "Pick someone to see their gigs and pay.": "Escolha alguém para ver os shows e o cachê.",
+  "Play|live": "Play",
+  "Play: count in the band, then the song starts": "Play: contagem para a banda e depois a música começa",
+  "Press Play: the band is counted in, then the song starts": "Toque em Play: a banda recebe a contagem e depois a música começa",
 };
 
 export default dict;

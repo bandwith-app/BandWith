@@ -21,7 +21,7 @@ vi.mock('@/lib/services/rehearsalNotes', () => {
     if (m.switchTo) m.session = m.switchTo;
     return { error: null };
   };
-  return { saveNote: async () => ({ error: m.saveError }), deleteNote: sent('rehearsal'), setPractised: async () => ({ error: null }), setNoteOk: async () => ({ error: null }) };
+  return { saveNote: async () => ({ error: m.saveError }), deleteNote: sent('rehearsal'), setPractised: async () => ({ error: null }), setNoteOk: async () => ({ error: null }), setNoteHidden: async () => ({ error: null }) };
 });
 
 import { sendWaitingNow } from '../useLiveOutbox';

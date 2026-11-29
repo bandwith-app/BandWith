@@ -4997,6 +4997,17 @@ const dict: Dictionary = {
   "Vibrate on every beat": "Bei jedem Schlag vibrieren",
   "The stage manager is playing this song.": "Die Regie spielt diesen Song gerade ab.",
   "This song is played with a backing track: the track starts the band.": "Dieser Song läuft mit Playback: Das Playback gibt der Band den Einsatz.",
+  "Hide {title} from Home": "{title} auf der Startseite ausblenden",
+  "Show {title} on Home": "{title} auf der Startseite zeigen",
+  "Hide from Home": "Auf der Startseite ausblenden",
+  "Show on Home": "Auf der Startseite zeigen",
+  "On Home": "Auf der Startseite",
+  "Nothing to practise. Notes from rehearsals for you or the band show here.": "Nichts zu üben. Hier erscheinen Notizen aus den Proben für dich oder die Band.",
+  "No hidden songs. Hide a song from Home and it waits here.": "Keine ausgeblendeten Songs. Blendest du einen Song auf der Startseite aus, findest du ihn hier.",
+  "All notes to practise": "Alle Notizen zum Üben",
+  "1 song from rehearsals": "1 Song aus den Proben",
+  "{count} songs from rehearsals": "{count} Songs aus den Proben",
+  "{count} hidden": "{count} ausgeblendet",
   "Add your first song or import your song list.": "Füge deinen ersten Song hinzu oder importiere deine Liste.",
   "Songs you can pick": "Songs zur Auswahl",
   "Pick one to fill in the details": "Wähle einen, um die Details auszufüllen",
@@ -5016,6 +5027,9 @@ const dict: Dictionary = {
   "Everyone": "Alle",
   "Name, instrument…": "Name, Instrument…",
   "Pick someone to see their gigs and pay.": "Wähle jemanden, um Gigs und Gage zu sehen.",
+  "Play|live": "Play",
+  "Play: count in the band, then the song starts": "Play: Einzählen für die Band, dann startet der Song",
+  "Press Play: the band is counted in, then the song starts": "Drück Play: Die Band wird eingezählt, dann startet der Song",
 };
 
 export default dict;

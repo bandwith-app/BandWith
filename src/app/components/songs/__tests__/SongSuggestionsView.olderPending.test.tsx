@@ -20,6 +20,10 @@ const db = vi.hoisted(() => ({
   holdKeysetLate: null as Promise<void> | null,
   // The next "Load older" requests fail this many times.
   failKeyset: 0,
+  // PostgREST's max-rows (1,000 on the project); a test can lower it to stay fast.
+  maxRows: 1000,
+  // The largest limit() any list request asked for.
+  maxLimit: 0,
 }));
 
 vi.mock('@/lib/supabase', () => {
@@ -40,8 +44,8 @@ vi.mock('@/lib/supabase', () => {
         return 0;
       });
       const count = rows.length;
-      // Like PostgREST's max-rows: never more than 1,000 per request.
-      rows = rows.slice(0, Math.min(limit, 1000));
+      // Like PostgREST's max-rows: never more than that per request.
+      rows = rows.slice(0, Math.min(limit, db.maxRows));
       if (head) return { data: null, count, error: null };
       if (one) return { data: rows[0] ?? null, error: null };
       return { data: rows, count, error: null };
@@ -59,7 +63,7 @@ vi.mock('@/lib/supabase', () => {
         keyset = true;
         return b;
       },
-      limit: (n: number) => ((limit = n), b),
+      limit: (n: number) => ((limit = n), (db.maxLimit = Math.max(db.maxLimit, n)), b),
       maybeSingle: () => ((one = true), b),
       single: () => ((one = true), b),
       // A slow "Load older" page: the next keyset request waits for the test.
@@ -125,6 +129,8 @@ afterEach(() => {
   db.failList = 0;
   db.holdKeysetLate = null;
   db.failKeyset = 0;
+  db.maxRows = 1000;
+  db.maxLimit = 0;
 });
 
 describe('Suggestions: an older pending one stays reachable', () => {
@@ -176,18 +182,32 @@ describe('Suggestions: an older pending one stays reachable', () => {
     expect(await screen.findByRole('heading', { name: 'Very old reviewed · Brooklyn Bridge' })).toBeTruthy();
   });
 
-  it('reaches the oldest of 1,001 reviewed suggestions past the 1,000-row cap', { timeout: 120_000 }, async () => {
+  // The server's row cap (max-rows, 1,000 on the project) is lowered to 150
+  // here: the same check with 151 rows instead of 1,001 (that one took ~80 s
+  // and timed out in the merge queue). Growing limits (200, 300, …) hit the
+  // cap and lose the oldest; keyset pages of PAGE + 1 never reach it.
+  it('reaches the oldest reviewed suggestion past the server row cap', { timeout: 30_000 }, async () => {
+    db.maxRows = 150;
     db.rows = [];
-    for (let i = 1; i <= 1001; i++) db.rows.push(row(i, 'accepted', `Reviewed ${i}`));
+    for (let i = 1; i <= 151; i++) db.rows.push(row(i, 'accepted', `Reviewed ${i}`));
     render(<SongSuggestionsView />);
     act(() => openSongSuggestions());
     fireEvent.click(await screen.findByRole('button', { name: /^Reviewed/ }));
-    await screen.findByText('Reviewed 1001');
-    for (let n = 0; n < 12 && screen.queryByRole('button', { name: 'Load older suggestions' }); n++) {
+    await screen.findByText('Reviewed 151');
+    for (let n = 0; n < 4 && screen.queryByRole('button', { name: 'Load older suggestions' }); n++) {
       await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Load older suggestions' })));
     }
     expect(await screen.findByText('Reviewed 1')).toBeTruthy();
+    expect(screen.getByText('Reviewed 151')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Load older suggestions' })).toBeNull();
+    // No request ever needed more rows than the cap allows.
+    expect(db.maxLimit).toBeLessThanOrEqual(db.maxRows);
+    // A refresh (another admin reviewed one) still shows every row past the cap.
+    db.rows.push(row(500, 'rejected', 'Just reviewed'));
+    await act(async () => window.dispatchEvent(new CustomEvent(SUGGESTIONS_CHANGED)));
+    expect(await screen.findByText('Just reviewed')).toBeTruthy();
+    expect(screen.getByText('Reviewed 1')).toBeTruthy();
+    expect(db.maxLimit).toBeLessThanOrEqual(db.maxRows);
   });
 
   it('a slow "Load older" from one band never lands in another band’s list (Codex review of #295)', { timeout: 30_000 }, async () => {
