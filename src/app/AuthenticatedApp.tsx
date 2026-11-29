@@ -157,7 +157,7 @@ import {
 import { GuidedTour } from "@/app/components/onboarding/GuidedTour";
 import { resumeTour, tourAutoStart, tourRoleFor, type TourActionKind, type TourRole } from "@/lib/guidedTour";
 import { START_TOUR_EVENT, type StartTourDetail } from "@/lib/tourRole";
-import { CURRENT as WHATS_NEW, itemsFor as whatsNewItems, markCardsSeen, shouldShowCards } from "@/lib/whatsNew";
+import { CURRENT as WHATS_NEW, itemsFor as whatsNewItems, markCardsSeen, shouldShowCards, demoPreview as demoWhatsNew } from "@/lib/whatsNew";
 import { WhatsNewCards } from "@/app/components/onboarding/WhatsNewCards";
 import { useLiveV2 } from "@/lib/liveV2";
 import { Quote } from "@/app/data/quotes";
@@ -1819,7 +1819,7 @@ export default function AuthenticatedApp() {
   // Cards of flagged features (the new Live) only where the band has the flag.
   const whatsNewLiveV2 = useLiveV2(realBand?.id);
   const whatsNewCtx = useMemo(
-    () => ({ hasBand: !!realBand?.id, flags: { live_v2: whatsNewLiveV2 } }),
+    () => ({ hasBand: !!realBand?.id, flags: { live_v2: whatsNewLiveV2 }, ...demoWhatsNew(isDemoMode) }),
     [realBand?.id, whatsNewLiveV2],
   );
   useEffect(() => {

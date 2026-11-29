@@ -15,13 +15,14 @@ import { openHubPage } from '../support/hub';
 
 const ON = 'bw-whats-new-demo';
 
-async function turnOn(app: App, opts: { tour?: boolean } = {}) {
+async function turnOn(app: App, opts: { tour?: boolean; all?: boolean } = {}) {
   await app.page.evaluate(
-    ({ on, tour }) => {
-      localStorage.setItem(on, '1');
+    ({ on, tour, all }) => {
+      // 'all': every card of the release, as if all its features were on main.
+      localStorage.setItem(on, all ? 'all' : '1');
       if (tour) localStorage.removeItem('bw-role-tour-seen:admin');
     },
-    { on: ON, tour: !!opts.tour },
+    { on: ON, tour: !!opts.tour, all: !!opts.all },
   );
   await app.page.reload();
 }
@@ -109,4 +110,45 @@ test('the "New" badge on Show the tour again goes once the row is opened', async
   await openHubPage(app, 'Help & support');
   await expect(app.page.getByRole('button', { name: new RegExp(`^${app.t('Show the tour again')}`) }).first()).toBeVisible();
   await expect(app.page.locator('[data-new-badge]')).toHaveCount(0);
+});
+
+/**
+ * Hub 29 Nov: "Smaller things" with 6 lines nearly fills a 390 pt phone. On
+ * the smallest screens the card's text scrolls inside it and Skip, Back,
+ * Next / Done stay whole on screen and tappable, on every card.
+ */
+test('@smoke on the smallest screens the text scrolls and Skip, Back, Next stay in view', async ({ app }, testInfo) => {
+  const p = testInfo.project.name;
+  test.skip(!['phone-portrait', 'android', 'phone-landscape', 'duo-closed-landscape'].includes(p), 'small screens only');
+  // iPhone SE size on the portrait phones.
+  if (p === 'phone-portrait' || p === 'android') await app.page.setViewportSize({ width: 375, height: 667 });
+  await turnOn(app, { all: true });
+  await cardsUp(app);
+  for (let i = 0; i < 10; i++) {
+    await app.settle();
+    const r = await app.page.evaluate(() => {
+      const card = document.querySelector<HTMLElement>('[data-whats-new] [role="dialog"]')!;
+      const c = card.getBoundingClientRect();
+      const buttons = [...card.querySelectorAll<HTMLButtonElement>('button')].filter((b) => /^(Skip|Back|Next|Done)$/.test(b.textContent?.trim() ?? ''));
+      return {
+        title: card.querySelector('h2')?.textContent ?? '',
+        bad: buttons
+          .map((b) => {
+            const x = b.getBoundingClientRect();
+            const inView = x.top >= 0 && x.left >= 0 && x.bottom <= window.innerHeight + 0.5 && x.right <= window.innerWidth + 0.5;
+            const inCard = x.top >= c.top - 0.5 && x.bottom <= c.bottom + 0.5;
+            const t = document.elementFromPoint(x.left + x.width / 2, x.top + x.height / 2);
+            const onTop = !!t && (t === b || b.contains(t));
+            return inView && inCard && onTop ? null : `${b.textContent?.trim()} (inView ${inView}, inCard ${inCard}, onTop ${onTop})`;
+          })
+          .filter(Boolean),
+        done: buttons.some((b) => b.textContent?.trim() === 'Done'),
+      };
+    });
+    expect(r.bad, `card "${r.title}"`).toEqual([]);
+    const shots = process.env.WHATS_NEW_SHOTS;
+    if (shots) await app.page.screenshot({ path: `${shots}/${p}-small-${i + 1}.png` });
+    if (r.done) break;
+    await press(app, app.t('Next'));
+  }
 });

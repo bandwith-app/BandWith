@@ -301,7 +301,20 @@ export const BADGES_CHANGED = 'bw:whats-new-badges';
  * it; this key set to '1' turns it on there (its own e2e spec, screenshots).
  */
 export const DEMO_ON_KEY = 'bw-whats-new-demo';
-const quietOnDemo = (demo: boolean | undefined) => !!demo && read(DEMO_ON_KEY) !== '1';
+const quietOnDemo = (demo: boolean | undefined) => !!demo && !['1', 'all'].includes(read(DEMO_ON_KEY) ?? '');
+
+/**
+ * Demo backend only: DEMO_ON_KEY = 'all' shows every card of the release as
+ * if its feature were on main and its flag on (owner previews, the
+ * small-screen e2e). Null anywhere else.
+ */
+export function demoPreview(demo: boolean | undefined): Pick<WhatsNewContext, 'shipped' | 'flags'> | null {
+  if (!demo || read(DEMO_ON_KEY) !== 'all') return null;
+  return {
+    shipped: Object.fromEntries(Object.keys(SHIPPED).map((k) => [k, true])) as Record<WhatsNewFeature, boolean>,
+    flags: { live_v2: true },
+  };
+}
 
 function read(key: string): string | null {
   try {

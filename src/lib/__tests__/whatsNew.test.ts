@@ -9,6 +9,7 @@ import {
   MAX_LINES,
   SHIPPED,
   DEMO_ON_KEY,
+  demoPreview,
   RELEASES,
   badgeShown,
   cardsSeen,
@@ -119,6 +120,15 @@ describe('the cards: once per release, never over the tour', () => {
     expect(shouldShowCards({ ...base, demo: true })).toBe(true);
     expect(badgeShown('tour', { userId: 'u1', createdAt: OLD, now: NOW, demo: true })).toBe(true);
   });
+
+  it('"all" on the demo previews every card; never outside the demo', () => {
+    expect(demoPreview(true)).toBeNull();
+    localStorage.setItem(DEMO_ON_KEY, 'all');
+    expect(demoPreview(false)).toBeNull();
+    const p = demoPreview(true)!;
+    expect(itemsFor(CURRENT, { hasBand: true, ...p })).toHaveLength(CURRENT.items.length);
+    expect(shouldShowCards({ ...base, demo: true })).toBe(true);
+  });
 });
 
 describe('"New" badges', () => {
@@ -192,7 +202,12 @@ describe('in step with the Academy', () => {
     // its title (in bold), and each listed title is something on main.
     const shown = itemsFor(CURRENT, { hasBand: true, flags: { live_v2: true } });
     const titles = shown.flatMap((i) => (i.lines ? i.lines.map((l) => l.title) : [i.title]));
-    for (const i of shown) if (i.article) expect(articles.has(i.article), `${i.id} → ${i.article}`).toBe(true);
+    // A card on main has its guide (hub 29 Nov): the PR that ships a feature
+    // flips SHIPPED and adds the article and the card's link together.
+    for (const i of shown) {
+      expect(i.article, `${i.id}: a card on main needs its Academy article`).toBeTruthy();
+      expect(articles.has(i.article!), `${i.id} → ${i.article}`).toBe(true);
+    }
     for (const t of titles) expect(listed, `whats-new lists "${t}"`).toContain(`**${t}**`);
     const bold = [...listed.matchAll(/^\*\*([^*]+)\*\*/gm)].map((m) => m[1]);
     expect(bold.filter((b) => !titles.includes(b)), 'listed but not on main').toEqual([]);
