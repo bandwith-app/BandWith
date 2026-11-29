@@ -91,6 +91,7 @@ describe('homeCovered: layers opened from Home hold the gig back', () => {
     personalGig: false,
     proposeRehearsal: false,
     newChat: false,
+    toPractise: false,
   };
 
   it('nothing open: Home is not covered', () => {
@@ -111,6 +112,18 @@ describe('homeCovered: layers opened from Home hold the gig back', () => {
     ).toEqual([false, false, true]);
   });
 
+  it('the gig waits behind the To practise page (See all), and shows once it closes', () => {
+    // CI, iPad landscape: the events arrived after "See all"; the gig opened
+    // over the page and took the taps meant for its Hidden filter.
+    expect(
+      run([
+        { loading: true, covered: homeCovered({ ...none, toPractise: true }) },
+        { covered: homeCovered({ ...none, toPractise: true }) },
+        {},
+      ]),
+    ).toEqual([false, false, true]);
+  });
+
   it('the app passes every Home layer to it', () => {
     const src = appSource;
     const call = src.slice(src.indexOf('covered: homeCovered({'), src.indexOf('})', src.indexOf('covered: homeCovered({')));
@@ -122,6 +135,7 @@ describe('homeCovered: layers opened from Home hold the gig back', () => {
       ['personalGig', 'showPersonalGigModal'],
       ['proposeRehearsal', 'showProposeRehearsalModal'],
       ['newChat', 'showNewChat'],
+      ['toPractise', 'toPractiseOpen'],
     ]) {
       expect(call, key).toMatch(new RegExp(`${key}: ${state}\\b`));
     }
