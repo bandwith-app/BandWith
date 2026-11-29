@@ -20,6 +20,7 @@ import {
   Sparkles,
   Link,
   Copy,
+  Check,
 } from '@/app/components/icons';
 import { cn } from '@/app/components/ui/utils';
 import { todayLocal } from '@/lib/dates';
@@ -58,6 +59,7 @@ import { useT, intlLocale, translate, getLocale, loadLocale, useLocaleReady, typ
 import { docLanguageFor, rememberDocLanguage } from '@/lib/i18n/docLanguage';
 import { DocLanguagePicker } from '@/app/components/bw/DocLanguagePicker';
 import { AcademyHelpButton } from '@/app/components/academy/AcademyHelpButton';
+import { HubLayout, useHubShell } from '@/app/components/bw/HubLayout';
 import { fetchBandPlan } from '@/lib/usePlan';
 import { bandWithFooter } from '@/lib/planText';
 
@@ -131,9 +133,9 @@ const StatCard: React.FC<{ label: string; value: number; inverse?: boolean }> = 
 );
 
 /** Info row on the dark sheet. */
-const SheetInfo: React.FC<{ label: string; children: React.ReactNode; className?: string }> = ({ label, children, className }) => (
-  <div className={cn('flex flex-col gap-1 p-4 rounded-[16px] bg-sheet-foreground/[0.08] min-w-0', className)}>
-    <p className="bw-label-sm text-sheet-foreground/70">{label}</p>
+const SheetInfo: React.FC<{ label: string; children: React.ReactNode; className?: string; light?: boolean }> = ({ label, children, className, light }) => (
+  <div className={cn('flex flex-col gap-1 p-4 rounded-[16px] min-w-0', light ? 'bg-card text-card-foreground' : 'bg-sheet-foreground/[0.08]', className)}>
+    <p className={cn('bw-label-sm', light ? 'text-muted-foreground' : 'text-sheet-foreground/70')}>{label}</p>
     <div className="bw-body-lg [overflow-wrap:anywhere]">{children}</div>
   </div>
 );
@@ -570,6 +572,9 @@ export const ContractsView: React.FC<ContractsViewProps> = ({ onBack, bandId, pr
   const isBusy = (id: string, kind?: BusyKind) => !!busy && busy.id === id && (!kind || busy.kind === kind);
 
   const laptop = useLaptopPose();
+  // Part U · U1.5 (c): on a tablet the hub shell, the open document beside the list.
+  const hubShell = useHubShell();
+  useSystemBack(!!hubShell && !!viewingId, () => setViewingId(null));
   const showCreateCta = !loading && !loadError && contracts.length > 0;
   const overview = contracts.length > 0 ? (
     <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="flex gap-2" aria-label={t('{signed} of {total} signed', { signed: stats.signed, total: stats.total })}>
@@ -579,49 +584,88 @@ export const ContractsView: React.FC<ContractsViewProps> = ({ onBack, bandId, pr
     </motion.div>
   ) : null;
 
-  return (
-    <motion.div
-      initial={{ x: '100%' }}
-      animate={{ x: 0 }}
-      exit={{ x: '100%' }}
-      transition={{ type: 'tween', duration: 0.3, ease: 'easeOut' }}
-      className="bw-pane-hub fixed inset-0 z-[70] bg-background text-foreground flex flex-col overflow-y-auto"
-      style={{
-        overscrollBehaviorX: 'none',
-        touchAction: 'pan-y',
-      }}
-    >
-      <ScreenHeader
-        sticky
-        onBack={onBack}
-        backLabel={t('Go back')}
-        overline={t('Legal & riders')}
-        title={t('Contracts & docs')}
-        actions={
-          <>
-            <AcademyHelpButton article="contracts-and-docs" />
-            {/* Part U · U1.1: no "+" here; "Create document" at the bottom is the one primary. */}
-          </>
-        }
-      >
-        {laptop && overview && <div className="bw-hub-fold">{overview}</div>}
-      </ScreenHeader>
-
-      <div className="flex-1 flex flex-col gap-4 px-4 pt-4 max-w-2xl mx-auto w-full" style={{ paddingBottom: showCreateCta ? 24 : 'calc(var(--safe-bottom) + 40px)' }}>
-        <SearchField value={searchQuery} onChange={setSearchQuery} label={t('Search documents')} placeholder={t('Search by title, client or event…')} />
-
-        {/* Tabs (Figma Selector MD with counts) */}
-        <div className="flex flex-wrap gap-2">
-          {TABS.map((tab) => (
-            <Selector key={tab} size="md" selected={selectedTab === tab} onClick={() => setSelectedTab(tab)} count={getTabCount(tab)}>
-              {tabLabel(tab)}
-            </Selector>
-          ))}
-        </div>
-
-        {/* Overview. Duo Laptop: on the Display. */}
-        {!laptop && overview}
-
+  /* The open document: its facts and its actions. On the dark sheet (phones,
+     the Duo) or light in the tablet hub's detail column. */
+  const docInfo = (c: Contract, light: boolean) => (
+          <div className="flex flex-col gap-2">
+            {actionError && <FormError>{actionError}</FormError>}
+            {notice && <p role="status" className="bw-body-sm text-success">{notice}</p>}
+            {c.event_name && <SheetInfo light={light} label={t('Event')}>{c.event_name}</SheetInfo>}
+            <div className="grid grid-cols-2 gap-2">
+              <SheetInfo light={light} label={t('Client')} className="[&>div:last-child]:truncate">{c.client_name || '—'}</SheetInfo>
+              <SheetInfo light={light} label={t('Event date')}>{formatContractDate(c.event_date, intlLocale('en-GB')) || '—'}</SheetInfo>
+            </div>
+            {c.client_email && <SheetInfo light={light} label={t('Client email')}>{c.client_email}</SheetInfo>}
+            <SheetInfo light={light} label={t('Document type')}>{isRider(c) ? t('Rider') : t('Contract')}</SheetInfo>
+            {c.expires_at && <SheetInfo light={light} label={t('Valid until')}>{formatContractDate(c.expires_at, intlLocale('en-GB'))}</SheetInfo>}
+            {isRider(c) && <SheetInfo light={light} label={t('Version')}>{`v${c.version ?? 1}`}</SheetInfo>}
+            {c.sent_at && <SheetInfo light={light} label={t('Sent')}>{formatContractDate(c.sent_at, intlLocale('en-GB'))}</SheetInfo>}
+            {c.signed_at && <SheetInfo light={light} label={t('Signed')}>{formatContractDate(c.signed_at, intlLocale('en-GB'))}</SheetInfo>}
+            {c.content && (
+              <SheetInfo light={light} label={isRider(c) ? t('Requirements & notes') : t('Notes & terms')}>
+                <p className="whitespace-pre-wrap bw-body-md">{c.content}</p>
+              </SheetInfo>
+            )}
+          </div>
+  );
+  const docActions = (c: Contract, light: boolean) => (
+            <div className="flex flex-col gap-2">
+              <div className="flex gap-2">
+                <PillButton
+                  variant={light ? 'outline' : 'white'}
+                  icon={<Download className="w-[18px] h-[18px]" />}
+                  loading={isBusy(c.id, 'download')}
+                  disabled={!!busy}
+                  onClick={() => handleDownloadPdf(c)}
+                >
+                  PDF
+                </PillButton>
+                {c.status !== 'signed' && (
+                  <PillButton icon={<Send className="w-[18px] h-[18px]" />} disabled={!!busy} onClick={() => openSend(c)}>
+                    {c.sent_at ? t('Resend') : t('Send')}
+                  </PillButton>
+                )}
+              </div>
+              {c.status !== 'signed' && (
+                <div className="flex gap-2">
+                  <PillButton
+                    variant="outline"
+                    className={light ? undefined : SHEET_OUTLINE}
+                    icon={<Pencil className="w-[18px] h-[18px]" />}
+                    disabled={!!busy}
+                    onClick={() => openEdit(c)}
+                  >
+                    {t('Edit')}
+                  </PillButton>
+                  {isRider(c) ? (
+                    <PillButton
+                      variant="outline"
+                      className={light ? undefined : SHEET_OUTLINE}
+                      icon={<Link className="w-[18px] h-[18px]" />}
+                      loading={isBusy(c.id, 'link')}
+                      disabled={!!busy}
+                      onClick={() => handleShareRiderLink(c)}
+                    >
+                      {t('Web link')}
+                    </PillButton>
+                  ) : (
+                    <PillButton
+                      variant="outline"
+                      className={light ? undefined : SHEET_OUTLINE}
+                      icon={<FileSignature className="w-[18px] h-[18px]" />}
+                      loading={isBusy(c.id, 'sign')}
+                      disabled={!!busy}
+                      onClick={() => handleMarkSigned(c)}
+                    >
+                      {t('Mark as signed')}
+                    </PillButton>
+                  )}
+                </div>
+              )}
+            </div>
+  );
+  const docList = (
+    <>
         {actionError && !viewingContract && <FormError>{actionError}</FormError>}
         {notice && !viewingContract && (
           <p role="status" className="bw-body-sm text-success">{notice}</p>
@@ -683,6 +727,7 @@ export const ContractsView: React.FC<ContractsViewProps> = ({ onBack, bandId, pr
                 .filter(Boolean)
                 .join(' · ');
               const rowBusy = isBusy(contract.id);
+              const open = !!hubShell && viewingId === contract.id;
               return (
                 <motion.li
                   key={contract.id}
@@ -691,18 +736,19 @@ export const ContractsView: React.FC<ContractsViewProps> = ({ onBack, bandId, pr
                   transition={{ delay: Math.min(index * 0.03, 0.3) }}
                   className="relative"
                 >
-                  <Card className="relative gap-2">
+                  <Card className={cn('relative gap-2', open && 'bg-surface-inverse text-surface-inverse-foreground')}>
                     <div className="flex items-center gap-3">
                       <TypeIcon className="w-[22px] h-[22px] shrink-0" aria-label={rider ? t('Rider') : t('Contract')} />
                       <div className="flex-1" />
                       <StatusDot status={status} rider={rider} />
+                      {open && <Check className="w-4 h-4 shrink-0" aria-hidden />}
                       <button
                         type="button"
                         onClick={() => setMenuOpenId(menuOpenId === contract.id ? null : contract.id)}
                         aria-label={t('Actions for {title}', { title: contract.title })}
                         aria-expanded={menuOpenId === contract.id}
                         disabled={rowBusy}
-                        className="relative z-10 -m-3 p-3 text-foreground"
+                        className={cn('relative z-10 -m-3 p-3', !open && 'text-foreground')}
                       >
                         {rowBusy ? <Loader2 className="w-[18px] h-[18px] animate-spin" /> : <MoreHorizontal className="w-[18px] h-[18px]" />}
                       </button>
@@ -710,10 +756,11 @@ export const ContractsView: React.FC<ContractsViewProps> = ({ onBack, bandId, pr
                     <button
                       type="button"
                       onClick={() => handleView(contract)}
+                      aria-current={open ? 'true' : undefined}
                       className="text-left flex flex-col gap-2 after:absolute after:inset-0 after:rounded-[24px] after:content-['']"
                     >
-                      <h3 className="bw-h3 text-foreground [overflow-wrap:anywhere]">{contract.title}</h3>
-                      {meta && <p className="bw-body-sm text-muted-foreground line-clamp-2">{meta}</p>}
+                      <h3 className={cn('bw-h3 [overflow-wrap:anywhere]', !open && 'text-foreground')}>{contract.title}</h3>
+                      {meta && <p className={cn('bw-body-sm line-clamp-2', open ? 'opacity-70' : 'text-muted-foreground')}>{meta}</p>}
                     </button>
                     {rider && contract.event_id && (
                       <span className="relative z-10 pointer-events-none self-start max-w-full block h-7 leading-7 px-3 rounded-full bg-accent text-accent-foreground bw-label-xs truncate">
@@ -791,19 +838,10 @@ export const ContractsView: React.FC<ContractsViewProps> = ({ onBack, bandId, pr
             })}
           </ul>
         )}
-      </div>
-
-      {/* Part U · U1.1: the screen's one primary, pinned at the bottom (the empty state has its own). */}
-      {showCreateCta && (
-        <div className="bw-sticky-cta sticky bottom-0 px-4 pt-3 bg-background" style={{ paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}>
-          <div className="max-w-2xl mx-auto w-full">
-            <PillButton icon={<Plus className="w-[18px] h-[18px]" />} onClick={openCreate}>
-              {t('Create document')}
-            </PillButton>
-          </div>
-        </div>
-      )}
-
+    </>
+  );
+  const docOverlays = (
+    <>
       {/* Create document — full screen */}
       {/* On <body>, not inside the list-column hub, which clips fixed layers. */}
       {createPortal(
@@ -949,92 +987,18 @@ export const ContractsView: React.FC<ContractsViewProps> = ({ onBack, bandId, pr
 
       {/* View document (Figma Sheet, Style=Dark) */}
       <BwSheet
-        open={!!viewingContract}
+        open={!hubShell && !!viewingContract}
         onClose={() => setViewingId(null)}
         overline={viewingContract ? statusLabel(effectiveStatus(viewingContract, today), viewingContract) : undefined}
         title={viewingContract?.title ?? ''}
         zIndex={110}
         footer={
           viewingContract && (
-            <div className="flex flex-col gap-2">
-              <div className="flex gap-2">
-                <PillButton
-                  variant="white"
-                  icon={<Download className="w-[18px] h-[18px]" />}
-                  loading={isBusy(viewingContract.id, 'download')}
-                  disabled={!!busy}
-                  onClick={() => handleDownloadPdf(viewingContract)}
-                >
-                  PDF
-                </PillButton>
-                {viewingContract.status !== 'signed' && (
-                  <PillButton icon={<Send className="w-[18px] h-[18px]" />} disabled={!!busy} onClick={() => openSend(viewingContract)}>
-                    {viewingContract.sent_at ? t('Resend') : t('Send')}
-                  </PillButton>
-                )}
-              </div>
-              {viewingContract.status !== 'signed' && (
-                <div className="flex gap-2">
-                  <PillButton
-                    variant="outline"
-                    className={SHEET_OUTLINE}
-                    icon={<Pencil className="w-[18px] h-[18px]" />}
-                    disabled={!!busy}
-                    onClick={() => openEdit(viewingContract)}
-                  >
-                    {t('Edit')}
-                  </PillButton>
-                  {isRider(viewingContract) ? (
-                    <PillButton
-                      variant="outline"
-                      className={SHEET_OUTLINE}
-                      icon={<Link className="w-[18px] h-[18px]" />}
-                      loading={isBusy(viewingContract.id, 'link')}
-                      disabled={!!busy}
-                      onClick={() => handleShareRiderLink(viewingContract)}
-                    >
-                      {t('Web link')}
-                    </PillButton>
-                  ) : (
-                    <PillButton
-                      variant="outline"
-                      className={SHEET_OUTLINE}
-                      icon={<FileSignature className="w-[18px] h-[18px]" />}
-                      loading={isBusy(viewingContract.id, 'sign')}
-                      disabled={!!busy}
-                      onClick={() => handleMarkSigned(viewingContract)}
-                    >
-                      {t('Mark as signed')}
-                    </PillButton>
-                  )}
-                </div>
-              )}
-            </div>
+            docActions(viewingContract, false)
           )
         }
       >
-        {viewingContract && (
-          <div className="flex flex-col gap-2">
-            {actionError && <FormError>{actionError}</FormError>}
-            {notice && <p role="status" className="bw-body-sm text-success">{notice}</p>}
-            {viewingContract.event_name && <SheetInfo label={t('Event')}>{viewingContract.event_name}</SheetInfo>}
-            <div className="grid grid-cols-2 gap-2">
-              <SheetInfo label={t('Client')} className="[&>div:last-child]:truncate">{viewingContract.client_name || '—'}</SheetInfo>
-              <SheetInfo label={t('Event date')}>{formatContractDate(viewingContract.event_date, intlLocale('en-GB')) || '—'}</SheetInfo>
-            </div>
-            {viewingContract.client_email && <SheetInfo label={t('Client email')}>{viewingContract.client_email}</SheetInfo>}
-            <SheetInfo label={t('Document type')}>{isRider(viewingContract) ? t('Rider') : t('Contract')}</SheetInfo>
-            {viewingContract.expires_at && <SheetInfo label={t('Valid until')}>{formatContractDate(viewingContract.expires_at, intlLocale('en-GB'))}</SheetInfo>}
-            {isRider(viewingContract) && <SheetInfo label={t('Version')}>{`v${viewingContract.version ?? 1}`}</SheetInfo>}
-            {viewingContract.sent_at && <SheetInfo label={t('Sent')}>{formatContractDate(viewingContract.sent_at, intlLocale('en-GB'))}</SheetInfo>}
-            {viewingContract.signed_at && <SheetInfo label={t('Signed')}>{formatContractDate(viewingContract.signed_at, intlLocale('en-GB'))}</SheetInfo>}
-            {viewingContract.content && (
-              <SheetInfo label={isRider(viewingContract) ? t('Requirements & notes') : t('Notes & terms')}>
-                <p className="whitespace-pre-wrap bw-body-md">{viewingContract.content}</p>
-              </SheetInfo>
-            )}
-          </div>
-        )}
+        {viewingContract && docInfo(viewingContract, false)}
       </BwSheet>
 
       {/* Send to client (Figma Sheet, Style=Dark) */}
@@ -1115,6 +1079,154 @@ export const ContractsView: React.FC<ContractsViewProps> = ({ onBack, bandId, pr
         onCancel={() => setPendingDelete(null)}
         onConfirm={() => pendingDelete && handleDelete(pendingDelete)}
       />
+    </>
+  );
+  // Tablet hub: the open document in the detail column, or sliding over.
+  const docDetail =
+    hubShell &&
+    createPortal(
+      <AnimatePresence>
+        {viewingContract && (
+          <motion.div
+            key={viewingContract.id}
+            initial={{ x: '100%' }}
+            animate={{ x: 0 }}
+            exit={{ x: '100%' }}
+            transition={{ type: 'tween', duration: 0.3, ease: 'easeOut' }}
+            className="bw-pane-detail bw-doc-detail fixed inset-0 z-[72] bg-background text-foreground flex flex-col overflow-y-auto overflow-x-hidden"
+            style={{ overscrollBehaviorX: 'none', touchAction: 'pan-y' }}
+            role="dialog"
+            aria-label={viewingContract.title}
+            data-testid="doc-detail"
+          >
+            <ScreenHeader
+              pane
+              onBack={() => setViewingId(null)}
+              overline={statusLabel(effectiveStatus(viewingContract, today), viewingContract)}
+              title={viewingContract.title}
+              titleSize="h1"
+            />
+            <div className="flex-1 px-4 pt-2 pb-4 w-full">{docInfo(viewingContract, true)}</div>
+            <div className="bw-sticky-cta sticky bottom-0 px-4 pt-3 bg-background" style={{ paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}>
+              {docActions(viewingContract, true)}
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>,
+      document.body,
+    );
+
+  if (hubShell) {
+    return (
+      <>
+        <HubLayout
+          data-testid="contracts-hub"
+          title={t('Contracts & docs')}
+          overline={t('Legal & riders')}
+          onBack={onBack}
+          backLabel={t('Go back')}
+          actions={<AcademyHelpButton article="contracts-and-docs" />}
+          search={contracts.length > 0 ? { value: searchQuery, onChange: setSearchQuery, placeholder: t('Search by title, client or event…') } : undefined}
+          tabs={TABS.map((x) => ({ key: x, label: tabLabel(x), count: getTabCount(x) }))}
+          tab={selectedTab}
+          onTab={(k) => setSelectedTab(k as (typeof TABS)[number])}
+          extra={
+            contracts.length > 0 && !loading ? (
+              hubShell === 'rail' ? (
+                <dl className="flex flex-col gap-2 pt-2" data-testid="contract-stats">
+                  {[
+                    { label: t('Total docs'), value: stats.total },
+                    { label: t('Signed'), value: stats.signed },
+                    { label: t('Pending'), value: stats.pending },
+                  ].map((r) => (
+                    <div key={r.label} className="flex items-center justify-between gap-3">
+                      <dt className="bw-label-xs text-muted-foreground">{r.label}</dt>
+                      <dd className="bw-label-md tabular-nums">{r.value}</dd>
+                    </div>
+                  ))}
+                </dl>
+              ) : (
+                overview
+              )
+            ) : undefined
+          }
+          primary={
+            showCreateCta ? (
+              <PillButton icon={<Plus className="w-[18px] h-[18px]" />} onClick={openCreate}>
+                {t('Create document')}
+              </PillButton>
+            ) : undefined
+          }
+          detailOpen={!!viewingContract}
+          onCloseDetail={() => setViewingId(null)}
+          emptyDetail={t('Pick a document to see it, send it or mark it signed.')}
+        >
+          {docList}
+        </HubLayout>
+        {docDetail}
+        {docOverlays}
+      </>
+    );
+  }
+
+  return (
+    <motion.div
+      initial={{ x: '100%' }}
+      animate={{ x: 0 }}
+      exit={{ x: '100%' }}
+      transition={{ type: 'tween', duration: 0.3, ease: 'easeOut' }}
+      className="bw-pane-hub fixed inset-0 z-[70] bg-background text-foreground flex flex-col overflow-y-auto"
+      style={{
+        overscrollBehaviorX: 'none',
+        touchAction: 'pan-y',
+      }}
+    >
+      <ScreenHeader
+        sticky
+        onBack={onBack}
+        backLabel={t('Go back')}
+        overline={t('Legal & riders')}
+        title={t('Contracts & docs')}
+        actions={
+          <>
+            <AcademyHelpButton article="contracts-and-docs" />
+            {/* Part U · U1.1: no "+" here; "Create document" at the bottom is the one primary. */}
+          </>
+        }
+      >
+        {laptop && overview && <div className="bw-hub-fold">{overview}</div>}
+      </ScreenHeader>
+
+      <div className="flex-1 flex flex-col gap-4 px-4 pt-4 max-w-2xl mx-auto w-full" style={{ paddingBottom: showCreateCta ? 24 : 'calc(var(--safe-bottom) + 40px)' }}>
+        <SearchField value={searchQuery} onChange={setSearchQuery} label={t('Search documents')} placeholder={t('Search by title, client or event…')} />
+
+        {/* Tabs (Figma Selector MD with counts) */}
+        <div className="flex flex-wrap gap-2">
+          {TABS.map((tab) => (
+            <Selector key={tab} size="md" selected={selectedTab === tab} onClick={() => setSelectedTab(tab)} count={getTabCount(tab)}>
+              {tabLabel(tab)}
+            </Selector>
+          ))}
+        </div>
+
+        {/* Overview. Duo Laptop: on the Display. */}
+        {!laptop && overview}
+
+        {docList}
+      </div>
+
+      {/* Part U · U1.1: the screen's one primary, pinned at the bottom (the empty state has its own). */}
+      {showCreateCta && (
+        <div className="bw-sticky-cta sticky bottom-0 px-4 pt-3 bg-background" style={{ paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}>
+          <div className="max-w-2xl mx-auto w-full">
+            <PillButton icon={<Plus className="w-[18px] h-[18px]" />} onClick={openCreate}>
+              {t('Create document')}
+            </PillButton>
+          </div>
+        </div>
+      )}
+
+      {docOverlays}
     </motion.div>
   );
 };

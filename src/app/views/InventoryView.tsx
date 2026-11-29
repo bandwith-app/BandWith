@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'motion/react';
-import { Package, Loader2, Plus, Minus, Trash2, MoreHorizontal, Pencil, Music, Mic, Link, Box, Sun, Briefcase, RefreshCw, Info, Volume2, Lock } from '@/app/components/icons';
+import { Package, Loader2, Plus, Minus, Trash2, MoreHorizontal, Check, Pencil, Music, Mic, Link, Box, Sun, Briefcase, RefreshCw, Info, Volume2, Lock } from '@/app/components/icons';
 import { cn } from '@/app/components/ui/utils';
 import { ScreenHeader, IconButton, SearchField, Card, BwSheet } from '@/app/components/bw/Screen';
 import { OptionsSheet } from '@/app/components/bw/Sheets';
@@ -27,7 +27,8 @@ import { useRailLayout } from '@/lib/deviceRegions';
 import { todayLocal } from '@/lib/dates';
 import { summarizeKit, type EventGearKit, type GearKit, type GearKitItemLink, type KitGig } from '@/lib/gearKits';
 import { createKit, deleteKit, listBandKits, listKitGigs, removeKitFromGig, updateKit, addKitToGig } from '@/lib/services/gearKits';
-import { KitCard, KitTile } from '@/app/components/gear/KitParts';
+import { KitCard } from '@/app/components/gear/KitParts';
+import { HubLayout, useHubShell } from '@/app/components/bw/HubLayout';
 import { KitDetail } from '@/app/components/gear/KitDetail';
 import { KitEditorSheet, UseKitSheet, type KitEditorValue } from '@/app/components/gear/KitSheets';
 import { flushDeletes, scheduleDelete } from '@/lib/deferredDelete';
@@ -74,14 +75,20 @@ const CATEGORY_ICON: Record<string, React.ComponentType<{ className?: string }>>
 };
 
 /** Choice chip on the dark sheet (the shared Selector is built for light surfaces). */
-const SheetChip: React.FC<{ selected: boolean; onClick: () => void; children: React.ReactNode }> = ({ selected, onClick, children }) => (
+const SheetChip: React.FC<{ selected: boolean; onClick: () => void; children: React.ReactNode; light?: boolean }> = ({ selected, onClick, children, light }) => (
   <button
     type="button"
     aria-pressed={selected}
     onClick={onClick}
     className={cn(
       'inline-flex items-center h-9 px-4 rounded-full bw-label-sm whitespace-nowrap active:scale-[var(--press-scale,0.97)] transition-[transform,background-color]',
-      selected ? 'bg-sheet-foreground text-sheet' : 'border border-sheet-foreground/30 text-sheet-foreground',
+      light
+        ? selected
+          ? 'bg-surface-inverse text-surface-inverse-foreground'
+          : 'border border-border text-foreground'
+        : selected
+          ? 'bg-sheet-foreground text-sheet'
+          : 'border border-sheet-foreground/30 text-sheet-foreground',
     )}
   >
     {children}
@@ -118,9 +125,10 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
   const myId = useOptionalAuth()?.user?.id ?? null;
   const mayEdit = (item: InventoryItem) => canEditInventoryItem(item, myId, canEdit);
   const ownerName = (id: string) => (id === myId ? t('You') : ownerNames?.[id]?.split(' ')[0] || t('A member'));
-  const { wide, rail, twoPane } = useRailLayout();
-  // iPad (Figma "iPad · 08 Gear & kits"): kits sit as a strip above the items, no segment.
-  const tablet = wide && !rail;
+  const { wide, twoPane } = useRailLayout();
+  // Part U · U1.5 (c): on a tablet the hub shell (rail or top tabs, Items and
+  // Kits as tabs, the kit beside the list). Phones and the Duo keep this page.
+  const hubShell = useHubShell();
   const [tab, setTab] = useState<GearTab>('items');
 
   // Kits (migration 094)
@@ -165,7 +173,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
   // Purchase data is shown and saved only when it was loaded (115): every
   // item for admins, a member's own gear. Otherwise a save keeps what is stored.
   const showPrivate = isNew || (!!editing && editing.private_loaded !== false);
-  const showKits = !tablet && tab === 'kits';
+  const showKits = tab === 'kits';
   // Part U · U1.1: the one primary (New kit / Add equipment) is pinned at the bottom.
   const gearCta = showKits ? canEdit && !kitsError : !loading && !loadError;
   // Display labels only; category ids and status values stay English (stored in the DB).
@@ -240,6 +248,8 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
   // Android Back and Escape close a kit first, then Inventory (not on the open
   // Duo, where a kit is always shown beside the list).
   useSystemBack(!!openKitId && !(twoPane && !wide), () => setOpenKitId(null));
+  // On a tablet the item's edit is a pane (the sheet handles its own Back).
+  useSystemBack(!!hubShell && !!editing, () => closeSheet());
 
   const openKitEditor = (kit: GearKit | 'new') => {
     setKitFormError(null);
@@ -417,76 +427,243 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
   const minQty = isNew ? 1 : 0;
   const sheetField = 'w-full px-4 py-3.5 rounded-[24px] bg-white/10 border border-white/20 text-[18px] font-medium text-white placeholder:text-white/40 outline-none focus:border-2 focus:border-white resize-none';
 
-  return (
-    <motion.div
-      initial={{ x: '100%' }}
-      animate={{ x: 0 }}
-      exit={{ x: '100%' }}
-      transition={{ type: 'tween', duration: 0.3, ease: 'easeOut' }}
-      className="bw-pane-hub fixed inset-0 z-[70] bg-background text-foreground flex flex-col overflow-y-auto"
+  const searchField = (
+    <SearchField value={searchQuery} onChange={setSearchQuery} label={t('Search equipment')} placeholder={t('Search equipment, mics, cables…')} />
+  );
+  /* Category filter: one row that scrolls sideways (Part U · U1.3), so the gear
+     starts above the fold; in the tablet rail the chips wrap. py-1: room for the 44 px tap. */
+  const categoryChips = (
+    <div
+      role="group"
+      aria-label={t('Category')}
+      className={hubShell === 'rail' ? 'flex flex-wrap gap-2' : 'flex gap-2 overflow-x-auto scrollbar-hide -mx-4 px-4 py-1 -my-1'}
     >
-      <ScreenHeader
-        sticky
-        onBack={onBack}
-        backLabel={t('Go back')}
-        overline={t('Equipment & assets')}
-        title={tablet ? t('Gear & kits') : t('Gear & inventory')}
-        actions={
-          <>
-            <AcademyHelpButton article={showKits ? 'gear-kits' : 'gear-inventory'} />
-            {/* Part U · U1.1: no "+" here; the button pinned at the bottom is the one primary. */}
-          </>
-        }
-      >
-        {!tablet && (
-          // Figma "Items 32 | Kits 3" segment.
-          <div role="tablist" aria-label={t('Gear')} className="flex p-1 gap-1 rounded-full bg-card">
-            {(['items', 'kits'] as const).map((id) => (
-              <button
-                key={id}
-                type="button"
-                role="tab"
-                aria-selected={tab === id}
-                onClick={() => {
-                  setTab(id);
-                  if (id === 'items') setOpenKitId(null);
-                }}
-                className={cn(
-                  'flex-1 h-11 px-3 rounded-full bw-label-sm inline-flex items-center justify-center gap-2 transition-colors',
-                  tab === id ? 'bg-foreground text-background' : 'text-foreground',
-                )}
-              >
-                {id === 'items' ? t('Items') : t('Kits')}
-                <span className="opacity-60">{id === 'items' ? items.length : kits.length}</span>
-              </button>
-            ))}
-          </div>
-        )}
-      </ScreenHeader>
+      {categories.map((cat) => {
+        const count = cat === 'All' ? items.length : categoryCounts[cat.toLowerCase()];
+        return (
+          <Selector
+            key={cat}
+            size={hubShell === 'rail' ? 'sm' : 'md'}
+            selected={selectedCategory === cat}
+            onClick={() => setSelectedCategory(cat)}
+            count={count ? count : undefined}
+          >
+            {categoryLabel[cat] ?? cat}
+          </Selector>
+        );
+      })}
+    </div>
+  );
+  /* Add / edit item: the dark sheet on phones and the Duo, a light detail on a
+     tablet, where it opens beside the list like a kit (Part U · U1.5 c). */
+  const lightField = 'w-full px-4 py-3.5 rounded-[24px] bg-card border border-border text-[18px] font-medium text-foreground placeholder:text-muted-foreground outline-none focus:border-2 focus:border-foreground resize-none';
+  const itemForm = (light: boolean) => {
+    const sub = light ? 'text-muted-foreground' : 'text-sheet-foreground/70';
+    return (
+          <form id={light ? 'gear-form-pane' : 'gear-form'} onSubmit={handleSubmit} className="flex flex-col gap-6">
+            {formError && <FormError>{formError}</FormError>}
 
-      <div className="flex-1 flex flex-col gap-4 px-4 pt-4 max-w-2xl mx-auto w-full" style={{ paddingBottom: gearCta ? 0 : 'calc(var(--safe-bottom) + 40px)' }}>
-        {tablet && (kits.length > 0 || canEdit) && !kitsError && (
-          // iPad: the kits as a strip of tiles above the gear list.
-          <ul className="grid gap-3 [grid-template-columns:repeat(auto-fill,minmax(200px,1fr))]" aria-label={t('Kits')}>
-            {kits.map((kit) => {
-              const summary = kitSummaries.get(kit.id);
-              return summary ? <KitTile key={kit.id} name={kit.name} summary={summary} selected={openKitId === kit.id} onOpen={() => setOpenKitId(kit.id)} /> : null;
-            })}
-            {canEdit && (
-              <li>
-                <button
-                  type="button"
-                  onClick={() => openKitEditor('new')}
-                  className="w-full h-full min-h-[120px] flex flex-col items-center justify-center gap-2 rounded-[24px] border-[1.5px] border-dashed border-border text-muted-foreground hover:text-foreground"
-                >
-                  <Plus className="w-5 h-5" />
-                  <span className="bw-label-xs">{t('New kit')}</span>
-                </button>
-              </li>
+            <PillField
+              tone={light ? 'default' : 'sheet'}
+              label={t('Item name', { context: 'inventory' })}
+              required
+              placeholder={t('e.g. Vocal mic, drum kit, DI box')}
+              value={form.name}
+              onChange={(e) => set('name', e.target.value)}
+            />
+
+            {canEdit ? (
+              <fieldset className="flex flex-col gap-2">
+                <legend className={cn('bw-label-sm mb-2', sub)}>{t('Belongs to')}</legend>
+                <div className="flex flex-wrap gap-2">
+                  <SheetChip light={light} selected={!form.ownerId} onClick={() => set('ownerId', null)}>
+                    {t('The band')}
+                  </SheetChip>
+                  <SheetChip light={light} selected={!!myId && form.ownerId === myId} onClick={() => set('ownerId', myId)}>
+                    {t('Me (personal)')}
+                  </SheetChip>
+                  {/* A member's own gear, opened by an admin: it stays theirs unless changed here. */}
+                  {editing && editing !== 'new' && editing.owner_id && editing.owner_id !== myId && (
+                    <SheetChip light={light} selected={form.ownerId === editing.owner_id} onClick={() => set('ownerId', editing.owner_id ?? null)}>
+                      {ownerName(editing.owner_id)}
+                    </SheetChip>
+                  )}
+                </div>
+              </fieldset>
+            ) : (
+              <p className={cn('bw-body-sm', light ? 'text-muted-foreground' : 'text-sheet-foreground/80')}>{t('Personal gear: the band sees it, only you and the admins can change it.')}</p>
             )}
-          </ul>
-        )}
 
+            <fieldset className="flex flex-col gap-2">
+              <legend className={cn('bw-label-sm mb-2', sub)}>{t('Category')}</legend>
+              <div className="flex flex-wrap gap-2">
+                {sheetCategories.map((c) => (
+                  <SheetChip light={light} key={c} selected={!customCategory && sameCategory(form.category, c)} onClick={() => pickCategory(c)}>
+                    {categoryLabel[c] ?? c}
+                  </SheetChip>
+                ))}
+                <SheetChip
+                  light={light}
+                  selected={customCategory}
+                  onClick={() => {
+                    setCustomCategory(true);
+                    set('category', '');
+                  }}
+                >
+                  <Plus className="w-4 h-4 -ml-1 mr-1" />
+                  {t('Custom', { context: 'category' })}
+                </SheetChip>
+              </div>
+              {customCategory && (
+                <div className="mt-2">
+                  <PillField
+                    tone={light ? 'default' : 'sheet'}
+                    label={t('Category name')}
+                    placeholder={t('e.g. Keys, In-ear monitors')}
+                    maxLength={CUSTOM_CATEGORY_MAX}
+                    autoFocus
+                    value={form.category}
+                    onChange={(e) => set('category', e.target.value)}
+                  />
+                </div>
+              )}
+            </fieldset>
+
+            <fieldset className="flex flex-col gap-2">
+              <legend className={cn('bw-label-sm mb-2', sub)}>{t('Status')}</legend>
+              <div className="flex flex-wrap gap-2">
+                {statusChoices.map((s) => (
+                  <SheetChip light={light} key={s} selected={form.status === s} onClick={() => set('status', s)}>
+                    {statusLabel[s] ?? s}
+                  </SheetChip>
+                ))}
+              </div>
+            </fieldset>
+
+            <div className="flex flex-col gap-2">
+              <label htmlFor="gear-qty" className={cn('bw-label-sm', sub)}>
+                {t('Quantity')}
+              </label>
+              <div className="flex items-center gap-3">
+                <IconButton
+                  label={t('Decrease quantity')}
+                  variant={light ? 'outline' : 'sheet'}
+                  icon={<Minus />}
+                  onClick={() => set('quantity', Math.max(minQty, form.quantity - 1))}
+                  disabled={form.quantity <= minQty}
+                />
+                <input
+                  id="gear-qty"
+                  type="number"
+                  min={minQty}
+                  inputMode="numeric"
+                  value={form.quantity}
+                  onChange={(e) => set('quantity', Math.max(minQty, parseInt(e.target.value) || minQty))}
+                  className={cn('w-20 h-[52px] rounded-full text-center bw-num outline-none focus:border-2', light ? 'bg-card border border-border text-foreground focus:border-foreground' : 'bg-white/10 border border-white/20 text-sheet-foreground focus:border-white', '[appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none')}
+                />
+                <IconButton label={t('Increase quantity')} variant={light ? 'outline' : 'sheet'} icon={<Plus />} onClick={() => set('quantity', form.quantity + 1)} />
+              </div>
+            </div>
+
+            <PillField
+              tone={light ? 'default' : 'sheet'}
+              label={t('Location / who has it')}
+              placeholder={t("Rehearsal room, Alex's van…")}
+              value={form.location}
+              onChange={(e) => set('location', e.target.value)}
+            />
+            {showPrivate && (
+              <>
+                <PillField
+                  tone={light ? 'default' : 'sheet'}
+                  label={t('Serial number')}
+                  placeholder={t('Optional')}
+                  value={form.serialNumber}
+                  onChange={(e) => set('serialNumber', e.target.value)}
+                />
+                <div className="grid grid-cols-2 gap-3">
+                  <PillField
+                    tone={light ? 'default' : 'sheet'}
+                    label={t('Purchase date')}
+                    type="date"
+                    value={form.purchaseDate}
+                    onChange={(e) => set('purchaseDate', e.target.value)}
+                  />
+                  <PillField
+                    tone={light ? 'default' : 'sheet'}
+                    label={t('Purchase price')}
+                    inputMode="decimal"
+                    placeholder="0.00"
+                    value={form.purchasePrice}
+                    onChange={(e) => set('purchasePrice', e.target.value)}
+                  />
+                </div>
+              </>
+            )}
+            <div className="flex flex-col gap-2">
+              <label htmlFor="gear-notes" className={cn('bw-label-sm', sub)}>
+                {t('Notes')}
+              </label>
+              <textarea
+                id="gear-notes"
+                rows={3}
+                placeholder={t('Condition, spare parts, who to ask…')}
+                value={form.notes}
+                onChange={(e) => set('notes', e.target.value)}
+                className={light ? lightField : sheetField}
+              />
+            </div>
+          </form>
+    );
+  };
+  const itemActions = (light: boolean) => (
+          <div className="flex flex-col gap-2">
+            <PillButton type="submit" form={light ? 'gear-form-pane' : 'gear-form'} loading={saving} disabled={!form.name.trim() || !form.category.trim()}>
+              {isNew ? t('Save item') : t('Save changes')}
+            </PillButton>
+            {!isNew && (
+              <PillButton
+                variant="ghost"
+                className="text-destructive"
+                icon={<Trash2 className="w-[18px] h-[18px]" />}
+                disabled={saving}
+                onClick={() => editing && !isNew && requestDeleteItem(editing as InventoryItem)}
+              >
+                {t('Delete item')}
+              </PillButton>
+            )}
+          </div>
+  );
+  const itemDetail =
+    hubShell &&
+    createPortal(
+      <AnimatePresence>
+        {editing && (
+          <motion.div
+            key={editing === 'new' ? 'new' : editing.id}
+            initial={{ x: '100%' }}
+            animate={{ x: 0 }}
+            exit={{ x: '100%' }}
+            transition={{ type: 'tween', duration: 0.3, ease: 'easeOut' }}
+            // Above an open kit (z-100), which it can be opened from.
+            className="bw-pane-detail bw-gear-item-detail fixed inset-0 z-[102] bg-background text-foreground flex flex-col overflow-y-auto overflow-x-hidden"
+            style={{ overscrollBehaviorX: 'none', touchAction: 'pan-y' }}
+            role="dialog"
+            aria-label={isNew ? t('Add equipment') : t('Edit equipment')}
+            data-testid="gear-item-detail"
+          >
+            <ScreenHeader pane onBack={closeSheet} overline={t('Gear & inventory')} title={isNew ? t('Add equipment') : t('Edit equipment')} titleSize="h1" />
+            <div className="flex-1 px-4 pt-2 pb-4 w-full">{itemForm(true)}</div>
+            <div className="bw-sticky-cta sticky bottom-0 px-4 pt-3 bg-background" style={{ paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}>
+              {itemActions(true)}
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>,
+      document.body,
+    );
+  const gearBody = (
+    <>
         {showKits ? (
           <>
             {kitsLoading && kits.length === 0 ? (
@@ -517,7 +694,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
                 {kits.map((kit) => {
                   const summary = kitSummaries.get(kit.id);
                   return summary ? (
-                    <KitCard key={kit.id} name={kit.name} summary={summary} selected={twoPane && openKitId === kit.id} onOpen={() => setOpenKitId(kit.id)} />
+                    <KitCard key={kit.id} name={kit.name} summary={summary} selected={(twoPane || !!hubShell) && openKitId === kit.id} onOpen={() => setOpenKitId(kit.id)} />
                   ) : null;
                 })}
               </ul>
@@ -528,7 +705,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
                 {t('A kit bundles items from your inventory. Add it to a gig and the gig lists its items as the gear to bring. Items are not reserved for that date.')}
               </p>
             )}
-            {canEdit && !kitsError && (
+            {!hubShell && canEdit && !kitsError && (
               <div className="bw-sticky-cta sticky bottom-0 -mx-4 px-4 pt-3 bg-background" style={{ paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}>
                 <PillButton icon={<Plus className="w-[18px] h-[18px]" />} onClick={() => openKitEditor('new')}>
                   {t('New kit')}
@@ -538,26 +715,9 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
           </>
         ) : (
         <>
-        <SearchField value={searchQuery} onChange={setSearchQuery} label={t('Search equipment')} placeholder={t('Search equipment, mics, cables…')} />
+        {!hubShell && searchField}
 
-        {/* Category filter: one row that scrolls sideways (Part U · U1.3), so
-            the gear starts above the fold. py-1: room for the 44 px tap. */}
-        <div role="group" aria-label={t('Category')} className="flex gap-2 overflow-x-auto scrollbar-hide -mx-4 px-4 py-1 -my-1">
-          {categories.map((cat) => {
-            const count = cat === 'All' ? items.length : categoryCounts[cat.toLowerCase()];
-            return (
-              <Selector
-                key={cat}
-                size="md"
-                selected={selectedCategory === cat}
-                onClick={() => setSelectedCategory(cat)}
-                count={count ? count : undefined}
-              >
-                {categoryLabel[cat] ?? cat}
-              </Selector>
-            );
-          })}
-        </div>
+        {!hubShell && categoryChips}
 
         {listError && <FormError>{listError}</FormError>}
 
@@ -598,8 +758,16 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
                 t('qty {count}', { count: item.quantity }),
                 item.location,
               ].filter(Boolean).join(' · ');
+              // On a tablet the item open in the detail pane is inverse with a check.
+              const selected = !!hubShell && !!editing && editing !== 'new' && editing.id === item.id;
               return (
-                <li key={item.id} className="relative flex items-center gap-3 p-4 pr-2 rounded-[24px] bg-card text-card-foreground">
+                <li
+                  key={item.id}
+                  className={cn(
+                    'relative flex items-center gap-3 p-4 pr-2 rounded-[24px]',
+                    selected ? 'bg-surface-inverse text-surface-inverse-foreground' : 'bg-card text-card-foreground',
+                  )}
+                >
                   <span className="w-11 h-11 rounded-full bg-foreground/[0.08] flex items-center justify-center shrink-0">
                     <Icon className="w-5 h-5" />
                   </span>
@@ -608,10 +776,11 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
                       type="button"
                       onClick={() => openEdit(item)}
                       aria-label={t('Edit {name}', { name: item.name })}
+                      aria-current={selected ? 'true' : undefined}
                       className="flex-1 min-w-0 flex flex-col gap-1 text-left after:absolute after:inset-0 after:rounded-[24px] after:content-['']"
                     >
                       <span className="bw-label-md truncate">{item.name}</span>
-                      <span className="bw-body-sm text-muted-foreground truncate">{meta}</span>
+                      <span className={cn('bw-body-sm truncate', selected ? 'text-surface-inverse-foreground/70' : 'text-muted-foreground')}>{meta}</span>
                     </button>
                   ) : (
                     // The band's gear (admins) or another member's: shown, not editable.
@@ -620,6 +789,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
                       <span className="bw-body-sm text-muted-foreground truncate">{meta}</span>
                     </span>
                   )}
+                  {selected && <Check className="w-4 h-4 shrink-0" aria-hidden />}
                   <span className="flex items-center gap-1.5 shrink-0">
                     <span className={cn('w-2 h-2 rounded-full', status?.dot ?? 'bg-muted-foreground')} aria-hidden />
                     <span className="bw-label-xs">{statusLabel[item.status] ?? item.status}</span>
@@ -632,7 +802,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
                       size="sm"
                       icon={<MoreHorizontal />}
                       aria-haspopup="dialog"
-                      className="relative z-10 text-muted-foreground"
+                      className={cn('relative z-10', !selected && 'text-muted-foreground')}
                       onClick={() => setRowOptions(item)}
                     />
                   ) : (
@@ -663,7 +833,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
           </p>
         )}
 
-        {!loading && !loadError && (
+        {!hubShell && !loading && !loadError && (
           <div className="bw-sticky-cta sticky bottom-0 -mx-4 px-4 pt-3 bg-background" style={{ paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}>
             <PillButton icon={<Plus className="w-[18px] h-[18px]" />} onClick={openAdd}>
               {canEdit ? t('Add equipment') : t('Add my gear')}
@@ -672,8 +842,10 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
         )}
         </>
         )}
-      </div>
-
+    </>
+  );
+  const gearOverlays = (
+    <>
       {/* Kit detail: trailing page (Duo open), beside the list (tablet), full screen (phone).
           At the top of the document: inside this hub's stacking context it would stay
           under the trailing page that is already open (the profile editor, an event). */}
@@ -727,184 +899,17 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
 
       {/* Add / edit item (Figma Sheet, Style=Dark) */}
       <BwSheet
-        open={!!editing}
+        open={!hubShell && !!editing}
         onClose={closeSheet}
         overline={t('Gear & inventory')}
         title={isNew ? t('Add equipment') : t('Edit equipment')}
         // Above an open kit (z-100), which it is opened from on the iPad.
         zIndex={105}
         footer={
-          <div className="flex flex-col gap-2">
-            <PillButton type="submit" form="gear-form" loading={saving} disabled={!form.name.trim() || !form.category.trim()}>
-              {isNew ? t('Save item') : t('Save changes')}
-            </PillButton>
-            {!isNew && (
-              <PillButton
-                variant="ghost"
-                className="text-destructive"
-                icon={<Trash2 className="w-[18px] h-[18px]" />}
-                disabled={saving}
-                onClick={() => editing && !isNew && requestDeleteItem(editing as InventoryItem)}
-              >
-                {t('Delete item')}
-              </PillButton>
-            )}
-          </div>
+          itemActions(false)
         }
       >
-        <form id="gear-form" onSubmit={handleSubmit} className="flex flex-col gap-6">
-          {formError && <FormError>{formError}</FormError>}
-
-          <PillField
-            tone="sheet"
-            label={t('Item name', { context: 'inventory' })}
-            required
-            placeholder={t('e.g. Vocal mic, drum kit, DI box')}
-            value={form.name}
-            onChange={(e) => set('name', e.target.value)}
-          />
-
-          {canEdit ? (
-            <fieldset className="flex flex-col gap-2">
-              <legend className="bw-label-sm text-sheet-foreground/70 mb-2">{t('Belongs to')}</legend>
-              <div className="flex flex-wrap gap-2">
-                <SheetChip selected={!form.ownerId} onClick={() => set('ownerId', null)}>
-                  {t('The band')}
-                </SheetChip>
-                <SheetChip selected={!!myId && form.ownerId === myId} onClick={() => set('ownerId', myId)}>
-                  {t('Me (personal)')}
-                </SheetChip>
-                {/* A member's own gear, opened by an admin: it stays theirs unless changed here. */}
-                {editing && editing !== 'new' && editing.owner_id && editing.owner_id !== myId && (
-                  <SheetChip selected={form.ownerId === editing.owner_id} onClick={() => set('ownerId', editing.owner_id ?? null)}>
-                    {ownerName(editing.owner_id)}
-                  </SheetChip>
-                )}
-              </div>
-            </fieldset>
-          ) : (
-            <p className="bw-body-sm text-sheet-foreground/80">{t('Personal gear: the band sees it, only you and the admins can change it.')}</p>
-          )}
-
-          <fieldset className="flex flex-col gap-2">
-            <legend className="bw-label-sm text-sheet-foreground/70 mb-2">{t('Category')}</legend>
-            <div className="flex flex-wrap gap-2">
-              {sheetCategories.map((c) => (
-                <SheetChip key={c} selected={!customCategory && sameCategory(form.category, c)} onClick={() => pickCategory(c)}>
-                  {categoryLabel[c] ?? c}
-                </SheetChip>
-              ))}
-              <SheetChip
-                selected={customCategory}
-                onClick={() => {
-                  setCustomCategory(true);
-                  set('category', '');
-                }}
-              >
-                <Plus className="w-4 h-4 -ml-1 mr-1" />
-                {t('Custom', { context: 'category' })}
-              </SheetChip>
-            </div>
-            {customCategory && (
-              <div className="mt-2">
-                <PillField
-                  tone="sheet"
-                  label={t('Category name')}
-                  placeholder={t('e.g. Keys, In-ear monitors')}
-                  maxLength={CUSTOM_CATEGORY_MAX}
-                  autoFocus
-                  value={form.category}
-                  onChange={(e) => set('category', e.target.value)}
-                />
-              </div>
-            )}
-          </fieldset>
-
-          <fieldset className="flex flex-col gap-2">
-            <legend className="bw-label-sm text-sheet-foreground/70 mb-2">{t('Status')}</legend>
-            <div className="flex flex-wrap gap-2">
-              {statusChoices.map((s) => (
-                <SheetChip key={s} selected={form.status === s} onClick={() => set('status', s)}>
-                  {statusLabel[s] ?? s}
-                </SheetChip>
-              ))}
-            </div>
-          </fieldset>
-
-          <div className="flex flex-col gap-2">
-            <label htmlFor="gear-qty" className="bw-label-sm text-sheet-foreground/70">
-              {t('Quantity')}
-            </label>
-            <div className="flex items-center gap-3">
-              <IconButton
-                label={t('Decrease quantity')}
-                variant="sheet"
-                icon={<Minus />}
-                onClick={() => set('quantity', Math.max(minQty, form.quantity - 1))}
-                disabled={form.quantity <= minQty}
-              />
-              <input
-                id="gear-qty"
-                type="number"
-                min={minQty}
-                inputMode="numeric"
-                value={form.quantity}
-                onChange={(e) => set('quantity', Math.max(minQty, parseInt(e.target.value) || minQty))}
-                className="w-20 h-[52px] rounded-full bg-white/10 border border-white/20 text-center bw-num text-sheet-foreground outline-none focus:border-2 focus:border-white [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
-              />
-              <IconButton label={t('Increase quantity')} variant="sheet" icon={<Plus />} onClick={() => set('quantity', form.quantity + 1)} />
-            </div>
-          </div>
-
-          <PillField
-            tone="sheet"
-            label={t('Location / who has it')}
-            placeholder={t("Rehearsal room, Alex's van…")}
-            value={form.location}
-            onChange={(e) => set('location', e.target.value)}
-          />
-          {showPrivate && (
-            <>
-              <PillField
-                tone="sheet"
-                label={t('Serial number')}
-                placeholder={t('Optional')}
-                value={form.serialNumber}
-                onChange={(e) => set('serialNumber', e.target.value)}
-              />
-              <div className="grid grid-cols-2 gap-3">
-                <PillField
-                  tone="sheet"
-                  label={t('Purchase date')}
-                  type="date"
-                  value={form.purchaseDate}
-                  onChange={(e) => set('purchaseDate', e.target.value)}
-                />
-                <PillField
-                  tone="sheet"
-                  label={t('Purchase price')}
-                  inputMode="decimal"
-                  placeholder="0.00"
-                  value={form.purchasePrice}
-                  onChange={(e) => set('purchasePrice', e.target.value)}
-                />
-              </div>
-            </>
-          )}
-          <div className="flex flex-col gap-2">
-            <label htmlFor="gear-notes" className="bw-label-sm text-sheet-foreground/70">
-              {t('Notes')}
-            </label>
-            <textarea
-              id="gear-notes"
-              rows={3}
-              placeholder={t('Condition, spare parts, who to ask…')}
-              value={form.notes}
-              onChange={(e) => set('notes', e.target.value)}
-              className={sheetField}
-            />
-          </div>
-        </form>
+        {itemForm(false)}
       </BwSheet>
 
       {/* A row's Options ("…"): Edit, and Delete item last and red. */}
@@ -932,6 +937,127 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
         onCancel={() => !deleting && setPendingDelete(null)}
         onConfirm={() => void confirmDeleteItem()}
       />
+    </>
+  );
+  if (hubShell) {
+    const statusCounts = items.reduce<Record<string, number>>((acc, i) => ((acc[i.status] = (acc[i.status] || 0) + 1), acc), {});
+    return (
+      <>
+        <HubLayout
+          data-testid="gear-hub"
+          title={t('Gear & kits')}
+          overline={t('Equipment & assets')}
+          onBack={onBack}
+          actions={<AcademyHelpButton article={showKits ? 'gear-kits' : 'gear-inventory'} />}
+          search={showKits ? undefined : { value: searchQuery, onChange: setSearchQuery, placeholder: t('Search equipment, mics, cables…') }}
+          tabs={[
+            { key: 'items', label: t('Items'), count: items.length },
+            { key: 'kits', label: t('Kits'), count: kits.length },
+          ]}
+          tab={tab}
+          onTab={(k) => {
+            setTab(k as GearTab);
+            if (k === 'items') setOpenKitId(null);
+          }}
+          extra={
+            showKits ? undefined : (
+              <>
+                {categoryChips}
+                {hubShell === 'rail' && !loading && items.length > 0 && (
+                  <dl className="flex flex-col gap-2 pt-2" data-testid="gear-stats">
+                    {[
+                      { label: t('Available'), value: statusCounts.available ?? 0 },
+                      { label: t('In use'), value: statusCounts.in_use ?? 0 },
+                      { label: t('Maintenance'), value: (statusCounts.maintenance ?? 0) + (statusCounts.lost ?? 0) },
+                    ].map((r) => (
+                      <div key={r.label} className="flex items-center justify-between gap-3">
+                        <dt className="bw-label-xs text-muted-foreground">{r.label}</dt>
+                        <dd className="bw-label-md tabular-nums">{r.value}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                )}
+              </>
+            )
+          }
+          primary={
+            gearCta ? (
+              showKits ? (
+                <PillButton icon={<Plus className="w-[18px] h-[18px]" />} onClick={() => openKitEditor('new')}>
+                  {t('New kit')}
+                </PillButton>
+              ) : (
+                <PillButton icon={<Plus className="w-[18px] h-[18px]" />} onClick={openAdd}>
+                  {canEdit ? t('Add equipment') : t('Add my gear')}
+                </PillButton>
+              )
+            ) : undefined
+          }
+          detailOpen={!!openKit || !!editing}
+          onCloseDetail={() => {
+            closeSheet();
+            setOpenKitId(null);
+          }}
+          emptyDetail={showKits ? t('Pick a kit to see its gear and its next gig.') : t('Tap an item to edit it.')}
+        >
+          {gearBody}
+        </HubLayout>
+        {itemDetail}
+        {gearOverlays}
+      </>
+    );
+  }
+
+  return (
+    <motion.div
+      initial={{ x: '100%' }}
+      animate={{ x: 0 }}
+      exit={{ x: '100%' }}
+      transition={{ type: 'tween', duration: 0.3, ease: 'easeOut' }}
+      className="bw-pane-hub fixed inset-0 z-[70] bg-background text-foreground flex flex-col overflow-y-auto"
+    >
+      <ScreenHeader
+        sticky
+        onBack={onBack}
+        backLabel={t('Go back')}
+        overline={t('Equipment & assets')}
+        title={t('Gear & inventory')}
+        actions={
+          <>
+            <AcademyHelpButton article={showKits ? 'gear-kits' : 'gear-inventory'} />
+            {/* Part U · U1.1: no "+" here; the button pinned at the bottom is the one primary. */}
+          </>
+        }
+      >
+        {/* Figma "Items 32 | Kits 3" segment. */}
+        <div role="tablist" aria-label={t('Gear')} className="flex p-1 gap-1 rounded-full bg-card">
+          {(['items', 'kits'] as const).map((id) => (
+            <button
+              key={id}
+              type="button"
+              role="tab"
+              aria-selected={tab === id}
+              onClick={() => {
+                setTab(id);
+                if (id === 'items') setOpenKitId(null);
+              }}
+              className={cn(
+                'flex-1 h-11 px-3 rounded-full bw-label-sm inline-flex items-center justify-center gap-2 transition-colors',
+                tab === id ? 'bg-foreground text-background' : 'text-foreground',
+              )}
+            >
+              {id === 'items' ? t('Items') : t('Kits')}
+              <span className="opacity-60">{id === 'items' ? items.length : kits.length}</span>
+            </button>
+          ))}
+        </div>
+      </ScreenHeader>
+
+      <div className="flex-1 flex flex-col gap-4 px-4 pt-4 max-w-2xl mx-auto w-full" style={{ paddingBottom: gearCta ? 0 : 'calc(var(--safe-bottom) + 40px)' }}>
+        {gearBody}
+      </div>
+
+      {gearOverlays}
     </motion.div>
   );
 };

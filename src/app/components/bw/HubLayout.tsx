@@ -35,6 +35,8 @@ export interface HubLayoutProps {
   context?: React.ReactNode;
   contextTone?: ContextTone;
   onBack: () => void;
+  /** The Back button's name, when the hub's own screens need it told apart (Contracts: "Go back"). */
+  backLabel?: string;
   /** Header controls (help, Options). */
   actions?: React.ReactNode;
   search?: { value: string; onChange: (value: string) => void; placeholder: string };
@@ -114,6 +116,7 @@ export const HubLayout: React.FC<HubLayoutProps> = ({
   context,
   contextTone,
   onBack,
+  backLabel,
   actions,
   search,
   tabs,
@@ -156,7 +159,7 @@ export const HubLayout: React.FC<HubLayoutProps> = ({
   );
   const topRow = (
     <div className="flex items-center justify-between gap-3">
-      <NavBackButton onClick={onBack} />
+      <NavBackButton onClick={onBack} label={backLabel} />
       {actions && <div className="flex items-center gap-2">{actions}</div>}
     </div>
   );

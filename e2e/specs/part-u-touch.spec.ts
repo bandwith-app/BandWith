@@ -21,6 +21,12 @@ test('@smoke Calendar: every day of the month is a 40 px target', async ({ app }
 
 test('@smoke a small chip is a 44 px tap (Contracts tabs)', async ({ app }) => {
   await openHubPage(app, 'Contracts & docs');
+  // On a tablet the filters are the hub's tabs, 44 px (top) or 52 px (rail) tall.
+  const hubTab = app.page.locator('[data-bw-hub-shell]').getByRole('tab', { name: new RegExp(`^${app.t('All')}`) });
+  if (await app.page.locator('[data-bw-hub-shell]').count()) {
+    expect((await hubTab.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    return;
+  }
   const all = chip(app, app.t('All')).filter({ visible: true }).first();
   await expect(all).toBeVisible();
   const hit = await all.evaluate((el) => {
