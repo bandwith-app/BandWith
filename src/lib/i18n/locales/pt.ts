@@ -5023,6 +5023,10 @@ const dict: Dictionary = {
   "Tap 1 more": "Mais 1 toque",
   "Tap {n} more": "Mais {n} toques",
   "Long-press a bar, line or section: Sync here moves everyone there, on the beat.": "Mantenha premido um compasso, uma linha ou uma secção: Sincronizar aqui leva todos para lá, a tempo.",
+  // Part U · U1.5 hub shell
+  "Everyone": "Todos",
+  "Name, instrument…": "Nome, instrumento…",
+  "Pick someone to see their gigs and pay.": "Escolha alguém para ver os shows e o cachê.",
   "Play|live": "Play",
   "Play: count in the band, then the song starts": "Play: contagem para a banda e depois a música começa",
   "Press Play: the band is counted in, then the song starts": "Toque em Play: a banda recebe a contagem e depois a música começa",
