@@ -132,6 +132,8 @@ Live mode v2 (plan `docs/plans/live-v2-and-feedback.md`, part L) ships piece by 
 What it turns on so far:
 
 - **L1, follow with peek**: a member's Prev / Next, setlist tap or pedal opens that song as a *peek*: the follow pill reads "Back to live in 8 s" with a ring (every touch restarts it) and the screen returns to the leader's song and position by itself. "Stay here" makes it *On your own* until Follow is tapped. Off: the step stops following until the pill is tapped (as before). The leader is never affected.
+- **L3, chord-level sync**: while the band plays, the chord to play *now* lights (chart token, inline lyric chord, Structure box) on its beat, and the next one is outlined half a beat early (per device, `localStorage bw-chord-anticipation` = `off` / `one`; default half a beat). The bar and the line keep a soft highlight. Off: the whole bar / line / section lights, as before.
+- **L2, one Follow + Sync here + tap tempo**: following the leader is following the song *and* its position: no "Follow the tempo" switch, the highlight is on by default and "Moving highlight" (per device, `bw-hide-highlight`) only hides it. The leader's plain tap on the song moves nobody any more; a **long-press** on a bar, line or section is "Sync here", landing on the running beat nearest to the press. **Tap tempo** (leader, while playing): four steady taps on the beat set the band's BPM, the playhead keeps its place. Off: "Follow the tempo" switch and the tap-to-move, as before.
 
 Turn it on for one band (test bands first: GB Admin Band, Velvet Static, Gli Sprucidi), as the service role:
 
