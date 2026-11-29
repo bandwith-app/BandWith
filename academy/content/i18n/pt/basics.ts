@@ -275,6 +275,7 @@ const basics: AreaText = {
           type: "list",
           title: "Nesta versão",
           items: [
+            "**Desfazer em vez de “Tem certeza?”**: exclua uma música, um setlist ou um equipamento e **Desfazer** fica embaixo por 10 segundos. O que um show próximo usa ainda pergunta antes, com o nome dos shows (veja [[edit-or-delete-a-song]], [[delete-a-setlist]], [[add-gear]]).",
             "**Para praticar, mais organizado**: o Início mostra uma linha por música. Oculte uma música do Início e encontre todas as notas dela na página **Para praticar**, também pelo Repertório (veja [[stage-mode]]).",
             "**Adicione músicas mais rápido**: comece a digitar um título e o BandWith sugere músicas conhecidas, com artista, gênero e duração já preenchidos. Nada é adicionado até você salvar (veja [[add-a-song]]).",
             "**Os chats de eventos com suas cores**: o chat de um ensaio tem a cor dos ensaios, o de um show a cor dos shows; chats de eventos passados ficam em cinza, os de hoje nunca (veja [[event-and-rehearsal-chats]]).",

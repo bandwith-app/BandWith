@@ -57,6 +57,7 @@ const PORTALS: Record<string, Kind> = {
   '/src/app/views/TaskTemplatesView.tsx': { not: 'to-do list form, opened from its hub page' },
   '/src/app/views/ContractsView.tsx': { not: 'document form, opened from its hub page' },
   '/src/app/views/InventoryView.tsx': { not: 'kit detail, opened from the gear hub page' },
+  '/src/app/components/bw/HubLayout.tsx': { not: 'the scrim behind a tablet hub detail: a close button, no other controls' },
   '/src/app/components/dashboard/expanded/QuotesExpanded.tsx': {
     not: 'quote wizard and detail, opened from the Quotes card (the tablet wizard is a ComposerShell)',
   },

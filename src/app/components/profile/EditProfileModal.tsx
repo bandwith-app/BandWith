@@ -198,7 +198,7 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         exit={{ opacity: 0 }}
-        className="bw-pane-detail fixed inset-0 z-[100] flex flex-col overflow-hidden bg-background text-foreground"
+        className="bw-pane-detail bw-identity-detail fixed inset-0 z-[100] flex flex-col overflow-hidden bg-background text-foreground"
       >
         {/* ═══ HEADER (Figma: Identity / Edit profile — back + H2 title) ═══ */}
         <header className="px-4 shrink-0 bg-background" style={{ paddingTop: 'calc(var(--safe-top) + 8px)' }}>

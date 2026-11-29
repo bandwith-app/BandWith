@@ -198,7 +198,7 @@ const music: AreaText = {
             ["**Segna come pronto**", "Imposta lo stato su Pronto.", "Admin, se il brano non è Pronto"],
             ["**Approva · in studio**", "Approva un brano proposto e lo mette In studio.", "Admin, su un brano Proposto"],
             ["**Rimetti in studio**", "Riporta un brano Pronto a In studio.", "Admin, su un brano Pronto"],
-            ["**Elimina**", "Elimina il brano dopo una conferma.", "Admin"],
+            ["**Elimina**", "Elimina il brano; **Annulla** lo riporta per 10 secondi.", "Admin"],
           ],
         },
         {
@@ -242,14 +242,14 @@ const music: AreaText = {
           title: "Eliminare un brano",
           items: [
             "Tocca la riga del brano, poi **Elimina**.",
-            "Leggi la conferma: indica le scalette che perdono il brano e i prossimi gig in cui viene suonato.",
-            "Tocca **Elimina** per confermare, oppure **Annulla**.",
+            "Il brano sparisce dalla lista e in basso compare **Eliminato “…”** con **Annulla** e un conto alla rovescia di 10 secondi.",
+            "Tocca **Annulla** per riaverlo. Passati i 10 secondi, o lasciata la schermata, viene eliminato.",
           ],
         },
         {
           type: "note",
           tone: "warning",
-          text: "Eliminando un brano lo togli da tutte le scalette che lo contengono, e la registrazione e lo spartito caricati vengono cancellati per sempre. Non si può annullare.",
+          text: "Eliminando un brano lo togli da tutte le scalette che lo contengono, e la registrazione e lo spartito caricati vengono cancellati per sempre passati i 10 secondi. Se l’eliminazione non va a buon fine (niente rete), il brano torna e l’app lo dice. Un brano suonato in un gig in arrivo chiede invece prima, indicando scalette e gig che lo perdono, e quell’eliminazione non si può annullare.",
         },
         {
           type: "roles",
@@ -1258,15 +1258,15 @@ const music: AreaText = {
           type: "steps",
           items: [
             "Nel Repertorio, tocca **Scalette** e apri la scaletta.",
-            "Tocca **Elimina scaletta** (il cestino rosso in alto a destra).",
-            "Leggi la conferma: indica i prossimi gig che perdono la loro scaletta.",
-            "Tocca **Elimina**, oppure **Annulla**.",
+            "Tocca **Opzioni** (•••) in alto a destra, poi **Elimina scaletta**.",
+            "La scaletta sparisce dalla lista e in basso compare **Annulla** per 10 secondi.",
+            "Tocca **Annulla** per riaverla; dopo viene eliminata.",
           ],
         },
         {
           type: "note",
           tone: "warning",
-          text: "I gig che usano la scaletta la perdono. I brani restano nella tua libreria. Non si può annullare.",
+          text: "I gig che usano la scaletta la perdono quando viene eliminata. I brani restano nella tua libreria. Una scaletta collegata a un gig in arrivo chiede invece prima, indicando i gig, e quell’eliminazione non si può annullare.",
         },
       ],
     },
@@ -1352,7 +1352,7 @@ const music: AreaText = {
           type: "steps",
           title: "Aprire la Modalità palco",
           items: [
-            "Apri un gig della band in programma e tocca il pulsante **Riproduci** in alto a destra (**Apri modalità palco**). Il giorno del gig è evidenziato.",
+            "Apri un gig della band in programma e tocca il pulsante **Riproduci** in alto a destra (**Apri modalità palco**). Il giorno del gig è invece il grande pulsante in fondo al gig.",
             "Oppure, nella Home, tocca **In scena** sotto il tuo prossimo gig.",
             "Per uscire, tocca la X (**Esci dalla modalità palco**).",
             "Su una prova della band in programma lo stesso pulsante è **Apri modalità live**. Apre la Modalità live (vedi sotto); per uscire, **Esci dalla modalità live**.",

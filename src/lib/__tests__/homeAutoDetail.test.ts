@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { homeAutoDetail, nextAutoDetailEvent, type HomeAutoDetailInput } from '../homeAutoDetail';
+import appSource from '@/app/AuthenticatedApp.tsx?raw';
+import { homeAutoDetail, homeCovered, nextAutoDetailEvent, type HomeAutoDetailInput } from '../homeAutoDetail';
 import { todayLocal } from '../dates';
 
 const base: HomeAutoDetailInput = { twoPane: true, onHome: true, hasSelected: false, loading: false, hasNext: true };
@@ -73,5 +74,56 @@ describe('nextAutoDetailEvent', () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date(2026, 10, 14, 0, 30));
     expect(nextAutoDetailEvent(events, todayLocal())?.id).toBe('tomorrow');
+  });
+});
+
+// Flake [duo-book] sheet-focus.spec.ts:130 (hub 11-29): under load the events
+// arrived after Create band had opened from the band switcher, the next gig
+// opened behind it, and its Back (newer, on the trailing pane) took the rail
+// from Create band's Close. A layer opened from Home holds the gig back, like
+// the inbox does.
+describe('homeCovered: layers opened from Home hold the gig back', () => {
+  const none = {
+    notifications: false,
+    bandSwitcher: false,
+    createBand: false,
+    createEvent: false,
+    personalGig: false,
+    proposeRehearsal: false,
+    newChat: false,
+  };
+
+  it('nothing open: Home is not covered', () => {
+    expect(homeCovered(none)).toBe(false);
+  });
+
+  it.each(Object.keys(none))('%s open: Home is covered', (k) => {
+    expect(homeCovered({ ...none, [k]: true })).toBe(true);
+  });
+
+  it('the gig waits behind Create band, and shows once it closes', () => {
+    expect(
+      run([
+        { loading: true, covered: homeCovered({ ...none, bandSwitcher: true }) },
+        { covered: homeCovered({ ...none, bandSwitcher: true, createBand: true }) },
+        {},
+      ]),
+    ).toEqual([false, false, true]);
+  });
+
+  it('the app passes every Home layer to it', () => {
+    const src = appSource;
+    const call = src.slice(src.indexOf('covered: homeCovered({'), src.indexOf('})', src.indexOf('covered: homeCovered({')));
+    for (const [key, state] of [
+      ['notifications', 'isNotificationsOpen'],
+      ['bandSwitcher', 'isBandSwitcherOpen'],
+      ['createBand', 'showCreateBand'],
+      ['createEvent', 'isCreateEventOpen'],
+      ['personalGig', 'showPersonalGigModal'],
+      ['proposeRehearsal', 'showProposeRehearsalModal'],
+      ['newChat', 'showNewChat'],
+    ]) {
+      expect(call, key).toMatch(new RegExp(`${key}: ${state}\\b`));
+    }
   });
 });
