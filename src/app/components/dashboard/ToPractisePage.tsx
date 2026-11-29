@@ -10,6 +10,7 @@ import { useSystemBack } from '@/lib/backStack';
 import { raiseAboveOpenPanes } from '@/lib/raiseLayer';
 import { useOptionalAuth } from '@/lib/AuthContext';
 import { useOptionalBand } from '@/lib/BandContext';
+import { markPlaceSeen } from '@/lib/whatsNew';
 import { useBandFlag } from '@/lib/flags';
 import { splitHidden, toPractise, type PractiseGroup } from '@/lib/toPractise';
 import { closeToPractise, useToPractisePage, type PractiseFilter } from '@/lib/toPractisePage';
@@ -47,6 +48,10 @@ const PractiseScreen: React.FC<{ initial: PractiseFilter; bandId?: string | null
   const on = useBandFlag(bandId, 'rehearsal_notes');
   const { notes, hidden, practised, hide, loaded } = useBandNotes(bandId, userId, on);
   const [filter, setFilter] = useState<PractiseFilter>(initial);
+  // What's new (Part N): the page is opened, its "New" badges go (Home, Repertoire).
+  useEffect(() => {
+    if (userId) markPlaceSeen(userId, 'to-practise');
+  }, [userId]);
   // Ticked Practised here: stays on the page this visit, to take it back.
   const [practisedHere, setPractisedHere] = useState<ReadonlySet<string>>(() => new Set());
   const lists = useMemo(() => splitHidden(toPractise(notes, userId, practisedHere), hidden), [notes, userId, practisedHere, hidden]);

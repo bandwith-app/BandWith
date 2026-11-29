@@ -275,6 +275,8 @@ const basics: AreaText = {
           type: "list",
           title: "Nesta versão",
           items: [
+            "**Para praticar, mais organizado**: o Início mostra uma linha por música. Oculte uma música do Início e encontre todas as notas dela na página **Para praticar**, também pelo Repertório (veja [[stage-mode]]).",
+            "**Adicione músicas mais rápido**: comece a digitar um título e o BandWith sugere músicas conhecidas, com artista, gênero e duração já preenchidos. Nada é adicionado até você salvar (veja [[add-a-song]]).",
             "**Os chats de eventos com suas cores**: o chat de um ensaio tem a cor dos ensaios, o de um show a cor dos shows; chats de eventos passados ficam em cinza, os de hoje nunca (veja [[event-and-rehearsal-chats]]).",
             "**Sim e Não sempre à mão**: num show ou ensaio que você não respondeu, **Sim** e **Não** ficam na parte de baixo da tela, em qualquer celular.",
             "**Um tour rápido pelo app**: Ajustes, **Ajuda e suporte**, **Ver o tour outra vez** (veja [[welcome-tour]]).",
