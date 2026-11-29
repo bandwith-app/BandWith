@@ -41,6 +41,32 @@
 :root[data-bw-live-v2][data-bw-rail-host] .bw-fold-split--stage .bw-fold-deck {
   padding-bottom: calc(var(--safe-bottom, 0px) + 12px);
 }
+/* Live v2 on a Duo whose clock is a block at the top (closed or open flat,
+   portrait; deviceRegions' data-bw-status-short): with the rail gone the
+   column below the block is free, so Live runs to the screen's edge and only
+   the rows level with the clock step aside (the strip, the top deck, the
+   header). A block at the bottom (closed, turned over) keeps the column: the
+   lyrics would scroll under the camera. */
+:root[data-bw-live-v2][data-bw-status-short="top"][data-bw-rail-edge="right"] .bw-stage.bw-stage-full.bw-pane-detail {
+  padding-right: var(--safe-right, 0px) !important;
+}
+:root[data-bw-live-v2][data-bw-status-short="top"][data-bw-rail-edge="left"] .bw-stage.bw-stage-full.bw-pane-detail {
+  padding-left: var(--safe-left, 0px) !important;
+}
+:root[data-bw-live-v2][data-bw-status-short="top"][data-bw-rail-edge="right"] .bw-stage :is([data-v2-strip], [data-bw-clock-row]) {
+  padding-right: max(0px, calc(var(--bw-rail-w) - 1rem));
+  margin-right: 0;
+}
+:root[data-bw-live-v2][data-bw-status-short="top"][data-bw-rail-edge="left"] .bw-stage :is([data-v2-strip], [data-bw-clock-row]) {
+  padding-left: max(0px, calc(var(--bw-rail-w) - 1rem));
+  margin-left: 0;
+}
+:root[data-bw-live-v2][data-bw-status-short="top"][data-bw-rail-edge="right"] .bw-stage [data-v2-top-deck] {
+  padding-right: max(1.25rem, var(--bw-rail-w));
+}
+:root[data-bw-live-v2][data-bw-status-short="top"][data-bw-rail-edge="left"] .bw-stage [data-v2-top-deck] {
+  padding-left: max(1.25rem, var(--bw-rail-w));
+}
 /* Laptop pose (FloorWedgeMode): the Deck no longer keeps its last row clear
    of the rail laid along its bottom edge. */
 :root[data-bw-stage-full][data-bw-rail-host] .bw-fold-split--stage .bw-fold-deck {

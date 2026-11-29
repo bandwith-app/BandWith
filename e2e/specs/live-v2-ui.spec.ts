@@ -134,6 +134,25 @@ test.describe('Live v2 screen', () => {
       expect(stage.x).toBeLessThanOrEqual(1);
       expect(stage.x + stage.width).toBeGreaterThanOrEqual(w - 1);
     }
+    // The Duo's clock is a block, not a full column (closed or open flat, portrait): with the rail
+    // gone Live fills the width (16 px gutters); only what sits level with the block steps aside.
+    if (info.project.name === 'duo-closed' || info.project.name === 'duo-open') {
+      const w = page.viewportSize()!.width;
+      const block = (await page.evaluate(() => (window as unknown as { __bwRegions?: { status?: { x: number; y: number; w: number; h: number } } }).__bwRegions?.status))!;
+      for (const sel of ['[data-v2-transport]', '[data-stage-song-body]']) {
+        const box = (await page.locator(sel).first().boundingBox())!;
+        expect(box.x + box.width, `${sel} reaches the screen's edge, less the gutter`).toBeGreaterThanOrEqual(w - 16 - 1);
+      }
+      const underClock = await page.locator('[data-bw-stage]').evaluate(
+        (stage, b) =>
+          Array.from(stage.querySelectorAll('button, h2, p, li'))
+            .map((el) => ({ el, r: el.getBoundingClientRect() }))
+            .filter(({ r }) => r.width > 0 && r.top < b.y + b.h && r.bottom > b.y && r.right > b.x + 1)
+            .map(({ el }) => (el.getAttribute('aria-label') ?? el.textContent ?? '').trim().slice(0, 40)),
+        block,
+      );
+      expect(underClock, 'nothing under the clock').toEqual([]);
+    }
     // The approved layout for each device, without touching Full screen.
     const expected: Record<string, string> = { 'ipad-landscape': '[data-v2-rail]', 'ipad-portrait': '[data-v2-top-deck]', 'phone-portrait': '[data-v2-strip]' };
     if (expected[info.project.name]) await expect(page.locator(expected[info.project.name])).toBeVisible();
