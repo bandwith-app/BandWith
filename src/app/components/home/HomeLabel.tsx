@@ -1,0 +1,38 @@
+import React from 'react';
+import { ArrowUpRight } from '@/app/components/icons';
+import { cn } from '@/app/components/ui/utils';
+
+/**
+ * Part U · Home A rev 2 type: section names are small mono labels
+ * ("NEXT UP", "COMING UP") with an optional quiet link on the right
+ * ("CALENDAR ↗"); row titles are the display face in mixed case.
+ */
+export const ROW_TITLE = '[font-family:var(--font-display)] font-bold text-[19px] leading-[1.1] tracking-[-0.02em] [overflow-wrap:anywhere]';
+
+export const HomeLabel: React.FC<{
+  children: React.ReactNode;
+  id?: string;
+  /** A lime dot before the name: something is the viewer's turn. */
+  turn?: boolean;
+  link?: { label: string; onClick: () => void };
+  className?: string;
+}> = ({ children, id, turn, link, className }) => (
+  <div className={cn('flex items-center gap-3', link && 'min-h-11', className)}>
+    <h2 id={id} className="flex-1 min-w-0 flex items-center gap-2 bw-label-md text-foreground">
+      {turn && <span aria-hidden className="w-2 h-2 rounded-full bg-accent shrink-0" />}
+      {children}
+    </h2>
+    {link && (
+      <button
+        type="button"
+        onClick={link.onClick}
+        // "Calendar: Next up", like SectionHeader's "See all: Upcoming".
+        aria-label={typeof children === 'string' ? `${link.label}: ${children}` : undefined}
+        className="min-h-11 -mr-1 px-1 flex items-center gap-1.5 bw-label-sm text-muted-foreground hover:text-foreground"
+      >
+        {link.label}
+        <ArrowUpRight className="w-4 h-4" aria-hidden />
+      </button>
+    )}
+  </div>
+);

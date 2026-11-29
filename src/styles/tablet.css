@@ -133,3 +133,10 @@
   max-width: 560px;
   margin-inline: auto;
 }
+
+/* Part U · Home A rev 2 (iPad portrait, Duo open as one window): Home is the
+   one screen that uses the whole width, as two columns (Your turn + Coming
+   up | Next up + dot cards). Two-pane layouts keep the list-wide column. */
+[data-bw-wide]:not([data-bw-two-pane]) .bw-pane-main:has([data-home-columns]) {
+  max-width: 1040px !important;
+}

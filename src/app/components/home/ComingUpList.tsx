@@ -1,0 +1,63 @@
+import React from 'react';
+import { ChevronRight } from '@/app/components/icons';
+import { cn } from '@/app/components/ui/utils';
+import { useT, dateName } from '@/lib/i18n';
+import { parseLocalDate } from '@/lib/dates';
+import type { EventKind } from '@/app/components/bw/EventMark';
+import { ROW_TITLE } from './HomeLabel';
+
+/**
+ * Part U · Home A rev 2: "Coming up", the events after Next up as compact
+ * rows: weekday + day, the event's colour bar, title, a mono line, chevron.
+ */
+export interface ComingUpItem {
+  key: string;
+  kind: EventKind | 'personal';
+  title: string;
+  meta?: string;
+  /** Right-hand value (fee, time). */
+  value?: string;
+  date?: string;
+  onOpen: () => void;
+}
+
+const BAR: Record<string, string> = {
+  gig: 'bg-accent-gig',
+  rehearsal: 'bg-accent-rehearsal',
+  quote: 'bg-accent-quote',
+  personal: 'bg-accent-personal',
+  past: 'bg-accent-past',
+};
+
+export const ComingUpList: React.FC<{ items: ComingUpItem[]; className?: string }> = ({ items, className }) => {
+  const t = useT();
+  return (
+    <ul className={cn('rounded-[24px] bg-card text-card-foreground overflow-hidden divide-y divide-border', className)} data-testid="coming-up">
+      {items.map((it) => {
+        const d = it.date ? parseLocalDate(it.date) : null;
+        const ok = !!d && !isNaN(d.getTime());
+        return (
+          <li key={it.key}>
+            <button
+              type="button"
+              onClick={it.onOpen}
+              className="w-full min-h-[72px] flex items-center gap-4 px-4 py-3 text-left transition-transform active:scale-[0.99] focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-foreground"
+            >
+              <span className="w-10 shrink-0 flex flex-col items-center leading-none">
+                <span className="bw-label-xs text-muted-foreground">{ok ? dateName(d!, { weekday: 'short' }) : t('TBD')}</span>
+                <span className="[font-family:var(--font-display)] font-bold text-[26px] leading-none tabular-nums">{ok ? String(d!.getDate()).padStart(2, '0') : '–'}</span>
+              </span>
+              <span aria-hidden className={cn('w-1 self-stretch rounded-full shrink-0', BAR[it.kind] ?? BAR.gig)} />
+              <span className="flex-1 min-w-0 flex flex-col gap-1">
+                <span className={ROW_TITLE}>{it.title}</span>
+                {it.meta && <span className="bw-label-sm text-muted-foreground truncate">{it.meta}</span>}
+              </span>
+              {it.value && <span className="bw-label-sm shrink-0">{it.value}</span>}
+              <ChevronRight className="w-5 h-5 shrink-0 text-muted-foreground" aria-hidden />
+            </button>
+          </li>
+        );
+      })}
+    </ul>
+  );
+};

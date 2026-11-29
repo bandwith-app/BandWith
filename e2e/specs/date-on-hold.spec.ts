@@ -12,7 +12,7 @@ import { readableText } from '../support/event';
 const SECRETS = [SEED.tentativeGig, '1,400', '1.400', '€1400', 'Availability check'];
 
 /**
- * The hold card: on Home, or (Duo Laptop pose, Home under the desk) in the
+ * The hold card: from Home's Your turn, or (Duo Laptop pose, Home under the desk) in the
  * sheet its desk action item opens.
  */
 async function holdCard(app: App) {
@@ -22,8 +22,12 @@ async function holdCard(app: App) {
     await expect(card).toBeVisible();
     return card;
   }
-  const card = app.page.getByTestId('date-hold-card').first();
-  await card.scrollIntoViewIfNeeded();
+  // Part U: Home lists it in "Your turn"; Answer opens the hold card in a sheet.
+  const card = app.page.getByRole('dialog').getByTestId('date-hold-card');
+  if (!(await card.isVisible())) {
+    await app.page.getByRole('button', { name: `${app.t('Answer')}: ${app.t('Possible gig')}` }).filter({ visible: true }).first().click();
+    await expect(card).toBeVisible();
+  }
   return card;
 }
 
@@ -53,7 +57,14 @@ test.describe('member: a possible gig is only a hold card', () => {
     await expect.poll(() => myAnswer(app)).toBe('busy');
     // Still there after a reload.
     await app.page.reload();
-    await expect((await holdCard(app)).getByRole('button', { name: app.t("I can't") })).toHaveAttribute('aria-pressed', 'true');
+    if (test.info().project.name === 'duo-laptop') {
+      await expect((await holdCard(app)).getByRole('button', { name: app.t("I can't") })).toHaveAttribute('aria-pressed', 'true');
+    } else {
+      // Part U: answered, it is no longer my turn (the Calendar keeps the card to change it).
+      await expect(app.page.getByTestId('your-turn').filter({ visible: true }).first()).toBeVisible();
+      await expect(app.page.getByRole('button', { name: `${app.t('Answer')}: ${app.t('Possible gig')}` }).filter({ visible: true })).toHaveCount(0);
+      expect(await myAnswer(app)).toBe('busy');
+    }
   });
 
   test('@smoke the hold is in the calendar too: same neutral card, same answers', async ({ app }) => {
