@@ -153,6 +153,14 @@ test.describe('Live v2 screen', () => {
       );
       expect(underClock, 'nothing under the clock').toEqual([]);
     }
+    // The strip's title is never cut either: in a narrow strip (the closed Duo on its side) the number
+    // goes above it and the title takes up to two lines, the same full title as everywhere else.
+    for (const title of await page.locator('[data-v2-strip-title]').all()) {
+      if (!(await title.isVisible())) continue;
+      await expect(title).toHaveText(/^superstition$/i);
+      const cut = await title.evaluate((el) => ({ w: el.scrollWidth > el.clientWidth + 1, h: el.scrollHeight > el.clientHeight + 1 }));
+      expect(cut, 'the strip title is cut').toEqual({ w: false, h: false });
+    }
     // The approved layout for each device, without touching Full screen.
     const expected: Record<string, string> = { 'ipad-landscape': '[data-v2-rail]', 'ipad-portrait': '[data-v2-top-deck]', 'phone-portrait': '[data-v2-strip]' };
     if (expected[info.project.name]) await expect(page.locator(expected[info.project.name])).toBeVisible();
