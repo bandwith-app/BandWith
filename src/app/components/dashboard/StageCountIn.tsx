@@ -9,7 +9,7 @@ import { useSystemBack } from '@/lib/backStack';
 import { songMeter } from '@/lib/meter';
 import { clickForSong } from '@/lib/stageClick';
 import { startPlayhead, stopPlayhead, type PlayheadState } from '@/lib/playhead';
-import { countInAt, countInPlan, countInSounds, startCountIn, stopCountIn, type CountInState, type CountInStyle } from '@/lib/countIn';
+import { countInAt, countInPlan, countInSounds, GO_MS, startCountIn, stopCountIn, type CountInState, type CountInStyle } from '@/lib/countIn';
 import { countInAudible, setCountInPrefs, useCountInPrefs } from '@/lib/countInPrefs';
 import { startAudioScheduler, unlockAudio, wallNow } from '@/lib/liveAudio';
 import { currentAudioOutput, onAudioOutputChange, type AudioOutput } from '@/lib/audioOutput';
@@ -267,6 +267,10 @@ const CountInOverlay: React.FC<{
   React.useEffect(() => {
     if (!state.on) return;
     const still = prefersReducedMotion();
+    // GO is gone within a beat (a fast song's beat is shorter than GO_MS): the lyrics are back at once.
+    const goIdx = plan.events.findIndex((e) => e.go);
+    const beatMs = goIdx > 0 ? plan.events[goIdx].at - plan.events[goIdx - 1].at : GO_MS;
+    const goFade = GO_MS / Math.max(1, Math.min(GO_MS, beatMs));
     let raf = 0;
     let lastStage = '';
     // Where the count is now: its stage, and on a new count its number, bar
@@ -321,7 +325,7 @@ const CountInOverlay: React.FC<{
         flashRef.current.style.opacity = on ? ((e.downbeat ? 0.3 : 0.18) * Math.exp(-pos.phase * 9)).toFixed(3) : '0';
       }
       // GO: the song has started, the screen is back; the word only fades away over it.
-      if (numRef.current) numRef.current.style.opacity = pos.stage === 'go' ? (1 - pos.phase).toFixed(3) : '1';
+      if (numRef.current) numRef.current.style.opacity = pos.stage === 'go' ? Math.max(0, 1 - pos.phase * goFade).toFixed(3) : '1';
       if (e && dotsRef.current && e.dots > 1) {
         const lit = Math.min(e.dots - 1, Math.floor(pos.phase * e.dots));
         Array.from(dotsRef.current.children).forEach((d, i) => ((d as HTMLElement).dataset.on = i <= lit ? '1' : '0'));

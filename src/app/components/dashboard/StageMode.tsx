@@ -1,6 +1,8 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { StageUpNext, type CrewMember } from './StageSetlist';
-import { CloseWhenPicking, StageV2Options, StageV2Strip, StageV2Transport, useBigChords, type V2View } from './StageV2';
+import { StageV2Rail, StageV2TitleRow, StageV2TopDeck, useLiveLayout } from './StageV2Wide';
+import { lyricColumns } from '@/lib/liveLayout';
+import { CloseWhenPicking, V2LeaderTools, StageV2Options, StageV2Strip, StageV2Transport, useBigChords, type V2View } from './StageV2';
 import { transportState } from '@/lib/liveTransport';
 import { usePedals, useSwipeNav } from './useSwipeNav';
 import { startUndo, undoLive, type Step, type SwipeUndo } from '@/lib/swipeNav';
@@ -9,7 +11,7 @@ import { AnimatePresence, motion } from 'motion/react';
 import { ChevronLeft, ChevronRight, Maximize, Minimize, Minus, Plus, StickyNote, X } from '@/app/components/icons';
 import { useLyricsSize } from '@/app/components/ui/LyricsViewer';
 import { MyNotesBar, PersonalLayerScope } from '@/app/components/songs/PersonalLayer';
-import { SongBody, SongViewTabs, songViewLabel, useSongViewPreference } from '@/app/components/ui/SongViews';
+import { SongBody, SongViewTabs, bodyChordSource, songViewLabel, useSongViewPreference } from '@/app/components/ui/SongViews';
 import { availableViews, normalizeLyrics, resolveView } from '@/lib/songFormat';
 import type { SongChart } from '@/lib/ireal';
 import { durations, easings } from '@/styles/motion';
@@ -30,7 +32,7 @@ import { timelineDates } from '@/lib/gigTiming';
 import { cn } from '@/app/components/ui/utils';
 import { SortableSongList } from '@/app/components/ui/SortableSongList';
 import { TransposeControl, TransposeProvider, useSongTranspose } from '@/app/components/ui/Transpose';
-import { keyLabel } from '@/lib/ireal';
+import { accidentals, keyLabel } from '@/lib/ireal';
 import { StageClickButton, StageClickFrame, useStageClickUi, type StageClickControls } from './StageClick';
 import { FollowArea, FollowChordReadout, FollowStrip, FollowTempoSwitch, useFollowTempo, type StageFollowPlayhead } from './StageFollow';
 import { CountInButton, CountInSheet, CountInSheetButton, StageCountInOverlay, useBandCountInStyle, useCountInUi, type StageCountInControls } from './StageCountIn';
@@ -319,6 +321,8 @@ export const StageMode: React.FC<StageModeProps> = ({
   const lyricsContent = useMemo(() => ({ lyrics: normalizeLyrics(lyricsSong?.lyrics), chart: lyricsSong?.chart }), [lyricsSong?.lyrics, lyricsSong?.chart]);
   const shownView = resolveView(songView, lyricsContent);
   const showChords = showLyrics && shownView !== 'lyrics';
+  // Live v2: the NOW box reads the chords where the song body draws them (bars or lyrics).
+  const chordSource = bodyChordSource(lyricsContent, songView);
   const lyricsSize = useLyricsSize();
   // Transpose for this player only (kept per song on the device).
   const [semitones, setSemitones] = useSongTranspose(lyricsSong?.songId);
@@ -448,7 +452,8 @@ export const StageMode: React.FC<StageModeProps> = ({
   // pose shows it on the floor wedge). Full screen while it is on.
   const [songOnlyOn, setSongOnly] = useStageSongOnly();
   const laptop = useLaptopPose();
-  const songOnly = songOnlyOn && showLyrics && !!lyricsSong;
+  // Live v2 has no Song only layer (its Full screen keeps the live screen).
+  const songOnly = songOnlyOn && showLyrics && !!lyricsSong && !live?.v2;
   // Live v2 (plan part D): with a song open, the strip, the transport and one Options sheet.
   const v2Song = !!live?.v2 && showLyrics && !!lyricsSong;
   const regiaBar =
@@ -493,9 +498,11 @@ export const StageMode: React.FC<StageModeProps> = ({
   // Full screen with songs to read is Song only (11-20, the band's ask): only
   // the song, nothing above it. The chrome-less setlist stays for setlists
   // with no lyrics or charts; an older choice of it gives way to Song only.
+  // (Live v2 keeps its own screen in full screen: no Song only.)
+  const v2On = !!live?.v2;
   useEffect(() => {
-    if (full && hasSong) setFull(false);
-  }, [full, hasSong, setFull]);
+    if (full && hasSong && !v2On) setFull(false);
+  }, [full, hasSong, setFull, v2On]);
   const toggleFull = () => {
     if (full) {
       haptic.tap();
@@ -509,6 +516,17 @@ export const StageMode: React.FC<StageModeProps> = ({
     haptic.tap();
     setFull(true);
     // The browser's own full screen needs this tap (web build, iPad Safari).
+    void requestBrowserFullScreen();
+  };
+  // Live v2: Full screen keeps the live screen (strip / rail / deck) and only takes the whole
+  // screen; the old Song only layer has its own controls and is not part of v2.
+  const toggleFullV2 = () => {
+    haptic.tap();
+    if (full) {
+      exitFull();
+      return;
+    }
+    setFull(true);
     void requestBrowserFullScreen();
   };
   // Escape or the browser's UI left the browser's full screen: follow it (Song only too).
@@ -609,7 +627,16 @@ export const StageMode: React.FC<StageModeProps> = ({
       window.removeEventListener('resize', measure);
     };
   }, [twoPane, full]);
-  const showSide = showLyrics && songs.length > 1 && (!!split || !inNarrowPane);
+  const liveSize = useLiveLayout(stageRef);
+  // Live v2: liveLayout() decides (the Duo as a book is always the rail; Laptop keeps the strip for now).
+  const v2Layout = !v2Song ? null : split ? 'rail' : liveSize.layout === 'deck' ? 'strip' : liveSize.layout;
+  const v2Wide = v2Layout === 'rail' || v2Layout === 'topDeck';
+  // The music column: beside the rail (30 %, or the left page / pane when split), else the whole screen.
+  const musicWidth = split ? liveSize.width - split.col - split.gap : v2Layout === 'rail' ? liveSize.width * 0.7 - 32 : liveSize.width;
+  const lyricCols = v2Layout ? lyricColumns(v2Layout, liveSize.width, musicWidth) : 1;
+  const place = [venue, city && city !== venue ? city : ''].filter(Boolean).join(' · ') || null;
+  const v2Me = crew?.find((m) => !!currentUserId && m.userId === currentUserId);
+  const showSide = showLyrics && songs.length > 1 && (!!split || !inNarrowPane) && !v2Layout;
   const sideRef = useRef<HTMLElement | null>(null);
   useEffect(() => {
     if (!showSide) return;
@@ -623,6 +650,9 @@ export const StageMode: React.FC<StageModeProps> = ({
       aria-modal="true"
       // The floor wedge (Laptop pose) lies over this dialog: it tells it from a sheet on top by this.
       data-bw-stage=""
+      // Live v2: which layout liveLayout() picked, and the lyric columns (tests and support read these).
+      data-live-layout={v2Layout ?? undefined}
+      data-lyric-cols={v2Layout ? lyricCols : undefined}
       // Live v2: any touch while peeking restarts the countdown back to live.
       onPointerDownCapture={live?.followMode === 'peeking' ? live.touchPeek : undefined}
       aria-label={rehearsal ? t('Live mode: {title}', { title }) : t('Stage mode: {title}', { title })}
@@ -654,10 +684,63 @@ export const StageMode: React.FC<StageModeProps> = ({
             !split &&
             '[@media(max-height:520px)_and_(min-width:600px)]:grid-rows-[auto_minmax(0,1fr)_auto] [@media(min-width:900px)_and_(min-height:521px)]:grid [@media(min-width:900px)_and_(min-height:521px)]:grid-cols-[minmax(0,300px)_minmax(0,1fr)] [@media(min-width:900px)_and_(min-height:521px)]:grid-rows-[auto_minmax(0,1fr)_auto] [@media(min-width:900px)_and_(min-height:521px)]:max-w-[1100px] [@media(min-width:900px)_and_(min-height:521px)]:gap-x-8 [@media(min-width:900px)_and_(min-height:521px)]:gap-y-3',
         )}
-        style={split ? { gridTemplateColumns: `${split.col}px minmax(0,1fr)`, columnGap: split.gap } : undefined}
+        style={
+          v2Layout === 'rail'
+            ? {
+                display: 'grid',
+                gridTemplateColumns: split ? `${split.col}px minmax(0,1fr)` : 'minmax(280px, 30%) minmax(0,1fr)',
+                gridTemplateRows: 'auto minmax(0,1fr) auto',
+                columnGap: split ? split.gap : 32,
+                rowGap: 12,
+                maxWidth: 'none',
+              }
+            : v2Layout === 'topDeck'
+              ? { maxWidth: 'none' }
+              : split
+                ? { gridTemplateColumns: `${split.col}px minmax(0,1fr)`, columnGap: split.gap }
+                : undefined
+        }
       >
         {/* Header (live v2, a song open: the one-line strip instead) */}
-        {v2Song ? (
+        {v2Layout === 'topDeck' ? (
+          <StageV2TopDeck
+            songs={songs}
+            index={Math.max(0, current)}
+            skipped={live?.skipped}
+            place={place}
+            mode={live?.followMode}
+            leader={!!live?.isLeader}
+            onStay={live?.stayHere}
+            follow={follow}
+            me={v2Me}
+            crew={crew}
+            onSelect={(i) => live?.select(i)}
+            accent={accentColor}
+            chordSource={chordSource}
+            className="bw-status-clear-shift"
+          />
+        ) : v2Layout === 'rail' ? (
+          <>
+            <div style={{ gridColumn: 2, gridRow: 1 }} className="bw-status-clear-shift">
+              <StageV2TitleRow songs={songs} index={Math.max(0, current)} mode={live?.followMode} leader={!!live?.isLeader} onStay={live?.stayHere} accent={accentColor} />
+            </div>
+            <div style={{ gridColumn: 1, gridRow: '1 / span 3' }} className="min-h-0 flex flex-col">
+              <StageV2Rail
+                songs={songs}
+                index={Math.max(0, current)}
+                skipped={live?.skipped}
+                place={place}
+                follow={follow}
+                me={v2Me}
+                crew={crew}
+                onSelect={(i) => live?.select(i)}
+                accent={accentColor}
+                chordSource={chordSource}
+                className="flex-1"
+              />
+            </div>
+          </>
+        ) : v2Song ? (
           <StageV2Strip
             songs={songs}
             index={Math.max(0, current)}
@@ -720,6 +803,7 @@ export const StageMode: React.FC<StageModeProps> = ({
           className={cn(
             '@container shrink-0 [@media(max-height:520px)_and_(min-width:600px)]:col-start-1 [@media(max-height:520px)_and_(min-width:600px)]:row-start-2',
             split && 'col-start-1 row-start-2',
+            v2Layout && 'hidden',
             // Split across two panes the times keep their own column.
             showLyrics && !split && 'hidden',
             // The Regia's player needs the room on a short screen (the Duo closed or as a book) and on
@@ -808,7 +892,7 @@ export const StageMode: React.FC<StageModeProps> = ({
         )}
 
         {/* Setlist */}
-        <section ref={sectionRef} className={cn('flex flex-col flex-1 min-h-0 gap-1 [@media(max-height:520px)_and_(min-width:600px)]:col-start-2 [@media(max-height:520px)_and_(min-width:600px)]:row-start-1 [@media(max-height:520px)_and_(min-width:600px)]:row-span-3', split && 'col-start-2 row-start-1 row-span-3', split && showSide && 'row-span-4', showSide && !split && '[@media(min-width:900px)_and_(min-height:521px)]:col-start-2 [@media(min-width:900px)_and_(min-height:521px)]:row-start-2',
+        <section ref={sectionRef} style={v2Layout === 'rail' ? { gridColumn: 2, gridRow: 2 } : undefined} className={cn('flex flex-col flex-1 min-h-0 gap-1 [@media(max-height:520px)_and_(min-width:600px)]:col-start-2 [@media(max-height:520px)_and_(min-width:600px)]:row-start-1 [@media(max-height:520px)_and_(min-width:600px)]:row-span-3', split && 'col-start-2 row-start-1 row-span-3', split && showSide && 'row-span-4', showSide && !split && '[@media(min-width:900px)_and_(min-height:521px)]:col-start-2 [@media(min-width:900px)_and_(min-height:521px)]:row-start-2',
           // A phone sideways: the bars above a song's chart or lyrics leave it no
           // height, so the whole column scrolls and the chart gets its full length.
           showLyrics && !split && '[@media(max-height:520px)_and_(min-width:600px)]:overflow-y-auto [@media(max-height:520px)_and_(min-width:600px)]:overscroll-contain [@media(max-height:520px)_and_(min-width:600px)]:-mx-2 [@media(max-height:520px)_and_(min-width:600px)]:px-2')} aria-label={t('Setlist')}>
@@ -997,8 +1081,8 @@ export const StageMode: React.FC<StageModeProps> = ({
               </>
               )}
               {/* Sticky: where the whole column scrolls (a phone on its side), following the line keeps it in view. */}
-              <FollowStrip follow={follow} accent={accentColor} className="pb-2 sticky top-0 z-[1] bg-black" noStart={!!live?.v2 && countUi.forceable} compact={v2Song} />
-              {live?.v2 && (
+              <FollowStrip follow={follow} accent={accentColor} className="pb-2 sticky top-0 z-[1] bg-black" noStart={!!live?.v2 && countUi.forceable} compact={v2Song} noStatus={v2Wide} />
+              {live?.v2 && !v2Wide && (
                 <StageUpNext
                   follow={follow}
                   songs={songs}
@@ -1034,6 +1118,7 @@ export const StageMode: React.FC<StageModeProps> = ({
                     ) : null
                   }
                   regia={regiaInOptions ? regiaBar : null}
+                  leaderTools={<V2LeaderTools follow={follow} accent={accentColor} />}
                   song={lyricsContent}
                   view={(bigChords ? 'big' : shownView ?? songView) as V2View}
                   onView={(v) => {
@@ -1042,7 +1127,7 @@ export const StageMode: React.FC<StageModeProps> = ({
                   }}
                   bigChords={follow.chords && follow.canFollow && lyricsHasChordsAny}
                   size={{ value: lyricsSize.size, min: lyricsSize.min, max: lyricsSize.max, step: lyricsSize.step }}
-                  transpose={lyricsHasChordsAny ? { semitones, set: setSemitones, label: lyricsKey } : null}
+                  transpose={lyricsHasChordsAny ? { semitones, set: setSemitones, label: lyricsKey ? accidentals(lyricsKey) : null } : null}
                   follow={follow}
                   connection={{ internet: !!live?.connected, bluetooth: live?.bluetooth === 'leading' || live?.bluetooth === 'connected' }}
                   onClick={click ? () => {
@@ -1053,7 +1138,7 @@ export const StageMode: React.FC<StageModeProps> = ({
                     setOptionsOpen(false);
                     setCountSheet(true);
                   } : null}
-                  full={{ on: full, toggle: toggleFull }}
+                  full={{ on: full, toggle: toggleFullV2 }}
                   onExit={() => {
                     setOptionsOpen(false);
                     handleClose();
@@ -1081,7 +1166,7 @@ export const StageMode: React.FC<StageModeProps> = ({
                   size={lyricsSize.size}
                   muted="text-white/60"
                   line="border-white/25"
-                  className="w-full flex flex-col gap-6 pt-1 text-white"
+                  className={lyricCols === 2 ? 'w-full block columns-2 gap-x-12 pt-1 text-white [&>*]:break-inside-avoid [&>*]:mb-6' : 'w-full flex flex-col gap-6 pt-1 text-white'}
                   chartClassName="w-full flex flex-col gap-5 pt-1 text-white"
                 />
                 )}
@@ -1274,6 +1359,8 @@ export const StageMode: React.FC<StageModeProps> = ({
             onFollow={() => live.setFollowing(true)}
             onStayOwn={() => (live.stayHere ? live.stayHere() : live.setFollowing(false))}
             playHint={currentSong?.bpm ? t('Count-in · {bpm} BPM', { bpm: currentSong.bpm }) : undefined}
+            onOptions={v2Wide ? () => setOptionsOpen(true) : undefined}
+            style={v2Layout === 'rail' ? { gridColumn: 2, gridRow: 3 } : undefined}
             accent={accentColor}
             className="[@media(max-height:520px)_and_(min-width:600px)]:col-start-1 [@media(max-height:520px)_and_(min-width:600px)]:row-start-3 [@media(max-height:520px)_and_(min-width:600px)]:self-end"
           />

@@ -39,5 +39,8 @@ describe('live v2 layout: one rule (plan part D)', () => {
     expect(lyricColumns('topDeck', 834)).toBe(1);
     expect(lyricColumns('topDeck', 1024)).toBe(2);
     expect(lyricColumns('strip', 1100)).toBe(1);
+    // Rail: the music column beside it decides (iPad 11 full screen two; the Duo's one page one).
+    expect(lyricColumns('rail', 1210, 778)).toBe(2);
+    expect(lyricColumns('rail', 1114, 540)).toBe(1);
   });
 });

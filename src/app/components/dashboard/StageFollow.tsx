@@ -558,13 +558,23 @@ const FollowButton: React.FC<{ onPress: () => void; children: React.ReactNode; t
 );
 
 /** Start · Hold / Let go · Go on · Stop: the leader's, one row. */
-export const FollowLeaderButtons: React.FC<{ follow: FollowTempo; accent: string; big?: boolean; className?: string; noStart?: boolean; noStop?: boolean }> = ({
+export const FollowLeaderButtons: React.FC<{
+  follow: FollowTempo;
+  accent: string;
+  big?: boolean;
+  className?: string;
+  noStart?: boolean;
+  noStop?: boolean;
+  /** Live v2 over the song: Tap tempo is in Options. */
+  noTap?: boolean;
+}> = ({
   follow,
   accent,
   big,
   className,
   noStart,
   noStop,
+  noTap,
 }) => {
   const t = useT();
   const frame = useFrame(follow);
@@ -594,7 +604,7 @@ export const FollowLeaderButtons: React.FC<{ follow: FollowTempo; accent: string
           {t('Stop', { context: 'follow' })}
         </FollowButton>
       )}
-      {follow.v2 && running && <TapTempoButton follow={follow} accent={accent} big={big} />}
+      {follow.v2 && running && !noTap && <TapTempoButton follow={follow} accent={accent} big={big} />}
     </span>
   );
 };
@@ -622,17 +632,23 @@ const TapTempoButton: React.FC<{ follow: FollowTempo; accent: string; big?: bool
  * `compact` (live v2 with its transport): only while the song runs, without
  * Stop (the transport has it); the idle "Press Play…" is the transport's too.
  */
-export const FollowStrip: React.FC<{ follow: FollowTempo; accent: string; className?: string; noStart?: boolean; compact?: boolean }> = ({
-  follow,
-  accent,
-  className,
-  noStart,
-  compact,
-}) => {
+export const FollowStrip: React.FC<{
+  follow: FollowTempo;
+  accent: string;
+  className?: string;
+  noStart?: boolean;
+  compact?: boolean;
+  /** Live v2 wide layouts: the rail / top deck say where we are; only the leader's buttons here. */
+  noStatus?: boolean;
+}> = ({ follow, accent, className, noStart, compact, noStatus }) => {
   const t = useT();
   const frame = useFrame(follow);
   if (!follow.shown) return null;
-  if (compact && !(follow.active && frame)) return null;
+  // Over a live v2 song only what needs a hand: a section being repeated (Let go) or a wait (Go on).
+  // Hold and Tap tempo are in Options; where we are is the strip / deck / rail.
+  // (And while bar 1 is coming, the leader is told how to re-align.)
+  if (compact && !(follow.active && frame && (frame.status.kind === 'holding' || frame.status.kind === 'waiting' || (follow.leader && frame.status.kind === 'starting')))) return null;
+  if (noStatus && !follow.leader) return null;
   const text =
     follow.active && frame
       ? statusText(frame.status, t)
@@ -646,10 +662,14 @@ export const FollowStrip: React.FC<{ follow: FollowTempo; accent: string; classN
   return (
     <div className={cn('flex flex-col gap-1 shrink-0', className)} data-follow-strip>
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 min-h-11">
-        <p role="status" aria-live="polite" className="bw-label-md normal-case min-w-0 flex-1" style={follow.active && frame ? { color: accent } : undefined}>
-          {text}
-        </p>
-        <FollowLeaderButtons follow={follow} accent={accent} noStart={noStart} noStop={compact} />
+        {noStatus ? (
+          <span className="flex-1" />
+        ) : (
+          <p role="status" aria-live="polite" className="bw-label-md normal-case min-w-0 flex-1" style={follow.active && frame ? { color: accent } : undefined}>
+            {text}
+          </p>
+        )}
+        <FollowLeaderButtons follow={follow} accent={accent} noStart={noStart} noStop={compact} noTap={compact} />
       </div>
       {hint && (
         <p className="bw-label-xs normal-case text-white/60">

@@ -5073,6 +5073,20 @@ const dict: Dictionary = {
   "Internet": "Internet",
   "For rehearsals": "Pour les répétitions",
   "Exit live": "Quitter le live",
+  "Now": "Maintenant",
+  "Now|chord": "Maintenant",
+  "Next · 1 beat": "Ensuite · 1 temps",
+  "Next · {n} beats": "Ensuite · {n} temps",
+  "{section} · Bar {n}": "{section} · Mesure {n}",
+  "Bar {n}": "Mesure {n}",
+  "Song ends in 1 bar": "Le morceau finit dans 1 mesure",
+  "Song ends in {n} bars": "Le morceau finit dans {n} mesures",
+  "Up next · {n} {title}": "Ensuite · {n} {title}",
+  "Next song {n} {title}": "Morceau suivant {n} {title}",
+  "Setlist · 1 song": "Setlist · 1 morceau",
+  "Setlist · {n} songs": "Setlist · {n} morceaux",
+  "Up next: {title}": "Ensuite : {title}",
+  "While the song plays": "Pendant le morceau",
 };
 
 export default dict;

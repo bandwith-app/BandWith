@@ -1,0 +1,423 @@
+/**
+ * Live v2 on wide screens (plan part D, owner 28 Nov: "A con la colonna di
+ * B sugli schermi grandi"). liveLayout() picks the layout; these draw it:
+ *
+ * - StageV2Rail      B's side rail (iPad landscape, the Duo's left page):
+ *                    the setlist with the start cue under the next song, the
+ *                    big NOW / NEXT chord and the section map.
+ * - StageV2TopDeck   any portrait tablet: setlist dots, the title row, NOW /
+ *                    NEXT, the labelled section map and the cue, on top.
+ * - StageV2TitleRow  the song's title row over the music (rail layout).
+ *
+ * The transport stays A's (StageV2Transport, with Options).
+ */
+import React, { useEffect, useState } from 'react';
+import { cn } from '@/app/components/ui/utils';
+import { useT } from '@/lib/i18n';
+import { haptic } from '@/lib/haptics';
+import { chordLabel, keyText } from '@/lib/ireal';
+
+/** Where the song body draws the chords (SongViews bodyChordSource): NOW reads the same place. */
+export type ChordSource = 'chart' | 'lyric' | null;
+import { sectionLabel } from '@/lib/songFormat';
+import { transposeChord } from '@/lib/transpose';
+import { useTranspose } from '@/app/components/ui/Transpose';
+import { resolveStartCue, setlistLine } from '@/lib/setlistAware';
+import { liveLayout, type LiveLayout } from '@/lib/liveLayout';
+import { useFollowFrame, statusText, type FollowTempo } from './StageFollow';
+import { cueWords, type CrewMember } from './StageSetlist';
+
+const MONO: React.CSSProperties = { fontFamily: 'var(--font-mono)' };
+type T = ReturnType<typeof useT>;
+
+export interface WideSong {
+  id?: string;
+  title: string;
+  key?: string;
+  bpm?: number;
+  startCue?: Record<string, unknown>;
+  setlistStartCue?: Record<string, unknown>;
+}
+
+/**
+ * liveLayout() for the live screen's own box (on a tablet it can sit in the
+ * detail pane beside a hub, not the whole window). Folds: the Duo as a book
+ * across both pages is StageMode's `split` (always the rail); one page or the
+ * closed Duo is just a small box, so only the size counts here.
+ */
+export function useLiveLayout(ref: React.RefObject<HTMLElement | null>): { layout: LiveLayout; width: number } {
+  const read = () => {
+    const r = ref.current?.getBoundingClientRect();
+    // No box yet (first render, jsdom): the window.
+    if (r && r.width > 0 && r.height > 0) return { width: Math.round(r.width), height: Math.round(r.height) };
+    return { width: typeof window === 'undefined' ? 0 : window.innerWidth, height: typeof window === 'undefined' ? 0 : window.innerHeight };
+  };
+  const [size, setSize] = useState(read);
+  useEffect(() => {
+    const on = () =>
+      setSize((was) => {
+        const now = read();
+        return now.width === was.width && now.height === was.height ? was : now;
+      });
+    on();
+    const ro = typeof ResizeObserver !== 'undefined' && ref.current ? new ResizeObserver(on) : null;
+    if (ro && ref.current) ro.observe(ref.current);
+    window.addEventListener('resize', on);
+    return () => {
+      ro?.disconnect();
+      window.removeEventListener('resize', on);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ref]);
+  return { layout: liveLayout(size), width: size.width };
+}
+
+// ── NOW / NEXT ─────────────────────────────────────────────────────────────
+
+function useNowNext(follow: FollowTempo, source: ChordSource = null) {
+  const t = useT();
+  const frame = useFollowFrame(follow);
+  const { semitones, flats } = useTranspose();
+  if (!follow.active || !follow.chords || !frame?.chords) return null;
+  // The place the lime is drawn: the chart's bar or the lyric's chord. With no chords on screen, the timeline's own.
+  const fromChart = source ? source === 'chart' : follow.ctx?.timeline.source === 'chart' && !!(frame.chords.chart.now || frame.chords.chart.change);
+  const c = fromChart ? frame.chords.chart : frame.chords.lyric;
+  if (!c.now && !c.change) return null;
+  // As the song body writes it (ChordToken → chordLabel): "Bb7" → "B♭7".
+  const show = (chord: string) => (chord === 'N.C.' ? t('No chord') : chordLabel(transposeChord(chord, semitones, flats)));
+  return { now: c.now ? show(c.now.chord) : null, next: c.change ? { chord: show(c.change.chord), beats: c.change.beatsLeft } : null };
+}
+
+/** The lime NOW box and NEXT with its beats. Nothing before the song runs. */
+export const NowNextChord: React.FC<{ follow: FollowTempo; accent: string; size?: 'md' | 'lg'; source?: ChordSource; className?: string }> = ({
+  follow,
+  accent,
+  size = 'md',
+  source = null,
+  className,
+}) => {
+  const t = useT();
+  const nn = useNowNext(follow, source);
+  if (!nn) return null;
+  const big = size === 'lg' ? 'clamp(48px, 6vw, 88px)' : 'clamp(40px, 5vw, 64px)';
+  return (
+    <div data-v2-now-next className={cn('flex items-end gap-4 min-w-0', className)}>
+      <div className="rounded-[20px] px-4 pt-2 pb-3 text-black shrink-0" style={{ backgroundColor: accent }} aria-label={nn.now ? t('Now: {chord}', { chord: nn.now }) : undefined}>
+        <p className="bw-label-xs" style={MONO}>
+          {t('Now', { context: 'chord' })}
+        </p>
+        <p className="font-semibold leading-none normal-case" style={{ fontSize: big }}>
+          {nn.now ?? '–'}
+        </p>
+      </div>
+      {nn.next && (
+        <div className="min-w-0 pb-1">
+          <p className="bw-label-xs text-white/60" style={MONO}>
+            {nn.next.beats === 1 ? t('Next · 1 beat') : t('Next · {n} beats', { n: nn.next.beats })}
+          </p>
+          <p className="font-semibold leading-none truncate normal-case" style={{ fontSize: `calc(${big} * 0.75)`, color: accent }}>
+            {nn.next.chord}
+          </p>
+        </div>
+      )}
+    </div>
+  );
+};
+
+// ── Where in the song ──────────────────────────────────────────────────────
+
+/** "Verse 1 · Bar 7" and "Pre-chorus in 2 bars" / "Song ends in 8 bars". */
+function useWhere(follow: FollowTempo, t: T) {
+  const frame = useFollowFrame(follow);
+  const tl = follow.ctx?.timeline;
+  if (!follow.active || !frame || !tl) return null;
+  const sec = frame.section != null && frame.section >= 0 ? tl.sections[frame.section] : undefined;
+  const name = sec?.label ? sectionLabel(sec.label, t) : frame.label ? sectionLabel(frame.label, t) : null;
+  const barIn = sec ? frame.bar - sec.start + 1 : frame.bar + 1;
+  const here = name ? t('{section} · Bar {n}', { section: name, n: barIn }) : t('Bar {n}', { n: barIn });
+  const left = tl.bars.length - frame.bar;
+  const then = frame.status.kind === 'last' || frame.status.kind === 'end' ? (left === 1 ? t('Song ends in 1 bar') : t('Song ends in {n} bars', { n: left })) : statusText(frame.status, t);
+  return { here, then };
+}
+
+/** One segment per section, labelled under it, the one playing lit. */
+export const SectionMap: React.FC<{ follow: FollowTempo; accent: string; labels?: boolean; className?: string }> = ({ follow, accent, labels = true, className }) => {
+  const t = useT();
+  const frame = useFollowFrame(follow);
+  const sections = follow.ctx?.timeline.sections ?? [];
+  if (sections.length < 2) return null;
+  const at = frame?.section ?? -1;
+  const label = at >= 0 && at < sections.length ? sections[at].label : null;
+  return (
+    <div
+      data-v2-section-map
+      role="img"
+      aria-label={label ? t('Section {n} of {total}: {name}', { n: at + 1, total: sections.length, name: sectionLabel(label, t) }) : t('{n} sections', { n: sections.length })}
+      className={cn('flex gap-1', className)}
+    >
+      {sections.map((s, i) => (
+        <span key={i} data-now={i === at || undefined} className="flex flex-col gap-1 min-w-0" style={{ flexGrow: Math.max(1, s.length), flexBasis: 0 }}>
+          <span className="h-1.5 rounded-full" style={{ backgroundColor: i === at ? accent : i < at ? 'rgba(255,255,255,0.45)' : 'rgba(255,255,255,0.15)' }} />
+          {labels && (
+            <span className={cn('bw-label-xs truncate', i === at ? '' : 'text-white/45')} style={{ ...MONO, fontSize: 10, ...(i === at ? { color: accent } : null) }} aria-hidden>
+              {s.label ? sectionLabel(s.label, t) : ''}
+            </span>
+          )}
+        </span>
+      ))}
+    </div>
+  );
+};
+
+// ── The cue ────────────────────────────────────────────────────────────────
+
+/** The next song and how it starts: a lime card when the cue is mine, one mono line otherwise. */
+export const NextSongCue: React.FC<{
+  songs: WideSong[];
+  index: number;
+  skipped?: ReadonlySet<string>;
+  me?: CrewMember;
+  crew?: CrewMember[];
+  accent: string;
+  className?: string;
+}> = ({ songs, index, skipped, me, crew = [], accent, className }) => {
+  const t = useT();
+  const line = setlistLine(songs, index, skipped);
+  const next = line?.next ? songs[line.next.index] : null;
+  if (!line?.next || !next) return null;
+  const cue = cueWords(resolveStartCue(next.startCue, next.setlistStartCue), me, crew, t);
+  const num = String(line.next.index + 1).padStart(2, '0');
+  if (cue?.mine) {
+    return (
+      <div data-v2-cue data-cue-mine role="status" className={cn('rounded-[20px] px-5 py-3 text-black', className)} style={{ backgroundColor: accent }}>
+        <p className="bw-label-xs" style={MONO}>
+          {t('Up next · {n} {title}', { n: num, title: next.title })}
+        </p>
+        <p className="text-xl font-semibold">{cue.text}</p>
+      </div>
+    );
+  }
+  return (
+    <p data-v2-cue role="status" className={cn('bw-label-xs text-white/70 truncate', className)} style={MONO}>
+      {t('Next song {n} {title}', { n: num, title: next.title })}
+      {cue ? ` · ${cue.text}` : ''}
+    </p>
+  );
+};
+
+// ── Title row ──────────────────────────────────────────────────────────────
+
+const roleChip = (mode: 'following' | 'peeking' | 'own' | undefined, leader: boolean, t: T) =>
+  leader ? t('Leading') : mode === 'peeking' ? t('Looking') : mode === 'own' ? t('On your own') : t('Following');
+
+export const StageV2TitleRow: React.FC<{
+  songs: WideSong[];
+  index: number;
+  mode?: 'following' | 'peeking' | 'own';
+  leader: boolean;
+  /** While peeking: stay on this song (on your own). */
+  onStay?: () => void;
+  accent: string;
+  className?: string;
+}> = ({ songs, index, mode, leader, onStay, accent, className }) => {
+  const t = useT();
+  const song = songs[index];
+  if (!song) return null;
+  const facts = [keyText(song.key), song.bpm ? t('{bpm} BPM', { bpm: song.bpm }) : null].filter(Boolean).join(' · ');
+  const lit = leader || mode === 'following' || !mode;
+  return (
+    <div data-v2-title-row className={cn('flex items-center gap-3 min-w-0', className)}>
+      <span className="bw-num text-white/60 shrink-0" style={MONO}>
+        {String(index + 1).padStart(2, '0')}/{String(songs.length).padStart(2, '0')}
+      </span>
+      <h2 className="bw-h1 uppercase truncate min-w-0" aria-live="polite">
+        {song.title}
+      </h2>
+      {facts && (
+        <span className="bw-label-xs normal-case text-white/60 shrink-0 hidden sm:inline" style={MONO}>
+          {facts}
+        </span>
+      )}
+      <span className="ml-auto shrink-0 inline-flex items-center gap-2 min-h-9 px-3 rounded-full bg-white/10 bw-label-xs" style={MONO}>
+        <span aria-hidden className="w-2 h-2 rounded-full" style={{ backgroundColor: lit ? accent : 'rgba(255,255,255,0.4)' }} />
+        {roleChip(mode, leader, t)}
+      </span>
+      {mode === 'peeking' && onStay && (
+        <button
+          type="button"
+          onClick={() => {
+            haptic.tap();
+            onStay();
+          }}
+          className="shrink-0 min-h-14 px-5 rounded-full border border-white/40 bw-button-sm"
+        >
+          {t('Stay here')}
+        </button>
+      )}
+    </div>
+  );
+};
+
+// ── Rail ───────────────────────────────────────────────────────────────────
+
+export const StageV2Rail: React.FC<{
+  songs: WideSong[];
+  index: number;
+  skipped?: ReadonlySet<string>;
+  /** "Harbor Lights · Hoboken, NJ" */
+  place?: string | null;
+  follow: FollowTempo;
+  me?: CrewMember;
+  crew?: CrewMember[];
+  onSelect: (i: number) => void;
+  accent: string;
+  chordSource?: ChordSource;
+  className?: string;
+}> = ({ songs, index, skipped, place, follow, me, crew = [], onSelect, accent, chordSource = null, className }) => {
+  const t = useT();
+  const where = useWhere(follow, t);
+  const line = setlistLine(songs, index, skipped);
+  const nextIndex = line?.next?.index ?? -1;
+  return (
+    <aside data-v2-rail aria-label={t('Setlist')} className={cn('flex flex-col min-h-0 rounded-[28px] bg-[#0E0E0E] px-4 py-4 gap-3', className)}>
+      <div className="shrink-0 px-1">
+        {place && (
+          <p className="bw-label-xs text-white/60 truncate" style={MONO}>
+            {place}
+          </p>
+        )}
+        <p className="bw-h2 uppercase">{songs.length === 1 ? t('Setlist · 1 song') : t('Setlist · {n} songs', { n: songs.length })}</p>
+      </div>
+      <ol className="flex-1 min-h-0 overflow-y-auto overscroll-contain flex flex-col gap-1 -mx-1 px-1">
+        {songs.map((s, i) => {
+          const current = i === index;
+          const next = i === nextIndex;
+          const struck = !!s.id && !!skipped?.has(s.id);
+          const cue = next ? cueWords(resolveStartCue(s.startCue, s.setlistStartCue), me, crew, t) : null;
+          return (
+            <li key={s.id ?? i}>
+              <button
+                type="button"
+                aria-current={current || undefined}
+                onClick={() => {
+                  haptic.tap();
+                  onSelect(i);
+                }}
+                className={cn('w-full min-h-14 flex items-center gap-3 px-3 rounded-[16px] text-left border', current ? 'text-black border-transparent' : next ? 'border-current' : 'border-transparent', i < index && !current && 'text-white/45')}
+                style={current ? { backgroundColor: accent } : next ? { color: accent } : undefined}
+              >
+                <span className="bw-num shrink-0 opacity-70" style={MONO}>
+                  {String(i + 1).padStart(2, '0')}
+                </span>
+                <span className={cn('flex-1 min-w-0 truncate text-lg font-semibold', !current && !next && 'text-white', struck && 'line-through text-white/40')}>
+                  {s.title}
+                  {struck && <span className="sr-only"> · {t('struck off')}</span>}
+                </span>
+                {keyText(s.key) && (
+                  <span className="bw-label-xs normal-case shrink-0 opacity-70" style={MONO}>
+                    {keyText(s.key)}
+                  </span>
+                )}
+              </button>
+              {cue && (
+                <p data-cue-mine={cue.mine || undefined} className={cn('bw-label-xs pl-12 pr-2 py-1', cue.mine ? 'font-semibold' : 'text-white/70')} style={{ ...MONO, ...(cue.mine ? { color: accent } : null) }}>
+                  {cue.text}
+                </p>
+              )}
+            </li>
+          );
+        })}
+      </ol>
+      <div className="shrink-0 flex flex-col gap-2 px-1">
+        <NowNextChord follow={follow} accent={accent} source={chordSource} />
+        {where && (
+          <p className="bw-label-xs flex flex-wrap gap-x-3" style={MONO}>
+            <span>{where.here}</span>
+            <span className="text-white/60">{where.then}</span>
+          </p>
+        )}
+        <SectionMap follow={follow} accent={accent} labels={false} />
+      </div>
+    </aside>
+  );
+};
+
+// ── Top deck (portrait tablets) ────────────────────────────────────────────
+
+export const StageV2TopDeck: React.FC<{
+  songs: WideSong[];
+  index: number;
+  skipped?: ReadonlySet<string>;
+  place?: string | null;
+  mode?: 'following' | 'peeking' | 'own';
+  leader: boolean;
+  onStay?: () => void;
+  follow: FollowTempo;
+  me?: CrewMember;
+  crew?: CrewMember[];
+  onSelect: (i: number) => void;
+  accent: string;
+  chordSource?: ChordSource;
+  className?: string;
+}> = ({ songs, index, skipped, place, mode, leader, onStay, follow, me, crew, onSelect, accent, chordSource = null, className }) => {
+  const t = useT();
+  const where = useWhere(follow, t);
+  const line = setlistLine(songs, index, skipped);
+  const nextIndex = line?.next?.index ?? -1;
+  return (
+    <section data-v2-top-deck aria-label={t('Now playing')} className={cn('flex-none flex flex-col gap-3 rounded-b-[28px] bg-[#0E0E0E] -mx-4 px-5 pb-4 pt-1', className)}>
+      {place && (
+        <p className="bw-label-xs text-white/60 truncate" style={MONO}>
+          {place}
+        </p>
+      )}
+      <ol aria-label={t('Setlist')} className="flex items-center gap-1 overflow-x-auto -mx-1 px-1">
+        {songs.map((s, i) => {
+          const current = i === index;
+          const next = i === nextIndex;
+          const struck = !!s.id && !!skipped?.has(s.id);
+          const num = String(i + 1).padStart(2, '0');
+          return (
+            <li key={s.id ?? i} className="shrink-0">
+              <button
+                type="button"
+                aria-current={current || undefined}
+                aria-label={`${num} ${s.title}${struck ? ` · ${t('struck off')}` : ''}`}
+                onClick={() => {
+                  haptic.tap();
+                  onSelect(i);
+                }}
+                className={cn('min-h-11 min-w-11 flex items-center justify-center rounded-full bw-label-xs', current && 'px-3 text-black max-w-[220px]')}
+                style={{ ...MONO, ...(current ? { backgroundColor: accent } : null) }}
+              >
+                {current ? (
+                  <span className="truncate">
+                    {num} {s.title}
+                  </span>
+                ) : next ? (
+                  <span className="w-8 h-8 rounded-full border-2 flex items-center justify-center" style={{ borderColor: accent, color: accent }}>
+                    {num}
+                  </span>
+                ) : (
+                  <span aria-hidden className={cn('w-2 h-2 rounded-full', i < index || struck ? 'bg-white/30' : 'border border-white/50')} />
+                )}
+              </button>
+            </li>
+          );
+        })}
+      </ol>
+      <StageV2TitleRow songs={songs} index={index} mode={mode} leader={leader} onStay={onStay} accent={accent} />
+      <div className="flex items-end justify-between gap-4 min-h-0">
+        <NowNextChord follow={follow} accent={accent} size="lg" source={chordSource} />
+        {where && (
+          <p className="bw-label-xs text-right shrink-0" style={MONO}>
+            <span className="block">{where.here}</span>
+            <span className="block text-white/60">{where.then}</span>
+          </p>
+        )}
+      </div>
+      <SectionMap follow={follow} accent={accent} />
+      <NextSongCue songs={songs} index={index} skipped={skipped} me={me} crew={crew} accent={accent} />
+    </section>
+  );
+};

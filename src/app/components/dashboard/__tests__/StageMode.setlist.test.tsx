@@ -24,8 +24,18 @@ globalThis.ResizeObserver = class {
   disconnect() {}
 } as unknown as typeof ResizeObserver;
 
-afterEach(cleanup);
+const jsdomSize = { w: window.innerWidth, h: window.innerHeight };
+const size = (w: number, h: number) => {
+  Object.defineProperty(window, 'innerWidth', { configurable: true, value: w });
+  Object.defineProperty(window, 'innerHeight', { configurable: true, value: h });
+};
+afterEach(() => {
+  cleanup();
+  size(jsdomSize.w, jsdomSize.h);
+});
 beforeEach(() => {
+  // A phone: the strip (wide screens have the rail, StageMode.v2ui.test.tsx).
+  size(390, 844);
   localStorage.clear();
   document.documentElement.removeAttribute(STAGE_FULL_ATTR);
   localStorage.setItem('bw-song-view', 'chords');
@@ -115,7 +125,9 @@ describe('Stage mode, live v2: setlist awareness (plan L5)', () => {
     stage(live(playing(8_100), true, skipped));
     const card = document.querySelector('[data-up-next]') as HTMLElement;
     expect(card).not.toBeNull();
-    expect(card.textContent).toContain('Valerie');
+    // The strip names the song: the card is one compact row, no second title.
+    expect(card.textContent).not.toContain('Valerie');
+    expect(card).toHaveAttribute('aria-label', 'Up next: Valerie');
     expect(card.textContent).toContain('112 BPM');
     expect(card.textContent).toContain('You start: drum fill · on Eb · 1 bar');
     expect(card.querySelector('[data-cue-mine]')).not.toBeNull();
