@@ -1,0 +1,372 @@
+// The owner's home-screen counter (supabase/functions/owner-stats): the
+// numbers are aggregates only, test bands and test accounts never count,
+// days are New York days, limit levels are ok / warn ≥70% / alert ≥90%, and
+// a wrong or missing token gets nothing (not even a database read).
+import { describe, expect, it, vi } from 'vitest';
+import {
+  computeOwnerStats,
+  isTestBandName,
+  isTestEmail,
+  limitLevel,
+  nyDay,
+  nyMidnight,
+  nyWeekStart,
+  ownerStatsHandler,
+  parseResendDate,
+  presentedToken,
+  shiftDay,
+  testAccountIds,
+  tokenMatches,
+  worstLevel,
+  type OwnerStatsInput,
+} from '../../../supabase/functions/_shared/owner-stats';
+import edgeIndex from '../../../supabase/functions/owner-stats/index.ts?raw';
+
+const NOW = new Date('2026-11-29T19:30:00Z'); // Sunday 29 Nov 2026, 14:30 in New York (EST)
+const TOKEN = 'a'.repeat(48);
+
+const empty = (): OwnerStatsInput => ({
+  accounts: [],
+  bands: [],
+  memberships: [],
+  exemptUserIds: [],
+  activity: [],
+  rehearsalSessions: [],
+  weekGigs: [],
+  livePackEventIds: [],
+  capacity: null,
+  waitlist: null,
+  emails24h: null,
+  errors: [],
+});
+
+const account = (id: string, created_at: string, extra: Partial<OwnerStatsInput['accounts'][number]> = {}) => ({
+  id,
+  email: `${id}@gmail.com`,
+  created_at,
+  email_confirmed_at: created_at,
+  last_sign_in_at: null,
+  is_anonymous: false,
+  ...extra,
+});
+
+describe('New York days', () => {
+  it('a UTC instant falls on its New York calendar day', () => {
+    expect(nyDay(new Date('2026-11-29T04:59:59Z'))).toBe('2026-11-28');
+    expect(nyDay(new Date('2026-11-29T05:00:00Z'))).toBe('2026-11-29');
+    // Summer time (EDT, UTC-4)
+    expect(nyDay(new Date('2026-07-04T03:59:59Z'))).toBe('2026-07-03');
+    expect(nyDay(new Date('2026-07-04T04:00:00Z'))).toBe('2026-07-04');
+  });
+
+  it('midnight in New York, across the daylight-saving changes', () => {
+    expect(nyMidnight('2026-11-29').toISOString()).toBe('2026-11-29T05:00:00.000Z');
+    expect(nyMidnight('2026-07-04').toISOString()).toBe('2026-07-04T04:00:00.000Z');
+    // Spring forward on 8 Mar 2026 happens at 2 am: that midnight is still EST.
+    expect(nyMidnight('2026-03-08').toISOString()).toBe('2026-03-08T05:00:00.000Z');
+    expect(nyMidnight('2026-03-09').toISOString()).toBe('2026-03-09T04:00:00.000Z');
+    // Fall back on 1 Nov 2026.
+    expect(nyMidnight('2026-11-01').toISOString()).toBe('2026-11-01T04:00:00.000Z');
+    expect(nyMidnight('2026-11-02').toISOString()).toBe('2026-11-02T05:00:00.000Z');
+  });
+
+  it('shifts days on the calendar and starts weeks on Monday', () => {
+    expect(shiftDay('2026-03-01', -1)).toBe('2026-02-28');
+    expect(shiftDay('2026-12-31', 1)).toBe('2027-01-01');
+    expect(nyWeekStart('2026-11-29')).toBe('2026-11-23'); // Sunday → the Monday before
+    expect(nyWeekStart('2026-11-23')).toBe('2026-11-23');
+    expect(nyWeekStart('2026-11-24')).toBe('2026-11-23');
+  });
+
+  it('a sign-up at 23:30 New York time counts for that day, not the next (UTC) one', () => {
+    const input = empty();
+    input.accounts = [
+      account('late-sat', '2026-11-29T04:30:00Z'), // Sat 28 Nov, 23:30 NY
+      account('sun-early', '2026-11-29T05:10:00Z'), // Sun 29 Nov, 00:10 NY
+    ];
+    const s = computeOwnerStats(input, NOW);
+    expect(s.today).toBe('2026-11-29');
+    expect(s.signups.today).toBe(1);
+    expect(s.signups.series14[13]).toBe(1);
+    expect(s.signups.series14[12]).toBe(1);
+  });
+});
+
+describe('test bands and test accounts never count', () => {
+  it('knows the three test bands by name, whatever the case or spacing', () => {
+    expect(isTestBandName('GB Admin Band')).toBe(true);
+    expect(isTestBandName('  velvet static ')).toBe(true);
+    expect(isTestBandName('Gli Sprucidi')).toBe(true);
+    expect(isTestBandName('Mirage Music')).toBe(false);
+    expect(isTestBandName(null)).toBe(false);
+  });
+
+  it('knows test addresses', () => {
+    expect(isTestEmail('emma.carter@example.com')).toBe(true);
+    expect(isTestEmail('qa@bandwith.test')).toBe(true);
+    expect(isTestEmail('me+test@gmail.com')).toBe(true);
+    expect(isTestEmail('drummer@gmail.com')).toBe(false);
+    expect(isTestEmail(null)).toBe(false);
+  });
+
+  it('test accounts: exempt, test address, or only in test bands; a Mirage member counts', () => {
+    const ids = testAccountIds({
+      accounts: [
+        account('only-test', '2026-11-01T12:00:00Z'),
+        account('both', '2026-11-01T12:00:00Z'),
+        account('exempt', '2026-11-01T12:00:00Z'),
+        account('fake', '2026-11-01T12:00:00Z', { email: 'leo@example.com' }),
+        account('real', '2026-11-01T12:00:00Z'),
+      ],
+      testBandIds: new Set(['gb']),
+      memberships: [
+        { band_id: 'gb', user_id: 'only-test' },
+        { band_id: 'gb', user_id: 'both' },
+        { band_id: 'mirage', user_id: 'both' },
+        { band_id: 'mirage', user_id: 'real' },
+      ],
+      exemptUserIds: ['exempt'],
+    });
+    expect([...ids].sort()).toEqual(['exempt', 'fake', 'only-test']);
+  });
+
+  it('one case at a time: two test bands only → test; test band + any real band → real; no band → real', () => {
+    const rule = (memberships: { band_id: string; user_id: string }[]) =>
+      testAccountIds({
+        accounts: [account('x', '2026-11-01T12:00:00Z')],
+        memberships,
+        testBandIds: new Set(['gb', 'vs', 'gs']),
+        exemptUserIds: [],
+      }).has('x');
+    expect(rule([{ band_id: 'gb', user_id: 'x' }, { band_id: 'vs', user_id: 'x' }])).toBe(true);
+    expect(rule([{ band_id: 'gs', user_id: 'x' }])).toBe(true);
+    expect(rule([{ band_id: 'gb', user_id: 'x' }, { band_id: 'mirage', user_id: 'x' }])).toBe(false);
+    expect(rule([{ band_id: 'vs', user_id: 'x' }, { band_id: 'some-new-band', user_id: 'x' }])).toBe(false);
+    expect(rule([])).toBe(false); // a new sign-up with no band yet is a real person
+  });
+
+  it('sign-ups, new bands, active bands, Live and MAU leave the test ones out', () => {
+    const input = empty();
+    input.bands = [
+      { id: 'gb', name: 'GB Admin Band', created_at: '2026-11-29T15:00:00Z' },
+      { id: 'vs', name: 'Velvet Static', created_at: '2026-11-29T15:00:00Z' },
+      { id: 'gs', name: 'Gli Sprucidi', created_at: '2026-11-29T15:00:00Z' },
+      { id: 'mirage', name: 'Mirage Music', created_at: '2026-10-01T15:00:00Z' },
+      { id: 'new', name: 'The Newcomers', created_at: '2026-11-29T16:00:00Z' },
+    ];
+    input.accounts = [
+      account('tester', '2026-11-29T15:00:00Z', { last_sign_in_at: '2026-11-29T15:00:00Z' }),
+      account('qa', '2026-11-29T15:00:00Z', { email: 'qa@example.com', last_sign_in_at: '2026-11-29T15:00:00Z' }),
+      account('ghost', '2026-11-29T15:00:00Z', { is_anonymous: true, email: null, last_sign_in_at: '2026-11-29T15:00:00Z' }),
+      account('singer', '2026-11-29T16:00:00Z', { last_sign_in_at: '2026-11-29T16:00:00Z' }),
+      account('mirage-bass', '2026-10-01T16:00:00Z'),
+    ];
+    input.memberships = [
+      { band_id: 'gb', user_id: 'tester' },
+      { band_id: 'new', user_id: 'singer' },
+      { band_id: 'mirage', user_id: 'mirage-bass' },
+    ];
+    input.activity = [
+      { band_id: 'gb', user_id: 'tester', at: '2026-11-29T15:00:00Z' },
+      { band_id: 'vs', user_id: null, at: '2026-11-28T15:00:00Z' },
+      { band_id: 'mirage', user_id: 'mirage-bass', at: '2026-11-27T15:00:00Z' },
+      { band_id: 'new', user_id: 'singer', at: '2026-11-29T16:30:00Z' },
+    ];
+    input.rehearsalSessions = [
+      { band_id: 'gs', started_at: '2026-11-24T23:00:00Z' },
+      { band_id: 'mirage', started_at: '2026-11-25T23:00:00Z' },
+    ];
+    input.weekGigs = [
+      { id: 'g-test', band_id: 'gb', event_date: '2026-11-27', event_type: 'gig', status: 'confirmed' },
+      { id: 'g-mirage', band_id: 'mirage', event_date: '2026-11-28', event_type: 'gig', status: 'confirmed' },
+    ];
+    input.livePackEventIds = ['g-test', 'g-mirage'];
+
+    const s = computeOwnerStats(input, NOW);
+    expect(s.signups.today).toBe(1); // singer only
+    expect(s.bands.today).toBe(1); // The Newcomers only
+    expect(s.active_bands_7d).toBe(2); // Mirage + The Newcomers
+    expect(s.live_week).toEqual({ total: 2, rehearsals: 1, gigs: 1, since: '2026-11-23' });
+    expect(s.limits.mau_30d.used).toBe(2); // singer + mirage-bass
+    expect(s.excluded).toEqual({ bands: 3, accounts: 3 });
+  });
+});
+
+describe('the counts', () => {
+  it('today, yesterday by this hour, 7 and 30 days, a 14-day series', () => {
+    const input = empty();
+    input.accounts = [
+      account('a', '2026-11-29T15:00:00Z'), // today
+      account('b', '2026-11-28T15:00:00Z'), // yesterday 10:00 NY, before this hour
+      account('c', '2026-11-29T01:00:00Z'), // yesterday 20:00 NY, after this hour
+      account('d', '2026-11-23T15:00:00Z'), // 6 days ago: in 7 d
+      account('e', '2026-11-22T15:00:00Z'), // 7 days ago: not in 7 d
+      account('f', '2026-10-31T15:00:00Z'), // 29 days ago: in 30 d
+      account('g', '2026-10-30T15:00:00Z'), // 30 days ago: not in 30 d
+      // never confirmed for more than 2 days: does not count (as the beta gate, 128)
+      account('h', '2026-11-25T15:00:00Z', { email_confirmed_at: null }),
+    ];
+    const s = computeOwnerStats(input, NOW);
+    expect(s.signups).toMatchObject({ today: 1, yesterday: 2, yesterday_by_now: 1, d7: 4, d30: 6 });
+    expect(s.signups.series14).toHaveLength(14);
+    expect(s.signups.series14.reduce((a: number, b: number) => a + b, 0)).toBe(5);
+  });
+
+  it('Live this week: Live rehearsals plus gigs with a Live pack, cancelled gigs and rehearsal events left out', () => {
+    const input = empty();
+    input.bands = [{ id: 'b', name: 'Real Band', created_at: '2026-01-01T00:00:00Z' }];
+    input.rehearsalSessions = [
+      { band_id: 'b', started_at: '2026-11-23T05:30:00Z' }, // Mon 00:30 NY: this week
+      { band_id: 'b', started_at: '2026-11-23T04:30:00Z' }, // Sun 23:30 NY: last week
+    ];
+    input.weekGigs = [
+      { id: 'ok', band_id: 'b', event_date: '2026-11-26', event_type: 'wedding', status: 'confirmed' },
+      { id: 'cancelled', band_id: 'b', event_date: '2026-11-26', event_type: 'gig', status: 'cancelled' },
+      { id: 'rehearsal', band_id: 'b', event_date: '2026-11-26', event_type: 'rehearsal', status: 'confirmed' },
+      { id: 'no-pack', band_id: 'b', event_date: '2026-11-26', event_type: 'gig', status: 'confirmed' },
+    ];
+    input.livePackEventIds = ['ok', 'cancelled', 'rehearsal'];
+    expect(computeOwnerStats(input, NOW).live_week).toEqual({ total: 2, rehearsals: 1, gigs: 1, since: '2026-11-23' });
+  });
+
+  it('beta seats and waitlist pass through; unknown sources stay null and are named', () => {
+    const input = empty();
+    input.capacity = { cap: 300, taken: 138, state: 'open' };
+    input.waitlist = 12;
+    input.errors = ['resend'];
+    const s = computeOwnerStats(input, NOW);
+    expect(s.beta).toEqual({ taken: 138, cap: 300, state: 'open', waitlist: 12 });
+    expect(s.limits.email_24h).toEqual({ used: null, limit: 100, level: 'unknown' });
+    expect(s.errors).toEqual(['resend']);
+  });
+
+  it('carries no names, emails or ids', () => {
+    const input = empty();
+    input.bands = [{ id: 'band-uuid-1', name: 'Secret Band Name', created_at: '2026-11-29T15:00:00Z' }];
+    input.accounts = [account('user-uuid-1', '2026-11-29T15:00:00Z', { email: 'private.person@gmail.com' })];
+    input.memberships = [{ band_id: 'band-uuid-1', user_id: 'user-uuid-1' }];
+    const body = JSON.stringify(computeOwnerStats(input, NOW));
+    for (const leak of ['band-uuid-1', 'Secret Band Name', 'user-uuid-1', 'private.person']) expect(body).not.toContain(leak);
+  });
+});
+
+describe('limit levels', () => {
+  it('ok below 70%, warn from 70%, alert from 90%, unknown without a number', () => {
+    expect(limitLevel(69, 100)).toBe('ok');
+    expect(limitLevel(70, 100)).toBe('warn');
+    expect(limitLevel(89, 100)).toBe('warn');
+    expect(limitLevel(90, 100)).toBe('alert');
+    expect(limitLevel(130, 100)).toBe('alert');
+    expect(limitLevel(59, 85)).toBe('ok'); // 69.4%
+    expect(limitLevel(60, 85)).toBe('warn'); // 70.6%
+    expect(limitLevel(77, 85)).toBe('alert'); // 90.6%
+    expect(limitLevel(null, 100)).toBe('unknown');
+  });
+
+  it('the dot shows the worst known level', () => {
+    expect(worstLevel(['ok', 'warn'])).toBe('warn');
+    expect(worstLevel(['unknown', 'alert', 'ok'])).toBe('alert');
+    expect(worstLevel(['unknown', 'ok'])).toBe('ok');
+    expect(worstLevel(['unknown'])).toBe('unknown');
+  });
+
+  it("reads Resend's timestamps (Postgres style or ISO)", () => {
+    expect(parseResendDate('2026-11-29 14:02:11.674981+00')).toBe(Date.parse('2026-11-29T14:02:11.674Z'));
+    expect(parseResendDate('2026-11-29T14:02:11.000Z')).toBe(Date.parse('2026-11-29T14:02:11Z'));
+    expect(parseResendDate('nonsense')).toBeNaN();
+    expect(parseResendDate(null)).toBeNaN();
+  });
+
+  it('the overall level is in the answer', () => {
+    const input = empty();
+    input.emails24h = 72;
+    const s = computeOwnerStats(input, NOW);
+    expect(s.limits.email_24h).toEqual({ used: 72, limit: 100, level: 'warn' });
+    expect(s.limits.level).toBe('warn');
+  });
+});
+
+describe('the token', () => {
+  it('compares only a long enough, matching token', () => {
+    expect(tokenMatches(TOKEN, TOKEN)).toBe(true);
+    expect(tokenMatches(TOKEN.slice(0, -1) + 'b', TOKEN)).toBe(false);
+    expect(tokenMatches(TOKEN + 'a', TOKEN)).toBe(false);
+    expect(tokenMatches('', '')).toBe(false); // no secret set: nobody gets in
+    expect(tokenMatches('short', 'short')).toBe(false); // a weak secret is refused
+    expect(tokenMatches(null, TOKEN)).toBe(false);
+  });
+
+  it('reads the token from x-owner-token or a Bearer header, never from the URL', () => {
+    expect(presentedToken(new Request('https://x/owner-stats', { headers: { 'x-owner-token': TOKEN } }))).toBe(TOKEN);
+    expect(presentedToken(new Request('https://x/owner-stats', { headers: { Authorization: `Bearer ${TOKEN}` } }))).toBe(TOKEN);
+    expect(presentedToken(new Request(`https://x/owner-stats?token=${TOKEN}`))).toBe(null);
+  });
+
+  it('a wrong or missing token gets 404 and reads nothing', async () => {
+    const load = vi.fn(async () => empty());
+    const handle = ownerStatsHandler({ token: () => TOKEN, load, now: () => NOW });
+    const wrong = await handle(new Request('https://x/owner-stats', { headers: { 'x-owner-token': 'b'.repeat(48) } }));
+    const missing = await handle(new Request('https://x/owner-stats'));
+    const unset = await ownerStatsHandler({ token: () => undefined, load, now: () => NOW })(
+      new Request('https://x/owner-stats', { headers: { 'x-owner-token': '' } }),
+    );
+    for (const res of [wrong, missing, unset]) {
+      expect(res.status).toBe(404);
+      expect(await res.text()).not.toContain('signups');
+    }
+    expect(load).not.toHaveBeenCalled();
+  });
+
+  it('the right token gets the JSON, private and cached for 60 s', async () => {
+    let t = NOW.getTime();
+    const load = vi.fn(async () => empty());
+    const handle = ownerStatsHandler({ token: () => TOKEN, load, now: () => new Date(t) });
+    const req = () => new Request('https://x/owner-stats', { headers: { 'x-owner-token': TOKEN } });
+    const first = await handle(req());
+    expect(first.status).toBe(200);
+    expect(first.headers.get('Cache-Control')).toBe('private, max-age=60');
+    expect((await first.json()).today).toBe('2026-11-29');
+    t += 30_000;
+    await handle(req());
+    expect(load).toHaveBeenCalledTimes(1);
+    t += 31_000;
+    await handle(req());
+    expect(load).toHaveBeenCalledTimes(2);
+  });
+
+  it('a failed read answers 503 without the error, and is not cached', async () => {
+    const spy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const load = vi.fn(async (): Promise<OwnerStatsInput> => {
+      throw new Error('Server is missing its secret key sb_secret_xyz');
+    });
+    const handle = ownerStatsHandler({ token: () => TOKEN, load, now: () => NOW });
+    const req = () => new Request('https://x/owner-stats', { headers: { 'x-owner-token': TOKEN } });
+    const res = await handle(req());
+    expect(res.status).toBe(503);
+    expect(await res.text()).not.toContain('sb_secret');
+    await handle(req());
+    expect(load).toHaveBeenCalledTimes(2);
+    spy.mockRestore();
+  });
+
+  it('only GET (and HEAD)', async () => {
+    const load = vi.fn(async () => empty());
+    const res = await ownerStatsHandler({ token: () => TOKEN, load, now: () => NOW })(
+      new Request('https://x/owner-stats', { method: 'POST', headers: { 'x-owner-token': TOKEN } }),
+    );
+    expect(res.status).toBe(405);
+    expect(load).not.toHaveBeenCalled();
+  });
+});
+
+describe('the edge function', () => {
+  it('reads only: no insert, update, upsert, delete or write RPC', () => {
+    expect(edgeIndex).not.toMatch(/\.(insert|update|upsert|delete)\(/);
+    const rpcs = [...edgeIndex.matchAll(/\.rpc\(\s*["'`]([a-z_]+)/g)].map((m) => m[1]);
+    expect(rpcs).toEqual(['bw_capacity_status']);
+  });
+
+  it('takes its token from the OWNER_STATS_TOKEN secret', () => {
+    expect(edgeIndex).toContain('Deno.env.get("OWNER_STATS_TOKEN")');
+  });
+});
