@@ -114,6 +114,27 @@ describe('EventDetail · the primary button follows the date (U2.2)', () => {
     await waitFor(() => expect(screen.queryByRole('button', { name: /MARK ALL AS PAID/ })).not.toBeNull());
   });
 
+  // Privacy: members see only their own fee, never what the band owes others.
+  it('after the gig, a member: no "Mark paid", nothing about others\' fees', async () => {
+    members.list = [
+      { userId: 'u-a', name: 'Marcus Reed', initials: 'MR', role: 'Drums', fee: 450, status: 'confirmed', paidAt: null },
+      { userId: 'u-1', name: 'Me', initials: 'ME', role: 'Bass', fee: 450, status: 'confirmed', paidAt: null },
+    ];
+    render(<EventDetail onClose={vi.fn()} isAdmin={false} currentUserId="u-1" event={gig('2020-11-28')} />);
+    await waitFor(() => expect(screen.getByRole('heading', { name: /Harbor Lights/i })).toBeTruthy());
+    expect(bar()).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Mark paid' })).toBeNull();
+    expect(document.body.textContent).not.toMatch(/to \d+ musicians?/);
+  });
+
+  it('before the gig, a member with things still missing: no "Complete: …"', async () => {
+    members.list = [{ userId: 'u-1', name: 'Me', initials: 'ME', role: 'Bass', fee: 450, status: 'pending', paidAt: null }];
+    render(<EventDetail onClose={vi.fn()} isAdmin={false} currentUserId="u-1" event={gig('2099-12-12')} />);
+    await waitFor(() => expect(screen.getByRole('heading', { name: /Harbor Lights/i })).toBeTruthy());
+    expect(bar()).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Complete:/ })).toBeNull();
+  });
+
   it('after the gig, everyone paid: no primary bar', async () => {
     members.list = [
       { userId: 'u-c', name: 'Theo Brooks', initials: 'TB', role: 'Guitar', fee: 450, status: 'confirmed', paidAt: '2026-11-29T10:00:00Z' },
