@@ -1,6 +1,5 @@
 import { test, expect, type App } from '../fixtures';
 import { openHub, openHubPage, openChatTab } from '../support/hub';
-import { isLaptop } from '../support/live';
 
 /**
  * Part U · U1.1 one primary + Options: a hub has ONE add action (the worded
@@ -52,8 +51,8 @@ test('@smoke Contracts: one Create document', async ({ app }) => {
 });
 
 test('@smoke Setlist editor: export and delete are in Options', async ({ app }) => {
-  // On main already: in the laptop pose a song row of the editor lands on the fold (follow-up).
-  test.skip(isLaptop(), 'the setlist editor has no laptop layout yet');
+  // Duo laptop: the page health check at the end also asserts no song row
+  // lies across the fold (it did before the editor's laptop layout).
   await openHub(app);
   await app.page.getByRole('button', { name: new RegExp(`^${app.t('Repertoire')}:`, 'i') }).filter({ visible: true }).first().click();
   await app.settle();

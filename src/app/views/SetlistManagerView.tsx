@@ -1388,7 +1388,10 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
               </div>
             ) : (
               <>
-                <motion.div layoutScroll className="flex-1 overflow-y-auto">
+                {/* Laptop pose (`bw-fold-form`, a form that scrolls as one): the
+                    header holds the Display and the songs scroll on the Deck
+                    under it, so no row lies across the fold. */}
+                <motion.div layoutScroll className="bw-fold-form flex-1 overflow-y-auto">
                   <ScreenHeader
                 pane
                     onBack={requestCloseSetlistEditor}
