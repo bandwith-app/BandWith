@@ -12,8 +12,10 @@
 -- 3. setlist_songs.start_cue: this gig's override, per field (a field set
 --    here wins, a null clears the song's: resolveStartCue).
 --
--- Reads and writes follow the tables' existing RLS, unchanged. No column
--- grants on songs or setlist_songs, so nothing to GRANT. The app asks for the columns
+-- Reads and writes follow the tables' existing RLS, unchanged: band members
+-- read songs and setlist songs, only admins write them. As in 172, explicit
+-- column grants keep the columns readable/writable if a table is ever moved
+-- to column grants (as events were in 081). The app asks for the columns
 -- and drops them while a database doesn't have them yet
 -- (livePackStore.fetchSetlistRows), so it can ship before or after this.
 --
@@ -46,5 +48,8 @@ END $$;
 COMMENT ON COLUMN public.songs.first_downbeat_ms IS 'Live v2: where bar 1 is in the audio file, ms (NULL = at 0).';
 COMMENT ON COLUMN public.songs.start_cue IS 'Live v2: who starts the song and how (src/lib/setlistAware.ts).';
 COMMENT ON COLUMN public.setlist_songs.start_cue IS 'Live v2: this gig''s start cue override, per field (null clears).';
+
+GRANT SELECT (first_downbeat_ms, start_cue), INSERT (first_downbeat_ms, start_cue), UPDATE (first_downbeat_ms, start_cue) ON public.songs TO authenticated;
+GRANT SELECT (start_cue), INSERT (start_cue), UPDATE (start_cue) ON public.setlist_songs TO authenticated;
 
 COMMIT;
