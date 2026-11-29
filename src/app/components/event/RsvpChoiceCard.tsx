@@ -25,7 +25,12 @@ export const RsvpChoiceCard: React.FC<{
   /** Resolves when saved; throws to keep the card as it was. */
   onChoose: (status: RsvpStatus) => Promise<void>;
   caption?: string;
-}> = ({ title, current, onChoose, caption }) => {
+  /**
+   * `bar`: the unanswered state as a compact block for the event's fixed
+   * answer bar (title on one line, no overline); the bar draws the surface.
+   */
+  variant?: 'card' | 'bar';
+}> = ({ title, current, onChoose, caption, variant = 'card' }) => {
   const t = useT();
   const [busy, setBusy] = useState<RsvpStatus | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -72,10 +77,14 @@ export const RsvpChoiceCard: React.FC<{
     );
   }
 
+  const bar = variant === 'bar';
   return (
-    <section className="dark bg-sheet text-sheet-foreground rounded-[16px] p-5 flex flex-col gap-4">
-      <span className="bw-label-sm">{t('Your RSVP')}</span>
-      <h2 className="bw-h1">{title}</h2>
+    <section
+      className={bar ? 'flex flex-col gap-2.5' : 'dark bg-sheet text-sheet-foreground rounded-[16px] p-5 flex flex-col gap-4'}
+      aria-label={bar ? t('Your RSVP') : undefined}
+    >
+      {!bar && <span className="bw-label-sm">{t('Your RSVP')}</span>}
+      <h2 className={bar ? 'bw-label-md' : 'bw-h1'}>{title}</h2>
       {selected === 'maybe' && (
         <p className="bw-body-sm text-sheet-foreground/80">{t("Your answer was Maybe. Choose GOING or CAN'T.")}</p>
       )}

@@ -1328,6 +1328,10 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     !isAdmin &&
     userResponse === 'maybe' &&
     (!!onRespond || (!!onAccept && !!onDecline));
+  // An answer still to give sits in a bar fixed to the bottom of the event
+  // (P3, 28 Nov): on a phone the card under the hero needed a scroll.
+  const rehearsalPending = showRehearsalRsvp && (userResponse === 'pending' || userResponse === 'maybe');
+  const showAnswerBar = showRsvpCard || showGigMaybeRsvp || rehearsalPending;
   const answerByDate = dayBefore(event.date);
   const answerByDays = daysUntil(answerByDate);
   const rsvpCaption =
@@ -1750,7 +1754,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                 // Overview on a wide window: two columns, like the design's board.
                 tab === 'overview' && '@min-[880px]:block @min-[880px]:columns-2 @min-[880px]:gap-6 @min-[880px]:[&>*]:break-inside-avoid @min-[880px]:[&>*]:mb-6',
               )}
-              style={{ paddingBottom: 'calc(var(--safe-bottom) + 48px)' }}
+              style={{ paddingBottom: showAnswerBar ? '24px' : 'calc(var(--safe-bottom) + 48px)' }}
             >
               {/* ─── A DATE DELETED FROM THE SERIES (Claude #297 r5 minors 5, 6) ─── */}
               {cancelledDate && (
@@ -1778,35 +1782,14 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                 </section>
               )}
 
-              {/* ─── RSVP (pending gig invite) ─── */}
-              {showRsvpCard && (
-                <section className={cn('dark bg-sheet text-sheet-foreground rounded-[16px] p-5 flex flex-col gap-4', spanAll)}>
-                  <span className="bw-label-sm">{isQuote ? t('Availability check') : t('Your RSVP')}</span>
-                  <h2 className="bw-h1">{isQuote ? t('Are you free?') : t('Are you in?')}</h2>
-                  <div className="grid grid-cols-2 gap-2">
-                    <PillButton variant="primary" size="md" onClick={handleAccept} disabled={isSubmitting}>
-                      <Check className="w-4 h-4" />
-                      {isSubmitting ? '...' : isQuote ? t("I'M FREE") : t('ACCEPT')}
-                    </PillButton>
-                    <PillButton variant="white" size="md" onClick={handleDecline} disabled={isSubmitting}>
-                      {isQuote ? t('NOT FREE') : t('DECLINE')}
-                    </PillButton>
-                  </div>
-                </section>
-              )}
-
-              {/* ─── RSVP (rehearsal, always visible) ─── */}
-              {showRehearsalRsvp && (
+              {/* ─── RSVP (rehearsal, once answered: one line with Change) ─── */}
+              {showRehearsalRsvp && !rehearsalPending && (
                 <RsvpChoiceCard
                   title={t('Are you coming?')}
                   current={userResponse}
                   onChoose={handleRespond}
                   caption={rsvpCaption}
                 />
-              )}
-
-              {showGigMaybeRsvp && (
-                <RsvpChoiceCard title={t('Are you in?')} current={userResponse} onChoose={handleRespond} />
               )}
 
               {/* ─── TIME TILES ─── */}
@@ -2703,6 +2686,40 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                 )}
               </section>
             </div>
+            {/* ─── ANSWER BAR (an answer still to give: fixed at the bottom) ─── */}
+            {showAnswerBar && (
+              <section
+                data-testid="ed-answer-bar"
+                aria-label={t('Your RSVP')}
+                className="bw-ed-answer-bar sticky bottom-0 z-10 dark bg-sheet text-sheet-foreground rounded-t-[24px] px-4 pt-3 shadow-[0_-8px_24px_rgba(0,0,0,0.18)]"
+                style={{ paddingBottom: 'calc(var(--safe-bottom) + 12px)' }}
+              >
+                <div className={cn('mx-auto w-full', tab ? 'max-w-[1120px] @min-[700px]:px-4' : 'max-w-[640px]')}>
+                  {showRsvpCard ? (
+                    <div className="flex flex-col gap-2.5">
+                      <h2 className="bw-label-md">{isQuote ? t('Are you free?') : t('Are you in?')}</h2>
+                      <div className="grid grid-cols-2 gap-2">
+                        <PillButton variant="primary" size="md" onClick={handleAccept} disabled={isSubmitting}>
+                          <Check className="w-4 h-4" />
+                          {isSubmitting ? '...' : isQuote ? t("I'M FREE") : t('ACCEPT')}
+                        </PillButton>
+                        <PillButton variant="white" size="md" onClick={handleDecline} disabled={isSubmitting}>
+                          {isQuote ? t('NOT FREE') : t('DECLINE')}
+                        </PillButton>
+                      </div>
+                    </div>
+                  ) : (
+                    <RsvpChoiceCard
+                      variant="bar"
+                      title={isRehearsal ? t('Are you coming?') : t('Are you in?')}
+                      current={userResponse}
+                      onChoose={handleRespond}
+                      caption={isRehearsal ? rsvpCaption : undefined}
+                    />
+                  )}
+                </div>
+              </section>
+            )}
           </div>
         </div>
 
