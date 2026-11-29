@@ -2,9 +2,9 @@ import type { ChannelPage } from './types';
 
 export const page: ChannelPage = {
   slug: 'stage',
-  title: 'Stage mode',
-  description: 'Stage mode puts one song on every phone. The leader moves and everyone follows, with a count-in, a visual click and the setlist ready for no signal.',
-  ogTitle: 'Stage mode · One song. Every phone.',
+  title: 'Live',
+  description: 'Live puts one song on every phone. The leader moves and everyone follows, with a count-in, a visual click and the setlist ready for no signal.',
+  ogTitle: 'Live · One song. Every phone.',
   hero: {
     heading: { lines: ['One song.', 'Every phone.'], em: 'phone.' },
     lead: 'On gig day the whole band opens the same black, glanceable screen: run of show, setlist, chords or lyrics. The leader moves to the next song and every phone follows.',
@@ -16,7 +16,7 @@ export const page: ChannelPage = {
     ],
     shot: 'music-stage',
     region: [0, 0.52],
-    alt: 'Stage mode on a phone: Rooftop Session at Terrazza Aurora, run of show and a setlist of 10 songs, live',
+    alt: 'Live on a phone: Rooftop Session at Terrazza Aurora, run of show and a setlist of 10 songs, live',
   },
   flow: {
     heading: { lines: ['Four moments', 'on stage.'] },
@@ -34,9 +34,9 @@ export const page: ChannelPage = {
   },
   roles: {
     heading: { lines: ['Admins lead.', 'Members play.'] },
-    lead: 'Stage mode is for the band’s own gigs, and as Live mode for its rehearsals. Deputies get the gig’s times and their part, not the band’s setlists.',
+    lead: 'Live is for the band’s own gigs and rehearsals. Deputies get the gig’s times and their part, not the band’s setlists.',
     rows: [
-      { what: 'Opens Stage mode on a gig, Live mode on a rehearsal', admin: 'As leader', member: 'As follower', deputy: false },
+      { what: 'Opens Live on a gig or a rehearsal', admin: 'As leader', member: 'As follower', deputy: false },
       { what: 'Moves the current song for everyone', admin: true, member: false, deputy: false },
       { what: 'Reorders the set live, strikes songs off tonight', admin: true, member: false, deputy: false },
       { what: 'Starts the click', admin: 'On every phone', member: 'On their own phone', deputy: false },
@@ -92,15 +92,15 @@ export const page: ChannelPage = {
         label: 'Running the set',
         items: [
           { title: 'Strike a song tonight', line: 'Tap − on a row. Prev and Next jump over it on every phone; the gig’s setlist keeps it.' },
-          { title: 'The screen stays awake', line: 'For as long as Stage mode is open. Keep the leader’s phone unlocked.' },
+          { title: 'The screen stays awake', line: 'For as long as Live is open. Keep the leader’s phone unlocked.' },
           { title: 'A secret key per gig', line: 'Only the band’s active members get it, and only their phones find the leader over Bluetooth.' },
-          { title: 'Rehearsals too', line: 'On a rehearsal it’s Live mode: the focus songs, chords, the click, plus the timer and notes.' },
+          { title: 'Rehearsals too', line: 'On a rehearsal Live has the focus songs, chords and the click, plus the timer and notes.' },
         ],
       },
     ],
   },
   learn: [
-    { id: 'stage-mode', title: 'Stage mode', line: 'What’s on the screen, and how to open it.' },
+    { id: 'stage-mode', title: 'Live', line: 'What’s on the screen, and how to open it.' },
     { id: 'lead-stage-mode', title: 'Lead the band', line: 'Move the song, reorder live, strike songs off.' },
     { id: 'follow-in-stage-mode', title: 'Follow the leader', line: 'Let the admin turn your songs, or step alone.' },
     { id: 'stage-click', title: 'Use the click', line: 'A visual metronome in time across the band.' },

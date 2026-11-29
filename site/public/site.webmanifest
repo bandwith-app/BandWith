@@ -1,7 +1,7 @@
 {
   "name": "BandWith",
   "short_name": "BandWith",
-  "description": "The band-management app for working bands: gigs, rehearsals, quotes, setlists, fees and Stage mode.",
+  "description": "The band-management app for working bands: gigs, rehearsals, quotes, setlists, fees and Live on stage.",
   "start_url": "/",
   "display": "browser",
   "background_color": "#050505",
