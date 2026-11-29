@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { motion } from 'motion/react';
 import { EyeOff } from '@/app/components/icons';
+import { NewBadge, useOptionalNewBadge } from '@/app/components/onboarding/NewBadge';
 import { Metric, SectionHeader, ActionTile, UpcomingRow, eventKindOf, BwSheet } from '@/app/components/bw';
 import { cn } from '@/app/components/ui/utils';
 import { HomeSkeleton } from '@/app/components/ui/HomeSkeleton';
@@ -459,6 +460,8 @@ export const HomeView: React.FC<HomeViewProps> = ({
   // Home once every note of that song is practised.
   // Live v2 Q4: songs I hid from Home wait on the To practise page (See all).
   const practiseAll = useMemo(() => toPractise(bandNotes.notes, currentUserId), [bandNotes.notes, currentUserId]);
+  // What's new (Part N): "New" on the way to the To practise page until it is opened.
+  const practiseBadge = useOptionalNewBadge('to-practise');
   const practiseGroups = useMemo(() => splitHidden(practiseAll, bandNotes.hidden).home, [practiseAll, bandNotes.hidden]);
   // Possible gigs still at quote stage (178): members keep the date free.
   const [dateHolds] = useMyDateHolds(!isSolo);
@@ -900,10 +903,11 @@ export const HomeView: React.FC<HomeViewProps> = ({
               type="button"
               onClick={() => openToPractise('home', contextBand.id)}
               aria-label={`${t('See all')}: ${t('To practise')}`}
-              className="self-start -mt-6 min-h-11 px-1 bw-label-sm text-muted-foreground underline-offset-4 hover:underline"
+              className="self-start -mt-6 min-h-11 px-1 inline-flex items-center gap-2 bw-label-sm text-muted-foreground underline-offset-4 hover:underline"
               data-testid="to-practise-see-all"
             >
               {t('To practise')} · {t('See all')}
+              {practiseBadge.shown && <NewBadge />}
             </button>
           )}
           {!twoCol && nextUpSection}
