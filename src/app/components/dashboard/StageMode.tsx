@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { StageSetEnd, StageUpNext, type CrewMember } from './StageSetlist';
-import { StageV2Rail, StageV2TitleRow, StageV2TopDeck, useLiveLayout } from './StageV2Wide';
+import { StageV2LaptopDeck, StageV2Rail, StageV2TitleRow, StageV2TopDeck, useLiveLayout } from './StageV2Wide';
 import { lyricColumns } from '@/lib/liveLayout';
 import { CloseWhenPicking, V2LeaderTools, StageV2Options, StageV2Strip, StageV2Transport, useBigChords, type V2View } from './StageV2';
 import { transportState } from '@/lib/liveTransport';
@@ -22,7 +22,7 @@ import { RailCover, useRailTone } from '@/lib/railActions';
 import { setStatusBarTone } from '@/lib/systemBars';
 import { useRailLayout } from '@/lib/deviceRegions';
 import { exitBrowserFullScreen, requestBrowserFullScreen, setStageSongOnly, useBrowserFullScreenExit, useStageBarHidden, useStageFullScreen, useStageSongOnly } from '@/lib/stageChrome';
-import { useLaptopPose } from '@/app/components/duo/FoldSplit';
+import { FoldSplit, useLaptopPose } from '@/app/components/duo/FoldSplit';
 import { StageSongOnly } from './StageSongOnly';
 import { VoiceAssignmentScope } from '@/app/components/songs/WhoSingsWhat';
 import '@/styles/stage.css';
@@ -662,6 +662,31 @@ export const StageMode: React.FC<StageModeProps> = ({
     if (!showSide) return;
     sideRef.current?.querySelector('[aria-current="true"]')?.scrollIntoView?.({ block: 'nearest' });
   }, [current, showSide]);
+
+  // Live v2: A's labelled transport (the strip, the rail and the Laptop deck).
+  const renderV2Transport = (p: { onOptions?: () => void; style?: React.CSSProperties; className?: string }) =>
+    live ? (
+      <StageV2Transport
+        state={transport}
+        canPrev={current > 0}
+        canNext={current < songs.length - 1}
+        onPrev={() => live.go(-1)}
+        onNext={() => live.go(1)}
+        onPlay={countUi.start}
+        onStop={() => {
+          if (countUi.counting) countUi.stop();
+          follow.stop();
+        }}
+        onFollow={() => live.setFollowing(true)}
+        onStayOwn={() => (live.stayHere ? live.stayHere() : live.setFollowing(false))}
+        playHint={currentSong?.bpm ? t('Count-in · {bpm} BPM', { bpm: currentSong.bpm }) : undefined}
+        hint={trackOn ? t('Track + band') : undefined}
+        onOptions={p.onOptions}
+        style={p.style}
+        accent={accentColor}
+        className={p.className}
+      />
+    ) : null;
 
   return (
     <motion.div
@@ -1378,26 +1403,11 @@ export const StageMode: React.FC<StageModeProps> = ({
         )}
         {/* Live v2, a song open: A's labelled transport (Prev · state · Next). */}
         {v2Song && live && (
-          <StageV2Transport
-            state={transport}
-            canPrev={current > 0}
-            canNext={current < songs.length - 1}
-            onPrev={() => live.go(-1)}
-            onNext={() => live.go(1)}
-            onPlay={countUi.start}
-            onStop={() => {
-              if (countUi.counting) countUi.stop();
-              follow.stop();
-            }}
-            onFollow={() => live.setFollowing(true)}
-            onStayOwn={() => (live.stayHere ? live.stayHere() : live.setFollowing(false))}
-            playHint={currentSong?.bpm ? t('Count-in · {bpm} BPM', { bpm: currentSong.bpm }) : undefined}
-            hint={trackOn ? t('Track + band') : undefined}
-            onOptions={v2Wide ? () => setOptionsOpen(true) : undefined}
-            style={v2Layout === 'rail' ? { gridColumn: 2, gridRow: 3 } : undefined}
-            accent={accentColor}
-            className="[@media(max-height:520px)_and_(min-width:600px)]:col-start-1 [@media(max-height:520px)_and_(min-width:600px)]:row-start-3 [@media(max-height:520px)_and_(min-width:600px)]:self-end"
-          />
+          renderV2Transport({
+            onOptions: v2Wide ? () => setOptionsOpen(true) : undefined,
+            style: v2Layout === 'rail' ? { gridColumn: 2, gridRow: 3 } : undefined,
+            className: '[@media(max-height:520px)_and_(min-width:600px)]:col-start-1 [@media(max-height:520px)_and_(min-width:600px)]:row-start-3 [@media(max-height:520px)_and_(min-width:600px)]:self-end',
+          })
         )}
         {/* Song steps: the leader's reach the whole band. */}
         {live && songs.length > 0 && !v2Song && (
@@ -1486,6 +1496,39 @@ export const StageMode: React.FC<StageModeProps> = ({
           }
         />
         </VoiceAssignmentScope>
+      )}
+      {/* Live v2, Duo in Laptop pose (part D): the song on the upright half, B's deck on the flat half. */}
+      {v2Song && laptop && live && (
+        <FoldSplit
+          variant="stage"
+          displayLabel={t('Song')}
+          deckLabel={t('Controls')}
+          display={
+            <div className="bw-fold-pad flex flex-col gap-3 px-4 pt-3 pb-6 text-white">
+              <StageV2TitleRow songs={songs} index={Math.max(0, current)} mode={live.followMode} leader={!!live.isLeader} onStay={live.stayHere} accent={accentColor} offline={v2Offline} />
+              <TransposeProvider semitones={semitones} songKey={lyricsKey}>
+                <FollowArea follow={follow} accent={accentColor}>
+                  <div data-v2-laptop-song>
+                    <SongBody
+                      song={lyricsContent}
+                      view={songView}
+                      size={lyricsSize.size}
+                      muted="text-white/60"
+                      line="border-white/25"
+                      className="w-full flex flex-col gap-6 pt-1 text-white"
+                      chartClassName="w-full flex flex-col gap-5 pt-1 text-white"
+                    />
+                  </div>
+                </FollowArea>
+              </TransposeProvider>
+            </div>
+          }
+          deck={
+            <StageV2LaptopDeck songs={songs} index={Math.max(0, current)} skipped={live.skipped} follow={follow} me={v2Me} crew={crew} accent={accentColor} chordSource={chordSource}>
+              {renderV2Transport({ onOptions: () => setOptionsOpen(true) })}
+            </StageV2LaptopDeck>
+          }
+        />
       )}
       {live?.countIn?.state?.on && (
         <StageCountInOverlay

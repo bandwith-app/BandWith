@@ -426,3 +426,39 @@ export const StageV2TopDeck: React.FC<{
     </section>
   );
 };
+
+/**
+ * Duo in Laptop pose (plan part D: B's deck on the flat half): NOW / NEXT, where
+ * we are, the section map, the next song's cue, then the transport (children).
+ * The song itself is on the upright half.
+ */
+export const StageV2LaptopDeck: React.FC<{
+  songs: WideSong[];
+  index: number;
+  skipped?: ReadonlySet<string>;
+  follow: FollowTempo;
+  me?: CrewMember;
+  crew?: CrewMember[];
+  accent: string;
+  chordSource?: ChordSource;
+  children?: React.ReactNode;
+}> = ({ songs, index, skipped, follow, me, crew, accent, chordSource = null, children }) => {
+  const t = useT();
+  const where = useWhere(follow, t);
+  return (
+    <div data-v2-laptop-deck className="flex flex-col gap-3 px-4 py-3 min-h-full text-white">
+      <div className="flex items-end justify-between gap-4">
+        <NowNextChord follow={follow} accent={accent} size="lg" source={chordSource} />
+        {where && (
+          <p className="bw-label-xs text-right shrink-0" style={MONO}>
+            <span className="block">{where.here}</span>
+            <span className="block text-white/60">{where.then}</span>
+          </p>
+        )}
+      </div>
+      <SectionMap follow={follow} accent={accent} />
+      <NextSongCue songs={songs} index={index} skipped={skipped} me={me} crew={crew} accent={accent} />
+      <div className="mt-auto">{children}</div>
+    </div>
+  );
+};
