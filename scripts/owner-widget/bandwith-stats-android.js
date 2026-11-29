@@ -53,13 +53,16 @@ function widgetText(s, now) {
   var time = ('0' + now.getHours()).slice(-2) + ':' + ('0' + now.getMinutes()).slice(-2);
   var dSu = delta(su.today, su.yesterday_by_now);
   var dB = delta(b.today, b.yesterday_by_now);
+  var act = s.activation_48h || {};
+  var risk = s.at_risk || {};
   return [
     dot(lim.level) + ' BandWith · ' + time,
-    fmt(su.today) + ' iscritti' + (dSu ? ' ' + dSu : '') + ' · ' + fmt(b.today) + ' band' + (dB ? ' ' + dB : ''),
+    fmt(su.today) + ' iscritti' + (dSu ? ' ' + dSu : '') + (su.record_today ? ' ★' : '') + ' · ' + fmt(b.today) + ' band' + (dB ? ' ' + dB : ''),
     '7g ' + fmt(su.d7) + ' · ' + fmt(b.d7) + ' band · 30g ' + fmt(su.d30) + ' · ' + fmt(b.d30),
     blocks(su.series14),
-    'attive ' + fmt(s.active_bands_7d) + ' · beta ' + fmt(beta.taken) + '/' + fmt(beta.cap) + ' · attesa ' + fmt(beta.waitlist),
-    'Live ' + fmt(live.total) + ' · email ' + ratio(lim.email_24h, 100) + ' · MAU ' + ratio(lim.mau_30d, 85),
+    'attivati ' + fmt(act.activated) + '/' + fmt(act.signups) + ' · a rischio ' + fmt(risk.count) + ' · attive ' + fmt(s.active_bands_7d),
+    'beta ' + fmt(beta.taken) + '/' + fmt(beta.cap) + ' · attesa ' + fmt(beta.waitlist) + ' · Live ' + fmt(live.total),
+    'email ' + ratio(lim.email_24h, 100) + ' · MAU ' + ratio(lim.mau_30d, 85),
   ].join('\n');
 }
 

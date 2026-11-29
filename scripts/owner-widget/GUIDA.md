@@ -1,6 +1,6 @@
 # Contatore BandWith sulla home del telefono
 
-Un widget privato, solo per te, nel look **Ink** (fondo nero, dettagli lime): iscritti e band nuove di oggi (con ▲/▼ rispetto a ieri alla stessa ora), gli ultimi 7 e 30 giorni, una sparkline di 14 giorni, le band attive, i posti della beta (x/300) con la lista d'attesa, i momenti Live della settimana e un pallino per i limiti dei piani gratuiti (🟢 ok · 🟠 dal 70% · 🔴 dal 90%).
+Un widget privato, solo per te, nel look **Ink** (fondo nero, dettagli lime): iscritti e band nuove di oggi (con ▲/▼ rispetto a ieri alla stessa ora e ★ nei giorni record), gli ultimi 7 e 30 giorni, una sparkline di 14 giorni, gli iscritti attivati in 48 ore, le band a rischio, le band attive, i Live della settimana, i posti della beta (x/300) e un pallino per i limiti dei piani gratuiti (🟢 ok · 🟠 dal 70% · 🔴 dal 90%). Tocca il widget per il dettaglio completo.
 
 Le band e gli account di test (GB Admin Band, Velvet Static, Gli Sprucidi e i loro membri che non suonano in una band vera) non vengono mai contati. Mirage Music conta.
 
@@ -91,11 +91,15 @@ I nomi dei menu possono cambiare un po' tra versioni di Android e dell'app: cerc
 | **iscritti oggi** / **band** | Account e band nuovi di oggi (giorno di New York). ▲/▼ = differenza con ieri alla stessa ora. Un'iscrizione via email mai confermata smette di contare dopo 2 giorni, come per i posti beta. |
 | **7g / 30g** | Ultimi 7 e 30 giorni, oggi compreso. |
 | **sparkline** | Iscritti per giorno, ultimi 14 giorni; l'ultimo punto è oggi. |
+| **★** | Record: oggi ci sono più iscritti che in qualunque giorno precedente. Nel dettaglio: il giorno migliore finora. |
+| **attivati x/y** | Degli iscritti degli ultimi 7 giorni (y), quanti (x) entro 48 ore dall'iscrizione erano in una band vera che aveva già almeno un evento (concerto o prova). Chi entra in una band che ha già eventi conta subito; chi crea una band conta quando aggiunge il primo evento entro le 48 ore. |
+| **a rischio** | Band vere con più di 14 giorni di vita e nessuna attività negli ultimi 14 giorni (eventi, prove Live, chat, scalette). Nel dettaglio trovi i **nomi** delle band (solo i nomi delle band, mai persone o email). |
 | **attive** | Band con attività vera negli ultimi 7 giorni: eventi creati o modificati, messaggi in chat, scalette modificate, prove in modalità Live. |
 | **beta x/300 · attesa** | Posti beta occupati (lo stesso numero del contatore sul sito) e persone in lista d'attesa non ancora invitate. |
 | **Live** | Da lunedì: prove fatte in modalità Live + concerti della settimana con il pacchetto Live scaricato sui telefoni. |
 | **email** | Email inviate da Resend nelle ultime 24 ore, su 100 al giorno del piano gratuito. "–" se la chiave Resend non può leggere l'elenco. |
 | **MAU** | Stima degli utenti attivi negli ultimi 30 giorni (accesso, app aperta, messaggi), su circa 85: oltre quella soglia il traffico gratuito di Supabase finisce. |
+| **solo nel dettaglio** | Lingue e piattaforme degli iscritti degli ultimi 7 giorni (lingua del profilo; piattaforma dall'ultimo telefono registrato per le notifiche, "unknown" se non c'è, per esempio chi usa solo il web), inviti alle band ancora in attesa, lista d'attesa beta, email 24 h. |
 | **pallino** | Il peggiore dei due limiti: 🟢 sotto il 70%, 🟠 dal 70%, 🔴 dal 90%, ⚪ dato non disponibile o telefono offline. |
 
 ## Se qualcosa non va

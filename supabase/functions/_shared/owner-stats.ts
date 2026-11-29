@@ -128,6 +128,7 @@ export interface Account {
 export interface Membership {
   band_id: string;
   user_id: string;
+  joined_at?: string | null;
 }
 
 /**
@@ -156,7 +157,7 @@ export interface OwnerStatsInput {
   /** Every account (auth admin list). */
   accounts: Account[];
   /** Every band. */
-  bands: { id: string; name: string | null; created_at: string }[];
+  bands: { id: string; name: string | null; created_at: string; created_by?: string | null }[];
   /** Every band membership row. */
   memberships: Membership[];
   exemptUserIds: string[];
@@ -176,6 +177,14 @@ export interface OwnerStatsInput {
   emails24h: number | null;
   /** Sources that could not be read (named in the answer, never their error). */
   errors: string[];
+  /** When each event of the 7-day sign-ups' bands was created (activation). */
+  bandEvents: { band_id: string; created_at: string }[];
+  /** profiles.preferred_language of the 7-day sign-ups. */
+  languages: { id: string; preferred_language: string | null }[];
+  /** Push tokens: the platform a person's app runs on. */
+  devices: { user_id: string; platform: string | null; updated_at: string }[];
+  /** Band invitations still pending (status 'pending'). */
+  invites: { band_id: string; email: string | null; expires_at: string | null }[];
 }
 
 export interface OwnerStats {
@@ -183,9 +192,17 @@ export interface OwnerStats {
   generated_at: string;
   tz: string;
   today: string;
-  signups: Counts;
+  signups: SignupCounts;
   bands: Counts;
   active_bands_7d: number;
+  /** Sign-ups of the last 7 days in a real band with a first event within 48 h. */
+  activation_48h: { activated: number; signups: number };
+  /** Real bands older than 14 days with no activity for 14 days: the count, and their names (bands only, never people). */
+  at_risk: { count: number | null; names: string[] };
+  /** The last 7 days' sign-ups by language and by platform. */
+  sources_7d: { languages: Record<string, number>; platforms: Record<string, number> };
+  /** Live invitations of real bands not answered yet. */
+  invites_pending: number | null;
   beta: { taken: number | null; cap: number | null; state: string | null; waitlist: number | null };
   live_week: { total: number; rehearsals: number; gigs: number; since: string };
   limits: {
@@ -206,6 +223,13 @@ interface Counts {
   d30: number;
   /** One count per New York day, oldest first, today last. */
   series14: number[];
+}
+
+interface SignupCounts extends Counts {
+  /** Today beats every earlier day. */
+  record_today: boolean;
+  /** The best day before today. */
+  best_day: { day: string; count: number } | null;
 }
 
 const ms = (iso: string | null | undefined) => (iso ? Date.parse(iso) : NaN);
@@ -265,9 +289,72 @@ export function computeOwnerStats(input: OwnerStatsInput, now: Date): OwnerStats
 
   const newBands = input.bands.filter((b) => realBand(b.id)).map((b) => ms(b.created_at));
 
+  // Record: today's sign-ups against every earlier New York day.
+  const perDay = new Map<string, number>();
+  for (const t of signups) if (Number.isFinite(t) && t <= now.getTime()) perDay.set(nyDay(new Date(t)), (perDay.get(nyDay(new Date(t))) ?? 0) + 1);
+  let best: { day: string; count: number } | null = null;
+  for (const [day, count] of perDay) {
+    if (day < today && (!best || count > best.count || (count === best.count && day > best.day))) best = { day, count };
+  }
+  const todayCount = perDay.get(today) ?? 0;
+
+  // Activation: the last 7 days' sign-ups, in a real band within 48 h, that
+  // band having an event (gig or rehearsal) created within those 48 h too.
+  const signupAccounts = input.accounts
+    .filter((a) => realAccount(a.id))
+    .filter((a) => !!a.email_confirmed_at || now.getTime() - ms(a.created_at) <= TWO_DAYS)
+    .filter((a) => ms(a.created_at) >= d7Start && ms(a.created_at) <= now.getTime());
+  const firstEvent = new Map<string, number>();
+  for (const e of input.bandEvents) {
+    const t = ms(e.created_at);
+    if (Number.isFinite(t) && t < (firstEvent.get(e.band_id) ?? Infinity)) firstEvent.set(e.band_id, t);
+  }
+  const H48 = 48 * 3_600_000;
+  const activated = signupAccounts.filter((a) => {
+    const until = ms(a.created_at) + H48;
+    return input.memberships.some(
+      (m) => m.user_id === a.id && realBand(m.band_id) && ms(m.joined_at) <= until && (firstEvent.get(m.band_id) ?? Infinity) <= until,
+    );
+  }).length;
+
+  // Where they come from: language (profile) and platform (latest push token).
+  const languageOf = new Map(input.languages.map((l) => [l.id, (l.preferred_language ?? "").trim().toLowerCase()]));
+  const platformOf = new Map<string, { platform: string; at: number }>();
+  for (const d of input.devices) {
+    const at = ms(d.updated_at);
+    const prev = platformOf.get(d.user_id);
+    if (d.platform && (!prev || at > prev.at)) platformOf.set(d.user_id, { platform: d.platform.toLowerCase(), at });
+  }
+  const languages: Record<string, number> = {};
+  const platforms: Record<string, number> = {};
+  for (const a of signupAccounts) {
+    const lang = languageOf.get(a.id) || "unknown";
+    languages[lang] = (languages[lang] ?? 0) + 1;
+    const platform = platformOf.get(a.id)?.platform || "unknown";
+    platforms[platform] = (platforms[platform] ?? 0) + 1;
+  }
+
+  // Pending invitations: live, real bands, real addresses.
+  const invitesPending = input.errors.includes("invites")
+    ? null
+    : input.invites.filter(
+        (i) => realBand(i.band_id) && !isTestEmail(i.email) && (!i.expires_at || ms(i.expires_at) > now.getTime()),
+      ).length;
+
   const active = new Set<string>();
   for (const a of input.activity) if (realBand(a.band_id) && ms(a.at) >= d7Start) active.add(a.band_id!);
   for (const r of input.rehearsalSessions) if (realBand(r.band_id) && ms(r.started_at) >= d7Start) active.add(r.band_id);
+
+  // At risk: real bands at least 14 days old, nothing in the last 14 days.
+  const d14Start = nyMidnight(shiftDay(today, -13)).getTime();
+  const recent = new Set<string>();
+  for (const a of input.activity) if (a.band_id && ms(a.at) >= d14Start) recent.add(a.band_id);
+  for (const r of input.rehearsalSessions) if (ms(r.started_at) >= d14Start) recent.add(r.band_id);
+  const activitySourcesOk = !["events", "chat", "setlists", "live", "bands"].some((e) => input.errors.includes(e));
+  const atRisk = input.bands
+    .filter((b) => realBand(b.id) && ms(b.created_at) < d14Start && !recent.has(b.id))
+    .map((b) => (b.name ?? "").trim() || "—")
+    .sort((a, b) => a.localeCompare(b));
 
   // MAU proxy: real people seen in 30 days (sign-in, or their own activity).
   const seen = new Set<string>();
@@ -301,9 +388,17 @@ export function computeOwnerStats(input: OwnerStatsInput, now: Date): OwnerStats
     generated_at: now.toISOString(),
     tz: OWNER_STATS_TZ,
     today,
-    signups: counts(signups, now, today),
+    signups: {
+      ...counts(signups, now, today),
+      record_today: !!best && todayCount > best.count,
+      best_day: best,
+    },
     bands: counts(newBands, now, today),
     active_bands_7d: active.size,
+    activation_48h: { activated, signups: signupAccounts.length },
+    at_risk: activitySourcesOk ? { count: atRisk.length, names: atRisk.slice(0, 30) } : { count: null, names: [] },
+    sources_7d: { languages, platforms },
+    invites_pending: invitesPending,
     beta: {
       taken: input.capacity?.taken ?? null,
       cap: input.capacity?.cap ?? null,

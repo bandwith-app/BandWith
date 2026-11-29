@@ -104,6 +104,23 @@ function detailLines(s) {
     '  email 24 h ' + ratio(lim.email_24h) + ' · ' + ((lim.email_24h && lim.email_24h.level) || 'unknown'),
     '  MAU 30 giorni ' + ratio(lim.mau_30d) + ' · ' + ((lim.mau_30d && lim.mau_30d.level) || 'unknown'),
   ];
+  const act = s.activation_48h || {};
+  const risk = s.at_risk || {};
+  const src = s.sources_7d || {};
+  const tally = (o) => {
+    const keys = Object.keys(o || {}).sort((a, b) => o[b] - o[a] || a.localeCompare(b));
+    return keys.length ? keys.map((k) => k + ' ' + o[k]).join(' · ') : '–';
+  };
+  lines.push('Attivati in 48 h (iscritti 7 giorni): ' + fmt(act.activated) + '/' + fmt(act.signups));
+  lines.push('Band a rischio (14 giorni ferme): ' + fmt(risk.count));
+  if (risk.names && risk.names.length) lines.push('  ' + risk.names.join(', '));
+  lines.push('Lingue 7 giorni: ' + tally(src.languages));
+  lines.push('Piattaforme 7 giorni: ' + tally(src.platforms));
+  lines.push(
+    (su.record_today ? '★ record: oggi ' + fmt(su.today) + '. ' : '') +
+      'Giorno migliore: ' + (su.best_day ? fmt(su.best_day.count) + ' (' + su.best_day.day + ')' : '–'),
+  );
+  lines.push('Inviti in attesa: ' + fmt(s.invites_pending));
   if (s.excluded) lines.push('Esclusi (test): ' + fmt(s.excluded.bands) + ' band, ' + fmt(s.excluded.accounts) + ' account');
   if (s.errors && s.errors.length) lines.push('Fonti non lette: ' + s.errors.join(', '));
   return lines;
@@ -245,11 +262,11 @@ function header(stack, title, right) {
   h.addSpacer(6);
   addText(h, title, 'bold', 11.5);
   h.addSpacer();
+  if (right.text) addText(h, right.text, 'mono', 9, col(T.muted), T.mutedOpacity);
+  if (right.text && right.dot) h.addSpacer(5);
   if (right.dot) {
     const d = h.addImage(dotImage(right.dot));
     d.imageSize = new Size(9, 9);
-  } else if (right.text) {
-    addText(h, right.text, 'mono', 9, col(T.muted), T.mutedOpacity);
   }
   return h;
 }
@@ -266,7 +283,7 @@ function today(stack, s, small, stale) {
   const lim = s.limits || {};
   const dot = stale ? LEVEL_HEX.unknown : levelHex(lim.level);
   if (THEME === 'ink') {
-    header(stack, stale ? 'offline' : 'oggi', small ? { dot } : { text: hhmm(s.generated_at) });
+    header(stack, stale ? 'offline' : 'oggi', small ? { dot } : { text: hhmm(s.generated_at), dot });
     stack.addSpacer(8);
     const pair = stack.addStack();
     pair.layoutHorizontally();
@@ -281,17 +298,22 @@ function today(stack, s, small, stale) {
       addText(n, fmt(c.today), 'bold', 30);
       n.addSpacer(3);
       deltaText(n, delta(c.today, c.yesterday_by_now), 10.5);
+      if (c.record_today) {
+        n.addSpacer(3);
+        addText(n, '★', 'bold', 12, col(T.accent));
+      }
       if (!i) pair.addSpacer();
     }
     stack.addSpacer(5);
     addText(stack, '7g ' + fmt(su.d7) + ' · ' + fmt(b.d7) + (small ? ' · attive ' + fmt(s.active_bands_7d) : '   30g ' + fmt(su.d30) + ' · ' + fmt(b.d30)), 'mono', 10, col('#bdbdbd'));
   } else {
-    header(stack, 'BandWith', small ? { dot } : { text: stale ? 'offline' : hhmm(s.generated_at) });
+    header(stack, 'BandWith', small ? { dot } : { text: stale ? 'offline' : hhmm(s.generated_at), dot });
     stack.addSpacer(6);
     const row = stack.addStack();
     row.layoutHorizontally();
     row.centerAlignContent();
     addText(row, '+' + fmt(su.today), 'heavy', 38);
+    if (su.record_today) addText(row, '★', 'heavy', 16, col(T.accent));
     row.addSpacer(8);
     const side = row.addStack();
     side.layoutVertically();
@@ -366,12 +388,18 @@ function right(stack, s) {
   const mau = lim.mau_30d || {};
   const live = s.live_week || {};
   if (THEME === 'ink') {
+    // Full detail on tap; here the six that matter most. The limit cell
+    // shows whichever of email / MAU is closer to its limit.
+    const act = s.activation_48h || {};
+    const risk = s.at_risk || {};
+    const r = (x, l) => (typeof x.used === 'number' ? x.used / (x.limit || l) : -1);
+    const worst = r(mau, 85) >= r(em, 100) ? ['MAU', mau, 85] : ['email 24h', em, 100];
     const rows = [
+      [['attivati', fmt(act.activated), '/' + fmt(act.signups)], ['a rischio', fmt(risk.count)]],
       [['attive 7g', fmt(s.active_bands_7d)], ['Live sett.', fmt(live.total)]],
-      [['beta', fmt(beta.taken), '/' + fmt(beta.cap), { ratio: (beta.taken || 0) / (beta.cap || 300), hex: T.accent }], ['attesa', fmt(beta.waitlist)]],
       [
-        ['email 24h', fmt(em.used), '/' + fmt(em.limit), { ratio: (em.used || 0) / (em.limit || 100), hex: levelHex(em.level) }],
-        ['MAU', fmt(mau.used), '/' + fmt(mau.limit), { ratio: (mau.used || 0) / (mau.limit || 85), hex: levelHex(mau.level) }],
+        ['beta', fmt(beta.taken), '/' + fmt(beta.cap), { ratio: (beta.taken || 0) / (beta.cap || 300), hex: T.accent }],
+        [worst[0], fmt(worst[1].used), '/' + fmt(worst[1].limit), { ratio: Math.max(0, r(worst[1], worst[2])), hex: levelHex(worst[1].level) }],
       ],
     ];
     rows.forEach((r, i) => {
@@ -385,11 +413,12 @@ function right(stack, s) {
     });
     return;
   }
-  chip(stack, 'band attive 7g', fmt(s.active_bands_7d));
+  const act = s.activation_48h || {};
+  chip(stack, 'attivati 48h', fmt(act.activated), '/' + fmt(act.signups));
   stack.addSpacer(5);
-  chip(stack, 'beta', fmt(beta.taken), '/' + fmt(beta.cap) + ' · att. ' + fmt(beta.waitlist));
+  chip(stack, 'a rischio', fmt((s.at_risk || {}).count));
   stack.addSpacer(5);
-  chip(stack, 'Live settimana', fmt(live.total));
+  chip(stack, 'beta', fmt(beta.taken), '/' + fmt(beta.cap) + ' · Live ' + fmt(live.total));
   stack.addSpacer();
   const l = stack.addStack();
   l.layoutHorizontally();

@@ -133,12 +133,13 @@ async function load(now: Date): Promise<OwnerStatsInput> {
 
   const [accounts, bands, memberships, exempt] = await Promise.all([
     read("accounts", [], () => listAccounts(admin)),
-    read("bands", [], () => all<{ id: string; name: string | null; created_at: string }>((f, t) => admin.from("bands").select("id,name,created_at").range(f, t))),
-    read("members", [], () => all<{ band_id: string; user_id: string }>((f, t) => admin.from("band_members").select("band_id,user_id").range(f, t))),
+    read("bands", [], () => all<OwnerStatsInput["bands"][number]>((f, t) => admin.from("bands").select("id,name,created_at,created_by").range(f, t))),
+    read("members", [], () => all<OwnerStatsInput["memberships"][number]>((f, t) => admin.from("band_members").select("band_id,user_id,joined_at").range(f, t))),
     read("exempt", [], () => all<{ user_id: string }>((f, t) => admin.from("beta_capacity_exempt").select("user_id").range(f, t))),
   ]);
 
   const activity: OwnerStatsInput["activity"] = [];
+  const devices: OwnerStatsInput["devices"] = [];
   await Promise.all([
     // Events created or edited (gigs, rehearsals, personal gigs have no band).
     read("events", null, async () => {
@@ -177,9 +178,12 @@ async function load(now: Date): Promise<OwnerStatsInput> {
     }),
     // The app registering its push token (each launch): people only.
     read("devices", null, async () => {
-      const rows = await all<{ user_id: string; updated_at: string }>((f, t) =>
-        admin.from("push_tokens").select("user_id,updated_at").gte("updated_at", since30).range(f, t));
-      for (const p of rows) activity.push({ user_id: p.user_id, at: p.updated_at });
+      const rows = await all<{ user_id: string; platform: string | null; updated_at: string }>((f, t) =>
+        admin.from("push_tokens").select("user_id,platform,updated_at").gte("updated_at", since30).range(f, t));
+      for (const p of rows) {
+        activity.push({ user_id: p.user_id, at: p.updated_at });
+        devices.push(p);
+      }
       return null;
     }),
   ]);
@@ -192,6 +196,34 @@ async function load(now: Date): Promise<OwnerStatsInput> {
         .gte("event_date", weekStart).lte("event_date", today).not("band_id", "is", null).range(f, t))),
   ]);
   for (const r of rehearsalSessions) activity.push({ band_id: r.band_id, user_id: r.started_by, at: r.started_at });
+
+  // The last 7 days' sign-ups (a few): their bands' events and their language.
+  const since7 = nyMidnight(shiftDay(today, -6)).getTime();
+  const newIds = accounts.filter((a) => Date.parse(a.created_at) >= since7).map((a) => a.id);
+  const newIdSet = new Set(newIds);
+  const newBandIds = [...new Set(memberships.filter((m) => newIdSet.has(m.user_id)).map((m) => m.band_id))];
+  const chunks = <T>(xs: T[]) => Array.from({ length: Math.ceil(xs.length / 100) }, (_, i) => xs.slice(i * 100, i * 100 + 100));
+  const [bandEvents, languages, invites] = await Promise.all([
+    read("activation", [] as OwnerStatsInput["bandEvents"], async () => {
+      const out: OwnerStatsInput["bandEvents"] = [];
+      for (const ids of chunks(newBandIds)) {
+        out.push(...await all<{ band_id: string; created_at: string }>((f, t) =>
+          admin.from("events").select("band_id,created_at").in("band_id", ids).order("created_at").range(f, t)));
+      }
+      return out;
+    }),
+    read("profiles", [] as OwnerStatsInput["languages"], async () => {
+      const out: OwnerStatsInput["languages"] = [];
+      for (const ids of chunks(newIds)) {
+        const { data, error } = await admin.from("profiles").select("id,preferred_language").in("id", ids);
+        if (error) throw error;
+        out.push(...(data ?? []));
+      }
+      return out;
+    }),
+    read("invites", [] as OwnerStatsInput["invites"], () => all<OwnerStatsInput["invites"][number]>((f, t) =>
+      admin.from("band_invitations").select("band_id,email,expires_at").eq("status", "pending").range(f, t))),
+  ]);
 
   const gigIds = weekGigs.map((g) => g.id);
   const [livePackEventIds, capacity, waitlist, emails24h] = await Promise.all([
@@ -235,6 +267,10 @@ async function load(now: Date): Promise<OwnerStatsInput> {
     waitlist,
     emails24h,
     errors,
+    bandEvents,
+    languages,
+    devices,
+    invites,
   };
 }
 

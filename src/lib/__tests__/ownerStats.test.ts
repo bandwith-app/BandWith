@@ -38,6 +38,10 @@ const empty = (): OwnerStatsInput => ({
   waitlist: null,
   emails24h: null,
   errors: [],
+  bandEvents: [],
+  languages: [],
+  devices: [],
+  invites: [],
 });
 
 const account = (id: string, created_at: string, extra: Partial<OwnerStatsInput['accounts'][number]> = {}) => ({
@@ -245,8 +249,11 @@ describe('the counts', () => {
     input.bands = [{ id: 'band-uuid-1', name: 'Secret Band Name', created_at: '2026-11-29T15:00:00Z' }];
     input.accounts = [account('user-uuid-1', '2026-11-29T15:00:00Z', { email: 'private.person@gmail.com' })];
     input.memberships = [{ band_id: 'band-uuid-1', user_id: 'user-uuid-1' }];
-    const body = JSON.stringify(computeOwnerStats(input, NOW));
+    const out = computeOwnerStats(input, NOW);
+    const body = JSON.stringify({ ...out, at_risk: { ...out.at_risk, names: [] } });
     for (const leak of ['band-uuid-1', 'Secret Band Name', 'user-uuid-1', 'private.person']) expect(body).not.toContain(leak);
+    // Band names only in the at-risk list (the owner's one exception), never people.
+    expect(JSON.stringify(out)).not.toMatch(/user-uuid-1|private\.person|band-uuid-1/);
   });
 });
 
@@ -368,5 +375,171 @@ describe('the edge function', () => {
 
   it('takes its token from the OWNER_STATS_TOKEN secret', () => {
     expect(edgeIndex).toContain('Deno.env.get("OWNER_STATS_TOKEN")');
+  });
+});
+
+
+describe('activation within 48 h', () => {
+  // NOW = Sun 29 Nov 14:30 NY. 7 d = Mon 23 Nov onwards.
+  const base = () => {
+    const input = empty();
+    input.bands = [
+      { id: 'mine', name: 'Brand New', created_at: '2026-11-24T16:00:00Z', created_by: 'creator' },
+      { id: 'mirage', name: 'Mirage Music', created_at: '2026-01-01T00:00:00Z', created_by: 'someone' },
+      { id: 'gb', name: 'GB Admin Band', created_at: '2026-01-01T00:00:00Z', created_by: 'owner' },
+    ];
+    return input;
+  };
+
+  it('creator who adds a first gig within 48 h: activated', () => {
+    const input = base();
+    input.accounts = [account('creator', '2026-11-24T15:00:00Z')];
+    input.memberships = [{ band_id: 'mine', user_id: 'creator', joined_at: '2026-11-24T16:00:00Z' }];
+    input.bandEvents = [{ band_id: 'mine', created_at: '2026-11-25T20:00:00Z' }];
+    expect(computeOwnerStats(input, NOW).activation_48h).toEqual({ activated: 1, signups: 1 });
+  });
+
+  it('first event after 48 h, or a band joined after 48 h: not activated', () => {
+    const input = base();
+    input.accounts = [account('creator', '2026-11-24T15:00:00Z'), account('late-joiner', '2026-11-23T15:00:00Z')];
+    input.memberships = [
+      { band_id: 'mine', user_id: 'creator', joined_at: '2026-11-24T16:00:00Z' },
+      { band_id: 'mirage', user_id: 'late-joiner', joined_at: '2026-11-26T15:00:01Z' },
+    ];
+    input.bandEvents = [
+      { band_id: 'mine', created_at: '2026-11-26T15:00:01Z' },
+      { band_id: 'mirage', created_at: '2026-10-01T00:00:00Z' },
+    ];
+    expect(computeOwnerStats(input, NOW).activation_48h).toEqual({ activated: 0, signups: 2 });
+  });
+
+  it('joining a real band that already has events counts; a test band does not; no band does not', () => {
+    const input = base();
+    input.accounts = [account('joiner', '2026-11-27T15:00:00Z'), account('tester-too', '2026-11-27T15:00:00Z'), account('loner', '2026-11-27T15:00:00Z')];
+    input.memberships = [
+      { band_id: 'mirage', user_id: 'joiner', joined_at: '2026-11-28T10:00:00Z' },
+      { band_id: 'gb', user_id: 'tester-too', joined_at: '2026-11-27T16:00:00Z' },
+    ];
+    input.bandEvents = [
+      { band_id: 'mirage', created_at: '2026-10-01T00:00:00Z' },
+      { band_id: 'gb', created_at: '2026-10-01T00:00:00Z' },
+    ];
+    // tester-too is only in a test band: a test account, out of both numbers.
+    expect(computeOwnerStats(input, NOW).activation_48h).toEqual({ activated: 1, signups: 2 });
+  });
+
+  it('only sign-ups of the last 7 New York days are in it', () => {
+    const input = base();
+    input.accounts = [account('old', '2026-11-23T04:59:00Z')]; // Sun 22 Nov 23:59 NY
+    input.memberships = [{ band_id: 'mirage', user_id: 'old', joined_at: '2026-11-23T05:00:00Z' }];
+    input.bandEvents = [{ band_id: 'mirage', created_at: '2026-10-01T00:00:00Z' }];
+    expect(computeOwnerStats(input, NOW).activation_48h).toEqual({ activated: 0, signups: 0 });
+  });
+});
+
+describe('bands at risk (14 days quiet)', () => {
+  it('lists real, quiet bands older than 14 days, by name, sorted', () => {
+    const input = empty();
+    input.bands = [
+      { id: 'quiet', name: 'Zebra Quiet', created_at: '2026-10-01T00:00:00Z' },
+      { id: 'quiet2', name: 'Alpha Quiet', created_at: '2026-10-01T00:00:00Z' },
+      { id: 'busy', name: 'Busy Band', created_at: '2026-10-01T00:00:00Z' },
+      { id: 'young', name: 'Too Young', created_at: '2026-11-20T00:00:00Z' },
+      { id: 'gb', name: 'GB Admin Band', created_at: '2026-01-01T00:00:00Z' },
+      { id: 'edge', name: 'Edge Band', created_at: '2026-10-01T00:00:00Z' },
+    ];
+    input.activity = [
+      { band_id: 'busy', at: '2026-11-28T15:00:00Z' },
+      { band_id: 'quiet', at: '2026-11-16T04:59:00Z' }, // Sun 15 Nov, 23:59 NY: before the 14 days
+      { band_id: 'edge', at: '2026-11-16T05:00:00Z' }, // Mon 16 Nov 00:00 NY: first of the 14 days
+    ];
+    const s = computeOwnerStats(input, NOW);
+    expect(s.at_risk).toEqual({ count: 2, names: ['Alpha Quiet', 'Zebra Quiet'] });
+  });
+
+  it('a Live rehearsal is activity too; an unknown band source leaves the count null', () => {
+    const input = empty();
+    input.bands = [{ id: 'b', name: 'Rehearsing', created_at: '2026-10-01T00:00:00Z' }];
+    input.rehearsalSessions = [{ band_id: 'b', started_at: '2026-11-20T23:00:00Z' }];
+    expect(computeOwnerStats(input, NOW).at_risk.count).toBe(0);
+    const broken = empty();
+    broken.bands = [{ id: 'b', name: 'Rehearsing', created_at: '2026-10-01T00:00:00Z' }];
+    broken.errors = ['chat'];
+    expect(computeOwnerStats(broken, NOW).at_risk).toEqual({ count: null, names: [] });
+  });
+});
+
+describe('where sign-ups come from (7 d)', () => {
+  it('by language and by platform, unknown when there is nothing', () => {
+    const input = empty();
+    input.accounts = [
+      account('a', '2026-11-28T15:00:00Z'),
+      account('b', '2026-11-27T15:00:00Z'),
+      account('c', '2026-11-26T15:00:00Z'),
+      account('old', '2026-11-01T15:00:00Z'),
+      account('t', '2026-11-28T15:00:00Z', { email: 't@example.com' }),
+    ];
+    input.languages = [
+      { id: 'a', preferred_language: 'it' },
+      { id: 'b', preferred_language: 'EN' },
+      { id: 'old', preferred_language: 'es' },
+      { id: 't', preferred_language: 'de' },
+    ];
+    input.devices = [
+      { user_id: 'a', platform: 'ios', updated_at: '2026-11-28T16:00:00Z' },
+      { user_id: 'a', platform: 'android', updated_at: '2026-11-28T15:30:00Z' },
+      { user_id: 'b', platform: 'web', updated_at: '2026-11-27T16:00:00Z' },
+      { user_id: 't', platform: 'android', updated_at: '2026-11-28T16:00:00Z' },
+    ];
+    expect(computeOwnerStats(input, NOW).sources_7d).toEqual({
+      languages: { it: 1, en: 1, unknown: 1 },
+      platforms: { ios: 1, web: 1, unknown: 1 },
+    });
+  });
+});
+
+describe('record day and pending invites', () => {
+  it('a star when today beats every earlier New York day', () => {
+    const input = empty();
+    input.accounts = [
+      account('p1', '2026-11-10T15:00:00Z'),
+      account('p2', '2026-11-10T16:00:00Z'),
+      account('t1', '2026-11-29T15:00:00Z'),
+      account('t2', '2026-11-29T16:00:00Z'),
+    ];
+    expect(computeOwnerStats(input, NOW).signups).toMatchObject({ record_today: false, best_day: { day: '2026-11-10', count: 2 } });
+    input.accounts.push(account('t3', '2026-11-29T17:00:00Z'));
+    expect(computeOwnerStats(input, NOW).signups.record_today).toBe(true);
+  });
+
+  it('no star on an empty day, nor for the very first day with nothing before it', () => {
+    const input = empty();
+    expect(computeOwnerStats(input, NOW).signups).toMatchObject({ record_today: false, best_day: null });
+    input.accounts = [account('first', '2026-11-29T15:00:00Z')];
+    expect(computeOwnerStats(input, NOW).signups.record_today).toBe(false);
+  });
+
+  it('test sign-ups never make a record', () => {
+    const input = empty();
+    input.accounts = [account('p1', '2026-11-10T15:00:00Z'), account('t', '2026-11-29T15:00:00Z', { email: 'a@example.com' }), account('t2', '2026-11-29T16:00:00Z', { email: 'b@example.com' })];
+    expect(computeOwnerStats(input, NOW).signups.record_today).toBe(false);
+  });
+
+  it('pending invites: live ones of real bands, to real addresses', () => {
+    const input = empty();
+    input.bands = [
+      { id: 'real', name: 'Real', created_at: '2026-01-01T00:00:00Z' },
+      { id: 'gb', name: 'GB Admin Band', created_at: '2026-01-01T00:00:00Z' },
+    ];
+    input.invites = [
+      { band_id: 'real', email: 'drummer@gmail.com', expires_at: '2026-12-01T00:00:00Z' },
+      { band_id: 'real', email: 'bass@gmail.com', expires_at: null },
+      { band_id: 'real', email: 'gone@gmail.com', expires_at: '2026-11-28T00:00:00Z' },
+      { band_id: 'gb', email: 'friend@gmail.com', expires_at: null },
+      { band_id: 'real', email: 'qa@example.com', expires_at: null },
+    ];
+    expect(computeOwnerStats(input, NOW).invites_pending).toBe(2);
+    input.errors = ['invites'];
+    expect(computeOwnerStats(input, NOW).invites_pending).toBe(null);
   });
 });
