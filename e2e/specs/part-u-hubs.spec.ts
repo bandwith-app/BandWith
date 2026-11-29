@@ -63,6 +63,11 @@ test('@smoke Band members on a tablet: rail or top tabs, the list, the member be
   await rows(app).first().getByRole('button').first().click();
   await app.settle();
   await expect(detail(app)).toBeVisible();
+  // The pane adds no bottom padding: MemberDetail keeps its own room for the
+  // home indicator (padded twice, a bottom field jumped with the keyboard).
+  expect(
+    await detail(app).evaluate((e) => getComputedStyle(e.closest('.bw-pane-detail') ?? e).paddingBottom),
+  ).toBe('0px');
   const d = (await detail(app).boundingBox())!;
   expect(Math.round(d.x + d.width)).toBe(W);
   if (landscape) {

@@ -94,15 +94,13 @@ html[data-keyboard="open"][data-bw-nav-dock="left"] .bw-nav-bar {
 [data-bw-wide][data-bw-nav-dock="bottom"] body:has(.bw-chat-detail) .bw-nav-bar {
   display: none !important;
 }
-/* Detail content ends above the docked tab bar (portrait). */
+/* A detail adds no bottom padding of its own: the nav is never under it (the
+   rail is beside it; in portrait the pane ends above the tab bar, or the bar
+   steps away), and every detail keeps its own room for the home indicator
+   (MemberDetail, EventDetail's reply bar, KitDetail's footer, the chat
+   composer), as on a phone. Padded twice, a field at the bottom dropped by
+   the inset when the keyboard took it away (keyboard-chat on the iPad gate). */
 [data-bw-wide][data-bw-tab-nav] .bw-pane-detail {
-  padding-bottom: var(--bw-nav-clear) !important;
-}
-/* Not a conversation: the nav is never under it (the rail is beside it, the
-   portrait bar steps away) and its composer keeps its own room for the home
-   indicator. Padded twice, the field dropped 40 px when the keyboard took the
-   inset away (keyboard-chat on the iPad gate). */
-[data-bw-wide][data-bw-tab-nav] .bw-pane-detail.bw-chat-detail {
   padding-bottom: 0 !important;
 }
 /* Hub pages (Repertoire, Gear, Contracts…) fill the window and scroll on
@@ -243,5 +241,5 @@ html[data-keyboard="open"][data-bw-nav-dock="left"] .bw-nav-bar {
   z-index: 105 !important;
   border-radius: 28px 0 0 28px;
   box-shadow: -24px 0 64px rgba(0, 0, 0, 0.22);
-  padding-bottom: calc(var(--safe-bottom, 0px) + 16px) !important;
+  padding-bottom: 0 !important;
 }
