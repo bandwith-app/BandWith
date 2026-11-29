@@ -230,35 +230,42 @@ export const StageV2TitleRow: React.FC<{
   const facts = [keyText(song.key), song.bpm ? t('{bpm} BPM', { bpm: song.bpm }) : null].filter(Boolean).join(' · ');
   const lit = leader || mode === 'following' || !mode;
   return (
-    <div data-v2-title-row className={cn('flex items-center gap-3 min-w-0', className)}>
-      <span className="bw-num text-white/60 shrink-0" style={MONO}>
-        {String(index + 1).padStart(2, '0')}/{String(songs.length).padStart(2, '0')}
-      </span>
-      <h2 className="bw-h1 uppercase truncate min-w-0" aria-live="polite">
-        {song.title}
-      </h2>
-      {facts && (
-        <span className="bw-label-xs normal-case text-white/60 shrink-0 hidden sm:inline" style={MONO}>
-          <AccText text={facts} />
+    // The title has priority: number + title take their whole width (truncated only past the
+    // row's own width); key · BPM, the offline pill and the role chip wrap to a second line
+    // when they don't fit beside it (the Duo's Laptop top half, narrow panes).
+    <div data-v2-title-row className={cn('flex flex-wrap items-center gap-x-3 gap-y-2 min-w-0', className)}>
+      <div data-v2-title className="flex items-baseline gap-3 min-w-0 max-w-full shrink-0">
+        <span className="bw-num text-white/60 shrink-0" style={MONO}>
+          {String(index + 1).padStart(2, '0')}/{String(songs.length).padStart(2, '0')}
         </span>
-      )}
-      {offline && <OfflinePill text={offline} className="ml-auto" />}
-      <span className={cn('shrink-0 inline-flex items-center gap-2 min-h-9 px-3 rounded-full bg-white/10 bw-label-xs', !offline && 'ml-auto')} style={MONO}>
-        <span aria-hidden className="w-2 h-2 rounded-full" style={{ backgroundColor: lit ? accent : 'rgba(255,255,255,0.4)' }} />
-        {roleChip(mode, leader, t)}
-      </span>
-      {mode === 'peeking' && onStay && (
-        <button
-          type="button"
-          onClick={() => {
-            haptic.tap();
-            onStay();
-          }}
-          className="shrink-0 min-h-14 px-5 rounded-full border border-white/40 bw-button-sm"
-        >
-          {t('Stay here')}
-        </button>
-      )}
+        <h2 className="bw-h1 uppercase truncate min-w-0" aria-live="polite">
+          {song.title}
+        </h2>
+      </div>
+      <div data-v2-title-meta className="flex flex-1 items-center gap-3 min-w-fit">
+        {facts && (
+          <span className="bw-label-xs normal-case text-white/60 shrink-0 hidden sm:inline" style={MONO}>
+            <AccText text={facts} />
+          </span>
+        )}
+        {offline && <OfflinePill text={offline} className="ml-auto" />}
+        <span className={cn('shrink-0 inline-flex items-center gap-2 min-h-9 px-3 rounded-full bg-white/10 bw-label-xs', !offline && 'ml-auto')} style={MONO}>
+          <span aria-hidden className="w-2 h-2 rounded-full" style={{ backgroundColor: lit ? accent : 'rgba(255,255,255,0.4)' }} />
+          {roleChip(mode, leader, t)}
+        </span>
+        {mode === 'peeking' && onStay && (
+          <button
+            type="button"
+            onClick={() => {
+              haptic.tap();
+              onStay();
+            }}
+            className="shrink-0 min-h-14 px-5 rounded-full border border-white/40 bw-button-sm"
+          >
+            {t('Stay here')}
+          </button>
+        )}
+      </div>
     </div>
   );
 };
