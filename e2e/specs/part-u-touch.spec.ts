@@ -100,7 +100,9 @@ test('@smoke poll pads: the picked day is inverse with a check, not lime', async
     await actionItem(app, SEED.poll).click();
     await app.settle();
   }
-  const scope = (await card.isVisible()) ? card : app.page;
+  // Laptop: "Find a date" (FoldSplit) lies over the vote sheet; its pads are the ones in reach.
+  const split = app.page.locator('.bw-fold-split').filter({ visible: true }).last();
+  const scope = (await card.isVisible()) ? card : (await split.count()) ? split : app.page;
   const free = scope.getByRole('button', { pressed: false, name: /\d{1,2}:\d{2}/ }).filter({ visible: true }).first();
   await free.click();
   await app.settle();
