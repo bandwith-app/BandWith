@@ -28,7 +28,8 @@
 -- migration redefines are checked after the apply by
 -- supabase/checks/redefined_functions.sql.
 --
--- Rows without a body marker: 172 (live before this release), 173 and 170
+-- Rows without a body marker: 200 (no function: its table and insert policy),
+-- 172 (live before this release), 173 and 170
 -- (one version only, 170 frozen on main: their tables), 177 (no function: a bucket flag), 171 (its
 -- final trigger, read with pg_get_triggerdef).
 -- Where an earlier version differs from the final one only outside function
@@ -185,7 +186,8 @@ source(m, pr) AS (VALUES
   ('191', '#283'),
   ('195', '#297'),
   ('196', '#296'),
-  ('197', '#295')
+  ('197', '#295'),
+  ('200', '#341')
 ),
 marked(m, ok, fns) AS (
   SELECT k.m,
@@ -260,7 +262,13 @@ FROM (VALUES
           'function bw_publish_rehearsal_proposal, policy rehearsal_polls_select TO authenticated'),
   ('196', EXISTS (SELECT 1 FROM fn WHERE n = 'bw_trg_rehearsal_session_guard'), 'function bw_trg_rehearsal_session_guard'),
   ('197', to_regclass('public.song_file_adoptions') IS NOT NULL AND EXISTS (SELECT 1 FROM fn WHERE n = 'bw_song_file_adopt_begin'),
-          'table song_file_adoptions, function bw_song_file_adopt_begin')
+          'table song_file_adoptions, function bw_song_file_adopt_begin'),
+  -- 200 adds no function (its policies use 042/073's helpers): its table and
+  -- the insert policy that limits a hide to the note's band.
+  ('200', to_regclass('public.rehearsal_note_hidden') IS NOT NULL
+          AND EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public' AND tablename = 'rehearsal_note_hidden'
+                       AND policyname = 'rehearsal_note_hidden_insert' AND strpos(with_check, 'bw_rehearsal_note_band') > 0),
+          'table rehearsal_note_hidden, policy rehearsal_note_hidden_insert (band members only)')
 ) AS v(m, applied, proof)
 LEFT JOIN marked mk ON mk.m = v.m
 LEFT JOIN source src ON src.m = v.m

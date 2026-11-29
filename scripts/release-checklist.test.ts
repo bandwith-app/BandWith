@@ -100,11 +100,11 @@ describe('release checklist, round 6 (review #278)', () => {
 describe('release order with 192–197, 177 out of this release (main, 11-22)', () => {
   // 194 and 184 before 175 (main, 11-22): send-push goes out once, right
   // after 175, with both of them already in, so neither fallback runs.
-  const sequence = ['171', '174', '194', '184', '175', '176', '178', '180', '192', '193', '181', '182', '183', '185', '186', '187', '188', '189', '190', '191', '195', '196', '197'];
+  const sequence = ['171', '174', '194', '184', '175', '176', '178', '180', '192', '193', '181', '182', '183', '185', '186', '187', '188', '189', '190', '191', '195', '196', '197', '200'];
 
   it('the apply step lists every migration once, in an order that keeps the dependencies', () => {
     const line = applyStep.split('\n').find((l) => /^\s+4\. /.test(l)) ?? '';
-    const listed = [...line.matchAll(/(?:^|\D)(1[789]\d)(?=\D|$)/g)].map((m) => m[1]);
+    const listed = [...line.matchAll(/(?:^|\D)(1[789]\d|2\d\d)(?=\D|$)/g)].map((m) => m[1]);
     expect(listed).toEqual(sequence);
     const before = (a: string, b: string) => expect(listed.indexOf(a), `${a} before ${b}`).toBeLessThan(listed.indexOf(b));
     before('175', '178');
@@ -226,13 +226,13 @@ const markers = [...checkSql.matchAll(/^\s*\('(\d{3})', '(\w+)', '((?:[^']|'')*)
 // The apply order of section 2 (173, then 170 + 198, then step 4).
 const releaseOrder = () => {
   const line = applyStep.split('\n').find((l) => /^\s+4\. /.test(l)) ?? '';
-  return ['173', '170', '198', ...[...line.matchAll(/(?:^|\D)(1[789]\d)(?=\D|$)/g)].map((m) => m[1])];
+  return ['173', '170', '198', ...[...line.matchAll(/(?:^|\D)(1[789]\d|2\d\d)(?=\D|$)/g)].map((m) => m[1])];
 };
 
 describe('every proof takes a marker from the final body (Codex, review #278)', () => {
   it('each migration with a function is proven by at least one body marker, not by its objects alone', () => {
     // 172: already live. 173 and 170 (frozen on main): one version only, their tables. 177: no function (a bucket flag). 171: its trigger (below).
-    const objectsOnly = new Set(['170', '171', '172', '173', '177']);
+    const objectsOnly = new Set(['170', '171', '172', '173', '177', '200']);
     for (const n of releaseOrder().filter((x) => !objectsOnly.has(x))) {
       expect(markers.filter((k) => k.m === n).length, `${n} has a body marker`).toBeGreaterThan(0);
     }
