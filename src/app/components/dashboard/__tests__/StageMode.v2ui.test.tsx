@@ -317,6 +317,24 @@ describe('Live v2 UI on wide screens (B\'s rail, the portrait top deck)', () => 
     expect(nowBox()).toBe(`Now: ${lit('now')}`);
   });
 
+  it('the outline in the lyrics is the NEXT chord the deck names (the change, not a repeat)', async () => {
+    size(1194, 834);
+    // The verse's second line starts on C again (bar 3, 4 s): a repeat, not a change.
+    const repeat: StageSong[] = [{ ...songs[0], lyrics: '# Verse\n[C]Walking down\n[C]To the river\n# Chorus\n[F]Hold on' }, cued[1]];
+    const nextBox = () => document.querySelector('[data-v2-now-next] [data-v2-next-chord]')?.textContent?.trim();
+    // 0.4 beats before that second C: nothing outlined, NEXT is F.
+    const first = wide(live({}, playing(3_800)).controls, repeat);
+    await waitFor(() => expect(lit('now')).toBe('C'));
+    expect(nextBox()).toBe('F');
+    expect(lit('next')).toBeUndefined();
+    first.unmount();
+    // 0.4 beats before the chorus' F (8 s): the outline is F, as NEXT says.
+    wide(live({}, playing(7_800)).controls, repeat);
+    await waitFor(() => expect(lit('next')).toBeTruthy());
+    expect(lit('next')).toBe('F');
+    expect(nextBox()).toBe(lit('next'));
+  });
+
   it('NOW is the bar lit in the chart when the chart is what shows', async () => {
     localStorage.setItem('bw-song-view', 'structure');
     size(834, 1194);

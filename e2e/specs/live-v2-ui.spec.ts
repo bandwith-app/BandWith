@@ -117,6 +117,26 @@ test.describe('Live v2 screen', () => {
     await transport.getByRole('button', { name: app.t('Play: count in the band, then the song starts') }).click();
     await expect(transport.getByRole('button', { name: app.t('Stop the song for everyone') })).toBeVisible({ timeout: 15_000 });
     await expect(page.locator('[data-section-bar] [data-now], [data-v2-section-map] [data-now]').first()).toBeVisible({ timeout: 15_000 });
+    // Wide screens: the NOW box and the lime chord in the song are the same chord in every frame.
+    if (await page.locator('[data-v2-now-next]').count()) {
+      const pairs = await page.evaluate(
+        () =>
+          new Promise<string[][]>((done) => {
+            const out: string[][] = [];
+            const read = () => {
+              const box = document.querySelector('[data-v2-now-next] [aria-label]')?.getAttribute('aria-label') ?? '';
+              const el = document.querySelector('[data-stage-song-body] [data-follow-chord="now"]');
+              const lit = (el?.querySelector('.bw-chord') ?? el)?.textContent?.trim() ?? '';
+              if (box && lit) out.push([box.replace(/^[^:]*:\s*/, ''), lit]);
+              if (out.length < 120) requestAnimationFrame(read);
+              else done(out);
+            };
+            requestAnimationFrame(read);
+          }),
+      );
+      expect(pairs.length).toBeGreaterThan(0);
+      expect(pairs.filter(([a, b]) => a !== b)).toEqual([]);
+    }
     if (process.env.V2_SHOTS) {
       // After GO has faded (within a beat): the song as the band reads it.
       await page.waitForTimeout(1500);
