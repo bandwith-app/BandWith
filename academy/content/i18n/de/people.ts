@@ -687,7 +687,7 @@ const people: AreaText = {
           title: "Bearbeiten oder löschen",
           items: [
             "Tippe auf das Teil (**{name} bearbeiten**), ändere es und tippe auf **Änderungen sichern**.",
-            "Zum Löschen tippe im Fenster auf **Teil löschen** oder in der Zeile des Teils auf den Papierkorb.",
+            "Zum Löschen tippe im Fenster auf **Teil löschen** oder in der Zeile des Teils auf **…** und dann auf **Teil löschen**.",
           ],
         },
         {
@@ -697,7 +697,7 @@ const people: AreaText = {
             { role: "member", text: "Kann nur Teile bearbeiten und löschen, die als eigene markiert sind. Das Fenster sagt „Persönliche Ausrüstung: Die Band sieht sie, nur du und die Admins könnt sie ändern.“ Andere Teile zeigen statt der Buttons ein Schloss." },
           ],
         },
-        { type: "note", tone: "warning", text: "Der Papierkorb in einer Zeile oder **Teil löschen** im Fenster fragt zuerst „{name} löschen?“. Ein gelöschtes Teil verschwindet auch aus jedem Kit." },
+        { type: "note", tone: "warning", text: "Das Teil verschwindet sofort aus der Liste, unten 10 Sekunden lang mit **Rückgängig**. Ein gelöschtes Teil verschwindet auch aus jedem Kit. Ein Teil in einem Kit für einen kommenden Gig fragt stattdessen zuerst und nennt die Gigs; dieses Löschen lässt sich nicht rückgängig machen." },
         { type: "note", tone: "privacy", text: "Alle in der Band sehen jedes Teil, seinen Status und wo es ist. **Seriennummer**, **Kaufdatum** und **Kaufpreis** sehen nur Admins und bei persönlichem Equipment die Person, der es gehört." },
       ],
     },

@@ -198,7 +198,7 @@ const music: AreaText = {
             ["**Marcar como pronta**", "Muda o status para Pronta.", "Admins, quando a música não está Pronta"],
             ["**Aprovar · aprendendo**", "Aprova uma música sugerida e a coloca em Aprendendo.", "Admins, numa música Sugerida"],
             ["**Voltar a aprendendo**", "Leva uma música Pronta de volta para Aprendendo.", "Admins, numa música Pronta"],
-            ["**Excluir**", "Exclui a música depois de uma confirmação.", "Admins"],
+            ["**Excluir**", "Exclui a música; **Desfazer** a traz de volta por 10 segundos.", "Admins"],
           ],
         },
         {
@@ -242,14 +242,14 @@ const music: AreaText = {
           title: "Excluir uma música",
           items: [
             "Toque na linha da música e depois em **Excluir**.",
-            "Leia a confirmação: ela cita as setlists que perdem a música e os próximos shows em que ela é tocada.",
-            "Toque em **Excluir** para confirmar, ou em **Cancelar**.",
+            "A música sai da lista e embaixo aparece **Excluída “…”** com **Desfazer** e uma contagem de 10 segundos.",
+            "Toque em **Desfazer** para trazê-la de volta. Passados os 10 segundos, ou ao sair da tela, ela é excluída.",
           ],
         },
         {
           type: "note",
           tone: "warning",
-          text: "Excluir uma música a tira de todas as setlists em que ela está, e a gravação e a cifra enviadas são apagadas de vez. Não dá para desfazer.",
+          text: "Excluir uma música a tira de todas as setlists em que ela está, e a gravação e a cifra enviadas são apagadas de vez passados os 10 segundos. Se a exclusão não der certo (sem sinal), a música volta e o app avisa. Uma música tocada num show futuro pergunta antes, citando as setlists e os shows que a perdem, e essa exclusão não dá para desfazer.",
         },
         {
           type: "roles",
@@ -1258,15 +1258,15 @@ const music: AreaText = {
           type: "steps",
           items: [
             "No Repertório, toque em **Setlists** e abra a setlist.",
-            "Toque em **Excluir setlist** (a lixeira vermelha no canto superior direito).",
-            "Leia a confirmação: ela cita os próximos shows que ficam sem setlist.",
-            "Toque em **Excluir** ou em **Cancelar**.",
+            "Toque em **Opções** (•••) no canto superior direito e depois em **Excluir setlist**.",
+            "A setlist sai da lista e embaixo aparece **Desfazer** por 10 segundos.",
+            "Toque em **Desfazer** para trazê-la de volta; depois disso ela é excluída.",
           ],
         },
         {
           type: "note",
           tone: "warning",
-          text: "Os shows que usam a setlist ficam sem ela. As músicas continuam na sua biblioteca. Não dá para desfazer.",
+          text: "Os shows que usam a setlist ficam sem ela quando é excluída. As músicas continuam na sua biblioteca. Uma setlist ligada a um show futuro pergunta antes, citando os shows, e essa exclusão não dá para desfazer.",
         },
       ],
     },
