@@ -287,7 +287,7 @@ const basics: AreaModule = {
             "**Add songs faster**: start typing a title and BandWith suggests well-known songs, with artist, genre and length filled in. Nothing is added until you save (see [[add-a-song]]).",
             "**Event chats in their colours**: a rehearsal chat has the rehearsal colour, a gig chat the gig colour; chats of past events are greyed, today's never (see [[event-and-rehearsal-chats]]).",
             "**Yes and No always in reach**: on a gig or rehearsal you haven't answered, **Yes** and **No** stay at the bottom of the screen, on every phone size.",
-            "**The event button follows the day**: one big button at the bottom of a gig. Before the gig **Complete: …** names what is still missing and opens it (admins), on the gig day it is **Open stage mode**, after the gig **Mark paid** while musicians are still owed (admins) (see [[gig-workspace]], [[stage-mode]]).",
+            "**The event button follows the day**: one big button at the bottom of a gig. Before the gig **Complete: …** names what is still missing and opens it (admins), on the gig day it is **Open Live**, after the gig **Mark paid** while musicians are still owed (admins) (see [[gig-workspace]], [[stage-mode]]).",
             "**A short tour of the app**: Settings, **Help & support**, **Show the tour again** (see [[welcome-tour]]).",
           ],
         },
@@ -532,7 +532,7 @@ const basics: AreaModule = {
             "**ACTIVE QUOTES** and **REVENUE** (admins) open the quotes and finance cards.",
             "**See all** next to **Upcoming** opens the calendar.",
             "**Review payouts** (admin) opens the gig's fee and payouts; **View payout** (member) shows your own.",
-            "A card in **Upcoming** opens the event. **Go live** opens the gig in Stage mode.",
+            "A card in **Upcoming** opens the event. **Go live** opens the gig in Live.",
             "The arrow next to **Quick Actions** opens all band assets.",
           ],
         },
@@ -706,7 +706,7 @@ const basics: AreaModule = {
       body: [
         { type: "p", text: "Your bands, gigs and setlists stay available without a connection: the app shows what it last loaded on this device. A strip under the status bar says **You’re offline · showing cached info**." },
         { type: "p", text: "Creating, editing or deleting a gig or rehearsal works offline. The app says **Saved offline • Will sync when connected** and the strip counts the waiting changes: **You’re offline · 2 changes waiting for signal**." },
-        { type: "p", text: "When the connection comes back, the changes are sent on their own. The strip shows **Back online · sending 2 changes** with a **Send now** button, then **Back online · up to date**. For Stage and Live mode, see [[live-mode-offline]]." },
+        { type: "p", text: "When the connection comes back, the changes are sent on their own. The strip shows **Back online · sending 2 changes** with a **Send now** button, then **Back online · up to date**. For Live, see [[live-mode-offline]]." },
         {
           type: "list",
           title: "Needs a connection",
@@ -1087,7 +1087,7 @@ const basics: AreaModule = {
             "Check that each musician got a **Gig invitation**. On the gig, **LINEUP** shows who answered; **INVITE PENDING** means not yet ([[answer-a-gig-invitation]]).",
             "Open **EVENT CHAT** on the gig to talk logistics with the lineup ([[event-and-rehearsal-chats]]).",
             "Open **RIDER & STAGE** to prepare and share the rider PDF with the venue ([[rider-and-stage]]).",
-            "On the day, open the gig from Home and tap **Go live** for Stage mode ([[stage-mode]]).",
+            "On the day, open the gig from Home and tap **Go live** for Live ([[stage-mode]]).",
           ],
         },
         { type: "note", tone: "privacy", text: "Each musician sees only their own fee on the invitation and the gig. Nobody but admins sees the other fees or what the client pays." },
@@ -1110,7 +1110,7 @@ const basics: AreaModule = {
           type: "table",
           head: ["Device", "Layout", "What's different"],
           rows: [
-            ["iPhone / Android phone, portrait", "One screen at a time, tab bar at the bottom", "The reference layout. Face ID / fingerprint, app lock, push and Bluetooth Stage sync all work."],
+            ["iPhone / Android phone, portrait", "One screen at a time, tab bar at the bottom", "The reference layout. Face ID / fingerprint, app lock, push and Bluetooth Live sync all work."],
             ["Phone in landscape", "Still the phone layout (a phone on its side is never treated as a tablet)", "The tab bar hides while the keyboard is open."],
             ["iPad (and Android tablets, desktop browsers)", "Wide layout: list column (320–420 px) with the detail beside it in landscape, or in portrait from 960 px wide", "Floating labelled tab pill, centred sheets, Create as a popover, one-screen composers for new gigs, rehearsals and quotes."],
             ["Dual-screen, closed (outer display)", "One page, the side rail in the system column", "Back, Search and your profile live in the rail."],
@@ -1118,7 +1118,7 @@ const basics: AreaModule = {
             ["Dual-screen, Laptop pose", "Upper half (Display) to read, lower half (Deck) to touch", "Special layouts: Band desk, Planner, Find a date, Floor wedge, Quote desk. Can be switched off in **Settings › iPhone Duo**."],
             ["Dual-screen, fully open in landscape", "Two even pages from 860 px wide", "Like Book, with the rail beside them."],
             ["Android", "Same as the phone or tablet", "System Back and back gesture, **Tap again to exit**, contacts import. Installed from an APK file."],
-            ["Web (app.bandwith.fun)", "Phone layout in a narrow window, wide layout from 744 px", "No push, no Face ID / fingerprint, no app lock, no Bluetooth Stage sync. Escape and browser Back close layers."],
+            ["Web (app.bandwith.fun)", "Phone layout in a narrow window, wide layout from 744 px", "No push, no Face ID / fingerprint, no app lock, no Bluetooth Live sync. Escape and browser Back close layers."],
           ],
         },
         {
@@ -1150,7 +1150,7 @@ const basics: AreaModule = {
       body: [
         { type: "p", text: "On a phone you see one screen at a time with the tab bar at the bottom. Sheets slide up from the bottom; you close them with their close button, by swiping them down, or with Back on Android." },
         { type: "p", text: "Turn the phone sideways and the layout stays the phone layout: a phone in landscape is never wide enough for two panes. The tab bar hides while the keyboard is up so it doesn't cover what you type." },
-        { type: "p", text: "Stage mode and the floor wedge keep the screen awake while they are open." },
+        { type: "p", text: "Live and the floor wedge keep the screen awake while they are open." },
       ],
     },
     {
@@ -1192,7 +1192,7 @@ const basics: AreaModule = {
           title: "The rail, top to bottom",
           items: [
             "The tabs: **Home**, **Calendar**, **Create** and **Chat**. They hide while a full-screen page is open.",
-            "Back, then the current screen's own actions (a wizard's close, **New chat**, Stage mode), then Search.",
+            "Back, then the current screen's own actions (a wizard's close, **New chat**, Live), then Search.",
             "Your profile, which opens the menu over any screen (**Open profile**).",
           ],
         },
@@ -1241,7 +1241,7 @@ const basics: AreaModule = {
             ["Home: Band desk", "The next gig as a poster (the next rehearsal if no gig is confirmed)", "What needs doing (votes, payouts, RSVPs), create buttons, View Analytics (admins), tabs"],
             ["Calendar: Planner", "The month with a dot per kind of event and the month's counts", "The selected day's agenda, **+ Gig** / **+ Rehearsal**"],
             ["Rehearsal poll: Find a date", "Members × candidate days, the best day lit, how many voted", "Your own day pads, then Lock (admin) or Done (member)"],
-            ["Stage mode: Floor wedge", "Song counter, title, key, BPM, next song, elapsed time on black", "Big PREV / NEXT pads and the set's progress"],
+            ["Live: Floor wedge", "Song counter, title, key, BPM, next song, elapsed time on black", "Big PREV / NEXT pads and the set's progress"],
             ["Quote: Quote desk", "The quote as the client reads it", "Lines with quantity steppers, discount, VAT and Send"],
             ["Rider & stage", "The stage plot", "The rider and its controls"],
             ["Event, chat, menus", "The event hero, the messages, the header", "Details, the message box, the rows"],
@@ -1297,7 +1297,7 @@ const basics: AreaModule = {
             "The system Back button and the back gesture close the top layer first; on Home, **Tap again to exit** then a second Back closes the app ([[back-behaviour]]).",
             "Quick sign-in uses your fingerprint (or iris, where the phone has it). App lock can also fall back to the phone's PIN or pattern.",
             "On the invite step of onboarding, **Import from contacts** picks bandmates from your address book.",
-            "Stage mode keeps the screen on.",
+            "Live keeps the screen on.",
             "Push notifications come through Google Play services ([[push-notifications]]).",
           ],
         },
@@ -1319,7 +1319,7 @@ const basics: AreaModule = {
           items: [
             "Push notifications: use the bell in the app.",
             "Face ID / fingerprint quick sign-in and app lock.",
-            "Bluetooth sync in Stage mode (Stage mode still syncs over the internet).",
+            "Bluetooth sync in Live (Live still syncs over the internet).",
             "Import from contacts.",
           ],
         },

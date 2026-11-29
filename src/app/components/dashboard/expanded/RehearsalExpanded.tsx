@@ -275,7 +275,7 @@ export const RehearsalExpanded: React.FC<RehearsalExpandedProps> = ({
                 icon={<Play className="w-[18px] h-[18px]" />}
                 onClick={onGoLive}
               >
-                {t('Enter live mode')}
+                {t('Open Live')}
               </PillButton>
 
               {/* Setlist / tasks tiles */}

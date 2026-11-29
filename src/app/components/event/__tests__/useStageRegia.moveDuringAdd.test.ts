@@ -157,7 +157,7 @@ const addWhileMoving = async (reloaded = false) => {
 const sorted = () => [...db.rows].sort((x, y) => x.position - y.position).map((r) => r.id);
 const wait = (ms: number) => act(() => new Promise<void>((r) => setTimeout(r, ms)));
 
-describe('Stage mode: a move made while a song added on stage is still saving', () => {
+describe('Live: a move made while a song added on stage is still saving', () => {
   // Round 11 (Claude r10 BLOCKER): the add is written at once but its answer
   // comes back after the move's 700 ms save; that save, checked against the
   // setlist before the add, was refused and sent the old order to everyone.

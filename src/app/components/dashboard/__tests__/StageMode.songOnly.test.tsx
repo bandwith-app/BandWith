@@ -108,7 +108,7 @@ describe('Song only (the clean full-screen song view)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Show everything' }));
     expect(screen.queryByRole('dialog', { name: /^Song only/ })).toBeNull();
     expect(document.documentElement.hasAttribute(STAGE_FULL_ATTR)).toBe(false);
-    expect(screen.getByRole('dialog', { name: 'Stage mode: Rooftop Session' })).toBeInTheDocument();
+    expect(screen.getByRole('dialog', { name: 'Live: Rooftop Session' })).toBeInTheDocument();
 
     fireEvent.click(fullScreenButton());
     act(() => {

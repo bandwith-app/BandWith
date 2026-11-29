@@ -628,7 +628,7 @@ const Sheets: React.FC = () => {
           </p>
           <p className="flex gap-3 items-start">
             <StickyNote className="w-5 h-5 shrink-0 mt-0.5" />
-            {t('Put a note on the whole song, a line, a word or a chord. On Stage they show over the band’s version; turn My notes off to hide them.')}
+            {t('Put a note on the whole song, a line, a word or a chord. In Live they show over the band’s version; turn My notes off to hide them.')}
           </p>
           <p className="flex gap-3 items-start">
             <Send className="w-5 h-5 shrink-0 mt-0.5" />

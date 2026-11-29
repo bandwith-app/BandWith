@@ -338,7 +338,7 @@ const gigs: AreaText = {
           items: [
             "**Inizio** e **Fine** delimitano lo show. Un orario di fine prima dell’inizio significa che lo show va oltre la mezzanotte: dalle 21:00 alle 02:00 è un unico gig che finisce la mattina dopo.",
             "Un gig resta in arrivo finché il suo giorno non è finito o, dopo mezzanotte, finché lo show non finisce davvero. Solo allora diventa un gig passato.",
-            "**Carico (facolt.)** e **Soundcheck (facolt.)** sono orari di ritrovo. Compaiono sul gig come **CARICO** e **SOUNDCHECK**, sulla scheda Home del membro e in Modalità palco. Niente viene inventato: un orario che nessuno ha impostato dice **Da def.**.",
+            "**Carico (facolt.)** e **Soundcheck (facolt.)** sono orari di ritrovo. Compaiono sul gig come **CARICO** e **SOUNDCHECK**, sulla scheda Home del membro e in Live. Niente viene inventato: un orario che nessuno ha impostato dice **Da def.**.",
           ],
         },
         {
@@ -531,7 +531,7 @@ const gigs: AreaText = {
           type: "list",
           title: "L’intestazione",
           items: [
-            "Indietro in alto a sinistra. In alto a destra: **Aiuto per questa schermata** (?), **Apri modalità palco** (il pulsante play) sui gig della band in arrivo e **Opzioni** (…). Vedi [[stage-mode]]. In basso, un grande pulsante segue la data: prima del gig **Completa: …** dice cosa manca ancora e lo apre (admin), il giorno del gig è **Apri modalità palco**, dopo il gig **Segna pagati** finché ci sono musicisti da pagare (admin).",
+            "Indietro in alto a sinistra. In alto a destra: **Aiuto per questa schermata** (?), **Apri Live** (il pulsante play) sui gig della band in arrivo e **Opzioni** (…). Vedi [[stage-mode]]. In basso, un grande pulsante segue la data: prima del gig **Completa: …** dice cosa manca ancora e lo apre (admin), il giorno del gig è **Apri Live**, dopo il gig **Segna pagati** finché ci sono musicisti da pagare (admin).",
             "Quando scorri, questa barra resta fissata in alto, così Indietro è sempre a portata di mano. Sopra l’intestazione mantiene il colore del gig; più in basso mostra il titolo del gig. Su un telefono ha anche **PANORAMICA**, **SCALETTA**, **RIDER & PALCO** e **SOLDI** (admin): toccane uno per saltare a quella parte della pagina.",
             "Etichette: **GIG** (o **GIG PASSATO**), **CONFERMATO**, **INVITO IN ATTESA** finché la tua risposta è aperta, il tipo di evento (**MATRIMONIO**, **CLUB**…) e il nome della band.",
             "Il titolo, il giorno a grandi punti e il mese.",
@@ -562,16 +562,16 @@ const gigs: AreaText = {
           items: [
             "L’intestazione diventa grigia con **GIG PASSATO** e **COMPLETATO**.",
             "Le azioni diventano **VEDI SCALETTA** e **CHAT EVENTO** (admin e membri che hanno accettato). Gli admin trovano anche **Rimuovi dall’archivio** in **Opzioni** e possono ancora cambiare il gig nelle sue sezioni.",
-            "Modalità palco, preparazione e il pulsante per trovare un sostituto non ci sono più.",
+            "Live, preparazione e il pulsante per trovare un sostituto non ci sono più.",
           ],
         },
         {
           type: "devices",
           rows: [
             { devices: ["tablet"], text: "I gig della band hanno delle schede sotto i riquadri degli orari: **PANORAMICA**, **SCALETTA**, **RIDER & PALCO** e, per gli admin, **SOLDI**. In una finestra larga la panoramica è disposta su due colonne. Il gig si apre accanto al calendario." },
-            { devices: ["duoClosed"], text: "Indietro e **Apri modalità palco** passano nella barra laterale. Il giorno del gig la Modalità palco è l’azione principale della barra." },
+            { devices: ["duoClosed"], text: "Indietro e **Apri Live** passano nella barra laterale. Il giorno del gig Live è l’azione principale della barra." },
             { devices: ["duoBook", "duoLand"], text: "Il gig si apre sulla pagina destra. Un foglio come **Compensi e pagamenti** si apre sulla pagina destra mentre il gig si sposta a sinistra." },
-            { devices: ["duoLaptop"], text: "Il titolo e i riquadri degli orari stanno nella metà alta, il resto nella metà bassa. La Modalità palco diventa una spia da palco." },
+            { devices: ["duoLaptop"], text: "Il titolo e i riquadri degli orari stanno nella metà alta, il resto nella metà bassa. Live diventa una spia da palco." },
           ],
         },
       ],
@@ -647,7 +647,7 @@ const gigs: AreaText = {
             { role: "member", text: "Vede la scaletta in sola lettura. Se non c’è: **L’admin della band non ha ancora collegato una scaletta.**" },
           ],
         },
-        { type: "note", tone: "tip", text: "La scaletta resta salvata sul telefono. In un locale senza segnale la Modalità palco ha comunque i brani. Se non è mai stata caricata, la sezione lo dice." },
+        { type: "note", tone: "tip", text: "La scaletta resta salvata sul telefono. In un locale senza segnale Live ha comunque i brani. Se non è mai stata caricata, la sezione lo dice." },
         { type: "p", text: "Per creare scalette da zero, set e modelli, vedi [[build-a-setlist]]." },
       ],
     },
@@ -1004,7 +1004,7 @@ const gigs: AreaText = {
           type: "list",
           items: [
             "La scheda del prossimo gig mostra data, orari di ritrovo (carico, soundcheck), locale, il link alla scaletta e, per i membri, **Il tuo compenso**.",
-            "Sotto: **Pronti per lo show · {done}/{total}** e **In scena**, che apre il gig direttamente in Modalità palco.",
+            "Sotto: **Pronti per lo show · {done}/{total}** e **In scena**, che apre il gig direttamente in Live.",
             "**Da gestire** elenca **Pagamenti ({count})** per gli admin o **I tuoi compensi ({count})** per i membri. Vedi [[fee-and-payouts-on-a-gig]].",
             "**Bozze** (admin): i tuoi gig, prove e preventivi non finiti. **Le vedi solo tu.**",
           ],
@@ -1072,7 +1072,7 @@ const gigs: AreaText = {
           items: [
             "Creare o modificare un gig offline lo salva sul dispositivo con **Salvato offline • Si sincronizza appena connesso**. La sua scheda mostra **Sincr.** finché non raggiunge il server, insieme a scaletta, attività, formazione e rider.",
             "Le bozze dei gig restano sul dispositivo e funzionano offline.",
-            "La scaletta di un gig che hai già aperto resta sul telefono, così la Modalità palco funziona in un locale senza segnale.",
+            "La scaletta di un gig che hai già aperto resta sul telefono, così Live funziona in un locale senza segnale.",
             "Per eliminare un gig serve la connessione.",
           ],
         },
@@ -1093,7 +1093,7 @@ const gigs: AreaText = {
             { devices: ["tablet"], text: "Il calendario e l’evento aperto stanno affiancati; l’evento aperto è evidenziato nell’elenco. I gig hanno le schede **PANORAMICA / SCALETTA / RIDER & PALCO / SOLDI**. **Nuovo gig** apre il composer." },
             { devices: ["duoLaptop"], text: "Il calendario diventa il Planner. Metà alta: il mese con un pallino per tipo di evento e i conteggi **Gig**, **Prove**, **Compensi** (solo admin) e **Weekend liberi**. Metà bassa: i filtri, l’**Agenda** del giorno selezionato con **Giorno precedente** e **Giorno successivo**, e **+ Gig** / **+ Prova** per gli admin. I giorni vuoti dicono **Niente in questo giorno.**" },
             { devices: ["duoBook", "duoLand"], text: "Il calendario è sulla pagina sinistra e l’evento che apri sulla pagina destra. La ricerca tiene i risultati a sinistra. Nella procedura del gig, al passo 1, la pagina sinistra mostra un’anteprima dal vivo." },
-            { devices: ["duoClosed"], text: "Indietro, **Cerca**, **Chiudi creazione gig**, **Apri modalità palco** e **Opzioni** stanno nella barra laterale invece che in ogni schermata." },
+            { devices: ["duoClosed"], text: "Indietro, **Cerca**, **Chiudi creazione gig**, **Apri Live** e **Opzioni** stanno nella barra laterale invece che in ogni schermata." },
           ],
         },
         { type: "note", tone: "tip", text: "Ogni schermata si adatta a ogni posizione. Se un foglio si apre sopra un gig su un dispositivo aperto, il gig passa sulla pagina sinistra e il foglio occupa la pagina destra." },

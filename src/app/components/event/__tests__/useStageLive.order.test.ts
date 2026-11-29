@@ -57,7 +57,7 @@ beforeEach(() => {
   db.rpcs = [];
 });
 
-describe('Stage mode: the leader reorders online', () => {
+describe('Live: the leader reorders online', () => {
   it('a song another admin removed meanwhile does not come back; nothing is written', async () => {
     const { result } = renderHook(() => useStageLive({ setlistId: 'sl', songs, open: false, isLeader: true }));
     // Another admin removes "b" (row r2) while the leader still shows it.

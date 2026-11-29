@@ -22,7 +22,7 @@ describe('stageBleNotice: one plain line, only when it matters', () => {
 
   it('member offline: linked to the leader, or what to do', () => {
     expect(stageBleNotice(member({ status: 'connected' }))).toEqual({ tone: 'ok', text: "Connected to the leader's phone" });
-    expect(stageBleNotice(member({ status: 'searching' }))).toEqual({ tone: 'warn', text: 'Not connected: ask the leader to open Stage' });
+    expect(stageBleNotice(member({ status: 'searching' }))).toEqual({ tone: 'warn', text: 'Not connected: ask the leader to open Live' });
   });
 
   it("a demoted admin still leading: told another admin needs to lead, online or not (Claude on #288)", () => {
@@ -32,7 +32,7 @@ describe('stageBleNotice: one plain line, only when it matters', () => {
   });
 
   it('leader offline: how many phones follow', () => {
-    expect(stageBleNotice(leader({ followers: 0 }))).toEqual({ tone: 'warn', text: 'No phones connected yet: ask the band to open Stage' });
+    expect(stageBleNotice(leader({ followers: 0 }))).toEqual({ tone: 'warn', text: 'No phones connected yet: ask the band to open Live' });
     expect(stageBleNotice(leader({ followers: 1 }))).toEqual({ tone: 'ok', text: '1 phone connected to you' });
     expect(stageBleNotice(leader({ followers: 4 }))).toEqual({ tone: 'ok', text: '4 phones connected to you' });
   });
@@ -149,7 +149,7 @@ describe('bleProblem: what a failed start means', () => {
   it("an admin leading with no key pair (offline before one was made, or this phone can't make one): told in plain words, offline only (Claude on #288)", () => {
     expect(stageBleNotice(leader({ followers: 2, unsigned: true }))).toEqual({
       tone: 'warn',
-      text: "Phones on the latest app can't check you yet: connect to the internet once with Stage open.",
+      text: "Phones on the latest app can't check you yet: connect to the internet once with Live open.",
     });
     expect(stageBleNotice(leader({ followers: 2, unsigned: true, online: true }))).toBeNull();
     expect(stageBleNotice(leader({ followers: 2, unsigned: false }))?.text).toBe('2 phones connected to you');

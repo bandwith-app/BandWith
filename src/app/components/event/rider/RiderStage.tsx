@@ -277,7 +277,7 @@ export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | '
 
   const plotEditing = editingPlot && plot && editingPlot.id === plot.id;
   const plotCard = (
-    <section className={cn('rounded-[24px] p-4 flex flex-col gap-3', layout === 'board' ? 'bg-card' : 'bg-card')} aria-label={t('Stage plot')}>
+    <section className={cn('rounded-[24px] p-4 flex flex-col gap-3', 'bg-card')} aria-label={t('Stage plot')}>
       <div className="flex items-center justify-between gap-3 flex-wrap">
         {layout === 'board' && <h3 className="bw-h2">{t('STAGE PLOT')}</h3>}
         <PlotTabs plots={plots} active={plot?.id} onPick={(id) => !editingPlot && setPlotId(id)} />

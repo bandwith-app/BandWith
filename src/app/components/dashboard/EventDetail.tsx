@@ -789,12 +789,12 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   );
 
   // Stage mode is offered for upcoming band gigs and promoted (filled) on gig
-  // day. Upcoming band rehearsals open the same live screen as "Live mode",
+  // day. Upcoming band rehearsals open the same live screen as "Live",
   // without the gig's run of show (src/lib/liveMode.ts).
   const stageKind = liveKind({ eventType, isPast, isPersonalGig });
   const canStage = stageKind !== null;
   const isRehearsalLive = stageKind === 'rehearsal';
-  const openStageLabel = isRehearsalLive ? t('Open live mode') : t('Open stage mode');
+  const openStageLabel = t('Open Live');
 
   // Live Stage mode: the admin's song steps and new order reach every
   // member with Stage mode open (private channel, migration 085).
@@ -1437,7 +1437,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   const primaryText = !primary
     ? null
     : primary.kind === 'live'
-      ? { title: openStageLabel, sub: isRehearsalLive ? t('Opens live mode for the band') : t('Opens Stage for the band') }
+      ? { title: openStageLabel, sub: t('Opens Live for the band') }
       : primary.kind === 'pay'
         ? {
             title: t('Mark paid'),
@@ -1582,7 +1582,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
             setIsStageOpen(true);
           }}
           aria-label={openStageLabel}
-          title={isRehearsalLive ? t('Live mode') : t('Stage mode')}
+          title={t('Live')}
           className="w-11 h-11 -mr-2.5 rounded-full flex items-center justify-center shrink-0 active:scale-[var(--press-scale)] transition-transform cursor-pointer"
           style={isGigDay ? heroChipStyle : undefined}
         >
@@ -2653,7 +2653,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                         primaryOpen[primary.open]?.();
                       }
                     }}
-                    // Named by its first line ("Open stage mode", as the header icon was): the
+                    // Named by its first line ("Open Live", as the header icon was): the
                     // words on it (WCAG 2.5.3, axe label-content-name-mismatch). The second
                     // line is read as its description, not as part of the name.
                     aria-describedby={primaryText.sub ? primarySubId : undefined}
@@ -3269,7 +3269,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
             onToggle: stageLive.setFollowing,
           }}
           onClose={() => setIsStageOpen(false)}
-          exitLabel={isRehearsalLive ? t('Exit live mode') : undefined}
+          exitLabel={isRehearsalLive ? t('Exit Live') : undefined}
           session={isRehearsalLive ? rehearsalSession : undefined}
           notes={isRehearsalLive ? liveNotes : undefined}
         />

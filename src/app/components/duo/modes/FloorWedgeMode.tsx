@@ -122,7 +122,7 @@ export interface FloorWedgeModeProps {
    * (src/lib/stageChrome.ts); otherwise Exit is in the rail.
    */
   onClose?: () => void;
-  /** Name of the Exit button: "Exit live mode" on a rehearsal (default "Exit stage mode"). */
+  /** Name of the Exit button (default "Exit Live"). */
   exitLabel?: string;
   /**
    * Rehearsal session (plan A1b): the wedge shows its clock instead of the
@@ -163,7 +163,7 @@ export const FloorWedgeMode: React.FC<FloorWedgeModeProps> = ({
   notes: notesProp,
 }) => {
   const t = useT();
-  const exitLabel = exitLabelProp ?? t('Exit stage mode');
+  const exitLabel = exitLabelProp ?? t('Exit Live');
   // Stage mode full screen hides the rail, which holds Exit and Full screen:
   // the Deck shows Exit full screen and Exit instead.
   const [barHidden, setBarHidden] = useStageBarHidden();
@@ -279,7 +279,7 @@ export const FloorWedgeMode: React.FC<FloorWedgeModeProps> = ({
   const display = (
     <div className={cn('bw-fold-pad flex flex-col gap-3 pt-3 pb-4 bg-black text-white select-none', showLyrics ? 'h-full' : 'min-h-full')}>
       <div className={cn('flex items-baseline justify-between gap-4 bw-label-md uppercase text-white/60', songOnly && 'hidden')}>
-        <span className="truncate">{[setLabel, title].filter(Boolean).join(' · ') || t('Stage')}</span>
+        <span className="truncate">{[setLabel, title].filter(Boolean).join(' · ') || t('Live')}</span>
         <span className="shrink-0 tabular-nums" aria-label={session ? t('Rehearsed {time}', { time: elapsed }) : t('Elapsed {time}', { time: elapsed })}>
           {session?.status === 'paused' ? `${t('Paused')} · ` : ''}
           {elapsed}

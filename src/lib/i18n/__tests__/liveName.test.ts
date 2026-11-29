@@ -1,7 +1,7 @@
 /**
  * U2.3: the mode has one user-facing name, "Live", in every language. No app
  * string, dictionary, What's new line, Academy page (6 languages) or handbook
- * page (en, it) calls it "Stage mode" / "live mode" (or the old translated
+ * page (en, it) calls it "Live" / "live mode" (or the old translated
  * names), and the brand word "Live" stays untranslated in the buttons and
  * titles. Code identifiers (StageMode, liveMode…) and analytics screen names
  * are not copy and are not checked. The Regia ("Stage manager") and the
@@ -42,7 +42,7 @@ const OLD_NAMES =
 const LIVE_STRINGS = ['Live', 'Open Live', 'Exit Live', 'Live: {title}', 'Live · {date}'];
 
 describe('One name for the mode: Live', () => {
-  it('no t() string in the app names it "Stage mode" or "live mode"', () => {
+  it('no t() string in the app names it "Live" or "live mode"', () => {
     const hits: string[] = [];
     for (const [file, text] of Object.entries(SOURCES)) {
       for (const m of text.matchAll(CALL)) {

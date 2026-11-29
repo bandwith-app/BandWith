@@ -137,7 +137,7 @@ describe('count_in switched off: Stage', () => {
     act(() => __setAppFlagsForTest({ count_in: true }));
     expect(screen.getByRole('button', { name: 'Count in the band' })).toBeTruthy();
     // Stage itself never closed.
-    expect(screen.getByRole('dialog', { name: 'Stage mode: Friday at the Bowery' })).toBeTruthy();
+    expect(screen.getByRole('dialog', { name: 'Live: Friday at the Bowery' })).toBeTruthy();
   });
 
   it('leaves Follow the tempo where it is', () => {

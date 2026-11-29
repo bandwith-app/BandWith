@@ -7,7 +7,7 @@
   <table class="grid">
     <thead><tr><th>Device</th><th>Layout</th><th>What's different</th></tr></thead>
     <tbody>
-      <tr><td>iPhone / Android phone, portrait</td><td>One screen at a time, tab bar at the bottom</td><td>The reference layout. Face ID / fingerprint, app lock, push notifications and Bluetooth Stage sync all work.</td></tr>
+      <tr><td>iPhone / Android phone, portrait</td><td>One screen at a time, tab bar at the bottom</td><td>The reference layout. Face ID / fingerprint, app lock, push notifications and Bluetooth Live sync all work.</td></tr>
       <tr><td>Phone in landscape</td><td>Still the phone layout (a phone on its side is never treated as a tablet)</td><td>The tab bar hides while the keyboard is open.</td></tr>
       <tr><td>iPad, Android tablet, desktop browser</td><td>Wide layout: list column (320–420 px) with the detail beside it, in landscape or in portrait from 960 px wide</td><td>Floating labeled tab pill, centered sheets, <b class="ui">Create</b> as a popover, one-screen composers for new gigs, rehearsals and quotes.</td></tr>
       <tr><td>iPhone Duo, closed (outer display)</td><td>One page, with the side rail in the system column</td><td>Back, Search and your profile live in the rail.</td></tr>
@@ -15,26 +15,26 @@
       <tr><td>iPhone Duo in Laptop pose</td><td>Upper half (Display) to read, lower half (Deck) to touch</td><td>Special layouts: Band desk, Planner, Find a date, Floor wedge, Quote desk. Can be switched off in <b class="ui">Settings › iPhone Duo</b>.</td></tr>
       <tr><td>iPhone Duo, fully open in landscape</td><td>Two even pages, from 860 px wide</td><td>Like Book, with the rail beside them.</td></tr>
       <tr><td>Android</td><td>Same as the phone or tablet</td><td>System Back button and back gesture, <b class="ui">Tap again to exit</b>, contacts import. Installed from an APK file and updated from the app with <b class="ui">Update</b> › <b class="ui">Install</b>.</td></tr>
-      <tr><td>Web (app.bandwith.fun)</td><td>Phone layout in a narrow window, wide layout from 744 px</td><td>No push, no Face ID / fingerprint, no app lock, no Bluetooth Stage sync. Escape and the browser's Back close open layers.</td></tr>
+      <tr><td>Web (app.bandwith.fun)</td><td>Phone layout in a narrow window, wide layout from 744 px</td><td>No push, no Face ID / fingerprint, no app lock, no Bluetooth Live sync. Escape and the browser's Back close open layers.</td></tr>
     </tbody>
   </table>
 
   <h3>Features by device</h3>
-  <p>Every band feature (calendar, gigs, quotes, contracts, money, rehearsals, polls, chat, repertoire, setlists, Stage mode, members, deputies, gear, settings) is there on every device. These are the only real differences:</p>
+  <p>Every band feature (calendar, gigs, quotes, contracts, money, rehearsals, polls, chat, repertoire, setlists, Live, members, deputies, gear, settings) is there on every device. These are the only real differences:</p>
   <table class="grid matrix">
     <thead><tr><th>Feature</th><th>iOS phone</th><th>Android phone</th><th>iPad / tablet</th><th>Web</th><th>iPhone Duo</th></tr></thead>
     <tbody>
       <tr><td>Quick sign-in (Face ID / fingerprint)</td><td>Yes</td><td>Yes (fingerprint or iris)</td><td>Yes</td><td>No</td><td>Yes</td></tr>
       <tr><td>App lock</td><td>Yes</td><td>Yes, also with PIN/pattern</td><td>Yes</td><td>No (never locks)</td><td>Yes</td></tr>
       <tr><td>Push notifications</td><td>Yes</td><td>Yes (through Google Play services)</td><td>Yes</td><td>No: the bell in the app</td><td>Yes</td></tr>
-      <tr><td>Stage mode over the internet + click</td><td>Yes</td><td>Yes</td><td>Yes</td><td>Yes</td><td>Yes</td></tr>
-      <tr><td>Bluetooth Stage and offline copy of the setlist</td><td>Yes</td><td>Yes</td><td>Yes</td><td>No</td><td>Yes</td></tr>
+      <tr><td>Live over the internet + click</td><td>Yes</td><td>Yes</td><td>Yes</td><td>Yes</td><td>Yes</td></tr>
+      <tr><td>Bluetooth Live and offline copy of the setlist</td><td>Yes</td><td>Yes</td><td>Yes</td><td>No</td><td>Yes</td></tr>
       <tr><td>Import members from contacts</td><td>No (type the addresses)</td><td>Yes</td><td>No</td><td>No</td><td>No</td></tr>
       <tr><td>Open a chart from another app</td><td>Yes</td><td>Yes</td><td>Yes</td><td>No</td><td>Yes</td></tr>
       <tr><td>Import from iReal Pro</td><td>Yes, in-app browser</td><td>Yes, in-app browser</td><td>Yes</td><td>Yes: the forum opens in another window and you bring the link back with <b class="ui">Paste link</b>, paste or drag</td><td>Yes</td></tr>
       <tr><td>Sharing a PDF</td><td>System share sheet</td><td>System share sheet</td><td>Share sheet + <b class="ui">Send quote</b> in the composer</td><td><b class="ui">Download PDF</b> saves the file; <b class="ui">Share PDF document</b> downloads it</td><td>Share sheet</td></tr>
       <tr><td>Update from the app (<b class="ui">Update</b> › <b class="ui">Install</b>)</td><td>No: updates come from the system</td><td>Yes, also from <b class="ui">Settings › About</b></td><td>No: updates come from the system</td><td>Not needed: the site is always the latest version</td><td>No: updates come from the system</td></tr>
-      <tr><td>Screen stays on in Stage mode</td><td>Yes</td><td>Yes</td><td>Yes</td><td>—</td><td>Yes</td></tr>
+      <tr><td>Screen stays on in Live</td><td>Yes</td><td>Yes</td><td>Yes</td><td>—</td><td>Yes</td></tr>
       <tr><td>One-screen composer (gig, rehearsal, poll, quote)</td><td>No: step-by-step wizard</td><td>No: step-by-step wizard</td><td>Yes</td><td>Yes, from 744 px</td><td>No: step-by-step wizard, with a preview on the other page</td></tr>
     </tbody>
   </table>
@@ -44,9 +44,9 @@
   <p>On a phone you see one screen at a time, with the tab bar at the bottom: <b class="ui">Home</b>, <b class="ui">Calendar</b>, <b class="ui">Create</b>, <b class="ui">Chat</b> and <b class="ui">Settings</b>. Sheets slide up from the bottom; you close them with their close button, by swiping them down or, on Android, with Back. The screenshots in Part III are taken on a phone.</p>
   <ul>
     <li><b>Landscape.</b> Turn the phone sideways and the layout stays the phone layout: a phone in landscape is never wide enough for two panes. The tab bar hides while the keyboard is up so it doesn't cover what you type; when the keyboard leaves little room, the screen scrolls as one.</li>
-    <li><b>Back.</b> iPhone has no system Back button: use the button at the top left of each screen, or swipe the open sheet down. In a gig workspace, as soon as you scroll, the top bar (Back, help, the edit pencil, Stage mode, options) stays pinned at the top: over the header it takes the event's color, past the header the page background and the gig's title. So Back is always within reach, even past <b class="ui">Rider &amp; stage</b> or at the bottom of the page.</li>
-    <li><b>Stage mode.</b> One column: the header, the run of show, the setlist or song, and <b class="ui">Prev</b> / <b class="ui">Next</b> at the bottom. On its side (short and wide), times and cues sit on the left and the setlist or song on the right. The notes toolbar uses icons only, so it stays on one line above the text. Stage mode and the floor wedge keep the screen awake.</li>
-    <li><b>Hardware.</b> Face ID / Touch ID for quick sign-in and app lock, push notifications, Bluetooth Stage sync, opening charts sent from other apps.</li>
+    <li><b>Back.</b> iPhone has no system Back button: use the button at the top left of each screen, or swipe the open sheet down. In a gig workspace, as soon as you scroll, the top bar (Back, help, the edit pencil, Live, options) stays pinned at the top: over the header it takes the event's color, past the header the page background and the gig's title. So Back is always within reach, even past <b class="ui">Rider &amp; stage</b> or at the bottom of the page.</li>
+    <li><b>Live.</b> One column: the header, the run of show, the setlist or song, and <b class="ui">Prev</b> / <b class="ui">Next</b> at the bottom. On its side (short and wide), times and cues sit on the left and the setlist or song on the right. The notes toolbar uses icons only, so it stays on one line above the text. Live and the floor wedge keep the screen awake.</li>
+    <li><b>Hardware.</b> Face ID / Touch ID for quick sign-in and app lock, push notifications, Bluetooth Live sync, opening charts sent from other apps.</li>
     <li><b>Contacts.</b> On iPhone and iPad there is no button to import contacts (the system offers no contact picker to this kind of app): you type the addresses.</li>
   </ul>
 
@@ -58,7 +58,7 @@
     <li>The system Back button and the back gesture close the top layer first (sheet, picker, page). For example: in a new gig, Back first closes the open song picker, then asks whether to save a draft; on a person's page it closes the person first, then the <b class="ui">Band members</b> list; in Settings it goes from a section back to the list of sections. On Home you see <b class="ui">Tap again to exit</b>, and a second Back closes the app. On the lock screen, Back leaves the app.</li>
     <li>Quick sign-in uses your fingerprint (or iris, where the phone has it); the button is called <b class="ui">Use Fingerprint</b>. App lock can fall back to the phone's PIN or pattern.</li>
     <li>On the invite step of creating a band, <b class="ui">Import from contacts</b> picks bandmates from your address book.</li>
-    <li>Stage mode keeps the screen on.</li>
+    <li>Live keeps the screen on.</li>
     <li>Push notifications come through Google Play services. If they don't arrive, the app's <b class="ui">Notifications</b> settings say whether the phone is blocking them; the inbox and the urgent pop-up still show everything while the app is open.</li>
   </ul>
 
@@ -82,7 +82,7 @@
     <li><b>Tabbed gig workspace.</b> Band gigs have the tabs <b class="ui">OVERVIEW</b>, <b class="ui">SETLIST</b>, <b class="ui">RIDER &amp; STAGE</b> and, for admins, <b class="ui">MONEY</b>. In a wide window the overview has two columns; the rider is a board where you also edit the stage plot; the GEAR KIT section sits in the rider tab; <b class="ui">MONEY</b> holds the fee and payouts.</li>
     <li><b>Event chat.</b> In landscape, three columns: the chat list, the thread and a context pane with the times (<b class="ui">Load in</b>, <b class="ui">Soundcheck</b>, <b class="ui">Show</b>, <b class="ui">Out</b>), venue, status, <b class="ui">In this chat · Lineup {count}/{total}</b>, who is online and <b class="ui">Open gig</b>.</li>
     <li><b>Repertoire.</b> The Repertoire is the list column; a setlist, a song card, the reader and suggestions open in the second pane.</li>
-    <li><b>Stage mode.</b> Opens beside the list. <b class="ui">Hide sidebar</b> gives it the whole screen: times and cues in the first pane, the setlist or song in the second; <b class="ui">Show sidebar</b> brings the list back. The choice is remembered on the device.</li>
+    <li><b>Live.</b> Opens beside the list. <b class="ui">Hide sidebar</b> gives it the whole screen: times and cues in the first pane, the setlist or song in the second; <b class="ui">Show sidebar</b> brings the list back. The choice is remembered on the device.</li>
     <li><b>Members and gear.</b> A person's page opens in the detail column; deputies sit in two columns when the screen is wide. The inventory is called <b class="ui">Gear &amp; kits</b>: kits are a strip of tiles above the items, with no Items/Kits tabs.</li>
     <li><b>Contracts.</b> In landscape the <b class="ui">Create contract</b> form fills the whole detail pane: the navigation pill moves aside as it does for the composers, and the button that creates the contract sits on the bottom edge of the pane.</li>
     <li><b>Keyboard.</b> With a hardware keyboard, Escape closes the top layer (Escape typed in a field stays with the field).</li>
@@ -94,7 +94,7 @@
     <figure class="shot" data-shot="shot-rehearsal-wizard" data-device="tablet"><figcaption>The rehearsal composer with the band's availability over the next 7 days.</figcaption></figure>
     <figure class="shot" data-shot="shot-poll-builder" data-device="tablet"><figcaption>The poll composer: a week colored by free members, and a preview of the vote.</figcaption></figure>
     <figure class="shot" data-shot="shot-event-chat" data-device="tablet"><figcaption>An event chat in three columns, with the gig's context pane.</figcaption></figure>
-    <figure class="shot" data-shot="music-stage" data-device="tablet"><figcaption>Stage mode beside the list.</figcaption></figure>
+    <figure class="shot" data-shot="music-stage" data-device="tablet"><figcaption>Live beside the list.</figcaption></figure>
     <figure class="shot" data-shot="people-gear" data-device="tablet"><figcaption>Gear &amp; kits: kits as tiles above the items.</figcaption></figure>
   </div>
 
@@ -105,7 +105,7 @@
     <li><b>Sign-in.</b> Google and Apple open in the same tab and bring you back to the app (in the phone apps they open in an in-app browser; closing it without signing in makes the buttons work again). There is no quick sign-in: you sign in with your password, Google or Apple.</li>
     <li><b>App lock.</b> The web version never locks: a web page can't trust a device check. On a shared computer, sign out with <b class="ui">Sign out</b> when you are done.</li>
     <li><b>Notifications.</b> No push: use the bell in the app.</li>
-    <li><b>Stage mode.</b> Live sync over the internet and the click work; there is no Bluetooth and no offline copy of the setlist, so you need a connection.</li>
+    <li><b>Live.</b> Live sync over the internet and the click work; there is no Bluetooth and no offline copy of the setlist, so you need a connection.</li>
     <li><b>Files.</b> <b class="ui">Download PDF</b> saves the file to the computer; there is no system share sheet, so <b class="ui">Share PDF document</b> downloads the PDF. Receiving files from other apps (opening a chart) isn't available.</li>
     <li><b>iReal Pro.</b> The forum doesn't open inside the page: it opens in another window, and you bring the link back with <b class="ui">Paste link</b>, by pasting it or by dragging it in.</li>
     <li><b>Import from contacts</b> isn't available.</li>
@@ -124,17 +124,17 @@
   <p>From top to bottom, the rail holds:</p>
   <ol class="steps">
     <li>The tabs <b class="ui">Home</b>, <b class="ui">Calendar</b>, <b class="ui">Create</b> and <b class="ui">Chat</b>; they hide while a full-screen page is open.</li>
-    <li>Back, then the current screen's own actions (a wizard's close, such as <b class="ui">Close gig wizard</b>, <b class="ui">New chat</b>, <b class="ui">Open stage mode</b>, <b class="ui">More options</b>), then Search.</li>
+    <li>Back, then the current screen's own actions (a wizard's close, such as <b class="ui">Close gig wizard</b>, <b class="ui">New chat</b>, <b class="ui">Open Live</b>, <b class="ui">More options</b>), then Search.</li>
     <li>Your profile, which opens the menu over any screen (<b class="ui">Open profile</b>). It takes the place of the phone's Settings tab.</li>
   </ol>
-  <p>Search opens a field beside the rail; with the keyboard up, the field sits just above it. With the device open, search stays on the left page and the event you pick opens on the right. The rail follows the system column: on the right normally, on the left when the app runs in a left-hand Split View window. On the day of a gig, <b class="ui">Open stage mode</b> is the rail's main action; in Stage mode, <b class="ui">Hide sidebar</b> hides the rail.</p>
+  <p>Search opens a field beside the rail; with the keyboard up, the field sits just above it. With the device open, search stays on the left page and the event you pick opens on the right. The rail follows the system column: on the right normally, on the left when the app runs in a left-hand Split View window. On the day of a gig, <b class="ui">Open Live</b> is the rail's main action; in Live, <b class="ui">Hide sidebar</b> hides the rail.</p>
 
   <h3>Closed (outer display)</h3>
-  <p>Closed, the phone shows one page with the rail beside it. Screens have no Back or Search in their top bar: they are in the rail, under the clock, and so is the close of each wizard (<b class="ui">Close gig wizard</b>, the quote's close, the song card's <b class="ui">Close</b>). A person's page and a member's details open full screen. Rehearsals use the phone's step-by-step wizard. Turned on its side with the keyboard up, forms scroll as one so the field stays in view; Stage mode on its side puts times and cues on the left and the setlist or song on the right.</p>
+  <p>Closed, the phone shows one page with the rail beside it. Screens have no Back or Search in their top bar: they are in the rail, under the clock, and so is the close of each wizard (<b class="ui">Close gig wizard</b>, the quote's close, the song card's <b class="ui">Close</b>). A person's page and a member's details open full screen. Rehearsals use the phone's step-by-step wizard. Turned on its side with the keyboard up, forms scroll as one so the field stays in view; Live on its side puts times and cues on the left and the setlist or song on the right.</p>
   <div class="gallery duo">
     <figure class="shot" data-shot="basics-home-admin" data-device="duoClosed"><figcaption>Home on the closed Duo, with the rail on the right.</figcaption></figure>
     <figure class="shot" data-shot="calendar-month" data-device="duoClosed"><figcaption>Calendar: Search and actions in the rail.</figcaption></figure>
-    <figure class="shot" data-shot="music-stage" data-device="duoClosed"><figcaption>Stage mode, closed.</figcaption></figure>
+    <figure class="shot" data-shot="music-stage" data-device="duoClosed"><figcaption>Live, closed.</figcaption></figure>
   </div>
 
   <h3>Open like a book (Book)</h3>
@@ -150,7 +150,7 @@
     <li><b>Analytics:</b> <b class="ui">Revenue by event type</b> and <b class="ui">Payouts due</b> move to the second screen, titled <b class="ui">Where it comes from</b>.</li>
     <li><b>Chat:</b> list and thread side by side; event chats add the context pane with times, venue, lineup and <b class="ui">Open gig</b>.</li>
     <li><b>Repertoire, setlists, songs, suggestions:</b> in the second pane beside the list. <b>Members, kits:</b> on the second screen beside the list.</li>
-    <li><b>Stage mode:</b> beside the list; with <b class="ui">Hide sidebar</b>, times and cues on the first page and the setlist or song on the second, split exactly at the edge of the panes.</li>
+    <li><b>Live:</b> beside the list; with <b class="ui">Hide sidebar</b>, times and cues on the first page and the setlist or song on the second, split exactly at the edge of the panes.</li>
   </ul>
   <div class="gallery wide">
     <figure class="shot" data-shot="gig-wizard-step1" data-device="duoBook"><figcaption>New gig in Book: the gig preview on the left, the form on the right.</figcaption></figure>
@@ -170,7 +170,7 @@
       <tr><td>Home: <b>Band desk</b></td><td>The next gig as a poster (the next rehearsal if no gig is confirmed)</td><td>What needs doing (votes, payouts, RSVPs), polls you haven't voted in and pending proposals, create buttons, <b class="ui">View Analytics</b> (admins), tabs</td></tr>
       <tr><td>Calendar: <b>Planner</b></td><td>The month with a dot per kind of event and the counts <b class="ui">Gigs</b>, <b class="ui">Rehearsals</b>, <b class="ui">Fees</b> (admins only) and <b class="ui">Free weekends</b></td><td>The filters, the day's <b class="ui">Agenda</b> with <b class="ui">Previous day</b> / <b class="ui">Next day</b> and, for admins, <b class="ui">+ Gig</b> / <b class="ui">+ Rehearsal</b>; empty days say <b class="ui">Nothing on this day.</b></td></tr>
       <tr><td>Poll: <b>Find a date</b></td><td>Members × candidate days, the best day lit, how many have voted</td><td>Your own pad for each day, then <b class="ui">Lock {day}</b> (admin) or <b class="ui">Done</b> (member)</td></tr>
-      <tr><td>Stage mode: <b>Floor wedge</b></td><td>On black: the <b class="ui">Song … of …</b> counter, title, key, BPM, the next song and elapsed time, or the lyrics</td><td>Big <b class="ui">Prev</b> / <b class="ui">Next</b> pads and the set's progress; the arrow keys, Page Up/Down and Space step through, so Bluetooth page-turner pedals work. The device sits on the stage like a monitor wedge</td></tr>
+      <tr><td>Live: <b>Floor wedge</b></td><td>On black: the <b class="ui">Song … of …</b> counter, title, key, BPM, the next song and elapsed time, or the lyrics</td><td>Big <b class="ui">Prev</b> / <b class="ui">Next</b> pads and the set's progress; the arrow keys, Page Up/Down and Space step through, so Bluetooth page-turner pedals work. The device sits on the stage like a monitor wedge</td></tr>
       <tr><td>Quote: <b>Quote desk</b></td><td>The quote as the client reads it</td><td>The lines with quantity steppers, discount, VAT and sending</td></tr>
       <tr><td>Rider &amp; stage</td><td>The stage plot</td><td>The rider and its controls</td></tr>
       <tr><td>Gig workspace</td><td>The title and the time tiles</td><td>Everything else</td></tr>

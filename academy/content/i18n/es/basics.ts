@@ -279,7 +279,7 @@ const basics: AreaText = {
             "**Añade canciones más rápido**: empieza a escribir un título y BandWith sugiere canciones conocidas, con artista, género y duración ya completados. No se añade nada hasta que guardes (ver [[add-a-song]]).",
             "**Los chats de eventos con sus colores**: el chat de un ensayo tiene el color de los ensayos, el de un concierto el de los conciertos; los chats de eventos pasados aparecen en gris, los de hoy nunca (ver [[event-and-rehearsal-chats]]).",
             "**Sí y No siempre a mano**: en un concierto o ensayo que no has respondido, **Sí** y **No** se quedan abajo en la pantalla, en cualquier teléfono.",
-            "**El botón del evento sigue el día**: un solo botón grande al pie del concierto. Antes del concierto **Completa: …** indica lo que aún falta y lo abre (admins), el día del concierto es **Abrir modo escenario**, después **Marcar pagado** mientras queden músicos por pagar (admins) (ver [[gig-workspace]], [[stage-mode]]).",
+            "**El botón del evento sigue el día**: un solo botón grande al pie del concierto. Antes del concierto **Completa: …** indica lo que aún falta y lo abre (admins), el día del concierto es **Abrir Live**, después **Marcar pagado** mientras queden músicos por pagar (admins) (ver [[gig-workspace]], [[stage-mode]]).",
             "**Un recorrido breve por la app**: Ajustes, **Ayuda y soporte**, **Ver el tour otra vez** (ver [[welcome-tour]]).",
           ],
         },
@@ -522,7 +522,7 @@ const basics: AreaText = {
             "**PRESUPUESTOS ACTIVOS** e **INGRESOS** (admins) abren las tarjetas de presupuestos y finanzas.",
             "**Ver todo**, junto a **Próximos**, abre el calendario.",
             "**Revisar pagos** (admin) abre el caché y los pagos del concierto; **Ver pago** (miembro) muestra el tuyo.",
-            "Una tarjeta de **Próximos** abre el evento. **A escena** abre el concierto en Modo escenario.",
+            "Una tarjeta de **Próximos** abre el evento. **A escena** abre el concierto en el Live.",
             "La flecha junto a **Accesos rápidos** abre todos los recursos de la banda.",
           ],
         },
@@ -696,7 +696,7 @@ const basics: AreaText = {
       body: [
         { type: "p", text: "Tus bandas, conciertos y setlists siguen disponibles sin conexión: la app muestra lo último que cargó en este dispositivo. Una franja bajo la barra de estado dice **Sin conexión · datos guardados**." },
         { type: "p", text: "Crear, editar o eliminar un concierto o un ensayo funciona sin conexión. La app dice **Guardado sin conexión • Se sincronizará al conectarte** y la franja cuenta los cambios pendientes: **Sin conexión · 2 cambios esperando señal**." },
-        { type: "p", text: "Cuando vuelve la conexión, los cambios se envían solos. La franja muestra **De nuevo en línea · enviando 2 cambios** con un botón **Enviar ahora** y luego **De nuevo en línea · todo al día**. Para el Modo escenario y el Modo en vivo, consulta [[live-mode-offline]]." },
+        { type: "p", text: "Cuando vuelve la conexión, los cambios se envían solos. La franja muestra **De nuevo en línea · enviando 2 cambios** con un botón **Enviar ahora** y luego **De nuevo en línea · todo al día**. Para el Live, consulta [[live-mode-offline]]." },
         {
           type: "list",
           title: "Necesita conexión",
@@ -1071,7 +1071,7 @@ const basics: AreaText = {
             "Comprueba que cada músico ha recibido una **Invitación a concierto**. En el concierto, **FORMACIÓN** muestra quién ha respondido; **INVITACIÓN PENDIENTE** significa que aún no ([[answer-a-gig-invitation]]).",
             "Abre **CHAT DEL EVENTO** en el concierto para hablar de la logística con la formación ([[event-and-rehearsal-chats]]).",
             "Abre **RIDER Y ESCENARIO** para preparar el PDF del rider y compartirlo con la sala ([[rider-and-stage]]).",
-            "El día del concierto, ábrelo desde Inicio y toca **A escena** para entrar en el Modo escenario ([[stage-mode]]).",
+            "El día del concierto, ábrelo desde Inicio y toca **A escena** para abrir Live ([[stage-mode]]).",
           ],
         },
         { type: "note", tone: "privacy", text: "Cada músico solo ve su propio caché en la invitación y en el concierto. Solo los admins ven los demás cachés y lo que paga el cliente." },
@@ -1092,7 +1092,7 @@ const basics: AreaText = {
           type: "table",
           head: ["Dispositivo", "Diseño", "Qué cambia"],
           rows: [
-            ["iPhone / móvil Android, en vertical", "Una pantalla cada vez, barra de pestañas abajo", "El diseño de referencia. Face ID / huella, bloqueo de la app, push y sincronización por Bluetooth en el Modo escenario funcionan."],
+            ["iPhone / móvil Android, en vertical", "Una pantalla cada vez, barra de pestañas abajo", "El diseño de referencia. Face ID / huella, bloqueo de la app, push y sincronización por Bluetooth en el Live funcionan."],
             ["Móvil en horizontal", "Sigue siendo el diseño de móvil (un móvil tumbado nunca se trata como una tablet)", "La barra de pestañas se oculta mientras el teclado está abierto."],
             ["iPad (y tablets Android, navegadores de escritorio)", "Diseño ancho: columna de lista (320–420 px) con el detalle al lado en horizontal, o en vertical desde 960 px de ancho", "Píldora de pestañas flotante con nombres, hojas centradas, Crear como menú emergente, editores en una sola pantalla para conciertos, ensayos y presupuestos nuevos."],
             ["Doble pantalla, cerrado (pantalla exterior)", "Una página, con la barra lateral en la columna del sistema", "Atrás, Buscar y tu perfil están en la barra lateral."],
@@ -1100,7 +1100,7 @@ const basics: AreaText = {
             ["Doble pantalla, postura portátil", "Mitad de arriba (Display) para leer, mitad de abajo (Deck) para tocar", "Diseños especiales: escritorio de la banda, planificador, busca una fecha, monitor de suelo, mesa de presupuestos. Se puede desactivar en **Ajustes › iPhone Duo**."],
             ["Doble pantalla, abierto del todo en horizontal", "Dos páginas iguales desde 860 px de ancho", "Como el modo libro, con la barra lateral al lado."],
             ["Android", "Igual que el móvil o la tablet", "Atrás del sistema y gesto de volver, **Toca otra vez para salir**, importar contactos. Se instala desde un archivo APK."],
-            ["Web (app.bandwith.fun)", "Diseño de móvil en una ventana estrecha, diseño ancho desde 744 px", "Sin push, sin Face ID / huella, sin bloqueo de la app, sin sincronización por Bluetooth en el Modo escenario. Escape y el Atrás del navegador cierran capas."],
+            ["Web (app.bandwith.fun)", "Diseño de móvil en una ventana estrecha, diseño ancho desde 744 px", "Sin push, sin Face ID / huella, sin bloqueo de la app, sin sincronización por Bluetooth en el Live. Escape y el Atrás del navegador cierran capas."],
           ],
         },
         {
@@ -1132,7 +1132,7 @@ const basics: AreaText = {
       body: [
         { type: "p", text: "En un móvil ves una pantalla cada vez, con la barra de pestañas abajo. Las hojas suben desde abajo; se cierran con su botón de cerrar, deslizándolas hacia abajo o con Atrás en Android." },
         { type: "p", text: "Si giras el móvil, el diseño sigue siendo el de móvil: un móvil en horizontal nunca es lo bastante ancho para dos paneles. La barra de pestañas se oculta mientras el teclado está abierto para no tapar lo que escribes." },
-        { type: "p", text: "El Modo escenario y el monitor de suelo mantienen la pantalla encendida mientras están abiertos." },
+        { type: "p", text: "El Live y el monitor de suelo mantienen la pantalla encendida mientras están abiertos." },
       ],
     },
     {
@@ -1174,7 +1174,7 @@ const basics: AreaText = {
           title: "La barra lateral, de arriba abajo",
           items: [
             "Las pestañas: **Inicio**, **Calendario**, **Crear** y **Chat**. Se ocultan mientras hay una página a pantalla completa abierta.",
-            "Atrás, luego las acciones de la pantalla actual (cerrar un asistente, **Nuevo chat**, Modo escenario) y luego Buscar.",
+            "Atrás, luego las acciones de la pantalla actual (cerrar un asistente, **Nuevo chat**, Live) y luego Buscar.",
             "Tu perfil, que abre el menú sobre cualquier pantalla (**Abrir perfil**).",
           ],
         },
@@ -1223,7 +1223,7 @@ const basics: AreaText = {
             ["Inicio: escritorio de la banda", "El próximo concierto como un cartel (el próximo ensayo si no hay ningún concierto confirmado)", "Lo que queda por hacer (votos, pagos, respuestas), botones de crear, Ver estadísticas (admins), pestañas"],
             ["Calendario: planificador", "El mes con un punto por tipo de evento y los totales del mes", "La agenda del día elegido, **+ Concierto** / **+ Ensayo**"],
             ["Sondeo de ensayo: busca una fecha", "Miembros × días propuestos, el mejor día resaltado, cuántos han votado", "Tus propios botones de día, y luego Cerrar (admin) o Listo (miembro)"],
-            ["Modo escenario: monitor de suelo", "Número de canción, título, tonalidad, BPM, siguiente canción y tiempo transcurrido sobre negro", "Grandes botones ANTERIOR / SIGUIENTE y el progreso del set"],
+            ["Live: monitor de suelo", "Número de canción, título, tonalidad, BPM, siguiente canción y tiempo transcurrido sobre negro", "Grandes botones ANTERIOR / SIGUIENTE y el progreso del set"],
             ["Presupuesto: mesa de presupuestos", "El presupuesto tal como lo lee el cliente", "Líneas con selectores de cantidad, descuento, IVA y Enviar"],
             ["Rider y escenario", "El plano del escenario", "El rider y sus controles"],
             ["Evento, chat, menús", "La cabecera del evento, los mensajes, la cabecera", "Los detalles, el cuadro del mensaje, las filas"],
@@ -1279,7 +1279,7 @@ const basics: AreaText = {
             "El botón Atrás del sistema y el gesto de volver cierran primero la capa de arriba; en Inicio, **Toca otra vez para salir** y un segundo Atrás cierra la app ([[back-behaviour]]).",
             "El inicio rápido usa tu huella (o el iris, si el móvil lo tiene). El bloqueo de la app también puede recurrir al PIN o al patrón del móvil.",
             "En el paso de las invitaciones de la bienvenida, **Importar de contactos** elige a tus compañeros de la agenda.",
-            "El Modo escenario mantiene la pantalla encendida.",
+            "El Live mantiene la pantalla encendida.",
             "Las notificaciones push llegan a través de los servicios de Google Play ([[push-notifications]]).",
           ],
         },
@@ -1301,7 +1301,7 @@ const basics: AreaText = {
           items: [
             "Notificaciones push: usa la campana de la app.",
             "Inicio rápido con Face ID / huella y bloqueo de la app.",
-            "Sincronización por Bluetooth en el Modo escenario (el Modo escenario se sigue sincronizando por internet).",
+            "Sincronización por Bluetooth en el Live (el Live se sigue sincronizando por internet).",
             "Importar de contactos.",
           ],
         },

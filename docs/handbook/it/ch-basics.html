@@ -133,11 +133,11 @@
   <p class="steps-title">In questa versione</p>
   <ul>
     <li><b class="ui">Undo instead of “Are you sure?”</b>: eliminando un brano, una setlist o un oggetto dell'attrezzatura, <b class="ui">Undo</b> resta in basso per 10 secondi. Ciò che serve a un gig in programma chiede ancora prima conferma, con i nomi dei gig (vedi <a data-ref="edit-or-delete-a-song">Modificare, approvare o eliminare un brano</a>).</li>
-    <li><b class="ui">To practise, tidier</b>: la Home mostra una riga per brano. Un brano nascosto dalla Home conserva tutte le sue note nella pagina <b class="ui">To practise</b>, raggiungibile anche dal Repertoire (vedi <a data-ref="stage-mode">Stage mode</a>).</li>
+    <li><b class="ui">To practise, tidier</b>: la Home mostra una riga per brano. Un brano nascosto dalla Home conserva tutte le sue note nella pagina <b class="ui">To practise</b>, raggiungibile anche dal Repertoire (vedi <a data-ref="stage-mode">Live</a>).</li>
     <li><b class="ui">Add songs faster</b>: scrivendo un titolo BandWith suggerisce brani noti, con artista, genere e durata già compilati. Nulla viene aggiunto finché non si salva (vedi <a data-ref="add-a-song">Aggiungere un brano al repertorio</a>).</li>
     <li><b class="ui">Event chats in their colours</b>: la chat di una prova ha il colore della prova, quella di un gig il colore del gig; le chat degli eventi passati sono in grigio, quelle di oggi mai (vedi <a data-ref="event-and-rehearsal-chats">Chat di evento e di prova</a>).</li>
     <li><b class="ui">Yes and No always in reach</b>: su un gig o una prova senza risposta, <b class="ui">Yes</b> e <b class="ui">No</b> restano in fondo allo schermo, su ogni telefono.</li>
-    <li><b class="ui">The event button follows the day</b>: un unico pulsante grande in fondo al gig. Prima del gig <b class="ui">Complete: …</b> indica cosa manca ancora e lo apre (admin), il giorno del gig è <b class="ui">Open stage mode</b>, dopo il gig <b class="ui">Mark paid</b> finché ci sono musicisti da pagare (admin) (vedi <a data-ref="gig-workspace">Il workspace del gig</a>).</li>
+    <li><b class="ui">The event button follows the day</b>: un unico pulsante grande in fondo al gig. Prima del gig <b class="ui">Complete: …</b> indica cosa manca ancora e lo apre (admin), il giorno del gig è <b class="ui">Open Live</b>, dopo il gig <b class="ui">Mark paid</b> finché ci sono musicisti da pagare (admin) (vedi <a data-ref="gig-workspace">Il workspace del gig</a>).</li>
     <li><b class="ui">A short tour of the app</b>: Impostazioni, <b class="ui">Help &amp; support</b>, <b class="ui">Show the tour again</b> (vedi <a data-ref="welcome-tour">Il tour guidato</a>).</li>
   </ul>
   <aside class="note tip">I nuovi account ricevono invece il tour guidato: per loro è tutto nuovo.</aside>
@@ -275,7 +275,7 @@
     <li><b class="ui">ACTIVE QUOTES</b> e <b class="ui">REVENUE</b> (admin) aprono le schede preventivi e finanze.</li>
     <li><b class="ui">See all</b> accanto a <b class="ui">Upcoming</b> apre il calendario.</li>
     <li><b class="ui">Review payouts</b> (admin) apre compensi e pagamenti del gig; <b class="ui">View payout</b> (membro) mostra il proprio.</li>
-    <li>Una scheda in <b class="ui">Upcoming</b> apre l'evento; <b class="ui">Go live</b> apre il gig in modalità Stage.</li>
+    <li>Una scheda in <b class="ui">Upcoming</b> apre l'evento; <b class="ui">Go live</b> apre il gig in Live.</li>
     <li>La freccia accanto a <b class="ui">Quick Actions</b> apre tutte le risorse della band.</li>
   </ul>
   <aside class="note privacy">In Home i membri non vedono mai i compensi altrui, i totali dei preventivi né gli incassi della band: le loro schede economiche contano solo i propri compensi.</aside>
@@ -359,7 +359,7 @@
   <h3 id="art-offline-mode" data-roles="admin,member,deputy">Usare BandWith offline</h3>
   <p>Band, gig e scalette restano disponibili senza connessione: l'app mostra quanto caricato per ultimo su quel dispositivo. Una striscia sotto la barra di stato indica <b class="ui">You’re offline · showing cached info</b>.</p>
   <p>Creare, modificare o eliminare un gig o una prova funziona offline. L'app conferma <b class="ui">Saved offline • Will sync when connected</b> e la striscia conta le modifiche in attesa, ad es. <b class="ui">You’re offline · 2 changes waiting for signal</b>.</p>
-  <p>Al ritorno della connessione le modifiche partono da sole: la striscia mostra <b class="ui">Back online · sending 2 changes</b> con il pulsante <b class="ui">Send now</b>, poi <b class="ui">Back online · up to date</b>. Per Stage e Live mode vedi <a data-ref="live-mode-offline">Stage e Live mode senza segnale</a>.</p>
+  <p>Al ritorno della connessione le modifiche partono da sole: la striscia mostra <b class="ui">Back online · sending 2 changes</b> con il pulsante <b class="ui">Send now</b>, poi <b class="ui">Back online · up to date</b>. Per Live vedi <a data-ref="live-mode-offline">Live senza segnale</a>.</p>
   <p class="steps-title">Richiedono la connessione</p>
   <ul>
     <li>Salvare un preventivo (l'evento si salva offline, il preventivo no).</li>
@@ -544,7 +544,7 @@
     <li>Verificare che ogni musicista abbia ricevuto un <b class="ui">Gig invitation</b>. Nel gig, <b class="ui">LINEUP</b> mostra chi ha risposto; <b class="ui">INVITE PENDING</b> indica chi non l'ha ancora fatto (<a data-ref="answer-a-gig-invitation">Rispondere a un invito</a>).</li>
     <li>Aprire <b class="ui">EVENT CHAT</b> nel gig per organizzare la logistica con la formazione (<a data-ref="event-and-rehearsal-chats">Chat di eventi e prove</a>).</li>
     <li>Aprire <b class="ui">RIDER &amp; STAGE</b> per preparare e condividere con il locale il PDF del rider (<a data-ref="rider-and-stage">Rider e palco</a>).</li>
-    <li>Il giorno del concerto, aprire il gig dalla Home e toccare <b class="ui">Go live</b> per la modalità Stage (<a data-ref="stage-mode">Modalità Stage</a>).</li>
+    <li>Il giorno del concerto, aprire il gig dalla Home e toccare <b class="ui">Go live</b> per Live (<a data-ref="stage-mode">Live</a>).</li>
   </ol>
   <aside class="note privacy">Ogni musicista vede solo il proprio compenso nell'invito e nel gig. Nessuno, tranne gli admin, vede gli altri compensi o quanto paga il cliente.</aside>
   <aside class="note tip">La formazione elenca solo le persone che si sono già unite alla band: conviene inviare prima gli inviti alla band e attendere le adesioni, oppure chiedere un sostituto per il gig (<a data-ref="ask-a-deputy">Chiedere un sostituto</a>).</aside>

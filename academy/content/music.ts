@@ -1,7 +1,7 @@
 import type { AreaModule } from './types';
 
 /**
- * Repertoire, setlists & Stage. Derived from:
+ * Repertoire, setlists & Live. Derived from:
  * src/app/views/SetlistManagerView.tsx, src/app/components/rehearsal/AddSongModal.tsx,
  * ChordImportSheet.tsx, TempoKeyTools.tsx, ReceivedChartSheet.tsx,
  * src/app/components/songs/**, src/app/components/ui/LyricsViewer.tsx, SongViews.tsx,
@@ -13,7 +13,7 @@ import type { AreaModule } from './types';
 const music: AreaModule = {
   area: {
     id: "music",
-    title: "Repertoire, setlists & Stage",
+    title: "Repertoire, setlists & Live",
     intro:
       "Keep the band's songs in one library, build setlists for gigs, and read lyrics and chords on stage with everyone on the same song.",
     icon: "music",
@@ -153,7 +153,7 @@ const music: AreaModule = {
             ["**Original artist**", "Shown under the title everywhere and used to spot duplicates."],
             ["**Import chords and lyrics**", "Brings in a chord chart and lyrics from the iReal Pro forum, a file or the clipboard. Once a chart is attached, a **Chord chart** card shows its key, style, tempo, bars and sections, with **Preview chords**, **Replace** and an X to remove it."],
             ["**Duration**", "Minutes and seconds in two boxes (min : sec). Used for setlist totals."],
-            ["**BPM**", "Tempo, up to 3 digits. Stage mode's click uses it."],
+            ["**BPM**", "Tempo, up to 3 digits. Live's click uses it."],
             ["**Key**", "Free text, e.g. C maj. Shown in the list, on stage and in the reader's transpose control."],
             ["**Time signature**", "4/4, 3/4, 2/4, 5/4, 6/8, 9/8, 12/8, 5/8 or 7/8. The click and the count-in use it. With none picked, the chord chart's, else 4/4. See [[song-live-settings]]."],
             ["**Count-in**", "**1 bar** or **2 bars**, and the beat the band comes in on: **Starts on beat 1** unless you move it with − and +."],
@@ -346,8 +346,8 @@ const music: AreaModule = {
           title: "Your view is remembered",
           items: [
             "The first time, the reader opens on the view for your instrument in the band: singers on Lyrics; guitar, keys and bass on Lyrics & chords; drums, percussion and horns on Chord chart.",
-            "After that it opens on the view you last picked on this device. The same choice applies in Stage mode.",
-            "The text size is kept on this device and shared with Stage mode.",
+            "After that it opens on the view you last picked on this device. The same choice applies in Live.",
+            "The text size is kept on this device and shared with Live.",
           ],
         },
         {
@@ -375,7 +375,7 @@ const music: AreaModule = {
       body: [
         {
           type: "p",
-          text: "Charts imported from iReal Pro or a MusicXML file show the form with the same signs everywhere: the song reader, the chord editor, Stage mode and Live mode. Under every chart, **What the symbols mean** opens this list.",
+          text: "Charts imported from iReal Pro or a MusicXML file show the form with the same signs everywhere: the song reader, the chord editor, Live. Under every chart, **What the symbols mean** opens this list.",
         },
         {
           type: "symbols",
@@ -429,7 +429,7 @@ const music: AreaModule = {
           head: ["Where", "What it changes", "Who"],
           rows: [
             ["Song form, **Transpose for the band**", "The song's key, its chord chart and the chords in its lyrics, for everyone, once you save.", "Admins"],
-            ["Reader and Stage mode, − key +", "Only what your screen shows. The song stays in its key for the band. Kept per song on this device.", "Everyone"],
+            ["Reader and Live, − key +", "Only what your screen shows. The song stays in its key for the band. Kept per song on this device.", "Everyone"],
           ],
         },
         {
@@ -535,7 +535,7 @@ const music: AreaModule = {
           type: "list",
           title: "Where you see them",
           items: [
-            "In the song reader, in Stage mode and Live mode, in Song only and on the floor wedge of a dual-screen device.",
+            "In the song reader, in Live, in Song only and on the floor wedge of a dual-screen device.",
             "A legend at the top of the song names the parts it uses and who sings each one, for example “Backing · Sam, Alex”. It shows only when the song has parts.",
             "Without signal too: the parts travel with the setlist on your phone ([[live-mode-offline]]).",
             "A rehearsal note on a line names the part, for example “Backing · line 3”.",
@@ -552,7 +552,7 @@ const music: AreaModule = {
             "Your notes and rehearsal notes stay on their line when parts are added.",
           ],
         },
-        { type: "shot", id: "voice-parts-stage", caption: "A song with voice parts in Stage mode: the legend at the top, backing lines in italics with a bar, the second voice underlined." },
+        { type: "shot", id: "voice-parts-stage", caption: "A song with voice parts in Live: the legend at the top, backing lines in italics with a bar, the second voice underlined." },
       ],
     },
     {
@@ -606,7 +606,7 @@ const music: AreaModule = {
         {
           type: "steps",
           items: [
-            "Open a song that has voice parts: in the song reader, or in Stage or Live mode.",
+            "Open a song that has voice parts: in the song reader, or in Live.",
             "In the legend at the top of the lyrics, tap **Who sings what**.",
             "Under each part, tap the members who sing it. Tap a name again to take it off.",
             "On a gig, pick **Every gig** to save it on the song, or **This gig only** for this setlist, for example when a deputy sings.",
@@ -643,7 +643,7 @@ const music: AreaModule = {
         {
           type: "steps",
           items: [
-            "Open a song with voice parts in the reader, Stage mode or Live mode.",
+            "Open a song with voice parts in the reader, Live.",
             "**Highlight my part** in the legend is on: your lines stay bright and the others are dimmed a little.",
             "The first time, a hint says “Lines you don’t sing are dimmed.” Tap **Got it**.",
             "To see every line the same, tap **Highlight my part** to turn it off. Tap it again to turn it back on.",
@@ -890,8 +890,8 @@ const music: AreaModule = {
           type: "steps",
           title: "Add a note",
           items: [
-            "Open the song in the reader (**Lyrics** or **Chord chart**) or in Stage mode.",
-            "Tap **Add note** (on Stage, **Note**). **My notes** turn on by themselves; the first time a sheet explains what they are: tap **Got it**.",
+            "Open the song in the reader (**Lyrics** or **Chord chart**) or in Live.",
+            "Tap **Add note** (in Live, **Note**). **My notes** turn on by themselves; the first time a sheet explains what they are: tap **Got it**.",
             "A bar at the bottom of the screen says **Tap the line for your note**: tap the line you want, or **Whole song** for a note on the whole song. **Cancel** stops.",
             "Quicker: hold a line for half a second. **Note on this line** opens: tap **Note for me**.",
             "For a line, choose what the note is on: **Whole line**, one of its words, or one of its chords.",
@@ -922,7 +922,7 @@ const music: AreaModule = {
         },
         {
           type: "devices",
-          rows: [{ devices: ["phone", "phoneLand", "duoClosed"], text: "In Stage mode the bar shows **Note** and an icon for **Add file**, so it stays on one row above the lyrics." }],
+          rows: [{ devices: ["phone", "phoneLand", "duoClosed"], text: "In Live the bar shows **Note** and an icon for **Add file**, so it stays on one row above the lyrics." }],
         },
       ],
     },
@@ -1154,7 +1154,7 @@ const music: AreaModule = {
         {
           type: "roles",
           rows: [
-            { role: "admin", text: "Writes setlists everywhere: in the Repertoire, the gig form, the gig overview and Stage mode." },
+            { role: "admin", text: "Writes setlists everywhere: in the Repertoire, the gig form, the gig overview and Live." },
             { role: "member", text: "Reads every setlist of the band. Setlists are admin-only to edit." },
           ],
         },
@@ -1299,7 +1299,7 @@ const music: AreaModule = {
             ["A song added by an admin", "The rest of the band", "Inbox note, no push"],
             ["A song suggested or a change suggested", "The band's active admins", "Push"],
             ["A suggestion reviewed", "The member who suggested it", "Push, with the reason"],
-            ["Setlist reordered in Stage mode", "The band", "Inbox note, no push"],
+            ["Setlist reordered in Live", "The band", "Inbox note, no push"],
           ],
         },
         { type: "p", text: "Texts are written in each person's own app language." },
@@ -1312,7 +1312,7 @@ const music: AreaModule = {
     {
       id: "music-what-members-can-do",
       title: "What admins, members and deputies can do with songs and setlists",
-      summary: "One table of who can read and who can change repertoire, setlists and Stage mode.",
+      summary: "One table of who can read and who can change repertoire, setlists and Live.",
       roles: ["admin", "member", "deputy"],
       kind: "reference",
       keywords: ["permissions", "member rights", "admin only", "read only", "privacy"],
@@ -1330,7 +1330,7 @@ const music: AreaModule = {
             ["My notes and my files", "Own only", "Own only"],
             ["Read setlists and export them as PDF", "Yes", "Yes"],
             ["Create, edit, reorder, delete setlists", "Yes", "No"],
-            ["Open Stage mode on an upcoming gig, or Live mode on an upcoming rehearsal", "Yes, as leader", "Yes, as follower"],
+            ["Open Live on an upcoming gig, or Live on an upcoming rehearsal", "Yes, as leader", "Yes, as follower"],
             ["Move the band's current song, reorder on stage, start the band's click", "Yes", "No: steps and clicks on their own phone only"],
           ],
         },
@@ -1342,7 +1342,7 @@ const music: AreaModule = {
         {
           type: "roles",
           rows: [
-            { role: "deputy", text: "A deputy is not a band member: no Repertoire, no setlists and no Stage mode. Their deputy gigs show the date, times, venue, role and fee offered." },
+            { role: "deputy", text: "A deputy is not a band member: no Repertoire, no setlists and no Live. Their deputy gigs show the date, times, venue, role and fee offered." },
           ],
         },
       ],
@@ -1351,28 +1351,28 @@ const music: AreaModule = {
     // ───────────────────────────── Stage ─────────────────────────────
     {
       id: "stage-mode",
-      title: "Stage mode",
-      summary: "A black, glanceable live screen with the setlist and each song's lyrics or chords: on gig day with the run of show, at a rehearsal as Live mode.",
+      title: "Live",
+      summary: "A black, glanceable live screen with the setlist and each song's lyrics or chords: on gig day with the run of show, at a rehearsal as Live.",
       roles: ["admin", "member"],
       kind: "reference",
-      keywords: ["stage", "gig day", "live", "run of show", "go live", "performance mode", "rehearsal", "live mode", "rehearsal live", "song only", "lyrics only", "clean view"],
+      keywords: ["stage", "gig day", "live", "run of show", "go live", "performance mode", "rehearsal", "Live", "rehearsal live", "song only", "lyrics only", "clean view"],
       related: ["lead-stage-mode", "follow-in-stage-mode", "stage-manager", "stage-click", "stage-bluetooth-sync", "live-mode-offline", "voice-parts", "stage-mode-on-devices"],
       body: [
         {
           type: "steps",
-          title: "Open Stage mode",
+          title: "Open Live",
           items: [
-            "Open an upcoming band gig and tap the **Play** button at the top right (**Open stage mode**). On gig day it is the big button at the bottom of the gig instead.",
+            "Open an upcoming band gig and tap the **Play** button at the top right (**Open Live**). On gig day it is the big button at the bottom of the gig instead.",
             "Or, on Home, tap **Go live** under your next gig.",
-            "To leave, tap X (**Exit stage mode**).",
-            "On an upcoming band rehearsal the same button is **Open live mode**. It opens Live mode (below); to leave, **Exit live mode**.",
+            "To leave, tap X (**Exit Live**).",
+            "On an upcoming band rehearsal the same button is **Open Live**. It opens Live (below); to leave, **Exit Live**.",
           ],
         },
         {
           type: "list",
           title: "What is on the screen",
           items: [
-            "**Stage mode · <date>**, the gig title, venue and city.",
+            "**Live · <date>**, the gig title, venue and city.",
             "The run of show: Load in, Soundcheck, Show and End in 24-hour time. The next one is highlighted as **Next · …**; past ones fade.",
             "The **Setlist** with numbers, titles, key and duration. The current song is highlighted. Songs struck off for tonight are crossed out, and the count above the list says how many (**· 2 struck off**).",
             "A second tab named after your song view (**Lyrics**, **Lyrics & chords** or **Chord chart**) shows the current song. It follows the song as it changes.",
@@ -1386,7 +1386,7 @@ const music: AreaModule = {
             "Switch **Lyrics**, **Lyrics & chords** and **Chord chart**. The choice is shared with the song reader.",
             "Change the text size with − and +.",
             "**Full screen** (the four-corners button at the top) shows the song alone (**Song only**), from here or from the setlist: one small line with its number and title, then the song; no tabs, times or status. At the bottom there are only **Show everything**, **Prev**, the click and **Next**; arrow keys and Page Up/Down also step, for page-turner pedals.",
-            "**Show everything** or Back brings the whole live screen back, on the tab you were on. Leaving Stage mode turns Song only off.",
+            "**Show everything** or Back brings the whole live screen back, on the tab you were on. Leaving Live turns Song only off.",
             "Transpose for yourself with − key +. Only your screen changes.",
             "**My notes** shows your private notes over the band's version.",
             "The run of show hides to give the song more room.",
@@ -1395,9 +1395,9 @@ const music: AreaModule = {
         },
         {
           type: "list",
-          title: "At a rehearsal: Live mode",
+          title: "At a rehearsal: Live",
           items: [
-            "**Live mode · <date>** and the rehearsal's title at the top.",
+            "**Live · <date>** and the rehearsal's title at the top.",
             "The setlist is the rehearsal's focus songs, in their order. With none picked it says “No songs picked for this rehearsal yet.”",
             "Lyrics, chords, transpose, text size, the click and My notes work as on a gig.",
             "The admin leads and members follow, over the internet and over Bluetooth, as on a gig. Everyone on the rehearsal can open it.",
@@ -1405,15 +1405,15 @@ const music: AreaModule = {
           ],
         },
         { type: "shot", id: "music-song-only", caption: "Song only: the song with its chords, full screen, and Show everything, Prev, the click and Next." },
-        { type: "shot", id: "music-rehearsal-live", caption: "Live mode at a rehearsal: the focus songs, the current song's chords and Prev / Next, with no run of show." },
+        { type: "shot", id: "music-rehearsal-live", caption: "Live at a rehearsal: the focus songs, the current song's chords and Prev / Next, with no run of show." },
         {
           type: "list",
           title: "The rehearsal timer",
           items: [
-            "The admin taps **Start rehearsal** in Live mode. The clock runs for the whole band: members see it but don't control it.",
+            "The admin taps **Start rehearsal** in Live. The clock runs for the whole band: members see it but don't control it.",
             "**Pause** stops the clock (a break doesn't count) and **Resume** goes on. **End** asks first: **Keep going** or **End now**.",
             "At the end everyone sees the **Rehearsal summary**: the time rehearsed without breaks, and the songs played (each song on screen while the clock ran counts once). The admin can still **Resume rehearsal**.",
-            "The session is saved: closing Live mode or restarting the app keeps it, and the rehearsal's page shows it under **REHEARSAL SESSION**. A recurring rehearsal has one session per date.",
+            "The session is saved: closing Live or restarting the app keeps it, and the rehearsal's page shows it under **REHEARSAL SESSION**. A recurring rehearsal has one session per date.",
             "Without internet the admin's clock keeps going and is saved when back online. On the Duo folded like a laptop, the floor screen shows the clock and the admin's **Pause** / **Resume**.",
           ],
         },
@@ -1421,13 +1421,13 @@ const music: AreaModule = {
           type: "list",
           title: "Rehearsal notes",
           items: [
-            "In Live mode tap **Mark** when something needs work: it keeps the song playing and the minute, and you go on playing.",
+            "In Live tap **Mark** when something needs work: it keeps the song playing and the minute, and you go on playing.",
             "At the pause (or in the summary) tap **To write** and **Write** each mark: pick what to work on (**Tempo**, **Key**, **Ending**, **Solo**, **Review**, **Nailed it**, or **Repeat a section** when the song has a structure), add a few words, and say **Who it’s for**.",
             "Any note on a song can say **Where in the song**: a section and, if you want, one of its lines (**Line (optional)**).",
-            "In Live mode you can also hold a line of the lyrics and tap **Note for the band**: the note opens already on that song, section and line.",
+            "In Live you can also hold a line of the lyrics and tap **Note for the band**: the note opens already on that song, section and line.",
             "Admins write for the whole band or for any member; members write for the band or for themselves. The whole band reads every note.",
             "Whoever a note is for taps **Practised** after working on it; an admin taps **OK** when the band has it (the author can too, on a note to members).",
-            "The rehearsal's page lists the notes under **REHEARSAL NOTES**, by song. Notes reach the other phones in Live mode at once; without internet they wait on the phone and go when back online. On the Duo folded like a laptop, the floor screen has a notes pad: **Mark**, a preset in one tap, or **Write…**.",
+            "The rehearsal's page lists the notes under **REHEARSAL NOTES**, by song. Notes reach the other phones in Live at once; without internet they wait on the phone and go when back online. On the Duo folded like a laptop, the floor screen has a notes pad: **Mark**, a preset in one tap, or **Write…**.",
           ],
         },
         {
@@ -1437,7 +1437,7 @@ const music: AreaModule = {
             "On Home, **Your turn** lists each song with open notes for you or the band (**To practise: …**), newest rehearsal first; its button opens the song's page. **To practise · See all** under the list opens the **To practise** page (also from the Repertoire and the song's page), where you tap **Practised** on a note for you. On the Duo folded like a laptop, the songs are in the desk's **Action items**.",
             "On the **To practise** page, tap the crossed-out eye on a song to **Hide from Home**. It waits under **Hidden**; **Show on Home** brings it back. Only you see this, on all your devices, and a new note on the song shows it on Home again.",
             "The song's page shows **From rehearsals** above your notes. A **Tempo** or **Key** note that names the value (for example “Tempo: 96” or “Key: Bb”) gets a button: admins **Set on the song**, members **Suggest to the band**.",
-            "The next rehearsal's page shows **FROM LAST TIME**: open notes from earlier rehearsals on its songs. Admins tap **OK** when the band has it. In Live mode a badge on each song opens its notes from last time.",
+            "The next rehearsal's page shows **FROM LAST TIME**: open notes from earlier rehearsals on its songs. Admins tap **OK** when the band has it. In Live a badge on each song opens its notes from last time.",
             "When an admin creates a rehearsal, **From open rehearsal notes** offers the songs with open notes as focus songs, one tap each. A new rehearsal poll picks them in advance; remove the ones you don't need.",
             "When a rehearsal ends, everyone with songs to practise gets one push with them (“To practise: …”), in their own language; whoever ended it sees the summary instead. **Push notifications** in Settings turns it off.",
           ],
@@ -1446,11 +1446,11 @@ const music: AreaModule = {
           type: "list",
           title: "Good to know",
           items: [
-            "Stage mode is offered for upcoming band gigs and, as Live mode, for upcoming band rehearsals; not for quotes, past events or personal gigs.",
-            "The screen stays awake while Stage mode is open.",
+            "Live is offered for upcoming band gigs and, as Live, for upcoming band rehearsals; not for quotes, past events or personal gigs.",
+            "The screen stays awake while Live is open.",
             "**Full screen** (the four-corners button at the top, in the rail on a dual-screen device) hides the app's bars, the side rail and the phone's status bar, and keeps the screen on. With lyrics or charts in the setlist it shows the song alone (**Song only**); with none, the setlist gets the whole screen and **Exit full screen** or Back leaves it.",
             "With no setlist, it says “No setlist attached to this gig.”",
-            "In the phone and tablet apps, the setlists of your next 7 days stay on the device, so Stage mode works without signal. See [[live-mode-offline]].",
+            "In the phone and tablet apps, the setlists of your next 7 days stay on the device, so Live works without signal. See [[live-mode-offline]].",
             "Without internet and no copy on the device, it says “Offline: the setlist couldn’t be loaded.” with **Try again**.",
           ],
         },
@@ -1459,15 +1459,15 @@ const music: AreaModule = {
           rows: [
             { role: "admin", text: "Leads: moves the band's current song, reorders the setlist by holding and dragging a song, strikes songs off for tonight and starts the band's click. See [[lead-stage-mode]]." },
             { role: "member", text: "Follows the leader, or steps through the songs alone. See [[follow-in-stage-mode]]." },
-            { role: "deputy", text: "No Stage mode: deputies don't have the band's setlists." },
+            { role: "deputy", text: "No Live: deputies don't have the band's setlists." },
           ],
         },
-        { type: "shot", id: "music-stage", caption: "Stage mode on gig day: run of show, setlist and Prev / Next." },
+        { type: "shot", id: "music-stage", caption: "Live on gig day: run of show, setlist and Prev / Next." },
       ],
     },
     {
       id: "lead-stage-mode",
-      title: "Lead the band in Stage mode",
+      title: "Lead the band in Live",
       summary: "As admin, move the current song for everyone, change the order live and strike off songs you won't play.",
       roles: ["admin"],
       kind: "task",
@@ -1477,7 +1477,7 @@ const music: AreaModule = {
         {
           type: "steps",
           items: [
-            "Open Stage mode on the gig.",
+            "Open Live on the gig.",
             "Check the status next to the setlist: **Live** means the band follows you (**Band follows you**).",
             "Tap **Next** or **Prev** to move the band to the next or previous song, or tap any song in the list (**Go to …**).",
             "To change the order, hold a song until it lifts, drag it to its new place and let go. A quick swipe still scrolls the list, and a tap still makes the song current.",
@@ -1496,25 +1496,25 @@ const music: AreaModule = {
         {
           type: "list",
           items: [
-            "With no internet, a line under the status says who is linked to you over Bluetooth: **1 phone connected to you**, **3 phones connected to you**, or **No phones connected yet: ask the band to open Stage**. While the internet works this line doesn't show.",
-            "Members who open Stage mode later catch up on the current song.",
-            "A new order applies to everyone, also members who stopped following, and is saved to the gig's setlist. The gig behind Stage mode shows it at once.",
-            "Closing Stage mode saves a move still waiting for its save.",
-            "Closing Stage mode also ends a count-in, a click and Follow the tempo you started, on every phone, over the internet and over Bluetooth.",
+            "With no internet, a line under the status says who is linked to you over Bluetooth: **1 phone connected to you**, **3 phones connected to you**, or **No phones connected yet: ask the band to open Live**. While the internet works this line doesn't show.",
+            "Members who open Live later catch up on the current song.",
+            "A new order applies to everyone, also members who stopped following, and is saved to the gig's setlist. The gig behind Live shows it at once.",
+            "Closing Live saves a move still waiting for its save.",
+            "Closing Live also ends a count-in, a click and Follow the tempo you started, on every phone, over the internet and over Bluetooth.",
             "If several admins lead at once, the newest move wins.",
-            "Striking a song off is for tonight only: the gig's setlist keeps it. Members following you see it crossed out and skip it too, over the internet or Bluetooth. Your phone remembers the struck songs for that gig if you close Stage mode and open it again.",
+            "Striking a song off is for tonight only: the gig's setlist keeps it. Members following you see it crossed out and skip it too, over the internet or Bluetooth. Your phone remembers the struck songs for that gig if you close Live and open it again.",
           ],
         },
         {
           type: "note",
           tone: "tip",
-          text: "Keep your phone unlocked: Stage mode keeps the screen awake, and a locked leader's phone stops the band's sync.",
+          text: "Keep your phone unlocked: Live keeps the screen awake, and a locked leader's phone stops the band's sync.",
         },
       ],
     },
     {
       id: "follow-in-stage-mode",
-      title: "Follow the leader in Stage mode",
+      title: "Follow the leader in Live",
       summary: "As a member, let the admin's phone turn your songs, or step through them yourself.",
       roles: ["member"],
       kind: "task",
@@ -1524,7 +1524,7 @@ const music: AreaModule = {
         {
           type: "steps",
           items: [
-            "Open Stage mode on the gig. Following is on: the button next to the setlist says **Waiting for leader** until the admin's phone is seen, then **Following leader**.",
+            "Open Live on the gig. Following is on: the button next to the setlist says **Waiting for leader** until the admin's phone is seen, then **Following leader**.",
             "Your current song, lyrics and chords change when the admin moves on.",
             "To look ahead on your own, tap **Prev**, **Next** or a song. Following stops and the button says **Follow leader**.",
             "Tap **Follow leader** to jump back to the leader's song and follow again.",
@@ -1533,15 +1533,15 @@ const music: AreaModule = {
         {
           type: "list",
           items: [
-            "With no internet, a line under the button says how you are linked to the leader: **Connected to the leader's phone** means you follow it over Bluetooth, **Not connected: ask the leader to open Stage** means your phone hasn't found it yet. While the internet works this line doesn't show.",
+            "With no internet, a line under the button says how you are linked to the leader: **Connected to the leader's phone** means you follow it over Bluetooth, **Not connected: ask the leader to open Live** means your phone hasn't found it yet. While the internet works this line doesn't show.",
             "**Offline** means nothing can reach your phone right now.",
             "Members cannot move anyone else's song or change the order.",
             "If a line says **The leader's app is out of date: ask them to update**, you are still following: the leader just needs the latest version of BandWith.",
-            "If a line says **The band changed who can lead: connect to the internet once to follow the leader.**, go online once (Wi-Fi or mobile data) with Stage open: your phone picks up the change and follows the leader again.",
-            "If a line says **Leader not verified yet: connect to the internet once to check it.**, you are following, but your phone can't yet check that the leader is a band admin: go online once (Wi-Fi or mobile data) with Stage open. Until then the count-in doesn't reach you without internet.",
-            "If a line says **Leader not verified yet: ask the leader to connect to the internet once.**, you are following, but the leader's phone hasn't been online since Stage got its new security: the leader goes online once with Stage open. Until then the count-in doesn't reach you without internet.",
-            "If you lead and a line says **Phones on the latest app can't check you yet: connect to the internet once with Stage open.**, only phones on older versions of BandWith can follow you offline: go online once (Wi-Fi or mobile data) with Stage open, and the band's phones can check it's you.",
-            "If you lead and a line says **You're no longer an admin for this band: another admin needs to lead.**, your role in the band changed: phones on the latest version of BandWith don't follow you. Ask an admin to open Stage and lead.",
+            "If a line says **The band changed who can lead: connect to the internet once to follow the leader.**, go online once (Wi-Fi or mobile data) with Live open: your phone picks up the change and follows the leader again.",
+            "If a line says **Leader not verified yet: connect to the internet once to check it.**, you are following, but your phone can't yet check that the leader is a band admin: go online once (Wi-Fi or mobile data) with Live open. Until then the count-in doesn't reach you without internet.",
+            "If a line says **Leader not verified yet: ask the leader to connect to the internet once.**, you are following, but the leader's phone hasn't been online since Live got its new security: the leader goes online once with Live open. Until then the count-in doesn't reach you without internet.",
+            "If you lead and a line says **Phones on the latest app can't check you yet: connect to the internet once with Live open.**, only phones on older versions of BandWith can follow you offline: go online once (Wi-Fi or mobile data) with Live open, and the band's phones can check it's you.",
+            "If you lead and a line says **You're no longer an admin for this band: another admin needs to lead.**, your role in the band changed: phones on the latest version of BandWith don't follow you. Ask an admin to open Live and lead.",
             "Older app versions: after an admin's role changes (made a member, or removed from the band), a gig whose leaders were already checked waits until an admin on the latest version opens it online once. Until then, phones on the latest version show **The band changed who can lead: connect to the internet once to follow the leader.** for that gig and don't follow anyone offline. Gigs no one led on the latest version yet are not affected.",
           ],
         },
@@ -1549,7 +1549,7 @@ const music: AreaModule = {
     },
     {
       id: "stage-click",
-      title: "Use the click in Stage mode",
+      title: "Use the click in Live",
       summary: "A visual metronome around the screen edge, in time across the band's phones.",
       roles: ["admin", "member"],
       kind: "task",
@@ -1559,7 +1559,7 @@ const music: AreaModule = {
         {
           type: "steps",
           items: [
-            "In Stage mode, find the click button between **Prev** and **Next**. It shows the current song's BPM.",
+            "In Live, find the click button between **Prev** and **Next**. It shows the current song's BPM.",
             "Tap it (**Start the click**). A glow flashes around the screen edge on every beat, brighter on the first beat of the bar.",
             "Tap it again (**Stop the click**) to stop.",
           ],
@@ -1568,7 +1568,7 @@ const music: AreaModule = {
           type: "table",
           head: ["Who starts it", "What happens"],
           rows: [
-            ["Admin", "The click runs on every phone in Stage mode, in time with the leader's phone."],
+            ["Admin", "The click runs on every phone in Live, in time with the leader's phone."],
             ["Member", "The click runs on your phone only."],
             ["Member, while the leader's click runs", "The button hides or shows it on your phone (**Hide the click on this phone**, **Show the click**)."],
           ],
@@ -1580,9 +1580,9 @@ const music: AreaModule = {
             "The beats in a bar come from the song's **Time signature**, else from its chord chart, else 4/4. In 6/8 and 12/8 it flashes on the dotted beats. To count the band in, see [[count-in]].",
             "A song without BPM can't start a click (**No BPM for this song**). Add the BPM in the song form.",
             "Moving to another song hides the click for the song before.",
-            "When the leader closes Stage mode, the band's click stops on every phone, over the internet and over Bluetooth.",
+            "When the leader closes Live, the band's click stops on every phone, over the internet and over Bluetooth.",
             "Phones keep in time to about 20–40 ms: right for a count-in and a tempo reference, not for an in-ear click.",
-            "With no internet, the leader's click still reaches the phones linked to the leader's over Bluetooth, in the iPhone, iPad and Android apps. A line in Stage mode then says **Connected to the leader's phone**. If the leader stays out of reach for more than 10 seconds, the click stops on your phone. It comes back on the beat when they are in reach again. On the web the band's click needs the internet. See [[stage-bluetooth-sync]].",
+            "With no internet, the leader's click still reaches the phones linked to the leader's over Bluetooth, in the iPhone, iPad and Android apps. A line in Live then says **Connected to the leader's phone**. If the leader stays out of reach for more than 10 seconds, the click stops on your phone. It comes back on the beat when they are in reach again. On the web the band's click needs the internet. See [[stage-bluetooth-sync]].",
           ],
         },
       ],
@@ -1639,9 +1639,9 @@ const music: AreaModule = {
           type: "steps",
           title: "Lead the count-in",
           items: [
-            "In Stage mode or Live mode, go to the song.",
+            "In Live, go to the song.",
             "Tap **Count in**, next to the click button.",
-            "After 1.5 seconds, every phone in Stage mode shows a full-screen countdown in the song's tempo: a big number on each beat and a ring that fills bar by bar.",
+            "After 1.5 seconds, every phone in Live shows a full-screen countdown in the song's tempo: a big number on each beat and a ring that fills bar by bar.",
             "The band comes in on **GO**. The countdown goes away by itself.",
             "To stop it before the end, tap **Stop the count-in**. It stops on every phone.",
           ],
@@ -1672,7 +1672,7 @@ const music: AreaModule = {
           type: "list",
           title: "On your own phone (optional)",
           items: [
-            "In Stage mode, tap **Count-in**, on the same row as **Setlist**, to open the options. They are kept on this device.",
+            "In Live, tap **Count-in**, on the same row as **Setlist**, to open the options. They are kept on this device.",
             "**Vibrate on every beat**: stronger on the first beat of the bar, for whoever can't look at the screen.",
             "**Sound in headphones**: **Off** or **Click**. The click plays in headphones or in-ear monitors only. To hear it out loud, turn on **Also through the phone’s speaker**; in a browser it needs that switch to be heard at all.",
           ],
@@ -1703,7 +1703,7 @@ const music: AreaModule = {
           title: "Good to know",
           items: [
             "A phone that gets the message late joins the countdown on the right beat.",
-            "Moving to another song, or closing Stage mode, ends a count still running, on every phone.",
+            "Moving to another song, or closing Live, ends a count still running, on every phone.",
             "Phones keep in time to about 20–40 ms.",
             "A member can close the countdown on their own screen with **Hide on this phone**.",
           ],
@@ -1731,7 +1731,7 @@ const music: AreaModule = {
           type: "steps",
           title: "Turn it on",
           items: [
-            "In Stage mode or Live mode, open the song tab (**Lyrics**, **Lyrics & chords** or **Chord chart**).",
+            "In Live, open the song tab (**Lyrics**, **Lyrics & chords** or **Chord chart**).",
             "Tap **Follow the tempo**, beside the view choices. It is off by default and kept on this device.",
             "The line above the song says **Starts when the leader starts the song**. When the leader starts, your screen moves with the band.",
           ],
@@ -1755,7 +1755,7 @@ const music: AreaModule = {
             "If the band plays a part longer or shorter, tap the bar, line or section where you are: everyone jumps there.",
             "Tap **Hold** to repeat the current section (a vamp, a solo). Tap **Let go** to move on.",
             "At a fermata the song waits and the line says **Waiting for the leader**: tap **Go on**.",
-            "Tap **Stop** to end it. Moving to another song stops it too, and so does closing Stage mode.",
+            "Tap **Stop** to end it. Moving to another song stops it too, and so does closing Live.",
           ],
         },
         {
@@ -1784,7 +1784,7 @@ const music: AreaModule = {
       body: [
         {
           type: "p",
-          text: "One admin's laptop or tablet, plugged into the mixer, is the stage manager: the only device that plays the songs' audio. When it plays a song, every screen in Stage mode moves to that song, even out of the setlist order. Members' phones never play any sound.",
+          text: "One admin's laptop or tablet, plugged into the mixer, is the stage manager: the only device that plays the songs' audio. When it plays a song, every screen in Live moves to that song, even out of the setlist order. Members' phones never play any sound.",
         },
         {
           type: "steps",
@@ -1793,7 +1793,7 @@ const music: AreaModule = {
             "Give each song a **Recording** (an audio file) in the song form. Songs without one still move the band, but nothing plays.",
             "Plug the device into the mixer (see the cable tips below) and turn on Do Not Disturb, so notifications don't come out of the PA.",
             "Days before, with internet, open the gig: under the setlist, **Audio on this device** counts the songs already on this device (for example 3/10). Tap **Download audio** to get the rest. In the phone app it starts by itself when you open the app with internet in the 3 days before a confirmed gig. The files stay on the device and aren't in the phone's backup.",
-            "Open the gig while online, open Stage mode and tap **Stage manager: play audio here**. The device downloads tonight's audio: a bar shows how far it is, and the ring around each song's ▶ fills up as it comes down.",
+            "Open the gig while online, open Live and tap **Stage manager: play audio here**. The device downloads tonight's audio: a bar shows how far it is, and the ring around each song's ▶ fills up as it comes down.",
             "Wait until **Audio ready** counts every song (for example 10/10): from then on it plays with no internet. If a song can't be downloaded, the stage manager says so (see below).",
           ],
         },
@@ -1814,7 +1814,7 @@ const music: AreaModule = {
           rows: [
             ["The stage manager (an admin)", "The player, ▶ on every song with audio, where the sound goes (**Output**) and how many songs are ready."],
             ["Other admins and members", "The song that's playing, with **Now playing** or **Paused** and the time. If you're on another song, **Go** takes you to it."],
-            ["Everyone, when the stage manager leaves", "The strip goes away. Stage mode works as before."],
+            ["Everyone, when the stage manager leaves", "The strip goes away. Live works as before."],
           ],
         },
         {
@@ -1855,7 +1855,7 @@ const music: AreaModule = {
     },
     {
       id: "stage-bluetooth-sync",
-      title: "Stage mode without internet (Bluetooth)",
+      title: "Live without internet (Bluetooth)",
       summary: "How the band stays on the same song over Bluetooth when the venue has no signal.",
       roles: ["admin", "member"],
       kind: "reference",
@@ -1873,7 +1873,7 @@ const music: AreaModule = {
             "Everyone gets the setlist on their phone: say yes to the download (see [[live-mode-offline]]) or open the gig once while online. The gig's Bluetooth key comes with it.",
             "For the count-in, every phone also opens the gig once with internet, the leader's first: that is how a phone can check that a count comes from a band admin.",
             "Turn Bluetooth on and allow BandWith to use it.",
-            "On stage, everyone opens Stage mode. With no internet, a line under the leader's status and under the members' button says how the link is: the leader sees for example **3 phones connected to you**, members see **Connected to the leader's phone**. While the internet works the line doesn't show.",
+            "On stage, everyone opens Live. With no internet, a line under the leader's status and under the members' button says how the link is: the leader sees for example **3 phones connected to you**, members see **Connected to the leader's phone**. While the internet works the line doesn't show.",
           ],
         },
         {
@@ -1882,7 +1882,7 @@ const music: AreaModule = {
           items: [
             "**Allow Bluetooth to stay with the band when the internet drops.** (the leader sees **Allow Bluetooth so the band can follow you when the internet drops.**): BandWith isn't allowed to use Bluetooth. Tap the button beside it: **Open Settings** on iPhone and iPad, **Allow** on Android. This line shows while the internet works too.",
             "**Bluetooth is off: turn it on in Control Center to stay in sync without internet.** on iPhone and iPad. On Android it says **Bluetooth is off: turn it on to stay in sync without internet.**, with a **Turn on** button.",
-            "**Not connected: ask the leader to open Stage**: your phone hasn't found the leader's yet. The leader sees **No phones connected yet: ask the band to open Stage**.",
+            "**Not connected: ask the leader to open Live**: your phone hasn't found the leader's yet. The leader sees **No phones connected yet: ask the band to open Live**.",
             "**This phone has an older setlist: connect to the internet once to follow the leader.** This shows when songs were added or removed after the phone last loaded the setlist. A new order alone is fine. Until then this phone doesn't follow the leader's songs. The leader's click, count-in and Follow the tempo still reach it over Bluetooth for as long as the leader's phone is in reach. Go to the leader's song by hand: the click and Follow the tempo show on that song.",
             "**This phone's time and the leader's are far apart: set both to automatic date and time.** The leader's messages carry its time; one far ahead of this phone's isn't followed, since a phone could fake it.",
             "**This phone can't follow the leader without internet.** (the leader sees **This phone can't lead the band without internet.**): this phone's Bluetooth can't do it.",
@@ -1901,15 +1901,15 @@ const music: AreaModule = {
         },
         {
           type: "devices",
-          rows: [{ devices: ["web"], text: "No Bluetooth sync and no copy of the setlist on the device: Stage mode on the web needs the internet." }],
+          rows: [{ devices: ["web"], text: "No Bluetooth sync and no copy of the setlist on the device: Live on the web needs the internet." }],
         },
       ],
     },
     // ─────────────────────────── Without signal ───────────────────────────
     {
       id: "live-mode-offline",
-      title: "Use Stage and Live mode without signal",
-      summary: "Your phone keeps the setlists of your next 7 days, with lyrics, chords and your notes, so Stage and Live mode work with no signal.",
+      title: "Use Live without signal",
+      summary: "Your phone keeps the setlists of your next 7 days, with lyrics, chords and your notes, so Live work with no signal.",
       roles: ["admin", "member"],
       kind: "reference",
       keywords: ["offline", "no signal", "no internet", "download", "setlist offline", "airplane mode", "basement", "7 days", "keep it automatic"],
@@ -1917,7 +1917,7 @@ const music: AreaModule = {
       body: [
         {
           type: "p",
-          text: "Many venues have no signal. In the phone and tablet apps, BandWith keeps the setlists of your next 7 days on your device, so Stage mode and Live mode open and work with no internet.",
+          text: "Many venues have no signal. In the phone and tablet apps, BandWith keeps the setlists of your next 7 days on your device, so Live open and work with no internet.",
         },
         {
           type: "list",
@@ -1953,7 +1953,7 @@ const music: AreaModule = {
           type: "list",
           title: "On stage with no signal",
           items: [
-            "Open the gig or rehearsal as usual and tap **Open stage mode**, or **Go live** on Home. It opens from the copy on your device.",
+            "Open the gig or rehearsal as usual and tap **Open Live**, or **Go live** on Home. It opens from the copy on your device.",
             "A tag at the top says **Offline · content from …**, with the time the copy was saved.",
             "The leader's song changes still reach you over Bluetooth: see [[stage-bluetooth-sync]].",
             "Notes and changes you make wait on your phone and go out when the signal is back: see [[changes-without-signal]].",
@@ -2061,7 +2061,7 @@ const music: AreaModule = {
       body: [
         {
           type: "p",
-          text: "With no signal you can keep working in Stage mode and Live mode. What you write is saved on your phone at once and sent as soon as the signal is back.",
+          text: "With no signal you can keep working in Live. What you write is saved on your phone at once and sent as soon as the signal is back.",
         },
         {
           type: "list",
@@ -2070,16 +2070,16 @@ const music: AreaModule = {
             "Your own notes on a song ([[my-notes-and-files]]).",
             "A **Note for the band** and suggested changes to a song.",
             "Rehearsal notes and marks.",
-            "The leader's new setlist order in Stage mode.",
+            "The leader's new setlist order in Live.",
           ],
         },
         {
           type: "list",
           title: "What you see",
           items: [
-            "A bar at the top counts everything that waits on this phone, for example **You’re offline · 2 changes waiting for signal** (with one, **You’re offline · 1 change waiting for signal**). With nothing waiting it says **You’re offline · showing cached info**. It shows on top of Stage mode and Live mode too.",
+            "A bar at the top counts everything that waits on this phone, for example **You’re offline · 2 changes waiting for signal** (with one, **You’re offline · 1 change waiting for signal**). With nothing waiting it says **You’re offline · showing cached info**. It shows on top of Live too.",
             "The bar counts these changes together with gigs and rehearsals created, edited or deleted with no signal (see [[offline-mode]]). Chat messages are not in the count: each message says **Waiting for connection** or **Not sent** in its chat.",
-            "A tag counts only the Stage, Live and rehearsal part, for example **2 changes waiting for signal**: with a gig edit also waiting, the bar's number is higher. In Stage mode and Live mode the tag is under the title, below **Offline · content from …**. On the gig's or rehearsal's page it is under the setlist, in the offline row.",
+            "A tag counts only the Live and rehearsal part, for example **2 changes waiting for signal**: with a gig edit also waiting, the bar's number is higher. In Live the tag is under the title, below **Offline · content from …**. On the gig's or rehearsal's page it is under the setlist, in the offline row.",
             "After the leader drags a song with no signal, the status says **Saved on this phone**, then **Saved** once it reaches the band's setlist.",
             "When the signal is back, the bar says **Back online · sending 2 changes**, then **Back online · up to date**, and the tag goes away. To send at once, tap **Send now** in the bar: it sends both kinds. If a gig or rehearsal change is waiting for another try, the bar says **Back online · 1 change will be sent shortly**. While the server hasn't answered yet, the tag says **2 changes waiting to send**.",
             "A note, a suggestion or a new order that the server refuses stays on the phone: the tag says **1 change wasn’t saved**. Tap it to see it, with **Copy** and **Remove**.",
@@ -2092,7 +2092,7 @@ const music: AreaModule = {
             "As soon as the signal is back, when you open the app again, and every 30 seconds while something is waiting.",
             "Closing the app keeps what is waiting. It goes the next time you open the app with signal.",
             "If you sign out while something is still waiting, the app asks first: **Send now** sends it. See [[sign-out]].",
-            "A rehearsal note the server refuses is not thrown away. Live mode says **A note wasn't saved**, and the note's words are listed in the rehearsal's notes and in Settings › Offline & live, with **Copy** and **Remove**.",
+            "A rehearsal note the server refuses is not thrown away. Live says **A note wasn't saved**, and the note's words are listed in the rehearsal's notes and in Settings › Offline & live, with **Copy** and **Remove**.",
           ],
         },
         {
@@ -2100,13 +2100,13 @@ const music: AreaModule = {
           tone: "tip",
           text: "Members nearby see the leader's new order at once over Bluetooth, before it is saved.",
         },
-        { type: "shot", id: "stage-offline-banner", caption: "Stage mode with no signal: the content tag and, under it, the changes waiting for signal." },
+        { type: "shot", id: "stage-offline-banner", caption: "Live with no signal: the content tag and, under it, the changes waiting for signal." },
       ],
     },
     {
       id: "stage-mode-on-devices",
-      title: "Stage mode on phones, tablets and dual-screen devices",
-      summary: "How Stage mode lays out on each device and posture.",
+      title: "Live on phones, tablets and dual-screen devices",
+      summary: "How Live lays out on each device and posture.",
       roles: ["admin", "member"],
       kind: "reference",
       keywords: ["landscape", "ipad", "surface duo", "floor wedge", "laptop pose", "full screen", "sidebar", "page turner"],
@@ -2117,14 +2117,14 @@ const music: AreaModule = {
           rows: [
             { devices: ["phone"], text: "One column: header, run of show, setlist or song, Prev / Next at the bottom." },
             { devices: ["phoneLand", "duoClosed"], text: "On its side (short and wide), the times and steps sit on the left and the setlist or song on the right. With a song open, the left column shows the setlist instead, so you can jump to any song." },
-            { devices: ["tablet", "duoBook", "duoLand"], text: "Stage mode opens beside the list pane. **Full screen** shows the song alone on the whole screen (**Song only**). A setlist with no lyrics or charts gets the whole screen instead: the times and steps on the first pane and the setlist on the second, split at the panes' edge so nothing sits on the fold; **Exit full screen** brings the list back. With a song open, the setlist sits in a column beside it (on the first pane when the device is open over both)." },
-            { devices: ["duoClosed"], text: "**Open stage mode** is in the rail; on gig day it is the rail's main action. **Full screen** hides the rail in Stage mode." },
+            { devices: ["tablet", "duoBook", "duoLand"], text: "Live opens beside the list pane. **Full screen** shows the song alone on the whole screen (**Song only**). A setlist with no lyrics or charts gets the whole screen instead: the times and steps on the first pane and the setlist on the second, split at the panes' edge so nothing sits on the fold; **Exit full screen** brings the list back. With a song open, the setlist sits in a column beside it (on the first pane when the device is open over both)." },
+            { devices: ["duoClosed"], text: "**Open Live** is in the rail; on gig day it is the rail's main action. **Full screen** hides the rail in Live." },
             { devices: ["duoLaptop"], text: "Floor wedge: stand the device on the stage floor like a monitor. The top half shows the song counter (**Song … of …**), title, key, BPM, next song and elapsed time, or the lyrics. The bottom half has big **Prev** and **Next** pads and the set's progress; songs struck off for tonight are skipped and their progress segments dimmed. Arrow keys, Page Up/Down and Space also step, so Bluetooth page-turner pedals work." },
             { devices: ["duoBook", "duoLaptop"], text: "**Song only**: on a device open over both panes the song and its four buttons take the wider pane, so nothing sits on the fold. Folded like a laptop, the song fills the top half and the bottom half has only **Show everything**, **Prev**, the click and **Next**." },
             { devices: ["web"], text: "Live sync over the internet and the click work. No Bluetooth, and no offline copy of the setlist. Full screen also hides the browser's own bars where the browser allows it." },
           ],
         },
-        { type: "p", text: "Android Back and Escape leave Stage mode first, not the gig underneath." },
+        { type: "p", text: "Android Back and Escape leave Live first, not the gig underneath." },
       ],
     },
   ],
@@ -2141,7 +2141,7 @@ const music: AreaModule = {
     },
     {
       q: "I transposed a song in the reader. Did it change for everyone?",
-      a: "No. Transposing in the reader or in Stage mode changes only your screen. To change the key for the band, an admin uses Transpose for the band in the song form.",
+      a: "No. Transposing in the reader or in Live changes only your screen. To change the key for the band, an admin uses Transpose for the band in the song form.",
     },
     {
       q: "Why can't I import a song list?",
@@ -2159,8 +2159,8 @@ const music: AreaModule = {
       roles: ["admin"],
     },
     {
-      q: "Does Stage mode work without internet?",
-      a: "In the phone and tablet apps, yes. Say yes once to the download and the setlists of your next 7 days stay on your phone; the leader's phone keeps the band on the same song over Bluetooth, with the click and the count-in. On the web Stage mode needs the internet.",
+      q: "Does Live work without internet?",
+      a: "In the phone and tablet apps, yes. Say yes once to the download and the setlists of your next 7 days stay on your phone; the leader's phone keeps the band on the same song over Bluetooth, with the click and the count-in. On the web Live needs the internet.",
     },
     {
       q: "Does my phone download the setlists without asking?",
@@ -2210,16 +2210,16 @@ const music: AreaModule = {
     { term: "iReal Pro chart", definition: "A bar-by-bar chord chart with form, key, style and tempo, imported from an iReal Pro link.", see: "import-from-ireal-pro" },
     { term: "Song view", definition: "How a song is shown: Lyrics, Lyrics & chords or Chord chart. Remembered per device.", see: "read-a-song" },
     { term: "Chord chart", definition: "The chords only: the song's sections with their chords in boxes, or the iReal chart bar by bar.", see: "read-a-song" },
-    { term: "Song only", definition: "Stage and Live mode's full screen: just the song, one small line naming it, and Show everything, Prev, the click and Next at the bottom.", see: "stage-mode" },
+    { term: "Song only", definition: "Live's full screen: just the song, one small line naming it, and Show everything, Prev, the click and Next at the bottom.", see: "stage-mode" },
     { term: "Transpose for the band", definition: "Moving a song's key, chart and chords for everyone, from the song form.", see: "transpose-and-tempo" },
     { term: "My notes", definition: "Private notes and files on a band song, visible only to you.", see: "my-notes-and-files" },
     { term: "Suggestion", definition: "A member's proposal: a new song, a lyrics or chords correction, or a note for the band.", see: "review-song-suggestions" },
-    { term: "Stage mode", definition: "The black gig-day screen with run of show, setlist and the current song.", see: "stage-mode" },
-    { term: "Leader", definition: "In Stage mode, the band admin whose song changes and order reach every member.", see: "lead-stage-mode" },
-    { term: "Follow leader", definition: "A member's Stage mode setting that keeps their current song on the leader's.", see: "follow-in-stage-mode" },
-    { term: "Click", definition: "Stage mode's visual metronome: a glow on each beat, in time across phones.", see: "stage-click" },
-    { term: "Run of show", definition: "Load in, Soundcheck, Show and End times at the top of Stage mode.", see: "stage-mode" },
-    { term: "Floor wedge", definition: "Stage mode on a dual-screen device in laptop posture: song info on top, big Prev / Next pads below.", see: "stage-mode-on-devices" },
+    { term: "Live", definition: "The black gig-day screen with run of show, setlist and the current song.", see: "stage-mode" },
+    { term: "Leader", definition: "In Live, the band admin whose song changes and order reach every member.", see: "lead-stage-mode" },
+    { term: "Follow leader", definition: "A member's Live setting that keeps their current song on the leader's.", see: "follow-in-stage-mode" },
+    { term: "Click", definition: "Live's visual metronome: a glow on each beat, in time across phones.", see: "stage-click" },
+    { term: "Run of show", definition: "Load in, Soundcheck, Show and End times at the top of Live.", see: "stage-mode" },
+    { term: "Floor wedge", definition: "Live on a dual-screen device in laptop posture: song info on top, big Prev / Next pads below.", see: "stage-mode-on-devices" },
     { term: "Offline setlist", definition: "The copy of a gig's or rehearsal's setlist kept on your phone for when there is no signal: lyrics, chords, voice parts and your own notes.", see: "live-mode-offline" },
     { term: "Voice part", definition: "Who sings a line or a few words: Lead, 2nd voice, Backing, All or Spoken, each with its own look.", see: "voice-parts" },
     { term: "Highlight my part", definition: "A switch on each device that keeps the lines you sing bright and dims the others a little.", see: "highlight-my-part" },
@@ -2260,13 +2260,13 @@ const music: AreaModule = {
     },
     {
       id: "music-rehearsal-live",
-      how: "Give Weekly rehearsal focus songs (Paper Boats, Harbor Lights, Superstition, I Wish), open it from the Calendar, tap Open live mode, then the Lyrics & chords tab.",
+      how: "Give Weekly rehearsal focus songs (Paper Boats, Harbor Lights, Superstition, I Wish), open it from the Calendar, tap Open Live, then the Lyrics & chords tab.",
       role: "admin",
       viewport: "phone",
     },
     {
       id: "stage-manager",
-      how: "Give every song an audio file (the e2e serves a silent WAV), open Rooftop Session in Stage mode, tap Stage manager: play audio here, wait for Audio ready 10/10, then tap ▶ on September.",
+      how: "Give every song an audio file (the e2e serves a silent WAV), open Rooftop Session in Live, tap Stage manager: play audio here, wait for Audio ready 10/10, then tap ▶ on September.",
       role: "admin",
       viewport: "phone",
     },
@@ -2304,13 +2304,13 @@ const music: AreaModule = {
     },
     {
       id: "stage-offline-banner",
-      how: "As a member, open Rooftop Session with signal, turn the network off, tap Open stage mode, the Lyrics & chords tab, add a note on the whole song (Paper Boats) and send a second one with Suggest to the band, so the tags say Offline · content from … and 2 changes waiting for signal.",
+      how: "As a member, open Rooftop Session with signal, turn the network off, tap Open Live, the Lyrics & chords tab, add a note on the whole song (Paper Boats) and send a second one with Suggest to the band, so the tags say Offline · content from … and 2 changes waiting for signal.",
       role: "member",
       viewport: "phone",
     },
     {
       id: "voice-parts-stage",
-      how: "Give Paper Boats voice parts ({bv} on the answer lines, {v2} on one verse line, {all} on the first chorus line) and Who sings what (Lead: Lena P., 2nd voice: Marta C., Backing: Sam O. and you). As a member, open Rooftop Session in Stage mode, Lyrics & chords tab, Highlight my part on, and close the first-time hint with Got it.",
+      how: "Give Paper Boats voice parts ({bv} on the answer lines, {v2} on one verse line, {all} on the first chorus line) and Who sings what (Lead: Lena P., 2nd voice: Marta C., Backing: Sam O. and you). As a member, open Rooftop Session in Live, Lyrics & chords tab, Highlight my part on, and close the first-time hint with Got it.",
       role: "member",
       viewport: "phone",
     },
@@ -2334,13 +2334,13 @@ const music: AreaModule = {
     },
     {
       id: "stage-count-in",
-      how: "As admin, open Rooftop Session in Stage mode on Paper Boats (96 BPM, 4/4) and tap Count in; capture on beat 2 of the countdown.",
+      how: "As admin, open Rooftop Session in Live on Paper Boats (96 BPM, 4/4) and tap Count in; capture on beat 2 of the countdown.",
       role: "admin",
       viewport: "phone",
     },
     {
       id: "stage-follow-tempo",
-      how: "Two devices. The leader opens Rooftop Session in Stage mode, goes to Harbor Lights and turns Follow the tempo on; a member opens Stage mode with Follow the tempo on, Chord chart tab; the leader taps Start. Capture the member's screen on bar 3 of the Verse, when the line says Next: Chorus in 2 bars.",
+      how: "Two devices. The leader opens Rooftop Session in Live, goes to Harbor Lights and turns Follow the tempo on; a member opens Live with Follow the tempo on, Chord chart tab; the leader taps Start. Capture the member's screen on bar 3 of the Verse, when the line says Next: Chorus in 2 bars.",
       role: "member",
       viewport: "phone",
     },

@@ -4,7 +4,7 @@ import { defineLifecycle } from './lifecycle.ts';
  * Rehearsal note (plan A2): "Mark now, write later", then confirmed OK.
  *
  * From the code:
- * - Live mode on a band rehearsal shows the notes bar (StageMode.tsx →
+ * - Live on a band rehearsal shows the notes bar (StageMode.tsx →
  *   RehearsalNotes.tsx RehearsalNotesBar) when the `rehearsal_notes` flag is
  *   on (src/lib/flags.ts, default on): Mark and the notes ("Notes · N", or
  *   "To write: N" while marks wait).
@@ -19,16 +19,16 @@ import { defineLifecycle } from './lifecycle.ts';
 export const rehearsalNote = defineLifecycle({
   id: 'rehearsal-note',
   title: 'Rehearsal note (mark, write, OK)',
-  summary: 'The admin marks a moment in Live mode, writes it as a note at the pause, and confirms it OK on the rehearsal page.',
+  summary: 'The admin marks a moment in Live, writes it as a note at the pause, and confirms it OK on the rehearsal page.',
   role: 'admin',
   initial: 'start',
   states: {
     start: {
-      see: 'Nothing open yet: the first event seeds "Weekly rehearsal" with three focus songs and a running session, and opens Live mode.',
+      see: 'Nothing open yet: the first event seeds "Weekly rehearsal" with three focus songs and a running session, and opens Live.',
       on: { OPEN_LIVE: 'live' },
     },
     live: {
-      see: 'Live mode with the notes bar: Mark and "Notes · 0"; nothing saved.',
+      see: 'Live with the notes bar: Mark and "Notes · 0"; nothing saved.',
       source: 'RehearsalNotes.tsx RehearsalNotesBar',
       on: { MARK: 'marked' },
     },
@@ -69,14 +69,14 @@ export const rehearsalNote = defineLifecycle({
     },
   },
   events: {
-    OPEN_LIVE: { do: 'Open "Weekly rehearsal" (session running) and tap Open live mode.' },
+    OPEN_LIVE: { do: 'Open "Weekly rehearsal" (session running) and tap Open Live.' },
     MARK: { do: 'Tap Mark.' },
     OPEN_NOTES: { do: 'Tap "To write: 1".' },
     WRITE: { do: 'Tap Write on the mark.' },
     CANCEL: { do: 'Close the editor without saving.' },
     SAVE: { do: 'Pick Tempo, type a few words, tap Save note.' },
     CLOSE: { do: 'Close the notes sheet.' },
-    EXIT: { do: 'Tap Exit live mode.' },
+    EXIT: { do: 'Tap Exit Live.' },
     OK: { do: 'Tap OK on the note.' },
     REOPEN: { do: 'Tap OK again (back to open).' },
   },

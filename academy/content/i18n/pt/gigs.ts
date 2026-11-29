@@ -338,7 +338,7 @@ const gigs: AreaText = {
           items: [
             "**Início** e **Fim** delimitam o show. Um horário de término anterior ao de início indica que o show passa da meia-noite: das 21:00 às 02:00 é um único show que termina na manhã seguinte.",
             "Um show continua entre os próximos até o dia acabar ou, se passar da meia-noite, até o show terminar de fato. Só então ele vira um show passado.",
-            "**Montagem (opcional)** e **Passagem (opcional)** são horários de chegada. Eles aparecem no show como **MONTAGEM** e **PASSAGEM**, no cartão da tela Início do membro e no Modo palco. Nada é inventado: um horário que ninguém definiu aparece como **A def.**.",
+            "**Montagem (opcional)** e **Passagem (opcional)** são horários de chegada. Eles aparecem no show como **MONTAGEM** e **PASSAGEM**, no cartão da tela Início do membro e no Live. Nada é inventado: um horário que ninguém definiu aparece como **A def.**.",
           ],
         },
         {
@@ -531,7 +531,7 @@ const gigs: AreaText = {
           type: "list",
           title: "O cabeçalho",
           items: [
-            "Voltar no canto superior esquerdo. No canto superior direito: **Ajuda para esta tela** (?), **Abrir modo palco** (o botão de play) nos próximos shows da banda e **Opções** (…). Veja [[stage-mode]]. Embaixo, um botão grande segue a data: antes do show **Completar: …** diz o que ainda falta e abre (admins), no dia do show é **Abrir modo palco**, depois do show **Marcar pago** enquanto houver músicos a pagar (admins).",
+            "Voltar no canto superior esquerdo. No canto superior direito: **Ajuda para esta tela** (?), **Abrir o Live** (o botão de play) nos próximos shows da banda e **Opções** (…). Veja [[stage-mode]]. Embaixo, um botão grande segue a data: antes do show **Completar: …** diz o que ainda falta e abre (admins), no dia do show é **Abrir o Live**, depois do show **Marcar pago** enquanto houver músicos a pagar (admins).",
             "Quando você rola a tela, essa barra fica fixa no topo, então o Voltar está sempre à mão. Sobre o cabeçalho ela mantém a cor do show; mais abaixo, mostra o título do show. No celular ela também tem **VISÃO GERAL**, **SETLIST**, **RIDER E PALCO** e **DINHEIRO** (admins): toque em um para pular para essa parte da página.",
             "Etiquetas: **SHOW** (ou **SHOW PASSADO**), **CONFIRMADO**, **CONVITE PENDENTE** enquanto a sua resposta está em aberto, o tipo de evento (**CASAMENTO**, **CLUBE**…) e o nome da banda.",
             "O título, o dia em pontos grandes e o mês.",
@@ -562,16 +562,16 @@ const gigs: AreaText = {
           items: [
             "O cabeçalho fica cinza com **SHOW PASSADO** e **CONCLUÍDO**.",
             "As ações viram **VER SETLIST** e **CHAT DO EVENTO** (admins e membros que aceitaram). Os admins também encontram **Remover do arquivo** em **Opções** e ainda podem mudar o show nas seções dele.",
-            "O Modo palco, a preparação e o botão de achar substituto somem.",
+            "O Live, a preparação e o botão de achar substituto somem.",
           ],
         },
         {
           type: "devices",
           rows: [
             { devices: ["tablet"], text: "Os shows da banda ganham abas abaixo dos blocos de horário: **VISÃO GERAL**, **SETLIST**, **RIDER E PALCO** e, para os admins, **DINHEIRO**. Numa janela larga, a visão geral fica em duas colunas. O show abre ao lado do calendário." },
-            { devices: ["duoClosed"], text: "Voltar e **Abrir modo palco** passam para a barra lateral. No dia do show, o Modo palco é a ação principal da barra lateral." },
+            { devices: ["duoClosed"], text: "Voltar e **Abrir o Live** passam para a barra lateral. No dia do show, o Live é a ação principal da barra lateral." },
             { devices: ["duoBook", "duoLand"], text: "O show abre na página da direita. Um painel como **Cachê e pagamentos** abre na página da direita, e o show passa para a esquerda." },
-            { devices: ["duoLaptop"], text: "O título e os blocos de horário ficam na metade de cima, o resto na metade de baixo. O Modo palco vira um retorno de palco." },
+            { devices: ["duoLaptop"], text: "O título e os blocos de horário ficam na metade de cima, o resto na metade de baixo. O Live vira um retorno de palco." },
           ],
         },
       ],
@@ -647,7 +647,7 @@ const gigs: AreaText = {
             { role: "member", text: "Vê a setlist só para leitura. Sem setlist: **O admin da banda ainda não anexou uma setlist.**" },
           ],
         },
-        { type: "note", tone: "tip", text: "A setlist fica guardada no celular. Num local sem sinal, o Modo palco continua com as músicas. Se ela nunca foi carregada, a seção avisa." },
+        { type: "note", tone: "tip", text: "A setlist fica guardada no celular. Num local sem sinal, o Live continua com as músicas. Se ela nunca foi carregada, a seção avisa." },
         { type: "p", text: "Para montar setlists do zero, com sets e modelos, veja [[build-a-setlist]]." },
       ],
     },
@@ -1004,7 +1004,7 @@ const gigs: AreaText = {
           type: "list",
           items: [
             "O cartão do próximo show mostra a data, os horários de chegada (montagem, passagem de som), o local, o link da setlist e, para os membros, **Seu cachê**.",
-            "Abaixo dele: **Preparação do show · {done}/{total}** e **Em cena**, que abre o show direto no Modo palco.",
+            "Abaixo dele: **Preparação do show · {done}/{total}** e **Em cena**, que abre o show direto no Live.",
             "**Pendências** lista **Pagamentos ({count})** para os admins ou **Seus pagamentos ({count})** para os membros. Veja [[fee-and-payouts-on-a-gig]].",
             "**Rascunhos** (admins): seus shows, ensaios e orçamentos inacabados. **Só você vê.**",
           ],
@@ -1072,7 +1072,7 @@ const gigs: AreaText = {
           items: [
             "Criar ou editar um show offline o salva no dispositivo com **Salvo offline • Sincroniza quando conectar**. O cartão dele mostra **Sinc.** até chegar ao servidor, junto com a setlist, as tarefas, a formação e o rider.",
             "Os rascunhos de shows ficam no dispositivo e funcionam offline.",
-            "A setlist de um show que você já abriu fica guardada no celular, então o Modo palco funciona num local sem sinal.",
+            "A setlist de um show que você já abriu fica guardada no celular, então o Live funciona num local sem sinal.",
             "Excluir um show precisa de conexão.",
           ],
         },
@@ -1093,7 +1093,7 @@ const gigs: AreaText = {
             { devices: ["tablet"], text: "O calendário e o evento aberto ficam lado a lado; o evento aberto fica destacado na lista. Os shows ganham as abas **VISÃO GERAL / SETLIST / RIDER E PALCO / DINHEIRO**. **Novo show** abre a tela de criação." },
             { devices: ["duoLaptop"], text: "O calendário vira o planejador. Metade de cima: o mês com um ponto por tipo de evento e as contagens **Shows**, **Ensaios**, **Cachês** (só admins) e **Fins de semana livres**. Metade de baixo: os filtros, a **Agenda** do dia selecionado com **Dia anterior** e **Próximo dia**, e **+ Show** / **+ Ensaio** para os admins. Os dias sem nada dizem **Nada neste dia.**" },
             { devices: ["duoBook", "duoLand"], text: "O calendário fica na página da esquerda e o evento que você abre, na da direita. A busca mantém os resultados à esquerda. No assistente de show, a página da esquerda mostra uma prévia ao vivo na etapa 1." },
-            { devices: ["duoClosed"], text: "Voltar, **Buscar**, **Fechar assistente de show**, **Abrir modo palco** e **Opções** ficam na barra lateral em vez de em cada tela." },
+            { devices: ["duoClosed"], text: "Voltar, **Buscar**, **Fechar assistente de show**, **Abrir o Live** e **Opções** ficam na barra lateral em vez de em cada tela." },
           ],
         },
         { type: "note", tone: "tip", text: "Todas as telas cabem em todas as posições. Se um painel abrir sobre um show com o aparelho aberto, o show passa para a página da esquerda e o painel ocupa a da direita." },

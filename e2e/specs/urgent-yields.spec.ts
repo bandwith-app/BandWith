@@ -179,10 +179,10 @@ test('Stage mode keeps the stage: the urgent pop-up waits until Stage closes', a
     window.dispatchEvent(new CustomEvent('push-navigate', { detail: { screen: 'event', eventId } }));
   }, id);
   // Stage opened while the pop-up waits (as from a push or the other screen).
-  const open = app.page.getByRole('button', { name: app.t('Open stage mode'), exact: true }).first();
+  const open = app.page.getByRole('button', { name: app.t('Open Live'), exact: true }).first();
   await expect(open).toBeAttached();
   await open.evaluate((b) => (b as HTMLButtonElement).click());
-  const stage = app.page.getByRole('dialog', { name: app.t('Stage mode: {title}', { title: SEED.gigToday }) });
+  const stage = app.page.getByRole('dialog', { name: app.t('Live: {title}', { title: SEED.gigToday }) });
   await expect(stage).toBeAttached();
   await expect(urgent(app)).toHaveCount(0);
   await app.check('Stage open, urgent pop-up waiting');

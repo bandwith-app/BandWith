@@ -102,7 +102,7 @@ export const rehearsalLiveSteps = stepsFor(rehearsalLive, {
     },
     SHOW_SUMMARY: async (c) => barButton(c, 'Summary').click(),
     EXIT: async (c) => {
-      await c.app.button('Exit live mode', { exact: true }).first().click();
+      await c.app.button('Exit Live', { exact: true }).first().click();
       await c.app.settle();
     },
     RELOAD: async (c) => {

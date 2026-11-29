@@ -114,7 +114,7 @@ ${urls.join('\n')}
 const LANG_NAMES: Record<Lang, string> = { en: 'English', it: 'Italian', es: 'Spanish', fr: 'French', de: 'German', pt: 'Portuguese' };
 
 const ABOUT =
-  'BandWith is an app that bands use to run their work together: gigs and rehearsals on a shared calendar, quotes and contracts for clients, fees and payouts per member, deputies (stand-in musicians), setlists and a song repertoire with chords and lyrics, Stage mode on stage, polls and band chat. It runs on iPhone, iPad, Android, dual-screen phones and the web.';
+  'BandWith is an app that bands use to run their work together: gigs and rehearsals on a shared calendar, quotes and contracts for clients, fees and payouts per member, deputies (stand-in musicians), setlists and a song repertoire with chords and lyrics, Live on stage, polls and band chat. It runs on iPhone, iPad, Android, dual-screen phones and the web.';
 
 interface CrawlInput {
   pages: StaticPage[];

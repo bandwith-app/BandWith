@@ -12,7 +12,7 @@ import { openWith } from '../support/rehearsal';
  */
 
 const isLaptop = () => test.info().project.name === 'duo-laptop';
-const stageDialog = (app: App) => app.page.getByRole('dialog', { name: app.t('Stage mode: {title}', { title: SEED.gigToday }) });
+const stageDialog = (app: App) => app.page.getByRole('dialog', { name: app.t('Live: {title}', { title: SEED.gigToday }) });
 const waiting = (app: App, n: number) =>
   app.page.getByRole('status').filter({ hasText: n === 1 ? app.t('1 change waiting for signal') : app.t('{n} changes waiting for signal', { n }) });
 const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -44,7 +44,7 @@ async function stageWithoutSignal(app: App, context: import('@playwright/test').
     eventDetail(app).getByText(app.t('Offline ready · updated {time}', { time: '§' }).split('§')[0], { exact: false }).first(),
   ).toBeAttached();
   await context.setOffline(true);
-  await app.button('Open stage mode', { exact: true }).first().click();
+  await app.button('Open Live', { exact: true }).first().click();
   await app.settle();
   await expect(stageDialog(app)).toBeAttached();
   await app.settle();
@@ -123,7 +123,7 @@ test.describe('Changes with no signal, as leader', () => {
       eventDetail(app).getByText(app.t('Offline ready · updated {time}', { time: '§' }).split('§')[0], { exact: false }).first(),
     ).toBeAttached();
     await context.setOffline(true);
-    await app.button('Open stage mode', { exact: true }).first().click();
+    await app.button('Open Live', { exact: true }).first().click();
     await app.settle();
     const stage = stageDialog(app);
     const handle = stage.getByRole('button', { name: app.t('Reorder {title}', { title: 'Superstition' }) });

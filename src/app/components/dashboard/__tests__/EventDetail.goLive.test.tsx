@@ -67,7 +67,7 @@ const gig = (eventId: string, setlistId: string): EventData => ({
 
 afterEach(cleanup);
 
-const stage = () => screen.queryByRole('dialog', { name: 'Stage mode: Rooftop Session' });
+const stage = () => screen.queryByRole('dialog', { name: 'Live: Rooftop Session' });
 
 describe('EventDetail Go live', () => {
   it('opens Stage mode when Go live comes for the gig already on screen', async () => {

@@ -280,7 +280,7 @@ const basics: AreaText = {
             "**Aggiungi brani più in fretta**: inizia a scrivere un titolo e BandWith suggerisce brani noti, con artista, genere e durata già compilati. Non viene aggiunto niente finché non salvi (vedi [[add-a-song]]).",
             "**Le chat degli eventi nei loro colori**: la chat di una prova ha il colore delle prove, quella di un gig il colore dei gig; le chat di eventi passati sono in grigio, quelle di oggi mai (vedi [[event-and-rehearsal-chats]]).",
             "**Sì e No sempre a portata**: su un gig o una prova a cui non hai risposto, **Sì** e **No** restano in fondo allo schermo, su ogni telefono.",
-            "**Il pulsante dell’evento segue il giorno**: un unico pulsante grande in fondo al gig. Prima del gig **Completa: …** indica cosa manca ancora e lo apre (admin), il giorno del gig è **Apri modalità palco**, dopo il gig **Segna pagati** finché ci sono musicisti da pagare (admin) (vedi [[gig-workspace]], [[stage-mode]]).",
+            "**Il pulsante dell’evento segue il giorno**: un unico pulsante grande in fondo al gig. Prima del gig **Completa: …** indica cosa manca ancora e lo apre (admin), il giorno del gig è **Apri Live**, dopo il gig **Segna pagati** finché ci sono musicisti da pagare (admin) (vedi [[gig-workspace]], [[stage-mode]]).",
             "**Un breve tour dell’app**: Impostazioni, **Aiuto e assistenza**, **Rivedi il tour** (vedi [[welcome-tour]]).",
           ],
         },
@@ -525,7 +525,7 @@ const basics: AreaText = {
             "**PREVENTIVI ATTIVI** e **INCASSI** (admin) aprono le schede dei preventivi e delle finanze.",
             "**Vedi tutto** accanto a **In arrivo** apre il calendario.",
             "**Rivedi i pagamenti** (admin) apre compenso e pagamenti del gig; **Vedi il compenso** (membro) mostra il tuo.",
-            "Una scheda in **In arrivo** apre l’evento. **In scena** apre il gig in Modalità palco.",
+            "Una scheda in **In arrivo** apre l’evento. **In scena** apre il gig in Live.",
             "La freccia accanto ad **Azioni rapide** apre tutte le risorse della band.",
           ],
         },
@@ -699,7 +699,7 @@ const basics: AreaText = {
       body: [
         { type: "p", text: "Band, gig e scalette restano disponibili senza connessione: l’app mostra l’ultima versione caricata su questo dispositivo. Una striscia sotto la barra di stato dice **Sei offline · dati in cache**." },
         { type: "p", text: "Creare, modificare o eliminare un gig o una prova funziona anche offline. L’app dice **Salvato offline • Si sincronizza appena connesso** e la striscia conta le modifiche in attesa: **Sei offline · 2 modifiche in attesa di segnale**." },
-        { type: "p", text: "Quando la connessione torna, le modifiche vengono inviate da sole. La striscia mostra **Di nuovo online · invio di 2 modifiche** con un pulsante **Invia ora**, poi **Di nuovo online · tutto aggiornato**. Per la Modalità palco e la Modalità live, vedi [[live-mode-offline]]." },
+        { type: "p", text: "Quando la connessione torna, le modifiche vengono inviate da sole. La striscia mostra **Di nuovo online · invio di 2 modifiche** con un pulsante **Invia ora**, poi **Di nuovo online · tutto aggiornato**. Per Live, vedi [[live-mode-offline]]." },
         {
           type: "list",
           title: "Serve la connessione per",
@@ -1080,7 +1080,7 @@ const basics: AreaText = {
             "Controlla che ogni musicista abbia ricevuto un **Invito al gig**. Sul gig, **FORMAZIONE** mostra chi ha risposto; **INVITO IN ATTESA** significa non ancora ([[answer-a-gig-invitation]]).",
             "Apri **CHAT EVENTO** sul gig per parlare di logistica con la formazione ([[event-and-rehearsal-chats]]).",
             "Apri **RIDER & PALCO** per preparare il PDF del rider e condividerlo con il locale ([[rider-and-stage]]).",
-            "Il giorno del concerto, apri il gig dalla Home e tocca **In scena** per la Modalità palco ([[stage-mode]]).",
+            "Il giorno del concerto, apri il gig dalla Home e tocca **In scena** per Live ([[stage-mode]]).",
           ],
         },
         { type: "note", tone: "privacy", text: "Ogni musicista vede solo il proprio compenso, nell’invito e sul gig. Nessuno, tranne gli admin, vede gli altri compensi o quanto paga il cliente." },
@@ -1103,7 +1103,7 @@ const basics: AreaText = {
           type: "table",
           head: ["Dispositivo", "Layout", "Cosa cambia"],
           rows: [
-            ["iPhone / telefono Android, verticale", "Una schermata alla volta, barra delle schede in basso", "Il layout di riferimento. Face ID / impronta, blocco app, push e sincronizzazione Bluetooth della Modalità palco funzionano tutti."],
+            ["iPhone / telefono Android, verticale", "Una schermata alla volta, barra delle schede in basso", "Il layout di riferimento. Face ID / impronta, blocco app, push e sincronizzazione Bluetooth di Live funzionano tutti."],
             ["Telefono in orizzontale", "Sempre il layout del telefono (un telefono girato non viene mai trattato come un tablet)", "La barra delle schede si nasconde mentre la tastiera è aperta."],
             ["iPad (e tablet Android, browser desktop)", "Layout largo: colonna dell’elenco (320–420 px) con il dettaglio accanto in orizzontale, oppure in verticale da 960 px di larghezza", "Pillola delle schede fluttuante con etichette, fogli centrati, Crea come popover, composer a schermata unica per nuovi gig, prove e preventivi."],
             ["Doppio schermo, chiuso (display esterno)", "Una pagina, la barra laterale nella colonna di sistema", "Indietro, Cerca e il tuo profilo stanno nella barra laterale."],
@@ -1111,7 +1111,7 @@ const basics: AreaText = {
             ["Doppio schermo, posizione laptop", "Metà alta (Display) per leggere, metà bassa (Deck) per toccare", "Layout speciali: Scrivania della band, Planner, Trova una data, Spia da palco, Banco preventivi. Si possono disattivare in **Impostazioni › iPhone Duo**."],
             ["Doppio schermo, tutto aperto in orizzontale", "Due pagine uguali da 860 px di larghezza", "Come a libro, con la barra laterale accanto."],
             ["Android", "Come il telefono o il tablet", "Indietro di sistema e gesto indietro, **Tocca di nuovo per uscire**, importazione dei contatti. Si installa da un file APK."],
-            ["Web (app.bandwith.fun)", "Layout del telefono in una finestra stretta, layout largo da 744 px", "Niente push, niente Face ID / impronta, niente blocco app, niente sincronizzazione Bluetooth della Modalità palco. Esc e Indietro del browser chiudono i livelli."],
+            ["Web (app.bandwith.fun)", "Layout del telefono in una finestra stretta, layout largo da 744 px", "Niente push, niente Face ID / impronta, niente blocco app, niente sincronizzazione Bluetooth di Live. Esc e Indietro del browser chiudono i livelli."],
           ],
         },
         {
@@ -1143,7 +1143,7 @@ const basics: AreaText = {
       body: [
         { type: "p", text: "Sul telefono vedi una schermata alla volta, con la barra delle schede in basso. I fogli salgono dal basso; li chiudi con il loro pulsante di chiusura, trascinandoli giù o con Indietro su Android." },
         { type: "p", text: "Se giri il telefono, il layout resta quello del telefono: un telefono in orizzontale non è mai abbastanza largo per due riquadri. La barra delle schede si nasconde quando la tastiera è aperta, così non copre quello che scrivi." },
-        { type: "p", text: "La Modalità palco e la spia da palco tengono lo schermo acceso finché sono aperte." },
+        { type: "p", text: "Live e la spia da palco tengono lo schermo acceso finché sono aperti." },
       ],
     },
     {
@@ -1185,7 +1185,7 @@ const basics: AreaText = {
           title: "La barra laterale, dall’alto in basso",
           items: [
             "Le schede: **Home**, **Calendario**, **Crea** e **Chat**. Si nascondono mentre è aperta una pagina a schermo intero.",
-            "Indietro, poi le azioni della schermata attuale (la chiusura di una procedura, **Nuova chat**, Modalità palco), poi Cerca.",
+            "Indietro, poi le azioni della schermata attuale (la chiusura di una procedura, **Nuova chat**, Live), poi Cerca.",
             "Il tuo profilo, che apre il menu sopra qualsiasi schermata (**Apri profilo**).",
           ],
         },
@@ -1234,7 +1234,7 @@ const basics: AreaText = {
             ["Home: Scrivania della band", "Il prossimo gig come una locandina (la prossima prova se non c’è un gig confermato)", "Le cose da fare (voti, pagamenti, risposte), i pulsanti per creare, Vedi statistiche (admin), le schede"],
             ["Calendario: Planner", "Il mese con un pallino per tipo di evento e i conteggi del mese", "L’agenda del giorno selezionato, **+ Gig** / **+ Prova**"],
             ["Sondaggio prove: Trova una data", "Membri × giorni candidati, il giorno migliore evidenziato, quanti hanno votato", "I tuoi tasti per i giorni, poi Blocca (admin) o Fatto (membro)"],
-            ["Modalità palco: Spia da palco", "Numero del brano, titolo, tonalità, BPM, brano successivo, tempo trascorso su sfondo nero", "Grandi tasti PREV / NEXT e l’avanzamento del set"],
+            ["Live: Spia da palco", "Numero del brano, titolo, tonalità, BPM, brano successivo, tempo trascorso su sfondo nero", "Grandi tasti PREV / NEXT e l’avanzamento del set"],
             ["Preventivo: Banco preventivi", "Il preventivo come lo legge il cliente", "Righe con selettori di quantità, sconto, IVA e Invia"],
             ["Rider e palco", "La pianta del palco", "Il rider e i suoi comandi"],
             ["Evento, chat, menu", "L’intestazione dell’evento, i messaggi, l’intestazione", "Dettagli, la casella del messaggio, le righe"],
@@ -1290,7 +1290,7 @@ const basics: AreaText = {
             "Il pulsante Indietro di sistema e il gesto indietro chiudono prima il livello in cima; nella Home, **Tocca di nuovo per uscire** e poi un secondo Indietro chiude l’app ([[back-behaviour]]).",
             "L’accesso rapido usa la tua impronta digitale (o l’iride, se il telefono la supporta). Il blocco app può anche ripiegare sul PIN o sulla sequenza del telefono.",
             "Nel passaggio degli inviti della configurazione iniziale, **Importa dai contatti** ti fa scegliere i compagni di band dalla rubrica.",
-            "La Modalità palco tiene lo schermo acceso.",
+            "Live tiene lo schermo acceso.",
             "Le notifiche push arrivano tramite i servizi Google Play ([[push-notifications]]).",
           ],
         },
@@ -1312,7 +1312,7 @@ const basics: AreaText = {
           items: [
             "Notifiche push: usa la campanella nell’app.",
             "Accesso rapido con Face ID / impronta e blocco app.",
-            "Sincronizzazione Bluetooth in Modalità palco (la Modalità palco si sincronizza comunque via internet).",
+            "Sincronizzazione Bluetooth in Live (Live si sincronizza comunque via internet).",
             "Importazione dai contatti.",
           ],
         },

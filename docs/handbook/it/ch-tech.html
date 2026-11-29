@@ -4,13 +4,13 @@
 
   <h2>Un solo codice per tutti i terminali</h2>
   <p>BandWith è un'unica applicazione web scritta in <b>React 18</b> e <b>TypeScript</b>, costruita con <b>Vite</b> e stilizzata con <b>Tailwind CSS 4</b>. La stessa applicazione gira nel browser e, impacchettata con <b>Capacitor 8</b>, come app nativa per iOS/iPadOS e Android. Il layout si adatta in base alla dimensione della finestra (layout largo da 744 × 600 px) e, su iPhone Duo, alla postura riportata dal sistema (chiuso, Book, Laptop, orizzontale).</p>
-  <p>Le funzioni native arrivano da plugin Capacitor: autenticazione biometrica (Face ID, Touch ID, impronta) e archivio sicuro per l'accesso rapido e il blocco app; Bluetooth Low Energy per lo Stage senza internet; notifiche push e locali; foglio di condivisione e file system per PDF e partiture; vibrazione (haptics), tastiera, barra di stato, schermata di avvio e browser interno per l'accesso con Google/Apple e per iReal Pro.</p>
+  <p>Le funzioni native arrivano da plugin Capacitor: autenticazione biometrica (Face ID, Touch ID, impronta) e archivio sicuro per l'accesso rapido e il blocco app; Bluetooth Low Energy per Live senza internet; notifiche push e locali; foglio di condivisione e file system per PDF e partiture; vibrazione (haptics), tastiera, barra di stato, schermata di avvio e browser interno per l'accesso con Google/Apple e per iReal Pro.</p>
 
   <h2>Backend: Supabase</h2>
   <ul>
     <li><b>Database:</b> PostgreSQL gestito da Supabase. Band, membri, eventi, preventivi, contratti, transazioni, brani, scalette, chat, attrezzatura e notifiche sono tabelle del database.</li>
     <li><b>Autenticazione:</b> email e password (con conferma via email), Google e Apple. Sul telefono le credenziali per l'accesso rapido restano nell'archivio sicuro del dispositivo.</li>
-    <li><b>Tempo reale:</b> i canali realtime di Supabase aggiornano all'istante gig aperti, lineup, scalette, compiti, chat, presenza online e la Stage mode condivisa.</li>
+    <li><b>Tempo reale:</b> i canali realtime di Supabase aggiornano all'istante gig aperti, lineup, scalette, compiti, chat, presenza online e Live condiviso.</li>
     <li><b>Archivio file:</b> loghi della band, PDF, registrazioni dei brani, file personali.</li>
     <li><b>Edge Functions</b> (codice lato server): invio email, invio push, inviti ai membri, eliminazione dell'account, feed del calendario dei sostituti.</li>
   </ul>
@@ -21,7 +21,7 @@
     <li><b>Row Level Security</b> su ogni tabella: ogni persona legge solo le righe delle proprie band, e solo gli admin scrivono gig, preventivi, contratti, scalette e listini.</li>
     <li><b>Permessi per colonna:</b> un membro legge il proprio compenso e la logistica, mai i compensi degli altri o i totali; ogni nuova colonna leggibile richiede un permesso esplicito.</li>
     <li><b>Accesso anonimo chiuso:</b> le tabelle non sono leggibili senza account. Le pagine pubbliche (preventivo, risposta del sostituto, rider) usano funzioni dedicate che, dato un token segreto di 64 caratteri nel link, restituiscono solo i campi previsti; per esempio il rider non restituisce mai cliente né compensi.</li>
-    <li><b>Stage via Bluetooth:</b> ogni gig ha una chiave segreta data solo ai membri attivi; solo i telefoni con la chiave trovano il leader e accettano i suoi messaggi.</li>
+    <li><b>Live via Bluetooth:</b> ogni gig ha una chiave segreta data solo ai membri attivi; solo i telefoni con la chiave trovano il leader e accettano i suoi messaggi.</li>
     <li><b>Dati personali:</b> esportazione completa da <b class="ui">Export my data</b> ed eliminazione dell'account con cancellazione lato server.</li>
   </ul>
 

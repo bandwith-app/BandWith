@@ -101,10 +101,10 @@ export function stageBleNotice({ status, online, isLeader, followers, unsigned, 
     case 'connected':
       return { tone: 'ok', text: t("Connected to the leader's phone") };
     case 'searching':
-      return { tone: 'warn', text: t('Not connected: ask the leader to open Stage') };
+      return { tone: 'warn', text: t('Not connected: ask the leader to open Live') };
     case 'leading':
-      if (unsigned) return { tone: 'warn', text: t("Phones on the latest app can't check you yet: connect to the internet once with Stage open.") };
-      if (followers <= 0) return { tone: 'warn', text: t('No phones connected yet: ask the band to open Stage') };
+      if (unsigned) return { tone: 'warn', text: t("Phones on the latest app can't check you yet: connect to the internet once with Live open.") };
+      if (followers <= 0) return { tone: 'warn', text: t('No phones connected yet: ask the band to open Live') };
       return {
         tone: 'ok',
         text: followers === 1 ? t('1 phone connected to you') : t('{count} phones connected to you', { count: followers }),

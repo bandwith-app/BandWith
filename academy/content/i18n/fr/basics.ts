@@ -280,7 +280,7 @@ const basics: AreaText = {
             "**Ajoute des morceaux plus vite** : commence à taper un titre et BandWith propose des morceaux connus, avec l’artiste, le genre et la durée déjà remplis. Rien n’est ajouté tant que tu n’enregistres pas (voir [[add-a-song]]).",
             "**Les discussions d’événements dans leurs couleurs** : la discussion d’une répétition a la couleur des répétitions, celle d’un concert la couleur des concerts ; celles des événements passés sont grisées, jamais celles du jour (voir [[event-and-rehearsal-chats]]).",
             "**Oui et Non toujours à portée** : sur un concert ou une répétition sans réponse, **Oui** et **Non** restent en bas de l’écran, sur tous les téléphones.",
-            "**Le bouton de l’événement suit le jour** : un seul grand bouton en bas du concert. Avant le concert **À compléter : …** indique ce qui manque encore et l’ouvre (admins), le jour du concert c’est **Ouvrir le mode scène**, après le concert **Marquer payé** tant que des musiciens restent à payer (admins) (voir [[gig-workspace]], [[stage-mode]]).",
+            "**Le bouton de l’événement suit le jour** : un seul grand bouton en bas du concert. Avant le concert **À compléter : …** indique ce qui manque encore et l’ouvre (admins), le jour du concert c’est **Ouvrir Live**, après le concert **Marquer payé** tant que des musiciens restent à payer (admins) (voir [[gig-workspace]], [[stage-mode]]).",
             "**Une courte visite de l’app** : Réglages, **Aide et assistance**, **Revoir la visite** (voir [[welcome-tour]]).",
           ],
         },
@@ -525,7 +525,7 @@ const basics: AreaText = {
             "**DEVIS EN COURS** et **RECETTES** (admins) ouvrent les cartes des devis et des finances.",
             "**Tout voir** à côté de **À venir** ouvre le calendrier.",
             "**Voir les paiements** (admin) ouvre le cachet et les paiements du concert ; **Voir le cachet** (membre) montre le tien.",
-            "Une carte dans **À venir** ouvre l’événement. **En scène** ouvre le concert en mode scène.",
+            "Une carte dans **À venir** ouvre l’événement. **En scène** ouvre le concert dans le Live.",
             "La flèche à côté de **Raccourcis** ouvre toutes les ressources du groupe.",
           ],
         },
@@ -699,7 +699,7 @@ const basics: AreaText = {
       body: [
         { type: "p", text: "Tes groupes, concerts et setlists restent disponibles sans connexion : l’app montre ce qu’elle a chargé en dernier sur cet appareil. Un bandeau sous la barre d’état indique **Hors ligne · données en cache**." },
         { type: "p", text: "Créer, modifier ou supprimer un concert ou une répétition fonctionne hors ligne. L’app indique **Enregistré hors ligne • Synchro dès la connexion** et le bandeau compte les modifications en attente : **Hors ligne · 2 modifications en attente de réseau**." },
-        { type: "p", text: "Quand la connexion revient, les modifications partent d’elles-mêmes. Le bandeau affiche **De retour en ligne · envoi de 2 modifications** avec un bouton **Envoyer maintenant**, puis **De retour en ligne · tout est à jour**. Pour le mode scène et le mode live, voir [[live-mode-offline]]." },
+        { type: "p", text: "Quand la connexion revient, les modifications partent d’elles-mêmes. Le bandeau affiche **De retour en ligne · envoi de 2 modifications** avec un bouton **Envoyer maintenant**, puis **De retour en ligne · tout est à jour**. Pour le Live, voir [[live-mode-offline]]." },
         {
           type: "list",
           title: "Il faut une connexion pour",
@@ -1080,7 +1080,7 @@ const basics: AreaText = {
             "Vérifie que chaque musicien a reçu une **Invitation concert**. Sur le concert, **LINE-UP** montre qui a répondu ; **INVITATION EN ATTENTE** signifie pas encore ([[answer-a-gig-invitation]]).",
             "Ouvre **CHAT ÉVÉNEMENT** sur le concert pour parler logistique avec le line-up ([[event-and-rehearsal-chats]]).",
             "Ouvre **FICHE TECHNIQUE & SCÈNE** pour préparer la fiche technique en PDF et la partager avec la salle ([[rider-and-stage]]).",
-            "Le jour J, ouvre le concert depuis l’accueil et touche **En scène** pour le mode scène ([[stage-mode]]).",
+            "Le jour J, ouvre le concert depuis l’accueil et touche **En scène** pour le Live ([[stage-mode]]).",
           ],
         },
         { type: "note", tone: "privacy", text: "Chaque musicien ne voit que son propre cachet sur l’invitation et sur le concert. Personne, à part les admins, ne voit les autres cachets ni ce que paie le client." },
@@ -1103,7 +1103,7 @@ const basics: AreaText = {
           type: "table",
           head: ["Appareil", "Mise en page", "Différences"],
           rows: [
-            ["iPhone / téléphone Android, portrait", "Un écran à la fois, barre d’onglets en bas", "La mise en page de référence. Face ID / empreinte, verrouillage de l’app, push et synchro Bluetooth du mode scène fonctionnent."],
+            ["iPhone / téléphone Android, portrait", "Un écran à la fois, barre d’onglets en bas", "La mise en page de référence. Face ID / empreinte, verrouillage de l’app, push et synchro Bluetooth du Live fonctionnent."],
             ["Téléphone en paysage", "Toujours la mise en page téléphone (un téléphone couché n’est jamais traité comme une tablette)", "La barre d’onglets se masque quand le clavier est ouvert."],
             ["iPad (et tablettes Android, navigateurs d’ordinateur)", "Mise en page large : colonne de liste (320–420 px) avec le détail à côté en paysage, ou en portrait à partir de 960 px de large", "Pilule d’onglets flottante avec libellés, feuilles centrées, Créer dans une bulle, éditeurs sur un seul écran pour les nouveaux concerts, répétitions et devis."],
             ["Double écran, fermé (écran extérieur)", "Une page, le rail latéral dans la colonne système", "Retour, Recherche et ton profil se trouvent dans le rail."],
@@ -1111,7 +1111,7 @@ const basics: AreaText = {
             ["Double écran, position ordinateur", "Moitié haute (Display) pour lire, moitié basse (Deck) pour toucher", "Mises en page spéciales : bureau du groupe, planning, trouver une date, retour de scène, bureau des devis. Désactivable dans **Réglages › iPhone Duo**."],
             ["Double écran, complètement ouvert en paysage", "Deux pages égales à partir de 860 px de large", "Comme le livre, avec le rail à côté."],
             ["Android", "Comme le téléphone ou la tablette", "Retour système et geste retour, **Touche encore pour quitter**, import des contacts. Installé depuis un fichier APK."],
-            ["Web (app.bandwith.fun)", "Mise en page téléphone dans une fenêtre étroite, mise en page large à partir de 744 px", "Pas de push, pas de Face ID / empreinte, pas de verrouillage, pas de synchro Bluetooth du mode scène. Échap et le Retour du navigateur ferment les couches."],
+            ["Web (app.bandwith.fun)", "Mise en page téléphone dans une fenêtre étroite, mise en page large à partir de 744 px", "Pas de push, pas de Face ID / empreinte, pas de verrouillage, pas de synchro Bluetooth du Live. Échap et le Retour du navigateur ferment les couches."],
           ],
         },
         {
@@ -1143,7 +1143,7 @@ const basics: AreaText = {
       body: [
         { type: "p", text: "Sur un téléphone, tu vois un écran à la fois, avec la barre d’onglets en bas. Les feuilles montent depuis le bas ; tu les fermes avec leur bouton de fermeture, en les faisant glisser vers le bas, ou avec Retour sur Android." },
         { type: "p", text: "Si tu tournes le téléphone, la mise en page reste celle du téléphone : un téléphone en paysage n’est jamais assez large pour deux volets. La barre d’onglets se masque quand le clavier est sorti, pour ne pas cacher ce que tu tapes." },
-        { type: "p", text: "Le mode scène et le retour de scène gardent l’écran allumé tant qu’ils sont ouverts." },
+        { type: "p", text: "Le Live et le retour de scène gardent l’écran allumé tant qu’ils sont ouverts." },
       ],
     },
     {
@@ -1185,7 +1185,7 @@ const basics: AreaText = {
           title: "Le rail, de haut en bas",
           items: [
             "Les onglets : **Accueil**, **Calendrier**, **Créer** et **Chat**. Ils se masquent quand une page plein écran est ouverte.",
-            "Retour, puis les actions de l’écran en cours (fermer un assistant, **Nouvelle discussion**, mode scène), puis Recherche.",
+            "Retour, puis les actions de l’écran en cours (fermer un assistant, **Nouvelle discussion**, Live), puis Recherche.",
             "Ton profil, qui ouvre le menu par-dessus n’importe quel écran (**Ouvrir le profil**).",
           ],
         },
@@ -1234,7 +1234,7 @@ const basics: AreaText = {
             ["Accueil : bureau du groupe", "Le prochain concert en affiche (la prochaine répétition si aucun concert n’est confirmé)", "Ce qui reste à faire (votes, paiements, réponses), boutons de création, Voir les stats (admins), onglets"],
             ["Calendrier : planning", "Le mois avec un point par type d’événement et les totaux du mois", "L’agenda du jour sélectionné, **+ Concert** / **+ Répétition**"],
             ["Sondage de répétition : trouver une date", "Membres × jours proposés, le meilleur jour en surbrillance, combien ont voté", "Tes propres pavés de jours, puis Verrouiller (admin) ou OK (membre)"],
-            ["Mode scène : retour de scène", "Numéro du morceau, titre, tonalité, BPM, morceau suivant, temps écoulé sur fond noir", "Grands pavés PRÉC. / SUIV. et la progression du set"],
+            ["Live : retour de scène", "Numéro du morceau, titre, tonalité, BPM, morceau suivant, temps écoulé sur fond noir", "Grands pavés PRÉC. / SUIV. et la progression du set"],
             ["Devis : bureau des devis", "Le devis tel que le client le lit", "Lignes avec sélecteurs de quantité, remise, TVA et Envoyer"],
             ["Fiche technique et scène", "Le plan de scène", "La fiche technique et ses commandes"],
             ["Événement, chat, menus", "L’en-tête de l’événement, les messages, l’en-tête", "Les détails, la zone de message, les lignes"],
@@ -1290,7 +1290,7 @@ const basics: AreaText = {
             "Le bouton Retour du système et le geste retour ferment d’abord la couche du dessus ; sur l’accueil, **Touche encore pour quitter** puis un deuxième Retour ferment l’app ([[back-behaviour]]).",
             "La connexion rapide utilise ton empreinte (ou l’iris, si le téléphone le permet). Le verrouillage peut aussi se rabattre sur le code PIN ou le schéma du téléphone.",
             "À l’étape des invitations de l’accueil, **Importer des contacts** te permet de choisir des membres dans ton carnet d’adresses.",
-            "Le mode scène garde l’écran allumé.",
+            "Le Live garde l’écran allumé.",
             "Les notifications push passent par les services Google Play ([[push-notifications]]).",
           ],
         },
@@ -1312,7 +1312,7 @@ const basics: AreaText = {
           items: [
             "Notifications push : utilise la cloche dans l’app.",
             "Connexion rapide par Face ID / empreinte et verrouillage de l’app.",
-            "Synchro Bluetooth du mode scène (le mode scène se synchronise toujours par internet).",
+            "Synchro Bluetooth du Live (le Live se synchronise toujours par internet).",
             "Import des contacts.",
           ],
         },

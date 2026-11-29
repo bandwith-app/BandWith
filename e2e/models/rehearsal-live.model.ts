@@ -1,10 +1,10 @@
 import { defineLifecycle } from './lifecycle.ts';
 
 /**
- * Rehearsal session in Live mode (plan A1b): the band admin runs it.
+ * Rehearsal session in Live (plan A1b): the band admin runs it.
  *
  * From the code:
- * - Live mode on an upcoming band rehearsal (src/lib/liveMode.ts) shows the
+ * - Live on an upcoming band rehearsal (src/lib/liveMode.ts) shows the
  *   session bar (StageMode.tsx → RehearsalSession.tsx RehearsalSessionBar)
  *   when the `rehearsal_sessions` flag is on (src/lib/flags.ts, default on).
  * - Not started: the admin sees "Start rehearsal"; members see nothing.
@@ -21,8 +21,8 @@ import { defineLifecycle } from './lifecycle.ts';
  */
 export const rehearsalLive = defineLifecycle({
   id: 'rehearsal-live',
-  title: 'Rehearsal session (Live mode)',
-  summary: 'The admin starts, pauses, resumes and ends a rehearsal in Live mode; the summary is saved and shown on the rehearsal page.',
+  title: 'Rehearsal session (Live)',
+  summary: 'The admin starts, pauses, resumes and ends a rehearsal in Live; the summary is saved and shown on the rehearsal page.',
   role: 'admin',
   initial: 'start',
   states: {
@@ -31,7 +31,7 @@ export const rehearsalLive = defineLifecycle({
       on: { OPEN_LIVE: 'idle' },
     },
     idle: {
-      see: 'Live mode on "Weekly rehearsal" with "Start rehearsal" and no clock; nothing saved yet.',
+      see: 'Live on "Weekly rehearsal" with "Start rehearsal" and no clock; nothing saved yet.',
       source: 'RehearsalSession.tsx RehearsalSessionBar (status idle, admin)',
       on: { START: 'live' },
     },
@@ -66,7 +66,7 @@ export const rehearsalLive = defineLifecycle({
     },
   },
   events: {
-    OPEN_LIVE: { do: 'Open "Weekly rehearsal" and tap Open live mode.' },
+    OPEN_LIVE: { do: 'Open "Weekly rehearsal" and tap Open Live.' },
     START: { do: 'Tap Start rehearsal.' },
     PAUSE: { do: 'Tap Pause.' },
     RESUME: { do: 'Tap Resume.' },
@@ -76,8 +76,8 @@ export const rehearsalLive = defineLifecycle({
     DONE: { do: 'Tap Done in the summary.' },
     RESUME_REHEARSAL: { do: 'Tap Resume rehearsal in the summary.' },
     SHOW_SUMMARY: { do: 'Tap Summary.' },
-    EXIT: { do: 'Tap Exit live mode.' },
-    RELOAD: { do: 'Restart the app, open the rehearsal and Live mode again.' },
+    EXIT: { do: 'Tap Exit Live.' },
+    RELOAD: { do: 'Restart the app, open the rehearsal and Live again.' },
   },
   wide: [],
   knownBugs: [],

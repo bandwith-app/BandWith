@@ -87,7 +87,7 @@ const regia = (over: Partial<StageRegia> = {}): StageRegia =>
 const renderStage = (r: StageRegia, l: StageLiveControls = live()) =>
   render(<StageMode title="Festa" dateLabel="Sat 21 Nov" steps={[]} songs={songs} bandId="b1" live={l} regia={r} onClose={vi.fn()} />);
 
-describe('Stage mode: the Regia (stage manager mode)', () => {
+describe('Live: the Regia (stage manager mode)', () => {
   it('an admin turns it on from Stage mode', () => {
     const r = regia();
     renderStage(r);

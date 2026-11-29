@@ -80,16 +80,16 @@ describe('EventDetail · the primary button follows the date (U2.2)', () => {
     render(<EventDetail onClose={vi.fn()} isAdmin={false} currentUserId="u-1" event={gig(today)} />);
     await waitFor(() => expect(bar()).not.toBeNull());
     // Named exactly as the header icon was, so every way to it still finds it.
-    const live = within(bar()!).getByRole('button', { name: 'Open stage mode' });
+    const live = within(bar()!).getByRole('button', { name: 'Open Live' });
     expect(live.getAttribute('aria-describedby')).toBeTruthy();
-    expect(document.getElementById(live.getAttribute('aria-describedby')!)?.textContent).toBe('Opens Stage for the band');
+    expect(document.getElementById(live.getAttribute('aria-describedby')!)?.textContent).toBe('Opens Live for the band');
     // One way in: the old header Play button is gone on the day.
-    expect(screen.getAllByRole('button', { name: /Open stage mode/ })).toHaveLength(1);
+    expect(screen.getAllByRole('button', { name: /Open Live/ })).toHaveLength(1);
     // WCAG 2.5.3 (axe label-content-name-mismatch, CI 11-29): the name is
     // the words on the button, so the second line is a description only.
-    expect(spokenContent(live)).toBe('Open stage mode');
+    expect(spokenContent(live)).toBe('Open Live');
     fireEvent.click(live);
-    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Stage mode: Harbor Lights' })).not.toBeNull());
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Live: Harbor Lights' })).not.toBeNull());
   });
 
   it('before the gig, admins: "Complete: …" names what is missing and opens it', async () => {
@@ -106,7 +106,7 @@ describe('EventDetail · the primary button follows the date (U2.2)', () => {
     await waitFor(() => expect(screen.getByRole('heading', { name: /Harbor Lights/i })).toBeTruthy());
     expect(bar()).toBeNull();
     // Away from the day, Stage still opens from the header as before.
-    expect(screen.getByRole('button', { name: /Open stage mode/ })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /Open Live/ })).toBeTruthy();
   });
 
   it('after the gig, admins: "Mark paid" with what is owed, opening Fee & payouts', async () => {

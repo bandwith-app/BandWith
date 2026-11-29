@@ -14,7 +14,7 @@ import { openWith } from '../support/rehearsal';
  */
 
 const isLaptop = () => test.info().project.name === 'duo-laptop';
-const stageDialog = (app: App) => app.page.getByRole('dialog', { name: app.t('Stage mode: {title}', { title: SEED.gigToday }) });
+const stageDialog = (app: App) => app.page.getByRole('dialog', { name: app.t('Live: {title}', { title: SEED.gigToday }) });
 /** The app's bar, by the words it shows. */
 const bar = (app: App, text: string) => app.page.getByRole('status').filter({ hasText: text });
 
@@ -78,7 +78,7 @@ async function stageWithoutSignal(app: App, context: BrowserContext) {
     eventDetail(app).getByText(app.t('Offline ready · updated {time}', { time: '§' }).split('§')[0], { exact: false }).first(),
   ).toBeAttached();
   await context.setOffline(true);
-  await app.button('Open stage mode', { exact: true }).first().click();
+  await app.button('Open Live', { exact: true }).first().click();
   await app.settle();
   await expect(stageDialog(app)).toBeAttached();
   await app.settle();

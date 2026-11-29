@@ -7,7 +7,7 @@ import { settle } from '../support/settle';
 /**
  * Live mode (Stage mode, src/app/components/dashboard/StageMode.tsx): gigs
  * open it as Stage mode; since 11-17 upcoming band rehearsals open the same
- * live screen as "Live mode", without the gig's run of show (load in,
+ * live screen as "Live", without the gig's run of show (load in,
  * soundcheck, show, end) and without striking songs off for tonight.
  * Everyone on the rehearsal can open it (admin leads, members follow),
  * like a gig.
@@ -42,16 +42,16 @@ async function openWithFocusSongs(app: App) {
 /** Duo Laptop pose: the floor wedge (FloorWedgeMode) covers the live screen. */
 const isLaptop = () => test.info().project.name === 'duo-laptop';
 
-/** The live screen's header label without its date ("Live mode · "). */
+/** The live screen's header label without its date ("Live · "). */
 const headPrefix = (app: App, source: string) => app.t(source, { date: '§' }).split('§')[0];
 
 /** The live screen of a gig or rehearsal (a dialog; the floor wedge covers it in Laptop pose). */
 const liveDialog = (app: App, kind: 'gig' | 'rehearsal', title: string) =>
-  app.page.getByRole('dialog', { name: app.t(kind === 'gig' ? 'Stage mode: {title}' : 'Live mode: {title}', { title }) });
+  app.page.getByRole('dialog', { name: app.t('Live: {title}', { title }) });
 
 /** The play button of the event on screen (hero header, or the Duo rail). */
 const openLiveButton = (app: App, kind: 'gig' | 'rehearsal') =>
-  app.button(kind === 'gig' ? 'Open stage mode' : 'Open live mode', { exact: true }).first();
+  app.button('Open Live', { exact: true }).first();
 
 async function openLive(app: App, kind: 'gig' | 'rehearsal', title: string) {
   await openLiveButton(app, kind).click();
@@ -97,7 +97,7 @@ for (const role of ['admin', 'member'] as const) {
         await expect(app.page.getByRole('region', { name: app.t('Song controls') })).toBeVisible();
         await expect(app.page.getByRole('region', { name: app.t('Now playing') })).toContainText(FOCUS[0]);
       } else {
-        await expect(live.getByText(headPrefix(app, 'Live mode · {date}'), { exact: false }).first()).toBeVisible();
+        await expect(live.getByText(headPrefix(app, 'Live · {date}'), { exact: false }).first()).toBeVisible();
         for (const title of FOCUS) await expect(live.getByText(title, { exact: true }).first()).toBeVisible();
       }
       // No gig phases or times, nothing to strike off for tonight.
@@ -112,7 +112,7 @@ for (const role of ['admin', 'member'] as const) {
       await app.check('rehearsal live mode, chords');
 
       // Close (the screen's ✕, or the Duo rail's).
-      await app.button('Exit live mode', { exact: true }).first().click();
+      await app.button('Exit Live', { exact: true }).first().click();
       await app.settle();
       await expectBackOnEvent(app, 'rehearsal', SEED.rehearsalTomorrow);
 
@@ -135,16 +135,14 @@ test.describe('Live mode is offered only where it belongs', () => {
     });
     await openEvent(app, SEED.rehearsalTomorrow);
     await expect(eventDetail(app).getByText(SEED.rehearsalTomorrow).first()).toBeVisible();
-    await expect(app.button('Open live mode', { exact: true })).toHaveCount(0);
-    await expect(app.button('Open stage mode', { exact: true })).toHaveCount(0);
+    await expect(app.button('Open Live', { exact: true })).toHaveCount(0);
     await app.check('past rehearsal');
   });
 
   test('@smoke a personal gig has no live mode', async ({ app }) => {
     await app.open();
     await openEvent(app, SEED.personal);
-    await expect(app.button('Open live mode', { exact: true })).toHaveCount(0);
-    await expect(app.button('Open stage mode', { exact: true })).toHaveCount(0);
+    await expect(app.button('Open Live', { exact: true })).toHaveCount(0);
     await app.check('personal gig');
   });
 
@@ -165,7 +163,7 @@ test.describe('Gig Stage mode is unchanged', () => {
     if (isLaptop()) {
       await expect(app.page.getByRole('region', { name: app.t('Song controls') })).toBeVisible();
     } else {
-      await expect(stage.getByText(headPrefix(app, 'Stage mode · {date}'), { exact: false }).first()).toBeVisible();
+      await expect(stage.getByText(headPrefix(app, 'Live · {date}'), { exact: false }).first()).toBeVisible();
       const run = stage.getByRole('list', { name: app.t('Run of show') });
       await expect(run).toBeVisible();
       for (const phase of ['Load in', 'Soundcheck', 'Show', 'End']) {
@@ -176,7 +174,7 @@ test.describe('Gig Stage mode is unchanged', () => {
     }
     await app.check('gig Stage mode');
 
-    await app.button('Exit stage mode', { exact: true }).first().click();
+    await app.button('Exit Live', { exact: true }).first().click();
     await app.settle();
     await expectBackOnEvent(app, 'gig', SEED.gigToday);
 

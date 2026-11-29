@@ -77,7 +77,7 @@ export const rehearsalNoteSteps = stepsFor(rehearsalNote, {
     },
     CLOSE: async (c) => closeSheet(c, list(c)),
     EXIT: async (c) => {
-      await c.app.button('Exit live mode', { exact: true }).first().click();
+      await c.app.button('Exit Live', { exact: true }).first().click();
       await c.app.settle();
     },
     OK: async (c) => okButton(c).click(),

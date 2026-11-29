@@ -335,7 +335,7 @@ const gigs: AreaText = {
           items: [
             "**Inicio** y **Fin** enmarcan el show. Una hora de fin anterior a la de inicio significa que el show pasa de medianoche: de 21:00 a 02:00 es un solo concierto que termina a la mañana siguiente.",
             "Un concierto sigue entre los próximos hasta que acaba su día o, si pasa de medianoche, hasta que el show termina de verdad. Solo entonces pasa a ser un concierto pasado.",
-            "**Montaje (opcional)** y **Prueba (opcional)** son horas de llegada. Aparecen en el concierto como **MONTAJE** y **PRUEBA**, en la tarjeta de Inicio del miembro y en el Modo escenario. No se inventa nada: una hora que nadie ha puesto dice **A def.**.",
+            "**Montaje (opcional)** y **Prueba (opcional)** son horas de llegada. Aparecen en el concierto como **MONTAJE** y **PRUEBA**, en la tarjeta de Inicio del miembro y en el Live. No se inventa nada: una hora que nadie ha puesto dice **A def.**.",
           ],
         },
         {
@@ -526,7 +526,7 @@ const gigs: AreaText = {
           type: "list",
           title: "La cabecera",
           items: [
-            "Atrás arriba a la izquierda. Arriba a la derecha: **Ayuda para esta pantalla** (?), **Abrir modo escenario** (el botón de reproducir) en los próximos conciertos de la banda y **Opciones** (…). Consulta [[stage-mode]]. Abajo, un botón grande sigue la fecha: antes del concierto **Completa: …** dice lo que aún falta y lo abre (admins), el día del concierto es **Abrir modo escenario**, después del concierto **Marcar pagado** mientras haya músicos por pagar (admins).",
+            "Atrás arriba a la izquierda. Arriba a la derecha: **Ayuda para esta pantalla** (?), **Abrir Live** (el botón de reproducir) en los próximos conciertos de la banda y **Opciones** (…). Consulta [[stage-mode]]. Abajo, un botón grande sigue la fecha: antes del concierto **Completa: …** dice lo que aún falta y lo abre (admins), el día del concierto es **Abrir Live**, después del concierto **Marcar pagado** mientras haya músicos por pagar (admins).",
             "Cuando te desplazas, esta barra se queda fija arriba, así que Atrás siempre está a mano. Sobre la cabecera conserva el color del concierto; más abajo muestra el título del concierto. En un teléfono también tiene **RESUMEN**, **SETLIST**, **RIDER Y ESCENARIO** y **DINERO** (admins): toca uno para saltar a esa parte de la página.",
             "Etiquetas: **CONCIERTO** (o **CONCIERTO PASADO**), **CONFIRMADO**, **INVITACIÓN PENDIENTE** mientras tu respuesta está abierta, el tipo de evento (**BODA**, **CLUB**…) y el nombre de la banda.",
             "El título, el día con números grandes de puntos y el mes.",
@@ -557,16 +557,16 @@ const gigs: AreaText = {
           items: [
             "La cabecera se vuelve gris con **CONCIERTO PASADO** y **COMPLETADO**.",
             "Las acciones pasan a ser **VER SETLIST** y **CHAT DEL EVENTO** (admins y miembros que aceptaron). Los admins también encuentran **Quitar del archivo** en **Opciones** y pueden seguir cambiando el concierto en sus secciones.",
-            "El Modo escenario, la preparación y el botón para buscar sustituto desaparecen.",
+            "El Live, la preparación y el botón para buscar sustituto desaparecen.",
           ],
         },
         {
           type: "devices",
           rows: [
             { devices: ["tablet"], text: "Los conciertos de la banda tienen pestañas bajo las casillas de horarios: **RESUMEN**, **SETLIST**, **RIDER Y ESCENARIO** y, para los admins, **DINERO**. En una ventana ancha, el resumen se reparte en dos columnas. El concierto se abre junto al calendario." },
-            { devices: ["duoClosed"], text: "Atrás y **Abrir modo escenario** pasan a la barra lateral. El día del concierto, el Modo escenario es la acción principal de la barra." },
+            { devices: ["duoClosed"], text: "Atrás y **Abrir Live** pasan a la barra lateral. El día del concierto, el Live es la acción principal de la barra." },
             { devices: ["duoBook", "duoLand"], text: "El concierto se abre en la página derecha. Una hoja como **Caché y pagos** se abre en la página derecha y el concierto pasa a la izquierda." },
-            { devices: ["duoLaptop"], text: "El título y las casillas de horarios van en la mitad de arriba; el resto, en la de abajo. El Modo escenario se convierte en un monitor de suelo." },
+            { devices: ["duoLaptop"], text: "El título y las casillas de horarios van en la mitad de arriba; el resto, en la de abajo. El Live se convierte en un monitor de suelo." },
           ],
         },
       ],
@@ -642,7 +642,7 @@ const gigs: AreaText = {
             { role: "member", text: "Ve la setlist en modo solo lectura. Si no hay: **El admin de la banda aún no ha añadido una setlist.**" },
           ],
         },
-        { type: "note", tone: "tip", text: "La setlist se guarda en el móvil. En una sala sin cobertura, el Modo escenario sigue teniendo las canciones. Si nunca se llegó a cargar, la sección lo indica." },
+        { type: "note", tone: "tip", text: "La setlist se guarda en el móvil. En una sala sin cobertura, el Live sigue teniendo las canciones. Si nunca se llegó a cargar, la sección lo indica." },
         { type: "p", text: "Para crear setlists desde cero, con sets y plantillas, consulta [[build-a-setlist]]." },
       ],
     },
@@ -997,7 +997,7 @@ const gigs: AreaText = {
           type: "list",
           items: [
             "La tarjeta del próximo concierto muestra su fecha, las horas de llegada (montaje, prueba de sonido), el lugar, el enlace a la setlist y, para los miembros, **Tu caché**.",
-            "Debajo: **Preparación del show · {done}/{total}** y **A escena**, que abre el concierto directamente en el Modo escenario.",
+            "Debajo: **Preparación del show · {done}/{total}** y **A escena**, que abre el concierto directamente en el Live.",
             "**Pendientes** muestra **Pagos ({count})** a los admins o **Tus pagos ({count})** a los miembros. Consulta [[fee-and-payouts-on-a-gig]].",
             "**Borradores** (admins): tus conciertos, ensayos y presupuestos sin terminar. **Solo tú los ves.**",
           ],
@@ -1065,7 +1065,7 @@ const gigs: AreaText = {
           items: [
             "Crear o editar un concierto sin conexión lo guarda en el dispositivo con **Guardado sin conexión • Se sincronizará al conectarte**. Su tarjeta muestra **Sinc.** hasta que llega al servidor, junto con su setlist, sus tareas, su formación y su rider.",
             "Los borradores de concierto se guardan en el dispositivo y funcionan sin conexión.",
-            "La setlist de un concierto que ya abriste se guarda en el móvil, así que el Modo escenario funciona en una sala sin cobertura.",
+            "La setlist de un concierto que ya abriste se guarda en el móvil, así que el Live funciona en una sala sin cobertura.",
             "Eliminar un concierto necesita conexión.",
           ],
         },
@@ -1086,7 +1086,7 @@ const gigs: AreaText = {
             { devices: ["tablet"], text: "El calendario y el evento abierto quedan lado a lado; el evento abierto aparece resaltado en la lista. Los conciertos tienen las pestañas **RESUMEN / SETLIST / RIDER Y ESCENARIO / DINERO**. **Nuevo concierto** abre el editor." },
             { devices: ["duoLaptop"], text: "El calendario se convierte en el planificador. Mitad de arriba: el mes con un punto por tipo de evento y los totales **Conciertos**, **Ensayos**, **Cachés** (solo admins) y **Findes libres**. Mitad de abajo: los filtros, la **Agenda** del día elegido con **Día anterior** y **Día siguiente**, y **+ Concierto** / **+ Ensayo** para los admins. Los días sin nada dicen **Nada este día.**" },
             { devices: ["duoBook", "duoLand"], text: "El calendario está en la página izquierda y el evento que abres, en la derecha. La búsqueda mantiene sus resultados a la izquierda. En el asistente de concierto, la página izquierda muestra una vista previa en directo en el paso 1." },
-            { devices: ["duoClosed"], text: "Atrás, **Buscar**, **Cerrar asistente de concierto**, **Abrir modo escenario** y **Opciones** están en la barra lateral en lugar de en cada pantalla." },
+            { devices: ["duoClosed"], text: "Atrás, **Buscar**, **Cerrar asistente de concierto**, **Abrir Live** y **Opciones** están en la barra lateral en lugar de en cada pantalla." },
           ],
         },
         { type: "note", tone: "tip", text: "Cada pantalla cabe en todas las posturas. Si una hoja se abre sobre un concierto con el dispositivo abierto, el concierto pasa a la página izquierda y la hoja ocupa la derecha." },

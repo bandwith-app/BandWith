@@ -105,7 +105,7 @@ const countDialog = (page: Page, app: App) => page.getByRole('dialog', { name: a
 /** Open Stage mode on the gig of tonight (the leader's: the demo user is an admin). */
 async function openStage(app: App) {
   await openEvent(app, SEED.gigToday);
-  await app.button('Open stage mode', { exact: true }).first().click();
+  await app.button('Open Live', { exact: true }).first().click();
   await app.settle();
 }
 
@@ -187,7 +187,7 @@ test.describe('Count-in on two devices, one clock', () => {
     await expect(page.getByRole('button', { name: app.t('Home'), exact: true }).first()).toBeVisible({ timeout: 30_000 });
     await settle(page);
     await openEvent(other, SEED.gigToday);
-    await other.button('Open stage mode', { exact: true }).first().click();
+    await other.button('Open Live', { exact: true }).first().click();
     await settle(page);
     // Members don't count in; the leader does.
     await expect(page.getByRole('button', { name: app.t('Count in the band'), exact: true })).toHaveCount(0);

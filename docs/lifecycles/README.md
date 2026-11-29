@@ -15,7 +15,7 @@ The riskiest multi-step lifecycles of BandWith, written as XState state machines
 | [Quote to gig](quote.md) | admin | 15/15 | 17/17 | 8 | 10 | 0 |
 | [Deputies](deputy.md) | admin | 17/17 | 20/20 | 9 | 11 | 0 |
 | [Auth callback & reset](auth.md) | admin | 9/9 | 11/11 | 5 | 5 | 0 |
-| [Rehearsal session (Live mode)](rehearsal-live.md) | admin | 8/8 | 12/12 | 6 | 6 | 0 |
+| [Rehearsal session (Live)](rehearsal-live.md) | admin | 8/8 | 12/12 | 6 | 6 | 0 |
 | [Rehearsal note (mark, write, OK)](rehearsal-note.md) | admin | 9/9 | 11/11 | 3 | 3 | 0 |
 | [Band plan (trial, paid, past due, grant)](band-plan.md) | admin | 6/6 | 9/9 | 4 | 4 | 0 |
 | **Total** | | 127/127 | 161/161 | 80 | 90 | 0 |

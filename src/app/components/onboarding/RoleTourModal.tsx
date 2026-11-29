@@ -145,7 +145,7 @@ const STEPS = (t: (s: string) => string): Record<AcademyRole, TourStep[]> => ({
     {
       label: t('Music'),
       title: t('Ready for the night'),
-      content: t('Every song has chords, lyrics and your own private notes. On stage, follow the leader in Stage mode.'),
+      content: t('Every song has chords, lyrics and your own private notes. On stage, follow the leader in Live.'),
       highlights: [
         t('Suggest songs and corrections'),
         t('Transpose and switch the view'),
