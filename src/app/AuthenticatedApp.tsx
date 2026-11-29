@@ -71,6 +71,7 @@ import { usePosture } from "@/lib/posture";
 import { MiniPlayer } from "@/app/components/ui/MiniPlayer";
 import { LyricsViewer } from "@/app/components/ui/LyricsViewer";
 import { SongSuggestionsView } from "@/app/components/songs/SongSuggestionsView";
+import { ToPractisePage } from "@/app/components/dashboard/ToPractisePage";
 import { SuggestSongChangeSheet } from "@/app/components/songs/SuggestSongChangeSheet";
 import { ChordEditor, closeChordEditor } from "@/app/components/songs/ChordEditor";
 import { PersonalLayerSheets } from "@/app/components/songs/PersonalLayer";
@@ -5424,6 +5425,7 @@ export default function AuthenticatedApp() {
       <MiniPlayer />
       <LyricsViewer />
       <SongSuggestionsView />
+      <ToPractisePage />
       <SuggestSongChangeSheet />
       <ChordEditor />
       <PersonalLayerSheets />

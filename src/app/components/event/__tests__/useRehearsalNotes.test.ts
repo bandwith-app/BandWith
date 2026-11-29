@@ -29,6 +29,7 @@ vi.mock('@/lib/services/rehearsalNotes', () => ({
   deleteNote: vi.fn(async () => ({ error: null })),
   setPractised: vi.fn(async () => ({ error: null })),
   setNoteOk: vi.fn(async () => ({ error: null })),
+  setNoteHidden: vi.fn(async () => ({ error: null })),
 }));
 
 import { useRehearsalNotes } from '../useRehearsalNotes';

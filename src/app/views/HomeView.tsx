@@ -20,7 +20,8 @@ import { BandDeskMode, useLaptopPose, type DeskActionItem, type DeskGig } from '
 import { shortDay } from '@/app/components/dashboard/ToPractiseCard';
 import { useBandNotes } from '@/app/components/event/useBandNotes';
 import { useBandFlag } from '@/lib/flags';
-import { toPractise } from '@/lib/toPractise';
+import { splitHidden, toPractise } from '@/lib/toPractise';
+import { openToPractise } from '@/lib/toPractisePage';
 import { openSongPage } from '@/lib/services/rehearsalNotes';
 import { repeatDates } from '@/lib/recurrence';
 import { usePayoutsDue } from '@/app/hooks/usePayoutsDue';
@@ -456,7 +457,9 @@ export const HomeView: React.FC<HomeViewProps> = ({
   const bandNotes = useBandNotes(isSolo ? null : contextBand?.id, currentUserId, notesOn);
   // Practised is ticked on the song page (Your turn → Open); the row leaves
   // Home once every note of that song is practised.
-  const practiseGroups = useMemo(() => toPractise(bandNotes.notes, currentUserId), [bandNotes.notes, currentUserId]);
+  // Live v2 Q4: songs I hid from Home wait on the To practise page (See all).
+  const practiseAll = useMemo(() => toPractise(bandNotes.notes, currentUserId), [bandNotes.notes, currentUserId]);
+  const practiseGroups = useMemo(() => splitHidden(practiseAll, bandNotes.hidden).home, [practiseAll, bandNotes.hidden]);
   // Possible gigs still at quote stage (178): members keep the date free.
   const [dateHolds] = useMyDateHolds(!isSolo);
   // Duo Laptop pose: Home sits under the desk, so a hold opens in a sheet.
@@ -891,6 +894,18 @@ export const HomeView: React.FC<HomeViewProps> = ({
         <div className="flex-1 flex flex-col gap-8 min-w-0">
           {getStartedSteps && <GetStarted steps={getStartedSteps} />}
           <YourTurnList items={turnItems} isAdmin={!!isAdmin} handlers={turnHandlers} limit={twoCol ? undefined : TURN_PHONE_LIMIT} />
+          {practiseAll.length > 0 && contextBand?.id && (
+            // Q4: every song to practise, the hidden ones too (Show on Home there).
+            <button
+              type="button"
+              onClick={() => openToPractise('home', contextBand.id)}
+              aria-label={`${t('See all')}: ${t('To practise')}`}
+              className="self-start -mt-6 min-h-11 px-1 bw-label-sm text-muted-foreground underline-offset-4 hover:underline"
+              data-testid="to-practise-see-all"
+            >
+              {t('To practise')} · {t('See all')}
+            </button>
+          )}
           {!twoCol && nextUpSection}
           {comingUp.length > 0 && (
             <div className="flex flex-col gap-3">

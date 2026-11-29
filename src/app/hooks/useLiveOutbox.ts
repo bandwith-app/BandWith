@@ -2,12 +2,12 @@ import { useEffect, useState } from 'react';
 import { flushLiveOutbox, isDefiniteRefusal, readLiveOutbox, readRefusedLiveOps, waitingChanges, WAITING_EVENTS } from '@/lib/liveOutbox';
 import { flushOutbox, readOutbox, type OutboxApi } from '@/lib/rehearsalNotesOutbox';
 import { liveOutboxApi } from '@/lib/services/liveOutboxApi';
-import { deleteNote, saveNote, setNoteOk, setPractised } from '@/lib/services/rehearsalNotes';
+import { deleteNote, saveNote, setNoteHidden, setNoteOk, setPractised } from '@/lib/services/rehearsalNotes';
 import { sessionUserId } from '@/lib/sessionUser';
 import { isOfflineError } from '@/lib/offline/networkErrors';
 import type { RehearsalNote } from '@/lib/rehearsalNotes';
 
-const rehearsalApi = { save: saveNote, remove: deleteNote, practised: setPractised, ok: setNoteOk };
+const rehearsalApi = { save: saveNote, remove: deleteNote, practised: setPractised, ok: setNoteOk, hide: setNoteHidden };
 
 /**
  * The rehearsal outbox sent only as its owner: before each change, the
@@ -69,6 +69,7 @@ function ownedRehearsalApi(userId: string): OutboxApi {
     remove: async (id) => ((await mine()) ? settle(await rehearsalApi.remove(id)) : { error: notOwnerNow }),
     practised: async (id, user, value) => ((await mine()) ? settle(await rehearsalApi.practised(id, user, value)) : { error: notOwnerNow }),
     ok: async (id, value) => ((await mine()) ? settle(await rehearsalApi.ok(id, value)) : { error: notOwnerNow }),
+    hide: async (id, user, value) => ((await mine()) ? settle(await rehearsalApi.hide(id, user, value)) : { error: notOwnerNow }),
   };
 }
 const RETRY_MS = 30_000;

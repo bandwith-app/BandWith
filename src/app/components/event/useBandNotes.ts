@@ -1,15 +1,43 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { fetchOpenBandNotes } from '@/lib/services/rehearsalNotes';
-import { applyOps, OUTBOX_EVENT, queueNoteOp, readOutbox, flushOutbox, type NoteOp } from '@/lib/rehearsalNotesOutbox';
-import { deleteNote, saveNote, setNoteOk, setPractised } from '@/lib/services/rehearsalNotes';
+import { fetchMyHiddenNotes, fetchOpenBandNotes } from '@/lib/services/rehearsalNotes';
+import { applyHidden, applyOps, OUTBOX_EVENT, queueNoteOp, readOutbox, flushOutbox, type NoteOp } from '@/lib/rehearsalNotesOutbox';
+import { deleteNote, saveNote, setNoteHidden, setNoteOk, setPractised } from '@/lib/services/rehearsalNotes';
 import type { RehearsalNote } from '@/lib/rehearsalNotes';
 import { openBandNotesFromPacks } from '@/lib/livePackStore';
 
-const api = { save: saveNote, remove: deleteNote, practised: setPractised, ok: setNoteOk };
+const api = { save: saveNote, remove: deleteNote, practised: setPractised, ok: setNoteOk, hide: setNoteHidden };
 
 /** Kept per band for this visit, so Home, the song page and the next rehearsal share one read. */
 const cache = new Map<string, { at: number; notes: RehearsalNote[] }>();
 const FRESH_MS = 60_000;
+
+/**
+ * The notes I hid from Home (200), as last read, kept on this device: shown
+ * offline, and the only copy while 200 isn't applied (the write then counts
+ * as sent). Replaced by the server's list on each read that works.
+ */
+const HIDDEN_KEY = (userId: string) => `bw:rehearsal_notes_hidden:${userId}`;
+const hiddenCache = new Map<string, { at: number; ids: Set<string> }>();
+export function readHiddenCopy(userId: string | null | undefined): Set<string> {
+  if (!userId) return new Set();
+  const hit = hiddenCache.get(userId);
+  if (hit) return new Set(hit.ids);
+  try {
+    const v = JSON.parse(localStorage.getItem(HIDDEN_KEY(userId)) || '[]');
+    return new Set(Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []);
+  } catch {
+    return new Set();
+  }
+}
+function writeHiddenCopy(userId: string, ids: Set<string>, at = 0) {
+  hiddenCache.set(userId, { at, ids: new Set(ids) });
+  try {
+    if (ids.size) localStorage.setItem(HIDDEN_KEY(userId), JSON.stringify([...ids].slice(0, 1000)));
+    else localStorage.removeItem(HIDDEN_KEY(userId));
+  } catch {
+    /* storage full or blocked: this visit only */
+  }
+}
 
 /** Window event after notes changed here (Practised, OK): band-wide lists read again. */
 export const BAND_NOTES_CHANGED = 'bw:band-notes-changed';
@@ -18,8 +46,12 @@ export interface BandNotes {
   /** The band's notes that weren't OK when read, with this device's waiting changes (an OK just given stays, to take back). */
   notes: RehearsalNote[];
   loaded: boolean;
+  /** Notes I hid from Home (200, plan live v2 Q4), with this device's waiting changes. */
+  hidden: ReadonlySet<string>;
   practised: (id: string, value: boolean) => void;
   ok: (id: string, value: boolean) => void;
+  /** Hide notes from my Home (a song's open notes), or show them there again. */
+  hide: (ids: string[], value: boolean) => void;
 }
 
 /**
@@ -32,6 +64,7 @@ export function useBandNotes(bandId: string | null | undefined, userId: string |
   const [saved, setSaved] = useState<RehearsalNote[]>(() => (bandId ? cache.get(bandId)?.notes ?? [] : []));
   const [loaded, setLoaded] = useState(() => !!bandId && cache.has(bandId));
   const [ops, setOps] = useState<NoteOp[]>(() => readOutbox(userId));
+  const [savedHidden, setSavedHidden] = useState<Set<string>>(() => readHiddenCopy(userId));
   // OK given here: kept on screen after the next read (which leaves OK notes out), to take it back.
   const okHere = useRef(new Map<string, RehearsalNote>());
   const withOkHere = useCallback((rows: RehearsalNote[]) => {
@@ -49,6 +82,16 @@ export function useBandNotes(bandId: string | null | undefined, userId: string |
       const mine = run.current;
       const here = () => mine !== 0 && run.current === mine;
       const hit = cache.get(bandId!);
+      const hiddenHit = hiddenCache.get(userId!);
+      if (force || !hiddenHit || Date.now() - hiddenHit.at >= FRESH_MS) {
+        // A read that fails (throws) is no signal, like one that answers null.
+        void fetchMyHiddenNotes(userId!)
+          .catch(() => null)
+          .then((ids) => {
+            if (ids) writeHiddenCopy(userId!, ids, Date.now());
+            if (here()) setSavedHidden(readHiddenCopy(userId));
+          });
+      } else setSavedHidden(new Set(hiddenHit.ids));
       if (hit && !force && Date.now() - hit.at < FRESH_MS) {
         setSaved(withOkHere(hit.notes));
         setLoaded(true);
@@ -79,7 +122,12 @@ export function useBandNotes(bandId: string | null | undefined, userId: string |
     run.current = ++runs.current;
     void load();
     const reread = () => void load(true);
-    const sync = () => setOps(readOutbox(userId));
+    // Another screen's change (Hide on the To practise page, Q4): its waiting
+    // ops and the shared hidden copy, which stays once the ops are sent.
+    const sync = () => {
+      setOps(readOutbox(userId));
+      setSavedHidden(readHiddenCopy(userId));
+    };
     sync();
     window.addEventListener(BAND_NOTES_CHANGED, reread);
     window.addEventListener(OUTBOX_EVENT, sync);
@@ -94,6 +142,7 @@ export function useBandNotes(bandId: string | null | undefined, userId: string |
     () => (on ? applyOps(saved, ops, userId).filter((n) => n.bandId === bandId) : []),
     [on, saved, ops, userId, bandId],
   );
+  const hidden = useMemo(() => (on ? applyHidden(savedHidden, ops, userId) : new Set<string>()), [on, savedHidden, ops, userId]);
 
   const queue = useCallback(
     (op: NoteOp) => {
@@ -112,6 +161,20 @@ export function useBandNotes(bandId: string | null | undefined, userId: string |
   return {
     notes,
     loaded,
+    hidden,
+    hide: (ids, value) => {
+      if (!on || !ids.length) return;
+      // This device's copy first (offline, or 200 not applied yet).
+      const copy = readHiddenCopy(userId);
+      for (const id of ids) {
+        if (value) copy.add(id);
+        else copy.delete(id);
+      }
+      writeHiddenCopy(userId!, copy, hiddenCache.get(userId!)?.at ?? 0);
+      setSavedHidden(copy);
+      for (const id of ids) queueNoteOp(userId!, { kind: 'hide', id, userId: userId!, value });
+      void flushOutbox(userId!, api);
+    },
     practised: (id, value) => userId && queue({ kind: 'practised', id, userId, value }),
     ok: (id, value) => {
       const n = notes.find((x) => x.id === id);
@@ -123,4 +186,7 @@ export function useBandNotes(bandId: string | null | undefined, userId: string |
 }
 
 /** Forget what was read (tests; sign-out). */
-export const clearBandNotesCache = () => cache.clear();
+export const clearBandNotesCache = () => {
+  cache.clear();
+  hiddenCache.clear();
+};
