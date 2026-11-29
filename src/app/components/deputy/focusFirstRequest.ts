@@ -4,5 +4,5 @@ export function focusFirstRequest() {
   if (!el) return;
   const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   el.scrollIntoView({ block: 'center', behavior: reduce ? 'auto' : 'smooth' });
-  (el.querySelector<HTMLElement>('[data-deputy-answers] button') ?? el.querySelector<HTMLElement>('button'))?.focus({ preventScroll: true });
+  el.querySelector<HTMLElement>('button')?.focus({ preventScroll: true });
 }

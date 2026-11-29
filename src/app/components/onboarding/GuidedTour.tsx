@@ -78,7 +78,9 @@ interface Geometry {
 
 /** Where the step's control is now (layouts move: postures, scrolling, bars hiding). */
 function useAnchorGeometry(anchor: string): [Geometry, React.RefObject<HTMLElement | null>] {
-  const [geo, setGeo] = useState<Geometry>({ anchor: null, bar: null, paused: false });
+  // Paused from the first render when another layer is still on screen (Settings
+  // sliding away after Show the tour again): the card never flashes under it.
+  const [geo, setGeo] = useState<Geometry>(() => ({ anchor: null, bar: null, paused: otherLayerOpen() }));
   const elRef = useRef<HTMLElement | null>(null);
   useEffect(() => {
     let frame = 0;

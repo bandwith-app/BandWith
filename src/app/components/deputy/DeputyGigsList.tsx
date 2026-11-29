@@ -172,9 +172,6 @@ export const DeputyGigCard: React.FC<{
   return (
     <article
       ref={ref}
-      // The first-run tour ends on the first request to answer (src/lib/guidedTour.ts):
-      // the card, since the answers block below is `contents` and has no box.
-      data-tour={showAnswers ? 'deputy-requests' : undefined}
       aria-label={`${gig.event_title || t('Gig')} · ${gig.band_name}`}
       className={cn(
         '@container rounded-[24px] p-5 flex flex-col gap-4 min-w-0',
@@ -262,6 +259,10 @@ export const DeputyGigCard: React.FC<{
               on the field. */}
           <div
             data-deputy-answers
+            // The first-run tour ends on these answers (src/lib/guidedTour.ts): a
+            // real box (the block above is `contents`), small enough to leave
+            // the tour card room on a phone; the whole card would not.
+            data-tour="deputy-requests"
             className={cn(typing ? 'relative' : 'sticky', 'z-[1] -mx-2 px-2 py-2 rounded-[20px] bg-card dark:bg-sheet grid grid-cols-1 @min-[520px]:grid-cols-3 gap-2')}
             style={{ bottom: 'calc(var(--safe-bottom, 0px) + 8px)' }}
           >

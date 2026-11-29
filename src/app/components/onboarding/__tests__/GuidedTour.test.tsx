@@ -131,6 +131,40 @@ describe('GuidedTour', () => {
     expect(title()).toBe('Home shows what needs you');
   });
 
+  it('started while another layer is still closing: no card at all until it has gone (no flash)', async () => {
+    // Settings › Show the tour again on the Duo laptop pose (CI #350): Settings
+    // was still on screen when the tour mounted, the card showed for a frame,
+    // then hid under it.
+    const Sheet = () => (
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label="Settings"
+        ref={(el) => {
+          if (el) el.getClientRects = () => [rect(0, 400, 390, 400)] as unknown as DOMRectList;
+        }}
+      />
+    );
+    const added: string[] = [];
+    const note = (records: MutationRecord[]) => {
+      for (const r of records)
+        for (const n of r.addedNodes) if (n instanceof HTMLElement && n.querySelector('h2')) added.push(n.querySelector('h2')!.textContent ?? '');
+    };
+    // Settings is on screen first, then the tour mounts.
+    const { rerender } = render(<><TabBar /><Sheet /></>);
+    const watch = new MutationObserver(note);
+    watch.observe(document.body, { childList: true, subtree: true });
+    rerender(<><TabBar /><Sheet /><GuidedTour role="admin" onClose={() => {}} /></>);
+    await flush();
+    note(watch.takeRecords());
+    watch.disconnect();
+    expect(added, 'the card was put on screen under Settings').not.toContain('Home shows what needs you');
+    expect(screen.queryByText('Home shows what needs you')).toBeNull();
+    rerender(<><TabBar /><GuidedTour role="admin" onClose={() => {}} /></>);
+    await flush();
+    expect(title()).toBe('Home shows what needs you');
+  });
+
   it('resumes at the step it was left on', async () => {
     const first = render(<><TabBar /><GuidedTour role="solo" onClose={() => {}} /></>);
     await flush();

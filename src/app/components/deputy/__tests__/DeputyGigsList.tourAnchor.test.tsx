@@ -2,7 +2,8 @@
  * The deputy tour's last step points at the first open request and focuses
  * its first answer. Part U (#349) made the answers block `display: contents`
  * (the answer bar sticks within the whole card); a `contents` box has no size,
- * so the tour (GuidedTour findAnchor) would skip it. The anchor is the card.
+ * so the tour (GuidedTour findAnchor) would skip it. The anchor is the answer
+ * bar: a real box, and small enough to leave room for the tour card.
  */
 import { describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
@@ -44,14 +45,17 @@ const gig = (over: Partial<DeputyGig> = {}): DeputyGig => ({
 });
 
 describe('deputy tour anchor', () => {
-  it('is the first open request card (a box with a size), not the answers block', () => {
+  it('is the answer bar of the first open request (a small box with a size), not the whole card', () => {
     render(<DeputyGigsList gigs={[gig(), gig({ id: 'g2', token: 't2', event_title: 'Brunch in Jersey City' })]} onChanged={() => {}} />);
     const anchors = document.querySelectorAll<HTMLElement>('[data-tour="deputy-requests"]');
     expect(anchors.length).toBeGreaterThan(0);
     const first = anchors[0];
-    expect(first.tagName).toBe('ARTICLE');
+    // Not the card: on a 412-wide phone a whole request leaves no room for the tour card (CI #350, android).
+    expect(first.tagName).not.toBe('ARTICLE');
+    expect(first.hasAttribute('data-deputy-answers')).toBe(true);
     expect(first.className).not.toMatch(/(^|\s)contents(\s|$)/);
-    expect(first.getAttribute('aria-label')).toContain('Wedding in Hoboken');
+    expect(first.closest('article')!.getAttribute('aria-label')).toContain('Wedding in Hoboken');
+    expect(first.querySelectorAll('button')).toHaveLength(3);
   });
 
   it('an answered request is not the anchor', () => {
