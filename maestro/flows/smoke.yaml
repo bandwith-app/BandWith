@@ -7,7 +7,7 @@ name: smoke
 tags: [smoke, ios, android]
 ---
 - runFlow: ../subflows/start.yaml
-- assertVisible: "(?i)action center"
+- assertVisible: "(?i)next up"
 - takeScreenshot: smoke-01-home
 - runFlow:
     file: ../subflows/tap-until.yaml

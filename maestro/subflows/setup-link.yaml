@@ -8,12 +8,7 @@ appId: ${APP_ID}
       platform: iOS
     commands:
       - openLink: "app.bandwith.mobile://auth/maestro?${SETUP}"
-      # iOS asks before an app opens its own custom-scheme link.
-      - runFlow:
-          when:
-            visible: "Open"
-          commands:
-            - tapOn: "Open"
+      - runFlow: confirm-open-link.yaml
 - runFlow:
     when:
       platform: Android
