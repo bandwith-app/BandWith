@@ -1,5 +1,8 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { StageNowNext, StageUpNext, type CrewMember } from './StageSetlist';
+import { usePedals, useSwipeNav } from './useSwipeNav';
+import { startUndo, undoLive, type Step, type SwipeUndo } from '@/lib/swipeNav';
+import { stepOver } from '@/lib/stageLive';
 import { AnimatePresence, motion } from 'motion/react';
 import { ChevronLeft, ChevronRight, Maximize, Minimize, Minus, Plus, StickyNote, X } from '@/app/components/icons';
 import { useLyricsSize } from '@/app/components/ui/LyricsViewer';
@@ -336,6 +339,25 @@ export const StageMode: React.FC<StageModeProps> = ({
       ? { reason: currentSong?.backingTrack ? t('This song is played with a backing track: the track starts the band.') : t('The stage manager is playing this song.'), start: countUi.start }
       : null;
   const lyricsRef = useRef<HTMLDivElement | null>(null);
+  // Live v2 (plan L6): a swipe on the song or a pedal steps the song. A
+  // member's step is a peek (L1); the leader's moves the band, with a 3 s Undo.
+  const [swipeUndo, setSwipeUndo] = useState<SwipeUndo | null>(null);
+  const stepSong = (d: Step, swiped: boolean) => {
+    if (!live) return;
+    const from = Math.max(0, live.index);
+    // Struck songs are stepped over, as Prev / Next do.
+    const to = stepOver(songs, from, d, live.skipped ?? new Set());
+    if (to === from || to < 0 || to >= songs.length) return;
+    haptic.tap();
+    live.go(d);
+    if (live.isLeader && swiped) setSwipeUndo(startUndo(from, to, Date.now()));
+  };
+  useEffect(() => {
+    if (!swipeUndo) return;
+    const id = window.setTimeout(() => setSwipeUndo(null), Math.max(0, swipeUndo.until - Date.now()));
+    return () => window.clearTimeout(id);
+  }, [swipeUndo]);
+  const undoShown = !!live?.isLeader && undoLive(swipeUndo, Date.now(), live.index) ? swipeUndo : null;
   const sectionRef = useRef<HTMLElement | null>(null);
   useEffect(() => {
     lyricsRef.current?.scrollTo?.({ top: 0 });
@@ -410,6 +432,9 @@ export const StageMode: React.FC<StageModeProps> = ({
   const [songOnlyOn, setSongOnly] = useStageSongOnly();
   const laptop = useLaptopPose();
   const songOnly = songOnlyOn && showLyrics && !!lyricsSong;
+  useSwipeNav(lyricsRef, !!live?.v2 && showLyrics, (d) => stepSong(d, true));
+  // Song only has its own pedals.
+  usePedals(!!live?.v2 && !songOnly, (d) => stepSong(d, false));
   useStageFullScreen(full || songOnly);
   // Leaving Stage mode leaves Song only: it always opens with everything shown.
   useEffect(() => () => setStageSongOnly(false), []);
@@ -938,7 +963,7 @@ export const StageMode: React.FC<StageModeProps> = ({
               >
               {mine && <MyNotesBar className="shrink-0 pb-2" />}
               <TransposeProvider semitones={semitones} songKey={lyricsKey}>
-              <div ref={lyricsRef} className={cn('flex-1 min-h-0 overflow-y-auto overscroll-contain -mx-4 px-4 pb-6', !split && '[@media(max-height:520px)_and_(min-width:600px)]:flex-none [@media(max-height:520px)_and_(min-width:600px)]:overflow-visible')}>
+              <div ref={lyricsRef} data-stage-song-body className={cn('flex-1 min-h-0 overflow-y-auto overscroll-contain -mx-4 px-4 pb-6', !split && '[@media(max-height:520px)_and_(min-width:600px)]:flex-none [@media(max-height:520px)_and_(min-width:600px)]:overflow-visible')}>
                 <VoiceAssignmentScope
                   songId={lyricsSong?.songId}
                   setlistSongId={rehearsal ? undefined : lyricsSong?.id}
@@ -1116,6 +1141,20 @@ export const StageMode: React.FC<StageModeProps> = ({
           )}
         </section>
 
+        {undoShown && (
+          <button
+            type="button"
+            data-swipe-undo
+            onClick={() => {
+              haptic.tap();
+              live?.select(undoShown.from);
+              setSwipeUndo(null);
+            }}
+            className="self-center shrink-0 min-h-14 px-5 rounded-full border border-white/30 text-white bw-button-sm"
+          >
+            {t('Undo: back to {title}', { title: songs[undoShown.from]?.title ?? '' })}
+          </button>
+        )}
         {/* Song steps: the leader's reach the whole band. */}
         {live && songs.length > 0 && (
           <div className={cn('grid gap-3 shrink-0', click && countButton ? 'grid-cols-[1fr_auto_auto_1fr]' : click || countButton ? 'grid-cols-[1fr_auto_1fr]' : 'grid-cols-2', ' [@media(max-height:520px)_and_(min-width:600px)]:col-start-1 [@media(max-height:520px)_and_(min-width:600px)]:row-start-3 [@media(max-height:520px)_and_(min-width:600px)]:self-end', split && 'col-start-1 row-start-3 self-end', split && showSide && 'row-start-4', showSide && !split && '[@media(min-width:900px)_and_(min-height:521px)]:col-start-2 [@media(min-width:900px)_and_(min-height:521px)]:row-start-3')}>

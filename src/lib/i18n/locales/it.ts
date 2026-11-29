@@ -5053,6 +5053,7 @@ const dict: Dictionary = {
   "Songs · A–Z": "Brani · A–Z",
   "Tap a song to play it, open its lyrics or edit it.": "Tocca un brano per ascoltarlo, aprire il testo o modificarlo.",
   "Pick a setlist to edit it here.": "Scegli una scaletta per modificarla qui.",
+  "Undo: back to {title}": "Annulla: torna a {title}",
 };
 
 export default dict;
