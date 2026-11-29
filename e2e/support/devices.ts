@@ -55,7 +55,7 @@ const phone = (w: number, h: number): Partial<Use> => ({
 
 // The closed Duo (cover display): 466×678 with the clock/camera block in
 // the top-right corner; turned, the block sits bottom-right.
-const DUO_CLOSED_P: DuoRegions = {
+export const DUO_CLOSED_P: DuoRegions = {
   status: { x: 382, y: 0, w: 84, h: 82, edge: 'right' },
   division: null,
   hinge: { status: 'closed', angle: 0 },
@@ -67,14 +67,14 @@ const DUO_CLOSED_L: DuoRegions = {
 };
 // Open, half folded, held sideways ("book"): a full-height system column on
 // the right and a vertical fold in the middle.
-const DUO_BOOK: DuoRegions = {
+export const DUO_BOOK: DuoRegions = {
   status: { x: 881, y: 0, w: 70, h: 669, edge: 'right' },
   division: { x: 455, y: 0, w: 40, h: 669 },
   hinge: { status: 'partial', angle: 110 },
 };
 // Laptop pose: half folded, the fold runs across at y 455–495; the clock is
 // a 144×82 block in the top-right corner of the upright half.
-const DUO_LAPTOP: DuoRegions = {
+export const DUO_LAPTOP: DuoRegions = {
   status: { x: 525, y: 0, w: 144, h: 82, edge: 'right' },
   division: { x: 0, y: 455, w: 669, h: 40 },
   hinge: { status: 'partial', angle: 100 },

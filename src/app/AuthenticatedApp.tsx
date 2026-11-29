@@ -2319,9 +2319,31 @@ export default function AuthenticatedApp() {
 
   // Figma "Duo · Identity" (open): the profile editor sits on the trailing
   // page next to "Who you are", instead of an empty placeholder.
+  // When two pages become one (the Duo turned to Laptop or closed), the
+  // editor the app opened here leaves, so it does not cover what Settings
+  // opened since (Band members…). One with unsaved changes stays.
+  const profileOpenedByApp = useRef(false);
+  const profileDirty = useRef(false);
+  const showEditProfileNow = useRef(showEditProfile);
+  showEditProfileNow.current = showEditProfile;
   useEffect(() => {
-    if (twoPane && isIdentityOpen) setShowEditProfile(true);
+    if (twoPane && isIdentityOpen) {
+      if (!showEditProfileNow.current) profileOpenedByApp.current = true;
+      setShowEditProfile(true);
+    } else if (!twoPane && profileOpenedByApp.current) {
+      profileOpenedByApp.current = false;
+      if (!profileDirty.current) setShowEditProfile(false);
+    }
   }, [twoPane, isIdentityOpen]);
+  useEffect(() => {
+    if (!showEditProfile) {
+      profileOpenedByApp.current = false;
+      profileDirty.current = false;
+    }
+  }, [showEditProfile]);
+  const onProfileDirtyChange = useCallback((dirty: boolean) => {
+    profileDirty.current = dirty;
+  }, []);
 
   const toggleIdentity = () => {
     // Phones' Settings tab floats above Calendar's "Search events" (z-70):
@@ -4893,7 +4915,7 @@ export default function AuthenticatedApp() {
             />
           )}
 
-          {showEditProfile && <EditProfileModal key="edit-profile" isOpen={showEditProfile} onClose={() => setShowEditProfile(false)} />}
+          {showEditProfile && <EditProfileModal key="edit-profile" isOpen={showEditProfile} onClose={() => setShowEditProfile(false)} onDirtyChange={onProfileDirtyChange} />}
           {showPricingModal && isAdmin && (
             <BandPricingModal
               key="band-pricing"
