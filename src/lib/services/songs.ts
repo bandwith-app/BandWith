@@ -13,6 +13,8 @@ const permissionError = (message: string) => Object.assign(new Error(message), {
 /** 'suggested': proposed by a member; an admin moves it to learning / ready. */
 export type SongStatus = 'suggested' | 'learning' | 'ready' | 'archived';
 export type SongPriority = 'high' | 'medium' | 'low';
+/** Where a song came from (songs.source, 199): typed in, a file, the built-in list. */
+export type SongSource = 'manual' | 'import' | 'catalog';
 
 export interface Song {
   id: string;
@@ -52,6 +54,9 @@ export interface Song {
   
   times_played?: number;
   last_played_at?: string;
+
+  /** 199; null on songs saved before it (or by an older build). */
+  source?: SongSource | null;
   
   added_by?: string;
   created_at: string;
@@ -165,19 +170,38 @@ export const getSongs = async (
   }
 };
 
+/** Postgres 42703 / PostgREST PGRST204 about songs.source: 199 isn't applied yet. */
+export const isMissingSourceColumn = (error: { code?: string; message?: string } | null | undefined): boolean =>
+  !!error && (error.code === '42703' || error.code === 'PGRST204') && /source/i.test(error.message || '');
+
+const withoutSource = <T extends Record<string, unknown>>(row: T): Omit<T, 'source'> => {
+  const { source: _drop, ...rest } = row;
+  return rest;
+};
+
+/**
+ * Inserts song rows and returns them. Rows carry `source` (199); until 199
+ * is on the database the insert is sent again without it, so saving a song
+ * never fails on the new column.
+ */
+export async function insertSongRows(rows: Record<string, unknown>[]): Promise<{ data: Song[] | null; error: any }> {
+  const first = await supabase.from('songs').insert(rows as any[]).select();
+  if (first.error && isMissingSourceColumn(first.error) && rows.some((r) => 'source' in r)) {
+    return supabase.from('songs').insert(rows.map(withoutSource) as any[]).select();
+  }
+  return first as { data: Song[] | null; error: any };
+}
+
 export const createSong = async (songData: Partial<Song>): Promise<{ data: Song | null; error: Error | null }> => {
   try {
     const { data: { user } } = await getSafeUser();
     if (!user) throw new Error('Not authenticated');
 
-    const { data, error } = await supabase
-      .from('songs')
-      .insert({
-        ...songData,
-        added_by: user.id,
-      })
-      .select()
-      .single();
+    const row = { ...songData, added_by: user.id } as Record<string, unknown>;
+    let { data, error } = await supabase.from('songs').insert(row as any).select().single();
+    if (error && isMissingSourceColumn(error) && 'source' in row) {
+      ({ data, error } = await supabase.from('songs').insert(withoutSource(row) as any).select().single());
+    }
 
     if (error) throw error;
 
@@ -302,6 +326,7 @@ export const getSongUsage = async (songId: string): Promise<{ setlists: string[]
   }
 };
 
+/** Songs from a file (CSV/TXT list): marked as an import. */
 export const bulkCreateSongs = async (
   bandId: string,
   songs: Omit<Song, 'id' | 'band_id' | 'created_at' | 'updated_at'>[]
@@ -310,74 +335,20 @@ export const bulkCreateSongs = async (
     const { data: { user } } = await getSafeUser();
     if (!user) throw new Error('Not authenticated');
 
-    const { data, error } = await supabase
-      .from('songs')
-      .insert(
-        songs.map(s => ({
-          ...s,
-          band_id: bandId,
-          added_by: user.id,
-        }))
-      )
-      .select();
+    const { data, error } = await insertSongRows(
+      songs.map((s) => ({
+        source: 'import' as SongSource,
+        ...s,
+        band_id: bandId,
+        added_by: user.id,
+      })),
+    );
 
     if (error) throw error;
 
     return { data, error: null };
   } catch (error: any) {
     return { data: null, error };
-  }
-};
-
-export const seedRepertoireSongs = async (
-  bandId: string
-): Promise<{ data: Song[] | null; count: number; error: Error | null }> => {
-  try {
-    const { data: { user } } = await getSafeUser();
-    if (!user) throw new Error('Not authenticated');
-
-    const { REPERTOIRE_SONGS } = await import('@/app/data/repertoire-songs');
-
-    const { data: existing } = await supabase
-      .from('songs')
-      .select('title, artist')
-      .eq('band_id', bandId);
-
-    const existingSet = new Set(
-      (existing || []).map(s => `${s.title}|||${s.artist}`)
-    );
-
-    const newSongs = REPERTOIRE_SONGS.filter(
-      s => !existingSet.has(`${s.title}|||${s.artist}`)
-    );
-
-    if (newSongs.length === 0) {
-      return { data: [], count: 0, error: null };
-    }
-
-    const BATCH_SIZE = 100;
-    const allInserted: Song[] = [];
-
-    for (let i = 0; i < newSongs.length; i += BATCH_SIZE) {
-      const batch = newSongs.slice(i, i + BATCH_SIZE);
-      const { data, error } = await supabase
-        .from('songs')
-        .insert(
-          batch.map(s => ({
-            ...s,
-            band_id: bandId,
-            added_by: user.id,
-          }))
-        )
-        .select();
-
-      if (error) throw error;
-      if (data) allInserted.push(...data);
-    }
-
-    return { data: allInserted, count: allInserted.length, error: null };
-  } catch (error: any) {
-    return { data: null, count: 0, error };
   }
 };
 

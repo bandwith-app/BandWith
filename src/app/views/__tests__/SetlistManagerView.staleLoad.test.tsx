@@ -42,7 +42,7 @@ vi.mock('@/lib/services/songs', () => ({
   getSetlist: vi.fn((id: string) => new Promise<Load>((resolve) => pending.set(id, [...(pending.get(id) ?? []), resolve]))),
   createSong: vi.fn(), deleteSong: vi.fn(), updateSong: vi.fn(),
   createSetlist: vi.fn(), updateSetlist: vi.fn(), deleteSetlist: vi.fn(),
-  replaceSetlistSongs: svc.replaceSetlistSongs, seedRepertoireSongs: vi.fn(), bulkCreateSongs: vi.fn(),
+  replaceSetlistSongs: svc.replaceSetlistSongs, bulkCreateSongs: vi.fn(),
 }));
 
 globalThis.ResizeObserver = class {

@@ -21,6 +21,7 @@ import {
   previewInvitation,
 } from './services/invitations';
 import { createBand } from './services/bands';
+import { insertSongRows, type SongSource } from './services/songs';
 import { storeOnboardingBandLogo } from './onboardingBandLogo';
 import type { InviteData } from '@/app/components/onboarding/JoinerInviteLanding';
 
@@ -97,8 +98,13 @@ export interface OnboardingSong {
   bpm?: number;
   key?: string;
   genre?: string;
-  source?: 'manual' | 'spotify' | 'apple' | 'import';
+  /** 'catalog': picked from the built-in list (P5). */
+  source?: 'manual' | 'spotify' | 'apple' | 'import' | 'catalog';
 }
+
+/** songs.source (199) for a song added during onboarding. */
+export const onboardingSongSource = (s: OnboardingSong['source']): SongSource =>
+  s === 'catalog' ? 'catalog' : s === 'import' || s === 'spotify' || s === 'apple' ? 'import' : 'manual';
 
 // Context state
 interface OnboardingState {
@@ -508,14 +514,19 @@ export const OnboardingProvider: React.FC<OnboardingProviderProps> = ({
     }
 
     for (const song of state.songs) {
-      await supabase.from('songs').insert({
-        band_id: band.id,
-        title: song.title,
-        artist: song.artist,
-        duration_seconds: song.duration,
-        bpm: song.bpm,
-        key: song.key,
-      });
+      await insertSongRows([
+        {
+          band_id: band.id,
+          added_by: user.id,
+          title: song.title,
+          artist: song.artist,
+          duration_seconds: song.duration,
+          bpm: song.bpm,
+          key: song.key,
+          genre: song.genre,
+          source: onboardingSongSource(song.source),
+        },
+      ]);
     }
 
     // Mark onboarding complete

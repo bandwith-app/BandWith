@@ -4953,6 +4953,10 @@ const dict: Dictionary = {
   "Vibrate on every beat": "Vibrar en cada tiempo",
   "The stage manager is playing this song.": "La cabina está reproduciendo esta canción.",
   "This song is played with a backing track: the track starts the band.": "Esta canción se toca con pista: la pista da la entrada a la banda.",
+  "Add your first song or import your song list.": "Añade tu primera canción o importa tu lista.",
+  "Songs you can pick": "Canciones para elegir",
+  "Pick one to fill in the details": "Elige una para rellenar los detalles",
+  "No song in our list matches. Add it as your own song.": "Ninguna canción de nuestra lista coincide. Añádela como tuya.",
 };
 
 export default dict;

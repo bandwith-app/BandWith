@@ -54,6 +54,8 @@ import { foldSemitones, parseKey, prefersFlats, transposeChart, transposeKey, tr
 import { TempoKeyTools } from './TempoKeyTools';
 import { useVoiceSafeText, VoicePartsKept } from '@/app/components/songs/VoiceSafeText';
 import { LIVE_TEMPO_DEFAULTS, LiveTempoFields, type LiveTempoValues } from './LiveTempoFields';
+import { CatalogSuggestions, useCatalogSearch } from '@/app/components/songs/CatalogSuggestions';
+import type { CatalogSong } from '@/lib/songCatalog';
 
 interface AddSongModalProps {
   isOpen: boolean;
@@ -97,6 +99,10 @@ export const AddSongModal: React.FC<AddSongModalProps> = ({
   // Basic info
   const [title, setTitle] = useState('');
   const [artist, setArtist] = useState('');
+  // The built-in list suggests songs while the title or artist is typed (P5);
+  // a pick fills them (and genre, duration) and the song is saved as 'catalog'.
+  const [typedIn, setTypedIn] = useState<'title' | 'artist' | null>(null);
+  const [picked, setPicked] = useState<CatalogSong | null>(null);
   // Genre tags (songs.genre, comma-separated): the band's genres to pick
   // from, plus any new one typed here.
   const [genres, setGenres] = useState<string[]>([]);
@@ -410,7 +416,15 @@ export const AddSongModal: React.FC<AddSongModalProps> = ({
         }
       } else {
         const payload = songCreatePayload(values) as Partial<Song>;
-        const { data: savedSong, error: songError } = await createSong({ ...payload, band_id: bandId, status: suggested ? 'suggested' : 'ready', priority: 'medium' });
+        // Picked from the built-in list and kept as picked: 'catalog' (199).
+        const fromCatalog = !!picked && picked.title === title.trim() && picked.artist === artist.trim();
+        const { data: savedSong, error: songError } = await createSong({
+          ...payload,
+          band_id: bandId,
+          status: suggested ? 'suggested' : 'ready',
+          priority: 'medium',
+          source: fromCatalog ? 'catalog' : 'manual',
+        });
         if (songError) throw songError;
         // Inbox note to the rest of the band (no push). A suggested song
         // reaches the admins from the server instead (108: push + review).
@@ -491,6 +505,8 @@ export const AddSongModal: React.FC<AddSongModalProps> = ({
     setStep('details');
     setTitle('');
     setArtist('');
+    setTypedIn(null);
+    setPicked(null);
     setAudioFile(null);
     setChartFile(null);
     setExistingAudio(undefined);
@@ -556,6 +572,23 @@ export const AddSongModal: React.FC<AddSongModalProps> = ({
     }
     if (lyrics) setLyrics(transposeLyrics(lyrics, by, flats));
     setTransposed((n) => foldSemitones(n + by));
+  };
+
+  const catalogQuery = typedIn === 'artist' ? artist : typedIn === 'title' ? title : '';
+  const catalogMatches = useCatalogSearch(catalogQuery, !isEdit && !!typedIn);
+  // Hidden once the fields hold the song picked.
+  const shownMatches = picked && picked.title === title && picked.artist === artist ? [] : catalogMatches;
+  const pickCatalogSong = (c: CatalogSong) => {
+    setTitle(c.title);
+    setArtist(c.artist);
+    if (genres.length === 0 && c.genre) setGenres(parseGenres(c.genre));
+    if (!durMin && !durSec && c.duration_seconds) {
+      const d = splitDuration(c.duration_seconds);
+      setDurMin(d.min);
+      setDurSec(d.sec);
+    }
+    setPicked(c);
+    setTypedIn(null);
   };
 
   const nextStep = () => {
@@ -666,13 +699,28 @@ export const AddSongModal: React.FC<AddSongModalProps> = ({
               <PillField
                 label={t('Song title *')}
                 value={title}
-                onChange={(e) => setTitle(e.target.value)}
+                onChange={(e) => {
+                  setTitle(e.target.value);
+                  setTypedIn('title');
+                }}
                 onKeyDown={(e) => e.key === 'Enter' && canProceed() && nextStep()}
                 placeholder={t('e.g. Superstition')}
                 autoFocus={!isEdit}
                 enterKeyHint="next"
+                autoComplete="off"
               />
-              <PillField label={t('Original artist')} value={artist} onChange={(e) => setArtist(e.target.value)} placeholder={t('e.g. Stevie Wonder')} />
+              {typedIn === 'title' && <CatalogSuggestions songs={shownMatches} onPick={pickCatalogSong} />}
+              <PillField
+                label={t('Original artist')}
+                value={artist}
+                onChange={(e) => {
+                  setArtist(e.target.value);
+                  setTypedIn('artist');
+                }}
+                placeholder={t('e.g. Stevie Wonder')}
+                autoComplete="off"
+              />
+              {typedIn === 'artist' && <CatalogSuggestions songs={shownMatches} onPick={pickCatalogSong} />}
               <IrealImportField chart={chordChart} onChange={handleChordChart} onImport={handleImport} title={title} hasLyrics={!!lyrics.trim()} />
               {!isEdit && !isAdmin && (
                 <p className="bw-body-sm text-muted-foreground">
