@@ -1,0 +1,75 @@
+/**
+ * P6 (28 Nov): an event chat shows its event's kind (gig, rehearsal, quote)
+ * and, once the event is over, the same colour desaturated. Today is never
+ * greyed; a repeating rehearsal uses its next date.
+ */
+import { describe, it, expect } from 'vitest';
+import { chatEventLook, eventTileStyle } from '../chatEventLook';
+
+const TODAY = '2026-11-28';
+
+describe('chatEventLook', () => {
+  it('no event info: a gig, not past (as before)', () => {
+    expect(chatEventLook(undefined, TODAY)).toEqual({ kind: 'gig', past: false, date: undefined });
+  });
+
+  it('a rehearsal is a rehearsal (it showed as a gig)', () => {
+    expect(chatEventLook({ event_type: 'rehearsal', status: 'CONFIRMED', event_date: '2026-12-02' }, TODAY).kind).toBe('rehearsal');
+  });
+
+  it('a quote is a quote', () => {
+    expect(chatEventLook({ event_type: 'wedding', status: 'quote', event_date: '2026-12-02' }, TODAY).kind).toBe('quote');
+  });
+
+  it('past only after the day: yesterday is past, today and tomorrow are not', () => {
+    expect(chatEventLook({ event_type: 'gig', event_date: '2026-11-27' }, TODAY).past).toBe(true);
+    expect(chatEventLook({ event_type: 'gig', event_date: '2026-11-28' }, TODAY).past).toBe(false);
+    expect(chatEventLook({ event_type: 'gig', event_date: '2026-11-29' }, TODAY).past).toBe(false);
+  });
+
+  it('reads event_date first, then date (as the server does)', () => {
+    expect(chatEventLook({ event_type: 'gig', event_date: '2026-12-05', date: '2026-01-01' }, TODAY)).toMatchObject({ date: '2026-12-05', past: false });
+    expect(chatEventLook({ event_type: 'gig', date: '2026-01-01' }, TODAY)).toMatchObject({ date: '2026-01-01', past: true });
+  });
+
+  it('a weekly rehearsal that started weeks ago uses its next date: not past', () => {
+    const look = chatEventLook(
+      { event_type: 'rehearsal', event_date: '2026-11-03', is_recurring: true, recurrence_rule: { frequency: 'weekly', interval: 1 } },
+      TODAY,
+    );
+    expect(look).toEqual({ kind: 'rehearsal', date: '2026-12-01', past: false });
+  });
+
+  it('a weekly rehearsal on today is today', () => {
+    const look = chatEventLook(
+      { event_type: 'rehearsal', event_date: '2026-11-14', is_recurring: true, recurrence_rule: { frequency: 'weekly', interval: 1 } },
+      TODAY,
+    );
+    expect(look.date).toBe(TODAY);
+    expect(look.past).toBe(false);
+  });
+
+  it('a series that ended is past', () => {
+    const look = chatEventLook(
+      { event_type: 'rehearsal', event_date: '2026-10-01', is_recurring: true, recurrence_rule: { frequency: 'weekly', interval: 1, until: '2026-11-05' } },
+      TODAY,
+    );
+    expect(look.past).toBe(true);
+  });
+});
+
+describe('eventTileStyle', () => {
+  it('the kind colour while it is on', () => {
+    expect(eventTileStyle({ kind: 'rehearsal', past: false })).toEqual({
+      backgroundColor: 'var(--accent-rehearsal)',
+      color: 'var(--accent-rehearsal-fg)',
+    });
+  });
+
+  it('past: the same hue, desaturated (not the flat grey of "past")', () => {
+    const s = eventTileStyle({ kind: 'rehearsal', past: true });
+    expect(String(s.backgroundColor)).toContain('var(--accent-rehearsal)');
+    expect(String(s.backgroundColor)).toContain('var(--accent-past)');
+    expect(s.backgroundColor).not.toBe('var(--accent-rehearsal)');
+  });
+});

@@ -24,6 +24,7 @@ import {
 } from '@/lib/services/personalLayer';
 import { openSongResource, SONG_FILE_ACCEPT } from '@/lib/services/songFiles';
 import { openSuggestChange } from '@/lib/services/songSuggestions';
+import { useConfirm } from '@/app/components/bw/Sheets';
 
 /**
  * "My notes": a person's own layer over a band song (109). Notes on the song,
@@ -296,6 +297,8 @@ export const MyNotesBar: React.FC<{ className?: string }> = ({ className }) => {
   const fileRef = React.useRef<HTMLInputElement>(null);
   const [busy, setBusy] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
+  // Part U: a sheet in place of the browser confirm, which is blocked in some WebViews and unstyled.
+  const [confirmSheet, confirm] = useConfirm();
   if (!scope?.song) return null;
   const { song, stage, show, setShow, picking, setPicking, files, placed } = scope;
   const muted = stage ? 'text-white/60' : 'text-muted-foreground';
@@ -382,7 +385,12 @@ export const MyNotesBar: React.FC<{ className?: string }> = ({ className }) => {
                 type="button"
                 aria-label={t('Remove {name}', { name: f.name })}
                 onClick={async () => {
-                  if (!window.confirm(t('Remove this file? Only you had it.'))) return;
+                  const ok = await confirm({
+                    title: t('Remove this file? Only you had it.'),
+                    confirmLabel: t('Remove'),
+                    destructive: true,
+                  });
+                  if (!ok) return;
                   const { error: err } = await deletePersonalFile(f);
                   if (err) setError(userMessage(err, t('Couldn’t remove the file. Try again.')));
                 }}
@@ -402,6 +410,7 @@ export const MyNotesBar: React.FC<{ className?: string }> = ({ className }) => {
         </div>
       )}
       {error && <p className={cn('bw-body-sm', stage ? 'text-white' : 'text-destructive')} role="alert">{error}</p>}
+      {confirmSheet}
     </div>
   );
 };
