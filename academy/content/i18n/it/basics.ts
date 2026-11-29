@@ -280,6 +280,7 @@ const basics: AreaText = {
             "**Aggiungi brani più in fretta**: inizia a scrivere un titolo e BandWith suggerisce brani noti, con artista, genere e durata già compilati. Non viene aggiunto niente finché non salvi (vedi [[add-a-song]]).",
             "**Le chat degli eventi nei loro colori**: la chat di una prova ha il colore delle prove, quella di un gig il colore dei gig; le chat di eventi passati sono in grigio, quelle di oggi mai (vedi [[event-and-rehearsal-chats]]).",
             "**Sì e No sempre a portata**: su un gig o una prova a cui non hai risposto, **Sì** e **No** restano in fondo allo schermo, su ogni telefono.",
+            "**Il pulsante dell’evento segue il giorno**: un unico pulsante grande in fondo al gig. Prima del gig **Completa: …** indica cosa manca ancora e lo apre (admin), il giorno del gig è **Apri modalità palco**, dopo il gig **Segna pagati** finché ci sono musicisti da pagare (admin) (vedi [[gig-workspace]], [[stage-mode]]).",
             "**Un breve tour dell’app**: Impostazioni, **Aiuto e assistenza**, **Rivedi il tour** (vedi [[welcome-tour]]).",
           ],
         },
