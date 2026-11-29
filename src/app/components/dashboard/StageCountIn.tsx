@@ -1,4 +1,5 @@
 import React from 'react';
+import { AccText } from '@/app/components/ui/Accidentals';
 import { createPortal } from 'react-dom';
 import { Play, Timer, X } from '@/app/components/icons';
 import { planPlay } from '@/lib/playSequence';
@@ -410,7 +411,7 @@ const CountInOverlay: React.FC<{
             <div ref={firstRef} data-countin-first hidden className="flex flex-col items-center leading-none">
               <span className="bw-label-xs text-white/70">{t('First chord')}</span>
               <span className="font-semibold normal-case" style={{ color: accent, fontSize: big ? 'min(18cqmin, 160px)' : 'min(14cqmin, 112px)' }}>
-                {firstChord}
+                <AccText text={firstChord} />
               </span>
             </div>
           )}

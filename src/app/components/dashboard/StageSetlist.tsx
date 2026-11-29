@@ -4,6 +4,7 @@
  * cue. Minimal chrome: the live redesign (plan part D) restyles them.
  */
 import React from 'react';
+import { AccText } from '@/app/components/ui/Accidentals';
 import { cn } from '@/app/components/ui/utils';
 import { useT } from '@/lib/i18n';
 import { cueLength, isMyCue, resolveStartCue, setlistLine, type CueHow, type StartCue } from '@/lib/setlistAware';
@@ -99,11 +100,11 @@ export const StageUpNext: React.FC<{
       <p className={cn('bw-label-xs', cue?.mine ? 'text-black/70' : 'text-white/60')}>
         {t('Up next')}
         {/* Keys keep their case: "Key E♭m", not "KEY EBM". */}
-        {facts.length > 0 && <span className="normal-case"> · {facts.join(' · ')}</span>}
+        {facts.length > 0 && <span className="normal-case"> · <AccText text={facts.join(' · ')} /></span>}
       </p>
       {cue && (
         <p data-cue-mine={cue.mine || undefined} className={cn('text-base', cue.mine ? 'font-semibold' : 'text-white/85')}>
-          {cue.text}
+          <AccText text={cue.text} />
         </p>
       )}
     </div>
