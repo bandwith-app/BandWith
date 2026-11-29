@@ -1,0 +1,81 @@
+import { describe, it, expect, afterEach } from 'vitest';
+import { render, cleanup, screen } from '@testing-library/react';
+import { Selector } from '../bw/Form';
+import { ChoicePill } from '../onboarding/OnboardingChrome';
+import { Toggle } from '../bw/Toggle';
+import { DotCheckbox } from '../ui/DotCheckbox';
+
+/**
+ * Part U · U1.4: "selected" is the inverse surface (black on light, white on
+ * dark sheets) with a check, never lime. Lime stays for the one primary
+ * action and "your turn".
+ */
+afterEach(cleanup);
+
+const LIME = /\bbg-accent\b(?!-)|\bbg-primary\b|wizard-accent|text-\[var\(--accent\)\]/;
+
+describe('shared selection controls', () => {
+  it('Selector: selected is inverse with a check', () => {
+    render(<Selector selected onClick={() => {}}>Bass</Selector>);
+    const b = screen.getByRole('button', { name: 'Bass' });
+    expect(b.className).toMatch(/bg-surface-inverse/);
+    expect(b.querySelector('svg')).toBeTruthy();
+  });
+
+  it('ChoicePill: tone="accent" no longer paints the selected pill lime', () => {
+    render(<ChoicePill selected tone="accent" onClick={() => {}}>Gigs</ChoicePill>);
+    const b = screen.getByRole('button', { name: 'Gigs' });
+    expect(b.className).not.toMatch(LIME);
+    expect(b.className).toMatch(/bg-surface-inverse/);
+    expect(b.querySelector('svg')).toBeTruthy();
+  });
+
+  it('Toggle: on is inverse, not lime', () => {
+    render(<Toggle checked aria-label="Reminders" />);
+    const s = screen.getByRole('switch', { name: 'Reminders' });
+    expect(s.className).not.toMatch(LIME);
+    expect(s.className).toMatch(/bg-surface-inverse/);
+  });
+
+  it('DotCheckbox: checked defaults to the inverse surface', () => {
+    const { container } = render(<DotCheckbox checked label="Done" onClick={() => {}} />);
+    const html = container.innerHTML;
+    expect(html).not.toMatch(/wizard-accent/);
+    expect(html).toMatch(/surface-inverse/);
+  });
+});
+
+/**
+ * Selected states inside screens (rows, chips, pills, segmented controls).
+ * Each entry is a selected-state class string the screen must no longer use.
+ */
+const SOURCES = import.meta.glob(['/src/app/**/*.tsx', '!/src/**/__tests__/**'], {
+  query: '?raw',
+  import: 'default',
+  eager: true,
+}) as Record<string, string>;
+const gone: [string, string][] = [
+  ['app/components/ui/SongPicker.tsx', "bg-accent text-accent-foreground"],
+  ['app/views/SetlistManagerView.tsx', "'bg-accent text-accent-foreground'"],
+  ['app/components/layout/SwitchBandPopup.tsx', "isActive ? 'bg-accent"],
+  ['app/components/songs/ChordEditor.tsx', 'bg-accent text-accent-foreground'],
+  ['app/components/ui/DatePicker.tsx', "selected ? 'bg-accent"],
+  ['app/components/gear/KitSheets.tsx', "on ? 'bg-accent"],
+  ['app/components/event/GigKitSection.tsx', "on ? 'bg-accent"],
+  ['app/components/event/FeePayoutsContent.tsx', "paid ? 'bg-accent"],
+  ['app/components/event/rider/StagePlotView.tsx', "selectedItem.lead ? 'bg-accent"],
+  ['app/components/event/rider/RiderStage.tsx', "agreed ? 'bg-accent'"],
+  ['app/components/onboarding/IntentSelector.tsx', "selected ? 'text-accent'"],
+  ['app/components/rehearsal/RehearsalPollModal.tsx', "? 'bg-accent-rehearsal text-accent-rehearsal-foreground'\n                      : 'text-muted-foreground"],
+  ['app/components/quotes/QuoteCreationWizard.tsx', "'bg-[var(--wizard-accent)] text-[var(--wizard-accent-fg)]'\n          : 'bg-surface-inverse"],
+];
+
+describe('selected states in screens are not lime', () => {
+  for (const [file, pattern] of gone) {
+    it(`${file}`, () => {
+      const src = SOURCES[`/src/${file}`];
+      expect(src, file).toBeTypeOf('string');
+      expect(src.includes(pattern), `${file} still has ${JSON.stringify(pattern)}`).toBe(false);
+    });
+  }
+});

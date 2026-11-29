@@ -1,5 +1,5 @@
 import React from 'react';
-import { AlertCircle, ArrowLeft, Loader2 } from '@/app/components/icons';
+import { AlertCircle, ArrowLeft, Check, Loader2 } from '@/app/components/icons';
 import { cn } from '@/app/components/ui/utils';
 import { useRailBack } from '@/lib/railActions';
 import { t, useT } from '@/lib/i18n';
@@ -260,6 +260,8 @@ export const Selector: React.FC<{
   );
   const body = (
     <>
+      {/* Part U (U1.4): selected = inverse surface + a check, never lime. */}
+      {onClick && selected && <Check className="w-3.5 h-3.5 shrink-0" aria-hidden />}
       {children}
       {count != null && <span className="opacity-60">{count}</span>}
     </>

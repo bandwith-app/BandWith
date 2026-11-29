@@ -390,7 +390,7 @@ export const ChordEditor: React.FC = () => {
               }}
               className={cn(
                 'inline-flex flex-col items-start rounded-lg px-1 -mx-0.5 min-h-11 justify-end cursor-pointer select-none',
-                isSel ? 'bg-accent text-accent-foreground' : inRange ? 'bg-accent/50' : 'hover:bg-foreground/5',
+                isSel ? 'bg-surface-inverse text-surface-inverse-foreground' : inRange ? 'bg-foreground/15' : 'hover:bg-foreground/5',
                 drag?.moved && 'outline-dashed outline-1 outline-foreground/20',
               )}
             >
@@ -436,7 +436,7 @@ export const ChordEditor: React.FC = () => {
             onClick={() => tapWord({ line: li, word: -1 }, false)}
             className={cn(
               'inline-flex items-end gap-1 rounded-lg px-1 min-h-11 cursor-pointer',
-              samePos(selected, { line: li, word: -1 }) ? 'bg-accent text-accent-foreground' : 'hover:bg-foreground/5',
+              samePos(selected, { line: li, word: -1 }) ? 'bg-surface-inverse text-surface-inverse-foreground' : 'hover:bg-foreground/5',
             )}
             aria-label={t('Chords at the end of the line')}
           >

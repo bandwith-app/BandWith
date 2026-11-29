@@ -1438,7 +1438,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
                                     onClick={() => handleEditorToggleSelect(song.id)}
                                     className={cn(
                                       'w-full flex items-center gap-3 p-3 pl-4 rounded-[16px] text-left transition-colors',
-                                      isSelected ? 'bg-accent text-accent-foreground' : 'bg-field text-foreground',
+                                      isSelected ? 'bg-surface-inverse text-surface-inverse-foreground' : 'bg-field text-foreground',
                                     )}
                                   >
                                     <span className="flex-1 min-w-0 flex flex-col gap-1">

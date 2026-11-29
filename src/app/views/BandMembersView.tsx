@@ -819,10 +819,13 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
                     {...keyboardSafeTap(() => setInviteRole(role.value))}
                     className={cn(
                       'flex flex-col gap-1 p-4 rounded-[24px] text-left active:scale-[0.98] transition-[transform,background-color]',
-                      selected ? 'bg-accent text-accent-foreground' : 'bg-sheet-foreground/[0.08] text-sheet-foreground',
+                      selected ? 'bg-sheet-foreground text-sheet' : 'bg-sheet-foreground/[0.08] text-sheet-foreground',
                     )}
                   >
-                    <span className="bw-label-md">{role.label}</span>
+                    <span className="bw-label-md flex items-center gap-1.5">
+                      {selected && <Check className="w-4 h-4 shrink-0" aria-hidden />}
+                      {role.label}
+                    </span>
                     <span className={cn('bw-body-sm', !selected && 'text-sheet-foreground/80')}>{role.desc}</span>
                   </button>
                 );

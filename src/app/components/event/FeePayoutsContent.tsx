@@ -104,7 +104,7 @@ export const FeePayoutsContent: React.FC<{
                       }}
                       className={cn(
                         "relative after:absolute after:-inset-1.5 after:content-[''] w-8 h-8 rounded-full flex items-center justify-center shrink-0 cursor-pointer disabled:opacity-60 active:scale-[var(--press-scale)]",
-                        paid ? 'bg-accent text-accent-foreground' : 'border-[1.5px] border-foreground/40',
+                        paid ? 'bg-foreground text-background' : 'border-[1.5px] border-foreground/40',
                       )}
                     >
                       {paid && <Check className="w-4 h-4" />}

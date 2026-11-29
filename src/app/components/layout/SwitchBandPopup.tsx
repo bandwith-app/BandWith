@@ -62,7 +62,7 @@ export const SwitchBandPopup: React.FC<SwitchBandPopupProps> = ({
                   whileTap={{ scale: 0.98 }}
                   className={cn(
                     'w-full text-left p-4 rounded-[16px] flex items-center gap-3',
-                    isActive ? 'bg-accent text-accent-foreground' : 'bg-sheet-foreground/[0.08] text-sheet-foreground',
+                    isActive ? 'bg-sheet-foreground text-sheet' : 'bg-sheet-foreground/[0.08] text-sheet-foreground',
                   )}
                 >
                   <span className="w-11 h-11 rounded-full bg-white text-black flex items-center justify-center bw-h3 shrink-0">
@@ -79,7 +79,7 @@ export const SwitchBandPopup: React.FC<SwitchBandPopupProps> = ({
                     </span>
                   </span>
                   {isActive && (
-                    <Tag variant="subtle" className="bg-white text-black">
+                    <Tag variant="subtle" className="bg-sheet text-sheet-foreground">
                       {t('Active')}
                     </Tag>
                   )}

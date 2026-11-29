@@ -205,16 +205,17 @@ const MiniNumber: React.FC<
   </label>
 );
 
-/** Choice chip (Figma Selector). `tone="accent"` uses the quote colour for the selected state. */
+/** Choice chip (Figma Selector): selected is black with a check. */
 const Chip: React.FC<{
   selected: boolean;
   onClick: () => void;
   children: React.ReactNode;
   size?: 'sm' | 'md';
+  /** @deprecated Part U: every selected chip is black; kept so old call sites still type-check. */
   tone?: 'inverse' | 'accent';
   className?: string;
   title?: string;
-}> = ({ selected, onClick, children, size = 'sm', tone = 'inverse', className, title }) => (
+}> = ({ selected, onClick, children, size = 'sm', className, title }) => (
   <button
     type="button"
     aria-pressed={selected}
@@ -223,14 +224,11 @@ const Chip: React.FC<{
     className={cn(
       'inline-flex items-center gap-1.5 rounded-full bw-label-sm whitespace-nowrap shrink-0 transition-colors active:scale-[var(--press-scale,0.97)]',
       size === 'sm' ? 'h-7 px-3' : 'h-9 px-4',
-      selected
-        ? tone === 'accent'
-          ? 'bg-[var(--wizard-accent)] text-[var(--wizard-accent-fg)]'
-          : 'bg-surface-inverse text-surface-inverse-foreground'
-        : 'border border-foreground/25 text-foreground',
+      selected ? 'bg-surface-inverse text-surface-inverse-foreground' : 'border border-foreground/25 text-foreground',
       className,
     )}
   >
+    {selected && <Check className="w-3.5 h-3.5 shrink-0" aria-hidden />}
     {children}
   </button>
 );
@@ -1770,7 +1768,8 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
               const lineTotal = servicePrice(srv) * qty;
               return (
                 <Chip key={srv.id} selected={isAdded} onClick={() => toggleBandCustomService(srv)}>
-                  {isAdded ? <Check className="w-3 h-3 shrink-0" /> : <Plus className="w-3 h-3 shrink-0" />}
+                  {/* The chip draws its own check once added. */}
+                  {!isAdded && <Plus className="w-3 h-3 shrink-0" />}
                   <span className="truncate max-w-[180px]">{builtinText(srv.name)}</span>
                   <span className={cn(!isAdded && 'opacity-85')}>
                     · {currencySymbol}
@@ -3763,7 +3762,7 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
             steps={STEPS}
             maxAccessibleStep={maxAccessibleStep}
             onSelectStep={s => setStep(s)}
-            activeColor="var(--wizard-accent)"
+            activeColor="var(--surface-inverse)"
           />
         </div>
       </header>
@@ -3789,7 +3788,7 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
             steps={STEPS}
             maxAccessibleStep={maxAccessibleStep}
             onSelectStep={s => setStep(s)}
-            activeColor="var(--wizard-accent)"
+            activeColor="var(--surface-inverse)"
           />
           {stepBody}
           {/* Like the gig wizard's, the actions stay in reach on the Deck

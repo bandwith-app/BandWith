@@ -382,14 +382,12 @@ export const RehearsalSetlistEditorModal: React.FC<Props> = ({
               <Selector
                 selected={overlayTab === 'library'}
                 onClick={() => setOverlayTab('library')}
-                className={overlayTab === 'library' ? 'bg-accent text-accent-foreground' : undefined}
               >
                 {t('From library')}
               </Selector>
               <Selector
                 selected={overlayTab === 'add'}
                 onClick={() => setOverlayTab('add')}
-                className={overlayTab === 'add' ? 'bg-accent text-accent-foreground' : undefined}
               >
                 {t('Manual')}
               </Selector>

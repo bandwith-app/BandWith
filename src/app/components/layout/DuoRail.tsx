@@ -97,7 +97,7 @@ const Cell: React.FC<{
         </span>
       )}
     </span>
-    <span aria-hidden="true" className="w-1 h-1 rounded-full bg-accent transition-opacity duration-150" style={{ opacity: dot ? 1 : 0 }} />
+    <span aria-hidden="true" className="w-1 h-1 rounded-full bg-foreground transition-opacity duration-150" style={{ opacity: dot ? 1 : 0 }} />
   </button>
   );
 };
@@ -372,9 +372,9 @@ export const DuoRail: React.FC<DuoRailProps> = ({ tabs, isPlusMenuOpen, onPlus, 
                 aria-expanded={isPlusMenuOpen}
                 onClick={onPlus}
                 whileTap={{ scale: 0.94 }}
-                // Figma "Home / Create menu": the button stays lime with + while
-                // the sheet (which has its own close) is open.
-                className="w-10 h-10 shrink-0 rounded-full flex items-center justify-center cursor-pointer bg-accent text-accent-foreground"
+                // Part U (U1.4): the "+" is white (lime is the screen's one primary
+                // action); it stays a + while the sheet (with its own close) is open.
+                className="w-10 h-10 shrink-0 rounded-full flex items-center justify-center cursor-pointer bg-white text-black ring-1 ring-black/10"
               >
                 <IconPlus size={24} color="currentColor" strokeWidth={2.4} />
               </motion.button>

@@ -137,7 +137,7 @@ export const RehearsalAddTaskModal: React.FC<Props> = ({ isOpen, onClose, member
                 }}
                 className={cn(
                   'flex-1 h-9 px-2 rounded-full bw-button-sm transition-colors',
-                  assignMode === mode ? 'bg-accent text-accent-foreground' : 'text-sheet-foreground/70'
+                  assignMode === mode ? 'bg-sheet-foreground text-sheet' : 'text-sheet-foreground/70'
                 )}
               >
                 {label}

@@ -490,7 +490,7 @@ export const RehearsalPollCard: React.FC<RehearsalPollCardProps> = ({
                       key={option.id}
                       className={cn(
                         'rounded-[16px] p-4 flex flex-col gap-3 transition-colors',
-                        isChecked ? 'bg-accent text-accent-foreground' : 'bg-white/[0.08] text-white'
+                        isChecked ? 'bg-white text-black' : 'bg-white/[0.08] text-white'
                       )}
                     >
                       <div className="flex items-center gap-3">

@@ -224,7 +224,7 @@ const ChannelRow: React.FC<{
         <span
           className={cn(
             'w-9 h-9 rounded-full flex items-center justify-center bw-label-sm shrink-0 tabular-nums',
-            editing ? 'bg-black text-[var(--accent)]' : 'bg-card dark:bg-background',
+            editing ? 'bg-black text-white' : 'bg-card dark:bg-background',
           )}
         >
           {channelLabel(index)}

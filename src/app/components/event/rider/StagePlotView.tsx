@@ -427,7 +427,7 @@ export const StagePlotView: React.FC<{
                     onClick={() => update({ lead: !selectedItem.lead || undefined })}
                     className={cn(
                       'h-9 px-3 rounded-full bw-label-sm cursor-pointer',
-                      selectedItem.lead ? 'bg-accent text-accent-foreground' : 'border border-foreground/30',
+                      selectedItem.lead ? 'bg-foreground text-background' : 'border border-foreground/30',
                     )}
                   >
                     {t('Lead')}
@@ -504,7 +504,7 @@ const PlotMark: React.FC<{
         <span
           className={cn(
             'rounded-full flex items-center justify-center font-semibold shrink-0',
-            item.lead ? 'bg-accent text-accent-foreground' : 'bg-black text-white',
+            item.lead ? 'bg-white text-black ring-2 ring-black' : 'bg-black text-white',
             size === 'xs' ? 'text-[0px]' : size === 'sm' ? 'text-[11px]' : 'text-[13px]',
             ring,
           )}

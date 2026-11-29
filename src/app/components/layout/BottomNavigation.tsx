@@ -521,7 +521,8 @@ export const BottomNavigation: React.FC<BottomNavigationProps> = ({
               className={cn(
                 'rounded-full flex items-center justify-center cursor-pointer transition-colors duration-200',
                 labelled ? 'absolute -top-[20px] w-16 h-16' : 'absolute -top-[24px] w-[60px] h-[60px]',
-                isPlusMenuOpen ? 'bg-surface-inverse text-surface-inverse-foreground' : 'bg-accent text-accent-foreground',
+                // Part U (U1.4): the "+" is white; lime is kept for the screen's one primary action.
+                isPlusMenuOpen ? 'bg-surface-inverse text-surface-inverse-foreground' : 'bg-white text-black ring-1 ring-black/10',
               )}
               style={{ boxShadow: '0 12px 32px rgba(0,0,0,0.14)' }}
               whileTap={{ scale: 0.94 }}

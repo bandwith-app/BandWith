@@ -287,7 +287,6 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({
                       key={value}
                       selected={isSelected}
                       onClick={() => setInstrument(value)}
-                      className={isSelected ? 'bg-accent text-accent-foreground' : undefined}
                     >
                       <InstrumentIcon instrumentId={value} className="w-3.5 h-3.5 shrink-0" aria-hidden />
                       {instrumentLabel[value] ?? value}
