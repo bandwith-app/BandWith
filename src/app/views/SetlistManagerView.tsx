@@ -53,6 +53,7 @@ import { AddSongModal } from '@/app/components/rehearsal/AddSongModal';
 import { diffSetlist, entriesFromRows } from '@/lib/setlistChanges';
 import { notifySetlistSaved } from '@/lib/services/setlistNotify';
 import { ScreenHeader, IconButton, SearchField, Card, Tag, BwSheet, ListRow } from '@/app/components/bw/Screen';
+import { OptionsButton, OptionsSheet } from '@/app/components/bw/Sheets';
 import { PillButton, PillField, Selector, FormError } from '@/app/components/bw/Form';
 import { adoptSuggestionFiles, hasUnadoptedFiles, isStorageFullError, isStoredSongFile, openSongResource, songFilesFit, sweepAdoptedFiles } from '@/lib/services/songFiles';
 import { formatHoursMinutes, genresOf, parseGenres, songHasGenre } from '@/lib/songGenres';
@@ -469,6 +470,8 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
 
   const importInputRef = useRef<HTMLInputElement>(null);
   const [importing, setImporting] = useState(false);
+  const [repOptionsOpen, setRepOptionsOpen] = useState(false);
+  const [setlistOptionsOpen, setSetlistOptionsOpen] = useState(false);
   const setImportStatus = (text: string, error = false) => setNotice({ text, error });
 
   // Song list from CSV/TXT (Excel, Numbers, Sheets, Notes) → songs library.
@@ -550,6 +553,8 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
     return `${mins}:${secs.toString().padStart(2, '0')}`;
   };
 
+  // Part U · U1.1: the one add action, pinned at the bottom once there is a list (empty: the card's button).
+  const repCta = !loading && (viewMode === 'songs' ? songs.length > 0 : canEditSetlists && setlists.length > 0);
   const filteredSongs = songs.filter(song => 
     song.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
     song.artist?.toLowerCase().includes(searchQuery.toLowerCase())
@@ -993,22 +998,8 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
             <AcademyHelpButton article={viewMode === 'songs' ? 'repertoire-overview' : 'setlists-and-sets'} />
             {/* Bulk import goes straight into the library: admins only.
                 Members suggest one song at a time, reviewed by an admin. */}
-            {viewMode === 'songs' && isAdmin && (
-              <IconButton
-                label={t('Import song list')}
-                icon={<Upload />}
-                disabled={importing}
-                onClick={() => importInputRef.current?.click()}
-              />
-            )}
-            {(viewMode === 'songs' || canEditSetlists) && (
-              <IconButton
-                label={viewMode === 'songs' ? (isAdmin ? t('Add song') : t('Suggest a song')) : t('New setlist')}
-                variant="filled"
-                icon={<Plus />}
-                onClick={() => (viewMode === 'songs' ? setShowAddSong(true) : setShowAddSetlist(true))}
-              />
-            )}
+            {/* Part U · U1.1: import is secondary (Options); the one add action is pinned at the bottom. */}
+            {viewMode === 'songs' && isAdmin && <OptionsButton disabled={importing} onClick={() => setRepOptionsOpen(true)} />}
           </>
         }
       >
@@ -1024,7 +1015,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
         aria-hidden
         tabIndex={-1}
       />
-      <div className="flex-1 flex flex-col gap-4 px-4 pt-4 max-w-2xl mx-auto w-full" style={{ paddingBottom: 'calc(var(--safe-bottom) + 40px)' }}>
+      <div className="flex-1 flex flex-col gap-4 px-4 pt-4 max-w-2xl mx-auto w-full" style={{ paddingBottom: repCta ? 24 : 'calc(var(--safe-bottom) + 40px)' }}>
         {notice && (
           notice.error ? (
             <FormError>{notice.text}</FormError>
@@ -1256,6 +1247,45 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
         )}
       </div>
 
+      {/* Part U · U1.1: the screen's one primary, pinned at the bottom (the empty states have their own). */}
+      {repCta && (
+        <div className="bw-sticky-cta sticky bottom-0 px-4 pt-3 bg-background" style={{ paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}>
+          <div className="max-w-2xl mx-auto w-full">
+            <PillButton icon={<Plus className="w-[18px] h-[18px]" />} onClick={() => (viewMode === 'songs' ? setShowAddSong(true) : setShowAddSetlist(true))}>
+              {viewMode === 'songs' ? (isAdmin ? t('Add song') : t('Suggest a song')) : t('New setlist')}
+            </PillButton>
+          </div>
+        </div>
+      )}
+
+      <OptionsSheet
+        open={repOptionsOpen}
+        onClose={() => setRepOptionsOpen(false)}
+        overline={t('Repertoire')}
+        zIndex={101}
+        actions={[{ key: 'import', label: t('Import song list'), icon: <Upload />, disabled: importing, onSelect: () => importInputRef.current?.click() }]}
+      />
+
+      {/* The setlist editor's Options: Export PDF, and Delete setlist last and red. */}
+      <OptionsSheet
+        open={setlistOptionsOpen}
+        onClose={() => setSetlistOptionsOpen(false)}
+        overline={editingSetlistName.trim() || t('Setlist')}
+        zIndex={120}
+        actions={[
+          {
+            key: 'export',
+            label: t('Export setlist as PDF'),
+            icon: <FileText />,
+            disabled: exportingPdf || editorRows.length === 0,
+            onSelect: () => void handleExportSetlistPdf(),
+          },
+          ...(canEditSetlists
+            ? [{ key: 'delete', label: t('Delete setlist'), icon: <Trash2 />, danger: true, onSelect: () => void requestDeleteSetlist() }]
+            : []),
+        ]}
+      />
+
       {/* Add Song Modal */}
       {/* Rendered on <body>: inside this list-column hub a fixed layer is
           clipped to the hub on iPadOS / the open Duo, so the trailing-pane
@@ -1367,17 +1397,11 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
                     title={editingSetlistName.trim() || t('Setlist')}
                     titleSize="h1"
                     actions={
-                      <div className="flex items-center gap-2">
-                        <IconButton
-                          label={t('Export setlist as PDF')}
-                          icon={exportingPdf ? <Loader2 className="animate-spin" /> : <FileText />}
-                          onClick={handleExportSetlistPdf}
-                          disabled={exportingPdf || editorRows.length === 0}
-                        />
-                        {canEditSetlists && (
-                          <IconButton label={t('Delete setlist')} icon={<Trash2 />} className="text-destructive border-destructive" onClick={() => void requestDeleteSetlist()} />
-                        )}
-                      </div>
+                      // Part U · U1.1: export and delete are in the setlist's Options.
+                      <OptionsButton
+                        disabled={exportingPdf}
+                        onClick={() => setSetlistOptionsOpen(true)}
+                      />
                     }
                   />
 

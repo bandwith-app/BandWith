@@ -481,7 +481,7 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
         actions={
           <>
             <AcademyHelpButton article="band-members" />
-            {isAdmin && <IconButton label={t('Invite member')} variant="filled" icon={<Plus />} onClick={() => setShowInvite(true)} />}
+            {/* Part U · U1.1: no "+" here; "Invite member" at the bottom is the one primary. */}
           </>
         }
       >

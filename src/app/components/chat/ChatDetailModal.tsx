@@ -15,9 +15,10 @@ import {
   Reply,
   ArrowUpRight,
   Lock,
+  MoreHorizontal,
 } from '@/app/components/icons';
 import { cn } from '@/app/components/ui/utils';
-import { eventKindOf, type EventKind, HeaderAction, IconButton, NavBackButton, Tag, PillButton } from '@/app/components/bw';
+import { eventKindOf, type EventKind, HeaderAction, IconButton, NavBackButton, Tag, PillButton, OptionsSheet } from '@/app/components/bw';
 import { eventTileStyle, type ChatEventKind } from '@/lib/chatEventLook';
 import { supabase } from '@/lib/supabase';
 import { createChatSync } from '@/lib/chatSync';
@@ -131,6 +132,7 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
   const [sending, setSending] = useState(false);
   const [newMessage, setNewMessage] = useState('');
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  const [showOptions, setShowOptions] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [otherParticipants, setOtherParticipants] = useState<ChatParticipant[]>([]);
   const [replyingTo, setReplyingTo] = useState<Message | null>(null);
@@ -1141,7 +1143,8 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
           </div>
         </div>
 
-        <HeaderAction pane label={t('Delete chat')} variant="ghost" icon={<Trash2 />} onClick={() => setShowDeleteConfirm(true)} />
+        {/* Part U · U1.1: no bin in the header; Delete chat is the red row in Options. */}
+        <HeaderAction pane label={t('Options')} variant="ghost" icon={<MoreHorizontal />} aria-haspopup="dialog" onClick={() => setShowOptions(true)} />
       </div>
 
       {chatType === 'event' && eventContext && (
@@ -1168,6 +1171,14 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
           </motion.aside>,
           document.body,
         )}
+
+      <OptionsSheet
+        open={showOptions}
+        onClose={() => setShowOptions(false)}
+        overline={displayTitle}
+        zIndex={101}
+        actions={[{ key: 'delete', label: t('Delete chat'), icon: <Trash2 />, danger: true, onSelect: () => setShowDeleteConfirm(true) }]}
+      />
 
       <DeleteChatSheet
         open={showDeleteConfirm}
