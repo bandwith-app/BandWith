@@ -135,8 +135,20 @@ describe('Live v2 owns the screen: no app or event chrome over it', () => {
     expect(document.documentElement.hasAttribute('data-bw-live-v2')).toBe(true);
   });
 
-  it('live v2 off: the app chrome stays as it was', () => {
+  it('live v2 always takes the full-screen layout (both panes), without the Full screen choice; closing gives it back', () => {
+    const { unmount } = render(<StageMode title="Gig" dateLabel="Fri" steps={[]} songs={songs} bandId="band-1" live={controls(null)} onClose={vi.fn()} />);
+    expect(document.documentElement.hasAttribute('data-bw-stage-full')).toBe(true);
+    expect(document.querySelector('[data-bw-stage]')).toHaveClass('bw-stage-full');
+    // The Full screen choice (system bars) is untouched.
+    expect(localStorage.getItem('bw-stage-bar-hidden-v1')).toBeNull();
+    unmount();
+    expect(document.documentElement.hasAttribute('data-bw-stage-full')).toBe(false);
+  });
+
+  it('live v2 off: the app chrome and the pane layout stay as they were', () => {
     render(<StageMode title="Gig" dateLabel="Fri" steps={[]} songs={songs} bandId="band-1" live={controls(null, false)} onClose={vi.fn()} />);
     expect(document.documentElement.hasAttribute('data-bw-live-v2')).toBe(false);
+    expect(document.documentElement.hasAttribute('data-bw-stage-full')).toBe(false);
+    expect(document.querySelector('[data-bw-stage]')).not.toHaveClass('bw-stage-full');
   });
 });

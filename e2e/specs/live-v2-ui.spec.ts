@@ -95,6 +95,17 @@ test.describe('Live v2 screen', () => {
     // Live owns the screen in every posture: one transport (strict locator above), and no app or
     // event chrome over it (the Duo rail, laid flat along the Deck in Laptop pose; the tablet nav).
     await expect(page.locator('html')).toHaveAttribute('data-bw-live-v2', '');
+    // …and always takes the full-screen layout: across both panes, no list pane beside it.
+    await expect(page.locator('html')).toHaveAttribute('data-bw-stage-full', '');
+    if (!isLaptop()) {
+      const stage = (await page.locator('[data-bw-stage]').boundingBox())!;
+      const w = page.viewportSize()!.width;
+      expect(stage.x).toBeLessThanOrEqual(1);
+      expect(stage.x + stage.width).toBeGreaterThanOrEqual(w - 1);
+    }
+    // The approved layout for each device, without touching Full screen.
+    const expected: Record<string, string> = { 'ipad-landscape': '[data-v2-rail]', 'ipad-portrait': '[data-v2-top-deck]', 'phone-portrait': '[data-v2-strip]' };
+    if (expected[info.project.name]) await expect(page.locator(expected[info.project.name])).toBeVisible();
     for (const chrome of await page.locator('.bw-duo-rail, .bw-nav-bar').all()) await expect(chrome).toBeHidden();
     // The title has priority: "SUPERSTITION" (12 characters) is never cut short where the title row shows
     // (key · BPM and the role chip wrap below it on the Duo's Laptop top half).
@@ -215,6 +226,24 @@ test.describe('Live v2 screen', () => {
       // The count-in is over and GO has faded.
       if (process.env.V2_SHOTS) await page.waitForTimeout(3000);
       if (process.env.V2_SHOTS) await page.screenshot({ path: `${process.env.V2_SHOTS}/${info.project.name}-full.png` });
+      await transport.getByRole('button', { name: app.t('Stop the song for everyone') }).click();
+      // Leaving Full screen (the system bars) keeps Live's own full-screen layout.
+      await page.getByRole('button', { name: app.t('Options'), exact: true }).first().click();
+      await page.getByRole('dialog', { name: app.t('Options') }).getByRole('switch', { name: new RegExp('^' + app.t('Full screen')) }).click();
+      await page.getByRole('dialog', { name: app.t('Options') }).getByRole('button', { name: app.t('Close') }).click();
+      await expect(page.locator('html')).toHaveAttribute('data-bw-stage-full', '');
+      await expect(page.locator('[data-v2-rail]')).toBeVisible();
     }
+
+    // Exit live (Options): back on the same event page, panes and chrome as they were.
+    await page.getByRole('button', { name: app.t('Options'), exact: true }).first().click();
+    await page.getByRole('dialog', { name: app.t('Options') }).getByRole('button', { name: app.t('Exit live') }).click();
+    await expect(page.locator('[data-bw-stage]')).toHaveCount(0);
+    await expect(page.locator('html')).not.toHaveAttribute('data-bw-stage-full', /.*/);
+    await expect(page.locator('html')).not.toHaveAttribute('data-bw-live-v2', /.*/);
+    await expect(app.button('Open stage mode', { exact: true }).first()).toBeVisible();
+    // The list pane beside the event is back on two-pane layouts, the Duo rail too.
+    if (info.project.name === 'ipad-landscape' || info.project.name === 'duo-book') await expect(page.getByText(app.t('Upcoming'), { exact: true }).first()).toBeVisible();
+    if (info.project.name === 'duo-book' || info.project.name === 'duo-closed') await expect(page.locator('.bw-duo-rail').first()).toBeVisible();
   });
 });
