@@ -1,5 +1,6 @@
 import { test, expect } from '../fixtures';
 import { openCreate } from '../support/flows';
+import { toPollCards } from '../models/poll.steps';
 
 /**
  * Rehearsal proposals (#174): a member proposes, the admin sees how long the
@@ -27,11 +28,13 @@ test.describe('rehearsal proposals', () => {
     await app.editDb((db, { me }) => {
       for (const m of db.band_members) if (m.user_id === me) m.role = 'admin';
     });
+    // Home lists it under Your turn; the full card (Decline…) is in the Calendar.
+    await toPollCards(app);
     const card = page.getByText('Tighten the horn section').first();
     await expect(card).toBeVisible();
     await card.scrollIntoViewIfNeeded();
     await expect(page.getByText(new RegExp(t('Open until {date}', { date: '.+' }))).first()).toBeVisible();
-    await app.check('Home with a proposal');
+    await app.check('Calendar with a proposal');
 
     await page.getByRole('button', { name: t('Decline'), exact: true }).first().click();
     await expect(page.getByText(t('Decline this proposal?'))).toBeVisible();

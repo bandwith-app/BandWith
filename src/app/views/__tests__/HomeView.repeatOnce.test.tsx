@@ -45,6 +45,13 @@ const upcomingEvents = [
 
 afterEach(cleanup);
 
+/** The dates Home shows, in order: Next up's, then Coming up's rows. */
+const shownDates = () =>
+  [
+    screen.queryByTestId('next-up')?.getAttribute('data-date'),
+    ...Array.from(document.querySelectorAll('[data-testid="coming-up"] [data-date]')).map((el) => el.getAttribute('data-date')),
+  ].filter(Boolean) as string[];
+
 describe('Home: a repeating rehearsal is expanded once', () => {
   it('Jan 31 monthly: Jan 31, Feb 28, Mar 31 (no phantom Mar 28)', () => {
     expect(dates.slice(0, 2)).toEqual(['2099-02-28', '2099-03-31']);
@@ -61,13 +68,11 @@ describe('Home: a repeating rehearsal is expanded once', () => {
         isAdmin
       />,
     );
-    const rows = screen.getAllByText('Monthly Jam').map((el) => el.closest('button') ?? el.parentElement!);
-    const days = rows.map((r) => r.textContent ?? '');
-    expect(days).toHaveLength(3);
-    expect(days[0]).toMatch(/31\s*Jan/);
-    expect(days[1]).toMatch(/28\s*Feb/);
-    expect(days[2]).toMatch(/31\s*Mar/);
-    expect(days.join('|')).not.toMatch(/28\s*Mar/);
+    // Part U: the first date is the Next up card, the next ones Coming up.
+    const days = shownDates();
+    expect(days.slice(0, 3)).toEqual(['2099-01-31', '2099-02-28', '2099-03-31']);
+    expect(new Set(days).size).toBe(days.length);
+    expect(days).not.toContain('2099-03-28');
   });
 });
 
@@ -104,7 +109,6 @@ describe('Home: a marked date is never a new series', () => {
         isAdmin
       />,
     );
-    const rows = screen.getAllByText('Weekly Jam').map((el) => el.closest('button') ?? el.parentElement!);
-    expect(rows.map((r) => r.textContent ?? '').filter((t) => /\d\s*(Jan|Feb|Mar|Apr|May|Jun)/.test(t))).toHaveLength(1);
+    expect(shownDates()).toEqual(['2099-02-07']);
   });
 });
