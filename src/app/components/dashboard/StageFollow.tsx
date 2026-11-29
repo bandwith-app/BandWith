@@ -41,6 +41,7 @@ import {
   type PlayheadState,
 } from '@/lib/playhead';
 import { nudgeTempo, syncHere, tapTempoBpm, TAP_RESET_MS, TAPS_NEEDED } from '@/lib/syncTempo';
+import { resolveArrangement, sectionStep } from '@/lib/arrangement';
 import { showUpNext } from '@/lib/setlistAware';
 import { barForCell, barForLine, barForSection, posForLine, followContext, followFrame, leaderStartAt, type FollowContext, type FollowFrame, type FollowStatus } from '@/lib/followTempo';
 import type { SongChart } from '@/lib/ireal';
@@ -72,6 +73,10 @@ export interface FollowSong {
   lineTiming?: unknown;
   /** "3:45", or seconds. */
   duration?: string | number | null;
+  /** Live v2 (S3): the song's and this gig's arrangement (raw); a backing track keeps the recording's order. */
+  arrangement?: unknown;
+  setlistArrangement?: unknown;
+  backingTrack?: boolean;
 }
 
 // ── The per-device switch ──────────────────────────────────────────────────
@@ -258,6 +263,8 @@ export interface FollowTempo {
   syncTo: (at: number) => boolean;
   /** Live v2, leader: one tap on the beat; after four steady ones the band's BPM follows. Taps still needed (0: applied). */
   tapTempo: () => { left: number; bpm: number | null };
+  /** Live v2 (S3), leader while the band plays: the pedal moves everyone to the next section (1) or back (-1), on the beat. */
+  stepSection: (d: 1 | -1) => boolean;
 }
 
 export function useFollowTempo(opts: {
@@ -293,9 +300,11 @@ export function useFollowTempo(opts: {
             bpm: song.bpm,
             durationSeconds: secondsOf(song.duration),
             lineTiming: song.lineTiming,
+            // Live v2 (S3): every phone follows the same arranged timeline.
+            ...(v2 ? { arrangement: resolveArrangement(song.arrangement, song.setlistArrangement, { backingTrack: song.backingTrack }) } : {}),
           })
         : null,
-    [song, canFollow],
+    [song, canFollow, v2],
   );
   const ctx = useMemo(() => (timeline ? followContext(timeline, song?.lyrics) : null), [timeline, song?.lyrics]);
   const chordSync = useMemo(() => (chords && ctx ? buildChordSync(ctx, song?.chart, song?.lyrics) : null), [chords, ctx, song?.chart, song?.lyrics]);
@@ -432,6 +441,19 @@ export function useFollowTempo(opts: {
     return at != null && syncTo(at);
   };
 
+  const stepSection = (d: 1 | -1) => {
+    const s = mineNow();
+    // While this song plays, also with the moving highlight hidden on this phone.
+    if (!v2 || !leader || !available || !ctx || !s?.on || (s.songId ?? null) !== (song?.id ?? null)) return false;
+    const pos = playheadAt(ctx.timeline, s, nowMs(), 0);
+    if (pos.before || pos.done) return false;
+    const at = sectionStep(ctx.timeline, pos.bar + pos.phase, d);
+    if (at == null) return false;
+    haptic.medium();
+    playhead?.set(syncHere(s, ctx.timeline, at, nowMs()));
+    return true;
+  };
+
   const taps = useRef<number[]>([]);
   const tapTempo = () => {
     const now = nowMs();
@@ -469,6 +491,7 @@ export function useFollowTempo(opts: {
     syncPoint,
     syncTo,
     tapTempo,
+    stepSection,
   };
 }
 

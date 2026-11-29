@@ -510,7 +510,11 @@ export const StageMode: React.FC<StageModeProps> = ({
   });
   useSwipeNav(lyricsRef, !!live?.v2 && showLyrics, (d) => stepSong(d, true));
   // Song only has its own pedals.
-  usePedals(!!live?.v2 && !songOnly, (d) => stepSong(d, false));
+  // Live v2 (S3): the leader's pedal while the band plays the song steps its sections.
+  usePedals(!!live?.v2 && !songOnly, (d) => {
+    if (follow.stepSection(d)) return;
+    stepSong(d, false);
+  });
   useStageFullScreen(full || songOnly);
   // Leaving Stage mode leaves Song only: it always opens with everything shown.
   useEffect(() => () => setStageSongOnly(false), []);
