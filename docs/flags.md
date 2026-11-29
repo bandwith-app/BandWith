@@ -124,3 +124,31 @@ Where each one is wrapped:
   - a seed row in a new migration (`INSERT … ON CONFLICT (key) DO NOTHING`).
 
   The app works without the row, so the seed row is only there to make the SQL line ready to use.
+
+## Rollout flag: `live_v2` (per band, OFF by default)
+
+Live mode v2 (plan `docs/plans/live-v2-and-feedback.md`, part L) ships piece by piece behind **one band flag**, `live_v2`, in the *other* flag system (`src/lib/flags.ts`, migration 130: `platform_switches` / `band_features`), because it must start **off** and be turned on band by band. It is read by `useLiveV2(bandId)` (`src/lib/liveV2.ts`). Off, the live screen behaves exactly as before.
+
+What it turns on so far:
+
+- **L1, follow with peek**: a member's Prev / Next, setlist tap or pedal opens that song as a *peek*: the follow pill reads "Back to live in 8 s" with a ring (every touch restarts it) and the screen returns to the leader's song and position by itself. "Stay here" makes it *On your own* until Follow is tapped. Off: the step stops following until the pill is tapped (as before). The leader is never affected.
+
+Turn it on for one band (test bands first: GB Admin Band, Velvet Static, Gli Sprucidi), as the service role:
+
+```sql
+INSERT INTO public.band_features (band_id, key, enabled) VALUES ('<band uuid>', 'live_v2', true)
+ON CONFLICT (band_id, key) DO UPDATE SET enabled = excluded.enabled, updated_at = now();
+```
+
+For everyone (only once the new builds reach everyone), and the kill switch that wins over every band:
+
+```sql
+INSERT INTO public.platform_switches (key, enabled, note) VALUES ('live_v2', true, 'why, who, when')
+ON CONFLICT (key) DO UPDATE SET enabled = excluded.enabled, note = excluded.note, updated_at = now();
+-- off for every band, whatever band_features says:
+UPDATE public.platform_switches SET enabled = false, note = 'why, who, when', updated_at = now() WHERE key = 'live_v2';
+```
+
+The phones read it with the band's other flags (memory, then the device, refreshed every 10 minutes). Mixing phones with and without it in one band is safe: the peek only changes what *this* phone shows.
+
+**Test devices** (emulator gate, two-phone checks) can force it whatever the band says: in the web inspector, `localStorage.setItem('bw-live-v2', 'on')` (or `'off'`; remove the key to follow the band again), then reopen Stage.

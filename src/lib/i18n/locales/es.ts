@@ -4955,6 +4955,9 @@ const dict: Dictionary = {
   "Vibrate on every beat": "Vibrar en cada tiempo",
   "The stage manager is playing this song.": "La cabina está reproduciendo esta canción.",
   "This song is played with a backing track: the track starts the band.": "Esta canción se toca con pista: la pista da la entrada a la banda.",
+  "Back to live in {n} s": "Vuelvo al directo en {n} s",
+  "Stay here": "Me quedo aquí",
+  "Time left before going back to live": "Tiempo que falta para volver al directo",
 };
 
 export default dict;

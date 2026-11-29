@@ -24,6 +24,12 @@ export const FLAG_DEFAULTS = {
   rehearsal_sessions: true,
   /** Notes in rehearsal Live mode and on the rehearsal's page (A2). */
   rehearsal_notes: true,
+  /**
+   * Live mode v2 (plan docs/plans/live-v2-and-feedback.md, part L): follow
+   * with peek, and the engine pieces after it. OFF until the new builds reach
+   * everyone; turned on per band (test bands first). See docs/flags.md.
+   */
+  live_v2: false,
 } as const satisfies Record<string, boolean>;
 
 export type FlagKey = keyof typeof FLAG_DEFAULTS;
