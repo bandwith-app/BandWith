@@ -269,7 +269,7 @@ const basics: AreaText = {
       keywords: ["solo", "agenda pessoal", "calendário pessoal", "modo usuário", "grátis", "modo membro"],
       related: ["create-an-account", "several-bands", "join-with-an-invite"],
       body: [
-        { type: "p", text: "Em **O que traz você aqui?** você escolhe como começar. **Agenda solo** (selo **Grátis**) é o seu calendário: shows pessoais, ensaios particulares e seus ganhos. **Gerenciar minha banda** (selo **Admin**) cria uma banda que você administra. Dá para mudar depois." },
+        { type: "p", text: "Em **O que traz você aqui?** você escolhe como começar. **Agenda solo** (selo **Grátis**) é o seu calendário: shows pessoais e seus ganhos. **Gerenciar minha banda** (selo **Admin**) cria uma banda que você administra. Dá para mudar depois." },
         {
           type: "table",
           head: ["Onde", "Agenda solo", "Numa banda"],
@@ -277,7 +277,7 @@ const basics: AreaText = {
             ["Início", "Seus shows pessoais, sem atalhos da banda", "Cartões da banda, pendências, atalhos"],
             ["Menu Criar", "**Adicionar show pessoal**", "Admin: **Novo show**, **Novo ensaio**, **Novo orçamento**, **Registrar show pessoal**. Membro: **Adicionar show pessoal**, **Propor ensaio**"],
             ["Menu", "**Meu calendário** com a etiqueta **Agenda solo**", "Sua banda, os membros e os recursos dela"],
-            ["Aba Chat", "Mostra seu calendário (não há banda com quem conversar)", "Conversas da banda e particulares"],
+            ["Aba Chat", "Não aparece (não há banda com quem conversar)", "Conversas da banda e particulares"],
           ],
         },
         { type: "p", text: "Você sai do modo solo criando uma banda ([[several-bands]]) ou entrando em uma com um convite ([[join-with-an-invite]]). O app passa sozinho para o modo banda: seus shows pessoais continuam lá." },

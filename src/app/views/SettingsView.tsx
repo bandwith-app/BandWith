@@ -68,6 +68,8 @@ interface SettingsViewProps {
   onClose: () => void;
   initialSection?: string;
   isAdmin?: boolean;
+  /** No real band (`!useBandFeatures()`): there is no role tour to show again. */
+  isSolo?: boolean;
 }
 
 /* Card / Icon tile building blocks: ../components/settings/rows.tsx */
@@ -79,6 +81,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   onClose,
   initialSection = 'notifications',
   isAdmin = false,
+  isSolo = false,
 }) => {
   const { signOut, user } = useAuth();
   const appVersion = useAppVersion();
@@ -626,17 +629,21 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         <RowText title={t('BandWith Academy')} hint={t('Guides for every role and device')} />
         <ChevronRight aria-hidden className="w-[18px] h-[18px] text-foreground shrink-0" />
       </button>
-      <button
-        type="button"
-        onClick={() => setShowTour(true)}
-        className={cn(CARD, ROW, PRESSABLE)}
-      >
-        <IconTile>
-          <RotateCcw />
-        </IconTile>
-        <RowText title={t('Show the tour again')} hint={t('The welcome cards for your role')} />
-        <ChevronRight aria-hidden className="w-[18px] h-[18px] text-foreground shrink-0" />
-      </button>
+      {/* The role tours are an admin's and a member's (a deputy's is on Deputy
+          gigs). With no band there is no role, so no tour (plan live-v2 A5). */}
+      {!isSolo && (
+        <button
+          type="button"
+          onClick={() => setShowTour(true)}
+          className={cn(CARD, ROW, PRESSABLE)}
+        >
+          <IconTile>
+            <RotateCcw />
+          </IconTile>
+          <RowText title={t('Show the tour again')} hint={t('The welcome cards for your role')} />
+          <ChevronRight aria-hidden className="w-[18px] h-[18px] text-foreground shrink-0" />
+        </button>
+      )}
       <p className="bw-body-sm text-muted-foreground px-1">{t('The guides are in English for now.')}</p>
       <button
         type="button"
@@ -651,7 +658,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       </button>
       <LegalSheet doc={legalDoc} onClose={() => setLegalDoc(null)} />
       <AcademySheet target={academy} onClose={() => setAcademy(undefined)} />
-      {showTour && <RoleTourModal role={role} onClose={() => setShowTour(false)} />}
+      {showTour && !isSolo && <RoleTourModal role={role} onClose={() => setShowTour(false)} />}
     </>
   );
 

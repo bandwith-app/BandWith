@@ -276,7 +276,7 @@ const basics: AreaModule = {
       keywords: ["solo", "personal calendar", "user mode", "free", "member mode"],
       related: ["create-an-account", "several-bands", "join-with-an-invite"],
       body: [
-        { type: "p", text: "On **What brings you here?** you choose how you start. **Solo schedule** (badge **Free**) is your own calendar: personal gigs, private rehearsals and your earnings. **Manage my band** (badge **Admin**) creates a band you run. You can change this later." },
+        { type: "p", text: "On **What brings you here?** you choose how you start. **Solo schedule** (badge **Free**) is your own calendar: personal gigs and your earnings. **Manage my band** (badge **Admin**) creates a band you run. You can change this later." },
         {
           type: "table",
           head: ["", "Solo schedule", "In a band"],
@@ -284,7 +284,7 @@ const basics: AreaModule = {
             ["Home", "Your personal gigs, no band quick actions", "Band cards, action center, quick actions"],
             ["Create menu", "**Add personal gig**", "Admin: **New gig**, **New rehearsal**, **New quote**, **Log personal gig**. Member: **Add personal gig**, **Propose rehearsal**"],
             ["Menu", "**My calendar** with the tag **Solo schedule**", "Your band, its members and assets"],
-            ["Chat tab", "Shows your calendar (there is no band to chat with)", "Band and private chats"],
+            ["Chat tab", "Not shown (there is no band to chat with)", "Band and private chats"],
           ],
         },
         { type: "p", text: "You leave solo mode by creating a band ([[several-bands]]) or by joining one with an invite ([[join-with-an-invite]]). The app switches to band mode on its own: your personal gigs stay." },

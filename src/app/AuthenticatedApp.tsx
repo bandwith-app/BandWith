@@ -4743,6 +4743,7 @@ export default function AuthenticatedApp() {
               onClose={() => { setShowSettings(false); setSettingsInitialSection("main"); }}
               initialSection={settingsInitialSection}
               isAdmin={isAdmin}
+              isSolo={isSolo}
             />
           )}
           {showAnalytics && (

@@ -698,7 +698,7 @@ const together: AreaModule = {
         {
           type: 'note',
           tone: 'tip',
-          text: 'In solo mode (no band) there is no chat: the **Chat** tab opens the calendar.',
+          text: 'In solo mode (no band) there is no chat, so there is no **Chat** tab either.',
         },
       ],
     },

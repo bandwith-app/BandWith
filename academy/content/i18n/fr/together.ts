@@ -691,7 +691,7 @@ const together: AreaText = {
         {
           type: "note",
           tone: "tip",
-          text: "En mode solo (sans groupe), il n’y a pas de chat : l’onglet **Chat** ouvre le calendrier.",
+          text: "En mode solo (sans groupe), il n’y a pas de chat, donc pas d’onglet **Chat** non plus.",
         },
       ],
     },

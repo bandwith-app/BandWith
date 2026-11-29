@@ -268,7 +268,7 @@ const basics: AreaText = {
       keywords: ["solista", "calendario personal", "modo usuario", "gratis", "modo miembro", "solo"],
       related: ["create-an-account", "several-bands", "join-with-an-invite"],
       body: [
-        { type: "p", text: "En **¿Qué te trae por aquí?** eliges cómo empiezas. **Agenda solista** (etiqueta **Gratis**) es tu propio calendario: conciertos personales, ensayos privados y lo que ganas. **Gestionar mi banda** (etiqueta **Admin**) crea una banda que diriges tú. Puedes cambiarlo más adelante." },
+        { type: "p", text: "En **¿Qué te trae por aquí?** eliges cómo empiezas. **Agenda solista** (etiqueta **Gratis**) es tu propio calendario: conciertos personales y lo que ganas. **Gestionar mi banda** (etiqueta **Admin**) crea una banda que diriges tú. Puedes cambiarlo más adelante." },
         {
           type: "table",
           head: ["Pantalla", "Agenda solista", "En una banda"],
@@ -276,7 +276,7 @@ const basics: AreaText = {
             ["Inicio", "Tus conciertos personales, sin accesos rápidos de banda", "Tarjetas de la banda, pendientes, accesos rápidos"],
             ["Menú de crear", "**Añadir concierto personal**", "Admin: **Nuevo concierto**, **Nuevo ensayo**, **Presupuesto**, **Registrar concierto personal**. Miembro: **Añadir concierto personal**, **Proponer ensayo**"],
             ["Menú", "**Mi calendario** con la etiqueta **Agenda solista**", "Tu banda, sus miembros y sus recursos"],
-            ["Pestaña Chat", "Muestra tu calendario (no hay banda con la que chatear)", "Chats de la banda y privados"],
+            ["Pestaña Chat", "No aparece (no hay banda con la que chatear)", "Chats de la banda y privados"],
           ],
         },
         { type: "p", text: "Sales del modo solista creando una banda ([[several-bands]]) o uniéndote a una con una invitación ([[join-with-an-invite]]). La app pasa sola al modo banda: tus conciertos personales se quedan." },

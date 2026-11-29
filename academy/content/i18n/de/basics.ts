@@ -269,7 +269,7 @@ const basics: AreaText = {
       keywords: ["solo", "privater Kalender", "Nutzermodus", "kostenlos", "Mitgliedsmodus", "Solo-Kalender"],
       related: ["create-an-account", "several-bands", "join-with-an-invite"],
       body: [
-        { type: "p", text: "Bei **Was führt dich her?** entscheidest du, wie du startest. **Solo-Kalender** (Abzeichen **Kostenlos**) ist dein eigener Kalender: private Gigs, private Proben und deine Einnahmen. **Meine Band verwalten** (Abzeichen **Admin**) erstellt eine Band, die du leitest. Du kannst das später ändern." },
+        { type: "p", text: "Bei **Was führt dich her?** entscheidest du, wie du startest. **Solo-Kalender** (Abzeichen **Kostenlos**) ist dein eigener Kalender: private Gigs und deine Einnahmen. **Meine Band verwalten** (Abzeichen **Admin**) erstellt eine Band, die du leitest. Du kannst das später ändern." },
         {
           type: "table",
           head: ["Bereich", "Solo-Kalender", "In einer Band"],
@@ -277,7 +277,7 @@ const basics: AreaText = {
             ["Start", "Deine privaten Gigs, keine Band-Schnellaktionen", "Bandkarten, Aufgabenbereich, Schnellaktionen"],
             ["Erstellen-Menü", "**Privaten Gig hinzufügen**", "Admin: **Neuer Gig**, **Neue Probe**, **Neues Angebot**, **Privaten Gig eintragen**. Mitglied: **Privaten Gig hinzufügen**, **Probe vorschlagen**"],
             ["Menü", "**Mein Kalender** mit dem Tag **Solo-Kalender**", "Deine Band, ihre Mitglieder und Ressourcen"],
-            ["Chat-Tab", "Zeigt deinen Kalender (es gibt keine Band zum Chatten)", "Band- und Privatchats"],
+            ["Chat-Tab", "Nicht vorhanden (es gibt keine Band zum Chatten)", "Band- und Privatchats"],
           ],
         },
         { type: "p", text: "Den Solo-Modus verlässt du, indem du eine Band gründest ([[several-bands]]) oder einer per Einladung beitrittst ([[join-with-an-invite]]). Die App wechselt von selbst in den Bandmodus: Deine privaten Gigs bleiben erhalten." },

@@ -691,7 +691,7 @@ const together: AreaText = {
         {
           type: "note",
           tone: "tip",
-          text: "In modalità solista (senza band) non c’è la chat: la scheda **Chat** apre il calendario.",
+          text: "In modalità solista (senza band) non c’è la chat, quindi nemmeno la scheda **Chat**.",
         },
       ],
     },

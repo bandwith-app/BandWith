@@ -269,7 +269,7 @@ const basics: AreaText = {
       keywords: ["solista", "calendario personale", "modalità utente", "gratis", "modalità membro", "da solo"],
       related: ["create-an-account", "several-bands", "join-with-an-invite"],
       body: [
-        { type: "p", text: "In **Cosa ti porta qui?** scegli come iniziare. **Agenda solista** (badge **Gratis**) è il tuo calendario personale: gig personali, prove private e i tuoi guadagni. **Gestisci la band** (badge **Admin**) crea una band che gestisci tu. Puoi cambiare idea in seguito." },
+        { type: "p", text: "In **Cosa ti porta qui?** scegli come iniziare. **Agenda solista** (badge **Gratis**) è il tuo calendario personale: gig personali e i tuoi guadagni. **Gestisci la band** (badge **Admin**) crea una band che gestisci tu. Puoi cambiare idea in seguito." },
         {
           type: "table",
           head: ["Dove", "Agenda solista", "In una band"],
@@ -277,7 +277,7 @@ const basics: AreaText = {
             ["Home", "I tuoi gig personali, senza azioni rapide della band", "Schede della band, sezione Da gestire, azioni rapide"],
             ["Menu Crea", "**Aggiungi gig personale**", "Admin: **Nuovo gig**, **Nuova prova**, **Nuovo preventivo**, **Registra gig personale**. Membro: **Aggiungi gig personale**, **Proponi prova**"],
             ["Menu", "**Il mio calendario** con l’etichetta **Agenda solista**", "La tua band, i suoi membri e le sue risorse"],
-            ["Scheda Chat", "Mostra il tuo calendario (non c’è una band con cui chattare)", "Chat della band e chat private"],
+            ["Scheda Chat", "Non c’è (non c’è una band con cui chattare)", "Chat della band e chat private"],
           ],
         },
         { type: "p", text: "Esci dalla modalità solista creando una band ([[several-bands]]) o entrando in una con un invito ([[join-with-an-invite]]). L’app passa da sola alla modalità band: i tuoi gig personali restano." },

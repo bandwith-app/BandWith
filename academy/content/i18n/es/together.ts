@@ -550,7 +550,7 @@ const together: AreaText = {
             { devices: ["duoClosed", "duoBook", "duoLand"], text: "En el iPhone Duo, el campo de búsqueda está en la barra lateral." },
           ],
         },
-        { type: "note", tone: "tip", text: "En modo solista (sin banda) no hay chat: la pestaña **Chat** abre el calendario." },
+        { type: "note", tone: "tip", text: "En modo solista (sin banda) no hay chat, así que tampoco hay pestaña **Chat**." },
       ],
     },
     {

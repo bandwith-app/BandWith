@@ -691,7 +691,7 @@ const together: AreaText = {
         {
           type: "note",
           tone: "tip",
-          text: "Im Solo-Modus (ohne Band) gibt es keinen Chat: Der Tab **Chat** öffnet den Kalender.",
+          text: "Im Solo-Modus (ohne Band) gibt es keinen Chat und daher auch keinen Tab **Chat**.",
         },
       ],
     },
