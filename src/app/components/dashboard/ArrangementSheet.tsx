@@ -1,0 +1,193 @@
+/**
+ * Arrangement (plan S3): the order the band plays a song's sections in,
+ * for tonight (setlist_songs.arrangement) or every time (songs.arrangement).
+ * Opened from the live Options by an admin.
+ *
+ * The list shows the order played; each row moves up / down or goes; the
+ * chips under it are the sections as written, a tap adds one at the end.
+ * "As written" goes back to the chart's own order: for tonight that is
+ * stored as `full` only when the song has an arrangement of its own to beat.
+ */
+import React, { useEffect, useState } from 'react';
+import { ChevronDown, ChevronUp, X } from '@/app/components/icons';
+import { cn } from '@/app/components/ui/utils';
+import { BwSheet } from '@/app/components/bw/Screen';
+import { useT } from '@/lib/i18n';
+import { haptic } from '@/lib/haptics';
+import { arrangementOf, type Arrangement } from '@/lib/arrangement';
+import type { Timeline } from '@/lib/playhead';
+
+export type ArrangementScope = 'gig' | 'song';
+
+const MONO: React.CSSProperties = { fontFamily: 'var(--font-mono)' };
+
+export const ArrangementSheet: React.FC<{
+  open: boolean;
+  onClose: () => void;
+  songTitle: string;
+  /** The song's played-out sections as written (buildTimeline with no arrangement). */
+  sections: Timeline['sections'];
+  /** The order played now, on those sections; null: as written. */
+  order: number[] | null;
+  /** The song has an arrangement of its own / this gig has one. */
+  songHas: boolean;
+  gigHas: boolean;
+  backingTrack?: boolean;
+  /** "Tonight only" is offered (a gig's setlist row); off: the song only (a rehearsal). */
+  gigScope?: boolean;
+  onSave: (scope: ArrangementScope, value: Arrangement | null) => Promise<{ error: unknown }>;
+}> = ({ open, onClose, songTitle, sections, order, songHas, gigHas, backingTrack, gigScope = true, onSave }) => {
+  const t = useT();
+  const written = sections.map((_, i) => i);
+  const [list, setList] = useState<number[]>(order ?? written);
+  const [scope, setScope] = useState<ArrangementScope>(gigScope ? 'gig' : 'song');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  // Each time it opens: the order played now.
+  useEffect(() => {
+    if (!open) return;
+    setList(order ?? sections.map((_, i) => i));
+    setScope(gigScope ? 'gig' : 'song');
+    setError(null);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open]);
+
+  const label = (k: number) => sections[k]?.label || t('Section {n}', { n: k + 1 });
+  const move = (i: number, d: -1 | 1) => {
+    const j = i + d;
+    if (j < 0 || j >= list.length) return;
+    haptic.tap();
+    const next = [...list];
+    [next[i], next[j]] = [next[j], next[i]];
+    setList(next);
+  };
+  const remove = (i: number) => {
+    haptic.tap();
+    setList(list.filter((_, k) => k !== i));
+  };
+  const add = (k: number) => {
+    haptic.tap();
+    setList([...list, k]);
+  };
+  const asWritten = list.length === written.length && list.every((k, i) => k === i);
+
+  const save = async () => {
+    if (!list.length || busy) return;
+    // As written: tonight beats the song's own arrangement with "full", else nothing is stored.
+    const value: Arrangement | null = asWritten ? (scope === 'gig' && songHas ? { v: 1, full: true } : null) : arrangementOf(list, sections);
+    setBusy(true);
+    setError(null);
+    const { error: err } = await onSave(scope, value);
+    setBusy(false);
+    if (err) {
+      setError(t('Couldn’t save the arrangement. Try again.'));
+      return;
+    }
+    haptic.confirm();
+    onClose();
+  };
+
+  const round = 'w-12 h-12 flex items-center justify-center rounded-full bg-white/10 text-white disabled:opacity-30 shrink-0';
+  return (
+    <BwSheet
+      open={open}
+      onClose={onClose}
+      title={t('Arrangement')}
+      overline={songTitle}
+      tone="dark"
+      zIndex={150}
+      footer={
+        backingTrack ? null : (
+          <div className="flex gap-2">
+            <button
+              type="button"
+              onClick={() => setList(written)}
+              disabled={asWritten}
+              className="flex-1 min-h-14 rounded-[20px] border border-white/40 text-white bw-button-sm disabled:opacity-40"
+              style={MONO}
+            >
+              {t('As written')}
+            </button>
+            <button
+              type="button"
+              onClick={save}
+              disabled={!list.length || busy}
+              className="flex-1 min-h-14 rounded-[20px] bg-white text-black bw-button-sm disabled:opacity-40"
+              style={MONO}
+            >
+              {busy ? t('Saving…') : t('Save')}
+            </button>
+          </div>
+        )
+      }
+    >
+      <div data-arrangement-sheet className="flex flex-col gap-4 text-white">
+        {backingTrack ? (
+          <p className="bw-body text-white/80">{t('Played with a backing track: the band follows the recording’s order.')}</p>
+        ) : (
+          <>
+            {(songHas || gigHas) && (
+              <p className="bw-body-sm text-white/60">
+                {gigHas ? t('Tonight has its own order.') : t('The song has its own order.')}
+              </p>
+            )}
+            <ol aria-label={t('Order')} className="flex flex-col gap-1">
+              {list.map((k, i) => (
+                <li key={`${i}:${k}`} data-arr-label={sections[k]?.label ?? ''} className="flex items-center gap-2 min-h-14 border-b border-white/10">
+                  <span className="bw-num w-7 text-white/50 shrink-0" style={MONO}>
+                    {i + 1}
+                  </span>
+                  <span className="bw-body flex-1 min-w-0 truncate">{label(k)}</span>
+                  <button type="button" disabled={i === 0} onClick={() => move(i, -1)} aria-label={t('Move {name} up', { name: label(k) })} className={round}>
+                    <ChevronUp className="w-5 h-5" />
+                  </button>
+                  <button type="button" disabled={i === list.length - 1} onClick={() => move(i, 1)} aria-label={t('Move {name} down', { name: label(k) })} className={round}>
+                    <ChevronDown className="w-5 h-5" />
+                  </button>
+                  <button type="button" onClick={() => remove(i)} aria-label={t('Remove {name}', { name: label(k) })} className={round}>
+                    <X className="w-5 h-5" />
+                  </button>
+                </li>
+              ))}
+            </ol>
+            {!list.length && <p className="bw-body-sm text-white/60">{t('Add at least one section.')}</p>}
+            <div role="group" aria-label={t('Add a section')} className="flex flex-col gap-2">
+              <span className="bw-label-xs text-white/60" style={MONO}>
+                {t('Add a section')}
+              </span>
+              <div className="flex flex-wrap gap-2">
+                {written.map((k) => (
+                  <button key={k} type="button" onClick={() => add(k)} className="min-h-11 px-4 rounded-full border border-white/30 bw-label-sm text-white">
+                    {label(k)}
+                  </button>
+                ))}
+              </div>
+            </div>
+            {gigScope && (
+            <div role="radiogroup" aria-label={t('Save for')} className="grid grid-cols-2 gap-1 p-1 rounded-[20px] bg-white/5">
+              {(['gig', 'song'] as const).map((s) => (
+                <button
+                  key={s}
+                  type="button"
+                  role="radio"
+                  aria-checked={scope === s}
+                  onClick={() => setScope(s)}
+                  className={cn('min-h-14 rounded-[16px] bw-label-xs px-2', scope === s ? 'bg-white text-black' : 'text-white/70')}
+                  style={MONO}
+                >
+                  {s === 'gig' ? t('Tonight only') : t('Every time')}
+                </button>
+              ))}
+            </div>
+            )}
+            {error && (
+              <p role="alert" className="bw-body-sm text-white">
+                {error}
+              </p>
+            )}
+          </>
+        )}
+      </div>
+    </BwSheet>
+  );
+};

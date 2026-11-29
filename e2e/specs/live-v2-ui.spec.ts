@@ -1,0 +1,313 @@
+import { test, expect, type App } from '../fixtures';
+import type { Locator } from '@playwright/test';
+import { openEvent, SEED } from '../support/flows';
+import { isLaptop } from '../support/live';
+
+/**
+ * Live v2 (plan part D, direction A on phones): with the band flag on (here
+ * the device override bw-live-v2), Stage mode opens on the song with one
+ * strip on top (song · next · section bar · Options) and the labelled
+ * transport at the bottom (Prev · state · Next). Off, nothing changes
+ * (every other Stage spec runs with it off).
+ */
+
+const DB = 'bw-demo-db-v6';
+const bars = (...c: string[]) => c.map((x) => ({ chords: [x] }));
+const CHART = {
+  v: 1,
+  source: 'ireal',
+  title: 'Superstition',
+  time: '4/4',
+  sections: [
+    { label: 'Verse 1', bars: bars('C', 'F', 'G', 'C') },
+    { label: 'Chorus', bars: bars('F', 'G', 'F', 'C') },
+    { label: 'Verse 2', bars: bars('C', 'F', 'G', 'C') },
+    { label: 'Chorus', bars: bars('F', 'G', 'F', 'C') },
+    { label: 'Bridge', bars: bars('Am', 'F', 'C', 'G') },
+    { label: 'Chorus', bars: bars('F', 'G', 'F', 'C') },
+  ],
+};
+// Long enough to show how the song flows down the screen (one column, or two from 1000 px).
+const LYRICS = [
+  '# Verse 1',
+  '[C]Walking down to Canal [F]Street',
+  '[G]The train is running [C]late',
+  '[C]Lights across the [F]river',
+  '[G]Somebody holds the [C]gate',
+  '# Chorus',
+  '[F]Hold on [G]tight',
+  '[F]Hold on, the [C]night',
+  '[F]Nobody leaves [G]early',
+  '[F]Turn it up and let it [C]ride',
+  '# Verse 2',
+  '[C]Taxi horns and summer [F]heat',
+  '[G]Night is almost [C]gone',
+  '[C]Singing on the [F]train',
+  '[G]Calling someone [C]home',
+  '# Chorus',
+  '[F]Hold on [G]tight',
+  '[F]Hold on, the [C]night',
+  '# Bridge',
+  '[Am]Every corner [F]feels like mine',
+  '[C]Hold the beat, hold the [G]line',
+  '# Chorus',
+  '[F]Hold on [G]tight',
+  '[F]Hold on, the [C]night',
+].join('\n');
+
+async function openV2(app: App) {
+  const { page } = app;
+  await page.goto('/');
+  await expect(page.getByRole('button', { name: app.t('Home'), exact: true }).first()).toBeVisible({ timeout: 30_000 });
+  await expect.poll(() => page.evaluate((k) => !!localStorage.getItem(k), DB), { timeout: 30_000 }).toBe(true);
+  await page.evaluate(
+    ({ k, chart, lyrics }) => {
+      const db = JSON.parse(localStorage.getItem(k) || '{}');
+      const s = db.songs.find((x: { title: string }) => x.title === 'Superstition');
+      Object.assign(s, { bpm: 120, time_signature: '4/4', chord_chart: chart, lyrics, line_timing: null, backing_track: false });
+      // Demo references default to the New York area (the seed is shared with every spec: only here).
+      const gig = db.events.find((x: { title: string }) => x.title === 'Rooftop Session');
+      if (gig) Object.assign(gig, { venue_name: 'Brooklyn Bowl', venue_address: '61 Wythe Ave', venue_city: 'Brooklyn, NY' });
+      localStorage.setItem(k, JSON.stringify(db));
+      localStorage.setItem('bw-song-view', 'chords');
+      localStorage.setItem('bw-live-v2', 'on');
+    },
+    { k: DB, chart: CHART, lyrics: LYRICS },
+  );
+  await app.open();
+  await openEvent(app, SEED.gigToday);
+  await app.button('Open stage mode', { exact: true }).first().click();
+  await app.settle();
+}
+
+/**
+ * Transport labels and icons that don't fit their button: none, on any device. Every text line
+ * and icon sits inside its button, 8 px clear of its edges (a pill's curve), and nothing is cut.
+ */
+async function transportOverflow(transport: Locator) {
+  return transport.locator('button').evaluateAll((buttons) =>
+    buttons.flatMap((b) => {
+      const out: string[] = [];
+      const r = b.getBoundingClientRect();
+      const inset = 8;
+      const name = b.getAttribute('aria-label') ?? (b.textContent ?? '').trim();
+      const spills = (q: DOMRect) => q.width > 0 && (q.left < r.left + inset - 0.5 || q.right > r.right - inset + 0.5);
+      const walker = document.createTreeWalker(b, NodeFilter.SHOW_TEXT);
+      for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+        const el = n.parentElement!;
+        const text = (n.textContent ?? '').trim();
+        if (!text || el.closest('.bw-acc-char') || el.getClientRects().length === 0) continue;
+        const range = document.createRange();
+        range.selectNodeContents(n);
+        for (const q of Array.from(range.getClientRects())) if (spills(q)) out.push(`${name}: "${text}" spills (${Math.round(q.left - r.left)} px from the left, ${Math.round(r.right - q.right)} px from the right)`);
+      }
+      for (const svg of Array.from(b.querySelectorAll('svg'))) if (svg.getClientRects().length && spills(svg.getBoundingClientRect())) out.push(`${name}: an icon spills`);
+      for (const el of Array.from(b.querySelectorAll('*'))) {
+        if (el.closest('.bw-acc-char') || getComputedStyle(el).overflowX === 'visible') continue;
+        if (el.scrollWidth > el.clientWidth + 1) out.push(`${name}: "${(el.textContent ?? '').trim()}" cut (${el.scrollWidth} > ${el.clientWidth})`);
+      }
+      return out;
+    }),
+  );
+}
+
+test.describe('Live v2 screen', () => {
+  test.use({ autoOpen: false });
+
+  test('@smoke opens on the song: strip, rail or top deck by layout, labelled transport at the bottom, Options in one sheet', async ({ app }, info) => {
+    await openV2(app);
+    const { page } = app;
+    // liveLayout() on the live screen's own box: B's rail when it is landscape and >= 1000 px,
+    // the top deck on a portrait tablet-sized box, else A's strip. Exactly one of them.
+    const heads = ['[data-v2-rail]', '[data-v2-top-deck]', '[data-v2-strip]'];
+    await expect.poll(async () => (await Promise.all(heads.map((h) => page.locator(h).count()))).reduce((a, b) => a + b, 0)).toBe(1);
+    const transport = page.locator('[data-v2-transport]');
+    await expect(transport).toBeVisible();
+    // Live owns the screen in every posture: one transport (strict locator above), and no app or
+    // event chrome over it (the Duo rail, laid flat along the Deck in Laptop pose; the tablet nav).
+    await expect(page.locator('html')).toHaveAttribute('data-bw-live-v2', '');
+    // …and always takes the full-screen layout: across both panes, no list pane beside it.
+    await expect(page.locator('html')).toHaveAttribute('data-bw-stage-full', '');
+    if (!isLaptop()) {
+      const stage = (await page.locator('[data-bw-stage]').boundingBox())!;
+      const w = page.viewportSize()!.width;
+      expect(stage.x).toBeLessThanOrEqual(1);
+      expect(stage.x + stage.width).toBeGreaterThanOrEqual(w - 1);
+    }
+    // The Duo's clock is a block, not a full column (closed or open flat, portrait): with the rail
+    // gone Live fills the width (16 px gutters); only what sits level with the block steps aside.
+    if (info.project.name === 'duo-closed' || info.project.name === 'duo-open') {
+      const w = page.viewportSize()!.width;
+      const block = (await page.evaluate(() => (window as unknown as { __bwRegions?: { status?: { x: number; y: number; w: number; h: number } } }).__bwRegions?.status))!;
+      for (const sel of ['[data-v2-transport]', '[data-stage-song-body]']) {
+        const box = (await page.locator(sel).first().boundingBox())!;
+        expect(box.x + box.width, `${sel} reaches the screen's edge, less the gutter`).toBeGreaterThanOrEqual(w - 16 - 1);
+      }
+      const underClock = await page.locator('[data-bw-stage]').evaluate(
+        (stage, b) =>
+          Array.from(stage.querySelectorAll('button, h2, p, li'))
+            .map((el) => ({ el, r: el.getBoundingClientRect() }))
+            .filter(({ r }) => r.width > 0 && r.top < b.y + b.h && r.bottom > b.y && r.right > b.x + 1)
+            .map(({ el }) => (el.getAttribute('aria-label') ?? el.textContent ?? '').trim().slice(0, 40)),
+        block,
+      );
+      expect(underClock, 'nothing under the clock').toEqual([]);
+    }
+    // The strip's title is never cut either: in a narrow strip (the closed Duo on its side) the number
+    // goes above it and the title takes up to two lines, the same full title as everywhere else.
+    for (const title of await page.locator('[data-v2-strip-title]').all()) {
+      if (!(await title.isVisible())) continue;
+      await expect(title).toHaveText(/^superstition$/i);
+      const cut = await title.evaluate((el) => ({ w: el.scrollWidth > el.clientWidth + 1, h: el.scrollHeight > el.clientHeight + 1 }));
+      expect(cut, 'the strip title is cut').toEqual({ w: false, h: false });
+    }
+    // The approved layout for each device, without touching Full screen.
+    const expected: Record<string, string> = { 'ipad-landscape': '[data-v2-rail]', 'ipad-portrait': '[data-v2-top-deck]', 'phone-portrait': '[data-v2-strip]' };
+    if (expected[info.project.name]) await expect(page.locator(expected[info.project.name])).toBeVisible();
+    for (const chrome of await page.locator('.bw-duo-rail, .bw-nav-bar').all()) await expect(chrome).toBeHidden();
+    // The title has priority: "SUPERSTITION" (12 characters) is never cut short where the title row shows
+    // (key · BPM and the role chip wrap below it on the Duo's Laptop top half).
+    for (const h of await page.locator('[data-v2-title-row] h2').all()) {
+      if (!(await h.isVisible())) continue;
+      await expect(h).toHaveText(/^superstition$/i);
+      const cut = await h.evaluate((el) => el.scrollWidth > el.clientWidth + 1);
+      expect(cut, 'the song title is ellipsized').toBe(false);
+    }
+    await expect(transport.getByRole('button', { name: app.t('Previous song') })).toBeVisible();
+    // The demo user leads tonight's gig: Play, counted in.
+    await expect(transport.getByRole('button', { name: app.t('Play: count in the band, then the song starts') })).toBeVisible();
+    expect.soft(await transportOverflow(transport), 'transport labels fit their buttons').toEqual([]);
+    // Every transport control is at least 56 px tall.
+    for (const b of await transport.locator('button').all()) {
+      const box = await b.boundingBox();
+      expect(box!.height).toBeGreaterThanOrEqual(56);
+    }
+    // The transport sits under the song, inside the screen.
+    const vp = page.viewportSize()!;
+    const tBox = (await transport.boundingBox())!;
+    expect(tBox.y + tBox.height).toBeLessThanOrEqual(vp.height + 1);
+    if (process.env.V2_SHOTS) await page.screenshot({ path: `${process.env.V2_SHOTS}/${info.project.name}-song.png` });
+    await app.check('live v2, song');
+
+    // ♭ / ♯ at the letters' size and weight (Geist has no glyph for them: they are drawn).
+    const accidentalSizes = (root: Locator) =>
+      root.locator('[data-acc]').evaluateAll((els) =>
+        els.map((el) => {
+          const svg = el.querySelector('svg')!.getBoundingClientRect();
+          const text = el.parentElement!;
+          const size = parseFloat(getComputedStyle(text).fontSize);
+          // A capital letter in the same text, for the cap height.
+          const probe = document.createElement('span');
+          probe.textContent = 'E';
+          probe.style.cssText = 'display:inline-block;line-height:1;';
+          text.appendChild(probe);
+          const cap = probe.getBoundingClientRect().height;
+          probe.remove();
+          return { ratio: svg.height / size, toCap: svg.height / cap, width: svg.width, visible: getComputedStyle(el.querySelector('svg path')!).stroke !== 'none' };
+        }),
+      );
+    const checkAccidentals = async (root: Locator) => {
+      const sizes = await accidentalSizes(root);
+      expect(sizes.length, 'the song key E♭m has a drawn ♭').toBeGreaterThan(0);
+      for (const a of sizes) {
+        expect(a.ratio).toBeGreaterThan(0.7);
+        expect(a.ratio).toBeLessThan(0.95);
+        expect(a.toCap).toBeGreaterThan(0.6);
+        expect(a.width).toBeGreaterThan(2);
+        expect(a.visible).toBe(true);
+      }
+    };
+    const titleRow = page.locator('[data-v2-title-row]');
+    if (await titleRow.count()) await checkAccidentals(titleRow.first());
+
+    await page.getByRole('button', { name: app.t('Options'), exact: true }).first().click();
+    const sheet = page.getByRole('dialog', { name: app.t('Options') });
+    await expect(sheet).toBeVisible();
+    await expect(sheet.getByRole('button', { name: app.t('Exit live') })).toBeVisible();
+    // The transpose row says the key: E♭m, drawn on every device.
+    await checkAccidentals(sheet);
+    if (process.env.V2_SHOTS) await page.screenshot({ path: `${process.env.V2_SHOTS}/${info.project.name}-options.png` });
+    await sheet.getByRole('button', { name: app.t('Close') }).click();
+    await expect(sheet).toHaveCount(0);
+
+    // Play: the count-in, then the section bar lights the verse.
+    await transport.getByRole('button', { name: app.t('Play: count in the band, then the song starts') }).click();
+    await expect(transport.getByRole('button', { name: app.t('Stop the song for everyone') })).toBeVisible({ timeout: 15_000 });
+    await expect(page.locator('[data-section-bar] [data-now], [data-v2-section-map] [data-now]').first()).toBeVisible({ timeout: 15_000 });
+    // Wide screens: the NOW box and the lime chord in the song are the same chord in every frame.
+    if (await page.locator('[data-v2-now-next]').count()) {
+      const pairs = await page.evaluate(
+        () =>
+          new Promise<string[][]>((done) => {
+            const out: string[][] = [];
+            // 120 frames or 3 s, whichever comes first (a slow CI runner paints few frames): a missing
+            // NOW box or lit chord fails below instead of hanging until the test's timeout.
+            let frames = 0;
+            const until = performance.now() + 3000;
+            const read = () => {
+              const box = document.querySelector('[data-v2-now-next] [aria-label]')?.getAttribute('aria-label') ?? '';
+              const el = document.querySelector('[data-stage-song-body] [data-follow-chord="now"]');
+              const lit = (el?.querySelector('.bw-chord') ?? el)?.textContent?.trim() ?? '';
+              if (box && lit) out.push([box.replace(/^[^:]*:\s*/, ''), lit]);
+              if (++frames < 120 && performance.now() < until) requestAnimationFrame(read);
+              else done(out);
+            };
+            requestAnimationFrame(read);
+          }),
+      );
+      expect(pairs.length).toBeGreaterThan(0);
+      expect(pairs.filter(([a, b]) => a !== b)).toEqual([]);
+    }
+    if (isLaptop()) {
+      // The upright half scrolls to the lit line; the title row stays pinned in sight.
+      await page.waitForTimeout(1500);
+      const half = (await page.locator('.bw-fold-display').boundingBox())!;
+      const row = (await page.locator('.bw-fold-display [data-v2-title-row]').boundingBox())!;
+      expect(row.y).toBeGreaterThanOrEqual(half.y - 1);
+      expect(row.y + row.height).toBeLessThanOrEqual(half.y + half.height + 1);
+    }
+    expect.soft(await transportOverflow(transport), 'transport labels fit their buttons while playing').toEqual([]);
+    if (process.env.V2_SHOTS) {
+      // After GO has faded (within a beat): the song as the band reads it.
+      await page.waitForTimeout(1500);
+      await page.screenshot({ path: `${process.env.V2_SHOTS}/${info.project.name}-playing.png` });
+    }
+    await transport.getByRole('button', { name: app.t('Stop the song for everyone') }).click();
+    await expect(transport.getByRole('button', { name: app.t('Play: count in the band, then the song starts') })).toBeVisible();
+
+    // iPad landscape in full screen: the whole width, B's side rail.
+    if (info.project.name === 'ipad-landscape') {
+      await page.getByRole('button', { name: app.t('Options'), exact: true }).first().click();
+      await page.getByRole('dialog', { name: app.t('Options') }).getByRole('switch', { name: new RegExp('^' + app.t('Full screen')) }).click();
+      await page.getByRole('dialog', { name: app.t('Options') }).getByRole('button', { name: app.t('Close') }).click();
+      await expect(page.locator('[data-v2-rail]')).toBeVisible();
+      // From 1000 px wide the song reads in two columns.
+      await expect(page.locator('[data-bw-stage]')).toHaveAttribute('data-lyric-cols', '2');
+      await expect(page.locator('[data-stage-song-body] .columns-2')).toHaveCount(1);
+      await transport.getByRole('button', { name: app.t('Play: count in the band, then the song starts') }).click();
+      await expect(transport.getByRole('button', { name: app.t('Stop the song for everyone') })).toBeVisible({ timeout: 15_000 });
+      await expect(page.locator('[data-v2-rail] [data-v2-now-next]')).toBeVisible({ timeout: 15_000 });
+      // The count-in is over and GO has faded.
+      if (process.env.V2_SHOTS) await page.waitForTimeout(3000);
+      if (process.env.V2_SHOTS) await page.screenshot({ path: `${process.env.V2_SHOTS}/${info.project.name}-full.png` });
+      await transport.getByRole('button', { name: app.t('Stop the song for everyone') }).click();
+      // Leaving Full screen (the system bars) keeps Live's own full-screen layout.
+      await page.getByRole('button', { name: app.t('Options'), exact: true }).first().click();
+      await page.getByRole('dialog', { name: app.t('Options') }).getByRole('switch', { name: new RegExp('^' + app.t('Full screen')) }).click();
+      await page.getByRole('dialog', { name: app.t('Options') }).getByRole('button', { name: app.t('Close') }).click();
+      await expect(page.locator('html')).toHaveAttribute('data-bw-stage-full', '');
+      await expect(page.locator('[data-v2-rail]')).toBeVisible();
+    }
+
+    // Exit live (Options): back on the same event page, panes and chrome as they were.
+    await page.getByRole('button', { name: app.t('Options'), exact: true }).first().click();
+    await page.getByRole('dialog', { name: app.t('Options') }).getByRole('button', { name: app.t('Exit live') }).click();
+    await expect(page.locator('[data-bw-stage]')).toHaveCount(0);
+    await expect(page.locator('html')).not.toHaveAttribute('data-bw-stage-full', /.*/);
+    await expect(page.locator('html')).not.toHaveAttribute('data-bw-live-v2', /.*/);
+    await expect(app.button('Open stage mode', { exact: true }).first()).toBeVisible();
+    // The list pane beside the event is back on two-pane layouts, the Duo rail too.
+    if (info.project.name === 'ipad-landscape' || info.project.name === 'duo-book') await expect(page.getByText(app.t('Upcoming'), { exact: true }).first()).toBeVisible();
+    if (info.project.name === 'duo-book' || info.project.name === 'duo-closed') await expect(page.locator('.bw-duo-rail').first()).toBeVisible();
+  });
+});

@@ -12,14 +12,30 @@ import { nowMs } from '@/lib/stageClick';
 import { startPlayhead, type PlayheadState } from '@/lib/playhead';
 import { FOLLOW_TEMPO_KEY } from '../StageFollow';
 
+// Live v2 opens on the song; without v2 the Setlist tabs do.
+const openSong = () => {
+  const tabs = screen.queryByRole('tablist', { name: 'Setlist' });
+  if (tabs) fireEvent.click(within(tabs).getAllByRole('tab')[1]);
+};
+
 globalThis.ResizeObserver = class {
   observe() {}
   unobserve() {}
   disconnect() {}
 } as unknown as typeof ResizeObserver;
 
-afterEach(cleanup);
+const jsdomSize = { w: window.innerWidth, h: window.innerHeight };
+const size = (w: number, h: number) => {
+  Object.defineProperty(window, 'innerWidth', { configurable: true, value: w });
+  Object.defineProperty(window, 'innerHeight', { configurable: true, value: h });
+};
+afterEach(() => {
+  cleanup();
+  size(jsdomSize.w, jsdomSize.h);
+});
 beforeEach(() => {
+  // A phone: the strip (wide screens have the rail, StageMode.v2ui.test.tsx).
+  size(390, 844);
   localStorage.clear();
   document.documentElement.removeAttribute(STAGE_FULL_ATTR);
   localStorage.setItem('bw-song-view', 'chords');
@@ -80,22 +96,22 @@ const crew = [
 
 const stage = (l: StageLiveControls, me = 'u-me') => {
   render(<StageMode title="Friday at the Bowery" dateLabel="Fri 27 Nov" steps={[]} songs={songs} live={l} crew={crew} currentUserId={me} onClose={vi.fn()} />);
-  fireEvent.click(within(screen.getByRole('tablist', { name: 'Setlist' })).getAllByRole('tab')[1]);
+  openSong();
 };
 
 describe('Stage mode, live v2: setlist awareness (plan L5)', () => {
   it('the thin line: where we are and what comes next; struck songs are skipped', () => {
     stage(live(null, true));
-    expect(document.querySelector('[data-now-next]')?.textContent).toBe('1/3 Canal Street·Next: Superstition');
+    expect(screen.getByRole('button', { name: '01/03 Canal Street. Next: Superstition. Open the setlist' })).toBeTruthy();
     cleanup();
     stage(live(null, true, new Set(['r2'])));
-    expect(document.querySelector('[data-now-next]')?.textContent).toBe('1/2 Canal Street·Next: Valerie');
+    expect(screen.getByRole('button', { name: '01/02 Canal Street. Next: Valerie. Open the setlist' })).toBeTruthy();
   });
 
   it('a tap on the line opens the setlist (following goes on)', () => {
     const l = live(null, true);
     stage(l);
-    fireEvent.click(document.querySelector('[data-now-next]')!);
+    fireEvent.click(screen.getByRole('button', { name: /Open the setlist$/ }));
     expect(screen.getByRole('tablist', { name: 'Setlist' }).querySelector('[aria-selected="true"]')?.textContent).toMatch(/Setlist/);
     expect(l.setFollowing).not.toHaveBeenCalled();
   });
@@ -109,19 +125,43 @@ describe('Stage mode, live v2: setlist awareness (plan L5)', () => {
     stage(live(playing(8_100), true, skipped));
     const card = document.querySelector('[data-up-next]') as HTMLElement;
     expect(card).not.toBeNull();
-    expect(card.textContent).toContain('Valerie');
+    // The strip names the song: the card is one compact row, no second title.
+    expect(card.textContent).not.toContain('Valerie');
+    expect(card).toHaveAttribute('aria-label', 'Up next: Valerie');
     expect(card.textContent).toContain('112 BPM');
-    expect(card.textContent).toContain('You start: drum fill · on Eb · 1 bar');
+    expect(card.textContent).toContain('You start: drum fill · on E♭ · 1 bar');
     expect(card.querySelector('[data-cue-mine]')).not.toBeNull();
     cleanup();
     // Not me: named by instrument.
     stage(live(playing(8_100), true, skipped), 'u-2');
-    expect(document.querySelector('[data-up-next]')?.textContent).toContain('Drums starts: drum fill · on Eb · 1 bar');
+    expect(document.querySelector('[data-up-next]')?.textContent).toContain('Drums starts: drum fill · on E♭ · 1 bar');
+  });
+
+  it('the last song played out: "End of the setlist", with Exit live', () => {
+    // Superstition and Valerie struck: Canal Street (12 bars, 24 s) is the last song.
+    const skipped = new Set(['r2', 'r3']);
+    const onClose = vi.fn();
+    render(<StageMode title="Friday at the Bowery" dateLabel="Fri 27 Nov" steps={[]} songs={songs} live={live(playing(10_000), true, skipped)} crew={crew} currentUserId="u-me" onClose={onClose} />);
+    openSong();
+    expect(document.querySelector('[data-v2-set-end]')).toBeNull();
+    cleanup();
+    render(<StageMode title="Friday at the Bowery" dateLabel="Fri 27 Nov" steps={[]} songs={songs} live={live(playing(30_000), true, skipped)} crew={crew} currentUserId="u-me" onClose={onClose} />);
+    openSong();
+    const end = document.querySelector('[data-v2-set-end]') as HTMLElement;
+    expect(end).not.toBeNull();
+    expect(end).toHaveTextContent('End of the setlist');
+    expect(end).toHaveTextContent('1 song played');
+    fireEvent.click(within(end).getByRole('button', { name: 'Exit live' }));
+    expect(onClose).toHaveBeenCalled();
+    cleanup();
+    // Not the last song: no end card when it is over.
+    stage(live(playing(30_000), true));
+    expect(document.querySelector('[data-v2-set-end]')).toBeNull();
   });
 
   it('off (live_v2 false): no line, no card', () => {
     stage(live(playing(8_100), false));
-    expect(document.querySelector('[data-now-next]')).toBeNull();
+    expect(screen.queryByRole('button', { name: /Open the setlist$/ })).toBeNull();
     expect(document.querySelector('[data-up-next]')).toBeNull();
   });
 });

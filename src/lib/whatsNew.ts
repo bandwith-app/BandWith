@@ -52,7 +52,7 @@ export const SHIPPED: Record<WhatsNewFeature, boolean> = {
   'your-turn': false, // Part U · U2.1
   practice: false, // Part P
   'song-page': false, // Part U · U2.4
-  undo: false, // Part U · U2.5
+  undo: true, // #359
   'to-practise-page': true, // #341
   'song-suggestions': true, // #340
   'event-chat-colours': true, // #338
@@ -155,8 +155,9 @@ export const RELEASES: WhatsNewRelease[] = [
       {
         id: 'undo',
         title: 'Undo instead of “Are you sure?”',
-        body: 'Delete a song, a piece of gear, a message or a setlist and Undo stays on screen for 10 seconds. The band, your account and events with a contract still ask first.',
+        body: 'Delete a song, a setlist or a piece of gear and Undo stays on screen for 10 seconds. Anything an upcoming gig uses still asks first.',
         feature: 'undo',
+        article: 'edit-or-delete-a-song',
         bandOnly: true,
       },
       {

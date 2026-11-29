@@ -531,7 +531,7 @@ const gigs: AreaText = {
           type: "list",
           title: "L’en-tête",
           items: [
-            "Retour en haut à gauche. En haut à droite : **Aide pour cet écran** (?), le crayon (**Modifier le titre, la date et les horaires**, admins) et **Ouvrir le mode scène** (le bouton lecture) sur les concerts du groupe à venir ; le jour du concert, il est plein. Voir [[stage-mode]].",
+            "Retour en haut à gauche. En haut à droite : **Aide pour cet écran** (?), le crayon (**Modifier le titre, la date et les horaires**, admins) et **Ouvrir le mode scène** (le bouton lecture) sur les concerts du groupe à venir. Voir [[stage-mode]]. En bas, un grand bouton suit la date : avant le concert **À compléter : …** dit ce qui manque encore et l’ouvre (admins), le jour du concert c’est **Ouvrir le mode scène**, après le concert **Marquer payé** tant que des musiciens restent à payer (admins).",
             "Dès que tu fais défiler, cette barre reste épinglée en haut : Retour est toujours à portée de main. Sur l’en-tête, elle garde la couleur du concert ; plus bas, elle affiche le titre du concert.",
             "Pastilles : **CONCERT** (ou **CONCERT PASSÉ**), **CONFIRMÉ**, **INVITATION EN ATTENTE** tant que ta réponse est ouverte, le type d’événement (**MARIAGE**, **CLUB**…) et le nom du groupe.",
             "Le titre, le jour en grands points, et le mois.",

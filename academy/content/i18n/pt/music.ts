@@ -1352,7 +1352,7 @@ const music: AreaText = {
           type: "steps",
           title: "Abrir o Modo palco",
           items: [
-            "Abra um show futuro da banda e toque no botão **Tocar** no canto superior direito (**Abrir modo palco**). No dia do show, ele fica destacado.",
+            "Abra um show futuro da banda e toque no botão **Tocar** no canto superior direito (**Abrir modo palco**). No dia do show, é o botão grande no fim do show.",
             "Ou, na tela Início, toque em **Em cena** embaixo do seu próximo show.",
             "Para sair, toque no X (**Sair do modo palco**).",
             "Num ensaio futuro da banda o mesmo botão é **Abrir modo ao vivo**. Ele abre o Modo ao vivo (abaixo); para sair, **Sair do modo ao vivo**.",

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  EXTRA_SONG_COLUMNS,
   LIVE_PACK_WINDOW_DAYS,
   eventEndsAt,
   isPackExpired,
@@ -121,6 +122,22 @@ describe('songFromRow', () => {
   });
 });
 
+describe('songFromRow: arrangements (202, plan S3)', () => {
+  it('the song\'s and this gig\'s arrangement, raw; bad shapes dropped', () => {
+    const song = { v: 1, order: [{ at: 0, label: 'Verse' }, { at: 1, label: 'Chorus' }] };
+    const s = songFromRow(row({ arrangement: { v: 1, full: true } }, { arrangement: song }), 'Unknown Song');
+    expect(s.arrangement).toEqual(song);
+    expect(s.setlistArrangement).toEqual({ v: 1, full: true });
+    const bad = songFromRow(row({ arrangement: 'short' }, { arrangement: [1, 2] }), 'Unknown Song');
+    expect(bad.arrangement).toBeUndefined();
+    expect(bad.setlistArrangement).toBeUndefined();
+  });
+
+  it('the live pack asks for songs.arrangement (dropped while a database lacks it)', () => {
+    expect(EXTRA_SONG_COLUMNS.split(',').map((c) => c.trim())).toContain('arrangement');
+  });
+});
+
 describe('packEventFrom', () => {
   it('keeps the basics and never the money, the client or the contract', () => {
     const e = packEventFrom({
@@ -193,6 +210,12 @@ describe('packVersion', () => {
     expect(noted).not.toBe(v);
     expect(packVersion([{ ...songs[0], setlistNotes: 'Faster' }, songs[1]], personal)).not.toBe(noted);
     expect(packVersion([{ ...songs[0], setlistStartCue: { how: 'pad' } }, songs[1]], personal)).not.toBe(v);
+  });
+
+  it('changes with this gig\'s arrangement (S3), and not without one', () => {
+    const v = packVersion(songs, personal);
+    expect(packVersion(songs.map((x) => ({ ...x, setlistArrangement: undefined })), personal)).toBe(v);
+    expect(packVersion([{ ...songs[0], setlistArrangement: { v: 1, order: [{ at: 1, label: 'Chorus' }] } }, songs[1]], personal)).not.toBe(v);
   });
 });
 

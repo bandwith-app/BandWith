@@ -197,14 +197,19 @@ export function installDuoLayout(): void {
     // or at the bottom (closed, turned over). DuoRail keeps its group centred
     // as in Figma and only steps it away from the block when they would meet.
     // A column that runs the full height has no block to avoid.
+    // `data-bw-status-short`: the clock is a block at the top or bottom of the
+    // column, not the column's full height. Screens that hide the rail (live
+    // v2) then use the free column and step aside only level with the block.
     if (rail > 0 && s && s.h < vh * 0.6) {
       const atBottom = s.y + s.h / 2 > vh / 2;
+      root.setAttribute('data-bw-status-short', atBottom ? 'bottom' : 'top');
       // Where the rail group may start below a block at the top (DuoRail's
       // top spacer takes away its own top padding).
       if (atBottom) root.style.removeProperty('--bw-rail-camera-top');
       else root.style.setProperty('--bw-rail-camera-top', `${Math.max(0, Math.round(s.y + s.h + 8))}px`);
       root.style.setProperty('--bw-rail-clear-bottom', atBottom ? `${Math.max(0, Math.round(vh - s.y + 8))}px` : '0px');
     } else {
+      root.removeAttribute('data-bw-status-short');
       root.style.removeProperty('--bw-rail-camera-top');
       root.style.removeProperty('--bw-rail-clear-bottom');
     }

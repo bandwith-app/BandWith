@@ -1352,7 +1352,7 @@ const music: AreaText = {
           type: "steps",
           title: "Bühnenmodus öffnen",
           items: [
-            "Öffne einen kommenden Gig der Band und tippe oben rechts auf den Button **Abspielen** (**Bühnenmodus öffnen**). Am Gig-Tag ist er hervorgehoben.",
+            "Öffne einen kommenden Gig der Band und tippe oben rechts auf den Button **Abspielen** (**Bühnenmodus öffnen**). Am Gig-Tag ist es stattdessen der große Button unten im Gig.",
             "Oder tippe auf Start unter deinem nächsten Gig auf **Bühne**.",
             "Zum Verlassen tippe auf X (**Bühnenmodus beenden**).",
             "Bei einer kommenden Probe der Band heißt derselbe Button **Live-Modus öffnen**. Er öffnet den Live-Modus (unten); zum Verlassen **Live-Modus beenden**.",

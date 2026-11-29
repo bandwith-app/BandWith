@@ -445,9 +445,10 @@
 [data-bw-posture="tabletop"] .bw-event-detail .bw-ed-sheet > div {
   padding-bottom: var(--content-bottom-clearance) !important;
 }
-/* The answer bar (an RSVP still to give) stays on the Deck's bottom edge,
-   its buttons above the floating bar that sits there. */
-[data-bw-posture="tabletop"] .bw-event-detail .bw-ed-answer-bar {
+/* The answer bar (an RSVP still to give) and the primary (U2.2) stay on the
+   Deck's bottom edge, their buttons above the floating bar that sits there. */
+[data-bw-posture="tabletop"] .bw-event-detail .bw-ed-answer-bar,
+[data-bw-posture="tabletop"] .bw-event-detail .bw-ed-primary-bar {
   padding-bottom: calc(var(--content-bottom-clearance) - 24px) !important;
 }
 

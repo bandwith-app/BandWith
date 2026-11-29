@@ -282,6 +282,7 @@ const basics: AreaModule = {
           type: "list",
           title: "In this version",
           items: [
+            "**Undo instead of “Are you sure?”**: delete a song, a setlist or a piece of gear and **Undo** stays at the bottom for 10 seconds. Anything an upcoming gig uses still asks first, naming the gigs (see [[edit-or-delete-a-song]], [[delete-a-setlist]], [[add-gear]]).",
             "**To practise, tidier**: Home shows one line per song. Hide a song from Home and find all its notes again on the **To practise** page, also from Repertoire (see [[stage-mode]]).",
             "**Add songs faster**: start typing a title and BandWith suggests well-known songs, with artist, genre and length filled in. Nothing is added until you save (see [[add-a-song]]).",
             "**Event chats in their colours**: a rehearsal chat has the rehearsal colour, a gig chat the gig colour; chats of past events are greyed, today's never (see [[event-and-rehearsal-chats]]).",

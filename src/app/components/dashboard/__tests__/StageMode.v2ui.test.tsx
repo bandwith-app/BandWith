@@ -1,0 +1,405 @@
+import React from 'react';
+import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
+import { render, screen, cleanup, fireEvent, within, waitFor } from '@testing-library/react';
+
+vi.mock('@/lib/haptics', () => ({
+  haptic: { tap: vi.fn(), medium: vi.fn(), confirm: vi.fn(), delete: vi.fn(), selection: vi.fn() },
+}));
+vi.mock('@/lib/services/countInStyle', () => ({
+  getCountInStyle: vi.fn(async () => 'down'),
+  setCountInStyle: vi.fn(async () => ({ error: null })),
+}));
+
+import { StageMode, type StageLiveControls, type StageSong } from '../StageMode';
+import { __resetCountInStyles } from '../StageCountIn';
+import { BIG_CHORDS_KEY } from '../StageV2';
+import { STAGE_FULL_ATTR } from '@/lib/stageChrome';
+import { nowMs } from '@/lib/stageClick';
+import { startPlayhead, type PlayheadState } from '@/lib/playhead';
+import type { CountInState } from '@/lib/countIn';
+import type { StageRegia } from '@/app/components/event/useStageRegia';
+
+globalThis.ResizeObserver = class {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+} as unknown as typeof ResizeObserver;
+
+afterEach(() => {
+  cleanup();
+  __resetCountInStyles();
+});
+const size = (w: number, h: number) => {
+  Object.defineProperty(window, 'innerWidth', { configurable: true, value: w });
+  Object.defineProperty(window, 'innerHeight', { configurable: true, value: h });
+};
+const jsdomSize = { w: window.innerWidth, h: window.innerHeight };
+afterEach(() => size(jsdomSize.w, jsdomSize.h));
+// The playhead's clock (nowMs: performance.now) stands still: a test that puts the song 0.4 beats
+// before a change must still be there when it checks, however slow the machine is.
+let clockSpy: ReturnType<typeof vi.spyOn> | null = null;
+afterEach(() => clockSpy?.mockRestore());
+beforeEach(() => {
+  const frozen = performance.now();
+  clockSpy = vi.spyOn(performance, 'now').mockReturnValue(frozen);
+  // A phone unless a test says otherwise (liveLayout() reads the window).
+  size(390, 844);
+  localStorage.clear();
+  document.documentElement.removeAttribute(STAGE_FULL_ATTR);
+  localStorage.setItem('bw-song-view', 'chords');
+});
+
+// 4/4 at 120: a bar is 2 s. Verse 4 bars + Chorus 2.
+const chart = {
+  v: 1 as const,
+  source: 'ireal' as const,
+  title: 'Canal Street',
+  time: '4/4',
+  sections: [
+    { label: 'Verse', bars: [{ chords: ['C'] }, { chords: ['F'] }, { chords: ['G'] }, { chords: ['C'] }] },
+    { label: 'Chorus', bars: [{ chords: ['F'] }, { chords: ['G'] }] },
+  ],
+};
+const songs: StageSong[] = [
+  { id: 'r1', songId: 's1', title: 'Canal Street', key: 'C', bpm: 120, chart, lyrics: '# Verse\n[C]Walking down\n# Chorus\n[F]Hold on' },
+  { id: 'r2', songId: 's2', title: 'Valerie', bpm: 112, lyrics: 'Well sometimes' },
+];
+
+const playing = (ms: number): PlayheadState => startPlayhead({ from: 'leader-phone', songId: 'r1', bpm: 120, startAt: nowMs() - ms });
+
+function live(over: Partial<StageLiveControls> = {}, head: PlayheadState | null = null) {
+  const countIn = { state: null as CountInState | null, mine: false, offset: 0, set: vi.fn() };
+  const playhead = { state: head, mine: !!over.isLeader, offset: 0, set: vi.fn(), clientId: over.isLeader ? 'leader-phone' : 'member-phone' };
+  const controls: StageLiveControls = {
+    v2: true,
+    index: 0,
+    select: vi.fn(),
+    go: vi.fn(),
+    following: true,
+    followMode: 'following',
+    setFollowing: vi.fn(),
+    stayHere: vi.fn(),
+    leaderSeen: true,
+    connected: true,
+    isLeader: false,
+    canReorder: false,
+    move: vi.fn(),
+    saveState: 'idle',
+    skipped: new Set(),
+    click: { state: null, mine: false, offset: 0, setOn: vi.fn() },
+    countIn,
+    playhead,
+    ...over,
+  };
+  return { controls, countIn, playhead };
+}
+
+const onClose = vi.fn();
+const stage = (l: StageLiveControls) =>
+  render(<StageMode title="Friday at the Bowery" dateLabel="Fri 27 Nov" steps={[]} songs={songs} bandId="band-1" live={l} onClose={onClose} />);
+const transport = () => document.querySelector('[data-v2-transport]') as HTMLElement;
+
+describe('Live v2 UI on a phone (plan part D, direction A)', () => {
+  it('opens on the song: one strip on top, the labelled transport at the bottom, no old header', () => {
+    stage(live().controls);
+    expect(document.querySelector('[data-v2-strip]')).not.toBeNull();
+    expect(screen.getByRole('button', { name: '01/02 Canal Street. Next: Valerie. Open the setlist' })).toBeTruthy();
+    expect(screen.queryByText('Stage mode · Fri 27 Nov')).toBeNull();
+    const bar = within(transport());
+    expect(bar.getByRole('button', { name: 'Previous song' })).toHaveTextContent('Prev');
+    expect(bar.getByRole('button', { name: 'Next song' })).toHaveTextContent('Next');
+  });
+
+  it('member: Following is one switch; a tap stays on this song (on your own)', () => {
+    const { controls } = live();
+    stage(controls);
+    const sw = within(transport()).getByRole('switch', { name: 'Following the leader. Tap to stay on your own' });
+    expect(sw).toHaveAttribute('aria-checked', 'true');
+    fireEvent.click(sw);
+    expect(controls.stayHere).toHaveBeenCalled();
+  });
+
+  it('member peeking: "Back now · auto in N s" and Stay here on the strip', () => {
+    const { controls } = live({ followMode: 'peeking', following: false, peekUntil: Date.now() + 6_000 });
+    stage(controls);
+    const back = within(transport()).getByRole('button', { name: /^Back to live now/ });
+    expect(back).toHaveTextContent(/Auto in [56] s/);
+    fireEvent.click(back);
+    expect(controls.setFollowing).toHaveBeenCalledWith(true);
+    fireEvent.click(within(document.querySelector('[data-v2-strip]') as HTMLElement).getByRole('button', { name: 'Stay here' }));
+    expect(controls.stayHere).toHaveBeenCalled();
+  });
+
+  it('member on their own: a lime Follow brings them back', () => {
+    const { controls } = live({ followMode: 'own', following: false });
+    stage(controls);
+    expect(screen.getByText('On your own')).toBeTruthy();
+    fireEvent.click(within(transport()).getByRole('switch', { name: 'Follow the leader again' }));
+    expect(controls.setFollowing).toHaveBeenCalledWith(true);
+  });
+
+  it('leader: Play counts the band in and starts the song; while it plays the button is Stop', () => {
+    const { controls, countIn, playhead } = live({ isLeader: true, canReorder: true });
+    stage(controls);
+    const play = within(transport()).getByRole('button', { name: 'Play: count in the band, then the song starts' });
+    expect(play).toHaveTextContent('Count-in · 120 BPM');
+    fireEvent.click(play);
+    expect(countIn.set).toHaveBeenCalledWith(expect.objectContaining({ on: true, songId: 'r1', bpm: 120 }));
+    expect(playhead.set).toHaveBeenCalledWith(expect.objectContaining({ on: true, songId: 'r1' }));
+    cleanup();
+    const running = live({ isLeader: true, canReorder: true }, { ...playing(2_500), from: 'leader-phone' });
+    stage(running.controls);
+    fireEvent.click(within(transport()).getByRole('button', { name: 'Stop the song for everyone' }));
+    expect(running.playhead.set).toHaveBeenCalledWith(expect.objectContaining({ on: false }));
+  });
+
+  it('the section bar lights the section being played', () => {
+    stage(live({}, playing(9_000)).controls);
+    const bar = document.querySelector('[data-section-bar]') as HTMLElement;
+    expect(bar.getAttribute('aria-label')).toBe('Section 2 of 2: Chorus');
+    expect(bar.querySelectorAll('[data-now]')).toHaveLength(1);
+  });
+
+  it('Options holds the rest: views with Big chords, text size, transpose, Exit live', () => {
+    stage(live({}, playing(1_000)).controls);
+    fireEvent.click(screen.getByRole('button', { name: 'Options' }));
+    const sheet = within(screen.getByRole('dialog', { name: 'Options' }));
+    const views = sheet.getByRole('radiogroup', { name: 'Song view' });
+    expect(within(views).getAllByRole('radio').map((r) => r.textContent)).toContain('Big chords');
+    fireEvent.click(within(views).getByRole('radio', { name: 'Big chords' }));
+    expect(localStorage.getItem(BIG_CHORDS_KEY)).toBe('1');
+    expect(document.querySelector('[data-follow-chord-readout]')).not.toBeNull();
+    expect(sheet.getByRole('button', { name: 'Bigger text' })).toBeTruthy();
+    expect(sheet.getByText('Transpose')).toBeTruthy();
+    fireEvent.click(sheet.getByRole('button', { name: 'Exit live' }));
+    expect(onClose).toHaveBeenCalled();
+  });
+
+  it('Options › Full screen keeps the live screen (no old Song only layer)', () => {
+    stage(live().controls);
+    fireEvent.click(screen.getByRole('button', { name: 'Options' }));
+    fireEvent.click(within(screen.getByRole('dialog', { name: 'Options' })).getByRole('switch', { name: /^Full screen/ }));
+    expect(document.documentElement.hasAttribute(STAGE_FULL_ATTR)).toBe(true);
+    expect(document.querySelector('[data-v2-strip]')).not.toBeNull();
+    expect(document.querySelector('[data-v2-transport]')).not.toBeNull();
+  });
+
+  it('the band flag arriving after Stage opened still brings the song up (not when a view was picked)', () => {
+    const off = live({ v2: false }).controls;
+    const view = stage(off);
+    expect(document.querySelector('[data-v2-strip]')).toBeNull();
+    view.rerender(<StageMode title="Friday at the Bowery" dateLabel="Fri 27 Nov" steps={[]} songs={songs} bandId="band-1" live={{ ...off, v2: true }} onClose={onClose} />);
+    expect(document.querySelector('[data-v2-strip]')).not.toBeNull();
+    cleanup();
+    const again = stage(off);
+    fireEvent.click(within(screen.getByRole('tablist', { name: 'Setlist' })).getAllByRole('tab')[0]);
+    again.rerender(<StageMode title="Friday at the Bowery" dateLabel="Fri 27 Nov" steps={[]} songs={songs} bandId="band-1" live={{ ...off, v2: true }} onClose={onClose} />);
+    expect(document.querySelector('[data-v2-strip]')).toBeNull();
+  });
+
+  it('controlled song view (the app shares it with the Laptop pose): live v2 asks for the song', () => {
+    const change = vi.fn();
+    render(
+      <StageMode title="Gig" dateLabel="Fri" steps={[]} songs={songs} live={live().controls} songOpen={false} onSongOpenChange={change} onClose={onClose} />,
+    );
+    expect(change).toHaveBeenCalledWith(true);
+  });
+
+  it('over the song only what the song needs: My notes and Play audio here are in Options, Stop only in the transport', async () => {
+    const regia = (on: boolean) =>
+      ({ available: true, on, heldBy: null, lostTo: null, status: 'ready', audio: {}, failed: [], readiness: { withAudio: 0, ready: 0, missing: 0, noAudio: 2 }, cached: new Set(), nowPlaying: null }) as unknown as StageRegia;
+    localStorage.setItem('bw-my-notes-info-seen', '1');
+    const leader = live({ isLeader: true, canReorder: true });
+    render(<StageMode title="Gig" dateLabel="Fri" steps={[]} songs={songs} bandId="band-1" live={leader.controls} regia={regia(false)} onClose={onClose} />);
+    expect(screen.queryByText('Press Play: the band is counted in, then the song starts')).toBeNull();
+    expect(screen.queryByLabelText('My notes')).toBeNull();
+    expect(screen.queryByText('Stage manager: play audio here')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Options' }));
+    const sheet = within(screen.getByRole('dialog', { name: 'Options' }));
+    expect(sheet.getByLabelText('My notes')).toBeTruthy();
+    expect(sheet.getByText('Stage manager: play audio here')).toBeTruthy();
+    // "Note" picks a line on the song: the sheet gets out of the way.
+    fireEvent.click(sheet.getByRole('button', { name: 'Add note' }));
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Options' })).toBeNull());
+    cleanup();
+    // This device plays the audio: its player stays on screen.
+    const running = live({ isLeader: true, canReorder: true }, { ...playing(2_500), from: 'leader-phone' });
+    render(<StageMode title="Gig" dateLabel="Fri" steps={[]} songs={songs} bandId="band-1" live={running.controls} regia={regia(true)} onClose={onClose} />);
+    // Nothing over the song while it just plays (the design): Hold and Tap tempo are in Options.
+    expect(document.querySelector('[data-follow-strip]')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Hold' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Options' }));
+    const tools = within(document.querySelector('[data-v2-leader-tools]') as HTMLElement);
+    expect(tools.getByRole('button', { name: 'Hold' })).toBeTruthy();
+    expect(tools.getByRole('button', { name: 'Tap tempo' })).toBeTruthy();
+    expect(tools.queryByRole('button', { name: 'Stop' })).toBeNull();
+  });
+
+  it('offline shows on the live screen: Offline, via Bluetooth, or the saved pack\'s time', () => {
+    stage(live({ connected: false }).controls);
+    expect(document.querySelector('[data-v2-strip] [data-v2-offline]')).toHaveTextContent(/^Offline$/);
+    cleanup();
+    stage(live({ connected: false, bluetooth: 'connected' }).controls);
+    expect(document.querySelector('[data-v2-offline]')).toHaveTextContent('Offline · band via Bluetooth');
+    cleanup();
+    render(<StageMode title="Gig" dateLabel="Fri" steps={[]} songs={songs} bandId="band-1" live={live({ connected: false }).controls} offlineFrom="2026-11-27T20:15:00Z" onClose={onClose} />);
+    expect(document.querySelector('[data-v2-offline]')?.textContent).toMatch(/^Offline · content from /);
+    cleanup();
+    // Wide: in the title row.
+    size(1194, 834);
+    stage(live({ connected: false }).controls);
+    expect(document.querySelector('[data-v2-title-row] [data-v2-offline]')).toHaveTextContent('Offline');
+    cleanup();
+    // Online: nothing.
+    stage(live().controls);
+    expect(document.querySelector('[data-v2-offline]')).toBeNull();
+  });
+
+  it('track playing: the transport says "Track + band" under the state (this song only)', () => {
+    const track = { on: false, status: 'idle', nowPlaying: { state: { playing: true, songId: 'r1' } } } as unknown as StageRegia;
+    render(<StageMode title="Gig" dateLabel="Fri" steps={[]} songs={songs} bandId="band-1" live={live({}, playing(2_500)).controls} regia={track} onClose={onClose} />);
+    expect(transport()).toHaveTextContent('Track + band');
+    cleanup();
+    const other = { on: false, status: 'idle', nowPlaying: { state: { playing: true, songId: 'r2' } } } as unknown as StageRegia;
+    render(<StageMode title="Gig" dateLabel="Fri" steps={[]} songs={songs} bandId="band-1" live={live({}, playing(2_500)).controls} regia={other} onClose={onClose} />);
+    expect(transport()).not.toHaveTextContent('Track + band');
+  });
+
+  it('off (live_v2 false): the old Stage mode, unchanged', () => {
+    stage(live({ v2: false }).controls);
+    expect(document.querySelector('[data-v2-strip]')).toBeNull();
+    expect(document.querySelector('[data-v2-transport]')).toBeNull();
+    expect(screen.getByText('Stage mode · Fri 27 Nov')).toBeTruthy();
+  });
+});
+
+describe('Live v2 UI on wide screens (B\'s rail, the portrait top deck)', () => {
+  const cued: StageSong[] = [songs[0], { ...songs[1], key: 'Eb', setlistStartCue: { who: { userId: 'u-marcus' }, how: 'drum_fill', bars: 1 } }];
+  const crew = [
+    { userId: 'u-me', name: 'Dana', instrument: 'Keys' },
+    { userId: 'u-marcus', name: 'Marcus', instrument: 'Drums' },
+  ];
+  const wide = (l: StageLiveControls, list = cued, me = 'u-me') =>
+    render(<StageMode title="Gig" dateLabel="Fri" venue="Harbor Lights" city="Hoboken, NJ" steps={[]} songs={list} bandId="band-1" live={l} crew={crew} currentUserId={me} onClose={onClose} />);
+
+  it('iPad landscape: the side rail with the setlist and the cue under the next song; the transport has Options', () => {
+    size(1194, 834);
+    const { controls } = live({}, playing(2_500));
+    wide(controls);
+    expect(document.querySelector('[data-v2-strip]')).toBeNull();
+    const rail = within(document.querySelector('[data-v2-rail]') as HTMLElement);
+    expect(rail.getByText('Setlist · 2 songs')).toBeTruthy();
+    expect(rail.getByText('Harbor Lights · Hoboken, NJ')).toBeTruthy();
+    expect(rail.getByRole('button', { name: /Canal Street/ })).toHaveAttribute('aria-current', 'true');
+    expect(rail.getByText('Marcus starts: drum fill · 1 bar')).toBeTruthy();
+    fireEvent.click(rail.getByRole('button', { name: /Valerie/ }));
+    expect(controls.select).toHaveBeenCalledWith(1);
+    expect(document.querySelector('[data-v2-title-row]')).not.toBeNull();
+    expect(within(transport()).getByRole('button', { name: 'Options' })).toBeTruthy();
+    expect(document.querySelector('[data-stage-song-body] .columns-2')).not.toBeNull();
+  });
+
+  it('iPad portrait: the top deck (dots, title, section map, the cue line); lyrics in one column at 834', () => {
+    size(834, 1194);
+    wide(live({ isLeader: true, canReorder: true }).controls);
+    const deck = within(document.querySelector('[data-v2-top-deck]') as HTMLElement);
+    expect(deck.getByRole('button', { name: '01 Canal Street' })).toHaveAttribute('aria-current', 'true');
+    expect(deck.getByText('Leading')).toBeTruthy();
+    expect(deck.getByText('Next song 02 Valerie · Marcus starts: drum fill · 1 bar')).toBeTruthy();
+    expect(document.querySelector('[data-v2-rail]')).toBeNull();
+    expect(document.querySelector('[data-stage-song-body] .columns-2')).toBeNull();
+    expect(within(transport()).getByRole('button', { name: 'Options' })).toBeTruthy();
+  });
+
+  it('the cue is mine: a lime "You start" card in the top deck', () => {
+    size(1024, 1366);
+    wide(live().controls, cued, 'u-marcus');
+    const cue = document.querySelector('[data-v2-cue]') as HTMLElement;
+    expect(cue).toHaveAttribute('data-cue-mine');
+    expect(cue).toHaveTextContent('You start: drum fill · 1 bar');
+    expect(document.querySelector('[data-stage-song-body] .columns-2')).not.toBeNull();
+  });
+
+  it('the live screen\'s own box decides, not the window: in the detail pane beside a hub (790 × 834) it is the top deck', () => {
+    size(1194, 834);
+    const real = HTMLElement.prototype.getBoundingClientRect;
+    HTMLElement.prototype.getBoundingClientRect = function (this: HTMLElement) {
+      return this.hasAttribute('data-bw-stage') ? ({ width: 790, height: 834, top: 0, left: 0, right: 790, bottom: 834, x: 0, y: 0, toJSON() {} } as DOMRect) : real.call(this);
+    };
+    try {
+      wide(live().controls);
+      expect(document.querySelector('[data-v2-top-deck]')).not.toBeNull();
+      expect(document.querySelector('[data-v2-rail]')).toBeNull();
+      // The deck says where we are: no second Up next card under it.
+      expect(document.querySelector('[data-up-next]')).toBeNull();
+    } finally {
+      HTMLElement.prototype.getBoundingClientRect = real;
+    }
+  });
+
+  // Bar 2 of the chart is F, but the lyrics shown hold [C] over the whole verse.
+  const nowBox = () => (document.querySelector('[data-v2-now-next] [aria-label^="Now:"]') as HTMLElement | null)?.getAttribute('aria-label');
+  const lit = (kind: 'now' | 'next') => {
+    const el = document.querySelector(`[data-stage-song-body] [data-follow-chord="${kind}"]`);
+    // A lyric chord is the chord over its word: read the chord, not the word.
+    return (el?.querySelector('.bw-chord') ?? el)?.textContent?.trim();
+  };
+
+  it('NOW is the chord lit in the lyrics on screen (same tick, same position)', async () => {
+    size(1194, 834);
+    wide(live({}, playing(2_500)).controls);
+    await waitFor(() => expect(lit('now')).toBeTruthy());
+    expect(lit('now')).toBe('C');
+    expect(nowBox()).toBe(`Now: ${lit('now')}`);
+  });
+
+  it('the outline in the lyrics is the NEXT chord the deck names (the change, not a repeat)', async () => {
+    size(1194, 834);
+    // The verse's second line starts on C again (bar 3, 4 s): a repeat, not a change.
+    const repeat: StageSong[] = [{ ...songs[0], lyrics: '# Verse\n[C]Walking down\n[C]To the river\n# Chorus\n[F]Hold on' }, cued[1]];
+    const nextBox = () => document.querySelector('[data-v2-now-next] [data-v2-next-chord]')?.textContent?.trim();
+    // 0.4 beats before that second C: nothing outlined, NEXT is F.
+    const first = wide(live({}, playing(3_800)).controls, repeat);
+    await waitFor(() => expect(lit('now')).toBe('C'));
+    expect(nextBox()).toBe('F');
+    expect(lit('next')).toBeUndefined();
+    first.unmount();
+    // 0.4 beats before the chorus' F (8 s): the outline is F, as NEXT says.
+    wide(live({}, playing(7_800)).controls, repeat);
+    await waitFor(() => expect(lit('next')).toBeTruthy());
+    expect(lit('next')).toBe('F');
+    expect(nextBox()).toBe(lit('next'));
+  });
+
+  it('NOW is the bar lit in the chart when the chart is what shows', async () => {
+    localStorage.setItem('bw-song-view', 'structure');
+    size(834, 1194);
+    wide(live({}, playing(2_500)).controls);
+    await waitFor(() => expect(lit('now')).toBeTruthy());
+    expect(lit('now')).toBe('F');
+    expect(nowBox()).toBe(`Now: ${lit('now')}`);
+  });
+
+  it('keys keep their case and accidentals (E♭, not EB), in the rail, the title row and Up next', () => {
+    size(1194, 834);
+    const flat: StageSong[] = [{ ...songs[0], key: 'Ebm' }, { ...cued[1], key: 'Ab' }];
+    wide(live().controls, flat);
+    const rail = document.querySelector('[data-v2-rail]') as HTMLElement;
+    const railKey = Array.from(rail.querySelectorAll('span')).find((s) => s.textContent === 'A♭') as HTMLElement;
+    expect(railKey.className).toMatch(/normal-case/);
+    const facts = Array.from(document.querySelectorAll('[data-v2-title-row] span')).find((s) => s.textContent?.startsWith('E♭m')) as HTMLElement;
+    expect(facts.className).toMatch(/normal-case/);
+    expect(document.body.textContent).not.toMatch(/Eb|Ab/);
+    // ♭ is drawn at the letters' size (Geist has no glyph for it); the character stays for text.
+    expect(facts.querySelector('[data-acc] [data-acc-glyph="flat"]')).not.toBeNull();
+    expect(railKey.querySelector('[data-acc] .bw-acc-char')?.textContent).toBe('♭');
+  });
+
+  it('a phone keeps the strip', () => {
+    size(390, 844);
+    wide(live().controls);
+    expect(document.querySelector('[data-v2-strip]')).not.toBeNull();
+    expect(document.querySelector('[data-v2-top-deck]')).toBeNull();
+    expect(within(transport()).queryByRole('button', { name: 'Options' })).toBeNull();
+  });
+});

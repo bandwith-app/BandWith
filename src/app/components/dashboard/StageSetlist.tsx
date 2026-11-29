@@ -1,14 +1,14 @@
 /**
- * Setlist awareness on the live screen (live v2, plan L5): the thin
- * "4/12 Harbor Lights · Next: Valerie" line, and the Up next card in the
- * last section (or the last 8 bars) with the next song's key, BPM and start
+ * Setlist awareness on the live screen (live v2, plan L5): the Up next
+ * card in the last section (or the last 8 bars) with the next song's key, BPM and start
  * cue. Minimal chrome: the live redesign (plan part D) restyles them.
  */
 import React from 'react';
+import { AccText } from '@/app/components/ui/Accidentals';
 import { cn } from '@/app/components/ui/utils';
 import { useT } from '@/lib/i18n';
 import { cueLength, isMyCue, resolveStartCue, setlistLine, type CueHow, type StartCue } from '@/lib/setlistAware';
-import { keyLabel } from '@/lib/ireal';
+import { accidentals, keyText } from '@/lib/ireal';
 import { useFollowFrame, type FollowTempo } from './StageFollow';
 
 type T = ReturnType<typeof useT>;
@@ -57,7 +57,7 @@ export function cueWords(cue: StartCue | null, me: CrewMember | undefined, crew:
   const mine = isMyCue(cue, { userId: me?.userId, instrument: me?.instrument });
   const named = cue.who?.userId ? crew.find((m) => m.userId === cue.who!.userId)?.name : undefined;
   const who = mine ? null : named ?? cue.who?.instrument ?? null;
-  const parts = [cue.how ? howText(cue.how, t) : null, cue.first ? t('on {chord}', { chord: cue.first }) : null, lengthText(cue, t), cue.note ?? null].filter(
+  const parts = [cue.how ? howText(cue.how, t) : null, cue.first ? t('on {chord}', { chord: accidentals(cue.first) }) : null, lengthText(cue, t), cue.note ?? null].filter(
     (x): x is string => !!x,
   );
   const body = parts.join(' · ');
@@ -65,34 +65,6 @@ export function cueWords(cue: StartCue | null, me: CrewMember | undefined, crew:
   if (!head && !body) return null;
   return { text: head ? (body ? `${head}: ${body}` : head) : body, mine };
 }
-
-/** "4/12 Harbor Lights · Next: Valerie"; a tap opens the setlist (following goes on). */
-export const StageNowNext: React.FC<{
-  songs: LineSong[];
-  index: number;
-  skipped?: ReadonlySet<string>;
-  onOpen?: () => void;
-  className?: string;
-}> = ({ songs, index, skipped, onOpen, className }) => {
-  const t = useT();
-  const line = setlistLine(songs, index, skipped);
-  if (!line) return null;
-  const text = line.struck ? `${t('Struck')} · ${line.title}` : `${line.position}/${line.total} ${line.title}`;
-  const next = line.next ? t('Next: {title}', { title: line.next.title }) : t('Last song');
-  return (
-    <button
-      type="button"
-      data-now-next
-      onClick={onOpen}
-      aria-label={`${text} · ${next}. ${t('Open the setlist')}`}
-      className={cn('w-full min-h-11 flex items-center gap-2 text-left bw-label-xs text-white/70 truncate', className)}
-    >
-      <span className="text-white truncate">{text}</span>
-      <span aria-hidden>·</span>
-      <span className="truncate">{next}</span>
-    </button>
-  );
-};
 
 /** In the last section (or 8 bars): the next song, its key, BPM and how it starts. */
 export const StageUpNext: React.FC<{
@@ -112,17 +84,61 @@ export const StageUpNext: React.FC<{
   const next = line?.next ? songs[line.next.index] : null;
   if (!next) return null;
   const cue = cueWords(resolveStartCue(next.startCue, next.setlistStartCue), me, crew, t);
-  const facts = [keyLabel(next.key) ? t('Key {key}', { key: keyLabel(next.key)! }) : null, next.bpm ? t('{bpm} BPM', { bpm: next.bpm }) : null].filter(Boolean);
+  const facts = [keyText(next.key) ? t('Key {key}', { key: keyText(next.key)! }) : null, next.bpm ? t('{bpm} BPM', { bpm: next.bpm }) : null].filter(Boolean);
+  // One compact row (the strip already names the next song): its key, BPM and how it starts.
+  // When the cue is mine it is the lime card, hard to miss on a dark stage.
+  const text = [facts.join(' · '), cue?.text].filter(Boolean).join(' · ');
+  if (!text) return null;
   return (
-    <div data-up-next role="status" className={cn('rounded-2xl border border-white/20 bg-black px-4 py-3', className)}>
-      <p className="bw-label-xs text-white/60">{t('Up next')}</p>
-      <p className="text-xl font-semibold text-white truncate">{next.title}</p>
-      {facts.length > 0 && <p className="bw-label-xs text-white/70">{facts.join(' · ')}</p>}
+    <div
+      data-up-next
+      role="status"
+      aria-label={t('Up next: {title}', { title: next.title })}
+      className={cn('rounded-[16px] px-4 py-2', cue?.mine ? 'text-black' : 'border border-white/15', className)}
+      style={cue?.mine ? { backgroundColor: accent } : undefined}
+    >
+      <p className={cn('bw-label-xs', cue?.mine ? 'text-black/70' : 'text-white/60')}>
+        {t('Up next')}
+        {/* Keys keep their case: "Key E♭m", not "KEY EBM". */}
+        {facts.length > 0 && <span className="normal-case"> · <AccText text={facts.join(' · ')} /></span>}
+      </p>
       {cue && (
-        <p data-cue-mine={cue.mine || undefined} className={cn('mt-1 text-base', cue.mine ? 'font-semibold' : 'text-white/80')} style={cue.mine ? { color: accent } : undefined}>
-          {cue.text}
+        <p data-cue-mine={cue.mine || undefined} className={cn('text-base', cue.mine ? 'font-semibold' : 'text-white/85')}>
+          <AccText text={cue.text} />
         </p>
       )}
+    </div>
+  );
+};
+
+/**
+ * The last song played out (live v2): "End of the setlist", how many songs,
+ * and Exit live. Nothing while it plays, nor when another song comes next.
+ */
+export const StageSetEnd: React.FC<{
+  follow: FollowTempo;
+  songs: LineSong[];
+  index: number;
+  skipped?: ReadonlySet<string>;
+  onExit: () => void;
+  accent: string;
+  className?: string;
+}> = ({ follow, songs, index, skipped, onExit, accent, className }) => {
+  const t = useT();
+  const frame = useFollowFrame(follow);
+  if (!follow.v2 || frame?.status.kind !== 'end') return null;
+  const line = setlistLine(songs, index, skipped);
+  if (!line || line.next) return null;
+  const played = songs.filter((s) => !(s.id && skipped?.has(s.id))).length;
+  return (
+    <div data-v2-set-end role="status" className={cn('rounded-[24px] bg-[#0E0E0E] border border-white/15 px-5 py-4 flex flex-wrap items-center gap-4', className)}>
+      <div className="flex-1 min-w-[180px]">
+        <p className="text-2xl font-semibold text-white">{t('End of the setlist')}</p>
+        <p className="bw-body-sm text-white/70">{played === 1 ? t('1 song played') : t('{n} songs played', { n: played })}</p>
+      </div>
+      <button type="button" onClick={onExit} className="min-h-14 px-6 rounded-full text-black text-base font-semibold" style={{ backgroundColor: accent }}>
+        {t('Exit live')}
+      </button>
     </div>
   );
 };

@@ -274,6 +274,7 @@ const basics: AreaText = {
           type: "list",
           title: "En esta versión",
           items: [
+            "**Deshacer en lugar de “¿Seguro?”**: elimina una canción, un setlist o un equipo y **Deshacer** se queda abajo 10 segundos. Lo que usa un próximo bolo sigue preguntando antes, con el nombre de los bolos (ver [[edit-or-delete-a-song]], [[delete-a-setlist]], [[add-gear]]).",
             "**Para practicar, más ordenado**: Inicio muestra una línea por canción. Oculta una canción de Inicio y vuelve a encontrar todas sus notas en la página **Para practicar**, también desde Repertorio (ver [[stage-mode]]).",
             "**Añade canciones más rápido**: empieza a escribir un título y BandWith sugiere canciones conocidas, con artista, género y duración ya completados. No se añade nada hasta que guardes (ver [[add-a-song]]).",
             "**Los chats de eventos con sus colores**: el chat de un ensayo tiene el color de los ensayos, el de un concierto el de los conciertos; los chats de eventos pasados aparecen en gris, los de hoy nunca (ver [[event-and-rehearsal-chats]]).",

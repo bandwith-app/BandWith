@@ -1,0 +1,32 @@
+/* ♭ / ♯ drawn at the letters' size (Accidentals.tsx): Geist has no glyph for them. */
+.bw-acc {
+  display: inline-flex;
+  align-items: flex-end;
+  position: relative;
+  /* A hair narrower than a letter, sitting on the baseline like one. */
+  height: 0.8em;
+  margin-inline: 0.02em;
+  vertical-align: -0.04em;
+}
+.bw-acc svg {
+  height: 100%;
+  width: auto;
+  overflow: visible;
+}
+.bw-acc svg path {
+  stroke-width: 2.1;
+}
+/* Bold text, bolder accidental. */
+:is(.font-semibold, .font-bold, b, strong, h1, h2, h3) .bw-acc svg path,
+.bw-acc:is(.font-semibold *, .font-bold *) svg path {
+  stroke-width: 2.6;
+}
+/* The character stays for copy, screen readers and textContent. */
+.bw-acc-char {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
