@@ -4998,6 +4998,11 @@ const dict: Dictionary = {
   "Now: {chord}": "Jetzt: {chord}",
   "Next: {chord} in 1 beat": "Dann: {chord} in 1 Schlag",
   "Next: {chord} in {n} beats": "Dann: {chord} in {n} Schlägen",
+  "Moving highlight": "Mitlaufende Markierung",
+  "Tap tempo": "Tap Tempo",
+  "Tap 1 more": "Noch 1 Tippen",
+  "Tap {n} more": "Noch {n}-mal tippen",
+  "Long-press a bar, line or section: Sync here moves everyone there, on the beat.": "Takt, Zeile oder Teil lange drücken: Hier synchronisieren bringt alle dorthin, im Takt.",
 };
 
 export default dict;
