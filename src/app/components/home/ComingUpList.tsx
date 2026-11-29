@@ -37,7 +37,7 @@ export const ComingUpList: React.FC<{ items: ComingUpItem[]; className?: string 
         const d = it.date ? parseLocalDate(it.date) : null;
         const ok = !!d && !isNaN(d.getTime());
         return (
-          <li key={it.key}>
+          <li key={it.key} data-date={it.date ? String(it.date).slice(0, 10) : undefined}>
             <button
               type="button"
               onClick={it.onOpen}

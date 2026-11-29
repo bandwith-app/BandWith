@@ -92,6 +92,7 @@ export const NextUpCard: React.FC<{
       className="rounded-[32px] bg-accent text-black p-5 sm:p-6 flex flex-col gap-4"
       aria-label={t('Next up: {title}', { title: event.title || t('Untitled Event') })}
       data-testid="next-up"
+      data-date={event.date || undefined}
     >
       <div className="flex items-start gap-3">
         <div className="flex-1 min-w-0 flex flex-col gap-3">
