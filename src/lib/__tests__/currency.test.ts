@@ -5,6 +5,8 @@ import {
   money,
   moneyShort,
   currencySymbol,
+  deviceCurrency,
+  getActiveCurrency,
   findCountryPreset,
   countryName,
 } from '@/lib/currency';
@@ -77,5 +79,32 @@ describe('currencySymbol: any currency a quote can carry', () => {
   it('the quote wizard uses it', async () => {
     const src = (await import('@/app/components/quotes/QuoteCreationWizard.tsx?raw')).default as string;
     expect(src).toMatch(/const currencySymbol = useMemo\(\(\) => symbolOf\(quoteCurrency\), \[quoteCurrency\]\);/);
+  });
+
+  // Hub 29 Nov: the solo demo account showed €0 on Home. With no band there
+  // is no band currency: use the device's region (US-first when unknown).
+  it('with no band, money follows the device region, US dollars when it is unknown', () => {
+    expect(deviceCurrency(['en-US'])).toBe('USD');
+    expect(deviceCurrency(['it-IT'])).toBe('EUR');
+    expect(deviceCurrency(['de-AT', 'en'])).toBe('EUR');
+    expect(deviceCurrency(['en-GB'])).toBe('GBP');
+    expect(deviceCurrency(['de-CH'])).toBe('CHF');
+    expect(deviceCurrency(['en'])).toBe('USD');
+    expect(deviceCurrency(['ja-JP'])).toBe('USD');
+    expect(deviceCurrency([])).toBe('USD');
+
+    const langs = Object.getOwnPropertyDescriptor(Navigator.prototype, 'languages');
+    Object.defineProperty(navigator, 'languages', { value: ['en-US'], configurable: true });
+    try {
+      setActiveCurrency(undefined, null, true);
+      expect(getActiveCurrency()).toBe('USD');
+      expect(money(0)).toBe('$0');
+      // A band without a saved currency keeps the old default until its pricing loads.
+      setActiveCurrency(undefined, 'band-a', true);
+      expect(getActiveCurrency()).toBe('EUR');
+    } finally {
+      delete (navigator as unknown as Record<string, unknown>).languages;
+      if (langs) Object.defineProperty(Navigator.prototype, 'languages', langs);
+    }
   });
 });

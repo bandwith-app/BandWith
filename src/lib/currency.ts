@@ -89,6 +89,51 @@ export const currencySymbol = (code?: string | null): string => {
   return `${iso} `;
 };
 
+// ── Device currency (accounts with no band) ─────────────────────
+
+/** Regions whose money is the euro (EU members using it, plus the euro-using microstates). */
+const EURO_REGIONS = new Set([
+  'AT', 'BE', 'CY', 'DE', 'EE', 'ES', 'FI', 'FR', 'GR', 'HR', 'IE', 'IT', 'LT', 'LU', 'LV', 'MT', 'NL', 'PT', 'SI', 'SK',
+  'AD', 'MC', 'SM', 'VA', 'ME', 'XK',
+]);
+
+const regionOf = (tag: string): string | undefined => {
+  try {
+    // Intl.Locale is ES2020; the project's TS lib target is older.
+    const L = (Intl as unknown as { Locale?: new (t: string) => { maximize(): { region?: string } } }).Locale;
+    if (L) return new L(tag).maximize().region;
+  } catch {
+    /* not a valid tag */
+  }
+  return /^[a-z]{2,3}[-_]([A-Za-z]{2})\b/.exec(tag)?.[1]?.toUpperCase();
+};
+
+const deviceLanguages = (): readonly string[] => {
+  try {
+    return navigator.languages?.length ? navigator.languages : navigator.language ? [navigator.language] : [];
+  } catch {
+    return [];
+  }
+};
+
+/**
+ * The currency of the device's region, for an account with no band (no band
+ * currency to show): en-US → USD, it-IT → EUR, en-GB → GBP, de-CH → CHF.
+ * Unknown, or a region using another currency: US dollars (US-first).
+ */
+export const deviceCurrency = (languages: readonly string[] = deviceLanguages()): CurrencyCode => {
+  for (const tag of languages) {
+    const region = regionOf(tag);
+    if (!region) continue;
+    if (region === 'US') return 'USD';
+    if (region === 'GB') return 'GBP';
+    if (region === 'CH' || region === 'LI') return 'CHF';
+    if (EURO_REGIONS.has(region)) return 'EUR';
+    return 'USD';
+  }
+  return 'USD';
+};
+
 // ── Active currency store ───────────────────────────────────────
 
 let activeCode: CurrencyCode = 'EUR';
@@ -102,7 +147,8 @@ const isCurrency = (code: unknown): code is CurrencyCode =>
 export const setActiveCurrency = (code: string | null | undefined, bandId?: string | null, makeActive = false) => {
   if (makeActive) activeBandId = bandId ?? null;
   else if (bandId && activeBandId && bandId !== activeBandId) return;
-  const next = isCurrency(code) ? code : 'EUR';
+  // No band selected: no band currency, so the device's region decides.
+  const next = isCurrency(code) ? code : makeActive && !bandId ? deviceCurrency() : 'EUR';
   if (next === activeCode) return;
   activeCode = next;
   listeners.forEach((l) => l());
