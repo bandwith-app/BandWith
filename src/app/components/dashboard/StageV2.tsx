@@ -1,0 +1,686 @@
+/**
+ * Live v2 chrome (plan part D, owner's choice 28 Nov: "A con la colonna di B
+ * sugli schermi grandi"). Phones and the closed Duo: one line on top (song ·
+ * next · section bar · Options), a labelled transport at the bottom
+ * (Prev · state · Next), everything else in one Options sheet.
+ *
+ * Every control is at least 56 px. Words on every button.
+ */
+import React, { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { AccText } from '@/app/components/ui/Accidentals';
+import { ChevronDown, ChevronLeft, ChevronRight, Minus, Play, Plus, Square, X } from '@/app/components/icons';
+import { cn } from '@/app/components/ui/utils';
+import { useT } from '@/lib/i18n';
+import { haptic } from '@/lib/haptics';
+import { BwSheet } from '@/app/components/bw/Screen';
+import { setlistLine } from '@/lib/setlistAware';
+import { availableViews, type SongContent, type SongView } from '@/lib/songFormat';
+import type { TransportState } from '@/lib/liveTransport';
+import { songViewLabel } from '@/app/components/ui/SongViews';
+import { peekSecondsLeft } from '@/lib/followPeek';
+import { FollowLeaderButtons, useChordAnticipation, useFollowFrame, type FollowTempo } from './StageFollow';
+import { usePersonalScope } from '@/app/components/songs/PersonalLayer';
+
+const MONO: React.CSSProperties = { fontFamily: 'var(--font-mono)' };
+const pad2 = (n: number) => String(n).padStart(2, '0');
+
+// ── the strip ─────────────────────────────────────────────────────────────
+
+interface StripSong {
+  id?: string;
+  title: string;
+}
+
+/** The section bar: one segment per section, the one playing lit. */
+export const StageV2SectionBar: React.FC<{ follow: FollowTempo; accent: string; className?: string }> = ({ follow, accent, className }) => {
+  const t = useT();
+  const frame = useFollowFrame(follow);
+  const sections = follow.ctx?.timeline.sections ?? [];
+  if (sections.length < 2) return <div aria-hidden className={cn('h-1', className)} />;
+  const at = frame?.section ?? -1;
+  const label = at >= 0 && at < sections.length ? sections[at].label : null;
+  return (
+    <div
+      data-section-bar
+      role="img"
+      aria-label={label ? t('Section {n} of {total}: {name}', { n: at + 1, total: sections.length, name: label }) : t('{n} sections', { n: sections.length })}
+      className={cn('flex gap-1 h-1', className)}
+    >
+      {sections.map((s, i) => (
+        <span
+          key={i}
+          data-now={i === at || undefined}
+          className="h-full rounded-full"
+          style={{
+            flexGrow: Math.max(1, s.length),
+            flexBasis: 0,
+            backgroundColor: i === at ? accent : i < at ? 'rgba(255,255,255,0.45)' : 'rgba(255,255,255,0.15)',
+          }}
+        />
+      ))}
+    </div>
+  );
+};
+
+/**
+ * "04/12 SUPERSTITION  NEXT VALERIE ⌄  [Options]". While peeking: "Looking
+ * 06/12 …" with Stay here; on your own: the "On your own" chip.
+ */
+/** "Offline", "Offline · band via Bluetooth", "Offline · content from 21:40": small, always on the live screen. */
+export const OfflinePill: React.FC<{ text: string; className?: string }> = ({ text, className }) => (
+  <span
+    data-v2-offline
+    role="status"
+    className={cn('shrink-0 inline-flex items-center gap-1.5 min-h-6 max-w-full px-2.5 rounded-full border border-white/40 bw-label-xs normal-case text-white/80 whitespace-nowrap', className)}
+    style={MONO}
+  >
+    <span aria-hidden className="w-1.5 h-1.5 rounded-full shrink-0 bg-white/60" />
+    <span className="truncate">{text}</span>
+  </span>
+);
+
+export const StageV2Strip: React.FC<{
+  songs: StripSong[];
+  index: number;
+  skipped?: ReadonlySet<string>;
+  mode?: 'following' | 'peeking' | 'own';
+  peekUntil?: number | null;
+  onStay?: () => void;
+  onSetlist: () => void;
+  onOptions?: () => void;
+  follow: FollowTempo;
+  accent: string;
+  /** Not connected: the pill's words (null online). */
+  offline?: string | null;
+  className?: string;
+}> = ({ songs, index, skipped, mode, peekUntil, onStay, onSetlist, onOptions, follow, accent, offline, className }) => {
+  const t = useT();
+  const line = setlistLine(songs, index, skipped);
+  if (!line) return null;
+  const peeking = mode === 'peeking' && !!peekUntil;
+  const where = `${pad2(line.position)}/${pad2(line.total)}`;
+  return (
+    <div data-v2-strip className={cn('@container flex flex-col gap-2 shrink-0', className)}>
+      <div className="flex items-center gap-2 min-h-14">
+        {peeking && <PeekRing until={peekUntil!} accent={accent} size={36} />}
+        <button
+          type="button"
+          onClick={() => {
+            haptic.tap();
+            onSetlist();
+          }}
+          aria-label={t('{where} {title}. {next}. Open the setlist', {
+            where,
+            title: line.title,
+            next: line.next ? t('Next: {title}', { title: line.next.title }) : t('Last song'),
+          })}
+          className="flex-1 min-w-0 min-h-14 flex items-center gap-3 text-left"
+        >
+          {mode === 'own' && (
+            <span className="shrink-0 px-2.5 py-1 rounded-full border border-white/40 bw-label-xs text-white" style={MONO}>
+              {t('On your own')}
+            </span>
+          )}
+          <span className="flex flex-col min-w-0 flex-1">
+            {peeking && (
+              <span className="bw-label-xs" style={{ ...MONO, color: accent }}>
+                {t('Looking')} · {where}
+              </span>
+            )}
+            {/* The title has priority: up to two lines; in a narrow strip (under 320 px, the
+                closed Duo on its side) the number goes above it so the title gets the width. */}
+            <span className="flex items-baseline gap-2 min-w-0 @max-[320px]:flex-col @max-[320px]:gap-0">
+              {!peeking && (
+                <span className="bw-num text-[15px] text-white/60 shrink-0" style={MONO}>
+                  {where}
+                </span>
+              )}
+              <span data-v2-strip-title className={cn('min-w-0 font-semibold uppercase line-clamp-2 [overflow-wrap:anywhere] text-white text-[20px] leading-tight', line.struck && 'line-through text-white/50')}>
+                {line.title}
+              </span>
+            </span>
+            {/* Under the title, so the title keeps the whole width. */}
+            {!peeking && (
+              <span data-v2-strip-next className="flex items-center gap-1 min-w-0 bw-label-xs text-white/60" style={MONO}>
+                <span className="truncate">{line.next ? `${t('Next')} · ${line.next.title}` : t('Last song')}</span>
+                <ChevronDown className="w-4 h-4 shrink-0" aria-hidden />
+              </span>
+            )}
+          </span>
+        </button>
+        {peeking && onStay ? (
+          <button
+            type="button"
+            onClick={() => {
+              haptic.tap();
+              onStay();
+            }}
+            className="shrink-0 min-h-14 px-4 rounded-full border border-white/40 text-white bw-label-xs"
+            style={MONO}
+          >
+            {t('Stay here')}
+          </button>
+        ) : (
+          onOptions && <OptionsButton onPress={onOptions} />
+        )}
+      </div>
+      {offline && <OfflinePill text={offline} className="self-start -mt-1" />}
+      <StageV2SectionBar follow={follow} accent={accent} />
+    </div>
+  );
+};
+
+export const OptionsButton: React.FC<{ onPress: () => void; className?: string }> = ({ onPress, className }) => {
+  const t = useT();
+  return (
+    <button
+      type="button"
+      data-v2-options
+      onClick={() => {
+        haptic.tap();
+        onPress();
+      }}
+      aria-label={t('Options')}
+      className={cn('shrink-0 w-14 h-14 flex items-center justify-center rounded-full bg-white/10 text-white', className)}
+    >
+      <OptionsGlyph />
+    </button>
+  );
+};
+
+/** Three sliders (the Options glyph), drawn: no icon of the set fits. */
+const OptionsGlyph = () => (
+  <svg aria-hidden width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+    <path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0" />
+    <circle cx="16" cy="6" r="2" />
+    <circle cx="10" cy="12" r="2" />
+    <circle cx="18" cy="18" r="2" />
+  </svg>
+);
+
+/** The ring that counts back to live. */
+export const PeekRing: React.FC<{ until: number; accent: string; size?: number; total?: number }> = ({ until, accent, size = 40, total = 8_000 }) => {
+  const now = useNow(250);
+  const left = Math.max(0, until - now);
+  const seconds = peekSecondsLeft({ mode: 'peeking', until }, now);
+  const r = size / 2 - 3;
+  const c = 2 * Math.PI * r;
+  return (
+    <span className="relative shrink-0 inline-flex items-center justify-center" style={{ width: size, height: size }} aria-hidden>
+      <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} className="-rotate-90">
+        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="rgba(255,255,255,0.2)" strokeWidth="3" />
+        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke={accent} strokeWidth="3" strokeDasharray={c} strokeDashoffset={c * (1 - Math.min(1, left / total))} strokeLinecap="round" />
+      </svg>
+      <span className="absolute bw-num text-[13px] text-white" style={MONO}>
+        {seconds}
+      </span>
+    </span>
+  );
+};
+
+function useNow(ms: number) {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const id = window.setInterval(() => setNow(Date.now()), ms);
+    return () => window.clearInterval(id);
+  }, [ms]);
+  return now;
+}
+
+// ── the transport ─────────────────────────────────────────────────────────
+
+/** Prev · state · Next (· Options on wide screens). */
+export const StageV2Transport: React.FC<{
+  state: TransportState;
+  canPrev: boolean;
+  canNext: boolean;
+  onPrev: () => void;
+  onNext: () => void;
+  onPlay: () => void;
+  onStop: () => void;
+  onFollow: () => void;
+  onStayOwn: () => void;
+  /** "Count-in · 100 BPM" under Play. */
+  playHint?: string;
+  /** Under Stop / Following: "Band follows", "Track + band". */
+  hint?: string;
+  onOptions?: () => void;
+  accent: string;
+  className?: string;
+  style?: React.CSSProperties;
+}> = ({ state, canPrev, canNext, onPrev, onNext, onPlay, onStop, onFollow, onStayOwn, playHint, hint, onOptions, accent, className, style }) => {
+  const t = useT();
+  const side = 'min-h-16 min-w-0 px-3 rounded-[28px] bg-white/10 text-white flex items-center justify-center gap-2 bw-button-sm disabled:opacity-40';
+  // Sized by its own width (a pane, a page of the Duo, the Deck), not the window's: under
+  // 560 px Prev / Next are icons only (their names stay in aria-label) and the main button
+  // gets the room; its hint wraps instead of being cut.
+  return (
+    <div data-v2-transport style={style} className={cn('@container shrink-0', className)}>
+      <div
+        className={cn(
+          'grid gap-2 items-stretch',
+          onOptions ? 'grid-cols-[1fr_minmax(0,2fr)_1fr_auto] @max-[560px]:grid-cols-[3.5rem_minmax(0,1fr)_3.5rem_auto]' : 'grid-cols-[1fr_minmax(0,2fr)_1fr] @max-[560px]:grid-cols-[3.5rem_minmax(0,1fr)_3.5rem]',
+        )}
+      >
+      <button
+        type="button"
+        disabled={!canPrev}
+        onClick={() => {
+          haptic.tap();
+          onPrev();
+        }}
+        aria-label={t('Previous song')}
+        className={side}
+      >
+        <ChevronLeft className="w-6 h-6 shrink-0" />
+        <span className="@max-[560px]:hidden" style={MONO}>
+          {t('Prev')}
+        </span>
+      </button>
+      <StateButton state={state} onPlay={onPlay} onStop={onStop} onFollow={onFollow} onStayOwn={onStayOwn} playHint={playHint} hint={hint} accent={accent} />
+      <button
+        type="button"
+        disabled={!canNext}
+        onClick={() => {
+          haptic.tap();
+          onNext();
+        }}
+        aria-label={t('Next song')}
+        className={side}
+      >
+        <span className="@max-[560px]:hidden" style={MONO}>
+          {t('Next')}
+        </span>
+        <ChevronRight className="w-6 h-6 shrink-0" />
+      </button>
+      {onOptions && <OptionsButton onPress={onOptions} className="w-16 h-16 @max-[560px]:w-14" />}
+      </div>
+    </div>
+  );
+};
+
+/** The switch look on Following / Follow (a picture: the button itself is the switch). */
+const Toggle: React.FC<{ on: boolean; accent: string; className?: string }> = ({ on, accent, className }) => (
+  <span
+    aria-hidden
+    className={cn('relative shrink-0 w-11 h-7 rounded-full border-2', className)}
+    style={on ? { backgroundColor: accent, borderColor: accent } : { borderColor: 'currentColor' }}
+  >
+    <span className={cn('absolute top-0.5 w-5 h-5 rounded-full', on ? 'right-0.5 bg-black' : 'left-0.5 bg-current')} />
+  </span>
+);
+
+const StateButton: React.FC<{
+  state: TransportState;
+  onPlay: () => void;
+  onStop: () => void;
+  onFollow: () => void;
+  onStayOwn: () => void;
+  playHint?: string;
+  hint?: string;
+  accent: string;
+}> = ({ state, onPlay, onStop, onFollow, onStayOwn, playHint, hint, accent }) => {
+  const t = useT();
+  const base = 'min-h-16 min-w-0 rounded-[28px] flex items-center justify-center gap-3 @max-[560px]:gap-2 px-3 text-left';
+  const words = (main: string, sub?: string, color?: string) => (
+    <span className="flex flex-col min-w-0">
+      <span className="bw-button-sm truncate" style={{ ...MONO, color }}>
+        {main}
+      </span>
+      {sub && (
+        <span className="bw-label-xs truncate @max-[560px]:whitespace-normal opacity-70" style={MONO}>
+          {sub}
+        </span>
+      )}
+    </span>
+  );
+  const press = (fn: () => void) => () => {
+    haptic.tap();
+    fn();
+  };
+  switch (state.kind) {
+    case 'play':
+      return (
+        <button type="button" data-state="play" onClick={press(onPlay)} aria-label={t('Play: count in the band, then the song starts')} className={cn(base, 'text-black')} style={{ backgroundColor: accent }}>
+          {/* Under 300 px (the closed Duo on its side) the words get the room; the name stays in aria-label. */}
+          <Play className="w-6 h-6 shrink-0 @max-[300px]:hidden" />
+          {words(t('Play', { context: 'live' }), playHint)}
+        </button>
+      );
+    case 'stop':
+      return (
+        <button type="button" data-state="stop" onClick={press(onStop)} aria-label={state.counting ? t('Stop the count-in') : t('Stop the song for everyone')} className={cn(base, 'bg-white text-black')}>
+          <Square className="w-5 h-5 shrink-0 @max-[300px]:hidden" />
+          {words(t('Stop'), state.counting ? t('Count-in') : hint)}
+        </button>
+      );
+    case 'leading':
+      return (
+        <div data-state="leading" role="status" className={cn(base, 'border-2 text-white')} style={{ borderColor: `${accent}80` }}>
+          {words(t('Leading'), hint ?? t('The band follows you'), accent)}
+        </div>
+      );
+    case 'following':
+      return (
+        <button
+          type="button"
+          role="switch"
+          aria-checked="true"
+          data-state="following"
+          onClick={press(onStayOwn)}
+          aria-label={t('Following the leader. Tap to stay on your own')}
+          className={cn(base, 'border-2 text-white')}
+          style={{ borderColor: `${accent}99` }}
+        >
+          <Toggle on accent={accent} className="@max-[560px]:hidden" />
+          {words(t('Following'), hint ?? t('The leader leads'), accent)}
+        </button>
+      );
+    case 'back':
+      return <BackNow until={state.until} onFollow={press(onFollow)} accent={accent} />;
+    case 'follow':
+      return (
+        <button
+          type="button"
+          role="switch"
+          aria-checked="false"
+          data-state="follow"
+          onClick={press(onFollow)}
+          aria-label={t('Follow the leader again')}
+          className={cn(base, 'text-black')}
+          style={{ backgroundColor: accent }}
+        >
+          <Toggle on={false} accent={accent} className="@max-[560px]:hidden" />
+          {words(t('Follow'), t('Back to the band'))}
+        </button>
+      );
+    default:
+      return <span />;
+  }
+};
+
+const BackNow: React.FC<{ until: number; onFollow: () => void; accent: string }> = ({ until, onFollow, accent }) => {
+  const t = useT();
+  const now = useNow(250);
+  const seconds = peekSecondsLeft({ mode: 'peeking', until }, now);
+  return (
+    <button
+      type="button"
+      data-state="back"
+      onClick={onFollow}
+      aria-label={t('Back to live now. It goes back by itself in {n} s', { n: seconds })}
+      className="min-h-16 min-w-0 rounded-[28px] flex items-center justify-center gap-3 px-3 border-2 text-white"
+      style={{ borderColor: `${accent}99` }}
+    >
+      <span className="shrink-0 flex @max-[300px]:hidden">
+        <PeekRing until={until} accent={accent} size={36} />
+      </span>
+      <span className="flex flex-col min-w-0 text-left">
+        <span className="bw-button-sm truncate" style={{ ...MONO, color: accent }}>
+          {t('Back now')}
+        </span>
+        <span className="bw-label-xs truncate opacity-70" style={MONO}>
+          {t('Auto in {n} s', { n: seconds })}
+        </span>
+      </span>
+    </button>
+  );
+};
+
+// ── the Options sheet ─────────────────────────────────────────────────────
+
+export type V2View = SongView | 'big';
+
+export interface OptionsSheetProps {
+  open: boolean;
+  onClose: () => void;
+  /** My notes' switch and buttons (inside the song's PersonalLayerScope). */
+  notes?: React.ReactNode;
+  /** The stage manager's "Play audio here" while this device isn't playing. */
+  regia?: React.ReactNode;
+  /** The leader's Hold / Tap tempo while the song runs. */
+  leaderTools?: React.ReactNode;
+  song: SongContent;
+  view: V2View;
+  onView: (v: V2View) => void;
+  /** Big chords is offered when the song has chords to follow. */
+  bigChords: boolean;
+  size: { value: number; min: boolean; max: boolean; step: (d: 1 | -1) => void };
+  transpose?: { semitones: number; set: (n: number) => void; label: string | null } | null;
+  follow: FollowTempo;
+  /** "Internet", "Bluetooth": what links this phone to the band now. */
+  connection: { internet: boolean; bluetooth: boolean };
+  /** Rehearsal tools: the click and the count-in options. */
+  onClick?: (() => void) | null;
+  onCountIn?: (() => void) | null;
+  /** Full screen (browser) on / off. */
+  full?: { on: boolean; toggle: () => void } | null;
+  onExit: () => void;
+  accent: string;
+}
+
+export const StageV2Options: React.FC<OptionsSheetProps> = (p) => {
+  const t = useT();
+  const [anticipation, setAnticipation] = useChordAnticipation();
+  const views: V2View[] = [...availableViews(p.song), ...(p.bigChords ? (['big'] as const) : [])];
+  const viewLabel = (v: V2View) => (v === 'big' ? t('Big chords') : songViewLabel(v, t));
+  const row = 'flex items-center justify-between gap-3 min-h-14 border-b border-white/10';
+  const round = 'w-14 h-14 flex items-center justify-center rounded-full bg-white/10 text-white disabled:opacity-30';
+  // Built on BwSheet (Part U's shared sheet family can restyle it later).
+  return (
+    <BwSheet
+      open={p.open}
+      onClose={p.onClose}
+      title={t('Options')}
+      tone="dark"
+      zIndex={140}
+      footer={
+        <button type="button" onClick={p.onExit} className="w-full min-h-14 rounded-[20px] border border-white/40 text-white bw-button-sm" style={MONO}>
+          {t('Exit live')}
+        </button>
+      }
+    >
+      <div data-v2-options-sheet className="flex flex-col gap-1 text-white">
+        {views.length > 1 && (
+          <div role="radiogroup" aria-label={t('Song view')} className="grid gap-1 p-1 rounded-[20px] bg-white/5" style={{ gridTemplateColumns: `repeat(${views.length}, minmax(0, 1fr))` }}>
+            {views.map((v) => (
+              <button
+                key={v}
+                type="button"
+                role="radio"
+                aria-checked={p.view === v}
+                onClick={() => {
+                  haptic.tap();
+                  p.onView(v);
+                }}
+                className={cn('min-h-14 rounded-[16px] bw-label-xs px-1', p.view === v ? 'bg-white text-black' : 'text-white/70')}
+                style={MONO}
+              >
+                {viewLabel(v)}
+              </button>
+            ))}
+          </div>
+        )}
+        <div className={row}>
+          <span className="bw-body">{t('Text size')}</span>
+          <span className="flex items-center gap-3">
+            <button type="button" disabled={p.size.min} onClick={() => p.size.step(-1)} aria-label={t('Smaller text')} className={round}>
+              <Minus className="w-5 h-5" />
+            </button>
+            <span className="bw-num w-8 text-center" style={MONO}>
+              {p.size.value}
+            </span>
+            <button type="button" disabled={p.size.max} onClick={() => p.size.step(1)} aria-label={t('Bigger text')} className={round}>
+              <Plus className="w-5 h-5" />
+            </button>
+          </span>
+        </div>
+        {p.transpose && (
+          <div className={row}>
+            <span className="bw-body">{t('Transpose')}</span>
+            <span className="flex items-center gap-3">
+              <button type="button" onClick={() => p.transpose!.set(p.transpose!.semitones - 1)} aria-label={t('Down a semitone')} className={round}>
+                <Minus className="w-5 h-5" />
+              </button>
+              <span className="bw-num min-w-12 text-center" style={MONO}>
+                <AccText text={[p.transpose.label, p.transpose.semitones > 0 ? `+${p.transpose.semitones}` : String(p.transpose.semitones)].filter(Boolean).join(' · ')} />
+              </span>
+              <button type="button" onClick={() => p.transpose!.set(p.transpose!.semitones + 1)} aria-label={t('Up a semitone')} className={round}>
+                <Plus className="w-5 h-5" />
+              </button>
+            </span>
+          </div>
+        )}
+        {p.follow.v2 && p.follow.canFollow && (
+          <>
+            <button type="button" role="switch" aria-checked={p.follow.on} onClick={() => p.follow.setOn(!p.follow.on)} className={cn(row, 'text-left')}>
+              <span className="flex flex-col">
+                <span className="bw-body">{t('Moving highlight')}</span>
+                <span className="bw-label-xs text-white/60" style={MONO}>
+                  {t('Lights up the chord to play now')}
+                </span>
+              </span>
+              <Toggle on={p.follow.on} accent={p.accent} />
+            </button>
+            <div className={row}>
+              <span className="bw-body">{t('Show the next chord')}</span>
+              <span role="radiogroup" aria-label={t('Show the next chord')} className="flex gap-1 p-1 rounded-full bg-white/5">
+                {(
+                  [
+                    ['off', t('Off')],
+                    ['half', t('½ beat')],
+                    ['one', t('1 beat')],
+                  ] as const
+                ).map(([v, label]) => (
+                  <button
+                    key={v}
+                    type="button"
+                    role="radio"
+                    aria-checked={anticipation === v}
+                    onClick={() => setAnticipation(v)}
+                    className={cn('min-h-12 px-3 rounded-full bw-label-xs', anticipation === v ? 'bg-white text-black' : 'text-white/70')}
+                    style={MONO}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </span>
+            </div>
+          </>
+        )}
+        <div className={row}>
+          <span className="bw-body">{t('Connection')}</span>
+          <span className="flex gap-2 bw-label-xs" style={MONO}>
+            <Dot on={p.connection.internet} accent={p.accent} label={t('Internet')} />
+            <Dot on={p.connection.bluetooth} accent={p.accent} label={t('Bluetooth')} />
+          </span>
+        </div>
+        {(p.onClick || p.onCountIn) && (
+          <div className={row}>
+            <span className="bw-label-xs text-white/60" style={MONO}>
+              {t('For rehearsals')}
+            </span>
+            <span className="flex gap-2">
+              {p.onClick && (
+                <button type="button" onClick={p.onClick} className="min-h-14 px-4 rounded-full bg-white/10 bw-label-xs" style={MONO}>
+                  {t('Click')}
+                </button>
+              )}
+              {p.onCountIn && (
+                <button type="button" onClick={p.onCountIn} className="min-h-14 px-4 rounded-full bg-white/10 bw-label-xs" style={MONO}>
+                  {t('Count-in')}
+                </button>
+              )}
+            </span>
+          </div>
+        )}
+        {p.leaderTools}
+        {p.notes && (
+          <div data-v2-options-notes className="py-2 border-b border-white/10">
+            {p.notes}
+          </div>
+        )}
+        {p.regia && (
+          <div data-v2-options-regia className="py-2 border-b border-white/10">
+            {p.regia}
+          </div>
+        )}
+        {p.full && (
+          <button type="button" role="switch" aria-checked={p.full.on} onClick={p.full.toggle} className={cn(row, 'text-left')}>
+            <span className="bw-body">{t('Full screen')}</span>
+            <Toggle on={p.full.on} accent={p.accent} />
+          </button>
+        )}
+      </div>
+    </BwSheet>
+  );
+};
+
+const Dot: React.FC<{ on: boolean; accent: string; label: string }> = ({ on, accent, label }) => {
+  const t = useT();
+  return (
+  <span className={cn('inline-flex items-center gap-1.5 min-h-9 px-3 rounded-full border', on ? 'text-white' : 'text-white/40 border-white/20')} style={on ? { borderColor: `${accent}80` } : undefined}>
+    <span aria-hidden className="w-2 h-2 rounded-full" style={{ backgroundColor: on ? accent : 'rgba(255,255,255,0.3)' }} />
+    {label}
+    <span className="sr-only">{on ? ` · ${t('On')}` : ` · ${t('Off')}`}</span>
+  </span>
+  );
+};
+
+/** In Options: "Note" starts picking a line, so the sheet gets out of the way (only on the change, not when reopened mid-pick). */
+export const CloseWhenPicking: React.FC<{ onPick: () => void }> = ({ onPick }) => {
+  const picking = !!usePersonalScope()?.picking;
+  const was = useRef(picking);
+  useEffect(() => {
+    if (picking && !was.current) onPick();
+    was.current = picking;
+  }, [picking, onPick]);
+  return null;
+};
+
+/** Options, leader, while the song runs: Hold this section and Tap tempo (off the song itself). */
+export const V2LeaderTools: React.FC<{ follow: FollowTempo; accent: string }> = ({ follow, accent }) => {
+  const t = useT();
+  const frame = useFollowFrame(follow);
+  if (!follow.leader || !follow.active || !frame || frame.status.kind === 'end') return null;
+  return (
+    <div data-v2-leader-tools className="flex flex-wrap items-center justify-between gap-3 py-2 border-b border-white/10">
+      <span className="bw-body">{t('While the song plays')}</span>
+      <FollowLeaderButtons follow={follow} accent={accent} noStart noStop big />
+    </div>
+  );
+};
+
+// ── Big chords (a view of its own, per device) ──────────────────────────────
+
+export const BIG_CHORDS_KEY = 'bw-big-chords';
+const bigListeners = new Set<() => void>();
+const readBig = () => {
+  try {
+    return localStorage.getItem(BIG_CHORDS_KEY) === '1';
+  } catch {
+    return false;
+  }
+};
+
+/** "Big chords": the chord now and the next one, huge, instead of the song (this device). */
+export function useBigChords(): [boolean, (on: boolean) => void] {
+  const on = useSyncExternalStore(
+    (cb) => {
+      bigListeners.add(cb);
+      return () => bigListeners.delete(cb);
+    },
+    readBig,
+    () => false,
+  );
+  const set = useCallback((next: boolean) => {
+    try {
+      if (next) localStorage.setItem(BIG_CHORDS_KEY, '1');
+      else localStorage.removeItem(BIG_CHORDS_KEY);
+    } catch {
+      /* private mode: this session only */
+    }
+    bigListeners.forEach((l) => l());
+  }, []);
+  return [on, set];
+}

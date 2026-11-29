@@ -140,6 +140,19 @@ const LyricsStructure: React.FC<{ lyrics: string; size: number; muted: string; l
   );
 };
 
+/**
+ * Where SongBody draws the chords to play for this view: the chart's bars,
+ * the lyrics' chords (or the structure boxes made from them), or none
+ * (lyrics only). Live v2's NOW box reads the same place, so the two agree.
+ */
+export function bodyChordSource(song: SongContent, view: SongView): 'chart' | 'lyric' | null {
+  const shown = resolveView(view, song);
+  if (!shown) return null;
+  if (shown === 'structure') return song.chart ? 'chart' : 'lyric';
+  if (shown === 'chords') return !/\[[A-G]/.test(song.lyrics || '') && song.chart ? 'chart' : 'lyric';
+  return null;
+}
+
 /** A song in the chosen view (or the nearest one it has). */
 export const SongBody: React.FC<{
   song: SongContent;
