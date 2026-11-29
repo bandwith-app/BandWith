@@ -9,6 +9,12 @@ vi.mock('@/lib/haptics', () => ({
 import { StageMode, type StageLiveControls, type StageSong } from '../StageMode';
 import { STAGE_FULL_ATTR } from '@/lib/stageChrome';
 
+// Live v2 opens on the song; without v2 the Setlist tabs do.
+const openSong = () => {
+  const tabs = screen.queryByRole('tablist', { name: 'Setlist' });
+  if (tabs) fireEvent.click(within(tabs).getAllByRole('tab')[1]);
+};
+
 globalThis.ResizeObserver = class {
   observe() {}
   unobserve() {}
@@ -48,7 +54,7 @@ const live = (over: Partial<StageLiveControls> = {}): StageLiveControls => ({
 
 const stage = (l: StageLiveControls) => {
   render(<StageMode title="Friday at the Bowery" dateLabel="Fri 27 Nov" steps={[]} songs={songs} live={l} onClose={vi.fn()} />);
-  fireEvent.click(within(screen.getByRole('tablist', { name: 'Setlist' })).getAllByRole('tab')[1]);
+  openSong();
 };
 
 const body = () => document.querySelector('[data-stage-song-body]') as HTMLElement;
@@ -80,7 +86,7 @@ describe('Stage mode, live v2: swipe and pedals (plan L6)', () => {
     const go = vi.fn();
     const moved = live({ isLeader: true, canReorder: true, go });
     const view = render(<StageMode title="Friday at the Bowery" dateLabel="Fri 27 Nov" steps={[]} songs={songs} live={moved} onClose={vi.fn()} />);
-    fireEvent.click(within(screen.getByRole('tablist', { name: 'Setlist' })).getAllByRole('tab')[1]);
+    openSong();
     swipeLeft(body());
     view.rerender(<StageMode title="Friday at the Bowery" dateLabel="Fri 27 Nov" steps={[]} songs={songs} live={{ ...moved, index: 1 }} onClose={vi.fn()} />);
     const undo = screen.getByRole('button', { name: 'Undo: back to Harbor Lights' });
@@ -92,7 +98,7 @@ describe('Stage mode, live v2: swipe and pedals (plan L6)', () => {
   it('a swipe skips struck songs, like Next', () => {
     const l = live({ isLeader: true, canReorder: true, skipped: new Set(['r2']) });
     const view = render(<StageMode title="Gig" dateLabel="Fri" steps={[]} songs={songs} live={l} onClose={vi.fn()} />);
-    fireEvent.click(within(screen.getByRole('tablist', { name: 'Setlist' })).getAllByRole('tab')[1]);
+    openSong();
     swipeLeft(body());
     view.rerender(<StageMode title="Gig" dateLabel="Fri" steps={[]} songs={songs} live={{ ...l, index: 2 }} onClose={vi.fn()} />);
     expect(screen.getByRole('button', { name: 'Undo: back to Harbor Lights' })).toBeTruthy();

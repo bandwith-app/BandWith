@@ -290,7 +290,11 @@ const refFor = (_song: PersonalSong, n: PersonalNote, line?: string): LineRef | 
 
 // ── the bar: on/off, i, add note, add file, my files, notes on the song ──
 
-export const MyNotesBar: React.FC<{ className?: string }> = ({ className }) => {
+/**
+ * `parts`: live v2 puts the switch and buttons ('controls') in its Options
+ * sheet and keeps what they show ('content': picking, files, song notes) on screen.
+ */
+export const MyNotesBar: React.FC<{ className?: string; parts?: 'all' | 'controls' | 'content' }> = ({ className, parts = 'all' }) => {
   const t = useT();
   const scope = usePersonalScope();
   const fileRef = React.useRef<HTMLInputElement>(null);
@@ -302,7 +306,7 @@ export const MyNotesBar: React.FC<{ className?: string }> = ({ className }) => {
   // Stage: compact buttons, so the bar stays one row above the lyrics.
   const btn = cn(
     'min-h-9 rounded-full bw-label-sm flex items-center justify-center gap-1.5 border whitespace-nowrap',
-    stage ? 'h-11' : 'px-3',
+    stage ? (parts === 'controls' ? 'h-14' : 'h-11') : 'px-3',
     stage ? 'border-white/30 text-white' : 'border-border text-foreground',
   );
 
@@ -317,89 +321,97 @@ export const MyNotesBar: React.FC<{ className?: string }> = ({ className }) => {
     if (err) setError(userMessage(err, t('Couldn’t add the file. Try again.')));
   };
 
+  const hasContent = picking || (show && (files.length > 0 || placed.song.length > 0)) || !!error;
+  if (parts === 'content' && !hasContent) return null;
   return (
     <div className={cn('flex flex-col gap-2', className)}>
-      <div className="flex flex-wrap items-center gap-2">
-        <label className="flex items-center gap-2 min-h-9 cursor-pointer">
-          <Toggle checked={show} onCheckedChange={(v) => withInfo(() => setShow(v))} aria-label={t('My notes')} />
-          <span className={cn('bw-label-sm', stage ? 'text-white' : 'text-foreground')}>{t('My notes')}</span>
-        </label>
-        <button
-          type="button"
-          onClick={() => setSheet({ kind: 'info' })}
-          aria-label={t('About my notes')}
-          className={cn('w-9 h-9 rounded-full flex items-center justify-center', muted)}
-        >
-          <Info className="w-5 h-5" />
-        </button>
-        <div className="flex items-center gap-2 ml-auto">
-          {/* Always here: adding a note turns My notes on (no need to switch them on first). */}
+      {parts !== 'content' && (
+        <div className="flex flex-wrap items-center gap-2">
+          <label className="flex items-center gap-2 min-h-9 cursor-pointer">
+            <Toggle checked={show} onCheckedChange={(v) => withInfo(() => setShow(v))} aria-label={t('My notes')} />
+            <span className={cn('bw-label-sm', stage ? 'text-white' : 'text-foreground')}>{t('My notes')}</span>
+          </label>
           <button
             type="button"
-            aria-label={t('Add note')}
-            aria-pressed={picking}
-            onClick={() =>
-              withInfo(() => {
-                if (!picking) setShow(true);
-                setPicking(!picking);
-              })
-            }
-            className={cn(btn, stage && 'px-3', picking && (stage ? 'bg-white text-black border-white' : 'bg-foreground text-background border-foreground'))}
+            onClick={() => setSheet({ kind: 'info' })}
+            aria-label={t('About my notes')}
+            className={cn('w-9 h-9 rounded-full flex items-center justify-center', muted)}
           >
-            <Pencil className="w-4 h-4" aria-hidden />
-            {stage ? t('Note') : t('Add note')}
+            <Info className="w-5 h-5" />
           </button>
-          {show && (
-            <>
-              <button type="button" title={t('Add file')} disabled={busy} onClick={() => withInfo(() => fileRef.current?.click())} className={cn(btn, stage && 'w-11', busy && 'opacity-60')}>
-                <Paperclip className="w-4 h-4" />
-                {stage ? <span className="sr-only">{busy ? t('Uploading…') : t('Add file')}</span> : busy ? t('Uploading…') : t('Add file')}
-              </button>
-              <input ref={fileRef} type="file" accept={SONG_FILE_ACCEPT} className="hidden" onChange={pickFile} />
-            </>
+          <div className="flex items-center gap-2 ml-auto">
+            {/* Always here: adding a note turns My notes on (no need to switch them on first). */}
+            <button
+              type="button"
+              aria-label={t('Add note')}
+              aria-pressed={picking}
+              onClick={() =>
+                withInfo(() => {
+                  if (!picking) setShow(true);
+                  setPicking(!picking);
+                })
+              }
+              className={cn(btn, stage && 'px-3', picking && (stage ? 'bg-white text-black border-white' : 'bg-foreground text-background border-foreground'))}
+            >
+              <Pencil className="w-4 h-4" aria-hidden />
+              {stage ? t('Note') : t('Add note')}
+            </button>
+            {show && (
+              <>
+                <button type="button" title={t('Add file')} disabled={busy} onClick={() => withInfo(() => fileRef.current?.click())} className={cn(btn, stage && (parts === 'controls' ? 'w-14' : 'w-11'), busy && 'opacity-60')}>
+                  <Paperclip className="w-4 h-4" />
+                  {stage ? <span className="sr-only">{busy ? t('Uploading…') : t('Add file')}</span> : busy ? t('Uploading…') : t('Add file')}
+                </button>
+                <input ref={fileRef} type="file" accept={SONG_FILE_ACCEPT} className="hidden" onChange={pickFile} />
+              </>
+            )}
+          </div>
+        </div>
+      )}
+      {parts !== 'controls' && (
+        <>
+          {picking && (
+            <PickingBar
+              stage={stage}
+              onWholeSong={() => {
+                setPicking(false);
+                openNoteFor(song, null);
+              }}
+              onCancel={() => setPicking(false)}
+            />
           )}
-        </div>
-      </div>
-      {picking && (
-        <PickingBar
-          stage={stage}
-          onWholeSong={() => {
-            setPicking(false);
-            openNoteFor(song, null);
-          }}
-          onCancel={() => setPicking(false)}
-        />
-      )}
-      {show && files.length > 0 && (
-        <ul className="flex flex-wrap gap-2" aria-label={t('My files')}>
-          {files.map((f) => (
-            <li key={f.id} className={cn('flex items-center rounded-full border max-w-full', stage ? 'border-accent text-white' : 'border-accent bg-accent/15')}>
-              <button type="button" onClick={() => void openMyFile(f)} className="flex items-center gap-1.5 min-h-9 pl-3 pr-1 min-w-0 bw-label-sm">
-                {f.kind === 'audio' ? <Music2 className="w-4 h-4 shrink-0" /> : <FileText className="w-4 h-4 shrink-0" />}
-                <span className="truncate normal-case">{f.name}</span>
-              </button>
-              <button
-                type="button"
-                aria-label={t('Remove {name}', { name: f.name })}
-                onClick={async () => {
-                  if (!window.confirm(t('Remove this file? Only you had it.'))) return;
-                  const { error: err } = await deletePersonalFile(f);
-                  if (err) setError(userMessage(err, t('Couldn’t remove the file. Try again.')));
-                }}
-                className="w-9 h-9 flex items-center justify-center shrink-0"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
-      {show && placed.song.length > 0 && (
-        <div className="flex flex-col" style={{ fontSize: 24 }}>
-          {placed.song.map((n) => (
-            <NoteCard key={n.id} note={n} stage={stage} onOpen={() => openNoteFor(song, null, n)} />
-          ))}
-        </div>
+          {show && files.length > 0 && (
+            <ul className="flex flex-wrap gap-2" aria-label={t('My files')}>
+              {files.map((f) => (
+                <li key={f.id} className={cn('flex items-center rounded-full border max-w-full', stage ? 'border-accent text-white' : 'border-accent bg-accent/15')}>
+                  <button type="button" onClick={() => void openMyFile(f)} className="flex items-center gap-1.5 min-h-9 pl-3 pr-1 min-w-0 bw-label-sm">
+                    {f.kind === 'audio' ? <Music2 className="w-4 h-4 shrink-0" /> : <FileText className="w-4 h-4 shrink-0" />}
+                    <span className="truncate normal-case">{f.name}</span>
+                  </button>
+                  <button
+                    type="button"
+                    aria-label={t('Remove {name}', { name: f.name })}
+                    onClick={async () => {
+                      if (!window.confirm(t('Remove this file? Only you had it.'))) return;
+                      const { error: err } = await deletePersonalFile(f);
+                      if (err) setError(userMessage(err, t('Couldn’t remove the file. Try again.')));
+                    }}
+                    className="w-9 h-9 flex items-center justify-center shrink-0"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+          {show && placed.song.length > 0 && (
+            <div className="flex flex-col" style={{ fontSize: 24 }}>
+              {placed.song.map((n) => (
+                <NoteCard key={n.id} note={n} stage={stage} onOpen={() => openNoteFor(song, null, n)} />
+              ))}
+            </div>
+          )}
+        </>
       )}
       {error && <p className={cn('bw-body-sm', stage ? 'text-white' : 'text-destructive')} role="alert">{error}</p>}
     </div>

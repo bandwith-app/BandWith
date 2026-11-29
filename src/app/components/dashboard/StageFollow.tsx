@@ -201,13 +201,18 @@ const sameFrame = (a: FollowChordsFrame | null, b: FollowChordsFrame | null) =>
     JSON.stringify(a.status) === JSON.stringify(b.status) &&
     sameChordFrame(a.chords?.chart, b.chords?.chart) &&
     sameChordFrame(a.chords?.lyric, b.chords?.lyric) &&
-    !!a.upNext === !!b.upNext);
+    !!a.upNext === !!b.upNext &&
+    a.section === b.section &&
+    a.barsToNext === b.barsToNext);
 
 /** Live v2: the frame with the chord to play now and the next one (chordSync.ts). */
 export type FollowChordsFrame = FollowFrame & {
   chords?: { chart: ChordFrame; lyric: ChordFrame };
   /** Live v2 (plan L5): the last section or the last 8 bars: the Up next card shows. */
   upNext?: boolean;
+  /** Live v2: the timeline section being played, and how many bars to the next one (the section bar). */
+  section?: number;
+  barsToNext?: number | null;
 };
 
 const secondsOf = (d: string | number | null | undefined) => {
@@ -320,7 +325,11 @@ export function useFollowTempo(opts: {
     const tick = () => {
       const pos = playheadAt(ctx.timeline, state, nowMs(), offset);
       const frame: FollowChordsFrame = followFrame(ctx, pos, state);
-      if (v2) frame.upNext = showUpNext(ctx.timeline, pos);
+      if (v2) {
+        frame.upNext = showUpNext(ctx.timeline, pos);
+        frame.section = pos.before ? -1 : pos.done ? ctx.timeline.sections.length : pos.section;
+        frame.barsToNext = pos.barsToNext;
+      }
       if (chordSync) {
         frame.chords = {
           chart: chordFrame(chordSync.chart, chordSync, pos, { anticipation: early }),
@@ -549,7 +558,14 @@ const FollowButton: React.FC<{ onPress: () => void; children: React.ReactNode; t
 );
 
 /** Start · Hold / Let go · Go on · Stop: the leader's, one row. */
-export const FollowLeaderButtons: React.FC<{ follow: FollowTempo; accent: string; big?: boolean; className?: string; noStart?: boolean }> = ({ follow, accent, big, className, noStart }) => {
+export const FollowLeaderButtons: React.FC<{ follow: FollowTempo; accent: string; big?: boolean; className?: string; noStart?: boolean; noStop?: boolean }> = ({
+  follow,
+  accent,
+  big,
+  className,
+  noStart,
+  noStop,
+}) => {
   const t = useT();
   const frame = useFrame(follow);
   if (!follow.leader || !follow.shown) return null;
@@ -573,7 +589,7 @@ export const FollowLeaderButtons: React.FC<{ follow: FollowTempo; accent: string
           {held ? t('Let go') : t('Hold', { context: 'follow' })}
         </FollowButton>
       )}
-      {(running || (follow.active && frame?.status.kind === 'end')) && (
+      {!noStop && (running || (follow.active && frame?.status.kind === 'end')) && (
         <FollowButton onPress={follow.stop} accent={accent} big={big}>
           {t('Stop', { context: 'follow' })}
         </FollowButton>
@@ -602,10 +618,21 @@ const TapTempoButton: React.FC<{ follow: FollowTempo; accent: string; big?: bool
 };
 
 /** "Next: Bridge in 4 bars": the one line above the song, and the leader's buttons beside it. */
-export const FollowStrip: React.FC<{ follow: FollowTempo; accent: string; className?: string; noStart?: boolean }> = ({ follow, accent, className, noStart }) => {
+/**
+ * `compact` (live v2 with its transport): only while the song runs, without
+ * Stop (the transport has it); the idle "Press Play…" is the transport's too.
+ */
+export const FollowStrip: React.FC<{ follow: FollowTempo; accent: string; className?: string; noStart?: boolean; compact?: boolean }> = ({
+  follow,
+  accent,
+  className,
+  noStart,
+  compact,
+}) => {
   const t = useT();
   const frame = useFrame(follow);
   if (!follow.shown) return null;
+  if (compact && !(follow.active && frame)) return null;
   const text =
     follow.active && frame
       ? statusText(frame.status, t)
@@ -622,7 +649,7 @@ export const FollowStrip: React.FC<{ follow: FollowTempo; accent: string; classN
         <p role="status" aria-live="polite" className="bw-label-md normal-case min-w-0 flex-1" style={follow.active && frame ? { color: accent } : undefined}>
           {text}
         </p>
-        <FollowLeaderButtons follow={follow} accent={accent} noStart={noStart} />
+        <FollowLeaderButtons follow={follow} accent={accent} noStart={noStart} noStop={compact} />
       </div>
       {hint && (
         <p className="bw-label-xs normal-case text-white/60">
