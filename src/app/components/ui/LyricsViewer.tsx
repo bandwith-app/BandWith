@@ -83,21 +83,24 @@ const lyricWords = (text: string): string => {
  * word it starts on; that word and its chord make one box (never
  * overlapping the next chord), the rest of the words wrap like text.
  */
-const ChordedText: React.FC<{ text: string; hideChords?: boolean }> = ({ text, hideChords }) => {
+const ChordedText: React.FC<{ text: string; hideChords?: boolean; chordBase?: number }> = ({ text, hideChords, chordBase = 0 }) => {
   const segments = React.useMemo(() => splitChords(text), [text]);
   const { semitones, flats } = useTranspose();
   if (!segments || hideChords) return <Inline text={hideChords ? lyricWords(text) : text} />;
+  // Chord-level follow (chordSync.ts): each chord box is "line:chord" (data-line on the line, data-chord here).
+  let nth = chordBase;
   return (
     <>
       {segments.map((seg, k) => {
         if (!seg.chord) return <Inline key={k} text={seg.text} />;
+        const index = nth++;
         const [, head, tail] = seg.text.match(/^(\S*)([\s\S]*)$/) || ['', '', seg.text];
         const chord = transposeChord(seg.chord, semitones, flats);
         return (
           <React.Fragment key={k}>
             {/* Text first in the DOM: the box's baseline is the lyric's, the chord shows above it. */}
             {/* An inline-block's baseline is its last line: the word stays on the line, the chord sits above it. */}
-            <span className="inline-block align-baseline">
+            <span className="inline-block align-baseline" data-chord={index}>
               <span className="bw-chord block text-[0.62em] font-bold leading-[1.3] pr-[0.35em] whitespace-nowrap"><ChordToken token={chord} /></span>
               <span className="bw-chord-word block whitespace-pre">{head ? <Inline text={head} /> : '\u00a0'}</span>
             </span>
@@ -142,11 +145,13 @@ const LyricsLine: React.FC<{ line: string; hideChords?: boolean; mine?: VoicePar
       </p>
     );
   }
+  // The line's chords are counted across its parts (data-chord is the index in the whole line).
+  const bases = runs.reduce<number[]>((acc, r, k) => (acc.push(k ? acc[k - 1] + (splitChords(runs[k - 1].text)?.filter((x) => x.chord).length ?? 0) : 0), acc), []);
   return (
     <p data-line={at} className="font-medium break-words">
       {runs.map((r, k) => (
         <span key={k} className={voiceClass(r.voice)} data-voice={r.voice === 'lead' ? undefined : r.voice} data-voice-dim={dim(r.voice)}>
-          <ChordedText text={r.text} hideChords={hideChords} />
+          <ChordedText text={r.text} hideChords={hideChords} chordBase={bases[k]} />
         </span>
       ))}
     </p>

@@ -43,6 +43,9 @@ import { barForCell, barForLine, barForSection, followContext, followFrame, lead
 import type { SongChart } from '@/lib/ireal';
 import type { StageClickControls } from './StageClick';
 import { useFlag } from '@/lib/appFlags';
+import { ANTICIPATION_BEATS, buildChordSync, chordFrame, sameChordFrame, type Anticipation, type ChordFrame } from '@/lib/chordSync';
+import { useTranspose } from '@/app/components/ui/Transpose';
+import { transposeChord } from '@/lib/transpose';
 import '@/styles/follow.css';
 
 /** useStageLive().playhead */
@@ -102,17 +105,54 @@ export function useFollowTempoPreference(): [boolean, (on: boolean) => void] {
   return [on, set];
 }
 
+// ── Chord anticipation (live v2, per device) ───────────────────────────────
+
+export const CHORD_ANTICIPATION_KEY = 'bw-chord-anticipation';
+const antListeners = new Set<() => void>();
+const readAnticipation = (): Anticipation => {
+  try {
+    const v = localStorage.getItem(CHORD_ANTICIPATION_KEY);
+    return v === 'off' || v === 'one' ? v : 'half';
+  } catch {
+    return 'half';
+  }
+};
+
+/** How early the next chord lights on this device: off / half a beat (default) / one beat. */
+export function useChordAnticipation(): [Anticipation, (v: Anticipation) => void] {
+  const v = useSyncExternalStore(
+    (cb) => {
+      antListeners.add(cb);
+      return () => antListeners.delete(cb);
+    },
+    readAnticipation,
+    () => 'half' as Anticipation,
+  );
+  const set = useCallback((next: Anticipation) => {
+    try {
+      if (next === 'half') localStorage.removeItem(CHORD_ANTICIPATION_KEY);
+      else localStorage.setItem(CHORD_ANTICIPATION_KEY, next);
+    } catch {
+      /* per-device preference */
+    }
+    antListeners.forEach((l) => l());
+  }, []);
+  return [v, set];
+}
+
 // ── The position, as a store ───────────────────────────────────────────────
 
 interface FrameStore {
-  get: () => FollowFrame | null;
+  get: () => FollowChordsFrame | null;
   subscribe: (cb: () => void) => () => void;
 }
 
 /** How often the position is worked out: enough for a bar or a line, light on the battery. */
 const TICK_MS = 40;
+/** With chord-level sync (live v2): a chord change shows within 20 ms of its beat. */
+const CHORD_TICK_MS = 20;
 
-const sameFrame = (a: FollowFrame | null, b: FollowFrame | null) =>
+const sameFrame = (a: FollowChordsFrame | null, b: FollowChordsFrame | null) =>
   a === b ||
   (!!a &&
     !!b &&
@@ -122,7 +162,12 @@ const sameFrame = (a: FollowFrame | null, b: FollowFrame | null) =>
     a.line === b.line &&
     a.label === b.label &&
     a.bar === b.bar &&
-    JSON.stringify(a.status) === JSON.stringify(b.status));
+    JSON.stringify(a.status) === JSON.stringify(b.status) &&
+    sameChordFrame(a.chords?.chart, b.chords?.chart) &&
+    sameChordFrame(a.chords?.lyric, b.chords?.lyric));
+
+/** Live v2: the frame with the chord to play now and the next one (chordSync.ts). */
+export type FollowChordsFrame = FollowFrame & { chords?: { chart: ChordFrame; lyric: ChordFrame } };
 
 const secondsOf = (d: string | number | null | undefined) => {
   if (typeof d === 'number') return d > 0 ? d : null;
@@ -154,6 +199,8 @@ export interface FollowTempo {
   stop: () => void;
   /** Leader: a tap on the song (a bar, a line, a section heading) moves everyone there. */
   tap: (target: EventTarget | null) => boolean;
+  /** Live v2: chord-level sync is on (the chord now and the next one light, not just the bar). */
+  chords: boolean;
 }
 
 export function useFollowTempo(opts: {
@@ -161,8 +208,11 @@ export function useFollowTempo(opts: {
   song?: FollowSong | null;
   isLeader: boolean;
   click?: StageClickControls;
+  /** Live v2 (band flag live_v2): chord-level sync. */
+  chords?: boolean;
 }): FollowTempo {
-  const { playhead, song, isLeader, click } = opts;
+  const { playhead, song, isLeader, click, chords = false } = opts;
+  const [anticipation] = useChordAnticipation();
   const [on, setOn] = useFollowTempoPreference();
   // The kill switch (app_flags follow_tempo, docs/flags.md): off, there is nothing to follow, so
   // the switch, the strip, the leader's buttons and the lit bar all go. This device's own choice
@@ -186,12 +236,13 @@ export function useFollowTempo(opts: {
     [song, canFollow],
   );
   const ctx = useMemo(() => (timeline ? followContext(timeline, song?.lyrics) : null), [timeline, song?.lyrics]);
+  const chordSync = useMemo(() => (chords && ctx ? buildChordSync(ctx, song?.chart, song?.lyrics) : null), [chords, ctx, song?.chart, song?.lyrics]);
   const state = playhead?.state ?? null;
   const offset = playhead?.offset ?? 0;
   const active = available && on && !!ctx && !!state?.on && (state.songId ?? null) === (song?.id ?? null);
 
   // The store: the frame, worked out every TICK_MS while active.
-  const frameRef = useRef<FollowFrame | null>(null);
+  const frameRef = useRef<FollowChordsFrame | null>(null);
   const listeners = useRef(new Set<() => void>());
   const store = useMemo<FrameStore>(
     () => ({
@@ -204,7 +255,7 @@ export function useFollowTempo(opts: {
     [],
   );
   useEffect(() => {
-    const emit = (next: FollowFrame | null) => {
+    const emit = (next: FollowChordsFrame | null) => {
       if (sameFrame(frameRef.current, next)) return;
       frameRef.current = next;
       listeners.current.forEach((l) => l());
@@ -213,11 +264,23 @@ export function useFollowTempo(opts: {
       emit(null);
       return;
     }
-    const tick = () => emit(followFrame(ctx, playheadAt(ctx.timeline, state, nowMs(), offset), state));
+    const early = ANTICIPATION_BEATS[anticipation];
+    const tick = () => {
+      const pos = playheadAt(ctx.timeline, state, nowMs(), offset);
+      const frame: FollowChordsFrame = followFrame(ctx, pos, state);
+      if (chordSync) {
+        frame.chords = {
+          chart: chordFrame(chordSync.chart, chordSync, pos, { anticipation: early }),
+          lyric: chordFrame(chordSync.lyric, chordSync, pos, { anticipation: early }),
+        };
+      }
+      emit(frame);
+    };
     tick();
-    const id = window.setInterval(tick, TICK_MS);
+    // Chord-level sync: often enough to land on the beat (a beat at 180 BPM is 333 ms).
+    const id = window.setInterval(tick, chordSync ? CHORD_TICK_MS : TICK_MS);
     return () => window.clearInterval(id);
-  }, [active, ctx, state, offset]);
+  }, [active, ctx, state, offset, chordSync, anticipation]);
 
   // The leader's taps. A state from another phone is first put in my clock.
   const leader = isLeader && available;
@@ -283,6 +346,7 @@ export function useFollowTempo(opts: {
     goOn,
     stop,
     tap,
+    chords: !!chordSync,
   };
 }
 
@@ -461,6 +525,7 @@ export const FollowArea: React.FC<{ follow: FollowTempo; accent: string; childre
     const root = ref.current;
     if (!root) return;
     root.querySelectorAll('[data-follow-now]').forEach((el) => el.removeAttribute('data-follow-now'));
+    root.querySelectorAll('[data-follow-chord]').forEach((el) => el.removeAttribute('data-follow-chord'));
     if (!on || !frame) {
       lastTarget.current = null;
       return;
@@ -474,6 +539,31 @@ export const FollowArea: React.FC<{ follow: FollowTempo; accent: string; childre
     if (frame.chartSection != null) mark(`[data-chart-section="${frame.chartSection}"]`);
     if (frame.lyricSection != null) mark(`[data-structure-section="${frame.lyricSection}"]`);
     const line = frame.line ? mark(`[data-line="${frame.line}"]`) : null;
+    // Live v2: the chord to play now (strong) and, inside the anticipation window, the next one (soft).
+    if (frame.chords) {
+      const chord = (key: string | null | undefined, kind: 'now' | 'next', where: 'chart' | 'lyric' | 'box') => {
+        if (!key) return;
+        const p = key.split(':');
+        const sel =
+          where === 'chart'
+            ? p.length === 3 ? `[data-cell="${p[0]}:${p[1]}"] [data-chord="${p[2]}"]` : null
+            : where === 'lyric'
+              ? `[data-line="${p[0]}:${p[1]}"] [data-chord="${p[2]}"]`
+              : `[data-structure-section="${p[0]}"] [data-chord="${p[1]}"]`;
+        const el = sel ? root.querySelector(sel) : null;
+        // "now" wins when the next chord is drawn in the same place (a repeat sign).
+        if (el && !(kind === 'next' && el.getAttribute('data-follow-chord') === 'now')) el.setAttribute('data-follow-chord', kind);
+      };
+      const { chart, lyric } = frame.chords;
+      chord(chart.now?.key, 'now', 'chart');
+      chord(lyric.now?.key, 'now', 'lyric');
+      chord(lyric.now?.box, 'now', 'box');
+      if (chart.anticipate) chord(chart.next?.key, 'next', 'chart');
+      if (lyric.anticipate) {
+        chord(lyric.next?.key, 'next', 'lyric');
+        chord(lyric.next?.box, 'next', 'box');
+      }
+    }
     const structure = frame.lyricSection != null ? root.querySelector(`[data-structure-section="${frame.lyricSection}"]`) : null;
     // Keep it in view: the line when the lyrics show, else the bar, else the section.
     const target = line ?? cell ?? structure;
@@ -491,6 +581,7 @@ export const FollowArea: React.FC<{ follow: FollowTempo; accent: string; childre
     <div
       ref={ref}
       data-follow-on={on ? '' : undefined}
+      data-follow-chords={on && follow.chords ? '' : undefined}
       className={className}
       style={{ ['--bw-follow' as string]: accent }}
       onTouchMove={() => (touchedAt.current = Date.now())}
@@ -500,6 +591,36 @@ export const FollowArea: React.FC<{ follow: FollowTempo; accent: string; childre
       }}
     >
       {children}
+    </div>
+  );
+};
+
+// ── Now / Next chord (live v2) ─────────────────────────────────────────────
+
+/**
+ * For players who only want chords: the chord to play now, big, and the next
+ * one with the beats left ("G in 2"). Mounted by the new live screen (plan
+ * part D); transposed for this reader like the song.
+ */
+export const FollowChordReadout: React.FC<{ follow: FollowTempo; accent: string; className?: string }> = ({ follow, accent, className }) => {
+  const t = useT();
+  const frame = useFrame(follow);
+  const { semitones, flats } = useTranspose();
+  if (!follow.active || !follow.chords || !frame?.chords) return null;
+  // The chart when there is one, else the lyrics' chords.
+  const c = follow.ctx?.timeline.source === 'chart' && (frame.chords.chart.now || frame.chords.chart.change) ? frame.chords.chart : frame.chords.lyric;
+  const show = (chord: string) => (chord === 'N.C.' ? t('No chord') : transposeChord(chord, semitones, flats));
+  if (!c.now && !c.change) return null;
+  return (
+    <div className={cn('flex items-baseline gap-4 min-w-0', className)} data-follow-chord-readout>
+      <p className="bw-display-xl font-semibold leading-none [overflow-wrap:anywhere]" style={{ color: accent, fontSize: 'clamp(40px, 9vw, 88px)' }} aria-label={c.now ? t('Now: {chord}', { chord: show(c.now.chord) }) : undefined}>
+        {c.now ? show(c.now.chord) : '–'}
+      </p>
+      {c.change && (
+        <p className={cn('bw-label-md normal-case text-white/70', c.change.beatsLeft <= 1 && 'text-white')}>
+          {c.change.beatsLeft === 1 ? t('Next: {chord} in 1 beat', { chord: show(c.change.chord) }) : t('Next: {chord} in {n} beats', { chord: show(c.change.chord), n: c.change.beatsLeft })}
+        </p>
+      )}
     </div>
   );
 };

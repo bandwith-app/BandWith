@@ -78,14 +78,15 @@ const Bar: React.FC<{ bar: ChartBar; muted: string; line: string; cell?: string 
           const sym = chordTokenSymbol(c);
           if (sym) {
             return (
-              <span key={i} className={cn('font-semibold whitespace-nowrap flex-1 flex', muted, bar.chords.length === 1 && 'justify-center')}>
+              <span key={i} data-chord={i} className={cn('font-semibold whitespace-nowrap flex-1 flex', muted, bar.chords.length === 1 && 'justify-center')}>
                 <MusicSymbol id={sym} size={sym === 'slash' ? 0.9 : 1.1} />
               </span>
             );
           }
           const label = chordLabel(c);
           return (
-            <span key={i} className="font-semibold whitespace-nowrap" style={{ fontSize: chordFontSize(label, bar) }}>
+            // Chord-level follow (chordSync.ts): "section:bar" on the cell + the token index here.
+            <span key={i} data-chord={i} className="font-semibold whitespace-nowrap" style={{ fontSize: chordFontSize(label, bar) }}>
               {label}
             </span>
           );
