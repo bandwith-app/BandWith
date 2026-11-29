@@ -41,9 +41,12 @@ describe('song lists download only the columns they show', () => {
     expect(calls.list[0].select).toBe(SONG_LIST_COLUMNS);
   });
 
-  it('getSongs keeps every column by default (editor and reader need lyrics)', async () => {
+  it('getSongs keeps every column the editor and reader need by default (lyrics, chords), but not the tempo map', async () => {
     await getSongs('band-1');
-    expect(calls.list[0].select).toBe('*');
+    const cols = String(calls.list[0].select).split(',').map((c) => c.trim());
+    expect(cols).toEqual(expect.arrayContaining(['lyrics', 'chord_chart', 'notes', 'line_timing', 'vocal_parts', 'arrangement']));
+    expect(cols).not.toContain('*');
+    expect(cols).not.toContain('tempo_map');
   });
 });
 
