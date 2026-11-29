@@ -102,9 +102,8 @@ test('@smoke event chats: rehearsal blue, past desaturated, today as it is', asy
   const past = await bg('Summer Fest Opening');
   expect(past).not.toBe(await root('--accent-gig'));
   expect(past).not.toBe(await root('--accent-past'));
-  // Duo Laptop pose: with five chats a row lands on the fold, a known issue
-  // of the Chat list there (handled with the Duo cosmetics, plan §6d A6).
-  if (test.info().project.name !== 'duo-laptop') await app.check('Chat list, event colours');
+  // Five chats: in Duo Laptop pose the list reaches the fold (no row may lie across it).
+  await app.check('Chat list, event colours');
 
   // The chat's header has the same tile.
   await app.page.getByRole('button', { name: new RegExp(`^${SEED.rehearsalTomorrow}(,|$)`, 'i') }).first().click();
