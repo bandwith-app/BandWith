@@ -445,6 +445,11 @@
 [data-bw-posture="tabletop"] .bw-event-detail .bw-ed-sheet > div {
   padding-bottom: var(--content-bottom-clearance) !important;
 }
+/* The answer bar (an RSVP still to give) stays on the Deck's bottom edge,
+   its buttons above the floating bar that sits there. */
+[data-bw-posture="tabletop"] .bw-event-detail .bw-ed-answer-bar {
+  padding-bottom: calc(var(--content-bottom-clearance) - 24px) !important;
+}
 
 /* Chat in Laptop pose: header and messages on the Display, the composer at
    the top of the Deck (the keyboard covers the rest, like a laptop's), the
