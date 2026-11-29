@@ -240,12 +240,16 @@ test.describe('Live v2 screen', () => {
         () =>
           new Promise<string[][]>((done) => {
             const out: string[][] = [];
+            // 120 frames or 3 s, whichever comes first (a slow CI runner paints few frames): a missing
+            // NOW box or lit chord fails below instead of hanging until the test's timeout.
+            let frames = 0;
+            const until = performance.now() + 3000;
             const read = () => {
               const box = document.querySelector('[data-v2-now-next] [aria-label]')?.getAttribute('aria-label') ?? '';
               const el = document.querySelector('[data-stage-song-body] [data-follow-chord="now"]');
               const lit = (el?.querySelector('.bw-chord') ?? el)?.textContent?.trim() ?? '';
               if (box && lit) out.push([box.replace(/^[^:]*:\s*/, ''), lit]);
-              if (out.length < 120) requestAnimationFrame(read);
+              if (++frames < 120 && performance.now() < until) requestAnimationFrame(read);
               else done(out);
             };
             requestAnimationFrame(read);
