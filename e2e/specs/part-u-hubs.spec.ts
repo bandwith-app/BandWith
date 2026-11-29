@@ -32,6 +32,8 @@ test('@smoke Band members on a tablet: rail or top tabs, the list, the member be
   await openMembers(app);
 
   await expect(shell(app)).toHaveAttribute('data-bw-hub-shell', landscape ? 'rail' : 'top');
+  // The hub owns its detail column: nothing from Settings (the profile editor) shows there.
+  await expect(app.page.locator('.bw-pane-detail').filter({ visible: true })).toHaveCount(0);
   for (const name of ['Everyone', 'Band', 'Deputies', 'Admins']) await expect(tab(app, name)).toBeVisible();
   await expect(tab(app, 'Everyone')).toHaveAttribute('aria-selected', 'true');
   const invite = shell(app).getByRole('button', { name: app.t('Invite member') });
@@ -76,6 +78,9 @@ test('@smoke Band members on a tablet: rail or top tabs, the list, the member be
   } else {
     expect(d.width).toBeLessThanOrEqual(561);
     expect(d.x).toBeGreaterThan(0);
+    // Over the tab bar, full height, with the bar dimmed under the scrim (a/18 a/21).
+    expect(Math.round(d.y + d.height)).toBe(H);
+    await expect.poll(() => app.page.evaluate((y) => document.elementFromPoint(20, y)?.classList.contains('bw-hub-scrim') ?? false, H - 30)).toBe(true);
     // The dimmed hub closes it.
     await app.page.mouse.click(20, H / 2);
     await expect(detail(app)).toHaveCount(0);

@@ -33,7 +33,10 @@
 [data-bw-wide][data-bw-nav-dock="bottom"] .bw-pane-main {
   height: calc(100vh - var(--bw-nav-bottom)) !important;
 }
-[data-bw-wide][data-bw-nav-dock="bottom"][data-bw-tab-nav]:not([data-bw-stage-full]):not([data-keyboard="open"]):not(:has(.bw-stage)):not(:has(.bw-pane-detail[data-bw-composer])):not(:has(.bw-chat-detail)) body:has(.bw-hub-shell[data-bw-hub-shell="top"]) .bw-pane-detail {
+/* The slide-over is the exception: full height, over the bar. Same selector
+   as above plus body:has() and a doubled class, so it outweighs it (that
+   rule's selector is 0,13,0; this one 0,13,1). */
+[data-bw-wide][data-bw-nav-dock="bottom"][data-bw-tab-nav]:not([data-bw-stage-full]):not([data-keyboard="open"]):not(:has(.bw-stage)):not(:has(.bw-pane-detail[data-bw-composer])):not(:has(.bw-chat-detail)) body:has(.bw-hub-shell[data-bw-hub-shell="top"]) .bw-pane-detail.bw-pane-detail {
   bottom: 0 !important;
 }
 /* Landscape: the list column's content and every full-window layer start
@@ -227,6 +230,12 @@ html[data-keyboard="open"][data-bw-nav-dock="left"] .bw-nav-bar {
   right: 0 !important;
   width: auto !important;
   max-width: none !important;
+}
+/* The hub owns its detail column. Settings' profile editor, opened beside
+   "Who you are" on two panes (also when the iPad turns with a hub open),
+   waits under the hub and comes back with Settings. */
+[data-bw-wide] body:has(.bw-hub-shell) .bw-identity-detail {
+  display: none !important;
 }
 [data-bw-wide][data-bw-two-pane] body:has(.bw-hub-shell)::after,
 [data-bw-wide] body:has(.bw-hub-shell) .bw-pane-placeholder {

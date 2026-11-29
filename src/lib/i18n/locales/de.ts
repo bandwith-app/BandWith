@@ -5051,6 +5051,13 @@ const dict: Dictionary = {
   "Up next": "Als Nächstes",
   "a chord": "ein Akkord",
   "the track": "der Track",
+  // Part U · U1.5 (b) Repertoire in the hub shell
+  "Title · artist": "Titel · Interpret",
+  "Filter": "Filter",
+  "Filter by status": "Nach Status filtern",
+  "Songs · A–Z": "Songs · A–Z",
+  "Tap a song to play it, open its lyrics or edit it.": "Tippe auf einen Song, um ihn abzuspielen, den Text zu öffnen oder ihn zu bearbeiten.",
+  "Pick a setlist to edit it here.": "Wähle eine Setlist, um sie hier zu bearbeiten.",
   "Undo: back to {title}": "Rückgängig: zurück zu {title}",
 };
 
