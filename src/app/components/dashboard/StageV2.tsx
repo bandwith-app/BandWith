@@ -338,14 +338,15 @@ const StateButton: React.FC<{
     case 'play':
       return (
         <button type="button" data-state="play" onClick={press(onPlay)} aria-label={t('Play: count in the band, then the song starts')} className={cn(base, 'text-black')} style={{ backgroundColor: accent }}>
-          <Play className="w-6 h-6 shrink-0" />
+          {/* Under 300 px (the closed Duo on its side) the words get the room; the name stays in aria-label. */}
+          <Play className="w-6 h-6 shrink-0 @max-[300px]:hidden" />
           {words(t('Play', { context: 'live' }), playHint)}
         </button>
       );
     case 'stop':
       return (
         <button type="button" data-state="stop" onClick={press(onStop)} aria-label={state.counting ? t('Stop the count-in') : t('Stop the song for everyone')} className={cn(base, 'bg-white text-black')}>
-          <Square className="w-5 h-5 shrink-0" />
+          <Square className="w-5 h-5 shrink-0 @max-[300px]:hidden" />
           {words(t('Stop'), state.counting ? t('Count-in') : hint)}
         </button>
       );
@@ -407,7 +408,9 @@ const BackNow: React.FC<{ until: number; onFollow: () => void; accent: string }>
       className="min-h-16 min-w-0 rounded-[28px] flex items-center justify-center gap-3 px-3 border-2 text-white"
       style={{ borderColor: `${accent}99` }}
     >
-      <PeekRing until={until} accent={accent} size={36} />
+      <span className="shrink-0 flex @max-[300px]:hidden">
+        <PeekRing until={until} accent={accent} size={36} />
+      </span>
       <span className="flex flex-col min-w-0 text-left">
         <span className="bw-button-sm truncate" style={{ ...MONO, color: accent }}>
           {t('Back now')}
