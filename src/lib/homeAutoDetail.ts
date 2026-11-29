@@ -18,11 +18,32 @@ export interface HomeAutoDetailInput {
   /** There is an upcoming gig to show. */
   hasNext: boolean;
   /**
-   * A layer opened from Home covers it (the notifications inbox): the gig
+   * A layer opened from Home covers it (see homeCovered): the gig
    * waits until it closes. Opened behind the inbox, the gig's Back became the
    * newest one and the Duo rail's Back closed it instead of the inbox.
    */
   covered?: boolean;
+}
+
+/** The layers opened from Home that cover it (see `covered`). */
+export interface HomeLayers {
+  notifications: boolean;
+  bandSwitcher: boolean;
+  createBand: boolean;
+  createEvent: boolean;
+  personalGig: boolean;
+  proposeRehearsal: boolean;
+  newChat: boolean;
+}
+
+/**
+ * Any layer opened from Home holds the gig back. Under load the events can
+ * arrive after the user opened the band switcher and Create band: the gig
+ * opened behind them, and its Back (newer, on the trailing pane) took the Duo
+ * rail from Create band's Close.
+ */
+export function homeCovered(layers: HomeLayers): boolean {
+  return Object.values(layers).some(Boolean);
 }
 
 export function homeAutoDetail(done: boolean, input: HomeAutoDetailInput): { done: boolean; open: boolean } {
