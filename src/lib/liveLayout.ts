@@ -48,6 +48,12 @@ export function liveLayout({ width, height, posture, detected }: LiveLayoutInput
   return 'strip';
 }
 
-/** Columns for the lyrics in this layout and width. */
-export const lyricColumns = (layout: LiveLayout, width: number): 1 | 2 =>
-  (layout === 'topDeck' || layout === 'rail') && width >= TWO_COLUMNS_MIN_WIDTH ? 2 : 1;
+/** Rail: the music column (beside the rail) reads in two columns from this width. */
+export const RAIL_TWO_COLUMNS_MIN = 720;
+
+/**
+ * Columns for the lyrics. Top deck: by the screen (one at 834, two from 1000).
+ * Rail: by the music column beside it (the Duo's one page stays at one).
+ */
+export const lyricColumns = (layout: LiveLayout, width: number, musicWidth: number = width): 1 | 2 =>
+  layout === 'topDeck' ? (width >= TWO_COLUMNS_MIN_WIDTH ? 2 : 1) : layout === 'rail' ? (musicWidth >= RAIL_TWO_COLUMNS_MIN ? 2 : 1) : 1;

@@ -10,17 +10,48 @@ import { openEvent, SEED } from '../support/flows';
  */
 
 const DB = 'bw-demo-db-v6';
+const bars = (...c: string[]) => c.map((x) => ({ chords: [x] }));
 const CHART = {
   v: 1,
   source: 'ireal',
   title: 'Superstition',
   time: '4/4',
   sections: [
-    { label: 'Verse', bars: [{ chords: ['C'] }, { chords: ['F'] }, { chords: ['G'] }, { chords: ['C'] }] },
-    { label: 'Chorus', bars: [{ chords: ['F'] }, { chords: ['G'] }, { chords: ['F'] }, { chords: ['C'] }] },
+    { label: 'Verse 1', bars: bars('C', 'F', 'G', 'C') },
+    { label: 'Chorus', bars: bars('F', 'G', 'F', 'C') },
+    { label: 'Verse 2', bars: bars('C', 'F', 'G', 'C') },
+    { label: 'Chorus', bars: bars('F', 'G', 'F', 'C') },
+    { label: 'Bridge', bars: bars('Am', 'F', 'C', 'G') },
+    { label: 'Chorus', bars: bars('F', 'G', 'F', 'C') },
   ],
 };
-const LYRICS = '# Verse\n[C]Walking down to Canal [F]Street\n[G]The train is running [C]late\n# Chorus\n[F]Hold on [G]tight\n[F]Hold on, the [C]night';
+// Long enough to show how the song flows down the screen (one column, or two from 1000 px).
+const LYRICS = [
+  '# Verse 1',
+  '[C]Walking down to Canal [F]Street',
+  '[G]The train is running [C]late',
+  '[C]Lights across the [F]river',
+  '[G]Somebody holds the [C]gate',
+  '# Chorus',
+  '[F]Hold on [G]tight',
+  '[F]Hold on, the [C]night',
+  '[F]Nobody leaves [G]early',
+  '[F]Turn it up and let it [C]ride',
+  '# Verse 2',
+  '[C]Taxi horns and summer [F]heat',
+  '[G]Night is almost [C]gone',
+  '[C]Singing on the [F]train',
+  '[G]Calling someone [C]home',
+  '# Chorus',
+  '[F]Hold on [G]tight',
+  '[F]Hold on, the [C]night',
+  '# Bridge',
+  '[Am]Every corner [F]feels like mine',
+  '[C]Hold the beat, hold the [G]line',
+  '# Chorus',
+  '[F]Hold on [G]tight',
+  '[F]Hold on, the [C]night',
+].join('\n');
 
 async function openV2(app: App) {
   const { page } = app;
@@ -32,6 +63,9 @@ async function openV2(app: App) {
       const db = JSON.parse(localStorage.getItem(k) || '{}');
       const s = db.songs.find((x: { title: string }) => x.title === 'Superstition');
       Object.assign(s, { bpm: 120, time_signature: '4/4', chord_chart: chart, lyrics, line_timing: null, backing_track: false });
+      // Demo references default to the New York area (the seed is shared with every spec: only here).
+      const gig = db.events.find((x: { title: string }) => x.title === 'Rooftop Session');
+      if (gig) Object.assign(gig, { venue_name: 'Brooklyn Bowl', venue_address: '61 Wythe Ave', venue_city: 'Brooklyn, NY' });
       localStorage.setItem(k, JSON.stringify(db));
       localStorage.setItem('bw-song-view', 'chords');
       localStorage.setItem('bw-live-v2', 'on');
@@ -47,12 +81,14 @@ async function openV2(app: App) {
 test.describe('Live v2 screen', () => {
   test.use({ autoOpen: false });
 
-  test('@smoke opens on the song: strip on top, labelled transport at the bottom, Options in one sheet', async ({ app }, info) => {
+  test('@smoke opens on the song: strip, rail or top deck by layout, labelled transport at the bottom, Options in one sheet', async ({ app }, info) => {
     await openV2(app);
     const { page } = app;
-    const strip = page.locator('[data-v2-strip]');
+    // liveLayout() on the live screen's own box: B's rail when it is landscape and >= 1000 px,
+    // the top deck on a portrait tablet-sized box, else A's strip. Exactly one of them.
+    const heads = ['[data-v2-rail]', '[data-v2-top-deck]', '[data-v2-strip]'];
+    await expect.poll(async () => (await Promise.all(heads.map((h) => page.locator(h).count()))).reduce((a, b) => a + b, 0)).toBe(1);
     const transport = page.locator('[data-v2-transport]');
-    await expect(strip).toBeVisible();
     await expect(transport).toBeVisible();
     await expect(transport.getByRole('button', { name: app.t('Previous song') })).toBeVisible();
     // The demo user leads tonight's gig: Play, counted in.
@@ -69,7 +105,7 @@ test.describe('Live v2 screen', () => {
     if (process.env.V2_SHOTS) await page.screenshot({ path: `${process.env.V2_SHOTS}/${info.project.name}-song.png` });
     await app.check('live v2, song');
 
-    await strip.getByRole('button', { name: app.t('Options') }).click();
+    await page.getByRole('button', { name: app.t('Options'), exact: true }).first().click();
     const sheet = page.getByRole('dialog', { name: app.t('Options') });
     await expect(sheet).toBeVisible();
     await expect(sheet.getByRole('button', { name: app.t('Exit live') })).toBeVisible();
@@ -80,9 +116,30 @@ test.describe('Live v2 screen', () => {
     // Play: the count-in, then the section bar lights the verse.
     await transport.getByRole('button', { name: app.t('Play: count in the band, then the song starts') }).click();
     await expect(transport.getByRole('button', { name: app.t('Stop the song for everyone') })).toBeVisible({ timeout: 15_000 });
-    await expect(page.locator('[data-section-bar] [data-now]')).toHaveCount(1, { timeout: 15_000 });
-    if (process.env.V2_SHOTS) await page.screenshot({ path: `${process.env.V2_SHOTS}/${info.project.name}-playing.png` });
+    await expect(page.locator('[data-section-bar] [data-now], [data-v2-section-map] [data-now]').first()).toBeVisible({ timeout: 15_000 });
+    if (process.env.V2_SHOTS) {
+      // After GO has faded (within a beat): the song as the band reads it.
+      await page.waitForTimeout(1500);
+      await page.screenshot({ path: `${process.env.V2_SHOTS}/${info.project.name}-playing.png` });
+    }
     await transport.getByRole('button', { name: app.t('Stop the song for everyone') }).click();
     await expect(transport.getByRole('button', { name: app.t('Play: count in the band, then the song starts') })).toBeVisible();
+
+    // iPad landscape in full screen: the whole width, B's side rail.
+    if (info.project.name === 'ipad-landscape') {
+      await page.getByRole('button', { name: app.t('Options'), exact: true }).first().click();
+      await page.getByRole('dialog', { name: app.t('Options') }).getByRole('switch', { name: new RegExp('^' + app.t('Full screen')) }).click();
+      await page.getByRole('dialog', { name: app.t('Options') }).getByRole('button', { name: app.t('Close') }).click();
+      await expect(page.locator('[data-v2-rail]')).toBeVisible();
+      // From 1000 px wide the song reads in two columns.
+      await expect(page.locator('[data-bw-stage]')).toHaveAttribute('data-lyric-cols', '2');
+      await expect(page.locator('[data-stage-song-body] .columns-2')).toHaveCount(1);
+      await transport.getByRole('button', { name: app.t('Play: count in the band, then the song starts') }).click();
+      await expect(transport.getByRole('button', { name: app.t('Stop the song for everyone') })).toBeVisible({ timeout: 15_000 });
+      await expect(page.locator('[data-v2-rail] [data-v2-now-next]')).toBeVisible({ timeout: 15_000 });
+      // The count-in is over and GO has faded.
+      if (process.env.V2_SHOTS) await page.waitForTimeout(3000);
+      if (process.env.V2_SHOTS) await page.screenshot({ path: `${process.env.V2_SHOTS}/${info.project.name}-full.png` });
+    }
   });
 });

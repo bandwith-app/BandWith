@@ -17,7 +17,7 @@ import { availableViews, type SongContent, type SongView } from '@/lib/songForma
 import type { TransportState } from '@/lib/liveTransport';
 import { songViewLabel } from '@/app/components/ui/SongViews';
 import { peekSecondsLeft } from '@/lib/followPeek';
-import { useChordAnticipation, useFollowFrame, type FollowTempo } from './StageFollow';
+import { FollowLeaderButtons, useChordAnticipation, useFollowFrame, type FollowTempo } from './StageFollow';
 import { usePersonalScope } from '@/app/components/songs/PersonalLayer';
 
 const MONO: React.CSSProperties = { fontFamily: 'var(--font-mono)' };
@@ -119,13 +119,14 @@ export const StageV2Strip: React.FC<{
               )}
               <span className={cn('font-semibold uppercase truncate text-white text-[20px] leading-tight', line.struck && 'line-through text-white/50')}>{line.title}</span>
             </span>
+            {/* Under the title, so the title keeps the whole width. */}
+            {!peeking && (
+              <span data-v2-strip-next className="flex items-center gap-1 min-w-0 bw-label-xs text-white/60" style={MONO}>
+                <span className="truncate">{line.next ? `${t('Next')} · ${line.next.title}` : t('Last song')}</span>
+                <ChevronDown className="w-4 h-4 shrink-0" aria-hidden />
+              </span>
+            )}
           </span>
-          {!peeking && (
-            <span className="hidden min-[360px]:flex items-center gap-1 shrink min-w-0 max-w-[40%] bw-label-xs text-white/60" style={MONO}>
-              <span className="truncate">{line.next ? `${t('Next')} ${line.next.title}` : t('Last song')}</span>
-              <ChevronDown className="w-4 h-4 shrink-0" aria-hidden />
-            </span>
-          )}
         </button>
         {peeking && onStay ? (
           <button
@@ -225,11 +226,12 @@ export const StageV2Transport: React.FC<{
   onOptions?: () => void;
   accent: string;
   className?: string;
-}> = ({ state, canPrev, canNext, onPrev, onNext, onPlay, onStop, onFollow, onStayOwn, playHint, hint, onOptions, accent, className }) => {
+  style?: React.CSSProperties;
+}> = ({ state, canPrev, canNext, onPrev, onNext, onPlay, onStop, onFollow, onStayOwn, playHint, hint, onOptions, accent, className, style }) => {
   const t = useT();
   const side = 'min-h-16 rounded-[28px] bg-white/10 text-white flex items-center justify-center gap-2 bw-button-sm disabled:opacity-40';
   return (
-    <div data-v2-transport className={cn('grid gap-2 shrink-0 items-stretch', onOptions ? 'grid-cols-[1fr_minmax(0,2fr)_1fr_auto]' : 'grid-cols-[1fr_minmax(0,2fr)_1fr]', className)}>
+    <div data-v2-transport style={style} className={cn('grid gap-2 shrink-0 items-stretch', onOptions ? 'grid-cols-[1fr_minmax(0,2fr)_1fr_auto]' : 'grid-cols-[1fr_minmax(0,2fr)_1fr]', className)}>
       <button
         type="button"
         disabled={!canPrev}
@@ -398,6 +400,8 @@ export interface OptionsSheetProps {
   notes?: React.ReactNode;
   /** The stage manager's "Play audio here" while this device isn't playing. */
   regia?: React.ReactNode;
+  /** The leader's Hold / Tap tempo while the song runs. */
+  leaderTools?: React.ReactNode;
   song: SongContent;
   view: V2View;
   onView: (v: V2View) => void;
@@ -552,6 +556,7 @@ export const StageV2Options: React.FC<OptionsSheetProps> = (p) => {
             </span>
           </div>
         )}
+        {p.leaderTools}
         {p.notes && (
           <div data-v2-options-notes className="py-2 border-b border-white/10">
             {p.notes}
@@ -593,6 +598,19 @@ export const CloseWhenPicking: React.FC<{ onPick: () => void }> = ({ onPick }) =
     was.current = picking;
   }, [picking, onPick]);
   return null;
+};
+
+/** Options, leader, while the song runs: Hold this section and Tap tempo (off the song itself). */
+export const V2LeaderTools: React.FC<{ follow: FollowTempo; accent: string }> = ({ follow, accent }) => {
+  const t = useT();
+  const frame = useFollowFrame(follow);
+  if (!follow.leader || !follow.active || !frame || frame.status.kind === 'end') return null;
+  return (
+    <div data-v2-leader-tools className="flex flex-wrap items-center justify-between gap-3 py-2 border-b border-white/10">
+      <span className="bw-body">{t('While the song plays')}</span>
+      <FollowLeaderButtons follow={follow} accent={accent} noStart noStop big />
+    </div>
+  );
 };
 
 // ── Big chords (a view of its own, per device) ──────────────────────────────

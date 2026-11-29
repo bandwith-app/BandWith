@@ -169,6 +169,8 @@ describe('live v2: tap tempo (the leader)', () => {
     const sent: PlayheadState[] = [];
     render(<Leader initial={playing(2_500)} onSet={(s) => sent.push(s)} />);
     openSong();
+    // Live v2: off the song, in Options.
+    fireEvent.click(screen.getByRole('button', { name: 'Options' }));
     const button = () => screen.getAllByRole('button').find((b) => b.hasAttribute('data-tap-tempo'))!;
     expect(button()).toHaveTextContent('Tap tempo');
     fireEvent.click(button());

@@ -29,7 +29,15 @@ afterEach(() => {
   cleanup();
   __resetCountInStyles();
 });
+const size = (w: number, h: number) => {
+  Object.defineProperty(window, 'innerWidth', { configurable: true, value: w });
+  Object.defineProperty(window, 'innerHeight', { configurable: true, value: h });
+};
+const jsdomSize = { w: window.innerWidth, h: window.innerHeight };
+afterEach(() => size(jsdomSize.w, jsdomSize.h));
 beforeEach(() => {
+  // A phone unless a test says otherwise (liveLayout() reads the window).
+  size(390, 844);
   localStorage.clear();
   document.documentElement.removeAttribute(STAGE_FULL_ATTR);
   localStorage.setItem('bw-song-view', 'chords');
@@ -161,6 +169,15 @@ describe('Live v2 UI on a phone (plan part D, direction A)', () => {
     expect(onClose).toHaveBeenCalled();
   });
 
+  it('Options › Full screen keeps the live screen (no old Song only layer)', () => {
+    stage(live().controls);
+    fireEvent.click(screen.getByRole('button', { name: 'Options' }));
+    fireEvent.click(within(screen.getByRole('dialog', { name: 'Options' })).getByRole('switch', { name: /^Full screen/ }));
+    expect(document.documentElement.hasAttribute(STAGE_FULL_ATTR)).toBe(true);
+    expect(document.querySelector('[data-v2-strip]')).not.toBeNull();
+    expect(document.querySelector('[data-v2-transport]')).not.toBeNull();
+  });
+
   it('the band flag arriving after Stage opened still brings the song up (not when a view was picked)', () => {
     const off = live({ v2: false }).controls;
     const view = stage(off);
@@ -202,9 +219,14 @@ describe('Live v2 UI on a phone (plan part D, direction A)', () => {
     // This device plays the audio: its player stays on screen.
     const running = live({ isLeader: true, canReorder: true }, { ...playing(2_500), from: 'leader-phone' });
     render(<StageMode title="Gig" dateLabel="Fri" steps={[]} songs={songs} bandId="band-1" live={running.controls} regia={regia(true)} onClose={onClose} />);
-    const strip = document.querySelector('[data-follow-strip]') as HTMLElement;
-    expect(within(strip).getByRole('button', { name: 'Hold' })).toBeTruthy();
-    expect(within(strip).queryByRole('button', { name: 'Stop' })).toBeNull();
+    // Nothing over the song while it just plays (the design): Hold and Tap tempo are in Options.
+    expect(document.querySelector('[data-follow-strip]')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Hold' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Options' }));
+    const tools = within(document.querySelector('[data-v2-leader-tools]') as HTMLElement);
+    expect(tools.getByRole('button', { name: 'Hold' })).toBeTruthy();
+    expect(tools.getByRole('button', { name: 'Tap tempo' })).toBeTruthy();
+    expect(tools.queryByRole('button', { name: 'Stop' })).toBeNull();
   });
 
   it('off (live_v2 false): the old Stage mode, unchanged', () => {
@@ -212,5 +234,114 @@ describe('Live v2 UI on a phone (plan part D, direction A)', () => {
     expect(document.querySelector('[data-v2-strip]')).toBeNull();
     expect(document.querySelector('[data-v2-transport]')).toBeNull();
     expect(screen.getByText('Stage mode · Fri 27 Nov')).toBeTruthy();
+  });
+});
+
+describe('Live v2 UI on wide screens (B\'s rail, the portrait top deck)', () => {
+  const cued: StageSong[] = [songs[0], { ...songs[1], key: 'Eb', setlistStartCue: { who: { userId: 'u-marcus' }, how: 'drum_fill', bars: 1 } }];
+  const crew = [
+    { userId: 'u-me', name: 'Dana', instrument: 'Keys' },
+    { userId: 'u-marcus', name: 'Marcus', instrument: 'Drums' },
+  ];
+  const wide = (l: StageLiveControls, list = cued, me = 'u-me') =>
+    render(<StageMode title="Gig" dateLabel="Fri" venue="Harbor Lights" city="Hoboken, NJ" steps={[]} songs={list} bandId="band-1" live={l} crew={crew} currentUserId={me} onClose={onClose} />);
+
+  it('iPad landscape: the side rail with the setlist and the cue under the next song; the transport has Options', () => {
+    size(1194, 834);
+    const { controls } = live({}, playing(2_500));
+    wide(controls);
+    expect(document.querySelector('[data-v2-strip]')).toBeNull();
+    const rail = within(document.querySelector('[data-v2-rail]') as HTMLElement);
+    expect(rail.getByText('Setlist · 2 songs')).toBeTruthy();
+    expect(rail.getByText('Harbor Lights · Hoboken, NJ')).toBeTruthy();
+    expect(rail.getByRole('button', { name: /Canal Street/ })).toHaveAttribute('aria-current', 'true');
+    expect(rail.getByText('Marcus starts: drum fill · 1 bar')).toBeTruthy();
+    fireEvent.click(rail.getByRole('button', { name: /Valerie/ }));
+    expect(controls.select).toHaveBeenCalledWith(1);
+    expect(document.querySelector('[data-v2-title-row]')).not.toBeNull();
+    expect(within(transport()).getByRole('button', { name: 'Options' })).toBeTruthy();
+    expect(document.querySelector('[data-stage-song-body] .columns-2')).not.toBeNull();
+  });
+
+  it('iPad portrait: the top deck (dots, title, section map, the cue line); lyrics in one column at 834', () => {
+    size(834, 1194);
+    wide(live({ isLeader: true, canReorder: true }).controls);
+    const deck = within(document.querySelector('[data-v2-top-deck]') as HTMLElement);
+    expect(deck.getByRole('button', { name: '01 Canal Street' })).toHaveAttribute('aria-current', 'true');
+    expect(deck.getByText('Leading')).toBeTruthy();
+    expect(deck.getByText('Next song 02 Valerie · Marcus starts: drum fill · 1 bar')).toBeTruthy();
+    expect(document.querySelector('[data-v2-rail]')).toBeNull();
+    expect(document.querySelector('[data-stage-song-body] .columns-2')).toBeNull();
+    expect(within(transport()).getByRole('button', { name: 'Options' })).toBeTruthy();
+  });
+
+  it('the cue is mine: a lime "You start" card in the top deck', () => {
+    size(1024, 1366);
+    wide(live().controls, cued, 'u-marcus');
+    const cue = document.querySelector('[data-v2-cue]') as HTMLElement;
+    expect(cue).toHaveAttribute('data-cue-mine');
+    expect(cue).toHaveTextContent('You start: drum fill · 1 bar');
+    expect(document.querySelector('[data-stage-song-body] .columns-2')).not.toBeNull();
+  });
+
+  it('the live screen\'s own box decides, not the window: in the detail pane beside a hub (790 × 834) it is the top deck', () => {
+    size(1194, 834);
+    const real = HTMLElement.prototype.getBoundingClientRect;
+    HTMLElement.prototype.getBoundingClientRect = function (this: HTMLElement) {
+      return this.hasAttribute('data-bw-stage') ? ({ width: 790, height: 834, top: 0, left: 0, right: 790, bottom: 834, x: 0, y: 0, toJSON() {} } as DOMRect) : real.call(this);
+    };
+    try {
+      wide(live().controls);
+      expect(document.querySelector('[data-v2-top-deck]')).not.toBeNull();
+      expect(document.querySelector('[data-v2-rail]')).toBeNull();
+      // The deck says where we are: no second Up next card under it.
+      expect(document.querySelector('[data-up-next]')).toBeNull();
+    } finally {
+      HTMLElement.prototype.getBoundingClientRect = real;
+    }
+  });
+
+  // Bar 2 of the chart is F, but the lyrics shown hold [C] over the whole verse.
+  const nowBox = () => (document.querySelector('[data-v2-now-next] [aria-label^="Now:"]') as HTMLElement | null)?.getAttribute('aria-label');
+  const lit = (kind: 'now' | 'next') => {
+    const el = document.querySelector(`[data-stage-song-body] [data-follow-chord="${kind}"]`);
+    // A lyric chord is the chord over its word: read the chord, not the word.
+    return (el?.querySelector('.bw-chord') ?? el)?.textContent?.trim();
+  };
+
+  it('NOW is the chord lit in the lyrics on screen (same tick, same position)', async () => {
+    size(1194, 834);
+    wide(live({}, playing(2_500)).controls);
+    await waitFor(() => expect(lit('now')).toBeTruthy());
+    expect(lit('now')).toBe('C');
+    expect(nowBox()).toBe(`Now: ${lit('now')}`);
+  });
+
+  it('NOW is the bar lit in the chart when the chart is what shows', async () => {
+    localStorage.setItem('bw-song-view', 'structure');
+    size(834, 1194);
+    wide(live({}, playing(2_500)).controls);
+    await waitFor(() => expect(lit('now')).toBeTruthy());
+    expect(lit('now')).toBe('F');
+    expect(nowBox()).toBe(`Now: ${lit('now')}`);
+  });
+
+  it('keys keep their case and accidentals (E♭, not EB), in the rail, the title row and Up next', () => {
+    size(1194, 834);
+    const flat: StageSong[] = [{ ...songs[0], key: 'Ebm' }, { ...cued[1], key: 'Ab' }];
+    wide(live().controls, flat);
+    const rail = document.querySelector('[data-v2-rail]') as HTMLElement;
+    expect(within(rail).getByText('A♭')).not.toHaveClass('uppercase');
+    const facts = within(document.querySelector('[data-v2-title-row]') as HTMLElement).getByText(/E♭m/);
+    expect(facts.className).toMatch(/normal-case/);
+    expect(document.body.textContent).not.toMatch(/Eb|Ab/);
+  });
+
+  it('a phone keeps the strip', () => {
+    size(390, 844);
+    wide(live().controls);
+    expect(document.querySelector('[data-v2-strip]')).not.toBeNull();
+    expect(document.querySelector('[data-v2-top-deck]')).toBeNull();
+    expect(within(transport()).queryByRole('button', { name: 'Options' })).toBeNull();
   });
 });

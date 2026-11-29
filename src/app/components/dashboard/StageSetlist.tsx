@@ -7,7 +7,7 @@ import React from 'react';
 import { cn } from '@/app/components/ui/utils';
 import { useT } from '@/lib/i18n';
 import { cueLength, isMyCue, resolveStartCue, setlistLine, type CueHow, type StartCue } from '@/lib/setlistAware';
-import { keyLabel } from '@/lib/ireal';
+import { keyText } from '@/lib/ireal';
 import { useFollowFrame, type FollowTempo } from './StageFollow';
 
 type T = ReturnType<typeof useT>;
@@ -83,14 +83,26 @@ export const StageUpNext: React.FC<{
   const next = line?.next ? songs[line.next.index] : null;
   if (!next) return null;
   const cue = cueWords(resolveStartCue(next.startCue, next.setlistStartCue), me, crew, t);
-  const facts = [keyLabel(next.key) ? t('Key {key}', { key: keyLabel(next.key)! }) : null, next.bpm ? t('{bpm} BPM', { bpm: next.bpm }) : null].filter(Boolean);
+  const facts = [keyText(next.key) ? t('Key {key}', { key: keyText(next.key)! }) : null, next.bpm ? t('{bpm} BPM', { bpm: next.bpm }) : null].filter(Boolean);
+  // One compact row (the strip already names the next song): its key, BPM and how it starts.
+  // When the cue is mine it is the lime card, hard to miss on a dark stage.
+  const text = [facts.join(' · '), cue?.text].filter(Boolean).join(' · ');
+  if (!text) return null;
   return (
-    <div data-up-next role="status" className={cn('rounded-2xl border border-white/20 bg-black px-4 py-3', className)}>
-      <p className="bw-label-xs text-white/60">{t('Up next')}</p>
-      <p className="text-xl font-semibold text-white truncate">{next.title}</p>
-      {facts.length > 0 && <p className="bw-label-xs text-white/70">{facts.join(' · ')}</p>}
+    <div
+      data-up-next
+      role="status"
+      aria-label={t('Up next: {title}', { title: next.title })}
+      className={cn('rounded-[16px] px-4 py-2', cue?.mine ? 'text-black' : 'border border-white/15', className)}
+      style={cue?.mine ? { backgroundColor: accent } : undefined}
+    >
+      <p className={cn('bw-label-xs', cue?.mine ? 'text-black/70' : 'text-white/60')}>
+        {t('Up next')}
+        {/* Keys keep their case: "Key E♭m", not "KEY EBM". */}
+        {facts.length > 0 && <span className="normal-case"> · {facts.join(' · ')}</span>}
+      </p>
       {cue && (
-        <p data-cue-mine={cue.mine || undefined} className={cn('mt-1 text-base', cue.mine ? 'font-semibold' : 'text-white/80')} style={cue.mine ? { color: accent } : undefined}>
+        <p data-cue-mine={cue.mine || undefined} className={cn('text-base', cue.mine ? 'font-semibold' : 'text-white/85')}>
           {cue.text}
         </p>
       )}
