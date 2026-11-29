@@ -10,11 +10,11 @@ import { readableText } from '../support/event';
  */
 
 const GIGS = [
-  { title: SEED.gigToday, client: 'Aurora Events', price: ['€1,800', '€1.8k', '1,800'] },
-  { title: SEED.corporateGig, client: 'Northwind', price: ['€4,500', '€4.5k', '4,500'] },
+  { title: SEED.gigToday, client: 'Aurora Events', price: ['$1,800', '$1.8k', '1,800'] },
+  { title: SEED.corporateGig, client: 'Northwind', price: ['$4,500', '$4.5k', '4,500'] },
 ];
-// Seed: Leo €300, everyone else €250 (5 musicians, payouts €1,300).
-const OTHERS_FEES = ['€250', '€1,300', '€1.3k'];
+// Seed: Leo $300, everyone else $250 (5 musicians, payouts $1,300).
+const OTHERS_FEES = ['$250', '$1,300', '$1.3k'];
 
 /** The text (and accessible names) must not contain any of `words`, now or a moment later. */
 async function expectNever(app: App, words: string[], where: string, ms = 1500) {
@@ -91,7 +91,7 @@ test.describe('member: band gigs are read-only and private', () => {
   test('own fee is shown on the gig', async ({ app }) => {
     await openEvent(app, SEED.gigToday);
     await expect(eventDetail(app).getByText(app.t('YOUR FEE'), { exact: false }).first()).toBeVisible();
-    await expect.poll(async () => (await readableText(app)).includes('€300')).toBe(true);
+    await expect.poll(async () => (await readableText(app)).includes('$300')).toBe(true);
   });
 });
 
@@ -105,7 +105,7 @@ test.describe('admin hands the band over: same device, now a member', () => {
     await expect(eventDetail(app).getByText(/Aurora Events/i).first()).toBeVisible();
     await app.setRole('member', { keepOfflineCache: true });
     await openEvent(app, SEED.gigToday);
-    await expectNever(app, ['Aurora Events', '€1,800', ...OTHERS_FEES], "former admin's gig as member", 4000);
+    await expectNever(app, ['Aurora Events', '$1,800', ...OTHERS_FEES], "former admin's gig as member", 4000);
   });
 
   test('@smoke on a slow device too: the cached client never reaches the member', async ({ app }) => {
@@ -113,9 +113,9 @@ test.describe('admin hands the band over: same device, now a member', () => {
     await expect(eventDetail(app).getByText(/Aurora Events/i).first()).toBeVisible();
     await slowOfflineCache(app);
     await app.setRole('member', { keepOfflineCache: true });
-    await expectNever(app, ['Aurora Events', '€1,800', ...OTHERS_FEES], 'former admin, now member: Home', 3500);
+    await expectNever(app, ['Aurora Events', '$1,800', ...OTHERS_FEES], 'former admin, now member: Home', 3500);
     await openEvent(app, SEED.gigToday);
-    await expectNever(app, ['Aurora Events', '€1,800', ...OTHERS_FEES], "former admin's gig as member (slow cache)", 4000);
+    await expectNever(app, ['Aurora Events', '$1,800', ...OTHERS_FEES], "former admin's gig as member (slow cache)", 4000);
   });
 });
 

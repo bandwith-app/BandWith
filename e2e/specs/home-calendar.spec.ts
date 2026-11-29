@@ -125,7 +125,7 @@ test.describe('Calendar', () => {
   test('search finds an event by venue', async ({ app }) => {
     await app.page.getByRole('button', { name: app.t('Search events') }).first().click();
     const field = app.page.getByPlaceholder(app.t('Search title, venue, city, client…'));
-    await field.fill('Blue Note');
+    await field.fill('Blue Lantern');
     await expect(agendaCard(app, SEED.tentativeGig)).toBeVisible();
     await expect(app.page.getByRole('button', { name: new RegExp(SEED.gigToday, 'i') })).toHaveCount(0);
     await app.check('calendar search');

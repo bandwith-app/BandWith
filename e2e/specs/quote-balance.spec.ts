@@ -5,9 +5,9 @@ import { openEvent, eventDetail, SEED, checkWholeScreen, sheetTitled } from '../
  * The final balance (saldo) of an accepted quote (migration 168).
  *
  * Seed: "Client A — Wedding" is the gig of the accepted quote Q-2026-0014
- * (total €3,904 with VAT); the gig records a €960 deposit as received, and
- * its fee is €3,200. The band has bank details and a Stripe payment link.
- * So the balance is €2,944, with a warning that the gig fee differs.
+ * (total $3,600: band and sound, no VAT); the gig records a $960 deposit as
+ * received, and its fee is $3,200. The band has US bank details and a Stripe
+ * payment link. So the balance is $2,640, with a warning that the gig fee differs.
  */
 
 const QUOTE_ID = '10000386-0000-4000-8000-000000000902';
@@ -30,8 +30,8 @@ test.describe('Final balance as admin', () => {
     await openBalance(app);
     const sheet = balanceSheet(app);
     await expect(sheet.getByText(app.t('Balance due')).first()).toBeVisible();
-    await expect(sheet.getByText('2,944').first()).toBeVisible();
-    // The gig fee (€3,200) is not the accepted total (€3,904): said, with a way to use it.
+    await expect(sheet.getByText('2,640').first()).toBeVisible();
+    // The gig fee ($3,200) is not the accepted total ($3,600): said, with a way to use it.
     await expect(sheet.getByRole('button', { name: app.t('Use the gig fee') })).toBeVisible();
     await checkWholeScreen(app, 'balance sheet');
   });
@@ -45,12 +45,12 @@ test.describe('Final balance as admin', () => {
 
     const l = await link(app);
     const b = l.balance as { amount: number; currency: string; bank: { value: string }[]; stripeUrl: string; reference: string };
-    expect(b.amount).toBe(2944);
-    expect(b.currency).toBe('EUR');
-    expect(b.bank.map((r) => r.value)).toContain('IT60X0542811101000000123456');
+    expect(b.amount).toBe(2640);
+    expect(b.currency).toBe('USD');
+    expect(b.bank.map((r) => r.value)).toEqual(expect.arrayContaining(['000123456789', '110000000']));
     expect(b.stripeUrl).toMatch(/^https:\/\/buy\.stripe\.com\//);
-    // The client's language (Italian, as the quote): the bank reference too.
-    expect(b.reference).toBe('Q-2026-0014 · Saldo');
+    // The client's language (English, as the quote): the bank reference too.
+    expect(b.reference).toBe('Q-2026-0014 · Balance');
     expect(l.balance_sent_at).toBeTruthy();
     const db = await app.readDb();
     expect(db.quote_activity.some((a) => a.quote_id === QUOTE_ID && a.kind === 'balance_requested' && a.channel === 'email')).toBe(true);
@@ -87,7 +87,7 @@ test.describe('Final balance as admin', () => {
     });
     await openBalance(app);
     const sheet = balanceSheet(app);
-    await expect(sheet.getByText('3,904').first()).toBeVisible();
+    await expect(sheet.getByText('3,600').first()).toBeVisible();
     await sheet.getByRole('button', { name: app.t('Mark deposit received') }).click();
 
     // Its own sheet: the amount and how it arrived (168 deposit tweaks).
@@ -97,7 +97,7 @@ test.describe('Final balance as admin', () => {
     await checkWholeScreen(app, 'deposit received sheet');
     await deposit.getByRole('button', { name: app.t('Mark deposit received') }).click();
 
-    await expect(sheet.getByText('2,944').first()).toBeVisible();
+    await expect(sheet.getByText('2,640').first()).toBeVisible();
     const e = await gig(app);
     expect(e.deposit_paid).toBe(true);
     expect(e.payment_status).toBe('partial');
@@ -142,8 +142,9 @@ test.describe('The client page with a balance', () => {
     const main = app.page.locator('main');
     await expect(main.getByRole('heading', { name: 'Balance due' })).toBeVisible();
     // Grouped by four to read it out; Copy gives the plain value.
-    await expect(main.getByText('IT60 X054 2811 1010 0000 0123 456')).toBeVisible();
-    await expect(main.getByRole('button', { name: 'Copy IBAN' })).toBeVisible();
+    await expect(main.getByText('000123456789')).toBeVisible();
+    await expect(main.getByRole('button', { name: 'Copy Account number' })).toBeVisible();
+    await expect(main.getByText('110000000')).toBeVisible();
     const pay = main.getByRole('link', { name: /Pay .* by card/ });
     await expect(pay).toHaveAttribute('href', /^https:\/\/buy\.stripe\.com\//);
     await expect(pay).toHaveAttribute('rel', /noopener/);
@@ -175,17 +176,17 @@ test.describe('The client page and the deposit (168)', () => {
   test('before accepting: the deposit is named, how to pay it is not shown yet', async ({ app }) => {
     await app.page.goto('/quote.html?t=demo');
     const main = app.page.locator('main');
-    await expect(main.getByTestId('accept-deposit')).toContainText('€1,720.20');
+    await expect(main.getByTestId('accept-deposit')).toContainText('$1,410');
     await expect(main.getByTestId('deposit-pay')).toHaveCount(0);
-    await expect(main.getByText('IT60 X054 2811 1010 0000 0123 456')).toHaveCount(0);
+    await expect(main.getByText('000123456789')).toHaveCount(0);
   });
 
   test('once accepted: how to pay the deposit, with Copy and the band\'s card link @smoke', async ({ app }) => {
     await app.page.goto('/quote.html?t=demo&state=accepted');
     const pay = app.page.locator('main').getByTestId('deposit-pay');
     await expect(pay.getByRole('heading', { name: 'Deposit to pay' })).toBeVisible();
-    await expect(pay.getByText('IT60 X054 2811 1010 0000 0123 456')).toBeVisible();
-    await expect(pay.getByRole('button', { name: 'Copy IBAN' })).toBeVisible();
+    await expect(pay.getByText('000123456789')).toBeVisible();
+    await expect(pay.getByRole('button', { name: 'Copy Account number' })).toBeVisible();
     await expect(pay.getByText('Q-2026-0013 · Deposit')).toBeVisible();
     const card = pay.getByRole('link', { name: /Pay .* by card/ });
     await expect(card).toHaveAttribute('href', /^https:\/\/buy\.stripe\.com\//);
@@ -197,9 +198,9 @@ test.describe('The client page and the deposit (168)', () => {
     await app.page.goto('/quote.html?t=demo&state=deposit_paid&l=it');
     const main = app.page.locator('main');
     await expect(main.getByRole('heading', { name: 'Acconto ricevuto. Grazie!' })).toBeVisible();
-    // 183: the amount the band recorded (1,500 on a 1,720.20 deposit), not the one asked.
-    await expect(main.getByTestId('deposit-paid')).toContainText(/1\.?500\s?€/);
-    await expect(main.getByTestId('deposit-paid')).not.toContainText('1720');
+    // 183: the amount the band recorded (1,200 on a 1,410 deposit), not the one asked.
+    await expect(main.getByTestId('deposit-paid')).toContainText(/1\.?200/);
+    await expect(main.getByTestId('deposit-paid')).not.toContainText(/1\.?410/);
     await expect(main.getByTestId('deposit-pay')).toHaveCount(0);
   });
 });

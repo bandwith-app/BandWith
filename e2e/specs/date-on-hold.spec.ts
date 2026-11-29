@@ -5,11 +5,11 @@ import { readableText } from '../support/event';
 /**
  * Date on hold (178): a gig that is still a quote. Members see only a hold
  * card on Home (day, time, place) and answer "I'm free" / "I can't". The
- * admin sees the answers on the quote. Seed: Jazz Club Night, Blue Note,
+ * admin sees the answers on the quote. Seed: Jazz Club Night, Blue Lantern,
  * 22:00–01:00, client fee 1400.
  */
 
-const SECRETS = [SEED.tentativeGig, '1,400', '1.400', '€1400', 'Availability check'];
+const SECRETS = [SEED.tentativeGig, '1,400', '1.400', '$1400', 'Availability check'];
 
 /**
  * The hold card: on Home, or (Duo Laptop pose, Home under the desk) in the
@@ -41,7 +41,7 @@ test.describe('member: a possible gig is only a hold card', () => {
     await expect(card).toBeVisible();
     await expect(card.getByText(app.t('Possible gig – keep the date free'))).toBeVisible();
     await expect(card.getByText(/22:00–01:00/)).toBeVisible();
-    await expect(card.getByText(/Blue Note, Milano/)).toBeVisible();
+    await expect(card.getByText(/Blue Lantern, New York/)).toBeVisible();
     const text = (await card.innerText()).toLowerCase();
     for (const s of SECRETS) expect(text, `hold card shows ${s}`).not.toContain(s.toLowerCase());
     await app.check('Home with a hold card');
@@ -74,7 +74,7 @@ test.describe('member: a possible gig is only a hold card', () => {
     await card.scrollIntoViewIfNeeded();
     await expect(card).toBeVisible();
     await expect(card.getByText(/22:00–01:00/)).toBeVisible();
-    await expect(card.getByText(/Blue Note, Milano/)).toBeVisible();
+    await expect(card.getByText(/Blue Lantern, New York/)).toBeVisible();
     const text = (await card.innerText()).toLowerCase();
     for (const s of SECRETS) expect(text, `calendar hold shows ${s}`).not.toContain(s.toLowerCase());
     await app.check('Calendar with a hold');
@@ -92,7 +92,7 @@ test.describe('member: a possible gig is only a hold card', () => {
     }, ev.id);
     const sheet = app.page.getByRole('dialog').filter({ has: app.page.getByTestId('date-hold-card') });
     await expect(sheet).toBeVisible();
-    await expect(sheet.getByText(/Blue Note, Milano/)).toBeVisible();
+    await expect(sheet.getByText(/Blue Lantern, New York/)).toBeVisible();
     await app.check('hold sheet from a notice');
     await sheet.getByRole('button', { name: app.t("I can't") }).click();
     await expect.poll(() => myAnswer(app)).toBe('busy');
