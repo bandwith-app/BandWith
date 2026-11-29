@@ -2,19 +2,57 @@
    `data-bw-wide` is set by src/lib/deviceRegions.ts on windows 744 px and up
    with no Duo system column, so none of these rules reach the iPhone Duo.
    Two panes (landscape, or portrait from 960 px): a 320–420 px list column
-   and the detail beside it. The nav is a floating labelled pill over both. */
+   and the detail beside it. The nav is docked to the window's edge (below). */
+
+/* ── Docked nav (Part U · U1.5, designs a/03 a/04 a/17 a/21) ────────────────
+   An 84 px rail down the left edge in landscape (`data-bw-nav-dock="left"`),
+   an 88 px tab bar across the bottom in portrait (`"bottom"`). The content is
+   laid out beside / above it, so it never covers a row. `--bw-nav-left` and
+   `--bw-nav-bottom` are the room it takes while it shows (0 while Stage, a
+   composer or the keyboard puts it away); `--bw-nav-clear` is the room a
+   pane leaves at its bottom edge. */
+:root {
+  --bw-nav-left: 0px;
+  --bw-nav-bottom: 0px;
+  --bw-nav-clear: calc(var(--safe-bottom, 0px) + 16px);
+}
+[data-bw-wide][data-bw-nav-dock="left"][data-bw-tab-nav]:not([data-bw-stage-full]):not(:has(.bw-stage)) {
+  --bw-nav-left: 84px;
+}
+[data-bw-wide][data-bw-nav-dock="bottom"][data-bw-tab-nav]:not([data-bw-stage-full]):not([data-keyboard="open"]):not(:has(.bw-stage)):not(:has(.bw-pane-detail[data-bw-composer])) {
+  --bw-nav-bottom: calc(70px + max(18px, var(--safe-bottom, 0px)));
+  --bw-nav-clear: calc(var(--bw-nav-bottom) + 16px);
+}
+/* Landscape: the list column's content and every full-window layer start
+   after the rail (their background still runs under it). */
+[data-bw-wide][data-bw-nav-dock="left"] .bw-pane-main {
+  padding-left: calc(var(--bw-nav-left) + 16px) !important;
+}
+[data-bw-wide][data-bw-nav-dock="left"] .fixed.inset-0:not(.bw-pane-detail):not(.bw-pane-hub):not(.z-\[9999\]) {
+  padding-left: var(--bw-nav-left) !important;
+}
+[data-bw-wide][data-bw-nav-dock="left"] .bw-pane-hub {
+  padding-left: var(--bw-nav-left) !important;
+}
+[data-bw-wide][data-bw-nav-dock="left"]:not([data-bw-two-pane]) .bw-pane-detail {
+  padding-left: var(--bw-nav-left) !important;
+}
+/* The keyboard comes up under a portrait tab bar; a landscape rail stays. */
+html[data-keyboard="open"][data-bw-nav-dock="left"] .bw-nav-bar {
+  display: flex !important;
+}
 
 /* The nav floats over the detail panes too (iPad frames; Settings screens
    are z-100/101), but stays under a modal sheet's scrim. */
-[data-bw-wide][data-bw-two-pane] .bw-nav-bar {
+[data-bw-wide] .bw-nav-bar {
   z-index: 103 !important;
 }
-[data-bw-wide][data-bw-two-pane] body:has(:is(.bw-sheet[role="dialog"], .bw-sheet-card):not(.bw-nav-popover)) .bw-nav-bar {
+[data-bw-wide] body:has(:is(.bw-sheet[role="dialog"], .bw-sheet-card):not(.bw-nav-popover)) .bw-nav-bar {
   z-index: 80 !important;
 }
 /* A centred confirmation (Settings → Delete account?) is modal too. It sits
    inside its z-70 screen, so the nav steps below that screen while it shows. */
-[data-bw-wide][data-bw-two-pane] body:has(.bw-pane-dialog) .bw-nav-bar {
+[data-bw-wide] body:has(.bw-pane-dialog) .bw-nav-bar {
   z-index: 60 !important;
 }
 /* The song reader (lyrics, chords) opens in the detail pane beside its list:
@@ -22,42 +60,41 @@
 [data-bw-wide][data-bw-two-pane] .bw-fold-reader {
   z-index: 102 !important;
 }
-/* Stage mode (in the detail pane) is modal: the nav, centred across both
-   panes, would show cut in half at its edge, so it steps away until Exit. */
+/* Stage mode (in the detail pane) is modal: the nav steps away until Exit. */
 [data-bw-wide][data-bw-two-pane] body:has(.bw-stage) .bw-nav-bar {
   display: none !important;
 }
 /* A composer in the detail pane (Contracts → Create contract) is modal like
-   the full-screen composers, which hide the nav: the nav steps away, so the
-   form scrolls in the pane's full height and its primary action sits at the
-   pane's bottom edge instead of floating above where the nav was. */
-[data-bw-wide][data-bw-two-pane] body:has(.bw-pane-detail[data-bw-composer]) .bw-nav-bar {
+   the full-screen composers, which hide the nav: a portrait tab bar steps
+   away, so the form scrolls in the pane's full height and its primary action
+   sits at the pane's bottom edge. The landscape rail is beside it and stays. */
+[data-bw-wide][data-bw-two-pane]:not([data-bw-nav-dock="left"]) body:has(.bw-pane-detail[data-bw-composer]) .bw-nav-bar {
   display: none !important;
 }
 [data-bw-wide][data-bw-two-pane][data-bw-tab-nav] .bw-pane-detail[data-bw-composer] {
   padding-bottom: 0 !important;
 }
-/* Detail content ends above the nav (bar 64 px + 24 px from the bottom). */
-[data-bw-wide][data-bw-two-pane][data-bw-tab-nav] .bw-pane-detail {
-  padding-bottom: calc(var(--safe-bottom, 0px) + 104px) !important;
+/* Detail content ends above the docked tab bar (portrait). */
+[data-bw-wide][data-bw-tab-nav] .bw-pane-detail {
+  padding-bottom: var(--bw-nav-clear) !important;
 }
 /* Hub pages (Repertoire, Gear, Contracts…) fill the window and scroll on
-   their own: a spacer at the end lets the last row scroll clear of the nav. */
+   their own: a spacer at the end lets the last row scroll clear of the bar. */
 [data-bw-wide][data-bw-tab-nav] .bw-pane-hub.overflow-y-auto::after {
   content: '';
   display: block;
   flex-shrink: 0;
-  height: calc(var(--safe-bottom, 0px) + 72px);
+  height: var(--bw-nav-clear);
 }
 /* A sticky bottom action (Members → Invite member) stays at the pane's bottom
-   edge, under the floating nav: its own padding lifts the button above it. */
-[data-bw-wide][data-bw-two-pane][data-bw-tab-nav] .bw-sticky-cta {
-  padding-bottom: calc(var(--safe-bottom, 0px) + 104px) !important;
+   edge: its own padding lifts the button above the docked tab bar. */
+[data-bw-wide][data-bw-tab-nav] .bw-sticky-cta {
+  padding-bottom: var(--bw-nav-clear) !important;
 }
 
-/* The empty detail pane's caption sits above the nav. */
+/* The empty detail pane's caption sits above the tab bar. */
 [data-bw-wide] .bw-pane-placeholder {
-  padding-bottom: calc(var(--safe-bottom, 0px) + 120px) !important;
+  padding-bottom: calc(var(--bw-nav-clear) + 16px) !important;
 }
 
 /* Sheets become centred cards (BwSheet, plus custom sheets marked
@@ -76,13 +113,22 @@
   border-radius: 32px !important;
   box-shadow: 0 24px 64px rgba(0, 0, 0, 0.22);
 }
-/* The create menu: a popover just above the nav's create button. */
+/* The create menu: a popover just above the tab bar's create button
+   (portrait), or beside the rail (landscape). */
 [data-bw-wide] .bw-sheet.bw-nav-popover[role="dialog"] {
   top: auto !important;
-  bottom: calc(var(--safe-bottom, 0px) + 24px + 64px + 20px) !important;
+  bottom: calc(var(--bw-nav-bottom) + 16px) !important;
   margin: 0 auto !important;
   width: min(420px, calc(100vw - 48px)) !important;
-  max-height: calc(100vh - var(--safe-bottom, 0px) - 140px) !important;
+  max-height: calc(100vh - var(--bw-nav-bottom) - var(--safe-top, 0px) - 40px) !important;
+}
+[data-bw-wide][data-bw-nav-dock="left"] .bw-sheet.bw-nav-popover[role="dialog"] {
+  top: calc(var(--safe-top, 0px) + 24px) !important;
+  bottom: auto !important;
+  left: calc(var(--bw-nav-left) + 16px) !important;
+  right: auto !important;
+  margin: 0 !important;
+  max-height: calc(100vh - var(--safe-top, 0px) - var(--safe-bottom, 0px) - 48px) !important;
 }
 /* A card is not dragged from its top edge: no grabber. */
 [data-bw-wide] .bw-sheet-card .bw-grabber {
@@ -99,8 +145,8 @@
   right: 0 !important;
   width: auto !important;
   max-width: none !important;
-  padding-left: max(0px, calc((100% - 760px) / 2)) !important;
-  padding-right: max(0px, calc((100% - 760px) / 2)) !important;
+  padding-left: calc(var(--bw-nav-left) + max(0px, calc((100% - var(--bw-nav-left) - 760px) / 2))) !important;
+  padding-right: max(0px, calc((100% - var(--bw-nav-left) - 760px) / 2)) !important;
 }
 
 /* Some hubs (Identity, the band switcher, expanded home cards) are rendered

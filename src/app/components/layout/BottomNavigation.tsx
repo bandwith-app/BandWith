@@ -27,6 +27,8 @@ import { FitText } from '@/app/components/bw/FitText';
 
 /** Tab labels on the phone: 10 px, down to 8 px for long names ("Einstellungen"). */
 const NAV_LABEL_SIZES = [10, 9, 8] as const;
+/** Tab names in the iPad rail's 68 px tiles: 9 px, down to 7 px ("Einstellungen"). */
+const RAIL_LABEL_SIZES = [9, 8, 7] as const;
 
 interface BottomNavigationProps {
   activeTab: TabName;
@@ -101,18 +103,49 @@ const NavTab: React.FC<{
   isScrollingDown: boolean;
   badgeCount?: number;
   labelled?: boolean;
-}> = ({ tabKey, label, icon: Icon, isActive, onClick, isScrollingDown, badgeCount, labelled = false }) => {
+  /** Tablet landscape: a tile in the docked rail (icon over its name). */
+  railTile?: boolean;
+}> = ({ tabKey, label, icon: Icon, isActive, onClick, isScrollingDown, badgeCount, labelled = false, railTile = false }) => {
   const t = useT();
   // Figma "Bottom Nav": the active tab is full opacity, the others dimmed.
   void isScrollingDown;
   const badge =
     badgeCount !== undefined && badgeCount > 0 ? (
-      <span className="absolute -top-1.5 -right-2.5 min-w-[16px] h-4 px-1 rounded-full bg-destructive-solid text-white text-[9px] font-bold flex items-center justify-center leading-none pointer-events-none ring-2 ring-background">
+      <span className={cn('absolute min-w-[16px]', labelled && !railTile ? '-top-2 -right-1.5' : '-top-1.5 -right-2.5', 'h-4 px-1 rounded-full bg-destructive-solid text-white text-[9px] font-bold flex items-center justify-center leading-none pointer-events-none ring-2 ring-background')}>
         {badgeText(badgeCount)}
       </span>
     ) : null;
+  if (railTile) {
+    // iPad landscape rail (design a/17): a 68 × 62 tile, icon over its name;
+    // the active one is the inverse (white on dark, black on light).
+    return (
+      <button
+        data-tab-key={tabKey}
+        onClick={onClick}
+        aria-current={isActive ? 'page' : undefined}
+        aria-label={unreadName(t, label, badgeCount)}
+        className={cn(
+          'relative z-10 outline-none focus-visible:ring-2 focus-visible:ring-ring shrink-0 w-[68px] h-[62px] rounded-[18px] flex flex-col items-center justify-center gap-[5px] cursor-pointer transition-colors duration-150',
+          isActive ? 'bg-foreground text-background' : 'text-foreground hover:bg-foreground/[0.06]',
+        )}
+      >
+        <FitText
+          aria-hidden="true"
+          data-nav-label=""
+          text={label}
+          sizes={RAIL_LABEL_SIZES}
+          maxLines={1}
+          className="block max-w-full font-mono uppercase leading-none tracking-normal whitespace-nowrap"
+        />{' '}
+        <span className="relative order-first w-6 h-6 flex items-center justify-center">
+          <Icon color="currentColor" size={22} strokeWidth={isActive ? 2.2 : 2} />
+          {badge}
+        </span>
+      </button>
+    );
+  }
   if (labelled) {
-    // iPad "nav": icon + label pills; the active one is solid.
+    // iPad portrait tab bar (design a/04): icon + label pills; the active one is solid.
     return (
       <button
         data-tab-key={tabKey}
@@ -120,7 +153,7 @@ const NavTab: React.FC<{
         aria-current={isActive ? 'page' : undefined}
         aria-label={badgeCount ? unreadName(t, label, badgeCount) : undefined}
         className={cn(
-          'relative z-10 outline-none focus-visible:ring-2 focus-visible:ring-ring shrink-0 h-12 px-[18px] rounded-full flex items-center gap-2 cursor-pointer transition-colors duration-150',
+          'relative z-10 outline-none focus-visible:ring-2 focus-visible:ring-ring shrink-0 h-[52px] px-[18px] rounded-full flex items-center gap-3 cursor-pointer transition-colors duration-150',
           'bw-label-sm tracking-[0.06em] whitespace-nowrap',
           isActive ? 'bg-foreground text-background' : 'text-foreground hover:bg-foreground/[0.06]',
         )}
@@ -274,9 +307,12 @@ export const BottomNavigation: React.FC<BottomNavigationProps> = ({
   const effectiveIsScrollingDown = (isScrollingDown || localScrollDown) && !forceOpen;
   // iPhone Duo: the side rail (Figma "Duo/Side Tab Bar" + "Duo/Side Actions")
   // replaces the bottom bar entirely.
-  const { rail, twoPane, wide } = useRailLayout();
-  // Tablet (iPad frames): a floating pill with labelled tabs.
+  const { rail, twoPane, wide, navDock } = useRailLayout();
+  // Tablet (iPad frames, Part U · U1.5): the nav is docked to the window's
+  // edge, a rail down the left in landscape (a/17), a tab bar across the
+  // bottom in portrait (a/04). The content is laid out beside it.
   const labelled = wide && !rail;
+  const dock: 'left' | 'bottom' | null = labelled ? (navDock ?? 'bottom') : null;
   const isShrunk = effectiveIsScrollingDown;
 
   // Tablet: tell the detail panes to keep their content above the bar.
@@ -339,6 +375,34 @@ export const BottomNavigation: React.FC<BottomNavigationProps> = ({
   // Phone bar (full width): uneven sides would push the + off the middle.
   // The tablet pill is as wide as its tabs and stays centred on screen.
   const unevenSides = !labelled && leftTabs.length !== rightTabs.length;
+
+  /** The create button: white (lime is kept for the screen's one primary action). */
+  const plusButton = (place: string) => (
+    <motion.button
+      type="button"
+      aria-label={isPlusMenuOpen ? t('Close create menu') : t('Create')}
+      aria-expanded={isPlusMenuOpen}
+      onClick={() => {
+        haptic.tap();
+        setIsPlusMenuOpen(!isPlusMenuOpen);
+        setForceOpen(true);
+      }}
+      className={cn(
+        'rounded-full flex items-center justify-center cursor-pointer transition-colors duration-200',
+        place,
+        // Part U (U1.4): the "+" is white; lime is kept for the screen's one primary action.
+        isPlusMenuOpen ? 'bg-surface-inverse text-surface-inverse-foreground' : 'bg-white text-black ring-1 ring-black/10',
+      )}
+      style={{ boxShadow: dock ? undefined : '0 12px 32px rgba(0,0,0,0.14)' }}
+      whileTap={{ scale: 0.94 }}
+    >
+      {isPlusMenuOpen ? (
+        <IconClose size={dock ? 24 : 28} color="currentColor" strokeWidth={2.4} />
+      ) : (
+        <IconPlus size={dock ? 24 : 28} color="currentColor" strokeWidth={2.4} />
+      )}
+    </motion.button>
+  );
 
   /* Figma "Home / Create menu – Admin / Member" rows. */
   const createOptions: {
@@ -457,7 +521,33 @@ export const BottomNavigation: React.FC<BottomNavigationProps> = ({
         {!rail && !labelled && <div aria-hidden="true" className="h-[104px]" />}
       </BwSheet>
 
-      {rail ? (
+      {dock ? (
+        <motion.div
+          data-bw-nav-docked={dock}
+          className={cn(
+            'bw-nav-bar fixed z-[80] select-none [-webkit-touch-callout:none]',
+            'bg-white dark:bg-[#1E1E1E] border-border',
+            dock === 'left'
+              ? 'top-0 bottom-0 left-0 w-[84px] border-r flex flex-col items-center gap-1.5 px-2 overflow-y-auto overflow-x-hidden [scrollbar-width:none]'
+              : 'bottom-0 left-0 right-0 border-t flex items-center justify-around gap-2 px-6 pt-[18px]',
+          )}
+          style={
+            dock === 'left'
+              ? { paddingTop: 'calc(var(--safe-top, 0px) + 40px)', paddingBottom: 'calc(var(--safe-bottom, 0px) + 20px)' }
+              : { paddingBottom: 'max(18px, var(--safe-bottom, 0px))' }
+          }
+          animate={dock === 'left' ? { x: isHidden ? -120 : 0, opacity: isHidden ? 0 : 1 } : { y: isHidden ? 200 : 0, opacity: isHidden ? 0 : 1 }}
+          transition={{ duration: 0.3, ease: 'easeInOut' }}
+        >
+          {leftTabs.map((tab) => (
+            <NavTab key={tab.key} tabKey={tab.key} label={tab.label} icon={tab.icon} isActive={tab.isActive} badgeCount={tab.badgeCount} onClick={tab.onClick} isScrollingDown={false} labelled railTile={dock === 'left'} />
+          ))}
+          {plusButton(cn('relative shrink-0 w-[52px] h-[52px]', dock === 'left' && 'my-1.5'))}
+          {rightTabs.map((tab) => (
+            <NavTab key={tab.key} tabKey={tab.key} label={tab.label} icon={tab.icon} isActive={tab.isActive} badgeCount={tab.badgeCount} onClick={tab.onClick} isScrollingDown={false} labelled railTile={dock === 'left'} />
+          ))}
+        </motion.div>
+      ) : rail ? (
         <DuoRail
           tabs={tabs.filter((tab) => tab.key !== 'Settings')}
           isPlusMenuOpen={isPlusMenuOpen}
@@ -509,30 +599,7 @@ export const BottomNavigation: React.FC<BottomNavigationProps> = ({
           </TabGroup>
 
           <div className={cn('relative z-10 h-11 flex items-center justify-center', labelled ? 'w-[76px]' : 'w-[60px]')}>
-            <motion.button
-              type="button"
-              aria-label={isPlusMenuOpen ? t('Close create menu') : t('Create')}
-              aria-expanded={isPlusMenuOpen}
-              onClick={() => {
-                haptic.tap();
-                setIsPlusMenuOpen(!isPlusMenuOpen);
-                setForceOpen(true);
-              }}
-              className={cn(
-                'rounded-full flex items-center justify-center cursor-pointer transition-colors duration-200',
-                labelled ? 'absolute -top-[20px] w-16 h-16' : 'absolute -top-[24px] w-[60px] h-[60px]',
-                // Part U (U1.4): the "+" is white; lime is kept for the screen's one primary action.
-                isPlusMenuOpen ? 'bg-surface-inverse text-surface-inverse-foreground' : 'bg-white text-black ring-1 ring-black/10',
-              )}
-              style={{ boxShadow: '0 12px 32px rgba(0,0,0,0.14)' }}
-              whileTap={{ scale: 0.94 }}
-            >
-              {isPlusMenuOpen ? (
-                <IconClose size={28} color="currentColor" strokeWidth={2.4} />
-              ) : (
-                <IconPlus size={28} color="currentColor" strokeWidth={2.4} />
-              )}
-            </motion.button>
+            {plusButton(labelled ? 'absolute -top-[20px] w-16 h-16' : 'absolute -top-[24px] w-[60px] h-[60px]')}
           </div>
 
           <TabGroup grouped={unevenSides}>

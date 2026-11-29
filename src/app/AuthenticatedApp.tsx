@@ -4699,7 +4699,9 @@ export default function AuthenticatedApp() {
         setActiveTab={(tab) => runGuarded(() => {
           // Duo open: details live in the trailing pane, so switching tab
           // clears them instead of leaving a stale detail beside a new list.
-          if (twoPane) {
+          // A tablet in portrait keeps the docked nav over a detail: a tab
+          // tap leaves it the same way.
+          if (twoPane || wideLayout) {
             setSelectedChat(null);
             setSelectedEvent(null);
             setSelectedNotification(null);
@@ -4737,9 +4739,11 @@ export default function AuthenticatedApp() {
               // the tabs themselves (only on the pane they cover when open);
               // these few register nothing with it.
               !!expandedCard || isNotificationsOpen || isDayPickerOpen || (!twoPane && (!!rsvpNotification || !!pollNotification || !!votePollId))
-            : wideLayout && twoPane
-              ? // Tablet, two panes: Settings screens open beside the hub and
-                // keep the floating nav; composers and full-screen layers hide it.
+            : wideLayout
+              ? // Tablet (docked nav, Part U · U1.5): hubs, details and Settings
+                // screens are laid out beside / above the nav and keep it, in
+                // portrait too (a/13, a/18, a/21); composers and full-screen
+                // layers hide it.
                 !!expandedCard || isBandSwitcherOpen || isDayPickerOpen || !!rsvpNotification || !!pollNotification || !!votePollId || isCreateEventOpen || showNewChat || showCreateBand || showPersonalGigModal || showProposeRehearsalModal
               : !!expandedCard || (!twoPane && (!!selectedChat || !!selectedEvent || !!selectedNotification)) || isBandSwitcherOpen || isDayPickerOpen || !!rsvpNotification || !!pollNotification || !!votePollId || showSettings || showBandMembers || showSetlistManager || showAnalytics || showInventory || showContracts || showTaskTemplates || showPricingModal || showPastEvents || showDeputyGigs || isCreateEventOpen || showEditProfile || showNewChat
         }
