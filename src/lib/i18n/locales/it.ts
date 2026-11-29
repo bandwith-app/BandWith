@@ -4502,6 +4502,7 @@ const dict: Dictionary = {
   "OK|note": "OK",
   "Open for you: {count}": "Aperte per te: {count}",
   "Open|note": "Aperta",
+  "Open|verb": "Apri",
   "Pick the section to repeat.": "Scegli la sezione da ripetere.",
   "Pick what to work on or write a few words.": "Scegli su cosa lavorare o scrivi due parole.",
   "Practised": "Provato",

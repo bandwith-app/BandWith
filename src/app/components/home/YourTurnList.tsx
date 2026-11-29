@@ -98,7 +98,7 @@ function useRow(item: TurnItem, isAdmin: boolean, h: YourTurnHandlers): RowView 
             title: t("You're owed {amount}", { amount: money(item.total, 'auto') }),
             meta: [item.title, shortDate(item.date)].filter(Boolean).join(', '),
             tone: 'muted',
-            action: t('Open'),
+            action: t('Open', { context: 'verb' }),
             onAction: () => h.onPay(item.eventId),
           };
     case 'vote':
@@ -133,7 +133,7 @@ function useRow(item: TurnItem, isAdmin: boolean, h: YourTurnHandlers): RowView 
             : t("{count} haven't answered", { count: item.pending.length }),
         meta: [item.event.title, shortDate(item.event.date)].filter(Boolean).join(' · '),
         tone: item.event.type === 'rehearsal' ? 'rehearsal' : 'gig',
-        action: t('Open'),
+        action: t('Open', { context: 'verb' }),
         onAction: () => h.onOpenEvent(item.event.id, item.event.date ?? undefined),
       };
     case 'quote':
@@ -154,7 +154,7 @@ function useRow(item: TurnItem, isAdmin: boolean, h: YourTurnHandlers): RowView 
           t('From the rehearsal of {date}', { date: shortDate(item.lastDate) }),
         ].join(' · '),
         tone: 'rehearsal',
-        action: t('Open'),
+        action: t('Open', { context: 'verb' }),
         onAction: () => h.onPractise(item.songId),
       };
   }

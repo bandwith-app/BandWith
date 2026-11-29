@@ -159,7 +159,7 @@ export const NextUpCard: React.FC<{
       <div className="flex flex-wrap gap-3 pt-1">
         <button type="button" className={cn(btn, liveFirst ? ghost : black)} onClick={onOpen}>
           <ArrowUpRight className="w-4 h-4" aria-hidden />
-          {t('Open')}
+          {t('Open', { context: 'verb' })}
         </button>
         {mapQuery && (
           <button type="button" className={cn(btn, ghost)} onClick={() => openMaps(mapQuery)}>
