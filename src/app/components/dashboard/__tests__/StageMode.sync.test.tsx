@@ -10,7 +10,7 @@ import { StageMode, type StageLiveControls, type StageSong } from '../StageMode'
 import { STAGE_FULL_ATTR } from '@/lib/stageChrome';
 import { nowMs } from '@/lib/stageClick';
 import { startPlayhead, type PlayheadState } from '@/lib/playhead';
-import { HIDE_HIGHLIGHT_KEY, SYNC_PRESS_MS } from '../StageFollow';
+import { HIDE_HIGHLIGHT_KEY, SYNC_CONFIRM_MS, SYNC_PRESS_MS } from '../StageFollow';
 
 globalThis.ResizeObserver = class {
   observe() {}
@@ -116,25 +116,51 @@ describe('live v2: Sync here (the leader)', () => {
     expect(sent).toHaveLength(0);
   });
 
-  it('a long-press on a line syncs the band there, on the nearest beat', () => {
+  it('a long-press asks first: "Sync the band here" moves everyone, on the beat nearest the confirm', () => {
     const sent: PlayheadState[] = [];
     render(<Leader initial={playing(2_620)} onSet={(s) => sent.push(s)} />);
     openSong();
     const line = document.querySelector('[data-line="1:1"]')!;
     fireEvent.pointerDown(line, { clientX: 10, clientY: 10 });
     act(() => vi.advanceTimersByTime(SYNC_PRESS_MS + 10));
-    const pressedAt = nowMs();
-    expect(sent).toHaveLength(1);
-    // "Hold on tight": the chorus' second line, bar 6 (index 5).
-    expect(sent[0]).toMatchObject({ on: true, bar: 5 });
-    // On the running beat grid (beats every 500 ms from the song's start), the one nearest the press.
-    const grid = playing(2_620 + SYNC_PRESS_MS + 10).startAt;
-    expect(((sent[0].startAt - grid) % 500 + 500) % 500).toBeCloseTo(0, 3);
-    expect(Math.abs(sent[0].startAt - pressedAt)).toBeLessThanOrEqual(250);
+    // Nothing moves yet: the line is marked and the leader confirms.
+    expect(sent).toHaveLength(0);
+    expect(line).toHaveAttribute('data-sync-pending');
+    const ask = screen.getByRole('alertdialog', { name: 'Sync the band here?' });
     // The click that ends the press does nothing more.
     fireEvent.pointerUp(line);
     fireEvent.click(line);
+    expect(sent).toHaveLength(0);
+    act(() => vi.advanceTimersByTime(700));
+    fireEvent.click(within(ask).getByRole('button', { name: 'Sync the band here' }));
+    const confirmedAt = nowMs();
     expect(sent).toHaveLength(1);
+    // "Hold on tight": the chorus' second line, bar 6 (index 5).
+    expect(sent[0]).toMatchObject({ on: true, bar: 5 });
+    // On the running beat grid (beats every 500 ms from the song's start), the one nearest the confirm.
+    const grid = playing(2_620 + SYNC_PRESS_MS + 10 + 700).startAt;
+    expect(((sent[0].startAt - grid) % 500 + 500) % 500).toBeCloseTo(0, 3);
+    expect(Math.abs(sent[0].startAt - confirmedAt)).toBeLessThanOrEqual(250);
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+    expect(line).not.toHaveAttribute('data-sync-pending');
+  });
+
+  it('Cancel (or waiting) leaves the band where it is', () => {
+    const sent: PlayheadState[] = [];
+    render(<Leader initial={playing(2_620)} onSet={(s) => sent.push(s)} />);
+    openSong();
+    const line = document.querySelector('[data-line="1:1"]')!;
+    fireEvent.pointerDown(line, { clientX: 10, clientY: 10 });
+    act(() => vi.advanceTimersByTime(SYNC_PRESS_MS + 10));
+    fireEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Cancel' }));
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+    expect(line).not.toHaveAttribute('data-sync-pending');
+    fireEvent.pointerDown(line, { clientX: 10, clientY: 10 });
+    act(() => vi.advanceTimersByTime(SYNC_PRESS_MS + 10));
+    expect(screen.getByRole('alertdialog')).toBeInTheDocument();
+    act(() => vi.advanceTimersByTime(SYNC_CONFIRM_MS + 10));
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+    expect(sent).toHaveLength(0);
   });
 
   it('moving the finger (a scroll) cancels it', () => {

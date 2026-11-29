@@ -20,7 +20,8 @@
  * strip, the lit elements and the countdown update while the song plays,
  * not the whole of Stage mode.
  */
-import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useSyncExternalStore } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { createPortal } from 'react-dom';
 import { cn } from '@/app/components/ui/utils';
 import { haptic } from '@/lib/haptics';
 import { useT } from '@/lib/i18n';
@@ -251,6 +252,10 @@ export interface FollowTempo {
   v2: boolean;
   /** Live v2, leader: "Sync here" on a long-pressed bar, line or section (on the beat). */
   syncAt: (target: EventTarget | null) => boolean;
+  /** Live v2, leader: the song position (in bars) of a long-pressed bar / line / section; null when it is none. */
+  syncPoint: (target: EventTarget | null) => number | null;
+  /** Live v2, leader: move the band to that position, on the beat nearest now ("Sync the band here", confirmed). */
+  syncTo: (at: number) => boolean;
   /** Live v2, leader: one tap on the beat; after four steady ones the band's BPM follows. Taps still needed (0: applied). */
   tapTempo: () => { left: number; bpm: number | null };
 }
@@ -394,9 +399,8 @@ export function useFollowTempo(opts: {
   };
 
   /** Live v2: the long-pressed bar / line / section → its bar position, then Sync here on the beat. */
-  const syncAt = (target: EventTarget | null) => {
-    const s = mineNow();
-    if (!v2 || !leader || !active || !ctx || !s || !(target instanceof Element)) return false;
+  const syncPoint = (target: EventTarget | null): number | null => {
+    if (!v2 || !leader || !active || !ctx || !mineNow() || !(target instanceof Element)) return null;
     const near = frameRef.current?.bar ?? 0;
     let at: number | null = null;
     const cell = target.closest('[data-cell]')?.getAttribute('data-cell');
@@ -414,10 +418,18 @@ export function useFollowTempo(opts: {
       const n = Number(lyricSec.getAttribute('data-lyric-section') ?? lyricSec.getAttribute('data-structure-section'));
       at = barForSection(ctx, { lyric: n }, near);
     }
-    if (at == null) return false;
+    return at;
+  };
+  const syncTo = (at: number) => {
+    const s = mineNow();
+    if (!v2 || !leader || !active || !ctx || !s) return false;
     haptic.medium();
     playhead?.set(syncHere(s, ctx.timeline, at, nowMs()));
     return true;
+  };
+  const syncAt = (target: EventTarget | null) => {
+    const at = syncPoint(target);
+    return at != null && syncTo(at);
   };
 
   const taps = useRef<number[]>([]);
@@ -454,6 +466,8 @@ export function useFollowTempo(opts: {
     chords: !!chordSync,
     v2,
     syncAt,
+    syncPoint,
+    syncTo,
     tapTempo,
   };
 }
@@ -695,6 +709,9 @@ const scroller = (el: Element | null): HTMLElement | null => {
 const HANDS_OFF_MS = 4000;
 /** Live v2: how long the leader holds a bar / line for "Sync here", and how far the finger may wander. */
 export const SYNC_PRESS_MS = 550;
+/** Live v2: an unanswered "Sync the band here?" goes away after this long (the band stays where it is). */
+export const SYNC_CONFIRM_MS = 8_000;
+const SYNC_TARGETS = '[data-cell],[data-line],[data-chart-section],[data-lyric-section],[data-structure-section]';
 const PRESS_SLOP_PX = 10;
 
 /**
@@ -714,6 +731,21 @@ export const FollowArea: React.FC<{ follow: FollowTempo; accent: string; childre
 
   const on = follow.active && !!frame;
   const longPress = follow.v2 && follow.leader && on;
+  // Live v2, leader: the long-pressed place waits for "Sync the band here" (an accidental press moves nobody).
+  const [pending, setPending] = useState<{ at: number; el: Element | null } | null>(null);
+  useEffect(() => {
+    if (!pending) return;
+    if (!longPress) {
+      setPending(null);
+      return;
+    }
+    pending.el?.setAttribute('data-sync-pending', '');
+    const timer = window.setTimeout(() => setPending(null), SYNC_CONFIRM_MS);
+    return () => {
+      window.clearTimeout(timer);
+      pending.el?.removeAttribute('data-sync-pending');
+    };
+  }, [pending, longPress]);
 
   // Before paint: the lime in the song changes in the same frame as the NOW box (live v2 deck / rail).
   useLayoutEffect(() => {
@@ -775,6 +807,7 @@ export const FollowArea: React.FC<{ follow: FollowTempo; accent: string; childre
   });
 
   return (
+    <>
     <div
       ref={ref}
       data-follow-on={on ? '' : undefined}
@@ -790,7 +823,11 @@ export const FollowArea: React.FC<{ follow: FollowTempo; accent: string; childre
               const target = e.target;
               const p = { timer: 0, x: e.clientX, y: e.clientY, fired: false };
               p.timer = window.setTimeout(() => {
-                p.fired = follow.syncAt(target);
+                const at = follow.syncPoint(target);
+                if (at == null) return;
+                p.fired = true;
+                haptic.tap();
+                setPending({ at, el: target instanceof Element ? target.closest(SYNC_TARGETS) : null });
               }, SYNC_PRESS_MS);
               press.current = p;
             }
@@ -819,6 +856,50 @@ export const FollowArea: React.FC<{ follow: FollowTempo; accent: string; childre
       }}
     >
       {children}
+    </div>
+    {/* Outside the song's div: its clicks never reach the long-press handlers. */}
+    {pending &&
+      typeof document !== 'undefined' &&
+      createPortal(
+        <SyncConfirm
+          accent={accent}
+          onSync={() => {
+            follow.syncTo(pending.at);
+            setPending(null);
+          }}
+          onCancel={() => setPending(null)}
+        />,
+        document.body,
+      )}
+    </>
+  );
+};
+
+/** "Sync the band here?": the leader's explicit go after a long-press (live v2). Over the transport, thumb height. */
+const SyncConfirm: React.FC<{ accent: string; onSync: () => void; onCancel: () => void }> = ({ accent, onSync, onCancel }) => {
+  const t = useT();
+  return (
+    <div
+      role="alertdialog"
+      aria-label={t('Sync the band here?')}
+      data-sync-confirm
+      className="dark fixed inset-x-0 bottom-0 z-[130] px-4 pt-3 rounded-t-[28px] bg-[#0E0E0E] border-t border-white/15 text-white"
+      style={{ paddingBottom: 'max(16px, env(safe-area-inset-bottom))' }}
+    >
+      <div className="mx-auto max-w-[640px] flex flex-col gap-3">
+        <div>
+          <p className="text-lg font-semibold">{t('Sync the band here?')}</p>
+          <p className="bw-body-sm text-white/70">{t('Everyone jumps to this point, on the nearest beat.')}</p>
+        </div>
+        <div className="flex gap-3">
+          <button type="button" onClick={onCancel} className="flex-1 min-h-14 rounded-full border border-white/25 text-base font-semibold">
+            {t('Cancel')}
+          </button>
+          <button type="button" onClick={onSync} className="flex-[2] min-h-14 rounded-full text-black text-base font-semibold" style={{ backgroundColor: accent }}>
+            {t('Sync the band here')}
+          </button>
+        </div>
+      </div>
     </div>
   );
 };
