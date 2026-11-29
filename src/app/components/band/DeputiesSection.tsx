@@ -24,11 +24,13 @@ const EMPTY = { name: '', instrument: '', phone: '', email: '', fee: '', notes: 
  * when a member can't play. A gig's lineup offers them to replace a member
  * who declined ("Find a deputy").
  */
-export const DeputiesSection: React.FC<{ bandId: string; bandName?: string; members?: CoverageMember[] }> = ({
-  bandId,
-  bandName,
-  members = [],
-}) => {
+export const DeputiesSection: React.FC<{
+  bandId: string;
+  bandName?: string;
+  members?: CoverageMember[];
+  /** Told how many deputies the band has once they load (the tablet hub's tab counts). */
+  onCount?: (count: number) => void;
+}> = ({ bandId, bandName, members = [], onCount }) => {
   const t = useT();
   const [deputies, setDeputies] = React.useState<Deputy[]>([]);
   const [loading, setLoading] = React.useState(true);
@@ -46,10 +48,11 @@ export const DeputiesSection: React.FC<{ bandId: string; bandName?: string; memb
     else if (e) setError(t('Could not load the deputies.'));
     else {
       setDeputies(data);
+      onCount?.(data.length);
       setError(null);
     }
     setLoading(false);
-  }, [bandId, t]);
+  }, [bandId, t, onCount]);
 
   React.useEffect(() => {
     setLoading(true);
