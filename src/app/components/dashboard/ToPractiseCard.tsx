@@ -1,5 +1,5 @@
 import React from 'react';
-import { Check, ChevronRight } from '@/app/components/icons';
+import { Check, EyeOff } from '@/app/components/icons';
 import { haptic } from '@/lib/haptics';
 import { useT, intlLocale } from '@/lib/i18n';
 import { parseLocalDate } from '@/lib/dates';
@@ -58,44 +58,64 @@ export const PractiseNoteRow: React.FC<{
   );
 };
 
+/** "3 notes", "1 note". */
+export const notesCount = (n: number, t: ReturnType<typeof useT>) => (n === 1 ? t('1 note') : t('{count} notes', { count: n }));
+
 /**
- * Home "To practise" (plan A3): songs with open rehearsal notes for me or the
- * band, newest rehearsal first. A song opens its page (lyrics, the notes).
+ * Home "To practise" (plan A3, compact since live v2 Q4): one line per song
+ * with open rehearsal notes for me or the band, newest rehearsal first. A
+ * song opens its page; "Hide from Home" moves its notes to the To practise
+ * page (Hidden), where Practised is ticked. "See all" (the section header)
+ * opens that page.
  */
 export const ToPractiseCard: React.FC<{
   groups: PractiseGroup[];
-  userId?: string;
   onOpenSong?: (songId: string) => void;
-  onPractised: (id: string, value: boolean) => void;
-}> = ({ groups, userId, onOpenSong, onPractised }) => {
+  onHide?: (group: PractiseGroup) => void;
+}> = ({ groups, onOpenSong, onHide }) => {
   const t = useT();
   const shown = groups.slice(0, MAX_SONGS);
   const more = groups.length - shown.length;
   return (
-    <div className="flex flex-col gap-3">
-      {shown.map((g) => (
-        <section key={g.songId} aria-label={t('To practise · {title}', { title: g.title ?? t('Song') })} className="rounded-[24px] p-4 flex flex-col gap-2 bg-card text-card-foreground min-w-0">
-          <button
-            type="button"
-            disabled={!onOpenSong}
-            onClick={() => onOpenSong?.(g.songId)}
-            className="flex items-center justify-between gap-3 min-h-11 text-left min-w-0"
-            aria-label={t('Open {title}', { title: g.title ?? t('Song') })}
-          >
-            <span className="flex flex-col min-w-0">
-              <span className="bw-h3 line-clamp-2 break-words">{g.title ?? t('Song')}</span>
-              <span className="bw-label-sm text-muted-foreground">{t('From the rehearsal of {date}', { date: shortDay(g.lastDate) })}</span>
-            </span>
-            {onOpenSong && <ChevronRight className="w-5 h-5 shrink-0 text-muted-foreground" aria-hidden />}
-          </button>
-          <ul className="flex flex-col divide-y divide-border">
-            {g.notes.map((n) => (
-              <PractiseNoteRow key={n.id} note={n} userId={userId} onPractised={onPractised} />
-            ))}
-          </ul>
-        </section>
-      ))}
-      {more > 0 && <span className="bw-body-sm text-muted-foreground">{t('More songs: {count}', { count: more })}</span>}
+    <div className="flex flex-col gap-2 rounded-[24px] px-4 py-2 bg-card text-card-foreground min-w-0">
+      <ul className="flex flex-col divide-y divide-border" aria-label={t('To practise')}>
+        {shown.map((g) => {
+          const title = g.title ?? t('Song');
+          return (
+            <li key={g.songId} className="flex items-center gap-2 min-h-14 py-1 min-w-0">
+              <button
+                type="button"
+                disabled={!onOpenSong}
+                onClick={() => onOpenSong?.(g.songId)}
+                className="flex-1 flex items-center gap-2 min-h-11 text-left min-w-0"
+                aria-label={t('Open {title}', { title })}
+              >
+                <span className="flex flex-col min-w-0 flex-1">
+                  <span className="bw-label-md min-w-0 truncate">
+                    {title}
+                    <span className="text-muted-foreground"> · {notesCount(g.notes.length, t)}</span>
+                  </span>
+                  <span className="bw-body-sm text-muted-foreground truncate">{t('From the rehearsal of {date}', { date: shortDay(g.lastDate) })}</span>
+                </span>
+              </button>
+              {onHide && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    haptic.tap();
+                    onHide(g);
+                  }}
+                  aria-label={t('Hide {title} from Home', { title })}
+                  className="flex items-center justify-center w-11 h-11 rounded-full shrink-0 text-muted-foreground hover:text-foreground"
+                >
+                  <EyeOff className="w-5 h-5" aria-hidden />
+                </button>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+      {more > 0 && <span className="bw-body-sm text-muted-foreground pb-1">{t('More songs: {count}', { count: more })}</span>}
     </div>
   );
 };

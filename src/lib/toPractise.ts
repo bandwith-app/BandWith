@@ -34,6 +34,26 @@ export function toPractise(notes: RehearsalNote[], userId: string | null | undef
   return [...groups.values()].sort((a, b) => b.lastDate.localeCompare(a.lastDate) || b.notes.length - a.notes.length);
 }
 
+/**
+ * Home and the To practise page (plan live v2 Q4): each song's notes split
+ * into the ones on my Home and the ones I hid from it (200). A note added
+ * later on a hidden song is not hidden, so the song comes back to Home with
+ * just that note; the hidden ones stay under Hidden.
+ */
+export function splitHidden(groups: PractiseGroup[], hidden: ReadonlySet<string>): { home: PractiseGroup[]; hidden: PractiseGroup[] } {
+  const home: PractiseGroup[] = [];
+  const off: PractiseGroup[] = [];
+  for (const g of groups) {
+    const shown = g.notes.filter((n) => !hidden.has(n.id));
+    const kept = g.notes.filter((n) => hidden.has(n.id));
+    // Notes are newest first: the first one is the latest rehearsal.
+    if (shown.length) home.push({ ...g, notes: shown, lastDate: shown[0].date });
+    if (kept.length) off.push({ ...g, notes: kept, lastDate: kept[0].date });
+  }
+  const order = (a: PractiseGroup, b: PractiseGroup) => b.lastDate.localeCompare(a.lastDate) || b.notes.length - a.notes.length;
+  return { home: home.sort(order), hidden: off.sort(order) };
+}
+
 /** The song page: the song's open notes, the ones for me first, newest first. */
 export function songNotes(notes: RehearsalNote[], songId: string, userId: string | null | undefined): RehearsalNote[] {
   return notes

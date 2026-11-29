@@ -12,9 +12,12 @@ export type NoteOp =
   | { kind: 'save'; note: RehearsalNote; before: string[]; refused?: true }
   | { kind: 'delete'; id: string }
   | { kind: 'practised'; id: string; userId: string; value: boolean }
-  | { kind: 'ok'; id: string; value: boolean };
+  | { kind: 'ok'; id: string; value: boolean }
+  /** Hidden from my Home "To practise" (200, plan live v2 Q4): only mine, the note doesn't change. */
+  | { kind: 'hide'; id: string; userId: string; value: boolean };
 
-const opId = (op: NoteOp) => (op.kind === 'save' ? op.note.id : op.id);
+/** A hide is mine alone: it never waits behind (or holds up) the note's own changes. */
+const opId = (op: NoteOp) => (op.kind === 'save' ? op.note.id : op.kind === 'hide' ? `hide:${op.id}` : op.id);
 
 /** Queue a change: it replaces a waiting one of the same kind; a delete drops all of that note's. */
 export function addOp(ops: NoteOp[], op: NoteOp): NoteOp[] {
@@ -35,6 +38,7 @@ export function applyOps(saved: RehearsalNote[], ops: NoteOp[], userId: string |
   for (const op of ops) {
     if (op.kind === 'save') byId.set(op.note.id, op.note);
     else if (op.kind === 'delete') byId.delete(op.id);
+    else if (op.kind === 'hide') continue;
     else {
       const n = byId.get(op.id);
       if (!n) continue;
@@ -49,6 +53,17 @@ export function applyOps(saved: RehearsalNote[], ops: NoteOp[], userId: string |
     }
   }
   return [...byId.values()];
+}
+
+/** The notes I hid from Home as this device will see them once its changes are sent. */
+export function applyHidden(saved: ReadonlySet<string>, ops: NoteOp[], userId: string | null | undefined): Set<string> {
+  const out = new Set(saved);
+  for (const op of ops) {
+    if (op.kind !== 'hide' || op.userId !== userId) continue;
+    if (op.value) out.add(op.id);
+    else out.delete(op.id);
+  }
+  return out;
 }
 
 // ------------------------------------------------------------- storage --
@@ -200,6 +215,8 @@ export interface OutboxApi {
   remove: (id: string) => Res;
   practised: (id: string, userId: string, value: boolean) => Res;
   ok: (id: string, value: boolean) => Res;
+  /** Hide from my Home (200). An api without it leaves hides waiting. */
+  hide?: (id: string, userId: string, value: boolean) => Res;
 }
 
 const send = (api: OutboxApi, op: NoteOp): Res => {
@@ -212,6 +229,8 @@ const send = (api: OutboxApi, op: NoteOp): Res => {
       return api.practised(op.id, op.userId, op.value);
     case 'ok':
       return api.ok(op.id, op.value);
+    case 'hide':
+      return api.hide!(op.id, op.userId, op.value);
   }
 };
 
@@ -329,7 +348,7 @@ export function flushOutbox(userId: string, api: OutboxApi) {
       const op = readOutbox(userId).find((o) => !held.has(opId(o)));
       if (!op) break;
       const id = opId(op);
-      if (waitingOut(userId, id)) {
+      if (waitingOut(userId, id) || (op.kind === 'hide' && !api.hide)) {
         held.add(id);
         continue;
       }

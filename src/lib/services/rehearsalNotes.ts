@@ -109,6 +109,42 @@ export async function setNoteOk(noteId: string, ok: boolean): Promise<WriteResul
   return result(await supabase.from('rehearsal_notes').update({ status: ok ? 'ok' : 'open' }).eq('id', noteId));
 }
 
+// ── Hidden from my Home (200, plan live v2 Q4) ────────────────────────────
+
+/** 200 not applied yet: the table isn't there (Postgres, or PostgREST's schema cache). */
+const isMissingHiddenTable = (error: unknown) => {
+  const e = (error && typeof error === 'object' ? error : {}) as { code?: unknown; message?: unknown };
+  const msg = String(e.message ?? '');
+  return e.code === '42P01' || e.code === 'PGRST205' || (/rehearsal_note_hidden/.test(msg) && /not find|does not exist/i.test(msg));
+};
+
+/** The notes I hid from Home (any band); `null` when they couldn't be read. RLS keeps the rows mine; the filter says so too. */
+export async function fetchMyHiddenNotes(userId: string): Promise<Set<string> | null> {
+  const { data, error } = await supabase
+    .from('rehearsal_note_hidden')
+    .select('note_id')
+    .eq('user_id', userId)
+    .order('hidden_at', { ascending: false })
+    .limit(1000);
+  if (error || !Array.isArray(data)) return null;
+  return new Set(data.map((r) => (r as { note_id?: unknown }).note_id).filter((v): v is string => typeof v === 'string'));
+}
+
+/**
+ * Hide a note from my Home, or show it there again. Idempotent (the outbox
+ * may send it twice). With 200 not applied yet it is kept on this device
+ * only (useBandNotes' copy) and counts as sent, so it never waits forever.
+ */
+export async function setNoteHidden(noteId: string, userId: string, hidden: boolean): Promise<WriteResult> {
+  const r = hidden
+    ? await supabase
+        .from('rehearsal_note_hidden')
+        .upsert({ note_id: noteId, user_id: userId }, { onConflict: 'note_id,user_id', ignoreDuplicates: true })
+    : await supabase.from('rehearsal_note_hidden').delete().eq('note_id', noteId).eq('user_id', userId);
+  if (r.error && isMissingHiddenTable(r.error)) return { error: null };
+  return result(r);
+}
+
 /** Opens a band song's page (lyrics and its notes) from To practise. */
 export async function openSongPage(songId: string, bandId: string): Promise<boolean> {
   const { data, error } = await supabase

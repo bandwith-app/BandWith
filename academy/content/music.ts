@@ -1434,7 +1434,8 @@ const music: AreaModule = {
           type: "list",
           title: "To practise, and the next rehearsal",
           items: [
-            "Home shows **To practise**: the songs with open notes for you or the band, newest rehearsal first. Tap **Practised** on a note for you; tap the song to open its page. On the Duo folded like a laptop, the songs are in the desk's **Action items**.",
+            "Home shows **To practise**: one line per song with open notes for you or the band, newest rehearsal first; tap the song to open its page. **See all** opens the **To practise** page (also from the Repertoire and the song's page), where you tap **Practised** on a note for you. On the Duo folded like a laptop, the songs are in the desk's **Action items**.",
+            "Tap the crossed-out eye on a song to **Hide from Home**. It waits on the **To practise** page under **Hidden**; **Show on Home** brings it back. Only you see this, on all your devices, and a new note on the song shows it on Home again.",
             "The song's page shows **From rehearsals** above your notes. A **Tempo** or **Key** note that names the value (for example “Tempo: 96” or “Key: Bb”) gets a button: admins **Set on the song**, members **Suggest to the band**.",
             "The next rehearsal's page shows **FROM LAST TIME**: open notes from earlier rehearsals on its songs. Admins tap **OK** when the band has it. In Live mode a badge on each song opens its notes from last time.",
             "When an admin creates a rehearsal, **From open rehearsal notes** offers the songs with open notes as focus songs, one tap each. A new rehearsal poll picks them in advance; remove the ones you don't need.",

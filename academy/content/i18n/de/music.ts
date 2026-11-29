@@ -1424,7 +1424,8 @@ const music: AreaText = {
           type: "list",
           title: "Zum Üben, und die nächste Probe",
           items: [
-            "Die Startseite zeigt **Zum Üben**: die Songs mit offenen Notizen für dich oder die Band, neueste Probe zuerst. Tippe **Geübt** bei einer Notiz für dich; tippe den Song, um seine Seite zu öffnen. Auf dem Duo, wie ein Laptop gefaltet, stehen die Songs unter **Zu erledigen** auf dem Schreibtischs.",
+            "Die Startseite zeigt **Zum Üben**: eine Zeile pro Song mit offenen Notizen für dich oder die Band, neueste Probe zuerst; tippe den Song, um seine Seite zu öffnen. **Alle ansehen** öffnet die Seite **Zum Üben** (auch aus dem Repertoire und der Seite des Songs), wo du bei einer Notiz für dich **Geübt** tippst. Auf dem Duo, wie ein Laptop gefaltet, stehen die Songs unter **Zu erledigen** auf dem Schreibtisch.",
+            "Tippe auf das durchgestrichene Auge eines Songs, um ihn **Auf der Startseite auszublenden**. Er wartet auf der Seite **Zum Üben** unter **Ausgeblendet**; **Auf der Startseite zeigen** holt ihn zurück. Nur du siehst das, auf all deinen Geräten, und eine neue Notiz zum Song zeigt ihn wieder auf der Startseite.",
             "Die Seite des Songs zeigt **Aus den Proben** über deinen Notizen. Eine **Tempo**- oder **Tonart**-Notiz mit dem Wert (zum Beispiel „Tempo: 96“ oder „Tonart: F#m“) bekommt einen Button: Admins **Im Song setzen**, Mitglieder **Der Band vorschlagen**.",
             "Die Seite der nächsten Probe zeigt **VOM LETZTEN MAL**: offene Notizen aus früheren Proben zu ihren Songs. Admins tippen **OK**, wenn die Band es kann. Im Live-Modus öffnet ein Abzeichen an jedem Song seine Notizen vom letzten Mal.",
             "Wenn ein Admin eine Probe anlegt, bietet **Aus offenen Probennotizen** die Songs mit offenen Notizen als Fokus-Songs an, ein Tipp pro Song. Eine neue Probenumfrage wählt sie schon vor; entferne die, die du nicht brauchst.",

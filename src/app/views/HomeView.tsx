@@ -24,7 +24,8 @@ import { PayoutsDueCard } from '@/app/components/dashboard/PayoutsDueCard';
 import { ToPractiseCard, shortDay } from '@/app/components/dashboard/ToPractiseCard';
 import { useBandNotes } from '@/app/components/event/useBandNotes';
 import { useBandFlag } from '@/lib/flags';
-import { toPractise } from '@/lib/toPractise';
+import { splitHidden, toPractise } from '@/lib/toPractise';
+import { openToPractise } from '@/lib/toPractisePage';
 import { openSongPage } from '@/lib/services/rehearsalNotes';
 import { repeatDates } from '@/lib/recurrence';
 import { usePayoutsDue } from '@/app/hooks/usePayoutsDue';
@@ -448,13 +449,11 @@ export const HomeView: React.FC<HomeViewProps> = ({
   // To practise (plan A3): open rehearsal notes for me or the band, by song.
   const notesOn = useBandFlag(isSolo ? null : contextBand?.id, 'rehearsal_notes');
   const bandNotes = useBandNotes(isSolo ? null : contextBand?.id, currentUserId, notesOn);
-  // Ticked Practised here: stays on Home this visit, to take it back.
-  const [practisedHere, setPractisedHere] = useState<ReadonlySet<string>>(() => new Set());
-  const practiseGroups = useMemo(() => toPractise(bandNotes.notes, currentUserId, practisedHere), [bandNotes.notes, currentUserId, practisedHere]);
-  const onPractised = (id: string, value: boolean) => {
-    setPractisedHere((s) => (s.has(id) ? s : new Set(s).add(id)));
-    bandNotes.practised(id, value);
-  };
+  // Live v2 Q4: one line per song; songs I hid wait on the To practise page.
+  const practiseGroups = useMemo(
+    () => splitHidden(toPractise(bandNotes.notes, currentUserId), bandNotes.hidden).home,
+    [bandNotes.notes, bandNotes.hidden, currentUserId],
+  );
   // Possible gigs still at quote stage (178): members keep the date free.
   const [dateHolds] = useMyDateHolds(!isSolo);
   // Duo Laptop pose: Home sits under the desk, so a hold opens in a sheet.
@@ -854,12 +853,11 @@ export const HomeView: React.FC<HomeViewProps> = ({
       {/* ═══ TO PRACTISE (A3): songs with open rehearsal notes for me ═══ */}
       {practiseGroups.length > 0 && contextBand?.id && (
         <motion.div variants={dashboardItemVariants} className="flex flex-col gap-3">
-          <SectionHeader title={t('To practise')} />
+          <SectionHeader title={t('To practise')} onSeeAll={() => openToPractise('home', contextBand.id)} />
           <ToPractiseCard
             groups={practiseGroups}
-            userId={currentUserId}
             onOpenSong={(songId) => void openSongPage(songId, contextBand.id)}
-            onPractised={onPractised}
+            onHide={(g) => bandNotes.hide(g.notes.map((n) => n.id), true)}
           />
         </motion.div>
       )}

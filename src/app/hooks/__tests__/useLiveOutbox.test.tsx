@@ -12,7 +12,7 @@ vi.mock('@/lib/services/liveOutboxApi', () => {
 });
 vi.mock('@/lib/services/rehearsalNotes', () => {
   const ok = async () => ({ error: null });
-  return { saveNote: ok, deleteNote: async (id: string) => (m.sent.push(`rehearsal:${id}`), { error: null }), setPractised: ok, setNoteOk: ok };
+  return { saveNote: ok, deleteNote: async (id: string) => (m.sent.push(`rehearsal:${id}`), { error: null }), setPractised: ok, setNoteOk: ok, setNoteHidden: ok };
 });
 vi.mock('@/lib/sessionUser', () => ({ sessionUserId: async () => 'u-1' }));
 

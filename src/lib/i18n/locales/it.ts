@@ -4953,6 +4953,19 @@ const dict: Dictionary = {
   "Vibrate on every beat": "Vibra a ogni tempo",
   "The stage manager is playing this song.": "La regia sta suonando questa canzone.",
   "This song is played with a backing track: the track starts the band.": "Questa canzone si suona con una base: è la base a far partire la band.",
+  "1 note": "1 nota",
+  "{count} notes": "{count} note",
+  "Hide {title} from Home": "Nascondi {title} dalla Home",
+  "Show {title} on Home": "Mostra {title} nella Home",
+  "Hide from Home": "Nascondi dalla Home",
+  "Show on Home": "Mostra nella Home",
+  "On Home": "Nella Home",
+  "Nothing to practise. Notes from rehearsals for you or the band show here.": "Niente da studiare. Qui compaiono le note delle prove per te o per la band.",
+  "No hidden songs. Hide a song from Home and it waits here.": "Nessun brano nascosto. Se nascondi un brano dalla Home, lo ritrovi qui.",
+  "All notes to practise": "Tutte le note da studiare",
+  "1 song from rehearsals": "1 brano dalle prove",
+  "{count} songs from rehearsals": "{count} brani dalle prove",
+  "{count} hidden": "{count} nascosti",
 };
 
 export default dict;

@@ -1424,7 +1424,8 @@ const music: AreaText = {
           type: "list",
           title: "Para praticar, e o próximo ensaio",
           items: [
-            "O Início mostra **Para praticar**: as músicas com notas em aberto para ti ou para a banda, do ensaio mais recente. Toca em **Praticado** numa nota para ti; toca na música para abrir a sua página. No Duo dobrado como um portátil, as músicas estão nas **Pendências** da secretária.",
+            "O Início mostra **Para praticar**: uma linha por música com notas em aberto para ti ou para a banda, do ensaio mais recente; toca na música para abrir a sua página. **Ver tudo** abre a página **Para praticar** (também a partir do Repertório e da página da música), onde tocas em **Praticado** numa nota para ti. No Duo dobrado como um portátil, as músicas estão nas **Pendências** da secretária.",
+            "Toca no olho riscado de uma música para **Ocultar do Início**. Ela fica na página **Para praticar** em **Oculto**; **Mostrar no Início** trá-la de volta. Só tu vês isto, em todos os teus dispositivos, e uma nota nova na música volta a mostrá-la no Início.",
             "A página da música mostra **Dos ensaios** acima das tuas notas. Uma nota de **Andamento** ou **Tom** que indica o valor (por exemplo “Andamento: 96” ou “Tom: Bb”) tem um botão: os admins **Definir na música**, os membros **Sugerir à banda**.",
             "A página do próximo ensaio mostra **DA ÚLTIMA VEZ**: as notas em aberto de ensaios anteriores sobre as suas músicas. Os admins tocam em **OK** quando a banda já consegue. No Modo ao vivo, um selo em cada música abre as suas notas da última vez.",
             "Quando um admin cria um ensaio, **Das notas de ensaio em aberto** oferece as músicas com notas em aberto como músicas para trabalhar, um toque cada. Uma nova sondagem de ensaio já as escolhe; remove as que não precisas.",

@@ -11,6 +11,9 @@ import { PractiseNoteRow, shortDay } from '@/app/components/dashboard/ToPractise
 import { noteHeadline } from '@/app/components/dashboard/RehearsalNotes';
 import { openSuggestChange } from '@/lib/services/songSuggestions';
 import { updateSong } from '@/lib/services/songs';
+import { closeLyrics } from '@/lib/lyrics';
+import { openToPractise } from '@/lib/toPractisePage';
+import { ChevronRight } from '@/app/components/icons';
 
 const changeLabel = (c: SongChange, t: ReturnType<typeof useT>) =>
   c.kind === 'tempo' ? t('{bpm} BPM', { bpm: c.bpm }) : t('Key: {key}', { key: c.key });
@@ -88,6 +91,17 @@ export const FromRehearsalStrip: React.FC<{
           );
         })}
       </ul>
+      <button
+        type="button"
+        onClick={() => {
+          closeLyrics();
+          openToPractise('home', bandId);
+        }}
+        className="flex items-center justify-between gap-2 w-full min-h-11 bw-label-sm text-muted-foreground hover:text-foreground border-t border-border"
+      >
+        <span>{t('All notes to practise')}</span>
+        <ChevronRight className="w-5 h-5 shrink-0" aria-hidden />
+      </button>
     </details>
   );
 };
