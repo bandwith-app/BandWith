@@ -1,4 +1,5 @@
-import React from 'react';
+import React, { useState } from 'react';
+import { ChevronDown } from '@/app/components/icons';
 import { cn } from '@/app/components/ui/utils';
 import { useT } from '@/lib/i18n';
 import type { LineupPerson, LineupStatus, LineupSummary } from '@/lib/lineupSoFar';
@@ -53,8 +54,14 @@ export const LineupSoFar: React.FC<{
   lineup: LineupSummary;
   /** `sheet`: on the dark RSVP sheet. */
   tone?: 'card' | 'sheet';
-}> = ({ lineup, tone = 'card' }) => {
+  /**
+   * One line (avatars + "Lineup so far · 1 of 3 in") that opens the list on
+   * tap: the RSVP sheet keeps its answers in reach on a small phone.
+   */
+  collapsible?: boolean;
+}> = ({ lineup, tone = 'card', collapsible = false }) => {
   const t = useT();
+  const [open, setOpen] = useState(false);
   if (lineup.others.length === 0) return null;
   const { counts } = lineup;
   // The strip sums up the others (the rows below); the heading counts everyone.
@@ -71,6 +78,52 @@ export const LineupSoFar: React.FC<{
   const heading = t('Lineup so far · {count} of {total} in', { count: counts.in, total: lineup.total });
   const muted = tone === 'sheet' ? 'text-sheet-foreground/70' : 'text-muted-foreground';
 
+  const avatars = (
+    <span className="flex -space-x-2 shrink-0" aria-hidden>
+      {lineup.others.slice(0, 5).map((p) => (
+        <span
+          key={p.userId}
+          className={cn(
+            'w-8 h-8 rounded-full border-2 flex items-center justify-center bw-label-xs',
+            tone === 'sheet' ? 'bg-sheet-foreground text-sheet border-sheet' : 'bg-background text-foreground border-card',
+          )}
+        >
+          {p.initials}
+        </span>
+      ))}
+    </span>
+  );
+
+  if (collapsible) {
+    return (
+      <section className="flex flex-col min-w-0" aria-label={heading}>
+        <button
+          type="button"
+          aria-expanded={open}
+          onClick={() => setOpen((v) => !v)}
+          className={cn(
+            'flex items-center gap-3 min-h-12 px-3 rounded-[16px] text-left min-w-0 cursor-pointer',
+            tone === 'sheet' ? 'bg-sheet-foreground/[0.08]' : 'bg-card text-card-foreground',
+          )}
+        >
+          {avatars}
+          <span className="flex-1 min-w-0 flex flex-col">
+            <span className="bw-label-sm truncate">{heading}</span>
+            {summary && <span className={cn('bw-label-xs uppercase truncate', muted)}>{summary}</span>}
+          </span>
+          <ChevronDown aria-hidden className={cn('w-4 h-4 shrink-0 transition-transform', open && 'rotate-180')} />
+        </button>
+        {open && (
+          <ul className={cn('flex flex-col divide-y px-3', tone === 'sheet' ? 'divide-sheet-foreground/10' : 'divide-border')}>
+            {lineup.others.map((p) => (
+              <LineupPersonRow key={p.userId} person={p} tone={tone} />
+            ))}
+          </ul>
+        )}
+      </section>
+    );
+  }
+
   return (
     <section className="flex flex-col gap-3 min-w-0" aria-label={heading}>
       <h3 className={cn('bw-label-sm', muted)}>{heading}</h3>
@@ -81,19 +134,7 @@ export const LineupSoFar: React.FC<{
         )}
       >
         <div className="flex items-center justify-between gap-3 pb-2 min-w-0">
-          <span className="flex -space-x-2 shrink-0" aria-hidden>
-            {lineup.others.slice(0, 5).map((p) => (
-              <span
-                key={p.userId}
-                className={cn(
-                  'w-8 h-8 rounded-full border-2 flex items-center justify-center bw-label-xs',
-                  tone === 'sheet' ? 'bg-sheet-foreground text-sheet border-sheet' : 'bg-background text-foreground border-card',
-                )}
-              >
-                {p.initials}
-              </span>
-            ))}
-          </span>
+          {avatars}
           <span className={cn('bw-label-xs uppercase text-right min-w-0', muted)}>{summary}</span>
         </div>
         <ul className={cn('flex flex-col divide-y', tone === 'sheet' ? 'divide-sheet-foreground/10' : 'divide-border')}>
