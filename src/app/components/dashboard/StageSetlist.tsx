@@ -1,7 +1,6 @@
 /**
- * Setlist awareness on the live screen (live v2, plan L5): the thin
- * "4/12 Harbor Lights · Next: Valerie" line, and the Up next card in the
- * last section (or the last 8 bars) with the next song's key, BPM and start
+ * Setlist awareness on the live screen (live v2, plan L5): the Up next
+ * card in the last section (or the last 8 bars) with the next song's key, BPM and start
  * cue. Minimal chrome: the live redesign (plan part D) restyles them.
  */
 import React from 'react';
@@ -65,34 +64,6 @@ export function cueWords(cue: StartCue | null, me: CrewMember | undefined, crew:
   if (!head && !body) return null;
   return { text: head ? (body ? `${head}: ${body}` : head) : body, mine };
 }
-
-/** "4/12 Harbor Lights · Next: Valerie"; a tap opens the setlist (following goes on). */
-export const StageNowNext: React.FC<{
-  songs: LineSong[];
-  index: number;
-  skipped?: ReadonlySet<string>;
-  onOpen?: () => void;
-  className?: string;
-}> = ({ songs, index, skipped, onOpen, className }) => {
-  const t = useT();
-  const line = setlistLine(songs, index, skipped);
-  if (!line) return null;
-  const text = line.struck ? `${t('Struck')} · ${line.title}` : `${line.position}/${line.total} ${line.title}`;
-  const next = line.next ? t('Next: {title}', { title: line.next.title }) : t('Last song');
-  return (
-    <button
-      type="button"
-      data-now-next
-      onClick={onOpen}
-      aria-label={`${text} · ${next}. ${t('Open the setlist')}`}
-      className={cn('w-full min-h-11 flex items-center gap-2 text-left bw-label-xs text-white/70 truncate', className)}
-    >
-      <span className="text-white truncate">{text}</span>
-      <span aria-hidden>·</span>
-      <span className="truncate">{next}</span>
-    </button>
-  );
-};
 
 /** In the last section (or 8 bars): the next song, its key, BPM and how it starts. */
 export const StageUpNext: React.FC<{

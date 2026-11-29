@@ -63,7 +63,10 @@ const controls = (state: PlayheadState | null, isLeader: boolean, set: (s: Playh
   playhead: { state, mine: isLeader, offset: 0, set, clientId: isLeader ? 'leader-phone' : 'member-phone' },
 });
 
-const openSong = () => fireEvent.click(within(screen.getByRole('tablist', { name: 'Setlist' })).getAllByRole('tab')[1]);
+const openSong = () => {
+  const tabs = screen.queryByRole('tablist', { name: 'Setlist' });
+  if (tabs) fireEvent.click(within(tabs).getAllByRole('tab')[1]);
+};
 const stage = (c: StageLiveControls) => render(<StageMode title="Friday at the Bowery" dateLabel="Fri 27 Nov" date="2026-11-27" steps={[]} songs={songs} live={c} onClose={vi.fn()} />);
 
 function Leader({ initial, onSet }: { initial: PlayheadState; onSet: (s: PlayheadState) => void }) {
@@ -88,14 +91,17 @@ describe('live v2: one Follow', () => {
     stage(controls(playing(2_500), false));
     openSong();
     expect(screen.queryByRole('switch', { name: 'Follow the tempo' })).toBeNull();
-    expect(screen.getByRole('switch', { name: 'Moving highlight' })).toHaveAttribute('aria-checked', 'true');
+    // Live v2: it sits in the Options sheet.
+    fireEvent.click(screen.getByRole('button', { name: 'Options' }));
+    expect(screen.getByRole('switch', { name: /^Moving highlight/ })).toHaveAttribute('aria-checked', 'true');
     expect(document.querySelector('[data-line="0:0"]')?.hasAttribute('data-follow-now')).toBe(true);
   });
 
   it('"Moving highlight" off on this device: static lyrics, remembered', () => {
     stage(controls(playing(2_500), false));
     openSong();
-    fireEvent.click(screen.getByRole('switch', { name: 'Moving highlight' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Options' }));
+    fireEvent.click(screen.getByRole('switch', { name: /^Moving highlight/ }));
     expect(localStorage.getItem(HIDE_HIGHLIGHT_KEY)).toBe('1');
     expect(document.querySelector('[data-follow-now]')).toBeNull();
   });

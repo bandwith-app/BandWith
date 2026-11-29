@@ -12,6 +12,12 @@ import { nowMs } from '@/lib/stageClick';
 import { startPlayhead, type PlayheadState } from '@/lib/playhead';
 import { FOLLOW_TEMPO_KEY } from '../StageFollow';
 
+// Live v2 opens on the song; without v2 the Setlist tabs do.
+const openSong = () => {
+  const tabs = screen.queryByRole('tablist', { name: 'Setlist' });
+  if (tabs) fireEvent.click(within(tabs).getAllByRole('tab')[1]);
+};
+
 globalThis.ResizeObserver = class {
   observe() {}
   unobserve() {}
@@ -80,22 +86,22 @@ const crew = [
 
 const stage = (l: StageLiveControls, me = 'u-me') => {
   render(<StageMode title="Friday at the Bowery" dateLabel="Fri 27 Nov" steps={[]} songs={songs} live={l} crew={crew} currentUserId={me} onClose={vi.fn()} />);
-  fireEvent.click(within(screen.getByRole('tablist', { name: 'Setlist' })).getAllByRole('tab')[1]);
+  openSong();
 };
 
 describe('Stage mode, live v2: setlist awareness (plan L5)', () => {
   it('the thin line: where we are and what comes next; struck songs are skipped', () => {
     stage(live(null, true));
-    expect(document.querySelector('[data-now-next]')?.textContent).toBe('1/3 Canal Street·Next: Superstition');
+    expect(screen.getByRole('button', { name: '01/03 Canal Street. Next: Superstition. Open the setlist' })).toBeTruthy();
     cleanup();
     stage(live(null, true, new Set(['r2'])));
-    expect(document.querySelector('[data-now-next]')?.textContent).toBe('1/2 Canal Street·Next: Valerie');
+    expect(screen.getByRole('button', { name: '01/02 Canal Street. Next: Valerie. Open the setlist' })).toBeTruthy();
   });
 
   it('a tap on the line opens the setlist (following goes on)', () => {
     const l = live(null, true);
     stage(l);
-    fireEvent.click(document.querySelector('[data-now-next]')!);
+    fireEvent.click(screen.getByRole('button', { name: /Open the setlist$/ }));
     expect(screen.getByRole('tablist', { name: 'Setlist' }).querySelector('[aria-selected="true"]')?.textContent).toMatch(/Setlist/);
     expect(l.setFollowing).not.toHaveBeenCalled();
   });
@@ -121,7 +127,7 @@ describe('Stage mode, live v2: setlist awareness (plan L5)', () => {
 
   it('off (live_v2 false): no line, no card', () => {
     stage(live(playing(8_100), false));
-    expect(document.querySelector('[data-now-next]')).toBeNull();
+    expect(screen.queryByRole('button', { name: /Open the setlist$/ })).toBeNull();
     expect(document.querySelector('[data-up-next]')).toBeNull();
   });
 });
