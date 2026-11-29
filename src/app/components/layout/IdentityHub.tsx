@@ -46,6 +46,7 @@ import { wipeAfterFailedSignOut } from '@/lib/signOutWipe';
 import { markSignOutFailed } from '@/lib/signOutNotice';
 import { useT } from '@/lib/i18n';
 import { useAppVersion } from '@/lib/appVersion';
+import { NewBadge, useNewBadge } from '@/app/components/onboarding/NewBadge';
 import { uuidToNumericId } from '@/lib/numericId';
 import { assetStatusParts, EMPTY_ASSET_STATUS, type AssetId, type AssetStatusCounts, type StatusPart } from '@/lib/assetStatus';
 import { instrumentText } from '@/lib/instruments';
@@ -131,6 +132,7 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
   // No real band (src/lib/bandFeatures.ts): a personal-calendar placeholder, so
   // no members and no band assets, only the way to a band.
   const isSolo = !useBandFeatures();
+  const tourBadge = useNewBadge('tour');
   const { mode, setMode, resolvedTheme } = useTheme();
   const {
     isAdmin: isBandAdmin,
@@ -1078,6 +1080,15 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
                 icon={<Mail />}
                 title={t('Help & support')}
                 subtitle={t('Answers and what you can do in the app')}
+                // What's new (Part N): leads to "Show the tour again", which carries it too.
+                trailing={
+                  tourBadge.shown ? (
+                    <>
+                      <NewBadge />
+                      <ChevronRight className="w-5 h-5 shrink-0" aria-hidden />
+                    </>
+                  ) : undefined
+                }
                 onClick={() => onOpenSettings('help')}
               />
             )}

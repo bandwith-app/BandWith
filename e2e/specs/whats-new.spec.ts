@@ -1,5 +1,5 @@
 import { test, expect, type App } from '../fixtures';
-import { openHubPage } from '../support/hub';
+import { hubRow, openHub, openHubPage } from '../support/hub';
 
 /**
  * What's new (Part N, src/lib/whatsNew.ts): the demo account dates from
@@ -101,7 +101,12 @@ test('the "New" badge on Show the tour again goes once the row is opened', async
   await turnOn(app);
   await cardsUp(app);
   await press(app, app.t('Skip'));
-  await openHubPage(app, 'Help & support');
+  // The Account hub (the Settings tab on phones) leads there: "New" on its
+  // Help & support row too (device pass 11-29: phones had no badge on the way).
+  await openHub(app);
+  await expect(hubRow(app, 'Help & support').locator('[data-new-badge]')).toBeVisible();
+  await hubRow(app, 'Help & support').click();
+  await app.settle();
   const row = app.page.getByRole('button', { name: new RegExp(`^${app.t('Show the tour again')}`) }).first();
   await expect(row.locator('[data-new-badge]')).toBeVisible();
   await row.click();
