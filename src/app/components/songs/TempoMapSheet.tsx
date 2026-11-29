@@ -235,10 +235,10 @@ export const TempoMapSheet: React.FC<TempoMapSheetProps> = ({ songTitle, audio, 
 
   const clickInput = React.useRef<HTMLInputElement | null>(null);
   const midiInput = React.useRef<HTMLInputElement | null>(null);
-  const onPicked = (e: React.ChangeEvent<HTMLInputElement>, use: (f: File) => Promise<void>) => {
+  const onPicked = (e: React.ChangeEvent<HTMLInputElement>, readFile: (f: File) => Promise<void>) => {
     const f = e.target.files?.[0];
     e.target.value = '';
-    if (f) void use(f);
+    if (f) void readFile(f);
   };
 
   const round = 'w-12 h-12 shrink-0 flex items-center justify-center rounded-full border border-white/30 text-white disabled:opacity-30';
