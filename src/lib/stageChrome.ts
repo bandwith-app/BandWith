@@ -80,6 +80,24 @@ export function useStageFullScreen(on: boolean): void {
   }, [on]);
 }
 
+/** <html> carries it while the live v2 screen is open (src/styles/stage.css). */
+export const LIVE_V2_ATTR = 'data-bw-live-v2';
+
+/**
+ * Live v2 owns the screen, in every posture: while it is open the app's and
+ * the event's chrome (the iPhone Duo rail, laid flat in Laptop pose too, and
+ * the tablet nav) is not shown. Exit stays in Live's own Options sheet and
+ * system Back. Unlike full screen, the system bars and a two-pane list stay.
+ */
+export function useLiveOwnsScreen(on: boolean): void {
+  useLayoutEffect(() => {
+    if (!on) return;
+    const root = document.documentElement;
+    root.setAttribute(LIVE_V2_ATTR, '');
+    return () => root.removeAttribute(LIVE_V2_ATTR);
+  }, [on]);
+}
+
 type FsElement = HTMLElement & {
   requestFullscreen?: (o?: FullscreenOptions) => Promise<void>;
   webkitRequestFullscreen?: () => void;

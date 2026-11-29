@@ -123,3 +123,20 @@ describe('Live v2 in Laptop pose (the Duo folded like a laptop): the song up, th
     expect(deck()).toBeNull();
   });
 });
+
+describe('Live v2 owns the screen: no app or event chrome over it', () => {
+  it('marks <html> while live v2 is open (CSS hides the Duo rail and nav), in Laptop pose and flat', () => {
+    tabletop();
+    const { unmount } = render(<StageMode title="Gig" dateLabel="Fri" steps={[]} songs={songs} bandId="band-1" live={controls(playing(2_500))} onClose={vi.fn()} />);
+    expect(document.documentElement.hasAttribute('data-bw-live-v2')).toBe(true);
+    unmount();
+    expect(document.documentElement.hasAttribute('data-bw-live-v2')).toBe(false);
+    render(<StageMode title="Gig" dateLabel="Fri" steps={[]} songs={songs} bandId="band-1" live={controls(null)} onClose={vi.fn()} />);
+    expect(document.documentElement.hasAttribute('data-bw-live-v2')).toBe(true);
+  });
+
+  it('live v2 off: the app chrome stays as it was', () => {
+    render(<StageMode title="Gig" dateLabel="Fri" steps={[]} songs={songs} bandId="band-1" live={controls(null, false)} onClose={vi.fn()} />);
+    expect(document.documentElement.hasAttribute('data-bw-live-v2')).toBe(false);
+  });
+});
