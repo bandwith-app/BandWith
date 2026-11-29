@@ -144,11 +144,9 @@ test.describe('a deleted date on Home @smoke', () => {
       return;
     }
     await app.tab('Home');
-    const tile = (day: string) => {
-      const [y, m, d] = day.split('-').map(Number);
-      const mon = new Date(y, m - 1, d).toLocaleString('en-US', { month: 'short' });
-      return app.page.getByRole('button', { name: new RegExp(`^${d} ${mon}\\b.*${SEED.rehearsalTomorrow}`, 'i') }).filter({ visible: true });
-    };
+    // Home A rev 2: the Next up card and the Coming up rows carry their date.
+    const tile = (day: string) =>
+      app.page.locator(`[data-date="${day}"]`).filter({ hasText: new RegExp(SEED.rehearsalTomorrow, 'i') }).filter({ visible: true });
     await expect(tile(tomorrow), 'the first date is on Home').toHaveCount(1);
     await expect(tile(shift(tomorrow, 14)), 'the date after the deleted one is on Home').toHaveCount(1);
     await expect(tile(shift(tomorrow, 7)), 'the deleted date is not').toHaveCount(0);
@@ -184,11 +182,9 @@ test.describe('a repeating rehearsal in New York @smoke', () => {
   test('keeps its weekday on Home, and Delete this date takes out that day', async ({ app }) => {
     expect(tomorrow).not.toBe('');
     await app.tab('Home');
-    const tile = (day: string) => {
-      const [y, m, d] = day.split('-').map(Number);
-      const mon = new Date(y, m - 1, d).toLocaleString('en-US', { month: 'short' });
-      return app.page.getByRole('button', { name: new RegExp(`^${d} ${mon}\\b.*${SEED.rehearsalTomorrow}`, 'i') }).filter({ visible: true });
-    };
+    // Home A rev 2: the Next up card and the Coming up rows carry their date.
+    const tile = (day: string) =>
+      app.page.locator(`[data-date="${day}"]`).filter({ hasText: new RegExp(SEED.rehearsalTomorrow, 'i') }).filter({ visible: true });
     if (isLaptop()) {
       // The Planner's month grid and agenda, read in New York too.
       await app.tab('Calendar');
@@ -199,7 +195,7 @@ test.describe('a repeating rehearsal in New York @smoke', () => {
     } else {
       await expect(tile(shift(tomorrow, -1)), 'no rehearsal the day before').toHaveCount(0);
       await expect(tile(tomorrow), 'on its weekday').toHaveCount(1);
-      await tile(tomorrow).click();
+      await tile(tomorrow).getByRole('button').first().click();
     }
     await app.settle();
     const detail = eventDetail(app);
