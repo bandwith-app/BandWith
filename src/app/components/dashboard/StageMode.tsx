@@ -32,6 +32,7 @@ import { useKeepAwake } from '@/lib/posture';
 import type { StageSaveState } from '@/app/components/event/useStageLive';
 import type { StageBleStatus } from '@/app/components/event/useStageBle';
 import { followLabel } from '@/lib/stageBleNotice';
+import { StagePeekPill } from './StagePeek';
 import { StageBleNoticeLine } from '@/app/components/event/StageBleNoticeLine';
 import type { LiveKind } from '@/lib/liveMode';
 import type { RehearsalSessionControls } from '@/app/components/event/useRehearsalSession';
@@ -90,6 +91,14 @@ export interface StageLiveControls {
   go: (delta: number) => void;
   following: boolean;
   setFollowing: (on: boolean) => void;
+  /** Live v2 (followPeek.ts): following / peeking / on your own. Absent: following is a plain switch. */
+  followMode?: 'following' | 'peeking' | 'own';
+  /** Live v2, peeking: when the screen goes back to the live song (Date.now ms). */
+  peekUntil?: number | null;
+  /** Live v2, peeking: stay on this song (on your own). */
+  stayHere?: () => void;
+  /** Live v2, peeking: a touch restarts the countdown. */
+  touchPeek?: () => void;
   leaderSeen: boolean;
   /** The leader's phone is in Stage mode and reachable, song picked or not. */
   leaderHere?: boolean;
@@ -537,6 +546,8 @@ export const StageMode: React.FC<StageModeProps> = ({
       aria-modal="true"
       // The floor wedge (Laptop pose) lies over this dialog: it tells it from a sheet on top by this.
       data-bw-stage=""
+      // Live v2: any touch while peeking restarts the countdown back to live.
+      onPointerDownCapture={live?.followMode === 'peeking' ? live.touchPeek : undefined}
       aria-label={rehearsal ? t('Live mode: {title}', { title }) : t('Stage mode: {title}', { title })}
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
@@ -803,6 +814,13 @@ export const StageMode: React.FC<StageModeProps> = ({
                     }
                     hint={live.connected ? t('Band follows you') : undefined}
                     accentColor={accentColor}
+                  />
+                ) : live.followMode === 'peeking' && live.peekUntil && live.stayHere ? (
+                  <StagePeekPill
+                    until={live.peekUntil}
+                    accentColor={accentColor}
+                    onFollow={() => live.setFollowing(true)}
+                    onStay={live.stayHere}
                   />
                 ) : (
                   <button

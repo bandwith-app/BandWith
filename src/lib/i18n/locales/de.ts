@@ -799,6 +799,8 @@ const dict: Dictionary = {
   "Gig title *": "Gig-Titel *",
   "Gig title is required.": "Der Gig-Titel ist erforderlich.",
   "Keep editing": "Weiter bearbeiten",
+  "Options": "Optionen",
+  "Step {n} of {total}": "Schritt {n} von {total}",
   "Live preview": "Live-Vorschau",
   "My personal fee (optional)": "Meine Gage (optional)",
   "Only you can see drafts, members get nothing until you create it. Pick it up later from Drafts on the home screen, or from its day in the calendar.": "Nur du siehst Entwürfe, Mitglieder bekommen nichts, bis du ihn erstellst. Mach später unter Entwürfe auf dem Startbildschirm weiter oder über seinen Tag im Kalender.",
@@ -4966,6 +4968,9 @@ const dict: Dictionary = {
   "1 song from rehearsals": "1 Song aus den Proben",
   "{count} songs from rehearsals": "{count} Songs aus den Proben",
   "{count} hidden": "{count} ausgeblendet",
+  "Back to live in {n} s": "Zurück zum Live in {n} s",
+  "Stay here": "Hier bleiben",
+  "Time left before going back to live": "Zeit bis zur Rückkehr zum Live",
 };
 
 export default dict;

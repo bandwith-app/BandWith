@@ -8,6 +8,7 @@ import { mentionedUserIds } from '@/lib/chatMentions';
 import { localeOf, groupByLocale } from '@/lib/recipientLocale';
 import { clearedAtByChat, visibleAfterClear } from '@/lib/chatSearch';
 import { attachReplies, replyTargetIds, type ReplyTarget } from '@/lib/chatMessages';
+import type { ChatEventInfo } from '@/lib/chatEventLook';
 
 /**
  * The database has no such function yet (migration not applied): use the
@@ -70,6 +71,8 @@ export interface ChatWithDetails extends Chat {
   participants: ChatParticipant[];
   last_message?: Message;
   unread_count: number;
+  /** Event chats: the event's type, status and dates (its colour in the list, P6). */
+  event?: ChatEventInfo;
 }
 
 export interface ChatParticipant {
@@ -341,6 +344,23 @@ export const getChats = async (
       }
     }
 
+    // The event of each event chat, in one batch: its kind and date colour
+    // the chat (a rehearsal showed as a gig; a past event is desaturated).
+    // Only columns members may read (081). A failed lookup keeps the list.
+    const eventIds = Array.from(new Set(targetChats.filter((c) => c.type === 'event' && c.event_id).map((c) => c.event_id as string)));
+    let eventMap = new Map<string, ChatEventInfo>();
+    if (eventIds.length > 0) {
+      const { data: eventsData, error: eventsError } = await supabase
+        .from('events')
+        .select('id, event_type, status, event_date, date, is_recurring, recurrence_rule')
+        .in('id', eventIds);
+      if (!eventsError && eventsData) {
+        eventMap = new Map(
+          (eventsData as Array<ChatEventInfo & { id: string }>).map(({ id, ...info }) => [id, info]),
+        );
+      }
+    }
+
     // Get last message for each chat and unread count
     const chatsWithDetails = await Promise.all(
       targetChats.map(async (chat) => {
@@ -404,6 +424,7 @@ export const getChats = async (
           participants: chatParticipants,
           last_message: lastMessage || undefined,
           unread_count: unreadCount,
+          event: chat.type === 'event' && chat.event_id ? eventMap.get(chat.event_id) : undefined,
         } as ChatWithDetails;
       })
     );

@@ -208,6 +208,8 @@ import { isFlagOn, startAppFlags } from "@/lib/appFlags";
 import { useLiveOutboxFlush } from "@/app/hooks/useLiveOutbox";
 import { useLayerOpen } from "@/app/hooks/useLayerOpen";
 import { useChatOutboxFlush } from "@/app/hooks/useChatOutbox";
+import { chatEventLook } from "@/lib/chatEventLook";
+import { parseLocalDate } from "@/lib/dates";
 
 const mapEventStatus = (event: Event): EventStatus => {
   // event_type is the primary classifier
@@ -1949,12 +1951,15 @@ export default function AuthenticatedApp() {
       let lastMessageDisplay = chat.last_message?.content || t("No messages yet");
       if (senderName && chat.last_message?.content) lastMessageDisplay = `${senderName}: ${chat.last_message.content}`;
 
+      // Event chats: the event's kind and day colour the tile (a rehearsal
+      // showed as a gig; past events are desaturated, P6).
+      const look = type === "event" ? chatEventLook(chat.event) : null;
       let eventDateStr = "";
       let eventMonthStr = "";
-      if (type === "event" && chat.created_at) {
-        const d = new Date(chat.created_at);
-        eventDateStr = d.getDate().toString();
-        eventMonthStr = dateName(d, { month: 'short' }).toUpperCase();
+      const shownDay = look?.date ? parseLocalDate(look.date) : type === "event" && chat.created_at ? new Date(chat.created_at) : null;
+      if (shownDay && !Number.isNaN(shownDay.getTime())) {
+        eventDateStr = shownDay.getDate().toString();
+        eventMonthStr = dateName(shownDay, { month: 'short' }).toUpperCase();
       }
 
       // Presence is the source of truth once it has synced (our own id is in
@@ -1993,6 +1998,9 @@ export default function AuthenticatedApp() {
         bandLabel: realBands.length > 1 && type !== "band" && bandName ? bandName : undefined,
         date: eventDateStr,
         month: eventMonthStr,
+        eventType: look?.kind,
+        eventDate: look?.date,
+        eventPast: look?.past,
         lastMessageAt: lastTime,
         isOnline,
         isLastMessageMine,
@@ -4465,7 +4473,7 @@ export default function AuthenticatedApp() {
       </div>
       <div className="fixed inset-0 opacity-[0.03] pointer-events-none mix-blend-multiply z-[1]" style={{ backgroundImage: `url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E")` }} />
 
-      <div ref={scrollContainerRef} className="bw-pane-main w-full max-w-[680px] mx-auto relative flex flex-col z-10 overflow-y-auto" style={{
+      <div ref={scrollContainerRef} data-bw-main-tab={activeTab} className="bw-pane-main w-full max-w-[680px] mx-auto relative flex flex-col z-10 overflow-y-auto" style={{
         paddingTop: "0px",
         paddingBottom: "0px",
         paddingLeft: "16px", paddingRight: "16px",
@@ -5137,7 +5145,7 @@ export default function AuthenticatedApp() {
 
       <AnimatePresence>
         {selectedChat && selectedChat.uuid && (
-          <ChatDetailModal key="chat-detail" chat={{ id: selectedChat.uuid, type: selectedChat.type, name: selectedChat.name, initials: selectedChat.initials, avatarUrl: selectedChat.avatarUrl, unread: selectedChat.unread, members: selectedChat.members, isOnline: selectedChat.isOnline, bandLabel: selectedChat.bandLabel ?? convertedChats.find((c) => c.uuid === selectedChat.uuid)?.bandLabel }} onClose={() => { setSelectedChat(null); refetchChats?.(); }} onOpenEvent={(eventId) => { const chat = selectedChat; setSelectedChat(null); refetchChats?.(); void navigateToEvent(eventId); eventReturnChatRef.current = chat; }} />
+          <ChatDetailModal key="chat-detail" chat={{ id: selectedChat.uuid, type: selectedChat.type, name: selectedChat.name, initials: selectedChat.initials, avatarUrl: selectedChat.avatarUrl, unread: selectedChat.unread, members: selectedChat.members, isOnline: selectedChat.isOnline, bandLabel: selectedChat.bandLabel ?? convertedChats.find((c) => c.uuid === selectedChat.uuid)?.bandLabel, eventType: convertedChats.find((c) => c.uuid === selectedChat.uuid)?.eventType ?? selectedChat.eventType, eventPast: convertedChats.find((c) => c.uuid === selectedChat.uuid)?.eventPast ?? selectedChat.eventPast }} onClose={() => { setSelectedChat(null); refetchChats?.(); }} onOpenEvent={(eventId) => { const chat = selectedChat; setSelectedChat(null); refetchChats?.(); void navigateToEvent(eventId); eventReturnChatRef.current = chat; }} />
         )}
         {selectedChat && !selectedChat.uuid && (
           <motion.div key="demo-chat" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-[100] bg-black/60 flex items-center justify-center p-6" onClick={() => setSelectedChat(null)}>

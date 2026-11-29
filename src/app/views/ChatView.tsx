@@ -19,6 +19,7 @@ import { cn } from '@/app/components/ui/utils';
 import { EmptyState } from '@/app/components/ui/EmptyState';
 import { eventKindOf, type EventKind } from '@/app/components/bw';
 import { ChatItem, ChatFilterType, toTitleCase } from '@/app/data/chats';
+import { eventTileStyle, type ChatEventKind } from '@/lib/chatEventLook';
 import { searchChatsAndMessages, SearchResult } from '@/lib/services/chats';
 import { useRailSearch } from '@/lib/railActions';
 import { SwipeRow } from '@/app/components/bw/SwipeRow';
@@ -67,12 +68,13 @@ const EVENT_ICON: Record<EventKind, React.ComponentType<{ className?: string }>>
 const ChatAvatar: React.FC<{ chat: ChatItem }> = ({ chat }) => {
   const t = useT();
   if (chat.type === 'event') {
-    const kind = eventKindOf({ eventType: chat.eventType });
+    const kind = eventKindOf({ eventType: chat.eventType }) as ChatEventKind;
     const Icon = EVENT_ICON[kind];
     return (
       <div
+        data-testid={`chat-tile-${chat.name}`}
         className="w-11 h-11 rounded-full flex items-center justify-center shrink-0"
-        style={{ backgroundColor: `var(--accent-${kind})`, color: `var(--accent-${kind}-fg)` }}
+        style={eventTileStyle({ kind, past: !!chat.eventPast })}
       >
         <Icon className="w-5 h-5" />
       </div>
