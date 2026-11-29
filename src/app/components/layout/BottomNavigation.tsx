@@ -143,7 +143,8 @@ const NavTab: React.FC<{
       aria-label={unreadName(t, label, badgeCount)}
       aria-current={isActive ? 'page' : undefined}
       className={cn(
-        'relative z-10 outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-[14px] shrink-0 min-w-11 w-[64px] h-12 flex flex-col items-center justify-center gap-1 transition-colors duration-150 cursor-pointer',
+        // The tabs share the bar (long names like "Einstellungen" get the room).
+        'relative z-10 outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-[14px] flex-1 min-w-11 max-w-[88px] h-12 flex flex-col items-center justify-center gap-1 transition-colors duration-150 cursor-pointer',
         isActive ? 'text-foreground' : 'text-foreground/55 hover:text-foreground/80'
       )}
     >
@@ -155,7 +156,7 @@ const NavTab: React.FC<{
         text={label}
         sizes={NAV_LABEL_SIZES}
         maxLines={1}
-        className={cn('block max-w-full font-mono uppercase leading-none tracking-[0.02em] whitespace-nowrap', isActive && 'font-semibold')}
+        className={cn('block max-w-full font-mono uppercase leading-none tracking-normal whitespace-nowrap', isActive && 'font-semibold')}
       />
       {/* A space between the name and the badge: "Chat 2", not "Chat2". */}{' '}
       <span className="relative order-first w-6 h-6 flex items-center justify-center">
@@ -472,7 +473,7 @@ export const BottomNavigation: React.FC<BottomNavigationProps> = ({
             'bg-white/[0.86] dark:bg-[#1c1c1c]/[0.86] border border-border',
             labelled
               ? 'h-16 px-2.5 gap-1 shadow-[0_10px_30px_rgba(0,0,0,0.10)]'
-              : 'h-[60px] w-[calc(100%-32px)] max-w-[420px] px-3',
+              : 'h-[60px] w-[calc(100%-32px)] max-w-[420px] px-2',
           )}
           animate={{ scale: isShrunk ? 0.9 : 1 }}
           transition={SPRING}
