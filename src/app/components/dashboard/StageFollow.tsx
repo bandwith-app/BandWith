@@ -40,6 +40,7 @@ import {
   type PlayheadState,
 } from '@/lib/playhead';
 import { nudgeTempo, syncHere, tapTempoBpm, TAP_RESET_MS, TAPS_NEEDED } from '@/lib/syncTempo';
+import { showUpNext } from '@/lib/setlistAware';
 import { barForCell, barForLine, barForSection, posForLine, followContext, followFrame, leaderStartAt, type FollowContext, type FollowFrame, type FollowStatus } from '@/lib/followTempo';
 import type { SongChart } from '@/lib/ireal';
 import type { StageClickControls } from './StageClick';
@@ -199,10 +200,15 @@ const sameFrame = (a: FollowChordsFrame | null, b: FollowChordsFrame | null) =>
     a.bar === b.bar &&
     JSON.stringify(a.status) === JSON.stringify(b.status) &&
     sameChordFrame(a.chords?.chart, b.chords?.chart) &&
-    sameChordFrame(a.chords?.lyric, b.chords?.lyric));
+    sameChordFrame(a.chords?.lyric, b.chords?.lyric) &&
+    !!a.upNext === !!b.upNext);
 
 /** Live v2: the frame with the chord to play now and the next one (chordSync.ts). */
-export type FollowChordsFrame = FollowFrame & { chords?: { chart: ChordFrame; lyric: ChordFrame } };
+export type FollowChordsFrame = FollowFrame & {
+  chords?: { chart: ChordFrame; lyric: ChordFrame };
+  /** Live v2 (plan L5): the last section or the last 8 bars: the Up next card shows. */
+  upNext?: boolean;
+};
 
 const secondsOf = (d: string | number | null | undefined) => {
   if (typeof d === 'number') return d > 0 ? d : null;
@@ -314,6 +320,7 @@ export function useFollowTempo(opts: {
     const tick = () => {
       const pos = playheadAt(ctx.timeline, state, nowMs(), offset);
       const frame: FollowChordsFrame = followFrame(ctx, pos, state);
+      if (v2) frame.upNext = showUpNext(ctx.timeline, pos);
       if (chordSync) {
         frame.chords = {
           chart: chordFrame(chordSync.chart, chordSync, pos, { anticipation: early }),
@@ -326,7 +333,7 @@ export function useFollowTempo(opts: {
     // Chord-level sync: often enough to land on the beat (a beat at 180 BPM is 333 ms).
     const id = window.setInterval(tick, chordSync ? CHORD_TICK_MS : TICK_MS);
     return () => window.clearInterval(id);
-  }, [active, ctx, state, offset, chordSync, anticipation]);
+  }, [active, ctx, state, offset, chordSync, anticipation, v2]);
 
   // The leader's taps. A state from another phone is first put in my clock.
   const leader = isLeader && available;
@@ -443,6 +450,8 @@ export function useFollowTempo(opts: {
 }
 
 const useFrame = (follow: FollowTempo) => useSyncExternalStore(follow.store.subscribe, follow.store.get, () => null);
+/** The frame the song is at (null when not following): for the parts outside this file (Up next). */
+export const useFollowFrame = useFrame;
 
 // ── Words ──────────────────────────────────────────────────────────────────
 
