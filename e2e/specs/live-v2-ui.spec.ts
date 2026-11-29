@@ -55,8 +55,12 @@ const LYRICS = [
   '[F]Hold on, the [C]night',
 ].join('\n');
 
-/** Live's own Options. The event page under it has an Options button too (U2.2 part 2). */
-const liveOptions = (app: App) => app.page.locator('[data-bw-stage]').getByRole('button', { name: app.t('Options'), exact: true }).first();
+/**
+ * Live's own Options. The event page under it has an Options button too (U2.2 part 2), and in
+ * the Duo's Laptop pose Live's transport sits in the fold split, outside [data-bw-stage].
+ */
+const liveOptions = (app: App) =>
+  app.page.locator('button[data-v2-options]').filter({ visible: true }).and(app.page.getByRole('button', { name: app.t('Options'), exact: true })).first();
 
 async function openV2(app: App) {
   const { page } = app;
