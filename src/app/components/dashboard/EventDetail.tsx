@@ -3230,7 +3230,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
       {/* Laptop pose (Figma "Duo · 11"): Stage mode as a floor wedge. Mounted
           only with Stage mode and only in the pose, since it keeps the screen
           awake and takes the arrow / page-turner keys while mounted. */}
-      {isStageOpen && laptopPose && (
+      {isStageOpen && laptopPose && !stageLive.v2 && (
         <FloorWedgeMode
           songs={stageLive.songs}
           rehearsal={isRehearsalLive}
@@ -3265,7 +3265,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
           notes={isRehearsalLive ? liveNotes : undefined}
         />
       )}
-      {isStageOpen && laptopPose && (
+      {isStageOpen && laptopPose && !stageLive.v2 && (
         <CountInSheet
           open={wedgeCountSheet}
           onClose={() => setWedgeCountSheet(false)}
