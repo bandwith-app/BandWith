@@ -208,7 +208,7 @@ const music: AreaModule = {
             ["**Mark as ready**", "Sets the status to Ready.", "Admins, when the song is not Ready"],
             ["**Approve · learning**", "Approves a suggested song and sets it to Learning.", "Admins, on a Suggested song"],
             ["**Back to learning**", "Moves a Ready song back to Learning.", "Admins, on a Ready song"],
-            ["**Delete**", "Deletes the song after a confirmation.", "Admins"],
+            ["**Delete**", "Deletes the song; **Undo** brings it back for 10 seconds.", "Admins"],
           ],
         },
         {
@@ -252,14 +252,14 @@ const music: AreaModule = {
           title: "Delete a song",
           items: [
             "Tap the song row, then tap **Delete**.",
-            "Read the confirmation: it names the setlists that lose the song and the upcoming gigs that play it.",
-            "Tap **Delete** to confirm, or **Cancel**.",
+            "The song leaves the list and **Deleted “…”** shows at the bottom with **Undo** and a 10-second countdown.",
+            "Tap **Undo** to bring it back. Once the 10 seconds are up, or you leave the screen, it is deleted.",
           ],
         },
         {
           type: "note",
           tone: "warning",
-          text: "Deleting a song removes it from every setlist that has it, and its uploaded recording and chart are deleted for good. This can't be undone.",
+          text: "Deleting a song removes it from every setlist that has it, and its uploaded recording and chart are deleted for good once the 10 seconds are up. If the delete can't go through (no signal), the song comes back and the app says so. A song an upcoming gig plays asks first instead, naming the setlists and gigs that lose it, and that delete can't be undone.",
         },
         {
           type: "roles",
@@ -1268,15 +1268,15 @@ const music: AreaModule = {
           type: "steps",
           items: [
             "In the Repertoire, tap **Setlists** and open the setlist.",
-            "Tap **Delete setlist** (the red bin at the top right).",
-            "Read the confirmation: it names the upcoming gigs that lose their setlist.",
-            "Tap **Delete**, or **Cancel**.",
+            "Tap **Options** (•••) at the top right, then **Delete setlist**.",
+            "The setlist leaves the list and **Undo** shows at the bottom for 10 seconds.",
+            "Tap **Undo** to bring it back; after that it is deleted.",
           ],
         },
         {
           type: "note",
           tone: "warning",
-          text: "Gigs that use the setlist lose it. The songs stay in your library. This can't be undone.",
+          text: "Gigs that use the setlist lose it once it is deleted. The songs stay in your library. A setlist attached to an upcoming gig asks first instead, naming the gigs, and that delete can't be undone.",
         },
       ],
     },
@@ -1362,7 +1362,7 @@ const music: AreaModule = {
           type: "steps",
           title: "Open Stage mode",
           items: [
-            "Open an upcoming band gig and tap the **Play** button at the top right (**Open stage mode**). On gig day it is highlighted.",
+            "Open an upcoming band gig and tap the **Play** button at the top right (**Open stage mode**). On gig day it is the big button at the bottom of the gig instead.",
             "Or, on Home, tap **Go live** under your next gig.",
             "To leave, tap X (**Exit stage mode**).",
             "On an upcoming band rehearsal the same button is **Open live mode**. It opens Live mode (below); to leave, **Exit live mode**.",

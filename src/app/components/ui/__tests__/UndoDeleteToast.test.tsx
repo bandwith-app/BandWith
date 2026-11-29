@@ -1,0 +1,78 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { UndoDeleteToast } from '../UndoDeleteToast';
+import { UNDO_MS, resetDeferredDeletes, scheduleDelete } from '@/lib/deferredDelete';
+
+beforeEach(() => {
+  vi.useFakeTimers();
+  resetDeferredDeletes();
+});
+afterEach(() => {
+  cleanup();
+  resetDeferredDeletes();
+  vi.useRealTimers();
+});
+
+const gone = (q: () => HTMLElement | null) => expect(q()).toBeNull();
+
+const song = (result: { error: Error | null } = { error: null }) => ({
+  key: 'song:s1',
+  label: 'Paper Boats',
+  run: vi.fn(async () => result),
+  restore: vi.fn(),
+});
+
+describe('UndoDeleteToast (U2.5)', () => {
+  it('says what was deleted, with Undo, and Undo puts it back', async () => {
+    render(<UndoDeleteToast />);
+    const d = song();
+    act(() => scheduleDelete(d));
+    expect(screen.getByRole('status').textContent).toContain('Deleted “Paper Boats”');
+    fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
+    expect(d.restore).toHaveBeenCalledTimes(1);
+    gone(() => screen.queryByRole('button', { name: 'Undo' }));
+  });
+
+  it('counts the 10 seconds down, then leaves once the delete is done', async () => {
+    render(<UndoDeleteToast />);
+    const d = song();
+    act(() => scheduleDelete(d));
+    expect(screen.getByRole('button', { name: 'Undo' }).textContent).toContain('10');
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(3_000);
+    });
+    expect(screen.getByRole('button', { name: 'Undo' }).textContent).toContain('7');
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(UNDO_MS);
+    });
+    expect(d.run).toHaveBeenCalledTimes(1);
+    gone(() => screen.queryByRole('button', { name: 'Undo' }));
+  });
+
+  it('a failed delete brings the row back and says so', async () => {
+    render(<UndoDeleteToast />);
+    const d = song({ error: new Error('Failed to fetch') });
+    act(() => scheduleDelete(d));
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(UNDO_MS);
+    });
+    expect(d.restore).toHaveBeenCalledTimes(1);
+    const alert = screen.getByRole('alert');
+    expect(alert.textContent).toContain('Couldn’t delete “Paper Boats”. It’s back.');
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+    gone(() => screen.queryByRole('alert'));
+  });
+
+  it('flushes when the app goes to the background', async () => {
+    render(<UndoDeleteToast />);
+    const d = song();
+    act(() => scheduleDelete(d));
+    Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' });
+    await act(async () => {
+      document.dispatchEvent(new Event('visibilitychange'));
+      await vi.advanceTimersByTimeAsync(0);
+    });
+    expect(d.run).toHaveBeenCalledTimes(1);
+    Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'visible' });
+  });
+});

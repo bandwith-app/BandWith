@@ -1,0 +1,157 @@
+/**
+ * U2.5 · Undo instead of "Are you sure?" (plan §6g, option A, no migration).
+ *
+ * The row leaves the screen at once; the real delete runs when the 10 s are
+ * up. Undo cancels the timer: nothing was deleted, so nothing to restore on
+ * the server and every cascade (setlist_songs, kit items…) stays intact.
+ *
+ * Waiting deletes run straight away when their screen closes, the app goes to
+ * the background, on logout and on a band switch (`flushDeletes`). If the real
+ * delete fails (offline, not allowed) the row comes back and the failure is
+ * kept for the toast to say so: an item is never lost silently. If the app is
+ * killed within the 10 s the delete never ran and the item is still there.
+ */
+import { useSyncExternalStore } from 'react';
+
+export const UNDO_MS = 10_000;
+
+export interface DeferredDelete {
+  /** One delete per key ("song:<id>"): scheduling it again is ignored. */
+  key: string;
+  /** What the toast names: "Deleted “Paper Boats”". */
+  label: string;
+  /** The real delete. */
+  run: () => Promise<{ error: Error | null }>;
+  /** Puts the row back on screen (Undo, or the delete failed). */
+  restore: () => void;
+}
+
+export interface PendingDelete {
+  key: string;
+  label: string;
+  /** Date.now() when the real delete runs. */
+  dueAt: number;
+}
+
+export interface DeleteFailure {
+  key: string;
+  label: string;
+  message: string;
+}
+
+interface Entry extends DeferredDelete {
+  dueAt: number;
+  timer: ReturnType<typeof setTimeout>;
+}
+
+const entries = new Map<string, Entry>();
+let failure: DeleteFailure | null = null;
+let snapshot: { pending: PendingDelete[]; failure: DeleteFailure | null } = { pending: [], failure: null };
+const listeners = new Set<() => void>();
+
+function emit() {
+  snapshot = {
+    pending: [...entries.values()].map(({ key, label, dueAt }) => ({ key, label, dueAt })),
+    failure,
+  };
+  listeners.forEach((l) => l());
+}
+
+async function commit(key: string): Promise<void> {
+  const entry = entries.get(key);
+  if (!entry) return;
+  clearTimeout(entry.timer);
+  entries.delete(key);
+  emit();
+  let error: Error | null;
+  try {
+    ({ error } = await entry.run());
+  } catch (e) {
+    error = e instanceof Error ? e : new Error(String(e));
+  }
+  if (!error) return;
+  try {
+    entry.restore();
+  } catch {
+    // Its screen has gone: the row reappears on the next load (it was never deleted).
+  }
+  failure = { key: entry.key, label: entry.label, message: error.message };
+  emit();
+}
+
+/** Hides nothing itself: the caller has taken the row off screen already. */
+export function scheduleDelete(d: DeferredDelete): void {
+  if (entries.has(d.key)) return;
+  const dueAt = Date.now() + UNDO_MS;
+  const timer = setTimeout(() => void commit(d.key), UNDO_MS);
+  entries.set(d.key, { ...d, dueAt, timer });
+  emit();
+}
+
+/** Undo: true when it was still waiting (the row is put back). */
+export function undoDelete(key: string): boolean {
+  const entry = entries.get(key);
+  if (!entry) return false;
+  clearTimeout(entry.timer);
+  entries.delete(key);
+  entry.restore();
+  emit();
+  return true;
+}
+
+/** Runs every waiting delete now (screen closed, background, logout, band switch). */
+export function flushDeletes(): Promise<void> {
+  return Promise.all([...entries.keys()].map((k) => commit(k))).then(() => undefined);
+}
+
+export function pendingDeletes(): PendingDelete[] {
+  return snapshot.pending;
+}
+
+export function deleteFailure(): DeleteFailure | null {
+  return snapshot.failure;
+}
+
+export function dismissDeleteFailure(): void {
+  if (!failure) return;
+  failure = null;
+  emit();
+}
+
+function subscribe(fn: () => void) {
+  listeners.add(fn);
+  return () => {
+    listeners.delete(fn);
+  };
+}
+
+/** The pending deletes and the last failure, for the toast. */
+export function useDeferredDeletes() {
+  return useSyncExternalStore(subscribe, () => snapshot, () => snapshot);
+}
+
+/**
+ * Flushes when the app goes to the background or the page goes away
+ * (a WebView backgrounded by iOS or Android fires visibilitychange too).
+ */
+export function installDeleteFlush(): () => void {
+  if (typeof document === 'undefined') return () => {};
+  const onVisibility = () => {
+    if (document.visibilityState === 'hidden') void flushDeletes();
+  };
+  const onPageHide = () => void flushDeletes();
+  document.addEventListener('visibilitychange', onVisibility);
+  window.addEventListener('pagehide', onPageHide);
+  return () => {
+    document.removeEventListener('visibilitychange', onVisibility);
+    window.removeEventListener('pagehide', onPageHide);
+  };
+}
+
+/** Tests only: forgets everything without running it. */
+export function resetDeferredDeletes(): void {
+  entries.forEach((e) => clearTimeout(e.timer));
+  entries.clear();
+  failure = null;
+  emit();
+}

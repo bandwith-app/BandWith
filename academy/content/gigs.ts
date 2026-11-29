@@ -540,7 +540,7 @@ const gigs: AreaModule = {
           type: 'list',
           title: 'The header',
           items: [
-            'Back at the top left. At the top right: **Help for this screen** (?), the pencil (**Edit title, date & times**, admins) and **Open stage mode** (the play button) on upcoming band gigs; on the gig day it is filled. See [[stage-mode]].',
+            'Back at the top left. At the top right: **Help for this screen** (?), the pencil (**Edit title, date & times**, admins) and **Open stage mode** (the play button) on upcoming band gigs. See [[stage-mode]]. At the bottom, one big button follows the date: before the gig **Complete: …** names what is still missing and opens it (admins), on the gig day it is **Open stage mode**, after the gig **Mark paid** while musicians are still owed (admins).',
             'Once you scroll, this top bar stays pinned at the top, so Back is always in reach. Over the header it keeps the gig colour; further down it shows the gig’s title.',
             'Chips: **GIG** (or **PAST GIG**), **CONFIRMED**, **INVITE PENDING** while your answer is open, the event type (**WEDDING**, **CLUB**…) and the band name.',
             'The title, the day in large dots, and the month.',

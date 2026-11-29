@@ -128,10 +128,10 @@
   <p class="steps-title">Eliminare un brano</p>
   <ol class="steps">
     <li>Si tocca la riga del brano e poi <b class="ui">Delete</b>.</li>
-    <li>La conferma elenca le setlist che perdono il brano e i gig in programma che lo prevedono.</li>
-    <li>Si conferma con <b class="ui">Delete</b> o si annulla con <b class="ui">Cancel</b>.</li>
+    <li>Il brano esce dall'elenco e in basso compare <b class="ui">Deleted “…”</b> con <b class="ui">Undo</b> e un conto alla rovescia di 10 secondi.</li>
+    <li><b class="ui">Undo</b> lo riporta indietro. Passati i 10 secondi, o lasciata la schermata, il brano viene eliminato.</li>
   </ol>
-  <aside class="note warning">L'eliminazione toglie il brano da tutte le setlist che lo contengono e cancella definitivamente registrazione e partitura caricate. L'operazione è irreversibile.</aside>
+  <aside class="note warning">L'eliminazione toglie il brano da tutte le setlist che lo contengono e, passati i 10 secondi, cancella definitivamente registrazione e partitura caricate. Se l'eliminazione non riesce (niente segnale), il brano torna e l'app lo dice. Un brano previsto da un gig in programma chiede invece prima conferma, con le setlist e i gig che lo perdono, e quell'eliminazione è irreversibile.</aside>
   <div class="roles">
     <div data-role="admin">Modifica, cambia di stato ed elimina ogni brano della band.</div>
     <div data-role="member">Non può modificare né eliminare i brani della band; usa <b class="ui">Suggest a change</b> (vedi <a data-ref="suggest-a-change-to-a-song">Suggerire una modifica</a>).</div>
@@ -649,11 +649,11 @@
   <h3 id="art-delete-a-setlist" data-roles="admin">Eliminare una setlist</h3>
   <ol class="steps">
     <li>Nel Repertoire l'admin tocca <b class="ui">Setlists</b> e apre la setlist.</li>
-    <li>Tocca <b class="ui">Delete setlist</b> (il cestino rosso in alto a destra).</li>
-    <li>La conferma elenca i gig in programma che perdono la setlist.</li>
-    <li>Conferma con <b class="ui">Delete</b> o annulla con <b class="ui">Cancel</b>.</li>
+    <li>Tocca <b class="ui">Options</b> (•••) in alto a destra, poi <b class="ui">Delete setlist</b>.</li>
+    <li>La setlist esce dall'elenco e in basso compare <b class="ui">Undo</b> per 10 secondi.</li>
+    <li><b class="ui">Undo</b> la riporta indietro; dopo viene eliminata.</li>
   </ol>
-  <aside class="note warning">I gig che usano la setlist la perdono; i brani restano in libreria. L'operazione è irreversibile.</aside>
+  <aside class="note warning">I gig che usano la setlist la perdono una volta eliminata. I brani restano in libreria. Una setlist collegata a un gig in programma chiede invece prima conferma, con i nomi dei gig, e quell'eliminazione è irreversibile.</aside>
 
   <h2>Notifiche e permessi</h2>
 

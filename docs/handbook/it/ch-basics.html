@@ -116,16 +116,30 @@
   <div class="devnote" data-devices="android">Nel passaggio degli inviti, <b class="ui">Import from contacts</b> permette di scegliere i compagni dalla rubrica.</div>
   <div class="devnote" data-devices="phone,tablet">Su iPhone e iPad il pulsante dei contatti è nascosto, perché il sistema non offre un selettore di contatti ad app di questo tipo: gli indirizzi si digitano.</div>
 
-  <h3 id="art-welcome-tour" data-roles="admin,member,deputy">Il tour di benvenuto</h3>
-  <p>La prima volta che si apre una band su un dispositivo, BandWith mostra un breve tour dedicato al proprio ruolo. Si scorre con <b class="ui">Next</b> e <b class="ui">Back</b>; l'ultima scheda ha <b class="ui">Done</b>. <b class="ui">Close tour</b> lo chiude in qualsiasi momento.</p>
+  <h3 id="art-welcome-tour" data-roles="admin,member,deputy">Il tour guidato</h3>
+  <p>La prima volta che si apre BandWith, una piccola scheda indica un comando alla volta, con un anello intorno: le schede in basso, <b class="ui">+</b>, le Impostazioni. Tutto il resto continua a funzionare, e toccare il comando con l'anello vale come <b class="ui">Next</b>. Ci si sposta con <b class="ui">Next</b> e <b class="ui">Back</b>.</p>
   <div class="roles">
-    <div data-role="admin">Cinque schede: la band in un unico posto, come mettere un gig in calendario, le scalette pronte anche senza segnale, chi vede quali compensi e le tariffe. L'ultima ha <b class="ui">Configure rates</b>, che apre <b class="ui">Pricing, fees &amp; services</b>.</div>
-    <div data-role="member">Quattro schede: la Home, come rispondere a un invito a un gig, i brani (accordi, testi, note personali e modalità Stage) e le scalette pronte anche senza segnale.</div>
-    <div data-role="deputy">Tre schede su <b class="ui">Deputy gigs</b>: rispondere a una richiesta, cosa condivide la band con il sostituto, e aggiungere i propri gig da sostituto al calendario.</div>
+    <div data-role="admin">Cinque passi: la Home, il calendario, la chat, la band e le tariffe, e <b class="ui">+</b>. L'ultimo ha <b class="ui">Create your first gig</b>.</div>
+    <div data-role="member">Quattro passi: il prossimo gig in Home, la chat, proporre brani e prove, e rispondere a un gig. L'ultimo ha <b class="ui">See my gigs</b>.</div>
+    <div data-role="deputy">Tre passi su <b class="ui">Deputy gigs</b>: le richieste, fondare una band propria e rispondere alla prima richiesta (<b class="ui">Go to my requests</b>).</div>
   </div>
-  <p>Ogni scheda ha <b class="ui">Learn more in the Academy</b>, che apre la guida corrispondente dentro l'app; chiusa la guida si torna al tour.</p>
-  <aside class="note tip">Per rivederlo: Impostazioni, <b class="ui">Help &amp; support</b>, <b class="ui">Show the tour again</b>. La stessa pagina contiene <b class="ui">BandWith Academy</b>, che apre le guide per il proprio ruolo.</aside>
-  <div class="devnote" data-devices="duoLaptop">In postura Laptop l'icona e il titolo di ogni scheda stanno sulla metà superiore, testo e pulsanti sulla metà inferiore. Entrambe le metà prendono i colori scuri del tour, così il titolo resta ben leggibile.</div>
+  <p>Senza band (agenda solista) il tour mostra la Home, le date, come entrare in una band o fondarne una, e finisce con <b class="ui">Add your first gig</b>.</p>
+  <p><b class="ui">Skip</b> o la X mettono via il tour: torna allo stesso passo alla successiva apertura dell'app, finché non è stato visto fino in fondo. Se è aperto un pannello o un'altra schermata, il tour aspetta e torna quando si chiude. Ogni passo ha <b class="ui">Learn more in the Academy</b>, che apre la guida corrispondente.</p>
+  <aside class="note tip">Per rivederlo: Impostazioni, <b class="ui">Help &amp; support</b>, <b class="ui">Show the tour again</b>. Senza band, un sostituto riceve il tour da sostituto, sopra <b class="ui">Deputy gigs</b>.</aside>
+  <div class="devnote" data-devices="duoBook,duoLaptop">Sull'iPhone Duo aperto la scheda resta sulla pagina del comando che indica. In postura Laptop sta nella metà inferiore, mai a cavallo della piega.</div>
+
+  <h3 id="art-whats-new" data-roles="admin,member,deputy">Novità</h3>
+  <p>La prima volta che si apre una nuova versione, alcune schede mostrano cosa è cambiato; con <b class="ui">Skip</b> o <b class="ui">Done</b> non tornano più. Una piccola etichetta <b class="ui">New</b> resta sui punti cambiati finché non vengono aperti.</p>
+  <p class="steps-title">In questa versione</p>
+  <ul>
+    <li><b class="ui">Undo instead of “Are you sure?”</b>: eliminando un brano, una setlist o un oggetto dell'attrezzatura, <b class="ui">Undo</b> resta in basso per 10 secondi. Ciò che serve a un gig in programma chiede ancora prima conferma, con i nomi dei gig (vedi <a data-ref="edit-or-delete-a-song">Modificare, approvare o eliminare un brano</a>).</li>
+    <li><b class="ui">To practise, tidier</b>: la Home mostra una riga per brano. Un brano nascosto dalla Home conserva tutte le sue note nella pagina <b class="ui">To practise</b>, raggiungibile anche dal Repertoire (vedi <a data-ref="stage-mode">Stage mode</a>).</li>
+    <li><b class="ui">Add songs faster</b>: scrivendo un titolo BandWith suggerisce brani noti, con artista, genere e durata già compilati. Nulla viene aggiunto finché non si salva (vedi <a data-ref="add-a-song">Aggiungere un brano al repertorio</a>).</li>
+    <li><b class="ui">Event chats in their colours</b>: la chat di una prova ha il colore della prova, quella di un gig il colore del gig; le chat degli eventi passati sono in grigio, quelle di oggi mai (vedi <a data-ref="event-and-rehearsal-chats">Chat di evento e di prova</a>).</li>
+    <li><b class="ui">Yes and No always in reach</b>: su un gig o una prova senza risposta, <b class="ui">Yes</b> e <b class="ui">No</b> restano in fondo allo schermo, su ogni telefono.</li>
+    <li><b class="ui">A short tour of the app</b>: Impostazioni, <b class="ui">Help &amp; support</b>, <b class="ui">Show the tour again</b> (vedi <a data-ref="welcome-tour">Il tour guidato</a>).</li>
+  </ul>
+  <aside class="note tip">I nuovi account ricevono invece il tour guidato: per loro è tutto nuovo.</aside>
 
   <h3 id="art-solo-and-band-mode" data-roles="admin,member,deputy">Modalità solista e modalità band</h3>
   <p>In <b class="ui">What brings you here?</b> si sceglie come iniziare. <b class="ui">Solo schedule</b> (badge <b class="ui">Free</b>) è un calendario personale: gig personali e guadagni. <b class="ui">Manage my band</b> (badge <b class="ui">Admin</b>) crea una band gestita dall'utente. La scelta si può cambiare in seguito.</p>
