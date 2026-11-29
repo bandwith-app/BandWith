@@ -63,6 +63,12 @@ const gig = (date: string): EventData => ({
 });
 
 const bar = () => screen.queryByTestId('ed-primary-bar');
+/** What a screen reader reads out of the button's content (aria-hidden parts left out). */
+const spokenContent = (el: HTMLElement) => {
+  const copy = el.cloneNode(true) as HTMLElement;
+  copy.querySelectorAll('[aria-hidden="true"]').forEach((n) => n.remove());
+  return (copy.textContent ?? '').replace(/\s+/g, ' ').trim();
+};
 
 afterEach(() => {
   cleanup();
@@ -79,6 +85,9 @@ describe('EventDetail · the primary button follows the date (U2.2)', () => {
     expect(document.getElementById(live.getAttribute('aria-describedby')!)?.textContent).toBe('Opens Stage for the band');
     // One way in: the old header Play button is gone on the day.
     expect(screen.getAllByRole('button', { name: /Open stage mode/ })).toHaveLength(1);
+    // WCAG 2.5.3 (axe label-content-name-mismatch, CI 11-29): the name is
+    // the words on the button, so the second line is a description only.
+    expect(spokenContent(live)).toBe('Open stage mode');
     fireEvent.click(live);
     await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Stage mode: Harbor Lights' })).not.toBeNull());
   });
@@ -110,6 +119,7 @@ describe('EventDetail · the primary button follows the date (U2.2)', () => {
     await waitFor(() => expect(bar()).not.toBeNull());
     const button = within(bar()!).getByRole('button', { name: 'Mark paid' });
     expect(button.textContent).toMatch(/900(\.00)? to 2 musicians/);
+    expect(spokenContent(button)).toBe('Mark paid');
     fireEvent.click(button);
     await waitFor(() => expect(screen.queryByRole('button', { name: /MARK ALL AS PAID/ })).not.toBeNull());
   });

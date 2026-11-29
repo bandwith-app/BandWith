@@ -2804,8 +2804,9 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                         primaryOpen[primary.open]?.();
                       }
                     }}
-                    // Named by its first line ("Open stage mode", as the header icon was); the second describes it.
-                    aria-label={primaryText.title}
+                    // Named by its first line ("Open stage mode", as the header icon was): the
+                    // words on it (WCAG 2.5.3, axe label-content-name-mismatch). The second
+                    // line is read as its description, not as part of the name.
                     aria-describedby={primaryText.sub ? primarySubId : undefined}
                     className="w-full min-h-16 py-2 rounded-full bg-accent text-accent-foreground flex items-center justify-center gap-3 px-6 cursor-pointer active:scale-[var(--press-scale,0.97)] transition-transform"
                   >
@@ -2819,7 +2820,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                     <span className="flex flex-col items-start text-left min-w-0">
                       <span className="bw-label-md [overflow-wrap:anywhere]">{primaryText.title}</span>
                       {primaryText.sub && (
-                        <span id={primarySubId} className="bw-label-sm opacity-75 [overflow-wrap:anywhere]">
+                        <span id={primarySubId} aria-hidden="true" className="bw-label-sm opacity-75 [overflow-wrap:anywhere]">
                           {primaryText.sub}
                         </span>
                       )}
