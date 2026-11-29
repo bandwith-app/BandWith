@@ -169,6 +169,7 @@ export class Session {
             if (signedIn) localStorage.setItem('bw-demo-session', '1');
             localStorage.setItem('bw-role-tour-seen:admin', '1');
             localStorage.setItem('bw-role-tour-seen:member', '1');
+            localStorage.setItem('bw-role-tour-seen:solo', '1');
             localStorage.setItem('bw-locale-v1', 'en');
           }
         } catch {

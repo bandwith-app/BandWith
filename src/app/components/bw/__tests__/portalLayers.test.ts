@@ -26,6 +26,8 @@ const PORTALS: Record<string, Kind> = {
   '/src/app/components/ui/MapsLink.tsx': 'dialog',
   '/src/app/components/academy/AcademySheet.tsx': 'dialog',
   '/src/app/components/legal/LegalSheet.tsx': 'dialog',
+  '/src/app/components/onboarding/GuidedTour.tsx': 'dialog',
+  '/src/app/components/onboarding/WhatsNewCards.tsx': 'dialog',
   '/src/app/components/settings/AnalyticsConsentSheet.tsx': 'dialog',
   '/src/app/components/layout/UpdateRequired.tsx': 'dialog',
   '/src/app/components/layout/SwitchBandPopup.tsx': 'dialog',

@@ -198,11 +198,12 @@ test.describe('axe: Duo Laptop pose', () => {
     await scan(app, 'Calendar month grid');
   });
 
-  // The first-run tours split over the fold: the dark sheet on the Deck, the
-  // step's title on the Display. The title kept the dark theme's white on the
-  // light Display (#fff on #E5E3E0, 1.2:1): seen on the Duo simulator.
+  // The first-run guided tour (GuidedTour): a dark card next to the control
+  // it names, on the Deck with the flat rail. Its text keeps AA contrast on
+  // the dark card (the old welcome cards once put white on the light
+  // Display, 1.2:1, seen on the Duo simulator).
   for (const role of ['deputy', 'admin', 'member'] as const) {
-    test(`@laptop the ${role} tour reads on both screens`, async ({ app }) => {
+    test(`@laptop the ${role} guided tour reads on the Deck`, async ({ app }) => {
       if (role === 'deputy') await leaveBand(app, true);
       else {
         if (role === 'member') await app.setRole('member');
@@ -210,7 +211,7 @@ test.describe('axe: Duo Laptop pose', () => {
         await app.page.reload();
       }
       // No expect() on the tour: the fixture closes tours as soon as one shows to an action or assertion.
-      await app.page.waitForFunction(() => !!document.querySelector('.bw-fold-split .bw-fold-display #role-tour-title'), null, { timeout: 30_000 });
+      await app.page.waitForFunction(() => !!document.querySelector('[data-guided-tour] [role="dialog"] h2'), null, { timeout: 30_000 });
       await app.settle();
       const low = await app.page.evaluate(() => {
         const rgb = (c: string) => (c.match(/[\d.]+/g) ?? []).map(Number);
@@ -226,7 +227,7 @@ test.describe('axe: Duo Laptop pose', () => {
           return [255, 255, 255];
         };
         const out: string[] = [];
-        const split = document.querySelector('#role-tour-title')!.closest('.bw-fold-split')!;
+        const split = document.querySelector('[data-guided-tour] [role="dialog"]')!;
         const walker = document.createTreeWalker(split, NodeFilter.SHOW_TEXT);
         for (let n = walker.nextNode(); n; n = walker.nextNode()) {
           const el = n.parentElement!;
@@ -241,7 +242,7 @@ test.describe('axe: Duo Laptop pose', () => {
         return out;
       });
       expect(low, `${role} tour: text below WCAG AA contrast`).toEqual([]);
-      await scan(app, `${role} tour`, '.bw-fold-split:has(#role-tour-title)');
+      await scan(app, `${role} tour`, '[data-guided-tour] [role="dialog"]');
     });
   }
 });
