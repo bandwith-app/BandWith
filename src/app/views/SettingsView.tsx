@@ -43,6 +43,7 @@ import { LegalSheet, type LegalDoc } from '@/app/components/legal/LegalSheet';
 import { AcademySheet } from '@/app/components/academy/AcademySheet';
 import { listMyDeputyGigs } from '@/lib/services/deputies';
 import { settingsTourRole, START_TOUR_EVENT, type StartTourDetail } from '@/lib/tourRole';
+import { NewBadge, useNewBadge } from '@/app/components/onboarding/NewBadge';
 import type { AcademyTarget } from '@/lib/academy';
 import { useAppVersion } from '@/lib/appVersion';
 import { allowAndroidInstalls, androidInstallMessage, openAndroidUpdate, useAndroidInstallState, useAndroidUpdate } from '@/lib/androidUpdate';
@@ -248,6 +249,8 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
     };
   }, [isSolo]);
   const tourRole = settingsTourRole({ isSolo, isAdmin, deputyBands });
+  // What's new (Part N): "New" on Help & support and on the tour row until the tour is opened from here.
+  const tourBadge = useNewBadge('tour');
   const [exportError, setExportError] = useState<string | null>(null);
   const handleExport = async () => {
     if (exporting) return;
@@ -372,6 +375,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               <Icon />
             </IconTile>
             <RowText title={sec.label} hint={sec.hint} />
+            {sec.id === 'help' && tourBadge.shown && tourRole && <NewBadge />}
             {sec.value && (
               <span className="bw-label-sm text-muted-foreground shrink-0">{sec.value}</span>
             )}
@@ -647,13 +651,17 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       {tourRole && (
         <button
           type="button"
-          onClick={() => window.dispatchEvent(new CustomEvent<StartTourDetail>(START_TOUR_EVENT, { detail: { role: tourRole } }))}
+          onClick={() => {
+            tourBadge.seen();
+            window.dispatchEvent(new CustomEvent<StartTourDetail>(START_TOUR_EVENT, { detail: { role: tourRole } }));
+          }}
           className={cn(CARD, ROW, PRESSABLE)}
         >
           <IconTile>
             <RotateCcw />
           </IconTile>
           <RowText title={t('Show the tour again')} hint={t('A short tour of the main controls')} />
+          {tourBadge.shown && <NewBadge />}
           <ChevronRight aria-hidden className="w-[18px] h-[18px] text-foreground shrink-0" />
         </button>
       )}

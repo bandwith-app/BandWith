@@ -61,7 +61,7 @@ function otherLayerOpen(): boolean {
   return false;
 }
 
-function readInsets(): Insets {
+export function readInsets(): Insets {
   const cs = getComputedStyle(document.documentElement);
   const v = (name: string) => parseFloat(cs.getPropertyValue(name)) || 0;
   return { top: v('--safe-top'), right: v('--safe-right'), bottom: v('--safe-bottom'), left: v('--safe-left') };

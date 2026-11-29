@@ -21,7 +21,7 @@ import { deleteEventDraft, useEventDrafts, type EventDraft } from "@/lib/wizardD
 import { DraftPreviewSheet } from "@/app/components/drafts/DraftPreviewSheet";
 import { DateHoldSheet } from "@/app/components/dashboard/DateHoldCard";
 import { useMyDateHolds } from "@/app/hooks/useDateHolds";
-import { supabase } from "@/lib/supabase";
+import { isDemoMode, supabase } from "@/lib/supabase";
 import { getPermissions, type UserRole } from "@/lib/permissions";
 import {
   useEvents,
@@ -157,6 +157,8 @@ import {
 import { GuidedTour } from "@/app/components/onboarding/GuidedTour";
 import { resumeTour, tourAutoStart, tourRoleFor, type TourActionKind, type TourRole } from "@/lib/guidedTour";
 import { START_TOUR_EVENT, type StartTourDetail } from "@/lib/tourRole";
+import { CURRENT as WHATS_NEW, itemsFor as whatsNewItems, markCardsSeen, shouldShowCards } from "@/lib/whatsNew";
+import { WhatsNewCards } from "@/app/components/onboarding/WhatsNewCards";
 import { Quote } from "@/app/data/quotes";
 import { createQuote as createQuoteDB, updateQuote as updateQuoteDB, getQuote as getQuoteDB, appQuoteToDbRecord, quoteUpdateRecord, appMusiciansToDb, dbQuoteToAppQuote, saveQuoteWithLineup, isLineupChangedError, changedQuoteLineup } from "@/lib/services/quotes";
 import { republishClientQuote } from "@/lib/services/quoteLinks";
@@ -1807,6 +1809,20 @@ export default function AuthenticatedApp() {
       window.clearTimeout(timer);
     };
   }, [tourRole]);
+  // What's new (Part N, src/lib/whatsNew.ts): an account from before this
+  // release gets a few cards once, after the band has loaded and with no
+  // other layer or the tour on screen. A new account gets the tour instead.
+  const [whatsNewOpen, setWhatsNewOpen] = useState(false);
+  useEffect(() => {
+    if (whatsNewOpen || showAdminTour || layerOpen || !tourReady) return;
+    if (shouldShowCards({ userId: user?.id, createdAt: user?.created_at, hasBand: !!realBand?.id, tourRunning: showAdminTour, demo: isDemoMode })) {
+      setWhatsNewOpen(true);
+    }
+  }, [whatsNewOpen, showAdminTour, layerOpen, tourReady, user?.id, user?.created_at, realBand?.id]);
+  const closeWhatsNew = useCallback(() => {
+    if (user?.id) markCardsSeen(user.id);
+    setWhatsNewOpen(false);
+  }, [user?.id]);
   const runTourAction = (kind: TourActionKind) => {
     if (kind === 'create-gig') handleCreateEvent('gig');
     else if (kind === 'personal-gig') handleCreateEvent('personal');
@@ -5422,6 +5438,7 @@ export default function AuthenticatedApp() {
 
       {/* First-run guided tour: portals to <body>, waits while another layer is open. */}
       {showAdminTour && <GuidedTour key={`tour-${tourShown ?? tourRole}`} role={tourShown ?? tourRole} onClose={() => setShowAdminTour(false)} onAction={runTourAction} />}
+      {whatsNewOpen && !showAdminTour && <WhatsNewCards items={whatsNewItems(WHATS_NEW, { hasBand: !!realBand?.id })} onClose={closeWhatsNew} />}
 
       <AnimatePresence>
         {/* Waits for the welcome tour: one layer at a time on first launch. */}
