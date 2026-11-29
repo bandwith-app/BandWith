@@ -1,5 +1,6 @@
 import { test, expect } from '../fixtures';
 import { openRepertoire, openSong, songPage } from '../support/songs';
+import { escapeRe } from '../support/flows';
 
 /**
  * Part U · U2.4 the song page (design a/16 phone, a/17 iPad, a/19 Duo book).
@@ -53,8 +54,12 @@ test('@smoke @duo-book a song opens its page: chips, tabs, Practise and Options'
     expect(Math.round(box.width)).toBe(W);
   }
 
-  // Back closes it.
-  await page.getByRole('button', { name: app.t('Back'), exact: true }).first().click();
+  // Back closes it: the page's own Back, or on the Duo book the rail's (the page header has none there).
+  await app.page
+    .getByRole('button', { name: new RegExp(`^(${escapeRe(app.t('Go back'))}|${escapeRe(app.t('Back'))})$`) })
+    .filter({ visible: true })
+    .last()
+    .click();
   await app.settle();
   await expect(songPage(app)).toHaveCount(0);
 });
