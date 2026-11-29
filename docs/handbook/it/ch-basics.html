@@ -132,12 +132,15 @@
   <p>La prima volta che si apre una nuova versione, alcune schede mostrano cosa è cambiato; con <b class="ui">Skip</b> o <b class="ui">Done</b> non tornano più. Una piccola etichetta <b class="ui">New</b> resta sui punti cambiati finché non vengono aperti.</p>
   <p class="steps-title">In questa versione</p>
   <ul>
+    <li><b class="ui">Your turn, at the top of Home</b>: la Home si apre con un'unica lista di ciò che attende una risposta: gig da confermare, pagamenti, sondaggi, brani da studiare, inviti. Ogni riga ha il suo pulsante; quando è vuota, è tutto in pari (vedi <a data-ref="home-screen">La schermata Home</a>).</li>
+    <li><b class="ui">Every song has its page</b>: toccando un brano nel Repertoire si apre la sua pagina: testo e accordi, spartito, audio, note della band, note personali e Practise. Edit e Delete sono in Options (vedi <a data-ref="song-menu-actions">La pagina del brano</a>).</li>
     <li><b class="ui">Undo instead of “Are you sure?”</b>: eliminando un brano, una setlist o un oggetto dell'attrezzatura, <b class="ui">Undo</b> resta in basso per 10 secondi. Ciò che serve a un gig in programma chiede ancora prima conferma, con i nomi dei gig (vedi <a data-ref="edit-or-delete-a-song">Modificare, approvare o eliminare un brano</a>).</li>
     <li><b class="ui">To practise, tidier</b>: la Home mostra una riga per brano. Un brano nascosto dalla Home conserva tutte le sue note nella pagina <b class="ui">To practise</b>, raggiungibile anche dal Repertoire (vedi <a data-ref="stage-mode">Live</a>).</li>
     <li><b class="ui">Add songs faster</b>: scrivendo un titolo BandWith suggerisce brani noti, con artista, genere e durata già compilati. Nulla viene aggiunto finché non si salva (vedi <a data-ref="add-a-song">Aggiungere un brano al repertorio</a>).</li>
     <li><b class="ui">Event chats in their colours</b>: la chat di una prova ha il colore della prova, quella di un gig il colore del gig; le chat degli eventi passati sono in grigio, quelle di oggi mai (vedi <a data-ref="event-and-rehearsal-chats">Chat di evento e di prova</a>).</li>
     <li><b class="ui">Yes and No always in reach</b>: su un gig o una prova senza risposta, <b class="ui">Yes</b> e <b class="ui">No</b> restano in fondo allo schermo, su ogni telefono.</li>
     <li><b class="ui">The event button follows the day</b>: un unico pulsante grande in fondo al gig. Prima del gig <b class="ui">Complete: …</b> indica cosa manca ancora e lo apre (admin), il giorno del gig è <b class="ui">Open Live</b>, dopo il gig <b class="ui">Mark paid</b> finché ci sono musicisti da pagare (admin) (vedi <a data-ref="gig-workspace">Il workspace del gig</a>).</li>
+    <li><b class="ui">iPad and Duo side by side</b>: Repertoire, Members, Contracts e Gear mostrano insieme l'elenco e il dettaglio; su iPad la navigazione è ancorata al bordo (vedi <a data-ref="ipad-layout">Su un iPad o un tablet</a> e <a data-ref="duo-book">Telefono a doppio schermo aperto a libro</a>).</li>
     <li><b class="ui">A short tour of the app</b>: Impostazioni, <b class="ui">Help &amp; support</b>, <b class="ui">Show the tour again</b> (vedi <a data-ref="welcome-tour">Il tour guidato</a>).</li>
   </ul>
   <aside class="note tip">I nuovi account ricevono invece il tour guidato: per loro è tutto nuovo.</aside>
@@ -147,7 +150,7 @@
   <table class="grid">
     <thead><tr><th></th><th>Solo schedule</th><th>In una band</th></tr></thead>
     <tbody>
-      <tr><td>Home</td><td>I gig personali, senza azioni rapide di band</td><td>Schede della band, action center, azioni rapide</td></tr>
+      <tr><td>Home</td><td>I gig personali, senza azioni rapide di band</td><td>Schede della band, Your turn, azioni rapide</td></tr>
       <tr><td>Menu Create</td><td><b class="ui">Add personal gig</b></td><td>Admin: <b class="ui">New gig</b>, <b class="ui">New rehearsal</b>, <b class="ui">New quote</b>, <b class="ui">Log personal gig</b>. Membro: <b class="ui">Add personal gig</b>, <b class="ui">Propose rehearsal</b></td></tr>
       <tr><td>Menu</td><td><b class="ui">My calendar</b> con l'etichetta <b class="ui">Solo schedule</b></td><td>La band, i suoi membri e le sue risorse</td></tr>
       <tr><td>Scheda Chat</td><td>Solo se hai ancora una chat (non c'è una band con cui chattare)</td><td>Chat di band e chat private</td></tr>
@@ -255,33 +258,57 @@
   <div class="devnote" data-devices="duoLaptop">La barra laterale si dispone lungo il bordo inferiore della metà bassa, vicino alle mani (<a data-ref="duo-laptop-pose">Postura laptop</a>).</div>
 
   <h3 id="art-home-screen" data-roles="admin,member">La schermata Home</h3>
-  <figure class="shot" data-shot="basics-home-admin" data-device="phone"><figcaption>La Home di un admin: metriche, action center ed eventi in arrivo.</figcaption></figure>
+  <figure class="shot" data-shot="basics-home-admin" data-device="phone"><figcaption>La Home di un admin.</figcaption></figure>
   <p>La Home si costruisce sulla band attiva. Dall'alto verso il basso:</p>
   <table class="grid">
-    <thead><tr><th>Scheda</th><th>Admin</th><th>Membro</th></tr></thead>
+    <thead><tr><th>Sezione</th><th>Admin</th><th>Membro</th></tr></thead>
     <tbody>
-      <tr><td>Metriche (2 × 2)</td><td><b class="ui">CONFIRMED GIGS</b>, <b class="ui">UPCOMING REHEARSALS</b>, <b class="ui">ACTIVE QUOTES</b>, <b class="ui">REVENUE</b></td><td><b class="ui">CONFIRMED GIGS</b>, <b class="ui">UPCOMING REHEARSALS</b>, <b class="ui">UPCOMING PAY</b>, <b class="ui">TOTAL EARNED</b> (solo i propri compensi)</td></tr>
-      <tr><td><b class="ui">Action center</b></td><td><b class="ui">Payouts</b> da saldare dopo un concerto (tutti i musicisti) e <b class="ui">Rehearsal scheduling</b> (sondaggi e proposte)</td><td><b class="ui">Your payouts</b> (solo quanto spetta al membro) e sondaggi di prova aperti</td></tr>
-      <tr><td><b class="ui">Next Soundcheck</b> / <b class="ui">My setlist</b></td><td>Non presente</td><td>Orari del prossimo gig, <b class="ui">Load-in map</b>, numero di brani e <b class="ui">View Setlist</b></td></tr>
-      <tr><td><b class="ui">Upcoming</b></td><td>I prossimi 3 gig e prove; il primo gig mostra <b class="ui">Show readiness</b> e <b class="ui">Go live</b></td><td>I prossimi 3 gig e prove; i gig mostrano <b class="ui">Your fee</b></td></tr>
-      <tr><td><b class="ui">Drafts</b></td><td>Gig, prove e preventivi non completati (<a data-ref="drafts">Bozze</a>)</td><td>Solo se il membro ha bozze proprie</td></tr>
-      <tr><td><b class="ui">Quick Actions</b></td><td><b class="ui">Repertoire</b>, <b class="ui">Members</b>, <b class="ui">Gear list</b>, <b class="ui">To-do lists</b>, <b class="ui">Contracts</b></td><td><b class="ui">Repertoire</b>, <b class="ui">Members</b></td></tr>
-      <tr><td>Crescita</td><td><b class="ui">Gigs this month</b>, <b class="ui">Revenue vs last month</b>, <b class="ui">View calendar</b>, <b class="ui">View Analytics</b></td><td>Non presente</td></tr>
+      <tr><td><b class="ui">Your turn</b></td><td>Ciò che attende una risposta: le proprie risposte a gig e prove, i possibili gig, i pagamenti da saldare dopo un concerto, sondaggi e proposte di prova, i musicisti che non hanno risposto, i preventivi senza risposta e i brani da studiare</td><td>Le proprie risposte a gig e prove, i possibili gig, quanto spetta al membro, i sondaggi di prova da votare e i brani da studiare</td></tr>
+      <tr><td><b class="ui">Next up</b></td><td>Il prossimo gig o la prossima prova: data, orari, luogo e load-in. Per un gig, anche chi ha confermato e quanto è pronto lo show</td><td>Il prossimo gig o la prossima prova: data, orari, luogo e load-in, con il proprio compenso e la propria convocazione</td></tr>
+      <tr><td><b class="ui">Coming up</b></td><td>Fino a 3 eventi successivi; i gig mostrano il compenso della band</td><td>Fino a 3 eventi successivi; i gig mostrano il proprio compenso</td></tr>
+      <tr><td><b class="ui">Drafts</b></td><td>Gig, prove e preventivi non completati (<a data-ref="drafts">Bozze</a>)</td><td>Non presente</td></tr>
+      <tr><td>Schede con i numeri (2 × 2)</td><td><b class="ui">CONFIRMED GIGS</b>, <b class="ui">UPCOMING REHEARSALS</b>, <b class="ui">ACTIVE QUOTES</b>, <b class="ui">REVENUE</b></td><td><b class="ui">CONFIRMED GIGS</b>, <b class="ui">UPCOMING REHEARSALS</b>, <b class="ui">UPCOMING PAY</b>, <b class="ui">TOTAL EARNED</b> (solo i propri compensi)</td></tr>
+      <tr><td><b class="ui">Quick Actions</b></td><td><b class="ui">Repertoire</b>, <b class="ui">Members</b>, <b class="ui">Gear list</b>, <b class="ui">To-do lists</b>, <b class="ui">Contracts</b>, <b class="ui">Analytics</b></td><td><b class="ui">Repertoire</b>, <b class="ui">Members</b>, <b class="ui">Gear list</b>, <b class="ui">To-do lists</b></td></tr>
     </tbody>
   </table>
+  <p><b class="ui">Your turn</b> ha una riga per ogni cosa in attesa, e ogni riga ha il proprio pulsante:</p>
+  <table class="grid">
+    <thead><tr><th>Riga</th><th>Chi la vede</th><th>Il suo pulsante</th></tr></thead>
+    <tbody>
+      <tr><td><b class="ui">Are you in?</b></td><td>Chi è in formazione e non ha ancora risposto</td><td><b class="ui">Answer</b> apre il gig o la prova</td></tr>
+      <tr><td><b class="ui">Possible gig</b></td><td>I musicisti a cui è stato chiesto di tenere libera una data e che non hanno risposto</td><td><b class="ui">Answer</b> apre la scheda con <b class="ui">I'm free</b> e <b class="ui">I can't</b></td></tr>
+      <tr><td><b class="ui">Payouts due</b></td><td>Admin</td><td><b class="ui">Pay</b> apre compensi e pagamenti del gig</td></tr>
+      <tr><td><b class="ui">You're owed {amount}</b></td><td>Membri</td><td><b class="ui">Open</b> mostra il proprio pagamento</td></tr>
+      <tr><td><b class="ui">Pick a rehearsal date</b></td><td>Chi è invitato a un sondaggio e non ha ancora votato</td><td><b class="ui">Vote</b> apre il sondaggio</td></tr>
+      <tr><td><b class="ui">Rehearsal proposal</b></td><td>Admin</td><td><b class="ui">Build poll</b> apre la creazione del sondaggio</td></tr>
+      <tr><td><b class="ui">{name} hasn't answered</b></td><td>Admin, per gli eventi della band nei 14 giorni successivi</td><td><b class="ui">Open</b> apre l'evento</td></tr>
+      <tr><td><b class="ui">Quote: no reply</b></td><td>Admin, 3 giorni dopo l'invio o l'apertura di un preventivo</td><td><b class="ui">Follow up</b> apre i preventivi</td></tr>
+      <tr><td><b class="ui">To practise: …</b></td><td>Chi ha note di prova aperte</td><td><b class="ui">Open</b> apre la pagina del brano</td></tr>
+    </tbody>
+  </table>
+  <p class="steps-title">Come funziona Your turn</p>
+  <ul>
+    <li>L'etichetta è <b class="ui">Your turn · {count}</b>. Prima le risposte che gli altri aspettano, poi i soldi, poi il resto. Il pulsante della prima riga è quello pieno.</li>
+    <li>Un telefono mostra le prime 5 righe; <b class="ui">{count} more</b> mostra il resto.</li>
+    <li>Quando non c'è nulla in attesa, la Home indica <b class="ui">You’re all caught up</b> e <b class="ui">Nothing needs you right now</b>.</li>
+    <li><b class="ui">To practise · See all</b> sotto la lista apre la pagina <b class="ui">To practise</b> (<a data-ref="stage-mode">Live</a>).</li>
+  </ul>
   <p class="steps-title">Elementi toccabili</p>
   <ul>
-    <li><b class="ui">CONFIRMED GIGS</b> e <b class="ui">UPCOMING REHEARSALS</b> aprono il calendario filtrato su quel tipo.</li>
-    <li><b class="ui">ACTIVE QUOTES</b> e <b class="ui">REVENUE</b> (admin) aprono le schede preventivi e finanze.</li>
-    <li><b class="ui">See all</b> accanto a <b class="ui">Upcoming</b> apre il calendario.</li>
-    <li><b class="ui">Review payouts</b> (admin) apre compensi e pagamenti del gig; <b class="ui">View payout</b> (membro) mostra il proprio.</li>
-    <li>Una scheda in <b class="ui">Upcoming</b> apre l'evento; <b class="ui">Go live</b> apre il gig in Live.</li>
+    <li><b class="ui">Calendar</b> accanto a <b class="ui">Next up</b> apre il calendario.</li>
+    <li>Nella scheda <b class="ui">Next up</b>, <b class="ui">Open</b> apre l'evento e <b class="ui">Directions</b> apre il luogo nell'app di mappe.</li>
+    <li>Il giorno dell'evento la scheda indica <b class="ui">Today</b> e il suo pulsante grande è <b class="ui">Live</b>, che apre l'evento in Live (<a data-ref="stage-mode">Live</a>).</li>
+    <li>Una riga in <b class="ui">Coming up</b> apre quell'evento.</li>
+    <li><b class="ui">CONFIRMED GIGS</b> e <b class="ui">UPCOMING REHEARSALS</b> aprono il calendario filtrato su quel tipo. <b class="ui">ACTIVE QUOTES</b> e <b class="ui">REVENUE</b> (admin) aprono le schede preventivi e finanze.</li>
     <li>La freccia accanto a <b class="ui">Quick Actions</b> apre tutte le risorse della band.</li>
   </ul>
   <aside class="note privacy">In Home i membri non vedono mai i compensi altrui, i totali dei preventivi né gli incassi della band: le loro schede economiche contano solo i propri compensi.</aside>
-  <p>Se non c'è nulla in programma, <b class="ui">Upcoming</b> indica <b class="ui">No upcoming gigs or rehearsals scheduled</b>; agli admin compare anche <b class="ui">Tap + to schedule a gig or rehearsal</b>.</p>
+  <p>Se non ci sono date in vista, sotto <b class="ui">Next up</b> gli admin vedono <b class="ui">No upcoming dates</b> con <b class="ui">New gig</b> e <b class="ui">Date on hold</b>; i membri vedono <b class="ui">No new dates yet</b>.</p>
+  <p>Una band nuova senza nulla in programma mostra al suo admin <b class="ui">Get started</b> con tre passi: <b class="ui">Add your songs</b>, <b class="ui">Invite the band</b> e <b class="ui">Add your first date</b>. I passi spariscono quando la band ha dei brani e un secondo membro, oppure una prima data.</p>
+  <div class="devnote" data-devices="tablet">Quando la Home ha la finestra tutta per sé (per esempio su un iPad in verticale), ha due colonne: <b class="ui">Your turn</b> e <b class="ui">Coming up</b> a sinistra, <b class="ui">Next up</b> e le schede con i numeri a destra, e <b class="ui">Your turn</b> mostra tutte le righe. Accanto a un evento aperto, la Home resta su una colonna.</div>
+  <div class="devnote" data-devices="duoBook,duoLand">Con due pagine, la Home resta su una colonna nella pagina sinistra; la pagina destra mostra il prossimo evento, oppure <b class="ui">Pick an event</b> finché non se ne apre uno. Quando lo schermo aperto conta come una pagina sola, la Home ha le due colonne.</div>
+  <div class="devnote" data-devices="duoClosed">Da chiuso, la Home è come su un telefono: una colonna e le prime 5 righe di <b class="ui">Your turn</b>.</div>
   <div class="devnote" data-devices="duoLaptop">La Home diventa il Band desk: nella metà superiore il prossimo gig come locandina (o la prossima prova se non ci sono gig confermati), in quella inferiore le cose da fare e i pulsanti di creazione. Gli admin vi trovano anche <b class="ui">View Analytics</b>.</div>
-  <div class="devnote" data-devices="duoBook,duoLand,tablet">La seconda pagina mostra il prossimo gig accanto alla Home, oppure <b class="ui">Pick an event</b> finché non se ne apre uno.</div>
 
   <h3 id="art-account-menu" data-roles="admin,member,deputy">Il menu: profilo, band e impostazioni</h3>
   <figure class="shot" data-shot="basics-menu" data-device="phone"><figcaption>Il menu (identità e account): profilo, band attiva, risorse e impostazioni dell'app.</figcaption></figure>
@@ -544,7 +571,7 @@
     <li>Verificare che ogni musicista abbia ricevuto un <b class="ui">Gig invitation</b>. Nel gig, <b class="ui">LINEUP</b> mostra chi ha risposto; <b class="ui">INVITE PENDING</b> indica chi non l'ha ancora fatto (<a data-ref="answer-a-gig-invitation">Rispondere a un invito</a>).</li>
     <li>Aprire <b class="ui">EVENT CHAT</b> nel gig per organizzare la logistica con la formazione (<a data-ref="event-and-rehearsal-chats">Chat di eventi e prove</a>).</li>
     <li>Aprire <b class="ui">RIDER &amp; STAGE</b> per preparare e condividere con il locale il PDF del rider (<a data-ref="rider-and-stage">Rider e palco</a>).</li>
-    <li>Il giorno del concerto, aprire il gig dalla Home e toccare <b class="ui">Go live</b> per Live (<a data-ref="stage-mode">Live</a>).</li>
+    <li>Il giorno del concerto, toccare <b class="ui">Live</b> nella scheda <b class="ui">Next up</b> della Home, oppure aprire il gig e toccare <b class="ui">Open Live</b> (<a data-ref="stage-mode">Live</a>).</li>
   </ol>
   <aside class="note privacy">Ogni musicista vede solo il proprio compenso nell'invito e nel gig. Nessuno, tranne gli admin, vede gli altri compensi o quanto paga il cliente.</aside>
   <aside class="note tip">La formazione elenca solo le persone che si sono già unite alla band: conviene inviare prima gli inviti alla band e attendere le adesioni, oppure chiedere un sostituto per il gig (<a data-ref="ask-a-deputy">Chiedere un sostituto</a>).</aside>

@@ -137,7 +137,7 @@ const business: AreaText = {
           type: "steps",
           title: "Auf einen freizuhaltenden Termin antworten (Mitglieder)",
           items: [
-            "Öffne Start. Unter **Mögliche Gigs** zeigt die Karte **Möglicher Gig – halte dir den Termin frei** den Tag, die Uhrzeit und den Ort. Du bekommst auch eine Mitteilung und eine Push-Mitteilung; ein Tipp darauf öffnet dieselbe Karte.",
+            "Öffne Start. In der Liste oben (Du bist dran) zeigt **Möglicher Gig** den Tag, die Uhrzeit und den Ort: Tippe auf **Antworten**, um die Karte **Möglicher Gig – halte dir den Termin frei** zu öffnen. Du bekommst auch eine Mitteilung und eine Push-Mitteilung; ein Tipp darauf öffnet dieselbe Karte.",
             "Tippe auf **Ich habe Zeit** oder **Ich kann nicht**.",
             "Du kannst deine Antwort ändern, bis der Gig bestätigt ist. Die Karte steht auch an diesem Tag in deinem Kalender.",
           ],
@@ -782,7 +782,6 @@ const business: AreaText = {
           rows: [
             ["**EINNAHMEN** (Admins)", "Die Gagen bestätigter und abgeschlossener Gigs in diesem Jahr. Tippe darauf, um **Cashflow** zu öffnen."],
             ["**OFFENE ANGEBOTE** (Admins)", "Angebotstermine, die noch bevorstehen. Tippe darauf, um Angebote zu öffnen."],
-            ["**Einnahmen vs Vormonat** (Admins)", "Die Veränderung der Gig-Einnahmen, neben **Gigs diesen Monat**."],
             ["**KOMMENDE GAGEN** (Mitglieder)", "Deine eigenen Gagen für anstehende bestätigte Gigs."],
             ["**VERDIENT GESAMT** (Mitglieder)", "Deine eigenen Gagen für schon gespielte Gigs."],
           ],
@@ -830,7 +829,7 @@ const business: AreaText = {
           type: "steps",
           title: "Einen oder alle Musiker bezahlen (Admins)",
           items: [
-            "Such auf Start **Zu erledigen** > **Auszahlungen ({count})** und tippe beim Gig auf **Auszahlungen prüfen**. Du kannst auch den Gig öffnen und auf **GAGE & AUSZAHLUNGEN** tippen.",
+            "Tippe auf Start unter **Du bist dran** bei **Offene Auszahlungen** auf **Bezahlen**. Du kannst auch den Gig öffnen und auf **GAGE & AUSZAHLUNGEN** tippen.",
             "Das Fenster **Gage & Auszahlungen** zeigt die **Band-Gage**, **OFFENE AUSZAHLUNGEN · {count}** mit dem Betrag und jeden Musiker mit Gage und **BEZAHLT** oder **OFFEN**.",
             "Tippe auf den runden Schalter neben einem Musiker, um ihn als bezahlt zu markieren, oder tippe noch einmal, um es rückgängig zu machen.",
             "Oder tippe auf **ALLE ALS BEZAHLT MARKIEREN**. Das markiert die Musiker, denen etwas zusteht: die zugesagt haben, eine Gage über null haben und noch nicht bezahlt sind. Wer nicht zugesagt hat, bleibt, wie er ist.",
@@ -841,7 +840,7 @@ const business: AreaText = {
           type: "roles",
           rows: [
             { role: "admin", text: "Sieht jeden Musiker, dem bei einem Gig etwas zusteht, und markiert ihn als bezahlt." },
-            { role: "member", text: "Sieht nur die eigene Auszahlung: **Deine Gagen ({count})** auf Start mit „Dir stehen {amount} zu“ und **Gage ansehen**. Im Gig zeigt **AUSZAHLUNGSDETAILS** **Deine Gage** und **BEZAHLT** oder **OFFEN**. Mitglieder können Gagen und Auszahlungen nicht ändern." },
+            { role: "member", text: "Sieht nur die eigene Auszahlung: **Dir stehen {amount} zu** unter **Du bist dran** auf Start, mit **Öffnen**. Im Gig zeigt **AUSZAHLUNGSDETAILS** **Deine Gage** und **BEZAHLT** oder **OFFEN**. Mitglieder können Gagen und Auszahlungen nicht ändern." },
             { role: "deputy", text: "Wie ein Mitglied: nur die eigene Gage für den Gig, bei dem sie einspringt." },
           ],
         },
@@ -909,7 +908,7 @@ const business: AreaText = {
       keywords: ["Statistiken", "Analysen", "Auswertung", "Kennzahlen", "Umsatz nach Eventtyp", "Monatsübersicht", "Berichte"],
       related: ["money-on-home", "payouts-due", "member-stats"],
       body: [
-        { type: "p", text: "Scroll auf Start ganz nach unten und tippe auf **Statistiken ansehen**. Der Bildschirm heißt **Daten im Blick**, mit Bandname und Jahr darüber. Er umfasst das laufende Kalenderjahr." },
+        { type: "p", text: "Tippe auf Start unter **Schnellzugriff** auf **Statistiken**. Der Bildschirm heißt **Daten im Blick**, mit Bandname und Jahr darüber. Er umfasst das laufende Kalenderjahr." },
         { type: "shot", id: "analytics", caption: "Daten im Blick: Summen, Veränderung der Einnahmen und Monatsübersicht." },
         {
           type: "table",

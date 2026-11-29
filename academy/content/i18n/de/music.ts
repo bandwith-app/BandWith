@@ -1385,7 +1385,7 @@ const music: AreaText = {
           title: "Live öffnen",
           items: [
             "Öffne einen kommenden Gig der Band und tippe oben rechts auf den Button **Abspielen** (**Live öffnen**). Am Gig-Tag ist es stattdessen der große Button unten im Gig.",
-            "Oder tippe auf Start unter deinem nächsten Gig auf **Bühne**.",
+            "Oder tippe am Tag des Gigs auf Start auf der Karte **Als Nächstes** auf **Live**.",
             "Zum Verlassen tippe auf X (**Live beenden**).",
             "Bei einer kommenden Probe der Band heißt derselbe Button **Live öffnen**. Er öffnet Live (unten); zum Verlassen **Live beenden**.",
           ],
@@ -1975,7 +1975,7 @@ const music: AreaText = {
           type: "list",
           title: "Auf der Bühne ohne Empfang",
           items: [
-            "Öffne den Gig oder die Probe wie immer und tippe auf **Live öffnen** oder auf Start auf **Bühne**. Er öffnet sich aus der Kopie auf deinem Gerät.",
+            "Öffne den Gig oder die Probe wie immer und tippe auf **Live öffnen** oder am Tag selbst auf Start auf **Live**. Er öffnet sich aus der Kopie auf deinem Gerät.",
             "Ein Hinweis oben zeigt **Offline · Inhalte von …** mit der Uhrzeit, zu der die Kopie gespeichert wurde.",
             "Die Songwechsel des Leaders erreichen dich weiter per Bluetooth: siehe [[stage-bluetooth-sync]].",
             "Notizen und Änderungen, die du machst, warten auf deinem Handy und gehen raus, sobald der Empfang zurück ist: siehe [[changes-without-signal]].",

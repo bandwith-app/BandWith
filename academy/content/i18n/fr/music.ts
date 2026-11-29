@@ -1385,7 +1385,7 @@ const music: AreaText = {
           title: "Ouvrir Live",
           items: [
             "Ouvre un concert du groupe à venir et touche le bouton **Lecture** en haut à droite (**Ouvrir Live**). Le jour du concert, c’est plutôt le grand bouton en bas du concert.",
-            "Ou, sur l’accueil, touche **En scène** sous ton prochain concert.",
+            "Ou, le jour du concert, touche **Live** sur la carte **À suivre** de l’accueil.",
             "Pour quitter, touche X (**Quitter Live**).",
             "Sur une répétition du groupe à venir, le même bouton s’appelle **Ouvrir Live**. Il ouvre le Live (ci-dessous) ; pour quitter, **Quitter Live**.",
           ],
@@ -1975,7 +1975,7 @@ const music: AreaText = {
           type: "list",
           title: "Sur scène sans réseau",
           items: [
-            "Ouvre le concert ou la répétition comme d’habitude et touche **Ouvrir Live**, ou **En scène** sur l’accueil. Il s’ouvre depuis la copie sur ton appareil.",
+            "Ouvre le concert ou la répétition comme d’habitude et touche **Ouvrir Live**, ou **Live** sur l’accueil le jour même. Il s’ouvre depuis la copie sur ton appareil.",
             "Une étiquette en haut indique **Hors ligne · contenu de …**, avec l’heure à laquelle la copie a été enregistrée.",
             "Les changements de morceau du leader t’arrivent quand même en Bluetooth : voir [[stage-bluetooth-sync]].",
             "Les notes et les modifications que tu fais attendent sur ton téléphone et partent au retour du réseau : voir [[changes-without-signal]].",

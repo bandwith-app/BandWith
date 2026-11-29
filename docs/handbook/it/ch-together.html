@@ -137,7 +137,7 @@
 
   <h3 id="art-handle-a-rehearsal-proposal" data-roles="admin">Gestire la proposta di un membro</h3>
   <ol class="steps">
-    <li>La proposta si trova in <b class="ui">Rehearsal scheduling</b> (Action center della Home o <b class="ui">Calendar</b>) o dalla notifica <b class="ui">New Rehearsal Proposal</b>. Mostra <b class="ui">Member rehearsal proposal</b>, <b class="ui">Proposed by</b>, i <b class="ui">Preferred days</b> e la nota.</li>
+    <li>La proposta si trova nella Home in <b class="ui">Your turn</b> (<b class="ui">Rehearsal proposal</b>), nel <b class="ui">Calendar</b> in <b class="ui">Rehearsal scheduling</b>, o dalla notifica <b class="ui">New Rehearsal Proposal</b>. La sua scheda nel Calendar mostra <b class="ui">Member rehearsal proposal</b>, <b class="ui">Proposed by</b>, i <b class="ui">Preferred days</b> e la nota.</li>
     <li><b class="ui">Build poll</b> (nel pannello della notifica <b class="ui">Build poll from proposal</b>) apre il costruttore con l'argomento come titolo, la nota e i giorni preferiti preselezionati; si aggiungono le fasce e si pubblica come in <a data-ref="create-a-rehearsal-poll">Creare un sondaggio</a>.</li>
     <li>Oppure <b class="ui">Decline</b> chiude la proposta senza sondaggio: in <b class="ui">Decline this proposal?</b> si scrive se si vuole un <b class="ui">Reason</b> e si tocca <b class="ui">Decline</b>. Il membro riceve <b class="ui">Rehearsal proposal declined</b> (notifica e push) con il motivo.</li>
     <li>Se non si fa nulla, la proposta esce dall'elenco dopo il giorno indicato in <b class="ui">Open until</b>.</li>
@@ -156,7 +156,7 @@
     <li>Facoltativo: <b class="ui">Vote by</b>, giorno e ora (vedi <a data-ref="poll-who-votes-and-deadline">Chi vota e la scadenza</a>).</li>
     <li><b class="ui">Publish poll</b>.</li>
   </ol>
-  <p>I membri chiamati a votare ricevono <b class="ui">Vote on Rehearsal Times</b> con push. Il sondaggio appare come <b class="ui">Poll · Active</b> nella Home e nel <b class="ui">Calendar</b> in <b class="ui">Rehearsal scheduling</b>.</p>
+  <p>I membri chiamati a votare ricevono <b class="ui">Vote on Rehearsal Times</b> con push. Il sondaggio appare nella Home in <b class="ui">Your turn</b> come <b class="ui">Pick a rehearsal date</b>, e nel <b class="ui">Calendar</b> in <b class="ui">Rehearsal scheduling</b> come <b class="ui">Poll · Active</b>.</p>
   <p>Ripensamenti? <b class="ui">Back</b> (in alto o in basso, o l'Indietro del telefono) torna al modulo della prova; <b class="ui">Close</b> esce dal costruttore. Se si è cambiato qualcosa, l'app chiede prima <b class="ui">Discard this poll?</b>: <b class="ui">Keep editing</b> o <b class="ui">Discard</b>. Senza modifiche si chiude e basta. I sondaggi non hanno bozze.</p>
   <p>La pubblicazione è bloccata se manca il titolo (<b class="ui">Please give your poll a title.</b>), se non c'è alcuna fascia (<b class="ui">Add at least one candidate time slot for members to vote on.</b>) o se la scadenza cade dopo la prima fascia (<b class="ui">Pick a day before the first slot</b>). Una fascia con stesso giorno e ora di inizio non si aggiunge due volte (<b class="ui">This slot is already added.</b>).</p>
   <div class="devnote" data-devices="tablet">Su iPad il sondaggio è un composer a schermata unica, <b class="ui">New rehearsal</b> con <b class="ui">Poll · members vote on dates</b>, con le schede <b class="ui">Session &amp; roster</b>, <b class="ui">Candidate slots</b> (striscia settimanale colorata secondo quanti membri sono liberi; toccando un giorno lo si aggiunge con gli orari scelti), <b class="ui">Place, cost &amp; songs</b> e <b class="ui">Vote deadline &amp; note</b>. La <b class="ui">Live preview</b> mostra le fasce <b class="ui">As members vote</b>, con la <b class="ui">Top pick</b>.</div>
@@ -177,7 +177,7 @@
   <h3 id="art-vote-in-a-rehearsal-poll" data-roles="member,admin">Votare in un sondaggio</h3>
   <p class="steps-title">Dalla scheda del sondaggio</p>
   <ol class="steps">
-    <li>Nella Home (Action center) o nel <b class="ui">Calendar</b>, la scheda <b class="ui">Poll · Active</b> ha un badge <b class="ui">Vote now</b>, <b class="ui">Voted</b> o <b class="ui">None work</b>.</li>
+    <li>Nella Home, in <b class="ui">Your turn</b>, toccare <b class="ui">Vote</b> su <b class="ui">Pick a rehearsal date</b>; oppure cercare la scheda <b class="ui">Poll · Active</b> nel <b class="ui">Calendar</b>. Ha un badge <b class="ui">Vote now</b>, <b class="ui">Voted</b> o <b class="ui">None work</b>.</li>
     <li>Si tocca ogni riquadro data adatto (anche più di uno); toccandolo di nuovo il voto si ritira.</li>
     <li><b class="ui">Details</b> mostra ogni data con <b class="ui">{count}/{total} available</b>, la <b class="ui">Top pick</b> (la più votata) e chi ha votato. Dopo il voto i dettagli si chiudono da soli (<b class="ui">Closing in …s</b>), salvo <b class="ui">Keep open</b>.</li>
     <li>Se dopo aver votato nessuna data va più bene: <b class="ui">None work</b> nei dettagli.</li>
@@ -190,7 +190,7 @@
   </ol>
   <p><b class="ui">None work</b> cancella i voti e segnala agli admin che nessuna data va bene (<b class="ui">No date works for …</b>); un voto successivo per una data sostituisce questa risposta. Durante il voto si vedono luogo e quota personale (<b class="ui">Blackbox Studios · €12 each</b>), i brani, <b class="ui">{answered} of {total} answered</b>, l'eventuale scadenza e, in <b class="ui">Responses</b>, chi ha votato quale data.</p>
   <aside class="note tip">I voti si aggiornano in tempo reale per tutti. Senza connessione il voto non è salvato e compare <b class="ui">Failed to register vote. Please try again.</b></aside>
-  <figure class="shot" data-shot="shot-poll-card" data-device="phone"><figcaption>Un sondaggio attivo nella Home, con i riquadri delle date e i dettagli.</figcaption></figure>
+  <figure class="shot" data-shot="shot-poll-card" data-device="phone"><figcaption>Un sondaggio attivo, con i riquadri delle date e i dettagli.</figcaption></figure>
   <div class="devnote" data-devices="duoLaptop">In posizione Laptop il pannello di voto mostra membri e giorni sullo schermo superiore, e i riquadri dei giorni con <b class="ui">Lock {day}</b> (admin) o <b class="ui">Done</b> (membro) su quello inferiore.</div>
 
   <h3 id="art-lock-in-a-poll-date" data-roles="admin">Fissare la data e creare la prova</h3>
@@ -203,7 +203,7 @@
   <ul>
     <li>Nasce una prova confermata in quella data e ora, con titolo, luogo e nota del sondaggio; il costo della sala diventa il costo studio e i brani la scaletta.</li>
     <li>Gli invitati entrano nella prova e rispondono come di consueto (<a data-ref="answer-a-rehearsal-invite">Rispondere all'invito</a>); l'admin risulta presente.</li>
-    <li>Il sondaggio si chiude ed esce dall'Action center. I membri ricevono <b class="ui">Rehearsal Confirmed!</b> nella campanella, senza push.</li>
+    <li>Il sondaggio si chiude ed esce dalla Home e dal Calendar. I membri ricevono <b class="ui">Rehearsal Confirmed!</b> nella campanella, senza push.</li>
   </ul>
   <aside class="note tip">Se un altro admin ha appena fissato la data, compare <b class="ui">This poll was already locked in or closed.</b> e non si crea una seconda prova.</aside>
 
@@ -222,7 +222,7 @@
       <tr><td>Rifiutata, scaduta o eliminata</td><td>Chiusa senza prova (una proposta scade dopo il giorno indicato in <b class="ui">Open until</b>).</td><td>Nessuno: esce dagli elenchi.</td></tr>
     </tbody>
   </table>
-  <p>Proposte e sondaggi aperti compaiono nell'<b class="ui">Action center</b> della Home e in cima al <b class="ui">Calendar</b> in <b class="ui">Rehearsal scheduling ({count})</b>, dove seguono il filtro per band.</p>
+  <p>I sondaggi ancora da votare e le proposte in attesa di un admin compaiono nella Home in <b class="ui">Your turn</b>. Tutte le proposte e i sondaggi aperti sono in cima al <b class="ui">Calendar</b> in <b class="ui">Rehearsal scheduling ({count})</b>, dove seguono il filtro per band.</p>
   <div class="roles">
     <div data-role="admin">Pubblica sondaggi, li crea dalle proposte, fissa le date, rifiuta ed elimina: qualsiasi admin della band, non solo chi ha pubblicato.</div>
     <div data-role="member">Propone (una volta a settimana), vota, risponde <b class="ui">None work</b> e vede chi ha votato cosa.</div>

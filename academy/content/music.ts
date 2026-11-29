@@ -1395,7 +1395,7 @@ const music: AreaModule = {
           title: "Open Live",
           items: [
             "Open an upcoming band gig and tap the **Play** button at the top right (**Open Live**). On gig day it is the big button at the bottom of the gig instead.",
-            "Or, on Home, tap **Go live** under your next gig.",
+            "Or, on Home on the day of the gig, tap **Live** on the **Next up** card.",
             "To leave, tap X (**Exit Live**).",
             "On an upcoming band rehearsal the same button is **Open Live**. It opens Live (below); to leave, **Exit Live**.",
           ],
@@ -1985,7 +1985,7 @@ const music: AreaModule = {
           type: "list",
           title: "On stage with no signal",
           items: [
-            "Open the gig or rehearsal as usual and tap **Open Live**, or **Go live** on Home. It opens from the copy on your device.",
+            "Open the gig or rehearsal as usual and tap **Open Live**, or **Live** on Home on the day. It opens from the copy on your device.",
             "A tag at the top says **Offline · content from …**, with the time the copy was saved.",
             "The leader's song changes still reach you over Bluetooth: see [[stage-bluetooth-sync]].",
             "Notes and changes you make wait on your phone and go out when the signal is back: see [[changes-without-signal]].",
@@ -2286,7 +2286,7 @@ const music: AreaModule = {
     },
     {
       id: "music-stage",
-      how: "On Home, tap Go live under the next gig (Rooftop Session, today). Stay on the Setlist tab with the run of show visible.",
+      how: "On Home, tap Live on the Next up card (Rooftop Session, today). Stay on the Setlist tab with the run of show visible.",
       role: "admin",
       viewport: "phone",
     },

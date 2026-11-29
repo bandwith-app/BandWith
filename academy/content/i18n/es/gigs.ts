@@ -737,7 +737,7 @@ const gigs: AreaText = {
           items: [
             "Después de un concierto de la banda que ya se ha celebrado, se debe a cada músico confirmado con un caché mayor que cero que no esté marcado como pagado. A los pendientes y a los que rechazaron no se les debe nada.",
             "Los shows que acaban después de medianoche cuentan cuando terminan de verdad.",
-            "Los admins ven **Pagos pendientes** en Inicio con **Revisar pagos**, que abre el concierto en esta hoja. Los miembros ven **Tu pago** con **Ver pago**.",
+            "Los admins ven **Pagos pendientes** en **Te toca**, en Inicio, con **Pagar**, que abre el concierto en esta hoja. Los miembros ven **Te deben {amount}** con **Abrir**.",
           ],
         },
         { type: "note", tone: "privacy", text: "Un miembro solo ve su propio caché y su propio pago. El caché de la banda, los cachés de los demás músicos, el fondo de la banda y el anticipo son para los admins." },
@@ -792,7 +792,7 @@ const gigs: AreaText = {
           ],
         },
         { type: "note", tone: "privacy", text: "La invitación solo muestra tu propio caché, o **Por hablar**. La lista de la formación muestra nombres, instrumentos y respuestas, nunca el caché de nadie." },
-        { type: "p", text: "Un presupuesto también puede pedirte que reserves una fecha: en Inicio, la tarjeta **Posible concierto – reserva la fecha** muestra el día, la hora y el lugar, con **Estoy libre** y **No puedo**. Tu respuesta solo se refiere a la fecha: el concierto es tuyo cuando el admin lo confirma. Consulta [[ask-lineup-availability]]." },
+        { type: "p", text: "Un presupuesto también puede pedirte que reserves una fecha: en Inicio, **Te toca** muestra **Posible concierto** con el día, la hora y el lugar. Toca **Responder** para abrir la tarjeta con **Estoy libre** y **No puedo**. Tu respuesta solo se refiere a la fecha: el concierto es tuyo cuando el admin lo confirma. Consulta [[ask-lineup-availability]]." },
       ],
     },
     {
@@ -987,7 +987,7 @@ const gigs: AreaText = {
     {
       id: "gig-on-home",
       title: "Los conciertos en Inicio",
-      summary: "El próximo concierto, la preparación, A escena, los pagos pendientes y los borradores en la pantalla de Inicio.",
+      summary: "El próximo concierto, la preparación, Live, los pagos pendientes y los borradores en la pantalla de Inicio.",
       roles: ["admin", "member"],
       kind: "reference",
       keywords: ["inicio", "próximo concierto", "go live", "pagos pendientes", "borradores", "panel"],
@@ -996,9 +996,9 @@ const gigs: AreaText = {
         {
           type: "list",
           items: [
-            "La tarjeta del próximo concierto muestra su fecha, las horas de llegada (montaje, prueba de sonido), el lugar, el enlace a la setlist y, para los miembros, **Tu caché**.",
-            "Debajo: **Preparación del show · {done}/{total}** y **A escena**, que abre el concierto directamente en el Live.",
-            "**Pendientes** muestra **Pagos ({count})** a los admins o **Tus pagos ({count})** a los miembros. Consulta [[fee-and-payouts-on-a-gig]].",
+            "La tarjeta **Siguiente** muestra el próximo concierto o ensayo: su fecha y sus horas, el lugar y el montaje. En un concierto, los admins ven también quién se apunta y **Listo {done}/{total}**; los miembros ven **Tu caché {amount}** y **Citación {time}**.",
+            "El día del concierto el botón grande de la tarjeta es **Live**, que abre el concierto directamente en el Live. Los demás días, **Abrir** abre el concierto.",
+            "**Te toca** muestra **Pagos pendientes** a los admins o **Te deben {amount}** a los miembros. Consulta [[fee-and-payouts-on-a-gig]].",
             "**Borradores** (admins): tus conciertos, ensayos y presupuestos sin terminar. **Solo tú los ves.**",
           ],
         },

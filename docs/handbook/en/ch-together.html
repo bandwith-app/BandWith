@@ -137,7 +137,7 @@
 
   <h3 id="art-handle-a-rehearsal-proposal" data-roles="admin">Handle a member's rehearsal proposal</h3>
   <ol class="steps">
-    <li>The proposal is under <b class="ui">Rehearsal scheduling</b> (the Home Action center or the <b class="ui">Calendar</b>) or opens from the <b class="ui">New Rehearsal Proposal</b> notification. It shows <b class="ui">Member rehearsal proposal</b>, <b class="ui">Proposed by</b>, the <b class="ui">Preferred days</b> and the note.</li>
+    <li>The proposal is on Home under <b class="ui">Your turn</b> (<b class="ui">Rehearsal proposal</b>), in the <b class="ui">Calendar</b> under <b class="ui">Rehearsal scheduling</b>, or opens from the <b class="ui">New Rehearsal Proposal</b> notification. Its card in the Calendar shows <b class="ui">Member rehearsal proposal</b>, <b class="ui">Proposed by</b>, the <b class="ui">Preferred days</b> and the note.</li>
     <li><b class="ui">Build poll</b> (in the notification sheet: <b class="ui">Build poll from proposal</b>) opens the builder with the topic as title, the note and the preferred days preselected; add slots and publish as in <a data-ref="create-a-rehearsal-poll">Create an availability poll</a>.</li>
     <li>Or <b class="ui">Decline</b> closes the proposal without a poll: in <b class="ui">Decline this proposal?</b>, optionally type a <b class="ui">Reason</b> and tap <b class="ui">Decline</b>. The member gets <b class="ui">Rehearsal proposal declined</b> (a notification and a push) with the reason.</li>
     <li>If nobody acts, the proposal leaves the list after the day shown in <b class="ui">Open until</b>.</li>
@@ -156,7 +156,7 @@
     <li>Optional: <b class="ui">Vote by</b>, a day and a time (see <a data-ref="poll-who-votes-and-deadline">Who votes and the vote-by deadline</a>).</li>
     <li><b class="ui">Publish poll</b>.</li>
   </ol>
-  <p>The members asked to vote get <b class="ui">Vote on Rehearsal Times</b> with a push. The poll shows as <b class="ui">Poll · Active</b> on Home and in the <b class="ui">Calendar</b> under <b class="ui">Rehearsal scheduling</b>.</p>
+  <p>The members asked to vote get <b class="ui">Vote on Rehearsal Times</b> with a push. The poll shows on Home under <b class="ui">Your turn</b> as <b class="ui">Pick a rehearsal date</b>, and in the <b class="ui">Calendar</b> under <b class="ui">Rehearsal scheduling</b> as <b class="ui">Poll · Active</b>.</p>
   <p>Changed your mind? <b class="ui">Back</b> (at the top or bottom, or the phone's Back) returns to the rehearsal form; <b class="ui">Close</b> leaves the builder. If anything changed, the app asks first, <b class="ui">Discard this poll?</b>: <b class="ui">Keep editing</b> or <b class="ui">Discard</b>. With no changes it simply closes. Polls have no drafts.</p>
   <p>Publishing is blocked when the title is missing (<b class="ui">Please give your poll a title.</b>), when there is no slot (<b class="ui">Add at least one candidate time slot for members to vote on.</b>) or when the deadline falls after the first slot (<b class="ui">Pick a day before the first slot</b>). A slot with the same day and start time cannot be added twice (<b class="ui">This slot is already added.</b>).</p>
   <div class="devnote" data-devices="tablet">On an iPad the poll is a one-screen composer, <b class="ui">New rehearsal</b> with <b class="ui">Poll · members vote on dates</b>, with the cards <b class="ui">Session &amp; roster</b>, <b class="ui">Candidate slots</b> (a week strip colored by how many members are free; tap a day to add it with the chosen times), <b class="ui">Place, cost &amp; songs</b> and <b class="ui">Vote deadline &amp; note</b>. The <b class="ui">Live preview</b> shows the slots <b class="ui">As members vote</b>, with the <b class="ui">Top pick</b>.</div>
@@ -177,7 +177,7 @@
   <h3 id="art-vote-in-a-rehearsal-poll" data-roles="member,admin">Vote in an availability poll</h3>
   <p class="steps-title">From the poll card</p>
   <ol class="steps">
-    <li>On Home (Action center) or in the <b class="ui">Calendar</b>, the <b class="ui">Poll · Active</b> card has a <b class="ui">Vote now</b>, <b class="ui">Voted</b> or <b class="ui">None work</b> badge.</li>
+    <li>On Home, under <b class="ui">Your turn</b>, tap <b class="ui">Vote</b> on <b class="ui">Pick a rehearsal date</b>; or find the <b class="ui">Poll · Active</b> card in the <b class="ui">Calendar</b>. It has a <b class="ui">Vote now</b>, <b class="ui">Voted</b> or <b class="ui">None work</b> badge.</li>
     <li>Tap each date pad that works (more than one is fine); tap it again to take the vote back.</li>
     <li><b class="ui">Details</b> shows every date with <b class="ui">{count}/{total} available</b>, the <b class="ui">Top pick</b> (the most voted) and who voted. After a vote the details close by themselves (<b class="ui">Closing in …s</b>), unless you tap <b class="ui">Keep open</b>.</li>
     <li>If, after voting, no date works after all: <b class="ui">None work</b> in the details.</li>
@@ -190,7 +190,7 @@
   </ol>
   <p><b class="ui">None work</b> clears your votes and tells the admins that no date suits you (<b class="ui">No date works for …</b>); voting for a date later replaces that answer. While voting you see the place and your own share (<b class="ui">Blackbox Studios · €12 each</b>), the songs, <b class="ui">{answered} of {total} answered</b>, the deadline if there is one and, under <b class="ui">Responses</b>, who voted for which date.</p>
   <aside class="note tip">Votes update live for everyone. Without a connection the vote is not saved and <b class="ui">Failed to register vote. Please try again.</b> appears.</aside>
-  <figure class="shot" data-shot="shot-poll-card" data-device="phone"><figcaption>An active poll on Home with its date pads and details.</figcaption></figure>
+  <figure class="shot" data-shot="shot-poll-card" data-device="phone"><figcaption>An active poll with its date pads and details.</figcaption></figure>
   <div class="devnote" data-devices="duoLaptop">In Laptop pose the vote sheet puts members and days on the top screen, and your day pads with <b class="ui">Lock {day}</b> (admin) or <b class="ui">Done</b> (member) on the bottom one.</div>
 
   <h3 id="art-lock-in-a-poll-date" data-roles="admin">Lock in a date and create the rehearsal</h3>
@@ -203,7 +203,7 @@
   <ul>
     <li>A confirmed rehearsal is created on that date and time, with the poll's title, place and note; the room cost becomes the studio cost and the songs its setlist.</li>
     <li>The invited members are put on the rehearsal and answer it as usual (<a data-ref="answer-a-rehearsal-invite">Answer a rehearsal invite</a>); the admin is marked as going.</li>
-    <li>The poll closes and leaves the Action center. Members get <b class="ui">Rehearsal Confirmed!</b> in the bell, without a push.</li>
+    <li>The poll closes and leaves Home and the Calendar. Members get <b class="ui">Rehearsal Confirmed!</b> in the bell, without a push.</li>
   </ul>
   <aside class="note tip">If another admin has just locked in the date, <b class="ui">This poll was already locked in or closed.</b> appears and no second rehearsal is created.</aside>
 
@@ -222,7 +222,7 @@
       <tr><td>Declined, expired or deleted</td><td>Closed without a rehearsal (a proposal expires after the day in <b class="ui">Open until</b>).</td><td>Nobody: it leaves the lists.</td></tr>
     </tbody>
   </table>
-  <p>Open proposals and polls show in the Home <b class="ui">Action center</b> and at the top of the <b class="ui">Calendar</b> under <b class="ui">Rehearsal scheduling ({count})</b>, where they follow the band filter.</p>
+  <p>Polls you still have to vote on and proposals waiting for an admin show on Home under <b class="ui">Your turn</b>. Every open proposal and poll is at the top of the <b class="ui">Calendar</b> under <b class="ui">Rehearsal scheduling ({count})</b>, where they follow the band filter.</p>
   <div class="roles">
     <div data-role="admin">Publishes polls, turns proposals into polls, locks in dates, declines and deletes: any admin of the band, not only the one who published.</div>
     <div data-role="member">Proposes (once a week), votes, answers <b class="ui">None work</b> and sees who voted for what.</div>

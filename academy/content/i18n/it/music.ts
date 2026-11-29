@@ -1385,7 +1385,7 @@ const music: AreaText = {
           title: "Aprire Live",
           items: [
             "Apri un gig della band in programma e tocca il pulsante **Riproduci** in alto a destra (**Apri Live**). Il giorno del gig è invece il grande pulsante in fondo al gig.",
-            "Oppure, nella Home, tocca **In scena** sotto il tuo prossimo gig.",
+            "Oppure, il giorno del gig, tocca **Live** nella scheda **A seguire** della Home.",
             "Per uscire, tocca la X (**Esci da Live**).",
             "Su una prova della band in programma lo stesso pulsante è **Apri Live**. Apre Live (vedi sotto); per uscire, **Esci da Live**.",
           ],
@@ -1975,7 +1975,7 @@ const music: AreaText = {
           type: "list",
           title: "Sul palco senza campo",
           items: [
-            "Apri il gig o la prova come sempre e tocca **Apri Live**, oppure **In scena** nella Home. Si apre dalla copia sul tuo dispositivo.",
+            "Apri il gig o la prova come sempre e tocca **Apri Live**, oppure **Live** nella Home il giorno dell’evento. Si apre dalla copia sul tuo dispositivo.",
             "Un’etichetta in alto dice **Offline · contenuti di …**, con l’ora in cui la copia è stata salvata.",
             "I cambi di brano del leader ti arrivano comunque via Bluetooth: vedi [[stage-bluetooth-sync]].",
             "Le note e le modifiche che fai aspettano sul telefono e partono quando torna il campo: vedi [[changes-without-signal]].",

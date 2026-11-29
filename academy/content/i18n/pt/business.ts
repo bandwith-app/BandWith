@@ -137,7 +137,7 @@ const business: AreaText = {
           type: "steps",
           title: "Responder a uma data reservada (membros)",
           items: [
-            "Abra a Início. Em **Possíveis shows**, o cartão **Possível show – deixe a data livre** mostra o dia, a hora e o local. Você também recebe uma notificação e um push; tocar neles abre o mesmo cartão.",
+            "Abra a Início. Na lista do alto (Sua vez), **Possível show** mostra o dia, a hora e o local: toque em **Responder** para abrir o cartão **Possível show – deixe a data livre**. Você também recebe uma notificação e um push; tocar neles abre o mesmo cartão.",
             "Toque em **Estou livre** ou **Não posso**.",
             "Você pode mudar a resposta até o show ser confirmado. O cartão também fica nesse dia no seu calendário.",
           ],
@@ -782,14 +782,13 @@ const business: AreaText = {
           rows: [
             ["**RECEITA** (admins)", "Os cachês deste ano dos shows confirmados e concluídos. Toque para abrir **Fluxo de caixa**."],
             ["**ORÇAMENTOS ATIVOS** (admins)", "Eventos de orçamento que ainda vão acontecer. Toque para abrir Orçamentos."],
-            ["**Receita vs mês passado** (admins)", "A variação da receita dos shows, ao lado de **Shows neste mês**."],
             ["**CACHÊS A RECEBER** (membros)", "Os seus cachês dos próximos shows confirmados."],
             ["**TOTAL GANHO** (membros)", "Os seus cachês dos shows já tocados."],
           ],
         },
         { type: "p", text: "**Fluxo de caixa** é o livro-caixa da banda: **Lucro líquido**, **Receita** e **Despesas** deste ano, e **Atividade recente**, as entradas e despesas que você registrou. Toque em **+** (**Adicionar transação**) para adicionar uma; veja [[add-a-transaction]]." },
         { type: "note", tone: "tip", text: "As duas receitas são diferentes: **RECEITA** na tela Início soma os cachês dos shows, enquanto **Receita** no Fluxo de caixa soma as transações de entrada que você registrou. Registre um pagamento como entrada para vê-lo no Fluxo de caixa." },
-        { type: "p", text: "Em **Próximos**, os admins veem o cachê da banda de cada show; os membros veem o próprio cachê (“Seu cachê”) ou o horário." },
+        { type: "p", text: "Em **Em breve**, os admins veem o cachê da banda de cada show; os membros veem o próprio cachê (“Seu cachê”) ou o horário." },
         { type: "note", tone: "privacy", text: "Fluxo de caixa, RECEITA e ORÇAMENTOS ATIVOS são só para admins. No banco de dados, o livro-caixa só pode ser lido pelos admins." },
       ],
     },
@@ -830,7 +829,7 @@ const business: AreaText = {
           type: "steps",
           title: "Pagar um músico ou todos (admins)",
           items: [
-            "Na tela Início, encontre **Pendências** > **Pagamentos ({count})** e toque em **Revisar pagamentos** no show. Você também pode abrir o show e tocar em **CACHÊ E PAGAMENTOS**.",
+            "Na tela Início, em **Sua vez**, toque em **Pagar** em **Pagamentos pendentes**. Você também pode abrir o show e tocar em **CACHÊ E PAGAMENTOS**.",
             "O painel **Cachê e pagamentos** mostra o **Cachê da banda**, **PAGAMENTOS PENDENTES · {count}** com o valor, e cada músico com o cachê e **PAGO** ou **PENDENTE**.",
             "Toque no botão redondo ao lado de um músico para marcá-lo como pago, ou toque de novo para desfazer.",
             "Ou toque em **MARCAR TODOS COMO PAGOS**. Isso marca os músicos que têm algo a receber: os que confirmaram, têm um cachê acima de zero e ainda não foram pagos. Quem não confirmou fica como está.",
@@ -841,7 +840,7 @@ const business: AreaText = {
           type: "roles",
           rows: [
             { role: "admin", text: "Vê todos os músicos com pagamento pendente em todos os shows e os marca como pagos." },
-            { role: "member", text: "Vê só o próprio pagamento: **Seus pagamentos ({count})** na tela Início com “Você tem {amount} a receber” e **Ver pagamento**. No show, **DETALHES DO PAGAMENTO** mostra **Seu cachê definido** e **PAGO** ou **PENDENTE**. Os membros não podem mudar cachês nem pagamentos." },
+            { role: "member", text: "Vê só o próprio pagamento: **Você tem {amount} a receber** em **Sua vez**, na tela Início, com **Abrir**. No show, **DETALHES DO PAGAMENTO** mostra **Seu cachê definido** e **PAGO** ou **PENDENTE**. Os membros não podem mudar cachês nem pagamentos." },
             { role: "deputy", text: "Como um membro: só o próprio cachê do show que ele cobre." },
           ],
         },
@@ -909,7 +908,7 @@ const business: AreaText = {
       keywords: ["estatísticas", "análise", "números", "dados", "receita por tipo", "detalhamento mensal", "relatórios"],
       related: ["money-on-home", "payouts-due", "member-stats"],
       body: [
-        { type: "p", text: "Na tela Início, role até o fim e toque em **Ver estatísticas**. A tela se chama **Análise de dados**, com o nome da banda e o ano acima. Ela cobre o ano civil atual." },
+        { type: "p", text: "Na tela Início, em **Atalhos**, toque em **Estatísticas**. A tela se chama **Análise de dados**, com o nome da banda e o ano acima. Ela cobre o ano civil atual." },
         { type: "shot", id: "analytics", caption: "Análise de dados: totais, variação da receita e detalhamento mensal." },
         {
           type: "table",

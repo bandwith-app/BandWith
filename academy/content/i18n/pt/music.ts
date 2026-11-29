@@ -1385,7 +1385,7 @@ const music: AreaText = {
           title: "Abrir o Live",
           items: [
             "Abra um show futuro da banda e toque no botão **Tocar** no canto superior direito (**Abrir o Live**). No dia do show, é o botão grande no fim do show.",
-            "Ou, na tela Início, toque em **Em cena** embaixo do seu próximo show.",
+            "Ou, no dia do show, toque em **Live** no cartão **A seguir** da tela Início.",
             "Para sair, toque no X (**Sair do Live**).",
             "Num ensaio futuro da banda o mesmo botão é **Abrir o Live**. Ele abre o Live (abaixo); para sair, **Sair do Live**.",
           ],
@@ -1975,7 +1975,7 @@ const music: AreaText = {
           type: "list",
           title: "No palco sem sinal",
           items: [
-            "Abra o show ou o ensaio como sempre e toque em **Abrir o Live**, ou em **Em cena** no Início. Ele abre a partir da cópia no seu dispositivo.",
+            "Abra o show ou o ensaio como sempre e toque em **Abrir o Live**, ou em **Live** no Início, no dia do evento. Ele abre a partir da cópia no seu dispositivo.",
             "Uma etiqueta no alto diz **Offline · conteúdo de …**, com a hora em que a cópia foi salva.",
             "As mudanças de música do líder continuam chegando por Bluetooth: veja [[stage-bluetooth-sync]].",
             "As notas e mudanças que você faz esperam no seu celular e saem quando o sinal voltar: veja [[changes-without-signal]].",

@@ -76,7 +76,7 @@
   <p>Non c'è nulla da attivare. Quando si salva un nuovo preventivo con una data, anche come bozza, a ogni membro della band che non è admin viene chiesto di tenere libera quella data. Il passo 3 di un nuovo preventivo lo dice sotto <b class="ui">Lineup availability</b>.</p>
   <p class="steps-title">Rispondere a una data in sospeso (membri)</p>
   <ol class="steps">
-    <li>Nella Home, sotto <b class="ui">Possible gigs</b>, la scheda <b class="ui">Possible gig – keep the date free</b> mostra il giorno, l'orario e il luogo. Arrivano anche una notifica e una push; toccandole si apre la stessa scheda.</li>
+    <li>Nella Home, nella lista in cima (Your turn), <b class="ui">Possible gig</b> mostra il giorno, l'orario e il luogo: toccare <b class="ui">Answer</b> per aprire la scheda <b class="ui">Possible gig – keep the date free</b>. Arrivano anche una notifica e una push; toccandole si apre la stessa scheda.</li>
     <li>Toccare <b class="ui">I'm free</b> o <b class="ui">I can't</b>.</li>
     <li>La risposta si può cambiare finché il gig non è confermato. La scheda è anche in quel giorno nel calendario.</li>
   </ol>
@@ -440,14 +440,13 @@
     <tbody>
       <tr><td><b class="ui">REVENUE</b> (admin)</td><td>I compensi dell'anno in corso dei gig confermati e completati. Toccandolo si apre <b class="ui">Money flow</b>.</td></tr>
       <tr><td><b class="ui">ACTIVE QUOTES</b> (admin)</td><td>Gli eventi di preventivo ancora futuri. Toccandolo si apre Quotes.</td></tr>
-      <tr><td><b class="ui">Revenue vs last month</b> (admin)</td><td>La variazione dei ricavi da gig, accanto a <b class="ui">Gigs this month</b>.</td></tr>
       <tr><td><b class="ui">UPCOMING PAY</b> (membri)</td><td>I propri compensi per i gig confermati in arrivo.</td></tr>
       <tr><td><b class="ui">TOTAL EARNED</b> (membri)</td><td>I propri compensi per i gig già suonati.</td></tr>
     </tbody>
   </table>
   <p><b class="ui">Money flow</b> è il registro della band: <b class="ui">Net profit</b>, <b class="ui">Revenue</b> ed <b class="ui">Expenses</b> dell'anno, e <b class="ui">Recent activity</b>, cioè entrate e uscite registrate. <b class="ui">+</b> (<b class="ui">Add transaction</b>) ne aggiunge una (vedi <a data-ref="add-a-transaction">Registrare entrate e uscite</a>).</p>
   <aside class="note tip">I due ricavi sono diversi: <b class="ui">REVENUE</b> su Home somma i compensi dei gig, <b class="ui">Revenue</b> in Money flow somma le entrate registrate. Un pagamento compare in Money flow solo se registrato come entrata.</aside>
-  <p>In <b class="ui">Upcoming</b> gli admin vedono il compenso della band per ogni gig; i membri vedono il proprio compenso (<b class="ui">Your fee</b>) o l'orario.</p>
+  <p>In <b class="ui">Coming up</b> gli admin vedono il compenso della band per ogni gig; i membri vedono il proprio compenso (<b class="ui">Your fee</b>) o l'orario.</p>
   <aside class="note privacy">Money flow, REVENUE e ACTIVE QUOTES sono riservati agli admin; il registro stesso è leggibile nel database solo dagli admin.</aside>
 
   <h3 id="art-add-a-transaction" data-roles="admin">Registrare un'entrata o una spesa</h3>
@@ -465,7 +464,7 @@
   <p>Un pagamento è dovuto quando un gig della band è concluso (confermato o completato), il musicista aveva confermato, ha un compenso superiore a zero e non è ancora segnato come pagato. Si tratta dei pagamenti della band ai musicisti, non del cliente alla band.</p>
   <p class="steps-title">Pagare un musicista o tutti (admin)</p>
   <ol class="steps">
-    <li>Su Home, in <b class="ui">Action center</b> &gt; <b class="ui">Payouts ({count})</b>, toccare <b class="ui">Review payouts</b> sul gig; oppure aprire il gig e toccare <b class="ui">FEE &amp; PAYOUTS</b>.</li>
+    <li>Su Home, in <b class="ui">Your turn</b>, toccare <b class="ui">Pay</b> su <b class="ui">Payouts due</b>; oppure aprire il gig e toccare <b class="ui">FEE &amp; PAYOUTS</b>.</li>
     <li>Il pannello <b class="ui">Fee &amp; payouts</b> mostra il <b class="ui">Band fee</b>, <b class="ui">PAYOUTS DUE · {count}</b> con l'importo, e ogni musicista con il suo compenso e <b class="ui">PAID</b> o <b class="ui">PENDING</b>.</li>
     <li>Toccare l'interruttore tondo accanto a un musicista per segnarlo pagato; toccarlo di nuovo per annullare.</li>
     <li>Oppure toccare <b class="ui">MARK ALL AS PAID</b>. Segna i musicisti che devono essere pagati: quelli che hanno confermato, hanno un compenso sopra zero e non sono ancora pagati. Chi non ha confermato resta com'è.</li>
@@ -473,7 +472,7 @@
   <p>Analytics contiene lo stesso elenco con <b class="ui">MARK ALL AS PAID</b> per ogni gig (vedi <a data-ref="analytics">Analytics</a>). Un musicista pagato esce subito dall'elenco.</p>
   <div class="roles">
     <div data-role="admin">Vede tutti i musicisti da pagare su ogni gig e li segna come pagati.</div>
-    <div data-role="member">Vede solo il proprio pagamento: <b class="ui">Your payouts ({count})</b> su Home con <b class="ui">You're owed {amount}</b> e <b class="ui">View payout</b>. Sul gig, <b class="ui">PAYOUT DETAILS</b> mostra <b class="ui">Your assigned fee</b> e <b class="ui">PAID</b> o <b class="ui">PENDING</b>. Non può modificare compensi o pagamenti.</div>
+    <div data-role="member">Vede solo il proprio pagamento: <b class="ui">You're owed {amount}</b> in <b class="ui">Your turn</b> su Home, con <b class="ui">Open</b>. Sul gig, <b class="ui">PAYOUT DETAILS</b> mostra <b class="ui">Your assigned fee</b> e <b class="ui">PAID</b> o <b class="ui">PENDING</b>. Non può modificare compensi o pagamenti.</div>
     <div data-role="deputy">Come un membro: solo il proprio compenso per il gig che copre.</div>
   </div>
   <div class="devnote" data-devices="tablet">Su iPad il workspace del gig ha una scheda <b class="ui">MONEY</b> (solo admin) con lo stesso elenco di compensi e pagamenti.</div>
@@ -507,7 +506,7 @@
   <p>I compensi li cambiano gli admin; un membro non può mai cambiare un compenso, un ruolo o un pagamento, nemmeno il proprio.</p>
 
   <h3 id="art-analytics" data-roles="admin">Analytics (Data insights)</h3>
-  <p>Su Home, scorrere fino in fondo e toccare <b class="ui">View Analytics</b>. La schermata si chiama <b class="ui">Data insights</b>, con nome della band e anno sopra il titolo, e copre l'anno solare in corso.</p>
+  <p>Su Home, in <b class="ui">Quick Actions</b>, toccare <b class="ui">Analytics</b>. La schermata si chiama <b class="ui">Data insights</b>, con nome della band e anno sopra il titolo, e copre l'anno solare in corso.</p>
   <figure class="shot" data-shot="analytics" data-device="phone"><figcaption>Data insights: totali, variazione dei ricavi e andamento mensile.</figcaption></figure>
   <table class="grid">
     <thead><tr><th>Scheda</th><th>Cosa mostra</th></tr></thead>
