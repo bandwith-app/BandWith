@@ -20,6 +20,8 @@ type Kind = 'dialog' | { via: string; file: string } | { not: string };
 const PORTALS: Record<string, Kind> = {
   // Dialogs (the trap hands over when they open above it).
   '/src/app/components/bw/Screen.tsx': 'dialog',
+  // Part U: the full-screen composer of the sheet family (role="dialog").
+  '/src/app/components/bw/Sheets.tsx': 'dialog',
   '/src/app/components/event/rider/InputListEditor.tsx': 'dialog',
   '/src/app/components/ui/MapsLink.tsx': 'dialog',
   '/src/app/components/academy/AcademySheet.tsx': 'dialog',

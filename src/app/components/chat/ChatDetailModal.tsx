@@ -18,6 +18,7 @@ import {
 } from '@/app/components/icons';
 import { cn } from '@/app/components/ui/utils';
 import { eventKindOf, type EventKind, HeaderAction, IconButton, NavBackButton, Tag, PillButton } from '@/app/components/bw';
+import { eventTileStyle, type ChatEventKind } from '@/lib/chatEventLook';
 import { supabase } from '@/lib/supabase';
 import { createChatSync } from '@/lib/chatSync';
 import { onAppResume } from '@/lib/appResume';
@@ -73,6 +74,8 @@ interface ChatDetailModalProps {
     isOnline?: boolean;
     /** Optional: tints/iconises event chats by event type (defaults to gig). */
     eventType?: string;
+    /** Event chats: the event is over (the tile is desaturated, P6). */
+    eventPast?: boolean;
     /** Band of a direct or event chat, shown when the user is in several. */
     bandLabel?: string;
   };
@@ -1049,8 +1052,9 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
     presenceReady && chatParticipants.length > 0
       ? chatParticipants.some(p => onlineUserIds.has(p.id))
       : !!chat.isOnline;
-  const eventKind = eventKindOf({ eventType: chat.eventType });
+  const eventKind = eventKindOf({ eventType: chat.eventType }) as ChatEventKind;
   const EventIcon = EVENT_ICON[eventKind];
+  const eventTile = eventTileStyle({ kind: eventKind, past: !!chat.eventPast });
   const displayTitle = toTitleCase(chatName || (chat.name && chat.name !== 'New Chat' ? chat.name : '') || (chatType === 'direct' ? t('Member') : chatType === 'band' ? t('Band Chat') : t('Event Chat')));
 
   return (
@@ -1075,8 +1079,9 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
           <div className="relative shrink-0">
             {chatType === 'event' ? (
               <div
+                data-testid="chat-header-tile"
                 className="w-11 h-11 rounded-full flex items-center justify-center"
-                style={{ backgroundColor: `var(--accent-${eventKind})`, color: `var(--accent-${eventKind}-fg)` }}
+                style={eventTile}
               >
                 <EventIcon className="w-5 h-5" />
               </div>
@@ -1216,7 +1221,7 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
             {chatType === 'event' ? (
               <div
                 className="w-16 h-16 rounded-full flex items-center justify-center"
-                style={{ backgroundColor: `var(--accent-${eventKind})`, color: `var(--accent-${eventKind}-fg)` }}
+                style={eventTile}
               >
                 <EventIcon className="w-7 h-7" />
               </div>

@@ -799,6 +799,8 @@ const dict: Dictionary = {
   "Gig title *": "Titre du concert *",
   "Gig title is required.": "Le titre du concert est obligatoire.",
   "Keep editing": "Continuer à modifier",
+  "Options": "Options",
+  "Step {n} of {total}": "Étape {n} sur {total}",
   "Live preview": "Aperçu en direct",
   "My personal fee (optional)": "Mon cachet perso (facultatif)",
   "Only you can see drafts, members get nothing until you create it. Pick it up later from Drafts on the home screen, or from its day in the calendar.": "Toi seul vois les brouillons, les membres ne reçoivent rien tant que tu ne l’as pas créé. Reprends-le plus tard depuis Brouillons sur l’accueil, ou depuis son jour dans le calendrier.",
@@ -4957,6 +4959,9 @@ const dict: Dictionary = {
   "Songs you can pick": "Chansons à choisir",
   "Pick one to fill in the details": "Choisis-en une pour remplir les détails",
   "No song in our list matches. Add it as your own song.": "Aucune chanson de notre liste ne correspond. Ajoute-la comme ta chanson.",
+  "Back to live in {n} s": "Retour au live dans {n} s",
+  "Stay here": "Je reste ici",
+  "Time left before going back to live": "Temps restant avant le retour au live",
 };
 
 export default dict;
