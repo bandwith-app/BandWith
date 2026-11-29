@@ -129,12 +129,34 @@ describe('Stage mode, live v2: setlist awareness (plan L5)', () => {
     expect(card.textContent).not.toContain('Valerie');
     expect(card).toHaveAttribute('aria-label', 'Up next: Valerie');
     expect(card.textContent).toContain('112 BPM');
-    expect(card.textContent).toContain('You start: drum fill · on Eb · 1 bar');
+    expect(card.textContent).toContain('You start: drum fill · on E♭ · 1 bar');
     expect(card.querySelector('[data-cue-mine]')).not.toBeNull();
     cleanup();
     // Not me: named by instrument.
     stage(live(playing(8_100), true, skipped), 'u-2');
-    expect(document.querySelector('[data-up-next]')?.textContent).toContain('Drums starts: drum fill · on Eb · 1 bar');
+    expect(document.querySelector('[data-up-next]')?.textContent).toContain('Drums starts: drum fill · on E♭ · 1 bar');
+  });
+
+  it('the last song played out: "End of the setlist", with Exit live', () => {
+    // Superstition and Valerie struck: Canal Street (12 bars, 24 s) is the last song.
+    const skipped = new Set(['r2', 'r3']);
+    const onClose = vi.fn();
+    render(<StageMode title="Friday at the Bowery" dateLabel="Fri 27 Nov" steps={[]} songs={songs} live={live(playing(10_000), true, skipped)} crew={crew} currentUserId="u-me" onClose={onClose} />);
+    openSong();
+    expect(document.querySelector('[data-v2-set-end]')).toBeNull();
+    cleanup();
+    render(<StageMode title="Friday at the Bowery" dateLabel="Fri 27 Nov" steps={[]} songs={songs} live={live(playing(30_000), true, skipped)} crew={crew} currentUserId="u-me" onClose={onClose} />);
+    openSong();
+    const end = document.querySelector('[data-v2-set-end]') as HTMLElement;
+    expect(end).not.toBeNull();
+    expect(end).toHaveTextContent('End of the setlist');
+    expect(end).toHaveTextContent('1 song played');
+    fireEvent.click(within(end).getByRole('button', { name: 'Exit live' }));
+    expect(onClose).toHaveBeenCalled();
+    cleanup();
+    // Not the last song: no end card when it is over.
+    stage(live(playing(30_000), true));
+    expect(document.querySelector('[data-v2-set-end]')).toBeNull();
   });
 
   it('off (live_v2 false): no line, no card', () => {

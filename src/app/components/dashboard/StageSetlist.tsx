@@ -7,7 +7,7 @@ import React from 'react';
 import { cn } from '@/app/components/ui/utils';
 import { useT } from '@/lib/i18n';
 import { cueLength, isMyCue, resolveStartCue, setlistLine, type CueHow, type StartCue } from '@/lib/setlistAware';
-import { keyText } from '@/lib/ireal';
+import { accidentals, keyText } from '@/lib/ireal';
 import { useFollowFrame, type FollowTempo } from './StageFollow';
 
 type T = ReturnType<typeof useT>;
@@ -56,7 +56,7 @@ export function cueWords(cue: StartCue | null, me: CrewMember | undefined, crew:
   const mine = isMyCue(cue, { userId: me?.userId, instrument: me?.instrument });
   const named = cue.who?.userId ? crew.find((m) => m.userId === cue.who!.userId)?.name : undefined;
   const who = mine ? null : named ?? cue.who?.instrument ?? null;
-  const parts = [cue.how ? howText(cue.how, t) : null, cue.first ? t('on {chord}', { chord: cue.first }) : null, lengthText(cue, t), cue.note ?? null].filter(
+  const parts = [cue.how ? howText(cue.how, t) : null, cue.first ? t('on {chord}', { chord: accidentals(cue.first) }) : null, lengthText(cue, t), cue.note ?? null].filter(
     (x): x is string => !!x,
   );
   const body = parts.join(' · ');
@@ -106,6 +106,38 @@ export const StageUpNext: React.FC<{
           {cue.text}
         </p>
       )}
+    </div>
+  );
+};
+
+/**
+ * The last song played out (live v2): "End of the setlist", how many songs,
+ * and Exit live. Nothing while it plays, nor when another song comes next.
+ */
+export const StageSetEnd: React.FC<{
+  follow: FollowTempo;
+  songs: LineSong[];
+  index: number;
+  skipped?: ReadonlySet<string>;
+  onExit: () => void;
+  accent: string;
+  className?: string;
+}> = ({ follow, songs, index, skipped, onExit, accent, className }) => {
+  const t = useT();
+  const frame = useFollowFrame(follow);
+  if (!follow.v2 || frame?.status.kind !== 'end') return null;
+  const line = setlistLine(songs, index, skipped);
+  if (!line || line.next) return null;
+  const played = songs.filter((s) => !(s.id && skipped?.has(s.id))).length;
+  return (
+    <div data-v2-set-end role="status" className={cn('rounded-[24px] bg-[#0E0E0E] border border-white/15 px-5 py-4 flex flex-wrap items-center gap-4', className)}>
+      <div className="flex-1 min-w-[180px]">
+        <p className="text-2xl font-semibold text-white">{t('End of the setlist')}</p>
+        <p className="bw-body-sm text-white/70">{played === 1 ? t('1 song played') : t('{n} songs played', { n: played })}</p>
+      </div>
+      <button type="button" onClick={onExit} className="min-h-14 px-6 rounded-full text-black text-base font-semibold" style={{ backgroundColor: accent }}>
+        {t('Exit live')}
+      </button>
     </div>
   );
 };
