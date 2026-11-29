@@ -61,6 +61,16 @@ describe('ci.yml E2E layout', () => {
     expect(job('e2e')).not.toMatch(/e2e:site/);
   });
 
+  // The merge queue on main (11-29) tests each queued PR on top of main and
+  // the PRs ahead of it. Its required checks only report if CI runs on the
+  // merge_group event, and a queued group must run the full app suite.
+  it('runs for the merge queue, with every app E2E job', () => {
+    const on = /\non:\n([\s\S]*?)\n\S/.exec(ci)?.[1] ?? '';
+    expect(on).toMatch(/(^|\n) {2}merge_group:/);
+    expect(on).toMatch(/(^|\n) {2}pull_request:/);
+    expect(job('changes')).toMatch(/if \[ "\$EVENT" != "pull_request" \]; then\n\s+echo "app=true"/);
+  });
+
   it('has one "E2E" gate that fails unless every E2E job passed or was skipped on purpose', () => {
     const gate = job('e2e-gate');
     expect(gate).toMatch(/name: E2E\n/);

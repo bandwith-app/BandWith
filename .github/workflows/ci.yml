@@ -2,6 +2,10 @@ name: CI
 
 on:
   pull_request:
+  # The merge queue on main: each queued PR is tested on top of main and the
+  # PRs ahead of it, with the full app suite ("Changed areas" runs everything
+  # for any event that is not a pull request).
+  merge_group:
   push:
     branches: [main]
 
