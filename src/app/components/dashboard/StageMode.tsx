@@ -57,6 +57,10 @@ import { WaitingChangesTag } from '@/app/components/event/WaitingChangesTag';
 import { packSavedLabel } from '@/app/components/event/OfflineReadyRow';
 import type { LiveSongExtras } from '@/lib/livePack';
 import type { LiveSongFields } from '@/lib/stageSongs';
+import { arrangementOrder, arrangementWords, resolveArrangement } from '@/lib/arrangement';
+import { buildTimeline } from '@/lib/playhead';
+import { saveArrangement } from '@/lib/services/arrangements';
+import { ArrangementSheet } from './ArrangementSheet';
 
 export interface StageStep {
   label: string;
@@ -347,7 +351,25 @@ export const StageMode: React.FC<StageModeProps> = ({
   const clickUi = useStageClickUi(click, currentSong);
   const { state: clickState, running: clickRunning, hidden: clickHidden, show: showClick, press: pressClick } = clickUi;
   // Follow the tempo (StageFollow): the switch, the strip, the lit bar / line.
-  const followSong = useMemo(() => (lyricsSong ? { ...lyricsSong, lyrics: lyricsContent.lyrics } : null), [lyricsSong, lyricsContent.lyrics]);
+  // Live v2 (S3): an arrangement saved here plays on this phone at once (the
+  // band's get it through the setlist's realtime and the live pack).
+  const [arrSaved, setArrSaved] = useState<{ gig: Record<string, unknown>; song: Record<string, unknown> }>({ gig: {}, song: {} });
+  const followSong = useMemo(() => {
+    if (!lyricsSong) return null;
+    const gig = lyricsSong.id && lyricsSong.id in arrSaved.gig ? arrSaved.gig[lyricsSong.id] : lyricsSong.setlistArrangement;
+    const own = lyricsSong.songId && lyricsSong.songId in arrSaved.song ? arrSaved.song[lyricsSong.songId] : lyricsSong.arrangement;
+    return { ...lyricsSong, lyrics: lyricsContent.lyrics, setlistArrangement: gig ?? undefined, arrangement: own ?? undefined } as typeof lyricsSong;
+  }, [lyricsSong, lyricsContent.lyrics, arrSaved]);
+  // The admin's Arrangement row and sheet: the sections as written and the order played on them.
+  const [arrOpen, setArrOpen] = useState(false);
+  const arrangementUi = useMemo(() => {
+    if (!live?.v2 || !live.canReorder || !followSong) return null;
+    const written = buildTimeline({ chart: followSong.chart, lyrics: followSong.lyrics, timeSignature: followSong.timeSignature })?.sections ?? [];
+    if (written.length < 2) return null;
+    const resolved = resolveArrangement(followSong.arrangement, followSong.setlistArrangement);
+    const order = resolved ? arrangementOrder(resolved, written) : null;
+    return { written, order, words: arrangementWords(order ?? written.map((_, i) => i), written) };
+  }, [live?.v2, live?.canReorder, followSong]);
   const follow = useFollowTempo({ playhead: live?.playhead, song: followSong, isLeader: !!live?.isLeader, click, chords: !!live?.v2 });
   // Count-in (plan §6): the leader's button by the click, the countdown on every phone.
   const [countStyle, setCountStyle, countStyleFailed] = useBandCountInStyle(bandId);
@@ -1206,11 +1228,33 @@ export const StageMode: React.FC<StageModeProps> = ({
                     setCountSheet(true);
                   } : null}
                   full={{ on: full, toggle: toggleFullV2 }}
+                  arrangement={arrangementUi ? { words: followSong?.backingTrack ? t('As the recording') : arrangementUi.words, open: () => setArrOpen(true) } : null}
                   onExit={() => {
                     setOptionsOpen(false);
                     handleClose();
                   }}
                   accent={accentColor}
+                />
+              )}
+              {v2Song && arrangementUi && followSong && (
+                <ArrangementSheet
+                  open={arrOpen}
+                  onClose={() => setArrOpen(false)}
+                  songTitle={followSong.title}
+                  sections={arrangementUi.written}
+                  order={arrangementUi.order}
+                  songHas={followSong.arrangement != null}
+                  gigHas={followSong.setlistArrangement != null}
+                  backingTrack={!!followSong.backingTrack}
+                  gigScope={!rehearsal && !!followSong.id}
+                  onSave={async (scope, value) => {
+                    const res = await saveArrangement({ scope, rowId: followSong.id, songId: followSong.songId, value });
+                    if (!res.error) {
+                      const key = scope === 'gig' ? followSong.id : followSong.songId;
+                      if (key) setArrSaved((prev) => ({ ...prev, [scope]: { ...prev[scope], [key]: value } }));
+                    }
+                    return res;
+                  }}
                 />
               )}
               <TransposeProvider semitones={semitones} songKey={lyricsKey}>

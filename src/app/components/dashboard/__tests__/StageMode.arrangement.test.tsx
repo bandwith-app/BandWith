@@ -5,6 +5,13 @@ import { render, screen, cleanup, fireEvent, within, act } from '@testing-librar
 vi.mock('@/lib/haptics', () => ({
   haptic: { tap: vi.fn(), medium: vi.fn(), confirm: vi.fn(), delete: vi.fn(), selection: vi.fn() },
 }));
+const saved = vi.hoisted(() => ({ calls: [] as unknown[] }));
+vi.mock('@/lib/services/arrangements', () => ({
+  saveArrangement: async (args: unknown) => {
+    saved.calls.push(args);
+    return { error: null };
+  },
+}));
 
 import { StageMode, type StageLiveControls, type StageSong } from '../StageMode';
 import { STAGE_FULL_ATTR } from '@/lib/stageChrome';
@@ -138,5 +145,37 @@ describe('Stage mode, live v2: arrangements (plan S3)', () => {
     openSong();
     fireEvent.keyDown(window, { key: 'PageDown' });
     expect(go2).toHaveBeenCalledWith(1);
+  });
+});
+
+describe('Stage mode, live v2: the admin changes the arrangement from Options (plan S3)', () => {
+  const admin = (state: PlayheadState | null) => ({ ...controls(state, true), canReorder: true });
+  const options = () => {
+    fireEvent.click(screen.getByRole('button', { name: 'Options' }));
+    return within(screen.getByRole('dialog', { name: 'Options' }));
+  };
+
+  it('Options says the order played; tonight\'s change is saved on the setlist row and played here at once', async () => {
+    saved.calls = [];
+    vi.useRealTimers();
+    render(<StageMode title="Friday at the Bowery" dateLabel="Fri 27 Nov" steps={[]} songs={songs} live={admin(null)} onClose={vi.fn()} />);
+    openSong();
+    const o = options();
+    const row = o.getByRole('button', { name: /^Arrangement/ });
+    expect(row).toHaveTextContent('Chorus · Verse · Chorus');
+    fireEvent.click(row);
+    const sheet = within(screen.getByRole('dialog', { name: 'Arrangement' }));
+    fireEvent.click(sheet.getAllByRole('button', { name: /^Remove Verse/ })[0]);
+    fireEvent.click(sheet.getByRole('button', { name: 'Save' }));
+    await screen.findByRole('dialog', { name: 'Options' });
+    await new Promise((r) => setTimeout(r, 0));
+    expect(saved.calls).toEqual([{ scope: 'gig', rowId: 'r1', songId: 's1', value: { v: 1, order: [{ at: 1, label: 'Chorus' }, { at: 3, label: 'Chorus' }] } }]);
+    expect(screen.getByRole('button', { name: /^Arrangement/ })).toHaveTextContent('Chorus · Chorus');
+  });
+
+  it('a member has no Arrangement in Options', () => {
+    render(<StageMode title="Friday at the Bowery" dateLabel="Fri 27 Nov" steps={[]} songs={songs} live={controls(null, false)} onClose={vi.fn()} />);
+    openSong();
+    expect(options().queryByRole('button', { name: /^Arrangement/ })).toBeNull();
   });
 });
