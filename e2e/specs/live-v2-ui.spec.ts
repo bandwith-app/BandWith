@@ -80,6 +80,37 @@ async function openV2(app: App) {
   await app.settle();
 }
 
+/**
+ * Transport labels and icons that don't fit their button: none, on any device. Every text line
+ * and icon sits inside its button, 8 px clear of its edges (a pill's curve), and nothing is cut.
+ */
+async function transportOverflow(transport: Locator) {
+  return transport.locator('button').evaluateAll((buttons) =>
+    buttons.flatMap((b) => {
+      const out: string[] = [];
+      const r = b.getBoundingClientRect();
+      const inset = 8;
+      const name = b.getAttribute('aria-label') ?? (b.textContent ?? '').trim();
+      const spills = (q: DOMRect) => q.width > 0 && (q.left < r.left + inset - 0.5 || q.right > r.right - inset + 0.5);
+      const walker = document.createTreeWalker(b, NodeFilter.SHOW_TEXT);
+      for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+        const el = n.parentElement!;
+        const text = (n.textContent ?? '').trim();
+        if (!text || el.closest('.bw-acc-char') || el.getClientRects().length === 0) continue;
+        const range = document.createRange();
+        range.selectNodeContents(n);
+        for (const q of Array.from(range.getClientRects())) if (spills(q)) out.push(`${name}: "${text}" spills (${Math.round(q.left - r.left)} px from the left, ${Math.round(r.right - q.right)} px from the right)`);
+      }
+      for (const svg of Array.from(b.querySelectorAll('svg'))) if (svg.getClientRects().length && spills(svg.getBoundingClientRect())) out.push(`${name}: an icon spills`);
+      for (const el of Array.from(b.querySelectorAll('*'))) {
+        if (el.closest('.bw-acc-char') || getComputedStyle(el).overflowX === 'visible') continue;
+        if (el.scrollWidth > el.clientWidth + 1) out.push(`${name}: "${(el.textContent ?? '').trim()}" cut (${el.scrollWidth} > ${el.clientWidth})`);
+      }
+      return out;
+    }),
+  );
+}
+
 test.describe('Live v2 screen', () => {
   test.use({ autoOpen: false });
 
@@ -118,6 +149,7 @@ test.describe('Live v2 screen', () => {
     await expect(transport.getByRole('button', { name: app.t('Previous song') })).toBeVisible();
     // The demo user leads tonight's gig: Play, counted in.
     await expect(transport.getByRole('button', { name: app.t('Play: count in the band, then the song starts') })).toBeVisible();
+    expect.soft(await transportOverflow(transport), 'transport labels fit their buttons').toEqual([]);
     // Every transport control is at least 56 px tall.
     for (const b of await transport.locator('button').all()) {
       const box = await b.boundingBox();
@@ -203,6 +235,7 @@ test.describe('Live v2 screen', () => {
       expect(row.y).toBeGreaterThanOrEqual(half.y - 1);
       expect(row.y + row.height).toBeLessThanOrEqual(half.y + half.height + 1);
     }
+    expect.soft(await transportOverflow(transport), 'transport labels fit their buttons while playing').toEqual([]);
     if (process.env.V2_SHOTS) {
       // After GO has faded (within a beat): the song as the band reads it.
       await page.waitForTimeout(1500);
