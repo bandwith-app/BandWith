@@ -1362,7 +1362,7 @@ const music: AreaModule = {
           type: "steps",
           title: "Open Stage mode",
           items: [
-            "Open an upcoming band gig and tap the **Play** button at the top right (**Open stage mode**). On gig day it is highlighted.",
+            "Open an upcoming band gig and tap the **Play** button at the top right (**Open stage mode**). On gig day it is the big button at the bottom of the gig instead.",
             "Or, on Home, tap **Go live** under your next gig.",
             "To leave, tap X (**Exit stage mode**).",
             "On an upcoming band rehearsal the same button is **Open live mode**. It opens Live mode (below); to leave, **Exit live mode**.",

@@ -5026,6 +5026,24 @@ const dict: Dictionary = {
   "Play|live": "Play",
   "Play: count in the band, then the song starts": "Play: cuenta a la banda y luego empieza la canción",
   "Press Play: the band is counted in, then the song starts": "Pulsa Play: se cuenta a la banda y luego empieza la canción",
+  // U2.2 · the event page primary
+  "Next step": "Siguiente paso",
+  "Mark paid": "Marcar pagado",
+  "Complete: {items}": "Completa: {items}",
+  "Complete: {items} +{more}": "Completa: {items} +{more}",
+  "Opens Stage for the band": "Abre el escenario para la banda",
+  "Opens live mode for the band": "Abre el modo en vivo para la banda",
+  "{amount} to 1 musician": "{amount} a 1 músico",
+  "{amount} to {count} musicians": "{amount} a {count} músicos",
+  "setlist": "setlist",
+  "lyrics & charts": "letras y acordes",
+  "rider": "rider",
+  "contract": "contrato",
+  "lineup": "formación",
+  "to-dos": "tareas",
+  "deposit": "anticipo",
+  "start time": "hora de inicio",
+  "venue": "sala",
 };
 
 export default dict;

@@ -1223,7 +1223,7 @@ const music: AreaText = {
           type: "steps",
           title: "Abre el Modo escenario",
           items: [
-            "Abre un próximo concierto de la banda y toca el botón **Reproducir** de arriba a la derecha (**Abrir modo escenario**). El día del concierto aparece resaltado.",
+            "Abre un próximo concierto de la banda y toca el botón **Reproducir** de arriba a la derecha (**Abrir modo escenario**). El día del concierto es en cambio el botón grande al final del concierto.",
             "O, en Inicio, toca **A escena** debajo de tu próximo concierto.",
             "Para salir, toca la X (**Salir del modo escenario**).",
             "En un próximo ensayo de la banda el mismo botón es **Abrir modo en vivo**. Abre el Modo en vivo (abajo); para salir, **Salir del modo en vivo**.",

@@ -1352,7 +1352,7 @@ const music: AreaText = {
           type: "steps",
           title: "Ouvrir le mode scène",
           items: [
-            "Ouvre un concert du groupe à venir et touche le bouton **Lecture** en haut à droite (**Ouvrir le mode scène**). Le jour du concert, il est mis en avant.",
+            "Ouvre un concert du groupe à venir et touche le bouton **Lecture** en haut à droite (**Ouvrir le mode scène**). Le jour du concert, c’est plutôt le grand bouton en bas du concert.",
             "Ou, sur l’accueil, touche **En scène** sous ton prochain concert.",
             "Pour quitter, touche X (**Quitter le mode scène**).",
             "Sur une répétition du groupe à venir, le même bouton s’appelle **Ouvrir le mode live**. Il ouvre le mode live (ci-dessous) ; pour quitter, **Quitter le mode live**.",

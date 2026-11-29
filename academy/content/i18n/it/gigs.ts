@@ -531,7 +531,7 @@ const gigs: AreaText = {
           type: "list",
           title: "L’intestazione",
           items: [
-            "Indietro in alto a sinistra. In alto a destra: **Aiuto per questa schermata** (?), la matita (**Modifica titolo, data e orari**, admin) e **Apri modalità palco** (il pulsante play) sui gig della band in arrivo; il giorno del gig è pieno. Vedi [[stage-mode]].",
+            "Indietro in alto a sinistra. In alto a destra: **Aiuto per questa schermata** (?), la matita (**Modifica titolo, data e orari**, admin) e **Apri modalità palco** (il pulsante play) sui gig della band in arrivo. Vedi [[stage-mode]]. In basso, un grande pulsante segue la data: prima del gig **Completa: …** dice cosa manca ancora e lo apre (admin), il giorno del gig è **Apri modalità palco**, dopo il gig **Segna pagati** finché ci sono musicisti da pagare (admin).",
             "Quando scorri, questa barra resta fissata in alto, così Indietro è sempre a portata di mano. Sopra l’intestazione mantiene il colore del gig; più in basso mostra il titolo del gig.",
             "Etichette: **GIG** (o **GIG PASSATO**), **CONFERMATO**, **INVITO IN ATTESA** finché la tua risposta è aperta, il tipo di evento (**MATRIMONIO**, **CLUB**…) e il nome della band.",
             "Il titolo, il giorno a grandi punti e il mese.",
