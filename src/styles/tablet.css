@@ -199,3 +199,35 @@ html[data-keyboard="open"][data-bw-nav-dock="left"] .bw-nav-bar {
 [data-bw-wide]:not([data-bw-two-pane]) .bw-pane-main:has([data-home-columns]) {
   max-width: 1040px !important;
 }
+
+/* ── Hub shell (Part U · U1.5, bw/HubLayout.tsx; designs a/17 a/18 a/20 a/21)
+   Landscape (`data-bw-hub-shell="rail"`): rail | list | detail across the
+   window after the nav rail. The page's detail (a `.bw-pane-detail`) moves
+   from the two-pane column to the third column; the two-pane divider and
+   placeholder step aside, the shell draws its own. Portrait (`"top"`): the
+   detail slides over from the right, over the tab bar, with a scrim. */
+:root {
+  --bw-hub-rail-w: clamp(240px, 21vw, 270px);
+  --bw-hub-list-w: clamp(300px, 30vw, 380px);
+}
+[data-bw-wide] body:has(.bw-hub-shell[data-bw-hub-shell="rail"]) .bw-pane-detail {
+  left: calc(var(--bw-nav-left) + var(--bw-hub-rail-w) + var(--bw-hub-list-w) + 1px) !important;
+  right: 0 !important;
+  width: auto !important;
+  max-width: none !important;
+}
+[data-bw-wide][data-bw-two-pane] body:has(.bw-hub-shell)::after,
+[data-bw-wide] body:has(.bw-hub-shell) .bw-pane-placeholder {
+  display: none !important;
+}
+[data-bw-wide] body:has(.bw-hub-shell[data-bw-hub-shell="top"]) .bw-pane-detail.bw-pane-detail {
+  left: auto !important;
+  right: 0 !important;
+  bottom: 0 !important;
+  width: min(560px, calc(100vw - 72px)) !important;
+  max-width: none !important;
+  z-index: 105 !important;
+  border-radius: 28px 0 0 28px;
+  box-shadow: -24px 0 64px rgba(0, 0, 0, 0.22);
+  padding-bottom: calc(var(--safe-bottom, 0px) + 16px) !important;
+}

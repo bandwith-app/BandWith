@@ -138,6 +138,7 @@ const NOT_A_LAYER_ABOVE_A_SHEET: Record<string, string> = {
   '/src/app/components/dashboard/expanded/ExpandedCardWrapper.tsx': 'hub page of a Home card',
   '/src/app/views/AnalyticsView.tsx': 'Analytics hub page',
   '/src/app/views/PastEventsView.tsx': 'past events hub page',
+  '/src/app/components/bw/HubLayout.tsx': 'tablet hub page (Members, Repertoire…), opened from the identity hub; its scrim closes the detail beside it',
 };
 
 describe('every layer says what it is to the focus trap', () => {
