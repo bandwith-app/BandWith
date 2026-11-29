@@ -5028,6 +5028,9 @@ const dict: Dictionary = {
   "Setlist · {n} songs": "Setlist · {n} músicas",
   "Up next: {title}": "A seguir: {title}",
   "While the song plays": "Enquanto a música toca",
+  "Sync the band here?": "Sincronizar a banda aqui?",
+  "Sync the band here": "Sincronizar a banda aqui",
+  "Everyone jumps to this point, on the nearest beat.": "Todos saltam para este ponto, no tempo mais próximo.",
 };
 
 export default dict;
