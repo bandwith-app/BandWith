@@ -25,6 +25,7 @@ import { useTranspose } from '@/app/components/ui/Transpose';
 import { resolveStartCue, setlistLine } from '@/lib/setlistAware';
 import { liveLayout, type LiveLayout } from '@/lib/liveLayout';
 import { useFollowFrame, statusText, type FollowTempo } from './StageFollow';
+import { OfflinePill } from './StageV2';
 import { cueWords, type CrewMember } from './StageSetlist';
 
 const MONO: React.CSSProperties = { fontFamily: 'var(--font-mono)' };
@@ -218,8 +219,10 @@ export const StageV2TitleRow: React.FC<{
   /** While peeking: stay on this song (on your own). */
   onStay?: () => void;
   accent: string;
+  /** Not connected: the pill's words (null online). */
+  offline?: string | null;
   className?: string;
-}> = ({ songs, index, mode, leader, onStay, accent, className }) => {
+}> = ({ songs, index, mode, leader, onStay, accent, offline, className }) => {
   const t = useT();
   const song = songs[index];
   if (!song) return null;
@@ -238,7 +241,8 @@ export const StageV2TitleRow: React.FC<{
           {facts}
         </span>
       )}
-      <span className="ml-auto shrink-0 inline-flex items-center gap-2 min-h-9 px-3 rounded-full bg-white/10 bw-label-xs" style={MONO}>
+      {offline && <OfflinePill text={offline} className="ml-auto" />}
+      <span className={cn('shrink-0 inline-flex items-center gap-2 min-h-9 px-3 rounded-full bg-white/10 bw-label-xs', !offline && 'ml-auto')} style={MONO}>
         <span aria-hidden className="w-2 h-2 rounded-full" style={{ backgroundColor: lit ? accent : 'rgba(255,255,255,0.4)' }} />
         {roleChip(mode, leader, t)}
       </span>
@@ -358,8 +362,9 @@ export const StageV2TopDeck: React.FC<{
   onSelect: (i: number) => void;
   accent: string;
   chordSource?: ChordSource;
+  offline?: string | null;
   className?: string;
-}> = ({ songs, index, skipped, place, mode, leader, onStay, follow, me, crew, onSelect, accent, chordSource = null, className }) => {
+}> = ({ songs, index, skipped, place, mode, leader, onStay, follow, me, crew, onSelect, accent, chordSource = null, offline, className }) => {
   const t = useT();
   const where = useWhere(follow, t);
   const line = setlistLine(songs, index, skipped);
@@ -406,7 +411,7 @@ export const StageV2TopDeck: React.FC<{
           );
         })}
       </ol>
-      <StageV2TitleRow songs={songs} index={index} mode={mode} leader={leader} onStay={onStay} accent={accent} />
+      <StageV2TitleRow songs={songs} index={index} mode={mode} leader={leader} onStay={onStay} accent={accent} offline={offline} />
       <div className="flex items-end justify-between gap-4 min-h-0">
         <NowNextChord follow={follow} accent={accent} size="lg" source={chordSource} />
         {where && (
