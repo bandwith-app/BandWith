@@ -1,15 +1,21 @@
 import React from 'react';
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { render, cleanup, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render, cleanup, screen, fireEvent, waitFor, within } from '@testing-library/react';
 
 // Audit 09 #5: "Approve · learning" / "Mark as ready" changed only the status,
 // so the accepted song's recording stayed in the member's own folder, where
 // they could still replace or delete it. Both now adopt the files, like review.
 vi.mock('@/lib/BandContext', () => ({
   useBand: () => ({ selectedBand: { id: 'band-1', name: 'Velvet Static' }, isAdmin: true }),
+  useOptionalBand: () => ({ selectedBand: { id: 'band-1', name: 'Velvet Static' }, isAdmin: true }),
 }));
 vi.mock('@/lib/supabase', () => ({ supabase: {}, isDemoMode: false }));
-vi.mock('@/lib/AuthContext', () => ({ useAuth: () => ({ user: { id: 'admin-1' } }) }));
+// The song page (U2.4) reads My notes for the open song.
+vi.mock('@/lib/services/personalLayer', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/services/personalLayer')>()),
+  usePersonalLayer: () => ({ notes: [], files: [] }),
+}));
+vi.mock('@/lib/AuthContext', () => ({ useAuth: () => ({ user: { id: 'admin-1' } }), useOptionalAuth: () => ({ user: { id: 'admin-1' } }) }));
 vi.mock('@/lib/haptics', () => ({
   haptic: { tap: vi.fn(), medium: vi.fn(), confirm: vi.fn(), delete: vi.fn(), selection: vi.fn(), success: vi.fn(), error: vi.fn() },
 }));
@@ -47,6 +53,16 @@ afterEach(() => {
   svc.fit.mockResolvedValue(true);
 });
 
+/** Part U · U2.4: a song row opens its page; its actions are in Options. */
+const songRowFor = (title: RegExp) => screen.queryAllByTestId('rep-song-row').find((el) => title.test(el.textContent || '')) ?? null;
+const songOption = async (title: RegExp, action: RegExp) => {
+  await waitFor(() => expect(songRowFor(title)).not.toBeNull());
+  fireEvent.click(songRowFor(title)!);
+  const page = await screen.findByTestId('song-page');
+  fireEvent.click(within(page).getByRole('button', { name: /^options$/i }));
+  fireEvent.click(await screen.findByRole('button', { name: action }));
+};
+
 const suggested = { id: 'song-1', band_id: 'band-1', title: 'Empire State of Mind', artist: 'Alicia Keys', duration_seconds: 276, status: 'suggested', genre: null, audio_url: ORIG, chart_url: null };
 
 const approve = async (label: RegExp, status: string) => {
@@ -54,8 +70,7 @@ const approve = async (label: RegExp, status: string) => {
   svc.updateSong.mockResolvedValue({ data: { ...suggested, status }, error: null });
   svc.adopt.mockResolvedValue({ refs: { audio_url: ADOPTED }, error: null });
   render(<SetlistManagerView onClose={() => {}} />);
-  fireEvent.click(await screen.findByRole('button', { name: /actions for empire state of mind/i }));
-  fireEvent.click(await screen.findByRole('menuitem', { name: label }));
+  await songOption(/empire state of mind/i, label);
   await waitFor(() => expect(svc.updateSong).toHaveBeenCalledWith('song-1', { status }));
   await waitFor(() => expect(svc.adopt).toHaveBeenCalledWith(expect.objectContaining({ id: 'song-1', audio_url: ORIG })));
 };
@@ -90,8 +105,7 @@ describe('Approving a suggested song from its menu', () => {
     svc.getSongs.mockResolvedValue({ data: [suggested], error: null });
     svc.fit.mockResolvedValue(false);
     render(<SetlistManagerView onClose={() => {}} />);
-    fireEvent.click(await screen.findByRole('button', { name: /actions for empire state of mind/i }));
-    fireEvent.click(await screen.findByRole('menuitem', { name: /approve · learning/i }));
+    await songOption(/empire state of mind/i, /approve · learning/i);
     expect(await screen.findByText('Band storage is full: free up space to add this file.')).toBeTruthy();
     expect(svc.updateSong).not.toHaveBeenCalled();
     expect(svc.adopt).not.toHaveBeenCalled();

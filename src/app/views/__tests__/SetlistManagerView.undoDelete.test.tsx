@@ -6,8 +6,14 @@ import { render, cleanup, screen, fireEvent, waitFor, act, within } from '@testi
 // or a failed delete puts it back.
 vi.mock('@/lib/BandContext', () => ({
   useBand: () => ({ selectedBand: { id: 'band-1', name: 'Velvet Static' }, isAdmin: true }),
+  useOptionalBand: () => ({ selectedBand: { id: 'band-1', name: 'Velvet Static' }, isAdmin: true }),
 }));
 vi.mock('@/lib/supabase', () => ({ supabase: {}, isDemoMode: false }));
+// The song page (U2.4) reads My notes for the open song.
+vi.mock('@/lib/services/personalLayer', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/services/personalLayer')>()),
+  usePersonalLayer: () => ({ notes: [], files: [] }),
+}));
 vi.mock('@/lib/AuthContext', () => ({
   useAuth: () => ({ user: { id: 'me' } }),
   useOptionalAuth: () => ({ user: { id: 'me' } }),
@@ -59,12 +65,21 @@ afterEach(() => {
   resetDeferredDeletes();
 });
 
-const songRow = () => screen.queryByRole('button', { name: 'Actions for Paper Boats' });
+/** Part U · U2.4: a song row opens its page; its actions are in Options. */
+const songRowFor = (title: RegExp) => screen.queryAllByTestId('rep-song-row').find((el) => title.test(el.textContent || '')) ?? null;
+const songOption = async (title: RegExp, action: RegExp) => {
+  await waitFor(() => expect(songRowFor(title)).not.toBeNull());
+  fireEvent.click(songRowFor(title)!);
+  const page = await screen.findByTestId('song-page');
+  fireEvent.click(within(page).getByRole('button', { name: /^options$/i }));
+  fireEvent.click(await screen.findByRole('button', { name: action }));
+};
+
+const songRow = () => songRowFor(/Paper Boats/);
 
 const deleteTheSong = async () => {
   render(<SetlistManagerView onClose={() => {}} />);
-  fireEvent.click(await screen.findByRole('button', { name: 'Actions for Paper Boats' }));
-  fireEvent.click(await screen.findByRole('menuitem', { name: /^Delete$/ }).catch(() => screen.findByRole('button', { name: /^Delete$/ })));
+  await songOption(/Paper Boats/, /^Delete/);
 };
 
 describe('SetlistManagerView · Undo instead of confirm (U2.5)', () => {

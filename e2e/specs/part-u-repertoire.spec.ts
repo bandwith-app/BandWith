@@ -62,10 +62,19 @@ test('@smoke Repertoire on a tablet: rail or top tabs, the songs, the setlist be
   await filters.getByRole('button', { name: new RegExp(`^${app.t('All')}`) }).click();
   await expect(songRows(app)).toHaveCount(total);
 
-  // A song row opens its actions in place; the row turns inverse.
+  // A song opens its page beside the list (landscape) or over it (portrait);
+  // the row turns inverse with aria-current (Part U · U2.4).
   await songRows(app).first().click();
-  await expect(songRows(app).first()).toHaveAttribute('aria-expanded', 'true');
-  await songRows(app).first().click();
+  await app.settle();
+  const page = app.page.getByTestId('song-page').filter({ visible: true });
+  await expect(page).toBeVisible();
+  await expect(songRows(app).first()).toHaveAttribute('aria-current', 'true');
+  const sp = (await page.boundingBox())!;
+  expect(Math.round(sp.x + sp.width)).toBe(W);
+  if (landscape) expect(sp.x).toBeGreaterThanOrEqual(list.x + list.width - 1);
+  await page.getByRole('button', { name: app.t('Back'), exact: true }).first().click();
+  await app.settle();
+  await expect(page).toHaveCount(0);
 
   // Setlists: the editor opens beside the list (landscape) or slides over (portrait).
   await tab(app, 'Setlists').click();

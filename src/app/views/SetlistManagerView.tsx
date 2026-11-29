@@ -8,7 +8,6 @@ import {
   X,
   Music2,
   Trash2,
-  Edit3,
   Loader2,
   Search,
   Play,
@@ -21,8 +20,6 @@ import {
   CheckCircle2,
   FileText,
   Upload,
-  BookOpen,
-  Guitar,
   MessageSquare,
 } from '@/app/components/icons';
 import {
@@ -72,6 +69,7 @@ import { fetchBandPlan } from '@/lib/usePlan';
 import { BandRequiredScreen } from '@/app/components/band/BandRequired';
 import { useBandFeatures } from '@/lib/bandFeatures';
 import { madeWithMark } from '@/lib/planText';
+import { SongPage } from '@/app/components/songs/SongPage';
 
 /** Readiness dots: 16 per row, one dot per song (scaled down past 48 songs). */
 const READINESS_COLS = 16;
@@ -95,35 +93,6 @@ const ReadinessDots: React.FC<{ ready: number; learning: number; suggested: numb
   );
 };
 
-/** Popover menu used by song rows (same pattern as Task templates). */
-const RowMenu: React.FC<{ items: { label: string; icon: React.ReactNode; run: () => void; danger?: boolean }[] }> = ({ items }) => (
-  <motion.div
-    initial={{ opacity: 0, scale: 0.95 }}
-    animate={{ opacity: 1, scale: 1 }}
-    exit={{ opacity: 0, scale: 0.95 }}
-    className="absolute right-3 top-full -mt-2 z-20 min-w-[168px] p-1 rounded-[16px] bg-popover text-popover-foreground shadow-lg border border-border origin-top-right"
-    role="menu"
-    // A row low on the screen: scroll so the whole menu shows above the tab bar.
-    style={MENU_SCROLL_MARGIN}
-  >
-    <span ref={revealMenu} hidden aria-hidden />
-    {items.map((item) => (
-      <button
-        key={item.label}
-        type="button"
-        role="menuitem"
-        onClick={item.run}
-        className={cn(
-          'w-full h-11 px-3 flex items-center gap-3 rounded-[12px] bw-body-sm font-medium text-left hover:bg-foreground/[0.06]',
-          item.danger ? 'text-destructive' : 'text-foreground',
-        )}
-      >
-        {item.icon}
-        {item.label}
-      </button>
-    ))}
-  </motion.div>
-);
 
 /** One song in the setlist editor (a song can only appear once, but rows need stable keys). */
 interface EditorItem {
@@ -267,7 +236,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [showAddSong]);
   const [showAddSetlist, setShowAddSetlist] = useState(false);
-  const [actionMenuId, setActionMenuId] = useState<string | null>(null);
+  const [openSongId, setOpenSongId] = useState<string | null>(null);
   // A song's band notes (songs.notes), shown read-only.
   const [notesSong, setNotesSong] = useState<Song | null>(null);
   /** Feedback line above the lists (import results, failed actions). */
@@ -402,7 +371,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
    * naming the setlists and gigs that lose it.
    */
   const requestDeleteSong = async (song: Song) => {
-    setActionMenuId(null);
+    setOpenSongId(null);
     const usage = await getSongUsage(song.id);
     if (needsDeleteConfirm(usage ? usage.gigs : null)) {
       const hasFiles = isStoredSongFile(song.audio_url) || isStoredSongFile(song.chart_url);
@@ -461,7 +430,6 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
 
   /** Admins move a suggested song to Learning / Ready (and back). */
   const handleSetSongStatus = async (song: Song, status: Song['status']) => {
-    setActionMenuId(null);
     const previous = song.status;
     // Accepting a suggested song whose files don't fit in the band's storage:
     // it stays suggested (its move would fail; Codex review of #295).
@@ -486,7 +454,6 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
   };
 
   const handlePlaySong = async (song: Song) => {
-    setActionMenuId(null);
     // A recording (uploaded file, Drive or any audio link) plays in the app's
     // mini player; only Spotify / YouTube open outside.
     if (song.audio_url) {
@@ -502,7 +469,6 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
   };
 
   const handleOpenChart = async (song: Song) => {
-    setActionMenuId(null);
     const opened = await openSongResource(song.chart_url);
     if (!opened) setNotice({ text: t('Could not open the chart. Try again.'), error: true });
   };
@@ -517,7 +483,6 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
       duration: song.duration_seconds ? Math.floor(song.duration_seconds / 60).toString() : ''
     });
     setShowAddSong(true);
-    setActionMenuId(null);
   };
 
   const importInputRef = useRef<HTMLInputElement>(null);
@@ -757,7 +722,6 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
   // Android Back and Escape leave the editor for the library, not the library itself.
   useSystemBack(!!editingSetlistId, requestCloseSetlistEditor);
   // A song row's menu is the top layer: Back and Escape close just the menu.
-  useSystemBack(!!actionMenuId, () => setActionMenuId(null));
 
   /**
    * `over`: save over this state instead of the loaded one ("Save mine instead").
@@ -1152,7 +1116,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
                   {filteredSongs.map((song, i) => {
                     const canPlay = !!(song.spotify_id || song.youtube_url || song.audio_url);
                     const hasChart = !!song.chart_url;
-                    const open = actionMenuId === song.id;
+                    const open = openSongId === song.id;
                     return (
                       <motion.li
                         key={song.id}
@@ -1166,10 +1130,8 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
                           // the portrait table columns, a status dot in landscape.
                           <button
                             type="button"
-                            onClick={() => setActionMenuId(open ? null : song.id)}
-                            aria-haspopup="menu"
-                            aria-expanded={open}
-                            aria-label={t('Actions for {title}', { title: song.title })}
+                            onClick={() => setOpenSongId(open ? null : song.id)}
+                            aria-current={open ? 'true' : undefined}
                             data-testid="rep-song-row"
                             className={cn(
                               'w-full min-h-[64px] flex items-center gap-4 px-4 py-3 rounded-[20px] text-left transition-colors',
@@ -1206,10 +1168,8 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
                             />
                             <button
                               type="button"
-                              onClick={() => setActionMenuId(open ? null : song.id)}
-                              aria-haspopup="menu"
-                              aria-expanded={open}
-                              aria-label={t('Actions for {title}', { title: song.title })}
+                              onClick={() => setOpenSongId(song.id)}
+                              data-testid="rep-song-row"
                               className="flex-1 min-w-0 flex items-center gap-3 text-left"
                             >
                               <span className="flex-1 min-w-0 flex flex-col gap-1">
@@ -1229,48 +1189,6 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
                             </button>
                           </div>
                         )}
-                        <AnimatePresence>
-                          {open && (
-                            <RowMenu
-                              items={[
-                                ...(canPlay ? [{ label: t('Play'), icon: <Play className="w-4 h-4" />, run: () => handlePlaySong(song) }] : []),
-                                ...(song.lyrics?.trim()
-                                  ? [{ label: t('Lyrics'), icon: <BookOpen className="w-4 h-4" />, run: () => { setActionMenuId(null); openLyrics({ songId: song.id, title: song.title, artist: song.artist, songKey: song.key, lyrics: song.lyrics || '', chart: asSongChart(song.chord_chart), view: 'lyrics', notes: song.notes }); } }]
-                                  : []),
-                                ...(asSongChart(song.chord_chart)
-                                  ? [{ label: t('Chord chart'), icon: <Music2 className="w-4 h-4" />, run: () => { setActionMenuId(null); openLyrics({ songId: song.id, title: song.title, artist: song.artist, songKey: song.key, lyrics: song.lyrics || '', chart: asSongChart(song.chord_chart), view: 'structure', notes: song.notes }); } }]
-                                  : []),
-                                ...(hasChart ? [{ label: t('Open chart'), icon: <FileText className="w-4 h-4" />, run: () => handleOpenChart(song) }] : []),
-                                // The band's notes (songs.notes), e.g. an accepted "Note for the band" (108): read-only for members.
-                                ...(song.notes?.trim() ? [{ label: t('Band notes'), icon: <FileText className="w-4 h-4" />, run: () => { setActionMenuId(null); setNotesSong(song); } }] : []),
-                                { label: t('Open in Ultimate Guitar'), icon: <Guitar className="w-4 h-4" />, run: () => { setActionMenuId(null); void openExternal(ultimateGuitarSearchUrl(song.title, song.artist)); } },
-                                // Only admins edit band songs; members suggest a change (108).
-                                ...(isAdmin && song.lyrics?.trim()
-                                  ? [{ label: t('Edit chords'), icon: <Music2 className="w-4 h-4" />, run: () => { setActionMenuId(null); openChordEditor(song.id); } }]
-                                  : []),
-                                isAdmin
-                                  ? { label: t('Edit'), icon: <Edit3 className="w-4 h-4" />, run: () => handleEditSong(song) }
-                                  : {
-                                      label: t('Suggest a change'),
-                                      icon: <MessageSquare className="w-4 h-4" />,
-                                      run: () => {
-                                        setActionMenuId(null);
-                                        openSuggestChange({ id: song.id, band_id: song.band_id, title: song.title, artist: song.artist, lyrics: song.lyrics, notes: song.notes });
-                                      },
-                                    },
-                                ...(isAdmin && song.status !== 'ready'
-                                  ? [{ label: t('Mark as ready'), icon: <CheckCircle2 className="w-4 h-4" />, run: () => handleSetSongStatus(song, 'ready') }]
-                                  : []),
-                                ...(isAdmin && song.status !== 'learning'
-                                  ? [{ label: song.status === 'suggested' ? t('Approve · learning') : t('Back to learning'), icon: <Music2 className="w-4 h-4" />, run: () => handleSetSongStatus(song, 'learning') }]
-                                  : []),
-                                ...(isAdmin
-                                  ? [{ label: t('Delete'), icon: <Trash2 className="w-4 h-4" />, run: () => void requestDeleteSong(song), danger: true }]
-                                  : []),
-                              ]}
-                            />
-                          )}
-                        </AnimatePresence>
                       </motion.li>
                     );
                   })}
@@ -1336,8 +1254,23 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
     </>
   );
 
+  const openSong = openSongId ? songs.find((x) => x.id === openSongId) ?? null : null;
   const repOverlays = (
     <>
+      {/* Part U · U2.4: tapping a song opens its page (a pane beside the list on tablets and the open Duo). */}
+      <SongPage
+        song={viewMode === 'songs' ? openSong : null}
+        isAdmin={isAdmin}
+        pane={!!hubShell}
+        onClose={() => setOpenSongId(null)}
+        onPlay={(x) => void handlePlaySong(x)}
+        onOpenChart={(x) => void handleOpenChart(x)}
+        onEdit={handleEditSong}
+        onSuggestChange={(x) => openSuggestChange({ id: x.id, band_id: x.band_id, title: x.title, artist: x.artist, lyrics: x.lyrics, notes: x.notes })}
+        onSetStatus={(x, status) => void handleSetSongStatus(x, status)}
+        onDelete={(x) => void requestDeleteSong(x)}
+        onOpenExternal={(x) => void openExternal(ultimateGuitarSearchUrl(x.title, x.artist))}
+      />
       <input
         ref={importInputRef}
         type="file"
@@ -1805,7 +1738,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
           tab={viewMode}
           onTab={(k) => {
             if (k === viewMode) return;
-            setActionMenuId(null);
+            setOpenSongId(null);
             setViewMode(k as ViewMode);
           }}
           extra={extra}
@@ -1816,8 +1749,11 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
       {viewMode === 'songs' && addSongBadge.shown && <NewBadge className="ml-2" />}
     </PillButton>
           ) : undefined}
-          detailOpen={!!editingSetlistId}
-          onCloseDetail={requestCloseSetlistEditor}
+          detailOpen={!!editingSetlistId || (viewMode === 'songs' && !!openSong)}
+          onCloseDetail={() => {
+            if (openSongId) setOpenSongId(null);
+            else requestCloseSetlistEditor();
+          }}
           emptyDetail={viewMode === 'songs' ? t('Tap a song to play it, open its lyrics or edit it.') : t('Pick a setlist to edit it here.')}
         >
           <div className="flex flex-col gap-4 px-4 pt-2 pb-6">{repBody}</div>

@@ -4,6 +4,7 @@ import { openHub } from '../support/hub';
 import { escapeRe, openEvent, SEED } from '../support/flows';
 import { settle } from '../support/settle';
 import { pressItself, tabScreenUp, type TabName } from '../support/tabs';
+import { songAction } from '../support/songs';
 
 /**
  * Live mode: Follow the tempo and the count-in (plan live-offline-and-tempo
@@ -18,9 +19,7 @@ async function editSongDetails(app: App, title: string) {
   await openHub(app);
   await app.page.getByRole('button', { name: new RegExp(`^${escapeRe(app.t('Repertoire'))}:`) }).first().click();
   await app.settle();
-  await app.page.getByText(title, { exact: true }).first().click();
-  await app.page.getByRole('menuitem', { name: app.t('Edit'), exact: true }).click();
-  await app.settle();
+  await songAction(app, title, 'Edit');
   await app.button('Next', { exact: true }).click();
   await app.settle();
 }
