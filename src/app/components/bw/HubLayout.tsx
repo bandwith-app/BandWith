@@ -4,6 +4,7 @@ import { motion } from 'motion/react';
 import { cn } from '@/app/components/ui/utils';
 import { useT } from '@/lib/i18n';
 import { useRailLayout } from '@/lib/deviceRegions';
+import { useLaptopPose } from '@/app/components/duo/FoldSplit';
 import { Check } from '@/app/components/icons';
 import { ContextLine, NavBackButton, SearchField, type ContextTone } from './Screen';
 
@@ -18,8 +19,12 @@ import { ContextLine, NavBackButton, SearchField, type ContextTone } from './Scr
  *   the primary pinned at the bottom; the detail slides over from the right
  *   with the hub dimmed behind it.
  *
- * Phones and the iPhone Duo keep their own layout: `useHubShell()` says
- * whether to use this one.
+ * - iPhone Duo book (`"book"`, designs a/19 a/23): the leading page holds
+ *   the header, search with the primary beside it, the tabs and the list;
+ *   the detail is the trailing page (duo-panes / index.css place it).
+ *
+ * Phones, the closed Duo and its laptop pose keep their own layout:
+ * `useHubShell()` says whether to use this one.
  */
 
 export interface HubTab {
@@ -60,9 +65,12 @@ export interface HubLayoutProps {
   'data-testid'?: string;
 }
 
-/** Whether this window gets the tablet hub shell, and which layout. */
-export function useHubShell(): 'rail' | 'top' | null {
+/** Whether this window gets the hub shell, and which layout. */
+export function useHubShell(): 'rail' | 'top' | 'book' | null {
   const { wide, rail, twoPane, navDock } = useRailLayout();
+  const laptop = useLaptopPose();
+  // The open Duo held like a book: two pages beside DuoRail.
+  if (rail && twoPane && !wide) return laptop ? null : 'book';
   if (!wide || rail) return null;
   return twoPane && navDock === 'left' ? 'rail' : 'top';
 }
@@ -135,6 +143,7 @@ export const HubLayout: React.FC<HubLayoutProps> = ({
   const t = useT();
   const mode = useHubShell() ?? 'top';
   const rail = mode === 'rail';
+  const book = mode === 'book';
 
   const tabList = tabs && tabs.length > 1 && (
     <div
@@ -163,6 +172,51 @@ export const HubLayout: React.FC<HubLayoutProps> = ({
       {actions && <div className="flex items-center gap-2">{actions}</div>}
     </div>
   );
+
+  if (book) {
+    return (
+      <>
+        <motion.div
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.2 }}
+          data-bw-hub-shell="book"
+          data-testid={testId}
+          // .bw-pane-hub: the leading page (index.css), never across the fold.
+          className={cn('bw-hub-shell bw-pane-hub fixed inset-0 z-[70] bg-background text-foreground flex flex-col overflow-y-auto overflow-x-hidden', className)}
+        >
+          <div className="px-4 flex flex-col gap-4" style={{ paddingTop: 'calc(var(--safe-top, 0px) + 12px)' }}>
+            {topRow}
+            {heading}
+            {(searchField || primary) && (
+              // Search with the one primary beside it (a/19 a/23).
+              <div className="flex items-center gap-3">
+                {searchField && <div className="flex-1 min-w-0">{searchField}</div>}
+                {primary && <div className={cn('bw-hub-book-primary', searchField ? 'shrink-0' : 'flex-1')}>{primary}</div>}
+              </div>
+            )}
+            {tabList}
+            {extra}
+          </div>
+          <section aria-label={title} className="bw-hub-list flex-1 flex flex-col gap-3 px-4 pt-4" style={{ paddingBottom: 'calc(var(--safe-bottom, 0px) + 24px)' }}>
+            {children}
+          </section>
+        </motion.div>
+        {/* The trailing page while nothing is open there. */}
+        {!detailOpen &&
+          createPortal(
+            <div className="bw-hub-book-empty fixed z-[6] bg-background text-foreground flex items-end px-8">
+              <div className="flex flex-col gap-2">
+                <span className="bw-label-sm text-muted-foreground">{title}</span>
+                <p className="bw-h2 text-muted-foreground">{emptyDetail ?? t('Details open on this side.')}</p>
+              </div>
+            </div>,
+            document.body,
+          )}
+      </>
+    );
+  }
 
   return (
     <motion.div

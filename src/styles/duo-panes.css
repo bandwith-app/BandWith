@@ -206,3 +206,29 @@
 [data-bw-posture="tabletop"] .bw-sticky-cta {
   padding-bottom: calc(max(12px, calc(var(--safe-bottom, 0px) - 4px)) + 60px) !important;
 }
+
+/* ── Part U · U1.5 (d) hubs as a book (designs a/19 a/23) ───────────────
+   HubLayout "book": the hub is the leading page (.bw-pane-hub); its detail
+   is the trailing page. While nothing is open there, the trailing page shows
+   the hub's caption at its foot, like the iPad's empty detail column. */
+.bw-hub-book-empty {
+  display: none;
+}
+[data-bw-two-pane]:not([data-bw-wide]) .bw-hub-book-empty {
+  display: flex;
+  top: 0;
+  bottom: 0;
+  left: var(--bw-pane-trailing-x);
+  right: 0;
+  padding-right: calc(var(--bw-rail-w) + 2rem);
+  padding-bottom: calc(var(--safe-bottom, 0px) + 32px);
+}
+/* The primary beside the search keeps its own width (a/19 a/23). */
+.bw-hub-book-primary.shrink-0 > button {
+  width: auto;
+}
+/* The hub owns the trailing page: Settings' profile editor (opened beside
+   "Who you are") waits under the hub and comes back with Settings. */
+[data-bw-two-pane]:not([data-bw-wide]) body:has(.bw-hub-shell) .bw-identity-detail {
+  display: none !important;
+}

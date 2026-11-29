@@ -1179,7 +1179,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
                             <span className="flex-1 min-w-0 flex flex-col gap-1">
                               <span className="[font-family:var(--font-display)] font-bold text-[17px] leading-[1.15] tracking-[-0.02em] truncate">{song.title}</span>
                               <span className={cn('bw-label-xs truncate', open ? 'opacity-70' : 'text-muted-foreground')}>
-                                {hubShell === 'rail'
+                                {hubShell !== 'top'
                                   ? [song.artist || t('Unknown artist'), song.key, song.bpm ? String(song.bpm) : null].filter(Boolean).join(' · ')
                                   : song.artist || t('Unknown artist')}
                               </span>
