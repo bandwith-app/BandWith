@@ -570,6 +570,7 @@ export const ContractsView: React.FC<ContractsViewProps> = ({ onBack, bandId, pr
   const isBusy = (id: string, kind?: BusyKind) => !!busy && busy.id === id && (!kind || busy.kind === kind);
 
   const laptop = useLaptopPose();
+  const showCreateCta = !loading && !loadError && contracts.length > 0;
   const overview = contracts.length > 0 ? (
     <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="flex gap-2" aria-label={t('{signed} of {total} signed', { signed: stats.signed, total: stats.total })}>
       <StatCard label={t('Total docs')} value={stats.total} inverse />
@@ -599,19 +600,14 @@ export const ContractsView: React.FC<ContractsViewProps> = ({ onBack, bandId, pr
         actions={
           <>
             <AcademyHelpButton article="contracts-and-docs" />
-            <IconButton
-              label={t('Create document')}
-              variant="filled"
-              icon={<Plus />}
-              onClick={openCreate}
-            />
+            {/* Part U · U1.1: no "+" here; "Create document" at the bottom is the one primary. */}
           </>
         }
       >
         {laptop && overview && <div className="bw-hub-fold">{overview}</div>}
       </ScreenHeader>
 
-      <div className="flex-1 flex flex-col gap-4 px-4 pt-4 max-w-2xl mx-auto w-full" style={{ paddingBottom: 'calc(var(--safe-bottom) + 40px)' }}>
+      <div className="flex-1 flex flex-col gap-4 px-4 pt-4 max-w-2xl mx-auto w-full" style={{ paddingBottom: showCreateCta ? 24 : 'calc(var(--safe-bottom) + 40px)' }}>
         <SearchField value={searchQuery} onChange={setSearchQuery} label={t('Search documents')} placeholder={t('Search by title, client or event…')} />
 
         {/* Tabs (Figma Selector MD with counts) */}
@@ -796,6 +792,17 @@ export const ContractsView: React.FC<ContractsViewProps> = ({ onBack, bandId, pr
           </ul>
         )}
       </div>
+
+      {/* Part U · U1.1: the screen's one primary, pinned at the bottom (the empty state has its own). */}
+      {showCreateCta && (
+        <div className="bw-sticky-cta sticky bottom-0 px-4 pt-3 bg-background" style={{ paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}>
+          <div className="max-w-2xl mx-auto w-full">
+            <PillButton icon={<Plus className="w-[18px] h-[18px]" />} onClick={openCreate}>
+              {t('Create document')}
+            </PillButton>
+          </div>
+        </div>
+      )}
 
       {/* Create document — full screen */}
       {/* On <body>, not inside the list-column hub, which clips fixed layers. */}

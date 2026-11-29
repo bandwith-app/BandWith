@@ -211,7 +211,7 @@ const InteractiveStepIndicator: React.FC<{
               className={cn('block h-1.5 w-full rounded-full transition-colors', isCurrent && 'ring-1 ring-foreground')}
               style={{
                 backgroundColor: isReached
-                  ? activeColor || 'var(--wizard-accent)'
+                  ? activeColor || 'var(--fg)'
                   : inactiveColor || 'var(--dot-off)',
               }}
             />
@@ -1554,11 +1554,8 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
               }}
               className="flex items-center gap-3 min-w-0 flex-1 rounded-[12px] outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer"
             >
-              <DotCheckbox
-                checked={isSelected}
-                activeColor="var(--wizard-accent)"
-                inactiveColor="var(--dot-mid)"
-              />
+              {/* Part U · U1.4: a picked member is the inverse surface (DotCheckbox's default), not lime. */}
+              <DotCheckbox checked={isSelected} inactiveColor="var(--dot-mid)" />
               <MemberAvatar initials={member.initials} />
               <div className="min-w-0 flex flex-col">
                 <span className={cn('bw-label-md truncate', isSelected ? 'text-foreground' : 'text-muted-foreground')}>
@@ -3048,7 +3045,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
               steps={stepsShown}
               maxAccessibleStep={maxAccessibleStep}
               onSelectStep={s => setStep(s)}
-              activeColor="var(--wizard-accent)"
+              activeColor="var(--fg)"
             />
           </div>
           {/* Laptop pose: the gig as it will be saved fills the rest of the Display. */}

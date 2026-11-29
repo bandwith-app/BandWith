@@ -118,7 +118,7 @@ export const KitEditorSheet: React.FC<{
                   return (
                     <li key={item.id}>
                       <button type="button" role="checkbox" aria-checked={on} onClick={() => toggle(item.id)} className="w-full flex items-center gap-3 py-3 text-left">
-                        <span className={cn('w-6 h-6 rounded-full border flex items-center justify-center shrink-0', on ? 'bg-accent border-accent text-accent-foreground' : 'border-white/40')}>
+                        <span className={cn('w-6 h-6 rounded-full border flex items-center justify-center shrink-0', on ? 'bg-white border-white text-black' : 'border-white/40')}>
                           {on && <Check className="w-4 h-4" />}
                         </span>
                         <span className="flex-1 min-w-0 flex flex-col gap-0.5">
@@ -196,7 +196,7 @@ export const UseKitSheet: React.FC<{
                     {busyId === gig.id ? (
                       <Loader2 className="w-5 h-5 animate-spin" />
                     ) : (
-                      <span className={cn('h-8 px-3 rounded-full inline-flex items-center gap-1.5 bw-label-xs shrink-0', on ? 'bg-accent text-accent-foreground' : 'border border-white/40')}>
+                      <span className={cn('h-8 px-3 rounded-full inline-flex items-center gap-1.5 bw-label-xs shrink-0', on ? 'bg-white text-black' : 'border border-white/40')}>
                         {on && <Check className="w-3.5 h-3.5" />}
                         {on ? t('Kit added') : t('Add kit')}
                       </span>

@@ -53,6 +53,7 @@ export const RehearsalPollCard: React.FC<RehearsalPollCardProps> = ({
 }) => {
   const t = useT();
   const [expanded, setExpanded] = useState(defaultExpanded);
+  const padsRef = useRef<HTMLDivElement>(null);
   // Taps show at once; the writes follow, and a failure undoes them.
   const { poll, toggleVote, markNoneWork } = useOptimisticPollVotes(fetchedPoll, currentUserId, {
     onSaved: () => onPollUpdated?.(),
@@ -383,14 +384,24 @@ export const RehearsalPollCard: React.FC<RehearsalPollCardProps> = ({
             <span className="w-2 h-2 rounded-full bg-destructive-solid" />
             {t('Poll · Active')}
           </span>
-          <span
-            className={cn(
-              'h-4 px-1.5 rounded-full inline-flex items-center bw-label-xs',
-              hasUserVotedAny || !canVote || votingClosed ? 'bg-white/15 text-white' : 'bg-accent text-accent-foreground'
-            )}
-          >
-            {votingClosed ? t('Voting closed') : !canVote ? t('Not invited') : hasUserVotedAny ? t('Voted') : poll.declined_all ? t('None work') : t('Vote now')}
-          </span>
+          {canVote && !votingClosed && !hasUserVotedAny && !poll.declined_all ? (
+            // Part U (U1.6): "Vote now" is a real 44 px control: it takes you to the first date.
+            <button
+              type="button"
+              onClick={() => {
+                const pad = padsRef.current?.querySelector<HTMLElement>('button:not(:disabled)');
+                pad?.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' });
+                pad?.focus();
+              }}
+              className="min-h-11 px-4 -my-2 rounded-full inline-flex items-center bw-label-sm bg-accent text-accent-foreground active:scale-[var(--press-scale,0.97)] transition-transform cursor-pointer"
+            >
+              {t('Vote now')}
+            </button>
+          ) : (
+            <span className="h-4 px-1.5 rounded-full inline-flex items-center bw-label-xs bg-white/15 text-white">
+              {votingClosed ? t('Voting closed') : !canVote ? t('Not invited') : hasUserVotedAny ? t('Voted') : t('None work')}
+            </span>
+          )}
         </div>
 
         <div className="flex flex-col gap-2">
@@ -402,7 +413,7 @@ export const RehearsalPollCard: React.FC<RehearsalPollCardProps> = ({
           <PollDetails poll={{ ...poll, total_members_count: totalMembers }} className="text-white/85" />
         </div>
 
-        <div className="grid grid-cols-3 gap-2" style={{ gridTemplateColumns: `repeat(${Math.min(4, Math.max(1, padOptions.length))}, minmax(0, 1fr))` }}>
+        <div ref={padsRef} className="grid grid-cols-3 gap-2" style={{ gridTemplateColumns: `repeat(${Math.min(4, Math.max(1, padOptions.length))}, minmax(0, 1fr))` }}>
           {padOptions.map((option) => {
             const d = new Date(option.proposed_date + 'T12:00:00');
             const count = option.vote_count || 0;
@@ -434,7 +445,7 @@ export const RehearsalPollCard: React.FC<RehearsalPollCardProps> = ({
             clearAutoClose();
             setExpanded((prev) => !prev);
           }}
-          className="self-start flex items-center gap-1.5 bw-label-sm text-white/70 hover:text-white transition-colors cursor-pointer"
+          className="self-start min-h-11 -my-2 flex items-center gap-1.5 bw-label-sm text-white/70 hover:text-white transition-colors cursor-pointer"
         >
           {expanded ? t('Hide details') : isAdmin ? t('Details · Lock in') : t('Details')}
           {expanded ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
@@ -490,7 +501,7 @@ export const RehearsalPollCard: React.FC<RehearsalPollCardProps> = ({
                       key={option.id}
                       className={cn(
                         'rounded-[16px] p-4 flex flex-col gap-3 transition-colors',
-                        isChecked ? 'bg-accent text-accent-foreground' : 'bg-white/[0.08] text-white'
+                        isChecked ? 'bg-white text-black' : 'bg-white/[0.08] text-white'
                       )}
                     >
                       <div className="flex items-center gap-3">

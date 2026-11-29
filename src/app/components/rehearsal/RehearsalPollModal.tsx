@@ -1136,7 +1136,7 @@ export const RehearsalPollModal: React.FC<RehearsalPollModalProps> = ({
                   className={cn(
                     'flex-1 h-9 px-2 rounded-full bw-button-sm transition-colors',
                     generatorMode === mode
-                      ? 'bg-accent-rehearsal text-accent-rehearsal-foreground'
+                      ? 'bg-surface-inverse text-surface-inverse-foreground'
                       : 'text-muted-foreground hover:text-foreground'
                   )}
                 >

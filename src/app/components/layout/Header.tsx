@@ -4,7 +4,6 @@ import {
   ChevronDown, 
   Bell,
   Search,
-  Plus,
   Edit,
 } from '@/app/components/icons';
 import { IconButton } from '@/app/components/bw/Screen';
@@ -322,8 +321,7 @@ export const Header: React.FC<HeaderProps> = ({
                 <IconButton
                   label={t('New chat')}
                   variant="filled"
-                  icon={<Plus />}
-                  railIcon={<Edit />}
+                  icon={<Edit />}
                   onClick={() => window.dispatchEvent(new CustomEvent('bw:new-chat'))}
                 />
               ) : activeTab === 'Events' ? null : (
@@ -345,11 +343,12 @@ export const Header: React.FC<HeaderProps> = ({
               <AcademyHelpButton article={activeTab === 'Chat' ? 'the-chat-inbox' : 'calendar-overview'} />
             )}
             {activeTab === 'Chat' ? (
-              /* Figma "Chat / Inbox": a single filled "+" starts a new conversation */
+              /* Figma "Chat / Inbox": one filled button starts a new conversation.
+                 Part U · U1.1: the compose icon, so the nav's "+" is the only "+". */
               <IconButton
                 label={t('New chat')}
                 variant="filled"
-                icon={<Plus />}
+                icon={<Edit />}
                 onClick={() => window.dispatchEvent(new CustomEvent('bw:new-chat'))}
               />
             ) : activeTab === 'Events' ? (

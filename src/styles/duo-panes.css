@@ -199,3 +199,10 @@
 [data-bw-chat-over-event] .bw-chat-context-pane {
   display: none;
 }
+
+/* Laptop pose: the rail's bar sits on the Deck's bottom edge (DuoRail, 48 px
+   plus its padding), so a hub's pinned primary (Part U · U1.1: Invite member,
+   Add equipment, Add song, Create document) rests just above it. */
+[data-bw-posture="tabletop"] .bw-sticky-cta {
+  padding-bottom: calc(max(12px, calc(var(--safe-bottom, 0px) - 4px)) + 60px) !important;
+}

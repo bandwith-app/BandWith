@@ -104,6 +104,7 @@ import {
   parseAmount,
   rehearsalCadence,
   shortPlace,
+  timeTileParts,
 } from '@/app/components/event/format';
 import { stageSongOf } from '@/lib/stageSongs';
 import { useEventStage } from '@/app/components/event/rider/useEventStage';
@@ -254,14 +255,8 @@ const formatTotalDuration = (secs: number): string => {
   return h > 0 ? `${h}H ${m}M` : `${m}M`;
 };
 
-/** Time tiles read in 24h like Figma ("17:00"): "5 PM" → ["17:00", ""]; anything else as is. */
-const splitTimeDisplay = (display: string): [string, string] => {
-  const m = display.match(/^(\d{1,2})(?::(\d{2}))?\s*(AM|PM)$/i);
-  if (!m) return [display, ''];
-  let h = parseInt(m[1], 10) % 12;
-  if (m[3].toUpperCase() === 'PM') h += 12;
-  return [`${String(h).padStart(2, '0')}:${m[2] || '00'}`, ''];
-};
+/** Time tiles: the same clock as the hero (U1.8), the AM/PM as a small suffix. */
+const splitTimeDisplay = timeTileParts;
 
 const TimeTile: React.FC<{ label: string; value: string; text?: boolean; onEdit?: () => void; editLabel?: string }> = ({
   label,

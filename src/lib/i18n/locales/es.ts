@@ -223,6 +223,10 @@ const dict: Dictionary = {
   "No upcoming gigs": "No hay conciertos próximos",
   "Load-in map": "Mapa de montaje",
   "My setlist": "Mi setlist",
+  "1 setlist": "1 setlist",
+  "{count} setlists": "{count} setlists",
+  "1 admin": "1 admin",
+  "{count} admins": "{count} admins",
   "{count} songs": "{count} canciones",
   "No song count": "Sin número de canciones",
   "Next gig songs": "Canciones del próximo concierto",
@@ -4498,6 +4502,7 @@ const dict: Dictionary = {
   "OK|note": "OK",
   "Open for you: {count}": "Abiertas para ti: {count}",
   "Open|note": "Abierta",
+  "Open|verb": "Abrir",
   "Pick the section to repeat.": "Elige la sección que repetir.",
   "Pick what to work on or write a few words.": "Elige en qué trabajar o escribe unas palabras.",
   "Practised": "Practicado",
@@ -5013,6 +5018,11 @@ const dict: Dictionary = {
   "Now: {chord}": "Ahora: {chord}",
   "Next: {chord} in 1 beat": "Luego: {chord} en 1 tiempo",
   "Next: {chord} in {n} beats": "Luego: {chord} en {n} tiempos",
+  "Moving highlight": "Resaltado en movimiento",
+  "Tap tempo": "Tap tempo",
+  "Tap 1 more": "1 toque más",
+  "Tap {n} more": "{n} toques más",
+  "Long-press a bar, line or section: Sync here moves everyone there, on the beat.": "Mantén pulsado un compás, una línea o una sección: Sincronizar aquí lleva a todos allí, a tiempo.",
 };
 
 export default dict;

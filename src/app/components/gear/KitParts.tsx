@@ -99,7 +99,7 @@ export const KitIcon: React.FC<{ selected?: boolean; className?: string }> = ({ 
   <span
     className={cn(
       'w-11 h-11 rounded-full flex items-center justify-center shrink-0',
-      selected ? 'bg-foreground text-accent' : 'bg-background text-foreground',
+      selected ? 'bg-surface-inverse-foreground text-surface-inverse' : 'bg-background text-foreground',
       className,
     )}
     aria-hidden
@@ -167,7 +167,7 @@ export const KitTile: React.FC<{ name: string; summary: KitSummary; selected?: b
         )}
       >
         <span className="flex items-center justify-between gap-2">
-          <Box className={cn('w-5 h-5', selected && 'text-accent')} />
+          <Box className="w-5 h-5" />
           <span className="flex items-center gap-2">
             <RepairTag count={summary.repair} />
             <span className="bw-label-xs opacity-85">{t('Kit')}</span>

@@ -67,7 +67,8 @@ test.describe('gear as member', () => {
     ).toBeAttached();
     for (const item of ['Shure SM58', 'Nord Stage 4', 'Acoustic guitar']) {
       await expect(page.getByRole('button', { name: app.t('Edit {name}', { name: item }) })).toHaveCount(0);
-      await expect(page.getByRole('button', { name: app.t('Delete {name}', { name: item }) })).toHaveCount(0);
+      // Part U · U1.1: the delete is in the row's Options ("…"), which a locked row doesn't have.
+      await expect(page.getByRole('button', { name: app.t('Actions for {name}', { name: item }) })).toHaveCount(0);
     }
     await app.check('Gear (member)');
   });

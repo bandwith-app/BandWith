@@ -39,7 +39,8 @@ import {
   stopPlayhead,
   type PlayheadState,
 } from '@/lib/playhead';
-import { barForCell, barForLine, barForSection, followContext, followFrame, leaderStartAt, type FollowContext, type FollowFrame, type FollowStatus } from '@/lib/followTempo';
+import { nudgeTempo, syncHere, tapTempoBpm, TAP_RESET_MS, TAPS_NEEDED } from '@/lib/syncTempo';
+import { barForCell, barForLine, barForSection, posForLine, followContext, followFrame, leaderStartAt, type FollowContext, type FollowFrame, type FollowStatus } from '@/lib/followTempo';
 import type { SongChart } from '@/lib/ireal';
 import type { StageClickControls } from './StageClick';
 import { useFlag } from '@/lib/appFlags';
@@ -103,6 +104,40 @@ export function useFollowTempoPreference(): [boolean, (on: boolean) => void] {
     prefListeners.forEach((l) => l());
   }, []);
   return [on, set];
+}
+
+// ── Live v2: one Follow; "Hide moving highlight" per device ────────────────
+
+export const HIDE_HIGHLIGHT_KEY = 'bw-hide-highlight';
+const hideListeners = new Set<() => void>();
+const readHide = () => {
+  try {
+    return localStorage.getItem(HIDE_HIGHLIGHT_KEY) === '1';
+  } catch {
+    return false;
+  }
+};
+
+/** Live v2: following is song + position; this device can hide the moving highlight (static lyrics). */
+export function useHideHighlightPreference(): [boolean, (hide: boolean) => void] {
+  const hide = useSyncExternalStore(
+    (cb) => {
+      hideListeners.add(cb);
+      return () => hideListeners.delete(cb);
+    },
+    readHide,
+    () => false,
+  );
+  const set = useCallback((next: boolean) => {
+    try {
+      if (next) localStorage.setItem(HIDE_HIGHLIGHT_KEY, '1');
+      else localStorage.removeItem(HIDE_HIGHLIGHT_KEY);
+    } catch {
+      /* per-device preference */
+    }
+    hideListeners.forEach((l) => l());
+  }, []);
+  return [hide, set];
 }
 
 // ── Chord anticipation (live v2, per device) ───────────────────────────────
@@ -201,6 +236,12 @@ export interface FollowTempo {
   tap: (target: EventTarget | null) => boolean;
   /** Live v2: chord-level sync is on (the chord now and the next one light, not just the bar). */
   chords: boolean;
+  /** Live v2: one Follow (no "Follow the tempo" switch); the switch hides the moving highlight. */
+  v2: boolean;
+  /** Live v2, leader: "Sync here" on a long-pressed bar, line or section (on the beat). */
+  syncAt: (target: EventTarget | null) => boolean;
+  /** Live v2, leader: one tap on the beat; after four steady ones the band's BPM follows. Taps still needed (0: applied). */
+  tapTempo: () => { left: number; bpm: number | null };
 }
 
 export function useFollowTempo(opts: {
@@ -208,12 +249,17 @@ export function useFollowTempo(opts: {
   song?: FollowSong | null;
   isLeader: boolean;
   click?: StageClickControls;
-  /** Live v2 (band flag live_v2): chord-level sync. */
+  /** Live v2 (band flag live_v2): one Follow, chord-level sync, Sync here, tap tempo. */
   chords?: boolean;
 }): FollowTempo {
   const { playhead, song, isLeader, click, chords = false } = opts;
+  const v2 = chords;
   const [anticipation] = useChordAnticipation();
-  const [on, setOn] = useFollowTempoPreference();
+  const [pref, setPref] = useFollowTempoPreference();
+  const [hide, setHide] = useHideHighlightPreference();
+  // Live v2: following the leader is following the song and its position; only the highlight can be hidden.
+  const on = v2 ? !hide : pref;
+  const setOn = useCallback((next: boolean) => (v2 ? setHide(!next) : setPref(next)), [v2, setHide, setPref]);
   // The kill switch (app_flags follow_tempo, docs/flags.md): off, there is nothing to follow, so
   // the switch, the strip, the leader's buttons and the lit bar all go. This device's own choice
   // (`on`) is kept for when it is back.
@@ -305,6 +351,8 @@ export function useFollowTempo(opts: {
   const goOn = withState((s, now, c) => continuePlayhead(s, now, c.timeline));
   const stop = withState((s) => stopPlayhead(s));
   const tap = (target: EventTarget | null) => {
+    // Live v2: a plain tap never moves the band (accidental taps did); Sync here is a long-press.
+    if (v2) return false;
     const s = mineNow();
     if (!leader || !active || !ctx || !s || !(target instanceof Element)) return false;
     const near = frameRef.current?.bar ?? 0;
@@ -329,6 +377,47 @@ export function useFollowTempo(opts: {
     return true;
   };
 
+  /** Live v2: the long-pressed bar / line / section → its bar position, then Sync here on the beat. */
+  const syncAt = (target: EventTarget | null) => {
+    const s = mineNow();
+    if (!v2 || !leader || !active || !ctx || !s || !(target instanceof Element)) return false;
+    const near = frameRef.current?.bar ?? 0;
+    let at: number | null = null;
+    const cell = target.closest('[data-cell]')?.getAttribute('data-cell');
+    const line = target.closest('[data-line]')?.getAttribute('data-line');
+    const chartSec = target.closest('[data-chart-section]')?.getAttribute('data-chart-section');
+    const lyricSec = target.closest('[data-lyric-section],[data-structure-section]');
+    if (cell) {
+      const [a, b] = cell.split(':').map(Number);
+      at = barForCell(ctx, a, b, near);
+    } else if (line) {
+      at = posForLine(ctx, line, near);
+    } else if (chartSec != null) {
+      at = barForSection(ctx, { chart: Number(chartSec) }, near);
+    } else if (lyricSec) {
+      const n = Number(lyricSec.getAttribute('data-lyric-section') ?? lyricSec.getAttribute('data-structure-section'));
+      at = barForSection(ctx, { lyric: n }, near);
+    }
+    if (at == null) return false;
+    haptic.medium();
+    playhead?.set(syncHere(s, ctx.timeline, at, nowMs()));
+    return true;
+  };
+
+  const taps = useRef<number[]>([]);
+  const tapTempo = () => {
+    const now = nowMs();
+    const last = taps.current[taps.current.length - 1];
+    if (last != null && now - last > TAP_RESET_MS) taps.current = [];
+    taps.current = [...taps.current, now].slice(-8);
+    haptic.tap();
+    const bpm = tapTempoBpm(taps.current);
+    const s = mineNow();
+    if (bpm == null) return { left: Math.max(1, TAPS_NEEDED - taps.current.length), bpm: null };
+    if (v2 && leader && ctx && s?.on) playhead?.set(nudgeTempo(s, ctx.timeline, bpm, now));
+    return { left: 0, bpm };
+  };
+
   return {
     available,
     on,
@@ -347,6 +436,9 @@ export function useFollowTempo(opts: {
     stop,
     tap,
     chords: !!chordSync,
+    v2,
+    syncAt,
+    tapTempo,
   };
 }
 
@@ -408,7 +500,8 @@ export const FollowTempoSwitch: React.FC<{ follow: FollowTempo; accent: string; 
         style={checked ? { backgroundColor: accent } : undefined}
       >
         <span aria-hidden className={cn('w-2 h-2 rounded-full shrink-0', checked ? 'bg-black' : 'border border-white')} />
-        {t('Follow the tempo')}
+        {/* Live v2: Follow is one thing (song + position); this only hides the moving highlight. */}
+        {follow.v2 ? t('Moving highlight') : t('Follow the tempo')}
       </button>
       {disabled && follow.needsBpm && (
         <span id="bw-follow-needs-bpm" className="bw-label-xs normal-case text-white/60 min-w-0">
@@ -421,16 +514,18 @@ export const FollowTempoSwitch: React.FC<{ follow: FollowTempo; accent: string; 
 
 // ── The strip, with the leader's buttons ───────────────────────────────────
 
-const FollowButton: React.FC<{ onPress: () => void; children: React.ReactNode; tone?: 'accent' | 'plain'; pressed?: boolean; accent: string; big?: boolean }> = ({
+const FollowButton: React.FC<{ onPress: () => void; children: React.ReactNode; tone?: 'accent' | 'plain'; pressed?: boolean; accent: string; big?: boolean; tapTempo?: boolean }> = ({
   onPress,
   children,
   tone = 'plain',
   pressed,
   accent,
   big,
+  tapTempo,
 }) => (
   <button
     type="button"
+    data-tap-tempo={tapTempo ? '' : undefined}
     aria-pressed={pressed}
     onClick={onPress}
     className={cn(
@@ -471,7 +566,26 @@ export const FollowLeaderButtons: React.FC<{ follow: FollowTempo; accent: string
           {t('Stop', { context: 'follow' })}
         </FollowButton>
       )}
+      {follow.v2 && running && <TapTempoButton follow={follow} accent={accent} big={big} />}
     </span>
+  );
+};
+
+/** Live v2, leader: tap four times on the beat; the band's BPM follows (the playhead keeps its place). */
+const TapTempoButton: React.FC<{ follow: FollowTempo; accent: string; big?: boolean }> = ({ follow, accent, big }) => {
+  const t = useT();
+  const [said, setSaid] = React.useState<{ left: number; bpm: number | null } | null>(null);
+  useEffect(() => {
+    if (!said) return;
+    // Back to "Tap tempo" after a pause (the taps start again too).
+    const id = window.setTimeout(() => setSaid(null), said.bpm ? 2_500 : TAP_RESET_MS);
+    return () => window.clearTimeout(id);
+  }, [said]);
+  const label = !said ? t('Tap tempo') : said.bpm ? t('{bpm} BPM', { bpm: Math.round(said.bpm) }) : said.left === 1 ? t('Tap 1 more') : t('Tap {n} more', { n: said.left });
+  return (
+    <FollowButton onPress={() => setSaid(follow.tapTempo())} pressed={!!said && !said.bpm} accent={accent} big={big} tapTempo>
+      {label}
+    </FollowButton>
   );
 };
 
@@ -491,7 +605,11 @@ export const FollowStrip: React.FC<{ follow: FollowTempo; accent: string; classN
         </p>
         <FollowLeaderButtons follow={follow} accent={accent} />
       </div>
-      {hint && <p className="bw-label-xs normal-case text-white/60">{t('Tap a bar, line or section to move everyone there.')}</p>}
+      {hint && (
+        <p className="bw-label-xs normal-case text-white/60">
+          {follow.v2 ? t('Long-press a bar, line or section: Sync here moves everyone there, on the beat.') : t('Tap a bar, line or section to move everyone there.')}
+        </p>
+      )}
     </div>
   );
 };
@@ -509,6 +627,9 @@ const scroller = (el: Element | null): HTMLElement | null => {
 
 /** After the player scrolls by hand, the song stays where they put it for a moment. */
 const HANDS_OFF_MS = 4000;
+/** Live v2: how long the leader holds a bar / line for "Sync here", and how far the finger may wander. */
+export const SYNC_PRESS_MS = 550;
+const PRESS_SLOP_PX = 10;
 
 /**
  * Wraps the song (SongBody): lights what is being played (data-follow-now),
@@ -519,7 +640,14 @@ export const FollowArea: React.FC<{ follow: FollowTempo; accent: string; childre
   const ref = useRef<HTMLDivElement | null>(null);
   const touchedAt = useRef(0);
   const lastTarget = useRef<Element | null>(null);
+  // Live v2, leader: a long-press is "Sync here"; the click that ends it is swallowed.
+  const press = useRef<{ timer: number; x: number; y: number; fired: boolean } | null>(null);
+  const endPress = () => {
+    if (press.current) window.clearTimeout(press.current.timer);
+  };
+
   const on = follow.active && !!frame;
+  const longPress = follow.v2 && follow.leader && on;
 
   useEffect(() => {
     const root = ref.current;
@@ -586,6 +714,37 @@ export const FollowArea: React.FC<{ follow: FollowTempo; accent: string; childre
       style={{ ['--bw-follow' as string]: accent }}
       onTouchMove={() => (touchedAt.current = Date.now())}
       onWheel={() => (touchedAt.current = Date.now())}
+      onPointerDown={
+        longPress
+          ? (e) => {
+              endPress();
+              const target = e.target;
+              const p = { timer: 0, x: e.clientX, y: e.clientY, fired: false };
+              p.timer = window.setTimeout(() => {
+                p.fired = follow.syncAt(target);
+              }, SYNC_PRESS_MS);
+              press.current = p;
+            }
+          : undefined
+      }
+      onPointerMove={
+        longPress
+          ? (e) => {
+              const p = press.current;
+              if (p && Math.hypot(e.clientX - p.x, e.clientY - p.y) > PRESS_SLOP_PX) endPress();
+            }
+          : undefined
+      }
+      onPointerUp={longPress ? endPress : undefined}
+      onPointerCancel={longPress ? endPress : undefined}
+      onClickCapture={(e) => {
+        // The click at the end of a long-press that synced: nothing else happens (no note sheet, no link).
+        if (press.current?.fired) {
+          press.current = null;
+          e.stopPropagation();
+          e.preventDefault();
+        }
+      }}
       onClick={(e) => {
         if (follow.tap(e.target)) e.stopPropagation();
       }}

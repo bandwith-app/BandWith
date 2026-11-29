@@ -1,9 +1,10 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'motion/react';
-import { Package, Loader2, Plus, Minus, Trash2, Music, Mic, Link, Box, Sun, Briefcase, RefreshCw, Info, Volume2, Lock } from '@/app/components/icons';
+import { Package, Loader2, Plus, Minus, Trash2, MoreHorizontal, Pencil, Music, Mic, Link, Box, Sun, Briefcase, RefreshCw, Info, Volume2, Lock } from '@/app/components/icons';
 import { cn } from '@/app/components/ui/utils';
 import { ScreenHeader, IconButton, SearchField, Card, BwSheet } from '@/app/components/bw/Screen';
+import { OptionsSheet } from '@/app/components/bw/Sheets';
 import { PillButton, PillField, Selector, FormError } from '@/app/components/bw/Form';
 import {
   CUSTOM_CATEGORY_MAX,
@@ -153,12 +154,16 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
   const [deletingId, setDeletingId] = useState<string | null>(null);
   // Item waiting for "Delete?" (the row's bin or the sheet's Delete item).
   const [pendingDelete, setPendingDelete] = useState<{ item: InventoryItem; fromSheet: boolean } | null>(null);
+  /** The row whose Options ("…") are open. */
+  const [rowOptions, setRowOptions] = useState<InventoryItem | null>(null);
 
   const isNew = editing === 'new';
   // Purchase data is shown and saved only when it was loaded (115): every
   // item for admins, a member's own gear. Otherwise a save keeps what is stored.
   const showPrivate = isNew || (!!editing && editing.private_loaded !== false);
   const showKits = !tablet && tab === 'kits';
+  // Part U · U1.1: the one primary (New kit / Add equipment) is pinned at the bottom.
+  const gearCta = showKits ? canEdit && !kitsError : !loading && !loadError;
   // Display labels only; category ids and status values stay English (stored in the DB).
   const categoryLabel: Record<string, string> = {
     All: t('All'),
@@ -414,11 +419,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
         actions={
           <>
             <AcademyHelpButton article={showKits ? 'gear-kits' : 'gear-inventory'} />
-            {showKits ? (
-              canEdit ? <IconButton label={t('New kit')} variant="filled" icon={<Plus />} onClick={() => openKitEditor('new')} /> : null
-            ) : (
-              <IconButton label={t('Add equipment')} variant="filled" icon={<Plus />} onClick={openAdd} />
-            )}
+            {/* Part U · U1.1: no "+" here; the button pinned at the bottom is the one primary. */}
           </>
         }
       >
@@ -448,7 +449,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
         )}
       </ScreenHeader>
 
-      <div className="flex-1 flex flex-col gap-4 px-4 pt-4 max-w-2xl mx-auto w-full" style={{ paddingBottom: 'calc(var(--safe-bottom) + 40px)' }}>
+      <div className="flex-1 flex flex-col gap-4 px-4 pt-4 max-w-2xl mx-auto w-full" style={{ paddingBottom: gearCta ? 0 : 'calc(var(--safe-bottom) + 40px)' }}>
         {tablet && (kits.length > 0 || canEdit) && !kitsError && (
           // iPad: the kits as a strip of tiles above the gear list.
           <ul className="grid gap-3 [grid-template-columns:repeat(auto-fill,minmax(200px,1fr))]" aria-label={t('Kits')}>
@@ -513,17 +514,20 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
               </p>
             )}
             {canEdit && !kitsError && (
-              <PillButton icon={<Plus className="w-[18px] h-[18px]" />} onClick={() => openKitEditor('new')}>
-                {t('New kit')}
-              </PillButton>
+              <div className="bw-sticky-cta sticky bottom-0 -mx-4 px-4 pt-3 bg-background" style={{ paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}>
+                <PillButton icon={<Plus className="w-[18px] h-[18px]" />} onClick={() => openKitEditor('new')}>
+                  {t('New kit')}
+                </PillButton>
+              </div>
             )}
           </>
         ) : (
         <>
         <SearchField value={searchQuery} onChange={setSearchQuery} label={t('Search equipment')} placeholder={t('Search equipment, mics, cables…')} />
 
-        {/* Category filter (Figma Selector MD, wrapping) */}
-        <div className="flex flex-wrap gap-2">
+        {/* Category filter: one row that scrolls sideways (Part U · U1.3), so
+            the gear starts above the fold. py-1: room for the 44 px tap. */}
+        <div role="group" aria-label={t('Category')} className="flex gap-2 overflow-x-auto scrollbar-hide -mx-4 px-4 py-1 -my-1">
           {categories.map((cat) => {
             const count = cat === 'All' ? items.length : categoryCounts[cat.toLowerCase()];
             return (
@@ -606,14 +610,16 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
                     <span className="bw-label-xs">{statusLabel[item.status] ?? item.status}</span>
                   </span>
                   {editable ? (
+                    // Part U · U1.1: one row action ("…"), the delete inside it.
                     <IconButton
-                      label={t('Delete {name}', { name: item.name })}
+                      label={t('Actions for {name}', { name: item.name })}
                       variant="ghost"
                       size="sm"
-                      icon={deletingId === item.id ? <Loader2 className="animate-spin" /> : <Trash2 />}
+                      icon={deletingId === item.id ? <Loader2 className="animate-spin" /> : <MoreHorizontal />}
+                      aria-haspopup="dialog"
                       className="relative z-10 text-muted-foreground"
                       disabled={!!deletingId}
-                      onClick={() => setPendingDelete({ item, fromSheet: false })}
+                      onClick={() => setRowOptions(item)}
                     />
                   ) : (
                     // Read only: the band's gear (admins) or another member's.
@@ -644,9 +650,11 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
         )}
 
         {!loading && !loadError && (
-          <PillButton icon={<Plus className="w-[18px] h-[18px]" />} onClick={openAdd}>
-            {canEdit ? t('Add equipment') : t('Add my gear')}
-          </PillButton>
+          <div className="bw-sticky-cta sticky bottom-0 -mx-4 px-4 pt-3 bg-background" style={{ paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}>
+            <PillButton icon={<Plus className="w-[18px] h-[18px]" />} onClick={openAdd}>
+              {canEdit ? t('Add equipment') : t('Add my gear')}
+            </PillButton>
+          </div>
         )}
         </>
         )}
@@ -886,7 +894,23 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
         </form>
       </BwSheet>
 
-      {/* "Delete?" for the row's bin and the sheet's Delete item (above the sheet). */}
+      {/* A row's Options ("…"): Edit, and Delete item last and red. */}
+      <OptionsSheet
+        open={!!rowOptions}
+        onClose={() => setRowOptions(null)}
+        overline={rowOptions?.name}
+        zIndex={101}
+        actions={
+          rowOptions
+            ? [
+                { key: 'edit', label: t('Edit'), icon: <Pencil />, onSelect: () => openEdit(rowOptions) },
+                { key: 'delete', label: t('Delete item'), icon: <Trash2 />, danger: true, onSelect: () => setPendingDelete({ item: rowOptions, fromSheet: false }) },
+              ]
+            : []
+        }
+      />
+
+      {/* "Delete?" for the row's Options and the sheet's Delete item (above the sheet). */}
       <DeleteChatSheet
         open={!!pendingDelete}
         title={pendingDelete ? t('Delete {name}?', { name: pendingDelete.item.name }) : undefined}
