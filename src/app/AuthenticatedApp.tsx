@@ -57,7 +57,7 @@ import {
 } from "@/lib/services/events";
 import type { EventMember, Event } from "@/lib/services/events";
 import { respondToOwnInvite, InviteResponseError, getOwnInviteStatus, inviteSettled } from "@/lib/services/inviteResponse";
-import { createSetlist, deleteSetlist } from "@/lib/services/songs";
+import { countSongs, createSetlist, deleteSetlist } from "@/lib/services/songs";
 import { saveExistingGigSetlist, SetlistConflictError } from "@/lib/services/gigSetlistSave";
 import { LIVE_REFUSED_EVENT } from "@/lib/liveOutbox";
 import { diffSetlist, entriesFromRows, type SetlistChange } from "@/lib/setlistChanges";
@@ -2146,9 +2146,10 @@ export default function AuthenticatedApp() {
         count(supabase.from('inventory').select('id', { count: 'exact', head: true }).eq('band_id', bandId)),
         count(supabase.from('contracts').select('id', { count: 'exact', head: true }).eq('band_id', bandId)),
         count(supabase.from('task_templates').select('id', { count: 'exact', head: true }).eq('band_id', bandId)),
-        count(supabase.from('songs').select('id', { count: 'exact', head: true }).eq('band_id', bandId)),
-        count(supabase.from('songs').select('id', { count: 'exact', head: true }).eq('band_id', bandId).eq('status', 'ready')),
-        count(supabase.from('songs').select('id', { count: 'exact', head: true }).eq('band_id', bandId).eq('status', 'learning')),
+        // Archived songs (catalogue clean-up) are not part of the repertoire.
+        countSongs(bandId),
+        countSongs(bandId, 'ready'),
+        countSongs(bandId, 'learning'),
         supabase.from('inventory').select('status').eq('band_id', bandId).in('status', ['maintenance', 'lost']),
         // Contracts are admin-only (migration 075): members don't ask.
         isBandAdmin
@@ -2256,6 +2257,10 @@ export default function AuthenticatedApp() {
   }, [twoPane, isIdentityOpen]);
 
   const toggleIdentity = () => {
+    // Phones' Settings tab floats above Calendar's "Search events" (z-70):
+    // opening the hub (z-60) closes it, or the hub opens under it (CI
+    // 46238639087), as the rail profile does (openRailProfile).
+    if (!isIdentityOpen) window.dispatchEvent(new Event('bw:close-event-search'));
     setIsIdentityOpen(prev => !prev);
     setIsControlDeckOpen(false);
     setIsBandSwitcherOpen(false);

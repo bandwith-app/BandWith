@@ -28,7 +28,8 @@
 -- migration redefines are checked after the apply by
 -- supabase/checks/redefined_functions.sql.
 --
--- Rows without a body marker: 200 (no function: its table and insert policy),
+-- Rows without a body marker: 199 (no function: its column and check),
+-- 200 (no function: its table and insert policy),
 -- 172 (live before this release), 173 and 170
 -- (one version only, 170 frozen on main: their tables), 177 (no function: a bucket flag), 171 (its
 -- final trigger, read with pg_get_triggerdef).
@@ -187,6 +188,7 @@ source(m, pr) AS (VALUES
   ('195', '#297'),
   ('196', '#296'),
   ('197', '#295'),
+  ('199', '#340'),
   ('200', '#341')
 ),
 marked(m, ok, fns) AS (
@@ -263,6 +265,10 @@ FROM (VALUES
   ('196', EXISTS (SELECT 1 FROM fn WHERE n = 'bw_trg_rehearsal_session_guard'), 'function bw_trg_rehearsal_session_guard'),
   ('197', to_regclass('public.song_file_adoptions') IS NOT NULL AND EXISTS (SELECT 1 FROM fn WHERE n = 'bw_song_file_adopt_begin'),
           'table song_file_adoptions, function bw_song_file_adopt_begin'),
+  -- 199 adds no function: the column and the check that keeps its three values.
+  ('199', EXISTS (SELECT 1 FROM col WHERE t = 'songs' AND c = 'source')
+          AND EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'songs_source_check' AND conrelid = to_regclass('public.songs')),
+          'column songs.source, check songs_source_check'),
   -- 200 adds no function (its policies use 042/073's helpers): its table and
   -- the insert policy that limits a hide to the note's band.
   ('200', to_regclass('public.rehearsal_note_hidden') IS NOT NULL

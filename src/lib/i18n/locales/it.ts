@@ -5003,9 +5003,16 @@ const dict: Dictionary = {
   "1 song from rehearsals": "1 brano dalle prove",
   "{count} songs from rehearsals": "{count} brani dalle prove",
   "{count} hidden": "{count} nascosti",
+  "Add your first song or import your song list.": "Aggiungi la prima canzone o importa la tua lista.",
+  "Songs you can pick": "Canzoni da scegliere",
+  "Pick one to fill in the details": "Scegline una per compilare i dettagli",
+  "No song in our list matches. Add it as your own song.": "Nessuna canzone della nostra lista corrisponde. Aggiungila come canzone tua.",
   "Back to live in {n} s": "Torno al live tra {n} s",
   "Stay here": "Resto qui",
   "Time left before going back to live": "Tempo che manca al ritorno al live",
+  "Now: {chord}": "Ora: {chord}",
+  "Next: {chord} in 1 beat": "Poi: {chord} tra 1 battito",
+  "Next: {chord} in {n} beats": "Poi: {chord} tra {n} battiti",
 };
 
 export default dict;

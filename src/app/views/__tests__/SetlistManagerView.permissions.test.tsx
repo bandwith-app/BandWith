@@ -22,7 +22,7 @@ vi.mock('@/lib/services/songs', () => ({
   })),
   createSong: vi.fn(), deleteSong: vi.fn(), updateSong: vi.fn(),
   createSetlist: vi.fn(), updateSetlist: vi.fn(), deleteSetlist: vi.fn(),
-  replaceSetlistSongs: vi.fn(), seedRepertoireSongs: vi.fn(), bulkCreateSongs: vi.fn(),
+  replaceSetlistSongs: vi.fn(), bulkCreateSongs: vi.fn(),
 }));
 
 globalThis.ResizeObserver = class {

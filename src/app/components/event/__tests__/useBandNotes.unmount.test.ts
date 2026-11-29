@@ -1,5 +1,7 @@
 /**
  * Plan live v2 A7 (part 2): `useBandNotes` read on after its screen was gone.
+ * Also main push run 46238847105: a read ending after HomeView.rsvpOnce's
+ * environment was torn down called setSaved ("window is not defined").
  * A read that failed (the Repertoire tests mock `supabase` as `{}`: CI run
  * 46229145263, "supabase.from is not a function") was an unhandled rejection;
  * a read that finished after the screen closed still set state and opened
@@ -76,6 +78,34 @@ describe('useBandNotes after the screen is gone (A7)', () => {
     resolveOpen(null); // no signal: the live packs would be next
     await settle();
     expect(openBandNotesFromPacks).not.toHaveBeenCalled();
+    expect(unhandled).toEqual([]);
+    expect(error).not.toHaveBeenCalled();
+    error.mockRestore();
+  });
+
+  it('a read that ends with notes after unmount sets nothing (main run 46238847105)', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const { result, unmount } = renderHook(() => useBandNotes('band-late-rows', 'u1'));
+    await waitFor(() => expect(fetchOpenBandNotes).toHaveBeenCalledOnce());
+    const before = result.current;
+    unmount();
+    // As when the test environment is gone: any setState reads window.event
+    // (React's update priority) and throws, as in that run.
+    const desc = Object.getOwnPropertyDescriptor(window, 'event');
+    Object.defineProperty(window, 'event', {
+      configurable: true,
+      get() {
+        throw new ReferenceError('window is not defined');
+      },
+    });
+    try {
+      resolveOpen([{ id: 'n1', bandId: 'band-late-rows' } as unknown as RehearsalNote]);
+      await settle();
+    } finally {
+      if (desc) Object.defineProperty(window, 'event', desc);
+      else delete (window as unknown as Record<string, unknown>).event;
+    }
+    expect(result.current).toBe(before);
     expect(unhandled).toEqual([]);
     expect(error).not.toHaveBeenCalled();
     error.mockRestore();

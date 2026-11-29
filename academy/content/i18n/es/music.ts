@@ -725,10 +725,10 @@ const music: AreaText = {
     {
       id: "import-a-song-list",
       title: "Importa una lista de canciones",
-      summary: "Añade muchas canciones a la vez desde un archivo CSV o de texto, o carga el repertorio seleccionado.",
+      summary: "Añade muchas canciones a la vez desde un archivo CSV o de texto, o elige canciones de nuestra lista mientras escribes.",
       roles: ["admin"],
       kind: "task",
-      keywords: ["csv", "excel", "hoja de cálculo", "importación masiva", "txt", "numbers", "google sheets", "700 canciones"],
+      keywords: ["csv", "excel", "hoja de cálculo", "importación masiva", "txt", "numbers", "google sheets", "sugerencias"],
       related: ["add-a-song", "repertoire-overview"],
       body: [
         {
@@ -751,17 +751,17 @@ const music: AreaText = {
         { type: "p", text: "Las canciones con el mismo título y artista que una que ya está en la biblioteca se saltan. Las canciones importadas se añaden como **Lista**." },
         {
           type: "steps",
-          title: "Carga el repertorio seleccionado",
+          title: "Elige de nuestra lista de canciones",
           items: [
-            "Con la biblioteca vacía, toca **Cargar 700+ canciones**.",
-            "La app añade las canciones seleccionadas que aún no están en tu biblioteca y te dice cuántas.",
+            "En **Añadir canción**, escribe unas letras del título o del artista: debajo del campo aparecen canciones de nuestra lista.",
+            "Toca una para rellenar título, artista, género y duración. Nada entra en tu biblioteca hasta que añades la canción.",
           ],
         },
         { type: "note", tone: "privacy", text: "Importar una lista de canciones es solo para admins: va directamente a la biblioteca de la banda. Los miembros sugieren canciones de una en una, y un admin revisa cada una." },
         {
           type: "roles",
           rows: [
-            { role: "admin", text: "Ve **Importar lista de canciones** y **Cargar 700+ canciones**." },
+            { role: "admin", text: "Ve **Importar lista de canciones**." },
             { role: "member", text: "No ve estos botones." },
           ],
         },
@@ -1192,7 +1192,7 @@ const music: AreaText = {
             ["Leer todas las canciones, letras, acordes y archivos", "Sí", "Sí"],
             ["Añadir una canción a la biblioteca", "Sí, como Lista", "La sugiere, como Sugerida"],
             ["Editar, transponer para la banda, editar acordes, eliminar una canción", "Sí", "No: sugiere un cambio"],
-            ["Importar una lista de canciones o cargar 700+ canciones", "Sí", "No"],
+            ["Importar una lista de canciones", "Sí", "No"],
             ["Revisar sugerencias", "Sí, todas las de la banda", "Solo ve las suyas"],
             ["Mis notas y mis archivos", "Solo los suyos", "Solo los suyos"],
             ["Leer setlists y exportarlas en PDF", "Sí", "Sí"],

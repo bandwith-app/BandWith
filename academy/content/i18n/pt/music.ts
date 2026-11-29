@@ -788,10 +788,10 @@ const music: AreaText = {
     {
       id: "import-a-song-list",
       title: "Importar uma lista de músicas",
-      summary: "Adicione muitas músicas de uma vez a partir de um arquivo CSV ou de texto, ou carregue o repertório pronto.",
+      summary: "Adicione muitas músicas de uma vez a partir de um arquivo CSV ou de texto, ou escolha músicas da nossa lista enquanto digita.",
       roles: ["admin"],
       kind: "task",
-      keywords: ["csv", "excel", "planilha", "importação em massa", "txt", "numbers", "google sheets", "700 músicas"],
+      keywords: ["csv", "excel", "planilha", "importação em massa", "txt", "numbers", "google sheets", "sugestões"],
       related: ["add-a-song", "repertoire-overview"],
       body: [
         {
@@ -817,10 +817,10 @@ const music: AreaText = {
         },
         {
           type: "steps",
-          title: "Carregar o repertório pronto",
+          title: "Escolher da nossa lista de músicas",
           items: [
-            "Com a biblioteca vazia, toque em **Carregar 700+ músicas**.",
-            "O app adiciona as músicas selecionadas que ainda não estão na sua biblioteca e diz quantas foram.",
+            "Em **Adicionar música**, digite algumas letras do título ou do artista: músicas da nossa lista aparecem abaixo do campo.",
+            "Toque numa para preencher título, artista, gênero e duração. Nada entra na sua biblioteca até você adicionar a música.",
           ],
         },
         {
@@ -831,7 +831,7 @@ const music: AreaText = {
         {
           type: "roles",
           rows: [
-            { role: "admin", text: "Vê **Importar lista de músicas** e **Carregar 700+ músicas**." },
+            { role: "admin", text: "Vê **Importar lista de músicas**." },
             { role: "member", text: "Não vê esses botões." },
           ],
         },
@@ -1315,7 +1315,7 @@ const music: AreaText = {
             ["Ler todas as músicas, letras, acordes e arquivos", "Sim", "Sim"],
             ["Adicionar uma música à biblioteca", "Sim, como Pronta", "Sugere, como Sugerida"],
             ["Editar, transpor para a banda, editar acordes, excluir uma música", "Sim", "Não: sugere uma alteração"],
-            ["Importar uma lista de músicas ou carregar 700+ músicas", "Sim", "Não"],
+            ["Importar uma lista de músicas", "Sim", "Não"],
             ["Revisar sugestões", "Sim, todas as da banda", "Vê só as próprias"],
             ["Minhas notas e meus arquivos", "Só os próprios", "Só os próprios"],
             ["Ler setlists e exportá-las em PDF", "Sim", "Sim"],

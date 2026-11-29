@@ -125,7 +125,8 @@ const LyricsStructure: React.FC<{ lyrics: string; size: number; muted: string; l
           {s.chords.length > 0 ? (
             <div className="grid grid-cols-4 gap-y-[0.5em]">
               {s.chords.map((c, j) => (
-                <span key={j} className={cn('border-l px-[0.4em] min-h-[1.6em] flex items-center font-semibold whitespace-nowrap', line)}>
+                // Chord-level follow (chordSync.ts): box j of the section (ChordEvent.box "section:box").
+                <span key={j} data-chord={j} className={cn('border-l px-[0.4em] min-h-[1.6em] flex items-center font-semibold whitespace-nowrap', line)}>
                   <ChordToken token={transposeChord(c, semitones, flats)} />
                 </span>
               ))}

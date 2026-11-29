@@ -107,7 +107,7 @@ Do it in this order, so every build in use keeps working at every step:
         { echo 'BEGIN;'; sed '/^BEGIN;$/d; /^COMMIT;$/d' supabase/migrations/170_live_pack.sql supabase/migrations/198_live_pack_flags.sql; echo 'COMMIT;'; } > /tmp/170_198.sql
         ```
         Apply `/tmp/170_198.sql` (for the dry run, end it with `ROLLBACK;` instead: the `sed` has already taken out both files' own `COMMIT;`, which would otherwise make the dry run real; check afterwards that `live_pack_status` is still absent). After it, the rows of 170 and 198 are both `true`;
-     4. then, one at a time and in this order: 171, 174, 194, 184, 175, 176, 178, 180, 192, 193, 181, 182, 183, 185, 186, 187, 188, 189, 190, 191, 195, 196, 197, 200.
+     4. then, one at a time and in this order: 171, 174, 194, 184, 175, 176, 178, 180, 192, 193, 181, 182, 183, 185, 186, 187, 188, 189, 190, 191, 195, 196, 197, 199, 200.
         - The order keeps every line of "Constraints" (below). 194 and 184 come before 175 so that `send-push` goes out once, right after 175, with both already in. There is no 179.
         - 190 and 191 must be in before any new app build ships (stage 1).
         - All of them are additive.
@@ -354,6 +354,7 @@ Go on when the new version shows nothing that the previous one didn't.
 
 - [ ] All surfaces are on the release, and the APK release is marked **Latest**.
 - [ ] "Later" migrations scheduled, if any (section 2, step 5).
+- [ ] **Catalogue clean-up** (`supabase/ops/catalog-cleanup/`, owner's OK 11-29: 4 Jackets and A-TEAS, 703 songs each): only once #340 is live on the web, on TestFlight and in the APK (older builds still list archived songs). Run `archive.sql` as it is (it ends with `ROLLBACK`, a dry run); if it runs clean, change its last line to `COMMIT;` and run it again. A few days later run `check-after.sql` (read only): rows it lists were used or changed after archiving; bring them back with `undo.sql` if needed.
 - [ ] Release notes for testers: `scripts/android-release-notes.md`, and the TestFlight "What to Test". Put in any line the admins need (stage 3, step 6).
   - What old builds (383f15b) still do, in the release notes and in the Academy:
     - **Stage Bluetooth after a member leaves:** on 383f15b the band's Stage Bluetooth key stays the old one until the user updates the app, or signs out and in again. Say so to the band ("update the app, or sign out and in").

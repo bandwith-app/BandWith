@@ -1,0 +1,57 @@
+import React from 'react';
+import { describe, it, expect, afterEach, beforeEach } from 'vitest';
+import { render, screen, cleanup } from '@testing-library/react';
+
+import { FOLLOW_TEMPO_KEY, FollowChordReadout, useFollowTempo, type FollowSong } from '../StageFollow';
+import { TransposeProvider } from '@/app/components/ui/Transpose';
+import { nowMs } from '@/lib/stageClick';
+import { startPlayhead } from '@/lib/playhead';
+
+afterEach(cleanup);
+beforeEach(() => {
+  localStorage.clear();
+  localStorage.setItem(FOLLOW_TEMPO_KEY, '1');
+});
+
+// Live v2, plan L3: "Now / Next chord" for players who only want chords.
+const song: FollowSong = {
+  id: 'r1',
+  bpm: 120,
+  chart: { v: 1, source: 'ireal', title: 'Canal Street', time: '4/4', sections: [{ label: 'A', bars: [{ chords: ['C'] }, { chords: ['F', 'G'] }, { chords: ['N.C.'] }] }] },
+};
+
+function Readout({ ms, chords = true, semitones = 0 }: { ms: number; chords?: boolean; semitones?: number }) {
+  const state = startPlayhead({ from: 'leader', songId: 'r1', bpm: 120, startAt: nowMs() - ms });
+  const follow = useFollowTempo({ playhead: { state, mine: false, offset: 0, set: () => {}, clientId: 'me' }, song, isLeader: false, chords });
+  return (
+    <TransposeProvider semitones={semitones} songKey="C">
+      <FollowChordReadout follow={follow} accent="#c6f432" />
+    </TransposeProvider>
+  );
+}
+
+describe('Now / Next chord readout', () => {
+  it('the chord now, big, and the next change with the beats left', () => {
+    render(<Readout ms={600} />);
+    expect(screen.getByLabelText('Now: C')).toHaveTextContent('C');
+    expect(screen.getByText('Next: F in 3 beats')).toBeInTheDocument();
+  });
+
+  it('one beat left says "1 beat"; N.C. reads as words', () => {
+    render(<Readout ms={2_600} />);
+    expect(screen.getByText('Next: G in 1 beat')).toBeInTheDocument();
+    cleanup();
+    render(<Readout ms={3_700} />);
+    expect(screen.getByText('Next: No chord in 1 beat')).toBeInTheDocument();
+  });
+
+  it('transposed like the song on this phone', () => {
+    render(<Readout ms={600} semitones={2} />);
+    expect(screen.getByLabelText('Now: D')).toBeInTheDocument();
+  });
+
+  it('nothing without live v2', () => {
+    const { container } = render(<Readout ms={600} chords={false} />);
+    expect(container.querySelector('[data-follow-chord-readout]')).toBeNull();
+  });
+});

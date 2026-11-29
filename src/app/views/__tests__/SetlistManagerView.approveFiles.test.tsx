@@ -23,7 +23,7 @@ vi.mock('@/lib/services/songs', () => ({
   getSetlist: vi.fn(),
   createSong: vi.fn(), deleteSong: vi.fn(), updateSong: svc.updateSong,
   createSetlist: vi.fn(), updateSetlist: vi.fn(), deleteSetlist: vi.fn(),
-  replaceSetlistSongs: vi.fn(), seedRepertoireSongs: vi.fn(), bulkCreateSongs: vi.fn(),
+  replaceSetlistSongs: vi.fn(), bulkCreateSongs: vi.fn(),
   getSongUsage: vi.fn(), getUpcomingGigsForSetlists: vi.fn(async () => ({ data: [], error: null })),
 }));
 vi.mock('@/lib/services/songFiles', async (orig) => ({

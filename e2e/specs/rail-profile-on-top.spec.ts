@@ -83,3 +83,31 @@ test.describe('Duo rail: Open profile puts the Account hub on top', () => {
     await app.check('Account hub from Calendar search');
   });
 });
+
+/**
+ * Phones: the Settings tab (the nav floats above Calendar's "Search events")
+ * opened the hub under the search, which stayed on top. CI merge_group run
+ * 46238639087 (android, live-pack-consent.spec.ts:121): a gig opened through
+ * Search on a slow machine, then Settings › "Settings & account" could not be
+ * clicked, the search intercepted it.
+ */
+test.describe('Settings tab puts the Account hub on top', () => {
+  test.beforeEach(async ({ duo }) => {
+    test.skip(!!duo, 'the Duo has the rail profile (above)');
+  });
+
+  test('@smoke from Calendar search', async ({ app }) => {
+    const tab = app.page.getByRole('button', { name: app.t('Settings'), exact: true }).filter({ visible: true });
+    test.skip(!(await tab.count()), 'no Settings tab on this layout');
+    await app.tab('Calendar');
+    await app.page.getByRole('button', { name: app.t('Search events'), exact: true }).filter({ visible: true }).first().click();
+    const search = app.page.getByRole('dialog', { name: app.t('Search events') });
+    await expect(search).toBeVisible();
+    await tab.first().click();
+    await app.settle();
+    await expect(search).toBeHidden();
+    const row = app.page.getByRole('button', { name: new RegExp(`^${app.t('Settings & account')}`, 'i') }).first();
+    await row.scrollIntoViewIfNeeded();
+    await expectOnTop(row, '"Settings & account"');
+  });
+});
