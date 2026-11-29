@@ -137,6 +137,25 @@ describe('the chord to play now, and the next one', () => {
     expect(f.change).toMatchObject({ chord: 'F', beatsLeft: 4 });
   });
 
+  it('the outline goes where NEXT points: a repeated chord is not outlined, the change is (anticipateChange)', () => {
+    const { sync, at } = setup();
+    // C on beat 1, C again on beat 3 (a new lyric line), F on bar 2.
+    const events = [
+      { chord: 'C', tick: 0, end: 2, key: '0:0:0' },
+      { chord: 'C', tick: 2, end: 4, key: '0:1:0' },
+      { chord: 'F', tick: 4, end: 8, key: '0:2:0' },
+    ];
+    // Just before the second C: the next token is near, the next change is not.
+    const before = chordFrame(events, sync, at(900), { anticipation: 0.5 });
+    expect(before.anticipate).toBe(true);
+    expect(before.anticipateChange).toBe(false);
+    expect(before.change).toMatchObject({ chord: 'F', key: '0:2:0' });
+    // Just before F: NEXT and the outline are the same chord.
+    const near = chordFrame(events, sync, at(1_900), { anticipation: 0.5 });
+    expect(near.anticipateChange).toBe(true);
+    expect(near.change?.key).toBe('0:2:0');
+  });
+
   it('before bar 1: no chord yet, the first one is next; after the end: nothing', () => {
     const { sync, timeline } = setup();
     const head = startPlayhead({ from: 'x', songId: 'r1', bpm: 120, startAt: 10_000 });
@@ -144,7 +163,7 @@ describe('the chord to play now, and the next one', () => {
     expect(before.now).toBeNull();
     expect(before.next?.chord).toBe('C');
     const done = chordFrame(sync.chart, sync, playheadAt(timeline, head, 60_000), { anticipation: 0.5 });
-    expect(done).toEqual({ now: null, next: null, change: null, anticipate: false });
+    expect(done).toEqual({ now: null, next: null, change: null, anticipate: false, anticipateChange: false });
   });
 });
 

@@ -20,7 +20,7 @@
  * strip, the lit elements and the countdown update while the song plays,
  * not the whole of Stage mode.
  */
-import React, { useCallback, useEffect, useMemo, useRef, useSyncExternalStore } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useSyncExternalStore } from 'react';
 import { cn } from '@/app/components/ui/utils';
 import { haptic } from '@/lib/haptics';
 import { useT } from '@/lib/i18n';
@@ -715,7 +715,8 @@ export const FollowArea: React.FC<{ follow: FollowTempo; accent: string; childre
   const on = follow.active && !!frame;
   const longPress = follow.v2 && follow.leader && on;
 
-  useEffect(() => {
+  // Before paint: the lime in the song changes in the same frame as the NOW box (live v2 deck / rail).
+  useLayoutEffect(() => {
     const root = ref.current;
     if (!root) return;
     root.querySelectorAll('[data-follow-now]').forEach((el) => el.removeAttribute('data-follow-now'));
@@ -752,10 +753,12 @@ export const FollowArea: React.FC<{ follow: FollowTempo; accent: string; childre
       chord(chart.now?.key, 'now', 'chart');
       chord(lyric.now?.key, 'now', 'lyric');
       chord(lyric.now?.box, 'now', 'box');
-      if (chart.anticipate) chord(chart.next?.key, 'next', 'chart');
-      if (lyric.anticipate) {
-        chord(lyric.next?.key, 'next', 'lyric');
-        chord(lyric.next?.box, 'next', 'box');
+      // The outline is NEXT: the next chord with another name, inside the anticipation window
+      // (a repeat of the chord playing now is no change, it is not outlined).
+      if (chart.anticipateChange) chord(chart.change?.key, 'next', 'chart');
+      if (lyric.anticipateChange) {
+        chord(lyric.change?.key, 'next', 'lyric');
+        chord(lyric.change?.box, 'next', 'box');
       }
     }
     const structure = frame.lyricSection != null ? root.querySelector(`[data-structure-section="${frame.lyricSection}"]`) : null;

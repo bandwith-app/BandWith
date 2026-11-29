@@ -115,7 +115,7 @@ export const NowNextChord: React.FC<{ follow: FollowTempo; accent: string; size?
           <p className="bw-label-xs text-white/60" style={MONO}>
             {nn.next.beats === 1 ? t('Next · 1 beat') : t('Next · {n} beats', { n: nn.next.beats })}
           </p>
-          <p className="font-semibold leading-none truncate normal-case" style={{ fontSize: `calc(${big} * 0.75)`, color: accent }}>
+          <p data-v2-next-chord className="font-semibold leading-none truncate normal-case" style={{ fontSize: `calc(${big} * 0.75)`, color: accent }}>
             {nn.next.chord}
           </p>
         </div>
