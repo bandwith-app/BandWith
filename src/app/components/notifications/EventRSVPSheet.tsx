@@ -245,11 +245,8 @@ export const EventRSVPSheet: React.FC<EventRSVPSheetProps> = ({
         style={{ paddingBottom: 'calc(16px + var(--safe-bottom))' }}
         {...drag.sheet}
       >
-        {/* The content scrolls and fades out at the bottom, not the sheet:
-            a mask on the sheet itself let the screen behind show through. */}
-        <div ref={containerRef} className="min-h-0 flex-1 overflow-y-auto overscroll-contain flex flex-col gap-4" style={maskStyle}>
-        {/* Sheet header */}
-        <div className="flex flex-col gap-3" {...drag.handle}>
+        {/* Sheet header (fixed) */}
+        <div className="shrink-0 flex flex-col gap-3 pb-3" {...drag.handle}>
           <span className="bw-grabber mx-auto w-10 h-[5px] rounded-full bg-sheet-foreground/85" />
           <div className="flex items-start gap-3">
             <div className="flex-1 min-w-0 flex flex-col gap-1">
@@ -264,6 +261,15 @@ export const EventRSVPSheet: React.FC<EventRSVPSheetProps> = ({
           </div>
         </div>
 
+        {/* The details scroll and fade out at the bottom, not the sheet: a
+            mask on the sheet itself let the screen behind show through. The
+            answers stay in the footer below, always in reach (P3, 28 Nov). */}
+        <div
+          ref={containerRef}
+          data-testid="rsvp-scroll"
+          className="min-h-0 flex-1 overflow-y-auto overscroll-contain flex flex-col gap-4 pb-2"
+          style={maskStyle}
+        >
         {/* Event details */}
         <div className="flex flex-col gap-3 p-4 rounded-[16px] bg-sheet-foreground/[0.08]">
           <div className="flex flex-col gap-1 min-w-0">
@@ -299,56 +305,25 @@ export const EventRSVPSheet: React.FC<EventRSVPSheetProps> = ({
           )}
         </div>
 
-        {lineup && <LineupSoFar lineup={lineup} tone="sheet" />}
-
-        {/* Schedule conflict notice */}
-        {conflictEvent ? (
-          <div className="flex items-start gap-3 p-4 rounded-[16px] bg-sheet-foreground/[0.08]">
-            <AlertTriangle className="w-5 h-5 shrink-0 text-warning" />
-            <div className="flex flex-col gap-1 min-w-0">
-              <span className="bw-label-md">{t("You're already booked")}</span>
-              <span className="bw-body-sm text-sheet-foreground/80 [overflow-wrap:anywhere]">{conflictLine}</span>
-            </div>
-          </div>
-        ) : (
-          <div className="flex items-center gap-3 p-4 rounded-[16px] bg-sheet-foreground/[0.08]">
-            <CheckCircle2 className="w-5 h-5 shrink-0 text-success" />
-            <span className="bw-body-sm">{t('No schedule conflicts in your calendar')}</span>
-          </div>
-        )}
-
-        {/* Answers */}
-        <div role="radiogroup" aria-label={t('Your answer')} className="flex flex-col gap-2">
-          {CHOICES.map((c) => {
-            const on = choice === c.value;
-            return (
-              <button
-                key={c.value}
-                type="button"
-                role="radio"
-                aria-checked={on}
-                disabled={isSubmitting}
-                onClick={() => setChoice(c.value)}
-                className={cn(
-                  'flex items-center gap-3 min-h-14 px-4 rounded-[16px] text-left transition-colors cursor-pointer',
-                  'active:scale-[var(--press-scale,0.97)] disabled:opacity-60',
-                  on ? 'bg-accent text-accent-foreground' : 'bg-sheet-foreground/[0.08]',
-                )}
-              >
-                <span
-                  aria-hidden
-                  className={cn(
-                    'w-5 h-5 rounded-full border-[1.5px] shrink-0 flex items-center justify-center',
-                    on ? 'border-current' : 'border-sheet-foreground/60',
-                  )}
-                >
-                  {on && <span className="w-2.5 h-2.5 rounded-full bg-current" />}
-                </span>
-                <span className="bw-label-md">{c.label}</span>
-              </button>
-            );
-          })}
+        {/* Schedule conflict: one line */}
+        <div data-testid="rsvp-conflict" className="flex items-start gap-2.5 px-1 min-w-0">
+          {conflictEvent ? (
+            <>
+              <AlertTriangle className="w-5 h-5 shrink-0 text-warning" />
+              <span className="bw-body-sm min-w-0 [overflow-wrap:anywhere]">
+                <span className="font-semibold">{t("You're already booked")}</span>
+                <span className="text-sheet-foreground/80"> · {conflictLine}</span>
+              </span>
+            </>
+          ) : (
+            <>
+              <CheckCircle2 className="w-5 h-5 shrink-0 text-success" />
+              <span className="bw-body-sm">{t('No schedule conflicts in your calendar')}</span>
+            </>
+          )}
         </div>
+
+        {lineup && <LineupSoFar lineup={lineup} tone="sheet" collapsible />}
 
         <PillField
           tone="sheet"
@@ -358,14 +333,45 @@ export const EventRSVPSheet: React.FC<EventRSVPSheetProps> = ({
           onChange={(e) => setNote(e.target.value)}
           disabled={isSubmitting}
         />
+        </div>
 
-        {error && <FormError>{error}</FormError>}
-
-        <div className="pt-1">
+        {/* Answers + Send: a fixed footer, outside the scroller */}
+        <div data-testid="rsvp-footer" className="shrink-0 flex flex-col gap-3 pt-3">
+          {error && <FormError>{error}</FormError>}
+          <div role="radiogroup" aria-label={t('Your answer')} className="grid grid-cols-2 gap-2">
+            {CHOICES.map((c) => {
+              const on = choice === c.value;
+              return (
+                <button
+                  key={c.value}
+                  type="button"
+                  role="radio"
+                  aria-checked={on}
+                  disabled={isSubmitting}
+                  onClick={() => setChoice(c.value)}
+                  className={cn(
+                    'flex items-center justify-center gap-2 min-h-14 px-3 rounded-full text-center transition-colors cursor-pointer',
+                    'active:scale-[var(--press-scale,0.97)] disabled:opacity-60',
+                    on ? 'bg-accent text-accent-foreground' : 'bg-sheet-foreground/[0.08]',
+                  )}
+                >
+                  <span
+                    aria-hidden
+                    className={cn(
+                      'w-5 h-5 rounded-full border-[1.5px] shrink-0 flex items-center justify-center',
+                      on ? 'border-current' : 'border-sheet-foreground/60',
+                    )}
+                  >
+                    {on && <span className="w-2.5 h-2.5 rounded-full bg-current" />}
+                  </span>
+                  <span className="bw-label-md min-w-0 [overflow-wrap:anywhere]">{c.label}</span>
+                </button>
+              );
+            })}
+          </div>
           <PillButton onClick={handleSend} loading={isSubmitting} disabled={!choice}>
             {isSubmitting ? t('Sending…') : t('Send RSVP')}
           </PillButton>
-        </div>
         </div>
       </motion.div>
     </>
