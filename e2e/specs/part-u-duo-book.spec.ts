@@ -84,3 +84,20 @@ test.describe('Duo book', () => {
     await app.check('Gear as a book');
   });
 });
+
+test.describe('Duo book · Gear item', () => {
+  test.beforeEach(async ({ profileId }) => {
+    test.skip(profileId !== 'duo-book', 'the open Duo held as a book');
+  });
+
+  test('@smoke an item opens its edit on the right page, as a kit does', async ({ app }) => {
+    await openHubPage(app, 'Gear & inventory');
+    const page = await checkBook(app, 'Add equipment');
+    const prefix = app.t('Edit {name}', { name: '' }).trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    await shell(app).locator('.bw-hub-list').getByRole('button', { name: new RegExp(`^${prefix}`) }).first().click();
+    await app.settle();
+    await expect(app.page.getByTestId('gear-item-detail')).toBeVisible();
+    await checkDetail(app, page);
+    await app.check('Gear item as a book');
+  });
+});
