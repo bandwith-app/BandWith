@@ -42,7 +42,7 @@ import { openChordEditor, SONG_SAVED } from '@/app/components/songs/ChordEditor'
 import {
   getSongs, createSong, deleteSong, updateSong,
   getSetlists, getSetlist, createSetlist, deleteSetlist,
-  replaceSetlistSongs, seedRepertoireSongs, bulkCreateSongs,
+  replaceSetlistSongs, bulkCreateSongs,
   getSongUsage, getUpcomingGigsForSetlists
 } from '@/lib/services/songs';
 import { setlistDeleteText, songDeleteText } from '@/lib/deleteImpact';
@@ -236,7 +236,6 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
   const [actionMenuId, setActionMenuId] = useState<string | null>(null);
   // A song's band notes (songs.notes), shown read-only.
   const [notesSong, setNotesSong] = useState<Song | null>(null);
-  const [seeding, setSeeding] = useState(false);
   /** Feedback line above the lists (import results, failed actions). */
   const [notice, setNotice] = useState<{ text: string; error?: boolean } | null>(null);
   const [addSetlistError, setAddSetlistError] = useState<string | null>(null);
@@ -526,21 +525,6 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
     } finally {
       setImporting(false);
     }
-  };
-
-  const handleSeedRepertoire = async () => {
-    if (!selectedBand?.id || seeding || !isAdmin) return;
-    setSeeding(true);
-    const { count, error } = await seedRepertoireSongs(selectedBand.id);
-    if (error) {
-      setNotice({ text: errorText(error, t('Could not load the repertoire')), error: true });
-    } else if (count > 0) {
-      setNotice({ text: count === 1 ? t('Added {count} song to your library.', { count }) : t('Added {count} songs to your library.', { count }) });
-      await fetchData();
-    } else {
-      setNotice({ text: t('All repertoire songs are already in your library.') });
-    }
-    setSeeding(false);
   };
 
   const formatDuration = (seconds?: number) => {
@@ -1072,7 +1056,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
                     <p className="bw-body-sm text-muted-foreground max-w-xs">
                       {searchQuery
                         ? t('Try another title or artist.')
-                        : t('Add your first song or load the curated repertoire to build your catalogue.')}
+                        : t('Add your first song or import your song list.')}
                     </p>
                   </div>
                   {!searchQuery && (
@@ -1083,14 +1067,9 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
                       </PillButton>
                       {/* Straight into the library: admins only (members suggest songs). */}
                       {isAdmin && (
-                        <>
-                          <PillButton size="md" variant="outline" fullWidth={false} loading={importing} onClick={() => importInputRef.current?.click()}>
-                            {t('Import list (CSV/TXT)')}
-                          </PillButton>
-                          <PillButton size="md" variant="outline" fullWidth={false} loading={seeding} onClick={handleSeedRepertoire}>
-                            {t('Load 700+ songs')}
-                          </PillButton>
-                        </>
+                        <PillButton size="md" variant="outline" fullWidth={false} loading={importing} onClick={() => importInputRef.current?.click()}>
+                          {t('Import list (CSV/TXT)')}
+                        </PillButton>
                       )}
                     </div>
                   )}

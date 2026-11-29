@@ -788,10 +788,10 @@ const music: AreaText = {
     {
       id: "import-a-song-list",
       title: "Importa una lista di brani",
-      summary: "Aggiungi tanti brani in una volta da un file CSV o di testo, oppure carica il repertorio già pronto.",
+      summary: "Aggiungi tanti brani in una volta da un file CSV o di testo, oppure scegli i brani dalla nostra lista mentre scrivi.",
       roles: ["admin"],
       kind: "task",
-      keywords: ["csv", "excel", "foglio di calcolo", "importazione in blocco", "txt", "numbers", "google sheets", "700 brani"],
+      keywords: ["csv", "excel", "foglio di calcolo", "importazione in blocco", "txt", "numbers", "google sheets", "suggerimenti"],
       related: ["add-a-song", "repertoire-overview"],
       body: [
         {
@@ -817,10 +817,10 @@ const music: AreaText = {
         },
         {
           type: "steps",
-          title: "Caricare il repertorio già pronto",
+          title: "Scegliere dalla nostra lista di brani",
           items: [
-            "Con la libreria vuota, tocca **Carica 700+ brani**.",
-            "L’app aggiunge i brani selezionati che non sono ancora nella tua libreria e ti dice quanti sono.",
+            "In **Aggiungi brano**, scrivi qualche lettera del titolo o dell’artista: sotto il campo compaiono i brani della nostra lista.",
+            "Toccane uno per compilare titolo, artista, genere e durata. Nella libreria non entra nulla finché non aggiungi il brano.",
           ],
         },
         {
@@ -831,7 +831,7 @@ const music: AreaText = {
         {
           type: "roles",
           rows: [
-            { role: "admin", text: "Vede **Importa lista brani** e **Carica 700+ brani**." },
+            { role: "admin", text: "Vede **Importa lista brani**." },
             { role: "member", text: "Non vede questi pulsanti." },
           ],
         },
@@ -1315,7 +1315,7 @@ const music: AreaText = {
             ["Leggere tutti i brani, testi, accordi e file", "Sì", "Sì"],
             ["Aggiungere un brano alla libreria", "Sì, come Pronto", "Lo suggerisce, come Proposto"],
             ["Modificare, trasporre per la band, modificare gli accordi, eliminare un brano", "Sì", "No: suggerisce una modifica"],
-            ["Importare una lista di brani o caricare 700+ brani", "Sì", "No"],
+            ["Importare una lista di brani", "Sì", "No"],
             ["Rivedere i suggerimenti", "Sì, tutti quelli della band", "Vede solo i propri"],
             ["Le mie note e i miei file", "Solo i propri", "Solo i propri"],
             ["Leggere le scalette ed esportarle in PDF", "Sì", "Sì"],

@@ -788,10 +788,10 @@ const music: AreaText = {
     {
       id: "import-a-song-list",
       title: "Importer une liste de morceaux",
-      summary: "Ajoute plein de morceaux d’un coup depuis un fichier CSV ou texte, ou charge le répertoire tout prêt.",
+      summary: "Ajoute plein de morceaux d’un coup depuis un fichier CSV ou texte, ou choisis des morceaux de notre liste pendant que tu tapes.",
       roles: ["admin"],
       kind: "task",
-      keywords: ["csv", "excel", "tableur", "import en masse", "txt", "numbers", "google sheets", "700 morceaux"],
+      keywords: ["csv", "excel", "tableur", "import en masse", "txt", "numbers", "google sheets", "suggestions"],
       related: ["add-a-song", "repertoire-overview"],
       body: [
         {
@@ -817,10 +817,10 @@ const music: AreaText = {
         },
         {
           type: "steps",
-          title: "Charger le répertoire tout prêt",
+          title: "Choisir dans notre liste de morceaux",
           items: [
-            "Avec une bibliothèque vide, touche **Charger 700+ morceaux**.",
-            "L’app ajoute les morceaux sélectionnés qui ne sont pas encore dans ta bibliothèque et indique combien.",
+            "Dans **Ajouter un morceau**, tape quelques lettres du titre ou de l’artiste : des morceaux de notre liste s’affichent sous le champ.",
+            "Touches-en un pour remplir le titre, l’artiste, le genre et la durée. Rien n’entre dans ta bibliothèque tant que tu n’ajoutes pas le morceau.",
           ],
         },
         {
@@ -831,7 +831,7 @@ const music: AreaText = {
         {
           type: "roles",
           rows: [
-            { role: "admin", text: "Voit **Importer une liste de morceaux** et **Charger 700+ morceaux**." },
+            { role: "admin", text: "Voit **Importer une liste de morceaux**." },
             { role: "member", text: "Ne voit pas ces boutons." },
           ],
         },
@@ -1315,7 +1315,7 @@ const music: AreaText = {
             ["Lire tous les morceaux, paroles, accords et fichiers", "Oui", "Oui"],
             ["Ajouter un morceau à la bibliothèque", "Oui, en Prêt", "Le suggère, en Suggéré"],
             ["Modifier, transposer pour le groupe, modifier les accords, supprimer un morceau", "Oui", "Non : suggère une modification"],
-            ["Importer une liste de morceaux ou charger 700+ morceaux", "Oui", "Non"],
+            ["Importer une liste de morceaux", "Oui", "Non"],
             ["Examiner les suggestions", "Oui, toutes celles du groupe", "Ne voit que les siennes"],
             ["Mes notes et mes fichiers", "Les siens seulement", "Les siens seulement"],
             ["Lire les setlists et les exporter en PDF", "Oui", "Oui"],

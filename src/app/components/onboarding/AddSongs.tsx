@@ -15,6 +15,8 @@ import { AuthScreen, Kicker, PillButton, PillField } from '@/app/components/bw/F
 import { ChoicePill, OnboardingSheet, WizardTop, wizardStep } from './OnboardingChrome';
 import { useSheetDrag } from '@/app/components/bw/useSheetDrag';
 import { useT } from '@/lib/i18n';
+import { useCatalogSearch } from '@/app/components/songs/CatalogSuggestions';
+import { catalogKey } from '@/lib/songCatalog';
 
 // Popular songs suggestions (would come from API in production)
 const SUGGESTED_SONGS: OnboardingSong[] = [
@@ -126,7 +128,7 @@ export const AddSongs: React.FC<AddSongsProps> = ({
     if (isSongAdded(song.id)) {
       removeSong(song.id);
     } else {
-      addSong(song);
+      addSong({ source: 'catalog', ...song });
     }
   };
 
@@ -201,11 +203,23 @@ export const AddSongs: React.FC<AddSongsProps> = ({
     onComplete();
   };
 
-  const filteredSuggestions = SUGGESTED_SONGS.filter(
-    (song) =>
-      song.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      song.artist?.toLowerCase().includes(searchQuery.toLowerCase())
-  );
+  // Typed: songs from the built-in list (P5); empty: a few popular ones.
+  const catalogMatches = useCatalogSearch(searchQuery, true, 8);
+  const searching = searchQuery.trim().length >= 2;
+  const filteredSuggestions: OnboardingSong[] = searching
+    ? catalogMatches.map((c) => ({
+        id: `catalog:${catalogKey(c)}`,
+        title: c.title,
+        artist: c.artist,
+        duration: c.duration_seconds,
+        genre: c.genre,
+        source: 'catalog' as const,
+      }))
+    : SUGGESTED_SONGS.filter(
+        (song) =>
+          song.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
+          song.artist?.toLowerCase().includes(searchQuery.toLowerCase()),
+      );
 
   const { step, total } = wizardStep(path, 'songs');
   const COLLAPSED_COUNT = 2;
@@ -254,7 +268,7 @@ export const AddSongs: React.FC<AddSongsProps> = ({
       {/* Suggestions */}
       <div className="flex flex-col gap-3">
         <p id="popular-songs-label" className="bw-label-sm text-muted-foreground">
-          {t('Popular songs')}
+          {searching ? t('Songs you can pick') : t('Popular songs')}
         </p>
         <div role="group" aria-labelledby="popular-songs-label" className="flex flex-wrap gap-2">
           {filteredSuggestions.map((song) => (
@@ -266,10 +280,13 @@ export const AddSongs: React.FC<AddSongsProps> = ({
               aria-label={t('{title} by {artist}', { title: song.title, artist: song.artist ?? '' })}
             >
               {song.title}
+              {searching && song.artist && <span className="opacity-60 normal-case"> · {song.artist}</span>}
             </ChoicePill>
           ))}
           {filteredSuggestions.length === 0 && (
-            <p className="bw-body-sm text-muted-foreground">{t('No popular songs match. Add it as your own song.')}</p>
+            <p className="bw-body-sm text-muted-foreground">
+              {searching ? t('No song in our list matches. Add it as your own song.') : t('No popular songs match. Add it as your own song.')}
+            </p>
           )}
         </div>
       </div>

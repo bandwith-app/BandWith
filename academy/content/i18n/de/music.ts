@@ -788,10 +788,10 @@ const music: AreaText = {
     {
       id: "import-a-song-list",
       title: "Eine Songliste importieren",
-      summary: "Füge viele Songs auf einmal aus einer CSV- oder Textdatei hinzu oder lade das kuratierte Repertoire.",
+      summary: "Füge viele Songs auf einmal aus einer CSV- oder Textdatei hinzu oder wähle beim Tippen Songs aus unserer Liste.",
       roles: ["admin"],
       kind: "task",
-      keywords: ["CSV", "Excel", "Tabelle", "Massenimport", "TXT", "Numbers", "Google Sheets", "700 Songs"],
+      keywords: ["CSV", "Excel", "Tabelle", "Massenimport", "TXT", "Numbers", "Google Sheets", "Vorschläge"],
       related: ["add-a-song", "repertoire-overview"],
       body: [
         {
@@ -817,10 +817,10 @@ const music: AreaText = {
         },
         {
           type: "steps",
-          title: "Das kuratierte Repertoire laden",
+          title: "Aus unserer Songliste wählen",
           items: [
-            "Tippe bei leerer Bibliothek auf **700+ Songs laden**.",
-            "Die App fügt die kuratierten Songs hinzu, die noch nicht in deiner Bibliothek sind, und sagt, wie viele.",
+            "Tippe in **Song hinzufügen** ein paar Buchstaben des Titels oder des Künstlers: Unter dem Feld erscheinen Songs aus unserer Liste.",
+            "Tippe auf einen, um Titel, Künstler, Genre und Dauer auszufüllen. In deine Bibliothek kommt nichts, bis du den Song hinzufügst.",
           ],
         },
         {
@@ -831,7 +831,7 @@ const music: AreaText = {
         {
           type: "roles",
           rows: [
-            { role: "admin", text: "Sieht **Songliste importieren** und **700+ Songs laden**." },
+            { role: "admin", text: "Sieht **Songliste importieren**." },
             { role: "member", text: "Sieht diese Buttons nicht." },
           ],
         },
@@ -1315,7 +1315,7 @@ const music: AreaText = {
             ["Jeden Song, Songtext, Akkorde und Dateien lesen", "Ja", "Ja"],
             ["Einen Song zur Bibliothek hinzufügen", "Ja, als Bereit", "Schlägt ihn vor, als Vorschlag"],
             ["Einen Song bearbeiten, für die Band transponieren, Akkorde bearbeiten, löschen", "Ja", "Nein: schlägt eine Änderung vor"],
-            ["Eine Songliste importieren oder 700+ Songs laden", "Ja", "Nein"],
+            ["Eine Songliste importieren", "Ja", "Nein"],
             ["Vorschläge prüfen", "Ja, alle der Band", "Sieht nur die eigenen"],
             ["Meine Notizen und meine Dateien", "Nur eigene", "Nur eigene"],
             ["Setlists lesen und als PDF exportieren", "Ja", "Ja"],
