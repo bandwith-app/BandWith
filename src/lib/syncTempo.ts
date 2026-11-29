@@ -49,6 +49,9 @@ function onBeat(timeline: Timeline, target: number): [number, number] {
   return [bar, ticks];
 }
 
+/** The BPM bar `bar` plays at: the state's times the bar's own tempo (part T: a tempo map, "= 92"). */
+const bpmOfBar = (timeline: Timeline, bar: number, bpm: number) => bpm * (timeline.bars[bar]?.tempo ?? 1);
+
 const keepHold = (hold: PlayheadState['hold'], bar: number) => (hold && hold[0] <= bar && bar <= hold[1] ? hold : null);
 
 /**
@@ -57,7 +60,7 @@ const keepHold = (hold: PlayheadState['hold'], bar: number) => (hold && hold[0] 
  */
 export function syncHere(state: PlayheadState, timeline: Timeline, target: number, now: number): PlayheadState {
   const [bar, ticks] = onBeat(timeline, target);
-  const at = (t: number) => t - ticks * tickMs(timeline.bars[bar].meter, state.bpm);
+  const at = (t: number) => t - ticks * tickMs(timeline.bars[bar].meter, bpmOfBar(timeline, bar, state.bpm));
   const base = { ...state, seq: nextSeq(state.seq), on: true, bar, hold: keepHold(state.hold, bar) };
   if (!state.on) return { ...base, startAt: at(now) };
   const pos = playheadAt(timeline, state, now, 0);
@@ -67,7 +70,7 @@ export function syncHere(state: PlayheadState, timeline: Timeline, target: numbe
   const len = starts[pos.bar + 1] - starts[pos.bar];
   const barStart = now - pos.phase * len;
   const m = timeline.bars[pos.bar].meter;
-  const step = tickMs(m, state.bpm);
+  const step = tickMs(m, bpmOfBar(timeline, pos.bar, state.bpm));
   let beat = barStart;
   for (const s of [...m.starts, m.num]) {
     const t = barStart + s * step;
@@ -92,12 +95,17 @@ export function tapTempoBpm(taps: number[]): number | null {
   return bpm >= MIN_BPM && bpm <= MAX_BPM ? bpm : null;
 }
 
-/** The band plays at `bpm`: same place in the song, its beat on the last tap. */
+/**
+ * The band plays at `bpm`: same place in the song, its beat on the last tap.
+ * Tapped in a bar with its own tempo (part T), the whole map scales: the
+ * state's BPM is the song's that makes this bar `bpm`.
+ */
 export function nudgeTempo(state: PlayheadState, timeline: Timeline, bpm: number, lastTap: number): PlayheadState {
-  const base = { ...state, seq: nextSeq(state.seq), bpm };
-  if (!state.on) return base;
+  if (!state.on) return { ...state, seq: nextSeq(state.seq), bpm };
   const pos = playheadAt(timeline, state, lastTap, 0);
+  const scale = pos.before || pos.done ? 1 : timeline.bars[pos.bar]?.tempo ?? 1;
+  const base = { ...state, seq: nextSeq(state.seq), bpm: bpm / scale };
   if (pos.before || pos.done) return base;
   const [bar, ticks] = onBeat(timeline, pos.bar + pos.phase);
-  return { ...base, bar, startAt: lastTap - ticks * tickMs(timeline.bars[bar].meter, bpm) };
+  return { ...base, bar, startAt: lastTap - ticks * tickMs(timeline.bars[bar].meter, bpmOfBar(timeline, bar, base.bpm)) };
 }

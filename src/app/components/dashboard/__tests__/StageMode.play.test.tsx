@@ -87,6 +87,7 @@ describe('Live v2: one Play, always counted in (plan L4)', () => {
     const tempoMap = { v: 1, audio: audioKey(url), source: 'midi', segments: [{ at: 0, bpm: 80 }, { at: 9_000, bpm: 99 }] };
     const { controls, countIn, playhead } = live({ v2: true });
     stage(controls, { songs: [songs[0], { ...songs[1], audio: url, tempoMap }] });
+    expect(screen.getByText('Count-in · 80 BPM')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Play: count in the band, then the song starts' }));
     expect(countIn.set.mock.calls[0][0]).toMatchObject({ bpm: 80 });
     expect(playhead.set.mock.calls[0][0]).toMatchObject({ bpm: 99, bar: 0 });

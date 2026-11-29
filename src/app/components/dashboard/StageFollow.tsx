@@ -380,7 +380,7 @@ export function useFollowTempo(opts: {
   const start = () => {
     if (!leader || !ctx || !song?.bpm || !playhead) return;
     const clickState = click?.mine && click.state?.on ? click.state : null;
-    const startAt = leaderStartAt({ now: nowMs(), click: clickState, barMs: barMs(ctx.timeline.bars[0].meter, song.bpm) });
+    const startAt = leaderStartAt({ now: nowMs(), click: clickState, barMs: barMs(ctx.timeline.bars[0].meter, song.bpm * (ctx.timeline.bars[0].tempo ?? 1)) });
     send(startPlayhead({ from: playhead.clientId, songId: song.id ?? null, bpm: song.bpm, startAt, prev: state }));
   };
   const withState = (fn: (s: PlayheadState, now: number, c: FollowContext) => PlayheadState) => () => {

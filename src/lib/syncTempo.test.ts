@@ -112,3 +112,30 @@ describe('nudge the tempo from the taps', () => {
     expect(nudgeTempo(head({ hold: [0, 3] }), tl, 118, 1_000).hold).toEqual([0, 3]);
   });
 });
+
+describe('a track with a tempo map (part T): its bars keep their own tempo', () => {
+  // Verse at 120 (bars of 2 s, 0–8 s), Chorus at 60 (bars of 4 s, from 8 s).
+  const mapped = buildTimeline({ chart, bpm: 120, tempoMap: { segments: [{ at: 0, bpm: 120 }, { at: 8_000, bpm: 60 }], firstDownbeatMs: 0 } })!;
+
+  it('Sync here in the slow chorus: on its beats (1 s apart), not the verse\'s (500 ms)', () => {
+    // Running from 0; at 10_300 the band is 2.3 beats into bar 4 (the chorus starts at 8 s).
+    const next = syncHere(head(), mapped, 5, 10_300);
+    // The nearest running beat is 10_000; bar 5 starts on it.
+    expect(next.startAt).toBe(10_000);
+    expect(playheadAt(mapped, next, 10_000)).toMatchObject({ bar: 5, beat: 0 });
+    // A line on beat 3 of bar 5: its beat lands on the press, 2 s after the bar.
+    const mid = syncHere(head(), mapped, 5.5, 10_300);
+    expect(playheadAt(mapped, mid, 10_000)).toMatchObject({ bar: 5, beat: 2 });
+    expect(mid.startAt).toBe(8_000);
+  });
+
+  it('tap tempo in the slow chorus: the band at 66 there, the song\'s BPM scaled (the map keeps its shape)', () => {
+    const s = nudgeTempo(head(), mapped, 66, 11_000);
+    expect(s.bpm).toBeCloseTo(132, 6);
+    const pos = playheadAt(mapped, s, 11_001);
+    expect(pos).toMatchObject({ bar: 4, beat: 3 });
+    // From the last tap, beats every 60000 / 66 ms in the chorus.
+    expect(playheadAt(mapped, s, 11_000 + 60_000 / 66 + 1).beat).toBe((pos.beat + 1) % 4);
+  });
+});
+

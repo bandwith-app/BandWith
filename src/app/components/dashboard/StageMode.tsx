@@ -58,6 +58,7 @@ import { packSavedLabel } from '@/app/components/event/OfflineReadyRow';
 import type { LiveSongExtras } from '@/lib/livePack';
 import type { LiveSongFields } from '@/lib/stageSongs';
 import { arrangementOrder, arrangementWords, resolveArrangement } from '@/lib/arrangement';
+import { firstBarBpm } from '@/lib/tempoMap';
 import { buildTimeline } from '@/lib/playhead';
 import { saveArrangement } from '@/lib/services/arrangements';
 import { ArrangementSheet } from './ArrangementSheet';
@@ -710,7 +711,7 @@ export const StageMode: React.FC<StageModeProps> = ({
         }}
         onFollow={() => live.setFollowing(true)}
         onStayOwn={() => (live.stayHere ? live.stayHere() : live.setFollowing(false))}
-        playHint={currentSong?.bpm ? t('Count-in · {bpm} BPM', { bpm: currentSong.bpm }) : undefined}
+        playHint={currentSong?.bpm ? t('Count-in · {bpm} BPM', { bpm: Math.round(firstBarBpm(currentSong, { marks: true }) ?? currentSong.bpm) }) : undefined}
         hint={trackOn ? t('Track + band') : undefined}
         onOptions={p.onOptions}
         style={p.style}
