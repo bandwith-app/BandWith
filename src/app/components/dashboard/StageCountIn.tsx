@@ -240,7 +240,9 @@ const CountInOverlay: React.FC<{
   onStop: () => void;
   /** Floor wedge (Laptop pose): biggest. */
   big?: boolean;
-}> = ({ state, offset, title, accent, canStop, onStop, big }) => {
+  /** Live v2: the song's first chord, shown big on the last beat ("First chord B♭7"). */
+  firstChord?: string | null;
+}> = ({ state, offset, title, accent, canStop, onStop, big, firstChord }) => {
   const t = useT();
   const plan = React.useMemo(() => countInPlan(state), [state]);
   const prefs = useCountInPrefs();
@@ -253,6 +255,7 @@ const CountInOverlay: React.FC<{
   const dotsRef = React.useRef<HTMLDivElement>(null);
   const subRef = React.useRef<HTMLSpanElement>(null);
   const flashRef = React.useRef<HTMLDivElement>(null);
+  const firstRef = React.useRef<HTMLDivElement>(null);
   const offsetRef = React.useRef(offset);
   offsetRef.current = offset;
   const vibrateRef = React.useRef(prefs.vibrate);
@@ -306,6 +309,8 @@ const CountInOverlay: React.FC<{
           const n = e.dots > 1 ? e.dots : 0;
           dotsRef.current.replaceChildren(...Array.from({ length: n }, () => Object.assign(document.createElement('span'), { className: 'bw-countin-dot' })));
         }
+        // The last beat before GO: what to play on 1.
+        if (firstRef.current) firstRef.current.hidden = !(firstChord && !e.go && pos.event === goIdx - 1);
         if (vibrateRef.current) (e.downbeat || e.go ? haptic.medium : haptic.tap)();
       }
       return pos;
@@ -401,6 +406,14 @@ const CountInOverlay: React.FC<{
             }}
           />
           <div ref={dotsRef} className="flex gap-[2.4cqmin] h-[3cqmin] items-center" aria-hidden />
+          {firstChord && (
+            <div ref={firstRef} data-countin-first hidden className="flex flex-col items-center leading-none">
+              <span className="bw-label-xs text-white/70">{t('First chord')}</span>
+              <span className="font-semibold normal-case" style={{ color: accent, fontSize: big ? 'min(18cqmin, 160px)' : 'min(14cqmin, 112px)' }}>
+                {firstChord}
+              </span>
+            </div>
+          )}
         </div>
       </div>
       <span ref={subRef} className={cn('bw-label-xs text-white/60 h-5 shrink-0', go && 'invisible')} aria-hidden />

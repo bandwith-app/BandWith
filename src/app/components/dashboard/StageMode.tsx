@@ -32,7 +32,9 @@ import { timelineDates } from '@/lib/gigTiming';
 import { cn } from '@/app/components/ui/utils';
 import { SortableSongList } from '@/app/components/ui/SortableSongList';
 import { TransposeControl, TransposeProvider, useSongTranspose } from '@/app/components/ui/Transpose';
-import { accidentals, keyLabel } from '@/lib/ireal';
+import { accidentals, chordLabel, keyLabel } from '@/lib/ireal';
+import { firstChordOf, resolveStartCue } from '@/lib/setlistAware';
+import { transposeChord } from '@/lib/transpose';
 import { StageClickButton, StageClickFrame, useStageClickUi, type StageClickControls } from './StageClick';
 import { FollowArea, FollowChordReadout, FollowStrip, FollowTempoSwitch, useFollowTempo, type StageFollowPlayhead } from './StageFollow';
 import { CountInButton, CountInSheet, CountInSheetButton, StageCountInOverlay, useBandCountInStyle, useCountInUi, type StageCountInControls } from './StageCountIn';
@@ -456,6 +458,10 @@ export const StageMode: React.FC<StageModeProps> = ({
   const songOnly = songOnlyOn && showLyrics && !!lyricsSong && !live?.v2;
   // Live v2 (plan part D): with a song open, the strip, the transport and one Options sheet.
   const v2Song = !!live?.v2 && showLyrics && !!lyricsSong;
+  // Live v2: the first chord on the count-in's last beat (the start cue's, else the song's; transposed for me).
+  const countSong = live?.countIn?.state?.on ? songs.find((s) => !!s.id && s.id === live.countIn!.state!.songId) : undefined;
+  const countFirstRaw = live?.v2 && countSong ? (resolveStartCue(countSong.startCue, countSong.setlistStartCue)?.first ?? (countSong === lyricsSong ? firstChordOf(follow.ctx?.timeline) : undefined)) : undefined;
+  const countFirst = countFirstRaw ? chordLabel(countSong === lyricsSong ? transposeChord(countFirstRaw, semitones) : countFirstRaw) : null;
   const regiaBar =
     regia && live && songs.length > 0 ? (
       <RegiaBar
@@ -1474,6 +1480,7 @@ export const StageMode: React.FC<StageModeProps> = ({
           canStop={live.countIn.mine}
           onStop={countUi.stop}
           big={laptop}
+          firstChord={countFirst}
         />
       )}
       <CountInSheet

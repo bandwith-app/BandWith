@@ -5034,6 +5034,7 @@ const dict: Dictionary = {
   "End of the setlist": "Fin de la setlist",
   "1 song played": "1 morceau joué",
   "{n} songs played": "{n} morceaux joués",
+  "First chord": "Premier accord",
 };
 
 export default dict;
