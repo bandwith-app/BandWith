@@ -122,7 +122,12 @@ export function useBandNotes(bandId: string | null | undefined, userId: string |
     run.current = ++runs.current;
     void load();
     const reread = () => void load(true);
-    const sync = () => setOps(readOutbox(userId));
+    // Another screen's change (Hide on the To practise page, Q4): its waiting
+    // ops and the shared hidden copy, which stays once the ops are sent.
+    const sync = () => {
+      setOps(readOutbox(userId));
+      setSavedHidden(readHiddenCopy(userId));
+    };
     sync();
     window.addEventListener(BAND_NOTES_CHANGED, reread);
     window.addEventListener(OUTBOX_EVENT, sync);

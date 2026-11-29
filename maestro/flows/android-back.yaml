@@ -61,7 +61,7 @@ tags: [android]
 - assertVisible: "Mark all read|MARK ALL READ"
 - pressKey: back
 - assertNotVisible: "Mark all read|MARK ALL READ"
-- assertVisible: "(?i)action center"
+- assertVisible: "(?i)next up"
 - tapOn: "Create"
 - assertVisible: "(?i)new gig.*"
 - pressKey: back

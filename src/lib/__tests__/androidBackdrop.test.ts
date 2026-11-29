@@ -6,7 +6,7 @@ vi.mock('@capacitor/core', () => ({
   registerPlugin: () => ({ set }),
 }));
 
-import { syncAndroidBackdrop, topSurfaceColor, resetAndroidBackdropForTests } from '../androidBackdrop';
+import { syncAndroidBackdrop, topSurfaceColor, resetAndroidBackdropForTests, resyncBackdropAfterSplash } from '../androidBackdrop';
 
 const flushFrames = () => new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(r, 0))));
 
@@ -53,6 +53,25 @@ describe('androidBackdrop', () => {
     expect(set).toHaveBeenCalledTimes(1);
     stage.remove();
     syncAndroidBackdrop(() => []);
+    await flushFrames();
+    expect(set).toHaveBeenLastCalledWith({ color: '#e5e3e0' });
+  });
+
+  // Release checklist P10: a black strip behind the Android status bar on
+  // Home. The first sync ran while the launch splash (#050505) covered the
+  // page, and nothing synced again once it was gone.
+  it('takes the page colour again when the launch splash is gone', async () => {
+    const splash = document.createElement('div');
+    splash.style.backgroundColor = 'rgb(5, 5, 5)';
+    document.body.appendChild(splash);
+    let top: Element[] = [splash];
+    resyncBackdropAfterSplash(() => top);
+    syncAndroidBackdrop(() => top);
+    await flushFrames();
+    expect(set).toHaveBeenLastCalledWith({ color: '#050505' });
+    splash.remove();
+    top = [];
+    window.dispatchEvent(new Event('bw:splash-gone'));
     await flushFrames();
     expect(set).toHaveBeenLastCalledWith({ color: '#e5e3e0' });
   });

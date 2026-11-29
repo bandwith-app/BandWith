@@ -11,7 +11,7 @@ const LUCA = '100007d0-0000-4000-8000-000000002000'; // band_deputies id(2000)
 const BAND = 'The Late Shift';
 const BRUNCH = 'Jazz Brunch';
 const SUMMER = 'Summer Wedding';
-const STREET = 'Via XX Settembre 48';
+const STREET = '30 Exchange Pl';
 
 const roster = (app: App) => app.page.getByRole('list', { name: app.t('Deputies') }).filter({ visible: true }).first();
 const rosterRow = (app: App, name: string) => roster(app).getByRole('listitem').filter({ hasText: name });

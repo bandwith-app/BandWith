@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { motion } from 'motion/react';
-import { ArrowUpRight, EyeOff, MapPin } from '@/app/components/icons';
-import { Metric, DotText, SectionHeader, ActionTile, UpcomingRow, eventKindOf, PillButton, Card, BwSheet } from '@/app/components/bw';
+import { EyeOff } from '@/app/components/icons';
+import { Metric, SectionHeader, ActionTile, UpcomingRow, eventKindOf, BwSheet } from '@/app/components/bw';
 import { cn } from '@/app/components/ui/utils';
 import { HomeSkeleton } from '@/app/components/ui/HomeSkeleton';
 import { dashboardContainerVariants, dashboardItemVariants } from '@/styles/motion';
@@ -11,17 +11,13 @@ import { Band } from '@/app/data/bands';
 import { ExpandedCardType } from '@/app/types';
 import { useBand } from '@/lib/BandContext';
 import { useT, dateName, intlLocale, localDecimal, getLocale } from '@/lib/i18n';
-import { RehearsalPollCard } from '@/app/components/rehearsal/RehearsalPollCard';
 import type { RehearsalPoll } from '@/lib/services/rehearsalPolls';
 import { canVoteInPoll } from '@/lib/pollPermissions';
 import { parseLocalDate } from '@/lib/dates';
 import { useEventDrafts, type EventDraft } from '@/lib/wizardDrafts';
 import { getActiveSymbol as sym, useCurrency } from '@/lib/currency';
-import { openMaps } from '@/app/components/ui/MapsLink';
 import { BandDeskMode, useLaptopPose, type DeskActionItem, type DeskGig } from '@/app/components/duo';
-import { NextGigReadiness } from '@/app/components/dashboard/NextGigReadiness';
-import { PayoutsDueCard } from '@/app/components/dashboard/PayoutsDueCard';
-import { ToPractiseCard, shortDay } from '@/app/components/dashboard/ToPractiseCard';
+import { shortDay } from '@/app/components/dashboard/ToPractiseCard';
 import { useBandNotes } from '@/app/components/event/useBandNotes';
 import { useBandFlag } from '@/lib/flags';
 import { splitHidden, toPractise } from '@/lib/toPractise';
@@ -29,19 +25,20 @@ import { openToPractise } from '@/lib/toPractisePage';
 import { openSongPage } from '@/lib/services/rehearsalNotes';
 import { repeatDates } from '@/lib/recurrence';
 import { usePayoutsDue } from '@/app/hooks/usePayoutsDue';
-import { personName, personInitials } from '@/lib/personName';
 import { money } from '@/lib/currency';
 import { isSkippedOccurrence } from '@/lib/recurrenceSkips';
 import { LaunchNoticeCard } from '@/app/components/plans/LaunchNoticeCard';
 import { PlanEndingCard } from '@/app/components/plans/PlanEndingCard';
-import { DateHoldCard, DateHoldList } from '@/app/components/dashboard/DateHoldCard';
+import { DateHoldCard } from '@/app/components/dashboard/DateHoldCard';
 import { useMyDateHolds } from '@/app/hooks/useDateHolds';
-import { DATE_HOLDS_CHANGED, holdDay, holdPlace, holdTime } from '@/lib/dateHolds';
+import { holdDay, holdPlace, holdTime } from '@/lib/dateHolds';
+import { yourTurn, TURN_PHONE_LIMIT } from '@/lib/yourTurn';
+import { YourTurnList, type YourTurnHandlers } from '@/app/components/home/YourTurnList';
+import { NextUpCard, NextUpEmpty } from '@/app/components/home/NextUpCard';
+import { ComingUpList, type ComingUpItem } from '@/app/components/home/ComingUpList';
+import { GetStarted, useBandSongCount } from '@/app/components/home/GetStarted';
+import { HomeLabel } from '@/app/components/home/HomeLabel';
 
-/** Pill in a half-width slot: one line when it fits, else the label wraps
- *  inside it instead of running out ("Mapa de montaje", "Kalender ansehen"). */
-const WRAP_PILL = 'max-w-full h-auto py-2 whitespace-normal leading-tight [overflow-wrap:anywhere]';
-const CARD_PILL = cn(WRAP_PILL, 'min-h-9 text-left');
 
 interface DashboardData {
   eventStats: {
@@ -216,6 +213,22 @@ const formatEventLocation = (event: any): string | null => {
   return null;
 };
 
+/** Width of an element, followed as it changes (Home's one/two columns). */
+function useElementWidth(): [(el: HTMLElement | null) => void, number] {
+  const [width, setWidth] = useState(0);
+  const ro = React.useRef<ResizeObserver | null>(null);
+  const ref = React.useCallback((el: HTMLElement | null) => {
+    ro.current?.disconnect();
+    ro.current = null;
+    if (!el) return;
+    setWidth(el.clientWidth);
+    if (typeof ResizeObserver === 'undefined') return;
+    ro.current = new ResizeObserver(([entry]) => setWidth(entry.contentRect.width));
+    ro.current.observe(el);
+  }, []);
+  return [ref, width];
+}
+
 // --- Main Dashboard ---
 
 export const HomeView: React.FC<HomeViewProps> = ({
@@ -283,6 +296,8 @@ export const HomeView: React.FC<HomeViewProps> = ({
     }
     return true;
   });
+  // Part U: Analytics left Home's bottom buttons for a tile here (admins).
+  if (isAdmin && !isSolo) filteredQuickActions.push({ id: 6, label: 'View Analytics', icon: QUICK_ACTIONS[0].icon });
 
   const formatRevenue = (value: number): string => {
     if (value >= 1000) {
@@ -298,7 +313,6 @@ export const HomeView: React.FC<HomeViewProps> = ({
     : (memberStats?.confirmedCount || 0);
   const quotesCount = dashboardData?.quoteStats?.totalQuotes || 0;
   const quotesPipeline = dashboardData?.quoteStats?.totalPipeline || 0;
-  const revenueChange = isAdmin ? dashboardData?.eventStats?.revenueChange : memberStats?.revenueChange;
   const rehearsalCount = upcomingRehearsals.length;
 
   // Filter strictly to upcoming confirmed gigs and rehearsals (max 3 in schedule)
@@ -420,19 +434,11 @@ export const HomeView: React.FC<HomeViewProps> = ({
       return timeA.localeCompare(timeB);
     });
 
-    // Strictly upcoming 3 events
-    return finalEvents.slice(0, 3);
+    // Next up + up to 3 coming up (Part U · Home A rev 2).
+    return finalEvents.slice(0, 4);
   }, [dashboardData?.upcomingEvents, upcomingRehearsals]);
 
-  const nextMemberGig = upcomingGigsAndRehearsals.find((e: any) => {
-    const type = (e.event_type || e.eventType || '').toLowerCase();
-    const s = (e.status || '').toLowerCase();
-    return type !== 'rehearsal' && s !== 'rehearsal';
-  });
 
-  const revenueChangeText = revenueChange !== undefined && revenueChange !== 0
-    ? `${revenueChange > 0 ? '+' : ''}${revenueChange}%`
-    : '--';
 
   const activePolls = useMemo(() => {
     if (!rehearsalPolls || isSolo) return [];
@@ -449,11 +455,11 @@ export const HomeView: React.FC<HomeViewProps> = ({
   // To practise (plan A3): open rehearsal notes for me or the band, by song.
   const notesOn = useBandFlag(isSolo ? null : contextBand?.id, 'rehearsal_notes');
   const bandNotes = useBandNotes(isSolo ? null : contextBand?.id, currentUserId, notesOn);
-  // Live v2 Q4: one line per song; songs I hid wait on the To practise page.
-  const practiseGroups = useMemo(
-    () => splitHidden(toPractise(bandNotes.notes, currentUserId), bandNotes.hidden).home,
-    [bandNotes.notes, bandNotes.hidden, currentUserId],
-  );
+  // Practised is ticked on the song page (Your turn → Open); the row leaves
+  // Home once every note of that song is practised.
+  // Live v2 Q4: songs I hid from Home wait on the To practise page (See all).
+  const practiseAll = useMemo(() => toPractise(bandNotes.notes, currentUserId), [bandNotes.notes, currentUserId]);
+  const practiseGroups = useMemo(() => splitHidden(practiseAll, bandNotes.hidden).home, [practiseAll, bandNotes.hidden]);
   // Possible gigs still at quote stage (178): members keep the date free.
   const [dateHolds] = useMyDateHolds(!isSolo);
   // Duo Laptop pose: Home sits under the desk, so a hold opens in a sheet.
@@ -461,14 +467,6 @@ export const HomeView: React.FC<HomeViewProps> = ({
   const holdInSheet = dateHolds?.find((h) => h.eventId === holdSheetId) ?? null;
   const payoutsDueRaw = usePayoutsDue(isSolo ? null : contextBand?.id, currentUserId, !!isAdmin);
   const payoutGigs = useMemo(() => payoutsDueRaw ?? [], [payoutsDueRaw]);
-  const payoutPeople = useMemo(() => {
-    const map: Record<string, { name: string; initials: string }> = {};
-    for (const m of contextBand?.members || []) {
-      if (!m.user_id) continue;
-      map[m.user_id] = { name: personName(m.profile), initials: personInitials(m.profile) };
-    }
-    return map;
-  }, [contextBand?.members]);
 
   // ── iPhone Duo · Laptop pose: Band desk (renders nothing in other postures) ──
   const deskNextGig = useMemo<DeskGig | null>(() => {
@@ -597,6 +595,60 @@ export const HomeView: React.FC<HomeViewProps> = ({
     return items;
   }, [activePolls, dateHolds, onOpenPoll, payoutGigs, isAdmin, onReviewPayouts, currentUserId, eventMembersMap, dashboardData?.upcomingEvents, onSelectEvent, t, practiseGroups, contextBand?.id]);
 
+  // ── Part U (U2.1): "Your turn", one list of what waits on me ──
+  const todayIso = (() => {
+    const n = new Date();
+    return `${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, '0')}-${String(n.getDate()).padStart(2, '0')}`;
+  })();
+  const turnItems = useMemo(
+    () =>
+      yourTurn({
+        today: todayIso,
+        userId: currentUserId,
+        isAdmin: !!isAdmin && !isSolo,
+        events: dashboardData?.upcomingEvents || [],
+        lineups: eventMembersMap,
+        holds: (dateHolds || []).map((h) => ({
+          eventId: h.eventId,
+          date: h.date,
+          myAnswer: h.myAnswer,
+          bandName: h.bandName,
+          place: holdPlace(h),
+          time: holdTime(h),
+        })),
+        payouts: payoutGigs,
+        polls: activePolls,
+        canVote: (p) => canVoteInPoll(p as RehearsalPoll, currentUserId),
+        quotes: isAdmin ? dashboardData?.recentQuotes || [] : [],
+        practise: practiseGroups,
+      }),
+    [todayIso, currentUserId, isAdmin, isSolo, dashboardData?.upcomingEvents, dashboardData?.recentQuotes, eventMembersMap, dateHolds, payoutGigs, activePolls, practiseGroups],
+  );
+  const turnHandlers: YourTurnHandlers = {
+    onOpenEvent: (id, date) => onSelectEvent?.(id, date),
+    onOpenHold: (id) => setHoldSheetId(id),
+    onPay: (id) => (onReviewPayouts ?? onSelectEvent)?.(id),
+    onVote: (pollId) => {
+      const poll = activePolls.find((p) => p.id === pollId);
+      if (poll) onOpenPoll?.(poll);
+    },
+    onBuildPoll: (pollId) => {
+      const poll = activePolls.find((p) => p.id === pollId);
+      if (poll) onConvertProposal?.(poll);
+    },
+    onFollowUp: () => setExpandedCard('quotes'),
+    onPractise: (songId) => {
+      if (contextBand?.id) void openSongPage(songId, contextBand.id);
+    },
+  };
+  // One column on phones and narrow panes; two from 720 px (iPad, Duo open).
+  const [columnsRef, columnsWidth] = useElementWidth();
+  const twoCol = columnsWidth >= 720;
+  // A new band (admin, nobody else, nothing planned): the Get started steps.
+  const bandMembers = contextBand?.members?.length ?? 0;
+  const maybeNewBand = !!isAdmin && !isSolo && !!contextBand?.id && (dashboardData?.upcomingEvents || []).length === 0;
+  const songCount = useBandSongCount(contextBand?.id, maybeNewBand);
+
   // Each create button shows only when the host passes its handler (role rules live there).
   const bandDesk = (
     <>
@@ -639,18 +691,6 @@ export const HomeView: React.FC<HomeViewProps> = ({
   const revenueFill = revenue > 0 ? revenue / Math.max(revenue + quotesPipeline, revenue) : 0;
   const revenueDots = formatRevenue(revenue).replace('.0k', 'k');
 
-  const gigsThisMonth = (() => {
-    const now = new Date();
-    return (dashboardData?.upcomingEvents || []).filter((e: any) => {
-      const type = (e.event_type || e.eventType || '').toLowerCase();
-      const s = (e.status || '').toLowerCase();
-      if (type === 'rehearsal' || s === 'cancelled') return false;
-      const raw = e.event_date || e.date;
-      if (!raw) return false;
-      const d = parseLocalDate(raw);
-      return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear();
-    }).length;
-  })();
 
   const QUICK_LABELS: Record<string, string> = {
     'Setlist & Repertoire': t('Repertoire'),
@@ -658,6 +698,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
     Inventory: t('Gear list'),
     'Task Templates': t('To-do lists'),
     'Contracts & Riders': t('Contracts'),
+    'View Analytics': t('Analytics'),
   };
 
   const shortMoney = (value: number) => formatRevenue(value).replace('.0k', 'k');
@@ -671,8 +712,6 @@ export const HomeView: React.FC<HomeViewProps> = ({
   // Personal gigs (band_id null) read as "personal", same rule as EventsView.
   const upcomingKind = (event: any) =>
     !isRehearsalEvent(event) && !event.band_id ? 'personal' as const : eventKindOf(event);
-  // First band gig in Upcoming: it gets the readiness line and "Go live".
-  const nextGigIndex = upcomingGigsAndRehearsals.findIndex((e: any) => upcomingKind(e) === 'gig');
 
   const venueOf = (event: any): string =>
     (event.venue_name || event.venueName || (typeof event.location === 'string' && event.location !== 'TBD' ? event.location.split(',')[0].trim() : '') || '').trim();
@@ -736,21 +775,52 @@ export const HomeView: React.FC<HomeViewProps> = ({
     return join([venue, where && where.toLowerCase() !== venue.toLowerCase() ? where : '']);
   };
 
-  return (
-    <motion.div
-      key={`dashboard-${selectedBand.id}`}
-      variants={dashboardContainerVariants}
-      initial="hidden"
-      animate="show"
-      exit="exit"
-      className={cn(
-        "flex flex-col gap-8 relative z-10 text-foreground",
-        isHidden && "opacity-0 pointer-events-none"
+  // ── Part U · Home A rev 2 pieces ──
+  const nextEvent = upcomingGigsAndRehearsals[0] as any | undefined;
+  const nextId: string | undefined = nextEvent ? String(nextEvent.eventId || nextEvent.id) : undefined;
+  const nextDate: string | undefined = nextEvent ? String(nextEvent.event_date || nextEvent.date || '').slice(0, 10) || undefined : undefined;
+  const nextUpSection = (
+    <div className="flex flex-col gap-3">
+      <HomeLabel link={{ label: t('Calendar'), onClick: () => onViewChange?.('Events') }}>{t('Next up')}</HomeLabel>
+      {nextEvent && nextId ? (
+        <NextUpCard
+          event={{ ...nextEvent, eventId: nextId, date: nextDate, event_type: isRehearsalEvent(nextEvent) ? 'rehearsal' : nextEvent.event_type || nextEvent.eventType }}
+          isAdmin={!!isAdmin && upcomingKind(nextEvent) !== 'personal'}
+          isToday={nextDate === todayIso}
+          lineup={eventMembersMap ? eventMembersMap[String(nextEvent.occurrence_of || nextId)] ?? [] : undefined}
+          myFee={upcomingKind(nextEvent) === 'personal' ? personalFeeFor(nextEvent) : myFeeFor(nextEvent)}
+          onOpen={() => (onSelectEvent ? onSelectEvent(nextId, nextEvent.event_date || nextEvent.date || undefined) : onViewChange?.('Events'))}
+          onLive={onGoLive ? () => onGoLive(String(nextEvent.occurrence_of || nextId)) : undefined}
+        />
+      ) : (
+        <NextUpEmpty isAdmin={!!isAdmin && !isSolo} onNewGig={onCreateGig} onDateOnHold={onCreateQuote} />
       )}
-      {...coveredProps}
-    >
-      {/* ═══ METRICS (2×2 dot meters) ═══ */}
-      <motion.div variants={dashboardItemVariants} className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-x-8 gap-y-8">
+    </div>
+  );
+  const comingUp: ComingUpItem[] = upcomingGigsAndRehearsals.slice(1).map((event: any, index: number) => {
+    const eventId: string | undefined = event.eventId || event.id;
+    const rawDate = event.event_date || event.date;
+    return {
+      key: String(event.id || event.eventId || index),
+      kind: upcomingKind(event),
+      title: event.title || t('Untitled Event'),
+      meta: upcomingMeta(event),
+      value: upcomingValue(event),
+      date: rawDate ? String(rawDate).slice(0, 10) : undefined,
+      onOpen: () => (onSelectEvent && eventId ? onSelectEvent(eventId, rawDate || undefined) : onViewChange?.('Events')),
+    };
+  });
+  const getStartedSteps =
+    maybeNewBand && songCount !== null && (songCount === 0 || bandMembers <= 1)
+      ? [
+          { key: 'songs' as const, done: songCount > 0, onGo: () => onQuickAction?.('Setlist & Repertoire') },
+          { key: 'band' as const, done: bandMembers > 1, onGo: () => onQuickAction?.('Band Members') },
+          { key: 'date' as const, done: false, onGo: () => onCreateGig?.() },
+        ]
+      : null;
+
+  const metricsGrid = (
+    <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-x-8 gap-y-8">
         <Metric
           label={t('CONFIRMED GIGS')}
           value={dashboardLoading ? '-' : confirmedCount}
@@ -792,208 +862,62 @@ export const HomeView: React.FC<HomeViewProps> = ({
             />
           </>
         )}
-      </motion.div>
+      </div>
+  );
 
+  return (
+    <motion.div
+      key={`dashboard-${selectedBand.id}`}
+      variants={dashboardContainerVariants}
+      initial="hidden"
+      animate="show"
+      exit="exit"
+      className={cn(
+        "flex flex-col gap-8 relative z-10 text-foreground",
+        isHidden && "opacity-0 pointer-events-none"
+      )}
+      {...coveredProps}
+    >
       {/* Paid plans: the launch notice for admins, while the plans are off (§5.3). */}
       {isAdmin && !isSolo && contextBand?.id && (
-        <motion.div variants={dashboardItemVariants}>
+        // empty:hidden: with no notice to show, no extra gap above Your turn.
+        <motion.div variants={dashboardItemVariants} className="empty:hidden">
           <LaunchNoticeCard bandId={contextBand.id} onOpenPlan={onOpenPlan} />
           <PlanEndingCard bandId={contextBand.id} onOpenPlan={onOpenPlan} />
         </motion.div>
       )}
 
-      {/* ═══ DATES ON HOLD (178): a possible gig, day · time · place only ═══ */}
-      {dateHolds && dateHolds.length > 0 && (
-        <motion.div variants={dashboardItemVariants} className="flex flex-col gap-3" data-testid="date-holds">
-          <SectionHeader title={t('Possible gigs')} />
-          <DateHoldList holds={dateHolds} activeBandId={contextBand?.id} onShowToast={onShowToast} onChanged={() => window.dispatchEvent(new CustomEvent(DATE_HOLDS_CHANGED))} />
-        </motion.div>
-      )}
-
-      {/* ═══ ACTION CENTER (payouts due, rehearsal polls & proposals) ═══ */}
-      {(activePolls.length > 0 || payoutGigs.length > 0) && (
-        <motion.div variants={dashboardItemVariants} className="flex flex-col gap-8">
-          <h2 className="bw-display-lg max-w-[300px]">{t('Action center')}</h2>
-          {payoutGigs.length > 0 && (
+      {/* ═══ PART U · HOME A REV 2 ═══
+          Your turn → Next up → Coming up → (drafts) → dot cards → Quick actions.
+          Wide (iPad, Duo open): two columns, Your turn + Coming up | Next up + dot cards. */}
+      <motion.div variants={dashboardItemVariants} ref={columnsRef} className="flex gap-8 items-start" data-home-columns={twoCol ? 2 : 1}>
+        <div className="flex-1 flex flex-col gap-8 min-w-0">
+          {getStartedSteps && <GetStarted steps={getStartedSteps} />}
+          <YourTurnList items={turnItems} isAdmin={!!isAdmin} handlers={turnHandlers} limit={twoCol ? undefined : TURN_PHONE_LIMIT} />
+          {practiseAll.length > 0 && contextBand?.id && (
+            // Q4: every song to practise, the hidden ones too (Show on Home there).
+            <button
+              type="button"
+              onClick={() => openToPractise('home', contextBand.id)}
+              aria-label={`${t('See all')}: ${t('To practise')}`}
+              className="self-start -mt-6 min-h-11 px-1 bw-label-sm text-muted-foreground underline-offset-4 hover:underline"
+              data-testid="to-practise-see-all"
+            >
+              {t('To practise')} · {t('See all')}
+            </button>
+          )}
+          {!twoCol && nextUpSection}
+          {comingUp.length > 0 && (
             <div className="flex flex-col gap-3">
-              <span className="bw-label-md text-muted-foreground">
-                {isAdmin ? t('Payouts ({count})', { count: payoutGigs.length }) : t('Your payouts ({count})', { count: payoutGigs.length })}
-              </span>
-              <PayoutsDueCard
-                gigs={payoutGigs}
-                isAdmin={!!isAdmin}
-                people={payoutPeople}
-                onReview={onReviewPayouts ?? onSelectEvent}
-              />
+              <HomeLabel>{t('Coming up')}</HomeLabel>
+              <ComingUpList items={comingUp} />
             </div>
           )}
-          {isAdmin && activePolls.length > 0 && (
-            <span className="bw-label-md text-muted-foreground">
-              {t('Rehearsal scheduling ({count})', { count: activePolls.length })}
-            </span>
-          )}
-          {activePolls.length > 0 && (
-          <div className="flex flex-col gap-3">
-            {activePolls.map((poll: RehearsalPoll) => (
-              <RehearsalPollCard
-                key={poll.id}
-                poll={poll}
-                currentUserId={currentUserId || ''}
-                isAdmin={!!isAdmin}
-                onConvertProposal={onConvertProposal}
-                onPollUpdated={onPollUpdated}
-                onShowToast={onShowToast}
-              />
-            ))}
-          </div>
-          )}
-        </motion.div>
-      )}
-
-      {/* ═══ TO PRACTISE (A3): songs with open rehearsal notes for me ═══ */}
-      {practiseGroups.length > 0 && contextBand?.id && (
-        <motion.div variants={dashboardItemVariants} className="flex flex-col gap-3">
-          <SectionHeader title={t('To practise')} onSeeAll={() => openToPractise('home', contextBand.id)} />
-          <ToPractiseCard
-            groups={practiseGroups}
-            onOpenSong={(songId) => void openSongPage(songId, contextBand.id)}
-            onHide={(g) => bandNotes.hide(g.notes.map((n) => n.id), true)}
-          />
-        </motion.div>
-      )}
-
-      {/* ═══ NEXT SOUNDCHECK + MY SETLIST (member) ═══ */}
-      {!isAdmin && !isSolo && (
-        <motion.div variants={dashboardItemVariants} className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-3">
-          {(() => {
-            const raw = nextMemberGig?.soundcheck_time || nextMemberGig?.load_in_time || '';
-            const m = String(raw).match(/^(\d{1,2}):(\d{2})/);
-            let value = '--';
-            let suffix = '';
-            if (m) {
-              let h = parseInt(m[1], 10);
-              if (getLocale() !== 'en') {
-                // 24-hour clock, no suffix ("17:30")
-                value = `${String(h).padStart(2, '0')}:${m[2]}`;
-              } else {
-                suffix = h >= 12 ? 'PM' : 'AM';
-                h = h % 12 || 12;
-                value = `${h}:${m[2]}`;
-              }
-            }
-            const mapQuery = [nextMemberGig?.venue_address, nextMemberGig?.venue_name, nextMemberGig?.venue_city]
-              .filter(Boolean)
-              .join(', ');
-            const openLoadIn = () => {
-              if (mapQuery) {
-                openMaps(mapQuery);
-              } else if (nextMemberGig && onSelectEvent) {
-                onSelectEvent(nextMemberGig.eventId || nextMemberGig.id, nextMemberGig.event_date || nextMemberGig.date || undefined);
-              } else {
-                onViewChange?.('Events');
-              }
-            };
-            return (
-              <div className="rounded-[24px] p-4 flex flex-col gap-2 min-w-0 bg-accent text-accent-foreground">
-                <span className="bw-label-md line-clamp-2 [overflow-wrap:anywhere]">{t('Next Soundcheck')}</span>
-                <span className="flex items-end gap-1.5">
-                  <DotText text={value} size={24} label={`${value}${suffix ? ` ${suffix}` : ''}`} />
-                  {suffix && <span className="bw-body-lg leading-none">{suffix}</span>}
-                </span>
-                <span className="bw-label-sm truncate">
-                  {nextMemberGig?.start_time
-                    ? t('Doors {time}', { time: formatEventTime(nextMemberGig.start_time) })
-                    : (confirmedCount > 0 ? t('Check event details') : t('No upcoming gigs'))}
-                </span>
-                <PillButton
-                  size="sm"
-                  variant="dark"
-                  fullWidth={false}
-                  className={cn('self-start mt-auto', CARD_PILL)}
-                  icon={<MapPin className="w-4 h-4 shrink-0" />}
-                  onClick={openLoadIn}
-                  disabled={!nextMemberGig}
-                >
-                  {t('Load-in map')}
-                </PillButton>
-              </div>
-            );
-          })()}
-          {(() => {
-            const songCount: number | undefined =
-              nextMemberGig?.setlist_song_count ?? nextMemberGig?.song_count ?? (Array.isArray(nextMemberGig?.setlist) ? nextMemberGig.setlist.length : undefined);
-            return (
-              <div className="rounded-[24px] p-4 flex flex-col gap-2 min-w-0 bg-card text-card-foreground">
-                <span className="bw-label-md line-clamp-2 [overflow-wrap:anywhere]">{t('My setlist')}</span>
-                <DotText text={songCount != null ? String(songCount) : '--'} size={24} label={songCount != null ? t('{count} songs', { count: songCount }) : t('No song count')} />
-                <span className="bw-label-sm text-muted-foreground truncate">
-                  {songCount != null ? t('Next gig songs') : nextMemberGig?.setlist_id ? t('Setlist linked') : t('No setlist yet')}
-                </span>
-                <PillButton
-                  size="sm"
-                  variant="outline"
-                  fullWidth={false}
-                  className={cn('self-start mt-auto', CARD_PILL)}
-                  onClick={() => onQuickAction?.('Setlist & Repertoire')}
-                >
-                  {t('View Setlist')}
-                </PillButton>
-              </div>
-            );
-          })()}
-        </motion.div>
-      )}
-
-      {/* ═══ UPCOMING ═══ */}
-      <motion.div variants={dashboardItemVariants} className="flex flex-col gap-8">
-        <SectionHeader title={t('Upcoming')} seeAllLabel={t('See all')} onSeeAll={() => onViewChange?.('Events')} />
-        {upcomingGigsAndRehearsals.length === 0 ? (
-          <Card className="gap-1">
-            <span className="bw-h3">{t('No upcoming gigs or rehearsals scheduled')}</span>
-            <span className="bw-body-sm text-muted-foreground">
-              {isAdmin ? t('Tap + to schedule a gig or rehearsal') : t('Upcoming gigs and rehearsals will appear here once confirmed')}
-            </span>
-          </Card>
-        ) : (
-          <div className="flex flex-col gap-4">
-            {upcomingGigsAndRehearsals.map((event: any, index: number) => {
-              const kind = upcomingKind(event);
-              const rawDate = event.event_date || event.date;
-              const d = rawDate ? parseLocalDate(rawDate) : null;
-              const valid = d && !isNaN(d.getTime());
-              const eventId: string | undefined = event.eventId || event.id;
-              const open = () => {
-                if (onSelectEvent && eventId) onSelectEvent(eventId, rawDate || undefined);
-                else onViewChange?.('Events');
-              };
-              const row = (
-                <UpcomingRow
-                  key={event.id || event.eventId || index}
-                  kind={kind}
-                  typeLabel={kind === 'rehearsal' ? t('Rehearsal') : kind === 'quote' ? t('Quote') : kind === 'personal' ? t('Personal') : t('Gig')}
-                  title={event.title || t('Untitled Event')}
-                  meta={upcomingMeta(event)}
-                  day={valid ? d!.getDate() : '–'}
-                  month={valid ? dateName(d!, { month: 'short' }) : t('TBD')}
-                  value={upcomingValue(event)}
-                  onClick={open}
-                />
-              );
-              // The next band gig shows its readiness and "Go live" (Figma "Phone · Next").
-              if (index !== nextGigIndex || !eventId) return row;
-              return (
-                <div key={event.id || event.eventId || index} className="flex flex-col gap-3">
-                  {row}
-                  <NextGigReadiness
-                    gig={{ ...event, eventId }}
-                    lineup={eventMembersMap ? eventMembersMap[eventId] ?? [] : undefined}
-                    isAdmin={!!isAdmin}
-                    onOpen={open}
-                    onGoLive={onGoLive ? () => onGoLive(eventId) : undefined}
-                  />
-                </div>
-              );
-            })}
+        </div>
+        {twoCol && (
+          <div className="flex-1 flex flex-col gap-8 min-w-0">
+            {nextUpSection}
+            {metricsGrid}
           </div>
         )}
       </motion.div>
@@ -1020,7 +944,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
         };
         return (
           <motion.div variants={dashboardItemVariants} className="@container flex flex-col gap-4" aria-label={t('Drafts')}>
-            <SectionHeader title={t('Drafts')} />
+            <HomeLabel>{t('Drafts')}</HomeLabel>
             <p className="bw-body-sm text-muted-foreground -mt-1 flex items-start gap-2">
               <EyeOff className="w-4 h-4 shrink-0 mt-0.5" aria-hidden />
               <span>{t('Only you can see these. Members get nothing until you create them. Dated drafts are on the calendar too.')}</span>
@@ -1058,6 +982,9 @@ export const HomeView: React.FC<HomeViewProps> = ({
         );
       })()}
 
+      {/* Dot cards (one column: after the lists; two columns: on the right). */}
+      {!twoCol && <motion.div variants={dashboardItemVariants}>{metricsGrid}</motion.div>}
+
       {/* ═══ QUICK ACTIONS ═══ */}
       {filteredQuickActions.length > 0 && (
         <motion.div variants={dashboardItemVariants} className="flex flex-col gap-8">
@@ -1079,30 +1006,6 @@ export const HomeView: React.FC<HomeViewProps> = ({
                 onClick={() => onQuickAction?.(action.label)}
               />
             ))}
-          </div>
-        </motion.div>
-      )}
-
-      {/* ═══ GROWTH + SHORTCUTS (admin) ═══ */}
-      {isAdmin && (
-        <motion.div variants={dashboardItemVariants} className="flex flex-col gap-8">
-          <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-x-8">
-            <Metric label={t('Gigs this month')} value={gigsThisMonth} fill={countFill(gigsThisMonth)} />
-            <Metric
-              label={t('Revenue vs last month')}
-              value={revenueChangeText === '--' ? '0%' : revenueChangeText}
-              fill={revenueChange ? Math.min(1, Math.abs(revenueChange) / 100) : 0}
-            />
-          </div>
-
-          <div className="flex gap-3">
-            <PillButton size="md" className={cn('flex-1 min-w-0 min-h-11 text-center', WRAP_PILL)} onClick={() => onQuickAction?.('View Calendar')}>
-              {t('View calendar')}
-              <ArrowUpRight className="w-4 h-4 shrink-0" />
-            </PillButton>
-            <PillButton size="md" variant="dark" className={cn('flex-1 min-w-0 min-h-11 text-center', WRAP_PILL)} onClick={() => onQuickAction?.('View Analytics')}>
-              {t('View Analytics')}
-            </PillButton>
           </div>
         </motion.div>
       )}

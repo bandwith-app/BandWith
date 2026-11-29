@@ -61,8 +61,8 @@ for (const role of ['admin', 'member'] as const) {
 }
 
 test.describe('Home actions (admin)', () => {
-  test('See all opens the calendar agenda; Upcoming cards open their event', async ({ app }) => {
-    await app.page.getByRole('button', { name: /^See all: Upcoming/i }).first().click();
+  test('Calendar (Next up) opens the calendar agenda; Coming up rows open their event', async ({ app }) => {
+    await app.page.getByRole('button', { name: `${app.t('Calendar')}: ${app.t('Next up')}` }).first().click();
     await app.settle();
     await expect(agendaCard(app, SEED.rehearsalTomorrow)).toBeVisible();
     await app.tab('Home');
@@ -81,8 +81,8 @@ test.describe('Home actions (admin)', () => {
     await expect(app.page.getByRole('button', { name: new RegExp(`Quote · Draft ${SEED.quoteDraft}`, 'i') }).first()).toBeVisible();
   });
 
-  test('Review payouts opens the payouts of the past gig', async ({ app }) => {
-    await app.button('REVIEW PAYOUTS').first().click();
+  test('Pay (Your turn) opens the payouts of the past gig', async ({ app }) => {
+    await app.page.getByRole('button', { name: `${app.t('Pay')}: ${app.t('Payouts due')}` }).first().click();
     await expect(app.page.getByText(/Summer Fest Opening/i).first()).toBeVisible();
     await app.check('payouts');
     await systemBack(app);
@@ -125,7 +125,7 @@ test.describe('Calendar', () => {
   test('search finds an event by venue', async ({ app }) => {
     await app.page.getByRole('button', { name: app.t('Search events') }).first().click();
     const field = app.page.getByPlaceholder(app.t('Search title, venue, city, client…'));
-    await field.fill('Blue Note');
+    await field.fill('Blue Lantern');
     await expect(agendaCard(app, SEED.tentativeGig)).toBeVisible();
     await expect(app.page.getByRole('button', { name: new RegExp(SEED.gigToday, 'i') })).toHaveCount(0);
     await app.check('calendar search');

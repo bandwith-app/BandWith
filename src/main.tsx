@@ -10,11 +10,13 @@ import { ErrorBoundary } from "./app/components/ui/ErrorBoundary";
 import { UpdateRequired } from "./app/components/layout/UpdateRequired";
 import { UnsentChangesSignOut } from './app/components/layout/UnsentChangesSignOut';
 import { enableEdgeToEdge } from "./lib/systemBars";
+import { resyncBackdropAfterSplash } from "./lib/androidBackdrop";
 import { installDuoLayout } from "./lib/deviceRegions";
 import { installKeyboardInsets } from "./lib/keyboardInsets";
 import { initAppAnalytics } from "./lib/appAnalytics";
 import { installCrashReports } from "./lib/crashReports";
 import { localeReady } from "./lib/i18n";
+import { captureSignupSource } from "./lib/signupSource";
 
 // Detect native platform and set safe margin attributes
 if (Capacitor.isNativePlatform()) {
@@ -24,9 +26,14 @@ if (Capacitor.isNativePlatform()) {
     document.documentElement.setAttribute("data-platform", "android");
   }
   void enableEdgeToEdge();
+  // Android, older WebView: the strip above the page follows it once the launch splash is gone (P10).
+  resyncBackdropAfterSplash();
   // Usage analytics stay off until the user says yes (src/lib/appAnalytics.ts).
   void initAppAnalytics();
 }
+// Where a sign-up comes from (?src=, utm_source, invite/deputy links, referrer), read
+// before the app takes its flags off the address (src/lib/signupSource.ts).
+captureSignupSource();
 // Crash reports (Settings › Privacy & account, on by default): JS errors on every platform, Crashlytics natively.
 installCrashReports();
 // The keyboard's window events (Keyboard plugin, iOS and Android); idle in a browser.

@@ -17,13 +17,23 @@ const wizardStep1 = (app: App) => app.page.getByPlaceholder(app.t('e.g. New setl
 const discardSheet = (app: App) => app.page.getByRole('dialog').filter({ hasText: app.t('Discard this poll?') });
 export const publishBtn = (app: App) => app.page.getByRole('button', { name: app.t('Publish poll'), exact: true });
 
-/** A poll's card on Home, by its title. */
+/** A poll's card (on the Calendar since Part U), by its title. */
 export const pollCard = (app: App, title: string): Locator =>
   app.page
     .locator('div, section, article')
     .filter({ has: app.page.getByRole('heading', { name: title, exact: true }) })
     .filter({ has: app.page.getByRole('button', { name: new RegExp(`^${escapeRe(app.t('Details · Lock in'))}|^${escapeRe(app.t('Hide details'))}`) }) })
     .last();
+
+/**
+ * Part U: Home lists polls and proposals as "Your turn" rows; their cards
+ * (vote, lock in, decline, withdraw, delete) are on the Calendar. The Duo
+ * Laptop keeps them on the Band desk.
+ */
+export async function toPollCards(app: App) {
+  if (await app.page.getByRole('region', { name: app.t('Band desk') }).isVisible()) return;
+  await app.tab('Calendar');
+}
 
 /** Can a user tap it here (on screen, not under another layer)? */
 export const reachable = (l: Locator) => l.first().click({ trial: true, timeout: 2500 }).then(() => true, () => false);
@@ -46,6 +56,7 @@ export const lockedToast = (app: App) =>
 
 /** Opens the poll's details and locks in its top pick. */
 export async function lockInTopPick(app: App, title: string) {
+  await toPollCards(app);
   const details = pollCard(app, title).getByRole('button', { name: app.t('Details · Lock in') });
   if (!(await reachable(details))) {
     // Duo Laptop: Home's lower pane lists the poll under Action items; it
@@ -77,9 +88,10 @@ async function lockedEvent(app: App, title: string) {
 export const pollSteps = stepsFor(poll, {
   states: {
     home: async ({ app }) => {
-      // Home's poll card, or on the Duo Laptop the Band desk's action item
-      // (the Home under the desk is out of reach there).
-      await expect(app.page.getByRole('heading', { name: SEED.poll }).or(actionItem(app, SEED.poll)).first()).toBeVisible();
+      // Home's "Your turn" row (Part U), or on the Duo Laptop the Band desk's
+      // action item (the Home under the desk is out of reach there).
+      const row = app.page.getByRole('button', { name: `${app.t('Vote')}: ${app.t('Pick a rehearsal date')}` });
+      await expect(row.or(actionItem(app, SEED.poll)).filter({ visible: true }).first()).toBeVisible();
     },
     builderEmpty: async ({ app }) => {
       // A default title is not something the user typed (RehearsalPollModal baseline).
@@ -109,6 +121,7 @@ export const pollSteps = stepsFor(poll, {
     },
     published: async ({ app }) => {
       await expect(app.page.getByText(app.t('Rehearsal availability poll published to band!'))).toBeVisible();
+      await toPollCards(app);
       await expect(app.page.getByRole('heading', { name: TITLE }).first()).toBeVisible();
       await expect(pollCard(app, TITLE)).toContainText(app.t('{answered} of {total} answered', { answered: 0, total: 5 }));
       const p = await dbPoll(app, TITLE);
@@ -156,6 +169,7 @@ export const pollSteps = stepsFor(poll, {
       // Duo Laptop: the Band desk's action item says so (Home is under it).
       const item = actionItem(app, SEED.poll);
       const onDesk = await app.page.getByRole('region', { name: app.t('Band desk') }).isVisible();
+      if (!onDesk) await toPollCards(app);
       await expect(onDesk ? item : pollCard(app, SEED.poll)).toContainText(app.t('Not invited'));
       if (onDesk) await expect(item.getByLabel(app.t('Needs attention'))).toHaveCount(0);
       await app.check('poll the admin is not invited to');
@@ -198,6 +212,7 @@ export const pollSteps = stepsFor(poll, {
     },
     MEMBER_VOTES_FAST: async ({ app }) => {
       await app.setRole('member');
+      await toPollCards(app);
       await expect(pad(app, 'MON 23')).toBeVisible();
       for (const day of ['MON 23', 'TUE 24', 'MON 23', 'TUE 24', 'MON 23']) await pad(app, day).click();
     },
@@ -216,6 +231,7 @@ export const pollSteps = stepsFor(poll, {
       await app.settle();
     },
     DELETE_POLL: async ({ app }) => {
+      await toPollCards(app);
       const card = pollCard(app, TITLE);
       await card.getByRole('button', { name: app.t('Details · Lock in') }).click();
       await app.page.getByRole('button', { name: app.t('Delete poll'), exact: true }).first().click();

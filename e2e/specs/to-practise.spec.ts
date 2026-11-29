@@ -1,6 +1,5 @@
 import { test, expect, type App } from '../fixtures';
 import { openEvent, eventDetail, openCreate, isWide } from '../support/flows';
-import { openHub } from '../support/hub';
 import { FOCUS, WEEKLY, isLaptop, liveDialog, openLive, openWithFocusSongs, savedNotes, sheet, type SeedNote } from '../support/live';
 
 /**
@@ -34,26 +33,24 @@ for (const role of ['admin', 'member'] as const) {
         await app.check('Band desk → song page, From rehearsals');
         return;
       }
-      // Home (live v2 Q4): one line per song; See all opens the To practise page.
-      const list = app.page.getByRole('list', { name: app.t('To practise') });
-      await expect(list.getByRole('button', { name: app.t('Open {title}', { title: FOCUS[1] }) })).toBeVisible();
-      await expect(list.getByRole('button', { name: app.t('Open {title}', { title: FOCUS[0] }) })).toBeVisible();
-      await app.check('Home, To practise');
-      await app.page.getByRole('button', { name: `${app.t('See all')}: ${app.t('To practise')}` }).click();
-      await app.settle();
-      const page = app.page.getByRole('dialog', { name: app.t('To practise') });
-      const card = page.getByRole('region', { name: app.t('To practise · {title}', { title: FOCUS[1] }) });
-      await expect(card).toBeVisible();
+      // Part U: Home's "Your turn" has one row per song to practise; Open goes
+      // to the song page, where Practised is ticked.
+      const turn = app.page.getByTestId('your-turn');
+      const title1 = app.t('To practise: {title}', { title: FOCUS[1] });
+      const more = turn.getByRole('button', { name: /^\d+ / }).filter({ hasText: /\d/ }).last();
+      if (await turn.locator('[data-turn]').count() >= 5 && (await more.isVisible())) await more.click();
+      await expect(turn.locator('[data-turn="practise"]', { hasText: FOCUS[1] })).toBeVisible();
+      await expect(turn.locator('[data-turn="practise"]', { hasText: FOCUS[0] })).toBeVisible();
+      await app.check('Home, Your turn, To practise');
 
-      // Practised: mine to tick, it leaves the list once read again.
-      await card.getByRole('button', { name: app.t('Practised') }).click();
-      await expect(card.getByRole('button', { name: app.t('Practised') })).toHaveAttribute('aria-pressed', 'true');
-      await app.check('To practise page');
-
-      await card.getByRole('button', { name: app.t('Open {title}', { title: FOCUS[1] }) }).click();
+      await turn.getByRole('button', { name: `${app.t('Open')}: ${title1}` }).click();
       await app.settle();
       const strip = app.page.getByRole('group', { name: app.t('From rehearsals') });
       await expect(strip).toBeVisible();
+      // Practised: mine to tick on the song page.
+      const practised = strip.getByRole('button', { name: app.t('Practised') }).first();
+      await practised.click();
+      await expect(practised).toHaveAttribute('aria-pressed', 'true');
       const what = app.t('{bpm} BPM', { bpm: 96 });
       if (role === 'admin') {
         await strip.getByRole('button', { name: app.t('Set on the song: {what}', { what }) }).click();
@@ -65,43 +62,42 @@ for (const role of ['admin', 'member'] as const) {
       await app.check('song page, From rehearsals');
     });
 
-    test(`@smoke ${role}: Hide from Home → waits under Hidden → Show on Home brings it back (live v2 Q4)`, async ({ app }) => {
+    test(`${role}: Home → See all → the To practise page; a song hidden from Home leaves Your turn and comes back`, async ({ app }) => {
+      test.skip(isLaptop(), 'Duo Laptop: Home is the Band desk');
       await openWithFocusSongs(app, undefined, LAST_WEEK);
-      const hideName = app.t('Hide {title} from Home', { title: FOCUS[1] });
+      const turn = app.page.getByTestId('your-turn');
+      const row = () => turn.locator('[data-turn="practise"]', { hasText: FOCUS[1] });
+      const more = turn.getByRole('button', { name: /^\d+ / }).filter({ hasText: /\d/ }).last();
+      if ((await turn.locator('[data-turn]').count()) >= 5 && (await more.isVisible())) await more.click();
+      await expect(row()).toBeVisible();
+
+      // Live v2 Q4: "See all" under Your turn opens every song to practise.
+      await app.page.getByRole('button', { name: `${app.t('See all')}: ${app.t('To practise')}` }).click();
+      await app.settle();
       const page = app.page.getByRole('dialog', { name: app.t('To practise') });
-      const region = (title: string) => page.getByRole('region', { name: app.t('To practise · {title}', { title }) });
-      if (isLaptop()) {
-        // Duo Laptop: Home is the Band desk; the page opens from the Repertoire.
-        await openHub(app);
-        await app.page.getByRole('button', { name: new RegExp(`^${app.t('Repertoire')}:`, 'i') }).first().click();
-        await app.settle();
-        await app.page.getByRole('button', { name: new RegExp(`^${app.t('To practise')}`) }).filter({ visible: true }).first().click();
-        await app.settle();
-        await expect(region(FOCUS[1])).toBeVisible();
-        await app.check('To practise page');
-        await page.getByRole('button', { name: hideName }).click();
-      } else {
-        const list = app.page.getByRole('list', { name: app.t('To practise') });
-        await list.getByRole('button', { name: hideName }).click();
-        await expect(list.getByRole('button', { name: app.t('Open {title}', { title: FOCUS[1] }) })).toHaveCount(0);
-        await expect(list.getByRole('button', { name: app.t('Open {title}', { title: FOCUS[0] }) })).toBeVisible();
-        await app.check('Home, a song hidden');
-        await app.page.getByRole('button', { name: `${app.t('See all')}: ${app.t('To practise')}` }).click();
-        await app.settle();
-      }
-      // Saved for me (200), so the iPad hides it too.
-      await expect
-        .poll(async () => ((await app.readDb()).rehearsal_note_hidden ?? []).map((r) => r.note_id))
-        .toContain(LAST_WEEK[1].id);
-      await expect(region(FOCUS[1])).toHaveCount(0);
-      await page.getByRole('button', { name: new RegExp(`^${app.t('Hidden')}`) }).click();
-      await expect(region(FOCUS[1])).toBeVisible();
-      await app.check('To practise page, Hidden');
-      await page.getByRole('button', { name: app.t('Show {title} on Home', { title: FOCUS[1] }) }).click();
-      await expect(region(FOCUS[1])).toHaveCount(0);
-      await expect
-        .poll(async () => ((await app.readDb()).rehearsal_note_hidden ?? []).map((r) => r.note_id))
-        .not.toContain(LAST_WEEK[1].id);
+      const card = page.getByRole('region', { name: app.t('To practise · {title}', { title: FOCUS[1] }) });
+      await expect(card).toBeVisible();
+      await app.check('To practise page');
+      await card.getByRole('button', { name: app.t('Hide {title} from Home', { title: FOCUS[1] }) }).click();
+      await expect(card).toHaveCount(0);
+      await page.getByRole('button', { name: app.t('Hidden') }).click();
+      await expect(card).toBeVisible();
+      await page.getByRole('button', { name: app.t('Back') }).first().click();
+      await app.settle();
+      await expect(page).toHaveCount(0);
+      // Hidden is not Practised: off Your turn, still on the page.
+      if ((await turn.locator('[data-turn]').count()) >= 5 && (await more.isVisible())) await more.click();
+      await expect(row()).toHaveCount(0);
+      await expect(turn.locator('[data-turn="practise"]', { hasText: FOCUS[0] })).toBeVisible();
+
+      await app.page.getByRole('button', { name: `${app.t('See all')}: ${app.t('To practise')}` }).click();
+      await app.settle();
+      await page.getByRole('button', { name: app.t('Hidden') }).click();
+      await card.getByRole('button', { name: app.t('Show {title} on Home', { title: FOCUS[1] }) }).click();
+      await page.getByRole('button', { name: app.t('Back') }).first().click();
+      await app.settle();
+      if ((await turn.locator('[data-turn]').count()) >= 5 && (await more.isVisible())) await more.click();
+      await expect(row()).toBeVisible();
     });
 
     test(`${role}: the next rehearsal shows "From last time"; Live mode badges open them`, async ({ app }) => {

@@ -1759,11 +1759,13 @@ export default function AuthenticatedApp() {
     setShowTaskTemplates(false);
     setShowPricingModal(false);
   }, [isSolo]);
-  // With no band Chat is never the tab in view (an old chat notification
-  // could still ask for it): the calendar is, under its own name and header.
+  // With no band, Chat is a tab only while the account has a chat to read
+  // (owner, 11-29; plan live-v2 A5). Otherwise it is never the tab in view
+  // (an old chat notification could still ask for it): the calendar is.
+  const chatTabShown = !isSolo || (realChats?.length ?? 0) > 0;
   useEffect(() => {
-    if (isSolo && activeTab === 'Chat') setActiveTab('Events');
-  }, [isSolo, activeTab]);
+    if (!chatTabShown && !chatsLoading && activeTab === 'Chat') setActiveTab('Events');
+  }, [chatTabShown, chatsLoading, activeTab]);
   const [sharingQuote, setSharingQuote] = useState<Partial<Quote> | null>(null);
   // "Send quote" in the iPad composer: the share sheet emails the client's link by itself.
   const [sharingAutoSend, setSharingAutoSend] = useState(false);
@@ -4550,7 +4552,7 @@ export default function AuthenticatedApp() {
             onOpenEventDraft={openEventDraft}
             />
           )}
-          {activeTab === "Chat" && !isSolo && (
+          {activeTab === "Chat" && chatTabShown && (
             <ChatView key="chat" chatFilter={chatFilter} setChatFilter={setChatFilter} chatSearch={chatSearch} setChatSearch={setChatSearch} filteredChats={filteredChats} unreadCounts={chatUnreadCounts} onChatClick={(c) => { c.unread = 0; setSelectedChat(c); }} onStartChat={() => setShowNewChat(true)} selectedChatUuid={wideLayout && twoPane ? selectedChat?.uuid : null} loading={chatsLoading && !realChats?.length} loadFailed={!!chatsError && !realChats?.length} onDeleteChat={async (c) => { if (!c.uuid) return; const { error } = await deleteChatService(c.uuid); if (error) setSaveToast({ message: t('Could not delete the chat. Try again.'), type: 'error' }); else refetchChats?.(); }} />
           )}
           {activeTab === "Events" && (
@@ -4585,7 +4587,7 @@ export default function AuthenticatedApp() {
             />
           )}
           {/* PLG: Solo mode fallback for Chat tab */}
-          {activeTab === "Chat" && isSolo && (
+          {activeTab === "Chat" && !chatTabShown && (
             <EventsView key="events-solo" loading={eventsLoading} eventFilter={eventFilter} setEventFilter={setEventFilter} eventSearch={eventSearch} setEventSearch={setEventSearch} eventView={eventView} groupedEvents={groupedEvents} allEvents={visuallyFilteredEvents} rawEvents={searchableEvents} onEventClick={handleEventCardClick} selectedEventId={wideLayout && twoPane ? selectedEvent?.eventId ?? null : null} eventOpen={calendarCovered} onCreateEvent={(type?: string, date?: string) => { setEditingPersonalGig(date ? { id: '', title: '', eventDate: date } : null); setShowPersonalGigModal(true); }} onOpenPastEvents={() => setShowPastEvents(true)} isAdmin={false} onDayPickerOpen={setIsDayPickerOpen} userFeeMap={userFeeMap} bands={formattedBands} bandFilterOptions={bandPillOptions} selectedBandPill={selectedBandPill} onBandPillClick={setSelectedBandPill} />
           )}
         </AnimatePresence>
@@ -4739,6 +4741,7 @@ export default function AuthenticatedApp() {
         }
         isAdmin={isAdmin}
         isSolo={isSolo}
+        hasChats={(realChats?.length ?? 0) > 0}
         onBandRequired={askForBand}
       />
 
@@ -4752,6 +4755,7 @@ export default function AuthenticatedApp() {
               onClose={() => { setShowSettings(false); setSettingsInitialSection("main"); }}
               initialSection={settingsInitialSection}
               isAdmin={isAdmin}
+              isSolo={isSolo}
             />
           )}
           {showAnalytics && (

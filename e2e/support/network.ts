@@ -22,8 +22,8 @@ const json = (route: Route, body: unknown) =>
   });
 
 export const FAKE_VENUES = (q: string) => [
-  { name: `${q} Studios`, street: 'Via Ventura', housenumber: '4', city: 'Milano', country: 'Italy', lon: 9.24, lat: 45.48 },
-  { name: `${q} Hall`, street: 'Via Tortona', housenumber: '27', city: 'Milano', country: 'Italy', lon: 9.16, lat: 45.45 },
+  { name: `${q} Studios`, street: 'Ingraham St', housenumber: '48', city: 'Brooklyn', country: 'United States', lon: -73.9339, lat: 40.7068 },
+  { name: `${q} Hall`, street: 'Water St', housenumber: '212', city: 'Brooklyn', country: 'United States', lon: -73.9855, lat: 40.7033 },
 ];
 
 /** Hosts stubNetwork answers with canned data. */
@@ -56,7 +56,7 @@ export async function stubNetwork(context: BrowserContext) {
       }
       if (url.hostname === 'geocoding-api.open-meteo.com') {
         return json(route, {
-          results: [{ name: 'Milano', latitude: 45.46, longitude: 9.19, country: 'Italy', country_code: 'IT', admin1: 'Lombardy' }],
+          results: [{ name: 'Brooklyn', latitude: 40.6782, longitude: -73.9442, country: 'United States', country_code: 'US', admin1: 'New York' }],
         });
       }
       if (url.hostname === 'api.open-meteo.com') {
