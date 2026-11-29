@@ -450,6 +450,9 @@ export const StageMode: React.FC<StageModeProps> = ({
   // Remembered per device; system Back or the button leaves it.
   const { twoPane } = useRailLayout();
   const [full, setFull] = useStageBarHidden();
+  // The full-screen layout: the person's choice, and always the live v2 screen (it owns the
+  // screen: both panes, no rail). `full` alone keeps the toggle, the system bars and Back.
+  const layoutFull = full || !!live?.v2;
   // Song only: the song clean and full screen (StageSongOnly; the Laptop
   // pose shows it on the floor wedge). Full screen while it is on.
   const [songOnlyOn, setSongOnly] = useStageSongOnly();
@@ -512,7 +515,7 @@ export const StageMode: React.FC<StageModeProps> = ({
   // Leaving Stage mode leaves Song only: it always opens with everything shown.
   useEffect(() => () => setStageSongOnly(false), []);
   // Full screen moves the list into another column: bring the current song back into view.
-  useEffect(() => setLayoutTick((n) => n + 1), [full]);
+  useEffect(() => setLayoutTick((n) => n + 1), [layoutFull]);
   const exitFull = () => {
     setFull(false);
     void exitBrowserFullScreen();
@@ -592,7 +595,7 @@ export const StageMode: React.FC<StageModeProps> = ({
   const contentRef = useRef<HTMLDivElement | null>(null);
   const [split, setSplit] = useState<{ col: number; gap: number } | null>(null);
   useLayoutEffect(() => {
-    if (!full || !twoPane) {
+    if (!layoutFull || !twoPane) {
       setSplit(null);
       return;
     }
@@ -619,11 +622,11 @@ export const StageMode: React.FC<StageModeProps> = ({
       window.removeEventListener('resize', measure);
       window.removeEventListener('bwlayout', measure);
     };
-  }, [full, twoPane]);
+  }, [layoutFull, twoPane]);
 
   // Reading a song in one pane (phone, or the Duo's Book posture beside the
   // app): a one-line header so the lyrics get the room.
-  const compactHead = (showLyrics || full) && !split;
+  const compactHead = (showLyrics || layoutFull) && !split;
   // Reading a song with room to the side (phone on its side, iPad, both Duo
   // panes): the setlist stays beside it, one tap to another song.
   // The layout's breakpoints read the window, but next to a list pane (iPad,
@@ -633,7 +636,7 @@ export const StageMode: React.FC<StageModeProps> = ({
   const stageRef = useRef<HTMLDivElement | null>(null);
   const [inNarrowPane, setInNarrowPane] = useState(false);
   useLayoutEffect(() => {
-    if (!twoPane || full) {
+    if (!twoPane || layoutFull) {
       setInNarrowPane(false);
       return;
     }
@@ -648,7 +651,7 @@ export const StageMode: React.FC<StageModeProps> = ({
       ro?.disconnect();
       window.removeEventListener('resize', measure);
     };
-  }, [twoPane, full]);
+  }, [twoPane, layoutFull]);
   const liveSize = useLiveLayout(stageRef);
   // Live v2: liveLayout() decides (the Duo as a book is always the rail; Laptop keeps the strip for now).
   const v2Layout = !v2Song ? null : split ? 'rail' : liveSize.layout === 'deck' ? 'strip' : liveSize.layout;
@@ -707,7 +710,7 @@ export const StageMode: React.FC<StageModeProps> = ({
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
       transition={{ duration: durations.normal, ease: easings.standard }}
-      className={cn('bw-stage bw-pane-detail fixed inset-0 z-[120] flex flex-col bg-black text-white select-none', full && 'bw-stage-full')}
+      className={cn('bw-stage bw-pane-detail fixed inset-0 z-[120] flex flex-col bg-black text-white select-none', layoutFull && 'bw-stage-full')}
       style={{
         paddingTop: 'calc(var(--safe-top) + 12px)',
         paddingBottom: 'calc(var(--safe-bottom) + 16px)',
@@ -725,7 +728,7 @@ export const StageMode: React.FC<StageModeProps> = ({
           compactHead ? 'gap-3' : 'gap-6',
           '[@media(max-height:520px)_and_(min-width:600px)]:grid [@media(max-height:520px)_and_(min-width:600px)]:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] [@media(max-height:520px)_and_(min-width:600px)]:grid-rows-[auto_auto_1fr] [@media(max-height:520px)_and_(min-width:600px)]:max-w-[1100px] [@media(max-height:520px)_and_(min-width:600px)]:gap-x-6 [@media(max-height:520px)_and_(min-width:600px)]:gap-y-3',
           // Full screen on two panes: the whole width, one column per pane.
-          full && twoPane && 'max-w-none [@media(max-height:520px)_and_(min-width:600px)]:max-w-none',
+          layoutFull && twoPane && 'max-w-none [@media(max-height:520px)_and_(min-width:600px)]:max-w-none',
           split && (showSide ? 'grid grid-rows-[auto_auto_minmax(0,1fr)_auto] gap-y-3' : 'grid grid-rows-[auto_auto_1fr] gap-y-3'),
           showSide &&
             !split &&
@@ -828,7 +831,7 @@ export const StageMode: React.FC<StageModeProps> = ({
             <WaitingChangesTag userId={currentUserId} stage />
           </div>
           <RailCover pane />
-          {full ? (
+          {layoutFull ? (
             // The rail is hidden: Exit full screen and Exit stay on screen
             // here, stacked in the narrow column of the short-and-wide layout.
             <span className="flex items-center gap-2 shrink-0 [@media(max-height:520px)_and_(min-width:600px)]:flex-col">

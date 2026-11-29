@@ -60,6 +60,25 @@ export function useStageBarHidden(): [boolean, (hidden: boolean) => void] {
 }
 
 /**
+ * The full-screen layout (`data-bw-stage-full` on <html>) has two owners:
+ * the person's Full screen choice and the live v2 screen, which always takes
+ * it. Each holds it; the attribute goes when the last one lets go.
+ */
+let fullLayoutHolds = 0;
+function holdStageFullLayout(): () => void {
+  const root = document.documentElement;
+  fullLayoutHolds += 1;
+  root.setAttribute(STAGE_FULL_ATTR, '');
+  let held = true;
+  return () => {
+    if (!held) return;
+    held = false;
+    fullLayoutHolds = Math.max(0, fullLayoutHolds - 1);
+    if (fullLayoutHolds === 0) root.removeAttribute(STAGE_FULL_ATTR);
+  };
+}
+
+/**
  * Marks <html> while Stage mode is full screen, and in the native apps hides
  * the system bars. A layout effect, so Stage mode can measure its new box in
  * its own layout effects declared after it.
@@ -67,13 +86,12 @@ export function useStageBarHidden(): [boolean, (hidden: boolean) => void] {
 export function useStageFullScreen(on: boolean): void {
   useLayoutEffect(() => {
     if (!on) return;
-    const root = document.documentElement;
-    root.setAttribute(STAGE_FULL_ATTR, '');
+    const release = holdStageFullLayout();
     const native = Capacitor.isNativePlatform();
     if (native) void SystemBars.hide().catch(() => {});
     syncAndroidBackdrop();
     return () => {
-      root.removeAttribute(STAGE_FULL_ATTR);
+      release();
       if (native) void SystemBars.show().catch(() => {});
       syncAndroidBackdrop();
     };
@@ -84,17 +102,23 @@ export function useStageFullScreen(on: boolean): void {
 export const LIVE_V2_ATTR = 'data-bw-live-v2';
 
 /**
- * Live v2 owns the screen, in every posture: while it is open the app's and
- * the event's chrome (the iPhone Duo rail, laid flat in Laptop pose too, and
- * the tablet nav) is not shown. Exit stays in Live's own Options sheet and
- * system Back. Unlike full screen, the system bars and a two-pane list stay.
+ * Live v2 owns the screen, in every posture: while it is open it always takes
+ * the full-screen layout (both panes on two-pane layouts, so the setlist rail
+ * and lyric columns get the room) and the app's and the event's chrome (the
+ * iPhone Duo rail, laid flat in Laptop pose too, the tablet nav, a list pane)
+ * is not shown. Exit stays in Live's own Options sheet and system Back. The
+ * system bars stay: hiding them is still the Full screen choice's alone.
  */
 export function useLiveOwnsScreen(on: boolean): void {
   useLayoutEffect(() => {
     if (!on) return;
     const root = document.documentElement;
     root.setAttribute(LIVE_V2_ATTR, '');
-    return () => root.removeAttribute(LIVE_V2_ATTR);
+    const release = holdStageFullLayout();
+    return () => {
+      root.removeAttribute(LIVE_V2_ATTR);
+      release();
+    };
   }, [on]);
 }
 
