@@ -2,6 +2,7 @@ import type { Locator } from '@playwright/test';
 import { test, expect, type App } from '../fixtures';
 import { escapeRe } from '../support/flows';
 import { openChatTab, openHub } from '../support/hub';
+import { settle } from '../support/settle';
 
 /**
  * Duo in Laptop pose: the full-screen layers the Account hub opens sit on
@@ -58,22 +59,30 @@ async function markPageSplits(app: App) {
 
 /** Nothing of the page's splits is on top anywhere on the screen. */
 async function expectPageCovered(app: App, where: string) {
-  const onTop = await app.page.evaluate(() => {
-    const hits: string[] = [];
-    for (let y = 40; y < innerHeight - 120; y += 60) {
-      for (const x of [innerWidth * 0.25, innerWidth * 0.5, innerWidth * 0.75]) {
-        const t = document.elementFromPoint(x, y);
-        if (t && t.closest('[data-e2e-page-split]')) hits.push(`${Math.round(x)},${y}`);
+  // A lazy layer may still be loading or sliding in: it has a few seconds to
+  // cover the page; one that never does still fails.
+  await expect(async () => {
+    const onTop = await app.page.evaluate(() => {
+      const hits: string[] = [];
+      for (let y = 40; y < innerHeight - 120; y += 60) {
+        for (const x of [innerWidth * 0.25, innerWidth * 0.5, innerWidth * 0.75]) {
+          const t = document.elementFromPoint(x, y);
+          if (t && t.closest('[data-e2e-page-split]')) hits.push(`${Math.round(x)},${y}`);
+        }
       }
-    }
-    return hits;
-  });
-  expect(onTop, `${where}: the page under it is on top at ${onTop.join(' ')}`).toEqual([]);
+      return hits;
+    });
+    expect(onTop, `${where}: the page under it is on top at ${onTop.join(' ')}`).toEqual([]);
+  }).toPass({ timeout: 8_000 });
 }
 
 /** The element is the top-most thing at its own centre (can be tapped). */
 async function expectOnTop(el: Locator, what: string) {
   await expect(el).toBeVisible();
+  // Measured where it rests: a lazy layer (Settings) can mount after the
+  // screen looked still and then slide in from below the screen.
+  await expect(el, `${what} on screen`).toBeInViewport({ ratio: 1 });
+  await settle(el.page());
   const top = await el.evaluate((e) => {
     const r = e.getBoundingClientRect();
     const t = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
