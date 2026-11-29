@@ -1502,6 +1502,9 @@ export const StageMode: React.FC<StageModeProps> = ({
       {v2Song && laptop && live && (
         <FoldSplit
           variant="stage"
+          // Explicit, as FloorWedgeMode: over Stage mode (120), and kept when a hub pane is open
+          // (index.css hides splits without their own z-index while a hub fills the screen).
+          zIndex={125}
           displayLabel={t('Song')}
           deckLabel={t('Controls')}
           display={

@@ -92,6 +92,8 @@ describe('Live v2 in Laptop pose (the Duo folded like a laptop): the song up, th
     tabletop();
     render(<StageMode title="Gig" dateLabel="Fri" steps={[]} songs={songs} bandId="band-1" live={controls(playing(2_500))} onClose={vi.fn()} />);
     expect(display()).not.toBeNull();
+    // Its own z-index: over Stage mode, and not hidden while a hub pane is open (index.css).
+    expect((document.querySelector('.bw-fold-split') as HTMLElement).style.zIndex).toBe('125');
     expect(display()!.querySelector('[data-v2-laptop-song] [data-line]')).not.toBeNull();
     expect(display()!.querySelector('[data-v2-title-row]')).not.toBeNull();
     const d = within(deck()!);
