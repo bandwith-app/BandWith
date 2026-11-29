@@ -2256,6 +2256,10 @@ export default function AuthenticatedApp() {
   }, [twoPane, isIdentityOpen]);
 
   const toggleIdentity = () => {
+    // Phones' Settings tab floats above Calendar's "Search events" (z-70):
+    // opening the hub (z-60) closes it, or the hub opens under it (CI
+    // 46238639087), as the rail profile does (openRailProfile).
+    if (!isIdentityOpen) window.dispatchEvent(new Event('bw:close-event-search'));
     setIsIdentityOpen(prev => !prev);
     setIsControlDeckOpen(false);
     setIsBandSwitcherOpen(false);
