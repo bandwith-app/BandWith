@@ -57,6 +57,9 @@ interface DuoRailProps {
 }
 
 /** 24pt icon over a 4pt dot, 32pt tall (Figma tab cell). */
+/** First-run tour anchors of the rail's tabs (src/lib/guidedTour.ts). */
+const RAIL_TOUR: Record<string, string> = { Home: 'home', Events: 'calendar', Chat: 'chat' };
+
 const Cell: React.FC<{
   label: string;
   onClick: () => void;
@@ -68,13 +71,16 @@ const Cell: React.FC<{
   /** Keep focus where it is (the Search button must not blur its own field). */
   keepFocus?: boolean;
   tone?: 'destructive';
+  /** First-run tour anchor (src/lib/guidedTour.ts). */
+  tour?: string;
   children: React.ReactNode;
-}> = ({ label, onClick, dot = false, active = true, badgeCount, buttonRef, expanded, keepFocus, tone, children }) => {
+}> = ({ label, onClick, dot = false, active = true, badgeCount, buttonRef, expanded, keepFocus, tone, tour, children }) => {
   const t = useT();
   return (
   <button
     ref={buttonRef}
     type="button"
+    data-tour={tour}
     onClick={onClick}
     onMouseDown={keepFocus ? (e) => e.preventDefault() : undefined}
     // The badge's count is in the name (WCAG 2.5.3); the tooltip stays short.
@@ -303,6 +309,7 @@ export const DuoRail: React.FC<DuoRailProps> = ({ tabs, isPlusMenuOpen, onPlus, 
     <>
       <div
         ref={railRef}
+        data-tour-bar=""
         data-fit={onDeck ? undefined : fit}
         // Dark layers (Stage mode) get the dark-theme tokens: dark glass, light icons.
         // Scrolls (scrollbar hidden) when the keyboard shrinks the viewport
@@ -362,12 +369,13 @@ export const DuoRail: React.FC<DuoRailProps> = ({ tabs, isPlusMenuOpen, onPlus, 
               className={cn('bw-glass pointer-events-auto shrink-0 rounded-[24px] flex items-center', onDeck ? 'gap-[14px] h-12 px-3 flex-row' : 'gap-[var(--bw-rail-gap,14px)] w-12 py-[var(--bw-rail-pill-py,12px)] flex-col')}
             >
               {tabs.slice(0, 2).map((tab) => (
-                <Cell key={tab.key} label={tab.label} onClick={tab.onClick} dot={tab.isActive} active={tab.isActive} badgeCount={tab.badgeCount}>
+                <Cell key={tab.key} tour={RAIL_TOUR[tab.key]} label={tab.label} onClick={tab.onClick} dot={tab.isActive} active={tab.isActive} badgeCount={tab.badgeCount}>
                   <tab.icon color="currentColor" size={24} strokeWidth={tab.isActive ? 2.2 : 2} />
                 </Cell>
               ))}
               <motion.button
                 type="button"
+                data-tour="create"
                 aria-label={isPlusMenuOpen ? t('Close create menu') : t('Create')}
                 aria-expanded={isPlusMenuOpen}
                 onClick={onPlus}
@@ -379,7 +387,7 @@ export const DuoRail: React.FC<DuoRailProps> = ({ tabs, isPlusMenuOpen, onPlus, 
                 <IconPlus size={24} color="currentColor" strokeWidth={2.4} />
               </motion.button>
               {tabs.slice(2).map((tab) => (
-                <Cell key={tab.key} label={tab.label} onClick={tab.onClick} dot={tab.isActive} active={tab.isActive} badgeCount={tab.badgeCount}>
+                <Cell key={tab.key} tour={RAIL_TOUR[tab.key]} label={tab.label} onClick={tab.onClick} dot={tab.isActive} active={tab.isActive} badgeCount={tab.badgeCount}>
                   <tab.icon color="currentColor" size={24} strokeWidth={tab.isActive ? 2.2 : 2} />
                 </Cell>
               ))}
@@ -451,6 +459,7 @@ export const DuoRail: React.FC<DuoRailProps> = ({ tabs, isPlusMenuOpen, onPlus, 
             )}
             <button
               type="button"
+              data-tour="settings"
               onClick={() => { haptic.tap(); onProfile(); }}
               disabled={profileLocked}
               // Initials on its face (no photo) are part of its name.

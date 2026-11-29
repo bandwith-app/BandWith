@@ -86,6 +86,9 @@ const SPRING = springs.smooth;
 
 
 
+/** First-run tour anchors (src/lib/guidedTour.ts). */
+const TOUR_ANCHOR: Record<string, string> = { Home: 'home', Events: 'calendar', Chat: 'chat', Settings: 'settings' };
+
 /* ═══ NavTab sub-component — Framer Motion layout for auto-size animation ═══ */
 
 const NavTab: React.FC<{
@@ -113,6 +116,7 @@ const NavTab: React.FC<{
     return (
       <button
         data-tab-key={tabKey}
+        data-tour={TOUR_ANCHOR[tabKey]}
         onClick={onClick}
         aria-current={isActive ? 'page' : undefined}
         aria-label={badgeCount ? unreadName(t, label, badgeCount) : undefined}
@@ -135,6 +139,7 @@ const NavTab: React.FC<{
   return (
     <button
       data-tab-key={tabKey}
+      data-tour={TOUR_ANCHOR[tabKey]}
       onClick={onClick}
       // The unread count is in the name: the badge alone isn't read out.
       aria-label={unreadName(t, label, badgeCount)}
@@ -473,6 +478,7 @@ export const BottomNavigation: React.FC<BottomNavigationProps> = ({
       >
         <motion.div
           ref={navRef}
+          data-tour-bar=""
           className={cn(
             'pointer-events-auto relative flex items-center justify-between rounded-full origin-bottom',
             'bg-white/[0.86] dark:bg-[#1c1c1c]/[0.86] border border-border',
@@ -499,6 +505,7 @@ export const BottomNavigation: React.FC<BottomNavigationProps> = ({
           <div className={cn('relative z-10 h-11 flex items-center justify-center', labelled ? 'w-[76px]' : 'w-[60px]')}>
             <motion.button
               type="button"
+              data-tour="create"
               aria-label={isPlusMenuOpen ? t('Close create menu') : t('Create')}
               aria-expanded={isPlusMenuOpen}
               onClick={() => {

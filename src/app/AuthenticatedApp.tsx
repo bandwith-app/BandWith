@@ -103,6 +103,7 @@ import { ChatView } from "@/app/views/ChatView";
 import { EventsView } from "@/app/views/EventsView";
 import { PastEventsView } from "@/app/views/PastEventsView";
 import { DeputyGigsScreen } from "@/app/components/deputy/DeputyGigsScreen";
+import { focusFirstRequest } from "@/app/components/deputy/focusFirstRequest";
 import { useDeputyClaim } from "@/lib/deputyClaim";
 import { listMyDeputyGigs } from "@/lib/services/deputies";
 import { AppOfflineBanner } from "@/app/components/ui/OfflineBanner";
@@ -153,7 +154,9 @@ import {
   ExpandedCardWrapper,
 } from "@/app/components/dashboard/expanded";
 
-import { RoleTourModal, markRoleTourSeen, roleTourSeen } from "@/app/components/onboarding/RoleTourModal";
+import { GuidedTour } from "@/app/components/onboarding/GuidedTour";
+import { resumeTour, tourAutoStart, tourRoleFor, type TourActionKind, type TourRole } from "@/lib/guidedTour";
+import { START_TOUR_EVENT, type StartTourDetail } from "@/lib/tourRole";
 import { Quote } from "@/app/data/quotes";
 import { createQuote as createQuoteDB, updateQuote as updateQuoteDB, getQuote as getQuoteDB, appQuoteToDbRecord, quoteUpdateRecord, appMusiciansToDb, dbQuoteToAppQuote, saveQuoteWithLineup, isLineupChangedError, changedQuoteLineup } from "@/lib/services/quotes";
 import { republishClientQuote } from "@/lib/services/quoteLinks";
@@ -1766,13 +1769,53 @@ export default function AuthenticatedApp() {
   const [sharingQuote, setSharingQuote] = useState<Partial<Quote> | null>(null);
   // "Send quote" in the iPad composer: the share sheet emails the client's link by itself.
   const [sharingAutoSend, setSharingAutoSend] = useState(false);
-  // First-run tour, one per role (RoleTourModal): admins and members once
-  // their band has loaded, so the role is known. Deputies get theirs on DeputyHome.
+  // First-run guided tour (GuidedTour), one per role: admins and members once
+  // their band has loaded, so the role is known; an account with no band
+  // (solo) at once. Deputies get theirs on DeputyHome. Resumed if left halfway.
   const [showAdminTour, setShowAdminTour] = useState(false);
-  const tourRole = isAdmin ? 'admin' : 'member';
+  const tourRole = tourRoleFor({ hasBand: !!realBand?.id, isAdmin });
+  // The tour on screen: the account's own, or the one Settings asked for (a
+  // deputy with no band gets the deputy tour, over Deputy gigs).
+  const [tourShown, setTourShown] = useState<TourRole | null>(null);
+  const tourReady = !!realBand?.id || isSolo;
   useEffect(() => {
-    if (realBand?.id && !roleTourSeen(tourRole)) setShowAdminTour(true);
-  }, [realBand?.id, tourRole]);
+    if (tourReady && tourAutoStart(tourRole)) {
+      setTourShown(tourRole);
+      setShowAdminTour(true);
+    }
+  }, [tourReady, tourRole]);
+  // Settings › Show the tour again: Settings closes and the tour resumes (or,
+  // seen to the end, starts over) on the main screen, where its controls are.
+  useEffect(() => {
+    const onStart = (e: globalThis.Event) => {
+      const role = (e as CustomEvent<StartTourDetail>).detail?.role ?? tourRole;
+      resumeTour(role);
+      setTourShown(role);
+      // The deputy tour points at Deputy gigs: open it under the tour.
+      if (role === 'deputy') setShowDeputyGigs(true);
+      setShowSettings(false);
+      setIsIdentityOpen(false);
+      setIsControlDeckOpen(false);
+      setIsPlusMenuOpen(false);
+      // After Settings has slid away, so the first step finds its control.
+      timer = window.setTimeout(() => setShowAdminTour(true), 400);
+    };
+    let timer = 0;
+    window.addEventListener(START_TOUR_EVENT, onStart);
+    return () => {
+      window.removeEventListener(START_TOUR_EVENT, onStart);
+      window.clearTimeout(timer);
+    };
+  }, [tourRole]);
+  const runTourAction = (kind: TourActionKind) => {
+    if (kind === 'create-gig') handleCreateEvent('gig');
+    else if (kind === 'personal-gig') handleCreateEvent('personal');
+    else if (kind === 'answer-request') focusFirstRequest();
+    else if (kind === 'my-gigs') {
+      setEventFilter('GIGS');
+      setActiveTab('Events');
+    }
+  };
 
   // Usage analytics (src/lib/appAnalytics.ts), Android and iOS only: asked
   // once, after the first-run tour and the popups that need an answer, never
@@ -2323,7 +2366,7 @@ export default function AuthenticatedApp() {
       setPricingReturnTo('control_deck');
       setShowPricingModal(true);
     });
-    if (item === "AdminTour") setShowAdminTour(true);
+    if (item === "AdminTour") { resumeTour(tourRole); setTourShown(tourRole); setShowAdminTour(true); }
     if (item === "Quote" && isAdmin) { setEditingEventData(null); setCreateEventType("quote"); setIsCreateEventOpen(true); }
     if (item === "InviteMember") withBand(() => setShowBandMembers(true));
   };
@@ -2670,11 +2713,6 @@ export default function AuthenticatedApp() {
       }
       if (s.showPricingModal) {
         setShowPricingModal(false);
-        return true;
-      }
-      if (s.showAdminTour) {
-        markRoleTourSeen(isAdmin ? 'admin' : 'member');
-        setShowAdminTour(false);
         return true;
       }
       if (s.isPlusMenuOpen) {
@@ -4824,19 +4862,6 @@ export default function AuthenticatedApp() {
               }}
             />
           )}
-          {showAdminTour && (
-            <RoleTourModal
-              key="role-tour"
-              role={tourRole}
-              onClose={() => setShowAdminTour(false)}
-              onOpenPricing={isAdmin ? () => {
-                setShowAdminTour(false);
-                setPricingModalInitialTab('rates');
-                setPricingReturnTo(null);
-                setShowPricingModal(true);
-              } : undefined}
-            />
-          )}
           <AnalyticsConsentSheet
             key="analytics-consent"
             open={askAnalyticsOpen}
@@ -5394,6 +5419,9 @@ export default function AuthenticatedApp() {
           />
         )}
       </AnimatePresence>
+
+      {/* First-run guided tour: portals to <body>, waits while another layer is open. */}
+      {showAdminTour && <GuidedTour key={`tour-${tourShown ?? tourRole}`} role={tourShown ?? tourRole} onClose={() => setShowAdminTour(false)} onAction={runTourAction} />}
 
       <AnimatePresence>
         {/* Waits for the welcome tour: one layer at a time on first launch. */}

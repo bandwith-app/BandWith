@@ -3,7 +3,9 @@ import { DuoAuthLayout } from '@/app/components/onboarding/DuoAuthLayout';
 import { usePushNotifications } from '@/app/hooks/usePushNotifications';
 import { useAuth } from '@/lib/AuthContext';
 import { DeputyGigsScreen, DeputyHomeFooter } from './DeputyGigsScreen';
-import { RoleTourModal, roleTourSeen } from '@/app/components/onboarding/RoleTourModal';
+import { GuidedTour } from '@/app/components/onboarding/GuidedTour';
+import { tourAutoStart } from '@/lib/guidedTour';
+import { focusFirstRequest } from './focusFirstRequest';
 
 /**
  * Home for an account that has no band of its own but plays as a deputy
@@ -14,8 +16,8 @@ const DeputyHome: React.FC<{ onStartBand: () => void; onSignOut: () => void }> =
   const { isAuthenticated } = useAuth();
   const { initialize, isSupported } = usePushNotifications();
   const [focusId, setFocusId] = React.useState<string | null>(null);
-  // First visit: the deputy's own short tour (RoleTourModal).
-  const [showTour, setShowTour] = React.useState(() => !roleTourSeen('deputy'));
+  // First visits: the deputy's guided tour (GuidedTour), resumed where it was skipped.
+  const [showTour, setShowTour] = React.useState(() => tourAutoStart('deputy'));
 
   // Requests reach the deputy as pushes: register this device.
   React.useEffect(() => {
@@ -36,7 +38,7 @@ const DeputyHome: React.FC<{ onStartBand: () => void; onSignOut: () => void }> =
   return (
     <DuoAuthLayout screenKey="deputy-home">
       <DeputyGigsScreen standalone focusId={focusId} footer={<DeputyHomeFooter onStartBand={onStartBand} onSignOut={onSignOut} />} />
-      {showTour && <RoleTourModal role="deputy" onClose={() => setShowTour(false)} />}
+      {showTour && <GuidedTour role="deputy" onClose={() => setShowTour(false)} onAction={focusFirstRequest} />}
     </DuoAuthLayout>
   );
 };
