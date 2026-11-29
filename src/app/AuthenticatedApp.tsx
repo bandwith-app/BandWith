@@ -94,7 +94,7 @@ import { Header } from "@/app/components/layout/Header";
 import BottomNavigation from "@/app/components/layout/BottomNavigation";
 import { useRailLayout } from "@/lib/deviceRegions";
 import { syncOpenEvent } from '@/lib/openEventSync';
-import { homeAutoDetail, nextAutoDetailEvent } from "@/lib/homeAutoDetail";
+import { homeAutoDetail, homeCovered, nextAutoDetailEvent } from "@/lib/homeAutoDetail";
 import { HeaderAction, NavBackButton } from "@/app/components/bw/Screen";
 import { IdentityHub } from "@/app/components/layout/IdentityHub";
 import { PendingInvitesPrompt } from "@/app/components/notifications/PendingInvitesPrompt";
@@ -3541,9 +3541,17 @@ export default function AuthenticatedApp() {
       // The account hub too: its trailing page is the profile, not a gig.
       onHome: activeTab === 'Home' && !hubOpen && !isIdentityOpen,
       hasSelected: !!selectedEvent,
-      // The inbox covers Home: no gig opens behind it (the Duo rail's Back
-      // would close that gig first).
-      covered: isNotificationsOpen,
+      // The inbox, the band switcher, Create band or a composer covers Home:
+      // no gig opens behind it (its Back would take the Duo rail from them).
+      covered: homeCovered({
+        notifications: isNotificationsOpen,
+        bandSwitcher: isBandSwitcherOpen,
+        createBand: showCreateBand,
+        createEvent: isCreateEventOpen,
+        personalGig: showPersonalGigModal,
+        proposeRehearsal: showProposeRehearsalModal,
+        newChat: showNewChat,
+      }),
       // Bands still loading: which band's gig is not known yet (cold launch).
       loading: eventsLoading || bandsLoading,
       hasNext: !!next,
@@ -3552,7 +3560,7 @@ export default function AuthenticatedApp() {
     if (!open || !next) return;
     handleEventCardClick(next);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [twoPane, activeTab, hubOpen, eventsLoading, visuallyFilteredEvents, selectedEvent, shownBandId, bandsLoading, isIdentityOpen, isNotificationsOpen]);
+  }, [twoPane, activeTab, hubOpen, eventsLoading, visuallyFilteredEvents, selectedEvent, shownBandId, bandsLoading, isIdentityOpen, isNotificationsOpen, isBandSwitcherOpen, showCreateBand, isCreateEventOpen, showPersonalGigModal, showProposeRehearsalModal, showNewChat]);
 
   /**
    * The member's own lineup row is still loading (weak signal) or could not

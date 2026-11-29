@@ -257,9 +257,11 @@ export interface ChordFrame {
   change: ChordAhead | null;
   /** The next chord is inside the anticipation window: light it softly. */
   anticipate: boolean;
+  /** The next chord with another name (`change`) is inside the window: the outline goes there, as NEXT says. */
+  anticipateChange: boolean;
 }
 
-const NONE: ChordFrame = Object.freeze({ now: null, next: null, change: null, anticipate: false }) as ChordFrame;
+const NONE: ChordFrame = Object.freeze({ now: null, next: null, change: null, anticipate: false, anticipateChange: false }) as ChordFrame;
 
 /** Where the playhead is, in ticks. */
 export const positionTick = (sync: ChordSync, pos: PlayheadPosition) => {
@@ -294,12 +296,15 @@ export function chordFrame(events: ChordEvent[], sync: ChordSync, pos: PlayheadP
     }
   }
   const window = Math.max(0, opts.anticipation) * beat;
-  const anticipate = !!nextEv && window > 0 && !pos.before && nextEv.tick - cur <= window + 1e-6;
+  const near = (e: ChordEvent | undefined) => !!e && window > 0 && !pos.before && e.tick - cur <= window + 1e-6;
+  const anticipate = near(nextEv);
+  const anticipateChange = near(changeEv);
   return {
     now: playing ? { chord: playing.chord, key: playing.key, ...(playing.box ? { box: playing.box } : {}) } : null,
     next: ahead(nextEv),
     change: ahead(changeEv),
     anticipate,
+    anticipateChange,
   };
 }
 
@@ -315,4 +320,7 @@ export const sameChordFrame = (a: ChordFrame | null | undefined, b: ChordFrame |
     a.next?.beatsLeft === b.next?.beatsLeft &&
     a.change?.chord === b.change?.chord &&
     a.change?.beatsLeft === b.change?.beatsLeft &&
-    a.anticipate === b.anticipate);
+    a.change?.key === b.change?.key &&
+    a.change?.box === b.change?.box &&
+    a.anticipate === b.anticipate &&
+    a.anticipateChange === b.anticipateChange);

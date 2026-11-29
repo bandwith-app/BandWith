@@ -275,6 +275,7 @@ const basics: AreaText = {
           type: "list",
           title: "In dieser Version",
           items: [
+            "**Rückgängig statt „Bist du sicher?“**: Lösch einen Song, eine Setlist oder ein Equipment, und **Rückgängig** bleibt 10 Sekunden unten. Was ein kommender Gig braucht, fragt weiterhin vorher und nennt die Gigs (siehe [[edit-or-delete-a-song]], [[delete-a-setlist]], [[add-gear]]).",
             "**Zum Üben, aufgeräumter**: Start zeigt eine Zeile pro Song. Blende einen Song auf Start aus und finde alle seine Notizen auf der Seite **Zum Üben** wieder, auch über das Repertoire (siehe [[stage-mode]]).",
             "**Songs schneller hinzufügen**: Tippe einen Titel, und BandWith schlägt bekannte Songs vor, mit Künstler, Genre und Länge schon ausgefüllt. Nichts wird hinzugefügt, bis du speicherst (siehe [[add-a-song]]).",
             "**Event-Chats in ihren Farben**: Ein Proben-Chat hat die Probenfarbe, ein Gig-Chat die Gig-Farbe; Chats vergangener Events sind ausgegraut, die von heute nie (siehe [[event-and-rehearsal-chats]]).",

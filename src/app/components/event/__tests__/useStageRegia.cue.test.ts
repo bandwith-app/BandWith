@@ -1,5 +1,5 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { renderHook, act, waitFor } from '@testing-library/react';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { renderHook, act } from '@testing-library/react';
 
 const cachedMock = vi.fn();
 const downloadMock = vi.fn();
@@ -146,23 +146,40 @@ beforeEach(() => {
 
 
 // Live v2, plan L4: the Regia's file plays on the shared playhead (one Play for the band).
+// Fake timers, performance.now() included: the moments are exact and nothing waits for real
+// (a real 120 ms lead was flaky on a loaded machine: the load alone could take longer).
 const clock = () => performance.timeOrigin + performance.now();
 const cueAt = (zeroAt: number, songId = 'r1'): RegiaCue => ({ songId, zeroAt, leaderZeroAt: zeroAt + 300, clock: 'leader-phone' });
 const withSeek = (p: ReturnType<typeof fakePlayer>) => Object.assign(p, { seek: vi.fn((ms: number) => p.set({ positionMs: ms })) });
+/** Moves the fake clock (and runs the timers and promises due by then). */
+const advance = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
+const seeks = (p: ReturnType<typeof withSeek>) => (p.seek as ReturnType<typeof vi.fn>).mock.calls.map(([ms]) => ms as number);
 
 describe('useStageRegia v2: the file follows the shared playhead', () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'performance', 'Date'] });
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   it('a cue ahead: the file loads, waits for the moment, plays from 0; the band gets the shared-clock position', async () => {
     const { result, rerender, players, send } = setup();
     act(() => result.current.turnOn());
     const zero = clock() + 120;
     rerender({ cue: cueAt(zero) });
     const p = withSeek(players[0]);
-    await waitFor(() => expect(p.play).toHaveBeenCalled(), { timeout: 2_000 });
-    expect(clock()).toBeGreaterThanOrEqual(zero - 5);
-    // From the top (a few ms in: the timer fires on or just after the moment).
-    expect((p.seek as ReturnType<typeof vi.fn>).mock.calls[0][0]).toBeLessThan(40);
+    // Loaded, and waiting for the moment.
+    await advance(100);
     expect(p.loaded[0]).toContain('1.mp3');
-    await waitFor(() => expect(send.mock.calls.some(([s]) => s.playing && s.zeroAt === zero + 300 && s.clock === 'leader-phone')).toBe(true));
+    expect(p.play).not.toHaveBeenCalled();
+    // The moment: from the top.
+    await advance(20);
+    expect(p.play).toHaveBeenCalledTimes(1);
+    expect(clock()).toBe(zero);
+    expect(seeks(p)).toEqual([0]);
+    await advance(0);
+    expect(send.mock.calls.some(([s]) => s.playing && s.zeroAt === zero + 300 && s.clock === 'leader-phone')).toBe(true);
   });
 
   it('a cue already past (this device joined late): plays now, from where the song is', async () => {
@@ -170,10 +187,9 @@ describe('useStageRegia v2: the file follows the shared playhead', () => {
     act(() => result.current.turnOn());
     rerender({ cue: cueAt(clock() - 5_000) });
     const p = withSeek(players[0]);
-    await waitFor(() => expect(p.play).toHaveBeenCalled());
-    const at = (p.seek as ReturnType<typeof vi.fn>).mock.calls[0][0] as number;
-    expect(at).toBeGreaterThanOrEqual(5_000);
-    expect(at).toBeLessThan(5_500);
+    await advance(0);
+    expect(p.play).toHaveBeenCalled();
+    expect(seeks(p)).toEqual([5_000]);
   });
 
   it('Sync here moves the cue: the playing file jumps back on the playhead', async () => {
@@ -182,11 +198,12 @@ describe('useStageRegia v2: the file follows the shared playhead', () => {
     const zero = clock() - 10_000;
     rerender({ cue: cueAt(zero) });
     const p = withSeek(players[0]);
-    await waitFor(() => expect(p.play).toHaveBeenCalledTimes(1));
+    await advance(0);
+    expect(p.play).toHaveBeenCalledTimes(1);
     // The leader syncs 4 s later in the song.
     rerender({ cue: cueAt(zero - 4_000) });
-    await waitFor(() => expect((p.seek as ReturnType<typeof vi.fn>).mock.calls.length).toBe(2));
-    expect((p.seek as ReturnType<typeof vi.fn>).mock.calls[1][0]).toBeGreaterThanOrEqual(14_000);
+    await advance(0);
+    expect(seeks(p)).toEqual([10_000, 14_000]);
     expect(p.play).toHaveBeenCalledTimes(1);
   });
 
@@ -195,16 +212,18 @@ describe('useStageRegia v2: the file follows the shared playhead', () => {
     act(() => result.current.turnOn());
     rerender({ cue: cueAt(clock() - 1_000) });
     const p = withSeek(players[0]);
-    await waitFor(() => expect(p.play).toHaveBeenCalled());
+    await advance(0);
+    expect(p.play).toHaveBeenCalled();
     rerender({ cue: null });
-    await waitFor(() => expect(p.stop).toHaveBeenCalled());
+    await advance(0);
+    expect(p.stop).toHaveBeenCalled();
   });
 
   it('a song with no file: nothing plays, no error card', async () => {
     const { result, rerender, players } = setup();
     act(() => result.current.turnOn());
     rerender({ cue: cueAt(clock(), 'r3') });
-    await new Promise((r) => setTimeout(r, 50));
+    await advance(1_000);
     expect(players[0].play).not.toHaveBeenCalled();
     expect(result.current.error).toBeNull();
   });
@@ -212,7 +231,7 @@ describe('useStageRegia v2: the file follows the shared playhead', () => {
   it('not the Regia: a cue does nothing', async () => {
     const { rerender, createPlayer } = setup();
     rerender({ cue: cueAt(clock()) });
-    await new Promise((r) => setTimeout(r, 50));
+    await advance(1_000);
     expect(createPlayer).not.toHaveBeenCalled();
   });
 });

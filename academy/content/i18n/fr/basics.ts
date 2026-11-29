@@ -275,6 +275,7 @@ const basics: AreaText = {
           type: "list",
           title: "Dans cette version",
           items: [
+            "**Annuler au lieu de « Tu es sûr ? »** : supprime un morceau, une setlist ou du matériel et **Annuler** reste en bas 10 secondes. Ce qu’utilise un concert à venir demande toujours d’abord, en nommant les concerts (voir [[edit-or-delete-a-song]], [[delete-a-setlist]], [[add-gear]]).",
             "**À travailler, plus clair** : l’accueil affiche une ligne par morceau. Masque un morceau de l’accueil et retrouve toutes ses notes sur la page **À travailler**, aussi depuis le Répertoire (voir [[stage-mode]]).",
             "**Ajoute des morceaux plus vite** : commence à taper un titre et BandWith propose des morceaux connus, avec l’artiste, le genre et la durée déjà remplis. Rien n’est ajouté tant que tu n’enregistres pas (voir [[add-a-song]]).",
             "**Les discussions d’événements dans leurs couleurs** : la discussion d’une répétition a la couleur des répétitions, celle d’un concert la couleur des concerts ; celles des événements passés sont grisées, jamais celles du jour (voir [[event-and-rehearsal-chats]]).",

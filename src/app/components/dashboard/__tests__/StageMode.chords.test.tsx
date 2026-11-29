@@ -12,6 +12,12 @@ import { nowMs } from '@/lib/stageClick';
 import { startPlayhead, type PlayheadState } from '@/lib/playhead';
 import { CHORD_ANTICIPATION_KEY, FOLLOW_TEMPO_KEY } from '../StageFollow';
 
+// Live v2 opens on the song; without v2 the Setlist tabs do.
+const openSong = () => {
+  const tabs = screen.queryByRole('tablist', { name: 'Setlist' });
+  if (tabs) fireEvent.click(within(tabs).getAllByRole('tab')[1]);
+};
+
 globalThis.ResizeObserver = class {
   observe() {}
   unobserve() {}
@@ -63,7 +69,7 @@ const live = (state: PlayheadState, v2: boolean): StageLiveControls => ({
 
 const stage = (state: PlayheadState, v2 = true) => {
   render(<StageMode title="Friday at the Bowery" dateLabel="Fri 27 Nov" date="2026-11-27" steps={[]} songs={songs} live={live(state, v2)} onClose={vi.fn()} />);
-  fireEvent.click(within(screen.getByRole('tablist', { name: 'Setlist' })).getAllByRole('tab')[1]);
+  openSong();
 };
 const chordState = (sel: string) => document.querySelector(sel)?.getAttribute('data-follow-chord') ?? null;
 

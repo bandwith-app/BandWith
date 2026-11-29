@@ -104,12 +104,12 @@ const rows: Record<string, Record<Locale, string>> = {
     de: "Rückgängig statt „Bist du sicher?“",
     pt: "Desfazer em vez de “Tem certeza?”",
   },
-  "Delete a song, a piece of gear, a message or a setlist and Undo stays on screen for 10 seconds. The band, your account and events with a contract still ask first.": {
-    it: "Elimina un brano, un’attrezzatura, un messaggio o una scaletta e Annulla resta sullo schermo per 10 secondi. La band, il tuo account e gli eventi con un contratto chiedono ancora prima.",
-    es: "Elimina una canción, un equipo, un mensaje o un setlist y Deshacer se queda en pantalla 10 segundos. La banda, tu cuenta y los eventos con contrato siguen preguntando antes.",
-    fr: "Supprime un morceau, du matériel, un message ou une setlist et Annuler reste à l’écran 10 secondes. Le groupe, ton compte et les événements avec un contrat demandent toujours d’abord.",
-    de: "Lösch einen Song, ein Equipment, eine Nachricht oder eine Setlist, und Rückgängig bleibt 10 Sekunden auf dem Bildschirm. Die Band, dein Konto und Events mit Vertrag fragen weiterhin vorher.",
-    pt: "Exclua uma música, um equipamento, uma mensagem ou um setlist e Desfazer fica na tela por 10 segundos. A banda, sua conta e eventos com contrato ainda perguntam antes.",
+  "Delete a song, a setlist or a piece of gear and Undo stays on screen for 10 seconds. Anything an upcoming gig uses still asks first.": {
+    it: "Elimina un brano, una scaletta o un’attrezzatura e Annulla resta sullo schermo per 10 secondi. Quello che serve a un gig in arrivo chiede ancora prima.",
+    es: "Elimina una canción, un setlist o un equipo y Deshacer se queda en pantalla 10 segundos. Lo que usa un próximo bolo sigue preguntando antes.",
+    fr: "Supprime un morceau, une setlist ou du matériel et Annuler reste à l’écran 10 secondes. Ce qu’utilise un concert à venir demande toujours d’abord.",
+    de: "Lösch einen Song, eine Setlist oder ein Equipment, und Rückgängig bleibt 10 Sekunden auf dem Bildschirm. Was ein kommender Gig braucht, fragt weiterhin vorher.",
+    pt: "Exclua uma música, um setlist ou um equipamento e Desfazer fica na tela por 10 segundos. O que um show próximo usa ainda pergunta antes.",
   },
   "Smaller things": {
     it: "Cose più piccole",

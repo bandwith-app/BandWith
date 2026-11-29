@@ -275,6 +275,7 @@ const basics: AreaText = {
           type: "list",
           title: "In questa versione",
           items: [
+            "**Annulla invece di “Sei sicuro?”**: elimina un brano, una scaletta o un’attrezzatura e **Annulla** resta in basso per 10 secondi. Quello che serve a un gig in arrivo chiede ancora prima, con i nomi dei gig (vedi [[edit-or-delete-a-song]], [[delete-a-setlist]], [[add-gear]]).",
             "**Da studiare, più in ordine**: la Home mostra una riga per brano. Nascondi un brano dalla Home e ritrova tutte le sue note nella pagina **Da studiare**, anche dal Repertorio (vedi [[stage-mode]]).",
             "**Aggiungi brani più in fretta**: inizia a scrivere un titolo e BandWith suggerisce brani noti, con artista, genere e durata già compilati. Non viene aggiunto niente finché non salvi (vedi [[add-a-song]]).",
             "**Le chat degli eventi nei loro colori**: la chat di una prova ha il colore delle prove, quella di un gig il colore dei gig; le chat di eventi passati sono in grigio, quelle di oggi mai (vedi [[event-and-rehearsal-chats]]).",
