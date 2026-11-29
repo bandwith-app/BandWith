@@ -5042,6 +5042,7 @@ const dict: Dictionary = {
   "Up next": "A continuación",
   "a chord": "un acorde",
   "the track": "la pista",
+  "Undo: back to {title}": "Deshacer: volver a {title}",
 };
 
 export default dict;
