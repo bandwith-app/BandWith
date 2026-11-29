@@ -30,6 +30,7 @@
 --
 -- Rows without a body marker: 199 (no function: its column and check),
 -- 200 (no function: its table and insert policy),
+-- 201 (no function: its columns, a check and the trigger it re-creates),
 -- 172 (live before this release), 173 and 170
 -- (one version only, 170 frozen on main: their tables), 177 (no function: a bucket flag), 171 (its
 -- final trigger, read with pg_get_triggerdef).
@@ -42,7 +43,7 @@
 -- Apply order (docs/release-checklist.md, "Constraints").
 -- Hard (the later one raises without the earlier): 170 → 198 (and they go
 -- in one transaction), 170 → 171, 178 → 182, 175 → 193, 175 → 181, 193 → 181,
--- 183 → 187, 185 → 187, 175 → 192, 194 → 192.
+-- 183 → 187, 185 → 187, 175 → 192, 194 → 192, 171 → 201.
 -- Soft (no raise): 180 → 197, 192 → 193, 183 → 185 → 186 → 187,
 -- 175 → 178 → 193, 178 → 191. A row can be true out of order;
 -- redefined_functions.sql catches a wrong live body.
@@ -189,7 +190,8 @@ source(m, pr) AS (VALUES
   ('196', '#296'),
   ('197', '#295'),
   ('199', '#340'),
-  ('200', '#341')
+  ('200', '#341'),
+  ('201', '#355')
 ),
 marked(m, ok, fns) AS (
   SELECT k.m,
@@ -274,7 +276,17 @@ FROM (VALUES
   ('200', to_regclass('public.rehearsal_note_hidden') IS NOT NULL
           AND EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public' AND tablename = 'rehearsal_note_hidden'
                        AND policyname = 'rehearsal_note_hidden_insert' AND strpos(with_check, 'bw_rehearsal_note_band') > 0),
-          'table rehearsal_note_hidden, policy rehearsal_note_hidden_insert (band members only)')
+          'table rehearsal_note_hidden, policy rehearsal_note_hidden_insert (band members only)'),
+  -- 201 adds no function: its columns, the gig cue's check, and 171's trigger
+  -- re-created to follow the cue and the voice parts (earlier versions of the
+  -- file had no trigger, or one without vocal_parts).
+  ('201', EXISTS (SELECT 1 FROM col WHERE t = 'songs' AND c = 'first_downbeat_ms')
+          AND EXISTS (SELECT 1 FROM col WHERE t = 'songs' AND c = 'start_cue')
+          AND EXISTS (SELECT 1 FROM col WHERE t = 'setlist_songs' AND c = 'start_cue')
+          AND EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'setlist_songs_start_cue_shape' AND conrelid = to_regclass('public.setlist_songs'))
+          AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_live_pack_song' AND tg.tgrelid = to_regclass('public.songs')
+                      AND strpos(pg_get_triggerdef(tg.oid), 'start_cue') > 0 AND strpos(pg_get_triggerdef(tg.oid), 'vocal_parts') > 0),
+          'columns songs.first_downbeat_ms, songs.start_cue, setlist_songs.start_cue; trigger bw_live_pack_song follows start_cue and vocal_parts (final)')
 ) AS v(m, applied, proof)
 LEFT JOIN marked mk ON mk.m = v.m
 LEFT JOIN source src ON src.m = v.m
