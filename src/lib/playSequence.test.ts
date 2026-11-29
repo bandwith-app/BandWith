@@ -1,0 +1,85 @@
+import { describe, expect, it } from 'vitest';
+import { meterOf } from './meter';
+import { countInPlan, COUNTIN_LEAD_MS } from './countIn';
+import { buildTimeline, startPlayhead } from './playhead';
+import { audioCue, audioStart, planPlay } from './playSequence';
+import type { SongChart } from './ireal';
+
+const m44 = meterOf('4/4');
+const song = { id: 'r1', bpm: 120, meter: m44 };
+
+describe('one Play (plan L4): count-in, then bar 1, then the audio', () => {
+  it('always a count-in in the song\'s BPM and meter, then the playhead at bar 1 where it ends', () => {
+    const p = planPlay({ from: 'leader', song, style: 'down', now: 10_000 });
+    expect(p.countIn).toMatchObject({ on: true, songId: 'r1', bpm: 120, time: '4/4', bars: 1, pickup: 0, startAt: 10_000 + COUNTIN_LEAD_MS });
+    const end = p.countIn.startAt + countInPlan(p.countIn).endAt;
+    expect(p.playhead).toMatchObject({ on: true, songId: 'r1', bpm: 120, bar: 0, startAt: end });
+    expect(p.bar1At).toBe(end);
+    // 4 beats at 500 ms.
+    expect(end).toBe(10_000 + COUNTIN_LEAD_MS + 2_000);
+  });
+
+  it('two bars, a pickup, counting up: as the song says', () => {
+    const p = planPlay({ from: 'leader', song: { ...song, countInBars: 2, pickupBeats: 1 }, style: 'up', now: 0 });
+    expect(p.countIn).toMatchObject({ bars: 2, pickup: 1, style: 'up' });
+    expect(p.playhead.startAt).toBe(p.countIn.startAt + countInPlan(p.countIn).endAt);
+  });
+
+  it('a song with a track: counted in too (reverses the 21 Nov choice); the track plays bar 1 on the beat', () => {
+    const p = planPlay({ from: 'leader', song: { ...song, audio: true, firstDownbeatMs: 800 }, style: 'down', now: 0 });
+    expect(p.countIn.on).toBe(true);
+    // Position 0 of the file plays 800 ms before bar 1.
+    expect(p.audio).toEqual({ zeroAt: p.bar1At - 800 });
+  });
+
+  it('no "first downbeat at" yet: the file starts on bar 1', () => {
+    expect(planPlay({ from: 'l', song: { ...song, audio: true }, style: 'down', now: 0 }).audio?.zeroAt).toBe(planPlay({ from: 'l', song, style: 'down', now: 0 }).bar1At);
+  });
+
+  it('no audio: nothing to play', () => {
+    expect(planPlay({ from: 'l', song, style: 'down', now: 0 }).audio).toBeNull();
+  });
+
+  it('the new states are newer than the ones before', () => {
+    const p = planPlay({ from: 'l', song, style: 'down', now: 0, prev: { countIn: { seq: 50 }, playhead: { seq: 70 } } });
+    expect(p.countIn.seq).toBeGreaterThan(50);
+    expect(p.playhead.seq).toBeGreaterThan(70);
+  });
+
+  it('a song with no BPM can\'t be counted in: none', () => {
+    expect(() => planPlay({ from: 'l', song: { ...song, bpm: 0 }, style: 'down', now: 0 })).toThrow();
+  });
+});
+
+// 4/4 at 120: 2 s a bar.
+const chart: SongChart = { v: 1, source: 'ireal', title: 'x', time: '4/4', sections: [{ label: 'A', bars: [{ chords: ['C'] }, { chords: ['F'] }, { chords: ['G'] }, { chords: ['C'] }] }] };
+const tl = buildTimeline({ chart, bpm: 120 })!;
+
+describe('the audio follows the playhead (any phone can be the Regia)', () => {
+  it('from bar 1: position 0 of the file is the first downbeat before bar 1, in my clock', () => {
+    const head = startPlayhead({ from: 'leader', songId: 'r1', bpm: 120, startAt: 50_000 });
+    // The leader's clock is 300 ms ahead of mine.
+    expect(audioCue(head, tl, { firstDownbeatMs: 800, offset: 300 })).toEqual({ songId: 'r1', zeroAt: 50_000 - 300 - 800 });
+  });
+
+  it('Sync here to bar 3: the file is where bar 3 is in it', () => {
+    const head = { ...startPlayhead({ from: 'leader', songId: 'r1', bpm: 120, startAt: 60_000 }), bar: 2 };
+    expect(audioCue(head, tl, { firstDownbeatMs: 800, offset: 0 })?.zeroAt).toBe(60_000 - 4_000 - 800);
+  });
+
+  it('stopped or held: no cue (a held section can\'t loop a recording)', () => {
+    const head = startPlayhead({ from: 'leader', songId: 'r1', bpm: 120, startAt: 0 });
+    expect(audioCue({ ...head, on: false }, tl, { firstDownbeatMs: 0, offset: 0 })).toBeNull();
+    expect(audioCue({ ...head, hold: [0, 3] }, tl, { firstDownbeatMs: 0, offset: 0 })).toBeNull();
+  });
+});
+
+describe('starting the file at the right moment', () => {
+  it('ahead of time: wait, then play from 0', () => {
+    expect(audioStart(10_000, 9_000)).toEqual({ waitMs: 1_000, seekMs: 0 });
+  });
+
+  it('late (a phone that joined, a slow load): play now, from where the song is', () => {
+    expect(audioStart(10_000, 12_345)).toEqual({ waitMs: 0, seekMs: 2_345 });
+  });
+});

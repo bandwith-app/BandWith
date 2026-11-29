@@ -54,6 +54,7 @@ import { useEventLiveRefresh } from '@/app/components/event/useEventLiveRefresh'
 import { useStageLive, SETLIST_ORDER_SAVED, type StageRegiaBridge, type StageSessionBridge } from '@/app/components/event/useStageLive';
 import { useRehearsalSession } from '@/app/components/event/useRehearsalSession';
 import { useStageRegia } from '@/app/components/event/useStageRegia';
+import { useRegiaCue } from '@/app/components/event/useRegiaCue';
 import { CountInSheet, useBandCountInStyle, useCountInUi } from '@/app/components/dashboard/StageCountIn';
 import { Capacitor } from '@capacitor/core';
 import { OfflineAudioCard } from '@/app/components/event/OfflineAudioCard';
@@ -785,7 +786,10 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     const me = currentUserId ? (dbMembers ?? []).find((m) => m.userId === currentUserId) : undefined;
     return me?.name?.trim().split(/\s+/)[0] ?? null;
   }, [currentUserId, dbMembers]);
+  // Live v2: the file starts where the shared playhead says (count-in, then bar 1 on the downbeat).
+  const regiaCue = useRegiaCue(liveV2, stageLive.playhead, stageLive.songs);
   const stageRegia = useStageRegia({
+    cue: regiaCue,
     eventId: isPersonalGig ? undefined : event.eventId,
     setlistId: event.setlistId,
     open: isStageOpen,
@@ -818,6 +822,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     isLeader: stageLive.isLeader,
     regiaPlaying: (stageRegia.on && stageRegia.status === 'playing') || !!stageRegia.nowPlaying?.state.playing,
     style: countStyle,
+    v2: liveV2,
   });
   const wedgeCountStop = wedgeCount.counting && wedgeCount.mine;
   // Audio on this device (admins: whoever can be the stage manager): the
