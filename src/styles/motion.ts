@@ -118,3 +118,27 @@ export const dashboardItemVariants: any = {
     transition: { type: "tween", duration: durations.fast, ease: [0.4, 0, 1, 1] } 
   }
 };
+
+/* ── Part U (U1.7): the three motion presets every screen uses ──
+ * One look for the whole app, built on the tokens above:
+ * - `press`: a tap on any control (scale down, instant back).
+ * - `sheet`: a layer arriving (sheets, slide-overs, full-screen composers).
+ * - `content`: content appearing in place (an empty state, rows after loading).
+ * The global reduced-motion rule (styles/index.css) still shortens them.
+ */
+export const presets = {
+  press: {
+    whileTap: { scale: 0.97 },
+    transition: { type: 'tween' as const, duration: durations.instant, ease: easings.standard },
+  },
+  sheet: {
+    transition: { type: 'tween' as const, duration: durations.medium, ease: [0.32, 0.72, 0, 1] as const },
+    /** A centred card on tablets is lighter: it fades in. */
+    cardTransition: { type: 'tween' as const, duration: 0.22, ease: [0.32, 0.72, 0, 1] as const },
+  },
+  content: {
+    initial: { opacity: 0, y: 8 },
+    animate: { opacity: 1, y: 0 },
+    transition: { type: 'tween' as const, duration: durations.moderate, ease: easings.smooth },
+  },
+} as const;

@@ -23,6 +23,10 @@ import { useRailLayout } from '@/lib/deviceRegions';
 import { DuoRail } from './DuoRail';
 import { useT } from '@/lib/i18n';
 import { badgeText, unreadName } from '@/lib/a11yNames';
+import { FitText } from '@/app/components/bw/FitText';
+
+/** Tab labels on the phone: 10 px, down to 8 px for long names ("Einstellungen"). */
+const NAV_LABEL_SIZES = [10, 9, 8] as const;
 
 interface BottomNavigationProps {
   activeTab: TabName;
@@ -97,8 +101,7 @@ const NavTab: React.FC<{
   labelled?: boolean;
 }> = ({ tabKey, label, icon: Icon, isActive, onClick, isScrollingDown, badgeCount, labelled = false }) => {
   const t = useT();
-  // Figma "Bottom Nav": icon-only tabs (24px in a 44px hit area); the active
-  // tab is full opacity with a lime dot beneath it.
+  // Figma "Bottom Nav": the active tab is full opacity, the others dimmed.
   void isScrollingDown;
   const badge =
     badgeCount !== undefined && badgeCount > 0 ? (
@@ -130,6 +133,8 @@ const NavTab: React.FC<{
       </button>
     );
   }
+  // Phone (Part U, U1.7): icon with its name underneath, so every tab says
+  // what it is. The active tab is full strength; the others are dimmed.
   return (
     <button
       data-tab-key={tabKey}
@@ -138,18 +143,21 @@ const NavTab: React.FC<{
       aria-label={unreadName(t, label, badgeCount)}
       aria-current={isActive ? 'page' : undefined}
       className={cn(
-        'relative z-10 outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-full shrink-0 w-11 h-11 flex flex-col items-center justify-center transition-colors duration-150 cursor-pointer',
+        'relative z-10 outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-[14px] shrink-0 min-w-11 w-[64px] h-12 flex flex-col items-center justify-center gap-1 transition-colors duration-150 cursor-pointer',
         isActive ? 'text-foreground' : 'text-foreground/55 hover:text-foreground/80'
       )}
     >
       <span className="relative w-6 h-6 flex items-center justify-center">
-        <Icon color="currentColor" size={24} strokeWidth={isActive ? 2.2 : 2} />
+        <Icon color="currentColor" size={22} strokeWidth={isActive ? 2.2 : 2} />
         {badge}
       </span>
-      <span
+      <FitText
         aria-hidden="true"
-        className="absolute bottom-0 w-[5px] h-[5px] rounded-full bg-accent transition-opacity duration-150"
-        style={{ opacity: isActive ? 1 : 0 }}
+        data-nav-label=""
+        text={label}
+        sizes={NAV_LABEL_SIZES}
+        maxLines={1}
+        className={cn('block max-w-full font-mono uppercase leading-none tracking-[0.02em] whitespace-nowrap', isActive && 'font-semibold')}
       />
     </button>
   );
@@ -461,7 +469,7 @@ export const BottomNavigation: React.FC<BottomNavigationProps> = ({
             'bg-white/[0.86] dark:bg-[#1c1c1c]/[0.86] border border-border',
             labelled
               ? 'h-16 px-2.5 gap-1 shadow-[0_10px_30px_rgba(0,0,0,0.10)]'
-              : 'h-[60px] w-[calc(100%-32px)] max-w-[420px] px-6',
+              : 'h-[60px] w-[calc(100%-32px)] max-w-[420px] px-3',
           )}
           animate={{ scale: isShrunk ? 0.9 : 1 }}
           transition={SPRING}

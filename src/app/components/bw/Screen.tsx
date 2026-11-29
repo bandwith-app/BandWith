@@ -9,6 +9,7 @@ import { useSheetDrag } from '@/app/components/bw/useSheetDrag';
 import { useRailLayout } from '@/lib/deviceRegions';
 import { useSystemBack } from '@/lib/backStack';
 import { useFocusTrap } from '@/lib/focusTrap';
+import { presets } from '@/styles/motion';
 
 /* ─────────────────────────────────────────────────────────────────────────
  * Screen building blocks, 1:1 with the Figma components:
@@ -169,6 +170,36 @@ export const Tag: React.FC<{ children: React.ReactNode; variant?: TagStyle; icon
   </span>
 );
 
+/* ───────────────────────────── Context line ───────────────────────────── */
+
+export type ContextTone = 'turn' | 'gig' | 'rehearsal' | 'quote' | 'personal' | 'danger' | 'muted';
+
+const CONTEXT_DOT: Record<ContextTone, string> = {
+  // Lime only when something is the viewer's turn (Part U lime rule).
+  turn: 'bg-accent',
+  gig: 'bg-accent-gig',
+  rehearsal: 'bg-accent-rehearsal',
+  quote: 'bg-accent-quote',
+  personal: 'bg-accent-personal',
+  danger: 'bg-destructive-solid',
+  muted: 'bg-muted-foreground/60',
+};
+
+/**
+ * Part U: the line under every title, a dot + mono text
+ * ("Gig in 2 days · 3 of 5 ready", "85 songs · 72 ready").
+ */
+export const ContextLine: React.FC<{ children: React.ReactNode; tone?: ContextTone; className?: string }> = ({
+  children,
+  tone = 'muted',
+  className,
+}) => (
+  <p className={cn('flex items-baseline gap-2 bw-label-sm text-muted-foreground', className)}>
+    <span aria-hidden className={cn('w-2 h-2 rounded-full shrink-0 self-center', CONTEXT_DOT[tone])} />
+    <span className="min-w-0">{children}</span>
+  </p>
+);
+
 /* ──────────────────────────── Screen header ──────────────────────────── */
 
 export interface ScreenHeaderProps {
@@ -182,6 +213,9 @@ export interface ScreenHeaderProps {
   title?: React.ReactNode;
   /** Display/LG (default) · Display/XL for hero screens · H1 for dense ones. */
   titleSize?: 'xl' | 'lg' | 'h1';
+  /** Part U context line under the title (dot + mono text). */
+  context?: React.ReactNode;
+  contextTone?: ContextTone;
   /** Extra content under the title (filters, segmented control…). */
   children?: React.ReactNode;
   /** Stick the control row to the top while the page scrolls. */
@@ -206,6 +240,8 @@ export const ScreenHeader: React.FC<ScreenHeaderProps> = ({
   overline,
   title,
   titleSize = 'lg',
+  context,
+  contextTone,
   children,
   sticky = false,
   pane = false,
@@ -245,6 +281,7 @@ export const ScreenHeader: React.FC<ScreenHeaderProps> = ({
             {title}
           </h1>
         )}
+        {context && <ContextLine tone={contextTone} className="mt-1">{context}</ContextLine>}
       </div>
     )}
     {children}
@@ -480,7 +517,7 @@ export const BwSheet: React.FC<BwSheetProps> = ({
             initial={enter}
             animate={card ? { opacity: 1, y: 0, scale: 1 } : { y: 0 }}
             exit={enter}
-            transition={{ type: 'tween', duration: card ? 0.22 : 0.3, ease: [0.32, 0.72, 0, 1] }}
+            transition={card ? presets.sheet.cardTransition : presets.sheet.transition}
             className={cn(
               'bw-rail-sheet bw-sheet fixed inset-x-0 bottom-0 max-h-[88vh] flex flex-col rounded-t-[32px] outline-none',
               leading && 'bw-leading-sheet',

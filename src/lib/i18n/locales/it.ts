@@ -799,6 +799,8 @@ const dict: Dictionary = {
   "Gig title *": "Titolo del gig *",
   "Gig title is required.": "Il titolo del gig è obbligatorio.",
   "Keep editing": "Continua a modificare",
+  "Options": "Opzioni",
+  "Step {n} of {total}": "Passo {n} di {total}",
   "Live preview": "Anteprima live",
   "My personal fee (optional)": "Il mio compenso (facoltativo)",
   "Only you can see drafts, members get nothing until you create it. Pick it up later from Drafts on the home screen, or from its day in the calendar.": "Le bozze le vedi solo tu: i membri non ricevono nulla finché non la crei. Riprendila più tardi da Bozze nella home o dal suo giorno nel calendario.",

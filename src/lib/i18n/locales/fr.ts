@@ -799,6 +799,8 @@ const dict: Dictionary = {
   "Gig title *": "Titre du concert *",
   "Gig title is required.": "Le titre du concert est obligatoire.",
   "Keep editing": "Continuer à modifier",
+  "Options": "Options",
+  "Step {n} of {total}": "Étape {n} sur {total}",
   "Live preview": "Aperçu en direct",
   "My personal fee (optional)": "Mon cachet perso (facultatif)",
   "Only you can see drafts, members get nothing until you create it. Pick it up later from Drafts on the home screen, or from its day in the calendar.": "Toi seul vois les brouillons, les membres ne reçoivent rien tant que tu ne l’as pas créé. Reprends-le plus tard depuis Brouillons sur l’accueil, ou depuis son jour dans le calendrier.",

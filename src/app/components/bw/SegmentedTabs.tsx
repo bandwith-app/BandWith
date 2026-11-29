@@ -1,0 +1,110 @@
+import React from 'react';
+import { Check } from '@/app/components/icons';
+import { cn } from '@/app/components/ui/utils';
+
+/* ─────────────────────────────────────────────────────────────────────────
+ * Part U (U1.7 + U1.4): one control to switch views ("Songs · Setlists ·
+ * Suggest", "Overview · Setlist · Rider · Money", "Everyone · Band ·
+ * Deputies"). Selected = white surface + black text + a check, never lime.
+ * 44 px tall at least; arrow keys move between tabs (WAI-ARIA tabs).
+ * `variant="chips"` is the same control as a scrolling row of filter chips.
+ * ───────────────────────────────────────────────────────────────────────── */
+
+export interface SegmentedTab<V extends string> {
+  value: V;
+  label: React.ReactNode;
+  /** Shown after the label as "· 72". */
+  count?: number;
+  /** Accessible name when the label is not text. */
+  ariaLabel?: string;
+}
+
+export interface SegmentedTabsProps<V extends string> {
+  tabs: SegmentedTab<V>[];
+  value: V;
+  onChange: (value: V) => void;
+  /** Name of the group, read out first ("Repertoire views"). */
+  label: string;
+  /** `segmented` (equal widths, in a track) or `chips` (a scrolling row). */
+  variant?: 'segmented' | 'chips';
+  /** Each tab's panel id, when the tabs drive panels (aria-controls). */
+  panelId?: (value: V) => string;
+  className?: string;
+}
+
+export function SegmentedTabs<V extends string>({
+  tabs,
+  value,
+  onChange,
+  label,
+  variant = 'segmented',
+  panelId,
+  className,
+}: SegmentedTabsProps<V>) {
+  const refs = React.useRef<(HTMLButtonElement | null)[]>([]);
+  const move = (from: number, dir: 1 | -1 | 'home' | 'end') => {
+    const n = tabs.length;
+    const to = dir === 'home' ? 0 : dir === 'end' ? n - 1 : (from + dir + n) % n;
+    onChange(tabs[to].value);
+    refs.current[to]?.focus();
+  };
+  const chips = variant === 'chips';
+  return (
+    <div
+      role="tablist"
+      aria-label={label}
+      className={cn(
+        chips
+          ? 'flex gap-2 overflow-x-auto scrollbar-hide -mx-4 px-4 py-0.5'
+          : 'flex p-1 gap-1 rounded-full bg-foreground/[0.06] border border-border',
+        className,
+      )}
+    >
+      {tabs.map((tab, i) => {
+        const selected = tab.value === value;
+        return (
+          <button
+            key={tab.value}
+            ref={(el) => {
+              refs.current[i] = el;
+            }}
+            type="button"
+            role="tab"
+            aria-selected={selected}
+            aria-controls={panelId?.(tab.value)}
+            aria-label={tab.ariaLabel}
+            tabIndex={selected ? 0 : -1}
+            onClick={() => onChange(tab.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'ArrowRight') move(i, 1);
+              else if (e.key === 'ArrowLeft') move(i, -1);
+              else if (e.key === 'Home') move(i, 'home');
+              else if (e.key === 'End') move(i, 'end');
+              else return;
+              e.preventDefault();
+            }}
+            className={cn(
+              'min-h-11 inline-flex items-center justify-center gap-1.5 rounded-full bw-label-sm whitespace-nowrap',
+              'transition-[background-color,color,transform] active:scale-[var(--press-scale,0.97)]',
+              'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground',
+              chips ? 'shrink-0 px-4' : 'flex-1 min-w-0 px-3',
+              selected
+                ? 'bg-surface-inverse text-surface-inverse-foreground'
+                : chips
+                  ? 'border-[1.5px] border-foreground/25 text-foreground'
+                  : 'text-foreground/80',
+            )}
+          >
+            {selected && <Check className="w-4 h-4 shrink-0" aria-hidden />}
+            <span className="truncate">{tab.label}</span>
+            {tab.count != null && (
+              <span className="opacity-70" aria-hidden={false}>
+                · {tab.count}
+              </span>
+            )}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
