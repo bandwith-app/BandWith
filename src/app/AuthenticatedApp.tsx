@@ -73,6 +73,7 @@ import { MiniPlayer } from "@/app/components/ui/MiniPlayer";
 import { LyricsViewer } from "@/app/components/ui/LyricsViewer";
 import { SongSuggestionsView } from "@/app/components/songs/SongSuggestionsView";
 import { ToPractisePage } from "@/app/components/dashboard/ToPractisePage";
+import { useToPractisePage } from "@/lib/toPractisePage";
 import { SuggestSongChangeSheet } from "@/app/components/songs/SuggestSongChangeSheet";
 import { ChordEditor, closeChordEditor } from "@/app/components/songs/ChordEditor";
 import { PersonalLayerSheets } from "@/app/components/songs/PersonalLayer";
@@ -3525,6 +3526,7 @@ export default function AuthenticatedApp() {
   // the trailing page, next to the dashboard. Once per visit to Home (see
   // homeAutoDetail), so a closed detail stays closed.
   const homeAutoDetailRef = useRef(false);
+  const toPractiseOpen = !!useToPractisePage();
   // The dashboard is the selected band's: so is the gig beside it. Switching
   // band is a new visit, so that band's next gig shows.
   const autoDetailBandRef = useRef(shownBandId);
@@ -3551,6 +3553,7 @@ export default function AuthenticatedApp() {
         personalGig: showPersonalGigModal,
         proposeRehearsal: showProposeRehearsalModal,
         newChat: showNewChat,
+        toPractise: toPractiseOpen,
       }),
       // Bands still loading: which band's gig is not known yet (cold launch).
       loading: eventsLoading || bandsLoading,
@@ -3560,7 +3563,7 @@ export default function AuthenticatedApp() {
     if (!open || !next) return;
     handleEventCardClick(next);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [twoPane, activeTab, hubOpen, eventsLoading, visuallyFilteredEvents, selectedEvent, shownBandId, bandsLoading, isIdentityOpen, isNotificationsOpen, isBandSwitcherOpen, showCreateBand, isCreateEventOpen, showPersonalGigModal, showProposeRehearsalModal, showNewChat]);
+  }, [twoPane, activeTab, hubOpen, eventsLoading, visuallyFilteredEvents, selectedEvent, shownBandId, bandsLoading, isIdentityOpen, isNotificationsOpen, isBandSwitcherOpen, showCreateBand, isCreateEventOpen, showPersonalGigModal, showProposeRehearsalModal, showNewChat, toPractiseOpen]);
 
   /**
    * The member's own lineup row is still loading (weak signal) or could not
