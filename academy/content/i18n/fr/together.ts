@@ -134,7 +134,7 @@ const together: AreaText = {
           type: "steps",
           items: [
             "Ouvre la répétition depuis le **Calendrier** ou l’accueil.",
-            "Touche ce que tu veux changer : le crayon en haut ou les tuiles **DÉBUT** et **FIN**, la tuile **SALLE**, ou **MODIFIER** à côté de **PRÉSENCES**, **MORCEAUX À BOSSER**, **NOTES**, **TÂCHES** ou **COÛT DU STUDIO**.",
+            "Touche ce que tu veux changer : **Options** (…) → **Modifier le titre, la date et les horaires** ou les tuiles **DÉBUT** et **FIN**, la tuile **SALLE**, ou **MODIFIER** à côté de **PRÉSENCES**, **MORCEAUX À BOSSER**, **NOTES**, **TÂCHES** ou **COÛT DU STUDIO**.",
             "Une feuille s’ouvre avec seulement cette partie. **Titre, date et horaires** a aussi **Récurrence** ; **Effectif** a **Tout sélectionner**.",
             "Touche **Enregistrer**. Le bouton reste inactif tant que rien n’a changé.",
           ],
@@ -171,8 +171,8 @@ const together: AreaText = {
           type: "steps",
           items: [
             "Ouvre la répétition.",
-            "Touche **SUPPRIMER** sous **CHAT RÉPÉTITION**.",
-            "Touche **Oui, supprimer**, ou **ANNULER** pour la garder. Une répétition qui se répète demande à la place quelles dates : **Supprimer cette date** retire seulement la date que tu as ouverte, **Supprimer toute la série** retire toutes les dates avec leurs notes.",
+            "Touche **Options** (le bouton … en haut), puis **Supprimer cette répétition**.",
+            "Touche **Oui, supprimer**, ou **Annuler** pour la garder. Une répétition qui se répète demande à la place quelles dates : **Supprimer cette date** retire seulement la date que tu as ouverte, **Supprimer toute la série** retire toutes les dates avec leurs notes.",
           ],
         },
         {
@@ -273,14 +273,14 @@ const together: AreaText = {
             "**NOTES** : la note de la répétition, s’il y en a une.",
             "**TÂCHES** : les tâches de préparation et combien sont faites. Touche une tâche pour la cocher.",
             "**COÛT DU STUDIO** : la salle, les heures, le total et **Partagé entre {count} présents**, avec le montant **CHACUN**.",
-            "Boutons en bas : **CHAT RÉPÉTITION** et **SUPPRIMER** pour les admins, qui changent tout le reste avec **MODIFIER** sur chaque partie ; **CHAT RÉPÉTITION** pour les membres qui ont répondu présent.",
+            "En bas : **CHAT RÉPÉTITION** pour les admins et pour les membres qui ont répondu présent. Dans **Options** (…) : **Ajouter au calendrier**, plus **Supprimer cette répétition** pour les admins (qui changent tout le reste avec **MODIFIER** sur chaque partie) ou **Me retirer de cette répétition** pour les membres.",
           ],
         },
         {
           type: "roles",
           rows: [
             { role: "admin", text: "Voit tout ce qui précède, y compris **COÛT DU STUDIO**, et peut modifier ou supprimer la répétition." },
-            { role: "member", text: "Ne voit la répétition que si l’admin l’a mis dans l’effectif. Voit les horaires, la salle, les présences, les morceaux à travailler, les notes et les tâches. La section du coût du studio n’est pas montrée aux membres. Pour se retirer, c’est dans le menu **Plus d’options**." },
+            { role: "member", text: "Ne voit la répétition que si l’admin l’a mis dans l’effectif. Voit les horaires, la salle, les présences, les morceaux à travailler, les notes et les tâches. La section du coût du studio n’est pas montrée aux membres. Pour se retirer, c’est dans **Options**." },
             { role: "deputy", text: "Les remplaçants sont sollicités pour des concerts, pas pour des répétitions, et ne voient pas les répétitions du groupe." },
           ],
         },
@@ -314,9 +314,9 @@ const together: AreaText = {
           type: "steps",
           title: "Se retirer",
           items: [
-            "Ouvre la répétition et touche **Plus d’options** (le bouton … en haut).",
-            "Dans **Options de répétition**, touche **Me retirer de cette répétition**.",
-            "Confirme avec **JE ME RETIRE**. L’admin est prévenu.",
+            "Ouvre la répétition et touche **Options** (le bouton … en haut).",
+            "Touche **Me retirer de cette répétition**.",
+            "À **Tu te retires ?**, touche **Confirmer**. L’admin est prévenu.",
           ],
         },
         {
@@ -326,7 +326,7 @@ const together: AreaText = {
         },
         {
           type: "devices",
-          rows: [{ devices: ["duoClosed", "duoBook", "duoLand"], text: "Sur iPhone Duo, **Plus d’options** se trouve dans le rail latéral avec les autres actions de l’en-tête." }],
+          rows: [{ devices: ["duoClosed", "duoBook", "duoLand"], text: "Sur iPhone Duo, **Options** se trouve dans le rail latéral avec les autres actions de l’en-tête." }],
         },
       ],
     },

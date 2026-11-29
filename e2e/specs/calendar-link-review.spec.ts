@@ -1,5 +1,5 @@
 import { test, expect, type App } from '../fixtures';
-import { escapeRe, eventDetail, openEvent, SEED } from '../support/flows';
+import { escapeRe, eventOption, openEvent, SEED } from '../support/flows';
 import { hubRow, openHub } from '../support/hub';
 
 /**
@@ -38,7 +38,9 @@ test.describe('Calendar link made before 182', () => {
   test('@smoke asked in the event, next to Add to calendar; Keep my link ends it', async ({ app }) => {
     await askAgain(app);
     await openEvent(app, SEED.wedding);
-    await expect(eventDetail(app).getByTestId('add-to-calendar')).toBeVisible();
+    // Add to calendar is in the page's Options (U2.2 part 2): its sheet asks.
+    await eventOption(app, 'Add to calendar');
+    await expect(app.page.getByTestId('add-to-calendar').filter({ visible: true })).toBeVisible();
     await expectFits(app, 'event: calendar link notice');
     await notice(app).getByRole('button', { name: app.t('Keep my link'), exact: true }).click();
     await expect(app.page.getByTestId('calendar-link-review').filter({ visible: true })).toHaveCount(0);

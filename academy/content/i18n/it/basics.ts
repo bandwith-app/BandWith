@@ -828,7 +828,7 @@ const basics: AreaText = {
             "Nel tuo calendario aggiungi un calendario da URL (abbonamento) e incolla il link.",
           ],
         },
-        { type: "p", text: "Un solo evento: apri il gig o la prova e tocca **Aggiungi al calendario** sotto gli orari (Calendario Apple, Outlook) oppure **Google Calendar**. Così aggiungi una copia: usa **Sincronizza calendario** se vuoi che i cambiamenti arrivino da soli." },
+        { type: "p", text: "Un solo evento: apri il gig o la prova, tocca **Opzioni** (il pulsante … in alto), poi **Aggiungi al calendario**: **Aggiungi al calendario** (Calendario Apple, Outlook) oppure **Google Calendar**. Così aggiungi una copia: usa **Sincronizza calendario** se vuoi che i cambiamenti arrivino da soli." },
         {
           type: "list",
           title: "Cosa mostra il calendario",

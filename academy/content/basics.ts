@@ -835,7 +835,7 @@ const basics: AreaModule = {
             "In your calendar, add a calendar from a URL (subscribe) and paste the link.",
           ],
         },
-        { type: "p", text: "Just one event: open the gig or rehearsal and tap **Add to calendar** under the times (Apple Calendar, Outlook) or **Google Calendar**. This adds a copy: use **Calendar sync** if you want changes to follow." },
+        { type: "p", text: "Just one event: open the gig or rehearsal, tap **Options** (the … button at the top), then **Add to calendar**: **Add to calendar** (Apple Calendar, Outlook) or **Google Calendar**. This adds a copy: use **Calendar sync** if you want changes to follow." },
         {
           type: "list",
           title: "What the calendar shows",

@@ -134,7 +134,7 @@ const together: AreaText = {
           type: "steps",
           items: [
             "Abra o ensaio pelo **Calendário** ou pela tela Início.",
-            "Toque no que você quer mudar: o lápis no alto ou os quadros **INÍCIO** e **FIM**, o quadro **SALA**, ou **EDITAR** ao lado de **PRESENÇA**, **MÚSICAS EM FOCO**, **NOTAS**, **TAREFAS** ou **CUSTO DO ESTÚDIO**.",
+            "Toque no que você quer mudar: **Opções** (…) → **Editar título, data e horários** ou os quadros **INÍCIO** e **FIM**, o quadro **SALA**, ou **EDITAR** ao lado de **PRESENÇA**, **MÚSICAS EM FOCO**, **NOTAS**, **TAREFAS** ou **CUSTO DO ESTÚDIO**.",
             "Abre um painel só com essa parte. **Título, data e horários** também tem **Recorrência**; **Elenco** tem **Selecionar todos**.",
             "Toque em **Salvar**. O botão fica desativado até algo mudar.",
           ],
@@ -171,8 +171,8 @@ const together: AreaText = {
           type: "steps",
           items: [
             "Abra o ensaio.",
-            "Toque em **EXCLUIR**, abaixo de **CHAT DO ENSAIO**.",
-            "Toque em **Sim, excluir**, ou em **CANCELAR** para mantê-lo. Um ensaio que se repete pergunta, em vez disso, quais datas: **Excluir esta data** remove só a data que você abriu, **Excluir toda a série** remove todas as datas com as notas delas.",
+            "Toque em **Opções** (o botão … no alto) e depois em **Excluir este ensaio**.",
+            "Toque em **Sim, excluir**, ou em **Cancelar** para mantê-lo. Um ensaio que se repete pergunta, em vez disso, quais datas: **Excluir esta data** remove só a data que você abriu, **Excluir toda a série** remove todas as datas com as notas delas.",
           ],
         },
         {
@@ -273,14 +273,14 @@ const together: AreaText = {
             "**NOTAS**: a nota do ensaio, quando houver.",
             "**TAREFAS**: as tarefas de preparação e quantas estão feitas. Toque numa tarefa para marcá-la.",
             "**CUSTO DO ESTÚDIO**: a sala, as horas, o total e **Dividido entre {count} presentes**, com o valor **CADA**.",
-            "Botões no final: **CHAT DO ENSAIO** e **EXCLUIR** para os admins, que mudam todo o resto com **EDITAR** em cada parte; **CHAT DO ENSAIO** para os membros que responderam que vão.",
+            "No final: **CHAT DO ENSAIO** para os admins e para os membros que responderam que vão. Em **Opções** (…): **Adicionar ao calendário**, mais **Excluir este ensaio** para os admins (que mudam todo o resto com **EDITAR** em cada parte) ou **Desistir deste ensaio** para os membros.",
           ],
         },
         {
           type: "roles",
           rows: [
             { role: "admin", text: "Vê tudo o que está acima, inclusive **CUSTO DO ESTÚDIO**, e pode editar ou excluir o ensaio." },
-            { role: "member", text: "Só vê o ensaio quando o admin o incluiu no elenco. Vê horários, sala, presença, músicas em foco, notas e tarefas. A seção do custo do estúdio não aparece para os membros. A opção de sair fica no menu **Mais opções**." },
+            { role: "member", text: "Só vê o ensaio quando o admin o incluiu no elenco. Vê horários, sala, presença, músicas em foco, notas e tarefas. A seção do custo do estúdio não aparece para os membros. A opção de sair fica em **Opções**." },
             { role: "deputy", text: "Os substitutos são chamados para shows, não para ensaios, e não veem os ensaios da banda." },
           ],
         },
@@ -314,9 +314,9 @@ const together: AreaText = {
           type: "steps",
           title: "Desistir",
           items: [
-            "Abra o ensaio e toque em **Mais opções** (o botão … no alto).",
-            "Em **Opções do ensaio**, toque em **Desistir deste ensaio**.",
-            "Confirme com **DESISTIR**. O admin é avisado.",
+            "Abra o ensaio e toque em **Opções** (o botão … no alto).",
+            "Toque em **Desistir deste ensaio**.",
+            "Em **Desistir?**, toque em **Confirmar**. O admin é avisado.",
           ],
         },
         {
@@ -326,7 +326,7 @@ const together: AreaText = {
         },
         {
           type: "devices",
-          rows: [{ devices: ["duoClosed", "duoBook", "duoLand"], text: "No iPhone Duo, **Mais opções** fica na barra lateral com as outras ações do cabeçalho." }],
+          rows: [{ devices: ["duoClosed", "duoBook", "duoLand"], text: "No iPhone Duo, **Opções** fica na barra lateral com as outras ações do cabeçalho." }],
         },
       ],
     },

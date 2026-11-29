@@ -126,6 +126,52 @@ export async function systemBack(app: App) {
   await app.page.keyboard.press('Escape');
 }
 
+/**
+ * The event page's one Options sheet (U2.2 part 2): edit, Add to calendar,
+ * Revert to quote, Delete / Drop out. Its "…" sits in the page's top bar, or
+ * in the iPhone Duo's rail (outside the detail pane).
+ */
+export async function openEventOptions(app: App): Promise<Locator> {
+  const button = eventOptionsButton(app);
+  await expect(button).toBeVisible();
+  await button.click();
+  const sheet = app.page.getByRole('dialog', { name: new RegExp(escapeRe(app.t('Options'))) }).last();
+  await expect(sheet).toBeVisible();
+  await app.settle();
+  return sheet;
+}
+
+/** The event page's "…": in its top bar, or in the Duo rail's toolbar. */
+export function eventOptionsButton(app: App): Locator {
+  const name = { name: app.t('Options'), exact: true };
+  return eventDetail(app)
+    .getByRole('button', name)
+    .or(app.page.getByRole('toolbar', { name: app.t('Screen actions, search and profile') }).getByRole('button', name))
+    .filter({ visible: true })
+    .first();
+}
+
+/** The rows of the event's Options ([] when it has none): opens, reads, closes. */
+export async function eventOptionRows(app: App): Promise<string[]> {
+  await expect(eventDetail(app)).toBeVisible();
+  await app.settle();
+  if ((await eventOptionsButton(app).count()) === 0) return [];
+  const sheet = await openEventOptions(app);
+  const rows = (await sheet.getByRole('button').evaluateAll((els) => els.map((e) => e.getAttribute('data-action')))).filter(
+    (k): k is string => !!k,
+  );
+  await systemBack(app);
+  await expect(sheet).toBeHidden();
+  return rows;
+}
+
+/** Options → one of its rows ("Revert to quote", "Delete this rehearsal"…). */
+export async function eventOption(app: App, row: string) {
+  const sheet = await openEventOptions(app);
+  await sheet.getByRole('button', { name: app.t(row), exact: true }).click();
+  await expect(sheet).toBeHidden();
+}
+
 /** Tablet layout (src/lib/deviceRegions.ts sets data-bw-wide on <html>). */
 export const isWide = (app: App) => app.page.evaluate(() => document.documentElement.hasAttribute('data-bw-wide'));
 

@@ -141,7 +141,7 @@ const together: AreaModule = {
           type: 'steps',
           items: [
             'Open the rehearsal from the **Calendar** or from Home.',
-            'Tap what you want to change: the pencil at the top or the **START** and **END** tiles, the **ROOM** tile, or **EDIT** next to **ATTENDANCE**, **FOCUS SONGS**, **NOTES**, **TASKS** or **STUDIO COST**.',
+            'Tap what you want to change: **Options** (…) → **Edit title, date & times** or the **START** and **END** tiles, the **ROOM** tile, or **EDIT** next to **ATTENDANCE**, **FOCUS SONGS**, **NOTES**, **TASKS** or **STUDIO COST**.',
             'A sheet opens with only that part. **Title, date & times** also has **Recurrence**; **Band roster** has **Select all**.',
             'Tap **Save**. It stays off until something changed.',
           ],
@@ -178,8 +178,8 @@ const together: AreaModule = {
           type: 'steps',
           items: [
             'Open the rehearsal.',
-            'Tap **DELETE** under **REHEARSAL CHAT**.',
-            'Tap **Confirm delete**, or **CANCEL** to keep it. A rehearsal that repeats asks which dates instead: **Delete this date** removes only the date you opened, **Delete the whole series** removes every date with its notes.',
+            'Tap **Options** (the … button at the top), then **Delete this rehearsal**.',
+            'Tap **Confirm delete**, or **Cancel** to keep it. A rehearsal that repeats asks which dates instead: **Delete this date** removes only the date you opened, **Delete the whole series** removes every date with its notes.',
           ],
         },
         {
@@ -280,14 +280,14 @@ const together: AreaModule = {
             '**NOTES**: the rehearsal note, when there is one.',
             '**TASKS**: the prep tasks and how many are done. Tap a task to tick it.',
             '**STUDIO COST**: the room, the hours, the total and **Split between {count} going**, with the amount **EACH**.',
-            'Buttons at the bottom: **REHEARSAL CHAT** and **DELETE** for admins, who change everything else with **EDIT** on each part; **REHEARSAL CHAT** for members who answered going.',
+            'At the bottom: **REHEARSAL CHAT** for admins, and for members who answered going. In **Options** (…): **Add to calendar**, plus **Delete this rehearsal** for admins (who change everything else with **EDIT** on each part) or **Drop out of this rehearsal** for members.',
           ],
         },
         {
           type: 'roles',
           rows: [
             { role: 'admin', text: 'Sees everything above, including **STUDIO COST**, and can edit or delete the rehearsal.' },
-            { role: 'member', text: 'Sees the rehearsal only when the admin put them on the roster. Sees times, room, attendance, focus songs, notes and tasks. The studio cost section is not shown to members. Leaving is in the **More options** menu.' },
+            { role: 'member', text: 'Sees the rehearsal only when the admin put them on the roster. Sees times, room, attendance, focus songs, notes and tasks. The studio cost section is not shown to members. Leaving is in **Options**.' },
             { role: 'deputy', text: 'Deputies are asked for gigs, not rehearsals, and do not see band rehearsals.' },
           ],
         },
@@ -321,9 +321,9 @@ const together: AreaModule = {
           type: 'steps',
           title: 'Drop out',
           items: [
-            'Open the rehearsal and tap **More options** (the … button at the top).',
-            'In **Rehearsal options**, tap **Drop out of this rehearsal**.',
-            'Confirm with **DROP OUT**. The admin is notified.',
+            'Open the rehearsal and tap **Options** (the … button at the top).',
+            'Tap **Drop out of this rehearsal**.',
+            'At **Drop out?**, tap **Confirm drop**. The admin is notified.',
           ],
         },
         {
@@ -333,7 +333,7 @@ const together: AreaModule = {
         },
         {
           type: 'devices',
-          rows: [{ devices: ['duoClosed', 'duoBook', 'duoLand'], text: 'On iPhone Duo, **More options** sits in the side rail with the other header actions.' }],
+          rows: [{ devices: ['duoClosed', 'duoBook', 'duoLand'], text: 'On iPhone Duo, **Options** sits in the side rail with the other header actions.' }],
         },
       ],
     },

@@ -26,9 +26,9 @@ interface CardDef {
 }
 
 const detail = eventDetail;
-// The Duo's rail carries the hero pencil outside the detail pane.
+// A time tile opens the title & times sheet (its own entry is in Options, U2.2 part 2).
 const heroBtn = (app: App) =>
-  app.page.getByRole('button', { name: app.t('Edit title, date & times'), exact: true }).filter({ visible: true }).first();
+  detail(app).getByRole('button', { name: new RegExp(`${app.t('Edit date & times')}$`) }).filter({ visible: true }).first();
 const venueBtn = (app: App) => detail(app).getByRole('button', { name: app.t('Edit venue') });
 const feeBtn = (app: App) => detail(app).getByRole('button', { name: app.t('Edit fee') });
 const NOTE = 'Lift to the roof is behind the bar.';

@@ -1,6 +1,6 @@
 import { expect } from '../fixtures';
 import type { App } from '../fixtures';
-import { back, eventDetail, escapeRe, openEvent, SEED } from '../support/flows';
+import { back, eventDetail, eventOption, eventOptionRows, escapeRe, openEvent, SEED } from '../support/flows';
 import { openWith } from '../support/rehearsal';
 import { rsvpGig, rsvpRehearsal } from './rsvp.model.ts';
 import { stepsFor, type Ctx } from './steps.ts';
@@ -93,21 +93,24 @@ export const rsvpGigSteps = stepsFor(rsvpGig, {
     maybePrompt,
     going: ({ app }) => answeredGoing(app, GIG),
     goingOpen: async ({ app }) => {
-      await expect(btn(app, 'DROP OUT')).toBeVisible();
+      // Drop out is in the page's Options (U2.2 part 2).
+      expect(await eventOptionRows(app), 'Options has Drop out').toContain('drop');
       await expect(btn(app, 'EVENT CHAT')).toBeVisible();
       await expect(btn(app, 'ACCEPT')).toHaveCount(0);
       await expect(radio(app, 'GOING')).toHaveCount(0);
       await app.check('gig, going');
     },
     dropPrompt: async ({ app }) => {
-      await expect(app.page.getByText(app.t('Drop out?'))).toBeVisible();
-      await expect(btn(app, 'Confirm drop')).toBeVisible();
-      await expect(btn(app, 'CANCEL')).toBeVisible();
+      const ask = app.page.getByRole('dialog', { name: app.t('Drop out?') });
+      await expect(ask).toBeVisible();
+      await expect(ask.getByRole('button', { name: app.t('Confirm drop'), exact: true })).toBeVisible();
+      await expect(ask.getByRole('button', { name: app.t('Cancel'), exact: true }).last()).toBeVisible();
     },
     out: ({ app }) => answeredOut(app, GIG),
     past: async ({ app }) => {
       await expect(eventDetail(app).getByText(app.t('PAST GIG')).first()).toBeVisible();
-      for (const b of ['ACCEPT', 'DECLINE', 'DROP OUT']) await expect(btn(app, b)).toHaveCount(0);
+      for (const b of ['ACCEPT', 'DECLINE']) await expect(btn(app, b)).toHaveCount(0);
+      expect(await eventOptionRows(app), 'no Drop out on a past gig').not.toContain('drop');
       await expect(app.page.getByRole('radio')).toHaveCount(0);
       await expect(btn(app, 'VIEW SETLIST')).toBeVisible();
       await app.check('past gig');
@@ -141,11 +144,13 @@ export const rsvpGigSteps = stepsFor(rsvpGig, {
       await app.page.waitForTimeout(3000);
       await expect(eventDetail(app), 'the reopened gig stays open').toBeVisible();
     },
-    DROP_OUT: async ({ app }) => btn(app, 'DROP OUT').click(),
-    CONFIRM_DROP: async ({ app }) => btn(app, 'Confirm drop').click(),
+    DROP_OUT: async ({ app }) => eventOption(app, 'Drop out of this gig'),
+    CONFIRM_DROP: async ({ app }) =>
+      app.page.getByRole('dialog', { name: app.t('Drop out?') }).getByRole('button', { name: app.t('Confirm drop'), exact: true }).click(),
     KEEP: async ({ app }) => {
-      await btn(app, 'CANCEL').click();
-      await expect(app.page.getByText(app.t('Drop out?'))).toBeHidden();
+      const ask = app.page.getByRole('dialog', { name: app.t('Drop out?') });
+      await ask.getByRole('button', { name: app.t('Cancel'), exact: true }).last().click();
+      await expect(ask).toBeHidden();
     },
   },
 });

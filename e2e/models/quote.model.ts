@@ -16,14 +16,14 @@ import { defineLifecycle } from './lifecycle.ts';
  *   "Performance agreement · {event}").
  * - convertQuoteToEvent / gigFromAcceptedQuote (quotes.ts): the gig is
  *   created confirmed and the quote keeps converted_to_event_id.
- * - EventDetail.tsx: an upcoming band gig has REVERT TO QUOTE → "Revert to
+ * - EventDetail.tsx: an upcoming band gig has Options → Revert to quote → "Revert to
  *   quote?" (Revert to quote / Keep the gig); rehearsals, personal gigs and
  *   past gigs don't (canRevertToQuote, isPast branch). A quote event has
  *   CONFIRM AS GIG; AuthenticatedApp.tsx handleConfirmQuote toasts "Quote
  *   confirmed as Gig!" with UNDO; handleRevertQuote sets the event back to
  *   tentative and the quote to Viewed / Sent / Draft.
  * - Academy: business.ts "Quotes" (Mark as sent first; Accepted confirms the
- *   gig; CONFIRM AS GIG + UNDO for 8 seconds; no REVERT TO QUOTE on
+ *   gig; CONFIRM AS GIG + UNDO for 8 seconds; no Revert to quote (Options) on
  *   rehearsals and personal gigs).
  */
 export const quote = defineLifecycle({
@@ -60,7 +60,7 @@ export const quote = defineLifecycle({
       see: 'Contracts & docs lists the new contract as a draft for 40th birthday party.',
     },
     gig: {
-      see: '"Gig created from the quote"; the gig "40th birthday party" is open, confirmed, with REVERT TO QUOTE; the quote points to it.',
+      see: '"Gig created from the quote"; the gig "40th birthday party" is open, confirmed, with Revert to quote (Options); the quote points to it.',
       on: { REVERT: 'revertPrompt', OPEN_RIDER: 'rider' },
     },
     rider: {
@@ -71,11 +71,11 @@ export const quote = defineLifecycle({
       on: { KEEP_GIG: 'gig', CONFIRM_REVERT: 'quoteAgain' },
     },
     quoteAgain: {
-      see: 'A quote again: CONFIRM AS GIG, no REVERT TO QUOTE; event tentative, quote back to sent.',
+      see: 'A quote again: CONFIRM AS GIG, no Revert to quote (Options); event tentative, quote back to sent.',
       on: { CONFIRM_AS_GIG: 'confirmed' },
     },
     tentativeQuote: {
-      see: 'Jazz Club Night is a quote: CONFIRM AS GIG, no REVERT TO QUOTE.',
+      see: 'Jazz Club Night is a quote: CONFIRM AS GIG, no Revert to quote (Options).',
       on: { CONFIRM_AS_GIG: 'confirmed' },
     },
     confirmed: {
@@ -86,7 +86,7 @@ export const quote = defineLifecycle({
       see: 'UNDO: the event is a quote (tentative) again.',
     },
     noRevert: {
-      see: 'A past gig (Summer Fest Opening) or a rehearsal: no REVERT TO QUOTE.',
+      see: 'A past gig (Summer Fest Opening) or a rehearsal: no Revert to quote (Options).',
       source: 'EventDetail.tsx canRevertToQuote / isPast',
     },
   },
@@ -99,7 +99,7 @@ export const quote = defineLifecycle({
     PREPARE_CONTRACT: { do: 'Tap Prepare contract.' },
     CREATE_CONTRACT: { do: 'Tap Create contract.' },
     OPEN_RIDER: { do: 'Open Rider & stage from the gig.' },
-    REVERT: { do: 'Tap REVERT TO QUOTE.' },
+    REVERT: { do: 'Options → Revert to quote.' },
     KEEP_GIG: { do: 'Tap Keep the gig.' },
     CONFIRM_REVERT: { do: 'Tap Revert to quote.' },
     CONFIRM_AS_GIG: { do: 'Tap CONFIRM AS GIG.' },

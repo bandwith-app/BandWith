@@ -134,7 +134,7 @@ const together: AreaText = {
           type: "steps",
           items: [
             "Öffne die Probe im **Kalender** oder auf Start.",
-            "Tippe auf das, was du ändern willst: den Stift oben oder die Kacheln **START** und **ENDE**, die Kachel **RAUM**, oder **ÄNDERN** neben **ANWESENHEIT**, **FOKUS-SONGS**, **NOTIZEN**, **AUFGABEN** oder **STUDIOKOSTEN**.",
+            "Tippe auf das, was du ändern willst: **Optionen** (…) → **Titel, Datum und Zeiten bearbeiten** oder die Kacheln **START** und **ENDE**, die Kachel **RAUM**, oder **ÄNDERN** neben **ANWESENHEIT**, **FOKUS-SONGS**, **NOTIZEN**, **AUFGABEN** oder **STUDIOKOSTEN**.",
             "Ein Fenster öffnet sich nur mit diesem Teil. **Titel, Datum & Zeiten** hat auch **Wiederholung**; **Besetzung** hat **Alle wählen**.",
             "Tippe auf **Speichern**. Der Button bleibt aus, bis sich etwas geändert hat.",
           ],
@@ -171,8 +171,8 @@ const together: AreaText = {
           type: "steps",
           items: [
             "Öffne die Probe.",
-            "Tippe unter **PROBEN-CHAT** auf **LÖSCHEN**.",
-            "Tippe auf **Ja, löschen** oder auf **ABBRECHEN**, um sie zu behalten. Eine Probe, die sich wiederholt, fragt stattdessen, welche Termine: **Diesen Termin löschen** entfernt nur den Termin, den du geöffnet hast, **Ganze Serie löschen** entfernt alle Termine samt ihren Notizen.",
+            "Tippe auf **Optionen** (den …-Button oben) und dann auf **Diese Probe löschen**.",
+            "Tippe auf **Ja, löschen** oder auf **Abbrechen**, um sie zu behalten. Eine Probe, die sich wiederholt, fragt stattdessen, welche Termine: **Diesen Termin löschen** entfernt nur den Termin, den du geöffnet hast, **Ganze Serie löschen** entfernt alle Termine samt ihren Notizen.",
           ],
         },
         {
@@ -273,14 +273,14 @@ const together: AreaText = {
             "**NOTIZEN**: die Notiz zur Probe, falls es eine gibt.",
             "**AUFGABEN**: die Vorbereitungsaufgaben und wie viele erledigt sind. Tippe auf eine Aufgabe, um sie abzuhaken.",
             "**STUDIOKOSTEN**: der Raum, die Stunden, die Summe und **Geteilt durch … Zusagen**, mit dem Betrag **PRO PERSON**.",
-            "Buttons unten: **PROBEN-CHAT** und **LÖSCHEN** für Admins, die alles andere mit **ÄNDERN** im jeweiligen Teil ändern; **PROBEN-CHAT** für Mitglieder, die mit dabei geantwortet haben.",
+            "Unten: **PROBEN-CHAT** für Admins und für Mitglieder, die mit dabei geantwortet haben. In **Optionen** (…): **Zum Kalender hinzufügen**, dazu **Diese Probe löschen** für Admins (die alles andere mit **ÄNDERN** im jeweiligen Teil ändern) oder **Aus dieser Probe aussteigen** für Mitglieder.",
           ],
         },
         {
           type: "roles",
           rows: [
             { role: "admin", text: "Sieht alles oben, auch **STUDIOKOSTEN**, und kann die Probe bearbeiten oder löschen." },
-            { role: "member", text: "Sieht die Probe nur, wenn der Admin ihn in die Besetzung aufgenommen hat. Sieht Zeiten, Raum, Anwesenheit, Fokus-Songs, Notizen und Aufgaben. Den Bereich Studiokosten sehen Mitglieder nicht. Aussteigen geht über das Menü **Weitere Optionen**." },
+            { role: "member", text: "Sieht die Probe nur, wenn der Admin ihn in die Besetzung aufgenommen hat. Sieht Zeiten, Raum, Anwesenheit, Fokus-Songs, Notizen und Aufgaben. Den Bereich Studiokosten sehen Mitglieder nicht. Aussteigen geht über **Optionen**." },
             { role: "deputy", text: "Vertretungen werden für Gigs angefragt, nicht für Proben, und sehen die Proben der Band nicht." },
           ],
         },
@@ -314,9 +314,9 @@ const together: AreaText = {
           type: "steps",
           title: "Aussteigen",
           items: [
-            "Öffne die Probe und tippe auf **Weitere Optionen** (den …-Button oben).",
-            "Tippe in **Probenoptionen** auf **Aus dieser Probe aussteigen**.",
-            "Bestätige mit **AUSSTEIGEN**. Der Admin wird informiert.",
+            "Öffne die Probe und tippe auf **Optionen** (den …-Button oben).",
+            "Tippe auf **Aus dieser Probe aussteigen**.",
+            "Tippe bei **Aussteigen?** auf **Bestätigen**. Der Admin wird informiert.",
           ],
         },
         {
@@ -326,7 +326,7 @@ const together: AreaText = {
         },
         {
           type: "devices",
-          rows: [{ devices: ["duoClosed", "duoBook", "duoLand"], text: "Auf dem iPhone Duo sitzt **Weitere Optionen** zusammen mit den anderen Aktionen der Kopfzeile in der seitlichen Leiste." }],
+          rows: [{ devices: ["duoClosed", "duoBook", "duoLand"], text: "Auf dem iPhone Duo sitzt **Optionen** zusammen mit den anderen Aktionen der Kopfzeile in der seitlichen Leiste." }],
         },
       ],
     },

@@ -1,5 +1,5 @@
 import { test, expect, type App } from '../fixtures';
-import { openEvent, eventDetail, SEED } from '../support/flows';
+import { openEvent, eventDetail, eventOption, SEED } from '../support/flows';
 
 /**
  * Audit 05 #4: deleting one date of a weekly rehearsal takes only that date
@@ -19,9 +19,9 @@ test.describe('a repeating rehearsal: delete one date @smoke', () => {
   });
 
   test('this date only, the series stays', async ({ app }) => {
-    const detail = eventDetail(app);
-    await detail.getByRole('button', { name: app.t('DELETE THIS REHEARSAL') }).filter({ visible: true }).first().click();
-    const choice = detail.getByRole('group', { name: app.t('Delete which dates?') });
+    // Options → Delete this rehearsal asks which dates (U2.2 part 2).
+    await eventOption(app, 'Delete this rehearsal');
+    const choice = app.page.getByRole('dialog', { name: app.t('Delete which dates?') });
     await expect(choice.getByRole('button', { name: app.t('Delete this date') })).toBeVisible();
     await expect(choice.getByRole('button', { name: app.t('Delete the whole series') })).toBeVisible();
     await app.check('delete: this date or the whole series');
@@ -98,9 +98,8 @@ test.describe('a repeating rehearsal opened from Home @smoke', () => {
       await app.page.getByRole('button', { name: new RegExp(SEED.rehearsalTomorrow, 'i') }).filter({ visible: true }).first().click();
     }
     await app.settle();
-    const detail = eventDetail(app);
-    await detail.getByRole('button', { name: app.t('DELETE THIS REHEARSAL') }).filter({ visible: true }).first().click();
-    await detail.getByRole('group', { name: app.t('Delete which dates?') }).getByRole('button', { name: app.t('Delete this date') }).click();
+    await eventOption(app, 'Delete this rehearsal');
+    await app.page.getByRole('dialog', { name: app.t('Delete which dates?') }).getByRole('button', { name: app.t('Delete this date') }).click();
     await app.settle();
     const db = await app.readDb();
     const ev = (db.events as Record<string, any>[]).find((e) => e.title === SEED.rehearsalTomorrow);
@@ -198,9 +197,8 @@ test.describe('a repeating rehearsal in New York @smoke', () => {
       await tile(tomorrow).getByRole('button').first().click();
     }
     await app.settle();
-    const detail = eventDetail(app);
-    await detail.getByRole('button', { name: app.t('DELETE THIS REHEARSAL') }).filter({ visible: true }).first().click();
-    await detail.getByRole('group', { name: app.t('Delete which dates?') }).getByRole('button', { name: app.t('Delete this date') }).click();
+    await eventOption(app, 'Delete this rehearsal');
+    await app.page.getByRole('dialog', { name: app.t('Delete which dates?') }).getByRole('button', { name: app.t('Delete this date') }).click();
     await app.settle();
     const db = await app.readDb();
     const ev = (db.events as Record<string, any>[]).find((e) => e.title === SEED.rehearsalTomorrow);
@@ -232,9 +230,8 @@ test.describe('a deleted rehearsal date comes back @smoke', () => {
   };
 
   test('Undo right after deleting puts the date back', async ({ app }) => {
-    const detail = eventDetail(app);
-    await detail.getByRole('button', { name: app.t('DELETE THIS REHEARSAL') }).filter({ visible: true }).first().click();
-    await detail.getByRole('group', { name: app.t('Delete which dates?') }).getByRole('button', { name: app.t('Delete this date') }).click();
+    await eventOption(app, 'Delete this rehearsal');
+    await app.page.getByRole('dialog', { name: app.t('Delete which dates?') }).getByRole('button', { name: app.t('Delete this date') }).click();
     await app.settle();
     expect(await skipsNow(app)).toEqual([tomorrow, shift(tomorrow, 7)].sort());
     const undo = app.page.locator('.bw-toast').getByRole('button', { name: app.t('Undo') });

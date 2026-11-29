@@ -61,6 +61,13 @@ globalThis.ResizeObserver = class {
 import { EventDetail } from '../EventDetail';
 import type { EventData } from '../EventCard';
 
+/** U2.2 part 2: edit, calendar, revert and delete live in the page's Options sheet. */
+const openOption = async (name: string) => {
+  fireEvent.click((await screen.findAllByRole('button', { name: 'Options' }))[0]);
+  const sheet = await screen.findByRole('dialog', { name: /Options/ });
+  fireEvent.click(within(sheet).getByRole('button', { name }));
+};
+
 const gig: EventData = {
   id: 1,
   eventId: 'evt-a',
@@ -113,7 +120,9 @@ describe('EventDetail: one overview to edit the event', () => {
 
     const labels = editActions().map((b) => b.getAttribute('aria-label'));
     expect(labels).toEqual(expect.arrayContaining([expect.stringMatching(/LINEUP/), 'EDIT: TASKS', 'EDIT: NOTES']));
-    expect(screen.getByRole('button', { name: 'Edit title, date & times' })).toBeTruthy();
+    // The hero's title & times edit is in Options (U2.2 part 2), not a header pencil.
+    expect(screen.queryByRole('button', { name: 'Edit title, date & times' })).toBeNull();
+    expect(screen.getAllByRole('button', { name: 'Options' }).length).toBeGreaterThan(0);
     expect(screen.getAllByRole('button', { name: 'Edit venue' }).length).toBeGreaterThan(0);
     expect(screen.getByRole('button', { name: 'Edit fee' })).toBeTruthy();
     // The bottom row is the chat only: no plain "EDIT" pill.
@@ -134,7 +143,7 @@ describe('EventDetail: one overview to edit the event', () => {
     render(
       <EventDetail event={gig} onClose={vi.fn()} onEventUpdated={onEventUpdated} onToast={onToast} isAdmin currentUserId="u-1" />,
     );
-    fireEvent.click(screen.getByRole('button', { name: 'Edit title, date & times' }));
+    await openOption('Edit title, date & times');
     const dialog = await sheet('Title, date & times');
     const save = within(dialog).getByRole('button', { name: /^Save$/ });
     expect((save as HTMLButtonElement).disabled).toBe(true);
