@@ -275,6 +275,8 @@ const basics: AreaText = {
           type: "list",
           title: "In dieser Version",
           items: [
+            "**Zum Üben, aufgeräumter**: Start zeigt eine Zeile pro Song. Blende einen Song auf Start aus und finde alle seine Notizen auf der Seite **Zum Üben** wieder, auch über das Repertoire (siehe [[stage-mode]]).",
+            "**Songs schneller hinzufügen**: Tippe einen Titel, und BandWith schlägt bekannte Songs vor, mit Künstler, Genre und Länge schon ausgefüllt. Nichts wird hinzugefügt, bis du speicherst (siehe [[add-a-song]]).",
             "**Event-Chats in ihren Farben**: Ein Proben-Chat hat die Probenfarbe, ein Gig-Chat die Gig-Farbe; Chats vergangener Events sind ausgegraut, die von heute nie (siehe [[event-and-rehearsal-chats]]).",
             "**Ja und Nein immer griffbereit**: Bei einem Gig oder einer Probe ohne deine Antwort bleiben **Ja** und **Nein** unten auf dem Bildschirm, auf jedem Handy.",
             "**Eine kurze Tour durch die App**: Einstellungen, **Hilfe & Support**, **Tour erneut ansehen** (siehe [[welcome-tour]]).",

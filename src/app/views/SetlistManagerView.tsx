@@ -54,6 +54,7 @@ import { diffSetlist, entriesFromRows } from '@/lib/setlistChanges';
 import { notifySetlistSaved } from '@/lib/services/setlistNotify';
 import { ScreenHeader, IconButton, SearchField, Card, Tag, BwSheet, ListRow } from '@/app/components/bw/Screen';
 import { ToPractiseRow } from '@/app/components/songs/ToPractiseRow';
+import { NewBadge, useNewBadge } from '@/app/components/onboarding/NewBadge';
 import { OptionsButton, OptionsSheet } from '@/app/components/bw/Sheets';
 import { PillButton, PillField, Selector, FormError } from '@/app/components/bw/Form';
 import { adoptSuggestionFiles, hasUnadoptedFiles, isStorageFullError, isStoredSongFile, openSongResource, songFilesFit, sweepAdoptedFiles } from '@/lib/services/songFiles';
@@ -234,6 +235,12 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
   const [songsFor, setSongsFor] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [showAddSong, setShowAddSong] = useState(false);
+  // What's new (Part N): "New" on Add song (title suggestions, #340) until it is opened.
+  const addSongBadge = useNewBadge('add-song');
+  useEffect(() => {
+    if (showAddSong) addSongBadge.seen();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [showAddSong]);
   const [showAddSetlist, setShowAddSetlist] = useState(false);
   const [actionMenuId, setActionMenuId] = useState<string | null>(null);
   // A song's band notes (songs.notes), shown read-only.
@@ -1236,6 +1243,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
           <div className="max-w-2xl mx-auto w-full">
             <PillButton icon={<Plus className="w-[18px] h-[18px]" />} onClick={() => (viewMode === 'songs' ? setShowAddSong(true) : setShowAddSetlist(true))}>
               {viewMode === 'songs' ? (isAdmin ? t('Add song') : t('Suggest a song')) : t('New setlist')}
+              {viewMode === 'songs' && addSongBadge.shown && <NewBadge className="ml-2" />}
             </PillButton>
           </div>
         </div>

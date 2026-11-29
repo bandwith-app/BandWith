@@ -134,7 +134,7 @@ export function readPageInBrowser(opts: ReadOptions): PageRead {
   };
 
   // ---------------------------------------------------------------- layers
-  const STRONG = '[role=dialog],[role=alertdialog],[aria-modal=true],.bw-pane-detail,.bw-pane-hub,.bw-sheet,.bw-pane-float,.bw-pane-dialog';
+  const STRONG = '[role=dialog],[role=alertdialog],[aria-modal=true],.bw-pane-detail,.bw-pane-hub,.bw-hub-shell,.bw-sheet,.bw-pane-float,.bw-pane-dialog';
   const BASE = /(^|\s)(bw-nav-bar|bw-pane-main|bw-pane-placeholder|bw-pane-backdrop|bw-rail)(\s|$)/;
   const hasContent = (e: Element) =>
     !!e.querySelector('button,a[href],input,textarea,select,[role=button],h1,h2,h3,[role=heading]') || norm((e as HTMLElement).innerText).length > 0;
@@ -187,7 +187,7 @@ export function readPageInBrowser(opts: ReadOptions): PageRead {
   const kindOf = (e: Element): LayerInfo['kind'] => {
     const c = e.getAttribute('class') || '';
     if (/(^|\s)bw-pane-detail(\s|$)/.test(c)) return 'detail';
-    if (/(^|\s)bw-pane-hub(\s|$)/.test(c)) return 'hub';
+    if (/(^|\s)bw-(pane-hub|hub-shell)(\s|$)/.test(c)) return 'hub';
     if (/(^|\s)bw-sheet(\s|$)/.test(c)) return 'sheet';
     if (e.matches('[role=dialog],[role=alertdialog],[aria-modal=true],.bw-pane-float,.bw-pane-dialog')) return 'dialog';
     return 'layer';

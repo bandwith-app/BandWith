@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { useAuth } from '@/lib/AuthContext';
+import { useAuth, useOptionalAuth } from '@/lib/AuthContext';
 import { isDemoMode } from '@/lib/supabase';
 import { useT } from '@/lib/i18n';
 import { cn } from '@/app/components/ui/utils';
@@ -11,7 +11,15 @@ import { BADGES_CHANGED, badgeShown, markPlaceSeen, type NewPlace } from '@/lib/
  * and gives the call that hides it for good (when the place is opened).
  */
 export function useNewBadge(place: NewPlace): { shown: boolean; seen: () => void } {
-  const { user } = useAuth();
+  return useBadgeFor(place, useAuth().user);
+}
+
+/** The same where the account may be missing (Home: also rendered without the app's providers). */
+export function useOptionalNewBadge(place: NewPlace): { shown: boolean; seen: () => void } {
+  return useBadgeFor(place, useOptionalAuth()?.user ?? null);
+}
+
+function useBadgeFor(place: NewPlace, user: { id?: string } | null | undefined): { shown: boolean; seen: () => void } {
   const userId = user?.id ?? null;
   const createdAt = (user as { created_at?: string } | null)?.created_at ?? null;
   const read = () => badgeShown(place, { userId, createdAt, demo: isDemoMode });

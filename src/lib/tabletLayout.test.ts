@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { WIDE_MIN_W, isTabletWindow, tabletListWidth } from './deviceRegions';
+import { NAV_RAIL_W, WIDE_MIN_W, isTabletWindow, tabletListWidth, tabletNavDock } from './deviceRegions';
 
 describe('tablet layout', () => {
   it('starts at iPad mini portrait width', () => {
@@ -20,5 +20,13 @@ describe('tablet layout', () => {
     expect(tabletListWidth(1133)).toBe(408); // iPad mini landscape
     expect(tabletListWidth(1180)).toBe(420); // iPad 11" landscape
     expect(tabletListWidth(1366)).toBe(420); // iPad 13" landscape (cap)
+  });
+
+  it('docks the nav: a rail on the left in landscape, a tab bar at the bottom in portrait', () => {
+    expect(NAV_RAIL_W).toBe(84);
+    expect(tabletNavDock(1210, 834)).toBe('left'); // iPad 11" landscape
+    expect(tabletNavDock(1366, 1024)).toBe('left'); // iPad 13" landscape
+    expect(tabletNavDock(834, 1210)).toBe('bottom'); // iPad 11" portrait
+    expect(tabletNavDock(744, 1133)).toBe('bottom'); // iPad mini portrait
   });
 });
