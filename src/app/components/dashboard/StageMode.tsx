@@ -458,6 +458,20 @@ export const StageMode: React.FC<StageModeProps> = ({
   const songOnly = songOnlyOn && showLyrics && !!lyricsSong && !live?.v2;
   // Live v2 (plan part D): with a song open, the strip, the transport and one Options sheet.
   const v2Song = !!live?.v2 && showLyrics && !!lyricsSong;
+  // Live v2: this song's backing track is playing (on this phone as the Regia, or on the Regia's device).
+  const trackOn =
+    !!currentSong?.id &&
+    ((!!regia?.on && regia.status === 'playing' && regia.loadedId === currentSong.id) || (!!regia?.nowPlaying?.state.playing && regia.nowPlaying.state.songId === currentSong.id));
+  // Live v2: the old header (with its Offline tag) is gone; the strip / title row say it.
+  const v2Offline = !live?.v2
+    ? null
+    : offlineFrom
+      ? t('Offline · content from {time}', { time: packSavedLabel(offlineFrom, t) })
+      : live.connected
+        ? null
+        : live.bluetooth === 'leading' || live.bluetooth === 'connected'
+          ? t('Offline · band via Bluetooth')
+          : t('Offline');
   // Live v2: the first chord on the count-in's last beat (the start cue's, else the song's; transposed for me).
   const countSong = live?.countIn?.state?.on ? songs.find((s) => !!s.id && s.id === live.countIn!.state!.songId) : undefined;
   const countFirstRaw = live?.v2 && countSong ? (resolveStartCue(countSong.startCue, countSong.setlistStartCue)?.first ?? (countSong === lyricsSong ? firstChordOf(follow.ctx?.timeline) : undefined)) : undefined;
@@ -723,12 +737,13 @@ export const StageMode: React.FC<StageModeProps> = ({
             onSelect={(i) => live?.select(i)}
             accent={accentColor}
             chordSource={chordSource}
+            offline={v2Offline}
             className="bw-status-clear-shift"
           />
         ) : v2Layout === 'rail' ? (
           <>
             <div style={{ gridColumn: 2, gridRow: 1 }} className="bw-status-clear-shift">
-              <StageV2TitleRow songs={songs} index={Math.max(0, current)} mode={live?.followMode} leader={!!live?.isLeader} onStay={live?.stayHere} accent={accentColor} />
+              <StageV2TitleRow songs={songs} index={Math.max(0, current)} mode={live?.followMode} leader={!!live?.isLeader} onStay={live?.stayHere} accent={accentColor} offline={v2Offline} />
             </div>
             <div style={{ gridColumn: 1, gridRow: '1 / span 3' }} className="min-h-0 flex flex-col">
               <StageV2Rail
@@ -758,6 +773,7 @@ export const StageMode: React.FC<StageModeProps> = ({
             onOptions={() => setOptionsOpen(true)}
             follow={follow}
             accent={accentColor}
+            offline={v2Offline}
             className="bw-status-clear-shift"
           />
         ) : (
@@ -1376,6 +1392,7 @@ export const StageMode: React.FC<StageModeProps> = ({
             onFollow={() => live.setFollowing(true)}
             onStayOwn={() => (live.stayHere ? live.stayHere() : live.setFollowing(false))}
             playHint={currentSong?.bpm ? t('Count-in · {bpm} BPM', { bpm: currentSong.bpm }) : undefined}
+            hint={trackOn ? t('Track + band') : undefined}
             onOptions={v2Wide ? () => setOptionsOpen(true) : undefined}
             style={v2Layout === 'rail' ? { gridColumn: 2, gridRow: 3 } : undefined}
             accent={accentColor}

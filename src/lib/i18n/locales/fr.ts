@@ -5094,6 +5094,8 @@ const dict: Dictionary = {
   "1 song played": "1 morceau joué",
   "{n} songs played": "{n} morceaux joués",
   "First chord": "Premier accord",
+  "Offline · band via Bluetooth": "Hors ligne · groupe via Bluetooth",
+  "Track + band": "Piste + groupe",
 };
 
 export default dict;

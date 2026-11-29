@@ -65,6 +65,19 @@ export const StageV2SectionBar: React.FC<{ follow: FollowTempo; accent: string; 
  * "04/12 SUPERSTITION  NEXT VALERIE ⌄  [Options]". While peeking: "Looking
  * 06/12 …" with Stay here; on your own: the "On your own" chip.
  */
+/** "Offline", "Offline · band via Bluetooth", "Offline · content from 21:40": small, always on the live screen. */
+export const OfflinePill: React.FC<{ text: string; className?: string }> = ({ text, className }) => (
+  <span
+    data-v2-offline
+    role="status"
+    className={cn('shrink-0 inline-flex items-center gap-1.5 min-h-6 max-w-full px-2.5 rounded-full border border-white/40 bw-label-xs normal-case text-white/80 whitespace-nowrap', className)}
+    style={MONO}
+  >
+    <span aria-hidden className="w-1.5 h-1.5 rounded-full shrink-0 bg-white/60" />
+    <span className="truncate">{text}</span>
+  </span>
+);
+
 export const StageV2Strip: React.FC<{
   songs: StripSong[];
   index: number;
@@ -76,8 +89,10 @@ export const StageV2Strip: React.FC<{
   onOptions?: () => void;
   follow: FollowTempo;
   accent: string;
+  /** Not connected: the pill's words (null online). */
+  offline?: string | null;
   className?: string;
-}> = ({ songs, index, skipped, mode, peekUntil, onStay, onSetlist, onOptions, follow, accent, className }) => {
+}> = ({ songs, index, skipped, mode, peekUntil, onStay, onSetlist, onOptions, follow, accent, offline, className }) => {
   const t = useT();
   const line = setlistLine(songs, index, skipped);
   if (!line) return null;
@@ -144,6 +159,7 @@ export const StageV2Strip: React.FC<{
           onOptions && <OptionsButton onPress={onOptions} />
         )}
       </div>
+      {offline && <OfflinePill text={offline} className="self-start -mt-1" />}
       <StageV2SectionBar follow={follow} accent={accent} />
     </div>
   );

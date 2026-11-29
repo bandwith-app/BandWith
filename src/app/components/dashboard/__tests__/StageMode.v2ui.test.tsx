@@ -229,6 +229,36 @@ describe('Live v2 UI on a phone (plan part D, direction A)', () => {
     expect(tools.queryByRole('button', { name: 'Stop' })).toBeNull();
   });
 
+  it('offline shows on the live screen: Offline, via Bluetooth, or the saved pack\'s time', () => {
+    stage(live({ connected: false }).controls);
+    expect(document.querySelector('[data-v2-strip] [data-v2-offline]')).toHaveTextContent(/^Offline$/);
+    cleanup();
+    stage(live({ connected: false, bluetooth: 'connected' }).controls);
+    expect(document.querySelector('[data-v2-offline]')).toHaveTextContent('Offline · band via Bluetooth');
+    cleanup();
+    render(<StageMode title="Gig" dateLabel="Fri" steps={[]} songs={songs} bandId="band-1" live={live({ connected: false }).controls} offlineFrom="2026-11-27T20:15:00Z" onClose={onClose} />);
+    expect(document.querySelector('[data-v2-offline]')?.textContent).toMatch(/^Offline · content from /);
+    cleanup();
+    // Wide: in the title row.
+    size(1194, 834);
+    stage(live({ connected: false }).controls);
+    expect(document.querySelector('[data-v2-title-row] [data-v2-offline]')).toHaveTextContent('Offline');
+    cleanup();
+    // Online: nothing.
+    stage(live().controls);
+    expect(document.querySelector('[data-v2-offline]')).toBeNull();
+  });
+
+  it('track playing: the transport says "Track + band" under the state (this song only)', () => {
+    const track = { on: false, status: 'idle', nowPlaying: { state: { playing: true, songId: 'r1' } } } as unknown as StageRegia;
+    render(<StageMode title="Gig" dateLabel="Fri" steps={[]} songs={songs} bandId="band-1" live={live({}, playing(2_500)).controls} regia={track} onClose={onClose} />);
+    expect(transport()).toHaveTextContent('Track + band');
+    cleanup();
+    const other = { on: false, status: 'idle', nowPlaying: { state: { playing: true, songId: 'r2' } } } as unknown as StageRegia;
+    render(<StageMode title="Gig" dateLabel="Fri" steps={[]} songs={songs} bandId="band-1" live={live({}, playing(2_500)).controls} regia={other} onClose={onClose} />);
+    expect(transport()).not.toHaveTextContent('Track + band');
+  });
+
   it('off (live_v2 false): the old Stage mode, unchanged', () => {
     stage(live({ v2: false }).controls);
     expect(document.querySelector('[data-v2-strip]')).toBeNull();
