@@ -21,6 +21,8 @@ import {
   Send,
   CheckCircle2,
   XCircle,
+  ListChecks,
+  Wallet,
 } from '@/app/components/icons';
 import { springs } from '@/styles/motion';
 import { EventData } from './EventCard';
@@ -94,6 +96,8 @@ import { liveKind } from '@/lib/liveMode';
 import { computeReadiness, hasLyricsOrChart } from '@/lib/readiness';
 import { eventContractState } from '@/lib/services/contracts';
 import { ReadinessSection } from '@/app/components/event/ReadinessSection';
+import { eventPrimary } from '@/lib/eventPrimary';
+import type { ReadinessKey } from '@/lib/readiness';
 import { GigKitSection } from '@/app/components/event/GigKitSection';
 import {
   dayBefore,
@@ -1296,6 +1300,16 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     // The deposit is the band's money: admins only.
     deposit: isAdmin ? { amount: depositAmount, paid: !!event.depositPaid } : undefined,
   });
+  // Readiness rows that open their place (lineup, setlist, rider, contract).
+  const readinessOpen: Partial<Record<ReadinessKey, () => void>> = {
+    lineup: memberCount > 0 ? () => setActiveSheet('lineup') : undefined,
+    setlist: setlistSongs.length > 0 ? () => setActiveSheet('setlist') : undefined,
+    lyrics: setlistSongs.length > 0 ? () => setActiveSheet('setlist') : undefined,
+    rider: showRiderStage ? () => setRiderOpen(true) : undefined,
+    // Admins only (the row is there only for them).
+    contract: onOpenContract && isAdmin ? () => guardUnsaved(() => onOpenContract(!gigContract)) : undefined,
+  };
+
 
   const confirmedExact = resolvedMembers.filter((m) => m.status === 'confirmed').length;
   // Follows the admin's edits while they wait for Save (new songs count 0 until saved).
@@ -1341,6 +1355,52 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   // (P3, 28 Nov): on a phone the card under the hero needed a scroll.
   const rehearsalPending = showRehearsalRsvp && (userResponse === 'pending' || userResponse === 'maybe');
   const showAnswerBar = showRsvpCard || showGigMaybeRsvp || rehearsalPending;
+  // U2.2 · The page follows time: one primary at the bottom. Before the gig
+  // what is missing, on the day the Stage / live-mode entry (the same
+  // gesture, moved from the header icon), after it "Mark paid".
+  const primaryOpen: Partial<Record<ReadinessKey, () => void>> = {
+    ...readinessOpen,
+    // An admin can start an empty setlist, and set a missing time or venue.
+    setlist: canEditSetlist ? () => setActiveSheet('setlist') : readinessOpen.setlist,
+    lineup: readinessOpen.lineup ?? (canEditOverview ? () => openEdit('lineup') : undefined),
+    time: canEditOverview ? () => openEdit('event') : undefined,
+    venue: canEditOverview ? () => openEdit('venue') : undefined,
+  };
+  const owedMembers = activeMembers.filter((m) => isOwedPayout(m));
+  const primary = eventPrimary({
+    past: isPast,
+    liveDay: isGigDay,
+    // The iPhone Duo has the Stage entry in its rail already.
+    canStage: canStage && !stageInRail,
+    isAdmin,
+    bandGig: eventType === 'gig' && !isPersonalGig && !!event.band_id,
+    readiness: showReadiness && readinessLoaded ? readiness : null,
+    openable: new Set(
+      (Object.keys(primaryOpen) as ReadinessKey[]).filter((k) => !!primaryOpen[k]),
+    ),
+    owed: isAdmin && paidSupported ? owedMembers : [],
+    answerPending: showAnswerBar,
+  });
+  const primaryText = !primary
+    ? null
+    : primary.kind === 'live'
+      ? { title: openStageLabel, sub: isRehearsalLive ? t('Opens live mode for the band') : t('Opens Stage for the band') }
+      : primary.kind === 'pay'
+        ? {
+            title: t('Mark paid'),
+            sub:
+              primary.count === 1
+                ? t('{amount} to 1 musician', { amount: formatCurrencyExact(primary.amount) })
+                : t('{amount} to {count} musicians', { amount: formatCurrencyExact(primary.amount), count: primary.count }),
+          }
+        : {
+            title:
+              primary.more > 0
+                ? t('Complete: {items} +{more}', { items: primary.missing.map((k) => primaryItemName(k, t)).join(', '), more: primary.more })
+                : t('Complete: {items}', { items: primary.missing.map((k) => primaryItemName(k, t)).join(', ') }),
+            sub: null as string | null,
+          };
+  const primarySubId = `ed-primary-sub-${event.id}`;
   const answerByDate = dayBefore(event.date);
   const answerByDays = daysUntil(answerByDate);
   const rsvpCaption =
@@ -1524,7 +1584,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
           onClick={() => openEdit('event')}
         />
       )}
-      {canStage && !stageInRail && (
+      {/* On the day the Stage entry is the bottom primary instead (U2.2). */}
+      {canStage && !stageInRail && primary?.kind !== 'live' && (
         <button
           type="button"
           onClick={() => {
@@ -1951,17 +2012,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
 
               {/* ─── SHOW READINESS (upcoming band gig) ─── */}
               {inOverview && showReadiness && readinessLoaded && (
-                <ReadinessSection
-                  readiness={readiness}
-                  onOpen={{
-                    lineup: memberCount > 0 ? () => setActiveSheet('lineup') : undefined,
-                    setlist: setlistSongs.length > 0 ? () => setActiveSheet('setlist') : undefined,
-                    lyrics: setlistSongs.length > 0 ? () => setActiveSheet('setlist') : undefined,
-                    rider: showRiderStage ? () => setRiderOpen(true) : undefined,
-                    // Admins only (the row is there only for them).
-                    contract: onOpenContract && isAdmin ? () => guardUnsaved(() => onOpenContract(!gigContract)) : undefined,
-                  }}
-                />
+                <ReadinessSection readiness={readiness} onOpen={readinessOpen} />
               )}
               {/* Tablets (gig workspace tabs): offline readiness sits in the overview too. */}
               {tab === 'overview' && offlineReady}
@@ -2729,6 +2780,55 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                 </div>
               </section>
             )}
+            {/* ─── PRIMARY (U2.2): follows the date, fixed at the bottom ─── */}
+            {primary && primaryText && (
+              <section
+                data-testid="ed-primary-bar"
+                data-primary={primary.kind}
+                aria-label={t('Next step')}
+                className="bw-ed-primary-bar sticky bottom-0 z-10 dark bg-sheet text-sheet-foreground rounded-t-[24px] px-4 pt-3 shadow-[0_-8px_24px_rgba(0,0,0,0.18)]"
+                style={{ paddingBottom: 'calc(var(--safe-bottom) + 12px)' }}
+              >
+                <div className={cn('mx-auto w-full', tab ? 'max-w-[1120px] @min-[700px]:px-4' : 'max-w-[640px]')}>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (primary.kind === 'live') {
+                        haptic.medium();
+                        setIsStageOpen(true);
+                      } else if (primary.kind === 'pay') {
+                        haptic.tap();
+                        setActiveSheet('fee');
+                      } else {
+                        haptic.tap();
+                        primaryOpen[primary.open]?.();
+                      }
+                    }}
+                    // Named by its first line ("Open stage mode", as the header icon was): the
+                    // words on it (WCAG 2.5.3, axe label-content-name-mismatch). The second
+                    // line is read as its description, not as part of the name.
+                    aria-describedby={primaryText.sub ? primarySubId : undefined}
+                    className="w-full min-h-16 py-2 rounded-full bg-accent text-accent-foreground flex items-center justify-center gap-3 px-6 cursor-pointer active:scale-[var(--press-scale,0.97)] transition-transform"
+                  >
+                    {primary.kind === 'live' ? (
+                      <Play className="w-5 h-5 shrink-0" aria-hidden />
+                    ) : primary.kind === 'pay' ? (
+                      <Wallet className="w-5 h-5 shrink-0" aria-hidden />
+                    ) : (
+                      <ListChecks className="w-5 h-5 shrink-0" aria-hidden />
+                    )}
+                    <span className="flex flex-col items-start text-left min-w-0">
+                      <span className="bw-label-md [overflow-wrap:anywhere]">{primaryText.title}</span>
+                      {primaryText.sub && (
+                        <span id={primarySubId} aria-hidden="true" className="bw-label-sm opacity-75 [overflow-wrap:anywhere]">
+                          {primaryText.sub}
+                        </span>
+                      )}
+                    </span>
+                  </button>
+                </div>
+              </section>
+            )}
           </div>
         </div>
 
@@ -3230,7 +3330,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
       {/* Laptop pose (Figma "Duo · 11"): Stage mode as a floor wedge. Mounted
           only with Stage mode and only in the pose, since it keeps the screen
           awake and takes the arrow / page-turner keys while mounted. */}
-      {isStageOpen && laptopPose && (
+      {isStageOpen && laptopPose && !stageLive.v2 && (
         <FloorWedgeMode
           songs={stageLive.songs}
           rehearsal={isRehearsalLive}
@@ -3265,7 +3365,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
           notes={isRehearsalLive ? liveNotes : undefined}
         />
       )}
-      {isStageOpen && laptopPose && (
+      {isStageOpen && laptopPose && !stageLive.v2 && (
         <CountInSheet
           open={wedgeCountSheet}
           onClose={() => setWedgeCountSheet(false)}
@@ -3315,3 +3415,27 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     </>
   );
 };
+
+/** The missing readiness item, as the bottom primary names it ("Complete: setlist, rider"). */
+function primaryItemName(key: ReadinessKey, t: ReturnType<typeof useT>): string {
+  switch (key) {
+    case 'setlist':
+      return t('setlist');
+    case 'lyrics':
+      return t('lyrics & charts');
+    case 'rider':
+      return t('rider');
+    case 'contract':
+      return t('contract');
+    case 'lineup':
+      return t('lineup');
+    case 'tasks':
+      return t('to-dos');
+    case 'deposit':
+      return t('deposit');
+    case 'time':
+      return t('start time');
+    case 'venue':
+      return t('venue');
+  }
+}

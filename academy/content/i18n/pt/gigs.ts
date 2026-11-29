@@ -531,7 +531,7 @@ const gigs: AreaText = {
           type: "list",
           title: "O cabeçalho",
           items: [
-            "Voltar no canto superior esquerdo. No canto superior direito: **Ajuda para esta tela** (?), o lápis (**Editar título, data e horários**, admins) e **Abrir modo palco** (o botão de play) nos próximos shows da banda; no dia do show, ele fica preenchido. Veja [[stage-mode]].",
+            "Voltar no canto superior esquerdo. No canto superior direito: **Ajuda para esta tela** (?), o lápis (**Editar título, data e horários**, admins) e **Abrir modo palco** (o botão de play) nos próximos shows da banda. Veja [[stage-mode]]. Embaixo, um botão grande segue a data: antes do show **Completar: …** diz o que ainda falta e abre (admins), no dia do show é **Abrir modo palco**, depois do show **Marcar pago** enquanto houver músicos a pagar (admins).",
             "Quando você rola a tela, essa barra fica fixa no topo, então o Voltar está sempre à mão. Sobre o cabeçalho ela mantém a cor do show; mais abaixo, mostra o título do show.",
             "Etiquetas: **SHOW** (ou **SHOW PASSADO**), **CONFIRMADO**, **CONVITE PENDENTE** enquanto a sua resposta está em aberto, o tipo de evento (**CASAMENTO**, **CLUBE**…) e o nome da banda.",
             "O título, o dia em pontos grandes e o mês.",

@@ -27,4 +27,14 @@ describe('the Regia cue from the shared playhead (live v2)', () => {
     expect(regiaCueOf({ ...head, songId: 'r9' }, 0, songs)).toBeNull();
     expect(regiaCueOf(null, 0, songs)).toBeNull();
   });
+
+  it('arranged (S3): the recording can\'t be cut, so the Regia plays no file; with a backing track the band keeps the recording\'s order', () => {
+    const two = { ...chart, sections: [{ label: 'Verse', bars: [{ chords: ['C'] }] }, { label: 'Chorus', bars: [{ chords: ['G'] }] }] };
+    const short = { v: 1, order: [{ at: 1, label: 'Chorus' }] };
+    const head = startPlayhead({ from: 'leader-phone', songId: 'a1', bpm: 120, startAt: 10_000 });
+    expect(regiaCueOf(head, 0, [{ id: 'a1', bpm: 120, chart: two, setlistArrangement: short }])).toBeNull();
+    expect(regiaCueOf(head, 0, [{ id: 'a1', bpm: 120, chart: two, arrangement: short, backingTrack: true }])?.zeroAt).toBe(10_000);
+    // The gig plays it as written: the file plays.
+    expect(regiaCueOf(head, 0, [{ id: 'a1', bpm: 120, chart: two, arrangement: short, setlistArrangement: { v: 1, full: true } }])?.zeroAt).toBe(10_000);
+  });
 });

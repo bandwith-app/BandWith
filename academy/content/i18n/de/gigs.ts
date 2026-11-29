@@ -531,7 +531,7 @@ const gigs: AreaText = {
           type: "list",
           title: "Der Kopfbereich",
           items: [
-            "Zurück oben links. Oben rechts: **Hilfe zu diesem Bildschirm** (?), der Stift (**Titel, Datum und Zeiten bearbeiten**, Admins) und **Bühnenmodus öffnen** (der Play-Button) bei anstehenden Band-Gigs; am Tag des Gigs ist er ausgefüllt. Siehe [[stage-mode]].",
+            "Zurück oben links. Oben rechts: **Hilfe zu diesem Bildschirm** (?), der Stift (**Titel, Datum und Zeiten bearbeiten**, Admins) und **Bühnenmodus öffnen** (der Play-Button) bei anstehenden Band-Gigs. Siehe [[stage-mode]]. Unten folgt ein großer Button dem Datum: vor dem Gig nennt **Ergänzen: …** was noch fehlt und öffnet es (Admins), am Tag des Gigs ist es **Bühnenmodus öffnen**, nach dem Gig **Als bezahlt markieren**, solange Musiker noch Geld bekommen (Admins).",
             "Sobald du scrollst, bleibt diese Leiste oben angeheftet, so ist Zurück immer erreichbar. Über dem Kopfbereich behält sie die Farbe des Gigs; weiter unten zeigt sie den Titel des Gigs.",
             "Chips: **GIG** (oder **VERGANGENER GIG**), **BESTÄTIGT**, **EINLADUNG OFFEN**, solange deine Antwort fehlt, der Eventtyp (**HOCHZEIT**, **CLUB**…) und der Bandname.",
             "Der Titel, der Tag in großen Punkten und der Monat.",

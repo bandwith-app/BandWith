@@ -64,3 +64,10 @@
     transition: background-color 60ms ease-out, color 60ms ease-out, box-shadow 60ms ease-out;
   }
 }
+
+/* Live v2, leader: the long-pressed bar / line waits for "Sync the band here". */
+[data-follow-on] [data-sync-pending] {
+  outline: 2px dashed var(--bw-follow);
+  outline-offset: 2px;
+  border-radius: 6px;
+}

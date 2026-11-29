@@ -1,4 +1,5 @@
 import React from 'react';
+import { AccText } from '@/app/components/ui/Accidentals';
 import { createPortal } from 'react-dom';
 import { Play, Timer, X } from '@/app/components/icons';
 import { planPlay } from '@/lib/playSequence';
@@ -9,7 +10,7 @@ import { useSystemBack } from '@/lib/backStack';
 import { songMeter } from '@/lib/meter';
 import { clickForSong } from '@/lib/stageClick';
 import { startPlayhead, stopPlayhead, type PlayheadState } from '@/lib/playhead';
-import { countInAt, countInPlan, countInSounds, startCountIn, stopCountIn, type CountInState, type CountInStyle } from '@/lib/countIn';
+import { countInAt, countInPlan, countInSounds, GO_MS, startCountIn, stopCountIn, type CountInState, type CountInStyle } from '@/lib/countIn';
 import { countInAudible, setCountInPrefs, useCountInPrefs } from '@/lib/countInPrefs';
 import { startAudioScheduler, unlockAudio, wallNow } from '@/lib/liveAudio';
 import { currentAudioOutput, onAudioOutputChange, type AudioOutput } from '@/lib/audioOutput';
@@ -240,7 +241,9 @@ const CountInOverlay: React.FC<{
   onStop: () => void;
   /** Floor wedge (Laptop pose): biggest. */
   big?: boolean;
-}> = ({ state, offset, title, accent, canStop, onStop, big }) => {
+  /** Live v2: the song's first chord, shown big on the last beat ("First chord B♭7"). */
+  firstChord?: string | null;
+}> = ({ state, offset, title, accent, canStop, onStop, big, firstChord }) => {
   const t = useT();
   const plan = React.useMemo(() => countInPlan(state), [state]);
   const prefs = useCountInPrefs();
@@ -253,6 +256,7 @@ const CountInOverlay: React.FC<{
   const dotsRef = React.useRef<HTMLDivElement>(null);
   const subRef = React.useRef<HTMLSpanElement>(null);
   const flashRef = React.useRef<HTMLDivElement>(null);
+  const firstRef = React.useRef<HTMLDivElement>(null);
   const offsetRef = React.useRef(offset);
   offsetRef.current = offset;
   const vibrateRef = React.useRef(prefs.vibrate);
@@ -267,6 +271,10 @@ const CountInOverlay: React.FC<{
   React.useEffect(() => {
     if (!state.on) return;
     const still = prefersReducedMotion();
+    // GO is gone within a beat (a fast song's beat is shorter than GO_MS): the lyrics are back at once.
+    const goIdx = plan.events.findIndex((e) => e.go);
+    const beatMs = goIdx > 0 ? plan.events[goIdx].at - plan.events[goIdx - 1].at : GO_MS;
+    const goFade = GO_MS / Math.max(1, Math.min(GO_MS, beatMs));
     let raf = 0;
     let lastStage = '';
     // Where the count is now: its stage, and on a new count its number, bar
@@ -302,6 +310,8 @@ const CountInOverlay: React.FC<{
           const n = e.dots > 1 ? e.dots : 0;
           dotsRef.current.replaceChildren(...Array.from({ length: n }, () => Object.assign(document.createElement('span'), { className: 'bw-countin-dot' })));
         }
+        // The last beat before GO: what to play on 1.
+        if (firstRef.current) firstRef.current.hidden = !(firstChord && !e.go && pos.event === goIdx - 1);
         if (vibrateRef.current) (e.downbeat || e.go ? haptic.medium : haptic.tap)();
       }
       return pos;
@@ -321,7 +331,7 @@ const CountInOverlay: React.FC<{
         flashRef.current.style.opacity = on ? ((e.downbeat ? 0.3 : 0.18) * Math.exp(-pos.phase * 9)).toFixed(3) : '0';
       }
       // GO: the song has started, the screen is back; the word only fades away over it.
-      if (numRef.current) numRef.current.style.opacity = pos.stage === 'go' ? (1 - pos.phase).toFixed(3) : '1';
+      if (numRef.current) numRef.current.style.opacity = pos.stage === 'go' ? Math.max(0, 1 - pos.phase * goFade).toFixed(3) : '1';
       if (e && dotsRef.current && e.dots > 1) {
         const lit = Math.min(e.dots - 1, Math.floor(pos.phase * e.dots));
         Array.from(dotsRef.current.children).forEach((d, i) => ((d as HTMLElement).dataset.on = i <= lit ? '1' : '0'));
@@ -397,6 +407,14 @@ const CountInOverlay: React.FC<{
             }}
           />
           <div ref={dotsRef} className="flex gap-[2.4cqmin] h-[3cqmin] items-center" aria-hidden />
+          {firstChord && (
+            <div ref={firstRef} data-countin-first hidden className="flex flex-col items-center leading-none">
+              <span className="bw-label-xs text-white/70">{t('First chord')}</span>
+              <span className="font-semibold normal-case" style={{ color: accent, fontSize: big ? 'min(18cqmin, 160px)' : 'min(14cqmin, 112px)' }}>
+                <AccText text={firstChord} />
+              </span>
+            </div>
+          )}
         </div>
       </div>
       <span ref={subRef} className={cn('bw-label-xs text-white/60 h-5 shrink-0', go && 'invisible')} aria-hidden />

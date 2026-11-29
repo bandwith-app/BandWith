@@ -116,16 +116,30 @@
   <div class="devnote" data-devices="android">On the invite step, <b class="ui">Import from contacts</b> picks bandmates from your address book.</div>
   <div class="devnote" data-devices="phone,tablet">On iPhone and iPad the contacts button is hidden, because the system doesn’t offer a contact picker to apps like this: type the addresses.</div>
 
-  <h3 id="art-welcome-tour" data-roles="admin,member,deputy">The welcome tour</h3>
-  <p>The first time you open a band on a device, BandWith shows a short tour for your role. Move with <b class="ui">Next</b> and <b class="ui">Back</b>; the last card has <b class="ui">Done</b>. <b class="ui">Close tour</b> closes it at any time.</p>
+  <h3 id="art-welcome-tour" data-roles="admin,member,deputy">The guided tour</h3>
+  <p>The first time you open BandWith, a small card points at one control at a time, with a ring around it: the tabs, <b class="ui">+</b>, Settings. Everything around it keeps working, and tapping the ringed control counts as <b class="ui">Next</b>. Move with <b class="ui">Next</b> and <b class="ui">Back</b>.</p>
   <div class="roles">
-    <div data-role="admin">Five cards: your band in one place, putting a gig on the calendar, setlists ready without signal, who sees which fees, and your rates. The last one has <b class="ui">Configure rates</b>, which opens <b class="ui">Pricing, fees &amp; services</b>.</div>
-    <div data-role="member">Four cards: Home, answering a gig invitation, the songs (chords, lyrics, your own notes and Stage mode), and setlists ready without signal.</div>
-    <div data-role="deputy">Three cards on <b class="ui">Deputy gigs</b>: answering a request, what the band shares with you, and adding your deputy gigs to your calendar.</div>
+    <div data-role="admin">Five steps: Home, the calendar, the chat, your band and your rates, and <b class="ui">+</b>. The last one has <b class="ui">Create your first gig</b>.</div>
+    <div data-role="member">Four steps: your next gig on Home, the chat, suggesting songs and rehearsals, and answering a gig. The last one has <b class="ui">See my gigs</b>.</div>
+    <div data-role="deputy">Three steps on <b class="ui">Deputy gigs</b>: your requests, starting a band of your own, and answering your first request (<b class="ui">Go to my requests</b>).</div>
   </div>
-  <p>Each card has <b class="ui">Learn more in the Academy</b>, which opens the matching guide inside the app; close the guide to go back to the tour.</p>
-  <aside class="note tip">To see it again: Settings, <b class="ui">Help &amp; support</b>, <b class="ui">Show the tour again</b>. The same page has <b class="ui">BandWith Academy</b>, which opens the guides for your role.</aside>
-  <div class="devnote" data-devices="duoLaptop">In Laptop pose each card’s icon and title stand on the upper half, its text and buttons on the lower half. Both halves take the tour’s dark colors, so the title is easy to read.</div>
+  <p>With no band (solo schedule) the tour shows your Home, your dates, how to join or start a band, and ends with <b class="ui">Add your first gig</b>.</p>
+  <p><b class="ui">Skip</b> or the X put the tour away: it comes back at the same step the next time you open the app, until you have seen it to the end. While a sheet or another screen is open, the tour waits and comes back when it closes. Each step has <b class="ui">Learn more in the Academy</b>, which opens the matching guide.</p>
+  <aside class="note tip">To see it again: Settings, <b class="ui">Help &amp; support</b>, <b class="ui">Show the tour again</b>. With no band, a deputy gets the deputy tour, over <b class="ui">Deputy gigs</b>.</aside>
+  <div class="devnote" data-devices="duoBook,duoLaptop">On the open iPhone Duo the card stays on the page of the control it points at. In Laptop pose it sits on the lower half, never across the fold.</div>
+
+  <h3 id="art-whats-new" data-roles="admin,member,deputy">What's new</h3>
+  <p>The first time you open a new version, a few cards show what changed; <b class="ui">Skip</b> or <b class="ui">Done</b> and they don't come back. A small <b class="ui">New</b> label stays on the places that changed until you open them.</p>
+  <p class="steps-title">In this version</p>
+  <ul>
+    <li><b class="ui">Undo instead of “Are you sure?”</b>: delete a song, a setlist or a piece of gear and <b class="ui">Undo</b> stays at the bottom for 10 seconds. Anything an upcoming gig uses still asks first, naming the gigs (see <a data-ref="edit-or-delete-a-song">Edit, approve or delete a song</a>).</li>
+    <li><b class="ui">To practise, tidier</b>: Home shows one line per song. Hide a song from Home and find all its notes again on the <b class="ui">To practise</b> page, also from Repertoire (see <a data-ref="stage-mode">Stage mode</a>).</li>
+    <li><b class="ui">Add songs faster</b>: start typing a title and BandWith suggests well-known songs, with artist, genre and length filled in. Nothing is added until you save (see <a data-ref="add-a-song">Add a song to the repertoire</a>).</li>
+    <li><b class="ui">Event chats in their colours</b>: a rehearsal chat has the rehearsal color, a gig chat the gig color; chats of past events are grayed, today's never (see <a data-ref="event-and-rehearsal-chats">Event and rehearsal chats</a>).</li>
+    <li><b class="ui">Yes and No always in reach</b>: on a gig or rehearsal you haven't answered, <b class="ui">Yes</b> and <b class="ui">No</b> stay at the bottom of the screen, on every phone size.</li>
+    <li><b class="ui">A short tour of the app</b>: Settings, <b class="ui">Help &amp; support</b>, <b class="ui">Show the tour again</b> (see <a data-ref="welcome-tour">The guided tour</a>).</li>
+  </ul>
+  <aside class="note tip">New accounts get the guided tour instead: for them everything is new.</aside>
 
   <h3 id="art-solo-and-band-mode" data-roles="admin,member,deputy">Solo schedule and band mode</h3>
   <p>On <b class="ui">What brings you here?</b> you choose how you start. <b class="ui">Solo schedule</b> (badge <b class="ui">Free</b>) is your own calendar: personal gigs and your earnings. <b class="ui">Manage my band</b> (badge <b class="ui">Admin</b>) creates a band you run. You can change this later.</p>
