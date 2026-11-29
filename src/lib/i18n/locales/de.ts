@@ -5090,6 +5090,9 @@ const dict: Dictionary = {
   "Sync the band here?": "Band hierher synchronisieren?",
   "Sync the band here": "Band hierher synchronisieren",
   "Everyone jumps to this point, on the nearest beat.": "Alle springen an diese Stelle, auf die nächste Zählzeit.",
+  "End of the setlist": "Ende der Setlist",
+  "1 song played": "1 Song gespielt",
+  "{n} songs played": "{n} Songs gespielt",
 };
 
 export default dict;

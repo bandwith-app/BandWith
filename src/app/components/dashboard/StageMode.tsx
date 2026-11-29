@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { StageUpNext, type CrewMember } from './StageSetlist';
+import { StageSetEnd, StageUpNext, type CrewMember } from './StageSetlist';
 import { StageV2Rail, StageV2TitleRow, StageV2TopDeck, useLiveLayout } from './StageV2Wide';
 import { lyricColumns } from '@/lib/liveLayout';
 import { CloseWhenPicking, V2LeaderTools, StageV2Options, StageV2Strip, StageV2Transport, useBigChords, type V2View } from './StageV2';
@@ -1082,6 +1082,17 @@ export const StageMode: React.FC<StageModeProps> = ({
               )}
               {/* Sticky: where the whole column scrolls (a phone on its side), following the line keeps it in view. */}
               <FollowStrip follow={follow} accent={accentColor} className="pb-2 sticky top-0 z-[1] bg-black" noStart={!!live?.v2 && countUi.forceable} compact={v2Song} noStatus={v2Wide} />
+              {live?.v2 && (
+                <StageSetEnd
+                  follow={follow}
+                  songs={songs}
+                  index={Math.max(0, current)}
+                  skipped={live.skipped}
+                  onExit={handleClose}
+                  accent={accentColor}
+                  className="shrink-0 mb-3 sticky top-0 z-[2]"
+                />
+              )}
               {live?.v2 && !v2Wide && (
                 <StageUpNext
                   follow={follow}
