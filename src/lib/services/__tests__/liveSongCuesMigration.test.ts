@@ -33,14 +33,16 @@ describe('201 live v2: song cues', () => {
 
   it('the live pack reads exactly the columns that exist', () => {
     const extra = cols(EXTRA_SONG_COLUMNS);
-    for (const c of ['first_downbeat_ms', 'start_cue', 'notes']) expect(extra).toContain(c);
+    for (const c of ['first_downbeat_ms', 'start_cue', 'notes', 'vocal_parts']) expect(extra).toContain(c);
   });
 
-  it("re-creates the live-pack refresh trigger: a song's note, downbeat or cue changing refreshes the members' packs", () => {
+  it("re-creates the live-pack refresh trigger: a song's note, voice parts (172), downbeat or cue changing refreshes the members' packs", () => {
     const before = watched(sql171);
     expect(before.length).toBeGreaterThan(10);
     const after = watched(sql);
-    for (const c of [...before, 'notes', 'first_downbeat_ms', 'start_cue']) expect(after).toContain(c);
+    for (const c of [...before, 'notes', 'vocal_parts', 'first_downbeat_ms', 'start_cue']) expect(after).toContain(c);
+    // Every song column the live pack reads refreshes it.
+    for (const c of cols(EXTRA_SONG_COLUMNS)) expect(after).toContain(c);
     expect(sql.indexOf('DROP TRIGGER IF EXISTS bw_live_pack_song ON public.songs')).toBeGreaterThan(sql.indexOf('ADD COLUMN IF NOT EXISTS start_cue'));
     expect(sql.indexOf('CREATE TRIGGER bw_live_pack_song')).toBeLessThan(sql.lastIndexOf('COMMIT;'));
   });

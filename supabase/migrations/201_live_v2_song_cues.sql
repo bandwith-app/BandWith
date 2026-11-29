@@ -54,7 +54,8 @@ GRANT SELECT (first_downbeat_ms, start_cue), INSERT (first_downbeat_ms, start_cu
 GRANT SELECT (start_cue), INSERT (start_cue), UPDATE (start_cue) ON public.setlist_songs TO authenticated;
 
 -- 171's silent refresh of the members' live packs: also when a song's note
--- (read by the live pack since L5), first downbeat or start cue changes.
+-- (read by the live pack since L5), voice parts (172, read by the pack but
+-- never watched), first downbeat or start cue changes.
 -- setlist_songs' trigger (170) already fires on every update.
 DROP TRIGGER IF EXISTS bw_live_pack_song ON public.songs;
 CREATE TRIGGER bw_live_pack_song
@@ -74,6 +75,7 @@ CREATE TRIGGER bw_live_pack_song
      OR OLD.backing_track IS DISTINCT FROM NEW.backing_track
      OR OLD.line_timing IS DISTINCT FROM NEW.line_timing
      OR OLD.notes IS DISTINCT FROM NEW.notes
+     OR OLD.vocal_parts IS DISTINCT FROM NEW.vocal_parts
      OR OLD.first_downbeat_ms IS DISTINCT FROM NEW.first_downbeat_ms
      OR OLD.start_cue IS DISTINCT FROM NEW.start_cue)
   EXECUTE FUNCTION public.bw_trg_live_pack_song();
