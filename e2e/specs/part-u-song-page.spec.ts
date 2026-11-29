@@ -41,13 +41,15 @@ test('@smoke @duo-book a song opens its page: chips, tabs, Practise and Options'
   await app.page.keyboard.press('Escape');
   await app.settle();
 
-  // Phone: full screen. Tablet / Duo book: beside the list, with the row marked.
-  const { width: W } = app.page.viewportSize()!;
+  // Phone: full screen. iPad landscape / Duo book: beside the list; iPad portrait:
+  // a sheet from the right over the dimmed list (a/17). Either way the row is marked.
+  const { width: W, height: H } = app.page.viewportSize()!;
   const box = (await page.boundingBox())!;
   const wide = await app.page.evaluate(() => document.documentElement.hasAttribute('data-bw-wide'));
   const book = (await app.page.locator('[data-bw-hub-shell="book"]').count()) > 0;
   if (wide || book) {
-    expect(box.x).toBeGreaterThan(W / 3);
+    expect(box.x).toBeGreaterThan(W / (wide && H > W ? 4 : 3));
+    if (wide) expect(Math.round(box.x + box.width)).toBe(W);
     await expect(app.page.getByTestId('rep-song-row').filter({ hasText: 'Paper Boats', visible: true }).first()).toHaveAttribute('aria-current', 'true');
   } else {
     expect(box.x).toBeLessThan(2);
