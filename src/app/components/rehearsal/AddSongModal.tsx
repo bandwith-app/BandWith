@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { UnsavedChangesSheet } from '@/app/components/bw/UnsavedChanges';
 import { useSystemBack } from '@/lib/backStack';
-import { motion, AnimatePresence } from 'motion/react';
+import { motion } from 'motion/react';
 import {
   X,
   Cloud,
@@ -469,7 +469,10 @@ export const AddSongModal: React.FC<AddSongModalProps> = ({
     void handleSubmit();
   };
 
-  const tooLongNow = lyricsTooLong(lyrics);
+  // The limit only matters when the lyrics would be written: an edit that
+  // leaves long stored lyrics untouched saves fine, so it says nothing.
+  const lyricsUntouched = isEdit && !!song && openedRef.current !== null && lyrics === openedRef.current.lyrics;
+  const tooLongNow = !lyricsUntouched && lyricsTooLong(lyrics);
   useEffect(() => {
     setLyricsAnnounce(tooLongNow ? lyricsTooLongText(savedLyricsLength(lyrics)) : '');
     // eslint-disable-next-line react-hooks/exhaustive-deps -- only when it crosses the limit
@@ -653,13 +656,16 @@ export const AddSongModal: React.FC<AddSongModalProps> = ({
 
       {/* Content */}
       <div className="flex-1 overflow-y-auto px-4 pt-3 pb-8 max-w-2xl mx-auto w-full">
-        <AnimatePresence mode="wait">
+        {/* A1: no exit-then-enter transition here. With AnimatePresence
+            mode="wait" the old step stayed on screen while leaving, and a
+            second quick Next raced its exit, leaving step 2's fields under
+            "Step 3 of 3" for good. Each step only fades in now. */}
+        <>
           {step === 'details' && (
             <motion.div
               key="details"
               initial={{ opacity: 0, x: 20 }}
               animate={{ opacity: 1, x: 0 }}
-              exit={{ opacity: 0, x: -20 }}
               className="flex flex-col gap-4"
             >
               <p className="bw-body-md text-muted-foreground">{stepInfo.subtitle}</p>
@@ -688,7 +694,6 @@ export const AddSongModal: React.FC<AddSongModalProps> = ({
               key="more"
               initial={{ opacity: 0, x: 20 }}
               animate={{ opacity: 1, x: 0 }}
-              exit={{ opacity: 0, x: -20 }}
               className="flex flex-col gap-4"
             >
               <p className="bw-body-md text-muted-foreground">{stepInfo.subtitle}</p>
@@ -791,7 +796,6 @@ export const AddSongModal: React.FC<AddSongModalProps> = ({
               key="extras"
               initial={{ opacity: 0, x: 20 }}
               animate={{ opacity: 1, x: 0 }}
-              exit={{ opacity: 0, x: -20 }}
               className="flex flex-col gap-4"
             >
               <p className="bw-body-md text-muted-foreground">{stepInfo.subtitle}</p>
@@ -944,7 +948,7 @@ export const AddSongModal: React.FC<AddSongModalProps> = ({
               {error && <FormError>{error}</FormError>}
             </motion.div>
           )}
-        </AnimatePresence>
+        </>
       </div>
 
       {/* CTA bar */}
