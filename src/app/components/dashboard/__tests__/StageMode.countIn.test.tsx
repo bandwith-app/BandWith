@@ -101,7 +101,7 @@ describe('Stage mode count-in (plan §6)', () => {
 
   it('marks its dialog data-bw-stage: the floor wedge over it tells it from a sheet on top', () => {
     stage(live().controls);
-    expect(screen.getByRole('dialog', { name: 'Stage mode: Gig' }).hasAttribute('data-bw-stage')).toBe(true);
+    expect(screen.getByRole('dialog', { name: 'Live: Gig' }).hasAttribute('data-bw-stage')).toBe(true);
   });
 
   it('no Count in without a BPM, nor for a member', () => {

@@ -32,7 +32,7 @@ const rehearsal = {
  * now open the rehearsal in the one live mode (Stage mode for rehearsals).
  */
 describe('Rehearsal card: live buttons', () => {
-  it('"Enter live mode" and "Check in / live" open the rehearsal in live mode', () => {
+  it('"Open Live" and "Check in / live" open the rehearsal in live mode', () => {
     const onGoLive = vi.fn();
     const setMode = vi.fn();
     render(
@@ -48,7 +48,7 @@ describe('Rehearsal card: live buttons', () => {
         onDecline={vi.fn()}
       />,
     );
-    fireEvent.click(screen.getByRole('button', { name: /Enter live mode/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Open Live/ }));
     fireEvent.click(screen.getByRole('button', { name: /Check in \/ live/ }));
     expect(onGoLive).toHaveBeenCalledTimes(2);
     // No local live view any more.

@@ -137,7 +137,7 @@ const SEEDS = {
 // Stage mode on tonight's gig: a phone goes straight in from Home; tablet and web open the gig
 // beside the calendar first, and Stage mode is its play button.
 const STAGE = ['click:Go live', 'wait:1500'];
-const STAGE_WIDE = [...STAGE, 'click:Open stage mode', 'wait:1500'];
+const STAGE_WIDE = [...STAGE, 'click:Open Live', 'wait:1500'];
 const SONG_TAB = ['click:Lyrics & chords', 'wait:1200'];
 const COUNT_2 = ['click:Count in the band', `until:document.querySelector('[data-testid="countin-number"]')?.textContent === '2'`, 'wait:120', 'now'];
 // The leader (second tab) goes to Harbor Lights and turns Follow the tempo on (the switch is kept
@@ -162,14 +162,14 @@ const RECIPES = {
   'music-reader': ['click:Repertoire', 'click:Actions for Harbor Lights', 'wait:500', 'click:Chord chart', 'wait:1200', 'click:Lyrics & chords', 'wait:800'],
   'music-reader@wide': ['click:Repertoire', 'click:Actions for Harbor Lights', 'wait:500', 'click:Chord chart', 'wait:1200', 'click:Lyrics & chords', 'wait:800', LIST_TOP],
   // Weekly rehearsal (tomorrow) with focus songs, in Live mode on the current song.
-  'music-rehearsal-live': ['seed:focus', 'click:Calendar', 'wait:800', "js:(() => { const cells = [...document.querySelectorAll('[aria-label]')].filter((e) => /^\\w+day, /.test(e.getAttribute('aria-label'))); const i = cells.findIndex((e) => /today/.test(e.getAttribute('aria-label'))); cells[i + 1].click(); return true; })()", 'wait:1500', 'click:Open live mode', 'wait:1500', 'click:Lyrics & chords', 'wait:1000'],
-  'music-song-only': ['seed:focus', 'click:Calendar', 'wait:800', "js:(() => { const cells = [...document.querySelectorAll('[aria-label]')].filter((e) => /^\\w+day, /.test(e.getAttribute('aria-label'))); const i = cells.findIndex((e) => /today/.test(e.getAttribute('aria-label'))); cells[i + 1].click(); return true; })()", 'wait:1500', 'click:Open live mode', 'wait:1500', 'click:Lyrics & chords', 'wait:1000', 'click:Full screen', 'wait:1200'],
+  'music-rehearsal-live': ['seed:focus', 'click:Calendar', 'wait:800', "js:(() => { const cells = [...document.querySelectorAll('[aria-label]')].filter((e) => /^\\w+day, /.test(e.getAttribute('aria-label'))); const i = cells.findIndex((e) => /today/.test(e.getAttribute('aria-label'))); cells[i + 1].click(); return true; })()", 'wait:1500', 'click:Open Live', 'wait:1500', 'click:Lyrics & chords', 'wait:1000'],
+  'music-song-only': ['seed:focus', 'click:Calendar', 'wait:800', "js:(() => { const cells = [...document.querySelectorAll('[aria-label]')].filter((e) => /^\\w+day, /.test(e.getAttribute('aria-label'))); const i = cells.findIndex((e) => /today/.test(e.getAttribute('aria-label'))); cells[i + 1].click(); return true; })()", 'wait:1500', 'click:Open Live', 'wait:1500', 'click:Lyrics & chords', 'wait:1000', 'click:Full screen', 'wait:1200'],
   // The lyrics correction on Paper Boats, with Changes selected.
   'music-suggestions': ['click:Repertoire', 'wait:800', 'click:Suggestions from members', 'wait:1200', 'click:Paper Boats Lyrics correction', 'wait:1200'],
   'music-suggestions@wide': ['click:Repertoire', 'wait:800', 'click:Suggestions from members', 'wait:1200', 'click:Paper Boats Lyrics correction', 'wait:1200', LIST_TOP],
   'music-stage': ['click:Go live', 'wait:1500'],
   // Tablet and web: Go live opens the gig beside the calendar; Stage mode is its play button.
-  'music-stage@wide': ['click:Go live', 'wait:1500', 'click:Open stage mode', 'wait:1500'],
+  'music-stage@wide': ['click:Go live', 'wait:1500', 'click:Open Live', 'wait:1500'],
   'people-band-members': ['click:Members', 'wait:1000'],
   // Jazz Club Night: Lena P. declined, so the availability sheet offers Find a deputy.
   'people-find-deputy': ['click:Calendar', 'wait:800', 'click:Jazz Club Night', 'wait:1500', 'click:Open availability details', 'wait:1200', 'click:Find a deputy', 'wait:1500'],
@@ -199,7 +199,7 @@ const RECIPES = {
   // Two setlists kept (tonight's gig and tomorrow's rehearsal), then Settings › Offline & live with Automatic download on.
   'settings-offline-live': ['seed:live', 'seed:focus', 'member', 'push:event|Rooftop Session', 'click:Back', 'wait:800', 'push:event|Weekly rehearsal', 'click:Back', 'wait:800',
     'click:Settings', 'wait:1200', 'click:Settings & account', 'wait:1200', 'click:Offline & live', 'wait:1000', 'click:Automatic download', 'wait:800'],
-  'stage-offline-banner': offlineNotes(['click:Open stage mode', 'wait:1500']),
+  'stage-offline-banner': offlineNotes(['click:Open Live', 'wait:1500']),
   // Jazz Club Night is still a quote: the member's hold card on Home, answered; the admin's Who's free on the quote's event.
   'quote-hold-card': ['seed:hold', 'seed:live', 'seed:usd', 'member', "clickin:[data-testid=date-hold-card]|I'm free", 'wait:800', 'top:Possible gigs|100'],
   'quote-hold-answers': ['seed:hold', 'seed:live', 'seed:usd', 'push:event|Jazz Club Night', CENTER('[data-testid=date-hold-answers]')],

@@ -15,10 +15,10 @@ import { openWith } from '../support/rehearsal';
 const isLaptop = () => test.info().project.name === 'duo-laptop';
 
 const liveDialog = (app: App, kind: 'gig' | 'rehearsal', title: string) =>
-  app.page.getByRole('dialog', { name: app.t(kind === 'gig' ? 'Stage mode: {title}' : 'Live mode: {title}', { title }) });
+  app.page.getByRole('dialog', { name: app.t('Live: {title}', { title }) });
 
 async function openLive(app: App, kind: 'gig' | 'rehearsal', title: string) {
-  await app.button(kind === 'gig' ? 'Open stage mode' : 'Open live mode', { exact: true }).first().click();
+  await app.button('Open Live', { exact: true }).first().click();
   await expect(liveDialog(app, kind, title)).toBeAttached();
   await app.settle();
 }
@@ -81,7 +81,7 @@ test.describe('Stage and Live mode full screen', () => {
     await app.settle();
     await expectFullScreen(app, 'gig', SEED.gigToday);
     // Exit closes Stage mode; opened again, it comes back full screen.
-    await pick(app.button('Exit stage mode', { exact: true })).click();
+    await pick(app.button('Exit Live', { exact: true })).click();
     await app.settle();
     await expect(liveDialog(app, 'gig', SEED.gigToday)).toHaveCount(0);
     await openLive(app, 'gig', SEED.gigToday);

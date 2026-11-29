@@ -194,7 +194,7 @@ export const RehearsalSummaryDialog: React.FC<{
         </div>
         <ol aria-label={t('Songs played')} className="flex-1 min-h-0 overflow-y-auto overscroll-contain -mx-4 px-4">
           {summary.played.length === 0 ? (
-            <li className="bw-body-md text-white/70">{t('No songs played in live mode.')}</li>
+            <li className="bw-body-md text-white/70">{t('No songs played in Live.')}</li>
           ) : (
             summary.played.map((song, i) => (
               <li key={song.id} className="flex items-center gap-3 min-h-11 border-b border-white/15 last:border-b-0">

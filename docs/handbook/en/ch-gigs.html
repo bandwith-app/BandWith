@@ -168,7 +168,7 @@
   <ul>
     <li><b class="ui">Start time</b> and <b class="ui">End time</b> frame the show; an end earlier than the start means it runs past midnight (21:00–02:00 is one gig that ends the next morning).</li>
     <li>A gig stays upcoming until its day is over or, past midnight, until the show really ends; then it becomes a past gig.</li>
-    <li><b class="ui">Load-in (optional)</b> and <b class="ui">Soundcheck (optional)</b> are call times: they appear as <b class="ui">LOAD IN</b> and <b class="ui">SOUNDCHECK</b> on the gig, on the member’s Home card and in Stage mode. Nothing is invented: a time nobody set reads <b class="ui">TBD</b>.</li>
+    <li><b class="ui">Load-in (optional)</b> and <b class="ui">Soundcheck (optional)</b> are call times: they appear as <b class="ui">LOAD IN</b> and <b class="ui">SOUNDCHECK</b> on the gig, on the member’s Home card and in Live. Nothing is invented: a time nobody set reads <b class="ui">TBD</b>.</li>
     <li><b class="ui">Venue / location</b>: pick a suggestion, with one tap even with the keyboard up. A named place fills in the venue and its street; a plain address becomes the venue itself. City, region, ZIP code and country are filled in too.</li>
     <li>The search finds venues by name (a club, a hotel, a restaurant) as well as addresses, through Google Maps: picking one fills in its address and its position on the map. Places near the last venue you picked come first. When Google can't be reached, the search uses OpenStreetMap, which finds mostly addresses. The list's header says which one answered: <b class="ui">Google Maps</b> or <b class="ui">OpenStreetMap</b>.</li>
     <li>On the gig, the venue name (or <b class="ui">MAP</b>) opens the maps app; <b class="ui">Logistics &amp; notes</b> has <b class="ui">Copy</b> for the full address and <b class="ui">Maps</b>.</li>
@@ -263,8 +263,8 @@
   <figure class="shot" data-shot="gig-workspace-admin" data-device="phone"><figcaption>A gig as the admin sees it: header, call times, readiness and fee.</figcaption></figure>
   <p class="steps-title">The header</p>
   <ul>
-    <li>Back on the left. On the right: <b class="ui">Help for this screen</b> (?), the pencil (<b class="ui">Edit title, date &amp; times</b>, admins) and <b class="ui">Open stage mode</b> (play) on upcoming band gigs, filled on the gig day (<a data-ref="stage-mode">Stage mode</a>).</li>
-    <li>At the bottom, one big button follows the date: before the gig <b class="ui">Complete: …</b> names what is still missing and opens it (admins), on the gig day it is <b class="ui">Open stage mode</b>, after the gig <b class="ui">Mark paid</b> while musicians are still owed (admins). An answer still to give keeps the bottom instead.</li>
+    <li>Back on the left. On the right: <b class="ui">Help for this screen</b> (?), the pencil (<b class="ui">Edit title, date &amp; times</b>, admins) and <b class="ui">Open Live</b> (play) on upcoming band gigs, filled on the gig day (<a data-ref="stage-mode">Live</a>).</li>
+    <li>At the bottom, one big button follows the date: before the gig <b class="ui">Complete: …</b> names what is still missing and opens it (admins), on the gig day it is <b class="ui">Open Live</b>, after the gig <b class="ui">Mark paid</b> while musicians are still owed (admins). An answer still to give keeps the bottom instead.</li>
     <li>Once you scroll, this bar stays pinned at the top, so Back is always in reach: over the header it keeps the gig color, further down it shows the gig’s title.</li>
     <li>Chips: <b class="ui">GIG</b> (or <b class="ui">PAST GIG</b>), <b class="ui">CONFIRMED</b>, <b class="ui">INVITE PENDING</b> while your answer is open, the event type (<b class="ui">WEDDING</b>, <b class="ui">CLUB</b>…), the band name.</li>
     <li>The title, the day in large dots, the month; the venue (with <b class="ui">MAP</b> to open maps), the address, the date with start and end time.</li>
@@ -283,11 +283,11 @@
     <li><b class="ui">CLIENT &amp; NOTES</b> (admins) or <b class="ui">NOTES</b>: a tap or <b class="ui">DETAILS</b> opens <b class="ui">Logistics &amp; notes</b> (venue, copy address, client contacts, dress code, setting, guests, notes). There admins have <b class="ui">EDIT</b> to change the client and the notes.</li>
     <li>Actions. Admins: <b class="ui">EVENT CHAT</b>, <b class="ui">REVERT TO QUOTE</b>, <b class="ui">DELETE</b>; everything else is changed in its own section (<a data-ref="edit-a-gig">edit a gig</a>). Members: <b class="ui">DROP OUT</b>, <b class="ui">EVENT CHAT</b> (<a data-ref="event-and-rehearsal-chats">chat</a>).</li>
   </ul>
-  <p>On a past gig the header turns gray with <b class="ui">PAST GIG</b> and <b class="ui">COMPLETED</b>; the actions become <b class="ui">VIEW SETLIST</b> and <b class="ui">EVENT CHAT</b> (admins, and members who accepted), plus <b class="ui">REMOVE FROM ARCHIVE</b> for admins, who still change the gig from its sections. Stage mode, readiness and the find-a-deputy button are gone.</p>
+  <p>On a past gig the header turns gray with <b class="ui">PAST GIG</b> and <b class="ui">COMPLETED</b>; the actions become <b class="ui">VIEW SETLIST</b> and <b class="ui">EVENT CHAT</b> (admins, and members who accepted), plus <b class="ui">REMOVE FROM ARCHIVE</b> for admins, who still change the gig from its sections. Live, readiness and the find-a-deputy button are gone.</p>
   <div class="devnote" data-devices="tablet">Under the time tiles, band gigs get the <b class="ui">OVERVIEW</b>, <b class="ui">SETLIST</b>, <b class="ui">RIDER &amp; STAGE</b> and, for admins, <b class="ui">MONEY</b> tabs; in a wide window the overview runs in two columns. The gig opens beside the calendar.</div>
-  <div class="devnote" data-devices="duoClosed">Back and <b class="ui">Open stage mode</b> move into the rail; on the gig day Stage mode is its main action.</div>
+  <div class="devnote" data-devices="duoClosed">Back and <b class="ui">Open Live</b> move into the rail; on the gig day Live is its main action.</div>
   <div class="devnote" data-devices="duoBook,duoLand">The gig opens on the right page; a sheet such as <b class="ui">Fee &amp; payouts</b> takes the right page and the gig moves to the left.</div>
-  <div class="devnote" data-devices="duoLaptop">The title and time tiles sit on the top half, the rest on the bottom half; Stage mode turns into a floor wedge.</div>
+  <div class="devnote" data-devices="duoLaptop">The title and time tiles sit on the top half, the rest on the bottom half; Live turns into a floor wedge.</div>
 
   <h3 id="art-show-readiness" data-roles="admin,member">Show readiness</h3>
   <p>Upcoming band gigs show <b class="ui">SHOW READINESS · {done}/{total}</b>, one line per check, worded for what is done or still open. Every open line is marked <b class="ui">To do</b>; the lines follow their urgency: time, venue, lineup, setlist, contract, deposit, rider, lyrics, tasks. Home shows the same count under the next gig, with the most urgent open line.</p>
@@ -327,7 +327,7 @@
     <div data-role="admin">Edits it here: reorder, <b class="ui">Add songs</b>, or <b class="ui">Load from templates</b> while it is empty (also on a past gig, in the sheet).</div>
     <div data-role="member">Read-only. Without a setlist: <b class="ui">The band admin has not attached a setlist yet.</b></div>
   </div>
-  <aside class="note tip">The setlist is kept on the phone: at a venue with no signal, Stage mode still has the songs. If it was never loaded, the section says so.</aside>
+  <aside class="note tip">The setlist is kept on the phone: at a venue with no signal, Live still has the songs. If it was never loaded, the section says so.</aside>
   <p>Setlists from scratch, sets and templates: <a data-ref="build-a-setlist">build a setlist</a>.</p>
 
   <h3 id="art-rider-and-stage" data-roles="admin,member">Rider and stage plot</h3>
@@ -480,7 +480,7 @@
   <h3 id="art-gig-on-home" data-roles="admin,member">Gigs on Home</h3>
   <ul>
     <li>The next gig card: date, call times (load-in, soundcheck), venue, the setlist link and, for members, <b class="ui">Your fee</b>.</li>
-    <li>Under it: <b class="ui">Show readiness · {done}/{total}</b> and <b class="ui">Go live</b>, which opens the gig straight in Stage mode.</li>
+    <li>Under it: <b class="ui">Show readiness · {done}/{total}</b> and <b class="ui">Go live</b>, which opens the gig straight in Live.</li>
     <li><b class="ui">Action center</b>: <b class="ui">Payouts ({count})</b> for admins, <b class="ui">Your payouts ({count})</b> for members (<a data-ref="fee-and-payouts-on-a-gig">payouts</a>).</li>
     <li><b class="ui">Drafts</b> (admins): unfinished gigs, rehearsals and quotes, with <b class="ui">Only you can see these.</b></li>
   </ul>
@@ -515,7 +515,7 @@
     <li>Payouts marked paid update Home straight away.</li>
     <li>A gig created or edited offline is saved on the device with <b class="ui">Saved offline • Will sync when connected</b>; its card shows <b class="ui">Sync</b> until the gig, setlist, tasks, lineup and rider reach the server.</li>
     <li>Drafts are kept on the device and work offline.</li>
-    <li>The setlist of a gig you opened before is kept on the phone: Stage mode works with no signal.</li>
+    <li>The setlist of a gig you opened before is kept on the phone: Live works with no signal.</li>
     <li>Deleting a gig needs a connection.</li>
   </ul>
 
@@ -523,7 +523,7 @@
   <div class="devnote" data-devices="tablet">The calendar and the open event side by side, with the event outlined in the list. Gigs get the <b class="ui">OVERVIEW / SETLIST / RIDER &amp; STAGE / MONEY</b> tabs; <b class="ui">New gig</b> opens the composer.</div>
   <div class="devnote" data-devices="duoLaptop">The calendar turns into the Planner. Top half: the month with a dot per kind of event and the counts <b class="ui">Gigs</b>, <b class="ui">Rehearsals</b>, <b class="ui">Fees</b> (admins only), <b class="ui">Free weekends</b>. Bottom half: the filters, the day’s <b class="ui">Agenda</b> with <b class="ui">Previous day</b> and <b class="ui">Next day</b>, <b class="ui">+ Gig</b> / <b class="ui">+ Rehearsal</b> for admins. Empty days read <b class="ui">Nothing on this day.</b></div>
   <div class="devnote" data-devices="duoBook,duoLand">The calendar on the left page, the open event on the right; search keeps its results on the left; in the gig wizard, on step 1, the left page shows the live preview.</div>
-  <div class="devnote" data-devices="duoClosed">Back, <b class="ui">Search</b>, <b class="ui">Close gig wizard</b>, <b class="ui">Open stage mode</b> and <b class="ui">More options</b> live in the side rail, not on each screen.</div>
+  <div class="devnote" data-devices="duoClosed">Back, <b class="ui">Search</b>, <b class="ui">Close gig wizard</b>, <b class="ui">Open Live</b> and <b class="ui">More options</b> live in the side rail, not on each screen.</div>
   <aside class="note tip">Every screen fits every posture. If a sheet opens over a gig on an open device, the gig moves to the left page and the sheet takes the right.</aside>
 
   <h2>FAQ</h2>

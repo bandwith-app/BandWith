@@ -106,7 +106,7 @@ describe('Who sings what with no signal (from the live pack)', () => {
     expect(song.setlistVocalParts).toEqual({ bv: [AVA] });
   });
 
-  it('Stage mode: I am on Backing for this song, the legend says "Backing · you", not "Lead · you"', async () => {
+  it('Live: I am on Backing for this song, the legend says "Backing · you", not "Lead · you"', async () => {
     openSong(packed({ lead: [AVA], bv: [ME] }));
     await flush();
     expect(whoSings('bv')).toBe('Backing· you');
@@ -114,7 +114,7 @@ describe('Who sings what with no signal (from the live pack)', () => {
     expect(legend()).not.toHaveTextContent(/Lead\s*· you/);
   });
 
-  it('Stage mode: this gig’s override wins over the song’s assignment', async () => {
+  it('Live: this gig’s override wins over the song’s assignment', async () => {
     // For the song I sing the backing; tonight Ava does and I take the lead.
     openSong(packed({ lead: [AVA], bv: [ME] }, { lead: [ME], bv: [AVA] }));
     await flush();

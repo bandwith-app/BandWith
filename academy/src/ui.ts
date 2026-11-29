@@ -12,12 +12,12 @@ export { UI_DICTS } from './uiText';
 
 /** Search ideas under an empty search field, as people would type them. */
 const SUGGESTIONS: Record<Lang, string[]> = {
-  en: ['invite members', 'deputy', 'setlist', 'Stage', 'laptop pose', 'quote', 'my fee'],
-  it: ['invitare membri', 'sostituto', 'scaletta', 'Stage', 'laptop', 'preventivo', 'il mio compenso'],
-  es: ['invitar miembros', 'sustituto', 'setlist', 'Stage', 'laptop', 'presupuesto', 'mi caché'],
-  fr: ['inviter des membres', 'remplaçant', 'setlist', 'Stage', 'laptop', 'devis', 'mon cachet'],
-  de: ['Mitglieder einladen', 'Vertretung', 'Setlist', 'Stage', 'Laptop', 'Angebot', 'meine Gage'],
-  pt: ['convidar membros', 'substituto', 'setlist', 'Stage', 'laptop', 'orçamento', 'meu cachê'],
+  en: ['invite members', 'deputy', 'setlist', 'Live', 'laptop pose', 'quote', 'my fee'],
+  it: ['invitare membri', 'sostituto', 'scaletta', 'Live', 'laptop', 'preventivo', 'il mio compenso'],
+  es: ['invitar miembros', 'sustituto', 'setlist', 'Live', 'laptop', 'presupuesto', 'mi caché'],
+  fr: ['inviter des membres', 'remplaçant', 'setlist', 'Live', 'laptop', 'devis', 'mon cachet'],
+  de: ['Mitglieder einladen', 'Vertretung', 'Setlist', 'Live', 'Laptop', 'Angebot', 'meine Gage'],
+  pt: ['convidar membros', 'substituto', 'setlist', 'Live', 'laptop', 'orçamento', 'meu cachê'],
 };
 export const searchSuggestions = (): string[] => SUGGESTIONS[LANG];
 

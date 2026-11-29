@@ -1,5 +1,5 @@
 <section class="chapter" id="ch-music">
-  <h1>Repertorio, scalette e Stage mode</h1>
+  <h1>Repertorio, scalette e Live</h1>
   <p class="lead">Tutti i brani della band stanno in un'unica libreria, il Repertoire. Da qui l'admin compone le scalette (setlist) dei gig, e sul palco ognuno legge testi e accordi restando sullo stesso brano degli altri.</p>
 
   <h2>Il Repertoire e i brani</h2>
@@ -71,7 +71,7 @@
       <tr><td><b class="ui">Original artist</b></td><td>Compare sotto il titolo ovunque e serve a riconoscere i doppioni.</td></tr>
       <tr><td><b class="ui">Import chords and lyrics</b></td><td>Porta accordi e testo dal forum di iReal Pro, da un file o dagli appunti. Con un accordo allegato compare la scheda <b class="ui">Chord chart</b> con tonalità, stile, tempo, battute e sezioni, più <b class="ui">Preview chords</b>, <b class="ui">Replace</b> e una X per rimuoverla.</td></tr>
       <tr><td><b class="ui">Duration</b></td><td>Minuti e secondi in due caselle (min : sec). Serve per i totali delle setlist.</td></tr>
-      <tr><td><b class="ui">BPM</b></td><td>Tempo, fino a 3 cifre. Lo usa il click dello Stage mode.</td></tr>
+      <tr><td><b class="ui">BPM</b></td><td>Tempo, fino a 3 cifre. Lo usa il click di Live.</td></tr>
       <tr><td><b class="ui">Key</b></td><td>Testo libero, ad es. C maj. Compare nell'elenco, sul palco e nel controllo di trasposizione del lettore.</td></tr>
       <tr><td><b class="ui">Time signature</b></td><td>4/4, 3/4, 2/4, 5/4, 6/8, 9/8, 12/8, 5/8 o 7/8. Lo usano il click e il count-in. Se non è scelto, quello della griglia accordi, altrimenti 4/4 (vedi <a data-ref="song-live-settings">Preparare un brano per il count-in</a>).</td></tr>
       <tr><td><b class="ui">Count-in</b></td><td><b class="ui">1 bar</b> o <b class="ui">2 bars</b>, e il movimento su cui entra la band: <b class="ui">Starts on beat 1</b>, a meno che non lo si sposti con − e +.</td></tr>
@@ -180,8 +180,8 @@
   <p class="steps-title">La vista viene ricordata</p>
   <ul>
     <li>La prima volta il lettore si apre sulla vista adatta allo strumento suonato nella band: cantanti su Lyrics; chitarra, tastiere e basso su Chords; batteria, percussioni e fiati su Structure.</li>
-    <li>In seguito si apre sull'ultima vista scelta su quel dispositivo; la stessa scelta vale nello Stage mode.</li>
-    <li>La dimensione del testo resta memorizzata sul dispositivo ed è condivisa con lo Stage mode.</li>
+    <li>In seguito si apre sull'ultima vista scelta su quel dispositivo; la stessa scelta vale in Live.</li>
+    <li>La dimensione del testo resta memorizzata sul dispositivo ed è condivisa con Live.</li>
   </ul>
   <p>Se il brano è in riproduzione nel mini player, nell'intestazione del lettore compare un pulsante play/pausa. L'admin vede lì anche <b class="ui">Edit chords</b>.</p>
   <div class="devnote" data-devices="duoLaptop">Il brano occupa la metà superiore (il Display) e i controlli del lettore passano nella metà inferiore (il Deck).</div>
@@ -189,7 +189,7 @@
   <figure class="shot" data-shot="music-reader" data-device="phone"><figcaption>Il lettore del brano con le schede Lyrics, Chords e Structure.</figcaption></figure>
 
   <h3 id="art-chart-symbols" data-roles="admin,member">I simboli di una sigla accordi</h3>
-  <p>Le sigle importate da iReal Pro o da un file MusicXML mostrano la forma con gli stessi segni ovunque: lettore del brano, editor accordi, Stage mode e Live mode. Sotto ogni sigla, <b class="ui">What the symbols mean</b> apre questo elenco.</p>
+  <p>Le sigle importate da iReal Pro o da un file MusicXML mostrano la forma con gli stessi segni ovunque: lettore del brano, editor accordi, Live. Sotto ogni sigla, <b class="ui">What the symbols mean</b> apre questo elenco.</p>
   <table class="grid symbols">
     <thead><tr><th>Simbolo</th><th>Significato</th></tr></thead>
     <tbody>
@@ -224,7 +224,7 @@
     <thead><tr><th>Dove</th><th>Cosa cambia</th><th>Chi</th></tr></thead>
     <tbody>
       <tr><td>Modulo del brano, <b class="ui">Transpose for the band</b></td><td>Tonalità, partitura degli accordi e accordi nel testo, per tutti, una volta salvato.</td><td>Admin</td></tr>
-      <tr><td>Lettore e Stage mode, − tonalità +</td><td>Solo ciò che mostra il proprio schermo; per la band il brano resta nella sua tonalità. Memorizzato per brano su quel dispositivo.</td><td>Tutti</td></tr>
+      <tr><td>Lettore e Live, − tonalità +</td><td>Solo ciò che mostra il proprio schermo; per la band il brano resta nella sua tonalità. Memorizzato per brano su quel dispositivo.</td><td>Tutti</td></tr>
     </tbody>
   </table>
   <p class="steps-title">Trasporre per tutta la band</p>
@@ -282,9 +282,9 @@
   </table>
   <p class="steps-title">Dove si vedono</p>
   <ul>
-    <li>Nel lettore del brano, nello Stage mode e nel Live mode, in Song only e sulla spia da palco dei dispositivi a doppio schermo.</li>
+    <li>Nel lettore del brano, in Live, in Song only e sulla spia da palco dei dispositivi a doppio schermo.</li>
     <li>Una legenda in cima al brano elenca le parti usate e chi canta ognuna, ad es. “Backing · Sam, Alex”. Compare solo se il brano ha delle parti.</li>
-    <li>Anche senza segnale: le parti viaggiano con la setlist sul telefono (vedi <a data-ref="live-mode-offline">Stage e Live mode senza segnale</a>).</li>
+    <li>Anche senza segnale: le parti viaggiano con la setlist sul telefono (vedi <a data-ref="live-mode-offline">Live senza segnale</a>).</li>
     <li>Una nota di prova su una riga indica la parte, ad es. “Backing · line 3”.</li>
   </ul>
   <p class="steps-title">Come si scrivono</p>
@@ -322,7 +322,7 @@
   <h3 id="art-who-sings-what" data-roles="admin">Dire chi canta cosa</h3>
   <p>Ogni parte vocale va ai membri che la cantano, per tutti i gig o solo per una setlist.</p>
   <ol class="steps">
-    <li>Si apre un brano con parti vocali: nel lettore, oppure nello Stage o nel Live mode.</li>
+    <li>Si apre un brano con parti vocali: nel lettore, oppure in Live.</li>
     <li>Nella legenda in cima al testo si tocca <b class="ui">Who sings what</b>.</li>
     <li>Sotto ogni parte si toccano i membri che la cantano; toccando di nuovo un nome lo si toglie.</li>
     <li>Su un gig si sceglie <b class="ui">Every gig</b> per salvarlo sul brano, oppure <b class="ui">This gig only</b> per questa setlist, ad es. quando canta un deputy.</li>
@@ -342,7 +342,7 @@
   <h3 id="art-highlight-my-part" data-roles="admin,member">Evidenziare la propria parte</h3>
   <p>Le righe che si cantano restano luminose e le altre si attenuano un po', sul proprio dispositivo.</p>
   <ol class="steps">
-    <li>Si apre un brano con parti vocali nel lettore, nello Stage mode o nel Live mode.</li>
+    <li>Si apre un brano con parti vocali nel lettore, in Live.</li>
     <li><b class="ui">Highlight my part</b> nella legenda è attivo: le proprie righe restano luminose, le altre si attenuano un po'.</li>
     <li>La prima volta un avviso spiega che le righe non cantate sono attenuate; si tocca <b class="ui">Got it</b>.</li>
     <li>Per vedere tutte le righe uguali si tocca <b class="ui">Highlight my part</b> e lo si spegne; toccandolo di nuovo si riaccende.</li>
@@ -461,8 +461,8 @@
   <aside class="note privacy">Note e file personali appartengono solo a chi li crea: nessun altro nella band li vede, admin compresi. Il brano della band non cambia per gli altri.</aside>
   <p class="steps-title">Aggiungere una nota</p>
   <ol class="steps">
-    <li>Si apre il brano nel lettore (<b class="ui">Lyrics</b> o <b class="ui">Chords</b>) o nello Stage mode.</li>
-    <li>Si tocca <b class="ui">Add note</b> (nello Stage mode, <b class="ui">Note</b>). <b class="ui">My notes</b> si attiva da solo; la prima volta un foglio spiega la funzione: si chiude con <b class="ui">Got it</b>.</li>
+    <li>Si apre il brano nel lettore (<b class="ui">Lyrics</b> o <b class="ui">Chords</b>) o in Live.</li>
+    <li>Si tocca <b class="ui">Add note</b> (in Live, <b class="ui">Note</b>). <b class="ui">My notes</b> si attiva da solo; la prima volta un foglio spiega la funzione: si chiude con <b class="ui">Got it</b>.</li>
     <li>Una barra in fondo allo schermo dice <b class="ui">Tap the line for your note</b>: si tocca la riga desiderata, oppure <b class="ui">Whole song</b> per una nota su tutto il brano. <b class="ui">Cancel</b> annulla.</li>
     <li>Più veloce: si tiene premuta una riga per mezzo secondo (al computer, clic destro). Si apre <b class="ui">Note on this line</b>: si tocca <b class="ui">Note for me</b>.</li>
     <li>Per una riga si sceglie l'oggetto della nota: <b class="ui">Whole line</b>, una delle sue parole o uno dei suoi accordi.</li>
@@ -481,7 +481,7 @@
     <li>Il file compare come chip sotto la barra: toccandolo si apre, con la sua X e una conferma si rimuove.</li>
   </ol>
   <p>Per condividere una nota con la band si tocca <b class="ui">Suggest to the band</b> nel foglio della nota: arriva all'admin come suggerimento, insieme alla riga a cui si riferiva.</p>
-  <div class="devnote" data-devices="phone,phoneLand,duoClosed">Nello Stage mode la barra mostra <b class="ui">Note</b> e un'icona per <b class="ui">Add file</b>, così resta su un'unica riga sopra il testo.</div>
+  <div class="devnote" data-devices="phone,phoneLand,duoClosed">In Live la barra mostra <b class="ui">Note</b> e un'icona per <b class="ui">Add file</b>, così resta su un'unica riga sopra il testo.</div>
 
   <h2>I suggerimenti dei membri</h2>
 
@@ -598,7 +598,7 @@
     <li>Ogni setlist di un gig compare anche nel Repertoire sotto <b class="ui">Setlists</b>.</li>
   </ul>
   <div class="roles">
-    <div data-role="admin">Scrive le setlist ovunque: nel Repertoire, nel modulo del gig, nella panoramica del gig e nello Stage mode.</div>
+    <div data-role="admin">Scrive le setlist ovunque: nel Repertoire, nel modulo del gig, nella panoramica del gig e in Live.</div>
     <div data-role="member">Legge tutte le setlist della band; la modifica è riservata agli admin.</div>
   </div>
 
@@ -667,7 +667,7 @@
       <tr><td>Brano aggiunto da un admin</td><td>Il resto della band</td><td>Avviso nella casella, senza push</td></tr>
       <tr><td>Brano o modifica suggeriti</td><td>Gli admin attivi della band</td><td>Push</td></tr>
       <tr><td>Suggerimento esaminato</td><td>Il membro che l'ha proposto</td><td>Push, con la motivazione</td></tr>
-      <tr><td>Setlist riordinata nello Stage mode</td><td>La band</td><td>Avviso nella casella, senza push</td></tr>
+      <tr><td>Setlist riordinata in Live</td><td>La band</td><td>Avviso nella casella, senza push</td></tr>
     </tbody>
   </table>
   <p>I testi sono scritti nella lingua impostata nell'app di ciascuno. Un gig aperto ricarica la setlist appena un admin la modifica, così i membri vedono il nuovo ordine senza aggiornare.</p>
@@ -684,29 +684,29 @@
       <tr><td>Note e file personali</td><td>Solo i propri</td><td>Solo i propri</td></tr>
       <tr><td>Leggere le setlist ed esportarle in PDF</td><td>Sì</td><td>Sì</td></tr>
       <tr><td>Creare, modificare, riordinare, eliminare setlist</td><td>Sì</td><td>No</td></tr>
-      <tr><td>Aprire lo Stage mode su un gig in programma, o il Live mode su una prova in programma</td><td>Sì, come leader</td><td>Sì, come follower</td></tr>
+      <tr><td>Aprire Live su un gig in programma, o Live su una prova in programma</td><td>Sì, come leader</td><td>Sì, come follower</td></tr>
       <tr><td>Spostare il brano corrente della band, riordinare sul palco, avviare il click della band</td><td>Sì</td><td>No: scorre i brani e usa il click solo sul proprio telefono</td></tr>
     </tbody>
   </table>
   <aside class="note privacy">Gli admin non vedono note e file dei membri. I membri vedono solo i propri suggerimenti; gli admin li vedono tutti.</aside>
   <div class="roles">
-    <div data-role="deputy">Il deputy non è membro della band: niente Repertoire, setlist né Stage mode. I suoi gig da deputy mostrano data, orari, luogo, ruolo e compenso offerto.</div>
+    <div data-role="deputy">Il deputy non è membro della band: niente Repertoire, setlist né Live. I suoi gig da deputy mostrano data, orari, luogo, ruolo e compenso offerto.</div>
   </div>
 
-  <h2>Stage mode</h2>
+  <h2>Live</h2>
 
-  <h3 id="art-stage-mode" data-roles="admin,member">Stage mode</h3>
-  <p>Lo Stage mode è la schermata live nera, leggibile a colpo d'occhio, con setlist e testo o accordi di ogni brano: il giorno del gig con il programma della serata, a una prova come Live mode.</p>
-  <p class="steps-title">Aprire lo Stage mode</p>
+  <h3 id="art-stage-mode" data-roles="admin,member">Live</h3>
+  <p>Live è la schermata live nera, leggibile a colpo d'occhio, con setlist e testo o accordi di ogni brano: il giorno del gig con il programma della serata, a una prova come Live.</p>
+  <p class="steps-title">Aprire Live</p>
   <ol class="steps">
-    <li>Si apre un gig della band in programma e si tocca il pulsante <b class="ui">Play</b> in alto a destra (<b class="ui">Open stage mode</b>); il giorno del gig è evidenziato.</li>
+    <li>Si apre un gig della band in programma e si tocca il pulsante <b class="ui">Play</b> in alto a destra (<b class="ui">Open Live</b>); il giorno del gig è evidenziato.</li>
     <li>Oppure, nella Home, si tocca <b class="ui">Go live</b> sotto il prossimo gig.</li>
-    <li>Per uscire si tocca la X (<b class="ui">Exit stage mode</b>).</li>
-    <li>Su una prova della band in programma lo stesso pulsante è <b class="ui">Open live mode</b>: apre il Live mode (sotto); per uscire, <b class="ui">Exit live mode</b>.</li>
+    <li>Per uscire si tocca la X (<b class="ui">Exit Live</b>).</li>
+    <li>Su una prova della band in programma lo stesso pulsante è <b class="ui">Open Live</b>: apre Live (sotto); per uscire, <b class="ui">Exit Live</b>.</li>
   </ol>
   <p class="steps-title">Cosa contiene la schermata</p>
   <ul>
-    <li><b class="ui">Stage mode · &lt;date&gt;</b>, titolo del gig, luogo e città.</li>
+    <li><b class="ui">Live · &lt;date&gt;</b>, titolo del gig, luogo e città.</li>
     <li>Il programma della serata: Load in, Soundcheck, Show ed End in formato 24 ore. Il prossimo momento è evidenziato come <b class="ui">Next · …</b>, quelli passati sono attenuati.</li>
     <li>La <b class="ui">Setlist</b> con numeri, titoli, tonalità e durata; il brano corrente è evidenziato. I brani tolti per la serata sono barrati e il conteggio sopra l'elenco dice quanti sono (<b class="ui">· 2 struck off</b>).</li>
     <li>Una seconda scheda, con il nome della propria vista (<b class="ui">Lyrics</b>, <b class="ui">Chords</b> o <b class="ui">Structure</b>), mostra il brano corrente e lo segue quando cambia.</li>
@@ -717,35 +717,35 @@
     <li>Si passa tra <b class="ui">Lyrics</b>, <b class="ui">Chords</b> e <b class="ui">Structure</b>; la scelta è condivisa con il lettore.</li>
     <li>Con − e + si cambia la dimensione del testo.</li>
     <li><b class="ui">Full screen</b> (il pulsante con i quattro angoli in alto) mostra solo il brano (<b class="ui">Song only</b>), da qui o dalla setlist: una riga piccola con numero e titolo, poi il brano; niente schede, orari o stato. In basso restano solo <b class="ui">Show everything</b>, <b class="ui">Prev</b>, il click e <b class="ui">Next</b>; anche le frecce e Pagina su/giù cambiano brano, per le pedaliere voltapagina.</li>
-    <li><b class="ui">Show everything</b> o Indietro riporta l'intera schermata live, sulla scheda dove eri. Uscendo dallo Stage mode, Song only si spegne.</li>
+    <li><b class="ui">Show everything</b> o Indietro riporta l'intera schermata live, sulla scheda dove eri. Uscendo da Live, Song only si spegne.</li>
     <li>Con − tonalità + si traspone per sé; cambia solo il proprio schermo.</li>
     <li><b class="ui">My notes</b> mostra le note private sopra la versione della band.</li>
     <li>Il programma della serata si nasconde per lasciare più spazio al brano.</li>
     <li>Dove c'è spazio (un telefono in orizzontale, un iPad, un dispositivo a doppio schermo aperto su entrambi i pannelli) la setlist resta in una colonna accanto al brano: toccando un brano lì si passa a quello.</li>
   </ul>
-  <p class="steps-title">A una prova: il Live mode</p>
+  <p class="steps-title">A una prova: Live</p>
   <ul>
-    <li><b class="ui">Live mode · &lt;date&gt;</b> e il titolo della prova in alto.</li>
+    <li><b class="ui">Live · &lt;date&gt;</b> e il titolo della prova in alto.</li>
     <li>La setlist sono i brani da provare (focus songs), nel loro ordine. Se non ne è stato scelto nessuno compare <b class="ui">“No songs picked for this rehearsal yet.”</b></li>
     <li>Testo, accordi, trasposizione, dimensione del testo, click e My notes funzionano come in un gig.</li>
     <li>L'admin guida e i membri seguono, via internet e via Bluetooth, come in un gig. Chiunque sia nella prova può aprirlo.</li>
     <li>Niente programma della serata (nessun orario di load in, soundcheck, show o fine) e niente brani da togliere per la serata.</li>
   </ul>
-  <figure class="shot" data-shot="music-rehearsal-live" data-device="phone"><figcaption>Il Live mode a una prova: i brani da provare, gli accordi del brano corrente e Prev / Next, senza programma della serata.</figcaption></figure>
+  <figure class="shot" data-shot="music-rehearsal-live" data-device="phone"><figcaption>Live a una prova: i brani da provare, gli accordi del brano corrente e Prev / Next, senza programma della serata.</figcaption></figure>
   <figure class="shot" data-shot="music-song-only" data-device="phone"><figcaption>Full screen: solo il brano, una riga piccola che lo nomina, e Show everything, Prev, il click e Next.</figcaption></figure>
   <p class="steps-title">Il timer della prova</p>
   <ul>
-    <li>L'admin tocca <b class="ui">Start rehearsal</b> nel Live mode. Il tempo scorre per tutta la band: i membri lo vedono ma non lo controllano.</li>
+    <li>L'admin tocca <b class="ui">Start rehearsal</b> in Live. Il tempo scorre per tutta la band: i membri lo vedono ma non lo controllano.</li>
     <li><b class="ui">Pause</b> ferma il tempo (una pausa non conta) e <b class="ui">Resume</b> lo riprende. <b class="ui">End</b> chiede prima: <b class="ui">Keep going</b> o <b class="ui">End now</b>.</li>
     <li>Alla fine tutti vedono il <b class="ui">Rehearsal summary</b>: il tempo provato senza pause e i brani suonati. L'admin può ancora toccare <b class="ui">Resume rehearsal</b>.</li>
     <li>La sessione resta salvata: la pagina della prova la mostra sotto <b class="ui">REHEARSAL SESSION</b>, una per data se la prova si ripete. Senza internet il tempo dell'admin continua e si salva quando torna la connessione.</li>
   </ul>
   <p class="steps-title">Le note della prova</p>
   <ul>
-    <li>Nel Live mode tocca <b class="ui">Mark</b> quando qualcosa va sistemato: tiene il brano e il minuto, e si continua a suonare.</li>
+    <li>In Live tocca <b class="ui">Mark</b> quando qualcosa va sistemato: tiene il brano e il minuto, e si continua a suonare.</li>
     <li>Alla pausa (o nel riepilogo) tocca <b class="ui">To write</b> e <b class="ui">Write</b> su ogni segno: scegli su cosa lavorare (<b class="ui">Tempo</b>, <b class="ui">Key</b>, <b class="ui">Ending</b>, <b class="ui">Solo</b>, <b class="ui">Review</b>, <b class="ui">Nailed it</b>, o <b class="ui">Repeat a section</b> se il brano ha una struttura), aggiungi due parole e indica <b class="ui">Who it’s for</b>.</li>
     <li>Ogni nota su un brano può dire <b class="ui">Where in the song</b>: una sezione e, se vuoi, una delle sue righe (<b class="ui">Line (optional)</b>). Il titolo della nota la mostra, per esempio <i>Tempo · Chorus · “Lanterns in the rain”</i>.</li>
-    <li>Nel Live mode puoi anche tenere premuta una riga del testo e toccare <b class="ui">Note for the band</b>: la nota si apre già su quel brano, sezione e riga.</li>
+    <li>In Live puoi anche tenere premuta una riga del testo e toccare <b class="ui">Note for the band</b>: la nota si apre già su quel brano, sezione e riga.</li>
     <li>Gli admin scrivono per tutta la band o per un membro; i membri per la band o per sé. Tutta la band legge ogni nota.</li>
     <li>Chi riceve una nota tocca <b class="ui">Practised</b> dopo averci lavorato; un admin tocca <b class="ui">OK</b> quando la band ci è arrivata (anche l'autore, su una nota ai membri).</li>
     <li>La pagina della prova elenca le note sotto <b class="ui">REHEARSAL NOTES</b>, per brano. Le note arrivano subito agli altri telefoni; senza internet aspettano sul telefono.</li>
@@ -755,30 +755,30 @@
     <li>La Home mostra <b class="ui">To practise</b>: una riga per brano con note aperte per te o per la band, dalla prova più recente. Un brano apre la sua pagina; <b class="ui">See all</b> apre la pagina To practise (anche dal Repertorio e dalla pagina del brano), con <b class="ui">Practised</b> sulle note per te.</li>
     <li><b class="ui">Hide from Home</b> (l’occhio barrato) sposta un brano in <b class="ui">Hidden</b> in quella pagina; <b class="ui">Show on Home</b> lo riporta. È personale, uguale su ogni dispositivo; una nuova nota sul brano lo rimette nella Home.</li>
     <li>La pagina del brano mostra <b class="ui">From rehearsals</b>. Una nota <b class="ui">Tempo</b> o <b class="ui">Key</b> che indica il valore (“Tempo: 96”, “Key: Bb”) ha un pulsante: gli admin <b class="ui">Set on the song</b>, i membri <b class="ui">Suggest to the band</b>.</li>
-    <li>La pagina della prova successiva mostra <b class="ui">FROM LAST TIME</b>, le note aperte sui suoi brani, con <b class="ui">OK</b> per gli admin. Nel Live mode un badge su ogni brano le apre.</li>
+    <li>La pagina della prova successiva mostra <b class="ui">FROM LAST TIME</b>, le note aperte sui suoi brani, con <b class="ui">OK</b> per gli admin. In Live un badge su ogni brano le apre.</li>
     <li>Una nuova prova propone i brani con note aperte come brani da provare (<b class="ui">From open rehearsal notes</b>); un nuovo sondaggio di prova li sceglie già.</li>
     <li>Quando finisce una prova, chi ha brani da studiare riceve una sola push che li elenca, nella sua lingua. <b class="ui">Push notifications</b> nelle impostazioni la spegne.</li>
   </ul>
   <p class="steps-title">Da sapere</p>
   <ul>
-    <li>Lo Stage mode è disponibile per i gig della band in programma e, come Live mode, per le prove della band in programma; non per preventivi, eventi passati o gig personali.</li>
-    <li>Lo schermo resta acceso finché lo Stage mode è aperto.</li>
+    <li>Live è disponibile per i gig della band in programma e, come Live, per le prove della band in programma; non per preventivi, eventi passati o gig personali.</li>
+    <li>Lo schermo resta acceso finché Live è aperto.</li>
     <li><b class="ui">Full screen</b> (il pulsante con i quattro angoli in alto, nella barra laterale sui dispositivi a doppio schermo) nasconde le barre dell’app, la barra laterale e la barra di stato del telefono, e tiene lo schermo acceso. Con testi o griglie nella setlist mostra solo il brano (<b class="ui">Song only</b>); senza, la setlist prende tutto lo schermo e <b class="ui">Exit full screen</b> o Indietro lo chiude.</li>
     <li>Senza setlist compare <b class="ui">“No setlist attached to this gig.”</b></li>
-    <li>Nelle app per telefono e tablet le setlist dei prossimi 7 giorni restano sul dispositivo, così lo Stage mode funziona senza segnale (vedi <a data-ref="live-mode-offline">Stage e Live mode senza segnale</a>).</li>
+    <li>Nelle app per telefono e tablet le setlist dei prossimi 7 giorni restano sul dispositivo, così Live funziona senza segnale (vedi <a data-ref="live-mode-offline">Live senza segnale</a>).</li>
     <li>Senza internet e senza copia sul dispositivo compare <b class="ui">“Offline: the setlist couldn’t be loaded.”</b> con <b class="ui">Try again</b>.</li>
   </ul>
   <div class="roles">
     <div data-role="admin">Guida la band: sposta il brano corrente per tutti, riordina la setlist tenendo premuto e trascinando un brano, toglie brani per la serata e avvia il click della band (vedi <a data-ref="lead-stage-mode">Guidare la band</a>).</div>
     <div data-role="member">Segue il leader o scorre i brani per conto proprio (vedi <a data-ref="follow-in-stage-mode">Seguire il leader</a>).</div>
-    <div data-role="deputy">Nessuno Stage mode: i deputy non hanno accesso alle setlist della band.</div>
+    <div data-role="deputy">Niente Live: i deputy non hanno accesso alle setlist della band.</div>
   </div>
-  <figure class="shot" data-shot="music-stage" data-device="phone"><figcaption>Lo Stage mode il giorno del gig: programma, setlist e Prev / Next.</figcaption></figure>
+  <figure class="shot" data-shot="music-stage" data-device="phone"><figcaption>Live il giorno del gig: programma, setlist e Prev / Next.</figcaption></figure>
 
-  <h3 id="art-lead-stage-mode" data-roles="admin">Guidare la band nello Stage mode</h3>
+  <h3 id="art-lead-stage-mode" data-roles="admin">Guidare la band in Live</h3>
   <p>L'admin sposta il brano corrente per tutti, cambia l'ordine dal vivo e toglie i brani che stasera non si suonano.</p>
   <ol class="steps">
-    <li>Apre lo Stage mode sul gig.</li>
+    <li>Apre Live sul gig.</li>
     <li>Controlla lo stato accanto alla setlist: <b class="ui">Live</b> indica che la band lo segue (<b class="ui">Band follows you</b>).</li>
     <li>Con <b class="ui">Next</b> o <b class="ui">Prev</b> porta la band al brano successivo o precedente, oppure tocca un brano qualsiasi dell'elenco (<b class="ui">Go to …</b>).</li>
     <li>Per cambiare l'ordine tiene premuto un brano finché si solleva, lo trascina al nuovo posto e lo rilascia. Uno scorrimento rapido continua a far scorrere l'elenco e un tocco rende ancora il brano corrente.</li>
@@ -793,41 +793,41 @@
     </tbody>
   </table>
   <ul>
-    <li>Senza internet, una riga sotto lo stato dice chi è collegato al leader via Bluetooth: <b class="ui">1 phone connected to you</b>, <b class="ui">3 phones connected to you</b> oppure <b class="ui">No phones connected yet: ask the band to open Stage</b>. Finché internet funziona questa riga non compare.</li>
-    <li>I membri che aprono lo Stage mode più tardi si allineano al brano corrente.</li>
-    <li>Un nuovo ordine vale per tutti, anche per chi ha smesso di seguire, e viene salvato nella setlist del gig; il gig dietro lo Stage mode lo mostra subito.</li>
-    <li>Chiudendo lo Stage mode viene salvato anche uno spostamento ancora in attesa.</li>
-    <li>Chiudendo lo Stage mode si fermano anche il count-in, il click e Follow the tempo avviati dal leader, su tutti i telefoni, via internet e via Bluetooth.</li>
+    <li>Senza internet, una riga sotto lo stato dice chi è collegato al leader via Bluetooth: <b class="ui">1 phone connected to you</b>, <b class="ui">3 phones connected to you</b> oppure <b class="ui">No phones connected yet: ask the band to open Live</b>. Finché internet funziona questa riga non compare.</li>
+    <li>I membri che aprono Live più tardi si allineano al brano corrente.</li>
+    <li>Un nuovo ordine vale per tutti, anche per chi ha smesso di seguire, e viene salvato nella setlist del gig; il gig dietro Live lo mostra subito.</li>
+    <li>Chiudendo Live viene salvato anche uno spostamento ancora in attesa.</li>
+    <li>Chiudendo Live si fermano anche il count-in, il click e Follow the tempo avviati dal leader, su tutti i telefoni, via internet e via Bluetooth.</li>
     <li>Se più admin guidano contemporaneamente, prevale lo spostamento più recente.</li>
-    <li>Togliere un brano vale solo per la serata: la setlist del gig lo conserva. I membri che seguono lo vedono barrato e lo saltano anche loro, via internet o Bluetooth. Il telefono ricorda i brani tolti per quel gig anche se si chiude e si riapre lo Stage mode.</li>
+    <li>Togliere un brano vale solo per la serata: la setlist del gig lo conserva. I membri che seguono lo vedono barrato e lo saltano anche loro, via internet o Bluetooth. Il telefono ricorda i brani tolti per quel gig anche se si chiude e si riapre Live.</li>
   </ul>
-  <aside class="note tip">Il telefono del leader va tenuto sbloccato: lo Stage mode mantiene lo schermo acceso, e un telefono bloccato interrompe la sincronizzazione della band.</aside>
+  <aside class="note tip">Il telefono del leader va tenuto sbloccato: Live mantiene lo schermo acceso, e un telefono bloccato interrompe la sincronizzazione della band.</aside>
 
-  <h3 id="art-follow-in-stage-mode" data-roles="member">Seguire il leader nello Stage mode</h3>
+  <h3 id="art-follow-in-stage-mode" data-roles="member">Seguire il leader in Live</h3>
   <p>Il membro lascia che il telefono dell'admin giri i brani, oppure li scorre da solo.</p>
   <ol class="steps">
-    <li>Apre lo Stage mode sul gig. Il follow è attivo: il pulsante accanto alla setlist indica <b class="ui">Waiting for leader</b> finché il telefono dell'admin non viene rilevato, poi <b class="ui">Following leader</b>.</li>
+    <li>Apre Live sul gig. Il follow è attivo: il pulsante accanto alla setlist indica <b class="ui">Waiting for leader</b> finché il telefono dell'admin non viene rilevato, poi <b class="ui">Following leader</b>.</li>
     <li>Brano corrente, testo e accordi cambiano quando l'admin va avanti.</li>
     <li>Per guardare avanti da solo tocca <b class="ui">Prev</b>, <b class="ui">Next</b> o un brano: il follow si interrompe e il pulsante diventa <b class="ui">Follow leader</b>.</li>
     <li>Toccando <b class="ui">Follow leader</b> torna al brano del leader e riprende a seguirlo.</li>
   </ol>
   <ul>
-    <li>Senza internet, una riga sotto il pulsante dice com'è il collegamento al leader: <b class="ui">Connected to the leader's phone</b> indica che lo si segue via Bluetooth, <b class="ui">Not connected: ask the leader to open Stage</b> che il telefono non l'ha ancora trovato. Finché internet funziona questa riga non compare.</li>
+    <li>Senza internet, una riga sotto il pulsante dice com'è il collegamento al leader: <b class="ui">Connected to the leader's phone</b> indica che lo si segue via Bluetooth, <b class="ui">Not connected: ask the leader to open Live</b> che il telefono non l'ha ancora trovato. Finché internet funziona questa riga non compare.</li>
     <li><b class="ui">Offline</b> indica che al momento nulla può raggiungere il telefono.</li>
     <li>Il membro non può spostare il brano degli altri né cambiare l'ordine.</li>
   </ul>
 
-  <h3 id="art-stage-click" data-roles="admin,member">Il click nello Stage mode</h3>
+  <h3 id="art-stage-click" data-roles="admin,member">Il click in Live</h3>
   <p>Il click è un metronomo visivo sul bordo dello schermo, sincronizzato tra i telefoni della band.</p>
   <ol class="steps">
-    <li>Nello Stage mode il pulsante del click si trova tra <b class="ui">Prev</b> e <b class="ui">Next</b> e mostra il BPM del brano corrente.</li>
+    <li>In Live il pulsante del click si trova tra <b class="ui">Prev</b> e <b class="ui">Next</b> e mostra il BPM del brano corrente.</li>
     <li>Toccandolo (<b class="ui">Start the click</b>) un bagliore lampeggia sul bordo dello schermo a ogni battito, più intenso sul primo della battuta.</li>
     <li>Toccandolo di nuovo (<b class="ui">Stop the click</b>) si ferma.</li>
   </ol>
   <table class="grid">
     <thead><tr><th>Chi lo avvia</th><th>Effetto</th></tr></thead>
     <tbody>
-      <tr><td>Admin</td><td>Il click parte su tutti i telefoni in Stage mode, a tempo con quello del leader.</td></tr>
+      <tr><td>Admin</td><td>Il click parte su tutti i telefoni in Live, a tempo con quello del leader.</td></tr>
       <tr><td>Membro</td><td>Il click parte solo sul suo telefono.</td></tr>
       <tr><td>Membro, mentre è attivo il click del leader</td><td>Il pulsante lo nasconde o lo mostra sul suo telefono (<b class="ui">Hide the click on this phone</b>, <b class="ui">Show the click</b>).</td></tr>
     </tbody>
@@ -837,9 +837,9 @@
     <li>I battiti per battuta derivano dal <b class="ui">Time signature</b> del brano, altrimenti dalla griglia accordi, altrimenti 4/4. In 6/8 e 12/8 lampeggia sui movimenti puntati. Per l'attacco della band vedi <a data-ref="count-in">Contare l'attacco della band</a>.</li>
     <li>Un brano senza BPM non può avviare il click (<b class="ui">No BPM for this song</b>); il BPM si aggiunge nel modulo del brano.</li>
     <li>Passando a un altro brano, il click del brano precedente si nasconde.</li>
-    <li>Quando il leader chiude lo Stage mode, il click della band si ferma su tutti i telefoni, via internet e via Bluetooth.</li>
+    <li>Quando il leader chiude Live, il click della band si ferma su tutti i telefoni, via internet e via Bluetooth.</li>
     <li>I telefoni restano allineati entro circa 20–40 ms: adatto a un count-in e come riferimento di tempo, non come click in-ear.</li>
-    <li>Senza internet il click del leader arriva comunque ai telefoni collegati al suo via Bluetooth, nelle app per iPhone, iPad e Android. In Stage mode una riga dice allora <b class="ui">Connected to the leader's phone</b>. Se il leader resta fuori portata per più di 10 secondi, il click si ferma sul proprio telefono; riparte a tempo quando il leader torna a portata. Sul web il click della band richiede internet (vedi <a data-ref="stage-bluetooth-sync">Stage mode senza internet (Bluetooth)</a>).</li>
+    <li>Senza internet il click del leader arriva comunque ai telefoni collegati al suo via Bluetooth, nelle app per iPhone, iPad e Android. In Live una riga dice allora <b class="ui">Connected to the leader's phone</b>. Se il leader resta fuori portata per più di 10 secondi, il click si ferma sul proprio telefono; riparte a tempo quando il leader torna a portata. Sul web il click della band richiede internet (vedi <a data-ref="stage-bluetooth-sync">Live senza internet (Bluetooth)</a>).</li>
   </ul>
 
   <h2>Count-in e Follow the tempo</h2>
@@ -868,9 +868,9 @@
   <h3 id="art-count-in" data-roles="admin,member">Contare l'attacco della band</h3>
   <p>Il leader tocca Count in e su ogni telefono parte lo stesso conto alla rovescia nel tempo del brano, fino al GO in cui entra la band.</p>
   <ol class="steps">
-    <li>Nello Stage o nel Live mode si va sul brano.</li>
+    <li>In Live si va sul brano.</li>
     <li>Si tocca <b class="ui">Count in</b>, accanto al pulsante del click.</li>
-    <li>Dopo 1,5 secondi ogni telefono in Stage mode mostra a tutto schermo il conto alla rovescia nel tempo del brano: un grande numero su ogni movimento e un anello che si riempie battuta dopo battuta.</li>
+    <li>Dopo 1,5 secondi ogni telefono in Live mostra a tutto schermo il conto alla rovescia nel tempo del brano: un grande numero su ogni movimento e un anello che si riempie battuta dopo battuta.</li>
     <li>La band entra sul <b class="ui">GO</b>; il conto sparisce da solo.</li>
     <li>Per fermarlo prima della fine si tocca <b class="ui">Stop the count-in</b>: si ferma su tutti i telefoni.</li>
   </ol>
@@ -890,15 +890,15 @@
     <li>Un brano che parte prima del movimento 1 (ad esempio <b class="ui">Starts on beat 4</b>) ha il <b class="ui">GO</b> sulla sua prima nota, non sull'1.</li>
     <li>La band conta alla rovescia (4 3 2 1, il predefinito) o in avanti (1 2 3 4). Lo sceglie il leader sotto <b class="ui">For the whole band</b> nelle opzioni del count-in, e ogni telefono della band conta così.</li>
     <li>Con <b class="ui">Follow the tempo</b> attivo, il brano inizia a scorrere dalla battuta 1, quando finisce il conto; un click già avviato prosegue a tempo. Il count-in non avvia mai il click da solo.</li>
-    <li>Ogni telefono ha le sue opzioni: in Stage mode le apre <b class="ui">Count-in</b>, sulla stessa riga di <b class="ui">Setlist</b>. <b class="ui">Vibrate on every beat</b> è più forte sul primo movimento della battuta. <b class="ui">Sound in headphones</b> vale <b class="ui">Off</b> o <b class="ui">Click</b>: il click suona solo in cuffia o negli in-ear, a meno che non sia attivo <b class="ui">Also through the phone’s speaker</b> (in un browser serve quell'interruttore per sentirlo).</li>
+    <li>Ogni telefono ha le sue opzioni: in Live le apre <b class="ui">Count-in</b>, sulla stessa riga di <b class="ui">Setlist</b>. <b class="ui">Vibrate on every beat</b> è più forte sul primo movimento della battuta. <b class="ui">Sound in headphones</b> vale <b class="ui">Off</b> o <b class="ui">Click</b>: il click suona solo in cuffia o negli in-ear, a meno che non sia attivo <b class="ui">Also through the phone’s speaker</b> (in un browser serve quell'interruttore per sentirlo).</li>
     <li>Un brano con <b class="ui">Played with a backing track</b> non ha il pulsante <b class="ui">Count in</b>, e nemmeno un brano che la regia sta suonando. Il leader può comunque contare l'attacco: apre le opzioni del count-in e tocca <b class="ui">Count in anyway</b>. Un brano senza BPM non può avere il count-in.</li>
     <li>Un telefono che riceve il messaggio in ritardo entra nel conto sul movimento giusto. I telefoni restano allineati entro circa 20–40 ms. Un membro può chiudere il conto sul proprio schermo con <b class="ui">Hide on this phone</b>.</li>
-    <li>Passare a un altro brano, o chiudere lo Stage mode, ferma su tutti i telefoni un count-in ancora in corso.</li>
+    <li>Passare a un altro brano, o chiudere Live, ferma su tutti i telefoni un count-in ancora in corso.</li>
   </ul>
   <p class="steps-title">Senza internet</p>
   <ul>
     <li>Nelle app per iPhone, iPad e Android il count-in passa anche via Bluetooth: ogni telefono collegato a quello del leader mostra lo stesso conto alla rovescia sullo stesso movimento. <b class="ui">Stop the count-in</b> lo ferma su tutti i telefoni, e <b class="ui">Count in anyway</b> funziona allo stesso modo.</li>
-    <li>Su ogni telefono servono il Bluetooth acceso e il gig aperto una volta con internet prima della serata (vedi <a data-ref="stage-bluetooth-sync">Stage mode senza internet (Bluetooth)</a>). In un browser il count-in richiede internet.</li>
+    <li>Su ogni telefono servono il Bluetooth acceso e il gig aperto una volta con internet prima della serata (vedi <a data-ref="stage-bluetooth-sync">Live senza internet (Bluetooth)</a>). In un browser il count-in richiede internet.</li>
     <li>Un telefono che si collega a metà conto entra sul movimento giusto, mai dall'inizio; se si collega troppo tardi non mostra nulla.</li>
     <li>Se il leader esce dalla portata durante il conto, il conto alla rovescia arriva da solo fino al <b class="ui">GO</b>. Un conto ancora sullo schermo dopo 10 secondi fuori portata sparisce.</li>
     <li>Su ogni telefono serve l'ultima versione di BandWith. Un telefono con una versione precedente continua a seguire i brani e il click via Bluetooth, ma senza internet non mostra il conto alla rovescia; se la versione precedente è quella del leader, non lo mostra nessuno.</li>
@@ -913,7 +913,7 @@
   <h3 id="art-follow-the-tempo" data-roles="admin,member">Seguire il tempo</h3>
   <p>Una volta attivo, la griglia accordi o il testo si muovono con il brano, a tempo con il telefono del leader.</p>
   <ol class="steps">
-    <li>Nello Stage o nel Live mode si apre la scheda del brano (<b class="ui">Lyrics</b>, <b class="ui">Lyrics &amp; chords</b> o <b class="ui">Chord chart</b>).</li>
+    <li>In Live si apre la scheda del brano (<b class="ui">Lyrics</b>, <b class="ui">Lyrics &amp; chords</b> o <b class="ui">Chord chart</b>).</li>
     <li>Si tocca <b class="ui">Follow the tempo</b>, accanto alle scelte di vista. È spento di serie e vale su quel dispositivo.</li>
     <li>La riga sopra il brano dice <b class="ui">Starts when the leader starts the song</b>. Quando il leader avvia, lo schermo si muove con la band.</li>
   </ol>
@@ -933,7 +933,7 @@
     <li>Se la band suona una parte più lunga o più corta, si tocca la battuta, la riga o la sezione in cui si è: tutti saltano lì.</li>
     <li><b class="ui">Hold</b> ripete la sezione corrente (un vamp, un assolo); <b class="ui">Let go</b> fa proseguire.</li>
     <li>Su una corona il brano aspetta e la riga dice <b class="ui">Waiting for the leader</b>: si tocca <b class="ui">Go on</b>.</li>
-    <li><b class="ui">Stop</b> lo termina; anche passare a un altro brano o chiudere lo Stage mode lo ferma.</li>
+    <li><b class="ui">Stop</b> lo termina; anche passare a un altro brano o chiudere Live lo ferma.</li>
   </ol>
   <ul>
     <li>Solo il leader sposta il punto della band; i membri accendono o spengono la vista sul proprio telefono.</li>
@@ -946,13 +946,13 @@
   <!-- SCREENSHOT PLACEHOLDER: stage-follow-tempo@phone (integrated pass) -->
 
   <h3 id="art-stage-manager" data-roles="admin,member">Suonare l’audio dei brani dalla regia</h3>
-  <p>Il portatile o il tablet di un admin, collegato al mixer, fa da regia (nell’app in inglese <i>Stage manager</i>): è l’unico dispositivo che suona l’audio dei brani. Quando suona un brano, tutti gli schermi in Stage mode passano a quel brano, anche fuori dall’ordine della scaletta. I telefoni dei membri non suonano mai.</p>
+  <p>Il portatile o il tablet di un admin, collegato al mixer, fa da regia (nell’app in inglese <i>Stage manager</i>): è l’unico dispositivo che suona l’audio dei brani. Quando suona un brano, tutti gli schermi in Live passano a quel brano, anche fuori dall’ordine della scaletta. I telefoni dei membri non suonano mai.</p>
   <p class="steps-title">Prima del gig</p>
   <ol class="steps">
     <li>Ogni brano ha bisogno di una <b class="ui">Recording</b> (un file audio) nella scheda del brano. I brani senza muovono comunque la band, ma non suona niente.</li>
     <li>Il dispositivo va collegato al mixer (consigli sul cavo più sotto), con Non disturbare attivo, così le notifiche non escono dall’impianto.</li>
     <li>Nei giorni prima, con internet, si apre il gig: sotto la scaletta, <b class="ui">Audio on this device</b> conta i brani già sul dispositivo (per esempio 3/10). <b class="ui">Download audio</b> scarica gli altri. Nell’app sul telefono parte da solo quando si apre l’app con internet nei 3 giorni prima di un gig confermato. I file restano sul dispositivo e non finiscono nel backup del telefono.</li>
-    <li>Si apre il gig online, poi lo Stage mode, e si tocca <b class="ui">Stage manager: play audio here</b>. Il dispositivo scarica l’audio della serata: una barra mostra a che punto è, e l’anello attorno al ▶ di ogni brano si riempie mentre scarica.</li>
+    <li>Si apre il gig online, poi Live, e si tocca <b class="ui">Stage manager: play audio here</b>. Il dispositivo scarica l’audio della serata: una barra mostra a che punto è, e l’anello attorno al ▶ di ogni brano si riempie mentre scarica.</li>
     <li>Quando <b class="ui">Audio ready</b> conta tutti i brani (per esempio 10/10), da lì suona anche senza internet. Se un brano non si scarica, la regia lo dice (vedi sotto).</li>
   </ol>
   <p class="steps-title">Sul palco</p>
@@ -968,7 +968,7 @@
     <tbody>
       <tr><td>La regia (un admin)</td><td>Il player, ▶ su ogni brano con l’audio, dove esce il suono (<b class="ui">Output</b>) e quanti brani sono pronti.</td></tr>
       <tr><td>Gli altri admin e i membri</td><td>Il brano in play, con <b class="ui">Now playing</b> o <b class="ui">Paused</b> e il tempo. Da un altro brano, <b class="ui">Go</b> porta lì.</td></tr>
-      <tr><td>Tutti, quando la regia esce</td><td>La striscia sparisce. Lo Stage mode funziona come prima.</td></tr>
+      <tr><td>Tutti, quando la regia esce</td><td>La striscia sparisce. Live funziona come prima.</td></tr>
     </tbody>
   </table>
   <p>Quando un brano non si scarica, si tocca <b class="ui">1 not downloaded</b> sotto <b class="ui">Audio ready</b>: una pagina elenca i brani e il motivo. Sistemato il problema, si tocca <b class="ui">Try again</b>.</p>
@@ -992,43 +992,43 @@
   <aside class="note warning">Se il cavo si stacca, il suono può fermarsi o passare all’altoparlante del dispositivo. L’app mostra subito un avviso: va ricollegato il cavo.</aside>
   <div class="devnote" data-devices="web">Su un portatile nel browser, l’audio lo tiene il browser: va usato sempre lo stesso browser, senza cancellarne i dati prima del gig. Anche i link di Google Drive si scaricano, se il file è condiviso come “Chiunque abbia il link”.</div>
 
-  <h3 id="art-stage-bluetooth-sync" data-roles="admin,member">Stage mode senza internet (Bluetooth)</h3>
+  <h3 id="art-stage-bluetooth-sync" data-roles="admin,member">Live senza internet (Bluetooth)</h3>
   <p>Nelle app per iPhone, iPad e Android il telefono dell'admin trasmette anche via Bluetooth il brano corrente, l'ordine, il click, il count-in e il punto del brano (Follow the tempo). I telefoni dei membri nelle vicinanze li ricevono senza abbinamento e senza internet.</p>
   <p class="steps-title">Preparazione prima del gig</p>
   <ol class="steps">
-    <li>Tutti hanno la setlist sul telefono: con un sì al download (vedi <a data-ref="live-mode-offline">Stage e Live mode senza segnale</a>) o aprendo il gig una volta online. La chiave Bluetooth del gig arriva con lei.</li>
+    <li>Tutti hanno la setlist sul telefono: con un sì al download (vedi <a data-ref="live-mode-offline">Live senza segnale</a>) o aprendo il gig una volta online. La chiave Bluetooth del gig arriva con lei.</li>
     <li>Per il count-in, ogni telefono apre anche il gig una volta con internet, per primo quello del leader: è così che un telefono può controllare che il conto arrivi da un admin della band.</li>
     <li>Si attiva il Bluetooth e si consente a BandWith di usarlo.</li>
-    <li>Sul palco tutti aprono lo Stage mode. Senza internet, una riga sotto lo stato del leader e sotto il pulsante dei membri dice com'è il collegamento: il leader vede ad esempio <b class="ui">3 phones connected to you</b>, i membri vedono <b class="ui">Connected to the leader's phone</b>. Finché internet funziona la riga non compare.</li>
+    <li>Sul palco tutti aprono Live. Senza internet, una riga sotto lo stato del leader e sotto il pulsante dei membri dice com'è il collegamento: il leader vede ad esempio <b class="ui">3 phones connected to you</b>, i membri vedono <b class="ui">Connected to the leader's phone</b>. Finché internet funziona la riga non compare.</li>
   </ol>
   <p class="steps-title">Se non si collega</p>
   <ul>
     <li><b class="ui">Allow Bluetooth to stay with the band when the internet drops.</b> (il leader vede <b class="ui">Allow Bluetooth so the band can follow you when the internet drops.</b>): BandWith non ha il permesso di usare il Bluetooth. Il pulsante accanto è <b class="ui">Open Settings</b> su iPhone e iPad, <b class="ui">Allow</b> su Android. Questa riga compare anche quando internet funziona.</li>
     <li><b class="ui">Bluetooth is off: turn it on in Control Center to stay in sync without internet.</b> su iPhone e iPad; su Android <b class="ui">Bluetooth is off: turn it on to stay in sync without internet.</b>, con il pulsante <b class="ui">Turn on</b>.</li>
-    <li><b class="ui">Not connected: ask the leader to open Stage</b>: il telefono non ha ancora trovato quello del leader. Il leader vede <b class="ui">No phones connected yet: ask the band to open Stage</b>.</li>
+    <li><b class="ui">Not connected: ask the leader to open Live</b>: il telefono non ha ancora trovato quello del leader. Il leader vede <b class="ui">No phones connected yet: ask the band to open Live</b>.</li>
     <li><b class="ui">This phone has an older setlist: connect to the internet once to follow the leader.</b> Compare quando sono stati aggiunti o tolti brani dopo l'ultimo caricamento della setlist sul telefono; un semplice cambio d'ordine non crea problemi. Fino ad allora quel telefono non segue i brani del leader. Il click, il count-in e Follow the tempo del leader gli arrivano comunque via Bluetooth finché il telefono del leader è a portata. Al brano del leader si va a mano: il click e Follow the tempo compaiono su quel brano.</li>
     <li><b class="ui">This phone's time and the leader's are far apart: set both to automatic date and time.</b> I messaggi del leader portano la sua ora; se è molto avanti rispetto a quella del telefono non vengono seguiti, perché un telefono potrebbe falsificarla.</li>
     <li><b class="ui">This phone can't follow the leader without internet.</b> (il leader vede <b class="ui">This phone can't lead the band without internet.</b>): il Bluetooth di quel telefono non è in grado di farlo.</li>
-    <li>Finché una riga dice <b class="ui">Leader not verified yet: connect to the internet once to check it.</b> o <b class="ui">Leader not verified yet: ask the leader to connect to the internet once.</b>, il telefono segue i brani ma senza internet non riceve il count-in. Basta un passaggio online con lo Stage aperto: del telefono del membro nel primo caso, di quello del leader nel secondo.</li>
+    <li>Finché una riga dice <b class="ui">Leader not verified yet: connect to the internet once to check it.</b> o <b class="ui">Leader not verified yet: ask the leader to connect to the internet once.</b>, il telefono segue i brani ma senza internet non riceve il count-in. Basta un passaggio online con Live aperto: del telefono del membro nel primo caso, di quello del leader nel secondo.</li>
     <li>Il count-in passa via Bluetooth solo tra telefoni con l'ultima versione di BandWith: un telefono con una versione precedente continua a seguire i brani e il click, e senza internet non mostra il conto alla rovescia (vedi <a data-ref="count-in">Contare l'attacco della band</a>).</li>
   </ul>
   <aside class="note privacy">Ogni gig ha una propria chiave segreta, consegnata solo ai membri attivi della band. Solo i telefoni con la chiave trovano il leader e ne accettano i messaggi.</aside>
-  <div class="devnote" data-devices="web">Niente sincronizzazione Bluetooth e niente copia della setlist sul dispositivo: sul web lo Stage mode richiede internet.</div>
+  <div class="devnote" data-devices="web">Niente sincronizzazione Bluetooth e niente copia della setlist sul dispositivo: sul web Live richiede internet.</div>
 
-  <h3 id="art-stage-mode-on-devices" data-roles="admin,member">Stage mode su telefoni, tablet e dispositivi a doppio schermo</h3>
-  <p>La disposizione dello Stage mode cambia secondo il dispositivo e la postura.</p>
+  <h3 id="art-stage-mode-on-devices" data-roles="admin,member">Live su telefoni, tablet e dispositivi a doppio schermo</h3>
+  <p>La disposizione di Live cambia secondo il dispositivo e la postura.</p>
   <div class="devnote" data-devices="phone">Una colonna: intestazione, programma della serata, setlist o brano, Prev / Next in basso.</div>
   <div class="devnote" data-devices="phoneLand,duoClosed">In orizzontale (basso e largo), orari e momenti della serata stanno a sinistra, setlist o brano a destra. Con un brano aperto, la colonna di sinistra mostra invece la setlist, per saltare a qualsiasi brano.</div>
-  <div class="devnote" data-devices="tablet,duoBook,duoLand">Lo Stage mode si apre accanto al pannello dell'elenco. <b class="ui">Full screen</b> mostra solo il brano su tutto lo schermo (<b class="ui">Song only</b>). Una setlist senza testi né griglie prende invece tutto lo schermo: orari e momenti nel primo pannello e la setlist nel secondo, divisi sul bordo dei pannelli in modo che nulla cada sulla piega; <b class="ui">Exit full screen</b> riporta l'elenco. Con un brano aperto, la setlist sta in una colonna accanto (sul primo pannello quando il dispositivo è aperto su entrambi).</div>
-  <div class="devnote" data-devices="duoClosed"><b class="ui">Open stage mode</b> si trova nella barra laterale e il giorno del gig ne è l'azione principale. <b class="ui">Full screen</b> nasconde la barra nello Stage mode.</div>
+  <div class="devnote" data-devices="tablet,duoBook,duoLand">Live si apre accanto al pannello dell'elenco. <b class="ui">Full screen</b> mostra solo il brano su tutto lo schermo (<b class="ui">Song only</b>). Una setlist senza testi né griglie prende invece tutto lo schermo: orari e momenti nel primo pannello e la setlist nel secondo, divisi sul bordo dei pannelli in modo che nulla cada sulla piega; <b class="ui">Exit full screen</b> riporta l'elenco. Con un brano aperto, la setlist sta in una colonna accanto (sul primo pannello quando il dispositivo è aperto su entrambi).</div>
+  <div class="devnote" data-devices="duoClosed"><b class="ui">Open Live</b> si trova nella barra laterale e il giorno del gig ne è l'azione principale. <b class="ui">Full screen</b> nasconde la barra in Live.</div>
   <div class="devnote" data-devices="duoLaptop">Spia da palco: il dispositivo si appoggia sul pavimento del palco come un monitor. La metà superiore mostra il contatore (<b class="ui">Song … of …</b>), titolo, tonalità, BPM, brano successivo e tempo trascorso, oppure il testo. La metà inferiore ha grandi pulsanti <b class="ui">Prev</b> e <b class="ui">Next</b> e l'avanzamento del set; i brani tolti per la serata vengono saltati e i loro segmenti di avanzamento attenuati. Anche frecce, Pagina su/giù e Spazio fanno avanzare, quindi funzionano le pedaliere Bluetooth voltapagina.</div>
   <div class="devnote" data-devices="web">Funzionano la sincronizzazione via internet e il click; niente Bluetooth né copia offline della setlist. Lo schermo intero nasconde anche le barre del browser, dove il browser lo permette.</div>
-  <p>Il tasto Indietro di Android ed Esc chiudono prima lo Stage mode, non il gig sottostante.</p>
+  <p>Il tasto Indietro di Android ed Esc chiudono prima Live, non il gig sottostante.</p>
 
   <h2>Senza segnale</h2>
 
-  <h3 id="art-live-mode-offline" data-roles="admin,member">Stage e Live mode senza segnale</h3>
-  <p>In molti locali il segnale non c'è. Nelle app per telefono e tablet BandWith conserva sul dispositivo le setlist dei 7 giorni successivi, così Stage mode e Live mode si aprono e funzionano senza internet.</p>
+  <h3 id="art-live-mode-offline" data-roles="admin,member">Live senza segnale</h3>
+  <p>In molti locali il segnale non c'è. Nelle app per telefono e tablet BandWith conserva sul dispositivo le setlist dei 7 giorni successivi, così Live si aprono e funzionano senza internet.</p>
   <p class="steps-title">Cosa resta sul dispositivo</p>
   <ul>
     <li>Ogni gig e prova dei prossimi 7 giorni a cui si partecipa e che ha una setlist. I gig rifiutati restano fuori.</li>
@@ -1052,9 +1052,9 @@
   </ul>
   <p class="steps-title">Sul palco senza segnale</p>
   <ul>
-    <li>Il gig o la prova si aprono come sempre, e così <b class="ui">Open stage mode</b> e <b class="ui">Go live</b> nella Home, dalla copia sul dispositivo.</li>
+    <li>Il gig o la prova si aprono come sempre, e così <b class="ui">Open Live</b> e <b class="ui">Go live</b> nella Home, dalla copia sul dispositivo.</li>
     <li>Un'etichetta in alto indica <b class="ui">Offline · content from …</b>, con l'ora in cui la copia è stata salvata.</li>
-    <li>I cambi di brano del leader arrivano comunque via Bluetooth (vedi <a data-ref="stage-bluetooth-sync">Stage mode senza internet (Bluetooth)</a>).</li>
+    <li>I cambi di brano del leader arrivano comunque via Bluetooth (vedi <a data-ref="stage-bluetooth-sync">Live senza internet (Bluetooth)</a>).</li>
     <li>Note e modifiche restano in attesa sul telefono e partono quando torna il segnale (vedi <a data-ref="changes-without-signal">Le modifiche fatte senza segnale</a>).</li>
   </ul>
   <p class="steps-title">Si aggiorna da sola</p>
@@ -1103,19 +1103,19 @@
   <aside class="note privacy">Gli admin vedono solo se un telefono è pronto, mai cosa contiene né le note di nessuno.</aside>
 
   <h3 id="art-changes-without-signal" data-roles="admin,member">Le modifiche fatte senza segnale</h3>
-  <p>Senza segnale si continua a lavorare nello Stage e nel Live mode. Ciò che si scrive viene salvato subito sul telefono e inviato appena torna il segnale.</p>
+  <p>Senza segnale si continua a lavorare in Live. Ciò che si scrive viene salvato subito sul telefono e inviato appena torna il segnale.</p>
   <p class="steps-title">Cosa resta in attesa sul telefono</p>
   <ul>
     <li>Le note personali su un brano (vedi <a data-ref="my-notes-and-files">Le mie note e i miei file su un brano</a>).</li>
     <li>Una <b class="ui">Note for the band</b> e le modifiche suggerite a un brano.</li>
     <li>Le note e i segni di prova.</li>
-    <li>Il nuovo ordine della setlist deciso dal leader nello Stage mode.</li>
+    <li>Il nuovo ordine della setlist deciso dal leader in Live.</li>
   </ul>
   <p class="steps-title">Cosa si vede</p>
   <ul>
-    <li>Una barra in alto conta tutto ciò che aspetta sul telefono, ad es. <b class="ui">You’re offline · 2 changes waiting for signal</b> (con una sola, <b class="ui">You’re offline · 1 change waiting for signal</b>); senza nulla in attesa, <b class="ui">You’re offline · showing cached info</b>. Compare anche sopra lo Stage e il Live mode.</li>
+    <li>Una barra in alto conta tutto ciò che aspetta sul telefono, ad es. <b class="ui">You’re offline · 2 changes waiting for signal</b> (con una sola, <b class="ui">You’re offline · 1 change waiting for signal</b>); senza nulla in attesa, <b class="ui">You’re offline · showing cached info</b>. Compare anche sopra Live.</li>
     <li>La barra conta queste modifiche insieme a gig e prove creati, modificati o eliminati senza segnale (vedi <a data-ref="offline-mode">Usare BandWith offline</a>). I messaggi di chat non sono nel numero: ogni messaggio dice <b class="ui">Waiting for connection</b> o <b class="ui">Not sent</b> nella sua chat.</li>
-    <li>Un'etichetta conta solo la parte di Stage, Live e prove, ad es. <b class="ui">2 changes waiting for signal</b>: se aspetta anche una modifica a un gig, il numero della barra è più alto. Nello Stage e nel Live mode l'etichetta sta sotto il titolo, dopo <b class="ui">Offline · content from …</b>; nella pagina del gig o della prova sta sotto la setlist, nella riga dell'offline.</li>
+    <li>Un'etichetta conta solo la parte di Live e prove, ad es. <b class="ui">2 changes waiting for signal</b>: se aspetta anche una modifica a un gig, il numero della barra è più alto. In Live l'etichetta sta sotto il titolo, dopo <b class="ui">Offline · content from …</b>; nella pagina del gig o della prova sta sotto la setlist, nella riga dell'offline.</li>
     <li>Dopo che il leader ha trascinato un brano senza segnale, lo stato indica <b class="ui">Saved on this phone</b>, poi <b class="ui">Saved</b> quando arriva alla setlist della band.</li>
     <li>Al ritorno del segnale la barra dice <b class="ui">Back online · sending 2 changes</b>, poi <b class="ui">Back online · up to date</b>, e l'etichetta sparisce. <b class="ui">Send now</b> nella barra invia subito entrambi i tipi. Se una modifica a un gig o a una prova aspetta un nuovo tentativo, la barra dice <b class="ui">Back online · 1 change will be sent shortly</b>. Finché il server non ha risposto, l'etichetta dice <b class="ui">2 changes waiting to send</b>.</li>
     <li>Una nota, un suggerimento o un nuovo ordine che il server rifiuta resta sul telefono: l'etichetta dice <b class="ui">1 change wasn’t saved</b>; toccandola lo si vede, con <b class="ui">Copy</b> e <b class="ui">Remove</b>.</li>
@@ -1125,7 +1125,7 @@
     <li>Appena torna il segnale, quando si riapre l'app e ogni 30 secondi finché qualcosa è in attesa.</li>
     <li>Chiudere l'app non perde nulla: parte alla prossima apertura con segnale.</li>
     <li>Uscendo dall'account con qualcosa ancora in attesa, l'app chiede prima: <b class="ui">Send now</b> lo invia (vedi <a data-ref="sign-out">Uscire dall'account</a>).</li>
-    <li>Una nota di prova che il server rifiuta non viene buttata via. Il Live mode dice <b class="ui">A note wasn't saved</b>, e le parole della nota sono elencate nelle note della prova e in Settings › <b class="ui">Offline &amp; live</b>, con <b class="ui">Copy</b> e <b class="ui">Remove</b>.</li>
+    <li>Una nota di prova che il server rifiuta non viene buttata via. Live dice <b class="ui">A note wasn't saved</b>, e le parole della nota sono elencate nelle note della prova e in Settings › <b class="ui">Offline &amp; live</b>, con <b class="ui">Copy</b> e <b class="ui">Remove</b>.</li>
   </ul>
   <aside class="note tip">I membri vicini vedono subito il nuovo ordine del leader via Bluetooth, prima ancora che sia salvato.</aside>
   <!-- SCREENSHOT PLACEHOLDER: stage-offline-banner@phone (integrated pass) -->
@@ -1137,14 +1137,14 @@
     <dt>Chi vede le mie note su un brano?</dt>
     <dd>Solo chi le scrive: né la band né gli admin. Per condividerne una si apre e si tocca <b class="ui">Suggest to the band</b>.</dd>
     <dt>Trasporre un brano nel lettore lo cambia per tutti?</dt>
-    <dd>No, nel lettore e nello Stage mode cambia solo il proprio schermo. Per la band l'admin usa <b class="ui">Transpose for the band</b> nel modulo del brano.</dd>
+    <dd>No, nel lettore e in Live cambia solo il proprio schermo. Per la band l'admin usa <b class="ui">Transpose for the band</b> nel modulo del brano.</dd>
     <dt>Perché un membro non può importare un elenco di brani?</dt>
     <dd>L'elenco finisce direttamente nella libreria della band, quindi l'importazione è riservata agli admin. I membri suggeriscono un brano alla volta.</dd>
     <dt>La setlist di un gig modificata cambia quella salvata da cui è stata caricata?</dt>
     <dd>No. Il gig ne riceve una copia propria con il nome del gig; la setlist di partenza resta com'era.</dd>
     <dt>La band riceve una notifica per ogni brano spostato?</dt>
     <dd>No. Nulla viene inviato prima del salvataggio; poi ognuno riceve un'unica push che riassume le modifiche.</dd>
-    <dt>Lo Stage mode funziona senza internet?</dt>
+    <dt>Live funziona senza internet?</dt>
     <dd>Nelle app per telefono e tablet sì. Con un sì al download le setlist dei prossimi 7 giorni restano sul telefono, e il telefono del leader tiene la band sullo stesso brano via Bluetooth, con il click e il count-in. Sul web serve internet.</dd>
     <dt>Il telefono scarica le setlist senza chiedere?</dt>
     <dd>No. La prima volta lo chiede un foglio. Con <b class="ui">Download and keep it automatic</b> le setlist successive arrivano da sole; si cambia quando si vuole in Settings › <b class="ui">Offline &amp; live</b>.</dd>

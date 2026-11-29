@@ -83,7 +83,7 @@ async function openV2(app: App) {
   );
   await app.open();
   await openEvent(app, SEED.gigToday);
-  await app.button('Open stage mode', { exact: true }).first().click();
+  await app.button('Open Live', { exact: true }).first().click();
   await app.settle();
 }
 
@@ -312,7 +312,7 @@ test.describe('Live v2 screen', () => {
     await expect(page.locator('[data-bw-stage]')).toHaveCount(0);
     await expect(page.locator('html')).not.toHaveAttribute('data-bw-stage-full', /.*/);
     await expect(page.locator('html')).not.toHaveAttribute('data-bw-live-v2', /.*/);
-    await expect(app.button('Open stage mode', { exact: true }).first()).toBeVisible();
+    await expect(app.button('Open Live', { exact: true }).first()).toBeVisible();
     // The list pane beside the event is back on two-pane layouts, the Duo rail too.
     if (info.project.name === 'ipad-landscape' || info.project.name === 'duo-book') await expect(page.getByText(app.t('Upcoming'), { exact: true }).first()).toBeVisible();
     if (info.project.name === 'duo-book' || info.project.name === 'duo-closed') await expect(page.locator('.bw-duo-rail').first()).toBeVisible();

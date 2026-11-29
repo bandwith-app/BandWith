@@ -52,7 +52,7 @@ for (const role of ['admin', 'member'] as const) {
         .toEqual([['open', 'tempo', 'Count the bridge in']]);
 
       await app.page.keyboard.press('Escape');
-      await app.button('Exit live mode', { exact: true }).first().click();
+      await app.button('Exit Live', { exact: true }).first().click();
       await app.settle();
       await expect(notesSection(app)).toContainText(app.t('Tempo'));
       await expect(notesSection(app)).toContainText('Count the bridge in');

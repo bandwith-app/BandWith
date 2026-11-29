@@ -2,8 +2,8 @@
  * Live mode (Stage mode, src/app/components/dashboard/StageMode.tsx): which
  * events offer it and how it is called.
  *
- * - Upcoming band gigs: "Stage mode", with the evening's run of show.
- * - Upcoming band rehearsals (since 11-17): "Live mode", the same live
+ * - Upcoming band gigs: "Live", with the evening's run of show.
+ * - Upcoming band rehearsals (since 11-17): also "Live", the same live
  *   screen (setlist = focus songs, lyrics / chords, click, the leader's song
  *   changes over the internet and Bluetooth) without the gig's phases and
  *   times and without striking songs off for tonight.

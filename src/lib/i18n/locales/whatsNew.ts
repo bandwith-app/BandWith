@@ -43,10 +43,10 @@ const rows: Record<string, Record<Locale, string>> = {
   },
   "The new Live": {
     it: "Il nuovo Live",
-    es: "El nuevo En directo",
+    es: "El nuevo Live",
     fr: "Le nouveau Live",
     de: "Das neue Live",
-    pt: "O novo Ao vivo",
+    pt: "O novo Live",
   },
   "One Play starts the song for the whole band, with a count-in. Follow keeps up even without signal (over Bluetooth), chords change right on the beat, and on iPad and Duo the full screen keeps the setlist next to the song.": {
     it: "Un solo Play fa partire il brano per tutta la band, con il conteggio. Segui il leader resta al passo anche senza campo (via Bluetooth), gli accordi cambiano esattamente sul tempo e su iPad e Duo lo schermo intero tiene la scaletta accanto al brano.",
@@ -188,12 +188,12 @@ const rows: Record<string, Record<Locale, string>> = {
     de: "Der Event-Button folgt dem Tag",
     pt: "O botão do evento acompanha o dia",
   },
-  "Before the gig it names what’s still missing, on the day it opens Stage, after it says Mark paid.": {
-    it: "Prima del gig indica cosa manca ancora, il giorno stesso apre il palco, dopo dice Segna pagati.",
-    es: "Antes del concierto indica lo que aún falta, el mismo día abre el escenario y después dice Marcar pagado.",
-    fr: "Avant le concert il indique ce qui manque encore, le jour même il ouvre la scène, après il dit Marquer payé.",
-    de: "Vor dem Gig zeigt er, was noch fehlt, am Tag selbst öffnet er die Bühne, danach heißt er Als bezahlt markieren.",
-    pt: "Antes do show indica o que ainda falta, no dia abre o palco, depois diz Marcar pago.",
+  "Before the gig it names what’s still missing, on the day it opens Live, after it says Mark paid.": {
+    it: "Prima del gig indica cosa manca ancora, il giorno stesso apre Live, dopo dice Segna pagati.",
+    es: "Antes del concierto indica lo que aún falta, el mismo día abre el Live y después dice Marcar pagado.",
+    fr: "Avant le concert il indique ce qui manque encore, le jour même il ouvre le Live, après il dit Marquer payé.",
+    de: "Vor dem Gig zeigt er, was noch fehlt, am Tag selbst öffnet er Live, danach heißt er Als bezahlt markieren.",
+    pt: "Antes do show indica o que ainda falta, no dia abre o Live, depois diz Marcar pago.",
   },
   "Answer from the notification": {
     it: "Rispondi dalla notifica",

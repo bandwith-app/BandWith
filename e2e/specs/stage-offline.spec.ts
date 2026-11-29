@@ -14,7 +14,7 @@ const isLaptop = () => test.info().project.name === 'duo-laptop';
 
 const prefix = (app: App, source: string) => app.t(source, { time: '§' }).split('§')[0];
 
-const stageDialog = (app: App) => app.page.getByRole('dialog', { name: app.t('Stage mode: {title}', { title: SEED.gigToday }) });
+const stageDialog = (app: App) => app.page.getByRole('dialog', { name: app.t('Live: {title}', { title: SEED.gigToday }) });
 
 async function closeEvent(app: App) {
   await app.button('Back', { exact: true }).filter({ visible: true }).first().click();
@@ -39,7 +39,7 @@ async function reopenOffline(app: App) {
     await app.settle();
     await openEvent(app, SEED.gigToday);
   }
-  await app.button('Open stage mode', { exact: true }).first().click();
+  await app.button('Open Live', { exact: true }).first().click();
 }
 
 for (const role of ['admin', 'member'] as const) {
@@ -80,10 +80,10 @@ test.describe('Stage offline without a pack', () => {
     // Nothing kept yet: the network goes before the gig is ever opened.
     await context.setOffline(true);
     await openEvent(app, SEED.wedding);
-    await app.button('Open stage mode', { exact: true }).first().click();
+    await app.button('Open Live', { exact: true }).first().click();
     await app.settle();
     if (!isLaptop()) {
-      const stage = app.page.getByRole('dialog', { name: app.t('Stage mode: {title}', { title: SEED.wedding }) });
+      const stage = app.page.getByRole('dialog', { name: app.t('Live: {title}', { title: SEED.wedding }) });
       await expect(stage.getByText(app.t('Offline: the setlist couldn’t be loaded.'))).toBeVisible();
       await expect(stage.getByText(prefix(app, 'Offline · content from {time}'), { exact: false })).toHaveCount(0);
     }

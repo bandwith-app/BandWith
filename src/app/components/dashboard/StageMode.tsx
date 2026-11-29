@@ -619,7 +619,7 @@ export const StageMode: React.FC<StageModeProps> = ({
   useEffect(() => () => void exitBrowserFullScreen(), []);
   const fullLabel = full ? t('Exit full screen') : t('Full screen');
   const fullIcon = full ? <Minimize /> : <Maximize />;
-  const exitLabel = rehearsal ? t('Exit live mode') : t('Exit stage mode');
+  const exitLabel = t('Exit Live');
 
   // Full screen across two panes: times and steps on the leading pane, the
   // setlist / lyrics on the trailing one, split at the panes' edge (the fold
@@ -737,7 +737,7 @@ export const StageMode: React.FC<StageModeProps> = ({
       data-lyric-cols={v2Layout ? lyricCols : undefined}
       // Live v2: any touch while peeking restarts the countdown back to live.
       onPointerDownCapture={live?.followMode === 'peeking' ? live.touchPeek : undefined}
-      aria-label={rehearsal ? t('Live mode: {title}', { title }) : t('Stage mode: {title}', { title })}
+      aria-label={t('Live: {title}', { title })}
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
@@ -843,7 +843,7 @@ export const StageMode: React.FC<StageModeProps> = ({
           <div className="flex flex-col gap-2 min-w-0">
             <span className="flex items-center gap-2 bw-label-sm text-white">
               <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: accentColor }} />
-              {rehearsal ? t('Live mode · {date}', { date: dateLabel }) : t('Stage mode · {date}', { date: dateLabel })}
+              {t('Live · {date}', { date: dateLabel })}
             </span>
             <FitText as="h1" text={title} sizes={compactHead ? FIT.stageCompact : FIT.stage} maxLines={compactHead ? 1 : 2} className="bw-display-lg text-white" />
             {(venue || city) && !compactHead && (

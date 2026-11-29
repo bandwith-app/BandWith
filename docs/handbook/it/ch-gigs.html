@@ -168,7 +168,7 @@
   <ul>
     <li><b class="ui">Start time</b> ed <b class="ui">End time</b> delimitano lo spettacolo; una fine precedente all'inizio significa che si supera la mezzanotte (21:00–02:00 è un solo gig che finisce la mattina dopo).</li>
     <li>Un gig resta in arrivo fino a fine giornata o, oltre la mezzanotte, fino alla fine reale dello spettacolo; poi diventa passato.</li>
-    <li><b class="ui">Load-in (optional)</b> e <b class="ui">Soundcheck (optional)</b> sono convocazioni: appaiono come <b class="ui">LOAD IN</b> e <b class="ui">SOUNDCHECK</b> nel gig, nella scheda Home del membro e in Stage mode. Nulla viene inventato: un orario non impostato è <b class="ui">TBD</b>.</li>
+    <li><b class="ui">Load-in (optional)</b> e <b class="ui">Soundcheck (optional)</b> sono convocazioni: appaiono come <b class="ui">LOAD IN</b> e <b class="ui">SOUNDCHECK</b> nel gig, nella scheda Home del membro e in Live. Nulla viene inventato: un orario non impostato è <b class="ui">TBD</b>.</li>
     <li><b class="ui">Venue / location</b>: si sceglie un suggerimento, con un solo tocco anche a tastiera aperta. Un luogo con nome compila locale e via; un indirizzo semplice diventa il locale. Si compilano anche città, regione, CAP e paese.</li>
     <li>La ricerca trova i locali per nome (un club, un hotel, un ristorante) oltre agli indirizzi, tramite Google Maps: scegliendone uno si compilano l'indirizzo e la posizione sulla mappa. I luoghi vicini all'ultimo locale scelto vengono per primi. Quando Google non è raggiungibile, la ricerca usa OpenStreetMap, che trova soprattutto indirizzi. L'intestazione dell'elenco dice chi ha risposto: <b class="ui">Google Maps</b> o <b class="ui">OpenStreetMap</b>.</li>
     <li>Nel gig il nome del locale (o <b class="ui">MAP</b>) apre l'app mappe; <b class="ui">Logistics &amp; notes</b> offre <b class="ui">Copy</b> per l'indirizzo completo e <b class="ui">Maps</b>.</li>
@@ -263,8 +263,8 @@
   <figure class="shot" data-shot="gig-workspace-admin" data-device="phone"><figcaption>Il gig visto dall'admin: intestazione, convocazioni, preparazione e compenso.</figcaption></figure>
   <p class="steps-title">Intestazione</p>
   <ul>
-    <li>Indietro a sinistra. A destra: <b class="ui">Help for this screen</b> (?), la matita (<b class="ui">Edit title, date &amp; times</b>, admin) e <b class="ui">Open stage mode</b> (play) sui gig di band in arrivo, pieno nel giorno del gig (<a data-ref="stage-mode">Stage mode</a>).</li>
-    <li>In basso, un unico pulsante grande segue la data: prima del gig <b class="ui">Complete: …</b> indica cosa manca ancora e lo apre (admin), il giorno del gig è <b class="ui">Open stage mode</b>, dopo il gig <b class="ui">Mark paid</b> finché ci sono musicisti da pagare (admin). Se c'è ancora una risposta da dare, in basso resta quella.</li>
+    <li>Indietro a sinistra. A destra: <b class="ui">Help for this screen</b> (?), la matita (<b class="ui">Edit title, date &amp; times</b>, admin) e <b class="ui">Open Live</b> (play) sui gig di band in arrivo, pieno nel giorno del gig (<a data-ref="stage-mode">Live</a>).</li>
+    <li>In basso, un unico pulsante grande segue la data: prima del gig <b class="ui">Complete: …</b> indica cosa manca ancora e lo apre (admin), il giorno del gig è <b class="ui">Open Live</b>, dopo il gig <b class="ui">Mark paid</b> finché ci sono musicisti da pagare (admin). Se c'è ancora una risposta da dare, in basso resta quella.</li>
     <li>Appena si scorre, questa barra resta fissata in alto, così Indietro è sempre a portata di mano: sopra l'intestazione mantiene il colore del gig, più in basso mostra il titolo del gig.</li>
     <li>Chip: <b class="ui">GIG</b> (o <b class="ui">PAST GIG</b>), <b class="ui">CONFIRMED</b>, <b class="ui">INVITE PENDING</b> finché la propria risposta è aperta, tipo di evento (<b class="ui">WEDDING</b>, <b class="ui">CLUB</b>…), nome della band.</li>
     <li>Titolo, giorno in grandi cifre a punti, mese; locale (con <b class="ui">MAP</b> apre le mappe), indirizzo, data con inizio e fine.</li>
@@ -283,11 +283,11 @@
     <li><b class="ui">CLIENT &amp; NOTES</b> (admin) o <b class="ui">NOTES</b>: un tocco o <b class="ui">DETAILS</b> apre <b class="ui">Logistics &amp; notes</b> (locale, copia indirizzo, contatti cliente, dress code, setting, ospiti, note). Lì gli admin hanno <b class="ui">EDIT</b> per cambiare cliente e note.</li>
     <li>Azioni. Admin: <b class="ui">EVENT CHAT</b>, <b class="ui">REVERT TO QUOTE</b>, <b class="ui">DELETE</b>; tutto il resto si modifica nella propria sezione (<a data-ref="edit-a-gig">modificare un gig</a>). Membri: <b class="ui">DROP OUT</b>, <b class="ui">EVENT CHAT</b> (<a data-ref="event-and-rehearsal-chats">chat</a>).</li>
   </ul>
-  <p>Su un gig passato l'intestazione diventa grigia con <b class="ui">PAST GIG</b> e <b class="ui">COMPLETED</b>; le azioni diventano <b class="ui">VIEW SETLIST</b> ed <b class="ui">EVENT CHAT</b> (admin e membri che avevano accettato), più <b class="ui">REMOVE FROM ARCHIVE</b> per gli admin, che continuano a modificare il gig dalle sue sezioni. Stage mode, preparazione e ricerca del sostituto scompaiono.</p>
+  <p>Su un gig passato l'intestazione diventa grigia con <b class="ui">PAST GIG</b> e <b class="ui">COMPLETED</b>; le azioni diventano <b class="ui">VIEW SETLIST</b> ed <b class="ui">EVENT CHAT</b> (admin e membri che avevano accettato), più <b class="ui">REMOVE FROM ARCHIVE</b> per gli admin, che continuano a modificare il gig dalle sue sezioni. Live, preparazione e ricerca del sostituto scompaiono.</p>
   <div class="devnote" data-devices="tablet">Sotto i riquadri orari i gig di band hanno le schede <b class="ui">OVERVIEW</b>, <b class="ui">SETLIST</b>, <b class="ui">RIDER &amp; STAGE</b> e, per gli admin, <b class="ui">MONEY</b>; in finestra ampia la panoramica è su due colonne. Il gig si apre accanto al calendario.</div>
-  <div class="devnote" data-devices="duoClosed">Indietro e <b class="ui">Open stage mode</b> passano nella barra laterale; nel giorno del gig Stage mode ne è l'azione principale.</div>
+  <div class="devnote" data-devices="duoClosed">Indietro e <b class="ui">Open Live</b> passano nella barra laterale; nel giorno del gig Live ne è l'azione principale.</div>
   <div class="devnote" data-devices="duoBook,duoLand">Il gig si apre sulla pagina destra; un pannello come <b class="ui">Fee &amp; payouts</b> prende la destra e il gig si sposta a sinistra.</div>
-  <div class="devnote" data-devices="duoLaptop">Titolo e riquadri orari nella metà superiore, il resto in quella inferiore; Stage mode diventa una spia da palco (floor wedge).</div>
+  <div class="devnote" data-devices="duoLaptop">Titolo e riquadri orari nella metà superiore, il resto in quella inferiore; Live diventa una spia da palco (floor wedge).</div>
 
   <h3 id="art-show-readiness" data-roles="admin,member">Preparazione dello spettacolo</h3>
   <p>I gig di band in arrivo mostrano <b class="ui">SHOW READINESS · {done}/{total}</b>, una riga per controllo, formulata per ciò che è fatto o ancora da fare. Ogni voce ancora aperta porta l'etichetta <b class="ui">To do</b>; le voci seguono l'ordine di urgenza: orario, locale, formazione, scaletta, contratto, acconto, rider, testi, attività. La Home riporta lo stesso conteggio sotto il prossimo gig, con la voce aperta più urgente.</p>
@@ -327,7 +327,7 @@
     <div data-role="admin">Modifica qui: riordina, <b class="ui">Add songs</b>, oppure <b class="ui">Load from templates</b> finché è vuota (anche su un gig passato, nel foglio).</div>
     <div data-role="member">Sola lettura. Senza scaletta: <b class="ui">The band admin has not attached a setlist yet.</b></div>
   </div>
-  <aside class="note tip">La scaletta resta sul telefono: in un locale senza segnale Stage mode ha i brani. Se non è mai stata caricata, la sezione lo dice.</aside>
+  <aside class="note tip">La scaletta resta sul telefono: in un locale senza segnale Live ha i brani. Se non è mai stata caricata, la sezione lo dice.</aside>
   <p>Scalette da zero, set e modelli: <a data-ref="build-a-setlist">costruire una scaletta</a>.</p>
 
   <h3 id="art-rider-and-stage" data-roles="admin,member">Rider e stage plot</h3>
@@ -480,7 +480,7 @@
   <h3 id="art-gig-on-home" data-roles="admin,member">I gig nella Home</h3>
   <ul>
     <li>Scheda del prossimo gig: data, convocazioni (load-in, soundcheck), locale, link alla scaletta e, per i membri, <b class="ui">Your fee</b>.</li>
-    <li>Sotto: <b class="ui">Show readiness · {done}/{total}</b> e <b class="ui">Go live</b>, che apre il gig direttamente in Stage mode.</li>
+    <li>Sotto: <b class="ui">Show readiness · {done}/{total}</b> e <b class="ui">Go live</b>, che apre il gig direttamente in Live.</li>
     <li><b class="ui">Action center</b>: <b class="ui">Payouts ({count})</b> per gli admin, <b class="ui">Your payouts ({count})</b> per i membri (<a data-ref="fee-and-payouts-on-a-gig">pagamenti</a>).</li>
     <li><b class="ui">Drafts</b> (admin): gig, prove e preventivi non finiti, con <b class="ui">Only you can see these.</b></li>
   </ul>
@@ -515,7 +515,7 @@
     <li>I pagamenti segnati come effettuati aggiornano subito la Home.</li>
     <li>Un gig creato o modificato offline è salvato sul dispositivo con <b class="ui">Saved offline • Will sync when connected</b>; la scheda mostra <b class="ui">Sync</b> finché gig, scaletta, attività, formazione e rider non raggiungono il server.</li>
     <li>Le bozze stanno sul dispositivo e funzionano offline.</li>
-    <li>La scaletta di un gig già aperto resta sul telefono: Stage mode funziona anche senza segnale.</li>
+    <li>La scaletta di un gig già aperto resta sul telefono: Live funziona anche senza segnale.</li>
     <li>L'eliminazione di un gig richiede la connessione.</li>
   </ul>
 
@@ -523,7 +523,7 @@
   <div class="devnote" data-devices="tablet">Calendario ed evento aperto affiancati, con l'evento evidenziato nell'elenco. I gig hanno le schede <b class="ui">OVERVIEW / SETLIST / RIDER &amp; STAGE / MONEY</b>; <b class="ui">New gig</b> apre il composer.</div>
   <div class="devnote" data-devices="duoLaptop">Il calendario diventa il Planner. Metà superiore: il mese con un punto per tipo di evento e i conteggi <b class="ui">Gigs</b>, <b class="ui">Rehearsals</b>, <b class="ui">Fees</b> (solo admin), <b class="ui">Free weekends</b>. Metà inferiore: filtri, <b class="ui">Agenda</b> del giorno con <b class="ui">Previous day</b> e <b class="ui">Next day</b>, <b class="ui">+ Gig</b> / <b class="ui">+ Rehearsal</b> per gli admin. I giorni vuoti indicano <b class="ui">Nothing on this day.</b></div>
   <div class="devnote" data-devices="duoBook,duoLand">Calendario sulla pagina sinistra, evento aperto sulla destra; la ricerca tiene i risultati a sinistra; nella procedura del gig, al passo 1, a sinistra c'è l'anteprima dal vivo.</div>
-  <div class="devnote" data-devices="duoClosed">Indietro, <b class="ui">Search</b>, <b class="ui">Close gig wizard</b>, <b class="ui">Open stage mode</b> e <b class="ui">More options</b> stanno nella barra laterale, non nelle singole schermate.</div>
+  <div class="devnote" data-devices="duoClosed">Indietro, <b class="ui">Search</b>, <b class="ui">Close gig wizard</b>, <b class="ui">Open Live</b> e <b class="ui">More options</b> stanno nella barra laterale, non nelle singole schermate.</div>
   <aside class="note tip">Ogni schermata si adatta a ogni postura. Se un pannello si apre sopra un gig a dispositivo aperto, il gig passa a sinistra e il pannello occupa la destra.</aside>
 
   <h2>Domande frequenti</h2>

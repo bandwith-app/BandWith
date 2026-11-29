@@ -780,7 +780,7 @@
    "area": "home",
    "root": "home",
    "depth": 1,
-   "title": "Stage mode: Rooftop Session",
+   "title": "Live: Rooftop Session",
    "text": "STAGE MODE · NOV 16 ROOFTOP SESSION TERRAZZA AURORA · MILANO NEXT · LOAD IN 17:00 SOUNDCHECK 18:30 SHOW 21:00 END 23:30 SETLIST 10 songs LIVE · BAND FOLLOWS YOU 01 Superstition Ebm · 4:05 02 September Ab · 3:35 03 Valerie Eb · 3:53 04 Uptown Funk Dm · 4:30 05 Signed, Sealed, Delivered F · 2:40 06 Ai",
    "tab": null,
    "layers": [
@@ -790,7 +790,7 @@
     },
     {
      "kind": "detail",
-     "name": "Stage mode: Rooftop Session"
+     "name": "Live: Rooftop Session"
     }
    ],
    "url": "/",
@@ -1607,7 +1607,7 @@
    "area": "home",
    "root": "home",
    "depth": 1,
-   "title": "Stage mode: Rooftop Session",
+   "title": "Live: Rooftop Session",
    "text": "STAGE MODE · NOV 16 ROOFTOP SESSION TERRAZZA AURORA · MILANO NEXT · LOAD IN 17:00 SOUNDCHECK 18:30 SHOW 21:00 END 23:30 SETLIST 10 songs WAITING FOR LEADER 01 Superstition Ebm · 4:05 02 September Ab · 3:35 03 Valerie Eb · 3:53 04 Uptown Funk Dm · 4:30 05 Signed, Sealed, Delivered F · 2:40 06 Ain't N",
    "tab": null,
    "layers": [
@@ -1617,7 +1617,7 @@
     },
     {
      "kind": "detail",
-     "name": "Stage mode: Rooftop Session"
+     "name": "Live: Rooftop Session"
     }
    ],
    "url": "/",
@@ -1629,7 +1629,7 @@
    ],
    "actions": [
     {
-     "label": "Exit stage mode",
+     "label": "Exit Live",
      "kind": "navigate",
      "to": "member.phone-portrait.rooftop-session.fwybuo",
      "role": "button"
@@ -1795,7 +1795,7 @@
      ]
     },
     {
-     "label": "Open stage mode",
+     "label": "Open Live",
      "kind": "navigate",
      "to": "member.phone-portrait.stage-mode-client-a-wedding.jsj939",
      "role": "button"
@@ -2148,7 +2148,7 @@
    "kind": "axe",
    "severity": "medium",
    "title": "axe serious: label-content-name-mismatch",
-   "detail": "Elements must have their visible text as part of their accessible name. First seen on \"Stage mode: Rooftop Session\" (11 nodes: button[aria-label=\"Now playing: Superstition\"] | button[aria-label=\"Go to September\"] | button[aria-label=\"Go to Valerie\"])",
+   "detail": "Elements must have their visible text as part of their accessible name. First seen on \"Live: Rooftop Session\" (11 nodes: button[aria-label=\"Now playing: Superstition\"] | button[aria-label=\"Go to September\"] | button[aria-label=\"Go to Valerie\"])",
    "control": "label-content-name-mismatch",
    "state": "admin.phone-portrait.stage-mode-rooftop-session.1q3vv5",
    "steps": [
@@ -2260,7 +2260,7 @@
    "kind": "axe",
    "severity": "medium",
    "title": "axe serious: label-content-name-mismatch",
-   "detail": "Elements must have their visible text as part of their accessible name. First seen on \"Stage mode: Rooftop Session\" (11 nodes: button[aria-label=\"Now playing: Superstition\"] | button[aria-label=\"Go to September\"] | button[aria-label=\"Go to Valerie\"])",
+   "detail": "Elements must have their visible text as part of their accessible name. First seen on \"Live: Rooftop Session\" (11 nodes: button[aria-label=\"Now playing: Superstition\"] | button[aria-label=\"Go to September\"] | button[aria-label=\"Go to Valerie\"])",
    "control": "label-content-name-mismatch",
    "state": "member.phone-portrait.stage-mode-rooftop-session.1q3vv5",
    "steps": [

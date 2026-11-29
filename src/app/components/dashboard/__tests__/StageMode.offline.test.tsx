@@ -44,7 +44,7 @@ describe('Stage mode offline', () => {
 });
 
 /** Changes made with no signal (plan §3.5). */
-describe('Stage mode: changes waiting for signal', () => {
+describe('Live: changes waiting for signal', () => {
   const leader = (saveState: StageLiveControls['saveState']): StageLiveControls => ({
     index: 0,
     select: vi.fn(),

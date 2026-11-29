@@ -51,8 +51,8 @@ describe('Stage mode on a rehearsal (live mode)', () => {
     render(
       <StageMode kind="rehearsal" title="Weekly rehearsal" dateLabel="Tue 17 Nov" date="2026-11-17" steps={[]} songs={songs} live={leader()} onClose={vi.fn()} />,
     );
-    expect(screen.getByRole('dialog', { name: 'Live mode: Weekly rehearsal' })).toBeInTheDocument();
-    expect(screen.getByText('Live mode · Tue 17 Nov')).toBeInTheDocument();
+    expect(screen.getByRole('dialog', { name: 'Live: Weekly rehearsal' })).toBeInTheDocument();
+    expect(screen.getByText('Live · Tue 17 Nov')).toBeInTheDocument();
     expect(screen.queryByRole('list', { name: 'Run of show' })).toBeNull();
     expect(screen.queryByText('Load in')).toBeNull();
     expect(screen.queryByRole('button', { name: 'Strike Paper Boats off tonight' })).toBeNull();
@@ -60,8 +60,7 @@ describe('Stage mode on a rehearsal (live mode)', () => {
     expect(screen.getByText('Paper Boats')).toBeInTheDocument();
     expect(screen.getByText('Superstition')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Next song' })).toBeEnabled();
-    expect(screen.getAllByRole('button', { name: 'Exit live mode' }).length).toBeGreaterThan(0);
-    expect(screen.queryByRole('button', { name: 'Exit stage mode' })).toBeNull();
+    expect(screen.getAllByRole('button', { name: 'Exit Live' }).length).toBeGreaterThan(0);
   });
 
   it('says when no focus songs were picked', () => {
@@ -76,12 +75,12 @@ describe('Stage mode on a gig (unchanged)', () => {
     render(
       <StageMode title="Rooftop Session" dateLabel="Mon 16 Nov" date="2026-11-16" steps={STEPS} songs={songs} live={leader()} onClose={vi.fn()} />,
     );
-    expect(screen.getByRole('dialog', { name: 'Stage mode: Rooftop Session' })).toBeInTheDocument();
-    expect(screen.getByText('Stage mode · Mon 16 Nov')).toBeInTheDocument();
+    expect(screen.getByRole('dialog', { name: 'Live: Rooftop Session' })).toBeInTheDocument();
+    expect(screen.getByText('Live · Mon 16 Nov')).toBeInTheDocument();
     const run = screen.getByRole('list', { name: 'Run of show' });
     for (const label of ['Load in', 'Soundcheck', 'End']) expect(run).toHaveTextContent(label);
     expect(screen.getByRole('button', { name: 'Strike Paper Boats off tonight' })).toBeInTheDocument();
-    expect(screen.getAllByRole('button', { name: 'Exit stage mode' }).length).toBeGreaterThan(0);
+    expect(screen.getAllByRole('button', { name: 'Exit Live' }).length).toBeGreaterThan(0);
   });
 
   it('with no setlist says so for the gig', () => {

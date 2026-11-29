@@ -63,24 +63,24 @@ check (`app.check`) on each screen it reaches.
 | Flow | Spec | Profiles |
 | --- | --- | --- |
 | Open from the gig, Back / Escape (also from the input-list editor) | `rider-stage` | full |
-| Phone: back from Rider & stage, the gig's Back and stage mode are on screen | `rider-stage` | full |
+| Phone: back from Rider & stage, the gig's Back and Live are on screen | `rider-stage` | full |
 | Tablet: Rider & stage tab and back to Overview | `rider-stage` | full |
 | Build input list from lineup; Update / Keep after a lineup change | `rider-stage` | full |
 | No "seen" anywhere | `rider-stage` | full |
 | Member: read-only | `rider-stage` | all |
 
-## Live mode (Stage mode on gigs, Live mode on rehearsals)
+## Live (gigs and rehearsals)
 
 | Flow | Spec | Profiles |
 | --- | --- | --- |
-| Rehearsal: admin and member open Live mode from an upcoming rehearsal (header play button or the Duo rail); its focus songs show, with chords; no run of show (load in, soundcheck, show, end) and nothing to strike off for tonight | `stage-live` | all |
-| Rehearsal: Exit live mode (the screen's ✕ or the Duo rail's) and system Back return to the rehearsal | `stage-live` | all |
-| A past rehearsal and a personal gig offer no live mode | `stage-live` | all |
+| Rehearsal: admin and member open Live from an upcoming rehearsal (header play button or the Duo rail); its focus songs show, with chords; no run of show (load in, soundcheck, show, end) and nothing to strike off for tonight | `stage-live` | all |
+| Rehearsal: Exit Live (the screen's ✕ or the Duo rail's) and system Back return to the rehearsal | `stage-live` | all |
+| A past rehearsal and a personal gig offer no Live | `stage-live` | all |
 | A rehearsal without focus songs says "No songs picked for this rehearsal yet." | `stage-live` | full |
-| Gig Stage mode unchanged: name, run of show, strike off; Exit and system Back return to the gig | `stage-live` | all |
+| Gig Live unchanged: name, run of show, strike off; Exit and system Back return to the gig | `stage-live` | all |
 | Live sync between two devices: the admin's Next reaches a member following (rehearsal and gig) | `stage-live` | full |
-| Offline (live pack): a gig opened online shows "Offline ready"; with no network it still opens Stage mode with its songs and "Offline · content from …" (admin and member) | `stage-offline` | all |
-| Offline with no pack: Stage mode says the setlist couldn't be loaded | `stage-offline` | all |
+| Offline (live pack): a gig opened online shows "Offline ready"; with no network it still opens Live with its songs and "Offline · content from …" (admin and member) | `stage-offline` | all |
+| Offline with no pack: Live says the setlist couldn't be loaded | `stage-offline` | all |
 | Offline consent: the "setlist ready without signal" push opens the gig with the sheet (what, where, size); "Only this gig" keeps just that one (member) | `live-pack-consent` | all |
 | Offline consent: "Not now" downloads nothing and is remembered | `live-pack-consent` | full |
 | Offline readiness (admin): "Offline: N of M members ready", the not-ready list, Remind sends one push | `live-pack-consent` | all |
@@ -90,23 +90,23 @@ check (`app.check`) on each screen it reaches.
 | Urgent pop-up waits for an open sheet: hidden while the sheet is open, back when it closes | `urgent-yields` | all |
 | System Back with the urgent pop-up waiting closes the open sheet (New chat), not the hidden pop-up; the pop-up comes back | `urgent-yields` | all |
 | Urgent pop-up waits while the gig editor or the quote wizard is open (no dialog role: `data-modal-open`), back when it closes | `urgent-yields` | all |
-| Urgent pop-up waits for Stage mode: hidden while Stage is open, back when it closes | `urgent-yields` | all but Book / laptop |
+| Urgent pop-up waits for Live: hidden while Live is open, back when it closes | `urgent-yields` | all but Book / laptop |
 | An urgent item that arrives while a sheet is already open never flashes over it, not even for a frame; it shows once the sheet closes | `urgent-yields` | all |
-| Rehearsal session: a running session shows its clock in Live mode and on the rehearsal page; members get no controls; before the start only the admin sees Start rehearsal (Duo Laptop: the floor wedge's clock and Pause) | `rehearsal-session` | all |
+| Rehearsal session: a running session shows its clock in Live and on the rehearsal page; members get no controls; before the start only the admin sees Start rehearsal (Duo Laptop: the floor wedge's clock and Pause) | `rehearsal-session` | all |
 | Rehearsal session: start, pause (clock stands), resume, two songs, End asks first, summary (songs played) saved and on the rehearsal page | `rehearsal-session` | full |
-| Rehearsal session survives closing Live mode and restarting the app | `rehearsal-session` | full |
+| Rehearsal session survives closing Live and restarting the app | `rehearsal-session` | full |
 | Rehearsal session between two devices: the admin's start, pause and end reach a member (summary without Resume) | `rehearsal-session` | full |
 | Rehearsal session lifecycle (start → pause → resume → end → summary → page; restart) | model `rehearsal-live` | phone-portrait |
-| Rehearsal notes: Mark in Live mode (song + minute), write it at the pause with a preset and text, read it on the rehearsal page (Duo Laptop: the notes pad's Mark and one-tap preset) | `rehearsal-notes` | all |
+| Rehearsal notes: Mark in Live (song + minute), write it at the pause with a preset and text, read it on the rehearsal page (Duo Laptop: the notes pad's Mark and one-tap preset) | `rehearsal-notes` | all |
 | Rehearsal notes: a member marks Practised on a note for them, no OK, no Edit on others' notes | `rehearsal-notes` | full |
 | Rehearsal notes: an admin confirms OK and assigns a new note to a member | `rehearsal-notes` | full |
-| Rehearsal notes between two devices: a mark shows on the other phone's Live mode | `rehearsal-notes` | full |
+| Rehearsal notes between two devices: a mark shows on the other phone's Live | `rehearsal-notes` | full |
 | To practise: Home's Your turn row by song → Open, Practised on a note for me on the song page, the song page's "From rehearsals" (tempo / key → set on the song or suggested), Duo Laptop desk action items | `to-practise` | all |
-| Next rehearsal: "From last time" with OK for admins, Live mode badge opens a song's earlier notes | `to-practise` | full |
+| Next rehearsal: "From last time" with OK for admins, Live badge opens a song's earlier notes | `to-practise` | full |
 | New rehearsal: focus songs offered from open notes, one tap adds one | `to-practise` | full |
 | Rehearsal note lifecycle (mark → write → save → page → OK → reopen) | model `rehearsal-note` | phone-portrait |
-| Voice parts: lead, 2nd voice, backing, all and spoken lines drawn in their own style (no markers on screen), the legend ("you" on my part), "Highlight my part" from the singer's instrument (on by default, one tap off, a one-time hint on why lines are dimmed) in Live mode; Duo Laptop on the floor wedge; an admin sets who sings what; the song form shows the words without markers and the parts stay on their lines | `voice-parts` | all |
-| The Home rehearsal card's "Enter live mode" / "Check in / live" open the same live mode (no separate local session) | vitest `RehearsalExpanded.live` | unit |
+| Voice parts: lead, 2nd voice, backing, all and spoken lines drawn in their own style (no markers on screen), the legend ("you" on my part), "Highlight my part" from the singer's instrument (on by default, one tap off, a one-time hint on why lines are dimmed) in Live; Duo Laptop on the floor wedge; an admin sets who sings what; the song form shows the words without markers and the parts stay on their lines | `voice-parts` | all |
+| The Home rehearsal card's "Open Live" / "Check in / live" open the same Live (no separate local session) | vitest `RehearsalExpanded.live` | unit |
 
 ## Create
 
@@ -121,7 +121,7 @@ check (`app.check`) on each screen it reaches.
 | Poll from Home's Your turn (Vote → the vote sheet): fast votes, last tap wins; admin locks in a date | `polls` | full |
 | iPad composers: venue suggestions (gig, rehearsal) | `fold-layers` | iPad |
 | Duo Laptop: Create menu, gig wizard, rehearsal wizard, poll builder, Propose rehearsal, Log personal gig off the fold | `fold-layers` | laptop |
-| Duo Laptop: Stage mode (floor wedge), Deputy gigs, What brings you here?, Create account off the fold | `fold-layers` | laptop |
+| Duo Laptop: Live (floor wedge), Deputy gigs, What brings you here?, Create account off the fold | `fold-layers` | laptop |
 | Duo Laptop: Settings & account (from Home, Calendar, Chat) sits over the page, its rows and Privacy & account off the fold; Help & support, Deputy gigs, Repertoire, Gear, Contracts, To-do lists, Members, Pricing opened from Home sit over the page | `hub-layers-laptop` | laptop |
 | Duo rail: every button on screen, clear of the camera block and on top, on Home, Calendar, Chat and a gig, in every Duo posture and closed with the camera top-left (landscape-primary) | `duo-rail` | Duo profiles |
 | Duo rail: Open profile shows the Account hub on top from the inbox, a notification and Calendar's Search events (they close), in every Duo posture | `rail-profile-on-top` | Duo profiles |
@@ -221,7 +221,7 @@ matrix before a release.
   viewport, see `support/keyboard.ts`; it does not run the real keyboard; the on-screen keyboard over the main input screens
   runs on emulators, `maestro/flows/keyboard-*.yaml`).
 - **Live pack silent refresh**: a setlist change on the server wakes a phone that keeps the gig offline (APNs background / FCM data push) and its pack updates without a banner; needs migration 170 + send-push deployed and a real device.
-- **Bluetooth stage sync**: two phones offline in Stage mode (gig) or Live mode (rehearsal), synced click.
+- **Bluetooth stage sync**: two phones offline in Live (gig) or Live (rehearsal), synced click.
 - **Native sharing and files**: share sheets (rider PDF, quote), file pickers, camera.
 - **Sign in with Google / Apple and real email links** (the suite only tests the callback
   errors).

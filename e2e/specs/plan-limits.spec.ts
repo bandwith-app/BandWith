@@ -94,7 +94,7 @@ test.describe('Limit prompt and Stage mode', () => {
   test('never over Stage mode', async ({ app }) => {
     await app.editDb((db) => switchPlansOn(db));
     await openEvent(app, SEED.gigToday);
-    await app.button('Open stage mode', { exact: true }).first().click();
+    await app.button('Open Live', { exact: true }).first().click();
     await expect(app.page.locator('.bw-stage').first()).toBeAttached();
     await app.settle();
     await refuse(app, 'deputies', 7, 7);

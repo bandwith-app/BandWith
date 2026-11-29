@@ -3,7 +3,7 @@ import type { AreaText } from '../../types';
 const music: AreaText = {
   area: {
     id: "music",
-    title: "Repertório, setlists e palco",
+    title: "Repertório, setlists e Live",
     intro:
       "Guarde as músicas da banda numa só biblioteca, monte setlists para os shows e leia letras e acordes no palco com todos na mesma música.",
     icon: "music",
@@ -143,7 +143,7 @@ const music: AreaText = {
             ["**Artista original**", "Aparece embaixo do título em todo lugar e serve para detectar duplicatas."],
             ["**Importar acordes e letras**", "Traz uma grade de acordes e a letra do fórum do iReal Pro, de um arquivo ou da área de transferência. Depois de anexada uma grade, um cartão **Grade de acordes** mostra o tom, o estilo, o andamento, os compassos e as seções, com **Ver acordes**, **Substituir** e um X para removê-la."],
             ["**Duração**", "Minutos e segundos em duas caixas (min : seg). Usada nos totais das setlists."],
-            ["**BPM**", "Andamento, até 3 dígitos. O clique do Modo palco usa esse valor."],
+            ["**BPM**", "Andamento, até 3 dígitos. O clique do Live usa esse valor."],
             ["**Tom**", "Texto livre, por exemplo C maj. Aparece na lista, no palco e no controle de transposição do leitor."],
             ["**Compasso**", "4/4, 3/4, 2/4, 5/4, 6/8, 9/8, 12/8, 5/8 ou 7/8. O clique e a contagem usam esse valor. Se nenhum for escolhido, vale o da grade de acordes; se não houver, 4/4. Veja [[song-live-settings]]."],
             ["**Contagem**", "**1 compasso** ou **2 compassos**, e o tempo em que a banda entra: **Começa no tempo 1**, a não ser que você o mude com − e +."],
@@ -336,8 +336,8 @@ const music: AreaText = {
           title: "A sua visualização é lembrada",
           items: [
             "Na primeira vez, o leitor abre na visualização do seu instrumento na banda: quem canta em Letra; guitarra, teclado e baixo em Letra e acordes; bateria, percussão e sopros em Grade de acordes.",
-            "Depois disso, ele abre na última visualização que você escolheu neste dispositivo. A mesma escolha vale no Modo palco.",
-            "O tamanho do texto fica guardado neste dispositivo e é compartilhado com o Modo palco.",
+            "Depois disso, ele abre na última visualização que você escolheu neste dispositivo. A mesma escolha vale no Live.",
+            "O tamanho do texto fica guardado neste dispositivo e é compartilhado com o Live.",
           ],
         },
         {
@@ -365,7 +365,7 @@ const music: AreaText = {
       body: [
         {
           type: "p",
-          text: "As cifras importadas do iReal Pro ou de um arquivo MusicXML mostram a forma com os mesmos sinais em todo lugar: o leitor da música, o editor de acordes, o Modo palco e o Modo ao vivo. Embaixo de cada cifra, **O que significam os símbolos** abre esta lista.",
+          text: "As cifras importadas do iReal Pro ou de um arquivo MusicXML mostram a forma com os mesmos sinais em todo lugar: o leitor da música, o editor de acordes, o Live. Embaixo de cada cifra, **O que significam os símbolos** abre esta lista.",
         },
         {
           type: "symbols",
@@ -419,7 +419,7 @@ const music: AreaText = {
           head: ["Onde", "O que muda", "Quem"],
           rows: [
             ["Formulário da música, **Transpor para a banda**", "O tom da música, a grade de acordes e os acordes da letra, para todos, quando você salva.", "Admins"],
-            ["Leitor e Modo palco, − tom +", "Só o que a sua tela mostra. A música continua no tom dela para a banda. Fica guardado por música neste dispositivo.", "Todos"],
+            ["Leitor e o Live, − tom +", "Só o que a sua tela mostra. A música continua no tom dela para a banda. Fica guardado por música neste dispositivo.", "Todos"],
           ],
         },
         {
@@ -525,7 +525,7 @@ const music: AreaText = {
           type: "list",
           title: "Onde você as vê",
           items: [
-            "No leitor da música, no Modo palco e no Modo ao vivo, em Só a música e no retorno de chão de um dispositivo de duas telas.",
+            "No leitor da música, no Live, em Só a música e no retorno de chão de um dispositivo de duas telas.",
             "Uma legenda no alto da música mostra as partes que ela usa e quem canta cada uma, por exemplo “Coro · Sam, Alex”. Ela só aparece quando a música tem partes.",
             "Sem sinal também: as partes vão junto com a setlist no seu celular ([[live-mode-offline]]).",
             "Uma nota de ensaio numa linha mostra a parte, por exemplo “Coro · linha 3”.",
@@ -542,7 +542,7 @@ const music: AreaText = {
             "As suas notas e as notas de ensaio continuam na linha delas quando partes são adicionadas.",
           ],
         },
-        { type: "shot", id: "voice-parts-stage", caption: "Uma música com partes vocais no Modo palco: a legenda no alto, as linhas de coro em itálico com uma barra, a segunda voz sublinhada." },
+        { type: "shot", id: "voice-parts-stage", caption: "Uma música com partes vocais no Live: a legenda no alto, as linhas de coro em itálico com uma barra, a segunda voz sublinhada." },
       ],
     },
     {
@@ -596,7 +596,7 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "Abra uma música que tenha partes vocais: no leitor da música, ou no Modo palco ou no Modo ao vivo.",
+            "Abra uma música que tenha partes vocais: no leitor da música, ou no Live.",
             "Na legenda no alto da letra, toque em **Quem canta o quê**.",
             "Embaixo de cada parte, toque nos membros que a cantam. Toque num nome de novo para tirá-lo.",
             "Num show, escolha **Todos os shows** para salvar na música, ou **Só este show** para esta setlist, por exemplo quando um substituto canta.",
@@ -633,7 +633,7 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "Abra uma música com partes vocais no leitor, no Modo palco ou no Modo ao vivo.",
+            "Abra uma música com partes vocais no leitor, no Live.",
             "**Destacar a minha parte** na legenda está ligado: as suas linhas ficam bem visíveis e as outras um pouco esmaecidas.",
             "Na primeira vez, uma dica diz “As linhas que você não canta ficam esmaecidas.” Toque em **Entendi**.",
             "Para ver todas as linhas iguais, toque em **Destacar a minha parte** para desligar. Toque de novo para ligar.",
@@ -880,8 +880,8 @@ const music: AreaText = {
           type: "steps",
           title: "Adicionar uma nota",
           items: [
-            "Abra a música no leitor (**Letra** ou **Grade de acordes**) ou no Modo palco.",
-            "Toque em **Adicionar nota** (no Modo palco, **Nota**). **Minhas notas** ligam sozinhas; na primeira vez, uma janela explica o que são: toque em **Entendi**.",
+            "Abra a música no leitor (**Letra** ou **Grade de acordes**) ou no Live.",
+            "Toque em **Adicionar nota** (no Live, **Nota**). **Minhas notas** ligam sozinhas; na primeira vez, uma janela explica o que são: toque em **Entendi**.",
             "Uma barra embaixo da tela diz **Toque na linha onde você quer a nota**: toque na linha que você quer, ou em **Música inteira** para uma nota na música toda. **Cancelar** sai.",
             "Mais rápido: segure uma linha por meio segundo. Abre **Nota nesta linha**: toque em **Nota para mim**.",
             "Numa linha, escolha onde fica a nota: **Linha inteira**, uma das palavras ou um dos acordes dela.",
@@ -912,7 +912,7 @@ const music: AreaText = {
         },
         {
           type: "devices",
-          rows: [{ devices: ["phone", "phoneLand", "duoClosed"], text: "No Modo palco, a barra mostra **Nota** e um ícone para **Adicionar arquivo**, assim cabe numa linha acima da letra." }],
+          rows: [{ devices: ["phone", "phoneLand", "duoClosed"], text: "No Live, a barra mostra **Nota** e um ícone para **Adicionar arquivo**, assim cabe numa linha acima da letra." }],
         },
       ],
     },
@@ -1144,7 +1144,7 @@ const music: AreaText = {
         {
           type: "roles",
           rows: [
-            { role: "admin", text: "Edita setlists em todo lugar: no Repertório, no formulário do show, na visão geral do show e no Modo palco." },
+            { role: "admin", text: "Edita setlists em todo lugar: no Repertório, no formulário do show, na visão geral do show e no Live." },
             { role: "member", text: "Lê todas as setlists da banda. Só os admins editam setlists." },
           ],
         },
@@ -1289,7 +1289,7 @@ const music: AreaText = {
             ["Uma música adicionada por um admin", "O resto da banda", "Aviso na caixa, sem push"],
             ["Uma música ou alteração sugerida", "Os admins ativos da banda", "Push"],
             ["Uma sugestão revisada", "O membro que sugeriu", "Push, com o motivo"],
-            ["Setlist reordenada no Modo palco", "A banda", "Aviso na caixa, sem push"],
+            ["Setlist reordenada no Live", "A banda", "Aviso na caixa, sem push"],
           ],
         },
         { type: "p", text: "Os textos são escritos no idioma do app de cada pessoa." },
@@ -1302,7 +1302,7 @@ const music: AreaText = {
     {
       id: "music-what-members-can-do",
       title: "O que admins, membros e substitutos podem fazer com músicas e setlists",
-      summary: "Uma tabela de quem pode ler e quem pode mudar o repertório, as setlists e o Modo palco.",
+      summary: "Uma tabela de quem pode ler e quem pode mudar o repertório, as setlists e o Live.",
       roles: ["admin", "member", "deputy"],
       kind: "reference",
       keywords: ["permissões", "direitos do membro", "só admin", "só leitura", "privacidade"],
@@ -1320,7 +1320,7 @@ const music: AreaText = {
             ["Minhas notas e meus arquivos", "Só os próprios", "Só os próprios"],
             ["Ler setlists e exportá-las em PDF", "Sim", "Sim"],
             ["Criar, editar, reordenar, excluir setlists", "Sim", "Não"],
-            ["Abrir o Modo palco num show futuro, ou o Modo ao vivo num ensaio futuro", "Sim, como líder", "Sim, seguindo o líder"],
+            ["Abrir o Live num show futuro, ou o Live num ensaio futuro", "Sim, como líder", "Sim, seguindo o líder"],
             ["Mudar a música atual da banda, reordenar no palco, iniciar o clique da banda", "Sim", "Não: avança e usa o clique só no próprio celular"],
           ],
         },
@@ -1332,7 +1332,7 @@ const music: AreaText = {
         {
           type: "roles",
           rows: [
-            { role: "deputy", text: "Um substituto não é membro da banda: sem Repertório, sem setlists e sem Modo palco. Os shows como substituto mostram a data, os horários, o local, a função e o cachê oferecido." },
+            { role: "deputy", text: "Um substituto não é membro da banda: sem Repertório, sem setlists e sem o Live. Os shows como substituto mostram a data, os horários, o local, a função e o cachê oferecido." },
           ],
         },
       ],
@@ -1341,28 +1341,28 @@ const music: AreaText = {
     // ───────────────────────────── Palco ─────────────────────────────
     {
       id: "stage-mode",
-      title: "Modo palco",
-      summary: "Uma tela ao vivo preta, fácil de ler de relance, com a setlist e a letra ou os acordes de cada música: no dia do show com o roteiro, num ensaio como Modo ao vivo.",
+      title: "Live",
+      summary: "Uma tela ao vivo preta, fácil de ler de relance, com a setlist e a letra ou os acordes de cada música: no dia do show com o roteiro, num ensaio como Live.",
       roles: ["admin", "member"],
       kind: "reference",
-      keywords: ["palco", "dia do show", "ao vivo", "roteiro", "go live", "modo apresentação", "ensaio", "modo ao vivo", "ensaio ao vivo", "só a música", "só a letra", "vista limpa"],
+      keywords: ["palco", "dia do show", "ao vivo", "roteiro", "go live", "modo apresentação", "ensaio", "Live", "ensaio ao vivo", "só a música", "só a letra", "vista limpa"],
       related: ["lead-stage-mode", "follow-in-stage-mode", "stage-manager", "stage-click", "stage-bluetooth-sync", "live-mode-offline", "voice-parts", "stage-mode-on-devices"],
       body: [
         {
           type: "steps",
-          title: "Abrir o Modo palco",
+          title: "Abrir o Live",
           items: [
-            "Abra um show futuro da banda e toque no botão **Tocar** no canto superior direito (**Abrir modo palco**). No dia do show, é o botão grande no fim do show.",
+            "Abra um show futuro da banda e toque no botão **Tocar** no canto superior direito (**Abrir o Live**). No dia do show, é o botão grande no fim do show.",
             "Ou, na tela Início, toque em **Em cena** embaixo do seu próximo show.",
-            "Para sair, toque no X (**Sair do modo palco**).",
-            "Num ensaio futuro da banda o mesmo botão é **Abrir modo ao vivo**. Ele abre o Modo ao vivo (abaixo); para sair, **Sair do modo ao vivo**.",
+            "Para sair, toque no X (**Sair do Live**).",
+            "Num ensaio futuro da banda o mesmo botão é **Abrir o Live**. Ele abre o Live (abaixo); para sair, **Sair do Live**.",
           ],
         },
         {
           type: "list",
           title: "O que tem na tela",
           items: [
-            "**Modo palco · <date>**, o título do show, o local e a cidade.",
+            "**Live · <date>**, o título do show, o local e a cidade.",
             "O roteiro: Montagem, Passagem de som, Show e Fim, no formato 24 horas. O próximo fica destacado como **A seguir · …**; os que já passaram ficam apagados.",
             "A **Setlist** com números, títulos, tom e duração. A música atual fica destacada. As músicas tiradas hoje aparecem riscadas, e o número acima da lista diz quantas são (**· 2 tirados**).",
             "Uma segunda aba com o nome da sua visualização (**Letra**, **Letra e acordes** ou **Grade de acordes**) mostra a música atual. Ela acompanha a música quando muda.",
@@ -1376,7 +1376,7 @@ const music: AreaText = {
             "Alterne entre **Letra**, **Letra e acordes** e **Grade de acordes**. A escolha é compartilhada com o leitor da música.",
             "Mude o tamanho do texto com − e +.",
             "**Tela cheia** (o botão de quatro cantos no alto) mostra só a música (**Só a música**), daqui ou da setlist: uma linha pequena com o número e o título, depois a música; sem abas, horários ou status. Embaixo ficam só **Mostrar tudo**, **Anterior**, o clique e **Próximo**; as setas e Page Up/Down também trocam de música, para pedais de virar página.",
-            "**Mostrar tudo** ou Voltar traz de volta a tela ao vivo inteira, na aba onde você estava. Ao sair do Modo palco, Só a música se desliga.",
+            "**Mostrar tudo** ou Voltar traz de volta a tela ao vivo inteira, na aba onde você estava. Ao sair do Live, Só a música se desliga.",
             "Transponha só para você com − tom +. Só a sua tela muda.",
             "**Minhas notas** mostra as suas notas privadas sobre a versão da banda.",
             "O roteiro se esconde para dar mais espaço à música.",
@@ -1385,9 +1385,9 @@ const music: AreaText = {
         },
         {
           type: "list",
-          title: "Num ensaio: o Modo ao vivo",
+          title: "Num ensaio: o Live",
           items: [
-            "**Modo ao vivo · <data>** e o título do ensaio no topo.",
+            "**Live · <data>** e o título do ensaio no topo.",
             "A setlist são as músicas em foco do ensaio, na ordem delas. Sem nenhuma escolhida, aparece “Nenhuma música escolhida para este ensaio ainda.”",
             "Letra, acordes, transposição, tamanho do texto, o clique e Minhas notas funcionam como num show.",
             "O admin guia e os membros seguem, pela internet e por Bluetooth, como num show. Qualquer pessoa no ensaio pode abrir.",
@@ -1395,15 +1395,15 @@ const music: AreaText = {
           ],
         },
         { type: "shot", id: "music-song-only", caption: "Só a música: a música com os acordes, em tela cheia, com Mostrar tudo, Anterior, o clique e Próximo." },
-        { type: "shot", id: "music-rehearsal-live", caption: "O Modo ao vivo num ensaio: as músicas em foco, os acordes da música atual e Anterior / Próxima, sem roteiro." },
+        { type: "shot", id: "music-rehearsal-live", caption: "O Live num ensaio: as músicas em foco, os acordes da música atual e Anterior / Próxima, sem roteiro." },
         {
           type: "list",
           title: "O cronômetro do ensaio",
           items: [
-            "O admin toca em **Começar o ensaio** no Modo ao vivo. O tempo corre para a banda toda: os membros veem, mas não controlam.",
+            "O admin toca em **Começar o ensaio** no Live. O tempo corre para a banda toda: os membros veem, mas não controlam.",
             "**Pausar** para o tempo (um intervalo não conta) e **Retomar** continua. **Encerrar** pergunta antes: **Continuar** ou **Encerrar agora**.",
             "No fim, todos veem o **Resumo do ensaio**: o tempo ensaiado sem intervalos e as músicas tocadas (cada música na tela enquanto o tempo corria conta uma vez). O admin ainda pode **Retomar o ensaio**.",
-            "A sessão é salva: fechar o Modo ao vivo ou reiniciar o app a mantém, e a página do ensaio a mostra em **SESSÃO DE ENSAIO**. Um ensaio recorrente tem uma sessão por data.",
+            "A sessão é salva: fechar o Live ou reiniciar o app a mantém, e a página do ensaio a mostra em **SESSÃO DE ENSAIO**. Um ensaio recorrente tem uma sessão por data.",
             "Sem internet, o tempo do admin continua e é salvo quando voltar a ficar online. No Duo dobrado como um notebook, a tela no chão mostra o tempo e, para o admin, **Pausar** / **Retomar**.",
           ],
         },
@@ -1411,13 +1411,13 @@ const music: AreaText = {
           type: "list",
           title: "Notas do ensaio",
           items: [
-            "No modo ao vivo toque em **Marcar** quando algo precisar de trabalho: guarda a música que está tocando e o minuto, e vocês continuam tocando.",
+            "No Live toque em **Marcar** quando algo precisar de trabalho: guarda a música que está tocando e o minuto, e vocês continuam tocando.",
             "Na pausa (ou no resumo) toque em **Para escrever** e em **Escrever** em cada marca: escolha no que trabalhar (**Andamento**, **Tom**, **Final**, **Solo**, **Revisar**, **Arrasou**, ou **Repetir uma seção** se a música tiver estrutura), escreva algumas palavras e diga **Para quem é**.",
             "Qualquer nota sobre uma música pode dizer **Onde na música**: uma seção e, se você quiser, uma das linhas dela (**Linha (opcional)**).",
-            "No modo ao vivo, você também pode segurar uma linha da letra e tocar em **Nota para a banda**: a nota já abre nessa música, seção e linha.",
+            "No Live, você também pode segurar uma linha da letra e tocar em **Nota para a banda**: a nota já abre nessa música, seção e linha.",
             "Admins escrevem para a banda toda ou para qualquer membro; membros, para a banda ou para si mesmos. A banda toda lê todas as notas.",
             "Quem recebe a nota toca em **Praticado** depois de trabalhar nela; um admin toca em **OK** quando a banda já tem (o autor também, numa nota para membros).",
-            "A página do ensaio lista as notas em **NOTAS DO ENSAIO**, por música. As notas chegam na hora aos outros celulares no modo ao vivo; sem internet ficam no celular e vão quando a conexão voltar. No Duo dobrado como um notebook, a tela no chão tem um bloco de notas: **Marcar**, um preset com um toque, ou **Escrever…**.",
+            "A página do ensaio lista as notas em **NOTAS DO ENSAIO**, por música. As notas chegam na hora aos outros celulares no Live; sem internet ficam no celular e vão quando a conexão voltar. No Duo dobrado como um notebook, a tela no chão tem um bloco de notas: **Marcar**, um preset com um toque, ou **Escrever…**.",
           ],
         },
         {
@@ -1427,7 +1427,7 @@ const music: AreaText = {
             "No Início, **Sua vez** lista cada música com notas em aberto para ti ou para a banda (**Para praticar: …**), do ensaio mais recente; o seu botão abre a página da música. **Para praticar · Ver tudo** por baixo da lista abre a página **Para praticar** (também a partir do Repertório e da página da música), onde tocas em **Praticado** numa nota para ti. No Duo dobrado como um portátil, as músicas estão nas **Pendências** da secretária.",
             "Na página **Para praticar**, toca no olho riscado de uma música para **Ocultar do Início**. Ela fica em **Oculto**; **Mostrar no Início** trá-la de volta. Só tu vês isto, em todos os teus dispositivos, e uma nota nova na música volta a mostrá-la no Início.",
             "A página da música mostra **Dos ensaios** acima das tuas notas. Uma nota de **Andamento** ou **Tom** que indica o valor (por exemplo “Andamento: 96” ou “Tom: Bb”) tem um botão: os admins **Definir na música**, os membros **Sugerir à banda**.",
-            "A página do próximo ensaio mostra **DA ÚLTIMA VEZ**: as notas em aberto de ensaios anteriores sobre as suas músicas. Os admins tocam em **OK** quando a banda já consegue. No Modo ao vivo, um selo em cada música abre as suas notas da última vez.",
+            "A página do próximo ensaio mostra **DA ÚLTIMA VEZ**: as notas em aberto de ensaios anteriores sobre as suas músicas. Os admins tocam em **OK** quando a banda já consegue. No Live, um selo em cada música abre as suas notas da última vez.",
             "Quando um admin cria um ensaio, **Das notas de ensaio em aberto** oferece as músicas com notas em aberto como músicas para trabalhar, um toque cada. Uma nova sondagem de ensaio já as escolhe; remove as que não precisas.",
             "Quando um ensaio termina, quem tem músicas para praticar recebe uma só notificação push com elas (“Para praticar: …”), no seu idioma; quem o terminou vê o resumo. **Notificações push** nos Ajustes desliga-a.",
           ],
@@ -1436,11 +1436,11 @@ const music: AreaText = {
           type: "list",
           title: "Bom saber",
           items: [
-            "O Modo palco existe para os shows futuros da banda e, como Modo ao vivo, para os ensaios futuros da banda; não para orçamentos, eventos passados nem shows pessoais.",
-            "A tela fica acesa enquanto o Modo palco está aberto.",
+            "O Live existe para os shows futuros da banda e, como Live, para os ensaios futuros da banda; não para orçamentos, eventos passados nem shows pessoais.",
+            "A tela fica acesa enquanto o Live está aberto.",
             "**Tela cheia** (o botão de quatro cantos no alto, na barra lateral em um dispositivo de tela dupla) esconde as barras do app, a barra lateral e a barra de status do celular, e mantém a tela ligada. Com letras ou grades na setlist, mostra só a música (**Só a música**); sem elas, a setlist ocupa a tela inteira e **Sair da tela cheia** ou Voltar sai dela.",
             "Sem setlist, ele diz “Nenhuma setlist vinculada a este show.”",
-            "Nos apps de celular e tablet, as setlists dos seus próximos 7 dias ficam no dispositivo, então o Modo palco funciona sem sinal. Veja [[live-mode-offline]].",
+            "Nos apps de celular e tablet, as setlists dos seus próximos 7 dias ficam no dispositivo, então o Live funciona sem sinal. Veja [[live-mode-offline]].",
             "Sem internet e sem cópia no dispositivo, ele diz “Offline: não foi possível carregar a setlist.” com **Tentar de novo**.",
           ],
         },
@@ -1449,15 +1449,15 @@ const music: AreaText = {
           rows: [
             { role: "admin", text: "Lidera: muda a música atual da banda, reordena a setlist segurando e arrastando uma música, tira músicas da noite e inicia o clique da banda. Veja [[lead-stage-mode]]." },
             { role: "member", text: "Segue o líder ou avança nas músicas sozinho. Veja [[follow-in-stage-mode]]." },
-            { role: "deputy", text: "Sem Modo palco: os substitutos não têm as setlists da banda." },
+            { role: "deputy", text: "Sem o Live: os substitutos não têm as setlists da banda." },
           ],
         },
-        { type: "shot", id: "music-stage", caption: "O Modo palco no dia do show: roteiro, setlist e Anterior / Próximo." },
+        { type: "shot", id: "music-stage", caption: "O Live no dia do show: roteiro, setlist e Anterior / Próximo." },
       ],
     },
     {
       id: "lead-stage-mode",
-      title: "Liderar a banda no Modo palco",
+      title: "Liderar a banda no Live",
       summary: "Como admin, mude a música atual para todos, altere a ordem ao vivo e tire músicas que não vão ser tocadas.",
       roles: ["admin"],
       kind: "task",
@@ -1467,8 +1467,8 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "Abra o Modo palco no show.",
-            "Confira o status ao lado da setlist: **Ao vivo** quer dizer que a banda segue você (**A banda segue você**).",
+            "Abra o Live no show.",
+            "Confira o status ao lado da setlist: **Live** quer dizer que a banda segue você (**A banda segue você**).",
             "Toque em **Próximo** ou **Anterior** para levar a banda à música seguinte ou à anterior, ou toque em qualquer música da lista (**Ir para …**).",
             "Para mudar a ordem, segure uma música até ela levantar, arraste-a para o novo lugar e solte. Um deslize rápido continua rolando a lista, e um toque continua tornando a música atual.",
             "Para pular uma música hoje, toque no botão redondo − no fim da linha dela (**Tirar … hoje**). O título fica riscado e **Anterior** / **Próximo** passam por cima dela. Toque em + (**Voltar a pôr …**) para trazê-la de volta.",
@@ -1478,7 +1478,7 @@ const music: AreaText = {
           type: "table",
           head: ["Status", "Significado"],
           rows: [
-            ["**Ao vivo**", "Você está liderando: pela internet ou, sem internet, por Bluetooth (apps de iPhone, iPad e Android)."],
+            ["**Live**", "Você está liderando: pela internet ou, sem internet, por Bluetooth (apps de iPhone, iPad e Android)."],
             ["**Offline**", "Sem internet e sem Bluetooth: nada chega à banda neste momento."],
             ["**Salvando…**, **Salvo**, **Não salvo**", "Depois de arrastar: a nova ordem é salva logo depois do seu último movimento. **Salvo** aparece por um instante e depois o status volta."],
           ],
@@ -1486,25 +1486,25 @@ const music: AreaText = {
         {
           type: "list",
           items: [
-            "Sem internet, uma linha abaixo do status diz quem está conectado a você por Bluetooth: **1 celular conectado a você**, **3 celulares conectados a você** ou **Nenhum celular conectado ainda: peça à banda para abrir o modo palco**. Enquanto a internet funciona, essa linha não aparece.",
-            "Os membros que abrem o Modo palco depois entram direto na música atual.",
-            "Uma nova ordem vale para todos, inclusive os membros que pararam de seguir, e é salva na setlist do show. O show por trás do Modo palco a mostra na hora.",
-            "Fechar o Modo palco salva um movimento que ainda esperava para ser salvo.",
-            "Fechar o Modo palco também encerra a contagem, o clique e o Seguir o andamento que você iniciou, em todos os celulares, pela internet e por Bluetooth.",
+            "Sem internet, uma linha abaixo do status diz quem está conectado a você por Bluetooth: **1 celular conectado a você**, **3 celulares conectados a você** ou **Nenhum celular conectado ainda: peça à banda para abrir o Live**. Enquanto a internet funciona, essa linha não aparece.",
+            "Os membros que abrem o Live depois entram direto na música atual.",
+            "Uma nova ordem vale para todos, inclusive os membros que pararam de seguir, e é salva na setlist do show. O show por trás do Live a mostra na hora.",
+            "Fechar o Live salva um movimento que ainda esperava para ser salvo.",
+            "Fechar o Live também encerra a contagem, o clique e o Seguir o andamento que você iniciou, em todos os celulares, pela internet e por Bluetooth.",
             "Se vários admins lideram ao mesmo tempo, vale o movimento mais recente.",
-            "Tirar uma música vale só para hoje: a setlist do show continua com ela. Os membros que seguem você a veem riscada e também a pulam, pela internet ou por Bluetooth. O seu celular lembra as músicas tiradas daquele show se você fechar e abrir o Modo palco de novo.",
+            "Tirar uma música vale só para hoje: a setlist do show continua com ela. Os membros que seguem você a veem riscada e também a pulam, pela internet ou por Bluetooth. O seu celular lembra as músicas tiradas daquele show se você fechar e abrir o Live de novo.",
           ],
         },
         {
           type: "note",
           tone: "tip",
-          text: "Mantenha o celular desbloqueado: o Modo palco deixa a tela acesa, e um celular de líder bloqueado para a sincronização da banda.",
+          text: "Mantenha o celular desbloqueado: o Live deixa a tela acesa, e um celular de líder bloqueado para a sincronização da banda.",
         },
       ],
     },
     {
       id: "follow-in-stage-mode",
-      title: "Seguir o líder no Modo palco",
+      title: "Seguir o líder no Live",
       summary: "Como membro, deixe o celular do admin passar as suas músicas, ou avance nelas você mesmo.",
       roles: ["member"],
       kind: "task",
@@ -1514,7 +1514,7 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "Abra o Modo palco no show. Seguir já vem ativado: o botão ao lado da setlist diz **Aguardando o líder** até o celular do admin ser encontrado, depois **Com o líder**.",
+            "Abra o Live no show. Seguir já vem ativado: o botão ao lado da setlist diz **Aguardando o líder** até o celular do admin ser encontrado, depois **Com o líder**.",
             "A sua música atual, a letra e os acordes mudam quando o admin avança.",
             "Para olhar adiante sozinho, toque em **Anterior**, **Próximo** ou numa música. Você deixa de seguir e o botão diz **Seguir o líder**.",
             "Toque em **Seguir o líder** para voltar à música do líder e seguir de novo.",
@@ -1523,15 +1523,15 @@ const music: AreaText = {
         {
           type: "list",
           items: [
-            "Sem internet, uma linha abaixo do botão diz como você está ligado ao líder: **Conectado ao celular do líder** quer dizer que você o segue por Bluetooth, **Sem conexão: peça ao líder para abrir o modo palco** quer dizer que o seu celular ainda não o encontrou. Enquanto a internet funciona, essa linha não aparece.",
+            "Sem internet, uma linha abaixo do botão diz como você está ligado ao líder: **Conectado ao celular do líder** quer dizer que você o segue por Bluetooth, **Sem conexão: peça ao líder para abrir o Live** quer dizer que o seu celular ainda não o encontrou. Enquanto a internet funciona, essa linha não aparece.",
             "**Offline** quer dizer que nada consegue chegar ao seu celular neste momento.",
             "Os membros não podem mudar a música de mais ninguém nem a ordem.",
             "Se aparecer **O app do líder está desatualizado: peça para atualizar**, você continua seguindo: o líder só precisa da versão mais recente do BandWith.",
-            "Se aparecer **A banda mudou quem pode liderar: conecte-se à internet uma vez para seguir o líder.**, conecte-se uma vez (Wi-Fi ou dados móveis) com o Stage aberto: o celular recebe a mudança e volta a seguir o líder.",
-            "Se aparecer **Líder ainda não verificado: conecte-se à internet uma vez para confirmar.**, você está seguindo, mas seu telefone ainda não consegue confirmar que o líder é admin da banda: conecte-se uma vez (Wi-Fi ou dados) com o Stage aberto. Até lá, a contagem não chega a você sem internet.",
-            "Se aparecer **Líder ainda não verificado: peça ao líder para se conectar à internet uma vez.**, você está seguindo, mas o telefone do líder não ficou online desde a nova proteção do Stage: o líder se conecta uma vez com o Stage aberto. Até lá, a contagem não chega a você sem internet.",
-            "Se você lidera e aparecer **Celulares com o app atualizado ainda não conseguem verificar você: conecte-se à internet uma vez com o modo palco aberto.**, sem internet só os celulares com versões anteriores do BandWith podem seguir você: conecte-se uma vez (Wi-Fi ou dados móveis) com o Stage aberto e os celulares da banda vão poder confirmar que é você.",
-            "Se você lidera e aparecer **Você não é mais admin desta banda: outro admin precisa liderar.**, seu papel na banda mudou: os celulares com a última versão do BandWith não seguem você. Peça a um admin para abrir o modo palco e liderar.",
+            "Se aparecer **A banda mudou quem pode liderar: conecte-se à internet uma vez para seguir o líder.**, conecte-se uma vez (Wi-Fi ou dados móveis) com o Live aberto: o celular recebe a mudança e volta a seguir o líder.",
+            "Se aparecer **Líder ainda não verificado: conecte-se à internet uma vez para confirmar.**, você está seguindo, mas seu telefone ainda não consegue confirmar que o líder é admin da banda: conecte-se uma vez (Wi-Fi ou dados) com o Live aberto. Até lá, a contagem não chega a você sem internet.",
+            "Se aparecer **Líder ainda não verificado: peça ao líder para se conectar à internet uma vez.**, você está seguindo, mas o telefone do líder não ficou online desde a nova proteção do Live: o líder se conecta uma vez com o Live aberto. Até lá, a contagem não chega a você sem internet.",
+            "Se você lidera e aparecer **Celulares com o app atualizado ainda não conseguem verificar você: conecte-se à internet uma vez com o Live aberto.**, sem internet só os celulares com versões anteriores do BandWith podem seguir você: conecte-se uma vez (Wi-Fi ou dados móveis) com o Live aberto e os celulares da banda vão poder confirmar que é você.",
+            "Se você lidera e aparecer **Você não é mais admin desta banda: outro admin precisa liderar.**, seu papel na banda mudou: os celulares com a última versão do BandWith não seguem você. Peça a um admin para abrir o Live e liderar.",
             "Versões anteriores do app: quando o papel de um admin muda (vira membro ou sai da banda), um show cujos líderes já estavam verificados espera até um admin com a versão mais recente abri-lo online uma vez. Até lá, os celulares com a versão mais recente mostram **A banda mudou quem pode liderar: conecte-se à internet uma vez para seguir o líder.** para esse show e não seguem ninguém sem internet. Shows que ninguém liderou ainda com a versão mais recente não mudam.",
           ],
         },
@@ -1539,7 +1539,7 @@ const music: AreaText = {
     },
     {
       id: "stage-click",
-      title: "Usar o clique no Modo palco",
+      title: "Usar o clique no Live",
       summary: "Um metrônomo visual na borda da tela, no tempo em todos os celulares da banda.",
       roles: ["admin", "member"],
       kind: "task",
@@ -1549,7 +1549,7 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "No Modo palco, encontre o botão do clique entre **Anterior** e **Próximo**. Ele mostra o BPM da música atual.",
+            "No Live, encontre o botão do clique entre **Anterior** e **Próximo**. Ele mostra o BPM da música atual.",
             "Toque nele (**Iniciar o clique**). Um brilho pisca na borda da tela a cada tempo, mais forte no primeiro tempo do compasso.",
             "Toque de novo (**Parar o clique**) para parar.",
           ],
@@ -1558,7 +1558,7 @@ const music: AreaText = {
           type: "table",
           head: ["Quem inicia", "O que acontece"],
           rows: [
-            ["Admin", "O clique roda em todos os celulares no Modo palco, no tempo do celular do líder."],
+            ["Admin", "O clique roda em todos os celulares no Live, no tempo do celular do líder."],
             ["Membro", "O clique roda só no seu celular."],
             ["Membro, com o clique do líder rodando", "O botão esconde ou mostra o clique no seu celular (**Ocultar o clique neste celular**, **Mostrar o clique**)."],
           ],
@@ -1570,9 +1570,9 @@ const music: AreaText = {
             "Os tempos do compasso vêm do **Compasso** da música; se não houver, da grade de acordes; se não, 4/4. Em 6/8 e 12/8 ele pisca nos tempos pontuados. Para fazer a contagem da banda, veja [[count-in]].",
             "Uma música sem BPM não pode iniciar o clique (**Sem BPM para esta música**). Adicione o BPM no formulário da música.",
             "Passar para outra música esconde o clique da música anterior.",
-            "Quando o líder fecha o Modo palco, o clique da banda para em todos os celulares, pela internet e por Bluetooth.",
+            "Quando o líder fecha o Live, o clique da banda para em todos os celulares, pela internet e por Bluetooth.",
             "Os celulares ficam no tempo com cerca de 20–40 ms de diferença: bom para uma contagem e como referência de andamento, não para um clique no ouvido.",
-            "Sem internet, o clique do líder ainda chega aos celulares conectados ao dele por Bluetooth, nos apps de iPhone, iPad e Android. No Modo palco, uma linha diz então **Conectado ao celular do líder**. Se o líder ficar fora de alcance por mais de 10 segundos, o clique para no seu celular. Ele volta no tempo quando o líder está de novo ao alcance. Na web, o clique da banda precisa de internet. Veja [[stage-bluetooth-sync]].",
+            "Sem internet, o clique do líder ainda chega aos celulares conectados ao dele por Bluetooth, nos apps de iPhone, iPad e Android. No Live, uma linha diz então **Conectado ao celular do líder**. Se o líder ficar fora de alcance por mais de 10 segundos, o clique para no seu celular. Ele volta no tempo quando o líder está de novo ao alcance. Na web, o clique da banda precisa de internet. Veja [[stage-bluetooth-sync]].",
           ],
         },
       ],
@@ -1629,9 +1629,9 @@ const music: AreaText = {
           type: "steps",
           title: "Conduzir a contagem",
           items: [
-            "No Modo palco ou no Modo ao vivo, vá até a música.",
+            "No Live, vá até a música.",
             "Toque em **Contar**, ao lado do botão do clique.",
-            "Depois de 1,5 segundo, todos os celulares no Modo palco mostram uma contagem regressiva em tela cheia no andamento da música: um número grande a cada tempo e um anel que se enche compasso a compasso.",
+            "Depois de 1,5 segundo, todos os celulares no Live mostram uma contagem regressiva em tela cheia no andamento da música: um número grande a cada tempo e um anel que se enche compasso a compasso.",
             "A banda entra no **JÁ**. A contagem some sozinha.",
             "Para parar antes do fim, toque em **Parar a contagem**. Ela para em todos os celulares.",
           ],
@@ -1662,7 +1662,7 @@ const music: AreaText = {
           type: "list",
           title: "No seu próprio celular (opcional)",
           items: [
-            "No Modo palco, toque em **Contagem**, na mesma linha de **Setlist**, para abrir as opções. Elas ficam guardadas neste dispositivo.",
+            "No Live, toque em **Contagem**, na mesma linha de **Setlist**, para abrir as opções. Elas ficam guardadas neste dispositivo.",
             "**Vibrar em cada tempo**: mais forte no primeiro tempo do compasso, para quem não pode olhar para a tela.",
             "**Som nos fones de ouvido**: **Desativada** ou **Clique**. O clique só toca em fones ou in-ears. Para ouvi-lo em voz alta, ative **Também pelo alto-falante do celular**; num navegador é preciso ligar esse botão para ouvi-lo.",
           ],
@@ -1693,7 +1693,7 @@ const music: AreaText = {
           title: "Bom saber",
           items: [
             "Um celular que recebe a mensagem atrasado entra na contagem no tempo certo.",
-            "Passar para outra música, ou fechar o Modo palco, encerra em todos os celulares uma contagem ainda em andamento.",
+            "Passar para outra música, ou fechar o Live, encerra em todos os celulares uma contagem ainda em andamento.",
             "Os celulares ficam no tempo com cerca de 20–40 ms de diferença.",
             "Um membro pode fechar a contagem na própria tela com **Ocultar neste celular**.",
           ],
@@ -1721,7 +1721,7 @@ const music: AreaText = {
           type: "steps",
           title: "Ativar",
           items: [
-            "No Modo palco ou no Modo ao vivo, abra a aba da música (**Letra**, **Letra e acordes** ou **Grade de acordes**).",
+            "No Live, abra a aba da música (**Letra**, **Letra e acordes** ou **Grade de acordes**).",
             "Toque em **Seguir o andamento**, ao lado das opções de visualização. Vem desligado e fica guardado neste dispositivo.",
             "A linha acima da música diz **Começa quando o líder começar a música**. Quando o líder começa, a sua tela anda com a banda.",
           ],
@@ -1745,7 +1745,7 @@ const music: AreaText = {
             "Se a banda tocar uma parte mais longa ou mais curta, toque no compasso, na linha ou na seção onde vocês estão: todos pulam para lá.",
             "Toque em **Repetir** para repetir a seção atual (um vamp, um solo). Toque em **Soltar** para seguir em frente.",
             "Numa fermata a música espera e a linha diz **Aguardando o líder**: toque em **Continuar**.",
-            "Toque em **Parar** para terminar. Passar para outra música também para, e fechar o Modo palco também.",
+            "Toque em **Parar** para terminar. Passar para outra música também para, e fechar o Live também.",
           ],
         },
         {
@@ -1774,7 +1774,7 @@ const music: AreaText = {
       body: [
         {
           type: "p",
-          text: "O notebook ou o tablet de um admin, ligado na mesa de som, é a cabine: o único aparelho que toca o áudio das músicas. Quando ele toca uma música, todas as telas no Modo palco passam para essa música, mesmo fora da ordem do setlist. Os celulares dos membros nunca tocam som.",
+          text: "O notebook ou o tablet de um admin, ligado na mesa de som, é a cabine: o único aparelho que toca o áudio das músicas. Quando ele toca uma música, todas as telas no Live passam para essa música, mesmo fora da ordem do setlist. Os celulares dos membros nunca tocam som.",
         },
         {
           type: "steps",
@@ -1783,7 +1783,7 @@ const music: AreaText = {
             "Dê a cada música uma **Gravação** (um arquivo de áudio) na ficha da música. Músicas sem gravação movem a banda do mesmo jeito, mas nada toca.",
             "Ligue o aparelho na mesa (veja as dicas de cabo abaixo) e ative o Não perturbe, para as notificações não saírem no PA.",
             "Nos dias antes, com internet, abra o show: embaixo do setlist, **Áudio neste dispositivo** conta as músicas que já estão aqui (por exemplo 3/10). Toque em **Baixar o áudio** para baixar o resto. No app do celular começa sozinho quando você abre o app com internet nos 3 dias antes de um show confirmado. Os arquivos ficam no aparelho e não vão para o backup do celular.",
-            "Abra o show com internet, abra o Modo palco e toque em **Cabine: áudio daqui**. O aparelho baixa o áudio da noite: uma barra mostra o andamento, e o anel em volta do ▶ de cada música se enche enquanto baixa.",
+            "Abra o show com internet, abra o Live e toque em **Cabine: áudio daqui**. O aparelho baixa o áudio da noite: uma barra mostra o andamento, e o anel em volta do ▶ de cada música se enche enquanto baixa.",
             "Espere até **Áudio pronto** contar todas as músicas (por exemplo 10/10): a partir daí ele toca sem internet. Se uma música não baixar, a cabine avisa (veja abaixo).",
           ],
         },
@@ -1804,7 +1804,7 @@ const music: AreaText = {
           rows: [
             ["A cabine (um admin)", "O player, ▶ em cada música com áudio, por onde sai o som (**Saída**) e quantas músicas estão prontas."],
             ["Os outros admins e os membros", "A música que está tocando, com **Tocando agora** ou **Em pausa** e o tempo. Se você estiver em outra música, **Ir** leva você até ela."],
-            ["Todos, quando a cabine sai", "A faixa some. O Modo palco funciona como antes."],
+            ["Todos, quando a cabine sai", "A faixa some. O Live funciona como antes."],
           ],
         },
         {
@@ -1845,7 +1845,7 @@ const music: AreaText = {
     },
     {
       id: "stage-bluetooth-sync",
-      title: "Modo palco sem internet (Bluetooth)",
+      title: "Live sem internet (Bluetooth)",
       summary: "Como a banda continua na mesma música por Bluetooth quando o local não tem sinal.",
       roles: ["admin", "member"],
       kind: "reference",
@@ -1863,7 +1863,7 @@ const music: AreaText = {
             "Todos colocam a setlist no celular: aceitando o download (veja [[live-mode-offline]]) ou abrindo o show uma vez enquanto estão online. A chave Bluetooth do show vem junto.",
             "Para a contagem, cada celular também abre o show uma vez com internet, o do líder primeiro: é assim que um celular consegue confirmar que a contagem vem de um admin da banda.",
             "Ative o Bluetooth e permita que o BandWith o use.",
-            "No palco, todos abrem o Modo palco. Sem internet, uma linha abaixo do status do líder e do botão dos membros diz como está a conexão: o líder vê, por exemplo, **3 celulares conectados a você**, os membros veem **Conectado ao celular do líder**. Enquanto a internet funciona, a linha não aparece.",
+            "No palco, todos abrem o Live. Sem internet, uma linha abaixo do status do líder e do botão dos membros diz como está a conexão: o líder vê, por exemplo, **3 celulares conectados a você**, os membros veem **Conectado ao celular do líder**. Enquanto a internet funciona, a linha não aparece.",
           ],
         },
         {
@@ -1872,7 +1872,7 @@ const music: AreaText = {
           items: [
             "**Permita o Bluetooth para continuar com a banda quando a internet cair.** (o líder vê **Permita o Bluetooth para a banda seguir você quando a internet cair.**): o BandWith não tem permissão para usar o Bluetooth. Toque no botão ao lado: **Abrir Ajustes** no iPhone e no iPad, **Permitir** no Android. Essa linha aparece também quando a internet funciona.",
             "**O Bluetooth está desligado: ative-o na Central de Controle para continuar sincronizado sem internet.** no iPhone e no iPad. No Android ela diz **O Bluetooth está desligado: ative-o para continuar sincronizado sem internet.**, com o botão **Ativar**.",
-            "**Sem conexão: peça ao líder para abrir o modo palco**: o seu celular ainda não encontrou o do líder. O líder vê **Nenhum celular conectado ainda: peça à banda para abrir o modo palco**.",
+            "**Sem conexão: peça ao líder para abrir o Live**: o seu celular ainda não encontrou o do líder. O líder vê **Nenhum celular conectado ainda: peça à banda para abrir o Live**.",
             "**Este celular tem uma setlist antiga: conecte-se à internet uma vez para seguir o líder.** Isso aparece quando foram adicionadas ou removidas músicas depois que o celular carregou a setlist pela última vez. Só uma nova ordem não é problema. Até lá, este celular não segue as músicas do líder. O clique, a contagem e o Seguir o andamento do líder continuam chegando a ele por Bluetooth enquanto o celular do líder estiver ao alcance. Vá à música do líder manualmente: o clique e o Seguir o andamento aparecem nessa música.",
             "**O horário deste celular e o do líder estão muito diferentes: ative data e hora automáticas nos dois.** As mensagens do líder levam o horário dele; se estiver muito à frente do deste celular, não são seguidas, porque um celular poderia falsificá-lo.",
             "**Este celular não pode seguir o líder sem internet.** (o líder vê **Este celular não pode guiar a banda sem internet.**): o Bluetooth deste celular não consegue fazer isso.",
@@ -1891,15 +1891,15 @@ const music: AreaText = {
         },
         {
           type: "devices",
-          rows: [{ devices: ["web"], text: "Sem sincronização por Bluetooth e sem cópia da setlist no dispositivo: na web, o Modo palco precisa de internet." }],
+          rows: [{ devices: ["web"], text: "Sem sincronização por Bluetooth e sem cópia da setlist no dispositivo: na web, o Live precisa de internet." }],
         },
       ],
     },
     // ─────────────────────────── Sem sinal ───────────────────────────
     {
       id: "live-mode-offline",
-      title: "Usar o Modo palco e o Modo ao vivo sem sinal",
-      summary: "O seu celular guarda as setlists dos seus próximos 7 dias, com letras, acordes e as suas notas, para o Modo palco e o Modo ao vivo funcionarem sem sinal.",
+      title: "Usar o Live sem sinal",
+      summary: "O seu celular guarda as setlists dos seus próximos 7 dias, com letras, acordes e as suas notas, para o Live funcionarem sem sinal.",
       roles: ["admin", "member"],
       kind: "reference",
       keywords: ["offline", "sem sinal", "sem internet", "baixar", "download", "setlist offline", "modo avião", "porão", "7 dias", "deixar automático"],
@@ -1907,7 +1907,7 @@ const music: AreaText = {
       body: [
         {
           type: "p",
-          text: "Muitos lugares não têm sinal. Nos apps de celular e tablet, o BandWith guarda no seu dispositivo as setlists dos seus próximos 7 dias, para o Modo palco e o Modo ao vivo abrirem e funcionarem sem internet.",
+          text: "Muitos lugares não têm sinal. Nos apps de celular e tablet, o BandWith guarda no seu dispositivo as setlists dos seus próximos 7 dias, para o Live abrirem e funcionarem sem internet.",
         },
         {
           type: "list",
@@ -1943,7 +1943,7 @@ const music: AreaText = {
           type: "list",
           title: "No palco sem sinal",
           items: [
-            "Abra o show ou o ensaio como sempre e toque em **Abrir modo palco**, ou em **Em cena** no Início. Ele abre a partir da cópia no seu dispositivo.",
+            "Abra o show ou o ensaio como sempre e toque em **Abrir o Live**, ou em **Em cena** no Início. Ele abre a partir da cópia no seu dispositivo.",
             "Uma etiqueta no alto diz **Offline · conteúdo de …**, com a hora em que a cópia foi salva.",
             "As mudanças de música do líder continuam chegando por Bluetooth: veja [[stage-bluetooth-sync]].",
             "As notas e mudanças que você faz esperam no seu celular e saem quando o sinal voltar: veja [[changes-without-signal]].",
@@ -2051,7 +2051,7 @@ const music: AreaText = {
       body: [
         {
           type: "p",
-          text: "Sem sinal você pode continuar trabalhando no Modo palco e no Modo ao vivo. O que você escreve é salvo no seu celular na hora e enviado assim que o sinal voltar.",
+          text: "Sem sinal você pode continuar trabalhando no Live. O que você escreve é salvo no seu celular na hora e enviado assim que o sinal voltar.",
         },
         {
           type: "list",
@@ -2060,16 +2060,16 @@ const music: AreaText = {
             "As suas próprias notas numa música ([[my-notes-and-files]]).",
             "Uma **Nota para a banda** e sugestões de alteração numa música.",
             "Notas e marcas de ensaio.",
-            "A nova ordem da setlist feita pelo líder no Modo palco.",
+            "A nova ordem da setlist feita pelo líder no Live.",
           ],
         },
         {
           type: "list",
           title: "O que você vê",
           items: [
-            "Uma barra no alto conta tudo o que espera neste celular, por exemplo **Você está offline · 2 alterações aguardando sinal** (com uma só, **Você está offline · 1 alteração aguardando sinal**). Sem nada esperando, ela diz **Offline · dados em cache**. Ela aparece também por cima do Modo palco e do Modo ao vivo.",
+            "Uma barra no alto conta tudo o que espera neste celular, por exemplo **Você está offline · 2 alterações aguardando sinal** (com uma só, **Você está offline · 1 alteração aguardando sinal**). Sem nada esperando, ela diz **Offline · dados em cache**. Ela aparece também por cima do Live.",
             "A barra conta essas mudanças junto com shows e ensaios criados, alterados ou excluídos sem sinal (veja [[offline-mode]]). As mensagens de chat não entram no número: cada mensagem diz **Aguardando conexão** ou **Não enviada** no seu chat.",
-            "Uma etiqueta conta só a parte de palco, ao vivo e ensaios, por exemplo **2 alterações aguardando sinal**: se uma alteração de show também espera, o número da barra é maior. No Modo palco e no Modo ao vivo a etiqueta fica abaixo do título, depois de **Offline · conteúdo de …**. Na página do show ou do ensaio ela fica abaixo da setlist, na linha do offline.",
+            "Uma etiqueta conta só a parte de palco, ao vivo e ensaios, por exemplo **2 alterações aguardando sinal**: se uma alteração de show também espera, o número da barra é maior. No Live a etiqueta fica abaixo do título, depois de **Offline · conteúdo de …**. Na página do show ou do ensaio ela fica abaixo da setlist, na linha do offline.",
             "Depois que o líder arrasta uma música sem sinal, o status diz **Salvo neste celular** e depois **Salvo** quando chega à setlist da banda.",
             "Quando o sinal volta, a barra diz **Online de novo · enviando 2 alterações**, depois **Online de novo · tudo em dia**, e a etiqueta some. Para enviar na hora, toque em **Enviar agora** na barra: ele envia os dois tipos. Se uma alteração de show ou de ensaio espera uma nova tentativa, a barra diz **Online de novo · envio de 1 alteração em breve**. Enquanto o servidor não responde, a etiqueta diz **2 alterações aguardando envio**.",
             "Uma nota, uma sugestão ou uma nova ordem que o servidor recusa fica no celular: a etiqueta diz **1 alteração não foi salva**. Toque nela para ver, com **Copiar** e **Remover**.",
@@ -2082,7 +2082,7 @@ const music: AreaText = {
             "Assim que o sinal volta, quando você abre o app de novo, e a cada 30 segundos enquanto algo estiver esperando.",
             "Fechar o app mantém o que está esperando. Vai na próxima vez que você abrir o app com sinal.",
             "Se você sair da conta enquanto algo ainda espera, o app pergunta antes: **Enviar agora** envia. Veja [[sign-out]].",
-            "Uma nota de ensaio que o servidor recusa não é jogada fora. O Modo ao vivo diz **Uma nota não foi salva**, e o texto da nota aparece nas notas do ensaio e em Ajustes › Offline e ao vivo, com **Copiar** e **Remover**.",
+            "Uma nota de ensaio que o servidor recusa não é jogada fora. O Live diz **Uma nota não foi salva**, e o texto da nota aparece nas notas do ensaio e em Ajustes › Offline e ao vivo, com **Copiar** e **Remover**.",
           ],
         },
         {
@@ -2090,13 +2090,13 @@ const music: AreaText = {
           tone: "tip",
           text: "Os membros por perto veem a nova ordem do líder na hora por Bluetooth, antes de ela ser salva.",
         },
-        { type: "shot", id: "stage-offline-banner", caption: "O Modo palco sem sinal: a etiqueta do conteúdo e, abaixo, as alterações aguardando sinal." },
+        { type: "shot", id: "stage-offline-banner", caption: "O Live sem sinal: a etiqueta do conteúdo e, abaixo, as alterações aguardando sinal." },
       ],
     },
     {
       id: "stage-mode-on-devices",
-      title: "Modo palco em celulares, tablets e dispositivos de duas telas",
-      summary: "Como o Modo palco se organiza em cada dispositivo e posição.",
+      title: "Live em celulares, tablets e dispositivos de duas telas",
+      summary: "Como o Live se organiza em cada dispositivo e posição.",
       roles: ["admin", "member"],
       kind: "reference",
       keywords: ["horizontal", "ipad", "surface duo", "retorno de chão", "posição laptop", "tela cheia", "barra lateral", "virador de página"],
@@ -2107,14 +2107,14 @@ const music: AreaText = {
           rows: [
             { devices: ["phone"], text: "Uma coluna: cabeçalho, roteiro, setlist ou música, Anterior / Próximo embaixo." },
             { devices: ["phoneLand", "duoClosed"], text: "Deitado (baixo e largo), os horários e as etapas ficam à esquerda e a setlist ou a música à direita. Com uma música aberta, a coluna da esquerda mostra a setlist, para você pular para qualquer música." },
-            { devices: ["tablet", "duoBook", "duoLand"], text: "O Modo palco abre ao lado do painel da lista. **Tela cheia** mostra só a música na tela inteira (**Só a música**). Uma setlist sem letras nem grades ocupa a tela inteira no lugar: os horários e as etapas no primeiro painel e a setlist no segundo, divididos na borda dos painéis para nada ficar na dobra; **Sair da tela cheia** traz a lista de volta. Com uma música aberta, a setlist fica numa coluna ao lado (no primeiro painel quando o dispositivo está aberto sobre os dois)." },
-            { devices: ["duoClosed"], text: "**Abrir modo palco** fica na barra lateral; no dia do show, é a ação principal dela. **Tela cheia** esconde a barra no Modo palco." },
+            { devices: ["tablet", "duoBook", "duoLand"], text: "O Live abre ao lado do painel da lista. **Tela cheia** mostra só a música na tela inteira (**Só a música**). Uma setlist sem letras nem grades ocupa a tela inteira no lugar: os horários e as etapas no primeiro painel e a setlist no segundo, divididos na borda dos painéis para nada ficar na dobra; **Sair da tela cheia** traz a lista de volta. Com uma música aberta, a setlist fica numa coluna ao lado (no primeiro painel quando o dispositivo está aberto sobre os dois)." },
+            { devices: ["duoClosed"], text: "**Abrir o Live** fica na barra lateral; no dia do show, é a ação principal dela. **Tela cheia** esconde a barra no Live." },
             { devices: ["duoLaptop"], text: "Retorno de chão: apoie o dispositivo no chão do palco como um monitor. A metade de cima mostra o contador de músicas (**Música … de …**), o título, o tom, o BPM, a próxima música e o tempo decorrido, ou a letra. A metade de baixo tem botões grandes **Anterior** e **Próximo** e o progresso do set; as músicas tiradas hoje são puladas e os segmentos delas ficam apagados. As setas, Page Up/Down e a barra de espaço também avançam, então pedais Bluetooth de virar página funcionam." },
             { devices: ["duoBook", "duoLaptop"], text: "**Só a música**: num dispositivo aberto sobre as duas telas, a música e os seus quatro botões ficam na tela mais larga, para nada cair na dobra. Dobrado como um notebook, a música preenche a metade de cima e a metade de baixo tem só **Mostrar tudo**, **Anterior**, o clique e **Próximo**." },
             { devices: ["web"], text: "A sincronização ao vivo pela internet e o clique funcionam. Sem Bluetooth e sem cópia offline da setlist. A tela cheia também esconde as barras do navegador, onde o navegador permite." },
           ],
         },
-        { type: "p", text: "O Voltar do Android e o Esc saem primeiro do Modo palco, não do show que está por baixo." },
+        { type: "p", text: "O Voltar do Android e o Esc saem primeiro do Live, não do show que está por baixo." },
       ],
     },
   ],
@@ -2131,7 +2131,7 @@ const music: AreaText = {
     },
     {
       q: "Transpus uma música no leitor. Mudou para todos?",
-      a: "Não. Transpor no leitor ou no Modo palco muda só a sua tela. Para mudar o tom para a banda, um admin usa Transpor para a banda no formulário da música.",
+      a: "Não. Transpor no leitor ou no Live muda só a sua tela. Para mudar o tom para a banda, um admin usa Transpor para a banda no formulário da música.",
     },
     {
       q: "Por que não consigo importar uma lista de músicas?",
@@ -2149,8 +2149,8 @@ const music: AreaText = {
       roles: ["admin"],
     },
     {
-      q: "O Modo palco funciona sem internet?",
-      a: "Nos apps de celular e tablet, sim. Aceite o download uma vez e as setlists dos seus próximos 7 dias ficam no seu celular; o celular do líder mantém a banda na mesma música por Bluetooth, com o clique e a contagem. Na web, o Modo palco precisa de internet.",
+      q: "O Live funciona sem internet?",
+      a: "Nos apps de celular e tablet, sim. Aceite o download uma vez e as setlists dos seus próximos 7 dias ficam no seu celular; o celular do líder mantém a banda na mesma música por Bluetooth, com o clique e a contagem. Na web, o Live precisa de internet.",
     },
     {
       q: "O meu celular baixa as setlists sem perguntar?",
@@ -2200,16 +2200,16 @@ const music: AreaText = {
     { term: "Grade do iReal Pro", definition: "Uma grade de acordes compasso por compasso, com forma, tom, estilo e andamento, importada de um link do iReal Pro.", see: "import-from-ireal-pro" },
     { term: "Visualização da música", definition: "Como uma música é mostrada: Letra, Letra e acordes ou Grade de acordes. Lembrada por dispositivo.", see: "read-a-song" },
     { term: "Grade de acordes", definition: "Só os acordes: as seções da música com os acordes em caixas, ou a grade do iReal compasso por compasso.", see: "read-a-song" },
-    { term: "Só a música", definition: "A tela cheia do Modo palco e do Modo ao vivo: só a música, uma linha pequena que a nomeia, e Mostrar tudo, Anterior, o clique e Próximo embaixo.", see: "stage-mode" },
+    { term: "Só a música", definition: "A tela cheia do Live: só a música, uma linha pequena que a nomeia, e Mostrar tudo, Anterior, o clique e Próximo embaixo.", see: "stage-mode" },
     { term: "Transpor para a banda", definition: "Mudar o tom, a grade e os acordes de uma música para todos, pelo formulário da música.", see: "transpose-and-tempo" },
     { term: "Minhas notas", definition: "Notas e arquivos privados numa música da banda, visíveis só para você.", see: "my-notes-and-files" },
     { term: "Sugestão", definition: "A proposta de um membro: uma música nova, uma correção de letra ou de acordes, ou uma nota para a banda.", see: "review-song-suggestions" },
-    { term: "Modo palco", definition: "A tela preta do dia do show com o roteiro, a setlist e a música atual.", see: "stage-mode" },
-    { term: "Líder", definition: "No Modo palco, o admin da banda cujas mudanças de música e de ordem chegam a todos os membros.", see: "lead-stage-mode" },
-    { term: "Seguir o líder", definition: "A opção do Modo palco de um membro que mantém a música atual dele igual à do líder.", see: "follow-in-stage-mode" },
-    { term: "Clique", definition: "O metrônomo visual do Modo palco: um brilho a cada tempo, sincronizado entre os celulares.", see: "stage-click" },
-    { term: "Roteiro", definition: "Os horários de Montagem, Passagem de som, Show e Fim no alto do Modo palco.", see: "stage-mode" },
-    { term: "Retorno de chão", definition: "O Modo palco num dispositivo de duas telas na posição laptop: dados da música em cima, botões grandes Anterior / Próximo embaixo.", see: "stage-mode-on-devices" },
+    { term: "Live", definition: "A tela preta do dia do show com o roteiro, a setlist e a música atual.", see: "stage-mode" },
+    { term: "Líder", definition: "No Live, o admin da banda cujas mudanças de música e de ordem chegam a todos os membros.", see: "lead-stage-mode" },
+    { term: "Seguir o líder", definition: "A opção do Live de um membro que mantém a música atual dele igual à do líder.", see: "follow-in-stage-mode" },
+    { term: "Clique", definition: "O metrônomo visual do Live: um brilho a cada tempo, sincronizado entre os celulares.", see: "stage-click" },
+    { term: "Roteiro", definition: "Os horários de Montagem, Passagem de som, Show e Fim no alto do Live.", see: "stage-mode" },
+    { term: "Retorno de chão", definition: "O Live num dispositivo de duas telas na posição laptop: dados da música em cima, botões grandes Anterior / Próximo embaixo.", see: "stage-mode-on-devices" },
     { term: "Setlist offline", definition: "A cópia da setlist de um show ou ensaio guardada no seu celular para quando não há sinal: letras, acordes, partes vocais e as suas próprias notas.", see: "live-mode-offline" },
     { term: "Parte vocal", definition: "Quem canta uma linha ou algumas palavras: Voz principal, Segunda voz, Coro, Todos ou Falado, cada uma com o seu visual.", see: "voice-parts" },
     { term: "Destacar a minha parte", definition: "Um botão em cada dispositivo que deixa bem visíveis as linhas que você canta e esmaece um pouco as outras.", see: "highlight-my-part" },

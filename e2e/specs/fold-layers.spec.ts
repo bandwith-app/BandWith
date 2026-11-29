@@ -132,12 +132,12 @@ test.describe('Duo Laptop pose: screens off the fold', () => {
 
   test('@laptop Stage mode: no setlist row rests on the fold', async ({ app }) => {
     await openEvent(app, SEED.gigToday);
-    await app.page.getByRole('button', { name: app.t('Open stage mode'), exact: true }).filter({ visible: true }).first().click();
+    await app.page.getByRole('button', { name: app.t('Open Live'), exact: true }).filter({ visible: true }).first().click();
     await expect(app.page.getByRole('button', { name: new RegExp(`^${app.t('Go to')} `) }).first()).toBeVisible();
     // Laptop pose: the floor wedge covers Stage mode, also when the gig was
     // opened over a hub (search, Calendar).
     await expect(app.page.getByRole('region', { name: app.t('Song controls') })).toBeVisible();
-    await app.check('Stage mode');
+    await app.check('Live');
   });
 
   /**

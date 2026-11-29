@@ -99,8 +99,8 @@ const OfflineReadyRowInner: React.FC<{
             {failed
               ? t('Couldn’t download it. Try again with internet.')
               : ready
-                ? t('Lyrics, chords and your notes work in live mode without signal.')
-                : t('Download lyrics, chords and your notes to use live mode without signal.')}
+                ? t('Lyrics, chords and your notes work in Live without signal.')
+                : t('Download lyrics, chords and your notes to use Live without signal.')}
           </span>
           <WaitingChangesTag userId={userId} className="mt-1" />
         </span>

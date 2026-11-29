@@ -16,7 +16,7 @@ import { openWithFocusSongs, WEEKLY } from '../support/live';
 const isLaptop = () => test.info().project.name === 'duo-laptop';
 
 const liveDialog = (app: App, kind: 'gig' | 'rehearsal', title: string) =>
-  app.page.getByRole('dialog', { name: app.t(kind === 'gig' ? 'Stage mode: {title}' : 'Live mode: {title}', { title }) });
+  app.page.getByRole('dialog', { name: app.t('Live: {title}', { title }) });
 
 const songOnly = (app: App, song: string) => app.page.getByRole('dialog', { name: app.t('Song only: {title}', { title: song }) });
 
@@ -39,7 +39,7 @@ async function expectOffFolds(el: Locator, what: string) {
 }
 
 async function openLiveSong(app: App, kind: 'gig' | 'rehearsal', title: string) {
-  await app.button(kind === 'gig' ? 'Open stage mode' : 'Open live mode', { exact: true }).first().click();
+  await app.button('Open Live', { exact: true }).first().click();
   await expect(liveDialog(app, kind, title)).toBeAttached();
   await app.settle();
   if (isLaptop()) {
@@ -187,7 +187,7 @@ for (const kind of ['gig', 'rehearsal'] as const) {
         await openWithFocusSongs(app);
       }
       await openEvent(app, title);
-      await app.button(kind === 'gig' ? 'Open stage mode' : 'Open live mode', { exact: true }).first().click();
+      await app.button('Open Live', { exact: true }).first().click();
       await expect(liveDialog(app, kind, title)).toBeAttached();
       await app.settle();
       const tabs = liveDialog(app, kind, title).getByRole('tablist', { name: app.t('Setlist') }).getByRole('tab');

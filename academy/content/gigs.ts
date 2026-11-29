@@ -347,7 +347,7 @@ const gigs: AreaModule = {
           items: [
             '**Start time** and **End time** frame the show. An end time earlier than the start means the show runs past midnight: 21:00 to 02:00 is one gig that ends the next morning.',
             'A gig stays upcoming until its day is over, or, past midnight, until the show really ends. Only then does it turn into a past gig.',
-            '**Load-in (optional)** and **Soundcheck (optional)** are call times. They appear on the gig as **LOAD IN** and **SOUNDCHECK**, on the member’s Home card and in Stage mode. Nothing is invented: a time nobody set reads **TBD**.',
+            '**Load-in (optional)** and **Soundcheck (optional)** are call times. They appear on the gig as **LOAD IN** and **SOUNDCHECK**, on the member’s Home card and in Live. Nothing is invented: a time nobody set reads **TBD**.',
           ],
         },
         {
@@ -540,7 +540,7 @@ const gigs: AreaModule = {
           type: 'list',
           title: 'The header',
           items: [
-            'Back at the top left. At the top right: **Help for this screen** (?), **Open stage mode** (the play button) on upcoming band gigs, and **Options** (…). See [[stage-mode]]. At the bottom, one big button follows the date: before the gig **Complete: …** names what is still missing and opens it (admins), on the gig day it is **Open stage mode**, after the gig **Mark paid** while musicians are still owed (admins).',
+            'Back at the top left. At the top right: **Help for this screen** (?), **Open Live** (the play button) on upcoming band gigs, and **Options** (…). See [[stage-mode]]. At the bottom, one big button follows the date: before the gig **Complete: …** names what is still missing and opens it (admins), on the gig day it is **Open Live**, after the gig **Mark paid** while musicians are still owed (admins).',
             'Once you scroll, this top bar stays pinned at the top, so Back is always in reach. Over the header it keeps the gig colour; further down it shows the gig’s title. On a phone it also has **OVERVIEW**, **SETLIST**, **RIDER & STAGE** and **MONEY** (admins): tap one to jump to that part of the page.',
             'Chips: **GIG** (or **PAST GIG**), **CONFIRMED**, **INVITE PENDING** while your answer is open, the event type (**WEDDING**, **CLUB**…) and the band name.',
             'The title, the day in large dots, and the month.',
@@ -571,16 +571,16 @@ const gigs: AreaModule = {
           items: [
             'The header turns grey with **PAST GIG** and **COMPLETED**.',
             'The actions become **VIEW SETLIST** and **EVENT CHAT** (admins, and members who accepted). Admins also find **Remove from archive** in **Options**, and still change the gig on its sections.',
-            'Stage mode, readiness and the find-a-deputy button are gone.',
+            'Live, readiness and the find-a-deputy button are gone.',
           ],
         },
         {
           type: 'devices',
           rows: [
             { devices: ['tablet'], text: 'Band gigs get tabs under the time tiles: **OVERVIEW**, **SETLIST**, **RIDER & STAGE** and, for admins, **MONEY**. On a wide window the overview is laid out in two columns. The gig opens beside the calendar.' },
-            { devices: ['duoClosed'], text: 'Back and **Open stage mode** move into the rail. On the gig day Stage mode is the rail’s main action.' },
+            { devices: ['duoClosed'], text: 'Back and **Open Live** move into the rail. On the gig day Live is the rail’s main action.' },
             { devices: ['duoBook', 'duoLand'], text: 'The gig opens on the right page. A sheet such as **Fee & payouts** opens on the right page while the gig moves to the left.' },
-            { devices: ['duoLaptop'], text: 'The title and time tiles sit on the top half, the rest on the bottom half. Stage mode turns into a floor wedge.' },
+            { devices: ['duoLaptop'], text: 'The title and time tiles sit on the top half, the rest on the bottom half. Live turns into a floor wedge.' },
           ],
         },
       ],
@@ -656,7 +656,7 @@ const gigs: AreaModule = {
             { role: 'member', text: 'Sees the setlist read-only. Without one: **The band admin has not attached a setlist yet.**' },
           ],
         },
-        { type: 'note', tone: 'tip', text: 'The setlist is kept on the phone. In a venue with no signal Stage mode still has the songs. If it was never loaded, the section says so.' },
+        { type: 'note', tone: 'tip', text: 'The setlist is kept on the phone. In a venue with no signal Live still has the songs. If it was never loaded, the section says so.' },
         { type: 'p', text: 'For building setlists from scratch, sets and templates, see [[build-a-setlist]].' },
       ],
     },
@@ -1013,7 +1013,7 @@ const gigs: AreaModule = {
           type: 'list',
           items: [
             'The next gig card shows its date, call times (load-in, soundcheck), venue, the setlist link and, for members, **Your fee**.',
-            'Under it: **Show readiness · {done}/{total}** and **Go live**, which opens the gig straight in Stage mode.',
+            'Under it: **Show readiness · {done}/{total}** and **Go live**, which opens the gig straight in Live.',
             '**Action center** lists **Payouts ({count})** for admins or **Your payouts ({count})** for members. See [[fee-and-payouts-on-a-gig]].',
             '**Drafts** (admins): your unfinished gigs, rehearsals and quotes. **Only you can see these.**',
           ],
@@ -1081,7 +1081,7 @@ const gigs: AreaModule = {
           items: [
             'Creating or editing a gig offline saves it on the device with **Saved offline • Will sync when connected**. Its card shows **Sync** until it reaches the server, together with its setlist, tasks, lineup and rider.',
             'Gig drafts are kept on the device and work offline.',
-            'The setlist of a gig you opened before is kept on the phone, so Stage mode works at a venue with no signal.',
+            'The setlist of a gig you opened before is kept on the phone, so Live works at a venue with no signal.',
             'Deleting a gig needs a connection.',
           ],
         },
@@ -1102,7 +1102,7 @@ const gigs: AreaModule = {
             { devices: ['tablet'], text: 'The calendar and the open event sit side by side; the open event is outlined in the list. Gigs get the **OVERVIEW / SETLIST / RIDER & STAGE / MONEY** tabs. **New gig** opens the composer.' },
             { devices: ['duoLaptop'], text: 'The calendar turns into the Planner. Top half: the month with a dot per kind of event and the counts **Gigs**, **Rehearsals**, **Fees** (admins only) and **Free weekends**. Bottom half: the filters, the selected day’s **Agenda** with **Previous day** and **Next day**, and **+ Gig** / **+ Rehearsal** for admins. Days with nothing read **Nothing on this day.**' },
             { devices: ['duoBook', 'duoLand'], text: 'The calendar is on the left page and the event you open on the right page. Search keeps its results on the left. In the gig wizard the left page shows a live preview on step 1.' },
-            { devices: ['duoClosed'], text: 'Back, **Search**, **Close gig wizard**, **Open stage mode** and **Options** live in the side rail instead of each screen.' },
+            { devices: ['duoClosed'], text: 'Back, **Search**, **Close gig wizard**, **Open Live** and **Options** live in the side rail instead of each screen.' },
           ],
         },
         { type: 'note', tone: 'tip', text: 'Every screen fits every posture. If a sheet opens over a gig on an open device, the gig moves to the left page and the sheet takes the right page.' },

@@ -284,7 +284,7 @@ describe('Live mode on a rehearsal: notes (A2)', () => {
   });
 });
 
-describe('Live mode: notes from last time (A3)', () => {
+describe('Live: notes from last time (A3)', () => {
   const earlierNote = note({ id: 'old', date: '2026-11-12', status: 'open', preset: 'ending', markedAtS: null });
   const renderWithEarlier = (ok = vi.fn(), isAdmin = true) => {
     const c = controls([]);

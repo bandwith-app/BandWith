@@ -104,7 +104,7 @@ describe('Live v2 UI on a phone (plan part D, direction A)', () => {
     stage(live().controls);
     expect(document.querySelector('[data-v2-strip]')).not.toBeNull();
     expect(screen.getByRole('button', { name: '01/02 Canal Street. Next: Valerie. Open the setlist' })).toBeTruthy();
-    expect(screen.queryByText('Stage mode · Fri 27 Nov')).toBeNull();
+    expect(screen.queryByText('Live · Fri 27 Nov')).toBeNull();
     const bar = within(transport());
     expect(bar.getByRole('button', { name: 'Previous song' })).toHaveTextContent('Prev');
     expect(bar.getByRole('button', { name: 'Next song' })).toHaveTextContent('Next');
@@ -269,7 +269,7 @@ describe('Live v2 UI on a phone (plan part D, direction A)', () => {
     stage(live({ v2: false }).controls);
     expect(document.querySelector('[data-v2-strip]')).toBeNull();
     expect(document.querySelector('[data-v2-transport]')).toBeNull();
-    expect(screen.getByText('Stage mode · Fri 27 Nov')).toBeTruthy();
+    expect(screen.getByText('Live · Fri 27 Nov')).toBeTruthy();
   });
 });
 

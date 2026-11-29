@@ -267,12 +267,12 @@ const rows: Record<string, Record<Locale, string>> = {
     de: 'Bereit für den Abend',
     pt: 'Pronto para a noite',
   },
-  'Every song has chords, lyrics and your own private notes. On stage, follow the leader in Stage mode.': {
-    it: 'Ogni brano ha accordi, testo e le tue note private. Sul palco, segui chi guida in modalità palco.',
-    es: 'Cada canción tiene acordes, letra y tus notas privadas. En el escenario, sigue al líder en modo escenario.',
-    fr: 'Chaque morceau a ses accords, ses paroles et vos notes privées. Sur scène, suivez le leader en mode scène.',
-    de: 'Jeder Song hat Akkorde, Text und deine privaten Notizen. Auf der Bühne folgst du im Bühnenmodus der Leitung.',
-    pt: 'Cada música tem acordes, letra e as suas notas privadas. No palco, siga o líder no modo palco.',
+  "Every song has chords, lyrics and your own private notes. On stage, follow the leader in Live.": {
+    it: "Ogni brano ha accordi, testo e le tue note private. Sul palco, segui chi guida in Live.",
+    es: "Cada canción tiene acordes, letra y tus notas privadas. En el escenario, sigue al líder en el Live.",
+    fr: "Chaque morceau a ses accords, ses paroles et vos notes privées. Sur scène, suivez le leader dans le Live.",
+    de: "Jeder Song hat Akkorde, Text und deine privaten Notizen. Auf der Bühne folgst du in Live der Leitung.",
+    pt: "Cada música tem acordes, letra e as suas notas privadas. No palco, siga o líder no Live.",
   },
   'Suggest songs and corrections': {
     it: 'Suggerisci brani e correzioni',

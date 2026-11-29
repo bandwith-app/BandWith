@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { canGoLive, liveKind } from '../liveMode';
 
-describe('live mode: which events offer it', () => {
+describe('Live: which events offer it', () => {
   const cases: [string, Parameters<typeof liveKind>[0], ReturnType<typeof liveKind>][] = [
     ['upcoming band gig', { eventType: 'gig', isPast: false, isPersonalGig: false }, 'gig'],
     ['upcoming band rehearsal', { eventType: 'rehearsal', isPast: false, isPersonalGig: false }, 'rehearsal'],

@@ -193,7 +193,7 @@ export const RELEASES: WhatsNewRelease[] = [
           {
             feature: 'event-button-by-day',
             title: 'The event button follows the day',
-            text: 'Before the gig it names what’s still missing, on the day it opens Stage, after it says Mark paid.',
+            text: 'Before the gig it names what’s still missing, on the day it opens Live, after it says Mark paid.',
             bandOnly: true,
           },
           {

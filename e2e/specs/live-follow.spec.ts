@@ -47,7 +47,7 @@ async function openWithSong(app: App) {
 /** Stage mode on tonight's gig, on the song tab. */
 async function openStageSong(app: App) {
   await openEvent(app, SEED.gigToday);
-  await app.button('Open stage mode', { exact: true }).first().click();
+  await app.button('Open Live', { exact: true }).first().click();
   await app.settle();
   const tabs = app.page.getByRole('tablist', { name: app.t('Setlist') });
   await tabs.getByRole('tab').nth(1).click();

@@ -100,10 +100,10 @@ export async function openWithFocusSongs(app: App, session?: SeedSession, notes:
 export const isLaptop = () => test.info().project.name === 'duo-laptop';
 
 export const liveDialog = (app: App, title = WEEKLY): Locator =>
-  app.page.getByRole('dialog', { name: app.t('Live mode: {title}', { title }) });
+  app.page.getByRole('dialog', { name: app.t('Live: {title}', { title }) });
 
 export async function openLive(app: App, title = WEEKLY) {
-  await app.button('Open live mode', { exact: true }).first().click();
+  await app.button('Open Live', { exact: true }).first().click();
   await expect(liveDialog(app, title)).toBeAttached();
   await app.settle();
 }

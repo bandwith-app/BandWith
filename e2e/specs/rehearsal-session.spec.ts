@@ -118,7 +118,7 @@ test.describe('Rehearsal session: the admin runs it', () => {
     await expect(summary).toHaveCount(0);
     await expect(timerBar(app)).toContainText(app.t('Ended'));
 
-    await app.button('Exit live mode', { exact: true }).first().click();
+    await app.button('Exit Live', { exact: true }).first().click();
     await app.settle();
     const card = eventDetail(app).getByRole('group', { name: app.t('Rehearsal session') });
     await expect(card).toContainText(app.t('Ended'));

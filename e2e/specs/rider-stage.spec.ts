@@ -41,7 +41,7 @@ async function expectGigOverview(app: App, title: string) {
   await expect(riderScreen(app)).toHaveCount(0);
   await expect(eventDetail(app)).toBeVisible();
   await expect(eventDetail(app).getByText(title).first()).toBeVisible();
-  await expect(app.page.getByRole('button', { name: app.t('Open stage mode') })).toBeVisible();
+  await expect(app.page.getByRole('button', { name: app.t('Open Live') })).toBeVisible();
 }
 
 /** Text of the rider screen (phone) or the gig workspace (tablet). */
@@ -89,7 +89,7 @@ test.describe('Rider & stage as admin', () => {
     await expectGigOverview(app, SEED.wedding);
     const gigBack = app.button('Back', { exact: true }).last();
     await expect(gigBack).toBeInViewport();
-    await expect(app.page.getByRole('button', { name: app.t('Open stage mode') })).toBeInViewport();
+    await expect(app.page.getByRole('button', { name: app.t('Open Live') })).toBeInViewport();
     await app.check('gig, back from Rider & stage');
     await gigBack.click();
     await app.settle();

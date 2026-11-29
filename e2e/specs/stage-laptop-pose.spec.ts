@@ -21,7 +21,7 @@ import { openWith } from '../support/rehearsal';
 /** What the iPhone Duo simulator reports in Laptop pose (11-24). */
 const DEVICE_INSETS = { top: 82, bottom: 34 };
 
-const stageDialog = (app: App) => app.page.getByRole('dialog', { name: app.t('Stage mode: {title}', { title: SEED.gigToday }) });
+const stageDialog = (app: App) => app.page.getByRole('dialog', { name: app.t('Live: {title}', { title: SEED.gigToday }) });
 const bar = (app: App, text: string) => app.page.getByRole('status').filter({ hasText: text });
 
 async function deviceInsets(app: App) {
@@ -89,7 +89,7 @@ async function openStage(app: App, context: BrowserContext, opts: { offline: boo
   ).toBeAttached();
   await deviceInsets(app);
   if (opts.offline) await context.setOffline(true);
-  await app.button('Open stage mode', { exact: true }).first().click();
+  await app.button('Open Live', { exact: true }).first().click();
   await app.settle();
   await expect(stageDialog(app)).toBeAttached();
   await app.settle();

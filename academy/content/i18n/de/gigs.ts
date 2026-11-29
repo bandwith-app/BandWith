@@ -338,7 +338,7 @@ const gigs: AreaText = {
           items: [
             "**Beginn** und **Ende** rahmen die Show ein. Liegt das Ende vor dem Beginn, geht die Show über Mitternacht: 21:00 bis 02:00 ist ein Gig, der am nächsten Morgen endet.",
             "Ein Gig bleibt anstehend, bis sein Tag vorbei ist, oder bei Shows über Mitternacht, bis die Show wirklich endet. Erst dann wird er zu einem vergangenen Gig.",
-            "**Load-in (optional)** und **Soundcheck (optional)** sind Treffzeiten. Sie erscheinen im Gig als **LOAD-IN** und **SOUNDCHECK**, auf der Startkarte der Mitglieder und im Bühnenmodus. Nichts wird erfunden: Eine Zeit, die niemand festgelegt hat, zeigt **Offen**.",
+            "**Load-in (optional)** und **Soundcheck (optional)** sind Treffzeiten. Sie erscheinen im Gig als **LOAD-IN** und **SOUNDCHECK**, auf der Startkarte der Mitglieder und in Live. Nichts wird erfunden: Eine Zeit, die niemand festgelegt hat, zeigt **Offen**.",
           ],
         },
         {
@@ -531,7 +531,7 @@ const gigs: AreaText = {
           type: "list",
           title: "Der Kopfbereich",
           items: [
-            "Zurück oben links. Oben rechts: **Hilfe zu diesem Bildschirm** (?), **Bühnenmodus öffnen** (der Play-Button) bei anstehenden Band-Gigs und **Optionen** (…). Siehe [[stage-mode]]. Unten folgt ein großer Button dem Datum: vor dem Gig nennt **Ergänzen: …** was noch fehlt und öffnet es (Admins), am Tag des Gigs ist es **Bühnenmodus öffnen**, nach dem Gig **Als bezahlt markieren**, solange Musiker noch Geld bekommen (Admins).",
+            "Zurück oben links. Oben rechts: **Hilfe zu diesem Bildschirm** (?), **Live öffnen** (der Play-Button) bei anstehenden Band-Gigs und **Optionen** (…). Siehe [[stage-mode]]. Unten folgt ein großer Button dem Datum: vor dem Gig nennt **Ergänzen: …** was noch fehlt und öffnet es (Admins), am Tag des Gigs ist es **Live öffnen**, nach dem Gig **Als bezahlt markieren**, solange Musiker noch Geld bekommen (Admins).",
             "Sobald du scrollst, bleibt diese Leiste oben angeheftet, so ist Zurück immer erreichbar. Über dem Kopfbereich behält sie die Farbe des Gigs; weiter unten zeigt sie den Titel des Gigs. Auf dem Handy hat sie außerdem **ÜBERSICHT**, **SETLIST**, **RIDER & BÜHNE** und **GELD** (Admins): Tippe auf eins, um zu diesem Teil der Seite zu springen.",
             "Chips: **GIG** (oder **VERGANGENER GIG**), **BESTÄTIGT**, **EINLADUNG OFFEN**, solange deine Antwort fehlt, der Eventtyp (**HOCHZEIT**, **CLUB**…) und der Bandname.",
             "Der Titel, der Tag in großen Punkten und der Monat.",
@@ -562,16 +562,16 @@ const gigs: AreaText = {
           items: [
             "Der Kopfbereich wird grau, mit **VERGANGENER GIG** und **ABGESCHLOSSEN**.",
             "Die Aktionen werden zu **SETLIST ANSEHEN** und **EVENT-CHAT** (Admins und Mitglieder, die zugesagt haben). Admins finden außerdem **Aus dem Archiv entfernen** in **Optionen** und können den Gig weiter in seinen Bereichen ändern.",
-            "Bühnenmodus, Bereitschaft und der Button zum Finden einer Vertretung fallen weg.",
+            "Live, Bereitschaft und der Button zum Finden einer Vertretung fallen weg.",
           ],
         },
         {
           type: "devices",
           rows: [
             { devices: ["tablet"], text: "Band-Gigs bekommen unter den Zeitkacheln Tabs: **ÜBERSICHT**, **SETLIST**, **RIDER & BÜHNE** und für Admins **GELD**. In einem breiten Fenster ist die Übersicht zweispaltig. Der Gig öffnet sich neben dem Kalender." },
-            { devices: ["duoClosed"], text: "Zurück und **Bühnenmodus öffnen** wandern in die Leiste. Am Tag des Gigs ist der Bühnenmodus die Hauptaktion der Leiste." },
+            { devices: ["duoClosed"], text: "Zurück und **Live öffnen** wandern in die Leiste. Am Tag des Gigs ist Live die Hauptaktion der Leiste." },
             { devices: ["duoBook", "duoLand"], text: "Der Gig öffnet sich auf der rechten Seite. Ein Fenster wie **Gage & Auszahlungen** öffnet sich rechts, während der Gig nach links wandert." },
-            { devices: ["duoLaptop"], text: "Titel und Zeitkacheln sitzen in der oberen Hälfte, der Rest in der unteren. Der Bühnenmodus wird zum Bühnenmonitor." },
+            { devices: ["duoLaptop"], text: "Titel und Zeitkacheln sitzen in der oberen Hälfte, der Rest in der unteren. Live wird zum Bühnenmonitor." },
           ],
         },
       ],
@@ -647,7 +647,7 @@ const gigs: AreaText = {
             { role: "member", text: "Sieht die Setlist nur zum Lesen. Ohne Setlist: **Der Band-Admin hat noch keine Setlist angehängt.**" },
           ],
         },
-        { type: "note", tone: "tip", text: "Die Setlist wird auf dem Handy gespeichert. In einer Location ohne Empfang hat der Bühnenmodus die Songs trotzdem. Wurde sie nie geladen, sagt der Abschnitt das." },
+        { type: "note", tone: "tip", text: "Die Setlist wird auf dem Handy gespeichert. In einer Location ohne Empfang hat Live die Songs trotzdem. Wurde sie nie geladen, sagt der Abschnitt das." },
         { type: "p", text: "Wie du Setlists von Grund auf baust, mit Sets und Vorlagen, steht in [[build-a-setlist]]." },
       ],
     },
@@ -1004,7 +1004,7 @@ const gigs: AreaText = {
           type: "list",
           items: [
             "Die Karte des nächsten Gigs zeigt Datum, Treffzeiten (Load-in, Soundcheck), Location, den Link zur Setlist und für Mitglieder **Deine Gage**.",
-            "Darunter: **Show-Bereitschaft · {done}/{total}** und **Bühne**, das den Gig direkt im Bühnenmodus öffnet.",
+            "Darunter: **Show-Bereitschaft · {done}/{total}** und **Bühne**, das den Gig direkt in Live öffnet.",
             "**Zu erledigen** listet **Auszahlungen ({count})** für Admins oder **Deine Gagen ({count})** für Mitglieder auf. Siehe [[fee-and-payouts-on-a-gig]].",
             "**Entwürfe** (Admins): deine unfertigen Gigs, Proben und Angebote. **Nur du siehst sie.**",
           ],
@@ -1072,7 +1072,7 @@ const gigs: AreaText = {
           items: [
             "Einen Gig offline zu erstellen oder zu bearbeiten speichert ihn auf dem Gerät mit **Offline gespeichert • Wird bei Verbindung synchronisiert**. Seine Karte zeigt **Sync**, bis er den Server erreicht, zusammen mit Setlist, Aufgaben, Besetzung und Rider.",
             "Gig-Entwürfe liegen auf dem Gerät und funktionieren offline.",
-            "Die Setlist eines Gigs, den du schon einmal geöffnet hast, bleibt auf dem Handy, damit der Bühnenmodus auch in einer Location ohne Empfang funktioniert.",
+            "Die Setlist eines Gigs, den du schon einmal geöffnet hast, bleibt auf dem Handy, damit Live auch in einer Location ohne Empfang funktioniert.",
             "Einen Gig zu löschen braucht eine Verbindung.",
           ],
         },
@@ -1093,7 +1093,7 @@ const gigs: AreaText = {
             { devices: ["tablet"], text: "Kalender und geöffneter Termin stehen nebeneinander; der geöffnete Termin ist in der Liste umrandet. Gigs bekommen die Tabs **ÜBERSICHT / SETLIST / RIDER & BÜHNE / GELD**. **Neuer Gig** öffnet den Editor." },
             { devices: ["duoLaptop"], text: "Der Kalender wird zum Planer. Obere Hälfte: der Monat mit einem Punkt pro Terminart und den Zahlen **Gigs**, **Proben**, **Gagen** (nur Admins) und **Freie Wochenenden**. Untere Hälfte: die Filter, die **Agenda** des gewählten Tages mit **Vorheriger Tag** und **Nächster Tag** sowie **+ Gig** / **+ Probe** für Admins. Tage ohne Termine zeigen **An diesem Tag nichts.**" },
             { devices: ["duoBook", "duoLand"], text: "Der Kalender steht auf der linken Seite, der geöffnete Termin auf der rechten. Die Suche behält ihre Ergebnisse links. Im Gig-Assistenten zeigt die linke Seite in Schritt 1 eine Live-Vorschau." },
-            { devices: ["duoClosed"], text: "Zurück, **Suchen**, **Gig-Assistent schließen**, **Bühnenmodus öffnen** und **Optionen** sitzen in der seitlichen Leiste statt auf jedem Bildschirm." },
+            { devices: ["duoClosed"], text: "Zurück, **Suchen**, **Gig-Assistent schließen**, **Live öffnen** und **Optionen** sitzen in der seitlichen Leiste statt auf jedem Bildschirm." },
           ],
         },
         { type: "note", tone: "tip", text: "Jeder Bildschirm passt in jede Haltung. Öffnet sich auf einem aufgeklappten Gerät ein Fenster über einem Gig, wandert der Gig auf die linke Seite und das Fenster nimmt die rechte ein." },
