@@ -76,7 +76,7 @@
   <p>There is nothing to turn on. When you save a new quote with a date, as a draft too, every member of the band who is not an admin is asked to keep that date free. Step 3 of a new quote says so under <b class="ui">Lineup availability</b>.</p>
   <p class="steps-title">Answer a hold (members)</p>
   <ol class="steps">
-    <li>On Home, under <b class="ui">Possible gigs</b>, the card <b class="ui">Possible gig – keep the date free</b> shows the day, the time and the place. A notification and a push arrive too; tapping one opens the same card.</li>
+    <li>On Home, in the list at the top (Your turn), <b class="ui">Possible gig</b> shows the day, the time and the place: tap <b class="ui">Answer</b> to open the card <b class="ui">Possible gig – keep the date free</b>. A notification and a push arrive too; tapping one opens the same card.</li>
     <li>Tap <b class="ui">I'm free</b> or <b class="ui">I can't</b>.</li>
     <li>The answer can be changed until the gig is confirmed. The card is also on that day in the calendar.</li>
   </ol>
@@ -295,17 +295,17 @@
   <h3 id="art-revert-gig-to-quote" data-roles="admin">Turn a gig back into a quote</h3>
   <ol class="steps">
     <li>Open the gig.</li>
-    <li>Tap <b class="ui">REVERT TO QUOTE</b> at the bottom.</li>
+    <li>Tap <b class="ui">Options</b> (the … button at the top), then <b class="ui">Revert to quote</b>.</li>
     <li>Read the warning and tap <b class="ui">Revert to quote</b>, or <b class="ui">Keep the gig</b>.</li>
   </ol>
   <p>The warning explains: <b class="ui">Back to a quote: the gig leaves the musicians' calendars until you confirm it again. Their answers are kept.</b> The linked quote goes back to where it was before the yes: <b class="ui">Viewed</b> or <b class="ui">Sent</b> if the client had it, <b class="ui">Draft</b> if it was never shared.</p>
-  <p>Rehearsals and personal gigs have no <b class="ui">REVERT TO QUOTE</b>: they never were quotes.</p>
+  <p>Rehearsals and personal gigs have no <b class="ui">Revert to quote</b>: they never were quotes.</p>
   <aside class="note tip">A member who opens a link to the gig in the meantime sees <b class="ui">Not confirmed yet</b>; the gig comes back to their calendar as soon as it is confirmed again.</aside>
 
   <h3 id="art-edit-duplicate-delete-quote" data-roles="admin">Edit, duplicate or delete a quote</h3>
   <p class="steps-title">Edit</p>
   <ol class="steps">
-    <li>Open the quote and tap <b class="ui">Edit quote</b> (or <b class="ui">EDIT QUOTE</b> on its calendar event).</li>
+    <li>Open the quote and tap <b class="ui">Edit quote</b> (or <b class="ui">Options</b> → <b class="ui">Edit quote</b> on its calendar event).</li>
     <li>Open the sections you need: <b class="ui">Client &amp; occasion</b>, <b class="ui">Date &amp; venue</b>, <b class="ui">Lineup &amp; extra sets</b>, <b class="ui">Pricing, logistics &amp; billing</b>, <b class="ui">Proposal options &amp; terms</b>.</li>
     <li>Tap <b class="ui">Save</b>, or <b class="ui">Save &amp; share</b> to send it right away.</li>
   </ol>
@@ -362,6 +362,8 @@
     <div data-role="member">No access: contracts hold the client and the gig price, so the entry is hidden and the database returns nothing to members.</div>
     <div data-role="deputy">No access.</div>
   </div>
+  <div class="devnote" data-devices="tablet">In landscape a rail on the left holds the search, the tabs <b class="ui">All</b>, <b class="ui">Contracts</b> and <b class="ui">Riders</b> with their counts, the three totals and <b class="ui">Create document</b> at its foot. The document you tap opens beside the list and its row is highlighted with a check. In portrait the tabs run across the top, the totals sit above the list and the document slides over the list from the right.</div>
+  <div class="devnote" data-devices="duoBook,duoLand">The list is the left page, with the search and <b class="ui">Create document</b> beside it. The document you tap opens on the right page.</div>
   <div class="devnote" data-devices="duoLaptop">In laptop posture the three totals sit on the top half.</div>
 
   <h3 id="art-create-a-contract" data-roles="admin">Create or edit a contract</h3>
@@ -380,7 +382,7 @@
   <p>To change a document, tap it and then <b class="ui">Edit</b>, or <b class="ui">⋯</b> &gt; <b class="ui">Edit</b>, and tap <b class="ui">Save changes</b>. A signed contract can no longer be edited.</p>
   <aside class="note tip">Payment terms go in <b class="ui">Notes &amp; terms</b>. The standard text says the deposit confirms the booking and the balance is due on the event date: change it to match what you agreed in the quote.</aside>
   <p>The contract PDF ends with two signature lines, <b class="ui">For {band}</b> and <b class="ui">For {client}</b>, to sign on paper or in the client's own tool. BandWith does not collect signatures: it records the signature date when you tap <b class="ui">Mark as signed</b>.</p>
-  <div class="devnote" data-devices="tablet">In landscape the form fills the right pane and <b class="ui">Create contract</b> sits at its bottom edge; the tab pill steps aside while you write.</div>
+  <div class="devnote" data-devices="tablet">The form opens in the detail pane, beside the list in landscape, and <b class="ui">Create contract</b> sits at its bottom edge.</div>
   <div class="devnote" data-devices="duoLaptop">In Laptop pose the header stays on the top half, the fields and <b class="ui">Create contract</b> on the bottom half. The field you type in stays in sight, above the keyboard or just above the fold.</div>
 
   <h3 id="art-send-a-contract" data-roles="admin">Send, export and sign off a contract</h3>
@@ -438,14 +440,13 @@
     <tbody>
       <tr><td><b class="ui">REVENUE</b> (admins)</td><td>This year's fees of confirmed and completed gigs. Tap it to open <b class="ui">Money flow</b>.</td></tr>
       <tr><td><b class="ui">ACTIVE QUOTES</b> (admins)</td><td>Quote events still to come. Tap it to open Quotes.</td></tr>
-      <tr><td><b class="ui">Revenue vs last month</b> (admins)</td><td>The change in gig revenue, next to <b class="ui">Gigs this month</b>.</td></tr>
       <tr><td><b class="ui">UPCOMING PAY</b> (members)</td><td>Your own fees for confirmed gigs coming up.</td></tr>
       <tr><td><b class="ui">TOTAL EARNED</b> (members)</td><td>Your own fees for gigs already played.</td></tr>
     </tbody>
   </table>
   <p><b class="ui">Money flow</b> is the band ledger: <b class="ui">Net profit</b>, <b class="ui">Revenue</b> and <b class="ui">Expenses</b> for this year, and <b class="ui">Recent activity</b>, the income and expenses you recorded. <b class="ui">+</b> (<b class="ui">Add transaction</b>) adds one (see <a data-ref="add-a-transaction">Record income or an expense</a>).</p>
   <aside class="note tip">The two revenues differ: <b class="ui">REVENUE</b> on Home adds up gig fees, while <b class="ui">Revenue</b> in Money flow adds up the income you recorded. A payment shows in Money flow only once it is recorded as income.</aside>
-  <p>In <b class="ui">Upcoming</b>, admins see each gig's band fee; members see their own fee (<b class="ui">Your fee</b>) or the time.</p>
+  <p>In <b class="ui">Coming up</b>, admins see each gig's band fee; members see their own fee (<b class="ui">Your fee</b>) or the time.</p>
   <aside class="note privacy">Money flow, REVENUE and ACTIVE QUOTES are for admins only; the ledger itself is readable only by admins in the database.</aside>
 
   <h3 id="art-add-a-transaction" data-roles="admin">Record income or an expense</h3>
@@ -463,7 +464,7 @@
   <p>A payout is due when a band gig is over (confirmed or completed), the musician confirmed, has a fee above zero and is not marked paid yet. This is the band paying its musicians, not the client paying the band.</p>
   <p class="steps-title">Pay one musician or all of them (admins)</p>
   <ol class="steps">
-    <li>On Home, under <b class="ui">Action center</b> &gt; <b class="ui">Payouts ({count})</b>, tap <b class="ui">Review payouts</b> on the gig; or open the gig and tap <b class="ui">FEE &amp; PAYOUTS</b>.</li>
+    <li>On Home, under <b class="ui">Your turn</b>, tap <b class="ui">Pay</b> on <b class="ui">Payouts due</b>; or open the gig and tap <b class="ui">FEE &amp; PAYOUTS</b>.</li>
     <li>The <b class="ui">Fee &amp; payouts</b> sheet shows the <b class="ui">Band fee</b>, <b class="ui">PAYOUTS DUE · {count}</b> with the amount, and each musician with their fee and <b class="ui">PAID</b> or <b class="ui">PENDING</b>.</li>
     <li>Tap the round toggle next to a musician to mark them paid; tap it again to undo.</li>
     <li>Or tap <b class="ui">MARK ALL AS PAID</b>. It marks the musicians who are owed: those who confirmed, have a fee above zero and are not paid yet. Musicians who have not confirmed stay as they are.</li>
@@ -471,7 +472,7 @@
   <p>Analytics has the same list with <b class="ui">MARK ALL AS PAID</b> per gig (see <a data-ref="analytics">Analytics</a>). A paid musician leaves the list at once.</p>
   <div class="roles">
     <div data-role="admin">Sees every musician owed on every gig and marks them paid.</div>
-    <div data-role="member">Sees only their own payout: <b class="ui">Your payouts ({count})</b> on Home with <b class="ui">You're owed {amount}</b> and <b class="ui">View payout</b>. On the gig, <b class="ui">PAYOUT DETAILS</b> shows <b class="ui">Your assigned fee</b> and <b class="ui">PAID</b> or <b class="ui">PENDING</b>. Members can't change fees or payouts.</div>
+    <div data-role="member">Sees only their own payout: <b class="ui">You're owed {amount}</b> under <b class="ui">Your turn</b> on Home, with <b class="ui">Open</b>. On the gig, <b class="ui">PAYOUT DETAILS</b> shows <b class="ui">Your assigned fee</b> and <b class="ui">PAID</b> or <b class="ui">PENDING</b>. Members can't change fees or payouts.</div>
     <div data-role="deputy">Like a member: only their own fee for the gig they cover.</div>
   </div>
   <div class="devnote" data-devices="tablet">On iPad the gig workspace has a <b class="ui">MONEY</b> tab (admins only) with the same fee and payouts list.</div>
@@ -505,7 +506,7 @@
   <p>Admins change fees; a member can never change a fee, a role or a payout, not even their own.</p>
 
   <h3 id="art-analytics" data-roles="admin">Analytics (Data insights)</h3>
-  <p>On Home, scroll to the bottom and tap <b class="ui">View Analytics</b>. The screen is called <b class="ui">Data insights</b>, with the band name and the year above the title, and covers the current calendar year.</p>
+  <p>On Home, under <b class="ui">Quick Actions</b>, tap <b class="ui">Analytics</b>. The screen is called <b class="ui">Data insights</b>, with the band name and the year above the title, and covers the current calendar year.</p>
   <figure class="shot" data-shot="analytics" data-device="phone"><figcaption>Data insights: totals, revenue change and the monthly breakdown.</figcaption></figure>
   <table class="grid">
     <thead><tr><th>Card</th><th>What it shows</th></tr></thead>
@@ -620,7 +621,7 @@
     <dt>Can a member change their own fee?</dt>
     <dd>No. Only admins change fees and payouts.</dd>
     <dt>Why can't I revert a rehearsal to a quote?</dt>
-    <dd>Rehearsals and personal gigs never were quotes, so they have no <b class="ui">REVERT TO QUOTE</b>.</dd>
+    <dd>Rehearsals and personal gigs never were quotes, so they have no <b class="ui">Revert to quote</b>.</dd>
     <dt>Can clients pay the deposit online?</dt>
     <dd>Through your own Stripe payment link, set in the pricing sheet on <b class="ui">Branding &amp; payment</b>: the client page and the PDF show it, and the money goes straight to you. When it arrives, tap <b class="ui">Deposit received</b> on the accepted quote.</dd>
     <dt>Members don't see Contracts. Is something wrong?</dt>

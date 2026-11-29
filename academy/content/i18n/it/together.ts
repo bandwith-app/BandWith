@@ -383,7 +383,7 @@ const together: AreaText = {
         {
           type: "steps",
           items: [
-            "Trova la proposta sotto **Organizzazione prove** in Da gestire nella Home o nel **Calendario**. Mostra **Proposta di prova di un membro**, **Proposta da**, i **Giorni preferiti** e la nota. Puoi aprirla anche dalla notifica “Nuova proposta di prova”.",
+            "Trova la proposta nella Home in **Tocca a te** (**Proposta di prova**) o nel **Calendario** sotto **Organizzazione prove**. La sua scheda nel Calendario mostra **Proposta di prova di un membro**, **Proposta da**, i **Giorni preferiti** e la nota. Puoi aprirla anche dalla notifica “Nuova proposta di prova”.",
             "Tocca **Crea sondaggio** (nel foglio della notifica: **Crea sondaggio dalla proposta**). Si apre il sondaggio con l’argomento come titolo, la nota e i giorni preferiti già selezionati.",
             "Aggiungi gli orari e pubblica come in [[create-a-rehearsal-poll]].",
             "Oppure tocca **Rifiuta** per chiudere la proposta senza sondaggio. In **Rifiutare questa proposta?** scrivi, se vuoi, un **Motivo**, poi tocca **Rifiuta**. Il membro che l’ha proposta riceve “Proposta di prova rifiutata” (notifica e push) con il tuo motivo.",
@@ -424,7 +424,7 @@ const together: AreaText = {
         },
         {
           type: "p",
-          text: "Ogni membro chiamato a votare riceve una notifica e una push “Vota gli orari della prova”. Il sondaggio compare come **Sondaggio · Attivo** nella Home e nel **Calendario** sotto **Organizzazione prove**.",
+          text: "Ogni membro chiamato a votare riceve una notifica e una push “Vota gli orari della prova”. Il sondaggio compare nella Home in **Tocca a te** come **Scegli la data della prova**, e nel **Calendario** sotto **Organizzazione prove** come **Sondaggio · Attivo**.",
         },
         {
           type: "p",
@@ -503,7 +503,7 @@ const together: AreaText = {
           type: "steps",
           title: "Dalla scheda del sondaggio",
           items: [
-            "Nella Home (Da gestire) o nel **Calendario**, trova la scheda **Sondaggio · Attivo**. Un badge dice **Vota ora**, **Votato** o **Nessuna va**.",
+            "Nella Home, in **Tocca a te**, tocca **Vota** su **Scegli la data della prova**; oppure trova la scheda **Sondaggio · Attivo** nel **Calendario**. Un badge dice **Vota ora**, **Votato** o **Nessuna va**.",
             "Tocca ogni tasto della data che ti va bene. Toccalo di nuovo per togliere il voto. Puoi scegliere più date.",
             "Tocca **Dettagli** per vedere ogni data con “{count}/{total} disponibili”, la **Preferita** e chi ha votato. Dopo il voto i dettagli si chiudono da soli (“Chiusura tra …s”); tocca **Tieni aperto** per evitarlo.",
             "Se hai votato e alla fine nessuna data va bene, tocca **Nessuna va** nei dettagli.",
@@ -536,7 +536,7 @@ const together: AreaText = {
           tone: "tip",
           text: "I voti si aggiornano in tempo reale per tutti. Senza connessione il voto non viene salvato e vedi “Impossibile registrare il voto. Riprova.”",
         },
-        { type: "shot", id: "shot-poll-card", caption: "Un sondaggio attivo nella Home con i tasti delle date e i dettagli." },
+        { type: "shot", id: "shot-poll-card", caption: "Un sondaggio attivo con i tasti delle date e i dettagli." },
         {
           type: "devices",
           rows: [
@@ -573,7 +573,7 @@ const together: AreaText = {
             "Viene creata una prova confermata in quella data e a quell’ora, con titolo, luogo e nota del sondaggio.",
             "Il costo della sala diventa il costo sala della prova, e i brani su cui lavorare diventano la sua scaletta.",
             "I membri invitati vengono messi nella prova e rispondono come al solito ([[answer-a-rehearsal-invite]]). Tu risulti presente.",
-            "Il sondaggio viene chiuso ed esce da Da gestire. I membri ricevono una notifica “Prova confermata!” nella campanella (senza push).",
+            "Il sondaggio viene chiuso ed esce dalla Home e dal Calendario. I membri ricevono una notifica “Prova confermata!” nella campanella (senza push).",
           ],
         },
         {
@@ -617,7 +617,7 @@ const together: AreaText = {
       summary: "La vita di una richiesta di prova, dall’idea di un membro a una data in calendario.",
       roles: ["admin", "member"],
       kind: "reference",
-      keywords: ["stato del sondaggio", "stato della proposta", "organizzazione prove", "da gestire"],
+      keywords: ["stato del sondaggio", "stato della proposta", "organizzazione prove", "tocca a te"],
       related: ["propose-a-rehearsal", "create-a-rehearsal-poll", "vote-in-a-rehearsal-poll", "lock-in-a-poll-date"],
       body: [
         {
@@ -632,7 +632,7 @@ const together: AreaText = {
         },
         {
           type: "p",
-          text: "Proposte e sondaggi aperti compaiono nella Home in **Da gestire** e in cima al **Calendario** sotto **Organizzazione prove ({count})**. Nel **Calendario** seguono il filtro per band.",
+          text: "I sondaggi in cui devi ancora votare e le proposte che aspettano un admin compaiono nella Home in **Tocca a te**. Tutte le proposte e i sondaggi aperti sono in cima al **Calendario** sotto **Organizzazione prove ({count})**. Nel **Calendario** seguono il filtro per band.",
         },
         {
           type: "roles",

@@ -45,6 +45,10 @@ With no arguments it renders the Italian PDF into `out/contact/`.
 - Chrome prints the PDF twice. Pass 1 reads back the page of each heading; pass 2 writes those page numbers in the clickable contents. The bookmarks come from the headings, without the role badges.
 - The build stops with a list of problems: missing Academy articles, broken refs, unknown devices, shot fallbacks, duplicate ids or (English) article titles that differ from the Academy.
 
+## Parts written ahead (docs switches)
+
+A part written before its feature is on for everyone stays out of both editions while its switch in `academy/content/switches.json` is false; the Academy reads the same file. `switches.py` lists each part: today `live-v2`, the new Live, with `ch-live-v2.html` placed after `ch-music` and its articles in `academy/content/liveV2.ts`. `python3 docs/handbook/switches.py on` (or `off`) prints what the build would include. The release that turns the feature on flips the switch and rebuilds both PDFs (`docs/release-checklist.md`); `src/lib/docsSwitches.test.ts` checks both states.
+
 ## Keeping it current
 
 When Academy articles change, update the matching section in both `it/` and `en/` and rebuild both. The English edition follows the English Academy word for word where they overlap. The handbook describes how the app works today. It has no product status, known issues, roadmap or test process.

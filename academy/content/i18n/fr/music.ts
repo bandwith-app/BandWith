@@ -38,10 +38,10 @@ const music: AreaText = {
           items: [
             "**Morceaux** et **Setlists** en haut font passer d’une liste à l’autre. Chacun indique combien il y en a.",
             "Le champ de recherche filtre la liste affichée : **Chercher morceaux, artistes…** cherche dans les titres et les artistes, **Chercher des setlists…** dans les noms de setlists.",
-            "La carte **Répertoire du groupe** affiche le nombre de **Morceaux** et de **Setlists**, la **Durée totale** de tous les morceaux, et la **Préparation** : un point par morceau, coloré selon son statut, avec en dessous le nombre de **Prêt**, **À l’étude** et **Suggéré**.",
+            "La ligne sous le titre donne les chiffres : le nombre de morceaux et de setlists, le nombre de morceaux prêts et la durée totale de tous les morceaux.",
             "Chaque ligne affiche le titre, l’artiste et la tonalité, la durée et le BPM. Une étiquette **Suggéré** ou **À l’étude** apparaît quand le morceau n’est pas encore prêt.",
             "Le bouton rond **Lecture** à gauche d’une ligne lit l’enregistrement du morceau ou ouvre son lien. Il est grisé quand le morceau n’a ni l’un ni l’autre.",
-            "Touche ailleurs sur la ligne pour ouvrir le menu du morceau (voir [[song-menu-actions]]).",
+            "Touche ailleurs sur la ligne pour ouvrir la page du morceau (voir [[song-menu-actions]]).",
             "Au-dessus des morceaux, les admins voient **Suggestions des membres** quand quelque chose attend d’être examiné ; les membres voient toujours **Mes suggestions** (voir [[review-song-suggestions]] et [[suggest-a-change-to-a-song]]).",
           ],
         },
@@ -57,19 +57,20 @@ const music: AreaText = {
         {
           type: "roles",
           rows: [
-            { role: "admin", text: "Voit **Importer une liste de morceaux** et **Ajouter le morceau** en haut à droite de la liste Morceaux, et **Nouvelle setlist** sur la liste Setlists. Peut modifier, changer le statut et supprimer tous les morceaux." },
-            { role: "member", text: "Lit tous les morceaux et toutes les setlists. Le bouton + en haut à droite est **Suggérer un morceau** sur la liste Morceaux ; il n’y a pas de bouton sur la liste Setlists." },
+            { role: "admin", text: "Voit **Ajouter le morceau** en bas de la liste Morceaux et **Nouvelle setlist** en bas de la liste Setlists. **Options** (•••), en haut, contient **Importer une liste de morceaux**. Peut modifier, changer le statut et supprimer tous les morceaux." },
+            { role: "member", text: "Lit tous les morceaux et toutes les setlists. Le bouton en bas de la liste Morceaux est **Suggérer un morceau** ; il n’y a pas de bouton sur la liste Setlists." },
             { role: "deputy", text: "Un remplaçant n’est pas membre du groupe et n’a pas de Répertoire. Il ne voit que les concerts qu’on lui a demandé de jouer (voir [[deputy-gigs]])." },
           ],
         },
         {
           type: "devices",
           rows: [
-            { devices: ["tablet", "duoBook", "duoLand"], text: "Le Répertoire occupe la colonne de liste. Une setlist, un formulaire de morceau ou les suggestions s’ouvrent à côté, dans le second volet." },
+            { devices: ["tablet"], text: "En paysage, une colonne à gauche contient le titre, la ligne de chiffres, la recherche, les onglets **Morceaux** et **Setlists** avec leurs compteurs, les filtres par statut (**Tout**, **Prêt**, **À l’étude**, **Suggéré**), la ligne des suggestions, les chiffres **Prêt**, **À l’étude** et **Durée totale**, et **Ajouter le morceau** tout en bas. Les morceaux sont des lignes simples avec artiste · tonalité · BPM et un point de statut. Le morceau ou la setlist ouverts s’affichent à côté de la liste, et leur ligne est marquée d’une coche. En portrait, les onglets sont en haut, les morceaux forment un tableau avec les colonnes **Tonalité**, **Tempo** et **Statut**, et le morceau ou la setlist ouverts glissent sur la liste depuis la droite." },
+            { devices: ["duoBook", "duoLand"], text: "Le Répertoire est la page de gauche : l’en-tête, la recherche avec **Ajouter le morceau** à côté, les onglets, les filtres et la liste. Les lignes de morceau affichent artiste · tonalité · BPM sur une ligne. La page de droite montre le morceau ou la setlist ouverts ; tant que rien n’est ouvert, elle indique « Touchez un morceau pour l’écouter, ouvrir les paroles ou le modifier. »" },
             { devices: ["duoLaptop"], text: "La carte **Répertoire du groupe** passe sur la moitié haute (l’écran d’affichage), et les listes restent sur la moitié basse." },
           ],
         },
-        { type: "shot", id: "music-repertoire", caption: "Le Répertoire avec la carte Répertoire du groupe et la liste des morceaux." },
+        { type: "shot", id: "music-repertoire", caption: "Le Répertoire sur la liste des morceaux." },
       ],
     },
     {
@@ -84,7 +85,7 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "Dans le Répertoire, sur **Morceaux**, touche **Ajouter le morceau** (le bouton + en haut à droite). Avec une bibliothèque vide, tu peux aussi toucher **Ajouter un morceau**.",
+            "Dans le Répertoire, sur **Morceaux**, touche **Ajouter le morceau**. Avec une bibliothèque vide, tu peux aussi toucher **Ajouter un morceau**.",
             "À l’étape 1, **Morceau**, saisis le **Titre du morceau \\***. Ajoute l’**Artiste original** si tu le connais. Pour importer tout de suite des accords ou des paroles, touche **Importer accords et paroles** (voir [[import-chords-and-lyrics]]).",
             "Touche **Suivant**. À l’étape 2, **Détails · optionnel**, remplis si tu veux **Durée**, **BPM**, **Tonalité** et **Genre**.",
             "Touche **Suivant**. À l’étape 3, **Fichiers et liens · optionnel**, ajoute un enregistrement, une grille, des liens, des notes ou des paroles.",
@@ -175,36 +176,67 @@ const music: AreaText = {
     },
     {
       id: "song-menu-actions",
-      title: "Menu du morceau : toutes les actions",
-      summary: "Ce que fait chaque option du menu d’un morceau, et qui la voit.",
+      title: "La page du morceau : toutes les actions",
+      summary: "Ce que montre la page d’un morceau, ce que fait chaque option sous Options, et qui la voit.",
       roles: ["admin", "member"],
       kind: "reference",
-      keywords: ["actions du morceau", "options du morceau", "menu", "ultimate guitar", "marquer comme prêt"],
+      keywords: ["page du morceau", "actions du morceau", "options du morceau", "options", "travailler", "ultimate guitar", "marquer comme prêt"],
       related: ["read-a-song", "edit-or-delete-a-song", "play-a-song-recording", "chord-editor"],
       body: [
-        { type: "p", text: "Touche la ligne d’un morceau dans le Répertoire pour ouvrir son menu. Les options n’apparaissent que si elles concernent ce morceau." },
+        { type: "p", text: "Touche un morceau dans le Répertoire pour ouvrir sa page. La page réunit le morceau au même endroit : paroles et accords, partition, audio et notes." },
+        {
+          type: "list",
+          title: "En haut",
+          items: [
+            "**Retour** revient à la liste. La ligne au-dessus du titre donne l’artiste et le nombre de setlists où figure le morceau, par exemple « Dans 3 setlists ».",
+            "Sous le titre, des pastilles affichent la tonalité, le BPM, la mesure, la durée et le statut : **Prêt** (avec une coche), **À l’étude** ou **Suggéré**. Une pastille n’apparaît que si le morceau a cette information.",
+          ],
+        },
+        {
+          type: "table",
+          head: ["Onglet", "Ce qu’il montre", "Quand"],
+          rows: [
+            ["**Paroles et accords**", "Les paroles du morceau. La première ligne des notes pour le groupe est en haut, sous forme de carte : touche-la pour aller à **Notes pour le groupe**. Passe de **Paroles** à **Paroles et accords** ; sur les accords, − et + autour de la tonalité transposent ce que tu vois.", "Toujours. Il s’appelle **Paroles** quand le morceau n’a pas d’accords"],
+            ["**Partition**", "La grille d’accords. **Ouvrir la grille** ouvre la grille envoyée ou le lien de partition.", "Quand le morceau a une grille d’accords ou une grille envoyée"],
+            ["**Audio**", "**Écouter l’enregistrement** le lit dans le mini-lecteur, et la lecture continue pendant que tu lis les paroles ; **Pause** l’arrête. Avec seulement un lien, le bouton est **Ouvrir dans Spotify** ou **Ouvrir dans YouTube** et s’ouvre hors de l’app.", "Quand le morceau a un enregistrement ou un lien Spotify ou YouTube"],
+            ["**Notes pour le groupe**", "Ce qui a été noté en répétition et les notes du groupe sur le morceau, ou « Pas encore de notes du groupe sur ce morceau. »", "Toujours"],
+            ["**Mes notes**", "Tes notes et tes fichiers sur le morceau. Toi seul les vois (voir [[my-notes-and-files]]).", "Toujours"],
+          ],
+        },
+        {
+          type: "list",
+          title: "En bas",
+          items: [
+            "**Travailler** ouvre le morceau en plein écran dans le lecteur de morceau (voir [[read-a-song]]). Si le morceau a un enregistrement, il démarre. La ligne en dessous indique **Plein écran**, avec le BPM quand le morceau en a un.",
+            "**Options** (•••) ouvre les actions du morceau. Les options n’apparaissent que si elles s’appliquent à ce morceau.",
+          ],
+        },
         {
           type: "table",
           head: ["Option", "Ce qu’elle fait", "Qui"],
           rows: [
-            ["**Lecture**", "Lit l’enregistrement dans le mini-lecteur, ou ouvre le lien Spotify ou YouTube.", "Tout le monde, quand le morceau a un enregistrement ou un lien"],
-            ["**Paroles**", "Ouvre le lecteur de morceau sur les paroles.", "Tout le monde, quand le morceau a des paroles"],
-            ["**Grille d’accords**", "Ouvre le lecteur de morceau sur la grille d’accords.", "Tout le monde, quand le morceau a une grille iReal"],
-            ["**Ouvrir la grille**", "Ouvre la grille envoyée ou le lien de partition.", "Tout le monde, quand le morceau en a une"],
-            ["**Ouvrir dans Ultimate Guitar**", "Lance une recherche du morceau sur Ultimate Guitar, hors de l’app.", "Tout le monde"],
-            ["**Modifier les accords**", "Ouvre l’éditeur d’accords.", "Admins, quand le morceau a des paroles"],
             ["**Modifier**", "Ouvre le formulaire du morceau.", "Admins"],
             ["**Suggérer une modification**", "Envoie une correction ou une note à l’admin.", "Membres"],
+            ["**Modifier les accords**", "Ouvre l’éditeur d’accords.", "Admins, quand le morceau a des paroles"],
             ["**Marquer comme prêt**", "Passe le statut à Prêt.", "Admins, quand le morceau n’est pas Prêt"],
             ["**Approuver · à l’étude**", "Approuve un morceau suggéré et le passe À l’étude.", "Admins, sur un morceau Suggéré"],
             ["**Remettre à l’étude**", "Repasse un morceau Prêt À l’étude.", "Admins, sur un morceau Prêt"],
+            ["**Ouvrir dans Ultimate Guitar**", "Lance une recherche du morceau sur Ultimate Guitar, hors de l’app.", "Tout le monde"],
             ["**Supprimer**", "Supprime le morceau ; **Annuler** le fait revenir pendant 10 secondes.", "Admins"],
           ],
         },
         {
           type: "note",
           tone: "tip",
-          text: "Passer un morceau suggéré À l’étude ou Prêt depuis ce menu accepte la suggestion du membre, et le supprimer la refuse. Dans les deux cas, le membre qui l’a suggéré est prévenu.",
+          text: "Passer un morceau suggéré À l’étude ou Prêt depuis **Options** accepte la suggestion du membre, et le supprimer la refuse. Dans les deux cas, le membre qui l’a suggéré est prévenu.",
+        },
+        {
+          type: "devices",
+          rows: [
+            { devices: ["phone", "duoClosed"], text: "La page occupe tout l’écran. Le bouton rond **Lecture** sur la ligne lit toujours le morceau sans ouvrir la page." },
+            { devices: ["tablet"], text: "En paysage, la page s’ouvre à côté de la liste et la ligne du morceau est marquée d’une coche. En portrait, elle glisse sur la liste depuis la droite." },
+            { devices: ["duoBook", "duoLand"], text: "La page s’ouvre sur la page de droite, à côté de la liste, et la ligne du morceau est marquée d’une coche. **Retour** est la flèche dans le rail." },
+          ],
         },
       ],
     },
@@ -221,7 +253,7 @@ const music: AreaText = {
           type: "steps",
           title: "Modifier un morceau",
           items: [
-            "Dans le Répertoire, touche la ligne du morceau, puis **Modifier**.",
+            "Dans le Répertoire, touche le morceau, puis **Options** (•••) et **Modifier**.",
             "Change ce qu’il faut à n’importe laquelle des trois étapes. Touche **Enregistrer maintenant** pour enregistrer depuis l’étape 1 ou 2, ou **Suivant** puis **Enregistrer** à l’étape 3.",
           ],
         },
@@ -233,7 +265,7 @@ const music: AreaText = {
           type: "steps",
           title: "Changer le statut d’un morceau",
           items: [
-            "Touche la ligne du morceau.",
+            "Touche le morceau, puis **Options** (•••).",
             "Touche **Marquer comme prêt**, **Approuver · à l’étude** ou **Remettre à l’étude**. L’étiquette de la ligne change tout de suite.",
           ],
         },
@@ -241,7 +273,7 @@ const music: AreaText = {
           type: "steps",
           title: "Supprimer un morceau",
           items: [
-            "Touche la ligne du morceau, puis **Supprimer**.",
+            "Touche le morceau, puis **Options** (•••) et **Supprimer**.",
             "Le morceau quitte la liste et **Supprimé « … »** s’affiche en bas avec **Annuler** et un compte à rebours de 10 secondes.",
             "Touche **Annuler** pour le récupérer. Une fois les 10 secondes passées, ou l’écran quitté, il est supprimé.",
           ],
@@ -315,7 +347,7 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "Dans le Répertoire, touche la ligne du morceau puis **Paroles** ou **Grille d’accords**. Depuis le mini-lecteur, touche **Paroles**.",
+            "Dans le Répertoire, touche le morceau : sa page affiche les paroles. Touche **Travailler** pour les lire en plein écran dans le lecteur de morceau. Depuis le mini-lecteur, touche **Paroles**.",
             "Passe de **Paroles** à **Paroles et accords** ou **Grille d’accords** avec les onglets sous le titre. Seules les vues dont le morceau dispose s’affichent.",
             "Touche les boutons − et + (**Texte plus petit**, **Texte plus grand**) en haut pour changer la taille du texte.",
             "Pour lire dans une autre tonalité, utilise − et + autour de la tonalité sous les onglets. Touche la tonalité pour revenir à l’originale.",
@@ -426,7 +458,7 @@ const music: AreaText = {
           type: "steps",
           title: "Transposer pour tout le groupe",
           items: [
-            "Ouvre le menu du morceau et touche **Modifier**, puis **Suivant** pour arriver à **Détails · optionnel**.",
+            "Ouvre la page du morceau, touche **Options** (•••) et **Modifier**, puis **Suivant** pour arriver à **Détails · optionnel**.",
             "Sous **Tonalité**, touche **Descendre d’un demi-ton** (−) ou **Monter d’un demi-ton** (+). Le nombre entre les deux indique de combien tu as transposé.",
             "Touche **Enregistrer maintenant**. Le groupe est prévenu que la tonalité et les accords ont changé.",
           ],
@@ -459,7 +491,7 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "Dans le Répertoire, touche la ligne du morceau puis **Modifier les accords**. Tu peux aussi toucher **Modifier les accords** dans l’en-tête du lecteur.",
+            "Dans le Répertoire, touche le morceau, puis **Options** (•••) et **Modifier les accords**. Tu peux aussi toucher **Modifier les accords** dans l’en-tête du lecteur.",
             "Touche un mot. La barre du bas affiche **Accord sur « … »** et les accords que le morceau utilise déjà.",
             "Touche un accord pour le poser sur le mot, ou saisis-en un nouveau dans **Nouvel accord, p. ex. F#m7** et touche **Ajouter**. Touche **Aucun accord** pour le retirer. Touche **OK** pour fermer la barre.",
             "Pour déplacer un accord, fais-le glisser sur un autre mot.",
@@ -557,7 +589,7 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "Dans le Répertoire, touche la ligne du morceau puis **Modifier les accords**.",
+            "Dans le Répertoire, touche le morceau, puis **Options** (•••) et **Modifier les accords**.",
             "Touche un mot de la ligne à marquer. La barre du bas affiche **Voix** au-dessus des accords.",
             "Laisse **Toute la ligne** pour marquer toute la ligne. Pour ne marquer que certains mots, touche **Seulement ces mots**, puis touche les autres mots de la même ligne.",
             "Touche une partie : **Voix principale**, **Seconde voix**, **Chœurs**, **Tous** ou **Parlé**. Les mots prennent son aspect tout de suite.",
@@ -797,7 +829,7 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "Dans le Répertoire, sur **Morceaux**, touche **Importer une liste de morceaux** (le bouton d’envoi en haut à droite). Avec une bibliothèque vide, tu peux aussi toucher **Importer (CSV/TXT)**.",
+            "Dans le Répertoire, sur **Morceaux**, touche **Options** (•••) en haut, puis **Importer une liste de morceaux**. Avec une bibliothèque vide, tu peux aussi toucher **Importer (CSV/TXT)**.",
             "Choisis un fichier .csv, .tsv ou .txt, de 2 Mo maximum.",
             "Lis la ligne au-dessus de la liste : elle indique combien de morceaux ont été importés et combien étaient déjà dans ta bibliothèque.",
           ],
@@ -849,10 +881,10 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "Dans le Répertoire, touche le bouton rond **Lecture** sur la ligne d’un morceau, ou touche la ligne puis **Lecture**.",
+            "Dans le Répertoire, touche le bouton rond **Lecture** sur la ligne d’un morceau, ou touche le morceau puis **Écouter l’enregistrement** dans l’onglet **Audio**.",
             "Un enregistrement (un fichier envoyé, un lien Google Drive ou n’importe quel lien audio) se lit dans le mini-lecteur. Utilise-y **Pause**, **Lecture** et **Arrêter**, et **Paroles** pour ouvrir le lecteur de morceau.",
             "Un lien Spotify ou YouTube s’ouvre hors de l’app.",
-            "Pour voir la grille, touche la ligne puis **Ouvrir la grille**.",
+            "Pour voir la grille, touche le morceau et ouvre l’onglet **Partition**. **Ouvrir la grille** ouvre une grille envoyée ou un lien de partition.",
           ],
         },
         {
@@ -930,7 +962,7 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "Dans le Répertoire, sur **Morceaux**, touche **Suggérer un morceau** (le bouton + en haut à droite).",
+            "Dans le Répertoire, sur **Morceaux**, touche **Suggérer un morceau**.",
             "Remplis le formulaire comme pour n’importe quel morceau : **Titre du morceau \\*** est le seul champ obligatoire. Tu peux importer des accords et des paroles et joindre un enregistrement ou une grille.",
             "Touche **Suggérer maintenant** pour l’envoyer tout de suite, ou passe les étapes et touche **Suggérer un morceau** à la dernière.",
           ],
@@ -962,7 +994,7 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "Dans le Répertoire, touche la ligne du morceau puis **Suggérer une modification**.",
+            "Dans le Répertoire, touche le morceau, puis **Options** (•••) et **Suggérer une modification**.",
             "Choisis **Paroles ou accords** ou **Note pour le groupe**.",
             "Pour les paroles ou les accords, modifie le texte dans **Paroles avec accords**. Les accords se mettent entre crochets avant le mot : [Am]mot. La ligne sous la zone résume ce que tu as changé, par exemple « Accords modifiés sur 2 lignes ».",
             "Ajoute un **Message pour l’admin (facultatif)** si ça peut aider.",
@@ -1079,7 +1111,7 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "Dans le Répertoire, touche **Setlists**, puis **Nouvelle setlist** (le bouton + en haut à droite). Sans aucune setlist, tu peux aussi toucher **Créer une setlist**.",
+            "Dans le Répertoire, touche **Setlists**, puis **Nouvelle setlist**. Sans aucune setlist, tu peux aussi toucher **Créer une setlist**.",
             "Saisis un **Nom de la setlist \\***, par exemple Soirée jazz 1er set, et touche **Créer la setlist**.",
             "Touche la nouvelle setlist dans la liste pour l’ouvrir.",
             "Touche **Ajouter des morceaux…**. Cherche avec **Chercher dans la bibliothèque…** ou touche une puce de genre pour filtrer. Touche un morceau pour l’ajouter ; touche-le de nouveau pour le retirer. Les morceaux de la setlist sont surlignés.",
@@ -1353,7 +1385,7 @@ const music: AreaText = {
           title: "Ouvrir Live",
           items: [
             "Ouvre un concert du groupe à venir et touche le bouton **Lecture** en haut à droite (**Ouvrir Live**). Le jour du concert, c’est plutôt le grand bouton en bas du concert.",
-            "Ou, sur l’accueil, touche **En scène** sous ton prochain concert.",
+            "Ou, le jour du concert, touche **Live** sur la carte **À suivre** de l’accueil.",
             "Pour quitter, touche X (**Quitter Live**).",
             "Sur une répétition du groupe à venir, le même bouton s’appelle **Ouvrir Live**. Il ouvre le Live (ci-dessous) ; pour quitter, **Quitter Live**.",
           ],
@@ -1589,7 +1621,7 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "Ouvre le menu du morceau et touche **Modifier**, puis **Suivant** pour arriver à **Détails · optionnel**.",
+            "Ouvre la page du morceau, touche **Options** (•••) et **Modifier**, puis **Suivant** pour arriver à **Détails · optionnel**.",
             "Sous **BPM** et **Tonalité**, choisis la **Mesure** : 4/4, 3/4, 2/4, 5/4, 6/8, 9/8, 12/8, 5/8 ou 7/8.",
             "Sous **Décompte**, choisis **1 mesure** ou **2 mesures**. Deux mesures conviennent aux morceaux lents : la première mesure compte à mi-tempo.",
             "La ligne en dessous indique où le groupe entre. **Commence sur le temps 1** est le premier temps de la mesure. Si le morceau commence plus tôt, touche − (**Un temps plus tôt**) : en 4/4, **Commence sur le temps 4** est un temps avant la mesure. Touche + (**Un temps plus tard**) pour revenir.",
@@ -1943,7 +1975,7 @@ const music: AreaText = {
           type: "list",
           title: "Sur scène sans réseau",
           items: [
-            "Ouvre le concert ou la répétition comme d’habitude et touche **Ouvrir Live**, ou **En scène** sur l’accueil. Il s’ouvre depuis la copie sur ton appareil.",
+            "Ouvre le concert ou la répétition comme d’habitude et touche **Ouvrir Live**, ou **Live** sur l’accueil le jour même. Il s’ouvre depuis la copie sur ton appareil.",
             "Une étiquette en haut indique **Hors ligne · contenu de …**, avec l’heure à laquelle la copie a été enregistrée.",
             "Les changements de morceau du leader t’arrivent quand même en Bluetooth : voir [[stage-bluetooth-sync]].",
             "Les notes et les modifications que tu fais attendent sur ton téléphone et partent au retour du réseau : voir [[changes-without-signal]].",

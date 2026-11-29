@@ -1,0 +1,436 @@
+import type { AreaText } from '../../types';
+
+/** The new Live (docs switch live-v2): the texts of ../../liveV2.ts, same ids and block order. */
+export const liveV2Texts: AreaText['articles'] = [
+  {
+    id: "live-v2-screen",
+    title: "L’écran du Live : bandeau, morceau et boutons",
+    summary: "Ce qu’il y a sur l’écran du Live : le bandeau en haut, le morceau, les trois boutons en bas, et ce qui change sur les grands écrans.",
+    roles: ["admin", "member"],
+    kind: "reference",
+    keywords: ["écran du live", "bandeau", "transport", "précédent", "suivant", "colonne", "deck", "fin de la setlist", "hors ligne"],
+    related: ["live-v2-options", "live-v2-lead-a-song", "live-v2-follow-the-leader", "stage-mode"],
+    body: [
+      {
+        type: "p",
+        text: "Le Live s’ouvre sur le morceau. Un bandeau en haut dit où en est le groupe dans la setlist, le morceau occupe le centre et trois gros boutons sont en bas. Tout le reste est dans **Options** (voir [[live-v2-options]]).",
+      },
+      {
+        type: "list",
+        title: "Le bandeau en haut",
+        items: [
+          "La place du morceau dans la setlist et son titre, par exemple « 04/12 Superstition ». Un morceau retiré pour ce soir est barré.",
+          "Sous le titre, **Suivant** et le titre du morceau suivant, ou **Dernier morceau**. Les morceaux retirés pour ce soir sont sautés.",
+          "Une barre fine avec un segment par section du morceau. Pendant que le groupe joue, la section en cours est allumée.",
+          "Touche le bandeau pour ouvrir la setlist. Tu continues à suivre le leader pendant que tu la lis.",
+          "Le bouton rond à droite est **Options**.",
+          "Sans internet, une étiquette indique **Hors ligne**, **Hors ligne · groupe via Bluetooth**, ou « Hors ligne · contenu de … » avec l’heure à laquelle les morceaux ont été enregistrés sur l’appareil.",
+        ],
+      },
+      {
+        type: "list",
+        title: "Les boutons en bas",
+        items: [
+          "**Précédent** et **Suivant** vont au morceau précédent et au suivant. Sur un écran étroit, ce sont seulement des flèches.",
+          "Le bouton du milieu change selon le moment. Pour l’admin qui mène, c’est **Play**, **Arrêter**, ou **Tu mènes** sur un morceau sans BPM (voir [[live-v2-lead-a-song]]).",
+          "Pour un membre, c’est **Tu suis**, **Revenir** ou **Suivre** (voir [[live-v2-follow-the-leader]]).",
+        ],
+      },
+      {
+        type: "list",
+        title: "Par-dessus le morceau",
+        items: [
+          "**Ensuite**, vers la fin du morceau (voir [[live-v2-up-next]]).",
+          "Tes notes sur le morceau, quand elles sont activées (voir [[my-notes-and-files]]).",
+          "Quand le dernier morceau de la setlist est terminé, **Fin de la setlist** avec le nombre de morceaux joués et **Quitter le live**.",
+        ],
+      },
+      {
+        type: "roles",
+        rows: [
+          { role: "admin", text: "Mène. Le bouton du milieu est **Play** ou **Arrêter**, et passer à un autre morceau déplace tout le groupe." },
+          { role: "member", text: "Suit. Le bouton du milieu est **Tu suis**, et passer à un autre morceau est un coup d’œil qui revient tout seul au morceau du leader." },
+        ],
+      },
+      {
+        type: "devices",
+        rows: [
+          { devices: ["phone", "phoneLand", "duoClosed"], text: "Le bandeau, le morceau et les boutons, comme décrit ci-dessus." },
+          {
+            devices: ["tablet", "web", "duoBook"],
+            text: "Sur un grand écran en paysage et sur le Duo ouvert comme un livre, une colonne à côté du morceau contient le lieu, **Setlist** avec tous les morceaux (celui en cours en surbrillance, le suivant entouré avec son départ dessous), l’accord à jouer maintenant et le suivant en grand, l’endroit où en est le groupe (« Couplet 1 · Mesure 7 ») et une carte des sections. Touche un morceau dans la colonne pour y aller. Une ligne de titre au-dessus du morceau indique **Tu mènes**, **Tu suis**, **Aperçu** ou **En solo**. **Options** passe au bout de la rangée du bas.",
+          },
+          {
+            devices: ["tablet"],
+            text: "Sur une tablette tenue en portrait, un deck au-dessus du morceau contient un point par morceau de la setlist, la ligne de titre, l’accord de maintenant et le suivant en grand, l’endroit où en est le groupe, les sections avec leur nom et le départ du morceau suivant. Les paroles passent sur deux colonnes quand l’écran est assez large.",
+          },
+          {
+            devices: ["duoLaptop"],
+            text: "Le morceau est sur la moitié verticale. La moitié à plat contient l’accord de maintenant et le suivant, l’endroit où en est le groupe, la carte des sections, le départ du morceau suivant et les boutons.",
+          },
+        ],
+      },
+    ],
+  },
+  {
+    id: "live-v2-options",
+    title: "Options dans le Live : vues, taille du texte et outils",
+    summary: "Tout ce que contient la feuille Options de l’écran du Live, ligne par ligne.",
+    roles: ["admin", "member"],
+    kind: "reference",
+    keywords: ["options", "gros accords", "taille du texte", "transposer", "surlignage mobile", "accord suivant", "connexion", "plein écran", "quitter le live"],
+    related: ["live-v2-screen", "live-v2-chords-on-the-beat", "live-v2-arrangement"],
+    body: [
+      {
+        type: "p",
+        text: "Touche **Options** sur le bandeau, ou au bout de la rangée du bas sur un grand écran. La feuille contient tout ce dont tu n’as pas besoin à chaque mesure. Une ligne n’apparaît que si elle concerne le morceau et toi.",
+      },
+      {
+        type: "table",
+        head: ["Ligne", "Ce qu’elle fait"],
+        rows: [
+          [
+            "**Paroles**, **Paroles et accords**, **Grille d’accords**, **Gros accords**",
+            "La vue du morceau. Seules les vues que ce morceau possède sont proposées. **Gros accords** affiche l’accord à jouer maintenant et le suivant en très grand à la place du morceau. Elle est proposée pour un morceau avec des accords et un BPM, et le choix reste sur cet appareil.",
+          ],
+          ["**Taille du texte**", "− et + réduisent ou agrandissent le texte du morceau."],
+          ["**Transposer**", "− et + descendent ou montent les accords d’un demi-ton sur ton écran. Affiché quand le morceau a des accords."],
+          ["**Arrangement**", "Admins seulement : l’ordre dans lequel les sections du morceau sont jouées (voir [[live-v2-arrangement]])."],
+          ["**Surlignage mobile**", "Activé, l’accord à jouer maintenant s’allume pendant que le groupe joue. Désactivé, il est masqué sur cet appareil (voir [[live-v2-chords-on-the-beat]])."],
+          ["**Afficher l’accord suivant**", "**Désactivée**, **½ temps** ou **1 temps** : avec quelle avance l’accord suivant est entouré, sur cet appareil."],
+          ["**Connexion**", "**Internet** et **Bluetooth** : un point allumé veut dire que ce lien avec le groupe fonctionne en ce moment."],
+          ["**Pour les répétitions**", "**Clic** et **Décompte** ouvrent le clic et les options du décompte (voir [[stage-click]] et [[count-in]])."],
+          ["**Pendant le morceau**", "**Répéter** et **Tap tempo** du leader, affichés pendant que le groupe joue le morceau (voir [[live-v2-lead-a-song]])."],
+          ["Tes notes", "L’interrupteur et les boutons de tes notes sur ce morceau (voir [[my-notes-and-files]])."],
+          ["**Régie : audio d’ici**", "Admins seulement : fait de cet appareil celui qui joue l’audio des morceaux (voir [[stage-manager]]). Une fois qu’il joue, ses commandes reviennent à l’écran."],
+          ["**Plein écran**", "Donne tout l’écran au Live. Le bandeau et les boutons restent."],
+          ["**Quitter le live**", "Ferme le Live."],
+        ],
+      },
+    ],
+  },
+  {
+    id: "live-v2-lead-a-song",
+    title: "Mener un morceau : Play, synchroniser ici et tap tempo",
+    summary: "En tant qu’admin qui mène, donne le décompte au groupe avec un seul bouton, amène tout le monde à un endroit du morceau et règle le tempo en tapant.",
+    roles: ["admin"],
+    kind: "task",
+    keywords: ["play", "décompte", "arrêter", "premier accord", "synchroniser ici", "appui long", "tap tempo", "répéter", "relâcher", "continuer", "bande", "piste + groupe"],
+    related: ["live-v2-screen", "live-v2-chords-on-the-beat", "live-v2-step-songs", "count-in", "song-live-settings"],
+    body: [
+      {
+        type: "p",
+        text: "En tant qu’admin qui mène, tu lances chaque morceau avec un seul bouton. Le groupe reçoit le décompte, puis chaque téléphone suit le morceau depuis la mesure 1.",
+      },
+      {
+        type: "steps",
+        title: "Lancer un morceau",
+        items: [
+          "Va au morceau avec **Suivant**, **Précédent** ou depuis la setlist.",
+          "Touche **Play**. Dessous tu lis le tempo du décompte, par exemple « Décompte · 100 BPM ».",
+          "Regarde le décompte : il défile sur tous les téléphones. Sur son dernier temps, l’écran affiche **Premier accord** avec l’accord sur lequel partir.",
+          "Joue : le morceau démarre à la mesure 1 pour tout le monde. Le bouton est maintenant **Arrêter**. Touche-le pour arrêter le décompte ou le morceau pour tout le groupe.",
+        ],
+      },
+      {
+        type: "list",
+        items: [
+          "**Play** est là sur tout morceau avec un BPM, aussi avec une bande ou pendant que la régie joue l’audio. Le fichier de la régie démarre calé sur la mesure 1 du groupe, et sous le bouton tu lis **Piste + groupe** pendant que cette piste joue.",
+          "Un morceau sans BPM ne peut pas avoir de décompte : le bouton indique **Tu mènes** et le groupe te suit quand même d’un morceau à l’autre. Pour ajouter le BPM, voir [[song-live-settings]].",
+          "La façon dont le groupe compte se règle dans les options du décompte (voir [[count-in]]).",
+        ],
+      },
+      {
+        type: "steps",
+        title: "Amener le groupe à un endroit du morceau",
+        items: [
+          "Pendant que le groupe joue le morceau, appuie longuement sur une mesure, une ligne ou une section.",
+          "Vérifie l’endroit : il est marqué, et une carte demande **Synchroniser le groupe ici ?**",
+          "Touche **Synchroniser le groupe ici**. Tout le monde saute à cet endroit, sur le temps le plus proche. **Annuler** laisse le groupe où il est.",
+        ],
+      },
+      {
+        type: "note",
+        tone: "tip",
+        text: "Un simple toucher sur le morceau ne déplace personne : un toucher par erreur ne peut donc pas déplacer le groupe. La carte disparaît toute seule après 8 secondes sans réponse.",
+      },
+      {
+        type: "steps",
+        title: "Régler le tempo en tapant",
+        items: [
+          "Pendant que le groupe joue le morceau, ouvre **Options**.",
+          "Sous **Pendant le morceau**, touche **Tap tempo** quatre fois, régulièrement sur le temps. Après le premier tap, le bouton décompte : **Encore 3 taps**.",
+          "Lis le nouveau BPM sur le bouton après le quatrième tap. Les écrans du groupe le suivent et personne ne perd sa place dans le morceau.",
+        ],
+      },
+      {
+        type: "list",
+        title: "Répéter une section ou attendre",
+        items: [
+          "**Répéter**, à côté de **Tap tempo**, répète la section en cours (un vamp, un solo) jusqu’à ce que tu touches **Relâcher**. Pendant la répétition, **Relâcher** est aussi au-dessus du morceau.",
+          "Sur un point d’orgue, le morceau t’attend : touche **Continuer** au-dessus du morceau.",
+          "Avec une pédale, pendant que le groupe joue le morceau, un appui amène tout le monde à la section suivante ou précédente, sur le temps.",
+        ],
+      },
+    ],
+  },
+  {
+    id: "live-v2-follow-the-leader",
+    title: "Suivre le leader, regarder plus loin et revenir",
+    summary: "En tant que membre, suis le morceau et la position du leader, regarde un autre morceau un instant, ou reste en solo.",
+    roles: ["member"],
+    kind: "task",
+    keywords: ["suivre", "tu suis", "coup d’œil", "aperçu", "revenir", "je reste ici", "en solo", "retour au live"],
+    related: ["live-v2-screen", "live-v2-step-songs", "live-v2-chords-on-the-beat", "stage-bluetooth-sync"],
+    body: [
+      {
+        type: "p",
+        text: "Quand tu ouvres le Live, tu suis le leader. Le morceau sur ton écran change quand le leader avance, et pendant que le groupe joue le surlignage avance avec la musique. Un seul interrupteur vaut pour les deux : le bouton du milieu, **Tu suis**.",
+      },
+      {
+        type: "steps",
+        title: "Regarder un autre morceau",
+        items: [
+          "Touche **Suivant** ou **Précédent**, balaie le morceau sur le côté, ou touche le bandeau et choisis un morceau dans la setlist.",
+          "Regarde le bandeau : il indique **Aperçu** et un anneau fait le compte à rebours. Le bouton du milieu indique **Revenir**, avec les secondes restantes dessous.",
+          "Attends : après 8 secondes, ton écran revient au morceau du leader, à l’endroit où en est le groupe. Chaque toucher relance les 8 secondes.",
+          "Touche **Revenir** pour revenir tout de suite.",
+        ],
+      },
+      {
+        type: "steps",
+        title: "Rester en solo",
+        items: [
+          "Touche **Je reste ici** sur le bandeau pendant que tu regardes un autre morceau. Le bandeau indique **En solo** et rien ne déplace ton écran.",
+          "Touche **Suivre** pour revenir au groupe.",
+        ],
+      },
+      {
+        type: "list",
+        items: [
+          "Toucher **Tu suis** te met aussi en solo, à tout moment.",
+          "Regarder un autre morceau ne change que ton écran. Le leader et le reste du groupe ne le voient pas.",
+          "Sous **Tu suis** tu lis **Piste + groupe** pendant que la bande du morceau joue.",
+          "Sans internet, tu suis encore par Bluetooth quand le téléphone du leader est proche (voir [[stage-bluetooth-sync]]).",
+        ],
+      },
+    ],
+  },
+  {
+    id: "live-v2-chords-on-the-beat",
+    title: "L’accord à jouer maintenant, allumé sur son temps",
+    summary: "Pendant que le groupe joue, l’accord à jouer maintenant s’allume sur son temps et le suivant est entouré un peu avant.",
+    roles: ["admin", "member"],
+    kind: "reference",
+    keywords: ["synchro des accords", "surlignage", "surlignage mobile", "accord suivant", "demi-temps", "gros accords", "maintenant", "suivant"],
+    related: ["live-v2-options", "live-v2-lead-a-song", "live-v2-follow-the-leader"],
+    body: [
+      {
+        type: "p",
+        text: "Pendant que le groupe joue un morceau, l’accord à jouer maintenant s’allume sur son temps, dans la grille d’accords et dans les accords au-dessus des paroles. La mesure et la ligne où il se trouve gardent un léger surlignage.",
+      },
+      {
+        type: "list",
+        items: [
+          "L’accord suivant est entouré un peu avant, pour que tu voies venir le changement. Une répétition de l’accord en cours n’est pas entourée.",
+          "Choisis l’avance dans **Options**, sous **Afficher l’accord suivant** : **Désactivée**, **½ temps** ou **1 temps**. Au départ c’est **½ temps**.",
+          "**Surlignage mobile** dans **Options** masque le surlignage sur cet appareil. Au départ il est activé.",
+          "Les deux choix restent sur l’appareil, pas sur ton compte.",
+          "**Gros accords** dans **Options** affiche seulement l’accord de maintenant et le suivant, en très grand.",
+          "Il faut un morceau avec des accords et un BPM, que le leader a lancé avec **Play** (voir [[live-v2-lead-a-song]]).",
+        ],
+      },
+      {
+        type: "devices",
+        rows: [
+          {
+            devices: ["tablet", "web", "duoBook", "duoLaptop"],
+            text: "L’accord de maintenant et le suivant sont aussi affichés en grand à côté du morceau, au-dessus ou en dessous, avec les temps qui restent avant le changement.",
+          },
+        ],
+      },
+    ],
+  },
+  {
+    id: "live-v2-step-songs",
+    title: "Passer à un autre morceau : boutons, balayage, pédales et Annuler",
+    summary: "Quatre façons d’aller au morceau suivant ou précédent dans le Live, et comment le leader annule un balayage.",
+    roles: ["admin", "member"],
+    kind: "task",
+    keywords: ["balayage", "pédale", "tourne-page", "morceau suivant", "morceau précédent", "annuler", "flèches", "page suivante"],
+    related: ["live-v2-screen", "live-v2-follow-the-leader", "live-v2-lead-a-song"],
+    body: [
+      {
+        type: "p",
+        text: "Il y a quatre façons de passer à un autre morceau dans le Live. Les morceaux retirés pour ce soir sont sautés.",
+      },
+      {
+        type: "list",
+        items: [
+          "Touche **Suivant** ou **Précédent** en bas.",
+          "Balaie le morceau sur le côté : vers la gauche pour le morceau suivant, vers la droite pour le précédent.",
+          "Appuie sur une pédale tourne-page ou sur une touche : → et Page suivante vont au morceau suivant, ← et Page précédente au précédent, dans toutes les vues.",
+          "Touche le bandeau et choisis un morceau dans la setlist.",
+        ],
+      },
+      {
+        type: "roles",
+        rows: [
+          {
+            role: "admin",
+            text: "Chaque pas déplace tout le groupe. Après un balayage, **Annuler : revenir à …** s’affiche 3 secondes : touche-le pour ramener le groupe au morceau d’avant. Pendant que le groupe joue un morceau, la pédale passe plutôt d’une section à l’autre (voir [[live-v2-lead-a-song]]).",
+          },
+          { role: "member", text: "Un pas est un coup d’œil à un autre morceau : ton écran revient tout seul au morceau du leader (voir [[live-v2-follow-the-leader]])." },
+        ],
+      },
+      {
+        type: "note",
+        tone: "tip",
+        text: "Un balayage ne compte que s’il est nettement horizontal et ne part pas du bord de l’écran : faire défiler les paroles ne change donc pas de morceau. Dans une grille d’accords qui défile sur le côté, le balayage ne change de morceau qu’une fois la grille arrivée au bout.",
+      },
+    ],
+  },
+  {
+    id: "live-v2-up-next",
+    title: "Ensuite : le morceau suivant et qui le lance",
+    summary: "Vers la fin d’un morceau, une carte affiche la tonalité, le BPM et le départ du morceau suivant, et te dit quand c’est toi qui commences.",
+    roles: ["admin", "member"],
+    kind: "reference",
+    keywords: ["ensuite", "départ", "qui commence", "tu commences", "premier accord", "morceau suivant", "tonalité", "enchaînement"],
+    related: ["live-v2-screen", "live-v2-lead-a-song", "live-v2-step-songs"],
+    body: [
+      {
+        type: "p",
+        text: "Pendant que le groupe joue un morceau, dans sa dernière section ou ses 8 dernières mesures, une carte au-dessus du morceau indique **Ensuite**. Le bandeau nomme déjà le morceau suivant ; la carte ajoute ce qu’il te faut pour le lancer.",
+      },
+      {
+        type: "list",
+        items: [
+          "La tonalité et le BPM du morceau suivant.",
+          "Son départ, quand le morceau en a un : qui commence, comment (décompte, fill de batterie, un accord, note seule, nappe, la piste ou départ libre), sur quel accord, pendant combien de mesures et de temps, et une courte note. Par exemple « Sam commence : fill de batterie · sur Em7 · 1 mesure ».",
+          "Quand le départ te désigne, par ton compte ou par l’instrument que tu joues, la carte est remplie de la couleur de surlignage et indique **Tu commences**.",
+          "La setlist d’un concert peut avoir son propre départ pour un morceau. Il l’emporte sur celui du morceau, détail par détail.",
+          "Sur le dernier temps du décompte, **Premier accord** affiche l’accord du départ, ou sinon le premier accord du morceau.",
+          "Les morceaux retirés pour ce soir sont sautés : la carte parle du prochain morceau que le groupe va jouer.",
+          "Le dernier morceau n’a pas de carte. Quand il est terminé, l’écran indique **Fin de la setlist**.",
+        ],
+      },
+      {
+        type: "devices",
+        rows: [
+          { devices: ["tablet", "web", "duoBook"], text: "En paysage, le départ est aussi sous le morceau suivant dans la colonne de la setlist." },
+          { devices: ["tablet", "duoLaptop"], text: "Sur une tablette en portrait et sur la moitié à plat du Duo, le départ du morceau suivant est sur le deck pendant tout le morceau : une carte pleine **Tu commences** quand c’est ton tour, une ligne sinon." },
+        ],
+      },
+    ],
+  },
+  {
+    id: "live-v2-arrangement",
+    title: "Changer l’ordre dans lequel les sections d’un morceau sont jouées",
+    summary: "En tant qu’admin, règle l’ordre des sections d’un morceau pour ce soir seulement ou pour toujours, depuis Options dans le Live.",
+    roles: ["admin"],
+    kind: "task",
+    keywords: ["arrangement", "ordre des sections", "version courte", "ce soir seulement", "toujours", "répéter le refrain", "sauter un couplet", "comme écrit"],
+    related: ["live-v2-options", "live-v2-lead-a-song", "lyrics-and-chords-format"],
+    body: [
+      {
+        type: "p",
+        text: "L’arrangement d’un morceau est l’ordre dans lequel le groupe joue ses sections : répéter le refrain, enlever un couplet, jouer une version courte ce soir. Le surlignage, les mesures, les lignes et les accords suivent cet ordre sur tous les téléphones.",
+      },
+      {
+        type: "steps",
+        items: [
+          "Dans le Live, va au morceau et touche **Options**.",
+          "Touche **Arrangement**. La ligne montre l’ordre joué en ce moment.",
+          "Sous **Ordre**, monte ou descends une section avec les flèches, ou enlève-la avec ×.",
+          "Sous **Ajouter une section**, touche le nom d’une section pour l’ajouter à la fin de l’ordre. Touche-le encore pour la jouer une fois de plus.",
+          "Sous **Enregistrer pour**, choisis **Ce soir seulement** (la setlist de ce concert) ou **Toujours** (le morceau lui-même).",
+          "Touche **Enregistrer**.",
+        ],
+      },
+      {
+        type: "list",
+        items: [
+          "**Comme écrit** remet l’ordre du morceau tel qu’il est écrit. Touche **Enregistrer** pour le garder ainsi.",
+          "L’ordre de ce soir l’emporte sur celui du morceau, en entier. La feuille dit lequel est utilisé : « Ce soir a son propre ordre. » ou « Le morceau a son propre ordre. »",
+          "La ligne est là pour un morceau avec au moins deux sections.",
+          "Un morceau joué avec une bande garde l’ordre de l’enregistrement : la ligne indique **Comme l’enregistrement** et la feuille n’a rien à changer.",
+          "En répétition, il n’y a pas de **Ce soir seulement** : l’ordre est enregistré sur le morceau.",
+          "L’appareil de la régie ne joue aucun fichier audio pour un morceau qui a son propre ordre.",
+        ],
+      },
+      {
+        type: "roles",
+        rows: [
+          { role: "admin", text: "Règle l’ordre depuis **Options**." },
+          { role: "member", text: "Suit l’ordre à l’écran. Il n’y a pas de ligne **Arrangement** dans **Options**." },
+        ],
+      },
+    ],
+  },
+  {
+    id: "live-v2-tempo-map",
+    title: "Créer la carte de tempo d’une bande",
+    summary: "En tant qu’admin, indique à l’app où une bande change de tempo, à partir d’une piste de clic ou d’un fichier MIDI, pour que chaque écran suive la bande mesure par mesure.",
+    roles: ["admin"],
+    kind: "task",
+    keywords: ["carte de tempo", "changement de tempo", "bande", "séquence", "piste de clic", "clic", "midi", "daw", "mesure 1", "premier temps fort", "ritardando"],
+    related: ["live-v2-lead-a-song", "edit-or-delete-a-song", "song-live-settings", "song-fields"],
+    body: [
+      {
+        type: "p",
+        text: "Une bande dont le tempo change a besoin d’une carte de tempo : la liste des changements de tempo du fichier. Avec elle, le surlignage, les accords, le clic et le décompte suivent la bande mesure par mesure sur tous les téléphones.",
+      },
+      {
+        type: "steps",
+        title: "Ouvrir la carte de tempo",
+        items: [
+          "Dans le Répertoire, touche le morceau, puis **Options** (•••) et **Modifier**.",
+          "Va à l’étape 2, **Détails · optionnel**, et touche **Carte de tempo** sous les outils de tempo. La ligne montre ce qui est enregistré : **Aucun**, **Un seul tempo du début à la fin**, le nombre de changements de tempo, ou **Faite pour une autre bande**.",
+        ],
+      },
+      {
+        type: "note",
+        tone: "tip",
+        text: "La ligne est là pour un morceau enregistré avec un enregistrement importé. Après avoir choisi un nouvel enregistrement, la ligne indique « Enregistrez d’abord le morceau avec sa nouvelle bande. »",
+      },
+      {
+        type: "steps",
+        title: "La créer à partir d’un fichier",
+        items: [
+          "Touche **Depuis une piste de clic** et choisis le clic seul, exporté de ta DAW depuis le même début que la bande. L’app trouve les clics.",
+          "Ou touche **Depuis un fichier MIDI** et choisis un fichier MIDI standard avec la piste de tempo, exporté depuis le même début.",
+          "Regarde l’image de la bande : les traits fins sont les mesures, les traits marqués sont les changements de tempo et le trait blanc est la mesure 1.",
+          "Sous **La mesure 1 commence à**, déplace la mesure 1 plus tôt ou plus tard avec − et + : les petits de 10 ms, les grands de 100 ms.",
+          "Touche **Écouter avec le clic** pour entendre la bande avec un clic sur les temps de la carte. Touche **Arrêter** pour finir.",
+          "Touche **Enregistrer**.",
+        ],
+      },
+      {
+        type: "list",
+        title: "La corriger à la main",
+        items: [
+          "Sous **Changements de tempo**, chaque ligne a la seconde où il commence et son BPM. Tu peux changer l’un et l’autre.",
+          "**Ajouter un changement de tempo** ajoute une ligne ; sans ligne, le bouton est **Ajouter le premier tempo**. × enlève une ligne.",
+          "Chaque changement doit venir après le précédent, entre 20 et 400 BPM.",
+          "**Supprimer la carte de tempo** efface la carte enregistrée.",
+        ],
+      },
+      {
+        type: "list",
+        title: "Bon à savoir",
+        items: [
+          "La carte est faite pour un seul enregistrement. Si tu changes l’enregistrement du morceau, la carte n’est plus utilisée tant que tu ne la refais pas.",
+          "Le décompte utilise le tempo de la mesure 1.",
+          "Un morceau sans carte joue à un seul BPM. Une section avec un tempo dans son nom, par exemple « Bridge = 92 », joue à 92.",
+          "La carte n’est pas utilisée pour un morceau qui a son propre ordre de sections (voir [[live-v2-arrangement]]).",
+        ],
+      },
+      {
+        type: "note",
+        tone: "privacy",
+        text: "La piste de clic et le fichier MIDI que tu choisis sont lus sur ton appareil. Ils ne sont pas envoyés.",
+      },
+    ],
+  },
+];

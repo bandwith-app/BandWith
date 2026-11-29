@@ -137,7 +137,7 @@ const business: AreaText = {
           type: "steps",
           title: "Répondre à une date en option (membres)",
           items: [
-            "Ouvre l’accueil. Sous **Concerts possibles**, la carte **Concert possible – garde la date libre** affiche le jour, l’heure et le lieu. Tu reçois aussi une notification et un push ; les toucher ouvre la même carte.",
+            "Ouvre l’accueil. Dans la liste du haut (À vous), **Concert possible** affiche le jour, l’heure et le lieu : touche **Répondre** pour ouvrir la carte **Concert possible – garde la date libre**. Tu reçois aussi une notification et un push ; les toucher ouvre la même carte.",
             "Touche **Je suis libre** ou **Je ne peux pas**.",
             "Tu peux changer ta réponse tant que le concert n’est pas confirmé. La carte est aussi sur ce jour dans ton calendrier.",
           ],
@@ -636,7 +636,14 @@ const business: AreaText = {
             { role: "deputy", text: "Pas d’accès." },
           ],
         },
-        { type: "devices", rows: [{ devices: ["duoLaptop"], text: "En position ordinateur, les trois totaux sont sur la moitié haute." }] },
+        {
+          type: "devices",
+          rows: [
+            { devices: ["tablet"], text: "En paysage, une colonne à gauche contient la recherche, les onglets **Tout**, **Contrats** et **Fiches techniques** avec leur compteur, les trois totaux et **Créer un document** en bas. Le document que tu touches s’ouvre à côté de la liste et sa ligne est surlignée, avec une coche. En portrait, les onglets sont en haut, les totaux au-dessus de la liste et le document glisse sur la liste depuis la droite." },
+            { devices: ["duoBook", "duoLand"], text: "La liste est la page de gauche, avec la recherche et **Créer un document** à côté. Le document que tu touches s’ouvre sur la page de droite." },
+            { devices: ["duoLaptop"], text: "En position ordinateur, les trois totaux sont sur la moitié haute." },
+          ],
+        },
       ],
     },
     {
@@ -669,7 +676,7 @@ const business: AreaText = {
         {
           type: "devices",
           rows: [
-            { devices: ["tablet"], text: "En paysage, le formulaire occupe tout le volet de droite et **Créer un contrat** se trouve en bas de celui-ci ; la barre d’onglets s’écarte pendant que tu écris." },
+            { devices: ["tablet"], text: "Le formulaire s’ouvre dans le volet de détail, à côté de la liste en paysage, et **Créer un contrat** se trouve en bas de celui-ci." },
             { devices: ["duoLaptop"], text: "En position ordinateur, l’en-tête reste sur la moitié haute, les champs et **Créer un contrat** sur la moitié basse. Le champ où tu écris reste visible, au-dessus du clavier ou juste au-dessus de la charnière." },
           ],
         },
@@ -775,7 +782,6 @@ const business: AreaText = {
           rows: [
             ["**RECETTES** (admins)", "Les cachets de l’année des concerts confirmés et terminés. Touche-le pour ouvrir **Trésorerie**."],
             ["**DEVIS EN COURS** (admins)", "Les événements de devis encore à venir. Touche-le pour ouvrir les devis."],
-            ["**Évol. des recettes** (admins)", "L’évolution des recettes des concerts, à côté de **Concerts ce mois-ci**."],
             ["**CACHETS À VENIR** (membres)", "Tes propres cachets pour les concerts confirmés à venir."],
             ["**TOTAL GAGNÉ** (membres)", "Tes propres cachets pour les concerts déjà joués."],
           ],
@@ -823,7 +829,7 @@ const business: AreaText = {
           type: "steps",
           title: "Payer un musicien ou tous (admins)",
           items: [
-            "Sur l’accueil, trouve **À traiter** > **Paiements ({count})** et touche **Voir les paiements** sur le concert. Tu peux aussi ouvrir le concert et toucher **CACHET & PAIEMENTS**.",
+            "Sur l’accueil, dans **À vous**, touche **Payer** sur **Paiements à faire**. Tu peux aussi ouvrir le concert et toucher **CACHET & PAIEMENTS**.",
             "La feuille **Cachet & paiements** montre le **Cachet du groupe**, **PAIEMENTS À FAIRE · {count}** avec le montant, et chaque musicien avec son cachet et **PAYÉ** ou **EN ATTENTE**.",
             "Touche l’interrupteur rond à côté d’un musicien pour le marquer payé, ou touche-le de nouveau pour annuler.",
             "Ou touche **TOUT MARQUER COMME PAYÉ**. Cela marque les musiciens à qui un paiement est dû : ceux qui ont confirmé, ont un cachet supérieur à zéro et ne sont pas encore payés. Ceux qui n’ont pas confirmé restent tels quels.",
@@ -834,7 +840,7 @@ const business: AreaText = {
           type: "roles",
           rows: [
             { role: "admin", text: "Voit chaque musicien à payer sur chaque concert et le marque payé." },
-            { role: "member", text: "Voit seulement son propre paiement : **Tes cachets ({count})** sur l’accueil avec « On te doit {amount} » et **Voir le cachet**. Sur le concert, **DÉTAILS DU PAIEMENT** montre **Ton cachet attribué** et **PAYÉ** ou **EN ATTENTE**. Les membres ne peuvent changer ni les cachets ni les paiements." },
+            { role: "member", text: "Voit seulement son propre paiement : **On te doit {amount}** dans **À vous** sur l’accueil, avec **Ouvrir**. Sur le concert, **DÉTAILS DU PAIEMENT** montre **Ton cachet attribué** et **PAYÉ** ou **EN ATTENTE**. Les membres ne peuvent changer ni les cachets ni les paiements." },
             { role: "deputy", text: "Comme un membre : seulement son propre cachet pour le concert qu’il assure." },
           ],
         },
@@ -902,7 +908,7 @@ const business: AreaText = {
       keywords: ["statistiques", "stats", "analyse", "chiffres", "recettes par type", "détail mensuel", "rapports"],
       related: ["money-on-home", "payouts-due", "member-stats"],
       body: [
-        { type: "p", text: "Sur l’accueil, fais défiler jusqu’en bas et touche **Voir les stats**. L’écran s’appelle **Analyse des données**, avec le nom du groupe et l’année au-dessus. Il couvre l’année civile en cours." },
+        { type: "p", text: "Sur l’accueil, dans **Raccourcis**, touche **Statistiques**. L’écran s’appelle **Analyse des données**, avec le nom du groupe et l’année au-dessus. Il couvre l’année civile en cours." },
         { type: "shot", id: "analytics", caption: "Analyse des données : totaux, évolution des recettes et détail mensuel." },
         {
           type: "table",
