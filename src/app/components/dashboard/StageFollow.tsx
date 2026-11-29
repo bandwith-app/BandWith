@@ -540,7 +540,7 @@ const FollowButton: React.FC<{ onPress: () => void; children: React.ReactNode; t
 );
 
 /** Start · Hold / Let go · Go on · Stop: the leader's, one row. */
-export const FollowLeaderButtons: React.FC<{ follow: FollowTempo; accent: string; big?: boolean; className?: string }> = ({ follow, accent, big, className }) => {
+export const FollowLeaderButtons: React.FC<{ follow: FollowTempo; accent: string; big?: boolean; className?: string; noStart?: boolean }> = ({ follow, accent, big, className, noStart }) => {
   const t = useT();
   const frame = useFrame(follow);
   if (!follow.leader || !follow.shown) return null;
@@ -549,9 +549,12 @@ export const FollowLeaderButtons: React.FC<{ follow: FollowTempo; accent: string
   return (
     <span className={cn('flex items-center gap-2 shrink-0', className)}>
       {!running ? (
-        <FollowButton onPress={follow.start} tone="accent" accent={accent} big={big}>
-          {t('Start', { context: 'follow' })}
-        </FollowButton>
+        // Live v2: Play (count-in, then the song) is the one start: no second Start here.
+        noStart ? null : (
+          <FollowButton onPress={follow.start} tone="accent" accent={accent} big={big}>
+            {t('Start', { context: 'follow' })}
+          </FollowButton>
+        )
       ) : frame?.status.kind === 'waiting' ? (
         <FollowButton onPress={follow.goOn} tone="accent" accent={accent} big={big}>
           {t('Go on')}
@@ -590,11 +593,18 @@ const TapTempoButton: React.FC<{ follow: FollowTempo; accent: string; big?: bool
 };
 
 /** "Next: Bridge in 4 bars": the one line above the song, and the leader's buttons beside it. */
-export const FollowStrip: React.FC<{ follow: FollowTempo; accent: string; className?: string }> = ({ follow, accent, className }) => {
+export const FollowStrip: React.FC<{ follow: FollowTempo; accent: string; className?: string; noStart?: boolean }> = ({ follow, accent, className, noStart }) => {
   const t = useT();
   const frame = useFrame(follow);
   if (!follow.shown) return null;
-  const text = follow.active && frame ? statusText(frame.status, t) : follow.leader ? t('The band follows when you start') : t('Starts when the leader starts the song');
+  const text =
+    follow.active && frame
+      ? statusText(frame.status, t)
+      : follow.leader
+        ? noStart
+          ? t('Press Play: the band is counted in, then the song starts')
+          : t('The band follows when you start')
+        : t('Starts when the leader starts the song');
   // How to re-align, said while bar 1 is coming (then the song needs the room).
   const hint = follow.leader && follow.active && frame?.status.kind === 'starting';
   return (
@@ -603,7 +613,7 @@ export const FollowStrip: React.FC<{ follow: FollowTempo; accent: string; classN
         <p role="status" aria-live="polite" className="bw-label-md normal-case min-w-0 flex-1" style={follow.active && frame ? { color: accent } : undefined}>
           {text}
         </p>
-        <FollowLeaderButtons follow={follow} accent={accent} />
+        <FollowLeaderButtons follow={follow} accent={accent} noStart={noStart} />
       </div>
       {hint && (
         <p className="bw-label-xs normal-case text-white/60">

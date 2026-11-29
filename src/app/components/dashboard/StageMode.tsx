@@ -322,11 +322,11 @@ export const StageMode: React.FC<StageModeProps> = ({
   // Count-in (plan §6): the leader's button by the click, the countdown on every phone.
   const [countStyle, setCountStyle, countStyleFailed] = useBandCountInStyle(bandId);
   const regiaPlaying = (!!regia?.on && regia.status === 'playing') || !!regia?.nowPlaying?.state.playing;
-  const countUi = useCountInUi({ countIn: live?.countIn, click, playhead: live?.playhead, song: currentSong, isLeader: !!live?.isLeader, regiaPlaying, style: countStyle });
+  const countUi = useCountInUi({ countIn: live?.countIn, click, playhead: live?.playhead, song: currentSong, isLeader: !!live?.isLeader, regiaPlaying, style: countStyle, v2: !!live?.v2 });
   const [countSheet, setCountSheet] = useState(false);
   const countStopping = countUi.counting && countUi.mine;
   const countButton =
-    countUi.available || countStopping ? <CountInButton counting={countStopping} onPress={countStopping ? countUi.stop : countUi.start} /> : null;
+    countUi.available || countStopping ? <CountInButton counting={countStopping} onPress={countStopping ? countUi.stop : countUi.start} play={!!live?.v2} /> : null;
   const countForce =
     countUi.forceable && !countUi.available
       ? { reason: currentSong?.backingTrack ? t('This song is played with a backing track: the track starts the band.') : t('The stage manager is playing this song.'), start: countUi.start }
@@ -758,6 +758,9 @@ export const StageMode: React.FC<StageModeProps> = ({
               onGo={!live.isLeader ? () => live.setFollowing(true) : undefined}
               accent={accentColor}
               className="pb-1"
+              clockOffset={
+                live.v2 && regia.nowPlaying.state.clock && regia.nowPlaying.state.clock === live.playhead?.state?.from ? live.playhead.offset : null
+              }
             />
           )}
           {/* The tabs never shrink under the pills: when both don't fit (a member's
@@ -906,7 +909,7 @@ export const StageMode: React.FC<StageModeProps> = ({
                 {lyricsHasChords && <TransposeControl tone="stage" semitones={semitones} onChange={setSemitones} songKey={lyricsKey} className="ml-auto" />}
               </div>
               {/* Sticky: where the whole column scrolls (a phone on its side), following the line keeps it in view. */}
-              <FollowStrip follow={follow} accent={accentColor} className="pb-2 sticky top-0 z-[1] bg-black" />
+              <FollowStrip follow={follow} accent={accentColor} className="pb-2 sticky top-0 z-[1] bg-black" noStart={!!live?.v2 && countUi.forceable} />
               <PersonalLayerScope
                 song={mine}
                 stage

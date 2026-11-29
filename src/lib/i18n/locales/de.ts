@@ -5007,6 +5007,9 @@ const dict: Dictionary = {
   "Tap 1 more": "Noch 1 Tippen",
   "Tap {n} more": "Noch {n}-mal tippen",
   "Long-press a bar, line or section: Sync here moves everyone there, on the beat.": "Takt, Zeile oder Teil lange drücken: Hier synchronisieren bringt alle dorthin, im Takt.",
+  "Play|live": "Play",
+  "Play: count in the band, then the song starts": "Play: Einzählen für die Band, dann startet der Song",
+  "Press Play: the band is counted in, then the song starts": "Drück Play: Die Band wird eingezählt, dann startet der Song",
 };
 
 export default dict;

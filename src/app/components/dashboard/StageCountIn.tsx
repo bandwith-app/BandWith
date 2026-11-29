@@ -1,6 +1,7 @@
 import React from 'react';
 import { createPortal } from 'react-dom';
-import { Timer, X } from '@/app/components/icons';
+import { Play, Timer, X } from '@/app/components/icons';
+import { planPlay } from '@/lib/playSequence';
 import { cn } from '@/app/components/ui/utils';
 import { useT } from '@/lib/i18n';
 import { haptic } from '@/lib/haptics';
@@ -47,6 +48,10 @@ export interface CountInSong {
   countInBars?: number | null;
   pickupBeats?: number | null;
   backingTrack?: boolean | null;
+  /** songs.audio_url (live v2: the track / Regia file plays from bar 1 after the count-in). */
+  audio?: string | null;
+  /** Live v2: where bar 1 is in the audio file (ms). */
+  firstDownbeatMs?: number | null;
 }
 
 // The band's direction, read once per band while Stage is open (two screens share it).
@@ -118,8 +123,14 @@ export function useCountInUi(opts: {
   isLeader: boolean;
   regiaPlaying?: boolean;
   style: CountInStyle;
+  /**
+   * Live v2 (plan L4): one Play. Always counted in, also with a backing track
+   * or the Regia's audio; the playhead starts on bar 1 and the Regia's file
+   * follows it (useRegiaCue).
+   */
+  v2?: boolean;
 }) {
-  const { countIn, click, playhead, song, isLeader, regiaPlaying, style } = opts;
+  const { countIn, click, playhead, song, isLeader, regiaPlaying, style, v2 = false } = opts;
   // The kill switch (app_flags count_in, docs/flags.md): off, no Count in and nothing counting.
   const flagOn = useFlag('count_in');
   const state = (flagOn && countIn?.state) || null;
@@ -134,12 +145,34 @@ export function useCountInUi(opts: {
   }, [endsAt]);
   const counting = !!state?.on && !!song && (state.songId == null || state.songId === song.id) && wallNow() < endsAt;
   const forceable = flagOn && !!countIn && isLeader && !!song?.bpm;
-  const available = forceable && !song?.backingTrack && !regiaPlaying;
+  const available = forceable && (v2 || (!song?.backingTrack && !regiaPlaying));
   const start = () => {
     if (!flagOn || !countIn || !song?.bpm || !isLeader) return;
     unlockAudio();
     haptic.medium();
     const meter = songMeter(song);
+    if (v2) {
+      const plan = planPlay({
+        from: playhead?.clientId ?? 'me',
+        song: {
+          id: song.id ?? null,
+          bpm: song.bpm,
+          meter,
+          countInBars: song.countInBars,
+          pickupBeats: song.pickupBeats,
+          audio: !!song.audio || !!song.backingTrack,
+          firstDownbeatMs: song.firstDownbeatMs,
+        },
+        style,
+        now: wallNow(),
+        prev: { countIn: state, playhead: playhead?.state },
+      });
+      countIn.set(plan.countIn);
+      playhead?.set(plan.playhead);
+      const clickRunning = !!click?.state?.on && click.mine && (click.state.songId == null || click.state.songId === song.id);
+      if (clickRunning) click!.setOn(true, { ...clickForSong(song.bpm, meter), startAt: plan.countIn.startAt });
+      return;
+    }
     const next = startCountIn({
       from: playhead?.clientId ?? 'me',
       songId: song.id ?? null,
@@ -389,18 +422,19 @@ const CountInOverlay: React.FC<{
   );
 };
 
-/** The leader's Count in, next to the click: starts it for the band, or stops it. */
-export const CountInButton: React.FC<{ counting: boolean; onPress: () => void; className?: string }> = ({ counting, onPress, className }) => {
+/** The leader's Count in, next to the click: starts it for the band, or stops it. Live v2: "Play" (count-in, then the song). */
+export const CountInButton: React.FC<{ counting: boolean; onPress: () => void; className?: string; play?: boolean }> = ({ counting, onPress, className, play }) => {
   const t = useT();
+  const Icon = play && !counting ? Play : Timer;
   return (
     <button
       type="button"
       onClick={onPress}
-      aria-label={counting ? t('Stop the count-in') : t('Count in the band')}
+      aria-label={counting ? t('Stop the count-in') : play ? t('Play: count in the band, then the song starts') : t('Count in the band')}
       className={cn('min-h-14 min-w-16 px-3 rounded-[20px] flex flex-col items-center justify-center leading-none bg-white/10 text-white', className)}
     >
-      <Timer className="w-5 h-5" aria-hidden />
-      <span className="bw-label-xs mt-1">{counting ? t('Stop') : t('Count in')}</span>
+      <Icon className="w-5 h-5" aria-hidden />
+      <span className="bw-label-xs mt-1">{counting ? t('Stop') : play ? t('Play', { context: 'live' }) : t('Count in')}</span>
     </button>
   );
 };

@@ -34,6 +34,14 @@ export interface RegiaState {
   /** Position in the song when the message was sent (ms). */
   positionMs: number;
   durationMs: number | null;
+  /**
+   * Live v2 (plan L4): the file follows the shared playhead. When position 0
+   * of the file plays, in the clock of `clock` (the playhead sender's id):
+   * members work out the position from the shared clock, not from when the
+   * message arrived. Absent: older apps, or a song not started from Play.
+   */
+  zeroAt?: number | null;
+  clock?: string | null;
 }
 
 const MAX_NAME = 60;
@@ -62,6 +70,7 @@ export const parseRegiaState = (payload: unknown): RegiaState | null => {
     playing: p.playing,
     positionMs: p.positionMs,
     durationMs: (p.durationMs as number | null | undefined) ?? null,
+    ...(finite(p.zeroAt, 0, Number.MAX_SAFE_INTEGER) && typeof p.clock === 'string' && p.clock ? { zeroAt: p.zeroAt, clock: p.clock } : {}),
   };
 };
 
@@ -73,6 +82,21 @@ export const parseRegiaState = (payload: unknown): RegiaState | null => {
 export function playPosition(state: Pick<RegiaState, 'playing' | 'positionMs' | 'durationMs'>, receivedAt: number, now: number): number {
   const run = state.playing ? Math.max(0, now - receivedAt) : 0;
   const pos = state.positionMs + run;
+  return state.durationMs != null ? Math.min(state.durationMs, pos) : pos;
+}
+
+/**
+ * Live v2: the position on the shared clock when the state has one and this
+ * phone knows that clock (`offset`: that clock minus mine); else as above.
+ */
+export function regiaPosition(
+  state: Pick<RegiaState, 'playing' | 'positionMs' | 'durationMs' | 'zeroAt'>,
+  receivedAt: number,
+  now: number,
+  offset: number | null | undefined,
+): number {
+  if (!state.playing || state.zeroAt == null || offset == null) return playPosition(state, receivedAt, now);
+  const pos = Math.max(0, now + offset - state.zeroAt);
   return state.durationMs != null ? Math.min(state.durationMs, pos) : pos;
 }
 

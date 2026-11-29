@@ -4,6 +4,7 @@ import {
   insertAfter,
   parseRegiaState,
   playPosition,
+  regiaPosition,
   regiaReadiness,
   rowsWithInserted,
   takesOver,
@@ -97,5 +98,25 @@ describe('stage regia', () => {
     const songs = [{ audio: 'sb://song-files/b/audio/1.mp3' }, { audio: undefined }, { audio: 'https://x/2.mp3' }, { audio: '' }];
     expect(regiaReadiness(songs, new Set(['sb://song-files/b/audio/1.mp3']))).toEqual({ withAudio: 2, ready: 1, missing: 1, noAudio: 2 });
     expect(regiaReadiness([], new Set())).toEqual({ withAudio: 0, ready: 0, missing: 0, noAudio: 0 });
+  });
+});
+
+describe('live v2: the Regia on the shared clock (plan L4)', () => {
+  const base = { seq: 5, from: 'regia', on: true, name: 'Ana', songId: 'r1', title: 'Canal Street', playing: true, positionMs: 1_000, durationMs: 200_000 };
+
+  it('zeroAt and its clock travel together; one without the other is dropped (older apps send neither)', () => {
+    expect(parseRegiaState({ ...base, zeroAt: 50_000, clock: 'leader' })).toMatchObject({ zeroAt: 50_000, clock: 'leader' });
+    expect(parseRegiaState({ ...base, zeroAt: 50_000 })).not.toHaveProperty('zeroAt');
+    expect(parseRegiaState({ ...base, clock: 'leader' })).not.toHaveProperty('clock');
+    expect(parseRegiaState(base)).not.toHaveProperty('zeroAt');
+  });
+
+  it('the position from the shared clock when this phone knows it, else from when the message came', () => {
+    const s = { ...base, zeroAt: 50_000 };
+    // The leader's clock is 200 ms ahead of mine.
+    expect(regiaPosition(s, 0, 60_000, 200)).toBe(10_200);
+    expect(regiaPosition(s, 59_000, 60_000, null)).toBe(2_000);
+    expect(regiaPosition({ ...s, playing: false }, 0, 60_000, 200)).toBe(1_000);
+    expect(regiaPosition(s, 0, 10_000_000, 0)).toBe(200_000);
   });
 });
