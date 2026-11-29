@@ -97,6 +97,28 @@ describe('songFromRow', () => {
     expect(s.vocalParts).toBeUndefined();
     expect(s.setlistVocalParts).toBeUndefined();
   });
+
+  it('live v2 (201): first downbeat, start cues and both notes; bad shapes dropped', () => {
+    const s = songFromRow(
+      row(
+        { start_cue: { how: 'chord', first: 'Am' }, notes: '  Slower than the record  ' },
+        { first_downbeat_ms: 2350, start_cue: { who: { instrument: 'Drums' }, how: 'drum_fill', bars: 1 }, notes: 'Key change at the last chorus' },
+      ),
+      'Unknown Song',
+    );
+    expect(s.firstDownbeatMs).toBe(2350);
+    expect(s.startCue).toEqual({ who: { instrument: 'Drums' }, how: 'drum_fill', bars: 1 });
+    expect(s.setlistStartCue).toEqual({ how: 'chord', first: 'Am' });
+    expect(s.songNotes).toBe('Key change at the last chorus');
+    expect(s.setlistNotes).toBe('Slower than the record');
+    const bad = songFromRow(row({ start_cue: [], notes: '   ' }, { first_downbeat_ms: -5, start_cue: 'x', notes: 7 }), 'Unknown Song');
+    expect(bad.firstDownbeatMs).toBeUndefined();
+    expect(bad.startCue).toBeUndefined();
+    expect(bad.setlistStartCue).toBeUndefined();
+    expect(bad.songNotes).toBeUndefined();
+    expect(bad.setlistNotes).toBeUndefined();
+    expect(songFromRow(row({}, { first_downbeat_ms: 0 }), 'Unknown Song').firstDownbeatMs).toBeUndefined();
+  });
 });
 
 describe('packEventFrom', () => {
@@ -162,6 +184,15 @@ describe('packVersion', () => {
     expect(packVersion([songs[1], songs[0]], personal)).not.toBe(v);
     expect(packVersion([songs[0], { ...songs[1], updatedAt: '2026-11-21T09:00:00Z' }], personal)).not.toBe(v);
     expect(packVersion(songs, { s1: { notes: [{ id: 'n1', updated_at: '2026-11-21T09:00:00Z' }], files: [] } })).not.toBe(v);
+  });
+
+  it('changes with this gig’s note or start cue (setlist row, no updated_at), and not without them', () => {
+    const v = packVersion(songs, personal);
+    expect(packVersion(songs.map((x) => ({ ...x, setlistNotes: undefined, setlistStartCue: undefined })), personal)).toBe(v);
+    const noted = packVersion([{ ...songs[0], setlistNotes: 'Slower' }, songs[1]], personal);
+    expect(noted).not.toBe(v);
+    expect(packVersion([{ ...songs[0], setlistNotes: 'Faster' }, songs[1]], personal)).not.toBe(noted);
+    expect(packVersion([{ ...songs[0], setlistStartCue: { how: 'pad' } }, songs[1]], personal)).not.toBe(v);
   });
 });
 

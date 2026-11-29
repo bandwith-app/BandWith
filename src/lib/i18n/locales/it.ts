@@ -5023,6 +5023,10 @@ const dict: Dictionary = {
   "Tap 1 more": "Ancora 1 tocco",
   "Tap {n} more": "Ancora {n} tocchi",
   "Long-press a bar, line or section: Sync here moves everyone there, on the beat.": "Tieni premuta una battuta, una riga o una sezione: Sincronizza qui porta lì tutti, a tempo.",
+  // Part U · U1.5 hub shell
+  "Everyone": "Tutti",
+  "Name, instrument…": "Nome, strumento…",
+  "Pick someone to see their gigs and pay.": "Scegli una persona per vedere le sue date e i compensi.",
   "Play|live": "Play",
   "Play: count in the band, then the song starts": "Play: conta la band, poi parte il brano",
   "Press Play: the band is counted in, then the song starts": "Premi Play: la band viene contata, poi parte il brano",
@@ -5031,6 +5035,22 @@ const dict: Dictionary = {
   "Deleted “{name}”": "Eliminato “{name}”",
   "+{count} more": "+{count} altri",
   "Couldn’t delete “{name}”. It’s back.": "Impossibile eliminare “{name}”. È tornato al suo posto.",
+  "count-in": "conteggio",
+  "drum fill": "fill di batteria",
+  "single note": "nota singola",
+  "pad": "pad",
+  "free start": "partenza libera",
+  "{n} bars": "{n} battute",
+  "1 beat": "1 movimento",
+  "{n} beats": "{n} movimenti",
+  "on {chord}": "su {chord}",
+  "You start": "Parti tu",
+  "{who} starts": "Parte {who}",
+  "Struck": "Tolto",
+  "Open the setlist": "Apri la scaletta",
+  "Up next": "Dopo",
+  "a chord": "un accordo",
+  "the track": "la traccia",
 };
 
 export default dict;

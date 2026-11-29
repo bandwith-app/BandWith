@@ -1,0 +1,127 @@
+import React from 'react';
+import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
+import { render, screen, cleanup, fireEvent, within } from '@testing-library/react';
+
+vi.mock('@/lib/haptics', () => ({
+  haptic: { tap: vi.fn(), medium: vi.fn(), confirm: vi.fn(), delete: vi.fn(), selection: vi.fn() },
+}));
+
+import { StageMode, type StageLiveControls, type StageSong } from '../StageMode';
+import { STAGE_FULL_ATTR } from '@/lib/stageChrome';
+import { nowMs } from '@/lib/stageClick';
+import { startPlayhead, type PlayheadState } from '@/lib/playhead';
+import { FOLLOW_TEMPO_KEY } from '../StageFollow';
+
+globalThis.ResizeObserver = class {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+} as unknown as typeof ResizeObserver;
+
+afterEach(cleanup);
+beforeEach(() => {
+  localStorage.clear();
+  document.documentElement.removeAttribute(STAGE_FULL_ATTR);
+  localStorage.setItem('bw-song-view', 'chords');
+  localStorage.setItem(FOLLOW_TEMPO_KEY, '1');
+});
+
+// Live v2, plan L5. 4/4 at 120: a bar is 2 s. Verse 8 bars + Chorus 4 = 12 bars.
+const bars = (n: number, c: string) => Array.from({ length: n }, () => ({ chords: [c] }));
+const chart = {
+  v: 1 as const,
+  source: 'ireal' as const,
+  title: 'Canal Street',
+  time: '4/4',
+  sections: [
+    { label: 'Verse', bars: bars(8, 'C') },
+    { label: 'Chorus', bars: bars(4, 'F') },
+  ],
+};
+const songs: StageSong[] = [
+  { id: 'r1', songId: 's1', title: 'Canal Street', key: 'C', bpm: 120, chart },
+  { id: 'r2', songId: 's2', title: 'Superstition', bpm: 100, lyrics: 'Very superstitious' },
+  {
+    id: 'r3',
+    songId: 's3',
+    title: 'Valerie',
+    key: 'Eb',
+    bpm: 112,
+    lyrics: 'Well sometimes I go out',
+    startCue: { who: { instrument: 'Drums' }, how: 'drum_fill', bars: 1 },
+    setlistStartCue: { first: 'Eb' },
+  },
+];
+
+const playing = (ms: number): PlayheadState => startPlayhead({ from: 'leader-phone', songId: 'r1', bpm: 120, startAt: nowMs() - ms });
+
+const live = (state: PlayheadState | null, v2: boolean, skipped = new Set<string>()): StageLiveControls => ({
+  v2,
+  index: 0,
+  select: vi.fn(),
+  go: vi.fn(),
+  following: true,
+  setFollowing: vi.fn(),
+  leaderSeen: true,
+  connected: true,
+  isLeader: false,
+  canReorder: false,
+  move: vi.fn(),
+  saveState: 'idle',
+  skipped,
+  click: { state: null, mine: false, offset: 0, setOn: vi.fn() },
+  playhead: { state, mine: false, offset: 0, set: vi.fn(), clientId: 'member-phone' },
+});
+
+const crew = [
+  { userId: 'u-me', name: 'Sam', instrument: 'Drums' },
+  { userId: 'u-2', name: 'Alex', instrument: 'Bass' },
+];
+
+const stage = (l: StageLiveControls, me = 'u-me') => {
+  render(<StageMode title="Friday at the Bowery" dateLabel="Fri 27 Nov" steps={[]} songs={songs} live={l} crew={crew} currentUserId={me} onClose={vi.fn()} />);
+  fireEvent.click(within(screen.getByRole('tablist', { name: 'Setlist' })).getAllByRole('tab')[1]);
+};
+
+describe('Stage mode, live v2: setlist awareness (plan L5)', () => {
+  it('the thin line: where we are and what comes next; struck songs are skipped', () => {
+    stage(live(null, true));
+    expect(document.querySelector('[data-now-next]')?.textContent).toBe('1/3 Canal Street·Next: Superstition');
+    cleanup();
+    stage(live(null, true, new Set(['r2'])));
+    expect(document.querySelector('[data-now-next]')?.textContent).toBe('1/2 Canal Street·Next: Valerie');
+  });
+
+  it('a tap on the line opens the setlist (following goes on)', () => {
+    const l = live(null, true);
+    stage(l);
+    fireEvent.click(document.querySelector('[data-now-next]')!);
+    expect(screen.getByRole('tablist', { name: 'Setlist' }).querySelector('[aria-selected="true"]')?.textContent).toMatch(/Setlist/);
+    expect(l.setFollowing).not.toHaveBeenCalled();
+  });
+
+  it('Up next shows only in the last 8 bars, with key, BPM and the start cue (mine highlighted)', () => {
+    const skipped = new Set(['r2']);
+    stage(live(playing(1_000), true, skipped));
+    expect(document.querySelector('[data-up-next]')).toBeNull();
+    cleanup();
+    // Bar 5 of 12: 8 bars to go.
+    stage(live(playing(8_100), true, skipped));
+    const card = document.querySelector('[data-up-next]') as HTMLElement;
+    expect(card).not.toBeNull();
+    expect(card.textContent).toContain('Valerie');
+    expect(card.textContent).toContain('112 BPM');
+    expect(card.textContent).toContain('You start: drum fill · on Eb · 1 bar');
+    expect(card.querySelector('[data-cue-mine]')).not.toBeNull();
+    cleanup();
+    // Not me: named by instrument.
+    stage(live(playing(8_100), true, skipped), 'u-2');
+    expect(document.querySelector('[data-up-next]')?.textContent).toContain('Drums starts: drum fill · on Eb · 1 bar');
+  });
+
+  it('off (live_v2 false): no line, no card', () => {
+    stage(live(playing(8_100), false));
+    expect(document.querySelector('[data-now-next]')).toBeNull();
+    expect(document.querySelector('[data-up-next]')).toBeNull();
+  });
+});

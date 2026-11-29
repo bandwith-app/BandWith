@@ -5023,6 +5023,10 @@ const dict: Dictionary = {
   "Tap 1 more": "1 toque más",
   "Tap {n} more": "{n} toques más",
   "Long-press a bar, line or section: Sync here moves everyone there, on the beat.": "Mantén pulsado un compás, una línea o una sección: Sincronizar aquí lleva a todos allí, a tiempo.",
+  // Part U · U1.5 hub shell
+  "Everyone": "Todos",
+  "Name, instrument…": "Nombre, instrumento…",
+  "Pick someone to see their gigs and pay.": "Elige a alguien para ver sus bolos y su pago.",
   "Play|live": "Play",
   "Play: count in the band, then the song starts": "Play: cuenta a la banda y luego empieza la canción",
   "Press Play: the band is counted in, then the song starts": "Pulsa Play: se cuenta a la banda y luego empieza la canción",
@@ -5031,6 +5035,22 @@ const dict: Dictionary = {
   "Deleted “{name}”": "Eliminado «{name}»",
   "+{count} more": "+{count} más",
   "Couldn’t delete “{name}”. It’s back.": "No se pudo eliminar «{name}». Ha vuelto a su sitio.",
+  "count-in": "cuenta",
+  "drum fill": "redoble de batería",
+  "single note": "nota sola",
+  "pad": "pad",
+  "free start": "entrada libre",
+  "{n} bars": "{n} compases",
+  "1 beat": "1 tiempo",
+  "{n} beats": "{n} tiempos",
+  "on {chord}": "en {chord}",
+  "You start": "Empiezas tú",
+  "{who} starts": "Empieza {who}",
+  "Struck": "Quitada",
+  "Open the setlist": "Abrir el setlist",
+  "Up next": "A continuación",
+  "a chord": "un acorde",
+  "the track": "la pista",
 };
 
 export default dict;

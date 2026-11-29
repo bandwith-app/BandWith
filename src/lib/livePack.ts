@@ -45,6 +45,16 @@ export type LiveSongExtras = {
   setlistVocalParts?: Record<string, unknown>;
   /** songs.updated_at: part of the pack's version. */
   updatedAt?: string;
+  /** Live v2 (201): songs.first_downbeat_ms, where bar 1 is in the audio file. */
+  firstDownbeatMs?: number | null;
+  /** Live v2 (201): songs.start_cue, raw (setlistAware.resolveStartCue reads it). */
+  startCue?: Record<string, unknown>;
+  /** Live v2 (201): setlist_songs.start_cue, this gig's override. */
+  setlistStartCue?: Record<string, unknown>;
+  /** songs.notes: the band's note on the song (shown in the setlist peek). */
+  songNotes?: string;
+  /** setlist_songs.notes: this gig's note on the song. */
+  setlistNotes?: string;
 };
 
 /** A setlist song as live mode shows it (StageSong + the live fields). */
@@ -65,7 +75,7 @@ export type LiveSong = LiveSongExtras & {
 /** The song columns live mode reads today. */
 export const BASE_SONG_COLUMNS = 'title, artist, duration_seconds, key, bpm, lyrics, chord_chart, audio_url, updated_at';
 /** And the ones the other parts add (asked for, and dropped while a database doesn't have them yet). */
-export const EXTRA_SONG_COLUMNS = 'time_signature, count_in_bars, pickup_beats, backing_track, line_timing, vocal_parts';
+export const EXTRA_SONG_COLUMNS = 'time_signature, count_in_bars, pickup_beats, backing_track, line_timing, vocal_parts, notes, first_downbeat_ms, start_cue';
 
 const str = (v: unknown): string | undefined => (typeof v === 'string' && v ? v : undefined);
 const posNum = (v: unknown): number | undefined => (typeof v === 'number' && Number.isFinite(v) && v > 0 ? v : undefined);
@@ -106,6 +116,16 @@ export function songFromRow(row: any, unknownTitle: string): LiveSong {
   if (parts) out.vocalParts = parts;
   const override = obj(row?.vocal_parts);
   if (override) out.setlistVocalParts = override;
+  const downbeat = count(song.first_downbeat_ms, 600_000);
+  if (downbeat) out.firstDownbeatMs = downbeat;
+  const cue = obj(song.start_cue);
+  if (cue) out.startCue = cue;
+  const gigCue = obj(row?.start_cue);
+  if (gigCue) out.setlistStartCue = gigCue;
+  const notes = str(typeof song.notes === 'string' ? song.notes.trim() : undefined);
+  if (notes) out.songNotes = notes;
+  const gigNotes = str(typeof row?.notes === 'string' ? row.notes.trim() : undefined);
+  if (gigNotes) out.setlistNotes = gigNotes;
   return out;
 }
 
@@ -261,10 +281,14 @@ const fnv = (s: string): string => {
  * so devices can report it (live_pack_status) and admins see who is behind.
  */
 export function packVersion(
-  songs: Array<Pick<LiveSong, 'id' | 'songId' | 'setNumber' | 'updatedAt'>>,
+  songs: Array<Pick<LiveSong, 'id' | 'songId' | 'setNumber' | 'updatedAt' | 'setlistNotes' | 'setlistStartCue'>>,
   personal: Record<string, { notes: Array<{ id: string; updated_at?: string }>; files: Array<{ id: string; created_at?: string }> }>,
 ): string {
-  const order = songs.map((s) => `${s.id ?? ''}:${s.songId ?? ''}:${s.setNumber ?? ''}:${s.updatedAt ?? ''}`).join('|');
+  // This gig's note and start cue live on the setlist row (no updated_at of
+  // their own): hashed in when set, so a pack without them keeps its version.
+  const gig = (s: Pick<LiveSong, 'setlistNotes' | 'setlistStartCue'>) =>
+    s.setlistNotes || s.setlistStartCue ? `:${fnv(`${s.setlistNotes ?? ''}|${s.setlistStartCue ? JSON.stringify(s.setlistStartCue) : ''}`)}` : '';
+  const order = songs.map((s) => `${s.id ?? ''}:${s.songId ?? ''}:${s.setNumber ?? ''}:${s.updatedAt ?? ''}${gig(s)}`).join('|');
   const mine = Object.keys(personal)
     .sort()
     .map((id) => {

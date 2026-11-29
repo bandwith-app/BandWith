@@ -120,6 +120,14 @@ export function isTabletWindow(vw: number, vh: number): boolean {
   return vw >= WIDE_MIN_W && Math.min(vw, vh) >= WIDE_MIN_SHORT;
 }
 
+/** Width of the docked nav rail on a tablet in landscape (Part U · U1.5, design a/17). */
+export const NAV_RAIL_W = 84;
+
+/** Where the tablet nav is docked: a rail down the left edge in landscape, a tab bar across the bottom in portrait. */
+export function tabletNavDock(vw: number, vh: number): 'left' | 'bottom' {
+  return vw > vh ? 'left' : 'bottom';
+}
+
 /** Width of the list column on a tablet in two-pane: 36% of the window, 320–420 px. */
 export function tabletListWidth(vw: number): number {
   return Math.max(320, Math.min(420, Math.round(vw * 0.36)));
@@ -176,6 +184,9 @@ export function installDuoLayout(): void {
     const sideColumn = !!s && s.edge !== 'top' && s.edge !== 'bottom';
     const wide = !sideColumn && rail === 0 && isTabletWindow(vw, vh);
     root.toggleAttribute('data-bw-wide', wide);
+    const navDock = wide ? tabletNavDock(vw, vh) : null;
+    if (navDock) root.setAttribute('data-bw-nav-dock', navDock);
+    else root.removeAttribute('data-bw-nav-dock');
     root.toggleAttribute('data-bw-rail', rail > 0);
     if (rail > 0 && railEdge) root.setAttribute('data-bw-rail-edge', railEdge);
     else root.removeAttribute('data-bw-rail-edge');
@@ -217,7 +228,11 @@ export function installDuoLayout(): void {
       const leading = fold
         ? Math.round(fold.x)
         : wide
-          ? tabletListWidth(vw)
+          ? // Landscape: the docked nav rail takes the window's left edge; the
+            // list column is measured on what is left after it.
+            navDock === 'left'
+            ? NAV_RAIL_W + tabletListWidth(vw - NAV_RAIL_W)
+            : tabletListWidth(vw)
           : railLeft + Math.floor((vw - rail) / 2);
       const trailingX = fold ? Math.round(fold.x + fold.w) : leading + 1;
       root.style.setProperty('--bw-pane-leading-w', `${leading}px`);
@@ -271,8 +286,15 @@ export function installDuoLayout(): void {
 }
 
 /** Layout flags from <html>: Duo rail, two panes, tablet-sized window. */
-export function useRailLayout(): { rail: boolean; twoPane: boolean; wide: boolean; railEdge: 'left' | 'right' } {
+export function useRailLayout(): {
+  rail: boolean;
+  twoPane: boolean;
+  wide: boolean;
+  railEdge: 'left' | 'right';
+  navDock: 'left' | 'bottom' | null;
+} {
   const read = () => ({
+    navDock: (document.documentElement.getAttribute('data-bw-nav-dock') as 'left' | 'bottom' | null) ?? null,
     rail: document.documentElement.hasAttribute('data-bw-rail'),
     twoPane: document.documentElement.hasAttribute('data-bw-two-pane'),
     wide: document.documentElement.hasAttribute('data-bw-wide'),
@@ -288,7 +310,8 @@ export function useRailLayout(): { rail: boolean; twoPane: boolean; wide: boolea
         return prev.rail === next.rail &&
           prev.twoPane === next.twoPane &&
           prev.wide === next.wide &&
-          prev.railEdge === next.railEdge
+          prev.railEdge === next.railEdge &&
+          prev.navDock === next.navDock
           ? prev
           : next;
       });
