@@ -39,7 +39,7 @@ export const IntentSelector: React.FC<IntentSelectorProps> = ({
     {
       id: 'solo',
       title: t('Solo schedule'),
-      description: t('Manage personal gigs, sync private rehearsals and track your earnings.'),
+      description: t('Manage personal gigs, keep your own calendar and track your earnings.'),
       badge: t('Free'),
       dots: 1,
     },

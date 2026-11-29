@@ -41,8 +41,8 @@ const EDITORS: Editor[] = [
     title: 'Venue & location',
     change: async (app, sheet) => {
       const field = sheet.getByLabel(app.t('Address'));
-      await field.fill('Via Roma 1');
-      return () => expect(field).toHaveValue('Via Roma 1');
+      await field.fill('12 Water St');
+      return () => expect(field).toHaveValue('12 Water St');
     },
   },
   {

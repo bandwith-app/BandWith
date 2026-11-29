@@ -113,8 +113,8 @@ export const sheetTitled = (app: App, title: string): Locator =>
 
 export const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
-/** Money as the app prints it in English (€1,800). */
-export const eur = (n: number) => `€${n.toLocaleString('en-US')}`;
+/** Money as the app prints it in English for the demo band ($1,800). */
+export const usd = (n: number) => `$${n.toLocaleString('en-US')}`;
 
 /**
  * System Back as the user gives it: Android Back / Escape on a keyboard.

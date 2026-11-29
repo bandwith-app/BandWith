@@ -48,6 +48,12 @@ export interface PostureResult {
   posture: Posture;
   /** False when nothing posture-related is known (ordinary phones): stay inert. */
   detected: boolean;
+  /**
+   * A foldable (the iPhone Duo): a system status column, a fold or a hinge
+   * reading. A wide window (iPad, desktop, Split View) is `detected` (it gets
+   * the book layout) but is not one, so it has no Laptop pose setting.
+   */
+  foldable: boolean;
   fold: Fold | null;
   /** Lists on the leading pane, details on the trailing pane. */
   twoPane: boolean;
@@ -144,10 +150,11 @@ export function computePosture(input: PostureInput): PostureResult {
   else if (hinge === 'open' || hinge === 'half-open') posture = 'open-flat';
   else posture = 'closed';
 
-  const detected = isSplit || !!fold || !!status || hinge !== null || wideOther;
+  const foldable = !!fold || !!status || hinge !== null;
+  const detected = isSplit || foldable || wideOther;
   const twoPane = posture === 'book' || (posture === 'split' && (wideDuo || wideOther));
 
-  return { posture, detected, fold, twoPane, railEdge };
+  return { posture, detected, foldable, fold, twoPane, railEdge };
 }
 
 /** Laptop pose switched off in Settings: the half-folded phone keeps the normal layout. */
@@ -344,6 +351,8 @@ export interface PostureState {
   /** Latest computed posture, before settling and preferences. */
   rawPosture: Posture;
   detected: boolean;
+  /** See PostureResult.foldable. */
+  foldable: boolean;
   fold: Fold | null;
   bands: FoldBands | null;
   twoPane: boolean;
@@ -354,6 +363,7 @@ const INITIAL: PostureState = {
   posture: 'closed',
   rawPosture: 'closed',
   detected: false,
+  foldable: false,
   fold: null,
   bands: null,
   twoPane: false,
@@ -439,6 +449,7 @@ function rebuild() {
     posture,
     rawPosture: latest.posture,
     detected: latest.detected,
+    foldable: latest.foldable,
     fold,
     bands: fold && fold.orientation === 'horizontal' ? foldBands(fold, vh) : null,
     twoPane: latest.twoPane,

@@ -49,7 +49,7 @@ describe('computePosture', () => {
   it('stays inert on an ordinary phone (no posture data)', () => {
     for (const viewport of [portraitPhone, landscapePhone]) {
       const r = computePosture({ viewport });
-      expect(r).toEqual({ posture: 'closed', detected: false, fold: null, twoPane: false, railEdge: null });
+      expect(r).toEqual({ posture: 'closed', detected: false, foldable: false, fold: null, twoPane: false, railEdge: null });
     }
   });
 
@@ -246,5 +246,32 @@ describe('Laptop pose preference', () => {
     expect(getLaptopPoseEnabled()).toBe(false);
     setLaptopPoseEnabled(true);
     expect(getLaptopPoseEnabled()).toBe(true);
+  });
+});
+
+// Release checklist P9: the iPad showed "iPhone Duo · Laptop pose" in
+// Settings, because a wide window counts as "posture detected" (it gets the
+// book layout). Only a foldable (status column, fold or hinge) has a Duo.
+describe('foldable', () => {
+  it('an iPad, a wide browser window or Split View is not a foldable', () => {
+    for (const viewport of [{ w: 1180, h: 820 }, { w: 1440, h: 900 }]) {
+      const r = computePosture({ viewport });
+      expect(r.detected, `${viewport.w}x${viewport.h} detected`).toBe(true);
+      expect(r.foldable, `${viewport.w}x${viewport.h} foldable`).toBe(false);
+    }
+    expect(computePosture({ viewport: { w: 820, h: 1180 } }).foldable).toBe(false);
+    const split = computePosture({ viewport: { w: 678, h: 820 }, window: { x: 0, y: 0, w: 678, h: 820 }, screen: { w: 1180, h: 820 } });
+    expect(split.posture).toBe('split');
+    expect(split.foldable).toBe(false);
+  });
+
+  it('the Duo is one, closed, open or in Laptop pose', () => {
+    expect(computePosture({ viewport: { w: 466, h: 678 }, status: { x: 382, y: 0, w: 84, h: 82, edge: 'right' }, hinge: 'closed' }).foldable).toBe(true);
+    expect(computePosture({ viewport: { w: 669, h: 951 }, division: { x: 0, y: 455, w: 669, h: 40 }, hinge: 'half-open' }).foldable).toBe(true);
+    expect(computePosture({ viewport: portraitPhone, hinge: 'open' }).foldable).toBe(true);
+  });
+
+  it('an ordinary phone is not', () => {
+    expect(computePosture({ viewport: portraitPhone }).foldable).toBe(false);
   });
 });

@@ -16,7 +16,8 @@ import { FormError, Kicker, PillButton, PillField } from '@/app/components/bw/Fo
 import { WizardTop } from './OnboardingChrome';
 import { useT } from '@/lib/i18n';
 import { useSystemBack } from '@/lib/backStack';
-import { isKeyboardOpen } from '@/lib/keyboardInsets';
+import { isKeyboardOpen, requestFieldReveal } from '@/lib/keyboardInsets';
+import { useLaptopKeyboard } from '@/app/hooks/useLaptopKeyboard';
 
 interface ConfirmEmailCodeProps {
   /** The address the code was sent to. */
@@ -99,20 +100,29 @@ export const ConfirmEmailCode: React.FC<ConfirmEmailCodeProps> = ({
   // Keyboard up: Verify is pinned above it (see the bar below), so a refusal
   // shown under the field could end behind that bar. It is brought above it.
   const formRef = useRef<HTMLFormElement>(null);
+  /** Duo Laptop pose, keyboard up: Verify sits on the code's line. */
+  const laptopKeyboard = useLaptopKeyboard();
   const verifyBarRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!codeError || !isKeyboardOpen()) return;
     const frame = requestAnimationFrame(() => {
       const message = formRef.current?.querySelector<HTMLElement>('[role="alert"]');
       const bar = verifyBarRef.current;
-      if (!message || !bar || getComputedStyle(bar).position !== 'sticky') return;
+      if (!message || !bar) return;
+      // Laptop pose: Verify is on the field's line; the line with its
+      // message is placed again on the strip above the keys (or the Display).
+      if (laptopKeyboard) {
+        requestFieldReveal();
+        return;
+      }
+      if (getComputedStyle(bar).position !== 'sticky') return;
       // From where the bar really is: keyboardInsets may have padded the
       // scroller under the field, and a pinned bar rests above that padding.
       message.style.scrollMarginBottom = `${Math.max(0, window.innerHeight - bar.getBoundingClientRect().top) + 8}px`;
       message.scrollIntoView?.({ block: 'nearest' });
     });
     return () => cancelAnimationFrame(frame);
-  }, [codeError]);
+  }, [codeError, laptopKeyboard]);
 
   // A dead link from the email (any callback problem that isn't its own
   // sentence): on this screen the way out is a new code.
@@ -265,6 +275,11 @@ export const ConfirmEmailCode: React.FC<ConfirmEmailCodeProps> = ({
       >
         {error && <FormError>{error}</FormError>}
         <div className="flex flex-col gap-2">
+        {/* Duo Laptop pose, keyboard up: only a strip above the keys (or none:
+            the field then rests on the Display above the fold) is left, and
+            Verify below the field ended under the keys. There Verify joins
+            the field's line (index.css hides the field's label visually). */}
+        <div data-bw-field-box className="bw-code-line flex items-start gap-3">
         <PillField
           label={t('Confirmation code')}
           type="text"
@@ -285,10 +300,22 @@ export const ConfirmEmailCode: React.FC<ConfirmEmailCodeProps> = ({
           error={code ? codeError : null}
           // The last digit sends the code and the screen changes: said before it happens.
           aria-describedby={hintId}
-          className="bw-code-field"
+          className="bw-code-field flex-1 min-w-0"
           inputClassName="text-center text-[24px] tracking-[0.3em] tabular-nums placeholder:tracking-[0.3em]"
           autoFocus
         />
+        {laptopKeyboard && (
+          <PillButton
+            type="submit"
+            fullWidth={false}
+            loading={verifying}
+            disabled={code.length !== SIGNUP_CODE_LENGTH || resend === 'sending'}
+            className="shrink-0 h-[52px]"
+          >
+            {t('Verify')}
+          </PillButton>
+        )}
+        </div>
         <p id={hintId} className="text-[14px] leading-[1.4] text-muted-foreground">
           {t('The code is checked as soon as you enter the last digit.')} {t('No email? Check your spam folder.')}
         </p>
@@ -297,20 +324,22 @@ export const ConfirmEmailCode: React.FC<ConfirmEmailCodeProps> = ({
       {/* Keyboard up (keyboardInsets.ts marks <html>): Verify stays pinned just
           above it, where keyboardInsets already keeps the field clear of a
           pinned footer; the secondary buttons are reached by scrolling. Not in
-          the Duo's Laptop pose, where the field itself rests on that strip. */}
+          the Duo's Laptop pose: there Verify sits on the field's line. */}
       <div
         ref={verifyBarRef}
-        className="bw-code-verify shrink-0 px-4 pt-3 pb-3 bg-background [html[data-keyboard=open]:not([data-bw-posture=tabletop])_&]:sticky [html[data-keyboard=open]:not([data-bw-posture=tabletop])_&]:bottom-0 [html[data-keyboard=open]:not([data-bw-posture=tabletop])_&]:z-10 [html[data-keyboard=open]:not([data-bw-posture=tabletop])_&]:py-2"
+        className="bw-code-verify shrink-0 px-4 pt-3 pb-3 bg-background [html[data-keyboard=open][data-bw-posture=tabletop]_&]:hidden [html[data-keyboard=open]:not([data-bw-posture=tabletop])_&]:sticky [html[data-keyboard=open]:not([data-bw-posture=tabletop])_&]:bottom-0 [html[data-keyboard=open]:not([data-bw-posture=tabletop])_&]:z-10 [html[data-keyboard=open]:not([data-bw-posture=tabletop])_&]:py-2"
       >
-        <PillButton
-          type="submit"
-          form="confirm-email-code-form"
-          loading={verifying}
-          disabled={code.length !== SIGNUP_CODE_LENGTH || resend === 'sending'}
-          trailingIcon={<ArrowUpRight className="w-5 h-5" />}
-        >
-          {t('Verify')}
-        </PillButton>
+        {!laptopKeyboard && (
+          <PillButton
+            type="submit"
+            form="confirm-email-code-form"
+            loading={verifying}
+            disabled={code.length !== SIGNUP_CODE_LENGTH || resend === 'sending'}
+            trailingIcon={<ArrowUpRight className="w-5 h-5" />}
+          >
+            {t('Verify')}
+          </PillButton>
+        )}
       </div>
       <div className="bw-code-actions shrink-0 px-4 flex flex-col gap-3" style={{ paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}>
         <PillButton variant="ghost" size="md" onClick={handleResend} loading={resend === 'sending'} disabled={waitSeconds > 0 || verifying}>

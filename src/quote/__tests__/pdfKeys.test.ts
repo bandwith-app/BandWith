@@ -98,10 +98,10 @@ describe('quote page: PDF keys', () => {
     const v1 = await demoQuoteApi('').view();
     keyReplies = [{ status: 200, body: { doc: K1 } }];
     await boot();
-    expect(grandTotal()).toMatch(/5,734/);
+    expect(grandTotal()).toMatch(/\$4,700/);
     laterView = {
       status: 200,
-      body: { ...v1, pdf_url: STORED, version: (v1.version ?? 1) + 1, quote: { ...v1.quote, total: 6100, totalLabel: '€6,100.00' } },
+      body: { ...v1, pdf_url: STORED, version: (v1.version ?? 1) + 1, quote: { ...v1.quote, total: 6100, totalLabel: '$6,100.00' } },
     };
     keyReplies = [{ status: 200, body: { doc: K2 } }];
     keyCalls = 0;
@@ -120,6 +120,6 @@ describe('quote page: PDF keys', () => {
     document.dispatchEvent(new Event('visibilitychange'));
     await vi.advanceTimersByTimeAsync(0);
     expect(pdfHref()).toContain(`p=${K1}`);
-    expect(grandTotal()).toMatch(/5,734/);
+    expect(grandTotal()).toMatch(/\$4,700/);
   });
 });

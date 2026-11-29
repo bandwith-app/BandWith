@@ -45,7 +45,7 @@ export const buildSeed = (): DemoDB => {
   const created = ago(60 * 24 * 120);
 
   const profiles: Row[] = [
-    { id: IDS.me, email: 'demo@example.com', full_name: 'Leo M.', avatar_url: null, role: 'admin', instrument: 'Vocals', phone: '+39 333 000 0001', bio: 'Lead vocals and band leader.', location: 'Milano', timezone: 'Europe/Rome', preferred_language: 'en', sub_tier: 'unlimited', user_mode: 'band', notification_preferences: {} },
+    { id: IDS.me, email: 'demo@example.com', full_name: 'Leo M.', avatar_url: null, role: 'admin', instrument: 'Vocals', phone: '+1 917 555 0101', bio: 'Lead vocals and band leader.', location: 'Brooklyn, NY', timezone: 'America/New_York', preferred_language: 'en', sub_tier: 'unlimited', user_mode: 'band', notification_preferences: {} },
     { id: IDS.marta, email: 'marta@example.com', full_name: 'Marta C.', avatar_url: null, role: 'member', instrument: 'Drums', phone: null, bio: 'Drummer for 12 years, funk and soul. Also plays percussion.', sub_tier: 'free_member', user_mode: 'member' },
     { id: IDS.jonah, email: 'jonah@example.com', full_name: 'Jonah R.', avatar_url: null, role: 'member', instrument: 'Bass', phone: null, sub_tier: 'free_member', user_mode: 'member' },
     { id: IDS.lena, email: 'lena@example.com', full_name: 'Lena P.', avatar_url: null, role: 'member', instrument: 'Keys', phone: null, sub_tier: 'free_member', user_mode: 'member' },
@@ -58,17 +58,22 @@ export const buildSeed = (): DemoDB => {
       // Live mode count-in (171): 4 3 2 1 GO.
       count_in_style: 'down',
       description: 'Five-piece soul & funk cover band for weddings, clubs and corporate nights.',
-      genre: 'Soul / Funk', location: 'Milano', plan: 'unlimited', created_by: IDS.me,
+      genre: 'Soul / Funk', location: 'Brooklyn, NY', plan: 'unlimited', created_by: IDS.me,
       created_at: created, updated_at: created, standard_lineup_size: 5,
       core_musician_fee: 250, additional_musician_fee: 200, ceremony_musician_fee: 150, cocktail_musician_fee: 120,
       dj_hourly_rate: 80, production_standard_fee: 400, production_pro_fee: 900, production_extra_location_fee: 150,
-      travel_rate_per_km: 0.45, home_base_address: 'Via Tortona 27, Milano', home_base_latitude: 45.4518, home_base_longitude: 9.1661,
-      pricing_currency: 'EUR', pricing_rules: {}, extra_services: [], contact_email: 'booking@velvetstatic.example',
+      travel_rate_per_km: 0.45, home_base_address: '48 Ingraham St, Brooklyn, NY', home_base_latitude: 40.7068, home_base_longitude: -73.9339,
+      pricing_currency: 'USD', pricing_rules: {}, extra_services: [], contact_email: 'booking@velvetstatic.example',
       signer_name: 'Leo M.', signer_role: 'Band leader', default_payment_terms: '30% deposit, balance on the day',
       // Pricing → Payment (admins only, 077): the final balance offers these (168).
       pricing_settings: {
-        bank_region: 'eu', bank_account_holder: 'Velvet Static APS', bank_iban: 'IT60X0542811101000000123456',
-        bank_bic_swift: 'BPMOIT22XXX', bank_name: 'Banca Demo', stripe_payment_link: 'https://buy.stripe.com/test_velvetstatic',
+        // The money the admin sees comes from here (src/lib/services/pricing.ts), not pricing_currency.
+        currency: 'USD',
+        // No VAT on a US band's quotes (the app's default is 21 %).
+        default_vat_rate: 0,
+        // Stripe's published test account and routing numbers: not a real account.
+        bank_region: 'us', bank_account_holder: 'Velvet Static LLC', bank_account_number: '000123456789',
+        bank_routing_number: '110000000', bank_name: 'Demo Bank', stripe_payment_link: 'https://buy.stripe.com/test_velvetstatic',
       },
     },
   ];
@@ -191,20 +196,20 @@ export const buildSeed = (): DemoDB => {
   ];
 
   const ev = (n: number, e: Row): Row => ({
-    id: id(600 + n), band_id: IDS.band, status: 'confirmed', currency: 'EUR', venue_country: 'Italy',
+    id: id(600 + n), band_id: IDS.band, status: 'confirmed', currency: 'USD', venue_country: 'United States',
     created_by: IDS.me, created_at: created, updated_at: created, payment_status: 'pending',
     deposit_paid: false, attachments: [], is_recurring: false, ...e,
   });
   const events: Row[] = [
-    ev(0, { title: 'Rooftop Session', event_type: 'gig', event_date: day(0), load_in_time: '17:00', soundcheck_time: '18:30', start_time: '21:00', end_time: '23:30', venue_name: 'Terrazza Aurora', venue_address: 'Via Mazzini 12', venue_city: 'Milano', fee: 1800, setlist_id: id(400), dress_code: 'All black', client_name: 'Aurora Events', client_email: 'events@aurora.example', notes: 'Parking in the back courtyard. Ask for the venue manager at the door.' }),
-    ev(1, { title: 'Weekly rehearsal', event_type: 'rehearsal', event_date: day(1), start_time: '19:00', end_time: '22:00', venue_name: 'Blackbox Studios', venue_address: 'Via Ventura 4', venue_city: 'Milano', fee: null }),
-    ev(2, { title: 'Client A — Wedding', event_type: 'gig', event_date: day(5), load_in_time: '15:00', soundcheck_time: '16:30', start_time: '20:30', end_time: '00:30', venue_name: 'Villa Necchi', venue_address: 'Via Mozart 14', venue_city: 'Milano', fee: 3200, setlist_id: id(401), dress_code: 'Suits', client_name: 'Client A', deposit_amount: 960, deposit_paid: true, payment_status: 'partial' }),
-    ev(3, { title: 'New songs rehearsal', event_type: 'rehearsal', event_date: day(8), start_time: '18:30', end_time: '21:30', venue_name: 'Blackbox Studios', venue_city: 'Milano', fee: null }),
-    ev(4, { title: 'Jazz Club Night', event_type: 'gig', status: 'tentative', event_date: day(14), load_in_time: '19:00', soundcheck_time: '20:00', start_time: '22:00', end_time: '01:00', venue_name: 'Blue Note', venue_address: 'Via Borsieri 37', venue_city: 'Milano', fee: 1400 }),
-    ev(5, { title: 'Tech Summit Afterparty', event_type: 'gig', event_date: day(27), load_in_time: '16:00', soundcheck_time: '17:30', start_time: '21:00', end_time: '23:00', venue_name: 'Superstudio Più', venue_city: 'Milano', fee: 4500, client_name: 'Northwind Conferences', client_company: 'Northwind' }),
-    ev(6, { title: 'Summer Fest Opening', event_type: 'gig', status: 'completed', event_date: day(-6), start_time: '20:00', end_time: '22:00', venue_name: 'Parco Sempione', venue_city: 'Milano', fee: 1500, payment_status: 'paid', deposit_paid: true }),
-    ev(7, { title: 'Private party — Lake Como', event_type: 'gig', status: 'completed', event_date: day(-19), start_time: '21:00', end_time: '00:00', venue_name: 'Villa Erba', venue_city: 'Cernobbio', fee: 2200, payment_status: 'paid', deposit_paid: true }),
-    ev(8, { band_id: null, title: 'Vocal lesson', event_type: 'other', event_date: day(3), start_time: '11:00', end_time: '12:00', venue_name: 'Studio Lirico', venue_city: 'Milano', fee: null }),
+    ev(0, { title: 'Rooftop Session', event_type: 'gig', event_date: day(0), load_in_time: '17:00', soundcheck_time: '18:30', start_time: '21:00', end_time: '23:30', venue_name: 'Aurora Rooftop', venue_address: '212 Water St', venue_city: 'Brooklyn', fee: 1800, setlist_id: id(400), dress_code: 'All black', client_name: 'Aurora Events', client_email: 'events@aurora.example', notes: 'Parking in the back courtyard. Ask for the venue manager at the door.' }),
+    ev(1, { title: 'Weekly rehearsal', event_type: 'rehearsal', event_date: day(1), start_time: '19:00', end_time: '22:00', venue_name: 'Blackbox Studios', venue_address: '48 Ingraham St', venue_city: 'Brooklyn', fee: null }),
+    ev(2, { title: 'Client A — Wedding', event_type: 'gig', event_date: day(5), load_in_time: '15:00', soundcheck_time: '16:30', start_time: '20:30', end_time: '00:30', venue_name: 'Glenwood Manor', venue_address: '14 Orchard Rd', venue_city: 'Tarrytown', fee: 3200, setlist_id: id(401), dress_code: 'Suits', client_name: 'Client A', deposit_amount: 960, deposit_paid: true, payment_status: 'partial' }),
+    ev(3, { title: 'New songs rehearsal', event_type: 'rehearsal', event_date: day(8), start_time: '18:30', end_time: '21:30', venue_name: 'Blackbox Studios', venue_city: 'Brooklyn', fee: null }),
+    ev(4, { title: 'Jazz Club Night', event_type: 'gig', status: 'tentative', event_date: day(14), load_in_time: '19:00', soundcheck_time: '20:00', start_time: '22:00', end_time: '01:00', venue_name: 'Blue Lantern', venue_address: '88 Bleecker St', venue_city: 'New York', fee: 1400 }),
+    ev(5, { title: 'Tech Summit Afterparty', event_type: 'gig', event_date: day(27), load_in_time: '16:00', soundcheck_time: '17:30', start_time: '21:00', end_time: '23:00', venue_name: 'Pier 17 Loft', venue_city: 'New York', fee: 4500, client_name: 'Northwind Conferences', client_company: 'Northwind' }),
+    ev(6, { title: 'Summer Fest Opening', event_type: 'gig', status: 'completed', event_date: day(-6), start_time: '20:00', end_time: '22:00', venue_name: 'Riverside Bandshell', venue_city: 'Hoboken', fee: 1500, payment_status: 'paid', deposit_paid: true }),
+    ev(7, { title: 'Private party — Montauk', event_type: 'gig', status: 'completed', event_date: day(-19), start_time: '21:00', end_time: '00:00', venue_name: 'Dune House', venue_city: 'Montauk', fee: 2200, payment_status: 'paid', deposit_paid: true }),
+    ev(8, { band_id: null, title: 'Vocal lesson', event_type: 'other', event_date: day(3), start_time: '11:00', end_time: '12:00', venue_name: 'Astoria Voice Studio', venue_city: 'Queens', fee: null }),
   ];
 
   const event_members: Row[] = [];
@@ -219,7 +224,7 @@ export const buildSeed = (): DemoDB => {
         status: pendingForMe ? 'pending' : declined ? 'declined' : 'confirmed',
         fee: e.event_type === 'gig' ? m.fee : null, role: m.instrument, notes: null,
         responded_at: pendingForMe ? null : created, created_at: created,
-        // Lake Como is settled; Summer Fest still shows "Payouts due" on Home.
+        // Montauk is settled; Summer Fest still shows "Payouts due" on Home.
         paid_at: e.id === id(607) ? created : null,
       });
     }
@@ -240,25 +245,26 @@ export const buildSeed = (): DemoDB => {
 
   const q = (n: number, x: Row): Row => {
     const subtotal = x.base_fee + (x.travel_fee || 0) + (x.sound_fee || 0);
-    const vat = Math.round(subtotal * 0.22);
+    // A New York band: no VAT on its quotes.
+    const vat = 0;
     return {
-      id: id(900 + n), band_id: IDS.band, quote_number: `Q-2026-${String(n + 12).padStart(4, '0')}`, currency: 'EUR',
+      id: id(900 + n), band_id: IDS.band, quote_number: `Q-2026-${String(n + 12).padStart(4, '0')}`, currency: 'USD',
       performance_type: 'full_band', set_duration_minutes: 45, number_of_sets: 3, break_duration_minutes: 15,
-      genres: ['Soul', 'Funk'], vat_rate: 22, vat_exempt: false, reverse_charge: false, discount_type: null, discount_value: 0,
+      genres: ['Soul', 'Funk'], vat_rate: 0, vat_exempt: true, reverse_charge: false, discount_type: null, discount_value: 0,
       discount_amount: 0, subtotal, net_amount: subtotal, vat_amount: vat, total: subtotal + vat,
       deposit_required: true, deposit_percentage: 30, payment_methods: ['bank_transfer'], custom_items: [],
       created_by: IDS.me, created_at: ago(60 * 24 * (10 - n)), updated_at: ago(60 * 24 * (10 - n)), ...x,
     };
   };
   const quotes: Row[] = [
-    q(0, { status: 'draft', client_name: 'Client B', client_email: 'client.b@example.com', event_name: '40th birthday party', event_type: 'private', event_date: day(40), venue_name: 'Cascina Cuccagna', venue_city: 'Milano', guest_count: 80, base_fee: 1600, travel_fee: 0, sound_included: true, sound_fee: 300, valid_until: day(20) }),
-    q(1, { status: 'negotiating', client_name: 'Northwind Conferences', client_email: 'ops@northwind.example', client_company: 'Northwind', event_name: 'Year-end gala', event_type: 'corporate', event_date: day(52), venue_name: 'Palazzo Clerici', venue_city: 'Milano', guest_count: 300, base_fee: 3800, travel_fee: 0, sound_included: true, sound_fee: 900, sent_at: ago(60 * 24 * 3), valid_until: day(14) }),
-    q(2, { status: 'accepted', client_name: 'Client A', client_email: 'client.a@example.com', event_name: 'Client A — Wedding', event_type: 'wedding', event_date: day(5), venue_name: 'Villa Necchi', venue_city: 'Milano', guest_count: 140, base_fee: 3200, travel_fee: 0, sound_fee: 0, sent_at: ago(60 * 24 * 40), responded_at: ago(60 * 24 * 35), response_type: 'accepted', converted_to_event_id: id(602) }),
+    q(0, { status: 'draft', client_name: 'Client B', client_email: 'client.b@example.com', event_name: '40th birthday party', event_type: 'private', event_date: day(40), venue_name: 'Greenpoint Loft', venue_city: 'Brooklyn', guest_count: 80, base_fee: 1600, travel_fee: 0, sound_included: true, sound_fee: 300, valid_until: day(20) }),
+    q(1, { status: 'negotiating', client_name: 'Northwind Conferences', client_email: 'ops@northwind.example', client_company: 'Northwind', event_name: 'Year-end gala', event_type: 'corporate', event_date: day(52), venue_name: 'Liberty Hall', venue_city: 'Jersey City', guest_count: 300, base_fee: 3800, travel_fee: 0, sound_included: true, sound_fee: 900, sent_at: ago(60 * 24 * 3), valid_until: day(14) }),
+    q(2, { status: 'accepted', client_name: 'Client A', client_email: 'client.a@example.com', event_name: 'Client A — Wedding', event_type: 'wedding', event_date: day(5), venue_name: 'Glenwood Manor', venue_city: 'Tarrytown', guest_count: 140, base_fee: 3200, travel_fee: 0, sound_included: true, sound_fee: 400, sent_at: ago(60 * 24 * 40), responded_at: ago(60 * 24 * 35), response_type: 'accepted', converted_to_event_id: id(602) }),
   ];
 
   const transactions: Row[] = [
     { id: id(1000), band_id: IDS.band, title: 'Summer Fest Opening', amount: 1500, type: 'income', category: 'gig', event_id: id(606), date: day(-5), created_by: IDS.me },
-    { id: id(1001), band_id: IDS.band, title: 'Lake Como party', amount: 2200, type: 'income', category: 'gig', event_id: id(607), date: day(-18), created_by: IDS.me },
+    { id: id(1001), band_id: IDS.band, title: 'Montauk party', amount: 2200, type: 'income', category: 'gig', event_id: id(607), date: day(-18), created_by: IDS.me },
     { id: id(1002), band_id: IDS.band, title: 'Wedding deposit', amount: 960, type: 'income', category: 'deposit', event_id: id(602), date: day(-30), created_by: IDS.me },
     { id: id(1003), band_id: IDS.band, title: 'Rehearsal room (monthly)', amount: 320, type: 'expense', category: 'rehearsal', date: day(-12), created_by: IDS.me },
     { id: id(1004), band_id: IDS.band, title: 'Van rental', amount: 180, type: 'expense', category: 'travel', event_id: id(607), date: day(-19), created_by: IDS.me },
@@ -294,7 +300,7 @@ export const buildSeed = (): DemoDB => {
   // A member's hold notice for Jazz Club Night (178): day, time, place only.
   const holdDay = new Date(`${day(14)}T12:00:00`).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
   const notifications: Row[] = [
-    { id: id(1405), user_id: IDS.me, band_id: IDS.band, type: 'date_hold', title: 'Possible gig – keep the date free', body: `${holdDay} · 22:00–01:00 · Blue Note, Milano. Are you free?`, data: { server: true, kind: 'hold', event_id: id(604), band_id: IDS.band, event_date: day(14), tag: `hold-${id(604)}` }, read: false, priority: 'high', reference_id: id(604), reference_type: 'date_hold', created_at: ago(60 * 2) },
+    { id: id(1405), user_id: IDS.me, band_id: IDS.band, type: 'date_hold', title: 'Possible gig – keep the date free', body: `${holdDay} · 22:00–01:00 · Blue Lantern, New York. Are you free?`, data: { server: true, kind: 'hold', event_id: id(604), band_id: IDS.band, event_date: day(14), tag: `hold-${id(604)}` }, read: false, priority: 'high', reference_id: id(604), reference_type: 'date_hold', created_at: ago(60 * 2) },
     { id: id(1400), user_id: IDS.me, band_id: IDS.band, type: 'event_invite', title: 'Availability check: Jazz Club Night', body: 'Jazz Club Night is still a quote: the client hasn\'t accepted. Are you available?', data: { event_id: id(604), event_title: 'Jazz Club Night', event_type: 'gig', tentative: true, requires_rsvp: true }, read: false, priority: 'high', reference_id: id(604), reference_type: 'event', created_at: ago(60 * 2) },
     { id: id(1401), user_id: IDS.me, band_id: IDS.band, type: 'chat_message', title: 'Marta C.', body: '+1, then straight into September 🔥', data: { chat_id: id(1100) }, read: false, priority: 'normal', reference_id: id(1100), reference_type: 'chat', created_at: ago(12) },
     { id: id(1402), user_id: IDS.me, band_id: IDS.band, type: 'rehearsal_poll', title: 'Vote on rehearsal dates', body: 'Jonah proposed 3 dates for next week.', data: { poll_id: id(1500) }, read: false, priority: 'normal', reference_id: id(1500), reference_type: 'rehearsal_poll', created_at: ago(60 * 20) },
@@ -325,7 +331,7 @@ export const buildSeed = (): DemoDB => {
   const contracts: Row[] = [
     { id: id(1700), band_id: IDS.band, event_id: id(602), title: 'Wedding performance agreement', type: 'performance', status: 'signed', event_name: 'Client A — Wedding', event_date: day(5), client_name: 'Client A', client_email: 'client.a@example.com', signed_at: ago(60 * 24 * 34), created_by: IDS.me, created_at: created, updated_at: created },
     // Rider linked to the wedding (093): v3, sent, seen by the venue.
-    { id: id(1702), band_id: IDS.band, event_id: id(602), title: 'Stage & tech rider — Wedding', type: 'rider', version: 3, status: 'viewed', event_name: 'Client A — Wedding', event_date: day(5), client_name: 'Villa Necchi', client_email: 'events@villanecchi.example', content: 'Power: 2 × 16 A within 10 m of the stage.\nStage: 6 × 4 m, flat and covered if outdoors.\nChanging room and dinner for 6.', sent_at: ago(60 * 24 * 12), viewed_at: ago(60 * 24 * 11), signed_at: null, created_by: IDS.me, created_at: created, updated_at: created },
+    { id: id(1702), band_id: IDS.band, event_id: id(602), title: 'Stage & tech rider — Wedding', type: 'rider', version: 3, status: 'viewed', event_name: 'Client A — Wedding', event_date: day(5), client_name: 'Glenwood Manor', client_email: 'events@glenwoodmanor.example', content: 'Power: 2 × 20 A circuits within 30 ft of the stage.\nStage: 20 × 13 ft, flat and covered if outdoors.\nGreen room and dinner for 6.', sent_at: ago(60 * 24 * 12), viewed_at: ago(60 * 24 * 11), signed_at: null, created_by: IDS.me, created_at: created, updated_at: created },
     { id: id(1701), band_id: IDS.band, event_id: null, title: 'Year-end gala agreement', type: 'performance', status: 'sent', event_name: 'Year-end gala', event_date: day(52), client_name: 'Northwind Conferences', client_email: 'ops@northwind.example', signed_at: null, created_by: IDS.me, created_at: created, updated_at: created },
   ];
   // Rider & stage (092): the wedding has a saved plot (full band + trio);
@@ -353,7 +359,7 @@ export const buildSeed = (): DemoDB => {
         ['Lead vox', 'Beta 58', 'Leo'], ['Bvx 1', 'SM58', 'Sam'], ['Bvx 2', 'SM58', 'Lena'], ['Playback', 'DI', 'Lena'], ['Spare vox', 'SM58', 'Guest'],
       ].map(([source, mic, who], i) => ({ id: `ch-${i}`, source, mic, kind: mic === 'DI' ? 'di' : 'mic', who })),
       band_brings: ['PA 2× 12" + sub', 'Mixer XR18', 'Backline', 'Lights'],
-      venue_provides: ['Power 2× 16A', 'Stage 6 × 4 m', 'Changing room', 'Dinner × 6'],
+      venue_provides: ['Power 2× 20A', 'Stage 20 × 13 ft', 'Green room', 'Dinner × 6'],
     },
   ];
   const inventory: Row[] = [
@@ -366,7 +372,7 @@ export const buildSeed = (): DemoDB => {
       [1805, 'Sub 18"', 'Speakers', 1, 'available', 'Case B'],
       [1806, 'XR18 mixer', 'Other', 1, 'available', 'Case C'],
       [1807, 'Mic stands', 'Stands', 5, 'available', 'Case D'],
-      [1808, 'XLR 10 m', 'Cables', 12, 'available', 'Cable bag'],
+      [1808, 'XLR 30 ft', 'Cables', 12, 'available', 'Cable bag'],
       [1809, 'Power strips', 'Cables', 4, 'available', 'Cable bag'],
       [1810, 'LED PAR 54×3W', 'Lighting', 4, 'in_use', 'Leo'],
       [1811, 'Speaker cases', 'Cases', 2, 'available', 'Van'],
@@ -407,17 +413,17 @@ export const buildSeed = (): DemoDB => {
   // bw_my_deputy_gigs returns (086). Address kept, shown after a yes.
   const demo_deputy_gigs: Row[] = [
     {
-      id: id(2100), token: 'd'.repeat(64), status: 'pending', deputy_name: 'Leo M.', role: 'Vocals', fee: 150, currency: 'EUR',
+      id: id(2100), token: 'd'.repeat(64), status: 'pending', deputy_name: 'Leo M.', role: 'Vocals', fee: 150, currency: 'USD',
       reply_note: null, responded_at: null, band_name: 'The Late Shift', event_title: 'Jazz Brunch', event_type: 'gig',
       event_date: day(9), start_time: '12:00:00', end_time: '15:00:00', load_in_time: '10:30:00', soundcheck_time: null,
-      venue_name: 'Hotel Bristol', venue_city: 'Torino', venue_address: 'Via XX Settembre 48', event_cancelled: false,
+      venue_name: 'Harbor House Hotel', venue_city: 'Jersey City', venue_address: '30 Exchange Pl', event_cancelled: false,
       changes: [], before: {}, closed: false,
     },
     {
-      id: id(2101), token: 'e'.repeat(64), status: 'available', deputy_name: 'Leo M.', role: 'Vocals', fee: 220, currency: 'EUR',
+      id: id(2101), token: 'e'.repeat(64), status: 'available', deputy_name: 'Leo M.', role: 'Vocals', fee: 220, currency: 'USD',
       reply_note: 'I can bring my own mic', responded_at: ago(60 * 24 * 3), band_name: 'The Late Shift', event_title: 'Summer Wedding', event_type: 'gig',
       event_date: day(23), start_time: '19:30:00', end_time: '23:30:00', load_in_time: '16:00:00', soundcheck_time: '17:30:00',
-      venue_name: 'Villa Arconati', venue_city: 'Bollate', venue_address: 'Via Madonna Fametta 1', event_cancelled: false,
+      venue_name: 'Willowbrook Estate', venue_city: 'Montclair', venue_address: '1 Willow Ln', event_cancelled: false,
       changes: ['start'], before: { start: '20:00' }, closed: false,
     },
   ];
@@ -456,7 +462,7 @@ export const buildSeed = (): DemoDB => {
     },
     // The wedding quote was accepted on the page.
     {
-      id: id(984), quote_id: id(902), band_id: IDS.band, token: 'e'.repeat(64), lang: 'it', version: 1, version_at: ago(60 * 24 * 40),
+      id: id(984), quote_id: id(902), band_id: IDS.band, token: 'e'.repeat(64), lang: 'en', version: 1, version_at: ago(60 * 24 * 40),
       snapshot: { v: 1, ref: 'Q-2026-0014', title: 'Client A — Wedding' }, pdf_url: null, pdf_version: null, status: 'accepted',
       sent_at: ago(60 * 24 * 40), first_viewed_at: ago(60 * 24 * 39), responded_at: ago(60 * 24 * 35), accepted_name: 'Client A', accepted_version: 1,
       decline_reason: null, revoked_at: null, created_at: ago(60 * 24 * 40), updated_at: ago(60 * 24 * 35),

@@ -3,6 +3,17 @@ import { getPosture } from './posture';
 /** Window event fired as the keyboard shows or hides: detail `{ open: boolean }`. */
 export const KEYBOARD_EVENT = 'bwkeyboard';
 
+/** Window event that asks for the field being typed in to be placed again. */
+export const REVEAL_FIELD_EVENT = 'bwrevealfield';
+
+/**
+ * The field being typed in grew (a message appeared under it): place it
+ * again, the way the keyboard placed it, so the whole box stays in sight.
+ */
+export function requestFieldReveal(): void {
+  if (typeof window !== 'undefined') window.dispatchEvent(new Event(REVEAL_FIELD_EVENT));
+}
+
 /** True while the software keyboard is up (native builds only). */
 export function isKeyboardOpen(): boolean {
   return typeof document !== 'undefined' && document.documentElement.getAttribute('data-keyboard') === 'open';
@@ -65,6 +76,9 @@ const KEYBOARD_MIN = 80;
  * Wrappers with text of their own (a label) are not part of it.
  */
 function fieldBox(el: HTMLElement): HTMLElement {
+  // A screen can name the box itself (the field with its message and button).
+  const named = el.closest<HTMLElement>('[data-bw-field-box]');
+  if (named) return named;
   let box = el;
   for (let i = 0, p = el.parentElement; i < 3 && p; i++, p = p.parentElement) {
     if (p.querySelectorAll(FIELD).length !== 1 || (p.textContent ?? '').trim() !== '') break;
@@ -375,6 +389,9 @@ export function installKeyboardInsets(): void {
   };
   window.addEventListener('keyboardWillShow', open);
   window.addEventListener('keyboardDidShow', revealSoon);
+  window.addEventListener(REVEAL_FIELD_EVENT, () => {
+    if (isKeyboardOpen()) revealSoon();
+  });
   window.addEventListener('keyboardWillHide', close);
   window.addEventListener('keyboardDidHide', () => {
     if (root.getAttribute('data-keyboard') === 'open') close();

@@ -269,7 +269,7 @@ const basics: AreaText = {
       keywords: ["solo", "agenda perso", "calendrier personnel", "mode utilisateur", "gratuit", "mode membre"],
       related: ["create-an-account", "several-bands", "join-with-an-invite"],
       body: [
-        { type: "p", text: "Sur **Qu’est-ce qui t’amène ?**, tu choisis comment commencer. **Agenda solo** (badge **Gratuit**) est ton propre calendrier : concerts perso, répétitions privées et tes revenus. **Gérer mon groupe** (badge **Admin**) crée un groupe que tu diriges. Tu pourras changer plus tard." },
+        { type: "p", text: "Sur **Qu’est-ce qui t’amène ?**, tu choisis comment commencer. **Agenda solo** (badge **Gratuit**) est ton propre calendrier : concerts perso et tes revenus. **Gérer mon groupe** (badge **Admin**) crée un groupe que tu diriges. Tu pourras changer plus tard." },
         {
           type: "table",
           head: ["Écran", "Agenda solo", "Dans un groupe"],
@@ -277,7 +277,7 @@ const basics: AreaText = {
             ["Accueil", "Tes concerts perso, sans raccourcis de groupe", "Cartes du groupe, à traiter, raccourcis"],
             ["Menu Créer", "**Ajouter un concert perso**", "Admin : **Nouveau concert**, **Répétition**, **Nouveau devis**, **Noter un concert perso**. Membre : **Ajouter un concert perso**, **Proposer une répétition**"],
             ["Menu", "**Mon calendrier** avec l’étiquette **Agenda solo**", "Ton groupe, ses membres et ses ressources"],
-            ["Onglet Chat", "Affiche ton calendrier (il n’y a pas de groupe avec qui discuter)", "Discussions du groupe et privées"],
+            ["Onglet Chat", "Seulement s’il te reste une discussion (il n’y a pas de groupe avec qui discuter)", "Discussions du groupe et privées"],
           ],
         },
         { type: "p", text: "Tu quittes le mode solo en créant un groupe ([[several-bands]]) ou en en rejoignant un avec une invitation ([[join-with-an-invite]]). L’app passe d’elle-même en mode groupe : tes concerts perso restent." },

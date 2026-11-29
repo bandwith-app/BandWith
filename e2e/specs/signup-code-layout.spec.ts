@@ -1,6 +1,6 @@
 import { test, expect, DB_KEY, DEMO_USER_ID, type App } from '../fixtures';
 import { systemBack } from '../support/flows';
-import { showKeyboard } from '../support/keyboard';
+import { DUO_KEYBOARD_DECK_H, DUO_KEYBOARD_H, showKeyboard } from '../support/keyboard';
 
 /**
  * "Check your email" (the 6-digit code after Create account), as the device
@@ -132,8 +132,7 @@ async function expectInSight(app: App, control: ReturnType<typeof verify>, what:
 
 test('@smoke keyboard up: the code field, a refused code’s message and Verify show above the keyboard', async ({ app }) => {
   const project = test.info().project.name;
-  // Laptop pose: the field rests on the strip above the keys (fold-layers.spec.ts);
-  // its buttons are reached with the keyboard down. Not this test's rule.
+  // Laptop pose: the next test.
   test.skip(project === 'duo-laptop', 'the Laptop pose places the field itself');
   await signUp(app);
   // A phone or tablet: the status bar across the top (the Duo has its block instead).
@@ -174,6 +173,44 @@ test('@smoke keyboard up: the code field, a refused code’s message and Verify 
   }
   await keyboard.hide();
 });
+
+/**
+ * Plan live v2 A2: Laptop pose with the keyboard up. Only a strip of the Deck
+ * is left between the fold band and the keys (the iPhone Duo simulator), or
+ * none at all (the EV Duo simulator: the keys cover the Deck, the web view
+ * ends at the fold). The field rested there but Verify stayed under the keys:
+ * a code typed short of its last digit, or a refused one, had no Verify in
+ * sight. Field and Verify now share the line, and neither lies on the fold.
+ */
+for (const [name, height] of [['strip of the Deck', DUO_KEYBOARD_H], ['keys over the whole Deck', DUO_KEYBOARD_DECK_H]] as const) {
+  test(`@laptop keyboard up in Laptop pose (${name}): the code field and Verify show, off the fold`, async ({ app, duo }) => {
+    test.skip(test.info().project.name !== 'duo-laptop', 'Laptop pose only');
+    const fold = duo!.foldBand!;
+    await signUp(app);
+    const keyboard = await showKeyboard(app, codeField(app), { height });
+    const offFold = async (control: ReturnType<typeof verify>, what: string) => {
+      await expectInSight(app, control, what);
+      const s = await seen(app, control);
+      expect(s.bottom <= fold.top || s.top >= fold.bottom, `${what} at ${s.top}–${s.bottom}, fold ${fold.top}–${fold.bottom}`).toBe(true);
+    };
+    await offFold(codeField(app), 'the code field');
+    await offFold(verify(app), 'Verify');
+    // A short code: Verify waits for the last digit, in sight.
+    await codeField(app).pressSequentially('123');
+    await expect(verify(app)).toBeDisabled();
+    await offFold(verify(app), 'Verify');
+    // A refused code: its message shows too, and Verify stays in sight.
+    await codeField(app).fill('000000');
+    await expect(refusal(app)).toBeVisible();
+    await offFold(refusal(app), 'the refusal');
+    await offFold(codeField(app), 'the code field');
+    await offFold(verify(app), 'Verify');
+    await keyboard.hide();
+    // Keyboard down: one Verify, under the field as before.
+    await expect(verify(app)).toHaveCount(1);
+    await expectInSight(app, verify(app), 'Verify');
+  });
+}
 
 test('@smoke the system Back on "Check your email" goes back to Create account, fields kept', async ({ app }) => {
   await signUp(app);

@@ -906,7 +906,7 @@ await check('#294 cross-PR: the same gig, reverted, gives an existing deputy not
   const f = (await one(`SELECT public.bw_deputy_calendar_feed($1) AS f`, [await col(RQ2, 'calendar_token')])).f;
   const g = (await one(`SELECT public.bw_deputy_gig_calendar($1) AS g`, [await col(RQ2, 'gig_calendar_token')])).g;
   const o = (await one(`SELECT public.bw_deputy_feed($1) AS f`, [await col(RQ2, 'calendar_token')])).f;
-  const leaks = (x) => /Gala at the Boathouse|2 Dock St|Boathouse|600/.test(JSON.stringify(x));
+  const leaks = (x) => /Gala at the Boathouse|2 Dock St|Boathouse|\b600\b/.test(JSON.stringify(x));
   await q(`UPDATE events SET status = 'confirmed' WHERE id = $1`, [EV_Q2]);
   return v?.closed === true && !leaks(v) && !leaks(f) && !leaks(g) && !leaks(o);
 });
@@ -933,10 +933,14 @@ await check('#294 B2: reverted to a quote, then a client and a new title: no dep
   await as(UB2);
   const mine = (await one(`SELECT public.bw_my_deputy_gigs() AS g`)).g;
   await db.exec('RESET ROLE');
-  const leaks = (x) => /Hartwell|Secret Ln|Spring Social|8 Elm St|700/.test(JSON.stringify(x ?? null));
-  const ok = v?.closed === true && !leaks(v) && !leaks(f) && !leaks(g) && !leaks(o) && !leaks(mine)
+  // The fee as a whole number: "700" also turns up inside a random 64-hex
+  // token (~1.5% of runs, CI 11-29 on #337), which is no leak.
+  const leaks = (x) => /Hartwell|Secret Ln|Spring Social|8 Elm St|\b700\b/.test(JSON.stringify(x ?? null));
+  // A token with 700 inside is not the fee (the run of CI 11-29 that failed).
+  const tokenIsNoLeak = !leaks({ token: '5e8ee35a4a2e4aab700c5f311c02c4b4' }) && leaks({ fee_offered: 700 });
+  const ok = tokenIsNoLeak && v?.closed === true && !leaks(v) && !leaks(f) && !leaks(g) && !leaks(o) && !leaks(mine)
     && (mine?.gigs ?? []).some((x) => x.id === RB2 && x.closed === true);
-  if (!ok) console.log('   ', [v, f, g, o, mine].map((x) => leaks(x)).join(' '));
+  if (!ok) console.log('   ', tokenIsNoLeak, [v, f, g, o, mine].map((x) => leaks(x)).join(' '));
   return ok;
 });
 

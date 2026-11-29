@@ -54,10 +54,10 @@ test.describe('admin edits a gig from its overview', () => {
   test('venue pencil: the new address shows on the overview at once', async ({ app }) => {
     const sheet = await openEditor(app, eventDetail(app).getByRole('button', { name: app.t('Edit venue') }), 'Venue & location');
     await app.check('venue sheet');
-    await sheet.getByLabel(app.t('Address')).fill('Via Roma 1');
+    await sheet.getByLabel(app.t('Address')).fill('12 Water St');
     await sheet.getByLabel(app.t('City'), { exact: true }).fill('Bergamo');
     await saveSheet(app, sheet);
-    await expect(eventDetail(app).getByText(/Via Roma 1/i).first()).toBeVisible();
+    await expect(eventDetail(app).getByText(/12 Water St/i).first()).toBeVisible();
   });
 
   test('lineup: unticking yourself takes you off the lineup', async ({ app }) => {
@@ -130,19 +130,19 @@ test.describe('admin edits a gig from its overview', () => {
     await sheet.getByLabel(app.t('Fee for {name}', { name: 'Marta C.' })).fill('400');
     await saveSheet(app, sheet);
     // Payouts were 5 musicians: 300 + 4 × 250 = 1,300.
-    await expect(eventDetail(app).getByText('€1,450').first()).toBeVisible();
+    await expect(eventDetail(app).getByText('$1,450').first()).toBeVisible();
     const db = await app.readDb();
     const marta = db.event_members.find((m) => m.event_id === EVENT_IDS.rooftop && m.user_id === '10000002-0000-4000-8000-000000000002');
     expect(Number(marta?.fee)).toBe(400);
   });
 
   test('fee pencil: extra band fee shows as the band fund at once', async ({ app }) => {
-    await expect(eventDetail(app).getByText('€500').first()).toBeVisible();
+    await expect(eventDetail(app).getByText('$500').first()).toBeVisible();
     const sheet = await openEditor(app, eventDetail(app).getByRole('button', { name: app.t('Edit fee') }), 'Edit fee');
     await app.check('fee sheet');
     await sheet.getByLabel(app.t('Extra band fee / services')).fill('700');
     await saveSheet(app, sheet);
-    await expect(eventDetail(app).getByText('€700').first()).toBeVisible();
+    await expect(eventDetail(app).getByText('$700').first()).toBeVisible();
     const db = await app.readDb();
     expect(Number(db.events.find((e) => e.id === EVENT_IDS.rooftop)?.fee)).toBe(2000);
   });
@@ -151,7 +151,7 @@ test.describe('admin edits a gig from its overview', () => {
     const sheet = await openEditor(app, eventDetail(app).getByRole('button', { name: app.t('Edit fee') }), 'Edit fee');
     await sheet.getByLabel(app.t('Fee for {name}', { name: 'Sam O.' })).fill('300');
     await saveSheet(app, sheet);
-    await expect(eventDetail(app).getByText('€1,350').first()).toBeVisible();
+    await expect(eventDetail(app).getByText('$1,350').first()).toBeVisible();
   });
 
   test('fee pencil: fee to be discussed (TBD)', async ({ app }) => {
@@ -235,13 +235,13 @@ test.describe('admin edits a rehearsal from its overview', () => {
     await sheet.getByRole('radio', { name: app.t('Paid') }).or(sheet.getByRole('button', { name: app.t('Paid'), exact: true })).first().click();
     await sheet.getByRole('spinbutton').fill('120');
     await saveSheet(app, sheet);
-    await expect(eventDetail(app).getByText('€120').first()).toBeVisible();
+    await expect(eventDetail(app).getByText('$120').first()).toBeVisible();
     await expect(eventDetail(app).getByText(app.t('Split between {count} going', { count: 5 }))).toBeVisible();
 
     sheet = await openEditor(app, sectionEdit(app, 'STUDIO COST'), 'Studio cost');
     await sheet.getByRole('radio', { name: app.t('Free') }).or(sheet.getByRole('button', { name: app.t('Free'), exact: true })).first().click();
     await saveSheet(app, sheet);
-    await expect(eventDetail(app).getByText('€120')).toHaveCount(0);
+    await expect(eventDetail(app).getByText('$120')).toHaveCount(0);
   });
 
   test('roster: you can untick yourself, but not everyone', async ({ app }) => {

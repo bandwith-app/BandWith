@@ -1,7 +1,6 @@
 import { test, expect, DB_KEY, DEMO_USER_ID, type App } from '../fixtures';
 import { escapeRe } from '../support/flows';
 import { hubRow, openHub } from '../support/hub';
-import { pressItself } from '../support/tabs';
 
 /**
  * A solo account: signed up on the "Solo schedule" path of "What brings you
@@ -59,6 +58,8 @@ async function signUpSolo(app: App) {
   // "What brings you here?" → Solo schedule → Tell us about you → Go to dashboard.
   const solo = app.page.getByRole('radio', { name: new RegExp(escapeRe(app.t('Solo schedule'))) });
   await expect(solo).toBeVisible({ timeout: 30_000 });
+  // It promises what a solo account gets: there are no private rehearsals (plan live-v2 A5).
+  await expect(solo).toContainText(app.t('Manage personal gigs, keep your own calendar and track your earnings.'));
   await solo.click();
   await app.page.getByRole('button', { name: app.t('Continue'), exact: true }).click();
   await expect(app.page.getByRole('heading', { name: new RegExp(escapeRe(app.t('Tell us about you')), 'i') }).first()).toBeVisible();
@@ -161,28 +162,17 @@ test.describe('solo account: nothing band-only is offered', () => {
     await look(app, 'solo Home with a gig');
   });
 
-  test('@smoke Chat answers "Band required" with Create a band, and never opens a chat', async ({ app }) => {
+  // Plan live-v2 A5: no band, nobody to chat with, so no Chat tab (it used
+  // to answer "Band required"). The way to a band stays in Settings.
+  test('@smoke there is no Chat tab; Home, Calendar and Settings stay', async ({ app }) => {
     await signUpSolo(app);
-    await pressItself(chatTab(app));
-    await expect(bandRequired(app)).toBeVisible();
-    await expect(
-      bandRequired(app).getByText(app.t('Chat is only available when you’re in a band. Create one or ask an admin for an invite.')),
-    ).toBeVisible();
-    // No chat list and no way to start one behind it.
+    await expect(chatTab(app)).toHaveCount(0);
     await expect(app.page.getByRole('tablist', { name: app.t('Chat filters'), exact: true })).toHaveCount(0);
-    await look(app, 'solo Chat, Band required');
-
-    // "Maybe later" leaves it at that: still on Home.
-    await bandRequired(app).getByRole('button', { name: app.t('Maybe later'), exact: true }).click();
+    for (const tab of ['Home', 'Calendar']) {
+      await expect(app.page.getByRole('button', { name: app.t(tab), exact: true }).filter({ visible: true }).first(), tab).toBeVisible();
+    }
     await expect(bandRequired(app)).toHaveCount(0);
-    await expect(app.page.getByRole('heading', { level: 1, name: app.t('My calendar') }).first()).toBeVisible();
-
-    // "Create a band" is the one way on: the band form.
-    await pressItself(chatTab(app));
-    await bandRequired(app).getByRole('button', { name: app.t('Create a band'), exact: true }).click();
-    await expect(bandRequired(app)).toHaveCount(0);
-    await expect(app.page.getByPlaceholder(app.t('e.g. The Jazz Collective'), { exact: true })).toBeVisible();
-    await look(app, 'solo Create a band');
+    await look(app, 'solo tab bar, no Chat');
   });
 
   test('@smoke Settings shows no members, band assets, band settings or plan, only the way to a band', async ({ app }) => {
@@ -203,5 +193,12 @@ test.describe('solo account: nothing band-only is offered', () => {
     await expect(anyButton(app, 'Privacy & account').first()).toBeVisible();
     await expect(anyButton(app, 'Plan')).toHaveCount(0);
     await look(app, 'solo Settings & account');
+
+    // Help & support: the Academy, but no role tour (its cards are a band's
+    // admin's or member's; a deputy has its own on Deputy gigs).
+    await anyButton(app, 'Help & support').first().click();
+    await expect(anyButton(app, 'BandWith Academy').first()).toBeVisible();
+    await expect(anyButton(app, 'Show the tour again')).toHaveCount(0);
+    await look(app, 'solo Help & support');
   });
 });

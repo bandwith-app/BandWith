@@ -2101,7 +2101,7 @@ const dict: Dictionary = {
   "Your name": "Tu nombre",
   "Min 8 characters": "Mín. 8 caracteres",
   "Solo schedule": "Agenda solista",
-  "Manage personal gigs, sync private rehearsals and track your earnings.": "Gestiona conciertos personales, sincroniza ensayos privados y controla tus ingresos.",
+  "Manage personal gigs, keep your own calendar and track your earnings.": "Gestiona conciertos personales, lleva tu propio calendario y controla tus ingresos.",
   "Manage my band": "Gestionar mi banda",
   "Coordinate shared schedules, automate quotes and track band finances.": "Coordina agendas compartidas, automatiza presupuestos y controla las finanzas de la banda.",
   "Choose your path": "Elige tu camino",
