@@ -44,14 +44,14 @@ stateDiagram-v2
 | `accepted` | "Create gig from quote" and "Prepare contract"; saved as accepted. |
 | `contractForm` | "Create contract" with the title "Performance agreement · 40th birthday party". |
 | `contract` | Contracts & docs lists the new contract as a draft for 40th birthday party. |
-| `gig` | "Gig created from the quote"; the gig "40th birthday party" is open, confirmed, with REVERT TO QUOTE; the quote points to it. |
+| `gig` | "Gig created from the quote"; the gig "40th birthday party" is open, confirmed, with Revert to quote (Options); the quote points to it. |
 | `rider` | Rider & stage of the new gig: CREATE RIDER. |
 | `revertPrompt` | "Revert to quote?" with Revert to quote and Keep the gig. |
-| `quoteAgain` | A quote again: CONFIRM AS GIG, no REVERT TO QUOTE; event tentative, quote back to sent. |
-| `tentativeQuote` | Jazz Club Night is a quote: CONFIRM AS GIG, no REVERT TO QUOTE. |
+| `quoteAgain` | A quote again: CONFIRM AS GIG, no Revert to quote (Options); event tentative, quote back to sent. |
+| `tentativeQuote` | Jazz Club Night is a quote: CONFIRM AS GIG, no Revert to quote (Options). |
 | `confirmed` | "Quote confirmed as Gig!" with UNDO; the event is confirmed. |
 | `undone` | UNDO: the event is a quote (tentative) again. |
-| `noRevert` | A past gig (Summer Fest Opening) or a rehearsal: no REVERT TO QUOTE. *(EventDetail.tsx canRevertToQuote / isPast)* |
+| `noRevert` | A past gig (Summer Fest Opening) or a rehearsal: no Revert to quote (Options). *(EventDetail.tsx canRevertToQuote / isPast)* |
 
 ## Events
 
@@ -65,7 +65,7 @@ stateDiagram-v2
 | `PREPARE_CONTRACT` | Tap Prepare contract. |
 | `CREATE_CONTRACT` | Tap Create contract. |
 | `OPEN_RIDER` | Open Rider & stage from the gig. |
-| `REVERT` | Tap REVERT TO QUOTE. |
+| `REVERT` | Options → Revert to quote. |
 | `KEEP_GIG` | Tap Keep the gig. |
 | `CONFIRM_REVERT` | Tap Revert to quote. |
 | `CONFIRM_AS_GIG` | Tap CONFIRM AS GIG. |
