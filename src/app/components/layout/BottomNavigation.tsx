@@ -48,6 +48,8 @@ interface BottomNavigationProps {
   isAdmin: boolean;
   /** The account may not use band features (`!useBandFeatures()`, src/lib/bandFeatures.ts): nothing that needs a band is offered. */
   isSolo?: boolean;
+  /** The account has at least one chat: with no band, Chat stays only then (owner, 11-29). */
+  hasChats?: boolean;
   /** No band, Chat pressed: the app answers "Band required" (the tab does not change). */
   onBandRequired?: (reason: 'chat') => void;
   isScrollingDown?: boolean;
@@ -169,6 +171,10 @@ const NavTab: React.FC<{
 
 /* ═══ BottomNavigation ═══ */
 
+/** One side of the bar: as is, or (grouped) a half of it with its tabs spread out. */
+const TabGroup: React.FC<{ grouped: boolean; children: React.ReactNode }> = ({ grouped, children }) =>
+  grouped ? <div className="flex-1 min-w-0 flex items-center justify-evenly">{children}</div> : <>{children}</>;
+
 export const BottomNavigation: React.FC<BottomNavigationProps> = ({
   activeTab,
   setActiveTab,
@@ -186,6 +192,7 @@ export const BottomNavigation: React.FC<BottomNavigationProps> = ({
   isHidden,
   isAdmin,
   isSolo = false,
+  hasChats = false,
   onBandRequired,
   isScrollingDown = false,
   unreadChatCount = 0,
@@ -281,9 +288,9 @@ export const BottomNavigation: React.FC<BottomNavigationProps> = ({
 
   const handleTabClick = (tab: TabName) => {
     haptic.tap();
-    // No band, so nobody to chat with: say so and offer a band, instead of
-    // opening another tab under the name "Chat".
-    if (isSolo && tab === 'Chat') {
+    // No band: there is no Chat tab (below). Should one be reached anyway,
+    // say so and offer a band, instead of opening another tab under its name.
+    if (isSolo && !hasChats && tab === 'Chat') {
       onBandRequired?.('chat');
       return;
     }
@@ -301,7 +308,12 @@ export const BottomNavigation: React.FC<BottomNavigationProps> = ({
   const tabs: TabDescriptor[] = [
     { key: 'Home', label: t('Home'), icon: IconHome, isActive: isHomeActive, onClick: () => handleTabClick('Home') },
     { key: 'Events', label: t('Calendar'), icon: IconCalendar, isActive: isEventsActive, onClick: () => handleTabClick('Events') },
-    { key: 'Chat', label: t('Chat'), icon: IconChat, isActive: isChatActive, badgeCount: unreadChatCount, onClick: () => handleTabClick('Chat') },
+    // No band and no chat: no Chat tab at all (plan live-v2 A5), rather
+    // than a tab that only answers "you need a band". A no-band account
+    // that still has a chat keeps the tab to read it (owner, 11-29).
+    ...(isSolo && !hasChats
+      ? []
+      : [{ key: 'Chat' as const, label: t('Chat'), icon: IconChat, isActive: isChatActive, badgeCount: unreadChatCount, onClick: () => handleTabClick('Chat') }]),
     {
       key: 'Settings',
       label: t('Settings'),
@@ -322,6 +334,11 @@ export const BottomNavigation: React.FC<BottomNavigationProps> = ({
       },
     },
   ];
+  const leftTabs = tabs.slice(0, 2);
+  const rightTabs = tabs.slice(2);
+  // Phone bar (full width): uneven sides would push the + off the middle.
+  // The tablet pill is as wide as its tabs and stays centred on screen.
+  const unevenSides = !labelled && leftTabs.length !== rightTabs.length;
 
   /* Figma "Home / Create menu – Admin / Member" rows. */
   const createOptions: {
@@ -483,9 +500,13 @@ export const BottomNavigation: React.FC<BottomNavigationProps> = ({
             willChange: 'transform',
           }}
         >
-          {tabs.slice(0, 2).map((tab) => (
-            <NavTab key={tab.key} tabKey={tab.key} label={tab.label} icon={tab.icon} isActive={tab.isActive} badgeCount={tab.badgeCount} onClick={tab.onClick} isScrollingDown={isShrunk} labelled={labelled} />
-          ))}
+          {/* Two tabs each side of the +; with one on the right (no Chat with no
+              band) each side becomes a half of the bar, so the + stays in the middle. */}
+          <TabGroup grouped={unevenSides}>
+            {leftTabs.map((tab) => (
+              <NavTab key={tab.key} tabKey={tab.key} label={tab.label} icon={tab.icon} isActive={tab.isActive} badgeCount={tab.badgeCount} onClick={tab.onClick} isScrollingDown={isShrunk} labelled={labelled} />
+            ))}
+          </TabGroup>
 
           <div className={cn('relative z-10 h-11 flex items-center justify-center', labelled ? 'w-[76px]' : 'w-[60px]')}>
             <motion.button
@@ -513,9 +534,11 @@ export const BottomNavigation: React.FC<BottomNavigationProps> = ({
             </motion.button>
           </div>
 
-          {tabs.slice(2).map((tab) => (
-            <NavTab key={tab.key} tabKey={tab.key} label={tab.label} icon={tab.icon} isActive={tab.isActive} badgeCount={tab.badgeCount} onClick={tab.onClick} isScrollingDown={isShrunk} labelled={labelled} />
-          ))}
+          <TabGroup grouped={unevenSides}>
+            {rightTabs.map((tab) => (
+              <NavTab key={tab.key} tabKey={tab.key} label={tab.label} icon={tab.icon} isActive={tab.isActive} badgeCount={tab.badgeCount} onClick={tab.onClick} isScrollingDown={isShrunk} labelled={labelled} />
+            ))}
+          </TabGroup>
         </motion.div>
       </motion.div>
       )}

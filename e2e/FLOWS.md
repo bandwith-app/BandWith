@@ -12,7 +12,7 @@ check (`app.check`) on each screen it reaches.
 | Flow | Spec | Profiles |
 | --- | --- | --- |
 | Home: every card renders, top to bottom (admin and member) | `home-calendar` | all |
-| Home: See all, Upcoming cards, a quote draft, Review payouts | `home-calendar` | full |
+| Home (Part U): Next up's Calendar link, Coming up rows, a quote draft, Your turn's Pay | `home-calendar` | full |
 | Notifications inbox → open a notification (poll vote sheet) → close | `home-calendar` | full |
 | Notifications inbox: Mark all as read clears the Unread count and dots (admin and member) | `home-calendar` | all |
 | Calendar renders, top to bottom (admin and member) | `home-calendar` | all |
@@ -101,7 +101,7 @@ check (`app.check`) on each screen it reaches.
 | Rehearsal notes: a member marks Practised on a note for them, no OK, no Edit on others' notes | `rehearsal-notes` | full |
 | Rehearsal notes: an admin confirms OK and assigns a new note to a member | `rehearsal-notes` | full |
 | Rehearsal notes between two devices: a mark shows on the other phone's Live mode | `rehearsal-notes` | full |
-| To practise: Home card by song, Practised on a note for me, the song page's "From rehearsals" (tempo / key → set on the song or suggested), Duo Laptop desk action items | `to-practise` | all |
+| To practise: Home's Your turn row by song → Open, Practised on a note for me on the song page, the song page's "From rehearsals" (tempo / key → set on the song or suggested), Duo Laptop desk action items | `to-practise` | all |
 | Next rehearsal: "From last time" with OK for admins, Live mode badge opens a song's earlier notes | `to-practise` | full |
 | New rehearsal: focus songs offered from open notes, one tap adds one | `to-practise` | full |
 | Rehearsal note lifecycle (mark → write → save → page → OK → reopen) | model `rehearsal-note` | phone-portrait |
@@ -118,7 +118,7 @@ check (`app.check`) on each screen it reaches.
 | Poll builder: header Back, CTA Back, system Back ask before discarding | `polls` | phone only |
 | Poll builder with nothing typed: Back doesn't ask | `polls` | phone only |
 | Poll location suggests venues | `polls` | full |
-| Poll on Home: fast votes, last tap wins; admin locks in a date | `polls` | full |
+| Poll from Home's Your turn (Vote → the vote sheet): fast votes, last tap wins; admin locks in a date | `polls` | full |
 | iPad composers: venue suggestions (gig, rehearsal) | `fold-layers` | iPad |
 | Duo Laptop: Create menu, gig wizard, rehearsal wizard, poll builder, Propose rehearsal, Log personal gig off the fold | `fold-layers` | laptop |
 | Duo Laptop: Stage mode (floor wedge), Deputy gigs, What brings you here?, Create account off the fold | `fold-layers` | laptop |

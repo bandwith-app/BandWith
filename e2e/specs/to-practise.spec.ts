@@ -33,19 +33,24 @@ for (const role of ['admin', 'member'] as const) {
         await app.check('Band desk → song page, From rehearsals');
         return;
       }
-      const card = app.page.getByRole('region', { name: app.t('To practise · {title}', { title: FOCUS[1] }) });
-      await expect(card).toBeVisible();
-      await expect(app.page.getByRole('region', { name: app.t('To practise · {title}', { title: FOCUS[0] }) })).toBeVisible();
+      // Part U: Home's "Your turn" has one row per song to practise; Open goes
+      // to the song page, where Practised is ticked.
+      const turn = app.page.getByTestId('your-turn');
+      const title1 = app.t('To practise: {title}', { title: FOCUS[1] });
+      const more = turn.getByRole('button', { name: /^\d+ / }).filter({ hasText: /\d/ }).last();
+      if (await turn.locator('[data-turn]').count() >= 5 && (await more.isVisible())) await more.click();
+      await expect(turn.locator('[data-turn="practise"]', { hasText: FOCUS[1] })).toBeVisible();
+      await expect(turn.locator('[data-turn="practise"]', { hasText: FOCUS[0] })).toBeVisible();
+      await app.check('Home, Your turn, To practise');
 
-      // Practised: mine to tick, it leaves the list once read again.
-      await card.getByRole('button', { name: app.t('Practised') }).click();
-      await expect(card.getByRole('button', { name: app.t('Practised') })).toHaveAttribute('aria-pressed', 'true');
-      await app.check('Home, To practise');
-
-      await card.getByRole('button', { name: app.t('Open {title}', { title: FOCUS[1] }) }).click();
+      await turn.getByRole('button', { name: `${app.t('Open')}: ${title1}` }).click();
       await app.settle();
       const strip = app.page.getByRole('group', { name: app.t('From rehearsals') });
       await expect(strip).toBeVisible();
+      // Practised: mine to tick on the song page.
+      const practised = strip.getByRole('button', { name: app.t('Practised') }).first();
+      await practised.click();
+      await expect(practised).toHaveAttribute('aria-pressed', 'true');
       const what = app.t('{bpm} BPM', { bpm: 96 });
       if (role === 'admin') {
         await strip.getByRole('button', { name: app.t('Set on the song: {what}', { what }) }).click();

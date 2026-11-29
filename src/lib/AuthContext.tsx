@@ -311,6 +311,13 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
         setAuthError(null);
         // Older builds' Stage recordings left unclaimed (no session at the first launch): maybe another account's, deleted (#296 round 6).
         void import('./regiaAudio').then((m) => m.legacyAudioSignedIn()).catch(() => {});
+        // Google/Apple sign-up: tag the new account with where it came from (A4).
+        if (session?.user) {
+          const u = session.user;
+          void import('./signupSource')
+            .then((m) => m.recordSignupSourceOnce(u, (attrs) => supabase.auth.updateUser(attrs)))
+            .catch(() => {});
+        }
       }
 
       setSession(session);

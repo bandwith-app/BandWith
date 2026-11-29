@@ -60,14 +60,37 @@ describe('Create menu and Chat tab with no band', () => {
     expect(createMenu().getByRole('button', { name: /^add personal gig/i })).toBeTruthy();
   });
 
-  it('Chat asks for a band instead of opening a tab', () => {
+  // Plan live-v2 A5: a tab that can only answer "you need a band" is not a
+  // tab. No band, nobody to chat with: Home · Calendar · + · Settings.
+  it('has no Chat tab; the other tabs still work', () => {
     const props = renderNav({ isSolo: true, isPlusMenuOpen: false });
-    fireEvent.click(chatTab());
-    expect(props.onBandRequired).toHaveBeenCalledWith('chat');
-    expect(props.setActiveTab).not.toHaveBeenCalled();
-    // The other tabs still work.
+    expect(screen.queryByRole('button', { name: /^chat$/i })).toBeNull();
+    for (const name of [/^home$/i, /^calendar$/i, /^settings$/i]) expect(screen.getByRole('button', { name })).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: /^calendar$/i }));
     expect(props.setActiveTab).toHaveBeenCalledWith('Events');
+    expect(props.onBandRequired).not.toHaveBeenCalled();
+  });
+
+  // Owner via the hub, 11-29: hide Chat only with no band AND no chats. A
+  // no-band account that still has a chat (a direct chat kept after leaving
+  // a band, a deputy thread) reads it from the Chat tab.
+  it('with a chat of its own, the Chat tab is there and opens', () => {
+    const props = renderNav({ isSolo: true, hasChats: true, isPlusMenuOpen: false });
+    fireEvent.click(chatTab());
+    expect(props.setActiveTab).toHaveBeenCalledWith('Chat');
+    expect(props.onBandRequired).not.toHaveBeenCalled();
+  });
+
+  it('keeps the + in the middle of the bar with one tab on its right', () => {
+    renderNav({ isSolo: true, isPlusMenuOpen: false });
+    const plus = screen.getByRole('button', { name: /^create$/i });
+    const sides = plus.parentElement!.parentElement!.children;
+    // [left group][+][right group], both groups the same share of the bar.
+    expect(sides).toHaveLength(3);
+    expect((sides[0] as HTMLElement).className).toContain('flex-1');
+    expect((sides[2] as HTMLElement).className).toContain('flex-1');
+    expect(within(sides[0] as HTMLElement).getAllByRole('button')).toHaveLength(2);
+    expect(within(sides[2] as HTMLElement).getAllByRole('button')).toHaveLength(1);
   });
 });
 

@@ -6,11 +6,7 @@ appId: ${APP_ID}
       platform: iOS
     commands:
       - openLink: "app.bandwith.mobile://auth/maestro?signout=1"
-      - runFlow:
-          when:
-            visible: "Open"
-          commands:
-            - tapOn: "Open"
+      - runFlow: confirm-open-link.yaml
 - runFlow:
     when:
       platform: Android

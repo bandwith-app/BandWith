@@ -33,8 +33,8 @@ export function demoQuoteApi(state: string) {
       date: day(52),
       start: '20:30',
       end: '23:30',
-      venue: 'Palazzo Clerici',
-      city: 'Milano',
+      venue: 'Liberty Hall',
+      city: 'Jersey City',
       guests: 300,
       lineup: '6 musicians',
       sets: 'Includes 3 sets of 45 minutes or equivalent',
@@ -43,22 +43,24 @@ export function demoQuoteApi(state: string) {
         { label: 'MUSICAL PRODUCTION', detail: 'Pro Production', amount: 900 },
         { label: 'DJ SET', detail: null, amount: null },
       ],
-      currency: 'EUR',
+      currency: 'USD',
       subtotal: 4700,
       discount: 0,
       discountNote: null,
       net: 4700,
-      vatLabel: 'VAT 22%',
-      vat: 1034,
-      total: 5734,
-      totalLabel: '€5,734.00',
-      deposit: { percent: 30, amount: 1720.2, dueDate: day(7) },
+      // A New York band: no VAT (the app's wording for an exempt quote).
+      vatLabel: 'VAT (Exempt)',
+      vat: 0,
+      total: 4700,
+      totalLabel: '$4,700.00',
+      deposit: { percent: 30, amount: 1410, dueDate: day(7) },
       // 168: how to pay the deposit (the server sends it only once accepted).
       pay: {
         bank: [
-          { label: 'Beneficiary', value: 'The Night Shift APS' },
-          { label: 'IBAN', value: 'IT60X0542811101000000123456' },
-          { label: 'BIC', value: 'BPMOIT22XXX' },
+          // Stripe's published test account and routing numbers: not a real account.
+          { label: 'Beneficiary', value: 'The Night Shift LLC' },
+          { label: 'Account number', value: '000123456789' },
+          { label: 'Routing (ABA)', value: '110000000' },
         ],
         stripeUrl: 'https://buy.stripe.com/test_demo',
         reference: 'Q-2026-0013 · Deposit',
@@ -80,7 +82,7 @@ export function demoQuoteApi(state: string) {
       ],
     };
   }
-  if (state === 'accepted' || state === 'deposit_paid') v = { ...v, status: 'accepted', accepted_name: 'Leo M.', accepted_at: ago(20), deposit_paid: state === 'deposit_paid', deposit_paid_amount: state === 'deposit_paid' ? 1500 : null, deposit_paid_currency: state === 'deposit_paid' ? 'EUR' : null };
+  if (state === 'accepted' || state === 'deposit_paid') v = { ...v, status: 'accepted', accepted_name: 'Leo M.', accepted_at: ago(20), deposit_paid: state === 'deposit_paid', deposit_paid_amount: state === 'deposit_paid' ? 1200 : null, deposit_paid_currency: state === 'deposit_paid' ? 'USD' : null };
   // 168: the band asked for the final balance (and, for balance_paid, recorded it).
   if (state === 'balance' || state === 'balance_paid') {
     v = {
@@ -93,18 +95,18 @@ export function demoQuoteApi(state: string) {
       balance_paid_at: state === 'balance_paid' ? ago(30) : null,
       balance: {
         v: 1,
-        currency: 'EUR',
-        total: 5734,
-        received: [{ label: 'Deposit received', amount: 1720.2 }],
-        amount: 4013.8,
-        amountLabel: '€4,013.80',
+        currency: 'USD',
+        total: 4700,
+        received: [{ label: 'Deposit received', amount: 1410 }],
+        amount: 3290,
+        amountLabel: '$3,290.00',
         dueDate: day(52),
         reference: 'Q-2026-0013 · Balance',
         bank: [
-          { label: 'Beneficiary', value: 'The Night Shift APS' },
-          { label: 'IBAN', value: 'IT60X0542811101000000123456' },
-          { label: 'BIC', value: 'BPMOIT22XXX' },
-          { label: 'Bank', value: 'Banca Demo' },
+          { label: 'Beneficiary', value: 'The Night Shift LLC' },
+          { label: 'Account number', value: '000123456789' },
+          { label: 'Routing (ABA)', value: '110000000' },
+          { label: 'Bank', value: 'Demo Bank' },
         ],
         stripeUrl: 'https://buy.stripe.com/test_demo',
         cash: 'Cash, to the band leader on the night.',

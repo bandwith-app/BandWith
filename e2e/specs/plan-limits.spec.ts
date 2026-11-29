@@ -107,7 +107,8 @@ test.describe('Analytics window (analytics_days)', () => {
   const note = (app: App) => app.page.getByTestId('analytics-window').filter({ visible: true });
   /** Home → View Analytics (in the Duo Laptop pose, on the Band desk's Deck). */
   const openAnalytics = async (app: App) => {
-    await app.button('View Analytics', { exact: true }).first().click();
+    // Part U: an "Analytics" quick action on Home (on the Duo Laptop Deck: View Analytics).
+    await app.page.getByRole('button', { name: new RegExp(`^(${app.t('View Analytics')}|${app.t('Analytics')})$`, 'i') }).filter({ visible: true }).first().click();
     await app.settle();
   };
 
