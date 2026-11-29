@@ -13,8 +13,10 @@
 -- stops with an error naming the band, and nothing is kept.
 --
 -- Archived songs leave the library in builds with PR #340 (getSongs and the
--- other lists leave them out). Installed builds from before still list them
--- until they update.
+-- other lists leave them out). Installed builds from before still list them,
+-- untagged, and an admin could put one in a setlist. So: COMMIT only once
+-- #340 is live on the web, on TestFlight and in the APK. Afterwards,
+-- check-after.sql (read only) lists archived rows that got used or changed.
 --
 -- It ends with ROLLBACK: a dry run, nothing is kept. Once it runs clean
 -- (no error), change the last line to COMMIT; and run it again.
@@ -803,8 +805,7 @@ unchanged AS (
   SELECT id FROM seed WHERE updated_at <= created_at + interval '5 seconds'
 ),
 used AS (
-  -- Anything that points at the song. count step 1 lists every table with a
-  -- song id column: if it shows one that isn't here, add it before archiving.
+  -- Anything that points at the song.
   SELECT song_id AS id FROM public.setlist_songs WHERE song_id IS NOT NULL
   UNION SELECT song_id FROM public.song_proposals WHERE song_id IS NOT NULL
   UNION SELECT song_id FROM public.rehearsal_setlist WHERE song_id IS NOT NULL
@@ -839,8 +840,28 @@ ON CONFLICT (song_id) DO NOTHING;
 
 -- Each band archived exactly what count.sql said, or nothing is kept.
 DO $check$
-DECLARE r record;
+DECLARE r record; n int;
 BEGIN
+  -- "unchanged" relies on this trigger: without it, nothing is kept.
+  IF NOT EXISTS (SELECT 1 FROM pg_trigger
+          WHERE tgrelid = 'public.songs'::regclass AND tgname = 'update_songs_updated_at'
+            AND NOT tgisinternal AND tgenabled IN ('O', 'A')) THEN
+    RAISE EXCEPTION 'archive: trigger update_songs_updated_at on public.songs is missing or disabled: "never edited" cannot be told, nothing kept';
+  END IF;
+  -- Read again now (a new snapshot): a song put in a setlist, a poll… after
+  -- the snapshot the UPDATE worked from stops it.
+  SELECT count(*) INTO n FROM public.songs_catalog_archive_20261128 b
+  WHERE b.archived_at = now() AND b.song_id IN (SELECT id FROM (SELECT song_id AS id FROM public.setlist_songs WHERE song_id IS NOT NULL
+  UNION SELECT song_id FROM public.song_proposals WHERE song_id IS NOT NULL
+  UNION SELECT song_id FROM public.rehearsal_setlist WHERE song_id IS NOT NULL
+  UNION SELECT song_id FROM public.song_personal_notes WHERE song_id IS NOT NULL
+  UNION SELECT song_id FROM public.song_personal_files WHERE song_id IS NOT NULL
+  UNION SELECT song_id FROM public.song_suggestions WHERE song_id IS NOT NULL
+  UNION SELECT song_id FROM public.rehearsal_notes WHERE song_id IS NOT NULL
+  UNION SELECT unnest(focus_song_ids) FROM public.rehearsal_polls) u WHERE id IS NOT NULL);
+  IF n > 0 THEN
+    RAISE EXCEPTION 'archive: % archived song(s) are in use now (a setlist, a poll… since the count): nothing kept, run count.sql again', n;
+  END IF;
   FOR r IN
     SELECT c.band_id, c.expected,
            (SELECT count(*) FROM public.songs_catalog_archive_20261128 b WHERE b.band_id = c.band_id AND b.archived_at = now()) AS archived

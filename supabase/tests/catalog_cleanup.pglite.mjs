@@ -123,6 +123,12 @@ ok(!perBand?.rows.some((r) => r.band === 'Mirage Music'), 'Mirage Music is never
 ok(!/\b(INSERT|UPDATE|DELETE|ALTER|CREATE|DROP|TRUNCATE|GRANT|REVOKE|BEGIN|COMMIT)\b/i.test(ops('count.sql').replace(/'(?:[^']|'')*'/g, "''").replace(/--.*$/gm, '')),
   'count.sql is SELECTs only (no write, no transaction: the SQL editor shows the per-band report last)');
 ok(results.at(-1)?.fields.some((f) => f.name === 'archivable'), 'the last result of count.sql is the per-band report');
+// Hub review 2, A: block 1 says whether the songs trigger is there and on.
+const trigRow = (res) => res.find((r) => r.fields.some((f) => f.name === 'has_fk_to_songs'))?.rows.find((r) => r.column_name === 'update_songs_updated_at');
+ok(trigRow(results)?.data_type === 'enabled', `count.sql block 1 shows the songs trigger enabled (got ${trigRow(results)?.data_type})`);
+await db.exec(`ALTER TABLE public.songs DISABLE TRIGGER update_songs_updated_at`);
+ok(/MISSING OR DISABLED/.test(trigRow(await db.exec(ops('count.sql')))?.data_type ?? ''), 'count.sql block 1 shows it when the trigger is off');
+await db.exec(`ALTER TABLE public.songs ENABLE TRIGGER update_songs_updated_at`);
 
 // ---- archive.sql -----------------------------------------------------------
 const PLACEHOLDER = `('00000000-0000-0000-0000-000000000000'::uuid, NULL);  -- replace: (band id, archivable from count.sql)`;
@@ -152,6 +158,21 @@ ok(/archived 54 rows, count.sql said 50/.test(wrong ?? '') && await snapshot() =
 const blank = await fails_(archiveFor([[BAND_A, 'NULL']], { commit: true }));
 ok(/no expected number/.test(blank ?? '') && await snapshot() === h0, 'a band without its expected number stops it');
 
+// Hub review 2, A: with the trigger off, "unchanged" means nothing: it stops.
+await db.exec(`ALTER TABLE public.songs DISABLE TRIGGER update_songs_updated_at`);
+const noTrig = await fails_(archiveFor([[BAND_A, 54]], { commit: true }));
+await db.exec(`ALTER TABLE public.songs ENABLE TRIGGER update_songs_updated_at`);
+ok(/update_songs_updated_at .*missing or disabled/.test(noTrig ?? '') && await snapshot() === h0 && !(await backupExists()), `without the songs trigger it stops, nothing kept (${noTrig})`);
+// Hub review 2, B: a song put in a setlist after the snapshot the UPDATE read
+// (here: by a trigger, as a concurrent session's insert would land) stops it.
+await db.exec(`
+CREATE FUNCTION public.race_setlist() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN IF NEW.status = 'archived' AND OLD.status <> 'archived' THEN INSERT INTO public.setlist_songs (song_id) VALUES (NEW.id); END IF; RETURN NEW; END $$;
+CREATE TRIGGER race_setlist AFTER UPDATE ON public.songs FOR EACH ROW EXECUTE FUNCTION public.race_setlist();`);
+const race = await fails_(archiveFor([[BAND_A, 54]], { commit: true }));
+await db.exec(`DROP TRIGGER race_setlist ON public.songs; DROP FUNCTION public.race_setlist();`);
+ok(/54 archived song\(s\) are in use now/.test(race ?? '') && await snapshot() === h0 && !(await backupExists()), `a song used meanwhile stops it, nothing kept (${race})`);
+
 await db.exec(archiveFor([[BAND_A, 54], [BAND_B, 0], [MIRAGE, 0]], { commit: true }));
 let a = await status(BAND_A);
 ok(a.archived === 55 && a.ready === 6, `Velvet Static: 54 archived (+1 before), 6 kept (got ${JSON.stringify(a)})`);
@@ -167,8 +188,23 @@ ok(rls.rows[0].relrowsecurity && priv.rows[0].n === 0, 'backup table: RLS on, no
 await db.exec(archiveFor([[BAND_A, 0]], { commit: true }));
 ok((await db.query(`SELECT count(*)::int AS n FROM public.songs_catalog_archive_20261128`)).rows[0].n === 54 && (await status(BAND_A)).archived === 55, 'running it again (expected 0) changes nothing');
 
+// ---- check-after.sql (read only, hub review 2, C) -------------------------
+const checkAfter = ops('check-after.sql');
+ok(!/\b(INSERT|UPDATE|DELETE|ALTER|CREATE|DROP|TRUNCATE|GRANT|REVOKE|BEGIN|COMMIT)\b/i.test(checkAfter.replace(/'(?:[^']|'')*'/g, "''").replace(/--.*$/gm, '')), 'check-after.sql is a SELECT only');
+const after0 = (await db.exec(checkAfter)).at(-1).rows;
+ok(after0.length === 0, `right after the archive, check-after.sql lists nothing (got ${after0.length})`);
+const [used1, touched1] = (await db.query(`SELECT song_id FROM public.songs_catalog_archive_20261128 ORDER BY song_id LIMIT 2`)).rows.map((x) => x.song_id);
+await db.query(`INSERT INTO public.setlist_songs (song_id) VALUES ($1)`, [used1]);
+await db.query(`UPDATE public.songs SET status = 'archived' WHERE id = $1`, [touched1]); // the trigger moves updated_at
+const after1 = (await db.exec(checkAfter)).at(-1).rows;
+ok(after1.length === 2 && after1.some((x) => x.used_now) && after1.some((x) => x.changed_since && !x.used_now),
+  `check-after.sql lists an archived row now in a setlist and one changed since (got ${JSON.stringify(after1.map((x) => [x.used_now, x.changed_since]))})`);
+await db.query(`DELETE FROM public.setlist_songs WHERE song_id = $1`, [used1]);
+ok(/COMMIT only once\s+-- #340 is live on the web, on TestFlight and in the APK/.test(ops('archive.sql')), 'archive.sql says: COMMIT only once #340 is live on web, TestFlight and APK');
+
 // ---- undo.sql --------------------------------------------------------------
-const restoredByHand = (await db.query(`SELECT song_id FROM public.songs_catalog_archive_20261128 LIMIT 1`)).rows[0].song_id;
+// The row touched above is the one restored by hand (its updated_at moved anyway).
+const restoredByHand = touched1;
 await db.query(`UPDATE public.songs SET status = 'learning' WHERE id = $1`, [restoredByHand]);
 h0 = await snapshot();
 ok(await fails_(archiveFor([], { file: 'undo.sql' })) === null && await snapshot() === h0 && await backupExists(), 'undo.sql dry run (ROLLBACK by default) changes nothing');

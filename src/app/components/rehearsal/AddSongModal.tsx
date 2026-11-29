@@ -21,7 +21,7 @@ import {
 import { IconButton, NavBackButton, PillButton, PillField, Selector, FormError } from '@/app/components/bw';
 import { useRailAction } from '@/lib/railActions';
 import { cn } from '@/app/components/ui/utils';
-import { createSong, getSong, NOT_ARCHIVED, saveSongLyricsIfUnchanged, updateSong, type Song } from '@/lib/services/songs';
+import { createSong, getBandGenres, getSong, NOT_ARCHIVED, saveSongLyricsIfUnchanged, updateSong, type Song } from '@/lib/services/songs';
 import { lyricsTooLong, MAX_LYRICS_LENGTH, replacedFiles, savedLyricsLength, songCreatePayload, songIdentity, songUpdatePayload, type SongFormValues } from '@/lib/songPayload';
 import { UserError, userMessage } from '@/lib/userError';
 import {
@@ -235,8 +235,8 @@ export const AddSongModal: React.FC<AddSongModalProps> = ({
 
   const loadGenres = async () => {
     try {
-      const { data } = await supabase.from('songs').select('genre').eq('band_id', bandId).not('genre', 'is', null);
-      setBandGenres(genresOf((data || []) as Array<{ genre?: string | null }>));
+      // Archived songs' genres are not suggested (hub review D).
+      setBandGenres(genresOf(await getBandGenres(bandId)));
     } catch {
       setBandGenres([]);
     }

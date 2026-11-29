@@ -14,7 +14,8 @@ vi.mock('@/lib/supabase', () => ({
 }));
 
 import { createDemoClient } from '@/lib/demo/demoClient';
-import { getSongs, countSongs } from '../songs';
+import { getSongs, countSongs, getBandGenres } from '../songs';
+import { createClient } from '@supabase/supabase-js';
 
 // The demo database lives for the whole file: a band of its own per test.
 let BAND = '';
@@ -53,5 +54,48 @@ describe('archived songs stay out of the library', () => {
   it('the repertoire count leaves them out', async () => {
     expect(await countSongs(BAND)).toBe(3);
     expect(await countSongs(BAND, 'ready')).toBe(1);
+  });
+});
+
+// Hub SQL review round 2, E: with a search, archived rows were dropped in the
+// app after the limit, so a search could return fewer rows than asked.
+describe('a search with a limit', () => {
+  it('fills the limit with songs that are not archived', async () => {
+    await state.client.from('songs').insert([
+      { id: `${BAND}-a1`, band_id: BAND, title: 'Blue Archived', status: 'archived' },
+      { id: `${BAND}-b1`, band_id: BAND, title: 'Blue Bayou', status: 'ready' },
+      { id: `${BAND}-b2`, band_id: BAND, title: 'Blue Moon', status: null },
+    ]);
+    expect(titles((await getSongs(BAND, { search: 'Blue', limit: 2 })).data)).toEqual(['Blue Bayou', 'Blue Moon']);
+  });
+
+  it('asks the server for both at once: not archived AND (title OR artist)', async () => {
+    const urls: string[] = [];
+    const real = createClient('https://example.supabase.co', 'sb_publishable_test', {
+      global: { fetch: (async (u: RequestInfo | URL) => { urls.push(String(u)); return new Response('[]', { status: 200, headers: { 'content-type': 'application/json' } }); }) as typeof fetch },
+    });
+    const saved = state.client;
+    state.client = real;
+    try {
+      await getSongs('band-x', { search: 'Blue', limit: 5 });
+    } finally {
+      state.client = saved;
+    }
+    const q = new URL(urls[0]).searchParams;
+    expect(q.getAll('or')).toEqual(['(and(or(status.is.null,status.neq.archived),or(title.ilike.%Blue%,artist.ilike.%Blue%)))']);
+    expect(q.get('limit')).toBe('5');
+  });
+});
+
+// Hub SQL review round 2, D: the genre suggestions read archived rows too.
+describe('genre suggestions', () => {
+  it('leave archived songs out', async () => {
+    await state.client.from('songs').insert([
+      { id: `${BAND}-g1`, band_id: BAND, title: 'Kept', genre: 'Funk', status: 'ready' },
+      { id: `${BAND}-g2`, band_id: BAND, title: 'Gone', genre: 'Polka', status: 'archived' },
+    ]);
+    const genres = (await getBandGenres(BAND)).map((g) => g.genre);
+    expect(genres).toContain('Funk');
+    expect(genres).not.toContain('Polka');
   });
 });

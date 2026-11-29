@@ -18,13 +18,21 @@
 -- song_file_copies (197) only hold songs with a file, which the blank check
 -- already keeps. Anything else listed here (foreign key or not) has to be
 -- added to the "used" list first.
-SELECT c.table_name, c.column_name, c.data_type,
+-- Its last row is the songs trigger update_songs_updated_at: it must say
+-- "enabled". Without it "never edited" means nothing (archive.sql stops).
+SELECT c.table_name::text AS table_name, c.column_name::text AS column_name, c.data_type::text AS data_type,
        EXISTS (SELECT 1 FROM pg_constraint k
                WHERE k.contype = 'f' AND k.confrelid = 'public.songs'::regclass
                  AND k.conrelid = format('public.%I', c.table_name)::regclass) AS has_fk_to_songs
 FROM information_schema.columns c
 WHERE c.table_schema = 'public' AND c.table_name <> 'songs'
   AND (c.column_name IN ('song_id', 'song_ids') OR c.column_name LIKE '%\_song\_id' OR c.column_name LIKE '%\_song\_ids')
+UNION ALL
+SELECT 'songs (trigger)', 'update_songs_updated_at',
+       CASE WHEN EXISTS (SELECT 1 FROM pg_trigger
+          WHERE tgrelid = 'public.songs'::regclass AND tgname = 'update_songs_updated_at'
+            AND NOT tgisinternal AND tgenabled IN ('O', 'A')) THEN 'enabled' ELSE 'MISSING OR DISABLED: do not archive' END,
+       NULL
 ORDER BY 1, 2;
 
 -- ---- Block 2 -----------------------------------------------------------------
@@ -797,8 +805,7 @@ unchanged AS (
   SELECT id FROM seed WHERE updated_at <= created_at + interval '5 seconds'
 ),
 used AS (
-  -- Anything that points at the song. count step 1 lists every table with a
-  -- song id column: if it shows one that isn't here, add it before archiving.
+  -- Anything that points at the song.
   SELECT song_id AS id FROM public.setlist_songs WHERE song_id IS NOT NULL
   UNION SELECT song_id FROM public.song_proposals WHERE song_id IS NOT NULL
   UNION SELECT song_id FROM public.rehearsal_setlist WHERE song_id IS NOT NULL

@@ -146,10 +146,12 @@ export const getSongs = async (
     }
     // Archived songs (the catalogue clean-up's rows, Q2) are out of every
     // list unless asked for. A row without a status stays: neq alone would
-    // drop it too. The search below has an or() of its own, so with it the
-    // archived rows are left out here instead of in a second or().
+    // drop it too. With a search both go in ONE or() holding an and(), so
+    // the server applies them together, before the limit (hub review E).
     const hideArchived = !options?.status && !options?.includeArchived;
-    if (hideArchived && !options?.search) query = query.or(NOT_ARCHIVED);
+    const searchOr = options?.search ? `or(title.ilike.%${options.search}%,artist.ilike.%${options.search}%)` : null;
+    if (hideArchived) query = query.or(searchOr ? `and(or(${NOT_ARCHIVED}),${searchOr})` : NOT_ARCHIVED);
+    else if (searchOr) query = query.or(searchOr.slice(3, -1));
 
     if (options?.priority) {
       query = query.eq('priority', options.priority);
@@ -157,10 +159,6 @@ export const getSongs = async (
 
     if (options?.category) {
       query = query.eq('category', options.category);
-    }
-
-    if (options?.search) {
-      query = query.or(`title.ilike.%${options.search}%,artist.ilike.%${options.search}%`);
     }
 
     if (options?.limit) {
@@ -173,7 +171,7 @@ export const getSongs = async (
 
     // A list-columns row has no lyrics/chord_chart/notes: those fields stay undefined.
     const rows = data as unknown as Song[] | null;
-    return { data: hideArchived && options?.search && rows ? rows.filter((s) => s.status !== 'archived') : rows, error: null };
+    return { data: rows, error: null };
   } catch (error: any) {
     return { data: null, error };
   }
@@ -181,6 +179,12 @@ export const getSongs = async (
 
 /** PostgREST filter: a song that is not archived (no status counts as not archived). */
 export const NOT_ARCHIVED = 'status.is.null,status.neq.archived';
+
+/** The band's songs' genres, for the genre suggestions (archived songs left out). */
+export const getBandGenres = async (bandId: string): Promise<Array<{ genre?: string | null }>> => {
+  const { data } = await supabase.from('songs').select('genre').eq('band_id', bandId).not('genre', 'is', null).or(NOT_ARCHIVED);
+  return (data || []) as Array<{ genre?: string | null }>;
+};
 
 /**
  * How many songs the band's library holds (archived ones left out), or with
