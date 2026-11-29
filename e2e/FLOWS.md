@@ -155,11 +155,15 @@ check (`app.check`) on each screen it reaches.
 | Sign-up link: an invite link wins; `?bw_screen=sign-in` unchanged; signed in, it opens the app as usual | `signup-link` | full |
 | Create account on a 320 px wide phone: the set-up line takes two lines at most, in every language | `signup-link` | phone-portrait |
 | Create account with email (confirmation on) → Check your email: a wrong code says so, Send a new code, the 6-digit code typed → What brings you here?, no second password prompt | `signup-code` | all |
+| Check your email: Send a new code rests the minute after the sign-up's email, with the seconds left; then it sends, says so, rests again and clears the field | `signup-code` | full |
 | Check your email: the whole code pasted at once; "I’ve confirmed it: sign in" (the email's link was used) opens the sign-in screen | `signup-code` | full |
 | Check your email on a 320 px wide phone: the code field, Verify, Send a new code and the sign-in fallback fit, in every language | `signup-code` | phone-portrait |
 | Check your email: the title and the text never run under the clock block (the closed Duo's reaches beside them) | `signup-code-layout` | all |
 | Check your email, keyboard up: the code field, a refused code's message and Verify show above it; the other buttons by scrolling, nothing slides under the status bar | `signup-code-layout` | all (not duo-laptop) |
 | Check your email: the system Back goes back to Create account with the fields kept, like the Back button on the screen | `signup-code-layout` | all |
+| Onboarding in a computer window (1440×900, 1920×1080, 2560×1180, a mouse): every step of the band path and of the solo path fills the window beside the brand page; the brand page's named steps and the header's "STEP 2 OF 6" are one count; no band is named before (or without) choosing one | `onboarding-desktop` | ipad-landscape (as a computer) |
+| Onboarding in a computer window: a main button that can't be pressed yet is neutral, not dimmed lime; the chosen path is marked on its card; Check your email reads field → Verify → two quiet links on one measure | `onboarding-desktop` | ipad-landscape (as a computer) |
+| Solo account (What brings you here? → Solo schedule, no band): Home is the personal calendar; Create offers the personal gig only, which lands on the calendar with its fee; Chat answers "Band required" with Create a band; Settings shows no members, band assets, band settings or plan; no loader left spinning | `solo-account` | all |
 | Expired reset link (query or fragment): says so, offers a new link | `auth-callback` | all / full |
 | Sign-in server error: explains, Back to sign in, Back doesn't return to the dead link | `auth-callback` | all |
 | Already signed in: Back to sign in lands in the app | `auth-callback` | full |

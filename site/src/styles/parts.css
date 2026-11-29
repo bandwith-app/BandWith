@@ -2,6 +2,9 @@
    Shared parts: used on more than one page (imported by core/boot.ts)
    ══════════════════════════════════════════════════════════════════ */
 
+/* The LED before a label: on every page (channel heroes and the menu use it too, not only Home). */
+.led { flex: none; display: inline-block; width: 8px; height: 8px; border-radius: 3px; background: var(--lime); box-shadow: 0 0 12px var(--lime); animation: blink 1.07s steps(2, jump-none) infinite; }
+@keyframes blink { 50% { opacity: .35; } }
 .led--pink { background: var(--personal); box-shadow: 0 0 12px var(--personal); }
 
 /* Capacity line (hero, Get page) */
@@ -20,7 +23,7 @@
 .dv { display: grid; gap: 28px; justify-items: center; }
 .dv__tabs { display: flex; gap: 4px; max-width: 100%; padding: 4px; border-radius: 99px; background: rgba(255,255,255,.04); border: 1px solid var(--line); overflow-x: auto; scrollbar-width: none; }
 .dv__tabs::-webkit-scrollbar { display: none; }
-.dv__tabs button { flex: none; height: 40px; padding: 0 16px; border: 0; border-radius: 99px; background: none; color: var(--fg-dim); font-family: var(--font-mono); font-size: 12px; font-weight: 500; letter-spacing: var(--track-mono); text-transform: uppercase; cursor: pointer; transition: background-color .3s var(--ease), color .3s; }
+.dv__tabs button { flex: none; height: 44px; padding: 0 16px; border: 0; border-radius: 99px; background: none; color: var(--fg-dim); font-family: var(--font-mono); font-size: 12px; font-weight: 500; letter-spacing: var(--track-mono); text-transform: uppercase; cursor: pointer; transition: background-color .3s var(--ease), color .3s; }
 .dv__tabs button:hover { color: var(--fg); }
 .dv__tabs button[aria-selected="true"] { background: var(--lime); color: #000; }
 .dv__stage { margin: 0; width: 100%; height: clamp(340px, 64svh, 660px); display: grid; place-items: center; container-type: size; }
@@ -80,6 +83,11 @@
 .chips li { display: inline-flex; align-items: center; gap: 8px; height: 34px; padding: 0 14px; border-radius: 99px; border: 1px solid var(--line); font-family: var(--font-mono); font-size: 11px; font-weight: 500; letter-spacing: var(--track-mono); text-transform: uppercase; color: var(--fg-2); }
 .chips .ico { width: 14px; height: 14px; color: var(--lime); }
 
+/* ── A small cell of the mark: times and step numbers sit in it. Lit = now; outlined = still to come. ── */
+.cell { display: inline-grid; place-items: center; flex: none; width: 56px; height: 56px; border-radius: 19px; background: #161616; font-family: var(--font-mono); font-size: 12px; font-weight: 500; letter-spacing: var(--track-mono); color: var(--fg-2); }
+.cell.is-on { background: var(--lime); color: #000; }
+.cell.is-next { background: none; box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.22); color: var(--fg-dim); }
+
 /* ── Screen crop: the part of a screen that matters, zoomed (ui/crop.ts) ── */
 .crop {
   --r: 26px;
@@ -103,3 +111,29 @@
 
 /* "Soon" pill (next-channel line on feature pages) */
 .soon { display: inline-flex; align-items: center; height: 22px; padding: 0 9px; border-radius: 99px; border: 1px solid var(--line); font-family: var(--font-mono); font-size: 10px; font-weight: 500; letter-spacing: var(--track-mono); text-transform: uppercase; color: var(--fg-dim); }
+
+/* ── In-app browser bar: Facebook's and Instagram's browsers only (content/render.ts inAppBar, ui/inAppBar.ts) ──
+   In the page's flow, stuck to the top: the page starts under it, and the fixed header (and what opens from
+   it) moves down by its height (--iab-h), so it never covers a button. Lime and ink, like the main button. */
+.iab {
+  position: sticky; top: 0; z-index: 70;
+  display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 8px;
+  padding: calc(6px + env(safe-area-inset-top)) max(6px, env(safe-area-inset-right)) 6px max(16px, env(safe-area-inset-left));
+  background: var(--lime); color: #000;
+}
+.iab__t { margin: 0; font-size: 13.5px; line-height: 1.3; text-wrap: pretty; }
+.iab__t b { font-weight: 700; }
+.iab__go {
+  display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 16px;
+  border: 0; border-radius: 999px; background: #000; color: var(--lime);
+  font-family: var(--font-display); font-weight: 700; font-size: 13px; letter-spacing: 0.01em; text-transform: uppercase;
+  text-decoration: none; white-space: nowrap; cursor: pointer;
+}
+.iab__x { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: none; color: #000; cursor: pointer; }
+.iab__x .ico { width: 18px; height: 18px; }
+.iab :focus-visible { outline: 2px solid #000; outline-offset: 2px; }
+/* Narrow phones: a tighter action leaves the words more room, so the bar stays low. */
+@media (max-width: 420px) { .iab { gap: 6px; } .iab__t { font-size: 13px; } .iab__go { padding: 0 13px; font-size: 12px; } }
+html[data-inapp] .nav, html[data-inapp] .menu, html[data-inapp] .rackp { margin-top: var(--iab-h, 0px); }
+html[data-inapp] .menu { height: calc(100svh - 24px - var(--iab-h, 0px)); }
+@media (max-width: 720px) { html[data-inapp] .menu { height: calc(100svh - 20px - var(--iab-h, 0px)); } }
