@@ -116,6 +116,40 @@ export const SONG_LIST_COLUMNS =
   'audio_url, chart_url, spotify_id, apple_music_id, youtube_url, times_played, last_played_at, ' +
   'added_by, created_at, updated_at';
 
+/**
+ * A full song: every column but songs.tempo_map (203: up to 32 KB a row,
+ * read only by the live pack and the tempo map review screen). Named, not
+ * `*`, so the repertoire, the setlist editors and the song form never pull
+ * it (Supabase egress). A new songs column the app reads goes here too.
+ */
+const SONG_CORE_COLUMNS =
+  `${SONG_LIST_COLUMNS}, lyrics, notes, chord_chart, time_signature, count_in_bars, pickup_beats, backing_track, line_timing, vocal_parts`;
+/** Columns of migrations that may not be on a database yet (199, 201, 202): dropped while missing. */
+const SONG_NEWER_COLUMNS = ['source', 'first_downbeat_ms', 'start_cue', 'arrangement'];
+const missingNewer = new Set<string>();
+
+/** The full columns this database has, as far as we know. */
+export const songFullColumns = () => [SONG_CORE_COLUMNS, ...SONG_NEWER_COLUMNS.filter((c) => !missingNewer.has(c))].join(', ');
+
+/** "column songs.start_cue does not exist" → start_cue (only one of the newer columns). */
+const missingNewerColumn = (error: unknown): string | undefined => {
+  const named = /column\s+(?:"?\w+"?\.)?"?(\w+)"?\s+does not exist/i.exec(String((error as { message?: unknown })?.message ?? ''))?.[1];
+  return named && SONG_NEWER_COLUMNS.includes(named) && !missingNewer.has(named) ? named : undefined;
+};
+
+/** Runs a query with the full song columns; a newer column the database lacks is dropped and it runs again. */
+async function withFullColumns<T extends { error: unknown }>(run: (cols: string) => PromiseLike<T>): Promise<T> {
+  for (;;) {
+    const res = await run(songFullColumns());
+    const gone = res.error ? missingNewerColumn(res.error) : undefined;
+    if (!gone) return res;
+    missingNewer.add(gone);
+  }
+}
+
+/** Tests: ask for the newer columns again. */
+export const resetSongColumnsProbe = () => missingNewer.clear();
+
 export const getSongs = async (
   bandId: string,
   options?: {
@@ -131,41 +165,44 @@ export const getSongs = async (
   }
 ): Promise<{ data: Song[] | null; error: Error | null }> => {
   try {
-    let query = supabase
-      .from('songs')
-      .select(options?.columns === 'list' ? SONG_LIST_COLUMNS : '*')
-      .eq('band_id', bandId)
-      .order('title', { ascending: true });
+    const build = (cols: string) => {
+      let query = supabase
+        .from('songs')
+        .select(cols)
+        .eq('band_id', bandId)
+        .order('title', { ascending: true });
 
-    if (options?.status) {
-      if (Array.isArray(options.status)) {
-        query = query.in('status', options.status);
-      } else {
-        query = query.eq('status', options.status);
+      if (options?.status) {
+        if (Array.isArray(options.status)) {
+          query = query.in('status', options.status);
+        } else {
+          query = query.eq('status', options.status);
+        }
       }
-    }
-    // Archived songs (the catalogue clean-up's rows, Q2) are out of every
-    // list unless asked for. A row without a status stays: neq alone would
-    // drop it too. With a search both go in ONE or() holding an and(), so
-    // the server applies them together, before the limit (hub review E).
-    const hideArchived = !options?.status && !options?.includeArchived;
-    const searchOr = options?.search ? `or(title.ilike.%${options.search}%,artist.ilike.%${options.search}%)` : null;
-    if (hideArchived) query = query.or(searchOr ? `and(or(${NOT_ARCHIVED}),${searchOr})` : NOT_ARCHIVED);
-    else if (searchOr) query = query.or(searchOr.slice(3, -1));
+      // Archived songs (the catalogue clean-up's rows, Q2) are out of every
+      // list unless asked for. A row without a status stays: neq alone would
+      // drop it too. With a search both go in ONE or() holding an and(), so
+      // the server applies them together, before the limit (hub review E).
+      const hideArchived = !options?.status && !options?.includeArchived;
+      const searchOr = options?.search ? `or(title.ilike.%${options.search}%,artist.ilike.%${options.search}%)` : null;
+      if (hideArchived) query = query.or(searchOr ? `and(or(${NOT_ARCHIVED}),${searchOr})` : NOT_ARCHIVED);
+      else if (searchOr) query = query.or(searchOr.slice(3, -1));
 
-    if (options?.priority) {
-      query = query.eq('priority', options.priority);
-    }
+      if (options?.priority) {
+        query = query.eq('priority', options.priority);
+      }
 
-    if (options?.category) {
-      query = query.eq('category', options.category);
-    }
+      if (options?.category) {
+        query = query.eq('category', options.category);
+      }
 
-    if (options?.limit) {
-      query = query.limit(options.limit);
-    }
+      if (options?.limit) {
+        query = query.limit(options.limit);
+      }
+      return query;
+    };
 
-    const { data, error } = await query;
+    const { data, error } = options?.columns === 'list' ? await build(SONG_LIST_COLUMNS) : await withFullColumns((cols) => build(cols));
 
     if (error) throw error;
 
@@ -258,9 +295,9 @@ export const getSongTitles = async (ids: string[]): Promise<Record<string, strin
 
 export const getSong = async (songId: string): Promise<{ data: Song | null; error: Error | null }> => {
   try {
-    const { data, error } = await supabase.from('songs').select('*').eq('id', songId).single();
+    const { data, error } = await withFullColumns((cols) => supabase.from('songs').select(cols).eq('id', songId).single());
     if (error) throw error;
-    return { data: data as Song, error: null };
+    return { data: data as unknown as Song, error: null };
   } catch (error: any) {
     return { data: null, error };
   }
@@ -480,15 +517,15 @@ export const getSetlist = async (setlistId: string): Promise<{ data: SetlistWith
     if (setlistError) throw setlistError;
 
     // Get setlist songs with song data
-    const { data: songs, error: songsError } = await supabase
-      .from('setlist_songs')
-      .select(`
-        *,
-        song:songs (*)
-      `)
-      .eq('setlist_id', setlistId)
-      .order('set_number', { ascending: true })
-      .order('position', { ascending: true });
+    // The songs' full columns, not songs(*): no tempo map (egress).
+    const { data: songs, error: songsError } = await withFullColumns((cols) =>
+      supabase
+        .from('setlist_songs')
+        .select(`*, song:songs (${cols})`)
+        .eq('setlist_id', setlistId)
+        .order('set_number', { ascending: true })
+        .order('position', { ascending: true }),
+    );
 
     if (songsError) throw songsError;
 
