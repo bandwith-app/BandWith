@@ -1,4 +1,5 @@
 import { test, expect, type App } from '../fixtures';
+import type { Locator } from '@playwright/test';
 import { openEvent, SEED } from '../support/flows';
 
 /**
@@ -105,10 +106,43 @@ test.describe('Live v2 screen', () => {
     if (process.env.V2_SHOTS) await page.screenshot({ path: `${process.env.V2_SHOTS}/${info.project.name}-song.png` });
     await app.check('live v2, song');
 
+    // ♭ / ♯ at the letters' size and weight (Geist has no glyph for them: they are drawn).
+    const accidentalSizes = (root: Locator) =>
+      root.locator('[data-acc]').evaluateAll((els) =>
+        els.map((el) => {
+          const svg = el.querySelector('svg')!.getBoundingClientRect();
+          const text = el.parentElement!;
+          const size = parseFloat(getComputedStyle(text).fontSize);
+          // A capital letter in the same text, for the cap height.
+          const probe = document.createElement('span');
+          probe.textContent = 'E';
+          probe.style.cssText = 'display:inline-block;line-height:1;';
+          text.appendChild(probe);
+          const cap = probe.getBoundingClientRect().height;
+          probe.remove();
+          return { ratio: svg.height / size, toCap: svg.height / cap, width: svg.width, visible: getComputedStyle(el.querySelector('svg path')!).stroke !== 'none' };
+        }),
+      );
+    const checkAccidentals = async (root: Locator) => {
+      const sizes = await accidentalSizes(root);
+      expect(sizes.length, 'the song key E♭m has a drawn ♭').toBeGreaterThan(0);
+      for (const a of sizes) {
+        expect(a.ratio).toBeGreaterThan(0.7);
+        expect(a.ratio).toBeLessThan(0.95);
+        expect(a.toCap).toBeGreaterThan(0.6);
+        expect(a.width).toBeGreaterThan(2);
+        expect(a.visible).toBe(true);
+      }
+    };
+    const titleRow = page.locator('[data-v2-title-row]');
+    if (await titleRow.count()) await checkAccidentals(titleRow.first());
+
     await page.getByRole('button', { name: app.t('Options'), exact: true }).first().click();
     const sheet = page.getByRole('dialog', { name: app.t('Options') });
     await expect(sheet).toBeVisible();
     await expect(sheet.getByRole('button', { name: app.t('Exit live') })).toBeVisible();
+    // The transpose row says the key: E♭m, drawn on every device.
+    await checkAccidentals(sheet);
     if (process.env.V2_SHOTS) await page.screenshot({ path: `${process.env.V2_SHOTS}/${info.project.name}-options.png` });
     await sheet.getByRole('button', { name: app.t('Close') }).click();
     await expect(sheet).toHaveCount(0);
