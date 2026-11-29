@@ -98,6 +98,13 @@ html[data-keyboard="open"][data-bw-nav-dock="left"] .bw-nav-bar {
 [data-bw-wide][data-bw-tab-nav] .bw-pane-detail {
   padding-bottom: var(--bw-nav-clear) !important;
 }
+/* Not a conversation: the nav is never under it (the rail is beside it, the
+   portrait bar steps away) and its composer keeps its own room for the home
+   indicator. Padded twice, the field dropped 40 px when the keyboard took the
+   inset away (keyboard-chat on the iPad gate). */
+[data-bw-wide][data-bw-tab-nav] .bw-pane-detail.bw-chat-detail {
+  padding-bottom: 0 !important;
+}
 /* Hub pages (Repertoire, Gear, Contracts…) fill the window and scroll on
    their own: a spacer at the end lets the last row scroll clear of the bar. */
 [data-bw-wide][data-bw-tab-nav] .bw-pane-hub.overflow-y-auto::after {

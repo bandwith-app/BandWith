@@ -130,6 +130,9 @@ test('@smoke iPad conversation: the portrait tab bar steps away, the message fie
   await app.settle();
   const field = app.page.getByRole('textbox', { name: app.t('Message') }).filter({ visible: true });
   await expect(field).toBeVisible();
+  // The composer keeps its own room for the home indicator; the pane adds none
+  // (padded twice, the field dropped 40 px when the keyboard took the inset away).
+  expect(await app.page.locator('.bw-chat-detail').filter({ visible: true }).first().evaluate((e) => getComputedStyle(e).paddingBottom)).toBe('0px');
   if (W > H) {
     // Landscape: the rail is beside the conversation and stays.
     await expect(dock(app)).toBeVisible();
