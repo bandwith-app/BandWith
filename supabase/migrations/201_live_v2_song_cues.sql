@@ -19,6 +19,7 @@
 -- and drops them while a database doesn't have them yet
 -- (livePackStore.fetchSetlistRows), so it can ship before or after this.
 --
+-- Also re-creates 171's live-pack refresh trigger (see the end).
 -- Additive, idempotent: safe to run more than once.
 -- ============================================================================
 
@@ -51,5 +52,30 @@ COMMENT ON COLUMN public.setlist_songs.start_cue IS 'Live v2: this gig''s start 
 
 GRANT SELECT (first_downbeat_ms, start_cue), INSERT (first_downbeat_ms, start_cue), UPDATE (first_downbeat_ms, start_cue) ON public.songs TO authenticated;
 GRANT SELECT (start_cue), INSERT (start_cue), UPDATE (start_cue) ON public.setlist_songs TO authenticated;
+
+-- 171's silent refresh of the members' live packs: also when a song's note
+-- (read by the live pack since L5), first downbeat or start cue changes.
+-- setlist_songs' trigger (170) already fires on every update.
+DROP TRIGGER IF EXISTS bw_live_pack_song ON public.songs;
+CREATE TRIGGER bw_live_pack_song
+  AFTER UPDATE ON public.songs
+  FOR EACH ROW
+  WHEN (OLD.title IS DISTINCT FROM NEW.title
+     OR OLD.artist IS DISTINCT FROM NEW.artist
+     OR OLD.key IS DISTINCT FROM NEW.key
+     OR OLD.bpm IS DISTINCT FROM NEW.bpm
+     OR OLD.duration_seconds IS DISTINCT FROM NEW.duration_seconds
+     OR OLD.lyrics IS DISTINCT FROM NEW.lyrics
+     OR OLD.chord_chart IS DISTINCT FROM NEW.chord_chart
+     OR OLD.audio_url IS DISTINCT FROM NEW.audio_url
+     OR OLD.time_signature IS DISTINCT FROM NEW.time_signature
+     OR OLD.count_in_bars IS DISTINCT FROM NEW.count_in_bars
+     OR OLD.pickup_beats IS DISTINCT FROM NEW.pickup_beats
+     OR OLD.backing_track IS DISTINCT FROM NEW.backing_track
+     OR OLD.line_timing IS DISTINCT FROM NEW.line_timing
+     OR OLD.notes IS DISTINCT FROM NEW.notes
+     OR OLD.first_downbeat_ms IS DISTINCT FROM NEW.first_downbeat_ms
+     OR OLD.start_cue IS DISTINCT FROM NEW.start_cue)
+  EXECUTE FUNCTION public.bw_trg_live_pack_song();
 
 COMMIT;
