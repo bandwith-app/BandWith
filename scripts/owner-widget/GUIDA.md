@@ -1,0 +1,109 @@
+# Contatore BandWith sulla home del telefono
+
+Un widget privato, solo per te, nel look **Ink** (fondo nero, dettagli lime): iscritti e band nuove di oggi (con ▲/▼ rispetto a ieri alla stessa ora e ★ nei giorni record), gli ultimi 7 e 30 giorni, una sparkline di 14 giorni, gli iscritti attivati in 48 ore, le band a rischio, le band attive, i Live della settimana, i posti della beta (x/300) e un pallino per i limiti dei piani gratuiti (🟢 ok · 🟠 dal 70% · 🔴 dal 90%). Tocca il widget per il dettaglio completo.
+
+Le band e gli account di test (GB Admin Band, Velvet Static, Gli Sprucidi e i loro membri che non suonano in una band vera) non vengono mai contati. Mirage Music conta.
+
+Il **token** è la chiave del contatore: lo crei sul Mac e da lì passa al telefono con gli appunti (iPhone) o con un QR (Android). Non scriverlo mai in chat, in un'email o in un file del progetto.
+
+---
+
+## 0. Una volta sola, sul Mac (5 minuti)
+
+Apri il Terminale nella cartella del progetto (quella con il codice aggiornato) ed esegui:
+
+```bash
+bash scripts/owner-widget/owner-stats.sh new-token
+```
+
+Lo script crea il token, lo salva nel Portachiavi del Mac (voce `bandwith-owner-stats`), lo imposta su Supabase come `OWNER_STATS_TOKEN` e lo copia negli appunti. Non lo mostra mai a schermo.
+
+Quando la funzione è online (il deploy lo fa l'hub dopo il tuo via), controlla che risponda:
+
+```bash
+bash scripts/owner-widget/owner-stats.sh check
+```
+
+Deve dire `404` senza token e `200` con il token, poi mostra i numeri.
+
+---
+
+## iPhone (app Scriptable, gratis)
+
+1. **Installa Scriptable** dall'App Store (sviluppatore: Simon B. Støvring). È gratuita.
+2. **Copia lo script.** Sul Mac:
+   ```bash
+   bash scripts/owner-widget/owner-stats.sh copy-ios
+   ```
+   Con gli Appunti universali (stesso Apple ID, Bluetooth e Wi-Fi accesi) lo trovi già negli appunti dell'iPhone.
+3. **Crea lo script in Scriptable.** Apri Scriptable → tocca **+** in alto a destra → tocca nel foglio vuoto → **Incolla**. Tocca il titolo in alto ("Untitled Script") e rinominalo **BandWith**. Tocca **Fine**.
+4. **Inserisci indirizzo e token.** Sul Mac:
+   ```bash
+   bash scripts/owner-widget/owner-stats.sh copy-url
+   ```
+   In Scriptable tocca lo script **BandWith** per avviarlo. Si apre "Contatore BandWith": nel primo campo tieni premuto → **Incolla** (l'indirizzo). Poi sul Mac:
+   ```bash
+   bash scripts/owner-widget/owner-stats.sh copy-token
+   ```
+   e sull'iPhone incolla nel secondo campo (token). Tocca **Salva**. L'indirizzo e il token restano solo nel Portachiavi dell'iPhone.
+5. **Controlla.** Si apre il dettaglio con tutti i numeri. Da lì puoi vedere **Anteprima piccolo** e **Anteprima medio**.
+6. **Aggiungi il widget.** Sulla home tieni premuto su uno spazio vuoto → **Modifica** → **Aggiungi widget** → cerca **Scriptable** → scegli la misura **piccola** o **media** → **Aggiungi widget**. Tieni premuto sul widget → **Modifica widget** → **Script**: scegli **BandWith**. **When Interacting**: *Run Script* (toccandolo apri il dettaglio).
+7. Fatto. iOS lo aggiorna da solo più o meno ogni 15 minuti (decide iOS il momento preciso). Se il telefono è offline il widget mostra gli ultimi numeri con la scritta "offline".
+
+Per cambiare indirizzo o token: apri lo script in Scriptable → **Cambia indirizzo o token**. Per cancellarli dal telefono: **Cancella dal telefono**.
+
+---
+
+## Android (app HTTP Shortcuts, gratis)
+
+HTTP Shortcuts è gratuita e open source: chiama il contatore ogni mezz'ora con il token nell'intestazione (mai nell'indirizzo) e mostra il risultato in un widget di testo.
+
+1. **Installa HTTP Shortcuts** dal Play Store (sviluppatore: Roland Meyer / Waboodoo). È gratuita.
+2. **Crea le due variabili.** Apri l'app → menu **⋮** → **Variables** (Variabili) → **+**:
+   - tipo **Constant/Static value**, nome **`bw_token`**. Per il valore, sul Mac:
+     ```bash
+     bash scripts/owner-widget/owner-stats.sh qr-token
+     ```
+     Inquadra il QR con la fotocamera di Android (o Google Lens) → **Copia testo** → incollalo nel valore. Salva. Chiudi il Terminale quando hai finito, così il QR sparisce.
+   - di nuovo **+**, tipo **Constant/Static value**, nome **`bw_stats`**, valore `…`. Salva.
+3. **Crea il collegamento.** Torna alla schermata principale → **+** → **Regular Shortcut** (richiesta HTTP).
+   - **Nome:** BandWith.
+   - **Method:** GET. **URL:** sul Mac `bash scripts/owner-widget/owner-stats.sh qr-url`, inquadra, copia e incolla qui.
+   - **Request Headers** → **+**: nome **`x-owner-token`**, valore: tocca il pulsante delle variabili **{ }** e scegli **bw_token** (deve comparire come variabile, non come testo).
+   - **Response Handling** → **Display**: *Do not display anything* (nessun messaggio a ogni aggiornamento).
+   - **Scripting** → **Run on success**: incolla tutto il file `scripts/owner-widget/bandwith-stats-android.js`. Per averlo sul telefono: apri il file su GitHub (repo BandWith → `scripts/owner-widget/bandwith-stats-android.js`) → **Raw** → seleziona tutto → copia.
+   - **Trigger & Execution Settings** → **Repetition** (Ripeti): **ogni 30 minuti**. Attiva anche *Wait for network connection* se c'è.
+   - Salva (✓).
+4. **Provalo una volta.** Tocca il collegamento **BandWith**: non vedi nulla, ma la variabile `bw_stats` ora contiene il testo del widget (lo puoi vedere in **⋮ → Variables**).
+5. **Aggiungi il widget.** Sulla home tieni premuto su uno spazio vuoto → **Widget** → **HTTP Shortcuts** → widget **Variable** (Variabile), misura 4×2 → scegli **bw_stats**.
+   - **Colore di fondo:** `#050505` (Ink, lo stesso look dell'iPhone). Se l'app permette di scegliere il colore del testo: bianco.
+   - **Al tocco:** il collegamento **BandWith** (toccandolo aggiorni subito).
+6. **Batteria.** Perché l'aggiornamento ogni 30 minuti funzioni anche a schermo spento: Impostazioni di Android → **App** → **HTTP Shortcuts** → **Batteria** → **Senza restrizioni**.
+
+I nomi dei menu possono cambiare un po' tra versioni di Android e dell'app: cerca la voce con lo stesso significato.
+
+---
+
+## Cosa vuol dire ogni numero
+
+| Nel widget | Significato |
+| --- | --- |
+| **iscritti oggi** / **band** | Account e band nuovi di oggi (giorno di New York). ▲/▼ = differenza con ieri alla stessa ora. Un'iscrizione via email mai confermata smette di contare dopo 2 giorni, come per i posti beta. |
+| **7g / 30g** | Ultimi 7 e 30 giorni, oggi compreso. |
+| **sparkline** | Iscritti per giorno, ultimi 14 giorni; l'ultimo punto è oggi. |
+| **★** | Record: oggi ci sono più iscritti che in qualunque giorno precedente. Nel dettaglio: il giorno migliore finora. |
+| **attivati x/y** | Degli iscritti degli ultimi 7 giorni (y), quanti (x) entro 48 ore dall'iscrizione erano in una band vera che aveva già almeno un evento (concerto o prova). Chi entra in una band che ha già eventi conta subito; chi crea una band conta quando aggiunge il primo evento entro le 48 ore. |
+| **a rischio** | Band vere con più di 14 giorni di vita e nessuna attività negli ultimi 14 giorni (eventi, prove Live, chat, scalette). Nel dettaglio trovi i **nomi** delle band (solo i nomi delle band, mai persone o email). |
+| **attive** | Band con attività vera negli ultimi 7 giorni: eventi creati o modificati, messaggi in chat, scalette modificate, prove in modalità Live. |
+| **beta x/300 · attesa** | Posti beta occupati (lo stesso numero del contatore sul sito) e persone in lista d'attesa non ancora invitate. |
+| **Live** | Da lunedì: prove fatte in modalità Live + concerti della settimana con il pacchetto Live scaricato sui telefoni. |
+| **email** | Email inviate da Resend nelle ultime 24 ore, su 100 al giorno del piano gratuito. "–" se la chiave Resend non può leggere l'elenco. |
+| **MAU** | Stima degli utenti attivi negli ultimi 30 giorni (accesso, app aperta, messaggi), su circa 85: oltre quella soglia il traffico gratuito di Supabase finisce. |
+| **solo nel dettaglio** | Lingue e piattaforme degli iscritti degli ultimi 7 giorni (lingua del profilo; piattaforma dall'ultimo telefono registrato per le notifiche, "unknown" se non c'è, per esempio chi usa solo il web), inviti alle band ancora in attesa, lista d'attesa beta, email 24 h. |
+| **pallino** | Il peggiore dei due limiti: 🟢 sotto il 70%, 🟠 dal 70%, 🔴 dal 90%, ⚪ dato non disponibile o telefono offline. |
+
+## Se qualcosa non va
+
+- **"Token o indirizzo sbagliato (404)"**: ricopia token e indirizzo (passo 4 iPhone o passo 2-3 Android). Se hai rifatto `new-token`, il vecchio token non vale più su nessun telefono.
+- **Widget fermo da ore**: su iPhone aprilo una volta in Scriptable; su Android controlla il passo 6 (batteria).
+- **Token finito in mani sbagliate**: sul Mac `bash scripts/owner-widget/owner-stats.sh new-token` e reinseriscilo sui telefoni. Il vecchio smette subito di funzionare.
