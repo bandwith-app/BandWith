@@ -65,6 +65,7 @@ import { useBandNotes } from '@/app/components/event/useBandNotes';
 import { FromLastTimeSection, type EarlierNotes } from './FromLastTime';
 import { fromLastTime } from '@/lib/toPractise';
 import { useBandFlag } from '@/lib/flags';
+import { useLiveV2 } from '@/lib/liveV2';
 import { isFlagOn } from '@/lib/appFlags';
 import { elapsedSeconds, occurrenceDate } from '@/lib/rehearsalSession';
 import { isSkippedOccurrence, skippedDates } from '@/lib/recurrenceSkips';
@@ -767,6 +768,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   // Rehearsal session (plan A1b, 131): Live mode's timer and the saved
   // summary, one per occurrence. Flag `rehearsal_sessions` (flags.ts).
   const sessionsOn = useBandFlag(event.band_id, 'rehearsal_sessions');
+  // Live v2 (plan L1…): follow with peek and the new engine, band flag `live_v2` (off by default).
+  const liveV2 = useLiveV2(event.band_id);
   const sessionBridge = useRef<StageSessionBridge>({});
   const regiaBridge = useRef<StageRegiaBridge>({});
   // Follow the tempo and the count-in read the checked line timing and the length in seconds.
@@ -779,6 +782,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     isLeader: isAdmin,
     session: sessionBridge,
     regia: regiaBridge,
+    v2: liveV2,
   });
   // Stage manager mode: an admin's device wired to the mixer plays the songs'
   // audio; Play moves the whole band to that song (useStageRegia).

@@ -48,6 +48,7 @@ import { parsePlayheadState, PLAYHEAD_EVENT, stopPlayhead, type PlayheadState } 
 import type { LiveEvent, LiveEvents } from '@/lib/stageBleSync';
 import { STAGE_KEY_EVENT } from '@/lib/stageBleNative';
 import { useFlag } from '@/lib/appFlags';
+import { FOLLOWING, PEEK_MS, expirePeek, followAgain, isFollowing, peek, stayHere as stayHereState, touchPeek as touchPeekState, type FollowPeek } from '@/lib/followPeek';
 
 /** The broadcast 191's bw_stage_new_band_key sends on the stage topic. */
 const STAGE_KEY_BROADCAST = 'stage-key';
@@ -134,6 +135,14 @@ interface Options<T extends LiveSongRef> {
   open: boolean;
   /** Band admin: leads (their moves reach everyone) and can reorder. */
   isLeader: boolean;
+  /**
+   * Live v2 (band flag `live_v2`, docs/flags.md): a member stepping on their
+   * own peeks (followPeek.ts) and comes back to the live song by itself.
+   * Off: the step stops following until Follow is tapped (as before).
+   */
+  v2?: boolean;
+  /** Live v2: how long a peek lasts after the last touch (default 8 s). */
+  peekMs?: number;
 }
 
 /** Where a state came from: 'bluetooth' is a band-key state (any member could make one), 'signed' carries the admins' signature. */
@@ -193,7 +202,7 @@ const ownSeqs = new Map<string, number>();
  */
 const recent = (s: StageLiveState | null): StageLiveState | null => (s && seqPlausible(s.seq) ? s : null);
 
-export function useStageLive<T extends LiveSongRef>({ eventId, setlistId, songs, open, isLeader, session, regia }: Options<T>) {
+export function useStageLive<T extends LiveSongRef>({ eventId, setlistId, songs, open, isLeader, session, regia, v2 = false, peekMs = PEEK_MS }: Options<T>) {
   const sessionRef = useRef(session);
   sessionRef.current = session;
   const regiaRef = useRef(regia);
@@ -212,7 +221,15 @@ export function useStageLive<T extends LiveSongRef>({ eventId, setlistId, songs,
   const [order, setOrder] = useState<string[] | null>(null);
   const [songId, setSongId] = useState<string | null>(null);
   const [fallbackIndex, setFallbackIndex] = useState(0);
-  const [following, setFollowingState] = useState(true);
+  /** Following / peeking / on your own (followPeek.ts). Without v2 only following and on your own are used. */
+  const [peekState, setPeekStateRaw] = useState<FollowPeek>(FOLLOWING);
+  const peekRef = useRef(peekState);
+  const setPeekState = useCallback((s: FollowPeek) => {
+    peekRef.current = s;
+    followingRef.current = isFollowing(s);
+    setPeekStateRaw(s);
+  }, []);
+  const following = isFollowing(peekState);
   const [leaderSeen, setLeaderSeen] = useState(false);
   /** Leaders' phones in Stage mode on the Realtime channel (presence). */
   const [rtLeaders, setRtLeaders] = useState<ReadonlySet<string>>(() => new Set());
@@ -252,6 +269,7 @@ export function useStageLive<T extends LiveSongRef>({ eventId, setlistId, songs,
   const ledRef = useRef(false);
   const followingRef = useRef(following);
   followingRef.current = following;
+  peekRef.current = peekState;
   const saveTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   /** Order waiting for its save (several moves, one save); flushed on close. */
   const pendingOrder = useRef<string[] | null>(null);
@@ -1139,7 +1157,7 @@ export function useStageLive<T extends LiveSongRef>({ eventId, setlistId, songs,
     setOrder(null);
     setSongId(null);
     setFallbackIndex(0);
-    setFollowingState(true);
+    setPeekState(FOLLOWING);
     setLeaderSeen(false);
     setSaveState('idle');
     lastRef.current = null;
@@ -1287,12 +1305,15 @@ export function useStageLive<T extends LiveSongRef>({ eventId, setlistId, songs,
       if (count?.on && count.songId !== id && (isLeader || count.from === clientId)) setCountIn(stopCountIn(count));
       if (isLeader) {
         send({ songId: id, order });
+      } else if (v2) {
+        // Live v2: stepping on your own is a peek; the screen comes back by itself.
+        setPeekState(peek(peekRef.current, Date.now(), peekMs));
       } else if (followingRef.current) {
         // Stepping on your own: stop following until turned back on.
-        setFollowingState(false);
+        setPeekState(stayHereState(peekRef.current));
       }
     },
-    [ordered, isLeader, send, order, setPlayhead, setCountIn, clientId],
+    [ordered, isLeader, send, order, setPlayhead, setCountIn, clientId, v2, peekMs, setPeekState],
   );
 
   const skippedSet = useMemo(() => new Set(skipped), [skipped]);
@@ -1314,12 +1335,40 @@ export function useStageLive<T extends LiveSongRef>({ eventId, setlistId, songs,
 
   const setFollowing = useCallback(
     (on: boolean) => {
-      setFollowingState(on);
+      setPeekState(on ? followAgain(peekRef.current) : stayHereState(peekRef.current));
       const remote = remoteRef.current;
       if (on && remote) applyRemote(remote);
     },
-    [applyRemote],
+    [applyRemote, setPeekState],
   );
+
+  /** Live v2, peeking: "Stay here" (on your own until Follow is tapped). */
+  const stayHere = useCallback(() => {
+    if (peekRef.current.mode !== 'peeking') return;
+    setPeekState(stayHereState(peekRef.current));
+  }, [setPeekState]);
+
+  /** Live v2, peeking: any touch (scroll, tap) restarts the countdown. */
+  const touchPeek = useCallback(() => {
+    if (peekRef.current.mode !== 'peeking') return;
+    setPeekState(touchPeekState(peekRef.current, Date.now(), peekMs));
+  }, [peekMs, setPeekState]);
+
+  // The peek's countdown: when it ends, back to the leader's song (and position: the playhead is shared).
+  useEffect(() => {
+    if (peekState.mode !== 'peeking' || peekState.until === null) return;
+    const timer = setTimeout(() => {
+      const next = expirePeek(peekRef.current, Date.now());
+      if (next === peekRef.current) return;
+      setFollowing(true);
+    }, Math.max(0, peekState.until - Date.now()));
+    return () => clearTimeout(timer);
+  }, [peekState, setFollowing]);
+
+  // v2 switched off while peeking: the old behaviour (on your own until Follow).
+  useEffect(() => {
+    if (!v2 && peekRef.current.mode === 'peeking') setPeekState(stayHereState(peekRef.current));
+  }, [v2, setPeekState]);
 
   /** Leader: move a song in the setlist; saved shortly after the last move. */
   const move = useCallback(
@@ -1500,6 +1549,11 @@ export function useStageLive<T extends LiveSongRef>({ eventId, setlistId, songs,
     go,
     following,
     setFollowing,
+    /** Live v2: following / peeking / on your own, and (peeking) when the screen comes back (Date.now ms). */
+    followMode: peekState.mode,
+    peekUntil: peekState.until,
+    stayHere,
+    touchPeek,
     /** A leader's state has arrived since Stage mode opened. */
     leaderSeen,
     /** Members: the leader's phone is in Stage mode and reachable (channel or Bluetooth), song picked or not. */
