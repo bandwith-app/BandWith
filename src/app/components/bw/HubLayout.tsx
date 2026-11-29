@@ -157,7 +157,9 @@ export const HubLayout: React.FC<HubLayoutProps> = ({
     </div>
   );
   const searchField = search && (
-    <SearchField value={search.value} onChange={search.onChange} placeholder={search.placeholder} label={search.placeholder} />
+    // On the Duo book the search stays on the page beside the primary
+    // (a/19, a/23), not in DuoRail.
+    <SearchField value={search.value} onChange={search.onChange} placeholder={search.placeholder} label={search.placeholder} inline={book} />
   );
   const heading = (
     <div className="flex flex-col gap-2">

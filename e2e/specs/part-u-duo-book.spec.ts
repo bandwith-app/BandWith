@@ -45,7 +45,11 @@ test.describe('Duo book', () => {
 
   test('@smoke Band members: the list on the left page, the member on the right', async ({ app }) => {
     await openHub(app);
-    await app.page.getByRole('button', { name: new RegExp(`^${app.t('Band members')}`, 'i') }).filter({ visible: true }).first().click();
+    await app.page
+      .getByRole('button', { name: new RegExp(`^${app.t('Members ({count})', { count: '\\d+' }).replace(/[()]/g, '\\$&')}`) })
+      .filter({ visible: true })
+      .first()
+      .click();
     await app.settle();
     const page = await checkBook(app, 'Invite member');
     await shell(app).getByRole('list', { name: app.t('All members') }).getByRole('button').first().click();
