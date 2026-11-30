@@ -137,7 +137,7 @@ describe('built pages in Italian and Spanish', () => {
 
 describe('dictionaries', () => {
   const tags = (s: string) => (s.match(/<\/?[a-z][a-z0-9]*/gi) ?? []).map((t) => t.toLowerCase()).sort();
-  const holes = (s: string) => (s.match(/\{(n|num|eur|x|t)\}/g) ?? []).sort();
+  const holes = (s: string) => (s.match(/\{(n|num|usd|x|t)\}/g) ?? []).sort();
   for (const [name, dict] of [['it', IT], ['es', ES]] as const) {
     test(`${name}: markup and placeholders survive, nothing empty`, () => {
       const bad: string[] = [];
@@ -162,7 +162,7 @@ describe('translator', () => {
     'Run the band.': 'Guida la band.',
     'Play the <em>show.</em>': 'Suona lo <em>show.</em>',
     '{n} of 5 voted': '{n} su 5 hanno votato',
-    'Five fees · {eur}': 'Cinque compensi · {eur}',
+    'Five fees · {usd}': 'Cinque compensi · {usd}',
     'Ask {x}': 'Chiedi a {x}',
     'Deputy': 'Sostituto',
   }, ['Leo M.']);
@@ -176,8 +176,8 @@ describe('translator', () => {
   });
   test('numbers, amounts and names', () => {
     expect(tr('<p>3 of 5 voted</p>')).toBe('<p>3 su 5 hanno votato</p>');
-    expect(tr('<p>Five fees · €1,900</p>')).toBe('<p>Cinque compensi · 1.900 €</p>');
-    expect(tr('<b>€2,400</b>')).toBe('<b>2.400 €</b>');
+    expect(tr('<p>Five fees · $1,900</p>')).toBe('<p>Cinque compensi · 1.900 $</p>');
+    expect(tr('<b>$2,400</b>')).toBe('<b>2.400 $</b>');
     expect(tr('<button aria-label="Ask Leo M.">Deputy</button>')).toBe('<button aria-label="Chiedi a Leo M.">Sostituto</button>');
     expect(tr('<p>Leo M.</p>')).toBe('<p>Leo M.</p>');
   });

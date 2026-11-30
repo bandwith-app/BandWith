@@ -60,9 +60,9 @@ interface S { step: 1 | 2 | 3; reached: number; picked: string[]; fees: Record<s
 const initial = (): S => ({ step: 1, reached: 1, picked: presetIds(ROSTER.length), fees: Object.fromEntries(ROSTER.map((m) => [m.id, m.fee])), tbd: false, day: null, created: false, answers: {} });
 
 const TITLE = 'Hudson Valley Wedding';
-/** Extra band fee / services on top of the musicians' fees: Full band €1,900 + €500 = band fee €2,400. */
+/** Extra band fee / services on top of the musicians' fees: Full band $1,900 + $500 = band fee $2,400. */
 const EXTRA = 500;
-const euro = (n: number) => `€${n.toLocaleString('en-GB')}`;
+const usd = (n: number) => `$${n.toLocaleString('en-US')}`;
 const STEP_NAMES = ['Event & lineup', 'Date & venue', 'Review & confirm'];
 
 export function initCalendarGigsDemo(root: HTMLElement | null, reduce: boolean) {
@@ -102,12 +102,12 @@ export function initCalendarGigsDemo(root: HTMLElement | null, reduce: boolean) 
       const on = s.picked.includes(m.id);
       return `<li class="cgr${on ? ' is-on' : ''}"><button type="button" class="cgr__tick" role="checkbox" aria-checked="${on}" data-k="t-${m.id}" data-act="tick" data-m="${m.id}" aria-label="${m.name}${m.you ? ' (you)' : ''}"><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg></button>` +
         `<span class="cgr__av" aria-hidden="true">${m.ini}</span><span class="cgr__n"><b>${m.name}</b><em>${m.you ? `You · ${m.inst}` : m.inst}</em></span>` +
-        (s.tbd ? `<span class="cgr__tbd">TBD</span>` : `<label class="cgr__fee"><span aria-hidden="true">€</span><input data-k="f-${m.id}" data-fee="${m.id}" inputmode="numeric" maxlength="5" value="${s.fees[m.id] || ''}" aria-label="Fee for ${m.name}" ${on ? '' : 'disabled'} /></label>`) +
+        (s.tbd ? `<span class="cgr__tbd">TBD</span>` : `<label class="cgr__fee"><span aria-hidden="true">$</span><input data-k="f-${m.id}" data-fee="${m.id}" inputmode="numeric" maxlength="5" value="${s.fees[m.id] || ''}" aria-label="Fee for ${m.name}" ${on ? '' : 'disabled'} /></label>`) +
         `</li>`;
     }).join('');
     return `<p class="cgp__lbl">Event type</p><p class="cgp__type"><b>Wedding</b>${TITLE}</p>` +
       `<p class="cgp__lbl">Lineup preset</p><div class="cgp__pre" role="group" aria-label="Lineup preset">${PRESETS.map(([l, n]) => `<button type="button" data-k="p-${n}" data-act="preset" data-i="${n}" aria-pressed="${presetOn(n)}">${l}</button>`).join('')}</div>` +
-      `<div class="cgp__roster"><p class="cgp__rh"><span>Roster · ${s.picked.length} of ${ROSTER.length}</span><em data-cg-total>${s.tbd ? 'Fee TBD' : `${euro(total())} est. total`}</em></p><ul>${rows}</ul></div>` +
+      `<div class="cgp__roster"><p class="cgp__rh"><span>Roster · ${s.picked.length} of ${ROSTER.length}</span><em data-cg-total>${s.tbd ? 'Fee TBD' : `${usd(total())} est. total`}</em></p><ul>${rows}</ul></div>` +
       `<button type="button" class="cgp__sw" role="switch" aria-checked="${s.tbd}" data-k="tbd" data-act="tbd"><span class="cgp__swi" aria-hidden="true"><i></i></span>Fee to be discussed (TBD)</button>`;
   };
 
@@ -142,10 +142,10 @@ export function initCalendarGigsDemo(root: HTMLElement | null, reduce: boolean) 
 
   const step3 = () => {
     const d = s.day!;
-    const rows = lineup().map((m) => `<li><span>${m.name}${m.you ? ' · you' : ''}</span><b>${s.tbd ? 'TBD' : euro(s.fees[m.id] || 0)}</b></li>`).join('');
+    const rows = lineup().map((m) => `<li><span>${m.name}${m.you ? ' · you' : ''}</span><b>${s.tbd ? 'TBD' : usd(s.fees[m.id] || 0)}</b></li>`).join('');
     return `<div class="cgp__sum"><p class="cgp__kick"><span class="cgp__dot"></span>Gig · ${s.tbd ? 'To be discussed' : 'Wedding'}</p><p class="cgp__title">${TITLE}</p>` +
       `<p class="cgp__meta">${dateLong(d)} · 8:30 PM–12:30 AM</p><p class="cgp__meta">Load-in 3:00 PM · Soundcheck 4:30 PM</p><p class="cgp__meta">Glenwood Manor · 14 Orchard Rd, Rhinebeck, NY</p>` +
-      `<ul class="cgp__fees">${rows}${s.tbd ? '' : `<li><span>Extra band fee / services</span><b>${euro(EXTRA)}</b></li>`}</ul><p class="cgp__band"><span>Band fee</span><b>${s.tbd ? 'To be discussed' : euro(bandFee())}</b></p></div>` +
+      `<ul class="cgp__fees">${rows}${s.tbd ? '' : `<li><span>Extra band fee / services</span><b>${usd(EXTRA)}</b></li>`}</ul><p class="cgp__band"><span>Band fee</span><b>${s.tbd ? 'To be discussed' : usd(bandFee())}</b></p></div>` +
       `<p class="cgp__edits"><button type="button" data-k="el" data-act="seg" data-i="1">Edit lineup</button><button type="button" data-k="ed" data-act="seg" data-i="2">Edit date &amp; venue</button></p>`;
   };
 
@@ -161,7 +161,7 @@ export function initCalendarGigsDemo(root: HTMLElement | null, reduce: boolean) 
       `<div class="cgm" aria-label="November 2026: ${dateLong(d)} is now a gig" role="img"><p class="cgm__h">November 2026</p>${monthGrid(cell)}` +
       `<p class="cgm__leg cgm__leg--kinds"><span data-kind="gig">gig</span><span data-kind="rehearsal">rehearsal</span></p></div>` +
       `<div class="cgp__card"><p class="cgp__kick"><span class="cgp__dot"></span>Gig · Confirmed</p><p class="cgp__title">${TITLE}</p><p class="cgp__meta">${weekday(d)}, Nov ${d} · 8:30 PM · Glenwood Manor</p>` +
-      `<p class="cgp__meters"><span><em>Lineup</em>${yes} of ${team.length} confirmed</span><span><em>Fee</em>${s.tbd ? 'To be discussed' : euro(bandFee())}</span></p></div>`;
+      `<p class="cgp__meters"><span><em>Lineup</em>${yes} of ${team.length} confirmed</span><span><em>Fee</em>${s.tbd ? 'To be discussed' : usd(bandFee())}</span></p></div>`;
   };
 
   const foot = () => {
@@ -182,7 +182,7 @@ export function initCalendarGigsDemo(root: HTMLElement | null, reduce: boolean) 
     const a = s.answers[m.id] ?? 'pending';
     const fee = s.fees[m.id] || 0;
     const clash = BUSY[d]?.[m.id];
-    const feeRow = s.tbd ? `<p class="cgi__kv"><span>Fee</span><b>to be discussed</b></p>` : fee > 0 ? `<p class="cgi__kv"><span>Allocated fee</span><b class="cgi__fee">${euro(fee)}</b></p>` : '';
+    const feeRow = s.tbd ? `<p class="cgi__kv"><span>Fee</span><b>to be discussed</b></p>` : fee > 0 ? `<p class="cgi__kv"><span>Allocated fee</span><b class="cgi__fee">${usd(fee)}</b></p>` : '';
     const answer = a === 'pending'
       ? `<div class="cgi__acts"><button type="button" class="cgi__b cgi__b--yes" data-k="a-${m.id}" data-act="accept" data-m="${m.id}">Accept event</button><button type="button" class="cgi__b" data-k="x-${m.id}" data-act="decline" data-m="${m.id}">Decline</button></div>`
       : `<p class="cgi__done" data-a="${a}">${a === 'in' ? 'You’re confirmed' : 'You dropped out of this event.'}</p>`;
@@ -229,7 +229,7 @@ export function initCalendarGigsDemo(root: HTMLElement | null, reduce: boolean) 
       case 'tick': s = { ...s, picked: s.picked.includes(id) ? s.picked.filter((x) => x !== id) : ROSTER.map((x) => x.id).filter((x) => x === id || s.picked.includes(x)) }; break;
       case 'tbd':
         s = { ...s, tbd: !s.tbd };
-        say(s.tbd ? 'Fee to be discussed · the date is confirmed now, the money later' : `Fees back on · ${euro(total())} est. total`);
+        say(s.tbd ? 'Fee to be discussed · the date is confirmed now, the money later' : `Fees back on · ${usd(total())} est. total`);
         break;
       case 'day': {
         const d = Number(b.dataset.day);
@@ -267,7 +267,7 @@ export function initCalendarGigsDemo(root: HTMLElement | null, reduce: boolean) 
     inp.value = inp.value.replace(/\D/g, '').slice(0, 5);
     s = { ...s, fees: { ...s.fees, [inp.dataset.fee]: Number(inp.value) || 0 } };
     const t = root.querySelector('[data-cg-total]');
-    if (t) t.textContent = `${euro(total())} est. total`;
+    if (t) t.textContent = `${usd(total())} est. total`;
   });
 
   // Arrow keys move through the days of the month (one tab stop).

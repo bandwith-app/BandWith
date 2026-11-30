@@ -65,14 +65,14 @@ function leoHtml(s: PeopleState, copied: boolean) {
     ? `<p class="pds__lab">Deputies asked</p><button type="button" class="pda" data-k="asked" data-act="find"><span class="pda__n"><b>Ivo M.</b><em>for Lena P.${s.note ? ` · “${esc(s.note)}”` : ''}</em></span>${status(s.req!, LEO_STATUS[s.req!])}</button>`
     : '';
   const req = s.req;
-  const ivo = `<li class="pdd__c"><p class="pdd__n"><b>Ivo M.</b><span class="pdtag">On BandWith</span></p><p class="pdd__l">Keys · usual fee €180</p>` +
+  const ivo = `<li class="pdd__c"><p class="pdd__n"><b>Ivo M.</b><span class="pdtag">On BandWith</span></p><p class="pdd__l">Keys · usual fee $180</p>` +
     (req ? `<div class="pdd__st">${status(req, LEO_STATUS[req])}${s.note && open(s) ? `<p class="pdd__q">“${esc(s.note)}”</p>` : ''}</div>` : '') +
     btn('ask', 'ask', 'pdb--lime', `${ico('bell')}${inAppLabel(s)}`) +
     (s.sent ? `<p class="pdd__sent" role="status">${s.sent === 'sent' ? 'Sent in the app: they get a notification.' : 'Already sent a moment ago.'}</p>` : '') +
     `<p class="pdd__or">Or by message</p><div class="pdd__msg">` +
     btn('wa-ivo', 'msg', 'pdb--white', `${ico('message-circle')}WhatsApp`) + btn('sms-ivo', 'msg', 'pdb--white', `${ico('smartphone')}SMS`) + btn('em-ivo', 'msg', 'pdb--white', `${ico('mail')}Email`) + `</div>` +
     (open(s) ? `<div class="pdd__links">${btn('copy', 'copy', 'pdlink', copied ? 'Link copied' : 'Copy link')}${btn('cancel', 'cancel', 'pdlink', 'Cancel request')}</div>` : '') + `</li>`;
-  const luca = `<li class="pdd__c"><p class="pdd__n"><b>Luca T.</b></p><p class="pdd__l">Bass · usual fee €180</p><div class="pdd__msg">` +
+  const luca = `<li class="pdd__c"><p class="pdd__n"><b>Luca T.</b></p><p class="pdd__l">Bass · usual fee $180</p><div class="pdd__msg">` +
     btn('wa-luca', 'msg', 'pdb--lime', `${ico('message-circle')}WhatsApp`) + btn('sms-luca', 'msg', 'pdb--white', `${ico('smartphone')}SMS`) + btn('em-luca', 'msg', 'pdb--white', `${ico('mail')}Email`) + `</div></li>`;
   const sheet = s.sheet
     ? `<section class="pds pds--dep" aria-label="Find a deputy"><span class="pds__grab"></span>` +
@@ -93,7 +93,7 @@ function ivoHtml(s: PeopleState, draft: string) {
   if (!s.req) return `<div class="pdp__screen pdp__screen--ivo">${head}<p class="pdv__empty">No requests right now. When a band asks you to play, it shows up here and you get a notification.</p></div>`;
   const rows: [string, string][] = [['Date', 'Saturday, November 21'], ['Load-in', '3:00 PM'], ['Soundcheck', '4:30 PM'], ['Show', '8:30 PM'], ['Venue', 'Glenwood Manor'], ['City', 'Rhinebeck, NY']];
   if (addressShown(s)) rows.push(['Address', '14 Orchard Rd']);
-  rows.push(['Role', 'Keys'], ['Fee offered', '€180']);
+  rows.push(['Role', 'Keys'], ['Fee offered', '$180']);
   const dl = rows.map(([k, v]) => `<dt>${k}</dt><dd${k === 'Address' ? ' class="is-addr"' : ''}>${v}</dd>`).join('');
   const answers = showAnswers(s)
     ? `<div class="pdr__ans"><p class="pdr__can">Can you make it?</p><label class="pdr__msg"><span>Message to the band (optional)</span>` +

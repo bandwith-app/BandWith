@@ -66,12 +66,15 @@ devices). A page's group also labels its hero and its strip in the rack.
   Wedding" at Glenwood Manor, 14 Orchard Rd, Rhinebeck, NY, Sat, Nov 21, 2026
   (load-in 3:00 PM, soundcheck 4:30 PM, show 8:30 PM–12:30 AM), the client is
   Emma Parker, the other gig is the Rooftop Session at Aurora Rooftop,
-  Brooklyn. English writes month-first dates and 12-hour times
+  Brooklyn. Money is in dollars (band fee $2,400, five fees $1,900, quote
+  total $2,400.00 with a 25% deposit, no tax line), as in the Academy
+  captures. English writes month-first dates and 12-hour times
   (`clock12` in `src/core/time.ts` for the demos' clocks); Italian and
   Spanish keep their own date wording and the 24-hour clock, with the same
-  places. `test/us-examples.test.ts` fails on a placeholder ("Client A"), an
-  Italian place, a day-first date or a 24-hour time in any page, demo script
-  or dictionary. An alt text says what its capture shows (the captures still
+  places, and write the same dollars their own way ("1.900 $", "1900 $").
+  `test/us-examples.test.ts` fails on a placeholder ("Client A"), an Italian
+  place, a day-first date, a 24-hour time, a euro sign or a tax line in any
+  page, demo script or dictionary. An alt text says what its capture shows (the captures still
   carry the Academy's own gig name and clock).
 - Channel pages end with "The small things" (`details` in
   `src/content/pages/<slug>.ts`, rendered by `pageRender.ts`): three numbered
@@ -106,6 +109,9 @@ devices). A page's group also labels its hero and its strip in the rack.
   `dict/live.ts` for the capacity counter and the waitlist. On `/it/` and
   `/es/`, `src/i18n/runtime.ts` translates what the scripts write (demos,
   counters) with the same dictionary.
+- Amounts need no key either: "$1,900" becomes "1.900 $" (it) or "1900 $" (es), cents
+  kept when written; in a sentence that changes at runtime the key uses
+  `{usd}`.
 - Times need no key: the translator turns "3:00 PM", "7:00–10:00 PM" or
   "8:30 PM–12:30 AM" into 15:00, 19:00–22:00, 20:30–00:30 on its own, also in
   a cell at the edge of a label; inside a sentence that changes at runtime

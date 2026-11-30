@@ -125,7 +125,7 @@ export function applySeo(doc: Document, enRel: string, lang: Lang, tr: (s: strin
     availableOnDevice: 'iPhone, iPad, Android, Surface Duo, web browser',
     inLanguage: APP_LANGS,
     isAccessibleForFree: true,
-    offers: { '@type': 'Offer', price: '0', priceCurrency: 'EUR', availability: OFFER_AVAILABILITY, url: SITE_ORIGIN + pathIn('/get/', lang) },
+    offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD', availability: OFFER_AVAILABILITY, url: SITE_ORIGIN + pathIn('/get/', lang) },
     downloadUrl: [TESTFLIGHT_URL, APK_URL, APP_URL],
     featureList: CHANNELS.map((c) => tr(c.name)),
     screenshot: ['gig-workspace-admin', 'calendar-month', 'music-stage'].map((id) => `${SITE_ORIGIN}${shot(id)}`),

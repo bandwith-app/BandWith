@@ -130,11 +130,11 @@ test.describe('Money demo: the log in the page’s language, in any order of tap
       const sw = (id: string) => demo.locator(`[data-md-act="toggle"][data-id="${id}"]`);
       const last = demo.locator('[data-md-log] li').first();
       await sw('ivo').click(); // not the scripted order (Leo first)
-      await expect(last).toContainText(lang === 'it' ? 'Ivo M. pagato · mancano ancora 1.720 €' : 'Ivo M. pagado · quedan 1720 € por pagar');
+      await expect(last).toContainText(lang === 'it' ? 'Ivo M. pagato · mancano ancora 1.720 $' : 'Ivo M. pagado · quedan 1720 $ por pagar');
       await sw('sara').click();
-      await expect(last).toContainText(lang === 'it' ? 'Sara pagata · mancano ancora 1.320 €' : 'Sara pagada · quedan 1320 € por pagar');
+      await expect(last).toContainText(lang === 'it' ? 'Sara pagata · mancano ancora 1.320 $' : 'Sara pagada · quedan 1320 $ por pagar');
       await sw('ivo').click(); // back to pending
-      await expect(last).toContainText(lang === 'it' ? 'Ivo M. torna in attesa · mancano ancora 1.500 €' : 'Ivo M. vuelve a pendiente · quedan 1500 € por pagar');
+      await expect(last).toContainText(lang === 'it' ? 'Ivo M. torna in attesa · mancano ancora 1.500 $' : 'Ivo M. vuelve a pendiente · quedan 1500 $ por pagar');
       for (const id of ['tom', 'nico', 'ivo', 'leo']) await sw(id).click();
       await expect(last).toContainText(lang === 'it' ? 'Leo M. pagato · tutti pagati' : 'Leo M. pagado · todos pagados');
       await expect(demo.locator('[data-md-log]')).not.toContainText(/\bpaid\b|still due|back to pending/);

@@ -141,3 +141,63 @@ describe('the demos’ clock', () => {
     expect(clock12(18 * 60 + 40 + 23)).toBe('7:03 PM');
   });
 });
+
+/**
+ * Money in the examples is American too: dollars, the sign before the amount
+ * ("$1,900", "$2,400.00"), and no tax line on the wedding's quote (a New York
+ * band's quote carries no VAT). Italian and Spanish show the same dollars the
+ * way they write amounts ("1.900 $", "1900 $").
+ */
+describe('the examples’ money is in dollars, with no tax line', () => {
+  const DEMO = /^(content[\\/]demos[\\/]|ui[\\/]demos[\\/]|content[\\/]roles\.ts$|ui[\\/]heroScreen\.ts$)/;
+
+  it('no euro sign in any script or content source (the dot font keeps its glyph)', () => {
+    for (const [file, code] of SOURCES) {
+      if (/ui[\\/]dotText\.ts$/.test(file)) continue;
+      expect(find(/€/, code), file).toBeNull();
+    }
+  });
+
+  it('no VAT or tax line in a demo', () => {
+    for (const [file, code] of SOURCES) {
+      if (!DEMO.test(file)) continue;
+      expect(find(/\bVAT\b|\bIVA\b|\b[Ss]ales tax\b|\bTax\b/, code), file).toBeNull();
+    }
+  });
+
+  it('no euro on any English page, and the dictionaries follow', () => {
+    for (const rel of Object.values(FILES)) expect(find(/€/, readable(englishPage(rel))), rel).toBeNull();
+    for (const dict of [it_, es_]) {
+      for (const [k, v] of Object.entries(dict as Record<string, string>)) {
+        expect(find(/€|\{eur\}/, k), k).toBeNull();
+        expect(find(/€|\{eur\}/, v), k).toBeNull();
+        // A translated amount keeps the dollar, after the number: never "$1,900" left as it was.
+        expect(find(/\$\d/, v), k).toBeNull();
+      }
+      expect(Object.keys(dict)).not.toContain('VAT 22%');
+    }
+  });
+
+  it('the quote adds up: two lines, one total, a 25% deposit', () => {
+    const quote = SOURCES.find(([f]) => /content[\\/]demos[\\/]quotes-contracts\.ts$/.test(f))![1];
+    const amount = (label: string) => Number(new RegExp(`${label}</span><(?:span|strong)>\\$([\\d,]+\\.\\d\\d)<`).exec(quote)![1].replace(/,/g, ''));
+    const lines = [...quote.matchAll(/<strong>\$([\d,]+\.\d\d)<\/strong>/g)].map((m) => Number(m[1].replace(/,/g, '')));
+    expect(lines).toEqual([2100, 300]);
+    expect(amount('Total')).toBe(2400);
+    expect(amount('Deposit 25%')).toBe(600);
+    expect(quote).not.toMatch(/Subtotal/);
+  });
+
+  it('Italian and Spanish write the same dollars their own way, with or without cents', () => {
+    const it2 = makeTranslator('it', { 'Five fees · {usd}': 'Cinque compensi · {usd}' });
+    const es2 = makeTranslator('es', { 'Five fees · {usd}': 'Cinco cachés · {usd}' });
+    const nb = (s: string | null) => (s ?? '').replace(/ /g, ' ');
+    expect(nb(it2.text('$1,900'))).toBe('1.900 $');
+    expect(nb(es2.text('$1,900'))).toBe('1900 $');
+    expect(nb(es2.text('$12,500'))).toBe('12.500 $');
+    expect(nb(it2.text('$2,400.00'))).toBe('2.400,00 $');
+    expect(nb(es2.text('$2,400.00'))).toBe('2400,00 $');
+    expect(nb(it2.text('Five fees · $1,900'))).toBe('Cinque compensi · 1.900 $');
+    expect(nb(es2.text('Five fees · $1,900'))).toBe('Cinco cachés · 1900 $');
+  });
+});

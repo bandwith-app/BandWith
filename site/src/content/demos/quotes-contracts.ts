@@ -3,7 +3,7 @@
  * styles: styles/demos/quotes-contracts.css). Left, the client's personal quote page
  * (labels from src/quote/strings.ts, the real /quote.html); right, Leo's phone with
  * Client confirmation (Academy: client-quote-page, client-confirmation, quote-to-gig).
- * Amounts: subtotal €2,400 is the band fee the gig gets; VAT 22% on top; deposit 25% of the total.
+ * Amounts in dollars, no tax line: the total, $2,400, is the band fee the gig gets; the deposit is 25% of it.
  */
 const ico = (id: string) => `<svg class="ico" aria-hidden="true"><use href="#i-${id}"/></svg>`;
 const arrow = `<span class="qc__arr" aria-hidden="true">→</span>`;
@@ -25,13 +25,11 @@ const hero =
 const items =
   `<section class="qc"><h3 class="qc__h2">What’s in the quote</h3>` +
   `<ul class="qc__items">` +
-  `<li><span><b>MAIN BAND</b><em>5pc band · two sets</em></span><strong>€2,100.00</strong></li>` +
-  `<li><span><b>MUSICAL PRODUCTION</b><em>Sound and lights</em></span><strong>€300.00</strong></li>` +
+  `<li><span><b>MAIN BAND</b><em>5pc band · two sets</em></span><strong>$2,100.00</strong></li>` +
+  `<li><span><b>MUSICAL PRODUCTION</b><em>Sound and lights</em></span><strong>$300.00</strong></li>` +
   `</ul><div class="qc__tot">` +
-  `<p><span>Subtotal</span><span>€2,400.00</span></p>` +
-  `<p><span>VAT 22%</span><span>€528.00</span></p>` +
-  `<p class="qc__grand"><span>Total</span><span>€2,928.00</span></p>` +
-  `<p><span>Deposit 25%</span><span>€732.00</span></p>` +
+  `<p class="qc__grand"><span>Total</span><span>$2,400.00</span></p>` +
+  `<p><span>Deposit 25%</span><span>$600.00</span></p>` +
   `<p><span>Valid until</span><span>Oct 31, 2026</span></p>` +
   `</div></section>`;
 

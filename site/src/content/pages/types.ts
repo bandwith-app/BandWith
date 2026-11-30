@@ -12,7 +12,7 @@
  *   at Glenwood Manor, 14 Orchard Rd, Rhinebeck, NY, Sat, Nov 21, 2026 (load-in 3:00 PM,
  *   soundcheck 4:30 PM, show 8:30 PM). Band: Leo M. (admin, bass), Sara (vocals),
  *   Nico (drums), Tom (guitar), Lena P. (keys). Deputies: Ivo M. (keys, covers
- *   Lena on the wedding), Luca T. (bass, usual fee €180).
+ *   Lena on the wedding), Luca T. (bass, usual fee $180).
  * - No prices of the product, no promises of features the app doesn't have.
  * - "The small things" says each capability once, in one line (see SpecItem);
  *   the steps live in the Academy article the page links under "Learn it"

@@ -167,7 +167,7 @@ export function initRehearsalsPollsDemo(root: HTMLElement | null, reduce: boolea
     return `<div class="rps__body"><p class="rps__k"><i class="rpc__dot"></i>Rehearsal poll · Active</p>` +
       `<button type="button" class="rps__x" data-act="close" data-k="close" aria-label="Close">${ico('x')}</button>` +
       `<h3 class="rps__t">${TITLE}</h3><p class="rps__meta"><em class="rtag rtag--lime">${tag}</em>Vote by Mon, Nov 16, 6:00 PM · ${t.voted} of ${BAND} voted</p>` +
-      `<p class="rps__note">${NOTE}</p><p class="rps__place">${ico('map-pin')}${PLACE} · €12 each</p>` +
+      `<p class="rps__note">${NOTE}</p><p class="rps__place">${ico('map-pin')}${PLACE} · $12 each</p>` +
       `<p class="rps__lab">Select the dates that work for you</p>${pads('sheet', s.sara, t.rows, true)}${resp}</div>` +
       `<div class="rps__cta"><button type="button" class="rbtn rbtn--ghost" data-act="none" data-k="none">None work</button><button type="button" class="rbtn rbtn--lime" data-act="done" data-k="done">Done</button></div>`;
   }

@@ -1,8 +1,8 @@
 /**
  * Fees & payouts demo markup (script: ui/demos/money.ts, styles: styles/demos/money.css).
  * Hudson Valley Wedding is over: Leo's Fee & payouts sheet, then Sara's phone.
- * Numbers match the home page's "Same gig" card: band fee €2,400, five fees
- * €1,900 to pay out, Sara €400, the deputy €180 (Academy: payouts-due,
+ * Numbers match the home page's "Same gig" card: band fee $2,400, five fees
+ * $1,900 to pay out, Sara $400, the deputy $180 (Academy: payouts-due,
  * fee-and-payouts-on-a-gig, what-members-see-of-money).
  */
 const ico = (id: string) => `<svg class="ico" aria-hidden="true"><use href="#i-${id}"/></svg>`;

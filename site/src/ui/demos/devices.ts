@@ -20,10 +20,10 @@ export const DEVICES: { id: Dev; label: string; note: string; pane: 'one' | 'two
 ];
 
 export const EVENTS: Ev[] = [
-  { id: 'roof', day: 15, kind: 'gig', title: 'Rooftop session', when: 'Sun, Nov 15 · 9:00 PM', where: 'Aurora Rooftop, Brooklyn', status: 'Confirmed', rows: [['Show', '9:00 PM'], ['Fee', '€1,800']], people: ['Leo M.', 'Sara', 'Nico', 'Tom', 'Lena P.'] },
+  { id: 'roof', day: 15, kind: 'gig', title: 'Rooftop session', when: 'Sun, Nov 15 · 9:00 PM', where: 'Aurora Rooftop, Brooklyn', status: 'Confirmed', rows: [['Show', '9:00 PM'], ['Fee', '$1,800']], people: ['Leo M.', 'Sara', 'Nico', 'Tom', 'Lena P.'] },
   { id: 'reh', day: 17, kind: 'rehearsal', title: 'Wedding set', when: 'Tue, Nov 17 · 7:00–10:00 PM', where: 'Rehearsal room', status: 'Rehearsal', rows: [['Start', '7:00 PM'], ['End', '10:00 PM']], people: ['Leo M.', 'Sara', 'Nico', 'Tom', 'Lena P.'] },
   { id: 'pers', day: 18, kind: 'personal', title: 'Teaching', when: 'Wed, Nov 18 · 4:00 PM', where: 'Your own gig', status: 'Personal', rows: [['Start', '4:00 PM']] },
-  { id: 'wed', day: 21, kind: 'gig', title: 'Hudson Valley Wedding', when: 'Sat, Nov 21 · 8:30 PM', where: 'Glenwood Manor, 14 Orchard Rd, Rhinebeck, NY', status: 'Confirmed', rows: [['Load-in', '3:00 PM'], ['Soundcheck', '4:30 PM'], ['Show', '8:30 PM'], ['Fee', '€2,400']], people: ['Leo M.', 'Sara', 'Nico', 'Tom', 'Ivo M. for Lena P.'] },
+  { id: 'wed', day: 21, kind: 'gig', title: 'Hudson Valley Wedding', when: 'Sat, Nov 21 · 8:30 PM', where: 'Glenwood Manor, 14 Orchard Rd, Rhinebeck, NY', status: 'Confirmed', rows: [['Load-in', '3:00 PM'], ['Soundcheck', '4:30 PM'], ['Show', '8:30 PM'], ['Fee', '$2,400']], people: ['Leo M.', 'Sara', 'Nico', 'Tom', 'Ivo M. for Lena P.'] },
   { id: 'quote', day: 26, kind: 'quote', title: 'Northwind Gala Dinner', when: 'Thu, Nov 26 · 8:00 PM', where: 'Quote sent, waiting', status: 'Quote', rows: [['Show', '8:00 PM']] },
 ];
 
@@ -79,7 +79,7 @@ export function screenHtml(): string {
   return `<div class="ddb ddb--head">` +
       `<div class="ddh ddh--cal"><p class="ddh__kick"><i></i>Velvet Static · Schedule</p><p class="ddh__title">Calendar</p>` +
       `<p class="ddf" aria-hidden="true"><span class="is-on">All 5</span><span>Gigs</span><span>Rehearsals</span><span>Quotes</span></p></div>` +
-      `<div class="ddh ddh--plan"><p class="ddh__title">November 2026</p><p class="ddh__counts"><b>2</b> Gigs <b>1</b> Rehearsals <b>€4,200</b> Fees <b>2</b> Free weekends</p></div>` +
+      `<div class="ddh ddh--plan"><p class="ddh__title">November 2026</p><p class="ddh__counts"><b>2</b> Gigs <b>1</b> Rehearsals <b>$4,200</b> Fees <b>2</b> Free weekends</p></div>` +
     `</div>` +
     `<div class="ddb ddb--cal"><p class="ddm__t" aria-hidden="true"><span class="ddm__arr">${ico('arrow-left')}</span><span class="ddm__arr">${ico('arrow-right')}</span>November 2026</p>${month()}</div>` +
     `<div class="ddb ddb--list">` +

@@ -17,7 +17,7 @@ export const page: ChannelPage = {
     ],
     shot: 'basics-home-admin',
     region: [0.52, 0.88],
-    alt: 'Home for an admin: Action center with Payouts (1), Summer Fest Opening, payouts due €1,300 to five musicians, paid after the show',
+    alt: 'Home for an admin: Action center with Payouts (1), Summer Fest Opening, payouts due $1,300 to five musicians, paid after the show',
   },
   flow: {
     heading: { lines: ['From the fee', 'to paid.'] },
@@ -54,7 +54,7 @@ export const page: ChannelPage = {
         title: 'Two kinds of revenue',
         tag: 'On Home',
         body: 'REVENUE on Home adds up this year’s gig fees; Money flow adds up the income you record.',
-        ui: { shot: 'basics-home-admin', region: [0.15, 0.5], alt: 'Home for an admin: 4 confirmed gigs, 2 upcoming rehearsals, 1 active quote and €13.2K of revenue' },
+        ui: { shot: 'basics-home-admin', region: [0.15, 0.5], alt: 'Home for an admin: Your turn, with payouts due, $1,300 to 5 musicians, and a rehearsal date to pick, 3 of 5 voted' },
       },
       {
         title: 'Members see their own',

@@ -21,7 +21,7 @@ export type QState = {
 const CLIENT = 'Emma Parker';
 const TITLE = 'Hudson Valley Wedding';
 const REF = 'Q-2026-0014';
-const TOTAL = '€2,928.00';
+const TOTAL = '$2,400.00';
 
 const stamp = (m: number) => `Oct 12, ${clock12(18 * 60 + 40 + m)}`;
 const tick = (s: QState) => ({ ...s, minute: s.minute + 1 });
