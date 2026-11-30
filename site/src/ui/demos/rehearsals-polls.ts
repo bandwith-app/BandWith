@@ -11,15 +11,21 @@ import { platformLink } from '../../core/platformLink';
 import { demoComplete } from '../../core/track';
 import { LANG } from '../../i18n/runtime';
 import { clock12 } from '../../core/time';
+import { dayLabel, dayOfMonth, pollDays, weekdayOf } from '../../content/demoDates';
+import type { Lang } from '../../i18n/langs';
 
-export const SLOTS = [
-  { day: 'TUE', n: 17, app: 'Tue, Nov 17', long: 'Tue, Nov 17' },
-  { day: 'WED', n: 18, app: 'Wed, Nov 18', long: 'Wed, Nov 18' },
-  { day: 'THU', n: 19, app: 'Thu, Nov 19', long: 'Thu, Nov 19' },
-];
+/**
+ * The poll's days: next week's, worked out in the browser (content/demoDates.ts, the hero's too).
+ * The pads write the weekday in the page's language (TUE, MAR); the lists write the English
+ * label and the runtime translator formats it (i18n/dates.ts).
+ */
+export const slotsFor = (now: Date = new Date(), lang: Lang = LANG) =>
+  pollDays(now).days.map((d) => ({ day: weekdayOf(d, lang).toUpperCase(), n: dayOfMonth(d), app: dayLabel(d), long: dayLabel(d) }));
+export const SLOTS = slotsFor();
+const VOTE_BY = dayLabel(pollDays().voteBy);
 export const BAND = 5;
 const TIME = '7:00–10:00 PM';
-const TITLE = 'Extra rehearsal before the wedding';
+const TITLE = 'Extra rehearsal next week';
 const NOTE = 'Need to tighten the wedding set.';
 const PLACE = 'Blackbox Studios';
 type Voter = { id: string; name: string; ini: string; picks: number[]; at?: number };
@@ -166,7 +172,7 @@ export function initRehearsalsPollsDemo(root: HTMLElement | null, reduce: boolea
     const resp = t.rows.some((r) => r.length) ? `<p class="rps__lab">Responses</p>${options(false)}` : '';
     return `<div class="rps__body"><p class="rps__k"><i class="rpc__dot"></i>Rehearsal poll · Active</p>` +
       `<button type="button" class="rps__x" data-act="close" data-k="close" aria-label="Close">${ico('x')}</button>` +
-      `<h3 class="rps__t">${TITLE}</h3><p class="rps__meta"><em class="rtag rtag--lime">${tag}</em>Vote by Mon, Nov 16, 6:00 PM · ${t.voted} of ${BAND} voted</p>` +
+      `<h3 class="rps__t">${TITLE}</h3><p class="rps__meta"><em class="rtag rtag--lime">${tag}</em>Vote by ${VOTE_BY}, 6:00 PM · ${t.voted} of ${BAND} voted</p>` +
       `<p class="rps__note">${NOTE}</p><p class="rps__place">${ico('map-pin')}${PLACE} · $12 each</p>` +
       `<p class="rps__lab">Select the dates that work for you</p>${pads('sheet', s.sara, t.rows, true)}${resp}</div>` +
       `<div class="rps__cta"><button type="button" class="rbtn rbtn--ghost" data-act="none" data-k="none">None work</button><button type="button" class="rbtn rbtn--lime" data-act="done" data-k="done">Done</button></div>`;
