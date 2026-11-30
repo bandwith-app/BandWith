@@ -183,6 +183,52 @@ export function chordRow(line: string): ChordRowPart[] | null {
   return out;
 }
 
+/**
+ * Parts of a line of chords only → the stored line, as songImport.ts writes
+ * it: "♪ [A] [E/A]  [D] | [E]  x2" (a gap is two spaces, a repeat note sits
+ * two spaces after its chord). Empty bars and gaps left by a removed chord
+ * fold away; '' when no chord is left (never a lone "♪").
+ */
+export function chordRowText(parts: ChordRowPart[]): string {
+  const out: ChordRowPart[] = [];
+  for (const p of parts) {
+    const prev = out[out.length - 1];
+    if (p.kind === 'gap' && (!prev || prev.kind === 'gap' || prev.kind === 'bar')) continue;
+    if (p.kind === 'bar' && prev?.kind === 'gap') out.pop();
+    if (p.kind === 'bar' && out[out.length - 1]?.kind === 'bar') continue;
+    if (p.kind === 'note' && prev?.kind === 'gap') out.pop();
+    out.push(p);
+  }
+  while (out[out.length - 1]?.kind === 'gap') out.pop();
+  if (!out.some((p) => p.kind === 'chord')) return '';
+  const pieces: string[] = [];
+  out.forEach((p, i) => {
+    if (p.kind === 'chord') pieces.push(`[${p.chord}]`);
+    else if (p.kind === 'bar') pieces.push('|');
+    else if (p.kind === 'gap') pieces.push('');
+    else pieces.push(...(out[i - 1]?.kind === 'chord' ? [''] : []), p.text);
+  });
+  return `♪ ${pieces.join(' ')}`;
+}
+
+/**
+ * A line of chords only with its chords replaced by `chords`, in order: the
+ * bars, gaps and repeat note stay; extra chords go at the end (before the
+ * repeat note), missing ones drop from the end.
+ */
+export function withRowChords(parts: ChordRowPart[], chords: string[]): string {
+  const out: ChordRowPart[] = [];
+  let k = 0;
+  for (const p of parts) {
+    if (p.kind !== 'chord') out.push(p);
+    else if (k < chords.length) out.push({ kind: 'chord', chord: chords[k++] });
+  }
+  let at = out.length;
+  while (at > 0 && out[at - 1].kind === 'note') at--;
+  out.splice(at, 0, ...chords.slice(k).map((chord): ChordRowPart => ({ kind: 'chord', chord })));
+  return chordRowText(out);
+}
+
 export type InlinePart = { text: string; bold?: boolean; italic?: boolean };
 
 /** `**bold**`, `*italic*` / `_italic_` → parts (no HTML is ever produced). */
