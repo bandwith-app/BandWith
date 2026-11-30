@@ -74,6 +74,7 @@ import { instrumentText } from '@/lib/instruments';
 import { lineupPresetMembers, selectedLineupPreset } from '@/lib/lineupPresets';
 import { lineupCleared } from '@/lib/eventLineup';
 import { clockLabel, clockRange } from '@/lib/clock';
+import { toTemperature } from '@/lib/units';
 
 export interface BandMember {
   id: string;
@@ -1990,8 +1991,8 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
       {renderTimeFields()}
       {forecast && (
         <p className="bw-body-sm text-muted-foreground -mt-1" aria-live="polite">
-          {t('Forecast: {temp}° {sky}', { temp: forecast.temp, sky: skyLabel(forecast.sky) })}
-          {forecast.sunset ? ` · ${t('sunset {time}', { time: forecast.sunset })}` : ''}
+          {t('Forecast: {temp}° {sky}', { temp: toTemperature(forecast.temp), sky: skyLabel(forecast.sky) })}
+          {forecast.sunset ? ` · ${t('sunset {time}', { time: clockLabel(forecast.sunset) || forecast.sunset })}` : ''}
         </p>
       )}
     </div>
@@ -2688,8 +2689,8 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
         )}
         {forecast && (
           <p className="bw-label-xs text-muted-foreground" aria-live="polite">
-            {t('Forecast: {temp}° {sky}', { temp: forecast.temp, sky: skyLabel(forecast.sky) })}
-            {forecast.sunset ? ` · ${t('sunset {time}', { time: forecast.sunset })}` : ''}
+            {t('Forecast: {temp}° {sky}', { temp: toTemperature(forecast.temp), sky: skyLabel(forecast.sky) })}
+            {forecast.sunset ? ` · ${t('sunset {time}', { time: clockLabel(forecast.sunset) || forecast.sunset })}` : ''}
           </p>
         )}
       </ComposerCard>
