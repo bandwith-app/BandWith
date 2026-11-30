@@ -51,7 +51,8 @@ const people: AreaText = {
           type: 'devices',
           rows: [
             { devices: ['duoLaptop'], text: 'Os três contadores ficam na metade de cima; a lista de pessoas fica na metade de baixo.' },
-            { devices: ['duoBook', 'duoLand', 'tablet'], text: 'A página de uma pessoa abre ao lado da lista em vez de cobri-la.' },
+            { devices: ['tablet'], text: 'Em paisagem, uma coluna à esquerda traz o título, a busca (**Nome, instrumento…**), as abas **Todos**, **Banda**, **Substitutos** e **Admins** com as suas contagens (**Todos** e **Substitutos** só para admins) e **Convidar membro** no pé. A lista fica ao lado e a página de uma pessoa abre ao lado da lista. Em retrato as abas ficam no topo e a página da pessoa desliza sobre a lista a partir da direita. A linha da pessoa aberta fica destacada, com um visto.' },
+            { devices: ['duoBook', 'duoLand'], text: 'A lista é a página da esquerda, com a busca, **Convidar membro** ao lado e as mesmas abas. A página de uma pessoa abre na página da direita.' },
             { devices: ['android'], text: 'O gesto Voltar fecha primeiro a página da pessoa e depois Membros da banda.' },
           ],
         },
@@ -276,7 +277,7 @@ const people: AreaText = {
           rows: [
             { devices: ['phone', 'duoClosed'], text: 'Abre em tela cheia.' },
             { devices: ['duoBook', 'duoLand'], text: 'Abre na segunda tela, ao lado da lista.' },
-            { devices: ['tablet'], text: 'Abre na coluna de detalhes ao lado da lista.' },
+            { devices: ['tablet'], text: 'Em paisagem abre ao lado da lista; em retrato desliza sobre a lista a partir da direita.' },
           ],
         },
       ],
@@ -651,12 +652,12 @@ const people: AreaText = {
           ],
         },
         { type: 'p', text: 'O bloco no perfil e conta mostra o número de itens e uma linha de status: “{count} em reparo”, “{count} perdidos” ou “Tudo em ordem”.' },
-        { type: 'shot', id: 'people-gear', caption: 'Equipamento e kits num tablet: a faixa de kits acima da lista de itens.' },
+        { type: 'shot', id: 'people-gear', caption: 'Equipamento e kits num tablet.' },
         {
           type: 'devices',
           rows: [
-            { devices: ['tablet'], text: 'A tela se chama **Equipamento e kits**. Os kits são uma faixa de blocos acima dos itens, sem as abas Itens/Kits.' },
-            { devices: ['duoBook', 'duoLand'], text: 'Um kit abre na segunda tela.' },
+            { devices: ['tablet'], text: 'A tela se chama **Equipamento e kits**. **Itens** e **Kits** são abas com as suas contagens. Em paisagem, uma coluna à esquerda traz as abas, a busca, os chips de categoria, as contagens por status e um único botão no pé: **Adicionar equipamento** (**Adicionar meu equipamento** para os membros), ou **Novo kit** em **Kits**. Um kit, ou o formulário para adicionar ou editar um item, abre ao lado da lista; em retrato desliza sobre a lista a partir da direita.' },
+            { devices: ['duoBook', 'duoLand'], text: 'A lista é a página da esquerda, com a busca e o botão principal ao lado, depois as abas **Itens** e **Kits**. Um kit, ou o formulário para adicionar ou editar um item, abre na página da direita.' },
           ],
         },
       ],

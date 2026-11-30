@@ -390,7 +390,7 @@ const together: AreaModule = {
         {
           type: 'steps',
           items: [
-            'Find the proposal under **Rehearsal scheduling** in the Home Action center or in the **Calendar**. It shows **Member rehearsal proposal**, **Proposed by**, the **Preferred days** and the note. You can also open it from the "New Rehearsal Proposal" notification.',
+            'Find the proposal on Home under **Your turn** (**Rehearsal proposal**) or in the **Calendar** under **Rehearsal scheduling**. Its card in the Calendar shows **Member rehearsal proposal**, **Proposed by**, the **Preferred days** and the note. You can also open it from the "New Rehearsal Proposal" notification.',
             'Tap **Build poll** (in the notification sheet: **Build poll from proposal**). The poll builder opens with the topic as title, the note, and the preferred days preselected.',
             'Add date slots and publish as in [[create-a-rehearsal-poll]].',
             'Or tap **Decline** to close the proposal without a poll. In **Decline this proposal?**, optionally type a **Reason**, then tap **Decline**. The member who proposed it gets "Rehearsal proposal declined" (a notification and a push) with your reason.',
@@ -431,7 +431,7 @@ const together: AreaModule = {
         },
         {
           type: 'p',
-          text: 'Every member asked to vote gets a "Vote on Rehearsal Times" notification and push. The poll appears as **Poll · Active** on Home and in the **Calendar** under **Rehearsal scheduling**.',
+          text: 'Every member asked to vote gets a "Vote on Rehearsal Times" notification and push. The poll appears on Home under **Your turn** as **Pick a rehearsal date**, and in the **Calendar** under **Rehearsal scheduling** as **Poll · Active**.',
         },
         {
           type: 'p',
@@ -510,7 +510,7 @@ const together: AreaModule = {
           type: 'steps',
           title: 'From the poll card',
           items: [
-            'On Home (Action center) or in the **Calendar**, find the **Poll · Active** card. A badge says **Vote now**, **Voted** or **None work**.',
+            'On Home, under **Your turn**, tap **Vote** on **Pick a rehearsal date**; or find the **Poll · Active** card in the **Calendar**. A badge says **Vote now**, **Voted** or **None work**.',
             'Tap each date pad that works for you. Tap it again to take the vote back. You can pick several dates.',
             'Tap **Details** to see every date with "{count}/{total} available", the **Top pick** and who voted. After you vote, the details close by themselves ("Closing in …s"); tap **Keep open** to stop that.',
             'If you voted and no date works after all, tap **None work** in the details.',
@@ -543,7 +543,7 @@ const together: AreaModule = {
           tone: 'tip',
           text: 'Votes update live for everyone. Without a connection the vote is not saved and you see "Failed to register vote. Please try again."',
         },
-        { type: 'shot', id: 'shot-poll-card', caption: 'An active poll on Home with its date pads and details.' },
+        { type: 'shot', id: 'shot-poll-card', caption: 'An active poll with its date pads and details.' },
         {
           type: 'devices',
           rows: [
@@ -580,7 +580,7 @@ const together: AreaModule = {
             'A confirmed rehearsal is created on that date and time, with the poll title, place and note.',
             'The room cost becomes the rehearsal\'s studio cost, and the focus songs become its setlist.',
             'The invited members are put on the rehearsal and answer it as usual ([[answer-a-rehearsal-invite]]). You are marked as going.',
-            'The poll is closed and leaves the Action center. Members get a "Rehearsal Confirmed!" notification in the bell (no push).',
+            'The poll is closed and leaves Home and the Calendar. Members get a "Rehearsal Confirmed!" notification in the bell (no push).',
           ],
         },
         {
@@ -624,7 +624,7 @@ const together: AreaModule = {
       summary: 'The life of a rehearsal request, from a member\'s idea to a date in the calendar.',
       roles: ['admin', 'member'],
       kind: 'reference',
-      keywords: ['poll status', 'proposal status', 'rehearsal scheduling', 'action center'],
+      keywords: ['poll status', 'proposal status', 'rehearsal scheduling', 'your turn'],
       related: ['propose-a-rehearsal', 'create-a-rehearsal-poll', 'vote-in-a-rehearsal-poll', 'lock-in-a-poll-date'],
       body: [
         {
@@ -639,7 +639,7 @@ const together: AreaModule = {
         },
         {
           type: 'p',
-          text: 'Open proposals and polls appear on Home in the **Action center** and at the top of the **Calendar** under **Rehearsal scheduling ({count})**. In the **Calendar** they follow the band filter.',
+          text: 'Polls you still have to vote on and proposals waiting for an admin appear on Home under **Your turn**. Every open proposal and poll is at the top of the **Calendar** under **Rehearsal scheduling ({count})**. In the **Calendar** they follow the band filter.',
         },
         {
           type: 'roles',
@@ -1064,7 +1064,7 @@ const together: AreaModule = {
     },
     {
       id: 'shot-poll-card',
-      how: 'Home. Scroll to the Action center and the poll "Extra rehearsal next week". Tap Details · Lock in to expand the dates.',
+      how: 'Calendar. Under Rehearsal scheduling, find the poll "Extra rehearsal next week". Tap Details · Lock in to expand the dates.',
       role: 'admin',
       viewport: 'phone',
     },

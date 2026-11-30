@@ -25,6 +25,8 @@ from PIL import Image
 from pypdf import PdfReader, PdfWriter
 from pypdf.generic import NameObject, TextStringObject
 
+import switches as docs_switches
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.normpath(os.path.join(HERE, '..', '..'))
 SHOTS = os.path.join(REPO, 'academy', 'public', 'shots')
@@ -34,6 +36,8 @@ BUILD = os.path.join(HERE, 'build')
 IMG = os.path.join(BUILD, 'img')
 CHROME = os.environ.get('CHROME', '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome')
 JPEG_QUALITY = 82
+# Parts written ahead of a feature (academy/content/switches.json, see switches.py).
+SWITCHES = docs_switches.switches()
 
 CHAPTERS = [
     ('I', ['ch-intro']),
@@ -119,8 +123,8 @@ def academy_articles():
     for area in ['basics', 'gigs', 'business', 'together', 'music', 'people']:
         src = open(os.path.join(CONTENT, area + '.ts'), encoding='utf-8').read()
         body = src.split('articles:', 1)[1].split('\n  faq:', 1)[0]
-        for aid, q, title in re.findall(r'^\s+id: [\'"]([a-z0-9-]+)[\'"],\n\s+title: ([\'"])(.*?)\2,$', body, flags=re.M):
-            arts[aid] = title.replace("\\'", "'").replace('\\"', '"')
+        arts.update(docs_switches.article_titles(body))
+    arts.update(docs_switches.switched_articles(SWITCHES))  # parts written ahead, while their switch is on
     return arts
 
 
@@ -199,7 +203,7 @@ def build(markers, pages):
     chapters, toc = [], []
     arts = academy_articles()
     n = 0
-    for (pnum, ids), ptitle in zip(CHAPTERS, L['parts']):
+    for (pnum, ids), ptitle in zip(docs_switches.chapters(CHAPTERS, SWITCHES), L['parts']):
         n += 1
         pid = f'part-{n}'
         mk = f'QQM{len(markers)}QQ'

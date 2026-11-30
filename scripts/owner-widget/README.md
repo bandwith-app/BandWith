@@ -8,7 +8,7 @@ bands, beta seats and waitlist, Live this week, and free-plan limit warnings.
 | Edge function (read-only, token-gated, 60 s cache) | `supabase/functions/owner-stats/index.ts` |
 | Its rules (NY days, test exclusion, limit levels, token) | `supabase/functions/_shared/owner-stats.ts` |
 | Tests | `src/lib/__tests__/ownerStats.test.ts`, `scripts/owner-widget/owner-widget.test.ts` |
-| iPhone widget (Scriptable) | `scripts/owner-widget/bandwith-stats-ios.js` |
+| iPhone widget (Scriptable; small, medium, large) | `scripts/owner-widget/bandwith-stats-ios.js` |
 | Android widget (HTTP Shortcuts) | `scripts/owner-widget/bandwith-stats-android.js` |
 | Owner's Mac helper (token, URL, QR, check) | `scripts/owner-widget/owner-stats.sh` |
 | Install guide (Italian, for the owner) | `scripts/owner-widget/GUIDA.md` |
@@ -18,6 +18,24 @@ token in a header (never in the URL), runs on a repeating schedule and has a
 home-screen widget that shows a variable's text. KWGT's free version can't
 send headers or import presets, and a web page widget would put the token in
 a URL.
+
+## Widget layout (v3, 11-29)
+
+B · Ink. One padding (16 pt) and one gap (8 pt); no fixed widths, so the
+same script fits an iPhone, the Duo closed and open, and an iPad. Deltas are
+words ("+1 vs ieri", "come ieri"), never "=".
+
+- **Small:** sign-ups and bands today, the last 7 days in a line.
+- **Medium:** sign-ups and bands today, activation, bands at risk, the last
+  7 days in words, the limit dot in words.
+- **Large:** the full set: today, 7 and 30 days, 14-day bars (zero days are
+  the baseline only), and six labelled cards.
+- **Android:** HTTP Shortcuts' variable widget has a fixed text size (only
+  background colour and a static title can be set), so 4 short labelled lines.
+- **Detail (tap):** everything, grouped into sections.
+
+Updating needs no deploy: re-paste the scripts (`owner-stats.sh copy-ios`,
+`copy-android`).
 
 ## The answer
 

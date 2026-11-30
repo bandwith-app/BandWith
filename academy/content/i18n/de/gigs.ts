@@ -742,7 +742,7 @@ const gigs: AreaText = {
           items: [
             "Nach einem stattgefundenen Band-Gig ist jeder bestätigte Musiker mit einer Gage über null fällig, der nicht als bezahlt markiert ist. Offene und abgesagte Musiker bekommen nichts.",
             "Shows, die nach Mitternacht enden, zählen erst, wenn sie wirklich vorbei sind.",
-            "Admins sehen auf Start **Offene Auszahlungen** mit **Auszahlungen prüfen**, das den Gig in diesem Fenster öffnet. Mitglieder sehen **Deine Gage** mit **Gage ansehen**.",
+            "Admins sehen auf Start unter **Du bist dran** **Offene Auszahlungen** mit **Bezahlen**, das den Gig in diesem Fenster öffnet. Mitglieder sehen **Dir stehen {amount} zu** mit **Öffnen**.",
           ],
         },
         { type: "note", tone: "privacy", text: "Ein Mitglied sieht immer nur seine eigene Gage und Auszahlung. Band-Gage, Gagen anderer Musiker, Bandkasse und Anzahlung sind für Admins." },
@@ -799,7 +799,7 @@ const gigs: AreaText = {
           ],
         },
         { type: "note", tone: "privacy", text: "Die Einladung zeigt nur deine eigene Gage oder **Noch offen**. Die Besetzungsliste zeigt Namen, Instrumente und Antworten, nie die Gage von jemandem." },
-        { type: "p", text: "Ein Angebot kann dich auch bitten, dir einen Termin freizuhalten: Auf Start zeigt die Karte **Möglicher Gig – halte dir den Termin frei** den Tag, die Uhrzeit und den Ort, mit **Ich habe Zeit** und **Ich kann nicht**. Deine Antwort betrifft nur das Datum: Den Gig bekommst du, wenn der Admin ihn bestätigt. Siehe [[ask-lineup-availability]]." },
+        { type: "p", text: "Ein Angebot kann dich auch bitten, dir einen Termin freizuhalten: Auf Start listet **Du bist dran** **Möglicher Gig** mit dem Tag, der Uhrzeit und dem Ort. Tippe auf **Antworten**, um die Karte mit **Ich habe Zeit** und **Ich kann nicht** zu öffnen. Deine Antwort betrifft nur das Datum: Den Gig bekommst du, wenn der Admin ihn bestätigt. Siehe [[ask-lineup-availability]]." },
       ],
     },
     {
@@ -994,7 +994,7 @@ const gigs: AreaText = {
     {
       id: "gig-on-home",
       title: "Gigs auf Start",
-      summary: "Der nächste Gig, Bereitschaft, Bühne, offene Auszahlungen und Entwürfe auf dem Startbildschirm.",
+      summary: "Der nächste Gig, Bereitschaft, Live, offene Auszahlungen und Entwürfe auf dem Startbildschirm.",
       roles: ["admin", "member"],
       kind: "reference",
       keywords: ["Start", "nächster Gig", "Bühne", "Go live", "offene Auszahlungen", "Entwürfe", "Dashboard"],
@@ -1003,9 +1003,9 @@ const gigs: AreaText = {
         {
           type: "list",
           items: [
-            "Die Karte des nächsten Gigs zeigt Datum, Treffzeiten (Load-in, Soundcheck), Location, den Link zur Setlist und für Mitglieder **Deine Gage**.",
-            "Darunter: **Show-Bereitschaft · {done}/{total}** und **Bühne**, das den Gig direkt in Live öffnet.",
-            "**Zu erledigen** listet **Auszahlungen ({count})** für Admins oder **Deine Gagen ({count})** für Mitglieder auf. Siehe [[fee-and-payouts-on-a-gig]].",
+            "Die Karte **Als Nächstes** zeigt den nächsten Gig oder die nächste Probe: Datum und Zeiten, den Ort und den Load-in. Bei einem Gig sehen Admins auch, wer dabei ist, und **Bereit {done}/{total}**; Mitglieder sehen **Deine Gage {amount}** und **Treffpunkt {time}**.",
+            "Am Tag des Gigs ist der große Button der Karte **Live**, der den Gig direkt in Live öffnet. An anderen Tagen öffnet **Öffnen** den Gig.",
+            "**Du bist dran** listet **Offene Auszahlungen** für Admins oder **Dir stehen {amount} zu** für Mitglieder auf. Siehe [[fee-and-payouts-on-a-gig]].",
             "**Entwürfe** (Admins): deine unfertigen Gigs, Proben und Angebote. **Nur du siehst sie.**",
           ],
         },

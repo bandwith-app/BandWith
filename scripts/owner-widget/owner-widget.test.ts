@@ -11,14 +11,14 @@ interface IosHelpers {
   fmt(n: number | null | undefined): string;
   delta(today: number | null | undefined, ref: number | null | undefined): { text: string; dir: number } | null;
   levelHex(level: string | null | undefined): string;
-  sparkPoints(series: number[], w: number, h: number): { x: number; y: number }[];
+  limitWords(level: string | null | undefined): string;
+  plural(n: number | null | undefined, one: string, many: string): string;
+  sparkBars(series: number[], w: number, h: number): { x: number; y: number; w: number; h: number; today: boolean }[];
   detailLines(stats: Stats): string[];
   validUrl(url: string): boolean;
-  THEMES: Record<string, { bg: string[]; text: string; accent: string }>;
-  THEME: string;
+  INK: Record<string, string>;
 }
 interface AndroidHelpers {
-  blocks(series: number[]): string;
   dot(level: string | null | undefined): string;
   widgetText(stats: Stats, now: Date): string;
 }
@@ -62,11 +62,11 @@ describe('iPhone widget (Scriptable)', () => {
     expect(typeof w.delta).toBe('function');
   });
 
-  it('deltas compare today with yesterday by this hour', async () => {
+  it('deltas say it in words against yesterday by this hour, never "="', async () => {
     const w = await load<IosHelpers>(iosSource, '__bwOwnerWidget');
-    expect(w.delta(3, 2)).toEqual({ text: '▲1', dir: 1 });
-    expect(w.delta(1, 4)).toEqual({ text: '▼3', dir: -1 });
-    expect(w.delta(2, 2)).toEqual({ text: '=', dir: 0 });
+    expect(w.delta(3, 2)).toEqual({ text: '+1 vs ieri', dir: 1 });
+    expect(w.delta(1, 4)).toEqual({ text: '−3 vs ieri', dir: -1 });
+    expect(w.delta(2, 2)).toEqual({ text: 'come ieri', dir: 0 });
     expect(w.delta(2, null)).toBe(null);
   });
 
@@ -80,30 +80,51 @@ describe('iPhone widget (Scriptable)', () => {
     expect(w.detailLines(s).join('\n')).not.toMatch(/null|undefined|NaN/);
   });
 
-  it('dot colours: green ok, orange warn, red alert, grey unknown', async () => {
+  it('singular and plural in Italian', async () => {
+    const w = await load<IosHelpers>(iosSource, '__bwOwnerWidget');
+    expect(w.plural(1, 'iscritto', 'iscritti')).toBe('1 iscritto');
+    expect(w.plural(0, 'iscritto', 'iscritti')).toBe('0 iscritti');
+    expect(w.plural(4, 'iscritto', 'iscritti')).toBe('4 iscritti');
+    expect(w.plural(null, 'iscritto', 'iscritti')).toBe('– iscritti');
+  });
+
+  it('dot colours and words: green ok, orange from 70%, red from 90%, grey unknown', async () => {
     const w = await load<IosHelpers>(iosSource, '__bwOwnerWidget');
     expect(w.levelHex('ok')).toBe('#2fbf71');
     expect(w.levelHex('warn')).toBe('#ff9f1a');
     expect(w.levelHex('alert')).toBe('#ff4d3d');
-    expect(w.levelHex('unknown')).toBe('#8a8a8a');
     expect(w.levelHex(undefined)).toBe('#8a8a8a');
+    expect(w.limitWords('ok')).toBe('limiti ok');
+    expect(w.limitWords('warn')).toBe('limiti oltre 70%');
+    expect(w.limitWords('alert')).toBe('limiti oltre 90%');
+    expect(w.limitWords(null)).toBe('limiti n/d');
   });
 
-  it('the sparkline spans the width, highest day at the top, flat series in the middle', async () => {
+  it('sparkline: no bar on a zero day, the highest day full height, today marked', async () => {
     const w = await load<IosHelpers>(iosSource, '__bwOwnerWidget');
-    const pts = w.sparkPoints([0, 5, 10], 100, 20);
-    expect(pts.map((p) => p.x)).toEqual([0, 50, 100]);
-    expect(pts[2].y).toBeLessThan(pts[0].y);
-    expect(Math.min(...pts.map((p) => p.y))).toBeGreaterThanOrEqual(0);
-    expect(Math.max(...pts.map((p) => p.y))).toBeLessThanOrEqual(20);
-    const flat = w.sparkPoints([0, 0, 0], 100, 20);
-    expect(new Set(flat.map((p) => p.y)).size).toBe(1);
+    const bars = w.sparkBars([0, 0, 1, 5, 0, 1], 120, 30);
+    expect(bars).toHaveLength(3); // zero days draw nothing (only the baseline)
+    expect(bars.map((b) => b.h)).toEqual([6, 30, 6]);
+    for (const b of bars) {
+      expect(b.y + b.h).toBe(30);
+      expect(b.x + b.w).toBeLessThanOrEqual(120);
+    }
+    expect(bars.filter((b) => b.today)).toHaveLength(1);
+    expect(bars[2].today).toBe(true);
+    expect(w.sparkBars([0, 0, 0], 120, 30)).toEqual([]);
   });
 
-  it('the detail lists every number, in Italian', async () => {
+  it('the detail is grouped in sections and lists every number, in Italian', async () => {
     const w = await load<IosHelpers>(iosSource, '__bwOwnerWidget');
     const text = w.detailLines(stats()).join('\n');
-    for (const bit of ['Iscritti', '3', '14', '52', 'Band', 'attive', '9', '138/300', '12', 'Live', 'email', '41/100', 'MAU', '64/85']) {
+    for (const head of ['OGGI', 'ULTIMI 7 GIORNI', 'ULTIMI 30 GIORNI', 'SALUTE DELLE BAND', 'PROVENIENZA', 'BETA E LIMITI']) {
+      expect(text).toContain(head);
+    }
+    for (const bit of [
+      'Iscritti: 3', 'ieri a quest\'ora 2', 'Band nuove: 1', '14 iscritti', '52 iscritti', 'Band attive: 9',
+      'Posti beta: 138 su 300', 'lista d\'attesa 12', 'Live da lunedì: 3 (prove 2, concerti 1)',
+      'Email 24 h: 41 su 100', 'Utenti 30 giorni (MAU): 64 su 85, oltre 70%',
+    ]) {
       expect(text).toContain(bit);
     }
   });
@@ -115,47 +136,64 @@ describe('iPhone widget (Scriptable)', () => {
     expect(w.validUrl('owner-stats')).toBe(false);
   });
 
-  it('has both looks, Lime and Ink, in BandWith colours', async () => {
+  it('Ink look in BandWith colours (the owner\'s choice, 11-29)', async () => {
     const w = await load<IosHelpers>(iosSource, '__bwOwnerWidget');
-    expect(Object.keys(w.THEMES).sort()).toEqual(['ink', 'lime']);
-    expect(w.THEMES.lime.bg).toContain('#d5fb46');
-    expect(w.THEMES.ink.bg).toContain('#050505');
-    expect(w.THEME).toBe('ink'); // the owner's choice (B · Ink, 11-29)
+    expect(w.INK.bg).toBe('#050505');
+    expect(w.INK.lime).toBe('#d5fb46');
   });
 });
 
 describe('Android widget (HTTP Shortcuts)', () => {
-  it('blocks sparkline: one character per day, highest is a full block', async () => {
-    const a = await load<AndroidHelpers>(androidSource, '__bwOwnerAndroid');
-    expect(a.blocks([0, 1, 2, 4])).toBe('▁▂▄█');
-    expect(a.blocks([0, 0, 0])).toBe('▁▁▁');
-    expect([...a.blocks(new Array(14).fill(1))]).toHaveLength(14);
-  });
-
   it('dots by level', async () => {
     const a = await load<AndroidHelpers>(androidSource, '__bwOwnerAndroid');
     expect([a.dot('ok'), a.dot('warn'), a.dot('alert'), a.dot('unknown'), a.dot(null)]).toEqual(['🟢', '🟠', '🔴', '⚪', '⚪']);
   });
 
-  it('the widget text: the same numbers, short lines', async () => {
+  it('four labelled lines, in words', async () => {
     const a = await load<AndroidHelpers>(androidSource, '__bwOwnerAndroid');
     const text = a.widgetText(stats(), new Date(2026, 10, 29, 14, 32));
-    expect(text.split('\n')[0]).toBe('🟠 BandWith · 14:32');
-    expect(text).toContain('3 iscritti ▲1 · 1 band ▲1');
-    expect(text).toContain('7g 14 · 4 band · 30g 52 · 15');
-    expect(text).toContain('beta 138/300 · attesa 12 · Live 3');
-    expect(text).toContain('email 41/100 · MAU 64/85');
-    for (const line of text.split('\n')) expect([...line].length).toBeLessThanOrEqual(38);
+    expect(text.split('\n')).toEqual([
+      'Oggi: 3 iscritti (+1 vs ieri) · 1 band',
+      '7 giorni: 14 iscritti · 4 band',
+      'Attivati: 5 su 14 nuovi · A rischio: 2',
+      '🟠 Limiti oltre 70% · aggiornato 14:32',
+    ]);
+  });
+
+  it('the live numbers of 11-29: singular, "come ieri", never "="', async () => {
+    const a = await load<AndroidHelpers>(androidSource, '__bwOwnerAndroid');
+    const s = stats();
+    s.signups = { ...(s.signups as object), today: 1, yesterday_by_now: 0, d7: 4 };
+    s.bands = { ...(s.bands as object), today: 0, d7: 1 };
+    s.activation_48h = { activated: 1, signups: 4 };
+    s.at_risk = { count: 0, names: [] };
+    s.limits = { level: 'ok', email_24h: { used: 3, limit: 100, level: 'ok' }, mau_30d: { used: 18, limit: 85, level: 'ok' } };
+    const text = a.widgetText(s, new Date(2026, 10, 29, 18, 12));
+    expect(text.split('\n')).toEqual([
+      'Oggi: 1 iscritto (+1 vs ieri) · 0 band',
+      '7 giorni: 4 iscritti · 1 band',
+      'Attivati: 1 su 4 nuovi · A rischio: 0',
+      '🟢 Limiti ok · aggiornato 18:12',
+    ]);
+    (s.signups as Record<string, unknown>).yesterday_by_now = 1;
+    expect(a.widgetText(s, new Date()).split('\n')[0]).toBe('Oggi: 1 iscritto (come ieri) · 0 band');
+    expect(a.widgetText(s, new Date())).not.toContain('=');
+  });
+
+  it('a record day gets a star; every line stays short', async () => {
+    const a = await load<AndroidHelpers>(androidSource, '__bwOwnerAndroid');
+    const rec = stats();
+    (rec.signups as Record<string, unknown>).record_today = true;
+    const text = a.widgetText(rec, new Date(2026, 10, 29, 14, 32));
+    expect(text.split('\n')[0]).toBe('Oggi: 3 iscritti ★ (+1 vs ieri) · 1 band');
+    for (const line of text.split('\n')) expect([...line].length).toBeLessThanOrEqual(42);
   });
 
   it('missing numbers show a dash', async () => {
     const a = await load<AndroidHelpers>(androidSource, '__bwOwnerAndroid');
-    const s = stats();
-    (s.limits as Record<string, unknown>).email_24h = { used: null, limit: 100, level: 'unknown' };
-    s.beta = { taken: null, cap: null, state: null, waitlist: null };
-    const text = a.widgetText(s, new Date(2026, 10, 29, 9, 5));
-    expect(text).toContain('email –/100');
-    expect(text).toContain('beta –/– · attesa –');
+    const text = a.widgetText({ limits: {} }, new Date(2026, 10, 29, 9, 5));
+    expect(text).toContain('Oggi: – iscritti');
+    expect(text).toContain('⚪ Limiti n/d');
     expect(text).not.toMatch(/null|undefined|NaN/);
   });
 });
@@ -174,10 +212,19 @@ type Node = { kind: string; children: Node[]; text?: string };
 // Just enough of Scriptable's API to run the drawing code: it catches a
 // typo or an undefined value before the owner's phone does.
 const fakes = () => {
+    const widths: number[] = [];
+    const paddings: number[][] = [];
     class Stack {
       kind = 'stack';
       children: Node[] = [];
-      size: unknown;
+      private _size: unknown;
+      get size() {
+        return this._size;
+      }
+      set size(v: unknown) {
+        widths.push((v as { w: number }).w);
+        this._size = v;
+      }
       backgroundColor: unknown;
       cornerRadius = 0;
       layoutHorizontally() {}
@@ -185,7 +232,9 @@ const fakes = () => {
       centerAlignContent() {}
       bottomAlignContent() {}
       topAlignContent() {}
-      setPadding() {}
+      setPadding(...p: number[]) {
+        paddings.push(p);
+      }
       addSpacer() {
         this.children.push({ kind: 'spacer', children: [] });
       }
@@ -202,7 +251,7 @@ const fakes = () => {
       }
       addImage(img: unknown) {
         if (!img) throw new Error('addImage without an image');
-        const i = { kind: 'image', children: [], imageSize: null };
+        const i = { kind: 'image', children: [], imageSize: null, resizable: true, applyFittingContentMode() {}, applyFillingContentMode() {} };
         this.children.push(i);
         return i;
       }
@@ -237,7 +286,7 @@ const fakes = () => {
       for (const n of a) if (typeof n !== 'number' || !Number.isFinite(n)) throw new Error(`not a number: ${String(n)}`);
     };
     class Rect { constructor(x: number, y: number, w: number, h: number) { num(x, y, w, h); } }
-    class Size { constructor(w: number, h: number) { num(w, h); } }
+    class Size { constructor(public w: number, public h: number) { num(w, h); } }
     class Point { constructor(public x: number, public y: number) { num(x, y); } }
     class Color {
       constructor(hex: string, a?: number) {
@@ -248,40 +297,103 @@ const fakes = () => {
     class LinearGradient { colors: unknown; locations: unknown; startPoint: unknown; endPoint: unknown; }
     const f = () => ({ font: true });
     const Font = Object.assign(function Font() {}, {
-      heavySystemFont: f, boldSystemFont: f, mediumSystemFont: f, boldMonospacedSystemFont: f, mediumMonospacedSystemFont: f,
+      heavySystemFont: f, boldSystemFont: f, semiboldSystemFont: f, mediumSystemFont: f, systemFont: f, regularSystemFont: f,
+      boldMonospacedSystemFont: f, mediumMonospacedSystemFont: f,
     });
-    return { ListWidget, DrawContext, Path, Rect, Size, Point, Color, LinearGradient, Font };
+    return { ListWidget, DrawContext, Path, Rect, Size, Point, Color, LinearGradient, Font, widths, paddings };
 };
 const texts = (n: Node): string[] => [...(n.text !== undefined ? [n.text] : []), ...n.children.flatMap(texts)];
 
-describe('iPhone widget drawing (a stand-in for Scriptable)', () => {
-  for (const theme of ['lime', 'ink']) {
-    for (const family of ['small', 'medium']) {
-      it(`${theme}, ${family}: draws, with the numbers and no "null"`, async () => {
-        const fake = fakes();
-        Object.assign(globalThis, fake);
-        try {
-          const w = await load<IosHelpers & { buildWidget(s: Stats, f: string, stale: boolean): Node }>(
-            iosSource.replace("const THEME = 'ink';", `const THEME = '${theme}';`),
-            '__bwOwnerWidget',
-          );
-          const all = texts(w.buildWidget(stats(), family, false)).join(' ');
-          expect(all).toContain('3');
-          expect(all).toContain('14');
-          if (family === 'medium') {
-            expect(all).toContain('138');
-            expect(all).toContain('64');
-          }
-          expect(all).not.toMatch(/null|undefined|NaN/);
-          // Missing numbers and an empty answer still draw.
-          const bare = texts(w.buildWidget({ limits: {} }, family, true)).join(' ');
-          expect(bare).not.toMatch(/null|undefined|NaN/);
-        } finally {
-          for (const k of Object.keys(fake)) delete (globalThis as Record<string, unknown>)[k];
-        }
-      });
-    }
+type Built = Node & { sizes: number[] };
+const drawn = async (fake: ReturnType<typeof fakes>) => {
+  Object.assign(globalThis, fake);
+  return load<IosHelpers & { buildWidget(s: Stats, f: string, stale: boolean): Built }>(iosSource, '__bwOwnerWidget');
+};
+const cleanup = () => {
+  for (const k of Object.keys(fakes())) delete (globalThis as Record<string, unknown>)[k];
+};
+const live = (): Stats => {
+  const s = stats();
+  s.signups = { ...(s.signups as object), today: 1, yesterday_by_now: 0, d7: 4, d30: 17, series14: [0, 0, 1, 5, 1, 5, 1, 1, 0, 1, 1, 0, 0, 1] };
+  s.bands = { ...(s.bands as object), today: 0, yesterday_by_now: 0, d7: 1, d30: 15 };
+  s.activation_48h = { activated: 1, signups: 4 };
+  s.at_risk = { count: 0, names: [] };
+  s.limits = { level: 'ok', email_24h: { used: 3, limit: 100, level: 'ok' }, mau_30d: { used: 18, limit: 85, level: 'ok' } };
+  return s;
+};
+
+describe('iPhone widget drawing v3 (a stand-in for Scriptable)', () => {
+  for (const family of ['small', 'medium', 'large']) {
+    it(`${family}: draws, no "null", no "=", no fixed widths, even padding`, async () => {
+      const fake = fakes();
+      try {
+        const w = await drawn(fake);
+        const built = w.buildWidget(live(), family, false);
+        const all = texts(built).join(' | ');
+        expect(all).not.toMatch(/null|undefined|NaN/);
+        expect(texts(built)).not.toContain('=');
+        // Fixed widths overflowed the padding on the open Duo (v2): none now.
+        expect(fake.widths.filter((x) => x > 2)).toEqual([]);
+        expect(fake.paddings).toContainEqual([16, 16, 16, 16]);
+        const bare = texts(w.buildWidget({ limits: {} }, family, true)).join(' ');
+        expect(bare).not.toMatch(/null|undefined|NaN/);
+        expect(bare).toContain('offline');
+      } finally {
+        cleanup();
+      }
+    });
   }
+
+  it("small: today's two numbers with words, then the week in a line", async () => {
+    try {
+      const w = await drawn(fakes());
+      const t = texts(w.buildWidget(live(), 'small', false));
+      for (const bit of ['Iscritti', '1', '+1 vs ieri', 'Band', '0', 'come ieri', 'Ultimi 7 giorni', '4 iscritti · 1 band']) expect(t).toContain(bit);
+    } finally {
+      cleanup();
+    }
+  });
+
+  it('medium: four labelled numbers, the week in words, the limit in words', async () => {
+    try {
+      const w = await drawn(fakes());
+      const t = texts(w.buildWidget(live(), 'medium', false));
+      for (const bit of ['Iscritti oggi', '+1 vs ieri', 'Band oggi', 'come ieri', 'Attivati in 48 h', ' su 4 nuovi', 'Band a rischio', ' ferme 14 g', 'Ultimi 7 giorni: ', '4 iscritti · 1 band nuova', 'limiti ok']) {
+        expect(t).toContain(bit);
+      }
+      // Everything else waits in the detail.
+      expect(t.join(' ')).not.toMatch(/beta|MAU|Live/i);
+    } finally {
+      cleanup();
+    }
+  });
+
+  it('large: the full set with labels', async () => {
+    try {
+      const w = await drawn(fakes());
+      const t = texts(w.buildWidget(live(), 'large', false));
+      for (const bit of [
+        'Ultimi 7 giorni', '4 iscritti · 1 band', 'Ultimi 30 giorni', '17 iscritti · 15 band', 'Iscritti al giorno · ultimi 14 giorni',
+        'Attivati', 'A rischio', 'Band attive', '9', 'Live', '3', 'Posti beta', '138', ' /300', 'Utenti 30 g', '18', ' /85',
+      ]) {
+        expect(t).toContain(bit);
+      }
+    } finally {
+      cleanup();
+    }
+  });
+
+  it("a lime star next to today's sign-ups on a record day only", async () => {
+    try {
+      const w = await drawn(fakes());
+      expect(texts(w.buildWidget(live(), 'medium', false))).not.toContain('★');
+      const rec = live();
+      (rec.signups as Record<string, unknown>).record_today = true;
+      for (const f of ['small', 'medium', 'large']) expect(texts(w.buildWidget(rec, f, false))).toContain('★');
+    } finally {
+      cleanup();
+    }
+  });
 });
 
 describe("the owner's Mac helper (owner-stats.sh)", () => {
@@ -303,50 +415,19 @@ describe("the owner's Mac helper (owner-stats.sh)", () => {
 });
 
 
-describe('the four extra numbers (11-29)', () => {
-  it('iPhone detail: activation, bands at risk by name, languages, platforms, record, invites', async () => {
+describe('the four extra numbers (11-29), in the detail', () => {
+  it('activation, bands at risk by name, languages, platforms, record, invites', async () => {
     const w = await load<IosHelpers>(iosSource, '__bwOwnerWidget');
     const text = w.detailLines(stats()).join('\n');
-    expect(text).toContain('Attivati in 48 h (iscritti 7 giorni): 5/14');
-    expect(text).toContain('Band a rischio (14 giorni ferme): 2');
+    expect(text).toContain('Attivati in 48 h: 5 su 14 nuovi iscritti');
+    expect(text).toContain('A rischio (ferme da 14 giorni): 2');
     expect(text).toContain('Alpha Quiet, Zebra Quiet');
-    expect(text).toContain('Lingue 7 giorni: en 8 · it 4 · unknown 2');
-    expect(text).toContain('Piattaforme 7 giorni: ios 6 · android 5 · unknown 3');
+    expect(text).toContain('Lingue: en 8 · it 4 · unknown 2');
+    expect(text).toContain('Piattaforme: ios 6 · android 5 · unknown 3');
     expect(text).toContain('Giorno migliore: 7 (2026-11-27)');
-    expect(text).toContain('Inviti in attesa: 6');
+    expect(text).toContain('Inviti alle band in attesa: 6');
     const rec = stats();
     (rec.signups as Record<string, unknown>).record_today = true;
-    expect(w.detailLines(rec).join('\n')).toContain('★ record');
-  });
-
-  it('iPhone medium (Ink): activation and bands at risk are in the grid; a lime star on a record day', async () => {
-    Object.assign(globalThis, fakes());
-    try {
-      const w = await load<IosHelpers & { buildWidget(s: Stats, f: string, stale: boolean): Node }>(iosSource, '__bwOwnerWidget');
-      const all = texts(w.buildWidget(stats(), 'medium', false));
-      expect(all).toContain('5');
-      expect(all.join(' ')).toMatch(/ATTIVATI/);
-      expect(all.join(' ')).toMatch(/A RISCHIO/);
-      expect(all).not.toContain('★');
-      const rec = stats();
-      (rec.signups as Record<string, unknown>).record_today = true;
-      expect(texts(w.buildWidget(rec, 'medium', false))).toContain('★');
-      expect(texts(w.buildWidget(rec, 'small', false))).toContain('★');
-    } finally {
-      for (const k of Object.keys(fakes())) delete (globalThis as Record<string, unknown>)[k];
-    }
-  });
-
-  it('Android text: activation and at-risk line, star on a record day, at most 7 short lines', async () => {
-    const a = await load<AndroidHelpers>(androidSource, '__bwOwnerAndroid');
-    const text = a.widgetText(stats(), new Date(2026, 10, 29, 14, 32));
-    expect(text).toContain('attivati 5/14 · a rischio 2 · attive 9');
-    expect(text).not.toContain('★');
-    const rec = stats();
-    (rec.signups as Record<string, unknown>).record_today = true;
-    const recText = a.widgetText(rec, new Date(2026, 10, 29, 14, 32));
-    expect(recText.split('\n')[1]).toBe('3 iscritti ▲1 ★ · 1 band ▲1');
-    expect(recText.split('\n').length).toBeLessThanOrEqual(7);
-    for (const line of recText.split('\n')) expect([...line].length).toBeLessThanOrEqual(38);
+    expect(w.detailLines(rec).join('\n')).toContain('★ Record: 3 iscritti oggi');
   });
 });

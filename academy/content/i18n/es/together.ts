@@ -306,7 +306,7 @@ const together: AreaText = {
         {
           type: "steps",
           items: [
-            "Busca la propuesta en **Organización de ensayos**, en los Pendientes de Inicio o en el **Calendario**. Muestra **Propuesta de ensayo de un miembro**, **Propuesta de**, los **Días preferidos** y la nota. También puedes abrirla desde la notificación de nueva propuesta de ensayo.",
+            "Busca la propuesta en Inicio, en **Te toca** (**Propuesta de ensayo**), o en el **Calendario**, en **Organización de ensayos**. Su tarjeta en el Calendario muestra **Propuesta de ensayo de un miembro**, **Propuesta de**, los **Días preferidos** y la nota. También puedes abrirla desde la notificación de nueva propuesta de ensayo.",
             "Toca **Crear encuesta** (en la hoja de la notificación: **Crear encuesta desde la propuesta**). El editor de encuestas se abre con el tema como título, la nota y los días preferidos ya marcados.",
             "Añade franjas de fecha y publícala como en [[create-a-rehearsal-poll]].",
             "O toca **Rechazar** para cerrar la propuesta sin encuesta. En **¿Rechazar esta propuesta?**, escribe si quieres un **Motivo** y toca **Rechazar**. El miembro que la propuso recibe «Propuesta de ensayo rechazada» (notificación y push) con tu motivo.",
@@ -339,7 +339,7 @@ const together: AreaText = {
             "Toca **Publicar encuesta**.",
           ],
         },
-        { type: "p", text: "Cada miembro al que se le pide votar recibe una notificación y una push para votar los horarios del ensayo. La encuesta aparece como **Encuesta · Activa** en Inicio y en el **Calendario**, en **Organización de ensayos**." },
+        { type: "p", text: "Cada miembro al que se le pide votar recibe una notificación y una push para votar los horarios del ensayo. La encuesta aparece en Inicio, en **Te toca**, como **Elige la fecha del ensayo**, y en el **Calendario**, en **Organización de ensayos**, como **Encuesta · Activa**." },
         { type: "p", text: "¿Cambiaste de idea? **Atrás** (arriba o abajo, o el botón Atrás del teléfono) vuelve al formulario del ensayo; **Cerrar** sale de la encuesta. Si cambiaste algo, primero se te pregunta: **¿Descartar esta encuesta?** Toca **Seguir editando** o **Descartar**. Sin cambios, simplemente se cierra. Las encuestas no tienen borradores." },
         {
           type: "list",
@@ -397,7 +397,7 @@ const together: AreaText = {
           type: "steps",
           title: "Desde la tarjeta de la encuesta",
           items: [
-            "En Inicio (Pendientes) o en el **Calendario**, busca la tarjeta **Encuesta · Activa**. Una etiqueta dice **Vota ya**, **Votado** o **Ninguna va**.",
+            "En Inicio, en **Te toca**, toca **Votar** en **Elige la fecha del ensayo**; o busca la tarjeta **Encuesta · Activa** en el **Calendario**. Una etiqueta dice **Vota ya**, **Votado** o **Ninguna va**.",
             "Toca cada botón de fecha que te vaya bien. Tócalo otra vez para quitar el voto. Puedes elegir varias fechas.",
             "Toca **Detalles** para ver cada fecha con «{count}/{total} disponibles», la **Favorita** y quién ha votado. Después de votar, los detalles se cierran solos («Se cierra en …s»); toca **No cerrar** para evitarlo.",
             "Si has votado y al final no te va ninguna fecha, toca **Ninguna va** en los detalles.",
@@ -423,7 +423,7 @@ const together: AreaText = {
           ],
         },
         { type: "note", tone: "tip", text: "Los votos se actualizan en directo para todos. Sin conexión el voto no se guarda y ves «No se pudo registrar el voto. Inténtalo de nuevo.»" },
-        { type: "shot", id: "shot-poll-card", caption: "Una encuesta activa en Inicio con sus botones de fecha y sus detalles." },
+        { type: "shot", id: "shot-poll-card", caption: "Una encuesta activa con sus botones de fecha y sus detalles." },
         {
           type: "devices",
           rows: [
@@ -457,7 +457,7 @@ const together: AreaText = {
             "Se crea un ensayo confirmado en esa fecha y hora, con el título, el lugar y la nota de la encuesta.",
             "El coste de la sala pasa a ser el coste de sala del ensayo, y las canciones a trabajar pasan a ser su setlist.",
             "Los miembros invitados entran en el ensayo y responden como siempre ([[answer-a-rehearsal-invite]]). Tú quedas marcado como que vas.",
-            "La encuesta se cierra y sale de Pendientes. Los miembros reciben en la campana una notificación de ensayo confirmado (sin push).",
+            "La encuesta se cierra y sale de Inicio y del Calendario. Los miembros reciben en la campana una notificación de ensayo confirmado (sin push).",
           ],
         },
         { type: "note", tone: "tip", text: "Si otro admin fijó la encuesta un momento antes que tú, ves «Esta encuesta ya se confirmó o se cerró.» y no se crea un segundo ensayo." },
@@ -490,7 +490,7 @@ const together: AreaText = {
       summary: "La vida de una petición de ensayo, desde la idea de un miembro hasta una fecha en el calendario.",
       roles: ["admin", "member"],
       kind: "reference",
-      keywords: ["estado de la encuesta", "estado de la propuesta", "organización de ensayos", "pendientes"],
+      keywords: ["estado de la encuesta", "estado de la propuesta", "organización de ensayos", "te toca"],
       related: ["propose-a-rehearsal", "create-a-rehearsal-poll", "vote-in-a-rehearsal-poll", "lock-in-a-poll-date"],
       body: [
         {
@@ -503,7 +503,7 @@ const together: AreaText = {
             ["Rechazada, caducada o borrada", "Cerrada sin ensayo (una propuesta caduca después del día de **Abierta hasta el**).", "Nadie: sale de las listas."],
           ],
         },
-        { type: "p", text: "Las propuestas y encuestas abiertas aparecen en Inicio, en **Pendientes**, y arriba del **Calendario**, en **Organización de ensayos ({count})**. En el **Calendario** siguen el filtro por banda." },
+        { type: "p", text: "Las encuestas en las que aún tienes que votar y las propuestas que esperan a un admin aparecen en Inicio, en **Te toca**. Todas las propuestas y encuestas abiertas están arriba del **Calendario**, en **Organización de ensayos ({count})**. En el **Calendario** siguen el filtro por banda." },
         {
           type: "roles",
           rows: [

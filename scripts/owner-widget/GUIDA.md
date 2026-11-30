@@ -1,6 +1,12 @@
 # Contatore BandWith sulla home del telefono
 
-Un widget privato, solo per te, nel look **Ink** (fondo nero, dettagli lime): iscritti e band nuove di oggi (con ▲/▼ rispetto a ieri alla stessa ora e ★ nei giorni record), gli ultimi 7 e 30 giorni, una sparkline di 14 giorni, gli iscritti attivati in 48 ore, le band a rischio, le band attive, i Live della settimana, i posti della beta (x/300) e un pallino per i limiti dei piani gratuiti (🟢 ok · 🟠 dal 70% · 🔴 dal 90%). Tocca il widget per il dettaglio completo.
+Un widget privato, solo per te, nel look **Ink** (fondo nero, dettagli lime), in tre misure:
+
+- **piccolo**: iscritti e band di oggi, più la settimana in una riga;
+- **medio**: iscritti e band di oggi, attivati, band a rischio e la settimana in parole;
+- **grande**: tutto, con le etichette: oggi, 7 e 30 giorni, gli iscritti al giorno degli ultimi 14 giorni, attivati, a rischio, band attive, Live, posti beta, utenti degli ultimi 30 giorni.
+
+Accanto ai numeri di oggi trovi il confronto con ieri alla stessa ora ("+1 vs ieri", "come ieri") e una ★ nei giorni record. In alto un pallino e due parole per i limiti dei piani gratuiti (🟢 ok · 🟠 oltre 70% · 🔴 oltre 90%). Tocca il widget per il dettaglio completo.
 
 Le band e gli account di test (GB Admin Band, Velvet Static, Gli Sprucidi e i loro membri che non suonano in una band vera) non vengono mai contati. Mirage Music conta.
 
@@ -46,8 +52,8 @@ Deve dire `404` senza token e `200` con il token, poi mostra i numeri.
    bash scripts/owner-widget/owner-stats.sh copy-token
    ```
    e sull'iPhone incolla nel secondo campo (token). Tocca **Salva**. L'indirizzo e il token restano solo nel Portachiavi dell'iPhone.
-5. **Controlla.** Si apre il dettaglio con tutti i numeri. Da lì puoi vedere **Anteprima piccolo** e **Anteprima medio**.
-6. **Aggiungi il widget.** Sulla home tieni premuto su uno spazio vuoto → **Modifica** → **Aggiungi widget** → cerca **Scriptable** → scegli la misura **piccola** o **media** → **Aggiungi widget**. Tieni premuto sul widget → **Modifica widget** → **Script**: scegli **BandWith**. **When Interacting**: *Run Script* (toccandolo apri il dettaglio).
+5. **Controlla.** Si apre il dettaglio con tutti i numeri. Da lì puoi vedere **Anteprima piccolo**, **Anteprima medio** e **Anteprima grande**.
+6. **Aggiungi il widget.** Sulla home tieni premuto su uno spazio vuoto → **Modifica** → **Aggiungi widget** → cerca **Scriptable** → scegli la misura **piccola**, **media** o **grande** → **Aggiungi widget**. Tieni premuto sul widget → **Modifica widget** → **Script**: scegli **BandWith**. **When Interacting**: *Run Script* (toccandolo apri il dettaglio).
 7. Fatto. iOS lo aggiorna da solo più o meno ogni 15 minuti (decide iOS il momento preciso). Se il telefono è offline il widget mostra gli ultimi numeri con la scritta "offline".
 
 Per cambiare indirizzo o token: apri lo script in Scriptable → **Cambia indirizzo o token**. Per cancellarli dal telefono: **Cancella dal telefono**.
@@ -71,12 +77,14 @@ HTTP Shortcuts è gratuita e open source: chiama il contatore ogni mezz'ora con 
    - **Method:** GET. **URL:** sul Mac `bash scripts/owner-widget/owner-stats.sh qr-url`, inquadra, copia e incolla qui.
    - **Request Headers** → **+**: nome **`x-owner-token`**, valore: tocca il pulsante delle variabili **{ }** e scegli **bw_token** (deve comparire come variabile, non come testo).
    - **Response Handling** → **Display**: *Do not display anything* (nessun messaggio a ogni aggiornamento).
-   - **Scripting** → **Run on success**: incolla tutto il file `scripts/owner-widget/bandwith-stats-android.js`. Per averlo sul telefono: apri il file su GitHub (repo BandWith → `scripts/owner-widget/bandwith-stats-android.js`) → **Raw** → seleziona tutto → copia.
+   - **Scripting** → **Run on success**: incolla tutto il file `scripts/owner-widget/bandwith-stats-android.js`. Per averlo sul telefono: apri il file su GitHub (repo BandWith → `scripts/owner-widget/bandwith-stats-android.js`) → **Raw** → seleziona tutto → copia. (Sul Mac `bash scripts/owner-widget/owner-stats.sh copy-android` lo copia negli appunti del Mac, utile se lo mandi al telefono con un'app tua.)
    - **Trigger & Execution Settings** → **Repetition** (Ripeti): **ogni 30 minuti**. Attiva anche *Wait for network connection* se c'è.
    - Salva (✓).
 4. **Provalo una volta.** Tocca il collegamento **BandWith**: non vedi nulla, ma la variabile `bw_stats` ora contiene il testo del widget (lo puoi vedere in **⋮ → Variables**).
 5. **Aggiungi il widget.** Sulla home tieni premuto su uno spazio vuoto → **Widget** → **HTTP Shortcuts** → widget **Variable** (Variabile), misura 4×2 → scegli **bw_stats**.
-   - **Colore di fondo:** `#050505` (Ink, lo stesso look dell'iPhone). Se l'app permette di scegliere il colore del testo: bianco.
+   - **Titolo:** `BandWith` (il titolo fisso in alto al widget).
+   - **Colore di fondo:** `#050505` (Ink, lo stesso look dell'iPhone).
+   - La dimensione del testo l'app non la fa cambiare: per questo il widget ha solo 4 righe corte, con le parole.
    - **Al tocco:** il collegamento **BandWith** (toccandolo aggiorni subito).
 6. **Batteria.** Perché l'aggiornamento ogni 30 minuti funzioni anche a schermo spento: Impostazioni di Android → **App** → **HTTP Shortcuts** → **Batteria** → **Senza restrizioni**.
 
@@ -84,23 +92,39 @@ I nomi dei menu possono cambiare un po' tra versioni di Android e dell'app: cerc
 
 ---
 
+## Aggiornare il widget (v3, 29 novembre)
+
+Indirizzo e token restano sul telefono: non serve reinserirli e non serve nessun nuovo token.
+
+**iPhone**
+1. Sul Mac, nella cartella del progetto aggiornata: `bash scripts/owner-widget/owner-stats.sh copy-ios`.
+2. In Scriptable apri lo script **BandWith** (tienilo premuto → **Modifica**), tocca nel testo → **Seleziona tutto** → **Incolla**. Tocca **Fine**.
+3. I widget sulla home si aggiornano da soli entro qualche minuto. Se vuoi il **grande**: aggiungilo come al passo 6.
+
+**Android**
+1. HTTP Shortcuts → collegamento **BandWith** → **Scripting** → **Run on success**: cancella il vecchio codice e incolla il nuovo `bandwith-stats-android.js` (da GitHub → **Raw**).
+2. Tieni premuto il widget → impostazioni del widget → **Titolo**: `BandWith`.
+3. Tocca il widget per aggiornarlo subito.
+
+---
+
 ## Cosa vuol dire ogni numero
 
 | Nel widget | Significato |
 | --- | --- |
-| **iscritti oggi** / **band** | Account e band nuovi di oggi (giorno di New York). ▲/▼ = differenza con ieri alla stessa ora. Un'iscrizione via email mai confermata smette di contare dopo 2 giorni, come per i posti beta. |
-| **7g / 30g** | Ultimi 7 e 30 giorni, oggi compreso. |
-| **sparkline** | Iscritti per giorno, ultimi 14 giorni; l'ultimo punto è oggi. |
+| **Iscritti oggi** / **Band oggi** | Account e band nuovi di oggi (giorno di New York). "+1 vs ieri" / "−1 vs ieri" / "come ieri" = confronto con ieri alla stessa ora. Un'iscrizione via email mai confermata smette di contare dopo 2 giorni, come per i posti beta. |
+| **Ultimi 7 / 30 giorni** | Iscritti e band nuove negli ultimi 7 e 30 giorni, oggi compreso. |
+| **Iscritti al giorno** (grande) | Una barra per giorno, ultimi 14 giorni; a destra oggi, in lime pieno. Un giorno senza iscritti è solo la linea di base. |
 | **★** | Record: oggi ci sono più iscritti che in qualunque giorno precedente. Nel dettaglio: il giorno migliore finora. |
-| **attivati x/y** | Degli iscritti degli ultimi 7 giorni (y), quanti (x) entro 48 ore dall'iscrizione erano in una band vera che aveva già almeno un evento (concerto o prova). Chi entra in una band che ha già eventi conta subito; chi crea una band conta quando aggiunge il primo evento entro le 48 ore. |
-| **a rischio** | Band vere con più di 14 giorni di vita e nessuna attività negli ultimi 14 giorni (eventi, prove Live, chat, scalette). Nel dettaglio trovi i **nomi** delle band (solo i nomi delle band, mai persone o email). |
-| **attive** | Band con attività vera negli ultimi 7 giorni: eventi creati o modificati, messaggi in chat, scalette modificate, prove in modalità Live. |
-| **beta x/300 · attesa** | Posti beta occupati (lo stesso numero del contatore sul sito) e persone in lista d'attesa non ancora invitate. |
-| **Live** | Da lunedì: prove fatte in modalità Live + concerti della settimana con il pacchetto Live scaricato sui telefoni. |
-| **email** | Email inviate da Resend nelle ultime 24 ore, su 100 al giorno del piano gratuito. "–" se la chiave Resend non può leggere l'elenco. |
-| **MAU** | Stima degli utenti attivi negli ultimi 30 giorni (accesso, app aperta, messaggi), su circa 85: oltre quella soglia il traffico gratuito di Supabase finisce. |
+| **Attivati 1 su 4** | Degli iscritti degli ultimi 7 giorni (y), quanti (x) entro 48 ore dall'iscrizione erano in una band vera che aveva già almeno un evento (concerto o prova). Chi entra in una band che ha già eventi conta subito; chi crea una band conta quando aggiunge il primo evento entro le 48 ore. |
+| **Band a rischio** | Band vere con più di 14 giorni di vita e nessuna attività negli ultimi 14 giorni (eventi, prove Live, chat, scalette). Nel dettaglio trovi i **nomi** delle band (solo i nomi delle band, mai persone o email). |
+| **Band attive** (grande) | Band con attività vera negli ultimi 7 giorni: eventi creati o modificati, messaggi in chat, scalette modificate, prove in modalità Live. |
+| **Posti beta x /300** (grande) | Posti beta occupati (lo stesso numero del contatore sul sito). La lista d'attesa è nel dettaglio. |
+| **Live** (grande) | Da lunedì: prove fatte in modalità Live + concerti della settimana con il pacchetto Live scaricato sui telefoni. |
+| **Email 24 h** (dettaglio) | Email inviate da Resend nelle ultime 24 ore, su 100 al giorno del piano gratuito. "–" se la chiave Resend non può leggere l'elenco. |
+| **Utenti 30 g** (grande) | Stima degli utenti attivi negli ultimi 30 giorni (accesso, app aperta, messaggi), su circa 85: oltre quella soglia il traffico gratuito di Supabase finisce. |
 | **solo nel dettaglio** | Lingue e piattaforme degli iscritti degli ultimi 7 giorni (lingua del profilo; piattaforma dall'ultimo telefono registrato per le notifiche, "unknown" se non c'è, per esempio chi usa solo il web), inviti alle band ancora in attesa, lista d'attesa beta, email 24 h. |
-| **pallino** | Il peggiore dei due limiti: 🟢 sotto il 70%, 🟠 dal 70%, 🔴 dal 90%, ⚪ dato non disponibile o telefono offline. |
+| **pallino + limiti ok** | Il peggiore dei due limiti (email e utenti): 🟢 "limiti ok" sotto il 70%, 🟠 "limiti oltre 70%", 🔴 "limiti oltre 90%", ⚪ dato non disponibile o telefono offline ("dati vecchi"). |
 
 ## Se qualcosa non va
 

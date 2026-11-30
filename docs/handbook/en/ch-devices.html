@@ -9,7 +9,7 @@
     <tbody>
       <tr><td>iPhone / Android phone, portrait</td><td>One screen at a time, tab bar at the bottom</td><td>The reference layout. Face ID / fingerprint, app lock, push notifications and Bluetooth Live sync all work.</td></tr>
       <tr><td>Phone in landscape</td><td>Still the phone layout (a phone on its side is never treated as a tablet)</td><td>The tab bar hides while the keyboard is open.</td></tr>
-      <tr><td>iPad, Android tablet, desktop browser</td><td>Wide layout: list column (320–420 px) with the detail beside it, in landscape or in portrait from 960 px wide</td><td>Floating labeled tab pill, centered sheets, <b class="ui">Create</b> as a popover, one-screen composers for new gigs, rehearsals and quotes.</td></tr>
+      <tr><td>iPad, Android tablet, desktop browser</td><td>Wide layout: list column (320–420 px) with the detail beside it, in landscape or in portrait from 960 px wide</td><td>Docked nav with labels (a rail on the left in landscape, a tab bar at the bottom in portrait), centered sheets, <b class="ui">Create</b> as a popover, one-screen composers for new gigs, rehearsals and quotes.</td></tr>
       <tr><td>iPhone Duo, closed (outer display)</td><td>One page, with the side rail in the system column</td><td>Back, Search and your profile live in the rail.</td></tr>
       <tr><td>iPhone Duo, open like a book (Book)</td><td>Two pages: lists on the left, details on the right</td><td>Wizards show a live preview on the left page.</td></tr>
       <tr><td>iPhone Duo in Laptop pose</td><td>Upper half (Display) to read, lower half (Deck) to touch</td><td>Special layouts: Band desk, Planner, Find a date, Floor wedge, Quote desk. Can be switched off in <b class="ui">Settings › iPhone Duo</b>.</td></tr>
@@ -67,9 +67,9 @@
   <p>Any window at least 744 px wide and 600 px tall gets the wide layout: iPad (also iPad mini in portrait), Android tablets and desktop browsers.</p>
   <ul>
     <li><b>List and detail.</b> In landscape (or in portrait on large iPads, from 960 px), lists sit in a column on the left (320–420 px) and the item you open fills the rest. Your selection stays highlighted in the list. An event opened from Home, search or the calendar opens beside the list and stays outlined in the results.</li>
-    <li><b>Navigation.</b> The tab bar is a floating pill with icons and labels, over both panes; the active tab is filled. <b class="ui">Create</b> opens as a popover above its button.</li>
+    <li><b>Navigation.</b> The tabs are docked, with icons and labels: a rail down the left edge in landscape, a tab bar across the bottom in portrait. Nothing rests under them. <b class="ui">Create</b> opens as a popover above its button in portrait, beside the rail in landscape.</li>
     <li><b>Sheets.</b> They open as centered cards, without a grabber. Sign-in, onboarding and the lock screen stay in a readable column in the middle instead of stretching across the window.</li>
-    <li><b>Hubs.</b> The menu, the notifications inbox and the other hubs take the whole window until you open something; then they step back to the list column with the open page beside it.</li>
+    <li><b>Hubs.</b> The menu, the notifications inbox and the other hubs take the whole window until you open something; then they step back to the list column with the open page beside it. <b class="ui">Band members</b>, <b class="ui">Contracts &amp; docs</b> and <b class="ui">Gear &amp; kits</b> share one layout. In landscape: a rail on the left with the title, the search, the tabs with their counts and one main button at its foot, then the list, then the item you open. In portrait: the tabs run across the top, the list is full width and the item you open slides over from the right, with the list dimmed behind it.</li>
     <li><b>Home.</b> The second pane shows the next event beside Home (never a draft or a quote), once per visit; if you close it, it stays closed until you leave Home and come back. Until there is an event, the pane says <b class="ui">Pick an event</b>.</li>
     <li><b>One-screen composers.</b> New gig, new rehearsal, poll and new quote open as a single screen: every step in numbered cards, with a live preview beside them and, in the header, a count of the cards that are ready next to the button that saves the draft. Saving works exactly as in the step-by-step wizard.
       <ul>
@@ -81,21 +81,21 @@
     </li>
     <li><b>Tabbed gig workspace.</b> Band gigs have the tabs <b class="ui">OVERVIEW</b>, <b class="ui">SETLIST</b>, <b class="ui">RIDER &amp; STAGE</b> and, for admins, <b class="ui">MONEY</b>. In a wide window the overview has two columns; the rider is a board where you also edit the stage plot; the GEAR KIT section sits in the rider tab; <b class="ui">MONEY</b> holds the fee and payouts.</li>
     <li><b>Event chat.</b> In landscape, three columns: the chat list, the thread and a context pane with the times (<b class="ui">Load in</b>, <b class="ui">Soundcheck</b>, <b class="ui">Show</b>, <b class="ui">Out</b>), venue, status, <b class="ui">In this chat · Lineup {count}/{total}</b>, who is online and <b class="ui">Open gig</b>.</li>
-    <li><b>Repertoire.</b> The Repertoire is the list column; a setlist, a song card, the reader and suggestions open in the second pane.</li>
+    <li><b>Repertoire.</b> In landscape the rail holds the search, <b class="ui">Songs</b> and <b class="ui">Setlists</b> with their counts, the status filters (<b class="ui">All</b>, <b class="ui">Ready</b>, <b class="ui">Learning</b>, <b class="ui">Suggested</b>), the members’ suggestions, the totals and <b class="ui">Add song</b> at its foot; a song’s page or a setlist opens beside the list, its row highlighted with a check. In portrait the tabs run across the top, the songs are a table (key, tempo, status) and the page slides over the list.</li>
     <li><b>Live.</b> Opens beside the list. <b class="ui">Hide sidebar</b> gives it the whole screen: times and cues in the first pane, the setlist or song in the second; <b class="ui">Show sidebar</b> brings the list back. The choice is remembered on the device.</li>
-    <li><b>Members and gear.</b> A person's page opens in the detail column; deputies sit in two columns when the screen is wide. The inventory is called <b class="ui">Gear &amp; kits</b>: kits are a strip of tiles above the items, with no Items/Kits tabs.</li>
-    <li><b>Contracts.</b> In landscape the <b class="ui">Create contract</b> form fills the whole detail pane: the navigation pill moves aside as it does for the composers, and the button that creates the contract sits on the bottom edge of the pane.</li>
+    <li><b>Members and gear.</b> In <b class="ui">Band members</b> the tabs are <b class="ui">Everyone</b>, <b class="ui">Band</b>, <b class="ui">Deputies</b> and <b class="ui">Admins</b>, and the one button is <b class="ui">Invite member</b>; a person's page opens beside the list, or slides over it in portrait. The inventory is called <b class="ui">Gear &amp; kits</b>: <b class="ui">Items</b> and <b class="ui">Kits</b> are tabs, the category chips and the status counts sit in the rail, and the one button is <b class="ui">Add equipment</b> (<b class="ui">Add my gear</b> for members) or <b class="ui">New kit</b>. A kit, or the form to add or edit an item, opens beside the list.</li>
+    <li><b>Contracts.</b> The tabs are <b class="ui">All</b>, <b class="ui">Contracts</b> and <b class="ui">Riders</b> with their counts, beside the three totals and <b class="ui">Create document</b>. The document you tap opens beside the list, and its row is highlighted with a check. The <b class="ui">Create contract</b> form opens in the detail pane, and the button that creates the contract sits on the bottom edge of the pane.</li>
     <li><b>Keyboard.</b> With a hardware keyboard, Escape closes the top layer (Escape typed in a field stays with the field).</li>
   </ul>
   <div class="gallery wide">
-    <figure class="shot" data-shot="basics-tablet-home" data-device="tablet"><figcaption>The wide layout: navigation pill, list column and the event's detail.</figcaption></figure>
+    <figure class="shot" data-shot="basics-tablet-home" data-device="tablet"><figcaption>The wide layout: the nav, the list column and the event's detail.</figcaption></figure>
     <figure class="shot" data-shot="gig-workspace-admin" data-device="tablet"><figcaption>The gig workspace on iPad, with the OVERVIEW / SETLIST / RIDER &amp; STAGE / MONEY tabs.</figcaption></figure>
     <figure class="shot" data-shot="quote-wizard-review" data-device="tablet"><figcaption>The quote composer: five cards and the Live PDF as the client sees it.</figcaption></figure>
     <figure class="shot" data-shot="shot-rehearsal-wizard" data-device="tablet"><figcaption>The rehearsal composer with the band's availability over the next 7 days.</figcaption></figure>
     <figure class="shot" data-shot="shot-poll-builder" data-device="tablet"><figcaption>The poll composer: a week colored by free members, and a preview of the vote.</figcaption></figure>
     <figure class="shot" data-shot="shot-event-chat" data-device="tablet"><figcaption>An event chat in three columns, with the gig's context pane.</figcaption></figure>
     <figure class="shot" data-shot="music-stage" data-device="tablet"><figcaption>Live beside the list.</figcaption></figure>
-    <figure class="shot" data-shot="people-gear" data-device="tablet"><figcaption>Gear &amp; kits: kits as tiles above the items.</figcaption></figure>
+    <figure class="shot" data-shot="people-gear" data-device="tablet"><figcaption>Gear &amp; kits on a tablet.</figcaption></figure>
   </div>
 
   <h2>Web (browser)</h2>
@@ -124,7 +124,7 @@
   <p>From top to bottom, the rail holds:</p>
   <ol class="steps">
     <li>The tabs <b class="ui">Home</b>, <b class="ui">Calendar</b>, <b class="ui">Create</b> and <b class="ui">Chat</b>; they hide while a full-screen page is open.</li>
-    <li>Back, then the current screen's own actions (a wizard's close, such as <b class="ui">Close gig wizard</b>, <b class="ui">New chat</b>, <b class="ui">Open Live</b>, <b class="ui">More options</b>), then Search.</li>
+    <li>Back, then the current screen's own actions (a wizard's close, such as <b class="ui">Close gig wizard</b>, <b class="ui">New chat</b>, <b class="ui">Open Live</b>, <b class="ui">Options</b>), then Search.</li>
     <li>Your profile, which opens the menu over any screen (<b class="ui">Open profile</b>). It takes the place of the phone's Settings tab.</li>
   </ol>
   <p>Search opens a field beside the rail; with the keyboard up, the field sits just above it. With the device open, search stays on the left page and the event you pick opens on the right. The rail follows the system column: on the right normally, on the left when the app runs in a left-hand Split View window. On the day of a gig, <b class="ui">Open Live</b> is the rail's main action; in Live, <b class="ui">Hide sidebar</b> hides the rail.</p>
@@ -149,7 +149,8 @@
     <li><b>Gig workspace:</b> the gig opens on the right; a sheet such as <b class="ui">Fee &amp; payouts</b> opens on the right while the gig moves to the left.</li>
     <li><b>Analytics:</b> <b class="ui">Revenue by event type</b> and <b class="ui">Payouts due</b> move to the second screen, titled <b class="ui">Where it comes from</b>.</li>
     <li><b>Chat:</b> list and thread side by side; event chats add the context pane with times, venue, lineup and <b class="ui">Open gig</b>.</li>
-    <li><b>Repertoire, setlists, songs, suggestions:</b> in the second pane beside the list. <b>Members, kits:</b> on the second screen beside the list.</li>
+    <li><b>Repertoire, setlists, songs, suggestions:</b> in the second pane beside the list.</li>
+    <li><b>Band members, Contracts &amp; docs, Gear &amp; kits:</b> the left page holds the header, the search with the one main button beside it, the tabs, the filters and the list. The right page shows the item you open, or a short caption while nothing is open.</li>
     <li><b>Live:</b> beside the list; with <b class="ui">Hide sidebar</b>, times and cues on the first page and the setlist or song on the second, split exactly at the edge of the panes.</li>
   </ul>
   <div class="gallery wide">

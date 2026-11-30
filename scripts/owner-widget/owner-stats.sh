@@ -9,6 +9,7 @@
 #   bash scripts/owner-widget/owner-stats.sh copy-url     copy the function's address
 #   bash scripts/owner-widget/owner-stats.sh qr-url       show the address as a QR code
 #   bash scripts/owner-widget/owner-stats.sh copy-ios     copy the iPhone script (Scriptable)
+#   bash scripts/owner-widget/owner-stats.sh copy-android copy the Android script (HTTP Shortcuts)
 #   bash scripts/owner-widget/owner-stats.sh check        is it live? (404 without token, 200 with)
 #
 # The project comes from the app's local .env.production (never committed).
@@ -51,6 +52,7 @@ case "${1:-}" in
   copy-url) function_url | pbcopy; echo "Address copied." ;;
   qr-url) npx -y qrcode@1.5.4 --small "$(function_url)" ;;
   copy-ios) pbcopy < "$HERE/bandwith-stats-ios.js"; echo "iPhone script copied." ;;
+  copy-android) pbcopy < "$HERE/bandwith-stats-android.js"; echo "Android script copied." ;;
   check)
     url="$(function_url)"
     echo "without token: $(curl -s -o /dev/null -w '%{http_code}' "$url") (expected 404)"
@@ -58,5 +60,5 @@ case "${1:-}" in
     echo "with token:    $code (expected 200)"
     curl -s -H "x-owner-token: $(token)" "$url" | python3 -c 'import json,sys; d=json.load(sys.stdin); print(json.dumps({k: d[k] for k in ("today","signups","bands","active_bands_7d","beta","live_week","limits","excluded","errors")}, indent=1))'
     ;;
-  *) sed -n '2,13p' "$0"; exit 1 ;;
+  *) sed -n '2,14p' "$0"; exit 1 ;;
 esac

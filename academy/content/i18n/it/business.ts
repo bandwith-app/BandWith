@@ -137,7 +137,7 @@ const business: AreaText = {
           type: "steps",
           title: "Rispondi a una data in sospeso (membri)",
           items: [
-            "Apri la Home. Sotto **Possibili gig**, la scheda **Possibile gig – tieni libera la data** mostra il giorno, l’orario e il luogo. Ricevi anche una notifica e una push; toccandola si apre la stessa scheda.",
+            "Apri la Home. Nella lista in cima (Tocca a te), **Possibile gig** mostra il giorno, l’orario e il luogo: tocca **Rispondi** per aprire la scheda **Possibile gig – tieni libera la data**. Ricevi anche una notifica e una push; toccandola si apre la stessa scheda.",
             "Tocca **Sono libero** o **Non posso**.",
             "Puoi cambiare risposta finché il gig non è confermato. La scheda è anche in quel giorno nel tuo calendario.",
           ],
@@ -636,7 +636,14 @@ const business: AreaText = {
             { role: "deputy", text: "Nessun accesso." },
           ],
         },
-        { type: "devices", rows: [{ devices: ["duoLaptop"], text: "In posizione laptop i tre totali stanno nella metà alta." }] },
+        {
+          type: "devices",
+          rows: [
+            { devices: ["tablet"], text: "In orizzontale una colonna a sinistra contiene la ricerca, le schede **Tutto**, **Contratti** e **Rider** con i loro conteggi, i tre totali e **Crea documento** in fondo. Il documento che tocchi si apre accanto all’elenco e la sua riga è evidenziata con un segno di spunta. In verticale le schede stanno in alto, i totali sopra l’elenco e il documento scorre sopra l’elenco da destra." },
+            { devices: ["duoBook", "duoLand"], text: "L’elenco è la pagina sinistra, con la ricerca e **Crea documento** accanto. Il documento che tocchi si apre sulla pagina destra." },
+            { devices: ["duoLaptop"], text: "In posizione laptop i tre totali stanno nella metà alta." },
+          ],
+        },
       ],
     },
     {
@@ -669,7 +676,7 @@ const business: AreaText = {
         {
           type: "devices",
           rows: [
-            { devices: ["tablet"], text: "In orizzontale il modulo occupa tutto il riquadro destro e **Crea contratto** sta sul suo bordo inferiore; la barra delle schede si fa da parte mentre scrivi." },
+            { devices: ["tablet"], text: "Il modulo si apre nel riquadro dei dettagli, accanto all’elenco in orizzontale, e **Crea contratto** sta sul suo bordo inferiore." },
             { devices: ["duoLaptop"], text: "In posizione laptop l’intestazione resta nella metà alta, i campi e **Crea contratto** nella metà bassa. Il campo in cui scrivi resta in vista, sopra la tastiera o appena sopra la piega." },
           ],
         },
@@ -775,7 +782,6 @@ const business: AreaText = {
           rows: [
             ["**INCASSI** (admin)", "I compensi di quest’anno dei gig confermati e completati. Toccalo per aprire **Flusso di cassa**."],
             ["**PREVENTIVI ATTIVI** (admin)", "Gli eventi dei preventivi ancora da venire. Toccalo per aprire Preventivi."],
-            ["**Incassi vs mese scorso** (admin)", "La variazione degli incassi dei gig, accanto a **Gig questo mese**."],
             ["**COMPENSI IN ARRIVO** (membri)", "I tuoi compensi per i gig confermati in arrivo."],
             ["**TOTALE GUADAGNATO** (membri)", "I tuoi compensi per i gig già suonati."],
           ],
@@ -823,7 +829,7 @@ const business: AreaText = {
           type: "steps",
           title: "Pagare uno o tutti i musicisti (admin)",
           items: [
-            "Nella Home, trova **Da gestire** > **Pagamenti ({count})** e tocca **Rivedi i pagamenti** sul gig. Puoi anche aprire il gig e toccare **COMPENSI E PAGAMENTI**.",
+            "Nella Home, in **Tocca a te**, tocca **Paga** su **Pagamenti da fare**. Puoi anche aprire il gig e toccare **COMPENSI E PAGAMENTI**.",
             "Il foglio **Compensi e pagamenti** mostra il **Compenso band**, **PAGAMENTI DA FARE · {count}** con l’importo, e ogni musicista con il suo compenso e **PAGATO** o **IN ATTESA**.",
             "Tocca l’interruttore rotondo accanto a un musicista per segnarlo come pagato, o toccalo di nuovo per annullare.",
             "Oppure tocca **SEGNA TUTTI COME PAGATI**. Segna i musicisti che devono essere pagati: quelli che hanno confermato, hanno un compenso sopra zero e non sono ancora pagati. Chi non ha confermato resta com’è.",
@@ -834,7 +840,7 @@ const business: AreaText = {
           type: "roles",
           rows: [
             { role: "admin", text: "Vede ogni musicista da pagare su ogni gig e lo segna come pagato." },
-            { role: "member", text: "Vede solo il proprio pagamento: **I tuoi compensi ({count})** nella Home con “Ti spettano {amount}” e **Vedi il compenso**. Sul gig, **DETTAGLI PAGAMENTO** mostra **Il compenso assegnato** e **PAGATO** o **IN ATTESA**. I membri non possono cambiare compensi né pagamenti." },
+            { role: "member", text: "Vede solo il proprio pagamento: **Ti spettano {amount}** in **Tocca a te** nella Home, con **Apri**. Sul gig, **DETTAGLI PAGAMENTO** mostra **Il compenso assegnato** e **PAGATO** o **IN ATTESA**. I membri non possono cambiare compensi né pagamenti." },
             { role: "deputy", text: "Come un membro: solo il proprio compenso per il gig in cui sostituisce." },
           ],
         },
@@ -902,7 +908,7 @@ const business: AreaText = {
       keywords: ["statistiche", "analisi", "numeri", "dati", "ricavi per tipo", "dettaglio mensile", "report"],
       related: ["money-on-home", "payouts-due", "member-stats"],
       body: [
-        { type: "p", text: "Nella Home, scorri fino in fondo e tocca **Vedi statistiche**. La schermata si chiama **Analisi dati**, con il nome della band e l’anno sopra. Riguarda l’anno solare in corso." },
+        { type: "p", text: "Nella Home, in **Azioni rapide**, tocca **Statistiche**. La schermata si chiama **Analisi dati**, con il nome della band e l’anno sopra. Riguarda l’anno solare in corso." },
         { type: "shot", id: "analytics", caption: "Analisi dati: totali, variazione degli incassi e dettaglio mensile." },
         {
           type: "table",

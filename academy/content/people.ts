@@ -57,7 +57,8 @@ const people: AreaModule = {
           type: 'devices',
           rows: [
             { devices: ['duoLaptop'], text: 'The three counters sit on the top half; the list of people is on the bottom half.' },
-            { devices: ['duoBook', 'duoLand', 'tablet'], text: 'A person’s page opens beside the list instead of covering it.' },
+            { devices: ['tablet'], text: 'In landscape a rail on the left holds the title, the search (**Name, instrument…**), the tabs **Everyone**, **Band**, **Deputies** and **Admins** with their counts (**Everyone** and **Deputies** for admins only) and **Invite member** at its foot. The list is beside it and a person’s page opens beside the list. In portrait the tabs run across the top and the person’s page slides over the list from the right. The open person’s row is highlighted with a check.' },
+            { devices: ['duoBook', 'duoLand'], text: 'The list is the left page, with the search, **Invite member** beside it and the same tabs. A person’s page opens on the right page.' },
             { devices: ['android'], text: 'The Back gesture closes a person’s page first, then Band members.' },
           ],
         },
@@ -282,7 +283,7 @@ const people: AreaModule = {
           rows: [
             { devices: ['phone', 'duoClosed'], text: 'Opens full screen.' },
             { devices: ['duoBook', 'duoLand'], text: 'Opens on the second screen, next to the list.' },
-            { devices: ['tablet'], text: 'Opens in the detail column beside the list.' },
+            { devices: ['tablet'], text: 'Opens beside the list in landscape; in portrait it slides over the list from the right.' },
           ],
         },
       ],
@@ -657,12 +658,12 @@ const people: AreaModule = {
           ],
         },
         { type: 'p', text: 'The Account Hub tile shows the item count and a status line: “{count} in repair”, “{count} missing” or “All in order”.' },
-        { type: 'shot', id: 'people-gear', caption: 'Gear & kits on a tablet: the kits strip above the item list.' },
+        { type: 'shot', id: 'people-gear', caption: 'Gear & kits on a tablet.' },
         {
           type: 'devices',
           rows: [
-            { devices: ['tablet'], text: 'The screen is called **Gear & kits**. Kits are a strip of tiles above the items, with no Items/Kits tabs.' },
-            { devices: ['duoBook', 'duoLand'], text: 'A kit opens on the second screen.' },
+            { devices: ['tablet'], text: 'The screen is called **Gear & kits**. **Items** and **Kits** are tabs with their counts. In landscape a rail on the left holds them with the search, the category chips, the status counts and one button at its foot: **Add equipment** (**Add my gear** for members), or **New kit** on **Kits**. A kit, or the form to add or edit an item, opens beside the list; in portrait it slides over the list from the right.' },
+            { devices: ['duoBook', 'duoLand'], text: 'The gear list is the left page, with the search and the main button beside it, then the **Items** and **Kits** tabs. A kit, or the form to add or edit an item, opens on the right page.' },
           ],
         },
       ],

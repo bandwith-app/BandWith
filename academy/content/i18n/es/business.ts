@@ -136,7 +136,7 @@ const business: AreaText = {
           type: "steps",
           title: "Responde a una fecha en reserva (miembros)",
           items: [
-            "Abre Inicio. En **Posibles conciertos**, la tarjeta **Posible concierto – reserva la fecha** muestra el día, la hora y el lugar. También recibes una notificación y una push; al tocarla se abre la misma tarjeta.",
+            "Abre Inicio. En la lista de arriba (Te toca), **Posible concierto** muestra el día, la hora y el lugar: toca **Responder** para abrir la tarjeta **Posible concierto – reserva la fecha**. También recibes una notificación y una push; al tocarla se abre la misma tarjeta.",
             "Toca **Estoy libre** o **No puedo**.",
             "Puedes cambiar tu respuesta hasta que se confirme el concierto. La tarjeta también está en ese día de tu calendario.",
           ],
@@ -633,7 +633,14 @@ const business: AreaText = {
             { role: "deputy", text: "Sin acceso." },
           ],
         },
-        { type: "devices", rows: [{ devices: ["duoLaptop"], text: "En postura portátil, los tres totales van en la mitad de arriba." }] },
+        {
+          type: "devices",
+          rows: [
+            { devices: ["tablet"], text: "En horizontal, una columna a la izquierda lleva la búsqueda, las pestañas **Todo**, **Contratos** y **Riders** con su número, los tres totales y **Crear documento** al pie. El documento que tocas se abre junto a la lista y su fila queda resaltada con una marca. En vertical las pestañas van arriba, los totales encima de la lista y el documento se desliza sobre la lista desde la derecha." },
+            { devices: ["duoBook", "duoLand"], text: "La lista es la página izquierda, con la búsqueda y **Crear documento** al lado. El documento que tocas se abre en la página derecha." },
+            { devices: ["duoLaptop"], text: "En postura portátil, los tres totales van en la mitad de arriba." },
+          ],
+        },
       ],
     },
     {
@@ -666,7 +673,7 @@ const business: AreaText = {
         {
           type: "devices",
           rows: [
-            { devices: ["tablet"], text: "En horizontal el formulario ocupa todo el panel derecho y **Crear contrato** queda en su borde inferior; la barra de pestañas se aparta mientras escribes." },
+            { devices: ["tablet"], text: "El formulario se abre en el panel de detalle, junto a la lista en horizontal, y **Crear contrato** queda en su borde inferior." },
             { devices: ["duoLaptop"], text: "En postura portátil, la cabecera se queda en la mitad de arriba; los campos y **Crear contrato**, en la de abajo. El campo en el que escribes sigue a la vista, encima del teclado o justo encima del pliegue." },
           ],
         },
@@ -770,14 +777,13 @@ const business: AreaText = {
           rows: [
             ["**INGRESOS** (admins)", "Los cachés de este año de los conciertos confirmados y completados. Tócalo para abrir **Flujo de caja**."],
             ["**PRESUPUESTOS ACTIVOS** (admins)", "Los eventos de presupuesto que están por llegar. Tócalo para abrir Presupuestos."],
-            ["**Ingresos vs mes pasado** (admins)", "La variación de los ingresos por conciertos, junto a **Conciertos este mes**."],
             ["**PRÓXIMOS COBROS** (miembros)", "Tus propios cachés de los próximos conciertos confirmados."],
             ["**TOTAL GANADO** (miembros)", "Tus propios cachés de los conciertos ya tocados."],
           ],
         },
         { type: "p", text: "**Flujo de caja** es el libro de cuentas de la banda: **Beneficio neto**, **Ingresos** y **Gastos** de este año, y **Actividad reciente**, los ingresos y gastos que has registrado. Toca **+** (**Añadir movimiento**) para añadir uno; consulta [[add-a-transaction]]." },
         { type: "note", tone: "tip", text: "Los dos ingresos no son lo mismo: **INGRESOS** en Inicio suma los cachés de los conciertos, mientras que **Ingresos** en Flujo de caja suma los movimientos de ingreso que has registrado. Registra un cobro como ingreso para verlo en Flujo de caja." },
-        { type: "p", text: "En **Próximos**, los admins ven el caché de la banda de cada concierto; los miembros ven su propio caché («Tu caché») o la hora." },
+        { type: "p", text: "En **Próximamente**, los admins ven el caché de la banda de cada concierto; los miembros ven su propio caché («Tu caché») o la hora." },
         { type: "note", tone: "privacy", text: "Flujo de caja, INGRESOS y PRESUPUESTOS ACTIVOS son solo para admins. En la base de datos, el propio libro de cuentas solo lo pueden leer los admins." },
       ],
     },
@@ -818,7 +824,7 @@ const business: AreaText = {
           type: "steps",
           title: "Paga a un músico o a todos (admins)",
           items: [
-            "En Inicio, busca **Pendientes** > **Pagos ({count})** y toca **Revisar pagos** en el concierto. También puedes abrir el concierto y tocar **CACHÉ Y PAGOS**.",
+            "En Inicio, en **Te toca**, toca **Pagar** en **Pagos pendientes**. También puedes abrir el concierto y tocar **CACHÉ Y PAGOS**.",
             "La hoja **Caché y pagos** muestra el **Caché de la banda**, **PAGOS PENDIENTES · {count}** con el importe y cada músico con su caché y **PAGADO** o **PENDIENTE**.",
             "Toca el interruptor redondo junto a un músico para marcarlo como pagado, o tócalo otra vez para deshacerlo.",
             "O toca **MARCAR TODO COMO PAGADO**. Marca a los músicos a los que se debe: los que confirmaron, tienen un caché mayor que cero y aún no están pagados. Los que no han confirmado se quedan como están.",
@@ -829,7 +835,7 @@ const business: AreaText = {
           type: "roles",
           rows: [
             { role: "admin", text: "Ve a todos los músicos a los que se debe en cada concierto y los marca como pagados." },
-            { role: "member", text: "Solo ve su propio pago: **Tus pagos ({count})** en Inicio con «Te deben {amount}» y **Ver pago**. En el concierto, **DETALLES DEL PAGO** muestra **Tu caché asignado** y **PAGADO** o **PENDIENTE**. Los miembros no pueden cambiar cachés ni pagos." },
+            { role: "member", text: "Solo ve su propio pago: **Te deben {amount}** en **Te toca**, en Inicio, con **Abrir**. En el concierto, **DETALLES DEL PAGO** muestra **Tu caché asignado** y **PAGADO** o **PENDIENTE**. Los miembros no pueden cambiar cachés ni pagos." },
             { role: "deputy", text: "Como un miembro: solo su propio caché del concierto que cubre." },
           ],
         },
@@ -895,7 +901,7 @@ const business: AreaText = {
       keywords: ["estadísticas", "análisis", "datos", "ingresos por tipo", "desglose mensual", "informes", "analytics"],
       related: ["money-on-home", "payouts-due", "member-stats"],
       body: [
-        { type: "p", text: "En Inicio, baja hasta el final y toca **Ver estadísticas**. La pantalla se llama **Análisis de datos**, con el nombre de la banda y el año encima. Abarca el año natural en curso." },
+        { type: "p", text: "En Inicio, en **Accesos rápidos**, toca **Estadísticas**. La pantalla se llama **Análisis de datos**, con el nombre de la banda y el año encima. Abarca el año natural en curso." },
         { type: "shot", id: "analytics", caption: "Análisis de datos: totales, variación de los ingresos y desglose mensual." },
         {
           type: "table",

@@ -1,0 +1,436 @@
+import type { AreaText } from '../../types';
+
+/** The new Live (docs switch live-v2): the texts of ../../liveV2.ts, same ids and block order. */
+export const liveV2Texts: AreaText['articles'] = [
+  {
+    id: "live-v2-screen",
+    title: "La pantalla del Live: franja, canción y botones",
+    summary: "Qué hay en la pantalla del Live: la franja de arriba, la canción, los tres botones de abajo, y cómo cambia en pantallas anchas.",
+    roles: ["admin", "member"],
+    kind: "reference",
+    keywords: ["pantalla del live", "franja", "transporte", "anterior", "siguiente", "columna", "deck", "fin del setlist", "sin conexión"],
+    related: ["live-v2-options", "live-v2-lead-a-song", "live-v2-follow-the-leader", "stage-mode"],
+    body: [
+      {
+        type: "p",
+        text: "El Live se abre en la canción. Una franja arriba dice por dónde va la banda en la setlist, la canción ocupa el centro y abajo hay tres botones grandes. Todo lo demás está en **Opciones** (ver [[live-v2-options]]).",
+      },
+      {
+        type: "list",
+        title: "La franja de arriba",
+        items: [
+          "El lugar de la canción en la setlist y su título, por ejemplo “04/12 Superstition”. Una canción quitada por esta noche aparece tachada.",
+          "Bajo el título, **Siguiente** y el título de la canción siguiente, o **Última canción**. Las canciones quitadas por esta noche se saltan.",
+          "Una barra fina con un tramo por cada sección de la canción. Mientras la banda toca, la sección que suena está encendida.",
+          "Toca la franja para abrir la setlist. Mientras la lees sigues al líder.",
+          "El botón redondo de la derecha es **Opciones**.",
+          "Sin internet, una etiqueta dice **Desconectado**, **Sin conexión · banda por Bluetooth**, o “Sin conexión · contenido de …” con la hora en que las canciones se guardaron en el dispositivo.",
+        ],
+      },
+      {
+        type: "list",
+        title: "Los botones de abajo",
+        items: [
+          "**Anterior** y **Siguiente** van a la canción anterior y a la siguiente. En una pantalla estrecha son solo flechas.",
+          "El botón del centro cambia según el momento. Para el admin que dirige es **Play**, **Detener**, o **Diriges tú** en una canción sin BPM (ver [[live-v2-lead-a-song]]).",
+          "Para un miembro es **Siguiendo**, **Volver ya** o **Seguir** (ver [[live-v2-follow-the-leader]]).",
+        ],
+      },
+      {
+        type: "list",
+        title: "Sobre la canción",
+        items: [
+          "**A continuación**, hacia el final de la canción (ver [[live-v2-up-next]]).",
+          "Tus notas sobre la canción, cuando están activadas (ver [[my-notes-and-files]]).",
+          "Cuando la última canción de la setlist ha terminado, **Fin del setlist** con el número de canciones tocadas y **Salir del directo**.",
+        ],
+      },
+      {
+        type: "roles",
+        rows: [
+          { role: "admin", text: "Dirige. El botón del centro es **Play** o **Detener**, y pasar a otra canción mueve a toda la banda." },
+          { role: "member", text: "Sigue. El botón del centro es **Siguiendo**, y pasar a otra canción es un vistazo que vuelve solo a la canción del líder." },
+        ],
+      },
+      {
+        type: "devices",
+        rows: [
+          { devices: ["phone", "phoneLand", "duoClosed"], text: "La franja, la canción y los botones, como se describe arriba." },
+          {
+            devices: ["tablet", "web", "duoBook"],
+            text: "En una pantalla ancha en horizontal y en el Duo abierto como libro, una columna junto a la canción tiene el local, **Setlist** con todas las canciones (la actual resaltada, la siguiente con un aro y su entrada debajo), el acorde que toca ahora y el siguiente en grande, por dónde va la banda (“Estrofa 1 · Compás 7”) y un mapa de las secciones. Toca una canción de la columna para ir a ella. Una fila de título sobre la canción dice **Diriges tú**, **Siguiendo**, **Mirando** o **Por tu cuenta**. **Opciones** pasa al final de la fila de abajo.",
+          },
+          {
+            devices: ["tablet"],
+            text: "En una tablet en vertical, un deck sobre la canción tiene un punto por cada canción de la setlist, la fila de título, el acorde de ahora y el siguiente en grande, por dónde va la banda, las secciones con su nombre y la entrada de la canción siguiente. La letra va en dos columnas cuando la pantalla es lo bastante ancha.",
+          },
+          {
+            devices: ["duoLaptop"],
+            text: "La canción está en la mitad vertical. La mitad plana tiene el acorde de ahora y el siguiente, por dónde va la banda, el mapa de las secciones, la entrada de la canción siguiente y los botones.",
+          },
+        ],
+      },
+    ],
+  },
+  {
+    id: "live-v2-options",
+    title: "Opciones en el Live: vistas, tamaño del texto y herramientas",
+    summary: "Todo lo que hay en la hoja Opciones de la pantalla del Live, fila por fila.",
+    roles: ["admin", "member"],
+    kind: "reference",
+    keywords: ["opciones", "acordes grandes", "tamaño del texto", "transponer", "resaltado en movimiento", "siguiente acorde", "conexión", "pantalla completa", "salir del directo"],
+    related: ["live-v2-screen", "live-v2-chords-on-the-beat", "live-v2-arrangement"],
+    body: [
+      {
+        type: "p",
+        text: "Toca **Opciones** en la franja, o al final de la fila de abajo en una pantalla ancha. La hoja tiene todo lo que no necesitas en cada compás. Una fila aparece solo cuando tiene que ver con la canción y contigo.",
+      },
+      {
+        type: "table",
+        head: ["Fila", "Qué hace"],
+        rows: [
+          [
+            "**Letra**, **Letra y acordes**, **Cuadro de acordes**, **Acordes grandes**",
+            "La vista de la canción. Solo se ofrecen las vistas que esta canción tiene. **Acordes grandes** muestra el acorde que toca ahora y el siguiente en letra muy grande en lugar de la canción. Se ofrece en una canción con acordes y BPM, y la elección se guarda en este dispositivo.",
+          ],
+          ["**Tamaño del texto**", "− y + hacen el texto de la canción más pequeño o más grande."],
+          ["**Transponer**", "− y + bajan o suben los acordes un semitono en tu pantalla. Aparece cuando la canción tiene acordes."],
+          ["**Arreglo**", "Solo admins: el orden en que se tocan las secciones de la canción (ver [[live-v2-arrangement]])."],
+          ["**Resaltado en movimiento**", "Activado, el acorde que toca ahora se enciende mientras la banda toca. Desactivado, lo oculta en este dispositivo (ver [[live-v2-chords-on-the-beat]])."],
+          ["**Mostrar el siguiente acorde**", "**Desactivada**, **½ tiempo** o **1 tiempo**: con cuánta antelación se marca el contorno del siguiente acorde, en este dispositivo."],
+          ["**Conexión**", "**Internet** y **Bluetooth**: un punto encendido significa que ese enlace con la banda funciona ahora."],
+          ["**Para ensayos**", "**Clic** y **Cuenta** abren el clic y las opciones de la cuenta (ver [[stage-click]] y [[count-in]])."],
+          ["**Mientras suena la canción**", "**Repetir** y **Tap tempo** del líder, que se muestran mientras la banda toca la canción (ver [[live-v2-lead-a-song]])."],
+          ["Tus notas", "El interruptor y los botones de tus notas sobre esta canción (ver [[my-notes-and-files]])."],
+          ["**Cabina: audio desde aquí**", "Solo admins: hace que este dispositivo sea el que reproduce el audio de las canciones (ver [[stage-manager]]). Cuando reproduce, sus controles vuelven a la pantalla."],
+          ["**Pantalla completa**", "Da al Live toda la pantalla. La franja y los botones se quedan."],
+          ["**Salir del directo**", "Cierra el Live."],
+        ],
+      },
+    ],
+  },
+  {
+    id: "live-v2-lead-a-song",
+    title: "Dirigir una canción: Play, sincronizar aquí y tap tempo",
+    summary: "Como admin que dirige, da la cuenta a la banda con un solo botón, lleva a todos a un punto de la canción y marca el tempo con toques.",
+    roles: ["admin"],
+    kind: "task",
+    keywords: ["play", "cuenta", "detener", "primer acorde", "sincronizar aquí", "pulsación larga", "tap tempo", "repetir", "soltar", "seguir", "pista de acompañamiento", "pista + banda"],
+    related: ["live-v2-screen", "live-v2-chords-on-the-beat", "live-v2-step-songs", "count-in", "song-live-settings"],
+    body: [
+      {
+        type: "p",
+        text: "Como admin que dirige, empiezas cada canción con un solo botón. La banda recibe la cuenta y luego cada teléfono sigue la canción desde el compás 1.",
+      },
+      {
+        type: "steps",
+        title: "Empezar una canción",
+        items: [
+          "Ve a la canción con **Siguiente**, **Anterior** o desde la setlist.",
+          "Toca **Play**. Debajo lees el tempo de la cuenta, por ejemplo “Cuenta · 100 BPM”.",
+          "Mira la cuenta: corre en todos los teléfonos. En su último tiempo la pantalla muestra **Primer acorde** con el acorde con el que empezar.",
+          "Toca: la canción empieza en el compás 1 para todos. El botón ahora es **Detener**. Tócalo para parar la cuenta o la canción para toda la banda.",
+        ],
+      },
+      {
+        type: "list",
+        items: [
+          "**Play** está en toda canción con BPM, también con pista de acompañamiento o mientras la cabina reproduce el audio. El archivo de la cabina empieza alineado con el compás 1 de la banda, y bajo el botón lees **Pista + banda** mientras suena esa pista.",
+          "Una canción sin BPM no puede llevar cuenta: el botón dice **Diriges tú** y la banda te sigue igualmente de canción en canción. Para añadir el BPM ver [[song-live-settings]].",
+          "Cómo cuenta la banda se elige en las opciones de la cuenta (ver [[count-in]]).",
+        ],
+      },
+      {
+        type: "steps",
+        title: "Llevar a la banda a un punto de la canción",
+        items: [
+          "Mientras la banda toca la canción, mantén pulsado un compás, una línea o una sección.",
+          "Comprueba el lugar: queda marcado, y una tarjeta pregunta **¿Sincronizar la banda aquí?**",
+          "Toca **Sincronizar la banda aquí**. Todos saltan a ese punto, en el tiempo más cercano. **Cancelar** deja a la banda donde está.",
+        ],
+      },
+      {
+        type: "note",
+        tone: "tip",
+        text: "Un toque normal en la canción no mueve a nadie, así que un toque por error no puede mover a la banda. La tarjeta se va sola a los 8 segundos sin respuesta.",
+      },
+      {
+        type: "steps",
+        title: "Marcar el tempo con toques",
+        items: [
+          "Mientras la banda toca la canción, abre **Opciones**.",
+          "En **Mientras suena la canción**, toca **Tap tempo** cuatro veces, regular y a tiempo. Tras el primer toque el botón cuenta hacia atrás: **3 toques más**.",
+          "Lee el nuevo BPM en el botón tras el cuarto toque. Las pantallas de la banda lo siguen y nadie pierde su sitio en la canción.",
+        ],
+      },
+      {
+        type: "list",
+        title: "Repetir una sección o esperar",
+        items: [
+          "**Repetir**, junto a **Tap tempo**, repite la sección que suena (un vamp, un solo) hasta que tocas **Soltar**. Mientras se repite, **Soltar** está también sobre la canción.",
+          "En un calderón la canción te espera: toca **Seguir** sobre la canción.",
+          "Con un pedal, mientras la banda toca la canción, una pulsación lleva a todos a la sección siguiente o a la anterior, a tiempo.",
+        ],
+      },
+    ],
+  },
+  {
+    id: "live-v2-follow-the-leader",
+    title: "Seguir al líder, mirar más adelante y volver",
+    summary: "Como miembro, sigue la canción y la posición del líder, mira otra canción un momento, o quédate por tu cuenta.",
+    roles: ["member"],
+    kind: "task",
+    keywords: ["seguir", "siguiendo", "vistazo", "mirando", "volver ya", "me quedo aquí", "por tu cuenta", "volver al directo"],
+    related: ["live-v2-screen", "live-v2-step-songs", "live-v2-chords-on-the-beat", "stage-bluetooth-sync"],
+    body: [
+      {
+        type: "p",
+        text: "Cuando abres el Live sigues al líder. La canción de tu pantalla cambia cuando el líder se mueve, y mientras la banda toca el resaltado avanza con la música. Un solo interruptor vale para las dos cosas: el botón del centro, **Siguiendo**.",
+      },
+      {
+        type: "steps",
+        title: "Mirar otra canción",
+        items: [
+          "Toca **Siguiente** o **Anterior**, desliza la canción de lado, o toca la franja y elige una canción de la setlist.",
+          "Mira la franja: dice **Mirando** y un aro hace la cuenta atrás. El botón del centro dice **Volver ya**, con los segundos que quedan debajo.",
+          "Espera: a los 8 segundos tu pantalla vuelve a la canción del líder, en el punto por el que va la banda. Cada toque reinicia los 8 segundos.",
+          "Toca **Volver ya** para volver enseguida.",
+        ],
+      },
+      {
+        type: "steps",
+        title: "Quedarte por tu cuenta",
+        items: [
+          "Toca **Me quedo aquí** en la franja mientras miras otra canción. La franja dice **Por tu cuenta** y nada mueve tu pantalla.",
+          "Toca **Seguir** para volver con la banda.",
+        ],
+      },
+      {
+        type: "list",
+        items: [
+          "Tocar **Siguiendo** también te deja por tu cuenta, en cualquier momento.",
+          "Mirar otra canción solo cambia tu pantalla. El líder y el resto de la banda no lo ven.",
+          "Bajo **Siguiendo** lees **Pista + banda** mientras suena la pista de acompañamiento de la canción.",
+          "Sin internet sigues por Bluetooth cuando el teléfono del líder está cerca (ver [[stage-bluetooth-sync]]).",
+        ],
+      },
+    ],
+  },
+  {
+    id: "live-v2-chords-on-the-beat",
+    title: "El acorde que toca ahora, encendido en su tiempo",
+    summary: "Mientras la banda toca, el acorde que toca ahora se enciende en su tiempo y el siguiente se marca un poco antes.",
+    roles: ["admin", "member"],
+    kind: "reference",
+    keywords: ["sincronía de acordes", "resaltado", "resaltado en movimiento", "siguiente acorde", "medio tiempo", "acordes grandes", "ahora", "siguiente"],
+    related: ["live-v2-options", "live-v2-lead-a-song", "live-v2-follow-the-leader"],
+    body: [
+      {
+        type: "p",
+        text: "Mientras la banda toca una canción, el acorde que toca ahora se enciende en su tiempo, en el cuadro de acordes y en los acordes sobre la letra. El compás y la línea en los que está mantienen un resaltado suave.",
+      },
+      {
+        type: "list",
+        items: [
+          "El siguiente acorde se marca con un contorno un poco antes, para que veas venir el cambio. Una repetición del acorde que suena no se marca.",
+          "Elige la antelación en **Opciones**, en **Mostrar el siguiente acorde**: **Desactivada**, **½ tiempo** o **1 tiempo**. Empieza en **½ tiempo**.",
+          "**Resaltado en movimiento** en **Opciones** oculta el resaltado en este dispositivo. Empieza activado.",
+          "Las dos elecciones se guardan en el dispositivo, no en tu cuenta.",
+          "**Acordes grandes** en **Opciones** muestra solo el acorde de ahora y el siguiente, muy grandes.",
+          "Hace falta una canción con acordes y BPM que el líder haya empezado con **Play** (ver [[live-v2-lead-a-song]]).",
+        ],
+      },
+      {
+        type: "devices",
+        rows: [
+          {
+            devices: ["tablet", "web", "duoBook", "duoLaptop"],
+            text: "El acorde de ahora y el siguiente se muestran también en grande junto a la canción, encima o debajo, con los tiempos que faltan para el cambio.",
+          },
+        ],
+      },
+    ],
+  },
+  {
+    id: "live-v2-step-songs",
+    title: "Ir a otra canción: botones, deslizar, pedales y Deshacer",
+    summary: "Cuatro formas de ir a la canción siguiente o a la anterior en el Live, y cómo el líder deshace un deslizamiento.",
+    roles: ["admin", "member"],
+    kind: "task",
+    keywords: ["deslizar", "pedal", "pasapáginas", "canción siguiente", "canción anterior", "deshacer", "flechas", "av pág"],
+    related: ["live-v2-screen", "live-v2-follow-the-leader", "live-v2-lead-a-song"],
+    body: [
+      {
+        type: "p",
+        text: "Hay cuatro formas de ir a otra canción en el Live. Las canciones quitadas por esta noche se saltan.",
+      },
+      {
+        type: "list",
+        items: [
+          "Toca **Siguiente** o **Anterior** abajo.",
+          "Desliza la canción de lado: hacia la izquierda para la canción siguiente, hacia la derecha para la anterior.",
+          "Pisa un pedal pasapáginas o pulsa una tecla: → y Av Pág van a la canción siguiente, ← y Re Pág a la anterior, en todas las vistas.",
+          "Toca la franja y elige una canción de la setlist.",
+        ],
+      },
+      {
+        type: "roles",
+        rows: [
+          {
+            role: "admin",
+            text: "Cada paso mueve a toda la banda. Tras deslizar, **Deshacer: volver a …** se muestra 3 segundos: tócalo para devolver a la banda a la canción de antes. Mientras la banda toca una canción, el pedal pasa en cambio de sección en sección (ver [[live-v2-lead-a-song]]).",
+          },
+          { role: "member", text: "Un paso es un vistazo a otra canción: tu pantalla vuelve sola a la canción del líder (ver [[live-v2-follow-the-leader]])." },
+        ],
+      },
+      {
+        type: "note",
+        tone: "tip",
+        text: "Un deslizamiento solo cuenta si es claramente lateral y no empieza en el borde de la pantalla, así que desplazar la letra no cambia de canción. En un cuadro de acordes que se desplaza de lado, el deslizamiento cambia de canción solo cuando el cuadro ha llegado al final.",
+      },
+    ],
+  },
+  {
+    id: "live-v2-up-next",
+    title: "A continuación: la canción siguiente y quién la empieza",
+    summary: "Hacia el final de una canción, una tarjeta muestra el tono, el BPM y la entrada de la canción siguiente, y te avisa cuando empiezas tú.",
+    roles: ["admin", "member"],
+    kind: "reference",
+    keywords: ["a continuación", "entrada", "quién empieza", "empiezas tú", "primer acorde", "canción siguiente", "tono", "enlace"],
+    related: ["live-v2-screen", "live-v2-lead-a-song", "live-v2-step-songs"],
+    body: [
+      {
+        type: "p",
+        text: "Mientras la banda toca una canción, en su última sección o en sus últimos 8 compases, una tarjeta sobre la canción dice **A continuación**. La franja ya nombra la canción siguiente; la tarjeta añade lo que necesitas para empezarla.",
+      },
+      {
+        type: "list",
+        items: [
+          "El tono y el BPM de la canción siguiente.",
+          "Su entrada, cuando la canción tiene una: quién empieza, cómo (cuenta, redoble de batería, un acorde, nota sola, pad, la pista o entrada libre), en qué acorde, durante cuántos compases y tiempos, y una nota breve. Por ejemplo “Empieza Sam: redoble de batería · en Em7 · 1 compás”.",
+          "Cuando la entrada te nombra a ti, por tu cuenta o por el instrumento que tocas, la tarjeta se rellena con el color de resaltado y dice **Empiezas tú**.",
+          "La setlist de un concierto puede llevar su propia entrada para una canción. Gana a la de la canción, detalle por detalle.",
+          "En el último tiempo de la cuenta, **Primer acorde** muestra el acorde de la entrada, o si no el primer acorde de la canción.",
+          "Las canciones quitadas por esta noche se saltan: la tarjeta habla de la próxima canción que la banda va a tocar.",
+          "La última canción no tiene tarjeta. Cuando ha terminado, la pantalla dice **Fin del setlist**.",
+        ],
+      },
+      {
+        type: "devices",
+        rows: [
+          { devices: ["tablet", "web", "duoBook"], text: "En horizontal, la entrada está también bajo la canción siguiente en la columna de la setlist." },
+          { devices: ["tablet", "duoLaptop"], text: "En una tablet en vertical y en la mitad plana del Duo, la entrada de la canción siguiente está en el deck durante toda la canción: una tarjeta rellena **Empiezas tú** cuando te toca, una línea en los demás casos." },
+        ],
+      },
+    ],
+  },
+  {
+    id: "live-v2-arrangement",
+    title: "Cambiar el orden en que se tocan las secciones de una canción",
+    summary: "Como admin, fija el orden de las secciones de una canción solo para esta noche o para siempre, desde Opciones en el Live.",
+    roles: ["admin"],
+    kind: "task",
+    keywords: ["arreglo", "orden de las secciones", "versión corta", "solo esta noche", "siempre", "repetir el estribillo", "saltar una estrofa", "como está escrito"],
+    related: ["live-v2-options", "live-v2-lead-a-song", "lyrics-and-chords-format"],
+    body: [
+      {
+        type: "p",
+        text: "El arreglo de una canción es el orden en que la banda toca sus secciones: repetir el estribillo, quitar una estrofa, hacer una versión corta esta noche. El resaltado, los compases, las líneas y los acordes siguen ese orden en todos los teléfonos.",
+      },
+      {
+        type: "steps",
+        items: [
+          "En el Live, ve a la canción y toca **Opciones**.",
+          "Toca **Arreglo**. La fila muestra el orden que se toca ahora.",
+          "En **Orden**, sube o baja una sección con las flechas, o quítala con ×.",
+          "En **Añadir una sección**, toca el nombre de una sección para añadirla al final del orden. Tócalo otra vez para tocarla una vez más.",
+          "En **Guardar para**, elige **Solo esta noche** (la setlist de este concierto) o **Siempre** (la canción misma).",
+          "Toca **Guardar**.",
+        ],
+      },
+      {
+        type: "list",
+        items: [
+          "**Como está escrito** devuelve el orden a la canción tal como está escrita. Toca **Guardar** para dejarlo así.",
+          "El orden de esta noche gana al de la canción, entero. La hoja dice cuál está en uso: “Esta noche tiene su propio orden.” o “La canción tiene su propio orden.”",
+          "La fila está en una canción con al menos dos secciones.",
+          "Una canción que se toca con pista de acompañamiento mantiene el orden de la grabación: la fila dice **Como la grabación** y la hoja no tiene nada que cambiar.",
+          "En un ensayo no hay **Solo esta noche**: el orden se guarda en la canción.",
+          "El dispositivo de la cabina no reproduce ningún archivo de audio en una canción con su propio orden.",
+        ],
+      },
+      {
+        type: "roles",
+        rows: [
+          { role: "admin", text: "Fija el orden desde **Opciones**." },
+          { role: "member", text: "Sigue el orden en la pantalla. En **Opciones** no hay fila **Arreglo**." },
+        ],
+      },
+    ],
+  },
+  {
+    id: "live-v2-tempo-map",
+    title: "Crear el mapa de tempo de una pista de acompañamiento",
+    summary: "Como admin, indica a la app dónde cambia de tempo una pista, con una pista de clic o un archivo MIDI, para que cada pantalla siga la pista compás a compás.",
+    roles: ["admin"],
+    kind: "task",
+    keywords: ["mapa de tempo", "cambio de tempo", "pista de acompañamiento", "secuencia", "pista de clic", "clic", "midi", "daw", "compás 1", "primer tiempo fuerte", "ritardando"],
+    related: ["live-v2-lead-a-song", "edit-or-delete-a-song", "song-live-settings", "song-fields"],
+    body: [
+      {
+        type: "p",
+        text: "Una pista de acompañamiento cuyo tempo cambia necesita un mapa de tempo: la lista de los cambios de tempo del archivo. Con él el resaltado, los acordes, el clic y la cuenta siguen la pista compás a compás en todos los teléfonos.",
+      },
+      {
+        type: "steps",
+        title: "Abrir el mapa de tempo",
+        items: [
+          "En el Repertorio, toca la canción y luego **Opciones** (•••) y **Editar**.",
+          "Ve al paso 2, **Detalles · opcional**, y toca **Mapa de tempo** bajo las herramientas de tempo. La fila muestra lo que hay guardado: **Ninguno**, **Un solo tempo en toda la canción**, el número de cambios de tempo, o **Hecho para otra pista**.",
+        ],
+      },
+      {
+        type: "note",
+        tone: "tip",
+        text: "La fila está en una canción guardada con una grabación subida. Después de elegir una grabación nueva la fila dice “Primero guarda la canción con su nueva pista.”",
+      },
+      {
+        type: "steps",
+        title: "Crearlo desde un archivo",
+        items: [
+          "Toca **Desde una pista de clic** y elige el clic solo, exportado de tu DAW desde el mismo inicio que la pista. La app encuentra los clics.",
+          "O toca **Desde un archivo MIDI** y elige un archivo MIDI estándar con la pista de tempo, exportado desde el mismo inicio.",
+          "Mira la imagen de la pista: las líneas finas son los compases, las líneas marcadas son los cambios de tempo y la línea blanca es el compás 1.",
+          "En **El compás 1 empieza en**, mueve el compás 1 antes o después con − y +: los pequeños 10 ms, los grandes 100 ms.",
+          "Toca **Escuchar con el clic** para oír la pista con un clic en los tiempos del mapa. Toca **Detener** para terminar.",
+          "Toca **Guardar**.",
+        ],
+      },
+      {
+        type: "list",
+        title: "Corregirlo a mano",
+        items: [
+          "En **Cambios de tempo**, cada fila tiene el segundo en que empieza y su BPM. Puedes cambiar los dos.",
+          "**Añadir un cambio de tempo** añade una fila; sin filas el botón es **Añadir el primer tempo**. × quita una fila.",
+          "Cada cambio debe ir después del anterior, entre 20 y 400 BPM.",
+          "**Quitar el mapa de tempo** borra el mapa guardado.",
+        ],
+      },
+      {
+        type: "list",
+        title: "Conviene saber",
+        items: [
+          "El mapa se hace para una sola grabación. Si cambias la grabación de la canción, el mapa no se usa hasta que lo hagas de nuevo.",
+          "La cuenta usa el tempo del compás 1.",
+          "Una canción sin mapa suena a un solo BPM. Una sección con un tempo en el nombre, por ejemplo “Bridge = 92”, suena a 92.",
+          "El mapa no se usa en una canción con su propio orden de secciones (ver [[live-v2-arrangement]]).",
+        ],
+      },
+      {
+        type: "note",
+        tone: "privacy",
+        text: "La pista de clic y el archivo MIDI que eliges se leen en tu dispositivo. No se suben.",
+      },
+    ],
+  },
+];

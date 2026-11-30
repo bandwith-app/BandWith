@@ -49,9 +49,9 @@ export const SHIPPED: Record<WhatsNewFeature, boolean> = {
   // Part L + D: one Play with count-in, Follow that holds, chord in time,
   // full screen with the setlist. Only L1 (follow with peek, #336) is in.
   'live-v2': false,
-  'your-turn': false, // Part U · U2.1
+  'your-turn': true, // #346
   practice: false, // Part P
-  'song-page': false, // Part U · U2.4
+  'song-page': true, // #376
   undo: true, // #359
   'to-practise-page': true, // #341
   'song-suggestions': true, // #340
@@ -59,7 +59,7 @@ export const SHIPPED: Record<WhatsNewFeature, boolean> = {
   'answer-in-reach': true, // #337
   'event-button-by-day': true, // #358
   'answer-from-push': false, // Part U · U2.6
-  'wide-list-detail': false, // Part U (iPad / Duo list + detail)
+  'wide-list-detail': true, // #354 #362 #369 #373
   'tempo-map-tracks': false, // Part T
   'chordpro-import': false, // Part S
   'guided-tour': true, // this PR
@@ -138,6 +138,7 @@ export const RELEASES: WhatsNewRelease[] = [
         title: 'Your turn, at the top of Home',
         body: 'Home opens with one list of what needs you: gigs to confirm, payouts, polls, songs to practise, invites. Each line has its own button. When it’s empty, you’re all caught up.',
         feature: 'your-turn',
+        article: 'home-screen',
         bandOnly: true,
       },
       {
@@ -151,6 +152,7 @@ export const RELEASES: WhatsNewRelease[] = [
         title: 'Every song has its page',
         body: 'Tap a song to open it: lyrics and chords, chart, audio, band notes, your notes and Practise. Edit and Delete are under Options.',
         feature: 'song-page',
+        article: 'song-menu-actions',
       },
       {
         id: 'undo',
