@@ -275,6 +275,7 @@ const basics: AreaText = {
           type: "list",
           title: "In dieser Version",
           items: [
+            "**Das neue Live**: ein **Play** startet den Song für die ganze Band, mit Einzählen. Leader folgen bleibt auch ohne Netz dran (über Bluetooth), Akkorde wechseln genau auf dem Schlag, und auf iPad und Duo zeigt der Vollbildmodus die Setlist neben dem Song (siehe [[stage-mode]]).",
             "**Du bist dran, oben auf Start**: Start öffnet mit einer Liste von allem, was auf dich wartet: Gigs zum Bestätigen, Auszahlungen, Umfragen, Songs zum Üben, Einladungen. Jede Zeile hat ihren eigenen Button; ist sie leer, bist du auf dem neuesten Stand (siehe [[home-screen]]).",
             "**Jeder Song hat seine Seite**: Tippe im Repertoire auf einen Song, um ihn zu öffnen: Text und Akkorde, Noten, Audio, Band-Notizen, deine Notizen und Üben. Ändern und Löschen findest du unter Optionen (siehe [[song-menu-actions]]).",
             "**Rückgängig statt „Bist du sicher?“**: Lösch einen Song, eine Setlist oder ein Equipment, und **Rückgängig** bleibt 10 Sekunden unten. Was ein kommender Gig braucht, fragt weiterhin vorher und nennt die Gigs (siehe [[edit-or-delete-a-song]], [[delete-a-setlist]], [[add-gear]]).",

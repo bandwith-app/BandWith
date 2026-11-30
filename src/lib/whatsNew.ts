@@ -48,7 +48,7 @@ export type WhatsNewFeature =
 export const SHIPPED: Record<WhatsNewFeature, boolean> = {
   // Part L + D: one Play with count-in, Follow that holds, chord in time,
   // full screen with the setlist. Only L1 (follow with peek, #336) is in.
-  'live-v2': false,
+  'live-v2': true,
   'your-turn': true, // #346
   practice: false, // Part P
   'song-page': true, // #376

@@ -275,6 +275,7 @@ const basics: AreaText = {
           type: "list",
           title: "Nesta versão",
           items: [
+            "**O novo Live**: um só **Play** começa a música para a banda toda, com contagem. Seguir o líder acompanha mesmo sem sinal (por Bluetooth), os acordes mudam bem no tempo e no iPad e no Duo a tela cheia mantém o setlist ao lado da música (veja [[stage-mode]]).",
             "**Sua vez, no topo do Início**: o Início abre com uma lista só do que precisa de você: shows para confirmar, pagamentos, enquetes, músicas para praticar, convites. Cada linha tem seu botão; quando está vazia, está tudo em dia (veja [[home-screen]]).",
             "**Cada música tem sua página**: toque numa música no Repertório para abri-la: letra e acordes, partitura, áudio, notas da banda, suas notas e Praticar. Editar e Excluir ficam em Opções (veja [[song-menu-actions]]).",
             "**Desfazer em vez de “Tem certeza?”**: exclua uma música, um setlist ou um equipamento e **Desfazer** fica embaixo por 10 segundos. O que um show próximo usa ainda pergunta antes, com o nome dos shows (veja [[edit-or-delete-a-song]], [[delete-a-setlist]], [[add-gear]]).",

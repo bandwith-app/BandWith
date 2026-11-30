@@ -275,6 +275,7 @@ const basics: AreaText = {
           type: "list",
           title: "Dans cette version",
           items: [
+            "**Le nouveau Live**: un seul **Play** lance le morceau pour tout le groupe, avec un décompte. Suivre le leader suit même sans réseau (en Bluetooth), les accords changent pile sur le temps, et sur iPad et Duo le plein écran garde la setlist à côté du morceau (voir [[stage-mode]]).",
             "**À toi, en haut de l’accueil**: l’accueil s’ouvre sur une seule liste de ce qui t’attend : concerts à confirmer, paiements, sondages, morceaux à travailler, invitations. Chaque ligne a son bouton ; quand elle est vide, tu es à jour (voir [[home-screen]]).",
             "**Chaque morceau a sa page**: touche un morceau dans le Répertoire pour l’ouvrir : paroles et accords, partition, audio, notes du groupe, tes notes et Travailler. Modifier et Supprimer sont dans Options (voir [[song-menu-actions]]).",
             "**Annuler au lieu de « Tu es sûr ? »** : supprime un morceau, une setlist ou du matériel et **Annuler** reste en bas 10 secondes. Ce qu’utilise un concert à venir demande toujours d’abord, en nommant les concerts (voir [[edit-or-delete-a-song]], [[delete-a-setlist]], [[add-gear]]).",
