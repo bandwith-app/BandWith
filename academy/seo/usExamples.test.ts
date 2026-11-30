@@ -19,7 +19,8 @@ const ENGLISH = [
 ];
 const PLACEHOLDER = /\bClient [A-Z]\b|\bCliente [A-Z]\b|client\.[a-z]@/;
 /** A 24-hour time of day ("19:00", "21:00–02:00"); the demo clock 9:41 is written 9:41. */
-const CLOCK_24 = /(?<![\d:.])(?:[01]\d|2[0-3]):[0-5]\d(?!\s*(?:AM|PM))(?![\d:])/;
+// No lookbehind (old Safari, see noRegexLookbehind.test.ts): the character before the hour is matched instead.
+const CLOCK_24 = /(?:^|[^\d:.])(?:[01]\d|2[0-3]):[0-5]\d(?!\s*(?:AM|PM))(?![\d:])/;
 
 describe('Academy examples: US demo world', () => {
   it('no placeholder client in any language, the handbook or the capture recipes', () => {
