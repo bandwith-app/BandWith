@@ -14,10 +14,12 @@ tags: [ios, android, keyboard]
     file: ../subflows/open-event.yaml
     env:
       TITLE: rooftop session
+# Since #363 the edit sits in the event's Options sheet.
 - runFlow:
     file: ../subflows/tap-label.yaml
     env:
-      LABEL: "Edit title, date & times"
+      LABEL: "Options"
+- tapOn: "(?i)edit title, date (&|&amp;) times"
 - runFlow:
     file: ../subflows/type-and-check.yaml
     env:

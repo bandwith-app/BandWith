@@ -2277,6 +2277,11 @@ export default function AuthenticatedApp() {
     setShowEditProfile(false);
     setSelectedEvent(null);
     setSelectedEventMembership(null);
+    // A chat thread too. The Settings tab is not a tab change (it opens the
+    // account hub over the tab), so a thread left open on a landscape iPad
+    // was still there under it: the hub page (z-70) then showed the thread
+    // (z-80) in its detail column, over the song or list it opened there.
+    setSelectedChat(null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [twoPane, hubOpen]);
   // Switching band closes a gig of the band left behind: on the Duo and the

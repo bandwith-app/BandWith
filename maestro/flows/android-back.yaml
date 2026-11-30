@@ -28,10 +28,12 @@ tags: [android]
     file: ../subflows/open-event.yaml
     env:
       TITLE: rooftop session
+# Since #363 the edit sits in the event's Options sheet.
 - runFlow:
     file: ../subflows/tap-label.yaml
     env:
-      LABEL: "Edit title, date & times"
+      LABEL: "Options"
+- tapOn: "(?i)edit title, date (&|&amp;) times"
 - tapOn: "(?i)today .*2026"
 - takeScreenshot: back-datepicker-open
 - pressKey: back
