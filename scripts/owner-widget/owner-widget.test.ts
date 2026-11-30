@@ -661,6 +661,59 @@ describe('phones that still run the script before v4.2 (#393) and get the new an
 });
 
 describe("the owner's Mac helper (owner-stats.sh)", () => {
+  // pbcopy reads its input in the caller's locale; without one (an agent's
+  // shell has no LANG) it takes UTF-8 bytes as Mac Roman, and the widget
+  // showed "BandWith ¬∑ oggi" for "BandWith · oggi" (11-30).
+  it('every pbcopy / pbpaste in the repo scripts runs with a UTF-8 locale', async () => {
+    const { readdirSync, readFileSync } = await import('node:fs');
+    const { join } = await import('node:path');
+    const shells: string[] = [];
+    const walk = (dir: string) => {
+      for (const e of readdirSync(dir, { withFileTypes: true })) {
+        if (e.name === 'node_modules' || e.name.startsWith('.')) continue;
+        const p = join(dir, e.name);
+        if (e.isDirectory()) walk(p);
+        else if (/\.(sh|bash|zsh|command)$/.test(e.name)) shells.push(p);
+      }
+    };
+    walk(join(process.cwd(), 'scripts'));
+    let seen = 0;
+    for (const file of shells) {
+      readFileSync(file, 'utf8').split('\n').forEach((line, i) => {
+        if (/^\s*#/.test(line)) return;
+        for (const m of line.matchAll(/\bpb(copy|paste)\b/g)) {
+          seen++;
+          expect(line.slice(0, m.index), `${file}:${i + 1}`).toMatch(/LC_ALL=en_US\.UTF-8 $/);
+        }
+      });
+    }
+    expect(seen).toBeGreaterThanOrEqual(5); // owner-stats.sh: token ×2, url, iOS, Android
+  });
+
+  it('copy-ios and copy-android hand the clipboard UTF-8, "·" as C2 B7', async () => {
+    const { execFileSync } = await import('node:child_process');
+    const { mkdtempSync, readFileSync, writeFileSync, chmodSync, rmSync } = await import('node:fs');
+    const { join } = await import('node:path');
+    const { tmpdir } = await import('node:os');
+    const dir = mkdtempSync(join(tmpdir(), 'bw-pbcopy-'));
+    try {
+      // A stand-in pbcopy that records its locale and the bytes it got.
+      const fake = join(dir, 'pbcopy');
+      writeFileSync(fake, `#!/bin/sh\nprintf '%s' "$LC_ALL" > "${dir}/locale"\ncat > "${dir}/clip"\n`);
+      chmodSync(fake, 0o755);
+      const script = `${process.cwd()}/scripts/owner-widget/owner-stats.sh`;
+      for (const [cmd, source] of [['copy-ios', 'bandwith-stats-ios.js'], ['copy-android', 'bandwith-stats-android.js']]) {
+        execFileSync('bash', [script, cmd], { env: { PATH: `${dir}:/usr/bin:/bin`, HOME: dir }, stdio: 'pipe' });
+        expect(readFileSync(join(dir, 'locale'), 'utf8')).toBe('en_US.UTF-8');
+        const clip = readFileSync(join(dir, 'clip'));
+        expect(clip.equals(readFileSync(`${process.cwd()}/scripts/owner-widget/${source}`))).toBe(true);
+        expect(clip.includes(Buffer.from([0xc2, 0xb7]))).toBe(true);
+      }
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
   it('is valid bash and never prints the token', async () => {
     const { execFileSync } = await import('node:child_process');
     const { readFileSync } = await import('node:fs');

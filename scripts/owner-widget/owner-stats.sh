@@ -13,6 +13,8 @@
 #   bash scripts/owner-widget/owner-stats.sh check        is it live? (404 without token, 200 with)
 #
 # The project comes from the app's local .env.production (never committed).
+# Every pbcopy runs with LC_ALL=en_US.UTF-8: without a locale (an agent's
+# shell has no LANG) pbcopy reads UTF-8 as Mac Roman and "·" becomes "¬∑".
 set -euo pipefail
 
 SERVICE="bandwith-owner-stats"
@@ -44,15 +46,15 @@ case "${1:-}" in
     printf 'OWNER_STATS_TOKEN=%s\n' "$t" > "$tmp"
     npx -y supabase@latest secrets set --env-file "$tmp" --project-ref "$(project_ref)"
     unset t
-    token | tr -d '\n' | pbcopy
+    token | tr -d '\n' | LC_ALL=en_US.UTF-8 pbcopy
     echo "Done: OWNER_STATS_TOKEN set, the token is in your Mac's Keychain ($SERVICE) and on the clipboard."
     ;;
-  copy-token) token | tr -d '\n' | pbcopy; echo "Token copied." ;;
+  copy-token) token | tr -d '\n' | LC_ALL=en_US.UTF-8 pbcopy; echo "Token copied." ;;
   qr-token) npx -y qrcode@1.5.4 --small "$(token)" ;;
-  copy-url) function_url | pbcopy; echo "Address copied." ;;
+  copy-url) function_url | LC_ALL=en_US.UTF-8 pbcopy; echo "Address copied." ;;
   qr-url) npx -y qrcode@1.5.4 --small "$(function_url)" ;;
-  copy-ios) pbcopy < "$HERE/bandwith-stats-ios.js"; echo "iPhone script copied." ;;
-  copy-android) pbcopy < "$HERE/bandwith-stats-android.js"; echo "Android script copied." ;;
+  copy-ios) LC_ALL=en_US.UTF-8 pbcopy < "$HERE/bandwith-stats-ios.js"; echo "iPhone script copied." ;;
+  copy-android) LC_ALL=en_US.UTF-8 pbcopy < "$HERE/bandwith-stats-android.js"; echo "Android script copied." ;;
   check)
     url="$(function_url)"
     echo "without token: $(curl -s -o /dev/null -w '%{http_code}' "$url") (expected 404)"
