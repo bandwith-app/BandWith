@@ -11,6 +11,7 @@ import { parseLocalDate } from '@/lib/dates';
 import { getActiveSymbol as sym, useCurrency } from '@/lib/currency';
 import { useT, dateName, intlLocale, localDecimal } from '@/lib/i18n';
 import { clockLabel } from '@/lib/clock';
+import { timeTileParts } from '@/app/components/event/format';
 
 interface ConfirmedExpandedProps {
   bandId: string;
@@ -25,12 +26,19 @@ const hhmm = (t?: string | null) => clockLabel(t) || (t ? String(t).slice(0, 5) 
 const shortEuro = (v: number) => (v >= 1000 ? `${sym()}${localDecimal((v / 1000).toFixed(1).replace('.0', ''))}k` : `${sym()}${v}`);
 
 /** Event-detail "Time Tile" (Figma 22:674): label XS + numeric value on a 16-radius tile. */
-const TimeTile: React.FC<{ label: string; value: string; className?: string }> = ({ label, value, className }) => (
-  <div className={cn('rounded-[16px] p-4 flex flex-col gap-1 min-w-0', className)}>
-    <span className="bw-label-xs opacity-85 truncate">{label}</span>
-    <span className="bw-num truncate">{value}</span>
-  </div>
-);
+const TimeTile: React.FC<{ label: string; value: string; className?: string }> = ({ label, value, className }) => {
+  // As the gig's own tiles: AM/PM small beside the digits, under them when the tile is too narrow (U1.8).
+  const [main, suffix] = timeTileParts(value);
+  return (
+    <div className={cn('@container rounded-[16px] p-4 flex flex-col gap-1 min-w-0', className)}>
+      <span className="bw-label-xs opacity-85 truncate">{label}</span>
+      <span className="flex flex-wrap items-baseline gap-x-1 gap-y-0.5 min-w-0 whitespace-nowrap overflow-hidden">
+        <span className="bw-num @max-[100px]:text-[20px]">{main}</span>
+        {suffix && <span className="bw-label-xs">{suffix}</span>}
+      </span>
+    </div>
+  );
+};
 
 export const ConfirmedExpanded: React.FC<ConfirmedExpandedProps> = ({
   onClose,

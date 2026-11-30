@@ -52,7 +52,7 @@ import { sessionAudience } from '@/lib/sessionRoster';
 import { memberInstrument } from '@/lib/bandMembership';
 import { useFocusSuggestions } from './useFocusSuggestions';
 import { newUuid } from '@/lib/uuid';
-import { clockRange } from '@/lib/clock';
+import { clockLabel, clockRange } from '@/lib/clock';
 
 interface TaskTemplateDB {
   id: string;
@@ -2102,12 +2102,12 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onCreate, ed
                   <div key={r.slotStart} role="listitem" className="flex-1 min-w-0 flex flex-col items-center gap-1">
                     <span
                       role="img"
-                      aria-label={`${r.slotStart}: ${t('{free} of {total} free', { free: r.free, total: r.total })}`}
+                      aria-label={`${clockLabel(r.slotStart)}: ${t('{free} of {total} free', { free: r.free, total: r.total })}`}
                       className={cn('w-full h-7 rounded-lg', heatLevel(r) === 0 && 'bg-foreground/[0.08]', !inside && 'opacity-45')}
                       style={heatStyle(r)}
                     />
                     <span className={cn('bw-label-xs text-[10px] tabular-nums', inside ? 'text-foreground' : 'text-muted-foreground')}>
-                      {r.slotStart}
+                      {clockLabel(r.slotStart)}
                     </span>
                   </div>
                 );
@@ -2268,8 +2268,8 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onCreate, ed
           </span>
         </div>
         <div className="flex gap-2">
-          {tile(t('Start'), data.time || '—')}
-          {tile(t('End'), endTime || '—')}
+          {tile(t('Start'), clockLabel(data.time) || '—')}
+          {tile(t('End'), clockLabel(endTime) || '—')}
           {isPaid && tile(t('Each'), perPersonLabel)}
         </div>
       </div>
