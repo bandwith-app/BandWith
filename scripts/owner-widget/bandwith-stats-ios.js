@@ -9,6 +9,8 @@
 // v4.1 (30 novembre): disegno per la misura extra large.
 // v4.2 (30 novembre): email del mese (Resend Pro, 50.000 al mese) al posto
 // delle email delle 24 ore.
+// v4.3 (30 novembre): utenti 30 giorni contro Supabase Pro (10.000, non più
+// 85). Il limite arriva dalla funzione: incollare di nuovo non è necessario.
 //
 // Font Geist se installato sul telefono (altrimenti il font di sistema).
 const USE_GEIST = false;
@@ -47,6 +49,9 @@ function num(n) {
 
 /** Resend's plan (Pro): 50.000 emails a month, renewing on the 27th. Used only if the answer has no limit. */
 const EMAIL_MONTH_LIMIT = 50000;
+
+/** Supabase Pro: about 10.000 monthly users fit in its 250 GB of egress. Used only if the answer has no limit. */
+const MAU_LIMIT = 10000;
 
 /** "412 su 50.000"; "almeno 2.000 su 50.000" when the server could not count them all. */
 function emailMonthWords(em) {
@@ -95,7 +100,7 @@ function sparkBars(series, w, h) {
 
 function ratio(x, limit) {
   x = x || {};
-  return fmt(x.used) + ' su ' + fmt(typeof x.limit === 'number' ? x.limit : limit);
+  return num(x.used) + ' su ' + num(typeof x.limit === 'number' ? x.limit : limit);
 }
 
 function levelNote(level) {
@@ -172,7 +177,7 @@ function detailLines(s) {
     'Email del mese: ' + emailMonthWords(em) + ', ' + levelNote(em.level) +
       (shortDay(em.since) ? ' (dal ' + shortDay(em.since) + (shortDay(em.renews) ? ', rinnovo ' + shortDay(em.renews) : '') + ')' : ''),
     'Email ultime 24 ore: ' + fmt(s.emails_24h) + ' (nessun limite giornaliero)',
-    'Utenti 30 giorni (MAU): ' + ratio(mau, 85) + ', ' + levelNote(mau.level),
+    'Utenti 30 giorni (MAU): ' + ratio(mau, MAU_LIMIT) + ', ' + levelNote(mau.level),
   );
   if (s.excluded) lines.push('Esclusi (test): ' + fmt(s.excluded.bands) + ' band, ' + fmt(s.excluded.accounts) + ' account');
   if (s.errors && s.errors.length) lines.push('Fonti non lette: ' + s.errors.join(', '));
@@ -503,14 +508,14 @@ function cards(s, tall) {
   const back = s.returning || {};
   const err = s.app_errors_24h || {};
   const mau = (s.limits || {}).mau_30d || {};
-  const mauLimit = typeof mau.limit === 'number' ? mau.limit : 85;
+  const mauLimit = typeof mau.limit === 'number' ? mau.limit : MAU_LIMIT;
   return [
     [
       ['In una band', fmt(tot.accounts_in_band), ' su ' + fmt(tot.accounts)],
       ['Attivi 7 g', fmt(users.d7), ''],
       tall
         ? ['Inviti in attesa', fmt(s.invites_pending), '']
-        : ['Utenti 30 g', fmt(mau.used), ' /' + fmt(mauLimit), warnHex(mau.level)],
+        : ['Utenti 30 g', fmt(mau.used), ' /' + num(mauLimit), warnHex(mau.level)],
     ],
     [
       ['Attivati 48 h', fmt(act.activated), ' su ' + fmt(act.signups)],
@@ -589,7 +594,7 @@ function tall(s, stale) {
   w.addSpacer(6);
   meter(w, 'Posti beta', beta.taken, beta.cap, 'ok');
   w.addSpacer(7);
-  meter(w, 'Utenti 30 giorni', mau.used, typeof mau.limit === 'number' ? mau.limit : 85, mau.level);
+  meter(w, 'Utenti 30 giorni', mau.used, typeof mau.limit === 'number' ? mau.limit : MAU_LIMIT, mau.level);
   w.addSpacer(7);
   meter(w, 'Email del mese', em.used, typeof em.limit === 'number' ? em.limit : EMAIL_MONTH_LIMIT, em.level, emailMonthWords(em));
   w.addSpacer();

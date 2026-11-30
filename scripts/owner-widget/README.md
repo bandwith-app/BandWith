@@ -91,7 +91,7 @@ names only, never people, emails or ids.
   "limits": { "level": "warn",
     "email_24h":   { "used": null, "limit": null, "level": "unknown" },
     "email_month": { "used": 412, "limit": 50000, "level": "ok", "since": "2026-11-27", "renews": "2026-12-27", "source": "header" },
-    "mau_30d":     { "used": 64, "limit": 85, "level": "warn" } },
+    "mau_30d":     { "used": 64, "limit": 10000, "level": "ok" } },
   "emails_24h": 37,
   "excluded": { "bands": 3, "accounts": 7 },
   "errors": [],
@@ -144,7 +144,9 @@ whole load answers `503` and is not cached.
   can't list → `null`, level `unknown`.
 - **MAU proxy (30 d)**: distinct real accounts with a sign-in, a push-token
   refresh (each app launch), a chat message, an event they created or a
-  Live rehearsal they started, against ~85 (free-plan egress).
+  Live rehearsal they started, against 10,000 (Supabase Pro since 11-30: 250 GB egress ÷ ~23 MB
+  per monthly user, rounded down; `SUPABASE_PLAN` in the shared module).
+  The function sends the limit, so phone scripts need no new paste.
 - **Activation 48 h**: of the last 7 days' sign-ups (`signups`), those who,
   within 48 h of signing up, were in a real band (`band_members.joined_at`)
   that had at least one event created by then (gig or rehearsal, any
