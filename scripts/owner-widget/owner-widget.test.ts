@@ -342,7 +342,7 @@ const live = (): Stats => {
 };
 
 describe('iPhone widget drawing v4 (a stand-in for Scriptable)', () => {
-  for (const family of ['small', 'medium', 'large']) {
+  for (const family of ['small', 'medium', 'large', 'tall']) {
     it(`${family}: draws, no "null", no "=", no fixed widths, even padding`, async () => {
       const fake = fakes();
       try {
@@ -426,7 +426,7 @@ describe('iPhone widget drawing v4 (a stand-in for Scriptable)', () => {
       const w = await drawn(fakes());
       const old = live();
       for (const k of ['totals', 'active_users', 'returning', 'app_errors_24h']) delete old[k];
-      for (const family of ['small', 'medium', 'large']) {
+      for (const family of ['small', 'medium', 'large', 'tall']) {
         const t = texts(w.buildWidget(old, family, false)).join(' | ');
         expect(t).not.toMatch(/null|undefined|NaN/);
         if (family !== 'small') expect(t).toContain('– iscritti · – band');
@@ -443,10 +443,140 @@ describe('iPhone widget drawing v4 (a stand-in for Scriptable)', () => {
       expect(texts(w.buildWidget(live(), 'medium', false))).not.toContain('★');
       const rec = live();
       (rec.signups as Record<string, unknown>).record_today = true;
-      for (const f of ['small', 'medium', 'large']) expect(texts(w.buildWidget(rec, f, false))).toContain('★');
+      for (const f of ['small', 'medium', 'large', 'tall']) expect(texts(w.buildWidget(rec, f, false))).toContain('★');
     } finally {
       cleanup();
     }
+  });
+});
+
+// iOS 27 added an extra-large size (4 × 6, portrait). The script only knew
+// small and large, so the owner's biggest widget drew the medium layout in a
+// tall box, mostly empty (11-30).
+describe('iPhone widget, extra-large size of iOS 27 (11-30)', () => {
+  type Layout = { layoutFor(family: unknown, isPad: boolean, parameter?: unknown): string; share(used: unknown, limit: unknown): number; shortDay(day: unknown): string };
+  const helpers = () => load<IosHelpers & Layout>(iosSource, '__bwOwnerWidget');
+
+  it('each size gets its own drawing; the extra-large one of the iPhone is the tall one', async () => {
+    const w = await helpers();
+    expect(w.layoutFor('small', false)).toBe('small');
+    expect(w.layoutFor('medium', false)).toBe('medium');
+    expect(w.layoutFor('large', false)).toBe('large');
+    expect(w.layoutFor('extraLarge', false)).toBe('tall');
+    expect(w.layoutFor('extraLargePortrait', false)).toBe('tall');
+    expect(w.layoutFor('extraLargePortrait', true)).toBe('tall');
+    // The iPad's extra large is wide and as high as the large one.
+    expect(w.layoutFor('extraLarge', true)).toBe('large');
+    // In the app (no size) and on the lock screen: as before.
+    expect(w.layoutFor(null, false)).toBe('medium');
+    expect(w.layoutFor(undefined, true)).toBe('medium');
+    expect(w.layoutFor('accessoryRectangular', false)).toBe('medium');
+  });
+
+  it("the widget's Parameter field can ask for a drawing by name, whatever iOS says", async () => {
+    const w = await helpers();
+    expect(w.layoutFor('medium', false, 'alto')).toBe('tall');
+    expect(w.layoutFor(null, false, ' Alto ')).toBe('tall');
+    expect(w.layoutFor('extraLarge', false, 'grande')).toBe('large');
+    expect(w.layoutFor('large', false, 'medio')).toBe('medium');
+    expect(w.layoutFor('large', false, 'piccolo')).toBe('small');
+    expect(w.layoutFor('large', false, 'boh')).toBe('large');
+    expect(w.layoutFor('large', false, '')).toBe('large');
+  });
+
+  it('on the home screen an extra-large widget draws the tall layout, not the medium one', async () => {
+    const fake = fakes();
+    const set: Node[] = [];
+    const phone = {
+      Script: { setWidget: (x: Node) => set.push(x), complete() {} },
+      config: { runsInWidget: true, widgetFamily: 'extraLarge' },
+      args: { widgetParameter: null },
+      Device: { isPad: () => false },
+      Keychain: { contains: () => true, get: () => 'https://example.test/functions/v1/owner-stats' },
+      FileManager: { local: () => ({ documentsDirectory: () => '/d', joinPath: (a: string, b: string) => a + '/' + b, writeString() {}, fileExists: () => false, readString: () => '' }) },
+      Request: class {
+        headers = {};
+        timeoutInterval = 0;
+        response = { statusCode: 200 };
+        async loadString() {
+          return JSON.stringify(live());
+        }
+      },
+    };
+    try {
+      Object.assign(globalThis, fake, phone);
+      await new AsyncFunction(iosSource)();
+      expect(set).toHaveLength(1);
+      const t = texts(set[0]);
+      // Only the tall drawing has the limits as bars and the best day.
+      expect(t).toContain('Posti beta');
+      expect(t).toContain('Giorno migliore: ');
+      expect(t).not.toContain('Attivati in 48 h: '); // the medium size's foot line
+    } finally {
+      cleanup();
+      for (const k of Object.keys(phone)) delete (globalThis as Record<string, unknown>)[k];
+    }
+  });
+
+  it('tall: everything of the large size, then beta seats and the two limits as bars, then the best day', async () => {
+    try {
+      const w = await drawn(fakes());
+      const built = w.buildWidget(live(), 'tall', false);
+      const t = texts(built);
+      for (const bit of [
+        'BandWith · oggi', 'limiti ok', 'Ultimi 7 giorni', '4 iscritti · 1 band', 'Totale', '31 iscritti · 12 band',
+        'Iscritti al giorno · 14 giorni', '17 in 30 giorni',
+        'In una band', '24', ' su 31', 'Attivi 7 g', '12', 'Inviti in attesa', '6',
+        'Attivati 48 h', ' su 4', 'Tornati', ' su 5', 'Errori 24 h',
+        'Band attive', '9', ' su 12', 'A rischio', 'Live sett.', '3',
+        'Posti beta e limiti gratuiti', 'Posti beta', '138 su 300', 'Utenti 30 giorni', '18 su 85', 'Email 24 ore', '3 su 100',
+        'Giorno migliore: ', '7 iscritti', ' · 27 nov',
+      ]) {
+        expect(t).toContain(bit);
+      }
+      // The 30-day users are in the bars: not a second time among the cards.
+      expect(t).not.toContain('Utenti 30 g');
+      // One bar per limit, plus the mark, the dot and the 14 days.
+      const images = (n: Node): number => (n.kind === 'image' ? 1 : 0) + n.children.reduce((a, c) => a + images(c), 0);
+      expect(images(built)).toBe(6);
+    } finally {
+      cleanup();
+    }
+  });
+
+  it('tall: a limit over 70% or 90% takes its colour, in the number too', async () => {
+    try {
+      const w = await drawn(fakes());
+      const quiet = w.buildWidget(live(), 'tall', false);
+      expect(colourAfter(quiet, 'Utenti 30 giorni')).toBe(w.INK.text);
+      expect(colourAfter(quiet, 'Email 24 ore')).toBe(w.INK.text);
+      const busy = stats(); // MAU 64 of 85: over 70%
+      (busy.limits as Record<string, unknown>).email_24h = { used: 95, limit: 100, level: 'alert' };
+      const b = w.buildWidget(busy, 'tall', false);
+      expect(colourAfter(b, 'Utenti 30 giorni')).toBe(w.levelHex('warn'));
+      expect(colourAfter(b, 'Email 24 ore')).toBe(w.levelHex('alert'));
+      expect(colourAfter(b, 'Posti beta')).toBe(w.INK.text);
+    } finally {
+      cleanup();
+    }
+  });
+
+  it('the share of a bar stays between nothing and full; an unknown number is an empty bar', async () => {
+    const w = await helpers();
+    expect(w.share(0, 100)).toBe(0);
+    expect(w.share(41, 100)).toBe(0.41);
+    expect(w.share(120, 100)).toBe(1);
+    expect(w.share(null, 100)).toBe(0);
+    expect(w.share(5, 0)).toBe(0);
+    expect(w.share(5, null)).toBe(0);
+  });
+
+  it('a day is written short, in Italian', async () => {
+    const w = await helpers();
+    expect(w.shortDay('2026-11-27')).toBe('27 nov');
+    expect(w.shortDay('2026-01-05')).toBe('5 gen');
+    expect(w.shortDay(null)).toBe('');
+    expect(w.shortDay('boh')).toBe('');
   });
 });
 

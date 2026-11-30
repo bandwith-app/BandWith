@@ -9,7 +9,7 @@ errors, beta seats and waitlist, Live this week, and free-plan limit warnings.
 | Edge function (read-only, token-gated, 60 s cache) | `supabase/functions/owner-stats/index.ts` |
 | Its rules (NY days, test exclusion, limit levels, token) | `supabase/functions/_shared/owner-stats.ts` |
 | Tests | `src/lib/__tests__/ownerStats.test.ts`, `scripts/owner-widget/owner-widget.test.ts` |
-| iPhone widget (Scriptable; small, medium, large) | `scripts/owner-widget/bandwith-stats-ios.js` |
+| iPhone widget (Scriptable; small, medium, large, extra large) | `scripts/owner-widget/bandwith-stats-ios.js` |
 | Android widget (HTTP Shortcuts) | `scripts/owner-widget/bandwith-stats-android.js` |
 | Owner's Mac helper (token, URL, QR, check) | `scripts/owner-widget/owner-stats.sh` |
 | Install guide (Italian, for the owner) | `scripts/owner-widget/GUIDA.md` |
@@ -34,6 +34,18 @@ words ("+1 vs ieri", "come ieri"), never "=".
   active 7 d, users 30 d against the limit), new people (activated, came
   back, app errors: red when there are some), bands (active of the total, at
   risk, Live this week). Beta seats and emails moved to the detail.
+- **Extra large (v4.1, iOS 27's 4 × 6 size):** the large one with a spacer
+  between every block, then beta seats, 30-day users and 24 h emails as bars
+  (lime, their limit colour from 70%), then the best day. The 30-day users
+  are a bar here, so their card is the open invitations instead. `layoutFor`
+  picks the drawing: `small`, `medium` and `large` as iOS says; any other
+  home-screen size is the tall one, except `extraLarge` on an iPad (wide, as
+  high as the large one), which gets the large drawing. Until v4.1 an unknown
+  size fell back to the medium drawing, half empty in a tall box. Scriptable's
+  name for the new size was not checked on a device: a word in the widget's
+  Parameter field (`alto`, `grande`, `medio`, `piccolo`) wins over iOS. The
+  layout was checked in an HTML mock at 328 × 540 pt (the open Duo, measured
+  from the owner's screenshot) and 321 × 500 pt, not in Scriptable.
 - **Android:** HTTP Shortcuts' variable widget has a fixed text size (only
   background colour and a static title can be set), so 5 short labelled
   lines, the totals among them. Not seen on a device: if the fifth line is
