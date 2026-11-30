@@ -137,7 +137,7 @@ describe('built pages in Italian and Spanish', () => {
 
 describe('dictionaries', () => {
   const tags = (s: string) => (s.match(/<\/?[a-z][a-z0-9]*/gi) ?? []).map((t) => t.toLowerCase()).sort();
-  const holes = (s: string) => (s.match(/\{(n|num|usd|x|t)\}/g) ?? []).sort();
+  const holes = (s: string) => (s.match(/\{(n|num|usd|x|t|d)\}/g) ?? []).sort();
   for (const [name, dict] of [['it', IT], ['es', ES]] as const) {
     test(`${name}: markup and placeholders survive, nothing empty`, () => {
       const bad: string[] = [];

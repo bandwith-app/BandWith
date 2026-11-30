@@ -15,10 +15,13 @@
  *   {usd} an amount in dollars, re-formatted for the language ("$1,900" → "1.900 $")
  *   {x}   any text, translated on its own if it is a key ("Ask {x}")
  *   {t}   a clock time, written the US way in English and on the 24-hour clock here ("6:42 PM" → "18:42")
- * A bare amount ("$2,400", "$2,400.00") needs no key, nor does a bare time or time range ("3:00 PM", "7:00–10:00 PM").
+ *   {d}   a day as the app writes it, formatted for the language ("Tue, Dec 8" → "mar 8 dic", i18n/dates.ts)
+ * A bare amount ("$2,400", "$2,400.00") needs no key, nor does a bare time or time range ("3:00 PM", "7:00–10:00 PM")
+ * or a bare day ("Tue, Dec 8").
  */
 import type { Lang } from './langs';
 import { INTL_LOCALE } from './langs';
+import { EN_DAY_SRC, localDay } from './dates';
 
 export type Dict = Record<string, string>;
 
@@ -53,7 +56,7 @@ const plainOf = (h: string) =>
 const HAS_LETTER = /\p{L}/u;
 
 const ESC_RE = /[.*+?^${}()|[\]\\]/g;
-const SLOT_RE = /\{(n|num|usd|x|t)\}/;
+const SLOT_RE = /\{(n|num|usd|x|t|d)\}/;
 
 /**
  * English copy writes clock times the US way ("3:00 PM", "7:00–10:00 PM", "8:30 PM–12:30 AM"); Italian and
@@ -76,14 +79,15 @@ function compilePatterns(dict: Dict): Pattern[] {
   for (const [k, v] of Object.entries(dict)) {
     if (!SLOT_RE.test(k)) continue;
     const slots: string[] = [];
-    const src = k.split(/(\{(?:n|num|usd|x|t)\})/).map((part) => {
-      const m = /^\{(n|num|usd|x|t)\}$/.exec(part);
+    const src = k.split(/(\{(?:n|num|usd|x|t|d)\})/).map((part) => {
+      const m = /^\{(n|num|usd|x|t|d)\}$/.exec(part);
       if (!m) return part.replace(ESC_RE, '\\$&');
       slots.push(m[1]);
       if (m[1] === 'n') return '(\\d+)';
       if (m[1] === 'num') return '(\\d[\\d,]*(?:\\.\\d+)?)';
       if (m[1] === 'usd') return '\\$(\\d[\\d,]*(?:\\.\\d+)?)';
       if (m[1] === 't') return '(\\d{1,2}:\\d{2} ?[AP]M)';
+      if (m[1] === 'd') return `(${EN_DAY_SRC})`;
       return '(.+?)';
     }).join('');
     out.push({ key: k, re: new RegExp(`^${src}$`, 'u'), slots, out: v });
@@ -127,13 +131,14 @@ export function makeTranslator(lang: Lang, dict: Dict, same: Iterable<string> = 
       if (!m) continue;
       hits.add(p.key);
       let i = 0;
-      return p.out.replace(/\{(n|num|usd|x|t)\}/g, (_, slot: string) => {
+      return p.out.replace(/\{(n|num|usd|x|t|d)\}/g, (_, slot: string) => {
         const val = m[1 + p.slots.indexOf(slot, i)] ?? '';
         i = p.slots.indexOf(slot, i) + 1;
         if (slot === 'usd') return usd(val);
         if (slot === 'num') return numFmt.format(parseNum(val));
         if (slot === 'x') return text(val) ?? val;
         if (slot === 't') return time24(val) ?? val;
+        if (slot === 'd') return localDay(val, lang) ?? val;
         return val;
       });
     }
@@ -147,6 +152,9 @@ export function makeTranslator(lang: Lang, dict: Dict, same: Iterable<string> = 
     if (bare) return known(usd(bare[1]));
     const tm = time24(s);
     if (tm) return known(tm);
+    // A day ("Tue, Dec 8"): formatted, so a day that moves needs no key (i18n/dates.ts).
+    const dy = localDay(s, lang);
+    if (dy) return known(dy);
     const p = viaPattern(s);
     return p == null ? null : known(p);
   }

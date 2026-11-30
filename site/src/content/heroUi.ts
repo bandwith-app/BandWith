@@ -13,11 +13,13 @@
  * the Rooftop Session at Aurora Rooftop, Brooklyn, 12-hour clock, dollars.
  * Each screen follows the Academy capture named in `from` (layout and the
  * app's labels, src/lib/i18n) and the page's own demo where it has one (the
- * rehearsal poll is the demo's poll, the fees are the demo's fees).
+ * rehearsal poll is the demo's poll, on next week's days: content/demoDates.ts;
+ * the fees are the demo's fees).
  *
  * The notes go 1 lime, 2 paper, 3 ink: what the band does, what everyone
  * sees, what stays with an admin (or the server).
  */
+import { dayLabel, dayOfMonth, pollDays, weekdayOf } from './demoDates';
 export type HeroTone = 'lime' | 'paper' | 'ink';
 export type HeroNote = { tone: HeroTone; label: string; line: string };
 export type HeroUi = {
@@ -43,9 +45,26 @@ const head = (kicker: string, title: string, sub = '') =>
 const tick = (on: boolean) => `<i class="hs-tick${on ? ' is-on' : ''}" aria-hidden="true">${on ? ico('check') : ''}</i>`;
 const avatar = (ini: string) => `<i class="hs-av" data-i18n-skip>${ini}</i>`;
 
-const date = (day: string, n: string, time: string, votes: number, on = false) =>
-  `<div class="hs-date${on ? ' is-on' : ''}"><span class="hs-m">${day}</span><b>${n}</b><span class="hs-m hs-date__t">${time}</span>` +
+/** A day of the poll: data-poll-* let the browser move it to the current week (ui/pollDays.ts). */
+const pollDay = (i: number, iso: string, part: 'wd' | 'n' | 'label', text: string | number) =>
+  `data-poll-day="${i}" data-poll-part="${part}" data-poll-iso="${iso}">${text}`;
+const date = (i: number, iso: string, time: string, votes: number, on = false) =>
+  `<div class="hs-date${on ? ' is-on' : ''}"><span class="hs-m" ${pollDay(i, iso, 'wd', weekdayOf(iso))}</span><b ${pollDay(i, iso, 'n', dayOfMonth(iso))}</b><span class="hs-m hs-date__t">${time}</span>` +
   `<span class="hs-dots">${[0, 1, 2, 3, 4].map((i) => `<i${i < votes ? ' class="is-on"' : ''}></i>`).join('')}</span></div>`;
+
+/** The rehearsal poll's screen, on next week's days from `now` (the build; the browser moves them on). */
+export function pollHeroScreen(now: Date = new Date()) {
+  const { days } = pollDays(now);
+  return (
+    head('Rehearsal poll · Active', 'Extra rehearsal next week') +
+    `<p class="hs-row">${mark(2)}<span class="hs-tag">Active</span><span>3 of 5 answered</span></p>` +
+    `<p class="hs-m">Select the dates that work for you</p>` +
+    `<div class="hs-dates">${mark(1)}${days.map((d, i) => date(i, d, '7:00 PM', [3, 1, 2][i], i !== 1)).join('')}</div>` +
+    `<p class="hs-m hs-dim">Responses · Lock in a date</p>` +
+    `<div class="hs-card hs-resp">${mark(3)}<div><p class="hs-resp__d"><b ${pollDay(0, days[0], 'label', dayLabel(days[0]))}</b><span class="hs-tag">Top pick</span></p><p class="hs-sub">7:00–10:00 PM · 3/5 available</p></div><span class="hs-btn hs-btn--lime">Lock in</span></div>` +
+    `<div class="hs-bar"><span class="hs-btn">None work</span><span class="hs-btn hs-btn--lime">${ico('check')}Done</span></div>`
+  );
+}
 
 export const HERO_UI: Record<string, HeroUi> = {
   'calendar-gigs': {
@@ -102,15 +121,8 @@ export const HERO_UI: Record<string, HeroUi> = {
   },
   'rehearsals-polls': {
     from: 'shot-poll-card',
-    alt: 'A rehearsal poll on a phone: Extra rehearsal before the wedding, 3 of 5 answered, three dates to tap, and Tue, Nov 17 as the top pick with Lock in',
-    screen:
-      head('Rehearsal poll · Active', 'Extra rehearsal before the wedding') +
-      `<p class="hs-row">${mark(2)}<span class="hs-tag">Active</span><span>3 of 5 answered</span></p>` +
-      `<p class="hs-m">Select the dates that work for you</p>` +
-      `<div class="hs-dates">${mark(1)}${date('Tue', '17', '7:00 PM', 3, true)}${date('Wed', '18', '7:00 PM', 1)}${date('Thu', '19', '7:00 PM', 2, true)}</div>` +
-      `<p class="hs-m hs-dim">Responses · Lock in a date</p>` +
-      `<div class="hs-card hs-resp">${mark(3)}<div><p class="hs-resp__d"><b>Tue, Nov 17</b><span class="hs-tag">Top pick</span></p><p class="hs-sub">7:00–10:00 PM · 3/5 available</p></div><span class="hs-btn hs-btn--lime">Lock in</span></div>` +
-      `<div class="hs-bar"><span class="hs-btn">None work</span><span class="hs-btn hs-btn--lime">${ico('check')}Done</span></div>`,
+    alt: 'A rehearsal poll on a phone: Extra rehearsal next week, 3 of 5 answered, three dates to tap, and the top pick with Lock in',
+    screen: pollHeroScreen(),
     notes: notes(
       ['Members tap the days', 'Each one taps every date that works, or None work.'],
       ['Answers come in live', 'Until the vote-by time an admin sets.'],

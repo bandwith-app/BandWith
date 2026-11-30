@@ -28,7 +28,7 @@ export const page: ChannelPage = {
   demo: {
     kind: 'rehearsals-polls',
     heading: { lines: ['Three dates.', 'One rehearsal.'], em: 'rehearsal.' },
-    lead: 'Leo wants an extra rehearsal before the wedding. Tap the dates you can make, then take Leo’s phone and lock in the top pick.',
+    lead: 'Leo wants an extra rehearsal next week. Tap the dates you can make, then take Leo’s phone and lock in the top pick.',
   },
   roles: {
     heading: { lines: ['Admins schedule.', 'Members answer.'] },
