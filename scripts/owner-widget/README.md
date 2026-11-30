@@ -2,12 +2,13 @@
 
 A private counter on the owner's home screen: new sign-ups and bands, the
 totals since the start, active users and bands, who comes back, the app's
-errors, beta seats and waitlist, Live this week, and free-plan limit warnings.
+errors, beta seats and waitlist, Live this week, and plan limit warnings
+(Resend emails of the billing month, Supabase egress as 30-day users).
 
 | Piece | Where |
 | --- | --- |
 | Edge function (read-only, token-gated, 60 s cache) | `supabase/functions/owner-stats/index.ts` |
-| Its rules (NY days, test exclusion, limit levels, token) | `supabase/functions/_shared/owner-stats.ts` |
+| Its rules (NY days, test exclusion, limit levels, Resend plan and month, token) | `supabase/functions/_shared/owner-stats.ts` |
 | Tests | `src/lib/__tests__/ownerStats.test.ts`, `scripts/owner-widget/owner-widget.test.ts` |
 | iPhone widget (Scriptable; small, medium, large, extra large) | `scripts/owner-widget/bandwith-stats-ios.js` |
 | Android widget (HTTP Shortcuts) | `scripts/owner-widget/bandwith-stats-android.js` |
@@ -35,7 +36,7 @@ words ("+1 vs ieri", "come ieri"), never "=".
   back, app errors: red when there are some), bands (active of the total, at
   risk, Live this week). Beta seats and emails moved to the detail.
 - **Extra large (v4.1, iOS 27's 4 × 6 size):** the large one with a spacer
-  between every block, then beta seats, 30-day users and 24 h emails as bars
+  between every block, then beta seats, 30-day users and the month's emails as bars
   (lime, their limit colour from 70%), then the best day. The 30-day users
   are a bar here, so their card is the open invitations instead. `layoutFor`
   picks the drawing: `small`, `medium` and `large` as iOS says; any other
@@ -58,6 +59,16 @@ A layout change alone needs no deploy: re-paste the scripts
 answer, so the function is deployed first; a script pasted before that shows
 dashes for the new numbers, and a v3 script keeps working with the new answer.
 
+**v4.2 (11-30), Resend Pro:** the email limit is the Resend billing month
+(50,000, from the 27th, 00:00 UTC) instead of 24 h against 100. The answer
+gains `limits.email_month` and `emails_24h` (information only);
+`limits.email_24h` stays, always `{ used: null, limit: null, level:
+"unknown" }`, so a script before v4.2 shows "Email 24 h: – su 100, n/d" (its
+own fallback for the limit), never a monthly number under a 24 h label. Its
+dot follows `limits.level`, which already counts the month. Re-paste the
+iPhone script to see the month; the Android text only shows the dot and needs
+no re-paste. `scripts/owner-widget/legacy/` keeps the v4.1 script for that test.
+
 ## The answer
 
 `GET /functions/v1/owner-stats` with `x-owner-token: <token>` (or
@@ -78,8 +89,10 @@ names only, never people, emails or ids.
   "beta": { "taken": 138, "cap": 300, "state": "open", "waitlist": 12 },
   "live_week": { "total": 3, "rehearsals": 2, "gigs": 1, "since": "2026-11-23" },
   "limits": { "level": "warn",
-    "email_24h": { "used": 41, "limit": 100, "level": "ok" },
-    "mau_30d":   { "used": 64, "limit": 85,  "level": "warn" } },
+    "email_24h":   { "used": null, "limit": null, "level": "unknown" },
+    "email_month": { "used": 412, "limit": 50000, "level": "ok", "since": "2026-11-27", "renews": "2026-12-27", "source": "header" },
+    "mau_30d":     { "used": 64, "limit": 85, "level": "warn" } },
+  "emails_24h": 37,
   "excluded": { "bands": 3, "accounts": 7 },
   "errors": [],
   "totals": { "accounts": 86, "accounts_in_band": 61, "bands": 23, "bands_active_7d": 9 },
@@ -115,9 +128,20 @@ whole load answers `503` and is not cached.
   started since Monday) + gigs dated Monday..today, not cancelled, that
   someone holds a Live pack for (`live_pack_status`). Stage stores nothing
   when a gig is played, so this is "Live-ready", not "played".
-- **Email 24 h**: Resend's list of sent emails (`GET /emails`), last 24 h,
-  against 100/day. Uses `OWNER_STATS_RESEND_KEY` if set, else
-  `RESEND_API_KEY`; a sending-only key can't list → `null`, level `unknown`.
+- **Emails of the month** (Resend Transactional Pro since 2026-11-27: 50,000
+  a month, no daily limit, renewing on the 27th; `RESEND_PLAN` in
+  `_shared/owner-stats.ts`): from the most recent 27th, 00:00 UTC, against
+  50,000. One `GET /emails?limit=100` call; if its `x-resend-monthly-quota`
+  header (documented as the month's used quota, not documented per
+  endpoint) is a whole number not below the emails already seen this month,
+  it is the month (`source: "header"`) and the list is only read for the last
+  24 h. Otherwise the list is read back to the 27th, 20 pages (2,000 emails)
+  at most: `source: "list"`, or `"list_capped"` when it stopped (a lower
+  bound, shown as "almeno …"). Resend keeps 30 days, so on the last day of a
+  31-day month the 27th's emails may be gone from the list. `emails_24h`: the
+  last 24 h from the same pages, information only. Uses
+  `OWNER_STATS_RESEND_KEY` if set, else `RESEND_API_KEY`; a sending-only key
+  can't list → `null`, level `unknown`.
 - **MAU proxy (30 d)**: distinct real accounts with a sign-in, a push-token
   refresh (each app launch), a chat message, an event they created or a
   Live rehearsal they started, against ~85 (free-plan egress).

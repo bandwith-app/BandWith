@@ -5,6 +5,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
   computeOwnerStats,
+  countResendEmails,
   isTestBandName,
   isTestEmail,
   limitLevel,
@@ -12,8 +13,11 @@ import {
   nyMidnight,
   nyWeekStart,
   ownerStatsHandler,
+  parseQuotaHeader,
   parseResendDate,
   presentedToken,
+  RESEND_PLAN,
+  resendCycle,
   shiftDay,
   testAccountIds,
   tokenMatches,
@@ -37,6 +41,7 @@ const empty = (): OwnerStatsInput => ({
   capacity: null,
   waitlist: null,
   emails24h: null,
+  emailsMonth: null,
   errors: [],
   bandEvents: [],
   languages: [],
@@ -241,7 +246,8 @@ describe('the counts', () => {
     input.errors = ['resend'];
     const s = computeOwnerStats(input, NOW);
     expect(s.beta).toEqual({ taken: 138, cap: 300, state: 'open', waitlist: 12 });
-    expect(s.limits.email_24h).toEqual({ used: null, limit: 100, level: 'unknown' });
+    expect(s.limits.email_month).toMatchObject({ used: null, limit: 50_000, level: 'unknown', source: null });
+    expect(s.emails_24h).toBeNull();
     expect(s.errors).toEqual(['resend']);
   });
 
@@ -287,10 +293,140 @@ describe('limit levels', () => {
 
   it('the overall level is in the answer', () => {
     const input = empty();
-    input.emails24h = 72;
+    input.emailsMonth = { used: 36_000, source: 'header' };
     const s = computeOwnerStats(input, NOW);
-    expect(s.limits.email_24h).toEqual({ used: 72, limit: 100, level: 'warn' });
+    expect(s.limits.email_month).toMatchObject({ used: 36_000, limit: 50_000, level: 'warn' });
     expect(s.limits.level).toBe('warn');
+  });
+});
+
+describe('Resend Pro: emails of the billing month (11-30)', () => {
+  it('the plan is 50,000 emails a month, renewing on the 27th', () => {
+    expect(RESEND_PLAN).toEqual({ monthlyEmails: 50_000, cycleDay: 27 });
+  });
+
+  it('the month starts on the most recent 27th, 00:00 UTC', () => {
+    const start = (iso: string) => resendCycle(new Date(iso)).start.toISOString();
+    const end = (iso: string) => resendCycle(new Date(iso)).end.toISOString();
+    // The 26th: still the month that began on the 27th before.
+    expect(start('2026-11-26T23:59:59Z')).toBe('2026-10-27T00:00:00.000Z');
+    expect(end('2026-11-26T23:59:59Z')).toBe('2026-11-27T00:00:00.000Z');
+    // The 27th from midnight UTC (still the 26th in New York): a new month.
+    expect(start('2026-11-27T00:00:00Z')).toBe('2026-11-27T00:00:00.000Z');
+    expect(start('2026-11-27T03:00:00Z')).toBe('2026-11-27T00:00:00.000Z');
+    expect(end('2026-11-27T03:00:00Z')).toBe('2026-12-27T00:00:00.000Z');
+    // The 1st of the next month, and across the new year.
+    expect(start('2026-12-01T12:00:00Z')).toBe('2026-11-27T00:00:00.000Z');
+    expect(start('2027-01-01T00:00:00Z')).toBe('2026-12-27T00:00:00.000Z');
+    expect(end('2027-01-01T00:00:00Z')).toBe('2027-01-27T00:00:00.000Z');
+    expect(start('2027-02-26T08:00:00Z')).toBe('2027-01-27T00:00:00.000Z');
+  });
+
+  it('measured against 50,000 with the same 70% / 90% levels, the month named in the answer', () => {
+    const level = (used: number) => {
+      const input = empty();
+      input.emailsMonth = { used, source: 'list' };
+      return computeOwnerStats(input, NOW).limits.email_month.level;
+    };
+    expect(level(34_999)).toBe('ok');
+    expect(level(35_000)).toBe('warn');
+    expect(level(44_999)).toBe('warn');
+    expect(level(45_000)).toBe('alert');
+    const input = empty();
+    input.emailsMonth = { used: 412, source: 'list' };
+    input.emails24h = 37;
+    const s = computeOwnerStats(input, NOW);
+    expect(s.limits.email_month).toEqual({
+      used: 412, limit: 50_000, level: 'ok', since: '2026-11-27', renews: '2026-12-27', source: 'list',
+    });
+    // The last 24 h: information only, no limit (Pro has no daily limit).
+    expect(s.emails_24h).toBe(37);
+    expect(s.limits.level).toBe('ok');
+  });
+
+  it('phone scripts before v4.2 read email_24h: a dash there, never a number under a "24 h" label', () => {
+    const input = empty();
+    input.emailsMonth = { used: 412, source: 'header' };
+    input.emails24h = 37;
+    const s = computeOwnerStats(input, NOW);
+    expect(s.limits.email_24h).toEqual({ used: null, limit: null, level: 'unknown' });
+    // The overall dot of the old scripts still sees the monthly level.
+    input.emailsMonth = { used: 46_000, source: 'header' };
+    expect(computeOwnerStats(input, NOW).limits.level).toBe('alert');
+  });
+
+  it("reads Resend's monthly quota header only as a whole number", () => {
+    expect(parseQuotaHeader('412')).toBe(412);
+    expect(parseQuotaHeader(' 0 ')).toBe(0);
+    expect(parseQuotaHeader('')).toBeNull();
+    expect(parseQuotaHeader(null)).toBeNull();
+    expect(parseQuotaHeader('-3')).toBeNull();
+    expect(parseQuotaHeader('12.5')).toBeNull();
+    expect(parseQuotaHeader('abc')).toBeNull();
+  });
+});
+
+describe("counting Resend's emails (the list, newest first, or the quota header)", () => {
+  const now = new Date('2026-11-30T15:00:00Z'); // the month began 2026-11-27 00:00 UTC
+  type Row = { id: string; created_at: string };
+  /** Emails every `stepMin` minutes going back from `from`, newest first. */
+  const mails = (n: number, from: string, stepMin: number): Row[] =>
+    Array.from({ length: n }, (_, i) => ({ id: `e${i}`, created_at: new Date(Date.parse(from) - i * stepMin * 60_000).toISOString() }));
+  const pager = (rows: Row[], header: string | null = null) => {
+    const calls: string[] = [];
+    const fetchPage = async (after: string) => {
+      calls.push(after);
+      const at = after ? rows.findIndex((r) => r.id === after) + 1 : 0;
+      const page = rows.slice(at, at + 100);
+      return { rows: page, hasMore: at + 100 < rows.length, monthlyQuota: header };
+    };
+    return { calls, fetchPage };
+  };
+
+  it('without the header: pages back to the start of the month', async () => {
+    // One email an hour from now back to 5 days ago: 87 in this month (since 27 Nov 00:00), 24 in 24 h.
+    const rows = mails(120, '2026-11-30T14:30:00Z', 60);
+    const p = pager(rows);
+    const c = await countResendEmails({ now, fetchPage: p.fetchPage });
+    const cycleStart = Date.parse('2026-11-27T00:00:00Z');
+    expect(c).toEqual({
+      d24h: 24,
+      month: rows.filter((r) => Date.parse(r.created_at) >= cycleStart).length,
+      source: 'list',
+    });
+    expect(c?.month).toBe(87);
+    // The first page already reaches back past the 27th.
+    expect(p.calls).toEqual(['']);
+  });
+
+  it('with a plausible header: one page is enough, the header is the month', async () => {
+    const p = pager(mails(300, '2026-11-30T14:30:00Z', 10), '1250');
+    const c = await countResendEmails({ now, fetchPage: p.fetchPage });
+    // 10-minute steps: 142 in 24 h, so two pages for the 24 h count.
+    expect(c).toEqual({ d24h: 142, month: 1250, source: 'header' });
+    expect(p.calls).toEqual(['', 'e99']);
+  });
+
+  it('a header lower than the emails already seen this month is not trusted', async () => {
+    const p = pager(mails(50, '2026-11-30T14:30:00Z', 60), '3');
+    const c = await countResendEmails({ now, fetchPage: p.fetchPage });
+    expect(c).toEqual({ d24h: 24, month: 50, source: 'list' });
+  });
+
+  it('stops at the page cap and says the month is at least that many', async () => {
+    const p = pager(mails(1000, '2026-11-30T14:30:00Z', 1));
+    const c = await countResendEmails({ now, fetchPage: p.fetchPage, maxPages: 3 });
+    expect(c).toEqual({ d24h: 300, month: 300, source: 'list_capped' });
+    expect(p.calls).toHaveLength(3);
+  });
+
+  it('an unreadable page gives no number at all', async () => {
+    expect(await countResendEmails({ now, fetchPage: async () => null })).toBeNull();
+  });
+
+  it('a short list, read to the end, is the whole month', async () => {
+    const p = pager(mails(3, '2026-11-30T14:30:00Z', 60));
+    expect(await countResendEmails({ now, fetchPage: p.fetchPage })).toEqual({ d24h: 3, month: 3, source: 'list' });
   });
 });
 

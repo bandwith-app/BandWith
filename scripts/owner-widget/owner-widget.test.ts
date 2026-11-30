@@ -5,6 +5,9 @@
 import { describe, expect, it } from 'vitest';
 import iosSource from './bandwith-stats-ios.js?raw';
 import androidSource from './bandwith-stats-android.js?raw';
+// The iPhone script as it was before the monthly email limit (v4.1, #393):
+// phones that still run it must read the new answer without a wrong number.
+import legacyIosSource from './legacy/bandwith-stats-ios-v4.1.js?raw';
 
 type Stats = Record<string, unknown>;
 interface IosHelpers {
@@ -49,9 +52,11 @@ const stats = (): Stats => ({
   live_week: { total: 3, rehearsals: 2, gigs: 1, since: '2026-11-23' },
   limits: {
     level: 'warn',
-    email_24h: { used: 41, limit: 100, level: 'ok' },
+    email_24h: { used: null, limit: null, level: 'unknown' },
+    email_month: { used: 41_250, limit: 50_000, level: 'warn', since: '2026-11-27', renews: '2026-12-27', source: 'header' },
     mau_30d: { used: 64, limit: 85, level: 'warn' },
   },
+  emails_24h: 37,
   excluded: { bands: 3, accounts: 7 },
   errors: [],
   totals: { accounts: 86, accounts_in_band: 61, bands: 23, bands_active_7d: 9 },
@@ -80,8 +85,10 @@ describe('iPhone widget (Scriptable)', () => {
     expect(w.fmt(undefined)).toBe('–');
     expect(w.fmt(0)).toBe('0');
     const s = stats();
-    (s.limits as Record<string, unknown>).email_24h = { used: null, limit: 100, level: 'unknown' };
+    (s.limits as Record<string, unknown>).email_month = { used: null, limit: 50_000, level: 'unknown', since: '2026-11-27', renews: '2026-12-27', source: null };
+    s.emails_24h = null;
     expect(w.detailLines(s).join('\n')).not.toMatch(/null|undefined|NaN/);
+    expect(w.detailLines(s).join('\n')).toContain('Email del mese: – su 50.000, n/d');
   });
 
   it('singular and plural in Italian', async () => {
@@ -127,7 +134,8 @@ describe('iPhone widget (Scriptable)', () => {
     for (const bit of [
       'Iscritti: 3', 'ieri a quest\'ora 2', 'Band nuove: 1', '14 iscritti', '52 iscritti', 'Band attive: 9',
       'Posti beta: 138 su 300', 'lista d\'attesa 12', 'Live da lunedì: 3 (prove 2, concerti 1)',
-      'Email 24 h: 41 su 100', 'Utenti 30 giorni (MAU): 64 su 85, oltre 70%',
+      'Email del mese: 41.250 su 50.000, oltre 70% (dal 27 nov, rinnovo 27 dic)',
+      'Email ultime 24 ore: 37 (nessun limite giornaliero)', 'Utenti 30 giorni (MAU): 64 su 85, oltre 70%',
     ]) {
       expect(text).toContain(bit);
     }
@@ -172,7 +180,12 @@ describe('Android widget (HTTP Shortcuts)', () => {
     s.bands = { ...(s.bands as object), today: 0, d7: 1 };
     s.activation_48h = { activated: 1, signups: 4 };
     s.at_risk = { count: 0, names: [] };
-    s.limits = { level: 'ok', email_24h: { used: 3, limit: 100, level: 'ok' }, mau_30d: { used: 18, limit: 85, level: 'ok' } };
+    s.limits = {
+      level: 'ok',
+      email_24h: { used: null, limit: null, level: 'unknown' },
+      email_month: { used: 412, limit: 50_000, level: 'ok', since: '2026-11-27', renews: '2026-12-27', source: 'header' },
+      mau_30d: { used: 18, limit: 85, level: 'ok' },
+    };
     s.totals = { accounts: 1, accounts_in_band: 1, bands: 12, bands_active_7d: 9 };
     const text = a.widgetText(s, new Date(2026, 10, 29, 18, 12));
     expect(text.split('\n')).toEqual([
@@ -333,7 +346,13 @@ const live = (): Stats => {
   s.bands = { ...(s.bands as object), today: 0, yesterday_by_now: 0, d7: 1, d30: 15 };
   s.activation_48h = { activated: 1, signups: 4 };
   s.at_risk = { count: 0, names: [] };
-  s.limits = { level: 'ok', email_24h: { used: 3, limit: 100, level: 'ok' }, mau_30d: { used: 18, limit: 85, level: 'ok' } };
+  s.limits = {
+    level: 'ok',
+    email_24h: { used: null, limit: null, level: 'unknown' },
+    email_month: { used: 412, limit: 50_000, level: 'ok', since: '2026-11-27', renews: '2026-12-27', source: 'list' },
+    mau_30d: { used: 18, limit: 85, level: 'ok' },
+  };
+  s.emails_24h = 3;
   s.totals = { accounts: 31, accounts_in_band: 24, bands: 12, bands_active_7d: 9 };
   s.active_users = { d7: 12, d30: 18 };
   s.returning = { active: 2, signups: 5, from: '2026-11-16', to: '2026-11-22' };
@@ -529,7 +548,7 @@ describe('iPhone widget, extra-large size of iOS 27 (11-30)', () => {
         'In una band', '24', ' su 31', 'Attivi 7 g', '12', 'Inviti in attesa', '6',
         'Attivati 48 h', ' su 4', 'Tornati', ' su 5', 'Errori 24 h',
         'Band attive', '9', ' su 12', 'A rischio', 'Live sett.', '3',
-        'Posti beta e limiti gratuiti', 'Posti beta', '138 su 300', 'Utenti 30 giorni', '18 su 85', 'Email 24 ore', '3 su 100',
+        'Posti beta e limiti', 'Posti beta', '138 su 300', 'Utenti 30 giorni', '18 su 85', 'Email del mese', '412 su 50.000',
         'Giorno migliore: ', '7 iscritti', ' · 27 nov',
       ]) {
         expect(t).toContain(bit);
@@ -549,12 +568,12 @@ describe('iPhone widget, extra-large size of iOS 27 (11-30)', () => {
       const w = await drawn(fakes());
       const quiet = w.buildWidget(live(), 'tall', false);
       expect(colourAfter(quiet, 'Utenti 30 giorni')).toBe(w.INK.text);
-      expect(colourAfter(quiet, 'Email 24 ore')).toBe(w.INK.text);
+      expect(colourAfter(quiet, 'Email del mese')).toBe(w.INK.text);
       const busy = stats(); // MAU 64 of 85: over 70%
-      (busy.limits as Record<string, unknown>).email_24h = { used: 95, limit: 100, level: 'alert' };
+      (busy.limits as Record<string, unknown>).email_month = { used: 46_000, limit: 50_000, level: 'alert', since: '2026-11-27', renews: '2026-12-27', source: 'header' };
       const b = w.buildWidget(busy, 'tall', false);
       expect(colourAfter(b, 'Utenti 30 giorni')).toBe(w.levelHex('warn'));
-      expect(colourAfter(b, 'Email 24 ore')).toBe(w.levelHex('alert'));
+      expect(colourAfter(b, 'Email del mese')).toBe(w.levelHex('alert'));
       expect(colourAfter(b, 'Posti beta')).toBe(w.INK.text);
     } finally {
       cleanup();
@@ -577,6 +596,67 @@ describe('iPhone widget, extra-large size of iOS 27 (11-30)', () => {
     expect(w.shortDay('2026-01-05')).toBe('5 gen');
     expect(w.shortDay(null)).toBe('');
     expect(w.shortDay('boh')).toBe('');
+  });
+});
+
+describe('Resend Pro: emails of the month on the phones (11-30)', () => {
+  type Email = { num(n: unknown): string; emailMonthWords(em: unknown): string };
+  const helpers = () => load<IosHelpers & Email>(iosSource, '__bwOwnerWidget');
+
+  it('big numbers with Italian thousands', async () => {
+    const w = await helpers();
+    expect(w.num(50_000)).toBe('50.000');
+    expect(w.num(1_234_567)).toBe('1.234.567');
+    expect(w.num(412)).toBe('412');
+    expect(w.num(0)).toBe('0');
+    expect(w.num(null)).toBe('–');
+  });
+
+  it('"X su 50.000", "almeno" when the server stopped counting, the plan as fallback', async () => {
+    const w = await helpers();
+    expect(w.emailMonthWords({ used: 412, limit: 50_000, source: 'header' })).toBe('412 su 50.000');
+    expect(w.emailMonthWords({ used: 2_000, limit: 50_000, source: 'list_capped' })).toBe('almeno 2.000 su 50.000');
+    // An owner-stats deployed before this change has no email_month.
+    expect(w.emailMonthWords(undefined)).toBe('– su 50.000');
+  });
+
+  it('no "24 h" limit left in the new script', async () => {
+    const w = await helpers();
+    const text = w.detailLines(stats()).join('\n');
+    expect(text).not.toMatch(/Email 24 h:|su 100\b/);
+  });
+});
+
+describe('phones that still run the script before v4.2 (#393) and get the new answer', () => {
+  const answer = (): Stats => {
+    // What owner-stats answers from now on (email_24h kept empty for them).
+    const s = live();
+    s.limits = { ...(s.limits as object), level: 'alert', email_month: { used: 46_000, limit: 50_000, level: 'alert', since: '2026-11-27', renews: '2026-12-27', source: 'header' } };
+    return s;
+  };
+
+  it('the detail shows a dash for the 24 h emails, never the month under that label', async () => {
+    const w = await load<IosHelpers>(legacyIosSource, '__bwOwnerWidget');
+    const line = w.detailLines(answer()).find((l) => l.startsWith('Email 24 h'));
+    expect(line).toBeDefined();
+    expect(line).toMatch(/^Email 24 h: – su /);
+    expect(line).not.toMatch(/46\.?000|50\.?000/);
+    expect(line).toContain('n/d');
+  });
+
+  it('the extra-large drawing: a dash beside "Email 24 ore", the dot still red from the month', async () => {
+    try {
+      Object.assign(globalThis, fakes());
+      const w = await load<IosHelpers & { buildWidget(s: Stats, f: string, stale: boolean): Built }>(legacyIosSource, '__bwOwnerWidget');
+      const t = texts(w.buildWidget(answer(), 'tall', false));
+      const i = t.indexOf('Email 24 ore');
+      expect(i).toBeGreaterThan(-1);
+      expect(t[i + 1]).toMatch(/^– su /);
+      expect(t.join(' ')).not.toMatch(/46\.?000|50\.?000/);
+      expect(t).toContain('limiti oltre 90%');
+    } finally {
+      cleanup();
+    }
   });
 });
 
