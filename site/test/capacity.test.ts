@@ -205,8 +205,8 @@ describe('open beta wording', () => {
 
   it('names the open beta in the descriptions search engines show', () => {
     const desc = (f: string) => /<meta name="description" content="([^"]*)"/.exec(read(f))![1];
-    expect(desc('index.html')).toContain('Open beta on iPhone, Android and the web.');
-    expect(desc('get/index.html')).toContain('Join the BandWith open beta:');
+    expect(desc('index.html')).toContain('in open beta:');
+    expect(desc('get/index.html')).toContain('during the open beta:');
     for (const f of ['index.html', 'get/index.html']) expect(desc(f)).not.toMatch(/private/i);
   });
 

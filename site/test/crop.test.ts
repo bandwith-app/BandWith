@@ -38,6 +38,18 @@ describe('screen crop geometry', () => {
     expect(t.ty).toBe(0);
   });
 
+  it('top: the region starts at the box’s top on any box, so what is above it never shows', () => {
+    // The home hero's gig screen: the capture's title (above 21.5%) stays out, on a phone, the Duo and an iPad.
+    const r = { y0: 0.215, y1: 0.45, top: true };
+    for (const [w, h] of [[240, 300], [300, 520], [220, 260], [343, 214], [400, 800]]) {
+      const { z, ty } = fit(w, h, AR, r);
+      expect(ty + r.y0 * w * z * AR, `${w}×${h}`).toBeCloseTo(0, 3);
+    }
+    // Without it a tall box centres the region and shows the screen above.
+    const c = fit(300, 520, AR, { y0: 0.215, y1: 0.45 });
+    expect(c.ty + 0.215 * 300 * c.z * AR).toBeGreaterThan(20);
+  });
+
   it('zooms in on a narrow region', () => {
     const { z, tx } = fit(400, 500, AR, { y0: 0.1, y1: 0.2, x0: 0.5, x1: 1 });
     expect(z).toBeCloseTo(2, 5);

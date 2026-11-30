@@ -88,6 +88,52 @@ describe('sitemap.xml', () => {
   });
 });
 
+describe('titles and descriptions for search results', () => {
+  const indexed = BUILT.filter((b) => !b.doc.querySelector('meta[name="robots"][content*="noindex"]'));
+  const title = (b: (typeof BUILT)[number]) => b.doc.title.trim();
+  const desc = (b: (typeof BUILT)[number]) => b.doc.querySelector('meta[name="description"]')?.getAttribute('content') ?? '';
+
+  test('every page says what it is, with the brand, short enough to show whole', () => {
+    for (const b of indexed) {
+      expect(title(b), b.url).toContain('BandWith');
+      // Google cuts titles at about 60 characters; the home's (the owner's wording) may run a few over.
+      expect(title(b).length, `${b.url}: ${title(b)}`).toBeLessThanOrEqual(64);
+      // Not the old "Name · BandWith": the words people search for, then the brand.
+      expect(title(b), b.url).not.toMatch(/ · BandWith$/);
+    }
+  });
+
+  test('no two pages share a title or a description, in any language', () => {
+    for (const pick of [title, desc]) {
+      const seen = new Map<string, string>();
+      for (const b of indexed) {
+        const v = pick(b);
+        expect(seen.get(v), `${b.url} repeats ${seen.get(v)}: ${v}`).toBeUndefined();
+        seen.set(v, b.url);
+      }
+    }
+  });
+
+  test('the home keeps "Run the band. Play the show." as its headline and share title, not as its <title>', () => {
+    const home = indexed.find((b) => b.url === `${SITE_ORIGIN}/`)!;
+    expect(title(home)).toBe('BandWith – Band Management App for Gigs, Rehearsals & Setlists');
+    expect(home.doc.querySelector('h1')!.textContent!.replace(/\s+/g, ' ').trim()).toBe('Run the band. Play the show.');
+    const it = indexed.find((b) => b.url === `${SITE_ORIGIN}/it/`)!;
+    const es = indexed.find((b) => b.url === `${SITE_ORIGIN}/es/`)!;
+    expect(title(it)).toBe('BandWith – L’app per gestire concerti, prove e scalette');
+    expect(title(es)).toBe('BandWith – App para organizar conciertos, ensayos y repertorios');
+  });
+
+  test('Rehearsals: titled and headed for people looking for a rehearsal schedule', () => {
+    const page = (path: string) => indexed.find((b) => b.url === `${SITE_ORIGIN}${path}`)!;
+    expect(title(page('/features/rehearsals-polls/'))).toBe('Band Rehearsal Scheduling App | BandWith');
+    const h1 = (path: string) => [...page(path).doc.querySelectorAll('h1 .line')].map((l) => l.textContent!.trim()).join(' ');
+    expect(h1('/features/rehearsals-polls/')).toBe('Find the right day for band rehearsal.');
+    expect(h1('/it/features/rehearsals-polls/')).toBe('Trova il giorno giusto per le prove della band.');
+    expect(h1('/es/features/rehearsals-polls/')).toBe('Encuentra el día perfecto para ensayar con la banda.');
+  });
+});
+
 describe('every built page', () => {
   for (const b of BUILT) {
     describe(`${b.lang} ${pagePath(b.rel)}`, () => {

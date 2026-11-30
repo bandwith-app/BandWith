@@ -3,6 +3,7 @@ import type { ChannelPage } from './types';
 export const page: ChannelPage = {
   slug: 'privacy',
   title: 'Privacy by role',
+  seoTitle: 'Role-Based Privacy for Band Fees & Plans | BandWith',
   description: 'Admins see the whole deal. Members see their own fee and the logistics. Deputies see only their request, and the address after a yes. The server enforces it.',
   ogTitle: 'Privacy by role · Everyone sees their part.',
   hero: {

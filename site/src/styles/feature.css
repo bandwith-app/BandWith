@@ -125,6 +125,18 @@ a.mk--sign:hover .mk__spot--lime, .nextch__grid:has(.nextch__link:hover) .mk__sp
   .band__mark { --c: 56px; }
   .band__lead { font-size: 17px; margin-top: 20px; }
 }
+/* Arrived at #try (the home hero's "Try it first", a QR code, a shared link): the band is
+   the target, so the heading sits right under the fixed header and the demo's first
+   control is on the same screen. Without the hash the band keeps its full size. */
+.band:target { padding-block: calc(var(--nav-h) + var(--iab-h, 0px) + 4px) 16px; }
+.band:target .band__grid { gap: 0; }
+.band:target .label, .band:target .band__mark { display: none; }
+.band:target .band__lead { margin-top: 14px; }
+.band:target + .sec--bone { padding-top: 10px; }
+@media (max-height: 760px) {
+  .band:target .band__h { font-size: clamp(40px, 7vh, 96px); }
+  .band:target .band__lead { font-size: 16px; line-height: 1.4; }
+}
 
 /* ── Roles table ───────────────────────────────────────────────── */
 .rtable { overflow-x: auto; border-radius: var(--radius-md); border: 1px solid var(--line); }

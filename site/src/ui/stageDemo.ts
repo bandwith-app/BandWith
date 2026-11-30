@@ -1,4 +1,5 @@
 import { gsap } from 'gsap';
+import { demoComplete } from '../core/track';
 import {
   SETLIST, initialState, leaderGo, leaderStep, toggleStrike, setOnline, toggleClick, toggleCountIn, endCountIn,
   memberStep, memberFollow, memberStatus, leaderStatus, clickOn, clickReaches, countInReaches, inSync, reachable,
@@ -195,7 +196,11 @@ export function initStageDemo(root: HTMLElement | null, reduce: boolean) {
     // (Losing or finding the Wi‑Fi doesn't end it: the next render shows it where it now reaches, on the beat it is on.)
     if (s.count && !before.count) startCount();
     else if (!s.count && before.count) stopCount();
-    if (act === 'go' || act === 'prev' || act === 'next') say(`Leo → <b>${n2(s.leaderSong)} ${esc(SETLIST[s.leaderSong].title)}</b> · ${syncLine()}`);
+    if (act === 'go' || act === 'prev' || act === 'next') {
+      say(`Leo → <b>${n2(s.leaderSong)} ${esc(SETLIST[s.leaderSong].title)}</b> · ${syncLine()}`);
+      // The point of the demo: the leader moved and the band came along.
+      if (inSync(s) > 0) demoComplete(root);
+    }
     else if (act === 'strike') say(s.struck.includes(i) ? `${esc(SETLIST[i].title)} struck off tonight · Prev / Next skip it` : `${esc(SETLIST[i].title)} is back in the set`);
     else if (act === 'click') say(!s.click ? 'Click off' : s.online ? `Click on · ${SETLIST[s.leaderSong].bpm} BPM on every phone` : `Click on · ${SETLIST[s.leaderSong].bpm} BPM over Bluetooth · the web app misses it`);
     else if (act === 'count') say(!s.count ? 'Count-in stopped' : s.online ? 'Count-in · 4 3 2 1 on every phone, then the song' : 'Count-in · 4 3 2 1 over Bluetooth · the web app misses it');

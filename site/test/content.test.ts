@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { existsSync } from 'fs';
+import { existsSync, readFileSync } from 'fs';
 import path from 'path';
 import { CHANNELS, GROUPS } from '../src/content/features';
 import { PUSHES, picksHtml } from '../src/ui/heroScreen';
@@ -62,6 +62,18 @@ describe('site content', () => {
     }
     const panel = GENERATED['feature-panel']();
     expect(panel.match(/data-mm-row/g)?.length).toBe(11);
+  });
+
+  it('the hero’s gig screen starts under the capture’s placeholder title, on every screen and before the script runs', () => {
+    // "Client A — Wedding" ends at about 21% of gig-workspace-admin; the pushes name the gig "Hudson Valley Wedding".
+    const gig = PUSHES.filter((p) => p.shot === 'gig-workspace-admin');
+    expect(gig.length).toBeGreaterThan(0);
+    // Either anchored at its top just under the title, or a region so far down the title cannot come into the box.
+    for (const p of gig) expect(p.region.y0 >= 0.215 && (p.region.top === true || p.region.y0 >= 0.45), p.title).toBe(true);
+    const css = readFileSync(path.resolve(__dirname, '../src/styles/hero.css'), 'utf8');
+    expect(css).toMatch(/\.hero__crop \.crop__img \{ transform: var\(--crop-t, translateY\(-21\.5%\)\); \}/);
+    expect(PUSHES[0].region.y0).toBe(0.215);
+    for (const p of PUSHES) expect(`${p.title} ${p.body} ${p.alt}`).not.toMatch(/Client A/);
   });
 
   it('only zooms into hero captures that exist', () => {

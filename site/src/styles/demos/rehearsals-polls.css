@@ -185,3 +185,12 @@ button.rpad:active { transform: scale(.95); }
 }
 @keyframes rpRun { 0% { left: 0; opacity: 1; } 90% { opacity: 1; } 100% { left: calc(100% - 8px); opacity: 0; } }
 @keyframes rpGlow { 0%, 100% { color: var(--fg-dim); } 30% { color: var(--lime); } }
+
+/* After the date is locked in: the same poll with your own band (the device's way in). */
+.rp__next { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; padding: 20px clamp(20px, 3vw, 32px); border-radius: var(--radius-md); background: var(--ink); color: #fff; }
+.rp__next[hidden] { display: none; }
+.rp__fine { margin: 0; font-size: 15px; color: var(--fg-2); }
+.rp__next > * { min-width: 0; }
+.rp__go { max-width: 100%; }
+/* A phone: the button fills the row and its words wrap inside it (Italian and Spanish run long). */
+@media (max-width: 520px) { .rp__go { width: 100%; justify-content: center; white-space: normal; text-align: center; line-height: 1.15; padding-block: 14px; } }

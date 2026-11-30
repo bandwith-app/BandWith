@@ -90,11 +90,11 @@ describe('a channel hero is built on the mark', () => {
       const tones = [...doc.querySelectorAll('main > section')].map(tone);
       expect(tones.slice(0, 5)).toEqual(['ink', 'ink', 'lime', 'paper', 'ink']);
       expect(tones[tones.length - 1]).toBe('ink');
-      // The band names the demo; the demo keeps the anchor the tests and the text exports know.
+      // The band names the demo and holds #try, so a link lands on the heading; the demo is #try-demo.
       const band = doc.querySelector('section.band')!;
-      expect(band.id).toBe('try-it');
-      expect(doc.querySelector('.fhero__cta a.btn--lime')!.getAttribute('href')).toBe('#try-it');
-      expect(band.nextElementSibling!.id).toBe('try');
+      expect(band.id).toBe('try');
+      expect(doc.querySelector('.fhero__cta a.btn--lime')!.getAttribute('href')).toBe('#try');
+      expect(band.nextElementSibling!.id).toBe('try-demo');
       expect(band.querySelector('.mk--sign .mk__spot')!.getAttribute('style')).toContain('1 / 2'); // the empty cell points at the demo
       const next = doc.querySelector('section.nextch .mk--sign')!;
       expect(next.querySelector('.mk__spot--lime')!.getAttribute('style')).toContain('3 / 3');

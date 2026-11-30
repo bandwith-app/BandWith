@@ -18,6 +18,7 @@ import { initCrops } from '../ui/crop';
 import { initLangSuggest } from '../ui/langSuggest';
 import { initConsent } from '../ui/consent';
 import { initInAppBar } from '../ui/inAppBar';
+import { initTracking } from './track';
 
 /**
  * Shared start for every page. `boot()` runs first (plugins, smooth scroll,
@@ -170,5 +171,7 @@ export function finish(ctx: Ctx) {
   void renderCapacity().then(() => ScrollTrigger.refresh());
   // One question at a time: the language first, then analytics cookies.
   initConsent(initLangSuggest());
+  // Demo and app-link events, sent only after a yes (core/track.ts).
+  initTracking();
   document.fonts?.ready.then(() => ScrollTrigger.refresh());
 }

@@ -129,7 +129,7 @@ describe('built pages in Italian and Spanish', () => {
     const html = finalizePage(englishPage('index.html'), 'index.html', 'en');
     const doc = new JSDOM(html).window.document;
     expect(doc.documentElement.lang).toBe('en');
-    expect(doc.title).toBe('BandWith · Run the band. Play the show.');
+    expect(doc.title).toBe('BandWith – Band Management App for Gigs, Rehearsals & Setlists');
     expect(doc.querySelector('footer [data-lang-switch] [aria-current="page"]')?.textContent).toBe('EN');
     expect(doc.querySelector('link[rel="canonical"]')?.getAttribute('href')).toBe('https://bandwith.fun/');
   });
@@ -187,6 +187,14 @@ describe('translator', () => {
     translateTree(doc.body, t2);
     expect(doc.body.innerHTML).toBe('<p class="fix"><span class="fix__ch">CH 04</span>Una encuesta. Todos votan.</p>');
     expect([...t2.misses]).toEqual([]);
+  });
+  test('a name inside a sentence, written by the build, is not a miss when the browser meets it again', () => {
+    // The rack's link is "Explore <page>" in the built page; the browser's own translator never produced it.
+    const t2 = makeTranslator('es', { 'Explore {x}': 'Descubre {x}', 'Calendar & gigs': 'Calendario y conciertos' });
+    const doc = new JSDOM('<body><a href="/es/features/calendar-gigs/"><span>Descubre Calendario y conciertos</span></a><p>Descubre something in English</p></body>').window.document;
+    translateTree(doc.body, t2);
+    expect(doc.querySelector('span')!.textContent).toBe('Descubre Calendario y conciertos');
+    expect([...t2.misses]).toEqual(['Descubre something in English']);
   });
   test('a missing unit is reported, and stays as it was', () => {
     const before = translatorFor('it').misses.size;

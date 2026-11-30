@@ -138,3 +138,26 @@ html.is-full:not(.is-invites) .gdoor { opacity: .55; }
 /* ── FAQ ───────────────────────────────────────────────────────── */
 /* The FAQ list: src/styles/answers.css (shared with the home, channel and FAQ pages). */
 
+
+/* ── Device picker (above the doors): the guess is marked, any pick puts that door first ── */
+.gpick { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 24px; }
+.gpick__k { margin-right: 6px; font-size: 12px; color: var(--fg-dim); }
+.gpick__o { display: inline-flex; align-items: center; min-height: 44px; padding: 0 18px; border: 1px solid var(--line); border-radius: 99px; color: var(--fg); font-size: 15px; text-decoration: none; transition: border-color .2s, background-color .2s; }
+.gpick__o:hover { border-color: var(--fg-2); }
+.gpick__o[aria-current="true"] { border-color: var(--lime); background: var(--lime); color: #000; }
+.gpick__o:focus-visible { outline: 2px solid var(--lime); outline-offset: 2px; }
+/* A phone: a door's icon sits beside its number and name instead of above them. With the device picker
+   over the doors, that keeps the first door's button on the first screen, above the open consent card. */
+@media (max-width: 700px) {
+  .gdoor__head { display: grid; grid-template-columns: 44px minmax(0, 1fr); column-gap: 12px; align-items: center; justify-content: start; margin-bottom: -58px; }
+  .gdoor__head .door__ico { width: 44px; height: 44px; border-radius: 14px; }
+  .gdoor__no { align-self: start; }
+  .gdoor__name { margin: 0; padding: 18px 0 0 56px; min-height: 44px; font-size: clamp(26px, 8vw, 34px); }
+}
+/* A phone: the three choices alone (the nav's own label names them), so the first door's button stays on the first screen. */
+@media (max-width: 700px) { .gpick { margin-top: 14px; gap: 6px; } .gpick__k { display: none; } .gpick__o { padding: 0 14px; font-size: 14px; } }
+
+/* The first door is the one for this device (or the one picked): lime, so its button is the main one. */
+.gdoors__grid > .gdoor:first-of-type { background: var(--lime); }
+.gdoors__grid > .gdoor:first-of-type .gdoor__no,
+.gdoors__grid > .gdoor:first-of-type .gdoor__line { color: #000; }

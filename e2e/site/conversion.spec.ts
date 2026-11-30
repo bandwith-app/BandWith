@@ -6,7 +6,8 @@ import { expect, test, type Browser, type BrowserContext, type Page } from '@pla
  *   in your browser", with the spot it was clicked in), the phone apps and
  *   the Stage demo come after it, quieter; with the open spots gone the
  *   waitlist takes the button's place;
- * - /get/ on a phone: the web door first, with the words written for a phone;
+ * - /get/: the beta for the device in your hand first (its install video next to it), the
+ *   web app second, a device picker always on screen;
  * - the counter and "Why a limit?" stay out while more than 50 open spots are left;
  * - Facebook's and Instagram's in-app browsers get a bar at the top with the
  *   way out; no other browser ever sees it;
@@ -199,18 +200,79 @@ test.describe('home hero: the web app is the main door', () => {
     await context.close();
   });
 
-  test('"Try it first" lands on the Stage demo, ready to use', async ({ browser }) => {
+  test('"Try it first" lands on "You lead. They follow." and the leader\'s first song', async ({ browser }) => {
     const { context, page } = await visitor(browser, { ua: UA.iphone, touch: 5 });
     await page.goto('/');
     await ready(page);
     await page.locator('.hero__try').click();
     await expect(page).toHaveURL(/\/features\/stage\/#try$/);
-    const demo = page.locator('#try [data-stage-demo]');
-    await expect(demo).toBeVisible();
-    // The demo's section starts on the screen, under the header: no scrolling to find it.
-    await expect.poll(async () => (await box(page, '#try')).y).toBeLessThan(PHONE.height / 2);
-    expect((await box(page, '#try')).y).toBeGreaterThan(-200);
+    await expect(page.locator('#try-demo [data-stage-demo]')).toBeVisible();
     await context.close();
+  });
+
+  /**
+   * Arriving at /features/stage/#try (hero, QR, a shared link): the heading sits under the
+   * fixed header and the leader's first song can be tapped on the same screen, above the
+   * consent card while it is open. Phones, the Duo closed and open (book, laptop's top
+   * half), iPad both ways, a desktop.
+   */
+  const LANDINGS: [string, { width: number; height: number }, string][] = [
+    ['iPhone SE', { width: 375, height: 667 }, UA.iphone],
+    ['iPhone', PHONE, UA.iphone],
+    ['Android', { width: 360, height: 740 }, UA.android],
+    ['Duo closed', { width: 466, height: 678 }, UA.iphone],
+    ['Duo closed, landscape', { width: 678, height: 466 }, UA.iphone],
+    ['Duo book', { width: 951, height: 669 }, UA.mac],
+    ['Duo book, portrait', { width: 669, height: 951 }, UA.mac],
+    ['iPad portrait', { width: 820, height: 1180 }, UA.mac],
+    ['iPad landscape', { width: 1180, height: 820 }, UA.mac],
+    ['desktop', DESKTOP, UA.windows],
+  ];
+  for (const [name, viewport, ua] of LANDINGS) {
+    for (const consent of [null, 'denied'] as const) {
+      test(`#try on ${name} (${viewport.width}×${viewport.height}), consent card ${consent ? 'closed' : 'open'}`, async ({ browser }) => {
+        const { context, page } = await visitor(browser, { ua, touch: ua === UA.windows ? 0 : 5, viewport, consent });
+        await page.goto('/features/stage/#try');
+        await ready(page);
+        const card = page.locator('[data-consent-banner]');
+        if (consent) await expect(card).toHaveCount(0);
+        else await expect(card).toBeVisible();
+        const song = page.locator('#try-demo .sdp--lead .sdl__go[data-i="1"]').first();
+        await expect(song).toBeVisible();
+        await expect.poll(async () => {
+          const navBottom = (await box(page, '[data-nav]')).y + (await box(page, '[data-nav]')).height;
+          const h = await box(page, '#try-h');
+          const s = await box(page, '#try-demo .sdp--lead .sdl__go[data-i="1"]');
+          // The card is in the song's way only where it shares its columns (phones: the whole foot; wider: the right side).
+          const c = consent ? null : await box(page, '[data-consent-banner]');
+          const floor = c && s.x < c.x + c.width && c.x < s.x + s.width ? c.y : viewport.height;
+          return { heading: h.y >= navBottom - 2, song: s.y + s.height <= floor };
+        }).toEqual({ heading: true, song: true });
+        await context.close();
+      });
+    }
+  }
+
+  // Phones: the card spans the screen's foot, so the landings above check the
+  // leader's first control sits over it. From 641px up it moves to the right,
+  // away from the leader's phone, wherever the page is scrolled.
+  test('the open consent card never sits on the leader\'s phone on wide screens (Duo book, iPad, desktop)', async ({ browser }) => {
+    for (const [viewport, ua] of [[{ width: 951, height: 669 }, UA.android], [{ width: 678, height: 466 }, UA.android], [{ width: 1180, height: 820 }, UA.mac], [DESKTOP, UA.windows]] as const) {
+      const { context, page } = await visitor(browser, { ua, touch: ua === UA.windows ? 0 : 5, viewport, consent: null });
+      await page.goto('/features/stage/#try');
+      await ready(page);
+      const card = page.locator('[data-consent-banner]');
+      await expect(card).toBeVisible();
+      // Scrolled so the leader's phone ends on the screen: its last control stays clear of the card.
+      const lead = page.locator('#try-demo .sdp--lead');
+      await lead.evaluate((el) => el.scrollIntoView({ block: 'end' }));
+      await page.waitForTimeout(300);
+      const c = await box(page, '[data-consent-banner]');
+      const l = await box(page, '#try-demo .sdp--lead');
+      const overlaps = l.x < c.x + c.width && c.x < l.x + l.width && l.y < c.y + c.height && c.y < l.y + l.height;
+      expect(overlaps, `${viewport.width}×${viewport.height}`).toBe(false);
+      await context.close();
+    }
   });
 
   test('"What is BandWith?" comes right after the group chat, before the night', async ({ browser }) => {
@@ -226,29 +288,28 @@ test.describe('home hero: the web app is the main door', () => {
   });
 });
 
-test.describe('Get page on a phone: the web door first', () => {
+test.describe('Get page: the beta for the device in your hand first, the choice always on screen', () => {
   const doorIds = (page: Page) => page.locator('[data-doors] > .gdoor').evaluateAll((els) => els.map((e) => e.id));
-  const PHONE_LINE = 'Fastest way in. Works on your phone right now, nothing to install. Add the phone app later for Bluetooth and Live offline.';
-  const OTHER_LINE = 'Create your account in the browser. Nothing to install. Good on a laptop or a tablet.';
+  const PHONE_LINE = 'Or start right here in the browser, nothing to install. Add the phone app later for Live offline and Bluetooth.';
+  const OTHER_LINE = 'Plan gigs, rehearsals and setlists in your browser. For Live offline on stage, use the iPhone or Android app.';
+  const FACT = 'Gigs, rehearsals, setlists and Live, online';
 
-  for (const [name, v, order] of [
-    ['iPhone', { ua: UA.iphone, touch: 5 }, ['web', 'ios', 'android']],
-    ['Android phone', { ua: UA.android, touch: 5 }, ['web', 'android', 'ios']],
-  ] as [string, Visitor, string[]][]) {
-    test(`${name}: ${order.join(', ')}, with the words for a phone and the sign-up button on the first screen`, async ({ browser }) => {
+  for (const [name, v, order, btnText, guide] of [
+    ['iPhone', { ua: UA.iphone, touch: 5 }, ['ios', 'web', 'android'], 'Open TestFlight', '#watch-ios'],
+    ['Android phone', { ua: UA.android, touch: 5 }, ['android', 'web', 'ios'], 'Download the APK', '#watch-android'],
+  ] as [string, Visitor, string[], string, string][]) {
+    test(`${name}: ${order.join(', ')}, its beta button and the install video on the first screen`, async ({ browser }) => {
       const { context, page } = await visitor(browser, { ...v, consent: null, motion: true, viewport: { width: 375, height: 812 } });
       await page.goto('/get/');
       await ready(page);
       expect(await doorIds(page)).toEqual(order);
       await expect(page.locator('html')).toHaveAttribute('data-phone', '');
-      const web = page.locator('#web');
-      await expect(web.locator('.gdoor__line:visible')).toHaveText(PHONE_LINE);
-      await expect(web.locator('.gdoor__facts li:visible')).toHaveText(['Every feature, live sync and the click', 'The same account when you add the phone app']);
-      await expect(web).not.toContainText('Good on a laptop', { useInnerText: true });
-      await expect(web).not.toContainText('No Bluetooth', { useInnerText: true });
-      const btn = web.locator('[data-door="web"]');
-      await expect(btn).toHaveText('Create your account');
-      await expect(btn).toHaveAttribute('href', SIGNUP('site-get-web'));
+      // The device picker names the guess.
+      await expect(page.locator(`[data-pick="${order[0]}"]`)).toHaveAttribute('aria-current', 'true');
+      const first = page.locator(`#${order[0]}`);
+      const btn = first.locator('.gdoor__btn');
+      await expect(btn).toHaveText(btnText);
+      await expect(first.locator('.gdoor__watch')).toHaveAttribute('href', guide);
       // The button shows without scrolling, above the cookie banner.
       const banner = page.locator('[data-consent-banner]');
       await expect(banner).toHaveClass(/is-in/);
@@ -256,13 +317,16 @@ test.describe('Get page on a phone: the web door first', () => {
       expect(await page.evaluate(() => window.scrollY)).toBe(0);
       const b = (await btn.boundingBox())!;
       expect(b.y + b.height).toBeLessThanOrEqual((await banner.boundingBox())!.y);
-      // The trust line follows the first door.
+      // The web door, second, in the words for a phone; the trust line between the first two doors.
+      const web = page.locator('#web');
+      await expect(web.locator('.gdoor__line:visible')).toHaveText(PHONE_LINE);
+      await expect(web.locator('.gdoor__facts li:visible')).toHaveText([FACT, 'The same account when you add the phone app']);
+      await expect(web.locator('[data-door="web"]')).toHaveAttribute('href', SIGNUP('site-get-web'));
       const trust = await box(page, '[data-trust]');
-      const first = await box(page, '#web');
-      const second = await box(page, `#${order[1]}`);
-      expect(trust.y).toBeGreaterThanOrEqual(first.y + first.height);
-      expect(trust.y + trust.height).toBeLessThanOrEqual(second.y);
-      await expect(page.locator('[data-trust]')).toHaveText('Beta means: free, updated every week, and your data stays yours: export a copy or delete your account anytime.');
+      const one = await box(page, `#${order[0]}`);
+      const two = await box(page, `#${order[1]}`);
+      expect(trust.y).toBeGreaterThanOrEqual(one.y + one.height);
+      expect(trust.y + trust.height).toBeLessThanOrEqual(two.y);
       await context.close();
     });
   }
@@ -270,8 +334,10 @@ test.describe('Get page on a phone: the web door first', () => {
   test('the phone’s order and words are set by the page itself, before its scripts load', async ({ browser }) => {
     const { context, page } = await visitor(browser, { ua: UA.android, touch: 5, noModules: true });
     await page.goto('/get/', { waitUntil: 'domcontentloaded' });
-    expect(await doorIds(page)).toEqual(['web', 'android', 'ios']);
+    expect(await doorIds(page)).toEqual(['android', 'web', 'ios']);
     await expect(page.locator('#web .gdoor__line:visible')).toHaveText(PHONE_LINE);
+    // Without scripts the picker still works: links to each door.
+    await expect(page.locator('[data-pick="ios"]')).toHaveAttribute('href', '#ios');
     await context.close();
   });
 
@@ -280,14 +346,14 @@ test.describe('Get page on a phone: the web door first', () => {
     ['an iPad', { ua: UA.mac, touch: 5, viewport: { width: 820, height: 1180 } }, ['ios', 'web', 'android']],
     ['an Android tablet', { ua: UA.androidTablet, touch: 5, viewport: { width: 820, height: 1180 } }, ['android', 'web', 'ios']],
   ] as [string, Visitor, string[]][]) {
-    test(`${name}: the order it had (${order.join(', ')}), the web door’s own words, the trust line under the doors`, async ({ browser }) => {
+    test(`${name}: ${order.join(', ')}, the web door’s own words, the trust line under the doors`, async ({ browser }) => {
       const { context, page } = await visitor(browser, v);
       await page.goto('/get/');
       await ready(page);
       expect(await doorIds(page)).toEqual(order);
       await expect(page.locator('html')).not.toHaveAttribute('data-phone', '');
       await expect(page.locator('#web .gdoor__line:visible')).toHaveText(OTHER_LINE);
-      await expect(page.locator('#web .gdoor__facts li:visible')).toHaveText(['Every feature, live sync and the click', 'No Bluetooth or Live offline']);
+      await expect(page.locator('#web .gdoor__facts li:visible')).toHaveText([FACT, 'No Bluetooth or Live offline']);
       const trust = await box(page, '[data-trust]');
       for (const id of order) { const d = await box(page, `#${id}`); expect(trust.y, id).toBeGreaterThanOrEqual(d.y + d.height); }
       expect(await noSideScroll(page)).toBe(true);
@@ -295,19 +361,56 @@ test.describe('Get page on a phone: the web door first', () => {
     });
   }
 
-  for (const [lang, line, trust] of [
-    ['it', 'Il modo più veloce per entrare. Funziona subito sul tuo telefono, senza installare niente. L’app per telefono la aggiungi dopo, per il Bluetooth e Live offline.', 'Beta vuol dire: gratis, aggiornata ogni settimana, e i tuoi dati restano tuoi: puoi esportarne una copia o eliminare l’account quando vuoi.'],
-    ['es', 'La forma más rápida de entrar. Funciona ya mismo en tu teléfono, sin instalar nada. Añade la app del teléfono más adelante para el Bluetooth y el Live sin conexión.', 'Beta significa: gratis, con novedades cada semana, y tus datos siguen siendo tuyos: exporta una copia o elimina tu cuenta cuando quieras.'],
+  test('a wrong guess: picking another device puts its door first', async ({ browser }) => {
+    // A desktop browser, but the visitor wants the iPhone beta.
+    const { context, page } = await visitor(browser, { ua: UA.windows, viewport: DESKTOP });
+    await page.goto('/get/');
+    await ready(page);
+    expect(await doorIds(page)).toEqual(['web', 'android', 'ios']);
+    await expect(page.locator('[data-door-pick]')).toBeVisible();
+    await page.locator('[data-pick="ios"]').click();
+    expect(await doorIds(page)).toEqual(['ios', 'web', 'android']);
+    await expect(page.locator('[data-pick="ios"]')).toHaveAttribute('aria-current', 'true');
+    await expect(page.locator('[data-pick="web"]')).not.toHaveAttribute('aria-current', 'true');
+    await expect(page.locator('#ios [data-door-no]')).toHaveText('Door 01');
+    await page.locator('[data-pick="android"]').click();
+    expect(await doorIds(page)).toEqual(['android', 'web', 'ios']);
+    await context.close();
+  });
+
+  for (const [lang, trust] of [
+    ['it', 'Beta vuol dire: gratis, aggiornata ogni settimana, e i tuoi dati restano tuoi: puoi esportarne una copia o eliminare l’account quando vuoi.'],
+    ['es', 'Beta significa: gratis, con novedades cada semana, y tus datos siguen siendo tuyos: exporta una copia o elimina tu cuenta cuando quieras.'],
   ] as const) {
-    test(`/${lang}/get/ on an iPhone: the web door first, in ${lang}`, async ({ browser }) => {
+    test(`/${lang}/get/ on an iPhone: TestFlight first, in ${lang}`, async ({ browser }) => {
       const { context, page } = await visitor(browser, { ua: UA.iphone, touch: 5, lang });
       await page.goto(`/${lang}/get/`);
       await ready(page);
-      expect(await doorIds(page)).toEqual(['web', 'ios', 'android']);
-      await expect(page.locator('#web .gdoor__line:visible')).toHaveText(line);
+      expect(await doorIds(page)).toEqual(['ios', 'web', 'android']);
       await expect(page.locator('[data-trust]')).toHaveText(trust);
+      await expect(page.locator('#ios .gdoor__watch')).toHaveAttribute('href', '#watch-ios');
       await expect(page.locator('#web [data-door="web"]')).toHaveAttribute('href', SIGNUP('site-get-web'));
       expect(await noSideScroll(page)).toBe(true);
+      await context.close();
+    });
+  }
+});
+
+test.describe('Get page: the open consent card leaves the device picker and the first door alone on wide screens', () => {
+  for (const [name, viewport, ua] of [['Duo book (951×669)', { width: 951, height: 669 }, UA.android], ['iPad landscape', { width: 1180, height: 820 }, UA.mac], ['desktop', DESKTOP, UA.windows]] as const) {
+    test(name, async ({ browser }) => {
+      const { context, page } = await visitor(browser, { ua, touch: ua === UA.windows ? 0 : 5, viewport, consent: null });
+      await page.goto('/get/');
+      await ready(page);
+      await expect(page.locator('[data-consent-banner]')).toBeVisible();
+      await page.waitForTimeout(700);
+      const c = await box(page, '[data-consent-banner]');
+      // Each choice of the picker (its row is as wide as the page), and the first door's button.
+      for (const sel of ['[data-pick="ios"]', '[data-pick="android"]', '[data-pick="web"]', '[data-doors] > .gdoor .gdoor__btn']) {
+        const r = await box(page, sel);
+        const overlaps = r.x < c.x + c.width && c.x < r.x + r.width && r.y < c.y + c.height && c.y < r.y + r.height;
+        expect(overlaps, sel).toBe(false);
+      }
       await context.close();
     });
   }
@@ -645,6 +748,46 @@ test.describe('nothing scrolls sideways', () => {
         expect(await noSideScroll(inapp.page), url).toBe(true);
       }
       await inapp.context.close();
+    });
+  }
+});
+
+/**
+ * The rehearsal poll, once a date is locked in, offers the next step: the Get page at
+ * the device's own door on a phone, the web sign-up on a computer, in the page's
+ * language. The button fits a narrow phone in every language (its words wrap).
+ */
+test.describe('rehearsal poll: the next step after the result', () => {
+  const lockIn = async (page: Page) => {
+    for (const sel of ['[data-rp-push]', '[data-rp-sheet] [data-act="vote"][data-i="1"]', '[data-rp-sheet] [data-act="done"]', '[data-rp-phone="leo"] [data-act="lock"]', '[data-act="confirm"]']) {
+      await expect(page.locator(sel).first()).toBeAttached();
+      await page.locator(sel).first().evaluate((el) => (el as HTMLElement).click());
+      await page.waitForTimeout(250);
+    }
+  };
+  for (const [lang, name, v, href] of [
+    ['', 'iPhone', { ua: UA.iphone, touch: 5, viewport: { width: 375, height: 667 } }, '/get/#ios'],
+    ['it/', 'Android phone', { ua: UA.android, touch: 5, viewport: { width: 360, height: 740 } }, '/it/get/#android'],
+    ['es/', 'narrow phone (320px)', { ua: UA.iphone, touch: 5, viewport: { width: 320, height: 640 } }, '/es/get/#ios'],
+    ['', 'Duo closed (466×678)', { ua: UA.android, touch: 5, viewport: { width: 466, height: 678 } }, '/get/#android'],
+    ['it/', 'a computer', { ua: UA.windows, touch: 0, viewport: DESKTOP }, SIGNUP('site-poll')],
+  ] as [string, string, Visitor, string][]) {
+    test(`/${lang}features/rehearsals-polls/ on ${name}: hidden until a date is locked in, then ${href}`, async ({ browser }) => {
+      const { context, page } = await visitor(browser, v);
+      await page.goto(`/${lang}features/rehearsals-polls/`);
+      await ready(page);
+      const next = page.locator('[data-rp-next]');
+      await expect(next).toBeHidden();
+      await lockIn(page);
+      await expect(next).toBeVisible();
+      const go = page.locator('[data-rp-go]');
+      await expect(go).toHaveAttribute('href', href);
+      const b = (await go.boundingBox())!;
+      expect(b.x).toBeGreaterThanOrEqual(0);
+      expect(b.x + b.width).toBeLessThanOrEqual(v.viewport!.width);
+      expect(b.height).toBeGreaterThanOrEqual(44);
+      expect(await noSideScroll(page)).toBe(true);
+      await context.close();
     });
   }
 });

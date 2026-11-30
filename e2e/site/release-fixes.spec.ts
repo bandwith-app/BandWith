@@ -125,7 +125,7 @@ test.describe('Money demo: the log in the page’s language, in any order of tap
   for (const lang of ['it', 'es'] as const) {
     test(`/${lang}/features/money/: last musician first, then back to pending`, async ({ browser }) => {
       const page = await open(browser, `/${lang}/features/money/`);
-      const demo = page.locator('#try');
+      const demo = page.locator('#try-demo');
       await demo.scrollIntoViewIfNeeded();
       const sw = (id: string) => demo.locator(`[data-md-act="toggle"][data-id="${id}"]`);
       const last = demo.locator('[data-md-log] li').first();

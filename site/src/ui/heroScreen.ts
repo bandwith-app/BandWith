@@ -6,7 +6,12 @@ import { fitCrop, focusCrop, type Region } from './crop';
  * Hero screen: one push notification lands on top of a zoomed piece of the
  * app, and the piece below is where that notification takes you. Copy follows
  * the app's own push texts; the screens are the Academy captures (demo band
- * Velvet Static, gig "Client A — Wedding").
+ * Velvet Static). The gig is the capture's own: Glenwood Manor, Fri, Dec 4,
+ * 8:30 PM. Its name in the capture is the Academy's placeholder ("Client A —
+ * Wedding"), so the crop starts right under it on every screen (`top`: a
+ * taller box shows more of what follows, never what comes before; the same
+ * offset is the image's resting place in CSS, before this script runs) and
+ * the pushes call the gig by a name a New York-area band would use.
  */
 
 type Push = {
@@ -23,9 +28,9 @@ type Push = {
 
 export const PUSHES: Push[] = [
   {
-    kind: 'gig', chip: 'Gig', title: 'Gig confirmed', body: 'Client A — Wedding · Sat 21 Nov · 20:30 is on. Check your lineup and times.',
-    shot: 'gig-workspace-admin', region: { y0: 0.02, y1: 0.34 }, where: 'CH 01 · The gig',
-    alt: 'The gig page: Client A — Wedding at Villa Necchi, Saturday 21 November.',
+    kind: 'gig', chip: 'Gig', title: 'Gig confirmed', body: 'Hudson Valley Wedding · Fri, Dec 4 · 8:30 PM is on. Check your lineup and times.',
+    shot: 'gig-workspace-admin', region: { y0: 0.215, y1: 0.45, top: true }, where: 'CH 01 · The gig',
+    alt: 'The gig page: Glenwood Manor, 14 Orchard Rd, Friday, December 4, 8:30 PM, with the load-in, soundcheck and show times.',
   },
   {
     kind: 'rehearsal', chip: 'Poll', title: 'Vote on rehearsal times', body: 'New availability poll: “Extra rehearsal next week”.',
@@ -38,7 +43,7 @@ export const PUSHES: Push[] = [
     alt: 'The quote page: sent, viewed, now discussing, with the client’s question.',
   },
   {
-    kind: 'gig', chip: 'Ready', title: 'Show readiness 5/6', body: 'Client A — Wedding: lyrics and charts are still to do.',
+    kind: 'gig', chip: 'Ready', title: 'Show readiness 5/6', body: 'Hudson Valley Wedding: lyrics and charts are still to do.',
     shot: 'gig-workspace-admin', region: { y0: 0.47, y1: 0.96 }, where: 'CH 01 · Show readiness',
     alt: 'Show readiness: setlist, rider, contract, lineup and deposit done; lyrics to do.',
   },

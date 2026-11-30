@@ -3,6 +3,7 @@ import type { ChannelPage } from './types';
 export const page: ChannelPage = {
   slug: 'stage',
   title: 'Live',
+  seoTitle: 'Live Setlist, Lyrics & Chords on Stage | BandWith',
   description: 'Live puts one song on every phone. The leader moves and everyone follows, with a count-in, a visual click and the setlist ready for no signal.',
   ogTitle: 'Live · One song. Every phone.',
   hero: {

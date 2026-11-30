@@ -9,7 +9,8 @@
  *   <div class="crop" data-crop="0.12 0.46"><img class="crop__img" src=…></div>
  */
 
-export type Region = { y0: number; y1: number; x0?: number; x1?: number };
+/** `top`: the region's top edge sits at the box's top, so nothing above it shows (a taller box shows more below). */
+export type Region = { y0: number; y1: number; x0?: number; x1?: number; top?: boolean };
 
 const AR_DEFAULT = 1688 / 780; // phone captures: height / width
 
@@ -24,14 +25,16 @@ export function fit(w: number, h: number, ar: number, r: Region) {
   const x1 = r.x1 ?? 1;
   const zW = 1 / (x1 - x0);                 // region width = box width
   const zH = h / ((r.y1 - r.y0) * ar * w);  // region height = box height
-  const z = Math.max(1, Math.min(zW, zH));  // whole region visible, never narrower than the box
+  // Whole region visible, never narrower than the box. A `top` region in a box taller than what the capture
+  // has left below it zooms in just enough to fill the box from there (a gap is not allowed, nor is the part above).
+  const z = Math.max(1, Math.min(zW, zH), r.top ? h / ((1 - r.y0) * ar * w) : 0);
   const iw = w * z;
   const ih = iw * ar;
   const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
   const tx = clamp(w / 2 - ((x0 + x1) / 2) * iw, w - iw, 0);
   // A region taller than the box (wide boxes on phones) is read from its top.
   const fits = (r.y1 - r.y0) * ih <= h + 0.5;
-  const want = fits ? h / 2 - ((r.y0 + r.y1) / 2) * ih : -r.y0 * ih;
+  const want = fits && !r.top ? h / 2 - ((r.y0 + r.y1) / 2) * ih : -r.y0 * ih;
   const ty = ih <= h ? (h - ih) / 2 : clamp(want, h - ih, 0);
   return { z, tx, ty };
 }

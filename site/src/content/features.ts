@@ -61,6 +61,8 @@ export const CHANNELS: Channel[] = [
 
 export const pad2 = (n: number) => String(n).padStart(2, '0');
 export const channelUrl = (c: Channel) => `/features/${c.slug}/`;
+/** A link to a channel's page says where it goes ("Explore Rehearsals & polls"), never just "Open the page". */
+export const pageLinkLabel = (name: string) => `Explore ${name}`;
 export const bySlug = (slug: string) => CHANNELS.find((c) => c.slug === slug);
 /** A group's channels, in the menu's order. */
 export const channelsOf = (g: MenuGroup) => g.slugs.map((slug) => bySlug(slug)!);

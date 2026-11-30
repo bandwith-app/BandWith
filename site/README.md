@@ -125,8 +125,17 @@ Everything comes from `tools/seo.ts` at build time, so it can't drift from the p
   `/get/` only (`FAQ_SCHEMA`): every question is marked up on one URL. The
   home and channel pages show their questions without the markup, because
   `/faq/` already carries all of them.
-- **Meta descriptions**: 160 characters at most, in every language
-  (`test/seo.test.ts`); they also feed llms.txt and the share text.
+- **Titles** (`<title>`): what the page is, in the words people search with,
+  then the brand: "Band Rehearsal Scheduling App | BandWith". One per page and
+  language, 64 characters at most, never the old "Name · BandWith"
+  (`test/seo.test.ts`). Channel pages take it from `seoTitle` in
+  `src/content/pages/<slug>.ts` (`title` stays the short name for menus and
+  breadcrumbs); Home, Get and FAQ have it in their HTML, translated by the
+  dictionary. `og:title` is the share card's own line (the image prints it),
+  so a new `<title>` doesn't change the cards.
+- **Meta descriptions**: 160 characters at most, in every language, and
+  different on every page (`test/seo.test.ts`); they also feed llms.txt, the
+  share text and `og:description`.
 - **Q&A** (`src/content/answers.ts`, rendered by `answersRender.ts`): the
   "What is BandWith?" definition and FAQ on the home page, 3–5 questions at the
   end of each channel page, and `/faq/` with all of them (the Get page keeps
@@ -143,6 +152,12 @@ Everything comes from `tools/seo.ts` at build time, so it can't drift from the p
   title or a hero screen: `pnpm build:site && node site/tools/og-cards.mjs`.
 - **404**: `404.html`, noindex, no language copies, never in the sitemap.
 - `test/seo.test.ts` checks all of it on the built pages.
+- **On a live or preview URL**: `node scripts/site-seo-check.mjs [base]`
+  (default https://bandwith.fun; `--json` for one line per URL) checks home,
+  Get, Rehearsals, Songs and Live in the three languages: HTTP 200 with no
+  redirect, canonical, the hreflang set, title, one H1, no noindex, in
+  `sitemap.xml`. Exit code 1 on any failure. A Vercel preview's
+  `X-Robots-Tag: noindex` is only a warning off the live domain.
 
 ## Deploy
 
@@ -176,15 +191,18 @@ https://bandwith.fun (manual release only).
   `capacity.ts` shows the ones the state needs. While the beta is open they
   are out of the page for readers, crawlers and `llms-full.txt` (which also
   skips them by name, `SKIP` in `tools/seo.ts`).
-- The Get page orders its doors for the device: on a phone the web app first
-  (it opens right there, nothing to install), then the phone's own app, then
-  the other; on a tablet or a computer the device's own door first
-  (TestFlight on iPad, the APK on an Android tablet, the web app anywhere
-  else). `src/core/device.ts`, run inline right after the doors
-  (`<!--@door-order-->`), before the first paint; the same script shows the
-  web door's words for a phone (`data-door-for="phone"`) and puts the trust
-  line (`data-trust`) after the first door on a phone, under the doors
-  elsewhere.
+- The Get page orders its doors for the device: the device's own beta first
+  (TestFlight on iPhone and iPad, the APK on Android, the web app on a
+  computer), with its install guide in the door, then the web app, then the
+  other. `src/core/device.ts`, run inline right after the doors
+  (`<!--@door-order-->`), before the first paint; the same script marks the
+  guess in the device picker, shows the web door's words for a phone
+  (`data-door-for="phone"`) and puts the trust line (`data-trust`) after the
+  first door on a phone, under the doors elsewhere. The first door is lime.
+- "Your device" (`[data-door-pick]`, always on the page, `src/ui/doorPick.ts`)
+  lets anyone correct a wrong guess: iPhone & iPad, Android or Computer puts
+  that door first and moves focus to it. Without JavaScript the three are
+  links to `#ios`, `#android`, `#web`.
 - `src/ui/forms.ts` posts to `VITE_BETA_ENDPOINT` (the `beta` edge function,
   not built yet). Without it: simulated replies in dev, closed forms in
   production (nothing is sent).
@@ -193,7 +211,7 @@ https://bandwith.fun (manual release only).
 
 - Every link to the app's sign-up says which spot of the site it is:
   `?start=signup&src=site-hero` (also `site-nav`, `site-menu`, `site-get-web`,
-  `site-footer`). The list is `SIGNUP_SPOTS` in `src/content/site.ts`; a new
+  `site-footer`, `site-poll` after the rehearsal poll's result). The list is `SIGNUP_SPOTS` in `src/content/site.ts`; a new
   spot goes there first (`test/conversion.test.ts` refuses any other value).
   The app reads only `start`; `src` stays in the address for analytics.
 - Two labels, one per destination: "Start free in your browser" (the web
@@ -205,6 +223,19 @@ https://bandwith.fun (manual release only).
   the link. It is written hidden and shown by an inline script before the
   first paint; closed, it stays away for the visit (sessionStorage).
   `<html data-inapp>` and `--iab-h` (its height) move the fixed header down.
+- After a demo's result, the next step goes to the right platform in the
+  page's language (`platformLink` in `src/core/platformLink.ts`): on iPhone
+  and Android the Get page at that device's door, on a computer the web
+  sign-up.
+- "Try it" (the lime band) is `#try`, the demo below it `#try-demo`; the
+  hero's "Try it first" links `#try`. Landing on it (`:target` in
+  `styles/feature.css`) the band shrinks to its heading and line so the demo's
+  first control shows under the fixed header, the consent card included
+  (`e2e/site/conversion.spec.ts` checks phones, Duo, iPad and desktop).
+- Site events (GA4, only after consent): `demo_start`, `demo_complete`,
+  `platform_click`, from `src/core/track.ts`. What they carry, the custom
+  dimensions to register and the UTM rules for QR codes and partners:
+  `docs/site-analytics.md`.
 - "Made by" (`MADE_BY` in `src/content/site.ts`) is off: fill in name, role
   and contact and set `on: true` to show it next to the trust line on the Get
   page.

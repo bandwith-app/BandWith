@@ -63,7 +63,7 @@ for (const lang of ['it', 'es'] as const) {
       // Scroll through, so scroll-driven scenes write their text.
       const h = await page.evaluate(() => document.documentElement.scrollHeight);
       for (let y = 0; y < h; y += 500) { await page.mouse.wheel(0, 500); await page.waitForTimeout(60); }
-      await useControls(page, '#try');
+      await useControls(page, '#try-demo');
       await useControls(page, '#rack');
       await useControls(page, '#roles');
       await useControls(page, '[data-flow]');

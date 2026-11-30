@@ -6,6 +6,11 @@
  * band in the bell, with no push.
  */
 
+import { deviceOf } from '../../core/device';
+import { platformLink } from '../../core/platformLink';
+import { demoComplete } from '../../core/track';
+import { LANG } from '../../i18n/runtime';
+
 export const SLOTS = [
   { day: 'TUE', n: 17, app: 'Tue, Nov 17', long: 'Tue 17 Nov' },
   { day: 'WED', n: 18, app: 'Wed, Nov 18', long: 'Wed 18 Nov' },
@@ -55,6 +60,14 @@ export function initRehearsalsPollsDemo(root: HTMLElement | null, reduce: boolea
   const saraEl = root.querySelector<HTMLElement>('[data-rp-phone="sara"]');
   const leoEl = root.querySelector<HTMLElement>('[data-rp-phone="leo"]');
   if (!floor || !saraEl || !leoEl) return;
+  // The way on after the date is locked in: this device's beta, or the web sign-up, in the page's language.
+  const next = root.querySelector<HTMLElement>('[data-rp-next]');
+  const go = root.querySelector<HTMLAnchorElement>('[data-rp-go]');
+  if (go) {
+    const link = platformLink(deviceOf(navigator.userAgent, navigator.maxTouchPoints || 0), LANG, 'site-poll');
+    go.href = link.href;
+    go.dataset.platform = link.platform;
+  }
   const saraHome = saraEl.querySelector<HTMLElement>('[data-rp-home]')!;
   const leoHome = leoEl.querySelector<HTMLElement>('[data-rp-home]')!;
   const sheet = saraEl.querySelector<HTMLElement>('[data-rp-sheet]')!;
@@ -300,6 +313,8 @@ export function initRehearsalsPollsDemo(root: HTMLElement | null, reduce: boolea
         freshOnce.add('ok');
         say(`Rehearsal confirmed · ${x.long}, 19:00 · ${where} · the poll closes`);
         render();
+        if (next) next.hidden = false;
+        if (root) demoComplete(root);
         later(reduce ? 0 : 900, () => {
           s.hold = 'sara'; s.bell = true; s.unread = 0;
           say('Sara’s bell: Rehearsal Confirmed · no push');
@@ -340,6 +355,7 @@ export function initRehearsalsPollsDemo(root: HTMLElement | null, reduce: boolea
   });
   root.querySelector('[data-rp-reset]')?.addEventListener('click', () => {
     timers.forEach(clearTimeout); timers = [];
+    if (next) next.hidden = true;
     s = fresh(); minute = 0; seen.clear();
     if (log) log.innerHTML = '';
     render();

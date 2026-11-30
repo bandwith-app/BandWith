@@ -2,10 +2,10 @@
 <html lang="en">
   <head>
     <!--#head-->
-    <title>Get the beta · BandWith</title>
-    <meta name="description" content="Join the BandWith open beta: sign up on the web, download the Android APK, or install it on iPhone and iPad with TestFlight. Free, with limited spots." />
+    <title>Get BandWith: Free Beta for iPhone, Android &amp; Web</title>
+    <meta name="description" content="Get BandWith free during the open beta: start in your browser, download the Android APK, or install it on iPhone and iPad with TestFlight." />
     <meta property="og:title" content="Get the BandWith beta" />
-    <meta property="og:description" content="Web, Android or iPhone & iPad. Free while in beta." />
+    <meta property="og:description" content="Get BandWith free during the open beta: start in your browser, download the Android APK, or install it on iPhone and iPad with TestFlight." />
   </head>
   <body data-page="get">
     <!--#sprite-->
@@ -21,6 +21,14 @@
           <div class="gethead__grid" data-cap-top>
             <p class="lead">Pick the door that fits your phone. The whole band can join through different doors: you all land in the same app.</p>
           </div>
+          <!-- The device choice, always on screen: the guess (the inline script after the doors) can be wrong.
+               Plain links to each door; with the page script a pick also puts that door first (pages/get.ts). -->
+          <nav class="gpick" aria-label="Choose your device" data-door-pick>
+            <span class="mono gpick__k">Your device</span>
+            <a class="gpick__o" href="#ios" data-pick="ios">iPhone &amp; iPad</a>
+            <a class="gpick__o" href="#android" data-pick="android">Android</a>
+            <a class="gpick__o" href="#web" data-pick="web">Computer</a>
+          </nav>
         </div>
       </section>
 
@@ -51,7 +59,8 @@
       <section class="gdoors" aria-label="Three ways in">
         <p class="wrap gdoors__inv mono" data-cap-show="invites" hidden>Invited by a band? Your door is still open.</p>
         <!-- Written web, Android, iPhone; the inline script after the grid orders them for the device:
-             on a phone the web app first, then the phone's own app; on a tablet or a computer the device's own door first. -->
+             the device's own door first (TestFlight on iPhone and iPad, the APK on Android), the web app next;
+             a computer gets the web app first. The first door is the lime one. -->
         <div class="wrap gdoors__grid" data-doors>
           <!-- What the beta means, and (once the owner fills it in: content/site.ts, MADE_BY) who makes it.
                The script puts it after the first door on a phone, under the three doors anywhere else. -->
@@ -67,10 +76,10 @@
             </header>
             <h2 class="gdoor__name" id="web-h">Web app</h2>
             <!-- data-door-for: "phone" on a phone, "other" on a tablet or a computer (the inline script shows one). -->
-            <p class="gdoor__line" data-door-for="other">Create your account in the browser. Nothing to install. Good on a laptop or a tablet.</p>
-            <p class="gdoor__line" data-door-for="phone" hidden>Fastest way in. Works on your phone right now, nothing to install. Add the phone app later for Bluetooth and Live offline.</p>
+            <p class="gdoor__line" data-door-for="other">Plan gigs, rehearsals and setlists in your browser. For Live offline on stage, use the iPhone or Android app.</p>
+            <p class="gdoor__line" data-door-for="phone" hidden>Or start right here in the browser, nothing to install. Add the phone app later for Live offline and Bluetooth.</p>
             <ul class="gdoor__facts">
-              <li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg>Every feature, live sync and the click</li>
+              <li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg>Gigs, rehearsals, setlists and Live, online</li>
               <li data-door-for="other"><svg class="ico" aria-hidden="true"><use href="#i-minus"/></svg>No Bluetooth or Live offline</li>
               <li data-door-for="phone" hidden><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg>The same account when you add the phone app</li>
             </ul>

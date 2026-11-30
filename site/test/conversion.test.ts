@@ -69,10 +69,13 @@ describe('home hero', () => {
     expect([...hero.querySelectorAll('.hero__more > a')]).toEqual([apps, demo]);
   });
 
-  it('the demo link lands on the Stage demo itself', () => {
+  it('the demo link lands on "You lead. They follow.", with the Stage demo right under it', () => {
     expect(STAGE_DEMO_URL).toBe('/features/stage/#try');
     const stage = page('features/stage/index.html');
-    expect(stage.querySelector('#try [data-stage-demo]')).not.toBeNull();
+    const target = stage.getElementById('try')!;
+    expect(target.querySelector('h2')!.textContent).toBe('You lead.They follow.');
+    expect(target.nextElementSibling!.id).toBe('try-demo');
+    expect(stage.querySelector('#try-demo [data-stage-demo]')).not.toBeNull();
   });
 
   it('open spots gone: the waitlist takes the button’s place (html.is-full), the small print goes', () => {
@@ -112,14 +115,14 @@ describe('every link to the app’s sign-up names its spot', () => {
 
   it('the src says where the link is', () => {
     const where = (l: (typeof links)[number]) =>
-      l.a.closest('.hero') ? 'site-hero' : l.a.closest('.menu') ? 'site-menu' : l.a.closest('.nav') ? 'site-nav' : l.a.closest('.foot') ? 'site-footer' : l.a.closest('#web') ? 'site-get-web' : 'elsewhere';
+      l.a.closest('.hero') ? 'site-hero' : l.a.closest('.menu') ? 'site-menu' : l.a.closest('.nav') ? 'site-nav' : l.a.closest('.foot') ? 'site-footer' : l.a.closest('#web') ? 'site-get-web' : l.a.closest('[data-rp-next]') ? 'site-poll' : 'elsewhere';
     for (const l of links) expect(l.src, `${l.rel}: ${text(l.a)}`).toBe(where(l));
   });
 
-  it('every page has the header, menu and footer ones; the home its hero, the Get page its web door', () => {
+  it('every page has the header, menu and footer ones; the home its hero, the Get page its web door, Rehearsals the poll’s next step', () => {
     for (const rel of FILES) {
       const own = links.filter((l) => l.rel === rel).map((l) => l.src).sort();
-      const extra = rel === 'index.html' ? ['site-hero'] : rel === 'get/index.html' ? ['site-get-web'] : [];
+      const extra = rel === 'index.html' ? ['site-hero'] : rel === 'get/index.html' ? ['site-get-web'] : rel === 'features/rehearsals-polls/index.html' ? ['site-poll'] : [];
       expect(own, rel).toEqual(['site-footer', 'site-menu', 'site-nav', ...extra].sort());
     }
   });

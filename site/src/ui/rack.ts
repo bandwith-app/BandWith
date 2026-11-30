@@ -1,4 +1,4 @@
-import { CHANNELS, channelUrl, pad2 } from '../content/features';
+import { CHANNELS, channelUrl, pad2, pageLinkLabel } from '../content/features';
 import { academyArticle, shot } from '../content/site';
 import type { Clock } from '../motion/clock';
 import { focusCrop } from './crop';
@@ -74,7 +74,13 @@ export function initRack(root: HTMLElement | null, clock: Clock, reduce: boolean
         out.pts.replaceChildren(...c.points.map((p) => { const li = document.createElement('li'); li.textContent = p; return li; }));
       }
       if (out.guide) out.guide.href = academyArticle(c.guide);
-      if (out.page) { out.page.hidden = !c.live; out.page.href = c.live ? channelUrl(c) : '#'; }
+      if (out.page) {
+        out.page.hidden = !c.live;
+        out.page.href = c.live ? channelUrl(c) : '#';
+        // The button names the page it opens (a link text search engines and screen readers can use).
+        const label = out.page.querySelector<HTMLElement>('[data-rx-page-label]');
+        if (label) label.textContent = pageLinkLabel(c.name);
+      }
     };
     if (reduce || !copy) fill();
     else {
