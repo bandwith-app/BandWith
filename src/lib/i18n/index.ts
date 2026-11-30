@@ -77,10 +77,11 @@ export const isLocaleLoaded = (l: Locale): boolean => l === 'en' || !!loaded[l];
  */
 export const loadLocale = (l: Locale): Promise<void> => {
   if (l === 'en' || loaded[l] || !(l in LOADERS)) return Promise.resolve();
-  return (pending[l] ??= Promise.all([LOADERS[l](), import('./locales/academy')])
-    .then(([dict, academy]) => {
-      // The Academy entry points keep their strings in their own file (locales/academy.ts).
-      loaded[l] = { ...academy.ACADEMY_STRINGS[l], ...dict.default };
+  return (pending[l] ??= Promise.all([LOADERS[l](), import('./locales/academy'), import('./locales/tour')])
+    .then(([dict, academy, tour]) => {
+      // The Academy entry points and the guided tour keep their strings in
+      // their own files (locales/academy.ts, locales/tour.ts).
+      loaded[l] = { ...academy.ACADEMY_STRINGS[l], ...tour.TOUR_STRINGS[l], ...dict.default };
       version++;
       notify();
     })

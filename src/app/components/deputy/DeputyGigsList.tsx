@@ -229,7 +229,8 @@ export const DeputyGigCard: React.FC<{
       )}
 
       {showAnswers ? (
-        <div className="flex flex-col gap-3">
+        // The first-run tour ends on the first of these (src/lib/guidedTour.ts).
+        <div data-tour="deputy-requests" className="flex flex-col gap-3">
           <p className="bw-label-md">{t('Can you make it?')}</p>
           <label htmlFor={noteId} className="flex flex-col gap-1.5">
             <span className="bw-label-sm text-muted-foreground">{t('Message to the band (optional)')}</span>
@@ -348,7 +349,7 @@ export const DeputyGigsList: React.FC<{
   }
   const { open, closed } = sortDeputyGigs(gigs);
   if (open.length === 0 && closed.length === 0) {
-    return <p className="bw-body-md text-muted-foreground py-6">{t('No requests right now. When a band asks you to play, it shows up here and you get a notification.')}</p>;
+    return <p data-tour="deputy-requests" className="bw-body-md text-muted-foreground py-6">{t('No requests right now. When a band asks you to play, it shows up here and you get a notification.')}</p>;
   }
   return (
     <div className="@container flex flex-col gap-6">

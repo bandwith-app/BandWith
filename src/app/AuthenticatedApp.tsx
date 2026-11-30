@@ -135,7 +135,8 @@ import {
   ExpandedCardWrapper,
 } from "@/app/components/dashboard/expanded";
 
-import { RoleTourModal, markRoleTourSeen, roleTourSeen } from "@/app/components/onboarding/RoleTourModal";
+import { GuidedTour } from "@/app/components/onboarding/GuidedTour";
+import { resumeTour, tourAutoStart, tourRoleFor, type TourActionKind } from "@/lib/guidedTour";
 import { Quote } from "@/app/data/quotes";
 import { createQuote as createQuoteDB, updateQuote as updateQuoteDB, appQuoteToDbRecord, appMusiciansToDb, dbQuoteToAppQuote } from "@/lib/services/quotes";
 import { republishClientQuote } from "@/lib/services/quoteLinks";
@@ -1581,13 +1582,42 @@ export default function AuthenticatedApp() {
   const [sharingQuote, setSharingQuote] = useState<Partial<Quote> | null>(null);
   // "Send quote" in the iPad composer: the share sheet emails the client's link by itself.
   const [sharingAutoSend, setSharingAutoSend] = useState(false);
-  // First-run tour, one per role (RoleTourModal): admins and members once
-  // their band has loaded, so the role is known. Deputies get theirs on DeputyHome.
+  // First-run guided tour (GuidedTour), one per role: admins and members once
+  // their band has loaded, so the role is known; an account with no band
+  // (solo) at once. Deputies get theirs on DeputyHome. Resumed if left halfway.
   const [showAdminTour, setShowAdminTour] = useState(false);
-  const tourRole = isAdmin ? 'admin' : 'member';
+  const tourRole = tourRoleFor({ hasBand: !!realBand?.id, isAdmin });
+  const tourReady = !!realBand?.id || isSolo;
   useEffect(() => {
-    if (realBand?.id && !roleTourSeen(tourRole)) setShowAdminTour(true);
-  }, [realBand?.id, tourRole]);
+    if (tourReady && tourAutoStart(tourRole)) setShowAdminTour(true);
+  }, [tourReady, tourRole]);
+  // Settings › Show the tour again: Settings closes and the tour resumes (or,
+  // seen to the end, starts over) on the main screen, where its controls are.
+  useEffect(() => {
+    const onStart = () => {
+      resumeTour(tourRole);
+      setShowSettings(false);
+      setIsIdentityOpen(false);
+      setIsControlDeckOpen(false);
+      setIsPlusMenuOpen(false);
+      // After Settings has slid away, so the first step finds its control.
+      timer = window.setTimeout(() => setShowAdminTour(true), 400);
+    };
+    let timer = 0;
+    window.addEventListener('bw:start-tour', onStart);
+    return () => {
+      window.removeEventListener('bw:start-tour', onStart);
+      window.clearTimeout(timer);
+    };
+  }, [tourRole]);
+  const runTourAction = (kind: TourActionKind) => {
+    if (kind === 'create-gig') handleCreateEvent('gig');
+    else if (kind === 'personal-gig') handleCreateEvent('personal');
+    else if (kind === 'my-gigs') {
+      setEventFilter('GIGS');
+      setActiveTab('Events');
+    }
+  };
 
   // Usage analytics (src/lib/appAnalytics.ts), Android and iOS only: asked
   // once, after the first-run tour and the popups that need an answer, never
@@ -2138,7 +2168,7 @@ export default function AuthenticatedApp() {
       setPricingReturnTo('control_deck');
       setShowPricingModal(true);
     }
-    if (item === "AdminTour") setShowAdminTour(true);
+    if (item === "AdminTour") { resumeTour(tourRole); setShowAdminTour(true); }
     if (item === "Quote" && isAdmin) { setCreateEventType("quote"); setIsCreateEventOpen(true); }
     if (item === "InviteMember") setShowBandMembers(true);
   };
@@ -2464,11 +2494,6 @@ export default function AuthenticatedApp() {
       }
       if (s.showPricingModal) {
         setShowPricingModal(false);
-        return true;
-      }
-      if (s.showAdminTour) {
-        markRoleTourSeen(isAdmin ? 'admin' : 'member');
-        setShowAdminTour(false);
         return true;
       }
       if (s.isPlusMenuOpen) {
@@ -4320,19 +4345,6 @@ export default function AuthenticatedApp() {
               }}
             />
           )}
-          {showAdminTour && (
-            <RoleTourModal
-              key="role-tour"
-              role={tourRole}
-              onClose={() => setShowAdminTour(false)}
-              onOpenPricing={isAdmin ? () => {
-                setShowAdminTour(false);
-                setPricingModalInitialTab('rates');
-                setPricingReturnTo(null);
-                setShowPricingModal(true);
-              } : undefined}
-            />
-          )}
           <AnalyticsConsentSheet
             key="analytics-consent"
             open={askAnalytics && !askBlocked}
@@ -5038,6 +5050,9 @@ export default function AuthenticatedApp() {
           />
         )}
       </AnimatePresence>
+
+      {/* First-run guided tour: portals to <body>, waits while another layer is open. */}
+      {showAdminTour && <GuidedTour key={`tour-${tourRole}`} role={tourRole} onClose={() => setShowAdminTour(false)} onAction={runTourAction} />}
 
       <AnimatePresence>
         {/* Waits for the welcome tour: one layer at a time on first launch. */}

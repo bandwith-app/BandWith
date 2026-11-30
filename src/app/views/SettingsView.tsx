@@ -41,7 +41,6 @@ import { usePlan } from '@/lib/usePlan';
 import { planName } from '@/lib/planText';
 import { LegalSheet, type LegalDoc } from '@/app/components/legal/LegalSheet';
 import { AcademySheet } from '@/app/components/academy/AcademySheet';
-import { RoleTourModal } from '@/app/components/onboarding/RoleTourModal';
 import type { AcademyTarget } from '@/lib/academy';
 import { useAppVersion } from '@/lib/appVersion';
 import { allowAndroidInstalls, androidInstallMessage, openAndroidUpdate, useAndroidInstallState, useAndroidUpdate } from '@/lib/androidUpdate';
@@ -252,7 +251,6 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   const [exporting, setExporting] = useState(false);
   const [legalDoc, setLegalDoc] = useState<LegalDoc | null>(null);
   const [academy, setAcademy] = useState<AcademyTarget | undefined>(undefined);
-  const [showTour, setShowTour] = useState(false);
   const role = isAdmin ? 'admin' : 'member';
   const [exportError, setExportError] = useState<string | null>(null);
   const handleExport = async () => {
@@ -637,13 +635,14 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       </button>
       <button
         type="button"
-        onClick={() => setShowTour(true)}
+        // AuthenticatedApp closes Settings and starts the guided tour on the main screen.
+        onClick={() => window.dispatchEvent(new Event('bw:start-tour'))}
         className={cn(CARD, ROW, PRESSABLE)}
       >
         <IconTile>
           <RotateCcw />
         </IconTile>
-        <RowText title={t('Show the tour again')} hint={t('The welcome cards for your role')} />
+        <RowText title={t('Show the tour again')} hint={t('A short tour of the main controls')} />
         <ChevronRight aria-hidden className="w-[18px] h-[18px] text-foreground shrink-0" />
       </button>
       <p className="bw-body-sm text-muted-foreground px-1">{t('The guides are in English for now.')}</p>
@@ -660,7 +659,6 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       </button>
       <LegalSheet doc={legalDoc} onClose={() => setLegalDoc(null)} />
       <AcademySheet target={academy} onClose={() => setAcademy(undefined)} />
-      {showTour && <RoleTourModal role={role} onClose={() => setShowTour(false)} />}
     </>
   );
 
