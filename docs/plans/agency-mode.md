@@ -36,7 +36,7 @@ Contents
 - **The offer is the bridge.** For each act on a deal, the agency sends one offer: date, place, times, the act's fee, deposit and payment terms, logistics, the contract.
   - **Band on BandWith**: the offer lands in the band admins' inbox. They accept, decline or counter in the app. On accept, the gig appears in the band's calendar, still "on hold" for members until it is confirmed. Members then see only what they see today: their own fee and the logistics.
   - **Band not on BandWith**: the offer arrives by email with a link to a page with no account needed (`/offer.html`, built like `/quote.html` and `/deputy.html`). They can accept, decline, counter, sign, write back and add it to their calendar, and download a PDF. One button, "Manage this in BandWith", creates their band **with every booking the agency sent them already in it** (same claim pattern as deputies, `?deputy=<token>`).
-- **Avails without phone calls.** An agency asks many acts "are you free on Sat Jun 13?" in one go. **Bands on BandWith answer themselves**: their calendar and the members' free/busy (`bw_band_free_slots`, 095) already know, and only *free / busy / on hold* comes back, never why. Bands off BandWith get a one-tap date page.
+- **Avails without phone calls.** An agency asks many acts "are you free on Sat Jun 12?" in one go. **Bands on BandWith answer themselves**: their calendar and the members' free/busy (`bw_band_free_slots`, 095) already know, and only *free / busy / on hold* comes back, never why. Bands off BandWith get a one-tap date page.
 - **Money is a ledger, not a payment service** (same rule as update B, which is on hold): who paid what to whom, deposits, the act's net and the agency's commission, with the "commission" or "buy-sell" model per deal. No money moves through BandWith in the MVP.
 - **Recommended first target: wedding, event and corporate entertainment agencies** (flat fees, deposits, private clients, many cover/party bands), not concert booking agencies (ticketed shows, venue deal splits, tour routing), where Prism.fm and Gigwell are strong. It is the closest match to what BandWith already does well (quotes, client link, deposits, holds, lineups, deputies), and it is where the 11-23 partner outreach went.
 - **Plan shape**: billed per agency, by **seats** (agents) with **roster tiers** (number of acts), and an option for the agency to **cover Pro for the bands on its roster**. The 11-23 outreach promise (agencies 1 year free, then a founding price) becomes a grant, like the founding bands in `paid-plans.md`.
@@ -146,14 +146,14 @@ The MVP ships Owner and Agent; Coordinator and Finance come in G3.
 
 ## 5. One deal, two sides: the band on BandWith and the band off BandWith
 
-Example used below (invented): Skyline Entertainment books **The Brightwater Band** (8 piece) for the Rossi–Chen wedding, **Sat Jun 13, 2027, Oheka Castle, Huntington NY**, reception 7:00–11:00 pm, load-in 4:30 pm. Client price $14,500 (buy-sell), act fee $9,000, deposit 50% to the agency at signing, act paid within 7 days after the event.
+Example used below (invented): Skyline Entertainment books **The Brightwater Band** (8 piece) for the Rossi–Chen wedding, **Sat Jun 12, 2027, Oheka Castle, Huntington NY**, reception 7:00–11:00 pm, load-in 4:30 pm. Client price $14,500 (buy-sell), act fee $9,000, deposit 50% to the agency at signing, act paid within 7 days after the event.
 
 ### 5.1 Avails request (before the offer)
 The agent picks the date and 6 acts and sends one request.
 
 | | Band on BandWith | Band off BandWith |
 | --- | --- | --- |
-| What arrives | Nothing for most requests: **the answer is automatic** if the band turned on "Share availability with Skyline" (§6.2). Otherwise one inbox item for the admins: "Skyline asks: free Sat Jun 13?" with Free / Busy. | Email + SMS/WhatsApp share: "Are you free Sat Jun 13, 2027 (Huntington, NY)?" with a link. |
+| What arrives | Nothing for most requests: **the answer is automatic** if the band turned on "Share availability with Skyline" (§6.2). Otherwise one inbox item for the admins: "Skyline asks: free Sat Jun 12?" with Free / Busy. | Email + SMS/WhatsApp share: "Are you free Sat Jun 12, 2027 (Huntington, NY)?" with a link. |
 | What they can do | Admins can let the app answer, or answer by hand; optionally they fan it out to members as a **date on hold** (178), which already collects member free/busy. | One tap: Free / Busy / Maybe, plus a note. No account. |
 | What the agency gets | Free / busy / on hold (and rank), never the other gig's name, client or fee. | The answer, the time, the note. |
 
