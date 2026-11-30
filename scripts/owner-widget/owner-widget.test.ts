@@ -759,7 +759,8 @@ describe("the owner's Mac helper (owner-stats.sh)", () => {
       expect(readFileSync(join(dir, 'clip'), 'utf8')).toBe(SECRET);
 
       run('revoke-partner-token');
-      expect(readFileSync(join(dir, 'npx.log'), 'utf8')).toMatch(/secrets unset OWNER_STATS_PARTNER_TOKEN --project-ref abcdefghijklmnopqrst/);
+      expect(readFileSync(join(dir, 'npx.log'), 'utf8')).toMatch(/secrets unset OWNER_STATS_PARTNER_TOKEN --project-ref abcdefghijklmnopqrst --yes/);
+      expect(readFileSync(join(dir, 'npx.log'), 'utf8')).toMatch(/secrets set --env-file \S+ --project-ref abcdefghijklmnopqrst --yes/);
       expect(existsSync(join(dir, 'kc-bandwith-owner-stats-partner'))).toBe(false);
       expect(readFileSync(join(dir, 'kc-bandwith-owner-stats'), 'utf8')).toBe('owner-token-stays');
       expect(readFileSync(join(dir, 'npx.log'), 'utf8')).not.toMatch(/OWNER_STATS_TOKEN\b/);

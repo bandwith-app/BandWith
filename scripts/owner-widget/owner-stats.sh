@@ -56,7 +56,9 @@ make_token() {
   trap 'rm -f "${SECRET_FILE:-}"' EXIT
   chmod 600 "$SECRET_FILE"
   printf '%s=%s\n' "$name" "$t" > "$SECRET_FILE"
-  npx -y supabase@latest secrets set --env-file "$SECRET_FILE" --project-ref "$(project_ref)"
+  # --yes: running this command is the owner's confirmation (the CLI refuses
+  # hosted changes without it when an agent runs the script).
+  npx -y supabase@latest secrets set --env-file "$SECRET_FILE" --project-ref "$(project_ref)" --yes
   unset t
 }
 
@@ -78,7 +80,7 @@ case "${1:-}" in
     echo "with the partner's token: $(curl -s -o /dev/null -w '%{http_code}' -H "x-owner-token: $(partner_token)" "$(function_url)") (expected 200)"
     ;;
   revoke-partner-token)
-    npx -y supabase@latest secrets unset OWNER_STATS_PARTNER_TOKEN --project-ref "$(project_ref)"
+    npx -y supabase@latest secrets unset OWNER_STATS_PARTNER_TOKEN --project-ref "$(project_ref)" --yes
     security delete-generic-password -a "$USER" -s "$PARTNER_SERVICE" >/dev/null 2>&1 || true
     echo "Done: the partner's token no longer opens the counter (your own token is untouched)."
     ;;
