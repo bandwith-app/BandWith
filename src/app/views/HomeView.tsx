@@ -35,7 +35,7 @@ import { useMyDateHolds } from '@/app/hooks/useDateHolds';
 import { holdDay, holdPlace, holdTime } from '@/lib/dateHolds';
 import { yourTurn, TURN_PHONE_LIMIT } from '@/lib/yourTurn';
 import { YourTurnList, type YourTurnHandlers } from '@/app/components/home/YourTurnList';
-import { NextUpCard, NextUpEmpty } from '@/app/components/home/NextUpCard';
+import { NextUpCard, NextUpEmpty, type NextUpKind } from '@/app/components/home/NextUpCard';
 import { ComingUpList, type ComingUpItem } from '@/app/components/home/ComingUpList';
 import { GetStarted, useBandSongCount } from '@/app/components/home/GetStarted';
 import { HomeLabel } from '@/app/components/home/HomeLabel';
@@ -484,7 +484,8 @@ export const HomeView: React.FC<HomeViewProps> = ({
         String(a.event_date || a.date).slice(0, 10).localeCompare(String(b.event_date || b.date).slice(0, 10)) ||
         String(a.start_time || a.time || '').localeCompare(String(b.start_time || b.time || '')),
       );
-    const isRehearsal = (e: any) => (e.event_type || e.eventType || '').toLowerCase() === 'rehearsal';
+    // A rehearsal by its type or, on calendar items, its status.
+    const isRehearsal = (e: any) => eventKindOf(e) === 'rehearsal';
     // The next confirmed gig; with none, the next rehearsal (Figma "Band desk":
     // the Display is never an empty grey page while something is planned).
     const gig =
@@ -499,7 +500,8 @@ export const HomeView: React.FC<HomeViewProps> = ({
     const fee = Number(gig.fee);
     return {
       id,
-      kind: isRehearsal(gig) ? 'rehearsal' : 'gig',
+      // Its own colour on the poster: a solo gig (no band) is personal, as in the calendar.
+      kind: isRehearsal(gig) ? 'rehearsal' : !gig.band_id ? 'personal' : 'gig',
       title: gig.title || t('Untitled Event'),
       date: String(gig.event_date || gig.date).slice(0, 10),
       venue: gig.venue_name || gig.venueName || (typeof gig.location === 'string' && gig.location !== 'TBD' ? gig.location : null) || null,
@@ -713,8 +715,13 @@ export const HomeView: React.FC<HomeViewProps> = ({
   };
 
   // Personal gigs (band_id null) read as "personal", same rule as EventsView.
-  const upcomingKind = (event: any) =>
-    !isRehearsalEvent(event) && !event.band_id ? 'personal' as const : eventKindOf(event);
+  // Each event keeps its type colour on Home, as in the calendar (owner, 30 Nov).
+  const upcomingKind = (event: any): NextUpKind => {
+    if (isRehearsalEvent(event)) return 'rehearsal';
+    if (!event.band_id) return 'personal';
+    const kind = eventKindOf(event);
+    return kind === 'past' ? 'gig' : kind;
+  };
 
   const venueOf = (event: any): string =>
     (event.venue_name || event.venueName || (typeof event.location === 'string' && event.location !== 'TBD' ? event.location.split(',')[0].trim() : '') || '').trim();
@@ -788,6 +795,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
       {nextEvent && nextId ? (
         <NextUpCard
           event={{ ...nextEvent, eventId: nextId, date: nextDate, event_type: isRehearsalEvent(nextEvent) ? 'rehearsal' : nextEvent.event_type || nextEvent.eventType }}
+          kind={upcomingKind(nextEvent)}
           isAdmin={!!isAdmin && upcomingKind(nextEvent) !== 'personal'}
           isToday={nextDate === todayIso}
           lineup={eventMembersMap ? eventMembersMap[String(nextEvent.occurrence_of || nextId)] ?? [] : undefined}
@@ -826,12 +834,14 @@ export const HomeView: React.FC<HomeViewProps> = ({
     <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-x-8 gap-y-8">
         <Metric
           label={t('CONFIRMED GIGS')}
+          kind="gig"
           value={dashboardLoading ? '-' : confirmedCount}
           fill={countFill(confirmedCount)}
           onClick={() => onFilterEvents ? onFilterEvents('GIGS') : onViewChange?.('Events')}
         />
         <Metric
           label={t('UPCOMING REHEARSALS')}
+          kind="rehearsal"
           value={dashboardLoading ? '-' : rehearsalCount}
           fill={countFill(rehearsalCount)}
           onClick={() => onFilterEvents ? onFilterEvents('REHEARSALS') : onViewChange?.('Events')}
@@ -840,6 +850,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
           <>
             <Metric
               label={t('ACTIVE QUOTES')}
+              kind="quote"
               value={dashboardLoading ? '-' : quotesCount}
               fill={countFill(quotesCount)}
               onClick={() => setExpandedCard('quotes')}

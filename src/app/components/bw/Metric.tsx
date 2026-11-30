@@ -90,11 +90,13 @@ interface MetricProps {
   fill: number;
   /** "dashboard" = 34px digits and a 4×12 meter; "card" = 24px digits and 2×6. */
   variant?: 'dashboard' | 'card';
+  /** What it counts, when that is an event type: the peak dot in that type's ink. */
+  kind?: 'gig' | 'rehearsal' | 'quote' | 'personal';
   onClick?: () => void;
   className?: string;
 }
 
-export const Metric: React.FC<MetricProps> = ({ label, value, fill, variant = 'dashboard', onClick, className }) => {
+export const Metric: React.FC<MetricProps> = ({ label, value, fill, variant = 'dashboard', kind, onClick, className }) => {
   const dashboard = variant === 'dashboard';
   const Comp = onClick ? 'button' : 'div';
   return (
@@ -110,7 +112,14 @@ export const Metric: React.FC<MetricProps> = ({ label, value, fill, variant = 'd
       {/* Long labels (de, es) wrap to 2 lines; flex-1 keeps the values of a row of metrics level. */}
       <span className="bw-label-md flex-1 line-clamp-2 [overflow-wrap:anywhere]">{label}</span>
       <DotText text={value} size={dashboard ? 34 : 24} label={`${label}: ${value}`} />
-      <DotMeter value={fill} rows={dashboard ? 4 : 2} cols={dashboard ? 12 : 6} dot={10} label={label} />
+      <DotMeter
+        value={fill}
+        rows={dashboard ? 4 : 2}
+        cols={dashboard ? 12 : 6}
+        dot={10}
+        label={label}
+        peakColor={kind ? `var(--accent-${kind}-ink)` : undefined}
+      />
     </Comp>
   );
 };

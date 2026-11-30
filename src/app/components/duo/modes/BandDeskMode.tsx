@@ -18,7 +18,8 @@ import { DeckButton, DeckHeading, ModeEmpty, dayLabel, daysFromToday, hhmm, rela
 export interface DeskGig {
   id?: string;
   /** The poster shows the next gig; with none confirmed, the next rehearsal. */
-  kind?: 'gig' | 'rehearsal';
+  /** The event's type colour (personal = a solo gig with no band). */
+  kind?: 'gig' | 'rehearsal' | 'personal';
   title: string;
   /** YYYY-MM-DD */
   date: string;
@@ -105,7 +106,7 @@ const GigPoster: React.FC<{ gig: DeskGig | null; isAdmin: boolean; loading?: boo
   ].filter((time) => !!time.value);
   const place = [gig.venue, gig.city].filter(Boolean).join(', ');
   const kind = gig.kind ?? 'gig';
-  const fee = kind === 'gig' && isAdmin && gig.fee !== null && gig.fee !== undefined && gig.fee !== '' ? money(gig.fee) : null;
+  const fee = kind !== 'rehearsal' && isAdmin && gig.fee !== null && gig.fee !== undefined && gig.fee !== '' ? money(gig.fee) : null;
 
   return (
     // Hero card, edge to edge (Figma: hero cards run to the Display's edges).

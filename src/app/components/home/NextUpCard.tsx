@@ -12,14 +12,23 @@ import { readinessItemLabel } from '@/app/components/event/ReadinessSection';
 import { personInitials } from '@/lib/personName';
 import { clockLabel } from './homeFormat';
 import { ROW_TITLE } from './HomeLabel';
+import { eventKindOf, type EventKind } from '@/app/components/bw/EventMark';
 
 /**
- * Part U · Home A rev 2: the "Next up" card. The one hero exception to the
- * lime rule (owner, 29 Nov): lime card, black text, a black "Open" and a
- * ghost "Directions"; the date as dot numerals. Admins see the line-up and
- * how ready the show is; members their own fee and call time. On the day of
- * the event its one action is "Live" (Open moves beside it).
+ * Part U · Home A rev 2: the "Next up" card. The whole card is the event's
+ * colour, as the calendar's event card (owner, 30 Nov: a rehearsal is blue
+ * here too, not lime): a gig is lime with black text, a rehearsal blue with
+ * white, a quote beige, a personal gig pink. The filled action is the
+ * card's ink ("Open", or "Live" on the day), "Directions" a ghost; the date
+ * as dot numerals. Admins see the line-up and how ready the show is; members
+ * their own fee and call time.
  */
+
+/** The event kinds Next up can show (never past: it is today or later). */
+export type NextUpKind = Exclude<EventKind, 'past'>;
+
+/** Card colour (--nu-bg) and its ink (--nu-fg), from the event type tokens. */
+const INK_SOFT = 'bg-[color:color-mix(in_srgb,var(--nu-fg)_10%,transparent)]';
 
 export interface NextUpEvent {
   eventId: string;
@@ -44,7 +53,7 @@ const Tag: React.FC<{ children: React.ReactNode; solid?: boolean }> = ({ childre
   <span
     className={cn(
       'inline-flex items-center h-7 px-3 rounded-full bw-label-sm whitespace-nowrap',
-      solid ? 'bg-black text-accent' : 'bg-black/[0.08] text-black',
+      solid ? 'bg-[var(--nu-fg)] text-[var(--nu-bg)]' : INK_SOFT,
     )}
   >
     {children}
@@ -53,6 +62,8 @@ const Tag: React.FC<{ children: React.ReactNode; solid?: boolean }> = ({ childre
 
 export const NextUpCard: React.FC<{
   event: NextUpEvent;
+  /** The event's type colour; read from the event when not given. */
+  kind?: NextUpKind;
   isAdmin: boolean;
   isToday: boolean;
   lineup?: { name: string; userId?: string; status?: string }[];
@@ -60,9 +71,11 @@ export const NextUpCard: React.FC<{
   myFee?: number;
   onOpen: () => void;
   onLive?: () => void;
-}> = ({ event, isAdmin, isToday, lineup, myFee, onOpen, onLive }) => {
+}> = ({ event, kind: kindProp, isAdmin, isToday, lineup, myFee, onOpen, onLive }) => {
   const t = useT();
-  const isRehearsal = (event.event_type || '').toLowerCase() === 'rehearsal';
+  const read = eventKindOf({ event_type: event.event_type ?? undefined, status: event.status ?? undefined });
+  const kind: NextUpKind = kindProp ?? (read === 'past' ? 'gig' : read);
+  const isRehearsal = kind === 'rehearsal';
   const readiness = useGigReadiness(isAdmin && !isRehearsal ? event : null, lineup, isAdmin);
   const d = event.date ? parseLocalDate(event.date) : null;
   const valid = !!d && !isNaN(d.getTime());
@@ -82,22 +95,30 @@ export const NextUpCard: React.FC<{
   const statusLabel = (event.status || '').toLowerCase() === 'confirmed' ? t('Confirmed') : null;
   const liveFirst = isToday && !!onLive;
 
-  const black = 'bg-black text-accent';
-  const ghost = 'border-[1.5px] border-black/40 text-black';
+  const filled = 'bg-[var(--nu-fg)] text-[var(--nu-bg)]';
+  const ghost = 'border-[1.5px] border-[color:color-mix(in_srgb,var(--nu-fg)_40%,transparent)]';
   const btn =
-    'min-h-12 px-5 rounded-full inline-flex items-center justify-center gap-2 bw-label-sm whitespace-nowrap transition-transform active:scale-[var(--press-scale,0.97)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black';
+    'min-h-12 px-5 rounded-full inline-flex items-center justify-center gap-2 bw-label-sm whitespace-nowrap transition-transform active:scale-[var(--press-scale,0.97)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--nu-fg)]';
+  const typeLabel = kind === 'rehearsal' ? t('Rehearsal') : kind === 'personal' ? t('Solo gig') : kind === 'quote' ? t('Quote') : t('Gig');
 
   return (
     <article
-      className="rounded-[32px] bg-accent text-black p-5 sm:p-6 flex flex-col gap-4"
+      className="rounded-[32px] p-5 sm:p-6 flex flex-col gap-4"
+      style={{
+        ['--nu-bg' as string]: `var(--accent-${kind})`,
+        ['--nu-fg' as string]: `var(--accent-${kind}-fg)`,
+        backgroundColor: `var(--accent-${kind})`,
+        color: `var(--accent-${kind}-fg)`,
+      }}
       aria-label={t('Next up: {title}', { title: event.title || t('Untitled Event') })}
       data-testid="next-up"
+      data-kind={kind}
       data-date={event.date || undefined}
     >
       <div className="flex items-start gap-3">
         <div className="flex-1 min-w-0 flex flex-col gap-3">
           <div className="flex flex-wrap gap-2">
-            <Tag solid>{isRehearsal ? t('Rehearsal') : t('Gig')}</Tag>
+            <Tag solid>{typeLabel}</Tag>
             {isToday ? <Tag>{t('Today')}</Tag> : statusLabel && <Tag>{statusLabel}</Tag>}
           </div>
           <FitText as="h3" text={event.title || t('Untitled Event')} sizes={FIT.display} maxLines={2} className="bw-display-lg uppercase leading-[0.95]" />
@@ -126,7 +147,7 @@ export const NextUpCard: React.FC<{
             <span className="flex items-center gap-3">
               <span className="flex -space-x-2" aria-hidden>
                 {going.slice(0, 5).map((m, i) => (
-                  <span key={m.userId ?? i} className="w-9 h-9 rounded-full bg-white text-black border-2 border-accent flex items-center justify-center text-[11px] font-semibold">
+                  <span key={m.userId ?? i} className="w-9 h-9 rounded-full bg-white text-black border-2 border-[var(--nu-bg)] flex items-center justify-center text-[11px] font-semibold">
                     {personInitials({ full_name: m.name })}
                   </span>
                 ))}
@@ -151,13 +172,13 @@ export const NextUpCard: React.FC<{
       )}
 
       {liveFirst && (
-        <button type="button" className={cn(btn, black, 'w-full min-h-14 text-[14px]')} onClick={onLive}>
+        <button type="button" className={cn(btn, filled, 'w-full min-h-14 text-[14px]')} onClick={onLive}>
           <Play className="w-5 h-5" aria-hidden />
           {t('Live')}
         </button>
       )}
       <div className="flex flex-wrap gap-3 pt-1">
-        <button type="button" className={cn(btn, liveFirst ? ghost : black)} onClick={onOpen}>
+        <button type="button" className={cn(btn, liveFirst ? ghost : filled)} onClick={onOpen}>
           <ArrowUpRight className="w-4 h-4" aria-hidden />
           {t('Open', { context: 'verb' })}
         </button>

@@ -6,7 +6,7 @@ import { useT, dateName } from '@/lib/i18n';
 import { money } from '@/lib/currency';
 import { parseLocalDate } from '@/lib/dates';
 import { holdDay } from '@/lib/dateHolds';
-import type { TurnItem } from '@/lib/yourTurn';
+import type { TurnEvent, TurnItem } from '@/lib/yourTurn';
 import type { ContextTone } from '@/app/components/bw/Screen';
 import { HomeLabel, ROW_TITLE } from './HomeLabel';
 
@@ -37,6 +37,13 @@ const TONE_DOT: Record<ContextTone, string> = {
   muted: 'bg-muted-foreground/60',
 };
 
+/**
+ * A row about an event carries that event's colour, as in the calendar
+ * (owner, 30 Nov). The lime "your turn" dot is the section label's.
+ */
+const eventTone = (type: TurnEvent['type']): ContextTone =>
+  type === 'rehearsal' ? 'rehearsal' : type === 'personal' ? 'personal' : 'gig';
+
 const shortDate = (raw?: string | null) => {
   if (!raw) return '';
   const d = parseLocalDate(raw);
@@ -65,7 +72,7 @@ function useRow(item: TurnItem, isAdmin: boolean, h: YourTurnHandlers): RowView 
         icon: <Users />,
         title: t('Are you in?'),
         meta: [item.event.title, shortDate(item.event.date)].filter(Boolean).join(' · '),
-        tone: 'turn',
+        tone: eventTone(item.event.type),
         action: t('Answer'),
         onAction: () => h.onOpenEvent(item.event.id, item.event.date ?? undefined),
       };
@@ -132,7 +139,7 @@ function useRow(item: TurnItem, isAdmin: boolean, h: YourTurnHandlers): RowView 
             ? t("{name} hasn't answered", { name: item.pending[0].split(' ')[0] })
             : t("{count} haven't answered", { count: item.pending.length }),
         meta: [item.event.title, shortDate(item.event.date)].filter(Boolean).join(' · '),
-        tone: item.event.type === 'rehearsal' ? 'rehearsal' : 'gig',
+        tone: eventTone(item.event.type),
         action: t('Open', { context: 'verb' }),
         onAction: () => h.onOpenEvent(item.event.id, item.event.date ?? undefined),
       };
@@ -174,7 +181,7 @@ const TurnRow: React.FC<{ item: TurnItem; first: boolean; isAdmin: boolean; hand
         <span className={ROW_TITLE}>{row.title}</span>
         {row.meta && (
           <span className="flex items-center gap-2 bw-label-sm text-muted-foreground min-w-0">
-            <span aria-hidden className={cn('w-2 h-2 rounded-full shrink-0', TONE_DOT[row.tone])} />
+            <span aria-hidden data-tone={row.tone} className={cn('w-2 h-2 rounded-full shrink-0', TONE_DOT[row.tone])} />
             <span className="truncate">{row.meta}</span>
           </span>
         )}

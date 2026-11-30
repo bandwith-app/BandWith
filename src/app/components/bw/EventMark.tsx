@@ -64,7 +64,8 @@ export function eventKindOf(e: { event_type?: string; eventType?: string; status
   if (isPast) return 'past';
   const type = (e.event_type || e.eventType || '').toLowerCase();
   const status = (e.status || '').toLowerCase();
-  if (type === 'rehearsal') return 'rehearsal';
+  // Calendar items carry a rehearsal in their status only (EventItem 'REHEARSAL').
+  if (type === 'rehearsal' || status === 'rehearsal') return 'rehearsal';
   if (type === 'personal') return 'personal';
   if (status === 'quote' || status === 'pending' || status === 'tentative' || status === 'draft') return 'quote';
   return 'gig';
