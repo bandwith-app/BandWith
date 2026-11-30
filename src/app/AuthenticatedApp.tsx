@@ -65,6 +65,7 @@ import { diffSetlist, entriesFromRows, type SetlistChange } from "@/lib/setlistC
 import { notifySetlistSaved } from "@/lib/services/setlistNotify";
 import { receiptFor, deleteChat as deleteChatService, createChat as createChatService, chatErrorMessage } from "@/lib/services/chats";
 import { deleteNotification as deleteNotificationService, createNotification, getUnreadCount } from "@/lib/services/notifications";
+import { collapseInbox, rowIds, withoutRows, type InboxRow } from "@/lib/inboxDuplicates";
 import { syncAppBadge } from "@/lib/services/appBadge";
 import { ErrorState } from "@/app/components/ui/ErrorState";
 import { LeadingCompanionSlot } from "@/app/components/duo";
@@ -1589,17 +1590,8 @@ export default function AuthenticatedApp() {
 
   const notifications = useMemo(() => {
     if (!realNotifications?.length) return [];
-    const seen = new Set<string>();
-    return realNotifications
-      .filter((n) => {
-        if (n.type.includes("chat")) return false;
-        const pollId = (n.data as any)?.poll_id || '';
-        const eventId = (n.data as any)?.event_id || '';
-        const key = `${n.type}-${n.title}-${n.body}-${pollId || eventId || n.id}`;
-        if (seen.has(key)) return false;
-        seen.add(key);
-        return true;
-      })
+    // Identical rows show once; the one shown carries its copies (inboxDuplicates).
+    return collapseInbox(realNotifications)
       .map((n) => {
         let uiType: "chat" | "event" | "finance" = "event";
         if (n.type.includes("quote") || n.type.includes("payment")) uiType = "finance";
@@ -1904,31 +1896,27 @@ export default function AuthenticatedApp() {
   const shownSelectedNotifications = useSwitchedOffHidden(selectedNotifications);
   const shownSelectedNotification = useSwitchedOffHidden(selectedNotification ? [selectedNotification] : NO_NOTIFICATIONS)[0] ?? null;
 
-  /** Deletes notifications for good (list, badge and other devices). */
+  // What the inbox shows now (the open snapshot too): each item with its hidden copies.
+  const inboxShownRef = useRef<InboxRow[]>([]);
+  inboxShownRef.current = [...collapseInbox(realNotifications || []), ...selectedNotifications];
+  /** Deletes notifications for good (list, badge and other devices), with the copies each one hides. */
   const removeNotifications = useCallback((ids: string[]) => {
-    const unique = [...new Set(ids)];
+    const unique = rowIds(inboxShownRef.current, ids);
     if (unique.length === 0) return;
+    // Out of the list at once, copies included: reopening never shows them meanwhile.
+    setRealNotifications((list) => withoutRows(list, unique));
     Promise.all(unique.map((nid) => deleteNotificationService(nid))).then((results) => {
       if (results.some((r) => r.error)) {
         setSaveToast({ message: unique.length > 1 ? t('Could not delete the notifications.') : t('Could not delete the notification.'), type: 'error' });
       }
       refetchNotifications?.();
     });
-  }, [refetchNotifications]);
+  }, [refetchNotifications, setRealNotifications]);
   removeNotificationsRef.current = removeNotifications;
 
   const handleOpenNotifications = useCallback(() => {
-    const seen = new Set<string>();
-    const nonChatNotifs = (realNotifications || [])
-      .filter((n) => !n.type.includes("chat"))
-      .filter((n) => {
-        const pollId = (n.data as any)?.poll_id || '';
-        const eventId = (n.data as any)?.event_id || '';
-        const key = `${n.type}-${n.title}-${n.body}-${pollId || eventId || n.id}`;
-        if (seen.has(key)) return false;
-        seen.add(key);
-        return true;
-      });
+    // Identical rows show once, carrying the copies Delete and Clear all remove with them.
+    const nonChatNotifs = collapseInbox(realNotifications || []);
     setSelectedNotifications(nonChatNotifs);
     setInboxOpen(true);
     setSelectedNotification(null);
@@ -5161,7 +5149,8 @@ export default function AuthenticatedApp() {
                 // The open item is a snapshot: mark it read there too (07 #9).
                 setSelectedNotification((n) => (n && n.id === nid && !n.read ? { ...n, read: true } : n));
                 setSelectedNotifications((list) => (list.some((n) => n.id === nid && !n.read) ? list.map((n) => (n.id === nid ? { ...n, read: true } : n)) : list));
-                markNotificationAsRead(nid).then(() => refetchNotifications?.());
+                // Its hidden copies too, or the bell would still count them.
+                markIdsAsRead(rowIds(inboxShownRef.current, [nid])).then(() => refetchNotifications?.());
               }
               if (!id) { setSelectedNotification(null); setSelectedNotifications([]); setInboxOpen(false); }
             }}

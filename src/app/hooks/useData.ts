@@ -4,6 +4,7 @@ import { startSafetyNetPoll } from '@/lib/safetyNetPoll';
 import { createChatSync, CHAT_LIST_FALLBACK_POLL_MS } from '@/lib/chatSync';
 import { useAuth } from '@/lib/AuthContext';
 import { useFlag } from '@/lib/appFlags';
+import { withInserted } from '@/lib/inboxDuplicates';
 import * as bandsService from '@/lib/services/bands';
 import * as eventsService from '@/lib/services/events';
 import * as quotesService from '@/lib/services/quotes';
@@ -837,14 +838,8 @@ export const useNotifications = (options?: {
       (notification) => {
         console.log('[useNotifications] Realtime INSERT:', notification.title);
         if (excludeChatRef.current && notificationsService.isChatNotificationType(notification.type)) return;
-        setNotifications(prev => {
-          if (prev.some(n => n.id === notification.id)) return prev;
-          const eventId = notification.data?.event_id;
-          if (notification.type === 'event_invite' && eventId && prev.some(n => n.type === 'event_invite' && n.data?.event_id === eventId)) {
-            return prev;
-          }
-          return [notification, ...prev];
-        });
+        // A re-sent invite becomes a copy of the one listed (Delete removes both).
+        setNotifications(prev => withInserted(prev, notification));
         if (notification.type === 'event_invite' && onNewEventInviteRef.current) {
           onNewEventInviteRef.current(notification);
         }
