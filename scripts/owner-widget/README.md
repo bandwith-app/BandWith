@@ -1,7 +1,8 @@
 # Owner stats widget
 
-A private counter on the owner's home screen: new sign-ups and bands, active
-bands, beta seats and waitlist, Live this week, and free-plan limit warnings.
+A private counter on the owner's home screen: new sign-ups and bands, the
+totals since the start, active users and bands, who comes back, the app's
+errors, beta seats and waitlist, Live this week, and free-plan limit warnings.
 
 | Piece | Where |
 | --- | --- |
@@ -19,23 +20,31 @@ home-screen widget that shows a variable's text. KWGT's free version can't
 send headers or import presets, and a web page widget would put the token in
 a URL.
 
-## Widget layout (v3, 11-29)
+## Widget layout (v4, 11-30)
 
 B · Ink. One padding (16 pt) and one gap (8 pt); no fixed widths, so the
 same script fits an iPhone, the Duo closed and open, and an iPad. Deltas are
 words ("+1 vs ieri", "come ieri"), never "=".
 
-- **Small:** sign-ups and bands today, the last 7 days in a line.
-- **Medium:** sign-ups and bands today, activation, bands at risk, the last
-  7 days in words, the limit dot in words.
-- **Large:** the full set: today, 7 and 30 days, 14-day bars (zero days are
-  the baseline only), and six labelled cards.
+- **Small:** sign-ups and bands today, the last 7 days in a line (as in v3).
+- **Medium:** sign-ups and bands today; beside them the last 7 days and the
+  total since the start; activation and bands at risk in a line at the foot.
+- **Large:** the same top; 14-day bars (zero days are the baseline only) with
+  the 30-day sign-ups; nine labelled cards in three rows: people (in a band,
+  active 7 d, users 30 d against the limit), new people (activated, came
+  back, app errors: red when there are some), bands (active of the total, at
+  risk, Live this week). Beta seats and emails moved to the detail.
 - **Android:** HTTP Shortcuts' variable widget has a fixed text size (only
-  background colour and a static title can be set), so 4 short labelled lines.
-- **Detail (tap):** everything, grouped into sections.
+  background colour and a static title can be set), so 5 short labelled
+  lines, the totals among them. Not seen on a device: if the fifth line is
+  cut, the widget is made one row taller.
+- **Detail (tap):** everything, grouped into sections (v4: totals, active
+  users, who comes back, app errors).
 
-Updating needs no deploy: re-paste the scripts (`owner-stats.sh copy-ios`,
-`copy-android`).
+A layout change alone needs no deploy: re-paste the scripts
+(`owner-stats.sh copy-ios`, `copy-android`). v4 also adds fields to the
+answer, so the function is deployed first; a script pasted before that shows
+dashes for the new numbers, and a v3 script keeps working with the new answer.
 
 ## The answer
 
@@ -60,7 +69,11 @@ names only, never people, emails or ids.
     "email_24h": { "used": 41, "limit": 100, "level": "ok" },
     "mau_30d":   { "used": 64, "limit": 85,  "level": "warn" } },
   "excluded": { "bands": 3, "accounts": 7 },
-  "errors": []
+  "errors": [],
+  "totals": { "accounts": 86, "accounts_in_band": 61, "bands": 23, "bands_active_7d": 9 },
+  "active_users": { "d7": 31, "d30": 64 },
+  "returning": { "active": 4, "signups": 11, "from": "2026-11-16", "to": "2026-11-22" },
+  "app_errors_24h": { "count": 5, "prev_24h": 2, "top_screen": { "name": "Stage", "count": 3 }, "top_version": { "name": "1.0.18", "count": 4 }, "platforms": { "ios": 3, "android": 2 } }
 }
 ```
 
@@ -114,6 +127,32 @@ whole load answers `503` and is not cached.
   expired, of real bands, to non-test addresses.
 - **Levels**: `ok` < 70% ≤ `warn` < 90% ≤ `alert`; `unknown` without a
   number. `limits.level` is the worst known one.
+- **Totals** (v4): `accounts` is every sign-up since the start, by the same
+  rules as the daily sign-ups (real, not anonymous, an email sign-up never
+  confirmed after 2 days is out), so it is the daily numbers added up;
+  `accounts_in_band` are those in at least one real band. `bands` is every
+  real band; `bands_active_7d` equals `active_bands_7d`. A total is `null`
+  when its source (accounts, bands or members) could not be read.
+- **Active users** (v4): distinct real accounts seen in the last 7 / 30 New
+  York days (today included) through a sign-in (`last_sign_in_at`), a
+  push-token refresh (each launch of the phone app), a chat message they
+  sent, an event they created or a Live rehearsal they started. Edits of
+  events and setlists carry no person, so they count for bands only. A web
+  user who stays signed in and only looks leaves no trace: the number is a
+  floor. `d30` is the MAU number of `limits.mau_30d`.
+- **Returning** (v4): the sign-ups of 8 to 14 days ago (`from`..`to`, New
+  York days; same rules as the totals), and how many of them are among the
+  7-day active users. Their sign-up-day sign-in is before the window, so
+  only a later visit counts.
+- **App errors 24 h** (v4): rows of `client_errors` (174, the app's
+  JavaScript crash reports) in the last 24 hours, the 24 hours before, the
+  screen and app version with the most reports and a tally by platform. The
+  function selects `created_at, platform, app_version, route` only: never
+  the message or the stack. The table keeps no person by design, so there
+  is no "distinct users" and our own test accounts are in the count; only
+  people who left "Send crash reports" on are in it. Native crashes are in
+  Crashlytics. `count` is `null` (and `errors` names `app_errors`) if the
+  table could not be read.
 
 ## Deploy checklist
 
@@ -135,12 +174,19 @@ Nothing is deployed by merging. When the owner gives the go:
    counter).
 4. **Phones:** `GUIDA.md`.
 
+**Updating the function (v4):** steps 2 and 3 only, the token stays. In the
+check, the answer now has `totals`, `active_users`, `returning` and
+`app_errors_24h`, and `errors` must not name `app_errors` (it would mean the
+service role cannot read `client_errors`). Then the phones re-paste the
+scripts (GUIDA.md, "Aggiornare il widget").
+
 **Rollback:** `npx -y supabase@latest secrets unset OWNER_STATS_TOKEN --project-ref <prod ref>`
 (everyone gets 404 at once) or `supabase functions delete owner-stats`.
 No database changes to undo.
 
 **Cost:** one call reads the auth user list, bands, memberships, pending
-invitations, the last 7 days' sign-ups' profiles and their bands' events, and
+invitations, the last 7 days' sign-ups' profiles and their bands' events,
 the last 30 days of events, messages, setlists, push tokens and Live rehearsals,
-selecting only ids and timestamps; the answer is cached for 60 s, and the
+and the last 48 hours of crash reports (4 short columns; the table's own
+caps allow 1000 a day at most), selecting only ids, timestamps and labels; the answer is cached for 60 s, and the
 widgets ask every 15–30 minutes.

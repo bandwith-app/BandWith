@@ -3,8 +3,8 @@
 Un widget privato, solo per te, nel look **Ink** (fondo nero, dettagli lime), in tre misure:
 
 - **piccolo**: iscritti e band di oggi, più la settimana in una riga;
-- **medio**: iscritti e band di oggi, attivati, band a rischio e la settimana in parole;
-- **grande**: tutto, con le etichette: oggi, 7 e 30 giorni, gli iscritti al giorno degli ultimi 14 giorni, attivati, a rischio, band attive, Live, posti beta, utenti degli ultimi 30 giorni.
+- **medio**: iscritti e band di oggi, la settimana e il **totale di sempre** (iscritti e band); in fondo, in una riga, attivati e band a rischio;
+- **grande**: oggi, la settimana e il totale; gli iscritti al giorno degli ultimi 14 giorni; poi nove numeri in tre righe: le **persone** (in una band, attivi 7 giorni, utenti 30 giorni), i **nuovi** (attivati, tornati, errori dell'app) e le **band** (attive, a rischio, Live della settimana).
 
 Accanto ai numeri di oggi trovi il confronto con ieri alla stessa ora ("+1 vs ieri", "come ieri") e una ★ nei giorni record. In alto un pallino e due parole per i limiti dei piani gratuiti (🟢 ok · 🟠 oltre 70% · 🔴 oltre 90%). Tocca il widget per il dettaglio completo.
 
@@ -84,7 +84,7 @@ HTTP Shortcuts è gratuita e open source: chiama il contatore ogni mezz'ora con 
 5. **Aggiungi il widget.** Sulla home tieni premuto su uno spazio vuoto → **Widget** → **HTTP Shortcuts** → widget **Variable** (Variabile), misura 4×2 → scegli **bw_stats**.
    - **Titolo:** `BandWith` (il titolo fisso in alto al widget).
    - **Colore di fondo:** `#050505` (Ink, lo stesso look dell'iPhone).
-   - La dimensione del testo l'app non la fa cambiare: per questo il widget ha solo 4 righe corte, con le parole.
+   - La dimensione del testo l'app non la fa cambiare: per questo il widget ha solo 5 righe corte, con le parole. Se l'ultima riga resta tagliata, allunga il widget di una fila (tienilo premuto e trascina il bordo in basso: 4×3).
    - **Al tocco:** il collegamento **BandWith** (toccandolo aggiorni subito).
 6. **Batteria.** Perché l'aggiornamento ogni 30 minuti funzioni anche a schermo spento: Impostazioni di Android → **App** → **HTTP Shortcuts** → **Batteria** → **Senza restrizioni**.
 
@@ -92,9 +92,9 @@ I nomi dei menu possono cambiare un po' tra versioni di Android e dell'app: cerc
 
 ---
 
-## Aggiornare il widget (v3, 29 novembre)
+## Aggiornare il widget (v4, 30 novembre)
 
-Indirizzo e token restano sul telefono: non serve reinserirli e non serve nessun nuovo token.
+La v4 aggiunge il totale di sempre (iscritti e band), gli utenti attivi, chi torna e gli errori dell'app. Indirizzo e token restano sul telefono: non serve reinserirli e non serve nessun nuovo token. Prima va aggiornata la funzione (lo fa l'hub): finché non lo è, i numeri nuovi mostrano "–".
 
 **iPhone**
 1. Sul Mac, nella cartella del progetto aggiornata: `bash scripts/owner-widget/owner-stats.sh copy-ios`.
@@ -104,7 +104,7 @@ Indirizzo e token restano sul telefono: non serve reinserirli e non serve nessun
 **Android**
 1. HTTP Shortcuts → collegamento **BandWith** → **Scripting** → **Run on success**: cancella il vecchio codice e incolla il nuovo `bandwith-stats-android.js` (da GitHub → **Raw**).
 2. Tieni premuto il widget → impostazioni del widget → **Titolo**: `BandWith`.
-3. Tocca il widget per aggiornarlo subito.
+3. Tocca il widget per aggiornarlo subito. Ora le righe sono 5 (c'è "Totale: …"): se l'ultima resta tagliata, allunga il widget di una fila.
 
 ---
 
@@ -113,17 +113,22 @@ Indirizzo e token restano sul telefono: non serve reinserirli e non serve nessun
 | Nel widget | Significato |
 | --- | --- |
 | **Iscritti oggi** / **Band oggi** | Account e band nuovi di oggi (giorno di New York). "+1 vs ieri" / "−1 vs ieri" / "come ieri" = confronto con ieri alla stessa ora. Un'iscrizione via email mai confermata smette di contare dopo 2 giorni, come per i posti beta. |
-| **Ultimi 7 / 30 giorni** | Iscritti e band nuove negli ultimi 7 e 30 giorni, oggi compreso. |
+| **Ultimi 7 giorni** / **17 in 30 giorni** | Iscritti e band nuove negli ultimi 7 giorni, oggi compreso. Nel grande, sopra le barre, gli iscritti degli ultimi 30 giorni; le band nuove dei 30 giorni sono nel dettaglio. |
+| **Totale** | Tutti gli iscritti e tutte le band dall'inizio, con le stesse regole dei numeri di oggi: niente account e band di test, niente iscrizioni via email mai confermate. È la somma degli iscritti di tutti i giorni. |
+| **In una band 24 su 31** (grande) | Di tutti gli iscritti, quanti sono in almeno una band vera. Gli altri hanno creato l'account ma non hanno ancora una band. |
 | **Iscritti al giorno** (grande) | Una barra per giorno, ultimi 14 giorni; a destra oggi, in lime pieno. Un giorno senza iscritti è solo la linea di base. |
 | **★** | Record: oggi ci sono più iscritti che in qualunque giorno precedente. Nel dettaglio: il giorno migliore finora. |
 | **Attivati 1 su 4** | Degli iscritti degli ultimi 7 giorni (y), quanti (x) entro 48 ore dall'iscrizione erano in una band vera che aveva già almeno un evento (concerto o prova). Chi entra in una band che ha già eventi conta subito; chi crea una band conta quando aggiunge il primo evento entro le 48 ore. |
 | **Band a rischio** | Band vere con più di 14 giorni di vita e nessuna attività negli ultimi 14 giorni (eventi, prove Live, chat, scalette). Nel dettaglio trovi i **nomi** delle band (solo i nomi delle band, mai persone o email). |
-| **Band attive** (grande) | Band con attività vera negli ultimi 7 giorni: eventi creati o modificati, messaggi in chat, scalette modificate, prove in modalità Live. |
-| **Posti beta x /300** (grande) | Posti beta occupati (lo stesso numero del contatore sul sito). La lista d'attesa è nel dettaglio. |
-| **Live** (grande) | Da lunedì: prove fatte in modalità Live + concerti della settimana con il pacchetto Live scaricato sui telefoni. |
+| **Band attive 3 su 12** (grande) | Band con attività vera negli ultimi 7 giorni (eventi creati o modificati, messaggi in chat, scalette modificate, prove in modalità Live), sul totale delle band. |
+| **Attivi 7 g** (grande) | Persone vere viste negli ultimi 7 giorni: hanno fatto l'accesso, aperto l'app sul telefono, scritto in chat, creato un evento o avviato una prova Live. Chi usa solo il sito restando collegato e si limita a guardare non lascia traccia: il numero vero è un po' più alto. |
+| **Tornati 2 su 5** (grande) | Degli iscritti della settimana scorsa (da 8 a 14 giorni fa), quanti sono stati attivi negli ultimi 7 giorni. L'accesso del giorno dell'iscrizione non conta: conta chi è tornato dopo. |
+| **Errori 24 h** (grande) | Segnalazioni di errore dell'app (JavaScript) nelle ultime 24 ore; rosso se ce ne sono. Nel dettaglio: il confronto con le 24 ore prima, la schermata e la versione con più errori, le piattaforme. Mai il testo dell'errore. Le segnalazioni non hanno un autore, quindi qui contano anche le nostre prove; arrivano solo da chi ha lasciato attivo "Invia segnalazioni di errore". I crash nativi sono su Firebase Crashlytics, non qui. |
+| **Posti beta x su 300** (dettaglio) | Posti beta occupati (lo stesso numero del contatore sul sito) e lista d'attesa. |
+| **Live sett.** (grande) | Da lunedì: prove fatte in modalità Live + concerti della settimana con il pacchetto Live scaricato sui telefoni. |
 | **Email 24 h** (dettaglio) | Email inviate da Resend nelle ultime 24 ore, su 100 al giorno del piano gratuito. "–" se la chiave Resend non può leggere l'elenco. |
-| **Utenti 30 g** (grande) | Stima degli utenti attivi negli ultimi 30 giorni (accesso, app aperta, messaggi), su circa 85: oltre quella soglia il traffico gratuito di Supabase finisce. |
-| **solo nel dettaglio** | Lingue e piattaforme degli iscritti degli ultimi 7 giorni (lingua del profilo; piattaforma dall'ultimo telefono registrato per le notifiche, "unknown" se non c'è, per esempio chi usa solo il web), inviti alle band ancora in attesa, lista d'attesa beta, email 24 h. |
+| **Utenti 30 g** (grande) | Come "Attivi 7 g", ma su 30 giorni, contro circa 85: oltre quella soglia il traffico gratuito di Supabase finisce. Il numero si colora in arancione oltre il 70% e in rosso oltre il 90%. |
+| **solo nel dettaglio** | Lingue e piattaforme degli iscritti degli ultimi 7 giorni (lingua del profilo; piattaforma dall'ultimo telefono registrato per le notifiche, "unknown" se non c'è, per esempio chi usa solo il web), inviti alle band ancora in attesa, posti beta e lista d'attesa, email 24 h, band nuove dei 30 giorni. |
 | **pallino + limiti ok** | Il peggiore dei due limiti (email e utenti): 🟢 "limiti ok" sotto il 70%, 🟠 "limiti oltre 70%", 🔴 "limiti oltre 90%", ⚪ dato non disponibile o telefono offline ("dati vecchi"). |
 
 ## Se qualcosa non va

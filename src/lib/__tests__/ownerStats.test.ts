@@ -42,6 +42,7 @@ const empty = (): OwnerStatsInput => ({
   languages: [],
   devices: [],
   invites: [],
+  clientErrors: [],
 });
 
 const account = (id: string, created_at: string, extra: Partial<OwnerStatsInput['accounts'][number]> = {}) => ({
@@ -541,5 +542,250 @@ describe('record day and pending invites', () => {
     expect(computeOwnerStats(input, NOW).invites_pending).toBe(2);
     input.errors = ['invites'];
     expect(computeOwnerStats(input, NOW).invites_pending).toBe(null);
+  });
+});
+
+
+// v4 (11-30): the owner asked for the totals since the start, the active
+// users, the app's errors and who comes back. Added fields only: `v` stays 1
+// so the scripts already on the phones keep working.
+describe('totals since the start', () => {
+  const base = () => {
+    const input = empty();
+    input.bands = [
+      { id: 'mirage', name: 'Mirage Music', created_at: '2026-01-10T15:00:00Z' },
+      { id: 'quiet', name: 'Quiet Ones', created_at: '2026-03-01T15:00:00Z' },
+      { id: 'new', name: 'The Newcomers', created_at: '2026-11-29T16:00:00Z' },
+      { id: 'gb', name: 'GB Admin Band', created_at: '2026-01-01T15:00:00Z' },
+    ];
+    input.accounts = [
+      account('old-singer', '2026-01-10T15:00:00Z'),
+      account('old-solo', '2026-02-01T15:00:00Z'), // real, in no band
+      account('today', '2026-11-29T16:00:00Z'),
+      account('tester', '2026-01-01T15:00:00Z'), // only in a test band
+      account('both', '2026-01-05T15:00:00Z'), // test band + Mirage: real
+      account('qa', '2026-06-01T15:00:00Z', { email: 'qa@example.com' }),
+      account('ghost', '2026-06-01T15:00:00Z', { is_anonymous: true, email: null }),
+      account('never-confirmed', '2026-09-01T15:00:00Z', { email_confirmed_at: null }),
+    ];
+    input.memberships = [
+      { band_id: 'mirage', user_id: 'old-singer' },
+      { band_id: 'new', user_id: 'today' },
+      { band_id: 'gb', user_id: 'tester' },
+      { band_id: 'gb', user_id: 'both' },
+      { band_id: 'mirage', user_id: 'both' },
+      { band_id: 'gb', user_id: 'never-confirmed' },
+    ];
+    input.activity = [
+      { band_id: 'mirage', user_id: 'old-singer', at: '2026-11-27T15:00:00Z' },
+      { band_id: 'gb', user_id: 'tester', at: '2026-11-28T15:00:00Z' },
+    ];
+    return input;
+  };
+
+  it('real accounts and real bands of all time, test ones left out', () => {
+    const s = computeOwnerStats(base(), NOW);
+    // old-singer, old-solo, today, both. Not: tester, qa, ghost, never-confirmed.
+    expect(s.totals.accounts).toBe(4);
+    expect(s.totals.bands).toBe(3); // Mirage, Quiet Ones, The Newcomers
+  });
+
+  it('of which in at least one real band, and bands active in the last 7 days', () => {
+    const s = computeOwnerStats(base(), NOW);
+    expect(s.totals.accounts_in_band).toBe(3); // old-solo is in none
+    expect(s.totals.bands_active_7d).toBe(1); // Mirage
+    expect(s.totals.bands_active_7d).toBe(s.active_bands_7d);
+  });
+
+  it('the total is the same count as the daily sign-ups, added up', () => {
+    const input = base();
+    input.accounts.push(account('fresh-unconfirmed', '2026-11-29T15:00:00Z', { email_confirmed_at: null }));
+    const s = computeOwnerStats(input, NOW);
+    expect(s.signups.today).toBe(2);
+    expect(s.totals.accounts).toBe(5); // counts until its 2 days run out, as in the daily numbers
+  });
+
+  it('a source that could not be read leaves its totals unknown, never a wrong zero', () => {
+    const noAccounts = base();
+    noAccounts.accounts = [];
+    noAccounts.errors = ['accounts'];
+    expect(computeOwnerStats(noAccounts, NOW).totals).toMatchObject({ accounts: null, accounts_in_band: null });
+    const noBands = base();
+    noBands.bands = [];
+    noBands.errors = ['bands'];
+    expect(computeOwnerStats(noBands, NOW).totals).toMatchObject({ bands: null, bands_active_7d: null, accounts_in_band: null });
+    const noMembers = base();
+    noMembers.memberships = [];
+    noMembers.errors = ['members'];
+    const t = computeOwnerStats(noMembers, NOW).totals;
+    expect(t.accounts_in_band).toBe(null);
+    expect(t.bands).toBe(3);
+  });
+});
+
+describe('active users (7 and 30 days)', () => {
+  // NOW = Sun 29 Nov 14:30 NY. 7 d = from Mon 23 Nov; 30 d = from Sat 31 Oct.
+  const base = () => {
+    const input = empty();
+    input.bands = [
+      { id: 'mirage', name: 'Mirage Music', created_at: '2026-01-10T15:00:00Z' },
+      { id: 'gb', name: 'GB Admin Band', created_at: '2026-01-01T15:00:00Z' },
+    ];
+    input.accounts = [
+      account('signed-in', '2026-01-10T15:00:00Z', { last_sign_in_at: '2026-11-28T15:00:00Z' }),
+      account('chatted', '2026-01-10T15:00:00Z'),
+      account('opened-app', '2026-01-10T15:00:00Z'),
+      account('last-month', '2026-01-10T15:00:00Z', { last_sign_in_at: '2026-11-10T15:00:00Z' }),
+      account('gone', '2026-01-10T15:00:00Z', { last_sign_in_at: '2026-09-01T15:00:00Z' }),
+      account('tester', '2026-01-01T15:00:00Z', { last_sign_in_at: '2026-11-29T15:00:00Z' }),
+    ];
+    input.memberships = [
+      { band_id: 'mirage', user_id: 'signed-in' },
+      { band_id: 'gb', user_id: 'tester' },
+    ];
+    input.activity = [
+      { band_id: 'mirage', user_id: 'chatted', at: '2026-11-25T15:00:00Z' },
+      { user_id: 'opened-app', at: '2026-11-23T05:00:00Z' }, // the first minute of the 7 days
+      { band_id: 'mirage', user_id: 'last-month', at: '2026-11-22T15:00:00Z' }, // 8 days ago
+      { band_id: 'gb', user_id: 'tester', at: '2026-11-29T15:00:00Z' },
+      { band_id: 'mirage', user_id: 'deleted-account', at: '2026-11-29T15:00:00Z' },
+      { band_id: 'mirage', at: '2026-11-29T15:00:00Z' }, // an edit with no person
+    ];
+    return input;
+  };
+
+  it('real people with a sign-in or an action of their own in the window', () => {
+    const s = computeOwnerStats(base(), NOW);
+    expect(s.active_users).toEqual({ d7: 3, d30: 4 }); // 7 d: signed-in, chatted, opened-app; 30 d: + last-month
+  });
+
+  it('30 days is the same number as the MAU limit', () => {
+    const s = computeOwnerStats(base(), NOW);
+    expect(s.active_users.d30).toBe(s.limits.mau_30d.used);
+  });
+
+  it('unknown when the accounts could not be read', () => {
+    const input = base();
+    input.accounts = [];
+    input.errors = ['accounts'];
+    expect(computeOwnerStats(input, NOW).active_users).toEqual({ d7: null, d30: null });
+  });
+});
+
+describe("who comes back: last week's sign-ups active in the last 7 days", () => {
+  // Last week = 8 to 14 days ago = Mon 16 to Sun 22 Nov (New York days).
+  const base = () => {
+    const input = empty();
+    input.bands = [{ id: 'gb', name: 'GB Admin Band', created_at: '2026-01-01T15:00:00Z' }];
+    input.accounts = [
+      account('came-back', '2026-11-17T15:00:00Z', { last_sign_in_at: '2026-11-26T15:00:00Z' }),
+      account('came-back-chat', '2026-11-22T15:00:00Z', { last_sign_in_at: '2026-11-22T15:00:00Z' }),
+      account('never-again', '2026-11-18T15:00:00Z', { last_sign_in_at: '2026-11-18T15:00:00Z' }),
+      account('first-minute', '2026-11-16T05:00:00Z', { last_sign_in_at: '2026-11-16T05:00:00Z' }),
+      account('too-old', '2026-11-16T04:59:00Z', { last_sign_in_at: '2026-11-28T15:00:00Z' }), // Sun 15 Nov in New York
+      account('this-week', '2026-11-23T05:00:00Z', { last_sign_in_at: '2026-11-28T15:00:00Z' }),
+      account('tester', '2026-11-19T15:00:00Z', { last_sign_in_at: '2026-11-28T15:00:00Z' }),
+      account('unconfirmed', '2026-11-19T15:00:00Z', { email_confirmed_at: null, last_sign_in_at: '2026-11-28T15:00:00Z' }),
+    ];
+    input.memberships = [{ band_id: 'gb', user_id: 'tester' }];
+    input.activity = [{ user_id: 'came-back-chat', at: '2026-11-27T15:00:00Z' }];
+    return input;
+  };
+
+  it("counts last week's real sign-ups and how many were seen since", () => {
+    const s = computeOwnerStats(base(), NOW);
+    // In: came-back, came-back-chat, never-again, first-minute. Back: the first two.
+    expect(s.returning).toEqual({ active: 2, signups: 4, from: '2026-11-16', to: '2026-11-22' });
+  });
+
+  it('the sign-in of the sign-up day itself is not coming back', () => {
+    const input = base();
+    input.accounts = [account('only-day-one', '2026-11-22T23:00:00Z', { last_sign_in_at: '2026-11-22T23:05:00Z' })];
+    expect(computeOwnerStats(input, NOW).returning).toMatchObject({ active: 0, signups: 1 });
+  });
+
+  it('unknown when the accounts could not be read', () => {
+    const input = base();
+    input.accounts = [];
+    input.errors = ['accounts'];
+    expect(computeOwnerStats(input, NOW).returning).toMatchObject({ active: null, signups: null });
+  });
+});
+
+describe('app errors in the last 24 hours (client_errors, 174)', () => {
+  const report = (created_at: string, route: string | null = 'Stage', platform: string | null = 'ios', app_version: string | null = '1.0.18') => ({
+    created_at,
+    route,
+    platform,
+    app_version,
+  });
+
+  it('counts the last 24 hours against the 24 before, with the screen and version hit most', () => {
+    const input = empty();
+    input.clientErrors = [
+      report('2026-11-29T19:00:00Z', 'Stage', 'ios'),
+      report('2026-11-29T10:00:00Z', 'Stage', 'android'),
+      report('2026-11-28T19:31:00Z', 'Gig', 'ios', '1.0.17'),
+      report('2026-11-28T19:30:00Z', 'Gig', 'ios'), // exactly 24 h ago: the day before
+      report('2026-11-28T08:00:00Z', 'Home', 'web'),
+      report('2026-11-27T19:00:00Z', 'Home', 'web'), // older than 48 h
+      report('2026-11-29T20:00:00Z', 'Home', 'web'), // a clock ahead of ours
+    ];
+    const s = computeOwnerStats(input, NOW);
+    expect(s.app_errors_24h).toEqual({
+      count: 3,
+      prev_24h: 2,
+      top_screen: { name: 'Stage', count: 2 },
+      top_version: { name: '1.0.18', count: 2 },
+      platforms: { ios: 2, android: 1 },
+    });
+  });
+
+  it('a quiet day is a zero, with nothing on top', () => {
+    const s = computeOwnerStats(empty(), NOW);
+    expect(s.app_errors_24h).toEqual({ count: 0, prev_24h: 0, top_screen: null, top_version: null, platforms: {} });
+  });
+
+  it('a report with no screen, version or platform still counts', () => {
+    const input = empty();
+    input.clientErrors = [report('2026-11-29T19:00:00Z', null, null, null), report('2026-11-29T18:00:00Z', '  ', null, null)];
+    const s = computeOwnerStats(input, NOW);
+    expect(s.app_errors_24h).toMatchObject({ count: 2, top_screen: null, top_version: null, platforms: { unknown: 2 } });
+  });
+
+  it('unknown when the reports could not be read', () => {
+    const input = empty();
+    input.errors = ['app_errors'];
+    const s = computeOwnerStats(input, NOW);
+    expect(s.app_errors_24h).toMatchObject({ count: null, prev_24h: null, top_screen: null });
+    expect(s.errors).toContain('app_errors');
+  });
+
+  it('only short screen and version names go out, never a message or a stack', () => {
+    const input = empty();
+    input.clientErrors = [
+      { ...report('2026-11-29T19:00:00Z', 'S'.repeat(200), 'ios', 'v'.repeat(200)), message: 'secret text', stack: 'at secret' } as never,
+    ];
+    const s = computeOwnerStats(input, NOW);
+    expect(s.app_errors_24h.top_screen?.name.length).toBeLessThanOrEqual(40);
+    expect(s.app_errors_24h.top_version?.name.length).toBeLessThanOrEqual(40);
+    expect(JSON.stringify(s)).not.toMatch(/secret/);
+  });
+
+  it('the function reads the reports without their message or stack, and only reads', () => {
+    const select = /from\("client_errors"\)\s*\.select\("([^"]+)"\)/.exec(edgeIndex);
+    expect(select?.[1].split(',').sort()).toEqual(['app_version', 'created_at', 'platform', 'route']);
+    expect(edgeIndex).not.toMatch(/client_error_counters/);
+  });
+});
+
+describe('v4 keeps the answer the phones already read', () => {
+  it('same version, same fields as before, the new ones beside them', () => {
+    const s = computeOwnerStats(empty(), NOW);
+    expect(s.v).toBe(1);
+    for (const key of ['signups', 'bands', 'active_bands_7d', 'activation_48h', 'at_risk', 'sources_7d', 'invites_pending', 'beta', 'live_week', 'limits', 'excluded', 'errors']) {
+      expect(s).toHaveProperty(key);
+    }
+    for (const key of ['totals', 'active_users', 'returning', 'app_errors_24h']) expect(s).toHaveProperty(key);
   });
 });

@@ -54,6 +54,10 @@ const stats = (): Stats => ({
   },
   excluded: { bands: 3, accounts: 7 },
   errors: [],
+  totals: { accounts: 86, accounts_in_band: 61, bands: 23, bands_active_7d: 9 },
+  active_users: { d7: 31, d30: 64 },
+  returning: { active: 4, signups: 11, from: '2026-11-16', to: '2026-11-22' },
+  app_errors_24h: { count: 5, prev_24h: 2, top_screen: { name: 'Stage', count: 3 }, top_version: { name: '1.0.18', count: 4 }, platforms: { ios: 3, android: 2 } },
 });
 
 describe('iPhone widget (Scriptable)', () => {
@@ -149,12 +153,13 @@ describe('Android widget (HTTP Shortcuts)', () => {
     expect([a.dot('ok'), a.dot('warn'), a.dot('alert'), a.dot('unknown'), a.dot(null)]).toEqual(['🟢', '🟠', '🔴', '⚪', '⚪']);
   });
 
-  it('four labelled lines, in words', async () => {
+  it('five labelled lines, in words, the totals since the start among them', async () => {
     const a = await load<AndroidHelpers>(androidSource, '__bwOwnerAndroid');
     const text = a.widgetText(stats(), new Date(2026, 10, 29, 14, 32));
     expect(text.split('\n')).toEqual([
       'Oggi: 3 iscritti (+1 vs ieri) · 1 band',
       '7 giorni: 14 iscritti · 4 band',
+      'Totale: 86 iscritti · 23 band',
       'Attivati: 5 su 14 nuovi · A rischio: 2',
       '🟠 Limiti oltre 70% · aggiornato 14:32',
     ]);
@@ -168,10 +173,12 @@ describe('Android widget (HTTP Shortcuts)', () => {
     s.activation_48h = { activated: 1, signups: 4 };
     s.at_risk = { count: 0, names: [] };
     s.limits = { level: 'ok', email_24h: { used: 3, limit: 100, level: 'ok' }, mau_30d: { used: 18, limit: 85, level: 'ok' } };
+    s.totals = { accounts: 1, accounts_in_band: 1, bands: 12, bands_active_7d: 9 };
     const text = a.widgetText(s, new Date(2026, 10, 29, 18, 12));
     expect(text.split('\n')).toEqual([
       'Oggi: 1 iscritto (+1 vs ieri) · 0 band',
       '7 giorni: 4 iscritti · 1 band',
+      'Totale: 1 iscritto · 12 band',
       'Attivati: 1 su 4 nuovi · A rischio: 0',
       '🟢 Limiti ok · aggiornato 18:12',
     ]);
@@ -193,6 +200,8 @@ describe('Android widget (HTTP Shortcuts)', () => {
     const a = await load<AndroidHelpers>(androidSource, '__bwOwnerAndroid');
     const text = a.widgetText({ limits: {} }, new Date(2026, 10, 29, 9, 5));
     expect(text).toContain('Oggi: – iscritti');
+    // An answer from before v4 has no totals yet: a dash, not a crash.
+    expect(text).toContain('Totale: – iscritti · – band');
     expect(text).toContain('⚪ Limiti n/d');
     expect(text).not.toMatch(/null|undefined|NaN/);
   });
@@ -208,7 +217,7 @@ describe('no secrets in the public repo', () => {
   });
 });
 
-type Node = { kind: string; children: Node[]; text?: string };
+type Node = { kind: string; children: Node[]; text?: string; textColor?: { hex: string } | null };
 // Just enough of Scriptable's API to run the drawing code: it catches a
 // typo or an undefined value before the owner's phone does.
 const fakes = () => {
@@ -289,7 +298,7 @@ const fakes = () => {
     class Size { constructor(public w: number, public h: number) { num(w, h); } }
     class Point { constructor(public x: number, public y: number) { num(x, y); } }
     class Color {
-      constructor(hex: string, a?: number) {
+      constructor(public hex: string, a?: number) {
         if (!/^#[0-9a-f]{6}$/i.test(hex)) throw new Error(`bad colour ${hex}`);
         if (a !== undefined) num(a);
       }
@@ -303,6 +312,12 @@ const fakes = () => {
     return { ListWidget, DrawContext, Path, Rect, Size, Point, Color, LinearGradient, Font, widths, paddings };
 };
 const texts = (n: Node): string[] => [...(n.text !== undefined ? [n.text] : []), ...n.children.flatMap(texts)];
+const textNodes = (n: Node): Node[] => [...(n.text !== undefined ? [n] : []), ...n.children.flatMap(textNodes)];
+/** The colour of the number drawn right after a label. */
+const colourAfter = (n: Node, label: string) => {
+  const all = textNodes(n);
+  return all[all.findIndex((t) => t.text === label) + 1]?.textColor?.hex;
+};
 
 type Built = Node & { sizes: number[] };
 const drawn = async (fake: ReturnType<typeof fakes>) => {
@@ -319,10 +334,14 @@ const live = (): Stats => {
   s.activation_48h = { activated: 1, signups: 4 };
   s.at_risk = { count: 0, names: [] };
   s.limits = { level: 'ok', email_24h: { used: 3, limit: 100, level: 'ok' }, mau_30d: { used: 18, limit: 85, level: 'ok' } };
+  s.totals = { accounts: 31, accounts_in_band: 24, bands: 12, bands_active_7d: 9 };
+  s.active_users = { d7: 12, d30: 18 };
+  s.returning = { active: 2, signups: 5, from: '2026-11-16', to: '2026-11-22' };
+  s.app_errors_24h = { count: 0, prev_24h: 1, top_screen: null, top_version: null, platforms: {} };
   return s;
 };
 
-describe('iPhone widget drawing v3 (a stand-in for Scriptable)', () => {
+describe('iPhone widget drawing v4 (a stand-in for Scriptable)', () => {
   for (const family of ['small', 'medium', 'large']) {
     it(`${family}: draws, no "null", no "=", no fixed widths, even padding`, async () => {
       const fake = fakes();
@@ -354,30 +373,65 @@ describe('iPhone widget drawing v3 (a stand-in for Scriptable)', () => {
     }
   });
 
-  it('medium: four labelled numbers, the week in words, the limit in words', async () => {
+  it('medium: today, the week and the total since the start, then activation and bands at risk in a line', async () => {
     try {
       const w = await drawn(fakes());
       const t = texts(w.buildWidget(live(), 'medium', false));
-      for (const bit of ['Iscritti oggi', '+1 vs ieri', 'Band oggi', 'come ieri', 'Attivati in 48 h', ' su 4 nuovi', 'Band a rischio', ' ferme 14 g', 'Ultimi 7 giorni: ', '4 iscritti · 1 band nuova', 'limiti ok']) {
+      for (const bit of [
+        'Iscritti', '+1 vs ieri', 'Band', 'come ieri', 'Ultimi 7 giorni', '4 iscritti · 1 band', 'Totale', '31 iscritti · 12 band',
+        'Attivati in 48 h: ', '1 su 4', ' · Band a rischio: ', '0', 'limiti ok',
+      ]) {
         expect(t).toContain(bit);
       }
-      // Everything else waits in the detail.
-      expect(t.join(' ')).not.toMatch(/beta|MAU|Live/i);
+      // Everything else waits in the large size and in the detail.
+      expect(t.join(' ')).not.toMatch(/beta|MAU|Live|Errori|Tornati/i);
     } finally {
       cleanup();
     }
   });
 
-  it('large: the full set with labels', async () => {
+  it('large: today, week and total, the 14 days, then nine labelled numbers', async () => {
     try {
       const w = await drawn(fakes());
       const t = texts(w.buildWidget(live(), 'large', false));
       for (const bit of [
-        'Ultimi 7 giorni', '4 iscritti · 1 band', 'Ultimi 30 giorni', '17 iscritti · 15 band', 'Iscritti al giorno · ultimi 14 giorni',
-        'Attivati', 'A rischio', 'Band attive', '9', 'Live', '3', 'Posti beta', '138', ' /300', 'Utenti 30 g', '18', ' /85',
+        'Ultimi 7 giorni', '4 iscritti · 1 band', 'Totale', '31 iscritti · 12 band', 'Iscritti al giorno · 14 giorni', '17 in 30 giorni',
+        'In una band', '24', ' su 31', 'Attivi 7 g', '12', 'Utenti 30 g', '18', ' /85',
+        'Attivati 48 h', '1', ' su 4', 'Tornati', '2', ' su 5', 'Errori 24 h', '0',
+        'Band attive', '9', ' su 12', 'A rischio', 'Live sett.', '3',
       ]) {
         expect(t).toContain(bit);
       }
+    } finally {
+      cleanup();
+    }
+  });
+
+  it('large: errors turn red only when there are some; the 30-day users take the colour of their limit', async () => {
+    try {
+      const w = await drawn(fakes());
+      const quiet = w.buildWidget(live(), 'large', false);
+      expect(colourAfter(quiet, 'Errori 24 h')).toBe(w.INK.text);
+      expect(colourAfter(quiet, 'Utenti 30 g')).toBe(w.INK.text);
+      const busy = w.buildWidget(stats(), 'large', false); // 5 errors, MAU 64 of 85 (over 70%)
+      expect(colourAfter(busy, 'Errori 24 h')).toBe(w.INK.down);
+      expect(colourAfter(busy, 'Utenti 30 g')).toBe(w.levelHex('warn'));
+    } finally {
+      cleanup();
+    }
+  });
+
+  it('an answer from before v4 (no totals yet) still draws, with dashes', async () => {
+    try {
+      const w = await drawn(fakes());
+      const old = live();
+      for (const k of ['totals', 'active_users', 'returning', 'app_errors_24h']) delete old[k];
+      for (const family of ['small', 'medium', 'large']) {
+        const t = texts(w.buildWidget(old, family, false)).join(' | ');
+        expect(t).not.toMatch(/null|undefined|NaN/);
+        if (family !== 'small') expect(t).toContain('– iscritti · – band');
+      }
+      expect(w.detailLines(old).join('\n')).not.toMatch(/null|undefined|NaN/);
     } finally {
       cleanup();
     }
@@ -429,5 +483,35 @@ describe('the four extra numbers (11-29), in the detail', () => {
     const rec = stats();
     (rec.signups as Record<string, unknown>).record_today = true;
     expect(w.detailLines(rec).join('\n')).toContain('★ Record: 3 iscritti oggi');
+  });
+});
+
+describe('v4 (11-30): totals, active users, who comes back and app errors, in the detail', () => {
+  it('a section for each, with every number in words', async () => {
+    const w = await load<IosHelpers>(iosSource, '__bwOwnerWidget');
+    const text = w.detailLines(stats()).join('\n');
+    for (const head of ['TOTALI', 'UTENTI ATTIVI', 'CHI TORNA', "ERRORI DELL'APP (24 ORE)"]) expect(text).toContain(head);
+    for (const bit of [
+      'Iscritti in totale: 86 (61 in almeno una band)',
+      'Band in totale: 23 (9 attive negli ultimi 7 giorni)',
+      'Ultimi 7 giorni: 31 · ultimi 30 giorni: 64',
+      'Tornati: 4 su 11 iscritti della settimana scorsa',
+      'Segnalati: 5 (nelle 24 ore prima: 2)',
+      'Schermata con più errori: Stage (3)',
+      'Versione con più errori: 1.0.18 (4)',
+      'Per piattaforma: ios 3 · android 2',
+    ]) {
+      expect(text).toContain(bit);
+    }
+  });
+
+  it('a day with no errors says so in one line', async () => {
+    const w = await load<IosHelpers>(iosSource, '__bwOwnerWidget');
+    const s = stats();
+    s.app_errors_24h = { count: 0, prev_24h: 0, top_screen: null, top_version: null, platforms: {} };
+    const text = w.detailLines(s).join('\n');
+    expect(text).toContain('Segnalati: 0 (nelle 24 ore prima: 0)');
+    expect(text).not.toContain('Schermata con più errori');
+    expect(text).not.toContain('Per piattaforma');
   });
 });

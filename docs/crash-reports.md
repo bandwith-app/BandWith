@@ -95,6 +95,8 @@ The server scrubs again, as defense in depth against an old or modified app (`bw
 
 **JavaScript errors**: Supabase → SQL editor (prod), as the service role.
 
+At a glance: the owner's home-screen counter (`owner-stats`, `scripts/owner-widget/`) shows how many reports came in the last 24 hours, against the 24 hours before, with the screen and the app version that sent the most. It reads `created_at, platform, app_version, route` only, never a message or a stack.
+
 What happened in the last 24 hours, the most frequent first:
 
 ```sql

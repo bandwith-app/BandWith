@@ -4,6 +4,8 @@
 // GET /functions/v1/owner-stats
 //   x-owner-token: <OWNER_STATS_TOKEN>   (or Authorization: Bearer <token>)
 // → JSON of aggregate counts only (no names, emails or ids), cached 60 s.
+// Also the totals since the start, the active users, who comes back and the
+// app's crash reports of the last 24 h (counts, screen and version only).
 // A missing or wrong token, or no secret set, gets 404 and reads nothing.
 //
 // Read-only: selects with the secret key, one read-only RPC
@@ -226,7 +228,11 @@ async function load(now: Date): Promise<OwnerStatsInput> {
   ]);
 
   const gigIds = weekGigs.map((g) => g.id);
-  const [livePackEventIds, capacity, waitlist, emails24h] = await Promise.all([
+  const since48h = new Date(now.getTime() - 2 * 86_400_000).toISOString();
+  const [clientErrors, livePackEventIds, capacity, waitlist, emails24h] = await Promise.all([
+    // Crash reports (174): when, where and on what. Never the message or the stack.
+    read("app_errors", [] as OwnerStatsInput["clientErrors"], () => all<OwnerStatsInput["clientErrors"][number]>((f, t) =>
+      admin.from("client_errors").select("created_at,platform,app_version,route").gte("created_at", since48h).order("id").range(f, t))),
     read("packs", [] as string[], async () => {
       const ids = new Set<string>();
       for (let i = 0; i < gigIds.length; i += 100) {
@@ -271,6 +277,7 @@ async function load(now: Date): Promise<OwnerStatsInput> {
     languages,
     devices,
     invites,
+    clientErrors,
   };
 }
 
