@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { parseChordPro, pastedLyrics, readSongFile, songFileTooLarge, textToLyrics } from '../songImport';
-import { isChordToken, parseLyrics, splitChords } from '../lyrics';
+import { chordRow, isChordToken, parseLyrics, splitChords } from '../lyrics';
 
 // Made-up words only: no real song.
 const NAMES = { verse: 'Verse', chorus: 'Chorus', bridge: 'Bridge' };
@@ -48,6 +48,13 @@ describe('ChordPro', () => {
     );
   });
 
+  it('keeps the bar lines of a line of chords only', () => {
+    expect(parseChordPro('[Am] | [G] [C] |', NAMES).lyrics).toBe('♪ [Am] | [G] [C] |');
+    expect(parseChordPro('|[Am]|[G]|', NAMES).lyrics).toBe('♪ | [Am] | [G] |');
+    // Bars alone are not a chord line.
+    expect(parseChordPro('| |', NAMES).lyrics).toBe('| |');
+  });
+
   it('keeps the lyrics readable by the lyrics parser', () => {
     const blocks = parseLyrics(parseChordPro(CHORDPRO, NAMES).lyrics!);
     expect(blocks.map((b) => b.name)).toEqual(['Verse 1', 'Chorus', 'Chorus']);
@@ -58,6 +65,15 @@ describe('chords over lyrics', () => {
   it('puts chords above the words into the words', () => {
     const text = ['Chorus:', 'G         C', 'Paper boats on a rainy street', '', 'Am  D', '', 'Just words here'].join('\n');
     expect(textToLyrics(text)).toBe(['# Chorus', '[G]Paper boat[C]s on a rainy street', '', '♪ [Am] [D]', '', 'Just words here'].join('\n'));
+  });
+
+  it('keeps the bar lines of a line of chords only (drawn as thin bars, chordRow)', () => {
+    expect(textToLyrics('Intro:\n| Am | G/B  C |\n\nWords here')).toBe(['# Intro', '♪ | [Am] | [G/B] [C] |', '', 'Words here'].join('\n'));
+    expect(textToLyrics('Am|G||C')).toBe('♪ [Am] | [G] | [C]');
+    // The reader gets the bars back: chord, bar, chord.
+    expect(chordRow(textToLyrics('Am | G'))?.map((p) => p.kind)).toEqual(['chord', 'bar', 'chord']);
+    // Bars over sung words stay out of the words.
+    expect(textToLyrics('| G     C |\nPaper boats on a rainy street')).not.toContain('|');
   });
 
   it('pads short lines so late chords still land', () => {

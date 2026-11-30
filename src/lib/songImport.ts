@@ -54,8 +54,17 @@ const isChordLine = (line: string) => {
   return w.length > 0 && w.every((x) => isChordToken(x));
 };
 
-/** "♪ [Am] [G]": a line of chords with no words under it (a lone "[Am]" would read as a section). */
-const chordOnly = (line: string) => `♪ ${words(line.replace(/[|]/g, ' ')).map((c) => `[${c}]`).join(' ')}`;
+/**
+ * "♪ [Am] | [G]": a line of chords with no words under it (a lone "[Am]" would
+ * read as a section). Bar lines stay: the reader draws them as thin bars
+ * (chordRow, lyrics.ts); "||" is one bar, spaces only align and collapse.
+ */
+const chordOnlyLine = (tokens: string[]) =>
+  `♪ ${tokens
+    .filter((t, i) => t !== '|' || tokens[i - 1] !== '|')
+    .map((t) => (t === '|' ? t : `[${t}]`))
+    .join(' ')}`;
+const chordOnly = (line: string) => chordOnlyLine(words(line.replace(/[|]/g, ' | ')));
 
 /** Put the chords of `chordLine` into `lyric` at their columns: "[Am]Hello [G]world". */
 const mergeChords = (chordLine: string, lyric: string) => {
@@ -188,11 +197,12 @@ export function parseChordPro(text: string, names: SectionNames): ImportedSong {
     // ChordPro comment lines; a "#" line would otherwise read as a section.
     if (/^\s*#/.test(line)) continue;
     const trimmed = line.trim();
-    // A line of chords only, e.g. an intro: "[Am] [G]".
-    if (trimmed && /^(\[[^\]]+\]\s*)+$/.test(trimmed)) {
-      const chords = [...trimmed.matchAll(/\[([^\]]+)\]/g)].map((x) => x[1].trim());
-      if (chords.every(isChordToken)) {
-        out.push(`♪ ${chords.map((c) => `[${c}]`).join(' ')}`);
+    // A line of chords only, e.g. an intro: "[Am] [G]", with its bar lines: "[Am] | [G] |".
+    if (trimmed && /^(?:(?:\[[^\]]+\]|\|)\s*)+$/.test(trimmed)) {
+      const tokens = [...trimmed.matchAll(/\[([^\]]+)\]|\|/g)].map((x) => (x[1] === undefined ? '|' : x[1].trim()));
+      const chords = tokens.filter((t) => t !== '|');
+      if (chords.length && chords.every(isChordToken)) {
+        out.push(chordOnlyLine(tokens));
         continue;
       }
     }
