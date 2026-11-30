@@ -102,8 +102,11 @@ names only, never people, emails or ids.
 }
 ```
 
-A missing or wrong token, or no `OWNER_STATS_TOKEN` (or one shorter than 32
-characters), gets `404` and reads nothing. Only `GET`/`HEAD`. A failed read
+Two tokens open it: the owner's `OWNER_STATS_TOKEN` and, optionally, the
+partner's own `OWNER_STATS_PARTNER_TOKEN` (same answer; `revoke-partner-token`
+unsets it without touching the owner's). A missing or wrong token, or a
+secret that is unset or shorter than 32 characters, gets `404` and reads
+nothing. Only `GET`/`HEAD`. A failed read
 of one source names it in `errors` and counts it as empty; a failure of the
 whole load answers `503` and is not cached.
 

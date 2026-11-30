@@ -17,6 +17,7 @@
 // suite (src/lib/__tests__/ownerStats.test.ts).
 //
 // Secrets: OWNER_STATS_TOKEN (set by the owner, ≥ 32 characters);
+// OWNER_STATS_PARTNER_TOKEN (optional, the partner's own token, same rule);
 // RESEND_API_KEY (already set for send-email) or OWNER_STATS_RESEND_KEY (a
 // full-access key, if the sending key cannot list emails).
 // Deploy with --no-verify-jwt (the token is the key). Widgets: scripts/owner-widget/.
@@ -281,4 +282,8 @@ async function load(now: Date): Promise<OwnerStatsInput> {
   };
 }
 
-serve(ownerStatsHandler({ token: () => Deno.env.get("OWNER_STATS_TOKEN"), load }));
+// The owner's token, and the partner's own (unset it to revoke the partner only).
+serve(ownerStatsHandler({
+  token: () => [Deno.env.get("OWNER_STATS_TOKEN"), Deno.env.get("OWNER_STATS_PARTNER_TOKEN")],
+  load,
+}));

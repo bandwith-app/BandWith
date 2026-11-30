@@ -714,6 +714,60 @@ describe("the owner's Mac helper (owner-stats.sh)", () => {
     }
   });
 
+  it("the partner's token: its own Keychain item and secret, the owner's untouched, never printed", async () => {
+    const { execFileSync } = await import('node:child_process');
+    const { mkdtempSync, readFileSync, writeFileSync, chmodSync, rmSync, existsSync } = await import('node:fs');
+    const { join } = await import('node:path');
+    const { tmpdir } = await import('node:os');
+    const dir = mkdtempSync(join(tmpdir(), 'bw-partner-'));
+    const SECRET = 'feedc0de'.repeat(6);
+    const tool = (name: string, body: string) => {
+      writeFileSync(join(dir, name), `#!/bin/sh\n${body}\n`);
+      chmodSync(join(dir, name), 0o755);
+    };
+    try {
+      // Stand-ins: a Keychain kept in files, openssl, the Supabase CLI and pbcopy that record what they got.
+      tool('security', [
+        'cmd="$1"; shift; echo "$cmd $*" >> "' + dir + '/security.log"',
+        'svc=""; pw=""; show=""',
+        'while [ $# -gt 0 ]; do case "$1" in -s) svc="$2"; shift;; -w) if [ $# -gt 1 ]; then pw="$2"; shift; else show=1; fi;; esac; shift; done',
+        'kc="' + dir + '/kc-$svc"',
+        'case "$cmd" in',
+        '  find-generic-password) [ -f "$kc" ] || exit 44; [ -n "$show" ] && cat "$kc"; exit 0 ;;',
+        '  add-generic-password) printf "%s" "$pw" > "$kc" ;;',
+        '  delete-generic-password) rm -f "$kc" ;;',
+        'esac',
+      ].join('\n'));
+      tool('openssl', `printf '%s\\n' '${SECRET}'`);
+      tool('npx', 'echo "$*" >> "' + dir + '/npx.log"; f=""; while [ $# -gt 0 ]; do [ "$1" = "--env-file" ] && f="$2"; shift; done; [ -n "$f" ] && cat "$f" >> "' + dir + '/secrets.log"; exit 0');
+      tool('pbcopy', `cat > "${dir}/clip"`);
+      writeFileSync(join(dir, 'env'), 'VITE_SUPABASE_URL=https://abcdefghijklmnopqrst.supabase.co\n');
+      writeFileSync(join(dir, 'kc-bandwith-owner-stats'), 'owner-token-stays');
+      const script = `${process.cwd()}/scripts/owner-widget/owner-stats.sh`;
+      const run = (cmd: string) =>
+        execFileSync('bash', [script, cmd], { env: { PATH: `${dir}:/usr/bin:/bin`, HOME: dir, USER: 'owner', BW_ENV_FILE: join(dir, 'env') }, stdio: 'pipe' }).toString();
+
+      const out = run('new-partner-token');
+      expect(readFileSync(join(dir, 'kc-bandwith-owner-stats-partner'), 'utf8')).toBe(SECRET);
+      expect(readFileSync(join(dir, 'secrets.log'), 'utf8')).toBe(`OWNER_STATS_PARTNER_TOKEN=${SECRET}\n`);
+      expect(readFileSync(join(dir, 'clip'), 'utf8')).toBe(SECRET);
+      expect(out).not.toContain(SECRET);
+      expect(readFileSync(join(dir, 'kc-bandwith-owner-stats'), 'utf8')).toBe('owner-token-stays');
+
+      writeFileSync(join(dir, 'clip'), '');
+      expect(run('copy-partner-token')).not.toContain(SECRET);
+      expect(readFileSync(join(dir, 'clip'), 'utf8')).toBe(SECRET);
+
+      run('revoke-partner-token');
+      expect(readFileSync(join(dir, 'npx.log'), 'utf8')).toMatch(/secrets unset OWNER_STATS_PARTNER_TOKEN --project-ref abcdefghijklmnopqrst/);
+      expect(existsSync(join(dir, 'kc-bandwith-owner-stats-partner'))).toBe(false);
+      expect(readFileSync(join(dir, 'kc-bandwith-owner-stats'), 'utf8')).toBe('owner-token-stays');
+      expect(readFileSync(join(dir, 'npx.log'), 'utf8')).not.toMatch(/OWNER_STATS_TOKEN\b/);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
   it('is valid bash and never prints the token', async () => {
     const { execFileSync } = await import('node:child_process');
     const { readFileSync } = await import('node:fs');

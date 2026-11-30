@@ -656,8 +656,20 @@ export function presentedToken(req: Request): string | null {
 const text = (body: string, status: number, extra: Record<string, string> = {}) =>
   new Response(body, { status, headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store", ...extra } });
 
+/** True if the presented token matches any of the secrets; every one is compared, each in constant time. */
+export function anyTokenMatches(
+  presented: string | null | undefined,
+  secrets: string | null | undefined | ReadonlyArray<string | null | undefined>,
+): boolean {
+  const list = Array.isArray(secrets) ? secrets : [secrets as string | null | undefined];
+  let ok = false;
+  for (const s of list) ok = tokenMatches(presented, s) || ok;
+  return ok;
+}
+
 export function ownerStatsHandler(deps: {
-  token: () => string | null | undefined;
+  /** The owner's token, or several (owner + partner): each one gets the same answer. */
+  token: () => string | null | undefined | ReadonlyArray<string | null | undefined>;
   load: (now: Date) => Promise<OwnerStatsInput>;
   now?: () => Date;
   cacheMs?: number;
@@ -669,7 +681,7 @@ export function ownerStatsHandler(deps: {
   return async (req: Request) => {
     if (req.method !== "GET" && req.method !== "HEAD") return text("Method not allowed", 405, { Allow: "GET, HEAD" });
     // 404 for a missing, wrong or unset token: the endpoint does not say it exists.
-    if (!tokenMatches(presentedToken(req), deps.token())) return text("Not found", 404);
+    if (!anyTokenMatches(presentedToken(req), deps.token())) return text("Not found", 404);
 
     const now = clock();
     if (!cached || now.getTime() - cached.at >= cacheMs || now.getTime() < cached.at) {

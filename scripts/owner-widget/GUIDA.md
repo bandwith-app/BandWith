@@ -93,6 +93,33 @@ I nomi dei menu possono cambiare un po' tra versioni di Android e dell'app: cerc
 
 ---
 
+## Il widget del socio (token suo, 30 novembre)
+
+Il socio ha un **token tutto suo** (`OWNER_STATS_PARTNER_TOKEN`). Vede gli stessi numeri, ma lo puoi annullare quando vuoi senza toccare i tuoi widget. Prima la funzione va aggiornata (lo fa l'hub); poi, sul Mac, nella cartella del progetto aggiornata:
+
+1. ```bash
+   bash scripts/owner-widget/owner-stats.sh new-partner-token
+   ```
+   Crea il token, lo mette nel Portachiavi del Mac e nei segreti di Supabase, e lo copia negli appunti. Non compare mai sullo schermo.
+2. Incollalo in un **messaggio a scomparsa** al socio (WhatsApp o Signal). Poi copia l'indirizzo e mandaglielo nello stesso modo:
+   ```bash
+   bash scripts/owner-widget/owner-stats.sh copy-url
+   ```
+3. Mandagli la guida `scripts/owner-widget/GUIDA-SOCIO.md` (su GitHub: repo BandWith → `scripts/owner-widget/GUIDA-SOCIO.md`). Ci sono i passi per Android, con lo script preso da GitHub.
+4. Per controllare che il suo token funzioni:
+   ```bash
+   bash scripts/owner-widget/owner-stats.sh check-partner
+   ```
+   Risposta attesa: 200.
+
+Se il token gli serve di nuovo: `copy-partner-token` (appunti) o `qr-partner-token` (QR, se siete insieme). Per **annullarlo** (telefono perso, token finito in giro):
+```bash
+bash scripts/owner-widget/owner-stats.sh revoke-partner-token
+```
+Il suo widget si ferma entro un minuto, il tuo continua. Per dargliene uno nuovo rifai il passo 1.
+
+---
+
 ## Aggiornare il widget (v4, 30 novembre)
 
 La v4 aggiunge il totale di sempre (iscritti e band), gli utenti attivi, chi torna e gli errori dell'app. Indirizzo e token restano sul telefono: non serve reinserirli e non serve nessun nuovo token. Prima va aggiornata la funzione (lo fa l'hub): finché non lo è, i numeri nuovi mostrano "–".
