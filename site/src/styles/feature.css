@@ -2,7 +2,7 @@
    Feature pages (CH 01–11): shared layout
    ══════════════════════════════════════════════════════════════════ */
 
-/* ── Hero: the mark is the layout ──────────────────────────────── */
+/* ── Hero: copy beside the product (the product: styles/fhero.css) ──────────────────────────────── */
 .fhero { position: relative; isolation: isolate; overflow: hidden; min-height: 100svh; display: flex; align-items: center; padding: calc(var(--nav-h) + 56px) 0 72px; }
 .fhero__grid { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 48px; align-items: center; }
 .fhero__copy { container-type: inline-size; min-width: 0; max-width: 640px; }
@@ -22,35 +22,17 @@ html.has-motion .fhero [data-fh], html.has-motion [data-fh-phone] { visibility: 
 /* The mark (brand/bandwith-mark.svg) as a grid: 3 × 3 rounded squares, the middle column one empty
    cell over one tall cell. Everything follows --c, the side of a cell. */
 .mk { --c: 212px; display: grid; grid-template-columns: repeat(3, var(--c)); grid-template-rows: repeat(3, var(--c)); gap: calc(var(--c) * .125); }
-.mk__cells { display: contents; }
-.mk__c { display: flex; flex-direction: column; justify-content: space-between; min-width: 0; padding: calc(var(--c) * .15); border-radius: calc(var(--c) * .34); background: #131313; color: var(--fg-2); }
-.mk__c .ico { width: 26px; height: 26px; color: var(--lime); }
-.mk__c span { font-family: var(--font-mono); font-size: 11.5px; font-weight: 500; letter-spacing: var(--track-mono); text-transform: uppercase; line-height: 1.3; text-wrap: balance; }
-.mk__c--lime { background: var(--lime); color: #000; }
-.mk__c--lime .ico { color: #000; }
-/* The tall cell is 88 : 187, a phone screen: the page's own capture, whole. */
+/* The tall cell is 88 : 187, a phone's shape. */
 .mk__tall { grid-area: 2 / 2 / 4 / 3; display: grid; place-items: center; border-radius: calc(var(--c) * .34); background: #000; box-shadow: inset 0 0 0 1px rgba(255,255,255,.2); }
-.mk__screen { --r: calc(var(--c) * .17); width: 84%; aspect-ratio: 780 / 1688; background: #000; box-shadow: none; }
-.mk__screen::before { content: none; }
-.fhero__mark { --c: clamp(150px, min(14.7vw, calc((100svh - 232px) / 3.25)), 236px); }
-/* Beside the mark the chips are its cells; the list stays for screen readers. */
-@media (min-width: 721px) {
-  .fhero__chips { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-}
 @media (max-width: 1080px) {
   .fhero { min-height: 0; padding-bottom: 56px; }
   .fhero__grid { grid-template-columns: minmax(0, 1fr); gap: 44px; }
   .fhero__copy { max-width: none; }
   .fhero__title { font-size: clamp(44px, 13cqw, 108px); }
-  /* The whole mark, never cut: as wide as the page allows. */
-  .fhero__mark { --c: min(calc((100vw - 2 * var(--gutter)) / 3.25), 196px); }
 }
 @media (max-width: 720px) {
   .fhero { padding-bottom: 40px; }
   .fhero__cta .btn { flex: 1 1 auto; }
-  /* On a phone the cells keep the icons; the chip list above them has the words. */
-  .mk__c span { display: none; }
-  .mk__c .ico { width: 22px; height: 22px; }
 }
 
 /* The mark as a sign: on the lime band (its empty cell points at the demo) and by the next channel. */

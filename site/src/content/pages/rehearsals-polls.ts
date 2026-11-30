@@ -15,9 +15,6 @@ export const page: ChannelPage = {
       { icon: 'clock', label: 'Vote by' },
       { icon: 'list-music', label: 'Focus songs' },
     ],
-    shot: 'shot-poll-card',
-    region: [0.13, 0.44],
-    alt: 'An active availability poll on Home: Extra rehearsal next week, three dates to vote on, 3 of 5 answered',
   },
   flow: {
     heading: { lines: ['From a question', 'to a date.'] },

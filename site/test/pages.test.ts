@@ -30,8 +30,8 @@ describe('channel pages', () => {
     if (!p) continue;
     describe(c.slug, () => {
       it('uses phone captures that exist, with sane regions', () => {
-        const regions = [{ shot: p.hero.shot, region: p.hero.region }, ...p.flow.steps];
-        for (const s of regions) {
+        // The hero is drawn (content/heroUi.ts, site/test/hero.test.ts); the steps below it are captures.
+        for (const s of p.flow.steps) {
           expect(phone(s.shot), `${s.shot}@phone`).toBe(true);
           const [a, b] = s.region;
           expect(a >= 0 && b <= 1 && b - a >= 0.12, `${s.shot} ${a}–${b}`).toBe(true);

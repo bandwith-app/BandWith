@@ -15,9 +15,6 @@ export const page: ChannelPage = {
       { icon: 'book-open', label: 'Dual-screen' },
       { icon: 'globe', label: 'Any browser' },
     ],
-    shot: 'calendar-month',
-    region: [0.58, 1],
-    alt: 'The calendar on a phone: November 2026 with the tab bar at the bottom',
   },
   flow: {
     heading: { lines: ['One account.', 'Every pocket.'] },

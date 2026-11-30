@@ -15,9 +15,6 @@ export const page: ChannelPage = {
       { icon: 'message-circle', label: 'Direct messages' },
       { icon: 'check', label: 'Read receipts' },
     ],
-    shot: 'shot-event-chat',
-    region: [0, 0.31],
-    alt: 'The event chat of Rooftop Session on a phone: Today, load-in 5:00 PM, Aurora Rooftop, and a message read by everyone',
   },
   flow: {
     heading: { lines: ['Four ways', 'to say it.'] },

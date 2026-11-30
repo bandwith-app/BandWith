@@ -90,10 +90,7 @@ export type ChannelPage = {
     lead: string;
     /** 3–4 chips under the lead. */
     chips: { icon: Icon; label: string }[];
-    /** The hero screen: phone capture + region. */
-    shot: string;
-    region: [number, number];
-    alt: string;
+    /* The hero's screen is drawn: content/heroUi.ts (HERO_UI[slug]). */
   };
   flow: { heading: Heading; steps: FlowStep[] };
   /** Optional interactive demo (markup and script per kind, see render.ts / ui/demos). */
