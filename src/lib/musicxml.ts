@@ -320,6 +320,16 @@ export const isMusicXmlName = (name: string) => /\.(musicxml|mxl|xml)$/i.test(na
 /** iReal chord token → the plain spelling used inside lyrics ("C^7" → "Cmaj7", "A-7" → "Am7"). */
 const plainChord = (token: string) => chordLabel(token).replace(/♭/g, 'b').replace(/♯/g, '#');
 
+/**
+ * "♪ [Am] [F] | [C] x2": a line of chords only, as the reader draws it
+ * (chordRow, lyrics.ts). No bar at either end, one bar between measures.
+ */
+const chordOnlyLine = (parts: string[]) => {
+  const out = parts.filter((p, i) => p !== '|' || (parts[i - 1] !== '|' && i > 0));
+  while (out[out.length - 1] === '|') out.pop();
+  return `♪ ${out.map((p) => (p === '|' || /^x\d+$/.test(p) ? p : `[${p}]`)).join(' ')}`;
+};
+
 /** Section names used when a score names none, in the user's language. */
 export interface LyricSectionNames {
   verse: string;
@@ -340,9 +350,10 @@ export function musicXmlLyrics(doc: Document, names: LyricSectionNames): string 
 
   // verse number → lines; verse 1 also gets chords and sections.
   const verses = new Map<string, string[]>();
-  const current = new Map<string, { text: string; words: boolean; chords: string[] }>();
+  // parts: a line of chords only as the reader reads it (chordRow): chords, "|" between measures, "x2".
+  const current = new Map<string, { text: string; words: boolean; chords: string[]; parts: string[] }>();
   const lineOf = (v: string) => {
-    if (!current.has(v)) current.set(v, { text: '', words: false, chords: [] });
+    if (!current.has(v)) current.set(v, { text: '', words: false, chords: [], parts: [] });
     return current.get(v)!;
   };
   const linesOf = (v: string) => {
@@ -354,21 +365,40 @@ export function musicXmlLyrics(doc: Document, names: LyricSectionNames): string 
     if (!l) return;
     const t = l.text.replace(/\s+/g, ' ').trim();
     if (l.words && t) linesOf(v).push(t);
-    else if (l.chords.length) linesOf(v).push(`♪ ${l.chords.map((c) => `[${c}]`).join(' ')}`);
+    else if (l.chords.length) linesOf(v).push(chordOnlyLine(l.parts));
     current.delete(v);
   };
   const flushAll = () => {
     for (const v of [...current.keys()]) flush(v);
   };
   let pendingChord: string | null = null;
+  let lastChord: string | null = null;
+  let chordInMeasure = false;
   let measuresInLine = 0;
   /** The waiting chord goes into verse 1 here, before the next syllable or alone. */
   const placeChord = () => {
     if (!pendingChord) return;
     const l = lineOf('1');
     l.chords.push(pendingChord);
+    l.parts.push(pendingChord);
     l.text += `[${pendingChord}]`;
+    lastChord = pendingChord;
+    chordInMeasure = true;
     pendingChord = null;
+  };
+  /** Verse 1's line while it has no words yet: a line of chords only, so far. */
+  const chordsOnly = () => !current.get('1')?.words;
+  /**
+   * A measure ends inside a line of chords only: its chord goes in now, and a
+   * measure that only held the last chord shows it again, so every measure
+   * keeps its place (Live gives each bar the same time).
+   */
+  const endMeasure = () => {
+    if (!chordsOnly()) return;
+    placeChord();
+    const l = current.get('1');
+    if (!l) return;
+    if (!chordInMeasure && lastChord && l.parts.length) l.parts.push(lastChord);
   };
 
   for (const m of measures) {
@@ -377,7 +407,10 @@ export function musicXmlLyrics(doc: Document, names: LyricSectionNames): string 
       placeChord();
       flushAll();
       measuresInLine = 0;
+    } else if (measuresInLine > 0 && chordsOnly() && current.has('1')) {
+      current.get('1')!.parts.push('|');
     }
+    chordInMeasure = false;
     measuresInLine++;
     for (const el of Array.from(m.getElementsByTagName('*'))) {
       if (el.nodeName === 'rehearsal') {
@@ -407,11 +440,17 @@ export function musicXmlLyrics(doc: Document, names: LyricSectionNames): string 
           flush(v);
           if (el.getElementsByTagName('end-paragraph').length) linesOf(v).push('');
         }
+      } else if (el.nodeName === 'repeat' && el.getAttribute('direction') === 'backward' && chordsOnly() && (current.has('1') || pendingChord)) {
+        // ":|" at the end of a line of chords only: "x2" (or the score's own count).
+        placeChord();
+        const times = parseInt(el.getAttribute('times') || '', 10);
+        lineOf('1').parts.push(`x${times > 1 && times < 100 ? times : 2}`);
       } else if (el.nodeName === 'note' && pendingChord && !el.getElementsByTagName('lyric').length && !el.getElementsByTagName('rest').length) {
         // A chord on a note without words (a held note, an instrumental bar).
         placeChord();
       }
     }
+    endMeasure();
   }
   placeChord();
   flushAll();
