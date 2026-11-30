@@ -4,7 +4,8 @@
  * DevTools protocol (no puppeteer: Node's built-in WebSocket is enough).
  *
  *   VITE_DEMO_MODE=true npx vite --port 5185 --strictPort   # in another shell
- *   node academy/scripts/capture.mjs <shot-id>[,<shot-id>…] [--devices phone,tablet,web] [--base http://localhost:5185] [--out <folder>]
+ *   node academy/scripts/capture.mjs <shot-id>[,<shot-id>…] [--devices phone,tablet,web] [--base http://localhost:5185] [--out <folder>] [--lang de]
+ *   (--lang: the app in that language, for checks; the Academy's shots stay English)
  *   node academy/scripts/capture.mjs --explore "<step>;<step>" --devices phone   # prints the buttons on screen (and what js: steps return), saves out/explore@phone.png
  *
  * Each capture starts from empty site data: demo session on, role tours seen,
@@ -292,6 +293,7 @@ const opt = (name, def) => {
   return i >= 0 ? args.splice(i, 2)[1] : def;
 };
 const base = opt('--base', 'http://localhost:5185');
+const lang = opt('--lang', null);
 const devices = opt('--devices', 'phone,tablet,web').split(',');
 const explore = opt('--explore', null);
 // Another folder for the .webp files: look at a new capture beside the old one before replacing it.
@@ -532,6 +534,7 @@ async function capture({ send, newTab }, device, shotId, steps) {
     localStorage.setItem('bw-demo-session', '1');
     for (const r of ['admin', 'member', 'deputy']) localStorage.setItem('bw-role-tour-seen:' + r, '1');
     localStorage.setItem('bw-song-view', 'chords');
+    ${lang ? `localStorage.setItem('bw-locale-v1', ${JSON.stringify(lang)});` : ''}
   })()`);
   await send('Page.reload', {});
   await sleep(3500);
