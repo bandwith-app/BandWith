@@ -96,6 +96,18 @@ describe('the demo, the hero and the translations use them', () => {
     expect(es_.html('<em class="rtag rtag--lime">Active</em>Vote by Mon, Dec 7, 6:00 PM · 2 of 5 voted')).toBe('<em class="rtag rtag--lime">Activa</em>Vota antes del lun 7 dic, 18:00 · 2 de 5 han votado');
   });
 
+  // CI 11-30 (#403): the build wrote "mar 8 dic" into the page and the demo writes "MIÉ" on its pads; the browser's
+  // translator met them without having produced them and counted them as missing.
+  it('a day already in the page’s language is not a miss', () => {
+    const it_ = makeTranslator('it', IT, SAME);
+    const es_ = makeTranslator('es', ES, SAME);
+    for (const s of ['mar 8 dic', 'gio 10 dic', 'mer', 'MER', 'GIO']) expect(it_.skip(s), s).toBe(true);
+    for (const s of ['mar 8 dic', 'mié 9 dic', 'jue 10 dic', 'MIÉ', 'JUE', 'mié']) expect(es_.skip(s), s).toBe(true);
+    // Still English: translated, not skipped.
+    expect(es_.skip('Tue, Dec 8')).toBe(false);
+    expect(it_.skip('mar 8 diciembre')).toBe(false);
+  });
+
   it('the dictionaries hold no fixed poll day', () => {
     const fixed = /^(Lock in|Sara (is done|can make)|Top pick so far|Now you hold Leo’s phone|Tom voted|Lena P\. voted|<em class="rtag rtag--lime">(Active|Voted)<\/em>Vote by)\b.*\b(Nov|Dec) \d|^(Tue|Wed|Thu), Nov 1[789](<em|, 7:00)|^(Mon|Tue|Wed|Thu), Nov 1[6-9]$/;
     expect(Object.keys(IT).filter((k) => fixed.test(k))).toEqual([]);

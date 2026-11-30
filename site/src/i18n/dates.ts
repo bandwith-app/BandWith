@@ -48,6 +48,19 @@ export function dayLabel(iso: string, lang: Lang = 'en'): string {
   return `${n.wd[p.wd]} ${p.d} ${n.mo[p.mo]}`;
 }
 
+/**
+ * A day already in `lang`: a label ("mar 8 dic") or a weekday in any case ("MIÉ", the poll's pads). The build
+ * writes them into the page and the demo writes them, so the browser meets them without having produced them.
+ */
+export function isLocalDay(s: string, lang: Lang): boolean {
+  if (lang === 'en') return false;
+  const n = namesOf(lang);
+  const low = s.toLocaleLowerCase(INTL_LOCALE[lang]);
+  if (n.wd.includes(low)) return true;
+  const m = /^(\S+) (\d{1,2}) (\S+)$/u.exec(low);
+  return !!m && n.wd.includes(m[1]) && n.mo.includes(m[3]) && Number(m[2]) >= 1 && Number(m[2]) <= 31;
+}
+
 /** An English label ("Tue, Dec 8") in `lang` ("mar 8 dic"); null when `s` is not one. */
 export function localDay(s: string, lang: Lang): string | null {
   const m = EN_DAY_RE.exec(s);

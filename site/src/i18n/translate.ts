@@ -21,7 +21,7 @@
  */
 import type { Lang } from './langs';
 import { INTL_LOCALE } from './langs';
-import { EN_DAY_SRC, localDay } from './dates';
+import { EN_DAY_SRC, isLocalDay, localDay } from './dates';
 
 export type Dict = Record<string, string>;
 
@@ -177,7 +177,7 @@ export function makeTranslator(lang: Lang, dict: Dict, same: Iterable<string> = 
     const m = re.exec(s);
     return !!m && m.slice(1).every((x) => values.has(norm(x)) || fixed(x));
   });
-  const skip = (s0: string) => fixed(s0) || values.has(norm(s0)) || produced(norm(s0));
+  const skip = (s0: string) => fixed(s0) || values.has(norm(s0)) || produced(norm(s0)) || isLocalDay(norm(s0), lang);
   return { lang, text, html, skip, fixed, misses, hits };
 }
 
