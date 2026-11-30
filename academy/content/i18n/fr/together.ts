@@ -383,7 +383,7 @@ const together: AreaText = {
         {
           type: "steps",
           items: [
-            "Trouve la proposition sous **Planification des répétitions** dans la carte À traiter de l’accueil ou dans le **Calendrier**. Elle affiche **Proposition de répétition d’un membre**, **Proposée par**, les **Jours préférés** et la note. Tu peux aussi l’ouvrir depuis la notification « Nouvelle proposition de répétition ».",
+            "Trouve la proposition sur l’accueil dans **À vous** (**Proposition de répétition**) ou dans le **Calendrier** sous **Planification des répétitions**. Sa carte dans le Calendrier affiche **Proposition de répétition d’un membre**, **Proposée par**, les **Jours préférés** et la note. Tu peux aussi l’ouvrir depuis la notification « Nouvelle proposition de répétition ».",
             "Touche **Créer sondage** (dans la feuille de la notification : **Créer un sondage à partir de la proposition**). Le créateur de sondage s’ouvre avec le thème comme titre, la note, et les jours préférés présélectionnés.",
             "Ajoute des créneaux et publie comme dans [[create-a-rehearsal-poll]].",
             "Ou touche **Refuser** pour fermer la proposition sans sondage. Dans **Refuser cette proposition ?**, saisis si tu veux un **Motif**, puis touche **Refuser**. Le membre qui l’a proposée reçoit « Proposition de répétition refusée » (notification et push) avec ton motif.",
@@ -424,7 +424,7 @@ const together: AreaText = {
         },
         {
           type: "p",
-          text: "Chaque membre invité à voter reçoit une notification « Vote pour les horaires de répétition » et un push. Le sondage apparaît comme **Sondage · Actif** sur l’accueil et dans le **Calendrier** sous **Planification des répétitions**.",
+          text: "Chaque membre invité à voter reçoit une notification « Vote pour les horaires de répétition » et un push. Le sondage apparaît sur l’accueil dans **À vous** comme **Choisissez la date de répétition**, et dans le **Calendrier** sous **Planification des répétitions** comme **Sondage · Actif**.",
         },
         {
           type: "p",
@@ -503,7 +503,7 @@ const together: AreaText = {
           type: "steps",
           title: "Depuis la carte du sondage",
           items: [
-            "Sur l’accueil (À traiter) ou dans le **Calendrier**, trouve la carte **Sondage · Actif**. Un badge indique **Vote**, **Voté** ou **Pas dispo**.",
+            "Sur l’accueil, dans **À vous**, touche **Voter** sur **Choisissez la date de répétition** ; ou trouve la carte **Sondage · Actif** dans le **Calendrier**. Un badge indique **Vote**, **Voté** ou **Pas dispo**.",
             "Touche chaque case de date qui te va. Touche-la de nouveau pour retirer ton vote. Tu peux choisir plusieurs dates.",
             "Touche **Détails** pour voir chaque date avec « {count}/{total} dispos », la **Favorite** et qui a voté. Après ton vote, les détails se ferment tout seuls (« Fermeture dans …s ») ; touche **Garder ouvert** pour l’éviter.",
             "Si tu as voté et qu’au final aucune date ne te va, touche **Pas dispo** dans les détails.",
@@ -536,7 +536,7 @@ const together: AreaText = {
           tone: "tip",
           text: "Les votes se mettent à jour en direct pour tout le monde. Sans connexion, le vote n’est pas enregistré et tu vois « Impossible d’enregistrer ton vote. Réessaie. »",
         },
-        { type: "shot", id: "shot-poll-card", caption: "Un sondage actif sur l’accueil, avec ses cases de dates et ses détails." },
+        { type: "shot", id: "shot-poll-card", caption: "Un sondage actif, avec ses cases de dates et ses détails." },
         {
           type: "devices",
           rows: [
@@ -573,7 +573,7 @@ const together: AreaText = {
             "Une répétition confirmée est créée à cette date et à cette heure, avec le titre, le lieu et la note du sondage.",
             "Le coût de la salle devient le coût du studio de la répétition, et les morceaux à travailler deviennent sa setlist.",
             "Les membres invités sont mis sur la répétition et y répondent comme d’habitude ([[answer-a-rehearsal-invite]]). Tu es marqué présent.",
-            "Le sondage est fermé et quitte À traiter. Les membres reçoivent une notification « Répétition confirmée » dans la cloche (sans push).",
+            "Le sondage est fermé et quitte l’accueil et le Calendrier. Les membres reçoivent une notification « Répétition confirmée » dans la cloche (sans push).",
           ],
         },
         {
@@ -617,7 +617,7 @@ const together: AreaText = {
       summary: "Le parcours d’une demande de répétition, de l’idée d’un membre jusqu’à une date dans le calendrier.",
       roles: ["admin", "member"],
       kind: "reference",
-      keywords: ["statut du sondage", "statut de la proposition", "planification des répétitions", "à traiter"],
+      keywords: ["statut du sondage", "statut de la proposition", "planification des répétitions", "à vous"],
       related: ["propose-a-rehearsal", "create-a-rehearsal-poll", "vote-in-a-rehearsal-poll", "lock-in-a-poll-date"],
       body: [
         {
@@ -632,7 +632,7 @@ const together: AreaText = {
         },
         {
           type: "p",
-          text: "Les propositions et sondages ouverts apparaissent sur l’accueil dans **À traiter** et en haut du **Calendrier** sous **Planification des répétitions (…)**. Dans le **Calendrier**, ils suivent le filtre de groupe.",
+          text: "Les sondages où tu dois encore voter et les propositions qui attendent un admin apparaissent sur l’accueil dans **À vous**. Toutes les propositions et tous les sondages ouverts sont en haut du **Calendrier** sous **Planification des répétitions (…)**. Dans le **Calendrier**, ils suivent le filtre de groupe.",
         },
         {
           type: "roles",

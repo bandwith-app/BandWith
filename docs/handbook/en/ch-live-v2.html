@@ -1,0 +1,214 @@
+<section class="chapter" id="ch-live-v2">
+  <h1>Live on stage: screen, Play and follow</h1>
+  <p class="lead">In Live the band reads the same song and the same point of the song. The admin who leads starts it with one button, members follow, and anyone who looks ahead comes back by themselves to where the band is.</p>
+
+  <h2>The screen</h2>
+
+  <h3 id="art-live-v2-screen" data-roles="admin,member">The Live screen: strip, song and buttons</h3>
+  <p>Live opens on the song. A strip at the top says where the band is in the setlist, the song fills the middle, and three big buttons sit at the bottom. Everything else is in <b class="ui">Options</b> (see <a data-ref="live-v2-options">Options in Live: views, text size and tools</a>).</p>
+  <p class="steps-title">The strip at the top</p>
+  <ul>
+    <li>The song's place in the setlist and its title, for example “04/12 Superstition”. A song struck off for tonight is crossed out.</li>
+    <li>Under the title, <b class="ui">Next</b> and the title of the next song, or <b class="ui">Last song</b>. Songs struck off for tonight are skipped.</li>
+    <li>A thin bar with one piece per section of the song. While the band plays, the section being played is lit.</li>
+    <li>Tap the strip to open the setlist. Following the leader goes on while you read it.</li>
+    <li>The round button at the right is <b class="ui">Options</b>.</li>
+    <li>With no internet, a tag says <b class="ui">Offline</b>, <b class="ui">Offline · band via Bluetooth</b>, or “Offline · content from …” with the time the songs were saved on the device.</li>
+  </ul>
+  <p class="steps-title">The buttons at the bottom</p>
+  <ul>
+    <li><b class="ui">Prev</b> and <b class="ui">Next</b> go to the previous and the next song. On a narrow screen they are arrows only.</li>
+    <li>The button in the middle changes with the moment. For the admin who leads it is <b class="ui">Play</b>, <b class="ui">Stop</b>, or <b class="ui">Leading</b> on a song with no BPM (see <a data-ref="live-v2-lead-a-song">Lead a song: Play, Sync here and tap tempo</a>).</li>
+    <li>For a member it is <b class="ui">Following</b>, <b class="ui">Back now</b> or <b class="ui">Follow</b> (see <a data-ref="live-v2-follow-the-leader">Follow the leader, look ahead and come back</a>).</li>
+  </ul>
+  <p class="steps-title">Over the song</p>
+  <ul>
+    <li><b class="ui">Up next</b>, near the end of the song (see <a data-ref="live-v2-up-next">Up next: the next song and who starts it</a>).</li>
+    <li>Your own notes on the song, when they are on (see <a data-ref="my-notes-and-files">My notes and files on a song</a>).</li>
+    <li>When the last song of the setlist has played out, <b class="ui">End of the setlist</b> with the number of songs played and <b class="ui">Exit live</b>.</li>
+  </ul>
+  <div class="roles">
+    <div data-role="admin">Leads. The middle button is <b class="ui">Play</b> or <b class="ui">Stop</b>, and going to another song moves the whole band.</div>
+    <div data-role="member">Follows. The middle button is <b class="ui">Following</b>, and going to another song is a look that goes back to the leader's song by itself.</div>
+  </div>
+  <div class="devnote" data-devices="phone,phoneLand,duoClosed">The strip, the song and the buttons, as described above.</div>
+  <div class="devnote" data-devices="tablet,web,duoBook">On a wide screen in landscape and on the Duo open as a book, a column beside the song holds the venue, <b class="ui">Setlist</b> with every song (the current one highlighted, the next one ringed with its start cue under it), the chord to play now and the next one in big type, where the band is (“Verse 1 · Bar 7”) and a map of the sections. Tap a song in the column to go to it. A title row over the song says <b class="ui">Leading</b>, <b class="ui">Following</b>, <b class="ui">Looking</b> or <b class="ui">On your own</b>. <b class="ui">Options</b> moves to the end of the bottom row.</div>
+  <div class="devnote" data-devices="tablet">On a tablet held upright, a deck above the song holds one dot per song of the setlist, the title row, the chord now and the next one in big type, where the band is, the sections by name and the next song's start cue. The lyrics run in two columns when the screen is wide enough.</div>
+  <div class="devnote" data-devices="duoLaptop">The song is on the upright half. The flat half holds the chord now and the next one, where the band is, the map of the sections, the next song's start cue and the buttons.</div>
+
+  <h3 id="art-live-v2-options" data-roles="admin,member">Options in Live: views, text size and tools</h3>
+  <p>Tap <b class="ui">Options</b> on the strip, or at the end of the bottom row on a wide screen. The sheet holds everything you don't need on every beat. A row shows only when it applies to the song and to you.</p>
+  <table class="grid">
+    <thead><tr><th>Row</th><th>What it does</th></tr></thead>
+    <tbody>
+      <tr><td><b class="ui">Lyrics</b>, <b class="ui">Lyrics &amp; chords</b>, <b class="ui">Chord chart</b>, <b class="ui">Big chords</b></td><td>The view of the song. Only the views this song has are offered. <b class="ui">Big chords</b> shows the chord to play now and the next one in very large type instead of the song. It is offered for a song with chords and a BPM, and the choice is kept on this device.</td></tr>
+      <tr><td><b class="ui">Text size</b></td><td>− and + make the song's text smaller or bigger.</td></tr>
+      <tr><td><b class="ui">Transpose</b></td><td>− and + move the chords down or up a semitone on your screen. Shown when the song has chords.</td></tr>
+      <tr><td><b class="ui">Arrangement</b></td><td>Admins only: the order the song's sections are played in (see <a data-ref="live-v2-arrangement">Change the order a song's sections are played in</a>).</td></tr>
+      <tr><td><b class="ui">Moving highlight</b></td><td>On, the chord to play now lights up while the band plays. Off hides it on this device (see <a data-ref="live-v2-chords-on-the-beat">The chord to play now, lit on its beat</a>).</td></tr>
+      <tr><td><b class="ui">Show the next chord</b></td><td><b class="ui">Off</b>, <b class="ui">½ beat</b> or <b class="ui">1 beat</b>: how early the next chord is outlined, on this device.</td></tr>
+      <tr><td><b class="ui">Connection</b></td><td><b class="ui">Internet</b> and <b class="ui">Bluetooth</b>: a lit dot means that link to the band works now.</td></tr>
+      <tr><td><b class="ui">For rehearsals</b></td><td><b class="ui">Click</b> and <b class="ui">Count-in</b> open the click and the count-in options (see <a data-ref="stage-click">Use the click in Live</a> and <a data-ref="count-in">Count the band in</a>).</td></tr>
+      <tr><td><b class="ui">While the song plays</b></td><td>The leader's <b class="ui">Hold</b> and <b class="ui">Tap tempo</b>, shown while the band plays the song (see <a data-ref="live-v2-lead-a-song">Lead a song: Play, Sync here and tap tempo</a>).</td></tr>
+      <tr><td>Your notes</td><td>The switch and the buttons for your own notes on this song (see <a data-ref="my-notes-and-files">My notes and files on a song</a>).</td></tr>
+      <tr><td><b class="ui">Stage manager: play audio here</b></td><td>Admins only: makes this device the one that plays the songs' audio (see <a data-ref="stage-manager">Play the songs' audio from the stage manager device</a>). Once it plays, its controls are on the screen again.</td></tr>
+      <tr><td><b class="ui">Full screen</b></td><td>Gives Live the whole screen. The strip and the buttons stay.</td></tr>
+      <tr><td><b class="ui">Exit live</b></td><td>Closes Live.</td></tr>
+    </tbody>
+  </table>
+
+  <h2>Leading and following</h2>
+
+  <h3 id="art-live-v2-lead-a-song" data-roles="admin">Lead a song: Play, Sync here and tap tempo</h3>
+  <p>As the admin who leads, you start every song with one button. The band is counted in, then every phone follows the song from bar 1.</p>
+  <p class="steps-title">Start a song</p>
+  <ol class="steps">
+    <li>Go to the song with <b class="ui">Next</b>, <b class="ui">Prev</b> or the setlist.</li>
+    <li>Tap <b class="ui">Play</b>. Under it you read the tempo of the count-in, for example “Count-in · 100 BPM”.</li>
+    <li>Watch the count-in: it runs on every phone. On its last beat the screen shows <b class="ui">First chord</b> with the chord to start on.</li>
+    <li>Play: the song starts on bar 1 for everyone. The button is now <b class="ui">Stop</b>. Tap it to stop the count-in or the song for the whole band.</li>
+  </ol>
+  <ul>
+    <li><b class="ui">Play</b> is there on every song with a BPM, also with a backing track or while the stage manager plays the audio. The stage manager's file starts lined up with the band's bar 1, and under the button you read <b class="ui">Track + band</b> while that track plays.</li>
+    <li>A song with no BPM can't be counted in: the button says <b class="ui">Leading</b> and the band still follows you from song to song. To add the BPM see <a data-ref="song-live-settings">Set a song up for the count-in</a>.</li>
+    <li>How the band counts is set in the count-in options (see <a data-ref="count-in">Count the band in</a>).</li>
+  </ul>
+  <p class="steps-title">Move the band to a point of the song</p>
+  <ol class="steps">
+    <li>While the band plays the song, press and hold a bar, a line or a section.</li>
+    <li>Check the place: it is marked, and a card asks <b class="ui">Sync the band here?</b></li>
+    <li>Tap <b class="ui">Sync the band here</b>. Everyone jumps to that point, on the nearest beat. <b class="ui">Cancel</b> leaves the band where it is.</li>
+  </ol>
+  <aside class="note tip">A plain tap on the song moves nobody, so a touch by mistake can't move the band. The card goes away by itself after 8 seconds with no answer.</aside>
+  <p class="steps-title">Set the tempo by tapping</p>
+  <ol class="steps">
+    <li>While the band plays the song, open <b class="ui">Options</b>.</li>
+    <li>Under <b class="ui">While the song plays</b>, tap <b class="ui">Tap tempo</b> four times, steadily on the beat. After the first tap the button counts down: <b class="ui">Tap 3 more</b>.</li>
+    <li>Read the new BPM on the button after the fourth tap. The band's screens follow it and nobody loses their place in the song.</li>
+  </ol>
+  <p class="steps-title">Repeat a section or wait</p>
+  <ul>
+    <li><b class="ui">Hold</b>, beside <b class="ui">Tap tempo</b>, repeats the section being played (a vamp, a solo) until you tap <b class="ui">Let go</b>. While it repeats, <b class="ui">Let go</b> is also over the song.</li>
+    <li>At a fermata the song waits for you: tap <b class="ui">Go on</b> over the song.</li>
+    <li>With a pedal, while the band plays the song, a press moves everyone to the next or the previous section, on the beat.</li>
+  </ul>
+
+  <h3 id="art-live-v2-follow-the-leader" data-roles="member">Follow the leader, look ahead and come back</h3>
+  <p>When you open Live you follow the leader. The song on your screen changes when the leader moves, and while the band plays the highlight moves with the music. One switch covers both: the middle button, <b class="ui">Following</b>.</p>
+  <p class="steps-title">Look at another song</p>
+  <ol class="steps">
+    <li>Tap <b class="ui">Next</b> or <b class="ui">Prev</b>, swipe the song sideways, or tap the strip and pick a song from the setlist.</li>
+    <li>Check the strip: it says <b class="ui">Looking</b> and a ring counts down. The middle button says <b class="ui">Back now</b>, with the seconds left under it.</li>
+    <li>Wait: after 8 seconds your screen goes back to the leader's song, at the point the band is at. Every touch starts the 8 seconds again.</li>
+    <li>Tap <b class="ui">Back now</b> to go back at once.</li>
+  </ol>
+  <p class="steps-title">Stay on your own</p>
+  <ol class="steps">
+    <li>Tap <b class="ui">Stay here</b> on the strip while you look at another song. The strip says <b class="ui">On your own</b> and nothing moves your screen.</li>
+    <li>Tap <b class="ui">Follow</b> to go back to the band.</li>
+  </ol>
+  <ul>
+    <li>Tapping <b class="ui">Following</b> also puts you on your own, at any time.</li>
+    <li>Looking at another song changes only your screen. The leader and the rest of the band don't see it.</li>
+    <li>Under <b class="ui">Following</b> you read <b class="ui">Track + band</b> while the song's backing track plays.</li>
+    <li>With no internet you still follow over Bluetooth when the leader's phone is near (see <a data-ref="stage-bluetooth-sync">Live without internet (Bluetooth)</a>).</li>
+  </ul>
+
+  <h3 id="art-live-v2-chords-on-the-beat" data-roles="admin,member">The chord to play now, lit on its beat</h3>
+  <p>While the band plays a song, the chord to play now lights up on its beat, in the chord chart and in the chords over the lyrics. The bar and the line it is in keep a soft highlight.</p>
+  <ul>
+    <li>The next chord is outlined a little early, so you see the change coming. A repeat of the chord being played is not outlined.</li>
+    <li>Choose how early in <b class="ui">Options</b>, under <b class="ui">Show the next chord</b>: <b class="ui">Off</b>, <b class="ui">½ beat</b> or <b class="ui">1 beat</b>. It starts on <b class="ui">½ beat</b>.</li>
+    <li><b class="ui">Moving highlight</b> in <b class="ui">Options</b> hides the highlight on this device. It is on to start with.</li>
+    <li>Both choices are kept on the device, not on your account.</li>
+    <li><b class="ui">Big chords</b> in <b class="ui">Options</b> shows only the chord now and the next one, very large.</li>
+    <li>It needs a song with chords and a BPM that the leader started with <b class="ui">Play</b> (see <a data-ref="live-v2-lead-a-song">Lead a song: Play, Sync here and tap tempo</a>).</li>
+  </ul>
+  <div class="devnote" data-devices="tablet,web,duoBook,duoLaptop">The chord now and the next one are also shown in big type beside, above or under the song, with the beats left to the change.</div>
+
+  <h3 id="art-live-v2-step-songs" data-roles="admin,member">Go to another song: buttons, swipe, pedals and Undo</h3>
+  <p>There are four ways to go to another song in Live. Songs struck off for tonight are stepped over.</p>
+  <ul>
+    <li>Tap <b class="ui">Next</b> or <b class="ui">Prev</b> at the bottom.</li>
+    <li>Swipe the song sideways: to the left for the next song, to the right for the previous one.</li>
+    <li>Press a page-turn pedal or a key: → and Page Down go to the next song, ← and Page Up to the previous one, in every view.</li>
+    <li>Tap the strip and pick a song from the setlist.</li>
+  </ul>
+  <div class="roles">
+    <div data-role="admin">Every step moves the whole band. After a swipe, <b class="ui">Undo: back to …</b> shows for 3 seconds: tap it to bring the band back to the song before. While the band plays a song, the pedal steps its sections instead (see <a data-ref="live-v2-lead-a-song">Lead a song: Play, Sync here and tap tempo</a>).</div>
+    <div data-role="member">A step is a look at another song: your screen goes back to the leader's song by itself (see <a data-ref="live-v2-follow-the-leader">Follow the leader, look ahead and come back</a>).</div>
+  </div>
+  <aside class="note tip">A swipe counts only when it is clearly sideways and doesn't start at the screen's edge, so scrolling the lyrics doesn't change the song. In a chord chart that scrolls sideways, the swipe changes the song only once the chart is at its end.</aside>
+
+  <h3 id="art-live-v2-up-next" data-roles="admin,member">Up next: the next song and who starts it</h3>
+  <p>While the band plays a song, in its last section or its last 8 bars, a card over the song says <b class="ui">Up next</b>. The strip already names the next song; the card adds what you need to start it.</p>
+  <ul>
+    <li>The next song's key and BPM.</li>
+    <li>Its start cue, when the song has one: who starts, how (count-in, drum fill, a chord, single note, pad, the track or free start), on which chord, for how many bars and beats, and a short note. For example “Sam starts: drum fill · on Em7 · 1 bar”.</li>
+    <li>When the cue names you, by your account or by the instrument you play, the card is filled with the highlight color and says <b class="ui">You start</b>.</li>
+    <li>A gig's setlist can carry its own cue for a song. It wins over the song's cue, detail by detail.</li>
+    <li>On the count-in's last beat, <b class="ui">First chord</b> shows the cue's chord, or else the first chord of the song.</li>
+    <li>Songs struck off for tonight are skipped: the card is about the next song the band will play.</li>
+    <li>The last song has no card. When it has played out, the screen says <b class="ui">End of the setlist</b>.</li>
+  </ul>
+  <div class="devnote" data-devices="tablet,web,duoBook">In landscape, the start cue also sits under the next song in the setlist column.</div>
+  <div class="devnote" data-devices="tablet,duoLaptop">On an upright tablet and on the Duo's flat half, the next song's cue is on the deck all through the song: a filled <b class="ui">You start</b> card when it is yours, one line otherwise.</div>
+
+  <h2>Arrangements and tempo maps</h2>
+
+  <h3 id="art-live-v2-arrangement" data-roles="admin">Change the order a song's sections are played in</h3>
+  <p>A song's arrangement is the order the band plays its sections in: repeat the chorus, leave out a verse, play a short version tonight. The highlight, the bars, the lines and the chords follow that order on every phone.</p>
+  <ol class="steps">
+    <li>In Live, go to the song and tap <b class="ui">Options</b>.</li>
+    <li>Tap <b class="ui">Arrangement</b>. The row shows the order played now.</li>
+    <li>Under <b class="ui">Order</b>, move a section up or down with the arrows, or take it out with ×.</li>
+    <li>Under <b class="ui">Add a section</b>, tap a section's name to add it at the end of the order. Tap it again to play it once more.</li>
+    <li>Under <b class="ui">Save for</b>, pick <b class="ui">Tonight only</b> (this gig's setlist) or <b class="ui">Every time</b> (the song itself).</li>
+    <li>Tap <b class="ui">Save</b>.</li>
+  </ol>
+  <ul>
+    <li><b class="ui">As written</b> puts the order back to the song as it is written. Tap <b class="ui">Save</b> to keep it that way.</li>
+    <li>Tonight's order wins over the song's own, as a whole. The sheet says which one is in use: “Tonight has its own order.” or “The song has its own order.”</li>
+    <li>The row is there for a song with at least two sections.</li>
+    <li>A song played with a backing track keeps the recording's order: the row says <b class="ui">As the recording</b> and the sheet has nothing to change.</li>
+    <li>At a rehearsal there is no <b class="ui">Tonight only</b>: the order is saved on the song.</li>
+    <li>The stage manager's device plays no audio file for a song with its own order.</li>
+  </ul>
+  <div class="roles">
+    <div data-role="admin">Sets the order from <b class="ui">Options</b>.</div>
+    <div data-role="member">Follows the order on the screen. There is no <b class="ui">Arrangement</b> row in <b class="ui">Options</b>.</div>
+  </div>
+
+  <h3 id="art-live-v2-tempo-map" data-roles="admin">Make a tempo map for a backing track</h3>
+  <p>A backing track whose tempo changes needs a tempo map: the list of the tempo changes in the file. With it the highlight, the chords, the click and the count-in follow the track bar by bar on every phone.</p>
+  <p class="steps-title">Open the tempo map</p>
+  <ol class="steps">
+    <li>In the Repertoire, tap the song, then tap <b class="ui">Options</b> (•••) and <b class="ui">Edit</b>.</li>
+    <li>Go to step 2, <b class="ui">Details · optional</b>, and tap <b class="ui">Tempo map</b> under the tempo tools. The row shows what is saved: <b class="ui">None</b>, <b class="ui">One tempo all through</b>, the number of tempo changes, or <b class="ui">Made for another track</b>.</li>
+  </ol>
+  <aside class="note tip">The row is there for a saved song with an uploaded recording. After you pick a new recording the row says “Save the song with its new track first.”</aside>
+  <p class="steps-title">Make it from a file</p>
+  <ol class="steps">
+    <li>Tap <b class="ui">From a click track</b> and pick the click on its own, exported from your DAW from the same start as the track. The app finds the clicks.</li>
+    <li>Or tap <b class="ui">From a MIDI file</b> and pick a standard MIDI file with the tempo track, exported from the same start.</li>
+    <li>Check the picture of the track: the thin lines are the bars, the marked lines are the tempo changes and the white line is bar 1.</li>
+    <li>Under <b class="ui">Bar 1 starts at</b>, move bar 1 earlier or later with − and +: the small ones by 10 ms, the big ones by 100 ms.</li>
+    <li>Tap <b class="ui">Listen with the click</b> to hear the track with a click on the map's beats. Tap <b class="ui">Stop</b> to end it.</li>
+    <li>Tap <b class="ui">Save</b>.</li>
+  </ol>
+  <p class="steps-title">Fix it by hand</p>
+  <ul>
+    <li>Under <b class="ui">Tempo changes</b>, each row has the second it starts at and its BPM. Change either one.</li>
+    <li><b class="ui">Add a tempo change</b> adds a row; with no row yet the button is <b class="ui">Add the first tempo</b>. × takes a row out.</li>
+    <li>Each change must come after the one before, between 20 and 400 BPM.</li>
+    <li><b class="ui">Remove the tempo map</b> deletes the saved map.</li>
+  </ul>
+  <p class="steps-title">Good to know</p>
+  <ul>
+    <li>The map is made for one recording. Change the song's recording and the map is not used until you make it again.</li>
+    <li>The count-in uses the tempo of bar 1.</li>
+    <li>A song with no map plays at one BPM. A section named with a tempo, for example “Bridge = 92”, plays at 92.</li>
+    <li>The map is not used for a song with its own order of sections (see <a data-ref="live-v2-arrangement">Change the order a song's sections are played in</a>).</li>
+  </ul>
+  <aside class="note privacy">The click track and the MIDI file you pick are read on your device. They are not uploaded.</aside>
+</section>

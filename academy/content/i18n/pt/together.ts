@@ -383,7 +383,7 @@ const together: AreaText = {
         {
           type: "steps",
           items: [
-            "Encontre a proposta em **Organização de ensaios**, nas Pendências da tela Início ou no **Calendário**. Ela mostra **Proposta de ensaio de um membro**, **Proposta de**, os **Dias preferidos** e a nota. Você também pode abri-la pela notificação “Nova proposta de ensaio”.",
+            "Encontre a proposta na tela Início, em **Sua vez** (**Proposta de ensaio**), ou no **Calendário**, em **Organização de ensaios**. O cartão dela no Calendário mostra **Proposta de ensaio de um membro**, **Proposta de**, os **Dias preferidos** e a nota. Você também pode abri-la pela notificação “Nova proposta de ensaio”.",
             "Toque em **Criar enquete** (na janela da notificação: **Criar enquete a partir da proposta**). O criador de enquetes abre com o tema como título, a nota e os dias preferidos já selecionados.",
             "Adicione horários e publique como em [[create-a-rehearsal-poll]].",
             "Ou toque em **Recusar** para fechar a proposta sem enquete. Em **Recusar esta proposta?**, digite se quiser um **Motivo** e toque em **Recusar**. O membro que a fez recebe “Proposta de ensaio recusada” (notificação e push) com o seu motivo.",
@@ -424,7 +424,7 @@ const together: AreaText = {
         },
         {
           type: "p",
-          text: "Cada membro chamado a votar recebe uma notificação “Vote nos horários do ensaio” e um push. A enquete aparece como **Enquete · Ativa** na tela Início e no **Calendário**, em **Organização de ensaios**.",
+          text: "Cada membro chamado a votar recebe uma notificação “Vote nos horários do ensaio” e um push. A enquete aparece na tela Início, em **Sua vez**, como **Escolha a data do ensaio**, e no **Calendário**, em **Organização de ensaios**, como **Enquete · Ativa**.",
         },
         {
           type: "p",
@@ -503,7 +503,7 @@ const together: AreaText = {
           type: "steps",
           title: "Pelo cartão da enquete",
           items: [
-            "Na tela Início (Pendências) ou no **Calendário**, encontre o cartão **Enquete · Ativa**. Um selo indica **Vote já**, **Votou** ou **Nenhuma dá**.",
+            "Na tela Início, em **Sua vez**, toque em **Votar** em **Escolha a data do ensaio**; ou encontre o cartão **Enquete · Ativa** no **Calendário**. Um selo indica **Vote já**, **Votou** ou **Nenhuma dá**.",
             "Toque em cada data em que você pode. Toque de novo para retirar o voto. Você pode escolher várias datas.",
             "Toque em **Detalhes** para ver cada data com “{count}/{total} disponíveis”, a **Favorita** e quem votou. Depois que você vota, os detalhes fecham sozinhos (“Fecha em …s”); toque em **Manter aberto** para impedir isso.",
             "Se você votou e afinal nenhuma data dá, toque em **Nenhuma dá** nos detalhes.",
@@ -536,7 +536,7 @@ const together: AreaText = {
           tone: "tip",
           text: "Os votos se atualizam ao vivo para todos. Sem conexão, o voto não é salvo e você vê “Não foi possível registrar o voto. Tente de novo.”",
         },
-        { type: "shot", id: "shot-poll-card", caption: "Uma enquete ativa na tela Início, com as datas e os detalhes." },
+        { type: "shot", id: "shot-poll-card", caption: "Uma enquete ativa, com as datas e os detalhes." },
         {
           type: "devices",
           rows: [
@@ -573,7 +573,7 @@ const together: AreaText = {
             "É criado um ensaio confirmado nessa data e horário, com o título, o lugar e a nota da enquete.",
             "O custo da sala vira o custo do estúdio do ensaio, e as músicas em foco viram a setlist dele.",
             "Os membros convidados entram no ensaio e respondem normalmente ([[answer-a-rehearsal-invite]]). Você fica marcado como presente.",
-            "A enquete é fechada e sai das Pendências. Os membros recebem uma notificação “Ensaio confirmado!” no sino (sem push).",
+            "A enquete é fechada e sai da tela Início e do Calendário. Os membros recebem uma notificação “Ensaio confirmado!” no sino (sem push).",
           ],
         },
         {
@@ -617,7 +617,7 @@ const together: AreaText = {
       summary: "O caminho de um pedido de ensaio, da ideia de um membro até uma data no calendário.",
       roles: ["admin", "member"],
       kind: "reference",
-      keywords: ["status da enquete", "status da proposta", "organização de ensaios", "pendências"],
+      keywords: ["status da enquete", "status da proposta", "organização de ensaios", "sua vez"],
       related: ["propose-a-rehearsal", "create-a-rehearsal-poll", "vote-in-a-rehearsal-poll", "lock-in-a-poll-date"],
       body: [
         {
@@ -632,7 +632,7 @@ const together: AreaText = {
         },
         {
           type: "p",
-          text: "As propostas e enquetes abertas aparecem na tela Início, em **Pendências**, e no alto do **Calendário**, em **Organização de ensaios ({count})**. No **Calendário**, elas seguem o filtro de banda.",
+          text: "As enquetes em que você ainda precisa votar e as propostas que esperam um admin aparecem na tela Início, em **Sua vez**. Todas as propostas e enquetes abertas ficam no alto do **Calendário**, em **Organização de ensaios ({count})**. No **Calendário**, elas seguem o filtro de banda.",
         },
         {
           type: "roles",

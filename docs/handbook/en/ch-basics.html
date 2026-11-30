@@ -132,12 +132,15 @@
   <p>The first time you open a new version, a few cards show what changed; <b class="ui">Skip</b> or <b class="ui">Done</b> and they don't come back. A small <b class="ui">New</b> label stays on the places that changed until you open them.</p>
   <p class="steps-title">In this version</p>
   <ul>
+    <li><b class="ui">Your turn, at the top of Home</b>: Home opens with one list of what needs you: gigs to confirm, payouts, polls, songs to practice, invites. Each line has its own button; when it’s empty, you’re all caught up (see <a data-ref="home-screen">The Home screen</a>).</li>
+    <li><b class="ui">Every song has its page</b>: tap a song in the Repertoire to open it: lyrics and chords, chart, audio, band notes, your notes and Practise. Edit and Delete are under Options (see <a data-ref="song-menu-actions">The song page: every action</a>).</li>
     <li><b class="ui">Undo instead of “Are you sure?”</b>: delete a song, a setlist or a piece of gear and <b class="ui">Undo</b> stays at the bottom for 10 seconds. Anything an upcoming gig uses still asks first, naming the gigs (see <a data-ref="edit-or-delete-a-song">Edit, approve or delete a song</a>).</li>
     <li><b class="ui">To practise, tidier</b>: Home shows one line per song. Hide a song from Home and find all its notes again on the <b class="ui">To practise</b> page, also from Repertoire (see <a data-ref="stage-mode">Live</a>).</li>
     <li><b class="ui">Add songs faster</b>: start typing a title and BandWith suggests well-known songs, with artist, genre and length filled in. Nothing is added until you save (see <a data-ref="add-a-song">Add a song to the repertoire</a>).</li>
     <li><b class="ui">Event chats in their colours</b>: a rehearsal chat has the rehearsal color, a gig chat the gig color; chats of past events are grayed, today's never (see <a data-ref="event-and-rehearsal-chats">Event and rehearsal chats</a>).</li>
     <li><b class="ui">Yes and No always in reach</b>: on a gig or rehearsal you haven't answered, <b class="ui">Yes</b> and <b class="ui">No</b> stay at the bottom of the screen, on every phone size.</li>
     <li><b class="ui">The event button follows the day</b>: one big button at the bottom of a gig. Before the gig <b class="ui">Complete: …</b> names what is still missing and opens it (admins), on the gig day it is <b class="ui">Open Live</b>, after the gig <b class="ui">Mark paid</b> while musicians are still owed (admins) (see <a data-ref="gig-workspace">The gig workspace</a>).</li>
+    <li><b class="ui">iPad and Duo side by side</b>: Repertoire, Members, Contracts and Gear show the list and the detail together; on iPad the nav is docked at the edge (see <a data-ref="ipad-layout">On an iPad or tablet</a> and <a data-ref="duo-book">Dual-screen phone, open like a book</a>).</li>
     <li><b class="ui">A short tour of the app</b>: Settings, <b class="ui">Help &amp; support</b>, <b class="ui">Show the tour again</b> (see <a data-ref="welcome-tour">The guided tour</a>).</li>
   </ul>
   <aside class="note tip">New accounts get the guided tour instead: for them everything is new.</aside>
@@ -147,7 +150,7 @@
   <table class="grid">
     <thead><tr><th></th><th>Solo schedule</th><th>In a band</th></tr></thead>
     <tbody>
-      <tr><td>Home</td><td>Your personal gigs, no band quick actions</td><td>Band cards, action center, quick actions</td></tr>
+      <tr><td>Home</td><td>Your personal gigs, no band quick actions</td><td>Band cards, Your turn, quick actions</td></tr>
       <tr><td>Create menu</td><td><b class="ui">Add personal gig</b></td><td>Admin: <b class="ui">New gig</b>, <b class="ui">New rehearsal</b>, <b class="ui">New quote</b>, <b class="ui">Log personal gig</b>. Member: <b class="ui">Add personal gig</b>, <b class="ui">Propose rehearsal</b></td></tr>
       <tr><td>Menu</td><td><b class="ui">My calendar</b> with the tag <b class="ui">Solo schedule</b></td><td>Your band, its members and assets</td></tr>
       <tr><td>Chat tab</td><td>Only while you still have a chat (there is no band to chat with)</td><td>Band and private chats</td></tr>
@@ -250,38 +253,62 @@
   </div>
   <p>The header at the top of Home shows your role, the band name and <b class="ui">Switch band</b>; on the right are the bell (<b class="ui">Notifications</b>, with the unread count) and your photo or initials, which also opens the menu. The Calendar header has <b class="ui">Search events</b>; the Chat header has <b class="ui">New chat</b>.</p>
   <p>The tab bar shrinks while you scroll down and comes back when you scroll up; it hides while the keyboard is open.</p>
-  <div class="devnote" data-devices="tablet">The tabs become a floating pill with icons and labels; the active tab is solid. <b class="ui">Create</b> opens as a popover above the button.</div>
+  <div class="devnote" data-devices="tablet">The tabs are docked to the edge of the window, with icons and labels: a rail down the left edge in landscape, a tab bar across the bottom in portrait. Nothing rests under them. <b class="ui">Create</b> opens as a popover above its button in portrait, beside the rail in landscape.</div>
   <div class="devnote" data-devices="duoClosed,duoBook,duoLand">There is no bottom bar: the side rail holds Home, Calendar, Create and Chat, then Back, the screen’s own actions, Search and your profile (<a data-ref="duo-closed">Dual-screen phone, closed</a>).</div>
   <div class="devnote" data-devices="duoLaptop">The rail lies along the bottom edge of the lower half, close to your hands (<a data-ref="duo-laptop-pose">Laptop pose</a>).</div>
 
   <h3 id="art-home-screen" data-roles="admin,member">The Home screen</h3>
-  <figure class="shot" data-shot="basics-home-admin" data-device="phone"><figcaption>Home for an admin: metrics, action center and upcoming events.</figcaption></figure>
+  <figure class="shot" data-shot="basics-home-admin" data-device="phone"><figcaption>Home for an admin.</figcaption></figure>
   <p>Home is built from the band you are in. From top to bottom:</p>
   <table class="grid">
-    <thead><tr><th>Card</th><th>Admin</th><th>Member</th></tr></thead>
+    <thead><tr><th>Section</th><th>Admin</th><th>Member</th></tr></thead>
     <tbody>
-      <tr><td>Metrics (2 × 2)</td><td><b class="ui">CONFIRMED GIGS</b>, <b class="ui">UPCOMING REHEARSALS</b>, <b class="ui">ACTIVE QUOTES</b>, <b class="ui">REVENUE</b></td><td><b class="ui">CONFIRMED GIGS</b>, <b class="ui">UPCOMING REHEARSALS</b>, <b class="ui">UPCOMING PAY</b>, <b class="ui">TOTAL EARNED</b> (your own fees only)</td></tr>
-      <tr><td><b class="ui">Action center</b></td><td><b class="ui">Payouts</b> due after a show (every musician) and <b class="ui">Rehearsal scheduling</b> (polls and proposals)</td><td><b class="ui">Your payouts</b> (only what you are owed) and open rehearsal polls</td></tr>
-      <tr><td><b class="ui">Next Soundcheck</b> / <b class="ui">My setlist</b></td><td>Not shown</td><td>Times of your next gig, <b class="ui">Load-in map</b>, the song count and <b class="ui">View Setlist</b></td></tr>
-      <tr><td><b class="ui">Upcoming</b></td><td>The next 3 gigs and rehearsals; the first gig shows <b class="ui">Show readiness</b> and <b class="ui">Go live</b></td><td>The next 3 gigs and rehearsals; gigs show <b class="ui">Your fee</b></td></tr>
-      <tr><td><b class="ui">Drafts</b></td><td>Your unfinished gigs, rehearsals and quotes (<a data-ref="drafts">Drafts</a>)</td><td>Only if you have drafts of your own</td></tr>
-      <tr><td><b class="ui">Quick Actions</b></td><td><b class="ui">Repertoire</b>, <b class="ui">Members</b>, <b class="ui">Gear list</b>, <b class="ui">To-do lists</b>, <b class="ui">Contracts</b></td><td><b class="ui">Repertoire</b>, <b class="ui">Members</b></td></tr>
-      <tr><td>Growth</td><td><b class="ui">Gigs this month</b>, <b class="ui">Revenue vs last month</b>, <b class="ui">View calendar</b>, <b class="ui">View Analytics</b></td><td>Not shown</td></tr>
+      <tr><td><b class="ui">Your turn</b></td><td>What waits on you: your answers to gigs and rehearsals, possible gigs, payouts due after a show, rehearsal polls and proposals, musicians who haven't answered, quotes with no reply and songs to practice</td><td>Your answers to gigs and rehearsals, possible gigs, what you are owed, rehearsal polls to vote on and songs to practice</td></tr>
+      <tr><td><b class="ui">Next up</b></td><td>The next gig or rehearsal: date, times, place and load-in. For a gig, also who is in and how ready the show is</td><td>The next gig or rehearsal: date, times, place and load-in, with your own fee and your call time</td></tr>
+      <tr><td><b class="ui">Coming up</b></td><td>Up to 3 events after that; gigs show the band fee</td><td>Up to 3 events after that; gigs show your own fee</td></tr>
+      <tr><td><b class="ui">Drafts</b></td><td>Your unfinished gigs, rehearsals and quotes (<a data-ref="drafts">Drafts</a>)</td><td>Not shown</td></tr>
+      <tr><td>Number cards (2 × 2)</td><td><b class="ui">CONFIRMED GIGS</b>, <b class="ui">UPCOMING REHEARSALS</b>, <b class="ui">ACTIVE QUOTES</b>, <b class="ui">REVENUE</b></td><td><b class="ui">CONFIRMED GIGS</b>, <b class="ui">UPCOMING REHEARSALS</b>, <b class="ui">UPCOMING PAY</b>, <b class="ui">TOTAL EARNED</b> (your own fees only)</td></tr>
+      <tr><td><b class="ui">Quick Actions</b></td><td><b class="ui">Repertoire</b>, <b class="ui">Members</b>, <b class="ui">Gear list</b>, <b class="ui">To-do lists</b>, <b class="ui">Contracts</b>, <b class="ui">Analytics</b></td><td><b class="ui">Repertoire</b>, <b class="ui">Members</b>, <b class="ui">Gear list</b>, <b class="ui">To-do lists</b></td></tr>
     </tbody>
   </table>
+  <p><b class="ui">Your turn</b> has one line for each thing that waits on you, and each line has its own button:</p>
+  <table class="grid">
+    <thead><tr><th>Line</th><th>Who sees it</th><th>Its button</th></tr></thead>
+    <tbody>
+      <tr><td><b class="ui">Are you in?</b></td><td>Everyone on the line-up who hasn't answered yet</td><td><b class="ui">Answer</b> opens the gig or rehearsal</td></tr>
+      <tr><td><b class="ui">Possible gig</b></td><td>Musicians asked to keep a date free who haven't answered</td><td><b class="ui">Answer</b> opens the card with <b class="ui">I'm free</b> and <b class="ui">I can't</b></td></tr>
+      <tr><td><b class="ui">Payouts due</b></td><td>Admins</td><td><b class="ui">Pay</b> opens the gig's fee and payouts</td></tr>
+      <tr><td><b class="ui">You're owed {amount}</b></td><td>Members</td><td><b class="ui">Open</b> shows your own payout</td></tr>
+      <tr><td><b class="ui">Pick a rehearsal date</b></td><td>Everyone invited to a poll who hasn't voted yet</td><td><b class="ui">Vote</b> opens the poll</td></tr>
+      <tr><td><b class="ui">Rehearsal proposal</b></td><td>Admins</td><td><b class="ui">Build poll</b> opens the poll builder</td></tr>
+      <tr><td><b class="ui">{name} hasn't answered</b></td><td>Admins, for band events in the next 14 days</td><td><b class="ui">Open</b> opens the event</td></tr>
+      <tr><td><b class="ui">Quote: no reply</b></td><td>Admins, 3 days after a quote was sent or viewed</td><td><b class="ui">Follow up</b> opens the quotes</td></tr>
+      <tr><td><b class="ui">To practise: …</b></td><td>Everyone with open rehearsal notes</td><td><b class="ui">Open</b> opens the song's page</td></tr>
+    </tbody>
+  </table>
+  <p class="steps-title">How Your turn works</p>
+  <ul>
+    <li>The label reads <b class="ui">Your turn · {count}</b>. Answers that others are waiting for come first, then money, then the rest. The first line's button is the filled one.</li>
+    <li>A phone shows the first 5 lines; tap <b class="ui">{count} more</b> to see the rest.</li>
+    <li>With nothing waiting, Home says <b class="ui">You’re all caught up</b> and <b class="ui">Nothing needs you right now</b>.</li>
+    <li><b class="ui">To practise · See all</b> under the list opens the <b class="ui">To practise</b> page (<a data-ref="stage-mode">Live</a>).</li>
+  </ul>
   <p class="steps-title">What you can tap</p>
   <ul>
-    <li><b class="ui">CONFIRMED GIGS</b> and <b class="ui">UPCOMING REHEARSALS</b> open the calendar filtered to that kind.</li>
-    <li><b class="ui">ACTIVE QUOTES</b> and <b class="ui">REVENUE</b> (admins) open the quotes and finance cards.</li>
-    <li><b class="ui">See all</b> next to <b class="ui">Upcoming</b> opens the calendar.</li>
-    <li><b class="ui">Review payouts</b> (admin) opens the gig’s fee and payouts; <b class="ui">View payout</b> (member) shows your own.</li>
-    <li>A card in <b class="ui">Upcoming</b> opens the event; <b class="ui">Go live</b> opens the gig in Live.</li>
+    <li><b class="ui">Calendar</b> next to <b class="ui">Next up</b> opens the calendar.</li>
+    <li>On the <b class="ui">Next up</b> card, <b class="ui">Open</b> opens the event and <b class="ui">Directions</b> opens its place in your maps app.</li>
+    <li>On the day of the event the card says <b class="ui">Today</b> and its big button is <b class="ui">Live</b>, which opens the event in Live (<a data-ref="stage-mode">Live</a>).</li>
+    <li>A row in <b class="ui">Coming up</b> opens that event.</li>
+    <li><b class="ui">CONFIRMED GIGS</b> and <b class="ui">UPCOMING REHEARSALS</b> open the calendar filtered to that kind. <b class="ui">ACTIVE QUOTES</b> and <b class="ui">REVENUE</b> (admins) open the quotes and finance cards.</li>
     <li>The arrow next to <b class="ui">Quick Actions</b> opens all band assets.</li>
   </ul>
   <aside class="note privacy">Members never see other people’s fees, quote totals or the band’s revenue on Home: their money cards count only their own fees.</aside>
-  <p>Nothing planned yet? <b class="ui">Upcoming</b> says <b class="ui">No upcoming gigs or rehearsals scheduled</b>; admins are also told <b class="ui">Tap + to schedule a gig or rehearsal</b>.</p>
+  <p>No dates ahead? Under <b class="ui">Next up</b>, admins see <b class="ui">No upcoming dates</b> with <b class="ui">New gig</b> and <b class="ui">Date on hold</b>; members see <b class="ui">No new dates yet</b>.</p>
+  <p>A new band with nothing planned shows its admin <b class="ui">Get started</b> with three steps: <b class="ui">Add your songs</b>, <b class="ui">Invite the band</b> and <b class="ui">Add your first date</b>. The steps leave once the band has songs and a second member, or a first date.</p>
+  <div class="devnote" data-devices="tablet">When Home has the window to itself (an iPad in portrait, for example), it has two columns: <b class="ui">Your turn</b> and <b class="ui">Coming up</b> on the left, <b class="ui">Next up</b> and the number cards on the right, and <b class="ui">Your turn</b> shows every line. Beside an open event, Home keeps one column.</div>
+  <div class="devnote" data-devices="duoBook,duoLand">With two pages, Home keeps one column on the left page; the right page shows the next event, or <b class="ui">Pick an event</b> until you open one. When the open display counts as one page, Home has the two columns.</div>
+  <div class="devnote" data-devices="duoClosed">Closed, Home is the same as on a phone: one column and the first 5 lines of <b class="ui">Your turn</b>.</div>
   <div class="devnote" data-devices="duoLaptop">Home becomes the Band desk: the next gig as a poster on the upper half (or the next rehearsal when no gig is confirmed), and what needs doing plus the create buttons on the lower half. Admins also find <b class="ui">View Analytics</b> there.</div>
-  <div class="devnote" data-devices="duoBook,duoLand,tablet">The second page shows the next gig beside Home, or <b class="ui">Pick an event</b> until you open one.</div>
 
   <h3 id="art-account-menu" data-roles="admin,member,deputy">The menu: profile, bands and app settings</h3>
   <figure class="shot" data-shot="basics-menu" data-device="phone"><figcaption>The menu (Identity &amp; account): profile, current band, assets and app settings.</figcaption></figure>
@@ -432,7 +459,7 @@
     <li>In <b class="ui">Calendar sync</b>, tap <b class="ui">Copy the link</b>.</li>
     <li>In your calendar, add a calendar from a URL (subscribe) and paste the link.</li>
   </ol>
-  <p>Just one event: open the gig or rehearsal and tap <b class="ui">Add to calendar</b> under the times (Apple Calendar, Outlook) or <b class="ui">Google Calendar</b>. This adds a copy: use <b class="ui">Calendar sync</b> if you want changes to follow. The buttons appear on saved upcoming events you are part of, not on quotes, past or declined events.</p>
+  <p>Just one event: open the gig or rehearsal, tap <b class="ui">Options</b> (the … button at the top), then <b class="ui">Add to calendar</b>: <b class="ui">Add to calendar</b> (Apple Calendar, Outlook) or <b class="ui">Google Calendar</b>. This adds a copy: use <b class="ui">Calendar sync</b> if you want changes to follow. The buttons appear on saved upcoming events you are part of, not on quotes, past or declined events.</p>
   <p class="steps-title">What the calendar shows</p>
   <ul>
     <li>The gigs and rehearsals you are on and haven't declined. Admins get every event of the band, except the ones they declined.</li>
@@ -544,7 +571,7 @@
     <li>Check that each musician got a <b class="ui">Gig invitation</b>. On the gig, <b class="ui">LINEUP</b> shows who answered; <b class="ui">INVITE PENDING</b> means not yet (<a data-ref="answer-a-gig-invitation">Answer a gig invitation</a>).</li>
     <li>Open <b class="ui">EVENT CHAT</b> on the gig to talk logistics with the lineup (<a data-ref="event-and-rehearsal-chats">Event and rehearsal chats</a>).</li>
     <li>Open <b class="ui">RIDER &amp; STAGE</b> to prepare the rider PDF and share it with the venue (<a data-ref="rider-and-stage">Rider and stage</a>).</li>
-    <li>On the day, open the gig from Home and tap <b class="ui">Go live</b> for Live (<a data-ref="stage-mode">Live</a>).</li>
+    <li>On the day, tap <b class="ui">Live</b> on the <b class="ui">Next up</b> card on Home, or open the gig and tap <b class="ui">Open Live</b> (<a data-ref="stage-mode">Live</a>).</li>
   </ol>
   <aside class="note privacy">Each musician sees only their own fee on the invitation and the gig. Nobody but admins sees the other fees or what the client pays.</aside>
   <aside class="note tip">The lineup lists only the people who have already joined the band: send the band invites first and wait until your bandmates join, or ask a deputy for the gig (<a data-ref="ask-a-deputy">Ask a deputy</a>).</aside>

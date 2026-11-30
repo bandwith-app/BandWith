@@ -145,7 +145,7 @@ const business: AreaModule = {
           type: 'steps',
           title: 'Answer a hold (members)',
           items: [
-            'Open Home. Under **Possible gigs**, the card **Possible gig – keep the date free** shows the day, the time and the place. You also get a notification and a push; tapping it opens the same card.',
+            'Open Home. In the list at the top (Your turn), **Possible gig** shows the day, the time and the place: tap **Answer** to open the card **Possible gig – keep the date free**. You also get a notification and a push; tapping it opens the same card.',
             'Tap **I\'m free** or **I can\'t**.',
             'You can change your answer until the gig is confirmed. The card is also on that day in your calendar.',
           ],
@@ -644,7 +644,14 @@ const business: AreaModule = {
             { role: 'deputy', text: 'No access.' },
           ],
         },
-        { type: 'devices', rows: [{ devices: ['duoLaptop'], text: 'In laptop posture the three totals sit on the top half.' }] },
+        {
+          type: 'devices',
+          rows: [
+            { devices: ['tablet'], text: 'In landscape a rail on the left holds the search, the tabs **All**, **Contracts** and **Riders** with their counts, the three totals and **Create document** at its foot. The document you tap opens beside the list and its row is highlighted with a check. In portrait the tabs run across the top, the totals sit above the list and the document slides over the list from the right.' },
+            { devices: ['duoBook', 'duoLand'], text: 'The list is the left page, with the search and **Create document** beside it. The document you tap opens on the right page.' },
+            { devices: ['duoLaptop'], text: 'In laptop posture the three totals sit on the top half.' },
+          ],
+        },
       ],
     },
     {
@@ -677,7 +684,7 @@ const business: AreaModule = {
         {
           type: 'devices',
           rows: [
-            { devices: ['tablet'], text: 'In landscape the form fills the right pane and **Create contract** sits at its bottom edge; the tab pill steps aside while you write.' },
+            { devices: ['tablet'], text: 'The form opens in the detail pane, beside the list in landscape, and **Create contract** sits at its bottom edge.' },
             { devices: ['duoLaptop'], text: 'In Laptop pose the header stays on the top half, the fields and **Create contract** on the bottom half. The field you type in stays in sight, above the keyboard or just above the fold.' },
           ],
         },
@@ -783,14 +790,13 @@ const business: AreaModule = {
           rows: [
             ['**REVENUE** (admins)', "This year's fees of confirmed and completed gigs. Tap it to open **Money flow**."],
             ['**ACTIVE QUOTES** (admins)', 'Quote events still to come. Tap it to open Quotes.'],
-            ['**Revenue vs last month** (admins)', 'The change in gig revenue, next to **Gigs this month**.'],
             ['**UPCOMING PAY** (members)', 'Your own fees for confirmed gigs coming up.'],
             ['**TOTAL EARNED** (members)', 'Your own fees for gigs already played.'],
           ],
         },
         { type: 'p', text: '**Money flow** is the band ledger: **Net profit**, **Revenue** and **Expenses** for this year, and **Recent activity**, the income and expenses you recorded. Tap **+** (**Add transaction**) to add one, see [[add-a-transaction]].' },
         { type: 'note', tone: 'tip', text: "The two revenues differ: **REVENUE** on Home adds up gig fees, while **Revenue** in Money flow adds up the income transactions you recorded. Record a payment as income to see it in Money flow." },
-        { type: 'p', text: 'In **Upcoming**, admins see each gig\'s band fee; members see their own fee ("Your fee") or the time.' },
+        { type: 'p', text: 'In **Coming up**, admins see each gig\'s band fee; members see their own fee ("Your fee") or the time.' },
         { type: 'note', tone: 'privacy', text: 'Money flow, REVENUE and ACTIVE QUOTES are for admins only. The ledger itself is readable only by admins in the database.' },
       ],
     },
@@ -831,7 +837,7 @@ const business: AreaModule = {
           type: 'steps',
           title: 'Pay one musician or all of them (admins)',
           items: [
-            'On Home, find **Action center** > **Payouts ({count})** and tap **Review payouts** on the gig. You can also open the gig and tap **FEE & PAYOUTS**.',
+            'On Home, under **Your turn**, tap **Pay** on **Payouts due**. You can also open the gig and tap **FEE & PAYOUTS**.',
             'The **Fee & payouts** sheet shows the **Band fee**, **PAYOUTS DUE · {count}** with the amount, and each musician with their fee and **PAID** or **PENDING**.',
             'Tap the round toggle next to a musician to mark them paid, or tap it again to undo.',
             'Or tap **MARK ALL AS PAID**. It marks the musicians who are owed: those who confirmed, have a fee above zero and are not paid yet. Musicians who have not confirmed stay as they are.',
@@ -842,7 +848,7 @@ const business: AreaModule = {
           type: 'roles',
           rows: [
             { role: 'admin', text: 'Sees every musician owed on every gig and marks them paid.' },
-            { role: 'member', text: "Sees only their own payout: **Your payouts ({count})** on Home with \"You're owed {amount}\" and **View payout**. On the gig, **PAYOUT DETAILS** shows **Your assigned fee** and **PAID** or **PENDING**. Members can't change fees or payouts." },
+            { role: 'member', text: "Sees only their own payout: **You're owed {amount}** under **Your turn** on Home, with **Open**. On the gig, **PAYOUT DETAILS** shows **Your assigned fee** and **PAID** or **PENDING**. Members can't change fees or payouts." },
             { role: 'deputy', text: 'Like a member: only their own fee for the gig they cover.' },
           ],
         },
@@ -910,7 +916,7 @@ const business: AreaModule = {
       keywords: ['analytics', 'statistics', 'stats', 'insights', 'revenue by type', 'monthly breakdown', 'reports'],
       related: ['money-on-home', 'payouts-due', 'member-stats'],
       body: [
-        { type: 'p', text: 'On Home, scroll to the bottom and tap **View Analytics**. The screen is called **Data insights**, with the band name and the year above it. It covers the current calendar year.' },
+        { type: 'p', text: 'On Home, under **Quick Actions**, tap **Analytics**. The screen is called **Data insights**, with the band name and the year above it. It covers the current calendar year.' },
         { type: 'shot', id: 'analytics', caption: 'Data insights: totals, revenue change and the monthly breakdown.' },
         {
           type: 'table',
@@ -1149,13 +1155,13 @@ const business: AreaModule = {
     },
     {
       id: 'analytics',
-      how: 'Home > scroll to the bottom > View Analytics. Capture the totals, Revenue vs previous period and Monthly breakdown.',
+      how: 'Home > Quick Actions > Analytics. Capture the totals, Revenue vs previous period and Monthly breakdown.',
       role: 'admin',
       viewport: 'phone',
     },
     {
       id: 'quote-hold-card',
-      how: "Jazz Club Night is still a quote (demo data: The Blue Room, New York, dollars). As a member, open Home, tap I'm free on the card under Possible gigs, then scroll so Possible gigs is at the top.",
+      how: "Jazz Club Night is still a quote (demo data: The Blue Room, New York, dollars). As a member, open Home, tap Answer on Possible gig under Your turn, then tap I'm free on the card.",
       role: 'member',
       viewport: 'phone',
     },

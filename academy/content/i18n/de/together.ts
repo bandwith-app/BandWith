@@ -383,7 +383,7 @@ const together: AreaText = {
         {
           type: "steps",
           items: [
-            "Du findest den Vorschlag unter **Probenplanung** in „Zu erledigen“ auf Start oder im **Kalender**. Er zeigt **Probenvorschlag eines Mitglieds**, **Vorgeschlagen von**, die **Bevorzugte Tage** und die Notiz. Du kannst ihn auch über die Mitteilung „Neuer Probenvorschlag“ öffnen.",
+            "Du findest den Vorschlag auf Start unter **Du bist dran** (**Probenvorschlag**) oder im **Kalender** unter **Probenplanung**. Seine Karte im Kalender zeigt **Probenvorschlag eines Mitglieds**, **Vorgeschlagen von**, die **Bevorzugte Tage** und die Notiz. Du kannst ihn auch über die Mitteilung „Neuer Probenvorschlag“ öffnen.",
             "Tippe auf **Zur Umfrage** (im Mitteilungsfenster: **Umfrage aus Vorschlag erstellen**). Der Umfrage-Editor öffnet sich mit dem Thema als Titel, der Notiz und den bevorzugten Tagen schon ausgewählt.",
             "Füge Termine hinzu und starte die Umfrage wie in [[create-a-rehearsal-poll]].",
             "Oder tippe auf **Ablehnen**, um den Vorschlag ohne Umfrage zu schließen. Gib in **Diesen Vorschlag ablehnen?** optional einen **Grund** ein und tippe auf **Ablehnen**. Das Mitglied, das ihn gemacht hat, bekommt „Probenvorschlag abgelehnt“ (Mitteilung und Push) mit deinem Grund.",
@@ -424,7 +424,7 @@ const together: AreaText = {
         },
         {
           type: "p",
-          text: "Jedes Mitglied, das abstimmen soll, bekommt die Mitteilung „Stimm über die Probenzeiten ab“ und eine Push-Mitteilung. Die Umfrage erscheint als **Umfrage · Aktiv** auf Start und im **Kalender** unter **Probenplanung**.",
+          text: "Jedes Mitglied, das abstimmen soll, bekommt die Mitteilung „Stimm über die Probenzeiten ab“ und eine Push-Mitteilung. Die Umfrage erscheint auf Start unter **Du bist dran** als **Wähle einen Probentermin** und im **Kalender** unter **Probenplanung** als **Umfrage · Aktiv**.",
         },
         {
           type: "p",
@@ -503,7 +503,7 @@ const together: AreaText = {
           type: "steps",
           title: "Über die Umfragekarte",
           items: [
-            "Such auf Start („Zu erledigen“) oder im **Kalender** die Karte **Umfrage · Aktiv**. Ein Abzeichen zeigt **Abstimmen**, **Erledigt** oder **Keine passt**.",
+            "Tippe auf Start unter **Du bist dran** bei **Wähle einen Probentermin** auf **Abstimmen**; oder such im **Kalender** die Karte **Umfrage · Aktiv**. Ein Abzeichen zeigt **Abstimmen**, **Erledigt** oder **Keine passt**.",
             "Tippe auf jeden Termin, der dir passt. Tippst du noch einmal, nimmst du die Stimme zurück. Du kannst mehrere Termine wählen.",
             "Tippe auf **Details**, um jeden Termin mit „{count}/{total} verfügbar“, den **Favorit** und wer abgestimmt hat zu sehen. Nach deiner Stimme schließen sich die Details von selbst („Schließt in …s“); tippe auf **Offen lassen**, um das zu verhindern.",
             "Hast du abgestimmt und passt doch kein Termin, tippe in den Details auf **Keine passt**.",
@@ -536,7 +536,7 @@ const together: AreaText = {
           tone: "tip",
           text: "Die Stimmen aktualisieren sich für alle live. Ohne Verbindung wird die Stimme nicht gespeichert und du siehst „Deine Stimme konnte nicht gespeichert werden. Versuch es noch mal.“",
         },
-        { type: "shot", id: "shot-poll-card", caption: "Eine aktive Umfrage auf Start mit ihren Terminfeldern und Details." },
+        { type: "shot", id: "shot-poll-card", caption: "Eine aktive Umfrage mit ihren Terminfeldern und Details." },
         {
           type: "devices",
           rows: [
@@ -573,7 +573,7 @@ const together: AreaText = {
             "Eine bestätigte Probe wird an diesem Datum und zu dieser Uhrzeit erstellt, mit Titel, Ort und Notiz der Umfrage.",
             "Die Raumkosten werden zu den Studiokosten der Probe, die Fokus-Songs zu ihrer Setlist.",
             "Die eingeladenen Mitglieder kommen in die Probe und antworten wie gewohnt ([[answer-a-rehearsal-invite]]). Du bist als dabei markiert.",
-            "Die Umfrage wird geschlossen und verschwindet aus „Zu erledigen“. Mitglieder bekommen unter der Glocke die Mitteilung „Probe bestätigt!“ (ohne Push).",
+            "Die Umfrage wird geschlossen und verschwindet von Start und aus dem Kalender. Mitglieder bekommen unter der Glocke die Mitteilung „Probe bestätigt!“ (ohne Push).",
           ],
         },
         {
@@ -617,7 +617,7 @@ const together: AreaText = {
       summary: "Der Weg einer Probenanfrage, von der Idee eines Mitglieds bis zum Termin im Kalender.",
       roles: ["admin", "member"],
       kind: "reference",
-      keywords: ["Umfragestatus", "Vorschlagsstatus", "Probenplanung", "Zu erledigen"],
+      keywords: ["Umfragestatus", "Vorschlagsstatus", "Probenplanung", "Du bist dran"],
       related: ["propose-a-rehearsal", "create-a-rehearsal-poll", "vote-in-a-rehearsal-poll", "lock-in-a-poll-date"],
       body: [
         {
@@ -632,7 +632,7 @@ const together: AreaText = {
         },
         {
           type: "p",
-          text: "Offene Vorschläge und Umfragen erscheinen auf Start unter **Zu erledigen** und oben im **Kalender** unter **Probenplanung (…)**. Im **Kalender** folgen sie dem Bandfilter.",
+          text: "Umfragen, in denen du noch abstimmen musst, und Vorschläge, die auf einen Admin warten, erscheinen auf Start unter **Du bist dran**. Alle offenen Vorschläge und Umfragen stehen oben im **Kalender** unter **Probenplanung (…)**. Im **Kalender** folgen sie dem Bandfilter.",
         },
         {
           type: "roles",
