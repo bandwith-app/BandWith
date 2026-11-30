@@ -379,10 +379,9 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
                   <h1 className="bw-display-lg text-foreground truncate">{t('Inbox')}</h1>
                 </div>
                 {split ? (
-                  <>
-                    <NavBackButton label={t('Close notifications')} onClick={handleClose} />
-                    <HeaderAction label={t('Close notifications')} icon={<X />} onClick={handleClose} />
-                  </>
+                  // One way out, not two with the same name: the rail's Back on
+                  // the Duo book, a close button here on a tablet.
+                  <NavBackButton label={t('Close notifications')} icon={<X />} onClick={handleClose} />
                 ) : (
                   <>
                     <RailCover pane />

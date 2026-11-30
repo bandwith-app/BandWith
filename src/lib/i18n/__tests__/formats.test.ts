@@ -3,7 +3,7 @@
  * as it was before (same tag as each call used).
  */
 import { describe, it, expect, afterEach } from 'vitest';
-import { setLocalePref, intlLocale, dateName, localDecimal } from '../index';
+import { setLocalePref, intlLocale, dateName, localDecimal, clockTime } from '../index';
 import { money, moneyShort } from '../../currency';
 import { formatQuoteMoney } from '../../services/quoteMath';
 import { formatContractDate } from '../../services/contracts';
@@ -54,5 +54,37 @@ describe('other languages', () => {
     expect(formatQuoteMoney(1250.5, '€')).toBe('€1,250.50');
     expect(formatContractDate('2027-03-20')).toBe('20 Mar 2027');
     expect(formatContractDate('2027-03-20', intlLocale('en-GB'))).toBe('20 mar 2027');
+  });
+});
+
+describe('the time on a message', () => {
+  const MORNING = new Date(2026, 10, 16, 7, 9);
+  const EVENING = new Date(2026, 10, 16, 19, 9);
+  const clean = (x: string) => x.replace(/\s/g, ' ');
+
+  it('English: a 12-hour time has no leading zero ("07:09 PM" on the gate, 11-29)', () => {
+    setLocalePref('en');
+    expect(clean(clockTime(MORNING))).toBe('7:09 AM');
+    expect(clean(clockTime(EVENING))).toBe('7:09 PM');
+    expect(clean(clockTime(new Date(2026, 10, 16, 12, 30)))).toBe('12:30 PM');
+  });
+
+  it('the other languages keep their two-digit 24-hour time', () => {
+    for (const l of ['it', 'es', 'fr', 'de', 'pt'] as const) {
+      setLocalePref(l);
+      expect(clockTime(MORNING), l).toBe('07:09');
+      expect(clockTime(EVENING), l).toBe('19:09');
+    }
+  });
+});
+
+describe('example names in placeholders', () => {
+  it('the English client example is a US name; each language has its own', async () => {
+    const dicts = await Promise.all((['it', 'es', 'fr', 'de', 'pt'] as const).map(async (l) => [l, (await import(`../locales/${l}.ts`)).default as Record<string, string>] as const));
+    for (const [l, d] of dicts) {
+      expect(d['e.g. Rossi / Red Bull'], l).toBeUndefined();
+      expect(d['e.g. Miller / Red Bull'], l).toBeTruthy();
+      if (l !== 'it') expect(d['e.g. Miller / Red Bull'], l).not.toContain('Rossi');
+    }
   });
 });

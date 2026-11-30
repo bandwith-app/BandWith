@@ -19,6 +19,6 @@ tags: [ios, android, keyboard]
 - runFlow:
     file: ../subflows/type-and-check.yaml
     env:
-      FIELD: "e.g. Rossi / Red Bull"
+      FIELD: "e.g. Miller / Red Bull"
       TEXT: "Keyboard Night"
       SHOT: keyboard-gig-wizard-01-client

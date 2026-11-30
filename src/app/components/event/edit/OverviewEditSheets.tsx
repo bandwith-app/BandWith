@@ -1055,7 +1055,7 @@ const NotesSheet: React.FC<SheetBase> = ({ open, onClose, event, kind, api }) =>
       onSave={() => run(() => api.saveFields(patch))}
     >
       {kind === 'gig' && (
-        <PillField label={t('Client / promoter')} value={clientName} onChange={(e) => setClientName(e.target.value)} placeholder={t('e.g. Rossi / Red Bull')} />
+        <PillField label={t('Client / promoter')} value={clientName} onChange={(e) => setClientName(e.target.value)} placeholder={t('e.g. Miller / Red Bull')} />
       )}
       <div className="flex flex-col gap-2">
         <Label htmlFor="ovw-notes">{t('Notes for the band')}</Label>

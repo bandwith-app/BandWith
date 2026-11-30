@@ -326,7 +326,9 @@ export const Header: React.FC<HeaderProps> = ({
                 />
               ) : activeTab === 'Events' ? null : (
                 <IconButton
-                  label={notificationsLabel}
+                  // The rail adds the badge's count to the name itself
+                  // ("Notifications, 3 unread"): with it here too it was read twice.
+                  label={t('Notifications')}
                   variant="ghost"
                   icon={<Bell />}
                   railBadge={unreadCount}

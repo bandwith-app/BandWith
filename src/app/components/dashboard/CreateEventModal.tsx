@@ -1511,7 +1511,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
       icon={<User className="w-5 h-5" />}
       value={details.clientName}
       onChange={e => handleClientChange(e.target.value)}
-      placeholder={t('e.g. Rossi / Red Bull')}
+      placeholder={t('e.g. Miller / Red Bull')}
     />
   );
 

@@ -705,7 +705,7 @@ const dict: Dictionary = {
   "Event type": "Type d’événement",
   "Event title": "Titre de l’événement",
   "Client / promoter": "Client / organisateur",
-  "e.g. Rossi / Red Bull": "ex. Rossi / Red Bull",
+  "e.g. Miller / Red Bull": "ex. Martin / Red Bull",
   "Lineup preset": "Line-up type",
   "You · {role}": "Toi · {role}",
   "Fee for {name}": "Cachet de {name}",
