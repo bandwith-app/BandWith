@@ -1,4 +1,5 @@
 import { gsap } from 'gsap';
+import { clock12 } from '../../core/time';
 
 /**
  * "Be the client": the client's quote page (left, static markup in
@@ -17,17 +18,17 @@ export type QState = {
   name: string; reason: string; answeredAt: string; gig: boolean; history: QEvent[]; minute: number;
 };
 
-const CLIENT = 'Client A';
-const TITLE = 'Client A — Wedding';
+const CLIENT = 'Emma Parker';
+const TITLE = 'Hudson Valley Wedding';
 const REF = 'Q-2026-0014';
 const TOTAL = '€2,928.00';
 
-const stamp = (m: number) => { const t = 18 * 60 + 40 + m; return `12 Oct, ${String(Math.floor(t / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`; };
+const stamp = (m: number) => `Oct 12, ${clock12(18 * 60 + 40 + m)}`;
 const tick = (s: QState) => ({ ...s, minute: s.minute + 1 });
 
 export const initialQuote = (): QState => ({
   status: 'sent', viewed: false, messages: [], name: '', reason: '', answeredAt: '', gig: false, minute: 0,
-  history: [{ kind: 'sent', text: 'Sent via WhatsApp', at: '12 Oct, 18:32' }],
+  history: [{ kind: 'sent', text: 'Sent via WhatsApp', at: 'Oct 12, 6:32 PM' }],
 });
 
 export function viewQuote(s: QState): QState {
@@ -73,7 +74,7 @@ function phoneHtml(s: QState) {
   let answer = '';
   if (s.status === 'accepted' && s.gig) {
     answer = `<div class="qdp__gig" data-qd-gig><p class="qdp__k"><span class="qdp__dot"></span>Gig · Confirmed</p><p class="qdp__gt">${TITLE}</p>` +
-      `<p class="qdp__gm">Sat 21 Nov 2026 · 20:30 · Villa Necchi, Milan</p><p class="qdp__gs">On the lineup’s calendars, each musician with their own fee.</p></div>`;
+      `<p class="qdp__gm">Sat, Nov 21, 2026 · 8:30 PM · Glenwood Manor, Rhinebeck, NY</p><p class="qdp__gs">On the lineup’s calendars, each musician with their own fee.</p></div>`;
   } else if (s.status === 'accepted') {
     answer = `<div class="qdp__acc"><p>Accepted by ${esc(s.name)} on ${s.answeredAt} · version 1</p><p class="qdp__dim">A recorded acceptance, not a signature: formal signing stays in Contracts.</p>` +
       `<button type="button" class="qdp__b qdp__b--white" data-qd-act="gig" data-k="gig">Create gig from quote</button></div>`;
@@ -85,7 +86,7 @@ function phoneHtml(s: QState) {
     : '';
   const hist = s.history.map((h) => `<li><span>${esc(h.text)}</span><time>${h.at}</time></li>`).join('');
   return `<div class="qdp__screen" data-qd-screen>` +
-    `<p class="qdp__k">Quote · ${REF}</p><p class="qdp__t">${TITLE}</p><p class="qdp__gm">Sat 21 Nov · Villa Necchi · ${TOTAL}</p>` +
+    `<p class="qdp__k">Quote · ${REF}</p><p class="qdp__t">${TITLE}</p><p class="qdp__gm">Sat, Nov 21 · Glenwood Manor · ${TOTAL}</p>` +
     `<div class="qdp__head"><p class="qdp__h2">Client confirmation</p><span class="qdp__tag" data-s="${s.status}">${statusLabel(s)}</span></div>` +
     `<ol class="qdp__steps" aria-label="Client confirmation">${stepper}</ol>` +
     answer + convo +
@@ -169,7 +170,7 @@ export function initQuotesDemo(root: HTMLElement | null, reduce: boolean) {
     if (decline) { decline.hidden = s.status === 'declined'; if (s.status === 'declined') decline.open = false; }
     if (statusBox) {
       statusBox.innerHTML = acc
-        ? `<section class="qc qc--ink" role="status"><h3 class="qc__h2">Accepted. Thank you.</h3><p class="qc__p">${esc(s.name)} accepted this quote on 12 Oct 2026 at ${s.answeredAt.slice(-5)} (version 1). Velvet Static will be in touch about the next steps.</p><p class="qc__mute">This is a record of your acceptance, not a signature. Any contract is signed separately.</p></section>`
+        ? `<section class="qc qc--ink" role="status"><h3 class="qc__h2">Accepted. Thank you.</h3><p class="qc__p">${esc(s.name)} accepted this quote on Oct 12, 2026 at ${s.answeredAt.split(', ')[1]} (version 1). Velvet Static will be in touch about the next steps.</p><p class="qc__mute">This is a record of your acceptance, not a signature. Any contract is signed separately.</p></section>`
         : s.status === 'declined'
           ? `<section class="qc" role="status"><h3 class="qc__h2">You declined this quote.</h3>${s.reason ? `<p class="qc__mute">“${esc(s.reason)}”</p>` : ''}<p class="qc__p">Velvet Static has been told. Changed your mind? You can still accept it or write to them.</p></section>`
           : '';
@@ -222,8 +223,8 @@ export function initQuotesDemo(root: HTMLElement | null, reduce: boolean) {
     } else if (act === 'gig') {
       s = createGig(s);
       renderPhone(true);
-      if (echo) echo.innerHTML = '<b>Leo’s phone · Gig confirmed</b>Client A — Wedding is on the lineup’s calendars';
-      say('Leo taps <b>Create gig from quote</b> · Client A — Wedding is a confirmed gig');
+      if (echo) echo.innerHTML = '<b>Leo’s phone · Gig confirmed</b>Hudson Valley Wedding is on the lineup’s calendars';
+      say('Leo taps <b>Create gig from quote</b> · Hudson Valley Wedding is a confirmed gig');
     }
   });
   nameIn?.addEventListener('input', () => err('name', false));

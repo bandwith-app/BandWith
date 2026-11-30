@@ -9,21 +9,39 @@
  *   (academy/public/shots), so the site and the guide always show the same
  *   screens: served at /shots/ in dev, copied into dist/shots on build.
  */
-import { defineConfig, type Plugin } from 'vite';
+import { defineConfig, loadEnv, type Plugin } from 'vite';
 import { readFileSync, readdirSync, mkdirSync, copyFileSync, existsSync, createReadStream, writeFileSync } from 'fs';
 import path from 'path';
 import { PAGES, fillPartials } from './tools/pages';
 import { STUB, finalizePage, pageOf, translatorFor, writeMirrors, type Misses } from './tools/i18n';
 import { INDEXED, NOT_FOUND, seoFiles } from './tools/seo';
+import { publicEnvError, publicEnvProblems } from './tools/env';
 
 const root = __dirname;
 const SHOTS = path.resolve(root, '../academy/public/shots');
+const ENV_DIR = path.resolve(root, '..');
 
 // Pages and their shared HTML: tools/pages.ts.
 
 // Italian and Spanish copies of every page (/it/…, /es/…): stubs whose HTML is
 // the English page, translated by tools/i18n.ts.
 const MIRRORS = writeMirrors(root, Object.values(PAGES));
+
+/**
+ * A build stops when the public Supabase URL or the publishable key is missing,
+ * or when the key is a secret one (tools/env.ts): without them production never
+ * reads the beta's capacity and goes on saying "Open beta".
+ */
+function publicEnv(envDir: string): Plugin {
+  return {
+    name: 'bw-site-public-env',
+    apply: 'build',
+    config(_config, { mode }) {
+      const problems = publicEnvProblems({ ...loadEnv(mode, envDir, 'VITE_SUPABASE_') });
+      if (problems.length) throw new Error(publicEnvError(problems));
+    },
+  };
+}
 
 function partials(): Plugin {
   const misses: Misses = new Map();
@@ -118,8 +136,8 @@ export default defineConfig({
   base: '/',
   // The app's .env files (repo root): the site reads only VITE_SUPABASE_URL and
   // VITE_SUPABASE_PUBLISHABLE_KEY (public) for the beta counter and the waitlist.
-  envDir: path.resolve(root, '..'),
-  plugins: [partials(), academyShots(), geoApi()],
+  envDir: ENV_DIR,
+  plugins: [publicEnv(ENV_DIR), partials(), academyShots(), geoApi()],
   server: { port: 5180, host: '127.0.0.1' },
   preview: { port: 5181, host: '127.0.0.1' },
   build: {

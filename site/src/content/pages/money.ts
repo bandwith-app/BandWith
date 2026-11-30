@@ -31,7 +31,7 @@ export const page: ChannelPage = {
   demo: {
     kind: 'money',
     heading: { lines: ['Play the gig.', 'Pay the band.'] },
-    lead: 'Client A — Wedding is over. Tick off Leo, Sara, Nico, Tom and Ivo M., the deputy on keys, one by one or all at once. Then switch to Sara’s phone and see what she sees.',
+    lead: 'Hudson Valley Wedding is over. Tick off Leo, Sara, Nico, Tom and Ivo M., the deputy on keys, one by one or all at once. Then switch to Sara’s phone and see what she sees.',
   },
   roles: {
     heading: { lines: ['Admins see it all.', 'You see yours.'] },

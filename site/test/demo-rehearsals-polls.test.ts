@@ -8,7 +8,7 @@ describe('rehearsal poll demo', () => {
   it('is a band of five: Sara and the canonical cast', () => {
     expect(OTHERS.map((v) => v.name)).toEqual(['Leo M.', 'Nico', 'Tom', 'Lena P.']);
     expect(BAND).toBe(OTHERS.length + 1);
-    expect(SLOTS.every((s) => s.n >= 16 && s.n <= 20)).toBe(true); // the week before Sat 21 Nov
+    expect(SLOTS.every((s) => s.n >= 16 && s.n <= 20)).toBe(true); // the week before Sat, Nov 21
   });
 
   it('starts with Leo and Nico voted, Tuesday on top', () => {

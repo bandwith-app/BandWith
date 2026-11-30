@@ -8,9 +8,9 @@
  *   app's code and the Academy articles (academy/content/*.ts); on-screen
  *   labels are written as the English UI shows them (src/lib/i18n), and in
  *   the dictionaries as the Italian and Spanish UI shows them.
- * - Demo data is the Academy's: band Velvet Static, gig "Client A — Wedding"
- *   at Villa Necchi, Via Mozart 14, Milan, Sat 21 Nov 2026 (load-in 15:00,
- *   soundcheck 16:30, show 20:30). Band: Leo M. (admin, bass), Sara (vocals),
+ * - Demo data is the Academy's: band Velvet Static, gig "Hudson Valley Wedding"
+ *   at Glenwood Manor, 14 Orchard Rd, Rhinebeck, NY, Sat, Nov 21, 2026 (load-in 3:00 PM,
+ *   soundcheck 4:30 PM, show 8:30 PM). Band: Leo M. (admin, bass), Sara (vocals),
  *   Nico (drums), Tom (guitar), Lena P. (keys). Deputies: Ivo M. (keys, covers
  *   Lena on the wedding), Luca T. (bass, usual fee €180).
  * - No prices of the product, no promises of features the app doesn't have.

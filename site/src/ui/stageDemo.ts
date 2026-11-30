@@ -1,5 +1,6 @@
 import { gsap } from 'gsap';
 import { demoComplete } from '../core/track';
+import { clock12 } from '../core/time';
 import {
   SETLIST, initialState, leaderGo, leaderStep, toggleStrike, setOnline, toggleClick, toggleCountIn, endCountIn,
   memberStep, memberFollow, memberStatus, leaderStatus, clickOn, clickReaches, countInReaches, inSync, reachable,
@@ -37,7 +38,7 @@ function leaderHtml(s: StageState, step: number) {
   }).join('');
   return `<div class="sdp__screen">` +
     `<p class="sdp__kick"><span class="sdp__dot"></span>Live · Nov 15</p>` +
-    `<p class="sdp__gig">Rooftop session</p><p class="sdp__venue">Terrazza Aurora · Milano</p>` +
+    `<p class="sdp__gig">Rooftop session</p><p class="sdp__venue">Aurora Rooftop · Brooklyn</p>` +
     `<div class="sdl__head"><span>Setlist <em>${SETLIST.length} songs</em></span><span class="sdp__st" data-tone="${st.tone}">${st.label}</span></div>` +
     `<ol class="sdl">${rows}</ol>` +
     `<div class="sdp__bar">` +
@@ -87,7 +88,7 @@ export function initStageDemo(root: HTMLElement | null, reduce: boolean) {
     if (!log) return;
     const li = document.createElement('li');
     const t = 21 * 60 + 4 + minute++;
-    li.innerHTML = `<time>${String(Math.floor(t / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}</time>${msg}`;
+    li.innerHTML = `<time>${clock12(t)}</time>${msg}`;
     log.prepend(li);
     while (log.children.length > 4) log.lastElementChild?.remove();
     if (!reduce) gsap.fromTo(li, { autoAlpha: 0, y: -8 }, { autoAlpha: 1, y: 0, duration: 0.4 });

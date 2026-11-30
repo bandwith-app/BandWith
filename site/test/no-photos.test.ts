@@ -111,7 +111,7 @@ describe('one gig, on three flat fields', () => {
   it('seven scenes: ink for the day, paper for load-in and pay, lime for the show', () => {
     const tone = (s: Element) => (s.classList.contains('nt--lime') ? 'lime' : s.classList.contains('nt--paper') ? 'paper' : 'ink');
     expect(scenes.map((s) => `${s.getAttribute('data-time')} ${tone(s)}`)).toEqual([
-      '11:30 ink', '14:02 ink', '16:40 ink', '17:00 paper', '21:00 lime', '22:10 ink', '23:45 paper',
+      '11:30 AM ink', '2:02 PM ink', '4:40 PM ink', '5:00 PM paper', '9:00 PM lime', '10:10 PM ink', '11:45 PM paper',
     ]);
     for (const s of scenes) {
       expect(s.querySelector('.photo, img[src*="photos"]')).toBeNull();

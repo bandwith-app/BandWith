@@ -1,7 +1,7 @@
 import { gsap } from 'gsap';
 
 /**
- * Fees & payouts: Client A — Wedding is over. Leo's phone shows Payouts on
+ * Fees & payouts: Hudson Valley Wedding is over. Leo's phone shows Payouts on
  * Home and the Fee & payouts sheet (labels from the app's FeePayoutsContent
  * and PayoutsDueCard); Sara's phone shows only her own payout. Rules from the
  * Academy: payouts-due, fee-and-payouts-on-a-gig, what-members-see-of-money.
@@ -62,7 +62,7 @@ function adminHtml(s: MoneyState) {
   const d = due(s);
   const total = dueTotal(s);
   const home = d.length
-    ? `<p class="mdp__lab">Payouts (1)</p><div class="mdp__home"><p class="mdp__k">Client A — Wedding · Sat, Nov 21</p>` +
+    ? `<p class="mdp__lab">Payouts (1)</p><div class="mdp__home"><p class="mdp__k">Hudson Valley Wedding · Sat, Nov 21</p>` +
       `<div class="mdp__hrow"><p class="mdp__ht">Payouts due</p><p class="mdp__amt" data-md-due="home">${eur(total)}</p></div>` +
       `<p class="mdp__av">${d.map((m) => `<i>${m.ini}</i>`).join('')}<span>${d.length} musician${d.length === 1 ? '' : 's'} · paid after the show</span></p></div>`
     : `<p class="mdp__lab">Payouts (0)</p>`;
@@ -88,12 +88,12 @@ function memberHtml(s: MoneyState) {
   const sara = MUSICIANS[1];
   const paid = !!s.paid.sara;
   const home = paid ? '' :
-    `<p class="mdp__lab">Your payouts (1)</p><div class="mdp__home"><p class="mdp__k">Client A — Wedding · Sat, Nov 21</p>` +
+    `<p class="mdp__lab">Your payouts (1)</p><div class="mdp__home"><p class="mdp__k">Hudson Valley Wedding · Sat, Nov 21</p>` +
     `<p class="mdp__ht">You’re owed ${eur(sara.fee)}</p>` +
     `<button type="button" class="mdp__view" data-k="view" data-md-act="view">View payout</button></div>`;
   return `<div class="mdp__screen" data-md-screen>` +
     `<p class="mdp__k"><span class="mdp__dot mdp__dot--m"></span>Member</p><p class="mdp__h1">Velvet Static</p>${home}` +
-    `<div class="mdp__sheet" data-md-own tabindex="-1"><span class="mdp__grab"></span><p class="mdp__k">Client A — Wedding</p><p class="mdp__h2">Fee &amp; payouts</p>` +
+    `<div class="mdp__sheet" data-md-own tabindex="-1"><span class="mdp__grab"></span><p class="mdp__k">Hudson Valley Wedding</p><p class="mdp__h2">Fee &amp; payouts</p>` +
     `<div class="mdp__own"><div><p class="mdp__lab">Your assigned fee</p><p class="mdp__big">${eur(sara.fee)}</p></div>${badge(paid)}</div></div></div>`;
 }
 

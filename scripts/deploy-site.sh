@@ -23,6 +23,15 @@ PNPM=(pnpm)
 command -v pnpm >/dev/null || PNPM=(npx --yes pnpm@10)
 "${PNPM[@]}" build:site
 
+# The built pages must be able to read the beta's capacity: the public Supabase URL is in the
+# bundle (vite.config.ts already refuses a build without it; this checks what is about to ship).
+SB_URL="$(sed -n 's/^VITE_SUPABASE_URL=//p' .env.production | tr -d '"'"'"' \r')"
+SB_URL="${VITE_SUPABASE_URL:-$SB_URL}"
+if [ -z "$SB_URL" ] || ! grep -rqF "$SB_URL" site/dist/assets; then
+  echo "site/dist was built without the public Supabase URL: the beta counter would never be read. Not deploying." >&2
+  exit 1
+fi
+
 OUT="$(mktemp -d)/bandwith-site"
 cp -R site/dist "$OUT"
 mkdir -p "$OUT/.vercel"

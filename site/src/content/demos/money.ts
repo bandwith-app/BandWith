@@ -1,6 +1,6 @@
 /**
  * Fees & payouts demo markup (script: ui/demos/money.ts, styles: styles/demos/money.css).
- * Client A — Wedding is over: Leo's Fee & payouts sheet, then Sara's phone.
+ * Hudson Valley Wedding is over: Leo's Fee & payouts sheet, then Sara's phone.
  * Numbers match the home page's "Same gig" card: band fee €2,400, five fees
  * €1,900 to pay out, Sara €400, the deputy €180 (Academy: payouts-due,
  * fee-and-payouts-on-a-gig, what-members-see-of-money).
@@ -17,9 +17,9 @@ export const markup = () =>
   `<button type="button" class="md__reset" data-md-reset>${ico('refresh')}Start over</button></div>` +
   `<div class="md__floor">` +
   `<div class="md__side">` +
-  `<p class="md__kick mono"><span class="md__dot"></span>Show over · Sat 21 Nov 2026</p>` +
-  `<p class="md__gig">Client A — Wedding</p>` +
-  `<p class="md__venue mono">Villa Necchi · Milan</p>` +
+  `<p class="md__kick mono"><span class="md__dot"></span>Show over · Sat, Nov 21, 2026</p>` +
+  `<p class="md__gig">Hudson Valley Wedding</p>` +
+  `<p class="md__venue mono">Glenwood Manor · Rhinebeck, NY</p>` +
   `<div class="md__sees" data-md-sees></div>` +
   `</div>` +
   `<div class="md__phone"><div class="mdp" data-md-phone></div></div>` +

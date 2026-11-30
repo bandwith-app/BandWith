@@ -1,10 +1,11 @@
 /**
- * Try the band chat as Sara (a member): the event chat of Client A — Wedding
+ * Try the band chat as Sara (a member): the event chat of Hudson Valley Wedding
  * with its strip on top, and the Direct tab. Labels follow the app
  * (ChatDetailModal, ReceiptTicks, NewChatModal) and the Academy articles
  * send-and-reply-to-messages, message-receipts-and-online-status and
  * who-can-message-whom. Replies from the band are canned.
  */
+import { clock12 } from '../../core/time';
 
 type Who = 'sara' | 'leo' | 'nico' | 'tom';
 export type Status = 'sending' | 'sent' | 'delivered' | 'read';
@@ -46,7 +47,7 @@ export function answerer(text: string, re: Who | undefined, n: number): Who {
   return n % 2 ? 'leo' : 'tom';
 }
 const ANSWERS: Record<Who, string> = {
-  leo: 'Thanks Sara, see you at 15:00.',
+  leo: 'Thanks Sara, see you at 3:00 PM.',
   nico: 'Got it, I’ll sort it before load-in.',
   tom: 'Noted. See you Saturday.',
   sara: '',
@@ -63,9 +64,9 @@ const start = () => ({
   replyTo: null as Msg | null,
   threads: {
     event: [
-      { id: 1, from: 'leo', time: '14:02', text: 'Load-in is 15:00 at Villa Necchi. Use the service entrance on Via Mozart.' },
-      { id: 2, from: 'nico', time: '14:09', text: 'I’ll bring the small kit, the stage is tight.' },
-      { id: 3, from: 'tom', time: '14:12', text: 'Does anyone have a spare DI box?' },
+      { id: 1, from: 'leo', time: '2:02 PM', text: 'Load-in is 3:00 PM at Glenwood Manor. Use the service entrance on Orchard Rd.' },
+      { id: 2, from: 'nico', time: '2:09 PM', text: 'I’ll bring the small kit, the stage is tight.' },
+      { id: 3, from: 'tom', time: '2:12 PM', text: 'Does anyone have a spare DI box?' },
     ] as Msg[],
     leo: [] as Msg[],
   },
@@ -101,7 +102,7 @@ export function initChatDemo(root: HTMLElement | null, reduce: boolean) {
   let view = '';
   let men: { at: number; q: string; list: Who[] } | null = null;
   const later = (ms: number, fn: () => void) => timers.push(window.setTimeout(fn, reduce ? Math.min(ms, 400) : ms));
-  const clock = () => `14:${String(minute).padStart(2, '0')}`;
+  const clock = () => clock12(14 * 60 + minute);
   const now = () => { const c = clock(); minute++; return c; };
   const say = (msg: string) => {
     const li = document.createElement('li');
@@ -117,8 +118,8 @@ export function initChatDemo(root: HTMLElement | null, reduce: boolean) {
     const online = 3 + (s.tomOnline ? 1 : 0);
     if (s.tab === 'event') {
       head.innerHTML = `<div class="cdp__top"><span class="cdp__back" aria-hidden="true">${ico('arrow-left')}</span><span class="cdp__av cdp__av--lime">${ico('music')}</span>` +
-        `<span class="cdp__name"><b>Client A — Wedding</b><span>4 members · ${online} online</span></span></div>` +
-        `<div class="cdp__strip"><span class="cdp__av cdp__av--lime">${ico('music')}</span><span><b>Sat 21 Nov · Load-in 15:00</b><span>Villa Necchi, Milan</span></span>${ico('arrow-up-right')}</div>`;
+        `<span class="cdp__name"><b>Hudson Valley Wedding</b><span>4 members · ${online} online</span></span></div>` +
+        `<div class="cdp__strip"><span class="cdp__av cdp__av--lime">${ico('music')}</span><span><b>Sat, Nov 21 · Load-in 3:00 PM</b><span>Glenwood Manor, Rhinebeck, NY</span></span>${ico('arrow-up-right')}</div>`;
     } else if (!s.dm) {
       head.innerHTML = `<p class="cdp__over">Messages</p><p class="cdp__big">Direct</p>`;
     } else {
@@ -334,10 +335,10 @@ export function initChatDemo(root: HTMLElement | null, reduce: boolean) {
     s = start(); shown = new Set(); minute = 20; men = null; input.value = '';
     log.innerHTML = '';
     paint();
-    say('Sara opens the chat of Client A — Wedding · Tom is offline');
+    say('Sara opens the chat of Hudson Valley Wedding · Tom is offline');
   });
 
   shown = new Set(s.threads.event.map((m) => m.id));
   paint();
-  say('Sara opens the chat of Client A — Wedding · Tom is offline');
+  say('Sara opens the chat of Hudson Valley Wedding · Tom is offline');
 }

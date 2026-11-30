@@ -98,8 +98,11 @@ describe('the site covers the app', () => {
     expect(scenes.some((s) => /To practise/.test(s))).toBe(true);
     expect(scenes.some((s) => /Stage manager/.test(s))).toBe(true);
     // The clock only moves forward.
-    const times = scenes.map((s) => /data-time="(\d\d:\d\d)"/.exec(s)![1]);
-    expect([...times].sort()).toEqual(times);
+    const times = scenes.map((s) => {
+      const [, h, m, ap] = /data-time="(\d{1,2}):(\d\d) (AM|PM)"/.exec(s)!;
+      return (Number(h) % 12 + (ap === 'PM' ? 12 : 0)) * 60 + Number(m);
+    });
+    expect([...times].sort((x, y) => x - y)).toEqual(times);
   });
 
   it('get: the data question says the app statistics are opt-in', () => {

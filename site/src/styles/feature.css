@@ -137,6 +137,15 @@ a.mk--sign:hover .mk__spot--lime, .nextch__grid:has(.nextch__link:hover) .mk__sp
   .band:target .band__h { font-size: clamp(40px, 7vh, 96px); }
   .band:target .band__lead { font-size: 16px; line-height: 1.4; }
 }
+/* A wide screen only a few lines tall (the Duo's laptop pose shows its top half, 951×334; a phone on its
+   side): the heading and its line share one row, so the demo's first controls are on the same screen. */
+@media (max-height: 420px) and (min-width: 560px) {
+  .band:target { padding-block: calc(var(--nav-h) + var(--iab-h, 0px) + 2px) 8px; }
+  .band:target .band__grid > div:first-child { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0 28px; align-items: center; }
+  .band:target .band__h { font-size: clamp(22px, 8.5vh, 34px); }
+  .band:target .band__lead { margin: 0; max-width: 46em; font-size: 13px; line-height: 1.35; }
+  .band:target + .sec--bone { padding-top: 6px; }
+}
 
 /* ── Roles table ───────────────────────────────────────────────── */
 .rtable { overflow-x: auto; border-radius: var(--radius-md); border: 1px solid var(--line); }

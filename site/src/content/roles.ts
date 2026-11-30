@@ -1,6 +1,6 @@
 /**
  * "Same gig, three views": one gig and what each role's phone receives.
- * Demo gig: Client A — Wedding, Villa Necchi, Sat 21 Nov 2026 (Academy demo data).
+ * Demo gig: Hudson Valley Wedding, Glenwood Manor, Sat, Nov 21, 2026 (Academy demo data).
  * Rules follow the Academy article what-members-see-on-a-gig and the deputy
  * articles: a member sees their own fee and the logistics, setlist and rider
  * read-only; a deputy sees only their request (times, venue, role, fee
@@ -25,17 +25,17 @@ export type Section = { title: string; fields: Field[] };
 
 export const GIG = {
   kicker: 'Gig · Confirmed',
-  title: 'Client A — Wedding',
-  when: 'Sat 21 Nov 2026 · 20:30',
+  title: 'Hudson Valley Wedding',
+  when: 'Sat, Nov 21 · 8:30 PM',
 };
 
 export const SECTIONS: Section[] = [
   {
     title: 'The night',
     fields: [
-      { id: 'times', label: 'Call times', value: { admin: 'Load-in 15:00 · Soundcheck 16:30', member: 'Load-in 15:00 · Soundcheck 16:30', deputy: 'Load-in 15:00 · Soundcheck 16:30' } },
-      { id: 'venue', label: 'Venue', value: { admin: 'Villa Necchi, Milan', member: 'Villa Necchi, Milan', deputy: 'Villa Necchi, Milan' } },
-      { id: 'address', label: 'Address', value: { admin: 'Via Mozart 14', member: 'Via Mozart 14', deputy: 'Via Mozart 14' }, later: { deputy: 'After they say yes' } },
+      { id: 'times', label: 'Call times', value: { admin: 'Load-in 3:00 PM · Soundcheck 4:30 PM', member: 'Load-in 3:00 PM · Soundcheck 4:30 PM', deputy: 'Load-in 3:00 PM · Soundcheck 4:30 PM' } },
+      { id: 'venue', label: 'Venue', value: { admin: 'Glenwood Manor, Rhinebeck, NY', member: 'Glenwood Manor, Rhinebeck, NY', deputy: 'Glenwood Manor, Rhinebeck, NY' } },
+      { id: 'address', label: 'Address', value: { admin: '14 Orchard Rd', member: '14 Orchard Rd', deputy: '14 Orchard Rd' }, later: { deputy: 'After they say yes' } },
       { id: 'lineup', label: 'Lineup', value: { admin: '5 of 5 confirmed', member: '5 of 5 confirmed' } },
     ],
   },
@@ -50,7 +50,7 @@ export const SECTIONS: Section[] = [
   {
     title: 'Client & paperwork',
     fields: [
-      { id: 'client', label: 'Client', value: { admin: 'Client A · contact & notes' } },
+      { id: 'client', label: 'Client', value: { admin: 'Emma Parker · contact & notes' } },
       { id: 'quote', label: 'Quote', value: { admin: 'Accepted by the client' } },
       { id: 'contract', label: 'Contract', value: { admin: 'Signed' } },
     ],

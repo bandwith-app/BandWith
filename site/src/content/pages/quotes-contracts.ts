@@ -31,7 +31,7 @@ export const page: ChannelPage = {
   demo: {
     kind: 'quotes-contracts',
     heading: { lines: ['Be the client.', 'Tap yes.'] },
-    lead: 'This is the page behind Leo’s link for Client A — Wedding. Ask a question, then accept with your name, and watch the quote on Leo’s phone move from Sent to Accepted.',
+    lead: 'This is the page behind Leo’s link for Hudson Valley Wedding. Ask a question, then accept with your name, and watch the quote on Leo’s phone move from Sent to Accepted.',
   },
   roles: {
     heading: { lines: ['Admins make the deal.', 'Members play it.'] },
@@ -59,7 +59,7 @@ export const page: ChannelPage = {
         title: 'The band keeps it free',
         tag: 'Every member',
         body: 'Each member gets a card, Possible gig – keep the date free, and answers I’m free or I can’t. No client, no fee.',
-        ui: { shot: 'quote-hold-card', region: [0.12, 0.48], alt: 'A member’s Home: Possible gig – keep the date free, Mon Dec 7, 22:00–01:00 at The Blue Room, New York, with I’m free and I can’t' },
+        ui: { shot: 'quote-hold-card', region: [0.12, 0.48], alt: 'A member’s Home: Possible gig – keep the date free, Sun, Dec 13, 10:00 PM–1:00 AM at The Blue Room, New York, with I’m free and I can’t' },
       },
       {
         title: 'A yes, then a signature',
