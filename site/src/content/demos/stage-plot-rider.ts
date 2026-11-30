@@ -10,7 +10,7 @@ const chip = (attr: string, label: string) =>
 
 export const markup = () =>
   `<div class="sp" data-sp-demo>` +
-  `<div class="sp__bar"><p class="sp__who"><span class="tag tag--ink">Admin</span>Client A — Wedding · Rider &amp; stage</p>` +
+  `<div class="sp__bar"><p class="sp__who"><span class="tag tag--ink">Admin</span>Hudson Valley Wedding · Rider &amp; stage</p>` +
   `<button type="button" class="sp__reset" data-sp-reset><svg class="ico" aria-hidden="true"><use href="#i-refresh"/></svg>Start over</button></div>` +
   `<div class="sp__floor">` +
   `<section class="sp__ed" aria-label="Stage plot"><p class="sp__h"><span>Stage plot</span><em>Full band · 6 × 4 m</em></p>` +

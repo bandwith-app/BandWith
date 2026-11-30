@@ -54,7 +54,7 @@ export const page: ChannelPage = {
         title: 'The right deputy first',
         tag: 'Replacing a member',
         body: 'The sheet lists the band’s deputies, the same instrument first, with their usual fee. Ask in the app, or by message.',
-        ui: { shot: 'people-find-deputy', region: [0.5, 0.86], alt: 'Find a deputy for Lena P. on keys: Ivo M., keys, first, then Luca T., bass, usual fee €180, with Ask in the app' },
+        ui: { shot: 'people-find-deputy', region: [0.5, 0.86], alt: 'Find a deputy for Lena P. on keys: Ivo M., keys, first, then Luca T., bass, usual fee $180, with Ask in the app' },
       },
       {
         title: 'The gig changed?',

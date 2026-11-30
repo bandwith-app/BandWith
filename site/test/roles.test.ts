@@ -17,7 +17,7 @@ describe('same gig, three views', () => {
 
   it('shows a member only their own fee, and setlist and rider read-only', () => {
     expect(get('fees').value.member).toMatch(/^Your fee/);
-    expect(get('fees').value.member).not.toMatch(/€1,900|Five/);
+    expect(get('fees').value.member).not.toMatch(/\$1,900|Five/);
     expect(get('setlist').value.member).toMatch(/read-only/);
     expect(get('rider').value.member).toMatch(/read-only/);
   });
@@ -42,6 +42,6 @@ describe('same gig, three views', () => {
     expect(html.match(/role="radio"/g)?.length).toBe(3);
     expect(html).toContain('aria-checked="true" data-rv-role="admin"');
     expect(html.match(/data-f="/g)?.length).toBe(FIELDS.length);
-    expect(html).toContain('€2,400');
+    expect(html).toContain('$2,400');
   });
 });

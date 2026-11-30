@@ -3,7 +3,7 @@
  * styles: styles/demos/quotes-contracts.css). Left, the client's personal quote page
  * (labels from src/quote/strings.ts, the real /quote.html); right, Leo's phone with
  * Client confirmation (Academy: client-quote-page, client-confirmation, quote-to-gig).
- * Amounts: subtotal €2,400 is the band fee the gig gets; VAT 22% on top; deposit 25% of the total.
+ * Amounts in dollars, no tax line: the total, $2,400, is the band fee the gig gets; the deposit is 25% of it.
  */
 const ico = (id: string) => `<svg class="ico" aria-hidden="true"><use href="#i-${id}"/></svg>`;
 const arrow = `<span class="qc__arr" aria-hidden="true">→</span>`;
@@ -11,13 +11,13 @@ const arrow = `<span class="qc__arr" aria-hidden="true">→</span>`;
 const hero =
   `<section class="qc qc--lime">` +
   `<p class="qc__k">Velvet Static · Quote Q-2026-0014</p>` +
-  `<h3 class="qc__h1">Client A — Wedding</h3>` +
-  `<p class="qc__p" data-qd-hello>Hi Client A, Velvet Static sent you this quote. Have a look, then accept it, decline it or ask a question.</p>` +
+  `<h3 class="qc__h1">Hudson Valley Wedding</h3>` +
+  `<p class="qc__p" data-qd-hello>Hi Emma Parker, Velvet Static sent you this quote. Have a look, then accept it, decline it or ask a question.</p>` +
   `<dl class="qc__dl">` +
-  `<dt>Date</dt><dd>Saturday 21 November 2026</dd>` +
-  `<dt>Time</dt><dd>20:30–00:30</dd>` +
-  `<dt>Venue</dt><dd>Villa Necchi</dd>` +
-  `<dt>City</dt><dd>Milan</dd>` +
+  `<dt>Date</dt><dd>Saturday, November 21, 2026</dd>` +
+  `<dt>Time</dt><dd>8:30 PM–12:30 AM</dd>` +
+  `<dt>Venue</dt><dd>Glenwood Manor</dd>` +
+  `<dt>City</dt><dd>Rhinebeck, NY</dd>` +
   `<dt>Guests</dt><dd>140</dd>` +
   `<dt>Line-up</dt><dd>5 musicians</dd>` +
   `</dl></section>`;
@@ -25,14 +25,12 @@ const hero =
 const items =
   `<section class="qc"><h3 class="qc__h2">What’s in the quote</h3>` +
   `<ul class="qc__items">` +
-  `<li><span><b>MAIN BAND</b><em>5pc band · two sets</em></span><strong>€2,100.00</strong></li>` +
-  `<li><span><b>MUSICAL PRODUCTION</b><em>Sound and lights</em></span><strong>€300.00</strong></li>` +
+  `<li><span><b>MAIN BAND</b><em>5pc band · two sets</em></span><strong>$2,100.00</strong></li>` +
+  `<li><span><b>MUSICAL PRODUCTION</b><em>Sound and lights</em></span><strong>$300.00</strong></li>` +
   `</ul><div class="qc__tot">` +
-  `<p><span>Subtotal</span><span>€2,400.00</span></p>` +
-  `<p><span>VAT 22%</span><span>€528.00</span></p>` +
-  `<p class="qc__grand"><span>Total</span><span>€2,928.00</span></p>` +
-  `<p><span>Deposit 25%</span><span>€732.00</span></p>` +
-  `<p><span>Valid until</span><span>31 Oct 2026</span></p>` +
+  `<p class="qc__grand"><span>Total</span><span>$2,400.00</span></p>` +
+  `<p><span>Deposit 25%</span><span>$600.00</span></p>` +
+  `<p><span>Valid until</span><span>Oct 31, 2026</span></p>` +
   `</div></section>`;
 
 const answer =
@@ -61,12 +59,12 @@ const chat =
 
 export const markup = () =>
   `<div class="qd" data-qd-demo>` +
-  `<div class="qd__bar"><p class="qd__hint mono">${ico('lock')}You are Client A · no account, no app</p>` +
+  `<div class="qd__bar"><p class="qd__hint mono">${ico('lock')}You are Emma Parker · no account, no app</p>` +
   `<button type="button" class="qd__reset" data-qd-reset>${ico('refresh')}Start over</button></div>` +
   `<div class="qd__floor">` +
   `<div class="qd__client"><p class="qd__who"><span class="tag">Client</span>The personal link</p>` +
   `<div class="qdb"><div class="qdb__chrome" aria-hidden="true"><i></i><i></i><i></i><span>${ico('lock')}Velvet Static · Quote Q-2026-0014</span></div>` +
-  `<div class="qdb__page" tabindex="0" role="region" aria-label="Client A’s quote page" data-qd-page>` +
+  `<div class="qdb__page" tabindex="0" role="region" aria-label="Emma Parker’s quote page" data-qd-page>` +
   `<div data-qd-status></div><div class="qc__cols"><div class="qc__col">${hero}${items}</div><div class="qc__col">${answer}${chat}</div></div><p class="qc__foot">BandWith</p></div></div>` +
   `<p class="qd__echo" data-qd-echo aria-hidden="true"></p></div>` +
   `<div class="qd__leo"><p class="qd__who"><span class="tag tag--ink">Admin</span>Leo M. · the quote in the app</p>` +

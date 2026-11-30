@@ -10,14 +10,15 @@ import { deviceOf } from '../../core/device';
 import { platformLink } from '../../core/platformLink';
 import { demoComplete } from '../../core/track';
 import { LANG } from '../../i18n/runtime';
+import { clock12 } from '../../core/time';
 
 export const SLOTS = [
-  { day: 'TUE', n: 17, app: 'Tue, Nov 17', long: 'Tue 17 Nov' },
-  { day: 'WED', n: 18, app: 'Wed, Nov 18', long: 'Wed 18 Nov' },
-  { day: 'THU', n: 19, app: 'Thu, Nov 19', long: 'Thu 19 Nov' },
+  { day: 'TUE', n: 17, app: 'Tue, Nov 17', long: 'Tue, Nov 17' },
+  { day: 'WED', n: 18, app: 'Wed, Nov 18', long: 'Wed, Nov 18' },
+  { day: 'THU', n: 19, app: 'Thu, Nov 19', long: 'Thu, Nov 19' },
 ];
 export const BAND = 5;
-const TIME = '19:00–22:00';
+const TIME = '7:00–10:00 PM';
 const TITLE = 'Extra rehearsal before the wedding';
 const NOTE = 'Need to tighten the wedding set.';
 const PLACE = 'Blackbox Studios';
@@ -95,7 +96,7 @@ export function initRehearsalsPollsDemo(root: HTMLElement | null, reduce: boolea
     if (!log) return;
     const li = document.createElement('li');
     const t = 18 * 60 + 2 + minute++;
-    li.innerHTML = `<time>${String(Math.floor(t / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}</time><span>${msg}</span>`;
+    li.innerHTML = `<time>${clock12(t)}</time><span>${msg}</span>`;
     log.prepend(li);
     while (log.children.length > 4) log.lastElementChild?.remove();
   };
@@ -128,7 +129,7 @@ export function initRehearsalsPollsDemo(root: HTMLElement | null, reduce: boolea
           `<button type="button" class="rbtn rbtn--lime" data-act="confirm" data-k="confirm">${ico('check')}Confirm &amp; create event</button></div>`
         : '';
       return `<li class="rpo${top ? ' is-top' : ''}" data-opt="${i}"><div class="rpo__row"><span class="rpo__tx"><span class="rpo__d">${x.app}${top ? '<em class="rtag rtag--lime">Top pick</em>' : ''}</span>` +
-        `<span class="rpo__s">19:00 – 22:00 · ${t.rows[i].length}/${BAND} available</span></span>` +
+        `<span class="rpo__s">7:00 – 10:00 PM · ${t.rows[i].length}/${BAND} available</span></span>` +
         (admin ? `<button type="button" class="rpill${top ? ' rpill--lime' : ''}" data-act="lock" data-i="${i}" data-k="lock${i}" aria-expanded="${s.locking === i}" aria-label="Lock in ${x.long}">Lock in</button>` : '') +
         `</div>${who ? `<span class="rpo__who">${who}</span>` : ''}${fix}</li>`;
     }).join('');
@@ -145,7 +146,7 @@ export function initRehearsalsPollsDemo(root: HTMLElement | null, reduce: boolea
   function confirmed(admin: boolean) {
     const x = SLOTS[s.locked];
     return `<article class="rpc rpc--ok${freshOnce.has('ok') ? ' is-fresh' : ''}"><p class="rpc__k"><span><i class="rpc__dot rpc__dot--blue"></i>Rehearsal · Confirmed</span>${admin ? '<em class="rtag rtag--lime">Going</em>' : ''}</p>` +
-      `<h3 class="rpc__t">${TITLE}</h3><p class="rpc__when">${ico('calendar')}${x.app} · 19:00 – 22:00</p><p class="rpc__when">${ico('map-pin')}${s.place || 'Band Practice Space'}</p>` +
+      `<h3 class="rpc__t">${TITLE}</h3><p class="rpc__when">${ico('calendar')}${x.app} · 7:00 – 10:00 PM</p><p class="rpc__when">${ico('map-pin')}${s.place || 'Band Practice Space'}</p>` +
       `<p class="rpc__s">${admin ? 'Created from the poll: the room cost and focus songs came along. The poll is closed.' : 'Answer GOING or CAN’T on the rehearsal page.'}</p></article>`;
   }
   function card(admin: boolean) {
@@ -165,8 +166,8 @@ export function initRehearsalsPollsDemo(root: HTMLElement | null, reduce: boolea
     const resp = t.rows.some((r) => r.length) ? `<p class="rps__lab">Responses</p>${options(false)}` : '';
     return `<div class="rps__body"><p class="rps__k"><i class="rpc__dot"></i>Rehearsal poll · Active</p>` +
       `<button type="button" class="rps__x" data-act="close" data-k="close" aria-label="Close">${ico('x')}</button>` +
-      `<h3 class="rps__t">${TITLE}</h3><p class="rps__meta"><em class="rtag rtag--lime">${tag}</em>Vote by Mon 16 Nov, 18:00 · ${t.voted} of ${BAND} voted</p>` +
-      `<p class="rps__note">${NOTE}</p><p class="rps__place">${ico('map-pin')}${PLACE} · €12 each</p>` +
+      `<h3 class="rps__t">${TITLE}</h3><p class="rps__meta"><em class="rtag rtag--lime">${tag}</em>Vote by Mon, Nov 16, 6:00 PM · ${t.voted} of ${BAND} voted</p>` +
+      `<p class="rps__note">${NOTE}</p><p class="rps__place">${ico('map-pin')}${PLACE} · $12 each</p>` +
       `<p class="rps__lab">Select the dates that work for you</p>${pads('sheet', s.sara, t.rows, true)}${resp}</div>` +
       `<div class="rps__cta"><button type="button" class="rbtn rbtn--ghost" data-act="none" data-k="none">None work</button><button type="button" class="rbtn rbtn--lime" data-act="done" data-k="done">Done</button></div>`;
   }
@@ -308,10 +309,10 @@ export function initRehearsalsPollsDemo(root: HTMLElement | null, reduce: boolea
         const x = SLOTS[s.locked];
         const where = s.place.trim() || 'Band Practice Space';
         s.place = where;
-        s.notes = [{ t: 'Rehearsal Confirmed', b: `Rehearsal locked in for ${x.long} at 19:00 (${where}).`, ico: 'calendar' }, ...s.notes];
+        s.notes = [{ t: 'Rehearsal Confirmed', b: `Rehearsal locked in for ${x.long} at 7:00 PM (${where}).`, ico: 'calendar' }, ...s.notes];
         s.unread = 1;
         freshOnce.add('ok');
-        say(`Rehearsal confirmed · ${x.long}, 19:00 · ${where} · the poll closes`);
+        say(`Rehearsal confirmed · ${x.long}, 7:00 PM · ${where} · the poll closes`);
         render();
         if (next) next.hidden = false;
         if (root) demoComplete(root);

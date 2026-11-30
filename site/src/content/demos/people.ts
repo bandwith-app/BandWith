@@ -22,7 +22,7 @@ export const markup = () =>
         `<div class="pdp" data-pd-phone="leo" role="group" aria-label="Leo’s phone"></div>` +
         `<p class="pd__legend">${ico('lock')}Only admins see the deputies and their requests</p>` +
       `</div>` +
-      `<div class="pd__wire" data-pd-wire aria-hidden="true"><span class="pd__line"><i></i></span><b data-pd-wire-label>Lena P. declined</b><span class="pd__wtext" data-pd-wire-text>Keys missing on Client A — Wedding</span></div>` +
+      `<div class="pd__wire" data-pd-wire aria-hidden="true"><span class="pd__line"><i></i></span><b data-pd-wire-label>Lena P. declined</b><span class="pd__wtext" data-pd-wire-text>Keys missing on Hudson Valley Wedding</span></div>` +
       `<div class="pd__side" data-pd-side="ivo">` +
         `<p class="pd__who"><span class="tag">Deputy</span>Ivo M. · Keys · On BandWith</p>` +
         `<div class="pdp" data-pd-phone="ivo" role="group" aria-label="Ivo’s phone"></div>` +

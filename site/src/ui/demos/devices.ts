@@ -20,22 +20,22 @@ export const DEVICES: { id: Dev; label: string; note: string; pane: 'one' | 'two
 ];
 
 export const EVENTS: Ev[] = [
-  { id: 'roof', day: 15, kind: 'gig', title: 'Rooftop session', when: 'Sun 15 Nov · 21:00', where: 'Terrazza Aurora, Milan', status: 'Confirmed', rows: [['Show', '21:00'], ['Fee', '€1,800']], people: ['Leo M.', 'Sara', 'Nico', 'Tom', 'Lena P.'] },
-  { id: 'reh', day: 17, kind: 'rehearsal', title: 'Wedding set', when: 'Tue 17 Nov · 19:00–22:00', where: 'Rehearsal room', status: 'Rehearsal', rows: [['Start', '19:00'], ['End', '22:00']], people: ['Leo M.', 'Sara', 'Nico', 'Tom', 'Lena P.'] },
-  { id: 'pers', day: 18, kind: 'personal', title: 'Teaching', when: 'Wed 18 Nov · 16:00', where: 'Your own gig', status: 'Personal', rows: [['Start', '16:00']] },
-  { id: 'wed', day: 21, kind: 'gig', title: 'Client A — Wedding', when: 'Sat 21 Nov · 20:30', where: 'Villa Necchi, Via Mozart 14, Milan', status: 'Confirmed', rows: [['Load-in', '15:00'], ['Soundcheck', '16:30'], ['Show', '20:30'], ['Fee', '€2,400']], people: ['Leo M.', 'Sara', 'Nico', 'Tom', 'Ivo M. for Lena P.'] },
-  { id: 'quote', day: 26, kind: 'quote', title: 'Client B — Gala dinner', when: 'Thu 26 Nov · 20:00', where: 'Quote sent, waiting', status: 'Quote', rows: [['Show', '20:00']] },
+  { id: 'roof', day: 15, kind: 'gig', title: 'Rooftop session', when: 'Sun, Nov 15 · 9:00 PM', where: 'Aurora Rooftop, Brooklyn', status: 'Confirmed', rows: [['Show', '9:00 PM'], ['Fee', '$1,800']], people: ['Leo M.', 'Sara', 'Nico', 'Tom', 'Lena P.'] },
+  { id: 'reh', day: 17, kind: 'rehearsal', title: 'Wedding set', when: 'Tue, Nov 17 · 7:00–10:00 PM', where: 'Rehearsal room', status: 'Rehearsal', rows: [['Start', '7:00 PM'], ['End', '10:00 PM']], people: ['Leo M.', 'Sara', 'Nico', 'Tom', 'Lena P.'] },
+  { id: 'pers', day: 18, kind: 'personal', title: 'Teaching', when: 'Wed, Nov 18 · 4:00 PM', where: 'Your own gig', status: 'Personal', rows: [['Start', '4:00 PM']] },
+  { id: 'wed', day: 21, kind: 'gig', title: 'Hudson Valley Wedding', when: 'Sat, Nov 21 · 8:30 PM', where: 'Glenwood Manor, 14 Orchard Rd, Rhinebeck, NY', status: 'Confirmed', rows: [['Load-in', '3:00 PM'], ['Soundcheck', '4:30 PM'], ['Show', '8:30 PM'], ['Fee', '$2,400']], people: ['Leo M.', 'Sara', 'Nico', 'Tom', 'Ivo M. for Lena P.'] },
+  { id: 'quote', day: 26, kind: 'quote', title: 'Northwind Gala Dinner', when: 'Thu, Nov 26 · 8:00 PM', where: 'Quote sent, waiting', status: 'Quote', rows: [['Show', '8:00 PM']] },
 ];
 
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
 const KIND: Record<Kind, string> = { gig: 'Gig', rehearsal: 'Rehearsal', personal: 'Personal', quote: 'Quote' };
-const DAY = (d: number) => `${['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][(d - 1) % 7]} ${d} Nov`; // 1 Nov 2026 is a Sunday
+const DAY = (d: number) => `${['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][(d - 1) % 7]}, Nov ${d}`; // Nov 1, 2026 is a Sunday
 const ico = (id: string) => `<svg class="ico" aria-hidden="true"><use href="#i-${id}"/></svg>`;
 const HOME = '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 11 12 4l9 7M6 10v10M18 10v10M10 20v-5M14 20v-5"/></svg>';
 const SEARCH = '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6"/><path d="m15 15 5 5"/></svg>';
 const MENU = '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h10"/></svg>';
 
-/** The month: Monday first, 1 Nov 2026 on a Sunday, six weeks. */
+/** The month: Monday first, Nov 1, 2026 on a Sunday, six weeks. */
 function month(): string {
   const cells: string[] = [];
   for (let i = 0; i < 42; i++) {
@@ -79,7 +79,7 @@ export function screenHtml(): string {
   return `<div class="ddb ddb--head">` +
       `<div class="ddh ddh--cal"><p class="ddh__kick"><i></i>Velvet Static · Schedule</p><p class="ddh__title">Calendar</p>` +
       `<p class="ddf" aria-hidden="true"><span class="is-on">All 5</span><span>Gigs</span><span>Rehearsals</span><span>Quotes</span></p></div>` +
-      `<div class="ddh ddh--plan"><p class="ddh__title">November 2026</p><p class="ddh__counts"><b>2</b> Gigs <b>1</b> Rehearsals <b>€4,200</b> Fees <b>2</b> Free weekends</p></div>` +
+      `<div class="ddh ddh--plan"><p class="ddh__title">November 2026</p><p class="ddh__counts"><b>2</b> Gigs <b>1</b> Rehearsals <b>$4,200</b> Fees <b>2</b> Free weekends</p></div>` +
     `</div>` +
     `<div class="ddb ddb--cal"><p class="ddm__t" aria-hidden="true"><span class="ddm__arr">${ico('arrow-left')}</span><span class="ddm__arr">${ico('arrow-right')}</span>November 2026</p>${month()}</div>` +
     `<div class="ddb ddb--list">` +

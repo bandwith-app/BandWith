@@ -56,8 +56,8 @@ function scriptText(): Map<string, string> {
 
 /** Sentence starts and ends around a value, and code that reads like words. */
 const NOT_SENTENCES = new Set([
-  'Gig confirmed by', 'Nov · 20:30 · Villa Necchi', 'Sara’s phone · her own fee,', 'Ivo answered · Leo reads', 'Leo asked',
-  'Leo cancelled the request · Ivo reads', '12 Oct,', 'Accepted by', 'Client opens the link · Leo’s quote moves to', 'Leo taps',
+  'Gig confirmed by', 'Nov · 8:30 PM · Glenwood Manor', 'Sara’s phone · her own fee,', 'Ivo answered · Leo reads', 'Leo asked',
+  'Leo cancelled the request · Ivo reads', 'Oct 12,', 'Accepted by', 'Client opens the link · Leo’s quote moves to', 'Leo taps',
   'Message sent · Leo’s quote moves to', 'Leo taps Lock in on', 'Rehearsal locked in for', 'Sara can make', 'Sara takes back',
   'Key of', 'Original key,', 'Your screen is back in', 'Your screen: key of', 'Beta 52', 'We’ll write to', 'You’re', 'You’re already',
   'Leo →', '14px sans-serif', 'BPM on every phone', 'BPM over Bluetooth · the web app misses it', 's phone (admin) and Ivo M.',
@@ -137,7 +137,7 @@ describe('built pages in Italian and Spanish', () => {
 
 describe('dictionaries', () => {
   const tags = (s: string) => (s.match(/<\/?[a-z][a-z0-9]*/gi) ?? []).map((t) => t.toLowerCase()).sort();
-  const holes = (s: string) => (s.match(/\{(n|num|eur|x)\}/g) ?? []).sort();
+  const holes = (s: string) => (s.match(/\{(n|num|usd|x|t)\}/g) ?? []).sort();
   for (const [name, dict] of [['it', IT], ['es', ES]] as const) {
     test(`${name}: markup and placeholders survive, nothing empty`, () => {
       const bad: string[] = [];
@@ -162,7 +162,7 @@ describe('translator', () => {
     'Run the band.': 'Guida la band.',
     'Play the <em>show.</em>': 'Suona lo <em>show.</em>',
     '{n} of 5 voted': '{n} su 5 hanno votato',
-    'Five fees · {eur}': 'Cinque compensi · {eur}',
+    'Five fees · {usd}': 'Cinque compensi · {usd}',
     'Ask {x}': 'Chiedi a {x}',
     'Deputy': 'Sostituto',
   }, ['Leo M.']);
@@ -176,8 +176,8 @@ describe('translator', () => {
   });
   test('numbers, amounts and names', () => {
     expect(tr('<p>3 of 5 voted</p>')).toBe('<p>3 su 5 hanno votato</p>');
-    expect(tr('<p>Five fees · €1,900</p>')).toBe('<p>Cinque compensi · 1.900 €</p>');
-    expect(tr('<b>€2,400</b>')).toBe('<b>2.400 €</b>');
+    expect(tr('<p>Five fees · $1,900</p>')).toBe('<p>Cinque compensi · 1.900 $</p>');
+    expect(tr('<b>$2,400</b>')).toBe('<b>2.400 $</b>');
     expect(tr('<button aria-label="Ask Leo M.">Deputy</button>')).toBe('<button aria-label="Chiedi a Leo M.">Sostituto</button>');
     expect(tr('<p>Leo M.</p>')).toBe('<p>Leo M.</p>');
   });

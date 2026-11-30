@@ -1,7 +1,7 @@
 import { gsap } from 'gsap';
 
 /**
- * Fees & payouts: Client A — Wedding is over. Leo's phone shows Payouts on
+ * Fees & payouts: Hudson Valley Wedding is over. Leo's phone shows Payouts on
  * Home and the Fee & payouts sheet (labels from the app's FeePayoutsContent
  * and PayoutsDueCard); Sara's phone shows only her own payout. Rules from the
  * Academy: payouts-due, fee-and-payouts-on-a-gig, what-members-see-of-money.
@@ -27,29 +27,29 @@ export const dueTotal = (s: MoneyState) => due(s).reduce((t, m) => t + m.fee, 0)
 export const payoutsTotal = () => MUSICIANS.reduce((t, m) => t + m.fee, 0);
 export const bandFund = () => BAND_FEE - payoutsTotal();
 
-export const eur = (n: number) => `€${Math.round(n).toLocaleString('en-US')}`;
+export const usd = (n: number) => `$${Math.round(n).toLocaleString('en-US')}`;
 
 /**
  * The log line after a tap on a musician's switch: who, paid or back to
  * pending, and what is still due. One sentence per musician and outcome, with
  * the amount as the only moving part, so the Italian and Spanish dictionaries
- * hold it for every order of taps ("{name} paid · <b>{eur}</b> still due",
+ * hold it for every order of taps ("{name} paid · <b>{usd}</b> still due",
  * site/test/demo-money.test.ts).
  */
 export const paidLine = (m: Musician, paid: boolean, left: number) =>
-  `${m.name} ${paid ? 'paid' : 'back to pending'} · ${left ? `<b>${eur(left)}</b> still due` : '<b>everyone paid</b> · the gig leaves Payouts on Home'}`;
+  `${m.name} ${paid ? 'paid' : 'back to pending'} · ${left ? `<b>${usd(left)}</b> still due` : '<b>everyone paid</b> · the gig leaves Payouts on Home'}`;
 const badge = (paid: boolean) => `<span class="mdp__badge${paid ? ' is-paid' : ''}">${paid ? 'PAID' : 'PENDING'}</span>`;
 
 /** What each role's phone holds, for the side panel. A member never gets the band's numbers. */
 export function seesList(s: MoneyState) {
   if (s.role === 'admin') return [
-    { yes: true, what: 'Band fee', v: eur(BAND_FEE) },
-    { yes: true, what: 'Every musician’s fee', v: `Five fees · ${eur(payoutsTotal())}` },
-    { yes: true, what: 'Band fund', v: eur(bandFund()) },
+    { yes: true, what: 'Band fee', v: usd(BAND_FEE) },
+    { yes: true, what: 'Every musician’s fee', v: `Five fees · ${usd(payoutsTotal())}` },
+    { yes: true, what: 'Band fund', v: usd(bandFund()) },
     { yes: true, what: 'Marks musicians paid', v: `${MUSICIANS.length - due(s).length} of ${MUSICIANS.length}` },
   ];
   return [
-    { yes: true, what: 'Her own fee', v: eur(MUSICIANS[1].fee) },
+    { yes: true, what: 'Her own fee', v: usd(MUSICIANS[1].fee) },
     { yes: true, what: 'Paid or pending', v: s.paid.sara ? 'Paid' : 'Pending' },
     { yes: false, what: 'The band fee', v: 'Not on her phone' },
     { yes: false, what: 'Other people’s fees', v: 'Not on her phone' },
@@ -62,24 +62,24 @@ function adminHtml(s: MoneyState) {
   const d = due(s);
   const total = dueTotal(s);
   const home = d.length
-    ? `<p class="mdp__lab">Payouts (1)</p><div class="mdp__home"><p class="mdp__k">Client A — Wedding · Sat, Nov 21</p>` +
-      `<div class="mdp__hrow"><p class="mdp__ht">Payouts due</p><p class="mdp__amt" data-md-due="home">${eur(total)}</p></div>` +
+    ? `<p class="mdp__lab">Payouts (1)</p><div class="mdp__home"><p class="mdp__k">Hudson Valley Wedding · Sat, Nov 21</p>` +
+      `<div class="mdp__hrow"><p class="mdp__ht">Payouts due</p><p class="mdp__amt" data-md-due="home">${usd(total)}</p></div>` +
       `<p class="mdp__av">${d.map((m) => `<i>${m.ini}</i>`).join('')}<span>${d.length} musician${d.length === 1 ? '' : 's'} · paid after the show</span></p></div>`
     : `<p class="mdp__lab">Payouts (0)</p>`;
   const rows = MUSICIANS.map((m) => {
     const p = !!s.paid[m.id];
     return `<li class="mdp__row${p ? ' is-paid' : ''}"><i class="mdp__ini">${m.ini}</i><span class="mdp__nm">${m.name} · ${m.role}</span>` +
-      `<span class="mdp__fee">${eur(m.fee)}</span>${badge(p)}` +
+      `<span class="mdp__fee">${usd(m.fee)}</span>${badge(p)}` +
       `<button type="button" class="mdp__sw" role="switch" aria-checked="${p}" aria-label="${m.name} paid" data-k="sw-${m.id}" data-md-act="toggle" data-id="${m.id}"><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg></button></li>`;
   }).join('');
   const paidCount = MUSICIANS.length - d.length;
   return `<div class="mdp__screen" data-md-screen>` +
     `<p class="mdp__k"><span class="mdp__dot"></span>Admin · Velvet Static</p><p class="mdp__h1">Action center</p>${home}` +
     `<div class="mdp__sheet"><span class="mdp__grab"></span><p class="mdp__k">Admin only</p><p class="mdp__h2">Fee &amp; payouts</p>` +
-    `<p class="mdp__lab">Band fee</p><p class="mdp__big">${eur(BAND_FEE)}</p>` +
-    (total > 0 ? `<p class="mdp__due"><span>PAYOUTS DUE · ${d.length}</span><b data-md-due="sheet">${eur(total)}</b></p>` : '') +
+    `<p class="mdp__lab">Band fee</p><p class="mdp__big">${usd(BAND_FEE)}</p>` +
+    (total > 0 ? `<p class="mdp__due"><span>PAYOUTS DUE · ${d.length}</span><b data-md-due="sheet">${usd(total)}</b></p>` : '') +
     `<p class="mdp__lab">MUSICIANS · ${paidCount} OF ${MUSICIANS.length} PAID</p><ul class="mdp__rows">${rows}</ul>` +
-    `<p class="mdp__fund"><span>Band fund (${Math.round((bandFund() / BAND_FEE) * 100)}%)</span><b>${eur(bandFund())}</b></p>` +
+    `<p class="mdp__fund"><span>Band fund (${Math.round((bandFund() / BAND_FEE) * 100)}%)</span><b>${usd(bandFund())}</b></p>` +
     (d.length ? `<button type="button" class="mdp__all" data-k="all" data-md-act="all"><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg>MARK ALL AS PAID</button>` : '') +
     `</div></div>`;
 }
@@ -88,13 +88,13 @@ function memberHtml(s: MoneyState) {
   const sara = MUSICIANS[1];
   const paid = !!s.paid.sara;
   const home = paid ? '' :
-    `<p class="mdp__lab">Your payouts (1)</p><div class="mdp__home"><p class="mdp__k">Client A — Wedding · Sat, Nov 21</p>` +
-    `<p class="mdp__ht">You’re owed ${eur(sara.fee)}</p>` +
+    `<p class="mdp__lab">Your payouts (1)</p><div class="mdp__home"><p class="mdp__k">Hudson Valley Wedding · Sat, Nov 21</p>` +
+    `<p class="mdp__ht">You’re owed ${usd(sara.fee)}</p>` +
     `<button type="button" class="mdp__view" data-k="view" data-md-act="view">View payout</button></div>`;
   return `<div class="mdp__screen" data-md-screen>` +
     `<p class="mdp__k"><span class="mdp__dot mdp__dot--m"></span>Member</p><p class="mdp__h1">Velvet Static</p>${home}` +
-    `<div class="mdp__sheet" data-md-own tabindex="-1"><span class="mdp__grab"></span><p class="mdp__k">Client A — Wedding</p><p class="mdp__h2">Fee &amp; payouts</p>` +
-    `<div class="mdp__own"><div><p class="mdp__lab">Your assigned fee</p><p class="mdp__big">${eur(sara.fee)}</p></div>${badge(paid)}</div></div></div>`;
+    `<div class="mdp__sheet" data-md-own tabindex="-1"><span class="mdp__grab"></span><p class="mdp__k">Hudson Valley Wedding</p><p class="mdp__h2">Fee &amp; payouts</p>` +
+    `<div class="mdp__own"><div><p class="mdp__lab">Your assigned fee</p><p class="mdp__big">${usd(sara.fee)}</p></div>${badge(paid)}</div></div></div>`;
 }
 
 export function initMoneyDemo(root: HTMLElement | null, reduce: boolean) {
@@ -128,7 +128,7 @@ export function initMoneyDemo(root: HTMLElement | null, reduce: boolean) {
     if (from !== undefined && from !== to && !reduce) {
       const els = phone.querySelectorAll<HTMLElement>('[data-md-due]');
       const o = { v: from };
-      gsap.to(o, { v: to, duration: 0.6, ease: 'power2.out', onUpdate: () => els.forEach((el) => { el.textContent = eur(o.v); }) });
+      gsap.to(o, { v: to, duration: 0.6, ease: 'power2.out', onUpdate: () => els.forEach((el) => { el.textContent = usd(o.v); }) });
     }
     if (sees) {
       sees.innerHTML = `<p class="md__lab mono">On ${s.role === 'admin' ? 'Leo’s' : 'Sara’s'} phone</p><ul>` +
@@ -148,8 +148,8 @@ export function initMoneyDemo(root: HTMLElement | null, reduce: boolean) {
       .to(phone, { autoAlpha: 1, y: 0, scale: 1, duration: 0.45, ease: 'power3.out' });
     if (focus) radios.find((r) => r.dataset.mdRole === role)?.focus();
     say(role === 'member'
-      ? `Sara’s phone · her own fee, <b>${eur(MUSICIANS[1].fee)} · ${s.paid.sara ? 'PAID' : 'PENDING'}</b>. No band fee, no one else’s fee`
-      : `Leo’s phone · <b>${eur(dueTotal(s))}</b> still to pay out`);
+      ? `Sara’s phone · her own fee, <b>${usd(MUSICIANS[1].fee)} · ${s.paid.sara ? 'PAID' : 'PENDING'}</b>. No band fee, no one else’s fee`
+      : `Leo’s phone · <b>${usd(dueTotal(s))}</b> still to pay out`);
   };
 
   radios.forEach((r) => {
@@ -188,9 +188,9 @@ export function initMoneyDemo(root: HTMLElement | null, reduce: boolean) {
     s = initialMoney();
     if (log) log.innerHTML = '';
     render();
-    say(`The show is over · <b>${eur(dueTotal(s))}</b> to pay out to five musicians`);
+    say(`The show is over · <b>${usd(dueTotal(s))}</b> to pay out to five musicians`);
   });
 
   render();
-  say(`The show is over · <b>${eur(dueTotal(s))}</b> to pay out to five musicians`);
+  say(`The show is over · <b>${usd(dueTotal(s))}</b> to pay out to five musicians`);
 }

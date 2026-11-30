@@ -17,7 +17,7 @@ export const page: ChannelPage = {
     ],
     shot: 'gig-workspace-admin',
     region: [0, 0.46],
-    alt: 'A gig on a phone: Client A — Wedding at Villa Necchi, Sat 21 Nov 2026, the forecast, and load in 15:00, soundcheck 16:30, show 20:30',
+    alt: 'A gig on a phone: a wedding at Glenwood Manor, Fri, Dec 4, 2026, the forecast, and load-in 3:00 PM, soundcheck 4:30 PM, show 8:30 PM',
   },
   flow: {
     heading: { lines: ['From a free day', 'to a full lineup.'] },
@@ -61,13 +61,13 @@ export const page: ChannelPage = {
         title: 'Venue and forecast',
         tag: 'Clubs and studios too',
         body: 'Search the venue by name and its street and city fill in. For a gig in the next seven days, the wizard shows the forecast and the sunset time.',
-        ui: { shot: 'gig-workspace-admin', region: [0.07, 0.36], alt: 'A gig’s header: Client A — Wedding at Villa Necchi, Via Mozart 14, with a map link and the forecast' },
+        ui: { shot: 'gig-workspace-admin', region: [0.07, 0.36], alt: 'A gig’s header: a wedding at Glenwood Manor, 14 Orchard Rd, with a map link and the forecast' },
       },
       {
         title: 'In your own calendar',
         tag: 'Apple, Google, Outlook',
         body: 'Calendar sync is a private link: the gigs and rehearsals you’re on follow by themselves, never fees or clients. Add to calendar saves just one.',
-        ui: { shot: 'gig-workspace-admin', region: [0.36, 0.56], alt: 'A gig’s times, load in 15:00, soundcheck 16:30 and show 20:30, above Add to calendar and Google Calendar' },
+        ui: { shot: 'gig-workspace-admin', region: [0.36, 0.56], alt: 'A gig’s times, load in 3:00 PM, soundcheck 4:30 PM and show 8:30 PM, above Add to calendar and Google Calendar' },
       },
     ],
     groups: [
@@ -75,7 +75,7 @@ export const page: ChannelPage = {
         label: 'Picking the date',
         items: [
           { title: 'Who’s free, never why', line: 'The date picker counts the members with nothing else on that day. A personal gig shows as busy, never its title.' },
-          { title: 'Shows past midnight', line: '21:00 to 02:00 is one gig. It stays upcoming until the show really ends.' },
+          { title: 'Shows past midnight', line: '9:00 PM to 2:00 AM is one gig. It stays upcoming until the show really ends.' },
         ],
       },
       {

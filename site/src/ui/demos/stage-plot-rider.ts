@@ -153,16 +153,16 @@ export function initStagePlotRiderDemo(root: HTMLElement | null, reduce: boolean
     if (!sent) { venue.hidden = true; return; }
     venue.hidden = false;
     venue.innerHTML = `<p class="spv__lbl"><svg class="ico" aria-hidden="true"><use href="#i-globe"/></svg>What the venue opens · a web page, no account</p>` +
-      `<div class="spv"><section class="spv__card spv__card--ink"><p class="spv__k">Technical rider · From Velvet Static</p><h3 class="spv__h">Client A — Wedding</h3>` +
-      `<div class="spv__tiles"><p><em>Version</em>v1</p><p><em>Date</em>Sat 21 Nov 2026</p><p><em>Venue</em>Villa Necchi · Milan</p></div>` +
-      `<dl class="spv__times"><dt>Load-in</dt><dd>15:00</dd><dt>Soundcheck</dt><dd>16:30</dd><dt>Show</dt><dd>20:30–00:30</dd></dl></section>` +
+      `<div class="spv"><section class="spv__card spv__card--ink"><p class="spv__k">Technical rider · From Velvet Static</p><h3 class="spv__h">Hudson Valley Wedding</h3>` +
+      `<div class="spv__tiles"><p><em>Version</em>v1</p><p><em>Date</em>Sat, Nov 21, 2026</p><p><em>Venue</em>Glenwood Manor · Rhinebeck, NY</p></div>` +
+      `<dl class="spv__times"><dt>Load-in</dt><dd>3:00 PM</dd><dt>Soundcheck</dt><dd>4:30 PM</dd><dt>Show</dt><dd>8:30 PM–12:30 AM</dd></dl></section>` +
       `<section class="spv__card"><h4>Stage plot</h4><p class="spv__k spv__k--mute">Full band</p><div class="sp__stage sp__stage--ro" role="img" aria-label="Stage plot: ${esc(p.items.filter((i) => i.kind === 'player').map(name).join(', ') || 'empty')}">${p.items.map((i) => markHtml(i, false)).join('')}</div><p class="sp__aud">Audience · stage 6 × 4 m</p></section>` +
       `<section class="spv__card"><p class="spv__row"><b>Input list</b><span class="spv__k spv__k--mute">${p.inputs.length} ch</span></p><table class="sp__tbl sp__tbl--light"><thead><tr><th scope="col">Ch</th><th scope="col">Source</th><th scope="col">Mic / DI</th></tr></thead><tbody>${p.inputs.map((c, i) => `<tr><td>${String(i + 1).padStart(2, '0')}</td><td>${esc(c.source)}</td><td>${esc(c.mic)}</td></tr>`).join('')}</tbody></table></section>` +
       `<p class="spv__never"><svg class="ico" aria-hidden="true"><use href="#i-eye-off"/></svg>Never on this page: the client’s details, the band fee or anyone’s fee.</p></div>`;
   };
 
   const renderRider = () => {
-    rider.innerHTML = `<p class="sp__h"><span>Technical rider</span><em>${sent ? 'Sent to the venue 17 Nov' : 'Not sent yet'}</em></p>` +
+    rider.innerHTML = `<p class="sp__h"><span>Technical rider</span><em>${sent ? 'Sent to the venue Nov 17' : 'Not sent yet'}</em></p>` +
       `<p class="sp__ready${sent ? ' is-done' : ''}"><span class="sp__tick" aria-hidden="true">${sent ? '<svg class="ico"><use href="#i-check"/></svg>' : ''}</span>${sent ? 'Rider v1 · sent to the venue' : 'Rider v1 · not sent yet'}${sent ? '' : '<b>To do</b>'}</p>` +
       `<button type="button" class="sp__share" data-sp-share data-k="share"><svg class="ico" aria-hidden="true"><use href="#i-${sent ? 'eye' : 'globe'}"/></svg>${sent ? 'See what the venue opens' : 'Share link with the venue'}</button>`;
   };

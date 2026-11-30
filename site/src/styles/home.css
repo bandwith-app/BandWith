@@ -93,6 +93,9 @@
 }
 .nt__copy { max-width: 32em; }
 .nt__time { display: flex; align-items: center; gap: 14px; margin: 0 0 22px; color: var(--fg-2); }
+/* A US time is two words ("9:00 PM"): in a square cell the hour sits over AM or PM, always (the wide
+   word space forces the break); a 24-hour time (it, es) is one word and stays on one line. */
+.nt__time .cell, .night__cells .cell { word-spacing: 5em; line-height: 1.25; text-align: center; }
 .nt__title { margin: 0; font-family: var(--font-display); font-weight: 700; text-transform: uppercase; font-size: clamp(34px, 4.4vw, 72px); line-height: .9; letter-spacing: -0.03em; text-wrap: balance; }
 .nt__text { margin: 18px 0 0; max-width: 28em; font-size: 17px; line-height: 1.45; color: var(--fg-2); }
 .nt__link { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; margin-top: 12px; font-family: var(--font-mono); font-size: 12px; font-weight: 600; letter-spacing: var(--track-mono); text-transform: uppercase; color: var(--lime); text-decoration: none; }

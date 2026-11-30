@@ -17,7 +17,7 @@ export const page: ChannelPage = {
     ],
     shot: 'gig-workspace-member',
     region: [0.36, 0.84],
-    alt: 'A member’s view of Client A — Wedding on a phone: call times and Show readiness 3/4, with no contract or deposit line',
+    alt: 'A member’s view of a wedding gig on a phone: call times and Show readiness 3/4, with no contract or deposit line',
   },
   flow: {
     heading: { lines: ['Three views,', 'and your own.'] },
@@ -31,7 +31,7 @@ export const page: ChannelPage = {
   demo: {
     kind: 'privacy',
     heading: { lines: ['Pick a role.', 'See their phone.'] },
-    lead: 'This is Client A — Wedding as each phone receives it. Switch between Leo, Sara and Ivo: rows the role never gets go dark, and Ivo’s address waits for his yes.',
+    lead: 'This is Hudson Valley Wedding as each phone receives it. Switch between Leo, Sara and Ivo: rows the role never gets go dark, and Ivo’s address waits for his yes.',
   },
   roles: {
     heading: { lines: ['Row by row.', 'Role by role.'] },
@@ -54,7 +54,7 @@ export const page: ChannelPage = {
         title: 'A hold, not the quote',
         tag: 'What a member sees',
         body: 'While a gig is still a quote, members see only Possible gig – keep the date free, with the day, time and place.',
-        ui: { shot: 'quote-hold-card', region: [0.12, 0.48], alt: 'A member’s Home: Possible gig – keep the date free, Mon Dec 7, 22:00–01:00 at The Blue Room, New York, with I’m free and I can’t' },
+        ui: { shot: 'quote-hold-card', region: [0.12, 0.48], alt: 'A member’s Home: Possible gig – keep the date free, Sun, Dec 13, 10:00 PM–1:00 AM at The Blue Room, New York, with I’m free and I can’t' },
       },
       {
         title: 'Offline copies stay yours',

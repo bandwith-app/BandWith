@@ -17,13 +17,13 @@ export const page: ChannelPage = {
     ],
     shot: 'shot-event-chat',
     region: [0, 0.31],
-    alt: 'The event chat of Rooftop Session on a phone: Today, load-in 17:00, Terrazza Aurora, and a message read by everyone',
+    alt: 'The event chat of Rooftop Session on a phone: Today, load-in 5:00 PM, Aurora Rooftop, and a message read by everyone',
   },
   flow: {
     heading: { lines: ['Four ways', 'to say it.'] },
     steps: [
       { title: 'One inbox', body: 'Tap Chat in the bottom bar. Band, event and direct chats share one list, unread first, with ALL, DIRECT, BANDS and EVENTS. Search finds chats, people and words in messages.', shot: 'shot-chat-inbox', region: [0.1, 0.5], badge: '2 unread' },
-      { title: 'A chat for each gig', body: 'Open a gig or rehearsal and tap EVENT CHAT or REHEARSAL CHAT. The lineup and the admins are in it. The strip on top shows the day, the load-in or start time and the place: tap it to open the event.', shot: 'shot-event-chat', region: [0, 0.3], badge: 'Load-in 17:00' },
+      { title: 'A chat for each gig', body: 'Open a gig or rehearsal and tap EVENT CHAT or REHEARSAL CHAT. The lineup and the admins are in it. The strip on top shows the day, the load-in or start time and the place: tap it to open the event.', shot: 'shot-event-chat', region: [0, 0.3], badge: 'Load-in 5:00 PM' },
       { title: 'Reply, mention, read', body: 'Swipe a message to the right to reply to it. Type @ and a name to mention someone. Two coloured ticks mean everyone in the chat has read it.', shot: 'shot-event-chat', region: [0.14, 0.4], badge: 'Read' },
       { title: 'Straight to an admin', body: 'Tap + for a new chat: DIRECT, BAND or EVENT. Admins can message anyone in their bands, members message the admins. Two members talk in the band or event chat.', shot: 'shot-chat-inbox', region: [0, 0.28], badge: 'New chat' },
     ],
@@ -31,7 +31,7 @@ export const page: ChannelPage = {
   demo: {
     kind: 'chat',
     heading: { lines: ['Say it once.', 'Where it belongs.'], em: 'belongs.' },
-    lead: 'You’re Sara, in the chat of Saturday’s wedding at Villa Necchi. Send a message and watch the ticks, reply to Leo, mention Nico. Then try to message Nico directly.',
+    lead: 'You’re Sara, in the chat of Saturday’s wedding at Glenwood Manor. Send a message and watch the ticks, reply to Leo, mention Nico. Then try to message Nico directly.',
   },
   roles: {
     heading: { lines: ['Everyone talks.', 'Admins reach all.'] },
@@ -53,7 +53,7 @@ export const page: ChannelPage = {
         title: 'Times, never the fee',
         tag: 'On every event chat',
         body: 'The strip on top shows times, place and status. Never the fee or the client.',
-        ui: { shot: 'shot-event-chat', region: [0, 0.32], alt: 'The Rooftop Session chat: a strip with today’s load-in at 17:00 at Terrazza Aurora, and a message about the setlist' },
+        ui: { shot: 'shot-event-chat', region: [0, 0.32], alt: 'The Rooftop Session chat: a strip with today’s load-in at 5:00 PM at Aurora Rooftop, and a message about the setlist' },
       },
       {
         title: 'One chat per band, one per event',

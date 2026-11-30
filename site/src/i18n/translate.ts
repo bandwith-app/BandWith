@@ -12,9 +12,10 @@
  * Keys may hold placeholders, so numbers can change at runtime:
  *   {n}   a whole number, kept         "{n} of 5 voted"
  *   {num} a number, re-formatted       "{num} BPM"
- *   {eur} an amount in euros, re-formatted for the language ("€1,900" → "1.900 €")
+ *   {usd} an amount in dollars, re-formatted for the language ("$1,900" → "1.900 $")
  *   {x}   any text, translated on its own if it is a key ("Ask {x}")
- * A bare amount ("€2,400") needs no key.
+ *   {t}   a clock time, written the US way in English and on the 24-hour clock here ("6:42 PM" → "18:42")
+ * A bare amount ("$2,400", "$2,400.00") needs no key, nor does a bare time or time range ("3:00 PM", "7:00–10:00 PM").
  */
 import type { Lang } from './langs';
 import { INTL_LOCALE } from './langs';
@@ -52,20 +53,37 @@ const plainOf = (h: string) =>
 const HAS_LETTER = /\p{L}/u;
 
 const ESC_RE = /[.*+?^${}()|[\]\\]/g;
+const SLOT_RE = /\{(n|num|usd|x|t)\}/;
+
+/**
+ * English copy writes clock times the US way ("3:00 PM", "7:00–10:00 PM", "8:30 PM–12:30 AM"); Italian and
+ * Spanish read them on the 24-hour clock ("15:00", "19:00–22:00", "20:30–00:30"). Null when `s` is not a time.
+ */
+const TIME_RE = /^(\d{1,2}):(\d{2}) ?(AM|PM)$/;
+const RANGE_RE = /^(\d{1,2}):(\d{2})(?: ?(AM|PM))?(\s?[–-]\s?)(\d{1,2}):(\d{2}) ?(AM|PM)$/;
+const h24 = (h: string, m: string, ap: string) => `${String((Number(h) % 12) + (ap === 'PM' ? 12 : 0)).padStart(2, '0')}:${m}`;
+export function time24(s: string): string | null {
+  const t = TIME_RE.exec(s);
+  if (t) return h24(t[1], t[2], t[3]);
+  const r = RANGE_RE.exec(s);
+  return r ? `${h24(r[1], r[2], r[3] ?? r[7])}${r[4]}${h24(r[5], r[6], r[7])}` : null;
+}
+
 type Pattern = { key: string; re: RegExp; slots: string[]; out: string };
 
 function compilePatterns(dict: Dict): Pattern[] {
   const out: Pattern[] = [];
   for (const [k, v] of Object.entries(dict)) {
-    if (!/\{(n|num|eur|x)\}/.test(k)) continue;
+    if (!SLOT_RE.test(k)) continue;
     const slots: string[] = [];
-    const src = k.split(/(\{(?:n|num|eur|x)\})/).map((part) => {
-      const m = /^\{(n|num|eur|x)\}$/.exec(part);
+    const src = k.split(/(\{(?:n|num|usd|x|t)\})/).map((part) => {
+      const m = /^\{(n|num|usd|x|t)\}$/.exec(part);
       if (!m) return part.replace(ESC_RE, '\\$&');
       slots.push(m[1]);
       if (m[1] === 'n') return '(\\d+)';
       if (m[1] === 'num') return '(\\d[\\d,]*(?:\\.\\d+)?)';
-      if (m[1] === 'eur') return '€(\\d[\\d,]*(?:\\.\\d+)?)';
+      if (m[1] === 'usd') return '\\$(\\d[\\d,]*(?:\\.\\d+)?)';
+      if (m[1] === 't') return '(\\d{1,2}:\\d{2} ?[AP]M)';
       return '(.+?)';
     }).join('');
     out.push({ key: k, re: new RegExp(`^${src}$`, 'u'), slots, out: v });
@@ -76,16 +94,21 @@ function compilePatterns(dict: Dict): Pattern[] {
 
 export function makeTranslator(lang: Lang, dict: Dict, same: Iterable<string> = []): Translator {
   const locale = INTL_LOCALE[lang];
-  // Italian writes 1.900 €; Spanish groups from five digits (1900 €, 12.500 €), as its style guides say.
+  // The examples are in dollars. Italian writes 1.900 $; Spanish groups from five digits (1900 $, 12.500 $), as its
+  // style guides say. An amount with cents keeps them (2.400,00 $), one without stays whole.
   const grouping = (lang === 'it' ? 'always' : 'auto') as unknown as boolean;
-  const eurFmt = new Intl.NumberFormat(locale, { style: 'currency', currency: 'EUR', maximumFractionDigits: 0, useGrouping: grouping });
+  const usdFmt = (cents: boolean) => new Intl.NumberFormat(locale, {
+    style: 'currency', currency: 'USD', currencyDisplay: 'narrowSymbol', useGrouping: grouping,
+    minimumFractionDigits: cents ? 2 : 0, maximumFractionDigits: cents ? 2 : 0,
+  });
+  const [usdWhole, usdCents] = [usdFmt(false), usdFmt(true)];
   const numFmt = new Intl.NumberFormat(locale, { maximumFractionDigits: 2, useGrouping: grouping });
   const parseNum = (s: string) => Number(s.replace(/,/g, ''));
-  const eur = (s: string) => eurFmt.format(parseNum(s)).replace(/ /g, ' ');
+  const usd = (s: string) => (s.includes('.') ? usdCents : usdWhole).format(parseNum(s)).replace(/\u00a0/g, ' ');
   const plain = new Map<string, string>();
   const htmlMap = new Map<string, string>();
   for (const [k, v] of Object.entries(dict)) {
-    if (/\{(n|num|eur|x)\}/.test(k)) continue;
+    if (SLOT_RE.test(k)) continue;
     (k.includes('<') ? htmlMap : plain).set(norm(k), v);
   }
   const patterns = compilePatterns(dict);
@@ -104,12 +127,13 @@ export function makeTranslator(lang: Lang, dict: Dict, same: Iterable<string> = 
       if (!m) continue;
       hits.add(p.key);
       let i = 0;
-      return p.out.replace(/\{(n|num|eur|x)\}/g, (_, slot: string) => {
+      return p.out.replace(/\{(n|num|usd|x|t)\}/g, (_, slot: string) => {
         const val = m[1 + p.slots.indexOf(slot, i)] ?? '';
         i = p.slots.indexOf(slot, i) + 1;
-        if (slot === 'eur') return eur(val);
+        if (slot === 'usd') return usd(val);
         if (slot === 'num') return numFmt.format(parseNum(val));
         if (slot === 'x') return text(val) ?? val;
+        if (slot === 't') return time24(val) ?? val;
         return val;
       });
     }
@@ -119,8 +143,10 @@ export function makeTranslator(lang: Lang, dict: Dict, same: Iterable<string> = 
   function text(s0: string): string | null {
     const s = norm(s0);
     if (plain.has(s)) { hits.add(s); return plain.get(s)!; }
-    const bare = /^€(\d[\d,]*(?:\.\d+)?)$/.exec(s);
-    if (bare) return known(eur(bare[1]));
+    const bare = /^\$(\d[\d,]*(?:\.\d+)?)$/.exec(s);
+    if (bare) return known(usd(bare[1]));
+    const tm = time24(s);
+    if (tm) return known(tm);
     const p = viaPattern(s);
     return p == null ? null : known(p);
   }
@@ -132,7 +158,7 @@ export function makeTranslator(lang: Lang, dict: Dict, same: Iterable<string> = 
   };
   const fixed = (s0: string) => {
     const s = norm(s0);
-    if (/^€\d[\d,]*(?:\.\d+)?$/.test(s)) return false; // a bare amount: re-formatted
+    if (/^\$\d[\d,]*(?:\.\d+)?$/.test(s)) return false; // a bare amount: re-formatted
     return !HAS_LETTER.test(s) || sameSet.has(s) || SAME_RE.test(s);
   };
   // A {x} pattern's output around a name already in the language ("Descubre Calendario y conciertos" for
@@ -269,7 +295,8 @@ export function translateTree(root: Node, t: Translator, skip?: string) {
       // A unit already in the language (a re-rendered piece of a translated page): leave it whole.
       if (hasText && t.skip(run.map((n) => n.textContent ?? '').join(''))) { run = []; hasText = false; return; }
       // Names and numbers at the edges ("CH 04", "01") are not part of the sentence.
-      const edge = (n: Node | undefined) => !!n && isEl(n) && t.fixed(n.textContent ?? '');
+      // So is a clock time in its own element (a timeline's "9:00 PM" cell): translated on its own, to 21:00.
+      const edge = (n: Node | undefined) => !!n && isEl(n) && (t.fixed(n.textContent ?? '') || time24((n.textContent ?? '').trim()) != null);
       const head: Node[] = [];
       const tail: Node[] = [];
       while (run.length && (edge(run[0]) || (isText(run[0]) && !run[0].data.trim() && edge(run[1])))) head.push(run.shift()!);

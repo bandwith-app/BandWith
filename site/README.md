@@ -62,6 +62,20 @@ devices). A page's group also labels its hero and its strip in the rack.
 - Screens are the Academy captures (`academy/public/shots`), served at
   `/shots/` in dev and copied into `dist/shots` on build. Demo data only
   (band "Velvet Static", persona Leo M.).
+- The examples are American, the same everywhere: the gig is "Hudson Valley
+  Wedding" at Glenwood Manor, 14 Orchard Rd, Rhinebeck, NY, Sat, Nov 21, 2026
+  (load-in 3:00 PM, soundcheck 4:30 PM, show 8:30 PM–12:30 AM), the client is
+  Emma Parker, the other gig is the Rooftop Session at Aurora Rooftop,
+  Brooklyn. Money is in dollars (band fee $2,400, five fees $1,900, quote
+  total $2,400.00 with a 25% deposit, no tax line), as in the Academy
+  captures. English writes month-first dates and 12-hour times
+  (`clock12` in `src/core/time.ts` for the demos' clocks); Italian and
+  Spanish keep their own date wording and the 24-hour clock, with the same
+  places, and write the same dollars their own way ("1.900 $", "1900 $").
+  `test/us-examples.test.ts` fails on a placeholder ("Client A"), an Italian
+  place, a day-first date, a 24-hour time, a euro sign or a tax line in any
+  page, demo script or dictionary. An alt text says what its capture shows (the captures still
+  carry the Academy's own gig name and clock).
 - Channel pages end with "The small things" (`details` in
   `src/content/pages/<slug>.ts`, rendered by `pageRender.ts`): three numbered
   panels, each with the product (an Academy capture in the crop component, on
@@ -95,6 +109,13 @@ devices). A page's group also labels its hero and its strip in the rack.
   `dict/live.ts` for the capacity counter and the waitlist. On `/it/` and
   `/es/`, `src/i18n/runtime.ts` translates what the scripts write (demos,
   counters) with the same dictionary.
+- Amounts need no key either: "$1,900" becomes "1.900 $" (it) or "1900 $" (es), cents
+  kept when written; in a sentence that changes at runtime the key uses
+  `{usd}`.
+- Times need no key: the translator turns "3:00 PM", "7:00–10:00 PM" or
+  "8:30 PM–12:30 AM" into 15:00, 19:00–22:00, 20:30–00:30 on its own, also in
+  a cell at the edge of a label; inside a sentence that changes at runtime
+  the key uses `{t}` ("Oct 12, {t}" → "12 ott, {t}").
 - New or changed English text: `pnpm build:site` lists what has no
   translation in `site/.i18n-missing.json`; `site/test/i18n.test.ts` fails on
   any English left in the built pages, `e2e/site/i18n-runtime.spec.ts` on any
@@ -169,7 +190,12 @@ https://bandwith.fun (manual release only).
 
 - `src/core/capacity.ts` reads totals from the RPC `bw_capacity_status`
   when `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` are set
-  (`site/.env`). Without them: sample numbers in dev, hidden in production.
+  (the repository's `.env.production`, public values, or the host's own
+  variables). Sample numbers in dev. A production build without them is
+  refused (`tools/env.ts`, the `publicEnv` plugin in `vite.config.ts`), and so
+  is a secret key in place of the publishable one; `scripts/deploy-site.sh`
+  also checks the bundle it is about to ship (`test/env.test.ts`). Without
+  them the site would keep saying "Open beta" with every spot taken.
   `?capacity=open` / `?capacity=invites` / `?capacity=full` preview each state.
 - Open is what the pages say as written: "Open beta", no spots count in the
   home hero, and on the Get page the doors right under the headline. Once
@@ -231,7 +257,9 @@ https://bandwith.fun (manual release only).
   hero's "Try it first" links `#try`. Landing on it (`:target` in
   `styles/feature.css`) the band shrinks to its heading and line so the demo's
   first control shows under the fixed header, the consent card included
-  (`e2e/site/conversion.spec.ts` checks phones, Duo, iPad and desktop).
+  (`e2e/site/conversion.spec.ts` checks phones, Duo, iPad and desktop). On a
+  wide screen only a few lines tall (the Duo's laptop pose shows its top
+  half, 951×334; a phone on its side) the heading and its line share one row.
 - Site events (GA4, only after consent): `demo_start`, `demo_complete`,
   `platform_click`, from `src/core/track.ts`. What they carry, the custom
   dimensions to register and the UTM rules for QR codes and partners:

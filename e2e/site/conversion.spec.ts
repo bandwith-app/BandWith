@@ -213,8 +213,8 @@ test.describe('home hero: the web app is the main door', () => {
   /**
    * Arriving at /features/stage/#try (hero, QR, a shared link): the heading sits under the
    * fixed header and the leader's first song can be tapped on the same screen, above the
-   * consent card while it is open. Phones, the Duo closed and open (book, laptop's top
-   * half), iPad both ways, a desktop.
+   * consent card while it is open. Phones (upright and on their side), the Duo closed and
+   * open (book, and the laptop pose's top half, 951×334), iPad both ways, a desktop.
    */
   const LANDINGS: [string, { width: number; height: number }, string][] = [
     ['iPhone SE', { width: 375, height: 667 }, UA.iphone],
@@ -224,6 +224,9 @@ test.describe('home hero: the web app is the main door', () => {
     ['Duo closed, landscape', { width: 678, height: 466 }, UA.iphone],
     ['Duo book', { width: 951, height: 669 }, UA.mac],
     ['Duo book, portrait', { width: 669, height: 951 }, UA.mac],
+    // The laptop pose shows the page on the top half only; a phone on its side is as short.
+    ['Duo laptop, top half', { width: 951, height: 334 }, UA.android],
+    ['iPhone on its side', { width: 844, height: 390 }, UA.iphone],
     ['iPad portrait', { width: 820, height: 1180 }, UA.mac],
     ['iPad landscape', { width: 1180, height: 820 }, UA.mac],
     ['desktop', DESKTOP, UA.windows],

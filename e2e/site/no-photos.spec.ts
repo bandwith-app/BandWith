@@ -97,15 +97,15 @@ test.describe('no photos', () => {
     const scenes = night.locator('[data-night-scene]');
     await expect(scenes).toHaveCount(7);
     const fields = await scenes.evaluateAll((els) => els.map((e) => getComputedStyle(e).backgroundColor));
-    expect(fields[4]).toBe(LIME);                 // 21:00, the show
-    expect(fields[3]).toBe('rgb(242, 240, 237)'); // 17:00, load-in, on paper
-    expect(fields[6]).toBe(fields[3]);            // 23:45, the pay
+    expect(fields[4]).toBe(LIME);                 // 9:00 PM, the show
+    expect(fields[3]).toBe('rgb(242, 240, 237)'); // 5:00 PM, load-in, on paper
+    expect(fields[6]).toBe(fields[3]);            // 11:45 PM, the pay
     expect(new Set([fields[0], fields[1], fields[2], fields[5]]).size).toBe(1);
     // Stacked: one under the other, each with its own time.
     const tops = await scenes.evaluateAll((els) => els.map((e) => (e as HTMLElement).offsetTop));
     expect([...tops].sort((a, b) => a - b)).toEqual(tops);
     expect(new Set(tops).size).toBe(7);
-    await expect(scenes.nth(4).locator('.nt__time .cell')).toHaveText('21:00');
+    await expect(scenes.nth(4).locator('.nt__time .cell')).toHaveText('9:00 PM');
     await expect(night.locator('.night__cells')).toBeHidden();
     // Ink on lime and on paper: the copy is black, not the grey it is on ink.
     await expect(scenes.nth(4).locator('.nt__title')).toHaveCSS('color', 'rgb(0, 0, 0)');
@@ -118,7 +118,7 @@ test.describe('no photos', () => {
     const night = page.locator('#night');
     await expect(night).toHaveClass(/is-pinned/);
     const cells = night.locator('[data-night-cell]');
-    await expect(cells).toHaveText(['11:30', '14:02', '16:40', '17:00', '21:00', '22:10', '23:45']);
+    await expect(cells).toHaveText(['11:30 AM', '2:02 PM', '4:40 PM', '5:00 PM', '9:00 PM', '10:10 PM', '11:45 PM']);
     const scrollTo = async (p: number) => {
       await page.evaluate((frac) => {
         const n = document.querySelector<HTMLElement>('#night')!;
@@ -133,7 +133,7 @@ test.describe('no photos', () => {
     await expect(cells.nth(4)).toHaveCSS('background-color', LIME);
     await expect(cells.nth(5)).toHaveClass(/is-next/);
     await expect(cells.nth(3)).not.toHaveClass(/is-on|is-next/);
-    await expect(night.locator('[data-night-scene].is-now')).toHaveAttribute('data-time', '21:00');
+    await expect(night.locator('[data-night-scene].is-now')).toHaveAttribute('data-time', '9:00 PM');
     await scrollTo(1);
     await expect(cells.nth(6)).toHaveClass(/is-on/);
     await expect(night.locator('.is-next')).toHaveCount(0);

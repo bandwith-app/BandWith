@@ -54,7 +54,7 @@ export const page: ChannelPage = {
         title: 'Works without a connection',
         tag: 'Phone apps',
         body: 'In Settings › Offline & live, keep every setlist of your next 7 days, on Wi-Fi only if you like. Offline edits wait: 2 changes waiting for signal.',
-        ui: { shot: 'stage-offline-banner', region: [0.04, 0.38], alt: 'Live with no signal: Offline, content from 18:31, and 2 changes waiting for signal' },
+        ui: { shot: 'stage-offline-banner', region: [0.04, 0.38], alt: 'Live with no signal: Offline, content from 9:41 AM, and 2 changes waiting for signal' },
       },
       {
         title: 'Laptop pose',
