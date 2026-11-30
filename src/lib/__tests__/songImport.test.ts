@@ -120,6 +120,40 @@ describe('song files', () => {
   });
 });
 
+describe('MusicXML chord-only lines', () => {
+  const harm = (step: string, kind: string) => `<harmony><root><root-step>${step}</root-step></root><kind>${kind}</kind></harmony>`;
+  const note = (lyric = '') => `<note><pitch><step>C</step><octave>4</octave></pitch><duration>2</duration>${lyric}</note>`;
+  const rehearsal = (mark: string) => `<direction><direction-type><rehearsal>${mark}</rehearsal></direction-type></direction>`;
+  const score = (measures: string[]) => `<?xml version="1.0"?>
+<score-partwise version="4.0"><work><work-title>Moon Kite</work-title></work>
+<part-list><score-part id="P1"><part-name>Voice</part-name></score-part></part-list>
+<part id="P1">${measures.map((m, i) => `<measure number="${i + 1}">${m}</measure>`).join('')}</part></score-partwise>`;
+  const read = async (measures: string[]) => (await readSongFile(enc.encode(score(measures)), 'kite.musicxml', NAMES)).lyrics;
+
+  it('keeps the measures as bar lines, and a repeat as "x2"', async () => {
+    const lyrics = await read([
+      `${rehearsal('Intro')}<barline location="left"><repeat direction="forward"/></barline>${harm('A', 'minor')}${note()}${harm('F', 'major')}${note()}`,
+      `${harm('C', 'major')}${note()}`,
+      `${harm('G', 'major')}${note()}<barline location="right"><repeat direction="backward"/></barline>`,
+      `<print new-system="yes"/>${rehearsal('Verse')}${harm('C', 'major')}${note('<lyric><text>Fly</text></lyric>')}`,
+      `${harm('G', 'major')}${note('<lyric><text>away</text></lyric>')}`,
+    ]);
+    expect(lyrics).toBe(['# Intro', '♪ [Am] [F] | [C] | [G] x2', '', '# Verse', '[C]Fly [G]away'].join('\n'));
+    // The reader draws them: chords, bars and the repeat note.
+    expect(chordRow(lyrics!.split('\n')[1])?.map((p) => p.kind)).toEqual(['chord', 'chord', 'bar', 'chord', 'bar', 'chord', 'note']);
+  });
+
+  it('a held chord fills its own measure (Live keeps the timing), "x3" when the score says so', async () => {
+    const lyrics = await read([
+      `${rehearsal('Solo')}${harm('D', 'minor')}${note()}`,
+      `${note()}`,
+      `${harm('G', 'major')}${note()}<barline location="right"><repeat direction="backward" times="3"/></barline>`,
+      `<print new-system="yes"/>${harm('C', 'major')}${note('<lyric><text>Fly</text></lyric>')}`,
+    ]);
+    expect(lyrics?.split('\n')[1]).toBe('♪ [Dm] | [Dm] | [G] x3');
+  });
+});
+
 describe('inline chords', () => {
   it('knows chord tokens', () => {
     for (const c of ['G', 'Am', 'F#m7b5', 'Bbmaj7', 'C/E', 'Dsus4', 'E7(#9)', 'N.C.', 'C^7', 'A-7']) expect(isChordToken(c)).toBe(true);
