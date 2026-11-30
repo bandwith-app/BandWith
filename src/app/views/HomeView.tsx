@@ -39,6 +39,7 @@ import { NextUpCard, NextUpEmpty } from '@/app/components/home/NextUpCard';
 import { ComingUpList, type ComingUpItem } from '@/app/components/home/ComingUpList';
 import { GetStarted, useBandSongCount } from '@/app/components/home/GetStarted';
 import { HomeLabel } from '@/app/components/home/HomeLabel';
+import { clockLabel } from '@/lib/clock';
 
 
 interface DashboardData {
@@ -126,21 +127,6 @@ const formatEventTime = (timeStr?: string): string => {
     return m > 0 ? `${h}:${match[2]} ${ampm}` : `${h} ${ampm}`;
   }
   return timeStr;
-};
-
-/** "20:00" style clock for row meta; accepts "20:00:00", "8:00 PM" or "8 PM". */
-const formatClock24 = (timeStr?: string): string => {
-  if (!timeStr) return '';
-  const match = String(timeStr).trim().match(/^(\d{1,2})(?::(\d{2}))?\s*([AaPp][Mm])?/);
-  if (!match) return '';
-  let h = parseInt(match[1], 10);
-  const m = match[2] ?? '00';
-  const ampm = match[3]?.toUpperCase();
-  if (!ampm && match[2] === undefined) return '';
-  if (ampm === 'PM' && h < 12) h += 12;
-  if (ampm === 'AM' && h === 12) h = 0;
-  if (h > 23) return '';
-  return `${String(h).padStart(2, '0')}:${m}`;
 };
 
 const toTitleCase = (str?: string | null): string => {
@@ -767,7 +753,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
     };
 
     if (isRehearsalEvent(event)) {
-      return join([venue || where, formatClock24(event.start_time || event.time)]);
+      return join([venue || where, clockLabel(event.start_time || event.time)]);
     }
     if (upcomingKind(event) === 'personal') {
       return join([t('Solo gig'), where || venue]);

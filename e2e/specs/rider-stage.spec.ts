@@ -123,7 +123,7 @@ test.describe('Rider & stage input list', () => {
     test.slow(); // two layers, a lineup edit and a reload of demo data
     // A saved stage with no channels yet: the app offers to build them from the lineup.
     await openWith(app, (db, ids) => {
-      const wedding = ids.byTitle('Client A — Wedding').id;
+      const wedding = ids.byTitle('Hudson Valley Wedding').id;
       db.event_stage.find((s) => s.event_id === wedding)!.inputs = [];
     });
     await openEvent(app, SEED.wedding);

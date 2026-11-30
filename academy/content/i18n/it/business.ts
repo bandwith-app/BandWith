@@ -25,7 +25,7 @@ const business: AreaText = {
           title: "Inizia il preventivo",
           items: [
             "Tocca **Crea** (il + nella barra in basso), poi **Nuovo preventivo**. Puoi anche toccare **+** (**Nuovo preventivo**) in alto a destra nella schermata Preventivi.",
-            "Al passo 1, **EVENTO E FORMAZIONE**, scrivi il **Nome del cliente** e, se vuoi, un **Titolo dell’evento**. Senza titolo, il preventivo prende il nome dal tipo di evento e dal cliente, per esempio “Matrimonio - Cliente A”.",
+            "Al passo 1, **EVENTO E FORMAZIONE**, scrivi il **Nome del cliente** e, se vuoi, un **Titolo dell’evento**. Senza titolo, il preventivo prende il nome dal tipo di evento e dal cliente, per esempio “Matrimonio - Emma Parker”.",
             "Scegli il **Tipo di evento**: **Matrimonio**, **Aziendale**, **Festa privata**, **Festival**, **Club**, **Pub** o **Altro**.",
             "Controlla la formazione sotto **Pacchetto formazione**. I musicisti e i loro compensi arrivano dal tuo [[pricing-sheet|listino prezzi]]; tocca **Modifica** per cambiare chi suona e ogni compenso.",
             "Aggiungi le etichette che servono in **Set extra e aggiunte (facoltativo)**, e l’**Email del cliente** e il **Telefono del cliente** se li hai. L’email serve poi per mandare il preventivo via email.",

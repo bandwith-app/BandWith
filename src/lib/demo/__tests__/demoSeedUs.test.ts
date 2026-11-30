@@ -34,6 +34,16 @@ describe('demo data: New York area, English, dollars', () => {
     expect(me.phone).toMatch(/^\+1 /);
   });
 
+  it('clients are people and companies, not placeholders ("Client A")', () => {
+    expect(text.match(/\bClient [A-Z]\b|client\.[a-z]@/)?.[0] ?? null).toBeNull();
+  });
+
+  it('the wedding is the one the product site shows (bandwith.fun, site/src/ui/demos)', () => {
+    const gig = seed.events.find((e) => e.event_type === 'gig' && /Wedding/.test(e.title));
+    expect(gig).toMatchObject({ title: 'Hudson Valley Wedding', client_name: 'Emma Parker', venue_name: 'Glenwood Manor', venue_address: '14 Orchard Rd', venue_city: 'Rhinebeck' });
+    expect(gig).toMatchObject({ load_in_time: '15:00', soundcheck_time: '16:30', start_time: '20:30' });
+  });
+
   it('client quote links open in English', () => {
     for (const l of seed.quote_links ?? []) expect(l.lang).toBe('en');
   });

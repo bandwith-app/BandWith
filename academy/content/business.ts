@@ -33,7 +33,7 @@ const business: AreaModule = {
           title: 'Start the quote',
           items: [
             'Tap **Create** (the + in the bottom bar), then tap **New quote**. You can also tap **+** (**New quote**) at the top right of the Quotes screen.',
-            'In step 1, **EVENT & LINEUP**, type the **Client name** and, if you want, an **Event title**. Without a title the quote is named from the event type and client, for example "Wedding - Client A".',
+            'In step 1, **EVENT & LINEUP**, type the **Client name** and, if you want, an **Event title**. Without a title the quote is named from the event type and client, for example "Wedding - Emma Parker".',
             'Pick the **Event type**: **Wedding**, **Corporate**, **Private party**, **Festival**, **Club**, **Pub** or **Other**.',
             'Check the lineup under **Lineup formation package**. The musicians and their fees come from your [[pricing-sheet|pricing sheet]]; tap **Customize** to change who plays and each fee.',
             'Add any **Extra sets & add-ons (optional)** chips, and the **Client email** and **Client phone** if you have them. The email is needed later to send the quote by email.',
@@ -1125,7 +1125,7 @@ const business: AreaModule = {
   shots: [
     {
       id: 'quote-wizard-review',
-      how: 'Home > tap + (Create) in the bottom bar > New quote > type "Client B" in Client name > Next > pick a date > Next. Capture step 3 (REVIEW & CONFIRM) with the Billing drawer open.',
+      how: 'Home > tap + (Create) in the bottom bar > New quote > type "Rachel Kim" in Client name > Next > pick a date > Next. Capture step 3 (REVIEW & CONFIRM) with the Billing drawer open.',
       role: 'admin',
       viewport: 'phone',
     },

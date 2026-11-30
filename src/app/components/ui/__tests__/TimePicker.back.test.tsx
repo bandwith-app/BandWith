@@ -24,7 +24,7 @@ describe('Time picker inside a sheet', () => {
   it('Android Back closes only the time picker, not the sheet it was opened from', async () => {
     const onSheetBack = vi.fn();
     render(<SheetWithTime onSheetBack={onSheetBack} />);
-    fireEvent.click(screen.getByRole('button', { name: /19:30/ }));
+    fireEvent.click(screen.getByRole('button', { name: /7:30 PM/ }));
     await screen.findByRole('dialog');
     act(() => {
       handleBackFromStack();

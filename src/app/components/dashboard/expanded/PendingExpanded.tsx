@@ -12,6 +12,7 @@ import { parseLocalDate } from '@/lib/dates';
 import { getActiveSymbol as sym, useCurrency } from '@/lib/currency';
 import { MapsLink } from '@/app/components/ui/MapsLink';
 import { useT, intlLocale } from '@/lib/i18n';
+import { clockLabel } from '@/lib/clock';
 
 interface PendingExpandedProps {
   bandId: string;
@@ -49,7 +50,7 @@ export const PendingExpanded: React.FC<PendingExpandedProps> = ({
         title: event.title,
         status: (event.status || 'draft').toUpperCase(),
         price: event.fee ? Number(event.fee).toLocaleString(intlLocale()) : '0',
-        time: (event.time || event.start_time || '').slice(0, 5),
+        time: clockLabel(event.time || event.start_time),
         location: event.venue || event.venue_name || 'TBD',
         // Full address for Maps / "Copy address" (the name alone isn't enough).
         mapQuery: [event.venue || event.venue_name, (event as any).venue_address || (event as any).venue_city]

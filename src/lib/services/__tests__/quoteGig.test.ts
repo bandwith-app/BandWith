@@ -55,7 +55,7 @@ let inserted: number;
 const setup = (o: Setup = {}) => {
   log = { events: [], quotes: [], quote_musicians: [], profiles: [] };
   inserted = 0;
-  const quote = { id: 'q1', band_id: 'band-1', event_name: 'Wedding', event_type: 'wedding', event_date: '2027-06-12', event_time_start: '20:30:00', total: 3000, client_name: 'Client A', created_by: ME, converted_to_event_id: null, ...o.quote };
+  const quote = { id: 'q1', band_id: 'band-1', event_name: 'Wedding', event_type: 'wedding', event_date: '2027-06-12', event_time_start: '20:30:00', total: 3000, client_name: 'Emma Parker', created_by: ME, converted_to_event_id: null, ...o.quote };
   let existing = o.existingEventId ?? null;
   from.mockImplementation((table: string) => {
     if (table === 'events') {
@@ -182,10 +182,10 @@ describe('convertQuoteToEvent', () => {
   });
 
   it('names an untitled gig after the client', async () => {
-    setup({ quote: { event_name: null, client_name: 'Client B' } });
+    setup({ quote: { event_name: null, client_name: 'Rachel Kim' } });
     await convertQuoteToEvent('q1');
     const insert = log.events.flat().find((c) => c.method === 'insert');
-    expect((insert?.args[0] as { title: string }).title).toBe('Gig for Client B');
+    expect((insert?.args[0] as { title: string }).title).toBe('Gig for Rachel Kim');
   });
 });
 

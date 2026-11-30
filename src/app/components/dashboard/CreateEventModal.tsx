@@ -73,6 +73,7 @@ import { builtinText } from '@/lib/i18n/builtins';
 import { instrumentText } from '@/lib/instruments';
 import { lineupPresetMembers, selectedLineupPreset } from '@/lib/lineupPresets';
 import { lineupCleared } from '@/lib/eventLineup';
+import { clockLabel, clockRange } from '@/lib/clock';
 
 export interface BandMember {
   id: string;
@@ -1204,7 +1205,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
       settingLabel={setting}
       title={getEffectiveTitle()}
       dateLabel={details.date ? formattedDateStr : null}
-      timeLabel={details.startTime ? `${details.startTime}${details.endTime ? ` – ${details.endTime}` : ''}` : null}
+      timeLabel={clockRange(details.startTime, details.endTime) || null}
       venue={details.venue}
       city={details.city}
       lineupCount={selectedMembers.length}
@@ -2219,7 +2220,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
         <div className="flex items-start gap-2">
           <Calendar className="w-4 h-4 shrink-0 mt-[3px]" />
           <span className="bw-body-md">
-            {details.date ? formattedDateStr : t('Date TBD')} · {details.startTime || '20:00'} – {details.endTime || '23:30'}
+            {details.date ? formattedDateStr : t('Date TBD')} · {clockRange(details.startTime || '20:00', details.endTime || '23:30')}
           </span>
         </div>
         <div className="flex items-start gap-2 min-w-0">
@@ -2304,7 +2305,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
         onToggle={() => toggleEditSection('date_venue')}
         stepNumber="02"
         title={t('Date, time & venue')}
-        summary={`${formattedDateStr} · ${details.startTime} – ${details.endTime} · ${details.venue || t('Venue TBD')}`}
+        summary={`${formattedDateStr} · ${clockRange(details.startTime, details.endTime)} · ${details.venue || t('Venue TBD')}`}
         hasWarning={warnField('date') || warnField('venue') || warnField('time')}
       >
         {renderVenueField(t('Venue name'))}
@@ -2511,7 +2512,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
             </div>
             <h1 className="bw-h1 truncate">{getEffectiveTitle()}</h1>
             <span className="bw-edit-sub bw-body-sm text-muted-foreground truncate">
-              {formattedDateStr} · {details.startTime} – {details.endTime} · {details.venue || t('Venue TBD')}
+              {formattedDateStr} · {clockRange(details.startTime, details.endTime)} · {details.venue || t('Venue TBD')}
             </span>
           </div>
 
@@ -2608,7 +2609,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
           month: 'short',
         })
       : null;
-    const whenLine = [dateShort, details.startTime].filter(Boolean).join(', ');
+    const whenLine = [dateShort, clockLabel(details.startTime)].filter(Boolean).join(', ');
     const addressLine = [addressWithoutCity(details.address, details.city), details.city].filter(Boolean).join(', ');
     const dayFree = details.date ? composerFree?.get(details.date) ?? null : null;
     const feeLabel = feeTbd ? t('TBD') : grandTotalFee > 0 ? money(grandTotalFee) : null;

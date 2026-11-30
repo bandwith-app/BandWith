@@ -4,7 +4,7 @@ import { openEvent, eventDetail, SEED, checkWholeScreen, sheetTitled } from '../
 /**
  * The final balance (saldo) of an accepted quote (migration 168).
  *
- * Seed: "Client A — Wedding" is the gig of the accepted quote Q-2026-0014
+ * Seed: "Hudson Valley Wedding" is the gig of the accepted quote Q-2026-0014
  * (total $3,600: band and sound, no VAT); the gig records a $960 deposit as
  * received, and its fee is $3,200. The band has US bank details and a Stripe
  * payment link. So the balance is $2,640, with a warning that the gig fee differs.
@@ -41,7 +41,7 @@ test.describe('Final balance as admin', () => {
     const sheet = balanceSheet(app);
     await sheet.getByRole('button', { name: app.t('7 days after') }).click();
     await sheet.getByRole('button', { name: app.t('Send by email') }).click();
-    await expect(app.page.getByText(app.t('Balance request sent to {email}', { email: 'client.a@example.com' }))).toBeVisible();
+    await expect(app.page.getByText(app.t('Balance request sent to {email}', { email: 'emma.parker@example.com' }))).toBeVisible();
 
     const l = await link(app);
     const b = l.balance as { amount: number; currency: string; bank: { value: string }[]; stripeUrl: string; reference: string };

@@ -24,7 +24,7 @@ const business: AreaText = {
           title: "Empieza el presupuesto",
           items: [
             "Toca **Crear** (el + de la barra inferior) y luego **Presupuesto**. También puedes tocar **+** (**Presupuesto**) arriba a la derecha en la pantalla de Presupuestos.",
-            "En el paso 1, **EVENTO Y FORMACIÓN**, escribe el **Nombre del cliente** y, si quieres, un **Título del evento**. Sin título, el presupuesto se nombra a partir del tipo de evento y del cliente, por ejemplo «Boda - Cliente A».",
+            "En el paso 1, **EVENTO Y FORMACIÓN**, escribe el **Nombre del cliente** y, si quieres, un **Título del evento**. Sin título, el presupuesto se nombra a partir del tipo de evento y del cliente, por ejemplo «Boda - Emma Parker».",
             "Elige el **Tipo de evento**: **Boda**, **Empresa**, **Fiesta privada**, **Festival**, **Club**, **Bar** u **Otro**.",
             "Revisa la formación en **Paquete de formación**. Los músicos y sus cachés salen de tu [[pricing-sheet|hoja de precios]]; toca **Ajustar** para cambiar quién toca y cada caché.",
             "Añade los botones de **Sets extra y extras (opcional)** que quieras, y el **Email del cliente** y el **Teléfono del cliente** si los tienes. El email hace falta luego para enviar el presupuesto por email.",

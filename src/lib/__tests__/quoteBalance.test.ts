@@ -25,7 +25,7 @@ const facts = (over: Partial<BalanceFacts> = {}): BalanceFacts => ({
   gig: { status: 'confirmed', currency: 'EUR', fee: 3904, paymentStatus: 'partial', date: '2027-06-12' },
   setup: { bank: true, stripe: true },
   ways: ['bank', 'stripe'],
-  clientEmail: 'client.a@example.com',
+  clientEmail: 'emma.parker@example.com',
   previous: null,
   paidAt: null,
   dueDate: '2027-06-12',

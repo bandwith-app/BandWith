@@ -10,16 +10,16 @@ import { DB_KEY, DEMO_USER_ID, type App } from '../fixtures';
 export const SEED = {
   gigToday: 'Rooftop Session', // gig today 21:00, client Aurora Events, fee 1800
   rehearsalTomorrow: 'Weekly rehearsal', // rehearsal tomorrow, Blackbox Studios
-  wedding: 'Client A — Wedding', // gig in 5 days, rider + stage plot, client Client A
+  wedding: 'Hudson Valley Wedding', // gig in 5 days, rider + stage plot, client Emma Parker
   rehearsalNext: 'New songs rehearsal',
   tentativeGig: 'Jazz Club Night', // still a quote; Leo's RSVP pending
   corporateGig: 'Tech Summit Afterparty', // client Northwind Conferences
   personal: 'Vocal lesson', // personal gig (no band)
-  quoteDraft: '40th birthday party', // quote draft, Client B
+  quoteDraft: '40th birthday party', // quote draft, Rachel Kim
   poll: 'Extra rehearsal next week',
   members: ['Marta C.', 'Jonah R.', 'Lena P.', 'Sam O.'],
   me: 'Leo M.',
-  clients: ['Aurora Events', 'Client A', 'Northwind Conferences', 'Client B'],
+  clients: ['Aurora Events', 'Emma Parker', 'Northwind Conferences', 'Rachel Kim'],
 } as const;
 
 /** The open event detail layer (gig, rehearsal, personal gig, quote). */

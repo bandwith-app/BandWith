@@ -25,7 +25,7 @@ const business: AreaText = {
           title: "Commencer le devis",
           items: [
             "Touche **Créer** (le + dans la barre du bas), puis **Nouveau devis**. Tu peux aussi toucher **+** (**Nouveau devis**) en haut à droite de l’écran des devis.",
-            "À l’étape 1, **ÉVÉNEMENT ET LINE-UP**, saisis le **Nom du client** et, si tu veux, un **Titre de l’événement**. Sans titre, le devis prend le nom du type d’événement et du client, par exemple « Mariage - Client A ».",
+            "À l’étape 1, **ÉVÉNEMENT ET LINE-UP**, saisis le **Nom du client** et, si tu veux, un **Titre de l’événement**. Sans titre, le devis prend le nom du type d’événement et du client, par exemple « Mariage - Emma Parker ».",
             "Choisis le **Type d’événement** : **Mariage**, **Entreprise**, **Soirée privée**, **Festival**, **Club**, **Bar** ou **Autre**.",
             "Vérifie le line-up sous **Formule line-up**. Les musiciens et leurs cachets viennent de ta [[pricing-sheet|grille tarifaire]] ; touche **Modifier** pour changer qui joue et chaque cachet.",
             "Ajoute les pastilles **Sets en plus et options (facultatif)** voulues, ainsi que l’**E-mail du client** et le **Téléphone du client** si tu les as. L’e-mail sera nécessaire pour envoyer le devis par e-mail.",

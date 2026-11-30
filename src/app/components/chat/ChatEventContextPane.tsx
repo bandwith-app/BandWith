@@ -8,6 +8,7 @@ import { LineupPersonRow } from '@/app/components/event/LineupSoFar';
 import { useT, intlLocale } from '@/lib/i18n';
 import type { ChatEventContext } from '@/lib/chatEventContext';
 import type { LineupSummary } from '@/lib/lineupSoFar';
+import { clockLabel } from '@/lib/clock';
 
 /**
  * The event beside its chat thread (Figma "Duo · Next / Chat – event context",
@@ -38,12 +39,12 @@ export const ChatEventContextPane: React.FC<{
   const dayLabel = context.day
     ? new Date(`${context.day}T12:00:00`).toLocaleDateString(intlLocale('en-GB'), { weekday: 'short', day: 'numeric', month: 'short' })
     : null;
-  const whenLine = [dayLabel, d.start].filter(Boolean).join(' · ');
+  const whenLine = [dayLabel, clockLabel(d.start)].filter(Boolean).join(' · ');
   const times = [
-    d.loadIn && { k: t('Load in'), v: d.loadIn },
-    d.soundcheck && { k: t('Soundcheck'), v: d.soundcheck },
-    d.start && { k: t('Show'), v: d.start },
-    variant === 'tablet' && d.end && { k: t('Out'), v: d.end },
+    d.loadIn && { k: t('Load in'), v: clockLabel(d.loadIn) },
+    d.soundcheck && { k: t('Soundcheck'), v: clockLabel(d.soundcheck) },
+    d.start && { k: t('Show'), v: clockLabel(d.start) },
+    variant === 'tablet' && d.end && { k: t('Out'), v: clockLabel(d.end) },
   ].filter(Boolean) as { k: string; v: string }[];
   const inCount = lineup?.counts.in ?? 0;
 

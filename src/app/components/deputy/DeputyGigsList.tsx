@@ -13,10 +13,9 @@ import {
   type DeputyChangeKey,
   type DeputyGig,
 } from '@/lib/services/deputies';
+import { clockLabel, clockRange } from '@/lib/clock';
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL as string | undefined;
-
-const hhmm = (v?: string | null) => (v ? v.slice(0, 5) : '');
 
 /** "Friday 14 November" in the app language. */
 export function deputyGigDate(v?: string | null, long = true): string {
@@ -124,10 +123,10 @@ export const DeputyGigCard: React.FC<{
   };
   const nowValue: Record<DeputyChangeKey, string> = {
     date: deputyGigDate(gig.event_date),
-    load_in: hhmm(gig.load_in_time),
-    soundcheck: hhmm(gig.soundcheck_time),
-    start: hhmm(gig.start_time),
-    end: hhmm(gig.end_time),
+    load_in: clockLabel(gig.load_in_time),
+    soundcheck: clockLabel(gig.soundcheck_time),
+    start: clockLabel(gig.start_time),
+    end: clockLabel(gig.end_time),
     venue: gig.venue_name ?? '',
     city: gig.venue_city ?? '',
     address: gig.venue_address ?? '',
@@ -135,14 +134,14 @@ export const DeputyGigCard: React.FC<{
   const beforeValue = (k: DeputyChangeKey) => {
     const was = gig.before?.[k];
     if (!was) return '';
-    return k === 'date' ? deputyGigDate(was) : ['venue', 'city', 'address'].includes(k) ? was : hhmm(was);
+    return k === 'date' ? deputyGigDate(was) : ['venue', 'city', 'address'].includes(k) ? was : clockLabel(was);
   };
 
   const rows: [string, string, DeputyChangeKey | null][] = [];
   if (gig.event_date) rows.push([t('Date'), deputyGigDate(gig.event_date), 'date']);
-  if (gig.load_in_time) rows.push([t('Load-in'), hhmm(gig.load_in_time), 'load_in']);
-  if (gig.soundcheck_time) rows.push([t('Soundcheck'), hhmm(gig.soundcheck_time), 'soundcheck']);
-  if (gig.start_time) rows.push([t('Show'), `${hhmm(gig.start_time)}${gig.end_time ? `–${hhmm(gig.end_time)}` : ''}`, 'start']);
+  if (gig.load_in_time) rows.push([t('Load-in'), clockLabel(gig.load_in_time), 'load_in']);
+  if (gig.soundcheck_time) rows.push([t('Soundcheck'), clockLabel(gig.soundcheck_time), 'soundcheck']);
+  if (gig.start_time) rows.push([t('Show'), clockRange(gig.start_time, gig.end_time), 'start']);
   if (gig.venue_name) rows.push([t('Venue'), gig.venue_name, 'venue']);
   if (gig.venue_city) rows.push([t('City'), gig.venue_city, 'city']);
   if (address) rows.push([t('Address'), address, 'address']);

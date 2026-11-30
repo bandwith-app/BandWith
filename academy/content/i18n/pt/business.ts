@@ -25,7 +25,7 @@ const business: AreaText = {
           title: "Começar o orçamento",
           items: [
             "Toque em **Criar** (o + na barra de baixo) e depois em **Novo orçamento**. Você também pode tocar em **+** (**Novo orçamento**) no canto superior direito da tela Orçamentos.",
-            "Na etapa 1, **EVENTO E FORMAÇÃO**, digite o **Nome do cliente** e, se quiser, um **Título do evento**. Sem título, o orçamento recebe o nome do tipo de evento e do cliente, por exemplo “Casamento - Cliente A”.",
+            "Na etapa 1, **EVENTO E FORMAÇÃO**, digite o **Nome do cliente** e, se quiser, um **Título do evento**. Sem título, o orçamento recebe o nome do tipo de evento e do cliente, por exemplo “Casamento - Emma Parker”.",
             "Escolha o **Tipo de evento**: **Casamento**, **Corporativo**, **Festa particular**, **Festival**, **Clube**, **Bar** ou **Outro**.",
             "Confira a formação em **Pacote de formação**. Os músicos e os cachês vêm da sua [[pricing-sheet|tabela de preços]]; toque em **Ajustar** para mudar quem toca e cada cachê.",
             "Adicione os atalhos de **Sets extras e adicionais (opcional)** que quiser, e o **E-mail do cliente** e o **Telefone do cliente** se você tiver. O e-mail é necessário depois para enviar o orçamento por e-mail.",

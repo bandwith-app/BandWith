@@ -10,6 +10,7 @@ import type { Event } from '@/lib/services/events';
 import { parseLocalDate } from '@/lib/dates';
 import { getActiveSymbol as sym, useCurrency } from '@/lib/currency';
 import { useT, dateName, intlLocale, localDecimal } from '@/lib/i18n';
+import { clockLabel } from '@/lib/clock';
 
 interface ConfirmedExpandedProps {
   bandId: string;
@@ -19,7 +20,7 @@ interface ConfirmedExpandedProps {
 }
 
 /** "17:00:00" → "17:00"; empty → "--". */
-const hhmm = (t?: string | null) => (t ? String(t).slice(0, 5) : '--');
+const hhmm = (t?: string | null) => clockLabel(t) || (t ? String(t).slice(0, 5) : '--');
 
 const shortEuro = (v: number) => (v >= 1000 ? `${sym()}${localDecimal((v / 1000).toFixed(1).replace('.0', ''))}k` : `${sym()}${v}`);
 

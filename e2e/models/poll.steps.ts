@@ -42,8 +42,8 @@ export const reachable = (l: Locator) => l.first().click({ trial: true, timeout:
 export const actionItem = (app: App, title: string) =>
   app.page.getByRole('button', { name: new RegExp(`^${escapeRe(title)} `) }).filter({ visible: true }).first();
 
-/** Slot pad of the published poll: "MON 23 20:00–22:00 …". */
-const pad = (app: App, day: string) => app.page.getByRole('button', { name: new RegExp(`^${day} 20:00`) }).first();
+/** Slot pad of the published poll: "MON 23 8 PM–10 PM …" (24-hour "20:00–22:00" outside English). */
+const pad = (app: App, day: string) => app.page.getByRole('button', { name: new RegExp(`^${day} (8 PM|20:00)`) }).first();
 
 export async function dbPoll(app: App, title: string) {
   const db = await app.readDb();

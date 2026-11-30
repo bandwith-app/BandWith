@@ -61,6 +61,7 @@ const hideChatKeyboard = () => {
 };
 import { personName } from '@/lib/personName';
 import { authorName, directChatName } from '@/lib/formerMember';
+import { clockLabel } from '@/lib/clock';
 
 type FullChat = NonNullable<Awaited<ReturnType<typeof getChat>>['data']>;
 
@@ -1537,8 +1538,8 @@ const ChatEventStrip: React.FC<{ context: ChatEventContext; onOpen?: () => void 
     : null;
   const timeLabel = context.time
     ? context.time.kind === 'loadIn'
-      ? t('Load-in {time}', { time: context.time.value })
-      : t('Start {time}', { time: context.time.value })
+      ? t('Load-in {time}', { time: clockLabel(context.time.value) })
+      : t('Start {time}', { time: clockLabel(context.time.value) })
     : null;
   const line = [context.when === 'past' ? t('Past event') : null, dateLabel, timeLabel].filter(Boolean).join(' · ');
   const body = (

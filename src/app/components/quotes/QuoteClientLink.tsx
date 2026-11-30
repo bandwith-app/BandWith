@@ -16,7 +16,7 @@ import {
 import { Card, Tag } from '@/app/components/bw/Screen';
 import { PillButton } from '@/app/components/bw/Form';
 import { cn } from '@/app/components/ui/utils';
-import { useT, intlLocale } from '@/lib/i18n';
+import { clockTime, useT, intlLocale } from '@/lib/i18n';
 import { openExternal } from '@/lib/nativeFiles';
 import type { Quote } from '@/app/data/quotes';
 import {
@@ -122,8 +122,11 @@ export const QuoteClientLink: React.FC<QuoteClientLinkProps> = ({
     };
   }, [load]);
 
-  const when = (iso: string) =>
-    new Date(iso).toLocaleString(intlLocale('en-GB'), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+  // One clock per language (U1.8): "26 Nov, 9:41 AM" in English, "26 nov, 09:41" elsewhere.
+  const when = (iso: string) => {
+    const d = new Date(iso);
+    return `${d.toLocaleDateString(intlLocale('en-GB'), { day: 'numeric', month: 'short' })}, ${clockTime(d)}`;
+  };
 
   const messages = useMemo(() => activity.filter((a) => a.kind === 'client_message' || a.kind === 'band_reply'), [activity]);
   const changedAt = useMemo(() => recipientChangedAt(activity), [activity]);

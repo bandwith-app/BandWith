@@ -38,6 +38,7 @@ import { useSheetDrag } from '@/app/components/bw/useSheetDrag';
 import { useSystemBack } from '@/lib/backStack';
 import { useFocusTrap } from '@/lib/focusTrap';
 import { useT, dateName, intlLocale, formatList, shortWeekday } from '@/lib/i18n';
+import { clockLabel, clockRange } from '@/lib/clock';
 
 interface RehearsalPollVoteSheetProps {
   notification?: Notification | null;
@@ -289,7 +290,7 @@ export const RehearsalPollVoteSheet: React.FC<RehearsalPollVoteSheetProps> = ({
     if (isNaN(d.getTime())) return null;
     const day = d.toLocaleDateString(intlLocale('en-GB'), { weekday: 'short', day: 'numeric', month: 'short' });
     // vote_by_time (098): "Fri 11 Dec, 18:00".
-    const time = String((poll as RehearsalPoll).vote_by_time || '').slice(0, 5);
+    const time = clockLabel((poll as RehearsalPoll).vote_by_time);
     return time ? `${day}, ${time}` : day;
   }, [poll]);
 
@@ -535,7 +536,7 @@ export const RehearsalPollVoteSheet: React.FC<RehearsalPollVoteSheetProps> = ({
                         disabled={!canVote || votingClosed}
                         day={dateName(d, { weekday: 'short' }).toUpperCase()}
                         date={d.getDate()}
-                        time={`${(option.start_time || '').slice(0, 5)}${option.end_time ? `–${option.end_time.slice(0, 5)}` : ''}`}
+                        time={clockRange(option.start_time, option.end_time)}
                         votes={Array.from({ length: slots }, (_, i) => i < count)}
                         onClick={() => handleToggleVote(option.id)}
                       />
@@ -580,8 +581,7 @@ export const RehearsalPollVoteSheet: React.FC<RehearsalPollVoteSheetProps> = ({
                               {isWinning && <Tag variant="accent">{t('Top pick')}</Tag>}
                             </span>
                             <span className="bw-body-sm text-sheet-foreground/70">
-                              {option.start_time}
-                              {option.end_time ? ` – ${option.end_time}` : ''} · {t('{count}/{total} available', { count: option.vote_count || 0, total: totalMembers })}
+                              {clockRange(option.start_time, option.end_time)} · {t('{count}/{total} available', { count: option.vote_count || 0, total: totalMembers })}
                             </span>
                           </div>
                           {isAdmin && (

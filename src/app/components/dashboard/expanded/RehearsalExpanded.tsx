@@ -20,8 +20,9 @@ import { useEventTasks } from '@/lib/services/eventTasks';
 import { useRehearsalSetlist } from '@/app/components/rehearsal/useRehearsalSetlist';
 import { MapsLink } from '@/app/components/ui/MapsLink';
 import { useT } from '@/lib/i18n';
+import { clockLabel } from '@/lib/clock';
 
-const hhmm = (time?: string) => (time ? time.slice(0, 5) : '');
+const hhmm = (time?: string) => clockLabel(time) || (time ? time.slice(0, 5) : '');
 
 interface RehearsalExpandedProps {
   upcomingRehearsals: EventItem[];
