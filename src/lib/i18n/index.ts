@@ -243,6 +243,14 @@ export const dateName = (d: Date, opts: Intl.DateTimeFormatOptions, en = 'en-US'
   return getLocale() === 'en' ? s : s.replace(/\.$/, '');
 };
 
+/**
+ * A time of day on a message ("7:09 PM"). English uses the 12-hour clock,
+ * whose hour takes no leading zero ("07:09 PM" read like a 24-hour time with
+ * AM/PM stuck on); the other languages keep their two-digit 24-hour time.
+ */
+export const clockTime = (d: Date): string =>
+  d.toLocaleTimeString(intlLocale('en-US'), { hour: getLocale() === 'en' ? 'numeric' : '2-digit', minute: '2-digit' });
+
 /** Monday-first weekday initials for calendar headers (English: M T W T F S S). 2024-01-01 is a Monday. */
 export const weekdayInitials = (): string[] =>
   getLocale() === 'en'

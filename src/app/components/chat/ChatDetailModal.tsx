@@ -33,7 +33,7 @@ import { setActiveChat } from '@/lib/services/activeChatTracker';
 import { useAuth } from '@/lib/AuthContext';
 import { useOnlinePresence } from '@/lib/services/presence';
 import { Capacitor } from '@capacitor/core';
-import { useT, intlLocale } from '@/lib/i18n';
+import { useT, intlLocale, clockTime } from '@/lib/i18n';
 import { CHAT_EVENT_COLUMNS, chatEventContext, type ChatEventContext } from '@/lib/chatEventContext';
 import { createPortal } from 'react-dom';
 import { useRailLayout } from '@/lib/deviceRegions';
@@ -1010,8 +1010,7 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
   };
 
   const formatTime = (dateString: string) => {
-    const date = new Date(dateString);
-    return date.toLocaleTimeString(intlLocale('en-US'), { hour: '2-digit', minute: '2-digit' });
+    return clockTime(new Date(dateString));
   };
 
   const formatDate = (dateString: string) => {

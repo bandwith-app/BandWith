@@ -199,7 +199,7 @@ import { MapsChooserHost } from '@/app/components/ui/MapsLink';
 import { PlanLimitSheet } from '@/app/components/plans/PlanLimitSheet';
 import { personName, personFirstName, personInitials } from "@/lib/personName";
 import { directChatName } from "@/lib/formerMember";
-import { t, useLocale, dateName, intlLocale } from "@/lib/i18n";
+import { t, useLocale, dateName, intlLocale, clockTime } from "@/lib/i18n";
 import { syncEventTasks, withTaskClientIds, type EventTaskDraft } from "@/lib/services/eventTasks";
 import { getEventMemberMoney, moneyLookup, saveEventLineup, type LineupRow } from "@/lib/services/eventMemberMoney";
 import { newEventInvites } from "@/lib/eventLineup";
@@ -1990,7 +1990,7 @@ export default function AuthenticatedApp() {
       if (diffDays > 7) timeStr = lastTime.toLocaleDateString(intlLocale('en-US'), { month: "short", day: "numeric" });
       else if (diffDays > 1) timeStr = dateName(lastTime, { weekday: 'short' });
       else if (diffDays === 1) timeStr = t("Yesterday");
-      else if (diffHours > 0) timeStr = lastTime.toLocaleTimeString(intlLocale('en-US'), { hour: "2-digit", minute: "2-digit" });
+      else if (diffHours > 0) timeStr = clockTime(lastTime);
       else if (diffMins > 0) timeStr = t("{count}m", { count: diffMins });
 
       const bandName = currentBandName || "";
