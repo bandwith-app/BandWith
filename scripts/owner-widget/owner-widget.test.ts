@@ -54,7 +54,7 @@ const stats = (): Stats => ({
     level: 'warn',
     email_24h: { used: null, limit: null, level: 'unknown' },
     email_month: { used: 41_250, limit: 50_000, level: 'warn', since: '2026-11-27', renews: '2026-12-27', source: 'header' },
-    mau_30d: { used: 64, limit: 85, level: 'warn' },
+    mau_30d: { used: 7_200, limit: 10_000, level: 'warn' },
   },
   emails_24h: 37,
   excluded: { bands: 3, accounts: 7 },
@@ -135,7 +135,7 @@ describe('iPhone widget (Scriptable)', () => {
       'Iscritti: 3', 'ieri a quest\'ora 2', 'Band nuove: 1', '14 iscritti', '52 iscritti', 'Band attive: 9',
       'Posti beta: 138 su 300', 'lista d\'attesa 12', 'Live da lunedì: 3 (prove 2, concerti 1)',
       'Email del mese: 41.250 su 50.000, oltre 70% (dal 27 nov, rinnovo 27 dic)',
-      'Email ultime 24 ore: 37 (nessun limite giornaliero)', 'Utenti 30 giorni (MAU): 64 su 85, oltre 70%',
+      'Email ultime 24 ore: 37 (nessun limite giornaliero)', 'Utenti 30 giorni (MAU): 7.200 su 10.000, oltre 70%',
     ]) {
       expect(text).toContain(bit);
     }
@@ -184,7 +184,7 @@ describe('Android widget (HTTP Shortcuts)', () => {
       level: 'ok',
       email_24h: { used: null, limit: null, level: 'unknown' },
       email_month: { used: 412, limit: 50_000, level: 'ok', since: '2026-11-27', renews: '2026-12-27', source: 'header' },
-      mau_30d: { used: 18, limit: 85, level: 'ok' },
+      mau_30d: { used: 18, limit: 10_000, level: 'ok' },
     };
     s.totals = { accounts: 1, accounts_in_band: 1, bands: 12, bands_active_7d: 9 };
     const text = a.widgetText(s, new Date(2026, 10, 29, 18, 12));
@@ -350,7 +350,7 @@ const live = (): Stats => {
     level: 'ok',
     email_24h: { used: null, limit: null, level: 'unknown' },
     email_month: { used: 412, limit: 50_000, level: 'ok', since: '2026-11-27', renews: '2026-12-27', source: 'list' },
-    mau_30d: { used: 18, limit: 85, level: 'ok' },
+    mau_30d: { used: 18, limit: 10_000, level: 'ok' },
   };
   s.emails_24h = 3;
   s.totals = { accounts: 31, accounts_in_band: 24, bands: 12, bands_active_7d: 9 };
@@ -415,7 +415,7 @@ describe('iPhone widget drawing v4 (a stand-in for Scriptable)', () => {
       const t = texts(w.buildWidget(live(), 'large', false));
       for (const bit of [
         'Ultimi 7 giorni', '4 iscritti · 1 band', 'Totale', '31 iscritti · 12 band', 'Iscritti al giorno · 14 giorni', '17 in 30 giorni',
-        'In una band', '24', ' su 31', 'Attivi 7 g', '12', 'Utenti 30 g', '18', ' /85',
+        'In una band', '24', ' su 31', 'Attivi 7 g', '12', 'Utenti 30 g', '18', ' /10.000',
         'Attivati 48 h', '1', ' su 4', 'Tornati', '2', ' su 5', 'Errori 24 h', '0',
         'Band attive', '9', ' su 12', 'A rischio', 'Live sett.', '3',
       ]) {
@@ -432,7 +432,7 @@ describe('iPhone widget drawing v4 (a stand-in for Scriptable)', () => {
       const quiet = w.buildWidget(live(), 'large', false);
       expect(colourAfter(quiet, 'Errori 24 h')).toBe(w.INK.text);
       expect(colourAfter(quiet, 'Utenti 30 g')).toBe(w.INK.text);
-      const busy = w.buildWidget(stats(), 'large', false); // 5 errors, MAU 64 of 85 (over 70%)
+      const busy = w.buildWidget(stats(), 'large', false); // 5 errors, MAU 7,200 of 10,000 (over 70%)
       expect(colourAfter(busy, 'Errori 24 h')).toBe(w.INK.down);
       expect(colourAfter(busy, 'Utenti 30 g')).toBe(w.levelHex('warn'));
     } finally {
@@ -548,7 +548,7 @@ describe('iPhone widget, extra-large size of iOS 27 (11-30)', () => {
         'In una band', '24', ' su 31', 'Attivi 7 g', '12', 'Inviti in attesa', '6',
         'Attivati 48 h', ' su 4', 'Tornati', ' su 5', 'Errori 24 h',
         'Band attive', '9', ' su 12', 'A rischio', 'Live sett.', '3',
-        'Posti beta e limiti', 'Posti beta', '138 su 300', 'Utenti 30 giorni', '18 su 85', 'Email del mese', '412 su 50.000',
+        'Posti beta e limiti', 'Posti beta', '138 su 300', 'Utenti 30 giorni', '18 su 10.000', 'Email del mese', '412 su 50.000',
         'Giorno migliore: ', '7 iscritti', ' · 27 nov',
       ]) {
         expect(t).toContain(bit);
@@ -569,7 +569,7 @@ describe('iPhone widget, extra-large size of iOS 27 (11-30)', () => {
       const quiet = w.buildWidget(live(), 'tall', false);
       expect(colourAfter(quiet, 'Utenti 30 giorni')).toBe(w.INK.text);
       expect(colourAfter(quiet, 'Email del mese')).toBe(w.INK.text);
-      const busy = stats(); // MAU 64 of 85: over 70%
+      const busy = stats(); // MAU 7,200 of 10,000: over 70%
       (busy.limits as Record<string, unknown>).email_month = { used: 46_000, limit: 50_000, level: 'alert', since: '2026-11-27', renews: '2026-12-27', source: 'header' };
       const b = w.buildWidget(busy, 'tall', false);
       expect(colourAfter(b, 'Utenti 30 giorni')).toBe(w.levelHex('warn'));
@@ -654,6 +654,47 @@ describe('phones that still run the script before v4.2 (#393) and get the new an
       expect(t[i + 1]).toMatch(/^– su /);
       expect(t.join(' ')).not.toMatch(/46\.?000|50\.?000/);
       expect(t).toContain('limiti oltre 90%');
+    } finally {
+      cleanup();
+    }
+  });
+});
+
+describe('the 30-day users against Supabase Pro (11-30)', () => {
+  // owner-stats now sends limit 10,000 (Pro egress ÷ ~23 MB per user); the
+  // old free-plan 85 must never show again, on new or old phone scripts.
+  const noLimit = (): Stats => {
+    const s = live();
+    s.limits = { ...(s.limits as object), mau_30d: { used: 18, level: 'ok' } };
+    return s;
+  };
+
+  it('the script falls back to 10.000, not 85, when an answer has no limit', async () => {
+    const w = await load<IosHelpers>(iosSource, '__bwOwnerWidget');
+    const line = w.detailLines(noLimit()).find((l) => l.startsWith('Utenti 30 giorni'));
+    expect(line).toBe('Utenti 30 giorni (MAU): 18 su 10.000, ok');
+    try {
+      Object.assign(globalThis, fakes());
+      const d = await load<IosHelpers & { buildWidget(s: Stats, f: string, stale: boolean): Built }>(iosSource, '__bwOwnerWidget');
+      expect(texts(d.buildWidget(noLimit(), 'large', false))).toContain(' /10.000');
+      expect(texts(d.buildWidget(noLimit(), 'tall', false))).toContain('18 su 10.000');
+    } finally {
+      cleanup();
+    }
+  });
+
+  it('a phone still on the v4.1 script shows the limit the function sends, never 85', async () => {
+    const w = await load<IosHelpers>(legacyIosSource, '__bwOwnerWidget');
+    const line = w.detailLines(live()).find((l) => l.startsWith('Utenti 30 giorni'));
+    expect(line).toMatch(/^Utenti 30 giorni \(MAU\): 18 su 10\.?000, /);
+    try {
+      Object.assign(globalThis, fakes());
+      const d = await load<IosHelpers & { buildWidget(s: Stats, f: string, stale: boolean): Built }>(legacyIosSource, '__bwOwnerWidget');
+      for (const f of ['large', 'tall']) {
+        const t = texts(d.buildWidget(live(), f, false)).join(' ');
+        expect(t).toMatch(/10\.?000/);
+        expect(t).not.toMatch(/\/85\b|su 85\b/);
+      }
     } finally {
       cleanup();
     }

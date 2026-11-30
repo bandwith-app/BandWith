@@ -9,6 +9,7 @@ import {
   isTestBandName,
   isTestEmail,
   limitLevel,
+  LIMITS,
   nyDay,
   nyMidnight,
   nyWeekStart,
@@ -19,6 +20,7 @@ import {
   RESEND_PLAN,
   resendCycle,
   shiftDay,
+  SUPABASE_PLAN,
   testAccountIds,
   tokenMatches,
   worstLevel,
@@ -261,6 +263,26 @@ describe('the counts', () => {
     for (const leak of ['band-uuid-1', 'Secret Band Name', 'user-uuid-1', 'private.person']) expect(body).not.toContain(leak);
     // Band names only in the at-risk list (the owner's one exception), never people.
     expect(JSON.stringify(out)).not.toMatch(/user-uuid-1|private\.person|band-uuid-1/);
+  });
+});
+
+describe('Supabase Pro limit for the 30-day users (11-30)', () => {
+  it('the plan as the dashboard shows it: 250 GB egress a cycle, ~23 MB per monthly user', () => {
+    expect(SUPABASE_PLAN).toEqual({ egressGbPerCycle: 250, mbPerMonthlyUser: 23 });
+  });
+
+  it('the limit is the egress divided by the usage per user, rounded down to the thousand: 10,000', () => {
+    const exact = (SUPABASE_PLAN.egressGbPerCycle * 1000) / SUPABASE_PLAN.mbPerMonthlyUser; // ≈ 10,870
+    expect(LIMITS.mau30d).toBe(10_000);
+    expect(LIMITS.mau30d).toBeLessThanOrEqual(exact);
+    expect(exact - LIMITS.mau30d).toBeLessThan(1000);
+  });
+
+  it('the answer carries the new limit, so old phone scripts show it without a new paste', () => {
+    const input = empty();
+    input.accounts = Array.from({ length: 85 }, (_, i) => account(`u${i}`, '2026-11-20T15:00:00Z', { last_sign_in_at: '2026-11-28T15:00:00Z' }));
+    const out = computeOwnerStats(input, NOW);
+    expect(out.limits.mau_30d).toEqual({ used: 85, limit: 10_000, level: 'ok' });
   });
 });
 

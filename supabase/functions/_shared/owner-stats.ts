@@ -21,12 +21,25 @@ export const TEST_BAND_NAMES: readonly string[] = ["gb admin band", "velvet stat
  */
 export const RESEND_PLAN = { monthlyEmails: 50_000, cycleDay: 27 } as const;
 
+/**
+ * Our Supabase plan, as the dashboard showed it on 2026-11-30: org ARIA on
+ * Pro since 2026-11-30 (250 GB egress per billing cycle, cycle 30th → 30th,
+ * spend cap on, BandWith on Micro compute). mbPerMonthlyUser is what one
+ * monthly user cost in egress on the free plan: 0.66 GB for 29 MAU in the
+ * cycle 30 Oct – 30 Nov 2026 (~23 MB each). Change these when either moves.
+ */
+export const SUPABASE_PLAN = { egressGbPerCycle: 250, mbPerMonthlyUser: 23 } as const;
+
 /** The limits the widget warns about. */
 export const LIMITS = {
   /** Resend Pro: emails in the current billing month (RESEND_PLAN). */
   emailsMonth: RESEND_PLAN.monthlyEmails,
-  /** Supabase egress on the free plan runs out at about 85 monthly active users. */
-  mau30d: 85,
+  /**
+   * Monthly users the Pro egress carries: 250 GB ÷ ~23 MB ≈ 10,870, rounded
+   * down to the thousand for headroom = 10,000. (Free was ~85.)
+   */
+  mau30d:
+    Math.floor((SUPABASE_PLAN.egressGbPerCycle * 1000) / SUPABASE_PLAN.mbPerMonthlyUser / 1000) * 1000,
 } as const;
 
 /** Pages of Resend's email list read at most (100 emails each) when its quota header is missing. */
