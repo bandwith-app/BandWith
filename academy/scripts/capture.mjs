@@ -55,6 +55,18 @@ const DB = 'bw-demo-db-v6';
 /** A seed written as a function of the demo database (it runs in the page). */
 const dbSeed = (fn) => `(() => { const db = JSON.parse(localStorage.getItem('${DB}') || '{}');
   const ok = (${fn})(db, '${ME}'); localStorage.setItem('${DB}', JSON.stringify(db)); return ok !== false; })()`;
+/**
+ * Three and a half minutes of silence (4 kHz, 8-bit WAV): what the songs' audio links give (https://media.example/…,
+ * answered by the browser itself, as the e2e does: the app plays only an https link that gives an audio file).
+ */
+const SILENT_WAV = (() => {
+  const rate = 4000, n = rate * 210, b = Buffer.alloc(44 + n, 128);
+  b.write('RIFF', 0); b.writeUInt32LE(36 + n, 4); b.write('WAVEfmt ', 8); b.writeUInt32LE(16, 16); b.writeUInt16LE(1, 20);
+  b.writeUInt16LE(1, 22); b.writeUInt32LE(rate, 24); b.writeUInt32LE(rate, 28); b.writeUInt16LE(1, 32); b.writeUInt16LE(8, 34);
+  b.write('data', 36); b.writeUInt32LE(n, 40);
+  return b.toString('base64');
+})();
+const AUDIO = 'https://media.example/academy-audio/';
 const SEEDS = {
   // As e2e/support/live.ts: Weekly rehearsal gets Paper Boats, Harbor Lights and Superstition as focus songs.
   focus: `(() => {
@@ -126,6 +138,23 @@ const SEEDS = {
     db.event_hold_answers = [['Marta', 'free'], ['Sam', 'free'], ['Lena', 'busy']]
       .map(([name, answer]) => ({ event_id: ev.id, user_id: who(name), answer, answered_at: at }));
   }`),
+  // Every song with an audio file, for the stage manager (the e2e serves a silent WAV instead).
+  audio: dbSeed(`(db) => { db.songs.forEach((s, i) => { s.audio_url = '${AUDIO}' + i + '.wav'; }); }`),
+  // Open notes from the Weekly rehearsal a week back (as e2e/specs/to-practise.spec.ts):
+  // Paper Boats' ending for the band, Harbor Lights' tempo for me, from another member.
+  practise: dbSeed(`(db, me) => {
+    const reh = db.events.find((e) => e.title === 'Weekly rehearsal');
+    const song = (title) => db.songs.find((s) => s.title === title);
+    const other = db.band_members.find((m) => m.band_id === reh.band_id && m.user_id !== me).user_id;
+    const at = new Date(Date.now() - 3600000).toISOString();
+    const day = new Date(Date.parse(String(reh.event_date).slice(0, 10) + 'T12:00:00Z') - 7 * 86400000).toISOString().slice(0, 10);
+    const note = (id, title, preset, body, forMe) => ({ id, band_id: reh.band_id, event_id: reh.id, occurrence_date: day, session_id: null,
+      song_id: song(title).id, song_title: title, preset, section: null, body, scope: forMe ? 'members' : 'band', status: 'open',
+      marked_at_s: null, created_by: forMe ? other : me, ok_by: null, ok_at: null, created_at: at, updated_at: at });
+    db.rehearsal_notes = [note('20000000-0000-4000-8000-000000000a01', 'Paper Boats', 'ending', null, false),
+      note('20000000-0000-4000-8000-000000000a02', 'Harbor Lights', 'tempo', 'Tempo: 96', true)];
+    db.rehearsal_note_assignees = [{ note_id: '20000000-0000-4000-8000-000000000a02', user_id: me, practised_at: null, created_at: at }];
+  }`),
   // Money in dollars, for the screens around a US example (admins read the currency from the pricing sheet).
   usd: dbSeed(`(db) => {
     for (const b of db.bands) Object.assign(b, { pricing_currency: 'USD', pricing_settings: { ...b.pricing_settings, currency: 'USD' } });
@@ -134,10 +163,13 @@ const SEEDS = {
     for (const q of db.quotes) q.currency = 'USD';
   }`),
 };
-// Stage mode on tonight's gig: a phone goes straight in from Home; tablet and web open the gig
-// beside the calendar first, and Stage mode is its play button.
-const STAGE = ['click:Go live', 'wait:1500'];
-const STAGE_WIDE = [...STAGE, 'click:Open Live', 'wait:1500'];
+// Live on tonight's gig: Home's Live button goes straight in (on tablet and web, beside the calendar).
+const STAGE = ['click:Live', 'wait:1500'];
+const STAGE_WIDE = STAGE;
+/** A song's page: its row in Repertoire (Part U · U2.4; the rows of Home behind don't count). */
+const SONG = (title) => `js:(() => { const r = [...document.querySelectorAll('[data-testid=rep-song-row]')].filter((e) => e.getBoundingClientRect().width > 0 && e.innerText.toLowerCase().includes(${JSON.stringify(title.toLowerCase())}))[0]; r.scrollIntoView({ block: 'center' }); r.click(); return true; })()`;
+/** One of a song's actions, from its page's Options (Edit, Edit chords…). */
+const SONG_ACTION = (title, action) => ['click:Repertoire', 'wait:800', SONG(title), 'wait:1200', 'clickin:[data-testid=song-page]|Options', 'wait:600', `click:${action}`, 'wait:1200'];
 const SONG_TAB = ['click:Lyrics & chords', 'wait:1200'];
 const COUNT_2 = ['click:Count in the band', `until:document.querySelector('[data-testid="countin-number"]')?.textContent === '2'`, 'wait:120', 'now'];
 // The leader (second tab) goes to Harbor Lights and turns Follow the tempo on (the switch is kept
@@ -150,26 +182,39 @@ const offlineNotes = (openStage) => ['seed:live', 'member', 'push:event|Rooftop 
   'click:Add note', 'wait:800', 'click:Got it', 'wait:800', 'click:Whole song', 'wait:800', 'fill:[role=dialog] textarea|Capo 2 on the last chorus', 'click:Save note', 'wait:1500',
   'click:Add note', 'wait:800', 'click:Whole song', 'wait:800', 'fill:[role=dialog] textarea|Count in 4 before the bridge', 'click:Suggest to the band', 'wait:1000', 'click:Send suggestion', 'wait:2500'];
 // Harbor Lights' form, step 2: 6/8, a 2-bar count-in, the band in one beat early.
-const SONG_FORM = ['click:Repertoire', 'wait:800', 'click:Actions for Harbor Lights', 'wait:600', 'click:Edit', 'wait:1200', 'click:Next', 'wait:1200',
+const SONG_FORM = [...SONG_ACTION('Harbor Lights', 'Edit'), 'click:Next', 'wait:1200',
   'click:Time signature 6/8', 'click:2 bars', 'click:One beat earlier', 'wait:500'];
 // Tablet and web keep the song list beside the song: clicking a row lower down leaves the list scrolled
 // to it, its header cut. This puts the list back at its top (the gap is more than the header is tall).
 const LIST_TOP = 'top:Songs & setlists|400';
+/** The open gig's scroll area brought to a label of its own (the calendar's cards behind have the same labels). */
+const GIG_TO = (text, gap = 140) => `js:(() => { const h = [...document.querySelectorAll('h2,h3,span,div')].find((x) => /^show readiness/i.test(x.innerText || '') && x.getBoundingClientRect().width > 0 && x.children.length < 3);
+  let p = h; while (p && !(p.scrollHeight > p.clientHeight + 5 && /auto|scroll/.test(getComputedStyle(p).overflowY))) p = p.parentElement;
+  const el = [...p.querySelectorAll('*')].find((x) => !x.children.length && x.textContent.trim().toLowerCase() === ${JSON.stringify(text.toLowerCase())});
+  p.scrollTop += el.getBoundingClientRect().top - p.getBoundingClientRect().top - ${gap}; return true; })()`;
+/** A day six days from now in a date picker (run twice: the first run may only turn the month). */
+const NEXT_WEEK_DAY = `js:(() => { const d = new Date(Date.now() + 6 * 864e5);
+  const label = d.toLocaleDateString('en-US', { weekday: 'long' }) + ', ' + d.getDate() + ' ' + d.toLocaleDateString('en-US', { month: 'long' }) + ' ' + d.getFullYear();
+  const day = [...document.querySelectorAll('[aria-label]')].find((e) => e.getAttribute('aria-label').startsWith(label) && e.getBoundingClientRect().width > 0);
+  if (day) { if (day.getAttribute('aria-pressed') !== 'true' && !day.dataset.picked) { day.click(); day.dataset.picked = '1'; } return label; }
+  [...document.querySelectorAll('[aria-label="Next month"]')].find((e) => e.getBoundingClientRect().width > 0)?.click(); return 'next month'; })()`;
+/** Every scroll area back at its top (a click scrolls its target into view). */
+const SCROLL_TOP = `js:(() => { for (const e of document.querySelectorAll('*')) if (e.scrollTop) e.scrollTop = 0; window.scrollTo(0, 0); return true; })()`;
 const CENTER = (css) => `js:[...document.querySelectorAll('${css}')].filter((e) => e.getBoundingClientRect().width > 0)[0].scrollIntoView({ block: 'center' })`;
 const RECIPES = {
   'gig-workspace-admin': ['click:Calendar', 'click:Client A — Wedding', 'wait:1200'],
-  'gig-workspace-member': ['member', 'click:Calendar', 'click:Client A — Wedding', 'wait:1200', 'scroll:Your fee'],
-  'music-reader': ['click:Repertoire', 'click:Actions for Harbor Lights', 'wait:500', 'click:Chord chart', 'wait:1200', 'click:Lyrics & chords', 'wait:800'],
-  'music-reader@wide': ['click:Repertoire', 'click:Actions for Harbor Lights', 'wait:500', 'click:Chord chart', 'wait:1200', 'click:Lyrics & chords', 'wait:800', LIST_TOP],
+  'gig-workspace-member': ['member', 'click:Calendar', 'click:Client A — Wedding', 'wait:1200', GIG_TO('Your fee', 380)],
+  // The song's page (U2.4) is the reader: Harbor Lights on Lyrics & chords.
+  'music-reader': ['click:Repertoire', 'wait:800', SONG('Harbor Lights'), 'wait:1500'],
+  'music-reader@wide': ['click:Repertoire', 'wait:800', SONG('Harbor Lights'), 'wait:1500', LIST_TOP],
   // Weekly rehearsal (tomorrow) with focus songs, in Live mode on the current song.
   'music-rehearsal-live': ['seed:focus', 'click:Calendar', 'wait:800', "js:(() => { const cells = [...document.querySelectorAll('[aria-label]')].filter((e) => /^\\w+day, /.test(e.getAttribute('aria-label'))); const i = cells.findIndex((e) => /today/.test(e.getAttribute('aria-label'))); cells[i + 1].click(); return true; })()", 'wait:1500', 'click:Open Live', 'wait:1500', 'click:Lyrics & chords', 'wait:1000'],
   'music-song-only': ['seed:focus', 'click:Calendar', 'wait:800', "js:(() => { const cells = [...document.querySelectorAll('[aria-label]')].filter((e) => /^\\w+day, /.test(e.getAttribute('aria-label'))); const i = cells.findIndex((e) => /today/.test(e.getAttribute('aria-label'))); cells[i + 1].click(); return true; })()", 'wait:1500', 'click:Open Live', 'wait:1500', 'click:Lyrics & chords', 'wait:1000', 'click:Full screen', 'wait:1200'],
   // The lyrics correction on Paper Boats, with Changes selected.
   'music-suggestions': ['click:Repertoire', 'wait:800', 'click:Suggestions from members', 'wait:1200', 'click:Paper Boats Lyrics correction', 'wait:1200'],
-  'music-suggestions@wide': ['click:Repertoire', 'wait:800', 'click:Suggestions from members', 'wait:1200', 'click:Paper Boats Lyrics correction', 'wait:1200', LIST_TOP],
-  'music-stage': ['click:Go live', 'wait:1500'],
-  // Tablet and web: Go live opens the gig beside the calendar; Stage mode is its play button.
-  'music-stage@wide': ['click:Go live', 'wait:1500', 'click:Open Live', 'wait:1500'],
+  // Tablet and web: Suggestions is a row of the hub's filter column.
+  'music-suggestions@wide': ['click:Repertoire', 'wait:800', 'click:Suggestions', 'wait:1200', 'click:Paper Boats Lyrics correction', 'wait:1200'],
+  'music-stage': STAGE,
   'people-band-members': ['click:Members', 'wait:1000'],
   // Jazz Club Night: Lena P. declined, so the availability sheet offers Find a deputy.
   'people-find-deputy': ['click:Calendar', 'wait:800', 'click:Jazz Club Night', 'wait:1500', 'click:Open availability details', 'wait:1200', 'click:Find a deputy', 'wait:1500'],
@@ -182,8 +227,8 @@ const RECIPES = {
   'who-sings-what': ['seed:live', 'seed:voices', ...STAGE, ...SONG_TAB, 'click:Got it', 'click:Who sings what', 'wait:1000', 'click:This gig only', 'wait:800'],
   'who-sings-what@wide': ['seed:live', 'seed:voices', ...STAGE_WIDE, ...SONG_TAB, 'click:Got it', 'click:Who sings what', 'wait:1000', 'click:This gig only', 'wait:800'],
   // The chord editor on the first word of a backing line: Voice with Whole line and Backing pressed.
-  'voice-picker': ['seed:voices', 'click:Repertoire', 'wait:800', 'click:Actions for Paper Boats', 'wait:600', 'click:Edit chords', 'wait:1500', 'click:(ooh,', 'wait:1000'],
-  'voice-picker@wide': ['seed:voices', 'click:Repertoire', 'wait:800', 'click:Actions for Paper Boats', 'wait:600', 'click:Edit chords', 'wait:1500', 'click:(ooh,', 'wait:1000', LIST_TOP],
+  'voice-picker': ['seed:voices', ...SONG_ACTION('Paper Boats', 'Edit chords'), 'wait:300', 'click:(ooh,', 'wait:1000'],
+  'voice-picker@wide': ['seed:voices', ...SONG_ACTION('Paper Boats', 'Edit chords'), 'wait:300', 'click:(ooh,', 'wait:1000', LIST_TOP],
   'song-live-fields': [...SONG_FORM, 'top:BPM'],
   'song-live-fields@web': [...SONG_FORM, 'top:BPM', LIST_TOP],
   // The tablet's form is shorter: it starts one row lower to reach Played with a backing track.
@@ -201,8 +246,44 @@ const RECIPES = {
     'click:Settings', 'wait:1200', 'click:Settings & account', 'wait:1200', 'click:Offline & live', 'wait:1000', 'click:Automatic download', 'wait:800'],
   'stage-offline-banner': offlineNotes(['click:Open Live', 'wait:1500']),
   // Jazz Club Night is still a quote: the member's hold card on Home, answered; the admin's Who's free on the quote's event.
-  'quote-hold-card': ['seed:hold', 'seed:live', 'seed:usd', 'member', "clickin:[data-testid=date-hold-card]|I'm free", 'wait:800', 'top:Possible gigs|100'],
+  // Part U: the hold question sits in Home's Your turn; Answer opens the card.
+  'quote-hold-card': ['seed:hold', 'seed:live', 'seed:usd', 'member', 'click:Answer: Possible gig', 'wait:1200', "clickin:[data-testid=date-hold-card]|I'm free", 'wait:1000'],
   'quote-hold-answers': ['seed:hold', 'seed:live', 'seed:usd', 'push:event|Jazz Club Night', CENTER('[data-testid=date-hold-answers]')],
+  // ── The basics, gigs, people, money and chat screens (Part U, 11-29) ──
+  'basics-welcome': ["js:(localStorage.removeItem('bw-demo-session'), location.reload(), true)", 'wait:3500'],
+  'basics-home-admin': ['wait:300'],
+  'basics-menu': ['click:Settings', 'wait:1200'],
+  'basics-settings-privacy': ['click:Settings', 'wait:1200', 'click:Settings & account', 'wait:1200', 'click:Privacy & account', 'wait:1000', 'top:Personal gigs stay private|120'],
+  'basics-tablet-home': ['click:Calendar', 'wait:1000', 'click:Rooftop Session', 'wait:1500'],
+  'calendar-month': ['click:Calendar', 'wait:1200'],
+  'analytics': ['click:Analytics', 'wait:1500'],
+  'contracts-list': ['click:Contracts', 'wait:1200'],
+  // Show readiness › No contract yet: Create contract, filled in for the gig.
+  'contracts-new-for-gig': ['click:Calendar', 'wait:800', 'click:Rooftop Session', 'wait:1500', 'clickin:[aria-label="Show readiness"]|No contract yet', 'wait:2000'],
+  // Client A, Wedding, Full band: the roster with each member's fee.
+  'gig-wizard-step1': ['click:Create', 'wait:800', 'click:New gig', 'wait:1800', 'fill:input[placeholder^="e.g."]|Client A', 'click:Wedding', 'click:Full band', 'wait:800', 'scroll:Lineup preset'],
+  // Tablet and web: one composer, no steps.
+  'gig-wizard-step1@wide': ['click:Create', 'wait:800', 'click:New gig', 'wait:1800', 'fill:input[placeholder^="e.g."]|Client A', 'click:Wedding', 'click:Full band', 'wait:800', SCROLL_TOP],
+  // The iPad composer: Club, a day next week (the month turns when it has to), Full band.
+  'ipad-gig-composer': ['click:Create', 'wait:800', 'click:New gig', 'wait:1800', 'click:Club', NEXT_WEEK_DAY, 'wait:600', NEXT_WEEK_DAY, 'wait:600', 'click:Full band', 'wait:800', SCROLL_TOP],
+  'music-repertoire': ['click:Repertoire', 'wait:1200'],
+  'music-setlist-editor': ['click:Repertoire', 'wait:800', 'click:Setlists', 'wait:800', 'click:Rooftop set', 'wait:1500', 'click:Add songs from library', 'wait:1200'],
+  'people-deputy-gigs': ['click:Settings', 'wait:1200', 'click:Deputy gigs', 'wait:1200'],
+  'people-gear': ['click:Gear list', 'wait:1200'],
+  // The quote cards start with the client ("Year-end gala: $4,700" is the pipeline's bar).
+  'quote-client-confirmation': ['click:Active quotes', 'wait:1200', 'click:Northwind Conferences', 'wait:1800', 'top:Client confirmation|24'],
+  'quote-share': ['click:Active quotes', 'wait:1200', 'click:Client B 40th birthday party', 'wait:1800', 'click:Share quote', 'wait:2500', 'scroll:Client language'],
+  // Client B, today's date: step 3, the summary, the breakdown and the drawers.
+  'quote-wizard-review': ['click:Create', 'wait:800', 'click:New quote', 'wait:1800', 'fill:input[placeholder="Client full name"]|Client B', 'click:Next', 'wait:1500', 'click:Next', 'wait:1500'],
+  'shot-chat-inbox': ['click:Chat', 'wait:1200'],
+  'shot-event-chat': ['click:Chat', 'wait:1000', 'click:Rooftop Session', 'wait:1500'],
+  'shot-poll-builder': ['click:Create', 'wait:800', 'click:New rehearsal', 'wait:1500', 'click:Poll availability', 'wait:1000'],
+  'shot-poll-card': ['click:Vote: Pick a rehearsal date', 'wait:1500'],
+  'shot-rehearsal-wizard': ['click:Create', 'wait:800', 'click:New rehearsal', 'wait:1500'],
+  // Home's Your turn with the songs to practise from last week's rehearsal.
+  'home-to-practise': ['seed:focus', 'seed:practise', 'wait:500'],
+  // The stage manager on tonight's gig: every song's audio loaded, September playing.
+  'stage-manager': ['seed:audio', ...STAGE, 'click:Stage manager: play audio here', 'until:/Audio ready 10\\/10/i.test(document.body.innerText)', 'click:Play September', 'wait:1500'],
 };
 
 const args = process.argv.slice(2);
@@ -226,7 +307,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 async function launch() {
   const dir = mkdtempSync(path.join(tmpdir(), 'bw-capture-'));
   const proc = spawn(CHROME, ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${dir}`,
-    '--no-first-run', '--hide-scrollbars', '--force-color-profile=srgb', 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] });
+    '--no-first-run', '--hide-scrollbars', '--force-color-profile=srgb', '--autoplay-policy=no-user-gesture-required', 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] });
   const wsUrl = await new Promise((resolve, reject) => {
     let buf = '';
     proc.stderr.on('data', (d) => {
@@ -245,8 +326,10 @@ async function launch() {
     await new Promise((r) => ws.addEventListener('open', r, { once: true }));
     let id = 0;
     const pending = new Map();
+    const handlers = new Map();
     ws.addEventListener('message', (e) => {
       const msg = JSON.parse(e.data);
+      if (msg.method && handlers.has(msg.method)) handlers.get(msg.method)(msg.params);
       if (msg.id && pending.has(msg.id)) {
         const { resolve, reject } = pending.get(msg.id);
         pending.delete(msg.id);
@@ -258,6 +341,8 @@ async function launch() {
       pending.set(n, { resolve, reject });
       ws.send(JSON.stringify({ id: n, method, params }));
     });
+    /** An event of this page's session (one handler per event). */
+    send.on = (method, fn) => handlers.set(method, fn);
     await send('Page.enable');
     await send('Runtime.enable');
     await send('Network.enable');
@@ -292,12 +377,16 @@ const FIND = `(scope, text) => {
   const els = [...scope.querySelectorAll('button, a, [role=button], [role=tab], [role=link], li, [tabindex]')]
     .filter((el) => { const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0; });
   const label = (el) => (el.getAttribute('aria-label') || el.innerText || '').trim().toLowerCase().replace(/\\s+/g, ' ');
-  const hit = els.find((el) => label(el) === want) || els.find((el) => label(el).startsWith(want));
+  // The most specific match: the innermost one (a list row or a scroll area whose text starts
+  // with a button's isn't that button), then the shortest label.
+  const innermost = (xs) => xs.filter((x) => !xs.some((o) => o !== x && x.contains(o)));
+  const hit = innermost(els.filter((el) => label(el) === want))[0]
+    || innermost(els.filter((el) => label(el).startsWith(want))).sort((a, b) => label(a).length - label(b).length)[0];
   if (hit) return hit;
   // Cards without a role: the smallest visible element whose text starts with it.
   const any = [...scope.querySelectorAll('*')].filter((el) => {
     const r = el.getBoundingClientRect();
-    return r.width > 0 && r.height > 0 && (el.innerText || '').trim().toLowerCase().replace(/\s+/g, ' ').startsWith(want);
+    return r.width > 0 && r.height > 0 && (el.innerText || '').trim().toLowerCase().replace(/\\s+/g, ' ').startsWith(want);
   });
   return any.sort((a, b) => a.innerText.length - b.innerText.length)[0] || els.find((el) => label(el).includes(want));
 }`;
@@ -431,6 +520,12 @@ async function capture({ send, newTab }, device, shotId, steps) {
   await setClock(send, clock);
   await send('Network.emulateNetworkConditions', { offline: false, latency: 0, downloadThroughput: -1, uploadThroughput: -1 });
   await send('Storage.clearDataForOrigin', { origin: new URL(base).origin, storageTypes: 'all' });
+  if (steps.includes('seed:audio')) {
+    // The songs' audio links: a silent WAV, answered here.
+    send.on('Fetch.requestPaused', ({ requestId }) => send('Fetch.fulfillRequest', { requestId, responseCode: 200, body: SILENT_WAV,
+      responseHeaders: [{ name: 'content-type', value: 'audio/wav' }, { name: 'access-control-allow-origin', value: '*' }] }));
+    await send('Fetch.enable', { patterns: [{ urlPattern: `${AUDIO}*` }] });
+  }
   await send('Page.navigate', { url: base });
   await sleep(1500);
   await evaluate(send, `(() => {
