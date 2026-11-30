@@ -1,4 +1,4 @@
-import { isChordToken } from './lyrics';
+import { chordRow, isChordToken } from './lyrics';
 import type { SongChart } from './ireal';
 
 /**
@@ -42,12 +42,13 @@ export interface SongSuggestion {
   reviewer?: SuggestionPerson | null;
 }
 
-/** Lyrics without chords: "[Am]Hello ♪ [G]" → "Hello". */
+/** Lyrics without chords: "[Am]Hello ♪ [G]" → "Hello"; "♪ [A] | [D]  x2" → nothing. */
 export function stripChords(text: string | null | undefined): string {
   return (text || '')
     .split(/\r?\n/)
     .map((line) =>
-      line
+      // A line of chords only (bar lines, "x2" and all) has no lyrics.
+      (chordRow(line) ? '' : line)
         .replace(/\[([^\]\s]{1,16})\]/g, (m, c: string) => (isChordToken(c) ? '' : m))
         .replace(/^\s*♪\s*/, '')
         .replace(/\s+/g, ' ')

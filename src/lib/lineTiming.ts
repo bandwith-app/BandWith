@@ -10,7 +10,7 @@
  * matches and the timing is ignored, so a stale timing never highlights
  * the wrong line. Changing chords keeps it.
  */
-import { parseLyrics } from './lyrics';
+import { chordRow, parseLyrics } from './lyrics';
 
 export interface LiveLine {
   /** Section index in parseLyrics(). */
@@ -38,7 +38,12 @@ const VOICE_MARKERS = /\{\/?(?:bv|v2|all|sp)\}/gi;
 /** Inline chords: [Am], [F#m7b5/C#], [N.C.]. */
 const INLINE_CHORDS = /\[[^\]\s]{1,16}\]/g;
 
-export const lineWords = (line: string) => line.replace(VOICE_MARKERS, '').replace(INLINE_CHORDS, '').replace(/\s+/g, ' ').trim();
+/** A line's words; a line of chords only (lyrics.chordRow) drops its bar lines, so adding bars keeps the timing. */
+export const lineWords = (line: string) => {
+  const plain = line.replace(VOICE_MARKERS, '');
+  const words = chordRow(plain) ? plain.replace(/\|/g, ' ') : plain;
+  return words.replace(INLINE_CHORDS, '').replace(/\s+/g, ' ').trim();
+};
 
 export function liveLines(lyrics: string | null | undefined): LiveLine[] {
   const out: LiveLine[] = [];

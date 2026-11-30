@@ -309,6 +309,7 @@ const music: AreaText = {
             "Una sezione inizia con una riga di titolo: `# Verse 1` o `[Chorus]`.",
             "Una riga vuota separa le strofe.",
             "Un accordo va tra parentesi quadre subito prima della parola su cui cade: `[Am]word`. Nel lettore compare sopra quella parola.",
+            "Una riga di soli accordi (un intro, un assolo) si vede come una sola riga compatta di accordi: `[A] [D] | [E]  x2`. Un `|` disegna una sottile stanghetta di battuta, due spazi lasciano più spazio tra le battute e `x2` resta come piccola nota.",
             "`**bold**` e `*italic*` funzionano all’interno di una riga.",
             "Le parti vocali sono segni intorno alle parole: `{v2}…{/v2}` seconda voce, `{bv}…{/bv}` cori, `{all}…{/all}` tutti, `{sp}…{/sp}` parlato. Vedi [[voice-parts]].",
             "Funziona anche il JSON, per esempio un elenco di righe o un elenco di sezioni con nome e righe.",

@@ -4,7 +4,7 @@ import { Minus, Music2, Pause, Play, Plus, X } from '@/app/components/icons';
 import { IconButton } from '@/app/components/bw/Screen';
 import { LineNotes, MyNotesBar, PersonalLayerScope, PickableLine, useLineRefs } from '@/app/components/songs/PersonalLayer';
 import { FromRehearsalStrip } from '@/app/components/songs/FromRehearsalStrip';
-import { closeLyrics, openLyrics, parseInline, parseLyrics, splitChords, useLyricsDoc } from '@/lib/lyrics';
+import { chordRow, closeLyrics, openLyrics, parseInline, parseLyrics, splitChords, useLyricsDoc, type ChordRowPart } from '@/lib/lyrics';
 import { useOptionalBand } from '@/lib/BandContext';
 import { openChordEditor, SONG_SAVED } from '@/app/components/songs/ChordEditor';
 import { keyLabel } from '@/lib/ireal';
@@ -114,6 +114,40 @@ const ChordedText: React.FC<{ text: string; hideChords?: boolean; chordBase?: nu
 };
 
 /**
+ * A line of chords only (lyrics.chordRow): one compact row of chords, no
+ * word row under them and no "♪". "|" is a thin bar line, two spaces a wider
+ * gap between bars, "x2" a small note at the end. Each chord keeps its
+ * data-chord index and .bw-chord box, so Live v2 lights it on the beat.
+ */
+const ChordRow: React.FC<{ parts: ChordRowPart[] }> = ({ parts }) => {
+  const { semitones, flats } = useTranspose();
+  let nth = 0;
+  return (
+    <span className="flex flex-wrap items-stretch gap-x-[0.5em] gap-y-[0.25em] text-[0.62em] font-bold leading-[1.3]">
+      {parts.map((p, k) => {
+        if (p.kind === 'chord') {
+          const index = nth++;
+          return (
+            <span key={k} data-chord={index} className="inline-flex">
+              <span className="bw-chord whitespace-nowrap">
+                <ChordToken token={transposeChord(p.chord, semitones, flats)} />
+              </span>
+            </span>
+          );
+        }
+        if (p.kind === 'bar') return <span key={k} data-bar aria-hidden className="w-px shrink-0 bg-current opacity-50 mx-[0.15em]" />;
+        if (p.kind === 'gap') return <span key={k} data-chord-gap aria-hidden className="w-[0.5em] shrink-0" />;
+        return (
+          <span key={k} data-chord-note className="font-medium opacity-70 whitespace-nowrap">
+            {p.text}
+          </span>
+        );
+      })}
+    </span>
+  );
+};
+
+/**
  * One line of lyrics, with its voice parts (§5): a line sung by one part
  * carries that part's style; words of another part inside a line carry it
  * on their own. With "Highlight my part", the parts I don't sing dim a
@@ -122,8 +156,16 @@ const ChordedText: React.FC<{ text: string; hideChords?: boolean; chordBase?: nu
 const LyricsLine: React.FC<{ line: string; hideChords?: boolean; mine?: VoicePart[] | null; plain?: boolean; at?: string }> = ({ line, hideChords, mine, plain, at }) => {
   const runs = React.useMemo(() => voiceRuns(line), [line]);
   const voice = React.useMemo(() => lineVoice(line), [line]);
+  const row = React.useMemo(() => chordRow(stripVoiceMarkers(line)), [line]);
   // Lyrics only: a chords-only line disappears.
-  if (hideChords && !lyricWords(stripVoiceMarkers(line)).trim()) return null;
+  if (hideChords && (row || !lyricWords(stripVoiceMarkers(line)).trim())) return null;
+  if (row) {
+    return (
+      <p data-line={at} data-chord-row="" className={cn('font-medium', !plain && voice !== 'mixed' && voiceClass(voice))}>
+        <ChordRow parts={row} />
+      </p>
+    );
+  }
   // Voice parts switched off (app_flags voice_parts): every line reads as lead, markers never shown.
   if (plain) {
     return (

@@ -129,6 +129,106 @@ export function splitChords(line: string): ChordSegment[] | null {
   return out.filter((s) => s.chord || s.text);
 }
 
+/**
+ * A part of a line of chords only: a chord, a bar line ("|"), the wider gap
+ * between bars (two or more spaces, as the Mirage cleanup of 11-30 stored
+ * them), or a repeat note ("x2", "(x4)").
+ */
+export type ChordRowPart = { kind: 'chord'; chord: string } | { kind: 'bar' } | { kind: 'gap' } | { kind: 'note'; text: string };
+
+/** "x2", "2x", "×4", "(x4)": how many times the row is played. */
+const REPEAT_NOTE = /^\(?(?:[x×]\s?\d{1,2}|\d{1,2}\s?[x×])\)?$/i;
+
+/**
+ * A line of chords only, with nothing to sing: "♪ [A] [E/A]  [D] | [E]  x2"
+ * (songImport.ts writes the "♪"; it is a marker, never drawn). Every reader
+ * of a lyric line goes through this one parse: the reader draws it as one
+ * compact row (LyricsViewer), Live times its chords bar by bar (chordSync),
+ * the line timing hash and "lyrics only" ignore its bar lines. Null when the
+ * line has words to sing (or no chords at all).
+ */
+export function chordRow(line: string): ChordRowPart[] | null {
+  const body = line.replace(/^\s*♪/, '');
+  const re = /\[([^\]\s]{1,16})\]|\||(\s+)|([^\s[|]+|\[)/g;
+  const out: ChordRowPart[] = [];
+  let chords = 0;
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(body))) {
+    if (m[1] !== undefined && REPEAT_NOTE.test(m[1])) {
+      // "[x2]": a repeat note in brackets.
+      if (out[out.length - 1]?.kind === 'gap') out.pop();
+      out.push({ kind: 'note', text: m[1] });
+    } else if (m[1] !== undefined) {
+      if (!isChordToken(m[1])) return null;
+      out.push({ kind: 'chord', chord: m[1] });
+      chords++;
+    } else if (m[0] === '|') {
+      // One bar line, however it was spaced ("[A] | [D]", "[A]|[D]").
+      if (out[out.length - 1]?.kind === 'gap') out.pop();
+      if (out[out.length - 1]?.kind !== 'bar') out.push({ kind: 'bar' });
+    } else if (m[2] !== undefined) {
+      // Two spaces between chords: the next bar. Single spaces just separate.
+      const prev = out[out.length - 1];
+      if (m[2].length >= 2 && prev && prev.kind !== 'bar' && prev.kind !== 'gap') out.push({ kind: 'gap' });
+    } else if (REPEAT_NOTE.test(m[0])) {
+      if (out[out.length - 1]?.kind === 'gap') out.pop();
+      out.push({ kind: 'note', text: m[0] });
+    } else {
+      return null;
+    }
+  }
+  if (!chords) return null;
+  // Spaces at the end are not a bar.
+  while (out[out.length - 1]?.kind === 'gap') out.pop();
+  return out;
+}
+
+/**
+ * Parts of a line of chords only → the stored line, as songImport.ts writes
+ * it: "♪ [A] [E/A]  [D] | [E]  x2" (a gap is two spaces, a repeat note sits
+ * two spaces after its chord). Empty bars and gaps left by a removed chord
+ * fold away; '' when no chord is left (never a lone "♪").
+ */
+export function chordRowText(parts: ChordRowPart[]): string {
+  const out: ChordRowPart[] = [];
+  for (const p of parts) {
+    const prev = out[out.length - 1];
+    if (p.kind === 'gap' && (!prev || prev.kind === 'gap' || prev.kind === 'bar')) continue;
+    if (p.kind === 'bar' && prev?.kind === 'gap') out.pop();
+    if (p.kind === 'bar' && out[out.length - 1]?.kind === 'bar') continue;
+    if (p.kind === 'note' && prev?.kind === 'gap') out.pop();
+    out.push(p);
+  }
+  while (out[out.length - 1]?.kind === 'gap') out.pop();
+  if (!out.some((p) => p.kind === 'chord')) return '';
+  const pieces: string[] = [];
+  out.forEach((p, i) => {
+    if (p.kind === 'chord') pieces.push(`[${p.chord}]`);
+    else if (p.kind === 'bar') pieces.push('|');
+    else if (p.kind === 'gap') pieces.push('');
+    else pieces.push(...(out[i - 1]?.kind === 'chord' ? [''] : []), p.text);
+  });
+  return `♪ ${pieces.join(' ')}`;
+}
+
+/**
+ * A line of chords only with its chords replaced by `chords`, in order: the
+ * bars, gaps and repeat note stay; extra chords go at the end (before the
+ * repeat note), missing ones drop from the end.
+ */
+export function withRowChords(parts: ChordRowPart[], chords: string[]): string {
+  const out: ChordRowPart[] = [];
+  let k = 0;
+  for (const p of parts) {
+    if (p.kind !== 'chord') out.push(p);
+    else if (k < chords.length) out.push({ kind: 'chord', chord: chords[k++] });
+  }
+  let at = out.length;
+  while (at > 0 && out[at - 1].kind === 'note') at--;
+  out.splice(at, 0, ...chords.slice(k).map((chord): ChordRowPart => ({ kind: 'chord', chord })));
+  return chordRowText(out);
+}
+
 export type InlinePart = { text: string; bold?: boolean; italic?: boolean };
 
 /** `**bold**`, `*italic*` / `_italic_` → parts (no HTML is ever produced). */

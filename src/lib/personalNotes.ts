@@ -2,7 +2,7 @@
  * Personal notes on a band song (109): where a note sits, found again by the
  * line's words so it survives chord edits and moved sections. Pure.
  */
-import { parseLyrics, splitChords } from './lyrics';
+import { chordRow, parseLyrics, splitChords } from './lyrics';
 import { normalizeLyrics, parseLine } from './songFormat';
 import { stripVoiceMarkers } from './voiceParts';
 
@@ -28,7 +28,9 @@ export interface PersonalNote {
  * never moves the notes pinned to it.
  */
 export const lyricsLineText = (line: string): string => {
-  const plain = stripVoiceMarkers(line);
+  // A line of chords only drops its bar lines: adding "|" never moves its notes.
+  const voiceless = stripVoiceMarkers(line);
+  const plain = chordRow(voiceless) ? voiceless.replace(/\|/g, ' ') : voiceless;
   const segs = splitChords(plain);
   return (segs ? segs.map((s) => s.text).join('') : plain).replace(/\s+/g, ' ').trim();
 };

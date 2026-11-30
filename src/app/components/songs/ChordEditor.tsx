@@ -144,6 +144,14 @@ export const ChordEditor: React.FC = () => {
     setSelIdx(0);
     setSelected(isSel ? null : pos);
   };
+  /** A chord of a line of chords only (or one past its last: add a chord). */
+  const pickRowChord = (line: number, idx: number) => {
+    if (dropClick.current) return;
+    setRangeEnd(null);
+    // Select only (a tap also ends a chip's pointer press, which selects it too): Back closes the picker.
+    setSelIdx(idx);
+    setSelected({ line, word: -1 });
+  };
 
   React.useEffect(() => {
     setSong(null);
@@ -228,21 +236,27 @@ export const ChordEditor: React.FC = () => {
   // Only the chord picked changes; the word's other chords stay.
   const putChord = (pos: Pos, chord: string | null) => {
     const next = [...lines];
-    next[pos.line] = pos.word < 0 ? setWordChord(next[pos.line], pos.word, chord) : setWordChordAt(next[pos.line], pos.word, selIdx, chord);
+    // A line of chords only changes just the chord picked; other lines add to (or clear) their end.
+    const row = pos.word < 0 && !!parseLine(next[pos.line]).row;
+    next[pos.line] = pos.word < 0 && !row ? setWordChord(next[pos.line], pos.word, chord) : setWordChordAt(next[pos.line], pos.word, selIdx, chord);
     edit(next.join('\n'));
     if (!chord) setSelIdx(0);
   };
-  const moveChord = (from: Pos, idx: number, to: Pos) => {
+  const moveChord = (from: Pos, idx: number, to: Pos, toIdx = 0) => {
     if (samePos(from, to)) return;
     const next = [...lines];
     const src = parseLine(next[from.line]);
-    const chord = from.word < 0 ? src.tail[0] : src.words[from.word]?.chords[idx]?.chord;
+    const chord = from.word < 0 ? src.tail[src.row ? idx : 0] : src.words[from.word]?.chords[idx]?.chord;
     if (!chord) return;
-    if (from.word < 0) src.tail = src.tail.slice(1);
-    else src.words[from.word].chords = src.words[from.word].chords.filter((_, k) => k !== idx);
-    next[from.line] = serializeLine(src);
-    // On the target word it takes the place of its first chord (the others stay).
-    next[to.line] = setWordChordAt(next[to.line], to.word, 0, chord);
+    if (from.word < 0 && src.row) next[from.line] = setWordChordAt(next[from.line], -1, idx, null);
+    else {
+      if (from.word < 0) src.tail = src.tail.slice(1);
+      else src.words[from.word].chords = src.words[from.word].chords.filter((_, k) => k !== idx);
+      next[from.line] = serializeLine(src);
+    }
+    // On the target word it takes the place of its first chord (the others stay);
+    // on a line of chords only, the place of the chord it was dropped on.
+    next[to.line] = setWordChordAt(next[to.line], to.word, to.word < 0 && parseLine(next[to.line]).row ? toIdx : 0, chord);
     edit(next.join('\n'));
     setSelIdx(0);
     setSelected(to);
@@ -277,7 +291,7 @@ export const ChordEditor: React.FC = () => {
     setTimeout(() => (dropClick.current = false), 0);
     const target = (document.elementFromPoint(e.clientX, e.clientY) as HTMLElement | null)?.closest<HTMLElement>('[data-word]');
     if (!target) return;
-    moveChord(d.from, d.idx, { line: Number(target.dataset.line), word: Number(target.dataset.word) });
+    moveChord(d.from, d.idx, { line: Number(target.dataset.line), word: Number(target.dataset.word) }, Number(target.dataset.chord ?? 0));
   };
 
   const save = async (over: string | null = song?.stored ?? null) => {
@@ -352,10 +366,67 @@ export const ChordEditor: React.FC = () => {
     next[selected.line] = setLineVoice(next[selected.line], v, range ?? undefined);
     edit(next.join('\n'));
   };
-  const selChord = selected ? (selected.word < 0 ? parseLine(lines[selected.line] || '').tail[0] ?? null : selWord?.chords[selIdx]?.chord ?? null) : null;
+  const selModel = selected && selected.word < 0 ? parseLine(lines[selected.line] || '') : null;
+  const selChord = selected ? (selModel ? (selModel.tail[selModel.row ? selIdx : 0] ?? null) : (selWord?.chords[selIdx]?.chord ?? null)) : null;
+
+  /** A line of chords only: each chord its own target, bar lines and "x2" drawn but not tappable. */
+  const renderRow = (li: number, row: NonNullable<ReturnType<typeof parseLine>['row']>) => {
+    const lineSel = selected?.line === li && selected.word < 0;
+    let k = -1;
+    const count = row.filter((p) => p.kind === 'chord').length;
+    return (
+      <div key={li} role="group" aria-label={t('Line of chords')} className="flex flex-wrap items-center gap-x-1 gap-y-1 min-h-11">
+        {row.map((p, i) => {
+          if (p.kind === 'bar') return <span key={i} data-bar aria-hidden className="w-px h-6 mx-1 shrink-0 bg-foreground/50" />;
+          if (p.kind === 'gap') return <span key={i} aria-hidden className="w-2 shrink-0" />;
+          if (p.kind === 'note') return <span key={i} className="bw-label-sm normal-case text-muted-foreground px-1">{p.text}</span>;
+          const idx = ++k;
+          const sel = lineSel && selIdx === idx;
+          return (
+            <button
+              key={i}
+              type="button"
+              data-word={-1}
+              data-line={li}
+              data-chord={idx}
+              aria-pressed={sel}
+              aria-label={p.chord}
+              onPointerDown={(e) => onChipDown(e, { line: li, word: -1 }, idx, p.chord)}
+              onPointerMove={onChipMove}
+              onPointerUp={onChipUp}
+              onPointerCancel={() => setDrag(null)}
+              onClick={() => pickRowChord(li, idx)}
+              className={cn(
+                'inline-flex items-center min-h-11 px-1 rounded-lg touch-none',
+                sel ? 'bg-surface-inverse text-surface-inverse-foreground' : 'hover:bg-foreground/5',
+                drag && drag.from.line === li && drag.from.word < 0 && drag.idx === idx && drag.moved && 'opacity-30',
+              )}
+            >
+              <span className={cn('px-1.5 rounded-md bw-label-sm normal-case font-bold leading-5', sel ? 'bg-background text-foreground' : 'bg-foreground text-background')}>
+                <ChordToken token={p.chord} />
+              </span>
+            </button>
+          );
+        })}
+        <button
+          type="button"
+          aria-label={t('Add a chord to this line')}
+          aria-pressed={lineSel && selIdx === count}
+          onClick={() => pickRowChord(li, count)}
+          className={cn(
+            'inline-flex items-center justify-center min-h-11 min-w-11 rounded-lg',
+            lineSel && selIdx === count ? 'bg-surface-inverse text-surface-inverse-foreground' : 'hover:bg-foreground/5',
+          )}
+        >
+          <Plus className="w-4 h-4" />
+        </button>
+      </div>
+    );
+  };
 
   const renderLine = (li: number) => {
     const model = parseLine(lines[li]);
+    if (model.row) return renderRow(li, model.row);
     const voices = voicesOn ? wordVoices(lines[li]) : [];
     return (
       <div key={li} className="flex flex-wrap items-end gap-x-[0.3em] gap-y-1 font-mono text-[17px] leading-6">
@@ -520,7 +591,9 @@ export const ChordEditor: React.FC = () => {
           role="dialog"
           aria-label={t('Edit chords')}
         >
-          <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden" style={{ touchAction: 'pan-y' }}>
+          {/* Laptop pose: the scroller is a `.bw-fold-form` that scrolls as one: its header holds
+              the Display and the lines scroll on the Deck, so no word rests across the fold. */}
+          <div className="bw-fold-form flex-1 min-h-0 overflow-y-auto overflow-x-hidden" style={{ touchAction: 'pan-y' }}>
             <ScreenHeader
               pane
               onBack={close}
@@ -638,7 +711,7 @@ export const ChordEditor: React.FC = () => {
                     </div>
                   )}
                   <p className="bw-label-sm text-muted-foreground">
-                    {selWord ? t('Chord on “{word}”', { word: selWord.text }) : t('Chords at the end of the line')}
+                    {selWord ? t('Chord on “{word}”', { word: selWord.text }) : selModel?.row ? t('Line of chords') : t('Chords at the end of the line')}
                   </p>
                   {selWord && selWord.chords.length > 1 && (
                     // Several chords on this word: which one the next tap changes.
