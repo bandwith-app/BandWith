@@ -13,13 +13,24 @@ export const OWNER_STATS_TZ = "America/New_York";
 /** Our own test bands (docs/flags.md). Real bands, Mirage Music included, count. */
 export const TEST_BAND_NAMES: readonly string[] = ["gb admin band", "velvet static", "gli sprucidi"];
 
-/** Free-plan limits the widget warns about. */
+/**
+ * Our Resend plan, as the Resend dashboard showed it on 2026-11-30:
+ * Transactional Pro ($20/mo) since 2026-11-27, 50,000 emails a month, no
+ * daily limit, the month renewing on the 27th (00:00 UTC). Change these two
+ * numbers when the plan changes. The cycle day must be 1–28 (every month has it).
+ */
+export const RESEND_PLAN = { monthlyEmails: 50_000, cycleDay: 27 } as const;
+
+/** The limits the widget warns about. */
 export const LIMITS = {
-  /** Resend free plan: 100 emails a day (counted over the last 24 h). */
-  emails24h: 100,
+  /** Resend Pro: emails in the current billing month (RESEND_PLAN). */
+  emailsMonth: RESEND_PLAN.monthlyEmails,
   /** Supabase egress on the free plan runs out at about 85 monthly active users. */
   mau30d: 85,
 } as const;
+
+/** Pages of Resend's email list read at most (100 emails each) when its quota header is missing. */
+export const RESEND_MAX_PAGES = 20;
 
 export const CACHE_MS = 60_000;
 /** A shorter secret is treated as no secret (nobody gets in). */
@@ -175,8 +186,10 @@ export interface OwnerStatsInput {
   capacity: { cap: number | null; taken: number | null; state: string | null } | null;
   /** Waitlist entries not invited yet. */
   waitlist: number | null;
-  /** Emails Resend sent in the last 24 h. */
+  /** Emails Resend sent in the last 24 h (information only: Pro has no daily limit). */
   emails24h: number | null;
+  /** Emails of the current Resend billing month, and where the number comes from. */
+  emailsMonth: { used: number; source: EmailMonthSource } | null;
   /** Sources that could not be read (named in the answer, never their error). */
   errors: string[];
   /** When each event of the 7-day sign-ups' bands was created (activation). */
@@ -214,7 +227,13 @@ export interface OwnerStats {
   live_week: { total: number; rehearsals: number; gigs: number; since: string };
   limits: {
     level: Level;
-    email_24h: { used: number | null; limit: number; level: Level };
+    /**
+     * Read by phone scripts before v4.2 under a "24 h" label: always empty
+     * since Resend Pro (11-30), so they show a dash, never a wrong number.
+     */
+    email_24h: { used: null; limit: null; level: "unknown" };
+    /** Emails of the Resend billing month that began `since` (UTC day) and renews `renews`. */
+    email_month: { used: number | null; limit: number; level: Level; since: string; renews: string; source: EmailMonthSource | null };
     mau_30d: { used: number | null; limit: number; level: Level };
   };
   excluded: { bands: number; accounts: number };
@@ -234,7 +253,16 @@ export interface OwnerStats {
     top_version: { name: string; count: number } | null;
     platforms: Record<string, number>;
   };
+  /** Emails Resend sent in the last 24 h: information only, no limit (added 11-30). */
+  emails_24h: number | null;
 }
+
+/**
+ * header: Resend's own monthly counter (x-resend-monthly-quota); list: the
+ * list of sent emails read back to the start of the month; list_capped: the
+ * list stopped at RESEND_MAX_PAGES, so the month is at least that many.
+ */
+export type EmailMonthSource = "header" | "list" | "list_capped";
 
 interface Counts {
   today: number;
@@ -451,7 +479,9 @@ export function computeOwnerStats(input: OwnerStatsInput, now: Date): OwnerStats
       !CANCELLED.has((e.status ?? "").toLowerCase()),
   ).length;
 
-  const emailLevel = limitLevel(input.emails24h, LIMITS.emails24h);
+  const emailsUsed = input.emailsMonth?.used ?? null;
+  const emailLevel = limitLevel(emailsUsed, LIMITS.emailsMonth);
+  const cycle = resendCycle(now);
   const mauUsed = input.errors.includes("accounts") ? null : seen.size;
   const mauLevel = limitLevel(mauUsed, LIMITS.mau30d);
 
@@ -482,7 +512,15 @@ export function computeOwnerStats(input: OwnerStatsInput, now: Date): OwnerStats
     live_week: { total: rehearsals + gigs, rehearsals, gigs, since: weekStart },
     limits: {
       level: worstLevel([emailLevel, mauLevel]),
-      email_24h: { used: input.emails24h, limit: LIMITS.emails24h, level: emailLevel },
+      email_24h: { used: null, limit: null, level: "unknown" },
+      email_month: {
+        used: emailsUsed,
+        limit: LIMITS.emailsMonth,
+        level: emailLevel,
+        since: cycle.start.toISOString().slice(0, 10),
+        renews: cycle.end.toISOString().slice(0, 10),
+        source: input.emailsMonth?.source ?? null,
+      },
       mau_30d: { used: mauUsed, limit: LIMITS.mau30d, level: mauLevel },
     },
     excluded: { bands: testBandIds.size, accounts: excludedAccounts.size },
@@ -503,7 +541,82 @@ export function computeOwnerStats(input: OwnerStatsInput, now: Date): OwnerStats
     app_errors_24h: errorsOk
       ? { count: errors24, prev_24h: errorsPrev, top_screen: top(screens), top_version: top(versions), platforms: errorPlatforms }
       : { count: null, prev_24h: null, top_screen: null, top_version: null, platforms: {} },
+    emails_24h: input.emails24h,
   };
+}
+
+// ── Resend ──────────────────────────────────────────────────────────────────
+
+/** The Resend billing month `now` is in: from the most recent cycle day, 00:00 UTC, to the next one. */
+export function resendCycle(now: Date, day: number = RESEND_PLAN.cycleDay): { start: Date; end: Date } {
+  const y = now.getUTCFullYear();
+  const m = now.getUTCMonth();
+  let start = Date.UTC(y, m, day);
+  if (start > now.getTime()) start = Date.UTC(y, m - 1, day);
+  const s = new Date(start);
+  return { start: s, end: new Date(Date.UTC(s.getUTCFullYear(), s.getUTCMonth() + 1, day)) };
+}
+
+/** `x-resend-monthly-quota` (emails used this month) as a whole number; null when missing or odd. */
+export function parseQuotaHeader(value: string | null | undefined): number | null {
+  if (typeof value !== "string" || !/^\s*\d+\s*$/.test(value)) return null;
+  const n = Number(value.trim());
+  return Number.isSafeInteger(n) ? n : null;
+}
+
+export interface ResendPage {
+  rows: { id: string; created_at: string }[];
+  hasMore: boolean;
+  /** The response's x-resend-monthly-quota header, as sent (null when absent). */
+  monthlyQuota: string | null;
+}
+
+/**
+ * Emails of the last 24 h and of the billing month, from Resend's list of
+ * sent emails (newest first, 100 a page; Resend keeps 30 days, a billing
+ * month has up to 31: on its last day the first day's emails may already be
+ * gone). Its monthly quota header, when present and not below the emails
+ * already seen this month, is the month (it is what Resend counts: every
+ * recipient, received emails too); the list then only needs the last 24 h.
+ * Without it, the list is read back to the start of the month, `maxPages`
+ * at most. Null when a page cannot be read.
+ */
+export async function countResendEmails(opts: {
+  now: Date;
+  fetchPage: (after: string) => Promise<ResendPage | null>;
+  maxPages?: number;
+}): Promise<{ d24h: number; month: number; source: EmailMonthSource } | null> {
+  const since24 = opts.now.getTime() - DAY;
+  const cycleStart = resendCycle(opts.now).start.getTime();
+  const maxPages = opts.maxPages ?? RESEND_MAX_PAGES;
+  let header: number | null = null;
+  let d24h = 0;
+  let inCycle = 0;
+  let past24 = false;
+  let pastCycle = false;
+  let after = "";
+  const trusted = () => header !== null && header >= inCycle;
+  for (let page = 0; page < maxPages; page++) {
+    const p = await opts.fetchPage(after);
+    if (!p) return null;
+    if (page === 0) header = parseQuotaHeader(p.monthlyQuota);
+    for (const r of p.rows) {
+      const t = parseResendDate(r.created_at);
+      if (!Number.isFinite(t)) continue;
+      if (t >= since24) d24h++;
+      else past24 = true;
+      if (t >= cycleStart) inCycle++;
+      else pastCycle = true;
+    }
+    if (!p.hasMore || p.rows.length === 0) {
+      past24 = pastCycle = true; // the whole list is read
+      break;
+    }
+    if (past24 && (pastCycle || trusted())) break;
+    after = p.rows[p.rows.length - 1].id;
+  }
+  if (header !== null && trusted()) return { d24h, month: header, source: "header" };
+  return { d24h, month: inCycle, source: pastCycle ? "list" : "list_capped" };
 }
 
 /**

@@ -5,9 +5,9 @@ Un widget privato, solo per te, nel look **Ink** (fondo nero, dettagli lime), in
 - **piccolo**: iscritti e band di oggi, più la settimana in una riga;
 - **medio**: iscritti e band di oggi, la settimana e il **totale di sempre** (iscritti e band); in fondo, in una riga, attivati e band a rischio;
 - **grande**: oggi, la settimana e il totale; gli iscritti al giorno degli ultimi 14 giorni; poi nove numeri in tre righe: le **persone** (in una band, attivi 7 giorni, utenti 30 giorni), i **nuovi** (attivati, tornati, errori dell'app) e le **band** (attive, a rischio, Live della settimana);
-- **extra large** (iOS 27, la misura 4 × 6 che riempie quasi una pagina): tutto il grande con più spazio, e in più i **posti beta** e i due **limiti gratuiti** (utenti 30 giorni, email 24 ore) come barre che si riempiono, e il **giorno migliore**. Tra i nove numeri, al posto degli utenti 30 giorni (che qui sono una barra) ci sono gli **inviti in attesa**.
+- **extra large** (iOS 27, la misura 4 × 6 che riempie quasi una pagina): tutto il grande con più spazio, e in più i **posti beta** e i due **limiti** (utenti 30 giorni, email del mese) come barre che si riempiono, e il **giorno migliore**. Tra i nove numeri, al posto degli utenti 30 giorni (che qui sono una barra) ci sono gli **inviti in attesa**.
 
-Accanto ai numeri di oggi trovi il confronto con ieri alla stessa ora ("+1 vs ieri", "come ieri") e una ★ nei giorni record. In alto un pallino e due parole per i limiti dei piani gratuiti (🟢 ok · 🟠 oltre 70% · 🔴 oltre 90%). Tocca il widget per il dettaglio completo.
+Accanto ai numeri di oggi trovi il confronto con ieri alla stessa ora ("+1 vs ieri", "come ieri") e una ★ nei giorni record. In alto un pallino e due parole per i limiti dei piani (🟢 ok · 🟠 oltre 70% · 🔴 oltre 90%). Tocca il widget per il dettaglio completo.
 
 Le band e gli account di test (GB Admin Band, Velvet Static, Gli Sprucidi e i loro membri che non suonano in una band vera) non vengono mai contati. Mirage Music conta.
 
@@ -102,6 +102,8 @@ La v4 aggiunge il totale di sempre (iscritti e band), gli utenti attivi, chi tor
 2. In Scriptable apri lo script **BandWith** (tienilo premuto → **Modifica**), tocca nel testo → **Seleziona tutto** → **Incolla**. Tocca **Fine**.
 3. I widget sulla home si aggiornano da soli entro qualche minuto. Se vuoi il **grande** o l'**extra large**: aggiungilo come al passo 6.
 
+**Email del mese (v4.2, 30 novembre).** Da quando Resend è sul piano Pro (dal 27 novembre: 50.000 email al mese, nessun limite giornaliero) il widget conta le email del mese di Resend, dal 27 al 27, e non più quelle delle 24 ore su 100. Incolla lo script nuovo (passi 1 e 2): mostra "Email del mese: 412 su 50.000". Uno script di prima, dopo l'aggiornamento della funzione, mostra "Email 24 h: – su 100, n/d": il trattino vuol dire "non più misurato", non un numero sbagliato. Il pallino in alto, invece, conta già le email del mese anche con lo script di prima.
+
 **Misura extra large (v4.1).** Lo script di prima non conosceva la misura 4 × 6 di iOS 27 e ci disegnava il medio, con mezzo widget vuoto: basta incollare lo script nuovo (passi 1 e 2). Se dopo l'aggiornamento un widget mostra ancora il disegno sbagliato per la sua misura, tienilo premuto → **Modifica widget** → **Parameter** e scrivi il disegno che vuoi: `alto` (extra large), `grande`, `medio` o `piccolo`.
 
 **Android**
@@ -129,11 +131,11 @@ La v4 aggiunge il totale di sempre (iscritti e band), gli utenti attivi, chi tor
 | **Errori 24 h** (grande) | Segnalazioni di errore dell'app (JavaScript) nelle ultime 24 ore; rosso se ce ne sono. Nel dettaglio: il confronto con le 24 ore prima, la schermata e la versione con più errori, le piattaforme. Mai il testo dell'errore. Le segnalazioni non hanno un autore, quindi qui contano anche le nostre prove; arrivano solo da chi ha lasciato attivo "Invia segnalazioni di errore". I crash nativi sono su Firebase Crashlytics, non qui. |
 | **Posti beta x su 300** (extra large, dettaglio) | Posti beta occupati (lo stesso numero del contatore sul sito) e lista d'attesa. |
 | **Live sett.** (grande) | Da lunedì: prove fatte in modalità Live + concerti della settimana con il pacchetto Live scaricato sui telefoni. |
-| **Email 24 ore** (extra large, dettaglio) | Email inviate da Resend nelle ultime 24 ore, su 100 al giorno del piano gratuito. "–" se la chiave Resend non può leggere l'elenco. |
+| **Email del mese** (extra large, dettaglio) | Email di Resend nel mese di fatturazione (dal 27 del mese, mezzanotte UTC, al 27 dopo), su 50.000 del piano Pro. Colore arancione oltre il 70% e rosso oltre il 90%, come gli altri limiti. "almeno …" se il server non è riuscito a contarle tutte; "–" se la chiave Resend non può leggere l'elenco. Nel dettaglio anche le **email delle ultime 24 ore**, solo come informazione (il piano Pro non ha un limite giornaliero). |
 | **Utenti 30 g** (grande) / **Utenti 30 giorni** (extra large) | Come "Attivi 7 g", ma su 30 giorni, contro circa 85: oltre quella soglia il traffico gratuito di Supabase finisce. Il numero si colora in arancione oltre il 70% e in rosso oltre il 90%; nell'extra large anche la barra. |
 | **Inviti in attesa** (extra large, dettaglio) | Inviti a entrare in una band vera a cui nessuno ha ancora risposto. |
 | **Giorno migliore** (extra large, dettaglio) | Il giorno con più iscritti finora, e quanti. |
-| **solo nel dettaglio** | Lingue e piattaforme degli iscritti degli ultimi 7 giorni (lingua del profilo; piattaforma dall'ultimo telefono registrato per le notifiche, "unknown" se non c'è, per esempio chi usa solo il web), inviti alle band ancora in attesa, posti beta e lista d'attesa, email 24 h, band nuove dei 30 giorni. |
+| **solo nel dettaglio** | Lingue e piattaforme degli iscritti degli ultimi 7 giorni (lingua del profilo; piattaforma dall'ultimo telefono registrato per le notifiche, "unknown" se non c'è, per esempio chi usa solo il web), inviti alle band ancora in attesa, posti beta e lista d'attesa, email del mese e delle ultime 24 ore, band nuove dei 30 giorni. |
 | **pallino + limiti ok** | Il peggiore dei due limiti (email e utenti): 🟢 "limiti ok" sotto il 70%, 🟠 "limiti oltre 70%", 🔴 "limiti oltre 90%", ⚪ dato non disponibile o telefono offline ("dati vecchi"). |
 
 ## Se qualcosa non va

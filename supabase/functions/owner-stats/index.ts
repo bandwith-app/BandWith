@@ -1,5 +1,6 @@
 // The owner's home-screen counter: new sign-ups and bands, active bands,
-// beta seats and waitlist, Live this week, and the free-plan limits.
+// beta seats and waitlist, Live this week, and the plan limits (Resend
+// emails of the billing month, Supabase egress as monthly active users).
 //
 // GET /functions/v1/owner-stats
 //   x-owner-token: <OWNER_STATS_TOKEN>   (or Authorization: Bearer <token>)
@@ -10,8 +11,9 @@
 //
 // Read-only: selects with the secret key, one read-only RPC
 // (bw_capacity_status, the site's public seat counter) and Resend's list of
-// sent emails. No migration. The rules (New York days, who is a test, limit
-// levels, the token) live in _shared/owner-stats.ts, tested by the app's
+// sent emails (its monthly quota header when it sends one). No migration.
+// The rules (New York days, who is a test, limit levels, the Resend month,
+// the token) live in _shared/owner-stats.ts, tested by the app's
 // suite (src/lib/__tests__/ownerStats.test.ts).
 //
 // Secrets: OWNER_STATS_TOKEN (set by the owner, ≥ 32 characters);
@@ -22,11 +24,11 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import {
+  countResendEmails,
   nyDay,
   nyMidnight,
   nyWeekStart,
   ownerStatsHandler,
-  parseResendDate,
   shiftDay,
   type OwnerStatsInput,
 } from "../_shared/owner-stats.ts";
@@ -86,33 +88,30 @@ async function listAccounts(admin: Admin): Promise<OwnerStatsInput["accounts"]> 
   return out;
 }
 
-/** Emails Resend sent in the last 24 h (its free plan allows 100 a day). Null when the key cannot list. */
-async function resendEmails24h(now: Date): Promise<number | null> {
+/**
+ * Emails Resend sent in the last 24 h and in the billing month (Pro: 50,000
+ * a month, _shared RESEND_PLAN). The month is Resend's x-resend-monthly-quota
+ * header when it sends one, else the list read back to the 27th (20 pages at
+ * most); the rules are in countResendEmails. Null when the key cannot list.
+ */
+async function resendEmails(now: Date) {
   const key = Deno.env.get("OWNER_STATS_RESEND_KEY") || Deno.env.get("RESEND_API_KEY");
   if (!key) return null;
-  const since = now.getTime() - 86_400_000;
-  let count = 0;
-  let after = "";
-  for (let page = 0; page < 5; page++) {
-    const res = await fetch(`https://api.resend.com/emails?limit=100${after ? `&after=${encodeURIComponent(after)}` : ""}`, {
-      headers: { Authorization: `Bearer ${key}` },
-      signal: AbortSignal.timeout(6000),
-    });
-    if (!res.ok) {
-      await res.body?.cancel();
-      return null;
-    }
-    const body = (await res.json()) as { data?: { id: string; created_at: string }[]; has_more?: boolean };
-    const rows = body.data ?? [];
-    let older = false;
-    for (const r of rows) {
-      if (parseResendDate(r.created_at) >= since) count++;
-      else older = true;
-    }
-    if (older || !body.has_more || rows.length === 0) break;
-    after = rows[rows.length - 1].id;
-  }
-  return count;
+  return countResendEmails({
+    now,
+    fetchPage: async (after) => {
+      const res = await fetch(`https://api.resend.com/emails?limit=100${after ? `&after=${encodeURIComponent(after)}` : ""}`, {
+        headers: { Authorization: `Bearer ${key}` },
+        signal: AbortSignal.timeout(6000),
+      });
+      if (!res.ok) {
+        await res.body?.cancel();
+        return null;
+      }
+      const body = (await res.json()) as { data?: { id: string; created_at: string }[]; has_more?: boolean };
+      return { rows: body.data ?? [], hasMore: body.has_more === true, monthlyQuota: res.headers.get("x-resend-monthly-quota") };
+    },
+  });
 }
 
 async function load(now: Date): Promise<OwnerStatsInput> {
@@ -229,7 +228,7 @@ async function load(now: Date): Promise<OwnerStatsInput> {
 
   const gigIds = weekGigs.map((g) => g.id);
   const since48h = new Date(now.getTime() - 2 * 86_400_000).toISOString();
-  const [clientErrors, livePackEventIds, capacity, waitlist, emails24h] = await Promise.all([
+  const [clientErrors, livePackEventIds, capacity, waitlist, emails] = await Promise.all([
     // Crash reports (174): when, where and on what. Never the message or the stack.
     read("app_errors", [] as OwnerStatsInput["clientErrors"], () => all<OwnerStatsInput["clientErrors"][number]>((f, t) =>
       admin.from("client_errors").select("created_at,platform,app_version,route").gte("created_at", since48h).order("id").range(f, t))),
@@ -254,7 +253,7 @@ async function load(now: Date): Promise<OwnerStatsInput> {
       return count ?? 0;
     }),
     read("resend", null, async () => {
-      const n = await resendEmails24h(now);
+      const n = await resendEmails(now);
       if (n === null) throw new Error("Resend list unavailable");
       return n;
     }),
@@ -271,7 +270,8 @@ async function load(now: Date): Promise<OwnerStatsInput> {
     livePackEventIds,
     capacity,
     waitlist,
-    emails24h,
+    emails24h: emails?.d24h ?? null,
+    emailsMonth: emails ? { used: emails.month, source: emails.source } : null,
     errors,
     bandEvents,
     languages,

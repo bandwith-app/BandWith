@@ -7,6 +7,8 @@
 // Guida: scripts/owner-widget/GUIDA.md
 // v4 (30 novembre): totali, utenti attivi, chi torna, errori dell'app.
 // v4.1 (30 novembre): disegno per la misura extra large.
+// v4.2 (30 novembre): email del mese (Resend Pro, 50.000 al mese) al posto
+// delle email delle 24 ore.
 //
 // Font Geist se installato sul telefono (altrimenti il font di sistema).
 const USE_GEIST = false;
@@ -36,6 +38,21 @@ const GAP = 8;
 
 function fmt(n) {
   return typeof n === 'number' && isFinite(n) ? String(n) : '–';
+}
+
+/** 50000 → "50.000" (Italian thousands); '–' when unknown. */
+function num(n) {
+  return typeof n === 'number' && isFinite(n) ? String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, '.') : '–';
+}
+
+/** Resend's plan (Pro): 50.000 emails a month, renewing on the 27th. Used only if the answer has no limit. */
+const EMAIL_MONTH_LIMIT = 50000;
+
+/** "412 su 50.000"; "almeno 2.000 su 50.000" when the server could not count them all. */
+function emailMonthWords(em) {
+  em = em || {};
+  const limit = typeof em.limit === 'number' ? em.limit : EMAIL_MONTH_LIMIT;
+  return (em.source === 'list_capped' ? 'almeno ' : '') + num(em.used) + ' su ' + num(limit);
 }
 
 /** "1 iscritto", "4 iscritti", "– iscritti". */
@@ -95,7 +112,7 @@ function detailLines(s) {
   const act = s.activation_48h || {};
   const risk = s.at_risk || {};
   const src = s.sources_7d || {};
-  const em = lim.email_24h || {};
+  const em = lim.email_month || {};
   const mau = lim.mau_30d || {};
   const tot = s.totals || {};
   const users = s.active_users || {};
@@ -152,7 +169,9 @@ function detailLines(s) {
     '',
     'BETA E LIMITI',
     'Posti beta: ' + fmt(beta.taken) + ' su ' + fmt(beta.cap) + " · lista d'attesa " + fmt(beta.waitlist),
-    'Email 24 h: ' + ratio(em, 100) + ', ' + levelNote(em.level),
+    'Email del mese: ' + emailMonthWords(em) + ', ' + levelNote(em.level) +
+      (shortDay(em.since) ? ' (dal ' + shortDay(em.since) + (shortDay(em.renews) ? ', rinnovo ' + shortDay(em.renews) : '') + ')' : ''),
+    'Email ultime 24 ore: ' + fmt(s.emails_24h) + ' (nessun limite giornaliero)',
     'Utenti 30 giorni (MAU): ' + ratio(mau, 85) + ', ' + levelNote(mau.level),
   );
   if (s.excluded) lines.push('Esclusi (test): ' + fmt(s.excluded.bands) + ' band, ' + fmt(s.excluded.accounts) + ' account');
@@ -523,12 +542,12 @@ function warnHex(level) {
   return level === 'warn' || level === 'alert' ? levelHex(level) : INK.text;
 }
 
-/** A limit as a line: name, "18 su 85", and a bar that fills up. */
-function meter(w, name, used, limit, level) {
+/** A limit as a line: name, "18 su 85" (or the words given), and a bar that fills up. */
+function meter(w, name, used, limit, level, words) {
   const r = row(w);
   muted(r, name);
   r.addSpacer();
-  addText(r, fmt(used) + ' su ' + fmt(limit), 'semibold', 12, warnHex(level));
+  addText(r, words || num(used) + ' su ' + num(limit), 'semibold', 12, warnHex(level));
   w.addSpacer(3);
   fitWide(w, meterImage(share(used, limit), level === 'warn' || level === 'alert' ? levelHex(level) : INK.lime));
 }
@@ -547,7 +566,7 @@ function large(s, stale) {
 
 /**
  * The extra-large size of iOS 27 (4 × 6): the large one with room to
- * breathe, then the beta seats and the free-plan limits as bars, then the
+ * breathe, then the beta seats and the plan limits as bars, then the
  * best day. Every block is separated by a spacer that takes its share of
  * the height, so it fits a small iPhone and fills the open Duo.
  */
@@ -555,7 +574,7 @@ function tall(s, stale) {
   const beta = s.beta || {};
   const lim = s.limits || {};
   const mau = lim.mau_30d || {};
-  const em = lim.email_24h || {};
+  const em = lim.email_month || {};
   const best = (s.signups || {}).best_day;
   const w = newWidget();
   header(w, 'BandWith · oggi', s, stale, false);
@@ -566,13 +585,13 @@ function tall(s, stale) {
   w.addSpacer();
   addGrid(w, cards(s, true));
   w.addSpacer();
-  muted(w, 'Posti beta e limiti gratuiti', 11);
+  muted(w, 'Posti beta e limiti', 11);
   w.addSpacer(6);
   meter(w, 'Posti beta', beta.taken, beta.cap, 'ok');
   w.addSpacer(7);
   meter(w, 'Utenti 30 giorni', mau.used, typeof mau.limit === 'number' ? mau.limit : 85, mau.level);
   w.addSpacer(7);
-  meter(w, 'Email 24 ore', em.used, typeof em.limit === 'number' ? em.limit : 100, em.level);
+  meter(w, 'Email del mese', em.used, typeof em.limit === 'number' ? em.limit : EMAIL_MONTH_LIMIT, em.level, emailMonthWords(em));
   w.addSpacer();
   const f = row(w);
   muted(f, 'Giorno migliore: ');
@@ -683,7 +702,7 @@ async function main() {
 
 if (typeof Script === 'undefined') {
   // Not in Scriptable (the repo's tests): hand over the helpers only.
-  globalThis.__bwOwnerWidget = { fmt, plural, delta, levelHex, limitWords, sparkBars, detailLines, validUrl, share, shortDay, layoutFor, INK, buildWidget, messageWidget };
+  globalThis.__bwOwnerWidget = { fmt, num, emailMonthWords, plural, delta, levelHex, limitWords, sparkBars, detailLines, validUrl, share, shortDay, layoutFor, INK, buildWidget, messageWidget };
 } else {
   await main();
 }
