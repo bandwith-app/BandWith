@@ -483,6 +483,26 @@ describe('the token', () => {
     expect(load).not.toHaveBeenCalled();
   });
 
+  it("the partner's own token gets in too; either one unset or short lets nobody in with it", async () => {
+    const PARTNER = 'p'.repeat(48);
+    const load = vi.fn(async () => empty());
+    const ask = (handle: (r: Request) => Promise<Response>, t: string) =>
+      handle(new Request('https://x/owner-stats', { headers: { 'x-owner-token': t } })).then((r) => r.status);
+    const both = ownerStatsHandler({ token: () => [TOKEN, PARTNER], load, now: () => NOW });
+    expect(await ask(both, TOKEN)).toBe(200);
+    expect(await ask(both, PARTNER)).toBe(200);
+    expect(await ask(both, 'b'.repeat(48))).toBe(404);
+    // Partner revoked (secret unset): the owner still gets in, the old partner token does not.
+    const ownerOnly = ownerStatsHandler({ token: () => [TOKEN, undefined], load, now: () => NOW });
+    expect(await ask(ownerOnly, TOKEN)).toBe(200);
+    expect(await ask(ownerOnly, PARTNER)).toBe(404);
+    // A weak or empty secret never opens the door, even next to a good one.
+    const weak = ownerStatsHandler({ token: () => [TOKEN, 'short', ''], load, now: () => NOW });
+    expect(await ask(weak, 'short')).toBe(404);
+    expect(await ask(weak, '')).toBe(404);
+    expect(await ask(ownerStatsHandler({ token: () => [], load, now: () => NOW }), TOKEN)).toBe(404);
+  });
+
   it('the right token gets the JSON, private and cached for 60 s', async () => {
     let t = NOW.getTime();
     const load = vi.fn(async () => empty());
@@ -530,6 +550,10 @@ describe('the edge function', () => {
     expect(edgeIndex).not.toMatch(/\.(insert|update|upsert|delete)\(/);
     const rpcs = [...edgeIndex.matchAll(/\.rpc\(\s*["'`]([a-z_]+)/g)].map((m) => m[1]);
     expect(rpcs).toEqual(['bw_capacity_status']);
+  });
+
+  it("takes the partner's token from its own secret, OWNER_STATS_PARTNER_TOKEN", () => {
+    expect(edgeIndex).toContain('Deno.env.get("OWNER_STATS_PARTNER_TOKEN")');
   });
 
   it('takes its token from the OWNER_STATS_TOKEN secret', () => {
