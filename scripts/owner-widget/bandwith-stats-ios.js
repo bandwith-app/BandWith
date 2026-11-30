@@ -4,6 +4,7 @@
 // "BandWith"). Al primo avvio chiede l'indirizzo della funzione e il token:
 // restano nel Portachiavi (Keychain) del telefono, mai in questo file.
 // Misure: piccolo, medio e grande. Guida: scripts/owner-widget/GUIDA.md
+// v4 (30 novembre): totali, utenti attivi, chi torna, errori dell'app.
 //
 // Font Geist se installato sul telefono (altrimenti il font di sistema).
 const USE_GEIST = false;
@@ -94,6 +95,10 @@ function detailLines(s) {
   const src = s.sources_7d || {};
   const em = lim.email_24h || {};
   const mau = lim.mau_30d || {};
+  const tot = s.totals || {};
+  const users = s.active_users || {};
+  const back = s.returning || {};
+  const err = s.app_errors_24h || {};
   const tally = (o) => {
     const keys = Object.keys(o || {}).sort((x, y) => o[y] - o[x] || x.localeCompare(y));
     return keys.length ? keys.map((k) => k + ' ' + o[k]).join(' · ') : '–';
@@ -114,6 +119,16 @@ function detailLines(s) {
     'ULTIMI 30 GIORNI',
     plural(su.d30, 'iscritto', 'iscritti') + ' · ' + plural(b.d30, 'band nuova', 'band nuove'),
     '',
+    'TOTALI',
+    'Iscritti in totale: ' + fmt(tot.accounts) + ' (' + fmt(tot.accounts_in_band) + ' in almeno una band)',
+    'Band in totale: ' + fmt(tot.bands) + ' (' + fmt(tot.bands_active_7d) + ' attive negli ultimi 7 giorni)',
+    '',
+    'UTENTI ATTIVI',
+    'Ultimi 7 giorni: ' + fmt(users.d7) + ' · ultimi 30 giorni: ' + fmt(users.d30),
+    '',
+    'CHI TORNA',
+    'Tornati: ' + fmt(back.active) + ' su ' + fmt(back.signups) + ' iscritti della settimana scorsa',
+    '',
     'SALUTE DELLE BAND',
     'A rischio (ferme da 14 giorni): ' + fmt(risk.count),
   ];
@@ -124,6 +139,14 @@ function detailLines(s) {
     'PROVENIENZA (ISCRITTI 7 GIORNI)',
     'Lingue: ' + tally(src.languages),
     'Piattaforme: ' + tally(src.platforms),
+    '',
+    "ERRORI DELL'APP (24 ORE)",
+    'Segnalati: ' + fmt(err.count) + ' (nelle 24 ore prima: ' + fmt(err.prev_24h) + ')',
+  );
+  if (err.top_screen) lines.push('Schermata con più errori: ' + err.top_screen.name + ' (' + fmt(err.top_screen.count) + ')');
+  if (err.top_version) lines.push('Versione con più errori: ' + err.top_version.name + ' (' + fmt(err.top_version.count) + ')');
+  if (err.count > 0) lines.push('Per piattaforma: ' + tally(err.platforms));
+  lines.push(
     '',
     'BETA E LIMITI',
     'Posti beta: ' + fmt(beta.taken) + ' su ' + fmt(beta.cap) + " · lista d'attesa " + fmt(beta.waitlist),
@@ -221,9 +244,8 @@ function fitWide(stack, img) {
 }
 
 /** Bars of the last 14 days on a thin baseline; today in full lime. */
-function sparkImage(series) {
+function sparkImage(series, h) {
   const w = 300;
-  const h = 32;
   const dc = new DrawContext();
   dc.size = new Size(w, h + 1);
   dc.opaque = false;
@@ -237,19 +259,6 @@ function sparkImage(series) {
     dc.setFillColor(col(INK.lime, b.today ? 1 : 0.45));
     dc.fillPath();
   }
-  return dc.getImage();
-}
-
-function barImage(part, hex) {
-  const w = 100;
-  const dc = new DrawContext();
-  dc.size = new Size(w, 3);
-  dc.opaque = false;
-  dc.respectScreenScale = true;
-  dc.setFillColor(col(INK.line));
-  dc.fillRect(new Rect(0, 0, w, 3));
-  dc.setFillColor(col(hex));
-  dc.fillRect(new Rect(0, 0, Math.max(2, Math.min(1, Math.max(0, part || 0)) * w), 3));
   return dc.getImage();
 }
 
@@ -327,18 +336,31 @@ function divider(stack) {
   return v;
 }
 
-/** Label over a value with its unit in grey ("1" + " su 4 nuovi"). */
-function labelled(stack, name, value, unit) {
-  const k = column(stack);
-  muted(k, name);
-  const v = row(k);
-  addText(v, value, 'bold', 20);
-  if (unit) addText(v, unit, 'semibold', 13, INK.muted);
-  return k;
-}
-
 function weekWords(su, b, bandWords) {
   return plural(su.d7, 'iscritto', 'iscritti') + ' · ' + plural(b.d7, bandWords[0], bandWords[1]);
+}
+
+/** "31 iscritti · 12 band": everyone and every band since the start. */
+function totalWords(t) {
+  return plural(t.accounts, 'iscritto', 'iscritti') + ' · ' + fmt(t.bands) + ' band';
+}
+
+/** Today's two numbers, a line, then the week and the total since the start. */
+function overview(stack, s) {
+  const top = stack.addStack();
+  top.layoutHorizontally();
+  top.topAlignContent();
+  todayPair(top, s, ['Iscritti', 'Band'], 38);
+  top.addSpacer();
+  divider(top);
+  top.addSpacer(GAP + 6);
+  const side = column(top);
+  muted(side, 'Ultimi 7 giorni');
+  addText(side, weekWords(s.signups || {}, s.bands || {}, ['band', 'band']), 'semibold', 14);
+  side.addSpacer(GAP);
+  muted(side, 'Totale');
+  addText(side, totalWords(s.totals || {}), 'semibold', 14);
+  return top;
 }
 
 function small(s, stale) {
@@ -355,110 +377,86 @@ function small(s, stale) {
 }
 
 function medium(s, stale) {
-  const su = s.signups || {};
-  const b = s.bands || {};
   const act = s.activation_48h || {};
   const risk = s.at_risk || {};
   const w = newWidget();
   header(w, 'BandWith · oggi', s, stale, false);
   w.addSpacer(GAP + 2);
-  const body = w.addStack();
-  body.layoutHorizontally();
-  body.topAlignContent();
-  todayPair(body, s, ['Iscritti oggi', 'Band oggi'], 38);
-  body.addSpacer();
-  divider(body);
-  body.addSpacer(GAP + 6);
-  const side = column(body);
-  labelled(side, 'Attivati in 48 h', fmt(act.activated), ' su ' + fmt(act.signups) + ' nuovi');
-  side.addSpacer(GAP);
-  labelled(side, 'Band a rischio', fmt(risk.count), ' ferme 14 g');
+  overview(w, s);
   w.addSpacer();
   const f = row(w);
-  muted(f, 'Ultimi 7 giorni: ', 13);
-  addText(f, weekWords(su, b, ['band nuova', 'band nuove']), 'semibold', 13);
+  muted(f, 'Attivati in 48 h: ');
+  addText(f, fmt(act.activated) + ' su ' + fmt(act.signups), 'semibold', 12);
+  muted(f, ' · Band a rischio: ');
+  addText(f, fmt(risk.count), 'semibold', 12);
   return w;
 }
 
-/** A card of the large grid; it stretches to an equal share of the row. */
+/** A card of the large grid: label, number, unit. It stretches to an equal share of the row. */
 function cell(stack, c) {
-  const [name, value, unit, caption, bar] = c;
+  const [name, value, unit, hex] = c;
   const k = stack.addStack();
   k.layoutVertically();
   k.backgroundColor = col(INK.card);
-  k.cornerRadius = 12;
-  k.setPadding(7, 10, 7, 10);
+  k.cornerRadius = 10;
+  k.setPadding(5, 9, 5, 9);
   const l = row(k);
   muted(l, name, 11);
   l.addSpacer();
   const v = row(k);
-  addText(v, value, 'bold', 20);
-  if (unit) addText(v, unit, 'semibold', 13, INK.muted);
+  addText(v, value, 'bold', 18, hex);
+  if (unit) addText(v, unit, 'semibold', 12, INK.muted);
   v.addSpacer();
-  if (bar) {
-    k.addSpacer(4);
-    fitWide(k, barImage(bar.part, bar.hex));
-  } else {
-    const r = row(k);
-    muted(r, caption, 11);
-    r.addSpacer();
-  }
   return k;
 }
 
 function large(s, stale) {
   const su = s.signups || {};
-  const b = s.bands || {};
   const act = s.activation_48h || {};
   const risk = s.at_risk || {};
   const live = s.live_week || {};
-  const beta = s.beta || {};
+  const tot = s.totals || {};
+  const users = s.active_users || {};
+  const back = s.returning || {};
+  const err = s.app_errors_24h || {};
   const mau = (s.limits || {}).mau_30d || {};
   const mauLimit = typeof mau.limit === 'number' ? mau.limit : 85;
   const w = newWidget();
   header(w, 'BandWith · oggi', s, stale, false);
   w.addSpacer(GAP + 2);
-  const top = w.addStack();
-  top.layoutHorizontally();
-  top.topAlignContent();
-  todayPair(top, s, ['Iscritti', 'Band'], 38);
-  top.addSpacer();
-  divider(top);
-  top.addSpacer(GAP + 6);
-  const side = column(top);
-  muted(side, 'Ultimi 7 giorni');
-  addText(side, weekWords(su, b, ['band', 'band']), 'semibold', 14);
-  side.addSpacer(GAP);
-  muted(side, 'Ultimi 30 giorni');
-  addText(side, plural(su.d30, 'iscritto', 'iscritti') + ' · ' + plural(b.d30, 'band', 'band'), 'semibold', 14);
+  overview(w, s);
   w.addSpacer(GAP + 2);
-  muted(w, 'Iscritti al giorno · ultimi 14 giorni', 11);
-  w.addSpacer(6);
-  fitWide(w, sparkImage(su.series14));
-  w.addSpacer(3);
-  const axis = row(w);
-  muted(axis, '14 giorni fa', 11);
-  axis.addSpacer();
-  muted(axis, 'oggi', 11);
+  const lab = row(w);
+  muted(lab, 'Iscritti al giorno · 14 giorni', 11);
+  lab.addSpacer();
+  muted(lab, fmt(su.d30) + ' in 30 giorni', 11);
+  w.addSpacer(4);
+  fitWide(w, sparkImage(su.series14, 27));
   w.addSpacer();
+  // People, new people, bands: one row each.
   const grid = [
     [
-      ['Attivati', fmt(act.activated), ' su ' + fmt(act.signups), 'nuovi · 48 h'],
-      ['A rischio', fmt(risk.count), '', 'ferme 14 g'],
-      ['Band attive', fmt(s.active_bands_7d), '', 'ultimi 7 g'],
+      ['In una band', fmt(tot.accounts_in_band), ' su ' + fmt(tot.accounts)],
+      ['Attivi 7 g', fmt(users.d7), ''],
+      ['Utenti 30 g', fmt(mau.used), ' /' + fmt(mauLimit), mau.level === 'warn' || mau.level === 'alert' ? levelHex(mau.level) : INK.text],
     ],
     [
-      ['Live', fmt(live.total), '', 'settimana'],
-      ['Posti beta', fmt(beta.taken), ' /' + fmt(beta.cap), '', { part: (beta.taken || 0) / (beta.cap || 300), hex: INK.lime }],
-      ['Utenti 30 g', fmt(mau.used), ' /' + fmt(mauLimit), '', { part: (mau.used || 0) / mauLimit, hex: levelHex(mau.level) }],
+      ['Attivati 48 h', fmt(act.activated), ' su ' + fmt(act.signups)],
+      ['Tornati', fmt(back.active), ' su ' + fmt(back.signups)],
+      ['Errori 24 h', fmt(err.count), '', err.count > 0 ? INK.down : INK.text],
+    ],
+    [
+      ['Band attive', fmt(s.active_bands_7d), ' su ' + fmt(tot.bands)],
+      ['A rischio', fmt(risk.count), ''],
+      ['Live sett.', fmt(live.total), ''],
     ],
   ];
   grid.forEach((cells, i) => {
-    if (i) w.addSpacer(GAP);
+    if (i) w.addSpacer(6);
     const r = w.addStack();
     r.layoutHorizontally();
     cells.forEach((c, j) => {
-      if (j) r.addSpacer(GAP);
+      if (j) r.addSpacer(6);
       cell(r, c);
     });
   });

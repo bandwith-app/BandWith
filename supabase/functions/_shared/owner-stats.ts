@@ -2,7 +2,9 @@
 // kept apart from the database reads so the app's tests load them as they
 // are (src/lib/__tests__/ownerStats.test.ts). No imports.
 //
-// What goes out is aggregate counts only: no names, emails or ids.
+// What goes out is aggregate counts only: no names, emails or ids (the one
+// exception: the names of bands at risk). App errors go out as counts with
+// the screen and version hit most, never a message or a stack.
 // Days and weeks are New York days (the owner lives there); weeks start on
 // Monday. Test bands and test accounts never count (testAccountIds).
 
@@ -185,6 +187,11 @@ export interface OwnerStatsInput {
   devices: { user_id: string; platform: string | null; updated_at: string }[];
   /** Band invitations still pending (status 'pending'). */
   invites: { band_id: string; email: string | null; expires_at: string | null }[];
+  /**
+   * The app's crash reports of the last 48 h (client_errors, 174): when,
+   * where and on what. The table keeps no person, so our own tests are in it.
+   */
+  clientErrors: { created_at: string; platform: string | null; app_version: string | null; route: string | null }[];
 }
 
 export interface OwnerStats {
@@ -212,6 +219,21 @@ export interface OwnerStats {
   };
   excluded: { bands: number; accounts: number };
   errors: string[];
+  // Added 11-30 (still v 1: fields are only added, older phone scripts ignore them).
+  /** Since the start: real accounts (how many in a real band) and real bands (how many active in 7 days). */
+  totals: { accounts: number | null; accounts_in_band: number | null; bands: number | null; bands_active_7d: number | null };
+  /** Real people seen in the last 7 and 30 days (sign-in or an action of their own). d30 is the MAU number. */
+  active_users: { d7: number | null; d30: number | null };
+  /** Of the sign-ups of 8 to 14 days ago (`from`..`to`, New York days), how many were active in the last 7 days. */
+  returning: { active: number | null; signups: number | null; from: string; to: string };
+  /** Crash reports of the last 24 h, the 24 h before, and where most of them come from. */
+  app_errors_24h: {
+    count: number | null;
+    prev_24h: number | null;
+    top_screen: { name: string; count: number } | null;
+    top_version: { name: string; count: number } | null;
+    platforms: Record<string, number>;
+  };
 }
 
 interface Counts {
@@ -235,6 +257,18 @@ interface SignupCounts extends Counts {
 const ms = (iso: string | null | undefined) => (iso ? Date.parse(iso) : NaN);
 const CANCELLED = new Set(["cancelled", "canceled"]);
 const TWO_DAYS = 2 * 86_400_000;
+const DAY = 86_400_000;
+/** Screen and version names are short labels ("Stage", "1.0.18"); cut anything longer. */
+const MAX_LABEL = 40;
+
+/** The most frequent label (ties: alphabetical), or null when there is none. */
+function top(tally: Map<string, number>): { name: string; count: number } | null {
+  let best: { name: string; count: number } | null = null;
+  for (const [name, count] of tally) {
+    if (!best || count > best.count || (count === best.count && name < best.name)) best = { name, count };
+  }
+  return best;
+}
 
 function counts(instants: number[], now: Date, today: string): Counts {
   const days = Array.from({ length: 14 }, (_, i) => shiftDay(today, i - 13));
@@ -282,10 +316,10 @@ export function computeOwnerStats(input: OwnerStatsInput, now: Date): OwnerStats
 
   // Sign-ups: real accounts; an email sign-up never confirmed after 2 days
   // stops counting, as for the beta seats (bw_beta_taken, 128).
-  const signups = input.accounts
+  const counted = input.accounts
     .filter((a) => realAccount(a.id))
-    .filter((a) => !!a.email_confirmed_at || now.getTime() - ms(a.created_at) <= TWO_DAYS)
-    .map((a) => ms(a.created_at));
+    .filter((a) => !!a.email_confirmed_at || now.getTime() - ms(a.created_at) <= TWO_DAYS);
+  const signups = counted.map((a) => ms(a.created_at));
 
   const newBands = input.bands.filter((b) => realBand(b.id)).map((b) => ms(b.created_at));
 
@@ -300,10 +334,7 @@ export function computeOwnerStats(input: OwnerStatsInput, now: Date): OwnerStats
 
   // Activation: the last 7 days' sign-ups, in a real band within 48 h, that
   // band having an event (gig or rehearsal) created within those 48 h too.
-  const signupAccounts = input.accounts
-    .filter((a) => realAccount(a.id))
-    .filter((a) => !!a.email_confirmed_at || now.getTime() - ms(a.created_at) <= TWO_DAYS)
-    .filter((a) => ms(a.created_at) >= d7Start && ms(a.created_at) <= now.getTime());
+  const signupAccounts = counted.filter((a) => ms(a.created_at) >= d7Start && ms(a.created_at) <= now.getTime());
   const firstEvent = new Map<string, number>();
   for (const e of input.bandEvents) {
     const t = ms(e.created_at);
@@ -357,10 +388,53 @@ export function computeOwnerStats(input: OwnerStatsInput, now: Date): OwnerStats
     .sort((a, b) => a.localeCompare(b));
 
   // MAU proxy: real people seen in 30 days (sign-in, or their own activity).
+  // The same people over 7 days are the active users of the week.
   const seen = new Set<string>();
-  for (const a of input.accounts) if (realAccount(a.id) && ms(a.last_sign_in_at) >= d30Start) seen.add(a.id);
+  const seen7 = new Set<string>();
+  for (const a of input.accounts) {
+    if (!realAccount(a.id)) continue;
+    if (ms(a.last_sign_in_at) >= d30Start) seen.add(a.id);
+    if (ms(a.last_sign_in_at) >= d7Start) seen7.add(a.id);
+  }
   for (const a of input.activity) {
-    if (a.user_id && accountIds.has(a.user_id) && realAccount(a.user_id) && ms(a.at) >= d30Start) seen.add(a.user_id);
+    if (!a.user_id || !accountIds.has(a.user_id) || !realAccount(a.user_id)) continue;
+    if (ms(a.at) >= d30Start) seen.add(a.user_id);
+    if (ms(a.at) >= d7Start) seen7.add(a.user_id);
+  }
+
+  // Since the start: the sign-ups added up, and how many play in a real band.
+  const accountsOk = !input.errors.includes("accounts");
+  const bandsOk = !input.errors.includes("bands");
+  const membersOk = !input.errors.includes("members");
+  const inRealBand = new Set<string>();
+  for (const m of input.memberships) if (realBand(m.band_id)) inRealBand.add(m.user_id);
+  const totalAccounts = counted.filter((a) => ms(a.created_at) <= now.getTime());
+  const totalBands = input.bands.filter((b) => realBand(b.id) && !(ms(b.created_at) > now.getTime())).length;
+
+  // Who comes back: the sign-ups of 8 to 14 days ago, seen in the last 7 days
+  // (a sign-in on the sign-up day is before the window, so it does not count).
+  const lastWeek = counted.filter((a) => ms(a.created_at) >= d14Start && ms(a.created_at) < d7Start);
+
+  // App errors: the last 24 h against the 24 h before.
+  const errorsOk = !input.errors.includes("app_errors");
+  const screens = new Map<string, number>();
+  const versions = new Map<string, number>();
+  const errorPlatforms: Record<string, number> = {};
+  let errors24 = 0;
+  let errorsPrev = 0;
+  const label = (v: string | null | undefined) => (typeof v === "string" ? v.trim().slice(0, MAX_LABEL) : "");
+  for (const e of input.clientErrors) {
+    const t = ms(e.created_at);
+    if (!Number.isFinite(t) || t > now.getTime()) continue;
+    if (t > now.getTime() - DAY) {
+      errors24++;
+      const screen = label(e.route);
+      if (screen) screens.set(screen, (screens.get(screen) ?? 0) + 1);
+      const version = label(e.app_version);
+      if (version) versions.set(version, (versions.get(version) ?? 0) + 1);
+      const platform = label(e.platform).toLowerCase() || "unknown";
+      errorPlatforms[platform] = (errorPlatforms[platform] ?? 0) + 1;
+    } else if (t > now.getTime() - 2 * DAY) errorsPrev++;
   }
 
   const rehearsals = input.rehearsalSessions.filter(
@@ -413,6 +487,22 @@ export function computeOwnerStats(input: OwnerStatsInput, now: Date): OwnerStats
     },
     excluded: { bands: testBandIds.size, accounts: excludedAccounts.size },
     errors: [...input.errors],
+    totals: {
+      accounts: accountsOk ? totalAccounts.length : null,
+      accounts_in_band: accountsOk && bandsOk && membersOk ? totalAccounts.filter((a) => inRealBand.has(a.id)).length : null,
+      bands: bandsOk ? totalBands : null,
+      bands_active_7d: bandsOk ? active.size : null,
+    },
+    active_users: { d7: accountsOk ? seen7.size : null, d30: mauUsed },
+    returning: {
+      active: accountsOk ? lastWeek.filter((a) => seen7.has(a.id)).length : null,
+      signups: accountsOk ? lastWeek.length : null,
+      from: shiftDay(today, -13),
+      to: shiftDay(today, -7),
+    },
+    app_errors_24h: errorsOk
+      ? { count: errors24, prev_24h: errorsPrev, top_screen: top(screens), top_version: top(versions), platforms: errorPlatforms }
+      : { count: null, prev_24h: null, top_screen: null, top_version: null, platforms: {} },
   };
 }
 

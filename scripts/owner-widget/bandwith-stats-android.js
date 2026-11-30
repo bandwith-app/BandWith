@@ -41,10 +41,12 @@ function widgetText(s, now) {
   var act = s.activation_48h || {};
   var risk = s.at_risk || {};
   var lim = s.limits || {};
+  var tot = s.totals || {};
   var time = ('0' + now.getHours()).slice(-2) + ':' + ('0' + now.getMinutes()).slice(-2);
   return [
     'Oggi: ' + plural(su.today, 'iscritto', 'iscritti') + (su.record_today ? ' ★' : '') + delta(su.today, su.yesterday_by_now) + ' · ' + fmt(b.today) + ' band',
     '7 giorni: ' + plural(su.d7, 'iscritto', 'iscritti') + ' · ' + fmt(b.d7) + ' band',
+    'Totale: ' + plural(tot.accounts, 'iscritto', 'iscritti') + ' · ' + fmt(tot.bands) + ' band',
     'Attivati: ' + fmt(act.activated) + ' su ' + fmt(act.signups) + ' nuovi · A rischio: ' + fmt(risk.count),
     dot(lim.level) + ' ' + limitWords(lim.level) + ' · aggiornato ' + time,
   ].join('\n');
