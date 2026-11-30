@@ -58,4 +58,13 @@ describe('QuoteClientLink: one conversation per client', () => {
     expect(notify.mock.calls[0][1]).toBe('error');
     await waitFor(() => expect(mocks.state.mock.calls.length).toBeGreaterThan(1));
   });
+
+  // Part U · U1.8, one clock per language (quote-client-confirmation capture).
+  it('message times read the 12-hour clock in English', async () => {
+    mocks.state.mockResolvedValue({ data: state, error: null });
+    render(<QuoteClientLink quote={quote} onSend={() => {}} />);
+    const line = (await screen.findByText('Is parking included?')).textContent || '';
+    expect(line).toMatch(/\d{1,2}:\d{2} (AM|PM)/);
+    expect(line).not.toMatch(/\b\d{2}:\d{2}\b(?! ?(AM|PM))/);
+  });
 });

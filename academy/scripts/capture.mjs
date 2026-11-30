@@ -209,8 +209,9 @@ const RECIPES = {
   'music-reader': ['click:Repertoire', 'wait:800', SONG('Harbor Lights'), 'wait:1500'],
   'music-reader@wide': ['click:Repertoire', 'wait:800', SONG('Harbor Lights'), 'wait:1500', LIST_TOP],
   // Weekly rehearsal (tomorrow) with focus songs, in Live mode on the current song.
-  'music-rehearsal-live': ['seed:focus', 'click:Calendar', 'wait:800', "js:(() => { const cells = [...document.querySelectorAll('[aria-label]')].filter((e) => /^\\w+day, /.test(e.getAttribute('aria-label'))); const i = cells.findIndex((e) => /today/.test(e.getAttribute('aria-label'))); cells[i + 1].click(); return true; })()", 'wait:1500', 'click:Open Live', 'wait:1500', 'click:Lyrics & chords', 'wait:1000'],
-  'music-song-only': ['seed:focus', 'click:Calendar', 'wait:800', "js:(() => { const cells = [...document.querySelectorAll('[aria-label]')].filter((e) => /^\\w+day, /.test(e.getAttribute('aria-label'))); const i = cells.findIndex((e) => /today/.test(e.getAttribute('aria-label'))); cells[i + 1].click(); return true; })()", 'wait:1500', 'click:Open Live', 'wait:1500', 'click:Lyrics & chords', 'wait:1000', 'click:Full screen', 'wait:1200'],
+  // Tomorrow's Weekly rehearsal from Upcoming (a tap on tomorrow's day cell misses it on the last day of a month).
+  'music-rehearsal-live': ['seed:focus', 'click:Calendar', 'wait:800', 'click:Weekly rehearsal', 'wait:1500', 'click:Open Live', 'wait:1500', 'click:Lyrics & chords', 'wait:1000'],
+  'music-song-only': ['seed:focus', 'click:Calendar', 'wait:800', 'click:Weekly rehearsal', 'wait:1500', 'click:Open Live', 'wait:1500', 'click:Lyrics & chords', 'wait:1000', 'click:Full screen', 'wait:1200'],
   // The lyrics correction on Paper Boats, with Changes selected.
   'music-suggestions': ['click:Repertoire', 'wait:800', 'click:Suggestions from members', 'wait:1200', 'click:Paper Boats Lyrics correction', 'wait:1200'],
   // Tablet and web: Suggestions is a row of the hub's filter column.
