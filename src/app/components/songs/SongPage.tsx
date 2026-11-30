@@ -217,8 +217,12 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
 
   return (
     <PersonalLayerScope song={mine}>
+      {/* The head (title, chips, tabs): in the Duo's Laptop pose it holds the
+          Display and stays, and the tab's content scrolls on the Deck under
+          it, so no line rests across the fold (index.css). */}
+      <div className="bw-song-head shrink-0">
       <ScreenHeader pane={pane} onBack={onClose} backLabel={t('Back')} overline={overline} title={song.title} titleSize="h1" />
-      <div className="px-4 flex flex-col gap-4 w-full">
+      <div className="bw-song-head-tabs px-4 flex flex-col gap-4 w-full">
         <ul className="flex flex-wrap gap-2" aria-label={t('Song details')}>
           {chips.map((c) => (
             <li key={c} className="min-h-9 px-3 rounded-full bg-card text-card-foreground bw-label-sm flex items-center">
@@ -248,6 +252,7 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
             </button>
           ))}
         </div>
+      </div>
       </div>
 
       <div className="flex-1 px-4 pt-4 pb-6 w-full" role="tabpanel" aria-label={tabs.find((x) => x.key === tab)?.label}>

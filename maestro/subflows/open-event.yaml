@@ -12,7 +12,10 @@ appId: ${APP_ID}
       text: "(?i)${TITLE}"
     direction: DOWN
     centerElement: true
-    timeout: 30000
+    # 60 s, not 30: on a busy Android emulator one read of the WebView
+    # hierarchy can take 10 s and more, and centring the card needs up to
+    # six reads. The card was on screen when the 30 s ran out.
+    timeout: 60000
 - tapOn:
     text: "(?i)${TITLE}"
 - extendedWaitUntil:

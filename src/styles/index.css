@@ -566,6 +566,42 @@
   padding-bottom: var(--content-bottom-clearance) !important;
 }
 
+/* The song page (`.bw-song-page`) is one scroller too: in Laptop pose its
+   head (title, chips, tabs) holds the Display and stays, with the tabs
+   resting just above the hinge; the words, notes and the pinned Practise bar
+   lie on the Deck, so no line or button rests across the fold (release gate
+   11-29: Harbor Lights drew "VERSE 2" on it). */
+:root[data-bw-posture="tabletop"] .bw-song-page > .bw-song-head {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  min-height: var(--bw-deck-top);
+  max-height: var(--bw-deck-top);
+  overflow-y: auto;
+  background: var(--color-background);
+}
+:root[data-bw-posture="tabletop"] .bw-song-page > .bw-song-head > .bw-song-head-tabs {
+  margin-top: auto;
+  padding-top: 12px;
+  /* The head runs to the Deck: the tabs end at the Display's bottom edge. */
+  padding-bottom: calc(var(--bw-deck-top) - var(--bw-display-h));
+}
+:root[data-bw-posture="tabletop"]:not([data-keyboard="open"]) .bw-song-page {
+  scroll-padding-top: var(--bw-deck-top);
+  scroll-padding-bottom: var(--content-bottom-clearance);
+}
+/* The pinned bar keeps Practise above the Deck bar itself, like the hubs'
+   bottom actions: with the room left on the page instead (.bw-pane-detail,
+   above), the words showed through under the bar as they scrolled. */
+:root[data-bw-rail-host][data-bw-posture="tabletop"] .bw-song-page.bw-pane-detail {
+  padding-bottom: 0 !important;
+}
+:root[data-bw-rail-host][data-bw-posture="tabletop"] .bw-song-page > .bw-sticky-cta {
+  padding-bottom: var(--content-bottom-clearance) !important;
+}
+
 /* Lyrics reader (`.bw-fold-reader`): the song fills the Display like the
    floor wedge, its controls (close, size, views, transpose, My notes) lie on
    the Deck. */
