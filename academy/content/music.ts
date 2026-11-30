@@ -319,6 +319,7 @@ const music: AreaModule = {
             "A section starts with a heading line: `# Verse 1` or `[Chorus]`.",
             "A blank line separates stanzas.",
             "A chord goes in brackets right before the word it falls on: `[Am]word`. In the reader it shows above that word.",
+            "A line of chords only (an intro, a solo) shows as one compact row of chords: `[A] [D] | [E]  x2`. A `|` draws a thin bar line, two spaces leave a wider gap between bars, and `x2` stays as a small note.",
             "`**bold**` and `*italic*` work inside a line.",
             "Voice parts are marks around the words: `{v2}…{/v2}` second voice, `{bv}…{/bv}` backing, `{all}…{/all}` all, `{sp}…{/sp}` spoken. See [[voice-parts]].",
             "JSON also works, for example a list of lines or a list of sections with a name and lines.",

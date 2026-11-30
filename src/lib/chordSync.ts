@@ -22,7 +22,7 @@
  */
 import type { FollowContext } from './followTempo';
 import type { SongChart } from './ireal';
-import { parseLyrics, splitChords } from './lyrics';
+import { chordRow, parseLyrics, splitChords, type ChordRowPart } from './lyrics';
 import type { Meter } from './meter';
 import type { PlayheadPosition } from './playhead';
 import { stripVoiceMarkers } from './voiceParts';
@@ -117,6 +117,8 @@ export interface LineChord {
 
 /** A lyric line's inline chords and where they sit in its words (voice markers aren't words). */
 export function lineChords(raw: string): LineChord[] {
+  const row = chordRow(stripVoiceMarkers(raw));
+  if (row) return rowChords(row);
   const segs = splitChords(stripVoiceMarkers(raw));
   if (!segs) return [];
   const total = segs.reduce((n, s) => n + s.text.length, 0);
@@ -133,6 +135,23 @@ export function lineChords(raw: string): LineChord[] {
   return out.map((c) => ({ ...c, frac: c.frac / total }));
 }
 const lyricText = (segs: { text: string }[]) => segs.some((s) => s.text.trim());
+
+/**
+ * A line of chords only (lyrics.chordRow): bar by bar when its bars are
+ * marked ("|" or the wider gap), each bar the same share of the line and its
+ * chords splitting it; no bars marked: evenly over the line.
+ */
+function rowChords(row: ChordRowPart[]): LineChord[] {
+  const bars: string[][] = [[]];
+  for (const p of row) {
+    if (p.kind === 'chord') bars[bars.length - 1].push(p.chord);
+    else if ((p.kind === 'bar' || p.kind === 'gap') && bars[bars.length - 1].length) bars.push([]);
+  }
+  const full = bars.filter((b) => b.length);
+  const out: LineChord[] = [];
+  full.forEach((bar, b) => bar.forEach((chord, j) => out.push({ chord, k: out.length, frac: (b + j / bar.length) / full.length })));
+  return out;
+}
 
 /** Bar position (index + fraction) → ticks. */
 const toTick = (ticksAt: number[], pos: number) => {
