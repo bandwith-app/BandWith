@@ -4291,6 +4291,8 @@ const dict: Dictionary = {
   "{word}, chord {chord}": "{word}, accordo {chord}",
   "{word}, chords {chords}": "{word}, accordi {chords}",
   "Chords at the end of the line": "Accordi a fine riga",
+  "Line of chords": "Riga di accordi",
+  "Add a chord to this line": "Aggiungi un accordo a questa riga",
   "Untitled section": "Sezione senza nome",
   "Copy chords from…": "Copia accordi da…",
   "From iReal ({section})": "Da iReal ({section})",

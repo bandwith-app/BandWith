@@ -6,7 +6,7 @@
  * song's iReal chart and key. Pure: no React, no network.
  */
 import { chordLabel, type ChartSection, type SongChart } from './ireal';
-import { isChordToken, parseJsonLyrics, parseLyrics, type LyricsSection } from './lyrics';
+import { chordRow, chordRowText, isChordToken, parseJsonLyrics, parseLyrics, withRowChords, type ChordRowPart, type LyricsSection } from './lyrics';
 import { foldSemitones, parseKey, pitchClass, transposeLyrics, prefersFlats } from './transpose';
 import { instrumentKeys } from './instruments';
 import { chordTokenSymbol } from './musicSymbols';
@@ -448,7 +448,8 @@ export function normalizeLyrics(raw: string | null | undefined): string {
       }
       continue;
     }
-    out.push(attachChords(line));
+    // A line of chords only stays as written: its bars, gaps and "x2" are not words.
+    out.push(chordRow(line) ? line : attachChords(line));
   }
   // Number repeated verses ("Verse", "Verse" → "Verse 1", "Verse 2") unless some already have numbers.
   const verseLines = out.map((l, i) => ({ l, i })).filter(({ l }) => /^# /.test(l) && parseSectionName(l.slice(2)).kind === 'verse');
@@ -489,12 +490,20 @@ export interface LineModel {
   words: LineWord[];
   /** Chords after the last word (or the whole line when it has no words). */
   tail: string[];
+  /**
+   * A line of chords only ("♪ [A] | [D]  x2", chordRow): its chords are the
+   * tail, and its bars, gaps and repeat note stay when it is saved back.
+   */
+  row?: ChordRowPart[];
 }
 
 /** "[C]Paper boats on the [G]river" → words with their chords. */
 const CHORD_OR_VOICE = /\[([^\]\s]{1,16})\]|\{(\/?)(v2|bv|all|sp)\}/gi;
 
 export function parseLine(line: string): LineModel {
+  // A line of chords only: no "♪", "|" or "x2" read as words.
+  const row = chordRow(line);
+  if (row) return { lead: '', words: [], tail: row.flatMap((p) => (p.kind === 'chord' ? [p.chord] : [])), row };
   let plain = '';
   const marks: { at: number; chord: string }[] = [];
   const voices: { at: number; tag: string }[] = [];
@@ -556,6 +565,7 @@ export function parseLine(line: string): LineModel {
 
 /** Words with their chords → the line's text. */
 export function serializeLine(model: LineModel): string {
+  if (model.row) return withRowChords(model.row, model.tail);
   let out = model.lead;
   model.words.forEach((w) => {
     // At one offset: closing markers, then opening ones, then chords ("{/v2}{bv}[Am]ooh").
@@ -595,7 +605,19 @@ export function setWordChord(line: string, wordIndex: number, chord: string | nu
  * null removes just that one. The others stay as they are.
  */
 export function setWordChordAt(line: string, wordIndex: number, chordIndex: number, chord: string | null): string {
-  if (wordIndex < 0) return setWordChord(line, wordIndex, chord);
+  if (wordIndex < 0) {
+    // A line of chords only: just that chord of the row (the bars stay); one past the end adds a chord.
+    const row = chordRow(line);
+    if (!row) return setWordChord(line, wordIndex, chord);
+    const parts = [...row];
+    const at = parts.map((p, i) => (p.kind === 'chord' ? i : -1)).filter((i) => i >= 0)[chordIndex];
+    if (at !== undefined) {
+      if (chord) parts[at] = { kind: 'chord', chord };
+      else parts.splice(at, 1);
+      return chordRowText(parts);
+    }
+    return chord ? withRowChords(row, [...row.flatMap((p) => (p.kind === 'chord' ? [p.chord] : [])), chord]) : line;
+  }
   const model = parseLine(line);
   const w = model.words[wordIndex];
   if (!w) return line;
