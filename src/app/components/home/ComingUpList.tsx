@@ -47,7 +47,7 @@ export const ComingUpList: React.FC<{ items: ComingUpItem[]; className?: string 
                 <span className="bw-label-xs text-muted-foreground">{ok ? dateName(d!, { weekday: 'short' }) : t('TBD')}</span>
                 <span className="[font-family:var(--font-display)] font-bold text-[26px] leading-none tabular-nums">{ok ? String(d!.getDate()).padStart(2, '0') : '–'}</span>
               </span>
-              <span aria-hidden className={cn('w-1 self-stretch rounded-full shrink-0', BAR[it.kind] ?? BAR.gig)} />
+              <span aria-hidden data-kind={it.kind} className={cn('w-1 self-stretch rounded-full shrink-0', BAR[it.kind] ?? BAR.gig)} />
               <span className="flex-1 min-w-0 flex flex-col gap-1">
                 <span className={ROW_TITLE}>{it.title}</span>
                 {it.meta && <span className="bw-label-sm text-muted-foreground truncate">{it.meta}</span>}

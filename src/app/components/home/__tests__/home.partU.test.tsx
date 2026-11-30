@@ -3,7 +3,7 @@ import { render, cleanup, screen, fireEvent, within } from '@testing-library/rea
 
 /**
  * Part U · Home A rev 2: Your turn (one row, one 44 px action, the first one
- * filled, "n more" on the phone), the lime Next up card (Live first on the
+ * filled, "n more" on the phone), the Next up card in the event's colour (Live first on the
  * day, member sees fee + call time, never the line-up), the empty states and
  * the small mono section labels.
  */
@@ -114,14 +114,14 @@ const lineup = [
 ];
 
 describe('Next up', () => {
-  it('admin: lime card, Open is the black action, Directions beside it, the line-up and readiness', () => {
+  it('admin: gig card in the gig colour, Open is the filled action, Directions beside it, the line-up and readiness', () => {
     const onOpen = vi.fn();
     render(<NextUpCard event={gig} isAdmin isToday={false} lineup={lineup} onOpen={onOpen} onLive={vi.fn()} />);
     const card = screen.getByTestId('next-up');
-    expect(card.className).toMatch(/bg-accent/);
+    expect(card.style.backgroundColor).toBe('var(--accent-gig)');
     expect(within(card).queryByRole('button', { name: 'Live' })).toBeNull();
     const open = within(card).getByRole('button', { name: 'Open' });
-    expect(open.className).toMatch(/bg-black/);
+    expect(open.className).toMatch(/bg-\[var\(--nu-fg\)\]/);
     expect(within(card).getByRole('button', { name: 'Directions' })).toBeTruthy();
     expect(within(card).getByText('1 of 2 in')).toBeTruthy();
     expect(within(card).getByText(/Ready 1\/5/)).toBeTruthy();
@@ -135,7 +135,7 @@ describe('Next up', () => {
     const card = screen.getByTestId('next-up');
     const live = within(card).getByRole('button', { name: 'Live' });
     expect(live.className).toMatch(/w-full/);
-    expect(within(card).getByRole('button', { name: 'Open' }).className).not.toMatch(/bg-black/);
+    expect(within(card).getByRole('button', { name: 'Open' }).className).not.toMatch(/bg-\[var\(--nu-fg\)\]/);
     expect(within(card).getByText('Today')).toBeTruthy();
     fireEvent.click(live);
     expect(onLive).toHaveBeenCalled();

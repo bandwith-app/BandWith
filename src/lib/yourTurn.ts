@@ -75,7 +75,7 @@ const day = (raw?: string | null) => (raw ? String(raw).slice(0, 10) : '');
 const eventDay = (e: YourTurnInput['events'][number]) => day(e.event_date || e.date);
 const typeOf = (e: YourTurnInput['events'][number]): TurnEvent['type'] => {
   const t = String(e.event_type || e.eventType || '').toLowerCase();
-  if (t === 'rehearsal') return 'rehearsal';
+  if (t === 'rehearsal' || String(e.status || '').toLowerCase() === 'rehearsal') return 'rehearsal';
   if (!e.band_id) return 'personal';
   return t === 'gig' || !t ? 'gig' : 'other';
 };
