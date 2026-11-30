@@ -15,9 +15,6 @@ export const page: ChannelPage = {
       { icon: 'map-pin', label: 'Address after a yes' },
       { icon: 'download', label: 'Export your data' },
     ],
-    shot: 'gig-workspace-member',
-    region: [0.36, 0.84],
-    alt: 'A member’s view of a wedding gig on a phone: call times and Show readiness 3/4, with no contract or deposit line',
   },
   flow: {
     heading: { lines: ['Three views,', 'and your own.'] },

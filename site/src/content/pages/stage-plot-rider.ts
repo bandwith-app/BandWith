@@ -15,9 +15,6 @@ export const page: ChannelPage = {
       { icon: 'users', label: 'Who brings what' },
       { icon: 'globe', label: 'Venue link' },
     ],
-    shot: 'gig-workspace-admin',
-    region: [0.47, 0.96],
-    alt: 'Show readiness 5 of 6 on a wedding gig: setlist, lyrics and charts to do, Rider v3 sent to the venue, contract signed, lineup 5 of 5, deposit paid',
   },
   flow: {
     heading: { lines: ['Draw it once.', 'Send it everywhere.'] },

@@ -15,9 +15,6 @@ export const page: ChannelPage = {
       { icon: 'list-music', label: 'Setlists & sets' },
       { icon: 'download', label: 'iReal Pro import' },
     ],
-    shot: 'music-reader',
-    region: [0, 0.58],
-    alt: 'The song reader on a phone: Harbor Lights on the Chords tab, the key control, My notes and the first verse with chords above the words',
   },
   flow: {
     heading: { lines: ['From the library', 'to the stage.'] },

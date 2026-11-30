@@ -1,0 +1,245 @@
+/**
+ * The channel hero's product (owner, 11-30: "B, campo lime"): one screen of
+ * the app drawn in HTML at a size people can read, on a lime field, and three
+ * notes beside it that say, in reading order, what to look at. A number on
+ * the screen (1, 2, 3) marks the part each note is about.
+ * Rendered by pageRender.ts (hero), styled by styles/fhero.css (the screen
+ * is in em: the hero sets its size, never under 13px a unit).
+ *
+ * Drawn, not captured, so the hero is translated with the page (the
+ * dictionaries hold the Italian and Spanish UI's words) and the examples are
+ * the site's own (README, "The examples are American"): Velvet Static,
+ * Hudson Valley Wedding at Glenwood Manor, Rhinebeck, NY, Sat, Nov 21, 2026,
+ * the Rooftop Session at Aurora Rooftop, Brooklyn, 12-hour clock, dollars.
+ * Each screen follows the Academy capture named in `from` (layout and the
+ * app's labels, src/lib/i18n) and the page's own demo where it has one (the
+ * rehearsal poll is the demo's poll, the fees are the demo's fees).
+ *
+ * The notes go 1 lime, 2 paper, 3 ink: what the band does, what everyone
+ * sees, what stays with an admin (or the server).
+ */
+export type HeroTone = 'lime' | 'paper' | 'ink';
+export type HeroNote = { tone: HeroTone; label: string; line: string };
+export type HeroUi = {
+  /** The Academy capture the drawing follows (academy/public/shots/<from>@phone.webp). */
+  from: string;
+  alt: string;
+  screen: string;
+  notes: [HeroNote, HeroNote, HeroNote];
+};
+
+const ico = (id: string) => `<svg class="ico" aria-hidden="true"><use href="#i-${id}"/></svg>`;
+/** The number on the screen that a note points to: on the screen's left edge, or its right (`r`). */
+const mark = (n: 1 | 2 | 3, side: 'l' | 'r' = 'l') => `<i class="hs-n hs-n--${n}${side === 'r' ? ' hs-n--r' : ''}" aria-hidden="true">${n}</i>`;
+/** Names, song titles and lyrics stay as written, in every language. */
+const keep = (s: string) => `<span data-i18n-skip>${s}</span>`;
+const notes = (a: [string, string], b: [string, string], c: [string, string]): HeroUi['notes'] => [
+  { tone: 'lime', label: a[0], line: a[1] },
+  { tone: 'paper', label: b[0], line: b[1] },
+  { tone: 'ink', label: c[0], line: c[1] },
+];
+const head = (kicker: string, title: string, sub = '') =>
+  `<div class="hs-head"><p class="hs-m hs-dim">${kicker}</p><p class="hs-t">${title}</p>${sub ? `<p class="hs-m hs-dim">${sub}</p>` : ''}</div>`;
+const tick = (on: boolean) => `<i class="hs-tick${on ? ' is-on' : ''}" aria-hidden="true">${on ? ico('check') : ''}</i>`;
+const avatar = (ini: string) => `<i class="hs-av" data-i18n-skip>${ini}</i>`;
+
+const date = (day: string, n: string, time: string, votes: number, on = false) =>
+  `<div class="hs-date${on ? ' is-on' : ''}"><span class="hs-m">${day}</span><b>${n}</b><span class="hs-m hs-date__t">${time}</span>` +
+  `<span class="hs-dots">${[0, 1, 2, 3, 4].map((i) => `<i${i < votes ? ' class="is-on"' : ''}></i>`).join('')}</span></div>`;
+
+export const HERO_UI: Record<string, HeroUi> = {
+  'calendar-gigs': {
+    from: 'gig-workspace-admin',
+    alt: 'A gig on a phone: Hudson Valley Wedding at Glenwood Manor, Sat, Nov 21, 2026, load-in 3:00 PM, soundcheck 4:30 PM, show 8:30 PM, and Show readiness 5/6 with lyrics and charts to do',
+    screen:
+      `<div class="hs-gig">${mark(1)}<p class="hs-tags"><span class="hs-tag hs-tag--ink">Gig</span><span class="hs-tag hs-tag--ink">Confirmed</span></p>` +
+        `<p class="hs-t">Hudson Valley Wedding</p><p class="hs-m" data-i18n-skip>Glenwood Manor · 14 Orchard Rd</p><p class="hs-m hs-gig__when">Sat, Nov 21, 2026 · 8:30 PM–12:30 AM</p></div>` +
+      `<div class="hs-times hs-times--3">${mark(2)}<div><span class="hs-m">Load in</span><b>3:00 PM</b></div><div><span class="hs-m">Soundcheck</span><b>4:30 PM</b></div><div><span class="hs-m">Show</span><b>8:30 PM</b></div></div>` +
+      `<p class="hs-h">Show readiness · 5/6</p>` +
+      `<ul class="hs-list hs-card">${mark(3)}` +
+        `<li>${tick(true)}<span>Setlist · 8 songs</span></li>` +
+        `<li>${tick(false)}<span>Lyrics &amp; charts · 0 of 8 songs</span><span class="hs-tag">To do</span></li>` +
+        `<li>${tick(true)}<span>Lineup · 5 of 5 confirmed</span></li>` +
+      `</ul>`,
+    notes: notes(
+      ['Book it in three steps', 'Lineup, date and venue: the gig lands on everyone’s calendar.'],
+      ['Call times for all', 'Load-in, soundcheck and show reach every phone in the lineup.'],
+      ['What’s still to do', 'Show readiness ticks what’s settled and marks the rest To do.'],
+    ),
+  },
+  'quotes-contracts': {
+    from: 'quote-client-confirmation',
+    alt: 'A quote on a phone: Client confirmation with Sent, Viewed and Discussing lit, and the client asking to add a DJ set after the band',
+    screen:
+      `<div class="hs-head hs-head--row"><p class="hs-t">Client confirmation</p><span class="hs-tag hs-tag--quote">Discussing</span></div>` +
+      `<ol class="hs-steps">${mark(1)}${['Sent', 'Viewed', 'Discussing', 'Accepted'].map((s, i) => `<li${i < 3 ? ' class="is-on"' : ''}><i></i><span class="hs-m">${s}</span></li>`).join('')}${mark(3, 'r')}</ol>` +
+      `<div class="hs-card hs-convo"><p class="hs-m hs-dim">Conversation</p>` +
+        `<div class="hs-bubble">${mark(2)}<p>Could you add a DJ set after the band? We would like music until 1 AM.</p><p class="hs-m hs-dim">${keep('Northwind Conferences')} · Nov 29, 4:41 PM</p></div>` +
+        `<span class="hs-btn hs-btn--lime hs-btn--wide">${ico('arrow-up-right')}Send reply</span>` +
+      `</div>` +
+      `<span class="hs-btn hs-btn--wide">${ico('bell')}Remind client</span>`,
+    notes: notes(
+      ['A link, sent your way', 'WhatsApp, text or email: the client opens it with no account.'],
+      ['The client answers', 'Accept with a name, decline, or ask. You get a notification.'],
+      ['The yes becomes the gig', 'Create gig from quote, then prepare the contract.'],
+    ),
+  },
+  money: {
+    from: 'basics-home-admin',
+    alt: 'Fees and payouts on a phone after Hudson Valley Wedding: five musicians with their fees, Leo M. and Sara paid, and Mark all as paid',
+    screen:
+      head('Hudson Valley Wedding', 'Fee &amp; payouts', 'Sat, Nov 21 · Payouts due $1,020') +
+      `<ul class="hs-pay">${mark(1)}` +
+        [['LM', 'Leo M.', 'Bass', '$480', true], ['SA', 'Sara', 'Vocals', '$400', true], ['NI', 'Nico', 'Drums', '$420', false], ['TO', 'Tom', 'Guitar', '$420', false], ['IM', 'Ivo M.', 'Keys · Deputy', '$180', false]]
+          .map(([ini, n, r, fee, paid], i) => `<li${i === 1 ? ' class="is-you"' : ''}>${i === 1 ? mark(2, 'r') : ''}${avatar(ini as string)}<span><b data-i18n-skip>${n}</b><small>${r}</small></span><b class="hs-fee">${fee}</b><i class="hs-sw${paid ? ' is-on' : ''}" aria-hidden="true"></i></li>`).join('') +
+      `</ul>` +
+      `<span class="hs-btn hs-btn--lime hs-btn--wide">${mark(3)}${ico('check')}Mark all as paid</span>`,
+    notes: notes(
+      ['A fee per musician', 'Set on the gig, from each person’s default or the band’s rates.'],
+      ['Only your own fee', 'Sara sees her $400 and whether it’s paid. Nobody else’s.'],
+      ['Paid after the show', 'Tick each one off, or Mark all as paid.'],
+    ),
+  },
+  'rehearsals-polls': {
+    from: 'shot-poll-card',
+    alt: 'A rehearsal poll on a phone: Extra rehearsal before the wedding, 3 of 5 answered, three dates to tap, and Tue, Nov 17 as the top pick with Lock in',
+    screen:
+      head('Rehearsal poll · Active', 'Extra rehearsal before the wedding') +
+      `<p class="hs-row">${mark(2)}<span class="hs-tag">Active</span><span>3 of 5 answered</span></p>` +
+      `<p class="hs-m">Select the dates that work for you</p>` +
+      `<div class="hs-dates">${mark(1)}${date('Tue', '17', '7:00 PM', 3, true)}${date('Wed', '18', '7:00 PM', 1)}${date('Thu', '19', '7:00 PM', 2, true)}</div>` +
+      `<p class="hs-m hs-dim">Responses · Lock in a date</p>` +
+      `<div class="hs-card hs-resp">${mark(3)}<div><p class="hs-resp__d"><b>Tue, Nov 17</b><span class="hs-tag">Top pick</span></p><p class="hs-sub">7:00–10:00 PM · 3/5 available</p></div><span class="hs-btn hs-btn--lime">Lock in</span></div>` +
+      `<div class="hs-bar"><span class="hs-btn">None work</span><span class="hs-btn hs-btn--lime">${ico('check')}Done</span></div>`,
+    notes: notes(
+      ['Members tap the days', 'Each one taps every date that works, or None work.'],
+      ['Answers come in live', 'Until the vote-by time an admin sets.'],
+      ['An admin locks it in', 'The top pick becomes the rehearsal, on the calendar.'],
+    ),
+  },
+  chat: {
+    from: 'shot-event-chat',
+    alt: 'The event chat of Rooftop Session on a phone: Today, load-in 5:00 PM at Aurora Rooftop, Brooklyn, a message read by everyone, and a reply that mentions Sara',
+    screen:
+      `<div class="hs-chathead"><i class="hs-ev" aria-hidden="true">${ico('music')}</i><div><p class="hs-t hs-t--sm">Rooftop Session</p><p class="hs-sub">5 members</p></div></div>` +
+      `<div class="hs-strip">${mark(1)}<i class="hs-ev" aria-hidden="true">${ico('music')}</i><div><p class="hs-m">Today · Load-in 5:00 PM</p><p class="hs-sub">Aurora Rooftop, Brooklyn</p></div>${ico('arrow-up-right')}</div>` +
+      `<p class="hs-day"><span class="hs-m">Today</span></p>` +
+      `<div class="hs-msg hs-msg--me">${mark(2, 'r')}<p>Setlist is attached to the event, check the second set order.</p><p class="hs-m hs-msg__t">8:56 AM <span class="hs-ticks">✓✓</span></p></div>` +
+      `<div class="hs-msg">${mark(3)}<p class="hs-m hs-msg__who">${keep('Nico')}</p><p>${keep('@Sara')} on it. Can we open the second set with ${keep('September')}?</p></div>` +
+      `<div class="hs-input"><span>Write a message…</span><i class="hs-send" aria-hidden="true">${ico('arrow-right')}</i></div>`,
+    notes: notes(
+      ['A chat for each gig', 'The day, the load-in and the place stay on top, one tap from the gig.'],
+      ['Read by everyone', 'Two coloured ticks: the whole chat has read it.'],
+      ['Reply and mention', 'Swipe to reply, type @ and a name to tell someone.'],
+    ),
+  },
+  songs: {
+    from: 'music-reader',
+    alt: 'The song reader on a phone: Harbor Lights in A at 88 BPM, moved up to B on this phone on Lyrics & chords, the key control, and the first verse with chords above the words',
+    screen:
+      head('Velvet Static', keep('Harbor Lights')) +
+      `<p class="hs-pills">${mark(3)}<span>A</span><span>88 BPM</span><span>4/4</span><span>3:21</span></p>` +
+      `<p class="hs-tabs">${mark(1)}<span class="is-on">${ico('check')}Lyrics &amp; chords</span><span>Chart</span><span>Band notes</span></p>` +
+      `<div class="hs-key">${mark(2)}<span class="hs-round">−</span><b>B<small class="hs-m">+2</small></b><span class="hs-round">+</span><span class="hs-sub">Only your screen changes</span></div>` +
+      `<div class="hs-lyr" data-i18n-skip><p class="hs-m hs-dim">Verse 1</p>` +
+        `<p><b>B</b><b>F♯</b></p><p>Harbor lights are burning low</p>` +
+        `<p><b>G♯m</b><b>E</b></p><p>Every boat is coming home</p></div>` +
+      `<span class="hs-btn hs-btn--lime hs-btn--wide">${ico('play')}Practise</span>`,
+    notes: notes(
+      ['Read it your way', 'Lyrics for the singer, chords for guitar, keys and bass.'],
+      ['Your key, your screen', 'Move the key with − and +. The band’s copy stays put.'],
+      ['One library, kept by admins', 'Members suggest a change; an admin accepts it or not.'],
+    ),
+  },
+  stage: {
+    from: 'music-stage',
+    alt: 'Live on a phone: Rooftop Session at Aurora Rooftop, Brooklyn, load-in next at 5:00 PM, the setlist with Superstition playing, the click at 100 and Next',
+    screen:
+      `<div class="hs-head"><p class="hs-m"><i class="hs-led"></i>Live · Nov 29</p><p class="hs-t">Rooftop Session</p><p class="hs-m hs-dim">Aurora Rooftop · Brooklyn</p></div>` +
+      `<div class="hs-times"><div class="is-next"><span class="hs-m">Next · Load in</span><b>5:00 PM</b></div><div><span class="hs-m">Soundcheck</span><b>6:30 PM</b></div><div><span class="hs-m">Show</span><b>9:00 PM</b></div><div><span class="hs-m">End</span><b>11:30 PM</b></div></div>` +
+      `<p class="hs-row hs-row--set"><span class="hs-m">Setlist <span class="hs-dim">10 songs</span></span>${mark(3, 'r')}<span class="hs-m hs-live"><i class="hs-led"></i>Live</span></p>` +
+      `<ol class="hs-songs">` +
+        `<li class="is-on"><span class="hs-m">01</span><b>${keep('Superstition')}</b><span class="hs-m" data-i18n-skip>Ebm · 4:05</span></li>` +
+        `<li><span class="hs-m">02</span><b>${keep('September')}</b><span class="hs-m" data-i18n-skip>Ab · 3:35</span></li>` +
+        `<li><span class="hs-m">03</span><b>${keep('Valerie')}</b><span class="hs-m" data-i18n-skip>Eb · 3:53</span></li>` +
+      `</ol>` +
+      `<div class="hs-bar hs-bar--live"><span class="hs-btn hs-btn--dim">${ico('chevron-left')}Prev</span><span class="hs-btn hs-btn--click">${mark(2)}<b>100</b><span class="hs-m">Click</span></span><span class="hs-btn hs-btn--lime">${mark(1)}Next${ico('chevron-right')}</span></div>`,
+    notes: notes(
+      ['The leader taps Next', 'Every phone in the band moves to the same song.'],
+      ['A click you can see', 'A glow on every phone, on the same beat. No sound.'],
+      ['No signal, still live', 'The leader’s phone keeps the band together over Bluetooth.'],
+    ),
+  },
+  'stage-plot-rider': {
+    from: 'gig-workspace-admin',
+    alt: 'Rider & stage on a phone: the stage plot with drums, bass, guitar, keys and vocals, the input list filled in desk order, and Sent to the venue Nov 17',
+    screen:
+      head('Hudson Valley Wedding', 'Rider &amp; stage') +
+      `<div class="hs-plot">${mark(1)}<span class="hs-m hs-plot__k">Stage plot</span>` +
+        `<i style="left:41%;top:20%" class="is-dr">Drums</i><i style="left:12%;top:46%">Bass</i><i style="left:70%;top:46%">Keys</i><i style="left:24%;top:72%">Guitar</i><i style="left:52%;top:72%" class="is-vx">Vocals</i>` +
+        `<span class="hs-plot__f hs-m">Front of stage</span></div>` +
+      `<div class="hs-card hs-inputs">${mark(2)}<p class="hs-m hs-dim">Input list · 9</p>` +
+        [['1', 'Kick', 'Beta 52'], ['2', 'Snare', 'SM57'], ['3', 'OH L', 'C414'], ['4', 'OH R', 'C414']].map(([n, s, m]) => `<p class="hs-in"><span class="hs-m">${n}</span><span>${s}</span><span class="hs-m hs-dim" data-i18n-skip>${m}</span></p>`).join('') +
+      `</div>` +
+      `<div class="hs-sent">${mark(3)}<span class="hs-tag">Sent to the venue Nov 17</span><span class="hs-btn">${ico('globe')}Share link with the venue</span></div>`,
+    notes: notes(
+      ['Draw the stage', 'Drag the band on stage with a finger: drums, bass, keys, vocals.'],
+      ['The input list fills in', 'Each player brings their channels, in desk order.'],
+      ['One link for the venue', 'Times, plot and lists. Never the client or a fee.'],
+    ),
+  },
+  people: {
+    from: 'people-find-deputy',
+    alt: 'Find a deputy on a phone: replacing Lena P. on keys for Hudson Valley Wedding, Ivo M. on BandWith with Ask in the app, and Luca T. by WhatsApp, SMS or email',
+    screen:
+      `<div class="hs-head">${mark(3)}<p class="hs-m hs-dim">Replacing Lena P. · Keys</p><p class="hs-t">Find a deputy</p></div>` +
+      `<p class="hs-sub hs-lead">Send a request for Hudson Valley Wedding · Sat, Nov 21. The deputy answers in one tap, no app needed.</p>` +
+      `<div class="hs-card hs-dep">${mark(1)}<p class="hs-dep__n"><b class="hs-m" data-i18n-skip>Ivo M.</b><span class="hs-tag">On BandWith</span></p><p class="hs-sub">Keys · usual fee $180</p>` +
+        `<span class="hs-btn hs-btn--lime">${ico('bell')}Ask in the app</span></div>` +
+      `<div class="hs-card hs-dep">${mark(2)}<p class="hs-dep__n"><b class="hs-m" data-i18n-skip>Luca T.</b></p><p class="hs-sub">Bass · usual fee $180</p>` +
+        `<p class="hs-btns"><span class="hs-btn hs-btn--paper">${ico('message-circle')}WhatsApp</span><span class="hs-btn hs-btn--paper">SMS</span><span class="hs-btn hs-btn--paper">${ico('mail')}Email</span></p></div>`,
+    notes: notes(
+      ['Ask in one tap', 'In the app, or by WhatsApp, SMS or email with a reply link.'],
+      ['The deputy answers', 'Yes, Not sure yet or No, on a web page with no account.'],
+      ['Same instrument first', 'Keys deputies for a keys player, with their usual fee.'],
+    ),
+  },
+  privacy: {
+    from: 'gig-workspace-member',
+    alt: 'Hudson Valley Wedding on Sara’s phone, a member: the call times, her own fee of $400 and the lineup, with no client, band fee or contract',
+    screen:
+      `<div class="hs-head">${mark(3, 'r')}<p class="hs-m hs-dim">Member · ${keep('Sara')}</p><p class="hs-t">Hudson Valley Wedding</p><p class="hs-m hs-dim" data-i18n-skip>Glenwood Manor · 14 Orchard Rd</p></div>` +
+      `<div class="hs-times hs-times--3"><div><span class="hs-m">Load in</span><b>3:00 PM</b></div><div><span class="hs-m">Soundcheck</span><b>4:30 PM</b></div><div><span class="hs-m">Show</span><b>8:30 PM</b></div></div>` +
+      `<div class="hs-fee-card">${mark(1)}<p class="hs-m">Your fee</p><b>$400</b><span class="hs-btn hs-btn--lime hs-btn--wide">Payout details${ico('arrow-up-right')}</span></div>` +
+      `<p class="hs-h">Lineup · 5/5</p>` +
+      `<ul class="hs-list hs-card hs-lineup">${mark(2)}` +
+        [['LM', 'Leo M.', 'Bass'], ['SA', 'Sara', 'Vocals'], ['NI', 'Nico', 'Drums']].map(([i, n, r]) => `<li>${avatar(i)}<span><b class="hs-m" data-i18n-skip>${n}</b><small>${r}</small></span><span class="hs-m hs-ok"><i class="hs-led"></i>Confirmed</span></li>`).join('') +
+      `</ul>`,
+    notes: notes(
+      ['Your own fee', 'Each musician sees their fee and whether it’s paid. Nobody else’s.'],
+      ['What you need to play', 'Times, the venue, the lineup, the setlist and the rider.'],
+      ['Enforced by the server', 'The client, the band fee and the contract never reach a member’s phone.'],
+    ),
+  },
+  devices: {
+    from: 'calendar-month',
+    alt: 'The calendar on a phone: November 2026 with the Rooftop Session, a rehearsal and Hudson Valley Wedding, the filters and the tab bar',
+    screen:
+      `<div class="hs-head hs-head--row">${mark(1)}<div><p class="hs-m hs-dim"><i class="hs-led hs-led--red"></i>Velvet Static · Schedule</p><p class="hs-t">Calendar</p></div></div>` +
+      `<p class="hs-filters"><span class="is-on">${ico('check')}All 9</span><span>Gigs</span><span>Rehearsals</span><span>Quotes</span></p>` +
+      `<p class="hs-h hs-h--sm">November 2026</p>` +
+      `<div class="hs-month">${mark(2)}${['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((d) => `<span class="hs-m hs-dim">${d}</span>`).join('')}` +
+        Array.from({ length: 21 }, (_, i) => {
+          const n = i + 9;
+          const kind = n === 15 ? ' is-gig' : n === 17 ? ' is-reh' : n === 21 ? ' is-gig' : '';
+          return `<i class="hs-m${kind}">${n}</i>`;
+        }).join('') +
+      `</div>` +
+      `<p class="hs-tabbar">${mark(3)}<span class="is-on">${ico('calendar')}Calendar</span><span>${ico('message-circle')}Chat</span><span>${ico('sliders')}Settings</span></p>`,
+    notes: notes(
+      ['One account, any screen', 'Phone, iPad or browser: the same bands, gigs and rules.'],
+      ['The layout fits the screen', 'One screen on a phone, two panes on an iPad or an open Duo.'],
+      ['Still there with no signal', 'Offline, the app shows what it last loaded.'],
+    ),
+  },
+};

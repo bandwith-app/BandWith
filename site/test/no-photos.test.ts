@@ -53,35 +53,22 @@ describe('no photos anywhere', () => {
   });
 });
 
-describe('a channel hero is built on the mark', () => {
+describe('a channel hero is the product on a lime field', () => {
   for (const c of CHANNELS) {
-    it(`${c.slug}: the screen in the tall cell, the chips in four cells, one of them lime, the empty cell empty`, () => {
+    it(`${c.slug}: the drawn screen on one lime field, the chips kept for screen readers, no photo or capture`, () => {
       const p = PAGES[c.slug];
       const doc = new JSDOM(`<main>${pageMain(c.slug)}</main>`).window.document;
       const hero = doc.querySelector('section.fhero')!;
-      const mark = hero.querySelector('.mk.fhero__mark')!;
-      expect(mark).not.toBeNull();
-      // Six square cells around the tall one: the mark's seven shapes. Column 2, row 1 is nobody's.
-      const cells = [...mark.querySelectorAll<HTMLElement>('.mk__c')];
-      const at = cells.map((el) => el.getAttribute('style')!.replace('grid-area: ', '').replace(/\s/g, ''));
-      expect(at.sort()).toEqual(['1/1', '1/3', '2/1', '2/3', '3/1', '3/3']);
-      expect(mark.querySelectorAll('.mk__tall')).toHaveLength(1);
-      // One lime cell, top right, with the page's first chip.
-      const lime = cells.filter((el) => el.classList.contains('mk__c--lime'));
-      expect(lime).toHaveLength(1);
-      expect(lime[0].getAttribute('style')).toContain('1 / 3');
-      expect(lime[0].textContent).toBe(p.hero.chips[0].label);
-      // Every chip is in a cell, and the cells are for the eye: the list is what a screen reader gets.
-      expect(cells.map((el) => el.textContent).filter(Boolean)).toEqual(p.hero.chips.slice(0, 4).map((x) => x.label));
-      expect(mark.querySelector('.mk__cells')!.getAttribute('aria-hidden')).toBe('true');
+      // The field is the mark's lime cell grown to hold the product (content/heroUi.ts, styles/fhero.css).
+      const field = hero.querySelector('.fh > .fh__field')!;
+      expect(field).not.toBeNull();
+      expect(field.querySelectorAll(':scope > figure.hs')).toHaveLength(1);
+      expect(hero.querySelectorAll('.mk, .mk__c, .mk__tall')).toHaveLength(0);
+      // The chips are what a screen reader gets; the notes say the same for the eye.
       expect([...hero.querySelectorAll('ul.fhero__chips li')].map((li) => li.textContent)).toEqual(p.hero.chips.map((x) => x.label));
-      // The page's own screen, whole, in the tall cell: the image a visitor waits for.
-      const img = mark.querySelector<HTMLImageElement>('.mk__tall img.crop__img')!;
-      expect(img.getAttribute('src')).toBe(`/shots/${p.hero.shot}@phone.webp`);
-      expect(img.getAttribute('alt')).toBe(p.hero.alt);
-      expect(img.getAttribute('fetchpriority')).toBe('high');
-      expect(pageHead(c.slug)).toContain(`<link rel="preload" as="image" href="/shots/${p.hero.shot}@phone.webp"`);
-      expect(hero.querySelectorAll('img')).toHaveLength(1);
+      // Drawn, not captured: nothing to wait for, nothing to preload.
+      expect(hero.querySelectorAll('img')).toHaveLength(0);
+      expect(pageHead(c.slug)).not.toContain('rel="preload" as="image"');
     });
 
     it(`${c.slug}: ink, a lime band for "Try it", paper for the demo, then the mark again by the next channel`, () => {

@@ -14,6 +14,7 @@ import { PAGES } from './pages';
 import { FRAGMENTS } from './fragments';
 import type { Cell, ChannelPage, FeatureUi, Heading, Icon } from './pages/types';
 import { pageAnswers } from './answersRender';
+import { HERO_UI, type HeroUi } from './heroUi';
 
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const ico = (id: Icon, cls = 'ico') => `<svg class="${cls}" aria-hidden="true"><use href="#i-${id}"/></svg>`;
@@ -49,31 +50,7 @@ export function pageHead(slug: string) {
     `<title>${esc(page.seoTitle)}</title>` +
     `<meta name="description" content="${esc(page.description)}" />` +
     `<meta property="og:title" content="${esc(page.ogTitle)}" />` +
-    `<meta property="og:description" content="${esc(page.description)}" />` +
-    `<link rel="preload" as="image" href="${shot(page.hero.shot)}" fetchpriority="high" />`
-  );
-}
-
-/**
- * The hero is built on the mark's own grid (brand/bandwith-mark.svg): three
- * columns of rounded squares, the middle one an empty cell over a tall cell.
- * The tall cell has a phone's shape, so the page's own screen lives there;
- * the page's chips sit in four cells, the first of them the lime one; the
- * empty cell stays empty. The cells repeat the chip list for the eye only.
- */
-const MARK_CELLS = ['3 / 1', '1 / 2', '3 / 2', '1 / 3']; // column / row of chips 1–4; (1,1) and (3,3) stay plain
-function heroMark(page: ChannelPage) {
-  const chips = page.hero.chips.slice(0, 4);
-  const cell = (at: string, inner = '', lime = false) => `<div class="mk__c${lime ? ' mk__c--lime' : ''}" style="grid-area: ${at.split(' / ').reverse().join(' / ')}">${inner}</div>`;
-  const chip = (i: number) => (chips[i] ? `${ico(chips[i].icon)}<span>${esc(chips[i].label)}</span>` : '');
-  return (
-    `<div class="mk fhero__mark" data-fh-phone>` +
-      `<div class="mk__cells" aria-hidden="true">` +
-        cell('1 / 1') + cell(MARK_CELLS[0], chip(0), true) + cell(MARK_CELLS[1], chip(1)) + cell(MARK_CELLS[2], chip(2)) + cell(MARK_CELLS[3], chip(3)) + cell('3 / 3') +
-      `</div>` +
-      // The whole screen, set in from the cell's round corners so nothing of it is cut.
-      `<div class="mk__tall"><div class="crop mk__screen" data-crop="0 1"><img class="crop__img" src="${shot(page.hero.shot)}" alt="${esc(page.hero.alt)}" width="780" height="1688" fetchpriority="high" decoding="async" /></div></div>` +
-    `</div>`
+    `<meta property="og:description" content="${esc(page.description)}" />`
   );
 }
 
@@ -89,7 +66,22 @@ function markSign(cls: string, spot: string, at: 'empty' | 'last', href?: string
   );
 }
 
+/**
+ * The hero's product (content/heroUi.ts, owner's choice 11-30: "B, campo
+ * lime"): the page's screen drawn at a size people can read, on a lime field,
+ * numbered where to look, and the three notes beside it in that order.
+ */
+function heroUi(ui: HeroUi) {
+  const screen = `<figure class="hs hs--${ui.from}" role="img" aria-label="${esc(ui.alt)}">${ui.screen}</figure>`;
+  const notes = ui.notes.map((n, i) =>
+    `<li class="hn hn--${n.tone}"><b class="hn__n" aria-hidden="true">${i + 1}</b><p class="mono hn__l">${esc(n.label)}</p><p class="hn__t">${esc(n.line)}</p></li>`,
+  ).join('');
+  return `<div class="fh" data-fh-phone><div class="fh__field"><ol class="fh__notes">${notes}</ol>${screen}</div></div>`;
+}
+
 function hero(page: ChannelPage, ch: Channel) {
+  const ui = HERO_UI[page.slug];
+  if (!ui) throw new Error(`No hero for "${page.slug}" (content/heroUi.ts)`);
   const id = `${page.slug}-h`;
   // What the band is doing (the menu's group), then the page.
   const tag = `<span>${esc(ch.group)}</span><span class="fhero__of">${esc(ch.name)}</span>`;
@@ -106,7 +98,7 @@ function hero(page: ChannelPage, ch: Channel) {
             `<a class="btn btn--ghost" href="/get/">Get the app ${ico('arrow-up-right', 'ico btn__arrow')}</a>` +
           `</div>` +
         `</div>` +
-        heroMark(page) +
+        heroUi(ui) +
       `</div>` +
     `</section>`
   );

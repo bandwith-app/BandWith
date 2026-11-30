@@ -15,9 +15,6 @@ export const page: ChannelPage = {
       { icon: 'check', label: 'Accept on a link' },
       { icon: 'globe', label: 'Six languages' },
     ],
-    shot: 'quote-client-confirmation',
-    region: [0, 0.38],
-    alt: 'Client confirmation on a quote: Sent, Viewed and Discussing lit, and the client asking for a DJ set after the band',
   },
   flow: {
     heading: { lines: ['From a price', 'to a booked date.'] },

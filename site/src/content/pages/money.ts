@@ -15,9 +15,6 @@ export const page: ChannelPage = {
       { icon: 'check', label: 'Mark all as paid' },
       { icon: 'eye-off', label: 'Only your own fee' },
     ],
-    shot: 'basics-home-admin',
-    region: [0.52, 0.88],
-    alt: 'Home for an admin: Action center with Payouts (1), Summer Fest Opening, payouts due $1,300 to five musicians, paid after the show',
   },
   flow: {
     heading: { lines: ['From the fee', 'to paid.'] },
