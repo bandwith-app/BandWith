@@ -65,7 +65,7 @@ describe('site content', () => {
   });
 
   it('the hero’s gig screen starts under the capture’s placeholder title, on every screen and before the script runs', () => {
-    // "Client A — Wedding" ends at about 21% of gig-workspace-admin; the pushes name the gig "Hudson Valley Wedding".
+    // The capture's title ("Hudson Valley Wedding") ends at about 21% of gig-workspace-admin; the pushes already name the gig.
     const gig = PUSHES.filter((p) => p.shot === 'gig-workspace-admin');
     expect(gig.length).toBeGreaterThan(0);
     // Either anchored at its top just under the title, or a region so far down the title cannot come into the box.

@@ -6,12 +6,11 @@ import { fitCrop, focusCrop, type Region } from './crop';
  * Hero screen: one push notification lands on top of a zoomed piece of the
  * app, and the piece below is where that notification takes you. Copy follows
  * the app's own push texts; the screens are the Academy captures (demo band
- * Velvet Static). The gig is the capture's own: Glenwood Manor, Fri, Dec 4,
- * 8:30 PM. Its name in the capture is the Academy's placeholder ("Client A —
- * Wedding"), so the crop starts right under it on every screen (`top`: a
+ * Velvet Static). The gig is the capture's own: Hudson Valley Wedding at
+ * Glenwood Manor, 8:30 PM. The pushes already name it, so the crop starts
+ * right under the capture's title on every screen (`top`: a
  * taller box shows more of what follows, never what comes before; the same
- * offset is the image's resting place in CSS, before this script runs) and
- * the pushes call the gig by a name a New York-area band would use.
+ * offset is the image's resting place in CSS, before this script runs).
  */
 
 type Push = {
