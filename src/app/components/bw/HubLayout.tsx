@@ -6,6 +6,7 @@ import { useT } from '@/lib/i18n';
 import { useRailLayout } from '@/lib/deviceRegions';
 import { useLaptopPose } from '@/app/components/duo/FoldSplit';
 import { Check } from '@/app/components/icons';
+import { useWordFit, WORD_FIT_STEPS } from './useWordFit';
 import { ContextLine, NavBackButton, SearchField, type ContextTone } from './Screen';
 
 /**
@@ -161,10 +162,16 @@ export const HubLayout: React.FC<HubLayoutProps> = ({
     // (a/19, a/23), not in DuoRail.
     <SearchField value={search.value} onChange={search.onChange} placeholder={search.placeholder} label={search.placeholder} inline={book} />
   );
+  // The rail is ~210 px on an iPad and the Duo's pages are narrow too: the
+  // title steps down until its longest word fits ("REPERTOIR / E", 11-29).
+  const titleRef = React.useRef<HTMLHeadingElement>(null);
+  const titleSize = useWordFit(titleRef, WORD_FIT_STEPS.hub);
   const heading = (
     <div className="flex flex-col gap-2">
       {overline && <span className="bw-label-sm text-muted-foreground">{overline}</span>}
-      <h1 className="bw-display break-words">{title}</h1>
+      <h1 ref={titleRef} className="bw-display break-words" style={titleSize ? { fontSize: titleSize } : undefined}>
+        {title}
+      </h1>
       {context && <ContextLine tone={contextTone}>{context}</ContextLine>}
     </div>
   );

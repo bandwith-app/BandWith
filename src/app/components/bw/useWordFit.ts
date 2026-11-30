@@ -1,0 +1,99 @@
+import React from 'react';
+
+/** Smaller sizes (px) a screen title steps down to, after its class size. */
+export const WORD_FIT_STEPS = {
+  xl: [44, 36, 30],
+  lg: [36, 30, 26],
+  h1: [26, 22],
+  /** Hub shell title (36 px `bw-display`). */
+  hub: [30, 26, 22],
+} as const;
+
+/**
+ * Whether any line of `el`'s text runs past its content box. The drawn line
+ * boxes, not `scrollWidth`: that one is rounded to whole pixels, and a word
+ * 0.6 px too wide still wraps its last letter ("BANDMITGLIEDE / R").
+ */
+function textOverflows(el: HTMLElement): boolean {
+  const box = el.getBoundingClientRect();
+  const cs = getComputedStyle(el);
+  const left = box.left + parseFloat(cs.borderLeftWidth) + parseFloat(cs.paddingLeft);
+  const right = box.right - parseFloat(cs.borderRightWidth) - parseFloat(cs.paddingRight);
+  const range = document.createRange();
+  range.selectNodeContents(el);
+  for (const r of range.getClientRects()) {
+    if (r.width > 0 && (r.right > right + 0.01 || r.left < left - 0.01)) return true;
+  }
+  return false;
+}
+
+/**
+ * A display title whose longest word must fit on a line: "BANDMITGLIEDER"
+ * at 44 px is wider than a phone, and `overflow-wrap: anywhere` then breaks
+ * it inside the word. Measures the element as drawn, first at its class
+ * size, then at each of `steps`, and returns the first size (px) at which no
+ * word runs out of the box — `undefined` while the class size fits, so the
+ * stylesheet keeps the say (Duo and fold sizes). If no step fits, the last
+ * one is returned and the word wraps as before; nothing is hidden.
+ */
+export function useWordFit(ref: React.RefObject<HTMLElement | null>, steps: readonly number[] | undefined) {
+  const [size, setSize] = React.useState<number | undefined>(undefined);
+  const key = steps?.join(',') ?? '';
+
+  React.useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el || !steps?.length) {
+      setSize(undefined);
+      return;
+    }
+    let lastWidth = -1;
+    let lastText = '';
+
+    const fit = (force = false) => {
+      const width = el.clientWidth;
+      const text = el.textContent ?? '';
+      if (width === 0 || (!force && width === lastWidth && text === lastText)) return;
+      lastWidth = width;
+      lastText = text;
+      const saved = { fontSize: el.style.fontSize, overflowWrap: el.style.overflowWrap, wordBreak: el.style.wordBreak };
+      // A word too wide for the line now runs out of the box (scrollWidth)
+      // instead of wrapping inside itself.
+      el.style.overflowWrap = 'normal';
+      el.style.wordBreak = 'normal';
+      let chosen: number | undefined = steps[steps.length - 1];
+      for (const step of [undefined, ...steps]) {
+        el.style.fontSize = step === undefined ? '' : `${step}px`;
+        if (!textOverflows(el)) {
+          chosen = step;
+          break;
+        }
+      }
+      Object.assign(el.style, saved);
+      setSize(chosen);
+    };
+
+    fit(true);
+    // Test doubles of ResizeObserver are not always constructable.
+    let ro: ResizeObserver | undefined;
+    try {
+      ro = new ResizeObserver(() => fit());
+      ro.observe(el);
+    } catch {
+      /* no layout to follow */
+    }
+    // A title that changes in place (band renamed, language switched).
+    const mo = new MutationObserver(() => fit());
+    mo.observe(el, { childList: true, characterData: true, subtree: true });
+    let alive = true;
+    document.fonts?.ready.then(() => {
+      if (alive) fit(true);
+    });
+    return () => {
+      alive = false;
+      ro?.disconnect();
+      mo.disconnect();
+    };
+  }, [ref, key]);
+
+  return size;
+}

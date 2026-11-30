@@ -6,6 +6,7 @@ import { cn } from '@/app/components/ui/utils';
 import { t } from '@/lib/i18n';
 import { RailHeaderActions, useRailAction, useRailBack, useRailHeaderSlot, useRailOwnsChrome, useRailSearch } from '@/lib/railActions';
 import { useSheetDrag } from '@/app/components/bw/useSheetDrag';
+import { useWordFit, WORD_FIT_STEPS } from '@/app/components/bw/useWordFit';
 import { useRailLayout } from '@/lib/deviceRegions';
 import { useSystemBack } from '@/lib/backStack';
 import { useFocusTrap } from '@/lib/focusTrap';
@@ -293,6 +294,8 @@ export const ScreenHeader: React.FC<ScreenHeaderProps> = ({
   const hasRow = showBack || actionsInRow;
   const collapse = !!collapseTitle && hasRow && !!title;
   const { rowRef, titleRef, collapsed } = useCollapsingHeader(collapse);
+  // A long word (German "BANDMITGLIEDER") steps the title down instead of breaking.
+  const fitSize = useWordFit(titleRef, title ? WORD_FIT_STEPS[titleSize] : undefined);
   return (
   <header
     data-collapsed={collapse ? (collapsed ? 'true' : 'false') : undefined}
@@ -341,6 +344,7 @@ export const ScreenHeader: React.FC<ScreenHeaderProps> = ({
               titleSize === 'lg' && 'bw-display-lg',
               titleSize === 'h1' && 'bw-h1',
             )}
+            style={fitSize ? { fontSize: fitSize } : undefined}
           >
             {title}
           </h1>
