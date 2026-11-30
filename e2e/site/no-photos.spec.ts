@@ -1,12 +1,13 @@
 import { expect, test, type Page } from '@playwright/test';
 
 /**
- * No photos on the site: the mark is the layout of a channel hero, "One gig"
- * on Home runs on three flat fields with seven time cells. The markup is
- * checked in site/test/no-photos.test.ts; here, what needs a browser: nothing
- * asks the network for a photo, the mark is whole on a phone (never cut by
- * the edge of the screen), the fields have their colours, the cells follow
- * the night, and reduced motion stacks the night.
+ * No photos on the site: a channel hero is the page's screen drawn on one lime
+ * field, "One gig" on Home runs on three flat fields with seven time cells.
+ * The markup is checked in site/test/no-photos.test.ts and hero.test.ts; here,
+ * what needs a browser: nothing asks the network for a photo, the field is
+ * whole on a phone (never cut by the edge of the screen), the fields have
+ * their colours, the cells follow the night, and reduced motion stacks the
+ * night. Sizes and fonts at every device: e2e/site/hero.spec.ts.
  */
 const quiet = async (page: Page) => {
   await page.route('**/api/geo', (r) => r.fulfill({ json: { country: null, region: '' } }));
@@ -35,49 +36,44 @@ test.describe('no photos', () => {
   }
 
   for (const lang of ['', '/it', '/es']) {
-    test(`${lang || '/en'}: on every channel page the mark is whole and the title stays in its column`, async ({ page }) => {
+    test(`${lang || '/en'}: on every channel page the lime field and its screen are whole and the title stays in its column`, async ({ page }) => {
       test.slow();
       await page.emulateMedia({ reducedMotion: 'reduce' });
       for (const slug of SLUGS) {
         await page.goto(`${lang}/features/${slug}/`);
         const m = await page.evaluate(() => {
-          const mark = document.querySelector('.fhero__mark')!.getBoundingClientRect();
-          const parts = [...document.querySelectorAll('.fhero__mark .mk__c, .fhero__mark .mk__tall')].map((el) => el.getBoundingClientRect());
+          const field = document.querySelector('.fhero .fh__field')!;
+          const parts = [field, ...field.querySelectorAll('.hs, .hs-n, .hn')].map((el) => el.getBoundingClientRect());
           const copy = document.querySelector('.fhero__copy')!.getBoundingClientRect();
           const title = [...document.querySelectorAll('.fhero__title, .fhero__title *')].map((el) => el.getBoundingClientRect());
+          const f = parts[0];
           return {
-            vw: window.innerWidth, left: mark.left, right: mark.right,
-            cells: parts.length, square: parts.slice(0, 6).every((r) => Math.abs(r.width - r.height) < 1 && r.width > 60),
+            vw: window.innerWidth, left: f.left, right: f.right, bg: getComputedStyle(field).backgroundColor,
             inside: parts.every((r) => r.left >= -0.5 && r.right <= window.innerWidth + 0.5),
+            inField: parts.slice(1).every((r) => r.left >= f.left - 0.5 && r.right <= f.right + 0.5),
             titleOut: Math.max(0, ...title.filter((r) => r.width).map((r) => Math.max(r.right - copy.right, copy.left - r.left))),
             overflow: document.documentElement.scrollWidth - window.innerWidth,
           };
         });
-        // Seven shapes, all of them on screen: the mark is scaled to the page, never cropped by it.
-        expect(m.cells, slug).toBe(7);
-        expect(m.square, `${slug}: six square cells`).toBe(true);
-        expect(m.inside, `${slug}: mark ${m.left}..${m.right} of ${m.vw}`).toBe(true);
+        expect(m.bg, slug).toBe('rgb(213, 251, 70)');
+        // The field, the screen, its numbers and the notes: all on screen, all on the field.
+        expect(m.inside, `${slug}: field ${m.left}..${m.right} of ${m.vw}`).toBe(true);
+        expect(m.inField, `${slug}: a part leaves the field`).toBe(true);
         expect(m.titleOut, `${slug}: title leaves its column`).toBeLessThanOrEqual(1);
         expect(m.overflow, slug).toBeLessThanOrEqual(0);
       }
     });
   }
 
-  test('stage: the screen loads in the tall cell, the first chip is the lime cell, the band is lime', async ({ page }, info) => {
+  test('stage: the screen is drawn, not loaded; the notes have the words; the band is lime', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto('/features/stage/');
-    const img = page.locator('.fhero__mark .mk__tall img');
-    await expect.poll(() => img.evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth > 0)).toBe(true);
-    // The whole capture, not a piece of it: the tall cell has a phone's shape.
-    const shape = await page.locator('.mk__screen').evaluate((el) => { const r = el.getBoundingClientRect(); return r.height / r.width; });
-    expect(shape).toBeCloseTo(1688 / 780, 1);
-    const lime = page.locator('.fhero__mark .mk__c--lime');
-    await expect(lime).toHaveCSS('background-color', LIME);
-    const phone = info.project.name === 'site-phone';
-    // Beside the mark the cells carry the chips' words; on a phone the list above them does.
-    await expect(lime.locator('span')).toBeVisible({ visible: !phone });
-    if (phone) await expect(page.locator('.fhero__chips li').first()).toBeVisible();
-    else expect(await page.locator('.fhero__chips').evaluate((el) => el.getBoundingClientRect().width)).toBeLessThanOrEqual(1);
+    await expect(page.locator('.fhero img')).toHaveCount(0);
+    await expect(page.locator('.fhero .fh__field')).toHaveCSS('background-color', LIME);
+    await expect(page.locator('.fhero figure.hs')).toBeVisible();
+    await expect(page.locator('.fhero .hn__l')).toHaveText(['The leader taps Next', 'A click you can see', 'No signal, still live']);
+    // The chips stay for screen readers; the notes say it for the eye, at every size.
+    expect(await page.locator('.fhero__chips').evaluate((el) => el.getBoundingClientRect().width)).toBeLessThanOrEqual(1);
     await expect(page.locator('.fhero__chips li')).toHaveText(['Lead', 'Follow', 'Visual click', 'Works without Wi‑Fi']);
 
     const band = page.locator('section.band');

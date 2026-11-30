@@ -88,10 +88,14 @@ devices). A page's group also labels its hero and its strip in the rack.
 - Motion: at most two pinned scenes per page and none below 1081px or with
   reduced motion; everything works and reads without JavaScript animation.
 - No photos. What gives a page its rhythm is the brand's own mark and three
-  flat fields, ink, paper and lime: a channel hero is built on the mark's grid
-  (`.mk` in `styles/feature.css`: the page's screen in the tall cell, its
-  chips in four cells, one lime, the empty cell empty; scaled to the page on
-  a phone, never cropped), "Try it" is a lime band above the demo on paper,
+  flat fields, ink, paper and lime: a channel hero is the page's own screen
+  drawn in HTML (`content/heroUi.ts`, `styles/fhero.css`) on one lime field,
+  numbered 1-2-3 where to look, with three notes in that order (owner, 11-30).
+  Drawn, not captured: it is translated with the page, uses the US examples,
+  and nothing in it reads under 10px; from 900px wide on its side (an open
+  Duo, a tablet) it sits beside the copy. `test/hero.test.ts` and
+  `e2e/site/hero.spec.ts` (seven sizes) keep it so. "Try it" is a lime band
+  above the demo on paper,
   and "One gig" on Home gives the day ink, load-in and pay paper, the show
   lime, with the seven times in cells (`.cell`). `test/no-photos.test.ts`
   keeps photos out.

@@ -9,6 +9,7 @@ import {
   isTestBandName,
   isTestEmail,
   limitLevel,
+  LIMITS,
   nyDay,
   nyMidnight,
   nyWeekStart,
@@ -19,6 +20,7 @@ import {
   RESEND_PLAN,
   resendCycle,
   shiftDay,
+  SUPABASE_PLAN,
   testAccountIds,
   tokenMatches,
   worstLevel,
@@ -264,6 +266,26 @@ describe('the counts', () => {
   });
 });
 
+describe('Supabase Pro limit for the 30-day users (11-30)', () => {
+  it('the plan as the dashboard shows it: 250 GB egress a cycle, ~23 MB per monthly user', () => {
+    expect(SUPABASE_PLAN).toEqual({ egressGbPerCycle: 250, mbPerMonthlyUser: 23 });
+  });
+
+  it('the limit is the egress divided by the usage per user, rounded down to the thousand: 10,000', () => {
+    const exact = (SUPABASE_PLAN.egressGbPerCycle * 1000) / SUPABASE_PLAN.mbPerMonthlyUser; // ≈ 10,870
+    expect(LIMITS.mau30d).toBe(10_000);
+    expect(LIMITS.mau30d).toBeLessThanOrEqual(exact);
+    expect(exact - LIMITS.mau30d).toBeLessThan(1000);
+  });
+
+  it('the answer carries the new limit, so old phone scripts show it without a new paste', () => {
+    const input = empty();
+    input.accounts = Array.from({ length: 85 }, (_, i) => account(`u${i}`, '2026-11-20T15:00:00Z', { last_sign_in_at: '2026-11-28T15:00:00Z' }));
+    const out = computeOwnerStats(input, NOW);
+    expect(out.limits.mau_30d).toEqual({ used: 85, limit: 10_000, level: 'ok' });
+  });
+});
+
 describe('limit levels', () => {
   it('ok below 70%, warn from 70%, alert from 90%, unknown without a number', () => {
     expect(limitLevel(69, 100)).toBe('ok');
@@ -461,6 +483,26 @@ describe('the token', () => {
     expect(load).not.toHaveBeenCalled();
   });
 
+  it("the partner's own token gets in too; either one unset or short lets nobody in with it", async () => {
+    const PARTNER = 'p'.repeat(48);
+    const load = vi.fn(async () => empty());
+    const ask = (handle: (r: Request) => Promise<Response>, t: string) =>
+      handle(new Request('https://x/owner-stats', { headers: { 'x-owner-token': t } })).then((r) => r.status);
+    const both = ownerStatsHandler({ token: () => [TOKEN, PARTNER], load, now: () => NOW });
+    expect(await ask(both, TOKEN)).toBe(200);
+    expect(await ask(both, PARTNER)).toBe(200);
+    expect(await ask(both, 'b'.repeat(48))).toBe(404);
+    // Partner revoked (secret unset): the owner still gets in, the old partner token does not.
+    const ownerOnly = ownerStatsHandler({ token: () => [TOKEN, undefined], load, now: () => NOW });
+    expect(await ask(ownerOnly, TOKEN)).toBe(200);
+    expect(await ask(ownerOnly, PARTNER)).toBe(404);
+    // A weak or empty secret never opens the door, even next to a good one.
+    const weak = ownerStatsHandler({ token: () => [TOKEN, 'short', ''], load, now: () => NOW });
+    expect(await ask(weak, 'short')).toBe(404);
+    expect(await ask(weak, '')).toBe(404);
+    expect(await ask(ownerStatsHandler({ token: () => [], load, now: () => NOW }), TOKEN)).toBe(404);
+  });
+
   it('the right token gets the JSON, private and cached for 60 s', async () => {
     let t = NOW.getTime();
     const load = vi.fn(async () => empty());
@@ -508,6 +550,10 @@ describe('the edge function', () => {
     expect(edgeIndex).not.toMatch(/\.(insert|update|upsert|delete)\(/);
     const rpcs = [...edgeIndex.matchAll(/\.rpc\(\s*["'`]([a-z_]+)/g)].map((m) => m[1]);
     expect(rpcs).toEqual(['bw_capacity_status']);
+  });
+
+  it("takes the partner's token from its own secret, OWNER_STATS_PARTNER_TOKEN", () => {
+    expect(edgeIndex).toContain('Deno.env.get("OWNER_STATS_PARTNER_TOKEN")');
   });
 
   it('takes its token from the OWNER_STATS_TOKEN secret', () => {

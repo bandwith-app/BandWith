@@ -21,12 +21,25 @@ export const TEST_BAND_NAMES: readonly string[] = ["gb admin band", "velvet stat
  */
 export const RESEND_PLAN = { monthlyEmails: 50_000, cycleDay: 27 } as const;
 
+/**
+ * Our Supabase plan, as the dashboard showed it on 2026-11-30: org ARIA on
+ * Pro since 2026-11-30 (250 GB egress per billing cycle, cycle 30th → 30th,
+ * spend cap on, BandWith on Micro compute). mbPerMonthlyUser is what one
+ * monthly user cost in egress on the free plan: 0.66 GB for 29 MAU in the
+ * cycle 30 Oct – 30 Nov 2026 (~23 MB each). Change these when either moves.
+ */
+export const SUPABASE_PLAN = { egressGbPerCycle: 250, mbPerMonthlyUser: 23 } as const;
+
 /** The limits the widget warns about. */
 export const LIMITS = {
   /** Resend Pro: emails in the current billing month (RESEND_PLAN). */
   emailsMonth: RESEND_PLAN.monthlyEmails,
-  /** Supabase egress on the free plan runs out at about 85 monthly active users. */
-  mau30d: 85,
+  /**
+   * Monthly users the Pro egress carries: 250 GB ÷ ~23 MB ≈ 10,870, rounded
+   * down to the thousand for headroom = 10,000. (Free was ~85.)
+   */
+  mau30d:
+    Math.floor((SUPABASE_PLAN.egressGbPerCycle * 1000) / SUPABASE_PLAN.mbPerMonthlyUser / 1000) * 1000,
 } as const;
 
 /** Pages of Resend's email list read at most (100 emails each) when its quota header is missing. */
@@ -656,8 +669,20 @@ export function presentedToken(req: Request): string | null {
 const text = (body: string, status: number, extra: Record<string, string> = {}) =>
   new Response(body, { status, headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store", ...extra } });
 
+/** True if the presented token matches any of the secrets; every one is compared, each in constant time. */
+export function anyTokenMatches(
+  presented: string | null | undefined,
+  secrets: string | null | undefined | ReadonlyArray<string | null | undefined>,
+): boolean {
+  const list = Array.isArray(secrets) ? secrets : [secrets as string | null | undefined];
+  let ok = false;
+  for (const s of list) ok = tokenMatches(presented, s) || ok;
+  return ok;
+}
+
 export function ownerStatsHandler(deps: {
-  token: () => string | null | undefined;
+  /** The owner's token, or several (owner + partner): each one gets the same answer. */
+  token: () => string | null | undefined | ReadonlyArray<string | null | undefined>;
   load: (now: Date) => Promise<OwnerStatsInput>;
   now?: () => Date;
   cacheMs?: number;
@@ -669,7 +694,7 @@ export function ownerStatsHandler(deps: {
   return async (req: Request) => {
     if (req.method !== "GET" && req.method !== "HEAD") return text("Method not allowed", 405, { Allow: "GET, HEAD" });
     // 404 for a missing, wrong or unset token: the endpoint does not say it exists.
-    if (!tokenMatches(presentedToken(req), deps.token())) return text("Not found", 404);
+    if (!anyTokenMatches(presentedToken(req), deps.token())) return text("Not found", 404);
 
     const now = clock();
     if (!cached || now.getTime() - cached.at >= cacheMs || now.getTime() < cached.at) {

@@ -15,9 +15,6 @@ export const page: ChannelPage = {
       { icon: 'message-circle', label: 'WhatsApp, SMS, Email' },
       { icon: 'sliders', label: 'Gear & kits' },
     ],
-    shot: 'people-find-deputy',
-    region: [0.29, 0.76],
-    alt: 'Find a deputy on a phone: replacing Lena P. on keys, with the deputies Ivo M. and Luca T. and an Ask in the app button',
   },
   flow: {
     heading: { lines: ['From the invite', 'to the van.'] },

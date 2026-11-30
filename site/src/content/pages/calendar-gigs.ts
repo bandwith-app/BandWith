@@ -15,9 +15,6 @@ export const page: ChannelPage = {
       { icon: 'clock', label: 'Call times' },
       { icon: 'wifi-off', label: 'Saves offline' },
     ],
-    shot: 'gig-workspace-admin',
-    region: [0, 0.46],
-    alt: 'A gig on a phone: a wedding at Glenwood Manor, Sat, Dec 5, 2026, the forecast, and load-in 3:00 PM, soundcheck 4:30 PM, show 8:30 PM',
   },
   flow: {
     heading: { lines: ['From a free day', 'to a full lineup.'] },

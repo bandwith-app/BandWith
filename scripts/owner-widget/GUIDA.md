@@ -93,6 +93,33 @@ I nomi dei menu possono cambiare un po' tra versioni di Android e dell'app: cerc
 
 ---
 
+## Il widget del socio (token suo, 30 novembre)
+
+Il socio ha un **token tutto suo** (`OWNER_STATS_PARTNER_TOKEN`). Vede gli stessi numeri, ma lo puoi annullare quando vuoi senza toccare i tuoi widget. Prima la funzione va aggiornata (lo fa l'hub); poi, sul Mac, nella cartella del progetto aggiornata:
+
+1. ```bash
+   bash scripts/owner-widget/owner-stats.sh new-partner-token
+   ```
+   Crea il token, lo mette nel Portachiavi del Mac e nei segreti di Supabase, e lo copia negli appunti. Non compare mai sullo schermo.
+2. Incollalo in un **messaggio a scomparsa** al socio (WhatsApp o Signal). Poi copia l'indirizzo e mandaglielo nello stesso modo:
+   ```bash
+   bash scripts/owner-widget/owner-stats.sh copy-url
+   ```
+3. Mandagli la guida `scripts/owner-widget/GUIDA-SOCIO.md` (su GitHub: repo BandWith → `scripts/owner-widget/GUIDA-SOCIO.md`). Ci sono i passi per Android, con lo script preso da GitHub.
+4. Per controllare che il suo token funzioni:
+   ```bash
+   bash scripts/owner-widget/owner-stats.sh check-partner
+   ```
+   Risposta attesa: 200.
+
+Se il token gli serve di nuovo: `copy-partner-token` (appunti) o `qr-partner-token` (QR, se siete insieme). Per **annullarlo** (telefono perso, token finito in giro):
+```bash
+bash scripts/owner-widget/owner-stats.sh revoke-partner-token
+```
+Il suo widget si ferma entro un minuto, il tuo continua. Per dargliene uno nuovo rifai il passo 1.
+
+---
+
 ## Aggiornare il widget (v4, 30 novembre)
 
 La v4 aggiunge il totale di sempre (iscritti e band), gli utenti attivi, chi torna e gli errori dell'app. Indirizzo e token restano sul telefono: non serve reinserirli e non serve nessun nuovo token. Prima va aggiornata la funzione (lo fa l'hub): finché non lo è, i numeri nuovi mostrano "–".
@@ -132,7 +159,7 @@ La v4 aggiunge il totale di sempre (iscritti e band), gli utenti attivi, chi tor
 | **Posti beta x su 300** (extra large, dettaglio) | Posti beta occupati (lo stesso numero del contatore sul sito) e lista d'attesa. |
 | **Live sett.** (grande) | Da lunedì: prove fatte in modalità Live + concerti della settimana con il pacchetto Live scaricato sui telefoni. |
 | **Email del mese** (extra large, dettaglio) | Email di Resend nel mese di fatturazione (dal 27 del mese, mezzanotte UTC, al 27 dopo), su 50.000 del piano Pro. Colore arancione oltre il 70% e rosso oltre il 90%, come gli altri limiti. "almeno …" se il server non è riuscito a contarle tutte; "–" se la chiave Resend non può leggere l'elenco. Nel dettaglio anche le **email delle ultime 24 ore**, solo come informazione (il piano Pro non ha un limite giornaliero). |
-| **Utenti 30 g** (grande) / **Utenti 30 giorni** (extra large) | Come "Attivi 7 g", ma su 30 giorni, contro circa 85: oltre quella soglia il traffico gratuito di Supabase finisce. Il numero si colora in arancione oltre il 70% e in rosso oltre il 90%; nell'extra large anche la barra. |
+| **Utenti 30 g** (grande) / **Utenti 30 giorni** (extra large) | Come "Attivi 7 g", ma su 30 giorni, contro 10.000: circa tanti utenti al mese stanno nei 250 GB di traffico di Supabase Pro (dal 30 novembre; prima, sul piano gratuito, erano circa 85). Il limite arriva dalla funzione: non serve incollare di nuovo lo script. Il numero si colora in arancione oltre il 70% e in rosso oltre il 90%; nell'extra large anche la barra. |
 | **Inviti in attesa** (extra large, dettaglio) | Inviti a entrare in una band vera a cui nessuno ha ancora risposto. |
 | **Giorno migliore** (extra large, dettaglio) | Il giorno con più iscritti finora, e quanti. |
 | **solo nel dettaglio** | Lingue e piattaforme degli iscritti degli ultimi 7 giorni (lingua del profilo; piattaforma dall'ultimo telefono registrato per le notifiche, "unknown" se non c'è, per esempio chi usa solo il web), inviti alle band ancora in attesa, posti beta e lista d'attesa, email del mese e delle ultime 24 ore, band nuove dei 30 giorni. |

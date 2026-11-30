@@ -15,9 +15,6 @@ export const page: ChannelPage = {
       { icon: 'timer', label: 'Visual click' },
       { icon: 'wifi-off', label: 'Works without Wi‑Fi' },
     ],
-    shot: 'music-stage',
-    region: [0, 0.52],
-    alt: 'Live on a phone: Rooftop Session at Aurora Rooftop, Brooklyn, run of show and a setlist of 10 songs, live',
   },
   flow: {
     heading: { lines: ['Four moments', 'on stage.'] },
