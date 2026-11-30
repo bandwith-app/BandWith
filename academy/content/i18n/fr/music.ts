@@ -309,6 +309,7 @@ const music: AreaText = {
             "Une section commence par une ligne de titre : `# Verse 1` ou `[Chorus]`.",
             "Une ligne vide sépare les strophes.",
             "Un accord se met entre crochets juste avant le mot sur lequel il tombe : `[Am]word`. Dans le lecteur, il s’affiche au-dessus de ce mot.",
+            "Une ligne d’accords seuls (une intro, un solo) s’affiche comme une seule rangée compacte d’accords : `[A] [D] | [E]  x2`. Un `|` trace une fine barre de mesure, deux espaces laissent un écart plus large entre les mesures et `x2` reste une petite note.",
             "`**bold**` et `*italic*` fonctionnent à l’intérieur d’une ligne.",
             "Les parties vocales sont des repères autour des mots : `{v2}…{/v2}` seconde voix, `{bv}…{/bv}` chœurs, `{all}…{/all}` tous, `{sp}…{/sp}` parlé. Voir [[voice-parts]].",
             "Le JSON marche aussi, par exemple une liste de lignes ou une liste de sections avec un nom et des lignes.",

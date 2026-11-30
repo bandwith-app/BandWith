@@ -282,6 +282,7 @@ const music: AreaText = {
             "Una sección empieza con una línea de título: `# Verse 1` o `[Chorus]`.",
             "Una línea en blanco separa las estrofas.",
             "Un acorde va entre corchetes justo antes de la palabra en la que cae: `[Am]word`. En el lector se muestra encima de esa palabra.",
+            "Una línea solo de acordes (una intro, un solo) se ve como una única fila compacta de acordes: `[A] [D] | [E]  x2`. Una `|` dibuja una fina barra de compás, dos espacios dejan más hueco entre compases y `x2` queda como una pequeña nota.",
             "`**bold**` y `*italic*` funcionan dentro de una línea.",
             "Las partes vocales son marcas alrededor de las palabras: `{v2}…{/v2}` segunda voz, `{bv}…{/bv}` coros, `{all}…{/all}` todos, `{sp}…{/sp}` hablado. Consulta [[voice-parts]].",
             "También funciona JSON, por ejemplo una lista de líneas o una lista de secciones con un nombre y sus líneas.",

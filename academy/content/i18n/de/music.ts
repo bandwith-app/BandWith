@@ -309,6 +309,7 @@ const music: AreaText = {
             "Ein Teil beginnt mit einer Überschriftszeile: `# Verse 1` oder `[Chorus]`.",
             "Eine Leerzeile trennt Strophen.",
             "Ein Akkord steht in Klammern direkt vor dem Wort, auf das er fällt: `[Am]word`. Im Reader erscheint er über diesem Wort.",
+            "Eine Zeile nur mit Akkorden (ein Intro, ein Solo) erscheint als eine kompakte Akkordreihe: `[A] [D] | [E]  x2`. Ein `|` zeichnet einen dünnen Taktstrich, zwei Leerzeichen lassen mehr Abstand zwischen den Takten, und `x2` bleibt als kleiner Hinweis.",
             "`**bold**` und `*italic*` funktionieren innerhalb einer Zeile.",
             "Gesangsstimmen sind Zeichen um die Wörter: `{v2}…{/v2}` zweite Stimme, `{bv}…{/bv}` Chor, `{all}…{/all}` alle, `{sp}…{/sp}` gesprochen. Siehe [[voice-parts]].",
             "Auch JSON geht, zum Beispiel eine Liste von Zeilen oder eine Liste von Teilen mit Namen und Zeilen.",

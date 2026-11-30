@@ -252,3 +252,8 @@ html[data-keyboard="open"][data-bw-nav-dock="left"] .bw-nav-bar {
   box-shadow: -24px 0 64px rgba(0, 0, 0, 0.22);
   padding-bottom: 0 !important;
 }
+/* Practise from the song page: the reader is a detail pane too, but it opens
+   over the song page (same z otherwise, and the page comes later in the DOM). */
+[data-bw-wide] body:has(.bw-hub-shell[data-bw-hub-shell="top"]) .bw-pane-detail.bw-pane-detail.bw-fold-reader {
+  z-index: 106 !important;
+}
