@@ -3,8 +3,10 @@
 // Incolla tutto questo file in un nuovo script di Scriptable (nome:
 // "BandWith"). Al primo avvio chiede l'indirizzo della funzione e il token:
 // restano nel Portachiavi (Keychain) del telefono, mai in questo file.
-// Misure: piccolo, medio e grande. Guida: scripts/owner-widget/GUIDA.md
+// Misure: piccolo, medio, grande ed extra large (iOS 27, 4 × 6).
+// Guida: scripts/owner-widget/GUIDA.md
 // v4 (30 novembre): totali, utenti attivi, chi torna, errori dell'app.
+// v4.1 (30 novembre): disegno per la misura extra large.
 //
 // Font Geist se installato sul telefono (altrimenti il font di sistema).
 const USE_GEIST = false;
@@ -158,6 +160,34 @@ function detailLines(s) {
   return lines;
 }
 
+/** How full a bar is, from 0 to 1; an unknown number is an empty bar. */
+function share(used, limit) {
+  if (typeof used !== 'number' || typeof limit !== 'number' || !(limit > 0) || !(used > 0)) return 0;
+  return Math.min(1, used / limit);
+}
+
+/** "2026-11-27" → "27 nov". */
+function shortDay(day) {
+  const m = /^\d{4}-(\d{2})-(\d{2})$/.exec(typeof day === 'string' ? day : '');
+  const name = m && ['gen', 'feb', 'mar', 'apr', 'mag', 'giu', 'lug', 'ago', 'set', 'ott', 'nov', 'dic'][Number(m[1]) - 1];
+  return name ? Number(m[2]) + ' ' + name : '';
+}
+
+/**
+ * Which drawing fits the size iOS gives the widget. iOS 27 added an extra
+ * large size: 4 × 6 and tall on the iPhone, wide (and as high as the large
+ * one) on the iPad. A word in the widget's Parameter field wins over iOS:
+ * piccolo, medio, grande, alto.
+ */
+function layoutFor(family, isPad, parameter) {
+  const asked = { piccolo: 'small', medio: 'medium', grande: 'large', alto: 'tall' }[String(parameter || '').trim().toLowerCase()];
+  if (asked) return asked;
+  if (family === 'small' || family === 'medium' || family === 'large') return family;
+  if (typeof family !== 'string' || !family || family.indexOf('accessory') === 0) return 'medium';
+  if (family === 'extraLarge' && isPad) return 'large';
+  return 'tall';
+}
+
 function validUrl(url) {
   return typeof url === 'string' && /^https:\/\/[^\s/]+\/\S*$/.test(url.trim());
 }
@@ -259,6 +289,26 @@ function sparkImage(series, h) {
     dc.setFillColor(col(INK.lime, b.today ? 1 : 0.45));
     dc.fillPath();
   }
+  return dc.getImage();
+}
+
+/** A thin track with its filled part; it fits the row's width like the 14 days. */
+function meterImage(part, hex) {
+  const w = 300;
+  const h = 4;
+  const dc = new DrawContext();
+  dc.size = new Size(w, h);
+  dc.opaque = false;
+  dc.respectScreenScale = true;
+  const bar = (len, c) => {
+    const p = new Path();
+    p.addRoundedRect(new Rect(0, 0, len, h), 2, 2);
+    dc.addPath(p);
+    dc.setFillColor(c);
+    dc.fillPath();
+  };
+  bar(w, col(INK.line));
+  if (part > 0) bar(Math.max(h, Math.round(part * w)), col(hex));
   return dc.getImage();
 }
 
@@ -410,8 +460,22 @@ function cell(stack, c) {
   return k;
 }
 
-function large(s, stale) {
+/** The 14 days: a label with the 30-day sign-ups, then one bar per day. */
+function days14(w, s, h) {
   const su = s.signups || {};
+  const lab = row(w);
+  muted(lab, 'Iscritti al giorno · 14 giorni', 11);
+  lab.addSpacer();
+  muted(lab, fmt(su.d30) + ' in 30 giorni', 11);
+  w.addSpacer(4);
+  fitWide(w, sparkImage(su.series14, h));
+}
+
+/**
+ * Nine cards: people, new people, bands, one row each. The tall size shows
+ * the 30-day users as a bar below, so its third card is the open invitations.
+ */
+function cards(s, tall) {
   const act = s.activation_48h || {};
   const risk = s.at_risk || {};
   const live = s.live_week || {};
@@ -421,24 +485,13 @@ function large(s, stale) {
   const err = s.app_errors_24h || {};
   const mau = (s.limits || {}).mau_30d || {};
   const mauLimit = typeof mau.limit === 'number' ? mau.limit : 85;
-  const w = newWidget();
-  header(w, 'BandWith · oggi', s, stale, false);
-  w.addSpacer(GAP + 2);
-  overview(w, s);
-  w.addSpacer(GAP + 2);
-  const lab = row(w);
-  muted(lab, 'Iscritti al giorno · 14 giorni', 11);
-  lab.addSpacer();
-  muted(lab, fmt(su.d30) + ' in 30 giorni', 11);
-  w.addSpacer(4);
-  fitWide(w, sparkImage(su.series14, 27));
-  w.addSpacer();
-  // People, new people, bands: one row each.
-  const grid = [
+  return [
     [
       ['In una band', fmt(tot.accounts_in_band), ' su ' + fmt(tot.accounts)],
       ['Attivi 7 g', fmt(users.d7), ''],
-      ['Utenti 30 g', fmt(mau.used), ' /' + fmt(mauLimit), mau.level === 'warn' || mau.level === 'alert' ? levelHex(mau.level) : INK.text],
+      tall
+        ? ['Inviti in attesa', fmt(s.invites_pending), '']
+        : ['Utenti 30 g', fmt(mau.used), ' /' + fmt(mauLimit), warnHex(mau.level)],
     ],
     [
       ['Attivati 48 h', fmt(act.activated), ' su ' + fmt(act.signups)],
@@ -451,6 +504,9 @@ function large(s, stale) {
       ['Live sett.', fmt(live.total), ''],
     ],
   ];
+}
+
+function addGrid(w, grid) {
   grid.forEach((cells, i) => {
     if (i) w.addSpacer(6);
     const r = w.addStack();
@@ -460,6 +516,68 @@ function large(s, stale) {
       cell(r, c);
     });
   });
+}
+
+/** White while a limit is fine; its colour from 70%. */
+function warnHex(level) {
+  return level === 'warn' || level === 'alert' ? levelHex(level) : INK.text;
+}
+
+/** A limit as a line: name, "18 su 85", and a bar that fills up. */
+function meter(w, name, used, limit, level) {
+  const r = row(w);
+  muted(r, name);
+  r.addSpacer();
+  addText(r, fmt(used) + ' su ' + fmt(limit), 'semibold', 12, warnHex(level));
+  w.addSpacer(3);
+  fitWide(w, meterImage(share(used, limit), level === 'warn' || level === 'alert' ? levelHex(level) : INK.lime));
+}
+
+function large(s, stale) {
+  const w = newWidget();
+  header(w, 'BandWith · oggi', s, stale, false);
+  w.addSpacer(GAP + 2);
+  overview(w, s);
+  w.addSpacer(GAP + 2);
+  days14(w, s, 27);
+  w.addSpacer();
+  addGrid(w, cards(s, false));
+  return w;
+}
+
+/**
+ * The extra-large size of iOS 27 (4 × 6): the large one with room to
+ * breathe, then the beta seats and the free-plan limits as bars, then the
+ * best day. Every block is separated by a spacer that takes its share of
+ * the height, so it fits a small iPhone and fills the open Duo.
+ */
+function tall(s, stale) {
+  const beta = s.beta || {};
+  const lim = s.limits || {};
+  const mau = lim.mau_30d || {};
+  const em = lim.email_24h || {};
+  const best = (s.signups || {}).best_day;
+  const w = newWidget();
+  header(w, 'BandWith · oggi', s, stale, false);
+  w.addSpacer(GAP + 2);
+  overview(w, s);
+  w.addSpacer();
+  days14(w, s, 40);
+  w.addSpacer();
+  addGrid(w, cards(s, true));
+  w.addSpacer();
+  muted(w, 'Posti beta e limiti gratuiti', 11);
+  w.addSpacer(6);
+  meter(w, 'Posti beta', beta.taken, beta.cap, 'ok');
+  w.addSpacer(7);
+  meter(w, 'Utenti 30 giorni', mau.used, typeof mau.limit === 'number' ? mau.limit : 85, mau.level);
+  w.addSpacer(7);
+  meter(w, 'Email 24 ore', em.used, typeof em.limit === 'number' ? em.limit : 100, em.level);
+  w.addSpacer();
+  const f = row(w);
+  muted(f, 'Giorno migliore: ');
+  addText(f, best ? plural(best.count, 'iscritto', 'iscritti') : '–', 'semibold', 12);
+  if (best && shortDay(best.day)) muted(f, ' · ' + shortDay(best.day));
   return w;
 }
 
@@ -467,6 +585,7 @@ function buildWidget(s, family, stale) {
   s = s || {};
   if (family === 'small') return small(s, stale);
   if (family === 'large') return large(s, stale);
+  if (family === 'tall') return tall(s, stale);
   return medium(s, stale);
 }
 
@@ -531,7 +650,7 @@ async function main() {
       return Script.complete();
     }
     const r = await fetchStats();
-    const family = config.widgetFamily === 'small' || config.widgetFamily === 'large' ? config.widgetFamily : 'medium';
+    const family = layoutFor(config.widgetFamily, Device.isPad(), args.widgetParameter);
     Script.setWidget(r.error ? messageWidget(r.error) : buildWidget(r.stats, family, r.stale));
     return Script.complete();
   }
@@ -564,7 +683,7 @@ async function main() {
 
 if (typeof Script === 'undefined') {
   // Not in Scriptable (the repo's tests): hand over the helpers only.
-  globalThis.__bwOwnerWidget = { fmt, plural, delta, levelHex, limitWords, sparkBars, detailLines, validUrl, INK, buildWidget, messageWidget };
+  globalThis.__bwOwnerWidget = { fmt, plural, delta, levelHex, limitWords, sparkBars, detailLines, validUrl, share, shortDay, layoutFor, INK, buildWidget, messageWidget };
 } else {
   await main();
 }
