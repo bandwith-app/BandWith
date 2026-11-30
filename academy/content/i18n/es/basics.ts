@@ -274,6 +274,7 @@ const basics: AreaText = {
           type: "list",
           title: "En esta versión",
           items: [
+            "**El nuevo Live**: un solo **Play** arranca la canción para toda la banda, con cuenta. Seguir al líder sigue el ritmo incluso sin señal (por Bluetooth), los acordes cambian justo a tiempo y en iPad y Duo la pantalla completa deja el setlist junto a la canción (consulta [[stage-mode]]).",
             "**Te toca, arriba en Inicio**: Inicio se abre con una sola lista de lo que te necesita: conciertos por confirmar, pagos, encuestas, canciones para practicar, invitaciones. Cada línea tiene su botón; cuando está vacía, lo tienes todo al día (consulta [[home-screen]]).",
             "**Cada canción tiene su página**: toca una canción en el Repertorio para abrirla: letra y acordes, partitura, audio, notas de la banda, tus notas y Practicar. Editar y Eliminar están en Opciones (consulta [[song-menu-actions]]).",
             "**Deshacer en lugar de “¿Seguro?”**: elimina una canción, un setlist o un equipo y **Deshacer** se queda abajo 10 segundos. Lo que usa un próximo bolo sigue preguntando antes, con el nombre de los bolos (ver [[edit-or-delete-a-song]], [[delete-a-setlist]], [[add-gear]]).",

@@ -275,6 +275,7 @@ const basics: AreaText = {
           type: "list",
           title: "In questa versione",
           items: [
+            "**Il nuovo Live**: un solo **Play** fa partire il brano per tutta la band, con il conteggio. Segui il leader resta al passo anche senza campo (via Bluetooth), gli accordi cambiano esattamente sul tempo e su iPad e Duo lo schermo intero tiene la scaletta accanto al brano (vedi [[stage-mode]]).",
             "**Tocca a te, in cima alla Home**: la Home si apre con un’unica lista di ciò che aspetta te: gig da confermare, pagamenti, sondaggi, brani da studiare, inviti. Ogni riga ha il suo pulsante; quando è vuota, sei in pari (vedi [[home-screen]]).",
             "**Ogni brano ha la sua pagina**: tocca un brano nel Repertorio per aprirlo: testo e accordi, spartito, audio, note della band, le tue note e Studia. Modifica ed Elimina sono in Opzioni (vedi [[song-menu-actions]]).",
             "**Annulla invece di “Sei sicuro?”**: elimina un brano, una scaletta o un’attrezzatura e **Annulla** resta in basso per 10 secondi. Quello che serve a un gig in arrivo chiede ancora prima, con i nomi dei gig (vedi [[edit-or-delete-a-song]], [[delete-a-setlist]], [[add-gear]]).",

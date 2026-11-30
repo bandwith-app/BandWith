@@ -282,6 +282,7 @@ const basics: AreaModule = {
           type: "list",
           title: "In this version",
           items: [
+            "**The new Live**: One **Play** starts the song for the whole band, with a count-in. Follow keeps up even without signal (over Bluetooth), chords change right on the beat, and on iPad and Duo the full screen keeps the setlist next to the song (see [[stage-mode]]).",
             "**Your turn, at the top of Home**: Home opens with one list of what needs you: gigs to confirm, payouts, polls, songs to practise, invites. Each line has its own button; when it’s empty, you’re all caught up (see [[home-screen]]).",
             "**Every song has its page**: tap a song in the Repertoire to open it: lyrics and chords, chart, audio, band notes, your notes and Practise. Edit and Delete are under Options (see [[song-menu-actions]]).",
             "**Undo instead of “Are you sure?”**: delete a song, a setlist or a piece of gear and **Undo** stays at the bottom for 10 seconds. Anything an upcoming gig uses still asks first, naming the gigs (see [[edit-or-delete-a-song]], [[delete-a-setlist]], [[add-gear]]).",
