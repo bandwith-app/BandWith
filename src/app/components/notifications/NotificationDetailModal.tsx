@@ -411,8 +411,12 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
     <>
                 <>
                   {allNotifications.length > 0 && (
-                    <div className="flex items-center gap-2">
-                      <div className="flex items-center gap-2 flex-1 min-w-0">
+                    // The row wraps: where filters and actions don't fit side by side
+                    // (phone, closed Duo, a tablet's list pane), the actions go to a
+                    // second line. Before, the filters ran out of a shrinking half and
+                    // "Mark all read" was drawn on top of the Unread count (owner, Duo, 11-30).
+                    <div data-bw-inbox-filters className="flex flex-wrap items-center gap-x-4 gap-y-1">
+                      <div className="flex items-center gap-2">
                         <Selector size="md" selected={filter === 'all'} onClick={() => setFilter('all')} count={allNotifications.length}>
                           {t('All')}
                         </Selector>
@@ -420,31 +424,36 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
                           {t('Unread')}
                         </Selector>
                       </div>
-                      {unreadCount > 0 && onMarkAllAsRead && (
-                        <PillButton
-                          variant="ghost"
-                          size="sm"
-                          fullWidth={false}
-                          icon={<Check className="w-4 h-4" />}
-                          onClick={onMarkAllAsRead}
-                          className="px-0"
-                        >
-                          {/* Its words are its name (WCAG 2.5.3): no shorter label on the face. */}
-                          {t('Mark all read')}
-                        </PillButton>
-                      )}
-                      {onClearAll && (
-                        <PillButton
-                          variant="ghost"
-                          size="sm"
-                          fullWidth={false}
-                          icon={<Trash2 className="w-4 h-4" />}
-                          onClick={() => setConfirmClear(true)}
-                          aria-label={t('Clear all notifications')}
-                          className="px-0"
-                        >
-                          {t('Clear')}
-                        </PillButton>
+                      {((unreadCount > 0 && onMarkAllAsRead) || onClearAll) && (
+                        // Always at the trailing edge, on the filters' line or below it.
+                        <div className="flex flex-wrap items-center justify-end gap-x-4 ml-auto">
+                          {unreadCount > 0 && onMarkAllAsRead && (
+                            <PillButton
+                              variant="ghost"
+                              size="sm"
+                              fullWidth={false}
+                              icon={<Check className="w-4 h-4" />}
+                              onClick={onMarkAllAsRead}
+                              className="px-0"
+                            >
+                              {/* Its words are its name (WCAG 2.5.3): no shorter label on the face. */}
+                              {t('Mark all read')}
+                            </PillButton>
+                          )}
+                          {onClearAll && (
+                            <PillButton
+                              variant="ghost"
+                              size="sm"
+                              fullWidth={false}
+                              icon={<Trash2 className="w-4 h-4" />}
+                              onClick={() => setConfirmClear(true)}
+                              aria-label={t('Clear all notifications')}
+                              className="px-0"
+                            >
+                              {t('Clear')}
+                            </PillButton>
+                          )}
+                        </div>
                       )}
                     </div>
                   )}
