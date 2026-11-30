@@ -17,15 +17,15 @@ export const page: ChannelPage = {
     ],
     shot: 'gig-workspace-admin',
     region: [0, 0.46],
-    alt: 'A gig on a phone: a wedding at Glenwood Manor, Fri, Dec 4, 2026, the forecast, and load-in 3:00 PM, soundcheck 4:30 PM, show 8:30 PM',
+    alt: 'A gig on a phone: a wedding at Glenwood Manor, Sat, Dec 5, 2026, the forecast, and load-in 3:00 PM, soundcheck 4:30 PM, show 8:30 PM',
   },
   flow: {
     heading: { lines: ['From a free day', 'to a full lineup.'] },
     steps: [
       { title: 'See the month', body: 'Gigs, rehearsals, quotes and personal dates share one grid, each day in its event’s colour. Filter by type with ALL, GIGS, REHEARSALS, QUOTES and DRAFTS, or by band if you play in more than one. Tap a free day to start a gig on it.', shot: 'calendar-month', region: [0.585, 0.885], badge: '9 events' },
       { title: 'Pick who plays', body: 'Step 1 of the wizard: the event type, then Solo, Duo, Trio or Full band. Each musician’s fee is filled in from the roster; change any of them. Money not agreed yet? Turn on Fee to be discussed (TBD).', shot: 'gig-wizard-step1', region: [0.46, 0.89], badge: 'Step 1 of 3' },
-      { title: 'Set the date and venue', body: 'Step 2: search the venue and pick the date. The picker tints each day by how many members are free. Add load-in and soundcheck, and they show on the gig as call times.', shot: 'gig-workspace-admin', region: [0.21, 0.46], badge: 'Call times set' },
-      { title: 'Create it, then run it', body: 'Tap Create gig. Each musician gets an invitation with their own fee only. On the gig’s page, SHOW READINESS lists what’s settled and marks the rest To do.', shot: 'gig-workspace-admin', region: [0.47, 0.97], badge: '5 of 6 ready' },
+      { title: 'Set the date and venue', body: 'Step 2: search the venue and pick the date. The picker tints each day by how many members are free. Add load-in and soundcheck, and they show on the gig as call times.', shot: 'gig-workspace-admin', region: [0.262, 0.507], badge: 'Call times set' },
+      { title: 'Create it, then run it', body: 'Tap Create gig. Each musician gets an invitation with their own fee only. On the gig’s page, SHOW READINESS lists what’s settled and marks the rest To do.', shot: 'gig-workspace-admin', region: [0.517, 0.97], badge: '5 of 6 ready' },
     ],
   },
   demo: {
@@ -61,13 +61,13 @@ export const page: ChannelPage = {
         title: 'Venue and forecast',
         tag: 'Clubs and studios too',
         body: 'Search the venue by name and its street and city fill in. For a gig in the next seven days, the wizard shows the forecast and the sunset time.',
-        ui: { shot: 'gig-workspace-admin', region: [0.07, 0.36], alt: 'A gig’s header: a wedding at Glenwood Manor, 14 Orchard Rd, with a map link and the forecast' },
+        ui: { shot: 'gig-workspace-admin', region: [0.07, 0.407], alt: 'A gig’s header: a wedding at Glenwood Manor, 14 Orchard Rd, with a map link and the forecast' },
       },
       {
         title: 'In your own calendar',
         tag: 'Apple, Google, Outlook',
         body: 'Calendar sync is a private link: the gigs and rehearsals you’re on follow by themselves, never fees or clients. Add to calendar saves just one.',
-        ui: { shot: 'gig-workspace-admin', region: [0.36, 0.56], alt: 'A gig’s times, load in 3:00 PM, soundcheck 4:30 PM and show 8:30 PM, above Add to calendar and Google Calendar' },
+        ui: { shot: 'gig-workspace-admin', region: [0.407, 0.607], alt: 'A gig’s times, load in 3:00 PM, soundcheck 4:30 PM and show 8:30 PM, above Add to calendar and Google Calendar' },
       },
     ],
     groups: [

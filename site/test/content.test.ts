@@ -65,14 +65,14 @@ describe('site content', () => {
   });
 
   it('the hero’s gig screen starts under the capture’s placeholder title, on every screen and before the script runs', () => {
-    // The capture's title ("Hudson Valley Wedding") ends at about 21% of gig-workspace-admin; the pushes already name the gig.
+    // The capture's title ("Hudson Valley Wedding") ends at about 26% of gig-workspace-admin (three lines on a phone); the pushes already name the gig.
     const gig = PUSHES.filter((p) => p.shot === 'gig-workspace-admin');
     expect(gig.length).toBeGreaterThan(0);
     // Either anchored at its top just under the title, or a region so far down the title cannot come into the box.
-    for (const p of gig) expect(p.region.y0 >= 0.215 && (p.region.top === true || p.region.y0 >= 0.45), p.title).toBe(true);
+    for (const p of gig) expect(p.region.y0 >= 0.262 && (p.region.top === true || p.region.y0 >= 0.5), p.title).toBe(true);
     const css = readFileSync(path.resolve(__dirname, '../src/styles/hero.css'), 'utf8');
-    expect(css).toMatch(/\.hero__crop \.crop__img \{ transform: var\(--crop-t, translateY\(-21\.5%\)\); \}/);
-    expect(PUSHES[0].region.y0).toBe(0.215);
+    expect(css).toMatch(/\.hero__crop \.crop__img \{ transform: var\(--crop-t, translateY\(-26\.2%\)\); \}/);
+    expect(PUSHES[0].region.y0).toBe(0.262);
     for (const p of PUSHES) expect(`${p.title} ${p.body} ${p.alt}`).not.toMatch(/Client A/);
   });
 
