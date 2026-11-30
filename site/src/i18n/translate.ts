@@ -135,7 +135,15 @@ export function makeTranslator(lang: Lang, dict: Dict, same: Iterable<string> = 
     if (/^€\d[\d,]*(?:\.\d+)?$/.test(s)) return false; // a bare amount: re-formatted
     return !HAS_LETTER.test(s) || sameSet.has(s) || SAME_RE.test(s);
   };
-  const skip = (s0: string) => fixed(s0) || values.has(norm(s0));
+  // A {x} pattern's output around a name already in the language ("Descubre Calendario y conciertos" for
+  // "Explore {x}"): the build wrote it into the page, so the browser meets it without having produced it.
+  const outShapes = patterns.filter((p) => p.slots.every((x) => x === 'x'))
+    .map((p) => new RegExp(`^${p.out.split('{x}').map((part) => part.replace(ESC_RE, '\\$&')).join('(.+?)')}$`, 'u'));
+  const produced = (s: string) => outShapes.some((re) => {
+    const m = re.exec(s);
+    return !!m && m.slice(1).every((x) => values.has(norm(x)) || fixed(x));
+  });
+  const skip = (s0: string) => fixed(s0) || values.has(norm(s0)) || produced(norm(s0));
   return { lang, text, html, skip, fixed, misses, hits };
 }
 

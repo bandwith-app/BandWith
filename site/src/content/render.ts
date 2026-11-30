@@ -3,7 +3,7 @@
  * generated from CHANNELS so a new page only needs `live: true`.
  * Used by site/vite.config.ts as <!--@name--> placeholders.
  */
-import { CHANNELS, MENU, channelUrl, channelsOf, pad2, type Channel } from './features';
+import { CHANNELS, MENU, channelUrl, channelsOf, pad2, pageLinkLabel, type Channel } from './features';
 import { MADE_BY, academyArticle, shot, type MadeBy } from './site';
 import { rolesCard } from './rolesCard';
 import { picksHtml } from '../ui/heroScreen';
@@ -62,7 +62,7 @@ export function rackHome() {
         `<p class="rx__line" data-rx-line>${esc(first.line)}</p>` +
         `<ul class="rx__pts" data-rx-pts>${first.points.map((p) => `<li>${esc(p)}</li>`).join('')}</ul>` +
         `<p class="rx__links"><a class="rx__guide" data-rx-guide href="${academyArticle(first.guide)}">Read it in the Guide <svg class="ico" aria-hidden="true"><use href="#i-arrow-up-right"/></svg></a>` +
-        `<a class="btn btn--lime btn--sm rx__page" data-rx-page href="${first.live ? channelUrl(first) : '#'}"${first.live ? '' : ' hidden'}>Open the page <svg class="ico btn__arrow" aria-hidden="true"><use href="#i-arrow-right"/></svg></a></p>` +
+        `<a class="btn btn--lime btn--sm rx__page" data-rx-page href="${first.live ? channelUrl(first) : '#'}"${first.live ? '' : ' hidden'}><span data-rx-page-label>${esc(pageLinkLabel(first.name))}</span> <svg class="ico btn__arrow" aria-hidden="true"><use href="#i-arrow-right"/></svg></a></p>` +
       `</div>` +
     `</div>` +
     `<div class="rx__strips" role="tablist" aria-label="The eleven channels">${tabs}</div>`
@@ -102,9 +102,10 @@ export function footFeatures() {
 /**
  * Get page, inline right after the doors: the doors in the order for this
  * device, before the first paint. The functions of core/device.ts run here
- * as written (their source is pasted in). A phone gets the web app first and
- * the words written for it ([data-door-for="phone"]; a tablet or a computer
- * keeps "other"). Then "Door 01, 02, 03" are handed out again in the new
+ * as written (their source is pasted in). The device's own door comes first;
+ * on a phone the web door takes the words written for it
+ * ([data-door-for="phone"]; a tablet or a computer keeps "other"), and the
+ * device picker above the doors marks the guess (aria-current). Then "Door 01, 02, 03" are handed out again in the new
  * order: the labels swap as the page reads them, so this works the same on
  * /it/ and /es/. The trust line goes after the first door on a phone, under
  * the three doors anywhere else. <html data-device> and <html data-phone> say
@@ -117,12 +118,13 @@ export function doorOrderScript() {
     "var g=document.querySelector('[data-doors]');if(!g)return;" +
     "[].forEach.call(g.querySelectorAll('[data-door-for]'),function(n){n.hidden=(n.getAttribute('data-door-for')==='phone')!==p});" +
     "var no=[].map.call(g.querySelectorAll('[data-door-no]'),function(n){return n.textContent});" +
-    `(${doorOrder})(d,p).forEach(function(id,i){` +
+    `(${doorOrder})(d).forEach(function(id,i){` +
       'var a=document.getElementById(id);if(!a||a.parentNode!==g)return;g.appendChild(a);' +
       "var n=a.querySelector('[data-door-no]');if(n&&no[i]!=null)n.textContent=no[i];" +
     '});' +
     "var t=g.querySelector('[data-trust]'),s=g.querySelectorAll('.gdoor')[1];" +
     'if(t){if(p&&s)g.insertBefore(t,s);else g.appendChild(t)}' +
+    "var k=document.querySelector('[data-pick=\"'+d+'\"]');if(k)k.setAttribute('aria-current','true');" +
     '}catch(e){}})();</script>';
 }
 

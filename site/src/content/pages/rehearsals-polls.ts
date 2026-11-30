@@ -3,11 +3,12 @@ import type { ChannelPage } from './types';
 export const page: ChannelPage = {
   slug: 'rehearsals-polls',
   title: 'Rehearsals & polls',
-  description: 'Schedule a rehearsal, or send the band a few dates to vote on. Run it in Live with a shared timer and notes. Everyone leaves with songs to practise.',
+  seoTitle: 'Band Rehearsal Scheduling App | BandWith',
+  description: 'Schedule band rehearsals without the group-chat back-and-forth: offer three dates, everyone votes, and the rehearsal lands in the calendar. Try the poll here.',
   ogTitle: 'Rehearsals & polls · Find the date in one round.',
   hero: {
-    heading: { lines: ['Find the date', 'in one round.'], em: 'round.' },
-    lead: 'Offer the band a few dates. Everyone taps the ones they can make, an admin locks in the winner, and the rehearsal is in the calendar with the room, the cost and the songs to work on.',
+    heading: { lines: ['Find the right day', 'for band rehearsal.'], em: 'rehearsal.' },
+    lead: 'Offer three dates and see when everyone can make it. Each member taps the days that work, an admin locks in the winner, and the rehearsal lands in the calendar with the room, the cost and the songs to work on.',
     chips: [
       { icon: 'calendar', label: 'Schedule directly' },
       { icon: 'users', label: 'Who votes' },

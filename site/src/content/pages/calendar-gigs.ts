@@ -3,6 +3,7 @@ import type { ChannelPage } from './types';
 export const page: ChannelPage = {
   slug: 'calendar-gigs',
   title: 'Calendar & gigs',
+  seoTitle: 'Band Calendar & Gig Booking App | BandWith',
   description: 'One month grid for the band’s gigs, rehearsals and quotes. Book a gig in three steps: every musician gets the date, the call times and their own fee.',
   ogTitle: 'Calendar & gigs · Every date, every call time.',
   hero: {

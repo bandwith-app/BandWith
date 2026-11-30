@@ -168,12 +168,18 @@ export function applySeo(doc: Document, enRel: string, lang: Lang, tr: (s: strin
   head.appendChild(script);
 }
 
-/** The second breadcrumb step: the channel's name, or the page's title (Get, FAQ). Home has none. */
+/**
+ * Short names of the pages that are not channels (breadcrumbs, llms.txt): their
+ * <title> is written for search results, too long for a breadcrumb.
+ */
+const PAGE_NAMES: Record<string, string> = { 'get/index.html': 'Get the app', 'faq/index.html': 'Questions & answers' };
+
+/** The second breadcrumb step: the channel's name, or the page's short name (Get, FAQ). Home has none. */
 function crumbName(enRel: string, title: string, tr: (s: string) => string): string | null {
   if (enRel === 'index.html') return null;
   const ch = CHANNELS.find((c) => enRel === `features/${c.slug}/index.html`);
   if (ch) return tr(ch.name);
-  return title.replace(/\s*·\s*BandWith$/, '');
+  return PAGE_NAMES[enRel] ? tr(PAGE_NAMES[enRel]) : title.replace(/\s*·\s*BandWith$/, '');
 }
 
 export function robotsTxt(): string {
@@ -225,7 +231,7 @@ function headOf(rel: string) {
 function pageName(rel: string, title: string) {
   if (rel === 'index.html') return 'Home';
   const ch = CHANNELS.find((c) => rel === `features/${c.slug}/index.html`);
-  return ch ? ch.name : title.replace(/\s*·\s*BandWith$/, '');
+  return ch ? ch.name : PAGE_NAMES[rel] ?? title.replace(/\s*·\s*BandWith$/, '');
 }
 
 /** llms.txt (llmstxt.org): what BandWith is and where each topic lives, in Markdown. */
@@ -275,7 +281,7 @@ export function llmsTxt(): string {
  * is full" and the lines for invited people: `hidden` in the HTML, named here
  * too so they stay out whatever hides them).
  */
-const SKIP = '#try, #try-it, [aria-hidden="true"], script, style, template, svg, form, button, nav, .crop, [role="img"], .sr-only, [data-hero-picks], [hidden], .full, .full__inv-shut, .gdoors__inv, [data-cap-show]';
+const SKIP = '#try, #try-demo, [aria-hidden="true"], script, style, template, svg, form, button, nav, .crop, [role="img"], .sr-only, [data-hero-picks], [hidden], .full, .full__inv-shut, .gdoors__inv, [data-cap-show]';
 const BLOCKS = new Set(['H1', 'H2', 'H3', 'H4', 'P', 'LI', 'SUMMARY', 'TABLE', 'FIGCAPTION']);
 
 function textOf(el: Element): string {

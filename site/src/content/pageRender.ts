@@ -46,7 +46,7 @@ export function getPage(slug: string): { page: ChannelPage; ch: Channel } {
 export function pageHead(slug: string) {
   const { page } = getPage(slug);
   return (
-    `<title>${esc(page.title)} · BandWith</title>` +
+    `<title>${esc(page.seoTitle)}</title>` +
     `<meta name="description" content="${esc(page.description)}" />` +
     `<meta property="og:title" content="${esc(page.ogTitle)}" />` +
     `<meta property="og:description" content="${esc(page.description)}" />` +
@@ -102,7 +102,7 @@ function hero(page: ChannelPage, ch: Channel) {
           `<p class="lead fhero__lead" data-fh>${esc(page.hero.lead)}</p>` +
           `<ul class="chips fhero__chips" data-fh>${page.hero.chips.map((c) => `<li>${ico(c.icon)}${esc(c.label)}</li>`).join('')}</ul>` +
           `<div class="fhero__cta" data-fh>` +
-            `<a class="btn btn--lime" href="${page.demo ? '#try-it' : '#how'}" data-magnetic>${page.demo ? 'Try it here' : 'See how it works'} <svg class="ico btn__arrow btn__arrow--down" aria-hidden="true"><use href="#i-arrow-right"/></svg></a>` +
+            `<a class="btn btn--lime" href="${page.demo ? '#try' : '#how'}" data-magnetic>${page.demo ? 'Try it here' : 'See how it works'} <svg class="ico btn__arrow btn__arrow--down" aria-hidden="true"><use href="#i-arrow-right"/></svg></a>` +
             `<a class="btn btn--ghost" href="/get/">Get the app ${ico('arrow-up-right', 'ico btn__arrow')}</a>` +
           `</div>` +
         `</div>` +
@@ -134,17 +134,21 @@ function flow(page: ChannelPage) {
 /**
  * "Try it": a lime band says what you are about to do (the mark points at
  * it from its empty cell), then the demo itself on paper.
+ * `#try` is the band: a link to /features/<slug>/#try (the home hero's "Try it
+ * first", a QR code, a shared link) lands on the heading, and the band, as
+ * :target, tightens so the demo's first control is on the same screen
+ * (styles/feature.css). The demo itself is `#try-demo`.
  */
 function demo(page: ChannelPage) {
   const d = page.demo;
   const body = d ? DEMOS[d.kind]?.() : '';
   if (!d || !body) return '';
   return (
-    `<section class="band" id="try-it" aria-labelledby="try-h" data-light><div class="wrap band__grid">` +
+    `<section class="band" id="try" aria-labelledby="try-h" data-light><div class="wrap band__grid">` +
       `<div><p class="label">Try it</p><h2 class="h2 band__h" id="try-h" data-split>${h2(d.heading)}</h2><p class="band__lead">${esc(d.lead)}</p></div>` +
       markSign('band__mark', ico('arrow-right'), 'empty') +
     `</div></section>` +
-    `<section class="sec sec--bone try" id="try" aria-labelledby="try-h" data-light><div class="wrap">${body}</div></section>`
+    `<section class="sec sec--bone try" id="try-demo" aria-labelledby="try-h" data-light><div class="wrap">${body}</div></section>`
   );
 }
 

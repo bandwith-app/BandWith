@@ -1,8 +1,8 @@
 /**
  * Which door fits the visitor's device (Get page): TestFlight on iPhone and
- * iPad, the APK on Android, the web app anywhere else. On a phone the web app
- * comes first all the same: it opens right there, with nothing to install,
- * and the phone's own app is the second door.
+ * iPad, the APK on Android, the web app anywhere else. The device's own door
+ * comes first (a QR code on a poster leads here: the beta for the phone in
+ * your hand, with its install video next to the button), the web app second.
  *
  * The functions are pure and stand alone: the Get page runs their source
  * inline, right after the doors (content/render.ts, doorOrderScript), so the
@@ -34,12 +34,12 @@ export function isPhone(ua: string): boolean {
 }
 
 /**
- * The doors in the order this device sees them. A phone: the web app first
- * (the fastest way in), then its own app, then the other. A tablet or a
- * computer: its own door first, the web app before the other phone.
+ * The doors in the order this device sees them: its own door first, the web
+ * app before the other phone's. Phone or tablet, the same order; the phone
+ * only changes the web door's words (data-door-for).
  */
-export function doorOrder(device: Door, phone?: boolean): Door[] {
-  if (device === 'ios') return phone ? ['web', 'ios', 'android'] : ['ios', 'web', 'android'];
-  if (device === 'android') return phone ? ['web', 'android', 'ios'] : ['android', 'web', 'ios'];
+export function doorOrder(device: Door): Door[] {
+  if (device === 'ios') return ['ios', 'web', 'android'];
+  if (device === 'android') return ['android', 'web', 'ios'];
   return ['web', 'android', 'ios'];
 }

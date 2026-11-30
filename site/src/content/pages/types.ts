@@ -75,8 +75,13 @@ export type Learn = { id: string; title: string; line: string };
 
 export type ChannelPage = {
   slug: string;
-  /** <title> is `${title} · BandWith`. */
+  /** The channel's short name (breadcrumb, llms.txt). */
   title: string;
+  /**
+   * The whole <title>: what the page is, in the words people search for, then "| BandWith".
+   * 60 characters at most, so Google shows it whole (in Italian and Spanish too).
+   */
+  seoTitle: string;
   /** Meta description, 1–3 short sentences, 160 characters at most (in Italian and Spanish too). */
   description: string;
   ogTitle: string;

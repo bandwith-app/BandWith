@@ -133,7 +133,7 @@ describe('channel pages', () => {
         expect(html).not.toMatch(/undefined|\[object Object\]/);
         // Devices are shown once, on the home page: no device switcher here.
         expect(html).not.toMatch(/data-devices(?!-demo)/);
-        expect(pageHead(c.slug)).toContain(`<title>${p.title.replace(/&/g, '&amp;')} · BandWith</title>`);
+        expect(pageHead(c.slug)).toContain(`<title>${p.seoTitle.replace(/&/g, '&amp;')}</title>`);
       });
 
       it('keeps the calm voice: no exclamation marks', () => {

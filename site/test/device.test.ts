@@ -1,9 +1,7 @@
 /**
- * The Get page orders its doors for the device (core/device.ts). A phone: the
- * web app first (it opens right there, nothing to install), then the phone's
- * own app (TestFlight on iPhone, the APK on Android), then the other. A
- * tablet or a computer: its own door first (TestFlight on iPad, the APK on an
- * Android tablet, the web app anywhere else). The decision is a pure
+ * The Get page orders its doors for the device (core/device.ts): its own door
+ * first (TestFlight on iPhone and iPad, the APK on Android phones and
+ * tablets, the web app anywhere else), the web app before the other phone. The decision is a pure
  * function; the page runs it inline, right after the doors, so the order is
  * right before the first paint.
  */
@@ -83,23 +81,14 @@ describe('is it a phone', () => {
 });
 
 describe('the order of the doors', () => {
-  it('a phone: the web app first, then its own app, then the other', () => {
-    expect(doorOrder('ios', true)).toEqual(['web', 'ios', 'android']);
-    expect(doorOrder('android', true)).toEqual(['web', 'android', 'ios']);
-  });
-
-  it('a tablet or a computer: its own door first, the web app before the other phone', () => {
+  it('its own door first, the web app before the other phone (phone or tablet alike)', () => {
     expect(doorOrder('ios')).toEqual(['ios', 'web', 'android']);
-    expect(doorOrder('ios', false)).toEqual(['ios', 'web', 'android']);
-    expect(doorOrder('android', false)).toEqual(['android', 'web', 'ios']);
+    expect(doorOrder('android')).toEqual(['android', 'web', 'ios']);
     expect(doorOrder('web')).toEqual(['web', 'android', 'ios']);
-    expect(doorOrder('web', false)).toEqual(['web', 'android', 'ios']);
   });
 
   it('always the same three doors', () => {
-    for (const d of ['ios', 'android', 'web'] as const) {
-      for (const phone of [true, false]) expect([...doorOrder(d, phone)].sort()).toEqual(['android', 'ios', 'web']);
-    }
+    for (const d of ['ios', 'android', 'web'] as const) expect([...doorOrder(d)].sort()).toEqual(['android', 'ios', 'web']);
   });
 });
 
@@ -129,6 +118,9 @@ describe('the Get page orders its doors before the first paint', () => {
       numbers: doors.map((d) => d.querySelector('[data-door-no]')?.textContent),
       webLine: shown('#web .gdoor__line'),
       webFacts: shown('#web .gdoor__facts li'),
+      /** The device picker: each pick and where it links; the one marked as this device. */
+      picks: [...doc.querySelectorAll<HTMLAnchorElement>('[data-pick]')].map((a) => [a.dataset.pick, a.getAttribute('href')]),
+      picked: [...doc.querySelectorAll<HTMLElement>('[data-pick][aria-current="true"]')].map((a) => a.dataset.pick),
       /** Every child of the doors' grid, in order: the three doors and the trust line. */
       grid: [...doc.querySelectorAll('[data-doors] > *')].map((el) => (el.hasAttribute('data-trust') ? 'trust' : el.id)),
     };
@@ -140,22 +132,30 @@ describe('the Get page orders its doors before the first paint', () => {
     expect(doorOrderScript()).not.toMatch(/type="module"|src=/);
   });
 
-  it('iPhone: the web app first, then TestFlight', () => {
+  it('iPhone: TestFlight first, then the web app', () => {
     const p = open(UA.iphone, 5);
     expect(p.device).toBe('ios');
     expect(p.phone).toBe(true);
-    expect(p.ids).toEqual(['web', 'ios', 'android']);
+    expect(p.ids).toEqual(['ios', 'web', 'android']);
+    expect(p.picked).toEqual(['ios']);
   });
 
   it('iPhone inside Facebook: the same', () => {
-    expect(open(UA.iphoneFacebook, 5).ids).toEqual(['web', 'ios', 'android']);
+    expect(open(UA.iphoneFacebook, 5).ids).toEqual(['ios', 'web', 'android']);
   });
 
-  it('Android phone: the web app first, then the APK', () => {
+  it('Android phone: the APK first, then the web app', () => {
     const p = open(UA.android, 5);
     expect(p.device).toBe('android');
     expect(p.phone).toBe(true);
-    expect(p.ids).toEqual(['web', 'android', 'ios']);
+    expect(p.ids).toEqual(['android', 'web', 'ios']);
+    expect(p.picked).toEqual(['android']);
+  });
+
+  it('the device picker is in the page for everyone, plain links to the doors', () => {
+    const p = open(UA.windows, 0);
+    expect(p.picks).toEqual([['ios', '#ios'], ['android', '#android'], ['web', '#web']]);
+    expect(p.picked).toEqual(['web']);
   });
 
   it('iPad (it says it is a Mac): TestFlight first, as before', () => {
@@ -184,14 +184,14 @@ describe('the Get page orders its doors before the first paint', () => {
     }
   });
 
-  const PHONE_LINE = 'Fastest way in. Works on your phone right now, nothing to install. Add the phone app later for Bluetooth and Live offline.';
-  const OTHER_LINE = 'Create your account in the browser. Nothing to install. Good on a laptop or a tablet.';
+  const PHONE_LINE = 'Or start right here in the browser, nothing to install. Add the phone app later for Live offline and Bluetooth.';
+  const OTHER_LINE = 'Plan gigs, rehearsals and setlists in your browser. For Live offline on stage, use the iPhone or Android app.';
 
-  it('on a phone the web door says it is the fastest way in, and drops the minus about Bluetooth', () => {
+  it('on a phone the web door says it works right here, and drops the minus about Bluetooth', () => {
     for (const ua of [UA.iphone, UA.android, UA.iphoneFacebook]) {
       const p = open(ua, 5);
       expect(p.webLine).toEqual([PHONE_LINE]);
-      expect(p.webFacts).toEqual(['Every feature, live sync and the click', 'The same account when you add the phone app']);
+      expect(p.webFacts).toEqual(['Gigs, rehearsals, setlists and Live, online', 'The same account when you add the phone app']);
     }
   });
 
@@ -199,19 +199,19 @@ describe('the Get page orders its doors before the first paint', () => {
     for (const [ua, touch] of [[UA.mac, 0], [UA.mac, 5], [UA.androidTablet, 5], [UA.windows, 10]] as const) {
       const p = open(ua, touch);
       expect(p.webLine).toEqual([OTHER_LINE]);
-      expect(p.webFacts).toEqual(['Every feature, live sync and the click', 'No Bluetooth or Live offline']);
+      expect(p.webFacts).toEqual(['Gigs, rehearsals, setlists and Live, online', 'No Bluetooth or Live offline']);
     }
   });
 
   it('without scripts the page reads as on a computer (the phone words are written hidden)', () => {
-    expect(source).toMatch(/<p class="gdoor__line" data-door-for="other">Create your account in the browser\./);
-    expect(source).toMatch(/<p class="gdoor__line" data-door-for="phone" hidden>Fastest way in\./);
+    expect(source).toMatch(/<p class="gdoor__line" data-door-for="other">Plan gigs, rehearsals and setlists in your browser\./);
+    expect(source).toMatch(/<p class="gdoor__line" data-door-for="phone" hidden>Or start right here in the browser/);
     expect(source).toMatch(/<li data-door-for="phone" hidden>/);
   });
 
   it('the trust line: after the first door on a phone, under the three doors anywhere else', () => {
-    expect(open(UA.iphone, 5).grid).toEqual(['web', 'trust', 'ios', 'android']);
-    expect(open(UA.android, 5).grid).toEqual(['web', 'trust', 'android', 'ios']);
+    expect(open(UA.iphone, 5).grid).toEqual(['ios', 'trust', 'web', 'android']);
+    expect(open(UA.android, 5).grid).toEqual(['android', 'trust', 'web', 'ios']);
     expect(open(UA.mac, 0).grid).toEqual(['web', 'android', 'ios', 'trust']);
     expect(open(UA.mac, 5).grid).toEqual(['ios', 'web', 'android', 'trust']);
   });

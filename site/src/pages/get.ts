@@ -4,6 +4,7 @@ import '../styles/get.css';
 import '../styles/answers.css';
 import { initForms } from '../ui/forms';
 import { getCapacity } from '../core/capacity';
+import { initDoorPick } from '../ui/doorPick';
 
 /**
  * Get page. The doors are plain links (web app, APK, TestFlight) and come
@@ -18,6 +19,7 @@ import { getCapacity } from '../core/capacity';
  */
 const ctx = boot();
 initForms();
+initDoorPick((el) => ctx.scrollTo(el));
 // Before finish(): its own capacity step then measures the page as it will stay.
 void getCapacity().then((c) => {
   if (!c || c.state === 'open') return;

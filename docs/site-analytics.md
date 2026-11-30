@@ -1,0 +1,94 @@
+# Site analytics: events and UTM links
+
+The product site (bandwith.fun, `site/`) sends to Google Analytics 4
+(property `bandwith-79115`, web stream `G-GCWSEQRZ2E`) only after the visitor
+accepts analytics in the consent card. Without a yes nothing is loaded,
+queued or sent, and the site works the same. No event carries personal data:
+no name, email, IP-derived field, free text or app account id.
+
+## Events
+
+Sent by `site/src/core/track.ts`.
+
+| Event | When | Own parameters |
+|---|---|---|
+| `demo_start` | First tap on a control of the page's "Try it" demo (`#try-demo`), once per page view | `demo_type` |
+| `demo_complete` | The demo reached its point, once per page view: a rehearsal date locked in, the leader moved the song and the band followed (Live) | `demo_type` |
+| `platform_click` | A click on a way into the app: the web sign-up, TestFlight or the Android APK | `platform`, `link_spot` |
+
+Every event also carries:
+
+- `site_page`: the path without the language prefix (`/features/stage/`,
+  `/get/`), so one page reads as one row across languages.
+- `site_language`: `en`, `it` or `es`, the page's language (not the
+  browser's: that is GA4's own "Language" dimension).
+
+Values:
+
+- `demo_type`: the channel's slug, `stage`, `rehearsals-polls`, `money`, …
+- `platform`: `web`, `ios`, `android`.
+- `link_spot`: for the web sign-up the link's `src` (`site-hero`, `site-nav`,
+  `site-menu`, `site-get-web`, `site-footer`, `site-poll`; the list is
+  `SIGNUP_SPOTS` in `site/src/content/site.ts`); for TestFlight and the APK
+  the Get page's door (`ios`, `android`) or the nearest section id.
+
+### One-time setup in GA4
+
+Custom parameters show up in reports only once registered. In GA4 → Admin →
+Data display → Custom definitions → Create custom dimension, scope **Event**:
+
+| Dimension name | Event parameter |
+|---|---|
+| Site page | `site_page` |
+| Site language | `site_language` |
+| Demo type | `demo_type` |
+| Platform | `platform` |
+| Link spot | `link_spot` |
+
+Then mark `platform_click` (and, if useful, `demo_complete`) as a key event.
+Registered dimensions only collect from the day they are created.
+
+To check events live: open any page with `?ga_debug=1`, accept analytics, and
+watch GA4 → Admin → DebugView.
+
+## UTM links for QR codes and partners
+
+Use UTM parameters on every link that leaves our hands: printed QR codes,
+partner emails and posts, social bios. GA4 reads them into Session source,
+medium and campaign; the site ignores them, so they never change the page.
+
+Rules:
+
+- Always the three: `utm_source`, `utm_medium`, `utm_campaign`. Add
+  `utm_content` only to tell two links of the same campaign apart.
+- Lowercase, words joined with hyphens, no spaces, no accents.
+- Never a person's name, email or phone number. A partner is named by its
+  business (`hudson-music-school`, `riverside-studios`), never by a contact.
+- Point at the page that answers the reason someone scans or clicks: `/get/`
+  to install, a feature page for that feature, the home page otherwise. Use
+  the language's URL (`/it/…`, `/es/…`) for Italian or Spanish material.
+- Keep each link in the table below (or in the campaign's own folder), so
+  the next one reuses the same spelling.
+
+| Where | utm_source | utm_medium | utm_campaign | utm_content (optional) |
+|---|---|---|---|---|
+| QR on a poster or flyer | `qr` | `print` | `print-kit-2026` | `poster`, `flyer`, `bifold` |
+| QR shown in a video or on a screen | `qr` | `video` | the video or event, e.g. `install-guide` | |
+| A partner's email or newsletter | the partner, e.g. `riverside-studios` | `partner` | `partner-wave-1` | `email`, `newsletter` |
+| A partner's post or website | the partner | `referral` | `partner-wave-1` | `post`, `site` |
+| Our own social posts | `facebook`, `instagram`, `youtube` | `social` | the post's theme, e.g. `fb-launch` | `group-post`, `bio` |
+
+Examples:
+
+```text
+https://bandwith.fun/get/?utm_source=qr&utm_medium=print&utm_campaign=print-kit-2026&utm_content=poster
+https://bandwith.fun/it/features/rehearsals-polls/?utm_source=riverside-studios&utm_medium=partner&utm_campaign=partner-wave-1&utm_content=email
+https://bandwith.fun/?utm_source=youtube&utm_medium=video&utm_campaign=install-guide
+```
+
+For a QR code, encode the full URL (no link shortener: it hides where the
+code goes and can expire). Test every printed code with an iPhone and an
+Android phone before the print run.
+
+The app's own sign-up keeps its `?start=signup&src=<spot>` links; UTM
+parameters on the site don't follow the visitor into the app.

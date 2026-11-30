@@ -3,6 +3,7 @@ import type { ChannelPage } from './types';
 export const page: ChannelPage = {
   slug: 'songs',
   title: 'Songs & setlists',
+  seoTitle: 'Setlist & Song Library App for Bands | BandWith',
   description: 'One library for the band’s songs: keys, tempos, lyrics with chords and who sings what. Admins build the setlists. Everyone transposes on their own screen.',
   ogTitle: 'Songs & setlists · Ready to play.',
   hero: {

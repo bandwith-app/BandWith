@@ -7,7 +7,7 @@
  * crawlers, and tools/seo.ts turns exactly these into FAQPage JSON-LD.
  */
 import { ANSWERS, DEFINITION, HOME_ANSWERS, type QA } from './answers';
-import { CHANNELS, channelUrl, pad2 } from './features';
+import { CHANNELS, channelUrl, pad2, pageLinkLabel } from './features';
 
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const arrow = '<svg class="ico btn__arrow" aria-hidden="true"><use href="#i-arrow-right"/></svg>';
@@ -58,7 +58,7 @@ export function faqPage() {
   const groups = [
     group('about', 'BandWith', 'About BandWith', HOME_ANSWERS),
     ...CHANNELS.filter((c) => ANSWERS[c.slug]?.length).map((c) =>
-      group(c.slug, `CH ${pad2(c.ch)}`, c.name, ANSWERS[c.slug], { href: channelUrl(c), text: 'Open the page' })),
+      group(c.slug, `CH ${pad2(c.ch)}`, c.name, ANSWERS[c.slug], { href: channelUrl(c), text: pageLinkLabel(c.name) })),
   ].join('');
   return (
     `<section class="faqp__head" aria-labelledby="faq-h"><div class="wrap">` +

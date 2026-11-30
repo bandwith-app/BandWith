@@ -3,6 +3,7 @@ import type { ChannelPage } from './types';
 export const page: ChannelPage = {
   slug: 'devices',
   title: 'Every device',
+  seoTitle: 'BandWith on iPhone, Android, iPad & the Web',
   description: 'BandWith runs on iPhone, Android, iPad, dual-screen phones and the web, with the same data and rules. The phone apps keep your next gigs ready for no signal.',
   ogTitle: 'Every device · Same band. Any screen.',
   hero: {

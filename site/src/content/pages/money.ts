@@ -3,6 +3,7 @@ import type { ChannelPage } from './types';
 export const page: ChannelPage = {
   slug: 'money',
   title: 'Fees & payouts',
+  seoTitle: 'Band Fee & Payout Tracker | BandWith',
   description: 'Every musician has a fee on every gig, or Fee TBD until it’s set. After the show, Home lists who is still owed. Members see only their own fee.',
   ogTitle: 'Fees & payouts · Everyone knows what they’re owed.',
   hero: {

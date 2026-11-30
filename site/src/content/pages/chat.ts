@@ -3,6 +3,7 @@ import type { ChannelPage } from './types';
 export const page: ChannelPage = {
   slug: 'chat',
   title: 'Band chat',
+  seoTitle: 'Band Chat for Gigs & Rehearsals | BandWith',
   description: 'One chat for the band, one for each gig or rehearsal with its times pinned on top, and direct messages with the admins. Replies, mentions and read receipts.',
   ogTitle: 'Band chat · Talk next to the plans.',
   hero: {
