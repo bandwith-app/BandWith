@@ -34,7 +34,8 @@ const TimeTile: React.FC<{ label: string; value: string; className?: string }> =
       <span className="bw-label-xs opacity-85 truncate">{label}</span>
       <span className="flex flex-wrap items-baseline gap-x-1 gap-y-0.5 min-w-0 whitespace-nowrap overflow-hidden">
         <span className="bw-num @max-[100px]:text-[20px]">{main}</span>
-        {suffix && <span className="bw-label-xs">{suffix}</span>}
+        {/* The space is for text readers: "8:30 PM" (flex shows none). */}
+          {suffix && <>{' '}<span className="bw-label-xs">{suffix}</span></>}
       </span>
     </div>
   );

@@ -16,6 +16,8 @@ test('@smoke the gig time tiles keep AM/PM on screen', async ({ app }) => {
     await expect(tile).toBeVisible();
     const suffix = tile.getByText('PM', { exact: true });
     await expect(suffix).toBeVisible();
+    // Its text matches its name ("8:30 PM", with the space: axe label-content-name-mismatch).
+    expect(await tile.textContent()).toContain(`${time} PM`);
     const [t, s] = [await tile.boundingBox(), await suffix.boundingBox()];
     // Inside the tile, not cut by its edge.
     expect(s!.width).toBeGreaterThan(0);

@@ -31,6 +31,8 @@ describe('Confirmed gigs card: time tiles', () => {
     for (const digits of ['3:00', '4:30', '8:30']) {
       const value = screen.getAllByText(digits, { exact: true })[0];
       expect(value.nextElementSibling?.textContent).toBe('PM');
+      // Text readers (and axe's label-content-name-mismatch) read "8:30 PM", not "8:30PM".
+      expect(value.parentElement?.textContent).toBe(`${digits} PM`);
     }
   });
 });

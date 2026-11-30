@@ -154,7 +154,7 @@ test.describe('axe: iPad', () => {
   test('New rehearsal (one-screen composer with the free-slot strip)', async ({ app }, info) => {
     test.skip(info.project.name !== 'ipad-landscape', 'the iPad composer');
     await openCreate(app, 'New rehearsal');
-    const slot = app.page.getByLabel(/^\d{2}:\d{2}: \d+ of \d+ free$/).first();
+    const slot = app.page.getByLabel(/^(?:\d{1,2}(?::\d{2})? [AP]M|\d{2}:\d{2}): \d+ of \d+ free$/).first();
     await expect(slot).toBeVisible();
     // The composer, not the gig open beside it.
     await scan(app, 'New rehearsal', app.page.getByRole('dialog').filter({ has: slot }));

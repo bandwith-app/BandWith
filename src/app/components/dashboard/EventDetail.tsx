@@ -295,7 +295,8 @@ const TimeTile: React.FC<{ label: string; value: string; text?: boolean; onEdit?
           {/* Narrow tiles (390px phones, the Duo's closed screen) step the digits down; when
               AM/PM still doesn't fit beside them (320px) it goes under them, never away (U1.8). */}
           <span className="bw-num @max-[100px]:text-[20px]">{main}</span>
-          {suffix && <span className="bw-label-xs">{suffix}</span>}
+          {/* The space is for text readers: "8:30 PM", as the tile's name says (flex shows none). */}
+          {suffix && <>{' '}<span className="bw-label-xs">{suffix}</span></>}
         </span>
       )}
     </Tile>
