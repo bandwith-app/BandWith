@@ -3,7 +3,7 @@
 Status: **study only, no product code.** Written 2026-11-30 on top of `main` 8a669af.
 **Nothing is built until the owner says go.** No migration, no function, no site or Academy change comes from this document.
 
-Updated 2026-11-30 (evening) with the owner's decisions on money (§4.6, §4.9, §14 D2 and D9). The screens behind them are local mockups, not in this repository.
+Updated 2026-11-30 (evening) with the owner's decisions on money (§4.6, §4.9, §14 D2 and D9). Later the same evening: the **band pack** (§4.10), more ideas (§12 rows 14–23) and **where agency mode lives** (§14 D10). The screens behind them are local mockups, not in this repository.
 
 Prices, discounts and market sizing are **not** in this repository. They live in a local strategy file (as for `paid-plans.md`). This document names the plan shape only.
 
@@ -136,6 +136,7 @@ A board and a list, filtered by agent, act, month, stage:
 ### 4.7 Communication log
 - Every offer, reply, counter, view ("opened Tue 3:12 pm"), email sent, contract signed, payment recorded and note, on one timeline per deal and per contact.
 - **Agency ↔ band chat** per deal for linked bands (a chat kind that only the agency's people and the band's **admins** join; members never). Off-app acts write from their offer page; the agency answers in the app, as on the quote page today.
+- In that chat the band admin can pass a message or a document on to the members with **Share with the band** (members get the content, never the chat). The agency's side panel shows the deal card and **readiness signals from the band's app**: lineup filled (count only, names only if the band shares them), setlist ready, stage plot attached. Off-app acts have no signals, only what they tick on their page.
 
 ### 4.8 Agency team (seats)
 | Role | Sees | Does |
@@ -162,6 +163,20 @@ Deal cards everywhere use the **date tile** design (variant A, chosen by the own
 | **Act statement** | Monthly, per act (PDF and email, e.g. on the 1st): gigs played and paid, confirmed gigs and when they will be paid, totals for the month and the year, W-9 on file, 1099-NEC note. |
 | **Clients** | Clients by kind (planners, venues, companies, couples), events, billed, kept, next event. A planner card shows how much work they send, the win rate and their preferences: planners are the agency's best source of work. |
 | **Agents** | Kept per agent for the year, the cut and what is still due, November deal by deal, the cut rule per agent. |
+
+### 4.10 Band pack: to-dos, rider and stage plot from the agency
+
+The agency prepares **what the act must do and know** for a gig once, and both kinds of act receive it.
+
+- **To-dos** per act on the deal (sign the agreement, W-9, lineup names, learn the first dance, setlist draft, van plates, dress code), each with a due date and who it is for. Each act sees only its own tasks.
+- **Venue rider**: what the venue gives (power, sound limits, load-in time and gate, green room, meals, parking, what is not allowed). Saved **on the venue** and reused for every gig there.
+- **Stage plot**: for a linked band, its own plot from the app, kept in sync (the agency reads it, never edits it); for an off-app act, a plot the agency draws or uploads, and the act can send its own.
+- **Venue templates**: "Oheka Castle · wedding" pre-fills tasks and rider for every new deal at that venue. Saved tasks can be picked one by one.
+- **Band on BandWith**: tasks land in the band's **To-do** with a "From Skyline" mark, due dates and the usual reminders; rider and timeline appear on the gig. The leader shares with members what they need (load-in, dress, meals); fees stay private. The band can add its own tasks next to the agency's ones, and those stay band-only.
+- **Band not on BandWith (yet)**: the same pack on its **gig page** (the `/offer.html` link, by email and text): tick boxes, W-9 upload, rider and plot view, no account. A quiet "Manage it in BandWith, free" invites them in; joining keeps the history (G3 claim).
+- **Agency side**: progress per act, a reminder 3 days before each due date, late tasks in *Needs you*. "Preview as the band" shows exactly what each act sees.
+- **Hidden from acts**: client phone and email (D3), the client price in buy-sell (D7), other acts' tasks.
+- Phase: **G2** (tasks, rider, plot, both sides); venue templates and saved tasks in **G3**. Mockups: band pack tab, the two phones side by side.
 
 ## 5. One deal, two sides: the band on BandWith and the band off BandWith
 
@@ -346,10 +361,10 @@ Rough build time at the current pace with parallel sessions; each phase ships be
 | --- | --- | --- | --- |
 | **G0 Decisions + legal** | Owner decisions (§14); lawyer read on "software not agent", e-sign wording, NY/CA licences; 2–3 interviews with the outreach agencies | owner time, ~1 week | — |
 | **G1 MVP** | Agency workspace + seats (owner, agent); roster (linked + off-app); contacts; pipeline board/list; **offers both sides** (in-app for admins + `/offer.html`); hold/counter/accept/decline; band event created on accept; **avails** (auto for linked bands, one-tap page for off-app); **ledger** with both money models; activity log; emails via the existing send-email function with agency reply-to | 3–4 weeks | G0 |
-| **G2 Contracts + client page** | Agency templates with merge fields; artist agreement + client contract with typed-name acceptance and PDFs; **agency-branded client page** (on the `/quote.html` code: offer to the client, accept, deposit instructions, balance); hold expiry reminders; act page (all bookings, one link) | 2–3 weeks | G1 |
+| **G2 Contracts + client page** | Agency templates with merge fields; artist agreement + client contract with typed-name acceptance and PDFs; **agency-branded client page** (on the `/quote.html` code: offer to the client, accept, deposit instructions, balance); hold expiry reminders; act page (all bookings, one link); **band pack** (§4.10); inquiry form → request | 2–3 weeks | G1 |
 | **G3 Growth + team** | **Claim with history** (`?agency_act=`); band-invites-agency loop; roles coordinator/finance; reports and CSV export; packages across acts; calendar feeds per agent | 2 weeks | G1 |
 | **G4 Billing** | Agency plans in the same entitlement tables (switched off), "cover your roster" add-on, outreach grants, Paddle products | 1–2 weeks | band plans P1–P6 |
-| **Later** | Inquiry form → request; client timeline/questionnaire for weddings; Stripe deposits on the client page (after update B); Google Calendar two-way; email-in parsing; concert-booking extras (door deals, settlements) | — | owner's go |
+| **Later** | Client timeline/questionnaire for weddings; Stripe deposits on the client page (after update B); Google Calendar two-way; email-in parsing; concert-booking extras (door deals, settlements) | — | owner's go |
 
 What is deliberately **not** in the MVP: money movement, ticketing and settlements, marketplace/discovery of acts the agency doesn't represent, e-sign with a third-party provider, native-only features.
 
@@ -370,6 +385,16 @@ What is deliberately **not** in the MVP: money movement, ticketing and settlemen
 | 11 | **Lineups from freelancers** (a wedding agency assembling a band from single musicians), using the deputy flow per musician. | Later. Powerful for event agencies, but it is a second product; first see if agencies ask. |
 | 12 | **Reading client emails into a request** (paste or forward an inquiry, the app fills the request). | Later, small and nice; after G2. |
 | 13 | **Concert-booking extras**: door deals, guarantee vs %, settlement sheets, ticket counts. | Not now. Different market, strong competitors. |
+| 14 | **Band pack** (§4.10): to-dos, venue rider and stage plot prepared by the agency; in the band's To-do and gig if linked, on the gig page by link if not. | **Yes, G2.** Daily pain for agencies, and the best showcase of the linked band. |
+| 15 | **Venue templates**: tasks and rider saved per venue (and per event kind), pre-filled on every new deal there. | **Yes, G3.** Small, saves the same 20 minutes on every gig. |
+| 16 | **Proposal with repertoire match**: the client gets 2–3 acts on one page, price all in, a clip, and "your must-play songs: 10 of 10 in their repertoire", read from the linked bands' songs; one tap holds the date. | **Yes, G2** (on the client page). Only possible because the bands' repertoire is in BandWith. |
+| 17 | **Music requests checked against the repertoire**: the couple's first dance, must-play and do-not-play are checked as they type ("they play it" / "they'll learn it"); they land in the band's setlist tagged *Couple*, songs to learn get a task, do-not-play songs are blocked on that gig. | **Yes, G2**, extends idea 3. |
+| 18 | **Tonight**: a live board for the agency on gig nights: arrival, soundcheck, sets, overtime agreed, from the bands' own app (Stage progress only if the leader shares it; no lyrics, no fees). Overtime confirmed by the client becomes a line on the final invoice and the act's pay. | **Yes, G3**, linked bands only, leader opt-in. |
+| 19 | **Readiness signals** in the agency ↔ band chat (lineup filled, setlist ready, stage plot attached) and **Share with the band** for admins (§4.7). | **Yes, G1 for the chat, G3 for the signals.** |
+| 20 | **Rebook radar**: events that come back every year (galas, holiday parties, anniversaries) surface 10 months later with last year's act, price and client notes, one tap to send a new avails request. | **Yes, G3.** Repeat business is the cheapest work an agency gets. |
+| 21 | **Reviews after the gig**: a short rating from the client and the planner the Monday after; it feeds the act's score on proposals and the planner card. | Later, after G2; needs a clear rule on what acts can see. |
+| 22 | **Inquiry form** for the agency's own site: the request lands in the pipeline with date, budget and kind already filled. | **Yes, G2** (moved up from Later); small, and it starts every deal. |
+| 23 | **Quick avails from the phone**: an agent at a venue or a fair asks "who is free Sat, Jun 12?" and sends the request in three taps. | **Yes, with the mobile agency mode** (D10). |
 
 ## 13. Risks
 
@@ -393,6 +418,7 @@ What is deliberately **not** in the MVP: money movement, ticketing and settlemen
 7. **D7 Band-side visibility of commission**: in the commission model the act sees the percentage; in buy-sell it never sees the client price. OK?
 8. **D8 When**: start G0 (interviews with 2–3 outreach agencies + lawyer read) now, and build G1 after the band plans are on (January), or earlier?
 9. **D9 Who collects** (added 11-30): **decided: all three cases (agency collects, act collects, split), a default per agency and a change per deal.**
+10. **D10 Where it lives** (added 11-30): a separate agency app, a web-only app, or part of BandWith with an agency account? **Recommended: part of BandWith, one account system and one codebase, with an *agency workspace* you switch to like a band.** The full agency work (pipeline, money, reports, band pack) is designed **desktop-first** and used in the browser at app.bandwith.fun; the native app gets a **light agency mode** for what happens on the move (messages, quick avails, Tonight, push for answers and late payments), loaded only for agency accounts. Not a separate native app: two store listings, two TestFlight/APK tracks and two reviews for a one-person team, and the agency would lose the link with the bands that is the reason to choose BandWith. Not web-only: agents live on the phone and need push. Agency billing runs through Paddle on the web only, as for the band plans. Mind the refactor (huge files, §13 timing): agency screens go in their own lazy-loaded chunks.
 
 ## 15. Sources checked
 
