@@ -100,7 +100,7 @@ describe('release checklist, round 6 (review #278)', () => {
 describe('release order with 192–197, 177 out of this release (main, 11-22)', () => {
   // 194 and 184 before 175 (main, 11-22): send-push goes out once, right
   // after 175, with both of them already in, so neither fallback runs.
-  const sequence = ['171', '174', '194', '184', '175', '176', '178', '180', '192', '193', '181', '182', '183', '185', '186', '187', '188', '189', '190', '191', '195', '196', '197', '199', '200', '201', '202', '203'];
+  const sequence = ['171', '174', '194', '184', '175', '176', '178', '180', '192', '193', '181', '182', '183', '185', '186', '187', '188', '189', '190', '191', '195', '196', '197', '199', '200', '201', '202', '203', '204', '205', '206'];
 
   it('the apply step lists every migration once, in an order that keeps the dependencies', () => {
     const line = applyStep.split('\n').find((l) => /^\s+4\. /.test(l)) ?? '';
@@ -124,6 +124,8 @@ describe('release order with 192–197, 177 out of this release (main, 11-22)', 
     before('171', '201');
     before('201', '202');
     before('202', '203');
+    // 206 re-creates bw_rider_view returning 205's input_details: it raises without it.
+    before('205', '206');
   });
 
   it('177 is not applied in this release: not in the apply step nor in stage 3, but in the sunset list', () => {
@@ -148,6 +150,10 @@ describe('release order with 192–197, 177 out of this release (main, 11-22)', 
     // 203 (T, #367): songs.tempo_map, its 32 KB check and the trigger that follows it.
     expect(checkSql).toMatch(/\('203', EXISTS \(SELECT 1 FROM col WHERE t = 'songs' AND c = 'tempo_map'\)/);
     expect(checkSql).toMatch(/'203'[\s\S]*strpos\(pg_get_triggerdef\(tg\.oid\), 'tempo_map'\)/);
+    // 204 (F2, #417): mileage on transactions. 205 (R2, #418): input details. 206 (R4/R3, #421): plot extras and show info.
+    expect(checkSql).toMatch(/\('204', EXISTS \(SELECT 1 FROM col WHERE t = 'transactions' AND c = 'distance'\)/);
+    expect(checkSql).toMatch(/\('205', EXISTS \(SELECT 1 FROM col WHERE t = 'event_stage' AND c = 'input_details'\)/);
+    expect(checkSql).toMatch(/\('206', EXISTS \(SELECT 1 FROM col WHERE t = 'event_stage' AND c = 'plot_extras'\)/);
   });
 
   it('after the release: the catalogue clean-up, COMMIT only once #340 is on every surface (owner, 11-29)', () => {
@@ -253,7 +259,7 @@ const releaseOrder = () => {
 describe('every proof takes a marker from the final body (Codex, review #278)', () => {
   it('each migration with a function is proven by at least one body marker, not by its objects alone', () => {
     // 172: already live. 173 and 170 (frozen on main): one version only, their tables. 177: no function (a bucket flag). 171: its trigger (below).
-    const objectsOnly = new Set(['170', '171', '172', '173', '177', '199', '200', '201', '202', '203']);
+    const objectsOnly = new Set(['170', '171', '172', '173', '177', '199', '200', '201', '202', '203', '204', '205', '206']);
     for (const n of releaseOrder().filter((x) => !objectsOnly.has(x))) {
       expect(markers.filter((k) => k.m === n).length, `${n} has a body marker`).toBeGreaterThan(0);
     }
@@ -684,6 +690,19 @@ describe('the history check skips what no check can tell apart (Claude review of
     // The comparison covers more than function bodies: columns, policies, triggers, indexes.
     for (const k of ["'f ' || pg_get_functiondef", "'c ' || table_name", "'p ' || tablename", "'t ' || pg_get_triggerdef", "'i ' || indexdef"]) expect(chain, k).toContain(k);
     expect(chain).toMatch(/same live database as the head, not distinguishable/);
+  });
+});
+
+describe('bw_rider_view: 206 re-creates 205\'s body with plot extras and show info', () => {
+  it('has a row with 206 final over 205, marked by a line 205\'s body lacks', () => {
+    const redef = read('supabase/checks/redefined_functions.sql');
+    const row = redef.match(/\('bw_rider_view', '206', '205', '((?:[^']|'')*)'\)/);
+    expect(row, 'row').not.toBeNull();
+    const f205 = migrationFile('205');
+    expect(f205).toBeDefined();
+    const body = markerBody(read(`${MIGRATIONS}/${f205}`), 'bw_rider_view');
+    expect(body, '205 defines bw_rider_view').not.toBeNull();
+    expect(body).not.toContain(unquote(row![1]));
   });
 });
 
