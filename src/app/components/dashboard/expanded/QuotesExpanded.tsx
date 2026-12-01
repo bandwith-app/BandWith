@@ -166,7 +166,7 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
   };
   // A quote's own currency, cents only when it has them.
   const quoteMoney = (q: Pick<Quote, 'total' | 'currency'>) =>
-    formatQuoteMoney(q.total || 0, q.currency ? currencySymbol(q.currency) : sym(), intlLocale('en-US'));
+    formatQuoteMoney(q.total || 0, q.currency ? currencySymbol(q.currency) : sym(), intlLocale());
   
   // Modal states
   const [isCreating, setIsCreating] = useState(false);
@@ -552,7 +552,7 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
         >
           <div className="flex flex-col gap-1">
             <span className="bw-label-sm">{t('Pipeline potential')}</span>
-            <DotText text={`${sym()}${localDecimal((pipelineTotal / 1000).toFixed(1))}k`} size={32} label={t('Pipeline {amount}', { amount: formatQuoteMoney(pipelineTotal, sym(), intlLocale('en-US')) })} />
+            <DotText text={`${sym()}${localDecimal((pipelineTotal / 1000).toFixed(1))}k`} size={32} label={t('Pipeline {amount}', { amount: formatQuoteMoney(pipelineTotal, sym(), intlLocale()) })} />
           </div>
 
           {/* One dot column per active quote: height = value, colour = likelihood */}
@@ -653,7 +653,7 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
                 </span>
                 <span className="flex items-end justify-between gap-3">
                   <span className={'bw-label-xs ' + (accepted ? 'opacity-85' : 'text-muted-foreground')}>
-                    {[items > 0 ? (items === 1 ? t('{count} item', { count: items }) : t('{count} items', { count: items })) : null, created && !isNaN(created.getTime()) ? created.toLocaleDateString(intlLocale('en-US'), { month: 'short', day: 'numeric' }) : null]
+                    {[items > 0 ? (items === 1 ? t('{count} item', { count: items }) : t('{count} items', { count: items })) : null, created && !isNaN(created.getTime()) ? created.toLocaleDateString(intlLocale(), { month: 'short', day: 'numeric' }) : null]
                       .filter(Boolean)
                       .join(' · ')}
                   </span>

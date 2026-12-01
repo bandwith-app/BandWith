@@ -50,7 +50,7 @@ export const kitGigDate = (date: string, withMonth = true): string => {
   if (!date) return '';
   const d = parseLocalDate(date);
   if (isNaN(d.getTime())) return '';
-  return d.toLocaleDateString(intlLocale('en-GB'), withMonth ? { weekday: 'short', day: 'numeric', month: 'short' } : { weekday: 'short', day: 'numeric' });
+  return d.toLocaleDateString(intlLocale(), withMonth ? { weekday: 'short', day: 'numeric', month: 'short' } : { weekday: 'short', day: 'numeric' });
 };
 
 export const kitGigLine = (gig: KitGig, withMonth = true): string => [gig.title, kitGigDate(gig.date, withMonth)].filter(Boolean).join(' · ');

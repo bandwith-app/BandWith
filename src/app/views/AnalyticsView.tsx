@@ -90,7 +90,7 @@ const ShareBar: React.FC<{ share: number; top: boolean; index: number }> = ({ sh
   );
 };
 
-const StatCard: React.FC<{ label: string; value: string | number; accent?: boolean; delay: number }> = ({ label, value, accent, delay }) => (
+export const StatCard: React.FC<{ label: string; value: string | number; accent?: boolean; delay: number }> = ({ label, value, accent, delay }) => (
   <motion.div
     initial={{ opacity: 0, y: 10 }}
     animate={{ opacity: 1, y: 0 }}
@@ -100,7 +100,8 @@ const StatCard: React.FC<{ label: string; value: string | number; accent?: boole
       accent ? 'bg-accent text-accent-foreground' : 'bg-card text-card-foreground',
     )}
   >
-    <span className="bw-label-sm truncate">{label}</span>
+    {/* Two lines on a narrow screen (closed Duo), between words: "Total events", never "TOTAL EVE…". */}
+    <span className="bw-label-sm break-normal [text-wrap:balance]">{label}</span>
     <DotText text={value} size={24} label={`${label}: ${value}`} />
   </motion.div>
 );
@@ -116,7 +117,7 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ onClose, dashboard
   const loading = !sharedData && fetching;
 
   // Whole amounts (sums of fees in cents add float noise: 350.29999…).
-  const money = (v: number) => `${sym()}${Math.round(v).toLocaleString(intlLocale('en-US'))}`;
+  const money = (v: number) => `${sym()}${Math.round(v).toLocaleString(intlLocale())}`;
   const fmt = (v: number) => (v >= 1000 ? `${sym()}${localDecimal((v / 1000).toFixed(1))}k` : money(v));
 
   // Members can't read the band's gig fees: they see what they earned.
@@ -216,7 +217,7 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ onClose, dashboard
     return {
       month: dateName(d, { month: 'short' }).toUpperCase(),
       yyyyMm: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`,
-      longLabel: d.toLocaleDateString(intlLocale('en-US'), { month: 'long', year: 'numeric' }),
+      longLabel: d.toLocaleDateString(intlLocale(), { month: 'long', year: 'numeric' }),
       fee,
       lit,
       current: offset === 0,

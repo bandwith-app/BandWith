@@ -214,7 +214,7 @@ describe('balanceMessage', () => {
     const msg = balanceMessage({ clientName: 'Giulia Rossi', event: 'Wedding', bandName: 'Velvet Static', amount: '€2,732.80', dueDate: '2027-06-12', url, lang: 'en', kind: 'sent' });
     expect(msg).toContain('Hi Giulia,');
     expect(msg).toContain('€2,732.80');
-    expect(msg).toContain('12 June 2027');
+    expect(msg).toContain('June 12, 2027');
     expect(msg).toContain(url);
     const it = balanceMessage({ clientName: 'Giulia', event: 'Matrimonio', bandName: 'Velvet Static', amount: '2.732,80 €', dueDate: '2027-06-12', url, lang: 'it', kind: 'reminder' });
     expect(it).toContain('Gentile Giulia,');

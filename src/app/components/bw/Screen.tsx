@@ -266,6 +266,25 @@ function useCollapsingHeader(on: boolean) {
 }
 
 /**
+ * A hyphenated word in a title ("year-end", "sound-check") stays whole: the
+ * browser would otherwise break after the hyphen on a narrow screen and leave
+ * "END" alone on the next line. Other words still wrap. Only plain-string
+ * titles are touched; a node is the caller's own markup.
+ */
+export const keepHyphenatedWhole = (title: React.ReactNode): React.ReactNode => {
+  if (typeof title !== 'string' || !/\p{L}-\p{L}/u.test(title)) return title;
+  return title.split(/(\S*\p{L}-\p{L}\S*)/u).map((part, i) =>
+    i % 2 === 1 ? (
+      <span key={i} className="whitespace-nowrap">
+        {part}
+      </span>
+    ) : (
+      part
+    ),
+  );
+};
+
+/**
  * Figma screen "Header": a 44pt row with the back button (Outline MD) and
  * actions on the right, then the Kicker (overline + display title).
  * Pads for the status bar itself.
@@ -346,7 +365,7 @@ export const ScreenHeader: React.FC<ScreenHeaderProps> = ({
             )}
             style={fitSize ? { fontSize: fitSize } : undefined}
           >
-            {title}
+            {keepHyphenatedWhole(title)}
           </h1>
         )}
         {context && <ContextLine tone={contextTone} className="mt-1">{context}</ContextLine>}
@@ -604,7 +623,7 @@ export const BwSheet: React.FC<BwSheetProps> = ({
               <div className="flex items-start gap-3">
                 <div className="flex-1 min-w-0 flex flex-col gap-1">
                   {overline && <p className={cn('bw-label-sm', dark ? 'text-sheet-foreground/85' : 'text-muted-foreground')}>{overline}</p>}
-                  <h2 id={titleId} className="bw-h1 [overflow-wrap:anywhere]">{title}</h2>
+                  <h2 id={titleId} className="bw-h1 [overflow-wrap:anywhere]">{keepHyphenatedWhole(title)}</h2>
                 </div>
                 {headerAction}
                 <IconButton label={closeLabel} icon={<X />} size="sm" variant={dark ? 'sheet' : 'outline'} onClick={onClose} />

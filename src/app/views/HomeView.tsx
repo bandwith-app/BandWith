@@ -564,7 +564,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
         items.push({
           id: `rsvp-${id}`,
           title: e.title || t('Untitled Event'),
-          detail: [t('RSVP'), d && !isNaN(d.getTime()) ? d.toLocaleDateString(intlLocale('en-US'), { weekday: 'short', month: 'short', day: 'numeric' }) : null]
+          detail: [t('RSVP'), d && !isNaN(d.getTime()) ? d.toLocaleDateString(intlLocale(), { weekday: 'short', month: 'short', day: 'numeric' }) : null]
             .filter(Boolean)
             .join(' · '),
           kind: (e.event_type || e.eventType) === 'rehearsal' ? 'rehearsal' : 'gig',
@@ -941,7 +941,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
           const d = new Date(iso);
           return isNaN(d.getTime())
             ? t('Draft')
-            : t('Draft · saved {date}', { date: d.toLocaleDateString(intlLocale('en-US'), { day: 'numeric', month: 'short' }) });
+            : t('Draft · saved {date}', { date: d.toLocaleDateString(intlLocale(), { day: 'numeric', month: 'short' }) });
         };
         return (
           <motion.div variants={dashboardItemVariants} className="@container flex flex-col gap-4" aria-label={t('Drafts')}>

@@ -331,8 +331,8 @@ export const STATUS_LABEL: Record<ContractStatus, string> = {
   expired: 'Expired',
 };
 
-/** `tag` defaults to English for the generated documents/emails; screens pass `intlLocale('en-GB')`. */
-export const formatContractDate = (value?: string | null, tag: string | undefined = 'en-GB'): string => {
+/** `tag` defaults to (American) English for the generated documents/emails; screens pass `intlLocale()`. */
+export const formatContractDate = (value?: string | null, tag: string = 'en-US'): string => {
   if (!value) return '';
   const d = parseLocalDate(dateOnly(value) || value);
   if (isNaN(d.getTime())) return value;
@@ -349,7 +349,7 @@ export const buildSendMessage = (c: Contract, bandName?: string | null, lang: Lo
   const tr = (source: string, vars?: Record<string, string | number>) => translate(lang, source, vars);
   const rider = isRider(c);
   const subject = `${c.title}${bandName ? ` — ${bandName}` : ''}`;
-  const date = c.event_date ? formatContractDate(c.event_date, intlLocale('en-GB', lang)) : '';
+  const date = c.event_date ? formatContractDate(c.event_date, intlLocale(lang)) : '';
   const vars = { title: c.title, event: c.event_name || '', date };
   // Whole sentences per case: word order and articles differ between languages.
   const attached = date
@@ -490,7 +490,7 @@ export const buildContractPdfBytes = (c: Contract, opts: PdfOptions = {}): Uint8
   const now = opts.now ?? new Date();
   const lang = opts.lang ?? 'en';
   const tr = (source: string, vars?: Record<string, string | number>) => translate(lang, source, vars);
-  const date = (value?: string | null) => formatContractDate(value, intlLocale('en-GB', lang));
+  const date = (value?: string | null) => formatContractDate(value, intlLocale(lang));
   const rider = isRider(c);
   const pages: string[][] = [];
   let ops: string[] = [];
@@ -940,7 +940,7 @@ export const buildContractPdfBytes = (c: Contract, opts: PdfOptions = {}): Uint8
   }
 
   // Footer on every page.
-  const generated = now.toLocaleDateString(intlLocale('en-GB', lang), { day: 'numeric', month: 'short', year: 'numeric' });
+  const generated = now.toLocaleDateString(intlLocale(lang), { day: 'numeric', month: 'short', year: 'numeric' });
   pages.forEach((p, i) => {
     const left = toWinAnsi(opts.bandWith === false ? tr('Generated on {date}', { date: generated }) : tr('Generated with BandWith · {date}', { date: generated }));
     const right = toWinAnsi(tr('Page {page} of {total}', { page: i + 1, total: pages.length }));

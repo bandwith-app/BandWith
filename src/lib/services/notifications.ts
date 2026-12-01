@@ -668,7 +668,7 @@ export const notifyEventCreated = async (
     user_id: userId,
     type: (eventType === 'rehearsal' ? 'rehearsal_reminder' : 'event_invite') as NotificationType,
     title: eventType === 'rehearsal' ? 'New Rehearsal' : 'New Gig',
-    body: `${eventTitle} on ${parseLocalDate(eventDate).toLocaleDateString()}`,
+    body: `${eventTitle} on ${parseLocalDate(eventDate).toLocaleDateString('en-US')}`,
     band_id: bandId,
     data: { event_id: eventId, event_title: eventTitle, event_date: eventDate },
   }));
@@ -929,7 +929,7 @@ export const notifyEventMembersRemoved = async (
     const rows = userIds.map((userId) => {
       const lang = langOf.get(userId) ?? 'en';
       const when = day && !isNaN(day.getTime())
-        ? day.toLocaleDateString(intlLocale('en-US', lang), { weekday: 'short', day: 'numeric', month: 'short' })
+        ? day.toLocaleDateString(intlLocale(lang), { weekday: 'short', day: 'numeric', month: 'short' })
         : '';
       // t('Lineup changed: {title}')
       // t('{name} took you off the lineup of “{title}” ({when}). You no longer need to keep the date free.')

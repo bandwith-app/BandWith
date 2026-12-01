@@ -17,7 +17,7 @@ export function usePayoutWords() {
   const locale = useLocale();
   return useMemo(() => {
     const methods = payoutMethodLabels(t);
-    const tag = intlLocale('en-US', locale);
+    const tag = intlLocale(locale);
     const day = (isoDay: string) => shortDay(isoDay, tag);
     const line = (p: { paidAt?: string | null; paidMethod?: PayoutMethod | null; paidOn?: string | null }) =>
       paidSummary({ paidAt: p.paidAt, method: p.paidMethod, paidOn: p.paidOn }, { paid: t('Paid'), methods, day });

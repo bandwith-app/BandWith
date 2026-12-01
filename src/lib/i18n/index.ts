@@ -214,7 +214,7 @@ export const formatList = (items: string[], type: 'conjunction' | 'disjunction' 
   try {
     // Intl.ListFormat is ES2021; the project's TS lib target is older.
     const ListFormat = (Intl as unknown as { ListFormat: new (l: string, o: object) => { format: (i: string[]) => string } }).ListFormat;
-    return new ListFormat(l === 'en' ? 'en-GB' : l, { style: 'long', type }).format(items);
+    return new ListFormat(l === 'en' ? 'en-US' : l, { style: 'long', type }).format(items);
   } catch {
     return items.join(', ');
   }
@@ -225,21 +225,20 @@ export const formatList = (items: string[], type: 'conjunction' | 'disjunction' 
 const INTL_TAGS: Record<Exclude<Locale, 'en'>, string> = { it: 'it-IT', es: 'es-ES', fr: 'fr-FR', de: 'de-DE', pt: 'pt-BR' };
 
 /**
- * Locale tag for `toLocaleDateString` / `toLocaleString` on screen.
- * English returns the tag the call already used (`undefined` = device default),
- * so English output stays exactly as it was; other languages use their own
- * day/month names, order and separators.
- * Client-facing text (quote share/PDF, contracts, emails) keeps its fixed tag.
+ * Locale tag for `toLocaleDateString` / `toLocaleString`: the one place that
+ * picks it. English is American everywhere ("Sun, Dec 6, 2026"), whatever the
+ * device's region (owner rule 11-30, US-first); other languages use their own
+ * day/month names, order and separators. `l`: the language of a document the
+ * band sends (quote, contract, balance), else the app's.
  */
-export const intlLocale = (en?: string, l: Locale = getLocale()): string | undefined =>
-  l === 'en' ? en : INTL_TAGS[l];
+export const intlLocale = (l: Locale = getLocale()): string => (l === 'en' ? 'en-US' : INTL_TAGS[l]);
 
 /**
  * A month or weekday name on its own ("Mar", "Tue"), e.g. in a date tile.
  * Other languages drop the abbreviation dot ("janv." → "janv", "Di." → "Di").
  */
-export const dateName = (d: Date, opts: Intl.DateTimeFormatOptions, en = 'en-US'): string => {
-  const s = d.toLocaleDateString(intlLocale(en), opts);
+export const dateName = (d: Date, opts: Intl.DateTimeFormatOptions): string => {
+  const s = d.toLocaleDateString(intlLocale(), opts);
   return getLocale() === 'en' ? s : s.replace(/\.$/, '');
 };
 
@@ -249,7 +248,7 @@ export const dateName = (d: Date, opts: Intl.DateTimeFormatOptions, en = 'en-US'
  * AM/PM stuck on); the other languages keep their two-digit 24-hour time.
  */
 export const clockTime = (d: Date): string =>
-  d.toLocaleTimeString(intlLocale('en-US'), { hour: getLocale() === 'en' ? 'numeric' : '2-digit', minute: '2-digit' });
+  d.toLocaleTimeString(intlLocale(), { hour: getLocale() === 'en' ? 'numeric' : '2-digit', minute: '2-digit' });
 
 /** Monday-first weekday initials for calendar headers (English: M T W T F S S). 2024-01-01 is a Monday. */
 export const weekdayInitials = (): string[] =>

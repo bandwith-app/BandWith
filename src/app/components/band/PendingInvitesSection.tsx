@@ -13,7 +13,7 @@ import {
 } from '@/lib/services/invitations';
 
 const shortDate = (iso: string | null) =>
-  iso ? dateName(new Date(iso), { day: 'numeric', month: 'short' }, 'en-GB') : '';
+  iso ? dateName(new Date(iso), { day: 'numeric', month: 'short' }) : '';
 
 const MenuRow: React.FC<{ icon: React.ReactNode; label: string; danger?: boolean; disabled?: boolean; onClick: () => void }> = ({
   icon,

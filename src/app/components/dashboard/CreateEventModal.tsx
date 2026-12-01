@@ -902,7 +902,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
     if (!details.date) return t('DATE TBD');
     const d = new Date(details.date + 'T00:00:00');
     if (isNaN(d.getTime())) return details.date;
-    return d.toLocaleDateString(intlLocale('en-US'), {
+    return d.toLocaleDateString(intlLocale(), {
       weekday: 'short',
       month: 'short',
       day: 'numeric',
@@ -1214,7 +1214,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
       lineupNames={selectedMembers
         .map(id => MEMBERS.find(m => m.id === id || m.user_id === id)?.name)
         .filter((n): n is string => !!n)}
-      fee={isAdmin && grandTotalFee > 0 ? `${currencySymbol}${grandTotalFee.toLocaleString(intlLocale('en-US'))}` : null}
+      fee={isAdmin && grandTotalFee > 0 ? `${currencySymbol}${grandTotalFee.toLocaleString(intlLocale())}` : null}
       accent={activeAccentColor}
       accentFg={activeAccentFg}
     />
@@ -1691,7 +1691,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
     const kindLabel = modalCategory === 'quote' ? t('Quote') : t('Gig');
     const d = details.date ? new Date(details.date + 'T00:00:00') : null;
     if (!d || isNaN(d.getTime())) return kindLabel;
-    return `${kindLabel} · ${d.toLocaleDateString(intlLocale('en-GB'), { weekday: 'short', day: 'numeric', month: 'short' })}`;
+    return `${kindLabel} · ${d.toLocaleDateString(intlLocale(), { weekday: 'short', day: 'numeric', month: 'short' })}`;
   })();
 
   const renderTimeFields = () => (
@@ -2200,7 +2200,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
   const lineupSummary = [
     lineupLabel,
     musiciansText(selectedMembers.length),
-    isAdmin && grandTotalFee > 0 ? `${currencySymbol}${grandTotalFee.toLocaleString(intlLocale('en-US'))}` : null,
+    isAdmin && grandTotalFee > 0 ? `${currencySymbol}${grandTotalFee.toLocaleString(intlLocale())}` : null,
   ]
     .filter(Boolean)
     .join(' · ');
@@ -2594,7 +2594,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
   // see it beside them. Fields, drafts and save are the wizard's own.
   const renderComposer = () => {
     const landscape = composerLayout.landscape;
-    const money = (n: number) => `${currencySymbol}${n.toLocaleString(intlLocale('en-US'))}`;
+    const money = (n: number) => `${currencySymbol}${n.toLocaleString(intlLocale())}`;
     const compactMoney = (n: number) =>
       n >= 1000 ? `${currencySymbol}${(Math.round(n / 100) / 10).toString()}K` : `${currencySymbol}${Math.round(n)}`;
     const venueSet = !!details.venue.trim() && details.venue !== 'TBD';
@@ -2605,7 +2605,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
     const ready = [doneEvent, doneDate, venueSet, doneLineup, feeSet].filter(Boolean).length;
     const canCreate = !!eventType && !!details.date;
     const dateShort = details.date
-      ? new Date(details.date + 'T00:00:00').toLocaleDateString(intlLocale('en-GB'), {
+      ? new Date(details.date + 'T00:00:00').toLocaleDateString(intlLocale(), {
           weekday: 'short',
           day: 'numeric',
           month: 'short',

@@ -1128,7 +1128,7 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
     if (!eventDate) return t('DATE TBD');
     const d = new Date(eventDate + 'T00:00:00');
     if (isNaN(d.getTime())) return eventDate;
-    return d.toLocaleDateString(intlLocale('en-US'), {
+    return d.toLocaleDateString(intlLocale(), {
       weekday: 'short',
       month: 'short',
       day: 'numeric',
@@ -2510,7 +2510,7 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
               <div key={opt.id} className="p-4 rounded-[16px] bg-background flex flex-col gap-3">
                 <div className="flex items-center justify-between gap-2">
                   <span className="bw-label-sm text-foreground">
-                    {t('Option {number} · incl. VAT {amount}', { number: String(idx + 1).padStart(2, '0'), amount: formatQuoteMoney(opt.totalWithVat, currencySymbol, intlLocale('en-US')) })}
+                    {t('Option {number} · incl. VAT {amount}', { number: String(idx + 1).padStart(2, '0'), amount: formatQuoteMoney(opt.totalWithVat, currencySymbol, intlLocale()) })}
                   </span>
                   {quoteOptions.length > 1 && (
                     <IconButton size="sm" variant="ghost" label={t('Remove option {number}', { number: idx + 1 })} icon={<Trash2 />} onClick={() => removePackageOption(opt.id)} />
@@ -2663,7 +2663,7 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
     vatExempt || reverseCharge ? t('VAT exempt') : t('{rate}% VAT', { rate: vatRate }),
     depositRequired && depositPercentage > 0 ? t('{percent}% deposit', { percent: depositPercentage }) : t('No deposit'),
     t('valid {count} days', { count: validityDays }),
-    totals.discountAmount > 0 ? `−${formatQuoteMoney(totals.discountAmount, currencySymbol, intlLocale('en-US'))}` : null,
+    totals.discountAmount > 0 ? `−${formatQuoteMoney(totals.discountAmount, currencySymbol, intlLocale())}` : null,
   ]
     .filter(Boolean)
     .join(' · ');
@@ -2787,18 +2787,18 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
           value={travelAndProductionAmount > 0 ? `${currencySymbol}${Math.round(travelAndProductionAmount).toLocaleString(intlLocale())}` : t('Included')}
         />
         {totals.discountAmount > 0 && (
-          <LedgerRow label={t('Discount')} value={`−${formatQuoteMoney(totals.discountAmount, currencySymbol, intlLocale('en-US'))}`} tone="success" />
+          <LedgerRow label={t('Discount')} value={`−${formatQuoteMoney(totals.discountAmount, currencySymbol, intlLocale())}`} tone="success" />
         )}
         <LedgerRow
           label={t('VAT {rate}', { rate: vatExempt || reverseCharge ? t('0% (exempt)') : `${vatRate}%` })}
-          value={formatQuoteMoney(totals.vatAmount, currencySymbol, intlLocale('en-US'))}
+          value={formatQuoteMoney(totals.vatAmount, currencySymbol, intlLocale())}
         />
         <hr className="border-0 h-px bg-border" />
         <div className="flex items-baseline justify-between gap-3">
           <span className="bw-label-sm text-foreground">
             {t('Total')}{depositRequired && depositPercentage > 0 ? ` · ${t('{percent}% deposit', { percent: depositPercentage })}` : ''}
           </span>
-          <span className="bw-value-md text-foreground shrink-0">{formatQuoteMoney(totals.total, currencySymbol, intlLocale('en-US'))}</span>
+          <span className="bw-value-md text-foreground shrink-0">{formatQuoteMoney(totals.total, currencySymbol, intlLocale())}</span>
         </div>
       </section>
 
@@ -2894,9 +2894,9 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
         stepNumber="04"
         title={t('Pricing, logistics & billing')}
         summary={t('Net {net} · VAT {rate}% · total {total}', {
-          net: formatQuoteMoney(totals.netAmount, currencySymbol, intlLocale('en-US')),
+          net: formatQuoteMoney(totals.netAmount, currencySymbol, intlLocale()),
           rate: vatRate,
-          total: formatQuoteMoney(totals.total, currencySymbol, intlLocale('en-US')),
+          total: formatQuoteMoney(totals.total, currencySymbol, intlLocale()),
         })}
       >
         {renderBillingControls()}
@@ -2927,12 +2927,12 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
         }`
       : !isEditing && step === 1
         ? `${travelMode === 'included' ? t('Incl. travel') : travelMode === 'separate' ? t('Travel +{amount}', { amount: `${currencySymbol}${travelFee}` }) : t('Travel by client')} · ${numberOfSets} × ${setDuration} min`
-        : `${t('Net {amount}', { amount: formatQuoteMoney(totals.netAmount, currencySymbol, intlLocale('en-US')) })} · ${
+        : `${t('Net {amount}', { amount: formatQuoteMoney(totals.netAmount, currencySymbol, intlLocale()) })} · ${
             vatExempt || reverseCharge
               ? t('VAT exempt')
-              : t('VAT {rate}% {amount}', { rate: vatRate, amount: formatQuoteMoney(totals.vatAmount, currencySymbol, intlLocale('en-US')) })
+              : t('VAT {rate}% {amount}', { rate: vatRate, amount: formatQuoteMoney(totals.vatAmount, currencySymbol, intlLocale()) })
           }`;
-  const totalLabel = formatQuoteMoney(totals.total, currencySymbol, intlLocale('en-US'));
+  const totalLabel = formatQuoteMoney(totals.total, currencySymbol, intlLocale());
 
   const renderLiveEstimateBar = () => (
     <div className="bg-surface-inverse text-surface-inverse-foreground px-4 py-3">
@@ -3088,24 +3088,24 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
       lineup={`${PERFORMANCE_LABEL[performanceType] || t('Lineup')} (${previewMusicians}) · ${numberOfSets} × ${setDuration} min`}
       lineupNames={selectedMusicians.map(m => m.name).filter(Boolean)}
       rows={[
-        { label: t('Lineup base ({sets} × {minutes} min)', { sets: numberOfSets, minutes: setDuration }), value: formatQuoteMoney(lineupBaseAmount, currencySymbol, intlLocale('en-US')) },
+        { label: t('Lineup base ({sets} × {minutes} min)', { sets: numberOfSets, minutes: setDuration }), value: formatQuoteMoney(lineupBaseAmount, currencySymbol, intlLocale()) },
         {
           label: `${t('Sets & extras')}${customItems.length > 0 ? ` (${customItems.length})` : ''}`,
-          value: formatQuoteMoney(setsAndExtrasAmount, currencySymbol, intlLocale('en-US')),
+          value: formatQuoteMoney(setsAndExtrasAmount, currencySymbol, intlLocale()),
         },
         {
           label: t('Travel & production'),
-          value: travelAndProductionAmount > 0 ? formatQuoteMoney(travelAndProductionAmount, currencySymbol, intlLocale('en-US')) : t('Included'),
+          value: travelAndProductionAmount > 0 ? formatQuoteMoney(travelAndProductionAmount, currencySymbol, intlLocale()) : t('Included'),
         },
         ...(totals.discountAmount > 0
-          ? [{ label: t('Discount'), value: `−${formatQuoteMoney(totals.discountAmount, currencySymbol, intlLocale('en-US'))}`, tone: 'success' as const }]
+          ? [{ label: t('Discount'), value: `−${formatQuoteMoney(totals.discountAmount, currencySymbol, intlLocale())}`, tone: 'success' as const }]
           : []),
         {
           label: t('VAT {rate}', { rate: vatExempt || reverseCharge ? t('0% (exempt)') : `${vatRate}%` }),
-          value: formatQuoteMoney(totals.vatAmount, currencySymbol, intlLocale('en-US')),
+          value: formatQuoteMoney(totals.vatAmount, currencySymbol, intlLocale()),
         },
       ]}
-      total={formatQuoteMoney(totals.total, currencySymbol, intlLocale('en-US'))}
+      total={formatQuoteMoney(totals.total, currencySymbol, intlLocale())}
       totalLabel={`${t('Total')}${depositRequired && depositPercentage > 0 ? ` · ${t('{percent}% deposit', { percent: depositPercentage })}` : ''}`}
     />,
     !isEditing && step < 2 && !composerOn
@@ -3321,9 +3321,9 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
   const renderComposer = () => {
     const landscape = composerLayout.landscape;
     const tr = (source: string, vars?: Record<string, string | number>) => translate(docLang, source, vars);
-    const docTag = intlLocale(undefined, docLang);
+    const docTag = intlLocale(docLang);
     const money = (n: number) => formatQuoteMoney(n, currencySymbol, docTag);
-    const appMoney = (n: number) => formatQuoteMoney(n, currencySymbol, intlLocale('en-US'));
+    const appMoney = (n: number) => formatQuoteMoney(n, currencySymbol, intlLocale());
     const musicians = selectedMusicians.length || pricingSettings.core_members_count || 1;
     const doneClient = !!eventType && !!clientName.trim();
     const doneLineup = lineupBaseAmount > 0 || selectedMusicians.length > 0;
@@ -3332,14 +3332,14 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
     const canSend = !!eventType && !!eventDate;
     const productionAmount = effectiveSoundFee + effectiveLightsFee + effectiveBacklineFee;
     const docDate = eventDate
-      ? new Date(eventDate + 'T00:00:00').toLocaleDateString(intlLocale('en-GB', docLang), {
+      ? new Date(eventDate + 'T00:00:00').toLocaleDateString(intlLocale(docLang), {
           weekday: 'short',
           day: 'numeric',
           month: 'short',
           year: 'numeric',
         })
       : tr('Date TBD');
-    const validUntilLabel = new Date(validUntilDate + 'T00:00:00').toLocaleDateString(intlLocale('en-GB', docLang), {
+    const validUntilLabel = new Date(validUntilDate + 'T00:00:00').toLocaleDateString(intlLocale(docLang), {
       day: 'numeric',
       month: 'short',
     });

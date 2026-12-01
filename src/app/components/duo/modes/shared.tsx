@@ -12,7 +12,7 @@ const validDate = (d: Date) => !Number.isNaN(d.getTime());
 export function dayLabel(date: string | null | undefined, opts: Intl.DateTimeFormatOptions = { weekday: 'short', month: 'short', day: 'numeric' }): string {
   if (!date) return '';
   const d = parseLocalDate(date);
-  return validDate(d) ? d.toLocaleDateString(intlLocale('en-US'), opts) : date;
+  return validDate(d) ? d.toLocaleDateString(intlLocale(), opts) : date;
 }
 
 /** Whole days from today to `date` (negative in the past), or null. */
