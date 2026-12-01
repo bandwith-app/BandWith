@@ -82,6 +82,12 @@ describe('pro input list', () => {
     expect(within(rows[2]).getByText('48V')).toBeTruthy();
   });
 
+  it('table: the mic name stays on one line next to a long note (iPad landscape split)', () => {
+    render(<InputListTable inputs={inputs} details={{ c1: { notes: 'Inside the kick, port side, angled to the beater' } }} />);
+    const mic = screen.getByText('BETA 58');
+    expect(mic.className).toContain('whitespace-nowrap');
+  });
+
   it('CSV for the console, named after the gig', async () => {
     await shareInputListCsv(inputs, { c1: { stand: 'short' } }, 'Rooftop Party', (s) => s);
     expect(shared.calls).toHaveLength(1);
