@@ -253,7 +253,8 @@ export const Selector: React.FC<{
   ariaLabel?: string;
 }> = ({ children, selected = true, size = 'sm', onClick, count, className, ariaLabel }) => {
   const cls = cn(
-    'inline-flex items-center gap-1.5 rounded-full bw-label-sm whitespace-nowrap shrink-0 transition-colors',
+    // max-w-full + min-w-0: a label wider than the row (a long medley title) truncates instead of pushing the sheet sideways.
+    'inline-flex items-center gap-1.5 rounded-full bw-label-sm whitespace-nowrap shrink-0 max-w-full min-w-0 transition-colors',
     size === 'sm' ? 'h-7 px-3' : 'h-9 px-4',
     selected ? 'bg-surface-inverse text-surface-inverse-foreground' : 'border border-foreground/25 text-foreground',
     onClick && 'active:scale-[var(--press-scale,0.97)] transition-transform',
@@ -262,19 +263,21 @@ export const Selector: React.FC<{
     onClick && (size === 'sm' ? 'after:-inset-y-2' : 'after:-inset-y-1'),
     className,
   );
+  // The full text on hover when a long label is cut (the accessible name already has it).
+  const tooltip = ariaLabel ?? (typeof children === 'string' ? children : undefined);
   const body = (
     <>
       {/* Part U (U1.4): selected = inverse surface + a check, never lime. */}
       {onClick && selected && <Check className="w-3.5 h-3.5 shrink-0" aria-hidden />}
-      {children}
-      {count != null && <span className="opacity-60">{count}</span>}
+      <span className="truncate min-w-0">{children}</span>
+      {count != null && <span className="opacity-60 shrink-0">{count}</span>}
     </>
   );
   return onClick ? (
-    <button type="button" aria-pressed={selected} aria-label={ariaLabel} title={ariaLabel} onClick={onClick} className={cls}>
+    <button type="button" aria-pressed={selected} aria-label={ariaLabel} title={tooltip} onClick={onClick} className={cls}>
       {body}
     </button>
   ) : (
-    <span className={cls}>{body}</span>
+    <span className={cls} title={tooltip}>{body}</span>
   );
 };
