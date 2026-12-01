@@ -33,6 +33,7 @@
 -- 201 (no function: its columns, a check and the trigger it re-creates),
 -- 202 (no function: its columns, their checks and the trigger it re-creates),
 -- 203 (no function: its column, its check and the trigger it re-creates),
+-- 208 (new functions only: its table, policies and the trigger on events),
 -- 172 (live before this release), 173 and 170
 -- (one version only, 170 frozen on main: their tables), 177 (no function: a bucket flag), 171 (its
 -- final trigger, read with pg_get_triggerdef).
@@ -47,7 +48,7 @@
 -- in one transaction), 170 → 171, 178 → 182, 175 → 193, 175 → 181, 193 → 181,
 -- 183 → 187, 185 → 187, 175 → 192, 194 → 192, 171 → 201, 201 → 202, 202 → 203.
 -- Soft (no raise): 180 → 197, 192 → 193, 183 → 185 → 186 → 187,
--- 175 → 178 → 193, 178 → 191. A row can be true out of order;
+-- 175 → 178 → 193, 178 → 191, 205 → 208, 206 → 208. A row can be true out of order;
 -- redefined_functions.sql catches a wrong live body.
 -- The source column: the PR whose branch head the markers were taken from.
 --
@@ -195,7 +196,8 @@ source(m, pr) AS (VALUES
   ('200', '#341'),
   ('201', '#355'),
   ('202', '#365'),
-  ('203', '#367')
+  ('203', '#367'),
+  ('208', '#430')
 ),
 marked(m, ok, fns) AS (
   SELECT k.m,
@@ -306,7 +308,16 @@ FROM (VALUES
           AND EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'songs_tempo_map_shape' AND conrelid = to_regclass('public.songs'))
           AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_live_pack_song' AND tg.tgrelid = to_regclass('public.songs')
                       AND strpos(pg_get_triggerdef(tg.oid), 'tempo_map') > 0),
-          'column songs.tempo_map, check songs_tempo_map_shape; trigger bw_live_pack_song follows tempo_map')
+          'column songs.tempo_map, check songs_tempo_map_shape; trigger bw_live_pack_song follows tempo_map'),
+  -- 208 (R6): the band rider. Its functions are new (no earlier body to tell
+  -- apart), so its objects are the proof: the table, the admin-only write
+  -- policy and the trigger that copies it into a new gig.
+  ('208', to_regclass('public.band_stage') IS NOT NULL
+          AND EXISTS (SELECT 1 FROM col WHERE t = 'band_stage' AND c = 'terms')
+          AND EXISTS (SELECT 1 FROM fn WHERE n = 'bw_trg_event_copy_band_stage')
+          AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'events_copy_band_stage' AND tg.tgrelid = to_regclass('public.events'))
+          AND EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public' AND tablename = 'band_stage' AND policyname = 'band_stage_update'),
+          'table band_stage (column terms); function bw_trg_event_copy_band_stage; trigger events_copy_band_stage on events; policy band_stage_update')
 ) AS v(m, applied, proof)
 LEFT JOIN marked mk ON mk.m = v.m
 LEFT JOIN source src ON src.m = v.m
