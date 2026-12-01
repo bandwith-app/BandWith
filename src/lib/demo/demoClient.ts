@@ -16,7 +16,8 @@ import { isDateHoldType, isQuoteStageEvent } from '@/lib/dateHoldRules';
 import { applyDemoFixtures, demoFileUrl } from './fixtures/tempoTestSong';
 
 // v5: song suggestions (108) refer to seed songs added with them.
-const DB_KEY = 'bw-demo-db-v6';
+// v7: rider/stage/money waves 1–2 seed (stage extras, day of show, payouts).
+const DB_KEY = 'bw-demo-db-v7';
 const SESSION_KEY = 'bw-demo-session';
 
 // ---------------------------------------------------------------- storage --

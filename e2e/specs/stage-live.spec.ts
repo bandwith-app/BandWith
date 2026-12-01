@@ -211,7 +211,7 @@ async function secondDevice(app: App): Promise<{ page: Page; other: App }> {
 /** Makes the demo user a member in the shared demo database (read by tabs loaded after this). */
 const becomeMember = (app: App) =>
   app.page.evaluate(() => {
-    const k = 'bw-demo-db-v6';
+    const k = 'bw-demo-db-v7';
     const d = JSON.parse(localStorage.getItem(k) || '{}');
     for (const m of d.band_members || []) if (m.user_id === '10000001-0000-4000-8000-000000000001') m.role = 'member';
     localStorage.setItem(k, JSON.stringify(d));
