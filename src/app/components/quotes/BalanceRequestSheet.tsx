@@ -293,7 +293,8 @@ export const BalanceRequestSheet: React.FC<BalanceRequestSheetProps> = ({
     let inv = knownInvoice();
     if (!inv) {
       // No number (a database before 211, or the call failed): the balance still goes out.
-      const res = await assignQuoteInvoice(quoteId, today).catch(() => null);
+      // With the block the balance will carry, so a balance the client already has gets its number in place.
+      const res = await assignQuoteInvoice(quoteId, today, buildClientInvoice(null, quote, { country: settings?.country, lang })).catch(() => null);
       inv = res?.data ?? null;
       assignedRef.current = inv;
     }

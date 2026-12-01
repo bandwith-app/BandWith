@@ -8,6 +8,7 @@
  */
 import { buildSeed, DEMO_USER, type DemoDB, type Row } from './seed';
 import { voicesKey } from '@/lib/voicesKey';
+import { toLocalDateString } from '@/lib/dates';
 import { memberStatsFromRows } from '@/lib/memberStats';
 import { freeSlotsFromRows, type MemberCommitment } from '@/lib/freeSlots';
 import { computeEntitlements, limitFor, type BandPlanRow, type Entitlements, type LimitKey } from '@/lib/plans';
@@ -2024,12 +2025,32 @@ const rpcOnline = (fn: string, args: Row = {}) => {
         break;
       }
       if (!l.invoice_seq) {
-        const day = typeof args.p_issued_on === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(args.p_issued_on) ? args.p_issued_on : new Date().toISOString().slice(0, 10);
+        const sent = typeof args.p_issued_on === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(args.p_issued_on) ? args.p_issued_on : null;
+        let day = sent ?? toLocalDateString(new Date());
         const year = Number(day.slice(0, 4));
-        const last = Math.max(0, ...table('quote_links').filter((x) => x.band_id === q.band_id && x.invoice_year === year).map((x) => Number(x.invoice_seq) || 0));
+        const series = table('quote_links').filter((x) => x.band_id === q.band_id && x.invoice_year === year && x.invoice_seq);
+        const last = Math.max(0, ...series.map((x) => Number(x.invoice_seq) || 0));
+        // Numbers follow the calendar (as the function).
+        const lastDay = series.map((x) => String(x.invoice_issued_on || '')).sort().pop() || '';
+        if (lastDay && day < lastDay) {
+          if (sent) {
+            error = { message: `BW_INVOICE_DATE_ORDER: the issue date is before the last invoice of the series (${lastDay})`, code: 'P0001' };
+            break;
+          }
+          day = lastDay;
+        }
         l.invoice_year = year;
         l.invoice_seq = last + 1;
         l.invoice_issued_on = day;
+      }
+      // A balance without its number yet gets it in place, with who pays; its version stays.
+      {
+        const given = args.p_invoice && typeof args.p_invoice === 'object' && !Array.isArray(args.p_invoice) ? args.p_invoice : {};
+        const stamp = { ...given, year: l.invoice_year, seq: l.invoice_seq, issuedOn: l.invoice_issued_on };
+        for (const key of ['balance', 'balance_sent'] as const) {
+          const b = l[key];
+          if (b && typeof b === 'object' && !b.invoice?.seq) l[key] = { ...b, invoice: { ...(b.invoice ?? {}), ...stamp } };
+        }
         persist();
       }
       data = { year: l.invoice_year, seq: l.invoice_seq, issued_on: l.invoice_issued_on };

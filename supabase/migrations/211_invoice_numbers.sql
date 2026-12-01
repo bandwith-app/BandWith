@@ -20,13 +20,37 @@
 --                                table-wide SELECT to authenticated behind
 --                                the admin-only RLS policy); anon has
 --                                nothing, members get no row.
---   bw_quote_invoice_assign(quote, issued_on)
+--   bw_quote_invoice_assign(quote, issued_on, invoice)
 --                                admins of the quote's band only. Gives the
 --                                next number of the band's series for the
 --                                year of the issue date, once: a second call
 --                                returns the same number. Race-safe: the
 --                                quote and its link are locked (as 185),
 --                                the counter moves in one upsert.
+--                                Numbers follow the calendar: an issue date
+--                                before the last invoice of the series is
+--                                refused (P0001, BW_INVOICE_DATE_ORDER)
+--                                and uses no number.
+--                                `invoice` is the block the app will publish
+--                                with the balance (who pays). A balance the
+--                                client already has gets the number at once,
+--                                in place: the client's page shows it (it
+--                                reads balance_sent) and balance_version
+--                                does not move, so the app's next publish of
+--                                the same balance is not an "update".
+--   bw_money_today()             "today" for a date the app did not send:
+--                                the day where the acting admin is (the
+--                                device's zone when the calling function set
+--                                bw.user_tz, 195; else profiles.timezone,
+--                                which the app keeps in step with the
+--                                device), else America/New_York. Never UTC:
+--                                an evening in New York is already tomorrow
+--                                there. Bands store no time zone of their
+--                                own. The app sends its local date as the
+--                                issue date, so this is only the fallback
+--                                and the upper bound. The same function is
+--                                (re)created by 212 and 213, so each of the
+--                                three applies on its own.
 --   bw_quote_balance_stamp_invoice (trigger on quote_links.balance)
 --                                the balance the client sees (jsonb written
 --                                by the app) carries the number in
@@ -86,8 +110,35 @@ BEGIN
   END IF;
 END $$;
 
--- 3. Give the number (admins only, once per quote) ----------------------------
-CREATE OR REPLACE FUNCTION public.bw_quote_invoice_assign(p_quote_id uuid, p_issued_on date DEFAULT NULL)
+-- 3. "Today" where the acting admin is (same body in 212 and 213) --------------
+CREATE OR REPLACE FUNCTION public.bw_money_today()
+RETURNS date
+LANGUAGE plpgsql
+STABLE
+SECURITY DEFINER
+SET search_path TO 'public'
+AS $$
+DECLARE
+  v_tz text;
+BEGIN
+  v_tz := nullif(btrim(current_setting('bw.user_tz', true)), '');
+  IF v_tz IS NULL AND auth.uid() IS NOT NULL THEN
+    SELECT nullif(btrim(p.timezone), '') INTO v_tz FROM public.profiles p WHERE p.id = auth.uid();
+  END IF;
+  BEGIN
+    RETURN (now() AT TIME ZONE coalesce(v_tz, 'America/New_York'))::date;
+  EXCEPTION WHEN others THEN
+    -- A zone Postgres does not know.
+    RETURN (now() AT TIME ZONE 'America/New_York')::date;
+  END;
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.bw_money_today() FROM PUBLIC, anon, authenticated;
+
+-- 4. Give the number (admins only, once per quote) ----------------------------
+DROP FUNCTION IF EXISTS public.bw_quote_invoice_assign(uuid, date);
+CREATE OR REPLACE FUNCTION public.bw_quote_invoice_assign(p_quote_id uuid, p_issued_on date DEFAULT NULL, p_invoice jsonb DEFAULT NULL)
 RETURNS jsonb
 LANGUAGE plpgsql
 SECURITY DEFINER
@@ -97,10 +148,16 @@ DECLARE
   v_band uuid := public.bw_quote_admin_band(p_quote_id); -- raises 42501 for anyone but an admin of the band
   v_link public.quote_links;
   v_quote_status text;
-  v_day date := coalesce(p_issued_on, (now() AT TIME ZONE 'utc')::date);
+  v_today date := public.bw_money_today();
+  v_day date := coalesce(p_issued_on, v_today);
   v_year int;
   v_next int;
+  v_last date;
+  v_stamp jsonb;
 BEGIN
+  IF p_invoice IS NOT NULL AND (jsonb_typeof(p_invoice) <> 'object' OR octet_length(p_invoice::text) > 2000) THEN
+    RAISE EXCEPTION 'Invalid invoice' USING ERRCODE = '22023';
+  END IF;
   -- The quote, then its link: the lock order of 185.
   SELECT q.status INTO v_quote_status FROM public.quotes q WHERE q.id = p_quote_id FOR UPDATE;
   SELECT * INTO v_link FROM public.quote_links l WHERE l.quote_id = p_quote_id FOR UPDATE;
@@ -112,19 +169,56 @@ BEGIN
   END IF;
 
   IF v_link.invoice_seq IS NULL THEN
-    IF v_day < DATE '2000-01-01' OR v_day > (now() AT TIME ZONE 'utc')::date + 1 THEN
+    IF v_day < DATE '2000-01-01' OR v_day > v_today + 1 THEN
       RAISE EXCEPTION 'The issue date is out of range' USING ERRCODE = '22008';
     END IF;
     v_year := extract(year FROM v_day)::int;
+    -- The counter row is the lock of the band's series for the year: the
+    -- date check below and the number are one step for concurrent calls.
     INSERT INTO public.band_invoice_counters AS c (band_id, year, last_number)
     VALUES (v_band, v_year, 1)
     ON CONFLICT (band_id, year) DO UPDATE SET last_number = c.last_number + 1
     RETURNING c.last_number INTO v_next;
+    -- Numbers follow the calendar (a later number never has an earlier date).
+    SELECT max(l.invoice_issued_on) INTO v_last
+      FROM public.quote_links l
+     WHERE l.band_id = v_band AND l.invoice_year = v_year AND l.invoice_seq IS NOT NULL;
+    IF v_last IS NOT NULL AND v_day < v_last THEN
+      IF p_issued_on IS NULL THEN
+        v_day := v_last; -- no date sent: never before the last invoice
+      ELSE
+        -- Raising undoes the counter too: no number is used.
+        RAISE EXCEPTION 'BW_INVOICE_DATE_ORDER: the issue date is before the last invoice of the series (%)', v_last
+          USING ERRCODE = 'P0001', HINT = 'BW_INVOICE_DATE_ORDER';
+      END IF;
+    END IF;
     UPDATE public.quote_links l
        SET invoice_year = v_year, invoice_seq = v_next, invoice_issued_on = v_day
      WHERE l.id = v_link.id
     RETURNING * INTO v_link;
   END IF;
+
+  -- A balance without its number yet (sent before this migration, or before
+  -- the number was given) gets it in place, with who pays: the client's page
+  -- reads balance_sent, and balance_version stays, so nothing looks changed.
+  -- A balance that has its number is never rewritten here.
+  v_stamp := coalesce(p_invoice, '{}'::jsonb) - 'year' - 'seq' - 'issuedOn' || jsonb_build_object(
+    'year', v_link.invoice_year,
+    'seq', v_link.invoice_seq,
+    'issuedOn', to_char(v_link.invoice_issued_on, 'YYYY-MM-DD')
+  );
+  UPDATE public.quote_links l
+     SET balance = CASE
+           WHEN jsonb_typeof(l.balance) = 'object' AND NOT coalesce((l.balance -> 'invoice') ? 'seq', false)
+             THEN jsonb_set(l.balance, '{invoice}', coalesce(CASE WHEN jsonb_typeof(l.balance -> 'invoice') = 'object' THEN l.balance -> 'invoice' END, '{}'::jsonb) || v_stamp)
+           ELSE l.balance END,
+         balance_sent = CASE
+           WHEN jsonb_typeof(l.balance_sent) = 'object' AND NOT coalesce((l.balance_sent -> 'invoice') ? 'seq', false)
+             THEN jsonb_set(l.balance_sent, '{invoice}', coalesce(CASE WHEN jsonb_typeof(l.balance_sent -> 'invoice') = 'object' THEN l.balance_sent -> 'invoice' END, '{}'::jsonb) || v_stamp)
+           ELSE l.balance_sent END
+   WHERE l.id = v_link.id
+     AND ((jsonb_typeof(l.balance) = 'object' AND NOT coalesce((l.balance -> 'invoice') ? 'seq', false))
+       OR (jsonb_typeof(l.balance_sent) = 'object' AND NOT coalesce((l.balance_sent -> 'invoice') ? 'seq', false)));
 
   RETURN jsonb_build_object(
     'year', v_link.invoice_year,
@@ -134,10 +228,10 @@ BEGIN
 END;
 $$;
 
-REVOKE ALL ON FUNCTION public.bw_quote_invoice_assign(uuid, date) FROM PUBLIC, anon;
-GRANT EXECUTE ON FUNCTION public.bw_quote_invoice_assign(uuid, date) TO authenticated;
+REVOKE ALL ON FUNCTION public.bw_quote_invoice_assign(uuid, date, jsonb) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.bw_quote_invoice_assign(uuid, date, jsonb) TO authenticated;
 
--- 4. The balance the client sees carries the number given, and only that one --
+-- 5. The balance the client sees carries the number given, and only that one --
 CREATE OR REPLACE FUNCTION public.bw_quote_balance_stamp_invoice()
 RETURNS trigger
 LANGUAGE plpgsql
@@ -180,5 +274,7 @@ DROP TRIGGER IF EXISTS bw_quote_balance_stamp_invoice ON public.quote_links;
 CREATE TRIGGER bw_quote_balance_stamp_invoice
   BEFORE INSERT OR UPDATE OF balance ON public.quote_links
   FOR EACH ROW EXECUTE FUNCTION public.bw_quote_balance_stamp_invoice();
+
+NOTIFY pgrst, 'reload schema';
 
 COMMIT;
