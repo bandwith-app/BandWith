@@ -13,7 +13,6 @@ import {
   keepInputs,
   lineupInputsOffer,
   newId,
-  stageSize,
   syncInputs,
   type StageData,
   type StagePlot,
@@ -22,6 +21,7 @@ import { CardHead, InputListTable, PlotTabs, RiderStatusCard, VenueAgreedTag, Wh
 import { StagePlotView, plotRatio } from './StagePlotView';
 import { InputListEditor } from './InputListEditor';
 import { FoldSplit, useLaptopPose } from '@/app/components/duo/FoldSplit';
+import { defaultStageSize, fromDisplayLength, lengthUnit, stageSizeIn, toDisplayLength, type StageUnits } from '@/lib/stageUnits';
 import type { EventStageState } from './useEventStage';
 import { useSystemBack } from '@/lib/backStack';
 import { useUnsavedGuard } from '@/lib/unsavedGuard';
@@ -282,18 +282,19 @@ export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | '
         {layout === 'board' && <h3 className="bw-h2">{t('STAGE PLOT')}</h3>}
         <PlotTabs plots={plots} active={plot?.id} onPick={(id) => !editingPlot && setPlotId(id)} />
         <span className="flex items-center gap-2 ml-auto">
-          {plot && layout === 'stack' && <span className="bw-label-xs text-muted-foreground">{stageSize(plot).toUpperCase()}</span>}
+          {plot && layout === 'stack' && <span className="bw-label-xs text-muted-foreground">{stageSizeIn(plot, state.units).toUpperCase()}</span>}
           {isAdmin && canEditPlot && !editingPlot && (
             <SectionEdit
               label={t('EDIT')}
               ariaLabel={t('Edit the stage plot')}
-              onClick={() => setEditingPlot(plot ?? { id: newId(), name: t('Full band'), widthM: 6, depthM: 4, items: [] })}
+              onClick={() => setEditingPlot(plot ?? { id: newId(), name: t('Full band'), ...defaultStageSize(state.units), items: [] })}
             />
           )}
         </span>
       </div>
       {plotEditing || (editingPlot && !plot) ? (
         <PlotEditor
+          units={state.units}
           plot={editingPlot!}
           plots={plots}
           onChange={setEditingPlot}
@@ -328,10 +329,10 @@ export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | '
         layout === 'stack' ? (
           // Short screens (Duo closed in landscape): the whole plot stays in view.
           <div className="w-full mx-auto" style={{ maxWidth: `max(260px, calc((100dvh - 150px) * ${plotRatio(plot)}))` }}>
-            <StagePlotView plot={plot} size="md" />
+            <StagePlotView plot={plot} size="md" units={state.units} />
           </div>
         ) : (
-          <StagePlotView plot={plot} size={cols === 1 ? 'sm' : 'md'} />
+          <StagePlotView plot={plot} size={cols === 1 ? 'sm' : 'md'} units={state.units} />
         )
       ) : (
         <p className="bw-body-sm text-muted-foreground py-4">{t('No stage plot yet.')}</p>
@@ -639,12 +640,12 @@ const PlotEditor: React.FC<{
   onSave: () => void;
   onDuplicate: () => void;
   onDelete?: () => void;
-}> = ({ plot, busy, onChange, onCancel, onSave, onDuplicate, onDelete }) => {
+  units: StageUnits;
+}> = ({ plot, busy, onChange, onCancel, onSave, onDuplicate, onDelete, units }) => {
   const t = useT();
-  const num = (v: string) => {
-    const n = Number(v.replace(',', '.'));
-    return Number.isFinite(n) && n > 0 ? Math.min(100, n) : null;
-  };
+  // Typed in the band's units (feet for US bands), stored in meters.
+  const num = (v: string) => fromDisplayLength(v, units);
+  const unit = lengthUnit(units);
   const input = 'h-9 rounded-full bg-background px-3 bw-body-sm outline-none focus:ring-2 focus:ring-foreground';
   return (
     <div className="flex flex-col gap-3">
@@ -657,23 +658,23 @@ const PlotEditor: React.FC<{
           className={cn(input, 'flex-1 min-w-[120px]')}
         />
         <input
-          aria-label={t('Stage width (m)')}
+          aria-label={t('Stage width ({unit})', { unit })}
           inputMode="decimal"
-          defaultValue={plot.widthM ?? ''}
+          defaultValue={toDisplayLength(plot.widthM, units)}
           onChange={(e) => onChange({ ...plot, widthM: num(e.target.value) })}
           className={cn(input, 'w-16 text-center')}
         />
         <span className="bw-label-sm">×</span>
         <input
-          aria-label={t('Stage depth (m)')}
+          aria-label={t('Stage depth ({unit})', { unit })}
           inputMode="decimal"
-          defaultValue={plot.depthM ?? ''}
+          defaultValue={toDisplayLength(plot.depthM, units)}
           onChange={(e) => onChange({ ...plot, depthM: num(e.target.value) })}
           className={cn(input, 'w-16 text-center')}
         />
-        <span className="bw-label-sm">m</span>
+        <span className="bw-label-sm">{unit}</span>
       </div>
-      <StagePlotView plot={plot} editable onChange={onChange} />
+      <StagePlotView plot={plot} editable onChange={onChange} units={units} />
       <div className="flex flex-wrap items-center gap-2">
         <PillButton size="sm" fullWidth={false} loading={busy} onClick={onSave}>
           {t('SAVE PLOT')}

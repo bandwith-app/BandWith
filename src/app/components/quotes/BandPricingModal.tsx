@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { createPortal } from 'react-dom';
+import { stageUnitsFor, withStageUnits, type StageUnits } from '@/lib/stageUnits';
 import { useSystemBack } from '@/lib/backStack';
 import { motion, AnimatePresence } from 'motion/react';
 import {
@@ -285,6 +286,9 @@ export const BandPricingModal: React.FC<BandPricingModalProps> = ({
   const [confirmingReset, setConfirmingReset] = useState(false);
   const [presetFeedback, setPresetFeedback] = useState<string | null>(null);
   const [isSubRateOpen, setIsSubRateOpen] = useState(false);
+  // Stage units (src/lib/stageUnits.ts): the band's, until an admin picks here; saved in bands.settings.
+  const [stageUnitsPick, setStageUnitsPick] = useState<StageUnits | null>(null);
+  const stageUnits: StageUnits = stageUnitsPick ?? stageUnitsFor({ ...(selectedBand ?? {}), country: settings.country });
 
   // Branding & Signature state
   const [uploadingLogo, setUploadingLogo] = useState(false);
@@ -518,6 +522,7 @@ export const BandPricingModal: React.FC<BandPricingModalProps> = ({
           description: bandDescription.trim() || undefined,
           logo_url: saved.band_logo_url || undefined,
           home_base_address: saved.band_origin_address || undefined,
+          ...(stageUnitsPick ? { settings: withStageUnits(selectedBand?.settings, stageUnitsPick) } : {}),
         });
         await refreshBands();
       } catch (err) {
@@ -1514,6 +1519,22 @@ export const BandPricingModal: React.FC<BandPricingModalProps> = ({
                     }
                   />
                 </SettingRow>
+              </Section>
+
+              <Section title={t('3. Rider & stage')} hint={t('Units on the stage plot, the rider PDF and the standard rider text.')}>
+                <Card>
+                  <span className="bw-label-sm text-foreground">{t('Stage units')}</span>
+                  <Segmented
+                    label={t('Stage units')}
+                    options={(
+                      [
+                        { id: 'imperial', label: t('Feet · 120 V') },
+                        { id: 'metric', label: t('Meters · 230 V') },
+                      ] as const
+                    ).map((u) => ({ id: u.id, label: u.label, active: stageUnits === u.id }))}
+                    onSelect={(id) => setStageUnitsPick(id)}
+                  />
+                </Card>
               </Section>
             </div>
           )}

@@ -1,0 +1,94 @@
+/**
+ * Units of the stage (rider & stage, plan R1 / decision D1): feet and
+ * 20 A · 120 V circuits for US bands, meters and 16 A · 230 V everywhere else.
+ *
+ * Per band, not per device (unlike the km / miles setting in src/lib/units.ts):
+ * the PDF and what the venue reads must say the same thing whoever opens it.
+ * Automatic from the country the band invoices from, else its currency; an
+ * admin can choose in Band settings › Travel & sound, kept in
+ * `bands.settings.stage_units` (readable by every member, no migration).
+ *
+ * The plot always stores meters (event_stage.plots width_m / depth_m, one
+ * decimal): only what people read and type is converted. One decimal of a
+ * meter is a third of a foot, so a whole number of feet survives a save.
+ */
+import type { StagePlot } from './stagePlot';
+
+export type StageUnits = 'metric' | 'imperial';
+
+const FT_PER_M = 1 / 0.3048;
+const MAX_M = 100;
+
+const isUnits = (v: unknown): v is StageUnits => v === 'metric' || v === 'imperial';
+
+export interface BandUnitsSource {
+  /** bands.settings (jsonb): `stage_units` when an admin chose. */
+  settings?: unknown;
+  /** bands.pricing_currency, readable by every member. */
+  pricing_currency?: string | null;
+  /** pricing_settings.country (admins only): wins over the currency. */
+  country?: string | null;
+}
+
+/** The band's stage units: its choice, else its country, else its currency. */
+export function stageUnitsFor(band: BandUnitsSource | null | undefined): StageUnits {
+  if (!band) return 'metric';
+  const s = band.settings;
+  const chosen = s && typeof s === 'object' ? (s as Record<string, unknown>).stage_units : undefined;
+  if (isUnits(chosen)) return chosen;
+  const country = String(band.country ?? '').trim().toUpperCase();
+  if (country) return country === 'US' ? 'imperial' : 'metric';
+  return String(band.pricing_currency ?? '').trim().toUpperCase() === 'USD' ? 'imperial' : 'metric';
+}
+
+/** bands.settings with the band's choice (null: back to automatic). */
+export function withStageUnits(settings: unknown, units: StageUnits | null): Record<string, unknown> {
+  const base = settings && typeof settings === 'object' && !Array.isArray(settings) ? { ...(settings as Record<string, unknown>) } : {};
+  if (units) base.stage_units = units;
+  else delete base.stage_units;
+  return base;
+}
+
+/** Meters → what people read: whole feet, or meters to one decimal. */
+export function toDisplayLength(meters: number | null | undefined, units: StageUnits): string {
+  const n = Number(meters);
+  if (!Number.isFinite(n) || n <= 0) return '';
+  if (units === 'imperial') return String(Math.round(n * FT_PER_M));
+  const r = Math.round(n * 10) / 10;
+  return Number.isInteger(r) ? String(r) : r.toFixed(1);
+}
+
+/** What people typed → meters (null when empty or not a positive number). */
+export function fromDisplayLength(value: string, units: StageUnits): number | null {
+  const n = Number(String(value).trim().replace(',', '.'));
+  if (!String(value).trim() || !Number.isFinite(n) || n <= 0) return null;
+  const m = units === 'imperial' ? n / FT_PER_M : n;
+  return Math.min(MAX_M, m);
+}
+
+/** A new plot's size: 24 × 16 ft for US bands (stored 7.3 × 4.9 m), else 6 × 4 m. */
+export const defaultStageSize = (units: StageUnits): { widthM: number; depthM: number } =>
+  units === 'imperial' ? { widthM: 7.3, depthM: 4.9 } : { widthM: 6, depthM: 4 };
+
+/** Short unit after a number: "ft" / "m". */
+export const lengthUnit = (units: StageUnits): string => (units === 'imperial' ? 'ft' : 'm');
+
+/** "24 × 16 ft" / "6 × 4 m", or '' without both sides. */
+export function stageSizeIn(plot: Pick<StagePlot, 'widthM' | 'depthM'> | undefined, units: StageUnits): string {
+  const w = toDisplayLength(plot?.widthM, units);
+  const d = toDisplayLength(plot?.depthM, units);
+  return w && d ? `${w} × ${d} ${lengthUnit(units)}` : '';
+}
+
+/**
+ * The venue page (no band settings there): the reader's own convention,
+ * feet for a US reader. Only the first language with a region counts, as
+ * in src/lib/units.ts.
+ */
+export function unitsFromLocale(langs: readonly string[]): StageUnits {
+  for (const l of langs) {
+    const region = /[-_]([A-Za-z]{2})\b/.exec(l || '')?.[1]?.toUpperCase();
+    if (region) return region === 'US' ? 'imperial' : 'metric';
+  }
+  return 'metric';
+}

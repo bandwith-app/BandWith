@@ -52,6 +52,7 @@ import {
   type Contract,
   type ContractStatus,
 } from '@/lib/services/contracts';
+import type { StageUnits } from '@/lib/stageUnits';
 import { DotText } from '@/app/components/bw';
 import { ScreenHeader, IconButton, SearchField, Card, BwSheet } from '@/app/components/bw/Screen';
 import { PillButton, PillField, Selector, FormError } from '@/app/components/bw/Form';
@@ -77,6 +78,8 @@ interface ContractsViewProps {
   onBack: () => void;
   bandId: string;
   prefill?: ContractPrefill | null;
+  /** The band's stage units (stageUnitsFor): the standard rider text and the PDF's stage size. */
+  stageUnits?: StageUnits;
 }
 
 /** Figma "Status": dot colour + Label/XS. */
@@ -149,7 +152,7 @@ const sameText = (a?: string | null, b?: string | null) => !!a && !!b && a.trim(
 
 type BusyKind = 'download' | 'sign' | 'delete' | 'link' | 'version';
 
-export const ContractsView: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill }) => {
+export const ContractsView: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, stageUnits = 'metric' }) => {
   const t = useT();
   const docStatusLabel = useStatusLabel();
   const riderStatusLabel = useStatusLabel(true);
@@ -471,7 +474,7 @@ export const ContractsView: React.FC<ContractsViewProps> = ({ onBack, bandId, pr
       const stage = await stageFor(contract);
       const bandWith = bandWithFooter(await fetchBandPlan(bandId).catch(() => null));
       const lang = docLanguageFor(contract.client_email || contract.client_name);
-      const blob = await buildContractPdfReady(contract, { bandName, lang, stage, bandWith });
+      const blob = await buildContractPdfReady(contract, { bandName, lang, stage, stageUnits, bandWith });
       const { result, location } = await saveFile(blob, contractFileName(contract));
       if (result === 'saved') setNotice(t('PDF saved to {location}', { location: String(location) }));
       else if (result === 'downloaded') setNotice(t('PDF downloaded'));
@@ -540,7 +543,7 @@ export const ContractsView: React.FC<ContractsViewProps> = ({ onBack, bandId, pr
       const { subject, body } = buildSendMessage(contract, bandName, sendLang);
       const stage = await stageFor(contract);
       const bandWith = bandWithFooter(await fetchBandPlan(bandId).catch(() => null));
-      const blob = await buildContractPdfReady(contract, { bandName, lang: sendLang, stage, bandWith });
+      const blob = await buildContractPdfReady(contract, { bandName, lang: sendLang, stage, stageUnits, bandWith });
       const result = await shareFile(blob, contractFileName(contract), { title: subject, text: body, dialogTitle: t('Send to client') });
       if (result === 'cancelled') return;
       if (result === 'shared') {
@@ -948,7 +951,7 @@ export const ContractsView: React.FC<ContractsViewProps> = ({ onBack, bandId, pr
                   {!formNotes.trim() && (
                     <button
                       type="button"
-                      onClick={() => setFormNotes(standardTerms(formType, getLocale()))}
+                      onClick={() => setFormNotes(standardTerms(formType, getLocale(), stageUnits))}
                       className="inline-flex items-center gap-1.5 h-9 bw-button-sm text-foreground"
                     >
                       <Sparkles className="w-4 h-4" aria-hidden />

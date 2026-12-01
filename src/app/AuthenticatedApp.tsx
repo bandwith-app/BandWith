@@ -186,6 +186,7 @@ import { ProposeRehearsalModal } from "@/app/components/rehearsal/ProposeRehears
 import { RehearsalPollModal } from "@/app/components/rehearsal/RehearsalPollModal";
 import { RehearsalPollVoteSheet } from "@/app/components/rehearsal/RehearsalPollVoteSheet";
 import { composerStageOf, persistComposerStage } from "@/lib/services/composerStage";
+import { stageUnitsFor } from "@/lib/stageUnits";
 import { UrgentNotificationPopup } from "@/app/components/notifications/UrgentNotificationPopup";
 import { useRehearsalPolls } from "@/app/hooks/useData";
 import type { RehearsalPoll } from "@/lib/services/rehearsalPolls";
@@ -4101,7 +4102,7 @@ export default function AuthenticatedApp() {
         }
         const composerStage = isEdit ? null : composerStageOf(data);
         if (composerStage) {
-          extras.stage = { bandId: realBand.id, payload: composerStage, gig: { title: title || 'Gig', date, venue: location } };
+          extras.stage = { bandId: realBand.id, payload: composerStage, gig: { title: title || 'Gig', date, venue: location, stageUnits: stageUnitsFor(realBand) } };
         }
         return Object.keys(extras).length > 0 ? extras : undefined;
       };
@@ -4233,7 +4234,7 @@ export default function AuthenticatedApp() {
           // Rider & stage set in the iPad composer (stage, rider document).
           const composerStage = composerStageOf(data);
           const stageError = composerStage
-            ? await persistComposerStage(saved.id, realBand.id, composerStage, { title: title || 'Gig', date, venue: location })
+            ? await persistComposerStage(saved.id, realBand.id, composerStage, { title: title || 'Gig', date, venue: location, stageUnits: stageUnitsFor(realBand) })
             : null;
           if (stageError) console.error('Rider & stage persist error:', stageError);
           // Optimistic update
@@ -4881,7 +4882,7 @@ export default function AuthenticatedApp() {
               }}
             />
           )}
-          {showContracts && realBand && isAdminOfBand(realBand.id) && <ContractsView key="contracts" onBack={closeContracts} bandId={realBand.id} prefill={contractPrefill} />}
+          {showContracts && realBand && isAdminOfBand(realBand.id) && <ContractsView key="contracts" onBack={closeContracts} bandId={realBand.id} prefill={contractPrefill} stageUnits={stageUnitsFor(realBand)} />}
           {showTaskTemplates && realBand && <TaskTemplatesView key="task-templates" onBack={() => setShowTaskTemplates(false)} bandId={realBand.id} userId={user?.id} canEdit={isAdminOfBand(realBand.id)} events={isAdminOfBand(realBand.id) ? templateTargetEvents : []} onNotify={(message) => setSaveToast({ message, type: 'success' })} onUseTemplate={(template, kind) => {
             setShowTaskTemplates(false);
             setCreateEventInitialTasks((template.tasks || []).map((t) => ({ title: t.title, templateId: template.id, dueOffset: t.dueOffset })));

@@ -45,6 +45,7 @@ import { DatePicker, toDatePickerEvents } from '@/app/components/ui/DatePicker';
 import type { EventData } from '@/app/components/dashboard/EventCard';
 import { RehearsalCreationWizard } from '@/app/components/rehearsal/RehearsalCreationWizard';
 import { useBand } from '@/lib/BandContext';
+import { stageUnitsFor } from '@/lib/stageUnits';
 import { getSongs, getSetlists, getSetlist, setlistOrder, type Song, type Setlist } from '@/lib/services/songs';
 import { removeSongsFromSets, setsFromSetlistSongs, setSongCount } from '@/lib/setlistSets';
 import { setStartNumbers, withSetSongs } from '@/lib/setlistOrder';
@@ -994,7 +995,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
     [selectedMembers, MEMBERS],
   );
   const riderAllowed = isAdmin && !!selectedBand?.id && !isEditing && modalCategory === 'gig';
-  const draftStage = useDraftStage({ lineup: riderLineup, isAdmin: riderAllowed });
+  const draftStage = useDraftStage({ lineup: riderLineup, isAdmin: riderAllowed, units: stageUnitsFor(selectedBand) });
 
   const handleCreate = async () => {
     if (isSaving) return;
