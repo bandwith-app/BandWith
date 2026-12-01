@@ -27,7 +27,7 @@
 -- Orders these rows depend on (docs/release-checklist.md, "Constraints").
 -- Hard (the later migration raises without the earlier one): 170 → 198, 170 → 171,
 -- 178 → 182, 175 → 193, 175 → 181, 193 → 181, 183 → 187, 185 → 187,
--- 175 → 192, 194 → 192, 208 → 209.
+-- 175 → 192, 194 → 192, 205 → 206, 208 → 209.
 -- Soft (no raise; a wrong order leaves a wrong body, which a row here
 -- catches): 180 → 197 (bw_withdraw_song_suggestion starts from 180's body),
 -- 178 → 191 (without 178, 191's DO block does nothing).
@@ -38,6 +38,9 @@ SELECT v.fn AS function,
                    FROM pg_proc p
                   WHERE p.pronamespace = 'public'::regnamespace AND p.proname = v.fn), false) AS ok
 FROM (VALUES
+  -- 206 re-creates 205's venue view with plot extras and show info (205 → 206, hard).
+  -- (209's body keeps this line too, so the row stays true after 209.)
+  ('bw_rider_view', '206', '205', '''show_info'', s.show_info,'),
   -- 209 re-creates the venue view (206's body, itself over 205's) with the monitor mixes
   -- and the band's stage units (206 → 209, soft).
   ('bw_rider_view', '209', '206', '''monitor_mixes'', s.monitor_mixes,'),

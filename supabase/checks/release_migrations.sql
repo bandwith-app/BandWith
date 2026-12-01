@@ -33,6 +33,9 @@
 -- 201 (no function: its columns, a check and the trigger it re-creates),
 -- 202 (no function: its columns, their checks and the trigger it re-creates),
 -- 203 (no function: its column, its check and the trigger it re-creates),
+-- 204 (no function: its columns and check), 205 and 206 (bw_rider_view, which
+-- 206 redefines: redefined_functions.sql checks its final body; here their columns and checks),
+-- 208 (new functions only: its table, policies and the trigger on events),
 -- 208 (its table, policies and the trigger on events; 209 redefines its function:
 -- redefined_functions.sql checks the final body),
 -- 172 (live before this release), 173 and 170
@@ -47,7 +50,7 @@
 -- Apply order (docs/release-checklist.md, "Constraints").
 -- Hard (the later one raises without the earlier): 170 → 198 (and they go
 -- in one transaction), 170 → 171, 178 → 182, 175 → 193, 175 → 181, 193 → 181,
--- 183 → 187, 185 → 187, 175 → 192, 194 → 192, 171 → 201, 201 → 202, 202 → 203, 208 → 209.
+-- 183 → 187, 185 → 187, 175 → 192, 194 → 192, 171 → 201, 201 → 202, 202 → 203, 205 → 206, 208 → 209.
 -- Soft (no raise): 180 → 197, 192 → 193, 183 → 185 → 186 → 187,
 -- 175 → 178 → 193, 178 → 191, 205 → 208, 206 → 208, 206 → 209. A row can be true out of order;
 -- redefined_functions.sql catches a wrong live body.
@@ -201,6 +204,10 @@ source(m, pr) AS (VALUES
   ('201', '#355'),
   ('202', '#365'),
   ('203', '#367'),
+  ('204', '#417'),
+  ('205', '#418'),
+  ('206', '#424'),
+  ('208', '#430'),
   ('208', '#430'),
   ('209', '#436')
 ),
@@ -314,6 +321,22 @@ FROM (VALUES
           AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_live_pack_song' AND tg.tgrelid = to_regclass('public.songs')
                       AND strpos(pg_get_triggerdef(tg.oid), 'tempo_map') > 0),
           'column songs.tempo_map, check songs_tempo_map_shape; trigger bw_live_pack_song follows tempo_map'),
+  -- 204 (F2): gig mileage on transactions, no function.
+  ('204', EXISTS (SELECT 1 FROM col WHERE t = 'transactions' AND c = 'distance')
+          AND EXISTS (SELECT 1 FROM col WHERE t = 'transactions' AND c = 'distance_unit')
+          AND EXISTS (SELECT 1 FROM col WHERE t = 'transactions' AND c = 'distance_rate')
+          AND EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'transactions_distance_shape' AND conrelid = to_regclass('public.transactions')),
+          'columns transactions.distance, distance_unit, distance_rate, check transactions_distance_shape'),
+  -- 205 (R2): input details. Its bw_rider_view is redefined by 206 (redefined_functions.sql).
+  ('205', EXISTS (SELECT 1 FROM col WHERE t = 'event_stage' AND c = 'input_details')
+          AND EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'event_stage_input_details_shape' AND conrelid = to_regclass('public.event_stage')),
+          'column event_stage.input_details, check event_stage_input_details_shape'),
+  -- 206 (R4/R3): plot extras and show info; bw_rider_view's final body is checked in redefined_functions.sql.
+  ('206', EXISTS (SELECT 1 FROM col WHERE t = 'event_stage' AND c = 'plot_extras')
+          AND EXISTS (SELECT 1 FROM col WHERE t = 'event_stage' AND c = 'show_info')
+          AND EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'event_stage_plot_extras_shape' AND conrelid = to_regclass('public.event_stage'))
+          AND EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'event_stage_show_info_shape' AND conrelid = to_regclass('public.event_stage')),
+          'columns event_stage.plot_extras, show_info, checks event_stage_plot_extras_shape, event_stage_show_info_shape'),
   -- 208 (R6): the band rider. Its functions are new (no earlier body to tell
   -- apart), so its objects are the proof: the table, the admin-only write
   -- policy and the trigger that copies it into a new gig.
