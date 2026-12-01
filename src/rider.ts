@@ -5,7 +5,7 @@
 // as seen for the band; `&preview=1` (the band checking its own link)
 // does not.
 
-import { asStageData, channelLabel, type StageData, type StagePlot } from './lib/stagePlot';
+import { asStageData, channelLabel, isExtraKind, type StageData, type StagePlot } from './lib/stagePlot';
 import { stageSizeIn, unitsFromLocale } from './lib/stageUnits';
 import { detailOf } from './lib/inputDetails';
 import { RIDER_STRINGS, fill, pickRiderLang, type RiderStrings } from './rider/strings';
@@ -98,7 +98,8 @@ function headerCard(v: View) {
 function plotEl(plot: StagePlot) {
   const ratio = plot.widthM && plot.depthM ? Math.min(2.1, Math.max(1.3, plot.widthM / plot.depthM)) : 1.6;
   const box = h('div', { class: 'stage', role: 'img', 'aria-label': `${S.stagePlot}: ${plot.name}`, style: `aspect-ratio:${ratio}` });
-  for (const it of plot.items) {
+  // Risers, power drops, stands and IEM packs (206) come with the page upgrade (R5).
+  for (const it of plot.items.filter((i) => !isExtraKind(i.kind))) {
     const pos = `left:${it.x * 100}%;top:${it.y * 100}%`;
     if (it.kind === 'player') {
       box.append(

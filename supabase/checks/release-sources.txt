@@ -38,4 +38,7 @@
 201 #355 feat/v2-l5-data-r a6d7b20d
 202 #365 feat/v2-s3-arrangements 6777a2eb
 203 #367 feat/v2-tempo-map eaa3e7a6
+204 #417 feat/gig-expenses 13d47194
+205 #418 feat/pro-input-list 263c848c
+206 #424 feat/rider-tech-pack 5a4e0406
 207 #422 feat/payout-method-date c50708c9
