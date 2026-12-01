@@ -35,6 +35,7 @@
 -- 203 (no function: its column, its check and the trigger it re-creates),
 -- 204 (no function: its columns and check), 205 and 206 (bw_rider_view, which
 -- 206 redefines: redefined_functions.sql checks its final body; here their columns and checks),
+-- 207 (new functions only, none redefined later: its columns, functions and trigger),
 -- 208 (new functions only: its table, policies and the trigger on events),
 -- 208 (its table, policies and the trigger on events; 209 redefines its function:
 -- redefined_functions.sql checks the final body),
@@ -50,7 +51,7 @@
 -- Apply order (docs/release-checklist.md, "Constraints").
 -- Hard (the later one raises without the earlier): 170 → 198 (and they go
 -- in one transaction), 170 → 171, 178 → 182, 175 → 193, 175 → 181, 193 → 181,
--- 183 → 187, 185 → 187, 175 → 192, 194 → 192, 171 → 201, 201 → 202, 202 → 203, 205 → 206, 208 → 209.
+-- 183 → 187, 185 → 187, 175 → 192, 194 → 192, 171 → 201, 201 → 202, 202 → 203, 205 → 206, 178 → 207, 208 → 209.
 -- Soft (no raise): 180 → 197, 192 → 193, 183 → 185 → 186 → 187,
 -- 175 → 178 → 193, 178 → 191, 205 → 208, 206 → 208, 206 → 209. A row can be true out of order;
 -- redefined_functions.sql catches a wrong live body.
@@ -209,6 +210,7 @@ source(m, pr) AS (VALUES
   ('204', '#417'),
   ('205', '#418'),
   ('206', '#424'),
+  ('207', '#422'),
   ('208', '#430'),
   ('208', '#430'),
   ('209', '#436')
@@ -339,6 +341,17 @@ FROM (VALUES
           AND EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'event_stage_plot_extras_shape' AND conrelid = to_regclass('public.event_stage'))
           AND EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'event_stage_show_info_shape' AND conrelid = to_regclass('public.event_stage')),
           'columns event_stage.plot_extras, show_info, checks event_stage_plot_extras_shape, event_stage_show_info_shape'),
+  -- 207 (F3): how and when a musician was paid. Its functions are new (no
+  -- earlier body to tell apart), so its objects are the proof.
+  ('207', EXISTS (SELECT 1 FROM col WHERE t = 'event_members' AND c = 'paid_method')
+          AND EXISTS (SELECT 1 FROM col WHERE t = 'event_members' AND c = 'paid_on')
+          AND EXISTS (SELECT 1 FROM col WHERE t = 'event_members' AND c = 'paid_note')
+          AND EXISTS (SELECT 1 FROM fn WHERE n = 'bw_event_member_payouts')
+          AND EXISTS (SELECT 1 FROM fn WHERE n = 'bw_member_statement')
+          AND EXISTS (SELECT 1 FROM fn WHERE n = 'bw_set_member_payout')
+          AND EXISTS (SELECT 1 FROM fn WHERE n = 'bw_mark_event_payouts')
+          AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_paid_details_follow_paid_at' AND tg.tgrelid = to_regclass('public.event_members')),
+          'columns event_members.paid_method, paid_on, paid_note; functions bw_event_member_payouts, bw_member_statement, bw_set_member_payout, bw_mark_event_payouts; trigger bw_paid_details_follow_paid_at'),
   -- 208 (R6): the band rider. Its functions are new (no earlier body to tell
   -- apart), so its objects are the proof: the table, the admin-only write
   -- policy and the trigger that copies it into a new gig.
