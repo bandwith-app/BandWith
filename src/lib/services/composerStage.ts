@@ -8,6 +8,7 @@ import { getLocale, t } from '@/lib/i18n';
 import type { StageData } from '../stagePlot';
 import { saveEventStage } from './eventStage';
 import { createContract, standardTerms } from './contracts';
+import type { StageUnits } from '../stageUnits';
 
 export interface ComposerStagePayload {
   stage: StageData | null;
@@ -26,7 +27,7 @@ export async function persistComposerStage(
   eventId: string,
   bandId: string,
   payload: ComposerStagePayload,
-  gig: { title: string; date?: string; venue?: string },
+  gig: { title: string; date?: string; venue?: string; stageUnits?: StageUnits },
 ): Promise<string | null> {
   let failed: string | null = null;
   if (payload.stage) {
@@ -41,7 +42,7 @@ export async function persistComposerStage(
       clientName: gig.venue || gig.title,
       eventName: gig.title,
       eventDate: gig.date,
-      content: standardTerms('rider', getLocale()),
+      content: standardTerms('rider', getLocale(), gig.stageUnits ?? 'metric'),
       eventId,
     });
     if (error && !failed) failed = error.message;

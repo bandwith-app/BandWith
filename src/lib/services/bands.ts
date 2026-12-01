@@ -15,6 +15,8 @@ export interface Band {
   created_by?: string;
   plan?: string;
   standard_lineup_size?: number;
+  /** Free-form band settings (jsonb, readable by every member): `stage_units` (src/lib/stageUnits.ts). */
+  settings?: Record<string, unknown> | null;
   core_musician_fee?: number;
   additional_musician_fee?: number;
   ceremony_musician_fee?: number;

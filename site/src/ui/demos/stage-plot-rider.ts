@@ -34,7 +34,7 @@ export function gearItem(kind: Kind): Item {
   return { id: nid('i'), kind, x: kind === 'speaker' ? 0.97 : 0.5, y: kind === 'wedge' ? 0.9 : kind === 'speaker' ? 0.8 : 0.5, ...(kind === 'player' ? { code: '??', label: '' } : {}) };
 }
 
-/** The nearest spot no item covers (app: freeSpot), on a 6 × 4 m stage. */
+/** The nearest spot no item covers (app: freeSpot), on a 24 × 16 ft stage (7.3 × 4.9 m). */
 export function freeSpot(items: Pick<Item, 'x' | 'y'>[], want: { x: number; y: number }, ratio = 1.5, gapIn = 0): { x: number; y: number } {
   const gap = Math.max(0.12, gapIn);
   const clamp = (v: number) => Math.min(0.94, Math.max(0.06, v));
@@ -156,7 +156,7 @@ export function initStagePlotRiderDemo(root: HTMLElement | null, reduce: boolean
       `<div class="spv"><section class="spv__card spv__card--ink"><p class="spv__k">Technical rider · From Velvet Static</p><h3 class="spv__h">Hudson Valley Wedding</h3>` +
       `<div class="spv__tiles"><p><em>Version</em>v1</p><p><em>Date</em>Sat, Nov 21, 2026</p><p><em>Venue</em>Glenwood Manor · Rhinebeck, NY</p></div>` +
       `<dl class="spv__times"><dt>Load-in</dt><dd>3:00 PM</dd><dt>Soundcheck</dt><dd>4:30 PM</dd><dt>Show</dt><dd>8:30 PM–12:30 AM</dd></dl></section>` +
-      `<section class="spv__card"><h4>Stage plot</h4><p class="spv__k spv__k--mute">Full band</p><div class="sp__stage sp__stage--ro" role="img" aria-label="Stage plot: ${esc(p.items.filter((i) => i.kind === 'player').map(name).join(', ') || 'empty')}">${p.items.map((i) => markHtml(i, false)).join('')}</div><p class="sp__aud">Audience · stage 6 × 4 m</p></section>` +
+      `<section class="spv__card"><h4>Stage plot</h4><p class="spv__k spv__k--mute">Full band</p><div class="sp__stage sp__stage--ro" role="img" aria-label="Stage plot: ${esc(p.items.filter((i) => i.kind === 'player').map(name).join(', ') || 'empty')}">${p.items.map((i) => markHtml(i, false)).join('')}</div><p class="sp__aud">Audience · stage 24 × 16 ft</p></section>` +
       `<section class="spv__card"><p class="spv__row"><b>Input list</b><span class="spv__k spv__k--mute">${p.inputs.length} ch</span></p><table class="sp__tbl sp__tbl--light"><thead><tr><th scope="col">Ch</th><th scope="col">Source</th><th scope="col">Mic / DI</th></tr></thead><tbody>${p.inputs.map((c, i) => `<tr><td>${String(i + 1).padStart(2, '0')}</td><td>${esc(c.source)}</td><td>${esc(c.mic)}</td></tr>`).join('')}</tbody></table></section>` +
       `<p class="spv__never"><svg class="ico" aria-hidden="true"><use href="#i-eye-off"/></svg>Never on this page: the client’s details, the band fee or anyone’s fee.</p></div>`;
   };

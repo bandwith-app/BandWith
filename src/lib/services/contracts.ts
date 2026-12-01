@@ -4,7 +4,8 @@ import { parseLocalDate, toLocalDateString, todayLocal } from '../dates';
 import { t, translate, intlLocale, loadLocale, LANGUAGES, type Locale } from '@/lib/i18n';
 import { planRefusal } from '@/lib/userError';
 import { serverErrorText } from '@/lib/deletionRefusal';
-import { channelLabel, stageSize, type StageData } from '../stagePlot';
+import { channelLabel, type StageData } from '../stagePlot';
+import { stageSizeIn, type StageUnits } from '../stageUnits';
 
 /* ─────────────────────────────────────────────────────────────────────────
  * Contracts & riders (table `contracts`, migration 006).
@@ -250,9 +251,24 @@ const STANDARD_TERM_LINES: Record<ContractType, string[]> = {
   ],
 };
 
-/** Standard terms / rider in a given language (the form inserts them in the app language). */
-export const standardTerms = (type: ContractType, lang: Locale = 'en'): string =>
-  STANDARD_TERM_LINES[type].map((line) => translate(lang, line)).join('\n\n');
+/**
+ * A US band's rider (stage units, src/lib/stageUnits.ts): feet and 20 A ·
+ * 120 V circuits instead of meters and 16 A outlets. Same lines otherwise.
+ */
+const IMPERIAL_RIDER_LINES: Record<string, string> = {
+  'Stage: minimum 6 × 4 m, level and covered if outdoors.': 'Stage: minimum 20 × 12 ft, level and covered if outdoors.',
+  'Power: two separate 16 A outlets on the stage, on a circuit not shared with catering or lighting.':
+    'Power: two separate 20 A circuits (120 V) on the stage, not shared with catering or lighting.',
+};
+
+const termLines = (type: ContractType, units: StageUnits): string[] =>
+  type === 'rider' && units === 'imperial'
+    ? STANDARD_TERM_LINES.rider.map((line) => IMPERIAL_RIDER_LINES[line] ?? line)
+    : STANDARD_TERM_LINES[type];
+
+/** Standard terms / rider in a given language (the form inserts them in the app language) and stage units. */
+export const standardTerms = (type: ContractType, lang: Locale = 'en', units: StageUnits = 'metric'): string =>
+  termLines(type, units).map((line) => translate(lang, line)).join('\n\n');
 
 /**
  * The contract's "Notes & terms" in the document's language (08 #12). The
@@ -265,8 +281,10 @@ export const contentInLanguage = (content: string | null | undefined, type: Cont
   const text = (content ?? '').trim();
   if (!text) return text;
   const norm = (v: string) => v.replace(/\r\n/g, '\n').trim();
-  const isStandard = LANGUAGES.some((l) => norm(standardTerms(type, l.id)) === norm(text));
-  return isStandard ? standardTerms(type, lang) : text;
+  for (const units of ['metric', 'imperial'] as const) {
+    if (LANGUAGES.some((l) => norm(standardTerms(type, l.id, units)) === norm(text))) return standardTerms(type, lang, units);
+  }
+  return text;
 };
 
 export const STANDARD_TERMS: Record<ContractType, string> = {
@@ -457,6 +475,8 @@ interface PdfOptions {
   now?: Date;
   /** Riders: the gig's stage (092), drawn after the details. */
   stage?: StageData | null;
+  /** Units of the stage size (the band's, src/lib/stageUnits.ts); meters when missing. */
+  stageUnits?: StageUnits;
   /** "Generated with BandWith" in the footer (default); off once the plan includes branding (bandWithFooter). */
   bandWith?: boolean;
 }
@@ -633,7 +653,7 @@ export const buildContractPdfBytes = (c: Contract, opts: PdfOptions = {}): Uint8
       const ratio = plot.widthM && plot.depthM ? Math.min(2.1, Math.max(1.3, plot.widthM / plot.depthM)) : 1.6;
       const boxW = CONTENT_W;
       const boxH = Math.round(boxW / ratio);
-      heading(`${tr('STAGE PLOT')} · ${plot.name.toUpperCase()}`, stageSize(plot), boxH + 44);
+      heading(`${tr('STAGE PLOT')} · ${plot.name.toUpperCase()}`, stageSizeIn(plot, opts.stageUnits ?? 'metric'), boxH + 44);
       const top = y;
       const bottom = y - boxH;
       ops.push(`[4 3] 0 d 0.6 G 1 w ${n(MARGIN)} ${n(bottom)} ${n(boxW)} ${n(boxH)} re S [] 0 d`);

@@ -342,13 +342,13 @@ export const buildSeed = (): DemoDB => {
     {
       event_id: id(602), band_id: IDS.band, mixer: 'XR18', venue_agreed: true, updated_by: IDS.me, created_at: created, updated_at: created,
       plots: [
-        { id: 'plot-full', name: 'Full band', width_m: 6, depth_m: 4, items: [
+        { id: 'plot-full', name: 'Full band', width_m: 7.3, depth_m: 4.9, items: [
           P('DR', 'Drums · riser', 0.5, 0.2), P('BS', 'Bass amp', 0.25, 0.32), P('GT', 'Guitar amp', 0.75, 0.32),
           P('KY', 'Keys', 0.2, 0.66), P('VX', 'Lead vox', 0.5, 0.68, true), P('GT', 'Gtr / bvx', 0.8, 0.66),
           W(0.2, 0.9), W(0.5, 0.92), W(0.8, 0.9),
           { id: 's-l', kind: 'speaker', x: 0.03, y: 0.8 }, { id: 's-r', kind: 'speaker', x: 0.97, y: 0.8 },
         ] },
-        { id: 'plot-trio', name: 'Trio', width_m: 4, depth_m: 3, items: [
+        { id: 'plot-trio', name: 'Trio', width_m: 4.9, depth_m: 3.7, items: [
           P('KY', 'Keys', 0.25, 0.5), P('VX', 'Lead vox', 0.5, 0.62, true), P('GT', 'Guitar', 0.75, 0.5),
           W(0.5, 0.9), { id: 's-l', kind: 'speaker', x: 0.03, y: 0.8 }, { id: 's-r', kind: 'speaker', x: 0.97, y: 0.8 },
         ] },

@@ -7,6 +7,7 @@ import { shareFile, shareLink } from '@/lib/nativeFiles';
 import { docLanguageFor } from '@/lib/i18n/docLanguage';
 import { fetchBandPlan } from '@/lib/usePlan';
 import { bandWithFooter } from '@/lib/planText';
+import { defaultStageSize, type StageUnits } from '@/lib/stageUnits';
 
 interface Options {
   eventId?: string;
@@ -19,6 +20,8 @@ interface Options {
   isAdmin: boolean;
   /** Personal gigs, quotes, rehearsals: nothing to load. */
   disabled?: boolean;
+  /** The band's stage units (stageUnitsFor): feet and 20 A for US bands. */
+  units?: StageUnits;
 }
 
 /**
@@ -26,7 +29,7 @@ interface Options {
  * from the lineup until they save it), the linked rider and the actions on
  * them. `available` is false on databases without migrations 092 / 093.
  */
-export function useEventStage({ eventId, bandId, eventTitle, eventDate, venueName, lineup, isAdmin, disabled }: Options) {
+export function useEventStage({ eventId, bandId, eventTitle, eventDate, venueName, lineup, isAdmin, disabled, units = 'metric' }: Options) {
   const t = useT();
   const [stage, setStage] = useState<StageData | null>(null);
   const [saved, setSaved] = useState(false);
@@ -71,9 +74,9 @@ export function useEventStage({ eventId, bandId, eventTitle, eventDate, venueNam
   // Nothing saved yet: admins start from the lineup (shown as a suggestion).
   const lineupKey = lineup.map((p) => `${p.name}:${p.instrument ?? ''}`).join('|');
   const suggestion = useMemo(
-    () => (isAdmin && !saved && lineup.length > 0 ? starterStage(lineup, t) : null),
+    () => (isAdmin && !saved && lineup.length > 0 ? starterStage(lineup, t, defaultStageSize(units)) : null),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [isAdmin, saved, lineupKey, t],
+    [isAdmin, saved, lineupKey, units, t],
   );
   const shown: StageData | null = saved ? stage : stage && !isStageEmpty(stage) ? stage : suggestion ?? stage;
   const isSuggestion = !saved && !!suggestion && shown === suggestion;
@@ -109,7 +112,7 @@ export function useEventStage({ eventId, bandId, eventTitle, eventDate, venueNam
       clientName: venueName || eventTitle,
       eventName: eventTitle,
       eventDate,
-      content: standardTerms('rider', getLocale()),
+      content: standardTerms('rider', getLocale(), units),
       eventId,
     });
     if (err) {
@@ -119,7 +122,7 @@ export function useEventStage({ eventId, bandId, eventTitle, eventDate, venueNam
     const r = await getEventRider(eventId);
     setRider(r.data);
     return true;
-  }, [eventId, bandId, eventTitle, eventDate, venueName, t]);
+  }, [eventId, bandId, eventTitle, eventDate, venueName, units, t]);
 
   /** Admins: a rider still in draft is marked sent once the link or the PDF has gone out. */
   const markSent = useCallback(async () => {
@@ -181,16 +184,17 @@ export function useEventStage({ eventId, bandId, eventTitle, eventDate, venueNam
       // The rider made here is filed under the venue (createRider), so its language is remembered there.
       const bandWith = bandWithFooter(bandId ? await fetchBandPlan(bandId).catch(() => null) : null);
       const lang = docLanguageFor(venueName || eventTitle);
-      const blob = await buildContractPdfReady(doc, { bandName, lang, stage: shown, bandWith });
+      const blob = await buildContractPdfReady(doc, { bandName, lang, stage: shown, stageUnits: units, bandWith });
       const res = await shareFile(blob, contractFileName(doc), { title: doc.title, dialogTitle: t('Share rider PDF') });
       if (res === 'shared' && isAdmin) await markSent();
     } catch (e: any) {
       console.warn('[rider] PDF:', e);
       setError(t('Could not create the PDF.'));
     }
-  }, [bandId, eventId, eventTitle, eventDate, venueName, isAdmin, rider, shown, markSent, t]);
+  }, [bandId, eventId, eventTitle, eventDate, venueName, isAdmin, rider, shown, units, markSent, t]);
 
   return {
+    units,
     available,
     loading,
     error,
@@ -215,18 +219,19 @@ export type EventStageState = ReturnType<typeof useEventStage>;
  * yet, so edits stay here and are saved with the gig (persistComposerStage).
  * `riderWanted`: also create the rider document when the gig is created.
  */
-export function useDraftStage({ lineup, isAdmin }: { lineup: LineupPlayer[]; isAdmin: boolean }) {
+export function useDraftStage({ lineup, isAdmin, units = 'metric' }: { lineup: LineupPlayer[]; isAdmin: boolean; units?: StageUnits }) {
   const t = useT();
   const [stage, setStage] = useState<StageData | null>(null);
   const [riderWanted, setRiderWanted] = useState(false);
   const lineupKey = lineup.map((p) => `${p.name}:${p.instrument ?? ''}`).join('|');
   const suggestion = useMemo(
-    () => (isAdmin && !stage && lineup.length > 0 ? starterStage(lineup, t) : null),
+    () => (isAdmin && !stage && lineup.length > 0 ? starterStage(lineup, t, defaultStageSize(units)) : null),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [isAdmin, !!stage, lineupKey, t],
+    [isAdmin, !!stage, lineupKey, units, t],
   );
   const shown = stage ?? suggestion;
   const state: EventStageState = {
+    units,
     available: true,
     loading: false,
     error: null,
