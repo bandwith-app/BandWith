@@ -275,7 +275,7 @@ const firstName = (name: string) => name.trim().split(/\s+/)[0] || name;
  * layout: drums centre back, bass and guitar amps either side, keys, lead
  * vocal and a second guitar in front, wedges at the front edge.
  */
-export function starterStage(lineup: LineupPlayer[], t: Tr = plain): StageData {
+export function starterStage(lineup: LineupPlayer[], t: Tr = plain, size: { widthM: number; depthM: number } = { widthM: 6, depthM: 4 }): StageData {
   const back: { x: number; y: number }[] = [
     { x: 0.25, y: 0.3 },
     { x: 0.75, y: 0.3 },
@@ -363,7 +363,7 @@ export function starterStage(lineup: LineupPlayer[], t: Tr = plain): StageData {
   const list = inputs.sort((a, b) => a.group - b.group).map((x) => x.c);
   return {
     ...EMPTY_STAGE,
-    plots: items.length > 0 ? [{ id: newId(), name: t('Full band'), widthM: 6, depthM: 4, items }] : [],
+    plots: items.length > 0 ? [{ id: newId(), name: t('Full band'), widthM: size.widthM, depthM: size.depthM, items }] : [],
     inputs: list.map((c, i) => ({ ...c, auto: `${key}:${i}/${list.length}` })),
   };
 }

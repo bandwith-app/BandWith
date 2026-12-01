@@ -4,7 +4,8 @@ import { Plus, Trash2 } from '@/app/components/icons';
 import { cn } from '@/app/components/ui/utils';
 import { haptic } from '@/lib/haptics';
 import { useT } from '@/lib/i18n';
-import { LIMITS, PLOT_PRESETS, freeSpot, moveItem, newId, presetItem, presetName, stageSize, type PlotItem, type PlotItemKind, type StagePlot } from '@/lib/stagePlot';
+import { LIMITS, PLOT_PRESETS, freeSpot, moveItem, newId, presetItem, presetName, type PlotItem, type PlotItemKind, type StagePlot } from '@/lib/stagePlot';
+import { stageSizeIn, type StageUnits } from '@/lib/stageUnits';
 
 /** Width / depth of the drawn stage: wider stages draw wider, never too flat or too tall. */
 export function plotRatio(plot: StagePlot): number {
@@ -43,10 +44,12 @@ export const StagePlotView: React.FC<{
   size?: 'md' | 'sm' | 'xs';
   editable?: boolean;
   onChange?: (plot: StagePlot) => void;
-  /** Caption under the stage ("AUDIENCE · stage 6 × 4 m"). */
+  /** Caption under the stage ("AUDIENCE · stage 6 × 4 m" / "stage 24 × 16 ft"). */
   caption?: boolean;
+  /** The band's stage units (src/lib/stageUnits.ts). */
+  units?: StageUnits;
   className?: string;
-}> = ({ plot, size = 'md', editable = false, onChange, caption = true, className }) => {
+}> = ({ plot, size = 'md', editable = false, onChange, caption = true, units = 'metric', className }) => {
   const t = useT();
   const box = useRef<HTMLDivElement>(null);
   const menu = useRef<HTMLDivElement>(null);
@@ -86,7 +89,7 @@ export const StagePlotView: React.FC<{
       el.scrollIntoView({ block: 'nearest' });
     }
   });
-  const size2 = stageSize(plot);
+  const size2 = stageSizeIn(plot, units);
   const ratio = plotRatio(plot);
   const canAdd = plot.items.length < LIMITS.items;
 

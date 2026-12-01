@@ -31,6 +31,7 @@ import { WeatherWidget } from '@/app/components/ui/WeatherWidget';
 import { isOwedPayout } from '@/lib/payoutsDue';
 import { supabase } from '@/lib/supabase';
 import { useBand } from '@/lib/BandContext';
+import { stageUnitsFor } from '@/lib/stageUnits';
 import { cn } from '@/app/components/ui/utils';
 import { useRailAction, useRailOwnsChrome } from '@/lib/railActions';
 import { DotText } from '@/app/components/bw';
@@ -752,6 +753,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     lineup: stageLineup,
     isAdmin,
     disabled: !hasRiderStage,
+    units: stageUnitsFor(bands?.find((b) => String(b.id) === String(event.band_id)) ?? selectedBand),
   });
   const showRiderStage = hasRiderStage && riderStage.available;
   // Show readiness: the gig's contract (contracts are admin-only).

@@ -9,6 +9,7 @@
  * duplicate to-dos or a rider).
  */
 import { supabase } from '@/lib/supabase';
+import type { StageUnits } from '../stageUnits';
 import { createSetlist } from '@/lib/services/songs';
 import { saveExistingGigSetlist, SetlistConflictError, type LoadedGigSetlist } from '@/lib/services/gigSetlistSave';
 import { keepRefused, LIVE_REFUSED_EVENT } from '@/lib/liveOutbox';
@@ -33,7 +34,7 @@ export interface QueuedEventExtras {
   /** Edit only: the lineup the admin set (a create carries it in memberIds). */
   lineup?: LineupRow[];
   /** iPad composer: stage and rider document. */
-  stage?: { bandId: string; payload: ComposerStagePayload; gig: { title: string; date?: string; venue?: string } };
+  stage?: { bandId: string; payload: ComposerStagePayload; gig: { title: string; date?: string; venue?: string; stageUnits?: StageUnits } };
 }
 
 /** The extras in a queued payload, or null when there are none. */
