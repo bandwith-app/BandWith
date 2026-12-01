@@ -822,7 +822,7 @@ const business: AreaText = {
       roles: ["admin", "member", "deputy"],
       kind: "task",
       keywords: ["Auszahlung", "Musiker bezahlen", "als bezahlt markieren", "bezahlt", "geschuldet", "Gage", "noch nicht bezahlt"],
-      related: ["what-members-see-of-money", "analytics", "gig-workspace"],
+      related: ["how-a-musician-was-paid", "my-money", "what-members-see-of-money", "analytics", "gig-workspace"],
       body: [
         { type: "p", text: "Eine Auszahlung ist fällig, wenn ein Band-Gig vorbei ist (bestätigt oder abgeschlossen), der Musiker zugesagt hat, eine Gage über null hat und noch nicht als bezahlt markiert ist. Hier bezahlt die Band ihre Musiker, nicht der Kunde die Band." },
         {
@@ -831,7 +831,7 @@ const business: AreaText = {
           items: [
             "Tippe auf Start unter **Du bist dran** bei **Offene Auszahlungen** auf **Bezahlen**. Du kannst auch den Gig öffnen und auf **GAGE & AUSZAHLUNGEN** tippen.",
             "Das Fenster **Gage & Auszahlungen** zeigt die **Band-Gage**, **OFFENE AUSZAHLUNGEN · {count}** mit dem Betrag und jeden Musiker mit Gage und **BEZAHLT** oder **OFFEN**.",
-            "Tippe auf den runden Schalter neben einem Musiker, um ihn als bezahlt zu markieren, oder tippe noch einmal, um es rückgängig zu machen.",
+            "Tippe auf den runden Schalter neben einem Musiker, um ihn als bezahlt zu markieren, oder tippe noch einmal, um es rückgängig zu machen. Beim Markieren als bezahlt fragt ein Blatt, wie und wann ([[how-a-musician-was-paid]]).",
             "Oder tippe auf **ALLE ALS BEZAHLT MARKIEREN**. Das markiert die Musiker, denen etwas zusteht: die zugesagt haben, eine Gage über null haben und noch nicht bezahlt sind. Wer nicht zugesagt hat, bleibt, wie er ist.",
           ],
         },
@@ -840,7 +840,7 @@ const business: AreaText = {
           type: "roles",
           rows: [
             { role: "admin", text: "Sieht jeden Musiker, dem bei einem Gig etwas zusteht, und markiert ihn als bezahlt." },
-            { role: "member", text: "Sieht nur die eigene Auszahlung: **Dir stehen {amount} zu** unter **Du bist dran** auf Start, mit **Öffnen**. Im Gig zeigt **AUSZAHLUNGSDETAILS** **Deine Gage** und **BEZAHLT** oder **OFFEN**. Mitglieder können Gagen und Auszahlungen nicht ändern." },
+            { role: "member", text: "Sieht nur die eigene Auszahlung: **Dir stehen {amount} zu** unter **Du bist dran** auf Start, mit **Öffnen**. Im Gig zeigt **AUSZAHLUNGSDETAILS** **Deine Gage** und **BEZAHLT** oder **OFFEN**. Mitglieder können Gagen und Auszahlungen nicht ändern. **Mein Geld** listet jeden Gig und jede Auszahlung des Jahres ([[my-money]])." },
             { role: "deputy", text: "Wie ein Mitglied: nur die eigene Gage für den Gig, bei dem sie einspringt." },
           ],
         },
@@ -877,7 +877,7 @@ const business: AreaText = {
       roles: ["admin", "member", "deputy"],
       kind: "reference",
       keywords: ["Datenschutz", "Gagen", "wer sieht was", "Mitgliedergage", "vertraulich"],
-      related: ["payouts-due", "money-on-home", "analytics", "contracts-and-docs"],
+      related: ["my-money", "payouts-due", "money-on-home", "analytics", "contracts-and-docs"],
       body: [
         { type: "note", tone: "privacy", text: "Mitglieder und Vertretungen sehen nur ihre eigene Gage und die Logistik. Gagen anderer, Angebotssummen, den Preis des Gigs, den Kunden oder die Bandfinanzen sehen sie nie. Das setzt die Datenbank durch, es ist nicht nur in der App ausgeblendet." },
         {
@@ -886,7 +886,7 @@ const business: AreaText = {
           rows: [
             ["Angebote", "Alles", "Nichts. Mitglieder bekommen nur eine Karte mit der Bitte, sich den Termin freizuhalten: Tag, Uhrzeit und Ort, keine Gage"],
             ["Gage des Gigs", "**Band-Gage**, die Gage jedes Musikers, Bandkasse, Anzahlung", "Nur **Deine Gage**"],
-            ["Auszahlungen", "Alle, denen etwas zusteht", "Die eigene Auszahlung und **BEZAHLT** / **OFFEN**"],
+            ["Auszahlungen", "Alle, denen etwas zusteht, wie und wann jeder bezahlt wurde, die Abrechnung jedes Musikers", "Die eigene Auszahlung und **BEZAHLT** / **OFFEN**, und das eigene Jahr in **Mein Geld** ([[my-money]])"],
             ["Verträge und Rider", "Alles", "Nichts"],
             ["Cashflow", "Alles", "Nichts"],
             ["Kennzahlen auf Start", "**EINNAHMEN**, **OFFENE ANGEBOTE**", "**KOMMENDE GAGEN**, **VERDIENT GESAMT** (die eigenen)"],
@@ -895,6 +895,56 @@ const business: AreaText = {
           ],
         },
         { type: "p", text: "Gagen ändern Admins; ein Mitglied kann nie eine Gage, eine Rolle oder eine Auszahlung ändern, auch nicht die eigene." },
+      ],
+    },
+    {
+      id: "my-money",
+      title: "Mein Geld: deine Gigs, Gagen und Abrechnung",
+      summary: "Sieh, was du dieses Jahr mit der Band verdient hast, was bezahlt ist, was offen ist und was noch kommt, und lade deine Abrechnung herunter.",
+      roles: ["member", "admin"],
+      kind: "task",
+      keywords: ["mein geld", "meine gagen", "verdienst", "bezahlt", "offen", "demnächst", "abrechnung", "jahressumme", "einnahmen", "herunterladen"],
+      related: ["how-a-musician-was-paid", "payouts-due", "what-members-see-of-money", "member-detail", "member-stats"],
+      body: [
+        { type: "p", text: "**Mein Geld** ist dein eigenes Konto bei der Band: jeder Gig mit deiner Gage, und ob sie bezahlt wurde. Jedes Mitglied hat es, auch Admins." },
+        {
+          type: "steps",
+          title: "Öffnen",
+          items: [
+            "Tippe auf Start unter **Schnellzugriff** auf **Mitglieder**.",
+            "Tippe auf deinen eigenen Namen.",
+            "Tippe unter **Bezahlt · {year}** auf **Mein Geld**.",
+          ],
+        },
+        {
+          type: "list",
+          title: "Was du siehst",
+          items: [
+            "**GESPIELTE GIGS · {year}**: die Summe deiner Gagen für die Gigs, die in dem Jahr schon gespielt sind.",
+            "**BEZAHLT**, **OFFEN** und **DEMNÄCHST**: was du bekommen hast, was die Band dir noch schuldet und die Gigs, die noch kommen.",
+            "Jeden Gig mit Datum und deiner Gage. Ein bezahlter sagt, wie und wann, zum Beispiel Bezahlt · Zelle · 14. Nov., mit der Notiz des Admins.",
+            "Die zwei Chips oben wechseln zwischen diesem und dem letzten Jahr.",
+          ],
+        },
+        {
+          type: "steps",
+          title: "Deine Abrechnung herunterladen",
+          items: [
+            "Tippe auf **Abrechnung herunterladen** für das angezeigte Jahr.",
+            "Für andere Daten tippe auf **Anderer Zeitraum**, wähle **Individuell**, lege **Von** und **Bis** fest und tippe auf **PDF herunterladen**.",
+            "Sichere oder verschicke das PDF wie gewohnt.",
+          ],
+        },
+        { type: "p", text: "Die Abrechnung listet die Auszahlungen, die die Band in BandWith festgehalten hat. Sie ist kein Steuerdokument." },
+        {
+          type: "roles",
+          rows: [
+            { role: "member", text: "Sieht nur die eigenen Gigs und Gagen." },
+            { role: "admin", text: "Hat **Mein Geld** ebenfalls, auf der eigenen Seite und in der eigenen Zeile der Mitgliederstatistik in den Statistiken. Für einen anderen Musiker lädt ein Admin die Abrechnung vom Gig herunter ([[how-a-musician-was-paid]])." },
+          ],
+        },
+        { type: "note", tone: "privacy", text: "Auf dem Blatt steht **Das sehen nur du und die Admins der Band.** Die Gagen anderer Musiker, der Preis des Gigs und die Bandkasse erscheinen hier nie." },
+        { type: "shot", id: "my-money", caption: "Mein Geld für das Jahr: bezahlt, offen, demnächst und jeder Gig mit deiner Gage." },
       ],
     },
 
@@ -940,7 +990,7 @@ const business: AreaText = {
       roles: ["admin", "member"],
       kind: "reference",
       keywords: ["Mitgliederstatistik", "Anwesenheit", "gespielte Gigs", "verdient", "geschuldet", "ehemaliges Mitglied"],
-      related: ["analytics", "payouts-due"],
+      related: ["analytics", "payouts-due", "my-money"],
       body: [
         { type: "p", text: "Die Karte **Mitglieder** unten in den Statistiken listet jeden Musiker mit einer Zeile wie „{count} gespielt · {count} anstehend · {count} Proben“, dazu Absagen und „ohne Antwort“, falls es welche gibt, seine Einnahmen und ein Tag „{amount} noch nicht bezahlt“, wenn die Band ihm noch etwas schuldet." },
         {
@@ -955,6 +1005,7 @@ const business: AreaText = {
           ],
         },
         { type: "p", text: "Du stehst zuerst, dann die aktiven Mitglieder nach Zahl der Gigs. Wer die Band verlassen hat, steht zuletzt, mit **Ehemaliges Mitglied**." },
+        { type: "p", text: "In deiner eigenen Zeile öffnet **Mein Geld** deine Gigs, deine Gagen und deine Abrechnung ([[my-money]])." },
         {
           type: "roles",
           rows: [

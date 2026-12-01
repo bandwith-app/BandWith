@@ -251,14 +251,14 @@ const people: AreaText = {
       roles: ["admin", "member"],
       kind: "reference",
       keywords: ["profil du membre", "stats du membre", "payé cette année", "contact", "téléphone", "e-mail"],
-      related: ["band-members", "who-sees-what", "make-admin"],
+      related: ["band-members", "my-money", "who-sees-what", "make-admin"],
       body: [
         { type: "p", text: "Touche une personne sur **Membres du groupe** pour ouvrir sa page." },
         {
           type: "list",
           items: [
             "En haut : photo, nom, instrument et rôle.",
-            "**Concerts cette année** : les concerts joués plus ceux à venir, avec une jauge à points. **Payé · …** : ce qui lui a été payé, et combien reste dû.",
+            "**Concerts cette année** : les concerts joués plus ceux à venir, avec une jauge à points. **Payé · …** : ce qui lui a été payé, et combien reste dû. Sur ta propre page, **Mon argent**, juste en dessous, ouvre tes concerts, tes cachets et ton relevé ([[my-money]]).",
             "**À venir pour …** : ses prochains événements dans ce groupe, chacun avec sa réponse (confirmé, en attente, refusé).",
             "**Contacts** : e-mail et téléphone, chacun avec un bouton de copie. Touches-en un pour écrire ou appeler.",
             "**Message** ouvre une discussion privée. **Nommer admin** / **Rendre membre** et **Retirer du groupe** sont réservés aux admins.",

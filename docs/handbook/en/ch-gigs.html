@@ -335,7 +335,7 @@
   <p class="steps-title">Set it up (admins)</p>
   <ol class="steps">
     <li><b class="ui">Technical rider</b>: <b class="ui">CREATE RIDER</b> if the gig has none.</li>
-    <li><b class="ui">Stage plot</b> → <b class="ui">EDIT</b>. Under the plot, the first row of chips (<b class="ui">Add a musician</b>) adds an instrument: vocals, guitar, bass, keys, drums, percussion, sax or trumpet. The second (<b class="ui">Add gear</b>) adds <b class="ui">Other musician</b>, a wedge, a speaker or a DI box. Holding an empty spot gives the same choices right there.</li>
+    <li><b class="ui">Stage plot</b> → <b class="ui">EDIT</b>. Under the plot, the first row of chips (<b class="ui">Add a musician</b>) adds an instrument: vocals, guitar, bass, keys, drums, percussion, sax or trumpet. The second (<b class="ui">Add gear</b>) adds <b class="ui">Other musician</b>, a wedge, a speaker or a DI box, and a riser, a power drop, a mic stand or an IEM pack (<a data-ref="stage-plot-risers-and-power">risers, power and in-ears</a>). Holding an empty spot gives the same choices right there.</li>
     <li>Hold an item until it lifts, then drag it and let go; a quick swipe still scrolls the page. A tap on an item changes its short code and caption, or removes it. With a keyboard: Tab to an item, Enter to edit it, arrow keys to move it. Set <b class="ui">Layout name</b> and the stage’s width and depth, in the band’s <a data-ref="stage-units">stage units</a>, and tap <b class="ui">SAVE PLOT</b>. <b class="ui">+ NEW LAYOUT</b> and <b class="ui">DELETE LAYOUT</b> manage several layouts.</li>
     <li>Saving the plot fills the input list for you: each instrument adds its usual channels in desk order (drums: Kick, Snare, OH L and OH R; bass: one DI channel; a DI box: its own line). Removing an item removes its channels.</li>
     <li>Next to <b class="ui">Input list</b>, <b class="ui">EDIT LIST</b> to fine-tune: <b class="ui">ADD CHANNEL</b>, change <b class="ui">SOURCE</b>, <b class="ui">MIC / DI</b> and <b class="ui">Who</b>, set each channel’s stand, 48V and notes (<a data-ref="input-list-for-the-engineer">input list for the sound engineer</a>), drag to reorder, <b class="ui">SAVE LIST</b>. These changes stay when the plot is saved again. <b class="ui">BUILD FROM LINEUP</b> in the editor starts again from the lineup’s instruments.</li>
@@ -344,9 +344,9 @@
   </ol>
   <p class="steps-title">Send it to the venue</p>
   <ul>
-    <li><b class="ui">SHARE LINK WITH THE VENUE</b> (or <b class="ui">Share rider link</b>) for the link, <b class="ui">PDF</b> / <b class="ui">Share rider PDF</b> for a file, <b class="ui">CSV</b> next to <b class="ui">Input list</b> for the sound engineer’s console.</li>
+    <li><b class="ui">SHARE LINK WITH THE VENUE</b> (or <b class="ui">Share rider link</b>) for the link, <b class="ui">PDF</b> / <b class="ui">Share rider PDF</b> for a file whose first page is the <a data-ref="tech-pack-and-day-of-show">tech pack</a>, <b class="ui">CSV</b> next to <b class="ui">Input list</b> for the sound engineer’s console.</li>
     <li>The rider shows <b class="ui">SENT TO THE VENUE {date}</b> and readiness turns to <b class="ui">Rider v{version} · sent to the venue</b>. Sharing the PDF counts as sent too; saving it to the phone does not.</li>
-    <li>The venue opens the link in a browser, with no account, and sees the rider, the gig’s times and venue, the stage plot, the input list (with each channel’s stand, 48V and notes) and who brings what, in its own language when available, with sizes and power in the band’s stage units. Never the client or any fee.</li>
+    <li>The venue opens the link in a browser, with no account, and sees the rider, the gig’s times and venue, the stage plot, the input list (with each channel’s stand, 48V and notes) and who brings what, in its own language when available, with sizes and power in the band’s stage units. It also has who to call on the day, doors and curfew, and buttons to download the PDF and the CSV (<a data-ref="venue-rider-page">the venue’s rider page</a>). Never the client or any fee.</li>
   </ul>
   <div class="roles">
     <div data-role="admin">Creates and edits everything, the stage plot included, on every device, and shares the link. The plot of a past gig is read-only.</div>
@@ -383,11 +383,67 @@
     <li>Switching moves nothing: the plot keeps its size, only the numbers read and typed change, and a whole number of feet stays whole after saving.</li>
   </ul>
 
+  <h3 id="art-stage-plot-risers-and-power" data-roles="admin,member">Risers, power and in-ears on the stage plot</h3>
+  <p>The stage plot shows more than who stands where: a riser drawn to scale, where the band needs power, mic stands and in-ear packs. The venue reads the same plot on its page and in the rider PDF.</p>
+  <p class="steps-title">Add them to the plot (admins)</p>
+  <ol class="steps">
+    <li><b class="ui">OPEN</b> next to <b class="ui">RIDER &amp; STAGE</b>, then <b class="ui">EDIT</b> under <b class="ui">Stage plot</b>.</li>
+    <li>In the second row of chips (<b class="ui">Add gear</b>): <b class="ui">Riser</b>, <b class="ui">Power drop</b>, <b class="ui">Mic stand</b> or <b class="ui">IEM pack</b>; holding an empty spot adds one right there. Hold the new item until it lifts, drag it into place and let go. A new riser starts where the drums usually are.</li>
+    <li>A tap on a riser sets its width, depth and height, in the band’s <a data-ref="stage-units">stage units</a>; it starts at 8 × 8 ft, 1 ft high (2 × 2 m, 40 cm high with meters).</li>
+    <li>A tap on a power drop sets <b class="ui">Outlets</b> and <b class="ui">Amps</b>, with <b class="ui">Caption</b> for where it is, such as Back wall. An IEM pack takes <b class="ui">Who wears it</b>.</li>
+    <li><b class="ui">SAVE PLOT</b>.</li>
+  </ol>
+  <ul>
+    <li>The riser is drawn to scale with the stage, with its size on a tab, such as Riser 8 × 8 ft · 1 ft, under the musicians on it. Each power drop shows its outlets and amps, such as 2 × 20 A.</li>
+    <li>Each musician and DI box shows its channel numbers from the input list, such as 1–4 or 7, 8, 11; they change with the list.</li>
+    <li><b class="ui">SR</b> and <b class="ui">SL</b> sit under the stage, beside the audience line. Stage right is the musicians’ right, so the audience’s left.</li>
+  </ul>
+  <div class="roles">
+    <div data-role="admin">Adds, moves and edits these items. The plot of a past gig is read-only.</div>
+    <div data-role="member">Sees them on the plot, read-only.</div>
+  </div>
+  <figure class="shot" data-shot="rider-stage-plot-extras" data-device="phone"><figcaption>The stage plot of a wedding: a drum riser, two power drops, an IEM pack and each musician’s channels, with SR and SL.</figcaption></figure>
+
+  <h3 id="art-tech-pack-and-day-of-show" data-roles="admin,member">Tech pack and day of show</h3>
+  <p>The first page of the rider PDF is a tech pack: everything the venue’s crew needs on one sheet. The day of show is filled in once; it prints there and shows on the venue’s page.</p>
+  <p class="steps-title">Fill in the day of show (admins)</p>
+  <ol class="steps">
+    <li><b class="ui">OPEN</b> next to <b class="ui">RIDER &amp; STAGE</b>, then <b class="ui">EDIT</b> next to <b class="ui">DAY OF SHOW</b>.</li>
+    <li><b class="ui">Contact name</b>, <b class="ui">Role (e.g. Band leader)</b> and <b class="ui">Phone</b>: the person the venue calls on the day.</li>
+    <li><b class="ui">Doors</b> and <b class="ui">Curfew</b>; load-in, soundcheck and show times come from the gig itself. Then <b class="ui">SAVE</b>.</li>
+  </ol>
+  <ul>
+    <li>The card shows the contact’s name, role and phone with a round button that calls the number, and <b class="ui">Doors</b> and <b class="ui">Curfew</b>. The whole band sees it once something is filled in; only admins edit it.</li>
+    <li><b class="ui">PDF</b> or <b class="ui">Share rider PDF</b> on <b class="ui">RIDER &amp; STAGE</b> sends the tech pack; sharing it counts as sent, like the link.</li>
+  </ul>
+  <p class="steps-title">What is on page 1</p>
+  <ul>
+    <li>The version and the one it replaces, such as v3 · replaces v2, and who to call on the day.</li>
+    <li>Load-in, soundcheck, doors, show and curfew: 12-hour clock in English, 24-hour clock in the other languages.</li>
+    <li>The main layout’s stage plot with risers, power drops, stands, IEM packs, channel numbers, SR and SL; monitors and power at a glance, such as 3 wedges · 1 IEM pack and 2 drops · 4 outlets, 20 A; the input list in compact rows.</li>
+    <li>Page 2 has who brings what, the other layouts, and the terms and hospitality.</li>
+  </ul>
+  <aside class="note tip">The PDF is an A4 page. On US Letter paper, print it with “fit to page”.</aside>
+  <aside class="note privacy">The venue sees the contact put on the card. The tech pack never shows the client or any fee.</aside>
+  <figure class="shot" data-shot="rider-day-of-show" data-device="phone"><figcaption>The Day of show sheet: who the venue calls on the day, doors and curfew.</figcaption></figure>
+
+  <h3 id="art-venue-rider-page" data-roles="admin,member">The venue’s rider page</h3>
+  <p>The rider link opens a web page for the venue: no account, no app. It shows the same things as the tech pack PDF, in the venue’s language when available.</p>
+  <ul>
+    <li>At the top: the band, the gig, the date and the venue; the version and the one it replaces, such as v3 · replaces v2; <b class="ui">Day of show</b> with the contact’s name, role and phone and a button that calls the number; <b class="ui">Load-in</b>, <b class="ui">Soundcheck</b>, <b class="ui">Doors</b>, <b class="ui">Show</b> and <b class="ui">Curfew</b>.</li>
+    <li><b class="ui">Stage plot</b>: risers to scale with their size, power drops with outlets and amps, mic stands, IEM packs and each musician’s channel numbers, with <b class="ui">SR</b> and <b class="ui">SL</b> for the sides; <b class="ui">Monitors</b> and <b class="ui">Power</b> summed up under the plot.</li>
+    <li><b class="ui">Input list</b>: every channel with its mic or DI, stand, 48V and notes. Then <b class="ui">Who brings what</b> and the rider’s requirements and notes.</li>
+    <li><b class="ui">Download PDF</b> gives the tech pack as a file, <b class="ui">Download CSV</b> the input list for a spreadsheet or the console, <b class="ui">Print or save as PDF</b> prints the page.</li>
+  </ul>
+  <aside class="note tip">The page always shows the rider as it is now: the link is shared once, and the venue sees the new version number after every change.</aside>
+  <aside class="note privacy">The page never shows the client or any fee. The venue sees the day-of-show contact the band chose.</aside>
+  <figure class="shot" data-shot="rider-venue-page" data-device="phone"><figcaption>The venue’s page for a wedding: version, who to call, the times and the stage plot.</figcaption></figure>
+
   <h3 id="art-fee-and-payouts-on-a-gig" data-roles="admin,member">Fee and payouts on a gig</h3>
   <ol class="steps">
     <li>The admin taps <b class="ui">FEE &amp; PAYOUTS</b> on the fee card (on iPad, the <b class="ui">MONEY</b> tab).</li>
     <li>The <b class="ui">Admin only</b> sheet shows the <b class="ui">Band fee</b>, <b class="ui">PAYOUTS DUE · {count}</b> with the amount still owed, and <b class="ui">MUSICIANS · {paid} OF {total} PAID</b>.</li>
-    <li>The round <b class="ui">{name} paid</b> switch marks a musician paid or not; <b class="ui">MARK ALL AS PAID</b> marks every musician who confirmed, has a fee and is not paid yet.</li>
+    <li>The round <b class="ui">{name} paid</b> switch marks a musician paid or not, and asks how and when (<a data-ref="how-a-musician-was-paid">how a musician was paid</a>); <b class="ui">MARK ALL AS PAID</b> marks every musician who confirmed, has a fee and is not paid yet.</li>
     <li>The pencil (<b class="ui">Edit fee</b>) changes the fees, <b class="ui">Fee to be discussed (TBD)</b> or the extra band fee.</li>
     <li><b class="ui">Add expense</b> records a cost of the gig, such as mileage or a rental, which comes out of the band fund (<a data-ref="gig-expenses-and-mileage">expenses and mileage</a>).</li>
   </ol>
@@ -421,6 +477,35 @@
   <aside class="note tip">For a band in the US the rate per mile starts at the IRS business rate on the gig’s date: a helper, not tax advice. Elsewhere it starts empty.</aside>
   <aside class="note privacy">Expenses are for admins, like the band fee and the band fund; members only see their own fee.</aside>
   <figure class="shot" data-shot="gig-expense-mileage" data-device="phone"><figcaption>Adding mileage: 120 miles at the IRS rate, with the amount on the button.</figcaption></figure>
+
+  <h3 id="art-how-a-musician-was-paid" data-roles="admin,member">Record how and when a musician was paid</h3>
+  <p>Marking a musician paid asks how and when. The record stays on the gig and goes on the musician’s statement. BandWith keeps the record; it does not send money.</p>
+  <p class="steps-title">Mark a musician paid (admins)</p>
+  <ol class="steps">
+    <li><b class="ui">FEE &amp; PAYOUTS</b> on the fee card (on iPad, the <b class="ui">MONEY</b> tab), then the round <b class="ui">{name} paid</b> switch: the <b class="ui">Mark as paid</b> sheet opens.</li>
+    <li><b class="ui">How it was paid</b>: <b class="ui">Zelle</b>, <b class="ui">Venmo</b>, <b class="ui">PayPal</b>, <b class="ui">Cash</b>, <b class="ui">Check</b> or <b class="ui">Bank transfer</b>.</li>
+    <li><b class="ui">Paid on</b> starts on today; an earlier day can be picked, a later one is not accepted. <b class="ui">Note (optional)</b>: up to 120 characters, such as a check number.</li>
+    <li><b class="ui">Mark as paid</b>.</li>
+  </ol>
+  <ul>
+    <li>The musician’s row then reads, for example, Paid · Zelle · Dec 6, with the note under it. A tap on that line (<b class="ui">Edit the payout of {name}</b>) opens <b class="ui">Payout details</b> to correct the method, the date or the note, then <b class="ui">Save</b>.</li>
+    <li><b class="ui">MARK ALL AS PAID</b> opens the same sheet once, for every musician who is owed. The switch again undoes it and clears the method, the date and the note.</li>
+  </ul>
+  <p class="steps-title">Download a musician’s statement (admins)</p>
+  <ol class="steps">
+    <li><b class="ui">Musician statements</b> on the fee sheet opens <b class="ui">Payout statement</b>: pick the musician.</li>
+    <li><b class="ui">Period</b>: <b class="ui">This year</b>, <b class="ui">Last year</b> or <b class="ui">Custom</b>, with <b class="ui">From</b> and <b class="ui">To</b>.</li>
+    <li>The sheet shows the <b class="ui">PAID</b> and <b class="ui">DUE</b> totals and the gigs of the period; <b class="ui">Download PDF</b> makes the file.</li>
+  </ol>
+  <ul>
+    <li>The statement lists each gig with its date and the musician’s fee; paid, due or coming up, with the method and the day it was paid; and the totals. It lists the payouts the band recorded in BandWith; it is not a tax form.</li>
+  </ul>
+  <div class="roles">
+    <div data-role="admin">Records the method, the date and the note for every musician, and downloads any musician’s statement.</div>
+    <div data-role="member">Sees only their own line on the gig, such as Paid · Cash · Nov 28 with the note, and their own statement in <a data-ref="my-money">My money</a>.</div>
+  </div>
+  <aside class="note privacy">A member never sees another musician’s method, note or fee. The musician reads the note: keep it about the payment.</aside>
+  <figure class="shot" data-shot="payout-how-paid" data-device="phone"><figcaption>Marking a musician paid: the method, the date and a note.</figcaption></figure>
 
   <h2>Answers, drop-outs and deputies</h2>
 
