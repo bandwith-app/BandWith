@@ -33,6 +33,11 @@
 --       (207), the deputies who said yes, and the band's expenses (005 /
 --       204). Read-only.
 --
+--   The overview's days without a stamp of their own (a payout with only
+--       paid_at, a deposit or balance recorded before this migration) are
+--       211's bw_money_day(moment): a payment at 23:30 in New York on the
+--       last of the month belongs to that month, as the app shows it.
+--
 --   "Today" for those stamps is 211's bw_money_today(): the day where the
 --       acting admin is (the device's zone when the calling function set
 --       bw.user_tz, 195; else profiles.timezone, which the app keeps in
@@ -75,8 +80,8 @@ END $$;
 -- it the trigger below would fail every time a gig is saved as paid.
 DO $$
 BEGIN
-  IF to_regprocedure('public.bw_money_today()') IS NULL THEN
-    RAISE EXCEPTION '212: bw_money_today() is missing; apply 211 first';
+  IF to_regprocedure('public.bw_money_today()') IS NULL OR to_regprocedure('public.bw_money_day(timestamptz)') IS NULL THEN
+    RAISE EXCEPTION '212: bw_money_today() / bw_money_day() are missing; apply 211 first';
   END IF;
 END $$;
 
@@ -153,10 +158,10 @@ BEGIN
            -- The day the deposit was recorded: the gig's own stamp, else the quote's timeline.
            CASE WHEN coalesce(e.deposit_paid, false) THEN coalesce(
              e.deposit_paid_on,
-             (SELECT max(a.created_at) FROM quote_activity a WHERE a.quote_id = q.id AND a.kind = 'deposit_received')::date
+             public.bw_money_day((SELECT max(a.created_at) FROM quote_activity a WHERE a.quote_id = q.id AND a.kind = 'deposit_received'))
            ) END AS deposit_paid_on,
            -- The day the gig was recorded as paid: its own stamp, else the balance marked paid.
-           CASE WHEN lower(coalesce(e.payment_status::text, '')) = 'paid' THEN coalesce(e.paid_on, l.balance_paid_at::date) END AS paid_on,
+           CASE WHEN lower(coalesce(e.payment_status::text, '')) = 'paid' THEN coalesce(e.paid_on, public.bw_money_day(l.balance_paid_at)) END AS paid_on,
            -- The balance the client was sent (185), with its invoice number (211) when it has one.
            CASE WHEN jsonb_typeof(l.balance_sent) = 'object' THEN jsonb_build_object(
              'amount', l.balance_sent -> 'amount',
@@ -184,7 +189,7 @@ BEGIN
         OR g.paid_on BETWEEN p_from AND p_to
         OR EXISTS (SELECT 1 FROM event_members em
                     WHERE em.event_id = g.id AND em.paid_at IS NOT NULL
-                      AND coalesce(em.paid_on, (em.paid_at AT TIME ZONE 'utc')::date) BETWEEN p_from AND p_to)
+                      AND coalesce(em.paid_on, public.bw_money_day(em.paid_at)) BETWEEN p_from AND p_to)
         OR EXISTS (SELECT 1 FROM transactions t
                     WHERE t.event_id = g.id AND t.type = 'expense' AND t.date BETWEEN p_from AND p_to)
   )

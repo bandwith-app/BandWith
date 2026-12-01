@@ -170,6 +170,10 @@ describe('release order with 192–197, 177 out of this release (main, 11-22)', 
     // 211 (F5, #432): the invoice series, the number on the quote link, the function that gives it and the trigger that stamps it.
     expect(checkSql).toMatch(/\('211', to_regclass\('public\.band_invoice_counters'\) IS NOT NULL/);
     expect(checkSql).toMatch(/'211'[\s\S]*bw_quote_invoice_assign[\s\S]*bw_quote_balance_stamp_invoice/);
+    // 211's day helpers (212 and 213 call them): the moment-to-day one is part of its proof.
+    expect(checkSql).toMatch(/\('211', to_regclass(?:(?!\n {2}\(')[\s\S])*FROM fn WHERE n = 'bw_money_day'/);
+    // 211: fixed after review, so its earlier versions must read as not in: a line of the final bw_quote_invoice_assign.
+    expect(markers.some((k) => k.m === '211' && k.fn === 'bw_quote_invoice_assign')).toBe(true);
     // 212 (F6, #435): the payment days on events, the trigger that keeps them and the overview function.
     expect(checkSql).toMatch(/\('212', EXISTS \(SELECT 1 FROM col WHERE t = 'events' AND c = 'paid_on'\)/);
     expect(checkSql).toMatch(/'212'[\s\S]*bw_money_overview[\s\S]*bw_event_payment_days/);
@@ -180,6 +184,8 @@ describe('release order with 192–197, 177 out of this release (main, 11-22)', 
     expect(markers.some((k) => k.m === '211' && k.fn === 'bw_quote_invoice_assign')).toBe(true);
     // 212: fixed after review, so its earlier versions must read as not in: a line of the final bw_event_payment_days.
     expect(markers.some((k) => k.m === '212' && k.fn === 'bw_event_payment_days')).toBe(true);
+    // 212's overview reads undated payments on the admin's day (bw_money_day), fixed after review too.
+    expect(markers.some((k) => k.m === '212' && k.fn === 'bw_money_overview')).toBe(true);
     // 213: fixed after review, so its earlier versions must read as not in: a line of the final bw_set_w9_on_file.
     expect(markers.some((k) => k.m === '213' && k.fn === 'bw_set_w9_on_file')).toBe(true);
   });

@@ -65,15 +65,18 @@ CREATE POLICY events_update ON public.events FOR UPDATE TO authenticated USING (
 GRANT SELECT (id, band_id, title, event_type, status, event_date, venue_name, venue, currency, quote_id, created_by, created_at) ON public.events TO authenticated;
 GRANT UPDATE ON public.events TO authenticated;
 
--- 211: "today" where the acting admin is.
-CREATE FUNCTION public.bw_money_today() RETURNS date LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path TO 'public' AS $f$
+-- 211: the day of a moment where the acting admin is, and "today" by the same rule.
+CREATE FUNCTION public.bw_money_day(p_at timestamptz) RETURNS date LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path TO 'public' AS $f$
 DECLARE v_tz text;
 BEGIN
+  IF p_at IS NULL THEN RETURN NULL; END IF;
   v_tz := nullif(btrim(current_setting('bw.user_tz', true)), '');
   IF v_tz IS NULL AND auth.uid() IS NOT NULL THEN SELECT nullif(btrim(p.timezone), '') INTO v_tz FROM public.profiles p WHERE p.id = auth.uid(); END IF;
-  BEGIN RETURN (now() AT TIME ZONE coalesce(v_tz, 'America/New_York'))::date;
-  EXCEPTION WHEN others THEN RETURN (now() AT TIME ZONE 'America/New_York')::date; END;
+  BEGIN RETURN (p_at AT TIME ZONE coalesce(v_tz, 'America/New_York'))::date;
+  EXCEPTION WHEN others THEN RETURN (p_at AT TIME ZONE 'America/New_York')::date; END;
 END; $f$;
+REVOKE ALL ON FUNCTION public.bw_money_day(timestamptz) FROM PUBLIC, anon, authenticated;
+CREATE FUNCTION public.bw_money_today() RETURNS date LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO 'public' AS $f$ SELECT public.bw_money_day(now()) $f$;
 REVOKE ALL ON FUNCTION public.bw_money_today() FROM PUBLIC, anon, authenticated;
 -- 185, in short: the balance marked paid writes payment_status AND deposit_paid = true again.
 CREATE FUNCTION public.bw_quote_balance_mark_paid(p_event_id uuid, p_paid boolean DEFAULT true) RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $f$
@@ -103,7 +106,7 @@ INSERT INTO public.quote_links (quote_id, band_id, deposit_received_amount, bala
   ('${Q_WEDDING}', '${BAND}', 960, '{"v":1,"amount":2640,"dueDate":"2026-12-06","invoice":{"year":2026,"seq":14,"issuedOn":"2026-11-20"},"bank":[{"label":"IBAN","value":"secret"}]}', '2026-11-20T10:00:00Z', NULL),
   ('${Q_NEXT}', '${BAND}', NULL, NULL, NULL, NULL);
 INSERT INTO public.quote_activity (quote_id, band_id, kind, created_at) VALUES
-  ('${Q_WEDDING}', '${BAND}', 'deposit_received', '2026-10-01T15:00:00Z'), ('${Q_WEDDING}', '${BAND}', 'deposit_received', '2026-10-05T15:00:00Z');
+  ('${Q_WEDDING}', '${BAND}', 'deposit_received', '2026-10-01T05:00:00Z'), ('${Q_WEDDING}', '${BAND}', 'deposit_received', '2026-10-05T05:00:00Z');
 INSERT INTO public.event_members (event_id, user_id, status, fee, paid_at, paid_method, paid_on) VALUES
   ('${WEDDING}', '${ADMIN}', 'confirmed', 300, NULL, NULL, NULL), ('${WEDDING}', '${MARTA}', 'confirmed', 250, NULL, NULL, NULL), ('${WEDDING}', '${JONAH}', 'declined', 250, NULL, NULL, NULL),
   ('${FEST}', '${ADMIN}', 'confirmed', 300, '2026-07-06T10:00:00Z', 'zelle', '2026-07-06'), ('${FEST}', '${MARTA}', 'confirmed', 200, '2026-07-08T03:00:00Z', NULL, NULL),
@@ -229,6 +232,36 @@ await db.exec(`SELECT set_config('request.jwt.claims', '', false);`);
 await db.exec(`INSERT INTO public.events (id, band_id, title, event_type, status, event_date, fee, deposit_paid, payment_status) VALUES ('${id(50)}', '${BAND}', 'New paid gig', 'club', 'confirmed', '2026-12-20', 500, true, 'paid')`);
 d = await days(id(50));
 ok(d.p === newYork && d.d === newYork, 'a gig created already paid is stamped too (no caller here: New York)');
+
+// M1 in the period: a payout recorded without a day (paid_at only), and a
+// balance marked paid before 212, both at 23:30 ET on Nov 30, are November's
+// for an admin in New York, never UTC's December 1.
+const [LATE, LATE_PAID, Q_LATE] = [60, 61, 62].map(id);
+const LATE_NY = '2026-12-01T04:30:00Z';
+await db.exec(`
+INSERT INTO public.events (id, band_id, title, event_type, status, event_date, fee, payment_status) VALUES
+  ('${LATE}', '${BAND}', 'Late payout gig', 'club', 'completed', '2026-08-15', 400, 'pending'),
+  ('${LATE_PAID}', '${BAND}', 'Late balance gig', 'private', 'completed', '2026-08-16', 900, 'paid');
+UPDATE public.events SET paid_on = NULL WHERE id = '${LATE_PAID}'; -- paid before 212: no day of its own
+INSERT INTO public.quotes (id, band_id, status, client_name, converted_to_event_id) VALUES ('${Q_LATE}', '${BAND}', 'accepted', 'Late Client', '${LATE_PAID}');
+INSERT INTO public.quote_links (quote_id, band_id, balance_paid_at) VALUES ('${Q_LATE}', '${BAND}', '${LATE_NY}');
+INSERT INTO public.event_members (event_id, user_id, status, fee, paid_at) VALUES ('${LATE}', '${MARTA}', 'confirmed', 100, '${LATE_NY}');`);
+const periodAs = async (tz, from, to) => {
+  await db.exec(`SELECT set_config('bw.user_tz', '${tz}', false);`);
+  try {
+    const r = await tryAs(ADMIN, OVERVIEW, [BAND, from, to]);
+    return { error: r.error, gigs: (r.rows[0]?.o?.gigs ?? []).filter((g) => g.id === LATE || g.id === LATE_PAID) };
+  } finally { await db.exec(`SELECT set_config('bw.user_tz', '', false);`); }
+};
+const nyNov = await periodAs('America/New_York', '2026-11-01', '2026-11-30');
+const nyDec = await periodAs('America/New_York', '2026-12-01', '2026-12-31');
+ok(!nyNov.error && nyNov.gigs.length === 2 && nyDec.gigs.length === 0,
+  `23:30 ET on Nov 30: the payout and the balance fall in November for an admin in New York, not in December (Nov ${nyNov.gigs.length}, Dec ${nyDec.gigs.length}${nyNov.error ? `: ${nyNov.error}` : ''})`);
+ok(nyNov.gigs.find((g) => g.id === LATE_PAID)?.paid_on === '2026-11-30', 'the balance paid before 212 is dated Nov 30 there');
+const kiNov = await periodAs('', '2026-11-01', '2026-11-30');
+const kiDec = await periodAs('', '2026-12-01', '2026-12-31');
+ok(kiNov.gigs.length === 0 && kiDec.gigs.length === 2 && kiDec.gigs.find((g) => g.id === LATE_PAID)?.paid_on === '2026-12-01',
+  "with no device zone, the admin's profile zone decides (Kiritimati: December 1)");
 
 // The migration refuses to run where events is readable table-wide (before 081).
 await db.exec('GRANT SELECT ON public.events TO authenticated;');

@@ -168,6 +168,7 @@ marker(m, f, txt) AS (VALUES
   ('197', 'bw_song_file_sweep_list', 'SET audio_url = CASE WHEN s.audio_url = ''sb://song-files/'' || f.a_from THEN ''sb://song-files/'' || f.a_dest ELSE s.audio_url END,'),
   ('211', 'bw_quote_invoice_assign', 'USING ERRCODE = ''P0001'', HINT = ''BW_INVOICE_DATE_ORDER'';'),
   ('212', 'bw_event_payment_days', 'IF TG_OP = ''INSERT'' OR NOT coalesce(OLD.deposit_paid, false) THEN'),
+  ('212', 'bw_money_overview', 'AND coalesce(em.paid_on, public.bw_money_day(em.paid_at)) BETWEEN p_from AND p_to)'),
   ('213', 'bw_set_w9_on_file', 'v_today date := public.bw_money_today();')
 ),
 -- Where each proof comes from: the PR that owns the migration
@@ -356,8 +357,9 @@ FROM (VALUES
           AND EXISTS (SELECT 1 FROM col WHERE t = 'quote_links' AND c = 'invoice_seq')
           AND EXISTS (SELECT 1 FROM col WHERE t = 'quote_links' AND c = 'invoice_issued_on')
           AND EXISTS (SELECT 1 FROM fn WHERE n = 'bw_quote_invoice_assign')
+          AND EXISTS (SELECT 1 FROM fn WHERE n = 'bw_money_day')
           AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_quote_balance_stamp_invoice' AND tg.tgrelid = to_regclass('public.quote_links')),
-          'table band_invoice_counters; columns quote_links.invoice_year, invoice_seq, invoice_issued_on; function bw_quote_invoice_assign; trigger bw_quote_balance_stamp_invoice'),
+          'table band_invoice_counters; columns quote_links.invoice_year, invoice_seq, invoice_issued_on; functions bw_quote_invoice_assign, bw_money_day; trigger bw_quote_balance_stamp_invoice'),
   -- 212 (F6): money overview. Its functions are new, so its objects are the proof.
   ('212', EXISTS (SELECT 1 FROM col WHERE t = 'events' AND c = 'paid_on')
           AND EXISTS (SELECT 1 FROM col WHERE t = 'events' AND c = 'deposit_paid_on')
