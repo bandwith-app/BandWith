@@ -1,0 +1,89 @@
+import React from 'react';
+import { describe, it, expect, vi, afterEach } from 'vitest';
+import { act, render, screen, cleanup } from '@testing-library/react';
+
+vi.mock('@/lib/haptics', () => ({
+  haptic: { tap: vi.fn(), medium: vi.fn(), confirm: vi.fn(), delete: vi.fn(), selection: vi.fn() },
+}));
+
+import { setLocalePref as setLocale } from '@/lib/i18n';
+import { computePosture, updatePosture, SETTLE_MS } from '@/lib/posture';
+import { BandDeskMode } from '../modes/BandDeskMode';
+import { PlannerMode } from '../modes/PlannerMode';
+import { FindADateMode } from '../modes/FindADateMode';
+
+// The Laptop-pose modes show times on the language's clock (Part U · U1.8):
+// English "5 PM" / "6:30 PM", every other language "17:00".
+const tabletop = () => {
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+  act(() => {
+    updatePosture(
+      computePosture({ viewport: { w: 669, h: 900 }, division: { x: 0, y: 440, w: 669, h: 20 }, hinge: 'half-open' }),
+    );
+  });
+  act(() => {
+    vi.advanceTimersByTime(SETTLE_MS);
+  });
+  vi.useRealTimers();
+};
+
+afterEach(() => {
+  cleanup();
+  act(() => {
+    updatePosture(computePosture({ viewport: { w: 393, h: 852 } }));
+  });
+  setLocale('en');
+});
+
+const gig = { title: 'Rooftop Session', date: '2030-01-05', loadIn: '17:00', soundcheck: '18:30:00', start: '21:00' };
+
+const poll = {
+  id: 'p', band_id: 'b', created_by: 'u1', creator_role: 'admin' as const, title: 'Rehearsal', status: 'polling' as const,
+  created_at: '', updated_at: '', total_members_count: 2,
+  options: [
+    { id: 'o1', poll_id: 'p', proposed_date: '2026-11-18', start_time: '19:00', end_time: '21:30', created_at: '', vote_count: 0, votes: [] },
+  ],
+};
+
+describe('Laptop modes: times on the language clock', () => {
+  it('Band desk poster: 12-hour in English, 24-hour otherwise', () => {
+    setLocale('en');
+    tabletop();
+    render(<BandDeskMode nextGig={gig} isAdmin actionItems={[]} />);
+    expect(screen.getByText('5 PM')).toBeInTheDocument();
+    expect(screen.getByText('6:30 PM')).toBeInTheDocument();
+    expect(screen.getByText('9 PM')).toBeInTheDocument();
+    expect(screen.queryByText('17:00')).toBeNull();
+    cleanup();
+    setLocale('it');
+    render(<BandDeskMode nextGig={gig} isAdmin actionItems={[]} />);
+    expect(screen.getByText('17:00')).toBeInTheDocument();
+    expect(screen.getByText('18:30')).toBeInTheDocument();
+  });
+
+  it('Planner agenda line', () => {
+    setLocale('en');
+    tabletop();
+    render(
+      <PlannerMode events={[{ id: '1', title: 'Club', date: '2026-11-07', kind: 'gig', time: '20:30' }]} isAdmin selectedDate="2026-11-07" />,
+    );
+    expect(screen.getByText(/8:30 PM/)).toBeInTheDocument();
+    expect(screen.queryByText(/20:30/)).toBeNull();
+  });
+
+  it('Find a date: column times and ranges', () => {
+    setLocale('en');
+    tabletop();
+    render(
+      <FindADateMode
+        poll={poll}
+        members={[{ id: 'u1', name: 'Me' }, { id: 'u2', name: 'Bo' }]}
+        currentUserId="u1"
+        isAdmin
+        onToggleVote={() => {}}
+      />,
+    );
+    expect(screen.getAllByText(/7 PM/).length).toBeGreaterThan(0);
+    expect(screen.queryByText(/19:00/)).toBeNull();
+  });
+});

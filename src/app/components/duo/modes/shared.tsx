@@ -2,6 +2,7 @@ import React from 'react';
 import { t, intlLocale } from '@/lib/i18n';
 import { cn } from '@/app/components/ui/utils';
 import { parseLocalDate } from '@/lib/dates';
+import { clockLabel } from '@/lib/clock';
 
 /* Small pieces shared by the Laptop pose modes. */
 
@@ -38,6 +39,11 @@ export function hhmm(t: string | null | undefined): string | null {
   if (!t) return null;
   const m = /^(\d{1,2}):(\d{2})/.exec(t.trim());
   return m ? `${m[1].padStart(2, '0')}:${m[2]}` : t.trim() || null;
+}
+
+/** A time to show: "9 PM" / "6:30 PM" in English, "21:00" otherwise (src/lib/clock.ts); null when empty. Sort with hhmm. */
+export function clockText(t: string | null | undefined): string | null {
+  return clockLabel(t) || hhmm(t);
 }
 
 /** Seconds from "3:45", "1:02:30" or a number of seconds; null when unknown. */
