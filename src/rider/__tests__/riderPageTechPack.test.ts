@@ -77,3 +77,12 @@ describe('venue rider page, tech pack blocks', () => {
     vi.unstubAllGlobals();
   });
 });
+
+describe('venue rider page, header tiles', () => {
+  it('wraps tile values between words, never inside one ("REPLACES", "GLENWOOD")', async () => {
+    const html = (await import('../../../rider.html?raw')).default as string;
+    const rule = html.match(/\.tile b \{[^}]*\}/)?.[0] ?? '';
+    expect(rule).toContain('overflow-wrap: break-word');
+    expect(rule).not.toContain('anywhere');
+  });
+});
