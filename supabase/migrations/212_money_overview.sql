@@ -28,8 +28,10 @@
 --       (207), the deputies who said yes, and the band's expenses (005 /
 --       204). Read-only.
 --
--- Additive and idempotent. Needs 207 (paid_on, paid_method on
--- event_members) and 204 (distance on transactions).
+-- Additive and idempotent. When it is called the function reads columns of
+-- 183 (quote_links.deposit_received_amount), 185 (quote_links.balance_sent),
+-- 204 (distance on transactions) and 207 (paid_on, paid_method on
+-- event_members): apply it after them (nothing raises at apply time).
 -- ============================================================================
 
 BEGIN;
