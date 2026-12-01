@@ -41,4 +41,4 @@
 207 #422 feat/payout-method-date c50708c9
 211 #432 feat/invoice-receipt 56ee98c8
 212 #435 feat/money-overview 5b67c705
-213 #437 feat/money-exports cb41bcab
+213 #437 feat/money-exports f45cb125
