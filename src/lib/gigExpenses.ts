@@ -86,3 +86,13 @@ export function expenseRow(x: GigExpenseInput): Record<string, unknown> {
   }
   return { ...base, amount: roundCents(Number(x.amount) || 0) };
 }
+
+/**
+ * "$1,900" for whole amounts, "$91.20" when there are cents (mileage, a
+ * percent commission): the band fund then adds up to the cent.
+ */
+export function moneyWithCents(amount: number, symbol: string, locale?: string): string {
+  const cents = Math.round(amount * 100);
+  const whole = cents % 100 === 0;
+  return `${symbol}${(cents / 100).toLocaleString(locale, whole ? { maximumFractionDigits: 0 } : { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+}
