@@ -42,6 +42,7 @@ import {
 } from '@/lib/eventOverviewEdit';
 import type { OverviewEditApi } from './useOverviewEdit';
 import { newUuid } from '@/lib/uuid';
+import { differsFromAgreed, extraToMatch, feeNoteOf, withFeeNote, type AgreedAmount } from '@/lib/gigAmount';
 
 /**
  * The editors behind the overview's EDIT actions (one sheet per card), so a
@@ -721,7 +722,7 @@ const LineupSheet: React.FC<SheetBase & { lineup: ResolvedMember[]; currentUserI
 
 /* ─────────────── Gig fee: musicians, extra band fee, Fee TBD ─────────────── */
 
-const FeeSheet: React.FC<SheetBase & { lineup: ResolvedMember[] }> = ({ open, onClose, event, kind, api, lineup }) => {
+const FeeSheet: React.FC<SheetBase & { lineup: ResolvedMember[]; agreed?: AgreedAmount | null }> = ({ open, onClose, event, kind, api, lineup, agreed }) => {
   const t = useT();
   const { saving, error, setError, run } = useSaving(onClose);
   const pricing = usePricing(event.band_id, open);
@@ -737,11 +738,15 @@ const FeeSheet: React.FC<SheetBase & { lineup: ResolvedMember[] }> = ({ open, on
   const [tbd, setTbd] = useState(wasTbd);
   const [fees, setFees] = useState(initial.fees);
   const [extra, setExtra] = useState(initial.extra);
+  // F1 (D5): a gig off its accepted quote says why (kept in the internal notes).
+  const savedReason = feeNoteOf(event.internalNotes) ?? '';
+  const [reason, setReason] = useState(savedReason);
   useEffect(() => {
     if (!open) return;
     setTbd(wasTbd);
     setFees(initial.fees);
     setExtra(initial.extra);
+    setReason(savedReason);
     setError(null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
@@ -766,10 +771,18 @@ const FeeSheet: React.FC<SheetBase & { lineup: ResolvedMember[] }> = ({ open, on
     wasTbd,
     previousPrice: event.price,
   });
-  const eventPatch = changedPatch(event, feePatch);
+  const newFee = amountOf(feePatch.fee);
+  const offAgreed = !!agreed && !tbd && differsFromAgreed(newFee, agreed);
+  const missingReason = offAgreed && !reason.trim();
+  const eventPatch = changedPatch(event, {
+    ...feePatch,
+    // Back on the quote total, the reason goes.
+    ...(agreed ? { internal_notes: withFeeNote(event.internalNotes, offAgreed ? reason : null) } : {}),
+  });
   const dirty = feesChanged || !!eventPatch;
   const services = (pricing.custom_services || []).filter((s) => s.is_active);
   const total = members.reduce((n, m) => n + memberFee(m.userId), 0) + (tbd ? 0 : amountOf(extra));
+  const match = agreed ? extraToMatch(members.map((m) => memberFee(m.userId)), agreed.total) : null;
 
   const save = () =>
     run(() =>
@@ -791,11 +804,11 @@ const FeeSheet: React.FC<SheetBase & { lineup: ResolvedMember[] }> = ({ open, on
       title={t('Edit fee')}
       dirty={dirty}
       // 05 #5: the fees shown are not the real ones: nothing to save from them.
-      canSave={!feesUnknown}
+      canSave={!feesUnknown && !missingReason}
       saving={saving}
       error={feesUnknown ? t('The fees could not be loaded, so they cannot be changed yet. Try again when you are back online.') : error}
       onSave={() => {
-        if (!feesUnknown) save();
+        if (!feesUnknown && !missingReason) save();
       }}
     >
       {kind === 'gig' && (
@@ -849,6 +862,42 @@ const FeeSheet: React.FC<SheetBase & { lineup: ResolvedMember[] }> = ({ open, on
         <span className="bw-label-sm text-muted-foreground">{t('Total estimate')}</span>
         <span className="bw-h2 tabular-nums">{tbd ? t('TBD') : money(total)}</span>
       </div>
+      {agreed && !tbd && (
+        <div className="flex flex-col gap-3 rounded-[20px] bg-foreground/[0.06] px-4 py-3" data-testid="fee-agreed">
+          <div className="flex items-center justify-between gap-3">
+            <span className="bw-label-sm text-muted-foreground">
+              {agreed.ref ? t('Accepted quote · {ref}', { ref: agreed.ref }) : t('Accepted quote')}
+            </span>
+            <span className="bw-label-md tabular-nums">{money(agreed.total)}</span>
+          </div>
+          {offAgreed ? (
+            <>
+              <span className="bw-body-sm">
+                {t('The gig is {fee}, not the {total} the client accepted. Match the quote, or say why it differs.', {
+                  fee: money(newFee),
+                  total: money(agreed.total),
+                })}
+              </span>
+              {match != null ? (
+                <PillButton size="sm" variant="white" fullWidth={false} onClick={() => setExtra(match > 0 ? String(match) : '')}>
+                  {t('Match the quote')}
+                </PillButton>
+              ) : (
+                <span className="bw-body-sm text-muted-foreground">{t('The musicians already cost more than the quote: lower their fees to match it.')}</span>
+              )}
+              <PillField
+                label={t('Why it differs (required)')}
+                value={reason}
+                onChange={(e) => setReason(e.target.value)}
+                placeholder={t('e.g. cash discount, agency commission')}
+                maxLength={200}
+              />
+            </>
+          ) : (
+            <span className="bw-body-sm text-muted-foreground">{t('Same amount as the quote the client accepted.')}</span>
+          )}
+        </div>
+      )}
     </EditSheet>
   );
 };
@@ -1088,7 +1137,9 @@ export const OverviewEditSheets: React.FC<{
   switchTo?: EditCard | null;
   /** The open editor let it go (true) or kept it (false). */
   onSwitch?: (go: boolean) => void;
-}> = ({ card, onClose, event, kind, api, lineup, tasks, allEvents, currentUserId, switchTo, onSwitch }) => {
+  /** A gig whose quote the client accepted: the amount agreed (F1). */
+  agreed?: AgreedAmount | null;
+}> = ({ card, onClose, event, kind, api, lineup, tasks, allEvents, currentUserId, switchTo, onSwitch, agreed }) => {
   const base = { onClose, event, kind, api };
   const going = lineup.filter((m) => m.status === 'confirmed').length;
   const switchRequest = useMemo(
@@ -1100,7 +1151,7 @@ export const OverviewEditSheets: React.FC<{
       <EventFieldsSheet {...base} open={card === 'event'} allEvents={allEvents} />
       <VenueSheet {...base} open={card === 'venue'} />
       <LineupSheet {...base} open={card === 'lineup'} lineup={lineup} currentUserId={currentUserId} />
-      {kind === 'gig' && <FeeSheet {...base} open={card === 'fee'} lineup={lineup} />}
+      {kind === 'gig' && <FeeSheet {...base} open={card === 'fee'} lineup={lineup} agreed={agreed} />}
       {kind === 'rehearsal' && <CostSheet {...base} open={card === 'cost'} going={going || lineup.length} />}
       <TasksSheet {...base} open={card === 'tasks'} tasks={tasks} />
       <NotesSheet {...base} open={card === 'notes'} />

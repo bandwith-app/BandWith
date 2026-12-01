@@ -5310,6 +5310,20 @@ const dict: Dictionary = {
   "Who the venue calls on the day, and the times the gig doesn't have.": "Qui la salle appelle le jour J, et les horaires que le concert n’a pas.",
   "Edit day of show": "Modifier le jour J",
   "Call {name}": "Appeler {name}",
+  // F1 one amount per gig (fee vs accepted quote)
+  "Accepted quote · {ref}": "Devis accepté · {ref}",
+  "Accepted quote": "Devis accepté",
+  "The gig is {fee}, not the {total} the client accepted. Match the quote, or say why it differs.": "Le concert est à {fee}, pas les {total} acceptés par le client. Alignez-le sur le devis ou dites pourquoi il diffère.",
+  "Match the quote": "Aligner sur le devis",
+  "The musicians already cost more than the quote: lower their fees to match it.": "Les musiciens coûtent déjà plus que le devis : baissez leurs cachets pour l’aligner.",
+  "Why it differs (required)": "Pourquoi il diffère (obligatoire)",
+  "e.g. cash discount, agency commission": "ex. remise en espèces, commission de l’agence",
+  "Same amount as the quote the client accepted.": "Même montant que le devis accepté par le client.",
+  "Not the {total} the client accepted": "Pas les {total} acceptés par le client",
+  "Why: {reason}": "Motif : {reason}",
+  "Match the quote or say why": "Alignez sur le devis ou dites pourquoi",
+  "As agreed · {ref}": "Comme convenu · {ref}",
+  "As agreed with the client": "Comme convenu avec le client",
 };
 
 export default dict;
