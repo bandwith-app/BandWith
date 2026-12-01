@@ -4,6 +4,7 @@ import {
   QUOTE_BALANCE_STRINGS,
   QUOTE_EMAIL_STRINGS,
   quoteBalanceEmailVars,
+  quoteEmailMoney,
 } from '../../../../supabase/functions/_shared/quote-email-strings';
 import { renderEmail } from '../../../../supabase/functions/_shared/email-templates';
 
@@ -81,5 +82,16 @@ describe('quote-balance email', () => {
     expect(v.NoteText).toContain('Non è una firma');
     expect(quoteEmailVars(base).NoteText).not.toContain('acconto');
     expect(quoteEmailVars({ ...base, kind: 'reply', deposit: '1171 €' }).NoteText).not.toContain('acconto');
+  });
+});
+
+describe('amounts in the quote emails', () => {
+  // A whole amount has no cents; any other has two digits, never "€1,171.2".
+  it('cents always in pairs', () => {
+    expect(quoteEmailMoney(1171.2, 'EUR', 'en-US')).toBe('€1,171.20');
+    expect(quoteEmailMoney(1171.25, 'USD', 'en-US')).toBe('$1,171.25');
+  });
+  it('a whole amount stays whole', () => {
+    expect(quoteEmailMoney(2670, 'USD', 'en-US')).toBe('$2,670');
   });
 });

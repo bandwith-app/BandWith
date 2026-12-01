@@ -116,6 +116,9 @@ a {{ text-decoration:none; }}
   .bw-card {{ padding:22px 24px !important; }}
   .bw-h1 {{ font-size:40px !important; line-height:38px !important; }}
   .bw-code {{ font-size:34px !important; letter-spacing:0.14em !important; }}
+  .bw-tk {{ padding:28px 24px 26px 24px !important; }}
+  .bw-stub {{ padding:22px 24px 26px 24px !important; }}
+  .bw-amount {{ font-size:44px !important; line-height:44px !important; }}
 }}
 @media (max-width:374px) {{
   .bw-h1 {{ font-size:33px !important; line-height:32px !important; }}
@@ -425,13 +428,112 @@ def quote_box(text):
             '</tr></table>')
 
 
+def V(key):
+    return "{{" + key + "}}"
+
+
+def only_if(key, html, negate=False):
+    """A block renderEmail keeps only when {{key}} has a value (or, negated, when it has none)."""
+    op = "ifnot" if negate else "if"
+    return f"<!--{op}:{key}-->{html}<!--/{op}:{key}-->"
+
+
+def gap(h):
+    return f'<div style="height:{h}px;line-height:{h}px;font-size:0;">&nbsp;</div>'
+
+
+# The client's quote and balance emails (Stage ticket, 11-30): the band's
+# logo or name on top, then the same ticket as the client's page in the
+# band's colour (BandWith ink/lime by default; the colours come in as values,
+# from _shared/quote-brand.ts).
+def band_mark():
+    logo = (f'<img src="{V("BandLogoURL")}" height="40" alt="{V("BandName")}" '
+            'style="display:block;height:40px;width:auto;max-width:240px;border:0;">')
+    name = (f'<div style="font-family:{DISPLAY};font-size:19px;line-height:22px;font-weight:700;letter-spacing:0.01em;'
+            f'text-transform:uppercase;color:#000000;">{V("BandName")}</div>')
+    return ('<tr><td style="padding:6px 8px 18px 8px;">'
+            f'{only_if("BandLogoURL", logo)}{only_if("BandLogoURL", name, negate=True)}</td></tr>')
+
+
+def ticket_label(text):
+    return (f'<div style="font-family:{MONO};font-size:11px;line-height:14px;letter-spacing:0.08em;'
+            f'text-transform:uppercase;color:{V("TicketAccent")};font-weight:500;">{text}</div>')
+
+
+def ticket_rows(rows):
+    line = V("TicketLine")
+    trs = "".join(
+        f'<tr><td style="border-top:1px solid {line};padding:12px 0;font-family:{MONO};font-size:11px;line-height:14px;'
+        f'letter-spacing:0.08em;text-transform:uppercase;color:{V("TicketFg")};color:{V("TicketSoft")};">{k}</td>'
+        f'<td align="right" style="border-top:1px solid {line};padding:12px 0;font-family:{DISPLAY};font-size:15px;'
+        f'line-height:18px;font-weight:700;color:{V("TicketFg")};">{v}</td></tr>'
+        for k, v in rows)
+    return gap(24) + f'<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">{trs}</table>'
+
+
+def ticket_button(text, href):
+    return ('<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>'
+            f'<td style="background:{V("ActionBg")};border-radius:999px;"><a href="{href}" target="_blank" '
+            f'style="display:block;padding:19px 26px;font-family:{DISPLAY};font-size:16px;line-height:20px;font-weight:700;'
+            f'letter-spacing:0.01em;text-transform:uppercase;color:{V("ActionFg")};text-decoration:none;">'
+            f'<span style="float:right;font-size:20px;line-height:20px;">&#8599;&#xFE0E;</span>{text}</a></td></tr></table>')
+
+
+def stub_line(label_text, value):
+    return (f'<tr><td style="padding:6px 0 0 0;font-family:{TEXT};font-size:15px;line-height:22px;color:{V("TicketFg")};">'
+            f'{label_text} <strong style="font-weight:700;">{value}</strong></td></tr>')
+
+
+def ticket(kind, top_extra, stub):
+    """kind = quote | invoice; `stub` = what sits under the perforation, above the button."""
+    fg = V("TicketFg")
+    top = (f'<td class="bw-tk" style="padding:34px 34px 30px 34px;">'
+           + ticket_label(V("Kicker")) + gap(14)
+           + f'<h1 class="bw-h1" style="margin:0;font-family:{DISPLAY};font-size:48px;line-height:46px;font-weight:700;'
+             f'letter-spacing:-0.02em;word-spacing:0.06em;text-transform:uppercase;color:{fg};word-wrap:break-word;">{V("Headline")}</h1>'
+           + gap(18)
+           + f'<p style="margin:0;font-family:{TEXT};font-size:17px;line-height:24px;color:{fg};color:{V("TicketSoft")};">{V("Intro")}</p>'
+           + top_extra + '</td>')
+    bottom = (f'<td class="bw-stub" style="border-top:2px dashed {V("TicketLine")};padding:24px 34px 32px 34px;">'
+              + stub + (gap(24) if stub else '') + ticket_button(V("CtaLabel"), V("QuoteURL")) + '</td>')
+    return (f'<tr><td data-ticket="{kind}" style="background:{V("TicketBg")};border-radius:28px;">'
+            '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">'
+            f'<tr>{top}</tr><tr>{bottom}</tr></table></td></tr>')
+
+
+def amount(label_text, value):
+    return (ticket_label(label_text) + gap(8)
+            + f'<div class="bw-amount" style="font-family:{DISPLAY};font-size:52px;line-height:52px;font-weight:700;'
+              f'letter-spacing:-0.02em;color:{V("TicketAccent")};">{value}</div>')
+
+
+def quote_steps():
+    def step(no, title, text, first=False):
+        border = "" if first else "border-top:1px solid #D3D1CE;"
+        return (f'<tr><td valign="top" width="44" style="{border}padding:14px 0;width:44px;font-family:{MONO};font-size:13px;line-height:20px;color:{MUTED};">{no}</td>'
+                f'<td valign="top" style="{border}padding:14px 0;">'
+                f'<div style="font-family:{DISPLAY};font-size:16px;line-height:20px;font-weight:700;letter-spacing:0.01em;text-transform:uppercase;color:#000000;">{title}</div>'
+                f'<div style="margin-top:4px;font-family:{TEXT};font-size:15px;line-height:22px;color:#000000;">{text}</div></td></tr>')
+    rows = (step("01", V("StepAccept"), V("StepAcceptNote"), first=True)
+            + only_if("StepDeposit", step("02", V("StepDeposit"), V("StepDepositNote")))
+            + step(V("StepLastNo"), V("StepLast"), V("StepLastNote")))
+    return (label(V("HowTitle"), MUTED)
+            + f'<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-top:6px;">{rows}</table>')
+
+
+def stub_table(rows):
+    return f'<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-top:8px;">{rows}</table>'
+
+
 def quote_link(variant="lime"):
+    stub = amount(V("TotalLabel"), V("Total")) + only_if("Deposit", stub_table(stub_line(V("DepositLabel"), V("Deposit"))))
     return document(
         "{{Subject}}",
         "{{Preheader}}",
         [
-            hero(variant, "{{Kicker}}", "{{Headline}}", "{{Intro}}", "{{CtaLabel}}", "{{QuoteURL}}",
-                 details([("{{EventLabel}}", "{{EventName}}"), ("{{DateLabel}}", "{{EventDate}}"), ("{{TotalLabel}}", "{{Total}}")])),
+            band_mark(),
+            ticket("quote", ticket_rows([("{{EventLabel}}", "{{EventName}}"), ("{{DateLabel}}", "{{EventDate}}")]), stub),
+            info_card([quote_steps()]),
             info_card([
                 info_block("{{PdfTitle}}", "{{PdfText}}"),
                 info_block("{{NoteTitle}}", "{{NoteText}}"),
@@ -447,8 +549,8 @@ def quote_reply(variant="lime"):
         "{{Subject}}",
         "{{Preheader}}",
         [
-            hero(variant, "{{Kicker}}", "{{Headline}}", "{{Intro}}", "{{CtaLabel}}", "{{QuoteURL}}",
-                 quote_box("{{Reply}}")),
+            band_mark(),
+            ticket("quote", quote_box("{{Reply}}"), ""),
             info_card([
                 link_fallback("{{FallbackTitle}}", "{{FallbackText}}", "{{QuoteURL}}"),
             ]),
@@ -461,14 +563,15 @@ def quote_reply(variant="lime"):
 # the due date and how to pay (bank lines, card on the page, cash). BandWith
 # never takes the money: the page holds the band's own details.
 def quote_balance(variant="lime"):
+    stub = (amount("{{BalanceLabel}}", "{{Balance}}")
+            + stub_table(only_if("PaidOf", stub_line("", "{{PaidOf}}")) + stub_line("{{DueLabel}}", "{{DueDate}}")))
     return document(
         "{{Subject}}",
         "{{Preheader}}",
         [
-            hero(variant, "{{Kicker}}", "{{Headline}}", "{{Intro}}", "{{CtaLabel}}", "{{QuoteURL}}",
-                 details([("{{EventLabel}}", "{{EventName}}"), ("{{DateLabel}}", "{{EventDate}}"),
-                          ("{{TotalLabel}}", "{{Total}}"), ("{{ReceivedLabel}}", "{{Received}}"),
-                          ("{{BalanceLabel}}", "{{Balance}}"), ("{{DueLabel}}", "{{DueDate}}")])),
+            band_mark(),
+            ticket("invoice", ticket_rows([("{{EventLabel}}", "{{EventName}}"), ("{{DateLabel}}", "{{EventDate}}"),
+                                           ("{{TotalLabel}}", "{{Total}}"), ("{{ReceivedLabel}}", "{{Received}}")]), stub),
             info_card([
                 info_block("{{HowTitle}}", "{{HowText}}"),
                 info_block("{{NoteTitle}}", "{{NoteText}}"),
@@ -567,7 +670,11 @@ def write_ts_module():
         "export function renderEmail(name: EmailTemplateName, vars: Record<string, string>): { subject: string; html: string } {\n"
         "  const t = EMAIL_TEMPLATES[name];\n"
         "  const value = (key: string) => vars[key] ?? \"\";\n"
-        "  const html = t.html.replace(/\\{\\{([A-Za-z0-9]+)\\}\\}/g, (_m, key: string) =>\n"
+        "  // Optional blocks: <!--if:Key-->…<!--/if:Key--> stays only when Key has a value,\n"
+        "  // <!--ifnot:Key-->…<!--/ifnot:Key--> only when it has none.\n"
+        "  const blocks = t.html.replace(/<!--(if|ifnot):([A-Za-z0-9]+)-->([\\s\\S]*?)<!--\\/\\1:\\2-->/g,\n"
+        "    (_m, op: string, key: string, body: string) => ((value(key) !== \"\") === (op === \"if\") ? body : \"\"));\n"
+        "  const html = blocks.replace(/\\{\\{([A-Za-z0-9]+)\\}\\}/g, (_m, key: string) =>\n"
         "    key.endsWith(\"URL\") ? value(key).replace(/\"/g, \"%22\") : escapeHtml(value(key)).replace(/\\n/g, \"<br>\"));\n"
         "  const subject = t.subject.replace(/\\{\\{([A-Za-z0-9]+)\\}\\}/g, (_m, key: string) => value(key))\n"
         "    .replace(/[\\r\\n]+/g, \" \").trim();\n"
