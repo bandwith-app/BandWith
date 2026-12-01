@@ -6,6 +6,7 @@ import { cn } from '@/app/components/ui/utils';
 import { haptic } from '@/lib/haptics';
 import { PaidBadge, memberRoleLabel, type ResolvedMember } from './parts';
 import { useT } from '@/lib/i18n';
+import { differsFromAgreed, type AgreedAmount } from '@/lib/gigAmount';
 import type { GigExpense } from '@/lib/services/transactions';
 import { useExpenseLabels } from './GigExpenseSheet';
 import { usePayoutWords } from './payoutWords';
@@ -44,6 +45,12 @@ export const FeePayoutsContent: React.FC<{
   /** Admins: statement PDFs of the musicians. */
   onStatements?: () => void;
   error?: string | null;
+  /** Admins, a gig whose quote the client accepted (F1): the agreed amount. */
+  agreed?: AgreedAmount | null;
+  /** The gig amount as a number, compared with `agreed`. */
+  feeAmount?: number;
+  /** Why the gig amount differs from the quote (from the internal notes). */
+  feeNote?: string | null;
   /** Admins (plan F2): the gig's expenses, taken out of the band fund. */
   expenses?: GigExpense[];
   onAddExpense?: () => void;
@@ -67,6 +74,9 @@ export const FeePayoutsContent: React.FC<{
   onEditPayout,
   onStatements,
   error,
+  agreed,
+  feeAmount,
+  feeNote,
   expenses = [],
   onAddExpense,
   onDeleteExpense,
@@ -90,6 +100,32 @@ export const FeePayoutsContent: React.FC<{
         {isAdmin && onEditFee && <IconButton label={t('Edit fee')} variant="sheet" size="sm" icon={<Pencil />} onClick={onEditFee} />}
         {!isAdmin && paidSupported && (ownPaidAt !== undefined || ownPayout) && <PaidBadge paid={!!(ownPaidAt ?? ownPayout?.paidAt)} />}
       </div>
+
+      {isAdmin && agreed && feeAmount != null && feeAmount > 0 && (
+        <div className="flex flex-col gap-1 -mt-1 pb-1" data-testid="fee-vs-quote">
+          {differsFromAgreed(feeAmount, agreed) ? (
+            <>
+              <span className="bw-body-sm text-warning">
+                {t('Not the {total} the client accepted', { total: formatMoney(agreed.total) })}
+                {agreed.ref ? ` · ${agreed.ref}` : ''}
+              </span>
+              {feeNote ? (
+                <span className="bw-body-sm text-muted-foreground">{t('Why: {reason}', { reason: feeNote })}</span>
+              ) : (
+                onEditFee && (
+                  <button type="button" className="self-start bw-label-sm underline underline-offset-4 cursor-pointer" onClick={onEditFee}>
+                    {t('Match the quote or say why')}
+                  </button>
+                )
+              )}
+            </>
+          ) : (
+            <span className="bw-body-sm text-muted-foreground">
+              {agreed.ref ? t('As agreed · {ref}', { ref: agreed.ref }) : t('As agreed with the client')}
+            </span>
+          )}
+        </div>
+      )}
 
       {ownPaidLine && (
         <div className="flex flex-col gap-0.5 rounded-[20px] bg-foreground/[0.08] px-4 py-3" data-testid="own-payout">
