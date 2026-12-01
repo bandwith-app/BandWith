@@ -125,14 +125,14 @@ export const InputListTable: React.FC<{ inputs: InputChannel[]; details?: InputD
                 {compact ? (
                   <span
                     className={cn(
-                      'inline-flex h-5 px-1.5 items-center rounded-[4px] bw-label-xs',
+                      'inline-flex h-5 px-1.5 items-center rounded-[4px] bw-label-xs whitespace-nowrap',
                       c.kind === 'di' ? 'bg-foreground text-background' : 'bg-background',
                     )}
                   >
                     {c.mic.toUpperCase()}
                   </span>
                 ) : (
-                  <span className="bw-label-xs">{c.mic.toUpperCase()}</span>
+                  <span className="bw-label-xs whitespace-nowrap">{c.mic.toUpperCase()}</span>
                 )}
               </td>
               {!compact && <td className="bw-body-sm text-muted-foreground py-2.5 text-right break-words">{c.who}</td>}
