@@ -35,6 +35,7 @@
 -- 203 (no function: its column, its check and the trigger it re-creates),
 -- 207 (new functions only, none redefined later: its columns, functions and trigger),
 -- 211 (new functions only, none redefined later: its counter table, columns, function and trigger),
+-- 212 (new functions only, none redefined later: its columns, function and trigger),
 -- 172 (live before this release), 173 and 170
 -- (one version only, 170 frozen on main: their tables), 177 (no function: a bucket flag), 171 (its
 -- final trigger, read with pg_get_triggerdef).
@@ -199,7 +200,8 @@ source(m, pr) AS (VALUES
   ('202', '#365'),
   ('203', '#367'),
   ('207', '#422'),
-  ('211', '#432')
+  ('211', '#432'),
+  ('212', '#435')
 ),
 marked(m, ok, fns) AS (
   SELECT k.m,
@@ -328,7 +330,13 @@ FROM (VALUES
           AND EXISTS (SELECT 1 FROM col WHERE t = 'quote_links' AND c = 'invoice_issued_on')
           AND EXISTS (SELECT 1 FROM fn WHERE n = 'bw_quote_invoice_assign')
           AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_quote_balance_stamp_invoice' AND tg.tgrelid = to_regclass('public.quote_links')),
-          'table band_invoice_counters; columns quote_links.invoice_year, invoice_seq, invoice_issued_on; function bw_quote_invoice_assign; trigger bw_quote_balance_stamp_invoice')
+          'table band_invoice_counters; columns quote_links.invoice_year, invoice_seq, invoice_issued_on; function bw_quote_invoice_assign; trigger bw_quote_balance_stamp_invoice'),
+  -- 212 (F6): money overview. Its functions are new, so its objects are the proof.
+  ('212', EXISTS (SELECT 1 FROM col WHERE t = 'events' AND c = 'paid_on')
+          AND EXISTS (SELECT 1 FROM col WHERE t = 'events' AND c = 'deposit_paid_on')
+          AND EXISTS (SELECT 1 FROM fn WHERE n = 'bw_money_overview')
+          AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_event_payment_days' AND tg.tgrelid = to_regclass('public.events')),
+          'columns events.deposit_paid_on, paid_on; function bw_money_overview; trigger bw_event_payment_days')
 ) AS v(m, applied, proof)
 LEFT JOIN marked mk ON mk.m = v.m
 LEFT JOIN source src ON src.m = v.m

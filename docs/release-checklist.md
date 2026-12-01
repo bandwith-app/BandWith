@@ -108,7 +108,7 @@ Do it in this order, so every build in use keeps working at every step:
         { echo 'BEGIN;'; sed '/^BEGIN;$/d; /^COMMIT;$/d' supabase/migrations/170_live_pack.sql supabase/migrations/198_live_pack_flags.sql; echo 'COMMIT;'; } > /tmp/170_198.sql
         ```
         Apply `/tmp/170_198.sql` (for the dry run, end it with `ROLLBACK;` instead: the `sed` has already taken out both files' own `COMMIT;`, which would otherwise make the dry run real; check afterwards that `live_pack_status` is still absent). After it, the rows of 170 and 198 are both `true`;
-     4. then, one at a time and in this order: 171, 174, 194, 184, 175, 176, 178, 180, 192, 193, 181, 182, 183, 185, 186, 187, 188, 189, 190, 191, 195, 196, 197, 199, 200, 201, 202, 203, 207, 211.
+     4. then, one at a time and in this order: 171, 174, 194, 184, 175, 176, 178, 180, 192, 193, 181, 182, 183, 185, 186, 187, 188, 189, 190, 191, 195, 196, 197, 199, 200, 201, 202, 203, 207, 211, 212.
         - The order keeps every line of "Constraints" (below). 194 and 184 come before 175 so that `send-push` goes out once, right after 175, with both already in. There is no 179.
         - 190 and 191 must be in before any new app build ships (stage 1).
         - All of them are additive.
@@ -154,6 +154,7 @@ The orders the release depends on. The apply step (step 2, item 4) keeps all of 
 - **201 → 202**, **hard** (202 re-creates the `bw_live_pack_song` trigger with 201's `first_downbeat_ms` and `start_cue` in it: it raises without them)
 - **202 → 203**, **hard** (203 re-creates the `bw_live_pack_song` trigger with 202's `arrangement` in it: it raises without it)
 - **178 → 207**, **hard** (207's `bw_event_member_payouts` calls 178's `bw_event_quote_hidden`: it raises without it)
+- **207 → 212**, soft (no raise at apply time: when called, `bw_money_overview` reads 207's `paid_on` / `paid_method` on `event_members`, 183's `quote_links.deposit_received_amount` and 185's `quote_links.balance_sent`)
 - **180 → 197**, soft (no raise: its `bw_withdraw_song_suggestion` starts from that body; `redefined_functions.sql` checks the final one is live)
 - **192 → 193** (soft, no SQL need: one PR, #291, applied in its own order)
 - **183 → 185 → 186 → 187** (one quote link, built up in steps)

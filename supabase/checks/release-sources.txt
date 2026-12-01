@@ -40,3 +40,4 @@
 203 #367 feat/v2-tempo-map eaa3e7a6
 207 #422 feat/payout-method-date c50708c9
 211 #432 feat/invoice-receipt 6ce95b89
+212 #435 feat/money-overview 4a59a1b0
