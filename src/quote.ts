@@ -19,6 +19,7 @@ import type { ClientBalance, ClientQuoteSnapshot, QuoteLinkView } from './quote/
 import { QUOTE_STRINGS, fill, pickQuoteLang, type QuoteLang, type QuoteStrings } from './quote/strings';
 import { rememberFocus, restoreFocus } from './quote/focus';
 import { formatClock } from './lib/clockFormat';
+import { BW_LIME, brandTheme, safeBrandLogo, withAlpha } from './lib/quoteBrand';
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL as string | undefined;
 const PUBLISHABLE_KEY = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string | undefined;
@@ -66,8 +67,6 @@ const ymd = (v: string) => {
   const [y, m, d] = v.slice(0, 10).split('-').map(Number);
   return new Date(y, m - 1, d);
 };
-const longDate = (v?: string | null) =>
-  v ? new Intl.DateTimeFormat(lang, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(ymd(v)) : '';
 const shortDate = (v?: string | null) =>
   v ? new Intl.DateTimeFormat(lang, { day: 'numeric', month: 'long', year: 'numeric' }).format(ymd(v)) : '';
 const stampDate = (iso: string) => new Intl.DateTimeFormat(lang, { day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(iso));
@@ -245,35 +244,213 @@ const vars = (v: QuoteLinkView) => ({
   n: v.version,
 });
 
-function heroCard(v: QuoteLinkView, q: ClientQuoteSnapshot) {
-  const dl = h('dl');
-  const row = (label: string, value?: string | null) => value && dl.append(h('dt', {}, label), h('dd', {}, value));
-  row(S.date, longDate(q.date));
-  row(S.time, q.start ? `${hhmm(q.start)}${q.end ? `–${hhmm(q.end)}` : ''}` : null);
-  row(S.venue, q.venue);
-  row(S.city, q.city);
-  row(S.guests, q.guests ? String(q.guests) : null);
-  row(S.lineup, q.lineup);
-  row(S.sets, q.sets);
-  const name = vars(v).name;
+// ---------------------------------------------------------------- the look ("Stage ticket", 11-30)
+
+/**
+ * The band's colour (or BandWith ink + lime) as CSS variables on the page,
+ * the text on it picked by contrast (quoteBrand.ts).
+ */
+function applyTheme(v: QuoteLinkView) {
+  const t = brandTheme(v.quote?.brand?.color);
+  const vars: Record<string, string> = {
+    '--tq-bg': t.quote.bg,
+    '--tq-fg': t.quote.fg,
+    '--tq-acc': t.quote.accent,
+    '--tq-line': withAlpha(t.quote.fg, 0.32),
+    '--tq-track': withAlpha(t.quote.fg, 0.2),
+    '--ti-bg': t.invoice.bg,
+    '--ti-fg': t.invoice.fg,
+    '--ti-acc': t.invoice.accent,
+    '--ti-line': withAlpha(t.invoice.fg, 0.32),
+    '--ti-track': withAlpha(t.invoice.fg, 0.18),
+    '--act-bg': t.action.bg,
+    '--act-fg': t.action.fg,
+    // The step the client is on: ink + lime, or the band's colour.
+    '--now-bg': t.quote.bg,
+    '--now-fg': t.isDefault ? t.quote.accent : t.quote.fg,
+    '--now-bar': t.isDefault ? BW_LIME : t.quote.bg,
+    '--bar-btn-bg': t.isDefault ? BW_LIME : t.quote.fg,
+    '--bar-btn-fg': t.quote.bg,
+    '--hl': t.highlight,
+  };
+  for (const [k, val] of Object.entries(vars)) app.style.setProperty(k, val);
+}
+
+/** The band's logo (https only), or its name; a logo that fails to load falls back to the name. */
+function bandMark(v: QuoteLinkView) {
+  const mark = h('div', { class: 'mark', 'data-testid': 'band-mark' });
+  const logo = safeBrandLogo(v.quote.brand?.logo);
+  if (logo) {
+    const img = h('img', { src: logo, alt: v.band_name, referrerpolicy: 'no-referrer', decoding: 'async' });
+    img.addEventListener('error', () => mark.replaceChildren(v.band_name));
+    mark.append(img);
+  } else {
+    mark.append(v.band_name);
+  }
+  return mark;
+}
+
+function topBar(v: QuoteLinkView, label: string) {
+  return h('header', { class: 'topbar' }, bandMark(v), h('span', { class: 'kicker' }, `${label}${v.quote.ref ? ` ${v.quote.ref}` : ''}`));
+}
+
+/** "Sat, Jun 12, 2027": short enough for the ticket's two columns. */
+const factDate = (v?: string | null) =>
+  v ? new Intl.DateTimeFormat(lang, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }).format(ymd(v)) : '';
+const pillDate = (v: string) => new Intl.DateTimeFormat(lang, { day: 'numeric', month: 'short' }).format(ymd(v));
+
+/** The event and the total on one ticket; its stub is the price. */
+function quoteTicket(v: QuoteLinkView, q: ClientQuoteSnapshot, asTitle: 'h1' | 'h2') {
+  const facts = h('div', { class: 'facts' });
+  const fact = (label: string, value?: string | null, sub?: string | null, wide = false) =>
+    value && facts.append(h('div', wide ? { class: 'wide' } : {}, h('span', { class: 'kicker' }, label), value, sub ? h('span', { class: 'sub' }, sub) : null));
+  fact(S.date, factDate(q.date));
+  fact(S.time, q.start ? `${hhmm(q.start)}${q.end ? `–${hhmm(q.end)}` : ''}` : null);
+  if (q.venue) fact(S.venue, q.venue, q.city);
+  else fact(S.city, q.city);
+  fact(S.guests, q.guests ? String(q.guests) : null);
+  fact(S.lineup, q.lineup);
+  fact(S.sets, q.sets, null, true);
+  const client = (v.client_name || '').trim();
+  const pill =
+    v.status === 'accepted' ? S.acceptedPill : q.validUntil && !v.expired ? fill(S.validTo, { date: pillDate(q.validUntil) }) : null;
+  const tax = q.vatLabel ? (q.vat > 0 ? `${q.vatLabel} · ${money(q.vat)}` : q.vatLabel) : null;
   return h(
     'section',
-    { class: 'card lime' },
-    h('div', { class: 'kicker' }, `${v.band_name} · ${S.kicker}${q.ref ? ` ${q.ref}` : ''}`),
-    h('h1', {}, q.title || v.band_name),
-    v.status !== 'accepted' ? h('p', {}, `${name ? `${fill(S.hello, { name })} ` : ''}${fill(S.intro, vars(v))}`) : null,
-    v.updated_at ? h('p', { class: 'kicker', style: 'margin-top:14px' }, fill(S.updated, { date: stampDate(v.updated_at) })) : null,
-    dl.childElementCount ? h('div', { style: 'margin-top:22px' }, dl) : null,
+    { class: 'ticket quote', 'data-testid': 'quote-ticket' },
+    h(
+      'div',
+      { class: 'main' },
+      h('div', { class: 'kicker acc' }, client ? fill(S.forClient, { name: client }) : S.kicker),
+      h(asTitle, { class: 'title' }, q.title || v.band_name),
+      v.updated_at ? h('p', { class: 'kicker upd' }, fill(S.updated, { date: stampDate(v.updated_at) })) : null,
+      facts.childElementCount ? facts : null,
+    ),
+    h('div', { class: 'perf', 'aria-hidden': 'true' }),
+    h(
+      'div',
+      { class: 'stub' },
+      h(
+        'div',
+        {},
+        h('div', { class: 'kicker dim' }, S.total),
+        h('div', { class: 'amount acc', 'data-testid': 'ticket-total' }, money(q.total)),
+        tax ? h('div', { class: 'tax' }, tax) : null,
+      ),
+      pill ? h('span', { class: 'pill' }, pill) : null,
+    ),
   );
+}
+
+type StepState = 'now' | 'next' | 'later' | 'done';
+
+/** Accept → deposit → balance, and where the client is now. */
+function stepsCard(v: QuoteLinkView, q: ClientQuoteSnapshot) {
+  if (v.unavailable || (v.expired && v.status !== 'accepted')) return null;
+  const b = balanceOf(v);
+  const accepted = v.status === 'accepted';
+  const dep = q.deposit && q.deposit.amount > 0 ? q.deposit : null;
+  // The band asked for the balance without a deposit on record: the deposit step is gone.
+  const showDeposit = !!dep && !(b && !v.deposit_paid && !b.received.length);
+  const list = h('ol', { class: 'steps' });
+  let n = 0;
+  const step = (key: string, title: string, note: string | null, state: StepState, paid = false) => {
+    const label = { now: S.stateNow, next: S.stateNext, later: S.stateLater, done: paid ? S.statePaid : S.stateDone }[state];
+    list.append(
+      h(
+        'li',
+        { class: `step ${state}`, 'data-step': key, 'data-state': state },
+        h('span', { class: 'n', 'aria-hidden': 'true' }, String(++n).padStart(2, '0')),
+        h('div', {}, h('b', {}, title), note ? h('small', {}, note) : null),
+        h('span', { class: 'st' }, label, state === 'done' ? h('span', { 'aria-hidden': 'true' }, ' ✓') : null),
+      ),
+    );
+  };
+  step(
+    'accept',
+    S.stepAccept,
+    accepted && v.accepted_at ? fill(S.stepAcceptedOn, { date: stampDate(v.accepted_at) }) : S.stepAcceptNote,
+    accepted ? 'done' : v.status === 'declined' ? 'next' : 'now',
+  );
+  if (showDeposit && dep) {
+    const depDone = accepted && (!!v.deposit_paid || !!b);
+    step(
+      'deposit',
+      fill(S.stepDeposit, { amount: money(dep.amount) }),
+      depDone
+        ? S.stepReceived
+        : `${fill(S.stepDepositNote, { percent: dep.percent })}${dep.dueDate ? ` · ${fill(S.balanceDueBy, { date: shortDate(dep.dueDate) })}` : ''}`,
+      depDone ? 'done' : accepted ? 'now' : 'next',
+      true,
+    );
+  }
+  const rest = b ? b.amount : dep ? q.total - dep.amount : q.total;
+  step(
+    'balance',
+    fill(dep ? S.stepBalance : S.stepPayment, { amount: money(rest) }),
+    v.balance_paid
+      ? v.balance_paid_at
+        ? fill(S.stepAcceptedOn, { date: stampDate(v.balance_paid_at) })
+        : null
+      : b
+        ? b.dueDate
+          ? fill(S.balanceDueBy, { date: shortDate(b.dueDate) })
+          : null
+        : fill(S.stepBalanceLater, vars(v)),
+    v.balance_paid ? 'done' : b ? 'now' : 'later',
+    true,
+  );
+  return h('section', { class: 'card' }, h('h2', {}, S.howItGoes), list);
+}
+
+/**
+ * The next action stays in reach while the client reads (a quote to answer,
+ * a balance to pay): it takes them to the form, and steps aside once the
+ * form itself is on screen.
+ */
+function actionBar(label: string, amount: string, action: string, target: string) {
+  const go = () => {
+    const el = document.querySelector<HTMLElement>(target);
+    if (!el) return;
+    const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    el.scrollIntoView?.({ behavior: still ? 'auto' : 'smooth', block: 'center' });
+    el.focus({ preventScroll: true });
+  };
+  return h(
+    'div',
+    { class: 'actionbar no-print', 'data-testid': 'action-bar' },
+    h('div', { class: 'what' }, h('span', { class: 'kicker' }, label), h('b', {}, amount)),
+    h('button', { class: 'go', type: 'button', onclick: go }, action, arrow()),
+  );
+}
+
+let barWatch: IntersectionObserver | null = null;
+/** Hide the bar while what it points to is on screen. */
+function watchBar(bar: HTMLElement, target: HTMLElement | null) {
+  barWatch?.disconnect();
+  barWatch = null;
+  if (!target || typeof IntersectionObserver === 'undefined') return;
+  try {
+    barWatch = new IntersectionObserver((entries) => {
+      const seen = entries.some((e) => e.isIntersecting);
+      if (seen) bar.setAttribute('data-away', '');
+      else bar.removeAttribute('data-away');
+    });
+    barWatch.observe(target);
+  } catch {
+    // A nicety only: the bar simply stays.
+    barWatch = null;
+  }
 }
 
 function quoteCard(v: QuoteLinkView, q: ClientQuoteSnapshot) {
   const list = h('ul', { class: 'items' });
-  for (const it of q.items || []) {
+  for (const [i, it] of (q.items || []).entries()) {
     list.append(
       h(
         'li',
         {},
+        h('span', { class: 'n', 'aria-hidden': 'true' }, String(i + 1).padStart(2, '0')),
         h('div', { class: 'what' }, h('b', {}, it.label), it.detail ? h('span', {}, it.detail) : null),
         h('div', { class: 'amt' }, it.amount == null ? S.included : money(it.amount)),
       ),
@@ -294,7 +471,7 @@ function quoteCard(v: QuoteLinkView, q: ClientQuoteSnapshot) {
     // The balance: the agreed total, what was received, what is left.
     line(b.total !== q.total ? S.agreedTotal : S.total, money(b.total), 'grand');
     for (const r of b.received) line(r.label, `−${money(r.amount)}`);
-    line(S.balanceRow, money(v.balance_paid ? 0 : b.amount), 'grand');
+    line(S.balanceRow, money(v.balance_paid ? 0 : b.amount), v.balance_paid ? 'grand' : 'grand due');
   } else {
     line(S.total, money(q.total), 'grand');
     if (q.deposit) line(fill(S.deposit, { percent: q.deposit.percent }), money(q.deposit.amount));
@@ -429,41 +606,47 @@ for (const type of ['bwregions', 'resize']) {
   });
 }
 
-function balanceHero(v: QuoteLinkView, b: ClientBalance) {
-  const name = vars(v).name;
-  if (v.balance_paid) {
-    return h(
-      'section',
-      { class: 'card ink', role: 'status' },
-      h('div', { class: 'kicker' }, `${v.band_name} · ${S.balanceKicker}${v.quote.ref ? ` ${v.quote.ref}` : ''}`),
-      h('h1', { 'data-focus': true, tabindex: '-1' }, S.paidTitle),
-      h('p', {}, v.balance_paid_at ? fill(S.paidBody, { band: v.band_name, date: stampDate(v.balance_paid_at) }) : fill(S.paidBodyNoDate, { band: v.band_name })),
-    );
-  }
+/** The invoice: the balance due on its own ticket, its stub what was already paid. */
+function invoiceTicket(v: QuoteLinkView, b: ClientBalance) {
+  const paidAll = !!v.balance_paid;
+  const paid = paidAll ? b.total : Math.max(0, b.total - b.amount);
+  const pct = b.total > 0 ? Math.min(100, Math.round((paid / b.total) * 100)) : 0;
+  const progress = fill(S.paidOf, { paid: money(paid), total: money(b.total) });
   return h(
     'section',
-    { class: 'card lime' },
-    h('div', { class: 'kicker' }, `${v.band_name} · ${S.balanceKicker}${v.quote.ref ? ` ${v.quote.ref}` : ''}`),
-    h('h1', {}, S.balanceTitle),
-    h('div', { class: 'big', 'data-testid': 'balance-amount' }, money(b.amount)),
-    b.dueDate ? h('p', { class: 'kicker', style: 'margin-top:10px' }, fill(S.balanceDueBy, { date: shortDate(b.dueDate) })) : null,
-    // The greeting on its own line, as in the emails ("Ciao Giulia," then the sentence).
-    h('p', {}, ...(name ? [fill(S.hello, { name }), h('br')] : []), fill(S.balanceIntro, vars(v))),
+    { class: 'ticket invoice', 'data-testid': 'invoice-ticket', ...(paidAll ? { role: 'status' } : {}) },
+    h(
+      'div',
+      { class: 'main' },
+      h('div', { class: 'kicker acc' }, v.quote.title || v.band_name),
+      paidAll
+        ? h('h1', { 'data-focus': true, tabindex: '-1' }, S.paidTitle)
+        : h('h1', {}, S.balanceTitle),
+      paidAll
+        ? h('p', {}, v.balance_paid_at ? fill(S.paidBody, { band: v.band_name, date: stampDate(v.balance_paid_at) }) : fill(S.paidBodyNoDate, { band: v.band_name }))
+        : h('div', { class: 'big', 'data-testid': 'balance-amount' }, money(b.amount)),
+      !paidAll && b.dueDate ? h('div', { class: 'due' }, fill(S.balanceDueBy, { date: shortDate(b.dueDate) })) : null,
+    ),
+    h('div', { class: 'perf', 'aria-hidden': 'true' }),
+    h(
+      'div',
+      { class: 'stub full' },
+      h('div', { class: 'progress-row' }, h('span', {}, progress), h('span', { class: 'dim' }, `${pct}%`)),
+      h(
+        'div',
+        { class: 'progress', role: 'progressbar', 'aria-valuemin': '0', 'aria-valuemax': '100', 'aria-valuenow': String(pct), 'aria-label': progress },
+        h('i', { style: `width:${pct}%` }),
+      ),
+    ),
   );
 }
 
 function payCard(v: QuoteLinkView, b: ClientBalance) {
-  const card = h('section', { class: 'card' }, h('h2', {}, S.howTitle));
+  const card = h('section', { class: 'card', 'data-testid': 'pay-card' }, h('h2', { id: 'pay-title', tabindex: '-1' }, S.howTitle));
   if (b.note) {
     card.append(h('div', { class: 'kicker', style: 'margin-top:18px' }, fill(S.bandNote, { band: v.band_name })), h('p', { class: 'pre' }, b.note));
   }
-  if (b.bank && b.bank.length) {
-    const dl = h('dl', { class: 'pay' });
-    b.bank.forEach((r, i) => copyRow(dl, `bank-${i}`, r.label, r.value));
-    copyRow(dl, 'amount', S.balanceRow, money(b.amount));
-    if (b.reference) copyRow(dl, 'ref', S.reference, b.reference);
-    card.append(h('div', { class: 'kicker', style: 'margin-top:22px' }, S.bankTitle), h('div', { style: 'margin-top:12px' }, dl));
-  }
+  // The quickest way first: the band's own card payment page.
   const stripe = safeHref(b.stripeUrl);
   if (stripe) {
     card.append(
@@ -471,10 +654,17 @@ function payCard(v: QuoteLinkView, b: ClientBalance) {
       h(
         'div',
         { class: 'stack' },
-        h('a', { class: 'btn', href: stripe, target: '_blank', rel: 'noopener noreferrer' }, fill(S.payCard, { amount: money(b.amount) }), arrow()),
+        h('a', { class: 'btn acc', href: stripe, target: '_blank', rel: 'noopener noreferrer' }, fill(S.payCard, { amount: money(b.amount) }), arrow()),
       ),
       h('p', { class: 'mute', style: 'font-size:14px;line-height:20px' }, fill(S.cardNote, { band: v.band_name, amount: money(b.amount) })),
     );
+  }
+  if (b.bank && b.bank.length) {
+    const dl = h('dl', { class: 'pay' });
+    b.bank.forEach((r, i) => copyRow(dl, `bank-${i}`, r.label, r.value));
+    copyRow(dl, 'amount', S.balanceRow, money(b.amount));
+    if (b.reference) copyRow(dl, 'ref', S.reference, b.reference);
+    card.append(h('div', { class: 'kicker', style: 'margin-top:22px' }, S.bankTitle), h('div', { style: 'margin-top:12px' }, dl));
   }
   if (b.cash) card.append(h('div', { class: 'kicker', style: 'margin-top:22px' }, S.cashTitle), h('p', { class: 'pre' }, b.cash));
   card.append(h('p', { class: 'mute', style: 'font-size:14px;line-height:20px;margin-top:22px' }, fill(S.alreadyPaid, vars(v))));
@@ -527,7 +717,7 @@ function depositCard(v: QuoteLinkView, q: ClientQuoteSnapshot) {
   if (stripe) {
     card.append(
       h('div', { class: 'kicker', style: 'margin-top:22px' }, S.cardTitle),
-      h('div', { class: 'stack' }, h('a', { class: 'btn', href: stripe, target: '_blank', rel: 'noopener noreferrer' }, fill(S.payCard, { amount }), arrow())),
+      h('div', { class: 'stack' }, h('a', { class: 'btn acc', href: stripe, target: '_blank', rel: 'noopener noreferrer' }, fill(S.payCard, { amount }), arrow())),
       h('p', { class: 'mute', style: 'font-size:14px;line-height:20px' }, fill(S.cardNote, { band: v.band_name, amount })),
     );
   }
@@ -600,7 +790,7 @@ function answerCard(v: QuoteLinkView) {
     err('name'),
     h('div', { class: 'check' }, box, h('label', { for: 'acc-check' }, fill(S.checkLabel, vars(v)))),
     err('check'),
-    h('div', { class: 'stack' }, h('button', { class: 'btn', type: 'button', disabled, onclick: accept }, S.accept, arrow())),
+    h('div', { class: 'stack' }, h('button', { class: 'btn acc', type: 'button', disabled, onclick: accept }, S.accept, arrow())),
     // 168: the deposit asked to confirm the date, named before the client accepts.
     v.quote.deposit && v.quote.deposit.amount > 0
       ? h('p', { 'data-testid': 'accept-deposit', style: 'font-size:15px;line-height:21px' }, fill(S.acceptDeposit, { ...vars(v), amount: money(v.quote.deposit.amount) }))
@@ -636,8 +826,17 @@ function chatCard(v: QuoteLinkView) {
   );
 }
 
+/** Desktop (and a dual screen side by side): the form or how to pay in a column of its own. */
+const wideQuery = typeof window.matchMedia === 'function' ? window.matchMedia('(min-width: 960px)') : null;
+wideQuery?.addEventListener?.('change', () => {
+  readFields();
+  render();
+});
+
 function render() {
   app.replaceChildren();
+  document.body.classList.remove('has-bar');
+  barWatch?.disconnect();
   if (offline) {
     const card = simpleCard('BandWith', S.offlineTitle, S.offlineBody);
     card.append(h('div', { class: 'stack' }, h('button', { class: 'btn light', type: 'button', onclick: () => void load() }, S.retry, arrow())));
@@ -649,37 +848,87 @@ function render() {
     return;
   }
   const v = view;
-  if (preview) app.append(h('p', { class: 'note', role: 'note' }, S.preview));
+  applyTheme(v);
+  const wide = !!wideQuery?.matches;
+  app.classList.toggle('wide', wide);
+  const col: Node[] = [];
+  let side: HTMLElement | null = null;
   const b = balanceOf(v);
+  const name = vars(v).name;
+  const top: Node[] = [topBar(v, b ? S.invoiceKicker : S.kicker)];
+  if (preview) top.push(h('p', { class: 'note', role: 'note' }, S.preview));
+  let fold: HTMLElement | null = null;
+  let bar: HTMLElement | null = null;
+  let barTarget: HTMLElement | null = null;
   if (b) {
     // 168: the balance first, then how to pay, then the same quote.
-    const hero = balanceHero(v, b);
-    hero.setAttribute('data-balance-hero', '');
-    app.append(hero);
-    if (!v.balance_paid) app.append(payCard(v, b));
-    clearFold(hero);
+    if (!v.balance_paid) {
+      // The greeting on its own line, as in the emails ("Ciao Giulia," then the sentence).
+      col.push(h('p', { class: 'lede' }, ...(name ? [fill(S.hello, { name }), h('br')] : []), fill(S.balanceIntro, vars(v))));
+    }
+    fold = invoiceTicket(v, b);
+    col.push(fold);
+    if (!v.balance_paid) {
+      side = payCard(v, b);
+      barTarget = side;
+      bar = actionBar(b.dueDate ? fill(S.balanceDueBy, { date: shortDate(b.dueDate) }) : S.balanceRow, money(b.amount), S.payNow, '#pay-title');
+    }
+    const steps = stepsCard(v, v.quote);
+    if (steps) col.push(steps);
+    col.push(quoteTicket(v, v.quote, 'h2'), quoteCard(v, v.quote));
   } else {
     const status = statusCard(v);
-    if (status) app.append(status);
+    if (status) col.push(status);
     const deposit = depositCard(v, v.quote);
     if (deposit) {
       // As the balance: the card above reaches past a fold, so Copy and Pay sit below it.
-      if (status) status.setAttribute('data-balance-hero', '');
-      app.append(deposit);
-      if (status) clearFold(status);
+      if (status) fold = status;
+      side = deposit;
+    }
+    if (v.status !== 'accepted') col.push(h('p', { class: 'lede' }, `${name ? `${fill(S.hello, { name })} ` : ''}${fill(S.intro, vars(v))}`));
+    col.push(quoteTicket(v, v.quote, 'h1'));
+    const steps = stepsCard(v, v.quote);
+    if (steps) col.push(steps);
+    col.push(quoteCard(v, v.quote));
+    const answer = answerCard(v);
+    if (answer) {
+      side = answer;
+      barTarget = answer;
+      if (v.status !== 'declined') bar = actionBar(S.total, money(v.quote.total), S.acceptShort, '#acc-name');
     }
   }
-  app.append(heroCard(v, v.quote), quoteCard(v, v.quote));
-  const answer = answerCard(v);
-  if (answer) app.append(answer);
-  if (failure) app.append(h('p', { class: 'note err', role: 'alert' }, failure));
-  app.append(chatCard(v));
+  const after: Node[] = [];
+  if (failure) after.push(h('p', { class: 'note err', role: 'alert' }, failure));
+  after.push(chatCard(v));
   // 163: on a plan without branding, the mark links to BandWith (paid plans §4.3).
-  app.append(
+  after.push(
     v.made_with
       ? h('p', { class: 'note', 'data-testid': 'made-with' }, h('a', { href: 'https://bandwith.fun', target: '_blank', rel: 'noopener' }, S.madeWith))
       : h('p', { class: 'note' }, 'BandWith'),
   );
+  app.append(...top);
+  if (wide) {
+    // Two columns: the quote on the left, the answer (or how to pay) next to it.
+    app.append(h('div', { class: 'col' }, ...col, ...after), side ? h('aside', { class: 'side' }, side) : h('div'));
+  } else {
+    // One column, the order a client reads in: how to pay (balance, deposit)
+    // right under the card that announces it; the answer after the quote.
+    if (side && (b || side.dataset.testid === 'deposit-pay' || side.dataset.testid === 'deposit-paid')) {
+      col.splice(fold ? col.indexOf(fold) + 1 : 0, 0, side);
+    } else if (side) {
+      col.push(side);
+    }
+    app.append(...col, ...after);
+  }
+  if (fold) {
+    fold.setAttribute('data-balance-hero', '');
+    clearFold(fold);
+  }
+  if (bar) {
+    app.append(bar);
+    document.body.classList.add('has-bar');
+    watchBar(bar, barTarget);
+  }
 }
 
 // New band replies while the page stays open.
@@ -789,7 +1038,7 @@ function poll() {
 
 async function load() {
   if (import.meta.env.DEV && token === 'demo') {
-    api = (await import('./quote/demo')).demoQuoteApi(params.get('state') ?? '');
+    api = (await import('./quote/demo')).demoQuoteApi(params.get('state') ?? '', params.get('brand') ?? '');
   } else if (!/^[0-9a-f]{64}$/.test(token) || !SUPABASE_URL || !PUBLISHABLE_KEY) {
     render();
     return;
@@ -806,7 +1055,7 @@ async function load() {
   if (next) await refreshPdfKeys();
   if (next) applyView(next);
   else view = null;
-  const kicker = view && balanceOf(view) ? S.balanceKicker : S.kicker;
+  const kicker = view && balanceOf(view) ? S.invoiceKicker : S.kicker;
   document.title = view?.quote ? `${kicker} ${view.quote.ref} · ${view.band_name}` : `${S.kicker} · BandWith`;
   render();
   if (view && !polling) {
