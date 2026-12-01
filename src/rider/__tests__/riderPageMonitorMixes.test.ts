@@ -74,6 +74,10 @@ describe('venue rider page: monitor mixes (R7)', () => {
     const wedges = [...stage.querySelectorAll('.mark.w')];
     expect(wedges.map((w) => w.querySelector('.mix')?.textContent ?? '')).toEqual(['', 'M1']);
     expect(stage.querySelector('.iem .mix')?.textContent).toBe('M2');
+    // Leo's IEM pack (x 0.36) is left of the lead vocal: its badge hangs off the left, clear of "Lead vox".
+    expect(stage.querySelector('.iem .mix')?.classList.contains('l')).toBe(true);
+    // The centre wedge keeps it on the right.
+    expect(wedges[1].querySelector('.mix')?.classList.contains('l')).toBe(false);
   });
 
   it('no mixes: no card, no badges', async () => {

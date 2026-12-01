@@ -290,6 +290,13 @@ export function mixBadge(itemId: string, mixes: MonitorMix[] | undefined): strin
   return nums.map((n) => `M${n}`).join(', ');
 }
 
+/**
+ * Which edge of a wedge / IEM pack its mix badge hangs off: the outer one, away
+ * from the centre of the stage where the lead vocal and their caption usually
+ * stand (the demo's IEM pack, just left of "Lead vox", covered it).
+ */
+export const mixBadgeSide = (item: Pick<PlotItem, 'x'>): 'left' | 'right' => (item.x < 0.5 ? 'left' : 'right');
+
 /** The mixes without links to monitors that are no longer on any plot. */
 export function pruneMixes(mixes: MonitorMix[] | undefined, plots: StagePlot[]): MonitorMix[] | undefined {
   if (!mixes) return mixes;

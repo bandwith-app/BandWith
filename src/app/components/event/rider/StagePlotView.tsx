@@ -9,6 +9,7 @@ import {
   PLOT_PRESETS,
   channelNumbers,
   mixBadge,
+  mixBadgeSide,
   type MonitorMix,
   freeSpot,
   isExtraKind,
@@ -741,7 +742,7 @@ const PlotMark: React.FC<{
         {...control}
       >
         {size !== 'xs' && 'IEM'}
-        {channels && size !== 'xs' && <ChannelBadge channels={channels} />}
+        {channels && size !== 'xs' && <ChannelBadge channels={channels} side={mixBadgeSide(item)} />}
         {caption(item.label ?? '')}
       </span>
     );
@@ -784,14 +785,24 @@ const PlotMark: React.FC<{
       onPointerDown={onPointerDown}
       {...control}
     >
-      {channels && size !== 'xs' && <ChannelBadge channels={channels} />}
+      {channels && size !== 'xs' && <ChannelBadge channels={channels} side={mixBadgeSide(item)} />}
     </span>
   );
 };
 
 /** The desk channels of a musician or DI box, top right of its mark. */
-const ChannelBadge: React.FC<{ channels: string }> = ({ channels }) => (
-  <span className="absolute -top-2 left-full -ml-2.5 px-1 rounded-full bg-white border border-black text-black font-mono text-[9px] leading-[13px] whitespace-nowrap pointer-events-none">
+/**
+ * Desk channels on a musician / DI box, hung off the mark's top-right corner.
+ * A monitor's mix (`side` given, mixBadgeSide) hangs off its outer side and
+ * barely overlaps it, so "IEM" stays readable.
+ */
+const ChannelBadge: React.FC<{ channels: string; side?: 'left' | 'right' }> = ({ channels, side }) => (
+  <span
+    className={cn(
+      'absolute -top-2 px-1 rounded-full bg-white border border-black text-black font-mono text-[9px] leading-[13px] whitespace-nowrap pointer-events-none',
+      side === 'left' ? 'right-full -mr-1' : side === 'right' ? 'left-full -ml-1' : 'left-full -ml-2.5',
+    )}
+  >
     {channels}
   </span>
 );
