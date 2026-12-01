@@ -1,7 +1,8 @@
 # Rider, stage plot and money: from "works" to "pro"
 
 Status: **study only (2026-12-01). Nothing is built.** Plan written on `main` 8cd6b53b9 after the owner asked to "reason about what we have and what we can do".
-No code, migration, deploy or merge happens until the owner says go, wave by wave.
+**Decisions D1–D9 approved by the owner on 2026-12-01** as recommended (§7), in their words: "Sì, approvo" ("Yes, I approve").
+No code, migration, deploy or merge happens until the owner says go, wave by wave; no wave has a go yet.
 
 Out of scope, on purpose:
 - **Stripe and moving money** (collecting from clients in the app, paying members from the event balance) stay **parked**. Everything below *records* money; BandWith never sends it.
@@ -141,7 +142,9 @@ Waves can ship on their own; inside a wave the rider items (R) and money items (
 
 ## 7. Decisions for the owner
 
-| # | Question | Recommendation |
+**Approved 2026-12-01: all nine as recommended.** Asked "Approvi le scelte consigliate D1–D9?" ("Do you approve the recommended choices D1–D9?"), the owner answered: "Sì, approvo" ("Yes, I approve"). This approves the choices only, not the start of any wave.
+
+| # | Question | Recommendation (approved 2026-12-01) |
 |---|---|---|
 | D1 | Units: automatic from the band's country, or ask every band? | **Automatic from the country, changeable in Band settings.** |
 | D2 | Band rider: copied into each gig, or live-linked? | **Copied, with "2 changes for this gig" and "Update gigs coming up".** A sent rider must never change under the venue's feet. |
