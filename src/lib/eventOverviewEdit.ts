@@ -84,6 +84,7 @@ export interface EditableEvent {
   venueCity?: string;
   indoorOutdoor?: string;
   clientName?: string;
+  internalNotes?: string;
   notes?: string;
   price?: string;
   paymentStatus?: string;
@@ -364,6 +365,8 @@ export function savedValue(ev: EditableEvent, column: string): unknown {
       return ev.indoorOutdoor;
     case 'client_name':
       return ev.clientName;
+    case 'internal_notes':
+      return ev.internalNotes;
     case 'notes':
       return ev.notes;
     case 'fee':
@@ -441,6 +444,9 @@ export function eventDataPatch(patch: Record<string, unknown>, ev: EditableEvent
         break;
       case 'client_name':
         out.clientName = str(value);
+        break;
+      case 'internal_notes':
+        out.internalNotes = str(value);
         break;
       case 'notes':
         out.notes = str(value);

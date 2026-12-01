@@ -5290,6 +5290,20 @@ const dict: Dictionary = {
   "Outlets": "Tomadas",
   "Amps": "Amperes",
   "Who wears it": "Quem o usa",
+  // F1 one amount per gig (fee vs accepted quote)
+  "Accepted quote · {ref}": "Orçamento aceito · {ref}",
+  "Accepted quote": "Orçamento aceito",
+  "The gig is {fee}, not the {total} the client accepted. Match the quote, or say why it differs.": "O concerto está em {fee}, não nos {total} que o cliente aceitou. Iguale ao orçamento ou diga por que é diferente.",
+  "Match the quote": "Igualar ao orçamento",
+  "The musicians already cost more than the quote: lower their fees to match it.": "Os músicos já custam mais do que o orçamento: baixe os cachês para igualá-lo.",
+  "Why it differs (required)": "Por que é diferente (obrigatório)",
+  "e.g. cash discount, agency commission": "ex. desconto em dinheiro, comissão da agência",
+  "Same amount as the quote the client accepted.": "Mesmo valor do orçamento aceito pelo cliente.",
+  "Not the {total} the client accepted": "Não os {total} que o cliente aceitou",
+  "Why: {reason}": "Motivo: {reason}",
+  "Match the quote or say why": "Iguale ao orçamento ou diga por quê",
+  "As agreed · {ref}": "Como combinado · {ref}",
+  "As agreed with the client": "Como combinado com o cliente",
 };
 
 export default dict;
