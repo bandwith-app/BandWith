@@ -995,7 +995,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
     [selectedMembers, MEMBERS],
   );
   const riderAllowed = isAdmin && !!selectedBand?.id && !isEditing && modalCategory === 'gig';
-  const draftStage = useDraftStage({ lineup: riderLineup, isAdmin: riderAllowed, units: stageUnitsFor(selectedBand) });
+  const draftStage = useDraftStage({ lineup: riderLineup, isAdmin: riderAllowed, units: stageUnitsFor(selectedBand), bandId: selectedBand?.id });
 
   const handleCreate = async () => {
     if (isSaving) return;

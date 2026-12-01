@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { getLocale, useT } from '@/lib/i18n';
 import { starterStage, isStageEmpty, type LineupPlayer, type StageData } from '@/lib/stagePlot';
+import { bandRiderFromGig, gigFromBandRider, hasBandRider, riderChanges, type BandRider, type RiderSection } from '@/lib/bandRider';
+import { getBandStage, getBandTerms, saveBandStage } from '@/lib/services/bandStage';
 import { getEventRider, getEventStage, riderShareLink, saveEventStage, type EventRider } from '@/lib/services/eventStage';
 import { buildContractPdfReady, contractFileName, createContract, fetchBandName, standardTerms, updateContract, type Contract } from '@/lib/services/contracts';
 import { shareFile, shareLink } from '@/lib/nativeFiles';
@@ -27,6 +29,47 @@ interface Options {
   times?: ShowTimes;
 }
 
+/** The band rider next to a gig's own stage (plan R6); admins only. */
+export interface GigBandRider {
+  /** False on a database without migration 208: nothing is shown. */
+  available: boolean;
+  /** The band has a rider with something in it. */
+  exists: boolean;
+  /** What this gig's saved stage changes ("2 changes for this gig"). */
+  changes: RiderSection[];
+  /** "Save this gig's rider as the band rider". */
+  saveFromGig: () => Promise<boolean>;
+}
+
+/**
+ * The band's rider, for the admins' suggestion on a gig with nothing saved
+ * yet, with its admin-only hospitality & notes. Null until loaded, and for
+ * members (who never ask for either here).
+ */
+function useBandRiderOf(bandId: string | null | undefined, enabled: boolean) {
+  const [state, setState] = useState<{ bandId: string; rider: BandRider | null; terms: string; available: boolean } | null>(null);
+  useEffect(() => {
+    if (!bandId || !enabled) {
+      setState(null);
+      return;
+    }
+    let cancelled = false;
+    Promise.all([getBandStage(bandId), getBandTerms(bandId)])
+      .then(([r, terms]) => {
+        if (!cancelled) setState({ bandId, rider: r.data ? { ...r.data, terms: terms.data } : null, terms: terms.data, available: r.available && !r.error });
+      })
+      .catch(() => {
+        if (!cancelled) setState({ bandId, rider: null, terms: '', available: false });
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [bandId, enabled]);
+  const current = state && state.bandId === bandId ? state : null;
+  const set = useCallback((rider: BandRider) => setState((s) => (s ? { ...s, rider } : s)), []);
+  return { rider: current?.rider ?? null, terms: current?.terms ?? '', available: !!current?.available, loaded: !!current, set };
+}
+
 /**
  * Rider & stage of a gig: the saved stage (or, for admins, a suggestion made
  * from the lineup until they save it), the linked rider and the actions on
@@ -42,6 +85,7 @@ export function useEventStage({ eventId, bandId, eventTitle, eventDate, venueNam
   const [error, setError] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
   const reload = useCallback(() => setReloadKey((k) => k + 1), []);
+  const band = useBandRiderOf(bandId, isAdmin && !disabled);
 
   useEffect(() => {
     if (!eventId || !bandId || disabled) {
@@ -74,15 +118,49 @@ export function useEventStage({ eventId, bandId, eventTitle, eventDate, venueNam
     };
   }, [eventId, bandId, disabled, reloadKey, t]);
 
-  // Nothing saved yet: admins start from the lineup (shown as a suggestion).
+  // Nothing saved yet: admins start from the band rider when the band has
+  // one (plan R6), else from the lineup. Shown as a suggestion until saved.
   const lineupKey = lineup.map((p) => `${p.name}:${p.instrument ?? ''}`).join('|');
+  const fromBand = hasBandRider(band.rider);
   const suggestion = useMemo(
-    () => (isAdmin && !saved && lineup.length > 0 ? starterStage(lineup, t, defaultStageSize(units)) : null),
+    () =>
+      !isAdmin || saved
+        ? null
+        : hasBandRider(band.rider)
+          ? gigFromBandRider(band.rider.stage)
+          : lineup.length > 0
+            ? starterStage(lineup, t, defaultStageSize(units))
+            : null,
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [isAdmin, saved, lineupKey, units, t],
+    [isAdmin, saved, lineupKey, units, t, band.rider],
   );
   const shown: StageData | null = saved ? stage : stage && !isStageEmpty(stage) ? stage : suggestion ?? stage;
   const isSuggestion = !saved && !!suggestion && shown === suggestion;
+  const suggestionFrom: 'band' | 'lineup' = fromBand ? 'band' : 'lineup';
+
+  const changes = useMemo(
+    () => (saved && stage && hasBandRider(band.rider) ? riderChanges(band.rider.stage, stage) : []),
+    [saved, stage, band.rider],
+  );
+  const setBandRider = band.set;
+  const bandTerms = band.terms;
+  const saveFromGig = useCallback(async (): Promise<boolean> => {
+    if (!bandId || !shown) return false;
+    setError(null);
+    const next = bandRiderFromGig(shown, bandTerms);
+    const { error: err } = await saveBandStage(bandId, next);
+    if (err) {
+      console.warn('[rider] band rider:', err);
+      setError(`${t('Could not save the changes.')} ${t('Check your connection and try again.')}`);
+      return false;
+    }
+    setBandRider(next);
+    return true;
+  }, [bandId, shown, bandTerms, setBandRider, t]);
+  const bandRider: GigBandRider | undefined = useMemo(
+    () => (isAdmin && band.loaded ? { available: band.available, exists: fromBand, changes, saveFromGig } : undefined),
+    [isAdmin, band.loaded, band.available, fromBand, changes, saveFromGig],
+  );
 
   const save = useCallback(
     async (next: StageData): Promise<boolean> => {
@@ -115,7 +193,8 @@ export function useEventStage({ eventId, bandId, eventTitle, eventDate, venueNam
       clientName: venueName || eventTitle,
       eventName: eventTitle,
       eventDate,
-      content: standardTerms('rider', getLocale(), units),
+      // The band's own hospitality & notes when its rider has them (plan R6).
+      content: bandTerms || standardTerms('rider', getLocale(), units),
       eventId,
     });
     if (err) {
@@ -125,7 +204,7 @@ export function useEventStage({ eventId, bandId, eventTitle, eventDate, venueNam
     const r = await getEventRider(eventId);
     setRider(r.data);
     return true;
-  }, [eventId, bandId, eventTitle, eventDate, venueName, units, t]);
+  }, [eventId, bandId, eventTitle, eventDate, venueName, units, bandTerms, t]);
 
   /** Admins: a rider still in draft is marked sent once the link or the PDF has gone out. */
   const markSent = useCallback(async () => {
@@ -205,6 +284,8 @@ export function useEventStage({ eventId, bandId, eventTitle, eventDate, venueNam
     stage: shown,
     saved,
     isSuggestion,
+    suggestionFrom,
+    bandRider,
     rider,
     save,
     reload,
@@ -222,15 +303,25 @@ export type EventStageState = ReturnType<typeof useEventStage>;
  * yet, so edits stay here and are saved with the gig (persistComposerStage).
  * `riderWanted`: also create the rider document when the gig is created.
  */
-export function useDraftStage({ lineup, isAdmin, units = 'metric' }: { lineup: LineupPlayer[]; isAdmin: boolean; units?: StageUnits }) {
+export function useDraftStage({ lineup, isAdmin, units = 'metric', bandId }: { lineup: LineupPlayer[]; isAdmin: boolean; units?: StageUnits; bandId?: string | null }) {
   const t = useT();
   const [stage, setStage] = useState<StageData | null>(null);
   const [riderWanted, setRiderWanted] = useState(false);
+  // The new gig will start from the band rider (the database copies it, 208):
+  // show that, not a plot from the lineup the gig would not get.
+  const band = useBandRiderOf(bandId, isAdmin);
   const lineupKey = lineup.map((p) => `${p.name}:${p.instrument ?? ''}`).join('|');
   const suggestion = useMemo(
-    () => (isAdmin && !stage && lineup.length > 0 ? starterStage(lineup, t, defaultStageSize(units)) : null),
+    () =>
+      !isAdmin || stage
+        ? null
+        : hasBandRider(band.rider)
+          ? gigFromBandRider(band.rider.stage)
+          : lineup.length > 0
+            ? starterStage(lineup, t, defaultStageSize(units))
+            : null,
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [isAdmin, !!stage, lineupKey, units, t],
+    [isAdmin, !!stage, lineupKey, units, t, band.rider],
   );
   const shown = stage ?? suggestion;
   const state: EventStageState = {
@@ -242,6 +333,8 @@ export function useDraftStage({ lineup, isAdmin, units = 'metric' }: { lineup: L
     stage: shown,
     saved: !!stage,
     isSuggestion: !stage && !!suggestion,
+    suggestionFrom: hasBandRider(band.rider) ? 'band' : 'lineup',
+    bandRider: undefined,
     rider: null,
     save: async (next: StageData) => {
       setStage(next);

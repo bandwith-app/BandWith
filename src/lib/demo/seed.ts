@@ -396,6 +396,35 @@ export const buildSeed = (): DemoDB => {
       venue_provides: ['Power 2× 20A', 'Stage 20 × 13 ft', 'Green room', 'Dinner × 6'],
     },
   ];
+  // Plan R6: the band rider (208), the template new gigs start from. The
+  // wedding added a Trio layout and lights ("2 changes for this gig"); the
+  // afterparty still has the band rider as copied.
+  const weddingStage = event_stage[0];
+  const band_stage: Row[] = [
+    {
+      band_id: IDS.band, mixer: 'XR18', updated_by: IDS.me, created_at: created, updated_at: created,
+      plots: [weddingStage.plots[0]],
+      inputs: weddingStage.inputs,
+      input_details: weddingStage.input_details,
+      plot_extras: weddingStage.plot_extras,
+      band_brings: ['PA 2× 12" + sub', 'Mixer XR18', 'Backline'],
+      venue_provides: weddingStage.venue_provides,
+    },
+  ];
+  // Hospitality & notes: admin-only (like a contract's text), in their own table.
+  const band_stage_terms: Row[] = [
+    {
+      band_id: IDS.band, updated_by: IDS.me, updated_at: created,
+      terms: 'Load-in: ground-level access and parking for 2 vehicles near the stage door.\nHospitality: a hot meal and water for 6 after soundcheck.\nGreen room: a lockable room for cases and a change of clothes.',
+    },
+  ];
+  event_stage.push({
+    event_id: id(605), band_id: IDS.band, venue_agreed: false, show_info: {}, updated_by: IDS.me, created_at: created, updated_at: created,
+    ...JSON.parse(JSON.stringify({
+      mixer: band_stage[0].mixer, plots: band_stage[0].plots, inputs: band_stage[0].inputs, input_details: band_stage[0].input_details,
+      plot_extras: band_stage[0].plot_extras, band_brings: band_stage[0].band_brings, venue_provides: band_stage[0].venue_provides,
+    })),
+  });
   const inventory: Row[] = [
     { id: id(1800), band_id: IDS.band, name: 'Nord Stage 4', category: 'Keys', quantity: 1, status: 'available', location: 'Lena', owner_id: IDS.lena, created_at: created, updated_at: created },
     { id: id(1801), band_id: IDS.band, name: 'Shure SM58', category: 'microphones', quantity: 4, status: 'available', location: 'Rehearsal room', created_at: created, updated_at: created },
@@ -517,7 +546,7 @@ export const buildSeed = (): DemoDB => {
     profiles, bands, band_members, songs, song_suggestions, song_folders: [], setlists, setlist_songs, events, event_members,
     rehearsal_setlist, rehearsal_tasks, song_proposals, proposal_votes: [], quotes, quote_musicians: [], quote_links, quote_activity,
     transactions, chats, chat_participants, messages, notifications, rehearsal_polls, rehearsal_poll_options,
-    rehearsal_poll_votes, task_templates, contracts, event_stage, inventory, gear_kits, gear_kit_items, event_gear_kits, onboarding_progress, member_invites: [],
+    rehearsal_poll_votes, task_templates, contracts, event_stage, band_stage, band_stage_terms, inventory, gear_kits, gear_kit_items, event_gear_kits, onboarding_progress, member_invites: [],
     push_tokens: [], avatars: [],
   };
 };
