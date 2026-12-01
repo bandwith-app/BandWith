@@ -667,7 +667,7 @@ const gigs: AreaModule = {
       roles: ['admin', 'member'],
       kind: 'task',
       keywords: ['rider', 'technical rider', 'stage plot', 'input list', 'channels', 'backline', 'venue link', 'who brings what'],
-      related: ['gig-workspace', 'create-a-gig-on-ipad', 'show-readiness', 'contracts-and-docs'],
+      related: ['input-list-for-the-engineer', 'stage-units', 'gig-workspace', 'create-a-gig-on-ipad', 'show-readiness', 'contracts-and-docs'],
       body: [
         { type: 'p', text: 'Every band gig has a **RIDER & STAGE** section. Tap **OPEN** to see the rider, the stage plot, the input list and who brings what.' },
         {
@@ -677,9 +677,9 @@ const gigs: AreaModule = {
             'Open the gig and tap **OPEN** next to **RIDER & STAGE**.',
             'Under **Technical rider**, tap **CREATE RIDER** if the gig has none.',
             'Under **Stage plot**, tap **EDIT**. Under the plot, the first row of chips (**Add a musician**) adds an instrument: Vocals, Guitar, Bass, Keys, Drums, Percussion, Sax or Trumpet. The second row (**Add gear**) adds **Other musician**, a wedge, a speaker or a DI box. Hold an empty spot to get the same choices right there.',
-            'Hold an item until it lifts, then drag it and let go; a quick swipe still scrolls the page. Tap an item to change its short code and caption, or to remove it. With a keyboard: Tab to an item, Enter to edit it, arrow keys to move it. Set **Layout name**, **Stage width (m)** and **Stage depth (m)**, then **SAVE PLOT**. **+ NEW LAYOUT** and **DELETE LAYOUT** manage several layouts.',
+            'Hold an item until it lifts, then drag it and let go; a quick swipe still scrolls the page. Tap an item to change its short code and caption, or to remove it. With a keyboard: Tab to an item, Enter to edit it, arrow keys to move it. Set **Layout name** and the stage’s width and depth, in your band’s [[stage-units|stage units]], then **SAVE PLOT**. **+ NEW LAYOUT** and **DELETE LAYOUT** manage several layouts.',
             'Saving the plot fills the input list for you: each instrument adds its usual channels in desk order (Drums: Kick, Snare, OH L and OH R; Bass: one DI channel; a DI box: its own line). Removing an item removes its channels.',
-            'Next to **Input list**, tap **EDIT LIST** to fine-tune: **ADD CHANNEL**, change **SOURCE**, **MIC / DI** and **Who**, drag to reorder, then **SAVE LIST**. Your changes stay when you save the plot again. **BUILD FROM LINEUP** in the editor starts the list again from the lineup’s instruments.',
+            'Next to **Input list**, tap **EDIT LIST** to fine-tune: **ADD CHANNEL**, change **SOURCE**, **MIC / DI** and **Who**, set each channel’s stand, 48V and notes for the engineer ([[input-list-for-the-engineer]]), drag to reorder, then **SAVE LIST**. Your changes stay when you save the plot again. **BUILD FROM LINEUP** in the editor starts the list again from the lineup’s instruments.',
             'With no channels yet, tap **BUILD FROM LINEUP** under **Input list**. If the lineup changes later, the list offers **UPDATE FROM LINEUP** or **KEEP THIS LIST**. When you edited the list by hand, BandWith asks first (**Rebuild the input list?**), because your changes would be replaced.',
             'Next to **Who brings what**, tap **EDIT**, check the list suggested from the lineup, write **BAND BRINGS** and **VENUE PROVIDES** (one per line), tick **The venue agreed to this** when it is settled, and tap **SAVE**.',
           ],
@@ -690,6 +690,7 @@ const gigs: AreaModule = {
           items: [
             'Tap **SHARE LINK WITH THE VENUE** (or **Share rider link**) and send it the usual way.',
             'Or tap **PDF** / **Share rider PDF** for a file.',
+            'For the sound engineer’s console, tap **CSV** next to **Input list**.',
             'The rider shows **SENT TO THE VENUE {date}**. Readiness turns to **Rider v{version} · sent to the venue**. Sharing the PDF counts as sent too; saving it to the phone does not.',
           ],
         },
@@ -698,7 +699,7 @@ const gigs: AreaModule = {
           title: 'The venue’s page',
           items: [
             'The venue opens the link in a browser, with no account.',
-            'It shows the rider, the gig’s times and venue, the stage plot, the input list and who brings what, in the venue’s language when available.',
+            'It shows the rider, the gig’s times and venue, the stage plot, the input list (with each channel’s stand, 48V and notes) and who brings what, in the venue’s language when available. Sizes and power are in the band’s stage units.',
             'It never shows the client or any fee.',
           ],
         },
@@ -706,7 +707,7 @@ const gigs: AreaModule = {
           type: 'roles',
           rows: [
             { role: 'admin', text: 'Creates and edits everything, the stage plot included, on every device, and shares the link. The plot of a past gig is read-only.' },
-            { role: 'member', text: 'Sees the rider, plot, input list and who brings what read-only, and can **Share rider PDF**. Before anything is set up: **The band hasn’t set up the stage for this gig yet.**' },
+            { role: 'member', text: 'Sees the rider, plot, input list and who brings what read-only, and can **Share rider PDF**. Before anything is set up: **The band hasn\'t set up the stage for this gig yet.**' },
           ],
         },
         {
@@ -718,13 +719,106 @@ const gigs: AreaModule = {
       ],
     },
     {
+      id: 'input-list-for-the-engineer',
+      title: 'Input list for the sound engineer',
+      summary: 'Give every channel a stand, 48V and a short note, and send the list to the console as a CSV file.',
+      roles: ['admin', 'member'],
+      kind: 'task',
+      keywords: ['input list', 'channel list', 'patch list', 'mic stand', 'phantom power', '48v', 'condenser', 'csv', 'console', 'sound engineer', 'foh'],
+      related: ['rider-and-stage', 'stage-units', 'contracts-and-docs'],
+      body: [
+        { type: 'p', text: 'Besides the source, the mic or DI and who plays it, each channel of the input list says which stand it needs, whether it needs 48V phantom power and anything the engineer should know.' },
+        {
+          type: 'steps',
+          title: 'Fill in the details (admins)',
+          items: [
+            'Open the gig, tap **OPEN** next to **RIDER & STAGE**, then **EDIT LIST** next to **Input list**.',
+            'Tap a channel to open it.',
+            'Under **STAND**, pick **Tall**, **Short**, **Clip** or **None**.',
+            'Turn on **48V phantom power** for a condenser mic or an active DI.',
+            'Under **NOTES**, write up to 60 characters for the engineer, such as where the mic goes.',
+            'Tap **SAVE LIST**.',
+          ],
+        },
+        {
+          type: 'list',
+          title: 'What BandWith fills in for you',
+          items: [
+            'A stand that suits the source: a clip for snare and toms, a short stand for the kick and the amps, none for a DI, a tall stand for the rest.',
+            '48V for well-known condenser mics (C414, KM184, SM81, Beta 91A and the like) and for active DIs.',
+            'Change any of them: a channel keeps only what you changed and follows the defaults for the rest.',
+          ],
+        },
+        {
+          type: 'steps',
+          title: 'Send it to the console',
+          items: [
+            'Open **RIDER & STAGE** on the gig.',
+            'Next to **Input list**, tap **CSV**.',
+            'Send the file the usual way, or save it. It is named after the gig and has one row per channel: channel, source, mic or DI, stand, 48V, who and notes. The engineer opens it in a spreadsheet or loads it at the console.',
+          ],
+        },
+        {
+          type: 'list',
+          title: 'Where the details show',
+          items: [
+            'On the gig: the stand under each source, a 48V badge and the note in small type.',
+            'In the rider PDF: a stand column and a 48V column, with the notes under the source.',
+            'On the venue’s page, in the venue’s language when available.',
+          ],
+        },
+        {
+          type: 'roles',
+          rows: [
+            { role: 'admin', text: 'Sets the stand, 48V and notes of every channel, and exports the CSV.' },
+            { role: 'member', text: 'Sees the details read-only and can export the CSV too.' },
+          ],
+        },
+        { type: 'note', tone: 'privacy', text: 'The venue reads the notes on its page and in the PDF: keep fees and private remarks out of them.' },
+        { type: 'shot', id: 'rider-input-list', caption: 'The input list of a gig: stands, 48V and notes for the engineer, with CSV next to EDIT LIST.' },
+      ],
+    },
+    {
+      id: 'stage-units',
+      title: 'Feet or meters on the stage',
+      summary: 'The stage plot, the rider and the venue’s page use your band’s units: feet and 120 V, or meters and 230 V.',
+      roles: ['admin', 'member'],
+      kind: 'task',
+      keywords: ['feet', 'meters', 'metres', 'units', 'imperial', 'metric', 'stage size', 'power', '20 a', '120 v', '230 v', 'circuits'],
+      related: ['rider-and-stage', 'pricing-sheet', 'input-list-for-the-engineer'],
+      body: [
+        { type: 'p', text: 'The size of the stage, the power the band needs and the standard rider text use one set of units for the whole band: feet with 20 A circuits at 120 V, or meters with 16 A circuits at 230 V. Everyone in the band and the venue read the same units, whatever phone they use.' },
+        {
+          type: 'list',
+          title: 'How BandWith picks them',
+          items: [
+            'A band that invoices from the United States gets feet; a band in any other country gets meters.',
+            'With no country set yet, a band that prices in US dollars gets feet.',
+            'Until an admin chooses, the units follow those two rules.',
+          ],
+        },
+        {
+          type: 'steps',
+          title: 'Choose them yourself (admins)',
+          items: [
+            'Tap your avatar at the top of Home, then **Band settings**.',
+            'Tap **Travel & sound**.',
+            'Under **3. Rider & stage**, in **Stage units**, pick **Feet · 120 V** or **Meters · 230 V**.',
+            'Tap **Save changes**.',
+          ],
+        },
+        { type: 'note', tone: 'tip', text: 'Switching units moves nothing: the plot keeps its size and only the numbers you read and type change. A whole number of feet stays whole after you save.' },
+        { type: 'p', text: 'Miles or kilometers for travel and expenses follow the same country rule; see [[gig-expenses-and-mileage]].' },
+      ],
+    },
+    {
       id: 'fee-and-payouts-on-a-gig',
       title: 'Fee and payouts on a gig',
       summary: 'See the band fee and what each musician is owed, and mark musicians as paid after the show.',
       roles: ['admin', 'member'],
       kind: 'task',
-      keywords: ['payout', 'pay musicians', 'mark paid', 'band fund', 'deposit', 'my fee', 'payment'],
-      related: ['payouts-due', 'gig-lineup-and-fees', 'gig-on-home', 'what-members-see-on-a-gig'],
+      keywords: ['payout', 'pay musicians', 'mark paid', 'band fund', 'deposit', 'my fee', 'payment', 'accepted quote', 'discount'],
+      related: ['gig-expenses-and-mileage', 'payouts-due', 'gig-lineup-and-fees', 'gig-on-home', 'what-members-see-on-a-gig'],
       body: [
         {
           type: 'steps',
@@ -735,13 +829,24 @@ const gigs: AreaModule = {
             'Tap the round switch next to a musician (**{name} paid**) to mark them paid or not paid.',
             'Or tap **MARK ALL AS PAID** to mark every musician who confirmed, has a fee and is not paid yet.',
             'Tap the pencil (**Edit fee**) to change the fees, **Fee to be discussed (TBD)** or the extra band fee.',
+            'Tap **Add expense** for a cost of the gig, such as mileage or a rental: it comes out of the band fund ([[gig-expenses-and-mileage]]).',
+          ],
+        },
+        {
+          type: 'steps',
+          title: 'Keep the fee and the accepted quote the same (admins)',
+          items: [
+            'When the gig comes from a quote the client accepted, the fee sheet shows the **Accepted quote** with its number and amount.',
+            'Type another amount and the sheet asks why: fill in **Why it differs (required)**, for example a cash discount or an agency commission. Or tap **Match the quote** to go back to the amount the client accepted.',
+            'While the two differ, the fee card says so in orange, with your reason, and **FEE & PAYOUTS** offers **Match the quote or say why**.',
+            'When they agree, the sheet shows **As agreed with the client** and the quote number.',
           ],
         },
         {
           type: 'list',
           title: 'What the fee card shows',
           items: [
-            'Admins: the **Band fee**, **Musician payouts ({count})**, the **Band fund** (what stays with the band) and the **Deposit** with its share and **paid**. Tags: **DEPOSIT DUE** and **To be discussed** (Fee TBD).',
+            'Admins: the **Band fee**, **Musician payouts ({count})**, the expenses, the **Band fund** (what stays with the band, after payouts and expenses) and the **Deposit** with its share and **paid**. Tags: **DEPOSIT DUE** and **To be discussed** (Fee TBD).',
             'Members: **Your fee**, and **PAYOUT DETAILS**, which opens **Your assigned fee** with a paid or not paid badge.',
           ],
         },
@@ -751,11 +856,48 @@ const gigs: AreaModule = {
           items: [
             'After a band gig that took place, every confirmed musician with a fee above zero and not marked paid is due. Pending and declined musicians are not owed anything.',
             'Shows that end after midnight count once they are really over.',
-            'Admins see **Payouts due** under **Your turn** on Home with **Pay**, which opens the gig on this sheet. Members see **You\'re owed {amount}** with **Open**.',
+            'Admins see **Payouts due** under Your turn on Home with **Pay**, which opens the gig on this sheet. Members see **You\'re owed {amount}** with **Open**.',
           ],
         },
         { type: 'note', tone: 'privacy', text: 'A member only ever sees their own fee and payout. The band fee, other musicians’ fees, the band fund and the deposit are for admins.' },
         { type: 'note', tone: 'tip', text: 'Payouts are the band paying its musicians. The client paying the band, invoices and the ledger are in [[payouts-due]].' },
+      ],
+    },
+
+    {
+      id: 'gig-expenses-and-mileage',
+      title: 'Expenses and mileage on a gig',
+      summary: 'Add what a gig costs the band, such as driving, a rental or a commission, and see what really stays in the band fund.',
+      roles: ['admin'],
+      kind: 'task',
+      keywords: ['expense', 'expenses', 'mileage', 'miles', 'kilometers', 'irs rate', 'rental', 'commission', 'parking', 'tolls', 'food', 'costs', 'band fund'],
+      related: ['fee-and-payouts-on-a-gig', 'payouts-due', 'stage-units'],
+      body: [
+        { type: 'p', text: 'A gig’s costs come out of the band fund. Add them on the gig and the band fund shows what really stays with the band once the musicians and the costs are paid.' },
+        {
+          type: 'steps',
+          title: 'Add an expense',
+          items: [
+            'Open the gig and tap **FEE & PAYOUTS** on the fee card. (On iPad, open the **MONEY** tab.)',
+            'Tap **Add expense**.',
+            'Pick the kind: **Mileage**, **Rental**, **Commission**, **Parking & tolls**, **Food**, **Gear** or **Other**.',
+            'For **Mileage**, type the **Miles** and check the **Rate per mile** (**Kilometers** and **Rate per km** outside the US). For **Commission**, type the percent of the gig fee. For the rest, type the **Amount**.',
+            'Add a **Note (optional)** and tap the button with the amount, for example Add $91.20.',
+          ],
+        },
+        {
+          type: 'list',
+          title: 'What changes',
+          items: [
+            'The sheet lists the gig’s expenses with their total, each with its kind and amount; mileage shows the distance and the rate, such as 120 mi × 0.76.',
+            'The fee card shows the expenses, and the **Band fund** goes down by their total, to the cent.',
+            'If the costs are more than what is left, the line reads **Band fund · loss**.',
+            'To remove one, tap the × next to it and confirm **Delete this expense?**.',
+          ],
+        },
+        { type: 'note', tone: 'tip', text: 'For a band in the US the rate per mile starts at the IRS business rate on the gig’s date. It is a helper, not tax advice: change it if you use another rate. Elsewhere the rate starts empty.' },
+        { type: 'note', tone: 'privacy', text: 'Expenses are for admins, like the band fee and the band fund. Members only see their own fee.' },
+        { type: 'shot', id: 'gig-expense-mileage', caption: 'Adding mileage: 120 miles at the IRS rate, with the amount on the button.' },
       ],
     },
 
@@ -1161,6 +1303,18 @@ const gigs: AreaModule = {
     {
       id: 'gig-workspace-admin',
       how: 'Open the web demo. Tap **Calendar**, then the **Hudson Valley Wedding** card under **Upcoming**. Capture the header, the time tiles, **SHOW READINESS** and the fee card.',
+      role: 'admin',
+      viewport: 'phone',
+    },
+    {
+      id: 'rider-input-list',
+      how: 'Open the web demo. Tap **Calendar**, then **Hudson Valley Wedding**, then **OPEN** next to **RIDER & STAGE**. Scroll to **Input list**: stands, 48V and the notes on Kick and Guitar, with **CSV** and **EDIT LIST** above.',
+      role: 'admin',
+      viewport: 'phone',
+    },
+    {
+      id: 'gig-expense-mileage',
+      how: 'Open the web demo. Tap **Calendar**, then **Hudson Valley Wedding**, then **FEE & PAYOUTS** (on tablet, the **MONEY** tab). Tap **Add expense**, keep **Mileage** and type 120 in **Miles**: the rate is the IRS one, the button reads Add $91.20.',
       role: 'admin',
       viewport: 'phone',
     },
