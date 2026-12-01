@@ -42,4 +42,4 @@
 205 #418 feat/pro-input-list 263c848c
 206 #424 feat/rider-tech-pack 5a4e0406
 208 #430 feat/band-rider-template 3edd5ef3
-209 #436 feat/monitor-mixes fa858a95
+209 #436 feat/monitor-mixes c33d02eb
