@@ -207,6 +207,7 @@ source(m, pr) AS (VALUES
   ('205', '#418'),
   ('206', '#424'),
   ('207', '#422'),
+  ('207', '#422'),
   ('211', '#432'),
   ('212', '#435')
 ),
@@ -346,6 +347,7 @@ FROM (VALUES
           AND EXISTS (SELECT 1 FROM fn WHERE n = 'bw_set_member_payout')
           AND EXISTS (SELECT 1 FROM fn WHERE n = 'bw_mark_event_payouts')
           AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_paid_details_follow_paid_at' AND tg.tgrelid = to_regclass('public.event_members')),
+          'columns event_members.paid_method, paid_on, paid_note; functions bw_event_member_payouts, bw_member_statement, bw_set_member_payout, bw_mark_event_payouts; trigger bw_paid_details_follow_paid_at')
           'columns event_members.paid_method, paid_on, paid_note; functions bw_event_member_payouts, bw_member_statement, bw_set_member_payout, bw_mark_event_payouts; trigger bw_paid_details_follow_paid_at'),
   -- 211 (F5): numbered invoice and receipt. Its functions are new, so its objects are the proof.
   ('211', to_regclass('public.band_invoice_counters') IS NOT NULL
