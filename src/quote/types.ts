@@ -112,6 +112,26 @@ export interface ClientBalance {
   note: string | null;
   /** The balance PDF (same document, marked as a balance request). */
   pdfUrl?: string | null;
+  /** 211: the balance as a numbered invoice (absent on balances sent before it). */
+  invoice?: ClientInvoice | null;
+}
+
+/**
+ * 211 (plan F5): the invoice side of a balance request. The number is the
+ * band's own series per year, given by the server once per quote
+ * (bw_quote_invoice_assign) and stamped by it on the stored balance; the
+ * receipt, once paid, has the same number.
+ */
+export interface ClientInvoice {
+  /** The series: absent until a number was given (the admin's preview). */
+  year?: number;
+  seq?: number;
+  /** YYYY-MM-DD */
+  issuedOn?: string;
+  /** Who pays: the quote's client. */
+  payer?: { name: string; company?: string; email?: string };
+  /** The band invoices where a fiscal invoice exists (Italy): the document says it is not one. */
+  notFiscal?: boolean;
 }
 
 export type QuoteLinkStatus = 'draft' | 'sent' | 'viewed' | 'discussing' | 'accepted' | 'declined';

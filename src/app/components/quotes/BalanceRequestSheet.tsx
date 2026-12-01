@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AlertTriangle, Check, Copy, Eye, Info, Mail, MessageCircle, RotateCcw, Wallet } from '@/app/components/icons';
+import { AlertTriangle, Check, Copy, Download, Eye, Info, Mail, MessageCircle, RotateCcw, Wallet } from '@/app/components/icons';
 import { BwSheet, Tag } from '@/app/components/bw/Screen';
 import { PillButton, PillField, Selector } from '@/app/components/bw/Form';
 import { Toggle } from '@/app/components/bw/Toggle';
@@ -14,6 +14,7 @@ import { formatQuoteMoney } from '@/lib/services/quoteMath';
 import { getBandPricing, maskedBankAccount, type BandPricingSettings } from '@/lib/services/pricing';
 import type { Quote } from '@/app/data/quotes';
 import type { ClientBalance } from '@/quote/types';
+import { buildClientInvoice, invoiceNumber, readClientInvoice, type AssignedInvoice } from '@/lib/invoice';
 import { DepositReceivedSheet } from '@/app/components/quotes/DepositReceivedSheet';
 import {
   balanceDueDate,
@@ -29,6 +30,7 @@ import {
   type BalanceWay,
 } from '@/lib/quoteBalance';
 import {
+  assignQuoteInvoice,
   buildClientQuoteSnapshot,
   getBalanceGig,
   getQuoteLinkState,
@@ -262,18 +264,47 @@ export const BalanceRequestSheet: React.FC<BalanceRequestSheetProps> = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, loaded]);
 
-  const clientBalance = (): ClientBalance =>
+  // 211 (plan F5): the balance is a numbered invoice. The number is the
+  // band's own series, given by the server once per quote: the one already
+  // on the balance, else asked for at the first send.
+  const sentInvoice = readClientInvoice((link?.balance_sent ?? link?.balance)?.invoice);
+  const linkInvoice = readClientInvoice(link?.balance?.invoice) ?? sentInvoice;
+  const assignedRef = useRef<AssignedInvoice | null>(null);
+  useEffect(() => {
+    assignedRef.current = null;
+  }, [quoteId, open]);
+  const knownInvoice = (): AssignedInvoice | null =>
+    assignedRef.current ??
+    (linkInvoice?.year && linkInvoice.seq && linkInvoice.issuedOn ? { year: linkInvoice.year, seq: linkInvoice.seq, issuedOn: linkInvoice.issuedOn } : null);
+
+  /** `numbered` null: no number (the preview before a first send, a database before 211). */
+  const clientBalance = (numbered: AssignedInvoice | null = knownInvoice(), draft = false): ClientBalance =>
     buildClientBalance(plan, facts, settings ?? {}, lang, {
       ref: snapshot.ref,
       cashNote,
       note,
+      // Without a number the balance goes out as it always did (no block),
+      // so a reminder stays a reminder; the preview shows who pays and today.
+      invoice: numbered || draft ? buildClientInvoice(numbered, quote, { country: settings?.country, lang, today: draft ? today : null }) : null,
     });
+
+  /** The balance to send, with its invoice number (asked for once). */
+  const numberedBalance = async (): Promise<ClientBalance> => {
+    let inv = knownInvoice();
+    if (!inv) {
+      // No number (a database before 211, or the call failed): the balance still goes out.
+      const res = await assignQuoteInvoice(quoteId, today).catch(() => null);
+      inv = res?.data ?? null;
+      assignedRef.current = inv;
+    }
+    return clientBalance(inv);
+  };
 
   const sendKind = plan.mode === 'remind' ? 'reminder' : plan.mode === 'update' ? 'updated' : 'sent';
 
   /** Publish what the client sees now, then record the send. */
   const publishAndRecord = async (channel: QuoteChannel): Promise<boolean> => {
-    const pub = await publishQuoteBalance(quoteId, clientBalance());
+    const pub = await publishQuoteBalance(quoteId, await numberedBalance());
     if (pub.error || !pub.data) {
       say(t('The client page could not be updated. Try again.'), 'error');
       return false;
@@ -314,7 +345,7 @@ export const BalanceRequestSheet: React.FC<BalanceRequestSheetProps> = ({
     if (!canSend || !plan.canEmail || busy) return;
     setBusy('email');
     try {
-      const pub = await publishQuoteBalance(quoteId, clientBalance());
+      const pub = await publishQuoteBalance(quoteId, await numberedBalance());
       if (pub.error || !pub.data) {
         say(t('The client page could not be updated. Try again.'), 'error');
         return;
@@ -398,7 +429,7 @@ export const BalanceRequestSheet: React.FC<BalanceRequestSheetProps> = ({
     let key: string | null = null;
     if (canSend) {
       setBusy('preview');
-      const res = await previewQuoteBalance(quoteId, clientBalance());
+      const res = await previewQuoteBalance(quoteId, clientBalance(knownInvoice(), true));
       setBusy(null);
       if (res.error) {
         say(t('The preview could not be opened. Try again.'), 'error');
@@ -407,6 +438,33 @@ export const BalanceRequestSheet: React.FC<BalanceRequestSheetProps> = ({
       key = res.data;
     }
     void openExternal(quoteLinkUrl(link.token, { preview: true, previewKey: key }));
+  };
+
+  // The invoice (or, once paid, the receipt) of the balance the client has, as a PDF.
+  const isPaid = !!link?.balance_paid_at || String(gig?.payment_status ?? '').toLowerCase() === 'paid';
+  const docKind = isPaid ? 'receipt' : 'invoice';
+  const docNumber = invoiceNumber(docKind, sentInvoice, lang);
+  const downloadDoc = async () => {
+    if (!prev || busy) return;
+    setBusy('pdf');
+    try {
+      const [{ buildInvoicePdfReady, invoiceFileName }, { shareFile }] = await Promise.all([import('@/lib/services/invoicePdf'), import('@/lib/nativeFiles')]);
+      const blob = await buildInvoicePdfReady({
+        kind: docKind,
+        bandName,
+        balance: prev,
+        eventTitle: snapshot.title,
+        eventDate: gigDate,
+        venue: [snapshot.venue, snapshot.city].filter(Boolean).join(', ') || null,
+        paidOn: link?.balance_paid_at ?? null,
+        lang,
+      });
+      await shareFile(blob, invoiceFileName(docKind, sentInvoice, snapshot.title, lang), { title: docKind === 'receipt' ? t('Receipt') : t('Invoice') });
+    } catch {
+      say(t('The PDF could not be made. Try again.'), 'error');
+    } finally {
+      setBusy(null);
+    }
   };
 
   const depositBeforePaid = useRef<boolean | null>(null);
@@ -606,6 +664,42 @@ export const BalanceRequestSheet: React.FC<BalanceRequestSheetProps> = ({
                   />
                 )}
               </section>
+
+              {/* 211: the balance as a numbered invoice, its receipt once paid */}
+              {prev ? (
+                <section className="rounded-[20px] bg-foreground/[0.06] p-4 flex flex-wrap items-center justify-between gap-3" data-testid="balance-invoice">
+                  <div className="min-w-0 flex flex-col gap-1">
+                    <span className="bw-body-sm font-semibold break-words">
+                      {docNumber
+                        ? docKind === 'receipt'
+                          ? t('Receipt {number}', { number: docNumber })
+                          : t('Invoice {number}', { number: docNumber })
+                        : docKind === 'receipt'
+                          ? t('Receipt')
+                          : t('Invoice')}
+                    </span>
+                    <span className="bw-label-sm text-muted-foreground">
+                      {sentInvoice?.issuedOn
+                        ? t('Issued on {date}', { date: longDate(sentInvoice.issuedOn) })
+                        : t('Sent before invoices had numbers. It gets one the next time you send it.')}
+                    </span>
+                  </div>
+                  <PillButton
+                    size="sm"
+                    variant="white"
+                    fullWidth={false}
+                    loading={busy === 'pdf'}
+                    icon={<Download className="w-4 h-4" />}
+                    onClick={() => void downloadDoc()}
+                  >
+                    {docKind === 'receipt' ? t('Receipt PDF') : t('Invoice PDF')}
+                  </PillButton>
+                </section>
+              ) : asking ? (
+                <p className="bw-body-sm text-muted-foreground" data-testid="balance-invoice-hint">
+                  {t('Sending it makes it an invoice with the next number of your band’s own series.')}
+                </p>
+              ) : null}
 
               {plan.mode === 'paid' && (
                 <p role="status" className="flex items-center gap-2 bw-body-sm">

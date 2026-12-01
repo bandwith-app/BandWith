@@ -101,6 +101,14 @@ const en = {
   // Quote + invoice redesign ("Stage ticket").
   forClient: "For {name}",
   invoiceKicker: "Invoice",
+  // 211 (plan F5): the balance as a numbered invoice, its receipt once paid.
+  invoiceDocPlain: "Invoice",
+  receiptDocPlain: "Receipt",
+  invoiceDoc: "Invoice {number}",
+  receiptDoc: "Receipt {number}",
+  issuedOn: "Issued on {date}",
+  billTo: "Bill to",
+  notFiscal: "This document is a payment request, not a fiscal invoice.",
   howItGoes: "How it goes",
   stepAccept: "Accept",
   stepAcceptNote: "Your name and one tap",
@@ -223,6 +231,14 @@ const it: QuoteStrings = {
   // Quote + invoice redesign ("Stage ticket").
   forClient: "Per {name}",
   invoiceKicker: "Saldo",
+  // 211 (plan F5): the balance as a numbered invoice, its receipt once paid.
+  invoiceDocPlain: "Richiesta di saldo",
+  receiptDocPlain: "Ricevuta",
+  invoiceDoc: "Richiesta di saldo n. {number}",
+  receiptDoc: "Ricevuta n. {number}",
+  issuedOn: "Emessa il {date}",
+  billTo: "Intestata a",
+  notFiscal: "Questo documento è una richiesta di pagamento, non è una fattura e non ha valore fiscale.",
   howItGoes: "Come funziona",
   stepAccept: "Accetta",
   stepAcceptNote: "Il tuo nome e un tocco",
@@ -343,6 +359,14 @@ const es: QuoteStrings = {
   // Quote + invoice redesign ("Stage ticket").
   forClient: "Para {name}",
   invoiceKicker: "Saldo",
+  // 211 (plan F5): the balance as a numbered invoice, its receipt once paid.
+  invoiceDocPlain: "Solicitud de saldo",
+  receiptDocPlain: "Recibo",
+  invoiceDoc: "Solicitud de saldo n.º {number}",
+  receiptDoc: "Recibo n.º {number}",
+  issuedOn: "Emitida el {date}",
+  billTo: "A nombre de",
+  notFiscal: "Este documento es una solicitud de pago, no una factura fiscal.",
   howItGoes: "Cómo funciona",
   stepAccept: "Aceptar",
   stepAcceptNote: "Tu nombre y un toque",
@@ -463,6 +487,14 @@ const fr: QuoteStrings = {
   // Quote + invoice redesign ("Stage ticket").
   forClient: "Pour {name}",
   invoiceKicker: "Solde",
+  // 211 (plan F5): the balance as a numbered invoice, its receipt once paid.
+  invoiceDocPlain: "Demande de solde",
+  receiptDocPlain: "Reçu",
+  invoiceDoc: "Demande de solde n° {number}",
+  receiptDoc: "Reçu n° {number}",
+  issuedOn: "Émise le {date}",
+  billTo: "Adressée à",
+  notFiscal: "Ce document est une demande de paiement, pas une facture fiscale.",
   howItGoes: "Comment ça se passe",
   stepAccept: "Accepter",
   stepAcceptNote: "Votre nom et un clic",
@@ -583,6 +615,14 @@ const de: QuoteStrings = {
   // Quote + invoice redesign ("Stage ticket").
   forClient: "Für {name}",
   invoiceKicker: "Restzahlung",
+  // 211 (plan F5): the balance as a numbered invoice, its receipt once paid.
+  invoiceDocPlain: "Zahlungsaufforderung",
+  receiptDocPlain: "Quittung",
+  invoiceDoc: "Zahlungsaufforderung Nr. {number}",
+  receiptDoc: "Quittung Nr. {number}",
+  issuedOn: "Ausgestellt am {date}",
+  billTo: "Empfänger",
+  notFiscal: "Dieses Dokument ist eine Zahlungsaufforderung, keine steuerliche Rechnung.",
   howItGoes: "So läuft es",
   stepAccept: "Annehmen",
   stepAcceptNote: "Dein Name und ein Tipp",
@@ -703,6 +743,14 @@ const pt: QuoteStrings = {
   // Quote + invoice redesign ("Stage ticket").
   forClient: "Para {name}",
   invoiceKicker: "Saldo",
+  // 211 (plan F5): the balance as a numbered invoice, its receipt once paid.
+  invoiceDocPlain: "Pedido de saldo",
+  receiptDocPlain: "Recibo",
+  invoiceDoc: "Pedido de saldo n.º {number}",
+  receiptDoc: "Recibo n.º {number}",
+  issuedOn: "Emitido em {date}",
+  billTo: "Em nome de",
+  notFiscal: "Este documento é um pedido de pagamento, não uma fatura fiscal.",
   howItGoes: "Como funciona",
   stepAccept: "Aceitar",
   stepAcceptNote: "Seu nome e um toque",

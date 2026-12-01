@@ -5325,6 +5325,26 @@ const dict: Dictionary = {
   "Match the quote or say why": "Alignez sur le devis ou dites pourquoi",
   "As agreed · {ref}": "Comme convenu · {ref}",
   "As agreed with the client": "Comme convenu avec le client",
+  // Numbered invoice and receipt (plan F5, D6)
+  "Invoice": "Demande de solde",
+  "Receipt": "Reçu",
+  "Invoice {number}": "Demande de solde n° {number}",
+  "Receipt {number}": "Reçu n° {number}",
+  "INVOICE": "DEMANDE DE SOLDE",
+  "RECEIPT": "REÇU",
+  "Issued on {date}": "Émise le {date}",
+  "Sent before invoices had numbers. It gets one the next time you send it.": "Envoyée avant que les demandes aient un numéro. Elle en reçoit un au prochain envoi.",
+  "Receipt PDF": "PDF du reçu",
+  "Invoice PDF": "PDF de la demande",
+  "Sending it makes it an invoice with the next number of your band’s own series.": "À l’envoi, elle devient une demande de solde avec le prochain numéro de la série de ton groupe.",
+  "ISSUED": "ÉMISE",
+  "DUE|invoice": "ÉCHÉANCE",
+  "REFERENCE": "RÉFÉRENCE",
+  "BILL TO": "ADRESSÉE À",
+  "FOR|invoice": "POUR",
+  "HOW TO PAY": "COMMENT PAYER",
+  "NOTE": "NOTE",
+  "This document is a payment request, not a fiscal invoice.": "Ce document est une demande de paiement, pas une facture fiscale.",
 };
 
 export default dict;

@@ -27,6 +27,7 @@ import {
 import { currencySymbol } from '@/lib/currency';
 import { getEventTypeLabel, type Quote } from '@/app/data/quotes';
 import type { ClientBalance, ClientQuoteItem, ClientQuotePay, ClientQuoteSnapshot, QuoteLinkStatus } from '@/quote/types';
+import type { AssignedInvoice } from '@/lib/invoice';
 import { bankDetailRows, hasBankAccount, type BandPricingSettings } from '@/lib/services/pricing';
 import { safePaymentUrl } from '@/lib/quoteBalance';
 import { fetchBandPlan } from '@/lib/usePlan';
@@ -604,6 +605,27 @@ export async function previewQuoteBalance(quoteId: string, balance: ClientBalanc
   }
   if (error) return { data: null, error: asError(error) };
   return { data: typeof data === 'string' && /^[0-9a-f]{64}$/.test(data) ? data : null, error: null };
+}
+
+/**
+ * 211 (plan F5): the number of this quote's balance request in the band's
+ * invoice series, given by the server once (the same one on every call).
+ * Admins only. Null on a database before 211: the balance then goes out
+ * without a number, as before.
+ */
+export async function assignQuoteInvoice(quoteId: string, issuedOn?: string | null): Promise<Result<AssignedInvoice | null>> {
+  const { data, error } = await supabase.rpc('bw_quote_invoice_assign', { p_quote_id: quoteId, p_issued_on: issuedOn ?? null });
+  if (error && (error.code === 'PGRST202' || error.code === '42883' || /could not find the function/i.test(error.message || ''))) {
+    return { data: null, error: null };
+  }
+  if (error) return { data: null, error: asError(error) };
+  const row = data as { year?: unknown; seq?: unknown; issued_on?: unknown } | null;
+  const year = Number(row?.year);
+  const seq = Number(row?.seq);
+  const day = typeof row?.issued_on === 'string' ? row.issued_on.slice(0, 10) : '';
+  return Number.isInteger(year) && Number.isInteger(seq) && seq > 0 && /^\d{4}-\d{2}-\d{2}$/.test(day)
+    ? { data: { year, seq, issuedOn: day }, error: null }
+    : { data: null, error: new Error('No invoice number') };
 }
 
 export async function publishQuoteBalance(
