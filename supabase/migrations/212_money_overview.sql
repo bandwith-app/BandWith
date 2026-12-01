@@ -13,8 +13,13 @@
 --       the day the band recorded the client's deposit and the day it
 --       recorded the gig as paid. Kept by a trigger, so they are right
 --       whichever app (or function: 168 / 185) flips deposit_paid or
---       payment_status: set to today when it turns on (unless the writer
---       gave a day), cleared when it turns off. No column grant: since 081
+--       payment_status: set to today when it TURNS on (a new row, or the
+--       flag going from off to on; unless the writer gave a day), cleared
+--       when it turns off. A flag written again while already on moves
+--       nothing: 185's bw_quote_balance_mark_paid writes deposit_paid =
+--       true again when the balance is paid, and a deposit received weeks
+--       earlier (or before this migration, with no day on record) must not
+--       land on the balance's day. No column grant: since 081
 --       events is read column by column and the client's payments are
 --       admin-only (078); they are read only through the function below.
 --       Existing rows are not rewritten: for payments recorded before this
@@ -27,6 +32,15 @@
 --       or with money moving in it, their musicians' fees and payouts
 --       (207), the deputies who said yes, and the band's expenses (005 /
 --       204). Read-only.
+--
+--   "Today" for those stamps is 211's bw_money_today(): the day where the
+--       acting admin is (the device's zone when the calling function set
+--       bw.user_tz, 195; else profiles.timezone, which the app keeps in
+--       step with the device), else America/New_York (also for server-side
+--       writes with no user). Never UTC: a payment recorded on a New York
+--       evening would fall on the next day, and on December 31 in the next
+--       year. Bands store no time zone of their own. 211 must be applied
+--       first: this migration stops if the function is missing.
 --
 -- Additive and idempotent. When it is called the function reads columns of
 -- 183 (quote_links.deposit_received_amount), 185 (quote_links.balance_sent),
@@ -57,21 +71,39 @@ BEGIN
   END IF;
 END $$;
 
+-- "Today" where the acting admin is comes from 211 (bw_money_today). Without
+-- it the trigger below would fail every time a gig is saved as paid.
+DO $$
+BEGIN
+  IF to_regprocedure('public.bw_money_today()') IS NULL THEN
+    RAISE EXCEPTION '212: bw_money_today() is missing; apply 211 first';
+  END IF;
+END $$;
+
+-- SECURITY DEFINER: an admin saving a gig straight from the app runs this
+-- trigger, and clients have no EXECUTE on bw_money_today. It only sets the
+-- two days of the row being written.
 CREATE OR REPLACE FUNCTION public.bw_event_payment_days()
 RETURNS trigger
 LANGUAGE plpgsql
+SECURITY DEFINER
 SET search_path TO 'public'
 AS $$
-DECLARE
-  v_today date := (now() AT TIME ZONE 'utc')::date;
 BEGIN
   IF coalesce(NEW.deposit_paid, false) THEN
-    NEW.deposit_paid_on := coalesce(NEW.deposit_paid_on, v_today);
+    -- Only when the flag turns on. Already on: the day stays as it is (the
+    -- one on record, none for a deposit from before this migration, or the
+    -- one the writer set).
+    IF TG_OP = 'INSERT' OR NOT coalesce(OLD.deposit_paid, false) THEN
+      NEW.deposit_paid_on := coalesce(NEW.deposit_paid_on, public.bw_money_today());
+    END IF;
   ELSE
     NEW.deposit_paid_on := NULL;
   END IF;
   IF lower(coalesce(NEW.payment_status::text, '')) = 'paid' THEN
-    NEW.paid_on := coalesce(NEW.paid_on, v_today);
+    IF TG_OP = 'INSERT' OR lower(coalesce(OLD.payment_status::text, '')) <> 'paid' THEN
+      NEW.paid_on := coalesce(NEW.paid_on, public.bw_money_today());
+    END IF;
   ELSE
     NEW.paid_on := NULL;
   END IF;
@@ -208,5 +240,7 @@ $$;
 
 REVOKE ALL ON FUNCTION public.bw_money_overview(uuid, date, date) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.bw_money_overview(uuid, date, date) TO authenticated;
+
+NOTIFY pgrst, 'reload schema';
 
 COMMIT;

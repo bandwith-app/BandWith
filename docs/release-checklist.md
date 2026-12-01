@@ -154,6 +154,7 @@ The orders the release depends on. The apply step (step 2, item 4) keeps all of 
 - **201 → 202**, **hard** (202 re-creates the `bw_live_pack_song` trigger with 201's `first_downbeat_ms` and `start_cue` in it: it raises without them)
 - **202 → 203**, **hard** (203 re-creates the `bw_live_pack_song` trigger with 202's `arrangement` in it: it raises without it)
 - **178 → 207**, **hard** (207's `bw_event_member_payouts` calls 178's `bw_event_quote_hidden`: it raises without it)
+- **211 → 212**, **hard** (212's trigger on `events` calls 211's `bw_money_today`: 212 stops at apply time without it)
 - **207 → 212**, soft (no raise at apply time: when called, `bw_money_overview` reads 207's `paid_on` / `paid_method` on `event_members`, 183's `quote_links.deposit_received_amount` and 185's `quote_links.balance_sent`)
 - **180 → 197**, soft (no raise: its `bw_withdraw_song_suggestion` starts from that body; `redefined_functions.sql` checks the final one is live)
 - **192 → 193** (soft, no SQL need: one PR, #291, applied in its own order)
