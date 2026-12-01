@@ -55,6 +55,11 @@ export interface Readiness {
 export const hasLyricsOrChart = (lyrics?: string | null, chart?: unknown): boolean =>
   !!(lyrics && lyrics.trim()) || (!!chart && typeof chart === 'object' && Array.isArray((chart as { sections?: unknown }).sections));
 
+/** The readiness input of a gig's rider (bw_event_rider with the venue's answer), for the gig screen and Home alike. */
+export const riderReadinessInput = (
+  rider: { version: number; sentAt: string | null; answer?: { answer: 'ok' | 'changes' } | null } | null,
+): ReadinessInput['rider'] => (rider ? { version: rider.version, sent: !!rider.sentAt, answer: rider.answer?.answer ?? null } : null);
+
 const NEXT_ORDER: ReadinessKey[] = ['time', 'venue', 'lineup', 'setlist', 'contract', 'deposit', 'rider', 'lyrics', 'tasks'];
 
 export function computeReadiness(input: ReadinessInput): Readiness {

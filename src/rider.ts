@@ -409,6 +409,8 @@ function answerCard(v: View): HTMLElement | null {
         staleNotice = false;
         answerState = res;
         render(v);
+        // The page was redrawn: keep the answer in view.
+        document.querySelector<HTMLElement>('.answer')?.scrollIntoView?.({ block: 'center' });
       } catch (err) {
         busy = false;
         send.removeAttribute('disabled');
