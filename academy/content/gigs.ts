@@ -667,7 +667,7 @@ const gigs: AreaModule = {
       roles: ['admin', 'member'],
       kind: 'task',
       keywords: ['rider', 'technical rider', 'stage plot', 'input list', 'channels', 'backline', 'venue link', 'who brings what'],
-      related: ['input-list-for-the-engineer', 'stage-units', 'gig-workspace', 'create-a-gig-on-ipad', 'show-readiness', 'contracts-and-docs'],
+      related: ['stage-plot-risers-and-power', 'tech-pack-and-day-of-show', 'venue-rider-page', 'input-list-for-the-engineer', 'stage-units', 'gig-workspace', 'create-a-gig-on-ipad', 'show-readiness', 'contracts-and-docs'],
       body: [
         { type: 'p', text: 'Every band gig has a **RIDER & STAGE** section. Tap **OPEN** to see the rider, the stage plot, the input list and who brings what.' },
         {
@@ -676,7 +676,7 @@ const gigs: AreaModule = {
           items: [
             'Open the gig and tap **OPEN** next to **RIDER & STAGE**.',
             'Under **Technical rider**, tap **CREATE RIDER** if the gig has none.',
-            'Under **Stage plot**, tap **EDIT**. Under the plot, the first row of chips (**Add a musician**) adds an instrument: Vocals, Guitar, Bass, Keys, Drums, Percussion, Sax or Trumpet. The second row (**Add gear**) adds **Other musician**, a wedge, a speaker or a DI box. Hold an empty spot to get the same choices right there.',
+            'Under **Stage plot**, tap **EDIT**. Under the plot, the first row of chips (**Add a musician**) adds an instrument: Vocals, Guitar, Bass, Keys, Drums, Percussion, Sax or Trumpet. The second row (**Add gear**) adds **Other musician**, a wedge, a speaker or a DI box, and a riser, a power drop, a mic stand or an IEM pack ([[stage-plot-risers-and-power]]). Hold an empty spot to get the same choices right there.',
             'Hold an item until it lifts, then drag it and let go; a quick swipe still scrolls the page. Tap an item to change its short code and caption, or to remove it. With a keyboard: Tab to an item, Enter to edit it, arrow keys to move it. Set **Layout name** and the stage’s width and depth, in your band’s [[stage-units|stage units]], then **SAVE PLOT**. **+ NEW LAYOUT** and **DELETE LAYOUT** manage several layouts.',
             'Saving the plot fills the input list for you: each instrument adds its usual channels in desk order (Drums: Kick, Snare, OH L and OH R; Bass: one DI channel; a DI box: its own line). Removing an item removes its channels.',
             'Next to **Input list**, tap **EDIT LIST** to fine-tune: **ADD CHANNEL**, change **SOURCE**, **MIC / DI** and **Who**, set each channel’s stand, 48V and notes for the engineer ([[input-list-for-the-engineer]]), drag to reorder, then **SAVE LIST**. Your changes stay when you save the plot again. **BUILD FROM LINEUP** in the editor starts the list again from the lineup’s instruments.',
@@ -689,7 +689,7 @@ const gigs: AreaModule = {
           title: 'Send it to the venue',
           items: [
             'Tap **SHARE LINK WITH THE VENUE** (or **Share rider link**) and send it the usual way.',
-            'Or tap **PDF** / **Share rider PDF** for a file.',
+            'Or tap **PDF** / **Share rider PDF** for a file. Its first page is the tech pack ([[tech-pack-and-day-of-show]]).',
             'For the sound engineer’s console, tap **CSV** next to **Input list**.',
             'The rider shows **SENT TO THE VENUE {date}**. Readiness turns to **Rider v{version} · sent to the venue**. Sharing the PDF counts as sent too; saving it to the phone does not.',
           ],
@@ -700,6 +700,7 @@ const gigs: AreaModule = {
           items: [
             'The venue opens the link in a browser, with no account.',
             'It shows the rider, the gig’s times and venue, the stage plot, the input list (with each channel’s stand, 48V and notes) and who brings what, in the venue’s language when available. Sizes and power are in the band’s stage units.',
+            'It also has who to call on the day, the doors and curfew times, and buttons to download the PDF and the CSV ([[venue-rider-page]]).',
             'It never shows the client or any fee.',
           ],
         },
@@ -812,13 +813,157 @@ const gigs: AreaModule = {
       ],
     },
     {
+      id: 'stage-plot-risers-and-power',
+      title: 'Risers, power and in-ears on the stage plot',
+      summary: 'Add a riser drawn to scale, power drops, mic stands and IEM packs to the plot, and see each musician’s channel numbers.',
+      roles: ['admin', 'member'],
+      kind: 'task',
+      keywords: ['riser', 'drum riser', 'power drop', 'outlets', 'amps', 'mic stand', 'iem', 'in-ear', 'in-ears', 'channel numbers', 'stage right', 'stage left', 'sr', 'sl'],
+      related: ['rider-and-stage', 'tech-pack-and-day-of-show', 'venue-rider-page', 'stage-units', 'input-list-for-the-engineer'],
+      body: [
+        { type: 'p', text: 'The stage plot shows more than who stands where: a riser drawn to scale, where the band needs power, mic stands and in-ear packs. The venue reads the same plot on its page and in the rider PDF.' },
+        {
+          type: 'steps',
+          title: 'Add them to the plot (admins)',
+          items: [
+            'Open the gig, tap **OPEN** next to **RIDER & STAGE**, then **EDIT** under **Stage plot**.',
+            'In the second row of chips (**Add gear**), tap **Riser**, **Power drop**, **Mic stand** or **IEM pack**. Or hold an empty spot to add one right there.',
+            'Hold the new item until it lifts, drag it into place and let go. A new riser starts where the drums usually are.',
+            'Tap a riser to type its width, depth and height, in your band’s [[stage-units|stage units]]. It starts at 8 × 8 ft, 1 ft high (2 × 2 m, 40 cm high with meters).',
+            'Tap a power drop to set **Outlets** and **Amps**, and use **Caption** to say where it is, such as Back wall.',
+            'Tap an IEM pack and fill in **Who wears it**. A mic stand takes a **Caption** too.',
+            'Tap **SAVE PLOT**.',
+          ],
+        },
+        {
+          type: 'list',
+          title: 'What the plot shows',
+          items: [
+            'The riser, to scale with the stage, with its size on a tab, such as Riser 8 × 8 ft · 1 ft. It sits under the musicians on it.',
+            'Each power drop with its outlets and amps, such as 2 × 20 A.',
+            'Each musician and DI box with its channel numbers from the input list, such as 1–4 or 7, 8, 11.',
+            '**SR** and **SL** under the stage, beside the audience line. Stage right is the musicians’ right, so it is the audience’s left.',
+          ],
+        },
+        {
+          type: 'roles',
+          rows: [
+            { role: 'admin', text: 'Adds, moves and edits these items. The plot of a past gig is read-only.' },
+            { role: 'member', text: 'Sees them on the plot, read-only.' },
+          ],
+        },
+        { type: 'note', tone: 'tip', text: 'Channel numbers follow the input list: change the list and the numbers on the plot change with it.' },
+        { type: 'shot', id: 'rider-stage-plot-extras', caption: 'The stage plot of a wedding: a drum riser, two power drops, an IEM pack and each musician’s channels, with SR and SL.' },
+      ],
+    },
+    {
+      id: 'tech-pack-and-day-of-show',
+      title: 'Tech pack and day of show',
+      summary: 'One page for the venue’s crew: stage, channels, monitors, power, times and who to call on the day.',
+      roles: ['admin', 'member'],
+      kind: 'task',
+      keywords: ['tech pack', 'rider pdf', 'one page', 'day of show', 'contact', 'doors', 'curfew', 'load-in', 'soundcheck', 'version', 'monitors', 'power', 'advance'],
+      related: ['rider-and-stage', 'stage-plot-risers-and-power', 'venue-rider-page', 'input-list-for-the-engineer', 'gig-times-and-venue'],
+      body: [
+        { type: 'p', text: 'The first page of the rider PDF is a tech pack: everything the venue’s crew needs on one sheet. Fill in the day of show once, and it prints there and shows on the venue’s page.' },
+        {
+          type: 'steps',
+          title: 'Fill in the day of show (admins)',
+          items: [
+            'Open the gig and tap **OPEN** next to **RIDER & STAGE**.',
+            'Next to **DAY OF SHOW**, tap **EDIT**.',
+            'Type the **Contact name**, the **Role (e.g. Band leader)** and the **Phone**: the person the venue calls on the day.',
+            'Set **Doors** and **Curfew**. Load-in, soundcheck and show times come from the gig itself ([[gig-times-and-venue]]).',
+            'Tap **SAVE**.',
+          ],
+        },
+        {
+          type: 'list',
+          title: 'What the card shows',
+          items: [
+            'The contact’s name, role and phone, with a round button that calls the number.',
+            '**Doors** and **Curfew**.',
+            'The whole band sees the card once something is filled in. Only admins edit it.',
+          ],
+        },
+        {
+          type: 'steps',
+          title: 'Send the tech pack',
+          items: [
+            'On **RIDER & STAGE**, tap **PDF** or **Share rider PDF**.',
+            'Send the file the usual way. Sharing it counts as sent, like the link.',
+          ],
+        },
+        {
+          type: 'list',
+          title: 'What is on page 1',
+          items: [
+            'The version and the one it replaces, such as v3 · replaces v2, so the venue knows which sheet is current.',
+            'Who to call on the day: name, role and phone.',
+            'Load-in, soundcheck, doors, show and curfew. English uses the 12-hour clock; the other languages use the 24-hour clock.',
+            'The main layout’s stage plot, with risers, power drops, stands, IEM packs, channel numbers, SR and SL ([[stage-plot-risers-and-power]]).',
+            'Monitors and power at a glance, such as 3 wedges · 1 IEM pack and 2 drops · 4 outlets, 20 A.',
+            'The input list in compact rows.',
+          ],
+        },
+        { type: 'p', text: 'Page 2 has who brings what, the other layouts, and the terms and hospitality.' },
+        { type: 'note', tone: 'tip', text: 'The PDF is an A4 page. On US Letter paper, print it with “fit to page”.' },
+        { type: 'note', tone: 'privacy', text: 'The venue sees the contact you put on the card. The tech pack never shows the client or any fee.' },
+        { type: 'shot', id: 'rider-day-of-show', caption: 'The Day of show sheet: who the venue calls on the day, doors and curfew.' },
+      ],
+    },
+    {
+      id: 'venue-rider-page',
+      title: 'The venue’s rider page',
+      summary: 'What the venue sees when it opens your rider link: the tech pack as a web page, with a call button and downloads.',
+      roles: ['admin', 'member'],
+      kind: 'reference',
+      keywords: ['venue page', 'rider link', 'shared page', 'download pdf', 'download csv', 'print', 'call', 'production manager', 'sound engineer', 'no account'],
+      related: ['rider-and-stage', 'tech-pack-and-day-of-show', 'stage-plot-risers-and-power', 'input-list-for-the-engineer'],
+      body: [
+        { type: 'p', text: 'When you share the rider link, the venue opens a web page: no account, no app. It shows the same things as the tech pack PDF, in the venue’s language when available.' },
+        {
+          type: 'list',
+          title: 'At the top',
+          items: [
+            'The band, the gig, the date and the venue.',
+            'The version and the one it replaces, such as v3 · replaces v2.',
+            '**Day of show**: the contact’s name, role and phone, with a button that calls the number from a phone.',
+            '**Load-in**, **Soundcheck**, **Doors**, **Show** and **Curfew**.',
+          ],
+        },
+        {
+          type: 'list',
+          title: 'The stage and the channels',
+          items: [
+            '**Stage plot**: risers to scale with their size, power drops with outlets and amps, mic stands, IEM packs and each musician’s channel numbers. **SR** and **SL** mark the sides.',
+            '**Monitors** and **Power**, summed up under the plot.',
+            '**Input list**: every channel with its mic or DI, stand, 48V and notes.',
+            '**Who brings what**, then the rider’s requirements and notes.',
+          ],
+        },
+        {
+          type: 'steps',
+          title: 'What the venue can do',
+          items: [
+            'Tap **Download PDF** to get the tech pack as a file.',
+            'Tap **Download CSV** to get the input list, for a spreadsheet or the console.',
+            'Tap **Print or save as PDF** to print the page.',
+          ],
+        },
+        { type: 'note', tone: 'tip', text: 'The page always shows the rider as it is now. Share the link once, then keep editing: the venue sees the new version number.' },
+        { type: 'note', tone: 'privacy', text: 'The page never shows the client or any fee. The venue sees the day-of-show contact you chose.' },
+        { type: 'shot', id: 'rider-venue-page', caption: 'The venue’s page for a wedding: version, who to call, the times and the stage plot.' },
+      ],
+    },
+    {
       id: 'fee-and-payouts-on-a-gig',
       title: 'Fee and payouts on a gig',
       summary: 'See the band fee and what each musician is owed, and mark musicians as paid after the show.',
       roles: ['admin', 'member'],
       kind: 'task',
       keywords: ['payout', 'pay musicians', 'mark paid', 'band fund', 'deposit', 'my fee', 'payment', 'accepted quote', 'discount'],
-      related: ['gig-expenses-and-mileage', 'payouts-due', 'gig-lineup-and-fees', 'gig-on-home', 'what-members-see-on-a-gig'],
+      related: ['how-a-musician-was-paid', 'gig-expenses-and-mileage', 'payouts-due', 'my-money', 'gig-lineup-and-fees', 'gig-on-home', 'what-members-see-on-a-gig'],
       body: [
         {
           type: 'steps',
@@ -826,7 +971,7 @@ const gigs: AreaModule = {
           items: [
             'Open the gig and tap **FEE & PAYOUTS** on the fee card. (On iPad, open the **MONEY** tab.)',
             'The sheet, marked **Admin only**, shows the **Band fee**, **PAYOUTS DUE · {count}** with the amount still owed, and **MUSICIANS · {paid} OF {total} PAID**.',
-            'Tap the round switch next to a musician (**{name} paid**) to mark them paid or not paid.',
+            'Tap the round switch next to a musician (**{name} paid**) to mark them paid or not paid. Marking one paid asks how and when ([[how-a-musician-was-paid]]).',
             'Or tap **MARK ALL AS PAID** to mark every musician who confirmed, has a fee and is not paid yet.',
             'Tap the pencil (**Edit fee**) to change the fees, **Fee to be discussed (TBD)** or the extra band fee.',
             'Tap **Add expense** for a cost of the gig, such as mileage or a rental: it comes out of the band fund ([[gig-expenses-and-mileage]]).',
@@ -898,6 +1043,70 @@ const gigs: AreaModule = {
         { type: 'note', tone: 'tip', text: 'For a band in the US the rate per mile starts at the IRS business rate on the gig’s date. It is a helper, not tax advice: change it if you use another rate. Elsewhere the rate starts empty.' },
         { type: 'note', tone: 'privacy', text: 'Expenses are for admins, like the band fee and the band fund. Members only see their own fee.' },
         { type: 'shot', id: 'gig-expense-mileage', caption: 'Adding mileage: 120 miles at the IRS rate, with the amount on the button.' },
+      ],
+    },
+    {
+      id: 'how-a-musician-was-paid',
+      title: 'Record how and when a musician was paid',
+      summary: 'Mark a payout with its method, its date and a note, and download a statement for each musician.',
+      roles: ['admin', 'member'],
+      kind: 'task',
+      keywords: ['payout', 'paid', 'zelle', 'venmo', 'paypal', 'cash', 'check', 'bank transfer', 'payment date', 'payment method', 'statement', 'pdf', 'year-end'],
+      related: ['fee-and-payouts-on-a-gig', 'payouts-due', 'my-money', 'what-members-see-of-money'],
+      body: [
+        { type: 'p', text: 'When you mark a musician paid, BandWith asks how and when. The record stays on the gig and goes on the musician’s statement. BandWith keeps the record; it does not send money.' },
+        {
+          type: 'steps',
+          title: 'Mark a musician paid (admins)',
+          items: [
+            'Open the gig and tap **FEE & PAYOUTS** on the fee card. (On iPad, open the **MONEY** tab.)',
+            'Tap the round switch next to a musician (**{name} paid**). The **Mark as paid** sheet opens.',
+            'Under **How it was paid**, pick **Zelle**, **Venmo**, **PayPal**, **Cash**, **Check** or **Bank transfer**.',
+            'Check **Paid on**: it starts on today. Pick an earlier day if you paid before. A later day is not accepted.',
+            'Add a **Note (optional)** of up to 120 characters, such as a check number.',
+            'Tap **Mark as paid**.',
+          ],
+        },
+        {
+          type: 'list',
+          title: 'After that',
+          items: [
+            'The musician’s row reads, for example, Paid · Zelle · Dec 6, with the note under it.',
+            'Tap that line (**Edit the payout of {name}**) to open **Payout details** and correct the method, the date or the note. Then tap **Save**.',
+            '**MARK ALL AS PAID** opens the same sheet once, for every musician who is owed.',
+            'Tap the switch again to undo: the method, the date and the note are cleared.',
+          ],
+        },
+        {
+          type: 'steps',
+          title: 'Download a musician’s statement (admins)',
+          items: [
+            'On the fee sheet, tap **Musician statements**. The **Payout statement** sheet opens.',
+            'Pick the musician.',
+            'Under **Period**, pick **This year**, **Last year** or **Custom**. For **Custom**, set **From** and **To**.',
+            'The sheet shows the **PAID** and **DUE** totals and the gigs of the period.',
+            'Tap **Download PDF**.',
+          ],
+        },
+        {
+          type: 'list',
+          title: 'What the statement lists',
+          items: [
+            'Each gig with its date and the musician’s fee.',
+            'Paid, due or coming up, with the method and the day it was paid.',
+            'The totals for the period.',
+            'It lists the payouts the band recorded in BandWith. It is not a tax form.',
+          ],
+        },
+        {
+          type: 'roles',
+          rows: [
+            { role: 'admin', text: 'Records the method, the date and the note for every musician, and downloads any musician’s statement.' },
+            { role: 'member', text: 'Sees only their own line on the gig, such as Paid · Cash · Nov 28 with the note, and their own statement in [[my-money]].' },
+          ],
+        },
+        { type: 'note', tone: 'privacy', text: 'A member never sees another musician’s method, note or fee. The musician reads the note you write: keep it about the payment.' },
+        { type: 'shot', id: 'payout-how-paid', caption: 'Marking a musician paid: the method, the date and a note.' },
       ],
     },
 
@@ -1315,6 +1524,30 @@ const gigs: AreaModule = {
     {
       id: 'gig-expense-mileage',
       how: 'Open the web demo. Tap **Calendar**, then **Hudson Valley Wedding**, then **FEE & PAYOUTS** (on tablet, the **MONEY** tab). Tap **Add expense**, keep **Mileage** and type 120 in **Miles**: the rate is the IRS one, the button reads Add $91.20.',
+      role: 'admin',
+      viewport: 'phone',
+    },
+    {
+      id: 'rider-stage-plot-extras',
+      how: 'Open the web demo. Tap **Calendar**, then **Hudson Valley Wedding**, then **OPEN** next to **RIDER & STAGE**. Scroll to **Stage plot**: the drum riser, two power drops, the IEM pack, the channel numbers, SR and SL.',
+      role: 'admin',
+      viewport: 'phone',
+    },
+    {
+      id: 'rider-day-of-show',
+      how: 'Open the web demo. Tap **Calendar**, then **Hudson Valley Wedding**, then **OPEN** next to **RIDER & STAGE**. Next to **DAY OF SHOW**, tap **EDIT**: the contact, doors and curfew.',
+      role: 'admin',
+      viewport: 'phone',
+    },
+    {
+      id: 'rider-venue-page',
+      how: 'The venue’s page (/rider.html) of Hudson Valley Wedding in English, with the demo gig’s rider, stage and day of show as the server would return them (capture.mjs answers the page’s request from the demo data).',
+      role: 'admin',
+      viewport: 'phone',
+    },
+    {
+      id: 'payout-how-paid',
+      how: 'Open the web demo. Tap **Calendar**, then **Hudson Valley Wedding**, then **FEE & PAYOUTS** (on tablet, the **MONEY** tab). Tap the switch next to Lena P., pick **Zelle** and type a note.',
       role: 'admin',
       viewport: 'phone',
     },
