@@ -28,11 +28,25 @@ CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql STABLE AS $$
 GRANT EXECUTE ON FUNCTION auth.uid() TO authenticated, anon;
 
 CREATE TABLE public.bands (id uuid PRIMARY KEY, name text);
+-- 004: each user's own time zone (the app keeps it in step with the device).
+CREATE TABLE public.profiles (id uuid PRIMARY KEY, timezone varchar(50) DEFAULT 'Europe/Rome');
+INSERT INTO public.profiles VALUES ('${ADMIN}', 'Pacific/Kiritimati'), ('${OUTSIDER}', 'Pacific/Pago_Pago');
 CREATE TABLE public.band_members (band_id uuid, user_id uuid, role text, is_active boolean DEFAULT true);
 CREATE TABLE public.band_deputies (id uuid PRIMARY KEY, band_id uuid NOT NULL, name text);
 CREATE FUNCTION public.bw_is_band_admin(p_band_id uuid, p_user_id uuid DEFAULT auth.uid()) RETURNS boolean
  LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO 'public' AS $f$
   SELECT EXISTS (SELECT 1 FROM band_members WHERE band_id = p_band_id AND user_id = p_user_id AND role = 'admin' AND COALESCE(is_active, true)); $f$;
+
+-- 211: "today" where the acting admin is.
+CREATE FUNCTION public.bw_money_today() RETURNS date LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path TO 'public' AS $f$
+DECLARE v_tz text;
+BEGIN
+  v_tz := nullif(btrim(current_setting('bw.user_tz', true)), '');
+  IF v_tz IS NULL AND auth.uid() IS NOT NULL THEN SELECT nullif(btrim(p.timezone), '') INTO v_tz FROM public.profiles p WHERE p.id = auth.uid(); END IF;
+  BEGIN RETURN (now() AT TIME ZONE coalesce(v_tz, 'America/New_York'))::date;
+  EXCEPTION WHEN others THEN RETURN (now() AT TIME ZONE 'America/New_York')::date; END;
+END; $f$;
+REVOKE ALL ON FUNCTION public.bw_money_today() FROM PUBLIC, anon, authenticated;
 
 INSERT INTO public.bands VALUES ('${BAND}', 'Velvet Static'), ('${OTHER_BAND}', 'Other band');
 INSERT INTO public.band_members VALUES
@@ -53,7 +67,9 @@ const as = async (user, q, params = []) => {
 const tryAs = async (user, q, params = []) => { try { return await as(user, q, params); } catch (e) { return { rows: [], error: e.message }; } };
 const SET = 'SELECT public.bw_set_w9_on_file($1, $2, $3, $4) AS on_file';
 const READ = 'SELECT payee_kind, payee_id, w9_on_file, w9_on_file_since::text AS since, updated_by FROM public.band_payee_tax WHERE band_id = $1 ORDER BY payee_kind, payee_id';
-const today = (await db.query(`SELECT (now() AT TIME ZONE 'utc')::date::text AS d`)).rows[0].d;
+// M1: the day it was ticked is the day where the acting admin is (Kiritimati here), never UTC's.
+const today = (await db.query(`SELECT (now() AT TIME ZONE 'Pacific/Kiritimati')::date::text AS d`)).rows[0].d;
+const farWest = (await db.query(`SELECT (now() AT TIME ZONE 'Pacific/Pago_Pago')::date::text AS d`)).rows[0].d;
 
 // ── An admin ticks and unticks the flag ──────────────────────────────────
 const tick = await tryAs(ADMIN, SET, [BAND, 'member', MARTA, true]);
@@ -74,6 +90,12 @@ ok(!off.error && off.rows[0]?.on_file === false && afterOff?.w9_on_file === fals
 const nullOff = await tryAs(ADMIN, SET, [BAND, 'member', JONAH, null]);
 ok(!nullOff.error && nullOff.rows[0]?.on_file === false, 'no value given: not on file');
 
+// Another band's admin, a day behind on the calendar, gets their own day.
+await db.exec(`INSERT INTO public.band_members VALUES ('${OTHER_BAND}', '${STRANGER}', 'member', true)`);
+await tryAs(OUTSIDER, SET, [OTHER_BAND, 'member', STRANGER, true]);
+const theirs = (await tryAs(OUTSIDER, READ, [OTHER_BAND])).rows[0];
+ok(theirs?.since === farWest && farWest !== today, 'the day is the acting admin’s own (two admins a day apart get two dates)');
+
 // ── Refusals ─────────────────────────────────────────────────────────────
 ok(/Only band admins/.test((await tryAs(MARTA, SET, [BAND, 'member', MARTA, true])).error ?? ''), 'a member cannot tick their own flag');
 ok(/Only band admins/.test((await tryAs(OUTSIDER, SET, [BAND, 'member', MARTA, true])).error ?? ''), "another band's admin is refused, even for a musician they share");
@@ -82,7 +104,7 @@ ok(/No such musician/.test((await tryAs(ADMIN, SET, [BAND, 'member', STRANGER, t
 ok(/No such deputy/.test((await tryAs(ADMIN, SET, [BAND, 'deputy', OTHER_DEPUTY, true])).error ?? ''), "nor another band's deputy");
 ok(/Unknown payee/.test((await tryAs(ADMIN, SET, [BAND, 'client', MARTA, true])).error ?? ''), 'an unknown kind of payee is refused');
 ok(/Unknown payee/.test((await tryAs(ADMIN, SET, [BAND, 'member', null, true])).error ?? ''), 'a missing payee is refused');
-ok((await db.query('SELECT count(*)::int AS n FROM public.band_payee_tax').catch(() => ({ rows: [{ n: -1 }] }))).rows[0].n === 4, 'and the refused calls wrote nothing');
+ok((await db.query('SELECT count(*)::int AS n FROM public.band_payee_tax').catch(() => ({ rows: [{ n: -1 }] }))).rows[0].n === 5, 'and the refused calls wrote nothing');
 
 // ── Privacy: who reads the flags ─────────────────────────────────────────
 const member = await tryAs(MARTA, READ, [BAND]);
@@ -110,6 +132,11 @@ ok(g.rows[0].a === false && g.rows[0].u === true && g.rows[0].ta === false && g.
   'grants: the function to authenticated only; the table SELECT to authenticated (admins by RLS), no write, nothing to anon');
 const rls = await db.query(`SELECT relrowsecurity AS on FROM pg_class WHERE oid = 'public.band_payee_tax'::regclass`).catch(() => ({ rows: [{ on: false }] }));
 ok(rls.rows[0].on === true, 'row level security is on');
+
+// Without 211's day helper the function could not run: the migration stops instead.
+await db.exec('DROP FUNCTION public.bw_money_today();');
+const no211 = await db.exec(sql).then(() => null, (e) => e.message);
+ok(!!no211 && /apply 211 first/.test(no211), `refuses a database without 211 (bw_money_today)${no211 ? '' : ': it ran'}`);
 
 console.log(fails ? `${fails} FAILED` : 'ALL OK');
 process.exit(fails ? 1 : 0);

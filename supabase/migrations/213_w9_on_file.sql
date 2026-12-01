@@ -19,6 +19,13 @@
 --                           flag for a member (current or former) or a
 --                           deputy of that band.
 --
+--   The day the flag was ticked is 211's bw_money_today(): the day where
+--   the acting admin is (the device's zone when the calling function set
+--   bw.user_tz, 195; else profiles.timezone, which the app keeps in step
+--   with the device), else America/New_York. Never UTC. Bands store no time
+--   zone of their own. 211 must be applied first: this migration stops if
+--   the function is missing.
+--
 -- Additive and idempotent. Nothing existing is changed.
 -- ============================================================================
 
@@ -49,6 +56,14 @@ REVOKE ALL ON public.band_payee_tax FROM PUBLIC;
 REVOKE ALL ON public.band_payee_tax FROM anon, authenticated;
 GRANT SELECT ON public.band_payee_tax TO authenticated;
 
+-- "Today" where the acting admin is comes from 211 (bw_money_today).
+DO $$
+BEGIN
+  IF to_regprocedure('public.bw_money_today()') IS NULL THEN
+    RAISE EXCEPTION '213: bw_money_today() is missing; apply 211 first';
+  END IF;
+END $$;
+
 CREATE OR REPLACE FUNCTION public.bw_set_w9_on_file(p_band_id uuid, p_kind text, p_payee_id uuid, p_on boolean)
 RETURNS boolean
 LANGUAGE plpgsql
@@ -57,6 +72,7 @@ SET search_path TO 'public'
 AS $$
 DECLARE
   v_on boolean := coalesce(p_on, false);
+  v_today date := public.bw_money_today();
 BEGIN
   IF auth.uid() IS NULL OR p_band_id IS NULL OR NOT public.bw_is_band_admin(p_band_id, auth.uid()) THEN
     RAISE EXCEPTION 'Only band admins can change the W-9 flag' USING ERRCODE = '42501';
@@ -73,11 +89,11 @@ BEGIN
   END IF;
 
   INSERT INTO band_payee_tax AS t (band_id, payee_kind, payee_id, w9_on_file, w9_on_file_since, updated_by, updated_at)
-  VALUES (p_band_id, p_kind, p_payee_id, v_on, CASE WHEN v_on THEN (now() AT TIME ZONE 'utc')::date END, auth.uid(), now())
+  VALUES (p_band_id, p_kind, p_payee_id, v_on, CASE WHEN v_on THEN v_today END, auth.uid(), now())
   ON CONFLICT (band_id, payee_kind, payee_id) DO UPDATE
     SET w9_on_file = v_on,
         -- The day it was first ticked stays while it stays ticked.
-        w9_on_file_since = CASE WHEN v_on THEN coalesce(t.w9_on_file_since, (now() AT TIME ZONE 'utc')::date) END,
+        w9_on_file_since = CASE WHEN v_on THEN coalesce(t.w9_on_file_since, v_today) END,
         updated_by = auth.uid(),
         updated_at = now();
   RETURN v_on;
@@ -86,5 +102,7 @@ $$;
 
 REVOKE ALL ON FUNCTION public.bw_set_w9_on_file(uuid, text, uuid, boolean) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.bw_set_w9_on_file(uuid, text, uuid, boolean) TO authenticated;
+
+NOTIFY pgrst, 'reload schema';
 
 COMMIT;
