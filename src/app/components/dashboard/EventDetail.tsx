@@ -37,7 +37,10 @@ import { useRailAction, useRailOwnsChrome } from '@/lib/railActions';
 import { DotText } from '@/app/components/bw';
 import { IconButton, NavBackButton, Tag, BwSheet } from '@/app/components/bw/Screen';
 import { PillButton, Selector } from '@/app/components/bw/Form';
-import { ActionSheet, ConfirmSheet, OptionsButton, OptionsSheet, type SheetAction } from '@/app/components/bw/Sheets';
+import { ActionSheet, ConfirmSheet, OptionsButton, OptionsSheet, useConfirm, type SheetAction } from '@/app/components/bw/Sheets';
+import { useGigExpenses } from '@/app/hooks/useGigExpenses';
+import { GigExpenseSheet } from '@/app/components/event/GigExpenseSheet';
+import { distanceUnitFor, gigBandFund } from '@/lib/gigExpenses';
 import { AddToCalendar } from '@/app/components/calendar/AddToCalendar';
 import { haptic } from '@/lib/haptics';
 import { useT, dateName, intlLocale, getLocale } from '@/lib/i18n';
@@ -1048,6 +1051,10 @@ export const EventDetail: React.FC<EventDetailProps> = ({
 
   // "Restore" in progress on a deleted date (Claude #297 r5 minor 5).
   const [restoringDate, setRestoringDate] = useState<string | null>(null);
+  // Plan F2: the gig's expenses (admins), "+ Expense" and its delete confirm.
+  const gigExpenses = useGigExpenses(event.eventId, isAdmin && eventType === 'gig' && !isPersonalGig && !!event.band_id);
+  const [expenseOpen, setExpenseOpen] = useState(false);
+  const [confirmNode, confirm] = useConfirm();
 
   if (!isAdmin && !isPersonalGig && (eventType === 'quote' || userResponse === 'declined')) {
     return null;
@@ -1321,8 +1328,31 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   // The dot-matrix figure keeps 'TBD' (its glyphs are A–Z only); text shows the translation.
   const feeShownValue = feeExactValue === 'TBD' ? t('TBD') : feeExactValue;
   const payoutTotal = activeMembers.reduce((sum, m) => sum + (Number(m.fee) || 0), 0);
-  const bandFund = Math.max(0, bandFeeNum - payoutTotal);
-  const bandFundPct = bandFeeNum > 0 ? Math.round((bandFund / bandFeeNum) * 100) : null;
+  // Plan F2: the band fund also pays the gig's expenses (admins only), and
+  // can go below zero.
+  const expenseTotal = gigExpenses.expenses.reduce((n, e) => n + e.amount, 0);
+  const bandFund = gigBandFund(bandFeeNum, payoutTotal, gigExpenses.expenses);
+  const bandFundPct = bandFeeNum > 0 && bandFund > 0 ? Math.round((bandFund / bandFeeNum) * 100) : null;
+  const canAddExpense = isAdmin && eventType === 'gig' && !isPersonalGig && !!event.band_id && !!event.eventId;
+  const deleteExpense = async (id: string) => {
+    const e = gigExpenses.expenses.find((x) => x.id === id);
+    const ok = await confirm({
+      title: t('Delete this expense?'),
+      body: e ? `${e.title} · ${formatCurrencyExact(e.amount)}` : undefined,
+      confirmLabel: t('Delete'),
+      destructive: true,
+      zIndex: 130,
+    });
+    if (ok) await gigExpenses.remove(id);
+  };
+  const expenseProps = canAddExpense
+    ? {
+        expenses: gigExpenses.expenses,
+        onAddExpense: () => setExpenseOpen(true),
+        onDeleteExpense: deleteExpense,
+        deletingExpense: gigExpenses.deleting,
+      }
+    : {};
   const depositAmount = Number(event.depositAmount) || 0;
   const depositDue = depositAmount > 0 && !event.depositPaid;
   const depositPct = bandFeeNum > 0 && depositAmount > 0 ? Math.round((depositAmount / bandFeeNum) * 100) : null;
@@ -1975,6 +2005,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                     paidSupported={paidSupported}
                     formatMoney={formatCurrencyExact}
                     onEditFee={editFee}
+                    {...expenseProps}
                     onSetPaid={setPaid}
                     settingPaid={settingPaid}
                     error={markError || membersError}
@@ -2108,7 +2139,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                       <IconButton label={t('Edit fee')} variant="sheet" size="sm" icon={<Pencil />} onClick={() => openEdit('fee')} />
                     )}
                   </div>
-                  {isAdmin && (activeMembers.length > 0 || depositAmount > 0 || (myResolvedFee != null && myResolvedFee > 0)) && (
+                  {isAdmin && (activeMembers.length > 0 || depositAmount > 0 || expenseTotal > 0 || (myResolvedFee != null && myResolvedFee > 0)) && (
                     <div className="flex flex-col gap-3">
                       {activeMembers.length > 0 && (
                         <KeyValueRow
@@ -2116,8 +2147,17 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                           value={formatCurrencyExact(payoutTotal)}
                         />
                       )}
-                      {activeMembers.length > 0 && bandFund > 0 && (
-                        <KeyValueRow label={t('Band fund')} value={formatCurrencyExact(bandFund)} />
+                      {expenseTotal > 0 && (
+                        <KeyValueRow
+                          label={t('Expenses ({count})', { count: gigExpenses.expenses.length })}
+                          value={`−${formatCurrencyExact(expenseTotal)}`}
+                        />
+                      )}
+                      {(activeMembers.length > 0 || expenseTotal > 0) && bandFund !== 0 && (
+                        <KeyValueRow
+                          label={bandFund < 0 ? t('Band fund · loss') : t('Band fund')}
+                          value={bandFund < 0 ? `−${formatCurrencyExact(-bandFund)}` : formatCurrencyExact(bandFund)}
+                        />
                       )}
                       {depositAmount > 0 && (
                         <KeyValueRow
@@ -2782,6 +2822,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                       }
                     : undefined
                 }
+                {...expenseProps}
                 onSetPaid={isAdmin ? setPaid : undefined}
                 settingPaid={settingPaid}
                 ownPaidAt={!isAdmin && currentUserId ? dbMembers?.find((m) => m.userId === currentUserId)?.paidAt : undefined}
@@ -3293,6 +3334,21 @@ export const EventDetail: React.FC<EventDetailProps> = ({
           style={stageLive.isLeader && event.band_id ? { value: countStyle, set: setCountStyle, failed: countStyleFailed } : null}
         />
       )}
+
+      {canAddExpense && (
+        <GigExpenseSheet
+          open={expenseOpen}
+          onClose={() => setExpenseOpen(false)}
+          onSaved={gigExpenses.reload}
+          bandId={event.band_id as string}
+          eventId={event.eventId as string}
+          date={event.date}
+          fee={bandFeeNum}
+          unit={distanceUnitFor(bands?.find((b) => String(b.id) === String(event.band_id)) ?? selectedBand)}
+          formatMoney={formatCurrencyExact}
+        />
+      )}
+      {confirmNode}
 
       {/* Card editors (admins, band gigs and rehearsals): sheets on <body>. */}
       {canEditOverview && editKind && (

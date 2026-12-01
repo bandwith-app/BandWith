@@ -68,6 +68,11 @@ export const FinanceExpanded: React.FC<FinanceExpandedProps> = ({
     STUDIO: t('STUDIO'),
     MARKETING: t('MARKETING'),
     FEES: t('FEES'),
+    // Gig expenses (plan F2) use these too.
+    RENTAL: t('Rental'),
+    COMMISSION: t('Commission'),
+    PARKING: t('Parking & tolls'),
+    FOOD: t('Food'),
   };
 
   const handleAddTransaction = async () => {
