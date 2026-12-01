@@ -7,7 +7,7 @@
 import { getLocale, t } from '@/lib/i18n';
 import type { StageData } from '../stagePlot';
 import { saveEventStage } from './eventStage';
-import { getBandStage } from './bandStage';
+import { getBandTerms } from './bandStage';
 import { createContract, standardTerms } from './contracts';
 import type { StageUnits } from '../stageUnits';
 
@@ -37,7 +37,7 @@ export async function persistComposerStage(
   }
   if (payload.createRider) {
     // The band's own hospitality & notes when its rider has them (plan R6).
-    const terms = (await getBandStage(bandId).catch(() => null))?.data?.terms;
+    const terms = (await getBandTerms(bandId).catch(() => null))?.data;
     const { error } = await createContract({
       bandId,
       type: 'rider',

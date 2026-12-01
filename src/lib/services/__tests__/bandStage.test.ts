@@ -14,7 +14,7 @@ vi.mock('@/lib/supabase', async () => {
 import { supabase } from '@/lib/supabase';
 import { IDS } from '@/lib/demo/seed';
 import { getEventRider, getEventStage, saveEventStage } from '@/lib/services/eventStage';
-import { applyBandRiderToGig, getBandStage, listGigsToUpdate, saveBandStage } from '@/lib/services/bandStage';
+import { applyBandRiderToGig, getBandStage, getBandTerms, listGigsToUpdate, saveBandStage, saveBandTerms } from '@/lib/services/bandStage';
 import { bandRiderFromGig, riderChanges } from '@/lib/bandRider';
 
 const db = supabase as any;
@@ -31,13 +31,13 @@ beforeEach(async () => {
   // Every test starts from the band rider made from the wedding's saved stage.
   const wedding = (await db.from('event_stage').select('*').eq('band_id', BAND)).data.find((r: any) => (r.plots ?? []).length > 1);
   const { asStageData } = await import('@/lib/stagePlot');
-  await saveBandStage(BAND, bandRiderFromGig(asStageData(wedding), 'Hot meal for 6 after soundcheck.'));
+  await saveBandStage(BAND, bandRiderFromGig(asStageData(wedding), ''));
+  await saveBandTerms(BAND, 'Hot meal for 6 after soundcheck.');
 });
 
 describe('band rider: read and save', () => {
   it('saves the whole rider and reads it back', async () => {
     const { data } = await getBandStage(BAND);
-    expect(data?.terms).toBe('Hot meal for 6 after soundcheck.');
     expect(data?.stage.plots.map((p) => p.name)).toEqual(['Full band', 'Trio']);
     expect(data?.stage.plots[0].items.some((i) => i.kind === 'riser')).toBe(true);
     expect(data?.stage.inputs).toHaveLength(13);
@@ -48,6 +48,43 @@ describe('band rider: read and save', () => {
   it('a band without one reads null, not an error', async () => {
     const out = await getBandStage('no-such-band');
     expect(out).toEqual({ data: null, error: null, available: true });
+  });
+});
+
+describe('hospitality & notes are admin-only, like the text of a contract', () => {
+  const role = async (r: 'admin' | 'member') => {
+    const { data } = await db.from('band_members').select('*').eq('band_id', BAND).eq('user_id', IDS.me).maybeSingle();
+    await db.from('band_members').update({ role: r }).eq('id', data.id);
+  };
+
+  it('are kept apart from the band rider: band_stage has no terms', async () => {
+    const { data: row } = await db.from('band_stage').select('*').eq('band_id', BAND).maybeSingle();
+    expect(row).toBeTruthy();
+    expect(row).not.toHaveProperty('terms');
+    expect((await getBandStage(BAND)).data?.terms).toBe('');
+  });
+
+  it('an admin reads and saves them', async () => {
+    expect(await getBandTerms(BAND)).toEqual({ data: 'Hot meal for 6 after soundcheck.', error: null });
+    expect((await saveBandTerms(BAND, '  Dinner for 6.  ')).error).toBeNull();
+    expect((await getBandTerms(BAND)).data).toBe('Dinner for 6.');
+    // Saving the stage again leaves them alone.
+    const { data: band } = await getBandStage(BAND);
+    await saveBandStage(BAND, { ...band!, terms: 'ignored here' });
+    expect((await getBandTerms(BAND)).data).toBe('Dinner for 6.');
+  });
+
+  it('a member reads the band rider but not the hospitality text, and cannot write it', async () => {
+    await role('member');
+    try {
+      expect((await getBandStage(BAND)).data?.stage.inputs).toHaveLength(13);
+      expect((await getBandTerms(BAND)).data).toBe('');
+      expect((await db.from('band_stage_terms').select('*').eq('band_id', BAND)).data).toEqual([]);
+      expect((await saveBandTerms(BAND, 'Member wrote this')).error).not.toBeNull();
+    } finally {
+      await role('admin');
+    }
+    expect((await getBandTerms(BAND)).data).toBe('Hot meal for 6 after soundcheck.');
   });
 });
 

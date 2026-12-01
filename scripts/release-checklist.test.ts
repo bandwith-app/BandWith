@@ -160,6 +160,9 @@ describe('release order with 192–197, 177 out of this release (main, 11-22)', 
     // 208 (R6): the band rider table, its policies and the trigger that copies it into a new gig.
     expect(checkSql).toMatch(/\('208', to_regclass\('public\.band_stage'\) IS NOT NULL/);
     expect(checkSql).toMatch(/'208'[\s\S]*events_copy_band_stage[\s\S]*band_stage_update/);
+    // Its hospitality text is admin-only: its own table and SELECT policy, never a band_stage column.
+    expect(checkSql).toMatch(/'208'[\s\S]*to_regclass\('public\.band_stage_terms'\) IS NOT NULL[\s\S]*band_stage_terms_select/);
+    expect(checkSql).toMatch(/NOT EXISTS \(SELECT 1 FROM col WHERE t = 'band_stage' AND c = 'terms'\)/);
   });
 
   it('after the release: the catalogue clean-up, COMMIT only once #340 is on every surface (owner, 11-29)', () => {

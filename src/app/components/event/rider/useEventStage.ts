@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { getLocale, useT } from '@/lib/i18n';
 import { starterStage, isStageEmpty, type LineupPlayer, type StageData } from '@/lib/stagePlot';
 import { bandRiderFromGig, gigFromBandRider, hasBandRider, riderChanges, type BandRider, type RiderSection } from '@/lib/bandRider';
-import { getBandStage, saveBandStage } from '@/lib/services/bandStage';
+import { getBandStage, getBandTerms, saveBandStage } from '@/lib/services/bandStage';
 import { getEventRider, getEventStage, riderShareLink, saveEventStage, type EventRider } from '@/lib/services/eventStage';
 import { buildContractPdfReady, contractFileName, createContract, fetchBandName, standardTerms, updateContract, type Contract } from '@/lib/services/contracts';
 import { shareFile, shareLink } from '@/lib/nativeFiles';
@@ -43,22 +43,23 @@ export interface GigBandRider {
 
 /**
  * The band's rider, for the admins' suggestion on a gig with nothing saved
- * yet. Null until loaded, and for members.
+ * yet, with its admin-only hospitality & notes. Null until loaded, and for
+ * members (who never ask for either here).
  */
 function useBandRiderOf(bandId: string | null | undefined, enabled: boolean) {
-  const [state, setState] = useState<{ bandId: string; rider: BandRider | null; available: boolean } | null>(null);
+  const [state, setState] = useState<{ bandId: string; rider: BandRider | null; terms: string; available: boolean } | null>(null);
   useEffect(() => {
     if (!bandId || !enabled) {
       setState(null);
       return;
     }
     let cancelled = false;
-    getBandStage(bandId)
-      .then((r) => {
-        if (!cancelled) setState({ bandId, rider: r.data, available: r.available && !r.error });
+    Promise.all([getBandStage(bandId), getBandTerms(bandId)])
+      .then(([r, terms]) => {
+        if (!cancelled) setState({ bandId, rider: r.data ? { ...r.data, terms: terms.data } : null, terms: terms.data, available: r.available && !r.error });
       })
       .catch(() => {
-        if (!cancelled) setState({ bandId, rider: null, available: false });
+        if (!cancelled) setState({ bandId, rider: null, terms: '', available: false });
       });
     return () => {
       cancelled = true;
@@ -66,7 +67,7 @@ function useBandRiderOf(bandId: string | null | undefined, enabled: boolean) {
   }, [bandId, enabled]);
   const current = state && state.bandId === bandId ? state : null;
   const set = useCallback((rider: BandRider) => setState((s) => (s ? { ...s, rider } : s)), []);
-  return { rider: current?.rider ?? null, available: !!current?.available, loaded: !!current, set };
+  return { rider: current?.rider ?? null, terms: current?.terms ?? '', available: !!current?.available, loaded: !!current, set };
 }
 
 /**
@@ -142,7 +143,7 @@ export function useEventStage({ eventId, bandId, eventTitle, eventDate, venueNam
     [saved, stage, band.rider],
   );
   const setBandRider = band.set;
-  const bandTerms = band.rider?.terms ?? '';
+  const bandTerms = band.terms;
   const saveFromGig = useCallback(async (): Promise<boolean> => {
     if (!bandId || !shown) return false;
     setError(null);

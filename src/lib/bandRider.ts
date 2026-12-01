@@ -13,7 +13,11 @@ import { asStageData, toStageRow, type StageData, type StageRow } from './stageP
 export interface BandRider {
   /** Same shape as a gig's stage; venue agreed and the day of show stay empty. */
   stage: StageData;
-  /** The band's usual hospitality / notes: the starting "Notes & terms" of a gig's rider. */
+  /**
+   * The band's usual hospitality / notes: the starting "Notes & terms" of a
+   * gig's rider. Admin-only, like the text of a contract: kept in
+   * band_stage_terms, apart from the row members read. '' for members.
+   */
   terms: string;
 }
 
@@ -22,20 +26,22 @@ export type RiderSection = 'plot' | 'inputs' | 'mixer' | 'brings' | 'provides';
 
 export const TERMS_MAX = 8000;
 
-/** A band_stage row, sanitised. */
-export function asBandRider(row: (Partial<StageRow> & { terms?: unknown }) | null | undefined): BandRider {
+/** Hospitality & notes as kept: trimmed, at most TERMS_MAX. */
+export const cleanTerms = (v: unknown): string => (typeof v === 'string' ? v.trim().slice(0, TERMS_MAX) : '');
+
+/** A band_stage row, sanitised, with the admin-only terms read apart from it (band_stage_terms). */
+export function asBandRider(row: Partial<StageRow> | null | undefined, terms: unknown = ''): BandRider {
   const stage = asStageData(row ? { ...row, plot_extras: row.plot_extras ?? {}, venue_agreed: false, show_info: undefined } : { plot_extras: {} });
-  return { stage, terms: typeof row?.terms === 'string' ? row.terms.trim().slice(0, TERMS_MAX) : '' };
+  return { stage, terms: cleanTerms(terms) };
 }
 
-/** What gets written to band_stage: every column, so emptying a section sticks. */
+/** What gets written to band_stage: every column, so emptying a section sticks. Never the terms (band_stage_terms). */
 export function toBandStageRow(rider: BandRider): Record<string, unknown> {
   const { venue_agreed: _agreed, show_info: _show, ...row } = toStageRow({ ...templateOf(rider.stage), extrasLoaded: true });
   return {
     ...row,
     input_details: row.input_details ?? {},
     plot_extras: row.plot_extras ?? {},
-    terms: rider.terms.trim().slice(0, TERMS_MAX) || null,
   };
 }
 
