@@ -6,6 +6,7 @@
 // does not.
 
 import { asStageData, channelLabel, stageSize, type StageData, type StagePlot } from './lib/stagePlot';
+import { detailOf } from './lib/inputDetails';
 import { RIDER_STRINGS, fill, pickRiderLang, type RiderStrings } from './rider/strings';
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL as string | undefined;
@@ -129,13 +130,24 @@ function stageCards(st: StageData): HTMLElement[] {
         h(
           'table',
           {},
-          h('thead', {}, h('tr', {}, h('th', {}, S.ch), h('th', {}, S.source), h('th', {}, S.mic), h('th', { style: 'text-align:right' }, S.who))),
+          h('thead', {}, h('tr', {}, h('th', {}, S.ch), h('th', {}, S.source), h('th', {}, S.mic), h('th', {}, S.stand), h('th', { style: 'text-align:right' }, S.who))),
           h(
             'tbody',
             {},
-            ...st.inputs.map((c, i) =>
-              h('tr', {}, h('td', { class: 'mono' }, channelLabel(i)), h('td', {}, c.source), h('td', { class: 'mono' }, c.mic), h('td', { class: 'who' }, c.who)),
-            ),
+            ...st.inputs.map((c, i) => {
+              // Plan R2: stand and 48 V (defaults until the band changes them), notes under the source.
+              const d = detailOf(c, st.inputDetails);
+              const stand = { tall: S.standTall, short: S.standShort, clip: S.standClip, none: '' }[d.stand];
+              return h(
+                'tr',
+                {},
+                h('td', { class: 'mono' }, channelLabel(i)),
+                h('td', {}, c.source, d.notes ? h('div', { class: 'note' }, d.notes) : null),
+                h('td', { class: 'mono' }, c.mic),
+                h('td', { class: 'mono' }, stand, d.phantom ? h('span', { class: 'v48' }, '48V') : null),
+                h('td', { class: 'who' }, c.who),
+              );
+            }),
           ),
         ),
       ),

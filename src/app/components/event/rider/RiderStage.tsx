@@ -18,7 +18,7 @@ import {
   type StageData,
   type StagePlot,
 } from '@/lib/stagePlot';
-import { CardHead, InputListTable, PlotTabs, RiderStatusCard, VenueAgreedTag, WhoBringsWhat, shortDate } from './RiderParts';
+import { CardHead, InputListTable, PlotTabs, RiderStatusCard, VenueAgreedTag, WhoBringsWhat, shareInputListCsv, shortDate } from './RiderParts';
 import { StagePlotView, plotRatio } from './StagePlotView';
 import { InputListEditor } from './InputListEditor';
 import { FoldSplit, useLaptopPose } from '@/app/components/duo/FoldSplit';
@@ -340,10 +340,36 @@ export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | '
   );
 
   // Each section has its edit action at its top right, under its title.
+  const exportCsv = async () => {
+    try {
+      const res = await shareInputListCsv(base.inputs, base.inputDetails, eventTitle, t);
+      if (res === 'downloaded') setNotice(t('Input list saved as CSV.'));
+    } catch (e) {
+      console.warn('[rider] CSV:', e);
+      setNotice(t('Could not export the input list. Try again.'));
+    }
+  };
   const inputsBar = (
     <SectionBar
       meta={[t('{count} CH', { count: base.inputs.length }), base.mixer.toUpperCase()].filter(Boolean).join(' · ')}
-      action={isAdmin && <SectionEdit label={t('EDIT LIST')} onClick={() => setEditingInputs(true)} />}
+      action={
+        (isAdmin || base.inputs.length > 0) && (
+          <span className="flex items-center gap-3 shrink-0">
+            {base.inputs.length > 0 && (
+              <button
+                type="button"
+                onClick={exportCsv}
+                aria-label={t('Export the input list as CSV')}
+                className="h-9 px-1 shrink-0 bw-button-sm inline-flex items-center gap-1.5 text-muted-foreground hover:text-foreground cursor-pointer"
+              >
+                <Download className="w-3.5 h-3.5" />
+                CSV
+              </button>
+            )}
+            {isAdmin && <SectionEdit label={t('EDIT LIST')} onClick={() => setEditingInputs(true)} />}
+          </span>
+        )
+      }
     />
   );
   const bringsBar = (
@@ -395,7 +421,7 @@ export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | '
         </>
       )}
       {lineupNote}
-      <InputListTable inputs={base.inputs} limit={layout === 'stack' ? 8 : undefined} />
+      <InputListTable inputs={base.inputs} details={base.inputDetails} limit={layout === 'stack' ? 8 : undefined} />
     </section>
   );
 
@@ -473,11 +499,12 @@ export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | '
         <InputListEditor
           eventTitle={eventTitle}
           inputs={base.inputs}
+          details={base.inputDetails}
           people={people}
           fromLineup={inputsFromLineup(state.lineup, t).length > 0 ? fromLineup : undefined}
           onCancel={() => setEditingInputs(false)}
-          onSave={async (inputs) => {
-            const ok = await save({ ...base, inputs });
+          onSave={async (inputs, inputDetails) => {
+            const ok = await save({ ...base, inputs, inputDetails });
             if (ok) setEditingInputs(false);
             return ok;
           }}

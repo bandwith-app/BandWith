@@ -5,6 +5,7 @@ import { t, translate, intlLocale, loadLocale, LANGUAGES, type Locale } from '@/
 import { planRefusal } from '@/lib/userError';
 import { serverErrorText } from '@/lib/deletionRefusal';
 import { channelLabel, stageSize, type StageData } from '../stagePlot';
+import { detailOf, type MicStand } from '../inputDetails';
 
 /* ─────────────────────────────────────────────────────────────────────────
  * Contracts & riders (table `contracts`, migration 006).
@@ -676,15 +677,29 @@ export const buildContractPdfBytes = (c: Contract, opts: PdfOptions = {}): Uint8
     }
 
     if (stage.inputs.length > 0) {
-      // CH · SOURCE · MIC / DI · WHO, rows as tall as their wrapped text; a
-      // row never splits across pages and the column titles repeat.
-      const col = { ch: MARGIN + 8, src: MARGIN + 42, mic: MARGIN + 252, who: MARGIN + 380 };
-      const width = { src: col.mic - col.src - 12, mic: col.who - col.mic - 12, who: PAGE_W - MARGIN - col.who - 8 };
+      // CH · SOURCE · MIC / DI · STAND · 48V · WHO, the engineer's notes under
+      // the source (plan R2); rows as tall as their wrapped text; a row never
+      // splits across pages and the column titles repeat.
+      const col = { ch: MARGIN + 8, src: MARGIN + 42, mic: MARGIN + 206, stand: MARGIN + 310, ph: MARGIN + 366, who: MARGIN + 398 };
+      const width = {
+        src: col.mic - col.src - 12,
+        mic: col.stand - col.mic - 10,
+        stand: col.ph - col.stand - 6,
+        who: PAGE_W - MARGIN - col.who - 8,
+      };
+      const standLabel: Record<MicStand, string> = { tall: tr('Tall'), short: tr('Short'), clip: tr('Clip'), none: '' };
       const head = () => {
         ops.push(`0.93 g ${n(MARGIN)} ${n(y - 18)} ${n(CONTENT_W)} 18 re f`);
-        ([[tr('CH'), col.ch], [tr('SOURCE'), col.src], [tr('MIC / DI'), col.mic], [tr('WHO'), col.who]] as const).forEach(([h, x]) =>
-          textAt(toWinAnsi(h), x, y - 12, 7.5, true, 0.4),
-        );
+        (
+          [
+            [tr('CH'), col.ch],
+            [tr('SOURCE'), col.src],
+            [tr('MIC / DI'), col.mic],
+            [tr('STAND'), col.stand],
+            ['48V', col.ph],
+            [tr('WHO'), col.who],
+          ] as const
+        ).forEach(([h, x]) => textAt(toWinAnsi(h), x, y - 12, 7.5, true, 0.4));
         y -= 18;
       };
       heading(
@@ -701,7 +716,11 @@ export const buildContractPdfBytes = (c: Contract, opts: PdfOptions = {}): Uint8
         const src = wrapText(toWinAnsi(ch.source), 10.5, width.src, true);
         const mic = model ? wrapText(model, 9.5, width.mic - (di ? 24 : 0)) : [];
         const who = wrapText(toWinAnsi(ch.who), 10, width.who);
-        const h = 8 + Math.max(1, src.length, mic.length, who.length) * 13;
+        const extra = detailOf(ch, stage.inputDetails);
+        const notes = extra.notes ? wrapText(toWinAnsi(extra.notes), 8.5, width.src) : [];
+        const stand = wrapText(toWinAnsi(standLabel[extra.stand]), 9, width.stand);
+        const srcH = src.length * 13 + notes.length * 11;
+        const h = 8 + Math.max(13, srcH, mic.length * 13, who.length * 13, stand.length * 13);
         if (!fits(h)) {
           newPage();
           head();
@@ -710,6 +729,9 @@ export const buildContractPdfBytes = (c: Contract, opts: PdfOptions = {}): Uint8
         const base = y - 14;
         textAt(channelLabel(i), col.ch, base, 9.5, false, 0.45);
         src.forEach((line, k) => textAt(line, col.src, base - k * 13, 10.5, true));
+        notes.forEach((line, k) => textAt(line, col.src, base - src.length * 13 - k * 11 + 1, 8.5, false, 0.4));
+        stand.forEach((line, k) => textAt(line, col.stand, base - k * 13, 9, false, 0.3));
+        if (extra.phantom) textAt('48V', col.ph, base, 8.5, true);
         let mx = col.mic;
         if (di) {
           ops.push(`0 g ${n(mx)} ${n(base - 2.5)} 18 11 re f`);

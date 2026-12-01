@@ -160,6 +160,27 @@ describe('contract PDF', () => {
     expect(it).toContain('(SORGENTE)');
   });
 
+  it('a rider PDF lists stand, 48 V and the engineer notes per channel (plan R2)', () => {
+    const stage = asStageData({
+      plots: [],
+      inputs: [
+        { id: 'k', source: 'Kick', mic: 'Beta 52', kind: 'mic', who: 'Marta' },
+        { id: 'o', source: 'OH L', mic: 'C414', kind: 'mic', who: 'Marta' },
+        { id: 'b', source: 'Bass', mic: 'DI', kind: 'di', who: 'Jonah' },
+      ],
+      input_details: { k: { notes: 'Inside, port side' } },
+      band_brings: [],
+      venue_provides: [],
+    } as any);
+    const r = contract({ type: 'rider', status: 'sent', title: 'Rider', event_name: 'Gala', event_date: '2026-11-21' } as any);
+    const s = ascii(buildContractPdfBytes(r, { bandName: 'The Band', stage, now: new Date(2026, 10, 10) }));
+    for (const label of ['(STAND)', '(48V)', '(Short)', '(Tall)', '(Inside, port side)']) expect(s).toContain(label);
+    // One 48V per condenser plus the column title; the DI gets no stand.
+    expect(s.split('(48V)').length - 1).toBe(2);
+    const it = ascii(buildContractPdfBytes(r, { bandName: 'The Band', stage, lang: 'it', now: new Date(2026, 10, 10) }));
+    expect(it).toContain('(ASTA)');
+  });
+
   it('wraps and hard-splits text to the width', () => {
     const lines = wrapText(toWinAnsi('a '.repeat(200) + 'x'.repeat(300)), 12, 200);
     expect(lines.length).toBeGreaterThan(3);
