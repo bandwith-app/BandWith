@@ -207,7 +207,6 @@ source(m, pr) AS (VALUES
   ('205', '#418'),
   ('206', '#424'),
   ('207', '#422'),
-  ('207', '#422'),
   ('211', '#432'),
   ('212', '#435')
 ),
@@ -354,8 +353,9 @@ FROM (VALUES
           AND EXISTS (SELECT 1 FROM col WHERE t = 'quote_links' AND c = 'invoice_seq')
           AND EXISTS (SELECT 1 FROM col WHERE t = 'quote_links' AND c = 'invoice_issued_on')
           AND EXISTS (SELECT 1 FROM fn WHERE n = 'bw_quote_invoice_assign')
+          AND EXISTS (SELECT 1 FROM fn WHERE n = 'bw_money_day')
           AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_quote_balance_stamp_invoice' AND tg.tgrelid = to_regclass('public.quote_links')),
-          'table band_invoice_counters; columns quote_links.invoice_year, invoice_seq, invoice_issued_on; function bw_quote_invoice_assign; trigger bw_quote_balance_stamp_invoice'),
+          'table band_invoice_counters; columns quote_links.invoice_year, invoice_seq, invoice_issued_on; functions bw_quote_invoice_assign, bw_money_day; trigger bw_quote_balance_stamp_invoice'),
   -- 212 (F6): money overview. Its functions are new, so its objects are the proof.
   ('212', EXISTS (SELECT 1 FROM col WHERE t = 'events' AND c = 'paid_on')
           AND EXISTS (SELECT 1 FROM col WHERE t = 'events' AND c = 'deposit_paid_on')
