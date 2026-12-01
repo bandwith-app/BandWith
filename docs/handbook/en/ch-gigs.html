@@ -336,23 +336,52 @@
   <ol class="steps">
     <li><b class="ui">Technical rider</b>: <b class="ui">CREATE RIDER</b> if the gig has none.</li>
     <li><b class="ui">Stage plot</b> → <b class="ui">EDIT</b>. Under the plot, the first row of chips (<b class="ui">Add a musician</b>) adds an instrument: vocals, guitar, bass, keys, drums, percussion, sax or trumpet. The second (<b class="ui">Add gear</b>) adds <b class="ui">Other musician</b>, a wedge, a speaker or a DI box. Holding an empty spot gives the same choices right there.</li>
-    <li>Hold an item until it lifts, then drag it and let go; a quick swipe still scrolls the page. A tap on an item changes its short code and caption, or removes it. With a keyboard: Tab to an item, Enter to edit it, arrow keys to move it. Set <b class="ui">Layout name</b>, <b class="ui">Stage width (m)</b> and <b class="ui">Stage depth (m)</b> and tap <b class="ui">SAVE PLOT</b>. <b class="ui">+ NEW LAYOUT</b> and <b class="ui">DELETE LAYOUT</b> manage several layouts.</li>
+    <li>Hold an item until it lifts, then drag it and let go; a quick swipe still scrolls the page. A tap on an item changes its short code and caption, or removes it. With a keyboard: Tab to an item, Enter to edit it, arrow keys to move it. Set <b class="ui">Layout name</b> and the stage’s width and depth, in the band’s <a data-ref="stage-units">stage units</a>, and tap <b class="ui">SAVE PLOT</b>. <b class="ui">+ NEW LAYOUT</b> and <b class="ui">DELETE LAYOUT</b> manage several layouts.</li>
     <li>Saving the plot fills the input list for you: each instrument adds its usual channels in desk order (drums: Kick, Snare, OH L and OH R; bass: one DI channel; a DI box: its own line). Removing an item removes its channels.</li>
-    <li>Next to <b class="ui">Input list</b>, <b class="ui">EDIT LIST</b> to fine-tune: <b class="ui">ADD CHANNEL</b>, change <b class="ui">SOURCE</b>, <b class="ui">MIC / DI</b> and <b class="ui">Who</b>, drag to reorder, <b class="ui">SAVE LIST</b>. These changes stay when the plot is saved again. <b class="ui">BUILD FROM LINEUP</b> in the editor starts again from the lineup’s instruments.</li>
+    <li>Next to <b class="ui">Input list</b>, <b class="ui">EDIT LIST</b> to fine-tune: <b class="ui">ADD CHANNEL</b>, change <b class="ui">SOURCE</b>, <b class="ui">MIC / DI</b> and <b class="ui">Who</b>, set each channel’s stand, 48V and notes (<a data-ref="input-list-for-the-engineer">input list for the sound engineer</a>), drag to reorder, <b class="ui">SAVE LIST</b>. These changes stay when the plot is saved again. <b class="ui">BUILD FROM LINEUP</b> in the editor starts again from the lineup’s instruments.</li>
     <li>With no channels yet, <b class="ui">BUILD FROM LINEUP</b> under <b class="ui">Input list</b> creates the list. If the lineup changes later, the list offers <b class="ui">UPDATE FROM LINEUP</b> or <b class="ui">KEEP THIS LIST</b>; if the list was edited by hand, BandWith asks first (<b class="ui">Rebuild the input list?</b>), because those changes would be replaced.</li>
     <li>Next to <b class="ui">Who brings what</b>, <b class="ui">EDIT</b>: check the list suggested from the lineup, fill in <b class="ui">BAND BRINGS</b> and <b class="ui">VENUE PROVIDES</b> (one item per line), tick <b class="ui">The venue agreed to this</b> once it is settled, <b class="ui">SAVE</b>.</li>
   </ol>
   <p class="steps-title">Send it to the venue</p>
   <ul>
-    <li><b class="ui">SHARE LINK WITH THE VENUE</b> (or <b class="ui">Share rider link</b>) for the link, <b class="ui">PDF</b> / <b class="ui">Share rider PDF</b> for a file.</li>
+    <li><b class="ui">SHARE LINK WITH THE VENUE</b> (or <b class="ui">Share rider link</b>) for the link, <b class="ui">PDF</b> / <b class="ui">Share rider PDF</b> for a file, <b class="ui">CSV</b> next to <b class="ui">Input list</b> for the sound engineer’s console.</li>
     <li>The rider shows <b class="ui">SENT TO THE VENUE {date}</b> and readiness turns to <b class="ui">Rider v{version} · sent to the venue</b>. Sharing the PDF counts as sent too; saving it to the phone does not.</li>
-    <li>The venue opens the link in a browser, with no account, and sees the rider, the gig’s times and venue, the stage plot, the input list and who brings what, in its own language when available. Never the client or any fee.</li>
+    <li>The venue opens the link in a browser, with no account, and sees the rider, the gig’s times and venue, the stage plot, the input list (with each channel’s stand, 48V and notes) and who brings what, in its own language when available, with sizes and power in the band’s stage units. Never the client or any fee.</li>
   </ul>
   <div class="roles">
     <div data-role="admin">Creates and edits everything, the stage plot included, on every device, and shares the link. The plot of a past gig is read-only.</div>
-    <div data-role="member">Everything read-only, plus <b class="ui">Share rider PDF</b>. Before anything is set up: <b class="ui">The band hasn’t set up the stage for this gig yet.</b></div>
+    <div data-role="member">Everything read-only, plus <b class="ui">Share rider PDF</b>. Before anything is set up: <b class="ui">The band hasn't set up the stage for this gig yet.</b></div>
   </div>
   <div class="devnote" data-devices="tablet">Rider &amp; stage is a tab of the gig, laid out as a board; in the composer it can be prepared before the gig is created.</div>
+
+  <h3 id="art-input-list-for-the-engineer" data-roles="admin,member">Input list for the sound engineer</h3>
+  <p>Besides the source, the mic or DI and who plays it, each channel says which stand it needs, whether it needs 48V phantom power and anything the engineer should know.</p>
+  <p class="steps-title">Fill in the details (admins)</p>
+  <ol class="steps">
+    <li><b class="ui">OPEN</b> next to <b class="ui">RIDER &amp; STAGE</b>, then <b class="ui">EDIT LIST</b> next to <b class="ui">Input list</b>, and tap a channel.</li>
+    <li>Under <b class="ui">STAND</b>: <b class="ui">Tall</b>, <b class="ui">Short</b>, <b class="ui">Clip</b> or <b class="ui">None</b>.</li>
+    <li><b class="ui">48V phantom power</b> for a condenser mic or an active DI.</li>
+    <li>Under <b class="ui">NOTES</b>, up to 60 characters for the engineer, such as where the mic goes; then <b class="ui">SAVE LIST</b>.</li>
+  </ol>
+  <ul>
+    <li>BandWith suggests a stand that suits the source (a clip for snare and toms, a short stand for the kick and the amps, none for a DI, a tall stand for the rest) and 48V for well-known condenser mics (C414, KM184, SM81, Beta 91A and the like) and active DIs. A channel keeps only what was changed.</li>
+    <li><b class="ui">CSV</b> next to <b class="ui">Input list</b> sends a file named after the gig, one row per channel (channel, source, mic or DI, stand, 48V, who, notes), for a spreadsheet or the console.</li>
+    <li>The details show on the gig (stand under the source, a 48V badge, the note in small type), in the rider PDF (stand and 48V columns, notes under the source) and on the venue’s page, in its language.</li>
+  </ul>
+  <div class="roles">
+    <div data-role="admin">Sets the stand, 48V and notes of every channel, and exports the CSV.</div>
+    <div data-role="member">Sees the details read-only and can export the CSV too.</div>
+  </div>
+  <aside class="note privacy">The venue reads the notes on its page and in the PDF: keep fees and private remarks out of them.</aside>
+  <figure class="shot" data-shot="rider-input-list" data-device="phone"><figcaption>The input list of a gig: stands, 48V and notes for the engineer, with CSV next to EDIT LIST.</figcaption></figure>
+
+  <h3 id="art-stage-units" data-roles="admin,member">Feet or meters on the stage</h3>
+  <p>The stage size, the power the band needs and the standard rider text use one set of units for the whole band: feet with 20 A circuits at 120 V, or meters with 16 A circuits at 230 V. The band and the venue read the same units on any phone.</p>
+  <ul>
+    <li>A band that invoices from the United States gets feet, any other country meters; with no country yet, a band that prices in US dollars gets feet.</li>
+    <li>An admin can choose: <b class="ui">Band settings</b> → <b class="ui">Travel &amp; sound</b> → <b class="ui">3. Rider &amp; stage</b>, <b class="ui">Stage units</b>: <b class="ui">Feet · 120 V</b> or <b class="ui">Meters · 230 V</b>, then <b class="ui">Save changes</b>.</li>
+    <li>Switching moves nothing: the plot keeps its size, only the numbers read and typed change, and a whole number of feet stays whole after saving.</li>
+  </ul>
 
   <h3 id="art-fee-and-payouts-on-a-gig" data-roles="admin,member">Fee and payouts on a gig</h3>
   <ol class="steps">
@@ -360,15 +389,38 @@
     <li>The <b class="ui">Admin only</b> sheet shows the <b class="ui">Band fee</b>, <b class="ui">PAYOUTS DUE · {count}</b> with the amount still owed, and <b class="ui">MUSICIANS · {paid} OF {total} PAID</b>.</li>
     <li>The round <b class="ui">{name} paid</b> switch marks a musician paid or not; <b class="ui">MARK ALL AS PAID</b> marks every musician who confirmed, has a fee and is not paid yet.</li>
     <li>The pencil (<b class="ui">Edit fee</b>) changes the fees, <b class="ui">Fee to be discussed (TBD)</b> or the extra band fee.</li>
+    <li><b class="ui">Add expense</b> records a cost of the gig, such as mileage or a rental, which comes out of the band fund (<a data-ref="gig-expenses-and-mileage">expenses and mileage</a>).</li>
   </ol>
+  <p class="steps-title">Keep the fee and the accepted quote the same (admins)</p>
   <ul>
-    <li>Fee card, admins: <b class="ui">Band fee</b>, <b class="ui">Musician payouts ({count})</b>, <b class="ui">Band fund</b> (what stays with the band), <b class="ui">Deposit</b> with its share and <b class="ui">paid</b>; tags <b class="ui">DEPOSIT DUE</b> and <b class="ui">To be discussed</b> (Fee TBD).</li>
+    <li>When the gig comes from a quote the client accepted, the fee sheet shows the <b class="ui">Accepted quote</b> with its number and amount.</li>
+    <li>Another amount needs a reason in <b class="ui">Why it differs (required)</b>, for example a cash discount or an agency commission; <b class="ui">Match the quote</b> goes back to the amount the client accepted.</li>
+    <li>While the two differ, the fee card says so in orange with the reason, and <b class="ui">FEE &amp; PAYOUTS</b> offers <b class="ui">Match the quote or say why</b>. When they agree, the sheet shows <b class="ui">As agreed with the client</b> and the quote number.</li>
+  </ul>
+  <ul>
+    <li>Fee card, admins: <b class="ui">Band fee</b>, <b class="ui">Musician payouts ({count})</b>, the expenses, <b class="ui">Band fund</b> (what stays with the band after payouts and expenses), <b class="ui">Deposit</b> with its share and <b class="ui">paid</b>; tags <b class="ui">DEPOSIT DUE</b> and <b class="ui">To be discussed</b> (Fee TBD).</li>
     <li>Members: <b class="ui">Your fee</b> and <b class="ui">PAYOUT DETAILS</b>, which opens <b class="ui">Your assigned fee</b> with a paid or not paid badge.</li>
     <li>After a band gig has taken place, every confirmed musician with a fee above zero and not marked paid is due; pending and declined musicians are owed nothing. Shows that end after midnight count only once they are over.</li>
-    <li>On Home, admins see <b class="ui">Payouts due</b> under <b class="ui">Your turn</b> with <b class="ui">Pay</b> (opens the gig on this sheet); members see <b class="ui">You're owed {amount}</b> with <b class="ui">Open</b>.</li>
+    <li>On Home, admins see <b class="ui">Payouts due</b> under Your turn with <b class="ui">Pay</b> (opens the gig on this sheet); members see <b class="ui">You're owed {amount}</b> with <b class="ui">Open</b>.</li>
   </ul>
   <aside class="note privacy">A member only ever sees their own fee and payout; the band fee, other musicians’ fees, the band fund and the deposit are for admins.</aside>
   <aside class="note tip">Here the band pays its musicians. The client paying the band, invoices and the ledger are in <a data-ref="payouts-due">payments and income</a>.</aside>
+
+  <h3 id="art-gig-expenses-and-mileage" data-roles="admin">Expenses and mileage on a gig</h3>
+  <p>A gig’s costs come out of the band fund: added on the gig, they show what really stays with the band once the musicians and the costs are paid.</p>
+  <ol class="steps">
+    <li><b class="ui">FEE &amp; PAYOUTS</b> on the fee card (on iPad, the <b class="ui">MONEY</b> tab), then <b class="ui">Add expense</b>.</li>
+    <li>The kind: <b class="ui">Mileage</b>, <b class="ui">Rental</b>, <b class="ui">Commission</b>, <b class="ui">Parking &amp; tolls</b>, <b class="ui">Food</b>, <b class="ui">Gear</b> or <b class="ui">Other</b>.</li>
+    <li><b class="ui">Mileage</b>: the <b class="ui">Miles</b> and the <b class="ui">Rate per mile</b> (<b class="ui">Kilometers</b> and <b class="ui">Rate per km</b> outside the US). <b class="ui">Commission</b>: a percent of the gig fee. The rest: the <b class="ui">Amount</b>.</li>
+    <li>A <b class="ui">Note (optional)</b>, then the button with the amount, for example Add $91.20.</li>
+  </ol>
+  <ul>
+    <li>The sheet lists the expenses with their total; mileage shows distance and rate, such as 120 mi × 0.76. The fee card shows them too, and the <b class="ui">Band fund</b> goes down by their total, to the cent; when costs exceed what is left it reads <b class="ui">Band fund · loss</b>.</li>
+    <li>The × next to an expense removes it after <b class="ui">Delete this expense?</b>.</li>
+  </ul>
+  <aside class="note tip">For a band in the US the rate per mile starts at the IRS business rate on the gig’s date: a helper, not tax advice. Elsewhere it starts empty.</aside>
+  <aside class="note privacy">Expenses are for admins, like the band fee and the band fund; members only see their own fee.</aside>
+  <figure class="shot" data-shot="gig-expense-mileage" data-device="phone"><figcaption>Adding mileage: 120 miles at the IRS rate, with the amount on the button.</figcaption></figure>
 
   <h2>Answers, drop-outs and deputies</h2>
 
