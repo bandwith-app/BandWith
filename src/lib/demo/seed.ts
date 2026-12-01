@@ -358,6 +358,13 @@ export const buildSeed = (): DemoDB => {
         ['Bass', 'DI', 'Jonah'], ['Guitar', 'SM57', 'Sam'], ['Keys L', 'DI', 'Lena'], ['Keys R', 'DI', 'Lena'],
         ['Lead vox', 'Beta 58', 'Leo'], ['Bvx 1', 'SM58', 'Sam'], ['Bvx 2', 'SM58', 'Lena'], ['Playback', 'DI', 'Lena'], ['Spare vox', 'SM58', 'Guest'],
       ].map(([source, mic, who], i) => ({ id: `ch-${i}`, source, mic, kind: mic === 'DI' ? 'di' : 'mic', who })),
+      // Plan R2: what differs from the default stand / 48 V, plus notes for the engineer.
+      input_details: {
+        'ch-0': { notes: 'Inside the kick, port side' },
+        'ch-5': { notes: 'Off-axis, cab on a stand' },
+        'ch-8': { notes: 'Own mic, wired' },
+        'ch-11': { notes: 'Stereo to mono is fine' },
+      },
       band_brings: ['PA 2× 12" + sub', 'Mixer XR18', 'Backline', 'Lights'],
       venue_provides: ['Power 2× 20A', 'Stage 20 × 13 ft', 'Green room', 'Dinner × 6'],
     },

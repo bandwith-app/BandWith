@@ -5,6 +5,9 @@ import { cn } from '@/app/components/ui/utils';
 import { intlLocale, useT } from '@/lib/i18n';
 import { channelLabel, playersOf, type InputChannel, type StageData, type StagePlot } from '@/lib/stagePlot';
 import type { EventRider } from '@/lib/services/eventStage';
+import { shareFile } from '@/lib/nativeFiles';
+import { detailOf, inputListCsv, type InputDetails, type MicStand } from '@/lib/inputDetails';
+import { standName } from './InputListEditor';
 import { StagePlotView } from './StagePlotView';
 
 type T = ReturnType<typeof useT>;
@@ -63,9 +66,33 @@ export const PlotTabs: React.FC<{ plots: StagePlot[]; active: string | undefined
   );
 };
 
-/** Input list (CH · SOURCE · MIC / DI · WHO). Shows `limit` rows with "Show all". */
-export const InputListTable: React.FC<{ inputs: InputChannel[]; limit?: number; compact?: boolean }> = ({
+const standLine = (st: MicStand, t: T): string =>
+  st === 'tall' ? t('Tall stand') : st === 'short' ? t('Short stand') : st === 'clip' ? t('Clip mount') : '';
+
+/**
+ * The input list as CSV for the console or a spreadsheet (plan R2), shared
+ * or downloaded as "<gig> - input list.csv".
+ */
+export async function shareInputListCsv(inputs: InputChannel[], details: InputDetails | undefined, eventTitle: string, t: T) {
+  const csv = inputListCsv(inputs, details, {
+    ch: t('CH'),
+    source: t('SOURCE'),
+    mic: t('MIC / DI'),
+    stand: t('STAND'),
+    phantom: '48V',
+    who: t('WHO'),
+    notes: t('NOTES'),
+    yes: t('Yes'),
+    stands: { tall: standName('tall', t), short: standName('short', t), clip: standName('clip', t), none: '' },
+  });
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+  return shareFile(blob, `${eventTitle} - ${t('input list')}.csv`, { title: eventTitle, dialogTitle: t('Export input list') });
+}
+
+/** Input list (CH · SOURCE · MIC / DI · WHO), with stand / 48 V / notes under the source. Shows `limit` rows with "Show all". */
+export const InputListTable: React.FC<{ inputs: InputChannel[]; details?: InputDetails; limit?: number; compact?: boolean }> = ({
   inputs,
+  details,
   limit,
   compact = false,
 }) => {
@@ -90,7 +117,10 @@ export const InputListTable: React.FC<{ inputs: InputChannel[]; limit?: number; 
           {rows.map((c, i) => (
             <tr key={c.id} className="border-t border-border">
               <td className="bw-label-sm text-muted-foreground py-2.5 pr-2 tabular-nums">{channelLabel(i)}</td>
-              <td className="bw-body-md font-medium py-2.5 pr-2 [overflow-wrap:anywhere]">{c.source}</td>
+              <td className="py-2.5 pr-2 [overflow-wrap:anywhere]">
+                <span className="block bw-body-md font-medium">{c.source}</span>
+                <ChannelExtras detail={detailOf(c, details)} t={t} />
+              </td>
               <td className={cn('py-2.5 pr-2', compact && 'text-right')}>
                 {compact ? (
                   <span
@@ -105,7 +135,7 @@ export const InputListTable: React.FC<{ inputs: InputChannel[]; limit?: number; 
                   <span className="bw-label-xs">{c.mic.toUpperCase()}</span>
                 )}
               </td>
-              {!compact && <td className="bw-body-sm text-muted-foreground py-2.5 text-right [overflow-wrap:anywhere]">{c.who}</td>}
+              {!compact && <td className="bw-body-sm text-muted-foreground py-2.5 text-right break-words">{c.who}</td>}
             </tr>
           ))}
         </tbody>
@@ -121,6 +151,20 @@ export const InputListTable: React.FC<{ inputs: InputChannel[]; limit?: number; 
         </button>
       )}
     </div>
+  );
+};
+
+const ChannelExtras: React.FC<{ detail: ReturnType<typeof detailOf>; t: T }> = ({ detail, t }) => {
+  const stand = standLine(detail.stand, t);
+  if (!stand && !detail.phantom && !detail.notes) return null;
+  return (
+    <span className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5">
+      {stand && <span className="bw-label-xs text-muted-foreground">{stand}</span>}
+      {detail.phantom && (
+        <span className="inline-flex h-5 px-1.5 items-center rounded-[4px] bw-label-xs bg-foreground text-background">48V</span>
+      )}
+      {detail.notes && <span className="basis-full bw-body-sm text-muted-foreground">{detail.notes}</span>}
+    </span>
   );
 };
 

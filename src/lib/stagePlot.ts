@@ -8,6 +8,7 @@
  * row never breaks a screen.
  */
 import { instrumentKeys } from './instruments';
+import { asInputDetails, type InputDetails } from './inputDetails';
 
 export type PlotItemKind = 'player' | 'wedge' | 'speaker' | 'di';
 
@@ -62,6 +63,8 @@ export interface StageData {
   bandBrings: string[];
   venueProvides: string[];
   venueAgreed: boolean;
+  /** Stand / 48 V / notes per channel id (migration 205). Absent when none are set. */
+  inputDetails?: InputDetails;
 }
 
 /** The database row (snake case). */
@@ -72,6 +75,8 @@ export interface StageRow {
   band_brings: unknown;
   venue_provides: unknown;
   venue_agreed?: boolean | null;
+  /** Own column (205), only written when there are details. */
+  input_details?: unknown;
 }
 
 export const LIMITS = { plots: 6, items: 40, inputs: 96, lines: 40, text: 80 } as const;
@@ -149,13 +154,16 @@ const asLines = (v: unknown): string[] =>
 /** A row from event_stage (or the rider page's `stage`), sanitised. */
 export function asStageData(row: Partial<StageRow> | null | undefined): StageData {
   if (!row) return { ...EMPTY_STAGE };
+  const inputs = Array.isArray(row.inputs) ? row.inputs.map(asInput).filter((i): i is InputChannel => !!i).slice(0, LIMITS.inputs) : [];
+  const inputDetails = asInputDetails(row.input_details, inputs.map((c) => c.id));
   return {
     plots: Array.isArray(row.plots) ? row.plots.map(asPlot).filter((p): p is StagePlot => !!p).slice(0, LIMITS.plots) : [],
-    inputs: Array.isArray(row.inputs) ? row.inputs.map(asInput).filter((i): i is InputChannel => !!i).slice(0, LIMITS.inputs) : [],
+    inputs,
     mixer: str(row.mixer, 60),
     bandBrings: asLines(row.band_brings),
     venueProvides: asLines(row.venue_provides),
     venueAgreed: row.venue_agreed === true,
+    ...(Object.keys(inputDetails).length ? { inputDetails } : {}),
   };
 }
 
@@ -168,6 +176,7 @@ export function toStageRow(d: StageData): StageRow {
     band_brings: d.bandBrings,
     venue_provides: d.venueProvides,
     venue_agreed: d.venueAgreed,
+    input_details: d.inputDetails,
   });
   return {
     plots: clean.plots.map((p) => ({
@@ -199,6 +208,7 @@ export function toStageRow(d: StageData): StageRow {
     band_brings: clean.bandBrings,
     venue_provides: clean.venueProvides,
     venue_agreed: clean.venueAgreed,
+    ...(clean.inputDetails ? { input_details: clean.inputDetails } : {}),
   };
 }
 

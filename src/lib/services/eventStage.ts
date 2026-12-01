@@ -31,12 +31,16 @@ export interface EventStage {
   updatedAt: string | null;
 }
 
+const STAGE_COLS = 'plots, inputs, mixer, band_brings, venue_provides, venue_agreed, updated_at';
+
+/** Database before 205 (no input_details column): read and save the stage without it. */
+const noDetailsColumn = (err: { code?: string; message?: string } | null): boolean =>
+  !!err && (err.code === '42703' || err.code === 'PGRST204' || /input_details/.test(err.message || ''));
+
 export async function getEventStage(eventId: string): Promise<Result<EventStage | null>> {
-  const { data, error } = await supabase
-    .from('event_stage')
-    .select('plots, inputs, mixer, band_brings, venue_provides, venue_agreed, updated_at')
-    .eq('event_id', eventId)
-    .maybeSingle();
+  const read = (cols: string) => supabase.from('event_stage').select(cols).eq('event_id', eventId).maybeSingle();
+  let { data, error } = await read(`${STAGE_COLS}, input_details`);
+  if (noDetailsColumn(error)) ({ data, error } = await read(STAGE_COLS));
   if (error) {
     if (isMissing(error)) return { data: null, error: null };
     return { data: null, error: new Error(error.message) };
@@ -45,10 +49,18 @@ export async function getEventStage(eventId: string): Promise<Result<EventStage 
   return { data: { data: asStageData(data as any), saved: true, updatedAt: (data as any).updated_at ?? null }, error: null };
 }
 
-/** Saves the whole stage of a gig (admins). */
+/**
+ * Saves the whole stage of a gig (admins). The input details (205) are
+ * written only when the stage carries them (`inputDetails` set, even empty),
+ * so a save from a screen that never loaded them does not wipe them.
+ */
 export async function saveEventStage(eventId: string, bandId: string, stage: StageData): Promise<{ error: Error | null }> {
-  const row = { event_id: eventId, band_id: bandId, ...toStageRow(stage) };
-  const { data, error } = await supabase.from('event_stage').upsert(row, { onConflict: 'event_id' }).select('event_id');
+  const { input_details: details, ...stageRow } = toStageRow(stage);
+  const base = { event_id: eventId, band_id: bandId, ...stageRow };
+  const upsert = (row: Record<string, unknown>) =>
+    supabase.from('event_stage').upsert(row, { onConflict: 'event_id' }).select('event_id');
+  let { data, error } = await upsert(stage.inputDetails !== undefined ? { ...base, input_details: details ?? {} } : base);
+  if (noDetailsColumn(error) && stage.inputDetails !== undefined) ({ data, error } = await upsert(base));
   if (error) return { error: new Error(error.message) };
   if (!data || (Array.isArray(data) && data.length === 0)) {
     return { error: new Error(t("This change wasn't saved: only band admins can edit the rider & stage.")) };
