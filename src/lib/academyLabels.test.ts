@@ -199,6 +199,11 @@ describe('Handbook labels are the app’s labels', () => {
     'follow-in-stage-mode',
     'stage-bluetooth-sync',
     'changes-without-signal',
+    'rider-and-stage',
+    'input-list-for-the-engineer',
+    'stage-units',
+    'fee-and-payouts-on-a-gig',
+    'gig-expenses-and-mileage',
   ];
   const HANDBOOK = import.meta.glob<string>(['/docs/handbook/en/*.html', '/docs/handbook/it/*.html'], {
     query: '?raw',
