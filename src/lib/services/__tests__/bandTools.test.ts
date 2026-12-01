@@ -143,7 +143,7 @@ describe('contract PDF', () => {
     const s = ascii(buildContractPdfBytes(r, { bandName: 'The Band', stage, now: new Date(2026, 10, 10) }));
     // Header: the gig at a glance, no document status for the venue.
     expect(s).not.toContain('Status:');
-    for (const label of ['(EVENT)', '(DATE)', '(VENUE)', '(VERSION)', '(Villa Aurora)', '(v3)']) expect(s).toContain(label);
+    for (const label of ['(EVENT)', '(DATE)', '(VENUE)', '(VERSION)', '(Villa Aurora)', '(v3 \xB7 replaces v2)']) expect(s).toContain(label);
     // DI boxes and channels say DI; a model after "DI" stays as text.
     expect(s).toContain('(DI) Tj');
     expect(s).toContain('(RADIAL J48)');

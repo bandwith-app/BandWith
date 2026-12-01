@@ -4,7 +4,8 @@ import { parseLocalDate, toLocalDateString, todayLocal } from '../dates';
 import { t, translate, intlLocale, loadLocale, LANGUAGES, type Locale } from '@/lib/i18n';
 import { planRefusal } from '@/lib/userError';
 import { serverErrorText } from '@/lib/deletionRefusal';
-import { channelLabel, isExtraKind, type StageData } from '../stagePlot';
+import { channelLabel, channelNumbers, type PlotItem, type StageData, type StagePlot } from '../stagePlot';
+import { contactLine, monitorsLine, powerLine, powerText, riserText, scheduleCells, versionLabel, type ShowTimes } from '../showSchedule';
 import { stageSizeIn, type StageUnits } from '../stageUnits';
 import { detailOf, type MicStand } from '../inputDetails';
 
@@ -478,6 +479,8 @@ interface PdfOptions {
   stage?: StageData | null;
   /** Units of the stage size (the band's, src/lib/stageUnits.ts); meters when missing. */
   stageUnits?: StageUnits;
+  /** Riders: the gig's load-in, soundcheck and show times, for the day-of-show block (plan R3). */
+  times?: ShowTimes;
   /** "Generated with BandWith" in the footer (default); off once the plan includes branding (bandWithFooter). */
   bandWith?: boolean;
 }
@@ -525,7 +528,7 @@ export const buildContractPdfBytes = (c: Contract, opts: PdfOptions = {}): Uint8
     }
   };
   /** The writable area ends above the footer. */
-  const fits = (height: number) => y - height >= MARGIN + 28;
+  const fits = (height: number) => y - height >= MARGIN + 18;
   const ensure = (height: number) => {
     if (!fits(height)) newPage();
   };
@@ -568,18 +571,31 @@ export const buildContractPdfBytes = (c: Contract, opts: PdfOptions = {}): Uint8
         textAt(fit(col.label, 7.5, col.width, true), col.x, y, 7.5, true, 0.45);
         col.lines.forEach((line, i) => textAt(line, col.x, y - 15 - i * 14, 11));
       }
-      y -= h + 6;
+      y -= h + 4;
     };
     grid([
       [tr('Event'), c.event_name, 3],
       [tr('Date'), date(c.event_date), 2],
       [tr('Venue'), c.client_name, 3],
-      [tr('Version'), c.version ? `v${c.version}` : null, 1.2],
+      // "v4 · replaces v3": the venue throws the old one away (plan R3).
+      [tr('Version'), versionLabel(c.version, tr) || null, (c.version ?? 0) > 1 ? 2.4 : 1.2],
     ]);
     grid([
       [tr('Email'), c.client_email, 3],
       [tr('Valid until'), date(c.expires_at), 2],
     ]);
+    // Who to call on the day and when things happen (plan R3).
+    const info = opts.stage?.showInfo;
+    // A phone number never breaks across lines (no-break spaces).
+    const contact = contactLine(info && { ...info, contactPhone: info.contactPhone?.replace(/ /g, '\u00a0') });
+    const schedule = scheduleCells(opts.times ?? {}, info, lang, tr);
+    // Weights in points: each time as wide as its title ("SOUNDCHECK") or
+    // its time ("7 PM–11 PM") needs, the contact gets the rest.
+    const timeW = (label: string, value: string) =>
+      Math.max(textWidth(toWinAnsi(label.toUpperCase()), 7.5, true), textWidth(toWinAnsi(value), 11)) + 2;
+    const times = schedule.map(([label, value]): [string, string, number] => [label, value, timeW(label, value)]);
+    const free = CONTENT_W - 16 * times.length - times.reduce((sum, x) => sum + x[2], 0);
+    grid([[tr('Day of show'), contact, Math.max(110, free)], ...times]);
     rule();
   } else {
     y -= 4;
@@ -619,7 +635,7 @@ export const buildContractPdfBytes = (c: Contract, opts: PdfOptions = {}): Uint8
    * first `keep` points of what follows.
    */
   const heading = (label: string, meta = '', keep = 60) => {
-    y -= 28;
+    y -= 22;
     ensure(keep + 26);
     const m = toWinAnsi(meta);
     const mw = m ? textWidth(m, 9) + 16 : 0;
@@ -650,34 +666,88 @@ export const buildContractPdfBytes = (c: Contract, opts: PdfOptions = {}): Uint8
       ops.push(`0 G 1 w 1 g ${n(cx - w / 2)} ${n(cy - h / 2)} ${n(w)} ${n(h)} re B`);
       centred('DI', cx, cy - size * 0.36, size, true);
     };
-    for (const plot of stage.plots.filter((p) => p.items.length > 0)) {
+    const units = opts.stageUnits ?? 'metric';
+    // One page a venue can work from (plan R3): the main layout's plot is
+    // kept short enough for the input list to fit under it.
+    const PLOT_MAX_H = 170;
+    const bolt = (cx: number, cy: number, size: number) => {
+      const k = size / 12;
+      const pts: [number, number][] = [[7, 0.5], [2, 7], [5.4, 7], [4.6, 11.5], [10, 4.8], [6.5, 4.8]];
+      const at = ([x, yy]: [number, number]) => `${n(cx - size / 2 + x * k)} ${n(cy + size / 2 - yy * k)}`;
+      ops.push(`1 g ${at(pts[0])} m ${pts.slice(1).map((p) => `${at(p)} l`).join(' ')} h f`);
+    };
+    const drawPlot = (plot: StagePlot) => {
       const ratio = plot.widthM && plot.depthM ? Math.min(2.1, Math.max(1.3, plot.widthM / plot.depthM)) : 1.6;
-      const boxW = CONTENT_W;
-      const boxH = Math.round(boxW / ratio);
-      heading(`${tr('STAGE PLOT')} · ${plot.name.toUpperCase()}`, stageSizeIn(plot, opts.stageUnits ?? 'metric'), boxH + 44);
+      const boxH = Math.min(PLOT_MAX_H, Math.round(CONTENT_W / ratio));
+      const boxW = Math.min(CONTENT_W, Math.round(boxH * ratio));
+      const x0 = MARGIN + (CONTENT_W - boxW) / 2;
+      heading(`${tr('STAGE PLOT')} · ${plot.name.toUpperCase()}`, stageSizeIn(plot, units), boxH + 44);
       const top = y;
       const bottom = y - boxH;
-      ops.push(`[4 3] 0 d 0.6 G 1 w ${n(MARGIN)} ${n(bottom)} ${n(boxW)} ${n(boxH)} re S [] 0 d`);
-      // Risers, power drops, stands and IEM packs (206) are drawn by the one-page tech pack (R3).
-      for (const it of plot.items.filter((i) => !isExtraKind(i.kind))) {
-        const cx = MARGIN + it.x * boxW;
+      ops.push(`[4 3] 0 d 0.6 G 1 w ${n(x0)} ${n(bottom)} ${n(boxW)} ${n(boxH)} re S [] 0 d`);
+      // Desk channels next to a musician or a DI box: "1–4".
+      const badge = (it: PlotItem, cx: number, cy: number) => {
+        const ch = toWinAnsi(channelNumbers(it.id, stage.inputs));
+        if (!ch) return;
+        const w = textWidth(ch, 6.5) + 6;
+        const bx = Math.min(cx + 10, x0 + boxW - w);
+        ops.push(`1 g 0 G 0.6 w ${n(bx)} ${n(cy + 5)} ${n(w)} 9 re B`);
+        textAt(ch, bx + 3, cy + 7.3, 6.5);
+      };
+      // Risers first: they sit under the musicians on them.
+      const items = [...plot.items].sort((a, b) => Number(b.kind === 'riser') - Number(a.kind === 'riser'));
+      for (const it of items) {
+        const cx = x0 + it.x * boxW;
         const cy = top - it.y * boxH;
-        if (it.kind === 'player') {
+        if (it.kind === 'riser') {
+          // To scale when both sizes are known, never past the stage's edges (as in the app).
+          const w = plot.widthM && it.widthM ? Math.min(1, it.widthM / plot.widthM) : 0.3;
+          const h = plot.depthM && it.depthM ? Math.min(1, it.depthM / plot.depthM) : 0.3;
+          const left = Math.min(1 - w, Math.max(0, it.x - w / 2));
+          const upper = Math.min(1 - h, Math.max(0, it.y - h / 2));
+          const rx = x0 + left * boxW;
+          const ry = top - (upper + h) * boxH;
+          ops.push(`0.93 g 0.45 G 1 w ${n(rx)} ${n(ry)} ${n(w * boxW)} ${n(h * boxH)} re B`);
+          // Its size on its top edge, like a tab.
+          const cap = toWinAnsi(riserText(it, units, tr));
+          const tw = textWidth(cap, 6.5, true);
+          const tx = rx + (w * boxW) / 2 - tw / 2;
+          const ty = top - upper * boxH;
+          ops.push(`1 g ${n(tx - 2)} ${n(ty - 4)} ${n(tw + 4)} 8 re f`);
+          textAt(cap, tx, ty - 2.3, 6.5, true, 0.35);
+        } else if (it.kind === 'player') {
           ops.push(`${it.lead ? LIME : '0 g'} ${circle(cx, cy, 15)} f`);
           centred(it.code || '', cx, cy - 4, 10, true, it.lead ? 0 : 1);
           if (it.label) centred(it.label, cx, cy - 27, 7.5, false, 0.4);
+          badge(it, cx, cy + 4);
         } else if (it.kind === 'speaker') {
           ops.push(`0 g ${n(cx - 5)} ${n(cy - 15)} 10 30 re f`);
         } else if (it.kind === 'di') {
           diBox(cx, cy, 22, 12, 7);
           if (it.label) centred(it.label, cx, cy - 17, 7.5, false, 0.4);
+          badge(it, cx, cy);
+        } else if (it.kind === 'power') {
+          ops.push(`0 g ${n(cx - 6)} ${n(cy - 6)} 12 12 re f`);
+          bolt(cx, cy, 10);
+          centred(powerText(it), cx, cy - 14, 6.5, false, 0.4);
+        } else if (it.kind === 'stand') {
+          ops.push(`0 G 1 w ${circle(cx, cy + 2, 3)} S ${n(cx)} ${n(cy - 1)} m ${n(cx - 4)} ${n(cy - 7)} l S ${n(cx)} ${n(cy - 1)} m ${n(cx + 4)} ${n(cy - 7)} l S`);
+          if (it.label) centred(it.label, cx, cy - 15, 7, false, 0.4);
+        } else if (it.kind === 'iem') {
+          ops.push(`0 G 0.8 w 1 g ${n(cx - 9)} ${n(cy - 5)} 18 10 re B`);
+          centred('IEM', cx, cy - 2.2, 5.5, true);
+          if (it.label) centred(it.label, cx, cy - 13, 7, false, 0.4);
         } else {
           ops.push(`0 G 1 w ${n(cx - 11)} ${n(cy - 5)} 22 10 re S`);
         }
       }
       y = bottom - 14;
-      centred(tr('AUDIENCE'), MARGIN + boxW / 2, y, 8, false, 0.45);
-      // What the marks mean, for whoever reads the plot first.
+      // Stage right / left as the band sees it, facing the audience.
+      textAt(toWinAnsi(tr('SR')), x0, y, 8, true, 0.45);
+      centred(tr('AUDIENCE'), x0 + boxW / 2, y, 8, false, 0.45);
+      const sl = toWinAnsi(tr('SL'));
+      textAt(sl, x0 + boxW - textWidth(sl, 8, true), y, 8, true, 0.45);
+      // What the marks mean, for whoever reads the plot first (wraps to a second line).
       y -= 22;
       const kinds = new Set(plot.items.map((i) => i.kind));
       const legend: [string, (x: number, cy: number) => void][] = [];
@@ -686,16 +756,38 @@ export const buildContractPdfBytes = (c: Contract, opts: PdfOptions = {}): Uint8
       if (kinds.has('wedge')) legend.push([tr('Wedge'), (x, cy) => ops.push(`0 G 1 w ${n(x)} ${n(cy - 3)} 14 6 re S`)]);
       if (kinds.has('speaker')) legend.push([tr('Speaker'), (x, cy) => ops.push(`0 g ${n(x + 4)} ${n(cy - 6)} 5 12 re f`)]);
       if (kinds.has('di')) legend.push([tr('DI box'), (x, cy) => diBox(x + 8, cy, 16, 9, 5.5)]);
+      if (kinds.has('riser')) legend.push([tr('Riser'), (x, cy) => ops.push(`0.93 g 0.45 G 1 w ${n(x)} ${n(cy - 4)} 14 8 re B`)]);
+      if (kinds.has('power')) legend.push([tr('Power drop'), (x, cy) => { ops.push(`0 g ${n(x + 2)} ${n(cy - 5)} 10 10 re f`); bolt(x + 7, cy, 8); }]);
+      if (kinds.has('stand')) legend.push([tr('Mic stand'), (x, cy) => ops.push(`0 G 1 w ${circle(x + 6, cy, 3.5)} S`)]);
+      if (kinds.has('iem')) legend.push([tr('IEM pack'), (x, cy) => ops.push(`0 G 0.8 w ${n(x)} ${n(cy - 4)} 16 8 re S`)]);
       let lx = MARGIN;
       for (const [label, glyph] of legend) {
         const s = toWinAnsi(label);
-        if (lx + 20 + textWidth(s, 8) > PAGE_W - MARGIN) break;
+        if (lx > MARGIN && lx + 20 + textWidth(s, 8) > PAGE_W - MARGIN) {
+          y -= 14;
+          lx = MARGIN;
+        }
         glyph(lx, y + 3);
         textAt(s, lx + 20, y, 8, false, 0.35);
         lx += 20 + textWidth(s, 8) + 18;
       }
       y -= 4;
-    }
+      // Monitors and power at a glance (plan R3).
+      const summary = (label: string, value: string) => {
+        if (!value) return;
+        const lines = wrapText(toWinAnsi(value), 9, CONTENT_W - 76);
+        y -= 14;
+        ensure(lines.length * 12);
+        textAt(toWinAnsi(label), MARGIN, y, 7.5, true, 0.45);
+        lines.forEach((line, k) => textAt(line, MARGIN + 76, y - k * 12, 9));
+        y -= (lines.length - 1) * 12;
+      };
+      summary(tr('MONITORS'), monitorsLine(plot.items, tr));
+      summary(tr('POWER'), powerLine(plot.items, tr));
+    };
+    // The main layout leads; other layouts follow the lists.
+    const [mainPlot, ...otherPlots] = stage.plots.filter((p) => p.items.length > 0);
+    if (mainPlot) drawPlot(mainPlot);
 
     if (stage.inputs.length > 0) {
       // CH · SOURCE · MIC / DI · STAND · 48V · WHO, the engineer's notes under
@@ -727,46 +819,53 @@ export const buildContractPdfBytes = (c: Contract, opts: PdfOptions = {}): Uint8
         tr('INPUT LIST'),
         [tr('{count} ch', { count: stage.inputs.length }), stage.mixer].filter(Boolean).join(' · '),
         // Start the table where at least a few rows fit, not one or two at a page's foot.
-        18 + Math.min(stage.inputs.length, 5) * 21,
+        18 + Math.min(stage.inputs.length, 5) * 16,
       );
       head();
       stage.inputs.forEach((ch, i) => {
         const di = ch.kind === 'di';
         // "DI" itself becomes the tag; a model after it ("DI · Radial J48") stays as text.
         const model = toWinAnsi((di ? ch.mic.replace(/^\s*di\b[\s·:\-–]*/i, '') : ch.mic).toUpperCase());
-        const src = wrapText(toWinAnsi(ch.source), 10.5, width.src, true);
-        const mic = model ? wrapText(model, 9.5, width.mic - (di ? 24 : 0)) : [];
-        const who = wrapText(toWinAnsi(ch.who), 10, width.who);
+        // Compact rows (11 pt a line): a club band's list fits under the plot on page 1 (plan R3).
+        const src = wrapText(toWinAnsi(ch.source), 9.5, width.src, true);
+        const mic = model ? wrapText(model, 8.5, width.mic - (di ? 22 : 0)) : [];
+        const who = wrapText(toWinAnsi(ch.who), 9, width.who);
         const extra = detailOf(ch, stage.inputDetails);
-        const notes = extra.notes ? wrapText(toWinAnsi(extra.notes), 8.5, width.src) : [];
-        const stand = wrapText(toWinAnsi(standLabel[extra.stand]), 9, width.stand);
-        const srcH = src.length * 13 + notes.length * 11;
-        const h = 8 + Math.max(13, srcH, mic.length * 13, who.length * 13, stand.length * 13);
+        const notes = extra.notes ? wrapText(toWinAnsi(extra.notes), 8, width.src) : [];
+        const stand = wrapText(toWinAnsi(standLabel[extra.stand]), 8.5, width.stand);
+        const srcH = src.length * 11 + notes.length * 10;
+        const h = 5 + Math.max(11, srcH, mic.length * 11, who.length * 11, stand.length * 11);
         if (!fits(h)) {
           newPage();
           head();
         }
         if (i % 2 === 1) ops.push(`0.965 g ${n(MARGIN)} ${n(y - h)} ${n(CONTENT_W)} ${n(h)} re f`);
-        const base = y - 14;
-        textAt(channelLabel(i), col.ch, base, 9.5, false, 0.45);
-        src.forEach((line, k) => textAt(line, col.src, base - k * 13, 10.5, true));
-        notes.forEach((line, k) => textAt(line, col.src, base - src.length * 13 - k * 11 + 1, 8.5, false, 0.4));
-        stand.forEach((line, k) => textAt(line, col.stand, base - k * 13, 9, false, 0.3));
-        if (extra.phantom) textAt('48V', col.ph, base, 8.5, true);
+        const base = y - 10.5;
+        textAt(channelLabel(i), col.ch, base, 8.5, false, 0.45);
+        src.forEach((line, k) => textAt(line, col.src, base - k * 11, 9.5, true));
+        notes.forEach((line, k) => textAt(line, col.src, base - src.length * 11 - k * 10 + 1, 8, false, 0.4));
+        stand.forEach((line, k) => textAt(line, col.stand, base - k * 11, 8.5, false, 0.3));
+        if (extra.phantom) textAt('48V', col.ph, base, 8, true);
         let mx = col.mic;
         if (di) {
-          ops.push(`0 g ${n(mx)} ${n(base - 2.5)} 18 11 re f`);
-          centred('DI', mx + 9, base + 0.5, 7, true, 1);
-          mx += 24;
+          ops.push(`0 g ${n(mx)} ${n(base - 2)} 16 9.5 re f`);
+          centred('DI', mx + 8, base + 0.5, 6.5, true, 1);
+          mx += 22;
         }
-        mic.forEach((line, k) => textAt(line, mx, base - k * 13, 9.5));
-        who.forEach((line, k) => textAt(line, col.who, base - k * 13, 10, false, 0.3));
+        mic.forEach((line, k) => textAt(line, mx, base - k * 11, 8.5));
+        who.forEach((line, k) => textAt(line, col.who, base - k * 11, 9, false, 0.3));
         y -= h;
       });
       rule(0.82);
     }
 
+    // Page 1 is the tech pack (plot, inputs, monitors, power); what follows starts page 2 (plan R3).
+    const techPack = !!mainPlot || stage.inputs.length > 0;
+    const pageTwo = () => {
+      if (techPack && pages.length === 1) newPage();
+    };
     if (stage.bandBrings.length > 0 || stage.venueProvides.length > 0) {
+      pageTwo();
       const gap = 24;
       const colW = (CONTENT_W - gap) / 2;
       const right = MARGIN + colW + gap;
@@ -794,12 +893,17 @@ export const buildContractPdfBytes = (c: Contract, opts: PdfOptions = {}): Uint8
         y -= h;
       }
     }
+
+    if (otherPlots.length) pageTwo();
+    otherPlots.forEach(drawPlot);
   }
 
   // Notes & terms (standard terms in the document's language, 08 #12).
   const content = contentInLanguage(c.content, rider ? 'rider' : 'contract', lang);
   if (content) {
     if (rider) {
+      // Terms and hospitality after the tech pack, from page 2 on (plan R3).
+      if (stage && pages.length === 1 && (stage.plots.some((p) => p.items.length > 0) || stage.inputs.length > 0)) newPage();
       heading(tr('REQUIREMENTS & NOTES'), '', 3 * 15);
       y -= 11;
       for (const line of wrapText(toWinAnsi(content), 10.5, CONTENT_W)) {

@@ -12,6 +12,7 @@ import { supabase } from '@/lib/supabase';
 import { APP_URL } from '@/lib/appUrl';
 import { t } from '@/lib/i18n';
 import { asStageData, toStageRow, type StageData } from '@/lib/stagePlot';
+import type { ShowTimes } from '@/lib/showSchedule';
 
 type Result<T> = { data: T; error: Error | null };
 
@@ -95,6 +96,18 @@ export interface EventRider {
   status: 'draft' | 'sent' | 'viewed' | 'signed' | 'expired';
   sentAt: string | null;
   viewedAt: string | null;
+}
+
+/** The gig's load-in, soundcheck and show times, for the tech pack PDF (plan R3). Empty when unreadable. */
+export async function getEventTimes(eventId: string): Promise<ShowTimes> {
+  const { data, error } = await supabase
+    .from('events')
+    .select('time, start_time, end_time, load_in_time, soundcheck_time')
+    .eq('id', eventId)
+    .maybeSingle();
+  if (error || !data) return {};
+  const row = data as Record<string, string | null>;
+  return { loadIn: row.load_in_time, soundcheck: row.soundcheck_time, show: row.start_time || row.time, end: row.end_time };
 }
 
 /** The rider linked to the gig (latest version), or null. */

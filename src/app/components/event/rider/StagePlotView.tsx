@@ -20,6 +20,7 @@ import {
   type StagePlot,
 } from '@/lib/stagePlot';
 import { fromDisplayLength, lengthUnit, stageSizeIn, toDisplayLength, type StageUnits } from '@/lib/stageUnits';
+import { powerText, riserText } from '@/lib/showSchedule';
 
 /** Width / depth of the drawn stage: wider stages draw wider, never too flat or too tall. */
 export function plotRatio(plot: StagePlot): number {
@@ -508,17 +509,10 @@ const kindName = (kind: PlotItemKind, t: ReturnType<typeof useT>): string =>
   kind === 'riser' ? t('Riser') : kind === 'power' ? t('Power drop') : kind === 'stand' ? t('Mic stand') : kind === 'iem' ? t('IEM pack') : '';
 
 /** "RISER 8 × 8 ft · 1 ft" (size and height in the band's units, when set). */
-export function riserCaption(item: PlotItem, units: StageUnits, t: ReturnType<typeof useT>): string {
-  const w = toDisplayLength(item.widthM, units);
-  const d = toDisplayLength(item.depthM, units);
-  const h = toDisplayLength(item.heightM, units);
-  const u = lengthUnit(units);
-  const size = [w && d ? `${w} × ${d} ${u}` : '', h ? `${h} ${u}` : ''].filter(Boolean).join(' · ');
-  return [t('RISER'), size].filter(Boolean).join(' ');
-}
+export const riserCaption = (item: PlotItem, units: StageUnits, t: ReturnType<typeof useT>): string => riserText(item, units, t);
 
 /** "2 × 20 A" */
-export const powerCaption = (item: PlotItem): string => `${item.count ?? 1} × ${item.amps ? `${item.amps} A` : ''}`.trim().replace(/×$/, '').trim();
+export const powerCaption = powerText;
 
 /** Riser size, power outlets and amps, and a caption for the new kinds. */
 const ExtraFields: React.FC<{ item: PlotItem; units: StageUnits; onPatch: (p: Partial<PlotItem>) => void }> = ({ item, units, onPatch }) => {

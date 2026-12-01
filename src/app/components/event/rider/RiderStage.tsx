@@ -21,6 +21,7 @@ import {
 import { CardHead, InputListTable, PlotTabs, RiderStatusCard, VenueAgreedTag, WhoBringsWhat, shareInputListCsv, shortDate } from './RiderParts';
 import { StagePlotView, plotRatio } from './StagePlotView';
 import { InputListEditor } from './InputListEditor';
+import { DayOfShowCard, DayOfShowSheet, hasShowInfo } from './DayOfShow';
 import { FoldSplit, useLaptopPose } from '@/app/components/duo/FoldSplit';
 import { defaultStageSize, fromDisplayLength, lengthUnit, stageSizeIn, toDisplayLength, type StageUnits } from '@/lib/stageUnits';
 import type { EventStageState } from './useEventStage';
@@ -113,6 +114,7 @@ export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | '
   const [editingPlot, setEditingPlot] = useState<StagePlot | null>(null);
   const [editingInputs, setEditingInputs] = useState(false);
   const [editingBrings, setEditingBrings] = useState(false);
+  const [editingDay, setEditingDay] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [confirmRebuild, setConfirmRebuild] = useState(false);
@@ -429,6 +431,25 @@ export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | '
     </section>
   );
 
+  // Day of show (plan R3): who the venue calls, doors and curfew. Members see it once the band set it.
+  const dayEdit = isAdmin && <SectionEdit label={t('EDIT')} ariaLabel={t('Edit day of show')} onClick={() => setEditingDay(true)} />;
+  const daySection = (isAdmin || hasShowInfo(base.showInfo)) && (
+    <section className="flex flex-col gap-4" aria-label={t('Day of show')}>
+      <h2 className="bw-h1">{t('DAY OF SHOW')}</h2>
+      <SectionBar action={dayEdit} />
+      <DayOfShowCard info={base.showInfo} isAdmin={isAdmin} />
+    </section>
+  );
+  const dayCard = (isAdmin || hasShowInfo(base.showInfo)) && (
+    <section className="flex flex-col gap-2" aria-label={t('Day of show')}>
+      <div className="flex items-center justify-between gap-3 min-h-9 px-1">
+        <h3 className="bw-h2">{t('DAY OF SHOW')}</h3>
+        {dayEdit}
+      </div>
+      <DayOfShowCard info={base.showInfo} isAdmin={isAdmin} />
+    </section>
+  );
+
   const bringsCard = (
     <section
       className={cn('flex flex-col gap-3', layout === 'board' && 'bg-card rounded-[24px] p-4')}
@@ -536,6 +557,16 @@ export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | '
           {t('The channels of the current lineup replace this list, and your changes to it are lost.')}
         </p>
       </BwSheet>
+      <DayOfShowSheet
+        open={editingDay}
+        info={base.showInfo}
+        onClose={() => setEditingDay(false)}
+        onSave={async (showInfo) => {
+          const ok = await save({ ...base, showInfo });
+          if (ok) setEditingDay(false);
+          return ok;
+        }}
+      />
       <BringsEditorSheet
         open={editingBrings}
         stage={base}
@@ -561,7 +592,10 @@ export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | '
             <div className="grid grid-cols-[1.15fr_1fr_1fr] gap-4 items-start">
               <div className="min-w-0">{plotCard}</div>
               <div className="min-w-0">{inputsCard}</div>
-              <div className="min-w-0">{bringsCard}</div>
+              <div className="flex flex-col gap-4 min-w-0">
+                {dayCard}
+                {bringsCard}
+              </div>
             </div>
           </>
         ) : cols === 2 ? (
@@ -572,12 +606,16 @@ export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | '
                 {plotCard}
                 {bringsCard}
               </div>
-              <div className="min-w-0">{inputsCard}</div>
+              <div className="flex flex-col gap-4 min-w-0">
+                {dayCard}
+                {inputsCard}
+              </div>
             </div>
           </>
         ) : (
           <>
             {riderCard}
+            {dayCard}
             {plotCard}
             {inputsCard}
             {bringsCard}
@@ -596,6 +634,7 @@ export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | '
   );
   const rest = (
     <>
+      {daySection}
       <section className="flex flex-col gap-4">
         <h2 className="bw-h1">{t('INPUT LIST')}</h2>
         {inputsBar}
