@@ -87,6 +87,33 @@ Pattern: every agency tool is agent-centric and gives the artist a free, read-on
 
 A second gap: **small agencies** (3–30 acts, 1–3 people), which are most agencies. Most booking software is priced and shaped for big rosters.
 
+### 3.1 Market sample and teardown (11-30)
+
+Desk research on 120 agency websites (80 US, Northeast first; 40 Italy) and a teardown of 10 tools (Stagent, ABOSS, SystemOne, Overture, Gigwell, Prism, Check Cherry, HoneyBook, BandCalendar, LiveDesk). The full notes, counts and sources are in the local strategy folder (§15), not in git.
+
+- **Size [data]:** where a roster is public, three in four US agencies have 15 acts or fewer (median 9); Italy median 10. Most Northeast agencies run their own house bands; about one in six US "agencies" is a single big band with a brand.
+- **Tools [data]:** a music-specific booking tool shows up on 3 of 80 US sites and on none of the 40 Italian ones. The real incumbent is a website form + spreadsheet + email/WhatsApp; the largest firms built their own (FileMaker portals and custom platforms).
+
+### 3.2 Where we do better and more intuitively (UX rules for G1–G4)
+
+Each line is a rule for the design, with the competitor gap it answers. Click counts are inferred from vendor guides, not measured.
+
+1. **Avails answer themselves.** The band's and members' calendars answer an avails request with zero clicks for the band. Others block dates by hand or share a Google Calendar.
+2. **The band answers in its own app.** Accept, counter, tick, share, from the place it already works. Elsewhere the artist gets a read-only portal or nothing.
+3. **Members and deputies inside the yes.** "Drummer missing" shows before the band answers, and the deputy is found right there. No competitor has a member layer.
+4. **Real holds.** Rank and expiry, visible to the band. Elsewhere an "option" has no rank or is hidden by default.
+5. **Statuses come from facts.** Record the deposit and the deal is confirmed. No cards to drag, no automations to set up. One status chain on both sides.
+6. **Zero staffing clicks.** An accepted offer fills lineup and member fees. Check Cherry needs about 6 clicks per musician.
+7. **Fewer steps to a signed contract.** Inferred 10–14 on Stagent, 15–20 on SystemOne, 18–22 on ABOSS, 22–28 on Gigwell. Target: 8 or fewer from avails to signed.
+8. **Fix a signer without restarting.** A wrong email or a new signer is edited in place; the contract does not go back to draft.
+9. **Booking flows into the night.** The couple's songs reach the setlist and Stage; others stop at the invoice.
+10. **Fee privacy by default.** Members see only their own fee; no per-person permission ticking.
+11. **Phone and offline on both sides.** Prism and LiveDesk have no app, BandCalendar is a web page, none documents offline (D12).
+12. **Bands off BandWith answer by link.** Email, SMS or WhatsApp, no account; one tap later brings the history into BandWith.
+13. **An act is a real band, not a "brand" slot.** No cap on how many bands an agency shows; Check Cherry caps brands per tier.
+14. **Show the band who holds the money.** Every pack and payout line says who collects (D9).
+15. **Clear entry.** Public plans, monthly, with a trial; pay for acts booked, never for musicians who answer. Values stay in the local paid-plans doc.
+
 ## 4. The agency workspace
 
 Web and iPad first (agencies work on laptops); the phone gets the inbox, the pipeline and quick actions. Built on the existing UI kit and layout rules (Duo postures, iPad `data-bw-wide`).
