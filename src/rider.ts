@@ -5,7 +5,8 @@
 // as seen for the band; `&preview=1` (the band checking its own link)
 // does not.
 
-import { asStageData, channelLabel, stageSize, type StageData, type StagePlot } from './lib/stagePlot';
+import { asStageData, channelLabel, type StageData, type StagePlot } from './lib/stagePlot';
+import { stageSizeIn, unitsFromLocale } from './lib/stageUnits';
 import { detailOf } from './lib/inputDetails';
 import { RIDER_STRINGS, fill, pickRiderLang, type RiderStrings } from './rider/strings';
 
@@ -33,6 +34,7 @@ const token = (params.get('t') ?? '').toLowerCase();
 const preview = params.get('preview') === '1';
 const lang = pickRiderLang([params.get('l') ?? '', ...(navigator.languages ?? []), navigator.language ?? '']);
 const S: RiderStrings = RIDER_STRINGS[lang];
+const units = unitsFromLocale([...(navigator.languages ?? []), navigator.language ?? '']);
 document.documentElement.lang = lang;
 
 const app = document.getElementById('app') as HTMLElement;
@@ -106,7 +108,8 @@ function plotEl(plot: StagePlot) {
       box.append(h('div', { class: `mark ${it.kind === 'wedge' ? 'w' : it.kind === 'speaker' ? 'sp' : 'di'}`, style: pos, 'aria-hidden': 'true' }, it.kind === 'di' ? 'DI' : ''));
     }
   }
-  const size = stageSize(plot);
+  // The reader's convention: feet for a US venue, meters elsewhere.
+  const size = stageSizeIn(plot, units);
   return h(
     'div',
     {},
