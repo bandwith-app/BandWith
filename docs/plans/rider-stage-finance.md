@@ -116,17 +116,24 @@ Ordered by value ÷ effort. Each item lists data impact: **none** (app only), **
 | F6 | **Money overview** | Replaces "Total revenue" with Booked · Collected · To collect · Musicians · Expenses · Net; month chart (cash basis); profit per gig; clients who owe (late in red, one-tap reminder); musicians' year totals. iPad two columns, phone and Duo stacked. | migration (aggregate RPC, admin only) |
 | F7 | **Exports** | CSV (income, expenses, payouts, by payment date) and a **year-end pack**: totals per musician / deputy, W-9 on file flag and 1099-NEC threshold for US bands ("not tax advice"); totals per musician for other countries. | migration (W-9 flag) |
 
-## 5. Rough time
+## 5. Time (calendar time, at agent pace)
 
-Days of focused work, including failing-first tests, Playwright on the 10 profiles and the emulator pass (iOS sims, Duo postures, Android) required before any build.
+Corrected on 2026-12-01 at the owner's request: estimates are **calendar time at the pace of the agents**, not person-days. The machine is always on, nothing else slows it down, and these are integrations of what already exists. For scale: #113 (+4k lines) and #409 (+2.9k lines) went from plan to merge in a few hours.
 
-| Wave | Items | Days |
+| Wave | Items | Calendar time |
 |---|---|---|
-| 1 | R1 0.5 · F1 1.5 · F2 2 · R2 2 | **6** |
-| 2 | R3 2 · R4 2.5 · R5 1 · F3 2 · F4 1 | **8.5** |
-| 3 | R6 2.5 · R7 1.5 · R8 1.5 · F5 2 · F6 2.5 · F7 1.5 | **11.5** |
-| each wave | Academy articles + shots, handbook PDF, site claims, demo data kept coherent | +1 |
-| **Total** | | **≈ 29 days** |
+| 1 | R1 · F1 · F2 · R2 | **about 1 day** |
+| 2 | R3 · R4 · R5 · F3 · F4 | **1–1.5 days** |
+| 3 | R6 · R7 · R8 · F5 · F6 · F7 | **1.5–2 days** |
+| **Total** | Academy, handbook PDF, site and demo data kept coherent inside each wave | **about 3–5 days** |
+
+What actually sets the pace (not the coding):
+- **CI and the merge queue**: about 1 hour per PR from push to merge.
+- **One local run at a time**: Playwright and the iOS / Android simulators share the machine, so device passes queue up.
+- **Emulator gate + Duo**: every touched screen on phone, iPad (both orientations) and every Duo posture before a build.
+- **Owner's OK on migration SQL**: each migration waits for the owner to read it; it is applied only at the release.
+- **Usage quota**: long agent runs can pause until the quota resets.
+- **App adoption**: the new stage-plot objects (R4) are switched on by a flag only once enough people run the new iOS / Android builds (risk 6.1), so they reach users after the app update spreads, not on merge day.
 
 Waves can ship on their own; inside a wave the rider items (R) and money items (F) touch different files and can run in parallel sessions.
 
