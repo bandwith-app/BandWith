@@ -349,8 +349,9 @@ FROM (VALUES
           AND EXISTS (SELECT 1 FROM col WHERE t = 'quote_links' AND c = 'invoice_seq')
           AND EXISTS (SELECT 1 FROM col WHERE t = 'quote_links' AND c = 'invoice_issued_on')
           AND EXISTS (SELECT 1 FROM fn WHERE n = 'bw_quote_invoice_assign')
+          AND EXISTS (SELECT 1 FROM fn WHERE n = 'bw_money_day')
           AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_quote_balance_stamp_invoice' AND tg.tgrelid = to_regclass('public.quote_links')),
-          'table band_invoice_counters; columns quote_links.invoice_year, invoice_seq, invoice_issued_on; function bw_quote_invoice_assign; trigger bw_quote_balance_stamp_invoice')
+          'table band_invoice_counters; columns quote_links.invoice_year, invoice_seq, invoice_issued_on; functions bw_quote_invoice_assign, bw_money_day; trigger bw_quote_balance_stamp_invoice')
 ) AS v(m, applied, proof)
 LEFT JOIN marked mk ON mk.m = v.m
 LEFT JOIN source src ON src.m = v.m

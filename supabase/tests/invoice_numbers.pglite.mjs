@@ -140,6 +140,16 @@ const zone = async (tz) => (await db.query(`SELECT (now() AT TIME ZONE '${tz}'):
 ok((await todayOf(OUTSIDER)) === (await zone('Pacific/Kiritimati')) && (await todayOf(MARTA)) === (await zone('Pacific/Pago_Pago')) && (await todayOf(OUTSIDER)) !== (await todayOf(MARTA)),
   'today is the day where the caller is (their profile time zone): two zones a day apart give two dates');
 ok((await todayOf(FORMER)) === (await zone('America/New_York')) && (await todayOf(null)) === (await zone('America/New_York')), 'an unknown zone, or no caller: New York');
+// The same rule for any moment (212's overview): 23:30 in New York on Nov 30 is Nov 30 there, Dec 1 in UTC and in Kiritimati.
+const dayOf = async (user, at, tz = '') => {
+  await db.exec(`SELECT set_config('request.jwt.claims', '${user ? `{"sub":"${user}"}` : ''}', false), set_config('bw.user_tz', '${tz}', false);`);
+  try { return (await db.query('SELECT public.bw_money_day($1::timestamptz)::text AS d', [at])).rows[0].d; } catch (e) { return `error: ${e.message}`; } finally { await db.exec(`SELECT set_config('request.jwt.claims', '', false), set_config('bw.user_tz', '', false);`); }
+};
+const LATE_NY = '2026-12-01T04:30:00Z';
+ok((await dayOf(FORMER, LATE_NY)) === '2026-11-30' && (await dayOf(null, LATE_NY)) === '2026-11-30' && (await dayOf(OUTSIDER, LATE_NY, 'America/New_York')) === '2026-11-30',
+  `a moment's day is where the caller is: 23:30 ET on Nov 30 is Nov 30 (New York fallback, or the device's zone), not UTC's Dec 1 (${await dayOf(null, LATE_NY)})`);
+ok((await dayOf(OUTSIDER, LATE_NY)) === '2026-12-01' && (await dayOf(null, null)) === null, "the caller's profile zone otherwise (Kiritimati: Dec 1); no moment, no day");
+ok((await dayOf(OUTSIDER, new Date().toISOString())) === (await todayOf(OUTSIDER)), 'today is the day of now, by the same rule');
 
 // No date given never goes back before the last invoice of the series.
 await db.exec(`INSERT INTO public.quotes VALUES ('${id(22)}', '${OTHER_BAND}', 'accepted', 'Later'), ('${id(23)}', '${OTHER_BAND}', 'accepted', 'After');
@@ -187,8 +197,9 @@ const g = await db.query(`SELECT has_function_privilege('anon', 'public.bw_quote
   has_function_privilege('authenticated', 'public.bw_quote_invoice_assign(uuid, date, jsonb)', 'EXECUTE') AS u,
   has_function_privilege('authenticated', 'public.bw_quote_balance_stamp_invoice()', 'EXECUTE') AS t,
   has_function_privilege('authenticated', 'public.bw_money_today()', 'EXECUTE') AS d,
-  has_table_privilege('authenticated', 'public.band_invoice_counters', 'SELECT') AS c`).catch(() => ({ rows: [{ a: true, u: false, t: true, c: true }] }));
-ok(g.rows[0].a === false && g.rows[0].u === true && g.rows[0].t === false && g.rows[0].d === false && g.rows[0].c === false, 'grants: the function to authenticated only; the trigger function, the day helper and the counter to nobody');
+  has_function_privilege('authenticated', 'public.bw_money_day(timestamptz)', 'EXECUTE') AS m,
+  has_table_privilege('authenticated', 'public.band_invoice_counters', 'SELECT') AS c`).catch(() => ({ rows: [{ a: true, u: false, t: true, m: true, c: true }] }));
+ok(g.rows[0].a === false && g.rows[0].u === true && g.rows[0].t === false && g.rows[0].d === false && g.rows[0].m === false && g.rows[0].c === false, 'grants: the function to authenticated only; the trigger function, the day helpers and the counter to nobody');
 const old2 = await db.query(`SELECT count(*)::int AS n FROM pg_proc WHERE proname = 'bw_quote_invoice_assign'`).catch(() => ({ rows: [{ n: 0 }] }));
 ok(old2.rows[0].n === 1, 'one bw_quote_invoice_assign only (a call with or without the block resolves to it)');
 

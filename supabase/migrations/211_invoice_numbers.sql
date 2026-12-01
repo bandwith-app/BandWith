@@ -52,6 +52,10 @@
 --                                too and stop at apply time without it
 --                                (211 → 212 and 211 → 213 in the release
 --                                order).
+--   bw_money_day(moment)         the same rule for any moment: the day a
+--                                payment made at 23:30 in New York on the
+--                                last of the month belongs to (212's
+--                                overview period).
 --   bw_quote_balance_stamp_invoice (trigger on quote_links.balance)
 --                                the balance the client sees (jsonb written
 --                                by the app) carries the number in
@@ -111,8 +115,10 @@ BEGIN
   END IF;
 END $$;
 
--- 3. "Today" where the acting admin is (also used by 212 and 213) ------------
-CREATE OR REPLACE FUNCTION public.bw_money_today()
+-- 3. The day where the acting admin is (also used by 212 and 213) ----------
+-- bw_money_day(moment): the calendar day of a moment where the acting admin
+-- is; bw_money_today(): the same for now. One rule for both, never UTC.
+CREATE OR REPLACE FUNCTION public.bw_money_day(p_at timestamptz)
 RETURNS date
 LANGUAGE plpgsql
 STABLE
@@ -122,18 +128,31 @@ AS $$
 DECLARE
   v_tz text;
 BEGIN
+  IF p_at IS NULL THEN
+    RETURN NULL;
+  END IF;
   v_tz := nullif(btrim(current_setting('bw.user_tz', true)), '');
   IF v_tz IS NULL AND auth.uid() IS NOT NULL THEN
     SELECT nullif(btrim(p.timezone), '') INTO v_tz FROM public.profiles p WHERE p.id = auth.uid();
   END IF;
   BEGIN
-    RETURN (now() AT TIME ZONE coalesce(v_tz, 'America/New_York'))::date;
+    RETURN (p_at AT TIME ZONE coalesce(v_tz, 'America/New_York'))::date;
   EXCEPTION WHEN others THEN
     -- A zone Postgres does not know.
-    RETURN (now() AT TIME ZONE 'America/New_York')::date;
+    RETURN (p_at AT TIME ZONE 'America/New_York')::date;
   END;
 END;
 $$;
+
+REVOKE ALL ON FUNCTION public.bw_money_day(timestamptz) FROM PUBLIC, anon, authenticated;
+
+CREATE OR REPLACE FUNCTION public.bw_money_today()
+RETURNS date
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path TO 'public'
+AS $$ SELECT public.bw_money_day(now()) $$;
 
 REVOKE ALL ON FUNCTION public.bw_money_today() FROM PUBLIC, anon, authenticated;
 
