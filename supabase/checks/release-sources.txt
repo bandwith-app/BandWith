@@ -39,5 +39,5 @@
 202 #365 feat/v2-s3-arrangements 6777a2eb
 203 #367 feat/v2-tempo-map eaa3e7a6
 207 #422 feat/payout-method-date c50708c9
-211 #432 feat/invoice-receipt 6ce95b89
+211 #432 feat/invoice-receipt 56ee98c8
 212 #435 feat/money-overview 4a59a1b0
