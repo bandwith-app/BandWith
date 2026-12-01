@@ -27,7 +27,7 @@
 -- Orders these rows depend on (docs/release-checklist.md, "Constraints").
 -- Hard (the later migration raises without the earlier one): 170 → 198, 170 → 171,
 -- 178 → 182, 175 → 193, 175 → 181, 193 → 181, 183 → 187, 185 → 187,
--- 175 → 192, 194 → 192.
+-- 175 → 192, 194 → 192, 208 → 209.
 -- Soft (no raise; a wrong order leaves a wrong body, which a row here
 -- catches): 180 → 197 (bw_withdraw_song_suggestion starts from 180's body),
 -- 178 → 191 (without 178, 191's DO block does nothing).
@@ -38,6 +38,11 @@ SELECT v.fn AS function,
                    FROM pg_proc p
                   WHERE p.pronamespace = 'public'::regnamespace AND p.proname = v.fn), false) AS ok
 FROM (VALUES
+  -- 209 re-creates the venue view (206's body, itself over 205's) with the monitor mixes
+  -- and the band's stage units (206 → 209, soft).
+  ('bw_rider_view', '209', '206', '''monitor_mixes'', s.monitor_mixes,'),
+  -- 209 re-creates 208's copy-on-create trigger function with the mixes in it (208 → 209, hard).
+  ('bw_trg_event_copy_band_stage', '209', '208', 'OR jsonb_array_length(b.monitor_mixes) > 0)'),
   -- 182 rewrites 178's deputy views (178 → 182 is a hard order).
   -- 192 rewrites 194's notice writer and push claim: it rechecks who may still read (194 → 192, hard).
   ('bw_claim_chat_push_only', '192', '194', 'AND coalesce(public.bw_chat_scope_ok_for((SELECT m3.chat_id FROM messages m3 WHERE m3.id = p_message_id), u), false)'),

@@ -100,7 +100,7 @@ describe('release checklist, round 6 (review #278)', () => {
 describe('release order with 192–197, 177 out of this release (main, 11-22)', () => {
   // 194 and 184 before 175 (main, 11-22): send-push goes out once, right
   // after 175, with both of them already in, so neither fallback runs.
-  const sequence = ['171', '174', '194', '184', '175', '176', '178', '180', '192', '193', '181', '182', '183', '185', '186', '187', '188', '189', '190', '191', '195', '196', '197', '199', '200', '201', '202', '203', '208'];
+  const sequence = ['171', '174', '194', '184', '175', '176', '178', '180', '192', '193', '181', '182', '183', '185', '186', '187', '188', '189', '190', '191', '195', '196', '197', '199', '200', '201', '202', '203', '208', '209'];
 
   it('the apply step lists every migration once, in an order that keeps the dependencies', () => {
     const line = applyStep.split('\n').find((l) => /^\s+4\. /.test(l)) ?? '';
@@ -124,6 +124,8 @@ describe('release order with 192–197, 177 out of this release (main, 11-22)', 
     before('171', '201');
     before('201', '202');
     before('202', '203');
+    // 209 adds a column to 208's band_stage: it raises without the table.
+    before('208', '209');
   });
 
   it('177 is not applied in this release: not in the apply step nor in stage 3, but in the sunset list', () => {
@@ -151,6 +153,10 @@ describe('release order with 192–197, 177 out of this release (main, 11-22)', 
     // 208 (R6): the band rider table, its policies and the trigger that copies it into a new gig.
     expect(checkSql).toMatch(/\('208', to_regclass\('public\.band_stage'\) IS NOT NULL/);
     expect(checkSql).toMatch(/'208'[\s\S]*events_copy_band_stage[\s\S]*band_stage_update/);
+    // 209 (R7): monitor mixes on the gig and on the band rider, proven by its columns and by the bodies it re-creates.
+    expect(checkSql).toMatch(/\('209', EXISTS \(SELECT 1 FROM col WHERE t = 'event_stage' AND c = 'monitor_mixes'\)/);
+    expect(checkSql).toMatch(/\('209', 'bw_rider_view', '''monitor_mixes'', s\.monitor_mixes,'\)/);
+    expect(checkSql).toMatch(/\('209', 'bw_trg_event_copy_band_stage', /);
   });
 
   it('after the release: the catalogue clean-up, COMMIT only once #340 is on every surface (owner, 11-29)', () => {
@@ -702,3 +708,34 @@ describe('a row that replaces a body on main (099 → 183, bw_quote_link_rotate)
     expect(body).not.toContain(unquote(row![1]));
   });
 });
+
+describe("209 re-creates bw_rider_view (206's body) and 208's copy trigger function, with the monitor mixes", () => {
+  const redef = read('supabase/checks/redefined_functions.sql');
+  it("bw_rider_view: a row with 209 final over 206, marked by a line 206's body lacks", () => {
+    const row = redef.match(/\('bw_rider_view', '209', '206', '((?:[^']|'')*)'\)/);
+    expect(row, 'row').not.toBeNull();
+    const f209 = migrationFile('209');
+    expect(f209).toBeDefined();
+    expect(markerBody(read(`${MIGRATIONS}/${f209}`), 'bw_rider_view')).toContain(unquote(row![1]));
+    const f206 = migrationFile('206');
+    if (f206) expect(markerBody(read(`${MIGRATIONS}/${f206}`), 'bw_rider_view')).not.toContain(unquote(row![1]));
+  });
+
+  it("bw_trg_event_copy_band_stage: a row with 209 final over 208, marked by a line 208's body lacks", () => {
+    const row = redef.match(/\('bw_trg_event_copy_band_stage', '209', '208', '((?:[^']|'')*)'\)/);
+    expect(row, 'row').not.toBeNull();
+    const body = (n: string) => markerBody(read(`${MIGRATIONS}/${migrationFile(n)}`), 'bw_trg_event_copy_band_stage');
+    expect(body('209')).toContain(unquote(row![1]));
+    expect(body('208')).not.toBeNull();
+    expect(body('208')).not.toContain(unquote(row![1]));
+  });
+
+  it("209's view still returns everything 206's did, plus the mixes and the band's units", () => {
+    const body = markerBody(read(`${MIGRATIONS}/${migrationFile('209')}`), 'bw_rider_view') ?? '';
+    for (const key of ['plots', 'inputs', 'input_details', 'plot_extras', 'show_info', 'monitor_mixes', 'mixer', 'band_brings', 'venue_provides', 'venue_agreed', 'stage_units']) {
+      expect(body, key).toContain(`'${key}'`);
+    }
+    expect(body).not.toMatch(/'pricing_settings'|client_|fee/);
+  });
+});
+

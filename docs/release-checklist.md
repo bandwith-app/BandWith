@@ -108,7 +108,7 @@ Do it in this order, so every build in use keeps working at every step:
         { echo 'BEGIN;'; sed '/^BEGIN;$/d; /^COMMIT;$/d' supabase/migrations/170_live_pack.sql supabase/migrations/198_live_pack_flags.sql; echo 'COMMIT;'; } > /tmp/170_198.sql
         ```
         Apply `/tmp/170_198.sql` (for the dry run, end it with `ROLLBACK;` instead: the `sed` has already taken out both files' own `COMMIT;`, which would otherwise make the dry run real; check afterwards that `live_pack_status` is still absent). After it, the rows of 170 and 198 are both `true`;
-     4. then, one at a time and in this order: 171, 174, 194, 184, 175, 176, 178, 180, 192, 193, 181, 182, 183, 185, 186, 187, 188, 189, 190, 191, 195, 196, 197, 199, 200, 201, 202, 203, 208.
+     4. then, one at a time and in this order: 171, 174, 194, 184, 175, 176, 178, 180, 192, 193, 181, 182, 183, 185, 186, 187, 188, 189, 190, 191, 195, 196, 197, 199, 200, 201, 202, 203, 208, 209.
         - The order keeps every line of "Constraints" (below). 194 and 184 come before 175 so that `send-push` goes out once, right after 175, with both already in. There is no 179.
         - 190 and 191 must be in before any new app build ships (stage 1).
         - All of them are additive.
@@ -153,6 +153,8 @@ The orders the release depends on. The apply step (step 2, item 4) keeps all of 
 - **171 → 201**, **hard** (201 re-creates 171's `bw_live_pack_song` trigger, which reads 171's columns: it raises without them)
 - **201 → 202**, **hard** (202 re-creates the `bw_live_pack_song` trigger with 201's `first_downbeat_ms` and `start_cue` in it: it raises without them)
 - **202 → 203**, **hard** (203 re-creates the `bw_live_pack_song` trigger with 202's `arrangement` in it: it raises without it)
+- **208 → 209**, **hard** (209 adds `monitor_mixes` to 208's `band_stage`: it raises without the table; it also re-creates 208's `bw_trg_event_copy_band_stage` with that column in it)
+- **206 → 209**, soft (no raise: 209 re-creates `bw_rider_view` from 206's body, with `monitor_mixes` and `stage_units` added; `redefined_functions.sql` checks 209's is the live one. 206 is not on this list's apply step: apply it, and 205 before it, before 209)
 - **205 → 208** and **206 → 208**, soft (no raise: 208's `bw_trg_event_copy_band_stage` copies `event_stage.input_details` (205) and `plot_extras` (206) into a new gig; without them the copy is skipped and the gig is still created. 205 and 206 are not on this list's apply step: apply them before 208)
 - **180 → 197**, soft (no raise: its `bw_withdraw_song_suggestion` starts from that body; `redefined_functions.sql` checks the final one is live)
 - **192 → 193** (soft, no SQL need: one PR, #291, applied in its own order)
