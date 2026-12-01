@@ -5303,6 +5303,20 @@ const dict: Dictionary = {
   "COMING UP": "IN ARRIVO",
   "Check|payment": "Assegno",
   "This statement lists the payouts the band recorded in BandWith. It is not a tax form.": "Questo estratto elenca i pagamenti che la band ha registrato in BandWith. Non è un documento fiscale.",
+  // F1 one amount per gig (fee vs accepted quote)
+  "Accepted quote · {ref}": "Preventivo accettato · {ref}",
+  "Accepted quote": "Preventivo accettato",
+  "The gig is {fee}, not the {total} the client accepted. Match the quote, or say why it differs.": "Il concerto è {fee}, non i {total} accettati dal cliente. Allinea al preventivo o spiega perché è diverso.",
+  "Match the quote": "Allinea al preventivo",
+  "The musicians already cost more than the quote: lower their fees to match it.": "I musicisti costano già più del preventivo: abbassa i loro compensi per allinearlo.",
+  "Why it differs (required)": "Perché è diverso (obbligatorio)",
+  "e.g. cash discount, agency commission": "es. sconto in contanti, commissione dell’agenzia",
+  "Same amount as the quote the client accepted.": "Stessa cifra del preventivo accettato dal cliente.",
+  "Not the {total} the client accepted": "Non i {total} accettati dal cliente",
+  "Why: {reason}": "Motivo: {reason}",
+  "Match the quote or say why": "Allinea al preventivo o spiega perché",
+  "As agreed · {ref}": "Come concordato · {ref}",
+  "As agreed with the client": "Come concordato con il cliente",
 };
 
 export default dict;
