@@ -27,7 +27,9 @@
 -- anon keeps EXECUTE only on this token-scoped function, as before.
 --
 -- bw_trg_event_copy_band_stage (208): same body plus monitor_mixes, so a
--- new gig starts with the band's mixes too.
+-- new gig starts with the band's mixes too. As in 208: a band without a
+-- rider returns before the exception block, and a copy that fails raises a
+-- warning with the error.
 --
 -- Order: after 206 (bw_rider_view returns its columns) and after 208
 -- (band_stage must exist: this migration raises without it).
@@ -149,6 +151,10 @@ BEGIN
   IF NEW.band_id IS NULL OR lower(coalesce(NEW.event_type::text, '')) = 'rehearsal' THEN
     RETURN NEW;
   END IF;
+  -- Most gigs: a band without a rider. They return here, with no subtransaction.
+  IF NOT EXISTS (SELECT 1 FROM public.band_stage b WHERE b.band_id = NEW.band_id) THEN
+    RETURN NEW;
+  END IF;
   BEGIN
     INSERT INTO public.event_stage (event_id, band_id, plots, inputs, input_details, plot_extras, mixer, band_brings, venue_provides, monitor_mixes)
     SELECT NEW.id, b.band_id, b.plots, b.inputs, b.input_details, b.plot_extras, b.mixer, b.band_brings, b.venue_provides, b.monitor_mixes
@@ -159,13 +165,15 @@ BEGIN
             OR jsonb_array_length(b.monitor_mixes) > 0)
     ON CONFLICT (event_id) DO NOTHING;
   EXCEPTION WHEN OTHERS THEN
-    -- The gig matters more than its starting rider.
-    NULL;
+    -- The gig matters more than its starting rider: say what went wrong, and go on.
+    RAISE WARNING 'bw_trg_event_copy_band_stage: %', SQLERRM;
   END;
   RETURN NEW;
 END;
 $$;
 
 REVOKE ALL ON FUNCTION public.bw_trg_event_copy_band_stage() FROM PUBLIC, anon, authenticated;
+
+NOTIFY pgrst, 'reload schema';
 
 COMMIT;

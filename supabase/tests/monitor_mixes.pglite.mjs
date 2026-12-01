@@ -130,6 +130,23 @@ await as(ADMIN, `UPDATE public.band_stage SET inputs = '[]' WHERE band_id = $1`,
 await db.query(`INSERT INTO public.events (id, band_id, event_type, title) VALUES ($1, $2, 'gig', 'Mixes only')`, [GIG3, BAND]);
 ok((await col('event_stage', 'event_id', GIG3))?.length === 2, 'a band rider with only mixes is copied too');
 
+// 208's review fixes are still in the body 209 re-creates: the early return for a band
+// without a rider (no subtransaction), and a warning with the error when the copy fails.
+const fnSrc = (await db.query(`SELECT prosrc FROM pg_proc WHERE proname = 'bw_trg_event_copy_band_stage'`)).rows[0]?.prosrc ?? '';
+ok(fnSrc.includes('b.monitor_mixes'), "the live copy function is 209's (it copies monitor_mixes)");
+const guard = fnSrc.indexOf('IF NOT EXISTS (SELECT 1 FROM public.band_stage');
+ok(guard > -1 && guard < fnSrc.indexOf('INSERT INTO public.event_stage'), 'the copy still checks the band has a rider before its exception block');
+await db.exec(`ALTER TABLE public.event_stage ADD CONSTRAINT test_copy_fails CHECK (jsonb_array_length(monitor_mixes) < 2) NOT VALID;`);
+const warned = [];
+const FAIL_GIG = id(13);
+await db.query(`INSERT INTO public.events (id, band_id, event_type, title) VALUES ($1, $2, 'gig', 'Copy fails')`, [FAIL_GIG, BAND], { onNotice: (n) => warned.push(`${n.severity}: ${n.message}`) });
+ok((await db.query(`SELECT 1 FROM public.events WHERE id = $1`, [FAIL_GIG])).rows.length === 1, 'a failing copy does not block the gig');
+ok(warned.some((w) => /^WARNING: bw_trg_event_copy_band_stage: .*test_copy_fails/.test(w)), `and raises a warning with the error (${warned.join(' | ') || 'none'})`);
+await db.exec(`ALTER TABLE public.event_stage DROP CONSTRAINT test_copy_fails;`);
+// The hospitality text stays admin-only after 209 (it adds nothing to band_stage_terms).
+const termsCols = (await db.query(`SELECT column_name FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'band_stage_terms' ORDER BY 1`)).rows.map((r) => r.column_name);
+ok(termsCols.join(',') === 'band_id,terms,updated_at,updated_by', 'band_stage_terms is as 208 made it');
+
 // The venue page (anon, by token): the mixes, the rest as before, the band's units.
 const view = async () => (await as(null, `SELECT public.bw_rider_view($1) AS v`, [TOKEN])).rows[0].v;
 let v = await view();
