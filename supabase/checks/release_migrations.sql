@@ -72,6 +72,8 @@ marker(m, f, txt) AS (VALUES
   ('209', 'bw_rider_view', '''monitor_mixes'', s.monitor_mixes,'),
   ('209', 'bw_rider_view', 'WHEN b.settings ->> ''stage_units'' IN (''metric'', ''imperial'') THEN b.settings ->> ''stage_units'''),
   ('209', 'bw_trg_event_copy_band_stage', 'OR jsonb_array_length(b.monitor_mixes) > 0)'),
+  -- an earlier 209 swallowed a failed copy in silence: the final one warns
+  ('209', 'bw_trg_event_copy_band_stage', 'RAISE WARNING ''bw_trg_event_copy_band_stage: %'', SQLERRM;'),
   ('198', 'bw_live_pack_can_hold', 'AND (p_user_id = auth.uid() OR public.bw_is_band_admin(e.band_id))'),
   ('198', 'bw_live_pack_on', 'RAISE WARNING ''bw_live_pack_on: % (%), treated as on'', SQLERRM, SQLSTATE;'),
   ('198', 'bw_live_pack_invite_row', 'IF NOT public.bw_live_pack_on() THEN RETURN; END IF;'),
