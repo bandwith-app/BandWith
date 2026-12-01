@@ -108,7 +108,7 @@ Do it in this order, so every build in use keeps working at every step:
         { echo 'BEGIN;'; sed '/^BEGIN;$/d; /^COMMIT;$/d' supabase/migrations/170_live_pack.sql supabase/migrations/198_live_pack_flags.sql; echo 'COMMIT;'; } > /tmp/170_198.sql
         ```
         Apply `/tmp/170_198.sql` (for the dry run, end it with `ROLLBACK;` instead: the `sed` has already taken out both files' own `COMMIT;`, which would otherwise make the dry run real; check afterwards that `live_pack_status` is still absent). After it, the rows of 170 and 198 are both `true`;
-     4. then, one at a time and in this order: 171, 174, 194, 184, 175, 176, 178, 180, 192, 193, 181, 182, 183, 185, 186, 187, 188, 189, 190, 191, 195, 196, 197, 199, 200, 201, 202, 203, 207, 211, 212.
+     4. then, one at a time and in this order: 171, 174, 194, 184, 175, 176, 178, 180, 192, 193, 181, 182, 183, 185, 186, 187, 188, 189, 190, 191, 195, 196, 197, 199, 200, 201, 202, 203, 204, 205, 206, 207, 211, 212.
         - The order keeps every line of "Constraints" (below). 194 and 184 come before 175 so that `send-push` goes out once, right after 175, with both already in. There is no 179.
         - 190 and 191 must be in before any new app build ships (stage 1).
         - All of them are additive.
@@ -153,6 +153,7 @@ The orders the release depends on. The apply step (step 2, item 4) keeps all of 
 - **171 → 201**, **hard** (201 re-creates 171's `bw_live_pack_song` trigger, which reads 171's columns: it raises without them)
 - **201 → 202**, **hard** (202 re-creates the `bw_live_pack_song` trigger with 201's `first_downbeat_ms` and `start_cue` in it: it raises without them)
 - **202 → 203**, **hard** (203 re-creates the `bw_live_pack_song` trigger with 202's `arrangement` in it: it raises without it)
+- **205 → 206**, **hard** (206 re-creates `bw_rider_view` returning 205's `input_details`: it raises without it)
 - **178 → 207**, **hard** (207's `bw_event_member_payouts` calls 178's `bw_event_quote_hidden`: it raises without it)
 - **211 → 212**, **hard** (212's trigger on `events` calls 211's `bw_money_today`: 212 stops at apply time without it)
 - **207 → 212**, soft (no raise at apply time: when called, `bw_money_overview` reads 207's `paid_on` / `paid_method` on `event_members`, 183's `quote_links.deposit_received_amount` and 185's `quote_links.balance_sent`)

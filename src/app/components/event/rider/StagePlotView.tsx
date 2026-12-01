@@ -4,8 +4,23 @@ import { Plus, Trash2 } from '@/app/components/icons';
 import { cn } from '@/app/components/ui/utils';
 import { haptic } from '@/lib/haptics';
 import { useT } from '@/lib/i18n';
-import { LIMITS, PLOT_PRESETS, freeSpot, moveItem, newId, presetItem, presetName, type PlotItem, type PlotItemKind, type StagePlot } from '@/lib/stagePlot';
-import { stageSizeIn, type StageUnits } from '@/lib/stageUnits';
+import {
+  LIMITS,
+  PLOT_PRESETS,
+  channelNumbers,
+  freeSpot,
+  isExtraKind,
+  moveItem,
+  newId,
+  presetItem,
+  presetName,
+  type InputChannel,
+  type PlotItem,
+  type PlotItemKind,
+  type StagePlot,
+} from '@/lib/stagePlot';
+import { fromDisplayLength, lengthUnit, stageSizeIn, toDisplayLength, type StageUnits } from '@/lib/stageUnits';
+import { powerText, riserText } from '@/lib/showSchedule';
 
 /** Width / depth of the drawn stage: wider stages draw wider, never too flat or too tall. */
 export function plotRatio(plot: StagePlot): number {
@@ -48,8 +63,10 @@ export const StagePlotView: React.FC<{
   caption?: boolean;
   /** The band's stage units (src/lib/stageUnits.ts). */
   units?: StageUnits;
+  /** The gig's input list: each musician and DI box shows its desk channels. */
+  inputs?: InputChannel[];
   className?: string;
-}> = ({ plot, size = 'md', editable = false, onChange, caption = true, units = 'metric', className }) => {
+}> = ({ plot, size = 'md', editable = false, onChange, caption = true, units = 'metric', inputs, className }) => {
   const t = useT();
   const box = useRef<HTMLDivElement>(null);
   const menu = useRef<HTMLDivElement>(null);
@@ -101,6 +118,10 @@ export const StagePlotView: React.FC<{
     ['wedge', t('Wedge')],
     ['speaker', t('Speaker')],
     ['di', t('DI box')],
+    ['riser', t('Riser')],
+    ['power', t('Power drop')],
+    ['stand', t('Mic stand')],
+    ['iem', t('IEM pack')],
   ];
 
   const rel = (clientX: number, clientY: number) => {
@@ -216,7 +237,9 @@ export const StagePlotView: React.FC<{
         ? t('Wedge')
         : item.kind === 'speaker'
           ? t('Speaker')
-          : t('DI box');
+          : item.kind === 'di'
+            ? t('DI box')
+            : [kindName(item.kind, t), item.label].filter(Boolean).join(' · ');
   // A click with no pointer press before it (a screen reader activating the
   // button) selects the item like Enter.
   const onMarkClick = (item: PlotItem) => {
@@ -250,14 +273,21 @@ export const StagePlotView: React.FC<{
     selectedItem && onChange?.({ ...plot, items: plot.items.map((i) => (i.id === selectedItem.id ? { ...i, ...patch } : i)) });
   const add = (kind: PlotItemKind, at?: { x: number; y: number }) => {
     if (!canAdd) return;
+    const us = units === 'imperial';
+    const home: Partial<Record<PlotItemKind, [number, number]>> = { speaker: [0.97, 0.8], wedge: [0.5, 0.9], riser: [0.5, 0.3], power: [0.5, 0.04], stand: [0.5, 0.7], iem: [0.5, 0.85] };
+    const [hx, hy] = home[kind] ?? [0.5, 0.5];
     const item: PlotItem = {
       id: newId(),
       kind,
-      x: at ? at.x : kind === 'speaker' ? 0.97 : 0.5,
-      y: at ? at.y : kind === 'wedge' ? 0.9 : kind === 'speaker' ? 0.8 : 0.5,
+      x: at ? at.x : hx,
+      y: at ? at.y : hy,
       ...(kind === 'player' ? { code: '??', label: '' } : {}),
+      // An 8 × 8 ft riser, 1 ft high (2 × 2 m, 40 cm elsewhere); two 20 A outlets (16 A elsewhere).
+      ...(kind === 'riser' ? (us ? { widthM: 2.44, depthM: 2.44, heightM: 0.3 } : { widthM: 2, depthM: 2, heightM: 0.4 }) : {}),
+      ...(kind === 'power' ? { count: 2, amps: us ? 20 : 16 } : {}),
     };
-    place(item, !!at);
+    // A riser goes where the drums usually are, under them, never nudged aside.
+    place(item, !!at || kind === 'riser');
   };
   const addPreset = (key: string, at?: { x: number; y: number }) => {
     if (!canAdd) return;
@@ -298,10 +328,14 @@ export const StagePlotView: React.FC<{
         onPointerCancel={editable ? clearPress : undefined}
         onContextMenu={editable ? (e) => e.preventDefault() : undefined}
       >
-        {plot.items.map((item) => (
+        {/* Risers first: they sit under the musicians on them. */}
+        {[...plot.items].sort((a, b) => Number(b.kind === 'riser') - Number(a.kind === 'riser')).map((item) => (
           <PlotMark
             key={item.id}
             item={item}
+            plot={plot}
+            units={units}
+            channels={inputs && (item.kind === 'player' || item.kind === 'di') ? channelNumbers(item.id, inputs) : ''}
             size={size}
             selected={editable && selected === item.id}
             lifted={liftedId === item.id}
@@ -368,8 +402,11 @@ export const StagePlotView: React.FC<{
         )}
       </div>
       {caption && (
-        <p className="bw-label-xs text-muted-foreground text-center">
-          {[t('AUDIENCE'), size2 ? t('stage {size}', { size: size2 }) : ''].filter(Boolean).join(' · ')}
+        <p className="bw-label-xs text-muted-foreground flex items-baseline gap-2">
+          {/* Stage right is the performers' right: the audience's left. */}
+          <span title={t('Stage right')}>{t('SR')}</span>
+          <span className="flex-1 text-center">{[t('AUDIENCE'), size2 ? t('stage {size}', { size: size2 }) : ''].filter(Boolean).join(' · ')}</span>
+          <span title={t('Stage left')}>{t('SL')}</span>
         </p>
       )}
 
@@ -437,6 +474,9 @@ export const StagePlotView: React.FC<{
                   </button>
                 </>
               )}
+              {isExtraKind(selectedItem.kind) && (
+                <ExtraFields key={selectedItem.id} item={selectedItem} units={units} onPatch={update} />
+              )}
               <button
                 type="button"
                 onClick={() => {
@@ -464,8 +504,88 @@ export const StagePlotView: React.FC<{
 
 const DIAMETER = { md: 44, sm: 34, xs: 18 } as const;
 
+/** Name of a riser, power drop, stand or IEM pack. */
+const kindName = (kind: PlotItemKind, t: ReturnType<typeof useT>): string =>
+  kind === 'riser' ? t('Riser') : kind === 'power' ? t('Power drop') : kind === 'stand' ? t('Mic stand') : kind === 'iem' ? t('IEM pack') : '';
+
+/** "RISER 8 × 8 ft · 1 ft" (size and height in the band's units, when set). */
+export const riserCaption = (item: PlotItem, units: StageUnits, t: ReturnType<typeof useT>): string => riserText(item, units, t);
+
+/** "2 × 20 A" */
+export const powerCaption = powerText;
+
+/** Riser size, power outlets and amps, and a caption for the new kinds. */
+const ExtraFields: React.FC<{ item: PlotItem; units: StageUnits; onPatch: (p: Partial<PlotItem>) => void }> = ({ item, units, onPatch }) => {
+  const t = useT();
+  const unit = lengthUnit(units);
+  const field = 'h-9 rounded-full bg-card px-3 bw-body-sm outline-none focus:ring-2 focus:ring-foreground';
+  const length = (key: 'widthM' | 'depthM' | 'heightM', label: string) => (
+    <input
+      aria-label={label}
+      placeholder={label}
+      inputMode="decimal"
+      defaultValue={toDisplayLength(item[key], units)}
+      onChange={(e) => onPatch({ [key]: fromDisplayLength(e.target.value, units) ?? undefined })}
+      className={cn(field, 'w-16 text-center')}
+    />
+  );
+  const int = (v: string, min: number, max: number) => {
+    const n = Math.round(Number(v));
+    return Number.isFinite(n) && v.trim() ? Math.min(max, Math.max(min, n)) : undefined;
+  };
+  return (
+    <>
+      {item.kind === 'riser' && (
+        <span className="inline-flex items-center gap-1.5">
+          {length('widthM', t('Riser width ({unit})', { unit }))}
+          <span className="bw-label-sm">×</span>
+          {length('depthM', t('Riser depth ({unit})', { unit }))}
+          <span className="bw-label-sm">{t('high')}</span>
+          {length('heightM', t('Riser height ({unit})', { unit }))}
+          <span className="bw-label-sm">{unit}</span>
+        </span>
+      )}
+      {item.kind === 'power' && (
+        <span className="inline-flex items-center gap-1.5">
+          <input
+            aria-label={t('Outlets')}
+            inputMode="numeric"
+            defaultValue={item.count ?? 1}
+            onChange={(e) => onPatch({ count: int(e.target.value, 1, 12) ?? 1 })}
+            className={cn(field, 'w-14 text-center')}
+          />
+          <span className="bw-label-sm">×</span>
+          <input
+            aria-label={t('Amps')}
+            inputMode="numeric"
+            defaultValue={item.amps ?? ''}
+            onChange={(e) => {
+              const a = int(e.target.value, 5, 100);
+              onPatch({ amps: a !== undefined && a >= 5 ? a : undefined });
+            }}
+            className={cn(field, 'w-14 text-center')}
+          />
+          <span className="bw-label-sm">A</span>
+        </span>
+      )}
+      <input
+        aria-label={t('Caption')}
+        placeholder={item.kind === 'iem' ? t('Who wears it') : t('Caption')}
+        value={item.label ?? ''}
+        maxLength={40}
+        onChange={(e) => onPatch({ label: e.target.value || undefined })}
+        className={cn(field, 'flex-1 min-w-[120px]')}
+      />
+    </>
+  );
+};
+
 const PlotMark: React.FC<{
   item: PlotItem;
+  plot: StagePlot;
+  units: StageUnits;
+  /** Its desk channels, "1–3" ('' for none). */
+  channels: string;
   size: 'md' | 'sm' | 'xs';
   selected?: boolean;
   /** Picked up by a long press: drawn a little bigger, with a shadow. */
@@ -476,7 +596,8 @@ const PlotMark: React.FC<{
   describedBy?: string;
   onKeyDown?: (e: React.KeyboardEvent) => void;
   onClick?: () => void;
-}> = ({ item, size, selected, lifted, onPointerDown, name, describedBy, onKeyDown, onClick }) => {
+}> = ({ item, plot, units, channels, size, selected, lifted, onPointerDown, name, describedBy, onKeyDown, onClick }) => {
+  const t = useT();
   const d = DIAMETER[size];
   const control = name
     ? {
@@ -520,7 +641,98 @@ const PlotMark: React.FC<{
             {item.label}
           </span>
         )}
+        {channels && size !== 'xs' && <ChannelBadge channels={channels} />}
       </div>
+    );
+  }
+  // Under the mark, kept inside the stage near its sides.
+  const caption = (text: string) =>
+    text && size !== 'xs' ? (
+      <span
+        className={cn(
+          'absolute top-full mt-0.5 bw-label-xs text-muted-foreground whitespace-nowrap normal-case text-[9px] pointer-events-none',
+          item.x < 0.2 ? 'left-0' : item.x > 0.8 ? 'right-0' : 'left-1/2 -translate-x-1/2',
+        )}
+      >
+        {text}
+      </span>
+    ) : null;
+  if (item.kind === 'riser') {
+    // Drawn to scale when both the stage and the riser have a size.
+    const w = plot.widthM && item.widthM ? Math.min(1, item.widthM / plot.widthM) : 0.3;
+    const h = plot.depthM && item.depthM ? Math.min(1, item.depthM / plot.depthM) : 0.3;
+    // Centered on its point, but never past the stage's edges.
+    const left = Math.min(1 - w, Math.max(0, item.x - w / 2));
+    const top = Math.min(1 - h, Math.max(0, item.y - h / 2));
+    return (
+      <span
+        className={cn('absolute rounded-[6px] bg-black/[0.07] border-[1.5px] border-black/45', ring, grab, focusRing)}
+        style={{ left: `${left * 100}%`, top: `${top * 100}%`, width: `${w * 100}%`, height: `${h * 100}%` }}
+        onPointerDown={onPointerDown}
+        {...control}
+      >
+        {size !== 'xs' && (
+          // On its top edge, like a tab: the musicians on the riser keep their own labels below.
+          <span className="absolute left-1/2 top-0 -translate-x-1/2 -translate-y-1/2 px-1 rounded-[3px] bg-white dark:bg-background bw-label-xs text-[9px] leading-[11px] text-black/60 dark:text-foreground/60 whitespace-nowrap pointer-events-none">
+            {riserCaption(item, units, t)}
+          </span>
+        )}
+      </span>
+    );
+  }
+  if (item.kind === 'power') {
+    const s = size === 'xs' ? 8 : 18;
+    return (
+      <span
+        className={cn('absolute -translate-x-1/2 -translate-y-1/2 rounded-[4px] bg-black text-white flex items-center justify-center', ring, grab, focusRing)}
+        style={{ ...style, width: s, height: s }}
+        onPointerDown={onPointerDown}
+        {...control}
+      >
+        {size !== 'xs' && (
+          <svg viewBox="0 0 12 12" width="11" height="11" aria-hidden className="pointer-events-none">
+            <path d="M7 0.5 2 7h3.4L4.6 11.5 10 4.8H6.5L7 0.5z" fill="currentColor" />
+          </svg>
+        )}
+        {/* Where it is ("Back wall") is in its name and in the rider's power list. */}
+        {caption(powerCaption(item))}
+      </span>
+    );
+  }
+  if (item.kind === 'stand') {
+    const s = size === 'xs' ? 8 : 18;
+    return (
+      <span
+        className={cn('absolute -translate-x-1/2 -translate-y-1/2 rounded-full flex items-center justify-center text-black', ring, grab, focusRing)}
+        style={{ ...style, width: s, height: s }}
+        onPointerDown={onPointerDown}
+        {...control}
+      >
+        <svg viewBox="0 0 18 18" width={s} height={s} aria-hidden className="pointer-events-none">
+          <circle cx="9" cy="9" r="7.5" fill="white" stroke="currentColor" strokeWidth="1.5" />
+          <circle cx="9" cy="9" r="2" fill="currentColor" />
+          <path d="M9 9 15 3" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+        </svg>
+        {caption(item.label ?? '')}
+      </span>
+    );
+  }
+  if (item.kind === 'iem') {
+    return (
+      <span
+        className={cn(
+          'absolute -translate-x-1/2 -translate-y-1/2 rounded-[4px] border-[1.5px] border-black bg-white text-black flex items-center justify-center font-mono',
+          ring,
+          grab,
+          focusRing,
+        )}
+        style={{ ...style, width: size === 'xs' ? 7 : 26, height: size === 'xs' ? 7 : 14, fontSize: 7 }}
+        onPointerDown={onPointerDown}
+        {...control}
+      >
+        {size !== 'xs' && 'IEM'}
+        {caption(item.label ?? '')}
+      </span>
     );
   }
   if (item.kind === 'speaker') {
@@ -548,6 +760,7 @@ const PlotMark: React.FC<{
         {...control}
       >
         {size !== 'xs' && 'DI'}
+        {channels && size !== 'xs' && <ChannelBadge channels={channels} />}
       </span>
     );
   }
@@ -562,3 +775,10 @@ const PlotMark: React.FC<{
     />
   );
 };
+
+/** The desk channels of a musician or DI box, top right of its mark. */
+const ChannelBadge: React.FC<{ channels: string }> = ({ channels }) => (
+  <span className="absolute -top-2 left-full -ml-2.5 px-1 rounded-full bg-white border border-black text-black font-mono text-[9px] leading-[13px] whitespace-nowrap pointer-events-none">
+    {channels}
+  </span>
+);
