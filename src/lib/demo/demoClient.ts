@@ -1195,6 +1195,14 @@ function demoPlanWrite(name: string, row: Row, before?: Row) {
 let demoCalendarToken = '';
 const demoEventCalendarTokens = new Map<string, string>();
 
+/** bw_can_manage_event: an admin of the event's band, or the creator of a personal gig. */
+const demoManagesEvent = (eventId: unknown): boolean => {
+  const e = table('events').find((r) => r.id === eventId);
+  if (!e) return false;
+  if (!e.band_id) return e.created_by === DEMO_USER.id;
+  return table('band_members').some((r) => r.band_id === e.band_id && r.user_id === DEMO_USER.id && r.role === 'admin' && r.is_active !== false);
+};
+const NOT_ADMIN = { message: 'Only band admins can mark payouts', code: '42501' };
 /** A payout row as the 207 functions return it. */
 const payoutStamp = (r: Row) => ({
   user_id: r.user_id,
@@ -1519,11 +1527,12 @@ const rpcOnline = (fn: string, args: Row = {}) => {
         .map((r) => ({ event_id: r.event_id, user_id: r.user_id, fee: r.fee ?? 0, paid_at: r.paid_at ?? null }));
       break;
     }
-    // Fees and payouts with how and when (207), same rows as above.
+    // Fees and payouts with how and when (207): every row of the events the
+    // user manages, their own row elsewhere (flip the demo user to a member to see it).
     case 'bw_event_member_payouts': {
       const ids: string[] | null = Array.isArray(args.p_event_ids) ? args.p_event_ids : null;
       data = table('event_members')
-        .filter((r) => (ids ? ids.includes(r.event_id) : r.user_id === DEMO_USER.id))
+        .filter((r) => (ids ? ids.includes(r.event_id) && (r.user_id === DEMO_USER.id || demoManagesEvent(r.event_id)) : r.user_id === DEMO_USER.id))
         .map((r) => ({ event_id: r.event_id, fee: r.fee ?? 0, ...payoutStamp(r) }));
       break;
     }
@@ -1672,6 +1681,10 @@ const rpcOnline = (fn: string, args: Row = {}) => {
     }
     // One musician paid with how and when, or not paid (207).
     case 'bw_set_member_payout': {
+      if (!demoManagesEvent(args.p_event_id)) {
+        error = NOT_ADMIN;
+        break;
+      }
       const row = table('event_members').find(
         (r) => r.event_id === args.p_event_id && r.user_id === args.p_user_id && r.status !== 'declined',
       );
@@ -1696,6 +1709,10 @@ const rpcOnline = (fn: string, args: Row = {}) => {
     }
     // Everyone owed (confirmed, a fee, unpaid: 186) paid with one method and date (207).
     case 'bw_mark_event_payouts': {
+      if (!demoManagesEvent(args.p_event_id)) {
+        error = NOT_ADMIN;
+        break;
+      }
       const details = payoutDetailsOf(args);
       if ('error' in details) {
         error = details.error;

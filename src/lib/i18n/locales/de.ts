@@ -5339,6 +5339,14 @@ const dict: Dictionary = {
   "Who the venue calls on the day, and the times the gig doesn't have.": "Wen der Veranstalter am Showtag anruft, und die Zeiten, die der Gig nicht hat.",
   "Edit day of show": "Showtag bearbeiten",
   "Call {name}": "{name} anrufen",
+  // My money for members (plan F4)
+  "My money": "Mein Geld",
+  "Your money could not be loaded. Check your connection and try again.": "Deine Zahlungen konnten nicht geladen werden. Prüfe deine Verbindung und versuche es erneut.",
+  "Download statement": "Abrechnung herunterladen",
+  "Year": "Jahr",
+  "Another period": "Anderer Zeitraum",
+  "GIGS PLAYED · {year}": "GESPIELTE GIGS · {year}",
+  "Only you and the band’s admins see this.": "Das sehen nur du und die Admins der Band.",
   // F1 one amount per gig (fee vs accepted quote)
   "Accepted quote · {ref}": "Angenommenes Angebot · {ref}",
   "Accepted quote": "Angenommenes Angebot",
