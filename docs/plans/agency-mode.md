@@ -3,6 +3,8 @@
 Status: **study only, no product code.** Written 2026-11-30 on top of `main` 8a669af.
 **Nothing is built until the owner says go.** No migration, no function, no site or Academy change comes from this document.
 
+Updated 2026-11-30 (evening) with the owner's decisions on money (§4.6, §4.9, §14 D2 and D9). The screens behind them are local mockups, not in this repository.
+
 Prices, discounts and market sizing are **not** in this repository. They live in a local strategy file (as for `paid-plans.md`). This document names the plan shape only.
 
 The owner's brief (2026-11-30, paraphrased):
@@ -124,11 +126,12 @@ A board and a list, filtered by agent, act, month, stage:
 - Two models per deal:
   - **Commission**: the act's fee is the price; the agency's cut is a percentage the act sees.
   - **Buy-sell (markup)**: the agency sells at its price and pays the act a fixed fee; **the act never sees the client price**.
-- Who collects, three cases seen in the market:
+- Who collects, three cases seen in the market. **Decided 11-30: all three are supported, with a default set once per agency and a change on any single deal** (agencies mix them by client type: weddings and companies one way, a weekly bar gig another):
   - **Split** (very common with function and wedding agencies): the agency collects the **deposit** (often about its commission) and the act collects the **balance** from the client on the day;
   - **Agency collects everything** and pays the act net (the client sees one price);
   - **Act collects everything** and then owes the agency its commission (invoice). The ledger shows what is due and what was recorded as paid, with method (transfer, Zelle, check, cash, card, other) and date.
 - Reports: commission by month / agent / act, pipeline value by stage, deposits outstanding, acts to pay, client balances due, conversion rate (requests → confirmed). CSV export for the accountant.
+- **Online payments (Stripe) are not part of this plan.** BandWith records the money; clients keep paying by ACH, Zelle, check, wire or card as today. Stripe stays in "Later" (§11).
 
 ### 4.7 Communication log
 - Every offer, reply, counter, view ("opened Tue 3:12 pm"), email sent, contract signed, payment recorded and note, on one timeline per deal and per contact.
@@ -143,6 +146,22 @@ A board and a list, filtered by agent, act, month, stage:
 | **Finance** | money and reports | ledger, payments, exports |
 
 The MVP ships Owner and Agent; Coordinator and Finance come in G3.
+
+**Agent cuts** (G3): per agent, one rule: a share of what the agency keeps (recommended), a share of the client price, or a flat amount per gig. A cut is due only when the client has paid in full. Each agent sees only their own line; the owner sees all; Finance sees totals for payroll.
+
+### 4.9 Money and people screens (agreed in the 11-30 mockups)
+
+Deal cards everywhere use the **date tile** design (variant A, chosen by the owner): date tile with a type-color bar, title, place, act with initials, **one big number** (client value) with "you keep $X · %" under it, and an action strip only when the agency must act.
+
+| Screen | What it holds |
+| --- | --- |
+| **Money** tab | Four numbers: to collect (with how many late), **held for acts** (client money not yet paid out), to pay acts, kept this month. *Coming in from clients*: next 10 days, later, paid; automatic reminders 3 days before and on the due date, then the item goes to *Needs you*. *Going out to acts*: to pay and paid, under the agency's own rule (e.g. "the week after the gig, once the client paid"); a payout waits, flagged, if the client is late. Next 8 weeks in vs out, with the tight week called out. Money in the account split into held for acts vs the agency's own. W-9 status per act (1099-NEC in January). Export to QuickBooks, Xero or CSV. |
+| **Deal → Money** | Where the client's money goes (client → agency → act), deposit and balance status, the money timeline (paid, invoice opened, reminders, due, gig, act payout), **extras priced in advance** with their split (overtime per 30 min, ceremony set, parking at cost), who collects on this deal, what each side sees, what happens on a cancellation. |
+| **Offer → Price** step | Commission vs flat fee side by side for the same gig: client price, act's share, what the agency keeps, pros and risks, what each side sees. The agency's default model is preselected. |
+| **Band side, phone** | "Skyline paid you $9,500" (received date, method, statement link); the leader splits it to members by their usual fees, the rest stays in the band fund; each member sees only their own fee; upcoming payments from the agency, synced. |
+| **Act statement** | Monthly, per act (PDF and email, e.g. on the 1st): gigs played and paid, confirmed gigs and when they will be paid, totals for the month and the year, W-9 on file, 1099-NEC note. |
+| **Clients** | Clients by kind (planners, venues, companies, couples), events, billed, kept, next event. A planner card shows how much work they send, the win rate and their preferences: planners are the agency's best source of work. |
+| **Agents** | Kept per agent for the year, the cut and what is still due, November deal by deal, the cut rule per agent. |
 
 ## 5. One deal, two sides: the band on BandWith and the band off BandWith
 
@@ -366,13 +385,14 @@ What is deliberately **not** in the MVP: money movement, ticketing and settlemen
 ## 14. Decisions for the owner
 
 1. **D1 First target**: wedding/event/corporate agencies first (recommended), or concert booking agencies, or managers?
-2. **D2 Money models**: support both "commission" and "buy-sell" from the MVP (recommended), or only one? And confirm **ledger only, no money through BandWith** for now.
+2. **D2 Money models**: support both "commission" and "buy-sell" from the MVP (recommended), or only one? And confirm **ledger only, no money through BandWith** for now. **Decided 11-30: both models, chosen per deal with an agency default; ledger only, no Stripe in this plan.**
 3. **D3 Client contacts**: hidden from acts by default with a per-deal switch (recommended)?
 4. **D4 Off-app acts**: a link per offer **and** one act page with all their bookings (recommended), or per offer only?
 5. **D5 Plan shape**: tiers by roster size with seats included (recommended) or per seat only; "cover your roster" add-on yes/no; outreach agencies 1 year free then founding price as promised. Values are discussed on the local pricing file.
 6. **D6 Avails**: linked bands answer **automatically** from their calendar when they turn sharing on (recommended), or always by hand?
 7. **D7 Band-side visibility of commission**: in the commission model the act sees the percentage; in buy-sell it never sees the client price. OK?
 8. **D8 When**: start G0 (interviews with 2–3 outreach agencies + lawyer read) now, and build G1 after the band plans are on (January), or earlier?
+9. **D9 Who collects** (added 11-30): **decided: all three cases (agency collects, act collects, split), a default per agency and a change per deal.**
 
 ## 15. Sources checked
 
