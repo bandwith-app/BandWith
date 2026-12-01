@@ -25,7 +25,7 @@ import {
 import { cn } from '@/app/components/ui/utils';
 import { todayLocal } from '@/lib/dates';
 import { shareFile, shareLink, openExternal, saveFile } from '@/lib/nativeFiles';
-import { getEventStage, riderShareLink } from '@/lib/services/eventStage';
+import { getEventStage, getEventTimes, riderShareLink } from '@/lib/services/eventStage';
 import type { StageData } from '@/lib/stagePlot';
 import { DeleteChatSheet } from '@/app/components/chat/DeleteChatSheet';
 import {
@@ -474,7 +474,8 @@ export const ContractsView: React.FC<ContractsViewProps> = ({ onBack, bandId, pr
       const stage = await stageFor(contract);
       const bandWith = bandWithFooter(await fetchBandPlan(bandId).catch(() => null));
       const lang = docLanguageFor(contract.client_email || contract.client_name);
-      const blob = await buildContractPdfReady(contract, { bandName, lang, stage, stageUnits, bandWith });
+      const times = stage && contract.event_id ? await getEventTimes(contract.event_id) : undefined;
+      const blob = await buildContractPdfReady(contract, { bandName, lang, stage, stageUnits, bandWith, times });
       const { result, location } = await saveFile(blob, contractFileName(contract));
       if (result === 'saved') setNotice(t('PDF saved to {location}', { location: String(location) }));
       else if (result === 'downloaded') setNotice(t('PDF downloaded'));
@@ -543,7 +544,8 @@ export const ContractsView: React.FC<ContractsViewProps> = ({ onBack, bandId, pr
       const { subject, body } = buildSendMessage(contract, bandName, sendLang);
       const stage = await stageFor(contract);
       const bandWith = bandWithFooter(await fetchBandPlan(bandId).catch(() => null));
-      const blob = await buildContractPdfReady(contract, { bandName, lang: sendLang, stage, stageUnits, bandWith });
+      const times = stage && contract.event_id ? await getEventTimes(contract.event_id) : undefined;
+      const blob = await buildContractPdfReady(contract, { bandName, lang: sendLang, stage, stageUnits, bandWith, times });
       const result = await shareFile(blob, contractFileName(contract), { title: subject, text: body, dialogTitle: t('Send to client') });
       if (result === 'cancelled') return;
       if (result === 'shared') {

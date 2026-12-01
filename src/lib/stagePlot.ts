@@ -10,7 +10,18 @@
 import { instrumentKeys } from './instruments';
 import { asInputDetails, type InputDetails } from './inputDetails';
 
-export type PlotItemKind = 'player' | 'wedge' | 'speaker' | 'di';
+export type PlotItemKind = 'player' | 'wedge' | 'speaker' | 'di' | ExtraKind;
+
+/**
+ * What a venue acts on (plan R4, migration 206): a drum riser, a power drop,
+ * a mic stand, an in-ear pack. Drawn and edited like the other items, but
+ * stored in event_stage.plot_extras (keyed by plot id), never in `plots`:
+ * the apps already installed rebuild `plots` with the kinds they know and
+ * would turn a riser into a musician; they never write plot_extras.
+ */
+export type ExtraKind = 'riser' | 'power' | 'stand' | 'iem';
+export const EXTRA_KINDS: readonly ExtraKind[] = ['riser', 'power', 'stand', 'iem'];
+export const isExtraKind = (k: PlotItemKind): k is ExtraKind => (EXTRA_KINDS as readonly string[]).includes(k);
 
 export interface PlotItem {
   id: string;
@@ -27,6 +38,13 @@ export interface PlotItem {
   lead?: boolean;
   /** Instrument key of a player added from a preset ('drums', 'bass'…, src/lib/instruments.ts). */
   instrument?: string;
+  /** Riser: size and height in meters (shown in the band's units). */
+  widthM?: number;
+  depthM?: number;
+  heightM?: number;
+  /** Power drop: outlets and the circuit's amps. */
+  count?: number;
+  amps?: number;
 }
 
 export interface StagePlot {
@@ -65,6 +83,23 @@ export interface StageData {
   venueAgreed: boolean;
   /** Stand / 48 V / notes per channel id (migration 205). Absent when none are set. */
   inputDetails?: InputDetails;
+  /**
+   * Read with the plot_extras column (206): saving writes it even when empty,
+   * so removing the last riser sticks. Absent: written only if extras exist.
+   */
+  extrasLoaded?: boolean;
+  /** Day-of-show contact, doors and curfew (206, show_info). Absent: not loaded, not written. */
+  showInfo?: ShowInfo;
+}
+
+/** Who the venue calls on the day, and the times the event row doesn't have. */
+export interface ShowInfo {
+  contactName?: string;
+  contactPhone?: string;
+  contactRole?: string;
+  /** "19:30" */
+  doors?: string;
+  curfew?: string;
 }
 
 /** The database row (snake case). */
@@ -77,6 +112,10 @@ export interface StageRow {
   venue_agreed?: boolean | null;
   /** Own column (205), only written when there are details. */
   input_details?: unknown;
+  /** Own column (206): { "<plot id>": [riser | power | stand | iem, …] }. */
+  plot_extras?: unknown;
+  /** Own column (206): day-of-show contact, doors, curfew. */
+  show_info?: unknown;
 }
 
 export const LIMITS = { plots: 6, items: 40, inputs: 96, lines: 40, text: 80 } as const;
@@ -123,6 +162,34 @@ const asItem = (v: unknown): PlotItem | null => {
   };
 };
 
+const metresUpTo = (v: unknown, max: number): number | undefined => {
+  const n = typeof v === 'number' ? v : Number(v);
+  return Number.isFinite(n) && n > 0 && n <= max ? Math.round(n * 100) / 100 : undefined;
+};
+const intIn = (v: unknown, min: number, max: number): number | undefined => {
+  const n = typeof v === 'number' ? v : Number(v);
+  return Number.isFinite(n) ? Math.min(max, Math.max(min, Math.round(n))) : undefined;
+};
+
+const asExtra = (v: unknown): PlotItem | null => {
+  if (!v || typeof v !== 'object') return null;
+  const o = v as Record<string, unknown>;
+  if (!EXTRA_KINDS.includes(o.kind as ExtraKind)) return null;
+  const kind = o.kind as ExtraKind;
+  const amps = typeof o.amps === 'number' && o.amps >= 5 && o.amps <= 100 ? Math.round(o.amps) : undefined;
+  return {
+    id: str(o.id, 40) || newId(),
+    kind,
+    label: str(o.label, 40) || undefined,
+    x: num01(o.x, 0.5),
+    y: num01(o.y, 0.5),
+    ...(kind === 'riser'
+      ? { widthM: metresUpTo(o.width_m ?? o.widthM, 20), depthM: metresUpTo(o.depth_m ?? o.depthM, 20), heightM: metresUpTo(o.height_m ?? o.heightM, 3) }
+      : {}),
+    ...(kind === 'power' ? { count: intIn(o.count, 1, 12) ?? 1, amps } : {}),
+  };
+};
+
 const asPlot = (v: unknown): StagePlot | null => {
   if (!v || typeof v !== 'object') return null;
   const o = v as Record<string, unknown>;
@@ -156,21 +223,78 @@ export function asStageData(row: Partial<StageRow> | null | undefined): StageDat
   if (!row) return { ...EMPTY_STAGE };
   const inputs = Array.isArray(row.inputs) ? row.inputs.map(asInput).filter((i): i is InputChannel => !!i).slice(0, LIMITS.inputs) : [];
   const inputDetails = asInputDetails(row.input_details, inputs.map((c) => c.id));
+  const extrasLoaded = !!row.plot_extras && typeof row.plot_extras === 'object' && !Array.isArray(row.plot_extras);
+  const extras = extrasLoaded ? (row.plot_extras as Record<string, unknown>) : {};
+  const plots = (Array.isArray(row.plots) ? row.plots.map(asPlot).filter((p): p is StagePlot => !!p).slice(0, LIMITS.plots) : []).map((p) => {
+    const more = Array.isArray(extras[p.id]) ? (extras[p.id] as unknown[]).map(asExtra).filter((i): i is PlotItem => !!i) : [];
+    return more.length ? { ...p, items: [...p.items, ...more].slice(0, LIMITS.items) } : p;
+  });
+  const showInfo = row.show_info !== undefined && row.show_info !== null ? asShowInfo(row.show_info) : undefined;
   return {
-    plots: Array.isArray(row.plots) ? row.plots.map(asPlot).filter((p): p is StagePlot => !!p).slice(0, LIMITS.plots) : [],
+    plots,
     inputs,
     mixer: str(row.mixer, 60),
     bandBrings: asLines(row.band_brings),
     venueProvides: asLines(row.venue_provides),
     venueAgreed: row.venue_agreed === true,
     ...(Object.keys(inputDetails).length ? { inputDetails } : {}),
+    ...(extrasLoaded ? { extrasLoaded: true } : {}),
+    ...(showInfo ? { showInfo } : {}),
   };
 }
 
+const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
+
+/** The day-of-show details, sanitised (camel or snake case). */
+export function asShowInfo(v: unknown): ShowInfo {
+  if (!v || typeof v !== 'object' || Array.isArray(v)) return {};
+  const o = v as Record<string, unknown>;
+  const time = (x: unknown) => (typeof x === 'string' && TIME.test(x.trim()) ? x.trim() : undefined);
+  const out: ShowInfo = {
+    contactName: str(o.contact_name ?? o.contactName, 40) || undefined,
+    contactPhone: str(o.contact_phone ?? o.contactPhone, 30) || undefined,
+    contactRole: str(o.contact_role ?? o.contactRole, 40) || undefined,
+    doors: time(o.doors),
+    curfew: time(o.curfew),
+  };
+  return Object.fromEntries(Object.entries(out).filter(([, x]) => x !== undefined)) as ShowInfo;
+}
+
+const showInfoRow = (s: ShowInfo): Record<string, string> => {
+  const c = asShowInfo(s);
+  const out: Record<string, string | undefined> = {
+    contact_name: c.contactName,
+    contact_phone: c.contactPhone,
+    contact_role: c.contactRole,
+    doors: c.doors,
+    curfew: c.curfew,
+  };
+  return Object.fromEntries(Object.entries(out).filter(([, x]) => x !== undefined)) as Record<string, string>;
+};
+
+const extraRow = (i: PlotItem): Record<string, unknown> => ({
+  id: i.id,
+  kind: i.kind,
+  ...(i.label ? { label: i.label } : {}),
+  x: Math.round(i.x * 1000) / 1000,
+  y: Math.round(i.y * 1000) / 1000,
+  ...(i.widthM ? { width_m: i.widthM } : {}),
+  ...(i.depthM ? { depth_m: i.depthM } : {}),
+  ...(i.heightM ? { height_m: i.heightM } : {}),
+  ...(i.count ? { count: i.count } : {}),
+  ...(i.amps ? { amps: i.amps } : {}),
+});
+
 /** What gets written to event_stage. */
 export function toStageRow(d: StageData): StageRow {
+  const extras: Record<string, Record<string, unknown>[]> = {};
+  for (const p of d.plots) {
+    const list = p.items.filter((i) => isExtraKind(i.kind)).map(extraRow);
+    if (list.length) extras[p.id] = list;
+  }
+  const writeExtras = d.extrasLoaded || Object.keys(extras).length > 0;
   const clean = asStageData({
-    plots: d.plots.map((p) => ({ ...p, width_m: p.widthM, depth_m: p.depthM })),
+    plots: d.plots.map((p) => ({ ...p, width_m: p.widthM, depth_m: p.depthM, items: p.items.filter((i) => !isExtraKind(i.kind)) })),
     inputs: d.inputs,
     mixer: d.mixer,
     band_brings: d.bandBrings,
@@ -209,7 +333,38 @@ export function toStageRow(d: StageData): StageRow {
     venue_provides: clean.venueProvides,
     venue_agreed: clean.venueAgreed,
     ...(clean.inputDetails ? { input_details: clean.inputDetails } : {}),
+    ...(writeExtras ? { plot_extras: asStageDataExtras(d, extras) } : {}),
+    ...(d.showInfo !== undefined ? { show_info: showInfoRow(d.showInfo) } : {}),
   };
+}
+
+/** Extras of the plots that are kept (limits applied as on reading). */
+const asStageDataExtras = (d: StageData, extras: Record<string, Record<string, unknown>[]>): Record<string, Record<string, unknown>[]> => {
+  const ids = new Set(d.plots.slice(0, LIMITS.plots).map((p) => p.id));
+  const out: Record<string, Record<string, unknown>[]> = {};
+  for (const [id, list] of Object.entries(extras)) {
+    if (!ids.has(id)) continue;
+    const clean = list.map(asExtra).filter((i): i is PlotItem => !!i).map(extraRow).slice(0, LIMITS.items);
+    if (clean.length) out[id] = clean;
+  }
+  return out;
+};
+
+/**
+ * The desk channels of a plot item, for its badge on the drawing: "1–3",
+ * "5, 7"; runs of three or more joined with a dash. '' when it has none.
+ */
+export function channelNumbers(itemId: string, inputs: InputChannel[]): string {
+  const nums = inputs.map((c, i) => (c.itemId === itemId ? i + 1 : 0)).filter(Boolean);
+  const parts: string[] = [];
+  for (let i = 0; i < nums.length; ) {
+    let j = i;
+    while (j + 1 < nums.length && nums[j + 1] === nums[j] + 1) j++;
+    if (j - i >= 2) parts.push(`${nums[i]}–${nums[j]}`);
+    else for (let k = i; k <= j; k++) parts.push(String(nums[k]));
+    i = j + 1;
+  }
+  return parts.join(', ');
 }
 
 /** True when nothing has been filled in. */
