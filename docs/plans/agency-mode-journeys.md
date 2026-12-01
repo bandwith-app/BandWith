@@ -562,7 +562,7 @@ Checked against the code (`origin/main` 58af9cef1) and fixed in `agency-mode.md`
 6. **Live status is not shared outside the band.** Stage sync and stage keys reach only the band's active members; the Tonight feed is new and opt-in.
 7. **The client page has no music questionnaire** and the quote acceptance records name, version, snapshot and time, **not the IP**.
 8. **No time zone on events or bands** (178). The venue time zone on offers is new; quiet hours use each person's `profiles.timezone`.
-9. **The hold model is one model**: hold request → held → firm offer → accepted → confirmed, on one offer object with versions, with the same statuses in the plan's §4.2, §5.2, §9 and §10.
+9. **The hold model is one model**: hold request → held → firm offer → accepted → confirmed, on one offer object with versions, with the same statuses in the plan's §4.2, §5.2, §9 and §10. **Decided by the owner on 11-30 (plan D11).**
 10. **Claim with history needs more than the token**: an email match with the act's contact, or the agency's approval.
 11. **The repertoire check is a new crossing** with its own limits (band opt-in, titles asked only, rate limit), now listed in the plan's privacy rules.
 12. **Buy-sell and "act collects"** conflict: the act would learn what it collects; allowed only with a separate invoice from the act, with a warning.
