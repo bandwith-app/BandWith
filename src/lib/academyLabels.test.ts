@@ -43,6 +43,12 @@ const CHECKED = [
   'venue-rider-page',
   'how-a-musician-was-paid',
   'my-money',
+  'band-rider',
+  'monitor-mixes',
+  'venue-answers-the-rider',
+  'invoice-and-receipt',
+  'money-overview',
+  'exports-and-year-end',
 ];
 
 /**
@@ -228,6 +234,12 @@ describe('Handbook labels are the app’s labels', () => {
     'venue-rider-page',
     'how-a-musician-was-paid',
     'my-money',
+    'band-rider',
+    'monitor-mixes',
+    'venue-answers-the-rider',
+    'invoice-and-receipt',
+    'money-overview',
+    'exports-and-year-end',
   ];
   const HANDBOOK = import.meta.glob<string>(['/docs/handbook/en/*.html', '/docs/handbook/it/*.html'], {
     query: '?raw',
