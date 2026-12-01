@@ -43,4 +43,4 @@
 206 #424 feat/rider-tech-pack 5a4e0406
 207 #422 feat/payout-method-date c50708c9
 211 #432 feat/invoice-receipt c7139598
-212 #435 feat/money-overview 5b67c705
+212 #435 feat/money-overview f9814f79
