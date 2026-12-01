@@ -33,6 +33,7 @@
 -- 201 (no function: its columns, a check and the trigger it re-creates),
 -- 202 (no function: its columns, their checks and the trigger it re-creates),
 -- 203 (no function: its column, its check and the trigger it re-creates),
+-- 210 (new functions only, none redefined later: its table, functions and trigger),
 -- 172 (live before this release), 173 and 170
 -- (one version only, 170 frozen on main: their tables), 177 (no function: a bucket flag), 171 (its
 -- final trigger, read with pg_get_triggerdef).
@@ -195,7 +196,8 @@ source(m, pr) AS (VALUES
   ('200', '#341'),
   ('201', '#355'),
   ('202', '#365'),
-  ('203', '#367')
+  ('203', '#367'),
+  ('210', '#431')
 ),
 marked(m, ok, fns) AS (
   SELECT k.m,
@@ -306,7 +308,15 @@ FROM (VALUES
           AND EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'songs_tempo_map_shape' AND conrelid = to_regclass('public.songs'))
           AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_live_pack_song' AND tg.tgrelid = to_regclass('public.songs')
                       AND strpos(pg_get_triggerdef(tg.oid), 'tempo_map') > 0),
-          'column songs.tempo_map, check songs_tempo_map_shape; trigger bw_live_pack_song follows tempo_map')
+          'column songs.tempo_map, check songs_tempo_map_shape; trigger bw_live_pack_song follows tempo_map'),
+  -- 210 (R8): the venue answers the rider on its page. Its functions are new
+  -- (no earlier body to tell apart), so its objects are the proof.
+  ('210', to_regclass('public.rider_answers') IS NOT NULL
+          AND EXISTS (SELECT 1 FROM fn WHERE n = 'bw_rider_answer')
+          AND EXISTS (SELECT 1 FROM fn WHERE n = 'bw_rider_answer_view')
+          AND EXISTS (SELECT 1 FROM fn WHERE n = 'bw_event_rider_answer')
+          AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_contracts_rider_version_reset' AND tg.tgrelid = to_regclass('public.contracts')),
+          'table rider_answers; functions bw_rider_answer, bw_rider_answer_view, bw_event_rider_answer; trigger bw_contracts_rider_version_reset')
 ) AS v(m, applied, proof)
 LEFT JOIN marked mk ON mk.m = v.m
 LEFT JOIN source src ON src.m = v.m
