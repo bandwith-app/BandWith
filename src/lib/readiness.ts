@@ -15,7 +15,7 @@ export interface ReadinessItem {
   /** For lineup, setlist, lyrics and to-dos: how many of how many. */
   count?: { done: number; total: number };
   /** Rider: its version and where it stands. Contract: signed or not. */
-  state?: 'none' | 'draft' | 'sent' | 'unsigned' | 'signed';
+  state?: 'none' | 'draft' | 'sent' | 'agreed' | 'changes' | 'unsigned' | 'signed';
   version?: number;
 }
 
@@ -34,7 +34,8 @@ export interface ReadinessInput {
    * none yet. Leave it out where it isn't known (no band, older database).
    * Done once it is sent: a rider sent as a PDF can't tell whether the venue read it.
    */
-  rider?: { version: number; sent: boolean } | null;
+  /** `answer`: what the venue said on the rider page (plan R8), on this version. */
+  rider?: { version: number; sent: boolean; answer?: 'ok' | 'changes' | null } | null;
   /** Admins only: the gig's contract, null when there is none. */
   contract?: { signed: boolean } | null;
   tasks: { is_completed: boolean }[];
@@ -74,8 +75,9 @@ export function computeReadiness(input: ReadinessInput): Readiness {
     const r = input.rider;
     items.push({
       key: 'rider',
-      done: !!r?.sent,
-      state: !r ? 'none' : r.sent ? 'sent' : 'draft',
+      // The venue asking for changes puts a sent rider back on the list.
+      done: r?.answer === 'ok' || (!!r?.sent && r.answer !== 'changes'),
+      state: !r ? 'none' : r.answer === 'ok' ? 'agreed' : r.answer === 'changes' ? 'changes' : r.sent ? 'sent' : 'draft',
       ...(r ? { version: r.version } : {}),
     });
   }

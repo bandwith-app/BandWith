@@ -5324,6 +5324,16 @@ const dict: Dictionary = {
   "Match the quote or say why": "Iguale ao orçamento ou diga por quê",
   "As agreed · {ref}": "Como combinado · {ref}",
   "As agreed with the client": "Como combinado com o cliente",
+  // The venue's answer on the rider page (plan R8).
+  "Waiting for the venue": "À espera do local",
+  "Looks good": "Está bem",
+  "Needs changes": "Precisa de alterações",
+  "LOOKS GOOD": "ESTÁ BEM",
+  "NEEDS CHANGES": "PRECISA DE ALTERAÇÕES",
+  "The venue's answer": "A resposta do local",
+  "VENUE": "LOCAL",
+  "Rider v{version} · the venue says it looks good": "Rider v{version} · o local diz que está bem",
+  "Rider v{version} · the venue asks for changes": "Rider v{version} · o local pede alterações",
 };
 
 export default dict;

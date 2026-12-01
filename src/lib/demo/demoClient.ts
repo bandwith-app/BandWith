@@ -1626,6 +1626,22 @@ const rpcOnline = (fn: string, args: Row = {}) => {
         : [];
       break;
     }
+    // The venue's answer on the rider's current version (210): members get the outcome only.
+    case 'bw_event_rider_answer': {
+      const r = table('contracts')
+        .filter((c) => c.event_id === args.p_event_id && c.type === 'rider')
+        .sort((x, y) => (y.version ?? 1) - (x.version ?? 1))[0];
+      const a = r
+        ? table('rider_answers')
+            .filter((x) => x.contract_id === r.id)
+            .sort((x, y) => String(y.created_at).localeCompare(String(x.created_at)))[0]
+        : null;
+      data =
+        a && a.version === (r.version ?? 1)
+          ? { answer: a.answer, version: a.version, at: a.created_at, ...(isDemoAdmin(r.band_id) ? { name: a.name, role: a.role, note: a.note ?? null } : {}) }
+          : null;
+      break;
+    }
     case 'bw_rider_share_link': {
       const r = table('contracts').find((c) => c.id === args.p_contract_id && c.type === 'rider');
       if (!r) {

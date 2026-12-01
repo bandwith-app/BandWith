@@ -18,7 +18,7 @@ import {
   type StageData,
   type StagePlot,
 } from '@/lib/stagePlot';
-import { CardHead, InputListTable, PlotTabs, RiderStatusCard, VenueAgreedTag, WhoBringsWhat, shareInputListCsv, shortDate } from './RiderParts';
+import { CardHead, InputListTable, PlotTabs, RiderStatusCard, VenueAgreedTag, WhoBringsWhat, riderAnswerLine, riderAnswerNote, shareInputListCsv, shortDate } from './RiderParts';
 import { StagePlotView, plotRatio } from './StagePlotView';
 import { InputListEditor } from './InputListEditor';
 import { DayOfShowCard, DayOfShowSheet, hasShowInfo } from './DayOfShow';
@@ -198,6 +198,8 @@ export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | '
           <span className="bw-label-xs text-muted-foreground">
             {draft ? (draft.riderWanted ? t('CREATED WITH THE GIG') : t('NO RIDER LINKED YET')) : riderMeta(rider, t)}
           </span>
+          {/* The venue's note with its answer on the rider page (plan R8). */}
+          {!draft && riderAnswerNote(rider) && <span className="bw-body-sm text-muted-foreground break-words">{riderAnswerNote(rider)}</span>}
         </span>
         <span className="flex items-center gap-2 shrink-0">
           {draft ? (
@@ -696,6 +698,8 @@ export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | '
 /** "SENT TO THE VENUE 1 DEC" (whether the venue opened it isn't shown: a PDF can't tell). */
 function riderMeta(rider: EventStageState['rider'], t: T): string {
   if (!rider) return t('NO RIDER LINKED YET');
+  // The venue answered on the rider page (plan R8): that says more than "sent".
+  if (rider.answer) return (riderAnswerLine(rider, t) ?? '').toUpperCase();
   return rider.sentAt ? t('SENT TO THE VENUE {date}', { date: shortDate(rider.sentAt).toUpperCase() }) : t('NOT SENT YET');
 }
 
