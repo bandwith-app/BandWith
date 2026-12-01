@@ -1,6 +1,6 @@
 # Stage manager on a laptop: the web app offline ("Regia da laptop")
 
-Status: **DRAFT plan, nothing built.** Planned on top of `main` 58af9cef1 (2026-11-30); §5.5 added 2026-12-01. Build starts only on the owner's go.
+Status: **Plan APPROVED by the owner 2026-12-01 (all recommended defaults, §12), build ON HOLD — nothing built.** Planned on top of `main` 58af9cef1 (2026-11-30); §5.5 added 2026-12-01. Build starts only on the owner's go.
 No migration is applied by this plan; the two it needs (a flag row, §9, and the daily job's nudges, §5.5) are written at build time and applied by the owner's release.
 
 Contents
@@ -293,7 +293,7 @@ Every phase ships failing-first tests; then the emulator gate before any candida
 
 ## 12. Decisions for the owner
 
-Each has a recommended default (in bold), per the "best solution" rule; change any of them.
+**2026-12-01: the owner approved the recommended default of every point 1–10 ("Approvo le scelte consigliate per tutti i punti 1–10") and decided 11; the build stays on hold until the owner says go.**
 1. **Turn on the service worker for the whole band web app** (shell only, behind `web_offline`), not only for the stage manager. *Default: yes* — every web user gets "opens offline" for free; the stage manager layer stays admins-only.
 2. **Who can make a device "ready for offline shows"**: *admins only.*
 3. **Windows**: show pack for gigs and rehearsals in the next **7 days**, audio for gigs in the next **3 days** (same as the phones and the Regia today). *Default: keep.*
