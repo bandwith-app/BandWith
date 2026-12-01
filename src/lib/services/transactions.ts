@@ -185,3 +185,60 @@ export const getFinancialStats = async (
     return { data: null, error };
   }
 };
+
+// ============================================
+// GIG EXPENSES (plan F2, migration 204)
+// ============================================
+
+export interface GigExpense {
+  id: string;
+  title: string;
+  amount: number;
+  category?: string | null;
+  date: string;
+  description?: string | null;
+  distance?: number | null;
+  distance_unit?: 'mi' | 'km' | null;
+  distance_rate?: number | null;
+}
+
+const GIG_EXPENSE_COLUMNS = 'id, title, amount, category, date, description';
+const DISTANCE_COLUMNS = 'distance, distance_unit, distance_rate';
+
+/** 42703 / PGRST204: a database before 204 (no distance columns yet). */
+const isMissingDistance = (error: { code?: string; message?: string } | null | undefined): boolean =>
+  !!error && (error.code === '42703' || error.code === 'PGRST204' || /distance/i.test(error.message || ''));
+
+/** The gig's expenses (admins only: RLS returns none to members). */
+export const getGigExpenses = async (eventId: string): Promise<{ data: GigExpense[]; error: Error | null }> => {
+  const read = (cols: string) =>
+    supabase.from('transactions').select(cols).eq('event_id', eventId).eq('type', 'expense').order('date', { ascending: true });
+  let { data, error } = await read(`${GIG_EXPENSE_COLUMNS}, ${DISTANCE_COLUMNS}`);
+  if (error && isMissingDistance(error)) ({ data, error } = await read(GIG_EXPENSE_COLUMNS));
+  if (error) return { data: [], error: new Error(error.message) };
+  return {
+    data: ((data || []) as unknown as GigExpense[]).map((r) => ({
+      ...r,
+      amount: Number(r.amount) || 0,
+      ...(r.distance != null ? { distance: Number(r.distance), distance_rate: Number(r.distance_rate) } : {}),
+    })),
+    error: null,
+  };
+};
+
+/**
+ * Adds an expense to the gig (a row from gigExpenses.expenseRow). On a
+ * database before 204 the distance columns are dropped: the amount and the
+ * description ("120 mi × 0.76") still say it all.
+ */
+export const addGigExpense = async (row: Record<string, unknown>): Promise<{ error: Error | null }> => {
+  const { data: { user } } = await getSafeUser();
+  if (!user) return { error: new Error(t('Not authenticated')) };
+  const insert = (r: Record<string, unknown>) => supabase.from('transactions').insert({ ...r, created_by: user.id });
+  let { error } = await insert(row);
+  if (error && isMissingDistance(error) && 'distance' in row) {
+    const { distance: _d, distance_unit: _u, distance_rate: _r, ...rest } = row;
+    ({ error } = await insert(rest));
+  }
+  return { error: error ? new Error(error.message) : null };
+};
