@@ -336,23 +336,52 @@
   <ol class="steps">
     <li><b class="ui">Technical rider</b>: <b class="ui">CREATE RIDER</b> se il gig non ne ha.</li>
     <li><b class="ui">Stage plot</b> → <b class="ui">EDIT</b>. Sotto la pianta, la prima fila di chip (<b class="ui">Add a musician</b>) aggiunge uno strumento: voce, chitarra, basso, tastiere, batteria, percussioni, sax o tromba. La seconda (<b class="ui">Add gear</b>) aggiunge <b class="ui">Other musician</b>, una spia, una cassa o una DI box. Tenendo premuto un punto vuoto compaiono le stesse scelte proprio lì.</li>
-    <li>Tenere premuto un elemento finché si solleva, poi trascinarlo e rilasciarlo; uno scorrimento rapido continua a far scorrere la pagina. Un tocco su un elemento ne cambia sigla e didascalia o lo rimuove. Con la tastiera: Tab per arrivare a un elemento, Invio per modificarlo, frecce per spostarlo. Impostare <b class="ui">Layout name</b>, <b class="ui">Stage width (m)</b>, <b class="ui">Stage depth (m)</b> e toccare <b class="ui">SAVE PLOT</b>. <b class="ui">+ NEW LAYOUT</b> e <b class="ui">DELETE LAYOUT</b> gestiscono più disposizioni.</li>
+    <li>Tenere premuto un elemento finché si solleva, poi trascinarlo e rilasciarlo; uno scorrimento rapido continua a far scorrere la pagina. Un tocco su un elemento ne cambia sigla e didascalia o lo rimuove. Con la tastiera: Tab per arrivare a un elemento, Invio per modificarlo, frecce per spostarlo. Impostare <b class="ui">Layout name</b>, larghezza e profondità del palco nelle <a data-ref="stage-units">unità del palco</a> della band, e toccare <b class="ui">SAVE PLOT</b>. <b class="ui">+ NEW LAYOUT</b> e <b class="ui">DELETE LAYOUT</b> gestiscono più disposizioni.</li>
     <li>Il salvataggio della pianta compila da solo l'input list: ogni strumento aggiunge i suoi canali abituali nell'ordine del mixer (batteria: Kick, Snare, OH L e OH R; basso: un canale DI; una DI box: la propria linea). Togliendo un elemento si tolgono i suoi canali.</li>
-    <li>Accanto a <b class="ui">Input list</b>, <b class="ui">EDIT LIST</b> per le rifiniture: <b class="ui">ADD CHANNEL</b>, modificare <b class="ui">SOURCE</b>, <b class="ui">MIC / DI</b> e <b class="ui">Who</b>, trascinare per riordinare, <b class="ui">SAVE LIST</b>. Le modifiche restano anche quando si salva di nuovo la pianta. <b class="ui">BUILD FROM LINEUP</b> nell'editor riparte dagli strumenti della formazione.</li>
+    <li>Accanto a <b class="ui">Input list</b>, <b class="ui">EDIT LIST</b> per le rifiniture: <b class="ui">ADD CHANNEL</b>, modificare <b class="ui">SOURCE</b>, <b class="ui">MIC / DI</b> e <b class="ui">Who</b>, impostare asta, 48V e note di ogni canale (<a data-ref="input-list-for-the-engineer">input list per il fonico</a>), trascinare per riordinare, <b class="ui">SAVE LIST</b>. Le modifiche restano anche quando si salva di nuovo la pianta. <b class="ui">BUILD FROM LINEUP</b> nell'editor riparte dagli strumenti della formazione.</li>
     <li>Senza canali, <b class="ui">BUILD FROM LINEUP</b> sotto <b class="ui">Input list</b> crea l'elenco. Se poi la formazione cambia, l'elenco propone <b class="ui">UPDATE FROM LINEUP</b> o <b class="ui">KEEP THIS LIST</b>; se l'elenco era stato modificato a mano, BandWith chiede prima (<b class="ui">Rebuild the input list?</b>), perché quelle modifiche verrebbero sostituite.</li>
     <li>Accanto a <b class="ui">Who brings what</b>, <b class="ui">EDIT</b>: verificare l'elenco suggerito dalla formazione, compilare <b class="ui">BAND BRINGS</b> e <b class="ui">VENUE PROVIDES</b> (una voce per riga), spuntare <b class="ui">The venue agreed to this</b> quando concordato, <b class="ui">SAVE</b>.</li>
   </ol>
   <p class="steps-title">Invio al locale</p>
   <ul>
-    <li><b class="ui">SHARE LINK WITH THE VENUE</b> (o <b class="ui">Share rider link</b>) per il link, <b class="ui">PDF</b> / <b class="ui">Share rider PDF</b> per un file.</li>
+    <li><b class="ui">SHARE LINK WITH THE VENUE</b> (o <b class="ui">Share rider link</b>) per il link, <b class="ui">PDF</b> / <b class="ui">Share rider PDF</b> per un file, <b class="ui">CSV</b> accanto a <b class="ui">Input list</b> per il mixer del fonico.</li>
     <li>Il rider mostra <b class="ui">SENT TO THE VENUE {date}</b> e la preparazione passa a <b class="ui">Rider v{version} · sent to the venue</b>. Anche condividere il PDF conta come invio; salvarlo sul telefono no.</li>
-    <li>Il locale apre il link nel browser, senza account, e vede rider, orari e locale del gig, stage plot, input list e chi porta cosa, nella sua lingua quando disponibile. Mai cliente né compensi.</li>
+    <li>Il locale apre il link nel browser, senza account, e vede rider, orari e locale del gig, stage plot, input list (con asta, 48V e note di ogni canale) e chi porta cosa, nella sua lingua quando disponibile, con misure e corrente nelle unità del palco della band. Mai cliente né compensi.</li>
   </ul>
   <div class="roles">
     <div data-role="admin">Crea e modifica tutto, stage plot compreso, su ogni dispositivo, e condivide il link. La pianta di un gig passato è in sola lettura.</div>
-    <div data-role="member">Tutto in sola lettura, più <b class="ui">Share rider PDF</b>. Se nulla è pronto: <b class="ui">The band hasn’t set up the stage for this gig yet.</b></div>
+    <div data-role="member">Tutto in sola lettura, più <b class="ui">Share rider PDF</b>. Se nulla è pronto: <b class="ui">The band hasn't set up the stage for this gig yet.</b></div>
   </div>
   <div class="devnote" data-devices="tablet">Rider &amp; stage è una scheda del gig impaginata a bacheca; nel composer si prepara prima di creare il gig.</div>
+
+  <h3 id="art-input-list-for-the-engineer" data-roles="admin,member">Input list per il fonico</h3>
+  <p>Oltre a sorgente, microfono o DI e chi suona, ogni canale dice quale asta serve, se serve l'alimentazione phantom a 48V e cosa deve sapere il fonico.</p>
+  <p class="steps-title">Completare i dettagli (admin)</p>
+  <ol class="steps">
+    <li><b class="ui">OPEN</b> accanto a <b class="ui">RIDER &amp; STAGE</b>, poi <b class="ui">EDIT LIST</b> accanto a <b class="ui">Input list</b>, e toccare un canale.</li>
+    <li>In <b class="ui">STAND</b>: <b class="ui">Tall</b>, <b class="ui">Short</b>, <b class="ui">Clip</b> o <b class="ui">None</b>.</li>
+    <li><b class="ui">48V phantom power</b> per un microfono a condensatore o una DI attiva.</li>
+    <li>In <b class="ui">NOTES</b>, fino a 60 caratteri per il fonico, per esempio dove va il microfono; poi <b class="ui">SAVE LIST</b>.</li>
+  </ol>
+  <ul>
+    <li>BandWith propone un'asta adatta alla sorgente (clip per rullante e tom, asta bassa per cassa e amplificatori, nessuna per una DI, asta alta per il resto) e il 48V per i condensatori più noti (C414, KM184, SM81, Beta 91A e simili) e per le DI attive. Un canale tiene solo ciò che è stato cambiato.</li>
+    <li><b class="ui">CSV</b> accanto a <b class="ui">Input list</b> invia un file con il nome del gig, una riga per canale (canale, sorgente, microfono o DI, asta, 48V, chi, note), per un foglio di calcolo o il mixer.</li>
+    <li>I dettagli compaiono sul gig (asta sotto la sorgente, badge 48V, nota in piccolo), nel PDF del rider (colonne asta e 48V, note sotto la sorgente) e nella pagina del locale, nella sua lingua.</li>
+  </ul>
+  <div class="roles">
+    <div data-role="admin">Imposta asta, 48V e note di ogni canale ed esporta il CSV.</div>
+    <div data-role="member">Vede i dettagli in sola lettura e può esportare anche lui il CSV.</div>
+  </div>
+  <aside class="note privacy">Il locale legge le note nella sua pagina e nel PDF: niente compensi né commenti privati.</aside>
+  <figure class="shot" data-shot="rider-input-list" data-device="phone"><figcaption>L'input list di un gig: aste, 48V e note per il fonico, con CSV accanto a EDIT LIST.</figcaption></figure>
+
+  <h3 id="art-stage-units" data-roles="admin,member">Piedi o metri sul palco</h3>
+  <p>Misure del palco, corrente richiesta e testo standard del rider usano un solo sistema per tutta la band: piedi con circuiti da 20 A a 120 V, oppure metri con circuiti da 16 A a 230 V. Band e locale leggono le stesse unità su qualsiasi telefono.</p>
+  <ul>
+    <li>Una band che fattura dagli Stati Uniti ha i piedi, qualsiasi altro paese i metri; senza paese impostato, una band che fa i prezzi in dollari USA ha i piedi.</li>
+    <li>Un admin può scegliere: <b class="ui">Band settings</b> → <b class="ui">Travel &amp; sound</b> → <b class="ui">3. Rider &amp; stage</b>, <b class="ui">Stage units</b>: <b class="ui">Feet · 120 V</b> o <b class="ui">Meters · 230 V</b>, poi <b class="ui">Save changes</b>.</li>
+    <li>Cambiare unità non sposta nulla: la pianta tiene le sue misure, cambiano solo i numeri letti e digitati, e un numero intero di piedi resta intero dopo il salvataggio.</li>
+  </ul>
 
   <h3 id="art-fee-and-payouts-on-a-gig" data-roles="admin,member">Compenso e pagamenti dei musicisti</h3>
   <ol class="steps">
@@ -360,15 +389,38 @@
     <li>Il pannello <b class="ui">Admin only</b> mostra <b class="ui">Band fee</b>, <b class="ui">PAYOUTS DUE · {count}</b> con l'importo ancora dovuto e <b class="ui">MUSICIANS · {paid} OF {total} PAID</b>.</li>
     <li>L'interruttore tondo <b class="ui">{name} paid</b> segna un musicista pagato o no; <b class="ui">MARK ALL AS PAID</b> segna tutti i musicisti che hanno confermato, hanno un compenso e non sono ancora pagati.</li>
     <li>La matita <b class="ui">Edit fee</b> cambia i compensi, <b class="ui">Fee to be discussed (TBD)</b> o l'extra della band.</li>
+    <li><b class="ui">Add expense</b> registra un costo del gig, come i chilometri o un noleggio, che esce dalla cassa della band (<a data-ref="gig-expenses-and-mileage">spese e chilometri</a>).</li>
   </ol>
+  <p class="steps-title">Compenso uguale al preventivo accettato (admin)</p>
   <ul>
-    <li>Scheda compenso, admin: <b class="ui">Band fee</b>, <b class="ui">Musician payouts ({count})</b>, <b class="ui">Band fund</b> (quanto resta alla band), <b class="ui">Deposit</b> con quota e <b class="ui">paid</b>; etichette <b class="ui">DEPOSIT DUE</b> e <b class="ui">To be discussed</b> (compenso TBD).</li>
+    <li>Quando il gig nasce da un preventivo accettato dal cliente, il pannello del compenso mostra <b class="ui">Accepted quote</b> con numero e importo.</li>
+    <li>Un importo diverso chiede il motivo in <b class="ui">Why it differs (required)</b>, per esempio uno sconto per contanti o la commissione di un'agenzia; <b class="ui">Match the quote</b> torna all'importo accettato dal cliente.</li>
+    <li>Finché i due sono diversi, la scheda del compenso lo segnala in arancione con il motivo e <b class="ui">FEE &amp; PAYOUTS</b> propone <b class="ui">Match the quote or say why</b>. Quando coincidono, il pannello mostra <b class="ui">As agreed with the client</b> e il numero del preventivo.</li>
+  </ul>
+  <ul>
+    <li>Scheda compenso, admin: <b class="ui">Band fee</b>, <b class="ui">Musician payouts ({count})</b>, le spese, <b class="ui">Band fund</b> (quanto resta alla band dopo compensi e spese), <b class="ui">Deposit</b> con quota e <b class="ui">paid</b>; etichette <b class="ui">DEPOSIT DUE</b> e <b class="ui">To be discussed</b> (compenso TBD).</li>
     <li>Membri: <b class="ui">Your fee</b> e <b class="ui">PAYOUT DETAILS</b>, che apre <b class="ui">Your assigned fee</b> con badge pagato/non pagato.</li>
     <li>Dopo un gig di band avvenuto, è dovuto il compenso a ogni musicista confermato, con importo sopra zero e non segnato pagato; a chi è in attesa o ha rifiutato non spetta nulla. Gli spettacoli oltre mezzanotte contano solo quando sono finiti.</li>
-    <li>In Home gli admin vedono <b class="ui">Payouts due</b> in <b class="ui">Your turn</b> con <b class="ui">Pay</b> (apre il gig su questo pannello); i membri <b class="ui">You're owed {amount}</b> con <b class="ui">Open</b>.</li>
+    <li>In Home gli admin vedono <b class="ui">Payouts due</b> in Your turn con <b class="ui">Pay</b> (apre il gig su questo pannello); i membri <b class="ui">You're owed {amount}</b> con <b class="ui">Open</b>.</li>
   </ul>
   <aside class="note privacy">Il membro vede solo il proprio compenso e pagamento; compenso della band, compensi altrui, fondo della band e acconto sono per gli admin.</aside>
   <aside class="note tip">Qui la band paga i musicisti. Il pagamento del cliente alla band, fatture e registro sono in <a data-ref="payouts-due">pagamenti e incassi</a>.</aside>
+
+  <h3 id="art-gig-expenses-and-mileage" data-roles="admin">Spese e chilometri di un gig</h3>
+  <p>I costi di un gig escono dalla cassa della band: inseriti sul gig, mostrano quanto resta davvero alla band dopo aver pagato musicisti e costi.</p>
+  <ol class="steps">
+    <li><b class="ui">FEE &amp; PAYOUTS</b> sulla scheda del compenso (su iPad, scheda <b class="ui">MONEY</b>), poi <b class="ui">Add expense</b>.</li>
+    <li>Il tipo: <b class="ui">Mileage</b>, <b class="ui">Rental</b>, <b class="ui">Commission</b>, <b class="ui">Parking &amp; tolls</b>, <b class="ui">Food</b>, <b class="ui">Gear</b> o <b class="ui">Other</b>.</li>
+    <li><b class="ui">Mileage</b>: <b class="ui">Miles</b> e <b class="ui">Rate per mile</b> (<b class="ui">Kilometers</b> e <b class="ui">Rate per km</b> fuori dagli Stati Uniti). <b class="ui">Commission</b>: una percentuale del compenso del gig. Gli altri: l'<b class="ui">Amount</b>.</li>
+    <li>Una <b class="ui">Note (optional)</b>, poi il pulsante con l'importo, per esempio Add $91.20.</li>
+  </ol>
+  <ul>
+    <li>Il pannello elenca le spese con il totale; i chilometri mostrano distanza e tariffa, come 120 mi × 0.76. Le spese compaiono anche sulla scheda del compenso e il <b class="ui">Band fund</b> scende del loro totale, al centesimo; se i costi superano quanto resta, la riga diventa <b class="ui">Band fund · loss</b>.</li>
+    <li>La × accanto a una spesa la elimina dopo <b class="ui">Delete this expense?</b>.</li>
+  </ul>
+  <aside class="note tip">Per una band negli Stati Uniti la tariffa per miglio parte dalla tariffa IRS per le attività alla data del gig: un aiuto, non una consulenza fiscale. Altrove parte vuota.</aside>
+  <aside class="note privacy">Le spese sono per gli admin, come il compenso e la cassa della band; i membri vedono solo il proprio compenso.</aside>
+  <figure class="shot" data-shot="gig-expense-mileage" data-device="phone"><figcaption>Aggiungere i chilometri: 120 miglia alla tariffa IRS, con l'importo sul pulsante.</figcaption></figure>
 
   <h2>Risposte, ritiri e sostituti</h2>
 
