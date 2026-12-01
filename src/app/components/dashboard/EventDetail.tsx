@@ -40,7 +40,7 @@ import { PillButton, Selector } from '@/app/components/bw/Form';
 import { ActionSheet, ConfirmSheet, OptionsButton, OptionsSheet, useConfirm, type SheetAction } from '@/app/components/bw/Sheets';
 import { useGigExpenses } from '@/app/hooks/useGigExpenses';
 import { GigExpenseSheet } from '@/app/components/event/GigExpenseSheet';
-import { distanceUnitFor, gigBandFund } from '@/lib/gigExpenses';
+import { distanceUnitFor, gigBandFund, moneyWithCents } from '@/lib/gigExpenses';
 import { AddToCalendar } from '@/app/components/calendar/AddToCalendar';
 import { haptic } from '@/lib/haptics';
 import { useT, dateName, intlLocale, getLocale } from '@/lib/i18n';
@@ -217,6 +217,9 @@ const formatCurrencyExact = (price?: string | number): string => {
   if (isNaN(raw)) return String(price);
   return `${sym()}${Math.round(raw).toLocaleString(intlLocale())}`;
 };
+
+/** Fee & payouts with expenses (F2): cents when there are some (mileage), whole dollars otherwise. */
+const formatMoneyCents = (amount: number): string => moneyWithCents(amount, sym(), intlLocale());
 
 type EventCategory = 'rehearsal' | 'gig' | 'quote' | 'draft';
 type ActiveSheetType = 'fee' | 'setlist' | 'lineup' | 'notes' | null;
@@ -2003,7 +2006,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                     bandFund={bandFund}
                     bandFundPct={bandFundPct}
                     paidSupported={paidSupported}
-                    formatMoney={formatCurrencyExact}
+                    formatMoney={formatMoneyCents}
                     onEditFee={editFee}
                     {...expenseProps}
                     onSetPaid={setPaid}
@@ -2150,13 +2153,13 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                       {expenseTotal > 0 && (
                         <KeyValueRow
                           label={t('Expenses ({count})', { count: gigExpenses.expenses.length })}
-                          value={`−${formatCurrencyExact(expenseTotal)}`}
+                          value={`−${formatMoneyCents(expenseTotal)}`}
                         />
                       )}
                       {(activeMembers.length > 0 || expenseTotal > 0) && bandFund !== 0 && (
                         <KeyValueRow
                           label={bandFund < 0 ? t('Band fund · loss') : t('Band fund')}
-                          value={bandFund < 0 ? `−${formatCurrencyExact(-bandFund)}` : formatCurrencyExact(bandFund)}
+                          value={bandFund < 0 ? `−${formatMoneyCents(-bandFund)}` : formatMoneyCents(bandFund)}
                         />
                       )}
                       {depositAmount > 0 && (
@@ -2811,7 +2814,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                 bandFund={bandFund}
                 bandFundPct={bandFundPct}
                 paidSupported={paidSupported}
-                formatMoney={formatCurrencyExact}
+                formatMoney={formatMoneyCents}
                 onEditFee={
                   canEditOverview
                     ? editFee
@@ -3345,7 +3348,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
           date={event.date}
           fee={bandFeeNum}
           unit={distanceUnitFor(bands?.find((b) => String(b.id) === String(event.band_id)) ?? selectedBand)}
-          formatMoney={formatCurrencyExact}
+          formatMoney={formatMoneyCents}
         />
       )}
       {confirmNode}

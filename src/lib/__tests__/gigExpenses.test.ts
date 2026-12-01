@@ -53,3 +53,13 @@ describe('gig expenses (plan F2)', () => {
     expect(GIG_EXPENSE_CATEGORIES).toContain('COMMISSION');
   });
 });
+
+describe('money with cents where it matters', () => {
+  it('whole dollars stay whole, mileage keeps its cents', async () => {
+    const { moneyWithCents } = await import('../gigExpenses');
+    expect(moneyWithCents(1900, '$', 'en-US')).toBe('$1,900');
+    expect(moneyWithCents(91.2, '$', 'en-US')).toBe('$91.20');
+    expect(moneyWithCents(1808.8, '$', 'en-US')).toBe('$1,808.80');
+    expect(moneyWithCents(12808.8, '€', 'it-IT')).toBe('€12.808,80');
+  });
+});
