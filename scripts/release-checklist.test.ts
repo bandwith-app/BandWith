@@ -707,16 +707,18 @@ describe('the history check skips what no check can tell apart (Claude review of
   });
 });
 
-describe('bw_rider_view: 206 re-creates 205\'s body with plot extras and show info', () => {
-  it('has a row with 206 final over 205, marked by a line 205\'s body lacks', () => {
+describe('bw_rider_view: 206 re-creates 205\'s body with plot extras and show info, 209 keeps them', () => {
+  it('has one row, 209 final over 205 and 206; 206\'s show info is still in 209\'s body', () => {
     const redef = read('supabase/checks/redefined_functions.sql');
-    const row = redef.match(/\('bw_rider_view', '206', '205', '((?:[^']|'')*)'\)/);
+    const row = redef.match(/\('bw_rider_view', '209', '205, 206', '((?:[^']|'')*)'\)/);
     expect(row, 'row').not.toBeNull();
     const f205 = migrationFile('205');
     expect(f205).toBeDefined();
-    const body = markerBody(read(`${MIGRATIONS}/${f205}`), 'bw_rider_view');
-    expect(body, '205 defines bw_rider_view').not.toBeNull();
-    expect(body).not.toContain(unquote(row![1]));
+    const body205 = markerBody(read(`${MIGRATIONS}/${f205}`), 'bw_rider_view');
+    expect(body205, '205 defines bw_rider_view').not.toBeNull();
+    expect(body205).not.toContain(unquote(row![1]));
+    const body209 = markerBody(read(`${MIGRATIONS}/${migrationFile('209')}`), 'bw_rider_view') ?? '';
+    expect(body209).toContain("'show_info', s.show_info,");
   });
 });
 
@@ -735,8 +737,8 @@ describe('a row that replaces a body on main (099 → 183, bw_quote_link_rotate)
 
 describe("209 re-creates bw_rider_view (206's body) and 208's copy trigger function, with the monitor mixes", () => {
   const redef = read('supabase/checks/redefined_functions.sql');
-  it("bw_rider_view: a row with 209 final over 206, marked by a line 206's body lacks", () => {
-    const row = redef.match(/\('bw_rider_view', '209', '206', '((?:[^']|'')*)'\)/);
+  it("bw_rider_view: a row with 209 final over 205 and 206, marked by a line 206's body lacks", () => {
+    const row = redef.match(/\('bw_rider_view', '209', '205, 206', '((?:[^']|'')*)'\)/);
     expect(row, 'row').not.toBeNull();
     const f209 = migrationFile('209');
     expect(f209).toBeDefined();

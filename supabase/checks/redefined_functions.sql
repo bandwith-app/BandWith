@@ -38,12 +38,9 @@ SELECT v.fn AS function,
                    FROM pg_proc p
                   WHERE p.pronamespace = 'public'::regnamespace AND p.proname = v.fn), false) AS ok
 FROM (VALUES
-  -- 206 re-creates 205's venue view with plot extras and show info (205 → 206, hard).
-  -- (209's body keeps this line too, so the row stays true after 209.)
-  ('bw_rider_view', '206', '205', '''show_info'', s.show_info,'),
-  -- 209 re-creates the venue view (206's body, itself over 205's) with the monitor mixes
-  -- and the band's stage units (206 → 209, soft).
-  ('bw_rider_view', '209', '206', '''monitor_mixes'', s.monitor_mixes,'),
+  -- 206 re-creates 205's venue view with plot extras and show info (205 → 206, hard);
+  -- 209 re-creates 206's body with the monitor mixes and the band's stage units (206 → 209).
+  ('bw_rider_view', '209', '205, 206', '''monitor_mixes'', s.monitor_mixes,'),
   -- 209 re-creates 208's copy-on-create trigger function with the mixes in it (208 → 209, hard).
   ('bw_trg_event_copy_band_stage', '209', '208', 'OR jsonb_array_length(b.monitor_mixes) > 0)'),
   -- 182 rewrites 178's deputy views (178 → 182 is a hard order).
