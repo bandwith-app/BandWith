@@ -68,10 +68,10 @@ export const isBackControl = (c: ControlInfo) => BACK_RE.test(c.name.trim());
 export const PRIVATE_WORDS: { word: string; what: string }[] = [
   { word: 'Aurora Events', what: 'client name' },
   { word: 'Northwind', what: 'client name' },
-  { word: 'Client B', what: 'client name' },
+  { word: 'Rachel Kim', what: 'client name' },
   { word: 'events@aurora.example', what: 'client e-mail' },
-  { word: 'client.a@example.com', what: 'client e-mail' },
-  { word: 'client.b@example.com', what: 'client e-mail' },
+  { word: 'emma.parker@example.com', what: 'client e-mail' },
+  { word: 'rachel.kim@example.com', what: 'client e-mail' },
   { word: 'ops@northwind.example', what: 'client e-mail' },
   { word: 'events@villanecchi.example', what: 'venue contact e-mail' },
   { word: '€1,800', what: 'gig price' },

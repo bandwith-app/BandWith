@@ -291,10 +291,12 @@ const TimeTile: React.FC<{ label: string; value: string; text?: boolean; onEdit?
       {text ? (
         <span className="bw-num truncate">{main}</span>
       ) : (
-        <span className="flex items-baseline gap-1 min-w-0 whitespace-nowrap overflow-hidden">
-          {/* Narrow tiles (320px phones) step the digits down and drop AM/PM. */}
-          <span className="bw-num @max-[84px]:text-[19px]">{main}</span>
-          {suffix && <span className="bw-label-xs @max-[84px]:hidden">{suffix}</span>}
+        <span className="flex flex-wrap items-baseline gap-x-1 gap-y-0.5 min-w-0 whitespace-nowrap overflow-hidden">
+          {/* Narrow tiles (390px phones, the Duo's closed screen) step the digits down; when
+              AM/PM still doesn't fit beside them (320px) it goes under them, never away (U1.8). */}
+          <span className="bw-num @max-[100px]:text-[20px]">{main}</span>
+          {/* The space is for text readers: "8:30 PM", as the tile's name says (flex shows none). */}
+          {suffix && <>{' '}<span className="bw-label-xs">{suffix}</span></>}
         </span>
       )}
     </Tile>

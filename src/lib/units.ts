@@ -120,3 +120,13 @@ export const ratePerKm = (perUnit: number | null | undefined, unit: DistanceUnit
 /** Wind / driving speed: km/h → "15 km/h" or "9 mph". */
 export const formatSpeed = (kmh: number | null | undefined, unit: DistanceUnit = getDistanceUnit()) =>
   unit === 'mi' ? `${Math.round((Number(kmh) || 0) / KM_PER_MILE)} mph` : `${Math.round(Number(kmh) || 0)} km/h`;
+
+/**
+ * Weather temperature from Celsius (Open-Meteo): Fahrenheit with miles, as a
+ * US user reads it next to "5 mph"; Celsius with kilometres. "43°" / "6°".
+ */
+export const toTemperature = (celsius: number | null | undefined, unit: DistanceUnit = getDistanceUnit()): number => {
+  const c = Number(celsius) || 0;
+  return Math.round(unit === 'mi' ? (c * 9) / 5 + 32 : c);
+};
+export const formatTemperature = (celsius: number | null | undefined, unit: DistanceUnit = getDistanceUnit()) => `${toTemperature(celsius, unit)}°`;

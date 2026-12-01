@@ -229,7 +229,7 @@ const gigs: AreaText = {
           type: "steps",
           title: "Etapa 1 · Evento e formação",
           items: [
-            "Digite um **Título do evento**, ou deixe em branco: o app monta um a partir do tipo e do cliente (por exemplo “Casamento - Cliente A”), ou “Show em clube” sem cliente.",
+            "Digite um **Título do evento**, ou deixe em branco: o app monta um a partir do tipo e do cliente (por exemplo “Casamento - Emma Parker”), ou “Show em clube” sem cliente.",
             "Digite o **Cliente / produtor** (opcional).",
             "Escolha um **Tipo de evento**: **Casamento**, **Corporativo**, **Festa particular**, **Festival**, **Clube**, **Bar** ou **Outro**. Você precisa de um tipo para continuar.",
             "Escolha uma **Formação padrão** (**Solo**, **Duo**, **Trio** ou **Banda completa**) ou marque os músicos um a um no cartão do elenco. Toque em **Ajustar** para abrir o elenco e em **Pronto** para recolhê-lo.",

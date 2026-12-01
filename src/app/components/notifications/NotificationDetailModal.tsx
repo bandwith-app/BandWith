@@ -48,6 +48,7 @@ import { notificationTypeLine } from '@/lib/notificationTypeLine';
 import { useAuth } from '@/lib/AuthContext';
 import { useLineupSoFar } from '@/app/hooks/useLineupSoFar';
 import { LineupSoFar } from '@/app/components/event/LineupSoFar';
+import { clockLabel } from '@/lib/clock';
 
 /** Calendar item fields the gig-invitation page reads (subset of EventItem). */
 export interface NotificationCalendarEvent extends CalendarEventLike {
@@ -630,9 +631,9 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
                     const soundcheck = (d.soundcheck_time as string | undefined) || calEvent?.soundcheckTime;
                     const start = d.event_time ? String(d.event_time) : undefined;
                     const timings = [
-                      loadIn && t('Load-in {time}', { time: loadIn }),
-                      soundcheck && t('Soundcheck {time}', { time: soundcheck }),
-                      start && t('Start {time}', { time: start }),
+                      loadIn && t('Load-in {time}', { time: clockLabel(loadIn) || loadIn }),
+                      soundcheck && t('Soundcheck {time}', { time: clockLabel(soundcheck) || soundcheck }),
+                      start && t('Start {time}', { time: clockLabel(start) || start }),
                     ]
                       .filter(Boolean)
                       .join(' · ');

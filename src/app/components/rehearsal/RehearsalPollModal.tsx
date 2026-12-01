@@ -28,6 +28,7 @@ import { serverErrorText } from '@/lib/deletionRefusal';
 import { useBandFreeDays, useCandidateFreeCounts, slotKey } from '@/lib/bandAvailability';
 import { FreeDots, FreeHeatLegend, FreeLabel, freeTone, heatStyle } from '@/app/components/ui/FreeHeat';
 import { ComposerCard, ComposerPreview, ComposerShell, Segmented, useComposerLayout } from '@/app/components/composer/Composer';
+import { clockLabel, clockRange } from '@/lib/clock';
 
 interface TimeSlotDraft {
   id: string;
@@ -822,8 +823,7 @@ export const RehearsalPollModal: React.FC<RehearsalPollModalProps> = ({
                     {dayLabel(slot.proposed_date, { weekday: 'short', day: 'numeric' })}
                   </span>
                   <span className="bw-label-sm tabular-nums flex-1 min-w-0 truncate">
-                    {slot.start_time}
-                    {slot.end_time ? `–${slot.end_time}` : ''}
+                    {clockRange(slot.start_time, slot.end_time)}
                   </span>
                   {f && <FreeLabel count={f} className={freeTone(f)} />}
                   <IconButton
@@ -928,7 +928,7 @@ export const RehearsalPollModal: React.FC<RehearsalPollModalProps> = ({
                 <li key={slot.id} className="rounded-[20px] bg-background px-4 py-3 flex flex-col gap-2">
                   <div className="flex items-center gap-2 min-w-0">
                     <span className="bw-body-lg font-semibold flex-1 min-w-0 truncate">
-                      {dayLabel(slot.proposed_date, { weekday: 'short', day: 'numeric' })} · {slot.start_time}
+                      {dayLabel(slot.proposed_date, { weekday: 'short', day: 'numeric' })} · {clockLabel(slot.start_time)}
                     </span>
                     {best?.id === slot.id && f && f.free > 0 ? (
                       <span className="bw-label-xs rounded-full px-2.5 py-1 bg-accent-gig text-accent-gig-foreground shrink-0">
@@ -1011,7 +1011,7 @@ export const RehearsalPollModal: React.FC<RehearsalPollModalProps> = ({
   const slotLabel = (slot: TimeSlotDraft) => {
     const parsedDate = new Date(slot.proposed_date + 'T12:00:00');
     const day = parsedDate.toLocaleDateString(intlLocale(), { weekday: 'short', day: 'numeric', month: 'short' });
-    return `${day} · ${slot.start_time}${slot.end_time ? ` – ${slot.end_time}` : ''}`;
+    return `${day} · ${clockRange(slot.start_time, slot.end_time)}`;
   };
 
   const leaveSheet = (

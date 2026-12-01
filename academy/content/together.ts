@@ -488,7 +488,7 @@ const together: AreaModule = {
         },
         {
           type: 'p',
-          text: '**Vote by** is a day between today and the first candidate slot, plus a time (18:00 unless you change it). Members see "Vote by Fri 11 Dec, 18:00" in the poll.',
+          text: '**Vote by** is a day between today and the first candidate slot, plus a time (6 PM unless you change it). Members see "Vote by Fri 11 Dec, 6 PM" in the poll.',
         },
         {
           type: 'note',

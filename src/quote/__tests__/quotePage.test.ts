@@ -284,3 +284,23 @@ describe('quote page: no acceptance once the date is gone (187 round 10, #294 re
     expect(S.unavailableTitle + ' ' + S.unavailableBody).toBe('This date is no longer available. Ask the band for a new quote.');
   });
 });
+
+describe('quote page: one clock per language (U1.8)', () => {
+  const timed = (lang: 'en' | 'it') => {
+    const v = base({ lang });
+    return { ...v, quote: { ...v.quote, start: '20:30:00', end: '00:30:00' } };
+  };
+
+  it('an English client reads the 12-hour clock', async () => {
+    answers.bw_quote_link_seen = () => timed('en');
+    await openPage();
+    expect(app().textContent).toContain('8:30 PM–12:30 AM');
+    expect(app().textContent).not.toContain('20:30');
+  });
+
+  it('an Italian client keeps the 24-hour clock', async () => {
+    answers.bw_quote_link_seen = () => timed('it');
+    await openPage();
+    expect(app().textContent).toContain('20:30–00:30');
+  });
+});

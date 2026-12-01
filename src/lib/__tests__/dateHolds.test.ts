@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { setLocalePref } from '@/lib/i18n';
 import { clock24, groupAnswers, holdPlace, holdTime, isDateHoldType, isQuoteStageEvent, sortHolds, toAnswerRow, toDateHold, type DateHold } from '@/lib/dateHolds';
 import { notificationTarget, notificationTargetLabel } from '@/lib/notificationRouting';
 
@@ -21,11 +22,20 @@ describe('date on hold (178)', () => {
   });
 
   it('writes the time and the place in plain words', () => {
-    expect(holdTime(hold())).toBe('20:00–23:00');
-    expect(holdTime(hold({ endTime: null }))).toBe('20:00');
-    expect(holdTime(hold({ startTime: '8 PM', endTime: '11:30 PM' }))).toBe('20:00–23:30');
+    // One clock per language (U1.8): English 12-hour, the others 24-hour.
+    expect(holdTime(hold())).toBe('8 PM–11 PM');
+    expect(holdTime(hold({ endTime: null }))).toBe('8 PM');
+    expect(holdTime(hold({ startTime: '8 PM', endTime: '11:30 PM' }))).toBe('8 PM–11:30 PM');
+    expect(holdTime(hold({ startTime: '22:00', endTime: '01:00' }))).toBe('10 PM–1 AM');
+    void setLocalePref('it');
+    try {
+      expect(holdTime(hold({ startTime: '22:00', endTime: '01:00' }))).toBe('22:00–01:00');
+    } finally {
+      void setLocalePref('en');
+    }
     expect(holdTime(hold({ startTime: null, endTime: null }))).toBe('');
     expect(clock24('TBD')).toBe('');
+    expect(clock24('8 PM')).toBe('20:00');
     expect(holdPlace(hold())).toBe('Blue Note, New York');
     expect(holdPlace(hold({ venueName: null }))).toBe('New York');
     expect(holdPlace(hold({ venueName: 'Blue Note New York' }))).toBe('Blue Note New York');

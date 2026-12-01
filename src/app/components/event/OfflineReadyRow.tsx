@@ -7,24 +7,22 @@ import { cn } from '@/app/components/ui/utils';
 import { AcademyHelpButton } from '@/app/components/academy/AcademyHelpButton';
 import { useWaitingChanges } from '@/app/hooks/useLiveOutbox';
 import { haptic } from '@/lib/haptics';
-import { dateName, useT } from '@/lib/i18n';
+import { clockTime, dateName, useT } from '@/lib/i18n';
 import { isPackReady, type LivePack } from '@/lib/livePack';
 import { chooseThisEvent, hasAnswered, readChoice } from '@/lib/livePackConsent';
 import { downloadPackNow } from './LivePackConsentSheet';
 
 type T = ReturnType<typeof useT>;
 
-const hhmm = (d: Date) => `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
-
-/** When a pack was downloaded: "14:32", "yesterday 18:02" or "Sat 21 Nov 18:02" (24 h, like the rest of the app). */
+/** When a pack was downloaded: "2:32 PM", "yesterday 6:02 PM" or "Sat, Nov 21 6:02 PM" (one clock per language: 24 h outside English). */
 export function packSavedLabel(savedAt: string, t: T, now: Date = new Date()): string {
   const d = new Date(savedAt);
   if (Number.isNaN(d.getTime())) return '';
   const day = (x: Date) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
   const diff = Math.round((day(now) - day(d)) / 86_400_000);
-  if (diff === 0) return hhmm(d);
-  if (diff === 1) return t('yesterday {time}', { time: hhmm(d) });
-  return `${dateName(d, { weekday: 'short', day: 'numeric', month: 'short' })} ${hhmm(d)}`;
+  if (diff === 0) return clockTime(d);
+  if (diff === 1) return t('yesterday {time}', { time: clockTime(d) });
+  return `${dateName(d, { weekday: 'short', day: 'numeric', month: 'short' })} ${clockTime(d)}`;
 }
 
 /**

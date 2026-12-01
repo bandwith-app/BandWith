@@ -18,6 +18,7 @@ import { clientQuotePdfUrl, isQuoteStoragePdf, type QuotePdfKeys } from './lib/q
 import type { ClientBalance, ClientQuoteSnapshot, QuoteLinkView } from './quote/types';
 import { QUOTE_STRINGS, fill, pickQuoteLang, type QuoteLang, type QuoteStrings } from './quote/strings';
 import { rememberFocus, restoreFocus } from './quote/focus';
+import { formatClock } from './lib/clockFormat';
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL as string | undefined;
 const PUBLISHABLE_KEY = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string | undefined;
@@ -58,7 +59,9 @@ const arrow = () => h('span', { class: 'arrow', 'aria-hidden': 'true' }, '↗');
 
 // ---------------------------------------------------------------- formatting
 
-const hhmm = (v?: string | null) => (v ? v.slice(0, 5) : '');
+/** One clock per language (U1.8): "8:30 PM" for an English client, "20:30" otherwise. */
+const english = () => String(lang).startsWith('en');
+const hhmm = (v?: string | null) => formatClock(v, english()) || (v ? v.slice(0, 5) : '');
 const ymd = (v: string) => {
   const [y, m, d] = v.slice(0, 10).split('-').map(Number);
   return new Date(y, m - 1, d);
@@ -68,10 +71,11 @@ const longDate = (v?: string | null) =>
 const shortDate = (v?: string | null) =>
   v ? new Intl.DateTimeFormat(lang, { day: 'numeric', month: 'long', year: 'numeric' }).format(ymd(v)) : '';
 const stampDate = (iso: string) => new Intl.DateTimeFormat(lang, { day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(iso));
-const stampTime = (iso: string) =>
-  new Intl.DateTimeFormat(lang, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date(iso));
+const clockOpts = (): Intl.DateTimeFormatOptions =>
+  english() ? { hour: 'numeric', minute: '2-digit', hour12: true } : { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' };
+const stampTime = (iso: string) => new Intl.DateTimeFormat(lang, clockOpts()).format(new Date(iso));
 const stamp = (iso: string) =>
-  new Intl.DateTimeFormat(lang, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date(iso));
+  new Intl.DateTimeFormat(lang, { day: 'numeric', month: 'short', ...clockOpts() }).format(new Date(iso));
 let currency = 'EUR';
 /** `cur`: another currency than the quote's (183: the deposit in the gig's currency). */
 const money = (n: number, cur = currency) => {

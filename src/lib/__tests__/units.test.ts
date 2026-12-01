@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatDistance, formatSpeed, fromUnit, ratePerKm, ratePerUnit, toUnit } from '../units';
+import { formatDistance, formatSpeed, formatTemperature, fromUnit, ratePerKm, ratePerUnit, toUnit } from '../units';
 
 describe('distance units', () => {
   it('shows km as is and miles converted', () => {
@@ -23,5 +23,14 @@ describe('distance units', () => {
   it('wind speed', () => {
     expect(formatSpeed(15, 'km')).toBe('15 km/h');
     expect(formatSpeed(16, 'mi')).toBe('10 mph');
+  });
+});
+
+describe('weather temperature', () => {
+  it('miles go with Fahrenheit (a US user never reads 6° next to 5 mph), kilometres with Celsius', () => {
+    expect(formatTemperature(6, 'mi')).toBe('43°');
+    expect(formatTemperature(-10, 'mi')).toBe('14°');
+    expect(formatTemperature(6, 'km')).toBe('6°');
+    expect(formatTemperature(20.4, 'km')).toBe('20°');
   });
 });

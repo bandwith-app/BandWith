@@ -52,6 +52,7 @@ import { sessionAudience } from '@/lib/sessionRoster';
 import { memberInstrument } from '@/lib/bandMembership';
 import { useFocusSuggestions } from './useFocusSuggestions';
 import { newUuid } from '@/lib/uuid';
+import { clockLabel, clockRange } from '@/lib/clock';
 
 interface TaskTemplateDB {
   id: string;
@@ -1550,7 +1551,7 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onCreate, ed
           onToggle={() => toggleEditSection('when_where')}
           stepNumber="02"
           title={t('Date, time & studio')}
-          summary={`${formatDate(data.date)} · ${data.time} – ${endTime} · ${data.location || t('Location TBD')}`}
+          summary={`${formatDate(data.date)} · ${clockRange(data.time, endTime)} · ${data.location || t('Location TBD')}`}
           hasWarning={!data.location.trim() || data.location === 'TBD' || !data.date}
         >
           {renderLocationField(t('Venue or studio name'))}
@@ -2101,12 +2102,12 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onCreate, ed
                   <div key={r.slotStart} role="listitem" className="flex-1 min-w-0 flex flex-col items-center gap-1">
                     <span
                       role="img"
-                      aria-label={`${r.slotStart}: ${t('{free} of {total} free', { free: r.free, total: r.total })}`}
+                      aria-label={`${clockLabel(r.slotStart)}: ${t('{free} of {total} free', { free: r.free, total: r.total })}`}
                       className={cn('w-full h-7 rounded-lg', heatLevel(r) === 0 && 'bg-foreground/[0.08]', !inside && 'opacity-45')}
                       style={heatStyle(r)}
                     />
                     <span className={cn('bw-label-xs text-[10px] tabular-nums', inside ? 'text-foreground' : 'text-muted-foreground')}>
-                      {r.slotStart}
+                      {clockLabel(r.slotStart)}
                     </span>
                   </div>
                 );
@@ -2259,7 +2260,7 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onCreate, ed
         <div className="flex flex-col gap-1.5">
           <span className="bw-body-md flex items-center gap-2">
             <Calendar aria-hidden className="w-4 h-4 shrink-0" />
-            {dateLine}, {data.time}–{endTime}
+            {dateLine}, {clockRange(data.time, endTime)}
           </span>
           <span className="bw-body-md flex items-center gap-2 min-w-0">
             <MapPin aria-hidden className="w-4 h-4 shrink-0" />
@@ -2267,8 +2268,8 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onCreate, ed
           </span>
         </div>
         <div className="flex gap-2">
-          {tile(t('Start'), data.time || '—')}
-          {tile(t('End'), endTime || '—')}
+          {tile(t('Start'), clockLabel(data.time) || '—')}
+          {tile(t('End'), clockLabel(endTime) || '—')}
           {isPaid && tile(t('Each'), perPersonLabel)}
         </div>
       </div>
@@ -2420,7 +2421,7 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onCreate, ed
               </p>
               <h1 className="bw-h1 [overflow-wrap:anywhere]">{getEffectiveTitle()}</h1>
               <p className="bw-edit-sub bw-body-sm text-muted-foreground truncate">
-                {formatDate(data.date)} · {data.time} – {endTime} · {data.location || t('Location TBD')}
+                {formatDate(data.date)} · {clockRange(data.time, endTime)} · {data.location || t('Location TBD')}
               </p>
             </div>
           </header>

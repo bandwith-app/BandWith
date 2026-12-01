@@ -3,7 +3,7 @@ import { Calendar, Clock, EyeOff, MapPin, Pencil, Trash2 } from '@/app/component
 import { BwSheet } from '@/app/components/bw/Screen';
 import { PillButton } from '@/app/components/bw/Form';
 import type { EventDraft } from '@/lib/wizardDrafts';
-import { useT, intlLocale } from '@/lib/i18n';
+import { clockTime, useT, intlLocale } from '@/lib/i18n';
 
 export type DraftKind = 'gig' | 'rehearsal' | 'quote';
 
@@ -146,7 +146,7 @@ export const DraftPreviewSheet: React.FC<{
           </div>
           {d?.savedAt && (
             <p className="bw-body-sm text-sheet-foreground/70">
-              {tr('Saved {time}', { time: new Date(d.savedAt).toLocaleString(intlLocale('en-GB'), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) })}
+              {tr('Saved {time}', { time: `${new Date(d.savedAt).toLocaleDateString(intlLocale('en-GB'), { day: 'numeric', month: 'short' })}, ${clockTime(new Date(d.savedAt))}` })}
             </p>
           )}
         </div>

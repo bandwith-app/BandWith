@@ -31,6 +31,7 @@ import { StepPad, Card, Tag, PillButton, PillField } from '@/app/components/bw';
 import { personName } from '@/lib/personName';
 import { useT, dateName, intlLocale, shortWeekday } from '@/lib/i18n';
 import { serverErrorText } from '@/lib/deletionRefusal';
+import { clockRange } from '@/lib/clock';
 
 interface RehearsalPollCardProps {
   poll: RehearsalPoll;
@@ -426,7 +427,7 @@ export const RehearsalPollCard: React.FC<RehearsalPollCardProps> = ({
                 disabled={!canVote || votingClosed}
                 day={dateName(d, { weekday: 'short' }).toUpperCase()}
                 date={d.getDate()}
-                time={`${(option.start_time || '').slice(0, 5)}${option.end_time ? `–${option.end_time.slice(0, 5)}` : ''}`}
+                time={clockRange(option.start_time, option.end_time)}
                 votes={Array.from({ length: slots }, (_, i) => i < count)}
                 onClick={() => handleToggleVote(option.id)}
               />
@@ -528,8 +529,7 @@ export const RehearsalPollCard: React.FC<RehearsalPollCardProps> = ({
                             )}
                           </span>
                           <span className="bw-body-sm opacity-75 min-w-0 [overflow-wrap:anywhere]">
-                            {option.start_time}
-                            {option.end_time ? ` – ${option.end_time}` : ''} · {t('{count}/{total} available', { count: option.vote_count || 0, total: totalMembers })}
+                            {clockRange(option.start_time, option.end_time)} · {t('{count}/{total} available', { count: option.vote_count || 0, total: totalMembers })}
                           </span>
                         </button>
 

@@ -82,6 +82,7 @@ import { ComposerCard, ComposerPreview, ComposerShell, useComposerLayout } from 
 import { builtinText } from '@/lib/i18n/builtins';
 import { instrumentText } from '@/lib/instruments';
 import { currencySymbol as symbolOf } from '@/lib/currency';
+import { clockRange } from '@/lib/clock';
 
 export interface QuoteBandMember {
   id: string;
@@ -2759,7 +2760,7 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
             {clientEmail ? ` · ${clientEmail}` : ''}
           </p>
           <p>
-            {eventDate ? formattedDateStr : t('Date TBD')} · {eventTimeStart} – {eventTimeEnd} · {venueName || t('Venue TBD')}
+            {eventDate ? formattedDateStr : t('Date TBD')} · {clockRange(eventTimeStart, eventTimeEnd)} · {venueName || t('Venue TBD')}
             {venueCity ? `, ${venueCity}` : ''}
           </p>
           <p>
@@ -2864,7 +2865,7 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
         onToggle={() => toggleEditSection('date_venue')}
         stepNumber="02"
         title={t('Date & venue')}
-        summary={`${formattedDateStr} · ${eventTimeStart} – ${eventTimeEnd} · ${venueName || t('Venue TBD')}`}
+        summary={`${formattedDateStr} · ${clockRange(eventTimeStart, eventTimeEnd)} · ${venueName || t('Venue TBD')}`}
       >
         {renderStep2()}
       </QuoteAccordionCard>
@@ -3081,7 +3082,7 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
       client={[clientName.trim(), clientCompany.trim()].filter(Boolean).join(' · ') || null}
       clientEmail={clientEmail.trim() || null}
       dateLabel={eventDate ? formattedDateStr : null}
-      timeLabel={eventTimeStart ? `${eventTimeStart}${eventTimeEnd ? ` – ${eventTimeEnd}` : ''}` : null}
+      timeLabel={clockRange(eventTimeStart, eventTimeEnd) || null}
       venue={venueName}
       city={venueCity}
       lineup={`${PERFORMANCE_LABEL[performanceType] || t('Lineup')} (${previewMusicians}) · ${numberOfSets} × ${setDuration} min`}
@@ -3272,7 +3273,7 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
               </div>
               <h1 className="bw-h1 [overflow-wrap:anywhere]">{getEffectiveTitle()}</h1>
               <span className="bw-body-sm text-muted-foreground">
-                {formattedDateStr} · {eventTimeStart} – {eventTimeEnd} · {venueName || t('Venue TBD')}
+                {formattedDateStr} · {clockRange(eventTimeStart, eventTimeEnd)} · {venueName || t('Venue TBD')}
               </span>
             </div>
             <RailCover pane />

@@ -39,3 +39,13 @@ describe('Offline ready only with every file of mine', () => {
     expect(screen.queryByText(/^Except/)).toBeNull();
   });
 });
+
+// Part U · U1.8, one clock per language: "Offline ready · updated 9:41 AM" in English (live-offline-ready capture).
+describe('Offline ready: when it was saved', () => {
+  it('English: the 12-hour clock', () => {
+    const at = new Date();
+    at.setHours(9, 41, 0, 0);
+    render(<OfflineReadyRow pack={{ ...pack([file('f2', 'Bass.pdf')]), savedAt: at.toISOString() } as never} userId="u1" event={{ id: 'e1' }} online />);
+    expect(screen.getByText('Offline ready · updated 9:41 AM')).toBeTruthy();
+  });
+});

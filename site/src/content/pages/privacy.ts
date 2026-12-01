@@ -19,7 +19,7 @@ export const page: ChannelPage = {
   flow: {
     heading: { lines: ['Three views,', 'and your own.'] },
     steps: [
-      { title: 'Admins run the deal', body: 'The admin sees the whole gig: the client, the band fee, the deposit, the contract and every musician’s fee. Show readiness counts the contract and the deposit too.', shot: 'gig-workspace-admin', region: [0.47, 0.97], badge: 'Readiness 5/6' },
+      { title: 'Admins run the deal', body: 'The admin sees the whole gig: the client, the band fee, the deposit, the contract and every musician’s fee. Show readiness counts the contract and the deposit too.', shot: 'gig-workspace-admin', region: [0.517, 0.97], badge: 'Readiness 5/6' },
       { title: 'Members get their part', body: 'A member sees the times, the venue and address, the lineup and its answers, the setlist and rider to read, and their own fee. Never the client, the band fee or anyone else’s fee.', shot: 'gig-workspace-member', region: [0.47, 0.84], badge: 'Readiness 3/4' },
       { title: 'Deputies get the request', body: 'A deputy sees only what they’re asked: date, times, venue, city, role and the fee offered. The street address arrives after they say yes. Nothing else of the band.', shot: 'people-deputy-gigs', region: [0.12, 0.47], badge: 'Fee offered' },
       { title: 'Your data, your account', body: 'In Privacy & account, export a JSON copy of your data, read the Terms and Privacy Policy, or delete your account. Your personal gigs stay yours: bands only see that you’re busy.', shot: 'basics-settings-privacy', region: [0.08, 0.5], badge: 'JSON copy' },

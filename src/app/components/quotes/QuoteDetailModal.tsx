@@ -22,6 +22,7 @@ import { isUuid } from '@/lib/services/quotes';
 import { clientQuoteItems, type QuoteMessageKind } from '@/lib/services/quoteLinks';
 import { QuoteClientLink } from './QuoteClientLink';
 import { DateHoldAnswers } from '@/app/components/dashboard/DateHoldAnswers';
+import { clockRange } from '@/lib/clock';
 
 interface QuoteDetailModalProps {
   quote: Quote;
@@ -128,7 +129,7 @@ export const QuoteDetailModal: React.FC<QuoteDetailModalProps> = ({
     hasDate
       ? eventDate!.toLocaleDateString(intlLocale('en-US'), { weekday: 'short', month: 'short', day: 'numeric' })
       : t('Date TBD'),
-    quote.eventTimeStart ? (quote.eventTimeEnd ? `${quote.eventTimeStart} – ${quote.eventTimeEnd}` : quote.eventTimeStart) : '',
+    clockRange(quote.eventTimeStart, quote.eventTimeEnd) || quote.eventTimeStart || '',
   ]
     .filter(Boolean)
     .join(' · ');

@@ -44,7 +44,7 @@ test.describe('member: a possible gig is only a hold card', () => {
     const card = await holdCard(app);
     await expect(card).toBeVisible();
     await expect(card.getByText(app.t('Possible gig – keep the date free'))).toBeVisible();
-    await expect(card.getByText(/22:00–01:00/)).toBeVisible();
+    await expect(card.getByText(/10 PM–1 AM|22:00–01:00/)).toBeVisible();
     await expect(card.getByText(/Blue Lantern, New York/)).toBeVisible();
     const text = (await card.innerText()).toLowerCase();
     for (const s of SECRETS) expect(text, `hold card shows ${s}`).not.toContain(s.toLowerCase());
@@ -84,7 +84,7 @@ test.describe('member: a possible gig is only a hold card', () => {
     }
     await card.scrollIntoViewIfNeeded();
     await expect(card).toBeVisible();
-    await expect(card.getByText(/22:00–01:00/)).toBeVisible();
+    await expect(card.getByText(/10 PM–1 AM|22:00–01:00/)).toBeVisible();
     await expect(card.getByText(/Blue Lantern, New York/)).toBeVisible();
     const text = (await card.innerText()).toLowerCase();
     for (const s of SECRETS) expect(text, `calendar hold shows ${s}`).not.toContain(s.toLowerCase());

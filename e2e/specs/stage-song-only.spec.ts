@@ -199,7 +199,7 @@ for (const kind of ['gig', 'rehearsal'] as const) {
       const view = songOnly(app, first);
       if (kind === 'gig') {
         await expect(view).not.toContainText(title);
-        await expect(view).not.toContainText(/\b17:00\b|\b21:00\b/);
+        await expect(view).not.toContainText(/\b17:00\b|\b21:00\b|\b5 PM\b|\b9 PM\b/);
         await expect(view).not.toContainText(new RegExp(app.t('Stage manager'), 'i'));
       }
       await app.check(`${kind} live, full screen from the setlist`);

@@ -29,10 +29,10 @@ const input = {
   lang: 'it' as const,
   band: 'Velvet Static',
   ref: 'Q-2026-0014',
-  event: 'Client A — Wedding',
+  event: 'Hudson Valley Wedding',
   date: '21 novembre 2026',
   clientName: 'Giulia',
-  to: 'client.a@example.com',
+  to: 'emma.parker@example.com',
   url: 'https://app.bandwith.fun/quote.html?t=' + 'e'.repeat(64),
   balance,
 };

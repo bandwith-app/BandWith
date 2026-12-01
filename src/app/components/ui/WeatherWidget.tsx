@@ -10,7 +10,7 @@ import {
 } from '@/app/components/icons';
 import { cn } from './utils';
 import { parseLocalDate } from '@/lib/dates';
-import { formatSpeed, useDistanceUnit } from '@/lib/units';
+import { formatSpeed, formatTemperature, useDistanceUnit } from '@/lib/units';
 import { useT } from '@/lib/i18n';
 
 export type WeatherCondition = 'sun' | 'cloud' | 'rain';
@@ -306,7 +306,7 @@ export const WeatherWidget: React.FC<WeatherWidgetProps> = ({
           </div>
 
           <div className="flex flex-col items-start gap-1 min-w-0">
-            <span className="bw-num leading-none">{state.data.temp}°</span>
+            <span className="bw-num leading-none">{formatTemperature(state.data.temp, distanceUnit)}</span>
             <span className="flex items-center gap-1 bw-label-xs opacity-85 whitespace-nowrap">
               <Droplet className="w-2.5 h-2.5 shrink-0" strokeWidth={1.5} />
               {state.data.precipitationProbability}%

@@ -229,7 +229,7 @@ const gigs: AreaText = {
           type: "steps",
           title: "Étape 1 · Événement et line-up",
           items: [
-            "Saisis un **Titre de l’événement**, ou laisse-le vide : l’app en crée un à partir du type et du client (par exemple « Mariage - Client A »), ou « Concert Club » sans client.",
+            "Saisis un **Titre de l’événement**, ou laisse-le vide : l’app en crée un à partir du type et du client (par exemple « Mariage - Emma Parker »), ou « Concert Club » sans client.",
             "Saisis le **Client / organisateur** (facultatif).",
             "Choisis un **Type d’événement** : **Mariage**, **Entreprise**, **Soirée privée**, **Festival**, **Club**, **Bar** ou **Autre**. Il faut un type pour continuer.",
             "Choisis un **Line-up type** (**Solo**, **Duo**, **Trio** ou **Groupe complet**) ou coche les musiciens un par un dans la carte de l’effectif. Touche **Modifier** pour ouvrir l’effectif et **OK** pour le replier.",

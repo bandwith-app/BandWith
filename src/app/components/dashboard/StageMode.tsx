@@ -62,6 +62,7 @@ import { firstBarBpm } from '@/lib/tempoMap';
 import { buildTimeline } from '@/lib/playhead';
 import { saveArrangement } from '@/lib/services/arrangements';
 import { ArrangementSheet } from './ArrangementSheet';
+import { clockLabel } from '@/lib/clock';
 
 export interface StageStep {
   label: string;
@@ -197,11 +198,6 @@ interface StageModeProps {
 // Tailwind mono utility class, so the mono face is set inline.
 const MONO: React.CSSProperties = { fontFamily: 'var(--font-mono)' };
 
-/** Stage mode reads times in 24h ("19:30"). */
-const to24h = (time?: string): string => {
-  const m = time?.match(/^(\d{1,2}):(\d{2})/);
-  return m ? `${m[1].padStart(2, '0')}:${m[2]}` : '';
-};
 
 /**
  * Stage mode: an OLED-black, glanceable view for gig day. Big times, the next
@@ -919,7 +915,7 @@ export const StageMode: React.FC<StageModeProps> = ({
                   className="bw-num text-[clamp(20px,9cqw,32px)] [@media(max-height:760px)]:@min-[330px]:text-[clamp(18px,5.2cqw,28px)] leading-[1.1] whitespace-nowrap"
                   style={{ ...MONO, color: next ? accentColor : '#fff' }}
                 >
-                  {to24h(s.time) || s.display || t('TBD')}
+                  {clockLabel(s.time) || s.display || t('TBD')}
                 </span>
               </li>
             );

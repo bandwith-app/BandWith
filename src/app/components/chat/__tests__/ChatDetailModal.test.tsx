@@ -174,6 +174,19 @@ describe('ChatDetailModal', () => {
     expect(screen.queryByRole('heading', { name: 'Leo M.' })).toBeNull();
   });
 
+  // Part U · U1.8, one clock per language: the event strip (shot-event-chat) says "Load-in 5 PM" in English.
+  it('an event chat strip reads the load-in on the 12-hour clock', async () => {
+    svc.getChat.mockResolvedValue({
+      data: { id: 'c1', type: 'event', event_id: 'e1', participants: [participant('me', 'Me'), participant('u1', 'Leo M.')] },
+      error: null,
+    });
+    sb.result = { data: { id: 'e1', title: 'Rooftop Session', event_type: 'gig', status: 'confirmed', event_date: '2099-11-15', load_in_time: '17:00:00', start_time: '21:00:00', venue_name: 'Aurora Rooftop', venue_city: 'Brooklyn' }, error: null };
+    render(<ChatDetailModal chat={{ ...directProp, type: 'event' as never }} onClose={() => {}} />);
+    await settle();
+    expect(screen.getByText(/Load-in 5 PM/)).toBeTruthy();
+    expect(screen.queryByText(/Load-in 17:00/)).toBeNull();
+  });
+
   // Migration 180 (owner decision 11-22): a deleted account's band chat
   // messages stay with sender_id NULL.
   it('a band chat message without sender shows as from a former member', async () => {

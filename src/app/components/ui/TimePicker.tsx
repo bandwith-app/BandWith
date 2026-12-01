@@ -5,6 +5,7 @@ import { PickerSheet, PickerChip } from './DatePicker';
 import { DotText } from '@/app/components/bw/DotText';
 import { PillButton } from '@/app/components/bw/Form';
 import { useT } from '@/lib/i18n';
+import { clockLabel } from '@/lib/clock';
 
 export interface TimePickerProps {
   value?: string; // "HH:mm" (e.g. "20:00") or ""
@@ -203,7 +204,7 @@ export const TimePicker: React.FC<TimePickerProps> = ({
     >
       {showIcon && <Clock className="w-5 h-5 shrink-0" aria-hidden />}
       <span className={cn('flex-1 min-w-0 truncate tabular-nums', !displayTime && 'text-muted-foreground/60')}>
-        {displayTime || (allowEmpty ? emptyLabel : placeholder ?? t('Select time...'))}
+        {clockLabel(displayTime) || (allowEmpty ? emptyLabel : placeholder ?? t('Select time...'))}
       </span>
     </button>
   );
@@ -238,7 +239,7 @@ export const TimePicker: React.FC<TimePickerProps> = ({
               setOpen(false);
             }}
           >
-            {t('Set {time}', { time: currentTime })}
+            {t('Set {time}', { time: clockLabel(currentTime) })}
           </PillButton>
         </div>
       }
@@ -273,7 +274,7 @@ export const TimePicker: React.FC<TimePickerProps> = ({
         <div className="flex flex-wrap items-center gap-2">
           {TIME_SHORTCUTS.map(time => (
             <PickerChip key={time} selected={displayTime === time} onClick={() => onChange(time)}>
-              {time}
+              {clockLabel(time)}
             </PickerChip>
           ))}
         </div>

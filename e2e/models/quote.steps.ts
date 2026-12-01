@@ -21,7 +21,7 @@ async function dbEvent(app: App, title: string) {
 }
 
 /** The quote's row in the Quotes list. */
-const quoteRow = (app: App) => app.page.getByRole('button', { name: new RegExp(`Client B ${escapeRe(EVENT)}`) }).filter({ visible: true }).first();
+const quoteRow = (app: App) => app.page.getByRole('button', { name: new RegExp(`Rachel Kim ${escapeRe(EVENT)}`) }).filter({ visible: true }).first();
 
 /** Recording an answer closes the quote, back on the list: open it again, as a user would. */
 async function reopenQuote(app: App) {
@@ -136,7 +136,7 @@ export const quoteSteps = stepsFor(quote, {
     OPEN_DRAFT_QUOTE: async ({ app }) => {
       await app.page.getByRole('button', { name: new RegExp(`${escapeRe(EVENT)}.*Q-2026-0012`) }).first().click();
       await app.settle();
-      await app.page.getByRole('button', { name: new RegExp(`Client B ${escapeRe(EVENT)}`) }).first().click();
+      await app.page.getByRole('button', { name: new RegExp(`Rachel Kim ${escapeRe(EVENT)}`) }).first().click();
       await app.settle();
     },
     MARK_SENT: async ({ app }) => {

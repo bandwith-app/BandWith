@@ -238,7 +238,7 @@ const gigs: AreaModule = {
           type: 'steps',
           title: 'Step 1 · Event & lineup',
           items: [
-            'Type an **Event title**, or leave it empty: the app builds one from the type and the client (for example "Wedding - Client A"), or "Club Gig" without a client.',
+            'Type an **Event title**, or leave it empty: the app builds one from the type and the client (for example "Wedding - Emma Parker"), or "Club Gig" without a client.',
             'Type the **Client / promoter** (optional).',
             'Pick an **Event type**: **Wedding**, **Corporate**, **Private party**, **Festival**, **Club**, **Pub** or **Other**. You need a type to go on.',
             'Pick a **Lineup preset** (**Solo**, **Duo**, **Trio** or **Full band**) or tick musicians one by one in the roster card. Tap **Customize** to open the roster and **Done** to fold it.',
@@ -252,7 +252,7 @@ const gigs: AreaModule = {
           items: [
             'Search the **Venue / location** and pick a result, or tap a quick chip: **TBD**, **Main Stage** or **Private Venue**.',
             'Pick the **Event date**. It is the only field this step needs. The picker shows how many members are free ([[free-slots-and-conflicts]]).',
-            'Set **Start time** and **End time** (20:00 and 23:30 to start with). The length shows next to **End time**.',
+            'Set **Start time** and **End time** (8 PM and 11:30 PM to start with). The length shows next to **End time**.',
             'Tap **Add** under **Load-in (optional)** and **Soundcheck (optional)** to set call times.',
             'Tap **Next**.',
           ],
@@ -345,7 +345,7 @@ const gigs: AreaModule = {
           type: 'list',
           title: 'Times',
           items: [
-            '**Start time** and **End time** frame the show. An end time earlier than the start means the show runs past midnight: 21:00 to 02:00 is one gig that ends the next morning.',
+            '**Start time** and **End time** frame the show. An end time earlier than the start means the show runs past midnight: 9 PM to 2 AM is one gig that ends the next morning.',
             'A gig stays upcoming until its day is over, or, past midnight, until the show really ends. Only then does it turn into a past gig.',
             '**Load-in (optional)** and **Soundcheck (optional)** are call times. They appear on the gig as **LOAD IN** and **SOUNDCHECK**, on the member’s Home card and in Live. Nothing is invented: a time nobody set reads **TBD**.',
           ],
@@ -1154,19 +1154,19 @@ const gigs: AreaModule = {
     },
     {
       id: 'gig-wizard-step1',
-      how: 'Open the web demo. Tap **Create** (the + in the bottom bar), then **New gig**. Type "Client A" in **Client / promoter**, pick **Wedding**, tap **Full band**, and keep the roster open so the fees show.',
+      how: 'Open the web demo. Tap **Create** (the + in the bottom bar), then **New gig**. Type "Emma Parker" in **Client / promoter**, pick **Wedding**, tap **Full band**, and keep the roster open so the fees show.',
       role: 'admin',
       viewport: 'phone',
     },
     {
       id: 'gig-workspace-admin',
-      how: 'Open the web demo. Tap **Calendar**, then the **Client A — Wedding** card under **Upcoming**. Capture the header, the time tiles, **SHOW READINESS** and the fee card.',
+      how: 'Open the web demo. Tap **Calendar**, then the **Hudson Valley Wedding** card under **Upcoming**. Capture the header, the time tiles, **SHOW READINESS** and the fee card.',
       role: 'admin',
       viewport: 'phone',
     },
     {
       id: 'gig-workspace-member',
-      how: 'In src/lib/demo/seed.ts set Leo M.’s band member row (u: IDS.me) to role \'member\', then open the web demo. Tap **Calendar**, then **Client A — Wedding**. Capture the fee card (**Your fee**), the lineup and **NOTES**.',
+      how: 'In src/lib/demo/seed.ts set Leo M.’s band member row (u: IDS.me) to role \'member\', then open the web demo. Tap **Calendar**, then **Hudson Valley Wedding**. Capture the fee card (**Your fee**), the lineup and **NOTES**.',
       role: 'member',
       viewport: 'phone',
     },

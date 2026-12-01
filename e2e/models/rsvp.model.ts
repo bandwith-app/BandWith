@@ -65,9 +65,9 @@ export const rsvpGig = defineLifecycle({
     },
   },
   events: {
-    INVITED: { do: 'The member\'s answer to "Client A — Wedding" is pending; open it from the calendar.' },
-    OLD_MAYBE: { do: 'The member\'s answer to "Client A — Wedding" is a legacy "maybe"; open it.' },
-    ALREADY_GOING: { do: 'The member already said yes to "Client A — Wedding"; open it.' },
+    INVITED: { do: 'The member\'s answer to "Hudson Valley Wedding" is pending; open it from the calendar.' },
+    OLD_MAYBE: { do: 'The member\'s answer to "Hudson Valley Wedding" is a legacy "maybe"; open it.' },
+    ALREADY_GOING: { do: 'The member already said yes to "Hudson Valley Wedding"; open it.' },
     PAST_GIG: { do: 'The member\'s answer to the past "Summer Fest Opening" is pending; open it.' },
     ACCEPT: { do: 'Tap ACCEPT.' },
     DECLINE: { do: 'Tap DECLINE.' },

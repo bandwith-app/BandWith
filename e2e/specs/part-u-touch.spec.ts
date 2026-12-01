@@ -98,6 +98,9 @@ test('@smoke Deputy gigs: the answers stay in reach at the bottom of the screen'
  * sheet and the Duo laptop's "Find a date"): the picked day is the inverse
  * surface with a check, never lime, in every posture.
  */
+/** A pad's time, on either clock: "7 PM–10 PM" in English, "19:00–22:00" in the 24-hour languages. */
+const SLOT_TIME = /\d{1,2}(?::\d{2})? ?[AP]M|\d{1,2}:\d{2}/;
+
 test('@smoke poll pads: the picked day is inverse with a check, not lime', async ({ app }) => {
   await toPollCards(app);
   const card = pollCard(app, SEED.poll);
@@ -109,10 +112,10 @@ test('@smoke poll pads: the picked day is inverse with a check, not lime', async
   // Laptop: "Find a date" (FoldSplit) lies over the vote sheet; its pads are the ones in reach.
   const split = app.page.locator('.bw-fold-split').filter({ visible: true }).last();
   const scope = (await card.isVisible()) ? card : (await split.count()) ? split : app.page;
-  const free = scope.getByRole('button', { pressed: false, name: /\d{1,2}:\d{2}/ }).filter({ visible: true }).first();
+  const free = scope.getByRole('button', { pressed: false, name: SLOT_TIME }).filter({ visible: true }).first();
   await free.click();
   await app.settle();
-  const picked = scope.getByRole('button', { pressed: true, name: /\d{1,2}:\d{2}/ }).filter({ visible: true }).first();
+  const picked = scope.getByRole('button', { pressed: true, name: SLOT_TIME }).filter({ visible: true }).first();
   await expect(picked).toBeVisible();
   await expect(picked.locator('svg').first()).toBeAttached();
   const bg = await picked.evaluate((el) => getComputedStyle(el).backgroundColor);

@@ -203,14 +203,15 @@ const NEXT_WEEK_DAY = `js:(() => { const d = new Date(Date.now() + 6 * 864e5);
 const SCROLL_TOP = `js:(() => { for (const e of document.querySelectorAll('*')) if (e.scrollTop) e.scrollTop = 0; window.scrollTo(0, 0); return true; })()`;
 const CENTER = (css) => `js:[...document.querySelectorAll('${css}')].filter((e) => e.getBoundingClientRect().width > 0)[0].scrollIntoView({ block: 'center' })`;
 const RECIPES = {
-  'gig-workspace-admin': ['click:Calendar', 'click:Client A — Wedding', 'wait:1200'],
-  'gig-workspace-member': ['member', 'click:Calendar', 'click:Client A — Wedding', 'wait:1200', GIG_TO('Your fee', 380)],
+  'gig-workspace-admin': ['click:Calendar', 'click:Hudson Valley Wedding', 'wait:1200'],
+  'gig-workspace-member': ['member', 'click:Calendar', 'click:Hudson Valley Wedding', 'wait:1200', GIG_TO('Your fee', 380)],
   // The song's page (U2.4) is the reader: Harbor Lights on Lyrics & chords.
   'music-reader': ['click:Repertoire', 'wait:800', SONG('Harbor Lights'), 'wait:1500'],
   'music-reader@wide': ['click:Repertoire', 'wait:800', SONG('Harbor Lights'), 'wait:1500', LIST_TOP],
   // Weekly rehearsal (tomorrow) with focus songs, in Live mode on the current song.
-  'music-rehearsal-live': ['seed:focus', 'click:Calendar', 'wait:800', "js:(() => { const cells = [...document.querySelectorAll('[aria-label]')].filter((e) => /^\\w+day, /.test(e.getAttribute('aria-label'))); const i = cells.findIndex((e) => /today/.test(e.getAttribute('aria-label'))); cells[i + 1].click(); return true; })()", 'wait:1500', 'click:Open Live', 'wait:1500', 'click:Lyrics & chords', 'wait:1000'],
-  'music-song-only': ['seed:focus', 'click:Calendar', 'wait:800', "js:(() => { const cells = [...document.querySelectorAll('[aria-label]')].filter((e) => /^\\w+day, /.test(e.getAttribute('aria-label'))); const i = cells.findIndex((e) => /today/.test(e.getAttribute('aria-label'))); cells[i + 1].click(); return true; })()", 'wait:1500', 'click:Open Live', 'wait:1500', 'click:Lyrics & chords', 'wait:1000', 'click:Full screen', 'wait:1200'],
+  // Tomorrow's Weekly rehearsal from Upcoming (a tap on tomorrow's day cell misses it on the last day of a month).
+  'music-rehearsal-live': ['seed:focus', 'click:Calendar', 'wait:800', 'click:Weekly rehearsal', 'wait:1500', 'click:Open Live', 'wait:1500', 'click:Lyrics & chords', 'wait:1000'],
+  'music-song-only': ['seed:focus', 'click:Calendar', 'wait:800', 'click:Weekly rehearsal', 'wait:1500', 'click:Open Live', 'wait:1500', 'click:Lyrics & chords', 'wait:1000', 'click:Full screen', 'wait:1200'],
   // The lyrics correction on Paper Boats, with Changes selected.
   'music-suggestions': ['click:Repertoire', 'wait:800', 'click:Suggestions from members', 'wait:1200', 'click:Paper Boats Lyrics correction', 'wait:1200'],
   // Tablet and web: Suggestions is a row of the hub's filter column.
@@ -261,10 +262,10 @@ const RECIPES = {
   'contracts-list': ['click:Contracts', 'wait:1200'],
   // Show readiness › No contract yet: Create contract, filled in for the gig.
   'contracts-new-for-gig': ['click:Calendar', 'wait:800', 'click:Rooftop Session', 'wait:1500', 'clickin:[aria-label="Show readiness"]|No contract yet', 'wait:2000'],
-  // Client A, Wedding, Full band: the roster with each member's fee.
-  'gig-wizard-step1': ['click:Create', 'wait:800', 'click:New gig', 'wait:1800', 'fill:input[placeholder^="e.g."]|Client A', 'click:Wedding', 'click:Full band', 'wait:800', 'scroll:Lineup preset'],
+  // Emma Parker, Wedding, Full band: the roster with each member's fee.
+  'gig-wizard-step1': ['click:Create', 'wait:800', 'click:New gig', 'wait:1800', 'fill:input[placeholder^="e.g."]|Emma Parker', 'click:Wedding', 'click:Full band', 'wait:800', 'scroll:Lineup preset'],
   // Tablet and web: one composer, no steps.
-  'gig-wizard-step1@wide': ['click:Create', 'wait:800', 'click:New gig', 'wait:1800', 'fill:input[placeholder^="e.g."]|Client A', 'click:Wedding', 'click:Full band', 'wait:800', SCROLL_TOP],
+  'gig-wizard-step1@wide': ['click:Create', 'wait:800', 'click:New gig', 'wait:1800', 'fill:input[placeholder^="e.g."]|Emma Parker', 'click:Wedding', 'click:Full band', 'wait:800', SCROLL_TOP],
   // The iPad composer: Club, a day next week (the month turns when it has to), Full band.
   'ipad-gig-composer': ['click:Create', 'wait:800', 'click:New gig', 'wait:1800', 'click:Club', NEXT_WEEK_DAY, 'wait:600', NEXT_WEEK_DAY, 'wait:600', 'click:Full band', 'wait:800', SCROLL_TOP],
   'music-repertoire': ['click:Repertoire', 'wait:1200'],
@@ -273,9 +274,9 @@ const RECIPES = {
   'people-gear': ['click:Gear list', 'wait:1200'],
   // The quote cards start with the client ("Year-end gala: $4,700" is the pipeline's bar).
   'quote-client-confirmation': ['click:Active quotes', 'wait:1200', 'click:Northwind Conferences', 'wait:1800', 'top:Client confirmation|24'],
-  'quote-share': ['click:Active quotes', 'wait:1200', 'click:Client B 40th birthday party', 'wait:1800', 'click:Share quote', 'wait:2500', 'scroll:Client language'],
-  // Client B, today's date: step 3, the summary, the breakdown and the drawers.
-  'quote-wizard-review': ['click:Create', 'wait:800', 'click:New quote', 'wait:1800', 'fill:input[placeholder="Client full name"]|Client B', 'click:Next', 'wait:1500', 'click:Next', 'wait:1500'],
+  'quote-share': ['click:Active quotes', 'wait:1200', 'click:Rachel Kim 40th birthday party', 'wait:1800', 'click:Share quote', 'wait:2500', 'scroll:Client language'],
+  // Rachel Kim, today's date: step 3, the summary, the breakdown and the drawers.
+  'quote-wizard-review': ['click:Create', 'wait:800', 'click:New quote', 'wait:1800', 'fill:input[placeholder="Client full name"]|Rachel Kim', 'click:Next', 'wait:1500', 'click:Next', 'wait:1500'],
   'shot-chat-inbox': ['click:Chat', 'wait:1200'],
   'shot-event-chat': ['click:Chat', 'wait:1000', 'click:Rooftop Session', 'wait:1500'],
   'shot-poll-builder': ['click:Create', 'wait:800', 'click:New rehearsal', 'wait:1500', 'click:Poll availability', 'wait:1000'],

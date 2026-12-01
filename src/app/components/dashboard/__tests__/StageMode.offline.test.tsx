@@ -33,7 +33,7 @@ describe('Stage mode offline', () => {
     render(
       <StageMode title="The Loft, Brooklyn" dateLabel="Sat 28 Nov" steps={[]} songs={songs} offlineFrom={savedAt.toISOString()} onClose={vi.fn()} />,
     );
-    expect(screen.getByRole('status')).toHaveTextContent('Offline · content from 18:02');
+    expect(screen.getByRole('status')).toHaveTextContent('Offline · content from 6:02 PM');
     expect(screen.getByText('Paper Boats')).toBeInTheDocument();
   });
 
@@ -91,10 +91,10 @@ describe('Live: changes waiting for signal', () => {
 
 describe('packSavedLabel', () => {
   const now = new Date(2026, 10, 21, 15, 0);
-  it('today a time, yesterday a word, earlier a date (24 h)', () => {
-    expect(packSavedLabel(new Date(2026, 10, 21, 14, 32).toISOString(), t, now)).toBe('14:32');
-    expect(packSavedLabel(new Date(2026, 10, 20, 18, 2).toISOString(), t, now)).toBe('yesterday 18:02');
-    expect(packSavedLabel(new Date(2026, 10, 18, 9, 5).toISOString(), t, now)).toMatch(/Nov.*09:05$/);
+  it('today a time, yesterday a word, earlier a date (English: 12-hour clock)', () => {
+    expect(packSavedLabel(new Date(2026, 10, 21, 14, 32).toISOString(), t, now)).toBe('2:32 PM');
+    expect(packSavedLabel(new Date(2026, 10, 20, 18, 2).toISOString(), t, now)).toBe('yesterday 6:02 PM');
+    expect(packSavedLabel(new Date(2026, 10, 18, 9, 5).toISOString(), t, now)).toMatch(/Nov.*9:05 AM$/);
     expect(packSavedLabel('nope', t, now)).toBe('');
   });
 });

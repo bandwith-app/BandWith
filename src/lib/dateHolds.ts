@@ -1,6 +1,7 @@
 import { supabase } from '@/lib/supabase';
 import { parseLocalDate } from '@/lib/dates';
 import { dateName } from '@/lib/i18n';
+import { clockRange } from '@/lib/clock';
 
 /**
  * Date on hold (migration 178). While a gig is still a quote, band members
@@ -89,12 +90,9 @@ export function clock24(value: string | null | undefined): string {
   return `${String(h).padStart(2, '0')}:${m[2] ?? '00'}`;
 }
 
-/** "20:00–23:00", "20:00" or '' (no time yet). */
+/** "8 PM–11 PM" ("20:00–23:00" outside English), "8 PM" or '' (no time yet). */
 export function holdTime(hold: Pick<DateHold, 'startTime' | 'endTime'>): string {
-  const start = clock24(hold.startTime);
-  const end = clock24(hold.endTime);
-  if (start && end && end !== start) return `${start}–${end}`;
-  return start;
+  return clockRange(clock24(hold.startTime), clock24(hold.endTime));
 }
 
 /** "Blue Note, New York", the venue or the city alone, or ''. */
