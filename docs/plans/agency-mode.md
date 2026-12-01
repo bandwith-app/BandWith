@@ -3,7 +3,7 @@
 Status: **study only, no product code.** Written 2026-11-30 on top of `main` 8a669af.
 **Nothing is built until the owner says go.** No migration, no function, no site or Academy change comes from this document.
 
-Updated 2026-11-30 (evening) with the owner's decisions on money (§4.6, §4.9, §14 D2 and D9). Later the same evening: the **band pack** (§4.10), more ideas (§12 rows 14–23) and **where agency mode lives** (§14 D10). The screens behind them are local mockups, not in this repository.
+Updated 2026-11-30 (evening) with the owner's decisions on money (§4.6, §4.9, §14 D2 and D9). Later the same evening: the **band pack** (§4.10), more ideas (§12 rows 14–23) and **where agency mode lives** (§14 D10, decided). The screens behind them are local mockups, not in this repository.
 
 Prices, discounts and market sizing are **not** in this repository. They live in a local strategy file (as for `paid-plans.md`). This document names the plan shape only.
 
@@ -418,7 +418,7 @@ What is deliberately **not** in the MVP: money movement, ticketing and settlemen
 7. **D7 Band-side visibility of commission**: in the commission model the act sees the percentage; in buy-sell it never sees the client price. OK?
 8. **D8 When**: start G0 (interviews with 2–3 outreach agencies + lawyer read) now, and build G1 after the band plans are on (January), or earlier?
 9. **D9 Who collects** (added 11-30): **decided: all three cases (agency collects, act collects, split), a default per agency and a change per deal.**
-10. **D10 Where it lives** (added 11-30): a separate agency app, a web-only app, or part of BandWith with an agency account? **Recommended: part of BandWith, one account system and one codebase, with an *agency workspace* you switch to like a band.** The full agency work (pipeline, money, reports, band pack) is designed **desktop-first** and used in the browser at app.bandwith.fun; the native app gets a **light agency mode** for what happens on the move (messages, quick avails, Tonight, push for answers and late payments), loaded only for agency accounts. Not a separate native app: two store listings, two TestFlight/APK tracks and two reviews for a one-person team, and the agency would lose the link with the bands that is the reason to choose BandWith. Not web-only: agents live on the phone and need push. Agency billing runs through Paddle on the web only, as for the band plans. Mind the refactor (huge files, §13 timing): agency screens go in their own lazy-loaded chunks.
+10. **D10 Where it lives** (added 11-30): a separate agency app, a web-only app, or part of BandWith with an agency account? **Decided 11-30: part of BandWith, one account system and one codebase, with an *agency workspace* you switch to like a band.** The full agency work (pipeline, money, reports, band pack) is designed **desktop-first** and used in the browser at app.bandwith.fun; the native app gets a **light agency mode** for what happens on the move (messages, quick avails, Tonight, push for answers and late payments), loaded only for agency accounts. Not a separate native app: two store listings, two TestFlight/APK tracks and two reviews for a one-person team, and the agency would lose the link with the bands that is the reason to choose BandWith. Not web-only: agents live on the phone and need push. Agency billing runs through Paddle on the web only, as for the band plans. Mind the refactor (huge files, §13 timing): agency screens go in their own lazy-loaded chunks.
 
 ## 15. Sources checked
 
