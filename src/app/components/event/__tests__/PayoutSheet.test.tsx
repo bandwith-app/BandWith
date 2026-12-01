@@ -1,0 +1,124 @@
+/**
+ * Plan F3: marking a musician paid records how (Zelle, Venmo, PayPal, cash,
+ * check, bank transfer), when (today unless changed) and an optional note;
+ * the row then reads "Paid · Zelle · Nov 28". A member sees only their own.
+ */
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, screen, fireEvent, within } from '@testing-library/react';
+import { PayoutSheet } from '../PayoutSheet';
+import { FeePayoutsContent } from '../FeePayoutsContent';
+import type { ResolvedMember } from '../parts';
+
+const money = (n: number) => `$${n.toFixed(2)}`;
+const member = (over: Partial<ResolvedMember>): ResolvedMember => ({ userId: 'u1', name: 'Marta C.', initials: 'MC', role: 'Drums', status: 'confirmed', fee: 250, paidAt: null, ...over });
+
+beforeEach(() => localStorage.clear());
+
+describe('the payout sheet', () => {
+  it('offers the six methods, today as the date, and hands back what was entered', () => {
+    const onConfirm = vi.fn();
+    render(<PayoutSheet open onClose={() => {}} who="Marta C." amount="$250.00" today="2026-12-01" onConfirm={onConfirm} />);
+    const methods = within(screen.getByRole('group', { name: 'How it was paid' }));
+    for (const m of ['Zelle', 'Venmo', 'PayPal', 'Cash', 'Check', 'Bank transfer']) expect(methods.getByRole('button', { name: m })).toBeTruthy();
+    const date = screen.getByLabelText('Paid on') as HTMLInputElement;
+    expect(date.value).toBe('2026-12-01');
+    expect(date.max).toBe('2026-12-01');
+    fireEvent.click(methods.getByRole('button', { name: 'Zelle' }));
+    fireEvent.change(date, { target: { value: '2026-11-28' } });
+    const note = screen.getByLabelText('Note (optional)') as HTMLInputElement;
+    expect(note.maxLength).toBe(120);
+    fireEvent.change(note, { target: { value: ' Sent after the gig ' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Mark as paid' }));
+    expect(onConfirm).toHaveBeenCalledWith({ method: 'zelle', paidOn: '2026-11-28', note: 'Sent after the gig' });
+  });
+
+  it('says who and how much, and that the musician sees the note', () => {
+    render(<PayoutSheet open onClose={() => {}} who="4 musicians" amount="$1,050.00" today="2026-12-01" onConfirm={() => {}} />);
+    expect(screen.getByText('4 musicians')).toBeTruthy();
+    expect(screen.getByText('$1,050.00')).toBeTruthy();
+    expect(screen.getByText(/The musician sees this on their statement/)).toBeTruthy();
+    expect(screen.getByText(/BandWith keeps the record; it does not send money/)).toBeTruthy();
+  });
+
+  it('remembers the method used last', () => {
+    const first = render(<PayoutSheet open onClose={() => {}} who="Marta C." amount="$250.00" today="2026-12-01" onConfirm={() => {}} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Venmo' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Mark as paid' }));
+    first.unmount();
+    render(<PayoutSheet open onClose={() => {}} who="Jonah R." amount="$250.00" today="2026-12-01" onConfirm={() => {}} />);
+    expect(screen.getByRole('button', { name: 'Venmo' }).getAttribute('aria-pressed')).toBe('true');
+  });
+
+  it('correcting a payout starts from what was saved', () => {
+    const onConfirm = vi.fn();
+    render(
+      <PayoutSheet open onClose={() => {}} who="Marta C." amount="$250.00" today="2026-12-01" editing
+        initial={{ method: 'check', paidOn: '2026-11-20', note: 'Check #1042' }} onConfirm={onConfirm} />,
+    );
+    expect(screen.getByRole('button', { name: 'Check' }).getAttribute('aria-pressed')).toBe('true');
+    expect((screen.getByLabelText('Paid on') as HTMLInputElement).value).toBe('2026-11-20');
+    fireEvent.click(screen.getByRole('button', { name: 'Check' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    expect(onConfirm).toHaveBeenCalledWith({ method: null, paidOn: '2026-11-20', note: 'Check #1042' });
+  });
+
+  it('a date after today cannot be saved', () => {
+    const onConfirm = vi.fn();
+    render(<PayoutSheet open onClose={() => {}} who="Marta C." amount="$250.00" today="2026-12-01" onConfirm={onConfirm} />);
+    fireEvent.change(screen.getByLabelText('Paid on'), { target: { value: '2026-12-24' } });
+    expect((screen.getByRole('button', { name: 'Mark as paid' }) as HTMLButtonElement).disabled).toBe(true);
+  });
+});
+
+describe('Fee & payouts: how and when', () => {
+  const base = { feeLabel: 'Band fee', feeValue: '$3,600', bandFund: 0, bandFundPct: null, paidSupported: true, formatMoney: money };
+
+  it('a paid musician reads "Paid · Zelle · Nov 28"; an unpaid one stays pending', () => {
+    render(
+      <FeePayoutsContent {...base} isAdmin members={[
+        member({ paidAt: '2026-11-28T20:00:00Z', paidMethod: 'zelle', paidOn: '2026-11-28', paidNote: 'Sent after the gig' }),
+        member({ userId: 'u2', name: 'Jonah R.', initials: 'JR', role: 'Bass' }),
+      ]} onSetPaid={() => {}} />,
+    );
+    expect(screen.getByText('Paid · Zelle · Nov 28')).toBeTruthy();
+    expect(screen.getByText('Sent after the gig')).toBeTruthy();
+    expect(screen.getAllByText('PENDING')).toHaveLength(1);
+  });
+
+  it('ticking asks how and when; the paid line opens the same sheet to correct it', () => {
+    const onSetPaid = vi.fn();
+    const onEditPayout = vi.fn();
+    render(
+      <FeePayoutsContent {...base} isAdmin members={[
+        member({ paidAt: '2026-11-28T20:00:00Z', paidMethod: 'zelle', paidOn: '2026-11-28' }),
+        member({ userId: 'u2', name: 'Jonah R.', initials: 'JR', role: 'Bass' }),
+      ]} onSetPaid={onSetPaid} onEditPayout={onEditPayout} />,
+    );
+    fireEvent.click(screen.getByRole('switch', { name: 'Jonah R. paid' }));
+    expect(onSetPaid).toHaveBeenCalledWith('u2', true);
+    fireEvent.click(screen.getByRole('button', { name: 'Edit the payout of Marta C.' }));
+    expect(onEditPayout).toHaveBeenCalledWith('u1');
+  });
+
+  it('admins reach the statements from the sheet', () => {
+    const onStatements = vi.fn();
+    render(<FeePayoutsContent {...base} isAdmin members={[member({})]} onSetPaid={() => {}} onStatements={onStatements} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Musician statements' }));
+    expect(onStatements).toHaveBeenCalled();
+  });
+
+  it('a member sees how and when they were paid, and nobody else', () => {
+    render(
+      <FeePayoutsContent {...base} isAdmin={false} feeLabel="Your assigned fee" feeValue="$250" members={[
+        member({ userId: 'me', name: 'Me', paidAt: '2026-11-28T20:00:00Z', paidMethod: 'cash', paidOn: '2026-11-28', paidNote: 'At load-out' }),
+        member({ userId: 'u2', name: 'Jonah R.', initials: 'JR', role: 'Bass', paidAt: '2026-11-27T20:00:00Z', paidMethod: 'venmo', paidOn: '2026-11-27', paidNote: 'Secret' }),
+      ]} ownPayout={{ paidAt: '2026-11-28T20:00:00Z', paidMethod: 'cash', paidOn: '2026-11-28', paidNote: 'At load-out' }} />,
+    );
+    expect(screen.getByText('Paid · Cash · Nov 28')).toBeTruthy();
+    expect(screen.getByText('At load-out')).toBeTruthy();
+    expect(screen.queryByText(/Jonah/)).toBeNull();
+    expect(screen.queryByText(/Venmo/)).toBeNull();
+    expect(screen.queryByText('Secret')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Musician statements' })).toBeNull();
+  });
+});
