@@ -5274,6 +5274,22 @@ const dict: Dictionary = {
   "1 tempo change": "1 cambio de tempo",
   "One tempo all through": "Un solo tempo en toda la canción",
   "Made for another track": "Hecho para otra pista",
+  "Riser": "Tarima",
+  "Power drop": "Toma de corriente",
+  "Mic stand": "Pie de micro",
+  "IEM pack": "Petaca in-ear",
+  "SR": "DER",
+  "SL": "IZQ",
+  "Stage right": "Derecha del escenario (la de los músicos)",
+  "Stage left": "Izquierda del escenario (la de los músicos)",
+  "RISER": "TARIMA",
+  "Riser width ({unit})": "Ancho de la tarima ({unit})",
+  "Riser depth ({unit})": "Fondo de la tarima ({unit})",
+  "Riser height ({unit})": "Altura de la tarima ({unit})",
+  "high": "de alto",
+  "Outlets": "Tomas",
+  "Amps": "Amperios",
+  "Who wears it": "Quién lo lleva",
 };
 
 export default dict;

@@ -5274,6 +5274,22 @@ const dict: Dictionary = {
   "1 tempo change": "1 mudança de andamento",
   "One tempo all through": "Um só andamento do início ao fim",
   "Made for another track": "Feito para outro playback",
+  "Riser": "Praticável",
+  "Power drop": "Ponto de energia",
+  "Mic stand": "Pedestal de microfone",
+  "IEM pack": "Bodypack in-ear",
+  "SR": "LD",
+  "SL": "LE",
+  "Stage right": "Direita do palco (a dos músicos)",
+  "Stage left": "Esquerda do palco (a dos músicos)",
+  "RISER": "PRATICÁVEL",
+  "Riser width ({unit})": "Largura do praticável ({unit})",
+  "Riser depth ({unit})": "Profundidade do praticável ({unit})",
+  "Riser height ({unit})": "Altura do praticável ({unit})",
+  "high": "de altura",
+  "Outlets": "Tomadas",
+  "Amps": "Amperes",
+  "Who wears it": "Quem o usa",
 };
 
 export default dict;

@@ -5274,6 +5274,22 @@ const dict: Dictionary = {
   "1 tempo change": "1 Tempowechsel",
   "One tempo all through": "Ein Tempo durchgehend",
   "Made for another track": "Für ein anderes Playback erstellt",
+  "Riser": "Podest",
+  "Power drop": "Stromanschluss",
+  "Mic stand": "Mikrofonstativ",
+  "IEM pack": "In-Ear-Empfänger",
+  "SR": "BR",
+  "SL": "BL",
+  "Stage right": "Bühne rechts (aus Sicht der Band)",
+  "Stage left": "Bühne links (aus Sicht der Band)",
+  "RISER": "PODEST",
+  "Riser width ({unit})": "Podestbreite ({unit})",
+  "Riser depth ({unit})": "Podesttiefe ({unit})",
+  "Riser height ({unit})": "Podesthöhe ({unit})",
+  "high": "hoch",
+  "Outlets": "Steckdosen",
+  "Amps": "Ampere",
+  "Who wears it": "Wer ihn trägt",
 };
 
 export default dict;

@@ -4,7 +4,7 @@ import { parseLocalDate, toLocalDateString, todayLocal } from '../dates';
 import { t, translate, intlLocale, loadLocale, LANGUAGES, type Locale } from '@/lib/i18n';
 import { planRefusal } from '@/lib/userError';
 import { serverErrorText } from '@/lib/deletionRefusal';
-import { channelLabel, type StageData } from '../stagePlot';
+import { channelLabel, isExtraKind, type StageData } from '../stagePlot';
 import { stageSizeIn, type StageUnits } from '../stageUnits';
 import { detailOf, type MicStand } from '../inputDetails';
 
@@ -658,7 +658,8 @@ export const buildContractPdfBytes = (c: Contract, opts: PdfOptions = {}): Uint8
       const top = y;
       const bottom = y - boxH;
       ops.push(`[4 3] 0 d 0.6 G 1 w ${n(MARGIN)} ${n(bottom)} ${n(boxW)} ${n(boxH)} re S [] 0 d`);
-      for (const it of plot.items) {
+      // Risers, power drops, stands and IEM packs (206) are drawn by the one-page tech pack (R3).
+      for (const it of plot.items.filter((i) => !isExtraKind(i.kind))) {
         const cx = MARGIN + it.x * boxW;
         const cy = top - it.y * boxH;
         if (it.kind === 'player') {
