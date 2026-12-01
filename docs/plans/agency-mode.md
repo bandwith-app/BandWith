@@ -44,7 +44,7 @@ Contents
 - **Money is a ledger, not a payment service** (same rule as update B, which is on hold): who paid what to whom, deposits, the act's net and the agency's commission, with the "commission" or "buy-sell" model per deal. No money moves through BandWith in the MVP.
 - **Recommended first target: wedding, event and corporate entertainment agencies** (flat fees, deposits, private clients, many cover/party bands), not concert booking agencies (ticketed shows, venue deal splits, tour routing), where Prism.fm and Gigwell are strong. It is the closest match to what BandWith already does well (quotes, client link, deposits, holds, lineups, deputies), and it is where the 11-23 partner outreach went.
 - **Plan shape**: billed per agency, by **seats** (agents) with **roster tiers** (number of acts), and an option for the agency to **cover Pro for the bands on its roster**. The 11-23 outreach promise (agencies 1 year free, then a founding price) becomes a grant, like the founding bands in `paid-plans.md`.
-- **MVP** (§11, phase G1): workspace + roster + contacts + pipeline + offers both sides + avails + deal chat + ledger. About **4–5 weeks of build** at the current pace, after the decisions in §14.
+- **MVP** (§11, phase G1): workspace + roster + contacts + pipeline + offers both sides + avails + deal chat + ledger, **all usable offline**. About **5–6 weeks of build** (offline included, §4.11) at the current pace, after the decisions in §14.
 
 ## 2. Who the agency user is
 
@@ -180,6 +180,47 @@ The agency prepares **what the act must do and know** for a gig once, and both k
 - **Agency side**: progress per act, a reminder 3 days before each due date, late tasks in *Needs you*. "Preview as the band" shows exactly what each act sees.
 - **Hidden from acts**: client phone and email (D3), the client price in buy-sell (D7), other acts' tasks.
 - Phase: **G2** (tasks, rider, plot, both sides); venue templates and saved tasks in **G3**. Mockups: band pack tab, the two phones side by side.
+
+### 4.11 Working offline (required, D12)
+
+Agents work at venues, wedding fairs and on the road; band leaders are in basements and backstage. Agency mode must **open, read and do most of the work with no signal**, then sync. It is designed in from G1, not added later.
+
+**What BandWith already has** (checked on `origin/main` 58af9cef1):
+- An on-device store: IndexedDB `bandwith_offline_db` with a localStorage fallback (`src/lib/offline/storage.ts`); keys are per account and per band (`bw:<user>:<band>:<query>`); sign-out wipes them (except a few kept outboxes).
+- Cached reads for bands, members and events (`useData.ts`): the last copy shows at once, then the server's.
+- A **mutation queue** per account with retries, back-off, temporary ids and replay of a gig's extras (`syncQueue.ts`, `eventExtras.ts`); today it knows **events only** (create, update, delete).
+- The **chat outbox** (#291), the offline banner and the pending count (`useNetworkStatus`), live packs kept for Stage with no signal (`livePackStore.ts`), Stage over Bluetooth between phones.
+- The **native app** (iPhone, iPad, Android) opens with no network, because the app is bundled. **The web app does not**: there is no service worker, so app.bandwith.fun needs the network to load.
+
+**What agency mode adds:**
+
+1. **A dedicated agency store.** A separate IndexedDB database (`bandwith_agency_db`), one object store per kind (deals, offers, acts, contacts, venues, messages, ledger, outbox), with indexes on date, stage, act and agent. The band store keeps one JSON blob per screen, which is fine for one band; an agency has hundreds of deals and contacts, and offline it must still **search and filter** ("deals in June", "venues in Suffolk", "Brightwater's next gigs"). Each record keeps its server version and `updated_at`.
+2. **What is kept on the device** (the working set, refreshed whenever online):
+   - every open deal (request to contract out), every deal from 30 days ago to 120 days ahead, the roster, contacts and venues (with venue rider and load-in notes);
+   - for each gig in the **next 14 days**: the full deal: offers, timeline, pack and its progress, day-of contacts, the act's plot snapshot, and the PDFs of the offer and the contracts;
+   - the last known avails answer per act and date, with "checked at";
+   - the last 200 messages of each deal chat;
+   - Money: the numbers and the ledger lines, **only for the roles that see money** (the device keeps exactly what the server returned to that role: a coordinator's phone never holds money);
+   - **Tonight**: on the day of a gig, at 2 pm in the venue's time zone, the app loads everything that night needs, so the board works in a castle with no coverage.
+   - "**Keep offline**" on any deal pins it with its documents; the budget is about 50 MB per agency, oldest first out.
+3. **What can be done offline** (queued, sent when back online, in order):
+   - requests, notes, contacts, venues, timelines, pack tasks: created and edited;
+   - **hold requests, offers, avails requests and emails: written and queued** in an **Outbox** that says "Sends when you're back online", where each one can be edited or cancelled before it goes;
+   - messages (the chat outbox pattern of #291);
+   - ledger lines (payment received, payout made), marked "Not synced";
+   - Tonight: "arrived", notes, overtime recorded.
+4. **What needs a connection**, and says so: confirming a deal (it changes each band's gig and sends the packs), accepting or countering on the band side (a contract, and the hold rank needs the server), claiming an act, unlinking, seats and billing, exports, the repertoire check and automatic avails (computed on the server).
+5. **Sync and conflicts.** Every queued write carries a client id (the pattern already used for to-dos, #297), so a retry never doubles it, and the version it was made on.
+   - Different fields changed on both sides: both are kept.
+   - The same field changed on the server meanwhile: **the server's value stays** and the agent sees "Not applied: Marcus changed load-in to 4:00 pm at 3:12 pm", with **Use mine** (agency-owned fields only; never on anything the band owns).
+   - A queued offer whose situation changed (the hold expired, the act declined, the deal was cancelled) is **not sent**; it stays in the Outbox with the reason.
+   - Ledger lines are append-only: no conflicts, only duplicates, which the client id removes.
+6. **Band side.** Agency items reach a band's existing caches (its gigs, to-dos, stage). New: the **offers inbox** is cached (read offline; Accept and Counter say "needs a connection"); agency-task ticks, "Got it" and deal-chat messages join the queue and the outbox. The band's mutation queue grows from events-only to these types.
+7. **Off-app acts.** The `/offer.html` gig page keeps a read-only copy of the last version opened (schedule, address, rider, plot, contacts), with "Saved · updated 3:12 pm"; ticking tasks needs a connection.
+8. **Web.** A **service worker** (new) caches the app shell for app.bandwith.fun so the agency web app opens offline, with an "Update ready, reload" prompt after each deploy so nobody runs an old version for days. It ships for the agency web first; turning it on for the band web app is a separate decision, after it proves itself.
+9. **Privacy on the device.** The agency store is wiped on sign-out, when the seat is removed (the app learns it on the next contact) and when the agency closes. Data not refreshed for **30 days** is hidden until the device reconnects. **W-9s, tax IDs and signed contracts with signatures are never kept on the device**; the offer and contract PDFs kept for the next 14 days carry no tax data.
+10. **What people see.** The existing offline banner, "Updated 3:12 pm" on every screen read from the device, a "Not synced" mark on each queued item, the Outbox with its count, and a "Keep offline" switch per deal.
+11. **Tests.** Every agency flow gets an offline case: Playwright offline mode for the web and the service worker, and the emulator pass in airplane mode (iPhone, iPad, Duo postures, Android), per the integration test rule. Conflict cases run against a rolled-back database.
 
 ## 5. One deal, two sides: the band on BandWith and the band off BandWith
 
@@ -364,7 +405,7 @@ Rough build time at the current pace with parallel sessions; each phase ships be
 | Phase | What | Rough time | Depends on |
 | --- | --- | --- | --- |
 | **G0 Decisions + legal** | Owner decisions (§14); lawyer read on "software not agent", e-sign wording, NY/CA licences; 2–3 interviews with the outreach agencies | owner time, ~1 week | — |
-| **G1 MVP** | Agency workspace + seats (owner, agent); roster (linked + off-app) with **CSV import** of contacts and acts; contacts; pipeline board/list; **offers both sides** (in-app for admins + `/offer.html`): hold requests and firm offers, hold/counter/accept/decline; band gig created on hold or accept, with the members' date-on-hold setting; **avails** (auto for linked bands, one-tap page for off-app); **agency ↔ band deal chat** (admins only); **ledger** with both money models and the three collection cases; confirm on deposit (idea 25); find a replacement (idea 24); activity log; emails via the existing send-email function with agency reply-to | 4–5 weeks | G0 |
+| **G1 MVP** | Agency workspace + seats (owner, agent); roster (linked + off-app) with **CSV import** of contacts and acts; contacts; pipeline board/list; **offers both sides** (in-app for admins + `/offer.html`): hold requests and firm offers, hold/counter/accept/decline; band gig created on hold or accept, with the members' date-on-hold setting; **avails** (auto for linked bands, one-tap page for off-app); **agency ↔ band deal chat** (admins only); **ledger** with both money models and the three collection cases; confirm on deposit (idea 25); find a replacement (idea 24); activity log; emails via the existing send-email function with agency reply-to; **offline foundations** (§4.11: agency store, working set, Outbox and queue with client ids and conflict rule, offline marks, service worker for the agency web app, offline test cases) | 5–6 weeks | G0 |
 | **G2 Contracts, client page, pack** | Agency templates with merge fields; artist agreement + client contract with typed-name acceptance and PDFs; **agency-branded client page** (on the `/quote.html` code: proposal with repertoire match, accept, deposit instructions, balance, **music requests**); hold expiry reminders; act page (all bookings, one link); **band pack** (§4.10) with the new band-side pieces (agency-task origin, admin-only ticks, due reminders); **do-not-play and song requests** on the band's gig; Got it on changes (26); COI tracking (27); quiet hours and digest (31); inquiry form → request | 4–5 weeks | G1 |
 | **G3 Growth + team** | **Claim with history** (`?agency_act=`, email match or agency approval); band-invites-agency loop; roles coordinator/finance; agent cuts; act statements and the 1099 pack (33); reports and CSV export; packages across acts; calendar feeds per agent; venue templates and saved tasks; readiness signals; **Tonight**; day-of sheet and multi-act run of show (7, 28); rebook radar (20); price memory (29); response clock (30) | 3–4 weeks | G1, G2 |
 | **G4 Billing** | Agency plans in the same entitlement tables (switched off), "cover your roster" add-on, outreach grants, Paddle products | 1–2 weeks | band plans P1–P6 |
@@ -426,6 +467,7 @@ Ideas 24–33 (replacement in one tap, confirm on deposit, "Got it" on changes, 
 9. **D9 Who collects** (added 11-30): **decided: all three cases (agency collects, act collects, split), a default per agency and a change per deal.**
 10. **D10 Where it lives** (added 11-30): a separate agency app, a web-only app, or part of BandWith with an agency account? **Decided 11-30: part of BandWith, one account system and one codebase, with an *agency workspace* you switch to like a band.** The full agency work (pipeline, money, reports, band pack) is designed **desktop-first** and used in the browser at app.bandwith.fun; the native app gets a **light agency mode** for what happens on the move (messages, quick avails, Tonight, push for answers and late payments), loaded only for agency accounts. Not a separate native app: two store listings, two TestFlight/APK tracks and two reviews for a one-person team, and the agency would lose the link with the bands that is the reason to choose BandWith. Not web-only: agents live on the phone and need push. Agency billing runs through Paddle on the web only, as for the band plans. Mind the refactor (huge files, §13 timing): agency screens go in their own lazy-loaded chunks.
 11. **D11 Hold model** (added 11-30): **decided: one offer object with versions: hold request → held → firm offer → accepted → confirmed** (plus countered, declined, withdrawn, released, expired). The agency sets the hold expiry, the act may shorten it; rank is computed per act and date; the band's gig is tentative from hold or accept, and a band setting decides when members get the date-on-hold card (on hold, on accept by default, never). Details in the journeys doc §4.5.
+12. **D12 Offline** (added 11-30): **decided by the owner: agency mode must work offline**, with a dedicated store on the device and sync when back online (§4.11): read and search the working set, queue most writes in an Outbox, server's value wins on conflicts with *Use mine* for agency fields, contracts and confirmations need a connection, a service worker for the agency web app, no tax data kept on the device.
 
 ## 15. Sources checked
 

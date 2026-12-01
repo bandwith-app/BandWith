@@ -37,6 +37,7 @@ Ground rules used everywhere (from the plan, unchanged):
 | Member payouts: per-member fee and "paid" | `event_members.fee`, `paid_at` (057), Payouts due (#74) | Nothing: the agency's payment becomes the gig's income; members are paid as today |
 | Stage sync between the band's own devices only: live pack (198), song cues, arrangements, tempo maps (201–203), stage keys for active members (087, 190), clock topic (191) | Live v2 | An **opt-in status feed** to the agency (set and song number only) |
 | Translated notifications; chat notifications server-only | 088–090, 192, 194 | New `agency_*` types (§6) |
+| On-device store (IndexedDB, per account and band, wiped on sign-out); cached reads; a mutation queue for **events only**; chat outbox; live packs offline. The native app opens offline; **the web app has no service worker** | `src/lib/offline/*`, `useData.ts`, `livePackStore.ts` (#291, #297) | A dedicated **agency store**, an Outbox for agency writes, the queue extended to agency and band-side agency items, a service worker for the agency web app (plan §4.11) |
 | — | — | **Do-not-play list** and **song requests** per gig; **repertoire check** for outsiders (§9) |
 
 ---
@@ -430,6 +431,34 @@ Rules: the act token alone is **not** enough to claim, because a forwarded link 
 - **After the gig is settled**: the deal chat becomes read-only; both sides keep their history (plan §6.4).
 - Open hold requests and offers are withdrawn, with a notice to both.
 
+### 4.19 Offline and sync
+
+The rules are in the plan's §4.11 (D12). The flow, with the agent at Oheka with no signal on Fri Jun 11:
+
+```mermaid
+sequenceDiagram
+  autonumber
+  participant A as Dana's phone (agency store)
+  participant Q as Outbox and queue
+  participant S as BandWith server
+  participant M as Marcus (online)
+  Note over A: No signal. Deal, timeline, pack and contacts read from the device
+  A->>Q: Edit load-in 4:30 to 4:00 pm (client id, base version 7)
+  A->>Q: Message to Brightwater (chat outbox)
+  A->>Q: Hold request to Uptown Brass for another date
+  M->>S: Changes load-in to 3:45 pm (version 8)
+  Note over A: Signal back
+  Q->>S: Load-in edit on version 7
+  S-->>A: Not applied: Marcus changed it to 3:45 pm (version 8). Use mine?
+  Q->>S: Message sent
+  Q->>S: Hold request: still valid, sent
+  S-->>A: Store refreshed, Outbox empty
+```
+
+- Everything read offline shows "Updated <time>"; everything written shows "Not synced" until the server takes it.
+- A queued item that is no longer valid (the hold expired, the deal was cancelled) stays in the Outbox with the reason, never sent blindly.
+- On the band side the same happens with agency-task ticks, *Got it* and deal-chat messages; Accept and Counter wait for a connection.
+
 ---
 
 ## 5. How the agency and the band connect
@@ -525,7 +554,7 @@ Quiet hours: nothing from an agency is pushed to a band admin between 10 pm and 
 4. **Agent leaves the agency**: the owner reassigns the deals; the band sees the new agent in the chat.
 5. **Time zones**: offers store the venue's time zone (new); times are shown in it, with the zone named when it differs from the viewer's.
 6. **Currency**: one currency per deal; no conversion in the MVP.
-7. **Offline**: the band app already queues writes; accepting an offer needs a connection (it is a contract) and says so.
+7. **Offline** (plan §4.11, D12): both sides read their working set with no signal and queue most writes; accepting or countering an offer, confirming a deal and claiming an act need a connection (they are contracts or change the other side) and say so.
 8. **Privacy check on every new surface**: a test that a band member, a deputy, another agency and an anonymous visitor get nothing they should not, using the role matrix of the plan's §9 (agency owner / agent / coordinator, band admin, band member, outsider, anon).
 9. **Data retention**: deleting an agency or a band never deletes the other side's copy of a shared deal (plan §6.4).
 
