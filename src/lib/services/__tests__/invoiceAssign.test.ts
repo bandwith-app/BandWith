@@ -11,14 +11,32 @@ vi.mock('@/lib/supabase', () => ({ supabase: { rpc, from: vi.fn(), functions: { 
 import { assignQuoteInvoice } from '../quoteLinks';
 import { buildClientBalance, planBalance } from '@/lib/quoteBalance';
 
-beforeEach(() => rpc.mockReset());
+beforeEach(() => {
+  rpc.mockReset();
+});
 
 describe('assignQuoteInvoice', () => {
   it('calls the function with the quote and the issue date and reads the number', async () => {
     rpc.mockResolvedValue({ data: { year: 2026, seq: 14, issued_on: '2026-12-01' }, error: null });
     const res = await assignQuoteInvoice('q-1', '2026-12-01');
-    expect(rpc).toHaveBeenCalledWith('bw_quote_invoice_assign', { p_quote_id: 'q-1', p_issued_on: '2026-12-01' });
+    expect(rpc).toHaveBeenCalledWith('bw_quote_invoice_assign', { p_quote_id: 'q-1', p_issued_on: '2026-12-01', p_invoice: null });
     expect(res).toEqual({ data: { year: 2026, seq: 14, issuedOn: '2026-12-01' }, error: null });
+  });
+
+  it('sends the block the balance will carry (who pays), so a balance the client already has gets its number in place', async () => {
+    rpc.mockResolvedValue({ data: { year: 2026, seq: 14, issued_on: '2026-12-01' }, error: null });
+    await assignQuoteInvoice('q-1', '2026-12-01', { payer: { name: 'Emma Parker' }, notFiscal: true });
+    expect(rpc).toHaveBeenCalledWith('bw_quote_invoice_assign', { p_quote_id: 'q-1', p_issued_on: '2026-12-01', p_invoice: { payer: { name: 'Emma Parker' }, notFiscal: true } });
+  });
+
+  it('a local date before the band’s last invoice (another admin, another time zone): asks again and lets the server pick the day', async () => {
+    rpc
+      .mockResolvedValueOnce({ data: null, error: { code: 'P0001', message: 'BW_INVOICE_DATE_ORDER: the issue date is before the last invoice of the series (2026-12-02)' } })
+      .mockResolvedValueOnce({ data: { year: 2026, seq: 15, issued_on: '2026-12-02' }, error: null });
+    const res = await assignQuoteInvoice('q-1', '2026-12-01', { payer: { name: 'Emma Parker' } });
+    expect(rpc).toHaveBeenCalledTimes(2);
+    expect(rpc.mock.calls[1][1]).toEqual({ p_quote_id: 'q-1', p_issued_on: null, p_invoice: { payer: { name: 'Emma Parker' } } });
+    expect(res.data).toEqual({ year: 2026, seq: 15, issuedOn: '2026-12-02' });
   });
 
   it('a database before 211: no number, no error', async () => {

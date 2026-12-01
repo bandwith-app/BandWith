@@ -30,7 +30,7 @@ CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql STABLE AS $$
   SELECT (nullif(current_setting('request.jwt.claims', true), '')::json ->> 'sub')::uuid $$;
 GRANT EXECUTE ON FUNCTION auth.uid() TO authenticated, anon;
 
-CREATE TABLE public.profiles (id uuid PRIMARY KEY, full_name text);
+CREATE TABLE public.profiles (id uuid PRIMARY KEY, full_name text, timezone varchar(50) DEFAULT 'Europe/Rome');
 CREATE TABLE public.band_members (band_id uuid, user_id uuid, role text, is_active boolean DEFAULT true);
 CREATE TABLE public.events (id uuid PRIMARY KEY, band_id uuid, created_by uuid, title varchar(255), event_type varchar(50), status varchar(20),
   event_date date, venue_name text, venue text, currency text, fee numeric(10,2), deposit_amount numeric(10,2), deposit_paid boolean DEFAULT false,
@@ -65,7 +65,27 @@ CREATE POLICY events_update ON public.events FOR UPDATE TO authenticated USING (
 GRANT SELECT (id, band_id, title, event_type, status, event_date, venue_name, venue, currency, quote_id, created_by, created_at) ON public.events TO authenticated;
 GRANT UPDATE ON public.events TO authenticated;
 
-INSERT INTO public.profiles VALUES ('${ADMIN}', 'Leo M.'), ('${MARTA}', 'Marta C.'), ('${JONAH}', 'Jonah R.'), ('${OUTSIDER}', 'Someone Else');
+-- 211: "today" where the acting admin is.
+CREATE FUNCTION public.bw_money_today() RETURNS date LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path TO 'public' AS $f$
+DECLARE v_tz text;
+BEGIN
+  v_tz := nullif(btrim(current_setting('bw.user_tz', true)), '');
+  IF v_tz IS NULL AND auth.uid() IS NOT NULL THEN SELECT nullif(btrim(p.timezone), '') INTO v_tz FROM public.profiles p WHERE p.id = auth.uid(); END IF;
+  BEGIN RETURN (now() AT TIME ZONE coalesce(v_tz, 'America/New_York'))::date;
+  EXCEPTION WHEN others THEN RETURN (now() AT TIME ZONE 'America/New_York')::date; END;
+END; $f$;
+REVOKE ALL ON FUNCTION public.bw_money_today() FROM PUBLIC, anon, authenticated;
+-- 185, in short: the balance marked paid writes payment_status AND deposit_paid = true again.
+CREATE FUNCTION public.bw_quote_balance_mark_paid(p_event_id uuid, p_paid boolean DEFAULT true) RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $f$
+BEGIN
+  UPDATE public.events e
+     SET deposit_paid = CASE WHEN p_paid THEN true ELSE e.deposit_paid END,
+         payment_status = CASE WHEN p_paid THEN 'paid' WHEN e.deposit_paid THEN 'partial' ELSE 'pending' END
+   WHERE e.id = p_event_id;
+END; $f$;
+GRANT EXECUTE ON FUNCTION public.bw_quote_balance_mark_paid(uuid, boolean) TO authenticated;
+
+INSERT INTO public.profiles VALUES ('${ADMIN}', 'Leo M.', 'Pacific/Kiritimati'), ('${MARTA}', 'Marta C.', 'Pacific/Pago_Pago'), ('${JONAH}', 'Jonah R.', NULL), ('${OUTSIDER}', 'Someone Else', 'Not/AZone');
 INSERT INTO public.band_members VALUES
   ('${BAND}', '${ADMIN}', 'admin', true), ('${BAND}', '${MARTA}', 'member', true), ('${BAND}', '${JONAH}', 'member', true),
   ('${BAND}', '${FORMER}', 'admin', false), ('${OTHER_BAND}', '${OUTSIDER}', 'admin', true);
@@ -111,7 +131,9 @@ const as = async (user, q, params = []) => {
 const tryAs = async (user, q, params = []) => { try { return await as(user, q, params); } catch (e) { return { rows: [], error: e.message }; } };
 const OVERVIEW = 'SELECT public.bw_money_overview($1, $2, $3) AS o';
 const days = async (ev) => (await db.query('SELECT deposit_paid_on::text AS d, paid_on::text AS p FROM public.events WHERE id = $1', [ev]).catch(() => ({ rows: [{}] }))).rows[0] ?? {};
-const today = (await db.query(`SELECT (now() AT TIME ZONE 'utc')::date::text AS d`)).rows[0].d;
+// M1: "today" is the day where the acting admin is (Kiritimati here), never UTC's.
+const today = (await db.query(`SELECT (now() AT TIME ZONE 'Pacific/Kiritimati')::date::text AS d`)).rows[0].d;
+const newYork = (await db.query(`SELECT (now() AT TIME ZONE 'America/New_York')::date::text AS d`)).rows[0].d;
 
 // ── An admin gets the year: gigs, payouts, deputies, expenses ────────────
 const year = await tryAs(ADMIN, OVERVIEW, [BAND, '2026-01-01', '2026-12-31']);
@@ -167,31 +189,57 @@ ok(!!(await tryAs(ADMIN, `SELECT deposit_paid_on FROM public.events WHERE id = '
 
 // ── The trigger keeps the days, whoever flips the flags ──────────────────
 ok((await days(WEDDING)).d == null && (await days(FEST)).p == null, 'existing rows were not rewritten by the migration');
-await as(ADMIN, `UPDATE public.events SET payment_status = 'paid', deposit_paid = true WHERE id = '${WEDDING}'`);
+// S1: a deposit received before this migration (deposit_paid already true, no
+// day on record), then the balance marked paid through 185, which writes
+// deposit_paid = true again. Only the payment is new: the deposit keeps its
+// day (none here, so the overview still reads the quote timeline).
+await as(ADMIN, 'SELECT public.bw_quote_balance_mark_paid($1, true)', [WEDDING]);
 let d = await days(WEDDING);
-ok(d.p === today && d.d === today, 'marking a gig paid stamps today (and the deposit day, when it had none)');
+ok(d.p === today && d.d == null, 'the balance marked paid (185) stamps the payment day and does not re-date a deposit that was already in');
 const paidNow = (await tryAs(ADMIN, OVERVIEW, [BAND, '2026-01-01', '2026-12-31'])).rows[0]?.o.gigs.find((x) => x.id === WEDDING) ?? {};
-ok(paidNow.paid_on === today && paidNow.deposit_paid_on === today, 'and the overview reads the stamp first');
-await as(ADMIN, `UPDATE public.events SET title = 'Hudson Valley Wedding (updated)' WHERE id = '${WEDDING}'`);
+ok(paidNow.paid_on === today && paidNow.deposit_paid_on === '2026-10-05', 'so the overview keeps the deposit in the month it came in (the quote timeline), and reads the new payment day');
+await as(ADMIN, `UPDATE public.events SET title = 'Hudson Valley Wedding (updated)', deposit_paid = true, payment_status = 'paid' WHERE id = '${WEDDING}'`);
+d = await days(WEDDING);
+ok(d.p === today && d.d == null, 'saving a paid gig again (the flags written, unchanged) moves no day');
 await db.exec(`UPDATE public.events SET paid_on = '2026-12-07' WHERE id = '${WEDDING}'`).catch(() => {});
 await as(ADMIN, `UPDATE public.events SET payment_status = 'paid' WHERE id = '${WEDDING}'`);
-ok((await days(WEDDING)).p === '2026-12-07', 'a day already set is kept when the gig is saved again');
-await as(ADMIN, `UPDATE public.events SET payment_status = 'partial' WHERE id = '${WEDDING}'`);
+ok((await days(WEDDING)).p === '2026-12-07', 'a day set by the writer is kept when the gig is saved again');
+await as(ADMIN, 'SELECT public.bw_quote_balance_mark_paid($1, false)', [WEDDING]);
 d = await days(WEDDING);
-ok(d.p == null && d.d === today, 'reopening the payment clears its day and keeps the deposit day');
+ok(d.p == null && d.d == null, 'reopening the payment clears its day; the deposit stays as it was');
+// The transitions stamp: false → true, and a new row.
 await as(ADMIN, `UPDATE public.events SET deposit_paid = false, payment_status = 'pending' WHERE id = '${WEDDING}'`);
-ok((await days(WEDDING)).d == null, 'reopening the deposit clears its day');
+await as(ADMIN, `UPDATE public.events SET deposit_paid = true, payment_status = 'partial' WHERE id = '${WEDDING}'`);
+d = await days(WEDDING);
+ok(d.d === today && d.p == null, 'recording a deposit (false to true) stamps today where the admin is');
+await as(ADMIN, 'SELECT public.bw_quote_balance_mark_paid($1, true)', [WEDDING]);
+await db.exec(`UPDATE public.events SET deposit_paid_on = '2026-11-02' WHERE id = '${WEDDING}'`).catch(() => {});
+await as(ADMIN, 'SELECT public.bw_quote_balance_mark_paid($1, true)', [WEDDING]);
+d = await days(WEDDING);
+ok(d.d === '2026-11-02' && d.p === today, 'marking paid again keeps both days');
+await as(ADMIN, `UPDATE public.events SET deposit_paid = false, payment_status = 'pending' WHERE id = '${WEDDING}'`);
+d = await days(WEDDING);
+ok(d.d == null && d.p == null, 'reopening the deposit clears its day');
+await as(ADMIN, `UPDATE public.events SET deposit_paid = true, deposit_paid_on = '2026-10-30' WHERE id = '${WEDDING}'`);
+ok((await days(WEDDING)).d === '2026-10-30', 'a day given with the flag is kept');
 await db.exec(`UPDATE public.events SET paid_on = '2026-05-05', deposit_paid_on = '2026-05-05' WHERE id = '${CANCELLED}'`).catch(() => {});
 d = await days(CANCELLED);
 ok(d.p == null && d.d == null, 'a day cannot be set on a gig that is not paid');
+await db.exec(`SELECT set_config('request.jwt.claims', '', false);`);
 await db.exec(`INSERT INTO public.events (id, band_id, title, event_type, status, event_date, fee, deposit_paid, payment_status) VALUES ('${id(50)}', '${BAND}', 'New paid gig', 'club', 'confirmed', '2026-12-20', 500, true, 'paid')`);
 d = await days(id(50));
-ok(d.p === today && d.d === today, 'a gig created already paid is stamped too');
+ok(d.p === newYork && d.d === newYork, 'a gig created already paid is stamped too (no caller here: New York)');
 
 // The migration refuses to run where events is readable table-wide (before 081).
 await db.exec('GRANT SELECT ON public.events TO authenticated;');
 const open = await db.exec(sql).then(() => null, (e) => e.message);
 ok(!!open && /081/.test(open), 'refuses a database where events is readable table-wide');
+
+// Without 211's day helper the trigger could not run: the migration stops instead.
+await db.exec('ROLLBACK;').catch(() => {}); // the refused run above stopped inside its transaction
+await db.exec('REVOKE SELECT ON public.events FROM authenticated; DROP FUNCTION public.bw_money_today() CASCADE;').catch(() => {});
+const no211 = await db.exec(sql).then(() => null, (e) => e.message);
+ok(!!no211 && /apply 211 first/.test(no211), `refuses a database without 211 (bw_money_today)${no211 ? '' : ': it ran'}${no211 && !/apply 211 first/.test(no211) ? `: ${no211}` : ''}`);
 
 console.log(fails ? `${fails} FAILED` : 'ALL OK');
 process.exit(fails ? 1 : 0);

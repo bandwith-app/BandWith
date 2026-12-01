@@ -34,8 +34,8 @@
 -- 202 (no function: its columns, their checks and the trigger it re-creates),
 -- 203 (no function: its column, its check and the trigger it re-creates),
 -- 207 (new functions only, none redefined later: its columns, functions and trigger),
--- 211 (new functions only, none redefined later: its counter table, columns, function and trigger),
--- 212 (new functions only, none redefined later: its columns, function and trigger),
+-- 211 (its counter table, columns, function and trigger; a line of the final bw_quote_invoice_assign, fixed after review),
+-- 212 (its columns, function and trigger; a line of the final bw_event_payment_days, fixed after review),
 -- 213 (new function only, none redefined later: its table, policy and function),
 -- 172 (live before this release), 173 and 170
 -- (one version only, 170 frozen on main: their tables), 177 (no function: a bucket flag), 171 (its
@@ -49,7 +49,7 @@
 -- Apply order (docs/release-checklist.md, "Constraints").
 -- Hard (the later one raises without the earlier): 170 → 198 (and they go
 -- in one transaction), 170 → 171, 178 → 182, 175 → 193, 175 → 181, 193 → 181,
--- 183 → 187, 185 → 187, 175 → 192, 194 → 192, 171 → 201, 201 → 202, 202 → 203, 178 → 207.
+-- 183 → 187, 185 → 187, 175 → 192, 194 → 192, 171 → 201, 201 → 202, 202 → 203, 178 → 207, 211 → 212.
 -- Soft (no raise): 180 → 197, 192 → 193, 183 → 185 → 186 → 187,
 -- 175 → 178 → 193, 178 → 191. A row can be true out of order;
 -- redefined_functions.sql catches a wrong live body.
@@ -163,7 +163,9 @@ marker(m, f, txt) AS (VALUES
   ('197', 'bw_song_file_adopt_repoint', 'OR coalesce(v_parts[4], '''') NOT IN (''audio'', ''chart'') OR coalesce(v_parts[5], '''') = '''' THEN'),
   ('197', 'bw_song_files_claim_for', 'AND (p_check OR (p_band_id IS NOT NULL AND split_part(substr(x, length(''sb://song-files/'') + 1), ''/'', 1) = p_band_id::text))'),
   ('197', 'bw_song_file_sweep_list', 'RAISE LOG ''bw_song_file_sweep_list: repair of band % skipped this visit: %'', p_band_id, SQLERRM;'),
-  ('197', 'bw_song_file_sweep_list', 'SET audio_url = CASE WHEN s.audio_url = ''sb://song-files/'' || f.a_from THEN ''sb://song-files/'' || f.a_dest ELSE s.audio_url END,')
+  ('197', 'bw_song_file_sweep_list', 'SET audio_url = CASE WHEN s.audio_url = ''sb://song-files/'' || f.a_from THEN ''sb://song-files/'' || f.a_dest ELSE s.audio_url END,'),
+  ('211', 'bw_quote_invoice_assign', 'USING ERRCODE = ''P0001'', HINT = ''BW_INVOICE_DATE_ORDER'';'),
+  ('212', 'bw_event_payment_days', 'IF TG_OP = ''INSERT'' OR NOT coalesce(OLD.deposit_paid, false) THEN')
 ),
 -- Where each proof comes from: the PR that owns the migration
 -- (supabase/checks/release-sources.txt; its branch head is what the markers

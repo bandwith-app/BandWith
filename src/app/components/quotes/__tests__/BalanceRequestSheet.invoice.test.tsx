@@ -92,7 +92,10 @@ describe('BalanceRequestSheet: numbered invoice (plan F5)', () => {
     expect(await screen.findByTestId('balance-invoice-hint')).toBeTruthy();
     const sent = await sendByEmail();
     expect(mocks.assign).toHaveBeenCalledTimes(1);
-    expect(mocks.assign).toHaveBeenCalledWith('q-1', todayLocal());
+    // With the block the balance will carry: a balance the client already has gets its number in place.
+    expect(mocks.assign).toHaveBeenCalledWith('q-1', todayLocal(), {
+      payer: { name: 'Emma Parker', company: 'Parker Events LLC', email: 'emma.parker@example.com' },
+    });
     expect(sent.invoice).toEqual({
       year: 2026,
       seq: 14,

@@ -29,6 +29,8 @@ CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql STABLE AS $$
 GRANT EXECUTE ON FUNCTION auth.uid() TO authenticated, anon;
 
 CREATE TABLE public.bands (id uuid PRIMARY KEY, name text);
+-- 004: each user's own time zone (the app keeps it in step with the device).
+CREATE TABLE public.profiles (id uuid PRIMARY KEY, timezone varchar(50) DEFAULT 'Europe/Rome');
 CREATE TABLE public.band_members (band_id uuid, user_id uuid, role text, is_active boolean DEFAULT true);
 CREATE TABLE public.quotes (id uuid PRIMARY KEY, band_id uuid, status text, client_name text);
 -- 099 + 168 + 185: the columns this migration meets.
@@ -67,6 +69,7 @@ END; $f$;
 GRANT EXECUTE ON FUNCTION public.bw_quote_balance_publish(uuid, jsonb) TO authenticated;
 
 INSERT INTO public.bands VALUES ('${BAND}', 'Velvet Static'), ('${OTHER_BAND}', 'Other band');
+INSERT INTO public.profiles VALUES ('${ADMIN}', 'America/New_York'), ('${OUTSIDER}', 'Pacific/Kiritimati'), ('${MARTA}', 'Pacific/Pago_Pago'), ('${FORMER}', 'Not/AZone');
 INSERT INTO public.band_members VALUES
   ('${BAND}', '${ADMIN}', 'admin', true), ('${BAND}', '${MARTA}', 'member', true), ('${BAND}', '${FORMER}', 'admin', false),
   ('${OTHER_BAND}', '${OUTSIDER}', 'admin', true);
@@ -92,8 +95,9 @@ const as = async (user, q, params = []) => {
 };
 const tryAs = async (user, q, params = []) => { try { return await as(user, q, params); } catch (e) { return { rows: [], error: e.message }; } };
 const ASSIGN = 'SELECT public.bw_quote_invoice_assign($1, $2) AS inv';
+const ASSIGN_WITH = 'SELECT public.bw_quote_invoice_assign($1, $2, $3::jsonb) AS inv';
 const PUBLISH = 'SELECT public.bw_quote_balance_publish($1, $2::jsonb) AS pub';
-const link = async (q) => (await db.query('SELECT invoice_year, invoice_seq, invoice_issued_on::text AS issued, balance, balance_version FROM public.quote_links WHERE quote_id = $1', [q]).catch(() => ({ rows: [{}] }))).rows[0] ?? {};
+const link = async (q) => (await db.query('SELECT invoice_year, invoice_seq, invoice_issued_on::text AS issued, balance, balance_sent, balance_version FROM public.quote_links WHERE quote_id = $1', [q]).catch(() => ({ rows: [{}] }))).rows[0] ?? {};
 const counter = async (band, year) => (await db.query('SELECT last_number FROM public.band_invoice_counters WHERE band_id = $1 AND year = $2', [band, year]).catch(() => ({ rows: [] }))).rows[0]?.last_number ?? null;
 
 // ── An admin gets the next number of the band's series for the year ──────
@@ -103,14 +107,49 @@ ok(!first.error && first.rows[0]?.inv?.year === 2026 && first.rows[0]?.inv?.seq 
 const again = await tryAs(ADMIN, ASSIGN, [Q1, '2026-12-02']);
 ok(!again.error && again.rows[0]?.inv?.seq === 1 && again.rows[0]?.inv?.issued_on === '2026-12-01' && (await counter(BAND, 2026)) === 1,
   'asking again returns the same number and issue date, and the counter does not move');
-const second = await tryAs(ADMIN, ASSIGN, [Q2, '2026-12-01']);
-ok(!second.error && second.rows[0]?.inv?.seq === 2, 'the next quote of the band gets 2026-002');
-const linkOnly = await tryAs(ADMIN, ASSIGN, [Q3, '2026-11-30']);
-ok(!linkOnly.error && linkOnly.rows[0]?.inv?.seq === 3, 'a quote accepted by the band (its link not yet) gets a number too');
+const rachel = { payer: { name: 'Rachel Kim' } };
+const second = await tryAs(ADMIN, ASSIGN_WITH, [Q2, '2026-12-01', JSON.stringify(rachel)]);
+ok(!second.error && second.rows[0]?.inv?.seq === 2, `the next quote of the band gets 2026-002${second.error ? `: ${second.error}` : ''}`);
+// M2 / M3: a balance the client already has gets the number at once, where
+// the client reads it (balance_sent), without a new balance version.
+const q2 = await link(Q2);
+ok(q2.balance_sent?.invoice?.seq === 2 && q2.balance_sent?.invoice?.year === 2026 && q2.balance_sent?.invoice?.issuedOn === '2026-12-01' && q2.balance_sent?.invoice?.payer?.name === 'Rachel Kim'
+  && q2.balance_sent?.amount === 900, 'the balance the client already has shows the number at once, with who pays');
+ok(q2.balance?.invoice?.seq === 2 && q2.balance?.invoice?.payer?.name === 'Rachel Kim' && q2.balance_version === 1, 'the published balance carries it too, and its version did not move');
+const q2same = await tryAs(ADMIN, PUBLISH, [Q2, JSON.stringify({ v: 1, amount: 900, currency: 'USD', invoice: { year: 2026, seq: 2, issuedOn: '2026-12-01', ...rachel } })]);
+ok(!q2same.error && q2same.rows[0]?.pub?.changed === false && (await link(Q2)).balance_version === 1, 'the app then publishing the same balance with its number is no new version (a reminder stays a reminder)');
+const q2again = await tryAs(ADMIN, ASSIGN_WITH, [Q2, '2026-12-05', JSON.stringify({ payer: { name: 'Someone Else' } })]);
+ok(!q2again.error && (await link(Q2)).balance_sent?.invoice?.payer?.name === 'Rachel Kim', 'asking again never rewrites a balance that has its number');
+ok(/Invalid invoice/.test((await tryAs(ADMIN, ASSIGN_WITH, [Q3, '2026-12-02', '"INV-1"'])).error ?? '') && /Invalid invoice/.test((await tryAs(ADMIN, ASSIGN_WITH, [Q3, '2026-12-02', JSON.stringify({ x: 'y'.repeat(2100) })])).error ?? ''),
+  'an invoice block that is not a small object is refused');
+// M4: numbers follow the calendar inside the band's series.
+const early = await tryAs(ADMIN, ASSIGN, [Q3, '2026-11-30']);
+ok(/BW_INVOICE_DATE_ORDER/.test(early.error ?? '') && (await counter(BAND, 2026)) === 2 && (await link(Q3)).invoice_seq == null, 'an issue date before the last invoice of the series is refused, and uses no number');
+const linkOnly = await tryAs(ADMIN, ASSIGN, [Q3, '2026-12-01']);
+ok(!linkOnly.error && linkOnly.rows[0]?.inv?.seq === 3, 'a quote accepted by the band (its link not yet) gets a number too; the same day as the last one is fine');
 const today = await tryAs(OUTSIDER, ASSIGN, [Q_OTHER, null]);
-ok(!today.error && today.rows[0]?.inv?.seq === 1 && /^\d{4}-\d\d-\d\d$/.test(today.rows[0]?.inv?.issued_on ?? ''),
-  'another band has its own series (starts at 1); no date given: today');
+const kiritimati = (await db.query(`SELECT (now() AT TIME ZONE 'Pacific/Kiritimati')::date::text AS d`)).rows[0].d;
+ok(!today.error && today.rows[0]?.inv?.seq === 1 && today.rows[0]?.inv?.issued_on === kiritimati,
+  `another band has its own series (starts at 1); no date given: today where that admin is${today.error ? `: ${today.error}` : ''}`);
+// M1: "today" is the acting admin's day, not UTC's.
+const todayOf = async (user) => {
+  await db.exec(`SELECT set_config('request.jwt.claims', '${user ? `{"sub":"${user}"}` : ''}', false);`);
+  try { return (await db.query('SELECT public.bw_money_today()::text AS d')).rows[0].d; } catch (e) { return `error: ${e.message}`; } finally { await db.exec(`SELECT set_config('request.jwt.claims', '', false);`); }
+};
+const zone = async (tz) => (await db.query(`SELECT (now() AT TIME ZONE '${tz}')::date::text AS d`)).rows[0].d;
+ok((await todayOf(OUTSIDER)) === (await zone('Pacific/Kiritimati')) && (await todayOf(MARTA)) === (await zone('Pacific/Pago_Pago')) && (await todayOf(OUTSIDER)) !== (await todayOf(MARTA)),
+  'today is the day where the caller is (their profile time zone): two zones a day apart give two dates');
+ok((await todayOf(FORMER)) === (await zone('America/New_York')) && (await todayOf(null)) === (await zone('America/New_York')), 'an unknown zone, or no caller: New York');
 
+// No date given never goes back before the last invoice of the series.
+await db.exec(`INSERT INTO public.quotes VALUES ('${id(22)}', '${OTHER_BAND}', 'accepted', 'Later'), ('${id(23)}', '${OTHER_BAND}', 'accepted', 'After');
+  INSERT INTO public.quote_links (quote_id, band_id, token, status, snapshot) VALUES ('${id(22)}', '${OTHER_BAND}', 't22', 'accepted', '{"v":1}'), ('${id(23)}', '${OTHER_BAND}', 't23', 'accepted', '{"v":1}');
+  UPDATE public.quote_links SET invoice_issued_on = (now() AT TIME ZONE 'Pacific/Kiritimati')::date + 1 WHERE quote_id = '${Q_OTHER}';`);
+const notBack = await tryAs(OUTSIDER, ASSIGN, [id(22), null]);
+const lastOther = (await link(Q_OTHER)).issued;
+// (On December 31 the last invoice above is next year's: this year's series then just takes today.)
+const expectBack = lastOther.slice(0, 4) === kiritimati.slice(0, 4) ? lastOther : kiritimati;
+ok(!notBack.error && notBack.rows[0]?.inv?.seq === 2 && notBack.rows[0]?.inv?.issued_on === expectBack, `no date given: today, or the day of the last invoice when that is later${notBack.error ? `: ${notBack.error}` : ''}`);
 // A new year starts a new series.
 await db.exec(`INSERT INTO public.quotes VALUES ('${id(20)}', '${BAND}', 'accepted', 'Old one');
   INSERT INTO public.quote_links (quote_id, band_id, token, status, snapshot) VALUES ('${id(20)}', '${BAND}', 't20', 'accepted', '{"v":1}');`);
@@ -144,11 +183,14 @@ const memberLinks = await tryAs(MARTA, 'SELECT invoice_seq FROM public.quote_lin
 ok(!memberLinks.error && memberLinks.rows.length === 0, "a member reads no quote link, so no invoice number (RLS)");
 const adminLinks = await tryAs(ADMIN, 'SELECT invoice_year, invoice_seq FROM public.quote_links WHERE invoice_seq IS NOT NULL ORDER BY invoice_year, invoice_seq');
 ok(!adminLinks.error && adminLinks.rows.map((r) => `${r.invoice_year}-${r.invoice_seq}`).join() === '2025-1,2026-1,2026-2,2026-3', "an admin reads the numbers of their own band only");
-const g = await db.query(`SELECT has_function_privilege('anon', 'public.bw_quote_invoice_assign(uuid, date)', 'EXECUTE') AS a,
-  has_function_privilege('authenticated', 'public.bw_quote_invoice_assign(uuid, date)', 'EXECUTE') AS u,
+const g = await db.query(`SELECT has_function_privilege('anon', 'public.bw_quote_invoice_assign(uuid, date, jsonb)', 'EXECUTE') AS a,
+  has_function_privilege('authenticated', 'public.bw_quote_invoice_assign(uuid, date, jsonb)', 'EXECUTE') AS u,
   has_function_privilege('authenticated', 'public.bw_quote_balance_stamp_invoice()', 'EXECUTE') AS t,
+  has_function_privilege('authenticated', 'public.bw_money_today()', 'EXECUTE') AS d,
   has_table_privilege('authenticated', 'public.band_invoice_counters', 'SELECT') AS c`).catch(() => ({ rows: [{ a: true, u: false, t: true, c: true }] }));
-ok(g.rows[0].a === false && g.rows[0].u === true && g.rows[0].t === false && g.rows[0].c === false, 'grants: the function to authenticated only; the trigger function and the counter to nobody');
+ok(g.rows[0].a === false && g.rows[0].u === true && g.rows[0].t === false && g.rows[0].d === false && g.rows[0].c === false, 'grants: the function to authenticated only; the trigger function, the day helper and the counter to nobody');
+const old2 = await db.query(`SELECT count(*)::int AS n FROM pg_proc WHERE proname = 'bw_quote_invoice_assign'`).catch(() => ({ rows: [{ n: 0 }] }));
+ok(old2.rows[0].n === 1, 'one bw_quote_invoice_assign only (a call with or without the block resolves to it)');
 
 // ── The number is unique in the band ─────────────────────────────────────
 const dup = await db.query(`UPDATE public.quote_links SET invoice_year = 2026, invoice_seq = 1 WHERE quote_id = '${id(21)}'`).then(() => null, (e) => e.message);
@@ -175,11 +217,9 @@ const none = await tryAs(ADMIN, PUBLISH, [id(21), JSON.stringify({ v: 1, amount:
 const l21 = await link(id(21));
 ok(!none.error && l21.balance?.amount === 500 && l21.balance?.invoice?.seq === undefined && l21.balance?.invoice?.year === undefined && l21.balance?.invoice?.payer?.name === 'Emma Parker',
   'without a number given the balance shows none, whatever the app sent');
-// A balance request from before the migration keeps working, untouched.
+// A balance request from before the migration keeps working: nothing but the invoice block was added.
 const l2 = await link(Q2);
-ok(l2.balance?.amount === 900 && l2.balance?.invoice === undefined && l2.invoice_seq === 2, 'an existing balance request is not rewritten by the number given to it');
-const l2pub = await tryAs(ADMIN, PUBLISH, [Q2, JSON.stringify({ v: 1, amount: 900, currency: 'USD', invoice: { payer: { name: 'Rachel Kim' } } })]);
-ok(!l2pub.error && (await link(Q2)).balance?.invoice?.seq === 2, 'and carries its number from the next time it is published');
+ok(l2.balance?.amount === 900 && l2.balance?.currency === 'USD' && l2.invoice_seq === 2, 'an existing balance request keeps its amount and the rest as they were');
 const cleared = await db.query(`UPDATE public.quote_links SET balance = NULL WHERE quote_id = '${Q2}' RETURNING balance`).catch((e) => ({ error: e.message }));
 ok(!cleared.error && cleared.rows[0]?.balance === null, 'a balance set to null stays null');
 
