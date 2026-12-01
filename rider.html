@@ -72,7 +72,7 @@
   main { max-width: 760px; }
   .tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 20px; }
   .tile { background: rgba(255,255,255,0.08); border-radius: 16px; padding: 12px 14px; min-width: 0; }
-  .tile b { display: block; margin-top: 4px; font: 500 15px/1.2 'SF Mono', Menlo, Consolas, monospace; text-transform: uppercase; }
+  .tile b { display: block; margin-top: 4px; font: 500 15px/1.2 'SF Mono', Menlo, Consolas, monospace; text-transform: uppercase; overflow-wrap: anywhere; }
   .head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
   .chips { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 14px; }
   .chip { font: 500 11px/1 'SF Mono', Menlo, Consolas, monospace; letter-spacing: .08em; text-transform: uppercase; padding: 8px 12px; border-radius: 999px; box-shadow: inset 0 0 0 1px rgba(0,0,0,.25); }
@@ -86,7 +86,19 @@
   .w { width: 28px; height: 13px; border: 1.5px solid #000; border-radius: 5px; background: #fff; }
   .sp { width: 14px; height: 40px; border-radius: 4px; background: #000; }
   .di { width: 22px; height: 14px; border: 1.5px solid #000; border-radius: 3px; font: 7px/11px monospace; text-align: center; }
-  .aud { text-align: center; margin-top: 10px; }
+  .aud { display: flex; justify-content: space-between; gap: 8px; margin-top: 10px; }
+  .aud abbr { text-decoration: none; font-weight: 600; color: var(--ink, #000); }
+  .riser { position: absolute; background: rgba(0,0,0,.07); border: 1.5px solid rgba(0,0,0,.45); border-radius: 6px; }
+  .riser span { position: absolute; top: 0; left: 50%; transform: translate(-50%, -50%); background: #fff; padding: 0 4px; border-radius: 3px; white-space: nowrap; font: 500 9px/11px 'SF Mono', Menlo, Consolas, monospace; text-transform: uppercase; color: rgba(0,0,0,.6); }
+  .pw { width: 18px; height: 18px; border-radius: 4px; background: #000; display: flex; align-items: center; justify-content: center; }
+  .stand { color: #000; line-height: 0; }
+  .iem { padding: 0 3px; border: 1.5px solid #000; border-radius: 3px; background: #fff; font: 600 7px/11px monospace; }
+  .chs { position: absolute; left: 70%; bottom: 75%; padding: 0 4px; border: 1px solid #000; border-radius: 999px; background: #fff; white-space: nowrap; font: 500 9px/13px 'SF Mono', Menlo, Consolas, monospace; color: #000; }
+  .contact { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 20px; padding: 14px 16px; border-radius: 16px; background: rgba(255,255,255,0.08); }
+  .contact b { display: block; margin-top: 4px; font-size: 17px; }
+  .contact .mute { color: rgba(255,255,255,0.6); font-size: 14px; }
+  .call { flex: none; min-height: 44px; display: inline-flex; align-items: center; padding: 0 18px; border-radius: 999px; background: var(--lime); color: #000; font-weight: 600; text-decoration: none; }
+  dl.sum { margin-top: 14px; }
   table { width: 100%; border-collapse: collapse; margin-top: 16px; font-size: 15px; }
   th { text-align: left; font: 500 11px/1 'SF Mono', Menlo, Consolas, monospace; letter-spacing: .08em; text-transform: uppercase; color: var(--mute); padding: 0 8px 10px 0; }
   td { padding: 10px 8px 10px 0; border-top: 1px solid rgba(0,0,0,.1); vertical-align: top; }
