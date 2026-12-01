@@ -32,6 +32,7 @@ import { isOwedPayout } from '@/lib/payoutsDue';
 import { supabase } from '@/lib/supabase';
 import { useBand } from '@/lib/BandContext';
 import { stageUnitsFor } from '@/lib/stageUnits';
+import { agreedFromQuote, differsFromAgreed, feeNoteOf } from '@/lib/gigAmount';
 import { cn } from '@/app/components/ui/utils';
 import { useRailAction, useRailOwnsChrome } from '@/lib/railActions';
 import { DotText } from '@/app/components/bw';
@@ -441,6 +442,11 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     isQuote || isShareQuoteOpen || (isAdmin && eventType === 'gig' && !isPersonalGig),
   );
   const [isBalanceOpen, setIsBalanceOpen] = useState(false);
+  // F1 (D5): one amount per gig, the accepted quote's total (admins only).
+  const agreed = isAdmin && eventType === 'gig' && !isPersonalGig && event.paymentStatus !== 'tbd' ? agreedFromQuote(linkedQuote) : null;
+  const feeAmount = Number(event.price) || 0;
+  const feeNote = feeNoteOf(event.internalNotes);
+  const offQuote = !!agreed && feeAmount > 0 && differsFromAgreed(feeAmount, agreed);
   // The final balance: admins, a confirmed/completed band gig whose quote the client accepted.
   const canAskBalance =
     isAdmin && eventType === 'gig' && !isPersonalGig && !!event.band_id && linkedQuote?.status === 'ACCEPTED';
@@ -2008,6 +2014,9 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                     paidSupported={paidSupported}
                     formatMoney={formatMoneyCents}
                     onEditFee={editFee}
+                    agreed={agreed}
+                    feeAmount={feeAmount}
+                    feeNote={feeNote}
                     {...expenseProps}
                     onSetPaid={setPaid}
                     settingPaid={settingPaid}
@@ -2142,6 +2151,12 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                       <IconButton label={t('Edit fee')} variant="sheet" size="sm" icon={<Pencil />} onClick={() => openEdit('fee')} />
                     )}
                   </div>
+                  {offQuote && agreed && (
+                    <span className="bw-body-sm text-warning -mt-2" data-testid="fee-card-off-quote">
+                      {t('Not the {total} the client accepted', { total: formatCurrencyExact(agreed.total) })}
+                      {feeNote ? ` · ${feeNote}` : ''}
+                    </span>
+                  )}
                   {isAdmin && (activeMembers.length > 0 || depositAmount > 0 || expenseTotal > 0 || (myResolvedFee != null && myResolvedFee > 0)) && (
                     <div className="flex flex-col gap-3">
                       {activeMembers.length > 0 && (
@@ -2825,6 +2840,9 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                       }
                     : undefined
                 }
+                agreed={agreed}
+                feeAmount={feeAmount}
+                feeNote={feeNote}
                 {...expenseProps}
                 onSetPaid={isAdmin ? setPaid : undefined}
                 settingPaid={settingPaid}
@@ -3370,6 +3388,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
           tasks={eventTasks}
           allEvents={allEvents}
           currentUserId={currentUserId}
+          agreed={agreed}
         />
       )}
       {!isPersonalGig && !isQuote && !!event.band_id && (

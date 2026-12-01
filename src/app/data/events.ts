@@ -23,6 +23,8 @@ export interface EventItem {
   createdBy?: string;
   setlistId?: string;
   clientName?: string;
+  /** Admins only: internal notes (why the fee differs from the accepted quote, F1). */
+  internalNotes?: string;
   venueAddress?: string;
   venueCity?: string;
   venueName?: string;
