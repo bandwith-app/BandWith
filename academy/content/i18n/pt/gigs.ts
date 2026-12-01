@@ -658,7 +658,7 @@ const gigs: AreaText = {
       roles: ["admin", "member"],
       kind: "task",
       keywords: ["rider", "rider técnico", "mapa de palco", "lista de canais", "canais", "backline", "link para o local", "quem leva o quê"],
-      related: ["gig-workspace", "create-a-gig-on-ipad", "show-readiness", "contracts-and-docs"],
+      related: ["input-list-for-the-engineer", "stage-units", "gig-workspace", "create-a-gig-on-ipad", "show-readiness", "contracts-and-docs"],
       body: [
         { type: "p", text: "Todo show da banda tem uma seção **RIDER E PALCO**. Toque em **ABRIR** para ver o rider, o mapa de palco, a lista de canais e quem leva o quê." },
         {
@@ -668,9 +668,9 @@ const gigs: AreaText = {
             "Abra o show e toque em **ABRIR** ao lado de **RIDER E PALCO**.",
             "Em **Rider técnico**, toque em **CRIAR RIDER** se o show ainda não tiver um.",
             "Em **Mapa de palco**, toque em **EDITAR**. Abaixo do mapa, a primeira linha de botões (**Adicionar um músico**) adiciona um instrumento: voz, guitarra, baixo, teclado, bateria, percussão, sax ou trompete. A segunda linha (**Adicionar equipamento**) adiciona **Outro músico**, um retorno, uma caixa de som ou uma caixa DI. Mantenha pressionado um espaço vazio para ter as mesmas opções ali mesmo.",
-            "Mantenha um item pressionado até ele se destacar, arraste e solte; um deslize rápido continua rolando a página. Toque num item para mudar o código curto e a legenda, ou para removê-lo. Com teclado: Tab para chegar a um item, Enter para editá-lo, setas para movê-lo. Defina **Nome da disposição**, **Largura do palco (m)** e **Profundidade do palco (m)** e toque em **SALVAR MAPA**. **+ NOVA DISPOSIÇÃO** e **EXCLUIR DISPOSIÇÃO** gerenciam várias disposições.",
+            "Mantenha um item pressionado até ele se destacar, arraste e solte; um deslize rápido continua rolando a página. Toque num item para mudar o código curto e a legenda, ou para removê-lo. Com teclado: Tab para chegar a um item, Enter para editá-lo, setas para movê-lo. Defina **Nome da disposição** e a largura e a profundidade do palco, nas [[stage-units|unidades do palco]] da sua banda, e toque em **SALVAR MAPA**. **+ NOVA DISPOSIÇÃO** e **EXCLUIR DISPOSIÇÃO** gerenciam várias disposições.",
             "Salvar o mapa preenche a lista de canais para você: cada instrumento adiciona os canais de costume na ordem da mesa (bateria: bumbo, caixa, OH E e OH D; baixo: um canal DI; uma caixa DI: a própria linha). Remover um item remove os canais dele.",
-            "Ao lado de **Lista de canais**, toque em **EDITAR LISTA** para ajustar: **ADICIONAR CANAL**, mude **FONTE**, **MIC / DI** e **Quem**, arraste para reordenar e toque em **SALVAR LISTA**. Suas alterações continuam quando você salva o mapa de novo. **CRIAR A PARTIR DA FORMAÇÃO** no editor recomeça a lista com os instrumentos da formação.",
+            "Ao lado de **Lista de canais**, toque em **EDITAR LISTA** para ajustar: **ADICIONAR CANAL**, mude **FONTE**, **MIC / DI** e **Quem**, defina o pedestal, o 48V e as notas de cada canal para o técnico ([[input-list-for-the-engineer]]), arraste para reordenar e toque em **SALVAR LISTA**. Suas alterações continuam quando você salva o mapa de novo. **CRIAR A PARTIR DA FORMAÇÃO** no editor recomeça a lista com os instrumentos da formação.",
             "Se ainda não há canais, toque em **CRIAR A PARTIR DA FORMAÇÃO** em **Lista de canais**. Se a formação mudar depois, a lista oferece **ATUALIZAR A PARTIR DA FORMAÇÃO** ou **MANTER ESTA LISTA**. Se você editou a lista à mão, o BandWith pergunta antes (**Refazer a lista de canais?**), porque suas alterações seriam substituídas.",
             "Ao lado de **Quem leva o quê**, toque em **EDITAR**, confira a lista sugerida a partir da formação, escreva **A BANDA LEVA** e **O LOCAL FORNECE** (um item por linha), marque **O local concordou** quando estiver acertado e toque em **SALVAR**.",
           ],
@@ -681,6 +681,7 @@ const gigs: AreaText = {
           items: [
             "Toque em **COMPARTILHAR LINK COM O LOCAL** (ou **Compartilhar link do rider**) e envie como de costume.",
             "Ou toque em **PDF** / **Compartilhar PDF do rider** para ter um arquivo.",
+            "Para a mesa do técnico de som, toque em **CSV** ao lado de **Lista de canais**.",
             "O rider mostra **ENVIADO AO LOCAL {date}**. A preparação passa para **Rider v{version} · enviado ao local**. Compartilhar o PDF também conta como envio; salvá-lo no celular, não.",
           ],
         },
@@ -689,7 +690,7 @@ const gigs: AreaText = {
           title: "A página do local",
           items: [
             "O local abre o link num navegador, sem conta.",
-            "Ela mostra o rider, os horários e o local do show, o mapa de palco, a lista de canais e quem leva o quê, no idioma do local quando disponível.",
+            "Ela mostra o rider, os horários e o local do show, o mapa de palco, a lista de canais (com o pedestal, o 48V e as notas de cada canal) e quem leva o quê, no idioma do local quando disponível. As medidas e a energia aparecem nas unidades do palco da banda.",
             "Ela nunca mostra o cliente nem nenhum cachê.",
           ],
         },
@@ -709,13 +710,106 @@ const gigs: AreaText = {
       ],
     },
     {
+      id: "input-list-for-the-engineer",
+      title: "Lista de canais para o técnico de som",
+      summary: "Dê a cada canal um pedestal, 48V e uma nota curta, e envie a lista para a mesa como um arquivo CSV.",
+      roles: ["admin", "member"],
+      kind: "task",
+      keywords: ["lista de canais", "input list", "patch list", "pedestal de microfone", "alimentação phantom", "48v", "condensador", "csv", "mesa de som", "técnico de som", "foh"],
+      related: ["rider-and-stage", "stage-units", "contracts-and-docs"],
+      body: [
+        { type: "p", text: "Além da fonte, do microfone ou DI e de quem toca, cada canal da lista de canais diz de qual pedestal precisa, se precisa de alimentação phantom 48V e o que mais o técnico deve saber." },
+        {
+          type: "steps",
+          title: "Preencher os detalhes (admins)",
+          items: [
+            "Abra o show, toque em **ABRIR** ao lado de **RIDER E PALCO** e depois em **EDITAR LISTA** ao lado de **Lista de canais**.",
+            "Toque num canal para abri-lo.",
+            "Em **PEDESTAL**, escolha **Alto**, **Baixo**, **Clipe** ou **Nenhum**.",
+            "Ative **Alimentação phantom 48V** para um microfone condensador ou uma DI ativa.",
+            "Em **NOTAS**, escreva até 60 caracteres para o técnico, por exemplo onde fica o microfone.",
+            "Toque em **SALVAR LISTA**.",
+          ],
+        },
+        {
+          type: "list",
+          title: "O que o BandWith preenche para você",
+          items: [
+            "Um pedestal adequado à fonte: um clipe para a caixa e os tons, um pedestal baixo para o bumbo e os amplificadores, nenhum para uma DI, um pedestal alto para o resto.",
+            "48V para os microfones condensadores mais conhecidos (C414, KM184, SM81, Beta 91A e semelhantes) e para as DIs ativas.",
+            "Mude o que quiser: um canal guarda só o que você mudou e segue os padrões no resto.",
+          ],
+        },
+        {
+          type: "steps",
+          title: "Enviar para a mesa",
+          items: [
+            "Abra **RIDER E PALCO** no show.",
+            "Ao lado de **Lista de canais**, toque em **CSV**.",
+            "Envie o arquivo como de costume, ou salve-o. Ele leva o nome do show e tem uma linha por canal: canal, fonte, microfone ou DI, pedestal, 48V, quem e notas. O técnico o abre numa planilha ou o carrega na mesa.",
+          ],
+        },
+        {
+          type: "list",
+          title: "Onde os detalhes aparecem",
+          items: [
+            "No show: o pedestal abaixo de cada fonte, um selo 48V e a nota em letras pequenas.",
+            "No PDF do rider: uma coluna de pedestal e uma coluna de 48V, com as notas abaixo da fonte.",
+            "Na página do local, no idioma do local quando disponível.",
+          ],
+        },
+        {
+          type: "roles",
+          rows: [
+            { role: "admin", text: "Define o pedestal, o 48V e as notas de cada canal, e exporta o CSV." },
+            { role: "member", text: "Vê os detalhes só para leitura e também pode exportar o CSV." },
+          ],
+        },
+        { type: "note", tone: "privacy", text: "O local lê as notas na página dele e no PDF: não coloque cachês nem observações particulares nelas." },
+        { type: "shot", id: "rider-input-list", caption: "A lista de canais de um show: pedestais, 48V e notas para o técnico, com CSV ao lado de EDITAR LISTA." },
+      ],
+    },
+    {
+      id: "stage-units",
+      title: "Pés ou metros no palco",
+      summary: "O mapa de palco, o rider e a página do local usam as unidades da sua banda: pés e 120 V, ou metros e 230 V.",
+      roles: ["admin", "member"],
+      kind: "task",
+      keywords: ["pés", "metros", "feet", "unidades", "imperial", "métrico", "tamanho do palco", "energia", "20 a", "120 v", "230 v", "circuitos"],
+      related: ["rider-and-stage", "pricing-sheet", "input-list-for-the-engineer"],
+      body: [
+        { type: "p", text: "O tamanho do palco, a energia de que a banda precisa e o texto padrão do rider usam um só conjunto de unidades para a banda toda: pés com circuitos de 20 A em 120 V, ou metros com circuitos de 16 A em 230 V. Todos na banda e o local leem as mesmas unidades, seja qual for o celular." },
+        {
+          type: "list",
+          title: "Como o BandWith as escolhe",
+          items: [
+            "Uma banda que fatura a partir dos Estados Unidos recebe pés; uma banda em qualquer outro país recebe metros.",
+            "Se ainda não há país definido, uma banda que cobra em dólares americanos recebe pés.",
+            "Até um admin escolher, as unidades seguem essas duas regras.",
+          ],
+        },
+        {
+          type: "steps",
+          title: "Escolher você mesmo (admins)",
+          items: [
+            "Toque no seu avatar no alto da tela Início e depois em **Ajustes da banda**.",
+            "Toque em **Viagem e som**.",
+            "Em **3. Rider e palco**, em **Unidades do palco**, escolha **Pés · 120 V** ou **Metros · 230 V**.",
+            "Toque em **Salvar alterações**.",
+          ],
+        },
+        { type: "note", tone: "tip", text: "Trocar as unidades não move nada: o mapa mantém o tamanho e só mudam os números que você lê e digita. Um número inteiro de pés continua inteiro depois de salvar." },
+        { type: "p", text: "Milhas ou quilômetros para viagem e despesas seguem a mesma regra do país; veja [[gig-expenses-and-mileage]]." },
+      ],
+    },
+    {
       id: "fee-and-payouts-on-a-gig",
       title: "Cachê e pagamentos de um show",
       summary: "Veja o cachê da banda e quanto cada músico tem a receber, e marque os músicos como pagos depois do show.",
       roles: ["admin", "member"],
       kind: "task",
-      keywords: ["pagamento", "pagar músicos", "marcar como pago", "caixa da banda", "sinal", "meu cachê", "acerto"],
-      related: ["payouts-due", "gig-lineup-and-fees", "gig-on-home", "what-members-see-on-a-gig"],
+      keywords: ["pagamento", "pagar músicos", "marcar como pago", "caixa da banda", "sinal", "meu cachê", "acerto", "orçamento aceito", "desconto"],
+      related: ["gig-expenses-and-mileage", "payouts-due", "gig-lineup-and-fees", "gig-on-home", "what-members-see-on-a-gig"],
       body: [
         {
           type: "steps",
@@ -726,13 +820,24 @@ const gigs: AreaText = {
             "Toque no botão redondo ao lado de um músico (**{name} pago**) para marcá-lo como pago ou não pago.",
             "Ou toque em **MARCAR TODOS COMO PAGOS** para marcar todos os músicos que confirmaram, têm cachê e ainda não foram pagos.",
             "Toque no lápis (**Editar cachê**) para mudar os cachês, **Cachê a definir** ou o extra da banda.",
+            "Toque em **Adicionar despesa** para um custo do show, como quilometragem ou um aluguel: ele sai do caixa da banda ([[gig-expenses-and-mileage]]).",
+          ],
+        },
+        {
+          type: "steps",
+          title: "Manter o cachê igual ao orçamento aceito (admins)",
+          items: [
+            "Quando o show vem de um orçamento que o cliente aceitou, o painel do cachê mostra o **Orçamento aceito** com o número e o valor dele.",
+            "Digite outro valor e o painel pergunta o motivo: preencha **Por que é diferente (obrigatório)**, por exemplo um desconto por pagamento em dinheiro ou uma comissão de agência. Ou toque em **Igualar ao orçamento** para voltar ao valor que o cliente aceitou.",
+            "Enquanto os dois forem diferentes, o cartão do cachê avisa em laranja, com o seu motivo, e **CACHÊ E PAGAMENTOS** oferece **Iguale ao orçamento ou diga por quê**.",
+            "Quando eles batem, o painel mostra **Como combinado com o cliente** e o número do orçamento.",
           ],
         },
         {
           type: "list",
           title: "O que o cartão do cachê mostra",
           items: [
-            "Admins: o **Cachê da banda**, **Pagamentos dos músicos ({count})**, o **Caixa da banda** (o que fica com a banda) e o **Sinal** com a parte dele e **pago**. Etiquetas: **SINAL PENDENTE** e **A combinar** (cachê a definir).",
+            "Admins: o **Cachê da banda**, **Pagamentos dos músicos ({count})**, as despesas, o **Caixa da banda** (o que fica com a banda, depois dos pagamentos e das despesas) e o **Sinal** com a parte dele e **pago**. Etiquetas: **SINAL PENDENTE** e **A combinar** (cachê a definir).",
             "Membros: **Seu cachê** e **DETALHES DO PAGAMENTO**, que abre **Seu cachê definido** com um selo de pago ou não pago.",
           ],
         },
@@ -742,11 +847,48 @@ const gigs: AreaText = {
           items: [
             "Depois de um show da banda que já aconteceu, todo músico confirmado com cachê acima de zero e não marcado como pago tem um pagamento pendente. Músicos pendentes e que recusaram não têm nada a receber.",
             "Shows que terminam depois da meia-noite contam quando acabam de fato.",
-            "Os admins veem **Pagamentos pendentes** em **Sua vez**, na tela Início, com **Pagar**, que abre o show neste painel. Os membros veem **Você tem {amount} a receber** com **Abrir**.",
+            "Os admins veem **Pagamentos pendentes** em Sua vez, na tela Início, com **Pagar**, que abre o show neste painel. Os membros veem **Você tem {amount} a receber** com **Abrir**.",
           ],
         },
         { type: "note", tone: "privacy", text: "Um membro só vê o próprio cachê e o próprio pagamento. O cachê da banda, os cachês dos outros músicos, o caixa da banda e o sinal são para os admins." },
         { type: "note", tone: "tip", text: "Os pagamentos são a banda pagando os seus músicos. O cliente pagando a banda, as faturas e o livro-caixa ficam em [[payouts-due]]." },
+      ],
+    },
+
+    {
+      id: "gig-expenses-and-mileage",
+      title: "Despesas e quilometragem de um show",
+      summary: "Adicione o que um show custa à banda, como o deslocamento, um aluguel ou uma comissão, e veja o que realmente fica no caixa da banda.",
+      roles: ["admin"],
+      kind: "task",
+      keywords: ["despesa", "despesas", "quilometragem", "milhas", "quilômetros", "taxa do irs", "aluguel", "comissão", "estacionamento", "pedágios", "comida", "custos", "caixa da banda"],
+      related: ["fee-and-payouts-on-a-gig", "payouts-due", "stage-units"],
+      body: [
+        { type: "p", text: "Os custos de um show saem do caixa da banda. Adicione-os no show e o caixa da banda mostra o que realmente fica com a banda depois de pagos os músicos e os custos." },
+        {
+          type: "steps",
+          title: "Adicionar uma despesa",
+          items: [
+            "Abra o show e toque em **CACHÊ E PAGAMENTOS** no cartão do cachê. (No iPad, abra a aba **DINHEIRO**.)",
+            "Toque em **Adicionar despesa**.",
+            "Escolha o tipo: **Quilometragem**, **Aluguel**, **Comissão**, **Estacionamento e pedágios**, **Comida**, **Equipamento** ou **Outro**.",
+            "Em **Quilometragem**, digite as **Milhas** e confira o **Valor por milha** (**Quilômetros** e **Valor por km** fora dos EUA). Em **Comissão**, digite a porcentagem do cachê do show. Nos demais, digite o **Valor**.",
+            "Adicione uma **Nota (opcional)** e toque no botão com o valor, por exemplo Add $91.20.",
+          ],
+        },
+        {
+          type: "list",
+          title: "O que muda",
+          items: [
+            "O painel lista as despesas do show com o total, cada uma com o tipo e o valor; a quilometragem mostra a distância e o valor, como 120 mi × 0.76.",
+            "O cartão do cachê mostra as despesas, e o **Caixa da banda** diminui no total delas, até o centavo.",
+            "Se os custos forem maiores do que o que sobra, a linha diz **Caixa da banda · prejuízo**.",
+            "Para remover uma, toque no × ao lado dela e confirme **Excluir esta despesa?**.",
+          ],
+        },
+        { type: "note", tone: "tip", text: "Para uma banda nos EUA, o valor por milha começa na taxa do IRS para uso profissional na data do show. É uma ajuda, não uma orientação fiscal: mude-o se você usa outra taxa. Nos outros países, o valor começa vazio." },
+        { type: "note", tone: "privacy", text: "As despesas são para os admins, como o cachê da banda e o caixa da banda. Os membros só veem o próprio cachê." },
+        { type: "shot", id: "gig-expense-mileage", caption: "Adicionando a quilometragem: 120 milhas na taxa do IRS, com o valor no botão." },
       ],
     },
 
