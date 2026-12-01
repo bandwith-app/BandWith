@@ -898,7 +898,7 @@ const gigs: AreaText = {
           ],
         },
         { type: "p", text: "Auf Seite 2 stehen „Wer bringt was“, die anderen Layouts, die Bedingungen und das Catering." },
-        { type: "note", tone: "tip", text: "Das PDF ist eine A4-Seite. Auf US-Letter-Papier druckst du es mit „An Seite anpassen“." },
+        { type: "note", tone: "tip", text: "Das Papierformat folgt deiner Band wie ihre Bühneneinheiten: US Letter für eine US-Band, sonst A4." },
         { type: "note", tone: "privacy", text: "Die Location sieht die Kontaktperson, die du auf die Karte setzt. Das Tech Pack zeigt nie den Kunden oder irgendeine Gage." },
         { type: "shot", id: "rider-day-of-show", caption: "Das Blatt Showtag: wen die Location am Showtag anruft, Einlass und Sperrstunde." },
       ],

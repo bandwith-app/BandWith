@@ -898,7 +898,7 @@ const gigs: AreaText = {
           ],
         },
         { type: "p", text: "A página 2 tem quem leva o quê, os outros layouts, as condições e a hospitalidade." },
-        { type: "note", tone: "tip", text: "O PDF é uma página A4. Em papel US Letter, imprima com “ajustar à página”." },
+        { type: "note", tone: "tip", text: "O papel segue a sua banda, como as unidades do palco: US Letter para uma banda dos EUA, A4 nos outros países." },
         { type: "note", tone: "privacy", text: "O local vê o contato que você coloca no cartão. O tech pack nunca mostra o cliente nem nenhum cachê." },
         { type: "shot", id: "rider-day-of-show", caption: "O painel Dia do show: para quem o local liga no dia, abertura das portas e hora limite." },
       ],

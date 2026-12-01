@@ -907,7 +907,7 @@ const gigs: AreaModule = {
           ],
         },
         { type: 'p', text: 'Page 2 has who brings what, the other layouts, and the terms and hospitality.' },
-        { type: 'note', tone: 'tip', text: 'The PDF is an A4 page. On US Letter paper, print it with “fit to page”.' },
+        { type: 'note', tone: 'tip', text: 'The paper follows your band, like its stage units: US Letter for a US band, A4 everywhere else.' },
         { type: 'note', tone: 'privacy', text: 'The venue sees the contact you put on the card. The tech pack never shows the client or any fee.' },
         { type: 'shot', id: 'rider-day-of-show', caption: 'The Day of show sheet: who the venue calls on the day, doors and curfew.' },
       ],

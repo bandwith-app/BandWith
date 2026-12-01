@@ -898,7 +898,7 @@ const gigs: AreaText = {
           ],
         },
         { type: "p", text: "La page 2 contient qui apporte quoi, les autres dispositions, les conditions et l’accueil." },
-        { type: "note", tone: "tip", text: "Le PDF est une page A4. Sur du papier US Letter, imprime-le avec « ajuster à la page »." },
+        { type: "note", tone: "tip", text: "Le format suit ton groupe, comme ses unités de scène : US Letter pour un groupe américain, A4 partout ailleurs." },
         { type: "note", tone: "privacy", text: "La salle voit le contact que tu mets sur la carte. Le tech pack ne montre jamais le client ni aucun cachet." },
         { type: "shot", id: "rider-day-of-show", caption: "Le panneau Jour J : qui la salle appelle ce jour-là, l’ouverture des portes et le couvre-feu." },
       ],
