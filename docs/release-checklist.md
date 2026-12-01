@@ -108,7 +108,7 @@ Do it in this order, so every build in use keeps working at every step:
         { echo 'BEGIN;'; sed '/^BEGIN;$/d; /^COMMIT;$/d' supabase/migrations/170_live_pack.sql supabase/migrations/198_live_pack_flags.sql; echo 'COMMIT;'; } > /tmp/170_198.sql
         ```
         Apply `/tmp/170_198.sql` (for the dry run, end it with `ROLLBACK;` instead: the `sed` has already taken out both files' own `COMMIT;`, which would otherwise make the dry run real; check afterwards that `live_pack_status` is still absent). After it, the rows of 170 and 198 are both `true`;
-     4. then, one at a time and in this order: 171, 174, 194, 184, 175, 176, 178, 180, 192, 193, 181, 182, 183, 185, 186, 187, 188, 189, 190, 191, 195, 196, 197, 199, 200, 201, 202, 203, 207.
+     4. then, one at a time and in this order: 171, 174, 194, 184, 175, 176, 178, 180, 192, 193, 181, 182, 183, 185, 186, 187, 188, 189, 190, 191, 195, 196, 197, 199, 200, 201, 202, 203, 207, 211.
         - The order keeps every line of "Constraints" (below). 194 and 184 come before 175 so that `send-push` goes out once, right after 175, with both already in. There is no 179.
         - 190 and 191 must be in before any new app build ships (stage 1).
         - All of them are additive.
