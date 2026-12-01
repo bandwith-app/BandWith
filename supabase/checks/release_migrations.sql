@@ -341,11 +341,14 @@ FROM (VALUES
   -- apart), so its objects are the proof: the table, the admin-only write
   -- policy and the trigger that copies it into a new gig.
   ('208', to_regclass('public.band_stage') IS NOT NULL
-          AND EXISTS (SELECT 1 FROM col WHERE t = 'band_stage' AND c = 'terms')
+          -- the hospitality text is admin-only: its own table, never a column members can read
+          AND NOT EXISTS (SELECT 1 FROM col WHERE t = 'band_stage' AND c = 'terms')
+          AND to_regclass('public.band_stage_terms') IS NOT NULL
+          AND EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public' AND tablename = 'band_stage_terms' AND policyname = 'band_stage_terms_select')
           AND EXISTS (SELECT 1 FROM fn WHERE n = 'bw_trg_event_copy_band_stage')
           AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'events_copy_band_stage' AND tg.tgrelid = to_regclass('public.events'))
           AND EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public' AND tablename = 'band_stage' AND policyname = 'band_stage_update'),
-          'table band_stage (column terms); function bw_trg_event_copy_band_stage; trigger events_copy_band_stage on events; policy band_stage_update'),
+          'tables band_stage (no terms column) and band_stage_terms; function bw_trg_event_copy_band_stage; trigger events_copy_band_stage on events; policies band_stage_update, band_stage_terms_select'),
   -- 209 (R7): monitor mixes on a gig and on the band rider, and the venue view
   -- that returns them with the band's units (its markers above).
   ('209', EXISTS (SELECT 1 FROM col WHERE t = 'event_stage' AND c = 'monitor_mixes')

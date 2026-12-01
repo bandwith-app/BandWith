@@ -90,8 +90,8 @@ const plots = [{ id: 'p1', name: 'Full band', width_m: 6, depth_m: 4, items: [{ 
 const inputs = [{ id: 'ch-0', source: 'Kick', mic: 'Beta 52', kind: 'mic', who: 'Marta', itemId: 'dr' }];
 const details = { 'ch-0': { notes: 'Inside the kick' } };
 const extras = { p1: [{ id: 'r1', kind: 'riser', x: 0.5, y: 0.3, width_m: 2.4, depth_m: 2.4, height_m: 0.4 }] };
-const INSERT = `INSERT INTO public.band_stage (band_id, plots, inputs, input_details, plot_extras, mixer, band_brings, venue_provides, terms)
-  VALUES ($1, $2, $3, $4, $5, 'XR18', '["Backline"]', '["PA"]', 'Hot meal for 5')`;
+const INSERT = `INSERT INTO public.band_stage (band_id, plots, inputs, input_details, plot_extras, mixer, band_brings, venue_provides)
+  VALUES ($1, $2, $3, $4, $5, 'XR18', '["Backline"]', '["PA"]')`;
 const args = (b) => [b, JSON.stringify(plots), JSON.stringify(inputs), JSON.stringify(details), JSON.stringify(extras)];
 
 // Before any band rider: a new gig has no stage (the app suggests one from the lineup).
@@ -110,8 +110,8 @@ ok(!made, `an admin creates the band rider${made ? `: ${made}` : ''}`);
 ok((await band())?.updated_by === ADMIN, 'updated_by is the admin (server side)');
 
 // Members read it; outsiders and anon do not.
-const mine = await as(MEMBER, `SELECT mixer, terms, plots FROM public.band_stage WHERE band_id = $1`, [BAND]).catch(() => ({ rows: [] }));
-ok(mine.rows[0]?.mixer === 'XR18' && mine.rows[0]?.terms === 'Hot meal for 5', 'a member reads it');
+const mine = await as(MEMBER, `SELECT mixer, plots FROM public.band_stage WHERE band_id = $1`, [BAND]).catch(() => ({ rows: [] }));
+ok(mine.rows[0]?.mixer === 'XR18' && mine.rows[0]?.plots?.[0]?.id === 'p1', 'a member reads it');
 const theirs = await as(OUTSIDER, `SELECT mixer FROM public.band_stage WHERE band_id = $1`, [BAND]).catch(() => ({ rows: [] }));
 ok(theirs.rows.length === 0, 'someone outside the band reads nothing');
 ok(!!(await fails_(null, `SELECT mixer FROM public.band_stage`)), 'anon cannot read the table');
@@ -133,7 +133,38 @@ ok(!!(await band()), 'the row cannot move to another band');
 // Shapes, as on event_stage.
 ok(!!(await fails_(ADMIN, `UPDATE public.band_stage SET plots = '{}' WHERE band_id = $1`, [BAND])), 'plots refuses an object');
 ok(!!(await fails_(ADMIN, `UPDATE public.band_stage SET plot_extras = '[]' WHERE band_id = $1`, [BAND])), 'plot_extras refuses an array');
-ok(!!(await fails_(ADMIN, `UPDATE public.band_stage SET terms = $2 WHERE band_id = $1`, [BAND, 'x'.repeat(9000)])), 'terms refuses more than 8000 characters');
+
+// Hospitality & notes (S2): admin-only, like the text of a contract. They are not in band_stage…
+const termsCol = await db.query(`SELECT 1 FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'band_stage' AND column_name = 'terms'`);
+ok(termsCol.rows.length === 0, 'band_stage has no terms column');
+// …but in band_stage_terms, which only band admins read and write.
+const TERMS = `INSERT INTO public.band_stage_terms (band_id, terms) VALUES ($1, $2)`;
+ok(!!(await fails_(MEMBER, TERMS, [BAND, 'Member text'])), 'a member cannot create the hospitality text');
+ok(!!(await fails_(OUTSIDER, TERMS, [BAND, 'Outsider text'])), "nor can an admin of another band");
+ok(!!(await fails_(null, TERMS, [BAND, 'Anon text'])), 'nor can anon');
+const termsMade = await fails_(ADMIN, TERMS, [BAND, 'Hot meal for 5']);
+ok(!termsMade, `an admin saves the hospitality text${termsMade ? `: ${termsMade}` : ''}`);
+const termsRow = async () => (await db.query(`SELECT * FROM public.band_stage_terms WHERE band_id = $1`, [BAND]).catch(() => ({ rows: [] }))).rows[0];
+ok((await termsRow())?.updated_by === ADMIN, 'updated_by is the admin (server side)');
+const adminReads = await as(ADMIN, `SELECT terms FROM public.band_stage_terms WHERE band_id = $1`, [BAND]).catch(() => ({ rows: [] }));
+ok(adminReads.rows[0]?.terms === 'Hot meal for 5', 'an admin reads it');
+const memberReads = await as(MEMBER, `SELECT terms FROM public.band_stage_terms WHERE band_id = $1`, [BAND]).catch(() => ({ rows: [{ terms: 'error' }] }));
+ok(memberReads.rows.length === 0, 'a member gets 0 rows from band_stage_terms');
+const memberStill = await as(MEMBER, `SELECT mixer FROM public.band_stage WHERE band_id = $1`, [BAND]).catch(() => ({ rows: [] }));
+ok(memberStill.rows.length === 1, 'while still reading band_stage');
+const outsiderReads = await as(OUTSIDER, `SELECT terms FROM public.band_stage_terms WHERE band_id = $1`, [BAND]).catch(() => ({ rows: [{ terms: 'error' }] }));
+ok(outsiderReads.rows.length === 0, 'an admin of another band gets 0 rows');
+ok(!!(await fails_(null, `SELECT terms FROM public.band_stage_terms`)), 'anon cannot read band_stage_terms');
+await as(MEMBER, `UPDATE public.band_stage_terms SET terms = 'Hacked' WHERE band_id = $1`, [BAND]).catch(() => null);
+await as(MEMBER, `DELETE FROM public.band_stage_terms WHERE band_id = $1`, [BAND]).catch(() => null);
+ok((await termsRow())?.terms === 'Hot meal for 5', 'a member cannot change or delete it');
+const termsUp = await fails_(ADMIN, `UPDATE public.band_stage_terms SET terms = 'Dinner for 6' WHERE band_id = $1`, [BAND]);
+ok(!termsUp && (await termsRow())?.terms === 'Dinner for 6', 'an admin changes it');
+await as(ADMIN, `UPDATE public.band_stage_terms SET band_id = $2 WHERE band_id = $1`, [BAND, OTHER_BAND]).catch(() => null);
+ok(!!(await termsRow()), 'the row cannot move to another band');
+ok(!!(await fails_(ADMIN, `UPDATE public.band_stage_terms SET terms = $2 WHERE band_id = $1`, [BAND, 'x'.repeat(9000)])), 'terms refuses more than 8000 characters');
+const anonTerms = await db.query(`SELECT has_table_privilege('anon', 'public.band_stage_terms', 'SELECT') AS a`).catch(() => ({ rows: [{ a: true }] }));
+ok(anonTerms.rows[0].a === false, 'anon has no grant on band_stage_terms');
 
 // Copy on create: a new band gig starts from the band rider…
 await as(ADMIN, `INSERT INTO public.events (id, band_id, event_type, title, event_date) VALUES ($1, $2, 'gig', 'Brooklyn Bowl', '2026-12-12')`, [GIG2, BAND]).catch((e) => console.log('ERR', e.message));
@@ -162,7 +193,22 @@ const EMPTY_GIG = id(12);
 await db.query(`INSERT INTO public.events (id, band_id, event_type, title) VALUES ($1, $2, 'gig', 'After emptying')`, [EMPTY_GIG, BAND]);
 ok(!(await stageOf(EMPTY_GIG)), 'an empty band rider copies nothing');
 
-for (const f of ['bw_trg_band_stage_touch()', 'bw_trg_event_copy_band_stage()']) {
+// M7: a gig of a band without a rider never enters the copy block (no subtransaction).
+const fnSrc = (await db.query(`SELECT prosrc FROM pg_proc WHERE proname = 'bw_trg_event_copy_band_stage'`)).rows[0]?.prosrc ?? '';
+const guard = fnSrc.indexOf('IF NOT EXISTS (SELECT 1 FROM public.band_stage');
+ok(guard > -1 && guard < fnSrc.indexOf('INSERT INTO public.event_stage'), 'the copy checks the band has a rider before its exception block');
+// M6: a copy that fails says so (a warning with the error), and the gig is still created.
+await as(ADMIN, `UPDATE public.band_stage SET inputs = $2 WHERE band_id = $1`, [BAND, JSON.stringify(inputs)]);
+await db.exec(`ALTER TABLE public.event_stage ADD CONSTRAINT test_copy_fails CHECK (mixer IS DISTINCT FROM 'X32') NOT VALID;`);
+const warned = [];
+const FAIL_GIG = id(13);
+await db.query(`INSERT INTO public.events (id, band_id, event_type, title) VALUES ($1, $2, 'gig', 'Copy fails')`, [FAIL_GIG, BAND], { onNotice: (n) => warned.push(`${n.severity}: ${n.message}`) });
+ok((await db.query(`SELECT 1 FROM public.events WHERE id = $1`, [FAIL_GIG])).rows.length === 1, 'a failing copy does not block the gig');
+ok(!(await stageOf(FAIL_GIG)), 'and leaves no stage row');
+ok(warned.some((w) => /^WARNING: bw_trg_event_copy_band_stage: .*test_copy_fails/.test(w)), `and raises a warning with the error (${warned.join(' | ') || 'none'})`);
+await db.exec(`ALTER TABLE public.event_stage DROP CONSTRAINT test_copy_fails;`);
+
+for (const f of ['bw_trg_band_stage_touch()', 'bw_trg_band_stage_terms_touch()', 'bw_trg_event_copy_band_stage()']) {
   const r = await db.query(`SELECT has_function_privilege('anon', 'public.${f}', 'EXECUTE') AS a, has_function_privilege('authenticated', 'public.${f}', 'EXECUTE') AS b`).catch(() => ({ rows: [{ a: true, b: true }] }));
   ok(r.rows[0].a === false && r.rows[0].b === false, `${f} is not callable by anon or authenticated`);
 }

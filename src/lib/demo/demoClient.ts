@@ -597,6 +597,8 @@ class DemoQuery implements PromiseLike<Result> {
         const keys = this.onConflict ?? UNIQUE_KEYS[this.name] ?? ['id'];
         const out: Row[] = [];
         for (const r of Array.isArray(this.payload) ? this.payload : [this.payload!]) {
+          // 208's RLS: only band admins write the hospitality & notes (no row comes back for anyone else).
+          if (this.name === 'band_stage_terms' && !isDemoAdmin(r.band_id)) continue;
           const existing = keys.every((k) => r[k] !== undefined)
             ? t.find((x) => keys.every((k) => x[k] === r[k]))
             : undefined;
@@ -913,6 +915,9 @@ function demoReadable(name: string, r: Row): boolean {
     case 'event_stage':
     case 'event_gear_kits':
       return !demoQuoteHidden(r.event_id);
+    // 208: the band rider's hospitality & notes are for band admins only.
+    case 'band_stage_terms':
+      return isDemoAdmin(r.band_id);
     case 'chats':
       return !(r.type === 'event' && demoQuoteHidden(r.event_id));
     case 'notifications':

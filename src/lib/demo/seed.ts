@@ -406,6 +406,12 @@ export const buildSeed = (): DemoDB => {
       monitor_mixes: weddingStage.monitor_mixes,
       band_brings: ['PA 2× 12" + sub', 'Mixer XR18', 'Backline'],
       venue_provides: weddingStage.venue_provides,
+    },
+  ];
+  // Hospitality & notes: admin-only (like a contract's text), in their own table.
+  const band_stage_terms: Row[] = [
+    {
+      band_id: IDS.band, updated_by: IDS.me, updated_at: created,
       terms: 'Load-in: ground-level access and parking for 2 vehicles near the stage door.\nHospitality: a hot meal and water for 6 after soundcheck.\nGreen room: a lockable room for cases and a change of clothes.',
     },
   ];
@@ -537,7 +543,7 @@ export const buildSeed = (): DemoDB => {
     profiles, bands, band_members, songs, song_suggestions, song_folders: [], setlists, setlist_songs, events, event_members,
     rehearsal_setlist, rehearsal_tasks, song_proposals, proposal_votes: [], quotes, quote_musicians: [], quote_links, quote_activity,
     transactions, chats, chat_participants, messages, notifications, rehearsal_polls, rehearsal_poll_options,
-    rehearsal_poll_votes, task_templates, contracts, event_stage, band_stage, inventory, gear_kits, gear_kit_items, event_gear_kits, onboarding_progress, member_invites: [],
+    rehearsal_poll_votes, task_templates, contracts, event_stage, band_stage, band_stage_terms, inventory, gear_kits, gear_kit_items, event_gear_kits, onboarding_progress, member_invites: [],
     push_tokens: [], avatars: [],
   };
 };

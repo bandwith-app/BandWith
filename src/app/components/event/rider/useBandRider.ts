@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useT } from '@/lib/i18n';
 import { starterStage, type LineupPlayer, type StageData } from '@/lib/stagePlot';
 import { bandRiderFromGig, hasBandRider, type BandRider } from '@/lib/bandRider';
-import { getBandStage, saveBandStage } from '@/lib/services/bandStage';
+import { getBandStage, getBandTerms, saveBandStage, saveBandTerms } from '@/lib/services/bandStage';
 import { defaultStageSize, type StageUnits } from '@/lib/stageUnits';
 import type { EventStageState } from './useEventStage';
 
@@ -14,6 +14,7 @@ import type { EventStageState } from './useEventStage';
 export function useBandRider({ bandId, lineup, units = 'metric' }: { bandId?: string | null; lineup: LineupPlayer[]; units?: StageUnits }) {
   const t = useT();
   const [rider, setRider] = useState<BandRider | null>(null);
+  const [terms, setTerms] = useState('');
   const [loading, setLoading] = useState(true);
   const [available, setAvailable] = useState(true);
   // The database has monitor mixes (209): an empty list can be shown and saved.
@@ -24,10 +25,12 @@ export function useBandRider({ bandId, lineup, units = 'metric' }: { bandId?: st
     if (!bandId) return;
     let cancelled = false;
     setLoading(true);
-    getBandStage(bandId)
-      .then((r) => {
+    // This screen is for admins: the hospitality & notes are theirs to read.
+    Promise.all([getBandStage(bandId), getBandTerms(bandId)])
+      .then(([r, text]) => {
         if (cancelled) return;
         setRider(r.data);
+        setTerms(text.data);
         setAvailable(r.available);
         setMixes(r.mixes);
         setError(r.error ? t('Could not load the rider & stage.') : null);
@@ -68,7 +71,6 @@ export function useBandRider({ bandId, lineup, units = 'metric' }: { bandId?: st
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [saved, loading, lineupKey, units, t, mixes],
   );
-  const terms = rider?.terms ?? '';
   const stage: StageData | null = rider?.stage ?? suggestion;
 
   const state: EventStageState = {
@@ -90,9 +92,21 @@ export function useBandRider({ bandId, lineup, units = 'metric' }: { bandId?: st
     shareRiderPdf: async () => {},
   };
 
+  /** Hospitality & notes: saved apart from the stage (band_stage_terms, admins only). */
   const saveTerms = useCallback(
-    (text: string) => write({ stage: rider?.stage ?? bandRiderFromGig(suggestion ?? { plots: [], inputs: [], mixer: '', bandBrings: [], venueProvides: [], venueAgreed: false, ...(mixes ? { monitorMixes: [] } : {}) }).stage, terms: text }),
-    [write, rider, suggestion, mixes],
+    async (text: string): Promise<boolean> => {
+      if (!bandId) return false;
+      setError(null);
+      const { error: err } = await saveBandTerms(bandId, text);
+      if (err) {
+        console.warn('[band rider] terms:', err);
+        setError(`${t('Could not save the changes.')} ${t('Check your connection and try again.')}`);
+        return false;
+      }
+      setTerms(text.trim());
+      return true;
+    },
+    [bandId, t],
   );
 
   return { state, rider, terms, saveTerms, loading, available, ready: hasBandRider(rider) };

@@ -3,13 +3,15 @@
  * band, copied into every new gig by the database.
  *
  * - Every band member reads it, band admins write it.
+ * - Its hospitality & notes (band_stage_terms) are admin-only, like the text
+ *   of a contract: read and saved apart, and never asked for by members.
  * - "Update gigs coming up": the upcoming gigs whose own copy differs, and
  *   rewriting one of them. A rider already sent to the venue gets a new
  *   version first, so the version the venue has is never edited in place.
  */
 import { supabase } from '@/lib/supabase';
 import { t } from '@/lib/i18n';
-import { asBandRider, gigFromBandRider, riderChanges, riderNewVersion, toBandStageRow, type BandRider, type RiderSection } from '@/lib/bandRider';
+import { asBandRider, cleanTerms, gigFromBandRider, riderChanges, riderNewVersion, toBandStageRow, type BandRider, type RiderSection } from '@/lib/bandRider';
 import type { StageData } from '@/lib/stagePlot';
 import { listEventStages, saveEventStage } from './eventStage';
 
@@ -18,13 +20,13 @@ const isMissing = (err: { code?: string; message?: string } | null): boolean =>
   !!err &&
   (err.code === 'PGRST205' || err.code === '42P01' || /could not find the table|relation .* does not exist/i.test(err.message || ''));
 
-const COLS = 'plots, inputs, input_details, plot_extras, mixer, band_brings, venue_provides, terms, updated_at';
+const COLS = 'plots, inputs, input_details, plot_extras, mixer, band_brings, venue_provides, updated_at';
 /** Added by 209; a database with 208 only is read and written without it. */
 const MIXES = 'monitor_mixes';
 const noMixesColumn = (err: { code?: string; message?: string } | null): boolean =>
   !!err && (err.code === '42703' || err.code === 'PGRST204') && (err.message || '').includes(MIXES);
 
-/** `data` null: the band has no rider yet. `available` false: database without 208. `mixes` false: without 209 (no monitor mixes). */
+/** `data` null: the band has no rider yet (its `terms` are always '': see getBandTerms). `available` false: database without 208. `mixes` false: without 209 (no monitor mixes). */
 export async function getBandStage(bandId: string): Promise<{ data: BandRider | null; error: Error | null; available: boolean; mixes: boolean }> {
   const read = (cols: string) => supabase.from('band_stage').select(cols).eq('band_id', bandId).maybeSingle();
   let { data, error } = await read(`${COLS}, ${MIXES}`);
@@ -37,7 +39,7 @@ export async function getBandStage(bandId: string): Promise<{ data: BandRider | 
   return { data: data ? asBandRider(data as any) : null, error: null, available: true, mixes };
 }
 
-/** Saves the whole band rider (admins). */
+/** Saves the band rider's stage (admins). Its hospitality & notes are saved apart: saveBandTerms. */
 export async function saveBandStage(bandId: string, rider: BandRider): Promise<{ error: Error | null }> {
   const row: Record<string, unknown> = { band_id: bandId, ...toBandStageRow(rider) };
   const upsert = (r: Record<string, unknown>) => supabase.from('band_stage').upsert(r, { onConflict: 'band_id' }).select('band_id');
@@ -46,6 +48,26 @@ export async function saveBandStage(bandId: string, rider: BandRider): Promise<{
     delete row[MIXES];
     ({ data, error } = await upsert(row));
   }
+  if (error) return { error: new Error(error.message) };
+  if (!data || (Array.isArray(data) && data.length === 0)) {
+    return { error: new Error(t("This change wasn't saved: only band admins can edit the band rider.")) };
+  }
+  return { error: null };
+}
+
+/** Admins: the band's hospitality & notes. '' when there are none, for members (RLS) and on a database without 208. */
+export async function getBandTerms(bandId: string): Promise<{ data: string; error: Error | null }> {
+  const { data, error } = await supabase.from('band_stage_terms').select('terms').eq('band_id', bandId).maybeSingle();
+  if (error) return { data: '', error: isMissing(error) ? null : new Error(error.message) };
+  return { data: cleanTerms((data as { terms?: unknown } | null)?.terms), error: null };
+}
+
+/** Admins: saves the band's hospitality & notes. */
+export async function saveBandTerms(bandId: string, terms: string): Promise<{ error: Error | null }> {
+  const { data, error } = await supabase
+    .from('band_stage_terms')
+    .upsert({ band_id: bandId, terms: cleanTerms(terms) || null }, { onConflict: 'band_id' })
+    .select('band_id');
   if (error) return { error: new Error(error.message) };
   if (!data || (Array.isArray(data) && data.length === 0)) {
     return { error: new Error(t("This change wasn't saved: only band admins can edit the band rider.")) };

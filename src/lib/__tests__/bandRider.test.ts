@@ -117,16 +117,17 @@ describe('this gig → the band rider', () => {
     const row = toBandStageRow({ stage: band(), terms: '  Hot meal for 5  ' });
     expect(row).not.toHaveProperty('venue_agreed');
     expect(row).not.toHaveProperty('show_info');
-    expect(row.terms).toBe('Hot meal for 5');
+    // Hospitality & notes are admin-only (like a contract's text): they live in band_stage_terms, never in this row.
+    expect(row).not.toHaveProperty('terms');
     expect((row.plot_extras as Record<string, unknown[]>).full).toHaveLength(1);
-    const back = asBandRider(row);
+    const back = asBandRider(row, '  Hot meal for 5  ');
     expect(back.terms).toBe('Hot meal for 5');
+    expect(asBandRider({ ...row, terms: 'from an old row' } as any).terms).toBe('');
     expect(riderChanges(band(), back.stage)).toEqual([]);
     // An empty rider still writes every column (so emptying a section sticks).
     const empty = toBandStageRow({ stage: asStageData(null), terms: '' });
     expect(empty.input_details).toEqual({});
     expect(empty.plot_extras).toEqual({});
-    expect(empty.terms).toBeNull();
   });
 });
 
