@@ -256,6 +256,7 @@ const eventToEventItem = (event: Event): EventItem => {
     createdBy: event.created_by || undefined,
     setlistId: event.setlist_id || undefined,
     clientName: event.client_name || undefined,
+    internalNotes: event.internal_notes || undefined,
     venueAddress: event.venue_address || undefined,
     venueCity: event.venue_city || undefined,
     venueName: event.venue_name || undefined,

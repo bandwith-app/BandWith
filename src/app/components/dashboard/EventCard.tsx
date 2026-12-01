@@ -27,6 +27,8 @@ export interface EventData {
   createdBy?: string;
   setlistId?: string;
   clientName?: string;
+  /** Admins only (bw_event_private): internal notes, e.g. why the fee differs from the quote (F1). */
+  internalNotes?: string;
   venueAddress?: string;
   venueCity?: string;
   guests?: number;
