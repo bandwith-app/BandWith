@@ -18,13 +18,14 @@ export interface BandRider {
 }
 
 /** The parts a gig's copy can differ in, in page order. */
-export type RiderSection = 'plot' | 'inputs' | 'mixer' | 'brings' | 'provides';
+export type RiderSection = 'plot' | 'inputs' | 'monitors' | 'mixer' | 'brings' | 'provides';
 
 export const TERMS_MAX = 8000;
 
 /** A band_stage row, sanitised. */
 export function asBandRider(row: (Partial<StageRow> & { terms?: unknown }) | null | undefined): BandRider {
   const stage = asStageData(row ? { ...row, plot_extras: row.plot_extras ?? {}, venue_agreed: false, show_info: undefined } : { plot_extras: {} });
+  // `monitor_mixes` is absent on a database before 209: then the mixes are not loaded, and not written.
   return { stage, terms: typeof row?.terms === 'string' ? row.terms.trim().slice(0, TERMS_MAX) : '' };
 }
 
@@ -50,6 +51,7 @@ const templateOf = (stage: StageData): StageData => {
     bandBrings: [...rest.bandBrings],
     venueProvides: [...rest.venueProvides],
     inputDetails: rest.inputDetails ? Object.fromEntries(Object.entries(rest.inputDetails).map(([k, v]) => [k, { ...v }])) : undefined,
+    ...(rest.monitorMixes ? { monitorMixes: rest.monitorMixes.map((m) => ({ ...m, itemIds: [...m.itemIds] })) } : {}),
   };
 };
 
@@ -87,6 +89,7 @@ const parts = (stage: StageData): Record<RiderSection, string> => {
   return {
     plot: stable([row.plots, row.plot_extras ?? {}]),
     inputs: stable([row.inputs, row.input_details ?? {}]),
+    monitors: stable(row.monitor_mixes ?? []),
     mixer: stable(row.mixer ?? ''),
     brings: stable(row.band_brings),
     provides: stable(row.venue_provides),
@@ -111,6 +114,7 @@ export function sectionName(section: RiderSection, t: Tr): string {
   switch (section) {
     case 'plot': return t('Stage plot');
     case 'inputs': return t('Input list');
+    case 'monitors': return t('Monitor mixes');
     case 'mixer': return t('Mixer');
     case 'brings': return t('Band brings');
     case 'provides': return t('Venue provides');

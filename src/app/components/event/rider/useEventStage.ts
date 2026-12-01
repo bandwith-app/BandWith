@@ -121,17 +121,19 @@ export function useEventStage({ eventId, bandId, eventTitle, eventDate, venueNam
   // one (plan R6), else from the lineup. Shown as a suggestion until saved.
   const lineupKey = lineup.map((p) => `${p.name}:${p.instrument ?? ''}`).join('|');
   const fromBand = hasBandRider(band.rider);
+  // The database has monitor mixes (209): the suggestion starts with an empty list, so they can be added.
+  const hasMixes = stage?.monitorMixes !== undefined;
   const suggestion = useMemo(
     () =>
       !isAdmin || saved
         ? null
         : hasBandRider(band.rider)
-          ? gigFromBandRider(band.rider.stage)
+          ? { ...gigFromBandRider(band.rider.stage), ...(hasMixes && !band.rider.stage.monitorMixes ? { monitorMixes: [] } : {}) }
           : lineup.length > 0
-            ? starterStage(lineup, t, defaultStageSize(units))
+            ? { ...starterStage(lineup, t, defaultStageSize(units)), ...(hasMixes ? { monitorMixes: [] } : {}) }
             : null,
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [isAdmin, saved, lineupKey, units, t, band.rider],
+    [isAdmin, saved, lineupKey, units, t, band.rider, hasMixes],
   );
   const shown: StageData | null = saved ? stage : stage && !isStageEmpty(stage) ? stage : suggestion ?? stage;
   const isSuggestion = !saved && !!suggestion && shown === suggestion;

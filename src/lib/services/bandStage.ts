@@ -19,23 +19,33 @@ const isMissing = (err: { code?: string; message?: string } | null): boolean =>
   (err.code === 'PGRST205' || err.code === '42P01' || /could not find the table|relation .* does not exist/i.test(err.message || ''));
 
 const COLS = 'plots, inputs, input_details, plot_extras, mixer, band_brings, venue_provides, terms, updated_at';
+/** Added by 209; a database with 208 only is read and written without it. */
+const MIXES = 'monitor_mixes';
+const noMixesColumn = (err: { code?: string; message?: string } | null): boolean =>
+  !!err && (err.code === '42703' || err.code === 'PGRST204') && (err.message || '').includes(MIXES);
 
-/** `data` null: the band has no rider yet. `available` false: database without 208. */
-export async function getBandStage(bandId: string): Promise<{ data: BandRider | null; error: Error | null; available: boolean }> {
-  const { data, error } = await supabase.from('band_stage').select(COLS).eq('band_id', bandId).maybeSingle();
+/** `data` null: the band has no rider yet. `available` false: database without 208. `mixes` false: without 209 (no monitor mixes). */
+export async function getBandStage(bandId: string): Promise<{ data: BandRider | null; error: Error | null; available: boolean; mixes: boolean }> {
+  const read = (cols: string) => supabase.from('band_stage').select(cols).eq('band_id', bandId).maybeSingle();
+  let { data, error } = await read(`${COLS}, ${MIXES}`);
+  const mixes = !noMixesColumn(error);
+  if (!mixes) ({ data, error } = await read(COLS));
   if (error) {
-    if (isMissing(error)) return { data: null, error: null, available: false };
-    return { data: null, error: new Error(error.message), available: true };
+    if (isMissing(error)) return { data: null, error: null, available: false, mixes: false };
+    return { data: null, error: new Error(error.message), available: true, mixes };
   }
-  return { data: data ? asBandRider(data as any) : null, error: null, available: true };
+  return { data: data ? asBandRider(data as any) : null, error: null, available: true, mixes };
 }
 
 /** Saves the whole band rider (admins). */
 export async function saveBandStage(bandId: string, rider: BandRider): Promise<{ error: Error | null }> {
-  const { data, error } = await supabase
-    .from('band_stage')
-    .upsert({ band_id: bandId, ...toBandStageRow(rider) }, { onConflict: 'band_id' })
-    .select('band_id');
+  const row: Record<string, unknown> = { band_id: bandId, ...toBandStageRow(rider) };
+  const upsert = (r: Record<string, unknown>) => supabase.from('band_stage').upsert(r, { onConflict: 'band_id' }).select('band_id');
+  let { data, error } = await upsert(row);
+  if (noMixesColumn(error) && MIXES in row) {
+    delete row[MIXES];
+    ({ data, error } = await upsert(row));
+  }
   if (error) return { error: new Error(error.message) };
   if (!data || (Array.isArray(data) && data.length === 0)) {
     return { error: new Error(t("This change wasn't saved: only band admins can edit the band rider.")) };

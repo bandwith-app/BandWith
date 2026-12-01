@@ -13,7 +13,9 @@ import {
   keepInputs,
   lineupInputsOffer,
   newId,
+  pruneMixes,
   syncInputs,
+  type MonitorMix,
   type InputChannel,
   type StageData,
   type StagePlot,
@@ -23,6 +25,7 @@ import { StagePlotView, plotRatio } from './StagePlotView';
 import { InputListEditor } from './InputListEditor';
 import { DayOfShowCard, DayOfShowSheet, hasShowInfo } from './DayOfShow';
 import { BandRiderNote } from './BandRiderNote';
+import { MonitorMixesCard, MonitorMixesSheet } from './MonitorMixes';
 import { FoldSplit, useLaptopPose } from '@/app/components/duo/FoldSplit';
 import { defaultStageSize, fromDisplayLength, lengthUnit, stageSizeIn, toDisplayLength, type StageUnits } from '@/lib/stageUnits';
 import type { EventStageState } from './useEventStage';
@@ -124,6 +127,7 @@ export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | '
   const [editingInputs, setEditingInputs] = useState(false);
   const [editingBrings, setEditingBrings] = useState(false);
   const [editingDay, setEditingDay] = useState(false);
+  const [editingMixes, setEditingMixes] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [confirmRebuild, setConfirmRebuild] = useState(false);
@@ -153,7 +157,8 @@ export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | '
         : [...plots, editingPlot];
       // The input list follows the plot: channels for new instruments, none for removed ones.
       const inputs = syncInputs(plots.find((p) => p.id === editingPlot.id), editingPlot, base.inputs, t);
-      ok = !!(await save({ ...base, plots: next, inputs }));
+      // A wedge or IEM pack taken off the plot no longer carries its mix.
+      ok = !!(await save({ ...base, plots: next, inputs, ...withMixes(pruneMixes(base.monitorMixes, next)) }));
       if (ok) setEditingPlot(null);
     });
     return ok;
@@ -174,6 +179,8 @@ export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | '
     }
   };
   const save = (next: StageData) => state.save(next);
+  /** The mixes key only when they were loaded (a database before 209 has none to write). */
+  const withMixes = (m: MonitorMix[] | undefined) => (m !== undefined ? { monitorMixes: m } : {});
   const base: StageData = stage ?? { plots: [], inputs: [], mixer: '', bandBrings: [], venueProvides: [], venueAgreed: false };
   // The input list from the lineup's instruments: offered when the list is
   // empty, or when the lineup changed since the list was made from it. A list
@@ -331,6 +338,7 @@ export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | '
           inputs={syncInputs(plots.find((p) => p.id === editingPlot!.id), editingPlot!, base.inputs, t)}
           plot={editingPlot!}
           plots={plots}
+          mixes={base.monitorMixes}
           onChange={setEditingPlot}
           onCancel={() => setEditingPlot(null)}
           busy={busy === 'plot'}
@@ -338,7 +346,8 @@ export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | '
             plots.length > 1
               ? () =>
                   run('plot', async () => {
-                    if (await save({ ...base, plots: plots.filter((p) => p.id !== editingPlot!.id) })) {
+                    const left = plots.filter((p) => p.id !== editingPlot!.id);
+                    if (await save({ ...base, plots: left, ...withMixes(pruneMixes(base.monitorMixes, left)) })) {
                       setEditingPlot(null);
                       setPlotId(undefined);
                     }
@@ -363,10 +372,10 @@ export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | '
         layout === 'stack' ? (
           // Short screens (Duo closed in landscape): the whole plot stays in view.
           <div className="w-full mx-auto" style={{ maxWidth: `max(260px, calc((100dvh - 150px) * ${plotRatio(plot)}))` }}>
-            <StagePlotView plot={plot} size="md" units={state.units} inputs={base.inputs} />
+            <StagePlotView plot={plot} size="md" units={state.units} inputs={base.inputs} mixes={base.monitorMixes} />
           </div>
         ) : (
-          <StagePlotView plot={plot} size={cols === 1 ? 'sm' : 'md'} units={state.units} inputs={base.inputs} />
+          <StagePlotView plot={plot} size={cols === 1 ? 'sm' : 'md'} units={state.units} inputs={base.inputs} mixes={base.monitorMixes} />
         )
       ) : (
         <p className="bw-body-sm text-muted-foreground py-4">{t('No stage plot yet.')}</p>
@@ -457,6 +466,29 @@ export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | '
       )}
       {lineupNote}
       <InputListTable inputs={base.inputs} details={base.inputDetails} limit={layout === 'stack' ? 8 : undefined} />
+    </section>
+  );
+
+  // Monitor mixes (plan R7): who hears what. Hidden on a database without 209
+  // (not loaded), and from members until the band has some.
+  const mixes = base.monitorMixes;
+  const showMixes = mixes !== undefined && (isAdmin || mixes.length > 0);
+  const mixesEdit = isAdmin && <SectionEdit label={t('EDIT')} ariaLabel={t('Edit monitor mixes')} onClick={() => setEditingMixes(true)} />;
+  const mixesMeta = mixes?.length ? (mixes.length === 1 ? t('1 MIX') : t('{count} MIXES', { count: mixes.length })) : undefined;
+  const mixesSection = showMixes && (
+    <section className="flex flex-col gap-4" aria-label={t('Monitor mixes')}>
+      <h2 className="bw-h1">{t('MONITOR MIXES')}</h2>
+      <SectionBar meta={mixesMeta} action={mixesEdit} />
+      <div className="bg-card rounded-[24px] p-4">
+        <MonitorMixesCard mixes={mixes ?? []} isAdmin={isAdmin} />
+      </div>
+    </section>
+  );
+  const mixesCard = showMixes && (
+    <section className="bg-card rounded-[24px] p-4 flex flex-col gap-1" aria-label={t('Monitor mixes')}>
+      <CardHead title={t('MONITOR MIXES')} />
+      <SectionBar meta={mixesMeta} action={mixesEdit} />
+      <MonitorMixesCard mixes={mixes ?? []} isAdmin={isAdmin} />
     </section>
   );
 
@@ -602,6 +634,19 @@ export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | '
           return ok;
         }}
       />
+      <MonitorMixesSheet
+        open={editingMixes}
+        mixes={mixes ?? []}
+        plots={plots}
+        inputs={base.inputs}
+        people={people}
+        onClose={() => setEditingMixes(false)}
+        onSave={async (monitorMixes) => {
+          const ok = await save({ ...base, monitorMixes });
+          if (ok) setEditingMixes(false);
+          return ok;
+        }}
+      />
       <BringsEditorSheet
         open={editingBrings}
         stage={base}
@@ -627,7 +672,10 @@ export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | '
             {riderBlock}
             <div className="grid grid-cols-[1.15fr_1fr_1fr] gap-4 items-start">
               <div className="min-w-0">{plotCard}</div>
-              <div className="min-w-0">{inputsCard}</div>
+              <div className="flex flex-col gap-4 min-w-0">
+                {inputsCard}
+                {mixesCard}
+              </div>
               <div className="flex flex-col gap-4 min-w-0">
                 {dayCard}
                 {bringsCard}
@@ -641,6 +689,7 @@ export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | '
             <div className="grid grid-cols-2 gap-4 items-start">
               <div className="flex flex-col gap-4 min-w-0">
                 {plotCard}
+                {mixesCard}
                 {bringsCard}
                 {template?.after}
               </div>
@@ -656,6 +705,7 @@ export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | '
             {dayCard}
             {plotCard}
             {inputsCard}
+            {mixesCard}
             {bringsCard}
             {template?.after}
           </>
@@ -679,6 +729,7 @@ export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | '
         {inputsBar}
         {inputsCard}
       </section>
+      {mixesSection}
       <section className="flex flex-col gap-4">
         <h2 className="bw-h1 min-w-0">{t('WHO BRINGS WHAT')}</h2>
         {bringsBar}
@@ -751,7 +802,8 @@ const PlotEditor: React.FC<{
   onDelete?: () => void;
   units: StageUnits;
   inputs: InputChannel[];
-}> = ({ plot, busy, onChange, onCancel, onSave, onDuplicate, onDelete, units, inputs }) => {
+  mixes?: MonitorMix[];
+}> = ({ plot, busy, onChange, onCancel, onSave, onDuplicate, onDelete, units, inputs, mixes }) => {
   const t = useT();
   // Typed in the band's units (feet for US bands), stored in meters.
   const num = (v: string) => fromDisplayLength(v, units);
@@ -784,7 +836,7 @@ const PlotEditor: React.FC<{
         />
         <span className="bw-label-sm">{unit}</span>
       </div>
-      <StagePlotView plot={plot} editable onChange={onChange} units={units} inputs={inputs} />
+      <StagePlotView plot={plot} editable onChange={onChange} units={units} inputs={inputs} mixes={mixes} />
       <div className="flex flex-wrap items-center gap-2">
         <PillButton size="sm" fullWidth={false} loading={busy} onClick={onSave}>
           {t('SAVE PLOT')}
