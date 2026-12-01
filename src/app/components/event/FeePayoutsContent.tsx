@@ -1,11 +1,13 @@
 import React from 'react';
-import { Check, Pencil } from '@/app/components/icons';
+import { Check, Pencil, Plus, X } from '@/app/components/icons';
 import { DotText } from '@/app/components/bw';
 import { IconButton } from '@/app/components/bw/Screen';
 import { cn } from '@/app/components/ui/utils';
 import { haptic } from '@/lib/haptics';
 import { PaidBadge, memberRoleLabel, type ResolvedMember } from './parts';
 import { useT } from '@/lib/i18n';
+import type { GigExpense } from '@/lib/services/transactions';
+import { useExpenseLabels } from './GigExpenseSheet';
 
 /**
  * Fee & payouts sheet body (Figma 23:1104, "iPad · 03 Fee & payouts"):
@@ -31,6 +33,12 @@ export const FeePayoutsContent: React.FC<{
   /** Members: their own paid status (null: not paid yet; undefined: unknown). */
   ownPaidAt?: string | null;
   error?: string | null;
+  /** Admins (plan F2): the gig's expenses, taken out of the band fund. */
+  expenses?: GigExpense[];
+  onAddExpense?: () => void;
+  onDeleteExpense?: (id: string) => void;
+  /** The expense being deleted. */
+  deletingExpense?: string | null;
 }> = ({
   isAdmin,
   feeLabel,
@@ -45,8 +53,14 @@ export const FeePayoutsContent: React.FC<{
   settingPaid,
   ownPaidAt,
   error,
+  expenses = [],
+  onAddExpense,
+  onDeleteExpense,
+  deletingExpense,
 }) => {
   const t = useT();
+  const expenseLabels = useExpenseLabels();
+  const expenseTotal = expenses.reduce((n, e) => n + (Number(e.amount) || 0), 0);
   const paidCount = members.filter((m) => !!m.paidAt).length;
   const due = members.filter((m) => !m.paidAt);
   const dueTotal = due.reduce((sum, m) => sum + (Number(m.fee) || 0), 0);
@@ -114,12 +128,70 @@ export const FeePayoutsContent: React.FC<{
               </div>
             );
           })}
-          {bandFund > 0 && (
-            <div className="flex items-center justify-between gap-3 rounded-full border-[1.5px] border-foreground/30 pl-4 pr-4 py-2 min-h-12">
-              <span className="bw-label-sm">{bandFundPct != null ? t('Band fund ({pct}%)', { pct: bandFundPct }) : t('Band fund')}</span>
-              <span className="bw-label-md shrink-0">{formatMoney(bandFund)}</span>
-            </div>
+        </div>
+      )}
+
+      {isAdmin && (expenses.length > 0 || onAddExpense) && (
+        <div className="flex flex-col gap-2" data-testid="gig-expenses">
+          {expenses.length > 0 && (
+            <span className="bw-label-xs text-muted-foreground pt-1">
+              {t('EXPENSES · {count}', { count: expenses.length })} · {formatMoney(expenseTotal)}
+            </span>
           )}
+          {expenses.map((e) => (
+            <div key={e.id} className="flex items-center justify-between gap-3 rounded-full bg-foreground/[0.08] pl-4 pr-2 py-2 min-h-12">
+              <span className="min-w-0 flex flex-col">
+                <span className="bw-label-sm truncate">{e.title}</span>
+                <span className="bw-body-sm text-muted-foreground truncate">
+                  {e.distance != null && e.distance_unit
+                    ? `${e.distance} ${e.distance_unit} × ${e.distance_rate}`
+                    : (e.category || '').toUpperCase() === 'TRAVEL'
+                      ? t('Travel')
+                      : expenseLabels[(e.category || 'OTHER').toUpperCase() as keyof typeof expenseLabels] ?? e.category}
+                </span>
+              </span>
+              <span className="flex items-center gap-2 shrink-0">
+                <span className="bw-label-md tabular-nums">−{formatMoney(e.amount)}</span>
+                {onDeleteExpense && (
+                  <IconButton
+                    label={t('Delete {name}', { name: e.title })}
+                    variant="sheet"
+                    size="sm"
+                    icon={<X />}
+                    disabled={deletingExpense === e.id}
+                    onClick={() => {
+                      haptic.tap();
+                      onDeleteExpense(e.id);
+                    }}
+                  />
+                )}
+              </span>
+            </div>
+          ))}
+          {onAddExpense && (
+            <button
+              type="button"
+              onClick={onAddExpense}
+              className="self-start flex items-center gap-2 min-h-11 bw-label-sm underline underline-offset-4 cursor-pointer"
+            >
+              <Plus className="w-4 h-4" />
+              {t('Add expense')}
+            </button>
+          )}
+        </div>
+      )}
+
+      {isAdmin && (members.length > 0 || expenses.length > 0) && bandFund !== 0 && (
+        <div
+          className={cn(
+            'flex items-center justify-between gap-3 rounded-full border-[1.5px] pl-4 pr-4 py-2 min-h-12',
+            bandFund < 0 ? 'border-destructive text-destructive' : 'border-foreground/30',
+          )}
+        >
+          <span className="bw-label-sm">
+            {bandFund < 0 ? t('Band fund · loss') : bandFundPct != null ? t('Band fund ({pct}%)', { pct: bandFundPct }) : t('Band fund')}
+          </span>
+          <span className="bw-label-md shrink-0">{bandFund < 0 ? `−${formatMoney(-bandFund)}` : formatMoney(bandFund)}</span>
         </div>
       )}
 
