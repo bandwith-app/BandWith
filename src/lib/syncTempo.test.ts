@@ -20,10 +20,12 @@ const head = (over: Partial<PlayheadState> = {}): PlayheadState => ({ ...startPl
 describe('Sync here (plan L2): the leader moves the band to a bar, on the beat', () => {
   it('the bar starts on the running beat nearest to the press, not at the press itself', () => {
     // Pressed at 5_120 ms: 120 ms after a beat. The chorus (bar 4) starts on that beat (5_000).
-    const next = syncHere(head(), tl, 4, 5_120);
+    // One head for both sides: seq follows the clock (100 ms steps), so a second head() can land one step later.
+    const before = head();
+    const next = syncHere(before, tl, 4, 5_120);
     expect(next.bar).toBe(4);
     expect(next.startAt).toBe(5_000);
-    expect(next.seq).toBeGreaterThan(head().seq);
+    expect(next.seq).toBeGreaterThan(before.seq);
     const pos = playheadAt(tl, next, 5_120);
     expect(pos.bar).toBe(4);
     expect(pos.beat).toBe(0);
@@ -93,9 +95,10 @@ describe('tap tempo', () => {
 describe('nudge the tempo from the taps', () => {
   it('same place in the song, new BPM, the beat on the last tap', () => {
     // Running at 120 from 0; the band plays a little faster: taps at 125 BPM (480 ms), last at 6_010.
-    const s = nudgeTempo(head(), tl, 125, 6_010);
+    const before = head();
+    const s = nudgeTempo(before, tl, 125, 6_010);
     expect(s.bpm).toBe(125);
-    expect(s.seq).toBeGreaterThan(head().seq);
+    expect(s.seq).toBeGreaterThan(before.seq);
     // At the last tap the playhead is on a beat (phase × 4 is whole), the same bar as before.
     const pos = playheadAt(tl, s, 6_010);
     expect(pos.bar).toBe(3);
