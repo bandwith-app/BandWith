@@ -583,7 +583,7 @@ const gigs: AreaText = {
       roles: ["admin", "member"],
       kind: "reference",
       keywords: ["preparação", "checklist", "pronto", "a fazer", "o que falta"],
-      related: ["gig-workspace", "gig-on-home"],
+      related: ["gig-workspace", "gig-on-home", "venue-answers-the-rider"],
       body: [
         { type: "p", text: "Os próximos shows da banda mostram **PREPARAÇÃO DO SHOW · {done}/{total}** com uma linha por item. Cada linha diz o que está feito ou o que ainda está em aberto, e cada linha em aberto fica marcada como **A fazer**. A tela Início mostra a mesma contagem abaixo do próximo show, com a linha em aberto mais urgente: horário, local, formação, setlist, contrato, sinal, rider, letras e, por fim, tarefas." },
         {
@@ -595,7 +595,7 @@ const gigs: AreaText = {
             ["**Formação · {done} de {total} confirmados** / **Ainda não há músicos na formação**", "Todos que não recusaram confirmaram. Até lá, a linha conta quem já confirmou."],
             ["**Setlist · {count} músicas** / **Ainda sem setlist**", "O show tem pelo menos uma música."],
             ["**Letras e cifras · todas as músicas cobertas** / **Letras e cifras · {done} de {total} músicas**", "Todas as músicas da setlist têm letra ou cifra. Só aparece quando a setlist tem músicas."],
-            ["**Rider v{version} · enviado ao local** / **Rider v{version} · ainda não enviado** / **Ainda não há rider**", "O link ou o PDF do rider foi compartilhado com o local."],
+            ["**Rider v{version} · o local diz que está bem** / **Rider v{version} · enviado ao local** / **Rider v{version} · o local pede alterações** / **Rider v{version} · ainda não enviado** / **Ainda não há rider**", "O link ou o PDF do rider foi compartilhado com o local, ou o local disse que está bem na página dele. Quando o local pede alterações, a linha volta a ficar em aberto ([[venue-answers-the-rider]])."],
             ["**Contrato assinado** / **Contrato ainda não assinado** / **Ainda não há contrato**", "O contrato do show está assinado (só admins)."],
             ["**Sinal pago** / **Sinal ainda não pago**", "O sinal está pago, quando há um (só admins)."],
             ["**Tarefas · {done} de {total} feitas**", "Todas as tarefas estão marcadas. Só aparece quando o show tem tarefas."],
@@ -658,9 +658,10 @@ const gigs: AreaText = {
       roles: ["admin", "member"],
       kind: "task",
       keywords: ["rider", "rider técnico", "mapa de palco", "lista de canais", "canais", "backline", "link para o local", "quem leva o quê"],
-      related: ["stage-plot-risers-and-power", "tech-pack-and-day-of-show", "venue-rider-page", "input-list-for-the-engineer", "stage-units", "gig-workspace", "create-a-gig-on-ipad", "show-readiness", "contracts-and-docs"],
+      related: ["band-rider", "monitor-mixes", "venue-answers-the-rider", "stage-plot-risers-and-power", "tech-pack-and-day-of-show", "venue-rider-page", "input-list-for-the-engineer", "stage-units", "gig-workspace", "create-a-gig-on-ipad", "show-readiness", "contracts-and-docs"],
       body: [
         { type: "p", text: "Todo show da banda tem uma seção **RIDER E PALCO**. Toque em **ABRIR** para ver o rider, o mapa de palco, a lista de canais e quem leva o quê." },
+        { type: "p", text: "Um show novo parte do rider da sua banda, quando a banda tem um ([[band-rider]]). Para quem ouve o quê no palco, veja [[monitor-mixes]]." },
         {
           type: "steps",
           title: "Preparar (admins)",
@@ -692,6 +693,7 @@ const gigs: AreaText = {
             "O local abre o link num navegador, sem conta.",
             "Ela mostra o rider, os horários e o local do show, o mapa de palco, a lista de canais (com o pedestal, o 48V e as notas de cada canal) e quem leva o quê, no idioma do local quando disponível. As medidas e a energia aparecem nas unidades do palco da banda.",
             "Ela também traz para quem ligar no dia do show, os horários de abertura das portas e a hora limite, e botões para baixar o PDF e o CSV ([[venue-rider-page]]).",
+            "O local pode responder ali mesmo, **Está bem** ou **Precisa de alterações**, e você vê a resposta no show ([[venue-answers-the-rider]]).",
             "Ela nunca mostra o cliente nem nenhum cachê.",
           ],
         },
@@ -777,7 +779,7 @@ const gigs: AreaText = {
       roles: ["admin", "member"],
       kind: "task",
       keywords: ["pés", "metros", "feet", "unidades", "imperial", "métrico", "tamanho do palco", "energia", "20 a", "120 v", "230 v", "circuitos"],
-      related: ["rider-and-stage", "pricing-sheet", "input-list-for-the-engineer"],
+      related: ["rider-and-stage", "band-rider", "pricing-sheet", "input-list-for-the-engineer"],
       body: [
         { type: "p", text: "O tamanho do palco, a energia de que a banda precisa e o texto padrão do rider usam um só conjunto de unidades para a banda toda: pés com circuitos de 20 A em 120 V, ou metros com circuitos de 16 A em 230 V. Todos na banda e o local leem as mesmas unidades, seja qual for o celular." },
         {
@@ -810,7 +812,7 @@ const gigs: AreaText = {
       roles: ["admin", "member"],
       kind: "task",
       keywords: ["praticável", "praticável de bateria", "riser", "ponto de energia", "tomadas", "amperes", "pedestal de microfone", "iem", "in-ear", "bodypack", "números de canal", "direita do palco", "esquerda do palco"],
-      related: ["rider-and-stage", "tech-pack-and-day-of-show", "venue-rider-page", "stage-units", "input-list-for-the-engineer"],
+      related: ["rider-and-stage", "monitor-mixes", "tech-pack-and-day-of-show", "venue-rider-page", "stage-units", "input-list-for-the-engineer"],
       body: [
         { type: "p", text: "O mapa de palco não mostra só quem fica onde: mostra um praticável em escala, onde a banda precisa de energia, os pedestais de microfone e os bodypacks in-ear. O local lê o mesmo mapa na página dele e no PDF do rider." },
         {
@@ -833,6 +835,7 @@ const gigs: AreaText = {
             "O praticável, em escala com o palco, com o tamanho em uma etiqueta, por exemplo Praticável 8 × 8 ft · 1 ft. Ele fica por baixo dos músicos que estão em cima.",
             "Cada ponto de energia com as tomadas e os amperes, por exemplo 2 × 20 A.",
             "Cada músico e cada caixa DI com os números de canal da lista de canais, por exemplo 1–4 ou 7, 8, 11.",
+            "Cada retorno e cada bodypack in-ear com o número do mix, por exemplo M1, quando a banda tiver mixes de monitor ([[monitor-mixes]]).",
             "**LD** e **LE** embaixo do palco, ao lado da linha do público. A direita do palco é a dos músicos, ou seja, a esquerda do público.",
           ],
         },
@@ -854,7 +857,7 @@ const gigs: AreaText = {
       roles: ["admin", "member"],
       kind: "task",
       keywords: ["tech pack", "ficha técnica", "pdf do rider", "uma página", "dia do show", "contato", "abertura das portas", "hora limite", "montagem", "passagem de som", "versão", "monitores", "energia"],
-      related: ["rider-and-stage", "stage-plot-risers-and-power", "venue-rider-page", "input-list-for-the-engineer", "gig-times-and-venue"],
+      related: ["rider-and-stage", "stage-plot-risers-and-power", "monitor-mixes", "venue-rider-page", "input-list-for-the-engineer", "gig-times-and-venue"],
       body: [
         { type: "p", text: "A primeira página do PDF do rider é um tech pack: tudo o que a equipe do local precisa em uma folha só. Preencha o dia do show uma vez: ele é impresso ali e aparece na página do local." },
         {
@@ -894,6 +897,7 @@ const gigs: AreaText = {
             "Montagem, passagem de som, abertura das portas, show e hora limite. Em inglês os horários usam o relógio de 12 horas; nos outros idiomas, o de 24 horas.",
             "O mapa de palco do layout principal, com praticáveis, pontos de energia, pedestais, bodypacks in-ear, números de canal, LD e LE ([[stage-plot-risers-and-power]]).",
             "Monitores e energia de relance, por exemplo 3 monitores de chão · 1 bodypack in-ear e 2 pontos de energia · 4 tomadas, 20 A.",
+            "Os mixes de monitor ao lado do mapa: quem ouve o quê ([[monitor-mixes]]).",
             "A lista de canais em linhas compactas.",
           ],
         },
@@ -910,9 +914,9 @@ const gigs: AreaText = {
       roles: ["admin", "member"],
       kind: "reference",
       keywords: ["página do local", "link do rider", "página compartilhada", "baixar pdf", "baixar csv", "imprimir", "ligar", "diretor de produção", "técnico de som", "sem conta"],
-      related: ["rider-and-stage", "tech-pack-and-day-of-show", "stage-plot-risers-and-power", "input-list-for-the-engineer"],
+      related: ["venue-answers-the-rider", "rider-and-stage", "tech-pack-and-day-of-show", "stage-plot-risers-and-power", "monitor-mixes", "input-list-for-the-engineer"],
       body: [
-        { type: "p", text: "Quando você compartilha o link do rider, o local abre uma página web: sem conta e sem app. Ela mostra o mesmo que o PDF do tech pack, no idioma do local quando disponível." },
+        { type: "p", text: "Quando você compartilha o link do rider, o local abre uma página web: sem conta e sem app. Ela mostra o mesmo que o PDF do tech pack, no idioma do local quando disponível. As medidas e a energia aparecem nas [[stage-units|unidades do palco]] da sua banda, seja qual for a configuração do celular do local." },
         {
           type: "list",
           title: "No topo",
@@ -930,6 +934,7 @@ const gigs: AreaText = {
             "**Mapa de palco**: praticáveis em escala com o tamanho, pontos de energia com tomadas e amperes, pedestais de microfone, bodypacks in-ear e os números de canal de cada músico. **LD** e **LE** marcam os lados.",
             "**Monitores** e **Energia**, resumidos embaixo do mapa.",
             "**Lista de canais**: cada canal com microfone ou DI, pedestal, 48V e notas.",
+            "**Mixes de monitor**: quem ouve o quê, com o número de cada mix no mapa ([[monitor-mixes]]).",
             "**Quem leva o quê**, e depois as exigências e as notas do rider.",
           ],
         },
@@ -937,6 +942,7 @@ const gigs: AreaText = {
           type: "steps",
           title: "O que o local pode fazer",
           items: [
+            "Tocar em **Está bem** ou **Precisa de alterações** para responder à banda ([[venue-answers-the-rider]]).",
             "Tocar em **Baixar PDF** para ter o tech pack como arquivo.",
             "Tocar em **Baixar CSV** para ter a lista de canais, para uma planilha ou para a mesa.",
             "Tocar em **Imprimir ou salvar em PDF** para imprimir a página.",
@@ -945,6 +951,190 @@ const gigs: AreaText = {
         { type: "note", tone: "tip", text: "A página sempre mostra o rider como ele está agora. Compartilhe o link uma vez e continue editando: o local vê o novo número de versão." },
         { type: "note", tone: "privacy", text: "A página nunca mostra o cliente nem nenhum cachê. O local vê o contato do dia do show que você escolheu." },
         { type: "shot", id: "rider-venue-page", caption: "A página do local para um casamento: versão, para quem ligar, os horários e o mapa de palco." },
+      ],
+    },
+    {
+      id: "band-rider",
+      title: "O rider da banda: um rider para todo show novo",
+      summary: "Monte uma vez o seu mapa de palco, a lista de canais, os mixes de monitor e quem leva o quê de sempre. Todo show novo parte daí.",
+      roles: ["admin", "member"],
+      kind: "task",
+      keywords: ["rider da banda", "modelo de rider", "rider padrão", "mapa de palco de sempre", "copiar o rider", "atualizar shows", "hospitalidade", "salvar como rider da banda", "mudanças para este show"],
+      related: ["rider-and-stage", "monitor-mixes", "venue-answers-the-rider", "stage-units", "tech-pack-and-day-of-show"],
+      body: [
+        { type: "p", text: "A maioria dos shows precisa do mesmo palco. O rider da banda guarda o seu mapa de palco, a lista de canais, os mixes de monitor, quem leva o quê e as notas de hospitalidade de sempre. Cada show novo recebe a própria cópia, então uma mudança num show nunca mexe em outro." },
+        {
+          type: "steps",
+          title: "Preparar (admins)",
+          items: [
+            "Toque no seu avatar no alto da tela Início e depois em **Ajustes da banda**.",
+            "Toque em **Viagem e som**.",
+            "Em **3. Rider e palco**, em **Rider da banda**, toque em **ABRIR RIDER DA BANDA**.",
+            "Monte como o rider de um show: o mapa de palco, a lista de canais, os mixes de monitor e quem leva o quê ([[rider-and-stage]], [[monitor-mixes]]). Se ainda não há nada salvo, o BandWith sugere um palco a partir dos membros da banda: confira e salve.",
+            "Ao lado de **HOSPITALIDADE E NOTAS**, toque em **EDITAR** e escreva os pedidos de sempre: refeições, camarim, estacionamento, carga. Toque em **SALVAR**. Um novo documento de rider para um show começa com esse texto.",
+          ],
+        },
+        {
+          type: "steps",
+          title: "Ou partir de um show que você já preparou (admins)",
+          items: [
+            "Abra o show e toque em **ABRIR** ao lado de **RIDER E PALCO**.",
+            "No cartão **RIDER DA BANDA**, toque em **SALVAR COMO RIDER DA BANDA**.",
+            "Se a banda já tem um rider, o BandWith pergunta **Substituir o rider da banda?** Toque em **SUBSTITUIR**.",
+          ],
+        },
+        {
+          type: "list",
+          title: "O que acontece num show novo",
+          items: [
+            "Um show novo da banda recebe uma cópia do rider da banda no momento em que você o cria. Ensaios e shows pessoais não recebem.",
+            "Um show sem palco salvo mostra o rider da banda como sugestão: confira e salve.",
+            "No show, o cartão **RIDER DA BANDA** diz **Igual ao rider da banda**, ou em que o show difere, por exemplo **2 mudanças para este show**, com as partes que mudaram.",
+            "O dia do show, o documento do rider e o acordo do local pertencem a um show só: não estão no rider da banda.",
+          ],
+        },
+        {
+          type: "steps",
+          title: "Levar uma mudança aos próximos shows (admins)",
+          items: [
+            "Mude o rider da banda e toque em **ATUALIZAR PRÓXIMOS SHOWS**, no alto dele.",
+            "O BandWith mostra os próximos shows cuja cópia é diferente, um de cada vez, com o que difere.",
+            "Toque em **ATUALIZAR ESTE** para trocar o palco daquele show pelo rider da banda, ou em **PULAR** para deixar como está.",
+            "No fim, um resumo diz quantos shows foram atualizados. Toque em **PRONTO**.",
+          ],
+        },
+        {
+          type: "list",
+          title: "O que uma atualização faz num show",
+          items: [
+            "O dia do show continua igual.",
+            "O acordo do local recomeça: o palco mudou, então o local precisa ver.",
+            "Um rider já enviado nunca é editado no lugar. Ele vira a versão seguinte, por exemplo v4, como rascunho: compartilhe de novo para o local ver.",
+            "Só o palco é atualizado. O texto do documento do rider do show fica como está.",
+          ],
+        },
+        {
+          type: "roles",
+          rows: [
+            { role: "admin", text: "Edita o rider da banda, salva o rider de um show como rider da banda e atualiza os próximos shows." },
+            { role: "member", text: "Vê o rider de cada show só para leitura, como antes. Só os admins mudam o rider da banda." },
+          ],
+        },
+        { type: "note", tone: "tip", text: "Um rider que você já enviou nunca muda sozinho: o local sempre responde à versão que viu." },
+        { type: "shot", id: "band-rider", caption: "O rider da banda nos ajustes da banda: o mapa de palco de sempre, com Atualizar próximos shows no alto." },
+      ],
+    },
+    {
+      id: "monitor-mixes",
+      title: "Mixes de monitor: quem ouve o quê",
+      summary: "Liste cada mix de retorno e cada mix in-ear com para quem é e o que a pessoa quer, e veja os números dos mixes no mapa de palco.",
+      roles: ["admin", "member"],
+      kind: "task",
+      keywords: ["mix de monitor", "mixes de monitor", "monitores", "retorno", "monitor de chão", "iem", "in-ear", "fone", "lista de mixes", "m1", "aux", "técnico de monitor"],
+      related: ["rider-and-stage", "stage-plot-risers-and-power", "tech-pack-and-day-of-show", "venue-rider-page", "band-rider"],
+      body: [
+        { type: "p", text: "Os mixes de monitor dizem ao técnico quem ouve o quê: uma linha por mix de retorno ou mix in-ear, com para quem é e o que a pessoa quer nele. Os números dos mixes aparecem no mapa de palco, no tech pack e na página do local." },
+        {
+          type: "steps",
+          title: "Montar a lista (admins)",
+          items: [
+            "Abra o show e toque em **ABRIR** ao lado de **RIDER E PALCO**.",
+            "Ao lado de **MIXES DE MONITOR**, toque em **EDITAR**.",
+            "Se ainda não há mixes, toque em **CRIAR A PARTIR DO MAPA**: o BandWith cria um mix para cada retorno e cada bodypack in-ear do mapa, com o nome do músico que fica ali. Ou toque em **ADICIONAR MIX** para começar um vazio.",
+            "Em cada mix, escolha **RETORNO** ou **IN-EAR**.",
+            "Em **Quem**, digite para quem é o mix: os primeiros nomes da formação são sugeridos. No campo ao lado, digite o que a pessoa quer, por exemplo Mais voz, bumbo.",
+            "Ao lado de **NO MAPA**, toque nos retornos ou nos bodypacks in-ear que levam esse mix. Um monitor leva um mix só: escolhê-lo aqui o tira de qualquer outro.",
+            "Toque na lixeira para remover um mix. Depois toque em **SALVAR**.",
+          ],
+        },
+        {
+          type: "list",
+          title: "Onde os mixes aparecem",
+          items: [
+            "Em **RIDER E PALCO**: o cartão **MIXES DE MONITOR**, com as colunas **MIX**, **QUEM** e **QUER**. O número de um mix é a posição dele na lista.",
+            "No mapa de palco: cada retorno e cada bodypack in-ear tem um selo com o mix, por exemplo M1 ou M2.",
+            "No PDF do tech pack: ao lado do mapa de palco, na página 1 ([[tech-pack-and-day-of-show]]).",
+            "Na página do local: uma tabela **Mixes de monitor** e os mesmos selos no mapa ([[venue-rider-page]]).",
+          ],
+        },
+        {
+          type: "list",
+          title: "Bom saber",
+          items: [
+            "Remover um retorno ou um bodypack in-ear do mapa desfaz a ligação, não o mix.",
+            "Mudar um mix de retorno para in-ear limpa os monitores dele no mapa: escolha de novo.",
+            "O rider da banda também leva os mixes, então os shows novos já começam com eles ([[band-rider]]).",
+          ],
+        },
+        {
+          type: "roles",
+          rows: [
+            { role: "admin", text: "Edita os mixes, num show e no rider da banda." },
+            { role: "member", text: "Vê os mixes só para leitura, quando a banda tiver algum." },
+          ],
+        },
+        { type: "note", tone: "privacy", text: "O local lê o que cada músico quer na página dele e no PDF: fale só do som." },
+        { type: "shot", id: "rider-monitor-mixes", caption: "Os mixes de monitor de um casamento: três mixes de retorno e um mix in-ear, com para quem são e o que cada um quer." },
+      ],
+    },
+    {
+      id: "venue-answers-the-rider",
+      title: "O local responde ao rider",
+      summary: "O local toca em Está bem ou Precisa de alterações na página dele, sem conta, e você vê a resposta no show.",
+      roles: ["admin", "member"],
+      kind: "reference",
+      keywords: ["resposta do local", "está bem", "precisa de alterações", "aprovar o rider", "confirmar o rider", "pré-produção", "diretor de produção", "à espera do local", "rider aprovado"],
+      related: ["venue-rider-page", "rider-and-stage", "show-readiness", "band-rider", "tech-pack-and-day-of-show"],
+      body: [
+        { type: "p", text: "No fim da página do rider, o local diz se o rider funciona para ele. Não precisa de conta: um toque, o nome, a função e uma nota." },
+        {
+          type: "steps",
+          title: "O que o local faz",
+          items: [
+            "Abre o link do rider e rola até **A sua resposta**.",
+            "Toca em **Está bem** ou **Precisa de alterações**.",
+            "Digita **O seu nome** e **A sua função**, por exemplo diretor de produção ou técnico de som.",
+            "Acrescenta uma nota. Com **Precisa de alterações** a nota é obrigatória (**O que é preciso alterar?**). Com **Está bem** ela é opcional.",
+            "Toca em **Enviar resposta**.",
+          ],
+        },
+        {
+          type: "list",
+          title: "Depois da resposta",
+          items: [
+            "A resposta fica na página do local, com o nome, a função e o dia.",
+            "O local pode tocar em **Alterar resposta** até o dia seguinte ao show. Depois disso, as respostas ficam fechadas.",
+            "Quando você compartilha uma nova versão do rider, a página pergunta de novo e avisa ao local que o rider mudou desde a resposta dele.",
+          ],
+        },
+        {
+          type: "list",
+          title: "O que você vê no show",
+          items: [
+            "Os admins recebem uma notificação, e um push quando os pushes estão ligados, assim que o local responde.",
+            "O cartão do rider mostra **ESTÁ BEM** ou **PRECISA DE ALTERAÇÕES**. Em **LOCAL**, uma linha como Está bem · Jane D., diretora de produção · 1 dez, com a nota do local.",
+            "Um rider que você enviou, sem resposta na versão atual, diz **À espera do local**.",
+            "A preparação do show mostra **Rider v{version} · o local diz que está bem** ou **Rider v{version} · o local pede alterações** ([[show-readiness]]).",
+          ],
+        },
+        {
+          type: "list",
+          title: "O que uma resposta muda",
+          items: [
+            "**Está bem** marca o acordo do local em **Quem leva o quê** e resolve o rider na preparação do show.",
+            "**Precisa de alterações** tira esse acordo e põe o rider de volta na lista do que falta fazer.",
+            "Uma nova versão do rider apaga um **Está bem** que o local deu na antiga. Uma marcação feita por você à mão continua.",
+          ],
+        },
+        {
+          type: "roles",
+          rows: [
+            { role: "admin", text: "Vê a resposta, quem a deu e a nota, e recebe a notificação." },
+            { role: "member", text: "Vê se o local disse que está bem ou pediu alterações, e quando. O nome, a função e a nota são para os admins." },
+          ],
+        },
+        { type: "note", tone: "privacy", text: "A página do local continua sem mostrar o cliente nem nenhum cachê. O que o local digita vai só para os admins da banda." },
+        { type: "shot", id: "rider-venue-answer", caption: "O fim da página do local: Está bem ou Precisa de alterações, sem conta." },
       ],
     },
     {
@@ -1464,6 +1654,8 @@ const gigs: AreaText = {
     { q: "Quem vê os meus rascunhos de show?", a: "Só você. Os rascunhos acompanham você nos seus outros dispositivos, mas ninguém mais os recebe até você criar o show.", roles: ["admin"] },
     { q: "Um músico disse não. Como eu o substituo?", a: "Abra **FORMAÇÃO**, toque em **Achar substituto** ao lado dele e chame um dos substitutos da banda.", roles: ["admin"] },
     { q: "Posso pôr os shows da banda no calendário do celular?", a: "Num convite para show, toque em **Adicionar ao Google Agenda**. Os substitutos também podem usar **Assinar meus shows** para ter um feed de calendário ao vivo." },
+    { q: "Preciso desenhar o mapa de palco de novo a cada show?", a: "Não. Monte o rider da banda uma vez em **Ajustes da banda**, em **Viagem e som**: todo show novo parte de uma cópia dele.", roles: ["admin"] },
+    { q: "Mudei o rider da banda. O rider que eu já enviei mudou também?", a: "Não. Cada show guarda a própria cópia. **ATUALIZAR PRÓXIMOS SHOWS** pergunta show por show, e um rider já enviado vira uma nova versão para você compartilhar de novo.", roles: ["admin"] },
     { q: "Posso editar o mapa de palco no celular?", a: "Sim, em qualquer dispositivo: mantenha um item pressionado para movê-lo, ou mantenha um espaço vazio pressionado para adicionar um ali. O mapa de um show passado fica só para leitura.", roles: ["admin"] },
   ],
 
@@ -1479,6 +1671,8 @@ const gigs: AreaText = {
     { term: "Rider técnico", definition: "O documento que diz ao local o que a banda precisa no palco. Compartilhado por link ou PDF.", see: "rider-and-stage" },
     { term: "Mapa de palco", definition: "Um desenho do palco com músicos, retornos, caixas de som e caixas DI.", see: "rider-and-stage" },
     { term: "Lista de canais", definition: "A lista numerada de canais para o técnico de som: fonte, microfone ou DI, e quem toca.", see: "rider-and-stage" },
+    { term: "Rider da banda", definition: "O mapa de palco, a lista de canais, os mixes de monitor e quem leva o quê de sempre da banda. Todo show novo parte de uma cópia dele.", see: "band-rider" },
+    { term: "Mix de monitor", definition: "O que um músico ouve no palco, por um retorno ou por in-ears. Cada mix tem um número, mostrado no mapa de palco.", see: "monitor-mixes" },
     { term: "Substituto", definition: "Um músico de fora da banda que pode tocar no lugar de um membro num show.", see: "find-a-deputy" },
     { term: "Show pessoal", definition: "Um show externo que só você vê. Ele bloqueia a data para as suas bandas sem mostrar nenhum detalhe.", see: "personal-gigs" },
     { term: "Rascunho", definition: "Um show inacabado salvo pelo assistente. Só quem o criou vê.", see: "gig-drafts" },
