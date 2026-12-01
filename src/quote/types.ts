@@ -63,6 +63,8 @@ export interface ClientQuoteSnapshot {
   terms?: string | null;
   /** Package options shown side by side in the PDF summary page. */
   options?: ClientQuoteOption[];
+  /** The band's colour (#RRGGBB) and logo (https), when it set them: the page wears them. */
+  brand?: { color?: string; logo?: string } | null;
 }
 
 /** 168: how to pay the deposit, in the client's language. */

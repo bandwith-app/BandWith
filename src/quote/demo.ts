@@ -1,5 +1,6 @@
 // Development only: /quote.html?t=demo shows a sample quote kept in memory
-// (`&state=discussing|accepted|deposit_paid|declined|expired|balance|balance_paid`, `&l=it`). Production
+// (`&state=discussing|accepted|deposit_paid|declined|expired|balance|balance_paid`, `&l=it`,
+// `&brand=0E5E6F`: the band's own colour). Production
 // builds drop it (quote.ts imports it behind import.meta.env.DEV).
 import type { QuoteLinkView } from './types';
 
@@ -10,7 +11,7 @@ const day = (offset: number) => {
 };
 const ago = (minutes: number) => new Date(Date.now() - minutes * 60_000).toISOString();
 
-export function demoQuoteApi(state: string) {
+export function demoQuoteApi(state: string, brand = '') {
   let v: QuoteLinkView = {
     status: 'viewed',
     lang: 'en',
@@ -48,8 +49,8 @@ export function demoQuoteApi(state: string) {
       discount: 0,
       discountNote: null,
       net: 4700,
-      // A New York band: no VAT (the app's wording for an exempt quote).
-      vatLabel: 'VAT (Exempt)',
+      // A New York band: no sales tax on the quote.
+      vatLabel: 'Sales tax (exempt)',
       vat: 0,
       total: 4700,
       totalLabel: '$4,700.00',
@@ -68,6 +69,7 @@ export function demoQuoteApi(state: string) {
       validUntil: day(14),
       notes: 'Dress code black. We arrive two hours before the first set for the soundcheck.',
       terms: 'Deposit due within 7 days of acceptance; balance on the day of the event.',
+      ...(/^[0-9a-f]{6}$/i.test(brand) ? { brand: { color: `#${brand.toUpperCase()}` } } : {}),
     },
   };
   if (state === 'discussing' || state === 'accepted' || state === 'deposit_paid') {

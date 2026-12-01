@@ -66,6 +66,7 @@ type TabType = PricingModalTabType;
 const TAB_ORDER: TabType[] = ['rates', 'services', 'production', 'commercial', 'branding'];
 
 import { formatDistance, fromUnit, ratePerKm, ratePerUnit, toUnit, unitSingular, useDistanceUnit, type DistanceUnit } from '@/lib/units';
+import { BrandColorPicker } from './BrandColorPicker';
 
 const UNIT_LABELS: Record<CustomServiceUnit, string> = {
   flat: 'Flat Fee',
@@ -1772,6 +1773,11 @@ export const BandPricingModal: React.FC<BandPricingModalProps> = ({
                       />
                     )}
                   </div>
+                </Card>
+
+                {/* Quote + invoice redesign: the colour of the client's documents */}
+                <Card>
+                  <BrandColorPicker value={settings.brand_color} onChange={(brand_color) => setSettings({ ...settings, brand_color })} />
                 </Card>
 
                 <div className="grid grid-cols-1 @min-[520px]:grid-cols-2 gap-4">

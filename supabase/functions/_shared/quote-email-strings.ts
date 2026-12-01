@@ -1,3 +1,4 @@
+import { brandTheme, normalizeBrandColor, safeBrandLogo, textOn, withAlpha, type TicketColors } from "./quote-brand.ts";
 // Words of the client quote emails (templates "quote-link" and "quote-reply",
 // migration 099), in the client's language. The quote page (/quote.html) has
 // its own dictionary in src/quote/strings.ts; keep the two in the same tone.
@@ -31,11 +32,20 @@ interface Strings {
   fallbackTitle: string;
   fallbackText: string;
   footer: string; // {band} {to}
+  howTitle: string;
+  stepAccept: string;
+  stepAcceptNote: string;
+  stepDeposit: string; // {deposit}
+  stepDepositNote: string;
+  stepBalance: string;
+  stepPayment: string;
+  stepLater: string; // {band}
+  depositLabel: string;
 }
 
 export const QUOTE_EMAIL_STRINGS: Record<QuoteEmailLang, Strings> = {
   en: {
-    locale: "en-GB",
+    locale: "en-US",
     greet: "Hi {name},",
     greetNoName: "Hello,",
     subject: {
@@ -78,6 +88,15 @@ export const QUOTE_EMAIL_STRINGS: Record<QuoteEmailLang, Strings> = {
     fallbackTitle: "Button not working?",
     fallbackText: "Paste this link into your browser:",
     footer: "You’re getting this because {band} sent a quote to {to} through BandWith. To answer, use the quote page: replies to this email are not read.",
+    howTitle: "How it goes",
+    stepAccept: "Accept",
+    stepAcceptNote: "Your name and one tap on the page",
+    stepDeposit: "Deposit {deposit}",
+    stepDepositNote: "Confirms the date",
+    stepBalance: "Balance",
+    stepPayment: "Payment",
+    stepLater: "{band} asks for it closer to the date",
+    depositLabel: "Deposit",
   },
   it: {
     locale: "it-IT",
@@ -123,6 +142,15 @@ export const QUOTE_EMAIL_STRINGS: Record<QuoteEmailLang, Strings> = {
     fallbackTitle: "Il pulsante non funziona?",
     fallbackText: "Incollate questo link nel browser:",
     footer: "Ricevete questa email perché {band} ha inviato un preventivo a {to} tramite BandWith. Per rispondere usate la pagina del preventivo: le risposte a questa email non vengono lette.",
+    howTitle: "Come funziona",
+    stepAccept: "Accettate",
+    stepAcceptNote: "Il vostro nome e un tocco sulla pagina",
+    stepDeposit: "Acconto {deposit}",
+    stepDepositNote: "Conferma la data",
+    stepBalance: "Saldo",
+    stepPayment: "Pagamento",
+    stepLater: "{band} ve lo chiede più vicino alla data",
+    depositLabel: "Acconto",
   },
   es: {
     locale: "es-ES",
@@ -168,6 +196,15 @@ export const QUOTE_EMAIL_STRINGS: Record<QuoteEmailLang, Strings> = {
     fallbackTitle: "¿El botón no funciona?",
     fallbackText: "Pega este enlace en tu navegador:",
     footer: "Recibes este email porque {band} envió un presupuesto a {to} a través de BandWith. Para responder, usa la página del presupuesto: las respuestas a este email no se leen.",
+    howTitle: "Cómo funciona",
+    stepAccept: "Aceptar",
+    stepAcceptNote: "Tu nombre y un toque en la página",
+    stepDeposit: "Anticipo {deposit}",
+    stepDepositNote: "Confirma la fecha",
+    stepBalance: "Saldo",
+    stepPayment: "Pago",
+    stepLater: "{band} te lo pedirá cerca de la fecha",
+    depositLabel: "Anticipo",
   },
   fr: {
     locale: "fr-FR",
@@ -213,6 +250,15 @@ export const QUOTE_EMAIL_STRINGS: Record<QuoteEmailLang, Strings> = {
     fallbackTitle: "Le bouton ne fonctionne pas ?",
     fallbackText: "Collez ce lien dans votre navigateur :",
     footer: "Vous recevez cet e-mail parce que {band} a envoyé un devis à {to} via BandWith. Pour répondre, utilisez la page du devis : les réponses à cet e-mail ne sont pas lues.",
+    howTitle: "Comment ça se passe",
+    stepAccept: "Accepter",
+    stepAcceptNote: "Votre nom et un clic sur la page",
+    stepDeposit: "Acompte {deposit}",
+    stepDepositNote: "Confirme la date",
+    stepBalance: "Solde",
+    stepPayment: "Paiement",
+    stepLater: "{band} vous le demandera près de la date",
+    depositLabel: "Acompte",
   },
   de: {
     locale: "de-DE",
@@ -258,6 +304,15 @@ export const QUOTE_EMAIL_STRINGS: Record<QuoteEmailLang, Strings> = {
     fallbackTitle: "Funktioniert der Button nicht?",
     fallbackText: "Fügen Sie diesen Link in Ihren Browser ein:",
     footer: "Sie erhalten diese E-Mail, weil {band} über BandWith ein Angebot an {to} gesendet hat. Bitte antworten Sie über die Angebotsseite: Antworten auf diese E-Mail werden nicht gelesen.",
+    howTitle: "So läuft es",
+    stepAccept: "Annehmen",
+    stepAcceptNote: "Ihr Name und ein Klick auf der Seite",
+    stepDeposit: "Anzahlung {deposit}",
+    stepDepositNote: "Bestätigt den Termin",
+    stepBalance: "Restbetrag",
+    stepPayment: "Zahlung",
+    stepLater: "{band} fragt Sie kurz vor dem Termin danach",
+    depositLabel: "Anzahlung",
   },
   pt: {
     locale: "pt-BR",
@@ -303,6 +358,15 @@ export const QUOTE_EMAIL_STRINGS: Record<QuoteEmailLang, Strings> = {
     fallbackTitle: "O botão não funciona?",
     fallbackText: "Cole este link no seu navegador:",
     footer: "Você está recebendo este e-mail porque {band} enviou um orçamento para {to} pelo BandWith. Para responder, use a página do orçamento: respostas a este e-mail não são lidas.",
+    howTitle: "Como funciona",
+    stepAccept: "Aceitar",
+    stepAcceptNote: "Seu nome e um toque na página",
+    stepDeposit: "Sinal {deposit}",
+    stepDepositNote: "Confirma a data",
+    stepBalance: "Saldo",
+    stepPayment: "Pagamento",
+    stepLater: "{band} vai pedir mais perto da data",
+    depositLabel: "Sinal",
   },
 };
 
@@ -334,6 +398,34 @@ export interface QuoteEmailInput {
   reply?: string;
   /** The deposit asked to confirm the date, already formatted ("€1,171"); "" when none. */
   deposit?: string;
+  /** The band's colour and logo from the client summary (snapshot.brand). */
+  brand?: QuoteEmailBrand | null;
+}
+
+export interface QuoteEmailBrand {
+  color?: unknown;
+  logo?: unknown;
+}
+
+/**
+ * The ticket at the top of a client email, as on the client's page: the
+ * band's logo (or name) and its colour, BandWith ink/lime by default. The
+ * button sits on the ticket in its accent colour.
+ */
+function ticketVars(band: string, brand: QuoteEmailBrand | null | undefined, which: "quote" | "invoice"): Record<string, string> {
+  const color = normalizeBrandColor(brand?.color);
+  const t: TicketColors = brandTheme(color)[which];
+  return {
+    BandName: band,
+    BandLogoURL: safeBrandLogo(brand?.logo) ?? "",
+    TicketBg: t.bg,
+    TicketFg: t.fg,
+    TicketAccent: t.accent,
+    TicketSoft: withAlpha(t.fg, 0.72),
+    TicketLine: withAlpha(t.fg, 0.22),
+    ActionBg: t.accent,
+    ActionFg: textOn(t.accent),
+  };
 }
 
 /** Template variables for "quote-link" / "quote-reply" (raw values). */
@@ -366,6 +458,18 @@ export function quoteEmailVars(i: QuoteEmailInput): Record<string, string> {
     FooterReason: fill(s.footer, v),
     Reply: i.reply ?? "",
     To: i.to,
+    ...ticketVars(i.band, i.brand, "quote"),
+    // The stub and "How it goes" (not on a reply).
+    DepositLabel: s.depositLabel,
+    Deposit: reply ? "" : i.deposit ?? "",
+    HowTitle: s.howTitle,
+    StepAccept: s.stepAccept,
+    StepAcceptNote: s.stepAcceptNote,
+    StepDeposit: i.deposit ? fill(s.stepDeposit, { deposit: i.deposit }) : "",
+    StepDepositNote: s.stepDepositNote,
+    StepLast: i.deposit ? s.stepBalance : s.stepPayment,
+    StepLastNo: i.deposit ? "03" : "02",
+    StepLastNote: fill(s.stepLater, v),
   };
 }
 
@@ -397,6 +501,7 @@ interface BalanceStrings {
   noteTitle: string;
   noteText: string; // {band}
   footer: string; // {band} {to}
+  paidOf: string; // {paid} {total}
 }
 
 export const QUOTE_BALANCE_STRINGS: Record<QuoteEmailLang, BalanceStrings> = {
@@ -430,6 +535,7 @@ export const QUOTE_BALANCE_STRINGS: Record<QuoteEmailLang, BalanceStrings> = {
     noteTitle: "Already paid?",
     noteText: "Then you can ignore this email: {band} marks the balance as received and the page will say so.",
     footer: "You’re getting this because {band} sent the balance of a quote to {to} through BandWith. BandWith does not take payments: you pay {band} directly. To write to {band}, use the quote page.",
+    paidOf: "Paid {paid} of {total}",
   },
   it: {
     subject: { sent: "{band} — Saldo del preventivo {ref}", updated: "{band} — Saldo aggiornato del preventivo {ref}", reminder: "Promemoria: saldo del preventivo {ref} di {band}" },
@@ -461,6 +567,7 @@ export const QUOTE_BALANCE_STRINGS: Record<QuoteEmailLang, BalanceStrings> = {
     noteTitle: "Avete già pagato?",
     noteText: "Allora potete ignorare questa email: {band} segna il saldo come ricevuto e la pagina lo mostrerà.",
     footer: "Ricevete questa email perché {band} ha inviato il saldo di un preventivo a {to} tramite BandWith. BandWith non riceve pagamenti: pagate direttamente {band}. Per scrivere a {band} usate la pagina del preventivo.",
+    paidOf: "Pagato {paid} su {total}",
   },
   es: {
     subject: { sent: "{band} — Saldo del presupuesto {ref}", updated: "{band} — Saldo actualizado del presupuesto {ref}", reminder: "Recordatorio: saldo del presupuesto {ref} de {band}" },
@@ -492,6 +599,7 @@ export const QUOTE_BALANCE_STRINGS: Record<QuoteEmailLang, BalanceStrings> = {
     noteTitle: "¿Ya has pagado?",
     noteText: "Entonces puedes ignorar este email: {band} marca el saldo como recibido y la página lo indicará.",
     footer: "Recibes este email porque {band} envió el saldo de un presupuesto a {to} a través de BandWith. BandWith no cobra pagos: pagas directamente a {band}. Para escribir a {band}, usa la página del presupuesto.",
+    paidOf: "Pagado {paid} de {total}",
   },
   fr: {
     subject: { sent: "{band} — Solde du devis {ref}", updated: "{band} — Solde mis à jour du devis {ref}", reminder: "Rappel : solde du devis {ref} de {band}" },
@@ -523,6 +631,7 @@ export const QUOTE_BALANCE_STRINGS: Record<QuoteEmailLang, BalanceStrings> = {
     noteTitle: "Déjà payé ?",
     noteText: "Vous pouvez alors ignorer cet email : {band} marque le solde comme reçu et la page l’indiquera.",
     footer: "Vous recevez cet email car {band} a envoyé le solde d’un devis à {to} via BandWith. BandWith n’encaisse aucun paiement : vous payez directement {band}. Pour écrire à {band}, utilisez la page du devis.",
+    paidOf: "Payé {paid} sur {total}",
   },
   de: {
     subject: { sent: "{band} — Restbetrag zum Angebot {ref}", updated: "{band} — Aktualisierter Restbetrag zum Angebot {ref}", reminder: "Erinnerung: Restbetrag zum Angebot {ref} von {band}" },
@@ -554,6 +663,7 @@ export const QUOTE_BALANCE_STRINGS: Record<QuoteEmailLang, BalanceStrings> = {
     noteTitle: "Schon bezahlt?",
     noteText: "Dann können Sie diese E-Mail ignorieren: {band} markiert den Restbetrag als erhalten, und die Seite zeigt es an.",
     footer: "Sie erhalten diese E-Mail, weil {band} über BandWith den Restbetrag eines Angebots an {to} gesendet hat. BandWith nimmt keine Zahlungen an: Sie bezahlen {band} direkt. Um {band} zu schreiben, nutzen Sie die Angebotsseite.",
+    paidOf: "{paid} von {total} bezahlt",
   },
   pt: {
     subject: { sent: "{band} — Saldo do orçamento {ref}", updated: "{band} — Saldo atualizado do orçamento {ref}", reminder: "Lembrete: saldo do orçamento {ref} de {band}" },
@@ -585,6 +695,7 @@ export const QUOTE_BALANCE_STRINGS: Record<QuoteEmailLang, BalanceStrings> = {
     noteTitle: "Já pagou?",
     noteText: "Então pode ignorar este e-mail: {band} marca o saldo como recebido e a página vai mostrar isso.",
     footer: "Você está recebendo este e-mail porque {band} enviou o saldo de um orçamento para {to} pelo BandWith. O BandWith não recebe pagamentos: você paga {band} diretamente. Para escrever para {band}, use a página do orçamento.",
+    paidOf: "Pago {paid} de {total}",
   },
 };
 
@@ -613,6 +724,7 @@ export interface QuoteBalanceEmailInput {
   to: string;
   url: string;
   balance: QuoteBalanceData;
+  brand?: QuoteEmailBrand | null;
 }
 
 const plain = (v: unknown, max = 300) => (typeof v === "string" ? v.replace(/[\u0000-\u001f]+/g, " ").trim().slice(0, max) : "");
@@ -621,7 +733,9 @@ export const quoteEmailMoney = (v: unknown, currency: string, locale: string) =>
   const n = Number(v);
   if (!isFinite(n)) return "";
   try {
-    return new Intl.NumberFormat(locale, { style: "currency", currency, minimumFractionDigits: 0, maximumFractionDigits: 2 }).format(n);
+    // Whole amounts without cents; otherwise always two digits ("€1,171.20", never "€1,171.2").
+    const digits = Number.isInteger(n) ? 0 : 2;
+    return new Intl.NumberFormat(locale, { style: "currency", currency, minimumFractionDigits: digits, maximumFractionDigits: digits }).format(n);
   } catch {
     return `${n.toFixed(2)} ${currency}`;
   }
@@ -683,5 +797,7 @@ export function quoteBalanceEmailVars(i: QuoteBalanceEmailInput): Record<string,
     FallbackText: base.fallbackText,
     FooterReason: fill(s.footer, v),
     To: i.to,
+    ...ticketVars(i.band, i.brand, "invoice"),
+    PaidOf: paid > 0 ? fill(s.paidOf, { paid: quoteEmailMoney(paid, currency, base.locale), total: quoteEmailMoney(b.total, currency, base.locale) }) : "",
   };
 }

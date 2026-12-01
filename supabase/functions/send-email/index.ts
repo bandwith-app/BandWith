@@ -24,6 +24,7 @@ import {
   quoteEmailVars,
   type QuoteEmailKind,
   quoteBalanceEmailVars,
+  type QuoteEmailBrand,
   quoteEmailMoney,
   QUOTE_EMAIL_STRINGS,
   type QuoteBalanceKind,
@@ -577,6 +578,8 @@ async function sendQuoteClientEmail(
       pdfAttached: !!pdf,
       reply,
       deposit: quoteDepositLabel(snap, lang),
+      // The band's colour and logo, as on the client's page (checked again there).
+      brand: snap.brand as QuoteEmailBrand | null | undefined,
     }),
     // The footer's Privacy and Terms links are absolute: relative ones break in mail clients.
     AppURL: appUrl(),
@@ -680,6 +683,7 @@ async function sendQuoteBalanceEmail(
       to,
       url: `${appUrl()}/quote.html?t=${encodeURIComponent(link.token)}`,
       balance: link.balance,
+      brand: snap.brand as QuoteEmailBrand | null | undefined,
     }),
     AppURL: appUrl(),
   };

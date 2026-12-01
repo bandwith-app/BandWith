@@ -104,6 +104,8 @@ export interface BandPricingSettings {
 
   // ── 7. Branding, Sign-off & Bank Details (PDF) ────────────────
   band_logo_url?: string;
+  /** #RRGGBB: the colour of the client's quote page, invoice and PDF (empty = BandWith ink + lime). */
+  brand_color?: string;
   signature_url?: string;
   signer_name?: string;
   signer_role?: string;
@@ -429,6 +431,7 @@ export const DEFAULT_BAND_PRICING: BandPricingSettings = {
 
   // Branding & Bank
   band_logo_url: '',
+  brand_color: '',
   signature_url: '',
   signer_name: '',
   signer_role: '',

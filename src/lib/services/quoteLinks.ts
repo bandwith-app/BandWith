@@ -31,6 +31,8 @@ import { bankDetailRows, hasBankAccount, type BandPricingSettings } from '@/lib/
 import { safePaymentUrl } from '@/lib/quoteBalance';
 import { fetchBandPlan } from '@/lib/usePlan';
 import { madeWithMark } from '@/lib/planText';
+import { quoteBrandOf } from '@/lib/quoteBrand';
+import { quoteTaxLabel } from '@/lib/quoteTax';
 
 export type { ClientQuoteSnapshot, QuoteLinkStatus } from '@/quote/types';
 
@@ -141,7 +143,6 @@ export function clientDepositPay(
   };
 }
 
-const stripColon = (s: string) => s.replace(/\s*:\s*$/, '');
 /** "( Pro Production )" → "Pro Production" (the PDF's column style). */
 const unwrap = (s: string) => s.replace(/^\(\s*|\s*\)$/g, '');
 const n = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : Number(v) || 0);
@@ -233,12 +234,18 @@ const contentHash = (text: string) => {
  * (and the client's "I accept") when only the language changed.
  */
 export function buildClientQuoteSnapshot(quote: Partial<Quote>, lang: Locale, defaults: SnapshotDefaults = {}): ClientQuoteSnapshot {
+  const brand = quoteBrandOf(defaults);
   return {
     ...snapshotIn(quote, lang, defaults),
-    contentKey: contentHash(JSON.stringify(snapshotIn(quote, 'en', defaults))),
+    // The country only changes the tax wording ("Sales tax" in the US): kept
+    // out of the key, so the new wording is not a new version for the client.
+    contentKey: contentHash(JSON.stringify(snapshotIn(quote, 'en', { ...defaults, country: undefined }))),
     // Round 6: the client it was built for, outside contentKey (a name fixed
     // is not a new version). Checked by the server, never stored.
     client: { name: String(quote.clientName || '').trim(), email: String(quote.clientEmail || '').trim() },
+    // The band's logo and colour (quote + invoice redesign), outside contentKey
+    // too: a new logo is not a new version of the quote.
+    ...(brand ? { brand } : {}),
   };
 }
 
@@ -317,9 +324,7 @@ function snapshotIn(quote: Partial<Quote>, lang: Locale, defaults: SnapshotDefau
         ? tr('Package Discount Applied ({amount})', { amount: discountPct > 0 ? `${discountPct}%` : money(totals.discount) })
         : null,
     net: totals.net,
-    vatLabel: stripColon(
-      quote.vatExempt ? tr('VAT (Exempt):') : quote.reverseCharge ? tr('VAT (Reverse Charge 0%):') : tr('VAT {rate}%:', { rate: vatRate }),
-    ),
+    vatLabel: quoteTaxLabel(lang, { vatExempt: quote.vatExempt, reverseCharge: quote.reverseCharge, vatRate }, defaults.country),
     vat: totals.vat,
     total: totals.total,
     totalLabel: money(totals.total),

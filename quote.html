@@ -106,10 +106,109 @@
   dl.pay dd.copy-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
   dl.pay dd.copy-row span { min-width: 0; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
   button.copy {
-    flex: none; min-height: 36px; min-width: 64px; padding: 6px 14px; border: 0; border-radius: 999px; cursor: pointer;
+    flex: none; min-height: 44px; min-width: 64px; padding: 6px 16px; border: 0; border-radius: 999px; cursor: pointer;
     background: #F2F1EF; color: #000; font: 600 13px/1 'SF Mono', Menlo, Consolas, monospace; text-transform: uppercase; letter-spacing: 0.04em;
   }
   button.copy:focus-visible { outline: 3px solid #3A7BFF; outline-offset: 2px; }
+  /* Quote + invoice redesign ("Stage ticket", 11-30): colours come from the
+     page (the band's colour, or ink + lime) as --tq-* (quote ticket),
+     --ti-* (invoice ticket), --act-* (main buttons), --now-* (the step the
+     client is on) and --hl (the balance row). */
+  #app {
+    --tq-bg: #050505; --tq-fg: #fff; --tq-acc: #D5FB46; --tq-line: rgba(255,255,255,.32); --tq-track: rgba(255,255,255,.2);
+    --ti-bg: #D5FB46; --ti-fg: #050505; --ti-acc: #050505; --ti-line: rgba(5,5,5,.32); --ti-track: rgba(5,5,5,.18);
+    --act-bg: #D5FB46; --act-fg: #050505; --now-bg: #050505; --now-fg: #D5FB46; --now-bar: #D5FB46;
+    --bar-btn-bg: #D5FB46; --bar-btn-fg: #050505; --hl: #D5FB46; --pad: 24px;
+  }
+  .topbar { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 44px; padding: 0 6px; }
+  .topbar .kicker { color: var(--mute); white-space: nowrap; }
+  .mark { min-width: 0; font-size: 18px; line-height: 1.1; font-weight: 800; letter-spacing: -0.01em; overflow-wrap: anywhere; }
+  .mark img { display: block; max-height: 44px; max-width: 180px; width: auto; height: auto; object-fit: contain; }
+  .lede { margin: 0; padding: 2px 6px 4px; font-size: 16px; line-height: 23px; }
+  .ticket { border-radius: 28px; position: relative; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .ticket.quote { background: var(--tq-bg); color: var(--tq-fg); --t-acc: var(--tq-acc); --t-line: var(--tq-line); --t-track: var(--tq-track); }
+  .ticket.invoice { background: var(--ti-bg); color: var(--ti-fg); --t-acc: var(--ti-acc); --t-line: var(--ti-line); --t-track: var(--ti-track); }
+  .ticket .main { padding: 26px var(--pad) 20px; }
+  .ticket .acc { color: var(--t-acc); }
+  .ticket .dim { opacity: .68; }
+  .ticket p { color: inherit; opacity: .82; }
+  .ticket .title { margin: 10px 0 0; font-size: 38px; line-height: .93; font-weight: 800; letter-spacing: -0.025em; text-transform: uppercase; overflow-wrap: anywhere; }
+  .ticket.invoice h1 { font-size: 24px; line-height: 1.05; margin-top: 10px; }
+  .ticket .upd { margin-top: 12px; opacity: .72; }
+  .ticket .big { margin-top: 12px; font-size: 60px; font-weight: 800; letter-spacing: -0.035em; }
+  .ticket .due { margin-top: 10px; font-size: 16px; line-height: 20px; font-weight: 700; }
+  .facts { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 16px; margin-top: 20px; font-size: 15px; line-height: 19px; font-weight: 600; }
+  .facts > div { min-width: 0; overflow-wrap: anywhere; }
+  .facts .wide { grid-column: 1 / -1; }
+  .facts .kicker { display: block; opacity: .62; margin-bottom: 4px; }
+  .facts .sub { display: block; font-weight: 500; opacity: .74; }
+  .perf { position: relative; height: 0; margin: 0 22px; border-top: 2px dashed var(--t-line); }
+  .perf::before, .perf::after { content: ''; position: absolute; top: -13px; width: 24px; height: 24px; border-radius: 50%; background: var(--bone); }
+  .perf::before { left: -34px; } .perf::after { right: -34px; }
+  .stub { padding: 18px var(--pad) 22px; display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; flex-wrap: wrap; }
+  .stub.full { display: block; }
+  .stub .amount { margin-top: 4px; font-size: 46px; line-height: 1; font-weight: 800; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+  .stub .tax { margin-top: 6px; font-size: 13px; line-height: 18px; opacity: .72; }
+  .ticket .pill {
+    border-radius: 999px; padding: 9px 13px; box-shadow: inset 0 0 0 1.5px currentColor; white-space: nowrap;
+    font: 600 11px/1 'SF Mono', Menlo, Consolas, monospace; letter-spacing: .06em; text-transform: uppercase;
+  }
+  .progress-row { display: flex; justify-content: space-between; gap: 12px; font-size: 14px; line-height: 18px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .progress { height: 8px; margin-top: 10px; border-radius: 999px; background: var(--t-track); overflow: hidden; }
+  .progress i { display: block; height: 100%; border-radius: 999px; background: currentColor; }
+  .steps { list-style: none; margin: 10px 0 0; padding: 0; }
+  .step { display: grid; grid-template-columns: 30px 1fr auto; gap: 10px; align-items: center; padding: 13px 0; border-top: 1px solid rgba(0,0,0,.1); position: relative; }
+  .step:first-child { border-top: 0; }
+  .step .n, .items .n { font: 500 12px/1 'SF Mono', Menlo, Consolas, monospace; color: var(--mute); }
+  .step b { display: block; font-size: 16px; line-height: 20px; overflow-wrap: anywhere; }
+  .step small { display: block; margin-top: 2px; font-size: 13px; line-height: 18px; color: var(--mute); }
+  .step .st {
+    border-radius: 999px; padding: 8px 11px; background: #F2F1EF; color: #000; white-space: nowrap;
+    font: 600 11px/1 'SF Mono', Menlo, Consolas, monospace; letter-spacing: .06em; text-transform: uppercase;
+  }
+  .step.now .st { background: var(--now-bg); color: var(--now-fg); }
+  .step.now::before { content: ''; position: absolute; left: calc(-1 * var(--pad)); top: 10px; bottom: 10px; width: 4px; border-radius: 0 4px 4px 0; background: var(--now-bar); }
+  .step.done b { color: var(--mute); font-weight: 600; }
+  .step.done .st { background: transparent; color: var(--mute); box-shadow: inset 0 0 0 1.5px rgba(0,0,0,.22); }
+  .items li { align-items: baseline; }
+  .items .n { flex: none; width: 22px; }
+  .items .what { flex: 1; }
+  .totals .due { background: var(--hl); color: #000; border-radius: 12px; padding: 6px 10px; margin: 4px -10px 0; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .btn.acc { background: var(--act-bg); color: var(--act-fg); box-shadow: inset 0 0 0 1.5px rgba(0,0,0,.1); }
+  /* The next action in reach (a quote to answer, a balance to pay). */
+  .actionbar {
+    position: fixed; z-index: 10; left: 50%; bottom: max(14px, env(safe-area-inset-bottom)); transform: translateX(-50%);
+    width: min(520px, calc(100% - 20px)); display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 10px 10px 10px 20px; border-radius: 28px; background: var(--tq-bg); color: var(--tq-fg);
+    box-shadow: 0 12px 30px rgba(0,0,0,.28); transition: opacity .2s ease, transform .2s ease;
+  }
+  .actionbar[data-away] { opacity: 0; pointer-events: none; transform: translate(-50%, 16px); }
+  .actionbar .what { min-width: 0; }
+  .actionbar .kicker { display: block; opacity: .7; }
+  .actionbar b { display: block; margin-top: 2px; font-size: 21px; line-height: 1.1; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .actionbar .go {
+    flex: none; min-height: 52px; padding: 0 20px; border: 0; border-radius: 999px; cursor: pointer; display: inline-flex; align-items: center; gap: 10px;
+    background: var(--bar-btn-bg); color: var(--bar-btn-fg); font: 800 15px/1 'Neue Haas Grotesk Display Pro', 'Helvetica Neue', Helvetica, Arial, sans-serif; text-transform: uppercase;
+  }
+  .actionbar .go:focus-visible { outline: 3px solid #3A7BFF; outline-offset: 2px; }
+  body.has-bar { padding-bottom: max(112px, calc(env(safe-area-inset-bottom) + 96px)); }
+  h2[tabindex="-1"]:focus { outline: none; }
+  @media (prefers-reduced-motion: reduce) { .actionbar { transition: none; } }
+  /* Desktop: the quote on the left, the answer (or how to pay) beside it. */
+  main.wide { max-width: 1100px; grid-template-columns: minmax(0, 1fr) 380px; column-gap: 16px; align-items: start; }
+  main.wide > .topbar, main.wide > .note { grid-column: 1 / -1; }
+  main.wide .col { display: grid; gap: 12px; min-width: 0; }
+  main.wide .side { position: sticky; top: 24px; display: grid; gap: 12px; min-width: 0; }
+  main.wide .actionbar { display: none; }
+  main.wide .ticket .title { font-size: 48px; }
+  main.wide .facts { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  main.wide .side dl.pay { grid-template-columns: 1fr; gap: 2px 0; }
+  main.wide .side dl.pay dd { margin-bottom: 10px; }
+  main.wide .side dl.pay dt { padding-top: 0; }
+  /* A dual screen side by side (book posture): each column on its own screen. */
+  @media (horizontal-viewport-segments: 2) {
+    main.wide { max-width: none; grid-template-columns: 1fr 1fr; column-gap: calc(env(viewport-segment-left 1 0, 0px) - env(viewport-segment-right 0 0, 0px) + 32px); }
+  }
   /* Phones: the label above its value, so an IBAN stays on one line next to Copy. */
   @media (max-width: 519px) { dl.pay { grid-template-columns: 1fr; gap: 2px 0; } dl.pay dd { margin-bottom: 10px; } dl.pay dt { padding-top: 0; } }
   @media print {
@@ -117,10 +216,13 @@
     .card { break-inside: avoid; box-shadow: none; border: 1px solid #ddd; }
     .card.lime, .card.ink { background: #fff; color: #000; }
     .ink p, .ink .mute, .ink dt { color: #333; }
-    .no-print, .note, textarea, details, .btn, .thread, button { display: none !important; }
+    .no-print, .note, textarea, details, .btn, .thread, button, .actionbar { display: none !important; }
+    .perf::before, .perf::after { background: #fff; }
+    body.has-bar { padding-bottom: 0; }
+    main.wide { display: grid; grid-template-columns: 1fr; }
     main > section:last-of-type:has(textarea) { display: none; }
   }
-  @media (max-width: 374px) { h1 { font-size: 32px; } .card { padding: 24px 18px; } dl { grid-template-columns: 1fr; gap: 2px 0; } dd { margin-bottom: 8px; } }
+  @media (max-width: 374px) { h1 { font-size: 32px; } .card { padding: 24px 18px; } #app { --pad: 18px; } .ticket .title { font-size: 32px; } .stub .amount { font-size: 40px; } .ticket .big { font-size: 48px; } .facts { grid-template-columns: 1fr; } dl { grid-template-columns: 1fr; gap: 2px 0; } dd { margin-bottom: 8px; } }
 </style>
 </head>
 <body>
