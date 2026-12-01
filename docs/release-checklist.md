@@ -364,6 +364,7 @@ Go on when the new version shows nothing that the previous one didn't.
 - [ ] All surfaces are on the release, and the APK release is marked **Latest**.
 - [ ] "Later" migrations scheduled, if any (section 2, step 5).
 - [ ] **Catalogue clean-up** (`supabase/ops/catalog-cleanup/`, owner's OK 11-29: 4 Jackets and A-TEAS, 703 songs each): only once #340 is live on the web, on TestFlight and in the APK (older builds still list archived songs). Run `archive.sql` as it is (it ends with `ROLLBACK`, a dry run); if it runs clean, change its last line to `COMMIT;` and run it again. A few days later run `check-after.sql` (read only): rows it lists were used or changed after archiving; bring them back with `undo.sql` if needed.
+- [ ] **Every January, from 2027: add the year's 1099-NEC threshold** (irs.gov, "About Form 1099-NEC") as a row of `NEC_1099_THRESHOLDS` in `src/lib/moneyExports.ts`, even when the amount did not move. Until then the year-end pack uses the last known figure and says of which year it is.
 - [ ] Release notes for testers: `scripts/android-release-notes.md`, and the TestFlight "What to Test". Put in any line the admins need (stage 3, step 6).
   - What old builds (383f15b) still do, in the release notes and in the Academy:
     - **Stage Bluetooth after a member leaves:** on 383f15b the band's Stage Bluetooth key stays the old one until the user updates the app, or signs out and in again. Say so to the band ("update the app, or sign out and in").

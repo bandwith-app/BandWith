@@ -11,7 +11,6 @@ import {
   expensesCsv,
   incomeCsv,
   isUsBand,
-  NEC_1099_TABLE_THROUGH,
   nec1099Threshold,
   payeeKey,
   payoutsCsv,
@@ -137,15 +136,15 @@ describe('1099-NEC threshold (dated table)', () => {
   it('a later year not in the table yet uses the last known figure and says of which year', () => {
     expect(nec1099Threshold(2031)).toEqual({ amount: 2000, asOf: 2026 });
   });
-  it('YEARLY REMINDER: the table covers the current year (the threshold is indexed for inflation from 2027)', () => {
-    // Fails every January until someone checks irs.gov ("About Form 1099-NEC"),
-    // adds the new year's row to NEC_1099_THRESHOLDS in src/lib/moneyExports.ts
-    // (even when the amount did not move) and so raises NEC_1099_TABLE_THROUGH.
-    expect(NEC_1099_TABLE_THROUGH).toBe(2026);
-    expect(
-      new Date().getFullYear(),
-      `The 1099-NEC table ends at ${NEC_1099_TABLE_THROUGH}: add this year's threshold to NEC_1099_THRESHOLDS (src/lib/moneyExports.ts)`,
-    ).toBeLessThanOrEqual(NEC_1099_TABLE_THROUGH);
+  it('next year, with no row yet, still has a threshold: the last known one, marked with its year', () => {
+    // Never red because the calendar moved: a year missing from the table
+    // falls back to the last known figure (the yearly update is on the
+    // release checklist, section 6).
+    const next = new Date().getFullYear() + 1;
+    const { amount, asOf } = nec1099Threshold(next);
+    expect(amount).toBe(2000);
+    expect(asOf).toBeLessThan(next);
+    expect(nec1099Threshold(asOf).amount).toBe(amount);
   });
 });
 

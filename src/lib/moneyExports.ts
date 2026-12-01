@@ -178,19 +178,17 @@ export const isUsBand = (band: { pricing_currency?: string | null; country?: str
  * $600 for payments made through 2025; $2,000 for payments made in 2026,
  * indexed for inflation after that).
  *
- * UPDATE EVERY YEAR, from 2027 on: the figure is indexed for inflation, so
- * each January look up the new one on irs.gov, add a row for the year (even
- * when the amount did not move) and raise NEC_1099_TABLE_THROUGH. A test
- * (moneyExports.test.ts) fails once the calendar passes that year, so the
- * pack never shows a stale threshold unnoticed.
+ * ┌──────────────────────────────────────────────────────────────────────┐
+ * │ EVERY JANUARY, FROM 2027: look up the year's figure on irs.gov and   │
+ * │ add its row below, even when the amount did not move. Until then a   │
+ * │ year with no row uses the last known figure, and the year-end pack   │
+ * │ says of which year it is. Also on the release checklist (section 6). │
+ * └──────────────────────────────────────────────────────────────────────┘
  */
 const NEC_1099_THRESHOLDS: [fromYear: number, amount: number][] = [
   [0, 600],
   [2026, 2000],
 ];
-
-/** The last year of payment the table above was checked for. */
-export const NEC_1099_TABLE_THROUGH = NEC_1099_THRESHOLDS[NEC_1099_THRESHOLDS.length - 1][0];
 
 /**
  * The threshold for payments made in `year`. `asOf`: the year the figure
