@@ -5303,6 +5303,14 @@ const dict: Dictionary = {
   "COMING UP": "À VENIR",
   "Check|payment": "Chèque",
   "This statement lists the payouts the band recorded in BandWith. It is not a tax form.": "Ce relevé liste les paiements que le groupe a enregistrés dans BandWith. Ce n’est pas un document fiscal.",
+  // My money for members (plan F4)
+  "My money": "Mon argent",
+  "Your money could not be loaded. Check your connection and try again.": "Impossible de charger vos paiements. Vérifiez votre connexion et réessayez.",
+  "Download statement": "Télécharger le relevé",
+  "Year": "Année",
+  "Another period": "Autre période",
+  "GIGS PLAYED · {year}": "CONCERTS JOUÉS · {year}",
+  "Only you and the band’s admins see this.": "Seuls vous et les admins du groupe voyez ceci.",
 };
 
 export default dict;

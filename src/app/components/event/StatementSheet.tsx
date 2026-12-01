@@ -9,6 +9,35 @@ import { buildStatementPdfReady, statementFileName } from '@/lib/services/statem
 import { usePayoutWords } from './payoutWords';
 
 /**
+ * The gigs of a statement: title, date, paid (how and when) / due / coming
+ * up, the note, the fee. Shared with "My money" (plan F4).
+ */
+export const StatementGigList: React.FC<{ rows: StatementRow[]; today: string; formatMoney: (n: number) => string }> = ({ rows, today, formatMoney }) => {
+  const t = useT();
+  const words = usePayoutWords();
+  const statusWord = { paid: t('Paid'), due: t('Due', { context: 'payout' }), upcoming: t('Coming up') };
+  return (
+    <ul className="flex flex-col gap-2" aria-label={t('Gigs')}>
+      {rows.map((r) => {
+        const status = statementStatus(r, today);
+        return (
+          <li key={r.eventId} className="flex items-center justify-between gap-3 rounded-[20px] bg-foreground/[0.08] px-4 py-2 min-h-12">
+            <span className="min-w-0 flex flex-col">
+              <span className="bw-label-sm truncate">{r.title}</span>
+              <span className="bw-body-sm text-muted-foreground truncate">
+                {[words.day(r.date), status === 'paid' ? words.line({ paidAt: r.paidAt, paidMethod: r.method, paidOn: r.paidOn }) : statusWord[status]].join(' · ')}
+              </span>
+              {status === 'paid' && r.note && <span className="bw-body-sm text-muted-foreground truncate">{r.note}</span>}
+            </span>
+            <span className="bw-label-md tabular-nums shrink-0">{formatMoney(r.fee)}</span>
+          </li>
+        );
+      })}
+    </ul>
+  );
+};
+
+/**
  * Payout statement of one musician for a period (plan F3): this year, last
  * year or a custom range; a short preview, then the PDF.
  *
@@ -34,7 +63,6 @@ export const StatementSheet: React.FC<{
   zIndex?: number;
 }> = ({ open, onClose, bandId, bandName, musicians, initialUserId, today, formatMoney, bandWith, adminOnly, zIndex = 130 }) => {
   const t = useT();
-  const words = usePayoutWords();
   const [userId, setUserId] = useState<string | null>(null);
   const [period, setPeriod] = useState<StatementPeriod>('this_year');
   const [from, setFrom] = useState('');
@@ -78,8 +106,6 @@ export const StatementSheet: React.FC<{
   }, [open, bandId, userId, range, t]);
 
   const totals = useMemo(() => (rows ? statementTotals(rows, today) : null), [rows, today]);
-  const statusWord = { paid: t('Paid'), due: t('Due', { context: 'payout' }), upcoming: t('Coming up') };
-
   const download = async () => {
     if (!rows || !musician || !range || making) return;
     setMaking(true);
@@ -155,22 +181,7 @@ export const StatementSheet: React.FC<{
             {rows.length === 0 ? (
               <p className="bw-body-sm text-muted-foreground">{t('No gigs in this period.')}</p>
             ) : (
-              <ul className="flex flex-col gap-2" aria-label={t('Gigs')}>
-                {rows.map((r) => {
-                  const status = statementStatus(r, today);
-                  return (
-                    <li key={r.eventId} className="flex items-center justify-between gap-3 rounded-[20px] bg-foreground/[0.08] px-4 py-2 min-h-12">
-                      <span className="min-w-0 flex flex-col">
-                        <span className="bw-label-sm truncate">{r.title}</span>
-                        <span className="bw-body-sm text-muted-foreground truncate">
-                          {[words.day(r.date), status === 'paid' ? words.line({ paidAt: r.paidAt, paidMethod: r.method, paidOn: r.paidOn }) : statusWord[status]].join(' · ')}
-                        </span>
-                      </span>
-                      <span className="bw-label-md tabular-nums shrink-0">{formatMoney(r.fee)}</span>
-                    </li>
-                  );
-                })}
-              </ul>
+              <StatementGigList rows={rows} today={today} formatMoney={formatMoney} />
             )}
           </>
         )}
