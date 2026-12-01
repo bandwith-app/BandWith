@@ -426,7 +426,7 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ onClose, dashboard
             {!splitPages && payoutsCard}
 
             {/* Per member this year (admins: whole band; members: themselves) */}
-            {bandId && <MemberStatsCard bandId={bandId} isAdmin={isAdmin} currentUserId={user?.id} />}
+            {bandId && <MemberStatsCard bandId={bandId} isAdmin={isAdmin} currentUserId={user?.id} bandName={selectedBand?.name} />}
           </>
         )}
       </div>

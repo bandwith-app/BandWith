@@ -1,0 +1,156 @@
+/**
+ * The band rider (plan R6, migration 208, table band_stage): one rider per
+ * band, copied into every new gig by the database.
+ *
+ * - Every band member reads it, band admins write it.
+ * - Its hospitality & notes (band_stage_terms) are admin-only, like the text
+ *   of a contract: read and saved apart, and never asked for by members.
+ * - "Update gigs coming up": the upcoming gigs whose own copy differs, and
+ *   rewriting one of them. A rider already sent to the venue gets a new
+ *   version first, so the version the venue has is never edited in place.
+ */
+import { supabase } from '@/lib/supabase';
+import { t } from '@/lib/i18n';
+import { asBandRider, cleanTerms, gigFromBandRider, riderChanges, riderNewVersion, toBandStageRow, type BandRider, type RiderSection } from '@/lib/bandRider';
+import type { StageData } from '@/lib/stagePlot';
+import { listEventStages, saveEventStage } from './eventStage';
+
+/** Database before 208: the band rider stays hidden instead of failing. */
+const isMissing = (err: { code?: string; message?: string } | null): boolean =>
+  !!err &&
+  (err.code === 'PGRST205' || err.code === '42P01' || /could not find the table|relation .* does not exist/i.test(err.message || ''));
+
+const COLS = 'plots, inputs, input_details, plot_extras, mixer, band_brings, venue_provides, updated_at';
+
+/** `data` null: the band has no rider yet (its `terms` are always '': see getBandTerms). `available` false: database without 208. */
+export async function getBandStage(bandId: string): Promise<{ data: BandRider | null; error: Error | null; available: boolean }> {
+  const { data, error } = await supabase.from('band_stage').select(COLS).eq('band_id', bandId).maybeSingle();
+  if (error) {
+    if (isMissing(error)) return { data: null, error: null, available: false };
+    return { data: null, error: new Error(error.message), available: true };
+  }
+  return { data: data ? asBandRider(data as any) : null, error: null, available: true };
+}
+
+/** Saves the band rider's stage (admins). Its hospitality & notes are saved apart: saveBandTerms. */
+export async function saveBandStage(bandId: string, rider: BandRider): Promise<{ error: Error | null }> {
+  const { data, error } = await supabase
+    .from('band_stage')
+    .upsert({ band_id: bandId, ...toBandStageRow(rider) }, { onConflict: 'band_id' })
+    .select('band_id');
+  if (error) return { error: new Error(error.message) };
+  if (!data || (Array.isArray(data) && data.length === 0)) {
+    return { error: new Error(t("This change wasn't saved: only band admins can edit the band rider.")) };
+  }
+  return { error: null };
+}
+
+/** Admins: the band's hospitality & notes. '' when there are none, for members (RLS) and on a database without 208. */
+export async function getBandTerms(bandId: string): Promise<{ data: string; error: Error | null }> {
+  const { data, error } = await supabase.from('band_stage_terms').select('terms').eq('band_id', bandId).maybeSingle();
+  if (error) return { data: '', error: isMissing(error) ? null : new Error(error.message) };
+  return { data: cleanTerms((data as { terms?: unknown } | null)?.terms), error: null };
+}
+
+/** Admins: saves the band's hospitality & notes. */
+export async function saveBandTerms(bandId: string, terms: string): Promise<{ error: Error | null }> {
+  const { data, error } = await supabase
+    .from('band_stage_terms')
+    .upsert({ band_id: bandId, terms: cleanTerms(terms) || null }, { onConflict: 'band_id' })
+    .select('band_id');
+  if (error) return { error: new Error(error.message) };
+  if (!data || (Array.isArray(data) && data.length === 0)) {
+    return { error: new Error(t("This change wasn't saved: only band admins can edit the band rider.")) };
+  }
+  return { error: null };
+}
+
+export interface GigToUpdate {
+  eventId: string;
+  title: string;
+  /** "2026-12-12" */
+  date: string | null;
+  venue: string | null;
+  stage: StageData;
+  /** What differs from the band rider. */
+  changes: RiderSection[];
+  /** The gig's rider document, when it has one: `sent` means updating makes a new version. */
+  rider: { id: string; version: number; status: string; sent: boolean } | null;
+}
+
+const today = () => {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+};
+
+/** Admins: the gigs from today on whose saved rider differs from the band rider, soonest first. */
+export async function listGigsToUpdate(bandId: string, band: BandRider, fromDate = today()): Promise<{ data: GigToUpdate[]; error: Error | null }> {
+  const { data: events, error } = await supabase
+    .from('events')
+    .select('id, title, event_date, venue_name, event_type')
+    .eq('band_id', bandId)
+    .gte('event_date', fromDate)
+    .order('event_date', { ascending: true })
+    .limit(200);
+  if (error) return { data: [], error: new Error(error.message) };
+  const gigs = ((events ?? []) as any[]).filter((e) => e.event_type !== 'rehearsal');
+  const ids = gigs.map((e) => String(e.id));
+  const stages = await listEventStages(bandId, ids);
+  if (stages.error) return { data: [], error: stages.error };
+  const differing = gigs
+    .map((e) => ({ e, stage: stages.data.get(String(e.id)) }))
+    .filter((x): x is { e: any; stage: StageData } => !!x.stage)
+    .map((x) => ({ ...x, changes: riderChanges(band.stage, x.stage) }))
+    .filter((x) => x.changes.length > 0);
+  if (differing.length === 0) return { data: [], error: null };
+  // Contracts are admin-only: for anyone else this reads nothing and no gig shows a rider.
+  const { data: docs } = await supabase
+    .from('contracts')
+    .select('id, event_id, version, status, sent_at, viewed_at')
+    .eq('band_id', bandId)
+    .eq('type', 'rider')
+    .in('event_id', differing.map((x) => String(x.e.id)));
+  const riders = new Map<string, any>();
+  for (const d of ((docs ?? []) as any[]).sort((a, b) => (a.version ?? 1) - (b.version ?? 1))) riders.set(String(d.event_id), d);
+  return {
+    data: differing.map(({ e, stage, changes }) => {
+      const r = riders.get(String(e.id));
+      return {
+        eventId: String(e.id),
+        title: e.title || t('Untitled event'),
+        date: e.event_date ?? null,
+        venue: e.venue_name ?? null,
+        stage,
+        changes,
+        rider: r
+          ? { id: String(r.id), version: Number(r.version) || 1, status: String(r.status ?? 'draft'), sent: !!riderNewVersion({ version: r.version, status: r.status, sentAt: r.sent_at }) }
+          : null,
+      };
+    }),
+    error: null,
+  };
+}
+
+/**
+ * Admins: one gig takes the band rider again. Its day of show stays. A rider
+ * already sent becomes the next version (draft, to share again) before the
+ * stage changes; `newVersion` is that number, or null when none was needed.
+ */
+export async function applyBandRiderToGig(
+  bandId: string,
+  gig: Pick<GigToUpdate, 'eventId' | 'stage' | 'rider'>,
+  band: BandRider,
+): Promise<{ error: Error | null; newVersion: number | null }> {
+  let newVersion: number | null = null;
+  const patch = gig.rider?.sent ? riderNewVersion({ version: gig.rider.version, status: gig.rider.status, sentAt: null }) : null;
+  if (gig.rider && patch) {
+    const { data, error } = await supabase.from('contracts').update(patch).eq('id', gig.rider.id).select('id');
+    if (error) return { error: new Error(error.message), newVersion: null };
+    if (!data || (Array.isArray(data) && data.length === 0)) {
+      return { error: new Error(t("This change wasn't saved: only band admins can edit the band rider.")), newVersion: null };
+    }
+    newVersion = patch.version;
+  }
+  const { error } = await saveEventStage(gig.eventId, bandId, gigFromBandRider(band.stage, gig.stage));
+  return { error, newVersion };
+}

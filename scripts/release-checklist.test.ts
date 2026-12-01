@@ -100,7 +100,7 @@ describe('release checklist, round 6 (review #278)', () => {
 describe('release order with 192–197, 177 out of this release (main, 11-22)', () => {
   // 194 and 184 before 175 (main, 11-22): send-push goes out once, right
   // after 175, with both of them already in, so neither fallback runs.
-  const sequence = ['171', '174', '194', '184', '175', '176', '178', '180', '192', '193', '181', '182', '183', '185', '186', '187', '188', '189', '190', '191', '195', '196', '197', '199', '200', '201', '202', '203', '204', '205', '206', '207', '210'];
+  const sequence = ['171', '174', '194', '184', '175', '176', '178', '180', '192', '193', '181', '182', '183', '185', '186', '187', '188', '189', '190', '191', '195', '196', '197', '199', '200', '201', '202', '203', '204', '205', '206', '207', '208', '210'];
 
   it('the apply step lists every migration once, in an order that keeps the dependencies', () => {
     const line = applyStep.split('\n').find((l) => /^\s+4\. /.test(l)) ?? '';
@@ -128,6 +128,9 @@ describe('release order with 192–197, 177 out of this release (main, 11-22)', 
     before('205', '206');
     // 207's bw_event_member_payouts reads 178's bw_event_quote_hidden.
     before('178', '207');
+    // 208's copy into a new gig carries 205's input_details and 206's plot_extras (soft: plpgsql, nothing raises when it is created).
+    before('205', '208');
+    before('206', '208');
   });
 
   it('177 is not applied in this release: not in the apply step nor in stage 3, but in the sunset list', () => {
@@ -162,6 +165,12 @@ describe('release order with 192–197, 177 out of this release (main, 11-22)', 
     // 210 (R8): the venue's answers, the page and app functions and the trigger that follows a new rider version.
     expect(checkSql).toMatch(/\('210', to_regclass\('public\.rider_answers'\) IS NOT NULL/);
     expect(checkSql).toMatch(/'210'[\s\S]*bw_rider_answer_view[\s\S]*bw_event_rider_answer[\s\S]*bw_contracts_rider_version_reset/);
+    // 208 (R6): the band rider table, its policies and the trigger that copies it into a new gig.
+    expect(checkSql).toMatch(/\('208', to_regclass\('public\.band_stage'\) IS NOT NULL/);
+    expect(checkSql).toMatch(/'208'[\s\S]*events_copy_band_stage[\s\S]*band_stage_update/);
+    // Its hospitality text is admin-only: its own table and SELECT policy, never a band_stage column.
+    expect(checkSql).toMatch(/'208'[\s\S]*to_regclass\('public\.band_stage_terms'\) IS NOT NULL[\s\S]*band_stage_terms_select/);
+    expect(checkSql).toMatch(/NOT EXISTS \(SELECT 1 FROM col WHERE t = 'band_stage' AND c = 'terms'\)/);
   });
 
   it('after the release: the catalogue clean-up, COMMIT only once #340 is on every surface (owner, 11-29)', () => {
@@ -267,7 +276,7 @@ const releaseOrder = () => {
 describe('every proof takes a marker from the final body (Codex, review #278)', () => {
   it('each migration with a function is proven by at least one body marker, not by its objects alone', () => {
     // 172: already live. 173 and 170 (frozen on main): one version only, their tables. 177: no function (a bucket flag). 171: its trigger (below).
-    const objectsOnly = new Set(['170', '171', '172', '173', '177', '199', '200', '201', '202', '203', '204', '205', '206', '207', '210']);
+    const objectsOnly = new Set(['170', '171', '172', '173', '177', '199', '200', '201', '202', '203', '204', '205', '206', '207', '208', '210']);
     for (const n of releaseOrder().filter((x) => !objectsOnly.has(x))) {
       expect(markers.filter((k) => k.m === n).length, `${n} has a body marker`).toBeGreaterThan(0);
     }

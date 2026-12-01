@@ -22,6 +22,7 @@ import { CardHead, InputListTable, PlotTabs, RiderStatusCard, VenueAgreedTag, Wh
 import { StagePlotView, plotRatio } from './StagePlotView';
 import { InputListEditor } from './InputListEditor';
 import { DayOfShowCard, DayOfShowSheet, hasShowInfo } from './DayOfShow';
+import { BandRiderNote } from './BandRiderNote';
 import { FoldSplit, useLaptopPose } from '@/app/components/duo/FoldSplit';
 import { defaultStageSize, fromDisplayLength, lengthUnit, stageSizeIn, toDisplayLength, type StageUnits } from '@/lib/stageUnits';
 import type { EventStageState } from './useEventStage';
@@ -47,6 +48,13 @@ interface RiderStageProps {
    * the rider to create with the gig (`riderWanted`).
    */
   draft?: { riderWanted: boolean };
+  /**
+   * The band rider (plan R6): the same editors on the band's template. No
+   * rider document, day of show or "venue agreed": those belong to one gig.
+   * `top` and `after` are the template's own cards (what it is, "Update gigs
+   * coming up"; hospitality & notes).
+   */
+  template?: { top?: React.ReactNode; after?: React.ReactNode };
 }
 
 /** Width of an element, kept up to date. */
@@ -107,6 +115,7 @@ export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | '
   layout,
   draft,
   fold,
+  template,
 }) => {
   const t = useT();
   const { stage, rider, isSuggestion } = state;
@@ -185,8 +194,22 @@ export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | '
   }
 
   // ─── cards ───
-  const riderCard =
-    layout === 'board' ? (
+  // Admins, once the gig has its own saved stage: how it differs from the band rider (plan R6).
+  const band = state.bandRider;
+  const bandNote = isAdmin && !draft && !template && !isSuggestion && !!stage && band?.available && (
+    <BandRiderNote
+      exists={band.exists}
+      changes={band.changes}
+      onSave={async () => {
+        const ok = await band.saveFromGig();
+        if (ok) setNotice(t('Band rider saved. New gigs start from it.'));
+        return ok;
+      }}
+    />
+  );
+  const riderCard = template ? (
+    template.top ?? null
+  ) : layout === 'board' ? (
       <section className="bg-card rounded-[24px] p-4 flex items-center gap-4 flex-wrap" aria-label={t('Technical rider')}>
         <span className="w-12 h-12 rounded-[12px] bg-black text-[var(--accent)] flex items-center justify-center shrink-0" aria-hidden>
           <ScrollText className="w-6 h-6" />
@@ -273,6 +296,12 @@ export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | '
         }
       />
     );
+  const riderBlock = (
+    <>
+      {riderCard}
+      {bandNote}
+    </>
+  );
 
   async function shareLinkNow() {
     const res = await state.shareRiderLink();
@@ -382,7 +411,7 @@ export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | '
   );
   const bringsBar = (
     <SectionBar
-      meta={<VenueAgreedTag agreed={base.venueAgreed} />}
+      meta={template ? undefined : <VenueAgreedTag agreed={base.venueAgreed} />}
       action={isAdmin && <SectionEdit label={t('EDIT')} ariaLabel={t('Edit who brings what')} onClick={() => setEditingBrings(true)} />}
     />
   );
@@ -435,14 +464,14 @@ export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | '
 
   // Day of show (plan R3): who the venue calls, doors and curfew. Members see it once the band set it.
   const dayEdit = isAdmin && <SectionEdit label={t('EDIT')} ariaLabel={t('Edit day of show')} onClick={() => setEditingDay(true)} />;
-  const daySection = (isAdmin || hasShowInfo(base.showInfo)) && (
+  const daySection = !template && (isAdmin || hasShowInfo(base.showInfo)) && (
     <section className="flex flex-col gap-4" aria-label={t('Day of show')}>
       <h2 className="bw-h1">{t('DAY OF SHOW')}</h2>
       <SectionBar action={dayEdit} />
       <DayOfShowCard info={base.showInfo} isAdmin={isAdmin} />
     </section>
   );
-  const dayCard = (isAdmin || hasShowInfo(base.showInfo)) && (
+  const dayCard = !template && (isAdmin || hasShowInfo(base.showInfo)) && (
     <section className="flex flex-col gap-2" aria-label={t('Day of show')}>
       <div className="flex items-center justify-between gap-3 min-h-9 px-1">
         <h3 className="bw-h2">{t('DAY OF SHOW')}</h3>
@@ -470,9 +499,15 @@ export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | '
   const suggestionNote = isAdmin && isSuggestion && (
     <section className="rounded-[20px] border-[1.5px] border-dashed border-foreground/30 p-4 flex items-center gap-3 flex-wrap">
       <span className="flex-1 min-w-[180px] bw-body-sm text-muted-foreground">
-        {draft
-          ? t('Suggested from the lineup. Save it and it is added when you create the gig.')
-          : t('Suggested from the lineup. Check it and save it, then the band sees it.')}
+        {template
+          ? t("Suggested from your band's lineup. Check it and save it as the band rider.")
+          : state.suggestionFrom === 'band'
+            ? draft
+              ? t('From the band rider. Change what this gig needs: it is added when you create the gig.')
+              : t('From the band rider. Check it and save it, then the band sees it.')
+            : draft
+              ? t('Suggested from the lineup. Save it and it is added when you create the gig.')
+              : t('Suggested from the lineup. Check it and save it, then the band sees it.')}
       </span>
       <PillButton size="sm" fullWidth={false} loading={busy === 'save'} onClick={() => stage && run('save', () => save(stage))}>
         {t('SAVE')}
@@ -572,6 +607,7 @@ export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | '
       <BringsEditorSheet
         open={editingBrings}
         stage={base}
+        template={!!template}
         onClose={() => setEditingBrings(false)}
         onSave={async (next) => {
           const ok = await save(next);
@@ -590,23 +626,25 @@ export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | '
         {/* The rider and its sending actions first, then plot, inputs, who brings what. */}
         {cols === 3 ? (
           <>
-            {riderCard}
+            {riderBlock}
             <div className="grid grid-cols-[1.15fr_1fr_1fr] gap-4 items-start">
               <div className="min-w-0">{plotCard}</div>
               <div className="min-w-0">{inputsCard}</div>
               <div className="flex flex-col gap-4 min-w-0">
                 {dayCard}
                 {bringsCard}
+                {template?.after}
               </div>
             </div>
           </>
         ) : cols === 2 ? (
           <>
-            {riderCard}
+            {riderBlock}
             <div className="grid grid-cols-2 gap-4 items-start">
               <div className="flex flex-col gap-4 min-w-0">
                 {plotCard}
                 {bringsCard}
+                {template?.after}
               </div>
               <div className="flex flex-col gap-4 min-w-0">
                 {dayCard}
@@ -616,11 +654,12 @@ export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | '
           </>
         ) : (
           <>
-            {riderCard}
+            {riderBlock}
             {dayCard}
             {plotCard}
             {inputsCard}
             {bringsCard}
+            {template?.after}
           </>
         )}
         {editors}
@@ -647,6 +686,7 @@ export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | '
         {bringsBar}
         {bringsCard}
       </section>
+      {template?.after}
       {editors}
     </>
   );
@@ -674,7 +714,7 @@ export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | '
         deck={
           <div className="flex flex-col gap-6 px-4 pt-3" style={{ paddingBottom: 'var(--content-bottom-clearance, 96px)' }}>
             {fold.controls}
-            {riderCard}
+            {riderBlock}
             {feedback}
             {suggestionNote}
             {rest}
@@ -686,7 +726,7 @@ export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | '
 
   return (
     <div ref={ref} className="flex flex-col gap-6">
-      {riderCard}
+      {riderBlock}
       {feedback}
       {suggestionNote}
       {plotSection}
@@ -779,9 +819,11 @@ const PlotEditor: React.FC<{
 const BringsEditorSheet: React.FC<{
   open: boolean;
   stage: StageData;
+  /** The band rider: "the venue agreed" belongs to one gig. */
+  template?: boolean;
   onClose: () => void;
   onSave: (next: StageData) => Promise<boolean>;
-}> = ({ open, stage, onClose, onSave }) => {
+}> = ({ open, stage, template, onClose, onSave }) => {
   const t = useT();
   const [brings, setBrings] = useState('');
   const [provides, setProvides] = useState('');
@@ -837,7 +879,7 @@ const BringsEditorSheet: React.FC<{
             onChange={(e) => setMixer(e.target.value)}
           />
         </label>
-        <button
+        {!template && <button
           type="button"
           role="switch"
           aria-checked={agreed}
@@ -851,7 +893,7 @@ const BringsEditorSheet: React.FC<{
           <span className={cn('w-11 h-6 rounded-full p-0.5 transition-colors', agreed ? 'bg-white' : 'bg-white/25')}>
             <span className={cn('block w-5 h-5 rounded-full bg-black transition-transform', agreed && 'translate-x-5')} />
           </span>
-        </button>
+        </button>}
       </div>
     </BwSheet>
   );
@@ -863,10 +905,11 @@ const BringsEditorSheet: React.FC<{
  * to the leading page (Figma "Duo Next / Event detail": gig left, Rider &
  * stage right): it is marked as a picker layer for duo-panes.css.
  */
-export const RiderStageScreen: React.FC<RiderStageProps & { onClose: () => void; zIndex?: number }> = ({
+export const RiderStageScreen: React.FC<RiderStageProps & { onClose: () => void; zIndex?: number; heading?: string }> = ({
   onClose,
   zIndex = 104,
   dateLabel,
+  heading,
   ...props
 }) => {
   const t = useT();
@@ -892,7 +935,7 @@ export const RiderStageScreen: React.FC<RiderStageProps & { onClose: () => void;
   const controls = (
     <div className="flex items-center justify-between h-11 -mt-1 empty:hidden">
       <NavBackButton pane size="sm" onClick={onClose} />
-      <IconButton
+      {!props.template && <IconButton
         label={isAdmin && state.rider ? t('Share rider link') : t('Share rider PDF')}
         icon={<Share2 />}
         size="sm"
@@ -900,7 +943,7 @@ export const RiderStageScreen: React.FC<RiderStageProps & { onClose: () => void;
         className="ml-auto"
         disabled={busy}
         onClick={share}
-      />
+      />}
     </div>
   );
   const head = (
@@ -909,7 +952,7 @@ export const RiderStageScreen: React.FC<RiderStageProps & { onClose: () => void;
         {[eventTitle.toUpperCase(), dateLabel].filter(Boolean).join(' · ')}
       </span>
       {/* The Display is half the height: a smaller title leaves room for the plot. */}
-      <h1 className={laptop ? 'bw-h1' : 'bw-display-lg'}>{t('RIDER & STAGE')}</h1>
+      <h1 className={laptop ? 'bw-h1' : 'bw-display-lg'}>{heading ?? t('RIDER & STAGE')}</h1>
     </div>
   );
   if (laptop) return <RiderStageContent {...props} layout="stack" fold={{ zIndex, head, controls }} />;
@@ -924,7 +967,7 @@ export const RiderStageScreen: React.FC<RiderStageProps & { onClose: () => void;
       data-state="open"
       role="dialog"
       aria-modal="true"
-      aria-label={t('Rider & stage')}
+      aria-label={props.template ? t('Band rider') : t('Rider & stage')}
     >
       <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain">
         <div

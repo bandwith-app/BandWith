@@ -65,6 +65,26 @@ export async function getEventStage(eventId: string): Promise<Result<EventStage 
 }
 
 /**
+ * The saved stages of several gigs of a band, by event id (plan R6: "Update
+ * gigs coming up" compares each with the band rider). Gigs with nothing
+ * saved are not in the map.
+ */
+export async function listEventStages(bandId: string, eventIds: string[]): Promise<Result<Map<string, StageData>>> {
+  const out = new Map<string, StageData>();
+  if (eventIds.length === 0) return { data: out, error: null };
+  const read = (cols: string) => supabase.from('event_stage').select(cols).eq('band_id', bandId).in('event_id', eventIds);
+  let extra: string[] = LATER.flat();
+  let { data, error } = await read(['event_id', STAGE_COLS, ...extra].join(', '));
+  for (let drop = dropAfter(error); drop && drop.some((c) => extra.includes(c)); drop = dropAfter(error)) {
+    extra = extra.filter((c) => !drop!.includes(c));
+    ({ data, error } = await read(['event_id', STAGE_COLS, ...extra].join(', ')));
+  }
+  if (error) return { data: out, error: isMissing(error) ? null : new Error(error.message) };
+  for (const row of (data ?? []) as any[]) out.set(String(row.event_id), asStageData(row));
+  return { data: out, error: null };
+}
+
+/**
  * Saves the whole stage of a gig (admins). The input details (205), plot
  * extras and day-of-show details (206) are written only when the stage
  * carries them, so a save from a screen that never loaded them does not wipe
