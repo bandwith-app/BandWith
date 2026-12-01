@@ -212,6 +212,15 @@ export const buildSeed = (): DemoDB => {
     ev(8, { band_id: null, title: 'Vocal lesson', event_type: 'other', event_date: day(3), start_time: '11:00', end_time: '12:00', venue_name: 'Astoria Voice Studio', venue_city: 'Queens', fee: null }),
   ];
 
+  const paidRow = (daysAgo: number, method: string, note: string | null = null) => ({
+    paid_at: ago(60 * 24 * daysAgo), paid_method: method, paid_on: day(-daysAgo), paid_note: note,
+  });
+  const payoutOf = (eventId: string, userId: string) => {
+    if (eventId === id(607)) return paidRow(17, userId === IDS.sam ? 'venmo' : 'zelle');
+    if (eventId === id(602) && userId === IDS.marta) return paidRow(2, 'zelle', 'Advance from the deposit');
+    if (eventId === id(602) && userId === IDS.jonah) return paidRow(1, 'cash');
+    return { paid_at: null, paid_method: null, paid_on: null, paid_note: null };
+  };
   const event_members: Row[] = [];
   let em = 0;
   for (const e of events) {
@@ -225,7 +234,9 @@ export const buildSeed = (): DemoDB => {
         fee: e.event_type === 'gig' ? m.fee : null, role: m.instrument, notes: null,
         responded_at: pendingForMe ? null : created, created_at: created,
         // Montauk is settled; Summer Fest still shows "Payouts due" on Home.
-        paid_at: e.id === id(607) ? created : null,
+        // Plan F3: a payout says how and when. The wedding paid two musicians
+        // ahead from the deposit (Zelle, cash); the others are still pending.
+        ...payoutOf(e.id, m.u),
       });
     }
   }

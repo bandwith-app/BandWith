@@ -29,7 +29,7 @@ const keyOf = (eventId: string, userId: string) => `${eventId}:${userId}`;
  * The RPC is not there yet (database before 071): fall back to the old
  * direct column access so the app works during the rollout.
  */
-const isMissingRpc = (err: { code?: string; message?: string } | null): boolean =>
+export const isMissingRpc = (err: { code?: string; message?: string } | null): boolean =>
   !!err && (err.code === 'PGRST202' || err.code === '42883' || /could not find the function/i.test(err.message || ''));
 
 /**
