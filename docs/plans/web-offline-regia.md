@@ -1,7 +1,7 @@
 # Stage manager on a laptop: the web app offline ("Regia da laptop")
 
-Status: **DRAFT plan, nothing built.** Planned on top of `main` 58af9cef1 (2026-11-30). Build starts only on the owner's go.
-No migration is applied by this plan; the one it needs (a flag row, §9) is written at build time and applied by the owner's release.
+Status: **DRAFT plan, nothing built.** Planned on top of `main` 58af9cef1 (2026-11-30); §5.5 added 2026-12-01. Build starts only on the owner's go.
+No migration is applied by this plan; the two it needs (a flag row, §9, and the daily job's nudges, §5.5) are written at build time and applied by the owner's release.
 
 Contents
 
@@ -188,6 +188,32 @@ If none is available, the phones still have the whole show on their own and foll
 - **Fallback**: if the bridge drops, the laptop shows it at once (red line, "Phones on their own") and keeps playing audio; the phones keep the last song.
 - **Native work**: a writable characteristic + pass-through in `StageBlePlugin.swift` and the Android plugin, a TestFlight build and an APK; old apps keep working as members (the frame format doesn't change).
 
+### 5.5 A member who never signed in (owner's question, 2026-12-01)
+
+**Who is fine already.** A member who signed in once keeps the session on the phone (`authSession.ts`, `getSessionOfflineSafe`): with no network the app opens on the stored session, never on the sign-in screen, and Stage reads the live pack downloaded before (§2). Only "Sign out" ends it.
+
+**The gap.** Signing in needs the server (email + 6-digit code). A lineup member who **never signed in** on the phone, or **never got tonight's pack**, has nothing at a venue with no network: no setlist, no lyrics or chords, and no gig key, so they can't follow over Bluetooth either. Typical cases: a deputy called at the last minute, a member who installed the app but never signed in, a member who signed in but never opened the date (and said no to automatic downloads). Someone without the app at all can't be helped by any app (installing needs the internet too): the paper fallback (3) is for them.
+
+Today's readiness row hides most of them: `offlineCounts` (`OfflineMembersRow.tsx`) counts only lineup members **with an account**, so a member or deputy with no account isn't in "4 of 5", and **Remind** is a push, which reaches only a phone that is signed in.
+
+Three parts. No native code, but the phone side (sign-in line, tonight first) reaches members with the next TestFlight/APK; the automatic nudges change the existing daily job (one migration redefining that function, SQL shown to the owner before it's applied):
+
+**1. Catch it days before (prevention).** Admins see who won't have the show offline, with the reason, in time to fix it:
+- **The readiness row counts the whole lineup** (members and deputies, account or not). Each person not ready gets a reason: *Never signed in* (no account, or a deputy who never claimed the link) · *Signed in, tonight not downloaded* · *Downloaded an older version* · *Ready ✓*. Shown on the event screen, the laptop's setup card (§4.4) and the Tonight column (§5.1).
+- **The fix fits the reason**: signed in → **Remind** (one push, as today). Never signed in → **Send the link**: the share sheet (WhatsApp, SMS, email) with the existing invite or deputy link and one line, *"Sign in to BandWith before Saturday so you have the setlist offline at the venue."* (the admin sends it from their own phone; the app sends nothing to people without an account).
+- **Automatic nudges** to signed-in members who aren't ready: one push **3 days before** and one **the day before** (by the existing daily job, same dedupe as Remind: at most one per day, never after the start).
+- **On the day**, if someone is still not ready, the admin's Home "Needs you first" shows one card: *"2 people won't have the show offline · See who"*.
+
+**2. Sign in at the sound check on a hotspot.** If there's any cellular signal, an admin's phone shares its hotspot and the member signs in on the spot:
+- the **sign-in screen with no network** says so instead of a generic error: *"No internet. Join a bandmate's hotspot to sign in, then you can go offline again."*;
+- right after sign-in, the app **downloads tonight's show first** (before the other dates in the window) and shows **"Ready for tonight ✓ · you can turn off the hotspot"**;
+- the laptop's **Phones** panel shows that person turning ready.
+- With no signal at all this doesn't work; then (3).
+
+**3. Paper or PDF for tonight.** The existing setlist PDF (`setlistPdf.ts`: order, key, BPM, duration; drawn on a canvas, works offline) gets an option **"With lyrics and chords"**: one song per page or two columns, from the show pack, so it works on the laptop with no network. **"Print the show"** on the laptop's Tonight column and the event screen (admins). For the member without the app, or a phone that died; never contains fees or client data (the pack has none).
+
+Parked (§13): a guest phone that receives the show over Bluetooth with no sign-in.
+
 ## 6. Browsers
 
 | | Chrome / Edge (macOS, Windows, ChromeOS) | Safari (macOS) | Firefox |
@@ -227,7 +253,7 @@ Reuses what's there; no new conflict engine.
 
 - New global app flag **`web_offline`** (`app_flags`, OFF by default, documented in `docs/flags.md`). Off: no service worker registration (and an existing one is **unregistered and its caches deleted** at the next open), no "Use this device for offline shows", no web prefetch ahead. Packs already on the laptop stay readable (same rule as `live_pack`: losing them at a gig is worse).
 - **Emergency**: if a broken worker ever ships, a `sw.js` that only unregisters itself and clears its caches is deployed (Workbox "self-destroying" pattern); with `no-cache` on `/sw.js`, browsers pick it up on the next navigation.
-- **Migration** (written at build, applied by the owner's release): one row in `app_flags` for `web_offline` (off), plus a `GRANT` only if a new readable column appears (none planned). No new tables: the laptop's readiness reuses `live_pack_status` (170), with a `web:` prefix on its `device_id`.
+- **Migrations** (written at build, applied by the owner's release): one row in `app_flags` for `web_offline` (off); the daily job redefined for the 3-day and 1-day nudges (§5.5); plus a `GRANT` only if a new readable column appears (none planned). No new tables: the laptop's readiness reuses `live_pack_status` (170), with a `web:` prefix on its `device_id`.
 - The bridge (W5) sits behind the existing `ble_live` flag plus a new device-side check (native build version).
 
 ## 10. Phases, time, risks
@@ -240,10 +266,11 @@ Estimates at the pace of the last weeks (plan-to-merged in hours for features of
 | **W2 · Ready offline** | "Use this device for offline shows" (admins), web prefetch ahead (live pack 7 d, audio 3 d), `storage.persist` + estimate, setup card + readiness rows, offline boot check (session from storage, no sign-out on network errors), 14-day grace | 1–1.5 days |
 | **W3 · Show pack** | Run of show, rider & stage, people, venue in `show_pack:`; the Tonight column, Rider & stage and People tabs read from the pack; privacy test on the builder | 1 day |
 | **W4 · Stage on the laptop offline** | Leader with no network, keyboard/pedal keys, Phones panel (internet / own), outbox + reconnect order, conflict lines, hotspot help | 1 day |
+| **W4b · Nobody left out** (§5.5) | Readiness for the whole lineup with reasons, Send the link, nudges 3 days / 1 day before (daily job, one migration), the Home card on the day; offline sign-in line + tonight first + "Ready for tonight ✓"; setlist PDF "With lyrics and chords" + Print the show | 1 day |
 | **W5 · Bluetooth bridge** | Web Bluetooth central on the laptop, signed frames from the laptop, clock offset via the bridge; native writable characteristic + pass-through (iOS, Android); TestFlight + APK | 1.5 days + builds + a 2-phone session |
 | **W6 · Words** | 6 languages, Academy article (`stage-manager-laptop`) in all languages, handbook PDF, release notes | 0.5 day |
 
-**Total about 6–7 days.** W1–W4 (about 4 days) already give a laptop that works offline with phones on a hotspot, with no native build. W5 is the only part that needs new app builds and the owner's phones.
+**Total about 7–8 days.** W1–W4b (about 5 days) already give a laptop that works offline with phones on a hotspot and nobody missing the show unnoticed; W4b's phone side ships with the next app builds. W5 is the only part that needs new native code and the owner's phones.
 
 **Risks**
 1. **A service worker can pin an old version** (the worst web bug there is). Mitigations: `no-cache` on `/sw.js`, prompt-based updates, the kill flag that unregisters, the self-destroying worker ready to deploy, an e2e that deploys v1 → v2 and checks the update.
@@ -259,7 +286,7 @@ Estimates at the pace of the last weeks (plan-to-merged in hours for features of
 ## 11. Tests
 
 Every phase ships failing-first tests; then the emulator gate before any candidate.
-- **Unit (vitest)**: manifest fields and icons exist; the service worker's routing table (navigation fallback, the deny list, **Supabase and every other origin never answered**, non-GET never answered); the update deferral (`canUpdateNow` false during Stage, count-in, Regia audio, unsent outbox); the show-pack builder **never contains** fee / client / contract / quote fields (a fixture with all of them set); the surfaces registry wipes every registered store at sign-out and on the kill flag; the 14-day grace; reconnect order; the bridge frame pass-through (laptop-signed frame verifies on a member, a bridge-modified one doesn't); native strip removes `sw.js`.
+- **Unit (vitest)**: manifest fields and icons exist; the service worker's routing table (navigation fallback, the deny list, **Supabase and every other origin never answered**, non-GET never answered); the update deferral (`canUpdateNow` false during Stage, count-in, Regia audio, unsent outbox); the show-pack builder **never contains** fee / client / contract / quote fields (a fixture with all of them set); the surfaces registry wipes every registered store at sign-out and on the kill flag; the 14-day grace; reconnect order; the bridge frame pass-through (laptop-signed frame verifies on a member, a bridge-modified one doesn't); native strip removes `sw.js`; readiness counts the whole lineup with the right reason (no account, deputy not claimed, no pack, old version, ready); nudges at most one a day and never after the start; tonight downloads first after sign-in; the "With lyrics and chords" PDF never contains fee or client fields.
 - **Playwright** (production build served by `vite preview`, because a service worker needs it): install-ready (manifest + worker active); **`context.setOffline(true)` → reload → the app opens**, Stage leader opens the show from the pack, Play/next/struck-off work, the outbox count shows; back online → changes synced, conflict line shown for a setlist changed by a second context; v1 → v2 deploy → "Update ready" appears, but not while Stage is open; flag off → worker unregistered. Web Bluetooth is mocked (`navigator.bluetooth` stub) in e2e; the real thing is a device test.
 - **Emulator gate** (the rule): iOS sims, iPad, Duo in every posture, Android emulator — the native apps must behave exactly as before (no worker, no new prompts), and the wide Stage screen with the Tonight column must fit iPad and Duo Laptop/book.
 - **Device session with the owner**: a Mac with Chrome into a mixer, 2 phones. (1) Wi-Fi off, laptop on a phone hotspot. (2) Airplane mode everywhere, Bluetooth on, bridge phone, count-in side by side. (3) Reconnect and sync.
@@ -276,13 +303,15 @@ Each has a recommended default (in bold), per the "best solution" rule; change a
 7. **Browsers**: *Chrome and Edge supported; Safari "works without Bluetooth" with a banner; Firefox not tested.*
 8. **Name**: IT **"Regia da laptop"**, EN **"Stage manager on a laptop"**, setup card "Use this laptop offline"; es/fr/de/pt follow the existing Regia names.
 9. **Rider, plot and run of show read-only offline in v1** (edits need a connection). *Default: yes.*
-10. **Release**: *its own release after the current one*, W1–W4 first (no native build), W5 with the next TestFlight/APK.
+10. **Release**: *its own release after the current one*, W1–W4b first (W4b's phone side rides the next app builds), W5 with the next TestFlight/APK.
+11. **Members who never signed in** (§5.5): *build 1–3* (readiness with reasons + Send the link + nudges 3 days and 1 day before; hotspot sign-in with tonight first; PDF with lyrics and chords). Decided by the owner 2026-12-01; the Bluetooth guest stays parked.
 
 ## 13. Later, not planned now
 
 - **Local network** sync (option C): WebRTC with QR pairing, or a small "Regia box" (e.g. a Raspberry Pi) on the band's router.
 - Editing the rider, plot and run of show offline (needs field-level merge).
 - Offline for **members** on the web beyond the shell (their packs on a laptop).
+- **Guest on stage over Bluetooth** (§5.5): a phone with the app but never signed in scans a QR on the laptop or an admin's phone and receives tonight's setlist, lyrics and chords over Bluetooth (no audio, no private data), then follows as a guest. About 2 days + native builds; only if 1–3 prove not enough.
 - Background refresh on the web (Periodic Background Sync is Chrome-only and needs engagement; not worth it now).
 - The agency web mode reuses §3.6 when its own plan is approved (PR #406, §4.11).
 
