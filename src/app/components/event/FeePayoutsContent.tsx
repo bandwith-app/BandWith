@@ -1,5 +1,5 @@
 import React from 'react';
-import { Check, Pencil, Plus, X } from '@/app/components/icons';
+import { Check, FileText, Pencil, Plus, X } from '@/app/components/icons';
 import { DotText } from '@/app/components/bw';
 import { IconButton } from '@/app/components/bw/Screen';
 import { cn } from '@/app/components/ui/utils';
@@ -8,11 +8,16 @@ import { PaidBadge, memberRoleLabel, type ResolvedMember } from './parts';
 import { useT } from '@/lib/i18n';
 import type { GigExpense } from '@/lib/services/transactions';
 import { useExpenseLabels } from './GigExpenseSheet';
+import { usePayoutWords } from './payoutWords';
 
 /**
  * Fee & payouts sheet body (Figma 23:1104, "iPad · 03 Fee & payouts"):
  * admins see the band fee, what is still due and every musician with a
  * paid toggle; a member sees their own fee and whether it was paid.
+ *
+ * Plan F3: a paid musician reads "Paid · Zelle · Dec 6" (how and when, 207)
+ * with the note under it; admins tap that line to correct it and reach the
+ * statements from here. A member sees only their own line.
  */
 export const FeePayoutsContent: React.FC<{
   isAdmin: boolean;
@@ -32,6 +37,12 @@ export const FeePayoutsContent: React.FC<{
   settingPaid?: string | null;
   /** Members: their own paid status (null: not paid yet; undefined: unknown). */
   ownPaidAt?: string | null;
+  /** Members: how and when they were paid (their own row only). */
+  ownPayout?: Pick<ResolvedMember, 'paidAt' | 'paidMethod' | 'paidOn' | 'paidNote'> | null;
+  /** Admins: correct the method, date or note of a musician already paid. */
+  onEditPayout?: (userId: string) => void;
+  /** Admins: statement PDFs of the musicians. */
+  onStatements?: () => void;
   error?: string | null;
   /** Admins (plan F2): the gig's expenses, taken out of the band fund. */
   expenses?: GigExpense[];
@@ -52,6 +63,9 @@ export const FeePayoutsContent: React.FC<{
   onSetPaid,
   settingPaid,
   ownPaidAt,
+  ownPayout,
+  onEditPayout,
+  onStatements,
   error,
   expenses = [],
   onAddExpense,
@@ -60,6 +74,8 @@ export const FeePayoutsContent: React.FC<{
 }) => {
   const t = useT();
   const expenseLabels = useExpenseLabels();
+  const payoutWords = usePayoutWords();
+  const ownPaidLine = !isAdmin && ownPayout ? payoutWords.line(ownPayout) : '';
   const expenseTotal = expenses.reduce((n, e) => n + (Number(e.amount) || 0), 0);
   const paidCount = members.filter((m) => !!m.paidAt).length;
   const due = members.filter((m) => !m.paidAt);
@@ -72,8 +88,15 @@ export const FeePayoutsContent: React.FC<{
           <DotText text={feeValue} size={32} label={feeValue} />
         </div>
         {isAdmin && onEditFee && <IconButton label={t('Edit fee')} variant="sheet" size="sm" icon={<Pencil />} onClick={onEditFee} />}
-        {!isAdmin && paidSupported && ownPaidAt !== undefined && <PaidBadge paid={!!ownPaidAt} />}
+        {!isAdmin && paidSupported && (ownPaidAt !== undefined || ownPayout) && <PaidBadge paid={!!(ownPaidAt ?? ownPayout?.paidAt)} />}
       </div>
+
+      {ownPaidLine && (
+        <div className="flex flex-col gap-0.5 rounded-[20px] bg-foreground/[0.08] px-4 py-3" data-testid="own-payout">
+          <span className="bw-label-sm">{ownPaidLine}</span>
+          {ownPayout?.paidNote && <span className="bw-body-sm text-muted-foreground break-words">{ownPayout.paidNote}</span>}
+        </div>
+      )}
 
       {isAdmin && paidSupported && members.length > 0 && dueTotal > 0 && (
         <div className="flex items-center justify-between gap-3 rounded-[20px] bg-accent text-accent-foreground px-4 py-3">
@@ -92,19 +115,40 @@ export const FeePayoutsContent: React.FC<{
           {members.map((m, idx) => {
             const paid = !!m.paidAt;
             const canToggle = paidSupported && !!onSetPaid && !!m.userId;
+            // "Paid · Zelle · Dec 6" takes the badge's place: how and when say more than PAID.
+            const paidLine = paidSupported ? payoutWords.line(m) : '';
             return (
-              <div key={m.userId || idx} className="flex items-center justify-between gap-3 rounded-full bg-foreground/[0.08] pl-2 pr-2 py-2">
+              <div
+                key={m.userId || idx}
+                className={cn('flex items-center justify-between gap-3 bg-foreground/[0.08] pl-2 pr-2 py-2', paidLine ? 'rounded-[24px]' : 'rounded-full')}
+              >
                 <div className="flex items-center gap-3 min-w-0">
                   <span className="w-8 h-8 rounded-full bg-white text-black flex items-center justify-center bw-label-sm shrink-0">
                     {m.initials}
                   </span>
-                  <span className="bw-label-sm truncate">
-                    {m.name} · {memberRoleLabel(m.role, t)}
+                  <span className="min-w-0 flex flex-col">
+                    <span className="bw-label-sm truncate">
+                      {m.name} · {memberRoleLabel(m.role, t)}
+                    </span>
+                    {paidLine &&
+                      (onEditPayout && m.userId ? (
+                        <button
+                          type="button"
+                          aria-label={t('Edit the payout of {name}', { name: m.name })}
+                          onClick={() => onEditPayout(m.userId!)}
+                          className="relative after:absolute after:inset-x-0 after:-inset-y-2 after:content-[''] text-left bw-body-sm text-muted-foreground truncate underline underline-offset-4 decoration-foreground/30 cursor-pointer"
+                        >
+                          {paidLine}
+                        </button>
+                      ) : (
+                        <span className="bw-body-sm text-muted-foreground truncate">{paidLine}</span>
+                      ))}
+                    {paidLine && m.paidNote && <span className="bw-body-sm text-muted-foreground truncate">{m.paidNote}</span>}
                   </span>
                 </div>
                 <span className="flex items-center gap-2 shrink-0">
                   <span className="bw-label-md">{formatMoney(m.fee)}</span>
-                  {paidSupported && <PaidBadge paid={paid} />}
+                  {paidSupported && !paidLine && <PaidBadge paid={paid} />}
                   {canToggle && (
                     <button
                       type="button"
@@ -128,6 +172,16 @@ export const FeePayoutsContent: React.FC<{
               </div>
             );
           })}
+          {onStatements && (
+            <button
+              type="button"
+              onClick={onStatements}
+              className="self-start flex items-center gap-2 min-h-11 bw-label-sm underline underline-offset-4 cursor-pointer"
+            >
+              <FileText className="w-4 h-4" />
+              {t('Musician statements')}
+            </button>
+          )}
         </div>
       )}
 
