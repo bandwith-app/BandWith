@@ -658,7 +658,7 @@ const gigs: AreaText = {
       roles: ["admin", "member"],
       kind: "task",
       keywords: ["rider", "fiche technique", "plan de scène", "patch", "voies", "backline", "lien pour la salle", "qui apporte quoi"],
-      related: ["gig-workspace", "create-a-gig-on-ipad", "show-readiness", "contracts-and-docs"],
+      related: ["input-list-for-the-engineer", "stage-units", "gig-workspace", "create-a-gig-on-ipad", "show-readiness", "contracts-and-docs"],
       body: [
         { type: "p", text: "Chaque concert du groupe a une section **FICHE TECHNIQUE & SCÈNE**. Touche **OUVRIR** pour voir la fiche technique, le plan de scène, le patch et qui apporte quoi." },
         {
@@ -668,9 +668,9 @@ const gigs: AreaText = {
             "Ouvre le concert et touche **OUVRIR** à côté de **FICHE TECHNIQUE & SCÈNE**.",
             "Sous **Fiche technique**, touche **CRÉER LA FICHE** si le concert n’en a pas.",
             "Sous **Plan de scène**, touche **MODIFIER**. Sous le plan, la première rangée de pastilles (**Ajouter un musicien**) ajoute un instrument : chant, guitare, basse, claviers, batterie, percussions, sax ou trompette. La deuxième rangée (**Ajouter du matériel**) ajoute **Autre musicien**, un retour, une enceinte ou un boîtier DI. Maintiens le doigt sur un emplacement vide pour obtenir les mêmes choix à cet endroit.",
-            "Maintiens un élément jusqu’à ce qu’il se soulève, puis fais-le glisser et lâche-le ; un balayage rapide fait toujours défiler la page. Touche un élément pour changer son code court et sa légende, ou pour le retirer. Au clavier : Tab pour atteindre un élément, Entrée pour le modifier, flèches pour le déplacer. Indique le **Nom de la configuration**, la **Largeur de scène (m)** et la **Profondeur de scène (m)**, puis **ENREGISTRER LE PLAN**. **+ NOUVELLE CONFIGURATION** et **SUPPRIMER LA CONFIGURATION** gèrent plusieurs configurations.",
+            "Maintiens un élément jusqu’à ce qu’il se soulève, puis fais-le glisser et lâche-le ; un balayage rapide fait toujours défiler la page. Touche un élément pour changer son code court et sa légende, ou pour le retirer. Au clavier : Tab pour atteindre un élément, Entrée pour le modifier, flèches pour le déplacer. Indique le **Nom de la configuration** ainsi que la largeur et la profondeur de la scène, dans les [[stage-units|unités de scène]] de ton groupe, puis **ENREGISTRER LE PLAN**. **+ NOUVELLE CONFIGURATION** et **SUPPRIMER LA CONFIGURATION** gèrent plusieurs configurations.",
             "Enregistrer le plan remplit le patch pour toi : chaque instrument ajoute ses voies habituelles dans l’ordre de la console (batterie : grosse caisse, caisse claire, OH L et OH R ; basse : une voie DI ; un boîtier DI : sa propre ligne). Retirer un élément retire ses voies.",
-            "À côté de **Patch**, touche **MODIFIER LA LISTE** pour peaufiner : **AJOUTER UNE VOIE**, change **SOURCE**, **MICRO / DI** et **Qui**, fais glisser pour réordonner, puis **ENREGISTRER LA LISTE**. Tes changements restent quand tu enregistres de nouveau le plan. **CRÉER D'APRÈS LA FORMATION** dans l’éditeur repart des instruments de la formation.",
+            "À côté de **Patch**, touche **MODIFIER LA LISTE** pour peaufiner : **AJOUTER UNE VOIE**, change **SOURCE**, **MICRO / DI** et **Qui**, règle le pied, le 48V et les notes de chaque voie pour l’ingé son ([[input-list-for-the-engineer]]), fais glisser pour réordonner, puis **ENREGISTRER LA LISTE**. Tes changements restent quand tu enregistres de nouveau le plan. **CRÉER D'APRÈS LA FORMATION** dans l’éditeur repart des instruments de la formation.",
             "S’il n’y a pas encore de voies, touche **CRÉER D'APRÈS LA FORMATION** sous **Patch**. Si la formation change ensuite, la liste propose **METTRE À JOUR D'APRÈS LA FORMATION** ou **GARDER CETTE LISTE**. Si tu as modifié la liste à la main, BandWith demande d’abord (**Refaire le patch ?**), car tes changements seraient remplacés.",
             "À côté de **Qui apporte quoi**, touche **MODIFIER**, vérifie la liste suggérée d’après le line-up, remplis **LE GROUPE APPORTE** et **LA SALLE FOURNIT** (un élément par ligne), coche **La salle a validé** quand c’est réglé, et touche **ENREGISTRER**.",
           ],
@@ -681,6 +681,7 @@ const gigs: AreaText = {
           items: [
             "Touche **PARTAGER LE LIEN AVEC LA SALLE** (ou **Partager le lien de la fiche**) et envoie-le comme d’habitude.",
             "Ou touche **PDF** / **Partager le PDF de la fiche** pour un fichier.",
+            "Pour la console de l’ingé son, touche **CSV** à côté de **Patch**.",
             "La fiche affiche **ENVOYÉE À LA SALLE {date}**. La préparation passe à **Fiche technique v{version} · envoyée à la salle**. Partager le PDF compte aussi comme envoi ; l’enregistrer sur le téléphone, non.",
           ],
         },
@@ -689,7 +690,7 @@ const gigs: AreaText = {
           title: "La page de la salle",
           items: [
             "La salle ouvre le lien dans un navigateur, sans compte.",
-            "La page montre la fiche technique, les horaires et la salle du concert, le plan de scène, le patch et qui apporte quoi, dans la langue de la salle quand elle est disponible.",
+            "La page montre la fiche technique, les horaires et la salle du concert, le plan de scène, le patch (avec le pied, le 48V et les notes de chaque voie) et qui apporte quoi, dans la langue de la salle quand elle est disponible. Les dimensions et l’alimentation électrique sont dans les unités de scène du groupe.",
             "Elle ne montre jamais le client ni aucun cachet.",
           ],
         },
@@ -709,13 +710,106 @@ const gigs: AreaText = {
       ],
     },
     {
+      id: "input-list-for-the-engineer",
+      title: "Le patch pour l’ingé son",
+      summary: "Donne à chaque voie un pied, le 48V et une courte note, et envoie le patch à la console en fichier CSV.",
+      roles: ["admin", "member"],
+      kind: "task",
+      keywords: ["patch", "input list", "liste des voies", "patch list", "pied de micro", "alimentation fantôme", "48v", "micro statique", "csv", "console", "ingé son", "ingénieur du son", "façade", "foh"],
+      related: ["rider-and-stage", "stage-units", "contracts-and-docs"],
+      body: [
+        { type: "p", text: "En plus de la source, du micro ou de la DI et de qui joue, chaque voie du patch indique le pied qu’il lui faut, si elle a besoin de l’alimentation fantôme 48V et tout ce que l’ingé son doit savoir." },
+        {
+          type: "steps",
+          title: "Remplir les détails (admins)",
+          items: [
+            "Ouvre le concert, touche **OUVRIR** à côté de **FICHE TECHNIQUE & SCÈNE**, puis **MODIFIER LA LISTE** à côté de **Patch**.",
+            "Touche une voie pour l’ouvrir.",
+            "Sous **PIED**, choisis **Grand**, **Petit**, **Pince** ou **Aucun**.",
+            "Active **Alimentation fantôme 48V** pour un micro statique ou une DI active.",
+            "Sous **NOTES**, écris jusqu’à 60 caractères pour l’ingé son, par exemple l’emplacement du micro.",
+            "Touche **ENREGISTRER LA LISTE**.",
+          ],
+        },
+        {
+          type: "list",
+          title: "Ce que BandWith remplit pour toi",
+          items: [
+            "Un pied adapté à la source : une pince pour la caisse claire et les toms, un petit pied pour la grosse caisse et les amplis, aucun pour une DI, un grand pied pour le reste.",
+            "Le 48V pour les micros statiques bien connus (C414, KM184, SM81, Beta 91A et autres du même genre) et pour les DI actives.",
+            "Change ce que tu veux : une voie ne garde que ce que tu as changé et suit les valeurs par défaut pour le reste.",
+          ],
+        },
+        {
+          type: "steps",
+          title: "L’envoyer à la console",
+          items: [
+            "Ouvre **FICHE TECHNIQUE & SCÈNE** dans le concert.",
+            "À côté de **Patch**, touche **CSV**.",
+            "Envoie le fichier comme d’habitude, ou enregistre-le. Il porte le nom du concert et contient une ligne par voie : voie, source, micro ou DI, pied, 48V, qui et notes. L’ingé son l’ouvre dans un tableur ou le charge sur la console.",
+          ],
+        },
+        {
+          type: "list",
+          title: "Où les détails apparaissent",
+          items: [
+            "Dans le concert : le pied sous chaque source, un badge 48V et la note en petits caractères.",
+            "Dans le PDF de la fiche technique : une colonne pied et une colonne 48V, avec les notes sous la source.",
+            "Sur la page de la salle, dans la langue de la salle quand elle est disponible.",
+          ],
+        },
+        {
+          type: "roles",
+          rows: [
+            { role: "admin", text: "Règle le pied, le 48V et les notes de chaque voie, et exporte le CSV." },
+            { role: "member", text: "Voit les détails en lecture seule et peut aussi exporter le CSV." },
+          ],
+        },
+        { type: "note", tone: "privacy", text: "La salle lit les notes sur sa page et dans le PDF : n’y mets ni cachets ni remarques privées." },
+        { type: "shot", id: "rider-input-list", caption: "Le patch d’un concert : pieds, 48V et notes pour l’ingé son, avec CSV à côté de MODIFIER LA LISTE." },
+      ],
+    },
+    {
+      id: "stage-units",
+      title: "Pieds ou mètres sur scène",
+      summary: "Le plan de scène, la fiche technique et la page de la salle utilisent les unités de ton groupe : pieds et 120 V, ou mètres et 230 V.",
+      roles: ["admin", "member"],
+      kind: "task",
+      keywords: ["pieds", "mètres", "feet", "meters", "unités", "impérial", "métrique", "dimensions de la scène", "taille de la scène", "alimentation électrique", "courant", "20 a", "120 v", "230 v", "circuits"],
+      related: ["rider-and-stage", "pricing-sheet", "input-list-for-the-engineer"],
+      body: [
+        { type: "p", text: "Les dimensions de la scène, l’alimentation électrique dont le groupe a besoin et le texte standard de la fiche technique utilisent un seul jeu d’unités pour tout le groupe : des pieds avec des circuits de 20 A en 120 V, ou des mètres avec des circuits de 16 A en 230 V. Tout le groupe et la salle lisent les mêmes unités, quel que soit leur téléphone." },
+        {
+          type: "list",
+          title: "Comment BandWith les choisit",
+          items: [
+            "Un groupe qui facture depuis les États-Unis a les pieds ; un groupe de tout autre pays a les mètres.",
+            "Tant qu’aucun pays n’est indiqué, un groupe qui fixe ses prix en dollars américains a les pieds.",
+            "Tant qu’un admin n’a pas choisi, les unités suivent ces deux règles.",
+          ],
+        },
+        {
+          type: "steps",
+          title: "Les choisir toi-même (admins)",
+          items: [
+            "Touche ton avatar en haut de l’accueil, puis **Réglages du groupe**.",
+            "Touche **Trajet et son**.",
+            "Sous **3. Fiche technique et scène**, dans **Unités de la scène**, choisis **Pieds · 120 V** ou **Mètres · 230 V**.",
+            "Touche **Enregistrer**.",
+          ],
+        },
+        { type: "note", tone: "tip", text: "Changer d’unités ne déplace rien : le plan garde ses dimensions, seuls changent les nombres que tu lis et que tu saisis. Un nombre entier de pieds reste entier après l’enregistrement." },
+        { type: "p", text: "Les miles ou les kilomètres des trajets et des dépenses suivent la même règle de pays ; voir [[gig-expenses-and-mileage]]." },
+      ],
+    },
+    {
       id: "fee-and-payouts-on-a-gig",
       title: "Cachet et paiements d’un concert",
       summary: "Vois le cachet du groupe et ce qu’on doit à chaque musicien, et marque les musiciens comme payés après le concert.",
       roles: ["admin", "member"],
       kind: "task",
-      keywords: ["paiement", "payer les musiciens", "marquer comme payé", "caisse du groupe", "acompte", "mon cachet", "règlement"],
-      related: ["payouts-due", "gig-lineup-and-fees", "gig-on-home", "what-members-see-on-a-gig"],
+      keywords: ["paiement", "payer les musiciens", "marquer comme payé", "caisse du groupe", "acompte", "mon cachet", "règlement", "devis accepté", "remise"],
+      related: ["gig-expenses-and-mileage", "payouts-due", "gig-lineup-and-fees", "gig-on-home", "what-members-see-on-a-gig"],
       body: [
         {
           type: "steps",
@@ -726,13 +820,24 @@ const gigs: AreaText = {
             "Touche l’interrupteur rond à côté d’un musicien (**{name} payé**) pour le marquer payé ou non payé.",
             "Ou touche **TOUT MARQUER COMME PAYÉ** pour marquer tous les musiciens qui ont confirmé, ont un cachet et ne sont pas encore payés.",
             "Touche le crayon (**Modifier le cachet**) pour changer les cachets, **Cachet à définir** ou le supplément du groupe.",
+            "Touche **Ajouter une dépense** pour un coût du concert, comme le kilométrage ou une location : il est déduit de la caisse du groupe ([[gig-expenses-and-mileage]]).",
+          ],
+        },
+        {
+          type: "steps",
+          title: "Garder le cachet et le devis accepté identiques (admins)",
+          items: [
+            "Quand le concert vient d’un devis accepté par le client, la feuille du cachet montre le **Devis accepté** avec son numéro et son montant.",
+            "Saisis un autre montant et la feuille demande pourquoi : remplis **Pourquoi il diffère (obligatoire)**, par exemple une remise pour paiement en espèces ou une commission d’agence. Ou touche **Aligner sur le devis** pour revenir au montant accepté par le client.",
+            "Tant que les deux diffèrent, la carte du cachet le signale en orange, avec ta raison, et **CACHET & PAIEMENTS** propose **Alignez sur le devis ou dites pourquoi**.",
+            "Quand ils concordent, la feuille affiche **Comme convenu avec le client** et le numéro du devis.",
           ],
         },
         {
           type: "list",
           title: "Ce que montre la carte du cachet",
           items: [
-            "Admins : le **Cachet du groupe**, **Paiements des musiciens ({count})**, la **Caisse du groupe** (ce qui reste au groupe) et l’**Acompte** avec sa part et **payé**. Étiquettes : **ACOMPTE DÛ** et **À discuter** (cachet à définir).",
+            "Admins : le **Cachet du groupe**, **Paiements des musiciens ({count})**, les dépenses, la **Caisse du groupe** (ce qui reste au groupe, après les paiements et les dépenses) et l’**Acompte** avec sa part et **payé**. Étiquettes : **ACOMPTE DÛ** et **À discuter** (cachet à définir).",
             "Membres : **Ton cachet**, et **DÉTAILS DU PAIEMENT**, qui ouvre **Ton cachet attribué** avec un badge payé ou non payé.",
           ],
         },
@@ -742,11 +847,48 @@ const gigs: AreaText = {
           items: [
             "Après un concert du groupe qui a eu lieu, chaque musicien confirmé avec un cachet supérieur à zéro et non marqué payé est à payer. Les musiciens en attente ou qui ont refusé ne sont dus de rien.",
             "Les concerts qui finissent après minuit comptent une fois vraiment terminés.",
-            "Les admins voient **Paiements à faire** dans **À vous** sur l’accueil avec **Payer**, qui ouvre le concert sur cette feuille. Les membres voient **On te doit {amount}** avec **Ouvrir**.",
+            "Les admins voient **Paiements à faire** dans À vous sur l’accueil avec **Payer**, qui ouvre le concert sur cette feuille. Les membres voient **On te doit {amount}** avec **Ouvrir**.",
           ],
         },
         { type: "note", tone: "privacy", text: "Un membre ne voit jamais que son propre cachet et son paiement. Le cachet du groupe, les cachets des autres musiciens, la caisse du groupe et l’acompte sont réservés aux admins." },
         { type: "note", tone: "tip", text: "Les paiements, c’est le groupe qui paie ses musiciens. Le client qui paie le groupe, les factures et le registre sont dans [[payouts-due]]." },
+      ],
+    },
+
+    {
+      id: "gig-expenses-and-mileage",
+      title: "Dépenses et kilométrage d’un concert",
+      summary: "Ajoute ce qu’un concert coûte au groupe, comme la route, une location ou une commission, et vois ce qui reste vraiment dans la caisse du groupe.",
+      roles: ["admin"],
+      kind: "task",
+      keywords: ["dépense", "dépenses", "frais", "kilométrage", "miles", "kilomètres", "barème irs", "tarif irs", "location", "commission", "parking", "péages", "repas", "coûts", "caisse du groupe"],
+      related: ["fee-and-payouts-on-a-gig", "payouts-due", "stage-units"],
+      body: [
+        { type: "p", text: "Les coûts d’un concert sont déduits de la caisse du groupe. Ajoute-les dans le concert et la caisse du groupe montre ce qui reste vraiment au groupe une fois les musiciens et les coûts payés." },
+        {
+          type: "steps",
+          title: "Ajouter une dépense",
+          items: [
+            "Ouvre le concert et touche **CACHET & PAIEMENTS** sur la carte du cachet. (Sur iPad, ouvre l’onglet **ARGENT**.)",
+            "Touche **Ajouter une dépense**.",
+            "Choisis le type : **Kilométrage**, **Location**, **Commission**, **Parking et péages**, **Repas**, **Matériel** ou **Autre**.",
+            "Pour **Kilométrage**, saisis les **Miles** et vérifie le **Tarif par mile** (**Kilomètres** et **Tarif par km** hors des États-Unis). Pour **Commission**, saisis le pourcentage du cachet du concert. Pour le reste, saisis le **Montant**.",
+            "Ajoute une **Note (facultative)** et touche le bouton qui affiche le montant, par exemple Add $91.20.",
+          ],
+        },
+        {
+          type: "list",
+          title: "Ce qui change",
+          items: [
+            "La feuille liste les dépenses du concert avec leur total, chacune avec son type et son montant ; le kilométrage indique la distance et le tarif, par exemple 120 mi × 0.76.",
+            "La carte du cachet montre les dépenses, et la **Caisse du groupe** baisse de leur total, au centime près.",
+            "Si les coûts dépassent ce qui reste, la ligne indique **Caisse du groupe · perte**.",
+            "Pour en retirer une, touche le × à côté et confirme **Supprimer cette dépense ?**.",
+          ],
+        },
+        { type: "note", tone: "tip", text: "Pour un groupe aux États-Unis, le tarif par mile part du barème professionnel de l’IRS à la date du concert. C’est une aide, pas un conseil fiscal : change-le si tu utilises un autre tarif. Ailleurs, le tarif est vide au départ." },
+        { type: "note", tone: "privacy", text: "Les dépenses sont réservées aux admins, comme le cachet du groupe et la caisse du groupe. Les membres ne voient que leur propre cachet." },
+        { type: "shot", id: "gig-expense-mileage", caption: "Ajout du kilométrage : 120 miles au barème de l’IRS, avec le montant sur le bouton." },
       ],
     },
 

@@ -5,9 +5,10 @@
 // as seen for the band; `&preview=1` (the band checking its own link)
 // does not.
 
-import { asStageData, channelLabel, type StageData, type StagePlot } from './lib/stagePlot';
+import { asStageData, channelLabel, channelNumbers, type PlotItem, type StageData, type StagePlot } from './lib/stagePlot';
 import { stageSizeIn, unitsFromLocale } from './lib/stageUnits';
-import { detailOf } from './lib/inputDetails';
+import { detailOf, inputListCsv } from './lib/inputDetails';
+import { contactLine, monitorsLine, powerLine, powerText, riserText, scheduleCells, versionLabel, type ShowTimes } from './lib/showSchedule';
 import { RIDER_STRINGS, fill, pickRiderLang, type RiderStrings } from './rider/strings';
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL as string | undefined;
@@ -50,7 +51,49 @@ function h<K extends keyof HTMLElementTagNameMap>(tag: K, attrs: Record<string, 
   return el;
 }
 
-const hhmm = (v?: string | null) => (v ? v.slice(0, 5) : '');
+// The words the shared tech pack helpers (src/lib/showSchedule.ts) ask for, from this page's dictionary.
+const TR: Record<string, string> = {
+  'Load-in': S.loadIn,
+  Soundcheck: S.soundcheck,
+  Doors: S.doors,
+  Show: S.show,
+  Curfew: S.curfew,
+  'v{version} · replaces v{previous}': S.replaces,
+  '1 wedge': S.wedge1,
+  '{count} wedges': S.wedges,
+  '1 IEM pack': S.iem1,
+  '{count} IEM packs': S.iems,
+  '1 drop': S.drop1,
+  '{count} drops': S.drops,
+  '1 outlet': S.outlet1,
+  '{count} outlets': S.outlets,
+  RISER: S.riser,
+};
+const tr = (source: string, vars?: Record<string, string | number>) =>
+  fill(TR[source] ?? source, Object.fromEntries(Object.entries(vars ?? {}).map(([k, x]) => [k, String(x)])));
+const timesOf = (v: View): ShowTimes => ({ loadIn: v.load_in_time, soundcheck: v.soundcheck_time, show: v.start_time, end: v.end_time });
+const SVG = 'http://www.w3.org/2000/svg';
+/** A small inline drawing (power bolt, mic stand), no external files. */
+function icon(d: string, size: number, fill = 'currentColor') {
+  const svg = document.createElementNS(SVG, 'svg');
+  svg.setAttribute('viewBox', '0 0 12 12');
+  svg.setAttribute('width', String(size));
+  svg.setAttribute('height', String(size));
+  svg.setAttribute('aria-hidden', 'true');
+  const path = document.createElementNS(SVG, 'path');
+  path.setAttribute('d', d);
+  if (fill === 'none') {
+    path.setAttribute('fill', 'none');
+    path.setAttribute('stroke', 'currentColor');
+    path.setAttribute('stroke-width', '1.3');
+  } else path.setAttribute('fill', fill);
+  svg.append(path);
+  return svg;
+}
+const BOLT = 'M7 0.5 2 7h3.4L4.6 11.5 10 4.8H6.5L7 0.5z';
+const STAND = 'M6 1.2a1.6 1.6 0 1 1 0 3.2a1.6 1.6 0 1 1 0-3.2zM6 4.4V8M6 8 2.6 11.2M6 8l3.4 3.2';
+/** "+1 (914) 555-0142" → "tel:+19145550142" */
+const telHref = (phone: string) => `tel:${phone.replace(/[^\d+]/g, '')}`;
 const longDate = (v?: string | null) => {
   if (!v) return '';
   const [y, m, d] = v.slice(0, 10).split('-').map(Number);
@@ -72,57 +115,114 @@ function simpleCard(kicker: string, title: string, body: string) {
   return h('section', { class: 'card lime' }, h('div', { class: 'kicker' }, kicker), h('h2', { style: 'margin-top:12px' }, title), body ? h('p', {}, body) : null);
 }
 
-function headerCard(v: View) {
+function headerCard(v: View, st: StageData) {
   const tiles: [string, string][] = [
-    [S.version, `v${v.version ?? 1}`],
+    [S.version, versionLabel(v.version ?? 1, tr)],
     [S.date, v.event_date ? longDate(v.event_date) : '—'],
     [S.venue, [v.venue_name, v.venue_city].filter(Boolean).join(' · ') || '—'],
   ];
-  const times: [string, string][] = (
-    [
-      [S.loadIn, hhmm(v.load_in_time)],
-      [S.soundcheck, hhmm(v.soundcheck_time)],
-      [S.show, [hhmm(v.start_time), hhmm(v.end_time)].filter(Boolean).join('–')],
-    ] as [string, string][]
-  ).filter(([, x]) => !!x);
+  // Load-in, soundcheck, doors, show, curfew in the reader's clock (plan R5).
+  const times = scheduleCells(timesOf(v), st.showInfo, lang, tr);
+  const info = st.showInfo;
+  const who = info?.contactName || info?.contactPhone;
+  const contact = who
+    ? h(
+        'div',
+        { class: 'contact' },
+        h(
+          'div',
+          {},
+          h('div', { class: 'kicker mute' }, S.dayOfShow),
+          info?.contactName ? h('b', {}, info.contactName) : null,
+          h('div', { class: 'mute' }, [info?.contactRole, info?.contactPhone].filter(Boolean).join(' · ')),
+        ),
+        info?.contactPhone
+          ? h('a', { class: 'call', href: telHref(info.contactPhone), 'aria-label': fill(S.call, { name: who }) }, fill(S.call, { name: '' }).trim() || '☎')
+          : null,
+      )
+    : null;
   return h(
     'section',
     { class: 'card ink' },
     h('div', { class: 'kicker' }, `${S.kicker} · ${fill(S.from, { band: v.band_name })}`),
     h('h1', {}, v.event_title || v.title),
     h('div', { class: 'tiles' }, ...tiles.map(([k, x]) => h('div', { class: 'tile' }, h('div', { class: 'kicker mute' }, k), h('b', {}, x)))),
+    contact,
     times.length ? h('dl', { style: 'margin-top:20px' }, ...times.flatMap(([k, x]) => [h('dt', {}, k), h('dd', {}, x)])) : null,
   );
 }
 
-function plotEl(plot: StagePlot) {
+function plotEl(plot: StagePlot, st: StageData) {
   const ratio = plot.widthM && plot.depthM ? Math.min(2.1, Math.max(1.3, plot.widthM / plot.depthM)) : 1.6;
   const box = h('div', { class: 'stage', role: 'img', 'aria-label': `${S.stagePlot}: ${plot.name}`, style: `aspect-ratio:${ratio}` });
-  for (const it of plot.items) {
+  const chs = (it: PlotItem) => {
+    const n = channelNumbers(it.id, st.inputs);
+    return n ? h('span', { class: 'chs' }, n) : null;
+  };
+  // Risers first: they sit under the musicians on them (plan R5, as in the app and the PDF).
+  const items = [...plot.items].sort((a, b) => Number(b.kind === 'riser') - Number(a.kind === 'riser'));
+  for (const it of items) {
     const pos = `left:${it.x * 100}%;top:${it.y * 100}%`;
-    if (it.kind === 'player') {
+    if (it.kind === 'riser') {
+      // To scale when both sizes are known, never past the stage's edges.
+      const w = plot.widthM && it.widthM ? Math.min(1, it.widthM / plot.widthM) : 0.3;
+      const d = plot.depthM && it.depthM ? Math.min(1, it.depthM / plot.depthM) : 0.3;
+      const left = Math.min(1 - w, Math.max(0, it.x - w / 2));
+      const top = Math.min(1 - d, Math.max(0, it.y - d / 2));
       box.append(
-        h('div', { class: 'mark', style: pos }, h('div', { class: `p${it.lead ? ' lead' : ''}` }, it.code ?? ''), it.label ? h('span', { class: 'cap' }, it.label) : null),
+        h(
+          'div',
+          { class: 'riser', style: `left:${left * 100}%;top:${top * 100}%;width:${w * 100}%;height:${d * 100}%` },
+          h('span', {}, riserText(it, units, tr)),
+        ),
       );
+    } else if (it.kind === 'player') {
+      box.append(
+        h('div', { class: 'mark', style: pos }, h('div', { class: `p${it.lead ? ' lead' : ''}` }, it.code ?? ''), chs(it), it.label ? h('span', { class: 'cap' }, it.label) : null),
+      );
+    } else if (it.kind === 'power') {
+      box.append(h('div', { class: 'mark pw', style: pos, title: S.powerDrop }, icon(BOLT, 11, '#fff'), h('span', { class: 'cap' }, powerText(it))));
+    } else if (it.kind === 'stand') {
+      box.append(h('div', { class: 'mark stand', style: pos, title: S.micStand }, icon(STAND, 16, 'none'), it.label ? h('span', { class: 'cap' }, it.label) : null));
+    } else if (it.kind === 'iem') {
+      box.append(h('div', { class: 'mark iem', style: pos, title: S.iemPack }, 'IEM', it.label ? h('span', { class: 'cap' }, it.label) : null));
     } else {
-      box.append(h('div', { class: `mark ${it.kind === 'wedge' ? 'w' : it.kind === 'speaker' ? 'sp' : 'di'}`, style: pos, 'aria-hidden': 'true' }, it.kind === 'di' ? 'DI' : ''));
+      box.append(
+        h(
+          'div',
+          { class: `mark ${it.kind === 'wedge' ? 'w' : it.kind === 'speaker' ? 'sp' : 'di'}`, style: pos, 'aria-hidden': it.kind === 'di' ? 'false' : 'true' },
+          it.kind === 'di' ? 'DI' : '',
+          it.kind === 'di' ? chs(it) : null,
+        ),
+      );
     }
   }
   // The reader's convention: feet for a US venue, meters elsewhere.
   const size = stageSizeIn(plot, units);
+  const monitors = monitorsLine(plot.items, tr);
+  const power = powerLine(plot.items, tr);
+  const summary: [string, string][] = ([[S.monitors, monitors], [S.power, power]] as [string, string][]).filter(([, x]) => !!x);
   return h(
     'div',
     {},
     h('div', { class: 'kicker', style: 'margin-top:18px' }, plot.name),
     box,
-    h('div', { class: 'kicker mute aud' }, [S.audience, size ? fill(S.stage, { size }) : ''].filter(Boolean).join(' · ')),
+    // Stage right / left as the band sees it, facing the audience.
+    h(
+      'div',
+      { class: 'kicker mute aud' },
+      h('abbr', { title: S.stageRight }, S.sr),
+      h('span', {}, [S.audience, size ? fill(S.stage, { size }) : ''].filter(Boolean).join(' · ')),
+      h('abbr', { title: S.stageLeft }, S.sl),
+    ),
+    summary.length ? h('dl', { class: 'sum' }, ...summary.flatMap(([k, x]) => [h('dt', {}, k), h('dd', {}, x)])) : null,
   );
 }
 
 function stageCards(st: StageData): HTMLElement[] {
   const out: HTMLElement[] = [];
   if (st.plots.length) {
-    out.push(h('section', { class: 'card' }, h('h2', {}, S.stagePlot), ...st.plots.map(plotEl)));
+    out.push(h('section', { class: 'card' }, h('h2', {}, S.stagePlot), ...st.plots.map((p) => plotEl(p, st))));
   }
   if (st.inputs.length) {
     out.push(
@@ -182,14 +282,78 @@ function render(v: View | null, offline = false) {
     return;
   }
   const st = asStageData(v.stage as any);
-  app.append(headerCard(v));
+  app.append(headerCard(v, st));
   const cards = stageCards(st);
   if (cards.length) app.append(...cards);
   else app.append(h('section', { class: 'card' }, h('p', { class: 'mute', style: 'margin:0' }, S.empty)));
   if (v.notes?.trim()) app.append(h('section', { class: 'card' }, h('h2', {}, S.notes), h('p', { class: 'pre' }, v.notes)));
+  const status = h('p', { class: 'note', role: 'status' });
+  const button = (label: string, onclick: () => void, lime = false) =>
+    h('button', { class: `btn ${lime ? 'lime' : 'light'}`, type: 'button', onclick }, label, h('span', { class: 'arrow', 'aria-hidden': 'true' }, '↓'));
   app.append(
-    h('div', { class: 'stack noprint' }, h('button', { class: 'btn light', type: 'button', onclick: () => window.print() }, S.print, h('span', { class: 'arrow', 'aria-hidden': 'true' }, '↓'))),
+    h(
+      'div',
+      { class: 'stack noprint' },
+      button(S.downloadPdf, () => void downloadPdf(v, st, status), true),
+      st.inputs.length ? button(S.downloadCsv, () => downloadCsv(v, st)) : null,
+      button(S.print, () => window.print()),
+      status,
+    ),
   );
+}
+
+const fileBase = (v: View) => (v.event_title || v.title).trim().replace(/[^\w\- ]+/g, '').replace(/\s+/g, '_').slice(0, 60) || 'Rider';
+
+function saveBlob(blob: Blob, name: string) {
+  const url = URL.createObjectURL(blob);
+  const a = h('a', { href: url, download: name });
+  document.body.append(a);
+  a.click();
+  a.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 10_000);
+}
+
+/** The tech pack PDF, made here in the reader's language (loaded only when asked for). */
+async function downloadPdf(v: View, st: StageData, status: HTMLElement) {
+  status.textContent = '';
+  try {
+    const { buildContractPdfReady } = await import('./lib/services/contracts');
+    const blob = await buildContractPdfReady(
+      {
+        id: 'venue',
+        band_id: '',
+        title: v.title,
+        type: 'rider',
+        status: 'sent',
+        event_name: v.event_title,
+        event_date: v.event_date,
+        client_name: [v.venue_name, v.venue_city].filter(Boolean).join(', ') || null,
+        version: v.version ?? undefined,
+        content: v.notes,
+        created_at: new Date().toISOString(),
+      },
+      { bandName: v.band_name, lang, stage: st, stageUnits: units, times: timesOf(v) },
+    );
+    saveBlob(blob, `${fileBase(v)}.pdf`);
+  } catch {
+    status.textContent = S.pdfFailed;
+  }
+}
+
+/** The input list for the console (same columns as the band's CSV). */
+function downloadCsv(v: View, st: StageData) {
+  const csv = inputListCsv(st.inputs, st.inputDetails, {
+    ch: S.ch,
+    source: S.source,
+    mic: S.mic,
+    stand: S.stand,
+    phantom: '48V',
+    who: S.who,
+    notes: S.csvNotes,
+    yes: S.yes,
+    stands: { tall: S.standTall, short: S.standShort, clip: S.standClip, none: '' },
+  });
+  saveBlob(new Blob([csv], { type: 'text/csv;charset=utf-8' }), `${fileBase(v)}_inputs.csv`);
 }
 
 async function load() {

@@ -202,8 +202,17 @@ const NEXT_WEEK_DAY = `js:(() => { const d = new Date(Date.now() + 6 * 864e5);
 /** Every scroll area back at its top (a click scrolls its target into view). */
 const SCROLL_TOP = `js:(() => { for (const e of document.querySelectorAll('*')) if (e.scrollTop) e.scrollTop = 0; window.scrollTo(0, 0); return true; })()`;
 const CENTER = (css) => `js:[...document.querySelectorAll('${css}')].filter((e) => e.getBoundingClientRect().width > 0)[0].scrollIntoView({ block: 'center' })`;
+/** 120 in the first number field of the open sheet (Miles in Add expense). */
+const MILES_120 = "js:(() => { const d = [...document.querySelectorAll('[role=dialog]')].pop(), i = d.querySelector('input[inputmode=decimal]'), set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set; set.call(i, '120'); i.dispatchEvent(new Event('input', { bubbles: true })); return true })()";
 const RECIPES = {
   'gig-workspace-admin': ['click:Calendar', 'click:Hudson Valley Wedding', 'wait:1200'],
+  // Plan R2: the wedding's input list (stands, 48V, notes), CSV and EDIT LIST in its bar.
+  'rider-input-list': ['click:Calendar', 'click:Hudson Valley Wedding', 'wait:1200', 'click:Open: Rider & stage', 'wait:1500', 'top:Input list|150', 'wait:400'],
+  'rider-input-list@wide': ['click:Calendar', 'click:Hudson Valley Wedding', 'wait:1200', 'click:Rider & stage', 'wait:1500', 'top:Input list|90', 'wait:400'],
+  // Plan F2: 120 miles at the IRS rate in the Add expense sheet.
+  'gig-expense-mileage': ['click:Calendar', 'click:Hudson Valley Wedding', 'wait:1200', 'click:Fee & payouts', 'wait:1200', 'click:Add expense', 'wait:1000',
+    MILES_120, 'wait:600'],
+  'gig-expense-mileage@wide': ['click:Calendar', 'click:Hudson Valley Wedding', 'wait:1200', 'click:Money', 'wait:1200', 'click:Add expense', 'wait:1000', MILES_120, 'wait:600'],
   'gig-workspace-member': ['member', 'click:Calendar', 'click:Hudson Valley Wedding', 'wait:1200', GIG_TO('Your fee', 380)],
   // The song's page (U2.4) is the reader: Harbor Lights on Lyrics & chords.
   'music-reader': ['click:Repertoire', 'wait:800', SONG('Harbor Lights'), 'wait:1500'],

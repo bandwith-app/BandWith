@@ -14,12 +14,14 @@ import {
   lineupInputsOffer,
   newId,
   syncInputs,
+  type InputChannel,
   type StageData,
   type StagePlot,
 } from '@/lib/stagePlot';
 import { CardHead, InputListTable, PlotTabs, RiderStatusCard, VenueAgreedTag, WhoBringsWhat, shareInputListCsv, shortDate } from './RiderParts';
 import { StagePlotView, plotRatio } from './StagePlotView';
 import { InputListEditor } from './InputListEditor';
+import { DayOfShowCard, DayOfShowSheet, hasShowInfo } from './DayOfShow';
 import { FoldSplit, useLaptopPose } from '@/app/components/duo/FoldSplit';
 import { defaultStageSize, fromDisplayLength, lengthUnit, stageSizeIn, toDisplayLength, type StageUnits } from '@/lib/stageUnits';
 import type { EventStageState } from './useEventStage';
@@ -112,6 +114,7 @@ export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | '
   const [editingPlot, setEditingPlot] = useState<StagePlot | null>(null);
   const [editingInputs, setEditingInputs] = useState(false);
   const [editingBrings, setEditingBrings] = useState(false);
+  const [editingDay, setEditingDay] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [confirmRebuild, setConfirmRebuild] = useState(false);
@@ -295,6 +298,8 @@ export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | '
       {plotEditing || (editingPlot && !plot) ? (
         <PlotEditor
           units={state.units}
+          // The channels as saving will make them: new instruments show theirs already.
+          inputs={syncInputs(plots.find((p) => p.id === editingPlot!.id), editingPlot!, base.inputs, t)}
           plot={editingPlot!}
           plots={plots}
           onChange={setEditingPlot}
@@ -329,10 +334,10 @@ export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | '
         layout === 'stack' ? (
           // Short screens (Duo closed in landscape): the whole plot stays in view.
           <div className="w-full mx-auto" style={{ maxWidth: `max(260px, calc((100dvh - 150px) * ${plotRatio(plot)}))` }}>
-            <StagePlotView plot={plot} size="md" units={state.units} />
+            <StagePlotView plot={plot} size="md" units={state.units} inputs={base.inputs} />
           </div>
         ) : (
-          <StagePlotView plot={plot} size={cols === 1 ? 'sm' : 'md'} units={state.units} />
+          <StagePlotView plot={plot} size={cols === 1 ? 'sm' : 'md'} units={state.units} inputs={base.inputs} />
         )
       ) : (
         <p className="bw-body-sm text-muted-foreground py-4">{t('No stage plot yet.')}</p>
@@ -423,6 +428,25 @@ export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | '
       )}
       {lineupNote}
       <InputListTable inputs={base.inputs} details={base.inputDetails} limit={layout === 'stack' ? 8 : undefined} />
+    </section>
+  );
+
+  // Day of show (plan R3): who the venue calls, doors and curfew. Members see it once the band set it.
+  const dayEdit = isAdmin && <SectionEdit label={t('EDIT')} ariaLabel={t('Edit day of show')} onClick={() => setEditingDay(true)} />;
+  const daySection = (isAdmin || hasShowInfo(base.showInfo)) && (
+    <section className="flex flex-col gap-4" aria-label={t('Day of show')}>
+      <h2 className="bw-h1">{t('DAY OF SHOW')}</h2>
+      <SectionBar action={dayEdit} />
+      <DayOfShowCard info={base.showInfo} isAdmin={isAdmin} />
+    </section>
+  );
+  const dayCard = (isAdmin || hasShowInfo(base.showInfo)) && (
+    <section className="flex flex-col gap-2" aria-label={t('Day of show')}>
+      <div className="flex items-center justify-between gap-3 min-h-9 px-1">
+        <h3 className="bw-h2">{t('DAY OF SHOW')}</h3>
+        {dayEdit}
+      </div>
+      <DayOfShowCard info={base.showInfo} isAdmin={isAdmin} />
     </section>
   );
 
@@ -533,6 +557,16 @@ export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | '
           {t('The channels of the current lineup replace this list, and your changes to it are lost.')}
         </p>
       </BwSheet>
+      <DayOfShowSheet
+        open={editingDay}
+        info={base.showInfo}
+        onClose={() => setEditingDay(false)}
+        onSave={async (showInfo) => {
+          const ok = await save({ ...base, showInfo });
+          if (ok) setEditingDay(false);
+          return ok;
+        }}
+      />
       <BringsEditorSheet
         open={editingBrings}
         stage={base}
@@ -558,7 +592,10 @@ export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | '
             <div className="grid grid-cols-[1.15fr_1fr_1fr] gap-4 items-start">
               <div className="min-w-0">{plotCard}</div>
               <div className="min-w-0">{inputsCard}</div>
-              <div className="min-w-0">{bringsCard}</div>
+              <div className="flex flex-col gap-4 min-w-0">
+                {dayCard}
+                {bringsCard}
+              </div>
             </div>
           </>
         ) : cols === 2 ? (
@@ -569,12 +606,16 @@ export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | '
                 {plotCard}
                 {bringsCard}
               </div>
-              <div className="min-w-0">{inputsCard}</div>
+              <div className="flex flex-col gap-4 min-w-0">
+                {dayCard}
+                {inputsCard}
+              </div>
             </div>
           </>
         ) : (
           <>
             {riderCard}
+            {dayCard}
             {plotCard}
             {inputsCard}
             {bringsCard}
@@ -593,6 +634,7 @@ export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | '
   );
   const rest = (
     <>
+      {daySection}
       <section className="flex flex-col gap-4">
         <h2 className="bw-h1">{t('INPUT LIST')}</h2>
         {inputsBar}
@@ -668,7 +710,8 @@ const PlotEditor: React.FC<{
   onDuplicate: () => void;
   onDelete?: () => void;
   units: StageUnits;
-}> = ({ plot, busy, onChange, onCancel, onSave, onDuplicate, onDelete, units }) => {
+  inputs: InputChannel[];
+}> = ({ plot, busy, onChange, onCancel, onSave, onDuplicate, onDelete, units, inputs }) => {
   const t = useT();
   // Typed in the band's units (feet for US bands), stored in meters.
   const num = (v: string) => fromDisplayLength(v, units);
@@ -701,7 +744,7 @@ const PlotEditor: React.FC<{
         />
         <span className="bw-label-sm">{unit}</span>
       </div>
-      <StagePlotView plot={plot} editable onChange={onChange} units={units} />
+      <StagePlotView plot={plot} editable onChange={onChange} units={units} inputs={inputs} />
       <div className="flex flex-wrap items-center gap-2">
         <PillButton size="sm" fullWidth={false} loading={busy} onClick={onSave}>
           {t('SAVE PLOT')}

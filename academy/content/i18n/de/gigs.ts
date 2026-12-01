@@ -658,7 +658,7 @@ const gigs: AreaText = {
       roles: ["admin", "member"],
       kind: "task",
       keywords: ["Rider", "Technical Rider", "Bühnenplan", "Stageplot", "Kanalliste", "Kanäle", "Backline", "Location-Link", "wer bringt was"],
-      related: ["gig-workspace", "create-a-gig-on-ipad", "show-readiness", "contracts-and-docs"],
+      related: ["input-list-for-the-engineer", "stage-units", "gig-workspace", "create-a-gig-on-ipad", "show-readiness", "contracts-and-docs"],
       body: [
         { type: "p", text: "Jeder Band-Gig hat einen Abschnitt **RIDER & BÜHNE**. Tippe auf **ÖFFNEN**, um Rider, Bühnenplan, Kanalliste und „Wer bringt was“ zu sehen." },
         {
@@ -668,9 +668,9 @@ const gigs: AreaText = {
             "Öffne den Gig und tippe neben **RIDER & BÜHNE** auf **ÖFFNEN**.",
             "Tippe unter **Technical Rider** auf **RIDER ERSTELLEN**, wenn der Gig noch keinen hat.",
             "Tippe unter **Bühnenplan** auf **ÄNDERN**. Unter dem Plan fügt die erste Chip-Reihe (**Musiker:in hinzufügen**) ein Instrument hinzu: Gesang, Gitarre, Bass, Keys, Drums, Percussion, Saxofon oder Trompete. Die zweite Reihe (**Equipment hinzufügen**) fügt **Andere Musiker:in**, einen Monitor, einen Lautsprecher oder eine DI-Box hinzu. Halte eine freie Stelle gedrückt, um dieselbe Auswahl direkt dort zu bekommen.",
-            "Halte ein Element, bis es sich anhebt, zieh es und lass los; ein schnelles Wischen scrollt weiterhin die Seite. Tippe auf ein Element, um sein Kürzel und seine Beschriftung zu ändern oder es zu entfernen. Mit der Tastatur: Tab zu einem Element, Eingabe zum Bearbeiten, Pfeiltasten zum Verschieben. Lege **Name der Aufstellung**, **Bühnenbreite (m)** und **Bühnentiefe (m)** fest und tippe dann auf **PLAN SICHERN**. Mit **+ NEUE AUFSTELLUNG** und **AUFSTELLUNG LÖSCHEN** verwaltest du mehrere Aufstellungen.",
+            "Halte ein Element, bis es sich anhebt, zieh es und lass los; ein schnelles Wischen scrollt weiterhin die Seite. Tippe auf ein Element, um sein Kürzel und seine Beschriftung zu ändern oder es zu entfernen. Mit der Tastatur: Tab zu einem Element, Eingabe zum Bearbeiten, Pfeiltasten zum Verschieben. Lege **Name der Aufstellung** sowie Breite und Tiefe der Bühne in den [[stage-units|Bühneneinheiten]] deiner Band fest und tippe dann auf **PLAN SICHERN**. Mit **+ NEUE AUFSTELLUNG** und **AUFSTELLUNG LÖSCHEN** verwaltest du mehrere Aufstellungen.",
             "Beim Sichern des Plans wird die Kanalliste für dich gefüllt: Jedes Instrument fügt seine üblichen Kanäle in Pult-Reihenfolge hinzu (Drums: Kick, Snare, OH L und OH R; Bass: ein DI-Kanal; eine DI-Box: ihre eigene Leitung). Entfernst du ein Element, verschwinden seine Kanäle.",
-            "Tippe neben **Kanalliste** auf **LISTE BEARBEITEN**, um nachzujustieren: **KANAL HINZUFÜGEN**, **QUELLE**, **MIKRO / DI** und **Wer** ändern, per Ziehen umsortieren, dann **LISTE SICHERN**. Deine Änderungen bleiben erhalten, wenn du den Plan erneut sicherst. **AUS DER BESETZUNG ERSTELLEN** im Editor beginnt die Liste neu mit den Instrumenten der Besetzung.",
+            "Tippe neben **Kanalliste** auf **LISTE BEARBEITEN**, um nachzujustieren: **KANAL HINZUFÜGEN**, **QUELLE**, **MIKRO / DI** und **Wer** ändern, für jeden Kanal Stativ, 48V und Notizen für die Tontechnik festlegen ([[input-list-for-the-engineer]]), per Ziehen umsortieren, dann **LISTE SICHERN**. Deine Änderungen bleiben erhalten, wenn du den Plan erneut sicherst. **AUS DER BESETZUNG ERSTELLEN** im Editor beginnt die Liste neu mit den Instrumenten der Besetzung.",
             "Gibt es noch keine Kanäle, tippe unter **Kanalliste** auf **AUS DER BESETZUNG ERSTELLEN**. Ändert sich die Besetzung später, bietet die Liste **AUS DER BESETZUNG AKTUALISIEREN** oder **DIESE LISTE BEHALTEN** an. Hast du die Liste von Hand bearbeitet, fragt BandWith vorher (**Kanalliste neu erstellen?**), weil deine Änderungen ersetzt würden.",
             "Tippe neben **Wer bringt was** auf **ÄNDERN**, prüfe die aus der Besetzung vorgeschlagene Liste, schreib **BAND BRINGT** und **LOCATION STELLT** (eins pro Zeile), hak **Die Location hat zugestimmt** an, wenn es geklärt ist, und tippe auf **SICHERN**.",
           ],
@@ -681,6 +681,7 @@ const gigs: AreaText = {
           items: [
             "Tippe auf **LINK MIT DER LOCATION TEILEN** (oder **Rider-Link teilen**) und schick ihn auf dem üblichen Weg.",
             "Oder tippe auf **PDF** / **Rider-PDF teilen** für eine Datei.",
+            "Für das Pult der Tontechnik tippe neben **Kanalliste** auf **CSV**.",
             "Der Rider zeigt **AN LOCATION GESENDET {date}**. Die Bereitschaft wechselt zu **Rider v{version} · an die Location gesendet**. Auch das Teilen des PDFs zählt als gesendet, das Speichern auf dem Handy nicht.",
           ],
         },
@@ -689,7 +690,7 @@ const gigs: AreaText = {
           title: "Die Seite für die Location",
           items: [
             "Die Location öffnet den Link im Browser, ohne Konto.",
-            "Die Seite zeigt den Rider, Zeiten und Location des Gigs, den Bühnenplan, die Kanalliste und „Wer bringt was“, wenn verfügbar in der Sprache der Location.",
+            "Die Seite zeigt den Rider, Zeiten und Location des Gigs, den Bühnenplan, die Kanalliste (mit Stativ, 48V und Notizen jedes Kanals) und „Wer bringt was“, wenn verfügbar in der Sprache der Location. Maße und Strom stehen in den Bühneneinheiten der Band.",
             "Sie zeigt nie den Kunden oder irgendeine Gage.",
           ],
         },
@@ -709,13 +710,106 @@ const gigs: AreaText = {
       ],
     },
     {
+      id: "input-list-for-the-engineer",
+      title: "Kanalliste für die Tontechnik",
+      summary: "Gib jedem Kanal ein Stativ, 48V und eine kurze Notiz und schick die Liste als CSV-Datei ans Pult.",
+      roles: ["admin", "member"],
+      kind: "task",
+      keywords: ["Kanalliste", "Input-Liste", "Patchliste", "Mikrofonstativ", "Phantomspeisung", "48v", "Kondensatormikrofon", "csv", "Mischpult", "Tontechniker", "FOH"],
+      related: ["rider-and-stage", "stage-units", "contracts-and-docs"],
+      body: [
+        { type: "p", text: "Neben der Quelle, dem Mikro oder der DI und wer spielt, sagt jeder Kanal der Kanalliste, welches Stativ er braucht, ob er 48V-Phantomspeisung braucht und was die Tontechnik sonst wissen sollte." },
+        {
+          type: "steps",
+          title: "Die Details ausfüllen (Admins)",
+          items: [
+            "Öffne den Gig, tippe neben **RIDER & BÜHNE** auf **ÖFFNEN** und dann neben **Kanalliste** auf **LISTE BEARBEITEN**.",
+            "Tippe auf einen Kanal, um ihn zu öffnen.",
+            "Wähle unter **STATIV** **Groß**, **Klein**, **Klemme** oder **Keins**.",
+            "Schalte **48V-Phantomspeisung** für ein Kondensatormikrofon oder eine aktive DI ein.",
+            "Schreib unter **NOTIZEN** bis zu 60 Zeichen für die Tontechnik, etwa wo das Mikro hinkommt.",
+            "Tippe auf **LISTE SICHERN**.",
+          ],
+        },
+        {
+          type: "list",
+          title: "Was BandWith für dich ausfüllt",
+          items: [
+            "Ein Stativ, das zur Quelle passt: eine Klemme für Snare und Toms, ein kleines Stativ für die Kick und die Amps, keins für eine DI, ein großes Stativ für den Rest.",
+            "48V für bekannte Kondensatormikrofone (C414, KM184, SM81, Beta 91A und ähnliche) und für aktive DIs.",
+            "Ändere alles davon: Ein Kanal behält nur, was du geändert hast, und folgt beim Rest den Vorgaben.",
+          ],
+        },
+        {
+          type: "steps",
+          title: "Ans Pult schicken",
+          items: [
+            "Öffne **RIDER & BÜHNE** im Gig.",
+            "Tippe neben **Kanalliste** auf **CSV**.",
+            "Schick die Datei auf dem üblichen Weg oder speichere sie. Sie ist nach dem Gig benannt und hat eine Zeile pro Kanal: Kanal, Quelle, Mikro oder DI, Stativ, 48V, wer und Notizen. Die Tontechnik öffnet sie in einer Tabelle oder lädt sie am Pult.",
+          ],
+        },
+        {
+          type: "list",
+          title: "Wo die Details erscheinen",
+          items: [
+            "Im Gig: das Stativ unter jeder Quelle, ein 48V-Badge und die Notiz in kleiner Schrift.",
+            "Im Rider-PDF: eine Spalte für das Stativ und eine für 48V, mit den Notizen unter der Quelle.",
+            "Auf der Seite für die Location, wenn verfügbar in der Sprache der Location.",
+          ],
+        },
+        {
+          type: "roles",
+          rows: [
+            { role: "admin", text: "Legt Stativ, 48V und Notizen jedes Kanals fest und exportiert die CSV." },
+            { role: "member", text: "Sieht die Details nur zum Lesen und kann die CSV ebenfalls exportieren." },
+          ],
+        },
+        { type: "note", tone: "privacy", text: "Die Location liest die Notizen auf ihrer Seite und im PDF: Gagen und private Anmerkungen gehören nicht hinein." },
+        { type: "shot", id: "rider-input-list", caption: "Die Kanalliste eines Gigs: Stative, 48V und Notizen für die Tontechnik, mit CSV neben LISTE BEARBEITEN." },
+      ],
+    },
+    {
+      id: "stage-units",
+      title: "Fuß oder Meter auf der Bühne",
+      summary: "Bühnenplan, Rider und die Seite für die Location nutzen die Einheiten deiner Band: Fuß und 120 V oder Meter und 230 V.",
+      roles: ["admin", "member"],
+      kind: "task",
+      keywords: ["Fuß", "Meter", "Einheiten", "Maßeinheiten", "imperial", "metrisch", "Bühnengröße", "Strom", "20 A", "120 V", "230 V", "Stromkreise"],
+      related: ["rider-and-stage", "pricing-sheet", "input-list-for-the-engineer"],
+      body: [
+        { type: "p", text: "Die Größe der Bühne, der Strom, den die Band braucht, und der Standardtext des Riders nutzen für die ganze Band dieselben Einheiten: Fuß mit 20-A-Stromkreisen bei 120 V oder Meter mit 16-A-Stromkreisen bei 230 V. Alle in der Band und die Location lesen dieselben Einheiten, egal mit welchem Handy." },
+        {
+          type: "list",
+          title: "Wie BandWith sie wählt",
+          items: [
+            "Eine Band, die aus den USA Rechnungen stellt, bekommt Fuß; eine Band in jedem anderen Land bekommt Meter.",
+            "Ist noch kein Land festgelegt, bekommt eine Band, die in US-Dollar kalkuliert, Fuß.",
+            "Bis ein Admin wählt, folgen die Einheiten diesen beiden Regeln.",
+          ],
+        },
+        {
+          type: "steps",
+          title: "Selbst wählen (Admins)",
+          items: [
+            "Tippe oben auf Start auf deinen Avatar und dann auf **Band-Einstellungen**.",
+            "Tippe auf **Anfahrt & Ton**.",
+            "Wähle unter **3. Rider und Bühne** bei **Bühneneinheiten** **Fuß · 120 V** oder **Meter · 230 V**.",
+            "Tippe auf **Änderungen sichern**.",
+          ],
+        },
+        { type: "note", tone: "tip", text: "Ein Wechsel der Einheiten verschiebt nichts: Der Plan behält seine Größe, es ändern sich nur die Zahlen, die du liest und eingibst. Eine ganze Zahl in Fuß bleibt nach dem Sichern ganz." },
+        { type: "p", text: "Meilen oder Kilometer für Anfahrt und Ausgaben folgen derselben Länderregel; siehe [[gig-expenses-and-mileage]]." },
+      ],
+    },
+    {
       id: "fee-and-payouts-on-a-gig",
       title: "Gage und Auszahlungen eines Gigs",
       summary: "Sieh die Band-Gage und was jedem Musiker zusteht, und markiere Musiker nach der Show als bezahlt.",
       roles: ["admin", "member"],
       kind: "task",
-      keywords: ["Auszahlung", "Musiker bezahlen", "als bezahlt markieren", "Bandkasse", "Anzahlung", "meine Gage", "Zahlung"],
-      related: ["payouts-due", "gig-lineup-and-fees", "gig-on-home", "what-members-see-on-a-gig"],
+      keywords: ["Auszahlung", "Musiker bezahlen", "als bezahlt markieren", "Bandkasse", "Anzahlung", "meine Gage", "Zahlung", "angenommenes Angebot", "Rabatt"],
+      related: ["gig-expenses-and-mileage", "payouts-due", "gig-lineup-and-fees", "gig-on-home", "what-members-see-on-a-gig"],
       body: [
         {
           type: "steps",
@@ -726,13 +820,24 @@ const gigs: AreaText = {
             "Tippe auf den runden Schalter neben einem Musiker (**{name} bezahlt**), um ihn als bezahlt oder nicht bezahlt zu markieren.",
             "Oder tippe auf **ALLE ALS BEZAHLT MARKIEREN**, um alle Musiker zu markieren, die zugesagt haben, eine Gage haben und noch nicht bezahlt sind.",
             "Tippe auf den Stift (**Gage bearbeiten**), um die Gagen, **Gage noch offen** oder den Band-Zuschlag zu ändern.",
+            "Tippe auf **Ausgabe hinzufügen** für Kosten des Gigs, etwa Fahrtkosten oder eine Miete: Sie gehen von der Bandkasse ab ([[gig-expenses-and-mileage]]).",
+          ],
+        },
+        {
+          type: "steps",
+          title: "Gage und angenommenes Angebot gleich halten (Admins)",
+          items: [
+            "Stammt der Gig aus einem Angebot, das der Kunde angenommen hat, zeigt das Gagenfenster **Angenommenes Angebot** mit Nummer und Betrag.",
+            "Gibst du einen anderen Betrag ein, fragt das Fenster nach dem Grund: Fülle **Warum es abweicht (Pflicht)** aus, zum Beispiel ein Barzahlungsrabatt oder eine Agenturprovision. Oder tippe auf **Ans Angebot angleichen**, um zum Betrag zurückzukehren, den der Kunde angenommen hat.",
+            "Solange die beiden abweichen, sagt die Gagenkarte das in Orange, mit deinem Grund, und **GAGE & AUSZAHLUNGEN** bietet **Ans Angebot angleichen oder Grund nennen** an.",
+            "Stimmen sie überein, zeigt das Fenster **Wie mit dem Kunden vereinbart** und die Angebotsnummer.",
           ],
         },
         {
           type: "list",
           title: "Was die Gagenkarte zeigt",
           items: [
-            "Admins: die **Band-Gage**, **Auszahlungen an Musiker ({count})**, die **Bandkasse** (was bei der Band bleibt) und die **Anzahlung** mit ihrem Anteil und **bezahlt**. Tags: **ANZAHLUNG FÄLLIG** und **Noch offen** (Gage noch offen).",
+            "Admins: die **Band-Gage**, **Auszahlungen an Musiker ({count})**, die Ausgaben, die **Bandkasse** (was bei der Band bleibt, nach Auszahlungen und Ausgaben) und die **Anzahlung** mit ihrem Anteil und **bezahlt**. Tags: **ANZAHLUNG FÄLLIG** und **Noch offen** (Gage noch offen).",
             "Mitglieder: **Deine Gage** und **AUSZAHLUNGSDETAILS**, das **Deine Gage** mit dem Status bezahlt oder nicht bezahlt öffnet.",
           ],
         },
@@ -742,11 +847,48 @@ const gigs: AreaText = {
           items: [
             "Nach einem stattgefundenen Band-Gig ist jeder bestätigte Musiker mit einer Gage über null fällig, der nicht als bezahlt markiert ist. Offene und abgesagte Musiker bekommen nichts.",
             "Shows, die nach Mitternacht enden, zählen erst, wenn sie wirklich vorbei sind.",
-            "Admins sehen auf Start unter **Du bist dran** **Offene Auszahlungen** mit **Bezahlen**, das den Gig in diesem Fenster öffnet. Mitglieder sehen **Dir stehen {amount} zu** mit **Öffnen**.",
+            "Admins sehen auf Start unter Du bist dran **Offene Auszahlungen** mit **Bezahlen**, das den Gig in diesem Fenster öffnet. Mitglieder sehen **Dir stehen {amount} zu** mit **Öffnen**.",
           ],
         },
         { type: "note", tone: "privacy", text: "Ein Mitglied sieht immer nur seine eigene Gage und Auszahlung. Band-Gage, Gagen anderer Musiker, Bandkasse und Anzahlung sind für Admins." },
         { type: "note", tone: "tip", text: "Auszahlungen bedeuten: Die Band bezahlt ihre Musiker. Wie der Kunde die Band bezahlt, Rechnungen und das Kassenbuch findest du in [[payouts-due]]." },
+      ],
+    },
+
+    {
+      id: "gig-expenses-and-mileage",
+      title: "Ausgaben und Fahrtkosten eines Gigs",
+      summary: "Trag ein, was ein Gig die Band kostet, etwa Fahrten, eine Miete oder eine Provision, und sieh, was wirklich in der Bandkasse bleibt.",
+      roles: ["admin"],
+      kind: "task",
+      keywords: ["Ausgabe", "Ausgaben", "Fahrtkosten", "Kilometergeld", "Meilen", "Kilometer", "IRS-Satz", "Miete", "Provision", "Parken", "Maut", "Essen", "Kosten", "Bandkasse"],
+      related: ["fee-and-payouts-on-a-gig", "payouts-due", "stage-units"],
+      body: [
+        { type: "p", text: "Die Kosten eines Gigs gehen von der Bandkasse ab. Trag sie im Gig ein, und die Bandkasse zeigt, was wirklich bei der Band bleibt, wenn Musiker und Kosten bezahlt sind." },
+        {
+          type: "steps",
+          title: "Eine Ausgabe hinzufügen",
+          items: [
+            "Öffne den Gig und tippe auf der Gagenkarte auf **GAGE & AUSZAHLUNGEN**. (Auf dem iPad öffne den Tab **GELD**.)",
+            "Tippe auf **Ausgabe hinzufügen**.",
+            "Wähle die Art: **Fahrtkosten**, **Miete**, **Provision**, **Parken und Maut**, **Essen**, **Equipment** oder **Sonstiges**.",
+            "Gib bei **Fahrtkosten** die **Meilen** ein und prüfe den **Satz pro Meile** (**Kilometer** und **Satz pro km** außerhalb der USA). Gib bei **Provision** den Prozentsatz der Gig-Gage ein. Beim Rest gibst du den **Betrag** ein.",
+            "Füge eine **Notiz (optional)** hinzu und tippe auf die Schaltfläche mit dem Betrag, zum Beispiel Add $91.20.",
+          ],
+        },
+        {
+          type: "list",
+          title: "Was sich ändert",
+          items: [
+            "Das Fenster listet die Ausgaben des Gigs mit ihrer Summe, jede mit Art und Betrag; Fahrtkosten zeigen Strecke und Satz, etwa 120 mi × 0.76.",
+            "Die Gagenkarte zeigt die Ausgaben, und die **Bandkasse** sinkt um ihre Summe, auf den Cent genau.",
+            "Sind die Kosten höher als das, was übrig ist, steht in der Zeile **Bandkasse · Verlust**.",
+            "Um eine zu entfernen, tippe auf das × daneben und bestätige **Diese Ausgabe löschen?**.",
+          ],
+        },
+        { type: "note", tone: "tip", text: "Für eine Band in den USA startet der Satz pro Meile beim IRS-Geschäftssatz am Datum des Gigs. Er ist eine Hilfe, keine Steuerberatung: Ändere ihn, wenn du einen anderen Satz nutzt. Anderswo startet der Satz leer." },
+        { type: "note", tone: "privacy", text: "Ausgaben sind für Admins, wie die Band-Gage und die Bandkasse. Mitglieder sehen nur ihre eigene Gage." },
+        { type: "shot", id: "gig-expense-mileage", caption: "Fahrtkosten hinzufügen: 120 Meilen zum IRS-Satz, mit dem Betrag auf der Schaltfläche." },
       ],
     },
 
