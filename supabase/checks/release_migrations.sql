@@ -166,7 +166,8 @@ marker(m, f, txt) AS (VALUES
   ('197', 'bw_song_file_sweep_list', 'RAISE LOG ''bw_song_file_sweep_list: repair of band % skipped this visit: %'', p_band_id, SQLERRM;'),
   ('197', 'bw_song_file_sweep_list', 'SET audio_url = CASE WHEN s.audio_url = ''sb://song-files/'' || f.a_from THEN ''sb://song-files/'' || f.a_dest ELSE s.audio_url END,'),
   ('211', 'bw_quote_invoice_assign', 'USING ERRCODE = ''P0001'', HINT = ''BW_INVOICE_DATE_ORDER'';'),
-  ('212', 'bw_event_payment_days', 'IF TG_OP = ''INSERT'' OR NOT coalesce(OLD.deposit_paid, false) THEN')
+  ('212', 'bw_event_payment_days', 'IF TG_OP = ''INSERT'' OR NOT coalesce(OLD.deposit_paid, false) THEN'),
+  ('212', 'bw_money_overview', 'AND coalesce(em.paid_on, public.bw_money_day(em.paid_at)) BETWEEN p_from AND p_to)')
 ),
 -- Where each proof comes from: the PR that owns the migration
 -- (supabase/checks/release-sources.txt; its branch head is what the markers

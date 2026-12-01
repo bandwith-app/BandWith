@@ -178,6 +178,8 @@ describe('release order with 192–197, 177 out of this release (main, 11-22)', 
     expect(markers.some((k) => k.m === '211' && k.fn === 'bw_quote_invoice_assign')).toBe(true);
     // 212: fixed after review, so its earlier versions must read as not in: a line of the final bw_event_payment_days.
     expect(markers.some((k) => k.m === '212' && k.fn === 'bw_event_payment_days')).toBe(true);
+    // 212's overview reads undated payments on the admin's day (bw_money_day), fixed after review too.
+    expect(markers.some((k) => k.m === '212' && k.fn === 'bw_money_overview')).toBe(true);
   });
 
   it('after the release: the catalogue clean-up, COMMIT only once #340 is on every surface (owner, 11-29)', () => {
