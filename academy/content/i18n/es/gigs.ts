@@ -653,7 +653,7 @@ const gigs: AreaText = {
       roles: ["admin", "member"],
       kind: "task",
       keywords: ["rider", "rider técnico", "plano de escenario", "lista de canales", "canales", "backline", "enlace para el local", "quién trae qué"],
-      related: ["gig-workspace", "create-a-gig-on-ipad", "show-readiness", "contracts-and-docs"],
+      related: ["input-list-for-the-engineer", "stage-units", "gig-workspace", "create-a-gig-on-ipad", "show-readiness", "contracts-and-docs"],
       body: [
         { type: "p", text: "Cada concierto de la banda tiene una sección **RIDER Y ESCENARIO**. Toca **ABRIR** para ver el rider, el plano de escenario, la lista de canales y quién trae qué." },
         {
@@ -663,9 +663,9 @@ const gigs: AreaText = {
             "Abre el concierto y toca **ABRIR** junto a **RIDER Y ESCENARIO**.",
             "En **Rider técnico**, toca **CREAR RIDER** si el concierto no tiene ninguno.",
             "En **Plano de escenario**, toca **EDITAR**. Bajo el plano, la primera fila de botones (**Añadir un músico**) añade un instrumento: voz, guitarra, bajo, teclados, batería, percusión, saxo o trompeta. La segunda fila (**Añadir equipo**) añade **Otro músico**, un monitor, un altavoz o una caja DI. Mantén pulsado un sitio vacío para tener esas mismas opciones ahí mismo.",
-            "Mantén pulsado un elemento hasta que se levante, arrástralo y suéltalo; un deslizamiento rápido sigue desplazando la página. Toca un elemento para cambiar su código corto y su texto, o para quitarlo. Con teclado: Tab para llegar a un elemento, Intro para editarlo, flechas para moverlo. Fija el **Nombre de la disposición**, el **Ancho del escenario (m)** y el **Fondo del escenario (m)**, y toca **GUARDAR PLANO**. **+ NUEVA DISPOSICIÓN** y **ELIMINAR DISPOSICIÓN** gestionan varias disposiciones.",
+            "Mantén pulsado un elemento hasta que se levante, arrástralo y suéltalo; un deslizamiento rápido sigue desplazando la página. Toca un elemento para cambiar su código corto y su texto, o para quitarlo. Con teclado: Tab para llegar a un elemento, Intro para editarlo, flechas para moverlo. Fija el **Nombre de la disposición** y el ancho y el fondo del escenario, en las [[stage-units|unidades del escenario]] de tu banda, y toca **GUARDAR PLANO**. **+ NUEVA DISPOSICIÓN** y **ELIMINAR DISPOSICIÓN** gestionan varias disposiciones.",
             "Al guardar el plano se rellena sola la lista de canales: cada instrumento añade sus canales habituales en el orden de la mesa (batería: bombo, caja, OH L y OH R; bajo: un canal DI; una caja DI: su propia línea). Al quitar un elemento se quitan sus canales.",
-            "Junto a **Lista de canales**, toca **EDITAR LISTA** para afinarla: **AÑADIR CANAL**, cambia **FUENTE**, **MIC / DI** y **Quién**, arrastra para reordenar y toca **GUARDAR LISTA**. Tus cambios se mantienen cuando vuelves a guardar el plano. **CREAR DESDE LA FORMACIÓN** en el editor vuelve a empezar la lista con los instrumentos de la formación.",
+            "Junto a **Lista de canales**, toca **EDITAR LISTA** para afinarla: **AÑADIR CANAL**, cambia **FUENTE**, **MIC / DI** y **Quién**, fija el pie, los 48V y las notas de cada canal para el técnico ([[input-list-for-the-engineer]]), arrastra para reordenar y toca **GUARDAR LISTA**. Tus cambios se mantienen cuando vuelves a guardar el plano. **CREAR DESDE LA FORMACIÓN** en el editor vuelve a empezar la lista con los instrumentos de la formación.",
             "Si aún no hay canales, toca **CREAR DESDE LA FORMACIÓN** en **Lista de canales**. Si después cambia la formación, la lista ofrece **ACTUALIZAR DESDE LA FORMACIÓN** o **MANTENER ESTA LISTA**. Si editaste la lista a mano, BandWith pregunta antes (**¿Rehacer la lista de canales?**), porque tus cambios se sustituirían.",
             "Junto a **Quién trae qué**, toca **EDITAR**, revisa la lista sugerida a partir de la formación, escribe **LA BANDA TRAE** y **EL LOCAL PONE** (uno por línea), marca **El local lo ha aceptado** cuando esté cerrado y toca **GUARDAR**.",
           ],
@@ -676,6 +676,7 @@ const gigs: AreaText = {
           items: [
             "Toca **COMPARTIR ENLACE CON EL LOCAL** (o **Compartir enlace del rider**) y envíalo como siempre.",
             "O toca **PDF** / **Compartir PDF del rider** para tener un archivo.",
+            "Para la mesa del técnico de sonido, toca **CSV** junto a **Lista de canales**.",
             "El rider muestra **ENVIADO AL LOCAL {date}**. La preparación pasa a **Rider v{version} · enviado al local**. Compartir el PDF también cuenta como envío; guardarlo en el teléfono, no.",
           ],
         },
@@ -684,7 +685,7 @@ const gigs: AreaText = {
           title: "La página del local",
           items: [
             "El local abre el enlace en un navegador, sin cuenta.",
-            "Muestra el rider, los horarios y el lugar del concierto, el plano de escenario, la lista de canales y quién trae qué, en el idioma del local cuando está disponible.",
+            "Muestra el rider, los horarios y el lugar del concierto, el plano de escenario, la lista de canales (con el pie, los 48V y las notas de cada canal) y quién trae qué, en el idioma del local cuando está disponible. Las medidas y la corriente van en las unidades del escenario de la banda.",
             "Nunca muestra el cliente ni ningún caché.",
           ],
         },
@@ -704,13 +705,106 @@ const gigs: AreaText = {
       ],
     },
     {
+      id: "input-list-for-the-engineer",
+      title: "Lista de canales para el técnico de sonido",
+      summary: "Da a cada canal un pie, 48V y una nota breve, y envía la lista a la mesa como archivo CSV.",
+      roles: ["admin", "member"],
+      kind: "task",
+      keywords: ["lista de canales", "input list", "patch list", "pie de micro", "alimentación phantom", "48v", "condensador", "csv", "mesa", "técnico de sonido", "foh"],
+      related: ["rider-and-stage", "stage-units", "contracts-and-docs"],
+      body: [
+        { type: "p", text: "Además de la fuente, el micro o la DI y quién lo toca, cada canal de la lista de canales dice qué pie necesita, si necesita alimentación phantom de 48V y cualquier cosa que el técnico deba saber." },
+        {
+          type: "steps",
+          title: "Rellena los detalles (admins)",
+          items: [
+            "Abre el concierto, toca **ABRIR** junto a **RIDER Y ESCENARIO** y luego **EDITAR LISTA** junto a **Lista de canales**.",
+            "Toca un canal para abrirlo.",
+            "En **PIE**, elige **Alto**, **Bajo**, **Pinza** o **Ninguno**.",
+            "Activa **Alimentación phantom 48V** para un micro de condensador o una DI activa.",
+            "En **NOTAS**, escribe hasta 60 caracteres para el técnico, por ejemplo dónde va el micro.",
+            "Toca **GUARDAR LISTA**.",
+          ],
+        },
+        {
+          type: "list",
+          title: "Lo que BandWith rellena por ti",
+          items: [
+            "Un pie adecuado para la fuente: una pinza para la caja y los toms, un pie bajo para el bombo y los amplis, ninguno para una DI, un pie alto para el resto.",
+            "48V para los micros de condensador más conocidos (C414, KM184, SM81, Beta 91A y similares) y para las DI activas.",
+            "Cambia lo que quieras: un canal guarda solo lo que cambiaste y sigue los valores por defecto en lo demás.",
+          ],
+        },
+        {
+          type: "steps",
+          title: "Envíala a la mesa",
+          items: [
+            "Abre **RIDER Y ESCENARIO** en el concierto.",
+            "Junto a **Lista de canales**, toca **CSV**.",
+            "Envía el archivo como siempre, o guárdalo. Lleva el nombre del concierto y tiene una fila por canal: canal, fuente, micro o DI, pie, 48V, quién y notas. El técnico lo abre en una hoja de cálculo o lo carga en la mesa.",
+          ],
+        },
+        {
+          type: "list",
+          title: "Dónde se ven los detalles",
+          items: [
+            "En el concierto: el pie debajo de cada fuente, una etiqueta 48V y la nota en letra pequeña.",
+            "En el PDF del rider: una columna de pie y otra de 48V, con las notas debajo de la fuente.",
+            "En la página del local, en el idioma del local cuando está disponible.",
+          ],
+        },
+        {
+          type: "roles",
+          rows: [
+            { role: "admin", text: "Fija el pie, los 48V y las notas de cada canal, y exporta el CSV." },
+            { role: "member", text: "Ve los detalles en modo solo lectura y también puede exportar el CSV." },
+          ],
+        },
+        { type: "note", tone: "privacy", text: "El local lee las notas en su página y en el PDF: no pongas en ellas cachés ni comentarios privados." },
+        { type: "shot", id: "rider-input-list", caption: "La lista de canales de un concierto: pies, 48V y notas para el técnico, con CSV junto a EDITAR LISTA." },
+      ],
+    },
+    {
+      id: "stage-units",
+      title: "Pies o metros en el escenario",
+      summary: "El plano de escenario, el rider y la página del local usan las unidades de tu banda: pies y 120 V, o metros y 230 V.",
+      roles: ["admin", "member"],
+      kind: "task",
+      keywords: ["pies", "metros", "feet", "unidades", "imperial", "métrico", "tamaño del escenario", "corriente", "20 a", "120 v", "230 v", "circuitos"],
+      related: ["rider-and-stage", "pricing-sheet", "input-list-for-the-engineer"],
+      body: [
+        { type: "p", text: "El tamaño del escenario, la corriente que necesita la banda y el texto estándar del rider usan un único sistema de unidades para toda la banda: pies con circuitos de 20 A a 120 V, o metros con circuitos de 16 A a 230 V. Toda la banda y el local leen las mismas unidades, sea cual sea su teléfono." },
+        {
+          type: "list",
+          title: "Cómo las elige BandWith",
+          items: [
+            "Una banda que factura desde Estados Unidos recibe pies; una banda de cualquier otro país recibe metros.",
+            "Si aún no hay país, una banda que pone sus precios en dólares estadounidenses recibe pies.",
+            "Hasta que un admin elija, las unidades siguen esas dos reglas.",
+          ],
+        },
+        {
+          type: "steps",
+          title: "Elígelas tú (admins)",
+          items: [
+            "Toca tu avatar en la parte superior de Inicio y luego **Ajustes de la banda**.",
+            "Toca **Viaje y sonido**.",
+            "En **3. Rider y escenario**, en **Unidades del escenario**, elige **Pies · 120 V** o **Metros · 230 V**.",
+            "Toca **Guardar cambios**.",
+          ],
+        },
+        { type: "note", tone: "tip", text: "Cambiar de unidades no mueve nada: el plano mantiene su tamaño y solo cambian los números que lees y escribes. Un número entero de pies sigue siendo entero después de guardar." },
+        { type: "p", text: "Las millas o los kilómetros de los viajes y los gastos siguen la misma regla del país; consulta [[gig-expenses-and-mileage]]." },
+      ],
+    },
+    {
       id: "fee-and-payouts-on-a-gig",
       title: "Caché y pagos de un concierto",
       summary: "Ve el caché de la banda y lo que se debe a cada músico, y marca a los músicos como pagados después del show.",
       roles: ["admin", "member"],
       kind: "task",
-      keywords: ["pago", "pagar a los músicos", "marcar como pagado", "fondo de la banda", "anticipo", "mi caché", "cobro"],
-      related: ["payouts-due", "gig-lineup-and-fees", "gig-on-home", "what-members-see-on-a-gig"],
+      keywords: ["pago", "pagar a los músicos", "marcar como pagado", "fondo de la banda", "anticipo", "mi caché", "cobro", "presupuesto aceptado", "descuento"],
+      related: ["gig-expenses-and-mileage", "payouts-due", "gig-lineup-and-fees", "gig-on-home", "what-members-see-on-a-gig"],
       body: [
         {
           type: "steps",
@@ -721,13 +815,24 @@ const gigs: AreaText = {
             "Toca el interruptor redondo junto a un músico (**{name} pagado**) para marcarlo como pagado o no pagado.",
             "O toca **MARCAR TODO COMO PAGADO** para marcar a todos los músicos que confirmaron, tienen caché y aún no están pagados.",
             "Toca el lápiz (**Editar caché**) para cambiar los cachés, **Caché por definir** o el extra de la banda.",
+            "Toca **Añadir gasto** para un coste del concierto, como el kilometraje o un alquiler: sale del fondo de la banda ([[gig-expenses-and-mileage]]).",
+          ],
+        },
+        {
+          type: "steps",
+          title: "Mantén iguales el caché y el presupuesto aceptado (admins)",
+          items: [
+            "Cuando el concierto viene de un presupuesto que el cliente aceptó, la hoja del caché muestra el **Presupuesto aceptado** con su número y su importe.",
+            "Escribe otro importe y la hoja pregunta por qué: rellena **Por qué es distinto (obligatorio)**, por ejemplo un descuento por pago en efectivo o una comisión de agencia. O toca **Igualar al presupuesto** para volver al importe que aceptó el cliente.",
+            "Mientras los dos sean distintos, la tarjeta del caché lo indica en naranja, con tu motivo, y **CACHÉ Y PAGOS** ofrece **Iguálalo al presupuesto o explica por qué**.",
+            "Cuando coinciden, la hoja muestra **Según lo acordado con el cliente** y el número del presupuesto.",
           ],
         },
         {
           type: "list",
           title: "Qué muestra la tarjeta del caché",
           items: [
-            "Admins: el **Caché de la banda**, **Pagos a músicos ({count})**, el **Fondo de la banda** (lo que se queda la banda) y el **Anticipo** con su parte y **pagado**. Etiquetas: **FALTA ANTICIPO** y **Por hablar** (caché por definir).",
+            "Admins: el **Caché de la banda**, **Pagos a músicos ({count})**, los gastos, el **Fondo de la banda** (lo que se queda la banda, después de los pagos y los gastos) y el **Anticipo** con su parte y **pagado**. Etiquetas: **FALTA ANTICIPO** y **Por hablar** (caché por definir).",
             "Miembros: **Tu caché** y **DETALLES DEL PAGO**, que abre **Tu caché asignado** con una etiqueta de pagado o no pagado.",
           ],
         },
@@ -737,11 +842,47 @@ const gigs: AreaText = {
           items: [
             "Después de un concierto de la banda que ya se ha celebrado, se debe a cada músico confirmado con un caché mayor que cero que no esté marcado como pagado. A los pendientes y a los que rechazaron no se les debe nada.",
             "Los shows que acaban después de medianoche cuentan cuando terminan de verdad.",
-            "Los admins ven **Pagos pendientes** en **Te toca**, en Inicio, con **Pagar**, que abre el concierto en esta hoja. Los miembros ven **Te deben {amount}** con **Abrir**.",
+            "Los admins ven **Pagos pendientes** en Te toca, en Inicio, con **Pagar**, que abre el concierto en esta hoja. Los miembros ven **Te deben {amount}** con **Abrir**.",
           ],
         },
         { type: "note", tone: "privacy", text: "Un miembro solo ve su propio caché y su propio pago. El caché de la banda, los cachés de los demás músicos, el fondo de la banda y el anticipo son para los admins." },
         { type: "note", tone: "tip", text: "Los pagos son lo que la banda paga a sus músicos. Lo que el cliente paga a la banda, las facturas y el libro de cuentas están en [[payouts-due]]." },
+      ],
+    },
+    {
+      id: "gig-expenses-and-mileage",
+      title: "Gastos y kilometraje de un concierto",
+      summary: "Añade lo que un concierto le cuesta a la banda, como el viaje en coche, un alquiler o una comisión, y ve lo que de verdad queda en el fondo de la banda.",
+      roles: ["admin"],
+      kind: "task",
+      keywords: ["gasto", "gastos", "kilometraje", "millas", "kilómetros", "tarifa irs", "alquiler", "comisión", "aparcamiento", "peajes", "comida", "costes", "fondo de la banda"],
+      related: ["fee-and-payouts-on-a-gig", "payouts-due", "stage-units"],
+      body: [
+        { type: "p", text: "Los costes de un concierto salen del fondo de la banda. Añádelos en el concierto y el fondo de la banda muestra lo que de verdad se queda la banda una vez pagados los músicos y los costes." },
+        {
+          type: "steps",
+          title: "Añade un gasto",
+          items: [
+            "Abre el concierto y toca **CACHÉ Y PAGOS** en la tarjeta del caché. (En el iPad, abre la pestaña **DINERO**).",
+            "Toca **Añadir gasto**.",
+            "Elige el tipo: **Kilometraje**, **Alquiler**, **Comisión**, **Aparcamiento y peajes**, **Comida**, **Equipo** u **Otro**.",
+            "Para **Kilometraje**, escribe las **Millas** y revisa la **Tarifa por milla** (**Kilómetros** y **Tarifa por km** fuera de EE. UU.). Para **Comisión**, escribe el porcentaje del caché del concierto. Para el resto, escribe el **Importe**.",
+            "Añade una **Nota (opcional)** y toca el botón con el importe, por ejemplo Add $91.20.",
+          ],
+        },
+        {
+          type: "list",
+          title: "Qué cambia",
+          items: [
+            "La hoja enumera los gastos del concierto con su total, cada uno con su tipo y su importe; el kilometraje muestra la distancia y la tarifa, por ejemplo 120 mi × 0.76.",
+            "La tarjeta del caché muestra los gastos, y el **Fondo de la banda** baja en ese total, al céntimo.",
+            "Si los costes superan lo que queda, la línea dice **Fondo de la banda · pérdida**.",
+            "Para quitar uno, toca la × que tiene al lado y confirma **¿Eliminar este gasto?**.",
+          ],
+        },
+        { type: "note", tone: "tip", text: "Para una banda de EE. UU., la tarifa por milla empieza en la tarifa del IRS para uso profesional en la fecha del concierto. Es una ayuda, no asesoramiento fiscal: cámbiala si usas otra tarifa. En los demás países la tarifa empieza vacía." },
+        { type: "note", tone: "privacy", text: "Los gastos son para los admins, igual que el caché de la banda y el fondo de la banda. Los miembros solo ven su propio caché." },
+        { type: "shot", id: "gig-expense-mileage", caption: "Añadir el kilometraje: 120 millas a la tarifa del IRS, con el importe en el botón." },
       ],
     },
     {

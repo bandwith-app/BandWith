@@ -32,6 +32,11 @@ const CHECKED = [
   'follow-in-stage-mode',
   'stage-bluetooth-sync',
   'changes-without-signal',
+  'rider-and-stage',
+  'input-list-for-the-engineer',
+  'stage-units',
+  'fee-and-payouts-on-a-gig',
+  'gig-expenses-and-mileage',
 ];
 
 /**
@@ -40,6 +45,7 @@ const CHECKED = [
  */
 const BUILT_IN_CODE = new Set([
   'BPM', // AddSongModal: the field's label is the same in every language
+  'CSV', // RiderStage: the input list's export button, the same in every language
 ]);
 
 const ACADEMY: Record<string, AreaText[]> = { it: it_, es, fr, de, pt };
@@ -193,6 +199,11 @@ describe('Handbook labels are the app’s labels', () => {
     'follow-in-stage-mode',
     'stage-bluetooth-sync',
     'changes-without-signal',
+    'rider-and-stage',
+    'input-list-for-the-engineer',
+    'stage-units',
+    'fee-and-payouts-on-a-gig',
+    'gig-expenses-and-mileage',
   ];
   const HANDBOOK = import.meta.glob<string>(['/docs/handbook/en/*.html', '/docs/handbook/it/*.html'], {
     query: '?raw',

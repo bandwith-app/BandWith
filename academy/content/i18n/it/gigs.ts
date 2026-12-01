@@ -658,7 +658,7 @@ const gigs: AreaText = {
       roles: ["admin", "member"],
       kind: "task",
       keywords: ["rider", "rider tecnico", "pianta del palco", "stage plot", "input list", "canali", "backline", "link per il locale", "chi porta cosa"],
-      related: ["gig-workspace", "create-a-gig-on-ipad", "show-readiness", "contracts-and-docs"],
+      related: ["input-list-for-the-engineer", "stage-units", "gig-workspace", "create-a-gig-on-ipad", "show-readiness", "contracts-and-docs"],
       body: [
         { type: "p", text: "Ogni gig della band ha una sezione **RIDER & PALCO**. Tocca **APRI** per vedere il rider, la pianta del palco, l’input list e chi porta cosa." },
         {
@@ -668,9 +668,9 @@ const gigs: AreaText = {
             "Apri il gig e tocca **APRI** accanto a **RIDER & PALCO**.",
             "Sotto **Rider tecnico**, tocca **CREA RIDER** se il gig non ne ha uno.",
             "Sotto **Pianta palco**, tocca **MODIFICA**. Sotto la pianta, la prima riga di etichette (**Aggiungi un musicista**) aggiunge uno strumento: voce, chitarra, basso, tastiere, batteria, percussioni, sax o tromba. La seconda riga (**Aggiungi attrezzatura**) aggiunge **Altro musicista**, una spia, una cassa o una DI box. Tieni premuto un punto vuoto per avere le stesse scelte proprio lì.",
-            "Tieni premuto un elemento finché non si solleva, poi trascinalo e lascialo; uno scorrimento rapido fa ancora scorrere la pagina. Tocca un elemento per cambiarne la sigla e la didascalia, o per toglierlo. Con la tastiera: Tab per arrivare a un elemento, Invio per modificarlo, frecce per spostarlo. Imposta **Nome disposizione**, **Larghezza palco (m)** e **Profondità palco (m)**, poi **SALVA PIANTA**. **+ NUOVA DISPOSIZIONE** ed **ELIMINA DISPOSIZIONE** gestiscono più disposizioni.",
+            "Tieni premuto un elemento finché non si solleva, poi trascinalo e lascialo; uno scorrimento rapido fa ancora scorrere la pagina. Tocca un elemento per cambiarne la sigla e la didascalia, o per toglierlo. Con la tastiera: Tab per arrivare a un elemento, Invio per modificarlo, frecce per spostarlo. Imposta **Nome disposizione** e la larghezza e la profondità del palco, nelle [[stage-units|unità del palco]] della tua band, poi **SALVA PIANTA**. **+ NUOVA DISPOSIZIONE** ed **ELIMINA DISPOSIZIONE** gestiscono più disposizioni.",
             "Salvando la pianta, l’input list si compila da sola: ogni strumento aggiunge i suoi canali abituali nell’ordine del mixer (batteria: Kick, Snare, OH L e OH R; basso: un canale DI; una DI box: la sua linea). Togliendo un elemento si tolgono i suoi canali.",
-            "Accanto a **Input list**, tocca **MODIFICA LISTA** per rifinire: **AGGIUNGI CANALE**, cambia **SORGENTE**, **MIC / DI** e **Chi**, trascina per riordinare, poi **SALVA LISTA**. Le tue modifiche restano quando salvi di nuovo la pianta. **CREA DALLA FORMAZIONE** nell’editor riparte dagli strumenti della formazione.",
+            "Accanto a **Input list**, tocca **MODIFICA LISTA** per rifinire: **AGGIUNGI CANALE**, cambia **SORGENTE**, **MIC / DI** e **Chi**, imposta per ogni canale l’asta, la 48V e le note per il fonico ([[input-list-for-the-engineer]]), trascina per riordinare, poi **SALVA LISTA**. Le tue modifiche restano quando salvi di nuovo la pianta. **CREA DALLA FORMAZIONE** nell’editor riparte dagli strumenti della formazione.",
             "Se non ci sono ancora canali, tocca **CREA DALLA FORMAZIONE** sotto **Input list**. Se poi la formazione cambia, la lista propone **AGGIORNA DALLA FORMAZIONE** o **TIENI QUESTA LISTA**. Se hai modificato la lista a mano, BandWith chiede prima (**Ricreare la input list?**), perché le tue modifiche verrebbero sostituite.",
             "Accanto a **Chi porta cosa**, tocca **MODIFICA**, controlla l’elenco suggerito in base alla formazione, scrivi **LA BAND PORTA** e **IL LOCALE FORNISCE** (una voce per riga), spunta **Il locale ha confermato** quando è tutto deciso e tocca **SALVA**.",
           ],
@@ -681,6 +681,7 @@ const gigs: AreaText = {
           items: [
             "Tocca **CONDIVIDI IL LINK COL LOCALE** (o **Condividi link del rider**) e mandalo come fai di solito.",
             "Oppure tocca **PDF** / **Condividi PDF del rider** per avere un file.",
+            "Per il mixer del fonico, tocca **CSV** accanto a **Input list**.",
             "Il rider mostra **INVIATO AL LOCALE {date}**. La preparazione diventa **Rider v{version} · inviato al locale**. Anche condividere il PDF conta come invio; salvarlo sul telefono no.",
           ],
         },
@@ -689,7 +690,7 @@ const gigs: AreaText = {
           title: "La pagina del locale",
           items: [
             "Il locale apre il link in un browser, senza account.",
-            "Mostra il rider, gli orari e il locale del gig, la pianta del palco, l’input list e chi porta cosa, nella lingua del locale quando è disponibile.",
+            "Mostra il rider, gli orari e il locale del gig, la pianta del palco, la input list (con l’asta, la 48V e le note di ogni canale) e chi porta cosa, nella lingua del locale quando è disponibile. Misure e corrente sono nelle unità del palco della band.",
             "Non mostra mai il cliente né alcun compenso.",
           ],
         },
@@ -709,13 +710,106 @@ const gigs: AreaText = {
       ],
     },
     {
+      id: "input-list-for-the-engineer",
+      title: "Input list per il fonico",
+      summary: "Dai a ogni canale un’asta, la 48V e una breve nota, e manda la lista al mixer come file CSV.",
+      roles: ["admin", "member"],
+      kind: "task",
+      keywords: ["input list", "lista canali", "channel list", "patch list", "asta microfono", "alimentazione phantom", "48v", "condensatore", "csv", "mixer", "console", "fonico", "foh"],
+      related: ["rider-and-stage", "stage-units", "contracts-and-docs"],
+      body: [
+        { type: "p", text: "Oltre alla sorgente, al microfono o alla DI e a chi lo suona, ogni canale della input list dice quale asta serve, se serve l’alimentazione phantom 48V e tutto quello che il fonico deve sapere." },
+        {
+          type: "steps",
+          title: "Compilare i dettagli (admin)",
+          items: [
+            "Apri il gig, tocca **APRI** accanto a **RIDER & PALCO**, poi **MODIFICA LISTA** accanto a **Input list**.",
+            "Tocca un canale per aprirlo.",
+            "Sotto **ASTA**, scegli **Alta**, **Bassa**, **Clip** o **Nessuna**.",
+            "Attiva **Alimentazione phantom 48V** per un microfono a condensatore o una DI attiva.",
+            "Sotto **NOTE**, scrivi fino a 60 caratteri per il fonico, per esempio dove va il microfono.",
+            "Tocca **SALVA LISTA**.",
+          ],
+        },
+        {
+          type: "list",
+          title: "Cosa compila BandWith per te",
+          items: [
+            "Un’asta adatta alla sorgente: una clip per rullante e tom, un’asta bassa per la cassa e gli amplificatori, nessuna per una DI, un’asta alta per il resto.",
+            "La 48V per i microfoni a condensatore più noti (C414, KM184, SM81, Beta 91A e simili) e per le DI attive.",
+            "Puoi cambiare tutto: un canale tiene solo quello che hai cambiato e per il resto segue i valori predefiniti.",
+          ],
+        },
+        {
+          type: "steps",
+          title: "Mandarla al mixer",
+          items: [
+            "Apri **RIDER & PALCO** nel gig.",
+            "Accanto a **Input list**, tocca **CSV**.",
+            "Manda il file come fai di solito, oppure salvalo. Prende il nome dal gig e ha una riga per canale: canale, sorgente, microfono o DI, asta, 48V, chi e note. Il fonico lo apre in un foglio di calcolo o lo carica sul mixer.",
+          ],
+        },
+        {
+          type: "list",
+          title: "Dove si vedono i dettagli",
+          items: [
+            "Nel gig: l’asta sotto ogni sorgente, un badge 48V e la nota in piccolo.",
+            "Nel PDF del rider: una colonna per l’asta e una per la 48V, con le note sotto la sorgente.",
+            "Nella pagina del locale, nella lingua del locale quando è disponibile.",
+          ],
+        },
+        {
+          type: "roles",
+          rows: [
+            { role: "admin", text: "Imposta l’asta, la 48V e le note di ogni canale, ed esporta il CSV." },
+            { role: "member", text: "Vede i dettagli in sola lettura e può esportare il CSV anche lui." },
+          ],
+        },
+        { type: "note", tone: "privacy", text: "Il locale legge le note nella sua pagina e nel PDF: non scriverci compensi né commenti privati." },
+        { type: "shot", id: "rider-input-list", caption: "La input list di un gig: aste, 48V e note per il fonico, con CSV accanto a MODIFICA LISTA." },
+      ],
+    },
+    {
+      id: "stage-units",
+      title: "Piedi o metri sul palco",
+      summary: "La pianta del palco, il rider e la pagina del locale usano le unità della tua band: piedi e 120 V, oppure metri e 230 V.",
+      roles: ["admin", "member"],
+      kind: "task",
+      keywords: ["piedi", "metri", "feet", "meters", "unità", "unità di misura", "imperiale", "metrico", "dimensioni del palco", "corrente", "20 a", "120 v", "230 v", "circuiti"],
+      related: ["rider-and-stage", "pricing-sheet", "input-list-for-the-engineer"],
+      body: [
+        { type: "p", text: "Le dimensioni del palco, la corrente che serve alla band e il testo standard del rider usano le stesse unità per tutta la band: piedi con circuiti da 20 A a 120 V, oppure metri con circuiti da 16 A a 230 V. Tutti nella band e il locale leggono le stesse unità, qualunque telefono usino." },
+        {
+          type: "list",
+          title: "Come le sceglie BandWith",
+          items: [
+            "Una band che fattura dagli Stati Uniti ha i piedi; una band in qualsiasi altro paese ha i metri.",
+            "Se il paese non è ancora impostato, una band che fa i prezzi in dollari USA ha i piedi.",
+            "Finché un admin non sceglie, le unità seguono queste due regole.",
+          ],
+        },
+        {
+          type: "steps",
+          title: "Sceglierle tu (admin)",
+          items: [
+            "Tocca il tuo avatar in alto nella Home, poi **Impostazioni band**.",
+            "Tocca **Viaggio e audio**.",
+            "Sotto **3. Rider e palco**, in **Unità del palco**, scegli **Piedi · 120 V** o **Metri · 230 V**.",
+            "Tocca **Salva modifiche**.",
+          ],
+        },
+        { type: "note", tone: "tip", text: "Cambiare unità non sposta nulla: la pianta mantiene le sue dimensioni e cambiano solo i numeri che leggi e scrivi. Un numero intero di piedi resta intero dopo il salvataggio." },
+        { type: "p", text: "Miglia o chilometri per viaggi e spese seguono la stessa regola del paese; vedi [[gig-expenses-and-mileage]]." },
+      ],
+    },
+    {
       id: "fee-and-payouts-on-a-gig",
       title: "Compenso e pagamenti di un gig",
       summary: "Vedi il compenso della band e quanto spetta a ogni musicista, e segna i musicisti come pagati dopo lo show.",
       roles: ["admin", "member"],
       kind: "task",
-      keywords: ["pagamento", "pagare i musicisti", "segnare pagato", "cassa della band", "acconto", "il mio compenso", "pagamenti"],
-      related: ["payouts-due", "gig-lineup-and-fees", "gig-on-home", "what-members-see-on-a-gig"],
+      keywords: ["pagamento", "pagare i musicisti", "segnare pagato", "cassa della band", "acconto", "il mio compenso", "pagamenti", "preventivo accettato", "sconto"],
+      related: ["gig-expenses-and-mileage", "payouts-due", "gig-lineup-and-fees", "gig-on-home", "what-members-see-on-a-gig"],
       body: [
         {
           type: "steps",
@@ -726,13 +820,24 @@ const gigs: AreaText = {
             "Tocca l’interruttore rotondo accanto a un musicista (**{name} pagato**) per segnarlo come pagato o non pagato.",
             "Oppure tocca **SEGNA TUTTI COME PAGATI** per segnare tutti i musicisti che hanno confermato, hanno un compenso e non sono ancora pagati.",
             "Tocca la matita (**Modifica compenso**) per cambiare i compensi, **Compenso da definire** o l’extra band.",
+            "Tocca **Aggiungi spesa** per un costo del gig, come il chilometraggio o un noleggio: esce dalla cassa della band ([[gig-expenses-and-mileage]]).",
+          ],
+        },
+        {
+          type: "steps",
+          title: "Tenere uguali il compenso e il preventivo accettato (admin)",
+          items: [
+            "Quando il gig nasce da un preventivo che il cliente ha accettato, il foglio dei compensi mostra il **Preventivo accettato** con il suo numero e l’importo.",
+            "Se scrivi un altro importo, il foglio chiede il motivo: compila **Perché è diverso (obbligatorio)**, per esempio uno sconto per il pagamento in contanti o la commissione di un’agenzia. Oppure tocca **Allinea al preventivo** per tornare all’importo accettato dal cliente.",
+            "Finché i due importi sono diversi, la scheda del compenso lo dice in arancione, con il tuo motivo, e **COMPENSI E PAGAMENTI** propone **Allinea al preventivo o spiega perché**.",
+            "Quando coincidono, il foglio mostra **Come concordato con il cliente** e il numero del preventivo.",
           ],
         },
         {
           type: "list",
           title: "Cosa mostra la scheda del compenso",
           items: [
-            "Admin: il **Compenso band**, **Pagamenti musicisti ({count})**, la **Cassa della band** (quello che resta alla band) e l’**Acconto** con la sua quota e **pagato**. Etichette: **ACCONTO DOVUTO** e **Da discutere** (compenso da definire).",
+            "Admin: il **Compenso band**, **Pagamenti musicisti ({count})**, le spese, la **Cassa della band** (quello che resta alla band, dopo i pagamenti e le spese) e l’**Acconto** con la sua quota e **pagato**. Etichette: **ACCONTO DOVUTO** e **Da discutere** (compenso da definire).",
             "Membri: **Il tuo compenso** e **DETTAGLI PAGAMENTO**, che apre **Il compenso assegnato** con un badge pagato o non pagato.",
           ],
         },
@@ -742,11 +847,48 @@ const gigs: AreaText = {
           items: [
             "Dopo un gig della band che si è svolto, ogni musicista confermato con un compenso sopra zero e non segnato come pagato è da pagare. Ai musicisti in attesa o che hanno rifiutato non spetta nulla.",
             "Gli show che finiscono dopo mezzanotte contano quando sono davvero finiti.",
-            "Gli admin vedono **Pagamenti da fare** in **Tocca a te** nella Home con **Paga**, che apre il gig su questo foglio. I membri vedono **Ti spettano {amount}** con **Apri**.",
+            "Gli admin vedono **Pagamenti da fare** in Tocca a te nella Home con **Paga**, che apre il gig su questo foglio. I membri vedono **Ti spettano {amount}** con **Apri**.",
           ],
         },
         { type: "note", tone: "privacy", text: "Un membro vede sempre e solo il proprio compenso e il proprio pagamento. Il compenso della band, i compensi degli altri musicisti, la cassa della band e l’acconto sono per gli admin." },
         { type: "note", tone: "tip", text: "I pagamenti qui sono la band che paga i suoi musicisti. Il cliente che paga la band, le fatture e il registro sono in [[payouts-due]]." },
+      ],
+    },
+
+    {
+      id: "gig-expenses-and-mileage",
+      title: "Spese e chilometraggio di un gig",
+      summary: "Aggiungi quello che un gig costa alla band, come il viaggio in auto, un noleggio o una commissione, e vedi cosa resta davvero nella cassa della band.",
+      roles: ["admin"],
+      kind: "task",
+      keywords: ["spesa", "spese", "chilometraggio", "rimborso chilometrico", "miglia", "chilometri", "tariffa irs", "noleggio", "commissione", "parcheggio", "pedaggi", "cibo", "costi", "cassa della band"],
+      related: ["fee-and-payouts-on-a-gig", "payouts-due", "stage-units"],
+      body: [
+        { type: "p", text: "I costi di un gig escono dalla cassa della band. Aggiungili nel gig e la cassa della band mostra cosa resta davvero alla band una volta pagati i musicisti e i costi." },
+        {
+          type: "steps",
+          title: "Aggiungere una spesa",
+          items: [
+            "Apri il gig e tocca **COMPENSI E PAGAMENTI** sulla scheda del compenso. (Su iPad, apri la scheda **SOLDI**.)",
+            "Tocca **Aggiungi spesa**.",
+            "Scegli il tipo: **Chilometraggio**, **Noleggio**, **Commissione**, **Parcheggio e pedaggi**, **Cibo**, **Attrezzatura** o **Altro**.",
+            "Per **Chilometraggio**, scrivi le **Miglia** e controlla la **Tariffa al miglio** (**Chilometri** e **Tariffa al km** fuori dagli Stati Uniti). Per **Commissione**, scrivi la percentuale del compenso del gig. Per il resto, scrivi l’**Importo**.",
+            "Aggiungi una **Nota (facoltativa)** e tocca il pulsante con l’importo, per esempio Add $91.20.",
+          ],
+        },
+        {
+          type: "list",
+          title: "Cosa cambia",
+          items: [
+            "Il foglio elenca le spese del gig con il totale, ognuna con il suo tipo e l’importo; il chilometraggio mostra la distanza e la tariffa, per esempio 120 mi × 0.76.",
+            "La scheda del compenso mostra le spese, e la **Cassa della band** scende del loro totale, al centesimo.",
+            "Se i costi superano quello che resta, la riga dice **Cassa della band · perdita**.",
+            "Per toglierne una, tocca la × accanto e conferma **Eliminare questa spesa?**.",
+          ],
+        },
+        { type: "note", tone: "tip", text: "Per una band negli Stati Uniti la tariffa al miglio parte dalla tariffa IRS per uso professionale alla data del gig. È un aiuto, non una consulenza fiscale: cambiala se usi un’altra tariffa. Altrove la tariffa parte vuota." },
+        { type: "note", tone: "privacy", text: "Le spese sono per gli admin, come il compenso della band e la cassa della band. I membri vedono solo il proprio compenso." },
+        { type: "shot", id: "gig-expense-mileage", caption: "Aggiungere il chilometraggio: 120 miglia alla tariffa IRS, con l’importo sul pulsante." },
       ],
     },
 
