@@ -756,6 +756,10 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [dbMembers],
   );
+  const riderTimes = useMemo(
+    () => ({ loadIn: event.loadInTime, soundcheck: event.soundcheckTime, show: event.timeSet === false ? null : event.time, end: event.endTime }),
+    [event.loadInTime, event.soundcheckTime, event.timeSet, event.time, event.endTime],
+  );
   const riderStage = useEventStage({
     eventId: event.eventId,
     bandId: event.band_id,
@@ -766,6 +770,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     isAdmin,
     disabled: !hasRiderStage,
     units: stageUnitsFor(bands?.find((b) => String(b.id) === String(event.band_id)) ?? selectedBand),
+    times: riderTimes,
   });
   const showRiderStage = hasRiderStage && riderStage.available;
   // Show readiness: the gig's contract (contracts are admin-only).
