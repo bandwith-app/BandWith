@@ -1558,6 +1558,42 @@ const rpcOnline = (fn: string, args: Row = {}) => {
             .sort((x, y) => String(x.event_date).localeCompare(String(y.event_date)));
       break;
     }
+    // "W-9 on file" per musician or deputy (213). Admins only.
+    case 'bw_set_w9_on_file': {
+      const band = args.p_band_id;
+      const kind = args.p_kind;
+      const payee = args.p_payee_id;
+      if (!band || !isDemoAdmin(band)) {
+        error = { message: 'Only band admins can change the W-9 flag', code: '42501' };
+        break;
+      }
+      if (!payee || (kind !== 'member' && kind !== 'deputy')) {
+        error = { message: 'Unknown payee', code: '22023' };
+        break;
+      }
+      const known =
+        kind === 'member'
+          ? table('band_members').some((m) => m.band_id === band && m.user_id === payee)
+          : table('band_deputies').some((d) => d.band_id === band && d.id === payee);
+      if (!known) {
+        error = { message: kind === 'member' ? 'No such musician in this band' : 'No such deputy in this band', code: 'P0002' };
+        break;
+      }
+      const on = args.p_on === true;
+      const today = new Date().toISOString().slice(0, 10);
+      const rows = table('band_payee_tax');
+      const row = rows.find((r) => r.band_id === band && r.payee_kind === kind && r.payee_id === payee);
+      if (row) {
+        row.w9_on_file_since = on ? row.w9_on_file_since ?? today : null;
+        row.w9_on_file = on;
+        row.updated_at = new Date().toISOString();
+      } else {
+        rows.push({ band_id: band, payee_kind: kind, payee_id: payee, w9_on_file: on, w9_on_file_since: on ? today : null, updated_by: DEMO_USER.id, updated_at: new Date().toISOString() });
+      }
+      persist();
+      data = on;
+      break;
+    }
     // Money overview (212): the rows of the band's gigs, payouts, deputies and expenses. Admins only.
     case 'bw_money_overview': {
       const band = args.p_band_id;

@@ -1,0 +1,332 @@
+import React, { useEffect, useMemo, useState } from 'react';
+import { Download } from '@/app/components/icons';
+import { BwSheet, Tag } from '@/app/components/bw/Screen';
+import { FormError, PillButton, Selector } from '@/app/components/bw/Form';
+import { Toggle } from '@/app/components/bw/Toggle';
+import { useT, intlLocale } from '@/lib/i18n';
+import { currencySymbol } from '@/lib/currency';
+import { formatMoneyExact } from '@/lib/services/quoteMath';
+import { getBandPricing } from '@/lib/services/pricing';
+import { getMoneyOverviewRows } from '@/lib/services/moneyOverview';
+import { getW9Flags, setW9OnFile } from '@/lib/services/payeeTax';
+import type { OverviewRows } from '@/lib/moneyOverview';
+import {
+  expensesCsv,
+  exportFileName,
+  incomeCsv,
+  isUsBand,
+  payeeKey,
+  payoutsCsv,
+  yearEndCsv,
+  yearEndPack,
+  type ExportLabels,
+  type YearEndPayee,
+} from '@/lib/moneyExports';
+
+/**
+ * "Exports & year-end" (plan F7, decision D7). Admins only: it is mounted
+ * only for an admin and everything it reads refuses anyone else
+ * (bw_money_overview, band_payee_tax behind RLS, bw_set_w9_on_file).
+ *
+ * CSV files by payment date (income, expenses, payouts) and the year-end
+ * totals per musician and deputy. A US band also sees whether each W-9 is
+ * on file (a tick the admin keeps) and who reaches the 1099-NEC threshold:
+ * helpers from dated tables, labeled "not tax advice". Other countries get
+ * the totals only.
+ */
+export interface YearEndSheetProps {
+  open: boolean;
+  onClose: () => void;
+  bandId: string;
+  bandName: string;
+  /** The band's currency code, when the caller knows it (else the gigs'). */
+  currency?: string | null;
+  /** Today's year (tests pass a fixed one). */
+  thisYear?: number;
+  zIndex?: number;
+}
+
+type FileKind = 'income' | 'expenses' | 'payouts' | 'year_end';
+
+export const YearEndSheet: React.FC<YearEndSheetProps> = ({ open, onClose, bandId, bandName, currency, thisYear, zIndex }) => {
+  const t = useT();
+  const nowYear = thisYear ?? new Date().getFullYear();
+  const [year, setYear] = useState(nowYear);
+  const [rows, setRows] = useState<OverviewRows | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [us, setUs] = useState(false);
+  const [bandCurrency, setBandCurrency] = useState<string | null>(currency ?? null);
+  const [w9, setW9] = useState<Set<string>>(new Set());
+  /** Before 213: no W-9 column. */
+  const [w9Missing, setW9Missing] = useState(false);
+  const [saving, setSaving] = useState<string | null>(null);
+  const [making, setMaking] = useState<FileKind | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (open) setYear(nowYear);
+  }, [open, nowYear]);
+
+  // The band: US or not (the country it invoices from, else its currency), and its W-9 ticks.
+  useEffect(() => {
+    if (!open) return;
+    let cancelled = false;
+    void Promise.all([getBandPricing(bandId).catch(() => null), getW9Flags(bandId)]).then(([pricing, flags]) => {
+      if (cancelled) return;
+      const cur = pricing?.currency || currency || null;
+      setBandCurrency(cur);
+      setUs(isUsBand({ country: pricing?.country ?? null, pricing_currency: cur }));
+      setW9(flags.onFile);
+      setW9Missing(flags.missing || !!flags.error);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [open, bandId, currency]);
+
+  // The year's rows.
+  useEffect(() => {
+    if (!open) return;
+    let cancelled = false;
+    setRows(null);
+    setLoadError(null);
+    setError(null);
+    void getMoneyOverviewRows(bandId, `${year}-01-01`, `${year}-12-31`).then((res) => {
+      if (cancelled) return;
+      if (res.missing) setLoadError(t('Exports arrive with the next update.'));
+      else if (res.error || !res.data) setLoadError(t('The numbers could not be loaded. Check your connection and try again.'));
+      else setRows(res.data);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [open, bandId, year, t]);
+
+  const code = (bandCurrency || rows?.gigs.find((g) => g.currency)?.currency || 'USD').toUpperCase();
+  const money = (v: number) => formatMoneyExact(v, currencySymbol(code), intlLocale('en-US'));
+  const usPack = us && !w9Missing;
+  const pack = useMemo(() => (rows ? yearEndPack(rows, { year, us: usPack, w9 }) : null), [rows, year, usPack, w9]);
+
+  const labels = (): ExportLabels => ({
+    date: t('Date'),
+    gigDate: t('Gig date'),
+    gig: t('Gig'),
+    client: t('Client'),
+    kind: t('Type'),
+    amount: t('Amount'),
+    currency: t('Currency'),
+    note: t('Note'),
+    deposit: t('Deposit'),
+    balance: t('Balance'),
+    payment: t('Payment'),
+    approx: t('Recorded before payment dates existed: the gig’s date is used'),
+    category: t('Category'),
+    title: t('Description'),
+    distance: t('Distance'),
+    unit: t('Unit'),
+    rate: t('Rate'),
+    irsRate: t('IRS mileage rate on that date'),
+    paidOn: t('Paid on'),
+    musician: t('Musician'),
+    method: t('Method'),
+    methods: { zelle: 'Zelle', venmo: 'Venmo', paypal: 'PayPal', cash: t('Cash'), check: t('Check', { context: 'payment' }), bank: t('Bank transfer') },
+    name: t('Name'),
+    type: t('Type'),
+    member: t('Musician'),
+    deputy: t('Deputy'),
+    gigs: t('Gigs'),
+    paidInYear: t('Paid in {year}', { year: '{year}' }),
+    stillToPay: t('Still to pay'),
+    agreed: t('Agreed (deputies are not marked paid)'),
+    w9: t('W-9 on file'),
+    reaches1099: t('At or over the 1099-NEC threshold'),
+    yes: t('Yes'),
+    no: t('No'),
+    total: t('Total'),
+    threshold: t('1099-NEC threshold for payments made in {year}: {amount}', { year: '{year}', amount: '{amount}' }),
+    notAdvice: t('A helper for your records, not tax advice. Check with your accountant.'),
+    unknown: t('Unknown musician'),
+    untitled: t('Untitled'),
+  });
+
+  const download = async (kind: FileKind) => {
+    if (!rows || !pack || making) return;
+    setMaking(kind);
+    setError(null);
+    try {
+      const l = labels();
+      const text =
+        kind === 'income'
+          ? incomeCsv(rows, year, l)
+          : kind === 'expenses'
+            ? expensesCsv(rows, year, l, { us })
+            : kind === 'payouts'
+              ? payoutsCsv(rows, year, l)
+              : yearEndCsv(pack, l, code, money);
+      const { shareFile } = await import('@/lib/nativeFiles');
+      await shareFile(new Blob([text], { type: 'text/csv;charset=utf-8' }), exportFileName(bandName, kind, year), { title: t('Exports & year-end') });
+    } catch {
+      setError(t('The file could not be made. Try again.'));
+    }
+    setMaking(null);
+  };
+
+  const toggleW9 = async (p: YearEndPayee, on: boolean) => {
+    const key = payeeKey(p.kind, p.id);
+    if (saving) return;
+    setSaving(key);
+    setError(null);
+    const res = await setW9OnFile(bandId, p.kind, p.id, on);
+    setSaving(null);
+    if (res.error || res.data === null) {
+      setError(t('Could not save. Try again.'));
+      return;
+    }
+    setW9((prev) => {
+      const next = new Set(prev);
+      if (res.data) next.add(key);
+      else next.delete(key);
+      return next;
+    });
+  };
+
+  const gigsText = (n: number) => (n === 1 ? t('{count} gig', { count: n }) : t('{count} gigs', { count: n }));
+
+  return (
+    <BwSheet
+      open={open}
+      onClose={onClose}
+      zIndex={zIndex}
+      closeLabel={t('Close sheet')}
+      overline={t('Admin only')}
+      title={t('Exports & year-end')}
+      footer={
+        <PillButton
+          variant="primary"
+          onClick={() => void download('year_end')}
+          disabled={!pack}
+          loading={making === 'year_end'}
+          icon={<Download className="w-[18px] h-[18px]" />}
+        >
+          {t('Year-end totals (CSV)')}
+        </PillButton>
+      }
+    >
+      <div className="dark flex flex-col gap-5" data-testid="year-end-sheet">
+        <div className="flex flex-wrap gap-2" role="group" aria-label={t('Year')}>
+          {[nowYear, nowYear - 1].map((y) => (
+            <Selector key={y} size="md" selected={year === y} onClick={() => setYear(y)}>
+              {String(y)}
+            </Selector>
+          ))}
+        </div>
+
+        {loadError && <FormError>{loadError}</FormError>}
+        {!loadError && !rows && <p className="bw-body-sm text-muted-foreground">{t('Loading…')}</p>}
+
+        {rows && pack && (
+          <>
+            <section className="flex flex-col gap-2" aria-label={t('CSV by payment date')}>
+              <span className="bw-label-sm text-muted-foreground">{t('CSV by payment date')}</span>
+              <div className="flex flex-wrap gap-2">
+                {(
+                  [
+                    ['income', t('Income')],
+                    ['expenses', t('Expenses')],
+                    ['payouts', t('Payouts')],
+                  ] as [FileKind, string][]
+                ).map(([kind, label]) => (
+                  <PillButton
+                    key={kind}
+                    variant="white"
+                    size="sm"
+                    fullWidth={false}
+                    loading={making === kind}
+                    disabled={making !== null && making !== kind}
+                    icon={<Download className="w-4 h-4" />}
+                    onClick={() => void download(kind)}
+                    data-testid={`export-${kind}`}
+                  >
+                    {label}
+                  </PillButton>
+                ))}
+              </div>
+              <p className="bw-body-sm text-muted-foreground">
+                {t('Each row is on the day the money was recorded, for your spreadsheet or your accountant.')}
+              </p>
+            </section>
+
+            <section className="flex flex-col gap-3" aria-label={t('Year-end totals')}>
+              <div className="flex items-baseline justify-between gap-3">
+                <span className="bw-label-sm text-muted-foreground">{t('Year-end totals · {year}', { year })}</span>
+                <span className="bw-label-sm tabular-nums shrink-0" data-testid="year-end-paid">{money(pack.totals.paid)}</span>
+              </div>
+              {pack.payees.length === 0 ? (
+                <p className="bw-body-sm text-muted-foreground">{t('No musician was paid or booked in {year}.', { year })}</p>
+              ) : (
+                <ul className="flex flex-col">
+                  {pack.payees.map((p) => {
+                    const key = payeeKey(p.kind, p.id);
+                    const member = p.kind === 'member';
+                    return (
+                      <li key={key} className="flex flex-col gap-2 py-3 border-t border-white/10 first:border-t-0 min-w-0" data-testid="year-end-row" data-payee={key}>
+                        <div className="flex items-baseline justify-between gap-3 min-w-0">
+                          <span className="flex items-baseline gap-2 min-w-0">
+                            <span className="bw-label-md truncate">{p.name || t('Unknown musician')}</span>
+                            <span className="bw-body-sm text-muted-foreground shrink-0">
+                              {member ? gigsText(p.gigs) : `${t('Deputy')} · ${gigsText(p.gigs)}`}
+                            </span>
+                          </span>
+                          <span className="bw-label-md shrink-0 tabular-nums">{money(member ? p.paid : p.agreed)}</span>
+                        </div>
+                        <p className="bw-body-sm text-muted-foreground [overflow-wrap:anywhere]">
+                          {member
+                            ? t('Paid in {year} · still to pay {due}', { year, due: money(p.due) })
+                            : t('Agreed for {year}. Deputies are not marked paid in BandWith.', { year })}
+                        </p>
+                        {pack.us && (
+                          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+                            <span className="flex flex-wrap items-center gap-2 min-w-0">
+                              {p.reaches1099 && <Tag variant="solid">{t('1099-NEC')}</Tag>}
+                              {p.reaches1099 && !p.w9OnFile && <Tag className="bg-destructive text-white">{t('W-9 missing')}</Tag>}
+                            </span>
+                            {p.flaggable ? (
+                              <label className="flex items-center gap-2 shrink-0">
+                                <span className="bw-label-sm">{t('W-9 on file')}</span>
+                                <Toggle
+                                  checked={!!p.w9OnFile}
+                                  disabled={saving !== null}
+                                  onCheckedChange={(on) => void toggleW9(p, on)}
+                                  aria-label={t('W-9 on file · {name}', { name: p.name || t('Unknown musician') })}
+                                />
+                              </label>
+                            ) : (
+                              <span className="bw-body-sm text-muted-foreground">{t('No longer in your deputies')}</span>
+                            )}
+                          </div>
+                        )}
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+              {pack.us && pack.threshold && (
+                <p className="rounded-[16px] bg-foreground/[0.06] px-4 py-3 bw-body-sm" role="note" data-testid="year-end-us-note">
+                  {t('1099-NEC threshold for payments made in {year}: {amount}', { year: pack.threshold.asOf, amount: money(pack.threshold.amount) })}
+                  {'. '}
+                  {t('BandWith keeps only a yes or no for the W-9, never the form.')} {t('A helper for your records, not tax advice. Check with your accountant.')}
+                </p>
+              )}
+              {us && w9Missing && (
+                <p className="bw-body-sm text-muted-foreground" data-testid="year-end-w9-later">
+                  {t('W-9 flags and the 1099-NEC check arrive with the next update.')}
+                </p>
+              )}
+            </section>
+          </>
+        )}
+        {error && <FormError>{error}</FormError>}
+      </div>
+    </BwSheet>
+  );
+};
