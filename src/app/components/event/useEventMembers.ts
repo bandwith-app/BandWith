@@ -2,9 +2,9 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { initialsOf, type ResolvedMember } from './parts';
 import { personName } from '@/lib/personName';
-import { getEventMemberMoney, markEventPaid } from '@/lib/services/eventMemberMoney';
+import { getEventMemberPayouts, markEventPayouts, setMemberPayout, type PayoutStamp } from '@/lib/services/payouts';
 import { PAYOUTS_CHANGED } from '@/lib/payoutsDue';
-import { setMemberPaid } from '@/lib/services/eventStage';
+import type { PayoutDetails } from '@/lib/payouts';
 import { useT } from '@/lib/i18n';
 
 interface BandLike {
@@ -27,8 +27,12 @@ interface Options {
  * The event's lineup from event_members, names resolved against the band
  * roster (then profiles). Declined members are kept so the lineup can show
  * them. Per-member payout status (paid_at, migration 057) degrades to
- * `paidSupported = false` when the column is missing.
+ * `paidSupported = false` when the column is missing. How and when each
+ * one was paid (207) comes with the fee; `payoutDetailsSupported` is false
+ * on a database that does not record them yet.
  */
+const paidFields = (r: PayoutStamp) => ({ paidAt: r.paid_at, paidMethod: r.paid_method, paidOn: r.paid_on, paidNote: r.paid_note });
+
 export function useEventMembers({
   eventId,
   bandId,
@@ -43,6 +47,7 @@ export function useEventMembers({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [paidSupported, setPaidSupported] = useState(false);
+  const [payoutDetailsSupported, setPayoutDetailsSupported] = useState(false);
   const [markingPaid, setMarkingPaid] = useState(false);
   const [markError, setMarkError] = useState<string | null>(null);
   // Bumped to reload the lineup (someone changed it while it's open).
@@ -70,8 +75,9 @@ export function useEventMembers({
       // A live reload of the same event keeps the lineup on screen.
       if (shownForRef.current !== eventId) setLoading(true);
       setError(null);
-      // fee and paid_at come from bw_event_member_money (071): all rows for
-      // admins, only the viewer's own row for members.
+      // fee, paid_at and how / when come from bw_event_member_payouts (207;
+      // bw_event_member_money, 071, before it): all rows for admins, only the
+      // viewer's own row for members.
       const withPaid = true;
       const res = await supabase
         .from('event_members')
@@ -84,14 +90,17 @@ export function useEventMembers({
         setLoading(false);
         return;
       }
-      const money = await getEventMemberMoney([eventId]);
+      const money = await getEventMemberPayouts([eventId]);
       if (cancelled) return;
       // 05 #5: no fees loaded is not "every fee is 0": the edit sheets stay
       // off until the real fees are in (reloaded when the connection is back).
       const feesUnknown = !!money.error;
       setMoneyFailed(feesUnknown);
       const moneyOf = new Map(money.data.map((m) => [m.user_id, m]));
-      const rows = (res.data || []).map((r: any) => ({ ...r, fee: moneyOf.get(r.user_id)?.fee, paid_at: moneyOf.get(r.user_id)?.paid_at ?? null, hasMoney: moneyOf.has(r.user_id) })) as any[];
+      const rows = (res.data || []).map((r: any) => {
+        const m = moneyOf.get(r.user_id);
+        return { ...r, fee: m?.fee, paid_at: m?.paid_at ?? null, paid_method: m?.paid_method ?? null, paid_on: m?.paid_on ?? null, paid_note: m?.paid_note ?? null, hasMoney: !!m };
+      }) as any[];
 
       // Names and instruments from the band roster.
       const targetBand = bands?.find((b) => b.id === bandId) || selectedBand;
@@ -135,11 +144,15 @@ export function useEventMembers({
           fee: em.fee != null ? Number(em.fee) : em.hasMoney ? info?.defaultFee || 0 : 0,
           status,
           paidAt: withPaid ? em.paid_at ?? null : undefined,
+          paidMethod: em.paid_method,
+          paidOn: em.paid_on,
+          paidNote: em.paid_note,
           ...(feesUnknown ? { feeUnknown: true } : {}),
         };
       });
 
       setPaidSupported(withPaid);
+      setPayoutDetailsSupported(money.detailsSupported);
       setMembers(resolved);
       shownForRef.current = eventId;
       setLoading(false);
@@ -154,46 +167,55 @@ export function useEventMembers({
     };
   }, [eventId, bandId, createdBy, currentUserId, disabled, bands, selectedBand, t, reloadKey]);
 
-  /** Admins: stamp paid_at on everyone owed (confirmed, a fee above 0, unpaid: 186). */
-  const markAllPaid = useCallback(async () => {
-    if (!eventId || !paidSupported || markingPaid) return;
+  /** Admins: everyone owed (confirmed, a fee above 0, unpaid: 186) paid, with how and when (207). */
+  const markAllPaid = useCallback(async (details?: PayoutDetails | null): Promise<boolean> => {
+    if (!eventId || !paidSupported || markingPaid) return false;
     setMarkingPaid(true);
     setMarkError(null);
-    const { data, error: upErr } = await markEventPaid(eventId);
+    const { data, error: upErr } = await markEventPayouts(eventId, details);
     setMarkingPaid(false);
     if (upErr) {
       setMarkError(upErr.message);
-      return;
+      return false;
     }
-    const stamped = new Map(data.map((r) => [r.user_id, r.paid_at]));
-    setMembers((prev) => prev?.map((m) => (m.userId && stamped.has(m.userId) ? { ...m, paidAt: stamped.get(m.userId) } : m)) ?? prev);
+    const stamped = new Map(data.map((r) => [r.user_id, r]));
+    setMembers((prev) => prev?.map((m) => (m.userId && stamped.has(m.userId) ? { ...m, ...paidFields(stamped.get(m.userId)!) } : m)) ?? prev);
     // Home's "Payouts due" reloads.
     window.dispatchEvent(new Event(PAYOUTS_CHANGED));
+    return true;
   }, [eventId, paidSupported, markingPaid]);
 
-  /** Admins: mark one musician paid or not paid (bw_set_member_paid, 093). */
+  /**
+   * Admins: mark one musician paid (how, when, a note: 207) or not paid.
+   * Marking a paid musician again corrects the details. Resolves to whether
+   * it was saved.
+   */
   const [settingPaid, setSettingPaid] = useState<string | null>(null);
   const setPaid = useCallback(
-    async (userId: string, paid: boolean) => {
-      if (!eventId || !paidSupported || settingPaid) return;
+    async (userId: string, paid: boolean, details?: PayoutDetails | null): Promise<boolean> => {
+      if (!eventId || !paidSupported || settingPaid) return false;
       setSettingPaid(userId);
       setMarkError(null);
       // Shown at once; put back if the server says no.
-      const before = members?.find((m) => m.userId === userId)?.paidAt ?? null;
-      const optimistic = paid ? before || new Date().toISOString() : null;
-      setMembers((prev) => prev?.map((m) => (m.userId === userId ? { ...m, paidAt: optimistic } : m)) ?? prev);
-      const { data, error: upErr } = await setMemberPaid(eventId, userId, paid);
+      const before = members?.find((m) => m.userId === userId);
+      const was = { paidAt: before?.paidAt ?? null, paidMethod: before?.paidMethod ?? null, paidOn: before?.paidOn ?? null, paidNote: before?.paidNote ?? null };
+      const optimistic = paid
+        ? { paidAt: was.paidAt || new Date().toISOString(), paidMethod: details?.method ?? null, paidOn: details?.paidOn ?? null, paidNote: details?.note ?? null }
+        : { paidAt: null, paidMethod: null, paidOn: null, paidNote: null };
+      setMembers((prev) => prev?.map((m) => (m.userId === userId ? { ...m, ...optimistic } : m)) ?? prev);
+      const { data, error: upErr } = await setMemberPayout(eventId, userId, paid, details);
       setSettingPaid(null);
       if (upErr) {
-        setMembers((prev) => prev?.map((m) => (m.userId === userId ? { ...m, paidAt: before } : m)) ?? prev);
+        setMembers((prev) => prev?.map((m) => (m.userId === userId ? { ...m, ...was } : m)) ?? prev);
         setMarkError(upErr.message);
-        return;
+        return false;
       }
-      if (data) setMembers((prev) => prev?.map((m) => (m.userId === data.user_id ? { ...m, paidAt: data.paid_at } : m)) ?? prev);
+      if (data) setMembers((prev) => prev?.map((m) => (m.userId === data.user_id ? { ...m, ...paidFields(data) } : m)) ?? prev);
       window.dispatchEvent(new Event(PAYOUTS_CHANGED));
+      return true;
     },
     [eventId, paidSupported, settingPaid, members],
   );
 
-  return { members, loading, error, paidSupported, markAllPaid, markingPaid, markError, reload, setPaid, settingPaid };
+  return { members, loading, error, paidSupported, payoutDetailsSupported, markAllPaid, markingPaid, markError, reload, setPaid, settingPaid };
 }

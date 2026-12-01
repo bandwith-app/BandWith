@@ -8,6 +8,7 @@ import { docLanguageFor } from '@/lib/i18n/docLanguage';
 import { fetchBandPlan } from '@/lib/usePlan';
 import { bandWithFooter } from '@/lib/planText';
 import { defaultStageSize, type StageUnits } from '@/lib/stageUnits';
+import type { ShowTimes } from '@/lib/showSchedule';
 
 interface Options {
   eventId?: string;
@@ -22,6 +23,8 @@ interface Options {
   disabled?: boolean;
   /** The band's stage units (stageUnitsFor): feet and 20 A for US bands. */
   units?: StageUnits;
+  /** The gig's load-in, soundcheck and show times, printed on the tech pack (plan R3). */
+  times?: ShowTimes;
 }
 
 /**
@@ -29,7 +32,7 @@ interface Options {
  * from the lineup until they save it), the linked rider and the actions on
  * them. `available` is false on databases without migrations 092 / 093.
  */
-export function useEventStage({ eventId, bandId, eventTitle, eventDate, venueName, lineup, isAdmin, disabled, units = 'metric' }: Options) {
+export function useEventStage({ eventId, bandId, eventTitle, eventDate, venueName, lineup, isAdmin, disabled, units = 'metric', times }: Options) {
   const t = useT();
   const [stage, setStage] = useState<StageData | null>(null);
   const [saved, setSaved] = useState(false);
@@ -184,14 +187,14 @@ export function useEventStage({ eventId, bandId, eventTitle, eventDate, venueNam
       // The rider made here is filed under the venue (createRider), so its language is remembered there.
       const bandWith = bandWithFooter(bandId ? await fetchBandPlan(bandId).catch(() => null) : null);
       const lang = docLanguageFor(venueName || eventTitle);
-      const blob = await buildContractPdfReady(doc, { bandName, lang, stage: shown, stageUnits: units, bandWith });
+      const blob = await buildContractPdfReady(doc, { bandName, lang, stage: shown, stageUnits: units, bandWith, times });
       const res = await shareFile(blob, contractFileName(doc), { title: doc.title, dialogTitle: t('Share rider PDF') });
       if (res === 'shared' && isAdmin) await markSent();
     } catch (e: any) {
       console.warn('[rider] PDF:', e);
       setError(t('Could not create the PDF.'));
     }
-  }, [bandId, eventId, eventTitle, eventDate, venueName, isAdmin, rider, shown, units, markSent, t]);
+  }, [bandId, eventId, eventTitle, eventDate, venueName, isAdmin, rider, shown, units, times, markSent, t]);
 
   return {
     units,

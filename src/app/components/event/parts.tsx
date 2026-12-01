@@ -1,4 +1,5 @@
 import React from 'react';
+import type { PayoutMethod } from '@/lib/payouts';
 import { cn } from '@/app/components/ui/utils';
 import { Tag } from '@/app/components/bw/Screen';
 import { useT } from '@/lib/i18n';
@@ -51,6 +52,11 @@ export interface ResolvedMember {
   status: 'confirmed' | 'pending' | 'declined' | 'maybe';
   /** event_members.paid_at (057). undefined when the column is not available. */
   paidAt?: string | null;
+  /** How, when and a note (207); only on rows the viewer may see the money of. */
+  paidMethod?: PayoutMethod | null;
+  /** YYYY-MM-DD. */
+  paidOn?: string | null;
+  paidNote?: string | null;
   /** The fees could not be loaded (05 #5): `fee` is not the real one, so nothing may save it. */
   feeUnknown?: boolean;
 }
