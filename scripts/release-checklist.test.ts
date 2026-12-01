@@ -100,7 +100,7 @@ describe('release checklist, round 6 (review #278)', () => {
 describe('release order with 192–197, 177 out of this release (main, 11-22)', () => {
   // 194 and 184 before 175 (main, 11-22): send-push goes out once, right
   // after 175, with both of them already in, so neither fallback runs.
-  const sequence = ['171', '174', '194', '184', '175', '176', '178', '180', '192', '193', '181', '182', '183', '185', '186', '187', '188', '189', '190', '191', '195', '196', '197', '199', '200', '201', '202', '203', '207', '211', '212'];
+  const sequence = ['171', '174', '194', '184', '175', '176', '178', '180', '192', '193', '181', '182', '183', '185', '186', '187', '188', '189', '190', '191', '195', '196', '197', '199', '200', '201', '202', '203', '207', '211', '212', '213'];
 
   it('the apply step lists every migration once, in an order that keeps the dependencies', () => {
     const line = applyStep.split('\n').find((l) => /^\s+4\. /.test(l)) ?? '';
@@ -161,6 +161,9 @@ describe('release order with 192–197, 177 out of this release (main, 11-22)', 
     // 212 (F6, #435): the payment days on events, the trigger that keeps them and the overview function.
     expect(checkSql).toMatch(/\('212', EXISTS \(SELECT 1 FROM col WHERE t = 'events' AND c = 'paid_on'\)/);
     expect(checkSql).toMatch(/'212'[\s\S]*bw_money_overview[\s\S]*bw_event_payment_days/);
+    // 213 (F7, #437): the W-9 flag table, admin-only behind RLS, and the function that writes it.
+    expect(checkSql).toMatch(/\('213', to_regclass\('public\.band_payee_tax'\) IS NOT NULL/);
+    expect(checkSql).toMatch(/'213'[\s\S]*band_payee_tax_admin_select[\s\S]*bw_set_w9_on_file/);
   });
 
   it('after the release: the catalogue clean-up, COMMIT only once #340 is on every surface (owner, 11-29)', () => {
@@ -266,7 +269,7 @@ const releaseOrder = () => {
 describe('every proof takes a marker from the final body (Codex, review #278)', () => {
   it('each migration with a function is proven by at least one body marker, not by its objects alone', () => {
     // 172: already live. 173 and 170 (frozen on main): one version only, their tables. 177: no function (a bucket flag). 171: its trigger (below).
-    const objectsOnly = new Set(['170', '171', '172', '173', '177', '199', '200', '201', '202', '203', '207', '211', '212']);
+    const objectsOnly = new Set(['170', '171', '172', '173', '177', '199', '200', '201', '202', '203', '207', '211', '212', '213']);
     for (const n of releaseOrder().filter((x) => !objectsOnly.has(x))) {
       expect(markers.filter((k) => k.m === n).length, `${n} has a body marker`).toBeGreaterThan(0);
     }

@@ -36,6 +36,7 @@
 -- 207 (new functions only, none redefined later: its columns, functions and trigger),
 -- 211 (new functions only, none redefined later: its counter table, columns, function and trigger),
 -- 212 (new functions only, none redefined later: its columns, function and trigger),
+-- 213 (new function only, none redefined later: its table, policy and function),
 -- 172 (live before this release), 173 and 170
 -- (one version only, 170 frozen on main: their tables), 177 (no function: a bucket flag), 171 (its
 -- final trigger, read with pg_get_triggerdef).
@@ -201,7 +202,8 @@ source(m, pr) AS (VALUES
   ('203', '#367'),
   ('207', '#422'),
   ('211', '#432'),
-  ('212', '#435')
+  ('212', '#435'),
+  ('213', '#437')
 ),
 marked(m, ok, fns) AS (
   SELECT k.m,
@@ -336,7 +338,12 @@ FROM (VALUES
           AND EXISTS (SELECT 1 FROM col WHERE t = 'events' AND c = 'deposit_paid_on')
           AND EXISTS (SELECT 1 FROM fn WHERE n = 'bw_money_overview')
           AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_event_payment_days' AND tg.tgrelid = to_regclass('public.events')),
-          'columns events.deposit_paid_on, paid_on; function bw_money_overview; trigger bw_event_payment_days')
+          'columns events.deposit_paid_on, paid_on; function bw_money_overview; trigger bw_event_payment_days'),
+  -- 213 (F7): "W-9 on file" per musician. Its function is new, so its objects are the proof.
+  ('213', to_regclass('public.band_payee_tax') IS NOT NULL
+          AND EXISTS (SELECT 1 FROM pg_policies p WHERE p.schemaname = 'public' AND p.tablename = 'band_payee_tax' AND p.policyname = 'band_payee_tax_admin_select')
+          AND EXISTS (SELECT 1 FROM fn WHERE n = 'bw_set_w9_on_file'),
+          'table band_payee_tax with policy band_payee_tax_admin_select; function bw_set_w9_on_file')
 ) AS v(m, applied, proof)
 LEFT JOIN marked mk ON mk.m = v.m
 LEFT JOIN source src ON src.m = v.m
