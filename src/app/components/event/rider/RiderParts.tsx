@@ -12,12 +12,12 @@ import { StagePlotView } from './StagePlotView';
 
 type T = ReturnType<typeof useT>;
 
-/** "2 Dec" in the app language. */
+/** "Dec 2" in English (American, like the rest of the gig page), "2 dic" in Italian. */
 export const shortDate = (iso?: string | null): string =>
-  iso ? new Date(iso).toLocaleDateString(intlLocale('en-GB'), { day: 'numeric', month: 'short' }) : '';
+  iso ? new Date(iso).toLocaleDateString(intlLocale('en-US'), { day: 'numeric', month: 'short' }) : '';
 
 /**
- * "Sent 1 Dec", "Not sent yet". Whether the venue has seen it is not shown:
+ * "Sent Dec 1", "Not sent yet". Whether the venue has seen it is not shown:
  * a rider sent as a PDF can't tell.
  */
 export function riderStatusLine(rider: EventRider | null, t: T): string {
