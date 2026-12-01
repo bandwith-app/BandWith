@@ -48,9 +48,10 @@
 --                                there. Bands store no time zone of their
 --                                own. The app sends its local date as the
 --                                issue date, so this is only the fallback
---                                and the upper bound. The same function is
---                                (re)created by 212 and 213, so each of the
---                                three applies on its own.
+--                                and the upper bound. 212 and 213 use it
+--                                too and stop at apply time without it
+--                                (211 → 212 and 211 → 213 in the release
+--                                order).
 --   bw_quote_balance_stamp_invoice (trigger on quote_links.balance)
 --                                the balance the client sees (jsonb written
 --                                by the app) carries the number in
@@ -110,7 +111,7 @@ BEGIN
   END IF;
 END $$;
 
--- 3. "Today" where the acting admin is (same body in 212 and 213) --------------
+-- 3. "Today" where the acting admin is (also used by 212 and 213) ------------
 CREATE OR REPLACE FUNCTION public.bw_money_today()
 RETURNS date
 LANGUAGE plpgsql
