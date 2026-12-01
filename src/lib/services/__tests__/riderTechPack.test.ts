@@ -125,3 +125,32 @@ describe('one-page tech pack (R3)', () => {
     expect(s).not.toContain('(DAY OF SHOW)');
   });
 });
+
+describe('paper follows the band (D1): US Letter for US bands, A4 elsewhere', () => {
+  const mediaBoxes = (s: string) => [...s.matchAll(/\/MediaBox \[0 0 ([\d.]+) ([\d.]+)\]/g)].map((m) => `${m[1]}x${m[2]}`);
+
+  it('a US band (imperial units) gets US Letter, with the whole tech pack still on page 1', () => {
+    const s = ascii(buildContractPdfBytes(rider(), { bandName: 'Velvet Static', stage, times, stageUnits: 'imperial', now }));
+    expect(new Set(mediaBoxes(s))).toEqual(new Set(['612x792']));
+    const [page1] = pageStreams(s);
+    for (const text of ['(DAY OF SHOW)', '(MONITORS)', '(POWER)', '(INPUT LIST)', '(Playback)', '(CURFEW)']) expect(page1, text).toContain(text);
+    expect(page1).not.toContain('(WHO BRINGS WHAT)');
+  });
+
+  it('a band elsewhere (metric) keeps A4', () => {
+    const s = ascii(buildContractPdfBytes(rider(), { bandName: 'Velvet Static', stage, times, stageUnits: 'metric', now }));
+    expect(new Set(mediaBoxes(s))).toEqual(new Set(['595.28x841.89']));
+  });
+
+  it('nothing drawn falls off a Letter page (every x within the width, every y above the bottom margin)', () => {
+    const s = ascii(buildContractPdfBytes(rider(), { bandName: 'Velvet Static', stage: stageWith([TRIO]), times, stageUnits: 'imperial', now }));
+    for (const page of pageStreams(s)) {
+      for (const m of page.matchAll(/([\d.-]+) ([\d.-]+) Td/g)) {
+        const [x, y] = [Number(m[1]), Number(m[2])];
+        expect(x).toBeLessThan(612);
+        expect(y).toBeGreaterThan(20);
+        expect(y).toBeLessThan(792);
+      }
+    }
+  });
+});

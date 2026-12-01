@@ -378,10 +378,10 @@ export const mailtoUrl = (to: string, subject: string, body: string) =>
 // Text-based PDF 1.4 with the standard Helvetica fonts: no dependencies, no
 // canvas, selectable text and a few KB in size.
 
-const PAGE_W = 595.28;
-const PAGE_H = 841.89;
-const MARGIN = 56;
-const CONTENT_W = PAGE_W - MARGIN * 2;
+// Paper (D1, like the stage units): US Letter for US bands, A4 elsewhere.
+// Letter is 50 pt shorter than A4: its margins are half an inch, so the tech
+// pack still fits on one page.
+const PAPER = { a4: { w: 595.28, h: 841.89, margin: 56 }, letter: { w: 612, h: 792, margin: 36 } } as const;
 
 // Helvetica / Helvetica-Bold advance widths for ASCII 32..126 (AFM, 1/1000 em).
 const HELV = [
@@ -479,6 +479,8 @@ interface PdfOptions {
   stage?: StageData | null;
   /** Units of the stage size (the band's, src/lib/stageUnits.ts); meters when missing. */
   stageUnits?: StageUnits;
+  /** Paper; by default it follows the band like its units: US Letter when imperial, else A4. */
+  paper?: keyof typeof PAPER;
   /** Riders: the gig's load-in, soundcheck and show times, for the day-of-show block (plan R3). */
   times?: ShowTimes;
   /** "Generated with BandWith" in the footer (default); off once the plan includes branding (bandWithFooter). */
@@ -487,6 +489,10 @@ interface PdfOptions {
 
 /** Builds the PDF bytes (each char of the returned string is one byte). */
 export const buildContractPdfBytes = (c: Contract, opts: PdfOptions = {}): Uint8Array => {
+  const { w: PAGE_W, h: PAGE_H, margin: MARGIN } = PAPER[opts.paper ?? (opts.stageUnits === 'imperial' ? 'letter' : 'a4')];
+  const CONTENT_W = PAGE_W - MARGIN * 2;
+  // The footer line stays clear of the edge printers can't reach.
+  const FOOT_Y = Math.max(MARGIN - 20, 24);
   const now = opts.now ?? new Date();
   const lang = opts.lang ?? 'en';
   const tr = (source: string, vars?: Record<string, string | number>) => translate(lang, source, vars);
@@ -944,8 +950,8 @@ export const buildContractPdfBytes = (c: Contract, opts: PdfOptions = {}): Uint8
   pages.forEach((p, i) => {
     const left = toWinAnsi(opts.bandWith === false ? tr('Generated on {date}', { date: generated }) : tr('Generated with BandWith · {date}', { date: generated }));
     const right = toWinAnsi(tr('Page {page} of {total}', { page: i + 1, total: pages.length }));
-    p.push(`BT /F1 8 Tf 0.5 g ${n(MARGIN)} ${n(MARGIN - 20)} Td ${pdfString(left)} Tj ET`);
-    p.push(`BT /F1 8 Tf 0.5 g ${n(PAGE_W - MARGIN - textWidth(right, 8))} ${n(MARGIN - 20)} Td ${pdfString(right)} Tj ET`);
+    p.push(`BT /F1 8 Tf 0.5 g ${n(MARGIN)} ${n(FOOT_Y)} Td ${pdfString(left)} Tj ET`);
+    p.push(`BT /F1 8 Tf 0.5 g ${n(PAGE_W - MARGIN - textWidth(right, 8))} ${n(FOOT_Y)} Td ${pdfString(right)} Tj ET`);
   });
 
   // Assemble: 1 Catalog, 2 Pages, 3 F1, 4 F2, 5 Info, then Page + Contents per page.
