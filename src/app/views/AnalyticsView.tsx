@@ -25,6 +25,9 @@ import { useRailLayout } from '@/lib/deviceRegions';
 import { useLaptopPose } from '@/app/components/duo/FoldSplit';
 import { personName, personInitials } from '@/lib/personName';
 import { AcademyHelpButton } from '@/app/components/academy/AcademyHelpButton';
+import { LedColumn, LED_ROWS, ledLit } from '@/app/components/dashboard/LedColumn';
+import { useMoneyOverview } from '@/app/hooks/useMoneyOverview';
+import { ClientsOweCard, MoneyTilesCard, MusicianTotalsCard, ProfitPerGigCard, overviewMoney } from '@/app/components/money/MoneyOverviewCards';
 
 interface AnalyticsViewProps {
   onClose: () => void;
@@ -44,28 +47,6 @@ interface AnalyticsViewProps {
 
 /** Months shown in the breakdown, oldest first, current month last. */
 const MONTH_SPAN = 6;
-const LED_ROWS = 10;
-
-/** Figma "LED Column": 10 dots of 10pt, 4pt apart, filled from the bottom. */
-const LedColumn: React.FC<{ lit: number; current: boolean; index?: number }> = ({ lit, current, index = 0 }) => (
-  <span className="flex flex-col gap-1" aria-hidden>
-    {Array.from({ length: LED_ROWS }).map((_, i) => {
-      const fromBottom = LED_ROWS - 1 - i;
-      const on = fromBottom < lit;
-      return (
-        <span
-          key={`${i}-${on ? 'on' : 'off'}`}
-          className={cn('w-2.5 h-2.5 rounded-full', on && 'bw-dot-rise')}
-          style={{
-            backgroundColor: on ? (current ? 'var(--accent-ink)' : 'var(--dot-on)') : 'var(--dot-off)',
-            ['--d' as string]: `${200 + index * 50 + fromBottom * 30}ms`,
-          }}
-        />
-      );
-    })}
-  </span>
-);
-
 /** Dots in a "revenue by type" bar: one per 5% of the year's revenue. */
 const SHARE_DOTS = 20;
 
@@ -188,6 +169,11 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ onClose, dashboard
     };
   }, [bandId, isAdmin, userId, windowStart]);
 
+  // Plan F6: the money overview (admins only; bw_money_overview refuses anyone
+  // else). Before migration 212 (`missing`) the older cards below stay.
+  const mo = useMoneyOverview(isAdmin && bandId ? String(bandId) : null, windowStart);
+  const overview = isAdmin ? mo.overview : null;
+
   // Payouts still due after a show (admins only; Figma "Phone · Next / Analytics").
   const payoutsRaw = usePayoutsDue(isAdmin ? bandId : null, user?.id, isAdmin);
   const payoutGigs = isAdmin ? payoutsRaw ?? [] : [];
@@ -206,6 +192,8 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ onClose, dashboard
   const { twoPane, wide } = useRailLayout();
   const laptop = useLaptopPose();
   const splitPages = twoPane && !wide && isAdmin;
+  // iPad (plan F6): the overview in two columns; phone and Duo stay stacked.
+  const twoColumns = wide && !!overview;
 
   const fees = monthlyFees ?? Array<number>(MONTH_SPAN).fill(0);
   const maxFee = Math.max(0, ...fees);
@@ -223,6 +211,12 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ onClose, dashboard
       locked: monthBeforeWindow(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`, windowStart),
     };
   });
+  // Plan F6: the same six months on cash basis, money in and money out by the
+  // day it was recorded (admins with the overview).
+  const cashMax = Math.max(0, ...mo.cash.flatMap((m) => [m.in, m.out]));
+  const cash = overview
+    ? mo.cash.map((m, i) => ({ ...monthly[i], in: m.in, out: m.out, litIn: ledLit(m.in, cashMax), litOut: ledLit(m.out, cashMax) }))
+    : null;
   const firstShown = (() => {
     const first = new Date(now.getFullYear(), now.getMonth() - (MONTH_SPAN - 1), 1);
     const yearStart = new Date(now.getFullYear(), 0, 1);
@@ -295,6 +289,16 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ onClose, dashboard
   const payoutsCard =
     payoutGigs.length > 0 ? <AnalyticsPayoutsCard gigs={payoutGigs} people={payoutPeople} accentButton={splitPages} /> : null;
 
+  // Plan F6 (admins): profit per gig, clients who owe, the musicians' year totals.
+  const profitCard = overview ? <ProfitPerGigCard gigs={overview.gigs} year={overview.year} /> : null;
+  const owingCard =
+    overview && bandId ? (
+      <ClientsOweCard owing={overview.owing} bandId={String(bandId)} bandName={selectedBand?.name || ''} onChanged={mo.reload} />
+    ) : null;
+  const musiciansCard = overview ? (
+    <MusicianTotalsCard musicians={overview.musicians} year={overview.year} nameOf={(id) => payoutPeople[id]?.name ?? null} />
+  ) : null;
+
   // Figma "Duo · Next / Analytics": the trailing page, "Where it comes from".
   const moneyPage =
     splitPages && !loading
@@ -312,8 +316,10 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ onClose, dashboard
               title={t('Where it comes from')}
             />
             <div className="px-4 pt-4 flex flex-col gap-4 w-full" style={{ paddingBottom: 'calc(var(--safe-bottom) + 40px)' }}>
+              {profitCard}
               {byTypeCard}
               {payoutsCard}
+              {musiciansCard}
             </div>
           </motion.div>,
           document.body,
@@ -321,7 +327,18 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ onClose, dashboard
       : null;
 
   const overline = [selectedBand?.name, now.getFullYear()].filter(Boolean).join(' · ');
-  const headline = (
+  const headline = overview ? (
+    // Plan F6: the money overview takes the place of "Total revenue".
+    <div className="flex flex-col gap-2">
+      {/* Three across only on the Duo Laptop display (full width); a column of the iPad layout fits two. */}
+      <MoneyTilesCard overview={overview} threeAcross={laptop} />
+      <div className="flex gap-2">
+        <StatCard label={t('Total events')} value={totalEvents} delay={0.1} />
+        <StatCard label={t('Confirmed')} value={confirmed} delay={0.15} />
+        <StatCard label={t('Upcoming')} value={upcoming} delay={0.2} />
+      </div>
+    </div>
+  ) : (
     <div className="flex flex-col gap-2">
       <div className="flex gap-2">
         <StatCard label={isAdmin ? t('Total revenue') : t('Total earned')} value={fmt(totalRevenue)} accent delay={0.05} />
@@ -333,6 +350,154 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ onClose, dashboard
       </div>
     </div>
   );
+
+  // Revenue change (Figma: inverse card, 32pt dot value, lime chart icon)
+  const changeCard = (
+    <div className="flex items-center gap-3 px-5 py-4 rounded-[24px] bg-surface-inverse text-surface-inverse-foreground">
+      <div className="flex-1 min-w-0 flex flex-col gap-1">
+        <span className="bw-label-sm">{t('Revenue vs previous period')}</span>
+        <DotText text={changeLabel} size={32} label={t('Revenue change: {value}', { value: changeLabel })} />
+      </div>
+      <BarChart3 className="w-7 h-7 shrink-0 text-accent" aria-hidden />
+    </div>
+  );
+
+  // Monthly breakdown: booked fees by gig date (members, and admins before 212).
+  const bookedMonthCard = (
+    <Card className="p-5 gap-4">
+      <h2 className="bw-label-md">{t('Monthly breakdown')}</h2>
+      <div
+        className="flex items-end justify-between"
+        {...(onSelectMonth
+          ? { role: 'group', 'aria-label': t('Monthly revenue, last six months. Choose a month to open it in the calendar.') }
+          : { role: 'img', 'aria-label': t('Monthly revenue, last six months: {months}', { months: monthly.map((x) => `${x.month} ${money(x.fee)}`).join(', ') }) })}
+      >
+        {monthly.map(({ month, yyyyMm, longLabel, fee, lit, current, locked }, i) => {
+          const bar = (
+            <span className={cn('contents', locked && '[&>*]:opacity-30')}>
+              <span className="flex gap-1">
+                <LedColumn lit={lit} current={current} index={i * 2} />
+                <LedColumn lit={lit} current={current} index={i * 2 + 1} />
+              </span>
+              <span className={cn('bw-label-sm', current ? 'text-foreground' : 'text-muted-foreground')}>{month}</span>
+            </span>
+          );
+          const motionProps = {
+            initial: { opacity: 0, y: 6 },
+            animate: { opacity: 1, y: 0 },
+            transition: { delay: 0.25 + i * 0.04 },
+            title: `${month}: ${money(fee)}`,
+          };
+          return onSelectMonth ? (
+            <motion.button
+              key={yyyyMm}
+              type="button"
+              {...motionProps}
+              onClick={() => onSelectMonth(yyyyMm)}
+              aria-label={t('{label}: {amount}. Open in calendar', { label: longLabel, amount: money(fee) })}
+              className="flex flex-col items-center gap-2 rounded-[12px] p-1 -m-1 cursor-pointer active:scale-[0.97] transition-transform focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground"
+            >
+              {bar}
+            </motion.button>
+          ) : (
+            <motion.div key={yyyyMm} {...motionProps} className="flex flex-col items-center gap-2">
+              {bar}
+            </motion.div>
+          );
+        })}
+      </div>
+      <div className="flex items-center justify-between gap-3">
+        <span className="bw-body-lg text-muted-foreground">{t('Total earnings {year}', { year: now.getFullYear() })}</span>
+        <span className="bw-label-md shrink-0">{money(totalRevenue)}</span>
+      </div>
+      {windowNote}
+    </Card>
+  );
+
+  // Plan F6: the same six months on cash basis (admins).
+  const cashMonthCard =
+    cash && overview ? (
+      <Card className="p-5 gap-4" data-testid="money-cash-chart">
+        <div className="flex items-baseline justify-between gap-3">
+          <h2 className="bw-label-md">{t('Money in and out')}</h2>
+          <span className="bw-label-sm text-muted-foreground shrink-0">{t('By payment date')}</span>
+        </div>
+        <div
+          className="flex items-end justify-between"
+          {...(onSelectMonth
+            ? { role: 'group', 'aria-label': t('Money in and out, last six months. Choose a month to open it in the calendar.') }
+            : {
+                role: 'img',
+                'aria-label': t('Money in and out, last six months: {months}', {
+                  months: cash.map((x) => t('{month} in {in}, out {out}', { month: x.month, in: overviewMoney(x.in), out: overviewMoney(x.out) })).join('; '),
+                }),
+              })}
+        >
+          {cash.map((x, i) => {
+            const bar = (
+              <span className={cn('contents', x.locked && '[&>*]:opacity-30')}>
+                <span className="flex gap-1">
+                  <LedColumn lit={x.litIn} current={x.current} index={i * 2} />
+                  <LedColumn lit={x.litOut} current={x.current} index={i * 2 + 1} soft />
+                </span>
+                <span className={cn('bw-label-sm', x.current ? 'text-foreground' : 'text-muted-foreground')}>{x.month}</span>
+              </span>
+            );
+            const label = t('{month} in {in}, out {out}', { month: x.longLabel, in: overviewMoney(x.in), out: overviewMoney(x.out) });
+            const motionProps = {
+              initial: { opacity: 0, y: 6 },
+              animate: { opacity: 1, y: 0 },
+              transition: { delay: 0.25 + i * 0.04 },
+              title: label,
+            };
+            return onSelectMonth ? (
+              <motion.button
+                key={x.yyyyMm}
+                type="button"
+                {...motionProps}
+                onClick={() => onSelectMonth(x.yyyyMm)}
+                aria-label={t('{label}. Open in calendar', { label })}
+                className="flex flex-col items-center gap-2 rounded-[12px] p-1 -m-1 cursor-pointer active:scale-[0.97] transition-transform focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground"
+              >
+                {bar}
+              </motion.button>
+            ) : (
+              <motion.div key={x.yyyyMm} {...motionProps} className="flex flex-col items-center gap-2" data-testid="money-cash-month" data-in={x.in} data-out={x.out}>
+                {bar}
+              </motion.div>
+            );
+          })}
+        </div>
+        <dl className="flex flex-col gap-1.5">
+          <div className="flex items-center justify-between gap-3">
+            <dt className="flex items-center gap-2 bw-body-md text-muted-foreground min-w-0">
+              <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: 'var(--dot-on)' }} aria-hidden />
+              <span className="truncate">{t('Money in {year}', { year: overview.year })}</span>
+            </dt>
+            <dd className="bw-label-md shrink-0 tabular-nums">{overviewMoney(overview.cash.in)}</dd>
+          </div>
+          <div className="flex items-center justify-between gap-3">
+            <dt className="flex items-center gap-2 bw-body-md text-muted-foreground min-w-0">
+              <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: 'color-mix(in srgb, var(--dot-on) 45%, var(--dot-off))' }} aria-hidden />
+              <span className="truncate">{t('Money out {year}', { year: overview.year })}</span>
+            </dt>
+            <dd className="bw-label-md shrink-0 tabular-nums">{overviewMoney(overview.cash.out)}</dd>
+          </div>
+        </dl>
+        <p className="bw-body-sm text-muted-foreground">
+          {t('Each amount is on the day it was recorded: client payments in, musicians and expenses out.')}
+          {overview.approxDates ? ` ${t('Payments recorded before this update are on the gig’s date.')}` : ''}
+        </p>
+        {windowNote}
+      </Card>
+    ) : null;
+  const monthCard = cashMonthCard ?? bookedMonthCard;
+
+  // Per member this year (admins: whole band; members: themselves)
+  const memberStatsCard = bandId ? (
+    <MemberStatsCard bandId={bandId} isAdmin={isAdmin} currentUserId={user?.id} bandName={selectedBand?.name} />
+  ) : null;
+
 
   return (
     <motion.div
@@ -351,83 +516,45 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ onClose, dashboard
         {laptop && !loading && <div className="bw-hub-fold">{headline}</div>}
       </ScreenHeader>
 
-      <div className="px-4 pt-4 flex flex-col gap-4 max-w-2xl mx-auto w-full" style={{ paddingBottom: 'calc(var(--safe-bottom) + 40px)' }}>
+      <div className={cn('px-4 pt-4 flex flex-col gap-4 mx-auto w-full', twoColumns ? 'max-w-5xl' : 'max-w-2xl')} style={{ paddingBottom: 'calc(var(--safe-bottom) + 40px)' }}>
         {loading ? (
           <div className="flex items-center justify-center py-20">
             <Loader2 className="w-8 h-8 animate-spin text-muted-foreground" />
           </div>
         ) : (
-          <>
-            {/* Duo Laptop: the headline numbers sit on the Display. */}
-            {!laptop && headline}
-
-            {/* Revenue change (Figma: inverse card, 32pt dot value, lime chart icon) */}
-            <div className="flex items-center gap-3 px-5 py-4 rounded-[24px] bg-surface-inverse text-surface-inverse-foreground">
-              <div className="flex-1 min-w-0 flex flex-col gap-1">
-                <span className="bw-label-sm">{t('Revenue vs previous period')}</span>
-                <DotText text={changeLabel} size={32} label={t('Revenue change: {value}', { value: changeLabel })} />
+          twoColumns ? (
+            // iPad: the client's side on the left, the band's side on the right.
+            <div className="grid grid-cols-2 gap-4 items-start" data-testid="analytics-columns">
+              <div className="flex flex-col gap-4 min-w-0">
+                {!laptop && headline}
+                {changeCard}
+                {monthCard}
+                {owingCard}
               </div>
-              <BarChart3 className="w-7 h-7 shrink-0 text-accent" aria-hidden />
+              <div className="flex flex-col gap-4 min-w-0">
+                {profitCard}
+                {byTypeCard}
+                {payoutsCard}
+                {musiciansCard}
+                {memberStatsCard}
+              </div>
             </div>
-
-            {/* Monthly breakdown */}
-            <Card className="p-5 gap-4">
-              <h2 className="bw-label-md">{t('Monthly breakdown')}</h2>
-              <div
-                className="flex items-end justify-between"
-                {...(onSelectMonth
-                  ? { role: 'group', 'aria-label': t('Monthly revenue, last six months. Choose a month to open it in the calendar.') }
-                  : { role: 'img', 'aria-label': t('Monthly revenue, last six months: {months}', { months: monthly.map((x) => `${x.month} ${money(x.fee)}`).join(', ') }) })}
-              >
-                {monthly.map(({ month, yyyyMm, longLabel, fee, lit, current, locked }, i) => {
-                  const bar = (
-                    <span className={cn('contents', locked && '[&>*]:opacity-30')}>
-                      <span className="flex gap-1">
-                        <LedColumn lit={lit} current={current} index={i * 2} />
-                        <LedColumn lit={lit} current={current} index={i * 2 + 1} />
-                      </span>
-                      <span className={cn('bw-label-sm', current ? 'text-foreground' : 'text-muted-foreground')}>{month}</span>
-                    </span>
-                  );
-                  const motionProps = {
-                    initial: { opacity: 0, y: 6 },
-                    animate: { opacity: 1, y: 0 },
-                    transition: { delay: 0.25 + i * 0.04 },
-                    title: `${month}: ${money(fee)}`,
-                  };
-                  return onSelectMonth ? (
-                    <motion.button
-                      key={yyyyMm}
-                      type="button"
-                      {...motionProps}
-                      onClick={() => onSelectMonth(yyyyMm)}
-                      aria-label={t('{label}: {amount}. Open in calendar', { label: longLabel, amount: money(fee) })}
-                      className="flex flex-col items-center gap-2 rounded-[12px] p-1 -m-1 cursor-pointer active:scale-[0.97] transition-transform focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground"
-                    >
-                      {bar}
-                    </motion.button>
-                  ) : (
-                    <motion.div key={yyyyMm} {...motionProps} className="flex flex-col items-center gap-2">
-                      {bar}
-                    </motion.div>
-                  );
-                })}
-              </div>
-              <div className="flex items-center justify-between gap-3">
-                <span className="bw-body-lg text-muted-foreground">{t('Total earnings {year}', { year: now.getFullYear() })}</span>
-                <span className="bw-label-md shrink-0">{money(totalRevenue)}</span>
-              </div>
-              {windowNote}
-            </Card>
-
-            {/* Revenue by event type and payouts due (admins only); on the open
-                Duo they move to their own page beside the totals. */}
-            {!splitPages && byTypeCard}
-            {!splitPages && payoutsCard}
-
-            {/* Per member this year (admins: whole band; members: themselves) */}
-            {bandId && <MemberStatsCard bandId={bandId} isAdmin={isAdmin} currentUserId={user?.id} bandName={selectedBand?.name} />}
-          </>
+          ) : (
+            <>
+              {/* Duo Laptop: the headline numbers sit on the Display. */}
+              {!laptop && headline}
+              {changeCard}
+              {monthCard}
+              {owingCard}
+              {/* Profit per gig, revenue by type, payouts due and the year totals
+                  (admins only); on the open Duo they move to their own page. */}
+              {!splitPages && profitCard}
+              {!splitPages && byTypeCard}
+              {!splitPages && payoutsCard}
+              {!splitPages && musiciansCard}
+              {memberStatsCard}
+            </>
+          )
         )}
       </div>
       {moneyPage}

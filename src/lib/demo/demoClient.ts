@@ -1558,6 +1558,105 @@ const rpcOnline = (fn: string, args: Row = {}) => {
             .sort((x, y) => String(x.event_date).localeCompare(String(y.event_date)));
       break;
     }
+    // Money overview (212): the rows of the band's gigs, payouts, deputies and expenses. Admins only.
+    case 'bw_money_overview': {
+      const band = args.p_band_id;
+      const from = String(args.p_from ?? '');
+      const to = String(args.p_to ?? '');
+      if (!band || !isDemoAdmin(band)) {
+        error = { message: 'Only band admins can read the money overview', code: '42501' };
+        break;
+      }
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(from) || !/^\d{4}-\d{2}-\d{2}$/.test(to) || from > to) {
+        error = { message: 'Invalid period', code: '22023' };
+        break;
+      }
+      const lower = (v: unknown) => String(v ?? '').toLowerCase();
+      const within = (d: unknown) => typeof d === 'string' && d.slice(0, 10) >= from && d.slice(0, 10) <= to;
+      const dayOf = (v: unknown) => (typeof v === 'string' && v ? v.slice(0, 10) : null);
+      const expenses = table('transactions').filter((t) => t.band_id === band && t.type === 'expense');
+      const gigs = table('events')
+        .filter((e) => e.band_id === band && !['rehearsal', 'quote'].includes(lower(e.event_type)))
+        .map((e) => {
+          const q =
+            table('quotes').find((x) => x.band_id === band && x.converted_to_event_id === e.id) ??
+            table('quotes').find((x) => x.band_id === band && x.id === e.quote_id) ??
+            null;
+          const l = q ? table('quote_links').find((x) => x.quote_id === q.id) ?? null : null;
+          const depositAt = q
+            ? table('quote_activity')
+                .filter((a) => a.quote_id === q.id && a.kind === 'deposit_received')
+                .map((a) => String(a.created_at))
+                .sort()
+                .pop() ?? null
+            : null;
+          const sent = l?.balance_sent ?? (l?.balance_sent_at ? l?.balance : null);
+          return {
+            id: e.id,
+            title: e.title,
+            event_date: e.event_date,
+            status: lower(e.status),
+            event_type: lower(e.event_type),
+            venue: e.venue_name || e.venue || null,
+            currency: e.currency ? String(e.currency).toUpperCase() : null,
+            fee: e.fee ?? null,
+            deposit_amount: e.deposit_amount ?? null,
+            deposit_paid: !!e.deposit_paid,
+            payment_status: lower(e.payment_status),
+            client_name: q?.client_name || e.client_name || null,
+            quote_id: q?.id ?? null,
+            deposit_received_amount: l?.deposit_received_amount ?? null,
+            deposit_paid_on: e.deposit_paid ? dayOf(e.deposit_paid_on) ?? dayOf(depositAt) : null,
+            paid_on: lower(e.payment_status) === 'paid' ? dayOf(e.paid_on) ?? dayOf(l?.balance_paid_at) : null,
+            balance: sent
+              ? { amount: sent.amount ?? null, due_date: sent.dueDate ?? null, invoice: sent.invoice ?? null, sent_at: l?.balance_sent_at ?? null, paid_at: l?.balance_paid_at ?? null }
+              : null,
+          };
+        })
+        .filter(
+          (g) =>
+            within(g.event_date) ||
+            within(g.deposit_paid_on) ||
+            within(g.paid_on) ||
+            table('event_members').some((m) => m.event_id === g.id && m.paid_at && within(m.paid_on ?? m.paid_at)) ||
+            expenses.some((t) => t.event_id === g.id && within(t.date)),
+        )
+        .sort((a, b) => String(a.event_date).localeCompare(String(b.event_date)) || String(a.id).localeCompare(String(b.id)));
+      const shown = new Set(gigs.map((g) => g.id));
+      data = {
+        gigs,
+        payouts: table('event_members')
+          .filter((m) => shown.has(m.event_id))
+          .map((m) => ({
+            event_id: m.event_id,
+            user_id: m.user_id,
+            name: table('profiles').find((p) => p.id === m.user_id)?.full_name ?? null,
+            status: lower(m.status),
+            fee: Number(m.fee) || 0,
+            paid_at: m.paid_at ?? null,
+            paid_on: m.paid_on ?? null,
+            paid_method: m.paid_method ?? null,
+          })),
+        deputies: table('deputy_requests')
+          .filter((d) => d.band_id === band && shown.has(d.event_id) && d.status === 'available')
+          .map((d) => ({ event_id: d.event_id, deputy_id: d.deputy_id ?? null, name: d.deputy_name, fee: Number(d.fee_offered) || 0 })),
+        expenses: expenses
+          .filter((t) => within(t.date) || shown.has(t.event_id))
+          .sort((a, b) => String(a.date).localeCompare(String(b.date)))
+          .map((t) => ({
+            id: t.id,
+            event_id: t.event_id ?? null,
+            date: t.date,
+            title: t.title,
+            category: t.category ?? null,
+            amount: Number(t.amount) || 0,
+            distance: t.distance ?? null,
+            distance_unit: t.distance_unit ?? null,
+            distance_rate: t.distance_rate ?? null,
+          })),
+      };
+      break;
+    }
     // Member fees (076): all rows of bands the user administers, own row elsewhere.
     case 'bw_band_member_fees': {
       const ids: string[] = Array.isArray(args.p_band_ids) ? args.p_band_ids : [];
