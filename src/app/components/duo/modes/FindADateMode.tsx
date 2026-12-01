@@ -5,7 +5,7 @@ import { cn } from '@/app/components/ui/utils';
 import { haptic } from '@/lib/haptics';
 import { isPollVotingClosed, type RehearsalPoll, type RehearsalPollOption } from '@/lib/services/rehearsalPolls';
 import { FoldSplit } from '../FoldSplit';
-import { DeckButton, DeckHeading, ModeEmpty, dayLabel, hhmm, initialsOf } from './shared';
+import { DeckButton, DeckHeading, ModeEmpty, clockText, dayLabel, initialsOf } from './shared';
 import { personName } from '@/lib/personName';
 import { useT } from '@/lib/i18n';
 
@@ -62,8 +62,8 @@ export function bestOption(options: RehearsalPollOption[]): RehearsalPollOption 
 }
 
 const timeRange = (o: RehearsalPollOption) => {
-  const s = hhmm(o.start_time);
-  const e = hhmm(o.end_time ?? null);
+  const s = clockText(o.start_time);
+  const e = clockText(o.end_time ?? null);
   return s && e ? `${s}–${e}` : s ?? undefined;
 };
 
@@ -156,7 +156,7 @@ export const FindADateMode: React.FC<FindADateModeProps> = ({
                     >
                       <span className="block bw-label-xs uppercase">{dayLabel(o.proposed_date, { weekday: 'short' })}</span>
                       <span className="block bw-num">{dayLabel(o.proposed_date, { day: 'numeric' })}</span>
-                      <span className="block bw-label-xs opacity-85">{hhmm(o.start_time)}</span>
+                      <span className="block bw-label-xs opacity-85">{clockText(o.start_time)}</span>
                       {isBest && <span className="sr-only">{t('Best day')}</span>}
                     </th>
                   );

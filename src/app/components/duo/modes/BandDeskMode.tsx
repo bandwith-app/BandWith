@@ -7,7 +7,7 @@ import { haptic } from '@/lib/haptics';
 import { useT } from '@/lib/i18n';
 import type { EventItem } from '@/app/data/events';
 import { FoldSplit } from '../FoldSplit';
-import { DeckButton, DeckHeading, ModeEmpty, dayLabel, daysFromToday, hhmm, relativeDays } from './shared';
+import { DeckButton, DeckHeading, ModeEmpty, dayLabel, clockText, daysFromToday, relativeDays } from './shared';
 
 /**
  * Band desk (Home in Laptop pose). Display: the next gig as a poster (the
@@ -100,9 +100,9 @@ const GigPoster: React.FC<{ gig: DeskGig | null; isAdmin: boolean; loading?: boo
   }
   const when = relativeDays(daysFromToday(gig.date));
   const times = [
-    { label: t('Load-in'), value: hhmm(gig.loadIn) },
-    { label: t('Soundcheck'), value: hhmm(gig.soundcheck) },
-    { label: t('Start'), value: hhmm(gig.start) },
+    { label: t('Load-in'), value: clockText(gig.loadIn) },
+    { label: t('Soundcheck'), value: clockText(gig.soundcheck) },
+    { label: t('Start'), value: clockText(gig.start) },
   ].filter((time) => !!time.value);
   const place = [gig.venue, gig.city].filter(Boolean).join(', ');
   const kind = gig.kind ?? 'gig';

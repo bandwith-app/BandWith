@@ -7,7 +7,7 @@ import { toLocalDateString, parseLocalDate } from '@/lib/dates';
 import { haptic } from '@/lib/haptics';
 import { useT, dateName, intlLocale } from '@/lib/i18n';
 import { FoldSplit } from '../FoldSplit';
-import { DeckButton, DeckHeading, ModeEmpty, dayLabel, hhmm } from './shared';
+import { DeckButton, DeckHeading, ModeEmpty, clockText, dayLabel, hhmm } from './shared';
 
 /**
  * Planner (Calendar in Laptop pose). Display: the month, with a dot per kind
@@ -264,7 +264,7 @@ export const PlannerMode: React.FC<PlannerModeProps> = ({
                     <span className="bw-body-md font-semibold truncate">{e.title}</span>
                     {(e.venue || e.time || e.draft || e.hold) && (
                       <span className="bw-body-sm text-muted-foreground truncate">
-                        {[e.hold ? t('Possible gig') : e.draft ? t('Draft · only you') : null, hhmm(e.time), e.venue].filter(Boolean).join(' · ')}
+                        {[e.hold ? t('Possible gig') : e.draft ? t('Draft · only you') : null, clockText(e.time), e.venue].filter(Boolean).join(' · ')}
                       </span>
                     )}
                   </span>
