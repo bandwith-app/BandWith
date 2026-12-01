@@ -19,7 +19,7 @@ import type { Lifecycle } from '../models/lifecycle.ts';
  * E2E shards (which skip it with E2E_SKIP_LIFECYCLES=1).
  */
 
-const DB_KEY = 'bw-demo-db-v6';
+const DB_KEY = 'bw-demo-db-v7';
 /**
  * E2E_KNOWN_BUGS=1 runs only the paths excluded as known bugs (they are
  * expected to fail until the app is fixed): the way to reproduce one and
