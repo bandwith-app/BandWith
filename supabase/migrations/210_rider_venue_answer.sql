@@ -330,4 +330,7 @@ CREATE TRIGGER bw_contracts_rider_version_reset
   WHEN (NEW.type = 'rider' AND NEW.version IS DISTINCT FROM OLD.version)
   EXECUTE FUNCTION public.bw_trg_rider_version_reset();
 
+-- New table and functions: PostgREST reads them now.
+NOTIFY pgrst, 'reload schema';
+
 COMMIT;
