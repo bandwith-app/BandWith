@@ -287,12 +287,33 @@
     <li>Nothing left to pay: no request, only <b class="ui">Mark as paid</b>. Canceled gig: no button at all.</li>
     <li>No client email: WhatsApp or the link. A Stripe link with a fixed price, a gig in another currency or a due date in the past: said before sending.</li>
   </ul>
+  <p>The first send gives the balance an invoice number from the band’s own series, and once paid the same document is the receipt (<a data-ref="invoice-and-receipt">invoice and receipt</a>).</p>
   <p><b class="ui">Mark as paid</b> marks the gig paid (payment status <i>paid</i>, the deposit counted as received), so payouts, show readiness and analytics agree. <b class="ui">Undo</b> brings it back to partial or pending. The quote history records every request, reminder, update and payment.</p>
   <aside class="note tip">The Stripe link is set in the pricing sheet, <b class="ui">Branding &amp; payment</b>, field <b class="ui">Stripe payment link</b>. A plain link made in the band's own Stripe account: no card data passes through BandWith.</aside>
   <div class="roles">
     <div data-role="admin">Sends the balance and marks it paid.</div>
     <div data-role="member">Sees none of it: only their own fee (see <a data-ref="what-members-see-of-money">What members see of money</a>).</div>
   </div>
+
+  <h3 id="art-invoice-and-receipt" data-roles="admin">Invoice and receipt for the final balance</h3>
+  <p>When the final balance is sent, BandWith gives it a number from the band’s own series for the year, such as INV-2026-014. Once it is marked paid, the same document is the receipt, RCPT-2026-014.</p>
+  <ol class="steps">
+    <li><b class="ui">FINAL BALANCE</b> on the fee card of the gig made from the accepted quote. Before the first send, the sheet says <b class="ui">Sending it makes it an invoice with the next number of your band’s own series.</b></li>
+    <li><b class="ui">Send by email</b>, <b class="ui">WhatsApp</b> or <b class="ui">Copy link</b> gives the number at that moment. The sheet then shows it with the day it was issued, such as Invoice INV-2026-014.</li>
+    <li><b class="ui">Invoice PDF</b> downloads the document, with amounts always to two decimals.</li>
+  </ol>
+  <ul>
+    <li>One series per band and per year: 001, 002, 003, in the order they are sent. One number per quote, given once: a reminder or an update keeps it.</li>
+    <li><b class="ui">Preview</b> never uses a number. A balance sent before invoices had numbers gets one the next time it is sent.</li>
+    <li>The client sees, on the same quote page, the invoice number, the day it was issued, who it is billed to, the amount, the due date and how to pay. After <b class="ui">Mark as paid</b> the page becomes the receipt with the same number, and the button in the sheet turns to <b class="ui">Receipt PDF</b>.</li>
+    <li>Only English says Invoice. In Italian, Spanish, French, German and Portuguese the document is a balance request with the bare number, such as 2026-014, and a receipt once paid. For a band that invoices from Italy, and on every Italian document, a line says that it is a payment request, not a fiscal invoice.</li>
+  </ul>
+  <aside class="note tip">The number is for the client and the band’s own records. BandWith does not issue tax invoices: where the law asks for one, the band issues it the way it does today.</aside>
+  <div class="roles">
+    <div data-role="admin">Sends the invoice, downloads the PDF and marks it paid.</div>
+    <div data-role="member">Sees none of it: only their own fee (see <a data-ref="what-members-see-of-money">What members see of money</a>).</div>
+  </div>
+  <figure class="shot" data-shot="balance-invoice" data-device="phone"><figcaption>The final balance after the first send: the invoice number, the day it was issued and Invoice PDF.</figcaption></figure>
 
   <h3 id="art-revert-gig-to-quote" data-roles="admin">Turn a gig back into a quote</h3>
   <ol class="steps">
@@ -499,6 +520,8 @@
       <tr><td>Quotes</td><td>Everything</td><td>Nothing; members only get a card asking them to keep the date free: day, time and place, no fee</td></tr>
       <tr><td>Gig fee</td><td><b class="ui">Band fee</b>, every musician's fee, band fund, deposit</td><td><b class="ui">Your fee</b> only</td></tr>
       <tr><td>Payouts</td><td>Everyone owed, how and when each one was paid, every musician’s statement</td><td>Their own payout and <b class="ui">PAID</b> / <b class="ui">PENDING</b>, and their own year in <b class="ui">My money</b></td></tr>
+      <tr><td>Invoices and receipts</td><td>Every final balance, with its number and its PDF</td><td>Nothing</td></tr>
+      <tr><td>Money overview and exports</td><td>Booked, collected, net, clients who owe, the CSV files and the year-end totals</td><td>Nothing</td></tr>
       <tr><td>Contracts and riders</td><td>Everything</td><td>Nothing</td></tr>
       <tr><td>Money flow</td><td>Everything</td><td>Nothing</td></tr>
       <tr><td>Home metrics</td><td><b class="ui">REVENUE</b>, <b class="ui">ACTIVE QUOTES</b></td><td><b class="ui">UPCOMING PAY</b>, <b class="ui">TOTAL EARNED</b> (their own)</td></tr>
@@ -529,22 +552,83 @@
 
   <h3 id="art-analytics" data-roles="admin">Analytics (Data insights)</h3>
   <p>On Home, under <b class="ui">Quick Actions</b>, tap <b class="ui">Analytics</b>. The screen is called <b class="ui">Data insights</b>, with the band name and the year above the title, and covers the current calendar year.</p>
-  <figure class="shot" data-shot="analytics" data-device="phone"><figcaption>Data insights: totals, revenue change and the monthly breakdown.</figcaption></figure>
+  <figure class="shot" data-shot="analytics" data-device="phone"><figcaption>Data insights: the money overview, the event totals and the revenue change.</figcaption></figure>
   <table class="grid">
     <thead><tr><th>Card</th><th>What it shows</th></tr></thead>
     <tbody>
-      <tr><td><b class="ui">Total revenue</b></td><td>This year's fees of confirmed and completed gigs (the same number as <b class="ui">REVENUE</b> on Home).</td></tr>
+      <tr><td><b class="ui">Money overview</b></td><td>Six tiles for the year: <b class="ui">Booked</b> (the same number as <b class="ui">REVENUE</b> on Home), <b class="ui">Collected</b>, <b class="ui">To collect</b>, <b class="ui">Musicians</b>, <b class="ui">Expenses</b> and <b class="ui">Net</b> (see <a data-ref="money-overview">Money overview</a>).</td></tr>
       <tr><td><b class="ui">Total events</b>, <b class="ui">Confirmed</b>, <b class="ui">Upcoming</b></td><td>How many events the band has, how many are confirmed and how many are still to come.</td></tr>
       <tr><td><b class="ui">Revenue vs previous period</b></td><td>The percentage change in revenue; <b class="ui">--</b> when there is nothing to compare.</td></tr>
-      <tr><td><b class="ui">Monthly breakdown</b></td><td>Six dot columns, one per month up to the current one (highlighted), scaled to the best month. Hover over or long-press a month for its amount. Below: <b class="ui">Total earnings {year}</b>.</td></tr>
+      <tr><td><b class="ui">Money in and out</b></td><td>The last six months by payment date: client payments in, musicians and expenses out, with the year’s totals below. A tap on a month opens it in the calendar.</td></tr>
+      <tr><td><b class="ui">Clients who owe</b></td><td>Who still owes the band, late ones first, with <b class="ui">Ask for the balance</b> or <b class="ui">Send a reminder</b>.</td></tr>
+      <tr><td><b class="ui">Profit per gig</b></td><td>Each gig’s fee minus its musicians and its expenses.</td></tr>
       <tr><td><b class="ui">Revenue by event type</b></td><td>This year's booked gigs grouped by type (Wedding, Corporate, Private party, Festival, Club, Pub, Gig, Other), highest first, with the number of gigs, the amount and its share. Rehearsals and personal gigs are left out.</td></tr>
       <tr><td><b class="ui">Payouts due</b></td><td>One card per gig that is over and still owes musicians: who is owed what, the total and <b class="ui">MARK ALL AS PAID</b>.</td></tr>
+      <tr><td><b class="ui">Musicians · year totals</b></td><td>Each musician’s gigs, total, paid and still to pay.</td></tr>
+      <tr><td><b class="ui">Exports &amp; year-end</b></td><td>CSV files by payment date and the year’s totals per musician (see <a data-ref="exports-and-year-end">Exports and the year-end pack</a>).</td></tr>
       <tr><td><b class="ui">Members</b></td><td>Per-member stats for the year (see <a data-ref="member-stats">Member stats</a>).</td></tr>
     </tbody>
   </table>
-  <aside class="note privacy">Analytics opens from an admin-only button; fees by type and payouts come from data only admins can read.</aside>
-  <div class="devnote" data-devices="duoBook,duoLand">With the Duo open, <b class="ui">Revenue by event type</b> and <b class="ui">Payouts due</b> move to the second screen, titled <b class="ui">Where it comes from</b>.</div>
-  <div class="devnote" data-devices="duoLaptop">In laptop posture the four totals sit on the top half.</div>
+  <aside class="note privacy">Analytics opens from an admin-only button; the money overview, fees by type, payouts and exports come from data only admins can read.</aside>
+  <div class="devnote" data-devices="tablet">On iPad the screen is in two columns: the client’s side on the left, the band’s side on the right.</div>
+  <div class="devnote" data-devices="duoBook,duoLand">With the Duo open, <b class="ui">Profit per gig</b>, <b class="ui">Revenue by event type</b>, <b class="ui">Payouts due</b>, <b class="ui">Musicians · year totals</b> and <b class="ui">Exports &amp; year-end</b> move to the second screen, titled <b class="ui">Where it comes from</b>.</div>
+  <div class="devnote" data-devices="duoLaptop">In laptop posture the money overview and the event totals sit on the top half.</div>
+
+  <h3 id="art-money-overview" data-roles="admin">Money overview: booked, collected and net</h3>
+  <p><b class="ui">Analytics</b> opens on <b class="ui">Money overview</b>, for the current year. It is for admins only, and every amount has two decimals.</p>
+  <table class="grid">
+    <thead><tr><th>Tile</th><th>What it counts</th></tr></thead>
+    <tbody>
+      <tr><td><b class="ui">Booked</b></td><td>The fees of this year’s confirmed and completed gigs.</td></tr>
+      <tr><td><b class="ui">Collected</b></td><td>What clients have paid so far: the deposits recorded, and the whole fee of each gig marked paid.</td></tr>
+      <tr><td><b class="ui">To collect</b></td><td>Booked minus collected.</td></tr>
+      <tr><td><b class="ui">Musicians</b></td><td>The fees of every musician on those gigs who has not declined.</td></tr>
+      <tr><td><b class="ui">Expenses</b></td><td>The gigs’ expenses plus the band’s other expenses; the line under the tiles splits the two.</td></tr>
+      <tr><td><b class="ui">Net</b></td><td>Booked minus musicians minus expenses.</td></tr>
+    </tbody>
+  </table>
+  <ul>
+    <li><b class="ui">Money in and out</b> is a chart of the last six months by payment date: client payments in, musicians and expenses out, with the year’s money in and money out below. Each amount sits on the day it was recorded, not on the gig’s date: a December gig paid in January counts in January.</li>
+    <li>Payments recorded before payment days were kept sit on the gig’s date, and the card says so. A tap on a month opens it in the calendar.</li>
+    <li>The tiles count the gigs dated in the year; only the chart goes by payment date, so the two can differ.</li>
+    <li><b class="ui">Profit per gig</b> is each gig’s fee minus its musicians minus its expenses: the same number as the band fund on the gig’s fee card. <b class="ui">Musicians · year totals</b> lists each musician’s gigs, total, paid and still to pay.</li>
+    <li><b class="ui">Clients who owe</b> lists late clients first, in red, with the days late, the invoice number when there is one and the due date. On a gig made from an accepted quote, <b class="ui">Ask for the balance</b> (or <b class="ui">Send a reminder</b> once asked) opens the final balance sheet. Nothing is ever sent by itself.</li>
+  </ul>
+  <div class="roles">
+    <div data-role="admin">Sees the whole overview.</div>
+    <div data-role="member">Sees none of it. A member’s own gigs and fees are in <a data-ref="my-money">My money</a>.</div>
+  </div>
+  <aside class="note privacy">The money overview is for admins only. For a member the app does not even ask for these numbers, and the server refuses anyone who is not an admin of the band.</aside>
+  <div class="devnote" data-devices="tablet">On iPad the overview is in two columns: the tiles, the chart and the clients who owe on the left; profit per gig, the musicians’ totals and the exports on the right.</div>
+  <figure class="shot" data-shot="money-overview" data-device="phone"><figcaption>Money in and out by payment date, and the clients who owe, late ones first.</figcaption></figure>
+
+  <h3 id="art-exports-and-year-end" data-roles="admin">Exports and the year-end pack</h3>
+  <p>BandWith hands the band’s numbers to a spreadsheet or to an accountant: three CSV files by payment date, and one with the year’s totals per musician. It is a bookkeeping helper, not tax advice.</p>
+  <ol class="steps">
+    <li><b class="ui">Analytics</b> → <b class="ui">Open exports</b> on the <b class="ui">Exports &amp; year-end</b> card. At the top of the sheet, this year or last year.</li>
+    <li>Under <b class="ui">CSV by payment date</b>: <b class="ui">Income</b>, <b class="ui">Expenses</b> or <b class="ui">Payouts</b>. At the bottom, <b class="ui">Year-end totals (CSV)</b>.</li>
+  </ol>
+  <table class="grid">
+    <thead><tr><th>File</th><th>One row for each</th></tr></thead>
+    <tbody>
+      <tr><td><b class="ui">Income</b></td><td>Client payment, on the day it was recorded: a deposit, a balance or a whole fee.</td></tr>
+      <tr><td><b class="ui">Expenses</b></td><td>Expense. Mileage keeps the distance and the rate recorded, and a column gives the IRS mileage rate on that date.</td></tr>
+      <tr><td><b class="ui">Payouts</b></td><td>Payout to a musician, on the day it was paid, with the method.</td></tr>
+    </tbody>
+  </table>
+  <ul>
+    <li>Every file has amounts with two decimals, a currency column and a total row, and opens cleanly in Excel, Numbers or Google Sheets.</li>
+    <li>Year-end totals: each musician’s gigs, what was paid in the year (by payment date: a gig of last year paid in January counts this year) and what is still to pay. Each deputy has the fees agreed for the year’s gigs: deputies are not marked paid in BandWith, and the line says so.</li>
+    <li>US bands only: <b class="ui">W-9 on file</b> is a switch next to each musician and deputy, to turn on once the band has their W-9 in its own files. Anyone at or over the 1099-NEC threshold for the year gets a <b class="ui">1099-NEC</b> tag, and <b class="ui">W-9 missing</b> while the switch is off. The threshold BandWith uses is written under the list.</li>
+    <li>BandWith keeps only a yes or a no for the W-9: never the form, a tax ID or an address. A band counts as a US band by the country it invoices from, or by its currency when no country is set; other bands get the totals only.</li>
+  </ul>
+  <aside class="note tip">These marks are reminders for the band’s own bookkeeping. BandWith files nothing and gives no tax advice: check with an accountant.</aside>
+  <div class="roles">
+    <div data-role="admin">Downloads the files and ticks <b class="ui">W-9 on file</b>.</div>
+    <div data-role="member">Sees none of it. Their own payouts are in <a data-ref="my-money">My money</a>.</div>
+  </div>
+  <aside class="note privacy">Exports are for admins only. A member never sees the card, the files or the W-9 mark, not even their own.</aside>
+  <figure class="shot" data-shot="exports-year-end" data-device="phone"><figcaption>Exports &amp; year-end: the three CSV files, the year’s totals per musician and W-9 on file.</figcaption></figure>
 
   <h3 id="art-member-stats" data-roles="admin,member">Member stats</h3>
   <p>The <b class="ui">Members</b> card at the bottom of Analytics lists every musician with a line like <b class="ui">{count} played · {count} coming up · {count} rehearsals</b>, plus declines and <b class="ui">awaiting reply</b> when there are any, their earnings, and a <b class="ui">{amount} not paid yet</b> tag when the band still owes them money.</p>

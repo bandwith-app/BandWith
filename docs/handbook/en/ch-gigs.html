@@ -299,7 +299,7 @@
       <tr><td><b class="ui">Lineup · {done} of {total} confirmed</b></td><td>The same line with fewer confirmed; <b class="ui">No musicians on the lineup yet</b> if the lineup is empty</td><td>Everyone who has not declined has confirmed.</td></tr>
       <tr><td><b class="ui">Setlist · {count} songs</b></td><td><b class="ui">No setlist yet</b></td><td>At least one song.</td></tr>
       <tr><td><b class="ui">Lyrics &amp; charts · every song covered</b></td><td><b class="ui">Lyrics &amp; charts · {done} of {total} songs</b></td><td>Every setlist song has lyrics or a chord chart. Only when the setlist has songs.</td></tr>
-      <tr><td><b class="ui">Rider v{version} · sent to the venue</b></td><td><b class="ui">Rider v{version} · not sent yet</b> or <b class="ui">No rider yet</b></td><td>The rider link or PDF has been shared with the venue.</td></tr>
+      <tr><td><b class="ui">Rider v{version} · the venue says it looks good</b> or <b class="ui">Rider v{version} · sent to the venue</b></td><td><b class="ui">Rider v{version} · the venue asks for changes</b>, <b class="ui">Rider v{version} · not sent yet</b> or <b class="ui">No rider yet</b></td><td>The rider link or PDF has been shared with the venue, or the venue said it looks good on its page. When the venue asks for changes, the line is open again (<a data-ref="venue-answers-the-rider">the venue answers the rider</a>).</td></tr>
       <tr><td><b class="ui">Contract signed</b></td><td><b class="ui">Contract not signed yet</b> or <b class="ui">No contract yet</b></td><td>The gig’s contract is signed (admins only).</td></tr>
       <tr><td><b class="ui">Deposit paid</b></td><td><b class="ui">Deposit not paid yet</b></td><td>The deposit is paid, when one is due (admins only).</td></tr>
       <tr><td><b class="ui">To-dos · {done} of {total} done</b></td><td>The same line, with fewer tasks ticked</td><td>Every task is ticked. Only when the gig has tasks.</td></tr>
@@ -332,6 +332,7 @@
 
   <h3 id="art-rider-and-stage" data-roles="admin,member">Rider and stage plot</h3>
   <p>Every band gig has <b class="ui">RIDER &amp; STAGE</b>: <b class="ui">OPEN</b> shows the rider, the stage plot, the input list and who brings what.</p>
+  <p>A new gig starts from the <a data-ref="band-rider">band rider</a>, when the band has one. Who hears what on stage is in the <a data-ref="monitor-mixes">monitor mixes</a>.</p>
   <p class="steps-title">Set it up (admins)</p>
   <ol class="steps">
     <li><b class="ui">Technical rider</b>: <b class="ui">CREATE RIDER</b> if the gig has none.</li>
@@ -347,6 +348,7 @@
     <li><b class="ui">SHARE LINK WITH THE VENUE</b> (or <b class="ui">Share rider link</b>) for the link, <b class="ui">PDF</b> / <b class="ui">Share rider PDF</b> for a file whose first page is the <a data-ref="tech-pack-and-day-of-show">tech pack</a>, <b class="ui">CSV</b> next to <b class="ui">Input list</b> for the sound engineer’s console.</li>
     <li>The rider shows <b class="ui">SENT TO THE VENUE {date}</b> and readiness turns to <b class="ui">Rider v{version} · sent to the venue</b>. Sharing the PDF counts as sent too; saving it to the phone does not.</li>
     <li>The venue opens the link in a browser, with no account, and sees the rider, the gig’s times and venue, the stage plot, the input list (with each channel’s stand, 48V and notes) and who brings what, in its own language when available, with sizes and power in the band’s stage units. It also has who to call on the day, doors and curfew, and buttons to download the PDF and the CSV (<a data-ref="venue-rider-page">the venue’s rider page</a>). Never the client or any fee.</li>
+    <li>The venue can answer right there, <b class="ui">Looks good</b> or <b class="ui">Needs changes</b>, and the answer shows on the gig (<a data-ref="venue-answers-the-rider">the venue answers the rider</a>).</li>
   </ul>
   <div class="roles">
     <div data-role="admin">Creates and edits everything, the stage plot included, on every device, and shares the link. The plot of a past gig is read-only.</div>
@@ -396,6 +398,7 @@
   <ul>
     <li>The riser is drawn to scale with the stage, with its size on a tab, such as Riser 8 × 8 ft · 1 ft, under the musicians on it. Each power drop shows its outlets and amps, such as 2 × 20 A.</li>
     <li>Each musician and DI box shows its channel numbers from the input list, such as 1–4 or 7, 8, 11; they change with the list.</li>
+    <li>Each wedge and IEM pack shows its mix number, such as M1, once the band has <a data-ref="monitor-mixes">monitor mixes</a>.</li>
     <li><b class="ui">SR</b> and <b class="ui">SL</b> sit under the stage, beside the audience line. Stage right is the musicians’ right, so the audience’s left.</li>
   </ul>
   <div class="roles">
@@ -420,7 +423,7 @@
   <ul>
     <li>The version and the one it replaces, such as v3 · replaces v2, and who to call on the day.</li>
     <li>Load-in, soundcheck, doors, show and curfew: 12-hour clock in English, 24-hour clock in the other languages.</li>
-    <li>The main layout’s stage plot with risers, power drops, stands, IEM packs, channel numbers, SR and SL; monitors and power at a glance, such as 3 wedges · 1 IEM pack and 2 drops · 4 outlets, 20 A; the input list in compact rows.</li>
+    <li>The main layout’s stage plot with risers, power drops, stands, IEM packs, channel numbers, SR and SL; monitors and power at a glance, such as 3 wedges · 1 IEM pack and 2 drops · 4 outlets, 20 A; the <a data-ref="monitor-mixes">monitor mixes</a> beside the plot; the input list in compact rows.</li>
     <li>Page 2 has who brings what, the other layouts, and the terms and hospitality.</li>
   </ul>
   <aside class="note tip">The paper follows your band, like its stage units: US Letter for a US band, A4 everywhere else.</aside>
@@ -428,16 +431,102 @@
   <figure class="shot" data-shot="rider-day-of-show" data-device="phone"><figcaption>The Day of show sheet: who the venue calls on the day, doors and curfew.</figcaption></figure>
 
   <h3 id="art-venue-rider-page" data-roles="admin,member">The venue’s rider page</h3>
-  <p>The rider link opens a web page for the venue: no account, no app. It shows the same things as the tech pack PDF, in the venue’s language when available.</p>
+  <p>The rider link opens a web page for the venue: no account, no app. It shows the same things as the tech pack PDF, in the venue’s language when available. Sizes and power are in the band’s <a data-ref="stage-units">stage units</a>, whatever the venue’s phone is set to.</p>
   <ul>
     <li>At the top: the band, the gig, the date and the venue; the version and the one it replaces, such as v3 · replaces v2; <b class="ui">Day of show</b> with the contact’s name, role and phone and a button that calls the number; <b class="ui">Load-in</b>, <b class="ui">Soundcheck</b>, <b class="ui">Doors</b>, <b class="ui">Show</b> and <b class="ui">Curfew</b>.</li>
     <li><b class="ui">Stage plot</b>: risers to scale with their size, power drops with outlets and amps, mic stands, IEM packs and each musician’s channel numbers, with <b class="ui">SR</b> and <b class="ui">SL</b> for the sides; <b class="ui">Monitors</b> and <b class="ui">Power</b> summed up under the plot.</li>
-    <li><b class="ui">Input list</b>: every channel with its mic or DI, stand, 48V and notes. Then <b class="ui">Who brings what</b> and the rider’s requirements and notes.</li>
+    <li><b class="ui">Input list</b>: every channel with its mic or DI, stand, 48V and notes. <b class="ui">Monitor mixes</b>: who hears what, with each mix’s number on the plot. Then <b class="ui">Who brings what</b> and the rider’s requirements and notes.</li>
+    <li><b class="ui">Looks good</b> or <b class="ui">Needs changes</b> answers the band (<a data-ref="venue-answers-the-rider">the venue answers the rider</a>).</li>
     <li><b class="ui">Download PDF</b> gives the tech pack as a file, <b class="ui">Download CSV</b> the input list for a spreadsheet or the console, <b class="ui">Print or save as PDF</b> prints the page.</li>
   </ul>
   <aside class="note tip">The page always shows the rider as it is now: the link is shared once, and the venue sees the new version number after every change.</aside>
   <aside class="note privacy">The page never shows the client or any fee. The venue sees the day-of-show contact the band chose.</aside>
   <figure class="shot" data-shot="rider-venue-page" data-device="phone"><figcaption>The venue’s page for a wedding: version, who to call, the times and the stage plot.</figcaption></figure>
+
+  <h3 id="art-band-rider" data-roles="admin,member">The band rider: one rider for every new gig</h3>
+  <p>Most gigs need the same stage. The band rider holds the band’s usual stage plot, input list, monitor mixes, who brings what and hospitality notes. Each new gig gets its own copy, so a change on one gig never touches another.</p>
+  <p class="steps-title">Set it up (admins)</p>
+  <ol class="steps">
+    <li>The avatar at the top of Home → <b class="ui">Band settings</b> → <b class="ui">Travel &amp; sound</b>.</li>
+    <li>Under <b class="ui">3. Rider &amp; stage</b>, in <b class="ui">Band rider</b>, tap <b class="ui">OPEN BAND RIDER</b>.</li>
+    <li>It is built like the rider of a gig: the stage plot, the input list, the <a data-ref="monitor-mixes">monitor mixes</a> and who brings what. With nothing saved yet, BandWith suggests a stage from the band’s members, to check and save.</li>
+    <li><b class="ui">EDIT</b> next to <b class="ui">HOSPITALITY &amp; NOTES</b> holds the usual requests (meals, green room, parking, load-in), then <b class="ui">SAVE</b>. A new rider document for a gig starts with this text.</li>
+  </ol>
+  <p class="steps-title">Or start from a gig already set up (admins)</p>
+  <ul>
+    <li>On the gig’s <b class="ui">RIDER &amp; STAGE</b>, the <b class="ui">BAND RIDER</b> card has <b class="ui">SAVE AS BAND RIDER</b>. When the band already has a rider, BandWith asks <b class="ui">Replace the band rider?</b> and <b class="ui">REPLACE</b> confirms.</li>
+  </ul>
+  <p class="steps-title">What happens on a new gig</p>
+  <ul>
+    <li>A new band gig gets a copy of the band rider the moment it is created; rehearsals and personal gigs get none. A gig with no stage saved yet shows the band rider as its suggestion.</li>
+    <li>On the gig, the <b class="ui">BAND RIDER</b> card says <b class="ui">Same as the band rider</b>, or how the gig differs, such as <b class="ui">2 changes for this gig</b>, with the parts that changed.</li>
+    <li>The day of show, the rider document and the venue’s agreement belong to one gig: they are not in the band rider.</li>
+  </ul>
+  <p class="steps-title">Send a change to the gigs coming up (admins)</p>
+  <ol class="steps">
+    <li>After a change to the band rider, <b class="ui">UPDATE GIGS COMING UP</b> at the top of it lists the upcoming gigs whose copy differs, one at a time, with what differs.</li>
+    <li><b class="ui">UPDATE THIS GIG</b> replaces that gig’s stage with the band rider; <b class="ui">SKIP</b> leaves it as it is. A summary closes the round, then <b class="ui">DONE</b>.</li>
+  </ol>
+  <ul>
+    <li>The gig’s day of show stays. The venue’s agreement starts again: the stage changed, so the venue has to see it.</li>
+    <li>A rider already sent is never edited in place: it becomes the next version, such as v4, as a draft, to share again.</li>
+    <li>Only the stage is updated; the text of the gig’s rider document stays as it is.</li>
+  </ul>
+  <div class="roles">
+    <div data-role="admin">Edits the band rider, saves a gig’s rider as the band rider and updates the gigs coming up.</div>
+    <div data-role="member">Sees each gig’s rider read-only, as before. Only admins change the band rider.</div>
+  </div>
+  <aside class="note tip">A rider already sent never changes on its own: the venue always answers the version it saw.</aside>
+  <figure class="shot" data-shot="band-rider" data-device="phone"><figcaption>The band rider in Band settings: the usual stage plot, with Update gigs coming up at the top.</figcaption></figure>
+
+  <h3 id="art-monitor-mixes" data-roles="admin,member">Monitor mixes: who hears what</h3>
+  <p>The monitor mixes tell the engineer who hears what: one line per wedge mix or in-ear mix, with who it is for and what they want in it. The mix numbers show on the stage plot, in the tech pack and on the venue’s page.</p>
+  <p class="steps-title">Build the list (admins)</p>
+  <ol class="steps">
+    <li><b class="ui">OPEN</b> next to <b class="ui">RIDER &amp; STAGE</b>, then <b class="ui">EDIT</b> next to <b class="ui">MONITOR MIXES</b>.</li>
+    <li>With no mixes yet, <b class="ui">BUILD FROM THE PLOT</b> makes one mix for each wedge and IEM pack on the plot, named after the musician who stands there; <b class="ui">ADD MIX</b> starts an empty one.</li>
+    <li>Each mix is a <b class="ui">WEDGE</b> or an <b class="ui">IEM</b> mix. <b class="ui">Who</b> takes who it is for (the lineup’s first names are suggested); the field beside it takes what they want, such as More vox, kick.</li>
+    <li>Next to <b class="ui">ON THE PLOT</b>, the wedges or IEM packs that carry the mix. A monitor carries one mix: picking it here takes it from any other.</li>
+    <li>The trash can removes a mix. <b class="ui">SAVE</b>.</li>
+  </ol>
+  <ul>
+    <li>On <b class="ui">RIDER &amp; STAGE</b>, the <b class="ui">MONITOR MIXES</b> card has the columns <b class="ui">MIX</b>, <b class="ui">WHO</b> and <b class="ui">WANTS</b>; a mix’s number is its place in the list.</li>
+    <li>On the stage plot, each wedge and IEM pack has a badge with its mix, such as M1 or M2. The tech pack PDF has the mixes beside the plot on page 1; the venue’s page has a <b class="ui">Monitor mixes</b> table and the same badges.</li>
+    <li>Removing a wedge or an IEM pack from the plot drops its link, not the mix. Changing a mix from wedge to in-ear clears its monitors on the plot.</li>
+    <li>The <a data-ref="band-rider">band rider</a> carries the mixes too, so new gigs start with them.</li>
+  </ul>
+  <div class="roles">
+    <div data-role="admin">Edits the mixes, on a gig and on the band rider.</div>
+    <div data-role="member">Sees the mixes read-only, once the band has some.</div>
+  </div>
+  <aside class="note privacy">The venue reads what each musician wants on its page and in the PDF: keep it about the sound.</aside>
+  <figure class="shot" data-shot="rider-monitor-mixes" data-device="phone"><figcaption>The monitor mixes of a wedding: three wedge mixes and one in-ear mix, with who they are for and what they want.</figcaption></figure>
+
+  <h3 id="art-venue-answers-the-rider" data-roles="admin,member">The venue answers the rider</h3>
+  <p>At the bottom of the rider page, the venue tells the band whether the rider works for them. No account: one tap, a name, a role and a note.</p>
+  <p class="steps-title">What the venue does</p>
+  <ol class="steps">
+    <li>Under <b class="ui">Your answer</b>, taps <b class="ui">Looks good</b> or <b class="ui">Needs changes</b>.</li>
+    <li>Types <b class="ui">Your name</b> and <b class="ui">Your role</b>, such as production manager or sound engineer, and a note. With <b class="ui">Needs changes</b> the note is required (<b class="ui">What needs to change?</b>); with <b class="ui">Looks good</b> it is optional.</li>
+    <li>Taps <b class="ui">Send answer</b>.</li>
+  </ol>
+  <ul>
+    <li>The answer stays on the venue’s page, with the name, the role and the day. <b class="ui">Change answer</b> works until the day after the gig; after that, answers are closed.</li>
+    <li>A new version of the rider asks again, and tells the venue that the rider changed since their answer.</li>
+  </ul>
+  <p class="steps-title">What the band sees on the gig</p>
+  <ul>
+    <li>Admins get a notification, and a push when pushes are on, as soon as the venue answers.</li>
+    <li>The rider card shows <b class="ui">LOOKS GOOD</b> or <b class="ui">NEEDS CHANGES</b>; under <b class="ui">VENUE</b>, a line such as Looks good · Jane D., production manager · 1 Dec, with the venue’s note. A rider sent with no answer on its current version says <b class="ui">Waiting for the venue</b>.</li>
+    <li>Show readiness reads <b class="ui">Rider v{version} · the venue says it looks good</b> or <b class="ui">Rider v{version} · the venue asks for changes</b>.</li>
+    <li><b class="ui">Looks good</b> marks the venue’s agreement under <b class="ui">Who brings what</b> and settles the rider in show readiness; <b class="ui">Needs changes</b> clears it and puts the rider back on the list. A new version clears a <b class="ui">Looks good</b> given on the old one; a tick made by hand stays.</li>
+  </ul>
+  <div class="roles">
+    <div data-role="admin">Sees the answer, who gave it and the note, and gets the notification.</div>
+    <div data-role="member">Sees whether the venue said it looks good or asked for changes, and when. The name, the role and the note are for admins.</div>
+  </div>
+  <aside class="note privacy">The venue’s page still never shows the client or any fee. What the venue types goes to the band’s admins only.</aside>
+  <figure class="shot" data-shot="rider-venue-answer" data-device="phone"><figcaption>The end of the venue’s page: Looks good or Needs changes, with no account.</figcaption></figure>
 
   <h3 id="art-fee-and-payouts-on-a-gig" data-roles="admin,member">Fee and payouts on a gig</h3>
   <ol class="steps">

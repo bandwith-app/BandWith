@@ -583,7 +583,7 @@ const gigs: AreaText = {
       roles: ["admin", "member"],
       kind: "reference",
       keywords: ["preparazione", "checklist", "pronti", "da fare", "cosa manca"],
-      related: ["gig-workspace", "gig-on-home"],
+      related: ["gig-workspace", "gig-on-home", "venue-answers-the-rider"],
       body: [
         { type: "p", text: "I gig della band in arrivo mostrano **PRONTI PER LO SHOW · {done}/{total}** con una riga per ogni controllo. Ogni riga dice cosa è fatto o cosa resta aperto, e ogni riga aperta è segnata **Da fare**. La Home mostra lo stesso conteggio sotto il prossimo gig, con la riga aperta più urgente: orario, locale, formazione, scaletta, contratto, acconto, rider, testi, poi attività." },
         {
@@ -595,7 +595,7 @@ const gigs: AreaText = {
             ["**Formazione · {done} su {total} confermati** / **Ancora nessun musicista in formazione**", "Tutti quelli che non hanno rifiutato hanno confermato. Fino ad allora la riga conta chi l’ha fatto."],
             ["**Scaletta · {count} brani** / **Ancora nessuna scaletta**", "Il gig ha almeno un brano."],
             ["**Testi e accordi · tutti i brani coperti** / **Testi e accordi · {done} su {total} brani**", "Ogni brano della scaletta ha il testo o una griglia di accordi. Compare solo se la scaletta ha dei brani."],
-            ["**Rider v{version} · inviato al locale** / **Rider v{version} · non ancora inviato** / **Ancora nessun rider**", "Il link o il PDF del rider è stato condiviso con il locale."],
+            ["**Rider v{version} · per il locale va bene** / **Rider v{version} · inviato al locale** / **Rider v{version} · il locale chiede modifiche** / **Rider v{version} · non ancora inviato** / **Ancora nessun rider**", "Il link o il PDF del rider è stato condiviso con il locale, oppure il locale ha detto che va bene sulla sua pagina. Quando il locale chiede modifiche, la voce torna aperta ([[venue-answers-the-rider]])."],
             ["**Contratto firmato** / **Contratto non ancora firmato** / **Ancora nessun contratto**", "Il contratto del gig è firmato (solo admin)."],
             ["**Acconto pagato** / **Acconto non ancora pagato**", "L’acconto è pagato, quando è previsto (solo admin)."],
             ["**Cose da fare · {done} su {total} fatte**", "Ogni attività è spuntata. Compare solo se il gig ha delle attività."],
@@ -658,9 +658,10 @@ const gigs: AreaText = {
       roles: ["admin", "member"],
       kind: "task",
       keywords: ["rider", "rider tecnico", "pianta del palco", "stage plot", "input list", "canali", "backline", "link per il locale", "chi porta cosa"],
-      related: ["stage-plot-risers-and-power", "tech-pack-and-day-of-show", "venue-rider-page", "input-list-for-the-engineer", "stage-units", "gig-workspace", "create-a-gig-on-ipad", "show-readiness", "contracts-and-docs"],
+      related: ["band-rider", "monitor-mixes", "venue-answers-the-rider", "stage-plot-risers-and-power", "tech-pack-and-day-of-show", "venue-rider-page", "input-list-for-the-engineer", "stage-units", "gig-workspace", "create-a-gig-on-ipad", "show-readiness", "contracts-and-docs"],
       body: [
         { type: "p", text: "Ogni gig della band ha una sezione **RIDER & PALCO**. Tocca **APRI** per vedere il rider, la pianta del palco, l’input list e chi porta cosa." },
+        { type: "p", text: "Un nuovo gig parte dal rider della band, quando la band ne ha uno ([[band-rider]]). Per chi sente cosa sul palco, vedi [[monitor-mixes]]." },
         {
           type: "steps",
           title: "Prepararlo (admin)",
@@ -692,6 +693,7 @@ const gigs: AreaText = {
             "Il locale apre il link in un browser, senza account.",
             "Mostra il rider, gli orari e il locale del gig, la pianta del palco, la input list (con l’asta, la 48V e le note di ogni canale) e chi porta cosa, nella lingua del locale quando è disponibile. Misure e corrente sono nelle unità del palco della band.",
             "Ha anche chi chiamare il giorno dello show, gli orari di apertura porte e di fine tassativa, e i pulsanti per scaricare il PDF e il CSV ([[venue-rider-page]]).",
+            "Il locale può rispondere direttamente lì, **Va bene** o **Servono modifiche**, e tu lo vedi sul gig ([[venue-answers-the-rider]]).",
             "Non mostra mai il cliente né alcun compenso.",
           ],
         },
@@ -778,7 +780,7 @@ const gigs: AreaText = {
       roles: ["admin", "member"],
       kind: "task",
       keywords: ["piedi", "metri", "feet", "meters", "unità", "unità di misura", "imperiale", "metrico", "dimensioni del palco", "corrente", "20 a", "120 v", "230 v", "circuiti"],
-      related: ["rider-and-stage", "pricing-sheet", "input-list-for-the-engineer"],
+      related: ["rider-and-stage", "band-rider", "pricing-sheet", "input-list-for-the-engineer"],
       body: [
         { type: "p", text: "Le dimensioni del palco, la corrente che serve alla band e il testo standard del rider usano le stesse unità per tutta la band: piedi con circuiti da 20 A a 120 V, oppure metri con circuiti da 16 A a 230 V. Tutti nella band e il locale leggono le stesse unità, qualunque telefono usino." },
         {
@@ -811,7 +813,7 @@ const gigs: AreaText = {
       roles: ["admin", "member"],
       kind: "task",
       keywords: ["pedana", "pedana batteria", "riser", "presa di corrente", "prese", "ampere", "asta microfono", "iem", "in-ear", "bodypack", "numeri di canale", "destra palco", "sinistra palco", "dx", "sx"],
-      related: ["rider-and-stage", "tech-pack-and-day-of-show", "venue-rider-page", "stage-units", "input-list-for-the-engineer"],
+      related: ["rider-and-stage", "monitor-mixes", "tech-pack-and-day-of-show", "venue-rider-page", "stage-units", "input-list-for-the-engineer"],
       body: [
         { type: "p", text: "La pianta del palco non dice solo chi sta dove: mostra una pedana in scala, dove serve la corrente, le aste dei microfoni e i bodypack in-ear. Il locale legge la stessa pianta nella sua pagina e nel PDF del rider." },
         {
@@ -834,6 +836,7 @@ const gigs: AreaText = {
             "La pedana, in scala con il palco, con le sue misure su un’etichetta, per esempio Pedana 8 × 8 ft · 1 ft. Sta sotto i musicisti che ci salgono.",
             "Ogni presa di corrente con le sue prese e gli ampere, per esempio 2 × 20 A.",
             "Ogni musicista e ogni DI box con i suoi numeri di canale presi dalla input list, per esempio 1–4 oppure 7, 8, 11.",
+            "Ogni spia e ogni bodypack in-ear con il numero del suo mix, per esempio M1, quando la band ha dei mix monitor ([[monitor-mixes]]).",
             "**DX** e **SX** sotto il palco, accanto alla riga del pubblico. La destra palco è la destra di chi suona, quindi la sinistra del pubblico.",
           ],
         },
@@ -855,7 +858,7 @@ const gigs: AreaText = {
       roles: ["admin", "member"],
       kind: "task",
       keywords: ["tech pack", "scheda tecnica", "pdf del rider", "una pagina", "giorno dello show", "referente", "contatto", "apertura porte", "fine tassativa", "carico", "soundcheck", "versione", "monitor", "corrente"],
-      related: ["rider-and-stage", "stage-plot-risers-and-power", "venue-rider-page", "input-list-for-the-engineer", "gig-times-and-venue"],
+      related: ["rider-and-stage", "stage-plot-risers-and-power", "monitor-mixes", "venue-rider-page", "input-list-for-the-engineer", "gig-times-and-venue"],
       body: [
         { type: "p", text: "La prima pagina del PDF del rider è un tech pack: tutto quello che serve ai tecnici del locale su un solo foglio. Compila il giorno dello show una volta: viene stampato lì e compare nella pagina del locale." },
         {
@@ -895,6 +898,7 @@ const gigs: AreaText = {
             "Carico, soundcheck, apertura porte, show e fine tassativa. In inglese gli orari sono a 12 ore; nelle altre lingue a 24 ore.",
             "La pianta della disposizione principale, con pedane, prese di corrente, aste, bodypack in-ear, numeri di canale, DX e SX ([[stage-plot-risers-and-power]]).",
             "Monitor e corrente a colpo d’occhio, per esempio 3 spie · 1 bodypack in-ear e 2 punti corrente · 4 prese, 20 A.",
+            "I mix monitor accanto alla pianta: chi sente cosa ([[monitor-mixes]]).",
             "La input list in righe compatte.",
           ],
         },
@@ -911,9 +915,9 @@ const gigs: AreaText = {
       roles: ["admin", "member"],
       kind: "reference",
       keywords: ["pagina del locale", "link del rider", "pagina condivisa", "scarica pdf", "scarica csv", "stampa", "chiama", "direttore di produzione", "fonico", "senza account"],
-      related: ["rider-and-stage", "tech-pack-and-day-of-show", "stage-plot-risers-and-power", "input-list-for-the-engineer"],
+      related: ["venue-answers-the-rider", "rider-and-stage", "tech-pack-and-day-of-show", "stage-plot-risers-and-power", "monitor-mixes", "input-list-for-the-engineer"],
       body: [
-        { type: "p", text: "Quando condividi il link del rider, il locale apre una pagina web: niente account, niente app. Mostra le stesse cose del PDF del tech pack, nella lingua del locale quando è disponibile." },
+        { type: "p", text: "Quando condividi il link del rider, il locale apre una pagina web: niente account, niente app. Mostra le stesse cose del PDF del tech pack, nella lingua del locale quando è disponibile. Misure e corrente sono nelle [[stage-units|unità del palco]] della tua band, comunque sia impostato il telefono del locale." },
         {
           type: "list",
           title: "In alto",
@@ -931,6 +935,7 @@ const gigs: AreaText = {
             "**Pianta palco**: pedane in scala con le loro misure, prese di corrente con prese e ampere, aste microfono, bodypack in-ear e i numeri di canale di ogni musicista. **DX** e **SX** indicano i lati.",
             "**Monitor** e **Corrente**, riassunti sotto la pianta.",
             "**Input list**: ogni canale con microfono o DI, asta, 48V e note.",
+            "**Mix monitor**: chi sente cosa, con il numero di ogni mix sulla pianta ([[monitor-mixes]]).",
             "**Chi porta cosa**, poi le richieste e le note del rider.",
           ],
         },
@@ -938,6 +943,7 @@ const gigs: AreaText = {
           type: "steps",
           title: "Cosa può fare il locale",
           items: [
+            "Toccare **Va bene** o **Servono modifiche** per rispondere alla band ([[venue-answers-the-rider]]).",
             "Toccare **Scarica PDF** per avere il tech pack come file.",
             "Toccare **Scarica CSV** per avere la input list, per un foglio di calcolo o per il mixer.",
             "Toccare **Stampa o salva in PDF** per stampare la pagina.",
@@ -946,6 +952,190 @@ const gigs: AreaText = {
         { type: "note", tone: "tip", text: "La pagina mostra sempre il rider com’è adesso. Condividi il link una volta, poi continua a modificare: il locale vede il nuovo numero di versione." },
         { type: "note", tone: "privacy", text: "La pagina non mostra mai il cliente né alcun compenso. Il locale vede il referente del giorno dello show che hai scelto." },
         { type: "shot", id: "rider-venue-page", caption: "La pagina del locale per un matrimonio: versione, chi chiamare, orari e pianta del palco." },
+      ],
+    },
+    {
+      id: "band-rider",
+      title: "Il rider della band: un rider per ogni nuovo gig",
+      summary: "Prepara una volta sola la tua pianta palco, input list, mix monitor e chi porta cosa di sempre. Ogni nuovo gig parte da lì.",
+      roles: ["admin", "member"],
+      kind: "task",
+      keywords: ["rider della band", "modello di rider", "rider predefinito", "pianta palco di sempre", "copiare il rider", "aggiorna i gig", "ospitalità", "salva come rider della band", "modifiche per questo gig"],
+      related: ["rider-and-stage", "monitor-mixes", "venue-answers-the-rider", "stage-units", "tech-pack-and-day-of-show"],
+      body: [
+        { type: "p", text: "Quasi tutti i gig hanno bisogno dello stesso palco. Il rider della band contiene la tua pianta palco, la input list, i mix monitor, chi porta cosa e le note di ospitalità di sempre. Ogni nuovo gig ne riceve una copia tutta sua, così una modifica su un gig non ne tocca mai un altro." },
+        {
+          type: "steps",
+          title: "Preparalo (admin)",
+          items: [
+            "Tocca il tuo avatar in alto nella Home, poi **Impostazioni band**.",
+            "Tocca **Viaggio e audio**.",
+            "In **3. Rider e palco**, alla voce **Rider della band**, tocca **APRI IL RIDER DELLA BAND**.",
+            "Costruiscilo come il rider di un gig: la pianta palco, la input list, i mix monitor e chi porta cosa ([[rider-and-stage]], [[monitor-mixes]]). Se non c’è ancora niente di salvato, BandWith propone un palco a partire dai membri della band: controllalo e salvalo.",
+            "Accanto a **OSPITALITÀ E NOTE**, tocca **MODIFICA** e scrivi le richieste di sempre: pasti, camerino, parcheggio, carico. Tocca **SALVA**. Il nuovo documento di rider di un gig parte da questo testo.",
+          ],
+        },
+        {
+          type: "steps",
+          title: "Oppure parti da un gig già preparato (admin)",
+          items: [
+            "Apri il gig e tocca **APRI** accanto a **RIDER & PALCO**.",
+            "Nella scheda **RIDER DELLA BAND**, tocca **SALVA COME RIDER DELLA BAND**.",
+            "Se la band ha già un rider, BandWith chiede **Sostituire il rider della band?** Tocca **SOSTITUISCI**.",
+          ],
+        },
+        {
+          type: "list",
+          title: "Cosa succede su un nuovo gig",
+          items: [
+            "Un nuovo gig della band riceve una copia del rider della band nel momento in cui lo crei. Prove e gig personali no.",
+            "Un gig senza un palco salvato mostra il rider della band come proposta: controllala e salvala.",
+            "Sul gig, la scheda **RIDER DELLA BAND** dice **Uguale al rider della band**, oppure in cosa il gig è diverso, per esempio **2 modifiche per questo gig**, con le parti cambiate.",
+            "Il giorno dello show, il documento di rider e la conferma del locale appartengono a un solo gig: non stanno nel rider della band.",
+          ],
+        },
+        {
+          type: "steps",
+          title: "Porta una modifica sui gig in arrivo (admin)",
+          items: [
+            "Modifica il rider della band, poi tocca **AGGIORNA I GIG IN ARRIVO** in alto.",
+            "BandWith mostra i gig in arrivo la cui copia è diversa, uno alla volta, con ciò che cambia.",
+            "Tocca **AGGIORNA QUESTO GIG** per sostituire il palco di quel gig con il rider della band, oppure **SALTA** per lasciarlo com’è.",
+            "Alla fine, un riepilogo dice quanti gig sono stati aggiornati. Tocca **FATTO**.",
+          ],
+        },
+        {
+          type: "list",
+          title: "Cosa fa un aggiornamento a un gig",
+          items: [
+            "Il giorno dello show del gig resta.",
+            "La conferma del locale riparte da capo: il palco è cambiato, quindi il locale deve vederlo.",
+            "Un rider già inviato non viene mai modificato sul posto. Diventa la versione successiva, per esempio la v4, in bozza: condividila di nuovo perché il locale la veda.",
+            "Si aggiorna solo il palco. Il testo del documento di rider del gig resta com’è.",
+          ],
+        },
+        {
+          type: "roles",
+          rows: [
+            { role: "admin", text: "Modifica il rider della band, salva il rider di un gig come rider della band e aggiorna i gig in arrivo." },
+            { role: "member", text: "Vede il rider di ogni gig in sola lettura, come prima. Solo gli admin cambiano il rider della band." },
+          ],
+        },
+        { type: "note", tone: "tip", text: "Un rider già inviato non cambia mai da solo: il locale risponde sempre alla versione che ha visto." },
+        { type: "shot", id: "band-rider", caption: "Il rider della band nelle Impostazioni band: la pianta palco di sempre, con Aggiorna i gig in arrivo in alto." },
+      ],
+    },
+    {
+      id: "monitor-mixes",
+      title: "Mix monitor: chi sente cosa",
+      summary: "Elenca ogni mix di spia e ogni mix in-ear con il destinatario e cosa vuole sentire, e vedi i numeri dei mix sulla pianta palco.",
+      roles: ["admin", "member"],
+      kind: "task",
+      keywords: ["mix monitor", "monitor", "spia", "spie", "iem", "in-ear", "ascolti", "elenco dei mix", "m1", "aux", "fonico di palco"],
+      related: ["rider-and-stage", "stage-plot-risers-and-power", "tech-pack-and-day-of-show", "venue-rider-page", "band-rider"],
+      body: [
+        { type: "p", text: "I mix monitor dicono al fonico chi sente cosa: una riga per ogni mix di spia o in-ear, con il destinatario e cosa vuole sentire. I numeri dei mix compaiono sulla pianta palco, nel tech pack e sulla pagina del locale." },
+        {
+          type: "steps",
+          title: "Crea l’elenco (admin)",
+          items: [
+            "Apri il gig e tocca **APRI** accanto a **RIDER & PALCO**.",
+            "Accanto a **MIX MONITOR**, tocca **MODIFICA**.",
+            "Se non ci sono ancora mix, tocca **CREA DALLA PIANTA**: BandWith crea un mix per ogni spia e ogni bodypack in-ear della pianta, con il nome del musicista che sta lì. Oppure tocca **AGGIUNGI MIX** per partire da uno vuoto.",
+            "Per ogni mix, scegli **SPIA** o **IN-EAR**.",
+            "In **Chi**, scrivi per chi è il mix: vengono proposti i nomi della formazione. Nel campo accanto, scrivi cosa vuole, per esempio Più voce, cassa.",
+            "Accanto a **SULLA PIANTA**, tocca le spie o i bodypack in-ear che portano questo mix. Un monitor porta un solo mix: se lo scegli qui, lo togli a tutti gli altri.",
+            "Tocca il cestino per togliere un mix. Poi tocca **SALVA**.",
+          ],
+        },
+        {
+          type: "list",
+          title: "Dove compaiono i mix",
+          items: [
+            "In **RIDER & PALCO**: la scheda **MIX MONITOR**, con le colonne **MIX**, **CHI** e **VUOLE**. Il numero di un mix è il suo posto nell’elenco.",
+            "Sulla pianta palco: ogni spia e ogni bodypack in-ear ha un’etichetta con il suo mix, per esempio M1 o M2.",
+            "Nel PDF del tech pack: accanto alla pianta palco, a pagina 1 ([[tech-pack-and-day-of-show]]).",
+            "Sulla pagina del locale: una tabella **Mix monitor** e le stesse etichette sulla pianta ([[venue-rider-page]]).",
+          ],
+        },
+        {
+          type: "list",
+          title: "Buono a sapersi",
+          items: [
+            "Se togli una spia o un bodypack in-ear dalla pianta, sparisce il collegamento, non il mix.",
+            "Se cambi un mix da spia a in-ear, i suoi monitor sulla pianta si azzerano: sceglili di nuovo.",
+            "Anche il rider della band porta con sé i mix, così i nuovi gig partono già con quelli ([[band-rider]]).",
+          ],
+        },
+        {
+          type: "roles",
+          rows: [
+            { role: "admin", text: "Modifica i mix, su un gig e nel rider della band." },
+            { role: "member", text: "Vede i mix in sola lettura, quando la band ne ha." },
+          ],
+        },
+        { type: "note", tone: "privacy", text: "Il locale legge cosa vuole ogni musicista sulla sua pagina e nel PDF: scrivi solo cose che riguardano il suono." },
+        { type: "shot", id: "rider-monitor-mixes", caption: "I mix monitor di un matrimonio: tre mix di spia e un mix in-ear, con il destinatario e cosa vuole." },
+      ],
+    },
+    {
+      id: "venue-answers-the-rider",
+      title: "Il locale risponde al rider",
+      summary: "Il locale tocca Va bene o Servono modifiche sulla sua pagina, senza account, e tu vedi la risposta sul gig.",
+      roles: ["admin", "member"],
+      kind: "reference",
+      keywords: ["risposta del locale", "va bene", "servono modifiche", "approvare il rider", "confermare il rider", "direttore di produzione", "in attesa del locale", "rider approvato"],
+      related: ["venue-rider-page", "rider-and-stage", "show-readiness", "band-rider", "tech-pack-and-day-of-show"],
+      body: [
+        { type: "p", text: "In fondo alla pagina del rider, il locale ti dice se il rider gli va bene. Non serve un account: un tocco, il nome, il ruolo e una nota." },
+        {
+          type: "steps",
+          title: "Cosa fa il locale",
+          items: [
+            "Apre il link del rider e scorre fino a **La tua risposta**.",
+            "Tocca **Va bene** o **Servono modifiche**.",
+            "Scrive **Il tuo nome** e **Il tuo ruolo**, per esempio direttore di produzione o fonico.",
+            "Aggiunge una nota. Con **Servono modifiche** la nota è obbligatoria (**Cosa va cambiato?**). Con **Va bene** è facoltativa.",
+            "Tocca **Invia risposta**.",
+          ],
+        },
+        {
+          type: "list",
+          title: "Dopo la risposta",
+          items: [
+            "La risposta resta sulla pagina del locale, con il nome, il ruolo e il giorno.",
+            "Il locale può toccare **Cambia risposta** fino al giorno dopo il gig. Poi le risposte sono chiuse.",
+            "Quando condividi una nuova versione del rider, la pagina chiede di nuovo e dice al locale che il rider è cambiato dopo la sua risposta.",
+          ],
+        },
+        {
+          type: "list",
+          title: "Cosa vedi sul gig",
+          items: [
+            "Gli admin ricevono una notifica, e una push se le push sono attive, appena il locale risponde.",
+            "La scheda del rider mostra **VA BENE** o **SERVONO MODIFICHE**. Sotto **LOCALE**, una riga come Va bene · Jane D., direttrice di produzione · 1 dic, con la nota del locale.",
+            "Un rider inviato, senza risposta sulla versione attuale, dice **In attesa del locale**.",
+            "La preparazione dello show dice **Rider v{version} · per il locale va bene** oppure **Rider v{version} · il locale chiede modifiche** ([[show-readiness]]).",
+          ],
+        },
+        {
+          type: "list",
+          title: "Cosa cambia con una risposta",
+          items: [
+            "**Va bene** segna la conferma del locale sotto **Chi porta cosa** e chiude la voce del rider nella preparazione dello show.",
+            "**Servono modifiche** toglie quella conferma e rimette il rider tra le cose da fare.",
+            "Una nuova versione del rider toglie un **Va bene** dato dal locale su quella vecchia. Una spunta messa a mano da te resta.",
+          ],
+        },
+        {
+          type: "roles",
+          rows: [
+            { role: "admin", text: "Vede la risposta, chi l’ha data e la nota, e riceve la notifica." },
+            { role: "member", text: "Vede se per il locale va bene o se ha chiesto modifiche, e quando. Il nome, il ruolo e la nota sono per gli admin." },
+          ],
+        },
+        { type: "note", tone: "privacy", text: "La pagina del locale continua a non mostrare mai il cliente né alcun compenso. Quello che il locale scrive arriva solo agli admin della band." },
+        { type: "shot", id: "rider-venue-answer", caption: "La fine della pagina del locale: Va bene o Servono modifiche, senza account." },
       ],
     },
     {
@@ -1465,6 +1655,8 @@ const gigs: AreaText = {
     { q: "Chi vede le bozze dei miei gig?", a: "Solo tu. Le bozze ti seguono sugli altri tuoi dispositivi, ma nessun altro le riceve finché non crei il gig.", roles: ["admin"] },
     { q: "Un musicista ha detto no. Come lo sostituisco?", a: "Apri **FORMAZIONE**, tocca **Trova un sostituto** accanto al suo nome e chiedi a uno dei sostituti della band.", roles: ["admin"] },
     { q: "Posso aggiungere i gig della band al calendario del telefono?", a: "Da un invito a un gig tocca **Aggiungi a Google Calendar**. I sostituti possono anche usare **Iscriviti alle mie date** per un calendario sempre aggiornato." },
+    { q: "Devo ridisegnare la pianta palco per ogni gig?", a: "No. Prepara una volta il rider della band in **Impostazioni band**, sotto **Viaggio e audio**: ogni nuovo gig parte da una sua copia.", roles: ["admin"] },
+    { q: "Ho cambiato il rider della band. È cambiato anche il rider che avevo già inviato?", a: "No. Ogni gig tiene la sua copia. **AGGIORNA I GIG IN ARRIVO** chiede gig per gig, e un rider già inviato diventa una nuova versione da condividere di nuovo.", roles: ["admin"] },
     { q: "Posso modificare la pianta del palco dal telefono?", a: "Sì, su ogni dispositivo: tieni premuto un elemento per spostarlo, oppure tieni premuto un punto vuoto per aggiungerne uno lì. La pianta di un gig passato è in sola lettura.", roles: ["admin"] },
   ],
 
@@ -1480,6 +1672,8 @@ const gigs: AreaText = {
     { term: "Rider tecnico", definition: "Il documento che dice al locale cosa serve alla band sul palco. Si condivide con un link o in PDF.", see: "rider-and-stage" },
     { term: "Pianta del palco", definition: "Un disegno del palco con musicisti, spie, casse e DI box.", see: "rider-and-stage" },
     { term: "Input list", definition: "L’elenco numerato dei canali per il fonico: sorgente, microfono o DI, e chi lo suona.", see: "rider-and-stage" },
+    { term: "Rider della band", definition: "La pianta palco, la input list, i mix monitor e chi porta cosa di sempre della band. Ogni nuovo gig parte da una sua copia.", see: "band-rider" },
+    { term: "Mix monitor", definition: "Quello che un musicista sente sul palco, da una spia o in-ear. Ogni mix ha un numero, mostrato sulla pianta palco.", see: "monitor-mixes" },
     { term: "Sostituto", definition: "Un musicista esterno alla band che può sostituire un membro in un gig.", see: "find-a-deputy" },
     { term: "Gig personale", definition: "Un gig esterno che vedi solo tu. Blocca la data per le tue band senza mostrare alcun dettaglio.", see: "personal-gigs" },
     { term: "Bozza", definition: "Un gig non finito salvato dalla procedura. Lo vede solo chi l’ha scritto.", see: "gig-drafts" },

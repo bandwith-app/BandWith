@@ -299,7 +299,7 @@
       <tr><td><b class="ui">Lineup · {done} of {total} confirmed</b></td><td>La stessa riga con meno conferme; <b class="ui">No musicians on the lineup yet</b> se la formazione è vuota</td><td>Ha confermato chiunque non abbia rifiutato.</td></tr>
       <tr><td><b class="ui">Setlist · {count} songs</b></td><td><b class="ui">No setlist yet</b></td><td>Almeno un brano.</td></tr>
       <tr><td><b class="ui">Lyrics &amp; charts · every song covered</b></td><td><b class="ui">Lyrics &amp; charts · {done} of {total} songs</b></td><td>Ogni brano in scaletta ha testo o accordi. Solo se la scaletta ha brani.</td></tr>
-      <tr><td><b class="ui">Rider v{version} · sent to the venue</b></td><td><b class="ui">Rider v{version} · not sent yet</b> o <b class="ui">No rider yet</b></td><td>Il link o il PDF del rider è stato condiviso con il locale.</td></tr>
+      <tr><td><b class="ui">Rider v{version} · the venue says it looks good</b> o <b class="ui">Rider v{version} · sent to the venue</b></td><td><b class="ui">Rider v{version} · the venue asks for changes</b>, <b class="ui">Rider v{version} · not sent yet</b> o <b class="ui">No rider yet</b></td><td>Il link o il PDF del rider è stato condiviso con il locale, oppure il locale ha detto che va bene sulla sua pagina. Quando il locale chiede modifiche, la voce torna aperta (<a data-ref="venue-answers-the-rider">il locale risponde al rider</a>).</td></tr>
       <tr><td><b class="ui">Contract signed</b></td><td><b class="ui">Contract not signed yet</b> o <b class="ui">No contract yet</b></td><td>Il contratto del gig è firmato (solo admin).</td></tr>
       <tr><td><b class="ui">Deposit paid</b></td><td><b class="ui">Deposit not paid yet</b></td><td>Acconto pagato, se previsto (solo admin).</td></tr>
       <tr><td><b class="ui">To-dos · {done} of {total} done</b></td><td>La stessa riga, con meno attività spuntate</td><td>Tutte le attività spuntate. Solo se il gig ha attività.</td></tr>
@@ -332,6 +332,7 @@
 
   <h3 id="art-rider-and-stage" data-roles="admin,member">Rider e stage plot</h3>
   <p>Ogni gig di band ha <b class="ui">RIDER &amp; STAGE</b>: <b class="ui">OPEN</b> mostra rider, stage plot, input list e chi porta cosa.</p>
+  <p>Un nuovo gig parte dal <a data-ref="band-rider">rider della band</a>, quando la band ne ha uno. Chi sente cosa sul palco sta nei <a data-ref="monitor-mixes">mix monitor</a>.</p>
   <p class="steps-title">Preparazione (admin)</p>
   <ol class="steps">
     <li><b class="ui">Technical rider</b>: <b class="ui">CREATE RIDER</b> se il gig non ne ha.</li>
@@ -347,6 +348,7 @@
     <li><b class="ui">SHARE LINK WITH THE VENUE</b> (o <b class="ui">Share rider link</b>) per il link, <b class="ui">PDF</b> / <b class="ui">Share rider PDF</b> per un file la cui prima pagina è il <a data-ref="tech-pack-and-day-of-show">tech pack</a>, <b class="ui">CSV</b> accanto a <b class="ui">Input list</b> per il mixer del fonico.</li>
     <li>Il rider mostra <b class="ui">SENT TO THE VENUE {date}</b> e la preparazione passa a <b class="ui">Rider v{version} · sent to the venue</b>. Anche condividere il PDF conta come invio; salvarlo sul telefono no.</li>
     <li>Il locale apre il link nel browser, senza account, e vede rider, orari e locale del gig, stage plot, input list (con asta, 48V e note di ogni canale) e chi porta cosa, nella sua lingua quando disponibile, con misure e corrente nelle unità del palco della band. Ha anche chi chiamare il giorno dello show, apertura porte e fine tassativa, e i pulsanti per scaricare il PDF e il CSV (<a data-ref="venue-rider-page">la pagina del rider per il locale</a>). Mai cliente né compensi.</li>
+    <li>Il locale può rispondere direttamente lì, <b class="ui">Looks good</b> o <b class="ui">Needs changes</b>, e la risposta compare sul gig (<a data-ref="venue-answers-the-rider">il locale risponde al rider</a>).</li>
   </ul>
   <div class="roles">
     <div data-role="admin">Crea e modifica tutto, stage plot compreso, su ogni dispositivo, e condivide il link. La pianta di un gig passato è in sola lettura.</div>
@@ -396,6 +398,7 @@
   <ul>
     <li>La pedana è disegnata in scala con il palco, con le misure su un'etichetta, per esempio Riser 8 × 8 ft · 1 ft, sotto i musicisti che ci salgono. Ogni presa di corrente mostra prese e ampere, per esempio 2 × 20 A.</li>
     <li>Ogni musicista e ogni DI box mostra i suoi numeri di canale presi dalla input list, per esempio 1–4 oppure 7, 8, 11; cambiano con la lista.</li>
+    <li>Ogni spia e ogni bodypack in-ear mostra il numero del suo mix, per esempio M1, quando la band ha dei <a data-ref="monitor-mixes">mix monitor</a>.</li>
     <li><b class="ui">SR</b> e <b class="ui">SL</b> stanno sotto il palco, accanto alla riga del pubblico. La destra palco è la destra di chi suona, quindi la sinistra del pubblico.</li>
   </ul>
   <div class="roles">
@@ -420,7 +423,7 @@
   <ul>
     <li>La versione e quella che sostituisce, per esempio v3 · replaces v2, e chi chiamare quel giorno.</li>
     <li>Carico, soundcheck, apertura porte, show e fine tassativa: orari a 12 ore in inglese, a 24 ore nelle altre lingue.</li>
-    <li>La pianta della disposizione principale con pedane, prese di corrente, aste, bodypack in-ear, numeri di canale, SR e SL; monitor e corrente a colpo d'occhio, per esempio 3 wedges · 1 IEM pack e 2 drops · 4 outlets, 20 A; la input list in righe compatte.</li>
+    <li>La pianta della disposizione principale con pedane, prese di corrente, aste, bodypack in-ear, numeri di canale, SR e SL; monitor e corrente a colpo d'occhio, per esempio 3 wedges · 1 IEM pack e 2 drops · 4 outlets, 20 A; i <a data-ref="monitor-mixes">mix monitor</a> accanto alla pianta; la input list in righe compatte.</li>
     <li>La pagina 2 ha chi porta cosa, le altre disposizioni, le condizioni e l'ospitalità.</li>
   </ul>
   <aside class="note tip">Il formato segue la band, come le unità del palco: US Letter per una band degli Stati Uniti, A4 altrove.</aside>
@@ -428,16 +431,102 @@
   <figure class="shot" data-shot="rider-day-of-show" data-device="phone"><figcaption>Il pannello Day of show: chi chiama il locale quel giorno, apertura porte e fine tassativa.</figcaption></figure>
 
   <h3 id="art-venue-rider-page" data-roles="admin,member">La pagina del rider per il locale</h3>
-  <p>Il link del rider apre al locale una pagina web: niente account, niente app. Mostra le stesse cose del PDF del tech pack, nella lingua del locale quando è disponibile.</p>
+  <p>Il link del rider apre al locale una pagina web: niente account, niente app. Mostra le stesse cose del PDF del tech pack, nella lingua del locale quando è disponibile. Misure e corrente sono nelle <a data-ref="stage-units">unità del palco</a> della band, comunque sia impostato il telefono del locale.</p>
   <ul>
     <li>In alto: la band, il gig, la data e il locale; la versione e quella che sostituisce, per esempio v3 · replaces v2; <b class="ui">Day of show</b> con nome, ruolo e telefono del referente e un pulsante che chiama il numero; <b class="ui">Load-in</b>, <b class="ui">Soundcheck</b>, <b class="ui">Doors</b>, <b class="ui">Show</b> e <b class="ui">Curfew</b>.</li>
     <li><b class="ui">Stage plot</b>: pedane in scala con le loro misure, prese di corrente con prese e ampere, aste microfono, bodypack in-ear e i numeri di canale di ogni musicista, con <b class="ui">SR</b> e <b class="ui">SL</b> per i lati; <b class="ui">Monitors</b> e <b class="ui">Power</b> riassunti sotto la pianta.</li>
-    <li><b class="ui">Input list</b>: ogni canale con microfono o DI, asta, 48V e note. Poi <b class="ui">Who brings what</b> e le richieste e note del rider.</li>
+    <li><b class="ui">Input list</b>: ogni canale con microfono o DI, asta, 48V e note. <b class="ui">Monitor mixes</b>: chi sente cosa, con il numero di ogni mix sulla pianta. Poi <b class="ui">Who brings what</b> e le richieste e note del rider.</li>
+    <li><b class="ui">Looks good</b> o <b class="ui">Needs changes</b> risponde alla band (<a data-ref="venue-answers-the-rider">il locale risponde al rider</a>).</li>
     <li><b class="ui">Download PDF</b> dà il tech pack come file, <b class="ui">Download CSV</b> la input list per un foglio di calcolo o per il mixer, <b class="ui">Print or save as PDF</b> stampa la pagina.</li>
   </ul>
   <aside class="note tip">La pagina mostra sempre il rider com'è adesso: il link si condivide una volta, e il locale vede il nuovo numero di versione dopo ogni modifica.</aside>
   <aside class="note privacy">La pagina non mostra mai il cliente né alcun compenso. Il locale vede il referente del giorno dello show scelto dalla band.</aside>
   <figure class="shot" data-shot="rider-venue-page" data-device="phone"><figcaption>La pagina del locale per un matrimonio: versione, chi chiamare, orari e pianta del palco.</figcaption></figure>
+
+  <h3 id="art-band-rider" data-roles="admin,member">Il rider della band: un rider per ogni nuovo gig</h3>
+  <p>Quasi tutti i gig hanno bisogno dello stesso palco. Il rider della band contiene la pianta palco, la input list, i mix monitor, chi porta cosa e le note di ospitalità di sempre. Ogni nuovo gig ne riceve una copia tutta sua, così una modifica su un gig non ne tocca mai un altro.</p>
+  <p class="steps-title">Prepararlo (admin)</p>
+  <ol class="steps">
+    <li>L'avatar in alto su Home → <b class="ui">Band settings</b> → <b class="ui">Travel &amp; sound</b>.</li>
+    <li>In <b class="ui">3. Rider &amp; stage</b>, alla voce <b class="ui">Band rider</b>, toccare <b class="ui">OPEN BAND RIDER</b>.</li>
+    <li>Si costruisce come il rider di un gig: la pianta palco, la input list, i <a data-ref="monitor-mixes">mix monitor</a> e chi porta cosa. Se non c'è ancora niente di salvato, BandWith propone un palco a partire dai membri della band, da controllare e salvare.</li>
+    <li><b class="ui">EDIT</b> accanto a <b class="ui">HOSPITALITY &amp; NOTES</b> raccoglie le richieste di sempre (pasti, camerino, parcheggio, carico), poi <b class="ui">SAVE</b>. Il nuovo documento di rider di un gig parte da questo testo.</li>
+  </ol>
+  <p class="steps-title">Oppure partire da un gig già preparato (admin)</p>
+  <ul>
+    <li>In <b class="ui">RIDER &amp; STAGE</b> del gig, la scheda <b class="ui">BAND RIDER</b> ha <b class="ui">SAVE AS BAND RIDER</b>. Quando la band ha già un rider, BandWith chiede <b class="ui">Replace the band rider?</b> e <b class="ui">REPLACE</b> conferma.</li>
+  </ul>
+  <p class="steps-title">Cosa succede su un nuovo gig</p>
+  <ul>
+    <li>Un nuovo gig della band riceve una copia del rider della band nel momento in cui viene creato; prove e gig personali no. Un gig senza un palco salvato mostra il rider della band come proposta.</li>
+    <li>Sul gig, la scheda <b class="ui">BAND RIDER</b> dice <b class="ui">Same as the band rider</b>, oppure in cosa il gig è diverso, per esempio <b class="ui">2 changes for this gig</b>, con le parti cambiate.</li>
+    <li>Il giorno dello show, il documento di rider e la conferma del locale appartengono a un solo gig: non stanno nel rider della band.</li>
+  </ul>
+  <p class="steps-title">Portare una modifica sui gig in arrivo (admin)</p>
+  <ol class="steps">
+    <li>Dopo una modifica al rider della band, <b class="ui">UPDATE GIGS COMING UP</b> in alto elenca i gig in arrivo la cui copia è diversa, uno alla volta, con ciò che cambia.</li>
+    <li><b class="ui">UPDATE THIS GIG</b> sostituisce il palco di quel gig con il rider della band; <b class="ui">SKIP</b> lo lascia com'è. Un riepilogo chiude il giro, poi <b class="ui">DONE</b>.</li>
+  </ol>
+  <ul>
+    <li>Il giorno dello show del gig resta. La conferma del locale riparte da capo: il palco è cambiato, quindi il locale deve vederlo.</li>
+    <li>Un rider già inviato non viene mai modificato sul posto: diventa la versione successiva, per esempio la v4, in bozza, da condividere di nuovo.</li>
+    <li>Si aggiorna solo il palco; il testo del documento di rider del gig resta com'è.</li>
+  </ul>
+  <div class="roles">
+    <div data-role="admin">Modifica il rider della band, salva il rider di un gig come rider della band e aggiorna i gig in arrivo.</div>
+    <div data-role="member">Vede il rider di ogni gig in sola lettura, come prima. Solo gli admin cambiano il rider della band.</div>
+  </div>
+  <aside class="note tip">Un rider già inviato non cambia mai da solo: il locale risponde sempre alla versione che ha visto.</aside>
+  <figure class="shot" data-shot="band-rider" data-device="phone"><figcaption>Il rider della band in Band settings: la pianta palco di sempre, con Update gigs coming up in alto.</figcaption></figure>
+
+  <h3 id="art-monitor-mixes" data-roles="admin,member">Mix monitor: chi sente cosa</h3>
+  <p>I mix monitor dicono al fonico chi sente cosa: una riga per ogni mix di spia o in-ear, con il destinatario e cosa vuole sentire. I numeri dei mix compaiono sulla pianta palco, nel tech pack e sulla pagina del locale.</p>
+  <p class="steps-title">Creare l'elenco (admin)</p>
+  <ol class="steps">
+    <li><b class="ui">OPEN</b> accanto a <b class="ui">RIDER &amp; STAGE</b>, poi <b class="ui">EDIT</b> accanto a <b class="ui">MONITOR MIXES</b>.</li>
+    <li>Se non ci sono ancora mix, <b class="ui">BUILD FROM THE PLOT</b> crea un mix per ogni spia e ogni bodypack in-ear della pianta, con il nome del musicista che sta lì; <b class="ui">ADD MIX</b> parte da uno vuoto.</li>
+    <li>Ogni mix è <b class="ui">WEDGE</b> (spia) o <b class="ui">IEM</b> (in-ear). <b class="ui">Who</b> indica per chi è (vengono proposti i nomi della formazione); il campo accanto dice cosa vuole, per esempio More vox, kick.</li>
+    <li>Accanto a <b class="ui">ON THE PLOT</b>, le spie o i bodypack in-ear che portano il mix. Un monitor porta un solo mix: sceglierlo qui lo toglie a tutti gli altri.</li>
+    <li>Il cestino toglie un mix. <b class="ui">SAVE</b>.</li>
+  </ol>
+  <ul>
+    <li>In <b class="ui">RIDER &amp; STAGE</b>, la scheda <b class="ui">MONITOR MIXES</b> ha le colonne <b class="ui">MIX</b>, <b class="ui">WHO</b> e <b class="ui">WANTS</b>; il numero di un mix è il suo posto nell'elenco.</li>
+    <li>Sulla pianta palco, ogni spia e ogni bodypack in-ear ha un'etichetta con il suo mix, per esempio M1 o M2. Il PDF del tech pack ha i mix accanto alla pianta a pagina 1; la pagina del locale ha una tabella <b class="ui">Monitor mixes</b> e le stesse etichette.</li>
+    <li>Togliere una spia o un bodypack in-ear dalla pianta elimina il collegamento, non il mix. Cambiare un mix da spia a in-ear azzera i suoi monitor sulla pianta.</li>
+    <li>Anche il <a data-ref="band-rider">rider della band</a> porta con sé i mix, così i nuovi gig partono già con quelli.</li>
+  </ul>
+  <div class="roles">
+    <div data-role="admin">Modifica i mix, su un gig e nel rider della band.</div>
+    <div data-role="member">Vede i mix in sola lettura, quando la band ne ha.</div>
+  </div>
+  <aside class="note privacy">Il locale legge cosa vuole ogni musicista sulla sua pagina e nel PDF: meglio scrivere solo cose che riguardano il suono.</aside>
+  <figure class="shot" data-shot="rider-monitor-mixes" data-device="phone"><figcaption>I mix monitor di un matrimonio: tre mix di spia e un mix in-ear, con il destinatario e cosa vuole.</figcaption></figure>
+
+  <h3 id="art-venue-answers-the-rider" data-roles="admin,member">Il locale risponde al rider</h3>
+  <p>In fondo alla pagina del rider, il locale dice alla band se il rider gli va bene. Niente account: un tocco, un nome, un ruolo e una nota.</p>
+  <p class="steps-title">Cosa fa il locale</p>
+  <ol class="steps">
+    <li>Sotto <b class="ui">Your answer</b>, tocca <b class="ui">Looks good</b> o <b class="ui">Needs changes</b>.</li>
+    <li>Scrive <b class="ui">Your name</b> e <b class="ui">Your role</b>, per esempio direttore di produzione o fonico, e una nota. Con <b class="ui">Needs changes</b> la nota è obbligatoria (<b class="ui">What needs to change?</b>); con <b class="ui">Looks good</b> è facoltativa.</li>
+    <li>Tocca <b class="ui">Send answer</b>.</li>
+  </ol>
+  <ul>
+    <li>La risposta resta sulla pagina del locale, con il nome, il ruolo e il giorno. <b class="ui">Change answer</b> funziona fino al giorno dopo il gig; poi le risposte sono chiuse.</li>
+    <li>Una nuova versione del rider chiede di nuovo, e dice al locale che il rider è cambiato dopo la sua risposta.</li>
+  </ul>
+  <p class="steps-title">Cosa vede la band sul gig</p>
+  <ul>
+    <li>Gli admin ricevono una notifica, e una push se le push sono attive, appena il locale risponde.</li>
+    <li>La scheda del rider mostra <b class="ui">LOOKS GOOD</b> o <b class="ui">NEEDS CHANGES</b>; sotto <b class="ui">VENUE</b>, una riga come Looks good · Jane D., production manager · 1 Dec, con la nota del locale. Un rider inviato senza risposta sulla versione attuale dice <b class="ui">Waiting for the venue</b>.</li>
+    <li>La preparazione dello show dice <b class="ui">Rider v{version} · the venue says it looks good</b> oppure <b class="ui">Rider v{version} · the venue asks for changes</b>.</li>
+    <li><b class="ui">Looks good</b> segna la conferma del locale sotto <b class="ui">Who brings what</b> e chiude la voce del rider nella preparazione dello show; <b class="ui">Needs changes</b> la toglie e rimette il rider tra le cose da fare. Una nuova versione toglie un <b class="ui">Looks good</b> dato su quella vecchia; una spunta messa a mano resta.</li>
+  </ul>
+  <div class="roles">
+    <div data-role="admin">Vede la risposta, chi l'ha data e la nota, e riceve la notifica.</div>
+    <div data-role="member">Vede se per il locale va bene o se ha chiesto modifiche, e quando. Il nome, il ruolo e la nota sono per gli admin.</div>
+  </div>
+  <aside class="note privacy">La pagina del locale continua a non mostrare mai il cliente né alcun compenso. Quello che il locale scrive arriva solo agli admin della band.</aside>
+  <figure class="shot" data-shot="rider-venue-answer" data-device="phone"><figcaption>La fine della pagina del locale: Looks good o Needs changes, senza account.</figcaption></figure>
 
   <h3 id="art-fee-and-payouts-on-a-gig" data-roles="admin,member">Compenso e pagamenti dei musicisti</h3>
   <ol class="steps">
