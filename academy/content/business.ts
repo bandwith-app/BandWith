@@ -1418,7 +1418,7 @@ const business: AreaModule = {
     },
     {
       id: 'analytics',
-      how: 'Home > Quick Actions > Analytics. Capture the totals, Revenue vs previous period and Monthly breakdown.',
+      how: 'Home > Quick Actions > Analytics. Capture the totals, Revenue vs previous period and Money in and out.',
       role: 'admin',
       viewport: 'phone',
     },
