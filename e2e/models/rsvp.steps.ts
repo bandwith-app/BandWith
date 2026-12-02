@@ -212,13 +212,9 @@ export const rsvpRehearsalSteps = stepsFor(rsvpRehearsal, {
         await back(app);
         await expect(eventDetail(app)).toBeHidden();
       }
-      // Opened from Search (Duo Laptop's Planner): Back lands on the results.
-      const results = app.page.getByRole('dialog', { name: app.t('Search events') }).last();
-      if (await results.isVisible()) {
-        await results.getByRole('button', { name: new RegExp(escapeRe(REH), 'i') }).first().click();
-        await expect(eventDetail(app)).toBeVisible();
-        await app.settle();
-      } else await openEvent(app, REH);
+      // Opened from Search (Duo Laptop's Planner): Back lands on the results,
+      // where openEvent finds it.
+      await openEvent(app, REH);
     },
     CHANGE: async ({ app }) => btn(app, 'Change').click(),
     SAME_ANSWER: async ({ app }) => {

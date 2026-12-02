@@ -27,6 +27,11 @@ export const eventDetail = (app: App): Locator => app.page.locator('.bw-event-de
 
 /** Calendar tab → the event's card in the agenda → its detail. */
 export async function openEvent(app: App, title: string) {
+  // Search still open: an event opened from it and then closed (Back, or an
+  // answer that closes it) lands on its results, which cover the Calendar
+  // and its Search button. Find the event there, as the user would
+  // ("RSVP (gig): INVITED → ACCEPT → REOPEN", when INVITED went by Search).
+  if (await searchLayer(app).isVisible()) return openFromSearch(app, title);
   await app.tab('Calendar');
   // The Calendar must be up before the card is looked for. On a slow machine
   // Home is still mounted after the tab press, and in Duo Laptop pose its Band
@@ -41,14 +46,21 @@ export async function openEvent(app: App, title: string) {
   const reachable = await canBeTapped(card, 2500);
   if (!reachable) {
     await app.page.getByRole('button', { name: app.t('Search events'), exact: true }).filter({ visible: true }).first().click();
-    await app.page.getByPlaceholder(app.t('Search title, venue, city, client…')).filter({ visible: true }).first().fill(title);
-    await app.settle();
-    const results = app.page.getByRole('dialog', { name: app.t('Search events') }).last();
-    await results.getByRole('button', { name: new RegExp(escapeRe(title), 'i') }).first().click();
-    await expectEventOpen(app, title);
+    await openFromSearch(app, title);
     return;
   }
   await openEventHere(app, title);
+}
+
+/** The Search events layer (results over the Calendar). */
+const searchLayer = (app: App): Locator => app.page.getByRole('dialog', { name: app.t('Search events') }).last();
+
+/** In the open Search: types the title and opens its result. */
+async function openFromSearch(app: App, title: string) {
+  await app.page.getByPlaceholder(app.t('Search title, venue, city, client…')).filter({ visible: true }).first().fill(title);
+  await app.settle();
+  await searchLayer(app).getByRole('button', { name: new RegExp(escapeRe(title), 'i') }).first().click();
+  await expectEventOpen(app, title);
 }
 
 /**
