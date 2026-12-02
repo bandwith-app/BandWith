@@ -43,7 +43,7 @@ const parseFee = (price?: string) => {
   return Number.isFinite(n) ? n : 0;
 };
 
-const shortEuro = (v: number) => (v >= 1000 ? `${sym()}${localDecimal((v / 1000).toFixed(v % 1000 === 0 ? 0 : 1))}k` : `${sym()}${v.toLocaleString(intlLocale('en-US'))}`);
+const shortEuro = (v: number) => (v >= 1000 ? `${sym()}${localDecimal((v / 1000).toFixed(v % 1000 === 0 ? 0 : 1))}k` : `${sym()}${v.toLocaleString(intlLocale())}`);
 
 const PAY_FILTERS = ['All', 'Paid', 'Unpaid'] as const;
 type PayFilter = (typeof PAY_FILTERS)[number];
@@ -146,7 +146,7 @@ export const PastEventsView: React.FC<PastEventsViewProps> = ({
       let label = t('Date TBD');
       if (norm) {
         const d = parseLocalDate(norm);
-        if (!isNaN(d.getTime())) label = d.toLocaleDateString(intlLocale('en-US'), { month: 'long', year: 'numeric' });
+        if (!isNaN(d.getTime())) label = d.toLocaleDateString(intlLocale(), { month: 'long', year: 'numeric' });
       }
       const last = out[out.length - 1];
       if (last && last.key === key) last.events.push(event);

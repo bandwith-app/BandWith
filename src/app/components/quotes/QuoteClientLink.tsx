@@ -125,7 +125,7 @@ export const QuoteClientLink: React.FC<QuoteClientLinkProps> = ({
   // One clock per language (U1.8): "26 Nov, 9:41 AM" in English, "26 nov, 09:41" elsewhere.
   const when = (iso: string) => {
     const d = new Date(iso);
-    return `${d.toLocaleDateString(intlLocale('en-GB'), { day: 'numeric', month: 'short' })}, ${clockTime(d)}`;
+    return `${d.toLocaleDateString(intlLocale(), { day: 'numeric', month: 'short' })}, ${clockTime(d)}`;
   };
 
   const messages = useMemo(() => activity.filter((a) => a.kind === 'client_message' || a.kind === 'band_reply'), [activity]);

@@ -89,7 +89,7 @@ export const JoinerInviteLanding: React.FC<JoinerInviteLandingProps> = ({
   // Format date
   const formatDate = (dateString: string) => {
     const date = parseLocalDate(dateString);
-    return date.toLocaleDateString(intlLocale('en-US'), { month: 'short', day: 'numeric' });
+    return date.toLocaleDateString(intlLocale(), { month: 'short', day: 'numeric' });
   };
 
   return (

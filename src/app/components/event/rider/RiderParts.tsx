@@ -14,7 +14,7 @@ type T = ReturnType<typeof useT>;
 
 /** "Dec 2" in English (American, like the rest of the gig page), "2 dic" in Italian. */
 export const shortDate = (iso?: string | null): string =>
-  iso ? new Date(iso).toLocaleDateString(intlLocale('en-US'), { day: 'numeric', month: 'short' }) : '';
+  iso ? new Date(iso).toLocaleDateString(intlLocale(), { day: 'numeric', month: 'short' }) : '';
 
 /**
  * "Sent Dec 1", "Not sent yet". Whether the venue has seen it is not shown:

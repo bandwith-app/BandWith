@@ -155,7 +155,7 @@ export const PlannerMode: React.FC<PlannerModeProps> = ({
     // The whole month sits above the fold: compact counts under the title,
     // and the weeks share the height that is left (Figma "Planner").
     <div className="bw-fold-pad h-full min-h-fit flex flex-col gap-2 pt-3 pb-3">
-      <h1 className="bw-h1 truncate">{month.toLocaleDateString(intlLocale('en-US'), { month: 'long', year: 'numeric' })}</h1>
+      <h1 className="bw-h1 truncate">{month.toLocaleDateString(intlLocale(), { month: 'long', year: 'numeric' })}</h1>
       <dl className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
         {counts.map((c) => (
           <div key={c.label} className="flex items-baseline gap-1.5 min-w-0">

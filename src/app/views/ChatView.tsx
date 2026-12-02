@@ -218,7 +218,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
     if (days === 0) return t('Today');
     if (days === 1) return t('Yesterday');
     if (days < 7) return t('{count}d ago', { count: days });
-    return date.toLocaleDateString(intlLocale('en-US'), { month: 'short', day: 'numeric' });
+    return date.toLocaleDateString(intlLocale(), { month: 'short', day: 'numeric' });
   };
 
 
