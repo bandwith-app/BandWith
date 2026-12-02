@@ -688,6 +688,16 @@ const basics: AreaText = {
         { type: "note", tone: "privacy", text: "Un invito a un gig mostra solo il tuo compenso e chi altro c’è in formazione, mai i loro compensi." },
         { type: "p", text: "Una notifica da un’altra band ti chiede prima se vuoi cambiare band ([[several-bands]])." },
         {
+          type: "list",
+          title: "Le notizie sui soldi hanno una scheda tutta loro (admin)",
+          items: [
+            "Quando un cliente accetta un preventivo, o un altro admin registra un pagamento, gli admin vedono una scheda color lime alla prossima apertura dell’app: **PREVENTIVO ACCETTATO** o **PAGAMENTO RICEVUTO**, che cosa è successo (per esempio “Emma Parker ha accettato il preventivo”), l’importo, il gig e il numero del preventivo.",
+            "Tocca **Apri il preventivo** (**Apri finanze** per un pagamento) per andarci subito, oppure **Più tardi** per chiudere la scheda e lasciare la notifica nell’elenco.",
+            "Se sono più di una condividono un’unica scheda, **Mentre eri via**: tocca una riga per aprirla. Oltre le quattro, la scheda dice quante altre ce ne sono nelle notifiche.",
+            "Ogni scheda compare una volta sola per persona su ogni dispositivo, e non compare se hai già letto la notifica nell’elenco. Le notizie minori, come il cliente che apre il preventivo o manda un messaggio, restano solo nelle notifiche.",
+          ],
+        },
+        {
           type: "devices",
           rows: [
             { devices: ["duoBook", "duoLand", "tablet"], text: "L’elenco resta sulla pagina sinistra e la notifica selezionata, pronta per la risposta, è sulla pagina destra." },

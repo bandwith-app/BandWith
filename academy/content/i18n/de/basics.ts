@@ -688,6 +688,16 @@ const basics: AreaText = {
         { type: "note", tone: "privacy", text: "Eine Gig-Einladung zeigt nur deine eigene Gage und wer sonst in der Besetzung ist, nie deren Gagen." },
         { type: "p", text: "Eine Mitteilung aus einer anderen Band fragt zuerst, ob du die Band wechseln möchtest ([[several-bands]])." },
         {
+          type: "list",
+          title: "Neuigkeiten ums Geld bekommen eine eigene Karte (Admins)",
+          items: [
+            "Wenn ein Kunde ein Angebot annimmt oder ein anderer Admin eine Zahlung erfasst, sehen Admins beim nächsten Öffnen der App eine limettengrüne Karte: **ANGEBOT ANGENOMMEN** oder **ZAHLUNG ERHALTEN**, was passiert ist (zum Beispiel „Emma Parker hat das Angebot angenommen“), den Betrag, den Gig und die Angebotsnummer.",
+            "Tippe auf **Angebot öffnen** (bei einer Zahlung **Finanzen öffnen**), um direkt dorthin zu gehen, oder auf **Später**, um die Karte zu schließen und die Mitteilung im Posteingang zu lassen.",
+            "Mehrere auf einmal teilen sich eine Karte, **Während du weg warst**: Tippe auf eine Zeile, um sie zu öffnen. Ab der fünften sagt die Karte, wie viele weitere im Posteingang liegen.",
+            "Jede Karte erscheint einmal pro Person auf jedem Gerät, und gar nicht, wenn du die Mitteilung schon im Posteingang gelesen hast. Kleinere Neuigkeiten, etwa wenn der Kunde das Angebot öffnet oder eine Nachricht schickt, bleiben nur im Posteingang.",
+          ],
+        },
+        {
           type: "devices",
           rows: [
             { devices: ["duoBook", "duoLand", "tablet"], text: "Die Liste bleibt auf der linken Seite, der ausgewählte Eintrag steht zum Beantworten auf der rechten." },

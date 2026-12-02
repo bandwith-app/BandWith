@@ -356,6 +356,14 @@ const music: AreaText = {
           ],
         },
         {
+          type: "list",
+          title: "Der obere Bereich klappt beim Lesen weg",
+          items: [
+            "Scrolle im Song nach unten, und der obere Bereich des Readers (der Titel, die Tabs der Ansichten, die Tonart und **Meine Notizen**) klappt zu einer Zeile zusammen, die den Titel, die Buttons für die Schriftgröße und das X behält, damit der Text mehr Platz hat.",
+            "Scrolle wieder nach oben, geh an den Anfang des Songs oder tippe auf den Titel oder ▾ (**Steuerung anzeigen**), um alles zurückzuholen.",
+          ],
+        },
+        {
           type: "table",
           head: ["Ansicht", "Was sie zeigt"],
           rows: [
@@ -380,7 +388,7 @@ const music: AreaText = {
         {
           type: "devices",
           rows: [
-            { devices: ["duoLaptop"], text: "Der Song füllt die obere Hälfte (das Display), die Bedienelemente des Readers wandern in die untere Hälfte (das Deck)." },
+            { devices: ["duoLaptop"], text: "Der Song füllt die obere Hälfte (das Display), die Bedienelemente des Readers wandern in die untere Hälfte (das Deck). Dort klappt der obere Bereich nie weg." },
             { devices: ["tablet", "duoBook", "duoLand"], text: "Der Reader öffnet sich im zweiten Bereich, neben dem Repertoire." },
           ],
         },

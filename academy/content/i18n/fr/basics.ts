@@ -688,6 +688,16 @@ const basics: AreaText = {
         { type: "note", tone: "privacy", text: "Une invitation de concert montre seulement ton propre cachet et qui d’autre fait partie du line-up, jamais leurs cachets." },
         { type: "p", text: "Une notification d’un autre groupe demande d’abord s’il faut changer de groupe ([[several-bands]])." },
         {
+          type: "list",
+          title: "Les nouvelles d’argent ont leur propre carte (admins)",
+          items: [
+            "Quand un client accepte un devis, ou qu’un autre admin enregistre un paiement, les admins voient une carte vert citron à la prochaine ouverture de l’app : **DEVIS ACCEPTÉ** ou **PAIEMENT REÇU**, ce qui s’est passé (par exemple « Emma Parker a accepté le devis »), le montant, le concert et le numéro du devis.",
+            "Touche **Ouvrir le devis** (**Ouvrir les finances** pour un paiement) pour y aller directement, ou **Plus tard** pour fermer la carte et laisser la notification dans les alertes.",
+            "S’il y en a plusieurs, elles partagent une seule carte, **Pendant ton absence** : touche une ligne pour l’ouvrir. Au-delà de quatre, la carte indique combien d’autres t’attendent dans les alertes.",
+            "Chaque carte s’affiche une seule fois par personne sur chaque appareil, et pas du tout si tu as déjà lu la notification dans les alertes. Les nouvelles mineures, comme le client qui ouvre le devis ou envoie un message, restent uniquement dans les alertes.",
+          ],
+        },
+        {
           type: "devices",
           rows: [
             { devices: ["duoBook", "duoLand", "tablet"], text: "La liste reste sur la page de gauche et l’élément sélectionné, prêt à recevoir ta réponse, sur la page de droite." },

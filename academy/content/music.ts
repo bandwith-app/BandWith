@@ -366,6 +366,14 @@ const music: AreaModule = {
           ],
         },
         {
+          type: "list",
+          title: "The top folds away while you read",
+          items: [
+            "Scroll the song down and the top of the reader (the title, the view tabs, the key and **My notes**) folds into one line that keeps the title, the text size buttons and X, so the words get the room.",
+            "Scroll back up, reach the top of the song, or tap the title or ▾ (**Show controls**) to bring everything back.",
+          ],
+        },
+        {
           type: "table",
           head: ["View", "What it shows"],
           rows: [
@@ -390,7 +398,7 @@ const music: AreaModule = {
         {
           type: "devices",
           rows: [
-            { devices: ["duoLaptop"], text: "The song fills the top half (the Display) and the reader's controls move to the bottom half (the Deck)." },
+            { devices: ["duoLaptop"], text: "The song fills the top half (the Display) and the reader's controls move to the bottom half (the Deck). The top never folds there." },
             { devices: ["tablet", "duoBook", "duoLand"], text: "The reader opens in the second pane, beside the Repertoire." },
           ],
         },

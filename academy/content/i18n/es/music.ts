@@ -322,6 +322,14 @@ const music: AreaText = {
           ],
         },
         {
+          type: "list",
+          title: "La parte de arriba se pliega mientras lees",
+          items: [
+            "Desplaza la canción hacia abajo y la parte de arriba del lector (el título, las pestañas de las vistas, la tonalidad y **Mis notas**) se pliega en una sola línea que conserva el título, los botones del tamaño del texto y la X, para que la letra tenga más sitio.",
+            "Desplaza de nuevo hacia arriba, vuelve al principio de la canción, o toca el título o ▾ (**Mostrar controles**) para recuperarlo todo.",
+          ],
+        },
+        {
           type: "table",
           head: ["Vista", "Qué muestra"],
           rows: [
@@ -343,7 +351,7 @@ const music: AreaText = {
         {
           type: "devices",
           rows: [
-            { devices: ["duoLaptop"], text: "La canción ocupa la mitad de arriba (la pantalla) y los controles del lector pasan a la mitad de abajo (el teclado)." },
+            { devices: ["duoLaptop"], text: "La canción ocupa la mitad de arriba (la pantalla) y los controles del lector pasan a la mitad de abajo (el teclado). Ahí la parte de arriba nunca se pliega." },
             { devices: ["tablet", "duoBook", "duoLand"], text: "El lector se abre en el segundo panel, junto al Repertorio." },
           ],
         },

@@ -97,7 +97,7 @@ const together: AreaText = {
           title: "Músicas",
           items: [
             "No cartão **Setlist**, toque em **Adicionar músicas** e escolha músicas do seu repertório.",
-            "Ou toque em **Modelo de setlist** para partir de uma das setlists salvas da banda. No editor de setlist, você pode buscar na biblioteca, adicionar uma música à mão (**Manual**: **Título da música \\*** e **Artista**) e tocar em **Pronto**.",
+            "Ou toque em **Modelo de setlist** para partir de uma das setlists salvas da banda. No editor de setlist, você pode buscar na biblioteca, adicionar uma música à mão (**Manual**: **Título da música \\*** e **Artista**) e tocar em **Pronto**. Numa setlist nova, o **Nome da setlist** começa vazio, com “Novo setlist” em cinza: toque em ✓ à direita do campo para usá-lo, ou digite o seu.",
             "Para remover uma música, toque no X ao lado dela em **Músicas selecionadas**.",
           ],
         },
@@ -413,7 +413,7 @@ const together: AreaText = {
           title: "No celular",
           items: [
             "Toque em **Criar**, escolha **Novo ensaio** e mude o **Modo de agendamento** para **Enquete**. Abre o criador de **Enquete de disponibilidade**.",
-            "Digite um **Título da enquete** e, se quiser, um **Objetivo / notas (opcional)**.",
+            "Digite um **Título da enquete**: o campo começa vazio e mostra em cinza um título sugerido, e o ✓ à direita dele usa esse título. Se quiser, acrescente um **Objetivo / notas (opcional)**.",
             "Em **Quem vota**, toque num membro para deixá-lo de fora. Você sempre vota.",
             "Em **Local, custo e músicas**, preencha **Local / estúdio** (digite algumas letras e escolha uma sugestão, ou mantenha o que digitou), o **Custo da sala** (a **Divisão** mostra a parte de cada um) e as **Músicas em foco** (toque em **Adicionar**).",
             "Adicione datas. Com **Semana inteira**, escolha **Esta semana** ou **Próxima semana**, toque nos dias em **Incluir dias**, defina **Início** e **Fim** e toque em **Adicionar os dias escolhidos à enquete**. Cada dia mostra quantos membros estão livres. Com **Data / hora livre**, escolha uma **Data proposta**, **Início** e **Fim** e toque em **Adicionar horário à enquete**.",

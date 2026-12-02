@@ -39,7 +39,7 @@
       <tr><td>Lineup base</td><td>Step 1, <b class="ui">Lineup formation package</b>. With flat packages you pick <b class="ui">Solo</b>, <b class="ui">Duo</b>, <b class="ui">Trio</b>, <b class="ui">Full band</b> or one of your packages. With per-musician pricing, <b class="ui">Customize</b> adds or removes musicians and lets you type each <b class="ui">Fee for {name}</b>.</td></tr>
       <tr><td>Base fee override</td><td>Drawer <b class="ui">Billing, discounts, VAT &amp; deposit</b>, field <b class="ui">Base fee override</b>: replaces the computed lineup base.</td></tr>
       <tr><td>Extra sets &amp; add-ons</td><td>Step 1 chips, from your catalog. Per-person items follow the lineup size; per-km items follow the travel distance.</td></tr>
-      <tr><td>Custom line items</td><td>Drawer <b class="ui">Production &amp; travel</b>, <b class="ui">Custom Line Item</b>: <b class="ui">Item name</b>, <b class="ui">Quantity</b> and <b class="ui">Price</b>, then <b class="ui">Add item</b>. <b class="ui">Remove item</b> deletes it.</td></tr>
+      <tr><td>Custom line items</td><td>Drawer <b class="ui">Production &amp; travel</b>, <b class="ui">Selected sets &amp; custom items</b>: <b class="ui">Add item</b> adds a line that starts empty, with no name and a price of 0; type the <b class="ui">Item name</b>, the <b class="ui">Quantity</b> and the <b class="ui">Price</b>. <b class="ui">Remove item</b> deletes it.</td></tr>
       <tr><td>Sound &amp; lighting</td><td>Drawer <b class="ui">Production &amp; travel</b>, <b class="ui">Sound &amp; lighting production</b>: <b class="ui">Included in base</b> or <b class="ui">Separate fee</b>, tier <b class="ui">Standard PA</b>, <b class="ui">Pro PA</b> or <b class="ui">Client PA</b>, and the <b class="ui">Production fee</b>.</td></tr>
       <tr><td>Travel</td><td>Step 2 calculates the one-way distance from the band's home base when you pick a venue: the driving distance by road from Google Maps or, when Google can't be reached, an estimate from the straight-line distance. In <b class="ui">Travel &amp; transport</b> choose <b class="ui">Included</b>, <b class="ui">Separate fee</b> or <b class="ui">Client arranged</b>, and adjust the distance or the <b class="ui">Travel fee</b>.</td></tr>
       <tr><td>Accommodation</td><td><b class="ui">Hotel &amp; accommodation</b>: <b class="ui">Included</b>, <b class="ui">Separate fee</b>, <b class="ui">Client hotel</b> or <b class="ui">Not needed</b>, with <b class="ui">Rooms</b>, <b class="ui">Nights</b> and the <b class="ui">Accommodation fee</b>.</td></tr>
@@ -47,7 +47,8 @@
   </table>
   <p>Under the lineup, the line <b class="ui">Musician fees</b> (or <b class="ui">Package fee</b>) shows the lineup total. When your pricing sheet adds a band fund, it says so, for example <b class="ui">incl. +10% fund</b>.</p>
   <p>Travel is free up to your free local radius: the step 2 chip says <b class="ui">≤{distance} free</b> or how much is billable. If the band has no home base yet, no distance is calculated and you type it in the travel field.</p>
-  <aside class="note privacy">Musician fees on a quote are internal. The client's PDF and page show the lineup as one line (for example <b class="ui">MAIN BAND · 5pc band</b>), never what each musician earns. When the quote becomes a gig, each musician is told only their own fee.</aside>
+  <aside class="note privacy">Musician fees on a quote are internal. The client's PDF and page show the lineup by its size only (Solo, Duo, Trio or, for example, “5-piece band”), never what each musician earns and never anyone's role in the app (admin, member). When the quote becomes a gig, each musician is told only their own fee.</aside>
+  <p>On the PDF, each line item lists its details on labelled lines of their own: the lineup, the sets (for example “3 sets of 45 minutes, or equivalent”) and the instruments under the main band; the level and what it includes under the production; the lineup, length and instruments under an extra set.</p>
   <aside class="note tip">With seasonal pricing on, step 2 shows <b class="ui">Peak season rate</b>, <b class="ui">Off-peak rate</b> or <b class="ui">Standard season</b> and the base fee follows the event month, until you type your own base fee.</aside>
 
   <h3 id="art-quote-billing-and-terms" data-roles="admin">Discount, VAT, deposit, validity and terms</h3>
@@ -163,14 +164,15 @@
     <li>Wait for the A4 preview. Move through the pages with the page chips or arrows; tap ↻ (<b class="ui">Regenerate PDF preview</b>) after a change.</li>
     <li>Pick the <b class="ui">Client language</b>.</li>
     <li>Under <b class="ui">Send to client</b>, pick how the personal link goes out: <b class="ui">WhatsApp</b>, <b class="ui">Text message</b>, <b class="ui">Email</b> or <b class="ui">Copy message &amp; link</b>. Each sends a ready message with the link, the total and your name.</li>
-    <li>Or, under <b class="ui">PDF only</b>, tap <b class="ui">Share PDF document</b> (the system share sheet) or <b class="ui">Download PDF</b> to send the file yourself.</li>
+    <li>Or, under <b class="ui">PDF only</b>, tap <b class="ui">Share PDF document</b> (the system share sheet) to send the file yourself, or <b class="ui">Open PDF</b> to look at it, save it or print it.</li>
     <li>Tap <b class="ui">Done</b>.</li>
   </ol>
   <figure class="shot" data-shot="quote-share" data-device="phone"><figcaption>The share screen: PDF preview, client language, link channels and PDF only.</figcaption></figure>
   <p>The screen explains: <b class="ui">A personal link where {name} can accept the quote, decline it or ask you questions. You get a notification for each answer.</b> WhatsApp and text messages use the client phone on the quote.</p>
-  <p>A draft becomes <b class="ui">Sent</b> as soon as something actually leaves: a link message through any channel, or the PDF through <b class="ui">Share PDF document</b>. <b class="ui">Download PDF</b> alone does not change the status.</p>
+  <p>A draft becomes <b class="ui">Sent</b> as soon as something actually leaves: a link message through any channel, or the PDF through <b class="ui">Share PDF document</b>. <b class="ui">Open PDF</b> alone does not change the status.</p>
   <aside class="note tip">Opening the share screen does not send anything. If the client link can't be prepared, it says <b class="ui">The client link could not be prepared. Check your connection and reopen this screen.</b> and the PDF channels still work.</aside>
-  <div class="devnote" data-devices="web">On a computer <b class="ui">Download PDF</b> saves the file to your computer; there is no system share sheet, so <b class="ui">Share PDF document</b> downloads it too.</div>
+  <div class="devnote" data-devices="phone,tablet">In the phone and tablet apps, <b class="ui">Open PDF</b> opens the file in the device's own viewer: a PDF app on Android, Quick Look on iPhone and iPad. Save, share or print it from there.</div>
+  <div class="devnote" data-devices="web">On a computer the button is <b class="ui">Download PDF</b> and saves the file to your computer; there is no system share sheet, so <b class="ui">Share PDF document</b> downloads it too.</div>
   <div class="devnote" data-devices="tablet">The iPad composer adds <b class="ui">Send quote</b>, which emails the link straight away (see <a data-ref="send-quote-by-email">Send a quote by email</a>).</div>
 
   <h3 id="art-send-quote-by-email" data-roles="admin">Send a quote by email</h3>
@@ -231,7 +233,7 @@
     <li><b class="ui">Turn off link</b>: the client can no longer open the quote until you create a new link.</li>
     <li><b class="ui">Quote history</b>: every send, reminder, view, update, answer and link change, with the time.</li>
   </ul>
-  <p>Admins get a push and an in-app notification when the client opens the quote the first time, accepts, declines or writes.</p>
+  <p>Admins get a push and an in-app notification when the client opens the quote the first time, accepts, declines or writes. An acceptance also gets a card of its own the next time an admin opens the app, with the amount and <b class="ui">Open the quote</b> (see <a data-ref="notifications-inbox">The notifications inbox</a>).</p>
   <aside class="note warning"><b class="ui">New link</b> and <b class="ui">Turn off link</b> ask first, because the client's current link stops working right away.</aside>
   <p>A quote never sent shows <b class="ui">Send to client</b> here instead.</p>
 
@@ -396,7 +398,7 @@
   <div class="devnote" data-devices="web">On a computer there is no share sheet: the PDF is downloaded and your mail app opens with the message. Attach the PDF, send the email, then tap <b class="ui">Mark as sent</b> (or <b class="ui">Not sent yet</b> to leave it as it is).</div>
   <p class="steps-title">Export or print</p>
   <ol class="steps">
-    <li>Tap the contract, then <b class="ui">PDF</b> (or <b class="ui">⋯</b> &gt; <b class="ui">Download PDF</b>), and print it from the saved file.</li>
+    <li>Tap the contract, then <b class="ui">PDF</b> (or <b class="ui">⋯</b> &gt; <b class="ui">Download PDF</b>). In the phone and tablet apps the PDF opens in the device's own viewer (a PDF app on Android, Quick Look on iPhone and iPad): save, share or print it from there. On a computer it is downloaded: print it from the saved file.</li>
   </ol>
   <p class="steps-title">Record the signature</p>
   <ol class="steps">
@@ -417,6 +419,7 @@
     <li>Tap <b class="ui">Create rider</b>.</li>
     <li>To send it, use <b class="ui">Send</b> as for a contract, or <b class="ui">Web link</b> (<b class="ui">⋯</b> &gt; <b class="ui">Share web link</b>) to share a read-only page for the venue.</li>
   </ol>
+  <p>A rider's <b class="ui">PDF</b> prints the tech pack (see <a data-ref="tech-pack-and-day-of-show">Tech pack and day of show</a>), the same document as the rider PDF from the gig: the stage plot, input list and who brings what of its gig or, when the gig has none saved or the rider has no gig, of the <b class="ui">Band rider</b>. The paper follows the band: US Letter for a US band, A4 everywhere else.</p>
   <p>Once shared, the rider shows <b class="ui">Sent</b>. After a change, <b class="ui">⋯</b> &gt; <b class="ui">New version</b> takes the rider back to <b class="ui">Draft</b> as the next version, which you share again so the venue sees it.</p>
   <p>Riders have no <b class="ui">Mark as signed</b>.</p>
 
