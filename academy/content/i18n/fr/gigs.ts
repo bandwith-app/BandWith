@@ -583,7 +583,7 @@ const gigs: AreaText = {
       roles: ["admin", "member"],
       kind: "reference",
       keywords: ["préparation", "liste de contrôle", "checklist", "prêt", "à faire", "ce qui manque"],
-      related: ["gig-workspace", "gig-on-home"],
+      related: ["gig-workspace", "gig-on-home", "venue-answers-the-rider"],
       body: [
         { type: "p", text: "Les concerts du groupe à venir affichent **PRÉPARATION DU SHOW · {done}/{total}** avec une ligne par point de contrôle. Chaque ligne dit ce qui est réglé ou ce qui reste ouvert, et chaque ligne ouverte est marquée **À faire**. L’accueil montre le même décompte sous le prochain concert, avec la ligne ouverte la plus urgente : horaire, salle, line-up, setlist, contrat, acompte, fiche technique, paroles, puis tâches." },
         {
@@ -595,7 +595,7 @@ const gigs: AreaText = {
             ["**Formation · {done} sur {total} confirmés** / **Aucun musicien dans la formation pour l’instant**", "Tous ceux qui n’ont pas refusé ont confirmé. D’ici là, la ligne compte ceux qui l’ont fait."],
             ["**Setlist · {count} morceaux** / **Pas encore de setlist**", "Le concert a au moins un morceau."],
             ["**Paroles et grilles · tous les morceaux couverts** / **Paroles et grilles · {done} sur {total} morceaux**", "Chaque morceau de la setlist a des paroles ou une grille d’accords. Affiché seulement si la setlist a des morceaux."],
-            ["**Fiche technique v{version} · envoyée à la salle** / **Fiche technique v{version} · pas encore envoyée** / **Pas encore de fiche technique**", "Le lien ou le PDF de la fiche technique a été partagé avec la salle."],
+            ["**Fiche technique v{version} · validée par la salle** / **Fiche technique v{version} · envoyée à la salle** / **Fiche technique v{version} · la salle demande des modifications** / **Fiche technique v{version} · pas encore envoyée** / **Pas encore de fiche technique**", "Le lien ou le PDF de la fiche technique a été partagé avec la salle, ou la salle a dit sur sa page que c’est bon. Quand la salle demande des modifications, la ligne est de nouveau ouverte ([[venue-answers-the-rider]])."],
             ["**Contrat signé** / **Contrat pas encore signé** / **Pas encore de contrat**", "Le contrat du concert est signé (admins uniquement)."],
             ["**Acompte payé** / **Acompte pas encore payé**", "L’acompte est payé, quand il y en a un (admins uniquement)."],
             ["**Tâches · {done} sur {total} faites**", "Chaque tâche est cochée. Affiché seulement si le concert a des tâches."],
@@ -658,9 +658,10 @@ const gigs: AreaText = {
       roles: ["admin", "member"],
       kind: "task",
       keywords: ["rider", "fiche technique", "plan de scène", "patch", "voies", "backline", "lien pour la salle", "qui apporte quoi"],
-      related: ["stage-plot-risers-and-power", "tech-pack-and-day-of-show", "venue-rider-page", "input-list-for-the-engineer", "stage-units", "gig-workspace", "create-a-gig-on-ipad", "show-readiness", "contracts-and-docs"],
+      related: ["band-rider", "monitor-mixes", "venue-answers-the-rider", "stage-plot-risers-and-power", "tech-pack-and-day-of-show", "venue-rider-page", "input-list-for-the-engineer", "stage-units", "gig-workspace", "create-a-gig-on-ipad", "show-readiness", "contracts-and-docs"],
       body: [
         { type: "p", text: "Chaque concert du groupe a une section **FICHE TECHNIQUE & SCÈNE**. Touche **OUVRIR** pour voir la fiche technique, le plan de scène, le patch et qui apporte quoi." },
+        { type: "p", text: "Un nouveau concert part de la fiche technique du groupe, quand le groupe en a une ([[band-rider]]). Pour savoir qui entend quoi sur scène, voir [[monitor-mixes]]." },
         {
           type: "steps",
           title: "La préparer (admins)",
@@ -692,6 +693,7 @@ const gigs: AreaText = {
             "La salle ouvre le lien dans un navigateur, sans compte.",
             "La page montre la fiche technique, les horaires et la salle du concert, le plan de scène, le patch (avec le pied, le 48V et les notes de chaque voie) et qui apporte quoi, dans la langue de la salle quand elle est disponible. Les dimensions et l’alimentation électrique sont dans les unités de scène du groupe.",
             "Elle indique aussi qui appeler le jour J, les heures d’ouverture des portes et de couvre-feu, et des boutons pour télécharger le PDF et le CSV ([[venue-rider-page]]).",
+            "La salle peut répondre sur place, **C’est bon** ou **À modifier**, et tu le vois dans le concert ([[venue-answers-the-rider]]).",
             "Elle ne montre jamais le client ni aucun cachet.",
           ],
         },
@@ -777,7 +779,7 @@ const gigs: AreaText = {
       roles: ["admin", "member"],
       kind: "task",
       keywords: ["pieds", "mètres", "feet", "meters", "unités", "impérial", "métrique", "dimensions de la scène", "taille de la scène", "alimentation électrique", "courant", "20 a", "120 v", "230 v", "circuits"],
-      related: ["rider-and-stage", "pricing-sheet", "input-list-for-the-engineer"],
+      related: ["rider-and-stage", "band-rider", "pricing-sheet", "input-list-for-the-engineer"],
       body: [
         { type: "p", text: "Les dimensions de la scène, l’alimentation électrique dont le groupe a besoin et le texte standard de la fiche technique utilisent un seul jeu d’unités pour tout le groupe : des pieds avec des circuits de 20 A en 120 V, ou des mètres avec des circuits de 16 A en 230 V. Tout le groupe et la salle lisent les mêmes unités, quel que soit leur téléphone." },
         {
@@ -810,7 +812,7 @@ const gigs: AreaText = {
       roles: ["admin", "member"],
       kind: "task",
       keywords: ["praticable", "praticable batterie", "riser", "arrivée électrique", "prises", "ampères", "pied de micro", "iem", "in-ear", "ear monitor", "numéros de voie", "jardin", "cour"],
-      related: ["rider-and-stage", "tech-pack-and-day-of-show", "venue-rider-page", "stage-units", "input-list-for-the-engineer"],
+      related: ["rider-and-stage", "monitor-mixes", "tech-pack-and-day-of-show", "venue-rider-page", "stage-units", "input-list-for-the-engineer"],
       body: [
         { type: "p", text: "Le plan de scène ne dit pas seulement qui se place où : il montre un praticable à l’échelle, où il faut du courant, les pieds de micro et les récepteurs in-ear. La salle lit le même plan sur sa page et dans le PDF de la fiche technique." },
         {
@@ -833,6 +835,7 @@ const gigs: AreaText = {
             "Le praticable, à l’échelle de la scène, avec ses dimensions sur une étiquette, par exemple Praticable 8 × 8 ft · 1 ft. Il passe sous les musiciens qui sont dessus.",
             "Chaque arrivée électrique avec ses prises et ses ampères, par exemple 2 × 20 A.",
             "Chaque musicien et chaque boîtier DI avec ses numéros de voie tirés du patch, par exemple 1–4 ou 7, 8, 11.",
+            "Chaque retour et chaque récepteur in-ear avec son numéro de mix, par exemple M1, dès que le groupe a des mix retours ([[monitor-mixes]]).",
             "**JARDIN** et **COUR** sous la scène, de part et d’autre de la ligne du public. Le côté jardin est à la droite des musiciens, donc à la gauche du public.",
           ],
         },
@@ -854,7 +857,7 @@ const gigs: AreaText = {
       roles: ["admin", "member"],
       kind: "task",
       keywords: ["tech pack", "fiche technique", "pdf de la fiche", "une page", "jour j", "contact", "ouverture des portes", "couvre-feu", "arrivée", "balance", "version", "retours", "électricité"],
-      related: ["rider-and-stage", "stage-plot-risers-and-power", "venue-rider-page", "input-list-for-the-engineer", "gig-times-and-venue"],
+      related: ["rider-and-stage", "stage-plot-risers-and-power", "monitor-mixes", "venue-rider-page", "input-list-for-the-engineer", "gig-times-and-venue"],
       body: [
         { type: "p", text: "La première page du PDF de la fiche technique est un tech pack : tout ce qu’il faut à l’équipe de la salle sur une seule feuille. Remplis le jour J une fois : il s’imprime là et s’affiche sur la page de la salle." },
         {
@@ -894,6 +897,7 @@ const gigs: AreaText = {
             "Arrivée, balance, ouverture des portes, concert et couvre-feu. En anglais, les heures sont sur 12 heures ; dans les autres langues, sur 24 heures.",
             "Le plan de la disposition principale, avec praticables, arrivées électriques, pieds, récepteurs in-ear, numéros de voie, JARDIN et COUR ([[stage-plot-risers-and-power]]).",
             "Les retours et l’électricité d’un coup d’œil, par exemple 3 retours · 1 récepteur in-ear et 2 arrivées · 4 prises, 20 A.",
+            "Les mix retours à côté du plan : qui entend quoi ([[monitor-mixes]]).",
             "Le patch en lignes compactes.",
           ],
         },
@@ -910,9 +914,9 @@ const gigs: AreaText = {
       roles: ["admin", "member"],
       kind: "reference",
       keywords: ["page de la salle", "lien de la fiche technique", "page partagée", "télécharger le pdf", "télécharger le csv", "imprimer", "appeler", "régisseur", "ingé son", "sans compte"],
-      related: ["rider-and-stage", "tech-pack-and-day-of-show", "stage-plot-risers-and-power", "input-list-for-the-engineer"],
+      related: ["venue-answers-the-rider", "rider-and-stage", "tech-pack-and-day-of-show", "stage-plot-risers-and-power", "monitor-mixes", "input-list-for-the-engineer"],
       body: [
-        { type: "p", text: "Quand tu partages le lien de la fiche technique, la salle ouvre une page web : pas de compte, pas d’app. Elle montre la même chose que le PDF du tech pack, dans la langue de la salle quand elle est disponible." },
+        { type: "p", text: "Quand tu partages le lien de la fiche technique, la salle ouvre une page web : pas de compte, pas d’app. Elle montre la même chose que le PDF du tech pack, dans la langue de la salle quand elle est disponible. Les dimensions et l’alimentation électrique sont dans les [[stage-units|unités de scène]] de ton groupe, quel que soit le réglage du téléphone de la salle." },
         {
           type: "list",
           title: "En haut",
@@ -930,6 +934,7 @@ const gigs: AreaText = {
             "**Plan de scène** : praticables à l’échelle avec leurs dimensions, arrivées électriques avec prises et ampères, pieds de micro, récepteurs in-ear et les numéros de voie de chaque musicien. **JARDIN** et **COUR** indiquent les côtés.",
             "**Retours** et **Électricité**, résumés sous le plan.",
             "**Patch** : chaque voie avec son micro ou sa DI, son pied, le 48V et les notes.",
+            "**Mix retours** : qui entend quoi, avec le numéro de chaque mix sur le plan ([[monitor-mixes]]).",
             "**Qui apporte quoi**, puis les demandes et les notes de la fiche technique.",
           ],
         },
@@ -937,6 +942,7 @@ const gigs: AreaText = {
           type: "steps",
           title: "Ce que la salle peut faire",
           items: [
+            "Toucher **C’est bon** ou **À modifier** pour répondre au groupe ([[venue-answers-the-rider]]).",
             "Toucher **Télécharger le PDF** pour avoir le tech pack en fichier.",
             "Toucher **Télécharger le CSV** pour avoir le patch, pour un tableur ou pour la console.",
             "Toucher **Imprimer ou enregistrer en PDF** pour imprimer la page.",
@@ -945,6 +951,190 @@ const gigs: AreaText = {
         { type: "note", tone: "tip", text: "La page montre toujours la fiche technique telle qu’elle est maintenant. Partage le lien une fois, puis continue à modifier : la salle voit le nouveau numéro de version." },
         { type: "note", tone: "privacy", text: "La page ne montre jamais le client ni aucun cachet. La salle voit le contact du jour J que tu as choisi." },
         { type: "shot", id: "rider-venue-page", caption: "La page de la salle pour un mariage : version, qui appeler, les horaires et le plan de scène." },
+      ],
+    },
+    {
+      id: "band-rider",
+      title: "La fiche technique du groupe : une fiche pour chaque nouveau concert",
+      summary: "Prépare une fois ton plan de scène, ton patch, tes mix retours et qui apporte quoi habituels. Chaque nouveau concert part de là.",
+      roles: ["admin", "member"],
+      kind: "task",
+      keywords: ["fiche technique du groupe", "fiche du groupe", "rider du groupe", "modèle de fiche technique", "fiche par défaut", "plan de scène habituel", "copier la fiche", "mettre à jour les concerts", "accueil", "changements pour ce concert"],
+      related: ["rider-and-stage", "monitor-mixes", "venue-answers-the-rider", "stage-units", "tech-pack-and-day-of-show"],
+      body: [
+        { type: "p", text: "La plupart des concerts demandent la même scène. La fiche technique du groupe garde ton plan de scène, ton patch, tes mix retours, qui apporte quoi et tes notes d’accueil habituels. Chaque nouveau concert en reçoit sa propre copie : un changement sur un concert ne touche donc jamais un autre." },
+        {
+          type: "steps",
+          title: "La préparer (admins)",
+          items: [
+            "Touche ton avatar en haut de l’accueil, puis **Réglages du groupe**.",
+            "Touche **Trajet et son**.",
+            "Sous **3. Fiche technique et scène**, dans **Fiche technique du groupe**, touche **OUVRIR LA FICHE DU GROUPE**.",
+            "Construis-la comme la fiche d’un concert : le plan de scène, le patch, les mix retours et qui apporte quoi ([[rider-and-stage]], [[monitor-mixes]]). Tant que rien n’est enregistré, BandWith propose une scène d’après les membres du groupe : vérifie-la et enregistre-la.",
+            "À côté de **ACCUEIL & NOTES**, touche **MODIFIER** et écris tes demandes habituelles : repas, loge, parking, chargement. Touche **ENREGISTRER**. Le document de fiche technique d’un nouveau concert commence par ce texte.",
+          ],
+        },
+        {
+          type: "steps",
+          title: "Ou partir d’un concert déjà préparé (admins)",
+          items: [
+            "Ouvre le concert et touche **OUVRIR** à côté de **FICHE TECHNIQUE & SCÈNE**.",
+            "Sur la carte **FICHE TECHNIQUE DU GROUPE**, touche **ENREGISTRER COMME FICHE DU GROUPE**.",
+            "Si le groupe a déjà une fiche, BandWith demande **Remplacer la fiche du groupe ?** Touche **REMPLACER**.",
+          ],
+        },
+        {
+          type: "list",
+          title: "Ce qui se passe sur un nouveau concert",
+          items: [
+            "Un nouveau concert du groupe reçoit une copie de la fiche du groupe au moment où tu le crées. Les répétitions et les concerts perso n’en reçoivent pas.",
+            "Un concert sans scène enregistrée propose la fiche du groupe : vérifie-la et enregistre-la.",
+            "Dans le concert, la carte **FICHE TECHNIQUE DU GROUPE** indique **Identique à la fiche du groupe**, ou ce qui diffère, par exemple **2 changements pour ce concert**, avec les parties qui ont changé.",
+            "Le jour J, le document de fiche technique et l’accord de la salle appartiennent à un seul concert : ils ne sont pas dans la fiche du groupe.",
+          ],
+        },
+        {
+          type: "steps",
+          title: "Envoyer un changement aux concerts à venir (admins)",
+          items: [
+            "Change la fiche du groupe, puis touche **MAJ DES CONCERTS À VENIR** tout en haut.",
+            "BandWith montre les concerts à venir dont la copie diffère, un par un, avec ce qui diffère.",
+            "Touche **METTRE À JOUR** pour remplacer la scène de ce concert par la fiche du groupe, ou **PASSER** pour le laisser tel quel.",
+            "À la fin, un récapitulatif dit combien de concerts ont été mis à jour. Touche **TERMINÉ**.",
+          ],
+        },
+        {
+          type: "list",
+          title: "Ce qu’une mise à jour fait à un concert",
+          items: [
+            "Le jour J du concert reste.",
+            "L’accord de la salle repart de zéro : la scène a changé, la salle doit donc la revoir.",
+            "Une fiche déjà envoyée n’est jamais modifiée sur place. Elle devient la version suivante, par exemple la v4, en brouillon : partage-la de nouveau pour que la salle la voie.",
+            "Seule la scène est mise à jour. Le texte du document de fiche technique du concert reste tel quel.",
+          ],
+        },
+        {
+          type: "roles",
+          rows: [
+            { role: "admin", text: "Modifie la fiche du groupe, enregistre la fiche d’un concert comme fiche du groupe et met à jour les concerts à venir." },
+            { role: "member", text: "Voit la fiche de chaque concert en lecture seule, comme avant. Seuls les admins changent la fiche du groupe." },
+          ],
+        },
+        { type: "note", tone: "tip", text: "Une fiche déjà envoyée ne change jamais toute seule : la salle répond toujours à la version qu’elle a vue." },
+        { type: "shot", id: "band-rider", caption: "La fiche technique du groupe dans les réglages du groupe : le plan de scène habituel, avec la mise à jour des concerts à venir en haut." },
+      ],
+    },
+    {
+      id: "monitor-mixes",
+      title: "Mix retours : qui entend quoi",
+      summary: "Liste chaque mix de retour et chaque mix in-ear avec son destinataire et ce qu’il veut, et vois les numéros de mix sur le plan de scène.",
+      roles: ["admin", "member"],
+      kind: "task",
+      keywords: ["mix retours", "mix retour", "retours", "retour de scène", "wedge", "iem", "in-ear", "ear monitor", "liste des mix", "m1", "aux", "ingé retours"],
+      related: ["rider-and-stage", "stage-plot-risers-and-power", "tech-pack-and-day-of-show", "venue-rider-page", "band-rider"],
+      body: [
+        { type: "p", text: "Les mix retours disent à l’ingé son qui entend quoi : une ligne par mix de retour ou par mix in-ear, avec son destinataire et ce qu’il veut dedans. Les numéros de mix apparaissent sur le plan de scène, dans le tech pack et sur la page de la salle." },
+        {
+          type: "steps",
+          title: "Construire la liste (admins)",
+          items: [
+            "Ouvre le concert et touche **OUVRIR** à côté de **FICHE TECHNIQUE & SCÈNE**.",
+            "À côté de **MIX RETOURS**, touche **MODIFIER**.",
+            "S’il n’y a pas encore de mix, touche **CRÉER DEPUIS LE PLAN** : BandWith crée un mix pour chaque retour et chaque récepteur in-ear du plan, au nom du musicien qui se trouve là. Ou touche **AJOUTER UN MIX** pour partir d’un mix vide.",
+            "Pour chaque mix, choisis **RETOUR** ou **IN-EAR**.",
+            "Dans **Qui**, écris à qui le mix est destiné : les prénoms du line-up sont proposés. Dans le champ d’à côté, écris ce qu’il veut, par exemple Plus de voix, grosse caisse.",
+            "À côté de **SUR LE PLAN**, touche les retours ou les récepteurs in-ear qui portent ce mix. Un retour porte un seul mix : le choisir ici le retire de tout autre.",
+            "Touche la corbeille pour retirer un mix. Puis touche **ENREGISTRER**.",
+          ],
+        },
+        {
+          type: "list",
+          title: "Où les mix apparaissent",
+          items: [
+            "Dans **FICHE TECHNIQUE & SCÈNE** : la carte **MIX RETOURS**, avec les colonnes **MIX**, **QUI** et **VEUT**. Le numéro d’un mix est sa place dans la liste.",
+            "Sur le plan de scène : chaque retour et chaque récepteur in-ear a un badge avec son mix, par exemple M1 ou M2.",
+            "Dans le PDF du tech pack : à côté du plan de scène, sur la page 1 ([[tech-pack-and-day-of-show]]).",
+            "Sur la page de la salle : un tableau **Mix retours**, et les mêmes badges sur le plan ([[venue-rider-page]]).",
+          ],
+        },
+        {
+          type: "list",
+          title: "Bon à savoir",
+          items: [
+            "Retirer un retour ou un récepteur in-ear du plan supprime son lien, pas le mix.",
+            "Passer un mix de retour à in-ear vide ses retours sur le plan : choisis-les de nouveau.",
+            "La fiche technique du groupe porte aussi les mix : les nouveaux concerts partent donc avec eux ([[band-rider]]).",
+          ],
+        },
+        {
+          type: "roles",
+          rows: [
+            { role: "admin", text: "Modifie les mix, dans un concert et dans la fiche du groupe." },
+            { role: "member", text: "Voit les mix en lecture seule, dès que le groupe en a." },
+          ],
+        },
+        { type: "note", tone: "privacy", text: "La salle lit ce que veut chaque musicien sur sa page et dans le PDF : n’y parle que du son." },
+        { type: "shot", id: "rider-monitor-mixes", caption: "Les mix retours d’un mariage : trois mix de retour et un mix in-ear, avec leur destinataire et ce qu’il veut." },
+      ],
+    },
+    {
+      id: "venue-answers-the-rider",
+      title: "La salle répond à la fiche technique",
+      summary: "La salle touche C’est bon ou À modifier sur sa page, sans compte, et tu vois la réponse dans le concert.",
+      roles: ["admin", "member"],
+      kind: "reference",
+      keywords: ["réponse de la salle", "c’est bon", "à modifier", "valider la fiche technique", "confirmer la fiche technique", "régisseur", "en attente de la salle", "fiche validée"],
+      related: ["venue-rider-page", "rider-and-stage", "show-readiness", "band-rider", "tech-pack-and-day-of-show"],
+      body: [
+        { type: "p", text: "En bas de la page de la fiche technique, la salle te dit si la fiche lui convient. Elle n’a pas besoin de compte : un geste, son nom, sa fonction et une note." },
+        {
+          type: "steps",
+          title: "Ce que fait la salle",
+          items: [
+            "Elle ouvre le lien de la fiche technique et descend jusqu’à **Votre réponse**.",
+            "Elle touche **C’est bon** ou **À modifier**.",
+            "Elle saisit **Votre nom** et **Votre fonction**, par exemple régisseur ou ingé son.",
+            "Elle ajoute une note. Avec **À modifier**, la note est obligatoire (**Que faut-il modifier ?**). Avec **C’est bon**, elle est facultative.",
+            "Elle touche **Envoyer la réponse**.",
+          ],
+        },
+        {
+          type: "list",
+          title: "Après la réponse",
+          items: [
+            "La réponse reste sur la page de la salle, avec le nom, la fonction et le jour.",
+            "La salle peut toucher **Modifier la réponse** jusqu’au lendemain du concert. Ensuite, les réponses sont closes.",
+            "Quand tu partages une nouvelle version de la fiche, la page repose la question et dit à la salle que la fiche a changé depuis sa réponse.",
+          ],
+        },
+        {
+          type: "list",
+          title: "Ce que tu vois dans le concert",
+          items: [
+            "Les admins reçoivent une notification, et un push quand les push sont activés, dès que la salle répond.",
+            "La carte de la fiche affiche **C’EST BON** ou **À MODIFIER**. Sous **SALLE**, une ligne comme C’est bon · Jane D., régisseuse · 1 déc., avec la note de la salle.",
+            "Une fiche envoyée, sans réponse sur sa version actuelle, indique **En attente de la salle**.",
+            "La préparation du show affiche **Fiche technique v{version} · validée par la salle** ou **Fiche technique v{version} · la salle demande des modifications** ([[show-readiness]]).",
+          ],
+        },
+        {
+          type: "list",
+          title: "Ce qu’une réponse change",
+          items: [
+            "**C’est bon** coche l’accord de la salle sous **Qui apporte quoi** et règle la fiche technique dans la préparation du show.",
+            "**À modifier** retire cet accord et remet la fiche dans la liste des choses à faire.",
+            "Une nouvelle version de la fiche efface un **C’est bon** que la salle avait donné sur l’ancienne. Une coche que tu as mise à la main reste.",
+          ],
+        },
+        {
+          type: "roles",
+          rows: [
+            { role: "admin", text: "Voit la réponse, qui l’a donnée et la note, et reçoit la notification." },
+            { role: "member", text: "Voit si la salle a dit que c’est bon ou a demandé des modifications, et quand. Le nom, la fonction et la note sont pour les admins." },
+          ],
+        },
+        { type: "note", tone: "privacy", text: "La page de la salle ne montre toujours ni le client ni aucun cachet. Ce que la salle écrit va seulement aux admins du groupe." },
+        { type: "shot", id: "rider-venue-answer", caption: "La fin de la page de la salle : C’est bon ou À modifier, sans compte." },
       ],
     },
     {
@@ -1464,6 +1654,8 @@ const gigs: AreaText = {
     { q: "Qui voit mes brouillons de concert ?", a: "Toi seul. Les brouillons te suivent sur tes autres appareils, mais personne d’autre ne les reçoit tant que tu n’as pas créé le concert.", roles: ["admin"] },
     { q: "Un musicien a dit non. Comment le remplacer ?", a: "Ouvre **LINE-UP**, touche **Trouver un remplaçant** à côté de lui et sollicite l’un des remplaçants du groupe.", roles: ["admin"] },
     { q: "Puis-je ajouter les concerts du groupe au calendrier de mon téléphone ?", a: "Depuis une invitation de concert, touche **Ajouter à Google Agenda**. Les remplaçants peuvent aussi utiliser **M'abonner à mes dates** pour un flux de calendrier en direct." },
+    { q: "Dois-je redessiner le plan de scène pour chaque concert ?", a: "Non. Prépare une fois la fiche technique du groupe dans **Réglages du groupe**, sous **Trajet et son** : chaque nouveau concert part d’une copie.", roles: ["admin"] },
+    { q: "J’ai changé la fiche du groupe. La fiche que j’ai déjà envoyée a-t-elle changé aussi ?", a: "Non. Chaque concert garde sa propre copie. **MAJ DES CONCERTS À VENIR** demande concert par concert, et une fiche déjà envoyée devient une nouvelle version à partager de nouveau.", roles: ["admin"] },
     { q: "Puis-je modifier le plan de scène sur mon téléphone ?", a: "Oui, sur chaque appareil : maintiens un élément pour le déplacer, ou maintiens un emplacement vide pour y en ajouter un. Le plan d’un concert passé est en lecture seule.", roles: ["admin"] },
   ],
 
@@ -1479,6 +1671,8 @@ const gigs: AreaText = {
     { term: "Fiche technique", definition: "Le document qui dit à la salle ce dont le groupe a besoin sur scène. Partagé par lien ou en PDF.", see: "rider-and-stage" },
     { term: "Plan de scène", definition: "Un schéma de la scène avec les musiciens, les retours, les enceintes et les boîtiers DI.", see: "rider-and-stage" },
     { term: "Patch", definition: "La liste numérotée des voies pour l’ingé son : source, micro ou DI, et qui joue.", see: "rider-and-stage" },
+    { term: "Fiche technique du groupe", definition: "Le plan de scène, le patch, les mix retours et qui apporte quoi habituels du groupe. Chaque nouveau concert part d’une copie.", see: "band-rider" },
+    { term: "Mix retour", definition: "Ce qu’un musicien entend sur scène, dans un retour ou des in-ears. Chaque mix a un numéro, affiché sur le plan de scène.", see: "monitor-mixes" },
     { term: "Remplaçant", definition: "Un musicien extérieur au groupe qui peut remplacer un membre sur un concert.", see: "find-a-deputy" },
     { term: "Concert perso", definition: "Un concert extérieur que toi seul vois. Il bloque la date pour tes groupes sans montrer de détails.", see: "personal-gigs" },
     { term: "Brouillon", definition: "Un concert inachevé enregistré depuis l’assistant. Seul son auteur le voit.", see: "gig-drafts" },

@@ -12,6 +12,13 @@ const TERMS: { en: RegExp; it: RegExp }[] = [
   { en: /band fund/i, it: /cassa/i },
   // Wave 2: a musician's payout statement is an "estratto" everywhere (sheet, button, PDF).
   { en: /statement/i, it: /estratt/i },
+  // Wave 3: the band's template is the "rider della band", a mix is a "mix monitor" and a wedge a "spia".
+  { en: /band rider/i, it: /rider della band/i },
+  { en: /monitor mix/i, it: /mix monitor/i },
+  { en: /wedge/i, it: /spi[ae]/i },
+  // The final balance's numbered document is a "richiesta di saldo", never a "fattura" (decision D6).
+  { en: /^invoice\b/i, it: /richiest/i },
+  { en: /year-end/i, it: /fine anno/i },
 ];
 
 describe('Italian keeps one term per thing', () => {
