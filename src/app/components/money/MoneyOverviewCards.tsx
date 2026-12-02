@@ -21,11 +21,11 @@ import { BalanceRequestSheet } from '@/app/components/quotes/BalanceRequestSheet
  */
 
 /** Always two decimals, in the band's currency. */
-export const overviewMoney = (v: number): string => formatMoneyExact(v, getActiveSymbol(), intlLocale('en-US'));
+export const overviewMoney = (v: number): string => formatMoneyExact(v, getActiveSymbol(), intlLocale());
 
 const shortDay = (ymd: string): string => {
   const [y, m, d] = ymd.split('-').map(Number);
-  return new Date(y, (m || 1) - 1, d || 1).toLocaleDateString(intlLocale('en-US'), { month: 'short', day: 'numeric' });
+  return new Date(y, (m || 1) - 1, d || 1).toLocaleDateString(intlLocale(), { month: 'short', day: 'numeric' });
 };
 
 const Head: React.FC<{ title: string; side?: React.ReactNode }> = ({ title, side }) => (

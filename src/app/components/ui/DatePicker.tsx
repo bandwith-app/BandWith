@@ -128,7 +128,7 @@ export const formatDisplayDate = (dateStr: string): string => {
   const todayStr = getTodayStr();
   const tomorrowStr = getTomorrowStr();
 
-  const formatted = d.toLocaleDateString(intlLocale('en-US'), {
+  const formatted = d.toLocaleDateString(intlLocale(), {
     weekday: 'short',
     month: 'short',
     day: 'numeric',
@@ -371,7 +371,7 @@ export const DatePicker: React.FC<DatePickerProps> = ({
   const freeTotal = freeDays ? freeDays.values().next().value?.total : undefined;
   const selectedFree = value && freeDays ? freeDays.get(value) : undefined;
 
-  const calMonthName = new Date(calYear, calMonth, 1).toLocaleDateString(intlLocale('en-US'), { month: 'long' });
+  const calMonthName = new Date(calYear, calMonth, 1).toLocaleDateString(intlLocale(), { month: 'long' });
 
   // A busy day keeps the sheet open so the conflict hint is visible.
   const handleSelectDay = (day: number) => {
@@ -403,7 +403,7 @@ export const DatePicker: React.FC<DatePickerProps> = ({
       }
     }
     const short = (key: string) =>
-      new Date(key + 'T00:00:00').toLocaleDateString(intlLocale('en-US'), { month: 'short', day: 'numeric' });
+      new Date(key + 'T00:00:00').toLocaleDateString(intlLocale(), { month: 'short', day: 'numeric' });
     return { day: short(value), kind: kinds[0], nextFree, nextFreeLabel: nextFree ? short(nextFree) : null };
   }, [value, eventsByDay]);
 
@@ -411,7 +411,7 @@ export const DatePicker: React.FC<DatePickerProps> = ({
     if (!value) return '';
     const d = new Date(value + 'T00:00:00');
     if (isNaN(d.getTime())) return value;
-    return d.toLocaleDateString(intlLocale('en-GB'), { weekday: 'short', day: 'numeric', month: 'short' });
+    return d.toLocaleDateString(intlLocale(), { weekday: 'short', day: 'numeric', month: 'short' });
   }, [value]);
 
   const shortcuts: { label: string; date: string }[] = [
@@ -543,7 +543,7 @@ export const DatePicker: React.FC<DatePickerProps> = ({
                 onClick={() => handleSelectDay(day)}
                 aria-pressed={isSelected}
                 aria-current={isToday ? 'date' : undefined}
-                aria-label={`${new Date(calYear, calMonth, day).toLocaleDateString(intlLocale('en-GB'), {
+                aria-label={`${new Date(calYear, calMonth, day).toLocaleDateString(intlLocale(), {
                   weekday: 'long',
                   day: 'numeric',
                   month: 'long',
@@ -633,7 +633,7 @@ export const InlineMonthCalendar: React.FC<InlineMonthCalendarProps> = ({
   const cells: (number | null)[] = [...Array(first).fill(null), ...Array.from({ length: days }, (_, i) => i + 1)];
   while (cells.length % 7) cells.push(null);
   const today = getTodayStr();
-  const monthName = new Date(year, month, 1).toLocaleDateString(intlLocale('en-US'), { month: 'long', year: 'numeric' });
+  const monthName = new Date(year, month, 1).toLocaleDateString(intlLocale(), { month: 'long', year: 'numeric' });
   return (
     <div className={cn('flex flex-col gap-2', className)}>
       <div className="flex items-center gap-2">
@@ -676,7 +676,7 @@ export const InlineMonthCalendar: React.FC<InlineMonthCalendarProps> = ({
               onClick={() => onChange(key)}
               aria-pressed={on}
               aria-current={key === today ? 'date' : undefined}
-              aria-label={`${new Date(year, month, day).toLocaleDateString(intlLocale('en-GB'), {
+              aria-label={`${new Date(year, month, day).toLocaleDateString(intlLocale(), {
                 weekday: 'long',
                 day: 'numeric',
                 month: 'long',

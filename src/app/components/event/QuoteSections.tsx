@@ -60,7 +60,7 @@ interface QuoteMath {
 /** Same math and line-item rules as QuoteDetailModal / the PDF. */
 const quoteMath = (quote: AppQuote | null, fallbackTotal: number, t: ReturnType<typeof useT>): QuoteMath => {
   const sym = quote?.currency ? currencySymbol(quote.currency) : getActiveSymbol();
-  const money = (n: number) => formatQuoteMoney(n, sym, intlLocale('en-US'));
+  const money = (n: number) => formatQuoteMoney(n, sym, intlLocale());
   if (!quote) {
     return { money, total: fallbackTotal, subtotal: fallbackTotal, discount: 0, vat: 0, vatRate: 0, hasMath: false, itemRows: [] };
   }

@@ -598,14 +598,14 @@ export const ContractsView: React.FC<ContractsViewProps> = ({ onBack, bandId, pr
             {c.event_name && <SheetInfo light={light} label={t('Event')}>{c.event_name}</SheetInfo>}
             <div className="grid grid-cols-2 gap-2">
               <SheetInfo light={light} label={t('Client')} className="[&>div:last-child]:truncate">{c.client_name || '—'}</SheetInfo>
-              <SheetInfo light={light} label={t('Event date')}>{formatContractDate(c.event_date, intlLocale('en-GB')) || '—'}</SheetInfo>
+              <SheetInfo light={light} label={t('Event date')}>{formatContractDate(c.event_date, intlLocale()) || '—'}</SheetInfo>
             </div>
             {c.client_email && <SheetInfo light={light} label={t('Client email')}>{c.client_email}</SheetInfo>}
             <SheetInfo light={light} label={t('Document type')}>{isRider(c) ? t('Rider') : t('Contract')}</SheetInfo>
-            {c.expires_at && <SheetInfo light={light} label={t('Valid until')}>{formatContractDate(c.expires_at, intlLocale('en-GB'))}</SheetInfo>}
+            {c.expires_at && <SheetInfo light={light} label={t('Valid until')}>{formatContractDate(c.expires_at, intlLocale())}</SheetInfo>}
             {isRider(c) && <SheetInfo light={light} label={t('Version')}>{`v${c.version ?? 1}`}</SheetInfo>}
-            {c.sent_at && <SheetInfo light={light} label={t('Sent')}>{formatContractDate(c.sent_at, intlLocale('en-GB'))}</SheetInfo>}
-            {c.signed_at && <SheetInfo light={light} label={t('Signed')}>{formatContractDate(c.signed_at, intlLocale('en-GB'))}</SheetInfo>}
+            {c.sent_at && <SheetInfo light={light} label={t('Sent')}>{formatContractDate(c.sent_at, intlLocale())}</SheetInfo>}
+            {c.signed_at && <SheetInfo light={light} label={t('Signed')}>{formatContractDate(c.signed_at, intlLocale())}</SheetInfo>}
             {c.content && (
               <SheetInfo light={light} label={isRider(c) ? t('Requirements & notes') : t('Notes & terms')}>
                 <p className="whitespace-pre-wrap bw-body-md">{c.content}</p>
@@ -727,7 +727,7 @@ export const ContractsView: React.FC<ContractsViewProps> = ({ onBack, bandId, pr
               const meta = [
                 contract.client_name,
                 showEventName ? contract.event_name : null,
-                contract.event_date ? t('Event date {date}', { date: formatContractDate(contract.event_date, intlLocale('en-GB')) }) : null,
+                contract.event_date ? t('Event date {date}', { date: formatContractDate(contract.event_date, intlLocale()) }) : null,
               ]
                 .filter(Boolean)
                 .join(' · ');
@@ -903,7 +903,7 @@ export const ContractsView: React.FC<ContractsViewProps> = ({ onBack, bandId, pr
                     {linkableEvents.map((ev) => (
                       <Selector key={ev.id} size="md" selected={formEventId === ev.id} onClick={() => linkEvent(ev)} className="shrink-0 max-w-[260px]">
                         <span className="truncate">{ev.title}</span>
-                        {ev.event_date && <span className="opacity-60 shrink-0">{formatContractDate(ev.event_date, intlLocale('en-GB'))}</span>}
+                        {ev.event_date && <span className="opacity-60 shrink-0">{formatContractDate(ev.event_date, intlLocale())}</span>}
                       </Selector>
                     ))}
                   </div>

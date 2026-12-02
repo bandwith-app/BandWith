@@ -160,7 +160,7 @@ export const MemberDetail: React.FC<{
   const paid = stats?.paid ?? 0;
   const owed = stats ? stillOwed(stats) : 0;
   const dayLabel = (day: string) =>
-    new Date(`${day}T12:00:00`).toLocaleDateString(intlLocale('en-GB'), { weekday: 'short', day: 'numeric', month: 'short' });
+    new Date(`${day}T12:00:00`).toLocaleDateString(intlLocale(), { weekday: 'short', day: 'numeric', month: 'short' });
   const kindVar = (type: string, status: string) =>
     type === 'rehearsal' ? 'rehearsal' : type === 'personal' ? 'personal' : status === 'tentative' || status === 'pending' || status === 'quote' ? 'quote' : 'gig';
 

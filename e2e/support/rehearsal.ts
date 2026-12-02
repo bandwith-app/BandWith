@@ -17,11 +17,11 @@ export async function openWith(app: App, mutate: (db: Record<string, Row[]>, ids
   // lazy chunks still load reports "Unable to preload CSS" errors.
   await expect(page.getByRole('button', { name: app.t('Home'), exact: true }).first()).toBeVisible({ timeout: 30_000 });
   await expect
-    .poll(() => page.evaluate(() => !!localStorage.getItem('bw-demo-db-v6')), { timeout: 30_000 })
+    .poll(() => page.evaluate(() => !!localStorage.getItem('bw-demo-db-v7')), { timeout: 30_000 })
     .toBe(true);
   await page.evaluate(
     ({ fn }) => {
-      const k = 'bw-demo-db-v6';
+      const k = 'bw-demo-db-v7';
       const db = JSON.parse(localStorage.getItem(k) || '{}');
       const byTitle = (title: string) => db.events.find((e: Row) => e.title === title);
       const byName = (name: string) => db.profiles.find((p: Row) => p.full_name === name);

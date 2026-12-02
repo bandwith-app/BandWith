@@ -34,8 +34,8 @@ export interface EventStage {
 
 const STAGE_COLS = 'plots, inputs, mixer, band_brings, venue_provides, venue_agreed, updated_at';
 
-/** Columns added after 092, oldest first (205, 206). */
-const LATER: readonly (readonly string[])[] = [['input_details'], ['plot_extras', 'show_info']];
+/** Columns added after 092, oldest first (205, 206, 209). */
+const LATER: readonly (readonly string[])[] = [['input_details'], ['plot_extras', 'show_info'], ['monitor_mixes']];
 
 /**
  * The later columns to leave out after `err`: none when it isn't about a
@@ -60,8 +60,28 @@ export async function getEventStage(eventId: string): Promise<Result<EventStage 
     if (isMissing(error)) return { data: null, error: null };
     return { data: null, error: new Error(error.message) };
   }
-  if (!data) return { data: { data: asStageData(extra.includes('plot_extras') ? { plot_extras: {} } as any : null), saved: false, updatedAt: null }, error: null };
+  if (!data) return { data: { data: asStageData(extra.includes('plot_extras') ? ({ plot_extras: {}, ...(extra.includes('monitor_mixes') ? { monitor_mixes: [] } : {}) } as any) : null), saved: false, updatedAt: null }, error: null };
   return { data: { data: asStageData(data as any), saved: true, updatedAt: (data as any).updated_at ?? null }, error: null };
+}
+
+/**
+ * The saved stages of several gigs of a band, by event id (plan R6: "Update
+ * gigs coming up" compares each with the band rider). Gigs with nothing
+ * saved are not in the map.
+ */
+export async function listEventStages(bandId: string, eventIds: string[]): Promise<Result<Map<string, StageData>>> {
+  const out = new Map<string, StageData>();
+  if (eventIds.length === 0) return { data: out, error: null };
+  const read = (cols: string) => supabase.from('event_stage').select(cols).eq('band_id', bandId).in('event_id', eventIds);
+  let extra: string[] = LATER.flat();
+  let { data, error } = await read(['event_id', STAGE_COLS, ...extra].join(', '));
+  for (let drop = dropAfter(error); drop && drop.some((c) => extra.includes(c)); drop = dropAfter(error)) {
+    extra = extra.filter((c) => !drop!.includes(c));
+    ({ data, error } = await read(['event_id', STAGE_COLS, ...extra].join(', ')));
+  }
+  if (error) return { data: out, error: isMissing(error) ? null : new Error(error.message) };
+  for (const row of (data ?? []) as any[]) out.set(String(row.event_id), asStageData(row));
+  return { data: out, error: null };
 }
 
 /**
@@ -89,6 +109,32 @@ export async function saveEventStage(eventId: string, bandId: string, stage: Sta
   return { error: null };
 }
 
+/**
+ * The venue's answer on the rider page (migration 210, plan R8), on the
+ * rider's current version. Who answered and the note come for admins only.
+ */
+export interface RiderAnswer {
+  answer: 'ok' | 'changes';
+  version: number;
+  at: string;
+  name?: string;
+  role?: string;
+  note?: string | null;
+}
+
+const asRiderAnswer = (raw: unknown, version: number): RiderAnswer | null => {
+  const a = raw as Record<string, unknown> | null;
+  if (!a || typeof a !== 'object' || (a.answer !== 'ok' && a.answer !== 'changes') || Number(a.version) !== version) return null;
+  return {
+    answer: a.answer,
+    version,
+    at: String(a.at ?? ''),
+    ...(typeof a.name === 'string' ? { name: a.name } : {}),
+    ...(typeof a.role === 'string' ? { role: a.role } : {}),
+    ...('note' in a ? { note: typeof a.note === 'string' ? a.note : null } : {}),
+  };
+};
+
 export interface EventRider {
   id: string;
   title: string;
@@ -96,6 +142,8 @@ export interface EventRider {
   status: 'draft' | 'sent' | 'viewed' | 'signed' | 'expired';
   sentAt: string | null;
   viewedAt: string | null;
+  /** Null: no answer on this version (waiting for the venue). Left out where it isn't known. */
+  answer?: RiderAnswer | null;
 }
 
 /** The gig's load-in, soundcheck and show times, for the tech pack PDF (plan R3). Empty when unreadable. */
@@ -112,7 +160,14 @@ export async function getEventTimes(eventId: string): Promise<ShowTimes> {
 
 /** The rider linked to the gig (latest version), or null. */
 export async function getEventRider(eventId: string): Promise<Result<EventRider | null>> {
-  const { data, error } = await supabase.rpc('bw_event_rider', { p_event_id: eventId });
+  // The venue's answer rides along; a database before 210 or a failed read just has none.
+  const [{ data, error }, answer] = await Promise.all([
+    supabase.rpc('bw_event_rider', { p_event_id: eventId }),
+    Promise.resolve(supabase.rpc('bw_event_rider_answer', { p_event_id: eventId })).then(
+      (r) => (r?.error ? null : r?.data ?? null),
+      () => null,
+    ),
+  ]);
   if (error) {
     if (isMissing(error)) return { data: null, error: null };
     return { data: null, error: new Error(error.message) };
@@ -127,6 +182,7 @@ export async function getEventRider(eventId: string): Promise<Result<EventRider 
       status: row.status,
       sentAt: row.sent_at ?? null,
       viewedAt: row.viewed_at ?? null,
+      answer: asRiderAnswer(answer, Number(row.version) || 1),
     },
     error: null,
   };

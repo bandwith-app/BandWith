@@ -103,7 +103,7 @@ export const YearEndSheet: React.FC<YearEndSheetProps> = ({ open, onClose, bandI
   }, [open, bandId, year, t]);
 
   const code = (bandCurrency || rows?.gigs.find((g) => g.currency)?.currency || 'USD').toUpperCase();
-  const money = (v: number) => formatMoneyExact(v, currencySymbol(code), intlLocale('en-US'));
+  const money = (v: number) => formatMoneyExact(v, currencySymbol(code), intlLocale());
   const usPack = us && !w9Missing;
   const pack = useMemo(() => (rows ? yearEndPack(rows, { year, us: usPack, w9 }) : null), [rows, year, usPack, w9]);
 

@@ -251,14 +251,14 @@ const people: AreaText = {
       roles: ["admin", "member"],
       kind: "reference",
       keywords: ["Mitgliederprofil", "Mitgliederstatistik", "dieses Jahr bezahlt", "Kontakt", "Telefon", "E-Mail"],
-      related: ["band-members", "who-sees-what", "make-admin"],
+      related: ["band-members", "my-money", "who-sees-what", "make-admin"],
       body: [
         { type: "p", text: "Tippe bei **Bandmitglieder** auf eine Person, um ihre Seite zu öffnen." },
         {
           type: "list",
           items: [
             "Oben: Foto, Name, Instrument und Rolle.",
-            "**Gigs dieses Jahr**: gespielte und kommende Gigs mit einer Punkteanzeige. **Bezahlt · {year}**: was die Person bekommen hat und wie viel noch offen ist.",
+            "**Gigs dieses Jahr**: gespielte und kommende Gigs mit einer Punkteanzeige. **Bezahlt · {year}**: was die Person bekommen hat und wie viel noch offen ist. Auf deiner eigenen Seite öffnet **Mein Geld** direkt darunter deine Gigs, deine Gagen und deine Abrechnung ([[my-money]]).",
             "**Als Nächstes für {name}**: ihre kommenden Termine in dieser Band, jeweils mit ihrer Antwort (zugesagt, offen, abgesagt).",
             "**Kontakte**: E-Mail und Telefon, jeweils mit Kopier-Button. Tippe auf einen Eintrag, um zu schreiben oder anzurufen.",
             "**Nachricht** öffnet einen Direktchat. **Zum Admin machen** / **Zum Mitglied machen** und **Aus der Band entfernen** sind für Admins.",

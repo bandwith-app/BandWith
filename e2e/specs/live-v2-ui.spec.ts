@@ -11,7 +11,7 @@ import { isLaptop } from '../support/live';
  * (every other Stage spec runs with it off).
  */
 
-const DB = 'bw-demo-db-v6';
+const DB = 'bw-demo-db-v7';
 const bars = (...c: string[]) => c.map((x) => ({ chords: [x] }));
 const CHART = {
   v: 1,

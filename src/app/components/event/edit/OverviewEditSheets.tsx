@@ -200,7 +200,7 @@ const timeOverlineOf = (t: ReturnType<typeof useT>, kind: EditKind, date: string
   const label = kind === 'rehearsal' ? t('Rehearsal') : t('Gig');
   const d = date ? new Date(date + 'T00:00:00') : null;
   if (!d || isNaN(d.getTime())) return label;
-  return `${label} · ${d.toLocaleDateString(intlLocale('en-GB'), { weekday: 'short', day: 'numeric', month: 'short' })}`;
+  return `${label} · ${d.toLocaleDateString(intlLocale(), { weekday: 'short', day: 'numeric', month: 'short' })}`;
 };
 
 /* ─────────────── Title, type / repeat, date and times ─────────────── */
@@ -518,7 +518,7 @@ const FeeInput: React.FC<{ name: string; value: string; placeholder?: string; on
   );
 };
 
-const money = (n: number) => `${sym()}${(Math.round(n * 100) / 100).toLocaleString(intlLocale('en-US'))}`;
+const money = (n: number) => `${sym()}${(Math.round(n * 100) / 100).toLocaleString(intlLocale())}`;
 
 const LineupSheet: React.FC<SheetBase & { lineup: ResolvedMember[]; currentUserId?: string }> = ({
   open,

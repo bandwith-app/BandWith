@@ -335,7 +335,7 @@
   <p class="steps-title">Preparazione (admin)</p>
   <ol class="steps">
     <li><b class="ui">Technical rider</b>: <b class="ui">CREATE RIDER</b> se il gig non ne ha.</li>
-    <li><b class="ui">Stage plot</b> → <b class="ui">EDIT</b>. Sotto la pianta, la prima fila di chip (<b class="ui">Add a musician</b>) aggiunge uno strumento: voce, chitarra, basso, tastiere, batteria, percussioni, sax o tromba. La seconda (<b class="ui">Add gear</b>) aggiunge <b class="ui">Other musician</b>, una spia, una cassa o una DI box. Tenendo premuto un punto vuoto compaiono le stesse scelte proprio lì.</li>
+    <li><b class="ui">Stage plot</b> → <b class="ui">EDIT</b>. Sotto la pianta, la prima fila di chip (<b class="ui">Add a musician</b>) aggiunge uno strumento: voce, chitarra, basso, tastiere, batteria, percussioni, sax o tromba. La seconda (<b class="ui">Add gear</b>) aggiunge <b class="ui">Other musician</b>, una spia, una cassa o una DI box, e una pedana, una presa di corrente, un'asta microfono o un bodypack in-ear (<a data-ref="stage-plot-risers-and-power">pedane, corrente e in-ear</a>). Tenendo premuto un punto vuoto compaiono le stesse scelte proprio lì.</li>
     <li>Tenere premuto un elemento finché si solleva, poi trascinarlo e rilasciarlo; uno scorrimento rapido continua a far scorrere la pagina. Un tocco su un elemento ne cambia sigla e didascalia o lo rimuove. Con la tastiera: Tab per arrivare a un elemento, Invio per modificarlo, frecce per spostarlo. Impostare <b class="ui">Layout name</b>, larghezza e profondità del palco nelle <a data-ref="stage-units">unità del palco</a> della band, e toccare <b class="ui">SAVE PLOT</b>. <b class="ui">+ NEW LAYOUT</b> e <b class="ui">DELETE LAYOUT</b> gestiscono più disposizioni.</li>
     <li>Il salvataggio della pianta compila da solo l'input list: ogni strumento aggiunge i suoi canali abituali nell'ordine del mixer (batteria: Kick, Snare, OH L e OH R; basso: un canale DI; una DI box: la propria linea). Togliendo un elemento si tolgono i suoi canali.</li>
     <li>Accanto a <b class="ui">Input list</b>, <b class="ui">EDIT LIST</b> per le rifiniture: <b class="ui">ADD CHANNEL</b>, modificare <b class="ui">SOURCE</b>, <b class="ui">MIC / DI</b> e <b class="ui">Who</b>, impostare asta, 48V e note di ogni canale (<a data-ref="input-list-for-the-engineer">input list per il fonico</a>), trascinare per riordinare, <b class="ui">SAVE LIST</b>. Le modifiche restano anche quando si salva di nuovo la pianta. <b class="ui">BUILD FROM LINEUP</b> nell'editor riparte dagli strumenti della formazione.</li>
@@ -344,9 +344,9 @@
   </ol>
   <p class="steps-title">Invio al locale</p>
   <ul>
-    <li><b class="ui">SHARE LINK WITH THE VENUE</b> (o <b class="ui">Share rider link</b>) per il link, <b class="ui">PDF</b> / <b class="ui">Share rider PDF</b> per un file, <b class="ui">CSV</b> accanto a <b class="ui">Input list</b> per il mixer del fonico.</li>
+    <li><b class="ui">SHARE LINK WITH THE VENUE</b> (o <b class="ui">Share rider link</b>) per il link, <b class="ui">PDF</b> / <b class="ui">Share rider PDF</b> per un file la cui prima pagina è il <a data-ref="tech-pack-and-day-of-show">tech pack</a>, <b class="ui">CSV</b> accanto a <b class="ui">Input list</b> per il mixer del fonico.</li>
     <li>Il rider mostra <b class="ui">SENT TO THE VENUE {date}</b> e la preparazione passa a <b class="ui">Rider v{version} · sent to the venue</b>. Anche condividere il PDF conta come invio; salvarlo sul telefono no.</li>
-    <li>Il locale apre il link nel browser, senza account, e vede rider, orari e locale del gig, stage plot, input list (con asta, 48V e note di ogni canale) e chi porta cosa, nella sua lingua quando disponibile, con misure e corrente nelle unità del palco della band. Mai cliente né compensi.</li>
+    <li>Il locale apre il link nel browser, senza account, e vede rider, orari e locale del gig, stage plot, input list (con asta, 48V e note di ogni canale) e chi porta cosa, nella sua lingua quando disponibile, con misure e corrente nelle unità del palco della band. Ha anche chi chiamare il giorno dello show, apertura porte e fine tassativa, e i pulsanti per scaricare il PDF e il CSV (<a data-ref="venue-rider-page">la pagina del rider per il locale</a>). Mai cliente né compensi.</li>
   </ul>
   <div class="roles">
     <div data-role="admin">Crea e modifica tutto, stage plot compreso, su ogni dispositivo, e condivide il link. La pianta di un gig passato è in sola lettura.</div>
@@ -383,11 +383,67 @@
     <li>Cambiare unità non sposta nulla: la pianta tiene le sue misure, cambiano solo i numeri letti e digitati, e un numero intero di piedi resta intero dopo il salvataggio.</li>
   </ul>
 
+  <h3 id="art-stage-plot-risers-and-power" data-roles="admin,member">Pedane, corrente e in-ear sulla pianta del palco</h3>
+  <p>La pianta del palco non dice solo chi sta dove: mostra una pedana in scala, dove serve la corrente, le aste dei microfoni e i bodypack in-ear. Il locale legge la stessa pianta nella sua pagina e nel PDF del rider.</p>
+  <p class="steps-title">Aggiungerli alla pianta (admin)</p>
+  <ol class="steps">
+    <li><b class="ui">OPEN</b> accanto a <b class="ui">RIDER &amp; STAGE</b>, poi <b class="ui">EDIT</b> sotto <b class="ui">Stage plot</b>.</li>
+    <li>Nella seconda riga di etichette (<b class="ui">Add gear</b>): <b class="ui">Riser</b>, <b class="ui">Power drop</b>, <b class="ui">Mic stand</b> o <b class="ui">IEM pack</b>; tenendo premuto un punto vuoto se ne aggiunge uno proprio lì. Si tiene premuto il nuovo elemento finché non si solleva, lo si trascina al suo posto e lo si lascia. Una pedana nuova parte dove di solito sta la batteria.</li>
+    <li>Un tocco su una pedana ne imposta larghezza, profondità e altezza, nelle <a data-ref="stage-units">unità del palco</a> della band; parte da 8 × 8 ft, alta 1 ft (2 × 2 m, alta 40 cm con i metri).</li>
+    <li>Un tocco su una presa di corrente imposta <b class="ui">Outlets</b> e <b class="ui">Amps</b>, con <b class="ui">Caption</b> per dire dov'è, per esempio Parete di fondo. Un bodypack in-ear ha <b class="ui">Who wears it</b>.</li>
+    <li><b class="ui">SAVE PLOT</b>.</li>
+  </ol>
+  <ul>
+    <li>La pedana è disegnata in scala con il palco, con le misure su un'etichetta, per esempio Riser 8 × 8 ft · 1 ft, sotto i musicisti che ci salgono. Ogni presa di corrente mostra prese e ampere, per esempio 2 × 20 A.</li>
+    <li>Ogni musicista e ogni DI box mostra i suoi numeri di canale presi dalla input list, per esempio 1–4 oppure 7, 8, 11; cambiano con la lista.</li>
+    <li><b class="ui">SR</b> e <b class="ui">SL</b> stanno sotto il palco, accanto alla riga del pubblico. La destra palco è la destra di chi suona, quindi la sinistra del pubblico.</li>
+  </ul>
+  <div class="roles">
+    <div data-role="admin">Aggiunge, sposta e modifica questi elementi. La pianta di un gig passato è in sola lettura.</div>
+    <div data-role="member">Li vede sulla pianta, in sola lettura.</div>
+  </div>
+  <figure class="shot" data-shot="rider-stage-plot-extras" data-device="phone"><figcaption>La pianta del palco di un matrimonio: pedana della batteria, due prese di corrente, un bodypack in-ear e i canali di ogni musicista, con SR e SL.</figcaption></figure>
+
+  <h3 id="art-tech-pack-and-day-of-show" data-roles="admin,member">Tech pack e giorno dello show</h3>
+  <p>La prima pagina del PDF del rider è un tech pack: tutto quello che serve ai tecnici del locale su un solo foglio. Il giorno dello show si compila una volta; viene stampato lì e compare nella pagina del locale.</p>
+  <p class="steps-title">Compilare il giorno dello show (admin)</p>
+  <ol class="steps">
+    <li><b class="ui">OPEN</b> accanto a <b class="ui">RIDER &amp; STAGE</b>, poi <b class="ui">EDIT</b> accanto a <b class="ui">DAY OF SHOW</b>.</li>
+    <li><b class="ui">Contact name</b>, <b class="ui">Role (e.g. Band leader)</b> e <b class="ui">Phone</b>: la persona che il locale chiama quel giorno.</li>
+    <li><b class="ui">Doors</b> e <b class="ui">Curfew</b>; gli orari di carico, soundcheck e show arrivano dal gig. Poi <b class="ui">SAVE</b>.</li>
+  </ol>
+  <ul>
+    <li>La scheda mostra nome, ruolo e telefono del referente con un pulsante rotondo che chiama il numero, e <b class="ui">Doors</b> e <b class="ui">Curfew</b>. Tutta la band la vede appena c'è qualcosa di compilato; la modificano solo gli admin.</li>
+    <li><b class="ui">PDF</b> o <b class="ui">Share rider PDF</b> in <b class="ui">RIDER &amp; STAGE</b> manda il tech pack; condividerlo conta come invio, come per il link.</li>
+  </ul>
+  <p class="steps-title">Cosa c'è nella pagina 1</p>
+  <ul>
+    <li>La versione e quella che sostituisce, per esempio v3 · replaces v2, e chi chiamare quel giorno.</li>
+    <li>Carico, soundcheck, apertura porte, show e fine tassativa: orari a 12 ore in inglese, a 24 ore nelle altre lingue.</li>
+    <li>La pianta della disposizione principale con pedane, prese di corrente, aste, bodypack in-ear, numeri di canale, SR e SL; monitor e corrente a colpo d'occhio, per esempio 3 wedges · 1 IEM pack e 2 drops · 4 outlets, 20 A; la input list in righe compatte.</li>
+    <li>La pagina 2 ha chi porta cosa, le altre disposizioni, le condizioni e l'ospitalità.</li>
+  </ul>
+  <aside class="note tip">Il formato segue la band, come le unità del palco: US Letter per una band degli Stati Uniti, A4 altrove.</aside>
+  <aside class="note privacy">Il locale vede il referente messo nella scheda. Il tech pack non mostra mai il cliente né alcun compenso.</aside>
+  <figure class="shot" data-shot="rider-day-of-show" data-device="phone"><figcaption>Il pannello Day of show: chi chiama il locale quel giorno, apertura porte e fine tassativa.</figcaption></figure>
+
+  <h3 id="art-venue-rider-page" data-roles="admin,member">La pagina del rider per il locale</h3>
+  <p>Il link del rider apre al locale una pagina web: niente account, niente app. Mostra le stesse cose del PDF del tech pack, nella lingua del locale quando è disponibile.</p>
+  <ul>
+    <li>In alto: la band, il gig, la data e il locale; la versione e quella che sostituisce, per esempio v3 · replaces v2; <b class="ui">Day of show</b> con nome, ruolo e telefono del referente e un pulsante che chiama il numero; <b class="ui">Load-in</b>, <b class="ui">Soundcheck</b>, <b class="ui">Doors</b>, <b class="ui">Show</b> e <b class="ui">Curfew</b>.</li>
+    <li><b class="ui">Stage plot</b>: pedane in scala con le loro misure, prese di corrente con prese e ampere, aste microfono, bodypack in-ear e i numeri di canale di ogni musicista, con <b class="ui">SR</b> e <b class="ui">SL</b> per i lati; <b class="ui">Monitors</b> e <b class="ui">Power</b> riassunti sotto la pianta.</li>
+    <li><b class="ui">Input list</b>: ogni canale con microfono o DI, asta, 48V e note. Poi <b class="ui">Who brings what</b> e le richieste e note del rider.</li>
+    <li><b class="ui">Download PDF</b> dà il tech pack come file, <b class="ui">Download CSV</b> la input list per un foglio di calcolo o per il mixer, <b class="ui">Print or save as PDF</b> stampa la pagina.</li>
+  </ul>
+  <aside class="note tip">La pagina mostra sempre il rider com'è adesso: il link si condivide una volta, e il locale vede il nuovo numero di versione dopo ogni modifica.</aside>
+  <aside class="note privacy">La pagina non mostra mai il cliente né alcun compenso. Il locale vede il referente del giorno dello show scelto dalla band.</aside>
+  <figure class="shot" data-shot="rider-venue-page" data-device="phone"><figcaption>La pagina del locale per un matrimonio: versione, chi chiamare, orari e pianta del palco.</figcaption></figure>
+
   <h3 id="art-fee-and-payouts-on-a-gig" data-roles="admin,member">Compenso e pagamenti dei musicisti</h3>
   <ol class="steps">
     <li>L'admin tocca <b class="ui">FEE &amp; PAYOUTS</b> sulla scheda del compenso (su iPad, scheda <b class="ui">MONEY</b>).</li>
     <li>Il pannello <b class="ui">Admin only</b> mostra <b class="ui">Band fee</b>, <b class="ui">PAYOUTS DUE · {count}</b> con l'importo ancora dovuto e <b class="ui">MUSICIANS · {paid} OF {total} PAID</b>.</li>
-    <li>L'interruttore tondo <b class="ui">{name} paid</b> segna un musicista pagato o no; <b class="ui">MARK ALL AS PAID</b> segna tutti i musicisti che hanno confermato, hanno un compenso e non sono ancora pagati.</li>
+    <li>L'interruttore tondo <b class="ui">{name} paid</b> segna un musicista pagato o no, e chiede come e quando (<a data-ref="how-a-musician-was-paid">come è stato pagato un musicista</a>); <b class="ui">MARK ALL AS PAID</b> segna tutti i musicisti che hanno confermato, hanno un compenso e non sono ancora pagati.</li>
     <li>La matita <b class="ui">Edit fee</b> cambia i compensi, <b class="ui">Fee to be discussed (TBD)</b> o l'extra della band.</li>
     <li><b class="ui">Add expense</b> registra un costo del gig, come i chilometri o un noleggio, che esce dalla cassa della band (<a data-ref="gig-expenses-and-mileage">spese e chilometri</a>).</li>
   </ol>
@@ -421,6 +477,35 @@
   <aside class="note tip">Per una band negli Stati Uniti la tariffa per miglio parte dalla tariffa IRS per le attività alla data del gig: un aiuto, non una consulenza fiscale. Altrove parte vuota.</aside>
   <aside class="note privacy">Le spese sono per gli admin, come il compenso e la cassa della band; i membri vedono solo il proprio compenso.</aside>
   <figure class="shot" data-shot="gig-expense-mileage" data-device="phone"><figcaption>Aggiungere i chilometri: 120 miglia alla tariffa IRS, con l'importo sul pulsante.</figcaption></figure>
+
+  <h3 id="art-how-a-musician-was-paid" data-roles="admin,member">Registrare come e quando è stato pagato un musicista</h3>
+  <p>Segnando un musicista come pagato, BandWith chiede come e quando. Il dato resta sul gig e finisce nell'estratto del musicista. BandWith tiene traccia del pagamento; non invia denaro.</p>
+  <p class="steps-title">Segnare un musicista come pagato (admin)</p>
+  <ol class="steps">
+    <li><b class="ui">FEE &amp; PAYOUTS</b> sulla scheda del compenso (su iPad, scheda <b class="ui">MONEY</b>), poi l'interruttore tondo <b class="ui">{name} paid</b>: si apre il pannello <b class="ui">Mark as paid</b>.</li>
+    <li><b class="ui">How it was paid</b>: <b class="ui">Zelle</b>, <b class="ui">Venmo</b>, <b class="ui">PayPal</b>, <b class="ui">Cash</b>, <b class="ui">Check</b> o <b class="ui">Bank transfer</b>.</li>
+    <li><b class="ui">Paid on</b> parte da oggi; si può scegliere un giorno precedente, non uno futuro. <b class="ui">Note (optional)</b>: fino a 120 caratteri, per esempio il numero dell'assegno.</li>
+    <li><b class="ui">Mark as paid</b>.</li>
+  </ol>
+  <ul>
+    <li>La riga del musicista dice poi, per esempio, Paid · Zelle · Dec 6, con la nota sotto. Un tocco su quella riga (<b class="ui">Edit the payout of {name}</b>) apre <b class="ui">Payout details</b> per correggere metodo, data o nota, poi <b class="ui">Save</b>.</li>
+    <li><b class="ui">MARK ALL AS PAID</b> apre lo stesso pannello una sola volta, per tutti i musicisti da pagare. Toccando di nuovo l'interruttore si annulla, e metodo, data e nota vengono cancellati.</li>
+  </ul>
+  <p class="steps-title">Scaricare l'estratto di un musicista (admin)</p>
+  <ol class="steps">
+    <li><b class="ui">Musician statements</b> nel pannello dei compensi apre <b class="ui">Payout statement</b>: si sceglie il musicista.</li>
+    <li><b class="ui">Period</b>: <b class="ui">This year</b>, <b class="ui">Last year</b> o <b class="ui">Custom</b>, con <b class="ui">From</b> e <b class="ui">To</b>.</li>
+    <li>Il pannello mostra i totali <b class="ui">PAID</b> e <b class="ui">DUE</b> e i gig del periodo; <b class="ui">Download PDF</b> crea il file.</li>
+  </ol>
+  <ul>
+    <li>L'estratto elenca ogni gig con la data e il compenso del musicista; pagato, da pagare o in arrivo, con il metodo e il giorno del pagamento; e i totali. Elenca i pagamenti che la band ha registrato in BandWith; non è un documento fiscale.</li>
+  </ul>
+  <div class="roles">
+    <div data-role="admin">Registra metodo, data e nota per ogni musicista, e scarica l'estratto di qualsiasi musicista.</div>
+    <div data-role="member">Vede solo la propria riga sul gig, per esempio Paid · Cash · Nov 28 con la nota, e il proprio estratto in <a data-ref="my-money">I miei compensi</a>.</div>
+  </div>
+  <aside class="note privacy">Un membro non vede mai il metodo, la nota o il compenso di un altro musicista. La nota la legge quel musicista: deve parlare solo del pagamento.</aside>
+  <figure class="shot" data-shot="payout-how-paid" data-device="phone"><figcaption>Segnare un musicista come pagato: metodo, data e una nota.</figcaption></figure>
 
   <h2>Risposte, ritiri e sostituti</h2>
 

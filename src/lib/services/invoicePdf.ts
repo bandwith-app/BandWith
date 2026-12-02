@@ -51,7 +51,7 @@ export const buildInvoicePdfBytes = (input: InvoicePdfInput): Uint8Array => {
   const lang = input.lang ?? 'en';
   const now = input.now ?? new Date();
   const tr = (source: string, vars?: Record<string, string | number>) => translate(lang, source, vars);
-  const tag = intlLocale('en-US', lang);
+  const tag = intlLocale(lang);
   const date = (v?: string | null) => {
     if (!v) return '';
     const [y, m, d] = v.slice(0, 10).split('-').map(Number);

@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { computeReadiness, type ReadinessInput } from '../readiness';
+import { computeReadiness, riderReadinessInput, type ReadinessInput } from '../readiness';
+import { readinessItemLabel } from '@/app/components/event/ReadinessSection';
 
 const ready: ReadinessInput = {
   timeSet: true,
@@ -83,6 +84,20 @@ describe('computeReadiness', () => {
       state: 'sent',
       version: 3,
     });
+  });
+
+  it("follows the venue's answer on the rider page (plan R8)", () => {
+    const rider = (answer: 'ok' | 'changes') => computeReadiness({ ...ready, rider: { version: 3, sent: true, answer } }).items.find((i) => i.key === 'rider');
+    // "Looks good": settled. "Needs changes": back on the to-do list, even though it was sent.
+    expect(rider('ok')).toMatchObject({ done: true, state: 'agreed', version: 3 });
+    expect(rider('changes')).toMatchObject({ done: false, state: 'changes', version: 3 });
+    expect(computeReadiness({ ...ready, rider: { version: 3, sent: true, answer: 'changes' } }).next?.key).toBe('rider');
+    // The gig screen and Home build the input the same way, from the rider as the app reads it.
+    expect(riderReadinessInput({ version: 3, sentAt: '2026-11-20T15:00:00Z', answer: { answer: 'changes' } })).toEqual({ version: 3, sent: true, answer: 'changes' });
+    expect(riderReadinessInput({ version: 3, sentAt: null })).toEqual({ version: 3, sent: false, answer: null });
+    expect(riderReadinessInput(null)).toBeNull();
+    expect(readinessItemLabel(rider('ok')!, ((x: string, v?: Record<string, unknown>) => x.replace('{version}', String(v?.version))) as never)).toBe('Rider v3 · the venue says it looks good');
+    expect(readinessItemLabel(rider('changes')!, ((x: string, v?: Record<string, unknown>) => x.replace('{version}', String(v?.version))) as never)).toBe('Rider v3 · the venue asks for changes');
   });
 
   it('adds the contract only when passed (admins)', () => {

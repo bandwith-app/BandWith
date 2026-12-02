@@ -36,6 +36,10 @@
 -- 204 (no function: its columns and check), 205 and 206 (bw_rider_view, which
 -- 206 redefines: redefined_functions.sql checks its final body; here their columns and checks),
 -- 207 (new functions only, none redefined later: its columns, functions and trigger),
+-- 210 (new functions only, none redefined later: its table, functions and trigger),
+-- 208 (new functions only: its table, policies and the trigger on events),
+-- 208 (its table, policies and the trigger on events; 209 redefines its function:
+-- redefined_functions.sql checks the final body),
 -- 211 (its counter table, columns, function and trigger; a line of the final bw_quote_invoice_assign, fixed after review),
 -- 212 (its columns, function and trigger; a line of the final bw_event_payment_days, fixed after review),
 -- 213 (its table, policy and function; a line of the final bw_set_w9_on_file, fixed after review),
@@ -51,9 +55,10 @@
 -- Apply order (docs/release-checklist.md, "Constraints").
 -- Hard (the later one raises without the earlier): 170 → 198 (and they go
 -- in one transaction), 170 → 171, 178 → 182, 175 → 193, 175 → 181, 193 → 181,
--- 183 → 187, 185 → 187, 175 → 192, 194 → 192, 171 → 201, 201 → 202, 202 → 203, 205 → 206, 178 → 207, 211 → 212, 211 → 213.
+-- 183 → 187, 185 → 187, 175 → 192, 194 → 192, 171 → 201, 201 → 202, 202 → 203, 205 → 206, 178 → 207, 208 → 209, 211 → 212, 211 → 213.
 -- Soft (no raise): 180 → 197, 192 → 193, 183 → 185 → 186 → 187,
--- 175 → 178 → 193, 178 → 191. A row can be true out of order;
+-- 175 → 178 → 193, 178 → 191, 205 → 208, 206 → 208. A row can be true out of order;
+-- 175 → 178 → 193, 178 → 191, 205 → 208, 206 → 208, 206 → 209. A row can be true out of order;
 -- redefined_functions.sql catches a wrong live body.
 -- The source column: the PR whose branch head the markers were taken from.
 --
@@ -70,6 +75,11 @@ body(n, src) AS (
 ),
 -- One row per marker: migration, function, a line of its final body.
 marker(m, f, txt) AS (VALUES
+  ('209', 'bw_rider_view', '''monitor_mixes'', s.monitor_mixes,'),
+  ('209', 'bw_rider_view', 'WHEN b.settings ->> ''stage_units'' IN (''metric'', ''imperial'') THEN b.settings ->> ''stage_units'''),
+  ('209', 'bw_trg_event_copy_band_stage', 'OR jsonb_array_length(b.monitor_mixes) > 0)'),
+  -- an earlier 209 swallowed a failed copy in silence: the final one warns
+  ('209', 'bw_trg_event_copy_band_stage', 'RAISE WARNING ''bw_trg_event_copy_band_stage: %'', SQLERRM;'),
   ('198', 'bw_live_pack_can_hold', 'AND (p_user_id = auth.uid() OR public.bw_is_band_admin(e.band_id))'),
   ('198', 'bw_live_pack_on', 'RAISE WARNING ''bw_live_pack_on: % (%), treated as on'', SQLERRM, SQLSTATE;'),
   ('198', 'bw_live_pack_invite_row', 'IF NOT public.bw_live_pack_on() THEN RETURN; END IF;'),
@@ -210,6 +220,9 @@ source(m, pr) AS (VALUES
   ('205', '#418'),
   ('206', '#424'),
   ('207', '#422'),
+  ('208', '#430'),
+  ('209', '#436'),
+  ('210', '#431'),
   ('211', '#432'),
   ('212', '#435'),
   ('213', '#437')
@@ -351,6 +364,33 @@ FROM (VALUES
           AND EXISTS (SELECT 1 FROM fn WHERE n = 'bw_mark_event_payouts')
           AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_paid_details_follow_paid_at' AND tg.tgrelid = to_regclass('public.event_members')),
           'columns event_members.paid_method, paid_on, paid_note; functions bw_event_member_payouts, bw_member_statement, bw_set_member_payout, bw_mark_event_payouts; trigger bw_paid_details_follow_paid_at'),
+  -- 208 (R6): the band rider. Its functions are new (no earlier body to tell
+  -- apart), so its objects are the proof: the table, the admin-only write
+  -- policy and the trigger that copies it into a new gig.
+  ('208', to_regclass('public.band_stage') IS NOT NULL
+          -- the hospitality text is admin-only: its own table, never a column members can read
+          AND NOT EXISTS (SELECT 1 FROM col WHERE t = 'band_stage' AND c = 'terms')
+          AND to_regclass('public.band_stage_terms') IS NOT NULL
+          AND EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public' AND tablename = 'band_stage_terms' AND policyname = 'band_stage_terms_select')
+          AND EXISTS (SELECT 1 FROM fn WHERE n = 'bw_trg_event_copy_band_stage')
+          AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'events_copy_band_stage' AND tg.tgrelid = to_regclass('public.events'))
+          AND EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public' AND tablename = 'band_stage' AND policyname = 'band_stage_update'),
+          'tables band_stage (no terms column) and band_stage_terms; function bw_trg_event_copy_band_stage; trigger events_copy_band_stage on events; policies band_stage_update, band_stage_terms_select'),
+  -- 209 (R7): monitor mixes on a gig and on the band rider, and the venue view
+  -- that returns them with the band's units (its markers above).
+  ('209', EXISTS (SELECT 1 FROM col WHERE t = 'event_stage' AND c = 'monitor_mixes')
+          AND EXISTS (SELECT 1 FROM col WHERE t = 'band_stage' AND c = 'monitor_mixes')
+          AND EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'event_stage_monitor_mixes_shape' AND conrelid = to_regclass('public.event_stage'))
+          AND EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'band_stage_monitor_mixes_shape' AND conrelid = to_regclass('public.band_stage')),
+          'columns event_stage.monitor_mixes, band_stage.monitor_mixes, checks event_stage_monitor_mixes_shape, band_stage_monitor_mixes_shape'),
+  -- 210 (R8): the venue answers the rider on its page. Its functions are new
+  -- (no earlier body to tell apart), so its objects are the proof.
+  ('210', to_regclass('public.rider_answers') IS NOT NULL
+          AND EXISTS (SELECT 1 FROM fn WHERE n = 'bw_rider_answer')
+          AND EXISTS (SELECT 1 FROM fn WHERE n = 'bw_rider_answer_view')
+          AND EXISTS (SELECT 1 FROM fn WHERE n = 'bw_event_rider_answer')
+          AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_contracts_rider_version_reset' AND tg.tgrelid = to_regclass('public.contracts')),
+          'table rider_answers; functions bw_rider_answer, bw_rider_answer_view, bw_event_rider_answer; trigger bw_contracts_rider_version_reset'),
   -- 211 (F5): numbered invoice and receipt. Its functions are new, so its objects are the proof.
   ('211', to_regclass('public.band_invoice_counters') IS NOT NULL
           AND EXISTS (SELECT 1 FROM col WHERE t = 'quote_links' AND c = 'invoice_seq')

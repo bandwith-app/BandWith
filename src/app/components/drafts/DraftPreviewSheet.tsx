@@ -15,7 +15,7 @@ export const DRAFT_KIND_LABEL: Record<DraftKind, string> = { gig: 'Gig', rehears
 const longDate = (d?: string) => {
   const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(d || '');
   if (!m) return null;
-  return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])).toLocaleDateString(intlLocale('en-GB'), {
+  return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])).toLocaleDateString(intlLocale(), {
     weekday: 'long',
     day: 'numeric',
     month: 'long',
@@ -146,7 +146,7 @@ export const DraftPreviewSheet: React.FC<{
           </div>
           {d?.savedAt && (
             <p className="bw-body-sm text-sheet-foreground/70">
-              {tr('Saved {time}', { time: `${new Date(d.savedAt).toLocaleDateString(intlLocale('en-GB'), { day: 'numeric', month: 'short' })}, ${clockTime(new Date(d.savedAt))}` })}
+              {tr('Saved {time}', { time: `${new Date(d.savedAt).toLocaleDateString(intlLocale(), { day: 'numeric', month: 'short' })}, ${clockTime(new Date(d.savedAt))}` })}
             </p>
           )}
         </div>

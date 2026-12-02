@@ -17,7 +17,8 @@ import { isDateHoldType, isQuoteStageEvent } from '@/lib/dateHoldRules';
 import { applyDemoFixtures, demoFileUrl } from './fixtures/tempoTestSong';
 
 // v5: song suggestions (108) refer to seed songs added with them.
-const DB_KEY = 'bw-demo-db-v6';
+// v7: rider/stage/money waves 1–2 seed (stage extras, day of show, payouts).
+const DB_KEY = 'bw-demo-db-v7';
 const SESSION_KEY = 'bw-demo-session';
 
 // ---------------------------------------------------------------- storage --
@@ -589,6 +590,8 @@ class DemoQuery implements PromiseLike<Result> {
         rows.forEach((r) => emitChange({ table: this.name, eventType: 'INSERT', new: clone(r), old: null }));
         // 108's trigger: a member's suggested song gets its suggestion row.
         if (this.name === 'songs') rows.forEach(suggestedSongRow);
+        // 208's trigger: a new band gig starts from the band rider.
+        if (this.name === 'events') rows.forEach(copyBandStage);
         persist();
         return this.shape(rows);
       }
@@ -596,6 +599,8 @@ class DemoQuery implements PromiseLike<Result> {
         const keys = this.onConflict ?? UNIQUE_KEYS[this.name] ?? ['id'];
         const out: Row[] = [];
         for (const r of Array.isArray(this.payload) ? this.payload : [this.payload!]) {
+          // 208's RLS: only band admins write the hospitality & notes (no row comes back for anyone else).
+          if (this.name === 'band_stage_terms' && !isDemoAdmin(r.band_id)) continue;
           const existing = keys.every((k) => r[k] !== undefined)
             ? t.find((x) => keys.every((k) => x[k] === r[k]))
             : undefined;
@@ -871,6 +876,25 @@ const storage = {
 
 // ------------------------------------------------- song suggestions (108) --
 
+// ------------------------------------------------------- band rider (208) --
+
+/** As 208's trigger: a new band gig (not a rehearsal) gets a copy of a non-empty band rider. */
+function copyBandStage(ev: Row) {
+  if (!ev.band_id || String(ev.event_type ?? '').toLowerCase() === 'rehearsal') return;
+  const b = table('band_stage').find((r) => r.band_id === ev.band_id);
+  const any = (v: unknown) => Array.isArray(v) && v.length > 0;
+  if (!b || !(any(b.plots) || any(b.inputs) || any(b.band_brings) || any(b.venue_provides) || any(b.monitor_mixes))) return;
+  if (table('event_stage').some((r) => r.event_id === ev.id)) return;
+  const now = new Date().toISOString();
+  table('event_stage').push(
+    clone({
+      event_id: ev.id, band_id: b.band_id, plots: b.plots ?? [], inputs: b.inputs ?? [], input_details: b.input_details ?? {},
+      plot_extras: b.plot_extras ?? {}, show_info: {}, monitor_mixes: b.monitor_mixes ?? [], mixer: b.mixer ?? null, band_brings: b.band_brings ?? [],
+      venue_provides: b.venue_provides ?? [], venue_agreed: false, updated_by: demoUid(), created_at: now, updated_at: now,
+    }),
+  );
+}
+
 /** The demo is always signed in as DEMO_USER (flip their band_members role to try a member). */
 const demoUid = (): string => DEMO_USER.id;
 const isDemoAdmin = (bandId: string, uid = demoUid()) =>
@@ -893,6 +917,9 @@ function demoReadable(name: string, r: Row): boolean {
     case 'event_stage':
     case 'event_gear_kits':
       return !demoQuoteHidden(r.event_id);
+    // 208: the band rider's hospitality & notes are for band admins only.
+    case 'band_stage_terms':
+      return isDemoAdmin(r.band_id);
     case 'chats':
       return !(r.type === 'event' && demoQuoteHidden(r.event_id));
     case 'notifications':
@@ -1872,6 +1899,22 @@ const rpcOnline = (fn: string, args: Row = {}) => {
       data = r
         ? [{ id: r.id, title: r.title, version: r.version ?? 1, status: r.status, sent_at: r.sent_at ?? null, viewed_at: r.viewed_at ?? null }]
         : [];
+      break;
+    }
+    // The venue's answer on the rider's current version (210): members get the outcome only.
+    case 'bw_event_rider_answer': {
+      const r = table('contracts')
+        .filter((c) => c.event_id === args.p_event_id && c.type === 'rider')
+        .sort((x, y) => (y.version ?? 1) - (x.version ?? 1))[0];
+      const a = r
+        ? table('rider_answers')
+            .filter((x) => x.contract_id === r.id)
+            .sort((x, y) => String(y.created_at).localeCompare(String(x.created_at)))[0]
+        : null;
+      data =
+        a && a.version === (r.version ?? 1)
+          ? { answer: a.answer, version: a.version, at: a.created_at, ...(isDemoAdmin(r.band_id) ? { name: a.name, role: a.role, note: a.note ?? null } : {}) }
+          : null;
       break;
     }
     case 'bw_rider_share_link': {
