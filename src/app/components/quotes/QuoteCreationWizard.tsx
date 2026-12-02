@@ -83,6 +83,7 @@ import { builtinText } from '@/lib/i18n/builtins';
 import { instrumentText } from '@/lib/instruments';
 import { currencySymbol as symbolOf } from '@/lib/currency';
 import { clockRange } from '@/lib/clock';
+import { clientInstrument, lineupName } from '@/lib/clientText';
 
 export interface QuoteBandMember {
   id: string;
@@ -91,6 +92,8 @@ export interface QuoteBandMember {
   initials?: string;
   fee?: string;
   user_id?: string;
+  /** What they play (band_members.instrument); `role` is the app role, never shown to clients. */
+  instrument?: string | null;
 }
 
 export const MOMENT_DURATION_OPTIONS = [15, 30, 45, 60, 75, 90, 105, 120, 135, 150, 180, 240];
@@ -463,7 +466,8 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
         id: m.id,
         userId: m.user_id,
         name: m.name,
-        instrument: m.role || 'Member',
+        // Their instrument, never their band role ('admin' reached a client's quote, 12-02).
+        instrument: clientInstrument(m.instrument),
         fee: m.fee && parseFloat(m.fee) > 0 ? parseFloat(m.fee) : undefined,
         isExternal: false,
         isAvailable: true,
@@ -474,7 +478,7 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
         id: m.id,
         userId: m.user_id,
         name: personName(m.profile),
-        instrument: m.role || m.instrument || 'Member',
+        instrument: clientInstrument(m.instrument || m.profile?.instrument),
         fee: m.default_fee && Number(m.default_fee) > 0 ? Number(m.default_fee) : undefined,
         isExternal: false,
         isAvailable: true,
@@ -2416,14 +2420,8 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
             onClick={() =>
               setCustomItems(prev => [
                 ...prev,
-                {
-                  id: `item-${Date.now()}`,
-                  name: t('Custom Line Item'),
-                  amount: 150,
-                  price: 150,
-                  quantity: 1,
-                  taxable: true,
-                },
+                // Empty: the band names and prices it (no guessed "Custom Line Item" at 150, 12-02 #6).
+                { id: `item-${Date.now()}`, name: '', amount: 0, price: 0, quantity: 1, taxable: true },
               ])
             }
           >
@@ -3016,7 +3014,7 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
   const handleDeskAddLine = () => {
     setCustomItems(prev => [
       ...prev,
-      { id: `item-${Date.now()}`, name: t('Custom Line Item'), amount: 150, price: 150, quantity: 1, taxable: true },
+      { id: `item-${Date.now()}`, name: '', amount: 0, price: 0, quantity: 1, taxable: true },
     ]);
   };
 
@@ -3354,7 +3352,7 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
     const docLines: { label: string; detail?: string; value: string }[] = [
       {
         label: tr('MAIN BAND'),
-        detail: `${tr('{count}pc band', { count: musicians })} · ${numberOfSets} × ${setDuration} min`,
+        detail: `${lineupName(musicians, docLang)} · ${numberOfSets} × ${setDuration} min`,
         value: money(lineupBaseAmount + legacyMomentsTotal),
       },
       ...(productionTier !== 'none'

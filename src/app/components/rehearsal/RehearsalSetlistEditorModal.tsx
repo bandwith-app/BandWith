@@ -8,6 +8,7 @@ import { createSong } from '@/lib/services/songs';
 import { safeHttpsUrl } from '@/lib/services/songFiles';
 import { useT, intlLocale } from '@/lib/i18n';
 import { useBand } from '@/lib/BandContext';
+import { SuggestionAccept } from '@/app/components/bw/SuggestInput';
 
 function detectUrlType(input: string): { spotify_id?: string; youtube_url?: string; audio_url?: string } {
   const trimmed = input.trim();
@@ -66,9 +67,10 @@ export const RehearsalSetlistEditorModal: React.FC<Props> = ({
             initialNameRef.current = initialTemplate.name;
             initialSongIdsRef.current = initialTemplate.songIds;
         } else {
-            setName(t('New Setlist'));
+            // Empty: "New Setlist" is offered with an accept button, never typed in (12-02 #6).
+            setName('');
             setCurrentSongIds([]);
-            initialNameRef.current = t('New Setlist');
+            initialNameRef.current = '';
             initialSongIdsRef.current = [];
         }
         setSearchQuery('');
@@ -296,7 +298,8 @@ export const RehearsalSetlistEditorModal: React.FC<Props> = ({
               label={t('Setlist name')}
               value={name}
               onChange={(e) => setName(e.target.value)}
-              placeholder={t('e.g. Summer tour 2026')}
+              placeholder={initialTemplate ? t('e.g. Summer tour 2026') : t('New Setlist')}
+              trailing={initialTemplate ? undefined : <SuggestionAccept value={name} suggestion={t('New Setlist')} onAccept={setName} />}
             />
             {initialTemplate && (
               <p className="flex items-center gap-1.5 bw-label-sm text-sheet-foreground/70">

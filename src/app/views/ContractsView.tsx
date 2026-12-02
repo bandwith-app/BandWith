@@ -24,8 +24,10 @@ import {
 } from '@/app/components/icons';
 import { cn } from '@/app/components/ui/utils';
 import { todayLocal } from '@/lib/dates';
-import { shareFile, shareLink, openExternal, saveFile } from '@/lib/nativeFiles';
+import { shareFile, shareLink, openExternal, openFile } from '@/lib/nativeFiles';
 import { getEventStage, getEventTimes, riderShareLink } from '@/lib/services/eventStage';
+import { getBandStage } from '@/lib/services/bandStage';
+import { riderDocumentStage } from '@/lib/bandRider';
 import type { StageData } from '@/lib/stagePlot';
 import { DeleteChatSheet } from '@/app/components/chat/DeleteChatSheet';
 import {
@@ -403,11 +405,18 @@ export const ContractsView: React.FC<ContractsViewProps> = ({ onBack, bandId, pr
     setMenuOpenId(null);
   };
 
-  /** Riders linked to a gig carry its stage plot, input list and who brings what. */
+  /**
+   * A rider prints the tech pack, like the Rider section: its gig's stage
+   * plot, input list and who brings what, or the band rider when the gig
+   * has none saved (or the rider has no gig). Contracts print their terms.
+   */
   const stageFor = async (contract: Contract): Promise<StageData | null> => {
-    if (!isRider(contract) || !contract.event_id) return null;
-    const { data } = await getEventStage(contract.event_id);
-    return data?.saved ? data.data : null;
+    if (!isRider(contract)) return null;
+    const [gig, band] = await Promise.all([
+      contract.event_id ? getEventStage(contract.event_id).then((r) => r.data).catch(() => null) : Promise.resolve(null),
+      getBandStage(bandId).then((r) => r.data).catch(() => null),
+    ]);
+    return riderDocumentStage(gig, band);
   };
 
   /** Riders: the venue's read-only web link; opening it marks the rider seen. */
@@ -476,9 +485,9 @@ export const ContractsView: React.FC<ContractsViewProps> = ({ onBack, bandId, pr
       const lang = docLanguageFor(contract.client_email || contract.client_name);
       const times = stage && contract.event_id ? await getEventTimes(contract.event_id) : undefined;
       const blob = await buildContractPdfReady(contract, { bandName, lang, stage, stageUnits, bandWith, times });
-      const { result, location } = await saveFile(blob, contractFileName(contract));
-      if (result === 'saved') setNotice(t('PDF saved to {location}', { location: String(location) }));
-      else if (result === 'downloaded') setNotice(t('PDF downloaded'));
+      // Opens the PDF (Android's viewer, iOS Quick Look); the web downloads it.
+      const result = await openFile(blob, contractFileName(contract));
+      if (result === 'downloaded') setNotice(t('PDF downloaded'));
     } catch (err) {
       console.warn('[contracts] export:', err);
       setActionError(t('Couldn\'t export "{title}". {message}', { title: contract.title, message: t('Something went wrong. Please try again.') }));

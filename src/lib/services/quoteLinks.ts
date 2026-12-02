@@ -34,6 +34,7 @@ import { fetchBandPlan } from '@/lib/usePlan';
 import { madeWithMark } from '@/lib/planText';
 import { quoteBrandOf } from '@/lib/quoteBrand';
 import { quoteTaxLabel } from '@/lib/quoteTax';
+import { lineupName } from '@/lib/clientText';
 
 export type { ClientQuoteSnapshot, QuoteLinkStatus } from '@/quote/types';
 
@@ -166,7 +167,7 @@ export function clientQuoteItems(quote: Partial<Quote>, lang: Locale, defaults: 
   const items: ClientQuoteItem[] = [];
   items.push({
     label: tr('MAIN BAND'),
-    detail: tr('{count}pc band', { count }),
+    detail: lineupName(count, lang),
     amount: mainFee,
   });
 
@@ -182,7 +183,7 @@ export function clientQuoteItems(quote: Partial<Quote>, lang: Locale, defaults: 
   for (const m of quote.selectedMoments || []) {
     items.push({
       label: builtinText(m.name, lang).toUpperCase(),
-      detail: tr('{count}pc ({minutes}m)', { count: m.musicians, minutes: m.duration }),
+      detail: [m.musicians ? lineupName(m.musicians, lang) : '', m.duration ? tr('{minutes} min', { minutes: m.duration }) : ''].filter(Boolean).join(' · ') || null,
       amount: m.included || m.price === 0 ? null : n(m.price),
     });
   }
@@ -307,7 +308,7 @@ function snapshotIn(quote: Partial<Quote>, lang: Locale, defaults: SnapshotDefau
     venue: clean(quote.venueName, 160),
     city: clean(quote.venueCity, 120),
     guests: quote.guestCount || null,
-    lineup: tr('{count} musicians', { count }),
+    lineup: lineupName(count, lang),
     sets:
       numSets > 0 && setDur > 0
         ? unwrap(

@@ -36,7 +36,7 @@ import { parseLocalDate } from '@/lib/dates';
 import { DEFAULT_VAT_RATE, formatQuoteMoney } from '@/lib/services/quoteMath';
 import { currencySymbol } from '@/lib/currency';
 import { isUuid, sendQuote } from '@/lib/services/quotes';
-import { shareFile, saveFile, openExternal } from '@/lib/nativeFiles';
+import { shareFile, openFile, openExternal } from '@/lib/nativeFiles';
 import { HeaderAction, IconButton } from '@/app/components/bw/Screen';
 import { RailCover } from '@/lib/railActions';
 import { PillButton, Selector } from '@/app/components/bw/Form';
@@ -659,13 +659,12 @@ export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
 
   const handleNativeShare = () => sharePdf({ markAsSent: true, withText: true });
 
-  /** Download = save the file on the device (Share opens the system sheet). */
+  /** Download = open the PDF to look at, save or print it (Share opens the system sheet). */
   const handleDownload = async () => {
     if (!pdfResult) return;
     try {
-      const { result, location } = await saveFile(pdfResult.pdfBlob, pdfResult.fileName);
-      if (result === 'saved') flash(t('PDF saved to {location}', { location: String(location) }));
-      else if (result === 'downloaded') flash(t('PDF downloaded'));
+      const result = await openFile(pdfResult.pdfBlob, pdfResult.fileName);
+      if (result === 'downloaded') flash(t('PDF downloaded'));
       else if (result === 'shared') flash(t('PDF ready'));
     } catch (err) {
       console.error('[QuoteShareModal] Save failed:', err);
@@ -732,8 +731,8 @@ export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
     },
     {
       key: 'download',
-      title: t('Download PDF'),
-      subtitle: Capacitor.isNativePlatform() ? t('Save a copy on this device') : t('Save to your computer'),
+      title: Capacitor.isNativePlatform() ? t('Open PDF') : t('Download PDF'),
+      subtitle: Capacitor.isNativePlatform() ? t('Look at it, save or print it') : t('Save to your computer'),
       icon: <Download />,
       onClick: handleDownload,
       disabled: stale || isGenerating || !pdfResult,

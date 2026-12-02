@@ -285,7 +285,8 @@ export const StagePlotView: React.FC<{
       kind,
       x: at ? at.x : hx,
       y: at ? at.y : hy,
-      ...(kind === 'player' ? { code: '??', label: '' } : {}),
+      // No code typed in for the user: "??" only shows as the field's placeholder (12-02 #6).
+      ...(kind === 'player' ? { code: '', label: '' } : {}),
       // An 8 × 8 ft riser, 1 ft high (2 × 2 m, 40 cm elsewhere); two 20 A outlets (16 A elsewhere).
       ...(kind === 'riser' ? (us ? { widthM: 2.44, depthM: 2.44, heightM: 0.3 } : { widthM: 2, depthM: 2, heightM: 0.4 }) : {}),
       ...(kind === 'power' ? { count: 2, amps: us ? 20 : 16 } : {}),
@@ -458,7 +459,8 @@ export const StagePlotView: React.FC<{
                 <>
                   <input
                     aria-label={t('Code')}
-                    value={selectedItem.code ?? ''}
+                    placeholder="??"
+                    value={selectedItem.code && selectedItem.code !== '??' ? selectedItem.code : ''}
                     maxLength={3}
                     onChange={(e) => update({ code: e.target.value.toUpperCase() })}
                     className="w-14 h-9 rounded-full bg-card px-3 bw-label-md text-center outline-none focus:ring-2 focus:ring-foreground"

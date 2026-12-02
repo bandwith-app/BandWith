@@ -19,6 +19,7 @@ import { buildTaggedPdf, recordCanvasText, type PdfDocInfo, type PdfTextRun } fr
 import { BW_INK, BW_LIME, brandTheme, withAlpha } from '@/lib/quoteBrand';
 import { quoteTaxLabel } from '@/lib/quoteTax';
 import { formatClock } from '@/lib/clockFormat';
+import { clientInstrument, clientInstruments, lineupName } from '@/lib/clientText';
 import { encodeQr } from '@/lib/qr';
 
 export interface QuotePdfGenerationResult {
@@ -146,8 +147,11 @@ const put = (
   ctx.font = font;
   ctx.fillStyle = color;
   ctx.textAlign = align;
-  if (maxW !== undefined) ctx.fillText(s, x, y, maxW);
-  else ctx.fillText(s, x, y);
+  // Never past the page margins (partner feedback 12-02): a text with no
+  // width of its own (a long word, a URL, a translation longer than the
+  // English) is narrowed to the room left on its side of the page.
+  const room = align === 'right' || align === 'end' ? x - M : align === 'center' ? 2 * Math.min(x - M, RIGHT - x) : RIGHT - x;
+  ctx.fillText(s, x, y, Math.max(1, maxW !== undefined ? Math.min(maxW, room) : room));
   ctx.textAlign = 'left';
 };
 
@@ -191,11 +195,26 @@ interface RenderedPage {
   text: PdfTextRun[];
 }
 
+/**
+ * One fact under an item: an optional label ("LINEUP") and its value
+ * ("Duo"), each on its own line. Partner feedback 12-02: the details used to
+ * run on as one "a · b · c · d" chain that mixed the template's words with
+ * the band's data.
+ */
+interface DetailLine {
+  label?: string;
+  text: string;
+}
+
 interface Item {
   title: string;
-  detail: string;
+  detail: DetailLine[];
   amount: string;
 }
+
+/** Lines with text only; a label is kept on the first line of each group. */
+const lines = (...rows: (DetailLine | null | false | undefined)[]): DetailLine[] =>
+  rows.filter((r): r is DetailLine => !!r && !!r.text && !!r.text.trim());
 
 const renderQuoteSheets = (params: SingleQuotePageParams): Sheet[] => {
   const { quote, bandName, settings, logoImg, signatureImg, optionOverride, lang } = params;
@@ -250,7 +269,8 @@ const renderQuoteSheets = (params: SingleQuotePageParams): Sheet[] => {
 
   // ---- the items: only what the band set (no example instruments, no default role)
   const items: Item[] = [];
-  const instruments = musiciansList.map((m) => m.instrument).filter(Boolean);
+  // Never a band role ('admin', 'member'): clientText.ts.
+  const instruments = clientInstruments(musiciansList);
   const numSets = quote.numberOfSets || DEFAULT_SETS;
   const setDur = quote.setDuration || DEFAULT_SET_MINUTES;
   const setsText = unwrap(
@@ -258,15 +278,21 @@ const renderQuoteSheets = (params: SingleQuotePageParams): Sheet[] => {
       ? tr('(Includes 1 set of {minutes} minutes or equivalent)', { minutes: setDur })
       : tr('(Includes {count} sets of {minutes} minutes or equivalent)', { count: numSets, minutes: setDur }),
   );
+  const setsValue =
+    numSets === 1
+      ? tr('1 set of {minutes} minutes, or equivalent', { minutes: setDur })
+      : tr('{count} sets of {minutes} minutes, or equivalent', { count: numSets, minutes: setDur });
+  const lineup = optionOverride?.lineupLabel || lineupName(musiciansCount, lang);
   items.push({
     title: tr('MAIN BAND'),
-    detail: [
-      optionOverride?.lineupLabel || tr('{count}pc band', { count: musiciansCount }),
-      setsText,
-      builtinText(optionOverride?.instrumentsDetail, lang) || instruments.join(', '),
-    ]
-      .filter(Boolean)
-      .join(' · '),
+    detail: lines(
+      { label: tr('Lineup'), text: lineup },
+      { label: tr('Sets'), text: setsValue },
+      {
+        label: tr('Instruments'),
+        text: clientInstrument(builtinText(optionOverride?.instrumentsDetail, lang)) || instruments.join(', '),
+      },
+    ),
     amount: money(mainBandFee),
   });
   const prodTier = quote.productionTier || 'standard';
@@ -282,20 +308,22 @@ const renderQuoteSheets = (params: SingleQuotePageParams): Sheet[] => {
           : [tr('• Sound equipment up to {guests} guests', { guests }), tr('• Standard lighting')];
     items.push({
       title: tr('MUSICAL PRODUCTION'),
-      detail: [tierName, ...bullets.map(unwrap)].join(' · '),
+      detail: lines(
+        { label: tr('Level'), text: tierName },
+        ...bullets.map((b, i) => ({ label: i === 0 ? tr('Includes') : undefined, text: unwrap(b) })),
+      ),
       amount: included ? tr('included') : money((quote.soundFee || 0) + (quote.lightsFee || 0)),
     });
   }
   for (const mom of quote.selectedMoments || []) {
     items.push({
       title: builtinText(mom.name, lang).toUpperCase(),
-      detail: [
-        tr('{count}pc ({minutes}m)', { count: mom.musicians, minutes: mom.duration }),
-        mom.description ? builtinText(mom.description, lang) : '',
-        mom.instruments && mom.instruments.length ? mom.instruments.join(', ') : '',
-      ]
-        .filter(Boolean)
-        .join(' · '),
+      detail: lines(
+        mom.musicians ? { label: tr('Lineup'), text: lineupName(mom.musicians, lang) } : null,
+        mom.duration ? { label: tr('Length'), text: tr('{minutes} min', { minutes: mom.duration }) } : null,
+        { label: tr('Instruments'), text: clientInstruments((mom.instruments || []).map((instrument) => ({ instrument }))).join(', ') },
+        mom.description ? { text: builtinText(mom.description, lang) } : null,
+      ),
       amount: mom.included || mom.price === 0 ? tr('included') : money(mom.price),
     });
   }
@@ -303,33 +331,33 @@ const renderQuoteSheets = (params: SingleQuotePageParams): Sheet[] => {
     const price = (item.price ?? item.amount ?? 0) * (item.quantity || 1);
     items.push({
       title: (builtinText(item.name || item.description, lang) || tr('EXTRA SERVICE')).toUpperCase(),
-      detail: [
-        item.quantity && item.quantity > 1 ? `× ${item.quantity}` : '',
-        item.description && item.name && item.description !== item.name ? builtinText(item.description, lang) : '',
-      ]
-        .filter(Boolean)
-        .join(' · '),
+      detail: lines(
+        item.quantity && item.quantity > 1 ? { label: tr('Quantity'), text: `× ${item.quantity}` } : null,
+        item.description && item.name && item.description !== item.name ? { text: builtinText(item.description, lang) } : null,
+      ),
       amount: price > 0 ? money(price) : tr('included'),
     });
   }
   if (!quote.travelIncluded && (quote.travelFee || 0) > 0) {
     items.push({
       title: tr('TRAVEL & LOGISTICS'),
-      detail: quote.travelDistanceKm
-        ? tr('{distance} round trip', { distance: formatDistance(quote.travelDistanceKm * 2) })
-        : tr('Transport & mileage'),
+      detail: lines({
+        text: quote.travelDistanceKm
+          ? tr('{distance} round trip', { distance: formatDistance(quote.travelDistanceKm * 2) })
+          : tr('Transport & mileage'),
+      }),
       amount: money(quote.travelFee || 0),
     });
   }
   if (quote.accommodationNeeded && (quote.accommodationFee || 0) > 0) {
     items.push({
       title: tr('ACCOMMODATION'),
-      detail: quote.accommodationRooms ? tr('{count} rooms', { count: quote.accommodationRooms }) : tr('Hotel & lodging'),
+      detail: lines({ text: quote.accommodationRooms ? tr('{count} rooms', { count: quote.accommodationRooms }) : tr('Hotel & lodging') }),
       amount: money(quote.accommodationFee || 0),
     });
   }
   if (quote.mealsIncluded === false && (quote.mealsFee || 0) > 0) {
-    items.push({ title: tr('CATERING / MEALS'), detail: tr('{count} persons', { count: musiciansCount }), amount: money(quote.mealsFee || 0) });
+    items.push({ title: tr('CATERING / MEALS'), detail: lines({ text: tr('{count} persons', { count: musiciansCount }) }), amount: money(quote.mealsFee || 0) });
   }
 
   // ---- pages
@@ -482,7 +510,7 @@ const renderQuoteSheets = (params: SingleQuotePageParams): Sheet[] => {
   const showEnd = column(
     M + colW + 60,
     tr('The show'),
-    [optionOverride?.lineupLabel || tr('{count} musicians', { count: musiciansCount }), setsText, quote.venueAddress].filter(Boolean) as string[],
+    [lineup, setsText, quote.venueAddress].filter(Boolean) as string[],
   );
   y = Math.max(forEnd, showEnd) + 30;
 
@@ -490,15 +518,27 @@ const renderQuoteSheets = (params: SingleQuotePageParams): Sheet[] => {
   ensure(140, false);
   tableHeader();
   const detailW = WIDTH - 64 - 320;
+  // Labels in a narrow mono column, values beside them (wrapped inside the column).
+  const labelW = 190;
   items.forEach((it, i) => {
-    ctx!.font = fnt(400, 22);
-    const lines = it.detail ? wrapTextLines(ctx!, it.detail, detailW).slice(0, 3) : [];
-    const h = 32 + lines.length * 28 + 20;
+    ctx!.font = fnt(400, 21);
+    const rows: { label?: string; text: string }[] = [];
+    for (const d of it.detail) {
+      const x0 = d.label !== undefined || it.detail.some((o) => o.label) ? labelW : 0;
+      wrapTextLines(ctx!, d.text, detailW - x0).forEach((t, k) => rows.push({ label: k === 0 ? d.label : undefined, text: t }));
+    }
+    const shown = rows.slice(0, 6);
+    const h = 32 + shown.length * 28 + 20;
     ensure(h, true);
     put(ctx!, String(i + 1).padStart(2, '0'), M, y + 5, fnt(500, 19, MONO), FAINT);
     put(ctx!, it.title, M + 64, y, fnt(700, 25), BW_INK, 'left', detailW);
     put(ctx!, it.amount, RIGHT, y, fnt(600, 25), BW_INK, 'right', 300);
-    lines.forEach((l, k) => put(ctx!, l, M + 64, y + 34 + k * 28, fnt(400, 21), MUTE));
+    const labelled = it.detail.some((o) => o.label);
+    shown.forEach((r, k) => {
+      const ly = y + 34 + k * 28;
+      if (r.label) put(ctx!, r.label.toUpperCase(), M + 64, ly + 3, fnt(500, 16, MONO), FAINT, 'left', labelW - 16);
+      put(ctx!, r.text, M + 64 + (labelled ? labelW : 0), ly, fnt(400, 21), MUTE, 'left', detailW - (labelled ? labelW : 0));
+    });
     y += h;
     ctx!.fillStyle = LINE;
     ctx!.fillRect(M, y - 12, WIDTH, 2);
@@ -707,24 +747,24 @@ const renderProposalSummaryPage = (params: ProposalSummaryPageParams): Sheet => 
   ctx.font = '700 46px \"Helvetica Neue\", Helvetica, Arial, sans-serif';
   ctx.textAlign = 'left';
   ctx.textBaseline = 'top';
-  ctx.fillText(tr('Event Proposal Summary'), leftMargin, 340);
+  ctx.fillText(tr('Event Proposal Summary'), leftMargin, 340, tableWidth);
 
   // 3. Client & Event Date
   let y = 495;
   ctx.font = '700 22px "Helvetica Neue", Helvetica, Arial, sans-serif';
   ctx.fillStyle = '#555555';
-  ctx.fillText(tr('Client:'), leftMargin, y);
+  ctx.fillText(tr('Client:'), leftMargin, y, 310);
   ctx.font = '400 22px \"Helvetica Neue\", Helvetica, Arial, sans-serif';
   ctx.fillStyle = '#111111';
-  ctx.fillText(quote.clientName || tr('Client TBD'), leftMargin + 330, y);
+  ctx.fillText(quote.clientName || tr('Client TBD'), leftMargin + 330, y, tableWidth - 330);
 
   y += 38;
   ctx.font = '700 22px "Helvetica Neue", Helvetica, Arial, sans-serif';
   ctx.fillStyle = '#555555';
-  ctx.fillText(tr('Event Date:'), leftMargin, y);
+  ctx.fillText(tr('Event Date:'), leftMargin, y, 310);
   ctx.font = '400 22px \"Helvetica Neue\", Helvetica, Arial, sans-serif';
   ctx.fillStyle = '#111111';
-  ctx.fillText((docDay(quote.eventDate) ? docDate(docDay(quote.eventDate)!, lang, { month: 'long', day: 'numeric', year: 'numeric' }) : tr('Date TBD')), leftMargin + 330, y);
+  ctx.fillText((docDay(quote.eventDate) ? docDate(docDay(quote.eventDate)!, lang, { month: 'long', day: 'numeric', year: 'numeric' }) : tr('Date TBD')), leftMargin + 330, y, tableWidth - 330);
 
   // 4. Multi-Option Comparison Table
   y += 58;
@@ -740,12 +780,12 @@ const renderProposalSummaryPage = (params: ProposalSummaryPageParams): Sheet => 
   ctx.fillStyle = theme.quote.fg;
   ctx.font = '700 22px "Helvetica Neue", Helvetica, Arial, sans-serif';
   ctx.textAlign = 'left';
-  ctx.fillText(tr('Package Overview'), leftMargin + 14, y + 17);
+  ctx.fillText(tr('Package Overview'), leftMargin + 14, y + 17, labelColW - 28);
 
   options.forEach((opt, idx) => {
     const colCenterX = leftMargin + labelColW + idx * optColW + optColW / 2;
     ctx.textAlign = 'center';
-    ctx.fillText(builtinText(opt.label, lang), colCenterX, y + 17);
+    ctx.fillText(builtinText(opt.label, lang), colCenterX, y + 17, optColW - 24);
   });
   ctx.textAlign = 'left';
   y += headerH;
@@ -793,7 +833,7 @@ const renderProposalSummaryPage = (params: ProposalSummaryPageParams): Sheet => 
       ? '700 20px "Helvetica Neue", Helvetica, Arial, sans-serif'
       : '400 20px "Helvetica Neue", Helvetica, Arial, sans-serif';
     ctx.textAlign = 'left';
-    ctx.fillText(label, leftMargin + 14, y + rowH / 2 - 10);
+    ctx.fillText(label, leftMargin + 14, y + rowH / 2 - 10, labelColW - 28);
 
     // Option values
     ctx.fillStyle = opts.valueColor || '#111111';
@@ -803,10 +843,10 @@ const renderProposalSummaryPage = (params: ProposalSummaryPageParams): Sheet => 
       const colCenterX = leftMargin + labelColW + idx * optColW + optColW / 2;
       const lines = wrapTextLines(ctx, val, optColW - 24);
       if (lines.length <= 1) {
-        ctx.fillText(val, colCenterX, y + rowH / 2 - 10);
+        ctx.fillText(val, colCenterX, y + rowH / 2 - 10, optColW - 24);
       } else {
-        ctx.fillText(lines[0], colCenterX, y + rowH / 2 - 22);
-        ctx.fillText(lines.slice(1).join(' '), colCenterX, y + rowH / 2 + 4);
+        ctx.fillText(lines[0], colCenterX, y + rowH / 2 - 22, optColW - 24);
+        ctx.fillText(lines.slice(1).join(' '), colCenterX, y + rowH / 2 + 4, optColW - 24);
       }
     });
     ctx.textAlign = 'left';
@@ -825,12 +865,12 @@ const renderProposalSummaryPage = (params: ProposalSummaryPageParams): Sheet => 
 
   drawCompRow(
     tr('Band Lineup'),
-    options.map((o) => tr('{count} Musicians', { count: o.musiciansCount })),
+    options.map((o) => o.lineupLabel || lineupName(o.musiciansCount, lang)),
     { rowH: 52, labelBold: true }
   );
   drawCompRow(
     tr('Instrumentation'),
-    options.map((o) => o.instrumentsSummary),
+    options.map((o) => clientInstrument(o.instrumentsSummary)),
     { rowH: 66, labelBold: true }
   );
 
@@ -900,7 +940,7 @@ const renderProposalSummaryPage = (params: ProposalSummaryPageParams): Sheet => 
 
   ctx.fillStyle = BW_INK;
   ctx.font = '700 20px "Helvetica Neue", Helvetica, Arial, sans-serif';
-  ctx.fillText(tr('Included Services & Terms of Agreement'), leftMargin + 14, y + 14);
+  ctx.fillText(tr('Included Services & Terms of Agreement'), leftMargin + 14, y + 14, tableWidth - 28);
   y += termsHeaderH;
 
   const numSets = quote.numberOfSets || DEFAULT_SETS;
@@ -947,19 +987,23 @@ const renderProposalSummaryPage = (params: ProposalSummaryPageParams): Sheet => 
     { label: tr('Contact:'), value: contactLine || bandName },
   ];
 
+  // Long values (the band's payment terms) wrap inside the row: never past the page edge.
+  const valueW = tableWidth - 335 - 14;
   for (const row of termsRows) {
-    const rowH = 44;
+    ctx.font = '400 18px "Helvetica Neue", Helvetica, Arial, sans-serif';
+    const valueLines = wrapTextLines(ctx, row.value, valueW).slice(0, 4);
+    const rowH = 44 + Math.max(0, valueLines.length - 1) * 24;
     ctx.strokeStyle = '#d6d6d6';
     ctx.lineWidth = 1;
     ctx.strokeRect(leftMargin, y, tableWidth, rowH);
 
     ctx.fillStyle = '#444444';
     ctx.font = '700 18px "Helvetica Neue", Helvetica, Arial, sans-serif';
-    ctx.fillText(row.label, leftMargin + 14, y + 13);
+    ctx.fillText(row.label, leftMargin + 14, y + 13, 310);
 
     ctx.fillStyle = '#222222';
-    ctx.font = '400 18px \"Helvetica Neue\", Helvetica, Arial, sans-serif';
-    ctx.fillText(row.value, leftMargin + 335, y + 13);
+    ctx.font = '400 18px "Helvetica Neue", Helvetica, Arial, sans-serif';
+    valueLines.forEach((line, k) => ctx.fillText(line, leftMargin + 335, y + 13 + k * 24, valueW));
     y += rowH;
   }
 

@@ -160,8 +160,11 @@ describe('the quote PDF, Stage ticket', () => {
   it('a long quote flows onto a second page instead of running off the first', async () => {
     const many = Array.from({ length: 40 }, (_, i) => ({ name: `Extra ${i + 1}`, description: `Extra ${i + 1}`, price: 100, quantity: 1 }));
     await generateQuotePdf({ ...quote, customItems: many as Quote['customItems'] }, 'Hudson Brass Co.', us, 'en');
-    expect(texts()).toContain('Page 2 of 2');
-    expect(drawn.find((d) => d.text === 'EXTRA 40')?.page).toBe(2);
+    // 12-02: the details are labelled lines now (taller items), so the end may reach a third page.
+    const total = Number(texts().find((t) => /^Page 1 of \d+$/.test(t))?.split(' of ')[1]);
+    expect(total).toBeGreaterThanOrEqual(2);
+    expect(texts()).toContain(`Page ${total} of ${total}`);
+    expect(drawn.find((d) => d.text === 'EXTRA 40')?.page).toBeGreaterThanOrEqual(2);
   });
 
   it('the client\'s language: Italian dates and words', async () => {

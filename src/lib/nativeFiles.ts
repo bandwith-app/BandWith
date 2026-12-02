@@ -1,4 +1,4 @@
-import { Capacitor } from '@capacitor/core';
+import { Capacitor, registerPlugin } from '@capacitor/core';
 import { t } from '@/lib/i18n';
 
 export type FileShareResult = 'shared' | 'downloaded' | 'cancelled';
@@ -83,36 +83,46 @@ export const shareFile = async (
   return 'downloaded';
 };
 
+type FileOpener = { open(options: { path: string; mimeType?: string }): Promise<void> };
+let fileOpener: FileOpener | null = null;
+const nativeOpener = (): FileOpener => {
+  // App-local plugin (android FileOpenerPlugin.java, iOS FileOpenerPlugin in
+  // BandWithBridgeViewController.swift): ACTION_VIEW / Quick Look.
+  fileOpener ??= registerPlugin<FileOpener>('BwFileOpener');
+  return fileOpener;
+};
+
+export type FileOpenResult = 'opened' | 'downloaded' | FileShareResult;
+
 /**
- * Saves a generated file on the device (the "Download" action, distinct from Share).
- * - iOS: app Documents folder, visible in Files › On My iPhone › BandWith.
- * - Android: the public Documents/BandWith folder.
+ * Opens a generated file for the person to look at (the "PDF" / "Download"
+ * action, distinct from Share).
+ * - iOS: Quick Look on the file, with the system share button (Save to
+ *   Files, Print, Mail…).
+ * - Android: the PDF viewer the phone uses (ACTION_VIEW through the
+ *   FileProvider), like tapping the file in Files.
  * - Web: a normal browser download.
- * Resolves where it went; falls back to the share sheet if the write fails.
+ * On a phone with no viewer, or an app built before the opener, the file
+ * goes to the share sheet instead: the button always does something visible.
+ *
+ * Before 12-02 this wrote the file to Documents and only showed a line of
+ * text: on Android the partner saw "nothing happens".
  */
-export const saveFile = async (
-  blob: Blob,
-  fileName: string
-): Promise<{ result: 'saved' | 'downloaded' | FileShareResult; location?: string }> => {
+export const openFile = async (blob: Blob, fileName: string, opts: { dialogTitle?: string } = {}): Promise<FileOpenResult> => {
   const name = safeName(fileName);
   if (!Capacitor.isNativePlatform()) {
     downloadBlobOnWeb(blob, name);
-    return { result: 'downloaded' };
+    return 'downloaded';
   }
   const { Filesystem, Directory } = await import('@capacitor/filesystem');
   const data = await blobToBase64(blob);
-  const isIOS = Capacitor.getPlatform() === 'ios';
+  const written = await Filesystem.writeFile({ path: name, data, directory: Directory.Cache });
   try {
-    await Filesystem.writeFile({
-      path: isIOS ? name : `BandWith/${name}`,
-      data,
-      directory: Directory.Documents,
-      recursive: true,
-    });
-    return { result: 'saved', location: isIOS ? t('Files › BandWith') : t('Documents › BandWith') };
+    await nativeOpener().open({ path: written.uri, mimeType: blob.type || 'application/pdf' });
+    return 'opened';
   } catch (err) {
-    console.warn('[nativeFiles] Save failed, falling back to the share sheet:', err);
-    return { result: await shareFile(blob, name, { dialogTitle: t('Save PDF') }) };
+    console.warn('[nativeFiles] Open failed, using the share sheet:', err);
+    return shareFile(blob, name, { dialogTitle: opts.dialogTitle || t('Open PDF') });
   }
 };
 

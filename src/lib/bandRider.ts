@@ -145,3 +145,19 @@ export function riderNewVersion(
   if (!sent) return null;
   return { version: Math.min(999, (rider.version ?? 1) + 1), status: 'draft', sent_at: null, viewed_at: null };
 }
+
+/**
+ * The stage a technical rider document prints (Contacts & docs, the
+ * contracts list): its gig's saved stage, else the band rider as that gig
+ * would start from it, else nothing.
+ *
+ * Partner feedback 12-02 (#3): a rider filed in Contacts & docs printed the
+ * contract layout (terms only) whenever its gig had no saved stage, or it
+ * had no gig at all, while the Rider section printed the tech pack from the
+ * band rider. Both now print the same document.
+ */
+export function riderDocumentStage(gig: { data: StageData | null; saved: boolean } | null | undefined, band: BandRider | null | undefined): StageData | null {
+  if (gig?.saved && gig.data) return gig.data;
+  if (hasBandRider(band)) return gigFromBandRider(band.stage, gig?.data ?? null);
+  return null;
+}

@@ -16,6 +16,7 @@ import { CSS } from '@dnd-kit/utilities';
 import { Check, GripVertical, Pencil, Plus, Trash2, Users, X } from '@/app/components/icons';
 import { IconButton } from '@/app/components/bw/Screen';
 import { PillButton } from '@/app/components/bw/Form';
+import { SuggestInput } from '@/app/components/bw/SuggestInput';
 import { UnsavedChangesSheet } from '@/app/components/bw/UnsavedChanges';
 import { cn } from '@/app/components/ui/utils';
 import { haptic } from '@/lib/haptics';
@@ -24,6 +25,9 @@ import { useRailBack } from '@/lib/railActions';
 import { useSystemBack } from '@/lib/backStack';
 import { springs } from '@/styles/motion';
 import { channelLabel, handEdited, moveInput, newId, LIMITS, type InputChannel } from '@/lib/stagePlot';
+
+/** The mic most vocal and instrument channels use: offered, never filled in. */
+const MIC_SUGGESTION = 'SM58';
 import {
   detailOf,
   withInputDetail,
@@ -83,7 +87,8 @@ export const InputListEditor: React.FC<{
   // A channel changed by hand no longer counts as made from the lineup.
   const patch = (id: string, p: Partial<InputChannel>) => setList((l) => l.map((c) => (c.id === id ? { ...handEdited(c), ...p } : c)));
   const add = () => {
-    const c: InputChannel = { id: newId(), source: '', mic: 'SM58', kind: 'mic', who: '' };
+    // Empty: the mic is only offered (MIC_SUGGESTION), never typed in for the user (12-02 #6).
+    const c: InputChannel = { id: newId(), source: '', mic: '', kind: 'mic', who: '' };
     setList((l) => [...l, c]);
     setEditing(c.id);
   };
@@ -282,11 +287,13 @@ const ChannelRow: React.FC<{
             </label>
             <label className="flex flex-col gap-1.5 min-w-0">
               <span className="bw-label-xs text-muted-foreground">{t('MIC / DI')}</span>
-              <input
-                className={field}
+              {/* The usual mic is a suggestion with an accept button on the right, never a value to delete. */}
+              <SuggestInput
+                inputClassName={field}
                 value={c.mic}
+                suggestion={c.kind === 'di' ? 'DI' : MIC_SUGGESTION}
                 maxLength={30}
-                onChange={(e) => onChange({ mic: e.target.value, kind: /^di\b/i.test(e.target.value) ? 'di' : c.kind })}
+                onValueChange={(v) => onChange({ mic: v, kind: /^di\b/i.test(v) ? 'di' : c.kind })}
               />
             </label>
           </div>
@@ -296,7 +303,7 @@ const ChannelRow: React.FC<{
                 key={k}
                 type="button"
                 aria-pressed={c.kind === k}
-                onClick={() => onChange({ kind: k, ...(k === 'di' ? { mic: 'DI' } : c.mic === 'DI' ? { mic: 'SM58' } : {}) })}
+                onClick={() => onChange({ kind: k, ...(k === 'di' ? { mic: 'DI' } : c.mic === 'DI' ? { mic: '' } : {}) })}
                 className={cn(
                   'h-8 px-4 rounded-full bw-label-sm cursor-pointer',
                   c.kind === k ? 'bg-black text-white' : 'border border-foreground/30',
