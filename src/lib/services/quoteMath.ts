@@ -174,6 +174,16 @@ export const formatQuoteMoney = (amount: number, sym = '€', tag: string | unde
 };
 
 /**
+ * Money on a document that must add up line by line (invoice, receipt,
+ * money overview, exports): always two decimals, rounded as roundCents.
+ */
+export const formatMoneyExact = (amount: number, sym = '€', tag: string | undefined = 'en-US'): string => {
+  const v = roundCents(amount);
+  const body = Math.abs(v).toLocaleString(tag, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  return `${v < 0 ? '−' : ''}${sym}${body}`;
+};
+
+/**
  * A quote musician's fee as a number. The wizard stores it as `fee`; older
  * payloads used `rate` or `customFee`. Missing or invalid means 0.
  */

@@ -5432,6 +5432,26 @@ const dict: Dictionary = {
   "ON THE PLOT": "SULLA PIANTA",
   "ADD MIX": "AGGIUNGI MIX",
   "BUILD FROM THE PLOT": "CREA DALLA PIANTA",
+  // Numbered invoice and receipt (plan F5, D6)
+  "Invoice": "Richiesta di saldo",
+  "Receipt": "Ricevuta",
+  "Invoice {number}": "Richiesta di saldo n. {number}",
+  "Receipt {number}": "Ricevuta n. {number}",
+  "INVOICE": "RICHIESTA DI SALDO",
+  "RECEIPT": "RICEVUTA",
+  "Issued on {date}": "Emessa il {date}",
+  "Sent before invoices had numbers. It gets one the next time you send it.": "Inviata prima che le richieste avessero un numero. Lo riceve al prossimo invio.",
+  "Receipt PDF": "PDF della ricevuta",
+  "Invoice PDF": "PDF della richiesta",
+  "Sending it makes it an invoice with the next number of your band’s own series.": "Inviandola diventa una richiesta di saldo con il prossimo numero della serie della tua band.",
+  "ISSUED": "EMESSA",
+  "DUE|invoice": "SCADENZA",
+  "REFERENCE": "CAUSALE",
+  "BILL TO": "INTESTATA A",
+  "FOR|invoice": "PER",
+  "HOW TO PAY": "COME PAGARE",
+  "NOTE": "NOTA",
+  "This document is a payment request, not a fiscal invoice.": "Questo documento è una richiesta di pagamento, non è una fattura e non ha valore fiscale.",
 };
 
 export default dict;

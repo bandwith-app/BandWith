@@ -100,7 +100,7 @@ describe('release checklist, round 6 (review #278)', () => {
 describe('release order with 192–197, 177 out of this release (main, 11-22)', () => {
   // 194 and 184 before 175 (main, 11-22): send-push goes out once, right
   // after 175, with both of them already in, so neither fallback runs.
-  const sequence = ['171', '174', '194', '184', '175', '176', '178', '180', '192', '193', '181', '182', '183', '185', '186', '187', '188', '189', '190', '191', '195', '196', '197', '199', '200', '201', '202', '203', '204', '205', '206', '207', '208', '209', '210'];
+  const sequence = ['171', '174', '194', '184', '175', '176', '178', '180', '192', '193', '181', '182', '183', '185', '186', '187', '188', '189', '190', '191', '195', '196', '197', '199', '200', '201', '202', '203', '204', '205', '206', '207', '208', '209', '210', '211'];
 
   it('the apply step lists every migration once, in an order that keeps the dependencies', () => {
     const line = applyStep.split('\n').find((l) => /^\s+4\. /.test(l)) ?? '';
@@ -166,6 +166,13 @@ describe('release order with 192–197, 177 out of this release (main, 11-22)', 
     // 207 (F3, #422): payout method, date and note, the four functions and the trigger that clears them.
     expect(checkSql).toMatch(/\('207', EXISTS \(SELECT 1 FROM col WHERE t = 'event_members' AND c = 'paid_method'\)/);
     expect(checkSql).toMatch(/'207'[\s\S]*bw_member_statement[\s\S]*bw_paid_details_follow_paid_at/);
+    // 211 (F5, #432): the invoice series, the number on the quote link, the function that gives it and the trigger that stamps it.
+    expect(checkSql).toMatch(/\('211', to_regclass\('public\.band_invoice_counters'\) IS NOT NULL/);
+    expect(checkSql).toMatch(/'211'[\s\S]*bw_quote_invoice_assign[\s\S]*bw_quote_balance_stamp_invoice/);
+    // 211's day helpers (212 and 213 call them): the moment-to-day one is part of its proof.
+    expect(checkSql).toMatch(/\('211', to_regclass(?:(?!\n {2}\(')[\s\S])*FROM fn WHERE n = 'bw_money_day'/);
+    // 211: fixed after review, so its earlier versions must read as not in: a line of the final bw_quote_invoice_assign.
+    expect(markers.some((k) => k.m === '211' && k.fn === 'bw_quote_invoice_assign')).toBe(true);
     // 210 (R8): the venue's answers, the page and app functions and the trigger that follows a new rider version.
     expect(checkSql).toMatch(/\('210', to_regclass\('public\.rider_answers'\) IS NOT NULL/);
     expect(checkSql).toMatch(/'210'[\s\S]*bw_rider_answer_view[\s\S]*bw_event_rider_answer[\s\S]*bw_contracts_rider_version_reset/);
