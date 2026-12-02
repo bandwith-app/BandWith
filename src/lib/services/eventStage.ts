@@ -109,6 +109,32 @@ export async function saveEventStage(eventId: string, bandId: string, stage: Sta
   return { error: null };
 }
 
+/**
+ * The venue's answer on the rider page (migration 210, plan R8), on the
+ * rider's current version. Who answered and the note come for admins only.
+ */
+export interface RiderAnswer {
+  answer: 'ok' | 'changes';
+  version: number;
+  at: string;
+  name?: string;
+  role?: string;
+  note?: string | null;
+}
+
+const asRiderAnswer = (raw: unknown, version: number): RiderAnswer | null => {
+  const a = raw as Record<string, unknown> | null;
+  if (!a || typeof a !== 'object' || (a.answer !== 'ok' && a.answer !== 'changes') || Number(a.version) !== version) return null;
+  return {
+    answer: a.answer,
+    version,
+    at: String(a.at ?? ''),
+    ...(typeof a.name === 'string' ? { name: a.name } : {}),
+    ...(typeof a.role === 'string' ? { role: a.role } : {}),
+    ...('note' in a ? { note: typeof a.note === 'string' ? a.note : null } : {}),
+  };
+};
+
 export interface EventRider {
   id: string;
   title: string;
@@ -116,6 +142,8 @@ export interface EventRider {
   status: 'draft' | 'sent' | 'viewed' | 'signed' | 'expired';
   sentAt: string | null;
   viewedAt: string | null;
+  /** Null: no answer on this version (waiting for the venue). Left out where it isn't known. */
+  answer?: RiderAnswer | null;
 }
 
 /** The gig's load-in, soundcheck and show times, for the tech pack PDF (plan R3). Empty when unreadable. */
@@ -132,7 +160,14 @@ export async function getEventTimes(eventId: string): Promise<ShowTimes> {
 
 /** The rider linked to the gig (latest version), or null. */
 export async function getEventRider(eventId: string): Promise<Result<EventRider | null>> {
-  const { data, error } = await supabase.rpc('bw_event_rider', { p_event_id: eventId });
+  // The venue's answer rides along; a database before 210 or a failed read just has none.
+  const [{ data, error }, answer] = await Promise.all([
+    supabase.rpc('bw_event_rider', { p_event_id: eventId }),
+    Promise.resolve(supabase.rpc('bw_event_rider_answer', { p_event_id: eventId })).then(
+      (r) => (r?.error ? null : r?.data ?? null),
+      () => null,
+    ),
+  ]);
   if (error) {
     if (isMissing(error)) return { data: null, error: null };
     return { data: null, error: new Error(error.message) };
@@ -147,6 +182,7 @@ export async function getEventRider(eventId: string): Promise<Result<EventRider 
       status: row.status,
       sentAt: row.sent_at ?? null,
       viewedAt: row.viewed_at ?? null,
+      answer: asRiderAnswer(answer, Number(row.version) || 1),
     },
     error: null,
   };

@@ -219,7 +219,7 @@ export const deputySteps = stepsFor(deputy, {
       await app.page.addInitScript((me) => {
         if (sessionStorage.getItem('bw-e2e-no-band')) return;
         sessionStorage.setItem('bw-e2e-no-band', '1');
-        const k = 'bw-demo-db-v6';
+        const k = 'bw-demo-db-v7';
         const d = JSON.parse(localStorage.getItem(k) || '{}');
         d.band_members = (d.band_members || []).filter((m: { user_id: string }) => m.user_id !== me);
         localStorage.setItem(k, JSON.stringify(d));

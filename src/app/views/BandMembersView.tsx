@@ -655,6 +655,7 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
               key={m.id}
               member={m}
               bandId={selectedBand.id}
+              bandName={selectedBand.name}
               viewerId={authUser?.id}
               viewerIsAdmin={isAdmin}
               initials={getInitials(m)}

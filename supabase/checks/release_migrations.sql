@@ -36,6 +36,7 @@
 -- 204 (no function: its columns and check), 205 and 206 (bw_rider_view, which
 -- 206 redefines: redefined_functions.sql checks its final body; here their columns and checks),
 -- 207 (new functions only, none redefined later: its columns, functions and trigger),
+-- 210 (new functions only, none redefined later: its table, functions and trigger),
 -- 208 (new functions only: its table, policies and the trigger on events),
 -- 208 (its table, policies and the trigger on events; 209 redefines its function:
 -- redefined_functions.sql checks the final body),
@@ -53,6 +54,7 @@
 -- in one transaction), 170 → 171, 178 → 182, 175 → 193, 175 → 181, 193 → 181,
 -- 183 → 187, 185 → 187, 175 → 192, 194 → 192, 171 → 201, 201 → 202, 202 → 203, 205 → 206, 178 → 207, 208 → 209.
 -- Soft (no raise): 180 → 197, 192 → 193, 183 → 185 → 186 → 187,
+-- 175 → 178 → 193, 178 → 191, 205 → 208, 206 → 208. A row can be true out of order;
 -- 175 → 178 → 193, 178 → 191, 205 → 208, 206 → 208, 206 → 209. A row can be true out of order;
 -- redefined_functions.sql catches a wrong live body.
 -- The source column: the PR whose branch head the markers were taken from.
@@ -212,7 +214,8 @@ source(m, pr) AS (VALUES
   ('206', '#424'),
   ('207', '#422'),
   ('208', '#430'),
-  ('209', '#436')
+  ('209', '#436'),
+  ('210', '#431')
 ),
 marked(m, ok, fns) AS (
   SELECT k.m,
@@ -369,7 +372,15 @@ FROM (VALUES
           AND EXISTS (SELECT 1 FROM col WHERE t = 'band_stage' AND c = 'monitor_mixes')
           AND EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'event_stage_monitor_mixes_shape' AND conrelid = to_regclass('public.event_stage'))
           AND EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'band_stage_monitor_mixes_shape' AND conrelid = to_regclass('public.band_stage')),
-          'columns event_stage.monitor_mixes, band_stage.monitor_mixes, checks event_stage_monitor_mixes_shape, band_stage_monitor_mixes_shape')
+          'columns event_stage.monitor_mixes, band_stage.monitor_mixes, checks event_stage_monitor_mixes_shape, band_stage_monitor_mixes_shape'),
+  -- 210 (R8): the venue answers the rider on its page. Its functions are new
+  -- (no earlier body to tell apart), so its objects are the proof.
+  ('210', to_regclass('public.rider_answers') IS NOT NULL
+          AND EXISTS (SELECT 1 FROM fn WHERE n = 'bw_rider_answer')
+          AND EXISTS (SELECT 1 FROM fn WHERE n = 'bw_rider_answer_view')
+          AND EXISTS (SELECT 1 FROM fn WHERE n = 'bw_event_rider_answer')
+          AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_contracts_rider_version_reset' AND tg.tgrelid = to_regclass('public.contracts')),
+          'table rider_answers; functions bw_rider_answer, bw_rider_answer_view, bw_event_rider_answer; trigger bw_contracts_rider_version_reset')
 ) AS v(m, applied, proof)
 LEFT JOIN marked mk ON mk.m = v.m
 LEFT JOIN source src ON src.m = v.m

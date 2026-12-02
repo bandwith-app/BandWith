@@ -32,6 +32,31 @@ interface View {
   stage: Record<string, unknown> | null;
 }
 
+/** The venue's answer to the rider (migration 210, plan R8). */
+interface Answer {
+  answer: 'ok' | 'changes';
+  name: string;
+  role: string;
+  note: string | null;
+  version: number;
+  at: string;
+}
+/** bw_rider_answer_view / bw_rider_answer: the answer on this version and whether answering is open. */
+interface AnswerState {
+  version: number;
+  /** Until the day after the gig. */
+  open: boolean;
+  answer: Answer | null;
+  /** An older version the venue answered: the rider changed since. */
+  answered_version: number | null;
+  stale?: boolean;
+  closed?: boolean;
+}
+const isAnswerState = (x: unknown): x is AnswerState => !!x && typeof x === 'object' && typeof (x as AnswerState).open === 'boolean';
+let answerState: AnswerState | null = null;
+/** The band replaced the version while the venue was answering. */
+let staleNotice = false;
+
 const params = new URL(window.location.href).searchParams;
 const token = (params.get('t') ?? '').toLowerCase();
 const preview = params.get('preview') === '1';
@@ -105,14 +130,23 @@ const longDate = (v?: string | null) => {
   return new Intl.DateTimeFormat(lang, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(y, m - 1, d));
 };
 
+// Local development only: /rider.html?t=demo&state=ok|changes|changed|closed shows the page without a database.
+const demo = import.meta.env.DEV && token === 'demo';
+
 async function rpc<T>(fn: string, body: Record<string, unknown>): Promise<T> {
+  if (import.meta.env.DEV && demo) return (await import('./rider/demo')).demoRiderRpc(fn, body, params.get('state') ?? '') as T;
   const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/${fn}`, {
     method: 'POST',
     // Publishable keys go on `apikey` only: they are not JWTs.
     headers: { 'Content-Type': 'application/json', apikey: PUBLISHABLE_KEY as string },
     body: JSON.stringify(body),
   });
-  if (!res.ok) throw new Error(String(res.status));
+  if (!res.ok) {
+    // The status, with the database's error code when there is one (54000: too many answers).
+    const err = new Error(String(res.status)) as Error & { code?: string };
+    err.code = await res.json().then((j) => String(j?.code ?? ''), () => '');
+    throw err;
+  }
   return (await res.json()) as T;
 }
 
@@ -301,6 +335,143 @@ function stageCards(st: StageData): HTMLElement[] {
   return out;
 }
 
+const shortDay = (iso: string) => new Intl.DateTimeFormat(lang, { day: 'numeric', month: 'short' }).format(new Date(iso));
+
+/**
+ * The venue's answer (plan R8): "Looks good" / "Needs changes" with a name, a
+ * role and a note, no account. Shown once sent; it can be changed until the
+ * gig. Null when there is nothing to show (older database, gig over with no answer).
+ */
+function answerCard(v: View): HTMLElement | null {
+  const state = answerState;
+  if (!state || (!state.open && !state.answer)) return null;
+  const card = h('section', {});
+  const given = state.answer;
+  let editing = !given;
+  let choice: Answer['answer'] | null = null;
+  let busy = false;
+  const draft = { name: given?.name ?? '', role: given?.role ?? '', note: '' };
+
+  const draw = () => {
+    card.replaceChildren();
+    if (given && !editing) {
+      card.className = 'card answer noprint';
+      card.append(
+        h('div', { class: 'head' }, h('div', { class: 'kicker mute' }, S.answerKicker), h('span', { class: `tag${given.answer === 'ok' ? '' : ' warn'}` }, given.answer === 'ok' ? S.looksGood : S.needsChanges)),
+        h('p', { class: 'who' }, fill(S.answeredBy, { name: given.name, role: given.role, date: shortDay(given.at) })),
+        ...[given.note ? h('p', { class: 'pre quote' }, given.note) : null, h('p', { class: 'mute small' }, fill(S.sentToBand, { band: v.band_name }))].filter((x) => !!x),
+      );
+      if (state.open && !preview) {
+        card.append(
+          h(
+            'div',
+            { class: 'stack' },
+            h('button', { class: 'btn light', type: 'button', onclick: () => { editing = true; draw(); } }, S.changeAnswer, h('span', { class: 'arrow', 'aria-hidden': 'true' }, '→')),
+            h('p', { class: 'note' }, S.changeUntil),
+          ),
+        );
+      } else if (!state.open) card.append(h('p', { class: 'mute small' }, S.answersClosed));
+      return;
+    }
+
+    card.className = 'card lime answer noprint';
+    const pick = (a: Answer['answer'], label: string) =>
+      h(
+        'button',
+        {
+          class: `btn${(choice ?? 'ok') === a ? '' : ' light'}`,
+          type: 'button',
+          'aria-pressed': String(choice === a),
+          ...(preview ? { disabled: '' } : {}),
+          onclick: () => { choice = a; draw(); },
+        },
+        label,
+        h('span', { class: 'arrow', 'aria-hidden': 'true' }, a === 'ok' ? '✓' : '✎'),
+      );
+    const changed = staleNotice ? S.riderStale : state.answered_version ? fill(S.riderChanged, { version: String(state.answered_version) }) : '';
+    card.append(
+      h('div', { class: 'kicker' }, S.answerKicker),
+      h('h2', { style: 'margin-top:12px' }, S.answerTitle),
+      h('p', {}, fill(S.answerLead, { band: v.band_name })),
+      changed ? h('p', { class: 'small' }, changed) : '',
+      h('div', { class: 'stack' }, pick('ok', S.looksGood), pick('changes', S.needsChanges)),
+      preview ? h('p', { class: 'note', style: 'margin-top:12px' }, S.previewNote) : '',
+    );
+    if (!choice) return;
+
+    const alert = h('p', { class: 'small', role: 'alert' });
+    const input = (key: 'name' | 'role', label: string, extra: Record<string, string>) => {
+      const el = h('input', { class: 'text', type: 'text', maxlength: '80', value: draft[key], ...extra });
+      el.addEventListener('input', () => { draft[key] = el.value; });
+      return h('label', { class: 'field' }, h('span', { class: 'kicker' }, label), el);
+    };
+    const note = h('textarea', { maxlength: '1000', rows: '3' });
+    note.value = draft.note;
+    note.addEventListener('input', () => { draft.note = note.value; });
+    const send = h('button', { class: 'btn', type: 'submit', ...(busy ? { disabled: '' } : {}) }, busy ? S.sending : S.send, h('span', { class: 'arrow', 'aria-hidden': 'true' }, '→'));
+    const submit = async (e: Event) => {
+      e.preventDefault();
+      if (busy || !choice) return;
+      const name = draft.name.trim();
+      const role = draft.role.trim();
+      const text = draft.note.trim();
+      const missing = name.length < 2 ? S.needName : role.length < 2 ? S.needRole : choice === 'changes' && !text ? S.needNote : '';
+      alert.textContent = missing;
+      if (missing) return;
+      busy = true;
+      send.setAttribute('disabled', '');
+      try {
+        const res = await rpc<AnswerState | null>('bw_rider_answer', {
+          p_token: token,
+          p_answer: choice,
+          p_name: name,
+          p_role: role,
+          p_note: text || null,
+          p_version: state.version,
+        });
+        if (!isAnswerState(res)) {
+          // The link stopped working (the rider was deleted).
+          render(null);
+          return;
+        }
+        if (res.stale) {
+          // The band replaced this version meanwhile: show the new one before any answer.
+          staleNotice = true;
+          await load();
+          return;
+        }
+        staleNotice = false;
+        answerState = res;
+        render(v);
+        // The page was redrawn: keep the answer in view.
+        document.querySelector<HTMLElement>('.answer')?.scrollIntoView?.({ block: 'center' });
+      } catch (err) {
+        busy = false;
+        send.removeAttribute('disabled');
+        alert.textContent = (err as { code?: string }).code === '54000' ? S.tooMany : S.sendFailed;
+      }
+    };
+    card.append(
+      h(
+        'form',
+        { onsubmit: (e: Event) => void submit(e), novalidate: '' },
+        input('name', S.yourName, { autocomplete: 'name' }),
+        input('role', S.yourRole, { placeholder: S.rolePlaceholder, autocomplete: 'organization-title' }),
+        h('label', { class: 'field' }, h('span', { class: 'kicker' }, choice === 'changes' ? S.noteChanges : S.noteOptional), note),
+        alert,
+        h(
+          'div',
+          { class: 'stack' },
+          send,
+          h('button', { class: 'btn light', type: 'button', onclick: () => { choice = null; editing = !given; draw(); } }, S.cancel, h('span', { class: 'arrow', 'aria-hidden': 'true' }, '×')),
+        ),
+      ),
+    );
+  };
+  draw();
+  return card;
+}
+
 function render(v: View | null, offline = false) {
   app.replaceChildren();
   if (offline) {
@@ -322,6 +493,8 @@ function render(v: View | null, offline = false) {
   if (cards.length) app.append(...cards);
   else app.append(h('section', { class: 'card' }, h('p', { class: 'mute', style: 'margin:0' }, S.empty)));
   if (v.notes?.trim()) app.append(h('section', { class: 'card' }, h('h2', {}, S.notes), h('p', { class: 'pre' }, v.notes)));
+  const answer = answerCard(v);
+  if (answer) app.append(answer);
   const status = h('p', { class: 'note', role: 'status' });
   const button = (label: string, onclick: () => void, lime = false) =>
     h('button', { class: `btn ${lime ? 'lime' : 'light'}`, type: 'button', onclick }, label, h('span', { class: 'arrow', 'aria-hidden': 'true' }, '↓'));
@@ -392,13 +565,15 @@ function downloadCsv(v: View, st: StageData) {
 }
 
 async function load() {
-  if (!/^[0-9a-f]{64}$/.test(token) || !SUPABASE_URL || !PUBLISHABLE_KEY) {
+  if (!demo && (!/^[0-9a-f]{64}$/.test(token) || !SUPABASE_URL || !PUBLISHABLE_KEY)) {
     render(null);
     return;
   }
   app.replaceChildren(simpleCard('BandWith', S.loading, ''));
   let view: View | null = null;
   let offline = false;
+  // The venue's answer comes on its own call: a database before migration 210 just shows no answer card.
+  const answering = rpc<unknown>('bw_rider_answer_view', { p_token: token }).catch(() => null);
   try {
     try {
       view = await rpc<View | null>('bw_rider_view', preview ? { p_token: token, p_preview: true } : { p_token: token });
@@ -411,6 +586,8 @@ async function load() {
     // No signal or the server is down: not a bad link.
     offline = true;
   }
+  const state = await answering;
+  answerState = view && isAnswerState(state) ? state : null;
   document.title = view ? `${S.kicker} · ${view.event_title || view.title} · ${view.band_name}` : `${S.kicker} · BandWith`;
   render(view, offline);
 }

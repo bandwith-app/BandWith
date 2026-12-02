@@ -103,7 +103,7 @@ import { DotCheckbox } from '@/app/components/ui/DotCheckbox';
 import { useEventTasks } from '@/lib/services/eventTasks';
 import { isGigOver, isLiveDay } from '@/lib/gigTiming';
 import { liveKind } from '@/lib/liveMode';
-import { computeReadiness, hasLyricsOrChart } from '@/lib/readiness';
+import { computeReadiness, hasLyricsOrChart, riderReadinessInput } from '@/lib/readiness';
 import { eventContractState } from '@/lib/services/contracts';
 import { ReadinessSection } from '@/app/components/event/ReadinessSection';
 import { eventPrimary } from '@/lib/eventPrimary';
@@ -1424,11 +1424,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     lineup: resolvedMembers,
     setlistSongs: setlistSongs.length,
     lyricsCovered: setlistSongs.filter((s) => hasLyricsOrChart(s.lyrics, s.chart)).length,
-    rider: showRiderStage
-      ? riderStage.rider
-        ? { version: riderStage.rider.version, sent: !!riderStage.rider.sentAt }
-        : null
-      : undefined,
+    rider: showRiderStage ? riderReadinessInput(riderStage.rider) : undefined,
     contract: isAdmin && hasRiderStage ? gigContract : undefined,
     tasks: eventTasks,
     // The deposit is the band's money: admins only.
