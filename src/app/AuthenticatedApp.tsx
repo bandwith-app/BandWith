@@ -18,6 +18,7 @@ import { useBand } from "@/lib/BandContext";
 import { useScrollDirection } from "@/app/hooks/useScrollDirection";
 import { syncSystemBarsAppearance } from "@/lib/systemBars";
 import { haptic } from "@/lib/haptics";
+import { useSaveToast } from "@/app/hooks/useSaveToast";
 import { deleteEventDraft, useEventDrafts, type EventDraft } from "@/lib/wizardDrafts";
 import { DraftPreviewSheet } from "@/app/components/drafts/DraftPreviewSheet";
 import { DateHoldSheet } from "@/app/components/dashboard/DateHoldCard";
@@ -487,16 +488,7 @@ export default function AuthenticatedApp() {
   // Laptop pose: toasts rest on the Display just above the fold (index.css),
   // so they fade in place instead of sliding up from below, across the fold.
   const toastRise = usePosture().posture === 'tabletop' ? 0 : 1;
-  const [saveToast, setSaveToast] = useState<{
-    message: string;
-    type: 'success' | 'error' | 'info';
-    minimal?: boolean;
-    action?: {
-      label: string;
-      onClick: () => void | Promise<void>;
-    };
-    duration?: number;
-  } | null>(null);
+  const [saveToast, setSaveToast] = useSaveToast();
   // A gig setlist edited offline met someone else's newer one when sent: not
   // written over it, kept in Settings › Offline & live, and said here.
   useEffect(() => {
@@ -515,17 +507,6 @@ export default function AuthenticatedApp() {
     window.addEventListener(LIVE_REFUSED_EVENT, onRefused);
     return () => window.removeEventListener(LIVE_REFUSED_EVENT, onRefused);
   }, [user?.id, t]);
-  useEffect(() => {
-    if (!saveToast) return;
-    if (saveToast.type === 'success') {
-      haptic.confirm();
-    } else if (saveToast.type === 'error') {
-      haptic.delete();
-    }
-    const duration = saveToast.duration || (saveToast.action ? 8000 : 5000);
-    const timer = setTimeout(() => setSaveToast(null), duration);
-    return () => clearTimeout(timer);
-  }, [saveToast]);
   // Toasts raised outside this screen (src/lib/appToast.ts), e.g. a chat
   // message that could not be kept on this phone (#291 round 8).
   useEffect(() => {
