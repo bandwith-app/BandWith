@@ -126,7 +126,9 @@ test.describe('Analytics window (analytics_days)', () => {
 
   test('plans off (the beta): everything, no note', async ({ app }) => {
     await openAnalytics(app);
-    await expect(app.page.getByRole('heading', { name: app.t('Monthly breakdown') }).filter({ visible: true }).first()).toBeVisible();
+    // An admin's six months are the cash-basis chart of the money overview
+    // (plan F6, 212); "Monthly breakdown" is the members' one.
+    await expect(app.page.getByRole('heading', { name: app.t('Money in and out') }).filter({ visible: true }).first()).toBeVisible();
     await expect(app.page.getByTestId('analytics-window')).toHaveCount(0);
   });
 });

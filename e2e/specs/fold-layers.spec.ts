@@ -83,7 +83,8 @@ test.describe('Duo Laptop pose: screens off the fold', () => {
     expect(box.y, 'View Analytics on the Deck, below the fold').toBeGreaterThanOrEqual(fold.bottom);
     await app.check('Band desk');
     await go.click();
-    await expect(app.page.getByRole('heading', { name: app.t('Monthly breakdown') }).filter({ visible: true }).first()).toBeVisible();
+    // An admin's Analytics: the money overview's six months (plan F6, 212).
+    await expect(app.page.getByRole('heading', { name: app.t('Money in and out') }).filter({ visible: true }).first()).toBeVisible();
     await app.check('Analytics from the Band desk');
   });
 

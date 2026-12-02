@@ -100,7 +100,7 @@ describe('release checklist, round 6 (review #278)', () => {
 describe('release order with 192–197, 177 out of this release (main, 11-22)', () => {
   // 194 and 184 before 175 (main, 11-22): send-push goes out once, right
   // after 175, with both of them already in, so neither fallback runs.
-  const sequence = ['171', '174', '194', '184', '175', '176', '178', '180', '192', '193', '181', '182', '183', '185', '186', '187', '188', '189', '190', '191', '195', '196', '197', '199', '200', '201', '202', '203', '204', '205', '206', '207', '208', '209', '210', '211'];
+  const sequence = ['171', '174', '194', '184', '175', '176', '178', '180', '192', '193', '181', '182', '183', '185', '186', '187', '188', '189', '190', '191', '195', '196', '197', '199', '200', '201', '202', '203', '204', '205', '206', '207', '208', '209', '210', '211', '212'];
 
   it('the apply step lists every migration once, in an order that keeps the dependencies', () => {
     const line = applyStep.split('\n').find((l) => /^\s+4\. /.test(l)) ?? '';
@@ -135,6 +135,11 @@ describe('release order with 192–197, 177 out of this release (main, 11-22)', 
     before('208', '209');
     // 209 re-creates 206's bw_rider_view: 206 after 209 would leave a view without the mixes.
     before('206', '209');
+    // 212's bw_money_overview reads 207's paid_on and paid_method on event_members (soft: it is plpgsql, nothing raises when it is created).
+    before('207', '212');
+    // 212's trigger on events calls 211's bw_money_today (212 stops without it).
+    before('211', '212');
+    expect(checklist).toMatch(/\*\*211 → 212\*\*, \*\*hard\*\*/);
   });
 
   it('177 is not applied in this release: not in the apply step nor in stage 3, but in the sunset list', () => {
@@ -186,6 +191,13 @@ describe('release order with 192–197, 177 out of this release (main, 11-22)', 
     expect(checkSql).toMatch(/\('209', EXISTS \(SELECT 1 FROM col WHERE t = 'event_stage' AND c = 'monitor_mixes'\)/);
     expect(checkSql).toMatch(/\('209', 'bw_rider_view', '''monitor_mixes'', s\.monitor_mixes,'\)/);
     expect(checkSql).toMatch(/\('209', 'bw_trg_event_copy_band_stage', /);
+    // 212 (F6, #435): the payment days on events, the trigger that keeps them and the overview function.
+    expect(checkSql).toMatch(/\('212', EXISTS \(SELECT 1 FROM col WHERE t = 'events' AND c = 'paid_on'\)/);
+    expect(checkSql).toMatch(/'212'[\s\S]*bw_money_overview[\s\S]*bw_event_payment_days/);
+    // 212: fixed after review, so its earlier versions must read as not in: a line of the final bw_event_payment_days.
+    expect(markers.some((k) => k.m === '212' && k.fn === 'bw_event_payment_days')).toBe(true);
+    // 212's overview reads undated payments on the admin's day (bw_money_day), fixed after review too.
+    expect(markers.some((k) => k.m === '212' && k.fn === 'bw_money_overview')).toBe(true);
   });
 
   it('after the release: the catalogue clean-up, COMMIT only once #340 is on every surface (owner, 11-29)', () => {

@@ -1,0 +1,202 @@
+/**
+ * Plan F6: "Money overview" replaces "Total revenue" in Analytics for
+ * admins. Every number shown is the one src/lib/moneyOverview.ts works out
+ * (two decimals); a member never sees any of it and nothing is asked of the
+ * server for them; a reminder is only ever sent by hand from the existing
+ * final balance sheet.
+ */
+import React from 'react';
+import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
+import { render, screen, fireEvent, waitFor, cleanup, within } from '@testing-library/react';
+
+const mocks = vi.hoisted(() => ({
+  rows: vi.fn(),
+  rpc: vi.fn(),
+  sheet: vi.fn(),
+  markSent: vi.fn(),
+  email: vi.fn(),
+}));
+
+vi.mock('@/lib/supabase', () => {
+  const chain: any = { select: () => chain, eq: () => chain, gte: () => chain, lte: () => chain, in: () => chain, or: () => chain, order: () => chain, limit: () => chain, then: (f: any) => Promise.resolve({ data: [], error: null }).then(f) };
+  return { supabase: { from: () => chain, rpc: mocks.rpc, functions: { invoke: vi.fn() } } };
+});
+vi.mock('@/lib/BandContext', () => ({ useBand: () => ({ selectedBand: { id: 'band-1', name: 'Velvet Static', members: [{ user_id: 'leo', instrument: 'Guitar', profile: { full_name: 'Leo M.' } }] } }) }));
+vi.mock('@/lib/AuthContext', () => ({ useAuth: () => ({ user: { id: 'leo' } }) }));
+vi.mock('@/lib/usePlan', () => ({ usePlan: () => null }));
+vi.mock('@/app/hooks/useData', () => ({ useDashboardData: () => ({ data: null, loading: false }) }));
+vi.mock('@/app/hooks/usePayoutsDue', () => ({ usePayoutsDue: () => [] }));
+vi.mock('@/app/components/dashboard/MemberStatsCard', () => ({ MemberStatsCard: () => <div data-testid="member-stats" /> }));
+vi.mock('@/app/components/academy/AcademyHelpButton', () => ({ AcademyHelpButton: () => null }));
+vi.mock('@/app/components/duo/FoldSplit', () => ({ useLaptopPose: () => false }));
+vi.mock('@/lib/services/eventPrivate', () => ({ getEventPrivate: vi.fn(async () => ({ data: [], error: null })) }));
+vi.mock('@/lib/services/eventMemberMoney', () => ({ getEventMemberMoney: vi.fn(async () => ({ data: [], error: null })) }));
+vi.mock('@/lib/services/moneyOverview', () => ({ getMoneyOverviewRows: mocks.rows }));
+vi.mock('@/app/components/event/QuoteSections', () => ({ useLinkedQuote: () => ({ quote: { id: 'q-wedding', status: 'ACCEPTED' }, loading: false, error: null }) }));
+vi.mock('@/app/components/quotes/BalanceRequestSheet', () => ({
+  BalanceRequestSheet: (props: any) => {
+    mocks.sheet(props);
+    return <div data-testid="balance-sheet">{props.quote.id}</div>;
+  },
+}));
+vi.mock('@/lib/services/quoteLinks', () => ({ markQuoteBalanceSent: mocks.markSent, sendQuoteBalanceEmail: mocks.email }));
+
+vi.setConfig({ testTimeout: 30_000 });
+
+import { AnalyticsView } from '../AnalyticsView';
+import { moneyOverview, parseOverviewRows } from '@/lib/moneyOverview';
+import { gigBandFund } from '@/lib/gigExpenses';
+import { formatMoneyExact } from '@/lib/services/quoteMath';
+import { setActiveCurrency } from '@/lib/currency';
+
+const NOW = new Date(2026, 11, 1, 12, 0);
+const rows = parseOverviewRows({
+  gigs: [
+    { id: 'fest', title: 'Summer Fest Opening', event_date: '2026-11-25', status: 'completed', event_type: 'festival', fee: 1500, deposit_paid: true, deposit_paid_on: '2026-11-26', payment_status: 'paid', paid_on: '2026-11-26', client_name: 'Hoboken Arts Council' },
+    { id: 'montauk', title: 'Private party (Montauk)', event_date: '2026-11-12', status: 'completed', event_type: 'private', fee: 2200, deposit_amount: 700, deposit_paid: true, deposit_paid_on: '2026-10-22', payment_status: 'partial', client_name: 'Alex Rivera', quote_id: 'q-montauk', balance: { amount: 1500, due_date: '2026-11-12', invoice: { year: 2026, seq: 14, issuedOn: '2026-11-05' }, sent_at: '2026-11-05T10:00:00Z', paid_at: null } },
+    { id: 'wedding', title: 'Hudson Valley Wedding', event_date: '2026-12-06', status: 'confirmed', event_type: 'wedding', fee: 3600.5, deposit_amount: 960, deposit_paid: true, deposit_paid_on: '2026-11-01', payment_status: 'partial', client_name: 'Emma Parker', quote_id: 'q-wedding' },
+  ],
+  payouts: [
+    { event_id: 'fest', user_id: 'leo', name: 'Leo M.', status: 'confirmed', fee: 300, paid_at: null },
+    { event_id: 'fest', user_id: 'marta', name: 'Marta C.', status: 'confirmed', fee: 250.25, paid_at: '2026-11-27T10:00:00Z', paid_on: '2026-11-27', paid_method: 'zelle' },
+    { event_id: 'montauk', user_id: 'leo', name: 'Leo M.', status: 'confirmed', fee: 300, paid_at: '2026-11-14T10:00:00Z', paid_on: '2026-11-14', paid_method: 'venmo' },
+  ],
+  deputies: [],
+  expenses: [
+    { id: 'e1', event_id: 'montauk', date: '2026-11-11', title: 'Van rental', category: 'RENTAL', amount: 180 },
+    { id: 'e2', event_id: null, date: '2026-11-12', title: 'Rehearsal room', category: 'RENT', amount: 320.33 },
+  ],
+});
+const expected = moneyOverview(rows, { year: 2026, today: '2026-12-01' });
+const usd = (v: number) => formatMoneyExact(v, '$', 'en-US');
+const tile = (id: string) => screen.getByTestId(`money-tile-${id}`);
+
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(NOW);
+  for (const m of Object.values(mocks)) m.mockReset();
+  mocks.rows.mockResolvedValue({ data: rows, missing: false, error: null });
+  setActiveCurrency('USD', 'band-1', true);
+  document.documentElement.removeAttribute('data-bw-wide');
+  document.documentElement.removeAttribute('data-bw-two-pane');
+});
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+});
+
+const dashboard = { eventStats: { totalRevenue: 7300.5, totalEvents: 9, confirmedEvents: 3, upcomingEvents: 1, revenueChange: 12 }, memberStats: { totalEarned: 850, revenueChange: 0 } } as any;
+const open = (isAdmin: boolean) => render(<AnalyticsView onClose={() => {}} dashboardData={dashboard} isAdmin={isAdmin} />);
+
+describe('Analytics: money overview (plan F6)', () => {
+  it('an admin sees the six numbers of the module, with two decimals, instead of Total revenue', async () => {
+    open(true);
+    await screen.findByTestId('money-overview');
+    expect(mocks.rows).toHaveBeenCalledWith('band-1', '2026-01-01', '2026-12-31');
+    // Golden: 1500 + 2200 + 3600.50; fest and the two deposits; the rest; the fees; van + room; what is left.
+    expect(expected.totals).toMatchObject({ booked: 7300.5, collected: 3160, toCollect: 4140.5, musicians: 850.25, expenses: 500.33, net: 5949.92 });
+    for (const id of ['booked', 'collected', 'toCollect', 'musicians', 'expenses', 'net'] as const) {
+      expect(tile(id).textContent).toContain(usd(expected.totals[id]));
+    }
+    expect(tile('booked').textContent).toContain('$7,300.50');
+    expect(tile('net').textContent).toContain('$5,949.92');
+    expect(screen.queryByText('Total revenue')).toBeNull();
+  });
+
+  it('profit per gig is the gig card’s band fund', async () => {
+    open(true);
+    const card = await screen.findByTestId('money-profit');
+    const row = within(card).getAllByTestId('money-profit-row').find((r) => r.textContent?.includes('Montauk'))!;
+    expect(gigBandFund(2200, 300, [{ amount: 180 }])).toBe(1720);
+    expect(row.textContent).toContain('$1,720.00');
+    expect(row.textContent).toContain('Fee $2,200.00 − musicians $300.00 − expenses $180.00');
+  });
+
+  it('the month chart is on cash basis: money in and out by the day it was recorded', async () => {
+    open(true);
+    const chart = await screen.findByTestId('money-cash-chart');
+    const months = within(chart).getAllByTestId('money-cash-month');
+    expect(months).toHaveLength(6);
+    const nov = months[4];
+    // In: fest 1500 (Nov 26) + wedding deposit 960 (Nov 1). Out: 250.25 + 300 payouts, 180 + 320.33 expenses.
+    expect(nov.getAttribute('data-in')).toBe('2460');
+    expect(nov.getAttribute('data-out')).toBe('1050.58');
+    // The Montauk deposit came in October, before the gig.
+    expect(months[3].getAttribute('data-in')).toBe('700');
+    expect(chart.textContent).toContain(usd(expected.cash.in));
+    expect(chart.textContent).toContain(usd(expected.cash.out));
+  });
+
+  it('clients who owe: the late one first and marked, with its invoice number', async () => {
+    open(true);
+    const card = await screen.findByTestId('money-owing');
+    const list = within(card).getAllByTestId('money-owing-row');
+    expect(list).toHaveLength(2);
+    expect(list[0].getAttribute('data-late')).toBe('true');
+    expect(list[0].textContent).toContain('Alex Rivera');
+    expect(list[0].textContent).toContain('$1,500.00');
+    expect(list[0].textContent).toContain('19 days late');
+    expect(list[0].textContent).toContain('INV-2026-014');
+    expect(list[1].getAttribute('data-late')).toBe('false');
+    expect(list[1].textContent).toContain('$2,640.50');
+  });
+
+  it('the reminder opens the existing final balance sheet and sends nothing by itself', async () => {
+    open(true);
+    const card = await screen.findByTestId('money-owing');
+    fireEvent.click(within(card).getByRole('button', { name: 'Send a reminder' }));
+    expect((await screen.findByTestId('balance-sheet')).textContent).toBe('q-wedding');
+    expect(mocks.sheet.mock.calls[0][0]).toMatchObject({ open: true, bandId: 'band-1', bandName: 'Velvet Static', eventId: 'montauk' });
+    expect(mocks.markSent).not.toHaveBeenCalled();
+    expect(mocks.email).not.toHaveBeenCalled();
+    // A gig whose balance was never asked offers to ask for it.
+    expect(within(card).getByRole('button', { name: 'Ask for the balance' })).toBeTruthy();
+  });
+
+  it('musicians’ year totals add up to the Musicians tile', async () => {
+    open(true);
+    const card = await screen.findByTestId('money-musicians');
+    const people = within(card).getAllByTestId('money-musician-row');
+    expect(people.map((p) => p.textContent)).toEqual([
+      expect.stringContaining('Leo M.'),
+      expect.stringContaining('Marta C.'),
+    ]);
+    expect(people[0].textContent).toContain('$600.00');
+    expect(people[0].textContent).toContain('Paid $300.00 · still to pay $300.00');
+    expect(card.textContent).toContain(usd(expected.totals.musicians));
+  });
+
+  it('privacy: a member sees none of it, and nothing is asked of the server for them', async () => {
+    open(false);
+    await screen.findByText('Total earned');
+    await waitFor(() => expect(screen.getByTestId('member-stats')).toBeTruthy());
+    expect(mocks.rows).not.toHaveBeenCalled();
+    for (const id of ['money-overview', 'money-cash-chart', 'money-owing', 'money-profit', 'money-musicians']) expect(screen.queryByTestId(id)).toBeNull();
+    expect(document.body.textContent).not.toContain('$7,300.50');
+    expect(screen.queryByText('Clients who owe')).toBeNull();
+  });
+
+  it('a database before 212: the admin keeps the older cards', async () => {
+    mocks.rows.mockResolvedValue({ data: null, missing: true, error: null });
+    open(true);
+    await screen.findByText('Total revenue');
+    await waitFor(() => expect(mocks.rows).toHaveBeenCalled());
+    expect(screen.queryByTestId('money-overview')).toBeNull();
+    expect(screen.getByText('Monthly breakdown')).toBeTruthy();
+  });
+
+  it('iPad: two columns; phone: one', async () => {
+    document.documentElement.setAttribute('data-bw-wide', '');
+    open(true);
+    await screen.findByTestId('money-overview');
+    const cols = screen.getByTestId('analytics-columns');
+    expect(cols.children).toHaveLength(2);
+    expect(within(cols.children[0] as HTMLElement).getByTestId('money-owing')).toBeTruthy();
+    expect(within(cols.children[1] as HTMLElement).getByTestId('money-profit')).toBeTruthy();
+    cleanup();
+    document.documentElement.removeAttribute('data-bw-wide');
+    open(true);
+    await screen.findByTestId('money-overview');
+    expect(screen.queryByTestId('analytics-columns')).toBeNull();
+  });
+});

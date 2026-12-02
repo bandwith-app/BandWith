@@ -41,6 +41,7 @@
 -- 208 (its table, policies and the trigger on events; 209 redefines its function:
 -- redefined_functions.sql checks the final body),
 -- 211 (its counter table, columns, function and trigger; a line of the final bw_quote_invoice_assign, fixed after review),
+-- 212 (its columns, function and trigger; a line of the final bw_event_payment_days, fixed after review),
 -- 172 (live before this release), 173 and 170
 -- (one version only, 170 frozen on main: their tables), 177 (no function: a bucket flag), 171 (its
 -- final trigger, read with pg_get_triggerdef).
@@ -53,7 +54,7 @@
 -- Apply order (docs/release-checklist.md, "Constraints").
 -- Hard (the later one raises without the earlier): 170 → 198 (and they go
 -- in one transaction), 170 → 171, 178 → 182, 175 → 193, 175 → 181, 193 → 181,
--- 183 → 187, 185 → 187, 175 → 192, 194 → 192, 171 → 201, 201 → 202, 202 → 203, 205 → 206, 178 → 207, 208 → 209.
+-- 183 → 187, 185 → 187, 175 → 192, 194 → 192, 171 → 201, 201 → 202, 202 → 203, 205 → 206, 178 → 207, 208 → 209, 211 → 212.
 -- Soft (no raise): 180 → 197, 192 → 193, 183 → 185 → 186 → 187,
 -- 175 → 178 → 193, 178 → 191, 205 → 208, 206 → 208. A row can be true out of order;
 -- 175 → 178 → 193, 178 → 191, 205 → 208, 206 → 208, 206 → 209. A row can be true out of order;
@@ -174,7 +175,9 @@ marker(m, f, txt) AS (VALUES
   ('197', 'bw_song_files_claim_for', 'AND (p_check OR (p_band_id IS NOT NULL AND split_part(substr(x, length(''sb://song-files/'') + 1), ''/'', 1) = p_band_id::text))'),
   ('197', 'bw_song_file_sweep_list', 'RAISE LOG ''bw_song_file_sweep_list: repair of band % skipped this visit: %'', p_band_id, SQLERRM;'),
   ('197', 'bw_song_file_sweep_list', 'SET audio_url = CASE WHEN s.audio_url = ''sb://song-files/'' || f.a_from THEN ''sb://song-files/'' || f.a_dest ELSE s.audio_url END,'),
-  ('211', 'bw_quote_invoice_assign', 'USING ERRCODE = ''P0001'', HINT = ''BW_INVOICE_DATE_ORDER'';')
+  ('211', 'bw_quote_invoice_assign', 'USING ERRCODE = ''P0001'', HINT = ''BW_INVOICE_DATE_ORDER'';'),
+  ('212', 'bw_event_payment_days', 'IF TG_OP = ''INSERT'' OR NOT coalesce(OLD.deposit_paid, false) THEN'),
+  ('212', 'bw_money_overview', 'AND coalesce(em.paid_on, public.bw_money_day(em.paid_at)) BETWEEN p_from AND p_to)')
 ),
 -- Where each proof comes from: the PR that owns the migration
 -- (supabase/checks/release-sources.txt; its branch head is what the markers
@@ -218,7 +221,8 @@ source(m, pr) AS (VALUES
   ('208', '#430'),
   ('209', '#436'),
   ('210', '#431'),
-  ('211', '#432')
+  ('211', '#432'),
+  ('212', '#435')
 ),
 marked(m, ok, fns) AS (
   SELECT k.m,
@@ -391,7 +395,13 @@ FROM (VALUES
           AND EXISTS (SELECT 1 FROM fn WHERE n = 'bw_quote_invoice_assign')
           AND EXISTS (SELECT 1 FROM fn WHERE n = 'bw_money_day')
           AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_quote_balance_stamp_invoice' AND tg.tgrelid = to_regclass('public.quote_links')),
-          'table band_invoice_counters; columns quote_links.invoice_year, invoice_seq, invoice_issued_on; functions bw_quote_invoice_assign, bw_money_day; trigger bw_quote_balance_stamp_invoice')
+          'table band_invoice_counters; columns quote_links.invoice_year, invoice_seq, invoice_issued_on; functions bw_quote_invoice_assign, bw_money_day; trigger bw_quote_balance_stamp_invoice'),
+  -- 212 (F6): money overview. Its functions are new, so its objects are the proof.
+  ('212', EXISTS (SELECT 1 FROM col WHERE t = 'events' AND c = 'paid_on')
+          AND EXISTS (SELECT 1 FROM col WHERE t = 'events' AND c = 'deposit_paid_on')
+          AND EXISTS (SELECT 1 FROM fn WHERE n = 'bw_money_overview')
+          AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_event_payment_days' AND tg.tgrelid = to_regclass('public.events')),
+          'columns events.deposit_paid_on, paid_on; function bw_money_overview; trigger bw_event_payment_days')
 ) AS v(m, applied, proof)
 LEFT JOIN marked mk ON mk.m = v.m
 LEFT JOIN source src ON src.m = v.m
