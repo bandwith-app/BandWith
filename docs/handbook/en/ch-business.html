@@ -466,13 +466,13 @@
   <ol class="steps">
     <li>On Home, under <b class="ui">Your turn</b>, tap <b class="ui">Pay</b> on <b class="ui">Payouts due</b>; or open the gig and tap <b class="ui">FEE &amp; PAYOUTS</b>.</li>
     <li>The <b class="ui">Fee &amp; payouts</b> sheet shows the <b class="ui">Band fee</b>, <b class="ui">PAYOUTS DUE · {count}</b> with the amount, and each musician with their fee and <b class="ui">PAID</b> or <b class="ui">PENDING</b>.</li>
-    <li>Tap the round toggle next to a musician to mark them paid; tap it again to undo.</li>
+    <li>Tap the round toggle next to a musician to mark them paid: a sheet asks how and when (<a data-ref="how-a-musician-was-paid">how a musician was paid</a>). Tap it again to undo.</li>
     <li>Or tap <b class="ui">MARK ALL AS PAID</b>. It marks the musicians who are owed: those who confirmed, have a fee above zero and are not paid yet. Musicians who have not confirmed stay as they are.</li>
   </ol>
   <p>Analytics has the same list with <b class="ui">MARK ALL AS PAID</b> per gig (see <a data-ref="analytics">Analytics</a>). A paid musician leaves the list at once.</p>
   <div class="roles">
     <div data-role="admin">Sees every musician owed on every gig and marks them paid.</div>
-    <div data-role="member">Sees only their own payout: <b class="ui">You're owed {amount}</b> under <b class="ui">Your turn</b> on Home, with <b class="ui">Open</b>. On the gig, <b class="ui">PAYOUT DETAILS</b> shows <b class="ui">Your assigned fee</b> and <b class="ui">PAID</b> or <b class="ui">PENDING</b>. Members can't change fees or payouts.</div>
+    <div data-role="member">Sees only their own payout: <b class="ui">You're owed {amount}</b> under <b class="ui">Your turn</b> on Home, with <b class="ui">Open</b>. On the gig, <b class="ui">PAYOUT DETAILS</b> shows <b class="ui">Your assigned fee</b> and <b class="ui">PAID</b> or <b class="ui">PENDING</b>. <b class="ui">My money</b> lists every gig and payout of the year (<a data-ref="my-money">My money</a>). Members can't change fees or payouts.</div>
     <div data-role="deputy">Like a member: only their own fee for the gig they cover.</div>
   </div>
   <div class="devnote" data-devices="tablet">On iPad the gig workspace has a <b class="ui">MONEY</b> tab (admins only) with the same fee and payouts list.</div>
@@ -495,7 +495,7 @@
     <tbody>
       <tr><td>Quotes</td><td>Everything</td><td>Nothing; members only get a card asking them to keep the date free: day, time and place, no fee</td></tr>
       <tr><td>Gig fee</td><td><b class="ui">Band fee</b>, every musician's fee, band fund, deposit</td><td><b class="ui">Your fee</b> only</td></tr>
-      <tr><td>Payouts</td><td>Everyone owed</td><td>Their own payout and <b class="ui">PAID</b> / <b class="ui">PENDING</b></td></tr>
+      <tr><td>Payouts</td><td>Everyone owed, how and when each one was paid, every musician’s statement</td><td>Their own payout and <b class="ui">PAID</b> / <b class="ui">PENDING</b>, and their own year in <b class="ui">My money</b></td></tr>
       <tr><td>Contracts and riders</td><td>Everything</td><td>Nothing</td></tr>
       <tr><td>Money flow</td><td>Everything</td><td>Nothing</td></tr>
       <tr><td>Home metrics</td><td><b class="ui">REVENUE</b>, <b class="ui">ACTIVE QUOTES</b></td><td><b class="ui">UPCOMING PAY</b>, <b class="ui">TOTAL EARNED</b> (their own)</td></tr>
@@ -504,6 +504,25 @@
     </tbody>
   </table>
   <p>Admins change fees; a member can never change a fee, a role or a payout, not even their own.</p>
+
+  <h3 id="art-my-money" data-roles="member,admin">My money: your gigs, fees and statement</h3>
+  <p><b class="ui">My money</b> is each member’s own account with the band: every gig with their fee, and whether it was paid. Every member has it, admins included.</p>
+  <ol class="steps">
+    <li>On Home, <b class="ui">Quick Actions</b> → <b class="ui">Members</b>, then your own name.</li>
+    <li>Under <b class="ui">Paid · {year}</b>, tap <b class="ui">My money</b>.</li>
+  </ol>
+  <ul>
+    <li><b class="ui">GIGS PLAYED · {year}</b> is the total of your fees for the gigs already played that year; <b class="ui">PAID</b>, <b class="ui">DUE</b> and <b class="ui">COMING UP</b> are what you received, what the band still owes you and the gigs still to come.</li>
+    <li>Each gig shows its date and your fee; a paid one says how and when, such as Paid · Zelle · Nov 14, with the note the admin wrote. The two chips at the top switch between this year and last year.</li>
+    <li><b class="ui">Download statement</b> makes the PDF for the year on screen. <b class="ui">Another period</b> → <b class="ui">Custom</b>, with <b class="ui">From</b> and <b class="ui">To</b>, then <b class="ui">Download PDF</b>, for other dates.</li>
+    <li>The statement lists the payouts the band recorded in BandWith; it is not a tax form.</li>
+  </ul>
+  <div class="roles">
+    <div data-role="member">Sees only their own gigs and fees.</div>
+    <div data-role="admin">Has <b class="ui">My money</b> too, on their own page and on their own row of the member stats in Analytics. For another musician, an admin downloads the statement from the gig (<a data-ref="how-a-musician-was-paid">how a musician was paid</a>).</div>
+  </div>
+  <aside class="note privacy">The sheet says <b class="ui">Only you and the band’s admins see this.</b> Other musicians’ fees, the gig price and the band fund never appear here.</aside>
+  <figure class="shot" data-shot="my-money" data-device="phone"><figcaption>My money for the year: paid, due, coming up and every gig with your fee.</figcaption></figure>
 
   <h3 id="art-analytics" data-roles="admin">Analytics (Data insights)</h3>
   <p>On Home, under <b class="ui">Quick Actions</b>, tap <b class="ui">Analytics</b>. The screen is called <b class="ui">Data insights</b>, with the band name and the year above the title, and covers the current calendar year.</p>
@@ -534,7 +553,7 @@
     <li>Declined: every event they said no to. Awaiting reply: upcoming events they have not answered.</li>
     <li>Not paid yet: earned minus what was marked paid.</li>
   </ul>
-  <p>You come first, then active members by number of gigs. People who left the band are listed last with <b class="ui">Former member</b>.</p>
+  <p>You come first, then active members by number of gigs. People who left the band are listed last with <b class="ui">Former member</b>. On your own row, <b class="ui">My money</b> opens your gigs, your fees and your statement (<a data-ref="my-money">My money</a>).</p>
   <div class="roles">
     <div data-role="admin">Sees every member.</div>
     <div data-role="member">The database returns only their own row, titled <b class="ui">Your year</b>. Members have no button to open Analytics.</div>

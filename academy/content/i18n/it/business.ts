@@ -822,7 +822,7 @@ const business: AreaText = {
       roles: ["admin", "member", "deputy"],
       kind: "task",
       keywords: ["pagamento", "pagare i musicisti", "segnare pagato", "pagato", "dovuto", "compenso", "non ancora pagato"],
-      related: ["what-members-see-of-money", "analytics", "gig-workspace"],
+      related: ["how-a-musician-was-paid", "my-money", "what-members-see-of-money", "analytics", "gig-workspace"],
       body: [
         { type: "p", text: "Un pagamento è da fare quando un gig della band è finito (confermato o completato), il musicista ha confermato, ha un compenso sopra zero e non è ancora segnato come pagato. È la band che paga i suoi musicisti, non il cliente che paga la band." },
         {
@@ -831,7 +831,7 @@ const business: AreaText = {
           items: [
             "Nella Home, in **Tocca a te**, tocca **Paga** su **Pagamenti da fare**. Puoi anche aprire il gig e toccare **COMPENSI E PAGAMENTI**.",
             "Il foglio **Compensi e pagamenti** mostra il **Compenso band**, **PAGAMENTI DA FARE · {count}** con l’importo, e ogni musicista con il suo compenso e **PAGATO** o **IN ATTESA**.",
-            "Tocca l’interruttore rotondo accanto a un musicista per segnarlo come pagato, o toccalo di nuovo per annullare.",
+            "Tocca l’interruttore rotondo accanto a un musicista per segnarlo come pagato, o toccalo di nuovo per annullare. Quando lo segni come pagato, un pannello chiede come e quando ([[how-a-musician-was-paid]]).",
             "Oppure tocca **SEGNA TUTTI COME PAGATI**. Segna i musicisti che devono essere pagati: quelli che hanno confermato, hanno un compenso sopra zero e non sono ancora pagati. Chi non ha confermato resta com’è.",
           ],
         },
@@ -840,7 +840,7 @@ const business: AreaText = {
           type: "roles",
           rows: [
             { role: "admin", text: "Vede ogni musicista da pagare su ogni gig e lo segna come pagato." },
-            { role: "member", text: "Vede solo il proprio pagamento: **Ti spettano {amount}** in **Tocca a te** nella Home, con **Apri**. Sul gig, **DETTAGLI PAGAMENTO** mostra **Il compenso assegnato** e **PAGATO** o **IN ATTESA**. I membri non possono cambiare compensi né pagamenti." },
+            { role: "member", text: "Vede solo il proprio pagamento: **Ti spettano {amount}** in **Tocca a te** nella Home, con **Apri**. Sul gig, **DETTAGLI PAGAMENTO** mostra **Il compenso assegnato** e **PAGATO** o **IN ATTESA**. I membri non possono cambiare compensi né pagamenti. **I miei compensi** elenca ogni gig e ogni pagamento dell’anno ([[my-money]])." },
             { role: "deputy", text: "Come un membro: solo il proprio compenso per il gig in cui sostituisce." },
           ],
         },
@@ -877,7 +877,7 @@ const business: AreaText = {
       roles: ["admin", "member", "deputy"],
       kind: "reference",
       keywords: ["privacy", "compensi", "chi vede cosa", "compenso del membro", "riservato"],
-      related: ["payouts-due", "money-on-home", "analytics", "contracts-and-docs"],
+      related: ["my-money", "payouts-due", "money-on-home", "analytics", "contracts-and-docs"],
       body: [
         { type: "note", tone: "privacy", text: "Membri e sostituti vedono solo il proprio compenso e la logistica. Non vedono mai i compensi degli altri, i totali dei preventivi, il prezzo del gig, il cliente o le finanze della band. Lo impone il database, non è solo nascosto nell’app." },
         {
@@ -886,7 +886,7 @@ const business: AreaText = {
           rows: [
             ["Preventivi", "Tutto", "Niente. I membri ricevono solo una scheda che chiede di tenere libera la data: giorno, orario e luogo, nessun compenso"],
             ["Compenso del gig", "**Compenso band**, compenso di ogni musicista, cassa della band, acconto", "Solo **Il tuo compenso**"],
-            ["Pagamenti", "Tutti quelli da pagare", "Il proprio pagamento e **PAGATO** / **IN ATTESA**"],
+            ["Pagamenti", "Tutti quelli da pagare, come e quando è stato pagato ognuno, l’estratto di ogni musicista", "Il proprio pagamento e **PAGATO** / **IN ATTESA**, e il proprio anno in **I miei compensi** ([[my-money]])"],
             ["Contratti e rider", "Tutto", "Niente"],
             ["Flusso di cassa", "Tutto", "Niente"],
             ["Metriche della Home", "**INCASSI**, **PREVENTIVI ATTIVI**", "**COMPENSI IN ARRIVO**, **TOTALE GUADAGNATO** (i propri)"],
@@ -895,6 +895,56 @@ const business: AreaText = {
           ],
         },
         { type: "p", text: "I compensi li cambiano gli admin; un membro non può mai cambiare un compenso, un ruolo o un pagamento, nemmeno i propri." },
+      ],
+    },
+    {
+      id: "my-money",
+      title: "I miei compensi: i tuoi gig, i compensi e l’estratto",
+      summary: "Vedi quanto hai guadagnato con la band quest’anno, cosa è stato pagato, cosa ti spetta ancora e cosa è in arrivo, e scarica il tuo estratto.",
+      roles: ["member", "admin"],
+      kind: "task",
+      keywords: ["i miei compensi", "my money", "compensi", "guadagni", "pagato", "da pagare", "in arrivo", "estratto", "totale dell’anno", "scarica"],
+      related: ["how-a-musician-was-paid", "payouts-due", "what-members-see-of-money", "member-detail", "member-stats"],
+      body: [
+        { type: "p", text: "**I miei compensi** è il tuo conto con la band: ogni gig con il tuo compenso, e se è stato pagato. Ce l’ha ogni membro, admin compresi." },
+        {
+          type: "steps",
+          title: "Aprirlo",
+          items: [
+            "Nella Home, sotto **Azioni rapide**, tocca **Membri**.",
+            "Tocca il tuo nome.",
+            "Sotto **Pagato · {year}**, tocca **I miei compensi**.",
+          ],
+        },
+        {
+          type: "list",
+          title: "Cosa vedi",
+          items: [
+            "**GIG SUONATI · {year}**: il totale dei tuoi compensi per i gig già suonati in quell’anno.",
+            "**PAGATO**, **DA PAGARE** e **IN ARRIVO**: quanto hai ricevuto, quanto la band ti deve ancora e i gig che devono ancora arrivare.",
+            "Ogni gig con la data e il tuo compenso. Uno pagato dice come e quando, per esempio Pagato · Zelle · 14 nov, con la nota scritta dall’admin.",
+            "Le due etichette in alto passano da quest’anno all’anno scorso.",
+          ],
+        },
+        {
+          type: "steps",
+          title: "Scaricare il tuo estratto",
+          items: [
+            "Tocca **Scarica l’estratto** per l’anno sullo schermo.",
+            "Per altre date, tocca **Altro periodo**, scegli **Personalizzato**, imposta **Dal** e **Al**, poi tocca **Scarica PDF**.",
+            "Salva o manda il PDF come fai di solito.",
+          ],
+        },
+        { type: "p", text: "L’estratto elenca i pagamenti che la band ha registrato in BandWith. Non è un documento fiscale." },
+        {
+          type: "roles",
+          rows: [
+            { role: "member", text: "Vede solo i propri gig e i propri compensi." },
+            { role: "admin", text: "Ha anche lui **I miei compensi**, nella propria pagina e nella propria riga delle statistiche dei membri in Statistiche. Per un altro musicista, un admin scarica l’estratto dal gig ([[how-a-musician-was-paid]])." },
+          ],
+        },
+        { type: "note", tone: "privacy", text: "Il pannello dice **Lo vedete solo tu e gli admin della band.** I compensi degli altri musicisti, il prezzo del gig e la cassa della band qui non compaiono mai." },
+        { type: "shot", id: "my-money", caption: "I miei compensi per l’anno: pagato, da pagare, in arrivo e ogni gig con il tuo compenso." },
       ],
     },
 
@@ -940,7 +990,7 @@ const business: AreaText = {
       roles: ["admin", "member"],
       kind: "reference",
       keywords: ["statistiche membri", "presenze", "gig suonati", "guadagnato", "dovuto", "ex membro"],
-      related: ["analytics", "payouts-due"],
+      related: ["analytics", "payouts-due", "my-money"],
       body: [
         { type: "p", text: "La scheda **Membri** in fondo alle statistiche elenca ogni musicista con una riga come “{count} suonati · {count} in arrivo · {count} prove”, più i rifiuti e le risposte “in attesa” quando ce ne sono, i guadagni e un’etichetta “{amount} ancora da pagare” quando la band gli deve ancora dei soldi." },
         {
@@ -955,6 +1005,7 @@ const business: AreaText = {
           ],
         },
         { type: "p", text: "Prima ci sei tu, poi i membri attivi in base al numero di gig. Chi ha lasciato la band compare in fondo con **Ex membro**." },
+        { type: "p", text: "Nella tua riga, **I miei compensi** apre i tuoi gig, i tuoi compensi e il tuo estratto ([[my-money]])." },
         {
           type: "roles",
           rows: [

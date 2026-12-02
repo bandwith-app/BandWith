@@ -257,14 +257,14 @@ const people: AreaModule = {
       roles: ['admin', 'member'],
       kind: 'reference',
       keywords: ['member profile', 'member stats', 'paid this year', 'contact', 'phone', 'email'],
-      related: ['band-members', 'who-sees-what', 'make-admin'],
+      related: ['band-members', 'my-money', 'who-sees-what', 'make-admin'],
       body: [
         { type: 'p', text: 'Tap a person on **Band members** to open their page.' },
         {
           type: 'list',
           items: [
             'At the top: photo, name, instrument and role.',
-            '**Gigs this year**: gigs played plus gigs coming up, with a dot meter. **Paid · {year}**: what they were paid, and how much is still owed.',
+            '**Gigs this year**: gigs played plus gigs coming up, with a dot meter. **Paid · {year}**: what they were paid, and how much is still owed. On your own page, **My money** under it opens your gigs, your fees and your statement ([[my-money]]).',
             '**Next for {name}**: their upcoming events in this band, each with their answer (confirmed, pending, declined).',
             '**Contacts**: email and phone, each with a copy button. Tap one to write or call.',
             '**Message** opens a direct chat. **Make admin** / **Make member** and **Remove from band** are for admins.',

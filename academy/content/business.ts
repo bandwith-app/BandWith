@@ -830,7 +830,7 @@ const business: AreaModule = {
       roles: ['admin', 'member', 'deputy'],
       kind: 'task',
       keywords: ['payout', 'pay musicians', 'mark paid', 'paid', 'owed', 'fee', 'not paid yet'],
-      related: ['what-members-see-of-money', 'analytics', 'gig-workspace'],
+      related: ['how-a-musician-was-paid', 'my-money', 'what-members-see-of-money', 'analytics', 'gig-workspace'],
       body: [
         { type: 'p', text: 'A payout is due when a band gig is over (confirmed or completed), the musician confirmed, has a fee above zero and is not marked paid yet. This is the band paying its musicians, not the client paying the band.' },
         {
@@ -839,7 +839,7 @@ const business: AreaModule = {
           items: [
             'On Home, under **Your turn**, tap **Pay** on **Payouts due**. You can also open the gig and tap **FEE & PAYOUTS**.',
             'The **Fee & payouts** sheet shows the **Band fee**, **PAYOUTS DUE · {count}** with the amount, and each musician with their fee and **PAID** or **PENDING**.',
-            'Tap the round toggle next to a musician to mark them paid, or tap it again to undo.',
+            'Tap the round toggle next to a musician to mark them paid: a sheet asks how and when ([[how-a-musician-was-paid]]). Tap it again to undo.',
             'Or tap **MARK ALL AS PAID**. It marks the musicians who are owed: those who confirmed, have a fee above zero and are not paid yet. Musicians who have not confirmed stay as they are.',
           ],
         },
@@ -848,7 +848,7 @@ const business: AreaModule = {
           type: 'roles',
           rows: [
             { role: 'admin', text: 'Sees every musician owed on every gig and marks them paid.' },
-            { role: 'member', text: "Sees only their own payout: **You're owed {amount}** under **Your turn** on Home, with **Open**. On the gig, **PAYOUT DETAILS** shows **Your assigned fee** and **PAID** or **PENDING**. Members can't change fees or payouts." },
+            { role: 'member', text: "Sees only their own payout: **You're owed {amount}** under **Your turn** on Home, with **Open**. On the gig, **PAYOUT DETAILS** shows **Your assigned fee** and **PAID** or **PENDING**. **My money** lists every gig and payout of the year ([[my-money]]). Members can't change fees or payouts." },
             { role: 'deputy', text: 'Like a member: only their own fee for the gig they cover.' },
           ],
         },
@@ -885,7 +885,7 @@ const business: AreaModule = {
       roles: ['admin', 'member', 'deputy'],
       kind: 'reference',
       keywords: ['privacy', 'fees', 'who sees what', 'member fee', 'confidential'],
-      related: ['payouts-due', 'money-on-home', 'analytics', 'contracts-and-docs'],
+      related: ['my-money', 'payouts-due', 'money-on-home', 'analytics', 'contracts-and-docs'],
       body: [
         { type: 'note', tone: 'privacy', text: "Members and deputies see only their own fee and the logistics. They never see other people's fees, quote totals, the gig price, the client or the band finances. This is enforced by the database, not only hidden in the app." },
         {
@@ -894,7 +894,7 @@ const business: AreaModule = {
           rows: [
             ['Quotes', 'Everything', 'Nothing. Members only get a card asking them to keep the date free: day, time and place, no fee'],
             ['Gig fee', '**Band fee**, every musician\'s fee, band fund, deposit', '**Your fee** only'],
-            ['Payouts', 'Everyone owed', 'Their own payout and **PAID** / **PENDING**'],
+            ['Payouts', 'Everyone owed, how and when each one was paid, every musician’s statement', 'Their own payout and **PAID** / **PENDING**, and their own year in **My money** ([[my-money]])'],
             ['Contracts and riders', 'Everything', 'Nothing'],
             ['Money flow', 'Everything', 'Nothing'],
             ['Home metrics', '**REVENUE**, **ACTIVE QUOTES**', '**UPCOMING PAY**, **TOTAL EARNED** (their own)'],
@@ -903,6 +903,56 @@ const business: AreaModule = {
           ],
         },
         { type: 'p', text: 'Admins change fees; a member can never change a fee, a role or a payout, even their own.' },
+      ],
+    },
+    {
+      id: 'my-money',
+      title: 'My money: your gigs, fees and statement',
+      summary: 'See what you earned with the band this year, what was paid, what is due and what is coming up, and download your statement.',
+      roles: ['member', 'admin'],
+      kind: 'task',
+      keywords: ['my money', 'my fees', 'earnings', 'paid', 'due', 'coming up', 'statement', 'year total', 'income', 'download'],
+      related: ['how-a-musician-was-paid', 'payouts-due', 'what-members-see-of-money', 'member-detail', 'member-stats'],
+      body: [
+        { type: 'p', text: '**My money** is your own account with the band: each gig with your fee, and whether it was paid. Every member has it, admins included.' },
+        {
+          type: 'steps',
+          title: 'Open it',
+          items: [
+            'On Home, under **Quick Actions**, tap **Members**.',
+            'Tap your own name.',
+            'Under **Paid · {year}**, tap **My money**.',
+          ],
+        },
+        {
+          type: 'list',
+          title: 'What you see',
+          items: [
+            '**GIGS PLAYED · {year}**: the total of your fees for the gigs already played that year.',
+            '**PAID**, **DUE** and **COMING UP**: what you received, what the band still owes you and the gigs still to come.',
+            'Each gig with its date and your fee. A paid one says how and when, such as Paid · Zelle · Nov 14, with the note the admin wrote.',
+            'The two chips at the top switch between this year and last year.',
+          ],
+        },
+        {
+          type: 'steps',
+          title: 'Download your statement',
+          items: [
+            'Tap **Download statement** for the year on screen.',
+            'For other dates, tap **Another period**, pick **Custom**, set **From** and **To**, then tap **Download PDF**.',
+            'Save or send the PDF the usual way.',
+          ],
+        },
+        { type: 'p', text: 'The statement lists the payouts the band recorded in BandWith. It is not a tax form.' },
+        {
+          type: 'roles',
+          rows: [
+            { role: 'member', text: 'Sees only their own gigs and fees.' },
+            { role: 'admin', text: 'Has **My money** too, on their own page and on their own row of the member stats in Analytics. For another musician, an admin downloads the statement from the gig ([[how-a-musician-was-paid]]).' },
+          ],
+        },
+        { type: 'note', tone: 'privacy', text: 'The sheet says **Only you and the band’s admins see this.** Other musicians’ fees, the gig price and the band fund never appear here.' },
+        { type: 'shot', id: 'my-money', caption: 'My money for the year: paid, due, coming up and every gig with your fee.' },
       ],
     },
 
@@ -948,7 +998,7 @@ const business: AreaModule = {
       roles: ['admin', 'member'],
       kind: 'reference',
       keywords: ['member stats', 'attendance', 'gigs played', 'earned', 'owed', 'former member'],
-      related: ['analytics', 'payouts-due'],
+      related: ['analytics', 'payouts-due', 'my-money'],
       body: [
         { type: 'p', text: 'The **Members** card at the bottom of Analytics lists every musician with a line like "{count} played · {count} coming up · {count} rehearsals", plus declines and "awaiting reply" when there are any, their earnings, and a "{amount} not paid yet" tag when the band still owes them.' },
         {
@@ -963,6 +1013,7 @@ const business: AreaModule = {
           ],
         },
         { type: 'p', text: 'You come first, then active members by number of gigs. People who left the band are listed last with **Former member**.' },
+        { type: 'p', text: 'On your own row, **My money** opens your gigs, your fees and your statement ([[my-money]]).' },
         {
           type: 'roles',
           rows: [
@@ -1156,6 +1207,12 @@ const business: AreaModule = {
     {
       id: 'analytics',
       how: 'Home > Quick Actions > Analytics. Capture the totals, Revenue vs previous period and Monthly breakdown.',
+      role: 'admin',
+      viewport: 'phone',
+    },
+    {
+      id: 'my-money',
+      how: 'Open the web demo. Under **Quick Actions**, tap **Members**, then Leo M. (you), then **My money**: one gig paid by Zelle, one due, three coming up.',
       role: 'admin',
       viewport: 'phone',
     },

@@ -125,3 +125,60 @@ describe('one-page tech pack (R3)', () => {
     expect(s).not.toContain('(DAY OF SHOW)');
   });
 });
+
+/**
+ * Plan R7: the monitor mixes on the tech pack. Who hears what, next to the
+ * monitors count, and the mix number on its wedge or IEM pack. Still one page.
+ */
+describe('monitor mixes on the tech pack (R7)', () => {
+  const withMixes = (n: number) => ({
+    ...stage,
+    monitorMixes: [
+      { id: 'm1', kind: 'wedge' as const, who: 'Lena', wants: 'Keys, lead vox', itemIds: ['w1'] },
+      { id: 'm2', kind: 'wedge' as const, who: 'Leo', wants: 'More vox, kick', itemIds: ['w2'] },
+      { id: 'm3', kind: 'iem' as const, who: 'Leo', wants: 'Full mix, click', itemIds: ['i'] },
+      ...Array.from({ length: Math.max(0, n - 3) }, (_, k) => ({ id: `x${k}`, kind: 'iem' as const, who: `Player ${k + 4}`, wants: 'Click, bass, a little of everything', itemIds: [] })),
+    ].slice(0, n),
+  });
+
+  it('lists each mix and puts its number on the wedge and the IEM pack, on page 1', () => {
+    const s = ascii(buildContractPdfBytes(rider(), { bandName: 'Velvet Static', stage: withMixes(3), times, stageUnits: 'imperial', now }));
+    const [page1, page2, ...more] = pageStreams(s);
+    expect(more).toHaveLength(0);
+    for (const text of [
+      '(MONITOR MIXES)',
+      '(1 \xB7 Wedge \xB7 Lena: Keys, lead vox)',
+      '(2 \xB7 Wedge \xB7 Leo: More vox, kick)',
+      '(3 \xB7 IEM \xB7 Leo: Full mix, click)',
+      '(M1)', '(M2)', '(M3)',
+      // The rest of the tech pack is still there.
+      '(MONITORS)', '(2 wedges \xB7 1 IEM pack)', '(POWER)', '(INPUT LIST)', '(Playback)', '(13)',
+    ]) expect(page1, text).toContain(text);
+    expect(page2).toContain('(WHO BRINGS WHAT)');
+    expect(page2).not.toContain('MONITOR MIXES');
+  });
+
+  it('stays one page with a mix per musician (8 mixes, 13 channels)', () => {
+    const s = ascii(buildContractPdfBytes(rider(), { bandName: 'Velvet Static', stage: withMixes(8), times, stageUnits: 'imperial', now }));
+    const pages = pageStreams(s);
+    expect(pages).toHaveLength(2);
+    expect(pages[0]).toContain('(MONITOR MIXES)');
+    expect(pages[0]).toContain('(8 \xB7 IEM \xB7 Player 8');
+    expect(pages[0]).toContain('(Playback)');
+    expect(pages[1]).toContain('(WHO BRINGS WHAT)');
+  });
+
+  it('no mixes: no block and no badges, as before', () => {
+    const s = ascii(buildContractPdfBytes(rider(), { bandName: 'Velvet Static', stage, times, stageUnits: 'imperial', now }));
+    expect(s).not.toContain('(MONITOR MIXES)');
+    expect(s).not.toContain('(M1)');
+    expect(s).toContain('(MONITORS)');
+  });
+
+  it('in the venue language', () => {
+    const s = ascii(buildContractPdfBytes(rider(), { bandName: 'Velvet Static', stage: withMixes(2), times, lang: 'it', stageUnits: 'metric', now }));
+    expect(s).toContain('(MIX MONITOR)');
+    expect(s).toContain('(1 \xB7 Spia \xB7 Lena: Keys, lead vox)');
+  });
+});
+

@@ -466,13 +466,13 @@
   <ol class="steps">
     <li>Su Home, in <b class="ui">Your turn</b>, toccare <b class="ui">Pay</b> su <b class="ui">Payouts due</b>; oppure aprire il gig e toccare <b class="ui">FEE &amp; PAYOUTS</b>.</li>
     <li>Il pannello <b class="ui">Fee &amp; payouts</b> mostra il <b class="ui">Band fee</b>, <b class="ui">PAYOUTS DUE · {count}</b> con l'importo, e ogni musicista con il suo compenso e <b class="ui">PAID</b> o <b class="ui">PENDING</b>.</li>
-    <li>Toccare l'interruttore tondo accanto a un musicista per segnarlo pagato; toccarlo di nuovo per annullare.</li>
+    <li>Toccare l'interruttore tondo accanto a un musicista per segnarlo pagato: un pannello chiede come e quando (<a data-ref="how-a-musician-was-paid">come è stato pagato un musicista</a>). Toccarlo di nuovo per annullare.</li>
     <li>Oppure toccare <b class="ui">MARK ALL AS PAID</b>. Segna i musicisti che devono essere pagati: quelli che hanno confermato, hanno un compenso sopra zero e non sono ancora pagati. Chi non ha confermato resta com'è.</li>
   </ol>
   <p>Analytics contiene lo stesso elenco con <b class="ui">MARK ALL AS PAID</b> per ogni gig (vedi <a data-ref="analytics">Analytics</a>). Un musicista pagato esce subito dall'elenco.</p>
   <div class="roles">
     <div data-role="admin">Vede tutti i musicisti da pagare su ogni gig e li segna come pagati.</div>
-    <div data-role="member">Vede solo il proprio pagamento: <b class="ui">You're owed {amount}</b> in <b class="ui">Your turn</b> su Home, con <b class="ui">Open</b>. Sul gig, <b class="ui">PAYOUT DETAILS</b> mostra <b class="ui">Your assigned fee</b> e <b class="ui">PAID</b> o <b class="ui">PENDING</b>. Non può modificare compensi o pagamenti.</div>
+    <div data-role="member">Vede solo il proprio pagamento: <b class="ui">You're owed {amount}</b> in <b class="ui">Your turn</b> su Home, con <b class="ui">Open</b>. Sul gig, <b class="ui">PAYOUT DETAILS</b> mostra <b class="ui">Your assigned fee</b> e <b class="ui">PAID</b> o <b class="ui">PENDING</b>. <b class="ui">My money</b> elenca ogni gig e ogni pagamento dell'anno (<a data-ref="my-money">I miei compensi</a>). Non può modificare compensi o pagamenti.</div>
     <div data-role="deputy">Come un membro: solo il proprio compenso per il gig che copre.</div>
   </div>
   <div class="devnote" data-devices="tablet">Su iPad il workspace del gig ha una scheda <b class="ui">MONEY</b> (solo admin) con lo stesso elenco di compensi e pagamenti.</div>
@@ -495,7 +495,7 @@
     <tbody>
       <tr><td>Preventivi</td><td>Tutto</td><td>Nulla; i membri ricevono solo una scheda che chiede di tenere libera la data: giorno, orario e luogo, nessun compenso</td></tr>
       <tr><td>Compenso del gig</td><td><b class="ui">Band fee</b>, compenso di ogni musicista, fondo band, acconto</td><td>Solo <b class="ui">Your fee</b></td></tr>
-      <tr><td>Pagamenti</td><td>Tutti i musicisti da pagare</td><td>Il proprio pagamento e <b class="ui">PAID</b> / <b class="ui">PENDING</b></td></tr>
+      <tr><td>Pagamenti</td><td>Tutti i musicisti da pagare, come e quando è stato pagato ognuno, l'estratto di ogni musicista</td><td>Il proprio pagamento e <b class="ui">PAID</b> / <b class="ui">PENDING</b>, e il proprio anno in <b class="ui">My money</b></td></tr>
       <tr><td>Contratti e rider</td><td>Tutto</td><td>Nulla</td></tr>
       <tr><td>Money flow</td><td>Tutto</td><td>Nulla</td></tr>
       <tr><td>Metriche su Home</td><td><b class="ui">REVENUE</b>, <b class="ui">ACTIVE QUOTES</b></td><td><b class="ui">UPCOMING PAY</b>, <b class="ui">TOTAL EARNED</b> (propri)</td></tr>
@@ -504,6 +504,25 @@
     </tbody>
   </table>
   <p>I compensi li cambiano gli admin; un membro non può mai cambiare un compenso, un ruolo o un pagamento, nemmeno il proprio.</p>
+
+  <h3 id="art-my-money" data-roles="member,admin">I miei compensi: i propri gig, i compensi e l'estratto</h3>
+  <p><b class="ui">My money</b> è il conto di ogni membro con la band: ogni gig con il proprio compenso, e se è stato pagato. Ce l'ha ogni membro, admin compresi.</p>
+  <ol class="steps">
+    <li>Su Home, <b class="ui">Quick Actions</b> → <b class="ui">Members</b>, poi il proprio nome.</li>
+    <li>Sotto <b class="ui">Paid · {year}</b>, toccare <b class="ui">My money</b>.</li>
+  </ol>
+  <ul>
+    <li><b class="ui">GIGS PLAYED · {year}</b> è il totale dei propri compensi per i gig già suonati in quell'anno; <b class="ui">PAID</b>, <b class="ui">DUE</b> e <b class="ui">COMING UP</b> sono quanto si è ricevuto, quanto la band deve ancora e i gig che devono ancora arrivare.</li>
+    <li>Ogni gig mostra la data e il proprio compenso; uno pagato dice come e quando, per esempio Paid · Zelle · Nov 14, con la nota scritta dall'admin. Le due etichette in alto passano da quest'anno all'anno scorso.</li>
+    <li><b class="ui">Download statement</b> crea il PDF per l'anno sullo schermo. <b class="ui">Another period</b> → <b class="ui">Custom</b>, con <b class="ui">From</b> e <b class="ui">To</b>, poi <b class="ui">Download PDF</b>, per altre date.</li>
+    <li>L'estratto elenca i pagamenti che la band ha registrato in BandWith; non è un documento fiscale.</li>
+  </ul>
+  <div class="roles">
+    <div data-role="member">Vede solo i propri gig e i propri compensi.</div>
+    <div data-role="admin">Ha anche lui <b class="ui">My money</b>, nella propria pagina e nella propria riga delle statistiche dei membri in Analytics. Per un altro musicista, un admin scarica l'estratto dal gig (<a data-ref="how-a-musician-was-paid">come è stato pagato un musicista</a>).</div>
+  </div>
+  <aside class="note privacy">Il pannello dice <b class="ui">Only you and the band’s admins see this.</b> I compensi degli altri musicisti, il prezzo del gig e la cassa della band qui non compaiono mai.</aside>
+  <figure class="shot" data-shot="my-money" data-device="phone"><figcaption>I miei compensi per l'anno: pagato, da pagare, in arrivo e ogni gig con il proprio compenso.</figcaption></figure>
 
   <h3 id="art-analytics" data-roles="admin">Analytics (Data insights)</h3>
   <p>Su Home, in <b class="ui">Quick Actions</b>, toccare <b class="ui">Analytics</b>. La schermata si chiama <b class="ui">Data insights</b>, con nome della band e anno sopra il titolo, e copre l'anno solare in corso.</p>
@@ -534,7 +553,7 @@
     <li>Rifiuti: tutti gli eventi a cui ha detto no. In attesa di risposta: eventi futuri a cui non ha risposto.</li>
     <li>Non ancora pagato: guadagnato meno quanto segnato come pagato.</li>
   </ul>
-  <p>L'utente corrente compare per primo, poi i membri attivi per numero di gig. Chi ha lasciato la band è in fondo con <b class="ui">Former member</b>.</p>
+  <p>L'utente corrente compare per primo, poi i membri attivi per numero di gig. Chi ha lasciato la band è in fondo con <b class="ui">Former member</b>. Nella propria riga, <b class="ui">My money</b> apre i propri gig, i compensi e l'estratto (<a data-ref="my-money">I miei compensi</a>).</p>
   <div class="roles">
     <div data-role="admin">Vede tutti i membri.</div>
     <div data-role="member">Il database restituisce solo la propria riga, intitolata <b class="ui">Your year</b>. I membri non hanno un pulsante per aprire Analytics.</div>
