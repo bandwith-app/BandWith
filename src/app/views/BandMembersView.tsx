@@ -54,6 +54,7 @@ import { useLaptopPose } from '@/app/components/duo/FoldSplit';
 import { instrumentText } from '@/lib/instruments';
 import { AcademyHelpButton } from '@/app/components/academy/AcademyHelpButton';
 import { HubLayout, useHubShell, type HubTab } from '@/app/components/bw/HubLayout';
+import { useAlive } from '@/lib/useAlive';
 
 /** Small stat card (Figma: label + 24pt dot value). */
 const StatCard: React.FC<{ label: string; value: number; delay: number }> = ({ label, value, delay }) => (
@@ -178,6 +179,7 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
   const [memberFind, setMemberFind] = useState('');
   const [deputyCount, setDeputyCount] = useState<number | undefined>(undefined);
 
+  const alive = useAlive();
   useEffect(() => {
     if (selectedBand?.id) {
       fetchMembers();
@@ -188,6 +190,7 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
     if (!selectedBand?.id) return;
     setLoading(true);
     const { data, error } = await getBandMembers(selectedBand.id);
+    if (!alive.current) return;
     if (data) setMembers(data);
     if (error) setError(error.message);
     setLoading(false);

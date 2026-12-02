@@ -479,6 +479,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
 
   useEffect(() => {
     if (!selectedBand?.id) return;
+    let live = true;
     const fetchLibrary = async () => {
       const [setlistsRes, taskTplRes] = await Promise.all([
         getSetlists(selectedBand.id),
@@ -488,12 +489,16 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
           .eq('band_id', selectedBand.id)
           .order('created_at', { ascending: false }),
       ]);
+      if (!live) return;
       if (setlistsRes.data) setSavedSetlists(setlistsRes.data);
       if (taskTplRes.data) setTaskTemplates(taskTplRes.data);
       const err = setlistsRes.error || taskTplRes.error;
       setLibraryError(err ? t("Couldn't load saved templates: {error}", { error: err.message }) : null);
     };
     fetchLibrary();
+    return () => {
+      live = false;
+    };
   }, [selectedBand?.id]);
 
   const MEMBERS = useMemo(() => bandMembers || [], [bandMembers]);

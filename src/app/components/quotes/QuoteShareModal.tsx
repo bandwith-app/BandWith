@@ -65,6 +65,7 @@ import {
   type QuoteLinkStatus,
   type QuoteMessageKind,
 } from '@/lib/services/quoteLinks';
+import { useAlive } from '@/lib/useAlive';
 
 export interface QuoteShareModalProps {
   isOpen: boolean;
@@ -167,6 +168,7 @@ export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
     setTimeout(() => setShareFeedback(null), tone === 'error' ? 5000 : 3000);
   };
 
+  const alive = useAlive();
   const loadAndGenerate = useCallback(async () => {
     setIsGenerating(true);
     setGenerateError(false);
@@ -175,19 +177,22 @@ export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
       if (bandId) {
         loadedSettings = await getBandPricing(bandId);
       }
+      if (!alive.current) return;
       setSettings(loadedSettings);
       setSettingsReady(true);
       // Paid plans §4.3: the mark when the band's plan has no branding.
       const plan = bandId ? await fetchBandPlan(bandId).catch(() => null) : null;
       const generated = await generateQuotePdf(quoteRef.current, bandName, loadedSettings, docLang, { madeWith: madeWithMark(plan) });
+      if (!alive.current) return;
       setPdfResult(generated);
       setActivePageIndex(0);
     } catch (err) {
+      if (!alive.current) return;
       console.error('[QuoteShareModal] Failed to generate PDF:', err);
       setPdfResult(null);
       setGenerateError(true);
     } finally {
-      setIsGenerating(false);
+      if (alive.current) setIsGenerating(false);
     }
     // Regenerate when the quote's content changes, not on every parent
     // render (callers often pass an inline object).

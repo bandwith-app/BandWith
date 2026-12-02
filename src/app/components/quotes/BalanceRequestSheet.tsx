@@ -48,6 +48,7 @@ import {
   type QuoteChannel,
   type QuoteLinkRow,
 } from '@/lib/services/quoteLinks';
+import { useAlive } from '@/lib/useAlive';
 
 /**
  * "Final balance" (saldo) of an accepted quote, migration 168. Admins only.
@@ -123,6 +124,7 @@ export const BalanceRequestSheet: React.FC<BalanceRequestSheetProps> = ({
   const quoteId = String(quote.id);
 
   // ── Load the band's payment details, the client link and the gig.
+  const alive = useAlive();
   const load = useCallback(async () => {
     setLoadError(false);
     const [pricing, state, g] = await Promise.all([
@@ -130,6 +132,7 @@ export const BalanceRequestSheet: React.FC<BalanceRequestSheetProps> = ({
       getQuoteLinkState(quoteId),
       getBalanceGig(quoteId, eventId || quote.convertedToEventId || null),
     ]);
+    if (!alive.current) return;
     if (state.error || g.error) {
       setLoadError(true);
       setLoaded(true);
@@ -148,6 +151,7 @@ export const BalanceRequestSheet: React.FC<BalanceRequestSheetProps> = ({
         row = again.data?.link ?? null;
       }
     }
+    if (!alive.current) return;
     setSettings(s);
     setLink(row);
     setGig(g.data);

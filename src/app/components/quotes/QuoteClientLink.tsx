@@ -32,6 +32,7 @@ import {
   type QuoteLinkRow,
   type QuoteMessageKind,
 } from '@/lib/services/quoteLinks';
+import { useAlive } from '@/lib/useAlive';
 
 /**
  * The client's confirmation link of a quote (migration 099), in the quote
@@ -95,8 +96,10 @@ export const QuoteClientLink: React.FC<QuoteClientLinkProps> = ({
   const onStatusSeenRef = useRef(onStatusSeen);
   onStatusSeenRef.current = onStatusSeen;
 
+  const alive = useAlive();
   const load = useCallback(async () => {
     const { data } = await getQuoteLinkState(quote.id);
+    if (!alive.current) return;
     setLoaded(true);
     if (!data) return;
     setLink(data.link);

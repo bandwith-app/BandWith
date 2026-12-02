@@ -401,11 +401,13 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onCreate, ed
 
   useEffect(() => {
     if (!selectedBand?.id) return;
+    let live = true;
     const fetchSongData = async () => {
       const [lib, taskTplRes] = await Promise.all([
         loadRehearsalLibrary(selectedBand.id),
         supabase.from('task_templates').select('*').eq('band_id', selectedBand.id).order('created_at', { ascending: false }),
       ]);
+      if (!live) return;
       setLibrary(lib.songs.map(dbSongToRehearsalSong));
       setTemplates(lib.setlists.map(({ setlist, songIds }) => dbSetlistToTemplate(setlist, songIds)));
       if (taskTplRes.data) {
@@ -413,6 +415,9 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onCreate, ed
       }
     };
     fetchSongData();
+    return () => {
+      live = false;
+    };
   }, [selectedBand?.id]);
 
   // Saved times come back as 22:00:00; the wizard works in HH:MM.
