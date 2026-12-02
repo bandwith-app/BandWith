@@ -19,7 +19,7 @@ import { useBandNotes } from '@/app/components/event/useBandNotes';
 import { PractiseNoteRow, notesCount, shortDay } from './ToPractiseCard';
 
 /**
- * To practise (plan live v2 Q4): every song with open rehearsal notes for me
+ * To practice (plan live v2 Q4): every song with open rehearsal notes for me
  * or the band. "On Home" is what my Home lists; "Hidden" what I took off it
  * ("Show on Home" brings it back). Practised is ticked here. A
  * `bw-pane-detail`: full screen on a phone and the closed Duo, the trailing
@@ -95,9 +95,9 @@ const PractiseScreen: React.FC<{ initial: PractiseFilter; bandId?: string | null
       className="bw-pane-detail bw-fold-form fixed inset-0 z-[74] bg-background text-foreground flex flex-col overflow-y-auto overflow-x-hidden"
       style={{ overscrollBehaviorX: 'none', touchAction: 'pan-y' }}
       role="dialog"
-      aria-label={t('To practise')}
+      aria-label={t('To practice')}
     >
-      <ScreenHeader pane onBack={closeToPractise} overline={bandName} title={t('To practise')} titleSize="h1">
+      <ScreenHeader pane onBack={closeToPractise} overline={bandName} title={t('To practice')} titleSize="h1">
         <div className="flex flex-wrap gap-2 pb-1" role="group" aria-label={t('Show')}>
           <Selector size="md" selected={filter === 'home'} onClick={() => setFilter('home')} count={lists.home.length}>
             {t('On Home')}
@@ -113,7 +113,7 @@ const PractiseScreen: React.FC<{ initial: PractiseFilter; bandId?: string | null
             <StickyNote className="w-9 h-9 text-muted-foreground" aria-hidden />
             <p className="bw-body-md text-muted-foreground max-w-sm">
               {filter === 'home'
-                ? t('Nothing to practise. Notes from rehearsals for you or the band show here.')
+                ? t('Nothing to practice. Notes from rehearsals for you or the band show here.')
                 : t('No hidden songs. Hide a song from Home and it waits here.')}
             </p>
           </Card>
@@ -124,7 +124,7 @@ const PractiseScreen: React.FC<{ initial: PractiseFilter; bandId?: string | null
           return (
             <section
               key={g.songId}
-              aria-label={t('To practise · {title}', { title })}
+              aria-label={t('To practice · {title}', { title })}
               className="rounded-[24px] p-4 flex flex-col gap-2 bg-card text-card-foreground min-w-0"
             >
               <button

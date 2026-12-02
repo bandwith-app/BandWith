@@ -89,7 +89,7 @@ const forLabel = (n: RehearsalNote, members: NoteMember[], t: T) => {
 const stateLabel = (n: RehearsalNote, userId: string | undefined, t: T) => {
   const s = myNoteState(n, userId);
   if (s === 'ok') return t('OK', { context: 'note' });
-  if (s === 'practised') return t('Practised');
+  if (s === 'practised') return t('Practiced');
   if (s === 'marked') return t('To write');
   return t('Open', { context: 'note' });
 };
@@ -383,7 +383,7 @@ export const NoteItem: React.FC<{
               controls.practised(note.id, state !== 'practised');
             }}
           >
-            <Check className="w-4 h-4" aria-hidden /> {t('Practised')}
+            <Check className="w-4 h-4" aria-hidden /> {t('Practiced')}
           </button>
         )}
         {canMarkOk(note, me, controls.isAdmin) && (

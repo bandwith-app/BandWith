@@ -66,7 +66,7 @@ test('@laptop the song page keeps its words and controls off the fold', async ({
   await app.check('song page in Laptop pose, scrolled');
 
   // The one primary stays in reach on the Deck, clear of its bar.
-  const practise = page.getByRole('button', { name: new RegExp(`^${app.t('Practise')}`) });
+  const practise = page.getByRole('button', { name: new RegExp(`^${app.t('Practice')}`) });
   await expect(practise).toBeInViewport({ ratio: 1 });
   const p = (await practise.boundingBox())!;
   expect(p.y).toBeGreaterThanOrEqual(fold.bottom);
@@ -75,7 +75,7 @@ test('@laptop the song page keeps its words and controls off the fold', async ({
     const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
     return !!top && el.contains(top);
   });
-  expect(reachable, 'Practise is not under the Deck bar').toBe(true);
+  expect(reachable, 'Practice is not under the Deck bar').toBe(true);
   // ...and no line shows through between it and the screen's bottom edge.
   await page.evaluate((el) => el.scrollTo({ top: 0 }));
   await app.settle();
@@ -94,7 +94,7 @@ test('@laptop the song page keeps its words and controls off the fold', async ({
     }
     return out;
   }, p.y + p.height);
-  expect(under, 'words showing under the Practise bar').toEqual([]);
+  expect(under, 'words showing under the Practice bar').toEqual([]);
 
   // The other tabs too.
   await page.evaluate((el) => el.scrollTo({ top: 0 }));

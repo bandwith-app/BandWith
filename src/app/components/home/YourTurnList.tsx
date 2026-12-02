@@ -155,7 +155,7 @@ function useRow(item: TurnItem, isAdmin: boolean, h: YourTurnHandlers): RowView 
     case 'practise':
       return {
         icon: <Music />,
-        title: t('To practise: {title}', { title: item.title || t('Song') }),
+        title: t('To practice: {title}', { title: item.title || t('Song') }),
         meta: [
           item.notes === 1 ? t('1 note') : t('{count} notes', { count: item.notes }),
           t('From the rehearsal of {date}', { date: shortDate(item.lastDate) }),

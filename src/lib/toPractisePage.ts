@@ -1,5 +1,5 @@
 /**
- * The To practise page (plan live v2 Q4): every song with open rehearsal
+ * The To practice page (plan live v2 Q4): every song with open rehearsal
  * notes for me, the ones on my Home and the ones I hid. Mounted once
  * (AuthenticatedApp), opened from Home "See all", the Repertoire and the
  * song page.

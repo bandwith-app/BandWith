@@ -112,7 +112,7 @@ describe('homeCovered: layers opened from Home hold the gig back', () => {
     ).toEqual([false, false, true]);
   });
 
-  it('the gig waits behind the To practise page (See all), and shows once it closes', () => {
+  it('the gig waits behind the To practice page (See all), and shows once it closes', () => {
     // CI, iPad landscape: the events arrived after "See all"; the gig opened
     // over the page and took the taps meant for its Hidden filter.
     expect(

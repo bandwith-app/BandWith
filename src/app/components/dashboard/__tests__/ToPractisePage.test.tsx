@@ -3,7 +3,7 @@ import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
 import { render, screen, cleanup, fireEvent, within, act } from '@testing-library/react';
 import type { RehearsalNote } from '@/lib/rehearsalNotes';
 
-/** Plan live v2 Q4: the To practise page, with what I hid from Home. */
+/** Plan live v2 Q4: the To practice page, with what I hid from Home. */
 vi.mock('@/lib/haptics', () => ({
   haptic: { tap: vi.fn(), medium: vi.fn(), confirm: vi.fn(), delete: vi.fn(), selection: vi.fn() },
 }));
@@ -65,28 +65,28 @@ afterEach(() => {
   cleanup();
 });
 
-describe('To practise page', () => {
-  it('lists every song on my Home, with its notes and Practised for mine', () => {
+describe('To practice page', () => {
+  it('lists every song on my Home, with its notes and Practiced for mine', () => {
     render(<ToPractisePage />);
     act(() => openToPractise());
-    const page = screen.getByRole('dialog', { name: 'To practise' });
+    const page = screen.getByRole('dialog', { name: 'To practice' });
     expect(within(page).getByRole('button', { name: /On Home/ })).toHaveAttribute('aria-pressed', 'true');
-    const song = within(page).getByRole('region', { name: 'To practise · Superstition' });
+    const song = within(page).getByRole('region', { name: 'To practice · Superstition' });
     expect(within(song).getAllByRole('listitem')).toHaveLength(2);
-    fireEvent.click(within(song).getByRole('button', { name: /Practised/ }));
+    fireEvent.click(within(song).getByRole('button', { name: /Practiced/ }));
     expect(practised).toHaveBeenCalledWith('m', true);
   });
 
   it('Hide from Home moves the song to Hidden; Show on Home brings it back', () => {
     const { rerender } = render(<ToPractisePage />);
     act(() => openToPractise());
-    const page = () => screen.getByRole('dialog', { name: 'To practise' });
+    const page = () => screen.getByRole('dialog', { name: 'To practice' });
     fireEvent.click(within(page()).getByRole('button', { name: 'Hide Superstition from Home' }));
     expect(hide).toHaveBeenCalledWith(expect.arrayContaining(['a', 'm']), true);
     rerender(<ToPractisePage />);
-    expect(within(page()).queryByRole('region', { name: 'To practise · Superstition' })).toBeNull();
+    expect(within(page()).queryByRole('region', { name: 'To practice · Superstition' })).toBeNull();
     fireEvent.click(within(page()).getByRole('button', { name: /Hidden/ }));
-    const hiddenSong = within(page()).getByRole('region', { name: 'To practise · Superstition' });
+    const hiddenSong = within(page()).getByRole('region', { name: 'To practice · Superstition' });
     fireEvent.click(within(hiddenSong).getByRole('button', { name: 'Show Superstition on Home' }));
     expect(hide).toHaveBeenLastCalledWith(expect.arrayContaining(['a', 'm']), false);
     rerender(<ToPractisePage />);
@@ -97,7 +97,7 @@ describe('To practise page', () => {
     state.hidden = new Set(['p']);
     render(<ToPractisePage />);
     act(() => openToPractise('hidden'));
-    const page = screen.getByRole('dialog', { name: 'To practise' });
+    const page = screen.getByRole('dialog', { name: 'To practice' });
     expect(within(page).getByRole('button', { name: /Hidden/ })).toHaveAttribute('aria-pressed', 'true');
     fireEvent.click(within(page).getByRole('button', { name: 'Open Paper Boats' }));
     expect(openSongPage).toHaveBeenCalledWith('s2', 'b');

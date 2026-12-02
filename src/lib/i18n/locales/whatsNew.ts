@@ -62,14 +62,14 @@ const rows: Record<string, Record<Locale, string>> = {
     de: "Du bist dran, oben auf Start",
     pt: "Sua vez, no topo do Início",
   },
-  "Home opens with one list of what needs you: gigs to confirm, payouts, polls, songs to practise, invites. Each line has its own button. When it’s empty, you’re all caught up.": {
+  "Home opens with one list of what needs you: gigs to confirm, payouts, polls, songs to practice, invites. Each line has its own button. When it’s empty, you’re all caught up.": {
     it: "La Home si apre con un’unica lista di ciò che aspetta te: gig da confermare, pagamenti, sondaggi, brani da studiare, inviti. Ogni riga ha il suo pulsante. Quando è vuota, sei in pari.",
     es: "Inicio se abre con una sola lista de lo que te necesita: conciertos por confirmar, pagos, encuestas, canciones para practicar, invitaciones. Cada línea tiene su botón. Cuando está vacía, lo tienes todo al día.",
     fr: "L’accueil s’ouvre sur une seule liste de ce qui t’attend : concerts à confirmer, paiements, sondages, morceaux à travailler, invitations. Chaque ligne a son bouton. Quand elle est vide, tu es à jour.",
     de: "Start öffnet mit einer Liste von allem, was auf dich wartet: Gigs zum Bestätigen, Auszahlungen, Umfragen, Songs zum Üben, Einladungen. Jede Zeile hat ihren eigenen Button. Ist sie leer, bist du auf dem neuesten Stand.",
     pt: "O Início abre com uma lista só do que precisa de você: shows para confirmar, pagamentos, enquetes, músicas para praticar, convites. Cada linha tem seu botão. Quando está vazia, está tudo em dia.",
   },
-  "Practise at home": {
+  "Practice at home": {
     it: "Studia a casa",
     es: "Practica en casa",
     fr: "Travaille chez toi",
@@ -90,7 +90,7 @@ const rows: Record<string, Record<Locale, string>> = {
     de: "Jeder Song hat seine Seite",
     pt: "Cada música tem sua página",
   },
-  "Tap a song to open it: lyrics and chords, chart, audio, band notes, your notes and Practise. Edit and Delete are under Options.": {
+  "Tap a song to open it: lyrics and chords, chart, audio, band notes, your notes and Practice. Edit and Delete are under Options.": {
     it: "Tocca un brano per aprirlo: testo e accordi, spartito, audio, note della band, le tue note e Studia. Modifica ed Elimina sono in Opzioni.",
     es: "Toca una canción para abrirla: letra y acordes, partitura, audio, notas de la banda, tus notas y Practicar. Editar y Eliminar están en Opciones.",
     fr: "Touche un morceau pour l’ouvrir : paroles et accords, partition, audio, notes du groupe, tes notes et Travailler. Modifier et Supprimer sont dans Options.",
@@ -125,14 +125,14 @@ const rows: Record<string, Record<Locale, string>> = {
     de: "Außerdem in dieser Version:",
     pt: "Também nesta versão:",
   },
-  "To practise, tidier": {
+  "To practice, tidier": {
     it: "Da studiare, più in ordine",
     es: "Para practicar, más ordenado",
     fr: "À travailler, plus clair",
     de: "Zum Üben, aufgeräumter",
     pt: "Para praticar, mais organizado",
   },
-  "One line per song on Home; a hidden song keeps its notes on the To practise page.": {
+  "One line per song on Home; a hidden song keeps its notes on the To practice page.": {
     it: "Una riga per brano nella Home; un brano nascosto conserva le sue note nella pagina Da studiare.",
     es: "Una línea por canción en Inicio; una canción oculta conserva sus notas en la página Para practicar.",
     fr: "Une ligne par morceau sur l’accueil ; un morceau masqué garde ses notes sur la page À travailler.",

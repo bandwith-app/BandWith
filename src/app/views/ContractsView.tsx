@@ -725,7 +725,8 @@ export const ContractsView: React.FC<ContractsViewProps> = ({ onBack, bandId, pr
             <p className="bw-body-sm text-muted-foreground">{t('No documents match your search or filter.')}</p>
           </Card>
         ) : (
-          <ul className="flex flex-col gap-4" aria-label={t('Documents ({count})', { count: filteredContracts.length })}>
+          // isolate: the cards' raised parts (chip, "…" button, menu) stack inside the list, so they scroll under the pinned "Create document".
+          <ul className="isolate flex flex-col gap-4" aria-label={t('Documents ({count})', { count: filteredContracts.length })}>
             {filteredContracts.map((contract, index) => {
               const rider = isRider(contract);
               const TypeIcon = rider ? ScrollText : FileText;
@@ -911,8 +912,9 @@ export const ContractsView: React.FC<ContractsViewProps> = ({ onBack, bandId, pr
                     )}
                     {linkableEvents.map((ev) => (
                       <Selector key={ev.id} size="md" selected={formEventId === ev.id} onClick={() => linkEvent(ev)} className="shrink-0 max-w-[260px]">
-                        <span className="truncate">{ev.title}</span>
-                        {ev.event_date && <span className="opacity-60 shrink-0">{formatContractDate(ev.event_date, intlLocale())}</span>}
+                        {ev.title}
+                        {/* " · " between the gig and its date: the chip's label is one line of text. */}
+                        {ev.event_date && <span className="opacity-60">{` · ${formatContractDate(ev.event_date, intlLocale())}`}</span>}
                       </Selector>
                     ))}
                   </div>

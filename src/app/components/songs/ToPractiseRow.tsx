@@ -9,7 +9,7 @@ import { useBandNotes } from '@/app/components/event/useBandNotes';
 import { NewBadge, useNewBadge } from '@/app/components/onboarding/NewBadge';
 
 /**
- * Repertoire (plan live v2 Q4): a way into To practise, also for the songs I
+ * Repertoire (plan live v2 Q4): a way into To practice, also for the songs I
  * hid from Home. Nothing while there's nothing to practise.
  */
 export const ToPractiseRow: React.FC<{ bandId: string | null | undefined; userId: string | null | undefined }> = ({ bandId, userId }) => {
@@ -17,14 +17,14 @@ export const ToPractiseRow: React.FC<{ bandId: string | null | undefined; userId
   const on = useBandFlag(bandId ?? null, 'rehearsal_notes');
   const { notes, hidden } = useBandNotes(bandId, userId, on);
   const lists = useMemo(() => splitHidden(toPractise(notes, userId), hidden), [notes, userId, hidden]);
-  // What's new (Part N): "New" until the To practise page is opened.
+  // What's new (Part N): "New" until the To practice page is opened.
   const badge = useNewBadge('to-practise');
   if (!on || !bandId || (lists.home.length === 0 && lists.hidden.length === 0)) return null;
   const songs = lists.home.length === 1 ? t('1 song from rehearsals') : t('{count} songs from rehearsals', { count: lists.home.length });
   return (
     <ListRow
       icon={<StickyNote />}
-      title={t('To practise')}
+      title={t('To practice')}
       subtitle={lists.hidden.length ? `${songs} · ${t('{count} hidden', { count: lists.hidden.length })}` : songs}
       trailing={badge.shown ? (<><NewBadge /><ChevronRight className="w-5 h-5 shrink-0" aria-hidden /></>) : undefined}
       onClick={() => {

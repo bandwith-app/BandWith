@@ -98,10 +98,10 @@ check (`app.check`) on each screen it reaches.
 | Rehearsal session between two devices: the admin's start, pause and end reach a member (summary without Resume) | `rehearsal-session` | full |
 | Rehearsal session lifecycle (start → pause → resume → end → summary → page; restart) | model `rehearsal-live` | phone-portrait |
 | Rehearsal notes: Mark in Live (song + minute), write it at the pause with a preset and text, read it on the rehearsal page (Duo Laptop: the notes pad's Mark and one-tap preset) | `rehearsal-notes` | all |
-| Rehearsal notes: a member marks Practised on a note for them, no OK, no Edit on others' notes | `rehearsal-notes` | full |
+| Rehearsal notes: a member marks Practiced on a note for them, no OK, no Edit on others' notes | `rehearsal-notes` | full |
 | Rehearsal notes: an admin confirms OK and assigns a new note to a member | `rehearsal-notes` | full |
 | Rehearsal notes between two devices: a mark shows on the other phone's Live | `rehearsal-notes` | full |
-| To practise: Home's Your turn row by song → Open, Practised on a note for me on the song page, the song page's "From rehearsals" (tempo / key → set on the song or suggested), Duo Laptop desk action items | `to-practise` | all |
+| To practice: Home's Your turn row by song → Open, Practiced on a note for me on the song page, the song page's "From rehearsals" (tempo / key → set on the song or suggested), Duo Laptop desk action items | `to-practise` | all |
 | Next rehearsal: "From last time" with OK for admins, Live badge opens a song's earlier notes | `to-practise` | full |
 | New rehearsal: focus songs offered from open notes, one tap adds one | `to-practise` | full |
 | Rehearsal note lifecycle (mark → write → save → page → OK → reopen) | model `rehearsal-note` | phone-portrait |

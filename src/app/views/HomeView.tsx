@@ -439,14 +439,14 @@ export const HomeView: React.FC<HomeViewProps> = ({
   }, [rehearsalPolls, isAdmin, currentUserId, isSolo]);
 
   // Payouts due after a show: admins see every musician, members only their own fee.
-  // To practise (plan A3): open rehearsal notes for me or the band, by song.
+  // To practice (plan A3): open rehearsal notes for me or the band, by song.
   const notesOn = useBandFlag(isSolo ? null : contextBand?.id, 'rehearsal_notes');
   const bandNotes = useBandNotes(isSolo ? null : contextBand?.id, currentUserId, notesOn);
   // Practised is ticked on the song page (Your turn → Open); the row leaves
   // Home once every note of that song is practised.
-  // Live v2 Q4: songs I hid from Home wait on the To practise page (See all).
+  // Live v2 Q4: songs I hid from Home wait on the To practice page (See all).
   const practiseAll = useMemo(() => toPractise(bandNotes.notes, currentUserId), [bandNotes.notes, currentUserId]);
-  // What's new (Part N): "New" on the way to the To practise page until it is opened.
+  // What's new (Part N): "New" on the way to the To practice page until it is opened.
   const practiseBadge = useOptionalNewBadge('to-practise');
   const practiseGroups = useMemo(() => splitHidden(practiseAll, bandNotes.hidden).home, [practiseAll, bandNotes.hidden]);
   // Possible gigs still at quote stage (178): members keep the date free.
@@ -573,12 +573,12 @@ export const HomeView: React.FC<HomeViewProps> = ({
         });
       }
     }
-    // To practise (A3): the songs with open rehearsal notes, each opens its page.
+    // To practice (A3): the songs with open rehearsal notes, each opens its page.
     for (const g of practiseGroups.slice(0, 3)) {
       items.push({
         id: `practise-${g.songId}`,
         title: g.title ?? t('Song'),
-        detail: `${t('To practise')} · ${t('From the rehearsal of {date}', { date: shortDay(g.lastDate) })}`,
+        detail: `${t('To practice')} · ${t('From the rehearsal of {date}', { date: shortDay(g.lastDate) })}`,
         kind: 'rehearsal',
         onSelect: contextBand?.id ? () => void openSongPage(g.songId, contextBand.id) : undefined,
       });
@@ -899,11 +899,11 @@ export const HomeView: React.FC<HomeViewProps> = ({
             <button
               type="button"
               onClick={() => openToPractise('home', contextBand.id)}
-              aria-label={`${t('See all')}: ${t('To practise')}`}
+              aria-label={`${t('See all')}: ${t('To practice')}`}
               className="self-start -mt-6 min-h-11 px-1 inline-flex items-center gap-2 bw-label-sm text-muted-foreground underline-offset-4 hover:underline"
               data-testid="to-practise-see-all"
             >
-              {t('To practise')} · {t('See all')}
+              {t('To practice')} · {t('See all')}
               {practiseBadge.shown && <NewBadge />}
             </button>
           )}

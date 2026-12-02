@@ -161,7 +161,7 @@ const ROLE_INTRO: Record<Role, string> = {
     'You run the band: you create gigs and rehearsals, send quotes and contracts, set fees, build setlists and decide who joins.',
   ),
   member: u(
-    'You play in the band: you answer gigs and polls, see your own fee and the logistics, practise the repertoire and chat with the band.',
+    'You play in the band: you answer gigs and polls, see your own fee and the logistics, practice the repertoire and chat with the band.',
   ),
   deputy: u(
     'You stand in for a band member on some gigs: you reply to the request, see your fee and the logistics, and can follow it all in the app.',

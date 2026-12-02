@@ -34,7 +34,7 @@ export interface HomeLayers {
   personalGig: boolean;
   proposeRehearsal: boolean;
   newChat: boolean;
-  /** The To practise page (Home "See all"), a store outside Home's own state. */
+  /** The To practice page (Home "See all"), a store outside Home's own state. */
   toPractise: boolean;
 }
 

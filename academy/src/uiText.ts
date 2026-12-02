@@ -26,7 +26,7 @@ const IT: Dict = {
   'Duo open': 'Duo aperto',
   'You run the band: you create gigs and rehearsals, send quotes and contracts, set fees, build setlists and decide who joins.':
     'Gestisci la band: crei gig e prove, mandi preventivi e contratti, fissi i compensi, prepari le scalette e decidi chi entra.',
-  'You play in the band: you answer gigs and polls, see your own fee and the logistics, practise the repertoire and chat with the band.':
+  'You play in the band: you answer gigs and polls, see your own fee and the logistics, practice the repertoire and chat with the band.':
     'Suoni nella band: rispondi a gig e sondaggi, vedi il tuo compenso e la logistica, studi il repertorio e scrivi in chat con la band.',
   'You stand in for a band member on some gigs: you reply to the request, see your fee and the logistics, and can follow it all in the app.':
     'Sostituisci un membro della band in alcuni gig: rispondi alla richiesta, vedi il tuo compenso e la logistica, e puoi seguire tutto nell’app.',
@@ -96,7 +96,7 @@ const ES: Dict = {
   'Duo open': 'Duo abierto',
   'You run the band: you create gigs and rehearsals, send quotes and contracts, set fees, build setlists and decide who joins.':
     'Diriges la banda: creas bolos y ensayos, envías presupuestos y contratos, fijas los cachés, preparas los setlists y decides quién entra.',
-  'You play in the band: you answer gigs and polls, see your own fee and the logistics, practise the repertoire and chat with the band.':
+  'You play in the band: you answer gigs and polls, see your own fee and the logistics, practice the repertoire and chat with the band.':
     'Tocas en la banda: respondes a bolos y encuestas, ves tu caché y la logística, ensayas el repertorio y chateas con la banda.',
   'You stand in for a band member on some gigs: you reply to the request, see your fee and the logistics, and can follow it all in the app.':
     'Sustituyes a un miembro de la banda en algunos bolos: respondes a la solicitud, ves tu caché y la logística, y puedes seguirlo todo en la app.',
@@ -166,7 +166,7 @@ const FR: Dict = {
   'Duo open': 'Duo ouvert',
   'You run the band: you create gigs and rehearsals, send quotes and contracts, set fees, build setlists and decide who joins.':
     'Tu gères le groupe : tu crées les concerts et les répétitions, tu envoies devis et contrats, tu fixes les cachets, tu prépares les setlists et tu décides qui entre.',
-  'You play in the band: you answer gigs and polls, see your own fee and the logistics, practise the repertoire and chat with the band.':
+  'You play in the band: you answer gigs and polls, see your own fee and the logistics, practice the repertoire and chat with the band.':
     'Tu joues dans le groupe : tu réponds aux concerts et aux sondages, tu vois ton cachet et la logistique, tu travailles le répertoire et tu discutes avec le groupe.',
   'You stand in for a band member on some gigs: you reply to the request, see your fee and the logistics, and can follow it all in the app.':
     'Tu remplaces un membre du groupe sur certains concerts : tu réponds à la demande, tu vois ton cachet et la logistique, et tu peux tout suivre dans l’app.',
@@ -236,7 +236,7 @@ const DE: Dict = {
   'Duo open': 'Duo offen',
   'You run the band: you create gigs and rehearsals, send quotes and contracts, set fees, build setlists and decide who joins.':
     'Du leitest die Band: Du legst Gigs und Proben an, verschickst Angebote und Verträge, legst Gagen fest, stellst Setlists zusammen und entscheidest, wer dazukommt.',
-  'You play in the band: you answer gigs and polls, see your own fee and the logistics, practise the repertoire and chat with the band.':
+  'You play in the band: you answer gigs and polls, see your own fee and the logistics, practice the repertoire and chat with the band.':
     'Du spielst in der Band: Du antwortest auf Gigs und Umfragen, siehst deine Gage und die Logistik, übst das Repertoire und chattest mit der Band.',
   'You stand in for a band member on some gigs: you reply to the request, see your fee and the logistics, and can follow it all in the app.':
     'Du vertrittst ein Bandmitglied bei einigen Gigs: Du antwortest auf die Anfrage, siehst deine Gage und die Logistik und kannst alles in der App verfolgen.',
@@ -306,7 +306,7 @@ const PT: Dict = {
   'Duo open': 'Duo aberto',
   'You run the band: you create gigs and rehearsals, send quotes and contracts, set fees, build setlists and decide who joins.':
     'Você comanda a banda: cria shows e ensaios, envia orçamentos e contratos, define os cachês, monta os setlists e decide quem entra.',
-  'You play in the band: you answer gigs and polls, see your own fee and the logistics, practise the repertoire and chat with the band.':
+  'You play in the band: you answer gigs and polls, see your own fee and the logistics, practice the repertoire and chat with the band.':
     'Você toca na banda: responde a shows e enquetes, vê seu cachê e a logística, estuda o repertório e conversa com a banda.',
   'You stand in for a band member on some gigs: you reply to the request, see your fee and the logistics, and can follow it all in the app.':
     'Você substitui um membro da banda em alguns shows: responde ao pedido, vê seu cachê e a logística e pode acompanhar tudo no app.',

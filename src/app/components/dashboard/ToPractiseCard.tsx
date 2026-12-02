@@ -51,7 +51,7 @@ export const PractiseNoteRow: React.FC<{
             done ? 'bg-foreground text-background border-foreground' : 'border-border',
           )}
         >
-          <Check className="w-4 h-4" aria-hidden /> {t('Practised')}
+          <Check className="w-4 h-4" aria-hidden /> {t('Practiced')}
         </button>
       )}
     </li>
@@ -62,9 +62,9 @@ export const PractiseNoteRow: React.FC<{
 export const notesCount = (n: number, t: ReturnType<typeof useT>) => (n === 1 ? t('1 note') : t('{count} notes', { count: n }));
 
 /**
- * Home "To practise" (plan A3, compact since live v2 Q4): one line per song
+ * Home "To practice" (plan A3, compact since live v2 Q4): one line per song
  * with open rehearsal notes for me or the band, newest rehearsal first. A
- * song opens its page; "Hide from Home" moves its notes to the To practise
+ * song opens its page; "Hide from Home" moves its notes to the To practice
  * page (Hidden), where Practised is ticked. "See all" (the section header)
  * opens that page.
  */
@@ -78,7 +78,7 @@ export const ToPractiseCard: React.FC<{
   const more = groups.length - shown.length;
   return (
     <div className="flex flex-col gap-2 rounded-[24px] px-4 py-2 bg-card text-card-foreground min-w-0">
-      <ul className="flex flex-col divide-y divide-border" aria-label={t('To practise')}>
+      <ul className="flex flex-col divide-y divide-border" aria-label={t('To practice')}>
         {shown.map((g) => {
           const title = g.title ?? t('Song');
           return (

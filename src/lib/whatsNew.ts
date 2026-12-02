@@ -136,21 +136,21 @@ export const RELEASES: WhatsNewRelease[] = [
       {
         id: 'your-turn',
         title: 'Your turn, at the top of Home',
-        body: 'Home opens with one list of what needs you: gigs to confirm, payouts, polls, songs to practise, invites. Each line has its own button. When it’s empty, you’re all caught up.',
+        body: 'Home opens with one list of what needs you: gigs to confirm, payouts, polls, songs to practice, invites. Each line has its own button. When it’s empty, you’re all caught up.',
         feature: 'your-turn',
         article: 'home-screen',
         bandOnly: true,
       },
       {
         id: 'practice',
-        title: 'Practise at home',
+        title: 'Practice at home',
         body: 'Run a song or a whole set on your own, with the same chords, lyrics and click as on stage. Your tempo and notes stay private. You don’t need a band for it.',
         feature: 'practice',
       },
       {
         id: 'song-page',
         title: 'Every song has its page',
-        body: 'Tap a song to open it: lyrics and chords, chart, audio, band notes, your notes and Practise. Edit and Delete are under Options.',
+        body: 'Tap a song to open it: lyrics and chords, chart, audio, band notes, your notes and Practice. Edit and Delete are under Options.',
         feature: 'song-page',
         article: 'song-menu-actions',
       },
@@ -169,8 +169,8 @@ export const RELEASES: WhatsNewRelease[] = [
         lines: [
           {
             feature: 'to-practise-page',
-            title: 'To practise, tidier',
-            text: 'One line per song on Home; a hidden song keeps its notes on the To practise page.',
+            title: 'To practice, tidier',
+            text: 'One line per song on Home; a hidden song keeps its notes on the To practice page.',
             place: 'to-practise',
             bandOnly: true,
           },

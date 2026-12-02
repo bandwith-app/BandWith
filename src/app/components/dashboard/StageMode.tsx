@@ -911,8 +911,9 @@ export const StageMode: React.FC<StageModeProps> = ({
                 <span className="bw-label-xs text-white">
                   {next ? t('Next · {label}', { label: s.label }) : s.label}
                 </span>
+                {/* No nowrap: "11:30 PM" in a tile narrower than it (the Duo closed on its side) sets PM under the digits, nothing spills. */}
                 <span
-                  className="bw-num text-[clamp(20px,9cqw,32px)] [@media(max-height:760px)]:@min-[330px]:text-[clamp(18px,5.2cqw,28px)] leading-[1.1] whitespace-nowrap"
+                  className="bw-num min-w-0 text-[clamp(20px,9cqw,32px)] [@media(max-height:760px)]:@min-[330px]:text-[clamp(18px,5.2cqw,28px)] leading-[1.1]"
                   style={{ ...MONO, color: next ? accentColor : '#fff' }}
                 >
                   {clockLabel(s.time) || s.display || t('TBD')}

@@ -27,8 +27,8 @@ const note = (over: Partial<RehearsalNote> = {}): RehearsalNote => ({
   ...over,
 });
 
-describe('To practise (A3)', () => {
-  it('open notes for me or the band, by song, newest rehearsal first; not marks, not OK, not practised by me, not for others', () => {
+describe('To practice (A3)', () => {
+  it('open notes for me or the band, by song, newest rehearsal first; not marks, not OK, not practiced by me, not for others', () => {
     const groups = toPractise(
       [
         note({ id: 'a', songId: 's1', date: '2026-11-05' }),
@@ -48,7 +48,7 @@ describe('To practise (A3)', () => {
     ]);
   });
 
-  it('a note I just ticked Practised here stays (to take it back) until I leave', () => {
+  it('a note I just ticked Practiced here stays (to take it back) until I leave', () => {
     const done = note({ id: 'p', scope: 'members', assignees: [{ userId: ME, practisedAt: '2026-11-13T10:00:00Z' }] });
     expect(toPractise([done], ME)).toEqual([]);
     expect(toPractise([done], ME, new Set(['p'])).map((g) => g.notes.map((n) => n.id))).toEqual([['p']]);

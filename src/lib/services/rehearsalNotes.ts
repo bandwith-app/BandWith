@@ -1,6 +1,6 @@
 /**
  * Rehearsal notes (migration 132). Reads are by rehearsal occurrence (Live
- * mode, the rehearsal page) or by band (To practise, A3); writes are
+ * mode, the rehearsal page) or by band (To practice, A3); writes are
  * idempotent upserts by the note's own id, so the offline outbox can replay.
  */
 import { supabase } from '@/lib/supabase';
@@ -29,7 +29,7 @@ export async function fetchOccurrenceNotes(eventId: string, date: string): Promi
   return error ? null : parse(data);
 }
 
-/** A band's notes that are not OK yet (To practise, From last time). */
+/** A band's notes that are not OK yet (To practice, From last time). */
 export async function fetchOpenBandNotes(bandId: string): Promise<RehearsalNote[] | null> {
   const { data, error } = await supabase
     .from('rehearsal_notes')
@@ -145,7 +145,7 @@ export async function setNoteHidden(noteId: string, userId: string, hidden: bool
   return result(r);
 }
 
-/** Opens a band song's page (lyrics and its notes) from To practise. */
+/** Opens a band song's page (lyrics and its notes) from To practice. */
 export async function openSongPage(songId: string, bandId: string): Promise<boolean> {
   const { data, error } = await supabase
     .from('songs')

@@ -31,7 +31,7 @@ import { SHIPPED, badgeShown } from '@/lib/whatsNew';
 beforeEach(() => localStorage.clear());
 afterEach(cleanup);
 
-describe('What’s new: the To practise page and song suggestions are on main', () => {
+describe('What’s new: the To practice page and song suggestions are on main', () => {
   it('both features are switched on, so their lines and badges show', () => {
     expect(SHIPPED['to-practise-page']).toBe(true);
     expect(SHIPPED['song-suggestions']).toBe(true);
@@ -40,15 +40,15 @@ describe('What’s new: the To practise page and song suggestions are on main', 
     expect(badgeShown('add-song', who)).toBe(true);
   });
 
-  it('Repertoire › To practise shows "New" until it is opened', () => {
+  it('Repertoire › To practice shows "New" until it is opened', () => {
     render(<ToPractiseRow bandId="b" userId="u-me" />);
-    const row = screen.getByRole('button', { name: /To practise/ });
+    const row = screen.getByRole('button', { name: /To practice/ });
     expect(row.querySelector('[data-new-badge]')).not.toBeNull();
     fireEvent.click(row);
     expect(opened).toHaveBeenCalled();
-    expect(screen.getByRole('button', { name: /To practise/ }).querySelector('[data-new-badge]')).toBeNull();
+    expect(screen.getByRole('button', { name: /To practice/ }).querySelector('[data-new-badge]')).toBeNull();
     cleanup();
     render(<ToPractiseRow bandId="b" userId="u-me" />);
-    expect(screen.getByRole('button', { name: /To practise/ }).querySelector('[data-new-badge]')).toBeNull();
+    expect(screen.getByRole('button', { name: /To practice/ }).querySelector('[data-new-badge]')).toBeNull();
   });
 });

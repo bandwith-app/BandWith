@@ -76,10 +76,10 @@ describe('SongPage (Part U · U2.4)', () => {
     expect(page.textContent).toContain('Dana: horn stabs on the 2nd chorus');
   });
 
-  it('Practise opens the song full screen and plays its recording', () => {
+  it('Practice opens the song full screen and plays its recording', () => {
     const p = props();
     render(<SongPage {...p} />);
-    fireEvent.click(screen.getByRole('button', { name: /^Practise/ }));
+    fireEvent.click(screen.getByRole('button', { name: /^Practice/ }));
     expect(p.onPlay).toHaveBeenCalledWith(song);
     expect(lyricsSpy).toHaveBeenCalledWith(expect.objectContaining({ songId: 'song-1', title: 'Superstition', bandId: 'band-1' }));
   });

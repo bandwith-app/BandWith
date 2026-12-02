@@ -14,7 +14,7 @@ describe('133 one summary push when a rehearsal session ends (A4)', () => {
     expect(sql).toMatch(/NOT EXISTS[\s\S]*?type = 'rehearsal_notes_added'[\s\S]*?data ->> 'session_id' = NEW\.id::text/);
   });
 
-  it('only people with songs to practise: band notes, or notes assigned to them', () => {
+  it('only people with songs to practice: band notes, or notes assigned to them', () => {
     expect(sql).toMatch(/n\.scope = 'band'/);
     expect(sql).toMatch(/rehearsal_note_assignees/);
     expect(sql).toMatch(/n\.status IN \('open', 'marked'\)/);

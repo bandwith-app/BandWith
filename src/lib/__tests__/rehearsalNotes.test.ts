@@ -94,7 +94,7 @@ describe('rehearsal notes: who does what (plan §5 Q-A1, Q-A4)', () => {
     expect(canMarkOk({ ...base, status: 'marked' }, OTHER, true)).toBe(false);
   });
 
-  it('my state: a mark, open, practised by me, or OK', () => {
+  it('my state: a mark, open, practiced by me, or OK', () => {
     expect(myNoteState({ ...base, status: 'marked' }, ME)).toBe('marked');
     expect(myNoteState(base, ME)).toBe('open');
     expect(myNoteState({ ...base, assignees: [{ userId: ME, practisedAt: '2026-11-20T10:00:00Z' }] }, ME)).toBe('practised');
