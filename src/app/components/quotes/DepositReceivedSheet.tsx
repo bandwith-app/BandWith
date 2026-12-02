@@ -43,7 +43,7 @@ export const DepositReceivedSheet: React.FC<DepositReceivedSheetProps> = ({ open
   const currency = (quote.currency || gig?.currency || 'EUR').toUpperCase();
   const money = useMemo(() => {
     const sym = currencySymbol(currency);
-    return (v: number) => formatQuoteMoney(v, sym, intlLocale('en-US'));
+    return (v: number) => formatQuoteMoney(v, sym, intlLocale());
   }, [currency]);
 
   // The deposit the quote asks for (as the PDF and the client's page).

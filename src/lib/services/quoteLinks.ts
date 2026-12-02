@@ -253,7 +253,7 @@ function snapshotIn(quote: Partial<Quote>, lang: Locale, defaults: SnapshotDefau
   const tr = (s: string, vars?: TranslateVars) => translate(lang, s, vars);
   const currency = (quote.currency || 'EUR').toUpperCase();
   const sym = currencySymbol(currency);
-  const money = (v: number) => formatQuoteMoney(v, sym, intlLocale('en-US', lang));
+  const money = (v: number) => formatQuoteMoney(v, sym, intlLocale(lang));
 
   const musicians = quote.musicians || [];
   const count = musicians.length > 0 ? musicians.length : quote.musicianCount || defaults.core_members_count || 6;
@@ -347,7 +347,7 @@ export function clientLinkMessage(
   const tr = (s: string, vars?: TranslateVars) => translate(opts.lang, s, vars);
   const event = quote.eventName || quote.eventTitle || tr(getEventTypeLabel(quote.eventType));
   const date = quote.eventDate
-    ? parseLocalDate(quote.eventDate).toLocaleDateString(intlLocale('en-GB', opts.lang), { day: 'numeric', month: 'long', year: 'numeric' })
+    ? parseLocalDate(quote.eventDate).toLocaleDateString(intlLocale(opts.lang), { day: 'numeric', month: 'long', year: 'numeric' })
     : null;
   const what = date ? `"${event}" · ${date}` : `"${event}"`;
   const first = (quote.clientName || '').trim().split(/\s+/)[0];

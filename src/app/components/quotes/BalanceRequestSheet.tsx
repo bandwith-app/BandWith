@@ -191,7 +191,7 @@ export const BalanceRequestSheet: React.FC<BalanceRequestSheetProps> = ({
   );
   const currency = snapshot.currency;
   const sym = currencySymbol(currency);
-  const money = (v: number) => formatQuoteMoney(v, sym, intlLocale('en-US'));
+  const money = (v: number) => formatQuoteMoney(v, sym, intlLocale());
 
   const gigFee = gig?.fee != null && gig.fee > 0 ? gig.fee : null;
   const total = basis === 'gig' && gigFee != null ? gigFee : snapshot.total;
@@ -826,7 +826,7 @@ function shortDate(iso?: string | null): string {
   const d = /^\d{4}-\d{2}-\d{2}$/.test(iso) ? parseLocalDate(iso) : new Date(iso);
   return isNaN(d.getTime())
     ? ''
-    : d.toLocaleDateString(intlLocale('en-GB'), {
+    : d.toLocaleDateString(intlLocale(), {
         day: 'numeric',
         month: 'short',
         year: 'numeric',
@@ -836,7 +836,7 @@ function longDate(ymd: string): string {
   const d = parseLocalDate(ymd);
   return isNaN(d.getTime())
     ? ymd
-    : d.toLocaleDateString(intlLocale('en-GB'), {
+    : d.toLocaleDateString(intlLocale(), {
         weekday: 'short',
         day: 'numeric',
         month: 'long',

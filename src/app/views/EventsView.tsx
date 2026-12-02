@@ -577,7 +577,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
     const month = d.getMonth();
     const days = new Date(year, month + 1, 0).getDate();
     const firstDay = (new Date(year, month, 1).getDay() + 6) % 7;
-    const name = d.toLocaleDateString(intlLocale('en-US'), { month: 'long' }).toUpperCase();
+    const name = d.toLocaleDateString(intlLocale(), { month: 'long' }).toUpperCase();
     const totalCells = firstDay + days;
     const numRows = Math.ceil(totalCells / 7);
     return { offset, year, month, daysInMonth: days, firstDayOfWeek: firstDay, monthName: name, numRows };
@@ -1243,10 +1243,10 @@ export const EventsView: React.FC<EventsViewProps> = ({
                         <div className="dark mt-4 rounded-[24px] bg-sheet text-sheet-foreground p-5 flex flex-col gap-4">
                           <div className="flex items-start justify-between gap-3">
                             <div className="flex flex-col gap-1">
-                              <span className="bw-label-sm">{sel.toLocaleDateString(intlLocale('en-US'), { weekday: 'long' })}</span>
+                              <span className="bw-label-sm">{sel.toLocaleDateString(intlLocale(), { weekday: 'long' })}</span>
                               <span className="flex items-end gap-1.5">
                                 <DotText text={dd} size={24} />
-                                <span className="bw-body-lg leading-none">{sel.toLocaleDateString(intlLocale('en-US'), { month: 'long' })}</span>
+                                <span className="bw-body-lg leading-none">{sel.toLocaleDateString(intlLocale(), { month: 'long' })}</span>
                               </span>
                             </div>
                             <div className="flex items-center gap-2">
@@ -1307,10 +1307,10 @@ export const EventsView: React.FC<EventsViewProps> = ({
                         <div className="dark mt-4 rounded-[24px] bg-sheet text-sheet-foreground p-5 flex flex-col gap-4">
                           <div className="flex items-start justify-between gap-3">
                             <div className="flex flex-col gap-1">
-                              <span className="bw-label-sm">{sel.toLocaleDateString(intlLocale('en-US'), { weekday: 'long' })}</span>
+                              <span className="bw-label-sm">{sel.toLocaleDateString(intlLocale(), { weekday: 'long' })}</span>
                               <span className="flex items-end gap-1.5">
                                 <DotText text={dd} size={24} />
-                                <span className="bw-body-lg leading-none">{sel.toLocaleDateString(intlLocale('en-US'), { month: 'long' })}</span>
+                                <span className="bw-body-lg leading-none">{sel.toLocaleDateString(intlLocale(), { month: 'long' })}</span>
                               </span>
                             </div>
                             <div className="flex items-center gap-2">

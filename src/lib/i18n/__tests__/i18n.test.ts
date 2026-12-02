@@ -111,7 +111,7 @@ describe('t()', () => {
   });
 
   it('lists names the way each language does', () => {
-    expect(formatList(['A', 'B', 'C'])).toBe('A, B and C');
+    expect(formatList(['A', 'B', 'C'])).toBe('A, B, and C');
     setLocalePref('it');
     expect(formatList(['A', 'B', 'C'])).toBe('A, B e C');
   });

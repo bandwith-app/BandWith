@@ -1021,7 +1021,7 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
     yesterday.setDate(yesterday.getDate() - 1);
     if (date.toDateString() === today.toDateString()) return t('Today');
     if (date.toDateString() === yesterday.toDateString()) return t('Yesterday');
-    return date.toLocaleDateString(intlLocale('en-US'), { month: 'short', day: 'numeric' });
+    return date.toLocaleDateString(intlLocale(), { month: 'short', day: 'numeric' });
   };
 
   const groupMessagesByDate = (msgs: Message[]) => {
@@ -1534,7 +1534,7 @@ const ChatEventStrip: React.FC<{ context: ChatEventContext; onOpen?: () => void 
       ? t('Today')
       : context.when === 'tomorrow'
         ? t('Tomorrow')
-        : new Date(`${context.day}T12:00:00`).toLocaleDateString(intlLocale('en-GB'), { weekday: 'short', day: 'numeric', month: 'short' })
+        : new Date(`${context.day}T12:00:00`).toLocaleDateString(intlLocale(), { weekday: 'short', day: 'numeric', month: 'short' })
     : null;
   const timeLabel = context.time
     ? context.time.kind === 'loadIn'

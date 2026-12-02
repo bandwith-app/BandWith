@@ -3212,7 +3212,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
             eventId: event.eventId!,
             eventTitle: event.title,
             dateLabel: heroDate
-              ? heroDate.toLocaleDateString(intlLocale('en-GB'), { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })
+              ? heroDate.toLocaleDateString(intlLocale(), { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })
               : t('date to be confirmed'),
             timeLabel: event.time ? formatEventTime(event.time) : null,
             loadInLabel: event.loadInTime ? formatEventTime(event.loadInTime) : null,

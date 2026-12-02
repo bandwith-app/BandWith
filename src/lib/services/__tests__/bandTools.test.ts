@@ -153,7 +153,7 @@ describe('contract PDF', () => {
     const pages = Number(/\/Count (\d+)/.exec(s)![1]);
     expect(pages).toBeGreaterThan(2);
     expect(s.split('(MIC / DI)').length - 1).toBeGreaterThanOrEqual(pages - 1);
-    expect(s.split('(THE BAND \xB7 GALA \xB7 21 NOV 2026)').length - 1).toBe(pages - 1);
+    expect(s.split('(THE BAND \xB7 GALA \xB7 NOV 21, 2026)').length - 1).toBe(pages - 1);
     // Translated for the venue.
     const it = ascii(buildContractPdfBytes(r, { bandName: 'The Band', stage, lang: 'it', now: new Date(2026, 10, 10) }));
     expect(it).toContain('(SCHEDA TECNICA)');

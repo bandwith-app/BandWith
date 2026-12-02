@@ -30,7 +30,7 @@ const shortEuro = (v: number) => (v >= 1000 ? `${sym()}${localDecimal((v / 1000)
 const formatDay = (d: string) => {
   if (!d) return t('Date TBD');
   const parsed = parseLocalDate(d);
-  return isNaN(parsed.getTime()) ? d : parsed.toLocaleDateString(intlLocale('en-US'), { weekday: 'short', month: 'short', day: 'numeric' });
+  return isNaN(parsed.getTime()) ? d : parsed.toLocaleDateString(intlLocale(), { weekday: 'short', month: 'short', day: 'numeric' });
 };
 
 /** One dot column per month, height = share of the best month (Figma set-flow dots). */
