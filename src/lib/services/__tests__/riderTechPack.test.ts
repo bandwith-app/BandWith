@@ -187,6 +187,14 @@ describe('monitor mixes on the tech pack (R7)', () => {
     expect(page2).not.toContain('MONITOR MIXES');
   });
 
+  // Leo's IEM pack sits just left of the lead vocal: a badge on its right covered "Lead vox".
+  it('hangs an IEM pack’s mix off its outer side, away from the centre of the stage', () => {
+    const page1 = pageStreams(ascii(buildContractPdfBytes(rider(), { bandName: 'Velvet Static', stage: withMixes(3), times, stageUnits: 'imperial', now })))[0];
+    const iemLeft = Number(/([\d.]+) [\d.]+ 18 10 re B/.exec(page1)![1]);
+    const m3 = Number(/([\d.]+) [\d.]+ Td \(M3\) Tj/.exec(page1)![1]);
+    expect(m3).toBeLessThan(iemLeft);
+  });
+
   it('8 mixes on US Letter: nothing drawn falls off the page', () => {
     const s = ascii(buildContractPdfBytes(rider(), { bandName: 'Velvet Static', stage: withMixes(8), times, stageUnits: 'imperial', now }));
     expect(s).toContain('/MediaBox [0 0 612 792]');

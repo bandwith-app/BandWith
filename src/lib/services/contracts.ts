@@ -4,7 +4,7 @@ import { parseLocalDate, toLocalDateString, todayLocal } from '../dates';
 import { t, translate, intlLocale, loadLocale, LANGUAGES, type Locale } from '@/lib/i18n';
 import { planRefusal } from '@/lib/userError';
 import { serverErrorText } from '@/lib/deletionRefusal';
-import { channelLabel, channelNumbers, mixBadge, mixText, type PlotItem, type StageData, type StagePlot } from '../stagePlot';
+import { channelLabel, channelNumbers, mixBadge, mixBadgeSide, mixText, type PlotItem, type StageData, type StagePlot } from '../stagePlot';
 import { contactLine, monitorsLine, powerLine, powerText, riserText, scheduleCells, versionLabel, type ShowTimes } from '../showSchedule';
 import { stageSizeIn, type StageUnits } from '../stageUnits';
 import { detailOf, type MicStand } from '../inputDetails';
@@ -705,13 +705,15 @@ export const buildContractPdfBytes = (c: Contract, opts: PdfOptions = {}): Uint8
         textAt(ch, bx + 3, cy + 7.3, 6.5);
       };
       // The mix a wedge or IEM pack carries (plan R7): "M2". Under a wedge (the
-      // musician's caption is above it), beside an IEM pack (its caption is under it).
+      // musician's caption is above it), beside an IEM pack (its caption is under it),
+      // on its outer side, clear of the lead vocal's caption (mixBadgeSide, as in the app).
       const mixTag = (it: PlotItem, cx: number, cy: number) => {
         const m = toWinAnsi(mixBadge(it.id, stage.monitorMixes));
         if (!m) return;
         const w = textWidth(m, 6.5, true) + 6;
         const side = it.kind === 'iem';
-        const bx = Math.min(Math.max(side ? cx + 11 : cx - w / 2, x0), x0 + boxW - w);
+        const besideX = mixBadgeSide(it) === 'left' ? cx - 11 - w : cx + 11;
+        const bx = Math.min(Math.max(side ? besideX : cx - w / 2, x0), x0 + boxW - w);
         const by = side ? cy - 4.5 : Math.max(bottom + 1, cy - 16);
         ops.push(`1 g 0 G 0.6 w ${n(bx)} ${n(by)} ${n(w)} 9 re B`);
         textAt(m, bx + 3, by + 2.3, 6.5, true);

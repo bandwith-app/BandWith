@@ -5,7 +5,7 @@
 // as seen for the band; `&preview=1` (the band checking its own link)
 // does not.
 
-import { asStageData, channelLabel, channelNumbers, mixBadge, type PlotItem, type StageData, type StagePlot } from './lib/stagePlot';
+import { asStageData, channelLabel, channelNumbers, mixBadge, mixBadgeSide, type PlotItem, type StageData, type StagePlot } from './lib/stagePlot';
 import { stageSizeIn, unitsFromLocale, type StageUnits } from './lib/stageUnits';
 import { detailOf, inputListCsv } from './lib/inputDetails';
 import { contactLine, monitorsLine, powerLine, powerText, riserText, scheduleCells, versionLabel, type ShowTimes } from './lib/showSchedule';
@@ -201,7 +201,8 @@ function plotEl(plot: StagePlot, st: StageData) {
   // The mix a wedge or IEM pack carries (plan R7): "M2".
   const mix = (it: PlotItem) => {
     const m = mixBadge(it.id, st.monitorMixes);
-    return m ? h('span', { class: 'chs mix' }, m) : null;
+    // On the outer side of the monitor, clear of the lead vocal's caption (mixBadgeSide).
+    return m ? h('span', { class: mixBadgeSide(it) === 'left' ? 'chs mix l' : 'chs mix' }, m) : null;
   };
   // Risers first: they sit under the musicians on them (plan R5, as in the app and the PDF).
   const items = [...plot.items].sort((a, b) => Number(b.kind === 'riser') - Number(a.kind === 'riser'));

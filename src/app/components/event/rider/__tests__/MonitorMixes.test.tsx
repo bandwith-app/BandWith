@@ -121,6 +121,19 @@ describe('the plot carries the mix number', () => {
     expect(screen.queryByText('M3')).toBeNull();
   });
 
+  // Demo plot: Leo's IEM pack sits just left of the lead vocal; a badge on its right covered "Lead vox".
+  it('sits on the outer side of its monitor, away from the centre of the stage', () => {
+    const left: StagePlot = { ...plot, items: [...plot.items, { id: 'iem-vx', kind: 'iem', x: 0.36, y: 0.84, label: 'Leo' }] };
+    const withLeft: MonitorMix[] = [...mixes, { id: 'm3', kind: 'iem', who: 'Leo', wants: 'Full mix', itemIds: ['iem-vx'] }];
+    render(<StagePlotView plot={left} inputs={inputs} mixes={withLeft} units="imperial" />);
+    // Left of centre: the badge hangs off the mark's left edge.
+    expect(screen.getByText('M3').className).toContain('right-full');
+    expect(screen.getByText('M3').className).not.toContain('left-full');
+    // Centre and right of centre: off the right edge, as before.
+    expect(screen.getByText('M1').className).toContain('left-full');
+    expect(screen.getByText('M2').className).toContain('left-full');
+  });
+
   it('no badge without mixes', () => {
     render(<StagePlotView plot={plot} inputs={inputs} units="imperial" />);
     expect(screen.queryByText('M1')).toBeNull();
