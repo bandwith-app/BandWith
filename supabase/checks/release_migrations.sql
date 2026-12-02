@@ -36,6 +36,7 @@
 -- 204 (no function: its columns and check), 205 and 206 (bw_rider_view, which
 -- 206 redefines: redefined_functions.sql checks its final body; here their columns and checks),
 -- 207 (new functions only, none redefined later: its columns, functions and trigger),
+-- 210 (new functions only, none redefined later: its table, functions and trigger),
 -- 208 (new functions only: its table, policies and the trigger on events),
 -- 172 (live before this release), 173 and 170
 -- (one version only, 170 frozen on main: their tables), 177 (no function: a bucket flag), 171 (its
@@ -204,7 +205,8 @@ source(m, pr) AS (VALUES
   ('205', '#418'),
   ('206', '#424'),
   ('207', '#422'),
-  ('208', '#430')
+  ('208', '#430'),
+  ('210', '#431')
 ),
 marked(m, ok, fns) AS (
   SELECT k.m,
@@ -354,7 +356,15 @@ FROM (VALUES
           AND EXISTS (SELECT 1 FROM fn WHERE n = 'bw_trg_event_copy_band_stage')
           AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'events_copy_band_stage' AND tg.tgrelid = to_regclass('public.events'))
           AND EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public' AND tablename = 'band_stage' AND policyname = 'band_stage_update'),
-          'tables band_stage (no terms column) and band_stage_terms; function bw_trg_event_copy_band_stage; trigger events_copy_band_stage on events; policies band_stage_update, band_stage_terms_select')
+          'tables band_stage (no terms column) and band_stage_terms; function bw_trg_event_copy_band_stage; trigger events_copy_band_stage on events; policies band_stage_update, band_stage_terms_select'),
+  -- 210 (R8): the venue answers the rider on its page. Its functions are new
+  -- (no earlier body to tell apart), so its objects are the proof.
+  ('210', to_regclass('public.rider_answers') IS NOT NULL
+          AND EXISTS (SELECT 1 FROM fn WHERE n = 'bw_rider_answer')
+          AND EXISTS (SELECT 1 FROM fn WHERE n = 'bw_rider_answer_view')
+          AND EXISTS (SELECT 1 FROM fn WHERE n = 'bw_event_rider_answer')
+          AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_contracts_rider_version_reset' AND tg.tgrelid = to_regclass('public.contracts')),
+          'table rider_answers; functions bw_rider_answer, bw_rider_answer_view, bw_event_rider_answer; trigger bw_contracts_rider_version_reset')
 ) AS v(m, applied, proof)
 LEFT JOIN marked mk ON mk.m = v.m
 LEFT JOIN source src ON src.m = v.m

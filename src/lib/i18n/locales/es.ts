@@ -5400,6 +5400,16 @@ const dict: Dictionary = {
   "This change wasn't saved: only band admins can edit the band rider.": "Este cambio no se guardó: solo los admins de la banda pueden editar el rider de la banda.",
   "Your usual stage plot, input list and who brings what. New gigs start from it.": "Tu plano de escenario, lista de canales y quién trae qué de siempre. Los conciertos nuevos parten de ahí.",
   "OPEN BAND RIDER": "ABRIR RIDER DE LA BANDA",
+  // The venue's answer on the rider page (plan R8).
+  "Waiting for the venue": "A la espera del local",
+  "Looks good": "Todo bien",
+  "Needs changes": "Hay que cambiar algo",
+  "LOOKS GOOD": "TODO BIEN",
+  "NEEDS CHANGES": "HAY QUE CAMBIAR ALGO",
+  "The venue's answer": "La respuesta del local",
+  "VENUE": "LOCAL",
+  "Rider v{version} · the venue says it looks good": "Rider v{version} · el local dice que está bien",
+  "Rider v{version} · the venue asks for changes": "Rider v{version} · el local pide cambios",
 };
 
 export default dict;
