@@ -1,5 +1,5 @@
 /**
- * To practise (plan A3): what the rehearsal notes (A2, 132) leave each
+ * To practice (plan A3): what the rehearsal notes (A2, 132) leave each
  * member to work on, and how they carry over to the next rehearsal. Pure.
  *
  * Only written, open notes count: a mark is not written yet, an OK note is
@@ -18,7 +18,7 @@ export interface PractiseGroup extends NoteGroup {
 const newestFirst = (a: RehearsalNote, b: RehearsalNote) => b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt);
 
 /**
- * Home "To practise": songs with open notes for me (or the band), newest
+ * Home "To practice": songs with open notes for me (or the band), newest
  * rehearsal first (then most notes). `keep`: notes ticked Practised on this
  * screen, which stay until it's left (so the tick can be taken back).
  */
@@ -35,7 +35,7 @@ export function toPractise(notes: RehearsalNote[], userId: string | null | undef
 }
 
 /**
- * Home and the To practise page (plan live v2 Q4): each song's notes split
+ * Home and the To practice page (plan live v2 Q4): each song's notes split
  * into the ones on my Home and the ones I hid from it (200). A note added
  * later on a hidden song is not hidden, so the song comes back to Home with
  * just that note; the hidden ones stay under Hidden.

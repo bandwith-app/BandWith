@@ -69,7 +69,7 @@ describe('Your turn', () => {
     expect(h.onBuildPoll).toHaveBeenCalledWith('poll2');
     fireEvent.click(within(list).getByRole('button', { name: 'Follow up: Quote: no reply' }));
     expect(h.onFollowUp).toHaveBeenCalledWith('quote1');
-    fireEvent.click(within(list).getByRole('button', { name: 'Open: To practise: So What' }));
+    fireEvent.click(within(list).getByRole('button', { name: 'Open: To practice: So What' }));
     expect(h.onPractise).toHaveBeenCalledWith('song1');
   });
 

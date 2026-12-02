@@ -346,7 +346,7 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
       <div className="bw-sticky-cta sticky bottom-0 px-4 pt-3 bg-background flex items-center gap-3" style={{ paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}>
         <PillButton className="flex-1" icon={<Play className="w-[18px] h-[18px]" />} onClick={practice}>
           <span className="flex flex-col items-start leading-tight">
-            <span>{t('Practise')}</span>
+            <span>{t('Practice')}</span>
             <span className="bw-label-xs opacity-80 font-mono normal-case">
               {song.bpm ? t('Full screen · {bpm} BPM', { bpm: song.bpm }) : t('Full screen')}
             </span>

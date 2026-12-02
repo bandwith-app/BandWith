@@ -3,7 +3,7 @@ import { openEvent, eventDetail, openCreate, isWide } from '../support/flows';
 import { FOCUS, WEEKLY, isLaptop, liveDialog, openLive, openWithFocusSongs, savedNotes, sheet, type SeedNote } from '../support/live';
 
 /**
- * "To practise" (plan A3): open rehearsal notes on Home, on the song page
+ * "To practice" (plan A3): open rehearsal notes on Home, on the song page
  * (tempo / key → the song, 108), on the next rehearsal ("From last time" +
  * Live mode badges) and as focus songs for the next rehearsal (097).
  */
@@ -17,7 +17,7 @@ const LAST_WEEK: SeedNote[] = [
 ];
 
 for (const role of ['admin', 'member'] as const) {
-  test.describe(`To practise as ${role}`, () => {
+  test.describe(`To practice as ${role}`, () => {
     test.use({ role, autoOpen: false });
 
     test(`@smoke ${role}: Home card → the song page → the tempo goes to the song`, async ({ app }) => {
@@ -26,7 +26,7 @@ for (const role of ['admin', 'member'] as const) {
         // Duo Laptop: Home is the Band desk; the songs to practise are action items.
         const desk = app.page.getByRole('region', { name: app.t('Action items') });
         await expect(desk).toContainText(FOCUS[1]);
-        await expect(desk).toContainText(app.t('To practise'));
+        await expect(desk).toContainText(app.t('To practice'));
         await desk.getByRole('button', { name: new RegExp(FOCUS[1]) }).first().click();
         await app.settle();
         await expect(app.page.getByRole('group', { name: app.t('From rehearsals') })).toBeVisible();
@@ -36,19 +36,19 @@ for (const role of ['admin', 'member'] as const) {
       // Part U: Home's "Your turn" has one row per song to practise; Open goes
       // to the song page, where Practised is ticked.
       const turn = app.page.getByTestId('your-turn');
-      const title1 = app.t('To practise: {title}', { title: FOCUS[1] });
+      const title1 = app.t('To practice: {title}', { title: FOCUS[1] });
       const more = turn.getByRole('button', { name: /^\d+ / }).filter({ hasText: /\d/ }).last();
       if (await turn.locator('[data-turn]').count() >= 5 && (await more.isVisible())) await more.click();
       await expect(turn.locator('[data-turn="practise"]', { hasText: FOCUS[1] })).toBeVisible();
       await expect(turn.locator('[data-turn="practise"]', { hasText: FOCUS[0] })).toBeVisible();
-      await app.check('Home, Your turn, To practise');
+      await app.check('Home, Your turn, To practice');
 
       await turn.getByRole('button', { name: `${app.t('Open')}: ${title1}` }).click();
       await app.settle();
       const strip = app.page.getByRole('group', { name: app.t('From rehearsals') });
       await expect(strip).toBeVisible();
       // Practised: mine to tick on the song page.
-      const practised = strip.getByRole('button', { name: app.t('Practised') }).first();
+      const practised = strip.getByRole('button', { name: app.t('Practiced') }).first();
       await practised.click();
       await expect(practised).toHaveAttribute('aria-pressed', 'true');
       const what = app.t('{bpm} BPM', { bpm: 96 });
@@ -62,7 +62,7 @@ for (const role of ['admin', 'member'] as const) {
       await app.check('song page, From rehearsals');
     });
 
-    test(`${role}: Home → See all → the To practise page; a song hidden from Home leaves Your turn and comes back`, async ({ app }) => {
+    test(`${role}: Home → See all → the To practice page; a song hidden from Home leaves Your turn and comes back`, async ({ app }) => {
       test.skip(isLaptop(), 'Duo Laptop: Home is the Band desk');
       await openWithFocusSongs(app, undefined, LAST_WEEK);
       const turn = app.page.getByTestId('your-turn');
@@ -72,12 +72,12 @@ for (const role of ['admin', 'member'] as const) {
       await expect(row()).toBeVisible();
 
       // Live v2 Q4: "See all" under Your turn opens every song to practise.
-      await app.page.getByRole('button', { name: `${app.t('See all')}: ${app.t('To practise')}` }).click();
+      await app.page.getByRole('button', { name: `${app.t('See all')}: ${app.t('To practice')}` }).click();
       await app.settle();
-      const page = app.page.getByRole('dialog', { name: app.t('To practise') });
-      const card = page.getByRole('region', { name: app.t('To practise · {title}', { title: FOCUS[1] }) });
+      const page = app.page.getByRole('dialog', { name: app.t('To practice') });
+      const card = page.getByRole('region', { name: app.t('To practice · {title}', { title: FOCUS[1] }) });
       await expect(card).toBeVisible();
-      await app.check('To practise page');
+      await app.check('To practice page');
       await card.getByRole('button', { name: app.t('Hide {title} from Home', { title: FOCUS[1] }) }).click();
       await expect(card).toHaveCount(0);
       await page.getByRole('button', { name: app.t('Hidden') }).click();
@@ -90,7 +90,7 @@ for (const role of ['admin', 'member'] as const) {
       await expect(row()).toHaveCount(0);
       await expect(turn.locator('[data-turn="practise"]', { hasText: FOCUS[0] })).toBeVisible();
 
-      await app.page.getByRole('button', { name: `${app.t('See all')}: ${app.t('To practise')}` }).click();
+      await app.page.getByRole('button', { name: `${app.t('See all')}: ${app.t('To practice')}` }).click();
       await app.settle();
       await page.getByRole('button', { name: app.t('Hidden') }).click();
       await card.getByRole('button', { name: app.t('Show {title} on Home', { title: FOCUS[1] }) }).click();

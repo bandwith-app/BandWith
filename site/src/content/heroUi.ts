@@ -156,7 +156,7 @@ export const HERO_UI: Record<string, HeroUi> = {
       `<div class="hs-lyr" data-i18n-skip><p class="hs-m hs-dim">Verse 1</p>` +
         `<p><b>B</b><b>F♯</b></p><p>Harbor lights are burning low</p>` +
         `<p><b>G♯m</b><b>E</b></p><p>Every boat is coming home</p></div>` +
-      `<span class="hs-btn hs-btn--lime hs-btn--wide">${ico('play')}Practise</span>`,
+      `<span class="hs-btn hs-btn--lime hs-btn--wide">${ico('play')}Practice</span>`,
     notes: notes(
       ['Read it your way', 'Lyrics for the singer, chords for guitar, keys and bass.'],
       ['Your key, your screen', 'Move the key with − and +. The band’s copy stays put.'],

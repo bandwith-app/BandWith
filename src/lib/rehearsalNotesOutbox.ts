@@ -13,7 +13,7 @@ export type NoteOp =
   | { kind: 'delete'; id: string }
   | { kind: 'practised'; id: string; userId: string; value: boolean }
   | { kind: 'ok'; id: string; value: boolean }
-  /** Hidden from my Home "To practise" (200, plan live v2 Q4): only mine, the note doesn't change. */
+  /** Hidden from my Home "To practice" (200, plan live v2 Q4): only mine, the note doesn't change. */
   | { kind: 'hide'; id: string; userId: string; value: boolean };
 
 /** A hide is mine alone: it never waits behind (or holds up) the note's own changes. */

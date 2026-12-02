@@ -67,7 +67,7 @@ test.describe('Rehearsal notes: who does what (Q-A1, Q-A4)', () => {
 
   test.describe('member', () => {
     test.use({ role: 'member' });
-    test("the assignee marks Practised; OK is the admin's", async ({ app }) => {
+    test("the assignee marks Practiced; OK is the admin's", async ({ app }) => {
       await openWithFocusSongs(app, undefined, [
         { id: '30000000-0000-4000-8000-000000000001', song: FOCUS[1], preset: 'ending', forMe: true, byOther: true },
         { id: '30000000-0000-4000-8000-000000000002', song: null, body: 'Tune before we start', byOther: true },
@@ -75,7 +75,7 @@ test.describe('Rehearsal notes: who does what (Q-A1, Q-A4)', () => {
       await openEvent(app, WEEKLY);
       const section = notesSection(app);
       await expect(section).toContainText(app.t('Open for you: {count}', { count: 2 }));
-      await section.getByRole('button', { name: app.t('Practised') }).click();
+      await section.getByRole('button', { name: app.t('Practiced') }).click();
       await expect
         .poll(async () => ((await app.readDb()).rehearsal_note_assignees ?? []).map((a) => !!a.practised_at))
         .toEqual([true]);

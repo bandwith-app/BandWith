@@ -217,7 +217,7 @@ const music: AreaModule = {
           type: "list",
           title: "At the bottom",
           items: [
-            "**Practise** opens the song full screen in the song reader (see [[read-a-song]]). If the song has a recording, it starts playing. The line under the label says **Full screen**, with the BPM when the song has one.",
+            "**Practice** opens the song full screen in the song reader (see [[read-a-song]]). If the song has a recording, it starts playing. The line under the label says **Full screen**, with the BPM when the song has one.",
             "**Options** (•••) opens the song's actions. Items appear only when they apply to that song.",
           ],
         },
@@ -358,7 +358,7 @@ const music: AreaModule = {
         {
           type: "steps",
           items: [
-            "In the Repertoire, tap the song: its page shows the lyrics. Tap **Practise** to read them full screen in the song reader. From the mini player, tap **Lyrics**.",
+            "In the Repertoire, tap the song: its page shows the lyrics. Tap **Practice** to read them full screen in the song reader. From the mini player, tap **Lyrics**.",
             "Switch between **Lyrics**, **Lyrics & chords** and **Chord chart** with the tabs under the title. Only the views the song has are shown.",
             "Tap the − and + buttons (**Smaller text**, **Bigger text**) at the top to change the text size.",
             "To read in another key, use − and + around the key under the tabs. Tap the key to go back to the original.",
@@ -1467,20 +1467,20 @@ const music: AreaModule = {
             "Any note on a song can say **Where in the song**: a section and, if you want, one of its lines (**Line (optional)**).",
             "In Live you can also hold a line of the lyrics and tap **Note for the band**: the note opens already on that song, section and line.",
             "Admins write for the whole band or for any member; members write for the band or for themselves. The whole band reads every note.",
-            "Whoever a note is for taps **Practised** after working on it; an admin taps **OK** when the band has it (the author can too, on a note to members).",
+            "Whoever a note is for taps **Practiced** after working on it; an admin taps **OK** when the band has it (the author can too, on a note to members).",
             "The rehearsal's page lists the notes under **REHEARSAL NOTES**, by song. Notes reach the other phones in Live at once; without internet they wait on the phone and go when back online. On the Duo folded like a laptop, the floor screen has a notes pad: **Mark**, a preset in one tap, or **Write…**.",
           ],
         },
         {
           type: "list",
-          title: "To practise, and the next rehearsal",
+          title: "To practice, and the next rehearsal",
           items: [
-            "On Home, **Your turn** lists each song with open notes for you or the band (**To practise: …**), newest rehearsal first; its button opens the song's page. **To practise · See all** under the list opens the **To practise** page (also from the Repertoire and the song's page), where you tap **Practised** on a note for you. On the Duo folded like a laptop, the songs are in the desk's **Action items**.",
-            "On the **To practise** page, tap the crossed-out eye on a song to **Hide from Home**. It waits under **Hidden**; **Show on Home** brings it back. Only you see this, on all your devices, and a new note on the song shows it on Home again.",
+            "On Home, **Your turn** lists each song with open notes for you or the band (**To practice: …**), newest rehearsal first; its button opens the song's page. **To practice · See all** under the list opens the **To practice** page (also from the Repertoire and the song's page), where you tap **Practiced** on a note for you. On the Duo folded like a laptop, the songs are in the desk's **Action items**.",
+            "On the **To practice** page, tap the crossed-out eye on a song to **Hide from Home**. It waits under **Hidden**; **Show on Home** brings it back. Only you see this, on all your devices, and a new note on the song shows it on Home again.",
             "The song's page shows **From rehearsals** above your notes. A **Tempo** or **Key** note that names the value (for example “Tempo: 96” or “Key: Bb”) gets a button: admins **Set on the song**, members **Suggest to the band**.",
             "The next rehearsal's page shows **FROM LAST TIME**: open notes from earlier rehearsals on its songs. Admins tap **OK** when the band has it. In Live a badge on each song opens its notes from last time.",
             "When an admin creates a rehearsal, **From open rehearsal notes** offers the songs with open notes as focus songs, one tap each. A new rehearsal poll picks them in advance; remove the ones you don't need.",
-            "When a rehearsal ends, everyone with songs to practise gets one push with them (“To practise: …”), in their own language; whoever ended it sees the summary instead. **Push notifications** in Settings turns it off.",
+            "When a rehearsal ends, everyone with songs to practice gets one push with them (“To practice: …”), in their own language; whoever ended it sees the summary instead. **Push notifications** in Settings turns it off.",
           ],
         },
         {
@@ -2277,7 +2277,7 @@ const music: AreaModule = {
     },
     {
       id: "music-reader",
-      how: "Home › Quick Actions › Repertoire. Tap the Harbor Lights row, then tap Practise. Switch to the Lyrics & chords tab.",
+      how: "Home › Quick Actions › Repertoire. Tap the Harbor Lights row, then tap Practice. Switch to the Lyrics & chords tab.",
       role: "admin",
       viewport: "phone",
     },
@@ -2313,7 +2313,7 @@ const music: AreaModule = {
     },
     {
       id: "home-to-practise",
-      how: "Seed open rehearsal notes from Weekly rehearsal two days back (Paper Boats: Ending; Harbor Lights: Tempo 96, for you), then scroll Home to To practise.",
+      how: "Seed open rehearsal notes from Weekly rehearsal two days back (Paper Boats: Ending; Harbor Lights: Tempo 96, for you), then scroll Home to To practice.",
       role: "admin",
       viewport: "phone",
     },

@@ -1,5 +1,5 @@
 /**
- * Live v2 Q4 on Part U's Home: a song hidden on the To practise page leaves
+ * Live v2 Q4 on Part U's Home: a song hidden on the To practice page leaves
  * Home's "Your turn" too. The page and Home each hold a `useBandNotes`; once
  * the hide was sent (and left the outbox), Home still had its old copy and
  * showed the song again.

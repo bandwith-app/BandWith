@@ -10,7 +10,7 @@ import { escapeRe } from '../support/flows';
  * it fills the screen; on a tablet or the Duo book it opens beside the list.
  */
 
-test('@smoke @duo-book a song opens its page: chips, tabs, Practise and Options', async ({ app }) => {
+test('@smoke @duo-book a song opens its page: chips, tabs, Practice and Options', async ({ app }) => {
   await openRepertoire(app);
   await openSong(app, 'Paper Boats');
   const page = songPage(app);
@@ -31,7 +31,7 @@ test('@smoke @duo-book a song opens its page: chips, tabs, Practise and Options'
   await expect(page.getByRole('tabpanel')).toContainText('Capo 2 on acoustic.');
 
   // One pinned bar: Practise is the primary, Options holds the rest.
-  const practise = page.getByRole('button', { name: new RegExp(`^${app.t('Practise')}`) });
+  const practise = page.getByRole('button', { name: new RegExp(`^${app.t('Practice')}`) });
   await expect(practise).toHaveCount(1);
   await expect(practise).toBeInViewport();
   await page.getByRole('button', { name: app.t('Options'), exact: true }).click();
@@ -66,10 +66,10 @@ test('@smoke @duo-book a song opens its page: chips, tabs, Practise and Options'
   await expect(songPage(app)).toHaveCount(0);
 });
 
-test('@smoke Practise opens the song full screen', async ({ app }) => {
+test('@smoke Practice opens the song full screen', async ({ app }) => {
   await openRepertoire(app);
   await openSong(app, 'Paper Boats');
-  await songPage(app).getByRole('button', { name: new RegExp(`^${app.t('Practise')}`) }).click();
+  await songPage(app).getByRole('button', { name: new RegExp(`^${app.t('Practice')}`) }).click();
   await app.settle();
   // The full-screen reader ("Lyrics & chords · Paper Boats"), above the page.
   const reader = app.page.getByRole('dialog', { name: / · Paper Boats$/ }).filter({ visible: true });

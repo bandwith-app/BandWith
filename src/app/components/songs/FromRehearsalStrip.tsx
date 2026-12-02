@@ -99,7 +99,7 @@ export const FromRehearsalStrip: React.FC<{
         }}
         className="flex items-center justify-between gap-2 w-full min-h-11 bw-label-sm text-muted-foreground hover:text-foreground border-t border-border"
       >
-        <span>{t('All notes to practise')}</span>
+        <span>{t('All notes to practice')}</span>
         <ChevronRight className="w-5 h-5 shrink-0" aria-hidden />
       </button>
     </details>

@@ -1,0 +1,76 @@
+import { test, expect } from '../fixtures';
+import { openEvent, SEED } from '../support/flows';
+import { openHubPage } from '../support/hub';
+
+/**
+ * Release check 12-02: two things that drew outside their box.
+ *
+ * - Contracts & docs: a card's raised parts (the rider's "Linked to …" chip,
+ *   the "…" button) painted over the pinned "Create document".
+ * - Live: "11:30 PM" was wider than its run-of-show tile on the Duo closed on
+ *   its side (678×466) and spilled past the tile's border.
+ */
+
+test('@smoke Contracts: the list scrolls under the pinned Create document', async ({ app }) => {
+  await openHubPage(app, 'Contracts & docs');
+  const cta = app.page.locator('.bw-sticky-cta').filter({ visible: true }).getByRole('button', { name: app.t('Create document'), exact: true });
+  // Tablets keep the primary in the rail: nothing pinned over the list there.
+  test.skip((await cta.count()) === 0, 'no pinned primary in this layout');
+  await expect(cta).toBeVisible();
+  await app.settle();
+
+  const result = await cta.evaluate((button) => {
+    const pinned = button.closest('.bw-sticky-cta') as HTMLElement;
+    let scroller: HTMLElement | null = pinned.parentElement;
+    while (scroller && !/(auto|scroll)/.test(getComputedStyle(scroller).overflowY)) scroller = scroller.parentElement;
+    if (!scroller) return { tried: 0, over: [] as string[] };
+    const raised = Array.from(scroller.querySelectorAll<HTMLElement>('ul li *')).filter((el) => {
+      const z = getComputedStyle(el).zIndex;
+      return z !== 'auto' && Number(z) > 0 && el.getBoundingClientRect().width > 0;
+    });
+    const over: string[] = [];
+    let tried = 0;
+    for (const el of raised) {
+      const b = button.getBoundingClientRect();
+      const y = b.top + b.height / 2;
+      const r = el.getBoundingClientRect();
+      // Bring this part of the card behind the middle of the pinned button.
+      scroller.scrollTop += r.top + r.height / 2 - y;
+      const now = el.getBoundingClientRect();
+      const x = Math.min(Math.max(now.left + now.width / 2, b.left + 4), b.right - 4);
+      if (now.top > y || now.bottom < y || now.left > x || now.right < x) continue; // the list doesn't scroll that far
+      tried += 1;
+      const top = document.elementFromPoint(x, y);
+      if (!top || !pinned.contains(top)) over.push((el.getAttribute('aria-label') || el.textContent || el.tagName).trim().slice(0, 60));
+    }
+    return { tried, over };
+  });
+  expect(result.over, 'parts of a card drawn over the pinned "Create document"').toEqual([]);
+  // The Duo in Laptop pose (where it showed) has more documents than fit: the check did run.
+  if (test.info().project.name === 'duo-laptop') expect(result.tried).toBeGreaterThan(0);
+});
+
+test('@smoke Live: every run-of-show time fits its tile', async ({ app }) => {
+  await openEvent(app, SEED.gigToday);
+  await app.button('Open Live', { exact: true }).first().click();
+  await app.settle();
+  const run = app.page.getByRole('list', { name: app.t('Run of show') }).filter({ visible: true });
+  // Layouts where the song takes the room keep the run of show off screen.
+  test.skip((await run.count()) === 0, 'no run of show in this layout');
+  const spills = await run.first().evaluate((list) => {
+    const bounds = list.getBoundingClientRect();
+    return Array.from(list.querySelectorAll('li')).flatMap((tile) => {
+      const t = tile.getBoundingClientRect();
+      const out: string[] = [];
+      if (t.right > bounds.right + 0.5) out.push(`tile "${tile.textContent}" past the row`);
+      for (const line of Array.from(tile.querySelectorAll('span'))) {
+        const range = document.createRange();
+        range.selectNodeContents(line);
+        const r = range.getBoundingClientRect();
+        if (r.right > t.right - 1 || r.left < t.left + 1) out.push(`"${line.textContent}" past its tile`);
+      }
+      return out;
+    });
+  });
+  expect(spills).toEqual([]);
+});

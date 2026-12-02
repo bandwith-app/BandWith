@@ -7,7 +7,7 @@ import {
   CheckCheck,
   CalendarPlus,
   Calendar,
-  Euro,
+  CurrencyIcon,
   Bell,
   BellOff,
   Music,
@@ -186,7 +186,7 @@ function getNotificationMeta(type: string, data?: Record<string, unknown>): Noti
     return { label: t('Gig'), icon: Music, fill: 'bg-accent-gig text-accent-gig-foreground', onDark: false };
   }
   if (kind.includes('quote') || kind.includes('payment') || kind.includes('finance')) {
-    return { label: t('Finance'), icon: Euro, fill: 'bg-accent-quote text-accent-quote-foreground', onDark: false };
+    return { label: t('Finance'), icon: CurrencyIcon, fill: 'bg-accent-quote text-accent-quote-foreground', onDark: false };
   }
   if (kind.includes('invite') || kind.includes('member')) {
     return { label: t('Invite'), icon: UserPlus, fill: 'bg-accent-personal text-accent-personal-foreground', onDark: false };

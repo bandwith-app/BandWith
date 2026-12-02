@@ -83,7 +83,7 @@ export const rehearsalNote = defineLifecycle({
   wide: [],
   knownBugs: [],
   manual: [
-    "Members (write for the band or themselves, Practised, no OK on others' notes) and two devices (a mark reaching the other phone live): e2e/specs/rehearsal-notes.spec.ts.",
+    "Members (write for the band or themselves, Practiced, no OK on others' notes) and two devices (a mark reaching the other phone live): e2e/specs/rehearsal-notes.spec.ts.",
     'No signal in the rehearsal room: notes wait on the device and go when back online (vitest rehearsalNotesOutbox, useRehearsalNotes).',
     'Duo Laptop: the notes pad on the deck (Mark, one-tap presets, Write…): rehearsal-notes.spec @smoke on duo-laptop.',
   ],

@@ -55,7 +55,7 @@ export interface BandNotes {
 }
 
 /**
- * The band's open rehearsal notes (plan A3): To practise on Home, the song
+ * The band's open rehearsal notes (plan A3): To practice on Home, the song
  * page strip, "From last time" and the Live mode badges. One read per band
  * per minute; Practised / OK go through the A2 outbox.
  */
@@ -122,7 +122,7 @@ export function useBandNotes(bandId: string | null | undefined, userId: string |
     run.current = ++runs.current;
     void load();
     const reread = () => void load(true);
-    // Another screen's change (Hide on the To practise page, Q4): its waiting
+    // Another screen's change (Hide on the To practice page, Q4): its waiting
     // ops and the shared hidden copy, which stays once the ops are sent.
     const sync = () => {
       setOps(readOutbox(userId));

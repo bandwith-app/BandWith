@@ -44,7 +44,7 @@ describe('rehearsal note writes report their HTTP status', () => {
     answer = { data: null, error: { message: 'Service Unavailable', code: '' }, status: 503 };
   });
 
-  it('save, delete, practised and OK: a 503 comes back as such', async () => {
+  it('save, delete, practiced and OK: a 503 comes back as such', async () => {
     expect(await saveNote(note, [])).toMatchObject({ status: 503 });
     expect(await deleteNote('n1')).toMatchObject({ status: 503 });
     expect(await setPractised('n1', 'u1', true)).toMatchObject({ status: 503 });

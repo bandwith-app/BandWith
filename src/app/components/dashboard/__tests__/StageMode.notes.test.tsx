@@ -170,12 +170,12 @@ describe('Live mode on a rehearsal: notes (A2)', () => {
     );
   });
 
-  it('Practised for the assignee; OK for an admin (Q-A4)', () => {
+  it('Practiced for the assignee; OK for an admin (Q-A4)', () => {
     const forMarco = note({ status: 'open', preset: 'tempo', scope: 'members', assignees: [{ userId: MEMBER, practisedAt: null }] });
     const member = controls([forMarco], { userId: MEMBER, isAdmin: false });
     renderLive(member, session(startSession(T0), { canControl: false }));
     fireEvent.click(screen.getByRole('button', { name: 'Notes · 1' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Practised' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Practiced' }));
     expect(member.practised).toHaveBeenCalledWith('n1', true);
     expect(screen.queryByRole('button', { name: 'OK' })).toBeNull();
     cleanup();
@@ -183,7 +183,7 @@ describe('Live mode on a rehearsal: notes (A2)', () => {
     const admin = controls([forMarco]);
     renderLive(admin, session(startSession(T0)));
     fireEvent.click(screen.getByRole('button', { name: 'Notes · 1' }));
-    expect(screen.queryByRole('button', { name: 'Practised' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Practiced' })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'OK' }));
     expect(admin.ok).toHaveBeenCalledWith('n1', true);
   });

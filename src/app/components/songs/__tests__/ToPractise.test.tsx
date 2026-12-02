@@ -56,17 +56,17 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 
-describe('Home "To practise" (A3, compact since live v2 Q4)', () => {
-  it('one line per song with its count; the song opens; no Practised on Home', () => {
+describe('Home "To practice" (A3, compact since live v2 Q4)', () => {
+  it('one line per song with its count; the song opens; no Practiced on Home', () => {
     const onOpen = vi.fn();
     const mine = note({ id: 'm', scope: 'members', assignees: [{ userId: ME, practisedAt: null }] });
     const groups = toPractise([note({ id: 'b1' }), mine, note({ id: 'x', songId: 's2', songTitle: 'Harbor Lights' })], ME);
     render(<ToPractiseCard groups={groups} onOpenSong={onOpen} onHide={vi.fn()} />);
-    const list = screen.getByRole('list', { name: 'To practise' });
+    const list = screen.getByRole('list', { name: 'To practice' });
     expect(within(list).getAllByRole('listitem')).toHaveLength(2);
     expect(within(list).getByRole('button', { name: 'Open Paper Boats' })).toHaveTextContent('Paper Boats · 2 notes');
     expect(within(list).getByRole('button', { name: 'Open Harbor Lights' })).toHaveTextContent('Harbor Lights · 1 note');
-    expect(screen.queryByRole('button', { name: /Practised/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /Practiced/ })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Open Harbor Lights' }));
     expect(onOpen).toHaveBeenCalledWith('s2');
   });

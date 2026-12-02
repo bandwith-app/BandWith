@@ -19,7 +19,7 @@ afterEach(cleanup);
 
 const line = (c: HTMLElement, at: string) => c.querySelector(`[data-line="${at}"]`) as HTMLElement;
 
-describe('a line of chords only (reader, song page, Practise, Live)', () => {
+describe('a line of chords only (reader, song page, Practice, Live)', () => {
   it('is one compact row of chords: no "♪", no empty word row under the chords', () => {
     const { container } = render(<LyricsText lyrics={LYRICS} size={20} />);
     const row = line(container, '0:0');

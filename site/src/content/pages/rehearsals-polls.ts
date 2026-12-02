@@ -56,10 +56,10 @@ export const page: ChannelPage = {
         ui: { shot: 'music-rehearsal-live', region: [0, 0.3], alt: 'Live at a weekly rehearsal: Start rehearsal, then Mark and Notes' },
       },
       {
-        title: 'Songs to practise',
+        title: 'Songs to practice',
         tag: 'When it ends',
-        body: 'Each person gets one push with their songs. Home shows To practise, and the next rehearsal opens with FROM LAST TIME.',
-        ui: { shot: 'home-to-practise', region: [0.3, 0.68], alt: 'Home, To practise: Harbor Lights, from the rehearsal of Nov 15, tempo 96, with Practised' },
+        body: 'Each person gets one push with their songs. Home shows To practice, and the next rehearsal opens with FROM LAST TIME.',
+        ui: { shot: 'home-to-practise', region: [0.3, 0.68], alt: 'Home, To practice: Harbor Lights, from the rehearsal of Nov 15, tempo 96, with Practiced' },
       },
       {
         title: 'A vote-by time',
@@ -97,7 +97,7 @@ export const page: ChannelPage = {
     { id: 'vote-in-a-rehearsal-poll', title: 'Vote', line: 'Tap the dates that work, or say none do.' },
     { id: 'lock-in-a-poll-date', title: 'Lock in a date', line: 'Pick the winner and create the rehearsal.' },
     { id: 'create-a-rehearsal', title: 'Create a rehearsal', line: 'Schedule it directly when you know the date.' },
-    { id: 'stage-mode', title: 'Live at a rehearsal', line: 'The timer, the marks, the notes and what to practise.' },
+    { id: 'stage-mode', title: 'Live at a rehearsal', line: 'The timer, the marks, the notes and what to practice.' },
     { id: 'the-rehearsal-page', title: 'The rehearsal page', line: 'Attendance, focus songs, tasks and the room.' },
   ],
 };

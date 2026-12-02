@@ -27,7 +27,7 @@ const note = (over: Partial<RehearsalNote> = {}): RehearsalNote => ({
   ...over,
 });
 
-describe('To practise: hide from Home (live v2 Q4)', () => {
+describe('To practice: hide from Home (live v2 Q4)', () => {
   const a1 = note({ date: '2026-11-12' });
   const a2 = note({ date: '2026-11-05' });
   const b1 = note({ songId: 's2', songTitle: 'Paper Boats', date: '2026-11-19' });

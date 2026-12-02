@@ -283,10 +283,10 @@ const basics: AreaModule = {
           title: "In this version",
           items: [
             "**The new Live**: One **Play** starts the song for the whole band, with a count-in. Follow keeps up even without signal (over Bluetooth), chords change right on the beat, and on iPad and Duo the full screen keeps the setlist next to the song (see [[stage-mode]]).",
-            "**Your turn, at the top of Home**: Home opens with one list of what needs you: gigs to confirm, payouts, polls, songs to practise, invites. Each line has its own button; when it’s empty, you’re all caught up (see [[home-screen]]).",
-            "**Every song has its page**: tap a song in the Repertoire to open it: lyrics and chords, chart, audio, band notes, your notes and Practise. Edit and Delete are under Options (see [[song-menu-actions]]).",
+            "**Your turn, at the top of Home**: Home opens with one list of what needs you: gigs to confirm, payouts, polls, songs to practice, invites. Each line has its own button; when it’s empty, you’re all caught up (see [[home-screen]]).",
+            "**Every song has its page**: tap a song in the Repertoire to open it: lyrics and chords, chart, audio, band notes, your notes and Practice. Edit and Delete are under Options (see [[song-menu-actions]]).",
             "**Undo instead of “Are you sure?”**: delete a song, a setlist or a piece of gear and **Undo** stays at the bottom for 10 seconds. Anything an upcoming gig uses still asks first, naming the gigs (see [[edit-or-delete-a-song]], [[delete-a-setlist]], [[add-gear]]).",
-            "**To practise, tidier**: Home shows one line per song. Hide a song from Home and find all its notes again on the **To practise** page, also from Repertoire (see [[stage-mode]]).",
+            "**To practice, tidier**: Home shows one line per song. Hide a song from Home and find all its notes again on the **To practice** page, also from Repertoire (see [[stage-mode]]).",
             "**Add songs faster**: start typing a title and BandWith suggests well-known songs, with artist, genre and length filled in. Nothing is added until you save (see [[add-a-song]]).",
             "**Event chats in their colours**: a rehearsal chat has the rehearsal colour, a gig chat the gig colour; chats of past events are greyed, today's never (see [[event-and-rehearsal-chats]]).",
             "**Yes and No always in reach**: on a gig or rehearsal you haven't answered, **Yes** and **No** stay at the bottom of the screen, on every phone size.",
@@ -519,7 +519,7 @@ const basics: AreaModule = {
           type: "table",
           head: ["Section", "Admin", "Member"],
           rows: [
-            ["**Your turn**", "What waits on you: your answers to gigs and rehearsals, possible gigs, payouts due after a show, rehearsal polls and proposals, musicians who haven't answered, quotes with no reply and songs to practise", "Your answers to gigs and rehearsals, possible gigs, what you are owed, rehearsal polls to vote on and songs to practise"],
+            ["**Your turn**", "What waits on you: your answers to gigs and rehearsals, possible gigs, payouts due after a show, rehearsal polls and proposals, musicians who haven't answered, quotes with no reply and songs to practice", "Your answers to gigs and rehearsals, possible gigs, what you are owed, rehearsal polls to vote on and songs to practice"],
             ["**Next up**", "The next gig or rehearsal: date, times, place and load-in. For a gig, also who is in and how ready the show is", "The next gig or rehearsal: date, times, place and load-in, with your own fee and your call time"],
             ["**Coming up**", "Up to 3 events after that; gigs show the band fee", "Up to 3 events after that; gigs show your own fee"],
             ["**Drafts**", "Your unfinished gigs, rehearsals and quotes ([[drafts]])", "Not shown"],
@@ -540,7 +540,7 @@ const basics: AreaModule = {
             ["**Rehearsal proposal**", "Admins", "**Build poll** opens the poll builder"],
             ["**{name} hasn't answered**", "Admins, for band events in the next 14 days", "**Open** opens the event"],
             ["**Quote: no reply**", "Admins, 3 days after a quote was sent or viewed", "**Follow up** opens the quotes"],
-            ["**To practise: …**", "Everyone with open rehearsal notes", "**Open** opens the song's page"],
+            ["**To practice: …**", "Everyone with open rehearsal notes", "**Open** opens the song's page"],
           ],
         },
         {
@@ -550,7 +550,7 @@ const basics: AreaModule = {
             "The label reads **Your turn · {count}**. Answers that others are waiting for come first, then money, then the rest. The first line's button is the filled one.",
             "A phone shows the first 5 lines; tap **{count} more** to see the rest.",
             "With nothing waiting, Home says **You’re all caught up** and **Nothing needs you right now**.",
-            "**To practise · See all** under the list opens the **To practise** page ([[stage-mode]]).",
+            "**To practice · See all** under the list opens the **To practice** page ([[stage-mode]]).",
           ],
         },
         {
@@ -723,7 +723,7 @@ const basics: AreaModule = {
       keywords: ["push", "alerts", "badge", "urgent", "pop-up", "notification permission"],
       related: ["notifications-inbox", "notification-settings", "change-language"],
       body: [
-        { type: "p", text: "BandWith sends push notifications for gig invites, polls, chat messages, payments, band changes and, when a rehearsal ends, the songs you have to practise. Tapping a push opens the same screen as the matching inbox item. The app icon shows a badge with your unread count." },
+        { type: "p", text: "BandWith sends push notifications for gig invites, polls, chat messages, payments, band changes and, when a rehearsal ends, the songs you have to practice. Tapping a push opens the same screen as the matching inbox item. The app icon shows a badge with your unread count." },
         { type: "p", text: "Urgent items (a gig invitation, a rehearsal poll or proposal) also show a lime pop-up at the top of the screen with an **Urgent** tag and a button: **CONFIRM**, **VOTE NOW** or **VIEW**. Tap the dimmed screen or the close button (**Dismiss alert**) to put it away. The pop-up shows even when push is off." },
         { type: "p", text: "Pushes and server emails arrive in your app language ([[change-language]]). Duplicate invites to the same event replace each other; chat messages and alerts each stay visible." },
         { type: "p", text: "The first time, your phone asks whether BandWith may send notifications. If you said no, the **Notifications** settings show **Notifications are off on this device** ([[notification-settings]]): tap it to open the phone's settings for BandWith and turn them on." },
@@ -1395,7 +1395,7 @@ const basics: AreaModule = {
     { term: "Quick sign-in", definition: "Signing in with Face ID, Touch ID or a fingerprint instead of your password. One account per device.", see: "quick-sign-in" },
     { term: "App lock", definition: "The check for Face ID, fingerprint or passcode when the app starts after being closed.", see: "app-lock" },
     { term: "Draft", definition: "An unfinished gig, rehearsal or quote, visible only to the person who started it.", see: "drafts" },
-    { term: "Your turn", definition: "The list at the top of Home with what waits on you: answers, payouts, polls and songs to practise.", see: "home-screen" },
+    { term: "Your turn", definition: "The list at the top of Home with what waits on you: answers, payouts, polls and songs to practice.", see: "home-screen" },
     { term: "Inbox", definition: "The list of your notifications, opened from the bell.", see: "notifications-inbox" },
     { term: "Urgent pop-up", definition: "The lime card at the top of the screen for gig invitations and rehearsal polls. It shows even when push is off.", see: "push-notifications" },
     { term: "Menu", definition: "The page that opens from the last tab or your photo, titled Who you are: profile, bands, assets and settings.", see: "account-menu" },
