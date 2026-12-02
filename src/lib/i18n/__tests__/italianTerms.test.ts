@@ -10,6 +10,8 @@ import itDict from '../locales/it';
 const TERMS: { en: RegExp; it: RegExp }[] = [
   { en: /input list/i, it: /input list/i },
   { en: /band fund/i, it: /cassa/i },
+  // Wave 2: a musician's payout statement is an "estratto" everywhere (sheet, button, PDF).
+  { en: /statement/i, it: /estratt/i },
 ];
 
 describe('Italian keeps one term per thing', () => {

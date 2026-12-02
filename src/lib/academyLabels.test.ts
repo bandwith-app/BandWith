@@ -11,6 +11,7 @@ import dictEs from './i18n/locales/es';
 import dictFr from './i18n/locales/fr';
 import dictDe from './i18n/locales/de';
 import dictPt from './i18n/locales/pt';
+import { RIDER_STRINGS } from '../rider/strings';
 
 // The Academy names buttons and labels as **Label**. In these guides every
 // label must be the one the app shows, in that language: the English source
@@ -37,6 +38,11 @@ const CHECKED = [
   'stage-units',
   'fee-and-payouts-on-a-gig',
   'gig-expenses-and-mileage',
+  'stage-plot-risers-and-power',
+  'tech-pack-and-day-of-show',
+  'venue-rider-page',
+  'how-a-musician-was-paid',
+  'my-money',
 ];
 
 /**
@@ -46,10 +52,24 @@ const CHECKED = [
 const BUILT_IN_CODE = new Set([
   'BPM', // AddSongModal: the field's label is the same in every language
   'CSV', // RiderStage: the input list's export button, the same in every language
+  'Zelle', // statementPdf.ts payoutMethodLabels: brand names, the same in every language
+  'Venmo',
+  'PayPal',
 ]);
 
 const ACADEMY: Record<string, AreaText[]> = { it: it_, es, fr, de, pt };
 const DICTS: Record<string, Record<string, string>> = { it: dictIt, es: dictEs, fr: dictFr, de: dictDe, pt: dictPt };
+/**
+ * The venue's page (/rider.html) has its own dictionary (src/rider/strings.ts):
+ * its English texts are labels too, and each language's text is what the venue reads.
+ */
+const RIDER_EN = RIDER_STRINGS.en as Record<string, string>;
+const RIDER_DICTS: Record<string, Record<string, string>> = Object.fromEntries(
+  Object.keys(DICTS).map((lang) => [
+    lang,
+    Object.fromEntries(Object.entries(RIDER_EN).map(([id, text]) => [text, (RIDER_STRINGS as Record<string, Record<string, string>>)[lang][id]])),
+  ]),
+);
 
 const SOURCES = import.meta.glob<string>(['/src/**/*.{ts,tsx}', '!/src/**/*.test.*', '!/src/**/__tests__/**', '!/src/lib/i18n/locales/**'], {
   query: '?raw',
@@ -111,7 +131,7 @@ const plain = (value: string) => /^(\d+|…)$/.test(value);
 const counted = (value: string) => /^\d+ \S/.test(value);
 
 /** Dictionary keys without their "|context" (it.ts: "Start|follow"). */
-const KEYS = [...new Set(Object.keys(dictIt).map((k) => k.replace(/\|[a-z]+$/, '')))];
+const KEYS = [...new Set([...Object.keys(dictIt).map((k) => k.replace(/\|[a-z]+$/, '')), ...Object.values(RIDER_EN)])];
 
 /** The English source(s) of a label: the key itself, or a key with placeholders it fills. */
 function sourcesOf(label: string): { key: string; vars: Record<string, string> }[] {
@@ -124,10 +144,9 @@ function sourcesOf(label: string): { key: string; vars: Record<string, string> }
 
 /** What the app shows for an English label in a language (every context variant counts). */
 function shownIn(lang: string, label: string): string[] {
-  const dict = DICTS[lang];
   const out = new Set<string>();
   for (const { key, vars } of sourcesOf(label)) {
-    for (const [k, v] of Object.entries(dict)) {
+    for (const [k, v] of [...Object.entries(DICTS[lang]), ...Object.entries(RIDER_DICTS[lang])]) {
       if (k !== key && !k.startsWith(`${key}|`)) continue;
       // A counted phrase inside is shown in its own translation ("2 modifiche").
       let shown = [v];
@@ -204,6 +223,11 @@ describe('Handbook labels are the app’s labels', () => {
     'stage-units',
     'fee-and-payouts-on-a-gig',
     'gig-expenses-and-mileage',
+    'stage-plot-risers-and-power',
+    'tech-pack-and-day-of-show',
+    'venue-rider-page',
+    'how-a-musician-was-paid',
+    'my-money',
   ];
   const HANDBOOK = import.meta.glob<string>(['/docs/handbook/en/*.html', '/docs/handbook/it/*.html'], {
     query: '?raw',

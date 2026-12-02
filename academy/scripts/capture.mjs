@@ -6,6 +6,9 @@
  *   VITE_DEMO_MODE=true npx vite --port 5185 --strictPort   # in another shell
  *   node academy/scripts/capture.mjs <shot-id>[,<shot-id>…] [--devices phone,tablet,web] [--base http://localhost:5185] [--out <folder>] [--lang de]
  *   (--lang: the app in that language, for checks; the Academy's shots stay English)
+ *   The venue's page (a 'venue:' step) reads its rider from the server: start vite with
+ *   VITE_SUPABASE_URL=http://localhost:5185 VITE_SUPABASE_PUBLISHABLE_KEY=sb_publishable_demo too,
+ *   and the capture answers that one request from the demo data.
  *   node academy/scripts/capture.mjs --explore "<step>;<step>" --devices phone   # prints the buttons on screen (and what js: steps return), saves out/explore@phone.png
  *
  * Each capture starts from empty site data: demo session on, role tours seen,
@@ -47,6 +50,8 @@ const DEVICES = {
  * with the offline question for live-pack; hold opens the hold card),
  * 'now' (last step: capture at once, for a screen that moves in time),
  * 'member' (the demo user becomes a member of the band, as the e2e's setRole does),
+ * 'venue:<event title>' (the venue's page, /rider.html, of that gig's rider: what bw_rider_view
+ * returns, built from the demo data),
  * 'seed:<name>' (changes the demo data with SEEDS[name], then reloads; one or more, first in a recipe),
  * 'lead:<step>' (runs the step on a second tab that stays the admin: the leader's phone,
  * for screens a member only sees while the leader drives; the two tabs share the demo data).
@@ -204,11 +209,29 @@ const SCROLL_TOP = `js:(() => { for (const e of document.querySelectorAll('*')) 
 const CENTER = (css) => `js:[...document.querySelectorAll('${css}')].filter((e) => e.getBoundingClientRect().width > 0)[0].scrollIntoView({ block: 'center' })`;
 /** 120 in the first number field of the open sheet (Miles in Add expense). */
 const MILES_120 = "js:(() => { const d = [...document.querySelectorAll('[role=dialog]')].pop(), i = d.querySelector('input[inputmode=decimal]'), set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set; set.call(i, '120'); i.dispatchEvent(new Event('input', { bubbles: true })); return true })()";
+/** The wedding's Rider & stage (a tab of the gig on tablet and web). */
+const RIDER = ['click:Calendar', 'click:Hudson Valley Wedding', 'wait:1200', 'click:Open: Rider & stage', 'wait:1500'];
+const RIDER_WIDE = ['click:Calendar', 'click:Hudson Valley Wedding', 'wait:1200', 'click:Rider & stage', 'wait:1500'];
+/** Mark as paid for Lena P.: Zelle and a note. */
+const PAY_LENA = ['click:Lena P. paid', 'wait:1000', 'click:Zelle', 'fill:[role=dialog] textarea, [role=dialog] input[maxlength="120"]|Sent after the show', 'wait:400'];
 const RECIPES = {
   'gig-workspace-admin': ['click:Calendar', 'click:Hudson Valley Wedding', 'wait:1200'],
   // Plan R2: the wedding's input list (stands, 48V, notes), CSV and EDIT LIST in its bar.
   'rider-input-list': ['click:Calendar', 'click:Hudson Valley Wedding', 'wait:1200', 'click:Open: Rider & stage', 'wait:1500', 'top:Input list|150', 'wait:400'],
   'rider-input-list@wide': ['click:Calendar', 'click:Hudson Valley Wedding', 'wait:1200', 'click:Rider & stage', 'wait:1500', 'top:Input list|90', 'wait:400'],
+  // Plan R4: the wedding's plot with the drum riser, two power drops, the IEM pack, channel numbers, SR and SL.
+  'rider-stage-plot-extras': [...RIDER, 'top:Stage plot|150', 'wait:400'],
+  'rider-stage-plot-extras@wide': [...RIDER_WIDE, 'top:Stage plot|90', 'wait:400'],
+  // Plan R3: the Day of show sheet (contact, doors, curfew).
+  'rider-day-of-show': [...RIDER, 'click:Edit day of show', 'wait:1000'],
+  'rider-day-of-show@wide': [...RIDER_WIDE, 'click:Edit day of show', 'wait:1000'],
+  // Plan R5: what the venue opens from the rider link.
+  'rider-venue-page': ['venue:Hudson Valley Wedding'],
+  // Plan F3: marking Lena P. paid, by Zelle, with a note.
+  'payout-how-paid': ['click:Calendar', 'click:Hudson Valley Wedding', 'wait:1200', 'click:Fee & payouts', 'wait:1200', ...PAY_LENA],
+  'payout-how-paid@wide': ['click:Calendar', 'click:Hudson Valley Wedding', 'wait:1200', 'click:Money', 'wait:1200', ...PAY_LENA],
+  // Plan F4: the demo user's own year (one gig paid by Zelle, one due, three coming up).
+  'my-money': ['click:Members', 'wait:1000', 'click:Open Leo M.', 'wait:1200', 'click:My money', 'wait:1500'],
   // Plan F2: 120 miles at the IRS rate in the Add expense sheet.
   'gig-expense-mileage': ['click:Calendar', 'click:Hudson Valley Wedding', 'wait:1200', 'click:Fee & payouts', 'wait:1200', 'click:Add expense', 'wait:1000',
     MILES_120, 'wait:600'],
@@ -425,6 +448,27 @@ async function step(send, s) {
     if (!ok) throw new Error(`no such event: ${s}`);
     return sleep(3000);
   }
+  if (kind === 'venue') {
+    // What bw_rider_view returns for the gig's rider (migration 206), from the demo data.
+    const view = await evaluate(send, `(() => {
+      const db = JSON.parse(localStorage.getItem('${DB}') || '{}');
+      const e = db.events?.find((x) => x.title === ${JSON.stringify(arg)});
+      if (!e) return null;
+      const c = (db.contracts || []).find((x) => x.event_id === e.id && x.type === 'rider');
+      const s = (db.event_stage || []).find((x) => x.event_id === e.id);
+      return JSON.stringify({ title: c?.title ?? 'Rider', version: c?.version ?? 1, notes: c?.content ?? null,
+        band_name: db.bands.find((b) => b.id === e.band_id)?.name, event_title: e.title, event_date: e.event_date ?? e.date,
+        start_time: e.start_time ?? e.time, end_time: e.end_time, load_in_time: e.load_in_time, soundcheck_time: e.soundcheck_time,
+        venue_name: e.venue_name ?? e.venue, venue_city: e.venue_city,
+        stage: s ? { plots: s.plots, inputs: s.inputs, input_details: s.input_details, plot_extras: s.plot_extras, show_info: s.show_info,
+          mixer: s.mixer, band_brings: s.band_brings, venue_provides: s.venue_provides, venue_agreed: s.venue_agreed } : null }); })()`);
+    if (!view) throw new Error(`no such event: ${s}`);
+    send.on('Fetch.requestPaused', ({ requestId }) => send('Fetch.fulfillRequest', { requestId, responseCode: 200, body: Buffer.from(view).toString('base64'),
+      responseHeaders: [{ name: 'content-type', value: 'application/json' }] }));
+    await send('Fetch.enable', { patterns: [{ urlPattern: '*/rest/v1/rpc/bw_rider_view*' }] });
+    await send('Page.navigate', { url: `${base}/rider.html?t=${'a'.repeat(64)}&l=en` });
+    return sleep(2500);
+  }
   if (kind === 'offline' || kind === 'online') {
     await send('Network.emulateNetworkConditions', { offline: kind === 'offline', latency: 0, downloadThroughput: -1, uploadThroughput: -1 });
     return sleep(800);
@@ -616,7 +660,7 @@ try {
   for (const device of devices) {
     for (const shotId of ids) {
       // Steps are split at ';' before a step name, so a js: step may hold semicolons.
-      const steps = shotId === 'explore' ? (explore || '').split(/;(?=(?:lead:)?(?:click|clickin|scroll|top|push|wait|js|until|fill|offline|online|now|member|seed)(?::|;|$))/).filter(Boolean)
+      const steps = shotId === 'explore' ? (explore || '').split(/;(?=(?:lead:)?(?:click|clickin|scroll|top|push|wait|js|until|fill|offline|online|now|member|seed|venue)(?::|;|$))/).filter(Boolean)
         : RECIPES[`${shotId}@${device}`] || (device !== 'phone' && RECIPES[`${shotId}@wide`]) || RECIPES[shotId];
       if (!steps) throw new Error(`no recipe for ${shotId}`);
       await capture(browser, device, shotId, steps);
