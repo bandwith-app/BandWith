@@ -54,6 +54,18 @@ export async function dbPoll(app: App, title: string) {
 export const lockedToast = (app: App) =>
   app.page.getByText(app.t('Rehearsal scheduled and added to the calendar!')).or(app.page.getByText(app.t('Rehearsal scheduled and confirmed!'))).first();
 
+/**
+ * Opens a poll card's details (Lock in, Delete poll) and waits until they are
+ * open and still: they grow for 0.2 s, and a tap meanwhile can press a button
+ * and release on what has moved under it, so the tap does nothing.
+ */
+export async function openPollDetails(app: App, title: string) {
+  const card = pollCard(app, title);
+  await card.getByRole('button', { name: app.t('Details · Lock in') }).click();
+  await expect(card.getByRole('button', { name: app.t('Hide details') })).toBeVisible();
+  await app.settle();
+}
+
 /** Opens the poll's details and locks in its top pick. */
 export async function lockInTopPick(app: App, title: string) {
   await toPollCards(app);
@@ -68,8 +80,7 @@ export async function lockInTopPick(app: App, title: string) {
     await app.settle();
     return;
   }
-  await details.click();
-  await app.settle();
+  await openPollDetails(app, title);
   // One poll's details are open at a time: its Lock in buttons are the only ones.
   await app.page.getByRole('button', { name: new RegExp(`^${escapeRe(app.t('Lock in'))}$`) }).first().click();
   await app.page.getByRole('button', { name: app.t('Confirm & create event') }).click();
@@ -232,8 +243,7 @@ export const pollSteps = stepsFor(poll, {
     },
     DELETE_POLL: async ({ app }) => {
       await toPollCards(app);
-      const card = pollCard(app, TITLE);
-      await card.getByRole('button', { name: app.t('Details · Lock in') }).click();
+      await openPollDetails(app, TITLE);
       await app.page.getByRole('button', { name: app.t('Delete poll'), exact: true }).first().click();
       await expect(app.page.getByText(app.t('Delete rehearsal poll?'))).toBeVisible();
       await app.page.getByRole('button', { name: app.t('Delete poll'), exact: true }).last().click();
