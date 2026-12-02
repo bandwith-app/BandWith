@@ -16,7 +16,7 @@ import { intlLocale, translate, type Locale, type TranslateVars } from '@/lib/i1
 import { formatQuoteMoney, roundCents } from '@/lib/services/quoteMath';
 import { currencySymbol } from '@/lib/currency';
 import { bankDetailRows, hasBankAccount, type BandPricingSettings } from '@/lib/services/pricing';
-import type { ClientBalance } from '@/quote/types';
+import type { ClientBalance, ClientInvoice } from '@/quote/types';
 
 export type BalanceWay = 'bank' | 'stripe' | 'cash';
 export const BALANCE_WAYS: BalanceWay[] = ['bank', 'stripe', 'cash'];
@@ -218,7 +218,7 @@ export function balanceSetup(s: Partial<BandPricingSettings> | null | undefined)
 
 const moneyIn = (lang: Locale, currency: string) => {
   const sym = currencySymbol(currency);
-  return (v: number) => formatQuoteMoney(v, sym, intlLocale('en-US', lang));
+  return (v: number) => formatQuoteMoney(v, sym, intlLocale(lang));
 };
 
 /**
@@ -231,7 +231,8 @@ export function buildClientBalance(
   facts: Pick<BalanceFacts, 'total' | 'currency' | 'deposit' | 'depositReceived' | 'otherReceived' | 'dueDate'>,
   settings: Partial<BandPricingSettings>,
   lang: Locale,
-  opts: { ref: string; cashNote?: string | null; note?: string | null; pdfUrl?: string | null },
+  /** `invoice` (211): the numbered-invoice block (lib/invoice buildClientInvoice); left out when empty. */
+  opts: { ref: string; cashNote?: string | null; note?: string | null; pdfUrl?: string | null; invoice?: ClientInvoice | null },
 ): ClientBalance {
   const tr = (s: string, vars?: TranslateVars) => translate(lang, s, vars);
   const currency = (facts.currency || 'EUR').toUpperCase();
@@ -260,6 +261,7 @@ export function buildClientBalance(
     cash: plan.ways.includes('cash') ? clip(opts.cashNote, 300) || tr('Cash, to the band on the day of the event.') : null,
     note: clip(opts.note, 1000),
     ...(opts.pdfUrl ? { pdfUrl: opts.pdfUrl } : {}),
+    ...(opts.invoice && Object.keys(opts.invoice).length ? { invoice: opts.invoice } : {}),
   };
 }
 
@@ -328,7 +330,7 @@ export function balanceMessage(o: {
   const tr = (s: string, vars?: TranslateVars) => translate(o.lang, s, vars);
   const first = (o.clientName || '').trim().split(/\s+/)[0];
   const date = o.dueDate
-    ? new Date(`${o.dueDate}T12:00:00`).toLocaleDateString(intlLocale('en-GB', o.lang), { day: 'numeric', month: 'long', year: 'numeric' })
+    ? new Date(`${o.dueDate}T12:00:00`).toLocaleDateString(intlLocale(o.lang), { day: 'numeric', month: 'long', year: 'numeric' })
     : null;
   const vars = { band: o.bandName, event: `"${o.event}"`, amount: o.amount, date: date ?? '' };
   const lead =

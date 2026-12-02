@@ -116,7 +116,7 @@ export const FinanceExpanded: React.FC<FinanceExpandedProps> = ({
           id:
             uuidToNumericId(tr.id),
           title: tr.title,
-          date: parseLocalDate(tr.date).toLocaleDateString(intlLocale('en-US'), {
+          date: parseLocalDate(tr.date).toLocaleDateString(intlLocale(), {
             month: 'short',
             day: 'numeric',
           }),

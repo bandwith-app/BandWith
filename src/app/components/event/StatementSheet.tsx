@@ -1,0 +1,192 @@
+import React, { useEffect, useMemo, useState } from 'react';
+import { BwSheet } from '@/app/components/bw/Screen';
+import { FormError, PillButton, PillField, Selector } from '@/app/components/bw/Form';
+import { Download } from '@/app/components/icons';
+import { useT } from '@/lib/i18n';
+import { statementRange, statementStatus, statementTotals, type StatementPeriod, type StatementRow } from '@/lib/payouts';
+import { getMemberStatement } from '@/lib/services/payouts';
+import { buildStatementPdfReady, statementFileName } from '@/lib/services/statementPdf';
+import { usePayoutWords } from './payoutWords';
+
+/**
+ * The gigs of a statement: title, date, paid (how and when) / due / coming
+ * up, the note, the fee. Shared with "My money" (plan F4).
+ */
+export const StatementGigList: React.FC<{ rows: StatementRow[]; today: string; formatMoney: (n: number) => string }> = ({ rows, today, formatMoney }) => {
+  const t = useT();
+  const words = usePayoutWords();
+  const statusWord = { paid: t('Paid'), due: t('Due', { context: 'payout' }), upcoming: t('Coming up') };
+  return (
+    <ul className="flex flex-col gap-2" aria-label={t('Gigs')}>
+      {rows.map((r) => {
+        const status = statementStatus(r, today);
+        return (
+          <li key={r.eventId} className="flex items-center justify-between gap-3 rounded-[20px] bg-foreground/[0.08] px-4 py-2 min-h-12">
+            <span className="min-w-0 flex flex-col">
+              <span className="bw-label-sm truncate">{r.title}</span>
+              <span className="bw-body-sm text-muted-foreground truncate">
+                {[words.day(r.date), status === 'paid' ? words.line({ paidAt: r.paidAt, paidMethod: r.method, paidOn: r.paidOn }) : statusWord[status]].join(' · ')}
+              </span>
+              {status === 'paid' && r.note && <span className="bw-body-sm text-muted-foreground truncate">{r.note}</span>}
+            </span>
+            <span className="bw-label-md tabular-nums shrink-0">{formatMoney(r.fee)}</span>
+          </li>
+        );
+      })}
+    </ul>
+  );
+};
+
+/**
+ * Payout statement of one musician for a period (plan F3): this year, last
+ * year or a custom range; a short preview, then the PDF.
+ *
+ * Privacy: the rows come from bw_member_statement (207), which gives an
+ * admin any musician of the band and a member only themselves. With one
+ * musician (a member's own statement) there is no picker.
+ */
+export const StatementSheet: React.FC<{
+  open: boolean;
+  onClose: () => void;
+  bandId: string;
+  bandName?: string | null;
+  musicians: { userId: string; name: string }[];
+  /** The musician shown first (default: the first of the list). */
+  initialUserId?: string | null;
+  /** The reader's local day, YYYY-MM-DD. */
+  today: string;
+  formatMoney: (n: number) => string;
+  /** "Generated with BandWith" in the PDF footer (off once the plan includes branding). */
+  bandWith?: boolean;
+  /** Admins see "Admin only" over the title. */
+  adminOnly?: boolean;
+  zIndex?: number;
+}> = ({ open, onClose, bandId, bandName, musicians, initialUserId, today, formatMoney, bandWith, adminOnly, zIndex = 130 }) => {
+  const t = useT();
+  const [userId, setUserId] = useState<string | null>(null);
+  const [period, setPeriod] = useState<StatementPeriod>('this_year');
+  const [from, setFrom] = useState('');
+  const [to, setTo] = useState('');
+  const [rows, setRows] = useState<StatementRow[] | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [making, setMaking] = useState(false);
+  const [makeError, setMakeError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    setUserId(initialUserId && musicians.some((m) => m.userId === initialUserId) ? initialUserId : musicians[0]?.userId ?? null);
+    setPeriod('this_year');
+    setFrom('');
+    setTo('');
+    setMakeError(null);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open]);
+
+  const range = useMemo(() => statementRange(period, today, { from, to }), [period, today, from, to]);
+  const musician = musicians.find((m) => m.userId === userId) ?? null;
+
+  useEffect(() => {
+    if (!open || !userId || !range) {
+      setRows(null);
+      setLoadError(null);
+      return;
+    }
+    let cancelled = false;
+    setRows(null);
+    setLoadError(null);
+    getMemberStatement(bandId, userId, range.from, range.to).then((res) => {
+      if (cancelled) return;
+      if (res.error) setLoadError(t('The statement could not be loaded. Check your connection and try again.'));
+      else if (res.unavailable) setLoadError(t('Statements arrive with the next update.'));
+      else setRows(res.data);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [open, bandId, userId, range, t]);
+
+  const totals = useMemo(() => (rows ? statementTotals(rows, today) : null), [rows, today]);
+  const download = async () => {
+    if (!rows || !musician || !range || making) return;
+    setMaking(true);
+    setMakeError(null);
+    try {
+      const blob = await buildStatementPdfReady({ bandName, musician: musician.name, from: range.from, to: range.to, rows, today, formatMoney, bandWith });
+      const { shareFile } = await import('@/lib/nativeFiles');
+      await shareFile(blob, statementFileName(musician.name, range.from, range.to), { title: t('Payout statement') });
+    } catch {
+      setMakeError(t('The PDF could not be made. Try again.'));
+    }
+    setMaking(false);
+  };
+
+  return (
+    <BwSheet
+      open={open}
+      onClose={onClose}
+      zIndex={zIndex}
+      overline={adminOnly ? t('Admin only') : undefined}
+      title={t('Payout statement')}
+      footer={
+        <PillButton variant="primary" onClick={download} disabled={!rows || !range} loading={making} icon={<Download className="w-[18px] h-[18px]" />}>
+          {t('Download PDF')}
+        </PillButton>
+      }
+    >
+      <div className="dark flex flex-col gap-4">
+        {musicians.length > 1 && (
+          <div className="flex flex-wrap gap-2" role="group" aria-label={t('Musician')}>
+            {musicians.map((m) => (
+              <Selector key={m.userId} size="md" selected={userId === m.userId} onClick={() => setUserId(m.userId)}>
+                {m.name}
+              </Selector>
+            ))}
+          </div>
+        )}
+
+        <div className="flex flex-wrap gap-2" role="group" aria-label={t('Period')}>
+          <Selector size="md" selected={period === 'this_year'} onClick={() => setPeriod('this_year')}>
+            {t('This year')}
+          </Selector>
+          <Selector size="md" selected={period === 'last_year'} onClick={() => setPeriod('last_year')}>
+            {t('Last year')}
+          </Selector>
+          <Selector size="md" selected={period === 'custom'} onClick={() => setPeriod('custom')}>
+            {t('Custom')}
+          </Selector>
+        </div>
+        {period === 'custom' && (
+          <div className="grid grid-cols-1 min-[420px]:grid-cols-2 gap-3">
+            <PillField label={t('From')} type="date" value={from} max={to || undefined} onChange={(e) => setFrom(e.target.value)} />
+            <PillField label={t('To')} type="date" value={to} min={from || undefined} onChange={(e) => setTo(e.target.value)} />
+          </div>
+        )}
+
+        {loadError && <FormError>{loadError}</FormError>}
+        {!loadError && range && !rows && <p className="bw-body-sm text-muted-foreground">{t('Loading…')}</p>}
+        {period === 'custom' && !range && <p className="bw-body-sm text-muted-foreground">{t('Pick the first and the last day.')}</p>}
+
+        {rows && totals && (
+          <>
+            <div className="grid grid-cols-2 gap-2">
+              <div className="rounded-[20px] bg-foreground/[0.08] px-4 py-3 flex flex-col gap-1 min-w-0" data-testid="statement-paid">
+                <span className="bw-label-xs text-muted-foreground">{t('PAID')}</span>
+                <span className="bw-label-md tabular-nums truncate">{formatMoney(totals.paid)}</span>
+              </div>
+              <div className="rounded-[20px] bg-foreground/[0.08] px-4 py-3 flex flex-col gap-1 min-w-0" data-testid="statement-due">
+                <span className="bw-label-xs text-muted-foreground">{t('DUE', { context: 'payout' })}</span>
+                <span className="bw-label-md tabular-nums truncate">{formatMoney(totals.due)}</span>
+              </div>
+            </div>
+            {rows.length === 0 ? (
+              <p className="bw-body-sm text-muted-foreground">{t('No gigs in this period.')}</p>
+            ) : (
+              <StatementGigList rows={rows} today={today} formatMoney={formatMoney} />
+            )}
+          </>
+        )}
+        {makeError && <FormError>{makeError}</FormError>}
+      </div>
+    </BwSheet>
+  );
+};

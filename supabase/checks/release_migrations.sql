@@ -33,6 +33,16 @@
 -- 201 (no function: its columns, a check and the trigger it re-creates),
 -- 202 (no function: its columns, their checks and the trigger it re-creates),
 -- 203 (no function: its column, its check and the trigger it re-creates),
+-- 204 (no function: its columns and check), 205 and 206 (bw_rider_view, which
+-- 206 redefines: redefined_functions.sql checks its final body; here their columns and checks),
+-- 207 (new functions only, none redefined later: its columns, functions and trigger),
+-- 210 (new functions only, none redefined later: its table, functions and trigger),
+-- 208 (new functions only: its table, policies and the trigger on events),
+-- 208 (its table, policies and the trigger on events; 209 redefines its function:
+-- redefined_functions.sql checks the final body),
+-- 211 (its counter table, columns, function and trigger; a line of the final bw_quote_invoice_assign, fixed after review),
+-- 212 (its columns, function and trigger; a line of the final bw_event_payment_days, fixed after review),
+-- 213 (its table, policy and function; a line of the final bw_set_w9_on_file, fixed after review),
 -- 172 (live before this release), 173 and 170
 -- (one version only, 170 frozen on main: their tables), 177 (no function: a bucket flag), 171 (its
 -- final trigger, read with pg_get_triggerdef).
@@ -45,9 +55,10 @@
 -- Apply order (docs/release-checklist.md, "Constraints").
 -- Hard (the later one raises without the earlier): 170 → 198 (and they go
 -- in one transaction), 170 → 171, 178 → 182, 175 → 193, 175 → 181, 193 → 181,
--- 183 → 187, 185 → 187, 175 → 192, 194 → 192, 171 → 201, 201 → 202, 202 → 203.
+-- 183 → 187, 185 → 187, 175 → 192, 194 → 192, 171 → 201, 201 → 202, 202 → 203, 205 → 206, 178 → 207, 208 → 209, 211 → 212, 211 → 213.
 -- Soft (no raise): 180 → 197, 192 → 193, 183 → 185 → 186 → 187,
--- 175 → 178 → 193, 178 → 191. A row can be true out of order;
+-- 175 → 178 → 193, 178 → 191, 205 → 208, 206 → 208. A row can be true out of order;
+-- 175 → 178 → 193, 178 → 191, 205 → 208, 206 → 208, 206 → 209. A row can be true out of order;
 -- redefined_functions.sql catches a wrong live body.
 -- The source column: the PR whose branch head the markers were taken from.
 --
@@ -64,6 +75,11 @@ body(n, src) AS (
 ),
 -- One row per marker: migration, function, a line of its final body.
 marker(m, f, txt) AS (VALUES
+  ('209', 'bw_rider_view', '''monitor_mixes'', s.monitor_mixes,'),
+  ('209', 'bw_rider_view', 'WHEN b.settings ->> ''stage_units'' IN (''metric'', ''imperial'') THEN b.settings ->> ''stage_units'''),
+  ('209', 'bw_trg_event_copy_band_stage', 'OR jsonb_array_length(b.monitor_mixes) > 0)'),
+  -- an earlier 209 swallowed a failed copy in silence: the final one warns
+  ('209', 'bw_trg_event_copy_band_stage', 'RAISE WARNING ''bw_trg_event_copy_band_stage: %'', SQLERRM;'),
   ('198', 'bw_live_pack_can_hold', 'AND (p_user_id = auth.uid() OR public.bw_is_band_admin(e.band_id))'),
   ('198', 'bw_live_pack_on', 'RAISE WARNING ''bw_live_pack_on: % (%), treated as on'', SQLERRM, SQLSTATE;'),
   ('198', 'bw_live_pack_invite_row', 'IF NOT public.bw_live_pack_on() THEN RETURN; END IF;'),
@@ -159,7 +175,11 @@ marker(m, f, txt) AS (VALUES
   ('197', 'bw_song_file_adopt_repoint', 'OR coalesce(v_parts[4], '''') NOT IN (''audio'', ''chart'') OR coalesce(v_parts[5], '''') = '''' THEN'),
   ('197', 'bw_song_files_claim_for', 'AND (p_check OR (p_band_id IS NOT NULL AND split_part(substr(x, length(''sb://song-files/'') + 1), ''/'', 1) = p_band_id::text))'),
   ('197', 'bw_song_file_sweep_list', 'RAISE LOG ''bw_song_file_sweep_list: repair of band % skipped this visit: %'', p_band_id, SQLERRM;'),
-  ('197', 'bw_song_file_sweep_list', 'SET audio_url = CASE WHEN s.audio_url = ''sb://song-files/'' || f.a_from THEN ''sb://song-files/'' || f.a_dest ELSE s.audio_url END,')
+  ('197', 'bw_song_file_sweep_list', 'SET audio_url = CASE WHEN s.audio_url = ''sb://song-files/'' || f.a_from THEN ''sb://song-files/'' || f.a_dest ELSE s.audio_url END,'),
+  ('211', 'bw_quote_invoice_assign', 'USING ERRCODE = ''P0001'', HINT = ''BW_INVOICE_DATE_ORDER'';'),
+  ('212', 'bw_event_payment_days', 'IF TG_OP = ''INSERT'' OR NOT coalesce(OLD.deposit_paid, false) THEN'),
+  ('212', 'bw_money_overview', 'AND coalesce(em.paid_on, public.bw_money_day(em.paid_at)) BETWEEN p_from AND p_to)'),
+  ('213', 'bw_set_w9_on_file', 'v_today date := public.bw_money_today();')
 ),
 -- Where each proof comes from: the PR that owns the migration
 -- (supabase/checks/release-sources.txt; its branch head is what the markers
@@ -195,7 +215,17 @@ source(m, pr) AS (VALUES
   ('200', '#341'),
   ('201', '#355'),
   ('202', '#365'),
-  ('203', '#367')
+  ('203', '#367'),
+  ('204', '#417'),
+  ('205', '#418'),
+  ('206', '#424'),
+  ('207', '#422'),
+  ('208', '#430'),
+  ('209', '#436'),
+  ('210', '#431'),
+  ('211', '#432'),
+  ('212', '#435'),
+  ('213', '#437')
 ),
 marked(m, ok, fns) AS (
   SELECT k.m,
@@ -306,7 +336,80 @@ FROM (VALUES
           AND EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'songs_tempo_map_shape' AND conrelid = to_regclass('public.songs'))
           AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_live_pack_song' AND tg.tgrelid = to_regclass('public.songs')
                       AND strpos(pg_get_triggerdef(tg.oid), 'tempo_map') > 0),
-          'column songs.tempo_map, check songs_tempo_map_shape; trigger bw_live_pack_song follows tempo_map')
+          'column songs.tempo_map, check songs_tempo_map_shape; trigger bw_live_pack_song follows tempo_map'),
+  -- 204 (F2): gig mileage on transactions, no function.
+  ('204', EXISTS (SELECT 1 FROM col WHERE t = 'transactions' AND c = 'distance')
+          AND EXISTS (SELECT 1 FROM col WHERE t = 'transactions' AND c = 'distance_unit')
+          AND EXISTS (SELECT 1 FROM col WHERE t = 'transactions' AND c = 'distance_rate')
+          AND EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'transactions_distance_shape' AND conrelid = to_regclass('public.transactions')),
+          'columns transactions.distance, distance_unit, distance_rate, check transactions_distance_shape'),
+  -- 205 (R2): input details. Its bw_rider_view is redefined by 206 (redefined_functions.sql).
+  ('205', EXISTS (SELECT 1 FROM col WHERE t = 'event_stage' AND c = 'input_details')
+          AND EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'event_stage_input_details_shape' AND conrelid = to_regclass('public.event_stage')),
+          'column event_stage.input_details, check event_stage_input_details_shape'),
+  -- 206 (R4/R3): plot extras and show info; bw_rider_view's final body is checked in redefined_functions.sql.
+  ('206', EXISTS (SELECT 1 FROM col WHERE t = 'event_stage' AND c = 'plot_extras')
+          AND EXISTS (SELECT 1 FROM col WHERE t = 'event_stage' AND c = 'show_info')
+          AND EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'event_stage_plot_extras_shape' AND conrelid = to_regclass('public.event_stage'))
+          AND EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'event_stage_show_info_shape' AND conrelid = to_regclass('public.event_stage')),
+          'columns event_stage.plot_extras, show_info, checks event_stage_plot_extras_shape, event_stage_show_info_shape'),
+  -- 207 (F3): how and when a musician was paid. Its functions are new (no
+  -- earlier body to tell apart), so its objects are the proof.
+  ('207', EXISTS (SELECT 1 FROM col WHERE t = 'event_members' AND c = 'paid_method')
+          AND EXISTS (SELECT 1 FROM col WHERE t = 'event_members' AND c = 'paid_on')
+          AND EXISTS (SELECT 1 FROM col WHERE t = 'event_members' AND c = 'paid_note')
+          AND EXISTS (SELECT 1 FROM fn WHERE n = 'bw_event_member_payouts')
+          AND EXISTS (SELECT 1 FROM fn WHERE n = 'bw_member_statement')
+          AND EXISTS (SELECT 1 FROM fn WHERE n = 'bw_set_member_payout')
+          AND EXISTS (SELECT 1 FROM fn WHERE n = 'bw_mark_event_payouts')
+          AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_paid_details_follow_paid_at' AND tg.tgrelid = to_regclass('public.event_members')),
+          'columns event_members.paid_method, paid_on, paid_note; functions bw_event_member_payouts, bw_member_statement, bw_set_member_payout, bw_mark_event_payouts; trigger bw_paid_details_follow_paid_at'),
+  -- 208 (R6): the band rider. Its functions are new (no earlier body to tell
+  -- apart), so its objects are the proof: the table, the admin-only write
+  -- policy and the trigger that copies it into a new gig.
+  ('208', to_regclass('public.band_stage') IS NOT NULL
+          -- the hospitality text is admin-only: its own table, never a column members can read
+          AND NOT EXISTS (SELECT 1 FROM col WHERE t = 'band_stage' AND c = 'terms')
+          AND to_regclass('public.band_stage_terms') IS NOT NULL
+          AND EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public' AND tablename = 'band_stage_terms' AND policyname = 'band_stage_terms_select')
+          AND EXISTS (SELECT 1 FROM fn WHERE n = 'bw_trg_event_copy_band_stage')
+          AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'events_copy_band_stage' AND tg.tgrelid = to_regclass('public.events'))
+          AND EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public' AND tablename = 'band_stage' AND policyname = 'band_stage_update'),
+          'tables band_stage (no terms column) and band_stage_terms; function bw_trg_event_copy_band_stage; trigger events_copy_band_stage on events; policies band_stage_update, band_stage_terms_select'),
+  -- 209 (R7): monitor mixes on a gig and on the band rider, and the venue view
+  -- that returns them with the band's units (its markers above).
+  ('209', EXISTS (SELECT 1 FROM col WHERE t = 'event_stage' AND c = 'monitor_mixes')
+          AND EXISTS (SELECT 1 FROM col WHERE t = 'band_stage' AND c = 'monitor_mixes')
+          AND EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'event_stage_monitor_mixes_shape' AND conrelid = to_regclass('public.event_stage'))
+          AND EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'band_stage_monitor_mixes_shape' AND conrelid = to_regclass('public.band_stage')),
+          'columns event_stage.monitor_mixes, band_stage.monitor_mixes, checks event_stage_monitor_mixes_shape, band_stage_monitor_mixes_shape'),
+  -- 210 (R8): the venue answers the rider on its page. Its functions are new
+  -- (no earlier body to tell apart), so its objects are the proof.
+  ('210', to_regclass('public.rider_answers') IS NOT NULL
+          AND EXISTS (SELECT 1 FROM fn WHERE n = 'bw_rider_answer')
+          AND EXISTS (SELECT 1 FROM fn WHERE n = 'bw_rider_answer_view')
+          AND EXISTS (SELECT 1 FROM fn WHERE n = 'bw_event_rider_answer')
+          AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_contracts_rider_version_reset' AND tg.tgrelid = to_regclass('public.contracts')),
+          'table rider_answers; functions bw_rider_answer, bw_rider_answer_view, bw_event_rider_answer; trigger bw_contracts_rider_version_reset'),
+  -- 211 (F5): numbered invoice and receipt. Its functions are new, so its objects are the proof.
+  ('211', to_regclass('public.band_invoice_counters') IS NOT NULL
+          AND EXISTS (SELECT 1 FROM col WHERE t = 'quote_links' AND c = 'invoice_seq')
+          AND EXISTS (SELECT 1 FROM col WHERE t = 'quote_links' AND c = 'invoice_issued_on')
+          AND EXISTS (SELECT 1 FROM fn WHERE n = 'bw_quote_invoice_assign')
+          AND EXISTS (SELECT 1 FROM fn WHERE n = 'bw_money_day')
+          AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_quote_balance_stamp_invoice' AND tg.tgrelid = to_regclass('public.quote_links')),
+          'table band_invoice_counters; columns quote_links.invoice_year, invoice_seq, invoice_issued_on; functions bw_quote_invoice_assign, bw_money_day; trigger bw_quote_balance_stamp_invoice'),
+  -- 212 (F6): money overview. Its functions are new, so its objects are the proof.
+  ('212', EXISTS (SELECT 1 FROM col WHERE t = 'events' AND c = 'paid_on')
+          AND EXISTS (SELECT 1 FROM col WHERE t = 'events' AND c = 'deposit_paid_on')
+          AND EXISTS (SELECT 1 FROM fn WHERE n = 'bw_money_overview')
+          AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_event_payment_days' AND tg.tgrelid = to_regclass('public.events')),
+          'columns events.deposit_paid_on, paid_on; function bw_money_overview; trigger bw_event_payment_days'),
+  -- 213 (F7): "W-9 on file" per musician. Its function is new, so its objects are the proof.
+  ('213', to_regclass('public.band_payee_tax') IS NOT NULL
+          AND EXISTS (SELECT 1 FROM pg_policies p WHERE p.schemaname = 'public' AND p.tablename = 'band_payee_tax' AND p.policyname = 'band_payee_tax_admin_select')
+          AND EXISTS (SELECT 1 FROM fn WHERE n = 'bw_set_w9_on_file'),
+          'table band_payee_tax with policy band_payee_tax_admin_select; function bw_set_w9_on_file')
 ) AS v(m, applied, proof)
 LEFT JOIN marked mk ON mk.m = v.m
 LEFT JOIN source src ON src.m = v.m

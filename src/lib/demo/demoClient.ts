@@ -8,6 +8,7 @@
  */
 import { buildSeed, DEMO_USER, type DemoDB, type Row } from './seed';
 import { voicesKey } from '@/lib/voicesKey';
+import { toLocalDateString } from '@/lib/dates';
 import { memberStatsFromRows } from '@/lib/memberStats';
 import { freeSlotsFromRows, type MemberCommitment } from '@/lib/freeSlots';
 import { computeEntitlements, limitFor, type BandPlanRow, type Entitlements, type LimitKey } from '@/lib/plans';
@@ -16,7 +17,8 @@ import { isDateHoldType, isQuoteStageEvent } from '@/lib/dateHoldRules';
 import { applyDemoFixtures, demoFileUrl } from './fixtures/tempoTestSong';
 
 // v5: song suggestions (108) refer to seed songs added with them.
-const DB_KEY = 'bw-demo-db-v6';
+// v7: rider/stage/money waves 1–2 seed (stage extras, day of show, payouts).
+const DB_KEY = 'bw-demo-db-v7';
 const SESSION_KEY = 'bw-demo-session';
 
 // ---------------------------------------------------------------- storage --
@@ -588,6 +590,8 @@ class DemoQuery implements PromiseLike<Result> {
         rows.forEach((r) => emitChange({ table: this.name, eventType: 'INSERT', new: clone(r), old: null }));
         // 108's trigger: a member's suggested song gets its suggestion row.
         if (this.name === 'songs') rows.forEach(suggestedSongRow);
+        // 208's trigger: a new band gig starts from the band rider.
+        if (this.name === 'events') rows.forEach(copyBandStage);
         persist();
         return this.shape(rows);
       }
@@ -595,6 +599,8 @@ class DemoQuery implements PromiseLike<Result> {
         const keys = this.onConflict ?? UNIQUE_KEYS[this.name] ?? ['id'];
         const out: Row[] = [];
         for (const r of Array.isArray(this.payload) ? this.payload : [this.payload!]) {
+          // 208's RLS: only band admins write the hospitality & notes (no row comes back for anyone else).
+          if (this.name === 'band_stage_terms' && !isDemoAdmin(r.band_id)) continue;
           const existing = keys.every((k) => r[k] !== undefined)
             ? t.find((x) => keys.every((k) => x[k] === r[k]))
             : undefined;
@@ -870,6 +876,25 @@ const storage = {
 
 // ------------------------------------------------- song suggestions (108) --
 
+// ------------------------------------------------------- band rider (208) --
+
+/** As 208's trigger: a new band gig (not a rehearsal) gets a copy of a non-empty band rider. */
+function copyBandStage(ev: Row) {
+  if (!ev.band_id || String(ev.event_type ?? '').toLowerCase() === 'rehearsal') return;
+  const b = table('band_stage').find((r) => r.band_id === ev.band_id);
+  const any = (v: unknown) => Array.isArray(v) && v.length > 0;
+  if (!b || !(any(b.plots) || any(b.inputs) || any(b.band_brings) || any(b.venue_provides) || any(b.monitor_mixes))) return;
+  if (table('event_stage').some((r) => r.event_id === ev.id)) return;
+  const now = new Date().toISOString();
+  table('event_stage').push(
+    clone({
+      event_id: ev.id, band_id: b.band_id, plots: b.plots ?? [], inputs: b.inputs ?? [], input_details: b.input_details ?? {},
+      plot_extras: b.plot_extras ?? {}, show_info: {}, monitor_mixes: b.monitor_mixes ?? [], mixer: b.mixer ?? null, band_brings: b.band_brings ?? [],
+      venue_provides: b.venue_provides ?? [], venue_agreed: false, updated_by: demoUid(), created_at: now, updated_at: now,
+    }),
+  );
+}
+
 /** The demo is always signed in as DEMO_USER (flip their band_members role to try a member). */
 const demoUid = (): string => DEMO_USER.id;
 const isDemoAdmin = (bandId: string, uid = demoUid()) =>
@@ -892,6 +917,9 @@ function demoReadable(name: string, r: Row): boolean {
     case 'event_stage':
     case 'event_gear_kits':
       return !demoQuoteHidden(r.event_id);
+    // 208: the band rider's hospitality & notes are for band admins only.
+    case 'band_stage_terms':
+      return isDemoAdmin(r.band_id);
     case 'chats':
       return !(r.type === 'event' && demoQuoteHidden(r.event_id));
     case 'notifications':
@@ -1195,6 +1223,36 @@ function demoPlanWrite(name: string, row: Row, before?: Row) {
 let demoCalendarToken = '';
 const demoEventCalendarTokens = new Map<string, string>();
 
+/** bw_can_manage_event: an admin of the event's band, or the creator of a personal gig. */
+const demoManagesEvent = (eventId: unknown): boolean => {
+  const e = table('events').find((r) => r.id === eventId);
+  if (!e) return false;
+  if (!e.band_id) return e.created_by === DEMO_USER.id;
+  return table('band_members').some((r) => r.band_id === e.band_id && r.user_id === DEMO_USER.id && r.role === 'admin' && r.is_active !== false);
+};
+const NOT_ADMIN = { message: 'Only band admins can mark payouts', code: '42501' };
+/** A payout row as the 207 functions return it. */
+const payoutStamp = (r: Row) => ({
+  user_id: r.user_id,
+  paid_at: r.paid_at ?? null,
+  paid_method: r.paid_method ?? null,
+  paid_on: r.paid_on ?? null,
+  paid_note: r.paid_note ?? null,
+});
+/** bw_check_payout_details (207): a known method, a short note, a day up to tomorrow. */
+const payoutDetailsOf = (args: Row): { paid_method: string | null; paid_on: string; paid_note: string | null } | { error: { message: string; code: string } } => {
+  const method = args.p_method ?? null;
+  const note = String(args.p_note ?? '').trim();
+  const today = new Date();
+  const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  const tomorrow = new Date(today.getFullYear(), today.getMonth(), today.getDate() + 1);
+  const on = args.p_paid_on ? String(args.p_paid_on).slice(0, 10) : iso(today);
+  if (method !== null && !['zelle', 'venmo', 'paypal', 'cash', 'check', 'bank'].includes(method)) return { error: { message: 'Unknown payout method', code: '22023' } };
+  if (note.length > 120) return { error: { message: 'The payout note is 120 characters at most', code: '22001' } };
+  if (on < '2000-01-01' || on > iso(tomorrow)) return { error: { message: 'The payout date is out of range', code: '22008' } };
+  return { paid_method: method, paid_on: on, paid_note: note || null };
+};
+
 const rpcOnline = (fn: string, args: Row = {}) => {
   let data: any = null;
   let error: any = null;
@@ -1497,6 +1555,172 @@ const rpcOnline = (fn: string, args: Row = {}) => {
         .map((r) => ({ event_id: r.event_id, user_id: r.user_id, fee: r.fee ?? 0, paid_at: r.paid_at ?? null }));
       break;
     }
+    // Fees and payouts with how and when (207): every row of the events the
+    // user manages, their own row elsewhere (flip the demo user to a member to see it).
+    case 'bw_event_member_payouts': {
+      const ids: string[] | null = Array.isArray(args.p_event_ids) ? args.p_event_ids : null;
+      data = table('event_members')
+        .filter((r) => (ids ? ids.includes(r.event_id) && (r.user_id === DEMO_USER.id || demoManagesEvent(r.event_id)) : r.user_id === DEMO_USER.id))
+        .map((r) => ({ event_id: r.event_id, fee: r.fee ?? 0, ...payoutStamp(r) }));
+      break;
+    }
+    // One musician's gigs in a period (207): the gigs the member stats count, by date.
+    case 'bw_member_statement': {
+      const members = table('band_members').filter((r) => r.band_id === args.p_band_id);
+      const meRow = members.find((r) => r.user_id === DEMO_USER.id && r.is_active !== false);
+      const allowed = meRow?.role === 'admin' || (!!meRow && args.p_user_id === DEMO_USER.id);
+      const from = String(args.p_from ?? '');
+      const to = String(args.p_to ?? '');
+      const lower = (v: unknown) => String(v ?? '').toLowerCase();
+      data = !allowed
+        ? []
+        : table('events')
+            .filter((e) => e.band_id === args.p_band_id && e.event_date >= from && e.event_date <= to)
+            .filter((e) => lower(e.event_type) !== 'rehearsal' && ['confirmed', 'completed'].includes(lower(e.status)))
+            .flatMap((e) => {
+              const em = table('event_members').find((r) => r.event_id === e.id && r.user_id === args.p_user_id && lower(r.status) === 'confirmed');
+              if (!em) return [];
+              const { user_id: _user, ...paid } = payoutStamp(em);
+              return [{ event_id: e.id, title: e.title, event_date: e.event_date, venue: e.venue_name || e.venue || null, fee: Number(em.fee) || 0, ...paid }];
+            })
+            .sort((x, y) => String(x.event_date).localeCompare(String(y.event_date)));
+      break;
+    }
+    // "W-9 on file" per musician or deputy (213). Admins only.
+    case 'bw_set_w9_on_file': {
+      const band = args.p_band_id;
+      const kind = args.p_kind;
+      const payee = args.p_payee_id;
+      if (!band || !isDemoAdmin(band)) {
+        error = { message: 'Only band admins can change the W-9 flag', code: '42501' };
+        break;
+      }
+      if (!payee || (kind !== 'member' && kind !== 'deputy')) {
+        error = { message: 'Unknown payee', code: '22023' };
+        break;
+      }
+      const known =
+        kind === 'member'
+          ? table('band_members').some((m) => m.band_id === band && m.user_id === payee)
+          : table('band_deputies').some((d) => d.band_id === band && d.id === payee);
+      if (!known) {
+        error = { message: kind === 'member' ? 'No such musician in this band' : 'No such deputy in this band', code: 'P0002' };
+        break;
+      }
+      const on = args.p_on === true;
+      const today = new Date().toISOString().slice(0, 10);
+      const rows = table('band_payee_tax');
+      const row = rows.find((r) => r.band_id === band && r.payee_kind === kind && r.payee_id === payee);
+      if (row) {
+        row.w9_on_file_since = on ? row.w9_on_file_since ?? today : null;
+        row.w9_on_file = on;
+        row.updated_at = new Date().toISOString();
+      } else {
+        rows.push({ band_id: band, payee_kind: kind, payee_id: payee, w9_on_file: on, w9_on_file_since: on ? today : null, updated_by: DEMO_USER.id, updated_at: new Date().toISOString() });
+      }
+      persist();
+      data = on;
+      break;
+    }
+    // Money overview (212): the rows of the band's gigs, payouts, deputies and expenses. Admins only.
+    case 'bw_money_overview': {
+      const band = args.p_band_id;
+      const from = String(args.p_from ?? '');
+      const to = String(args.p_to ?? '');
+      if (!band || !isDemoAdmin(band)) {
+        error = { message: 'Only band admins can read the money overview', code: '42501' };
+        break;
+      }
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(from) || !/^\d{4}-\d{2}-\d{2}$/.test(to) || from > to) {
+        error = { message: 'Invalid period', code: '22023' };
+        break;
+      }
+      const lower = (v: unknown) => String(v ?? '').toLowerCase();
+      const within = (d: unknown) => typeof d === 'string' && d.slice(0, 10) >= from && d.slice(0, 10) <= to;
+      const dayOf = (v: unknown) => (typeof v === 'string' && v ? v.slice(0, 10) : null);
+      const expenses = table('transactions').filter((t) => t.band_id === band && t.type === 'expense');
+      const gigs = table('events')
+        .filter((e) => e.band_id === band && !['rehearsal', 'quote'].includes(lower(e.event_type)))
+        .map((e) => {
+          const q =
+            table('quotes').find((x) => x.band_id === band && x.converted_to_event_id === e.id) ??
+            table('quotes').find((x) => x.band_id === band && x.id === e.quote_id) ??
+            null;
+          const l = q ? table('quote_links').find((x) => x.quote_id === q.id) ?? null : null;
+          const depositAt = q
+            ? table('quote_activity')
+                .filter((a) => a.quote_id === q.id && a.kind === 'deposit_received')
+                .map((a) => String(a.created_at))
+                .sort()
+                .pop() ?? null
+            : null;
+          const sent = l?.balance_sent ?? (l?.balance_sent_at ? l?.balance : null);
+          return {
+            id: e.id,
+            title: e.title,
+            event_date: e.event_date,
+            status: lower(e.status),
+            event_type: lower(e.event_type),
+            venue: e.venue_name || e.venue || null,
+            currency: e.currency ? String(e.currency).toUpperCase() : null,
+            fee: e.fee ?? null,
+            deposit_amount: e.deposit_amount ?? null,
+            deposit_paid: !!e.deposit_paid,
+            payment_status: lower(e.payment_status),
+            client_name: q?.client_name || e.client_name || null,
+            quote_id: q?.id ?? null,
+            deposit_received_amount: l?.deposit_received_amount ?? null,
+            deposit_paid_on: e.deposit_paid ? dayOf(e.deposit_paid_on) ?? dayOf(depositAt) : null,
+            paid_on: lower(e.payment_status) === 'paid' ? dayOf(e.paid_on) ?? dayOf(l?.balance_paid_at) : null,
+            balance: sent
+              ? { amount: sent.amount ?? null, due_date: sent.dueDate ?? null, invoice: sent.invoice ?? null, sent_at: l?.balance_sent_at ?? null, paid_at: l?.balance_paid_at ?? null }
+              : null,
+          };
+        })
+        .filter(
+          (g) =>
+            within(g.event_date) ||
+            within(g.deposit_paid_on) ||
+            within(g.paid_on) ||
+            table('event_members').some((m) => m.event_id === g.id && m.paid_at && within(m.paid_on ?? m.paid_at)) ||
+            expenses.some((t) => t.event_id === g.id && within(t.date)),
+        )
+        .sort((a, b) => String(a.event_date).localeCompare(String(b.event_date)) || String(a.id).localeCompare(String(b.id)));
+      const shown = new Set(gigs.map((g) => g.id));
+      data = {
+        gigs,
+        payouts: table('event_members')
+          .filter((m) => shown.has(m.event_id))
+          .map((m) => ({
+            event_id: m.event_id,
+            user_id: m.user_id,
+            name: table('profiles').find((p) => p.id === m.user_id)?.full_name ?? null,
+            status: lower(m.status),
+            fee: Number(m.fee) || 0,
+            paid_at: m.paid_at ?? null,
+            paid_on: m.paid_on ?? null,
+            paid_method: m.paid_method ?? null,
+          })),
+        deputies: table('deputy_requests')
+          .filter((d) => d.band_id === band && shown.has(d.event_id) && d.status === 'available')
+          .map((d) => ({ event_id: d.event_id, deputy_id: d.deputy_id ?? null, name: d.deputy_name, fee: Number(d.fee_offered) || 0 })),
+        expenses: expenses
+          .filter((t) => within(t.date) || shown.has(t.event_id))
+          .sort((a, b) => String(a.date).localeCompare(String(b.date)))
+          .map((t) => ({
+            id: t.id,
+            event_id: t.event_id ?? null,
+            date: t.date,
+            title: t.title,
+            category: t.category ?? null,
+            amount: Number(t.amount) || 0,
+            distance: t.distance ?? null,
+            distance_unit: t.distance_unit ?? null,
+            distance_rate: t.distance_rate ?? null,
+          })),
+      };
+      break;
+    }
     // Member fees (076): all rows of bands the user administers, own row elsewhere.
     case 'bw_band_member_fees': {
       const ids: string[] = Array.isArray(args.p_band_ids) ? args.p_band_ids : [];
@@ -1612,8 +1836,59 @@ const rpcOnline = (fn: string, args: Row = {}) => {
         break;
       }
       row.paid_at = args.p_paid ? row.paid_at || new Date().toISOString() : null;
+      // 207: no method, date or note without a payout.
+      if (!row.paid_at) Object.assign(row, { paid_method: null, paid_on: null, paid_note: null });
       persist();
       data = [{ user_id: row.user_id, paid_at: row.paid_at }];
+      break;
+    }
+    // One musician paid with how and when, or not paid (207).
+    case 'bw_set_member_payout': {
+      if (!demoManagesEvent(args.p_event_id)) {
+        error = NOT_ADMIN;
+        break;
+      }
+      const row = table('event_members').find(
+        (r) => r.event_id === args.p_event_id && r.user_id === args.p_user_id && r.status !== 'declined',
+      );
+      if (!row) {
+        error = { message: 'No such musician on this event', code: 'P0002' };
+        break;
+      }
+      const details = payoutDetailsOf(args);
+      if (args.p_paid && 'error' in details) {
+        error = details.error;
+        break;
+      }
+      Object.assign(
+        row,
+        args.p_paid && !('error' in details)
+          ? { paid_at: row.paid_at || new Date().toISOString(), ...details }
+          : { paid_at: null, paid_method: null, paid_on: null, paid_note: null },
+      );
+      persist();
+      data = [payoutStamp(row)];
+      break;
+    }
+    // Everyone owed (confirmed, a fee, unpaid: 186) paid with one method and date (207).
+    case 'bw_mark_event_payouts': {
+      if (!demoManagesEvent(args.p_event_id)) {
+        error = NOT_ADMIN;
+        break;
+      }
+      const details = payoutDetailsOf(args);
+      if ('error' in details) {
+        error = details.error;
+        break;
+      }
+      const now = new Date().toISOString();
+      data = table('event_members')
+        .filter((r) => r.event_id === args.p_event_id && !r.paid_at && r.status === 'confirmed' && Number(r.fee) > 0)
+        .map((r) => {
+          Object.assign(r, { paid_at: now, ...details });
+          return payoutStamp(r);
+        });
+      persist();
       break;
     }
     // Rider linked to a gig (093): latest version, members read it too.
@@ -1624,6 +1899,22 @@ const rpcOnline = (fn: string, args: Row = {}) => {
       data = r
         ? [{ id: r.id, title: r.title, version: r.version ?? 1, status: r.status, sent_at: r.sent_at ?? null, viewed_at: r.viewed_at ?? null }]
         : [];
+      break;
+    }
+    // The venue's answer on the rider's current version (210): members get the outcome only.
+    case 'bw_event_rider_answer': {
+      const r = table('contracts')
+        .filter((c) => c.event_id === args.p_event_id && c.type === 'rider')
+        .sort((x, y) => (y.version ?? 1) - (x.version ?? 1))[0];
+      const a = r
+        ? table('rider_answers')
+            .filter((x) => x.contract_id === r.id)
+            .sort((x, y) => String(y.created_at).localeCompare(String(x.created_at)))[0]
+        : null;
+      data =
+        a && a.version === (r.version ?? 1)
+          ? { answer: a.answer, version: a.version, at: a.created_at, ...(isDemoAdmin(r.band_id) ? { name: a.name, role: a.role, note: a.note ?? null } : {}) }
+          : null;
       break;
     }
     case 'bw_rider_share_link': {
@@ -1874,6 +2165,14 @@ const rpcOnline = (fn: string, args: Row = {}) => {
       }
       const changed = JSON.stringify(l.balance ?? null) !== JSON.stringify(b);
       if (changed) {
+        // 211: the number on the balance is the one given, never the app's (as the trigger).
+        const inv = b!.invoice && typeof b!.invoice === 'object' ? { ...b!.invoice } : l.balance?.invoice ? { ...l.balance.invoice } : null;
+        if (l.invoice_seq) b!.invoice = { ...(inv ?? {}), year: l.invoice_year, seq: l.invoice_seq, issuedOn: l.invoice_issued_on };
+        else if (inv) {
+          delete inv.year;
+          delete inv.seq;
+          b!.invoice = inv;
+        }
         l.balance = b;
         l.balance_version = (l.balance_version || 0) + 1;
         l.balance_at = now;
@@ -1885,6 +2184,54 @@ const rpcOnline = (fn: string, args: Row = {}) => {
       l.updated_at = now;
       persist();
       data = { token: l.token, balance_version: l.balance_version, changed };
+      break;
+    }
+    // 211 (plan F5): the next number of the band's invoice series, once per quote.
+    case 'bw_quote_invoice_assign': {
+      const q = table('quotes').find((x) => x.id === args.p_quote_id);
+      const l = table('quote_links').find((x) => x.quote_id === args.p_quote_id);
+      if (!q || !isDemoAdmin(q.band_id)) {
+        error = { message: 'Not allowed', code: '42501' };
+        break;
+      }
+      if (!l) {
+        error = { message: 'Publish the quote first', code: 'P0002' };
+        break;
+      }
+      if (l.status !== 'accepted' && String(q.status || '').toLowerCase() !== 'accepted') {
+        error = { message: 'The quote is not accepted', code: '22023' };
+        break;
+      }
+      if (!l.invoice_seq) {
+        const sent = typeof args.p_issued_on === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(args.p_issued_on) ? args.p_issued_on : null;
+        let day = sent ?? toLocalDateString(new Date());
+        const year = Number(day.slice(0, 4));
+        const series = table('quote_links').filter((x) => x.band_id === q.band_id && x.invoice_year === year && x.invoice_seq);
+        const last = Math.max(0, ...series.map((x) => Number(x.invoice_seq) || 0));
+        // Numbers follow the calendar (as the function).
+        const lastDay = series.map((x) => String(x.invoice_issued_on || '')).sort().pop() || '';
+        if (lastDay && day < lastDay) {
+          if (sent) {
+            error = { message: `BW_INVOICE_DATE_ORDER: the issue date is before the last invoice of the series (${lastDay})`, code: 'P0001' };
+            break;
+          }
+          day = lastDay;
+        }
+        l.invoice_year = year;
+        l.invoice_seq = last + 1;
+        l.invoice_issued_on = day;
+      }
+      // A balance without its number yet gets it in place, with who pays; its version stays.
+      {
+        const given = args.p_invoice && typeof args.p_invoice === 'object' && !Array.isArray(args.p_invoice) ? args.p_invoice : {};
+        const stamp = { ...given, year: l.invoice_year, seq: l.invoice_seq, issuedOn: l.invoice_issued_on };
+        for (const key of ['balance', 'balance_sent'] as const) {
+          const b = l[key];
+          if (b && typeof b === 'object' && !b.invoice?.seq) l[key] = { ...b, invoice: { ...(b.invoice ?? {}), ...stamp } };
+        }
+        persist();
+      }
+      data = { year: l.invoice_year, seq: l.invoice_seq, issued_on: l.invoice_issued_on };
       break;
     }
     case 'bw_quote_balance_mark_sent': {

@@ -25,7 +25,7 @@ import {
 import { cn } from '@/app/components/ui/utils';
 import { todayLocal } from '@/lib/dates';
 import { shareFile, shareLink, openExternal, saveFile } from '@/lib/nativeFiles';
-import { getEventStage, riderShareLink } from '@/lib/services/eventStage';
+import { getEventStage, getEventTimes, riderShareLink } from '@/lib/services/eventStage';
 import type { StageData } from '@/lib/stagePlot';
 import { DeleteChatSheet } from '@/app/components/chat/DeleteChatSheet';
 import {
@@ -474,7 +474,8 @@ export const ContractsView: React.FC<ContractsViewProps> = ({ onBack, bandId, pr
       const stage = await stageFor(contract);
       const bandWith = bandWithFooter(await fetchBandPlan(bandId).catch(() => null));
       const lang = docLanguageFor(contract.client_email || contract.client_name);
-      const blob = await buildContractPdfReady(contract, { bandName, lang, stage, stageUnits, bandWith });
+      const times = stage && contract.event_id ? await getEventTimes(contract.event_id) : undefined;
+      const blob = await buildContractPdfReady(contract, { bandName, lang, stage, stageUnits, bandWith, times });
       const { result, location } = await saveFile(blob, contractFileName(contract));
       if (result === 'saved') setNotice(t('PDF saved to {location}', { location: String(location) }));
       else if (result === 'downloaded') setNotice(t('PDF downloaded'));
@@ -543,7 +544,8 @@ export const ContractsView: React.FC<ContractsViewProps> = ({ onBack, bandId, pr
       const { subject, body } = buildSendMessage(contract, bandName, sendLang);
       const stage = await stageFor(contract);
       const bandWith = bandWithFooter(await fetchBandPlan(bandId).catch(() => null));
-      const blob = await buildContractPdfReady(contract, { bandName, lang: sendLang, stage, stageUnits, bandWith });
+      const times = stage && contract.event_id ? await getEventTimes(contract.event_id) : undefined;
+      const blob = await buildContractPdfReady(contract, { bandName, lang: sendLang, stage, stageUnits, bandWith, times });
       const result = await shareFile(blob, contractFileName(contract), { title: subject, text: body, dialogTitle: t('Send to client') });
       if (result === 'cancelled') return;
       if (result === 'shared') {
@@ -596,14 +598,14 @@ export const ContractsView: React.FC<ContractsViewProps> = ({ onBack, bandId, pr
             {c.event_name && <SheetInfo light={light} label={t('Event')}>{c.event_name}</SheetInfo>}
             <div className="grid grid-cols-2 gap-2">
               <SheetInfo light={light} label={t('Client')} className="[&>div:last-child]:truncate">{c.client_name || '—'}</SheetInfo>
-              <SheetInfo light={light} label={t('Event date')}>{formatContractDate(c.event_date, intlLocale('en-GB')) || '—'}</SheetInfo>
+              <SheetInfo light={light} label={t('Event date')}>{formatContractDate(c.event_date, intlLocale()) || '—'}</SheetInfo>
             </div>
             {c.client_email && <SheetInfo light={light} label={t('Client email')}>{c.client_email}</SheetInfo>}
             <SheetInfo light={light} label={t('Document type')}>{isRider(c) ? t('Rider') : t('Contract')}</SheetInfo>
-            {c.expires_at && <SheetInfo light={light} label={t('Valid until')}>{formatContractDate(c.expires_at, intlLocale('en-GB'))}</SheetInfo>}
+            {c.expires_at && <SheetInfo light={light} label={t('Valid until')}>{formatContractDate(c.expires_at, intlLocale())}</SheetInfo>}
             {isRider(c) && <SheetInfo light={light} label={t('Version')}>{`v${c.version ?? 1}`}</SheetInfo>}
-            {c.sent_at && <SheetInfo light={light} label={t('Sent')}>{formatContractDate(c.sent_at, intlLocale('en-GB'))}</SheetInfo>}
-            {c.signed_at && <SheetInfo light={light} label={t('Signed')}>{formatContractDate(c.signed_at, intlLocale('en-GB'))}</SheetInfo>}
+            {c.sent_at && <SheetInfo light={light} label={t('Sent')}>{formatContractDate(c.sent_at, intlLocale())}</SheetInfo>}
+            {c.signed_at && <SheetInfo light={light} label={t('Signed')}>{formatContractDate(c.signed_at, intlLocale())}</SheetInfo>}
             {c.content && (
               <SheetInfo light={light} label={isRider(c) ? t('Requirements & notes') : t('Notes & terms')}>
                 <p className="whitespace-pre-wrap bw-body-md">{c.content}</p>
@@ -725,7 +727,7 @@ export const ContractsView: React.FC<ContractsViewProps> = ({ onBack, bandId, pr
               const meta = [
                 contract.client_name,
                 showEventName ? contract.event_name : null,
-                contract.event_date ? t('Event date {date}', { date: formatContractDate(contract.event_date, intlLocale('en-GB')) }) : null,
+                contract.event_date ? t('Event date {date}', { date: formatContractDate(contract.event_date, intlLocale()) }) : null,
               ]
                 .filter(Boolean)
                 .join(' · ');
@@ -901,7 +903,7 @@ export const ContractsView: React.FC<ContractsViewProps> = ({ onBack, bandId, pr
                     {linkableEvents.map((ev) => (
                       <Selector key={ev.id} size="md" selected={formEventId === ev.id} onClick={() => linkEvent(ev)} className="shrink-0 max-w-[260px]">
                         <span className="truncate">{ev.title}</span>
-                        {ev.event_date && <span className="opacity-60 shrink-0">{formatContractDate(ev.event_date, intlLocale('en-GB'))}</span>}
+                        {ev.event_date && <span className="opacity-60 shrink-0">{formatContractDate(ev.event_date, intlLocale())}</span>}
                       </Selector>
                     ))}
                   </div>

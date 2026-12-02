@@ -12,6 +12,7 @@ import { supabase } from '@/lib/supabase';
 import { APP_URL } from '@/lib/appUrl';
 import { t } from '@/lib/i18n';
 import { asStageData, toStageRow, type StageData } from '@/lib/stagePlot';
+import type { ShowTimes } from '@/lib/showSchedule';
 
 type Result<T> = { data: T; error: Error | null };
 
@@ -33,40 +34,106 @@ export interface EventStage {
 
 const STAGE_COLS = 'plots, inputs, mixer, band_brings, venue_provides, venue_agreed, updated_at';
 
-/** Database before 205 (no input_details column): read and save the stage without it. */
-const noDetailsColumn = (err: { code?: string; message?: string } | null): boolean =>
-  !!err && (err.code === '42703' || err.code === 'PGRST204' || /input_details/.test(err.message || ''));
+/** Columns added after 092, oldest first (205, 206, 209). */
+const LATER: readonly (readonly string[])[] = [['input_details'], ['plot_extras', 'show_info'], ['monitor_mixes']];
+
+/**
+ * The later columns to leave out after `err`: none when it isn't about a
+ * missing one; else the column it names, with every newer one (a database
+ * without 205 has no 206 either).
+ */
+const dropAfter = (err: { code?: string; message?: string } | null): string[] | null => {
+  if (!err || (err.code !== '42703' && err.code !== 'PGRST204')) return null;
+  const at = LATER.findIndex((g) => g.some((c) => (err.message || '').includes(c)));
+  return at < 0 ? null : LATER.slice(at).flat();
+};
 
 export async function getEventStage(eventId: string): Promise<Result<EventStage | null>> {
   const read = (cols: string) => supabase.from('event_stage').select(cols).eq('event_id', eventId).maybeSingle();
-  let { data, error } = await read(`${STAGE_COLS}, input_details`);
-  if (noDetailsColumn(error)) ({ data, error } = await read(STAGE_COLS));
+  let extra: string[] = LATER.flat();
+  let { data, error } = await read([STAGE_COLS, ...extra].join(', '));
+  for (let drop = dropAfter(error); drop && drop.some((c) => extra.includes(c)); drop = dropAfter(error)) {
+    extra = extra.filter((c) => !drop!.includes(c));
+    ({ data, error } = await read([STAGE_COLS, ...extra].join(', ')));
+  }
   if (error) {
     if (isMissing(error)) return { data: null, error: null };
     return { data: null, error: new Error(error.message) };
   }
-  if (!data) return { data: { data: asStageData(null), saved: false, updatedAt: null }, error: null };
+  if (!data) return { data: { data: asStageData(extra.includes('plot_extras') ? ({ plot_extras: {}, ...(extra.includes('monitor_mixes') ? { monitor_mixes: [] } : {}) } as any) : null), saved: false, updatedAt: null }, error: null };
   return { data: { data: asStageData(data as any), saved: true, updatedAt: (data as any).updated_at ?? null }, error: null };
 }
 
 /**
- * Saves the whole stage of a gig (admins). The input details (205) are
- * written only when the stage carries them (`inputDetails` set, even empty),
- * so a save from a screen that never loaded them does not wipe them.
+ * The saved stages of several gigs of a band, by event id (plan R6: "Update
+ * gigs coming up" compares each with the band rider). Gigs with nothing
+ * saved are not in the map.
+ */
+export async function listEventStages(bandId: string, eventIds: string[]): Promise<Result<Map<string, StageData>>> {
+  const out = new Map<string, StageData>();
+  if (eventIds.length === 0) return { data: out, error: null };
+  const read = (cols: string) => supabase.from('event_stage').select(cols).eq('band_id', bandId).in('event_id', eventIds);
+  let extra: string[] = LATER.flat();
+  let { data, error } = await read(['event_id', STAGE_COLS, ...extra].join(', '));
+  for (let drop = dropAfter(error); drop && drop.some((c) => extra.includes(c)); drop = dropAfter(error)) {
+    extra = extra.filter((c) => !drop!.includes(c));
+    ({ data, error } = await read(['event_id', STAGE_COLS, ...extra].join(', ')));
+  }
+  if (error) return { data: out, error: isMissing(error) ? null : new Error(error.message) };
+  for (const row of (data ?? []) as any[]) out.set(String(row.event_id), asStageData(row));
+  return { data: out, error: null };
+}
+
+/**
+ * Saves the whole stage of a gig (admins). The input details (205), plot
+ * extras and day-of-show details (206) are written only when the stage
+ * carries them, so a save from a screen that never loaded them does not wipe
+ * them; on a database without those columns the save goes through without.
  */
 export async function saveEventStage(eventId: string, bandId: string, stage: StageData): Promise<{ error: Error | null }> {
-  const { input_details: details, ...stageRow } = toStageRow(stage);
-  const base = { event_id: eventId, band_id: bandId, ...stageRow };
-  const upsert = (row: Record<string, unknown>) =>
-    supabase.from('event_stage').upsert(row, { onConflict: 'event_id' }).select('event_id');
-  let { data, error } = await upsert(stage.inputDetails !== undefined ? { ...base, input_details: details ?? {} } : base);
-  if (noDetailsColumn(error) && stage.inputDetails !== undefined) ({ data, error } = await upsert(base));
+  const { input_details: details, plot_extras, show_info, ...stageRow } = toStageRow(stage);
+  const row: Record<string, unknown> = { event_id: eventId, band_id: bandId, ...stageRow };
+  if (stage.inputDetails !== undefined) row.input_details = details ?? {};
+  if (plot_extras !== undefined) row.plot_extras = plot_extras;
+  if (show_info !== undefined) row.show_info = show_info;
+  const upsert = (r: Record<string, unknown>) => supabase.from('event_stage').upsert(r, { onConflict: 'event_id' }).select('event_id');
+  let { data, error } = await upsert(row);
+  for (let drop = dropAfter(error); drop && drop.some((c) => c in row); drop = dropAfter(error)) {
+    for (const c of drop) delete row[c];
+    ({ data, error } = await upsert(row));
+  }
   if (error) return { error: new Error(error.message) };
   if (!data || (Array.isArray(data) && data.length === 0)) {
     return { error: new Error(t("This change wasn't saved: only band admins can edit the rider & stage.")) };
   }
   return { error: null };
 }
+
+/**
+ * The venue's answer on the rider page (migration 210, plan R8), on the
+ * rider's current version. Who answered and the note come for admins only.
+ */
+export interface RiderAnswer {
+  answer: 'ok' | 'changes';
+  version: number;
+  at: string;
+  name?: string;
+  role?: string;
+  note?: string | null;
+}
+
+const asRiderAnswer = (raw: unknown, version: number): RiderAnswer | null => {
+  const a = raw as Record<string, unknown> | null;
+  if (!a || typeof a !== 'object' || (a.answer !== 'ok' && a.answer !== 'changes') || Number(a.version) !== version) return null;
+  return {
+    answer: a.answer,
+    version,
+    at: String(a.at ?? ''),
+    ...(typeof a.name === 'string' ? { name: a.name } : {}),
+    ...(typeof a.role === 'string' ? { role: a.role } : {}),
+    ...('note' in a ? { note: typeof a.note === 'string' ? a.note : null } : {}),
+  };
+};
 
 export interface EventRider {
   id: string;
@@ -75,11 +142,32 @@ export interface EventRider {
   status: 'draft' | 'sent' | 'viewed' | 'signed' | 'expired';
   sentAt: string | null;
   viewedAt: string | null;
+  /** Null: no answer on this version (waiting for the venue). Left out where it isn't known. */
+  answer?: RiderAnswer | null;
+}
+
+/** The gig's load-in, soundcheck and show times, for the tech pack PDF (plan R3). Empty when unreadable. */
+export async function getEventTimes(eventId: string): Promise<ShowTimes> {
+  const { data, error } = await supabase
+    .from('events')
+    .select('time, start_time, end_time, load_in_time, soundcheck_time')
+    .eq('id', eventId)
+    .maybeSingle();
+  if (error || !data) return {};
+  const row = data as Record<string, string | null>;
+  return { loadIn: row.load_in_time, soundcheck: row.soundcheck_time, show: row.start_time || row.time, end: row.end_time };
 }
 
 /** The rider linked to the gig (latest version), or null. */
 export async function getEventRider(eventId: string): Promise<Result<EventRider | null>> {
-  const { data, error } = await supabase.rpc('bw_event_rider', { p_event_id: eventId });
+  // The venue's answer rides along; a database before 210 or a failed read just has none.
+  const [{ data, error }, answer] = await Promise.all([
+    supabase.rpc('bw_event_rider', { p_event_id: eventId }),
+    Promise.resolve(supabase.rpc('bw_event_rider_answer', { p_event_id: eventId })).then(
+      (r) => (r?.error ? null : r?.data ?? null),
+      () => null,
+    ),
+  ]);
   if (error) {
     if (isMissing(error)) return { data: null, error: null };
     return { data: null, error: new Error(error.message) };
@@ -94,6 +182,7 @@ export async function getEventRider(eventId: string): Promise<Result<EventRider 
       status: row.status,
       sentAt: row.sent_at ?? null,
       viewedAt: row.viewed_at ?? null,
+      answer: asRiderAnswer(answer, Number(row.version) || 1),
     },
     error: null,
   };

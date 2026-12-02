@@ -57,7 +57,7 @@ const DEVICES = {
  * for screens a member only sees while the leader drives; the two tabs share the demo data).
  */
 const ME = '10000001-0000-4000-8000-000000000001';
-const DB = 'bw-demo-db-v6';
+const DB = 'bw-demo-db-v7';
 /** A seed written as a function of the demo database (it runs in the page). */
 const dbSeed = (fn) => `(() => { const db = JSON.parse(localStorage.getItem('${DB}') || '{}');
   const ok = (${fn})(db, '${ME}'); localStorage.setItem('${DB}', JSON.stringify(db)); return ok !== false; })()`;
@@ -76,7 +76,7 @@ const AUDIO = 'https://media.example/academy-audio/';
 const SEEDS = {
   // As e2e/support/live.ts: Weekly rehearsal gets Paper Boats, Harbor Lights and Superstition as focus songs.
   focus: `(() => {
-    const k = 'bw-demo-db-v6';
+    const k = 'bw-demo-db-v7';
     const db = JSON.parse(localStorage.getItem(k) || '{}');
     const reh = db.events.find((e) => e.title === 'Weekly rehearsal');
     const list = '20000000-0000-4000-8000-000000000990';

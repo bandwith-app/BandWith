@@ -203,15 +203,26 @@ export const buildSeed = (): DemoDB => {
   const events: Row[] = [
     ev(0, { title: 'Rooftop Session', event_type: 'gig', event_date: day(0), load_in_time: '17:00', soundcheck_time: '18:30', start_time: '21:00', end_time: '23:30', venue_name: 'Aurora Rooftop', venue_address: '212 Water St', venue_city: 'Brooklyn', fee: 1800, setlist_id: id(400), dress_code: 'All black', client_name: 'Aurora Events', client_email: 'events@aurora.example', notes: 'Parking in the back courtyard. Ask for the venue manager at the door.' }),
     ev(1, { title: 'Weekly rehearsal', event_type: 'rehearsal', event_date: day(1), start_time: '19:00', end_time: '22:00', venue_name: 'Blackbox Studios', venue_address: '48 Ingraham St', venue_city: 'Brooklyn', fee: null }),
-    ev(2, { title: 'Hudson Valley Wedding', event_type: 'gig', event_date: day(5), load_in_time: '15:00', soundcheck_time: '16:30', start_time: '20:30', end_time: '00:30', venue_name: 'Glenwood Manor', venue_address: '14 Orchard Rd', venue_city: 'Rhinebeck', fee: 3200, setlist_id: id(401), dress_code: 'Suits', client_name: 'Emma Parker', deposit_amount: 960, deposit_paid: true, payment_status: 'partial', internal_notes: 'Fee vs quote: $400 off for paying the deposit early, agreed with Emma by phone' }),
+    ev(2, { title: 'Hudson Valley Wedding', event_type: 'gig', event_date: day(5), load_in_time: '15:00', soundcheck_time: '16:30', start_time: '20:30', end_time: '00:30', venue_name: 'Glenwood Manor', venue_address: '14 Orchard Rd', venue_city: 'Rhinebeck', fee: 3200, setlist_id: id(401), dress_code: 'Suits', client_name: 'Emma Parker', deposit_amount: 960, deposit_paid: true, deposit_paid_on: day(-30), payment_status: 'partial', internal_notes: 'Fee vs quote: $400 off for paying the deposit early, agreed with Emma by phone' }),
     ev(3, { title: 'New songs rehearsal', event_type: 'rehearsal', event_date: day(8), start_time: '18:30', end_time: '21:30', venue_name: 'Blackbox Studios', venue_city: 'Brooklyn', fee: null }),
     ev(4, { title: 'Jazz Club Night', event_type: 'gig', status: 'tentative', event_date: day(14), load_in_time: '19:00', soundcheck_time: '20:00', start_time: '22:00', end_time: '01:00', venue_name: 'Blue Lantern', venue_address: '88 Bleecker St', venue_city: 'New York', fee: 1400 }),
     ev(5, { title: 'Tech Summit Afterparty', event_type: 'gig', event_date: day(27), load_in_time: '16:00', soundcheck_time: '17:30', start_time: '21:00', end_time: '23:00', venue_name: 'Pier 17 Loft', venue_city: 'New York', fee: 4500, client_name: 'Northwind Conferences', client_company: 'Northwind' }),
-    ev(6, { title: 'Summer Fest Opening', event_type: 'gig', status: 'completed', event_date: day(-6), start_time: '20:00', end_time: '22:00', venue_name: 'Riverside Bandshell', venue_city: 'Hoboken', fee: 1500, payment_status: 'paid', deposit_paid: true }),
-    ev(7, { title: 'Private party — Montauk', event_type: 'gig', status: 'completed', event_date: day(-19), start_time: '21:00', end_time: '00:00', venue_name: 'Dune House', venue_city: 'Montauk', fee: 2200, payment_status: 'paid', deposit_paid: true }),
+    ev(6, { title: 'Summer Fest Opening', event_type: 'gig', status: 'completed', event_date: day(-6), start_time: '20:00', end_time: '22:00', venue_name: 'Riverside Bandshell', venue_city: 'Hoboken', fee: 1500, payment_status: 'paid', deposit_paid: true, deposit_paid_on: day(-5), paid_on: day(-5), client_name: 'Hoboken Arts Council' }),
+    ev(7, { title: 'Private party — Montauk', event_type: 'gig', status: 'completed', event_date: day(-19), start_time: '21:00', end_time: '00:00', venue_name: 'Dune House', venue_city: 'Montauk', fee: 2200, client_name: 'Alex Rivera',
+      // Plan F6: the deposit came in, the rest is late (Analytics → clients who owe).
+      deposit_amount: 700, deposit_paid: true, deposit_paid_on: day(-40), payment_status: 'partial' }),
     ev(8, { band_id: null, title: 'Vocal lesson', event_type: 'other', event_date: day(3), start_time: '11:00', end_time: '12:00', venue_name: 'Astoria Voice Studio', venue_city: 'Queens', fee: null }),
   ];
 
+  const paidRow = (daysAgo: number, method: string, note: string | null = null) => ({
+    paid_at: ago(60 * 24 * daysAgo), paid_method: method, paid_on: day(-daysAgo), paid_note: note,
+  });
+  const payoutOf = (eventId: string, userId: string) => {
+    if (eventId === id(607)) return paidRow(17, userId === IDS.sam ? 'venmo' : 'zelle');
+    if (eventId === id(602) && userId === IDS.marta) return paidRow(2, 'zelle', 'Advance from the deposit');
+    if (eventId === id(602) && userId === IDS.jonah) return paidRow(1, 'cash');
+    return { paid_at: null, paid_method: null, paid_on: null, paid_note: null };
+  };
   const event_members: Row[] = [];
   let em = 0;
   for (const e of events) {
@@ -225,7 +236,9 @@ export const buildSeed = (): DemoDB => {
         fee: e.event_type === 'gig' ? m.fee : null, role: m.instrument, notes: null,
         responded_at: pendingForMe ? null : created, created_at: created,
         // Montauk is settled; Summer Fest still shows "Payouts due" on Home.
-        paid_at: e.id === id(607) ? created : null,
+        // Plan F3: a payout says how and when. The wedding paid two musicians
+        // ahead from the deposit (Zelle, cash); the others are still pending.
+        ...payoutOf(e.id, m.u),
       });
     }
   }
@@ -264,7 +277,7 @@ export const buildSeed = (): DemoDB => {
 
   const transactions: Row[] = [
     { id: id(1000), band_id: IDS.band, title: 'Summer Fest Opening', amount: 1500, type: 'income', category: 'gig', event_id: id(606), date: day(-5), created_by: IDS.me },
-    { id: id(1001), band_id: IDS.band, title: 'Montauk party', amount: 2200, type: 'income', category: 'gig', event_id: id(607), date: day(-18), created_by: IDS.me },
+    { id: id(1001), band_id: IDS.band, title: 'Montauk party deposit', amount: 700, type: 'income', category: 'deposit', event_id: id(607), date: day(-40), created_by: IDS.me },
     { id: id(1002), band_id: IDS.band, title: 'Wedding deposit', amount: 960, type: 'income', category: 'deposit', event_id: id(602), date: day(-30), created_by: IDS.me },
     { id: id(1003), band_id: IDS.band, title: 'Rehearsal room (monthly)', amount: 320, type: 'expense', category: 'rehearsal', date: day(-12), created_by: IDS.me },
     { id: id(1004), band_id: IDS.band, title: 'Van rental', amount: 180, type: 'expense', category: 'travel', event_id: id(607), date: day(-19), created_by: IDS.me },
@@ -298,7 +311,7 @@ export const buildSeed = (): DemoDB => {
   ];
 
   // A member's hold notice for Jazz Club Night (178): day, time, place only.
-  const holdDay = new Date(`${day(14)}T12:00:00`).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
+  const holdDay = new Date(`${day(14)}T12:00:00`).toLocaleDateString('en-US', { weekday: 'short', day: 'numeric', month: 'short' });
   const notifications: Row[] = [
     { id: id(1405), user_id: IDS.me, band_id: IDS.band, type: 'date_hold', title: 'Possible gig – keep the date free', body: `${holdDay} · 22:00–01:00 · Blue Lantern, New York. Are you free?`, data: { server: true, kind: 'hold', event_id: id(604), band_id: IDS.band, event_date: day(14), tag: `hold-${id(604)}` }, read: false, priority: 'high', reference_id: id(604), reference_type: 'date_hold', created_at: ago(60 * 2) },
     { id: id(1400), user_id: IDS.me, band_id: IDS.band, type: 'event_invite', title: 'Availability check: Jazz Club Night', body: 'Jazz Club Night is still a quote: the client hasn\'t accepted. Are you available?', data: { event_id: id(604), event_title: 'Jazz Club Night', event_type: 'gig', tentative: true, requires_rsvp: true }, read: false, priority: 'high', reference_id: id(604), reference_type: 'event', created_at: ago(60 * 2) },
@@ -334,16 +347,25 @@ export const buildSeed = (): DemoDB => {
     { id: id(1702), band_id: IDS.band, event_id: id(602), title: 'Stage & tech rider — Wedding', type: 'rider', version: 3, status: 'viewed', event_name: 'Hudson Valley Wedding', event_date: day(5), client_name: 'Glenwood Manor', client_email: 'events@glenwoodmanor.example', content: 'Power: 2 × 20 A circuits within 30 ft of the stage.\nStage: 20 × 13 ft, flat and covered if outdoors.\nGreen room and dinner for 6.', sent_at: ago(60 * 24 * 12), viewed_at: ago(60 * 24 * 11), signed_at: null, created_by: IDS.me, created_at: created, updated_at: created },
     { id: id(1701), band_id: IDS.band, event_id: null, title: 'Year-end gala agreement', type: 'performance', status: 'sent', event_name: 'Year-end gala', event_date: day(52), client_name: 'Northwind Conferences', client_email: 'ops@northwind.example', signed_at: null, created_by: IDS.me, created_at: created, updated_at: created },
   ];
+  // The venue answered the wedding's rider v3 on its page (210): "Looks good".
+  const rider_answers: Row[] = [
+    { id: id(1750), contract_id: id(1702), band_id: IDS.band, event_id: id(602), version: 3, answer: 'ok', name: 'Dana Whitfield', role: 'Venue manager', note: 'Both 20 A circuits are on the back wall. Load-in from 3 PM.', created_at: ago(60 * 24 * 10) },
+  ];
   // Rider & stage (092): the wedding has a saved plot (full band + trio);
   // the other gigs start from the lineup suggestion.
   const P = (code: string, label: string, x: number, y: number, lead?: boolean) => ({ id: `p-${code}-${x}`, kind: 'player', code, label, x, y, ...(lead ? { lead: true } : {}) });
   const W = (x: number, y: number) => ({ id: `w-${x}-${y}`, kind: 'wedge', x, y });
+  // The plot item each demo channel belongs to (channel numbers on the drawing).
+  const DEMO_CH_ITEM: Record<number, string> = {
+    0: 'p-DR-0.5', 1: 'p-DR-0.5', 2: 'p-DR-0.5', 3: 'p-DR-0.5', 4: 'p-BS-0.21', 5: 'p-GT-0.79',
+    6: 'p-KY-0.2', 7: 'p-KY-0.2', 8: 'p-VX-0.5', 9: 'p-GT-0.8', 10: 'p-KY-0.2',
+  };
   const event_stage: Row[] = [
     {
       event_id: id(602), band_id: IDS.band, mixer: 'XR18', venue_agreed: true, updated_by: IDS.me, created_at: created, updated_at: created,
       plots: [
         { id: 'plot-full', name: 'Full band', width_m: 7.3, depth_m: 4.9, items: [
-          P('DR', 'Drums · riser', 0.5, 0.2), P('BS', 'Bass amp', 0.25, 0.32), P('GT', 'Guitar amp', 0.75, 0.32),
+          P('DR', 'Drums', 0.5, 0.2), P('BS', 'Bass amp', 0.21, 0.32), P('GT', 'Guitar amp', 0.79, 0.32),
           P('KY', 'Keys', 0.2, 0.66), P('VX', 'Lead vox', 0.5, 0.68, true), P('GT', 'Gtr / bvx', 0.8, 0.66),
           W(0.2, 0.9), W(0.5, 0.92), W(0.8, 0.9),
           { id: 's-l', kind: 'speaker', x: 0.03, y: 0.8 }, { id: 's-r', kind: 'speaker', x: 0.97, y: 0.8 },
@@ -357,7 +379,7 @@ export const buildSeed = (): DemoDB => {
         ['Kick', 'Beta 52', 'Marta'], ['Snare', 'SM57', 'Marta'], ['OH L', 'C414', 'Marta'], ['OH R', 'C414', 'Marta'],
         ['Bass', 'DI', 'Jonah'], ['Guitar', 'SM57', 'Sam'], ['Keys L', 'DI', 'Lena'], ['Keys R', 'DI', 'Lena'],
         ['Lead vox', 'Beta 58', 'Leo'], ['Bvx 1', 'SM58', 'Sam'], ['Bvx 2', 'SM58', 'Lena'], ['Playback', 'DI', 'Lena'], ['Spare vox', 'SM58', 'Guest'],
-      ].map(([source, mic, who], i) => ({ id: `ch-${i}`, source, mic, kind: mic === 'DI' ? 'di' : 'mic', who })),
+      ].map(([source, mic, who], i) => ({ id: `ch-${i}`, source, mic, kind: mic === 'DI' ? 'di' : 'mic', who, ...(DEMO_CH_ITEM[i] ? { itemId: DEMO_CH_ITEM[i] } : {}) })),
       // Plan R2: what differs from the default stand / 48 V, plus notes for the engineer.
       input_details: {
         'ch-0': { notes: 'Inside the kick, port side' },
@@ -365,10 +387,58 @@ export const buildSeed = (): DemoDB => {
         'ch-8': { notes: 'Own mic, wired' },
         'ch-11': { notes: 'Stereo to mono is fine' },
       },
+      // Plan R4: the drum riser, the power drops, an in-ear pack (own column, 206).
+      plot_extras: {
+        'plot-full': [
+          { id: 'riser-dr', kind: 'riser', x: 0.5, y: 0.24, width_m: 2.44, depth_m: 2.44, height_m: 0.3 },
+          { id: 'pw-l', kind: 'power', x: 0.12, y: 0.05, count: 2, amps: 20, label: 'Back wall' },
+          { id: 'pw-r', kind: 'power', x: 0.88, y: 0.05, count: 2, amps: 20 },
+          { id: 'iem-vx', kind: 'iem', x: 0.36, y: 0.84, label: 'Leo' },
+        ],
+      },
+      // Plan R3: who the venue calls on the day, doors and curfew (206).
+      show_info: { contact_name: 'Leo M.', contact_phone: '+1 (914) 555-0142', contact_role: 'Band leader', doors: '17:30', curfew: '00:30' },
+      // Plan R7: who hears what (own column, 209); the wedges and the IEM pack carry the mix number.
+      monitor_mixes: [
+        { id: 'mix-1', kind: 'wedge', who: 'Lena', wants: 'Keys, lead vox', items: ['w-0.2-0.9'] },
+        { id: 'mix-2', kind: 'wedge', who: 'Leo', wants: 'Vox only, as a backup', items: ['w-0.5-0.92'] },
+        { id: 'mix-3', kind: 'wedge', who: 'Sam', wants: 'Guitar, bvx, a little kick', items: ['w-0.8-0.9'] },
+        { id: 'mix-4', kind: 'iem', who: 'Leo', wants: 'Full mix, more vox, click', items: ['iem-vx'] },
+      ],
       band_brings: ['PA 2× 12" + sub', 'Mixer XR18', 'Backline', 'Lights'],
       venue_provides: ['Power 2× 20A', 'Stage 20 × 13 ft', 'Green room', 'Dinner × 6'],
     },
   ];
+  // Plan R6: the band rider (208), the template new gigs start from. The
+  // wedding added a Trio layout and lights ("2 changes for this gig"); the
+  // afterparty still has the band rider as copied.
+  const weddingStage = event_stage[0];
+  const band_stage: Row[] = [
+    {
+      band_id: IDS.band, mixer: 'XR18', updated_by: IDS.me, created_at: created, updated_at: created,
+      plots: [weddingStage.plots[0]],
+      inputs: weddingStage.inputs,
+      input_details: weddingStage.input_details,
+      plot_extras: weddingStage.plot_extras,
+      monitor_mixes: weddingStage.monitor_mixes,
+      band_brings: ['PA 2× 12" + sub', 'Mixer XR18', 'Backline'],
+      venue_provides: weddingStage.venue_provides,
+    },
+  ];
+  // Hospitality & notes: admin-only (like a contract's text), in their own table.
+  const band_stage_terms: Row[] = [
+    {
+      band_id: IDS.band, updated_by: IDS.me, updated_at: created,
+      terms: 'Load-in: ground-level access and parking for 2 vehicles near the stage door.\nHospitality: a hot meal and water for 6 after soundcheck.\nGreen room: a lockable room for cases and a change of clothes.',
+    },
+  ];
+  event_stage.push({
+    event_id: id(605), band_id: IDS.band, venue_agreed: false, show_info: {}, updated_by: IDS.me, created_at: created, updated_at: created,
+    ...JSON.parse(JSON.stringify({
+      mixer: band_stage[0].mixer, plots: band_stage[0].plots, inputs: band_stage[0].inputs, input_details: band_stage[0].input_details,
+      plot_extras: band_stage[0].plot_extras, monitor_mixes: band_stage[0].monitor_mixes, band_brings: band_stage[0].band_brings, venue_provides: band_stage[0].venue_provides,
+    })),
+  });
   const inventory: Row[] = [
     { id: id(1800), band_id: IDS.band, name: 'Nord Stage 4', category: 'Keys', quantity: 1, status: 'available', location: 'Lena', owner_id: IDS.lena, created_at: created, updated_at: created },
     { id: id(1801), band_id: IDS.band, name: 'Shure SM58', category: 'microphones', quantity: 4, status: 'available', location: 'Rehearsal room', created_at: created, updated_at: created },
@@ -490,7 +560,7 @@ export const buildSeed = (): DemoDB => {
     profiles, bands, band_members, songs, song_suggestions, song_folders: [], setlists, setlist_songs, events, event_members,
     rehearsal_setlist, rehearsal_tasks, song_proposals, proposal_votes: [], quotes, quote_musicians: [], quote_links, quote_activity,
     transactions, chats, chat_participants, messages, notifications, rehearsal_polls, rehearsal_poll_options,
-    rehearsal_poll_votes, task_templates, contracts, event_stage, inventory, gear_kits, gear_kit_items, event_gear_kits, onboarding_progress, member_invites: [],
+    rehearsal_poll_votes, task_templates, contracts, rider_answers, event_stage, band_stage, band_stage_terms, inventory, gear_kits, gear_kit_items, event_gear_kits, onboarding_progress, member_invites: [],
     push_tokens: [], avatars: [],
   };
 };

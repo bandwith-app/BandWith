@@ -100,7 +100,7 @@ describe('release checklist, round 6 (review #278)', () => {
 describe('release order with 192–197, 177 out of this release (main, 11-22)', () => {
   // 194 and 184 before 175 (main, 11-22): send-push goes out once, right
   // after 175, with both of them already in, so neither fallback runs.
-  const sequence = ['171', '174', '194', '184', '175', '176', '178', '180', '192', '193', '181', '182', '183', '185', '186', '187', '188', '189', '190', '191', '195', '196', '197', '199', '200', '201', '202', '203'];
+  const sequence = ['171', '174', '194', '184', '175', '176', '178', '180', '192', '193', '181', '182', '183', '185', '186', '187', '188', '189', '190', '191', '195', '196', '197', '199', '200', '201', '202', '203', '204', '205', '206', '207', '208', '209', '210', '211', '212', '213'];
 
   it('the apply step lists every migration once, in an order that keeps the dependencies', () => {
     const line = applyStep.split('\n').find((l) => /^\s+4\. /.test(l)) ?? '';
@@ -124,6 +124,25 @@ describe('release order with 192–197, 177 out of this release (main, 11-22)', 
     before('171', '201');
     before('201', '202');
     before('202', '203');
+    // 206 re-creates bw_rider_view returning 205's input_details: it raises without it.
+    before('205', '206');
+    // 207's bw_event_member_payouts reads 178's bw_event_quote_hidden.
+    before('178', '207');
+    // 208's copy into a new gig carries 205's input_details and 206's plot_extras (soft: plpgsql, nothing raises when it is created).
+    before('205', '208');
+    before('206', '208');
+    // 209 adds a column to 208's band_stage: it raises without the table.
+    before('208', '209');
+    // 209 re-creates 206's bw_rider_view: 206 after 209 would leave a view without the mixes.
+    before('206', '209');
+    // 212's bw_money_overview reads 207's paid_on and paid_method on event_members (soft: it is plpgsql, nothing raises when it is created).
+    before('207', '212');
+    // 212's trigger on events calls 211's bw_money_today (212 stops without it).
+    before('211', '212');
+    // 213's bw_set_w9_on_file calls 211's bw_money_today (213 stops without it).
+    before('211', '213');
+    expect(checklist).toMatch(/\*\*211 → 213\*\*, \*\*hard\*\*/);
+    expect(checklist).toMatch(/\*\*211 → 212\*\*, \*\*hard\*\*/);
   });
 
   it('177 is not applied in this release: not in the apply step nor in stage 3, but in the sunset list', () => {
@@ -148,6 +167,45 @@ describe('release order with 192–197, 177 out of this release (main, 11-22)', 
     // 203 (T, #367): songs.tempo_map, its 32 KB check and the trigger that follows it.
     expect(checkSql).toMatch(/\('203', EXISTS \(SELECT 1 FROM col WHERE t = 'songs' AND c = 'tempo_map'\)/);
     expect(checkSql).toMatch(/'203'[\s\S]*strpos\(pg_get_triggerdef\(tg\.oid\), 'tempo_map'\)/);
+    // 204 (F2, #417): mileage on transactions. 205 (R2, #418): input details. 206 (R4/R3, #424, which carried #421): plot extras and show info.
+    expect(checkSql).toMatch(/\('204', EXISTS \(SELECT 1 FROM col WHERE t = 'transactions' AND c = 'distance'\)/);
+    expect(checkSql).toMatch(/\('205', EXISTS \(SELECT 1 FROM col WHERE t = 'event_stage' AND c = 'input_details'\)/);
+    expect(checkSql).toMatch(/\('206', EXISTS \(SELECT 1 FROM col WHERE t = 'event_stage' AND c = 'plot_extras'\)/);
+    // 207 (F3, #422): payout method, date and note, the four functions and the trigger that clears them.
+    expect(checkSql).toMatch(/\('207', EXISTS \(SELECT 1 FROM col WHERE t = 'event_members' AND c = 'paid_method'\)/);
+    expect(checkSql).toMatch(/'207'[\s\S]*bw_member_statement[\s\S]*bw_paid_details_follow_paid_at/);
+    // 211 (F5, #432): the invoice series, the number on the quote link, the function that gives it and the trigger that stamps it.
+    expect(checkSql).toMatch(/\('211', to_regclass\('public\.band_invoice_counters'\) IS NOT NULL/);
+    expect(checkSql).toMatch(/'211'[\s\S]*bw_quote_invoice_assign[\s\S]*bw_quote_balance_stamp_invoice/);
+    // 211's day helpers (212 and 213 call them): the moment-to-day one is part of its proof.
+    expect(checkSql).toMatch(/\('211', to_regclass(?:(?!\n {2}\(')[\s\S])*FROM fn WHERE n = 'bw_money_day'/);
+    // 211: fixed after review, so its earlier versions must read as not in: a line of the final bw_quote_invoice_assign.
+    expect(markers.some((k) => k.m === '211' && k.fn === 'bw_quote_invoice_assign')).toBe(true);
+    // 210 (R8): the venue's answers, the page and app functions and the trigger that follows a new rider version.
+    expect(checkSql).toMatch(/\('210', to_regclass\('public\.rider_answers'\) IS NOT NULL/);
+    expect(checkSql).toMatch(/'210'[\s\S]*bw_rider_answer_view[\s\S]*bw_event_rider_answer[\s\S]*bw_contracts_rider_version_reset/);
+    // 208 (R6): the band rider table, its policies and the trigger that copies it into a new gig.
+    expect(checkSql).toMatch(/\('208', to_regclass\('public\.band_stage'\) IS NOT NULL/);
+    expect(checkSql).toMatch(/'208'[\s\S]*events_copy_band_stage[\s\S]*band_stage_update/);
+    // Its hospitality text is admin-only: its own table and SELECT policy, never a band_stage column.
+    expect(checkSql).toMatch(/'208'[\s\S]*to_regclass\('public\.band_stage_terms'\) IS NOT NULL[\s\S]*band_stage_terms_select/);
+    expect(checkSql).toMatch(/NOT EXISTS \(SELECT 1 FROM col WHERE t = 'band_stage' AND c = 'terms'\)/);
+    // 209 (R7): monitor mixes on the gig and on the band rider, proven by its columns and by the bodies it re-creates.
+    expect(checkSql).toMatch(/\('209', EXISTS \(SELECT 1 FROM col WHERE t = 'event_stage' AND c = 'monitor_mixes'\)/);
+    expect(checkSql).toMatch(/\('209', 'bw_rider_view', '''monitor_mixes'', s\.monitor_mixes,'\)/);
+    expect(checkSql).toMatch(/\('209', 'bw_trg_event_copy_band_stage', /);
+    // 212 (F6, #435): the payment days on events, the trigger that keeps them and the overview function.
+    expect(checkSql).toMatch(/\('212', EXISTS \(SELECT 1 FROM col WHERE t = 'events' AND c = 'paid_on'\)/);
+    expect(checkSql).toMatch(/'212'[\s\S]*bw_money_overview[\s\S]*bw_event_payment_days/);
+    // 213 (F7, #437): the W-9 flag table, admin-only behind RLS, and the function that writes it.
+    expect(checkSql).toMatch(/\('213', to_regclass\('public\.band_payee_tax'\) IS NOT NULL/);
+    expect(checkSql).toMatch(/'213'[\s\S]*band_payee_tax_admin_select[\s\S]*bw_set_w9_on_file/);
+    // 212: fixed after review, so its earlier versions must read as not in: a line of the final bw_event_payment_days.
+    expect(markers.some((k) => k.m === '212' && k.fn === 'bw_event_payment_days')).toBe(true);
+    // 212's overview reads undated payments on the admin's day (bw_money_day), fixed after review too.
+    expect(markers.some((k) => k.m === '212' && k.fn === 'bw_money_overview')).toBe(true);
+    // 213: fixed after review, so its earlier versions must read as not in: a line of the final bw_set_w9_on_file.
+    expect(markers.some((k) => k.m === '213' && k.fn === 'bw_set_w9_on_file')).toBe(true);
   });
 
   it('after the release: the catalogue clean-up, COMMIT only once #340 is on every surface (owner, 11-29)', () => {
@@ -253,7 +311,7 @@ const releaseOrder = () => {
 describe('every proof takes a marker from the final body (Codex, review #278)', () => {
   it('each migration with a function is proven by at least one body marker, not by its objects alone', () => {
     // 172: already live. 173 and 170 (frozen on main): one version only, their tables. 177: no function (a bucket flag). 171: its trigger (below).
-    const objectsOnly = new Set(['170', '171', '172', '173', '177', '199', '200', '201', '202', '203']);
+    const objectsOnly = new Set(['170', '171', '172', '173', '177', '199', '200', '201', '202', '203', '204', '205', '206', '207', '208', '210']);
     for (const n of releaseOrder().filter((x) => !objectsOnly.has(x))) {
       expect(markers.filter((k) => k.m === n).length, `${n} has a body marker`).toBeGreaterThan(0);
     }
@@ -687,6 +745,21 @@ describe('the history check skips what no check can tell apart (Claude review of
   });
 });
 
+describe('bw_rider_view: 206 re-creates 205\'s body with plot extras and show info, 209 keeps them', () => {
+  it('has one row, 209 final over 205 and 206; 206\'s show info is still in 209\'s body', () => {
+    const redef = read('supabase/checks/redefined_functions.sql');
+    const row = redef.match(/\('bw_rider_view', '209', '205, 206', '((?:[^']|'')*)'\)/);
+    expect(row, 'row').not.toBeNull();
+    const f205 = migrationFile('205');
+    expect(f205).toBeDefined();
+    const body205 = markerBody(read(`${MIGRATIONS}/${f205}`), 'bw_rider_view');
+    expect(body205, '205 defines bw_rider_view').not.toBeNull();
+    expect(body205).not.toContain(unquote(row![1]));
+    const body209 = markerBody(read(`${MIGRATIONS}/${migrationFile('209')}`), 'bw_rider_view') ?? '';
+    expect(body209).toContain("'show_info', s.show_info,");
+  });
+});
+
 describe('a row that replaces a body on main (099 → 183, bw_quote_link_rotate)', () => {
   it("099 defines it, and the row's marker is not in 099's body", () => {
     const redef = read('supabase/checks/redefined_functions.sql');
@@ -699,3 +772,34 @@ describe('a row that replaces a body on main (099 → 183, bw_quote_link_rotate)
     expect(body).not.toContain(unquote(row![1]));
   });
 });
+
+describe("209 re-creates bw_rider_view (206's body) and 208's copy trigger function, with the monitor mixes", () => {
+  const redef = read('supabase/checks/redefined_functions.sql');
+  it("bw_rider_view: a row with 209 final over 205 and 206, marked by a line 206's body lacks", () => {
+    const row = redef.match(/\('bw_rider_view', '209', '205, 206', '((?:[^']|'')*)'\)/);
+    expect(row, 'row').not.toBeNull();
+    const f209 = migrationFile('209');
+    expect(f209).toBeDefined();
+    expect(markerBody(read(`${MIGRATIONS}/${f209}`), 'bw_rider_view')).toContain(unquote(row![1]));
+    const f206 = migrationFile('206');
+    if (f206) expect(markerBody(read(`${MIGRATIONS}/${f206}`), 'bw_rider_view')).not.toContain(unquote(row![1]));
+  });
+
+  it("bw_trg_event_copy_band_stage: a row with 209 final over 208, marked by a line 208's body lacks", () => {
+    const row = redef.match(/\('bw_trg_event_copy_band_stage', '209', '208', '((?:[^']|'')*)'\)/);
+    expect(row, 'row').not.toBeNull();
+    const body = (n: string) => markerBody(read(`${MIGRATIONS}/${migrationFile(n)}`), 'bw_trg_event_copy_band_stage');
+    expect(body('209')).toContain(unquote(row![1]));
+    expect(body('208')).not.toBeNull();
+    expect(body('208')).not.toContain(unquote(row![1]));
+  });
+
+  it("209's view still returns everything 206's did, plus the mixes and the band's units", () => {
+    const body = markerBody(read(`${MIGRATIONS}/${migrationFile('209')}`), 'bw_rider_view') ?? '';
+    for (const key of ['plots', 'inputs', 'input_details', 'plot_extras', 'show_info', 'monitor_mixes', 'mixer', 'band_brings', 'venue_provides', 'venue_agreed', 'stage_units']) {
+      expect(body, key).toContain(`'${key}'`);
+    }
+    expect(body).not.toMatch(/'pricing_settings'|client_|fee/);
+  });
+});
+

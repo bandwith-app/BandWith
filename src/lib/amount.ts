@@ -31,7 +31,7 @@ const decimalMarkOf = (locale?: string): '.' | ',' => {
 };
 
 /** The amount typed, rounded to cents; null when empty or not an amount. */
-export function parseAmount(text: unknown, locale: string | undefined = intlLocale('en-US')): number | null {
+export function parseAmount(text: unknown, locale: string | undefined = intlLocale()): number | null {
   if (typeof text === 'number') return Number.isFinite(text) && text >= 0 ? Math.round(text * 100) / 100 : null;
   let s = String(text ?? '')
     .trim()

@@ -143,7 +143,7 @@ describe('contract PDF', () => {
     const s = ascii(buildContractPdfBytes(r, { bandName: 'The Band', stage, now: new Date(2026, 10, 10) }));
     // Header: the gig at a glance, no document status for the venue.
     expect(s).not.toContain('Status:');
-    for (const label of ['(EVENT)', '(DATE)', '(VENUE)', '(VERSION)', '(Villa Aurora)', '(v3)']) expect(s).toContain(label);
+    for (const label of ['(EVENT)', '(DATE)', '(VENUE)', '(VERSION)', '(Villa Aurora)', '(v3 \xB7 replaces v2)']) expect(s).toContain(label);
     // DI boxes and channels say DI; a model after "DI" stays as text.
     expect(s).toContain('(DI) Tj');
     expect(s).toContain('(RADIAL J48)');
@@ -153,7 +153,7 @@ describe('contract PDF', () => {
     const pages = Number(/\/Count (\d+)/.exec(s)![1]);
     expect(pages).toBeGreaterThan(2);
     expect(s.split('(MIC / DI)').length - 1).toBeGreaterThanOrEqual(pages - 1);
-    expect(s.split('(THE BAND \xB7 GALA \xB7 21 NOV 2026)').length - 1).toBe(pages - 1);
+    expect(s.split('(THE BAND \xB7 GALA \xB7 NOV 21, 2026)').length - 1).toBe(pages - 1);
     // Translated for the venue.
     const it = ascii(buildContractPdfBytes(r, { bandName: 'The Band', stage, lang: 'it', now: new Date(2026, 10, 10) }));
     expect(it).toContain('(SCHEDA TECNICA)');

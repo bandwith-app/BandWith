@@ -1,0 +1,103 @@
+/**
+ * Plan F3: the statement PDF of one musician for a period: gigs, date, fee,
+ * paid or due, method, paid date, totals paid and due.
+ */
+import { describe, it, expect, beforeAll } from 'vitest';
+import { buildStatementPdfBytes, statementFileName } from '../statementPdf';
+import { loadLocale } from '@/lib/i18n';
+import type { StatementRow } from '@/lib/payouts';
+
+const text = (bytes: Uint8Array) => Array.from(bytes, (b) => String.fromCharCode(b)).join('');
+const money = (n: number) => `$${n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+
+const rows: StatementRow[] = [
+  { eventId: 'a', title: 'Summer Fest Opening', date: '2026-07-04', venue: 'Riverside Bandshell', fee: 200, paidAt: '2026-07-06T10:00:00Z', method: 'zelle', paidOn: '2026-07-06', note: 'Sent after the gig' },
+  { eventId: 'b', title: 'Private party (Montauk)', date: '2026-11-12', venue: 'Dune House', fee: 250.5, paidAt: null, method: null, paidOn: null, note: null },
+  { eventId: 'c', title: 'Hudson Valley Wedding', date: '2026-12-06', venue: 'Glenwood Manor', fee: 250, paidAt: null, method: null, paidOn: null, note: null },
+];
+const input = {
+  bandName: 'The Night Owls',
+  musician: 'Marta C.',
+  from: '2026-01-01',
+  to: '2026-12-31',
+  rows,
+  today: '2026-12-01',
+  formatMoney: money,
+  now: new Date(2026, 11, 1, 12, 0),
+};
+
+describe('statement PDF', () => {
+  beforeAll(() => loadLocale('it'));
+
+  it('is a PDF with the musician, the band, the period and every gig', () => {
+    const out = text(buildStatementPdfBytes(input));
+    expect(out.startsWith('%PDF-1.4')).toBe(true);
+    expect(out.trimEnd().endsWith('%%EOF')).toBe(true);
+    for (const s of ['Marta C.', 'THE NIGHT OWLS', 'PAYOUT STATEMENT', 'Jan 1, 2026', 'Dec 31, 2026', 'Summer Fest Opening', 'Riverside Bandshell', 'Hudson Valley Wedding'])
+      expect(out).toContain(s);
+    // Parentheses are escaped in PDF strings.
+    expect(out).toContain('Private party \\(Montauk\\)');
+  });
+
+  it('each gig: fee, paid or due, method and paid date, the note', () => {
+    const out = text(buildStatementPdfBytes(input));
+    expect(out).toContain('Jul 4, 2026');
+    expect(out).toContain('$200.00');
+    expect(out).toContain('Zelle');
+    expect(out).toContain('Jul 6, 2026');
+    expect(out).toContain('Sent after the gig');
+    expect(out).toContain('(Due) Tj');
+    expect(out).toContain('(Coming up) Tj');
+  });
+
+  it('totals paid and due, to the cent', () => {
+    const out = text(buildStatementPdfBytes(input));
+    expect(out).toMatch(/\(PAID\) Tj[\s\S]*\(\$200\.00\) Tj/);
+    expect(out).toMatch(/\(DUE\) Tj[\s\S]*\(\$250\.50\) Tj/);
+    expect(out).toMatch(/\(COMING UP\) Tj[\s\S]*\(\$250\.00\) Tj/);
+    expect(out).toContain('not a tax form');
+  });
+
+  it('no gigs in the period says so', () => {
+    const out = text(buildStatementPdfBytes({ ...input, rows: [] }));
+    expect(out).toContain('No gigs in this period.');
+  });
+
+  it('many gigs run onto more pages, each with a footer', () => {
+    const many = Array.from({ length: 60 }, (_, i) => ({ ...rows[0], eventId: `g${i}`, title: `Gig ${i + 1}` }));
+    const out = text(buildStatementPdfBytes({ ...input, rows: many }));
+    const total = Number(/Page 1 of (\d+)/.exec(out)?.[1]);
+    expect(total).toBeGreaterThan(1);
+    expect(out).toContain(`Page ${total} of ${total}`);
+    expect(out).toContain('Gig 60');
+    // Later pages repeat whose statement it is and the column heads.
+    expect(out.match(/\(DATE\) Tj/g)).toHaveLength(total);
+  });
+
+  it('in the language asked for', () => {
+    const out = text(buildStatementPdfBytes({ ...input, lang: 'it' }));
+    expect(out).toContain('ESTRATTO COMPENSI');
+    expect(out).toContain('Da pagare');
+    expect(out).not.toContain('PAYOUT STATEMENT');
+  });
+
+  it('names the file after the musician and the period', () => {
+    expect(statementFileName('Marta C.', '2026-01-01', '2026-12-31')).toBe('Statement_Marta_C_2026.pdf');
+    expect(statementFileName('Marta C.', '2026-03-01', '2026-05-31')).toBe('Statement_Marta_C_2026-03-01_2026-05-31.pdf');
+  });
+});
+
+describe('statement PDF: every language has its words', () => {
+  it.each(['it', 'es', 'fr', 'de', 'pt'] as const)('%s', async (lang) => {
+    await loadLocale(lang);
+    const en = text(buildStatementPdfBytes(input));
+    const out = text(buildStatementPdfBytes({ ...input, lang }));
+    expect(out).not.toContain('PAYOUT STATEMENT');
+    expect(out).not.toContain('(Due) Tj');
+    expect(out).not.toContain('not a tax form');
+    expect(out).not.toContain('(COMING UP) Tj');
+    // Same gigs, same money.
+    for (const s of ['Summer Fest Opening', '$200.00', '$250.50', 'Zelle']) expect(out).toContain(s);
+    expect(out).not.toBe(en);
+  });
+});

@@ -21,11 +21,12 @@ vi.mock('@/lib/supabase', () => {
   });
   return { supabase: { from: () => chain, rpc: vi.fn() } };
 });
-vi.mock('@/lib/services/eventMemberMoney', () => ({
-  getEventMemberMoney: db.money,
-  markEventPaid: vi.fn(),
+// The fees come with the payout details since 207 (getEventMemberPayouts).
+vi.mock('@/lib/services/payouts', () => ({
+  getEventMemberPayouts: db.money,
+  markEventPayouts: vi.fn(),
+  setMemberPayout: vi.fn(),
 }));
-vi.mock('@/lib/services/eventStage', () => ({ setMemberPaid: vi.fn() }));
 
 import { useEventMembers } from '../useEventMembers';
 

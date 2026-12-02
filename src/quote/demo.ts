@@ -113,6 +113,8 @@ export function demoQuoteApi(state: string, brand = '') {
         stripeUrl: 'https://buy.stripe.com/test_demo',
         cash: 'Cash, to the band leader on the night.',
         note: null,
+        // 211: the balance as a numbered invoice (the receipt once paid).
+        invoice: { year: new Date().getFullYear(), seq: 14, issuedOn: day(-1), payer: { name: 'Northwind Conferences', email: 'events@northwind.example' } },
       },
     };
   }

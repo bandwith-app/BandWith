@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { useEventTasks } from '@/lib/services/eventTasks';
-import { computeReadiness, hasLyricsOrChart, type Readiness, type ReadinessInput } from '@/lib/readiness';
+import { computeReadiness, hasLyricsOrChart, riderReadinessInput, type Readiness, type ReadinessInput } from '@/lib/readiness';
 import { getEventRider } from '@/lib/services/eventStage';
 import { eventContractState } from '@/lib/services/contracts';
 
@@ -48,7 +48,7 @@ export function useGigReadiness(
       if (cancelled) return;
       setDocs({
         eventId,
-        rider: r && !r.error ? (r.data ? { version: r.data.version, sent: !!r.data.sentAt } : null) : undefined,
+        rider: r && !r.error ? riderReadinessInput(r.data) : undefined,
         contract: c && !c.error ? c.data : undefined,
       });
     })().catch(() => !cancelled && setDocs({ eventId, rider: undefined, contract: undefined }));

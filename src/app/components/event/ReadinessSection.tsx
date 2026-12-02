@@ -31,7 +31,11 @@ export function readinessItemLabel(item: ReadinessItem, t: T): string {
         ? t('Lyrics & charts · every song covered')
         : t('Lyrics & charts · {done} of {total} songs', { done: c?.done ?? 0, total: c?.total ?? 0 });
     case 'rider':
-      return item.state === 'sent'
+      return item.state === 'agreed'
+        ? t('Rider v{version} · the venue says it looks good', { version: item.version ?? 1 })
+        : item.state === 'changes'
+          ? t('Rider v{version} · the venue asks for changes', { version: item.version ?? 1 })
+        : item.state === 'sent'
         ? t('Rider v{version} · sent to the venue', { version: item.version ?? 1 })
         : item.state === 'draft'
           ? t('Rider v{version} · not sent yet', { version: item.version ?? 1 })

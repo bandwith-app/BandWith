@@ -1,5 +1,6 @@
 import { calculateQuoteTotals as calculateSharedQuoteTotals, roundCents } from '@/lib/services/quoteMath';
 import { toLocalDateString, todayLocal } from '@/lib/dates';
+import { intlLocale } from '@/lib/i18n';
 
 // Quote Status enum matching backend
 export type QuoteStatus = 'DRAFT' | 'SENT' | 'VIEWED' | 'ACCEPTED' | 'DECLINED' | 'EXPIRED' | 'NEGOTIATING' | 'ARCHIVED';
@@ -826,7 +827,7 @@ export const toLegacyQuote = (quote: Quote): LegacyQuote => {
     amount: quote.total,
     probability: probabilityMap[quote.status],
     status: statusMap[quote.status],
-    date: new Date(quote.createdAt).toLocaleDateString(),
+    date: new Date(quote.createdAt).toLocaleDateString(intlLocale()),
   };
 };
 

@@ -1,6 +1,6 @@
 /**
- * Dates and amounts on screen follow the app language; English stays exactly
- * as it was before (same tag as each call used).
+ * Dates and amounts on screen follow the app language; English is American
+ * everywhere (one tag, en-US).
  */
 import { describe, it, expect, afterEach } from 'vitest';
 import { setLocalePref, intlLocale, dateName, localDecimal, clockTime } from '../index';
@@ -12,12 +12,10 @@ const MAR_20 = new Date(2027, 2, 20); // a Saturday
 
 afterEach(() => setLocalePref('en'));
 
-describe('English is unchanged', () => {
-  it('keeps the tag each call used', () => {
+describe('English', () => {
+  it('is American, one tag', () => {
     setLocalePref('en');
-    expect(intlLocale('en-US')).toBe('en-US');
-    expect(intlLocale('en-GB')).toBe('en-GB');
-    expect(intlLocale()).toBeUndefined();
+    expect(intlLocale()).toBe('en-US');
   });
 
   it('formats names and amounts as before', () => {
@@ -27,7 +25,7 @@ describe('English is unchanged', () => {
     expect(localDecimal('1.5')).toBe('1.5');
     expect(money(1250)).toBe('€1,250');
     expect(moneyShort(13200, 'K')).toBe('€13.2K');
-    expect(formatQuoteMoney(1250.5, '€', intlLocale('en-US'))).toBe('€1,250.50');
+    expect(formatQuoteMoney(1250.5, '€', intlLocale())).toBe('€1,250.50');
   });
 });
 
@@ -46,14 +44,14 @@ describe('other languages', () => {
     expect(money(12500)).toBe('€12.500');
     expect(moneyShort(13200, 'K')).toBe('€13,2K');
     expect(localDecimal('1.5')).toBe('1,5');
-    expect(formatQuoteMoney(12500.5, '€', intlLocale('en-US'))).toBe('€12.500,50');
+    expect(formatQuoteMoney(12500.5, '€', intlLocale())).toBe('€12.500,50');
   });
 
   it('keep client documents in English', () => {
     setLocalePref('it');
     expect(formatQuoteMoney(1250.5, '€')).toBe('€1,250.50');
-    expect(formatContractDate('2027-03-20')).toBe('20 Mar 2027');
-    expect(formatContractDate('2027-03-20', intlLocale('en-GB'))).toBe('20 mar 2027');
+    expect(formatContractDate('2027-03-20')).toBe('Mar 20, 2027');
+    expect(formatContractDate('2027-03-20', intlLocale())).toBe('20 mar 2027');
   });
 });
 

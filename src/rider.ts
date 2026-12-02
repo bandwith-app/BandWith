@@ -5,9 +5,10 @@
 // as seen for the band; `&preview=1` (the band checking its own link)
 // does not.
 
-import { asStageData, channelLabel, type StageData, type StagePlot } from './lib/stagePlot';
-import { stageSizeIn, unitsFromLocale } from './lib/stageUnits';
-import { detailOf } from './lib/inputDetails';
+import { asStageData, channelLabel, channelNumbers, mixBadge, type PlotItem, type StageData, type StagePlot } from './lib/stagePlot';
+import { stageSizeIn, unitsFromLocale, type StageUnits } from './lib/stageUnits';
+import { detailOf, inputListCsv } from './lib/inputDetails';
+import { contactLine, monitorsLine, powerLine, powerText, riserText, scheduleCells, versionLabel, type ShowTimes } from './lib/showSchedule';
 import { RIDER_STRINGS, fill, pickRiderLang, type RiderStrings } from './rider/strings';
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL as string | undefined;
@@ -26,15 +27,45 @@ interface View {
   soundcheck_time: string | null;
   venue_name: string | null;
   venue_city: string | null;
+  /** The band's stage units (migration 209); absent on a database before it. */
+  stage_units?: string | null;
   stage: Record<string, unknown> | null;
 }
+
+/** The venue's answer to the rider (migration 210, plan R8). */
+interface Answer {
+  answer: 'ok' | 'changes';
+  name: string;
+  role: string;
+  note: string | null;
+  version: number;
+  at: string;
+}
+/** bw_rider_answer_view / bw_rider_answer: the answer on this version and whether answering is open. */
+interface AnswerState {
+  version: number;
+  /** Until the day after the gig. */
+  open: boolean;
+  answer: Answer | null;
+  /** An older version the venue answered: the rider changed since. */
+  answered_version: number | null;
+  stale?: boolean;
+  closed?: boolean;
+}
+const isAnswerState = (x: unknown): x is AnswerState => !!x && typeof x === 'object' && typeof (x as AnswerState).open === 'boolean';
+let answerState: AnswerState | null = null;
+/** The band replaced the version while the venue was answering. */
+let staleNotice = false;
 
 const params = new URL(window.location.href).searchParams;
 const token = (params.get('t') ?? '').toLowerCase();
 const preview = params.get('preview') === '1';
 const lang = pickRiderLang([params.get('l') ?? '', ...(navigator.languages ?? []), navigator.language ?? '']);
 const S: RiderStrings = RIDER_STRINGS[lang];
-const units = unitsFromLocale([...(navigator.languages ?? []), navigator.language ?? '']);
+// The band's units (decision D1): what the band wrote is what the venue reads,
+// whoever opens the page. The reader's locale only decides until the rider is
+// loaded, or when the database does not say (before migration 209).
+let units: StageUnits = unitsFromLocale([...(navigator.languages ?? []), navigator.language ?? '']);
 document.documentElement.lang = lang;
 
 const app = document.getElementById('app') as HTMLElement;
@@ -50,21 +81,72 @@ function h<K extends keyof HTMLElementTagNameMap>(tag: K, attrs: Record<string, 
   return el;
 }
 
-const hhmm = (v?: string | null) => (v ? v.slice(0, 5) : '');
+// The words the shared tech pack helpers (src/lib/showSchedule.ts) ask for, from this page's dictionary.
+const TR: Record<string, string> = {
+  'Load-in': S.loadIn,
+  Soundcheck: S.soundcheck,
+  Doors: S.doors,
+  Show: S.show,
+  Curfew: S.curfew,
+  'v{version} · replaces v{previous}': S.replaces,
+  '1 wedge': S.wedge1,
+  '{count} wedges': S.wedges,
+  '1 IEM pack': S.iem1,
+  '{count} IEM packs': S.iems,
+  '1 drop': S.drop1,
+  '{count} drops': S.drops,
+  '1 outlet': S.outlet1,
+  '{count} outlets': S.outlets,
+  RISER: S.riser,
+};
+const tr = (source: string, vars?: Record<string, string | number>) =>
+  fill(TR[source] ?? source, Object.fromEntries(Object.entries(vars ?? {}).map(([k, x]) => [k, String(x)])));
+const timesOf = (v: View): ShowTimes => ({ loadIn: v.load_in_time, soundcheck: v.soundcheck_time, show: v.start_time, end: v.end_time });
+const SVG = 'http://www.w3.org/2000/svg';
+/** A small inline drawing (power bolt, mic stand), no external files. */
+function icon(d: string, size: number, fill = 'currentColor') {
+  const svg = document.createElementNS(SVG, 'svg');
+  svg.setAttribute('viewBox', '0 0 12 12');
+  svg.setAttribute('width', String(size));
+  svg.setAttribute('height', String(size));
+  svg.setAttribute('aria-hidden', 'true');
+  const path = document.createElementNS(SVG, 'path');
+  path.setAttribute('d', d);
+  if (fill === 'none') {
+    path.setAttribute('fill', 'none');
+    path.setAttribute('stroke', 'currentColor');
+    path.setAttribute('stroke-width', '1.3');
+  } else path.setAttribute('fill', fill);
+  svg.append(path);
+  return svg;
+}
+const BOLT = 'M7 0.5 2 7h3.4L4.6 11.5 10 4.8H6.5L7 0.5z';
+const STAND = 'M6 1.2a1.6 1.6 0 1 1 0 3.2a1.6 1.6 0 1 1 0-3.2zM6 4.4V8M6 8 2.6 11.2M6 8l3.4 3.2';
+/** "+1 (914) 555-0142" → "tel:+19145550142" */
+const telHref = (phone: string) => `tel:${phone.replace(/[^\d+]/g, '')}`;
 const longDate = (v?: string | null) => {
   if (!v) return '';
   const [y, m, d] = v.slice(0, 10).split('-').map(Number);
   return new Intl.DateTimeFormat(lang, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(y, m - 1, d));
 };
 
+// Local development only: /rider.html?t=demo&state=ok|changes|changed|closed shows the page without a database.
+const demo = import.meta.env.DEV && token === 'demo';
+
 async function rpc<T>(fn: string, body: Record<string, unknown>): Promise<T> {
+  if (import.meta.env.DEV && demo) return (await import('./rider/demo')).demoRiderRpc(fn, body, params.get('state') ?? '') as T;
   const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/${fn}`, {
     method: 'POST',
     // Publishable keys go on `apikey` only: they are not JWTs.
     headers: { 'Content-Type': 'application/json', apikey: PUBLISHABLE_KEY as string },
     body: JSON.stringify(body),
   });
-  if (!res.ok) throw new Error(String(res.status));
+  if (!res.ok) {
+    // The status, with the database's error code when there is one (54000: too many answers).
+    const err = new Error(String(res.status)) as Error & { code?: string };
+    err.code = await res.json().then((j) => String(j?.code ?? ''), () => '');
+    throw err;
+  }
   return (await res.json()) as T;
 }
 
@@ -72,57 +154,120 @@ function simpleCard(kicker: string, title: string, body: string) {
   return h('section', { class: 'card lime' }, h('div', { class: 'kicker' }, kicker), h('h2', { style: 'margin-top:12px' }, title), body ? h('p', {}, body) : null);
 }
 
-function headerCard(v: View) {
+function headerCard(v: View, st: StageData) {
   const tiles: [string, string][] = [
-    [S.version, `v${v.version ?? 1}`],
+    [S.version, versionLabel(v.version ?? 1, tr)],
     [S.date, v.event_date ? longDate(v.event_date) : '—'],
     [S.venue, [v.venue_name, v.venue_city].filter(Boolean).join(' · ') || '—'],
   ];
-  const times: [string, string][] = (
-    [
-      [S.loadIn, hhmm(v.load_in_time)],
-      [S.soundcheck, hhmm(v.soundcheck_time)],
-      [S.show, [hhmm(v.start_time), hhmm(v.end_time)].filter(Boolean).join('–')],
-    ] as [string, string][]
-  ).filter(([, x]) => !!x);
+  // Load-in, soundcheck, doors, show, curfew in the reader's clock (plan R5).
+  const times = scheduleCells(timesOf(v), st.showInfo, lang, tr);
+  const info = st.showInfo;
+  const who = info?.contactName || info?.contactPhone;
+  const contact = who
+    ? h(
+        'div',
+        { class: 'contact' },
+        h(
+          'div',
+          {},
+          h('div', { class: 'kicker mute' }, S.dayOfShow),
+          info?.contactName ? h('b', {}, info.contactName) : null,
+          h('div', { class: 'mute' }, [info?.contactRole, info?.contactPhone].filter(Boolean).join(' · ')),
+        ),
+        info?.contactPhone
+          ? h('a', { class: 'call', href: telHref(info.contactPhone), 'aria-label': fill(S.call, { name: who }) }, fill(S.call, { name: '' }).trim() || '☎')
+          : null,
+      )
+    : null;
   return h(
     'section',
     { class: 'card ink' },
     h('div', { class: 'kicker' }, `${S.kicker} · ${fill(S.from, { band: v.band_name })}`),
     h('h1', {}, v.event_title || v.title),
     h('div', { class: 'tiles' }, ...tiles.map(([k, x]) => h('div', { class: 'tile' }, h('div', { class: 'kicker mute' }, k), h('b', {}, x)))),
+    contact,
     times.length ? h('dl', { style: 'margin-top:20px' }, ...times.flatMap(([k, x]) => [h('dt', {}, k), h('dd', {}, x)])) : null,
   );
 }
 
-function plotEl(plot: StagePlot) {
+function plotEl(plot: StagePlot, st: StageData) {
   const ratio = plot.widthM && plot.depthM ? Math.min(2.1, Math.max(1.3, plot.widthM / plot.depthM)) : 1.6;
   const box = h('div', { class: 'stage', role: 'img', 'aria-label': `${S.stagePlot}: ${plot.name}`, style: `aspect-ratio:${ratio}` });
-  for (const it of plot.items) {
+  const chs = (it: PlotItem) => {
+    const n = channelNumbers(it.id, st.inputs);
+    return n ? h('span', { class: 'chs' }, n) : null;
+  };
+  // The mix a wedge or IEM pack carries (plan R7): "M2".
+  const mix = (it: PlotItem) => {
+    const m = mixBadge(it.id, st.monitorMixes);
+    return m ? h('span', { class: 'chs mix' }, m) : null;
+  };
+  // Risers first: they sit under the musicians on them (plan R5, as in the app and the PDF).
+  const items = [...plot.items].sort((a, b) => Number(b.kind === 'riser') - Number(a.kind === 'riser'));
+  for (const it of items) {
     const pos = `left:${it.x * 100}%;top:${it.y * 100}%`;
-    if (it.kind === 'player') {
+    if (it.kind === 'riser') {
+      // To scale when both sizes are known, never past the stage's edges.
+      const w = plot.widthM && it.widthM ? Math.min(1, it.widthM / plot.widthM) : 0.3;
+      const d = plot.depthM && it.depthM ? Math.min(1, it.depthM / plot.depthM) : 0.3;
+      const left = Math.min(1 - w, Math.max(0, it.x - w / 2));
+      const top = Math.min(1 - d, Math.max(0, it.y - d / 2));
       box.append(
-        h('div', { class: 'mark', style: pos }, h('div', { class: `p${it.lead ? ' lead' : ''}` }, it.code ?? ''), it.label ? h('span', { class: 'cap' }, it.label) : null),
+        h(
+          'div',
+          { class: 'riser', style: `left:${left * 100}%;top:${top * 100}%;width:${w * 100}%;height:${d * 100}%` },
+          h('span', {}, riserText(it, units, tr)),
+        ),
       );
+    } else if (it.kind === 'player') {
+      box.append(
+        h('div', { class: 'mark', style: pos }, h('div', { class: `p${it.lead ? ' lead' : ''}` }, it.code ?? ''), chs(it), it.label ? h('span', { class: 'cap' }, it.label) : null),
+      );
+    } else if (it.kind === 'power') {
+      box.append(h('div', { class: 'mark pw', style: pos, title: S.powerDrop }, icon(BOLT, 11, '#fff'), h('span', { class: 'cap' }, powerText(it))));
+    } else if (it.kind === 'stand') {
+      box.append(h('div', { class: 'mark stand', style: pos, title: S.micStand }, icon(STAND, 16, 'none'), it.label ? h('span', { class: 'cap' }, it.label) : null));
+    } else if (it.kind === 'iem') {
+      box.append(h('div', { class: 'mark iem', style: pos, title: S.iemPack }, 'IEM', mix(it), it.label ? h('span', { class: 'cap' }, it.label) : null));
     } else {
-      box.append(h('div', { class: `mark ${it.kind === 'wedge' ? 'w' : it.kind === 'speaker' ? 'sp' : 'di'}`, style: pos, 'aria-hidden': 'true' }, it.kind === 'di' ? 'DI' : ''));
+      box.append(
+        h(
+          'div',
+          { class: `mark ${it.kind === 'wedge' ? 'w' : it.kind === 'speaker' ? 'sp' : 'di'}`, style: pos, 'aria-hidden': it.kind === 'di' ? 'false' : 'true' },
+          it.kind === 'di' ? 'DI' : '',
+          it.kind === 'di' ? chs(it) : null,
+          it.kind === 'wedge' ? mix(it) : null,
+        ),
+      );
     }
   }
   // The reader's convention: feet for a US venue, meters elsewhere.
   const size = stageSizeIn(plot, units);
+  const monitors = monitorsLine(plot.items, tr);
+  const power = powerLine(plot.items, tr);
+  const summary: [string, string][] = ([[S.monitors, monitors], [S.power, power]] as [string, string][]).filter(([, x]) => !!x);
   return h(
     'div',
     {},
     h('div', { class: 'kicker', style: 'margin-top:18px' }, plot.name),
     box,
-    h('div', { class: 'kicker mute aud' }, [S.audience, size ? fill(S.stage, { size }) : ''].filter(Boolean).join(' · ')),
+    // Stage right / left as the band sees it, facing the audience.
+    h(
+      'div',
+      { class: 'kicker mute aud' },
+      h('abbr', { title: S.stageRight }, S.sr),
+      h('span', {}, [S.audience, size ? fill(S.stage, { size }) : ''].filter(Boolean).join(' · ')),
+      h('abbr', { title: S.stageLeft }, S.sl),
+    ),
+    summary.length ? h('dl', { class: 'sum' }, ...summary.flatMap(([k, x]) => [h('dt', {}, k), h('dd', {}, x)])) : null,
   );
 }
 
 function stageCards(st: StageData): HTMLElement[] {
   const out: HTMLElement[] = [];
   if (st.plots.length) {
-    out.push(h('section', { class: 'card' }, h('h2', {}, S.stagePlot), ...st.plots.map(plotEl)));
+    out.push(h('section', { class: 'card' }, h('h2', {}, S.stagePlot), ...st.plots.map((p) => plotEl(p, st))));
   }
   if (st.inputs.length) {
     out.push(
@@ -156,6 +301,29 @@ function stageCards(st: StageData): HTMLElement[] {
       ),
     );
   }
+  // Who hears what (plan R7): mix #, wedge or IEM, who, what they want.
+  const mixes = st.monitorMixes ?? [];
+  if (mixes.length) {
+    out.push(
+      h(
+        'section',
+        { class: 'card' },
+        h('div', { class: 'head' }, h('h2', {}, S.monitorMixes)),
+        h(
+          'table',
+          {},
+          h('thead', {}, h('tr', {}, h('th', {}, S.mix), h('th', {}, S.monitors), h('th', {}, S.who), h('th', {}, S.mixWants))),
+          h(
+            'tbody',
+            {},
+            ...mixes.map((m, i) =>
+              h('tr', {}, h('td', { class: 'mono' }, String(i + 1)), h('td', { class: 'mono' }, m.kind === 'iem' ? S.mixIem : S.mixWedge), h('td', {}, m.who), h('td', {}, m.wants)),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
   if (st.bandBrings.length || st.venueProvides.length) {
     const list = (title: string, items: string[], ink: boolean) =>
       h('section', { class: `card${ink ? ' ink' : ''}` }, h('div', { class: 'kicker mute' }, title), h('ul', { class: 'check' }, ...items.map((x) => h('li', {}, x))));
@@ -165,6 +333,143 @@ function stageCards(st: StageData): HTMLElement[] {
     );
   }
   return out;
+}
+
+const shortDay = (iso: string) => new Intl.DateTimeFormat(lang, { day: 'numeric', month: 'short' }).format(new Date(iso));
+
+/**
+ * The venue's answer (plan R8): "Looks good" / "Needs changes" with a name, a
+ * role and a note, no account. Shown once sent; it can be changed until the
+ * gig. Null when there is nothing to show (older database, gig over with no answer).
+ */
+function answerCard(v: View): HTMLElement | null {
+  const state = answerState;
+  if (!state || (!state.open && !state.answer)) return null;
+  const card = h('section', {});
+  const given = state.answer;
+  let editing = !given;
+  let choice: Answer['answer'] | null = null;
+  let busy = false;
+  const draft = { name: given?.name ?? '', role: given?.role ?? '', note: '' };
+
+  const draw = () => {
+    card.replaceChildren();
+    if (given && !editing) {
+      card.className = 'card answer noprint';
+      card.append(
+        h('div', { class: 'head' }, h('div', { class: 'kicker mute' }, S.answerKicker), h('span', { class: `tag${given.answer === 'ok' ? '' : ' warn'}` }, given.answer === 'ok' ? S.looksGood : S.needsChanges)),
+        h('p', { class: 'who' }, fill(S.answeredBy, { name: given.name, role: given.role, date: shortDay(given.at) })),
+        ...[given.note ? h('p', { class: 'pre quote' }, given.note) : null, h('p', { class: 'mute small' }, fill(S.sentToBand, { band: v.band_name }))].filter((x) => !!x),
+      );
+      if (state.open && !preview) {
+        card.append(
+          h(
+            'div',
+            { class: 'stack' },
+            h('button', { class: 'btn light', type: 'button', onclick: () => { editing = true; draw(); } }, S.changeAnswer, h('span', { class: 'arrow', 'aria-hidden': 'true' }, '→')),
+            h('p', { class: 'note' }, S.changeUntil),
+          ),
+        );
+      } else if (!state.open) card.append(h('p', { class: 'mute small' }, S.answersClosed));
+      return;
+    }
+
+    card.className = 'card lime answer noprint';
+    const pick = (a: Answer['answer'], label: string) =>
+      h(
+        'button',
+        {
+          class: `btn${(choice ?? 'ok') === a ? '' : ' light'}`,
+          type: 'button',
+          'aria-pressed': String(choice === a),
+          ...(preview ? { disabled: '' } : {}),
+          onclick: () => { choice = a; draw(); },
+        },
+        label,
+        h('span', { class: 'arrow', 'aria-hidden': 'true' }, a === 'ok' ? '✓' : '✎'),
+      );
+    const changed = staleNotice ? S.riderStale : state.answered_version ? fill(S.riderChanged, { version: String(state.answered_version) }) : '';
+    card.append(
+      h('div', { class: 'kicker' }, S.answerKicker),
+      h('h2', { style: 'margin-top:12px' }, S.answerTitle),
+      h('p', {}, fill(S.answerLead, { band: v.band_name })),
+      changed ? h('p', { class: 'small' }, changed) : '',
+      h('div', { class: 'stack' }, pick('ok', S.looksGood), pick('changes', S.needsChanges)),
+      preview ? h('p', { class: 'note', style: 'margin-top:12px' }, S.previewNote) : '',
+    );
+    if (!choice) return;
+
+    const alert = h('p', { class: 'small', role: 'alert' });
+    const input = (key: 'name' | 'role', label: string, extra: Record<string, string>) => {
+      const el = h('input', { class: 'text', type: 'text', maxlength: '80', value: draft[key], ...extra });
+      el.addEventListener('input', () => { draft[key] = el.value; });
+      return h('label', { class: 'field' }, h('span', { class: 'kicker' }, label), el);
+    };
+    const note = h('textarea', { maxlength: '1000', rows: '3' });
+    note.value = draft.note;
+    note.addEventListener('input', () => { draft.note = note.value; });
+    const send = h('button', { class: 'btn', type: 'submit', ...(busy ? { disabled: '' } : {}) }, busy ? S.sending : S.send, h('span', { class: 'arrow', 'aria-hidden': 'true' }, '→'));
+    const submit = async (e: Event) => {
+      e.preventDefault();
+      if (busy || !choice) return;
+      const name = draft.name.trim();
+      const role = draft.role.trim();
+      const text = draft.note.trim();
+      const missing = name.length < 2 ? S.needName : role.length < 2 ? S.needRole : choice === 'changes' && !text ? S.needNote : '';
+      alert.textContent = missing;
+      if (missing) return;
+      busy = true;
+      send.setAttribute('disabled', '');
+      try {
+        const res = await rpc<AnswerState | null>('bw_rider_answer', {
+          p_token: token,
+          p_answer: choice,
+          p_name: name,
+          p_role: role,
+          p_note: text || null,
+          p_version: state.version,
+        });
+        if (!isAnswerState(res)) {
+          // The link stopped working (the rider was deleted).
+          render(null);
+          return;
+        }
+        if (res.stale) {
+          // The band replaced this version meanwhile: show the new one before any answer.
+          staleNotice = true;
+          await load();
+          return;
+        }
+        staleNotice = false;
+        answerState = res;
+        render(v);
+        // The page was redrawn: keep the answer in view.
+        document.querySelector<HTMLElement>('.answer')?.scrollIntoView?.({ block: 'center' });
+      } catch (err) {
+        busy = false;
+        send.removeAttribute('disabled');
+        alert.textContent = (err as { code?: string }).code === '54000' ? S.tooMany : S.sendFailed;
+      }
+    };
+    card.append(
+      h(
+        'form',
+        { onsubmit: (e: Event) => void submit(e), novalidate: '' },
+        input('name', S.yourName, { autocomplete: 'name' }),
+        input('role', S.yourRole, { placeholder: S.rolePlaceholder, autocomplete: 'organization-title' }),
+        h('label', { class: 'field' }, h('span', { class: 'kicker' }, choice === 'changes' ? S.noteChanges : S.noteOptional), note),
+        alert,
+        h(
+          'div',
+          { class: 'stack' },
+          send,
+          h('button', { class: 'btn light', type: 'button', onclick: () => { choice = null; editing = !given; draw(); } }, S.cancel, h('span', { class: 'arrow', 'aria-hidden': 'true' }, '×')),
+        ),
+      ),
+    );
+  };
+  draw();
+  return card;
 }
 
 function render(v: View | null, offline = false) {
@@ -181,25 +486,94 @@ function render(v: View | null, offline = false) {
     app.append(simpleCard('BandWith', S.invalidTitle, S.invalidBody));
     return;
   }
+  if (v.stage_units === 'metric' || v.stage_units === 'imperial') units = v.stage_units;
   const st = asStageData(v.stage as any);
-  app.append(headerCard(v));
+  app.append(headerCard(v, st));
   const cards = stageCards(st);
   if (cards.length) app.append(...cards);
   else app.append(h('section', { class: 'card' }, h('p', { class: 'mute', style: 'margin:0' }, S.empty)));
   if (v.notes?.trim()) app.append(h('section', { class: 'card' }, h('h2', {}, S.notes), h('p', { class: 'pre' }, v.notes)));
+  const answer = answerCard(v);
+  if (answer) app.append(answer);
+  const status = h('p', { class: 'note', role: 'status' });
+  const button = (label: string, onclick: () => void, lime = false) =>
+    h('button', { class: `btn ${lime ? 'lime' : 'light'}`, type: 'button', onclick }, label, h('span', { class: 'arrow', 'aria-hidden': 'true' }, '↓'));
   app.append(
-    h('div', { class: 'stack noprint' }, h('button', { class: 'btn light', type: 'button', onclick: () => window.print() }, S.print, h('span', { class: 'arrow', 'aria-hidden': 'true' }, '↓'))),
+    h(
+      'div',
+      { class: 'stack noprint' },
+      button(S.downloadPdf, () => void downloadPdf(v, st, status), true),
+      st.inputs.length ? button(S.downloadCsv, () => downloadCsv(v, st)) : null,
+      button(S.print, () => window.print()),
+      status,
+    ),
   );
 }
 
+const fileBase = (v: View) => (v.event_title || v.title).trim().replace(/[^\w\- ]+/g, '').replace(/\s+/g, '_').slice(0, 60) || 'Rider';
+
+function saveBlob(blob: Blob, name: string) {
+  const url = URL.createObjectURL(blob);
+  const a = h('a', { href: url, download: name });
+  document.body.append(a);
+  a.click();
+  a.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 10_000);
+}
+
+/** The tech pack PDF, made here in the reader's language (loaded only when asked for). */
+async function downloadPdf(v: View, st: StageData, status: HTMLElement) {
+  status.textContent = '';
+  try {
+    const { buildContractPdfReady } = await import('./lib/services/contracts');
+    const blob = await buildContractPdfReady(
+      {
+        id: 'venue',
+        band_id: '',
+        title: v.title,
+        type: 'rider',
+        status: 'sent',
+        event_name: v.event_title,
+        event_date: v.event_date,
+        client_name: [v.venue_name, v.venue_city].filter(Boolean).join(', ') || null,
+        version: v.version ?? undefined,
+        content: v.notes,
+        created_at: new Date().toISOString(),
+      },
+      { bandName: v.band_name, lang, stage: st, stageUnits: units, times: timesOf(v) },
+    );
+    saveBlob(blob, `${fileBase(v)}.pdf`);
+  } catch {
+    status.textContent = S.pdfFailed;
+  }
+}
+
+/** The input list for the console (same columns as the band's CSV). */
+function downloadCsv(v: View, st: StageData) {
+  const csv = inputListCsv(st.inputs, st.inputDetails, {
+    ch: S.ch,
+    source: S.source,
+    mic: S.mic,
+    stand: S.stand,
+    phantom: '48V',
+    who: S.who,
+    notes: S.csvNotes,
+    yes: S.yes,
+    stands: { tall: S.standTall, short: S.standShort, clip: S.standClip, none: '' },
+  });
+  saveBlob(new Blob([csv], { type: 'text/csv;charset=utf-8' }), `${fileBase(v)}_inputs.csv`);
+}
+
 async function load() {
-  if (!/^[0-9a-f]{64}$/.test(token) || !SUPABASE_URL || !PUBLISHABLE_KEY) {
+  if (!demo && (!/^[0-9a-f]{64}$/.test(token) || !SUPABASE_URL || !PUBLISHABLE_KEY)) {
     render(null);
     return;
   }
   app.replaceChildren(simpleCard('BandWith', S.loading, ''));
   let view: View | null = null;
   let offline = false;
+  // The venue's answer comes on its own call: a database before migration 210 just shows no answer card.
+  const answering = rpc<unknown>('bw_rider_answer_view', { p_token: token }).catch(() => null);
   try {
     try {
       view = await rpc<View | null>('bw_rider_view', preview ? { p_token: token, p_preview: true } : { p_token: token });
@@ -212,6 +586,8 @@ async function load() {
     // No signal or the server is down: not a bad link.
     offline = true;
   }
+  const state = await answering;
+  answerState = view && isAnswerState(state) ? state : null;
   document.title = view ? `${S.kicker} · ${view.event_title || view.title} · ${view.band_name}` : `${S.kicker} · BandWith`;
   render(view, offline);
 }

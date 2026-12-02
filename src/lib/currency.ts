@@ -65,7 +65,7 @@ export const countryName = (c: Pick<CountryTaxPreset, 'code' | 'name'>): string 
   try {
     // Intl.DisplayNames is ES2020+; the project's TS lib target is older.
     const DisplayNames = (Intl as unknown as { DisplayNames: new (l: string[], o: object) => { of: (code: string) => string | undefined } }).DisplayNames;
-    return new DisplayNames([intlLocale('en') ?? 'en'], { type: 'region' }).of(c.code) || c.name;
+    return new DisplayNames([intlLocale()], { type: 'region' }).of(c.code) || c.name;
   } catch {
     return c.name;
   }
@@ -177,7 +177,7 @@ export const money = (value: number | string | null | undefined, decimals: 0 | 2
   const n = Number(value) || 0;
   const abs = Math.abs(n);
   const digits = decimals === 'auto' ? (Number.isInteger(abs) ? 0 : 2) : decimals;
-  return `${sign(n)}${getActiveSymbol()}${abs.toLocaleString(intlLocale('en-US'), {
+  return `${sign(n)}${getActiveSymbol()}${abs.toLocaleString(intlLocale(), {
     minimumFractionDigits: digits,
     maximumFractionDigits: digits,
   })}`;
@@ -191,5 +191,5 @@ export const moneyShort = (value: number | string | null | undefined, suffix: 'k
     const k = abs / 1000;
     return `${sign(n)}${getActiveSymbol()}${localDecimal(k.toFixed(abs % 1000 === 0 ? 0 : 1).replace(/\.0$/, ''))}${suffix}`;
   }
-  return `${sign(n)}${getActiveSymbol()}${abs.toLocaleString(intlLocale('en-US'))}`;
+  return `${sign(n)}${getActiveSymbol()}${abs.toLocaleString(intlLocale())}`;
 };

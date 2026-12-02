@@ -13,7 +13,7 @@ const MAX_SONGS = 4;
 
 export const shortDay = (date: string) => {
   const d = parseLocalDate(date);
-  return isNaN(d.getTime()) ? '' : d.toLocaleDateString(intlLocale('en-US'), { day: 'numeric', month: 'short' });
+  return isNaN(d.getTime()) ? '' : d.toLocaleDateString(intlLocale(), { day: 'numeric', month: 'short' });
 };
 
 /** One note: what, from which rehearsal, and Practised (when it's mine to tick). */
