@@ -37,12 +37,19 @@ const scrollTo = (el: HTMLElement, top: number) => {
   });
 };
 
-const openSong = () => {
+/** jsdom has no layout: the scroll range and the folding area's height are set by hand. */
+const size = (el: HTMLElement, props: Record<string, number>) => {
+  for (const [k, v] of Object.entries(props)) Object.defineProperty(el, k, { configurable: true, get: () => v });
+};
+
+const openSong = (range = { scrollHeight: 3000, clientHeight: 600 }) => {
   render(<LyricsViewer />);
   act(() => openLyrics({ title: 'Are You Gonna Be My Girl', artist: 'Jet', lyrics: LYRICS }));
   const header = screen.getByTestId('reader-header');
   const more = screen.getByTestId('reader-more');
   const body = document.querySelector('.bw-reader-body') as HTMLElement;
+  size(body, range);
+  size(more, { offsetHeight: 110 });
   return { header, more, body };
 };
 
@@ -80,6 +87,30 @@ describe('lyrics reader header while playing', () => {
     scrollTo(body, 700);
     expect(header.hasAttribute('data-collapsed')).toBe(true);
     fireEvent.click(screen.getByRole('button', { name: 'Show controls' }));
+    expect(header.hasAttribute('data-collapsed')).toBe(false);
+  });
+
+  it('a song just longer than the screen does not flicker: the scroll pulled back by the fold is not a scroll up', () => {
+    // Found on the Android emulator: 152 px to scroll, the fold frees 110 px,
+    // so the browser pulls the scroll back to the new end and the header
+    // opened again, folded again, and so on.
+    const { header, body } = openSong({ scrollHeight: 800, clientHeight: 648 });
+    scrollTo(body, 30);
+    scrollTo(body, 150);
+    expect(header.hasAttribute('data-collapsed')).toBe(true);
+    // Folded: the box is 110 px taller, the end of the song is at 42.
+    size(body, { scrollHeight: 800, clientHeight: 758 });
+    scrollTo(body, 42);
+    expect(header.hasAttribute('data-collapsed')).toBe(true);
+    // A real scroll up from there still brings the header back.
+    scrollTo(body, 20);
+    expect(header.hasAttribute('data-collapsed')).toBe(false);
+  });
+
+  it('a song that fits once folded never folds (nothing to gain, it would only jump)', () => {
+    const { header, body } = openSong({ scrollHeight: 700, clientHeight: 620 });
+    scrollTo(body, 10);
+    scrollTo(body, 80);
     expect(header.hasAttribute('data-collapsed')).toBe(false);
   });
 

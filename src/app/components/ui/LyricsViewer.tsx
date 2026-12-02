@@ -331,7 +331,13 @@ export const LyricsViewer: React.FC = () => {
   // Not in Laptop pose: there the controls are on the Deck, the words fill the Display.
   const bodyRef = React.useRef<HTMLDivElement | null>(null);
   const tabletop = usePosture().posture === 'tabletop';
-  const [collapsed, setCollapsed] = useCollapsingHeader(bodyRef, !!doc && !tabletop, `${doc?.songId ?? doc?.title}:${view}`);
+  const moreRef = React.useRef<HTMLDivElement | null>(null);
+  const [collapsed, setCollapsed] = useCollapsingHeader(
+    bodyRef,
+    !!doc && !tabletop,
+    `${doc?.songId ?? doc?.title}:${view}`,
+    () => moreRef.current?.offsetHeight ?? 0,
+  );
   const hasMore = availableViews(song).length > 1 || hasChords || !!mine;
 
   return (
@@ -394,6 +400,7 @@ export const LyricsViewer: React.FC = () => {
               <div
                 className={cn('bw-reader-more shrink-0 grid transition-[grid-template-rows] duration-200 ease-out', collapsed ? 'grid-rows-[0fr]' : 'grid-rows-[1fr]')}
                 data-testid="reader-more"
+                ref={moreRef}
                 aria-hidden={collapsed || undefined}
                 // React 18 sets `inert` only as a string attribute.
                 {...((collapsed ? { inert: '' } : {}) as React.HTMLAttributes<HTMLDivElement>)}
