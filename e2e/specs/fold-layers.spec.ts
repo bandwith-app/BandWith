@@ -52,7 +52,7 @@ test.describe('Duo Laptop pose: nothing on the fold', () => {
   test('@laptop the poll builder stays off the fold', async ({ app }) => {
     await openCreate(app, 'New rehearsal');
     await app.page.getByRole('radio', { name: app.t('Poll availability') }).click();
-    await expect(app.page.getByPlaceholder(app.t('e.g. Extra rehearsal before the wedding'))).toBeVisible();
+    await expect(app.page.getByRole('textbox', { name: app.t('Poll title'), exact: true }).filter({ visible: true }).first()).toBeVisible();
     await app.check('poll builder');
   });
 

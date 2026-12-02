@@ -12,7 +12,7 @@ const LENA = '10000004-0000-4000-8000-000000000004';
 export const SEED_POLL = '100005dc-0000-4000-8000-000000001500';
 const TITLE = 'Horn section run-through';
 
-export const builderTitle = (app: App) => app.page.getByPlaceholder(app.t('e.g. Extra rehearsal before the wedding'));
+export const builderTitle = (app: App) => app.page.getByRole('textbox', { name: app.t('Poll title'), exact: true }).filter({ visible: true }).first();
 const wizardStep1 = (app: App) => app.page.getByPlaceholder(app.t('e.g. New setlist run-through'));
 const discardSheet = (app: App) => app.page.getByRole('dialog').filter({ hasText: app.t('Discard this poll?') });
 export const publishBtn = (app: App) => app.page.getByRole('button', { name: app.t('Publish poll'), exact: true });
@@ -94,8 +94,11 @@ export const pollSteps = stepsFor(poll, {
       await expect(row.or(actionItem(app, SEED.poll)).filter({ visible: true }).first()).toBeVisible();
     },
     builderEmpty: async ({ app }) => {
-      // A default title is not something the user typed (RehearsalPollModal baseline).
-      await expect(builderTitle(app)).toHaveValue(app.t('Upcoming Rehearsal Availability'));
+      // The usual title is only offered (12-02 #6): empty field, the suggestion as
+      // placeholder and a ✓ on the right that makes it the value.
+      await expect(builderTitle(app)).toHaveValue('');
+      await expect(builderTitle(app)).toHaveAttribute('placeholder', app.t('Upcoming Rehearsal Availability'));
+      await expect(app.page.getByRole('button', { name: app.t('Use {name}', { name: app.t('Upcoming Rehearsal Availability') }) })).toBeVisible();
       await expect(publishBtn(app)).toBeDisabled();
       await app.check('poll builder');
     },
