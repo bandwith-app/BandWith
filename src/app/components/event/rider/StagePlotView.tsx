@@ -8,6 +8,8 @@ import {
   LIMITS,
   PLOT_PRESETS,
   channelNumbers,
+  mixBadge,
+  type MonitorMix,
   freeSpot,
   isExtraKind,
   moveItem,
@@ -65,8 +67,10 @@ export const StagePlotView: React.FC<{
   units?: StageUnits;
   /** The gig's input list: each musician and DI box shows its desk channels. */
   inputs?: InputChannel[];
+  /** The gig's monitor mixes (plan R7): each wedge and IEM pack shows its mix, "M2". */
+  mixes?: MonitorMix[];
   className?: string;
-}> = ({ plot, size = 'md', editable = false, onChange, caption = true, units = 'metric', inputs, className }) => {
+}> = ({ plot, size = 'md', editable = false, onChange, caption = true, units = 'metric', inputs, mixes, className }) => {
   const t = useT();
   const box = useRef<HTMLDivElement>(null);
   const menu = useRef<HTMLDivElement>(null);
@@ -335,7 +339,13 @@ export const StagePlotView: React.FC<{
             item={item}
             plot={plot}
             units={units}
-            channels={inputs && (item.kind === 'player' || item.kind === 'di') ? channelNumbers(item.id, inputs) : ''}
+            channels={
+              inputs && (item.kind === 'player' || item.kind === 'di')
+                ? channelNumbers(item.id, inputs)
+                : item.kind === 'wedge' || item.kind === 'iem'
+                  ? mixBadge(item.id, mixes)
+                  : ''
+            }
             size={size}
             selected={editable && selected === item.id}
             lifted={liftedId === item.id}
@@ -584,7 +594,7 @@ const PlotMark: React.FC<{
   item: PlotItem;
   plot: StagePlot;
   units: StageUnits;
-  /** Its desk channels, "1–3" ('' for none). */
+  /** Its desk channels, "1–3", or a monitor's mix, "M2" ('' for none). */
   channels: string;
   size: 'md' | 'sm' | 'xs';
   selected?: boolean;
@@ -731,6 +741,7 @@ const PlotMark: React.FC<{
         {...control}
       >
         {size !== 'xs' && 'IEM'}
+        {channels && size !== 'xs' && <ChannelBadge channels={channels} />}
         {caption(item.label ?? '')}
       </span>
     );
@@ -772,7 +783,9 @@ const PlotMark: React.FC<{
       style={{ ...style, width: w, height: Math.round(w * 0.45) }}
       onPointerDown={onPointerDown}
       {...control}
-    />
+    >
+      {channels && size !== 'xs' && <ChannelBadge channels={channels} />}
+    </span>
   );
 };
 

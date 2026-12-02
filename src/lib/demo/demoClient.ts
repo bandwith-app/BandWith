@@ -882,13 +882,13 @@ function copyBandStage(ev: Row) {
   if (!ev.band_id || String(ev.event_type ?? '').toLowerCase() === 'rehearsal') return;
   const b = table('band_stage').find((r) => r.band_id === ev.band_id);
   const any = (v: unknown) => Array.isArray(v) && v.length > 0;
-  if (!b || !(any(b.plots) || any(b.inputs) || any(b.band_brings) || any(b.venue_provides))) return;
+  if (!b || !(any(b.plots) || any(b.inputs) || any(b.band_brings) || any(b.venue_provides) || any(b.monitor_mixes))) return;
   if (table('event_stage').some((r) => r.event_id === ev.id)) return;
   const now = new Date().toISOString();
   table('event_stage').push(
     clone({
       event_id: ev.id, band_id: b.band_id, plots: b.plots ?? [], inputs: b.inputs ?? [], input_details: b.input_details ?? {},
-      plot_extras: b.plot_extras ?? {}, show_info: {}, mixer: b.mixer ?? null, band_brings: b.band_brings ?? [],
+      plot_extras: b.plot_extras ?? {}, show_info: {}, monitor_mixes: b.monitor_mixes ?? [], mixer: b.mixer ?? null, band_brings: b.band_brings ?? [],
       venue_provides: b.venue_provides ?? [], venue_agreed: false, updated_by: demoUid(), created_at: now, updated_at: now,
     }),
   );

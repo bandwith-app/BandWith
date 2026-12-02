@@ -396,6 +396,13 @@ export const buildSeed = (): DemoDB => {
       },
       // Plan R3: who the venue calls on the day, doors and curfew (206).
       show_info: { contact_name: 'Leo M.', contact_phone: '+1 (914) 555-0142', contact_role: 'Band leader', doors: '17:30', curfew: '00:30' },
+      // Plan R7: who hears what (own column, 209); the wedges and the IEM pack carry the mix number.
+      monitor_mixes: [
+        { id: 'mix-1', kind: 'wedge', who: 'Lena', wants: 'Keys, lead vox', items: ['w-0.2-0.9'] },
+        { id: 'mix-2', kind: 'wedge', who: 'Leo', wants: 'Vox only, as a backup', items: ['w-0.5-0.92'] },
+        { id: 'mix-3', kind: 'wedge', who: 'Sam', wants: 'Guitar, bvx, a little kick', items: ['w-0.8-0.9'] },
+        { id: 'mix-4', kind: 'iem', who: 'Leo', wants: 'Full mix, more vox, click', items: ['iem-vx'] },
+      ],
       band_brings: ['PA 2× 12" + sub', 'Mixer XR18', 'Backline', 'Lights'],
       venue_provides: ['Power 2× 20A', 'Stage 20 × 13 ft', 'Green room', 'Dinner × 6'],
     },
@@ -411,6 +418,7 @@ export const buildSeed = (): DemoDB => {
       inputs: weddingStage.inputs,
       input_details: weddingStage.input_details,
       plot_extras: weddingStage.plot_extras,
+      monitor_mixes: weddingStage.monitor_mixes,
       band_brings: ['PA 2× 12" + sub', 'Mixer XR18', 'Backline'],
       venue_provides: weddingStage.venue_provides,
     },
@@ -426,7 +434,7 @@ export const buildSeed = (): DemoDB => {
     event_id: id(605), band_id: IDS.band, venue_agreed: false, show_info: {}, updated_by: IDS.me, created_at: created, updated_at: created,
     ...JSON.parse(JSON.stringify({
       mixer: band_stage[0].mixer, plots: band_stage[0].plots, inputs: band_stage[0].inputs, input_details: band_stage[0].input_details,
-      plot_extras: band_stage[0].plot_extras, band_brings: band_stage[0].band_brings, venue_provides: band_stage[0].venue_provides,
+      plot_extras: band_stage[0].plot_extras, monitor_mixes: band_stage[0].monitor_mixes, band_brings: band_stage[0].band_brings, venue_provides: band_stage[0].venue_provides,
     })),
   });
   const inventory: Row[] = [

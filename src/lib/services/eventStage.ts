@@ -34,8 +34,8 @@ export interface EventStage {
 
 const STAGE_COLS = 'plots, inputs, mixer, band_brings, venue_provides, venue_agreed, updated_at';
 
-/** Columns added after 092, oldest first (205, 206). */
-const LATER: readonly (readonly string[])[] = [['input_details'], ['plot_extras', 'show_info']];
+/** Columns added after 092, oldest first (205, 206, 209). */
+const LATER: readonly (readonly string[])[] = [['input_details'], ['plot_extras', 'show_info'], ['monitor_mixes']];
 
 /**
  * The later columns to leave out after `err`: none when it isn't about a
@@ -60,7 +60,7 @@ export async function getEventStage(eventId: string): Promise<Result<EventStage 
     if (isMissing(error)) return { data: null, error: null };
     return { data: null, error: new Error(error.message) };
   }
-  if (!data) return { data: { data: asStageData(extra.includes('plot_extras') ? { plot_extras: {} } as any : null), saved: false, updatedAt: null }, error: null };
+  if (!data) return { data: { data: asStageData(extra.includes('plot_extras') ? ({ plot_extras: {}, ...(extra.includes('monitor_mixes') ? { monitor_mixes: [] } : {}) } as any) : null), saved: false, updatedAt: null }, error: null };
   return { data: { data: asStageData(data as any), saved: true, updatedAt: (data as any).updated_at ?? null }, error: null };
 }
 

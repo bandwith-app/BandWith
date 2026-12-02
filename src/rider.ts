@@ -5,8 +5,8 @@
 // as seen for the band; `&preview=1` (the band checking its own link)
 // does not.
 
-import { asStageData, channelLabel, channelNumbers, type PlotItem, type StageData, type StagePlot } from './lib/stagePlot';
-import { stageSizeIn, unitsFromLocale } from './lib/stageUnits';
+import { asStageData, channelLabel, channelNumbers, mixBadge, type PlotItem, type StageData, type StagePlot } from './lib/stagePlot';
+import { stageSizeIn, unitsFromLocale, type StageUnits } from './lib/stageUnits';
 import { detailOf, inputListCsv } from './lib/inputDetails';
 import { contactLine, monitorsLine, powerLine, powerText, riserText, scheduleCells, versionLabel, type ShowTimes } from './lib/showSchedule';
 import { RIDER_STRINGS, fill, pickRiderLang, type RiderStrings } from './rider/strings';
@@ -27,6 +27,8 @@ interface View {
   soundcheck_time: string | null;
   venue_name: string | null;
   venue_city: string | null;
+  /** The band's stage units (migration 209); absent on a database before it. */
+  stage_units?: string | null;
   stage: Record<string, unknown> | null;
 }
 
@@ -60,7 +62,10 @@ const token = (params.get('t') ?? '').toLowerCase();
 const preview = params.get('preview') === '1';
 const lang = pickRiderLang([params.get('l') ?? '', ...(navigator.languages ?? []), navigator.language ?? '']);
 const S: RiderStrings = RIDER_STRINGS[lang];
-const units = unitsFromLocale([...(navigator.languages ?? []), navigator.language ?? '']);
+// The band's units (decision D1): what the band wrote is what the venue reads,
+// whoever opens the page. The reader's locale only decides until the rider is
+// loaded, or when the database does not say (before migration 209).
+let units: StageUnits = unitsFromLocale([...(navigator.languages ?? []), navigator.language ?? '']);
 document.documentElement.lang = lang;
 
 const app = document.getElementById('app') as HTMLElement;
@@ -193,6 +198,11 @@ function plotEl(plot: StagePlot, st: StageData) {
     const n = channelNumbers(it.id, st.inputs);
     return n ? h('span', { class: 'chs' }, n) : null;
   };
+  // The mix a wedge or IEM pack carries (plan R7): "M2".
+  const mix = (it: PlotItem) => {
+    const m = mixBadge(it.id, st.monitorMixes);
+    return m ? h('span', { class: 'chs mix' }, m) : null;
+  };
   // Risers first: they sit under the musicians on them (plan R5, as in the app and the PDF).
   const items = [...plot.items].sort((a, b) => Number(b.kind === 'riser') - Number(a.kind === 'riser'));
   for (const it of items) {
@@ -219,7 +229,7 @@ function plotEl(plot: StagePlot, st: StageData) {
     } else if (it.kind === 'stand') {
       box.append(h('div', { class: 'mark stand', style: pos, title: S.micStand }, icon(STAND, 16, 'none'), it.label ? h('span', { class: 'cap' }, it.label) : null));
     } else if (it.kind === 'iem') {
-      box.append(h('div', { class: 'mark iem', style: pos, title: S.iemPack }, 'IEM', it.label ? h('span', { class: 'cap' }, it.label) : null));
+      box.append(h('div', { class: 'mark iem', style: pos, title: S.iemPack }, 'IEM', mix(it), it.label ? h('span', { class: 'cap' }, it.label) : null));
     } else {
       box.append(
         h(
@@ -227,6 +237,7 @@ function plotEl(plot: StagePlot, st: StageData) {
           { class: `mark ${it.kind === 'wedge' ? 'w' : it.kind === 'speaker' ? 'sp' : 'di'}`, style: pos, 'aria-hidden': it.kind === 'di' ? 'false' : 'true' },
           it.kind === 'di' ? 'DI' : '',
           it.kind === 'di' ? chs(it) : null,
+          it.kind === 'wedge' ? mix(it) : null,
         ),
       );
     }
@@ -285,6 +296,29 @@ function stageCards(st: StageData): HTMLElement[] {
                 h('td', { class: 'who' }, c.who),
               );
             }),
+          ),
+        ),
+      ),
+    );
+  }
+  // Who hears what (plan R7): mix #, wedge or IEM, who, what they want.
+  const mixes = st.monitorMixes ?? [];
+  if (mixes.length) {
+    out.push(
+      h(
+        'section',
+        { class: 'card' },
+        h('div', { class: 'head' }, h('h2', {}, S.monitorMixes)),
+        h(
+          'table',
+          {},
+          h('thead', {}, h('tr', {}, h('th', {}, S.mix), h('th', {}, S.monitors), h('th', {}, S.who), h('th', {}, S.mixWants))),
+          h(
+            'tbody',
+            {},
+            ...mixes.map((m, i) =>
+              h('tr', {}, h('td', { class: 'mono' }, String(i + 1)), h('td', { class: 'mono' }, m.kind === 'iem' ? S.mixIem : S.mixWedge), h('td', {}, m.who), h('td', {}, m.wants)),
+            ),
           ),
         ),
       ),
@@ -452,6 +486,7 @@ function render(v: View | null, offline = false) {
     app.append(simpleCard('BandWith', S.invalidTitle, S.invalidBody));
     return;
   }
+  if (v.stage_units === 'metric' || v.stage_units === 'imperial') units = v.stage_units;
   const st = asStageData(v.stage as any);
   app.append(headerCard(v, st));
   const cards = stageCards(st);

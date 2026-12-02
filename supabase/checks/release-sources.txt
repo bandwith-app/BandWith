@@ -43,4 +43,5 @@
 206 #424 feat/rider-tech-pack 5a4e0406
 207 #422 feat/payout-method-date c50708c9
 208 #430 feat/band-rider-template 3edd5ef3
+209 #436 feat/monitor-mixes c33d02eb
 210 #431 feat/venue-answer 2476c6a0

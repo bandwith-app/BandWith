@@ -4,7 +4,7 @@ import { parseLocalDate, toLocalDateString, todayLocal } from '../dates';
 import { t, translate, intlLocale, loadLocale, LANGUAGES, type Locale } from '@/lib/i18n';
 import { planRefusal } from '@/lib/userError';
 import { serverErrorText } from '@/lib/deletionRefusal';
-import { channelLabel, channelNumbers, type PlotItem, type StageData, type StagePlot } from '../stagePlot';
+import { channelLabel, channelNumbers, mixBadge, mixText, type PlotItem, type StageData, type StagePlot } from '../stagePlot';
 import { contactLine, monitorsLine, powerLine, powerText, riserText, scheduleCells, versionLabel, type ShowTimes } from '../showSchedule';
 import { stageSizeIn, type StageUnits } from '../stageUnits';
 import { detailOf, type MicStand } from '../inputDetails';
@@ -676,11 +676,15 @@ export const buildContractPdfBytes = (c: Contract, opts: PdfOptions = {}): Uint8
       const at = ([x, yy]: [number, number]) => `${n(cx - size / 2 + x * k)} ${n(cy + size / 2 - yy * k)}`;
       ops.push(`1 g ${at(pts[0])} m ${pts.slice(1).map((p) => `${at(p)} l`).join(' ')} h f`);
     };
-    const drawPlot = (plot: StagePlot) => {
+    const drawPlot = (plot: StagePlot, main = false) => {
+      let overflowMixes: string[] = [];
       const ratio = plot.widthM && plot.depthM ? Math.min(2.1, Math.max(1.3, plot.widthM / plot.depthM)) : 1.6;
       const boxH = Math.min(PLOT_MAX_H, Math.round(CONTENT_W / ratio));
       const boxW = Math.min(CONTENT_W, Math.round(boxH * ratio));
-      const x0 = MARGIN + (CONTENT_W - boxW) / 2;
+      // Who hears what (plan R7) sits beside the main layout's plot, in the room
+      // a stage's shape leaves on the page: the tech pack stays one page.
+      const mixes = main ? stage.monitorMixes ?? [] : [];
+      const x0 = mixes.length ? MARGIN : MARGIN + (CONTENT_W - boxW) / 2;
       heading(`${tr('STAGE PLOT')} · ${plot.name.toUpperCase()}`, stageSizeIn(plot, units), boxH + 44);
       const top = y;
       const bottom = y - boxH;
@@ -693,6 +697,18 @@ export const buildContractPdfBytes = (c: Contract, opts: PdfOptions = {}): Uint8
         const bx = Math.min(cx + 10, x0 + boxW - w);
         ops.push(`1 g 0 G 0.6 w ${n(bx)} ${n(cy + 5)} ${n(w)} 9 re B`);
         textAt(ch, bx + 3, cy + 7.3, 6.5);
+      };
+      // The mix a wedge or IEM pack carries (plan R7): "M2". Under a wedge (the
+      // musician's caption is above it), beside an IEM pack (its caption is under it).
+      const mixTag = (it: PlotItem, cx: number, cy: number) => {
+        const m = toWinAnsi(mixBadge(it.id, stage.monitorMixes));
+        if (!m) return;
+        const w = textWidth(m, 6.5, true) + 6;
+        const side = it.kind === 'iem';
+        const bx = Math.min(Math.max(side ? cx + 11 : cx - w / 2, x0), x0 + boxW - w);
+        const by = side ? cy - 4.5 : Math.max(bottom + 1, cy - 16);
+        ops.push(`1 g 0 G 0.6 w ${n(bx)} ${n(by)} ${n(w)} 9 re B`);
+        textAt(m, bx + 3, by + 2.3, 6.5, true);
       };
       // Risers first: they sit under the musicians on them.
       const items = [...plot.items].sort((a, b) => Number(b.kind === 'riser') - Number(a.kind === 'riser'));
@@ -737,9 +753,29 @@ export const buildContractPdfBytes = (c: Contract, opts: PdfOptions = {}): Uint8
           ops.push(`0 G 0.8 w 1 g ${n(cx - 9)} ${n(cy - 5)} 18 10 re B`);
           centred('IEM', cx, cy - 2.2, 5.5, true);
           if (it.label) centred(it.label, cx, cy - 13, 7, false, 0.4);
+          mixTag(it, cx, cy);
         } else {
           ops.push(`0 G 1 w ${n(cx - 11)} ${n(cy - 5)} 22 10 re S`);
+          mixTag(it, cx, cy);
         }
+      }
+      if (mixes.length) {
+        const left = x0 + boxW + 18;
+        const colW = PAGE_W - MARGIN - left;
+        textAt(toWinAnsi(tr('MONITOR MIXES')), left, top - 7, 7.5, true, 0.45);
+        // One line a mix; in a narrow column, what they want goes on a second line while there is room.
+        const twoLines = mixes.length * 21 + 14 <= boxH && mixes.some((m, i) => m.wants && textWidth(toWinAnsi(mixText(m, i, tr)), 8.5) > colW);
+        const step = twoLines ? 21 : 11;
+        const room = Math.max(1, Math.floor((boxH - 14) / step));
+        mixes.slice(0, room).forEach((m, i) => {
+          const at = top - 21 - i * step;
+          if (twoLines) {
+            textAt(fit(toWinAnsi(mixText({ ...m, wants: '' }, i, tr)), 8.5, colW, true), left, at, 8.5, true);
+            if (m.wants) textAt(fit(toWinAnsi(m.wants), 8, colW), left, at - 10, 8, false, 0.3);
+          } else textAt(fit(toWinAnsi(mixText(m, i, tr)), 8.5, colW), left, at, 8.5);
+        });
+        // More mixes than the plot is tall: the rest go under it (see below).
+        overflowMixes = mixes.slice(room).map((m, i) => mixText(m, room + i, tr));
       }
       y = bottom - 14;
       // Stage right / left as the band sees it, facing the audience.
@@ -784,10 +820,11 @@ export const buildContractPdfBytes = (c: Contract, opts: PdfOptions = {}): Uint8
       };
       summary(tr('MONITORS'), monitorsLine(plot.items, tr));
       summary(tr('POWER'), powerLine(plot.items, tr));
+      if (overflowMixes.length) summary(tr('MONITOR MIXES'), overflowMixes.join('  ·  '));
     };
     // The main layout leads; other layouts follow the lists.
     const [mainPlot, ...otherPlots] = stage.plots.filter((p) => p.items.length > 0);
-    if (mainPlot) drawPlot(mainPlot);
+    if (mainPlot) drawPlot(mainPlot, true);
 
     if (stage.inputs.length > 0) {
       // CH · SOURCE · MIC / DI · STAND · 48V · WHO, the engineer's notes under
@@ -895,7 +932,7 @@ export const buildContractPdfBytes = (c: Contract, opts: PdfOptions = {}): Uint8
     }
 
     if (otherPlots.length) pageTwo();
-    otherPlots.forEach(drawPlot);
+    otherPlots.forEach((p) => drawPlot(p));
   }
 
   // Notes & terms (standard terms in the document's language, 08 #12).

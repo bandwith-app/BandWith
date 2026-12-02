@@ -108,6 +108,9 @@
   .stand { color: #000; line-height: 0; }
   .iem { padding: 0 3px; border: 1.5px solid #000; border-radius: 3px; background: #fff; font: 600 7px/11px monospace; }
   .chs { position: absolute; left: 70%; bottom: 75%; padding: 0 4px; border: 1px solid #000; border-radius: 999px; background: #fff; white-space: nowrap; font: 500 9px/13px 'SF Mono', Menlo, Consolas, monospace; color: #000; }
+  /* Beside its wedge or IEM pack: the musician's caption is above, the pack's own under it. */
+  .chs.mix { left: 100%; bottom: auto; top: 50%; transform: translate(3px, -50%); font-weight: 700; }
+  .mark.w, .mark.iem { overflow: visible; }
   .contact { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 20px; padding: 14px 16px; border-radius: 16px; background: rgba(255,255,255,0.08); }
   .contact b { display: block; margin-top: 4px; font-size: 17px; }
   .contact .mute { color: rgba(255,255,255,0.6); font-size: 14px; }

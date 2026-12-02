@@ -17,6 +17,8 @@ export function useBandRider({ bandId, lineup, units = 'metric' }: { bandId?: st
   const [terms, setTerms] = useState('');
   const [loading, setLoading] = useState(true);
   const [available, setAvailable] = useState(true);
+  // The database has monitor mixes (209): an empty list can be shown and saved.
+  const [mixes, setMixes] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -30,6 +32,7 @@ export function useBandRider({ bandId, lineup, units = 'metric' }: { bandId?: st
         setRider(r.data);
         setTerms(text.data);
         setAvailable(r.available);
+        setMixes(r.mixes);
         setError(r.error ? t('Could not load the rider & stage.') : null);
         setLoading(false);
       })
@@ -64,9 +67,9 @@ export function useBandRider({ bandId, lineup, units = 'metric' }: { bandId?: st
   const saved = !!rider;
   const lineupKey = lineup.map((p) => `${p.name}:${p.instrument ?? ''}`).join('|');
   const suggestion = useMemo(
-    () => (!saved && !loading && lineup.length > 0 ? starterStage(lineup, t, defaultStageSize(units)) : null),
+    () => (!saved && !loading && lineup.length > 0 ? { ...starterStage(lineup, t, defaultStageSize(units)), ...(mixes ? { monitorMixes: [] } : {}) } : null),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [saved, loading, lineupKey, units, t],
+    [saved, loading, lineupKey, units, t, mixes],
   );
   const stage: StageData | null = rider?.stage ?? suggestion;
 

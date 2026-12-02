@@ -47,7 +47,7 @@ describe('band rider: read and save', () => {
 
   it('a band without one reads null, not an error', async () => {
     const out = await getBandStage('no-such-band');
-    expect(out).toEqual({ data: null, error: null, available: true });
+    expect(out).toEqual({ data: null, error: null, available: true, mixes: true });
   });
 });
 

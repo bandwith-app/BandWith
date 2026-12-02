@@ -38,6 +38,8 @@
 -- 207 (new functions only, none redefined later: its columns, functions and trigger),
 -- 210 (new functions only, none redefined later: its table, functions and trigger),
 -- 208 (new functions only: its table, policies and the trigger on events),
+-- 208 (its table, policies and the trigger on events; 209 redefines its function:
+-- redefined_functions.sql checks the final body),
 -- 172 (live before this release), 173 and 170
 -- (one version only, 170 frozen on main: their tables), 177 (no function: a bucket flag), 171 (its
 -- final trigger, read with pg_get_triggerdef).
@@ -50,9 +52,10 @@
 -- Apply order (docs/release-checklist.md, "Constraints").
 -- Hard (the later one raises without the earlier): 170 → 198 (and they go
 -- in one transaction), 170 → 171, 178 → 182, 175 → 193, 175 → 181, 193 → 181,
--- 183 → 187, 185 → 187, 175 → 192, 194 → 192, 171 → 201, 201 → 202, 202 → 203, 205 → 206, 178 → 207.
+-- 183 → 187, 185 → 187, 175 → 192, 194 → 192, 171 → 201, 201 → 202, 202 → 203, 205 → 206, 178 → 207, 208 → 209.
 -- Soft (no raise): 180 → 197, 192 → 193, 183 → 185 → 186 → 187,
 -- 175 → 178 → 193, 178 → 191, 205 → 208, 206 → 208. A row can be true out of order;
+-- 175 → 178 → 193, 178 → 191, 205 → 208, 206 → 208, 206 → 209. A row can be true out of order;
 -- redefined_functions.sql catches a wrong live body.
 -- The source column: the PR whose branch head the markers were taken from.
 --
@@ -69,6 +72,11 @@ body(n, src) AS (
 ),
 -- One row per marker: migration, function, a line of its final body.
 marker(m, f, txt) AS (VALUES
+  ('209', 'bw_rider_view', '''monitor_mixes'', s.monitor_mixes,'),
+  ('209', 'bw_rider_view', 'WHEN b.settings ->> ''stage_units'' IN (''metric'', ''imperial'') THEN b.settings ->> ''stage_units'''),
+  ('209', 'bw_trg_event_copy_band_stage', 'OR jsonb_array_length(b.monitor_mixes) > 0)'),
+  -- an earlier 209 swallowed a failed copy in silence: the final one warns
+  ('209', 'bw_trg_event_copy_band_stage', 'RAISE WARNING ''bw_trg_event_copy_band_stage: %'', SQLERRM;'),
   ('198', 'bw_live_pack_can_hold', 'AND (p_user_id = auth.uid() OR public.bw_is_band_admin(e.band_id))'),
   ('198', 'bw_live_pack_on', 'RAISE WARNING ''bw_live_pack_on: % (%), treated as on'', SQLERRM, SQLSTATE;'),
   ('198', 'bw_live_pack_invite_row', 'IF NOT public.bw_live_pack_on() THEN RETURN; END IF;'),
@@ -206,6 +214,7 @@ source(m, pr) AS (VALUES
   ('206', '#424'),
   ('207', '#422'),
   ('208', '#430'),
+  ('209', '#436'),
   ('210', '#431')
 ),
 marked(m, ok, fns) AS (
@@ -357,6 +366,13 @@ FROM (VALUES
           AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'events_copy_band_stage' AND tg.tgrelid = to_regclass('public.events'))
           AND EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public' AND tablename = 'band_stage' AND policyname = 'band_stage_update'),
           'tables band_stage (no terms column) and band_stage_terms; function bw_trg_event_copy_band_stage; trigger events_copy_band_stage on events; policies band_stage_update, band_stage_terms_select'),
+  -- 209 (R7): monitor mixes on a gig and on the band rider, and the venue view
+  -- that returns them with the band's units (its markers above).
+  ('209', EXISTS (SELECT 1 FROM col WHERE t = 'event_stage' AND c = 'monitor_mixes')
+          AND EXISTS (SELECT 1 FROM col WHERE t = 'band_stage' AND c = 'monitor_mixes')
+          AND EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'event_stage_monitor_mixes_shape' AND conrelid = to_regclass('public.event_stage'))
+          AND EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'band_stage_monitor_mixes_shape' AND conrelid = to_regclass('public.band_stage')),
+          'columns event_stage.monitor_mixes, band_stage.monitor_mixes, checks event_stage_monitor_mixes_shape, band_stage_monitor_mixes_shape'),
   -- 210 (R8): the venue answers the rider on its page. Its functions are new
   -- (no earlier body to tell apart), so its objects are the proof.
   ('210', to_regclass('public.rider_answers') IS NOT NULL
