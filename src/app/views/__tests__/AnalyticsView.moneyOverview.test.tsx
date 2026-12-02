@@ -39,6 +39,9 @@ vi.mock('@/app/components/quotes/BalanceRequestSheet', () => ({
     return <div data-testid="balance-sheet">{props.quote.id}</div>;
   },
 }));
+vi.mock('@/app/components/money/YearEndSheet', () => ({
+  YearEndSheet: (props: any) => (props.open ? <div data-testid="year-end-sheet">{props.bandId}·{props.bandName}</div> : null),
+}));
 vi.mock('@/lib/services/quoteLinks', () => ({ markQuoteBalanceSent: mocks.markSent, sendQuoteBalanceEmail: mocks.email }));
 
 vi.setConfig({ testTimeout: 30_000 });
@@ -166,12 +169,21 @@ describe('Analytics: money overview (plan F6)', () => {
     expect(card.textContent).toContain(usd(expected.totals.musicians));
   });
 
+  it('plan F7: an admin opens "Exports & year-end" from Analytics', async () => {
+    open(true);
+    const card = await screen.findByTestId('money-exports');
+    expect(screen.queryByTestId('year-end-sheet')).toBeNull();
+    fireEvent.click(within(card).getByRole('button', { name: 'Open exports' }));
+    expect((await screen.findByTestId('year-end-sheet')).textContent).toBe('band-1·Velvet Static');
+  });
+
   it('privacy: a member sees none of it, and nothing is asked of the server for them', async () => {
     open(false);
     await screen.findByText('Total earned');
     await waitFor(() => expect(screen.getByTestId('member-stats')).toBeTruthy());
     expect(mocks.rows).not.toHaveBeenCalled();
-    for (const id of ['money-overview', 'money-cash-chart', 'money-owing', 'money-profit', 'money-musicians']) expect(screen.queryByTestId(id)).toBeNull();
+    for (const id of ['money-overview', 'money-cash-chart', 'money-owing', 'money-profit', 'money-musicians', 'money-exports', 'year-end-sheet']) expect(screen.queryByTestId(id)).toBeNull();
+    expect(screen.queryByText('Exports & year-end')).toBeNull();
     expect(document.body.textContent).not.toContain('$7,300.50');
     expect(screen.queryByText('Clients who owe')).toBeNull();
   });

@@ -108,7 +108,7 @@ Do it in this order, so every build in use keeps working at every step:
         { echo 'BEGIN;'; sed '/^BEGIN;$/d; /^COMMIT;$/d' supabase/migrations/170_live_pack.sql supabase/migrations/198_live_pack_flags.sql; echo 'COMMIT;'; } > /tmp/170_198.sql
         ```
         Apply `/tmp/170_198.sql` (for the dry run, end it with `ROLLBACK;` instead: the `sed` has already taken out both files' own `COMMIT;`, which would otherwise make the dry run real; check afterwards that `live_pack_status` is still absent). After it, the rows of 170 and 198 are both `true`;
-     4. then, one at a time and in this order: 171, 174, 194, 184, 175, 176, 178, 180, 192, 193, 181, 182, 183, 185, 186, 187, 188, 189, 190, 191, 195, 196, 197, 199, 200, 201, 202, 203, 204, 205, 206, 207, 208, 209, 210, 211, 212.
+     4. then, one at a time and in this order: 171, 174, 194, 184, 175, 176, 178, 180, 192, 193, 181, 182, 183, 185, 186, 187, 188, 189, 190, 191, 195, 196, 197, 199, 200, 201, 202, 203, 204, 205, 206, 207, 208, 209, 210, 211, 212, 213.
         - The order keeps every line of "Constraints" (below). 194 and 184 come before 175 so that `send-push` goes out once, right after 175, with both already in. There is no 179.
         - 190 and 191 must be in before any new app build ships (stage 1).
         - All of them are additive.
@@ -160,6 +160,7 @@ The orders the release depends on. The apply step (step 2, item 4) keeps all of 
 - **206 → 209**, soft (no raise: 209 re-creates `bw_rider_view` from 206's body, with `monitor_mixes` and `stage_units` added; `redefined_functions.sql` checks 209's is the live one.)
 - **205 → 208** and **206 → 208**, soft (no raise: 208's `bw_trg_event_copy_band_stage` copies `event_stage.input_details` (205) and `plot_extras` (206) into a new gig; without them the copy is skipped and the gig is still created. 205 and 206 are not on this list's apply step: apply them before 208)
 - **211 → 212**, **hard** (212's trigger on `events` calls 211's `bw_money_today`: 212 stops at apply time without it)
+- **211 → 213**, **hard** (213's `bw_set_w9_on_file` calls 211's `bw_money_today`: 213 stops at apply time without it)
 - **207 → 212**, soft (no raise at apply time: when called, `bw_money_overview` reads 207's `paid_on` / `paid_method` on `event_members`, 183's `quote_links.deposit_received_amount` and 185's `quote_links.balance_sent`)
 - **180 → 197**, soft (no raise: its `bw_withdraw_song_suggestion` starts from that body; `redefined_functions.sql` checks the final one is live)
 - **192 → 193** (soft, no SQL need: one PR, #291, applied in its own order)
@@ -367,6 +368,7 @@ Go on when the new version shows nothing that the previous one didn't.
 - [ ] All surfaces are on the release, and the APK release is marked **Latest**.
 - [ ] "Later" migrations scheduled, if any (section 2, step 5).
 - [ ] **Catalogue clean-up** (`supabase/ops/catalog-cleanup/`, owner's OK 11-29: 4 Jackets and A-TEAS, 703 songs each): only once #340 is live on the web, on TestFlight and in the APK (older builds still list archived songs). Run `archive.sql` as it is (it ends with `ROLLBACK`, a dry run); if it runs clean, change its last line to `COMMIT;` and run it again. A few days later run `check-after.sql` (read only): rows it lists were used or changed after archiving; bring them back with `undo.sql` if needed.
+- [ ] **Every January, from 2027: add the year's 1099-NEC threshold** (irs.gov, "About Form 1099-NEC") as a row of `NEC_1099_THRESHOLDS` in `src/lib/moneyExports.ts`, even when the amount did not move. Until then the year-end pack uses the last known figure and says of which year it is.
 - [ ] Release notes for testers: `scripts/android-release-notes.md`, and the TestFlight "What to Test". Put in any line the admins need (stage 3, step 6).
   - What old builds (383f15b) still do, in the release notes and in the Academy:
     - **Stage Bluetooth after a member leaves:** on 383f15b the band's Stage Bluetooth key stays the old one until the user updates the app, or signs out and in again. Say so to the band ("update the app, or sign out and in").

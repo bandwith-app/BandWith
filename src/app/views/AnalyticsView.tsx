@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { motion } from 'motion/react';
-import { BarChart3, Loader2 } from '@/app/components/icons';
+import { BarChart3, Download, Loader2 } from '@/app/components/icons';
 import { cn } from '@/app/components/ui/utils';
 import { useBand } from '@/lib/BandContext';
 import { useDashboardData } from '@/app/hooks/useData';
@@ -27,6 +27,8 @@ import { personName, personInitials } from '@/lib/personName';
 import { AcademyHelpButton } from '@/app/components/academy/AcademyHelpButton';
 import { LedColumn, LED_ROWS, ledLit } from '@/app/components/dashboard/LedColumn';
 import { useMoneyOverview } from '@/app/hooks/useMoneyOverview';
+import { YearEndSheet } from '@/app/components/money/YearEndSheet';
+import { PillButton } from '@/app/components/bw/Form';
 import { ClientsOweCard, MoneyTilesCard, MusicianTotalsCard, ProfitPerGigCard, overviewMoney } from '@/app/components/money/MoneyOverviewCards';
 
 interface AnalyticsViewProps {
@@ -173,6 +175,7 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ onClose, dashboard
   // Plan F6: the money overview (admins only; bw_money_overview refuses anyone
   // else). Before migration 212 (`missing`) the older cards below stay.
   const mo = useMoneyOverview(isAdmin && bandId ? String(bandId) : null, windowStart);
+  const [exportsOpen, setExportsOpen] = useState(false);
   const overview = isAdmin ? mo.overview : null;
 
   // Payouts still due after a show (admins only; Figma "Phone · Next / Analytics").
@@ -296,6 +299,19 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ onClose, dashboard
     overview && bandId ? (
       <ClientsOweCard owing={overview.owing} bandId={String(bandId)} bandName={selectedBand?.name || ''} onChanged={mo.reload} />
     ) : null;
+  // Plan F7 (admins): CSV exports and the year-end pack, in their own sheet.
+  const exportsCard =
+    overview && bandId ? (
+      <Card className="p-5 gap-3" data-testid="money-exports">
+        <h2 className="bw-label-md">{t('Exports & year-end')}</h2>
+        <p className="bw-body-sm text-muted-foreground">
+          {t('Income, expenses and payouts as CSV by payment date, and the year’s totals per musician.')}
+        </p>
+        <PillButton variant="outline" size="sm" fullWidth={false} className="self-start" icon={<Download className="w-4 h-4" />} onClick={() => setExportsOpen(true)}>
+          {t('Open exports')}
+        </PillButton>
+      </Card>
+    ) : null;
   const musiciansCard = overview ? (
     <MusicianTotalsCard musicians={overview.musicians} year={overview.year} nameOf={(id) => payoutPeople[id]?.name ?? null} />
   ) : null;
@@ -321,6 +337,7 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ onClose, dashboard
               {byTypeCard}
               {payoutsCard}
               {musiciansCard}
+              {exportsCard}
             </div>
           </motion.div>,
           document.body,
@@ -537,6 +554,7 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ onClose, dashboard
                 {byTypeCard}
                 {payoutsCard}
                 {musiciansCard}
+                {exportsCard}
                 {memberStatsCard}
               </div>
             </div>
@@ -553,12 +571,22 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ onClose, dashboard
               {!splitPages && byTypeCard}
               {!splitPages && payoutsCard}
               {!splitPages && musiciansCard}
+              {!splitPages && exportsCard}
               {memberStatsCard}
             </>
           )
         )}
       </div>
       {moneyPage}
+      {isAdmin && overview && bandId && (
+        <YearEndSheet
+          open={exportsOpen}
+          onClose={() => setExportsOpen(false)}
+          bandId={String(bandId)}
+          bandName={selectedBand?.name || ''}
+          currency={(selectedBand as { pricing_currency?: string } | null)?.pricing_currency ?? null}
+        />
+      )}
     </motion.div>
   );
 };
