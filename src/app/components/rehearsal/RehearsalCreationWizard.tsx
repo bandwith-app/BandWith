@@ -705,7 +705,7 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onCreate, ed
     if (!dateStr) return '';
     const parts = dateStr.split('-').map(Number);
     const d = new Date(parts[0], parts[1] - 1, parts[2]);
-    return d.toLocaleDateString(intlLocale('en-GB'), { day: '2-digit', month: '2-digit', year: 'numeric' });
+    return d.toLocaleDateString(intlLocale(), { day: '2-digit', month: '2-digit', year: 'numeric' });
   };
 
   const handleTypeChange = (newType: RehearsalType) => {
@@ -1950,7 +1950,7 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onCreate, ed
     const busyKinds = new Map<string, string>();
     pickerEvents.forEach(e => busyKinds.set(e.date.slice(0, 10), e.kind));
     const dateLong = (d: string, opts: Intl.DateTimeFormatOptions) =>
-      new Date(d + 'T00:00:00').toLocaleDateString(intlLocale('en-GB'), opts);
+      new Date(d + 'T00:00:00').toLocaleDateString(intlLocale(), opts);
     const dateLine = data.date ? dateLong(data.date, { weekday: 'short', day: 'numeric', month: 'short' }) : t('Date TBD');
     const isPaid = isAdmin && data.venueType === 'paid' && costNumber > 0;
     const ready = [true, !!(data.date && data.time && endTime), !!data.location.trim(), audienceCount > 0].filter(Boolean).length;

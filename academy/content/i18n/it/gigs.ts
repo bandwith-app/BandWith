@@ -658,7 +658,7 @@ const gigs: AreaText = {
       roles: ["admin", "member"],
       kind: "task",
       keywords: ["rider", "rider tecnico", "pianta del palco", "stage plot", "input list", "canali", "backline", "link per il locale", "chi porta cosa"],
-      related: ["input-list-for-the-engineer", "stage-units", "gig-workspace", "create-a-gig-on-ipad", "show-readiness", "contracts-and-docs"],
+      related: ["stage-plot-risers-and-power", "tech-pack-and-day-of-show", "venue-rider-page", "input-list-for-the-engineer", "stage-units", "gig-workspace", "create-a-gig-on-ipad", "show-readiness", "contracts-and-docs"],
       body: [
         { type: "p", text: "Ogni gig della band ha una sezione **RIDER & PALCO**. Tocca **APRI** per vedere il rider, la pianta del palco, l’input list e chi porta cosa." },
         {
@@ -667,7 +667,7 @@ const gigs: AreaText = {
           items: [
             "Apri il gig e tocca **APRI** accanto a **RIDER & PALCO**.",
             "Sotto **Rider tecnico**, tocca **CREA RIDER** se il gig non ne ha uno.",
-            "Sotto **Pianta palco**, tocca **MODIFICA**. Sotto la pianta, la prima riga di etichette (**Aggiungi un musicista**) aggiunge uno strumento: voce, chitarra, basso, tastiere, batteria, percussioni, sax o tromba. La seconda riga (**Aggiungi attrezzatura**) aggiunge **Altro musicista**, una spia, una cassa o una DI box. Tieni premuto un punto vuoto per avere le stesse scelte proprio lì.",
+            "Sotto **Pianta palco**, tocca **MODIFICA**. Sotto la pianta, la prima riga di etichette (**Aggiungi un musicista**) aggiunge uno strumento: voce, chitarra, basso, tastiere, batteria, percussioni, sax o tromba. La seconda riga (**Aggiungi attrezzatura**) aggiunge **Altro musicista**, una spia, una cassa o una DI box, e una pedana, una presa di corrente, un’asta microfono o un bodypack in-ear ([[stage-plot-risers-and-power]]). Tieni premuto un punto vuoto per avere le stesse scelte proprio lì.",
             "Tieni premuto un elemento finché non si solleva, poi trascinalo e lascialo; uno scorrimento rapido fa ancora scorrere la pagina. Tocca un elemento per cambiarne la sigla e la didascalia, o per toglierlo. Con la tastiera: Tab per arrivare a un elemento, Invio per modificarlo, frecce per spostarlo. Imposta **Nome disposizione** e la larghezza e la profondità del palco, nelle [[stage-units|unità del palco]] della tua band, poi **SALVA PIANTA**. **+ NUOVA DISPOSIZIONE** ed **ELIMINA DISPOSIZIONE** gestiscono più disposizioni.",
             "Salvando la pianta, l’input list si compila da sola: ogni strumento aggiunge i suoi canali abituali nell’ordine del mixer (batteria: Kick, Snare, OH L e OH R; basso: un canale DI; una DI box: la sua linea). Togliendo un elemento si tolgono i suoi canali.",
             "Accanto a **Input list**, tocca **MODIFICA LISTA** per rifinire: **AGGIUNGI CANALE**, cambia **SORGENTE**, **MIC / DI** e **Chi**, imposta per ogni canale l’asta, la 48V e le note per il fonico ([[input-list-for-the-engineer]]), trascina per riordinare, poi **SALVA LISTA**. Le tue modifiche restano quando salvi di nuovo la pianta. **CREA DALLA FORMAZIONE** nell’editor riparte dagli strumenti della formazione.",
@@ -680,7 +680,7 @@ const gigs: AreaText = {
           title: "Inviarlo al locale",
           items: [
             "Tocca **CONDIVIDI IL LINK COL LOCALE** (o **Condividi link del rider**) e mandalo come fai di solito.",
-            "Oppure tocca **PDF** / **Condividi PDF del rider** per avere un file.",
+            "Oppure tocca **PDF** / **Condividi PDF del rider** per avere un file. La sua prima pagina è il tech pack ([[tech-pack-and-day-of-show]]).",
             "Per il mixer del fonico, tocca **CSV** accanto a **Input list**.",
             "Il rider mostra **INVIATO AL LOCALE {date}**. La preparazione diventa **Rider v{version} · inviato al locale**. Anche condividere il PDF conta come invio; salvarlo sul telefono no.",
           ],
@@ -691,6 +691,7 @@ const gigs: AreaText = {
           items: [
             "Il locale apre il link in un browser, senza account.",
             "Mostra il rider, gli orari e il locale del gig, la pianta del palco, la input list (con l’asta, la 48V e le note di ogni canale) e chi porta cosa, nella lingua del locale quando è disponibile. Misure e corrente sono nelle unità del palco della band.",
+            "Ha anche chi chiamare il giorno dello show, gli orari di apertura porte e di fine tassativa, e i pulsanti per scaricare il PDF e il CSV ([[venue-rider-page]]).",
             "Non mostra mai il cliente né alcun compenso.",
           ],
         },
@@ -803,13 +804,157 @@ const gigs: AreaText = {
       ],
     },
     {
+      id: "stage-plot-risers-and-power",
+      title: "Pedane, corrente e in-ear sulla pianta del palco",
+      summary: "Aggiungi alla pianta una pedana in scala, le prese di corrente, le aste e i bodypack in-ear, e vedi i numeri di canale di ogni musicista.",
+      roles: ["admin", "member"],
+      kind: "task",
+      keywords: ["pedana", "pedana batteria", "riser", "presa di corrente", "prese", "ampere", "asta microfono", "iem", "in-ear", "bodypack", "numeri di canale", "destra palco", "sinistra palco", "dx", "sx"],
+      related: ["rider-and-stage", "tech-pack-and-day-of-show", "venue-rider-page", "stage-units", "input-list-for-the-engineer"],
+      body: [
+        { type: "p", text: "La pianta del palco non dice solo chi sta dove: mostra una pedana in scala, dove serve la corrente, le aste dei microfoni e i bodypack in-ear. Il locale legge la stessa pianta nella sua pagina e nel PDF del rider." },
+        {
+          type: "steps",
+          title: "Aggiungerli alla pianta (admin)",
+          items: [
+            "Apri il gig, tocca **APRI** accanto a **RIDER & PALCO**, poi **MODIFICA** sotto **Pianta palco**.",
+            "Nella seconda riga di etichette (**Aggiungi attrezzatura**), tocca **Pedana**, **Presa di corrente**, **Asta microfono** o **Bodypack in-ear**. Oppure tieni premuto un punto vuoto per aggiungerne uno proprio lì.",
+            "Tieni premuto il nuovo elemento finché non si solleva, trascinalo al suo posto e lascialo. Una pedana nuova parte dove di solito sta la batteria.",
+            "Tocca una pedana per scriverne larghezza, profondità e altezza, nelle [[stage-units|unità del palco]] della tua band. Parte da 8 × 8 ft, alta 1 ft (2 × 2 m, alta 40 cm con i metri).",
+            "Tocca una presa di corrente per impostare **Prese** e **Ampere**, e usa **Didascalia** per dire dov’è, per esempio Parete di fondo.",
+            "Tocca un bodypack in-ear e compila **Chi lo indossa**. Anche un’asta microfono ha una **Didascalia**.",
+            "Tocca **SALVA PIANTA**.",
+          ],
+        },
+        {
+          type: "list",
+          title: "Cosa mostra la pianta",
+          items: [
+            "La pedana, in scala con il palco, con le sue misure su un’etichetta, per esempio Pedana 8 × 8 ft · 1 ft. Sta sotto i musicisti che ci salgono.",
+            "Ogni presa di corrente con le sue prese e gli ampere, per esempio 2 × 20 A.",
+            "Ogni musicista e ogni DI box con i suoi numeri di canale presi dalla input list, per esempio 1–4 oppure 7, 8, 11.",
+            "**DX** e **SX** sotto il palco, accanto alla riga del pubblico. La destra palco è la destra di chi suona, quindi la sinistra del pubblico.",
+          ],
+        },
+        {
+          type: "roles",
+          rows: [
+            { role: "admin", text: "Aggiunge, sposta e modifica questi elementi. La pianta di un gig passato è in sola lettura." },
+            { role: "member", text: "Li vede sulla pianta, in sola lettura." },
+          ],
+        },
+        { type: "note", tone: "tip", text: "I numeri di canale seguono la input list: cambia la lista e cambiano anche i numeri sulla pianta." },
+        { type: "shot", id: "rider-stage-plot-extras", caption: "La pianta del palco di un matrimonio: pedana della batteria, due prese di corrente, un bodypack in-ear e i canali di ogni musicista, con DX e SX." },
+      ],
+    },
+    {
+      id: "tech-pack-and-day-of-show",
+      title: "Tech pack e giorno dello show",
+      summary: "Una pagina per i tecnici del locale: palco, canali, monitor, corrente, orari e chi chiamare quel giorno.",
+      roles: ["admin", "member"],
+      kind: "task",
+      keywords: ["tech pack", "scheda tecnica", "pdf del rider", "una pagina", "giorno dello show", "referente", "contatto", "apertura porte", "fine tassativa", "carico", "soundcheck", "versione", "monitor", "corrente"],
+      related: ["rider-and-stage", "stage-plot-risers-and-power", "venue-rider-page", "input-list-for-the-engineer", "gig-times-and-venue"],
+      body: [
+        { type: "p", text: "La prima pagina del PDF del rider è un tech pack: tutto quello che serve ai tecnici del locale su un solo foglio. Compila il giorno dello show una volta: viene stampato lì e compare nella pagina del locale." },
+        {
+          type: "steps",
+          title: "Compilare il giorno dello show (admin)",
+          items: [
+            "Apri il gig e tocca **APRI** accanto a **RIDER & PALCO**.",
+            "Accanto a **GIORNO DELLO SHOW**, tocca **MODIFICA**.",
+            "Scrivi il **Nome del referente**, il **Ruolo (es. capobanda)** e il **Telefono**: la persona che il locale chiama quel giorno.",
+            "Imposta **Apertura porte** e **Fine tassativa**. Gli orari di carico, soundcheck e show arrivano dal gig ([[gig-times-and-venue]]).",
+            "Tocca **SALVA**.",
+          ],
+        },
+        {
+          type: "list",
+          title: "Cosa mostra la scheda",
+          items: [
+            "Nome, ruolo e telefono del referente, con un pulsante rotondo che chiama il numero.",
+            "**Apertura porte** e **Fine tassativa**.",
+            "Tutta la band vede la scheda appena c’è qualcosa di compilato. La modificano solo gli admin.",
+          ],
+        },
+        {
+          type: "steps",
+          title: "Mandare il tech pack",
+          items: [
+            "In **RIDER & PALCO**, tocca **PDF** o **Condividi PDF del rider**.",
+            "Manda il file come fai di solito. Condividerlo conta come invio, come per il link.",
+          ],
+        },
+        {
+          type: "list",
+          title: "Cosa c’è nella pagina 1",
+          items: [
+            "La versione e quella che sostituisce, per esempio v3 · sostituisce la v2, così il locale sa qual è il foglio valido.",
+            "Chi chiamare quel giorno: nome, ruolo e telefono.",
+            "Carico, soundcheck, apertura porte, show e fine tassativa. In inglese gli orari sono a 12 ore; nelle altre lingue a 24 ore.",
+            "La pianta della disposizione principale, con pedane, prese di corrente, aste, bodypack in-ear, numeri di canale, DX e SX ([[stage-plot-risers-and-power]]).",
+            "Monitor e corrente a colpo d’occhio, per esempio 3 spie · 1 bodypack in-ear e 2 punti corrente · 4 prese, 20 A.",
+            "La input list in righe compatte.",
+          ],
+        },
+        { type: "p", text: "La pagina 2 ha chi porta cosa, le altre disposizioni, le condizioni e l’ospitalità." },
+        { type: "note", tone: "tip", text: "Il formato segue la band, come le unità del palco: US Letter per una band degli Stati Uniti, A4 altrove." },
+        { type: "note", tone: "privacy", text: "Il locale vede il referente che metti nella scheda. Il tech pack non mostra mai il cliente né alcun compenso." },
+        { type: "shot", id: "rider-day-of-show", caption: "Il pannello Giorno dello show: chi chiama il locale quel giorno, apertura porte e fine tassativa." },
+      ],
+    },
+    {
+      id: "venue-rider-page",
+      title: "La pagina del rider per il locale",
+      summary: "Cosa vede il locale quando apre il link del rider: il tech pack come pagina web, con un pulsante per chiamare e i download.",
+      roles: ["admin", "member"],
+      kind: "reference",
+      keywords: ["pagina del locale", "link del rider", "pagina condivisa", "scarica pdf", "scarica csv", "stampa", "chiama", "direttore di produzione", "fonico", "senza account"],
+      related: ["rider-and-stage", "tech-pack-and-day-of-show", "stage-plot-risers-and-power", "input-list-for-the-engineer"],
+      body: [
+        { type: "p", text: "Quando condividi il link del rider, il locale apre una pagina web: niente account, niente app. Mostra le stesse cose del PDF del tech pack, nella lingua del locale quando è disponibile." },
+        {
+          type: "list",
+          title: "In alto",
+          items: [
+            "La band, il gig, la data e il locale.",
+            "La versione e quella che sostituisce, per esempio v3 · sostituisce la v2.",
+            "**Giorno dello show**: nome, ruolo e telefono del referente, con un pulsante che chiama il numero da un telefono.",
+            "**Carico**, **Soundcheck**, **Apertura porte**, **Show** e **Fine tassativa**.",
+          ],
+        },
+        {
+          type: "list",
+          title: "Il palco e i canali",
+          items: [
+            "**Pianta palco**: pedane in scala con le loro misure, prese di corrente con prese e ampere, aste microfono, bodypack in-ear e i numeri di canale di ogni musicista. **DX** e **SX** indicano i lati.",
+            "**Monitor** e **Corrente**, riassunti sotto la pianta.",
+            "**Input list**: ogni canale con microfono o DI, asta, 48V e note.",
+            "**Chi porta cosa**, poi le richieste e le note del rider.",
+          ],
+        },
+        {
+          type: "steps",
+          title: "Cosa può fare il locale",
+          items: [
+            "Toccare **Scarica PDF** per avere il tech pack come file.",
+            "Toccare **Scarica CSV** per avere la input list, per un foglio di calcolo o per il mixer.",
+            "Toccare **Stampa o salva in PDF** per stampare la pagina.",
+          ],
+        },
+        { type: "note", tone: "tip", text: "La pagina mostra sempre il rider com’è adesso. Condividi il link una volta, poi continua a modificare: il locale vede il nuovo numero di versione." },
+        { type: "note", tone: "privacy", text: "La pagina non mostra mai il cliente né alcun compenso. Il locale vede il referente del giorno dello show che hai scelto." },
+        { type: "shot", id: "rider-venue-page", caption: "La pagina del locale per un matrimonio: versione, chi chiamare, orari e pianta del palco." },
+      ],
+    },
+    {
       id: "fee-and-payouts-on-a-gig",
       title: "Compenso e pagamenti di un gig",
       summary: "Vedi il compenso della band e quanto spetta a ogni musicista, e segna i musicisti come pagati dopo lo show.",
       roles: ["admin", "member"],
       kind: "task",
       keywords: ["pagamento", "pagare i musicisti", "segnare pagato", "cassa della band", "acconto", "il mio compenso", "pagamenti", "preventivo accettato", "sconto"],
-      related: ["gig-expenses-and-mileage", "payouts-due", "gig-lineup-and-fees", "gig-on-home", "what-members-see-on-a-gig"],
+      related: ["how-a-musician-was-paid", "gig-expenses-and-mileage", "payouts-due", "my-money", "gig-lineup-and-fees", "gig-on-home", "what-members-see-on-a-gig"],
       body: [
         {
           type: "steps",
@@ -817,7 +962,7 @@ const gigs: AreaText = {
           items: [
             "Apri il gig e tocca **COMPENSI E PAGAMENTI** sulla scheda del compenso. (Su iPad, apri la scheda **SOLDI**.)",
             "Il foglio, segnato **Solo admin**, mostra il **Compenso band**, **PAGAMENTI DA FARE · {count}** con l’importo ancora dovuto e **MUSICISTI · {paid} SU {total} PAGATI**.",
-            "Tocca l’interruttore rotondo accanto a un musicista (**{name} pagato**) per segnarlo come pagato o non pagato.",
+            "Tocca l’interruttore rotondo accanto a un musicista (**{name} pagato**) per segnarlo come pagato o non pagato. Segnandolo come pagato, BandWith chiede come e quando ([[how-a-musician-was-paid]]).",
             "Oppure tocca **SEGNA TUTTI COME PAGATI** per segnare tutti i musicisti che hanno confermato, hanno un compenso e non sono ancora pagati.",
             "Tocca la matita (**Modifica compenso**) per cambiare i compensi, **Compenso da definire** o l’extra band.",
             "Tocca **Aggiungi spesa** per un costo del gig, come il chilometraggio o un noleggio: esce dalla cassa della band ([[gig-expenses-and-mileage]]).",
@@ -889,6 +1034,70 @@ const gigs: AreaText = {
         { type: "note", tone: "tip", text: "Per una band negli Stati Uniti la tariffa al miglio parte dalla tariffa IRS per uso professionale alla data del gig. È un aiuto, non una consulenza fiscale: cambiala se usi un’altra tariffa. Altrove la tariffa parte vuota." },
         { type: "note", tone: "privacy", text: "Le spese sono per gli admin, come il compenso della band e la cassa della band. I membri vedono solo il proprio compenso." },
         { type: "shot", id: "gig-expense-mileage", caption: "Aggiungere il chilometraggio: 120 miglia alla tariffa IRS, con l’importo sul pulsante." },
+      ],
+    },
+    {
+      id: "how-a-musician-was-paid",
+      title: "Registrare come e quando è stato pagato un musicista",
+      summary: "Segna un pagamento con metodo, data e una nota, e scarica un estratto per ogni musicista.",
+      roles: ["admin", "member"],
+      kind: "task",
+      keywords: ["pagamento", "pagato", "zelle", "venmo", "paypal", "contanti", "assegno", "bonifico", "data del pagamento", "metodo di pagamento", "estratto", "pdf", "fine anno"],
+      related: ["fee-and-payouts-on-a-gig", "payouts-due", "my-money", "what-members-see-of-money"],
+      body: [
+        { type: "p", text: "Quando segni un musicista come pagato, BandWith chiede come e quando. Il dato resta sul gig e finisce nell’estratto del musicista. BandWith tiene traccia del pagamento; non invia denaro." },
+        {
+          type: "steps",
+          title: "Segnare un musicista come pagato (admin)",
+          items: [
+            "Apri il gig e tocca **COMPENSI E PAGAMENTI** sulla scheda del compenso. (Su iPad, apri la scheda **SOLDI**.)",
+            "Tocca l’interruttore rotondo accanto a un musicista (**{name} pagato**). Si apre il pannello **Segna come pagato**.",
+            "Sotto **Come è stato pagato**, scegli **Zelle**, **Venmo**, **PayPal**, **Contanti**, **Assegno** o **Bonifico**.",
+            "Controlla **Pagato il**: parte da oggi. Scegli un giorno precedente se hai pagato prima. Un giorno futuro non è accettato.",
+            "Aggiungi una **Nota (facoltativa)** fino a 120 caratteri, per esempio il numero dell’assegno.",
+            "Tocca **Segna come pagato**.",
+          ],
+        },
+        {
+          type: "list",
+          title: "Dopo",
+          items: [
+            "La riga del musicista dice, per esempio, Pagato · Zelle · 6 dic, con la nota sotto.",
+            "Tocca quella riga (**Modifica il pagamento di {name}**) per aprire **Dettagli del pagamento** e correggere il metodo, la data o la nota. Poi tocca **Salva**.",
+            "**SEGNA TUTTI COME PAGATI** apre lo stesso pannello una sola volta, per tutti i musicisti da pagare.",
+            "Tocca di nuovo l’interruttore per annullare: metodo, data e nota vengono cancellati.",
+          ],
+        },
+        {
+          type: "steps",
+          title: "Scaricare l’estratto di un musicista (admin)",
+          items: [
+            "Nel pannello dei compensi, tocca **Estratti dei musicisti**. Si apre il pannello **Estratto compensi**.",
+            "Scegli il musicista.",
+            "Sotto **Periodo**, scegli **Quest’anno**, **L’anno scorso** o **Personalizzato**. Con **Personalizzato**, imposta **Dal** e **Al**.",
+            "Il pannello mostra i totali **PAGATO** e **DA PAGARE** e i gig del periodo.",
+            "Tocca **Scarica PDF**.",
+          ],
+        },
+        {
+          type: "list",
+          title: "Cosa elenca l’estratto",
+          items: [
+            "Ogni gig con la data e il compenso del musicista.",
+            "Pagato, da pagare o in arrivo, con il metodo e il giorno del pagamento.",
+            "I totali del periodo.",
+            "Elenca i pagamenti che la band ha registrato in BandWith. Non è un documento fiscale.",
+          ],
+        },
+        {
+          type: "roles",
+          rows: [
+            { role: "admin", text: "Registra metodo, data e nota per ogni musicista, e scarica l’estratto di qualsiasi musicista." },
+            { role: "member", text: "Vede solo la propria riga sul gig, per esempio Pagato · Contanti · 28 nov con la nota, e il proprio estratto in [[my-money]]." },
+          ],
+        },
+        { type: "note", tone: "privacy", text: "Un membro non vede mai il metodo, la nota o il compenso di un altro musicista. La nota che scrivi la legge quel musicista: parla solo del pagamento." },
+        { type: "shot", id: "payout-how-paid", caption: "Segnare un musicista come pagato: metodo, data e una nota." },
       ],
     },
 

@@ -817,7 +817,7 @@ const business: AreaText = {
       roles: ["admin", "member", "deputy"],
       kind: "task",
       keywords: ["pago", "pagar a los músicos", "marcar como pagado", "pagado", "debido", "caché", "aún sin pagar"],
-      related: ["what-members-see-of-money", "analytics", "gig-workspace"],
+      related: ["how-a-musician-was-paid", "my-money", "what-members-see-of-money", "analytics", "gig-workspace"],
       body: [
         { type: "p", text: "Un pago está pendiente cuando un concierto de la banda ha terminado (confirmado o completado), el músico había confirmado, tiene un caché mayor que cero y aún no está marcado como pagado. Esto es lo que la banda paga a sus músicos, no lo que el cliente paga a la banda." },
         {
@@ -826,7 +826,7 @@ const business: AreaText = {
           items: [
             "En Inicio, en **Te toca**, toca **Pagar** en **Pagos pendientes**. También puedes abrir el concierto y tocar **CACHÉ Y PAGOS**.",
             "La hoja **Caché y pagos** muestra el **Caché de la banda**, **PAGOS PENDIENTES · {count}** con el importe y cada músico con su caché y **PAGADO** o **PENDIENTE**.",
-            "Toca el interruptor redondo junto a un músico para marcarlo como pagado, o tócalo otra vez para deshacerlo.",
+            "Toca el interruptor redondo junto a un músico para marcarlo como pagado, o tócalo otra vez para deshacerlo. Al marcarlo como pagado, un panel pregunta cómo y cuándo ([[how-a-musician-was-paid]]).",
             "O toca **MARCAR TODO COMO PAGADO**. Marca a los músicos a los que se debe: los que confirmaron, tienen un caché mayor que cero y aún no están pagados. Los que no han confirmado se quedan como están.",
           ],
         },
@@ -835,7 +835,7 @@ const business: AreaText = {
           type: "roles",
           rows: [
             { role: "admin", text: "Ve a todos los músicos a los que se debe en cada concierto y los marca como pagados." },
-            { role: "member", text: "Solo ve su propio pago: **Te deben {amount}** en **Te toca**, en Inicio, con **Abrir**. En el concierto, **DETALLES DEL PAGO** muestra **Tu caché asignado** y **PAGADO** o **PENDIENTE**. Los miembros no pueden cambiar cachés ni pagos." },
+            { role: "member", text: "Solo ve su propio pago: **Te deben {amount}** en **Te toca**, en Inicio, con **Abrir**. En el concierto, **DETALLES DEL PAGO** muestra **Tu caché asignado** y **PAGADO** o **PENDIENTE**. Los miembros no pueden cambiar cachés ni pagos. **Mi dinero** recoge cada concierto y cada pago del año ([[my-money]])." },
             { role: "deputy", text: "Como un miembro: solo su propio caché del concierto que cubre." },
           ],
         },
@@ -872,7 +872,7 @@ const business: AreaText = {
       roles: ["admin", "member", "deputy"],
       kind: "reference",
       keywords: ["privacidad", "cachés", "quién ve qué", "caché del miembro", "confidencial"],
-      related: ["payouts-due", "money-on-home", "analytics", "contracts-and-docs"],
+      related: ["my-money", "payouts-due", "money-on-home", "analytics", "contracts-and-docs"],
       body: [
         { type: "note", tone: "privacy", text: "Los miembros y los sustitutos solo ven su propio caché y la logística. Nunca ven los cachés de los demás, los totales de los presupuestos, el precio del concierto, el cliente ni las finanzas de la banda. Lo impone la base de datos, no solo se oculta en la app." },
         {
@@ -881,7 +881,7 @@ const business: AreaText = {
           rows: [
             ["Presupuestos", "Todo", "Nada. Los miembros solo reciben una tarjeta que les pide reservar la fecha: día, hora y lugar, sin caché"],
             ["Caché del concierto", "**Caché de la banda**, el caché de cada músico, el fondo de la banda, el anticipo", "Solo **Tu caché**"],
-            ["Pagos", "Todos los que se deben", "Su propio pago y **PAGADO** / **PENDIENTE**"],
+            ["Pagos", "Todos los que se deben, cómo y cuándo se pagó cada uno, el extracto de cada músico", "Su propio pago y **PAGADO** / **PENDIENTE**, y su propio año en **Mi dinero** ([[my-money]])"],
             ["Contratos y riders", "Todo", "Nada"],
             ["Flujo de caja", "Todo", "Nada"],
             ["Métricas de Inicio", "**INGRESOS**, **PRESUPUESTOS ACTIVOS**", "**PRÓXIMOS COBROS**, **TOTAL GANADO** (los suyos)"],
@@ -890,6 +890,56 @@ const business: AreaText = {
           ],
         },
         { type: "p", text: "Los admins cambian los cachés; un miembro nunca puede cambiar un caché, un rol ni un pago, ni siquiera los suyos." },
+      ],
+    },
+    {
+      id: "my-money",
+      title: "Mi dinero: tus conciertos, tus cachés y tu extracto",
+      summary: "Ve lo que has ganado con la banda este año, lo que se te pagó, lo que se te debe y lo que viene, y descarga tu extracto.",
+      roles: ["member", "admin"],
+      kind: "task",
+      keywords: ["mi dinero", "mis cachés", "ganancias", "pagado", "pendiente", "próximamente", "extracto", "total del año", "ingresos", "descargar"],
+      related: ["how-a-musician-was-paid", "payouts-due", "what-members-see-of-money", "member-detail", "member-stats"],
+      body: [
+        { type: "p", text: "**Mi dinero** es tu cuenta con la banda: cada concierto con tu caché, y si se pagó. Lo tiene cada miembro, también los admins." },
+        {
+          type: "steps",
+          title: "Ábrelo",
+          items: [
+            "En Inicio, en **Accesos rápidos**, toca **Miembros**.",
+            "Toca tu nombre.",
+            "Debajo de **Pagado · {year}**, toca **Mi dinero**.",
+          ],
+        },
+        {
+          type: "list",
+          title: "Qué ves",
+          items: [
+            "**CONCIERTOS TOCADOS · {year}**: el total de tus cachés de los conciertos ya tocados ese año.",
+            "**PAGADO**, **PENDIENTE** y **PRÓXIMAMENTE**: lo que has recibido, lo que la banda aún te debe y los conciertos que faltan.",
+            "Cada concierto con su fecha y tu caché. Uno pagado dice cómo y cuándo, por ejemplo Pagado · Zelle · 14 nov, con la nota que escribió el admin.",
+            "Las dos etiquetas de arriba cambian entre este año y el año pasado.",
+          ],
+        },
+        {
+          type: "steps",
+          title: "Descarga tu extracto",
+          items: [
+            "Toca **Descargar extracto** para el año que ves en pantalla.",
+            "Para otras fechas, toca **Otro periodo**, elige **Personalizado**, fija **Desde** y **Hasta**, y toca **Descargar PDF**.",
+            "Guarda o envía el PDF como siempre.",
+          ],
+        },
+        { type: "p", text: "El extracto recoge los pagos que la banda registró en BandWith. No es un documento fiscal." },
+        {
+          type: "roles",
+          rows: [
+            { role: "member", text: "Solo ve sus propios conciertos y cachés." },
+            { role: "admin", text: "También tiene **Mi dinero**, en su propia página y en su propia fila de las estadísticas de miembros en Estadísticas. Para otro músico, un admin descarga el extracto desde el concierto ([[how-a-musician-was-paid]])." },
+          ],
+        },
+        { type: "note", tone: "privacy", text: "El panel dice **Solo lo veis tú y los admins de la banda.** Los cachés de los demás músicos, el precio del concierto y el fondo de la banda nunca aparecen aquí." },
+        { type: "shot", id: "my-money", caption: "Mi dinero del año: pagado, pendiente, próximamente y cada concierto con tu caché." },
       ],
     },
     {
@@ -933,7 +983,7 @@ const business: AreaText = {
       roles: ["admin", "member"],
       kind: "reference",
       keywords: ["estadísticas por miembro", "asistencia", "conciertos tocados", "ganado", "se le debe", "antiguo miembro"],
-      related: ["analytics", "payouts-due"],
+      related: ["analytics", "payouts-due", "my-money"],
       body: [
         { type: "p", text: "La tarjeta **Miembros**, al final de las estadísticas, muestra a cada músico con una línea como «{count} tocados · {count} próximos · {count} ensayos», además de los rechazos y los «sin responder» cuando los hay, sus ganancias y una etiqueta «{amount} pendiente de pago» cuando la banda aún le debe dinero." },
         {
@@ -948,6 +998,7 @@ const business: AreaText = {
           ],
         },
         { type: "p", text: "Tú apareces primero, y luego los miembros activos por número de conciertos. Las personas que dejaron la banda aparecen al final con **Antiguo miembro**." },
+        { type: "p", text: "En tu propia fila, **Mi dinero** abre tus conciertos, tus cachés y tu extracto ([[my-money]])." },
         {
           type: "roles",
           rows: [

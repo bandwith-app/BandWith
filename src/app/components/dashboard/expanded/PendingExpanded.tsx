@@ -65,7 +65,7 @@ export const PendingExpanded: React.FC<PendingExpandedProps> = ({
     return Object.entries(groups)
       .sort(([a], [b]) => a.localeCompare(b))
       .map(([date, events]) => ({
-        date: parseLocalDate(date).toLocaleDateString(intlLocale('en-US'), { month: 'short', day: 'numeric', year: 'numeric' }),
+        date: parseLocalDate(date).toLocaleDateString(intlLocale(), { month: 'short', day: 'numeric', year: 'numeric' }),
         label: getDateLabel(date),
         events
       }));

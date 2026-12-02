@@ -95,7 +95,7 @@ export const QuoteDetailModal: React.FC<QuoteDetailModalProps> = ({
     setIsShareOpen(true);
   };
   const sym = getCurrencySym(quote.currency);
-  const money = (n: number) => formatQuoteMoney(n, sym, intlLocale('en-US'));
+  const money = (n: number) => formatQuoteMoney(n, sym, intlLocale());
 
   const eventDate = quote.eventDate ? parseLocalDate(quote.eventDate) : null;
   const hasDate = !!eventDate && !isNaN(eventDate.getTime());
@@ -127,7 +127,7 @@ export const QuoteDetailModal: React.FC<QuoteDetailModalProps> = ({
   const heroMonth = hasDate ? dateName(eventDate!, { month: 'short' }).toUpperCase() : t('TBD');
   const heroDateTime = [
     hasDate
-      ? eventDate!.toLocaleDateString(intlLocale('en-US'), { weekday: 'short', month: 'short', day: 'numeric' })
+      ? eventDate!.toLocaleDateString(intlLocale(), { weekday: 'short', month: 'short', day: 'numeric' })
       : t('Date TBD'),
     clockRange(quote.eventTimeStart, quote.eventTimeEnd) || quote.eventTimeStart || '',
   ]
@@ -178,9 +178,9 @@ export const QuoteDetailModal: React.FC<QuoteDetailModalProps> = ({
           quote.clientEmail
             ? t('Sent to {email} on {date}', {
                 email: quote.clientEmail,
-                date: sentAt.toLocaleDateString(intlLocale('en-US'), { month: 'short', day: 'numeric' }),
+                date: sentAt.toLocaleDateString(intlLocale(), { month: 'short', day: 'numeric' }),
               })
-            : t('Sent on {date}', { date: sentAt.toLocaleDateString(intlLocale('en-US'), { month: 'short', day: 'numeric' }) })
+            : t('Sent on {date}', { date: sentAt.toLocaleDateString(intlLocale(), { month: 'short', day: 'numeric' }) })
         }${quote.viewedAt ? ` · ${t('opened')}` : ''}`
       : quote.status === 'DRAFT'
         ? t('Draft · not sent yet')

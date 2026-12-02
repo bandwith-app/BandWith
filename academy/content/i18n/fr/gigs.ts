@@ -658,7 +658,7 @@ const gigs: AreaText = {
       roles: ["admin", "member"],
       kind: "task",
       keywords: ["rider", "fiche technique", "plan de scène", "patch", "voies", "backline", "lien pour la salle", "qui apporte quoi"],
-      related: ["input-list-for-the-engineer", "stage-units", "gig-workspace", "create-a-gig-on-ipad", "show-readiness", "contracts-and-docs"],
+      related: ["stage-plot-risers-and-power", "tech-pack-and-day-of-show", "venue-rider-page", "input-list-for-the-engineer", "stage-units", "gig-workspace", "create-a-gig-on-ipad", "show-readiness", "contracts-and-docs"],
       body: [
         { type: "p", text: "Chaque concert du groupe a une section **FICHE TECHNIQUE & SCÈNE**. Touche **OUVRIR** pour voir la fiche technique, le plan de scène, le patch et qui apporte quoi." },
         {
@@ -667,7 +667,7 @@ const gigs: AreaText = {
           items: [
             "Ouvre le concert et touche **OUVRIR** à côté de **FICHE TECHNIQUE & SCÈNE**.",
             "Sous **Fiche technique**, touche **CRÉER LA FICHE** si le concert n’en a pas.",
-            "Sous **Plan de scène**, touche **MODIFIER**. Sous le plan, la première rangée de pastilles (**Ajouter un musicien**) ajoute un instrument : chant, guitare, basse, claviers, batterie, percussions, sax ou trompette. La deuxième rangée (**Ajouter du matériel**) ajoute **Autre musicien**, un retour, une enceinte ou un boîtier DI. Maintiens le doigt sur un emplacement vide pour obtenir les mêmes choix à cet endroit.",
+            "Sous **Plan de scène**, touche **MODIFIER**. Sous le plan, la première rangée de pastilles (**Ajouter un musicien**) ajoute un instrument : chant, guitare, basse, claviers, batterie, percussions, sax ou trompette. La deuxième rangée (**Ajouter du matériel**) ajoute **Autre musicien**, un retour, une enceinte ou un boîtier DI, ainsi qu’un praticable, une arrivée électrique, un pied de micro ou un récepteur in-ear ([[stage-plot-risers-and-power]]). Maintiens le doigt sur un emplacement vide pour obtenir les mêmes choix à cet endroit.",
             "Maintiens un élément jusqu’à ce qu’il se soulève, puis fais-le glisser et lâche-le ; un balayage rapide fait toujours défiler la page. Touche un élément pour changer son code court et sa légende, ou pour le retirer. Au clavier : Tab pour atteindre un élément, Entrée pour le modifier, flèches pour le déplacer. Indique le **Nom de la configuration** ainsi que la largeur et la profondeur de la scène, dans les [[stage-units|unités de scène]] de ton groupe, puis **ENREGISTRER LE PLAN**. **+ NOUVELLE CONFIGURATION** et **SUPPRIMER LA CONFIGURATION** gèrent plusieurs configurations.",
             "Enregistrer le plan remplit le patch pour toi : chaque instrument ajoute ses voies habituelles dans l’ordre de la console (batterie : grosse caisse, caisse claire, OH L et OH R ; basse : une voie DI ; un boîtier DI : sa propre ligne). Retirer un élément retire ses voies.",
             "À côté de **Patch**, touche **MODIFIER LA LISTE** pour peaufiner : **AJOUTER UNE VOIE**, change **SOURCE**, **MICRO / DI** et **Qui**, règle le pied, le 48V et les notes de chaque voie pour l’ingé son ([[input-list-for-the-engineer]]), fais glisser pour réordonner, puis **ENREGISTRER LA LISTE**. Tes changements restent quand tu enregistres de nouveau le plan. **CRÉER D'APRÈS LA FORMATION** dans l’éditeur repart des instruments de la formation.",
@@ -680,7 +680,7 @@ const gigs: AreaText = {
           title: "L’envoyer à la salle",
           items: [
             "Touche **PARTAGER LE LIEN AVEC LA SALLE** (ou **Partager le lien de la fiche**) et envoie-le comme d’habitude.",
-            "Ou touche **PDF** / **Partager le PDF de la fiche** pour un fichier.",
+            "Ou touche **PDF** / **Partager le PDF de la fiche** pour un fichier. Sa première page est le tech pack ([[tech-pack-and-day-of-show]]).",
             "Pour la console de l’ingé son, touche **CSV** à côté de **Patch**.",
             "La fiche affiche **ENVOYÉE À LA SALLE {date}**. La préparation passe à **Fiche technique v{version} · envoyée à la salle**. Partager le PDF compte aussi comme envoi ; l’enregistrer sur le téléphone, non.",
           ],
@@ -691,6 +691,7 @@ const gigs: AreaText = {
           items: [
             "La salle ouvre le lien dans un navigateur, sans compte.",
             "La page montre la fiche technique, les horaires et la salle du concert, le plan de scène, le patch (avec le pied, le 48V et les notes de chaque voie) et qui apporte quoi, dans la langue de la salle quand elle est disponible. Les dimensions et l’alimentation électrique sont dans les unités de scène du groupe.",
+            "Elle indique aussi qui appeler le jour J, les heures d’ouverture des portes et de couvre-feu, et des boutons pour télécharger le PDF et le CSV ([[venue-rider-page]]).",
             "Elle ne montre jamais le client ni aucun cachet.",
           ],
         },
@@ -803,13 +804,157 @@ const gigs: AreaText = {
       ],
     },
     {
+      id: "stage-plot-risers-and-power",
+      title: "Praticables, électricité et in-ears sur le plan de scène",
+      summary: "Ajoute au plan un praticable à l’échelle, des arrivées électriques, des pieds de micro et des récepteurs in-ear, et vois les numéros de voie de chaque musicien.",
+      roles: ["admin", "member"],
+      kind: "task",
+      keywords: ["praticable", "praticable batterie", "riser", "arrivée électrique", "prises", "ampères", "pied de micro", "iem", "in-ear", "ear monitor", "numéros de voie", "jardin", "cour"],
+      related: ["rider-and-stage", "tech-pack-and-day-of-show", "venue-rider-page", "stage-units", "input-list-for-the-engineer"],
+      body: [
+        { type: "p", text: "Le plan de scène ne dit pas seulement qui se place où : il montre un praticable à l’échelle, où il faut du courant, les pieds de micro et les récepteurs in-ear. La salle lit le même plan sur sa page et dans le PDF de la fiche technique." },
+        {
+          type: "steps",
+          title: "Les ajouter au plan (admins)",
+          items: [
+            "Ouvre le concert, touche **OUVRIR** à côté de **FICHE TECHNIQUE & SCÈNE**, puis **MODIFIER** sous **Plan de scène**.",
+            "Dans la deuxième rangée de pastilles (**Ajouter du matériel**), touche **Praticable**, **Arrivée électrique**, **Pied de micro** ou **Récepteur in-ear**. Ou maintiens le doigt sur un endroit vide pour en ajouter un juste là.",
+            "Maintiens le nouvel élément jusqu’à ce qu’il se soulève, fais-le glisser à sa place et relâche. Un nouveau praticable arrive là où se trouve d’habitude la batterie.",
+            "Touche un praticable pour saisir sa largeur, sa profondeur et sa hauteur, dans les [[stage-units|unités de scène]] de ton groupe. Il part de 8 × 8 ft, 1 ft de haut (2 × 2 m, 40 cm de haut en mètres).",
+            "Touche une arrivée électrique pour régler **Prises** et **Ampères**, et utilise **Légende** pour dire où elle se trouve, par exemple Mur du fond.",
+            "Touche un récepteur in-ear et remplis **Qui le porte**. Un pied de micro a aussi une **Légende**.",
+            "Touche **ENREGISTRER LE PLAN**.",
+          ],
+        },
+        {
+          type: "list",
+          title: "Ce que montre le plan",
+          items: [
+            "Le praticable, à l’échelle de la scène, avec ses dimensions sur une étiquette, par exemple Praticable 8 × 8 ft · 1 ft. Il passe sous les musiciens qui sont dessus.",
+            "Chaque arrivée électrique avec ses prises et ses ampères, par exemple 2 × 20 A.",
+            "Chaque musicien et chaque boîtier DI avec ses numéros de voie tirés du patch, par exemple 1–4 ou 7, 8, 11.",
+            "**JARDIN** et **COUR** sous la scène, de part et d’autre de la ligne du public. Le côté jardin est à la droite des musiciens, donc à la gauche du public.",
+          ],
+        },
+        {
+          type: "roles",
+          rows: [
+            { role: "admin", text: "Ajoute, déplace et modifie ces éléments. Le plan d’un concert passé est en lecture seule." },
+            { role: "member", text: "Les voit sur le plan, en lecture seule." },
+          ],
+        },
+        { type: "note", tone: "tip", text: "Les numéros de voie suivent le patch : change le patch et les numéros du plan changent avec lui." },
+        { type: "shot", id: "rider-stage-plot-extras", caption: "Le plan de scène d’un mariage : un praticable batterie, deux arrivées électriques, un récepteur in-ear et les voies de chaque musicien, avec JARDIN et COUR." },
+      ],
+    },
+    {
+      id: "tech-pack-and-day-of-show",
+      title: "Tech pack et jour J",
+      summary: "Une page pour l’équipe technique de la salle : scène, voies, retours, électricité, horaires et qui appeler le jour J.",
+      roles: ["admin", "member"],
+      kind: "task",
+      keywords: ["tech pack", "fiche technique", "pdf de la fiche", "une page", "jour j", "contact", "ouverture des portes", "couvre-feu", "arrivée", "balance", "version", "retours", "électricité"],
+      related: ["rider-and-stage", "stage-plot-risers-and-power", "venue-rider-page", "input-list-for-the-engineer", "gig-times-and-venue"],
+      body: [
+        { type: "p", text: "La première page du PDF de la fiche technique est un tech pack : tout ce qu’il faut à l’équipe de la salle sur une seule feuille. Remplis le jour J une fois : il s’imprime là et s’affiche sur la page de la salle." },
+        {
+          type: "steps",
+          title: "Remplir le jour J (admins)",
+          items: [
+            "Ouvre le concert et touche **OUVRIR** à côté de **FICHE TECHNIQUE & SCÈNE**.",
+            "À côté de **JOUR J**, touche **MODIFIER**.",
+            "Saisis le **Nom du contact**, le **Rôle (ex. chef d’orchestre)** et le **Téléphone** : la personne que la salle appelle ce jour-là.",
+            "Règle **Ouverture des portes** et **Couvre-feu**. Les heures d’arrivée, de balance et de concert viennent du concert lui-même ([[gig-times-and-venue]]).",
+            "Touche **ENREGISTRER**.",
+          ],
+        },
+        {
+          type: "list",
+          title: "Ce que montre la carte",
+          items: [
+            "Le nom, le rôle et le téléphone du contact, avec un bouton rond qui appelle le numéro.",
+            "**Ouverture des portes** et **Couvre-feu**.",
+            "Tout le groupe voit la carte dès qu’une information est remplie. Seuls les admins la modifient.",
+          ],
+        },
+        {
+          type: "steps",
+          title: "Envoyer le tech pack",
+          items: [
+            "Dans **FICHE TECHNIQUE & SCÈNE**, touche **PDF** ou **Partager le PDF de la fiche**.",
+            "Envoie le fichier comme d’habitude. Le partager compte comme un envoi, comme pour le lien.",
+          ],
+        },
+        {
+          type: "list",
+          title: "Ce qu’il y a sur la page 1",
+          items: [
+            "La version et celle qu’elle remplace, par exemple v3 · remplace la v2, pour que la salle sache quelle feuille est la bonne.",
+            "Qui appeler le jour J : nom, rôle et téléphone.",
+            "Arrivée, balance, ouverture des portes, concert et couvre-feu. En anglais, les heures sont sur 12 heures ; dans les autres langues, sur 24 heures.",
+            "Le plan de la disposition principale, avec praticables, arrivées électriques, pieds, récepteurs in-ear, numéros de voie, JARDIN et COUR ([[stage-plot-risers-and-power]]).",
+            "Les retours et l’électricité d’un coup d’œil, par exemple 3 retours · 1 récepteur in-ear et 2 arrivées · 4 prises, 20 A.",
+            "Le patch en lignes compactes.",
+          ],
+        },
+        { type: "p", text: "La page 2 contient qui apporte quoi, les autres dispositions, les conditions et l’accueil." },
+        { type: "note", tone: "tip", text: "Le format suit ton groupe, comme ses unités de scène : US Letter pour un groupe américain, A4 partout ailleurs." },
+        { type: "note", tone: "privacy", text: "La salle voit le contact que tu mets sur la carte. Le tech pack ne montre jamais le client ni aucun cachet." },
+        { type: "shot", id: "rider-day-of-show", caption: "Le panneau Jour J : qui la salle appelle ce jour-là, l’ouverture des portes et le couvre-feu." },
+      ],
+    },
+    {
+      id: "venue-rider-page",
+      title: "La page de la fiche technique pour la salle",
+      summary: "Ce que voit la salle quand elle ouvre ton lien : le tech pack en page web, avec un bouton d’appel et les téléchargements.",
+      roles: ["admin", "member"],
+      kind: "reference",
+      keywords: ["page de la salle", "lien de la fiche technique", "page partagée", "télécharger le pdf", "télécharger le csv", "imprimer", "appeler", "régisseur", "ingé son", "sans compte"],
+      related: ["rider-and-stage", "tech-pack-and-day-of-show", "stage-plot-risers-and-power", "input-list-for-the-engineer"],
+      body: [
+        { type: "p", text: "Quand tu partages le lien de la fiche technique, la salle ouvre une page web : pas de compte, pas d’app. Elle montre la même chose que le PDF du tech pack, dans la langue de la salle quand elle est disponible." },
+        {
+          type: "list",
+          title: "En haut",
+          items: [
+            "Le groupe, le concert, la date et la salle.",
+            "La version et celle qu’elle remplace, par exemple v3 · remplace la v2.",
+            "**Jour J** : le nom, le rôle et le téléphone du contact, avec un bouton qui appelle le numéro depuis un téléphone.",
+            "**Chargement**, **Balances**, **Ouverture des portes**, **Concert** et **Couvre-feu**.",
+          ],
+        },
+        {
+          type: "list",
+          title: "La scène et les voies",
+          items: [
+            "**Plan de scène** : praticables à l’échelle avec leurs dimensions, arrivées électriques avec prises et ampères, pieds de micro, récepteurs in-ear et les numéros de voie de chaque musicien. **JARDIN** et **COUR** indiquent les côtés.",
+            "**Retours** et **Électricité**, résumés sous le plan.",
+            "**Patch** : chaque voie avec son micro ou sa DI, son pied, le 48V et les notes.",
+            "**Qui apporte quoi**, puis les demandes et les notes de la fiche technique.",
+          ],
+        },
+        {
+          type: "steps",
+          title: "Ce que la salle peut faire",
+          items: [
+            "Toucher **Télécharger le PDF** pour avoir le tech pack en fichier.",
+            "Toucher **Télécharger le CSV** pour avoir le patch, pour un tableur ou pour la console.",
+            "Toucher **Imprimer ou enregistrer en PDF** pour imprimer la page.",
+          ],
+        },
+        { type: "note", tone: "tip", text: "La page montre toujours la fiche technique telle qu’elle est maintenant. Partage le lien une fois, puis continue à modifier : la salle voit le nouveau numéro de version." },
+        { type: "note", tone: "privacy", text: "La page ne montre jamais le client ni aucun cachet. La salle voit le contact du jour J que tu as choisi." },
+        { type: "shot", id: "rider-venue-page", caption: "La page de la salle pour un mariage : version, qui appeler, les horaires et le plan de scène." },
+      ],
+    },
+    {
       id: "fee-and-payouts-on-a-gig",
       title: "Cachet et paiements d’un concert",
       summary: "Vois le cachet du groupe et ce qu’on doit à chaque musicien, et marque les musiciens comme payés après le concert.",
       roles: ["admin", "member"],
       kind: "task",
       keywords: ["paiement", "payer les musiciens", "marquer comme payé", "caisse du groupe", "acompte", "mon cachet", "règlement", "devis accepté", "remise"],
-      related: ["gig-expenses-and-mileage", "payouts-due", "gig-lineup-and-fees", "gig-on-home", "what-members-see-on-a-gig"],
+      related: ["how-a-musician-was-paid", "gig-expenses-and-mileage", "payouts-due", "my-money", "gig-lineup-and-fees", "gig-on-home", "what-members-see-on-a-gig"],
       body: [
         {
           type: "steps",
@@ -817,7 +962,7 @@ const gigs: AreaText = {
           items: [
             "Ouvre le concert et touche **CACHET & PAIEMENTS** sur la carte du cachet. (Sur iPad, ouvre l’onglet **ARGENT**.)",
             "La feuille, marquée **Admins seulement**, montre le **Cachet du groupe**, **PAIEMENTS À FAIRE · {count}** avec le montant encore dû, et **MUSICIENS · {paid} SUR {total} PAYÉS**.",
-            "Touche l’interrupteur rond à côté d’un musicien (**{name} payé**) pour le marquer payé ou non payé.",
+            "Touche l’interrupteur rond à côté d’un musicien (**{name} payé**) pour le marquer payé ou non payé. Quand tu le marques payé, BandWith demande comment et quand ([[how-a-musician-was-paid]]).",
             "Ou touche **TOUT MARQUER COMME PAYÉ** pour marquer tous les musiciens qui ont confirmé, ont un cachet et ne sont pas encore payés.",
             "Touche le crayon (**Modifier le cachet**) pour changer les cachets, **Cachet à définir** ou le supplément du groupe.",
             "Touche **Ajouter une dépense** pour un coût du concert, comme le kilométrage ou une location : il est déduit de la caisse du groupe ([[gig-expenses-and-mileage]]).",
@@ -889,6 +1034,70 @@ const gigs: AreaText = {
         { type: "note", tone: "tip", text: "Pour un groupe aux États-Unis, le tarif par mile part du barème professionnel de l’IRS à la date du concert. C’est une aide, pas un conseil fiscal : change-le si tu utilises un autre tarif. Ailleurs, le tarif est vide au départ." },
         { type: "note", tone: "privacy", text: "Les dépenses sont réservées aux admins, comme le cachet du groupe et la caisse du groupe. Les membres ne voient que leur propre cachet." },
         { type: "shot", id: "gig-expense-mileage", caption: "Ajout du kilométrage : 120 miles au barème de l’IRS, avec le montant sur le bouton." },
+      ],
+    },
+    {
+      id: "how-a-musician-was-paid",
+      title: "Noter comment et quand un musicien a été payé",
+      summary: "Marque un paiement avec son mode, sa date et une note, et télécharge un relevé pour chaque musicien.",
+      roles: ["admin", "member"],
+      kind: "task",
+      keywords: ["paiement", "payé", "zelle", "venmo", "paypal", "espèces", "chèque", "virement", "date de paiement", "mode de paiement", "relevé", "pdf", "fin d’année"],
+      related: ["fee-and-payouts-on-a-gig", "payouts-due", "my-money", "what-members-see-of-money"],
+      body: [
+        { type: "p", text: "Quand tu marques un musicien comme payé, BandWith demande comment et quand. L’information reste sur le concert et va sur le relevé du musicien. BandWith garde la trace du paiement ; il n’envoie pas d’argent." },
+        {
+          type: "steps",
+          title: "Marquer un musicien comme payé (admins)",
+          items: [
+            "Ouvre le concert et touche **CACHET & PAIEMENTS** sur la carte du cachet. (Sur iPad, ouvre l’onglet **ARGENT**.)",
+            "Touche l’interrupteur rond à côté d’un musicien (**{name} payé**). Le panneau **Marquer comme payé** s’ouvre.",
+            "Sous **Mode de paiement**, choisis **Zelle**, **Venmo**, **PayPal**, **Espèces**, **Chèque** ou **Virement**.",
+            "Vérifie **Payé le** : la date part d’aujourd’hui. Choisis un jour antérieur si tu as payé avant. Un jour à venir n’est pas accepté.",
+            "Ajoute une **Note (facultative)** de 120 caractères au plus, par exemple un numéro de chèque.",
+            "Touche **Marquer comme payé**.",
+          ],
+        },
+        {
+          type: "list",
+          title: "Ensuite",
+          items: [
+            "La ligne du musicien indique, par exemple, Payé · Zelle · 6 déc., avec la note en dessous.",
+            "Touche cette ligne (**Modifier le paiement de {name}**) pour ouvrir **Détails du paiement** et corriger le mode, la date ou la note. Puis touche **Enregistrer**.",
+            "**TOUT MARQUER COMME PAYÉ** ouvre le même panneau une seule fois, pour tous les musiciens à qui un paiement est dû.",
+            "Touche de nouveau l’interrupteur pour annuler : le mode, la date et la note sont effacés.",
+          ],
+        },
+        {
+          type: "steps",
+          title: "Télécharger le relevé d’un musicien (admins)",
+          items: [
+            "Dans le panneau du cachet, touche **Relevés des musiciens**. Le panneau **Relevé de paiements** s’ouvre.",
+            "Choisis le musicien.",
+            "Sous **Période**, choisis **Cette année**, **L’année dernière** ou **Perso**. Avec **Perso**, règle **Du** et **Au**.",
+            "Le panneau montre les totaux **PAYÉ** et **À PAYER** et les concerts de la période.",
+            "Touche **Télécharger le PDF**.",
+          ],
+        },
+        {
+          type: "list",
+          title: "Ce que liste le relevé",
+          items: [
+            "Chaque concert avec sa date et le cachet du musicien.",
+            "Payé, à payer ou à venir, avec le mode et le jour du paiement.",
+            "Les totaux de la période.",
+            "Il liste les paiements que le groupe a enregistrés dans BandWith. Ce n’est pas un document fiscal.",
+          ],
+        },
+        {
+          type: "roles",
+          rows: [
+            { role: "admin", text: "Note le mode, la date et la note pour chaque musicien, et télécharge le relevé de n’importe lequel." },
+            { role: "member", text: "Voit seulement sa propre ligne sur le concert, par exemple Payé · Espèces · 28 nov. avec la note, et son propre relevé dans [[my-money]]." },
+          ],
+        },
+        { type: "note", tone: "privacy", text: "Un membre ne voit jamais le mode, la note ou le cachet d’un autre musicien. La note que tu écris est lue par ce musicien : parle seulement du paiement." },
+        { type: "shot", id: "payout-how-paid", caption: "Marquer un musicien comme payé : le mode, la date et une note." },
       ],
     },
 

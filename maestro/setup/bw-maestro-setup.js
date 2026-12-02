@@ -32,7 +32,7 @@
 (function () {
   'use strict';
   var FLAG = 'bw-maestro';
-  var DB_KEY = 'bw-demo-db-v6';
+  var DB_KEY = 'bw-demo-db-v7';
   var ME = '10000001-0000-4000-8000-000000000001';
 
   // Fixed clock (Date only; timers untouched), same moment as the e2e suite.

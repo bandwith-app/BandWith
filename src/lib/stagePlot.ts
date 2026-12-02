@@ -90,6 +90,22 @@ export interface StageData {
   extrasLoaded?: boolean;
   /** Day-of-show contact, doors and curfew (206, show_info). Absent: not loaded, not written. */
   showInfo?: ShowInfo;
+  /** Monitor mixes (209, monitor_mixes); mix # is the place in the list. Absent: not loaded, not written. */
+  monitorMixes?: MonitorMix[];
+}
+
+export type MixKind = 'wedge' | 'iem';
+
+/** One monitor mix (plan R7): who hears it, through what, and what they want in it. */
+export interface MonitorMix {
+  id: string;
+  kind: MixKind;
+  /** First name, as in the input list's WHO. */
+  who: string;
+  /** Free text: "More vox, kick". */
+  wants: string;
+  /** The wedges / IEM packs on the plots that carry this mix (their badge shows its number). */
+  itemIds: string[];
 }
 
 /** Who the venue calls on the day, and the times the event row doesn't have. */
@@ -116,9 +132,11 @@ export interface StageRow {
   plot_extras?: unknown;
   /** Own column (206): day-of-show contact, doors, curfew. */
   show_info?: unknown;
+  /** Own column (209): [{ id, kind: 'wedge' | 'iem', who, wants, items: [plot item ids] }]. */
+  monitor_mixes?: unknown;
 }
 
-export const LIMITS = { plots: 6, items: 40, inputs: 96, lines: 40, text: 80 } as const;
+export const LIMITS = { plots: 6, items: 40, inputs: 96, lines: 40, text: 80, mixes: 24 } as const;
 
 export const EMPTY_STAGE: StageData = {
   plots: [],
@@ -230,6 +248,7 @@ export function asStageData(row: Partial<StageRow> | null | undefined): StageDat
     return more.length ? { ...p, items: [...p.items, ...more].slice(0, LIMITS.items) } : p;
   });
   const showInfo = row.show_info !== undefined && row.show_info !== null ? asShowInfo(row.show_info) : undefined;
+  const monitorMixes = row.monitor_mixes !== undefined && row.monitor_mixes !== null ? asMonitorMixes(row.monitor_mixes) : undefined;
   return {
     plots,
     inputs,
@@ -240,7 +259,76 @@ export function asStageData(row: Partial<StageRow> | null | undefined): StageDat
     ...(Object.keys(inputDetails).length ? { inputDetails } : {}),
     ...(extrasLoaded ? { extrasLoaded: true } : {}),
     ...(showInfo ? { showInfo } : {}),
+    ...(monitorMixes ? { monitorMixes } : {}),
   };
+}
+
+/** The monitor mixes of a row (snake or camel case), sanitised. */
+export function asMonitorMixes(v: unknown): MonitorMix[] {
+  if (!Array.isArray(v)) return [];
+  const out: MonitorMix[] = [];
+  for (const x of v) {
+    if (!x || typeof x !== 'object') continue;
+    const o = x as Record<string, unknown>;
+    const who = str(o.who, 30);
+    const wants = str(o.wants, 80);
+    const ids = Array.isArray(o.items) ? o.items : Array.isArray(o.itemIds) ? o.itemIds : [];
+    const itemIds = [...new Set(ids.map((i) => str(i, 40)).filter(Boolean))].slice(0, 12);
+    if (!who && !wants && itemIds.length === 0) continue;
+    out.push({ id: str(o.id, 40) || newId(), kind: o.kind === 'iem' ? 'iem' : 'wedge', who, wants, itemIds });
+    if (out.length >= LIMITS.mixes) break;
+  }
+  return out;
+}
+
+const mixesRow = (list: MonitorMix[]): Record<string, unknown>[] =>
+  asMonitorMixes(list).map((m) => ({ id: m.id, kind: m.kind, who: m.who, wants: m.wants, items: m.itemIds }));
+
+/** "M2": the mix a wedge or IEM pack carries, for its badge on the plot. '' when none. */
+export function mixBadge(itemId: string, mixes: MonitorMix[] | undefined): string {
+  const nums = (mixes ?? []).map((m, i) => (m.itemIds.includes(itemId) ? i + 1 : 0)).filter(Boolean);
+  return nums.map((n) => `M${n}`).join(', ');
+}
+
+/** The mixes without links to monitors that are no longer on any plot. */
+export function pruneMixes(mixes: MonitorMix[] | undefined, plots: StagePlot[]): MonitorMix[] | undefined {
+  if (!mixes) return mixes;
+  const ids = new Set(plots.flatMap((p) => p.items.filter((i) => i.kind === 'wedge' || i.kind === 'iem').map((i) => i.id)));
+  return mixes.map((m) => ({ ...m, itemIds: m.itemIds.filter((id) => ids.has(id)) }));
+}
+
+/** The wedges, then the IEM packs of a plot, each left to right. */
+export const monitorsOf = (plot: StagePlot | undefined): PlotItem[] => {
+  const of = (kind: PlotItemKind) => (plot?.items ?? []).filter((i) => i.kind === kind).sort((a, b) => a.x - b.x || a.y - b.y);
+  return [...of('wedge'), ...of('iem')];
+};
+
+/**
+ * A first mix list from a plot: one mix per wedge and per IEM pack. An IEM
+ * pack is named by its caption; a wedge by who stands nearest to it (the WHO
+ * of that musician's first channel).
+ */
+export function mixesFromPlot(plot: StagePlot | undefined, inputs: InputChannel[]): MonitorMix[] {
+  const players = playersOf(plot);
+  const whoOf = (p: PlotItem | undefined) => (p ? inputs.find((c) => c.itemId === p.id && c.who)?.who ?? '' : '');
+  return monitorsOf(plot)
+    .slice(0, LIMITS.mixes)
+    .map((m) => {
+      const near = [...players].sort((a, b) => Math.hypot(a.x - m.x, a.y - m.y) - Math.hypot(b.x - m.x, b.y - m.y))[0];
+      return {
+        id: newId(),
+        kind: m.kind === 'iem' ? ('iem' as const) : ('wedge' as const),
+        who: m.kind === 'iem' && m.label ? m.label.slice(0, 30) : whoOf(near),
+        wants: '',
+        itemIds: [m.id],
+      };
+    });
+}
+
+/** "1 · Wedge · Leo: More vox, kick" (the PDF and the venue's page; `tr` gets 'Wedge' / 'IEM'). */
+export function mixText(mix: MonitorMix, index: number, tr: (s: string) => string = (s) => s): string {
+  const head = [String(index + 1), tr(mix.kind === 'iem' ? 'IEM' : 'Wedge'), mix.who].filter(Boolean).join(' · ');
+  return mix.wants ? `${head}: ${mix.wants}` : head;
 }
 
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
@@ -335,6 +423,7 @@ export function toStageRow(d: StageData): StageRow {
     ...(clean.inputDetails ? { input_details: clean.inputDetails } : {}),
     ...(writeExtras ? { plot_extras: asStageDataExtras(d, extras) } : {}),
     ...(d.showInfo !== undefined ? { show_info: showInfoRow(d.showInfo) } : {}),
+    ...(d.monitorMixes !== undefined ? { monitor_mixes: mixesRow(d.monitorMixes) } : {}),
   };
 }
 

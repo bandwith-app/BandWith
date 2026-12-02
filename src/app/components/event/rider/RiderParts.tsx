@@ -14,7 +14,7 @@ type T = ReturnType<typeof useT>;
 
 /** "Dec 2" in English (American, like the rest of the gig page), "2 dic" in Italian. */
 export const shortDate = (iso?: string | null): string =>
-  iso ? new Date(iso).toLocaleDateString(intlLocale('en-US'), { day: 'numeric', month: 'short' }) : '';
+  iso ? new Date(iso).toLocaleDateString(intlLocale(), { day: 'numeric', month: 'short' }) : '';
 
 /**
  * "Sent Dec 1", "Not sent yet". Whether the venue has seen it is not shown:
@@ -22,9 +22,25 @@ export const shortDate = (iso?: string | null): string =>
  */
 export function riderStatusLine(rider: EventRider | null, t: T): string {
   if (!rider) return t('No rider linked to this gig yet');
+  if (rider.answer) return riderAnswerLine(rider, t) ?? '';
   if (rider.sentAt) return t('Sent {date}', { context: 'rider', date: shortDate(rider.sentAt) });
   return t('Not sent yet');
 }
+
+/**
+ * What the venue said on the rider page (plan R8): "Looks good · Jane D.,
+ * production manager · 1 Dec", "Needs changes · …", or "Waiting for the venue"
+ * for a sent rider with no answer on its version. Null before it is sent.
+ */
+export function riderAnswerLine(rider: EventRider | null, t: T): string | null {
+  const a = rider?.answer;
+  if (!a) return rider?.sentAt ? t('Waiting for the venue') : null;
+  const who = [a.name, a.role].filter(Boolean).join(', ');
+  return [a.answer === 'ok' ? t('Looks good') : t('Needs changes'), who, shortDate(a.at)].filter(Boolean).join(' · ');
+}
+
+/** The venue's note with its answer (admins), in quotes. */
+export const riderAnswerNote = (rider: EventRider | null): string | null => (rider?.answer?.note ? `“${rider.answer.note}”` : null);
 
 /** Section heading inside a card: "STAGE PLOT", right-hand meta. */
 export const CardHead: React.FC<{ title: string; meta?: React.ReactNode; className?: string }> = ({ title, meta, className }) => (
@@ -220,13 +236,21 @@ export const RiderStatusCard: React.FC<{
       <span className="bw-label-md truncate">{value || '—'}</span>
     </div>
   );
+  const answerLine = riderAnswerLine(rider, t);
+  const answerNote = riderAnswerNote(rider);
   return (
     <section className="rounded-[24px] bg-black text-white p-5 flex flex-col gap-4" aria-label={t('Technical rider')}>
       <div className="flex items-center justify-between gap-3">
         <span className="bw-label-sm min-w-0 truncate">
           {rider ? t('TECHNICAL RIDER · V{version}', { version: rider.version }) : t('TECHNICAL RIDER')}
         </span>
-        {rider?.sentAt ? <Tag className="bg-white/15 text-white h-5 px-2">{t('SENT')}</Tag> : null}
+        {rider?.answer ? (
+          <Tag className={cn('h-5 px-2', rider.answer.answer === 'ok' ? 'bg-[var(--accent)] text-black' : 'bg-warning text-warning-foreground')}>
+            {rider.answer.answer === 'ok' ? t('LOOKS GOOD') : t('NEEDS CHANGES')}
+          </Tag>
+        ) : rider?.sentAt ? (
+          <Tag className="bg-white/15 text-white h-5 px-2">{t('SENT')}</Tag>
+        ) : null}
       </div>
       {rider ? (
         <>
@@ -234,6 +258,13 @@ export const RiderStatusCard: React.FC<{
             {tile(t('VERSION'), `v${rider.version}`)}
             {tile(t('SENT'), shortDate(rider.sentAt))}
           </div>
+          {answerLine && (
+            <div role="group" aria-label={t("The venue's answer")} className="rounded-[12px] bg-white/[0.08] px-3 py-2.5 flex flex-col gap-1 min-w-0">
+              <span className="bw-label-xs text-white/60">{t('VENUE')}</span>
+              <span className="bw-body-sm font-medium break-words">{answerLine}</span>
+              {answerNote && <span className="bw-body-sm text-white/70 break-words">{answerNote}</span>}
+            </div>
+          )}
           <p className="bw-body-sm text-white/70">{t('Linked to {event}.', { event: eventTitle })}</p>
         </>
       ) : (

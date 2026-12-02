@@ -58,7 +58,7 @@ export const buildStatementPdfBytes = (input: StatementPdfInput): Uint8Array => 
   const lang = input.lang ?? 'en';
   const now = input.now ?? new Date();
   const tr = (source: string, vars?: Record<string, string | number>) => translate(lang, source, vars);
-  const tag = intlLocale('en-US', lang);
+  const tag = intlLocale(lang);
   const date = (isoDay?: string | null) => {
     if (!isoDay) return '';
     const [y, m, d] = isoDay.split('-').map(Number);

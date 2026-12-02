@@ -30,7 +30,7 @@ afterEach(() => setLocalePref('en'));
 describe('contract message', () => {
   it('keeps English as before by default', () => {
     expect(buildSendMessage(contract(), 'The Band').body).toBe(
-      'Hi Giulia,\n\nPlease find attached the contract "Gala" for Villa Rossi on 20 Mar 2027.\nPlease review it and send it back signed.\n\nBest regards,\nThe Band',
+      'Hi Giulia,\n\nPlease find attached the contract "Gala" for Villa Rossi on Mar 20, 2027.\nPlease review it and send it back signed.\n\nBest regards,\nThe Band',
     );
   });
 

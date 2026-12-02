@@ -26,7 +26,7 @@ export const PayoutsDueCard: React.FC<{
   const shown = gigs.slice(0, MAX_GIGS);
   const dayOf = (date: string) => {
     const d = parseLocalDate(date);
-    return isNaN(d.getTime()) ? '' : d.toLocaleDateString(intlLocale('en-US'), { weekday: 'short', day: 'numeric', month: 'short' });
+    return isNaN(d.getTime()) ? '' : d.toLocaleDateString(intlLocale(), { weekday: 'short', day: 'numeric', month: 'short' });
   };
 
   return (

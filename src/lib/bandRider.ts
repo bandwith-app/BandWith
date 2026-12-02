@@ -1,0 +1,147 @@
+/**
+ * The band rider (plan R6, migration 208, table band_stage): one rider per
+ * band that every new gig starts from.
+ *
+ * Copied, never linked (decision D2): a gig keeps its own copy in
+ * event_stage, so a rider already sent to a venue does not change when the
+ * band rider does. These helpers make the copy in both directions, say how a
+ * gig's copy differs ("2 changes for this gig") and what a sent rider needs
+ * before its gig is updated (a new version).
+ */
+import { asStageData, toStageRow, type StageData, type StageRow } from './stagePlot';
+
+export interface BandRider {
+  /** Same shape as a gig's stage; venue agreed and the day of show stay empty. */
+  stage: StageData;
+  /**
+   * The band's usual hospitality / notes: the starting "Notes & terms" of a
+   * gig's rider. Admin-only, like the text of a contract: kept in
+   * band_stage_terms, apart from the row members read. '' for members.
+   */
+  terms: string;
+}
+
+/** The parts a gig's copy can differ in, in page order. */
+export type RiderSection = 'plot' | 'inputs' | 'monitors' | 'mixer' | 'brings' | 'provides';
+
+export const TERMS_MAX = 8000;
+
+/** Hospitality & notes as kept: trimmed, at most TERMS_MAX. */
+export const cleanTerms = (v: unknown): string => (typeof v === 'string' ? v.trim().slice(0, TERMS_MAX) : '');
+
+/** A band_stage row, sanitised, with the admin-only terms read apart from it (band_stage_terms). */
+export function asBandRider(row: Partial<StageRow> | null | undefined, terms: unknown = ''): BandRider {
+  const stage = asStageData(row ? { ...row, plot_extras: row.plot_extras ?? {}, venue_agreed: false, show_info: undefined } : { plot_extras: {} });
+  // `monitor_mixes` is absent on a database before 209: then the mixes are not loaded, and not written.
+  return { stage, terms: cleanTerms(terms) };
+}
+
+/** What gets written to band_stage: every column, so emptying a section sticks. Never the terms (band_stage_terms). */
+export function toBandStageRow(rider: BandRider): Record<string, unknown> {
+  const { venue_agreed: _agreed, show_info: _show, ...row } = toStageRow({ ...templateOf(rider.stage), extrasLoaded: true });
+  return {
+    ...row,
+    input_details: row.input_details ?? {},
+    plot_extras: row.plot_extras ?? {},
+  };
+}
+
+/** A stage without what belongs to one gig or one lineup. */
+const templateOf = (stage: StageData): StageData => {
+  const { showInfo: _show, ...rest } = stage;
+  return {
+    ...rest,
+    venueAgreed: false,
+    plots: rest.plots.map((p) => ({ ...p, items: p.items.map((i) => ({ ...i })) })),
+    inputs: rest.inputs.map(({ auto: _auto, ...c }) => ({ ...c })),
+    bandBrings: [...rest.bandBrings],
+    venueProvides: [...rest.venueProvides],
+    inputDetails: rest.inputDetails ? Object.fromEntries(Object.entries(rest.inputDetails).map(([k, v]) => [k, { ...v }])) : undefined,
+    ...(rest.monitorMixes ? { monitorMixes: rest.monitorMixes.map((m) => ({ ...m, itemIds: [...m.itemIds] })) } : {}),
+  };
+};
+
+/** "Save this gig's rider as the band rider". */
+export function bandRiderFromGig(gig: StageData, terms = ''): BandRider {
+  return { stage: { ...templateOf(gig), extrasLoaded: true }, terms };
+}
+
+/**
+ * A gig's copy of the band rider. `keep` is the gig's current stage on
+ * "Update gigs coming up": its day of show stays, "the venue agreed" starts
+ * again (what was agreed has changed).
+ */
+export function gigFromBandRider(band: StageData, keep?: StageData | null): StageData {
+  const copy = templateOf(band);
+  return {
+    ...copy,
+    inputDetails: copy.inputDetails ?? {},
+    extrasLoaded: true,
+    venueAgreed: false,
+    ...(keep?.showInfo !== undefined ? { showInfo: keep.showInfo } : {}),
+  };
+}
+
+/** JSON with sorted keys, so the same content compares equal however it was built. */
+const stable = (v: unknown): string =>
+  JSON.stringify(v, (_k, x) =>
+    x && typeof x === 'object' && !Array.isArray(x)
+      ? Object.fromEntries(Object.entries(x as Record<string, unknown>).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)))
+      : x,
+  );
+
+const parts = (stage: StageData): Record<RiderSection, string> => {
+  const row = toStageRow({ ...templateOf(stage), extrasLoaded: true });
+  return {
+    plot: stable([row.plots, row.plot_extras ?? {}]),
+    inputs: stable([row.inputs, row.input_details ?? {}]),
+    monitors: stable(row.monitor_mixes ?? []),
+    mixer: stable(row.mixer ?? ''),
+    brings: stable(row.band_brings),
+    provides: stable(row.venue_provides),
+  };
+};
+
+/** The sections of a gig's stage that differ from the band rider ("2 changes for this gig"). */
+export function riderChanges(band: StageData, gig: StageData): RiderSection[] {
+  const a = parts(band);
+  const b = parts(gig);
+  return (Object.keys(a) as RiderSection[]).filter((k) => a[k] !== b[k]);
+}
+
+/** True when the band rider has something a gig could start from. */
+export const hasBandRider = (rider: BandRider | null | undefined): rider is BandRider =>
+  !!rider &&
+  (rider.stage.plots.some((p) => p.items.length > 0) || rider.stage.inputs.length > 0 || rider.stage.bandBrings.length > 0 || rider.stage.venueProvides.length > 0);
+
+type Tr = (english: string, vars?: Record<string, string | number>) => string;
+
+export function sectionName(section: RiderSection, t: Tr): string {
+  switch (section) {
+    case 'plot': return t('Stage plot');
+    case 'inputs': return t('Input list');
+    case 'monitors': return t('Monitor mixes');
+    case 'mixer': return t('Mixer');
+    case 'brings': return t('Band brings');
+    case 'provides': return t('Venue provides');
+  }
+}
+
+/** "2 changes for this gig" */
+export const changesLabel = (count: number, t: Tr): string =>
+  count === 1 ? t('1 change for this gig') : t('{count} changes for this gig', { count });
+
+/**
+ * What to write on a gig's rider document before its stage is updated: one
+ * already sent (or seen) becomes the next version, back in draft, so the
+ * version the venue has is never edited in place. Null: never sent, nothing
+ * to do.
+ */
+export function riderNewVersion(
+  rider: { version?: number | null; status?: string | null; sentAt?: string | null } | null | undefined,
+): { version: number; status: 'draft'; sent_at: null; viewed_at: null } | null {
+  if (!rider) return null;
+  const sent = !!rider.sentAt || (!!rider.status && rider.status !== 'draft');
+  if (!sent) return null;
+  return { version: Math.min(999, (rider.version ?? 1) + 1), status: 'draft', sent_at: null, viewed_at: null };
+}

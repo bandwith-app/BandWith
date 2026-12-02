@@ -56,10 +56,10 @@ async function openWithCount(app: App, song: { bpm: number; time: string; bars?:
   const { page } = app;
   await page.goto('/');
   await expect(page.getByRole('button', { name: app.t('Home'), exact: true }).first()).toBeVisible({ timeout: 30_000 });
-  await expect.poll(() => page.evaluate(() => !!localStorage.getItem('bw-demo-db-v6')), { timeout: 30_000 }).toBe(true);
+  await expect.poll(() => page.evaluate(() => !!localStorage.getItem('bw-demo-db-v7')), { timeout: 30_000 }).toBe(true);
   await page.evaluate(
     ({ song, style }) => {
-      const k = 'bw-demo-db-v6';
+      const k = 'bw-demo-db-v7';
       const db = JSON.parse(localStorage.getItem(k) || '{}');
       const s = db.songs.find((x: { title: string }) => x.title === 'Superstition');
       Object.assign(s, { bpm: song.bpm, time_signature: song.time, count_in_bars: song.bars ?? 1, pickup_beats: song.pickup ?? 0, backing_track: !!song.backing });
@@ -242,7 +242,7 @@ async function secondDevice(app: App): Promise<{ page: Page; other: App }> {
 /** The demo user becomes a member in the shared demo database (read by tabs loaded after this). */
 const becomeMember = (app: App) =>
   app.page.evaluate(() => {
-    const k = 'bw-demo-db-v6';
+    const k = 'bw-demo-db-v7';
     const d = JSON.parse(localStorage.getItem(k) || '{}');
     for (const m of d.band_members || []) if (m.user_id === '10000001-0000-4000-8000-000000000001') m.role = 'member';
     localStorage.setItem(k, JSON.stringify(d));

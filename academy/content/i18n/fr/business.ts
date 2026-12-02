@@ -822,7 +822,7 @@ const business: AreaText = {
       roles: ["admin", "member", "deputy"],
       kind: "task",
       keywords: ["paiement", "payer les musiciens", "marquer comme payé", "payé", "dû", "cachet", "pas encore payé"],
-      related: ["what-members-see-of-money", "analytics", "gig-workspace"],
+      related: ["how-a-musician-was-paid", "my-money", "what-members-see-of-money", "analytics", "gig-workspace"],
       body: [
         { type: "p", text: "Un paiement est à faire quand un concert du groupe est terminé (confirmé ou terminé), que le musicien a confirmé, qu’il a un cachet supérieur à zéro et qu’il n’est pas encore marqué payé. Il s’agit du groupe qui paie ses musiciens, pas du client qui paie le groupe." },
         {
@@ -831,7 +831,7 @@ const business: AreaText = {
           items: [
             "Sur l’accueil, dans **À vous**, touche **Payer** sur **Paiements à faire**. Tu peux aussi ouvrir le concert et toucher **CACHET & PAIEMENTS**.",
             "La feuille **Cachet & paiements** montre le **Cachet du groupe**, **PAIEMENTS À FAIRE · {count}** avec le montant, et chaque musicien avec son cachet et **PAYÉ** ou **EN ATTENTE**.",
-            "Touche l’interrupteur rond à côté d’un musicien pour le marquer payé, ou touche-le de nouveau pour annuler.",
+            "Touche l’interrupteur rond à côté d’un musicien pour le marquer payé, ou touche-le de nouveau pour annuler. Quand tu le marques payé, un panneau demande comment et quand ([[how-a-musician-was-paid]]).",
             "Ou touche **TOUT MARQUER COMME PAYÉ**. Cela marque les musiciens à qui un paiement est dû : ceux qui ont confirmé, ont un cachet supérieur à zéro et ne sont pas encore payés. Ceux qui n’ont pas confirmé restent tels quels.",
           ],
         },
@@ -840,7 +840,7 @@ const business: AreaText = {
           type: "roles",
           rows: [
             { role: "admin", text: "Voit chaque musicien à payer sur chaque concert et le marque payé." },
-            { role: "member", text: "Voit seulement son propre paiement : **On te doit {amount}** dans **À vous** sur l’accueil, avec **Ouvrir**. Sur le concert, **DÉTAILS DU PAIEMENT** montre **Ton cachet attribué** et **PAYÉ** ou **EN ATTENTE**. Les membres ne peuvent changer ni les cachets ni les paiements." },
+            { role: "member", text: "Voit seulement son propre paiement : **On te doit {amount}** dans **À vous** sur l’accueil, avec **Ouvrir**. Sur le concert, **DÉTAILS DU PAIEMENT** montre **Ton cachet attribué** et **PAYÉ** ou **EN ATTENTE**. Les membres ne peuvent changer ni les cachets ni les paiements. **Mon argent** liste chaque concert et chaque paiement de l’année ([[my-money]])." },
             { role: "deputy", text: "Comme un membre : seulement son propre cachet pour le concert qu’il assure." },
           ],
         },
@@ -877,7 +877,7 @@ const business: AreaText = {
       roles: ["admin", "member", "deputy"],
       kind: "reference",
       keywords: ["confidentialité", "cachets", "qui voit quoi", "cachet du membre", "confidentiel"],
-      related: ["payouts-due", "money-on-home", "analytics", "contracts-and-docs"],
+      related: ["my-money", "payouts-due", "money-on-home", "analytics", "contracts-and-docs"],
       body: [
         { type: "note", tone: "privacy", text: "Les membres et les remplaçants ne voient que leur propre cachet et la logistique. Ils ne voient jamais les cachets des autres, les totaux des devis, le prix du concert, le client ni les finances du groupe. C’est la base de données qui l’impose, ce n’est pas seulement masqué dans l’app." },
         {
@@ -886,7 +886,7 @@ const business: AreaText = {
           rows: [
             ["Devis", "Tout", "Rien. Les membres reçoivent seulement une carte qui leur demande de garder la date libre : jour, heure et lieu, sans cachet"],
             ["Cachet du concert", "**Cachet du groupe**, le cachet de chaque musicien, caisse du groupe, acompte", "**Ton cachet** seulement"],
-            ["Paiements", "Tous ceux qui sont dus", "Son propre paiement et **PAYÉ** / **EN ATTENTE**"],
+            ["Paiements", "Tous ceux qui sont dus, comment et quand chacun a été payé, le relevé de chaque musicien", "Son propre paiement et **PAYÉ** / **EN ATTENTE**, et sa propre année dans **Mon argent** ([[my-money]])"],
             ["Contrats et fiches techniques", "Tout", "Rien"],
             ["Trésorerie", "Tout", "Rien"],
             ["Chiffres de l’accueil", "**RECETTES**, **DEVIS EN COURS**", "**CACHETS À VENIR**, **TOTAL GAGNÉ** (les siens)"],
@@ -895,6 +895,56 @@ const business: AreaText = {
           ],
         },
         { type: "p", text: "Ce sont les admins qui changent les cachets ; un membre ne peut jamais changer un cachet, un rôle ni un paiement, même le sien." },
+      ],
+    },
+    {
+      id: "my-money",
+      title: "Mon argent : tes concerts, tes cachets et ton relevé",
+      summary: "Vois ce que tu as gagné avec le groupe cette année, ce qui a été payé, ce qui reste dû et ce qui arrive, et télécharge ton relevé.",
+      roles: ["member", "admin"],
+      kind: "task",
+      keywords: ["mon argent", "mes cachets", "gains", "payé", "à payer", "à venir", "relevé", "total de l’année", "revenus", "télécharger"],
+      related: ["how-a-musician-was-paid", "payouts-due", "what-members-see-of-money", "member-detail", "member-stats"],
+      body: [
+        { type: "p", text: "**Mon argent** est ton compte avec le groupe : chaque concert avec ton cachet, payé ou non. Chaque membre l’a, les admins aussi." },
+        {
+          type: "steps",
+          title: "L’ouvrir",
+          items: [
+            "Sur l’accueil, sous **Raccourcis**, touche **Membres**.",
+            "Touche ton propre nom.",
+            "Sous **Payé · {year}**, touche **Mon argent**.",
+          ],
+        },
+        {
+          type: "list",
+          title: "Ce que tu vois",
+          items: [
+            "**CONCERTS JOUÉS · {year}** : le total de tes cachets pour les concerts déjà joués cette année-là.",
+            "**PAYÉ**, **À PAYER** et **À VENIR** : ce que tu as reçu, ce que le groupe te doit encore et les concerts qui restent à jouer.",
+            "Chaque concert avec sa date et ton cachet. Un concert payé dit comment et quand, par exemple Payé · Zelle · 14 nov., avec la note écrite par l’admin.",
+            "Les deux pastilles du haut passent de cette année à l’année dernière.",
+          ],
+        },
+        {
+          type: "steps",
+          title: "Télécharger ton relevé",
+          items: [
+            "Touche **Télécharger le relevé** pour l’année affichée.",
+            "Pour d’autres dates, touche **Autre période**, choisis **Perso**, règle **Du** et **Au**, puis touche **Télécharger le PDF**.",
+            "Enregistre ou envoie le PDF comme d’habitude.",
+          ],
+        },
+        { type: "p", text: "Le relevé liste les paiements que le groupe a enregistrés dans BandWith. Ce n’est pas un document fiscal." },
+        {
+          type: "roles",
+          rows: [
+            { role: "member", text: "Voit seulement ses propres concerts et cachets." },
+            { role: "admin", text: "A aussi **Mon argent**, sur sa propre page et sur sa propre ligne des statistiques des membres dans Statistiques. Pour un autre musicien, un admin télécharge le relevé depuis le concert ([[how-a-musician-was-paid]])." },
+          ],
+        },
+        { type: "note", tone: "privacy", text: "Le panneau indique **Seuls vous et les admins du groupe voyez ceci.** Les cachets des autres musiciens, le prix du concert et la caisse du groupe n’apparaissent jamais ici." },
+        { type: "shot", id: "my-money", caption: "Mon argent pour l’année : payé, à payer, à venir et chaque concert avec ton cachet." },
       ],
     },
 
@@ -940,7 +990,7 @@ const business: AreaText = {
       roles: ["admin", "member"],
       kind: "reference",
       keywords: ["statistiques par membre", "présence", "concerts joués", "gagné", "dû", "ancien membre"],
-      related: ["analytics", "payouts-due"],
+      related: ["analytics", "payouts-due", "my-money"],
       body: [
         { type: "p", text: "La carte **Membres** en bas des statistiques liste chaque musicien avec une ligne comme « {count} joués · {count} à venir · {count} répétitions », plus les refus et « sans réponse » s’il y en a, ses gains, et une étiquette « {amount} pas encore payé » quand le groupe lui doit encore de l’argent." },
         {
@@ -955,6 +1005,7 @@ const business: AreaText = {
           ],
         },
         { type: "p", text: "Tu apparais en premier, puis les membres actifs par nombre de concerts. Les personnes qui ont quitté le groupe sont listées en dernier avec **Ancien membre**." },
+        { type: "p", text: "Sur ta propre ligne, **Mon argent** ouvre tes concerts, tes cachets et ton relevé ([[my-money]])." },
         {
           type: "roles",
           rows: [

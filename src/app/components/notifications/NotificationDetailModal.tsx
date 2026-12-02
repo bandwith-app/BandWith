@@ -113,12 +113,12 @@ const formatTime = (dateStr: string): string => {
   if (diffMins < 60) return t('{count}m ago', { count: diffMins });
   if (diffHours < 24) return t('{count}h ago', { count: diffHours });
   if (diffDays < 7) return t('{count}d ago', { count: diffDays });
-  return date.toLocaleDateString(intlLocale('en-US'), { month: 'short', day: 'numeric' });
+  return date.toLocaleDateString(intlLocale(), { month: 'short', day: 'numeric' });
 };
 
 const formatEventDate = (dateStr: string): string => {
   const date = parseLocalDate(dateStr);
-  return date.toLocaleDateString(intlLocale('en-US'), {
+  return date.toLocaleDateString(intlLocale(), {
     weekday: 'short',
     month: 'short',
     day: 'numeric',

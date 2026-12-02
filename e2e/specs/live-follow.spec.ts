@@ -11,7 +11,7 @@ import { settle } from '../support/settle';
  * and Stop reach it too.
  */
 
-const DB = 'bw-demo-db-v6';
+const DB = 'bw-demo-db-v7';
 // 4/4 at 120: a bar is 2 s. Verse 4 bars, Chorus 4 bars.
 const CHART = {
   v: 1,

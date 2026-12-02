@@ -218,7 +218,7 @@ export function balanceSetup(s: Partial<BandPricingSettings> | null | undefined)
 
 const moneyIn = (lang: Locale, currency: string) => {
   const sym = currencySymbol(currency);
-  return (v: number) => formatQuoteMoney(v, sym, intlLocale('en-US', lang));
+  return (v: number) => formatQuoteMoney(v, sym, intlLocale(lang));
 };
 
 /**
@@ -330,7 +330,7 @@ export function balanceMessage(o: {
   const tr = (s: string, vars?: TranslateVars) => translate(o.lang, s, vars);
   const first = (o.clientName || '').trim().split(/\s+/)[0];
   const date = o.dueDate
-    ? new Date(`${o.dueDate}T12:00:00`).toLocaleDateString(intlLocale('en-GB', o.lang), { day: 'numeric', month: 'long', year: 'numeric' })
+    ? new Date(`${o.dueDate}T12:00:00`).toLocaleDateString(intlLocale(o.lang), { day: 'numeric', month: 'long', year: 'numeric' })
     : null;
   const vars = { band: o.bandName, event: `"${o.event}"`, amount: o.amount, date: date ?? '' };
   const lead =

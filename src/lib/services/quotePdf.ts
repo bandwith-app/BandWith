@@ -41,7 +41,7 @@ const getCurrencySymbol = (currency?: string): string => {
 // Same formatting as the wizard (whole amounts without decimals, otherwise cents).
 // The document is written in the client's language (`lang`); English output is unchanged.
 const moneyIn = (lang: Locale) => (amount: number, sym = '€'): string =>
-  formatQuoteMoney(amount || 0, sym, intlLocale('en-US', lang));
+  formatQuoteMoney(amount || 0, sym, intlLocale(lang));
 
 const trIn = (lang: Locale) => (source: string, vars?: TranslateVars) => translate(lang, source, vars);
 
@@ -170,7 +170,7 @@ const docDay = (v?: string | null): Date | null => {
 };
 /** "Nov 30, 2026" in English (US), "30 nov 2026" in Italian… */
 const docDate = (d: Date, lang: Locale, o: Intl.DateTimeFormatOptions = { month: 'short', day: 'numeric', year: 'numeric' }) =>
-  d.toLocaleDateString(intlLocale('en-US', lang), o);
+  d.toLocaleDateString(intlLocale(lang), o);
 
 /** "(Includes 3 sets…)" → "Includes 3 sets…"; "( Pro Production )" → "Pro Production"; "• PA" → "PA". */
 const unwrap = (s: string) => s.replace(/^\(\s*/, '').replace(/\s*\)$/, '').replace(/^•\s*/, '');
