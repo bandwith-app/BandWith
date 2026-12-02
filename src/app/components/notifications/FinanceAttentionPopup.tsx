@@ -82,7 +82,7 @@ export const FinanceAttentionPopup: React.FC<FinanceAttentionPopupProps> = ({ it
         animate={{ opacity: 1, y: 0, scale: 1 }}
         exit={{ opacity: 0, y: -24, scale: 0.97 }}
         transition={springs.snappy}
-        className="bw-pane-float bg-accent text-accent-foreground fixed left-4 right-4 bw-status-clear-inset mx-auto max-w-[420px] z-[183] rounded-[24px] p-5 flex flex-col gap-3 select-none max-h-[calc(100dvh-var(--safe-top)-var(--safe-bottom)-24px)] overflow-y-auto"
+        className="bw-pane-float outline-none bg-accent text-accent-foreground fixed left-4 right-4 bw-status-clear-inset mx-auto max-w-[420px] z-[183] rounded-[24px] p-5 flex flex-col gap-3 select-none max-h-[calc(100dvh-var(--safe-top)-var(--safe-bottom)-24px)] overflow-y-auto"
         style={{ top: 'calc(var(--safe-top) + 4px)', ...leaving }}
       >
         <div className="flex items-center gap-2 min-w-0">

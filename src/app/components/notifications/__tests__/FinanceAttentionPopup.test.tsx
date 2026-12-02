@@ -143,6 +143,15 @@ describe('the money card', () => {
     expect(onOpen).toHaveBeenCalledWith(expect.objectContaining({ id: 'n-acc' }));
   });
 
+  it('the card takes focus without the browser focus ring (seen on the Duo, 12-02)', () => {
+    render(<Host items={[accepted()]} />);
+    const card = screen.getByRole('alertdialog');
+    // Focus trap focuses the card itself (tabIndex -1); WebKit then drew a
+    // blue ring around the whole lime card. Same rule as the other sheets.
+    expect(card.getAttribute('tabindex')).toBe('-1');
+    expect(card.className.split(/\s+/)).toContain('outline-none');
+  });
+
   it('Later, Close, the dimmed screen and Escape all put it away', () => {
     const onLater = vi.fn();
     render(<Host items={[accepted()]} onLater={onLater} />);
