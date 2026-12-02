@@ -172,7 +172,7 @@ export const NewChatModal: React.FC<NewChatModalProps> = ({ onClose, onChatCreat
     // "2026-11-14" is a calendar day: read it in local time, not as UTC
     // midnight (which is the day before west of Greenwich).
     const date = parseLocalDate(dateStr);
-    return date.toLocaleDateString(intlLocale('en-US'), { 
+    return date.toLocaleDateString(intlLocale(), { 
       day: 'numeric', 
       month: 'short',
       year: date.getFullYear() !== new Date().getFullYear() ? 'numeric' : undefined

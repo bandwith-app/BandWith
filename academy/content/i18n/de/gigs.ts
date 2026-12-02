@@ -658,7 +658,7 @@ const gigs: AreaText = {
       roles: ["admin", "member"],
       kind: "task",
       keywords: ["Rider", "Technical Rider", "Bühnenplan", "Stageplot", "Kanalliste", "Kanäle", "Backline", "Location-Link", "wer bringt was"],
-      related: ["input-list-for-the-engineer", "stage-units", "gig-workspace", "create-a-gig-on-ipad", "show-readiness", "contracts-and-docs"],
+      related: ["stage-plot-risers-and-power", "tech-pack-and-day-of-show", "venue-rider-page", "input-list-for-the-engineer", "stage-units", "gig-workspace", "create-a-gig-on-ipad", "show-readiness", "contracts-and-docs"],
       body: [
         { type: "p", text: "Jeder Band-Gig hat einen Abschnitt **RIDER & BÜHNE**. Tippe auf **ÖFFNEN**, um Rider, Bühnenplan, Kanalliste und „Wer bringt was“ zu sehen." },
         {
@@ -667,7 +667,7 @@ const gigs: AreaText = {
           items: [
             "Öffne den Gig und tippe neben **RIDER & BÜHNE** auf **ÖFFNEN**.",
             "Tippe unter **Technical Rider** auf **RIDER ERSTELLEN**, wenn der Gig noch keinen hat.",
-            "Tippe unter **Bühnenplan** auf **ÄNDERN**. Unter dem Plan fügt die erste Chip-Reihe (**Musiker:in hinzufügen**) ein Instrument hinzu: Gesang, Gitarre, Bass, Keys, Drums, Percussion, Saxofon oder Trompete. Die zweite Reihe (**Equipment hinzufügen**) fügt **Andere Musiker:in**, einen Monitor, einen Lautsprecher oder eine DI-Box hinzu. Halte eine freie Stelle gedrückt, um dieselbe Auswahl direkt dort zu bekommen.",
+            "Tippe unter **Bühnenplan** auf **ÄNDERN**. Unter dem Plan fügt die erste Chip-Reihe (**Musiker:in hinzufügen**) ein Instrument hinzu: Gesang, Gitarre, Bass, Keys, Drums, Percussion, Saxofon oder Trompete. Die zweite Reihe (**Equipment hinzufügen**) fügt **Andere Musiker:in**, einen Monitor, einen Lautsprecher oder eine DI-Box hinzu, außerdem ein Podest, einen Stromanschluss, ein Mikrofonstativ oder einen In-Ear-Empfänger ([[stage-plot-risers-and-power]]). Halte eine freie Stelle gedrückt, um dieselbe Auswahl direkt dort zu bekommen.",
             "Halte ein Element, bis es sich anhebt, zieh es und lass los; ein schnelles Wischen scrollt weiterhin die Seite. Tippe auf ein Element, um sein Kürzel und seine Beschriftung zu ändern oder es zu entfernen. Mit der Tastatur: Tab zu einem Element, Eingabe zum Bearbeiten, Pfeiltasten zum Verschieben. Lege **Name der Aufstellung** sowie Breite und Tiefe der Bühne in den [[stage-units|Bühneneinheiten]] deiner Band fest und tippe dann auf **PLAN SICHERN**. Mit **+ NEUE AUFSTELLUNG** und **AUFSTELLUNG LÖSCHEN** verwaltest du mehrere Aufstellungen.",
             "Beim Sichern des Plans wird die Kanalliste für dich gefüllt: Jedes Instrument fügt seine üblichen Kanäle in Pult-Reihenfolge hinzu (Drums: Kick, Snare, OH L und OH R; Bass: ein DI-Kanal; eine DI-Box: ihre eigene Leitung). Entfernst du ein Element, verschwinden seine Kanäle.",
             "Tippe neben **Kanalliste** auf **LISTE BEARBEITEN**, um nachzujustieren: **KANAL HINZUFÜGEN**, **QUELLE**, **MIKRO / DI** und **Wer** ändern, für jeden Kanal Stativ, 48V und Notizen für die Tontechnik festlegen ([[input-list-for-the-engineer]]), per Ziehen umsortieren, dann **LISTE SICHERN**. Deine Änderungen bleiben erhalten, wenn du den Plan erneut sicherst. **AUS DER BESETZUNG ERSTELLEN** im Editor beginnt die Liste neu mit den Instrumenten der Besetzung.",
@@ -680,7 +680,7 @@ const gigs: AreaText = {
           title: "An die Location schicken",
           items: [
             "Tippe auf **LINK MIT DER LOCATION TEILEN** (oder **Rider-Link teilen**) und schick ihn auf dem üblichen Weg.",
-            "Oder tippe auf **PDF** / **Rider-PDF teilen** für eine Datei.",
+            "Oder tippe auf **PDF** / **Rider-PDF teilen** für eine Datei. Ihre erste Seite ist das Tech Pack ([[tech-pack-and-day-of-show]]).",
             "Für das Pult der Tontechnik tippe neben **Kanalliste** auf **CSV**.",
             "Der Rider zeigt **AN LOCATION GESENDET {date}**. Die Bereitschaft wechselt zu **Rider v{version} · an die Location gesendet**. Auch das Teilen des PDFs zählt als gesendet, das Speichern auf dem Handy nicht.",
           ],
@@ -691,6 +691,7 @@ const gigs: AreaText = {
           items: [
             "Die Location öffnet den Link im Browser, ohne Konto.",
             "Die Seite zeigt den Rider, Zeiten und Location des Gigs, den Bühnenplan, die Kanalliste (mit Stativ, 48V und Notizen jedes Kanals) und „Wer bringt was“, wenn verfügbar in der Sprache der Location. Maße und Strom stehen in den Bühneneinheiten der Band.",
+            "Sie zeigt auch, wen man am Showtag anruft, Einlass und Sperrstunde, und Buttons zum Herunterladen von PDF und CSV ([[venue-rider-page]]).",
             "Sie zeigt nie den Kunden oder irgendeine Gage.",
           ],
         },
@@ -803,13 +804,157 @@ const gigs: AreaText = {
       ],
     },
     {
+      id: "stage-plot-risers-and-power",
+      title: "Podeste, Strom und In-Ears auf dem Bühnenplan",
+      summary: "Setze ein maßstabsgetreues Podest, Stromanschlüsse, Mikrofonstative und In-Ear-Empfänger auf den Plan und sieh die Kanalnummern jedes Musikers.",
+      roles: ["admin", "member"],
+      kind: "task",
+      keywords: ["podest", "drum riser", "schlagzeugpodest", "riser", "stromanschluss", "steckdosen", "ampere", "mikrofonstativ", "iem", "in-ear", "kanalnummern", "bühne rechts", "bühne links"],
+      related: ["rider-and-stage", "tech-pack-and-day-of-show", "venue-rider-page", "stage-units", "input-list-for-the-engineer"],
+      body: [
+        { type: "p", text: "Der Bühnenplan zeigt mehr als nur, wer wo steht: ein maßstabsgetreues Podest, wo die Band Strom braucht, Mikrofonstative und In-Ear-Empfänger. Die Location liest denselben Plan auf ihrer Seite und im Rider-PDF." },
+        {
+          type: "steps",
+          title: "Auf den Plan setzen (Admins)",
+          items: [
+            "Öffne den Gig, tippe neben **RIDER & BÜHNE** auf **ÖFFNEN**, dann unter **Bühnenplan** auf **ÄNDERN**.",
+            "Tippe in der zweiten Reihe der Chips (**Equipment hinzufügen**) auf **Podest**, **Stromanschluss**, **Mikrofonstativ** oder **In-Ear-Empfänger**. Oder halte eine freie Stelle, um genau dort eins hinzuzufügen.",
+            "Halte das neue Element, bis es sich anhebt, zieh es an seinen Platz und lass los. Ein neues Podest startet dort, wo meist das Schlagzeug steht.",
+            "Tippe auf ein Podest, um Breite, Tiefe und Höhe einzugeben, in den [[stage-units|Bühneneinheiten]] deiner Band. Es startet mit 8 × 8 ft und 1 ft Höhe (2 × 2 m und 40 cm Höhe bei Metern).",
+            "Tippe auf einen Stromanschluss, um **Steckdosen** und **Ampere** festzulegen, und sag mit **Beschriftung**, wo er ist, zum Beispiel Rückwand.",
+            "Tippe auf einen In-Ear-Empfänger und fülle **Wer ihn trägt** aus. Auch ein Mikrofonstativ hat eine **Beschriftung**.",
+            "Tippe auf **PLAN SICHERN**.",
+          ],
+        },
+        {
+          type: "list",
+          title: "Was der Plan zeigt",
+          items: [
+            "Das Podest, maßstabsgetreu zur Bühne, mit seiner Größe auf einem Schildchen, zum Beispiel Podest 8 × 8 ft · 1 ft. Es liegt unter den Musikern, die darauf stehen.",
+            "Jeden Stromanschluss mit Steckdosen und Ampere, zum Beispiel 2 × 20 A.",
+            "Jeden Musiker und jede DI-Box mit den Kanalnummern aus der Kanalliste, zum Beispiel 1–4 oder 7, 8, 11.",
+            "**BR** und **BL** unter der Bühne, neben der Publikumszeile. Bühne rechts ist rechts aus Sicht der Band, also links vom Publikum aus.",
+          ],
+        },
+        {
+          type: "roles",
+          rows: [
+            { role: "admin", text: "Fügt diese Elemente hinzu, verschiebt und bearbeitet sie. Der Plan eines vergangenen Gigs ist nur lesbar." },
+            { role: "member", text: "Sieht sie auf dem Plan, nur zum Lesen." },
+          ],
+        },
+        { type: "note", tone: "tip", text: "Die Kanalnummern folgen der Kanalliste: Ändere die Liste, und die Nummern auf dem Plan ändern sich mit." },
+        { type: "shot", id: "rider-stage-plot-extras", caption: "Der Bühnenplan einer Hochzeit: Schlagzeugpodest, zwei Stromanschlüsse, ein In-Ear-Empfänger und die Kanäle jedes Musikers, mit BR und BL." },
+      ],
+    },
+    {
+      id: "tech-pack-and-day-of-show",
+      title: "Tech Pack und Showtag",
+      summary: "Eine Seite für die Crew der Location: Bühne, Kanäle, Monitore, Strom, Zeiten und wen man am Showtag anruft.",
+      roles: ["admin", "member"],
+      kind: "task",
+      keywords: ["tech pack", "bühnenanweisung", "rider-pdf", "eine seite", "showtag", "kontakt", "einlass", "sperrstunde", "load-in", "soundcheck", "version", "monitore", "strom"],
+      related: ["rider-and-stage", "stage-plot-risers-and-power", "venue-rider-page", "input-list-for-the-engineer", "gig-times-and-venue"],
+      body: [
+        { type: "p", text: "Die erste Seite des Rider-PDFs ist ein Tech Pack: alles, was die Crew der Location braucht, auf einem Blatt. Fülle den Showtag einmal aus: Er wird dort gedruckt und erscheint auf der Seite für die Location." },
+        {
+          type: "steps",
+          title: "Den Showtag ausfüllen (Admins)",
+          items: [
+            "Öffne den Gig und tippe neben **RIDER & BÜHNE** auf **ÖFFNEN**.",
+            "Tippe neben **SHOWTAG** auf **ÄNDERN**.",
+            "Gib **Name der Kontaktperson**, **Rolle (z. B. Bandleader)** und **Telefon** ein: die Person, die die Location am Showtag anruft.",
+            "Lege **Einlass** und **Sperrstunde** fest. Load-in, Soundcheck und Showzeiten kommen aus dem Gig selbst ([[gig-times-and-venue]]).",
+            "Tippe auf **SICHERN**.",
+          ],
+        },
+        {
+          type: "list",
+          title: "Was die Karte zeigt",
+          items: [
+            "Name, Rolle und Telefon der Kontaktperson, mit einem runden Button, der die Nummer anruft.",
+            "**Einlass** und **Sperrstunde**.",
+            "Die ganze Band sieht die Karte, sobald etwas ausgefüllt ist. Nur Admins bearbeiten sie.",
+          ],
+        },
+        {
+          type: "steps",
+          title: "Das Tech Pack schicken",
+          items: [
+            "Tippe in **RIDER & BÜHNE** auf **PDF** oder **Rider-PDF teilen**.",
+            "Schick die Datei wie gewohnt. Teilen zählt als gesendet, wie beim Link.",
+          ],
+        },
+        {
+          type: "list",
+          title: "Was auf Seite 1 steht",
+          items: [
+            "Die Version und welche sie ersetzt, zum Beispiel v3 · ersetzt v2, damit die Location weiß, welches Blatt gilt.",
+            "Wen man am Showtag anruft: Name, Rolle und Telefon.",
+            "Load-in, Soundcheck, Einlass, Show und Sperrstunde. Auf Englisch stehen die Zeiten im 12-Stunden-Format, in den anderen Sprachen im 24-Stunden-Format.",
+            "Der Bühnenplan des Hauptlayouts, mit Podesten, Stromanschlüssen, Stativen, In-Ear-Empfängern, Kanalnummern, BR und BL ([[stage-plot-risers-and-power]]).",
+            "Monitore und Strom auf einen Blick, zum Beispiel 3 Wedges · 1 In-Ear-Empfänger und 2 Anschlüsse · 4 Steckdosen, 20 A.",
+            "Die Kanalliste in kompakten Zeilen.",
+          ],
+        },
+        { type: "p", text: "Auf Seite 2 stehen „Wer bringt was“, die anderen Layouts, die Bedingungen und das Catering." },
+        { type: "note", tone: "tip", text: "Das Papierformat folgt deiner Band wie ihre Bühneneinheiten: US Letter für eine US-Band, sonst A4." },
+        { type: "note", tone: "privacy", text: "Die Location sieht die Kontaktperson, die du auf die Karte setzt. Das Tech Pack zeigt nie den Kunden oder irgendeine Gage." },
+        { type: "shot", id: "rider-day-of-show", caption: "Das Blatt Showtag: wen die Location am Showtag anruft, Einlass und Sperrstunde." },
+      ],
+    },
+    {
+      id: "venue-rider-page",
+      title: "Die Rider-Seite für die Location",
+      summary: "Was die Location sieht, wenn sie deinen Rider-Link öffnet: das Tech Pack als Webseite, mit Anruf-Button und Downloads.",
+      roles: ["admin", "member"],
+      kind: "reference",
+      keywords: ["seite für die location", "rider-link", "geteilte seite", "pdf herunterladen", "csv herunterladen", "drucken", "anrufen", "produktionsleitung", "tontechnik", "ohne konto"],
+      related: ["rider-and-stage", "tech-pack-and-day-of-show", "stage-plot-risers-and-power", "input-list-for-the-engineer"],
+      body: [
+        { type: "p", text: "Wenn du den Rider-Link teilst, öffnet die Location eine Webseite: ohne Konto, ohne App. Sie zeigt dasselbe wie das Tech-Pack-PDF, in der Sprache der Location, wenn es sie gibt." },
+        {
+          type: "list",
+          title: "Oben",
+          items: [
+            "Die Band, der Gig, das Datum und die Location.",
+            "Die Version und welche sie ersetzt, zum Beispiel v3 · ersetzt v2.",
+            "**Showtag**: Name, Rolle und Telefon der Kontaktperson, mit einem Button, der die Nummer vom Handy aus anruft.",
+            "**Get-in**, **Soundcheck**, **Einlass**, **Show** und **Sperrstunde**.",
+          ],
+        },
+        {
+          type: "list",
+          title: "Die Bühne und die Kanäle",
+          items: [
+            "**Bühnenplan**: Podeste im Maßstab mit ihrer Größe, Stromanschlüsse mit Steckdosen und Ampere, Mikrofonstative, In-Ear-Empfänger und die Kanalnummern jedes Musikers. **BR** und **BL** markieren die Seiten.",
+            "**Monitore** und **Strom**, unter dem Plan zusammengefasst.",
+            "**Kanalliste**: jeder Kanal mit Mikro oder DI, Stativ, 48V und Notizen.",
+            "**Wer bringt was**, danach die Anforderungen und Notizen des Riders.",
+          ],
+        },
+        {
+          type: "steps",
+          title: "Was die Location tun kann",
+          items: [
+            "Auf **PDF herunterladen** tippen, um das Tech Pack als Datei zu bekommen.",
+            "Auf **CSV herunterladen** tippen, um die Kanalliste zu bekommen, für eine Tabelle oder das Pult.",
+            "Auf **Drucken oder als PDF sichern** tippen, um die Seite zu drucken.",
+          ],
+        },
+        { type: "note", tone: "tip", text: "Die Seite zeigt den Rider immer so, wie er jetzt ist. Teile den Link einmal und bearbeite weiter: Die Location sieht die neue Versionsnummer." },
+        { type: "note", tone: "privacy", text: "Die Seite zeigt nie den Kunden oder irgendeine Gage. Die Location sieht die Kontaktperson für den Showtag, die du gewählt hast." },
+        { type: "shot", id: "rider-venue-page", caption: "Die Seite für die Location bei einer Hochzeit: Version, wen man anruft, die Zeiten und der Bühnenplan." },
+      ],
+    },
+    {
       id: "fee-and-payouts-on-a-gig",
       title: "Gage und Auszahlungen eines Gigs",
       summary: "Sieh die Band-Gage und was jedem Musiker zusteht, und markiere Musiker nach der Show als bezahlt.",
       roles: ["admin", "member"],
       kind: "task",
       keywords: ["Auszahlung", "Musiker bezahlen", "als bezahlt markieren", "Bandkasse", "Anzahlung", "meine Gage", "Zahlung", "angenommenes Angebot", "Rabatt"],
-      related: ["gig-expenses-and-mileage", "payouts-due", "gig-lineup-and-fees", "gig-on-home", "what-members-see-on-a-gig"],
+      related: ["how-a-musician-was-paid", "gig-expenses-and-mileage", "payouts-due", "my-money", "gig-lineup-and-fees", "gig-on-home", "what-members-see-on-a-gig"],
       body: [
         {
           type: "steps",
@@ -817,7 +962,7 @@ const gigs: AreaText = {
           items: [
             "Öffne den Gig und tippe auf der Gagenkarte auf **GAGE & AUSZAHLUNGEN**. (Auf dem iPad öffne den Tab **GELD**.)",
             "Das Fenster mit dem Hinweis **Nur Admins** zeigt die **Band-Gage**, **OFFENE AUSZAHLUNGEN · {count}** mit dem noch geschuldeten Betrag und **MUSIKER · {paid} VON {total} BEZAHLT**.",
-            "Tippe auf den runden Schalter neben einem Musiker (**{name} bezahlt**), um ihn als bezahlt oder nicht bezahlt zu markieren.",
+            "Tippe auf den runden Schalter neben einem Musiker (**{name} bezahlt**), um ihn als bezahlt oder nicht bezahlt zu markieren. Beim Markieren als bezahlt fragt BandWith, wie und wann ([[how-a-musician-was-paid]]).",
             "Oder tippe auf **ALLE ALS BEZAHLT MARKIEREN**, um alle Musiker zu markieren, die zugesagt haben, eine Gage haben und noch nicht bezahlt sind.",
             "Tippe auf den Stift (**Gage bearbeiten**), um die Gagen, **Gage noch offen** oder den Band-Zuschlag zu ändern.",
             "Tippe auf **Ausgabe hinzufügen** für Kosten des Gigs, etwa Fahrtkosten oder eine Miete: Sie gehen von der Bandkasse ab ([[gig-expenses-and-mileage]]).",
@@ -889,6 +1034,70 @@ const gigs: AreaText = {
         { type: "note", tone: "tip", text: "Für eine Band in den USA startet der Satz pro Meile beim IRS-Geschäftssatz am Datum des Gigs. Er ist eine Hilfe, keine Steuerberatung: Ändere ihn, wenn du einen anderen Satz nutzt. Anderswo startet der Satz leer." },
         { type: "note", tone: "privacy", text: "Ausgaben sind für Admins, wie die Band-Gage und die Bandkasse. Mitglieder sehen nur ihre eigene Gage." },
         { type: "shot", id: "gig-expense-mileage", caption: "Fahrtkosten hinzufügen: 120 Meilen zum IRS-Satz, mit dem Betrag auf der Schaltfläche." },
+      ],
+    },
+    {
+      id: "how-a-musician-was-paid",
+      title: "Festhalten, wie und wann ein Musiker bezahlt wurde",
+      summary: "Markiere eine Auszahlung mit Zahlungsart, Datum und einer Notiz und lade für jeden Musiker eine Abrechnung herunter.",
+      roles: ["admin", "member"],
+      kind: "task",
+      keywords: ["auszahlung", "bezahlt", "zelle", "venmo", "paypal", "bar", "scheck", "überweisung", "zahlungsdatum", "zahlungsart", "abrechnung", "pdf", "jahresende"],
+      related: ["fee-and-payouts-on-a-gig", "payouts-due", "my-money", "what-members-see-of-money"],
+      body: [
+        { type: "p", text: "Wenn du einen Musiker als bezahlt markierst, fragt BandWith, wie und wann. Der Eintrag bleibt beim Gig und kommt in die Abrechnung des Musikers. BandWith hält die Zahlung fest; es überweist kein Geld." },
+        {
+          type: "steps",
+          title: "Einen Musiker als bezahlt markieren (Admins)",
+          items: [
+            "Öffne den Gig und tippe auf der Gagenkarte auf **GAGE & AUSZAHLUNGEN**. (Auf dem iPad öffne den Tab **GELD**.)",
+            "Tippe auf den runden Schalter neben einem Musiker (**{name} bezahlt**). Das Blatt **Als bezahlt markieren** öffnet sich.",
+            "Wähle unter **Wie bezahlt wurde** **Zelle**, **Venmo**, **PayPal**, **Bar**, **Scheck** oder **Überweisung**.",
+            "Prüfe **Bezahlt am**: Es steht auf heute. Wähle einen früheren Tag, wenn du vorher bezahlt hast. Ein späterer Tag wird nicht angenommen.",
+            "Füge eine **Notiz (optional)** mit bis zu 120 Zeichen hinzu, zum Beispiel eine Schecknummer.",
+            "Tippe auf **Als bezahlt markieren**.",
+          ],
+        },
+        {
+          type: "list",
+          title: "Danach",
+          items: [
+            "In der Zeile des Musikers steht zum Beispiel Bezahlt · Zelle · 6. Dez., mit der Notiz darunter.",
+            "Tippe auf diese Zeile (**Auszahlung von {name} bearbeiten**), um **Details der Auszahlung** zu öffnen und Zahlungsart, Datum oder Notiz zu korrigieren. Dann tippe auf **Speichern**.",
+            "**ALLE ALS BEZAHLT MARKIEREN** öffnet dasselbe Blatt einmal, für alle Musiker, denen etwas zusteht.",
+            "Tippe noch einmal auf den Schalter, um es rückgängig zu machen: Zahlungsart, Datum und Notiz werden gelöscht.",
+          ],
+        },
+        {
+          type: "steps",
+          title: "Die Abrechnung eines Musikers herunterladen (Admins)",
+          items: [
+            "Tippe im Gagenblatt auf **Abrechnungen der Musiker**. Das Blatt **Auszahlungsübersicht** öffnet sich.",
+            "Wähle den Musiker.",
+            "Wähle unter **Zeitraum** **Dieses Jahr**, **Letztes Jahr** oder **Individuell**. Bei **Individuell** legst du **Von** und **Bis** fest.",
+            "Das Blatt zeigt die Summen **BEZAHLT** und **OFFEN** und die Gigs des Zeitraums.",
+            "Tippe auf **PDF herunterladen**.",
+          ],
+        },
+        {
+          type: "list",
+          title: "Was in der Abrechnung steht",
+          items: [
+            "Jeder Gig mit Datum und der Gage des Musikers.",
+            "Bezahlt, offen oder demnächst, mit Zahlungsart und dem Tag der Zahlung.",
+            "Die Summen des Zeitraums.",
+            "Sie listet die Auszahlungen, die die Band in BandWith festgehalten hat. Sie ist kein Steuerdokument.",
+          ],
+        },
+        {
+          type: "roles",
+          rows: [
+            { role: "admin", text: "Hält Zahlungsart, Datum und Notiz für jeden Musiker fest und lädt die Abrechnung jedes Musikers herunter." },
+            { role: "member", text: "Sieht nur die eigene Zeile beim Gig, zum Beispiel Bezahlt · Bar · 28. Nov. mit der Notiz, und die eigene Abrechnung in [[my-money]]." },
+          ],
+        },
+        { type: "note", tone: "privacy", text: "Ein Mitglied sieht nie Zahlungsart, Notiz oder Gage eines anderen Musikers. Die Notiz, die du schreibst, liest dieser Musiker: Schreib nur etwas zur Zahlung." },
+        { type: "shot", id: "payout-how-paid", caption: "Einen Musiker als bezahlt markieren: Zahlungsart, Datum und eine Notiz." },
       ],
     },
 

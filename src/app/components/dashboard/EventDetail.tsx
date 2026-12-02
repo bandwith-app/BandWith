@@ -41,6 +41,9 @@ import { PillButton, Selector } from '@/app/components/bw/Form';
 import { ActionSheet, ConfirmSheet, OptionsButton, OptionsSheet, useConfirm, type SheetAction } from '@/app/components/bw/Sheets';
 import { useGigExpenses } from '@/app/hooks/useGigExpenses';
 import { GigExpenseSheet } from '@/app/components/event/GigExpenseSheet';
+import { PayoutSheet } from '@/app/components/event/PayoutSheet';
+import { StatementSheet } from '@/app/components/event/StatementSheet';
+import type { PayoutDetails } from '@/lib/payouts';
 import { distanceUnitFor, gigBandFund, moneyWithCents } from '@/lib/gigExpenses';
 import { AddToCalendar } from '@/app/components/calendar/AddToCalendar';
 import { haptic } from '@/lib/haptics';
@@ -49,7 +52,7 @@ import { QuoteShareModal } from '@/app/components/quotes/QuoteShareModal';
 import { BalanceRequestSheet } from '@/app/components/quotes/BalanceRequestSheet';
 import { StageMode } from './StageMode';
 import { FloorWedgeMode, useLaptopPose } from '@/app/components/duo';
-import { parseLocalDate } from '@/lib/dates';
+import { parseLocalDate, todayLocal } from '@/lib/dates';
 import { setStatusBarTone, toneForForeground } from '@/lib/systemBars';
 import { FIT, FitText } from '@/app/components/bw/FitText';
 import { getActiveSymbol as sym, money, useCurrency } from '@/lib/currency';
@@ -100,7 +103,7 @@ import { DotCheckbox } from '@/app/components/ui/DotCheckbox';
 import { useEventTasks } from '@/lib/services/eventTasks';
 import { isGigOver, isLiveDay } from '@/lib/gigTiming';
 import { liveKind } from '@/lib/liveMode';
-import { computeReadiness, hasLyricsOrChart } from '@/lib/readiness';
+import { computeReadiness, hasLyricsOrChart, riderReadinessInput } from '@/lib/readiness';
 import { eventContractState } from '@/lib/services/contracts';
 import { ReadinessSection } from '@/app/components/event/ReadinessSection';
 import { eventPrimary } from '@/lib/eventPrimary';
@@ -524,6 +527,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     loading: membersLoading,
     error: membersError,
     paidSupported,
+    payoutDetailsSupported,
     markAllPaid,
     markingPaid,
     markError,
@@ -1068,6 +1072,9 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   // Plan F2: the gig's expenses (admins), "+ Expense" and its delete confirm.
   const gigExpenses = useGigExpenses(event.eventId, isAdmin && eventType === 'gig' && !isPersonalGig && !!event.band_id);
   const [expenseOpen, setExpenseOpen] = useState(false);
+  // Plan F3: how and when of a payout (one musician, everyone owed, a correction), and the statements.
+  const [payoutFor, setPayoutFor] = useState<{ kind: 'one' | 'edit'; userId: string } | { kind: 'all' } | null>(null);
+  const [statementsOpen, setStatementsOpen] = useState(false);
   const [confirmNode, confirm] = useConfirm();
 
   if (!isAdmin && !isPersonalGig && (eventType === 'quote' || userResponse === 'declined')) {
@@ -1372,6 +1379,32 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   const depositPct = bandFeeNum > 0 && depositAmount > 0 ? Math.round((depositAmount / bandFeeNum) * 100) : null;
   // "Mark all as paid" pays who is owed (confirmed, a fee): the button goes once nobody is (05 #9, 186).
   const allPaid = activeMembers.length > 0 && !activeMembers.some((m) => isOwedPayout(m));
+  // Plan F3: ticking a musician asks how and when (207); a database before it marks at once, as before.
+  const owedNow = activeMembers.filter((m) => isOwedPayout(m));
+  const payoutMember = payoutFor && payoutFor.kind !== 'all' ? activeMembers.find((m) => m.userId === payoutFor.userId) : undefined;
+  const askPaid = (userId: string, paid: boolean) => {
+    if (paid && payoutDetailsSupported) setPayoutFor({ kind: 'one', userId });
+    else void setPaid(userId, paid);
+  };
+  const askMarkAll = () => {
+    haptic.confirm();
+    if (payoutDetailsSupported) setPayoutFor({ kind: 'all' });
+    else void markAllPaid();
+  };
+  const confirmPayout = async (details: PayoutDetails) => {
+    if (!payoutFor) return;
+    const ok = payoutFor.kind === 'all' ? await markAllPaid(details) : await setPaid(payoutFor.userId, true, details);
+    if (ok) setPayoutFor(null);
+  };
+  const statementMusicians = activeMembers.flatMap((m) => (m.userId ? [{ userId: m.userId, name: m.name }] : []));
+  const canStatements = isAdmin && payoutDetailsSupported && !isPersonalGig && !!event.band_id && statementMusicians.length > 0;
+  const payoutProps = isAdmin
+    ? {
+        onSetPaid: askPaid,
+        onEditPayout: payoutDetailsSupported ? (userId: string) => setPayoutFor({ kind: 'edit', userId }) : undefined,
+        onStatements: canStatements ? () => setStatementsOpen(true) : undefined,
+      }
+    : {};
 
   // iPad gig workspace (Figma "iPad · 03"): Overview · Setlist · Rider & stage
   // · Money (admins). Tablets only; phones and the Duo keep one scroll.
@@ -1391,11 +1424,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     lineup: resolvedMembers,
     setlistSongs: setlistSongs.length,
     lyricsCovered: setlistSongs.filter((s) => hasLyricsOrChart(s.lyrics, s.chart)).length,
-    rider: showRiderStage
-      ? riderStage.rider
-        ? { version: riderStage.rider.version, sent: !!riderStage.rider.sentAt }
-        : null
-      : undefined,
+    rider: showRiderStage ? riderReadinessInput(riderStage.rider) : undefined,
     contract: isAdmin && hasRiderStage ? gigContract : undefined,
     tasks: eventTasks,
     // The deposit is the band's money: admins only.
@@ -2023,17 +2052,14 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                     feeAmount={feeAmount}
                     feeNote={feeNote}
                     {...expenseProps}
-                    onSetPaid={setPaid}
+                    {...payoutProps}
                     settingPaid={settingPaid}
                     error={markError || membersError}
                   />
                   {paidSupported && activeMembers.length > 0 && !allPaid && (
                     <PillButton
                       variant="primary"
-                      onClick={() => {
-                        haptic.confirm();
-                        markAllPaid();
-                      }}
+                      onClick={askMarkAll}
                       loading={markingPaid}
                       icon={<Check className="w-[18px] h-[18px]" />}
                     >
@@ -2812,10 +2838,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
             ) : activeSheet === 'fee' && isAdmin && paidSupported && activeMembers.length > 0 && !allPaid ? (
               <PillButton
                 variant="primary"
-                onClick={() => {
-                  haptic.confirm();
-                  markAllPaid();
-                }}
+                onClick={askMarkAll}
                 loading={markingPaid}
                 icon={<Check className="w-[18px] h-[18px]" />}
               >
@@ -2849,9 +2872,10 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                 feeAmount={feeAmount}
                 feeNote={feeNote}
                 {...expenseProps}
-                onSetPaid={isAdmin ? setPaid : undefined}
+                {...payoutProps}
                 settingPaid={settingPaid}
                 ownPaidAt={!isAdmin && currentUserId ? dbMembers?.find((m) => m.userId === currentUserId)?.paidAt : undefined}
+                ownPayout={!isAdmin && currentUserId ? dbMembers?.find((m) => m.userId === currentUserId) : undefined}
                 error={markError || membersError}
               />
             )}
@@ -3188,7 +3212,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
             eventId: event.eventId!,
             eventTitle: event.title,
             dateLabel: heroDate
-              ? heroDate.toLocaleDateString(intlLocale('en-GB'), { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })
+              ? heroDate.toLocaleDateString(intlLocale(), { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })
               : t('date to be confirmed'),
             timeLabel: event.time ? formatEventTime(event.time) : null,
             loadInLabel: event.loadInTime ? formatEventTime(event.loadInTime) : null,
@@ -3371,6 +3395,43 @@ export const EventDetail: React.FC<EventDetailProps> = ({
           date={event.date}
           fee={bandFeeNum}
           unit={distanceUnitFor(bands?.find((b) => String(b.id) === String(event.band_id)) ?? selectedBand)}
+          formatMoney={formatMoneyCents}
+        />
+      )}
+      {/* Plan F3: how and when of a payout, and the musicians' statements (sheets on <body>). */}
+      {isAdmin && (
+        <PayoutSheet
+          open={!!payoutFor && (payoutFor.kind === 'all' ? owedNow.length > 0 : !!payoutMember)}
+          onClose={() => setPayoutFor(null)}
+          who={
+            payoutFor?.kind === 'all'
+              ? owedNow.length === 1
+                ? owedNow[0].name
+                : t('{count} musicians', { count: owedNow.length })
+              : payoutMember?.name ?? ''
+          }
+          amount={formatMoneyCents(payoutFor?.kind === 'all' ? owedNow.reduce((sum, m) => sum + (Number(m.fee) || 0), 0) : Number(payoutMember?.fee) || 0)}
+          today={todayLocal()}
+          editing={payoutFor?.kind === 'edit'}
+          initial={
+            payoutFor?.kind === 'edit' && payoutMember
+              ? { method: payoutMember.paidMethod ?? null, paidOn: payoutMember.paidOn ?? null, note: payoutMember.paidNote ?? null }
+              : null
+          }
+          onConfirm={(details) => void confirmPayout(details)}
+          saving={markingPaid || !!settingPaid}
+          error={markError}
+        />
+      )}
+      {canStatements && (
+        <StatementSheet
+          open={statementsOpen}
+          onClose={() => setStatementsOpen(false)}
+          adminOnly
+          bandId={event.band_id as string}
+          bandName={bands?.find((b) => String(b.id) === String(event.band_id))?.name || event.band_name || selectedBand?.name}
+          musicians={statementMusicians}
+          today={todayLocal()}
           formatMoney={formatMoneyCents}
         />
       )}

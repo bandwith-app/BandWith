@@ -56,7 +56,7 @@ The song is added once, to the demo data already on the device. To start over, s
 
 **Two devices.** Demo mode has no server, so sims can't sync with each other. Demo broadcast does reach the other tabs of the same browser. So check the member side in two tabs of the desktop dev server, the way `e2e/specs/stage-live.spec.ts` does:
 1. Tab 1 opens Live as the admin (the leader).
-2. Make the demo account a member in the shared demo data: in `bw-demo-db-v6`, set `band_members[].role = 'member'` for user `10000001-0000-4000-8000-000000000001`.
+2. Make the demo account a member in the shared demo data: in `bw-demo-db-v7`, set `band_members[].role = 'member'` for user `10000001-0000-4000-8000-000000000001`.
 3. Open tab 2. It loads the data after the change, so it's a member, and it follows.
 4. Leader and member show the same bar and the same click through bar 9.
 

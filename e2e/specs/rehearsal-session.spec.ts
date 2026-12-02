@@ -152,7 +152,7 @@ test.describe('Rehearsal session between two devices', () => {
 
     // A member's device in the same browser (the demo's channel is a BroadcastChannel).
     await app.page.evaluate(() => {
-      const k = 'bw-demo-db-v6';
+      const k = 'bw-demo-db-v7';
       const d = JSON.parse(localStorage.getItem(k) || '{}');
       for (const m of d.band_members || []) if (m.user_id === '10000001-0000-4000-8000-000000000001') m.role = 'member';
       localStorage.setItem(k, JSON.stringify(d));

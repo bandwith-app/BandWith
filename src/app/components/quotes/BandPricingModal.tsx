@@ -68,6 +68,7 @@ const TAB_ORDER: TabType[] = ['rates', 'services', 'production', 'commercial', '
 
 import { formatDistance, fromUnit, ratePerKm, ratePerUnit, toUnit, unitSingular, useDistanceUnit, type DistanceUnit } from '@/lib/units';
 import { BrandColorPicker } from './BrandColorPicker';
+import { BandRiderScreen } from '@/app/components/event/rider/BandRider';
 
 const UNIT_LABELS: Record<CustomServiceUnit, string> = {
   flat: 'Flat Fee',
@@ -288,6 +289,16 @@ export const BandPricingModal: React.FC<BandPricingModalProps> = ({
   const [isSubRateOpen, setIsSubRateOpen] = useState(false);
   // Stage units (src/lib/stageUnits.ts): the band's, until an admin picks here; saved in bands.settings.
   const [stageUnitsPick, setStageUnitsPick] = useState<StageUnits | null>(null);
+  // The band rider (plan R6) opens over these settings and comes back to them.
+  const [bandRiderOpen, setBandRiderOpen] = useState(false);
+  const bandLineup = useMemo(
+    () =>
+      (selectedBand?.members ?? [])
+        .filter((m) => m.is_active !== false)
+        .map((m) => ({ name: m.stage_name || m.profile?.full_name || '', instrument: m.instrument || m.profile?.instrument || null }))
+        .filter((m) => m.name),
+    [selectedBand?.members],
+  );
   const stageUnits: StageUnits = stageUnitsPick ?? stageUnitsFor({ ...(selectedBand ?? {}), country: settings.country });
 
   // Branding & Signature state
@@ -721,6 +732,21 @@ export const BandPricingModal: React.FC<BandPricingModalProps> = ({
       ? `${activeFullPackage?.name || t('Full band')} · ${sampleMusiciansCount === 1 ? t('{count} musician', { count: sampleMusiciansCount }) : t('{count} musicians', { count: sampleMusiciansCount })} · ${formatDistance(80, distanceUnit)}`
       : `${sampleMusiciansCount === 1 ? t('{count} musician', { count: sampleMusiciansCount }) : t('{count} musicians', { count: sampleMusiciansCount })} · ${formatDistance(80, distanceUnit)}`;
   const sampleNet = `${currencySymbol}${sampleQuote.netTotal.toLocaleString(intlLocale())}`;
+
+  // The band rider takes the whole screen; these settings (and what was typed
+  // in them) are still here when it closes. Its editors sit at z 130.
+  if (bandRiderOpen && effectiveBandId && effectiveBandId !== 'default') {
+    return createPortal(
+      <BandRiderScreen
+        bandId={effectiveBandId}
+        bandName={bandName || selectedBand?.name || ''}
+        lineup={bandLineup}
+        units={stageUnits}
+        onClose={() => setBandRiderOpen(false)}
+      />,
+      document.body,
+    );
+  }
 
   // Portaled above everything (z-130), so it also opens on top of a quote
   // detail / PDF sheet when reached from "Complete your band branding".
@@ -1535,6 +1561,18 @@ export const BandPricingModal: React.FC<BandPricingModalProps> = ({
                     onSelect={(id) => setStageUnitsPick(id)}
                   />
                 </Card>
+                {/* Plan R6: the band's own rider, the template every new gig starts from. */}
+                {effectiveBandId && effectiveBandId !== 'default' && (
+                  <Card>
+                    <span className="bw-label-sm text-foreground">{t('Band rider')}</span>
+                    <span className="bw-body-sm text-muted-foreground">
+                      {t('Your usual stage plot, input list and who brings what. New gigs start from it.')}
+                    </span>
+                    <PillButton size="md" variant="outline" onClick={() => setBandRiderOpen(true)}>
+                      {t('OPEN BAND RIDER')}
+                    </PillButton>
+                  </Card>
+                )}
               </Section>
             </div>
           )}

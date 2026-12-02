@@ -563,7 +563,7 @@ export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
   const buildShareText = () => {
     const eventLabel = tr(getEventTypeLabel((quote.eventType as any) || 'wedding'));
     const eventDateStr = quote.eventDate
-      ? parseLocalDate(quote.eventDate).toLocaleDateString(intlLocale('en-GB', docLang), {
+      ? parseLocalDate(quote.eventDate).toLocaleDateString(intlLocale(docLang), {
           day: 'numeric',
           month: 'long',
           year: 'numeric',
@@ -571,9 +571,9 @@ export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
       : tr('TBD', { context: 'doc' });
     // The same total, VAT and deposit as the PDF and the client's page, to the cent.
     const snap = buildClientQuoteSnapshot(quote, docLang, settings);
-    const docMoney = (n: number) => formatQuoteMoney(n, sym, intlLocale('en-US', docLang));
+    const docMoney = (n: number) => formatQuoteMoney(n, sym, intlLocale(docLang));
     const validUntilStr = quote.validUntil
-      ? parseLocalDate(quote.validUntil).toLocaleDateString(intlLocale('en-GB', docLang), {
+      ? parseLocalDate(quote.validUntil).toLocaleDateString(intlLocale(docLang), {
           day: 'numeric',
           month: 'short',
           year: 'numeric',

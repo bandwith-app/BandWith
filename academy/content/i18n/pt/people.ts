@@ -251,14 +251,14 @@ const people: AreaText = {
       roles: ['admin', 'member'],
       kind: 'reference',
       keywords: ['perfil do membro', 'estatísticas do membro', 'pago este ano', 'contato', 'telefone', 'e-mail'],
-      related: ['band-members', 'who-sees-what', 'make-admin'],
+      related: ['band-members', 'my-money', 'who-sees-what', 'make-admin'],
       body: [
         { type: 'p', text: 'Toque numa pessoa em **Membros da banda** para abrir a página dela.' },
         {
           type: 'list',
           items: [
             'No alto: foto, nome, instrumento e função.',
-            '**Shows este ano**: os shows tocados mais os que estão por vir, com um medidor de pontos. **Pago · {year}**: quanto a pessoa recebeu e quanto ainda falta pagar.',
+            '**Shows este ano**: os shows tocados mais os que estão por vir, com um medidor de pontos. **Pago · {year}**: quanto a pessoa recebeu e quanto ainda falta pagar. Na sua própria página, **Meu dinheiro**, logo abaixo, abre os seus shows, os seus cachês e o seu extrato ([[my-money]]).',
             '**Próximos para {name}**: os próximos eventos dela nesta banda, cada um com a resposta (confirmado, pendente, recusado).',
             '**Contatos**: e-mail e telefone, cada um com um botão de copiar. Toque num deles para escrever ou ligar.',
             '**Mensagem** abre uma conversa direta. **Tornar admin** / **Tornar membro** e **Remover da banda** são para os admins.',

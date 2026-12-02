@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { motion } from 'motion/react';
-import { Copy, Check, Crown, InstrumentIcon, LogOut, Mail, MessageCircle, Phone, Trash2, UserCog } from '@/app/components/icons';
+import { Copy, Check, Crown, InstrumentIcon, LogOut, Mail, MessageCircle, Phone, Trash2, UserCog, Wallet } from '@/app/components/icons';
 import { cn } from '@/app/components/ui/utils';
 import { DotText, PillButton, PillField } from '@/app/components/bw';
 import { ScreenHeader } from '@/app/components/bw/Screen';
@@ -10,7 +10,9 @@ import { supabase } from '@/lib/supabase';
 import { getMemberStats } from '@/lib/services/memberStats';
 import { stillOwed, type MemberStats } from '@/lib/memberStats';
 import { memberNext, type MemberNextItem } from '@/lib/memberNext';
-import { money, moneyShort } from '@/lib/currency';
+import { getActiveSymbol, money, moneyShort } from '@/lib/currency';
+import { moneyWithCents } from '@/lib/gigExpenses';
+import { MyMoneySheet } from '@/app/components/money/MyMoneySheet';
 import { toLocalDateString } from '@/lib/dates';
 import { personFirstName, personName } from '@/lib/personName';
 import { useT, intlLocale } from '@/lib/i18n';
@@ -32,12 +34,16 @@ const METER = 24;
  * member's money. A `bw-pane-detail`: full screen on a phone and the closed
  * Duo, the trailing page on the open Duo, the detail column on a tablet.
  *
+ * Plan F4: on their own page the viewer opens "My money" (their gigs, fee,
+ * paid or due, year total, statement PDF) under the "Paid" tile.
+ *
  * "In the band": admins set the member's instrument in this band and their
  * default gig fee (money, so admins only); a member sees only their own fee.
  */
 export const MemberDetail: React.FC<{
   member: BandMember;
   bandId: string;
+  bandName?: string | null;
   viewerId?: string;
   viewerIsAdmin: boolean;
   initials: string;
@@ -50,7 +56,7 @@ export const MemberDetail: React.FC<{
   /** Admins: save the band instrument and default fee; resolves to an error message or null. */
   onSaveBandDetails?: (details: { instrument: string | null; default_fee: number | null }) => Promise<string | null>;
   canBeAdmin: boolean;
-}> = ({ member, bandId, viewerId, viewerIsAdmin, initials, onClose, onMessage, onToggleRole, onRemove, onLeave, onSaveBandDetails, canBeAdmin }) => {
+}> = ({ member, bandId, bandName, viewerId, viewerIsAdmin, initials, onClose, onMessage, onToggleRole, onRemove, onLeave, onSaveBandDetails, canBeAdmin }) => {
   const t = useT();
   const isSelf = !!viewerId && member.user_id === viewerId;
   const canSeeMoney = viewerIsAdmin || isSelf;
@@ -93,6 +99,7 @@ export const MemberDetail: React.FC<{
   const [stats, setStats] = useState<MemberStats | null | undefined>(undefined);
   const [next, setNext] = useState<MemberNextItem[] | null>(null);
   const [copied, setCopied] = useState<string | null>(null);
+  const [myMoneyOpen, setMyMoneyOpen] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -153,7 +160,7 @@ export const MemberDetail: React.FC<{
   const paid = stats?.paid ?? 0;
   const owed = stats ? stillOwed(stats) : 0;
   const dayLabel = (day: string) =>
-    new Date(`${day}T12:00:00`).toLocaleDateString(intlLocale('en-GB'), { weekday: 'short', day: 'numeric', month: 'short' });
+    new Date(`${day}T12:00:00`).toLocaleDateString(intlLocale(), { weekday: 'short', day: 'numeric', month: 'short' });
   const kindVar = (type: string, status: string) =>
     type === 'rehearsal' ? 'rehearsal' : type === 'personal' ? 'personal' : status === 'tentative' || status === 'pending' || status === 'quote' ? 'quote' : 'gig';
 
@@ -229,6 +236,11 @@ export const MemberDetail: React.FC<{
               </section>
             </div>
           )
+        )}
+        {isSelf && (
+          <PillButton variant="outline" size="md" icon={<Wallet className="w-4 h-4" />} onClick={() => setMyMoneyOpen(true)}>
+            {t('My money')}
+          </PillButton>
         )}
 
         {/* Next for … */}
@@ -369,6 +381,18 @@ export const MemberDetail: React.FC<{
           </PillButton>
         )}
       </div>
+      {isSelf && viewerId && (
+        <MyMoneySheet
+          open={myMoneyOpen}
+          onClose={() => setMyMoneyOpen(false)}
+          bandId={bandId}
+          bandName={bandName}
+          userId={viewerId}
+          name={name}
+          today={toLocalDateString(new Date())}
+          formatMoney={(n) => moneyWithCents(n, getActiveSymbol(), intlLocale())}
+        />
+      )}
     </motion.div>,
     document.body,
   );

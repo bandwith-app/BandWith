@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { motion } from 'motion/react';
-import { Loader2 } from '@/app/components/icons';
+import { Loader2, Wallet } from '@/app/components/icons';
 import { PillButton } from '@/app/components/bw';
 import { Card, Tag } from '@/app/components/bw/Screen';
 import { getBandMembers } from '@/lib/services/bands';
@@ -9,9 +9,11 @@ import { orderMemberStats, stillOwed, type MemberStats } from '@/lib/memberStats
 import { initialsOf } from '@/app/components/event/parts';
 import { personName } from '@/lib/personName';
 import { supabase } from '@/lib/supabase';
-import { money } from '@/lib/currency';
+import { getActiveSymbol, money } from '@/lib/currency';
+import { moneyWithCents } from '@/lib/gigExpenses';
+import { MyMoneySheet } from '@/app/components/money/MyMoneySheet';
 import { toLocalDateString } from '@/lib/dates';
-import { useT } from '@/lib/i18n';
+import { intlLocale, useT } from '@/lib/i18n';
 import { instrumentText } from '@/lib/instruments';
 
 type Row = MemberStats & { name: string; instrument?: string };
@@ -23,11 +25,16 @@ const hasActivity = (s: MemberStats) =>
  * This year per member (bw_member_stats, migration 083): gigs played and
  * coming up, rehearsals, declines, answers pending, fees earned and still
  * unpaid. Admins see the whole band; a member sees only their own row.
+ *
+ * Plan F4: the viewer's own row opens "My money" (their gigs, fee, paid or
+ * due, year total, statement PDF). Only on their own row: an admin makes
+ * another musician's statement from the gig's fee sheet (F3).
  */
-export const MemberStatsCard: React.FC<{ bandId: string; isAdmin: boolean; currentUserId?: string }> = ({
+export const MemberStatsCard: React.FC<{ bandId: string; isAdmin: boolean; currentUserId?: string; bandName?: string | null }> = ({
   bandId,
   isAdmin,
   currentUserId,
+  bandName,
 }) => {
   const t = useT();
   const year = new Date().getFullYear();
@@ -35,6 +42,8 @@ export const MemberStatsCard: React.FC<{ bandId: string; isAdmin: boolean; curre
   const [error, setError] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
   const retry = useCallback(() => setReloadKey((k) => k + 1), []);
+  const [myMoneyOpen, setMyMoneyOpen] = useState(false);
+  const me = rows?.find((r) => r.user_id === currentUserId);
 
   useEffect(() => {
     let cancelled = false;
@@ -147,6 +156,18 @@ export const MemberStatsCard: React.FC<{ bandId: string; isAdmin: boolean; curre
                           {!s.is_active && <Tag>{t('Former member')}</Tag>}
                         </div>
                       )}
+                      {s.user_id === currentUserId && s.is_active && (
+                        <PillButton
+                          variant="outline"
+                          size="sm"
+                          fullWidth={false}
+                          className="self-start mt-1"
+                          icon={<Wallet className="w-4 h-4" />}
+                          onClick={() => setMyMoneyOpen(true)}
+                        >
+                          {t('My money')}
+                        </PillButton>
+                      )}
                     </div>
                   </motion.li>
                 );
@@ -154,6 +175,18 @@ export const MemberStatsCard: React.FC<{ bandId: string; isAdmin: boolean; curre
             </ul>
           )}
         </>
+      )}
+      {currentUserId && me && (
+        <MyMoneySheet
+          open={myMoneyOpen}
+          onClose={() => setMyMoneyOpen(false)}
+          bandId={bandId}
+          bandName={bandName}
+          userId={currentUserId}
+          name={me.name}
+          today={toLocalDateString(new Date())}
+          formatMoney={(n) => moneyWithCents(n, getActiveSymbol(), intlLocale())}
+        />
       )}
     </Card>
   );

@@ -27,7 +27,7 @@ export function deputyGigDate(v?: string | null, long = true): string {
 
 const money = (n: number, currency?: string | null) => {
   try {
-    return new Intl.NumberFormat(intlLocale('en-GB'), { style: 'currency', currency: currency || 'EUR', maximumFractionDigits: n % 1 ? 2 : 0 }).format(n);
+    return new Intl.NumberFormat(intlLocale(), { style: 'currency', currency: currency || 'EUR', maximumFractionDigits: n % 1 ? 2 : 0 }).format(n);
   } catch {
     return `${n} ${currency || ''}`.trim();
   }

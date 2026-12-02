@@ -653,7 +653,7 @@ const gigs: AreaText = {
       roles: ["admin", "member"],
       kind: "task",
       keywords: ["rider", "rider técnico", "plano de escenario", "lista de canales", "canales", "backline", "enlace para el local", "quién trae qué"],
-      related: ["input-list-for-the-engineer", "stage-units", "gig-workspace", "create-a-gig-on-ipad", "show-readiness", "contracts-and-docs"],
+      related: ["stage-plot-risers-and-power", "tech-pack-and-day-of-show", "venue-rider-page", "input-list-for-the-engineer", "stage-units", "gig-workspace", "create-a-gig-on-ipad", "show-readiness", "contracts-and-docs"],
       body: [
         { type: "p", text: "Cada concierto de la banda tiene una sección **RIDER Y ESCENARIO**. Toca **ABRIR** para ver el rider, el plano de escenario, la lista de canales y quién trae qué." },
         {
@@ -662,7 +662,7 @@ const gigs: AreaText = {
           items: [
             "Abre el concierto y toca **ABRIR** junto a **RIDER Y ESCENARIO**.",
             "En **Rider técnico**, toca **CREAR RIDER** si el concierto no tiene ninguno.",
-            "En **Plano de escenario**, toca **EDITAR**. Bajo el plano, la primera fila de botones (**Añadir un músico**) añade un instrumento: voz, guitarra, bajo, teclados, batería, percusión, saxo o trompeta. La segunda fila (**Añadir equipo**) añade **Otro músico**, un monitor, un altavoz o una caja DI. Mantén pulsado un sitio vacío para tener esas mismas opciones ahí mismo.",
+            "En **Plano de escenario**, toca **EDITAR**. Bajo el plano, la primera fila de botones (**Añadir un músico**) añade un instrumento: voz, guitarra, bajo, teclados, batería, percusión, saxo o trompeta. La segunda fila (**Añadir equipo**) añade **Otro músico**, un monitor, un altavoz o una caja DI, y una tarima, una toma de corriente, un pie de micro o una petaca in-ear ([[stage-plot-risers-and-power]]). Mantén pulsado un sitio vacío para tener esas mismas opciones ahí mismo.",
             "Mantén pulsado un elemento hasta que se levante, arrástralo y suéltalo; un deslizamiento rápido sigue desplazando la página. Toca un elemento para cambiar su código corto y su texto, o para quitarlo. Con teclado: Tab para llegar a un elemento, Intro para editarlo, flechas para moverlo. Fija el **Nombre de la disposición** y el ancho y el fondo del escenario, en las [[stage-units|unidades del escenario]] de tu banda, y toca **GUARDAR PLANO**. **+ NUEVA DISPOSICIÓN** y **ELIMINAR DISPOSICIÓN** gestionan varias disposiciones.",
             "Al guardar el plano se rellena sola la lista de canales: cada instrumento añade sus canales habituales en el orden de la mesa (batería: bombo, caja, OH L y OH R; bajo: un canal DI; una caja DI: su propia línea). Al quitar un elemento se quitan sus canales.",
             "Junto a **Lista de canales**, toca **EDITAR LISTA** para afinarla: **AÑADIR CANAL**, cambia **FUENTE**, **MIC / DI** y **Quién**, fija el pie, los 48V y las notas de cada canal para el técnico ([[input-list-for-the-engineer]]), arrastra para reordenar y toca **GUARDAR LISTA**. Tus cambios se mantienen cuando vuelves a guardar el plano. **CREAR DESDE LA FORMACIÓN** en el editor vuelve a empezar la lista con los instrumentos de la formación.",
@@ -675,7 +675,7 @@ const gigs: AreaText = {
           title: "Envíalo al local",
           items: [
             "Toca **COMPARTIR ENLACE CON EL LOCAL** (o **Compartir enlace del rider**) y envíalo como siempre.",
-            "O toca **PDF** / **Compartir PDF del rider** para tener un archivo.",
+            "O toca **PDF** / **Compartir PDF del rider** para tener un archivo. Su primera página es el tech pack ([[tech-pack-and-day-of-show]]).",
             "Para la mesa del técnico de sonido, toca **CSV** junto a **Lista de canales**.",
             "El rider muestra **ENVIADO AL LOCAL {date}**. La preparación pasa a **Rider v{version} · enviado al local**. Compartir el PDF también cuenta como envío; guardarlo en el teléfono, no.",
           ],
@@ -686,6 +686,7 @@ const gigs: AreaText = {
           items: [
             "El local abre el enlace en un navegador, sin cuenta.",
             "Muestra el rider, los horarios y el lugar del concierto, el plano de escenario, la lista de canales (con el pie, los 48V y las notas de cada canal) y quién trae qué, en el idioma del local cuando está disponible. Las medidas y la corriente van en las unidades del escenario de la banda.",
+            "También tiene a quién llamar el día del show, las horas de apertura de puertas y la hora límite, y botones para descargar el PDF y el CSV ([[venue-rider-page]]).",
             "Nunca muestra el cliente ni ningún caché.",
           ],
         },
@@ -798,13 +799,157 @@ const gigs: AreaText = {
       ],
     },
     {
+      id: "stage-plot-risers-and-power",
+      title: "Tarimas, corriente e in-ears en el plano de escenario",
+      summary: "Añade al plano una tarima a escala, tomas de corriente, pies de micro y petacas in-ear, y ve los números de canal de cada músico.",
+      roles: ["admin", "member"],
+      kind: "task",
+      keywords: ["tarima", "tarima de batería", "riser", "toma de corriente", "enchufes", "amperios", "pie de micro", "iem", "in-ear", "petaca", "números de canal", "derecha del escenario", "izquierda del escenario"],
+      related: ["rider-and-stage", "tech-pack-and-day-of-show", "venue-rider-page", "stage-units", "input-list-for-the-engineer"],
+      body: [
+        { type: "p", text: "El plano de escenario no solo dice quién va dónde: muestra una tarima a escala, dónde hace falta corriente, los pies de micro y las petacas in-ear. El local lee el mismo plano en su página y en el PDF del rider." },
+        {
+          type: "steps",
+          title: "Añádelos al plano (admins)",
+          items: [
+            "Abre el concierto, toca **ABRIR** junto a **RIDER Y ESCENARIO** y luego **EDITAR** en **Plano de escenario**.",
+            "En la segunda fila de etiquetas (**Añadir equipo**), toca **Tarima**, **Toma de corriente**, **Pie de micro** o **Petaca in-ear**. O mantén pulsado un punto vacío para añadir uno justo ahí.",
+            "Mantén pulsado el elemento nuevo hasta que se levante, arrástralo a su sitio y suéltalo. Una tarima nueva empieza donde suele ir la batería.",
+            "Toca una tarima para escribir su ancho, su fondo y su altura, en las [[stage-units|unidades del escenario]] de tu banda. Empieza en 8 × 8 ft y 1 ft de alto (2 × 2 m y 40 cm de alto con metros).",
+            "Toca una toma de corriente para fijar **Tomas** y **Amperios**, y usa **Leyenda** para decir dónde está, por ejemplo Pared del fondo.",
+            "Toca una petaca in-ear y rellena **Quién lo lleva**. Un pie de micro también tiene **Leyenda**.",
+            "Toca **GUARDAR PLANO**.",
+          ],
+        },
+        {
+          type: "list",
+          title: "Qué muestra el plano",
+          items: [
+            "La tarima, a escala con el escenario, con su tamaño en una etiqueta, por ejemplo Tarima 8 × 8 ft · 1 ft. Queda debajo de los músicos que van encima.",
+            "Cada toma de corriente con sus enchufes y amperios, por ejemplo 2 × 20 A.",
+            "Cada músico y cada caja DI con sus números de canal de la lista de canales, por ejemplo 1–4 o 7, 8, 11.",
+            "**DER** e **IZQ** debajo del escenario, junto a la línea del público. La derecha del escenario es la de los músicos, o sea la izquierda del público.",
+          ],
+        },
+        {
+          type: "roles",
+          rows: [
+            { role: "admin", text: "Añade, mueve y edita estos elementos. El plano de un concierto pasado es de solo lectura." },
+            { role: "member", text: "Los ve en el plano, en modo solo lectura." },
+          ],
+        },
+        { type: "note", tone: "tip", text: "Los números de canal siguen la lista de canales: cambia la lista y cambian también los números del plano." },
+        { type: "shot", id: "rider-stage-plot-extras", caption: "El plano de escenario de una boda: tarima de batería, dos tomas de corriente, una petaca in-ear y los canales de cada músico, con DER e IZQ." },
+      ],
+    },
+    {
+      id: "tech-pack-and-day-of-show",
+      title: "Tech pack y día del show",
+      summary: "Una página para los técnicos del local: escenario, canales, monitores, corriente, horarios y a quién llamar ese día.",
+      roles: ["admin", "member"],
+      kind: "task",
+      keywords: ["tech pack", "ficha técnica", "pdf del rider", "una página", "día del show", "contacto", "apertura de puertas", "hora límite", "montaje", "prueba de sonido", "versión", "monitores", "corriente"],
+      related: ["rider-and-stage", "stage-plot-risers-and-power", "venue-rider-page", "input-list-for-the-engineer", "gig-times-and-venue"],
+      body: [
+        { type: "p", text: "La primera página del PDF del rider es un tech pack: todo lo que necesitan los técnicos del local en una sola hoja. Rellena el día del show una vez: se imprime ahí y aparece en la página del local." },
+        {
+          type: "steps",
+          title: "Rellena el día del show (admins)",
+          items: [
+            "Abre el concierto y toca **ABRIR** junto a **RIDER Y ESCENARIO**.",
+            "Junto a **DÍA DEL SHOW**, toca **EDITAR**.",
+            "Escribe el **Nombre del contacto**, el **Rol (p. ej. líder de la banda)** y el **Teléfono**: la persona a la que llama el local ese día.",
+            "Fija **Apertura de puertas** y **Hora límite**. Los horarios de montaje, prueba de sonido y show salen del propio concierto ([[gig-times-and-venue]]).",
+            "Toca **GUARDAR**.",
+          ],
+        },
+        {
+          type: "list",
+          title: "Qué muestra la tarjeta",
+          items: [
+            "El nombre, el rol y el teléfono del contacto, con un botón redondo que llama al número.",
+            "**Apertura de puertas** y **Hora límite**.",
+            "Toda la banda ve la tarjeta en cuanto hay algo rellenado. Solo la editan los admins.",
+          ],
+        },
+        {
+          type: "steps",
+          title: "Envía el tech pack",
+          items: [
+            "En **RIDER Y ESCENARIO**, toca **PDF** o **Compartir PDF del rider**.",
+            "Envía el archivo como siempre. Compartirlo cuenta como enviado, igual que el enlace.",
+          ],
+        },
+        {
+          type: "list",
+          title: "Qué hay en la página 1",
+          items: [
+            "La versión y la que sustituye, por ejemplo v3 · sustituye a la v2, para que el local sepa cuál es la hoja vigente.",
+            "A quién llamar ese día: nombre, rol y teléfono.",
+            "Montaje, prueba de sonido, apertura de puertas, show y hora límite. En inglés las horas van en formato de 12 horas; en los demás idiomas, de 24 horas.",
+            "El plano de la disposición principal, con tarimas, tomas de corriente, pies, petacas in-ear, números de canal, DER e IZQ ([[stage-plot-risers-and-power]]).",
+            "Monitores y corriente de un vistazo, por ejemplo 3 monitores de piso · 1 petaca in-ear y 2 tomas · 4 enchufes, 20 A.",
+            "La lista de canales en filas compactas.",
+          ],
+        },
+        { type: "p", text: "La página 2 tiene quién trae qué, las demás disposiciones, las condiciones y la hospitalidad." },
+        { type: "note", tone: "tip", text: "El papel sigue a tu banda, como sus unidades de escenario: US Letter para una banda de EE. UU., A4 en el resto." },
+        { type: "note", tone: "privacy", text: "El local ve el contacto que pones en la tarjeta. El tech pack nunca muestra el cliente ni ningún caché." },
+        { type: "shot", id: "rider-day-of-show", caption: "El panel Día del show: a quién llama el local ese día, apertura de puertas y hora límite." },
+      ],
+    },
+    {
+      id: "venue-rider-page",
+      title: "La página del rider para el local",
+      summary: "Lo que ve el local al abrir tu enlace del rider: el tech pack como página web, con un botón para llamar y las descargas.",
+      roles: ["admin", "member"],
+      kind: "reference",
+      keywords: ["página del local", "enlace del rider", "página compartida", "descargar pdf", "descargar csv", "imprimir", "llamar", "jefe de producción", "técnico de sonido", "sin cuenta"],
+      related: ["rider-and-stage", "tech-pack-and-day-of-show", "stage-plot-risers-and-power", "input-list-for-the-engineer"],
+      body: [
+        { type: "p", text: "Cuando compartes el enlace del rider, el local abre una página web: sin cuenta y sin app. Muestra lo mismo que el PDF del tech pack, en el idioma del local cuando está disponible." },
+        {
+          type: "list",
+          title: "Arriba",
+          items: [
+            "La banda, el concierto, la fecha y el local.",
+            "La versión y la que sustituye, por ejemplo v3 · sustituye a la v2.",
+            "**Día del show**: el nombre, el rol y el teléfono del contacto, con un botón que llama al número desde un teléfono.",
+            "**Carga**, **Prueba de sonido**, **Apertura de puertas**, **Show** y **Hora límite**.",
+          ],
+        },
+        {
+          type: "list",
+          title: "El escenario y los canales",
+          items: [
+            "**Plano de escenario**: tarimas a escala con su tamaño, tomas de corriente con enchufes y amperios, pies de micro, petacas in-ear y los números de canal de cada músico. **DER** e **IZQ** marcan los lados.",
+            "**Monitores** y **Corriente**, resumidos debajo del plano.",
+            "**Lista de canales**: cada canal con su micro o DI, pie, 48V y notas.",
+            "**Quién trae qué**, y después los requisitos y las notas del rider.",
+          ],
+        },
+        {
+          type: "steps",
+          title: "Qué puede hacer el local",
+          items: [
+            "Tocar **Descargar PDF** para tener el tech pack como archivo.",
+            "Tocar **Descargar CSV** para tener la lista de canales, para una hoja de cálculo o para la mesa.",
+            "Tocar **Imprimir o guardar en PDF** para imprimir la página.",
+          ],
+        },
+        { type: "note", tone: "tip", text: "La página siempre muestra el rider como está ahora. Comparte el enlace una vez y sigue editando: el local ve el nuevo número de versión." },
+        { type: "note", tone: "privacy", text: "La página nunca muestra el cliente ni ningún caché. El local ve el contacto del día del show que has elegido." },
+        { type: "shot", id: "rider-venue-page", caption: "La página del local para una boda: versión, a quién llamar, los horarios y el plano de escenario." },
+      ],
+    },
+    {
       id: "fee-and-payouts-on-a-gig",
       title: "Caché y pagos de un concierto",
       summary: "Ve el caché de la banda y lo que se debe a cada músico, y marca a los músicos como pagados después del show.",
       roles: ["admin", "member"],
       kind: "task",
       keywords: ["pago", "pagar a los músicos", "marcar como pagado", "fondo de la banda", "anticipo", "mi caché", "cobro", "presupuesto aceptado", "descuento"],
-      related: ["gig-expenses-and-mileage", "payouts-due", "gig-lineup-and-fees", "gig-on-home", "what-members-see-on-a-gig"],
+      related: ["how-a-musician-was-paid", "gig-expenses-and-mileage", "payouts-due", "my-money", "gig-lineup-and-fees", "gig-on-home", "what-members-see-on-a-gig"],
       body: [
         {
           type: "steps",
@@ -812,7 +957,7 @@ const gigs: AreaText = {
           items: [
             "Abre el concierto y toca **CACHÉ Y PAGOS** en la tarjeta del caché. (En el iPad, abre la pestaña **DINERO**).",
             "La hoja, marcada **Solo admins**, muestra el **Caché de la banda**, **PAGOS PENDIENTES · {count}** con el importe que aún se debe, y **MÚSICOS · {paid} DE {total} PAGADOS**.",
-            "Toca el interruptor redondo junto a un músico (**{name} pagado**) para marcarlo como pagado o no pagado.",
+            "Toca el interruptor redondo junto a un músico (**{name} pagado**) para marcarlo como pagado o no pagado. Al marcarlo como pagado, BandWith pregunta cómo y cuándo ([[how-a-musician-was-paid]]).",
             "O toca **MARCAR TODO COMO PAGADO** para marcar a todos los músicos que confirmaron, tienen caché y aún no están pagados.",
             "Toca el lápiz (**Editar caché**) para cambiar los cachés, **Caché por definir** o el extra de la banda.",
             "Toca **Añadir gasto** para un coste del concierto, como el kilometraje o un alquiler: sale del fondo de la banda ([[gig-expenses-and-mileage]]).",
@@ -883,6 +1028,70 @@ const gigs: AreaText = {
         { type: "note", tone: "tip", text: "Para una banda de EE. UU., la tarifa por milla empieza en la tarifa del IRS para uso profesional en la fecha del concierto. Es una ayuda, no asesoramiento fiscal: cámbiala si usas otra tarifa. En los demás países la tarifa empieza vacía." },
         { type: "note", tone: "privacy", text: "Los gastos son para los admins, igual que el caché de la banda y el fondo de la banda. Los miembros solo ven su propio caché." },
         { type: "shot", id: "gig-expense-mileage", caption: "Añadir el kilometraje: 120 millas a la tarifa del IRS, con el importe en el botón." },
+      ],
+    },
+    {
+      id: "how-a-musician-was-paid",
+      title: "Registrar cómo y cuándo se pagó a un músico",
+      summary: "Marca un pago con su método, su fecha y una nota, y descarga un extracto de cada músico.",
+      roles: ["admin", "member"],
+      kind: "task",
+      keywords: ["pago", "pagado", "zelle", "venmo", "paypal", "efectivo", "cheque", "transferencia", "fecha de pago", "método de pago", "extracto", "pdf", "fin de año"],
+      related: ["fee-and-payouts-on-a-gig", "payouts-due", "my-money", "what-members-see-of-money"],
+      body: [
+        { type: "p", text: "Cuando marcas a un músico como pagado, BandWith pregunta cómo y cuándo. El dato queda en el concierto y va al extracto del músico. BandWith guarda el registro; no envía dinero." },
+        {
+          type: "steps",
+          title: "Marca a un músico como pagado (admins)",
+          items: [
+            "Abre el concierto y toca **CACHÉ Y PAGOS** en la tarjeta del caché. (En el iPad, abre la pestaña **DINERO**).",
+            "Toca el interruptor redondo junto a un músico (**{name} pagado**). Se abre el panel **Marcar como pagado**.",
+            "En **Cómo se pagó**, elige **Zelle**, **Venmo**, **PayPal**, **Efectivo**, **Cheque** o **Transferencia**.",
+            "Revisa **Pagado el**: empieza en hoy. Elige un día anterior si pagaste antes. No se acepta un día posterior.",
+            "Añade una **Nota (opcional)** de hasta 120 caracteres, por ejemplo el número del cheque.",
+            "Toca **Marcar como pagado**.",
+          ],
+        },
+        {
+          type: "list",
+          title: "Después",
+          items: [
+            "La fila del músico dice, por ejemplo, Pagado · Zelle · 6 dic, con la nota debajo.",
+            "Toca esa línea (**Editar el pago de {name}**) para abrir **Detalles del pago** y corregir el método, la fecha o la nota. Luego toca **Guardar**.",
+            "**MARCAR TODO COMO PAGADO** abre el mismo panel una sola vez, para todos los músicos a los que se debe.",
+            "Toca otra vez el interruptor para deshacer: el método, la fecha y la nota se borran.",
+          ],
+        },
+        {
+          type: "steps",
+          title: "Descarga el extracto de un músico (admins)",
+          items: [
+            "En el panel del caché, toca **Extractos de los músicos**. Se abre el panel **Extracto de pagos**.",
+            "Elige al músico.",
+            "En **Periodo**, elige **Este año**, **El año pasado** o **Personalizado**. Con **Personalizado**, fija **Desde** y **Hasta**.",
+            "El panel muestra los totales **PAGADO** y **PENDIENTE** y los conciertos del periodo.",
+            "Toca **Descargar PDF**.",
+          ],
+        },
+        {
+          type: "list",
+          title: "Qué recoge el extracto",
+          items: [
+            "Cada concierto con su fecha y el caché del músico.",
+            "Pagado, pendiente o próximamente, con el método y el día del pago.",
+            "Los totales del periodo.",
+            "Recoge los pagos que la banda registró en BandWith. No es un documento fiscal.",
+          ],
+        },
+        {
+          type: "roles",
+          rows: [
+            { role: "admin", text: "Registra el método, la fecha y la nota de cada músico, y descarga el extracto de cualquiera de ellos." },
+            { role: "member", text: "Solo ve su propia línea en el concierto, por ejemplo Pagado · Efectivo · 28 nov con la nota, y su propio extracto en [[my-money]]." },
+          ],
+        },
+        { type: "note", tone: "privacy", text: "Un miembro nunca ve el método, la nota ni el caché de otro músico. La nota que escribes la lee ese músico: habla solo del pago." },
+        { type: "shot", id: "payout-how-paid", caption: "Marcar a un músico como pagado: el método, la fecha y una nota." },
       ],
     },
     {
