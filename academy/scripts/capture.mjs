@@ -50,8 +50,8 @@ const DEVICES = {
  * with the offline question for live-pack; hold opens the hold card),
  * 'now' (last step: capture at once, for a screen that moves in time),
  * 'member' (the demo user becomes a member of the band, as the e2e's setRole does),
- * 'venue:<event title>' (the venue's page, /rider.html, of that gig's rider: what bw_rider_view
- * returns, built from the demo data),
+ * 'venue:<event title>[|ask]' (the venue's page, /rider.html, of that gig's rider: what bw_rider_view
+ * and bw_rider_answer_view return, built from the demo data; '|ask': the venue has not answered yet),
  * 'seed:<name>' (changes the demo data with SEEDS[name], then reloads; one or more, first in a recipe),
  * 'lead:<step>' (runs the step on a second tab that stays the admin: the leader's phone,
  * for screens a member only sees while the leader drives; the two tabs share the demo data).
@@ -214,6 +214,12 @@ const RIDER = ['click:Calendar', 'click:Hudson Valley Wedding', 'wait:1200', 'cl
 const RIDER_WIDE = ['click:Calendar', 'click:Hudson Valley Wedding', 'wait:1200', 'click:Rider & stage', 'wait:1500'];
 /** Mark as paid for Lena P.: Zelle and a note. */
 const PAY_LENA = ['click:Lena P. paid', 'wait:1000', 'click:Zelle', 'fill:[role=dialog] textarea, [role=dialog] input[maxlength="120"]|Sent after the show', 'wait:400'];
+/** The band rider (plan R6): the avatar, Band settings, Travel & sound, OPEN BAND RIDER. */
+const BAND_RIDER = ['click:LM, Open', 'wait:1200', 'click:Band settings', 'wait:1500', 'click:Travel & sound', 'wait:1000', 'click:OPEN BAND RIDER', 'wait:2000'];
+/** Headless Chrome has no clipboard: Copy link gets one that always works. */
+const NO_CLIPBOARD = "js:(Object.defineProperty(navigator, 'clipboard', { value: { writeText: () => Promise.resolve() }, configurable: true }), true)";
+/** The open sheet back at its top. */
+const SHEET_TOP = "js:(() => { const d = [...document.querySelectorAll('[role=dialog]')].pop(); for (const e of [d, ...d.querySelectorAll('*')]) if (e.scrollTop) e.scrollTop = 0; return true })()";
 const RECIPES = {
   'gig-workspace-admin': ['click:Calendar', 'click:Hudson Valley Wedding', 'wait:1200'],
   // Plan R2: the wedding's input list (stands, 48V, notes), CSV and EDIT LIST in its bar.
@@ -232,6 +238,21 @@ const RECIPES = {
   'payout-how-paid@wide': ['click:Calendar', 'click:Hudson Valley Wedding', 'wait:1200', 'click:Money', 'wait:1200', ...PAY_LENA],
   // Plan F4: the demo user's own year (one gig paid by Zelle, one due, three coming up).
   'my-money': ['click:Members', 'wait:1000', 'click:Open Leo M.', 'wait:1200', 'click:My money', 'wait:1500'],
+  // ── Wave 3: band rider, monitor mixes, the venue's answer, invoice, money overview, exports ──
+  // Plan R6: Velvet Static's band rider, from Band settings › Travel & sound.
+  'band-rider': BAND_RIDER,
+  // Plan R7: the wedding's four mixes (three wedges, one in-ear).
+  'rider-monitor-mixes': [...RIDER, 'top:Monitor mixes|150', 'wait:400'],
+  'rider-monitor-mixes@wide': [...RIDER_WIDE, 'top:Monitor mixes|90', 'wait:400'],
+  // Plan R8: the venue's page, not answered yet, at "Your answer".
+  'rider-venue-answer': ['venue:Hudson Valley Wedding|ask', "js:(document.querySelector('.stack button[aria-pressed]').scrollIntoView({ block: 'center' }), true)", 'wait:400'],
+  // Plan F5: the wedding's final balance right after its first send (Copy link): the invoice number and Invoice PDF.
+  'balance-invoice': ['click:Calendar', 'click:Hudson Valley Wedding', 'wait:1200', 'click:Final balance', 'wait:2500', NO_CLIPBOARD, 'click:Copy link', 'wait:3000', SHEET_TOP],
+  'balance-invoice@wide': ['click:Calendar', 'click:Hudson Valley Wedding', 'wait:1200', 'click:Money', 'wait:1200', 'click:Final balance', 'wait:2500', NO_CLIPBOARD, 'click:Copy link', 'wait:3000', SHEET_TOP],
+  // Plan F6: money in and out by payment date, and the clients who owe (Montauk is late).
+  'money-overview': ['click:Analytics', 'wait:2000', 'top:Money in and out|150', 'wait:400'],
+  // Plan F7: the exports sheet, with the year-end totals and W-9 on file.
+  'exports-year-end': ['click:Analytics', 'wait:2000', 'click:Open exports', 'wait:2000', 'click:W-9 on file · Jonah R.', 'wait:800'],
   // Plan F2: 120 miles at the IRS rate in the Add expense sheet.
   'gig-expense-mileage': ['click:Calendar', 'click:Hudson Valley Wedding', 'wait:1200', 'click:Fee & payouts', 'wait:1200', 'click:Add expense', 'wait:1000',
     MILES_120, 'wait:600'],
@@ -449,23 +470,34 @@ async function step(send, s) {
     return sleep(3000);
   }
   if (kind === 'venue') {
-    // What bw_rider_view returns for the gig's rider (migration 206), from the demo data.
-    const view = await evaluate(send, `(() => {
+    // What bw_rider_view returns for the gig's rider (migrations 206 and 209) and what
+    // bw_rider_answer_view returns for it (210), from the demo data. '|ask': not answered yet.
+    const [title, mode] = arg.split('|');
+    const data = await evaluate(send, `(() => {
       const db = JSON.parse(localStorage.getItem('${DB}') || '{}');
-      const e = db.events?.find((x) => x.title === ${JSON.stringify(arg)});
+      const e = db.events?.find((x) => x.title === ${JSON.stringify(title)});
       if (!e) return null;
       const c = (db.contracts || []).find((x) => x.event_id === e.id && x.type === 'rider');
       const s = (db.event_stage || []).find((x) => x.event_id === e.id);
-      return JSON.stringify({ title: c?.title ?? 'Rider', version: c?.version ?? 1, notes: c?.content ?? null,
-        band_name: db.bands.find((b) => b.id === e.band_id)?.name, event_title: e.title, event_date: e.event_date ?? e.date,
+      const band = db.bands.find((b) => b.id === e.band_id);
+      const a = (db.rider_answers || []).filter((x) => x.contract_id === c?.id && x.version === c?.version).pop();
+      const version = c?.version ?? 1;
+      return JSON.stringify({ view: { title: c?.title ?? 'Rider', version, notes: c?.content ?? null,
+        band_name: band?.name, event_title: e.title, event_date: e.event_date ?? e.date,
         start_time: e.start_time ?? e.time, end_time: e.end_time, load_in_time: e.load_in_time, soundcheck_time: e.soundcheck_time,
         venue_name: e.venue_name ?? e.venue, venue_city: e.venue_city,
+        stage_units: band?.pricing_currency === 'USD' ? 'imperial' : 'metric',
         stage: s ? { plots: s.plots, inputs: s.inputs, input_details: s.input_details, plot_extras: s.plot_extras, show_info: s.show_info,
-          mixer: s.mixer, band_brings: s.band_brings, venue_provides: s.venue_provides, venue_agreed: s.venue_agreed } : null }); })()`);
-    if (!view) throw new Error(`no such event: ${s}`);
-    send.on('Fetch.requestPaused', ({ requestId }) => send('Fetch.fulfillRequest', { requestId, responseCode: 200, body: Buffer.from(view).toString('base64'),
+          monitor_mixes: s.monitor_mixes, mixer: s.mixer, band_brings: s.band_brings, venue_provides: s.venue_provides, venue_agreed: s.venue_agreed } : null },
+        answer: { version, open: true, answered_version: null,
+          answer: a ? { answer: a.answer, name: a.name, role: a.role, note: a.note, version: a.version, at: a.created_at } : null } }); })()`);
+    if (!data) throw new Error(`no such event: ${s}`);
+    const { view, answer } = JSON.parse(data);
+    if (mode === 'ask') answer.answer = null;
+    send.on('Fetch.requestPaused', ({ requestId, request }) => send('Fetch.fulfillRequest', { requestId, responseCode: 200,
+      body: Buffer.from(JSON.stringify(/bw_rider_answer_view/.test(request.url) ? answer : view)).toString('base64'),
       responseHeaders: [{ name: 'content-type', value: 'application/json' }] }));
-    await send('Fetch.enable', { patterns: [{ urlPattern: '*/rest/v1/rpc/bw_rider_view*' }] });
+    await send('Fetch.enable', { patterns: [{ urlPattern: '*/rest/v1/rpc/bw_rider_view*' }, { urlPattern: '*/rest/v1/rpc/bw_rider_answer_view*' }] });
     await send('Page.navigate', { url: `${base}/rider.html?t=${'a'.repeat(64)}&l=en` });
     return sleep(2500);
   }

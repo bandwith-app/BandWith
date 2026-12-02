@@ -583,7 +583,7 @@ const gigs: AreaText = {
       roles: ["admin", "member"],
       kind: "reference",
       keywords: ["Bereitschaft", "Checkliste", "bereit", "zu erledigen", "was fehlt"],
-      related: ["gig-workspace", "gig-on-home"],
+      related: ["gig-workspace", "gig-on-home", "venue-answers-the-rider"],
       body: [
         { type: "p", text: "Anstehende Band-Gigs zeigen **SHOW-BEREITSCHAFT · {done}/{total}** mit einer Zeile pro Prüfpunkt. Jede Zeile sagt, was erledigt ist oder was noch offen ist, und jede offene Zeile ist mit **Offen** markiert. Start zeigt dieselbe Zahl unter dem nächsten Gig, mit der dringendsten offenen Zeile: Zeit, Location, Besetzung, Setlist, Vertrag, Anzahlung, Rider, Texte, dann Aufgaben." },
         {
@@ -595,7 +595,7 @@ const gigs: AreaText = {
             ["**Besetzung · {done} von {total} bestätigt** / **Noch keine Musiker in der Besetzung**", "Alle, die nicht abgesagt haben, haben bestätigt. Bis dahin zählt die Zeile, wer schon bestätigt hat."],
             ["**Setlist · {count} Songs** / **Noch keine Setlist**", "Der Gig hat mindestens einen Song."],
             ["**Texte & Charts · jeder Song abgedeckt** / **Texte & Charts · {done} von {total} Songs**", "Jeder Song der Setlist hat einen Text oder ein Akkordblatt. Nur aufgeführt, wenn die Setlist Songs hat."],
-            ["**Rider v{version} · an die Location gesendet** / **Rider v{version} · noch nicht gesendet** / **Noch kein Rider**", "Der Rider-Link oder das PDF wurde mit der Location geteilt."],
+            ["**Rider v{version} · für die Location passt er** / **Rider v{version} · an die Location gesendet** / **Rider v{version} · die Location wünscht Änderungen** / **Rider v{version} · noch nicht gesendet** / **Noch kein Rider**", "Der Rider-Link oder das PDF wurde mit der Location geteilt, oder die Location hat auf ihrer Seite gesagt, dass es passt. Wünscht die Location Änderungen, ist die Zeile wieder offen ([[venue-answers-the-rider]])."],
             ["**Vertrag unterschrieben** / **Vertrag noch nicht unterschrieben** / **Noch kein Vertrag**", "Der Vertrag des Gigs ist unterschrieben (nur Admins)."],
             ["**Anzahlung bezahlt** / **Anzahlung noch nicht bezahlt**", "Die Anzahlung ist bezahlt, wenn eine fällig ist (nur Admins)."],
             ["**Aufgaben · {done} von {total} erledigt**", "Jede Aufgabe ist abgehakt. Nur aufgeführt, wenn der Gig Aufgaben hat."],
@@ -658,9 +658,10 @@ const gigs: AreaText = {
       roles: ["admin", "member"],
       kind: "task",
       keywords: ["Rider", "Technical Rider", "Bühnenplan", "Stageplot", "Kanalliste", "Kanäle", "Backline", "Location-Link", "wer bringt was"],
-      related: ["stage-plot-risers-and-power", "tech-pack-and-day-of-show", "venue-rider-page", "input-list-for-the-engineer", "stage-units", "gig-workspace", "create-a-gig-on-ipad", "show-readiness", "contracts-and-docs"],
+      related: ["band-rider", "monitor-mixes", "venue-answers-the-rider", "stage-plot-risers-and-power", "tech-pack-and-day-of-show", "venue-rider-page", "input-list-for-the-engineer", "stage-units", "gig-workspace", "create-a-gig-on-ipad", "show-readiness", "contracts-and-docs"],
       body: [
         { type: "p", text: "Jeder Band-Gig hat einen Abschnitt **RIDER & BÜHNE**. Tippe auf **ÖFFNEN**, um Rider, Bühnenplan, Kanalliste und „Wer bringt was“ zu sehen." },
+        { type: "p", text: "Ein neuer Gig startet mit deinem Band-Rider, wenn die Band einen hat ([[band-rider]]). Wer auf der Bühne was hört, steht in [[monitor-mixes]]." },
         {
           type: "steps",
           title: "Einrichten (Admins)",
@@ -692,6 +693,7 @@ const gigs: AreaText = {
             "Die Location öffnet den Link im Browser, ohne Konto.",
             "Die Seite zeigt den Rider, Zeiten und Location des Gigs, den Bühnenplan, die Kanalliste (mit Stativ, 48V und Notizen jedes Kanals) und „Wer bringt was“, wenn verfügbar in der Sprache der Location. Maße und Strom stehen in den Bühneneinheiten der Band.",
             "Sie zeigt auch, wen man am Showtag anruft, Einlass und Sperrstunde, und Buttons zum Herunterladen von PDF und CSV ([[venue-rider-page]]).",
+            "Die Location kann gleich dort antworten, **Passt so** oder **Änderungen nötig**, und du siehst es im Gig ([[venue-answers-the-rider]]).",
             "Sie zeigt nie den Kunden oder irgendeine Gage.",
           ],
         },
@@ -777,7 +779,7 @@ const gigs: AreaText = {
       roles: ["admin", "member"],
       kind: "task",
       keywords: ["Fuß", "Meter", "Einheiten", "Maßeinheiten", "imperial", "metrisch", "Bühnengröße", "Strom", "20 A", "120 V", "230 V", "Stromkreise"],
-      related: ["rider-and-stage", "pricing-sheet", "input-list-for-the-engineer"],
+      related: ["rider-and-stage", "band-rider", "pricing-sheet", "input-list-for-the-engineer"],
       body: [
         { type: "p", text: "Die Größe der Bühne, der Strom, den die Band braucht, und der Standardtext des Riders nutzen für die ganze Band dieselben Einheiten: Fuß mit 20-A-Stromkreisen bei 120 V oder Meter mit 16-A-Stromkreisen bei 230 V. Alle in der Band und die Location lesen dieselben Einheiten, egal mit welchem Handy." },
         {
@@ -810,7 +812,7 @@ const gigs: AreaText = {
       roles: ["admin", "member"],
       kind: "task",
       keywords: ["podest", "drum riser", "schlagzeugpodest", "riser", "stromanschluss", "steckdosen", "ampere", "mikrofonstativ", "iem", "in-ear", "kanalnummern", "bühne rechts", "bühne links"],
-      related: ["rider-and-stage", "tech-pack-and-day-of-show", "venue-rider-page", "stage-units", "input-list-for-the-engineer"],
+      related: ["rider-and-stage", "monitor-mixes", "tech-pack-and-day-of-show", "venue-rider-page", "stage-units", "input-list-for-the-engineer"],
       body: [
         { type: "p", text: "Der Bühnenplan zeigt mehr als nur, wer wo steht: ein maßstabsgetreues Podest, wo die Band Strom braucht, Mikrofonstative und In-Ear-Empfänger. Die Location liest denselben Plan auf ihrer Seite und im Rider-PDF." },
         {
@@ -833,6 +835,7 @@ const gigs: AreaText = {
             "Das Podest, maßstabsgetreu zur Bühne, mit seiner Größe auf einem Schildchen, zum Beispiel Podest 8 × 8 ft · 1 ft. Es liegt unter den Musikern, die darauf stehen.",
             "Jeden Stromanschluss mit Steckdosen und Ampere, zum Beispiel 2 × 20 A.",
             "Jeden Musiker und jede DI-Box mit den Kanalnummern aus der Kanalliste, zum Beispiel 1–4 oder 7, 8, 11.",
+            "Jeden Wedge und jeden In-Ear-Empfänger mit seiner Mix-Nummer, zum Beispiel M1, sobald die Band Monitor-Mixe hat ([[monitor-mixes]]).",
             "**BR** und **BL** unter der Bühne, neben der Publikumszeile. Bühne rechts ist rechts aus Sicht der Band, also links vom Publikum aus.",
           ],
         },
@@ -854,7 +857,7 @@ const gigs: AreaText = {
       roles: ["admin", "member"],
       kind: "task",
       keywords: ["tech pack", "bühnenanweisung", "rider-pdf", "eine seite", "showtag", "kontakt", "einlass", "sperrstunde", "load-in", "soundcheck", "version", "monitore", "strom"],
-      related: ["rider-and-stage", "stage-plot-risers-and-power", "venue-rider-page", "input-list-for-the-engineer", "gig-times-and-venue"],
+      related: ["rider-and-stage", "stage-plot-risers-and-power", "monitor-mixes", "venue-rider-page", "input-list-for-the-engineer", "gig-times-and-venue"],
       body: [
         { type: "p", text: "Die erste Seite des Rider-PDFs ist ein Tech Pack: alles, was die Crew der Location braucht, auf einem Blatt. Fülle den Showtag einmal aus: Er wird dort gedruckt und erscheint auf der Seite für die Location." },
         {
@@ -894,6 +897,7 @@ const gigs: AreaText = {
             "Load-in, Soundcheck, Einlass, Show und Sperrstunde. Auf Englisch stehen die Zeiten im 12-Stunden-Format, in den anderen Sprachen im 24-Stunden-Format.",
             "Der Bühnenplan des Hauptlayouts, mit Podesten, Stromanschlüssen, Stativen, In-Ear-Empfängern, Kanalnummern, BR und BL ([[stage-plot-risers-and-power]]).",
             "Monitore und Strom auf einen Blick, zum Beispiel 3 Wedges · 1 In-Ear-Empfänger und 2 Anschlüsse · 4 Steckdosen, 20 A.",
+            "Die Monitor-Mixe neben dem Plan: wer was hört ([[monitor-mixes]]).",
             "Die Kanalliste in kompakten Zeilen.",
           ],
         },
@@ -910,9 +914,9 @@ const gigs: AreaText = {
       roles: ["admin", "member"],
       kind: "reference",
       keywords: ["seite für die location", "rider-link", "geteilte seite", "pdf herunterladen", "csv herunterladen", "drucken", "anrufen", "produktionsleitung", "tontechnik", "ohne konto"],
-      related: ["rider-and-stage", "tech-pack-and-day-of-show", "stage-plot-risers-and-power", "input-list-for-the-engineer"],
+      related: ["venue-answers-the-rider", "rider-and-stage", "tech-pack-and-day-of-show", "stage-plot-risers-and-power", "monitor-mixes", "input-list-for-the-engineer"],
       body: [
-        { type: "p", text: "Wenn du den Rider-Link teilst, öffnet die Location eine Webseite: ohne Konto, ohne App. Sie zeigt dasselbe wie das Tech-Pack-PDF, in der Sprache der Location, wenn es sie gibt." },
+        { type: "p", text: "Wenn du den Rider-Link teilst, öffnet die Location eine Webseite: ohne Konto, ohne App. Sie zeigt dasselbe wie das Tech-Pack-PDF, in der Sprache der Location, wenn es sie gibt. Maße und Strom stehen in den [[stage-units|Bühneneinheiten]] deiner Band, egal wie das Handy der Location eingestellt ist." },
         {
           type: "list",
           title: "Oben",
@@ -930,6 +934,7 @@ const gigs: AreaText = {
             "**Bühnenplan**: Podeste im Maßstab mit ihrer Größe, Stromanschlüsse mit Steckdosen und Ampere, Mikrofonstative, In-Ear-Empfänger und die Kanalnummern jedes Musikers. **BR** und **BL** markieren die Seiten.",
             "**Monitore** und **Strom**, unter dem Plan zusammengefasst.",
             "**Kanalliste**: jeder Kanal mit Mikro oder DI, Stativ, 48V und Notizen.",
+            "**Monitor-Mixe**: wer was hört, mit der Nummer jedes Mixes auf dem Plan ([[monitor-mixes]]).",
             "**Wer bringt was**, danach die Anforderungen und Notizen des Riders.",
           ],
         },
@@ -937,6 +942,7 @@ const gigs: AreaText = {
           type: "steps",
           title: "Was die Location tun kann",
           items: [
+            "Auf **Passt so** oder **Änderungen nötig** tippen, um der Band zu antworten ([[venue-answers-the-rider]]).",
             "Auf **PDF herunterladen** tippen, um das Tech Pack als Datei zu bekommen.",
             "Auf **CSV herunterladen** tippen, um die Kanalliste zu bekommen, für eine Tabelle oder das Pult.",
             "Auf **Drucken oder als PDF sichern** tippen, um die Seite zu drucken.",
@@ -945,6 +951,190 @@ const gigs: AreaText = {
         { type: "note", tone: "tip", text: "Die Seite zeigt den Rider immer so, wie er jetzt ist. Teile den Link einmal und bearbeite weiter: Die Location sieht die neue Versionsnummer." },
         { type: "note", tone: "privacy", text: "Die Seite zeigt nie den Kunden oder irgendeine Gage. Die Location sieht die Kontaktperson für den Showtag, die du gewählt hast." },
         { type: "shot", id: "rider-venue-page", caption: "Die Seite für die Location bei einer Hochzeit: Version, wen man anruft, die Zeiten und der Bühnenplan." },
+      ],
+    },
+    {
+      id: "band-rider",
+      title: "Der Band-Rider: ein Rider für jeden neuen Gig",
+      summary: "Richte deinen üblichen Bühnenplan, die Kanalliste, die Monitor-Mixe und „Wer bringt was“ einmal ein. Jeder neue Gig startet damit.",
+      roles: ["admin", "member"],
+      kind: "task",
+      keywords: ["band-rider", "rider-vorlage", "standard-rider", "üblicher bühnenplan", "rider kopieren", "gigs aktualisieren", "hospitality", "catering", "als band-rider sichern", "änderungen für diesen gig"],
+      related: ["rider-and-stage", "monitor-mixes", "venue-answers-the-rider", "stage-units", "tech-pack-and-day-of-show"],
+      body: [
+        { type: "p", text: "Die meisten Gigs brauchen dieselbe Bühne. Der Band-Rider enthält deinen üblichen Bühnenplan, die Kanalliste, die Monitor-Mixe, „Wer bringt was“ und die Hospitality-Notizen. Jeder neue Gig bekommt seine eigene Kopie, eine Änderung an einem Gig berührt also nie einen anderen." },
+        {
+          type: "steps",
+          title: "Einrichten (Admins)",
+          items: [
+            "Tippe oben auf Start auf deinen Avatar und dann auf **Band-Einstellungen**.",
+            "Tippe auf **Anfahrt & Ton**.",
+            "Tippe unter **3. Rider und Bühne** bei **Band-Rider** auf **BAND-RIDER ÖFFNEN**.",
+            "Bau ihn wie den Rider eines Gigs: Bühnenplan, Kanalliste, Monitor-Mixe und „Wer bringt was“ ([[rider-and-stage]], [[monitor-mixes]]). Ist noch nichts gesichert, schlägt BandWith eine Bühne aus den Mitgliedern der Band vor: Prüfe sie und sichere sie.",
+            "Tippe neben **HOSPITALITY & NOTIZEN** auf **ÄNDERN** und schreib deine üblichen Wünsche: Essen, Backstage, Parken, Load-in. Tippe auf **SICHERN**. Ein neues Rider-Dokument für einen Gig beginnt mit diesem Text.",
+          ],
+        },
+        {
+          type: "steps",
+          title: "Oder von einem Gig ausgehen, den du schon eingerichtet hast (Admins)",
+          items: [
+            "Öffne den Gig und tippe neben **RIDER & BÜHNE** auf **ÖFFNEN**.",
+            "Tippe auf der Karte **BAND-RIDER** auf **ALS BAND-RIDER SICHERN**.",
+            "Hat die Band schon einen Rider, fragt BandWith **Band-Rider ersetzen?** Tippe auf **ERSETZEN**.",
+          ],
+        },
+        {
+          type: "list",
+          title: "Was bei einem neuen Gig passiert",
+          items: [
+            "Ein neuer Band-Gig bekommt eine Kopie des Band-Riders, sobald du ihn erstellst. Proben und private Gigs bekommen keine.",
+            "Ein Gig, für den noch keine Bühne gesichert ist, zeigt den Band-Rider als Vorschlag: Prüfe ihn und sichere ihn.",
+            "Im Gig sagt die Karte **BAND-RIDER** **Wie der Band-Rider** oder wie der Gig abweicht, zum Beispiel **2 Änderungen für diesen Gig**, mit den geänderten Teilen.",
+            "Der Showtag, das Rider-Dokument und die Zustimmung der Location gehören zu einem einzelnen Gig: Sie stehen nicht im Band-Rider.",
+          ],
+        },
+        {
+          type: "steps",
+          title: "Eine Änderung an die anstehenden Gigs weitergeben (Admins)",
+          items: [
+            "Ändere den Band-Rider und tippe dann oben darin auf **ANSTEHENDE GIGS AKTUALISIEREN**.",
+            "BandWith zeigt die anstehenden Gigs, deren Kopie abweicht, einen nach dem anderen, mit dem, was abweicht.",
+            "Tippe auf **DIESEN GIG AKTUALISIEREN**, um die Bühne dieses Gigs durch den Band-Rider zu ersetzen, oder auf **ÜBERSPRINGEN**, um ihn so zu lassen.",
+            "Am Ende sagt eine Zusammenfassung, wie viele Gigs aktualisiert wurden. Tippe auf **FERTIG**.",
+          ],
+        },
+        {
+          type: "list",
+          title: "Was eine Aktualisierung mit einem Gig macht",
+          items: [
+            "Der Showtag des Gigs bleibt.",
+            "Die Zustimmung der Location beginnt von vorn: Die Bühne hat sich geändert, also muss die Location sie sehen.",
+            "Ein schon gesendeter Rider wird nie an Ort und Stelle geändert. Er wird zur nächsten Version, zum Beispiel v4, als Entwurf: Teile ihn erneut, damit die Location ihn sieht.",
+            "Nur die Bühne wird aktualisiert. Der Text des Rider-Dokuments des Gigs bleibt, wie er ist.",
+          ],
+        },
+        {
+          type: "roles",
+          rows: [
+            { role: "admin", text: "Bearbeitet den Band-Rider, sichert den Rider eines Gigs als Band-Rider und aktualisiert die anstehenden Gigs." },
+            { role: "member", text: "Sieht den Rider jedes Gigs wie bisher nur zum Lesen. Nur Admins ändern den Band-Rider." },
+          ],
+        },
+        { type: "note", tone: "tip", text: "Ein Rider, den du schon gesendet hast, ändert sich nie von selbst: Die Location antwortet immer auf die Version, die sie gesehen hat." },
+        { type: "shot", id: "band-rider", caption: "Der Band-Rider in den Band-Einstellungen: der übliche Bühnenplan, oben mit „Anstehende Gigs aktualisieren“." },
+      ],
+    },
+    {
+      id: "monitor-mixes",
+      title: "Monitor-Mixe: wer hört was",
+      summary: "Liste jeden Wedge-Mix und In-Ear-Mix auf, für wen er ist und was die Person hören will, und sieh die Mix-Nummern auf dem Bühnenplan.",
+      roles: ["admin", "member"],
+      kind: "task",
+      keywords: ["monitor-mix", "monitor-mixe", "monitormix", "monitore", "wedge", "bodenmonitor", "iem", "in-ear", "mix-liste", "m1", "aux", "monitortechnik"],
+      related: ["rider-and-stage", "stage-plot-risers-and-power", "tech-pack-and-day-of-show", "venue-rider-page", "band-rider"],
+      body: [
+        { type: "p", text: "Die Monitor-Mixe sagen der Tontechnik, wer was hört: eine Zeile pro Wedge-Mix oder In-Ear-Mix, mit der Person, für die er ist, und dem, was sie darin haben will. Die Mix-Nummern stehen auf dem Bühnenplan, im Tech Pack und auf der Seite für die Location." },
+        {
+          type: "steps",
+          title: "Die Liste erstellen (Admins)",
+          items: [
+            "Öffne den Gig und tippe neben **RIDER & BÜHNE** auf **ÖFFNEN**.",
+            "Tippe neben **MONITOR-MIXE** auf **ÄNDERN**.",
+            "Gibt es noch keine Mixe, tippe auf **AUS DEM PLAN ERSTELLEN**: BandWith legt für jeden Wedge und jeden In-Ear-Empfänger auf dem Plan einen Mix an, benannt nach dem Musiker, der dort steht. Oder tippe auf **MIX HINZUFÜGEN**, um mit einem leeren zu beginnen.",
+            "Wähle für jeden Mix **WEDGE** oder **IN-EAR**.",
+            "Gib bei **Wer** ein, für wen der Mix ist: Die Vornamen der Besetzung werden vorgeschlagen. Gib im Feld daneben ein, was die Person hören will, zum Beispiel Mehr Gesang, Kick.",
+            "Tippe neben **AUF DEM PLAN** auf die Wedges oder In-Ear-Empfänger, die diesen Mix bekommen. Ein Monitor trägt einen Mix: Wählst du ihn hier, verliert ihn jeder andere.",
+            "Tippe auf den Papierkorb, um einen Mix zu entfernen. Tippe dann auf **SICHERN**.",
+          ],
+        },
+        {
+          type: "list",
+          title: "Wo die Mixe erscheinen",
+          items: [
+            "In **RIDER & BÜHNE**: die Karte **MONITOR-MIXE** mit den Spalten **MIX**, **WER** und **WILL**. Die Nummer eines Mixes ist sein Platz in der Liste.",
+            "Auf dem Bühnenplan: Jeder Wedge und jeder In-Ear-Empfänger hat ein Badge mit seinem Mix, zum Beispiel M1 oder M2.",
+            "Im Tech-Pack-PDF: neben dem Bühnenplan auf Seite 1 ([[tech-pack-and-day-of-show]]).",
+            "Auf der Seite für die Location: eine Tabelle **Monitor-Mixe** und dieselben Badges auf dem Plan ([[venue-rider-page]]).",
+          ],
+        },
+        {
+          type: "list",
+          title: "Gut zu wissen",
+          items: [
+            "Entfernst du einen Wedge oder einen In-Ear-Empfänger vom Plan, fällt seine Verknüpfung weg, nicht der Mix.",
+            "Stellst du einen Mix von Wedge auf In-Ear um, werden seine Monitore auf dem Plan geleert: Wähle sie neu.",
+            "Auch der Band-Rider enthält die Mixe, neue Gigs starten also damit ([[band-rider]]).",
+          ],
+        },
+        {
+          type: "roles",
+          rows: [
+            { role: "admin", text: "Bearbeitet die Mixe, im Gig und im Band-Rider." },
+            { role: "member", text: "Sieht die Mixe nur zum Lesen, sobald die Band welche hat." },
+          ],
+        },
+        { type: "note", tone: "privacy", text: "Die Location liest auf ihrer Seite und im PDF, was jeder Musiker hören will: Schreib dort nur, was den Sound betrifft." },
+        { type: "shot", id: "rider-monitor-mixes", caption: "Die Monitor-Mixe einer Hochzeit: drei Wedge-Mixe und ein In-Ear-Mix, mit der Person und ihren Wünschen." },
+      ],
+    },
+    {
+      id: "venue-answers-the-rider",
+      title: "Die Location antwortet auf den Rider",
+      summary: "Die Location tippt auf ihrer Seite auf „Passt so“ oder „Änderungen nötig“, ohne Konto, und du siehst die Antwort im Gig.",
+      roles: ["admin", "member"],
+      kind: "reference",
+      keywords: ["antwort der location", "passt so", "änderungen nötig", "rider freigeben", "rider bestätigen", "vorproduktion", "produktionsleitung", "warten auf die location", "rider freigegeben"],
+      related: ["venue-rider-page", "rider-and-stage", "show-readiness", "band-rider", "tech-pack-and-day-of-show"],
+      body: [
+        { type: "p", text: "Unten auf der Rider-Seite sagt dir die Location, ob der Rider für sie passt. Sie braucht kein Konto: ein Tipp, ihr Name, ihre Funktion und eine Notiz." },
+        {
+          type: "steps",
+          title: "Was die Location tut",
+          items: [
+            "Öffnet den Rider-Link und scrollt zu **Deine Antwort**.",
+            "Tippt auf **Passt so** oder **Änderungen nötig**.",
+            "Gibt **Dein Name** und **Deine Funktion** ein, zum Beispiel Produktionsleitung oder Tontechnik.",
+            "Fügt eine Notiz hinzu. Bei **Änderungen nötig** ist die Notiz Pflicht (**Was muss geändert werden?**). Bei **Passt so** ist sie optional.",
+            "Tippt auf **Antwort senden**.",
+          ],
+        },
+        {
+          type: "list",
+          title: "Nach der Antwort",
+          items: [
+            "Die Antwort bleibt auf der Seite der Location, mit Name, Funktion und Tag.",
+            "Die Location kann bis zum Tag nach dem Gig auf **Antwort ändern** tippen. Danach sind Antworten geschlossen.",
+            "Teilst du eine neue Version des Riders, fragt die Seite erneut und sagt der Location, dass sich der Rider seit ihrer Antwort geändert hat.",
+          ],
+        },
+        {
+          type: "list",
+          title: "Was du im Gig siehst",
+          items: [
+            "Admins bekommen eine Benachrichtigung, und eine Push-Mitteilung, wenn sie eingeschaltet sind, sobald die Location antwortet.",
+            "Die Rider-Karte zeigt **PASST SO** oder **ÄNDERUNGEN NÖTIG**. Unter **LOCATION** steht eine Zeile wie Passt so · Jane D., Produktionsleitung · 1. Dez., mit der Notiz der Location.",
+            "Ein gesendeter Rider ohne Antwort auf seine aktuelle Version zeigt **Warten auf die Location**.",
+            "Die Show-Bereitschaft zeigt **Rider v{version} · für die Location passt er** oder **Rider v{version} · die Location wünscht Änderungen** ([[show-readiness]]).",
+          ],
+        },
+        {
+          type: "list",
+          title: "Was eine Antwort ändert",
+          items: [
+            "**Passt so** setzt die Zustimmung der Location unter **Wer bringt was** und erledigt den Rider in der Show-Bereitschaft.",
+            "**Änderungen nötig** nimmt diese Zustimmung zurück und setzt den Rider wieder auf die Liste der offenen Punkte.",
+            "Eine neue Version des Riders löscht ein **Passt so**, das die Location für die alte gegeben hat. Ein Haken, den du von Hand gesetzt hast, bleibt.",
+          ],
+        },
+        {
+          type: "roles",
+          rows: [
+            { role: "admin", text: "Sieht die Antwort, wer sie gegeben hat und die Notiz, und bekommt die Benachrichtigung." },
+            { role: "member", text: "Sieht, ob die Location gesagt hat, dass es passt, oder Änderungen wünscht, und wann. Name, Funktion und Notiz sind für Admins." },
+          ],
+        },
+        { type: "note", tone: "privacy", text: "Die Seite für die Location zeigt weiterhin nie den Kunden oder irgendeine Gage. Was die Location eingibt, geht nur an die Admins der Band." },
+        { type: "shot", id: "rider-venue-answer", caption: "Das Ende der Seite für die Location: „Passt so“ oder „Änderungen nötig“, ohne Konto." },
       ],
     },
     {
@@ -1464,6 +1654,8 @@ const gigs: AreaText = {
     { q: "Wer sieht meine Gig-Entwürfe?", a: "Nur du. Entwürfe folgen dir auf deine anderen Geräte, aber niemand sonst bekommt sie, bis du den Gig erstellst.", roles: ["admin"] },
     { q: "Ein Musiker hat abgesagt. Wie ersetze ich ihn?", a: "Öffne **BESETZUNG**, tippe neben ihm auf **Vertretung finden** und frag eine der Vertretungen der Band an.", roles: ["admin"] },
     { q: "Kann ich meine Band-Gigs in den Kalender meines Handys holen?", a: "Tippe in einer Gig-Einladung auf **Zu Google Kalender hinzufügen**. Vertretungen können außerdem **Meine Gigs abonnieren** für einen Live-Kalender-Feed." },
+    { q: "Muss ich den Bühnenplan für jeden Gig neu zeichnen?", a: "Nein. Richte den Band-Rider einmal in den **Band-Einstellungen** unter **Anfahrt & Ton** ein: Jeder neue Gig startet mit einer Kopie davon.", roles: ["admin"] },
+    { q: "Ich habe den Band-Rider geändert. Hat sich der Rider, den ich schon gesendet habe, auch geändert?", a: "Nein. Jeder Gig behält seine eigene Kopie. **ANSTEHENDE GIGS AKTUALISIEREN** fragt Gig für Gig, und ein schon gesendeter Rider wird zu einer neuen Version, die du erneut teilst.", roles: ["admin"] },
     { q: "Kann ich den Bühnenplan auf dem Handy bearbeiten?", a: "Ja, auf jedem Gerät: Halte ein Element gedrückt, um es zu verschieben, oder halte eine freie Stelle gedrückt, um dort eines hinzuzufügen. Der Plan eines vergangenen Gigs ist nur lesbar.", roles: ["admin"] },
   ],
 
@@ -1479,6 +1671,8 @@ const gigs: AreaText = {
     { term: "Technical Rider", definition: "Das Dokument, das der Location sagt, was die Band auf der Bühne braucht. Geteilt per Link oder PDF.", see: "rider-and-stage" },
     { term: "Bühnenplan", definition: "Eine Zeichnung der Bühne mit Musikern, Monitoren, Lautsprechern und DI-Boxen.", see: "rider-and-stage" },
     { term: "Kanalliste", definition: "Die nummerierte Liste der Kanäle für die Tontechnik: Quelle, Mikro oder DI und wer spielt.", see: "rider-and-stage" },
+    { term: "Band-Rider", definition: "Der übliche Bühnenplan der Band, mit Kanalliste, Monitor-Mixen und „Wer bringt was“. Jeder neue Gig startet mit einer Kopie davon.", see: "band-rider" },
+    { term: "Monitor-Mix", definition: "Was ein Musiker auf der Bühne hört, über einen Wedge oder In-Ears. Jeder Mix hat eine Nummer, die auf dem Bühnenplan steht.", see: "monitor-mixes" },
     { term: "Vertretung", definition: "Ein Musiker außerhalb der Band, der bei einem Gig für ein Mitglied einspringen kann.", see: "find-a-deputy" },
     { term: "Privater Gig", definition: "Ein externer Gig, den nur du siehst. Er blockiert das Datum für deine Bands, ohne Details zu zeigen.", see: "personal-gigs" },
     { term: "Entwurf", definition: "Ein unfertiger, aus dem Assistenten gespeicherter Gig. Nur wer ihn angelegt hat, sieht ihn.", see: "gig-drafts" },

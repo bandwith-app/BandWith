@@ -1,0 +1,214 @@
+/**
+ * Plan F7 (decision D7): CSV exports by payment date and the year-end pack.
+ * The numbers come from the same rows and rules as the money overview
+ * (src/lib/moneyOverview.ts); US helpers (W-9 flag, 1099-NEC threshold,
+ * IRS mileage rate) read dated tables and are never tax advice.
+ */
+import { describe, expect, it } from 'vitest';
+import {
+  amount,
+  csv,
+  expensesCsv,
+  incomeCsv,
+  isUsBand,
+  nec1099Threshold,
+  payeeKey,
+  payoutsCsv,
+  yearEndCsv,
+  yearEndPack,
+  type ExportLabels,
+} from '@/lib/moneyExports';
+import { moneyOverview, parseOverviewRows } from '@/lib/moneyOverview';
+import { irsMileageRate } from '@/lib/gigExpenses';
+
+const rows = parseOverviewRows({
+  gigs: [
+    { id: 'fest', title: 'Summer Fest Opening', event_date: '2026-07-04', status: 'completed', event_type: 'festival', currency: 'USD', fee: 1500, deposit_paid: false, payment_status: 'paid', paid_on: null, client_name: 'City Parks' },
+    { id: 'montauk', title: 'Private party, "Montauk"', event_date: '2026-09-12', status: 'completed', event_type: 'private', currency: 'USD', fee: 2200, deposit_amount: 500, deposit_paid: true, deposit_paid_on: '2026-08-01', payment_status: 'paid', paid_on: '2026-09-14', client_name: '=Alex Rivera' },
+    { id: 'wedding', title: 'Hudson Valley Wedding', event_date: '2026-12-06', status: 'confirmed', event_type: 'wedding', currency: 'USD', fee: 3600.1, deposit_amount: 960, deposit_paid: true, deposit_received_amount: 960.05, deposit_paid_on: '2026-10-05', payment_status: 'partial', client_name: 'Emma Parker' },
+    { id: 'old', title: 'Last year club night', event_date: '2025-10-10', status: 'completed', event_type: 'club', currency: 'USD', fee: 800, payment_status: 'paid' },
+    { id: 'next', title: 'Spring Gala', event_date: '2027-03-20', status: 'confirmed', event_type: 'corporate', currency: 'USD', fee: 4700, deposit_amount: 1410, deposit_paid: true, deposit_paid_on: '2026-12-15', payment_status: 'partial', client_name: 'Northwind Conferences' },
+  ],
+  payouts: [
+    { event_id: 'fest', user_id: 'leo', name: 'Leo M.', status: 'confirmed', fee: 1300, paid_at: '2026-07-06T10:00:00Z', paid_on: '2026-07-06', paid_method: 'zelle' },
+    { event_id: 'fest', user_id: 'marta', name: 'Marta C.', status: 'confirmed', fee: 200.1, paid_at: '2026-07-08T12:00:00Z', paid_on: '2026-07-08', paid_method: 'cash' },
+    { event_id: 'montauk', user_id: 'leo', name: 'Leo M.', status: 'confirmed', fee: 700, paid_at: '2026-09-15T10:00:00Z', paid_on: '2026-09-15', paid_method: 'venmo' },
+    { event_id: 'wedding', user_id: 'leo', name: 'Leo M.', status: 'confirmed', fee: 300, paid_at: null },
+    { event_id: 'wedding', user_id: 'marta', name: 'Marta C.', status: 'confirmed', fee: 250.2, paid_at: null },
+    { event_id: 'wedding', user_id: 'jonah', name: 'Jonah R.', status: 'declined', fee: 250, paid_at: null },
+    // Last year's gig, paid this year: this year's money.
+    { event_id: 'old', user_id: 'marta', name: 'Marta C.', status: 'confirmed', fee: 150, paid_at: '2026-01-05T10:00:00Z', paid_on: '2026-01-05', paid_method: 'cash' },
+  ],
+  deputies: [
+    { event_id: 'wedding', deputy_id: 'd-dana', name: 'Dana Ruiz', fee: 220 },
+    { event_id: 'montauk', deputy_id: 'd-dana', name: 'Dana Ruiz', fee: 180.5 },
+    { event_id: 'next', deputy_id: 'd-dana', name: 'Dana Ruiz', fee: 999 },
+  ],
+  expenses: [
+    { id: 'e1', event_id: 'fest', date: '2026-07-04', title: 'Mileage', category: 'TRAVEL', amount: 91.2, distance: 120, distance_unit: 'mi', distance_rate: 0.76 },
+    { id: 'e2', event_id: 'montauk', date: '2026-09-11', title: 'Van rental', category: 'RENTAL', amount: 180 },
+    { id: 'e3', event_id: null, date: '2026-11-12', title: 'Rehearsal room; monthly', category: 'RENT', amount: 320.33 },
+    { id: 'e4', event_id: null, date: '2025-03-01', title: 'Old strings', category: 'GEAR', amount: 40 },
+  ],
+});
+
+const L: ExportLabels = {
+  date: 'Date', gigDate: 'Gig date', gig: 'Gig', client: 'Client', kind: 'Type', amount: 'Amount', currency: 'Currency', note: 'Note',
+  deposit: 'Deposit', balance: 'Balance', payment: 'Payment', approx: 'Recorded before payment dates: gig date used',
+  category: 'Category', title: 'Description', distance: 'Distance', unit: 'Unit', rate: 'Rate', irsRate: 'IRS rate on that date',
+  paidOn: 'Paid on', musician: 'Musician', method: 'Method', methods: { zelle: 'Zelle', venmo: 'Venmo', paypal: 'PayPal', cash: 'Cash', check: 'Check', bank: 'Bank transfer' },
+  name: 'Name', type: 'Type', member: 'Musician', deputy: 'Deputy', gigs: 'Gigs', paidInYear: 'Paid in {year}', stillToPay: 'Still to pay', agreed: 'Agreed (not marked paid)',
+  w9: 'W-9 on file', reaches1099: 'At or over the 1099-NEC threshold', yes: 'Yes', no: 'No', total: 'Total',
+  threshold: '1099-NEC threshold for payments made in {year}: {amount}', notAdvice: 'A helper for your records, not tax advice.', unknown: 'Unknown musician', untitled: 'Untitled',
+};
+const lines = (s: string) => s.replace(/^﻿/, '').split('\r\n');
+
+describe('csv', () => {
+  it('quotes commas, quotes and line breaks, ends lines with CRLF and starts with a BOM for Excel', () => {
+    const out = csv([['a', 'b'], ['x, y', 'say "hi"'], ['two\nlines', 3.5], [null, undefined]]);
+    expect(out.charCodeAt(0)).toBe(0xfeff);
+    expect(lines(out)).toEqual(['a,b', '"x, y","say ""hi"""', '"two\nlines",3.5', ',', '']);
+  });
+  it('never lets a cell start a spreadsheet formula', () => {
+    expect(lines(csv([['=SUM(A1)', '+1', '-2', '@x', 'ok']]))[0]).toBe("'=SUM(A1),'+1,'-2,'@x,ok");
+    // Numbers stay numbers, negative ones too; money always has two decimals.
+    expect(lines(csv([[-5.5, 0, 120]]))[0]).toBe('-5.5,0,120');
+    expect(lines(csv([[amount(-5.5), amount(0), amount(1500), amount(0.125)]]))[0]).toBe('-5.50,0.00,1500.00,0.13');
+  });
+});
+
+describe('income, by payment date', () => {
+  it('lists the client payments recorded in the year, each on its day, with two decimals', () => {
+    const out = lines(incomeCsv(rows, 2026, L));
+    expect(out[0]).toBe('Date,Gig date,Gig,Client,Type,Amount,Currency,Note');
+    expect(out.slice(1, -1)).toEqual([
+      '2026-07-04,2026-07-04,Summer Fest Opening,City Parks,Payment,1500.00,USD,Recorded before payment dates: gig date used',
+      '2026-08-01,2026-09-12,"Private party, ""Montauk""",\'=Alex Rivera,Deposit,500.00,USD,',
+      '2026-09-14,2026-09-12,"Private party, ""Montauk""",\'=Alex Rivera,Balance,1700.00,USD,',
+      '2026-10-05,2026-12-06,Hudson Valley Wedding,Emma Parker,Deposit,960.05,USD,',
+      // A deposit for next year's gig, received this year: this year's cash.
+      '2026-12-15,2027-03-20,Spring Gala,Northwind Conferences,Deposit,1410.00,USD,',
+      ',,,,Total,6070.05,USD,',
+    ]);
+  });
+  it('adds up to the overview’s cash in', () => {
+    expect(moneyOverview(rows, { year: 2026, today: '2026-12-31' }).cash.in).toBe(6070.05);
+  });
+});
+
+describe('expenses, by date', () => {
+  it('lists the year’s expenses with mileage as recorded; a US band also gets the IRS rate of that date', () => {
+    const out = lines(expensesCsv(rows, 2026, L, { us: true }));
+    expect(out[0]).toBe('Date,Category,Description,Gig,Amount,Currency,Distance,Unit,Rate,IRS rate on that date');
+    expect(out.slice(1, -1)).toEqual([
+      `2026-07-04,TRAVEL,Mileage,Summer Fest Opening,91.20,USD,120,mi,0.76,${irsMileageRate('2026-07-04')}`,
+      '2026-09-11,RENTAL,Van rental,"Private party, ""Montauk""",180.00,USD,,,,',
+      '2026-11-12,RENT,Rehearsal room; monthly,,320.33,USD,,,,',
+      ',,,Total,591.53,USD,,,,',
+    ]);
+    expect(irsMileageRate('2026-07-04')).toBe(0.76);
+  });
+  it('elsewhere there is no IRS column', () => {
+    expect(lines(expensesCsv(rows, 2026, L, { us: false }))[0]).toBe('Date,Category,Description,Gig,Amount,Currency,Distance,Unit,Rate');
+  });
+});
+
+describe('payouts, by the day they were paid', () => {
+  it('lists what was paid in the year, also for an older gig; unpaid and declined are not payouts', () => {
+    const out = lines(payoutsCsv(rows, 2026, L));
+    expect(out[0]).toBe('Paid on,Musician,Gig,Gig date,Amount,Currency,Method');
+    expect(out.slice(1, -1)).toEqual([
+      '2026-01-05,Marta C.,Last year club night,2025-10-10,150.00,USD,Cash',
+      '2026-07-06,Leo M.,Summer Fest Opening,2026-07-04,1300.00,USD,Zelle',
+      '2026-07-08,Marta C.,Summer Fest Opening,2026-07-04,200.10,USD,Cash',
+      '2026-09-15,Leo M.,"Private party, ""Montauk""",2026-09-12,700.00,USD,Venmo',
+      ',,,Total,2350.10,USD,',
+    ]);
+  });
+});
+
+describe('1099-NEC threshold (dated table)', () => {
+  it('is $2,000 for payments made in 2026 and $600 before', () => {
+    expect(nec1099Threshold(2026)).toEqual({ amount: 2000, asOf: 2026 });
+    expect(nec1099Threshold(2025)).toEqual({ amount: 600, asOf: 2025 });
+    expect(nec1099Threshold(2019).amount).toBe(600);
+  });
+  it('a later year not in the table yet uses the last known figure and says of which year', () => {
+    expect(nec1099Threshold(2031)).toEqual({ amount: 2000, asOf: 2026 });
+  });
+  it('next year, with no row yet, still has a threshold: the last known one, marked with its year', () => {
+    // Never red because the calendar moved: a year missing from the table
+    // falls back to the last known figure (the yearly update is on the
+    // release checklist, section 6).
+    const next = new Date().getFullYear() + 1;
+    const { amount, asOf } = nec1099Threshold(next);
+    expect(amount).toBe(2000);
+    expect(asOf).toBeLessThan(next);
+    expect(nec1099Threshold(asOf).amount).toBe(amount);
+  });
+});
+
+describe('year-end pack', () => {
+  const w9 = new Set([payeeKey('member', 'leo')]);
+  const pack = yearEndPack(rows, { year: 2026, us: true, w9 });
+
+  it('totals per musician: paid in the year by payment date, and what is still to pay on the year’s gigs', () => {
+    const leo = pack.payees.find((p) => p.id === 'leo')!;
+    expect(leo).toMatchObject({ kind: 'member', name: 'Leo M.', gigs: 3, paid: 2000, due: 300, w9OnFile: true, reaches1099: true });
+    const marta = pack.payees.find((p) => p.id === 'marta')!;
+    // 200.10 for the fest + 150 for last year's gig paid in January.
+    expect(marta).toMatchObject({ kind: 'member', gigs: 2, paid: 350.1, due: 250.2, w9OnFile: false, reaches1099: false });
+    // Declined: no row.
+    expect(pack.payees.some((p) => p.id === 'jonah')).toBe(false);
+  });
+
+  it('exactly the threshold counts as reaching it', () => {
+    expect(pack.threshold).toEqual({ amount: 2000, asOf: 2026 });
+    expect(pack.payees.find((p) => p.id === 'leo')!.paid).toBe(2000);
+  });
+
+  it('deputies: the fees agreed for the year’s gigs (they are not marked paid in the app)', () => {
+    const dana = pack.payees.find((p) => p.kind === 'deputy')!;
+    expect(dana).toMatchObject({ id: 'd-dana', name: 'Dana Ruiz', gigs: 2, paid: 0, agreed: 400.5, reaches1099: false, w9OnFile: false });
+  });
+
+  it('adds up, and matches the payouts export', () => {
+    expect(pack.totals).toEqual({ paid: 2350.1, due: 550.2, agreed: 400.5 });
+  });
+
+  it('outside the US: totals only, no W-9 and no threshold', () => {
+    const eu = yearEndPack(rows, { year: 2026, us: false, w9 });
+    expect(eu.threshold).toBeNull();
+    expect(eu.payees.every((p) => p.w9OnFile === null && p.reaches1099 === null)).toBe(true);
+    expect(eu.totals).toEqual(pack.totals);
+  });
+
+  it('the CSV: US columns, the threshold line and "not tax advice"', () => {
+    const out = lines(yearEndCsv(pack, L, 'USD'));
+    expect(out[0]).toBe('Name,Type,Gigs,Paid in 2026,Still to pay,Agreed (not marked paid),Currency,W-9 on file,At or over the 1099-NEC threshold');
+    expect(out).toContain('Leo M.,Musician,3,2000.00,300.00,,USD,Yes,Yes');
+    expect(out).toContain('Marta C.,Musician,2,350.10,250.20,,USD,No,No');
+    expect(out).toContain('Dana Ruiz,Deputy,2,,,400.50,USD,No,No');
+    expect(out).toContain('Total,,,2350.10,550.20,400.50,USD,,');
+    expect(out).toContain('"1099-NEC threshold for payments made in 2026: $2,000.00"');
+    expect(out).toContain('"A helper for your records, not tax advice."');
+  });
+
+  it('the CSV elsewhere: totals per musician only', () => {
+    const out = lines(yearEndCsv(yearEndPack(rows, { year: 2026, us: false, w9 }), L, 'EUR'));
+    expect(out[0]).toBe('Name,Type,Gigs,Paid in 2026,Still to pay,Agreed (not marked paid),Currency');
+    expect(out.join('\n')).not.toContain('W-9');
+    expect(out.join('\n')).not.toContain('1099');
+    expect(out.join('\n')).not.toContain('tax advice');
+  });
+});
+
+describe('isUsBand', () => {
+  it('follows the country the band invoices from, else its currency', () => {
+    expect(isUsBand({ country: 'US', pricing_currency: 'EUR' })).toBe(true);
+    expect(isUsBand({ country: 'IT', pricing_currency: 'USD' })).toBe(false);
+    expect(isUsBand({ pricing_currency: 'USD' })).toBe(true);
+    expect(isUsBand({ pricing_currency: 'EUR' })).toBe(false);
+    expect(isUsBand(null)).toBe(false);
+  });
+});

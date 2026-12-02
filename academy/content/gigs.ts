@@ -592,7 +592,7 @@ const gigs: AreaModule = {
       roles: ['admin', 'member'],
       kind: 'reference',
       keywords: ['readiness', 'checklist', 'ready', 'to do', 'what is missing'],
-      related: ['gig-workspace', 'gig-on-home'],
+      related: ['gig-workspace', 'gig-on-home', 'venue-answers-the-rider'],
       body: [
         { type: 'p', text: 'Upcoming band gigs show **SHOW READINESS · {done}/{total}** with one line per check. Each line says what is done or what is still open, and every open line is marked **To do**. Home shows the same count under the next gig, with the most urgent open line: time, venue, lineup, setlist, contract, deposit, rider, lyrics, then tasks.' },
         {
@@ -604,7 +604,7 @@ const gigs: AreaModule = {
             ['**Lineup · {done} of {total} confirmed** / **No musicians on the lineup yet**', 'Everyone who has not declined has confirmed. Until then the line counts who has.'],
             ['**Setlist · {count} songs** / **No setlist yet**', 'The gig has at least one song.'],
             ['**Lyrics & charts · every song covered** / **Lyrics & charts · {done} of {total} songs**', 'Every setlist song has lyrics or a chord chart. Listed only when the setlist has songs.'],
-            ['**Rider v{version} · sent to the venue** / **Rider v{version} · not sent yet** / **No rider yet**', 'The rider link or PDF has been shared with the venue.'],
+            ['**Rider v{version} · the venue says it looks good** / **Rider v{version} · sent to the venue** / **Rider v{version} · the venue asks for changes** / **Rider v{version} · not sent yet** / **No rider yet**', 'The rider link or PDF has been shared with the venue, or the venue said it looks good on its page. When the venue asks for changes, the line is open again ([[venue-answers-the-rider]]).'],
             ['**Contract signed** / **Contract not signed yet** / **No contract yet**', 'The gig’s contract is signed (admins only).'],
             ['**Deposit paid** / **Deposit not paid yet**', 'The deposit is paid, when one is due (admins only).'],
             ['**To-dos · {done} of {total} done**', 'Every task is ticked. Listed only when the gig has tasks.'],
@@ -667,9 +667,10 @@ const gigs: AreaModule = {
       roles: ['admin', 'member'],
       kind: 'task',
       keywords: ['rider', 'technical rider', 'stage plot', 'input list', 'channels', 'backline', 'venue link', 'who brings what'],
-      related: ['stage-plot-risers-and-power', 'tech-pack-and-day-of-show', 'venue-rider-page', 'input-list-for-the-engineer', 'stage-units', 'gig-workspace', 'create-a-gig-on-ipad', 'show-readiness', 'contracts-and-docs'],
+      related: ['band-rider', 'monitor-mixes', 'venue-answers-the-rider', 'stage-plot-risers-and-power', 'tech-pack-and-day-of-show', 'venue-rider-page', 'input-list-for-the-engineer', 'stage-units', 'gig-workspace', 'create-a-gig-on-ipad', 'show-readiness', 'contracts-and-docs'],
       body: [
         { type: 'p', text: 'Every band gig has a **RIDER & STAGE** section. Tap **OPEN** to see the rider, the stage plot, the input list and who brings what.' },
+        { type: 'p', text: 'A new gig starts from your band rider, when the band has one ([[band-rider]]). For who hears what on stage, see [[monitor-mixes]].' },
         {
           type: 'steps',
           title: 'Set it up (admins)',
@@ -701,6 +702,7 @@ const gigs: AreaModule = {
             'The venue opens the link in a browser, with no account.',
             'It shows the rider, the gig’s times and venue, the stage plot, the input list (with each channel’s stand, 48V and notes) and who brings what, in the venue’s language when available. Sizes and power are in the band’s stage units.',
             'It also has who to call on the day, the doors and curfew times, and buttons to download the PDF and the CSV ([[venue-rider-page]]).',
+            'The venue can answer right there, **Looks good** or **Needs changes**, and you see it on the gig ([[venue-answers-the-rider]]).',
             'It never shows the client or any fee.',
           ],
         },
@@ -786,7 +788,7 @@ const gigs: AreaModule = {
       roles: ['admin', 'member'],
       kind: 'task',
       keywords: ['feet', 'meters', 'metres', 'units', 'imperial', 'metric', 'stage size', 'power', '20 a', '120 v', '230 v', 'circuits'],
-      related: ['rider-and-stage', 'pricing-sheet', 'input-list-for-the-engineer'],
+      related: ['rider-and-stage', 'band-rider', 'pricing-sheet', 'input-list-for-the-engineer'],
       body: [
         { type: 'p', text: 'The size of the stage, the power the band needs and the standard rider text use one set of units for the whole band: feet with 20 A circuits at 120 V, or meters with 16 A circuits at 230 V. Everyone in the band and the venue read the same units, whatever phone they use.' },
         {
@@ -819,7 +821,7 @@ const gigs: AreaModule = {
       roles: ['admin', 'member'],
       kind: 'task',
       keywords: ['riser', 'drum riser', 'power drop', 'outlets', 'amps', 'mic stand', 'iem', 'in-ear', 'in-ears', 'channel numbers', 'stage right', 'stage left', 'sr', 'sl'],
-      related: ['rider-and-stage', 'tech-pack-and-day-of-show', 'venue-rider-page', 'stage-units', 'input-list-for-the-engineer'],
+      related: ['rider-and-stage', 'monitor-mixes', 'tech-pack-and-day-of-show', 'venue-rider-page', 'stage-units', 'input-list-for-the-engineer'],
       body: [
         { type: 'p', text: 'The stage plot shows more than who stands where: a riser drawn to scale, where the band needs power, mic stands and in-ear packs. The venue reads the same plot on its page and in the rider PDF.' },
         {
@@ -842,6 +844,7 @@ const gigs: AreaModule = {
             'The riser, to scale with the stage, with its size on a tab, such as Riser 8 × 8 ft · 1 ft. It sits under the musicians on it.',
             'Each power drop with its outlets and amps, such as 2 × 20 A.',
             'Each musician and DI box with its channel numbers from the input list, such as 1–4 or 7, 8, 11.',
+            'Each wedge and IEM pack with its mix number, such as M1, once the band has monitor mixes ([[monitor-mixes]]).',
             '**SR** and **SL** under the stage, beside the audience line. Stage right is the musicians’ right, so it is the audience’s left.',
           ],
         },
@@ -863,7 +866,7 @@ const gigs: AreaModule = {
       roles: ['admin', 'member'],
       kind: 'task',
       keywords: ['tech pack', 'rider pdf', 'one page', 'day of show', 'contact', 'doors', 'curfew', 'load-in', 'soundcheck', 'version', 'monitors', 'power', 'advance'],
-      related: ['rider-and-stage', 'stage-plot-risers-and-power', 'venue-rider-page', 'input-list-for-the-engineer', 'gig-times-and-venue'],
+      related: ['rider-and-stage', 'stage-plot-risers-and-power', 'monitor-mixes', 'venue-rider-page', 'input-list-for-the-engineer', 'gig-times-and-venue'],
       body: [
         { type: 'p', text: 'The first page of the rider PDF is a tech pack: everything the venue’s crew needs on one sheet. Fill in the day of show once, and it prints there and shows on the venue’s page.' },
         {
@@ -903,6 +906,7 @@ const gigs: AreaModule = {
             'Load-in, soundcheck, doors, show and curfew. English uses the 12-hour clock; the other languages use the 24-hour clock.',
             'The main layout’s stage plot, with risers, power drops, stands, IEM packs, channel numbers, SR and SL ([[stage-plot-risers-and-power]]).',
             'Monitors and power at a glance, such as 3 wedges · 1 IEM pack and 2 drops · 4 outlets, 20 A.',
+            'The monitor mixes beside the plot: who hears what ([[monitor-mixes]]).',
             'The input list in compact rows.',
           ],
         },
@@ -919,9 +923,9 @@ const gigs: AreaModule = {
       roles: ['admin', 'member'],
       kind: 'reference',
       keywords: ['venue page', 'rider link', 'shared page', 'download pdf', 'download csv', 'print', 'call', 'production manager', 'sound engineer', 'no account'],
-      related: ['rider-and-stage', 'tech-pack-and-day-of-show', 'stage-plot-risers-and-power', 'input-list-for-the-engineer'],
+      related: ['venue-answers-the-rider', 'rider-and-stage', 'tech-pack-and-day-of-show', 'stage-plot-risers-and-power', 'monitor-mixes', 'input-list-for-the-engineer'],
       body: [
-        { type: 'p', text: 'When you share the rider link, the venue opens a web page: no account, no app. It shows the same things as the tech pack PDF, in the venue’s language when available.' },
+        { type: 'p', text: 'When you share the rider link, the venue opens a web page: no account, no app. It shows the same things as the tech pack PDF, in the venue’s language when available. Sizes and power are in your band’s [[stage-units|stage units]], whatever the venue’s phone is set to.' },
         {
           type: 'list',
           title: 'At the top',
@@ -939,6 +943,7 @@ const gigs: AreaModule = {
             '**Stage plot**: risers to scale with their size, power drops with outlets and amps, mic stands, IEM packs and each musician’s channel numbers. **SR** and **SL** mark the sides.',
             '**Monitors** and **Power**, summed up under the plot.',
             '**Input list**: every channel with its mic or DI, stand, 48V and notes.',
+            '**Monitor mixes**: who hears what, with each mix’s number on the plot ([[monitor-mixes]]).',
             '**Who brings what**, then the rider’s requirements and notes.',
           ],
         },
@@ -946,6 +951,7 @@ const gigs: AreaModule = {
           type: 'steps',
           title: 'What the venue can do',
           items: [
+            'Tap **Looks good** or **Needs changes** to answer the band ([[venue-answers-the-rider]]).',
             'Tap **Download PDF** to get the tech pack as a file.',
             'Tap **Download CSV** to get the input list, for a spreadsheet or the console.',
             'Tap **Print or save as PDF** to print the page.',
@@ -954,6 +960,190 @@ const gigs: AreaModule = {
         { type: 'note', tone: 'tip', text: 'The page always shows the rider as it is now. Share the link once, then keep editing: the venue sees the new version number.' },
         { type: 'note', tone: 'privacy', text: 'The page never shows the client or any fee. The venue sees the day-of-show contact you chose.' },
         { type: 'shot', id: 'rider-venue-page', caption: 'The venue’s page for a wedding: version, who to call, the times and the stage plot.' },
+      ],
+    },
+    {
+      id: 'band-rider',
+      title: 'The band rider: one rider for every new gig',
+      summary: 'Set up your usual stage plot, input list, monitor mixes and who brings what once. Every new gig starts from it.',
+      roles: ['admin', 'member'],
+      kind: 'task',
+      keywords: ['band rider', 'rider template', 'default rider', 'usual stage plot', 'copy the rider', 'update gigs', 'hospitality', 'save as band rider', 'changes for this gig'],
+      related: ['rider-and-stage', 'monitor-mixes', 'venue-answers-the-rider', 'stage-units', 'tech-pack-and-day-of-show'],
+      body: [
+        { type: 'p', text: 'Most gigs need the same stage. The band rider holds your usual stage plot, input list, monitor mixes, who brings what and hospitality notes. Each new gig gets its own copy, so a change on one gig never touches another.' },
+        {
+          type: 'steps',
+          title: 'Set it up (admins)',
+          items: [
+            'Tap your avatar at the top of Home, then **Band settings**.',
+            'Tap **Travel & sound**.',
+            'Under **3. Rider & stage**, in **Band rider**, tap **OPEN BAND RIDER**.',
+            'Build it like the rider of a gig: the stage plot, the input list, the monitor mixes and who brings what ([[rider-and-stage]], [[monitor-mixes]]). With nothing saved yet, BandWith suggests a stage from the band’s members: check it and save it.',
+            'Next to **HOSPITALITY & NOTES**, tap **EDIT** and write your usual requests: meals, green room, parking, load-in. Tap **SAVE**. A new rider document for a gig starts with this text.',
+          ],
+        },
+        {
+          type: 'steps',
+          title: 'Or start from a gig you already set up (admins)',
+          items: [
+            'Open the gig and tap **OPEN** next to **RIDER & STAGE**.',
+            'On the **BAND RIDER** card, tap **SAVE AS BAND RIDER**.',
+            'If the band already has a rider, BandWith asks **Replace the band rider?** Tap **REPLACE**.',
+          ],
+        },
+        {
+          type: 'list',
+          title: 'What happens on a new gig',
+          items: [
+            'A new band gig gets a copy of the band rider the moment you create it. Rehearsals and personal gigs get none.',
+            'A gig with no stage saved yet shows the band rider as its suggestion: check it and save it.',
+            'On the gig, the **BAND RIDER** card says **Same as the band rider**, or how the gig differs, such as **2 changes for this gig**, with the parts that changed.',
+            'The day of show, the rider document and the venue’s agreement belong to one gig: they are not in the band rider.',
+          ],
+        },
+        {
+          type: 'steps',
+          title: 'Send a change to the gigs coming up (admins)',
+          items: [
+            'Change the band rider, then tap **UPDATE GIGS COMING UP** at the top of it.',
+            'BandWith shows the upcoming gigs whose copy differs, one at a time, with what differs.',
+            'Tap **UPDATE THIS GIG** to replace that gig’s stage with the band rider, or **SKIP** to leave it as it is.',
+            'At the end, a summary says how many gigs were updated. Tap **DONE**.',
+          ],
+        },
+        {
+          type: 'list',
+          title: 'What an update does to a gig',
+          items: [
+            'The gig’s day of show stays.',
+            'The venue’s agreement starts again: the stage changed, so the venue has to see it.',
+            'A rider already sent is never edited in place. It becomes the next version, such as v4, as a draft: share it again so the venue sees it.',
+            'Only the stage is updated. The text of the gig’s rider document stays as it is.',
+          ],
+        },
+        {
+          type: 'roles',
+          rows: [
+            { role: 'admin', text: 'Edits the band rider, saves a gig’s rider as the band rider and updates the gigs coming up.' },
+            { role: 'member', text: 'Sees each gig’s rider read-only, as before. Only admins change the band rider.' },
+          ],
+        },
+        { type: 'note', tone: 'tip', text: 'A rider you already sent never changes on its own: the venue always answers the version it saw.' },
+        { type: 'shot', id: 'band-rider', caption: 'The band rider in Band settings: the usual stage plot, with Update gigs coming up at the top.' },
+      ],
+    },
+    {
+      id: 'monitor-mixes',
+      title: 'Monitor mixes: who hears what',
+      summary: 'List each wedge mix and in-ear mix with who it is for and what they want, and see the mix numbers on the stage plot.',
+      roles: ['admin', 'member'],
+      kind: 'task',
+      keywords: ['monitor mix', 'monitor mixes', 'monitors', 'wedge', 'iem', 'in-ear', 'in-ears', 'foldback', 'mix list', 'm1', 'aux', 'monitor engineer'],
+      related: ['rider-and-stage', 'stage-plot-risers-and-power', 'tech-pack-and-day-of-show', 'venue-rider-page', 'band-rider'],
+      body: [
+        { type: 'p', text: 'The monitor mixes tell the engineer who hears what: one line per wedge mix or in-ear mix, with who it is for and what they want in it. The mix numbers show on the stage plot, in the tech pack and on the venue’s page.' },
+        {
+          type: 'steps',
+          title: 'Build the list (admins)',
+          items: [
+            'Open the gig and tap **OPEN** next to **RIDER & STAGE**.',
+            'Next to **MONITOR MIXES**, tap **EDIT**.',
+            'With no mixes yet, tap **BUILD FROM THE PLOT**: BandWith makes one mix for each wedge and IEM pack on the plot, named after the musician who stands there. Or tap **ADD MIX** to start an empty one.',
+            'For each mix, pick **WEDGE** or **IEM**.',
+            'In **Who**, type who the mix is for: the lineup’s first names are suggested. In the field beside it, type what they want, such as More vox, kick.',
+            'Next to **ON THE PLOT**, tap the wedges or IEM packs that carry this mix. A monitor carries one mix: picking it here takes it from any other.',
+            'Tap the trash can to remove a mix. Then tap **SAVE**.',
+          ],
+        },
+        {
+          type: 'list',
+          title: 'Where the mixes show',
+          items: [
+            'On **RIDER & STAGE**: the **MONITOR MIXES** card, with the columns **MIX**, **WHO** and **WANTS**. A mix’s number is its place in the list.',
+            'On the stage plot: each wedge and IEM pack has a badge with its mix, such as M1 or M2.',
+            'In the tech pack PDF: beside the stage plot on page 1 ([[tech-pack-and-day-of-show]]).',
+            'On the venue’s page: a **Monitor mixes** table, and the same badges on the plot ([[venue-rider-page]]).',
+          ],
+        },
+        {
+          type: 'list',
+          title: 'Good to know',
+          items: [
+            'Removing a wedge or an IEM pack from the plot drops its link, not the mix.',
+            'Changing a mix from wedge to in-ear clears its monitors on the plot: pick them again.',
+            'The band rider carries the mixes too, so new gigs start with them ([[band-rider]]).',
+          ],
+        },
+        {
+          type: 'roles',
+          rows: [
+            { role: 'admin', text: 'Edits the mixes, on a gig and on the band rider.' },
+            { role: 'member', text: 'Sees the mixes read-only, once the band has some.' },
+          ],
+        },
+        { type: 'note', tone: 'privacy', text: 'The venue reads what each musician wants on its page and in the PDF: keep it about the sound.' },
+        { type: 'shot', id: 'rider-monitor-mixes', caption: 'The monitor mixes of a wedding: three wedge mixes and one in-ear mix, with who they are for and what they want.' },
+      ],
+    },
+    {
+      id: 'venue-answers-the-rider',
+      title: 'The venue answers the rider',
+      summary: 'The venue taps Looks good or Needs changes on its page, with no account, and you see the answer on the gig.',
+      roles: ['admin', 'member'],
+      kind: 'reference',
+      keywords: ['venue answer', 'looks good', 'needs changes', 'approve the rider', 'confirm the rider', 'advance', 'production manager', 'waiting for the venue', 'rider approved'],
+      related: ['venue-rider-page', 'rider-and-stage', 'show-readiness', 'band-rider', 'tech-pack-and-day-of-show'],
+      body: [
+        { type: 'p', text: 'At the bottom of the rider page, the venue tells you whether the rider works for them. They need no account: one tap, their name, their role and a note.' },
+        {
+          type: 'steps',
+          title: 'What the venue does',
+          items: [
+            'Opens the rider link and scrolls to **Your answer**.',
+            'Taps **Looks good** or **Needs changes**.',
+            'Types **Your name** and **Your role**, such as production manager or sound engineer.',
+            'Adds a note. With **Needs changes** the note is required (**What needs to change?**). With **Looks good** it is optional.',
+            'Taps **Send answer**.',
+          ],
+        },
+        {
+          type: 'list',
+          title: 'After the answer',
+          items: [
+            'The answer stays on the venue’s page, with the name, the role and the day.',
+            'The venue can tap **Change answer** until the day after the gig. After that, answers are closed.',
+            'When you share a new version of the rider, the page asks again and tells the venue that the rider changed since their answer.',
+          ],
+        },
+        {
+          type: 'list',
+          title: 'What you see on the gig',
+          items: [
+            'Admins get a notification, and a push when pushes are on, as soon as the venue answers.',
+            'The rider card shows **LOOKS GOOD** or **NEEDS CHANGES**. Under **VENUE**, a line such as Looks good · Jane D., production manager · 1 Dec, with the venue’s note.',
+            'A rider you sent, with no answer on its current version, says **Waiting for the venue**.',
+            'Show readiness reads **Rider v{version} · the venue says it looks good** or **Rider v{version} · the venue asks for changes** ([[show-readiness]]).',
+          ],
+        },
+        {
+          type: 'list',
+          title: 'What an answer changes',
+          items: [
+            '**Looks good** marks the venue’s agreement under **Who brings what** and settles the rider in show readiness.',
+            '**Needs changes** clears that agreement and puts the rider back on the list of things to do.',
+            'A new version of the rider clears a **Looks good** the venue gave on the old one. A tick you made by hand stays.',
+          ],
+        },
+        {
+          type: 'roles',
+          rows: [
+            { role: 'admin', text: 'Sees the answer, who gave it and the note, and gets the notification.' },
+            { role: 'member', text: 'Sees whether the venue said it looks good or asked for changes, and when. The name, the role and the note are for admins.' },
+          ],
+        },
+        { type: 'note', tone: 'privacy', text: 'The venue’s page still never shows the client or any fee. What the venue types goes to the band’s admins only.' },
+        { type: 'shot', id: 'rider-venue-answer', caption: 'The end of the venue’s page: Looks good or Needs changes, with no account.' },
       ],
     },
     {
@@ -1473,6 +1663,8 @@ const gigs: AreaModule = {
     { q: 'Who sees my gig drafts?', a: 'Only you. Drafts follow you to your other devices but nobody else gets them until you create the gig.', roles: ['admin'] },
     { q: 'A musician said no. How do I replace them?', a: 'Open **LINEUP**, tap **Find a deputy** next to them and ask one of the band’s deputies.', roles: ['admin'] },
     { q: 'Can I add my band gigs to my phone calendar?', a: 'From a gig invitation tap **Add to Google Calendar**. Deputies can also **Subscribe to my gigs** for a live calendar feed.' },
+    { q: 'Do I have to draw the stage plot again for every gig?', a: 'No. Set up the band rider once in **Band settings**, under **Travel & sound**: every new gig starts from a copy of it.', roles: ['admin'] },
+    { q: 'I changed the band rider. Did the rider I already sent change too?', a: 'No. Each gig keeps its own copy. **UPDATE GIGS COMING UP** asks gig by gig, and a rider already sent becomes a new version for you to share again.', roles: ['admin'] },
     { q: 'Can I edit the stage plot on my phone?', a: 'Yes, on every device: hold an item to move it, or hold an empty spot to add one there. The plot of a past gig is read-only.', roles: ['admin'] },
   ],
 
@@ -1488,6 +1680,8 @@ const gigs: AreaModule = {
     { term: 'Technical rider', definition: 'The document that tells the venue what the band needs on stage. Shared by link or PDF.', see: 'rider-and-stage' },
     { term: 'Stage plot', definition: 'A drawing of the stage with musicians, wedges, speakers and DI boxes.', see: 'rider-and-stage' },
     { term: 'Input list', definition: 'The numbered list of channels for the sound engineer: source, mic or DI, and who plays it.', see: 'rider-and-stage' },
+    { term: 'Band rider', definition: 'The band’s usual stage plot, input list, monitor mixes and who brings what. Every new gig starts from a copy of it.', see: 'band-rider' },
+    { term: 'Monitor mix', definition: 'What one musician hears on stage, through a wedge or in-ears. Each mix has a number, shown on the stage plot.', see: 'monitor-mixes' },
     { term: 'Deputy', definition: 'A musician outside the band who can stand in for a member on a gig.', see: 'find-a-deputy' },
     { term: 'Personal gig', definition: 'An outside gig only you can see. It blocks the date for your bands without showing any details.', see: 'personal-gigs' },
     { term: 'Draft', definition: 'An unfinished gig saved from the wizard. Only its author sees it.', see: 'gig-drafts' },
@@ -1548,6 +1742,24 @@ const gigs: AreaModule = {
     {
       id: 'payout-how-paid',
       how: 'Open the web demo. Tap **Calendar**, then **Hudson Valley Wedding**, then **FEE & PAYOUTS** (on tablet, the **MONEY** tab). Tap the switch next to Lena P., pick **Zelle** and type a note.',
+      role: 'admin',
+      viewport: 'phone',
+    },
+    {
+      id: 'band-rider',
+      how: 'Open the web demo. Tap your avatar, then **Band settings**, then **Travel & sound**. Under **3. Rider & stage**, tap **OPEN BAND RIDER**: Velvet Static’s usual stage, with **UPDATE GIGS COMING UP** at the top.',
+      role: 'admin',
+      viewport: 'phone',
+    },
+    {
+      id: 'rider-monitor-mixes',
+      how: 'Open the web demo. Tap **Calendar**, then **Hudson Valley Wedding**, then **OPEN** next to **RIDER & STAGE**. Scroll to **MONITOR MIXES**: three wedge mixes and one in-ear mix.',
+      role: 'admin',
+      viewport: 'phone',
+    },
+    {
+      id: 'rider-venue-answer',
+      how: 'The venue’s page (/rider.html) of Hudson Valley Wedding in English, not answered yet, scrolled to **Your answer** (capture.mjs answers the page’s two requests from the demo data).',
       role: 'admin',
       viewport: 'phone',
     },

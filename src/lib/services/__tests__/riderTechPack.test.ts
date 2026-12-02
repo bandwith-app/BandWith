@@ -126,6 +126,35 @@ describe('one-page tech pack (R3)', () => {
   });
 });
 
+describe('paper follows the band (D1): US Letter for US bands, A4 elsewhere', () => {
+  const mediaBoxes = (s: string) => [...s.matchAll(/\/MediaBox \[0 0 ([\d.]+) ([\d.]+)\]/g)].map((m) => `${m[1]}x${m[2]}`);
+
+  it('a US band (imperial units) gets US Letter, with the whole tech pack still on page 1', () => {
+    const s = ascii(buildContractPdfBytes(rider(), { bandName: 'Velvet Static', stage, times, stageUnits: 'imperial', now }));
+    expect(new Set(mediaBoxes(s))).toEqual(new Set(['612x792']));
+    const [page1] = pageStreams(s);
+    for (const text of ['(DAY OF SHOW)', '(MONITORS)', '(POWER)', '(INPUT LIST)', '(Playback)', '(CURFEW)']) expect(page1, text).toContain(text);
+    expect(page1).not.toContain('(WHO BRINGS WHAT)');
+  });
+
+  it('a band elsewhere (metric) keeps A4', () => {
+    const s = ascii(buildContractPdfBytes(rider(), { bandName: 'Velvet Static', stage, times, stageUnits: 'metric', now }));
+    expect(new Set(mediaBoxes(s))).toEqual(new Set(['595.28x841.89']));
+  });
+
+  it('nothing drawn falls off a Letter page (every x within the width, every y above the bottom margin)', () => {
+    const s = ascii(buildContractPdfBytes(rider(), { bandName: 'Velvet Static', stage: stageWith([TRIO]), times, stageUnits: 'imperial', now }));
+    for (const page of pageStreams(s)) {
+      for (const m of page.matchAll(/([\d.-]+) ([\d.-]+) Td/g)) {
+        const [x, y] = [Number(m[1]), Number(m[2])];
+        expect(x).toBeLessThan(612);
+        expect(y).toBeGreaterThan(20);
+        expect(y).toBeLessThan(792);
+      }
+    }
+  });
+});
+
 /**
  * Plan R7: the monitor mixes on the tech pack. Who hears what, next to the
  * monitors count, and the mix number on its wedge or IEM pack. Still one page.
@@ -164,6 +193,19 @@ describe('monitor mixes on the tech pack (R7)', () => {
     const iemLeft = Number(/([\d.]+) [\d.]+ 18 10 re B/.exec(page1)![1]);
     const m3 = Number(/([\d.]+) [\d.]+ Td \(M3\) Tj/.exec(page1)![1]);
     expect(m3).toBeLessThan(iemLeft);
+  });
+
+  it('8 mixes on US Letter: nothing drawn falls off the page', () => {
+    const s = ascii(buildContractPdfBytes(rider(), { bandName: 'Velvet Static', stage: withMixes(8), times, stageUnits: 'imperial', now }));
+    expect(s).toContain('/MediaBox [0 0 612 792]');
+    for (const page of pageStreams(s)) {
+      for (const m of page.matchAll(/([\d.-]+) ([\d.-]+) Td/g)) {
+        const [x, y] = [Number(m[1]), Number(m[2])];
+        expect(x).toBeLessThan(612);
+        expect(y).toBeGreaterThan(20);
+        expect(y).toBeLessThan(792);
+      }
+    }
   });
 
   it('stays one page with a mix per musician (8 mixes, 13 channels)', () => {

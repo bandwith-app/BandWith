@@ -285,12 +285,33 @@
     <li>Nulla da pagare: nessuna richiesta, solo <b class="ui">Mark as paid</b>. Gig annullato: nessun pulsante.</li>
     <li>Nessuna email del cliente: WhatsApp o il link. Un link Stripe a prezzo fisso, un gig in un'altra valuta o una scadenza già passata: avvisato prima dell'invio.</li>
   </ul>
+  <p>Il primo invio dà al saldo un numero della serie della band, e una volta pagato lo stesso documento è la ricevuta (<a data-ref="invoice-and-receipt">richiesta di saldo numerata e ricevuta</a>).</p>
   <p><b class="ui">Mark as paid</b> segna il gig come pagato (stato del pagamento <i>paid</i>, acconto contato come ricevuto), così compensi, prontezza dello show e statistiche coincidono. <b class="ui">Undo</b> lo riporta a parziale o in attesa. La cronologia del preventivo registra ogni richiesta, promemoria, aggiornamento e pagamento.</p>
   <aside class="note tip">Il link Stripe si imposta nel listino, <b class="ui">Branding &amp; payment</b>, campo <b class="ui">Stripe payment link</b>. È un semplice link creato nell'account Stripe della band: nessun dato della carta passa da BandWith.</aside>
   <div class="roles">
     <div data-role="admin">Invia il saldo e lo segna come pagato.</div>
     <div data-role="member">Non ne vede nulla: solo il proprio compenso (vedi <a data-ref="what-members-see-of-money">Cosa vedono i membri del denaro</a>).</div>
   </div>
+
+  <h3 id="art-invoice-and-receipt" data-roles="admin">Richiesta di saldo numerata e ricevuta</h3>
+  <p>Quando il saldo finale viene inviato, BandWith gli dà un numero della serie della band per quell'anno: in italiano Richiesta di saldo n. 2026-014, in inglese Invoice INV-2026-014. Quando viene segnato come pagato, lo stesso documento è la ricevuta: Ricevuta n. 2026-014, in inglese Receipt RCPT-2026-014.</p>
+  <ol class="steps">
+    <li><b class="ui">FINAL BALANCE</b> nella scheda del compenso del gig nato dal preventivo accettato. Prima del primo invio, il foglio dice <b class="ui">Sending it makes it an invoice with the next number of your band’s own series.</b></li>
+    <li><b class="ui">Send by email</b>, <b class="ui">WhatsApp</b> o <b class="ui">Copy link</b> assegnano il numero in quel momento. Il foglio lo mostra poi con il giorno di emissione, per esempio Invoice INV-2026-014.</li>
+    <li><b class="ui">Invoice PDF</b> scarica il documento, con gli importi sempre a due decimali.</li>
+  </ol>
+  <ul>
+    <li>Una serie per band e per anno: 001, 002, 003, nell'ordine di invio. Un numero per preventivo, assegnato una volta sola: un promemoria o un aggiornamento lo mantengono.</li>
+    <li><b class="ui">Preview</b> non usa mai un numero. Un saldo inviato prima che le richieste avessero un numero lo riceve al prossimo invio.</li>
+    <li>Il cliente vede, sulla stessa pagina del preventivo, il numero della richiesta, il giorno di emissione, a chi è intestata, l'importo, la scadenza e come pagare. Dopo <b class="ui">Mark as paid</b> la pagina diventa la ricevuta con lo stesso numero, e il pulsante nel foglio diventa <b class="ui">Receipt PDF</b>.</li>
+    <li>Solo in inglese il documento si chiama Invoice. In italiano, spagnolo, francese, tedesco e portoghese è una richiesta di saldo con il solo numero, per esempio 2026-014, e una ricevuta una volta pagata. Per una band che fattura dall'Italia, e su ogni documento in italiano, una riga dice che è una richiesta di pagamento, non è una fattura e non ha valore fiscale.</li>
+  </ul>
+  <aside class="note tip">Il numero serve al cliente e ai conti della band. BandWith non emette fatture: dove la legge ne chiede una, la band la emette come fa oggi.</aside>
+  <div class="roles">
+    <div data-role="admin">Invia la richiesta, scarica il PDF e la segna come pagata.</div>
+    <div data-role="member">Non vede nulla di tutto questo: solo il proprio compenso (vedi <a data-ref="what-members-see-of-money">Cosa vedono i membri dei soldi</a>).</div>
+  </div>
+  <figure class="shot" data-shot="balance-invoice" data-device="phone"><figcaption>Il saldo finale dopo il primo invio: il numero, il giorno di emissione e Invoice PDF.</figcaption></figure>
 
   <h3 id="art-revert-gig-to-quote" data-roles="admin">Riportare un gig a preventivo</h3>
   <ol class="steps">
@@ -496,6 +517,8 @@
       <tr><td>Preventivi</td><td>Tutto</td><td>Nulla; i membri ricevono solo una scheda che chiede di tenere libera la data: giorno, orario e luogo, nessun compenso</td></tr>
       <tr><td>Compenso del gig</td><td><b class="ui">Band fee</b>, compenso di ogni musicista, fondo band, acconto</td><td>Solo <b class="ui">Your fee</b></td></tr>
       <tr><td>Pagamenti</td><td>Tutti i musicisti da pagare, come e quando è stato pagato ognuno, l'estratto di ogni musicista</td><td>Il proprio pagamento e <b class="ui">PAID</b> / <b class="ui">PENDING</b>, e il proprio anno in <b class="ui">My money</b></td></tr>
+      <tr><td>Richieste di saldo e ricevute</td><td>Ogni saldo finale, con il suo numero e il suo PDF</td><td>Niente</td></tr>
+      <tr><td>Panoramica dei soldi ed esportazioni</td><td>Prenotato, incassato, netto, clienti che devono pagare, i file CSV e i totali di fine anno</td><td>Niente</td></tr>
       <tr><td>Contratti e rider</td><td>Tutto</td><td>Nulla</td></tr>
       <tr><td>Money flow</td><td>Tutto</td><td>Nulla</td></tr>
       <tr><td>Metriche su Home</td><td><b class="ui">REVENUE</b>, <b class="ui">ACTIVE QUOTES</b></td><td><b class="ui">UPCOMING PAY</b>, <b class="ui">TOTAL EARNED</b> (propri)</td></tr>
@@ -526,22 +549,83 @@
 
   <h3 id="art-analytics" data-roles="admin">Analytics (Data insights)</h3>
   <p>Su Home, in <b class="ui">Quick Actions</b>, toccare <b class="ui">Analytics</b>. La schermata si chiama <b class="ui">Data insights</b>, con nome della band e anno sopra il titolo, e copre l'anno solare in corso.</p>
-  <figure class="shot" data-shot="analytics" data-device="phone"><figcaption>Data insights: totali, variazione dei ricavi e andamento mensile.</figcaption></figure>
+  <figure class="shot" data-shot="analytics" data-device="phone"><figcaption>Data insights: la panoramica dei soldi, i totali degli eventi e la variazione dei ricavi.</figcaption></figure>
   <table class="grid">
     <thead><tr><th>Scheda</th><th>Cosa mostra</th></tr></thead>
     <tbody>
-      <tr><td><b class="ui">Total revenue</b></td><td>I compensi dell'anno dei gig confermati e completati (lo stesso numero di <b class="ui">REVENUE</b> su Home).</td></tr>
+      <tr><td><b class="ui">Money overview</b></td><td>Sei riquadri per l'anno: <b class="ui">Booked</b> (lo stesso numero di <b class="ui">REVENUE</b> su Home), <b class="ui">Collected</b>, <b class="ui">To collect</b>, <b class="ui">Musicians</b>, <b class="ui">Expenses</b> e <b class="ui">Net</b> (vedi <a data-ref="money-overview">Panoramica dei soldi</a>).</td></tr>
       <tr><td><b class="ui">Total events</b>, <b class="ui">Confirmed</b>, <b class="ui">Upcoming</b></td><td>Quanti eventi ha la band, quanti sono confermati e quanti devono ancora svolgersi.</td></tr>
       <tr><td><b class="ui">Revenue vs previous period</b></td><td>La variazione percentuale dei ricavi; <b class="ui">--</b> quando non c'è nulla da confrontare.</td></tr>
-      <tr><td><b class="ui">Monthly breakdown</b></td><td>Sei colonne di punti, una per mese fino al mese corrente (evidenziato), in scala rispetto al mese migliore. Passando sopra o tenendo premuto un mese se ne vede l'importo. Sotto: <b class="ui">Total earnings {year}</b>.</td></tr>
+      <tr><td><b class="ui">Money in and out</b></td><td>Gli ultimi sei mesi per data di pagamento: in entrata i pagamenti dei clienti, in uscita musicisti e spese, con i totali dell'anno sotto. Un tocco su un mese lo apre nel calendario.</td></tr>
+      <tr><td><b class="ui">Clients who owe</b></td><td>Chi deve ancora soldi alla band, prima quelli in ritardo, con <b class="ui">Ask for the balance</b> o <b class="ui">Send a reminder</b>.</td></tr>
+      <tr><td><b class="ui">Profit per gig</b></td><td>Il compenso di ogni gig meno i suoi musicisti e le sue spese.</td></tr>
       <tr><td><b class="ui">Revenue by event type</b></td><td>I gig prenotati dell'anno raggruppati per tipo (Wedding, Corporate, Private party, Festival, Club, Pub, Gig, Other), dal più alto, con numero di gig, importo e quota. Prove e gig personali sono esclusi.</td></tr>
       <tr><td><b class="ui">Payouts due</b></td><td>Una scheda per ogni gig concluso che deve ancora pagare musicisti: chi deve ricevere quanto, il totale e <b class="ui">MARK ALL AS PAID</b>.</td></tr>
+      <tr><td><b class="ui">Musicians · year totals</b></td><td>I gig di ogni musicista, il totale, il pagato e quanto resta da pagare.</td></tr>
+      <tr><td><b class="ui">Exports &amp; year-end</b></td><td>File CSV per data di pagamento e i totali dell'anno per musicista (vedi <a data-ref="exports-and-year-end">Esportazioni e pacchetto di fine anno</a>).</td></tr>
       <tr><td><b class="ui">Members</b></td><td>Statistiche annuali per membro (vedi <a data-ref="member-stats">Statistiche dei membri</a>).</td></tr>
     </tbody>
   </table>
-  <aside class="note privacy">Analytics si apre da un pulsante riservato agli admin; compensi per tipo e pagamenti provengono da dati leggibili solo dagli admin.</aside>
-  <div class="devnote" data-devices="duoBook,duoLand">Con il Duo aperto, <b class="ui">Revenue by event type</b> e <b class="ui">Payouts due</b> passano al secondo schermo, intitolato <b class="ui">Where it comes from</b>.</div>
-  <div class="devnote" data-devices="duoLaptop">In postura laptop i quattro totali stanno nella metà superiore.</div>
+  <aside class="note privacy">Analytics si apre da un pulsante riservato agli admin; la panoramica dei soldi, i compensi per tipo, i pagamenti e le esportazioni provengono da dati leggibili solo dagli admin.</aside>
+  <div class="devnote" data-devices="tablet">Su iPad la schermata è su due colonne: a sinistra il lato del cliente, a destra il lato della band.</div>
+  <div class="devnote" data-devices="duoBook,duoLand">Con il Duo aperto, <b class="ui">Profit per gig</b>, <b class="ui">Revenue by event type</b>, <b class="ui">Payouts due</b>, <b class="ui">Musicians · year totals</b> ed <b class="ui">Exports &amp; year-end</b> passano al secondo schermo, intitolato <b class="ui">Where it comes from</b>.</div>
+  <div class="devnote" data-devices="duoLaptop">In postura laptop la panoramica dei soldi e i totali degli eventi stanno nella metà superiore.</div>
+
+  <h3 id="art-money-overview" data-roles="admin">Panoramica dei soldi: prenotato, incassato e netto</h3>
+  <p><b class="ui">Analytics</b> si apre su <b class="ui">Money overview</b>, per l'anno in corso. È riservata agli admin, e ogni importo ha due decimali.</p>
+  <table class="grid">
+    <thead><tr><th>Riquadro</th><th>Cosa conta</th></tr></thead>
+    <tbody>
+      <tr><td><b class="ui">Booked</b></td><td>I compensi dei gig confermati e completati di quest'anno.</td></tr>
+      <tr><td><b class="ui">Collected</b></td><td>Quanto i clienti hanno pagato finora: gli acconti registrati e l'intero compenso di ogni gig segnato come pagato.</td></tr>
+      <tr><td><b class="ui">To collect</b></td><td>Prenotato meno incassato.</td></tr>
+      <tr><td><b class="ui">Musicians</b></td><td>I compensi di ogni musicista di quei gig che non ha rifiutato.</td></tr>
+      <tr><td><b class="ui">Expenses</b></td><td>Le spese dei gig più le altre spese della band; la riga sotto i riquadri separa le due.</td></tr>
+      <tr><td><b class="ui">Net</b></td><td>Prenotato meno musicisti meno spese.</td></tr>
+    </tbody>
+  </table>
+  <ul>
+    <li><b class="ui">Money in and out</b> è un grafico degli ultimi sei mesi per data di pagamento: in entrata i pagamenti dei clienti, in uscita musicisti e spese, con le entrate e le uscite dell'anno sotto. Ogni importo sta nel giorno in cui è stato registrato, non nella data del gig: un gig di dicembre pagato a gennaio conta a gennaio.</li>
+    <li>I pagamenti registrati prima che si tenesse il giorno di pagamento stanno nella data del gig, e la scheda lo dice. Un tocco su un mese lo apre nel calendario.</li>
+    <li>I riquadri contano i gig con data nell'anno; solo il grafico va per data di pagamento, quindi i due possono essere diversi.</li>
+    <li><b class="ui">Profit per gig</b> è il compenso di ogni gig meno i suoi musicisti meno le sue spese: lo stesso numero della cassa della band nella scheda del compenso del gig. <b class="ui">Musicians · year totals</b> elenca i gig di ogni musicista, il totale, il pagato e quanto resta da pagare.</li>
+    <li><b class="ui">Clients who owe</b> elenca prima i clienti in ritardo, in rosso, con i giorni di ritardo, il numero della richiesta di saldo quando c'è e la scadenza. Su un gig nato da un preventivo accettato, <b class="ui">Ask for the balance</b> (o <b class="ui">Send a reminder</b> se già chiesto) apre il foglio del saldo finale. Niente parte mai da solo.</li>
+  </ul>
+  <div class="roles">
+    <div data-role="admin">Vede tutta la panoramica.</div>
+    <div data-role="member">Non vede nulla di tutto questo. I gig e i compensi di un membro sono in <a data-ref="my-money">I miei compensi</a>.</div>
+  </div>
+  <aside class="note privacy">La panoramica dei soldi è riservata agli admin. Per un membro l'app non chiede nemmeno questi numeri, e il server rifiuta chiunque non sia admin della band.</aside>
+  <div class="devnote" data-devices="tablet">Su iPad la panoramica è su due colonne: a sinistra i riquadri, il grafico e i clienti che devono pagare; a destra l'utile per gig, i totali dei musicisti e le esportazioni.</div>
+  <figure class="shot" data-shot="money-overview" data-device="phone"><figcaption>Entrate e uscite per data di pagamento, e i clienti che devono pagare, prima quelli in ritardo.</figcaption></figure>
+
+  <h3 id="art-exports-and-year-end" data-roles="admin">Esportazioni e pacchetto di fine anno</h3>
+  <p>BandWith passa i numeri della band a un foglio di calcolo o a un commercialista: tre file CSV per data di pagamento, e uno con i totali dell'anno per musicista. È un aiuto per la contabilità, non una consulenza fiscale.</p>
+  <ol class="steps">
+    <li><b class="ui">Analytics</b> → <b class="ui">Open exports</b> nella scheda <b class="ui">Exports &amp; year-end</b>. In alto nel foglio, quest'anno o l'anno scorso.</li>
+    <li>Sotto <b class="ui">CSV by payment date</b>: <b class="ui">Income</b>, <b class="ui">Expenses</b> o <b class="ui">Payouts</b>. In basso, <b class="ui">Year-end totals (CSV)</b>.</li>
+  </ol>
+  <table class="grid">
+    <thead><tr><th>File</th><th>Una riga per ogni</th></tr></thead>
+    <tbody>
+      <tr><td><b class="ui">Income</b></td><td>Pagamento di un cliente, nel giorno in cui è stato registrato: un acconto, un saldo o un compenso intero.</td></tr>
+      <tr><td><b class="ui">Expenses</b></td><td>Spesa. Il rimborso chilometrico tiene la distanza e la tariffa registrate, e una colonna riporta la tariffa chilometrica IRS in quella data.</td></tr>
+      <tr><td><b class="ui">Payouts</b></td><td>Compenso pagato a un musicista, nel giorno in cui è stato pagato, con il metodo.</td></tr>
+    </tbody>
+  </table>
+  <ul>
+    <li>Ogni file ha gli importi con due decimali, una colonna per la valuta e una riga di totale, e si apre senza problemi in Excel, Numbers o Google Sheets.</li>
+    <li>Totali di fine anno: i gig di ogni musicista, quanto è stato pagato nell'anno (per data di pagamento: un gig dell'anno scorso pagato a gennaio conta quest'anno) e quanto resta da pagare. Ogni sostituto ha i compensi concordati per i gig dell'anno: i sostituti non vengono segnati come pagati in BandWith, e la riga lo dice.</li>
+    <li>Solo band statunitensi: <b class="ui">W-9 on file</b> è un interruttore accanto a ogni musicista e sostituto, da attivare quando la band ha il suo W-9 tra le proprie carte. Chi è pari o sopra la soglia 1099-NEC dell'anno riceve l'etichetta <b class="ui">1099-NEC</b>, e <b class="ui">W-9 missing</b> finché l'interruttore è spento. La soglia che BandWith usa è scritta sotto l'elenco.</li>
+    <li>BandWith conserva solo un sì o un no per il W-9: mai il modulo, un codice fiscale o un indirizzo. Una band conta come statunitense in base al paese da cui fattura, oppure alla valuta quando il paese non è impostato; le altre band hanno solo i totali.</li>
+  </ul>
+  <aside class="note tip">Questi segni sono promemoria per la contabilità della band. BandWith non presenta nulla e non dà consulenza fiscale: meglio verificare con un commercialista.</aside>
+  <div class="roles">
+    <div data-role="admin">Scarica i file e spunta <b class="ui">W-9 on file</b>.</div>
+    <div data-role="member">Non vede nulla di tutto questo. I suoi compensi sono in <a data-ref="my-money">I miei compensi</a>.</div>
+  </div>
+  <aside class="note privacy">Le esportazioni sono riservate agli admin. Un membro non vede mai la scheda, i file o il segno W-9, nemmeno il proprio.</aside>
+  <figure class="shot" data-shot="exports-year-end" data-device="phone"><figcaption>Exports &amp; year-end: i tre file CSV, i totali dell'anno per musicista e W-9 on file.</figcaption></figure>
 
   <h3 id="art-member-stats" data-roles="admin,member">Statistiche dei membri</h3>
   <p>La scheda <b class="ui">Members</b> in fondo ad Analytics elenca ogni musicista con una riga come <b class="ui">{count} played · {count} coming up · {count} rehearsals</b>, più rifiuti e <b class="ui">awaiting reply</b> quando presenti, i guadagni e un'etichetta <b class="ui">{amount} not paid yet</b> se la band gli deve ancora del denaro.</p>

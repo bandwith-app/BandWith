@@ -19,6 +19,7 @@ import type { ClientBalance, ClientQuoteSnapshot, QuoteLinkView } from './quote/
 import { QUOTE_STRINGS, fill, pickQuoteLang, type QuoteLang, type QuoteStrings } from './quote/strings';
 import { rememberFocus, restoreFocus } from './quote/focus';
 import { formatClock } from './lib/clockFormat';
+import { invoiceNumber, readClientInvoice } from './lib/invoice';
 import { BW_LIME, brandTheme, safeBrandLogo, withAlpha } from './lib/quoteBrand';
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL as string | undefined;
@@ -612,6 +613,21 @@ function invoiceTicket(v: QuoteLinkView, b: ClientBalance) {
   const paid = paidAll ? b.total : Math.max(0, b.total - b.amount);
   const pct = b.total > 0 ? Math.min(100, Math.round((paid / b.total) * 100)) : 0;
   const progress = fill(S.paidOf, { paid: money(paid), total: money(b.total) });
+  // 211 (plan F5): the balance as a numbered invoice (the band's own series),
+  // its receipt once paid. Absent on balances sent before: nothing is shown.
+  const inv = readClientInvoice(b.invoice);
+  const number = invoiceNumber(paidAll ? 'receipt' : 'invoice', inv, lang);
+  const docName = number
+    ? fill(paidAll ? S.receiptDoc : S.invoiceDoc, { number })
+    : paidAll ? S.receiptDocPlain : S.invoiceDocPlain;
+  const docLine = inv
+    ? h(
+        'div',
+        { class: 'doc', 'data-testid': 'invoice-doc' },
+        h('b', {}, docName),
+        inv.issuedOn ? h('span', { class: 'dim' }, ` · ${fill(S.issuedOn, { date: shortDate(inv.issuedOn) })}`) : null,
+      )
+    : null;
   return h(
     'section',
     { class: 'ticket invoice', 'data-testid': 'invoice-ticket', ...(paidAll ? { role: 'status' } : {}) },
@@ -619,6 +635,7 @@ function invoiceTicket(v: QuoteLinkView, b: ClientBalance) {
       'div',
       { class: 'main' },
       h('div', { class: 'kicker acc' }, v.quote.title || v.band_name),
+      docLine,
       paidAll
         ? h('h1', { 'data-focus': true, tabindex: '-1' }, S.paidTitle)
         : h('h1', {}, S.balanceTitle),
@@ -626,6 +643,17 @@ function invoiceTicket(v: QuoteLinkView, b: ClientBalance) {
         ? h('p', {}, v.balance_paid_at ? fill(S.paidBody, { band: v.band_name, date: stampDate(v.balance_paid_at) }) : fill(S.paidBodyNoDate, { band: v.band_name }))
         : h('div', { class: 'big', 'data-testid': 'balance-amount' }, money(b.amount)),
       !paidAll && b.dueDate ? h('div', { class: 'due' }, fill(S.balanceDueBy, { date: shortDate(b.dueDate) })) : null,
+      inv?.payer
+        ? h(
+            'div',
+            { class: 'billto', 'data-testid': 'invoice-payer' },
+            h('span', { class: 'kicker' }, S.billTo),
+            h('b', {}, inv.payer.name),
+            inv.payer.company ? h('span', {}, inv.payer.company) : null,
+            inv.payer.email ? h('span', {}, inv.payer.email) : null,
+          )
+        : null,
+      inv?.notFiscal ? h('p', { class: 'fine', 'data-testid': 'invoice-not-fiscal' }, S.notFiscal) : null,
     ),
     h('div', { class: 'perf', 'aria-hidden': 'true' }),
     h(
