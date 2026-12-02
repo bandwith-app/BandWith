@@ -16,7 +16,7 @@ async function openPollBuilder(app: App) {
   await app.settle();
 }
 const pollMode = (app: App) => app.page.getByRole('radio', { name: app.t('Poll availability') });
-const builderTitle = (app: App) => app.page.getByPlaceholder(app.t('e.g. Extra rehearsal before the wedding'));
+const builderTitle = (app: App) => app.page.getByRole('textbox', { name: app.t('Poll title'), exact: true }).filter({ visible: true }).first();
 /** The rehearsal wizard's first step (session & roster). */
 const wizardStep1 = (app: App) => app.page.getByPlaceholder(app.t('e.g. New setlist run-through'));
 const discardSheet = (app: App) => app.page.getByRole('dialog').filter({ hasText: app.t('Discard this poll?') });

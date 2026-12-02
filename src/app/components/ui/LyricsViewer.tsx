@@ -1,6 +1,6 @@
 import React from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { Minus, Music2, Pause, Play, Plus, X } from '@/app/components/icons';
+import { ChevronDown, Minus, Music2, Pause, Play, Plus, X } from '@/app/components/icons';
 import { IconButton } from '@/app/components/bw/Screen';
 import { LineNotes, MyNotesBar, PersonalLayerScope, PickableLine, useLineRefs } from '@/app/components/songs/PersonalLayer';
 import { FromRehearsalStrip } from '@/app/components/songs/FromRehearsalStrip';
@@ -23,6 +23,8 @@ import { VoiceAssignmentScope } from '@/app/components/songs/WhoSingsWhat';
 import { isMyPart, lineVoice, songVoiceParts, stripVoiceMarkers, voiceRuns, type VoicePart } from '@/lib/voiceParts';
 import { useMyVoicePart, useVoiceHighlight, voiceClass, VoiceLegend } from './VoiceParts';
 import { useFlag } from '@/lib/appFlags';
+import { usePosture } from '@/lib/posture';
+import { useCollapsingHeader } from '@/lib/collapsingHeader';
 
 const SIZES = [18, 21, 24, 28, 33, 40];
 const SIZE_KEY = 'bw-lyrics-size';
@@ -324,6 +326,19 @@ export const LyricsViewer: React.FC = () => {
     () => (doc?.songId && bandId ? { id: doc.songId, band_id: bandId, title: doc.title, lyrics: song.lyrics } : null),
     [doc?.songId, doc?.title, bandId, song.lyrics],
   );
+  // On stage the words need the room (12-02 #4): scrolling down folds the
+  // controls to one line, scrolling up or a tap on the bar brings them back.
+  // Not in Laptop pose: there the controls are on the Deck, the words fill the Display.
+  const bodyRef = React.useRef<HTMLDivElement | null>(null);
+  const tabletop = usePosture().posture === 'tabletop';
+  const moreRef = React.useRef<HTMLDivElement | null>(null);
+  const [collapsed, setCollapsed] = useCollapsingHeader(
+    bodyRef,
+    !!doc && !tabletop,
+    `${doc?.songId ?? doc?.title}:${view}`,
+    () => moreRef.current?.offsetHeight ?? 0,
+  );
+  const hasMore = availableViews(song).length > 1 || hasChords || !!mine;
 
   return (
     <AnimatePresence>
@@ -345,13 +360,23 @@ export const LyricsViewer: React.FC = () => {
                 adds no box. */}
             <div className="bw-reader-controls contents">
               <div
-                className="shrink-0 px-4 pb-3 flex items-center gap-3 bw-status-clear"
-                style={{ paddingTop: 'calc(var(--safe-top) + 8px)' }}
+                className={cn('shrink-0 px-4 flex items-center gap-3 bw-status-clear transition-[padding] duration-200', collapsed ? 'pb-1.5' : 'pb-3')}
+                style={{ paddingTop: collapsed ? 'calc(var(--safe-top) + 4px)' : 'calc(var(--safe-top) + 8px)' }}
+                data-testid="reader-header"
+                data-collapsed={collapsed ? '' : undefined}
               >
-                <span className="flex-1 min-w-0 flex flex-col">
-                  <span className="bw-label-sm text-muted-foreground truncate">{doc.artist ? `${kind} · ${doc.artist}` : kind}</span>
-                  <span className="bw-h2 truncate">{doc.title}</span>
-                </span>
+                {/* Folded: the title is the way back to every control. */}
+                <button
+                  type="button"
+                  className="flex-1 min-w-0 flex flex-col text-left cursor-default disabled:cursor-default"
+                  onClick={() => collapsed && setCollapsed(false)}
+                  disabled={!collapsed}
+                  aria-label={collapsed ? tr('Show controls · {title}', { title: doc.title }) : undefined}
+                  tabIndex={collapsed ? 0 : -1}
+                >
+                  {!collapsed && <span className="bw-label-sm text-muted-foreground truncate">{doc.artist ? `${kind} · ${doc.artist}` : kind}</span>}
+                  <span className={cn('truncate', collapsed ? 'bw-h3 normal-case' : 'bw-h2')}>{doc.title}</span>
+                </button>
                 {isThisTrack && (
                   <IconButton
                     label={player.status === 'playing' ? tr('Pause') : tr('Play')}
@@ -361,22 +386,37 @@ export const LyricsViewer: React.FC = () => {
                     onClick={togglePlay}
                   />
                 )}
-                {canEditChords && (
+                {canEditChords && !collapsed && (
                   <IconButton label={tr('Edit chords')} size="sm" icon={<Music2 />} onClick={() => openChordEditor(doc.songId!)} />
                 )}
                 <IconButton label={tr('Smaller text')} size="sm" icon={<Minus />} onClick={() => step(-1)} disabled={min} />
                 <IconButton label={tr('Bigger text')} size="sm" icon={<Plus />} onClick={() => step(1)} disabled={max} />
+                {collapsed && hasMore && (
+                  <IconButton label={tr('Show controls')} size="sm" icon={<ChevronDown />} onClick={() => setCollapsed(false)} />
+                )}
                 <IconButton label={showChords ? tr('Close') : tr('Close lyrics')} size="sm" icon={<X />} onClick={closeLyrics} />
               </div>
-              {(availableViews(song).length > 1 || hasChords) && (
-                <div className="shrink-0 px-4 pb-2 flex flex-wrap items-center justify-between gap-2">
-                  <SongViewTabs song={song} view={view} onChange={pick} />
-                  {hasChords && showChords && <TransposeControl semitones={semitones} onChange={setSemitones} songKey={songKey} />}
+              {/* Views, key and My notes fold away while reading (grid rows animate the height). */}
+              <div
+                className={cn('bw-reader-more shrink-0 grid transition-[grid-template-rows] duration-200 ease-out', collapsed ? 'grid-rows-[0fr]' : 'grid-rows-[1fr]')}
+                data-testid="reader-more"
+                ref={moreRef}
+                aria-hidden={collapsed || undefined}
+                // React 18 sets `inert` only as a string attribute.
+                {...((collapsed ? { inert: '' } : {}) as React.HTMLAttributes<HTMLDivElement>)}
+              >
+                <div className="min-h-0 overflow-hidden flex flex-col">
+                  {(availableViews(song).length > 1 || hasChords) && (
+                    <div className="shrink-0 px-4 pb-2 flex flex-wrap items-center justify-between gap-2">
+                      <SongViewTabs song={song} view={view} onChange={pick} />
+                      {hasChords && showChords && <TransposeControl semitones={semitones} onChange={setSemitones} songKey={songKey} />}
+                    </div>
+                  )}
+                  {mine && <MyNotesBar className="shrink-0 px-4 pb-2" />}
                 </div>
-              )}
-              {mine && <MyNotesBar className="shrink-0 px-4 pb-2" />}
+              </div>
             </div>
-            <div className="bw-reader-body flex-1 min-h-0 overflow-y-auto px-4 pb-16">
+            <div ref={bodyRef} className="bw-reader-body flex-1 min-h-0 overflow-y-auto px-4 pb-16">
               {/* Open rehearsal notes on this song (A3), for the whole band; My notes (109) stay private. */}
               {doc.songId && bandId && (
                 <FromRehearsalStrip songId={doc.songId} bandId={bandId} title={doc.title} lyrics={doc.lyrics} />

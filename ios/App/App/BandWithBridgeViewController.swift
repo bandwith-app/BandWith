@@ -2,6 +2,7 @@ import UIKit
 import WebKit
 import Capacitor
 import UserNotifications
+import QuickLook
 
 /// Capacitor's bridge, plus the display regions iOS reserves on this device,
 /// exposed to the web app.
@@ -52,6 +53,7 @@ final class BandWithBridgeViewController: CAPBridgeViewController, WKScriptMessa
         bridge?.registerPluginInstance(StageBlePlugin())
         bridge?.registerPluginInstance(IrealForumPlugin())
         bridge?.registerPluginInstance(AudioOutputPlugin())
+        bridge?.registerPluginInstance(FileOpenerPlugin())
         // Capacitor installs its own user content controller while building
         // the web view, so ours is added here, once that is done.
         guard let controller = webView?.configuration.userContentController else { return }
@@ -262,5 +264,62 @@ private final class WeakScriptMessageHandler: NSObject, WKScriptMessageHandler {
     init(_ target: WKScriptMessageHandler) { self.target = target }
     func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
         target?.userContentController(controller, didReceive: message)
+    }
+}
+
+/// Opens a file the app made (a quote, contract or rider PDF) in Quick Look:
+/// the page itself, with the system's share button to save or send it.
+///
+/// JS (src/lib/nativeFiles.ts, openFile): `open({ path })`, the file:// URL
+/// Filesystem.writeFile returned for a file in the app's caches. Rejects
+/// with NOT_FOUND (no such file, or outside the caches) or NO_APP; the page
+/// then hands the file to the share sheet instead.
+/// Kept in this file (already in the Xcode target) like the other app-local
+/// plugins' registration.
+@objc(FileOpenerPlugin)
+public class FileOpenerPlugin: CAPPlugin, CAPBridgedPlugin, QLPreviewControllerDataSource {
+    public let identifier = "FileOpenerPlugin"
+    public let jsName = "BwFileOpener"
+    public let pluginMethods: [CAPPluginMethod] = [
+        CAPPluginMethod(name: "open", returnType: CAPPluginReturnPromise),
+    ]
+
+    private var fileURL: URL?
+
+    @objc func open(_ call: CAPPluginCall) {
+        let path = call.getString("path") ?? ""
+        let url = URL(string: path).flatMap { $0.isFileURL ? $0 : nil } ?? URL(fileURLWithPath: path)
+        let caches = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first?.standardizedFileURL.path ?? ""
+        let file = url.standardizedFileURL
+        guard !path.isEmpty, !caches.isEmpty, file.path.hasPrefix(caches + "/"),
+              FileManager.default.fileExists(atPath: file.path) else {
+            call.reject("File not found", "NOT_FOUND")
+            return
+        }
+        DispatchQueue.main.async { [weak self] in
+            guard let self, let presenter = self.bridge?.viewController else {
+                call.reject("No app can open this file", "NO_APP")
+                return
+            }
+            guard QLPreviewController.canPreview(file as QLPreviewItem) else {
+                call.reject("No app can open this file", "NO_APP")
+                return
+            }
+            self.fileURL = file
+            let preview = QLPreviewController()
+            preview.dataSource = self
+            var top = presenter
+            while let next = top.presentedViewController { top = next }
+            top.present(preview, animated: true)
+            call.resolve()
+        }
+    }
+
+    public func numberOfPreviewItems(in controller: QLPreviewController) -> Int {
+        fileURL == nil ? 0 : 1
+    }
+
+    public func previewController(_ controller: QLPreviewController, previewItemAt index: Int) -> QLPreviewItem {
+        (fileURL ?? URL(fileURLWithPath: "/")) as QLPreviewItem
     }
 }

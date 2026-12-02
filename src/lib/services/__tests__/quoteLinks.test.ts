@@ -50,7 +50,7 @@ describe('client quote snapshot', () => {
     expect(text).not.toContain('Pay Sam');
     expect(snap.notes).toBe('Dress code black.');
     expect(snap.ref).toBe('Q-2026-0013');
-    expect(snap.lineup).toBe('2 musicians');
+    expect(snap.lineup).toBe('Duo');
   });
 
   it('is written in the client language', () => {

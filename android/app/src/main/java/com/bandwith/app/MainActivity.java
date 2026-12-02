@@ -14,6 +14,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(PrivacyPlugin.class);
         registerPlugin(NotificationSettingsPlugin.class);
         registerPlugin(ApkUpdatePlugin.class);
+        registerPlugin(FileOpenerPlugin.class);
         registerPlugin(AudioOutputPlugin.class);
         registerPlugin(BackdropPlugin.class);
         registerPlugin(PushIdentityPlugin.class);

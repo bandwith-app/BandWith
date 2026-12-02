@@ -178,9 +178,22 @@ export const AddSongModal: React.FC<AddSongModalProps> = ({
   const [duplicateOf, setDuplicateOf] = useState<string | null>(null);
 
   useEffect(() => {
-    if (isOpen) {
-      loadGenres();
-    }
+    if (!isOpen) return;
+    // An answer that comes after the form closed (or the band changed) is
+    // dropped: setting state then threw out of the promise in tests (12-02).
+    let live = true;
+    void (async () => {
+      try {
+        // Archived songs' genres are not suggested (hub review D).
+        const rows = await getBandGenres(bandId);
+        if (live) setBandGenres(genresOf(rows));
+      } catch {
+        if (live) setBandGenres([]);
+      }
+    })();
+    return () => {
+      live = false;
+    };
   }, [isOpen, bandId]);
 
   // Edit: start from the song's current values (also after "Load the latest version").
@@ -248,15 +261,6 @@ export const AddSongModal: React.FC<AddSongModalProps> = ({
   }, [baselineTick]);
   const dirty = isOpen && !success && baselineRef.current !== null && formSig !== baselineRef.current;
   const [leaveOpen, setLeaveOpen] = useState(false);
-
-  const loadGenres = async () => {
-    try {
-      // Archived songs' genres are not suggested (hub review D).
-      setBandGenres(genresOf(await getBandGenres(bandId)));
-    } catch {
-      setBandGenres([]);
-    }
-  };
 
   const toggleGenre = (g: string) =>
     setGenres((prev) => (prev.some((x) => x.toLowerCase() === g.toLowerCase()) ? prev.filter((x) => x.toLowerCase() !== g.toLowerCase()) : [...prev, g]));

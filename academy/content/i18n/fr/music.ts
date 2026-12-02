@@ -356,6 +356,14 @@ const music: AreaText = {
           ],
         },
         {
+          type: "list",
+          title: "Le haut se replie pendant la lecture",
+          items: [
+            "Fais défiler le morceau vers le bas et le haut du lecteur (le titre, les onglets des vues, la tonalité et **Mes notes**) se replie en une seule ligne qui garde le titre, les boutons de taille du texte et X, pour laisser la place aux paroles.",
+            "Remonte, reviens au début du morceau, ou touche le titre ou ▾ (**Afficher les commandes**) pour tout retrouver.",
+          ],
+        },
+        {
           type: "table",
           head: ["Vue", "Ce qu’elle affiche"],
           rows: [
@@ -380,7 +388,7 @@ const music: AreaText = {
         {
           type: "devices",
           rows: [
-            { devices: ["duoLaptop"], text: "Le morceau occupe la moitié haute (l’écran d’affichage) et les commandes du lecteur passent sur la moitié basse (le pupitre)." },
+            { devices: ["duoLaptop"], text: "Le morceau occupe la moitié haute (l’écran d’affichage) et les commandes du lecteur passent sur la moitié basse (le pupitre). Là, le haut ne se replie jamais." },
             { devices: ["tablet", "duoBook", "duoLand"], text: "Le lecteur s’ouvre dans le second volet, à côté du Répertoire." },
           ],
         },

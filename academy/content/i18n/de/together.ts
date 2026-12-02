@@ -97,7 +97,7 @@ const together: AreaText = {
           title: "Songs",
           items: [
             "Tippe in der Karte **Setlist** auf **Songs hinzufügen** und wähle Songs aus deinem Repertoire.",
-            "Oder tippe auf **Setlist-Vorlage**, um mit einer der gespeicherten Setlists der Band zu beginnen. Im Setlist-Editor kannst du die Bibliothek durchsuchen, einen Song von Hand hinzufügen (**Manuell**: **Songtitel \\*** und **Künstler**) und dann auf **Fertig** tippen.",
+            "Oder tippe auf **Setlist-Vorlage**, um mit einer der gespeicherten Setlists der Band zu beginnen. Im Setlist-Editor kannst du die Bibliothek durchsuchen, einen Song von Hand hinzufügen (**Manuell**: **Songtitel \\*** und **Künstler**) und dann auf **Fertig** tippen. Bei einer neuen Setlist ist **Name der Setlist** zunächst leer, mit „Neue Setlist“ in Grau: Tippe auf ✓ rechts im Feld, um ihn zu übernehmen, oder gib deinen eigenen ein.",
             "Um einen Song zu entfernen, tippe unter **Ausgewählte Songs** auf das X daneben.",
           ],
         },
@@ -413,7 +413,7 @@ const together: AreaText = {
           title: "Auf dem Handy",
           items: [
             "Tippe auf **Erstellen**, wähle **Neue Probe** und stell dann **Planungsmodus** auf **Umfrage**. Der Editor **Verfügbarkeitsumfrage** öffnet sich.",
-            "Gib einen **Titel der Umfrage** ein und, wenn du magst, **Ziel / Notizen (optional)**.",
+            "Gib einen **Titel der Umfrage** ein: Das Feld ist zunächst leer und zeigt einen vorgeschlagenen Titel in Grau, das ✓ rechts daneben übernimmt ihn. Wenn du magst, ergänze **Ziel / Notizen (optional)**.",
             "Tippe unter **Wer abstimmt** auf ein Mitglied, um es auszuschließen. Du stimmst immer mit ab.",
             "Fülle unter **Ort, Kosten & Songs** **Ort / Studio** (tipp ein paar Buchstaben und wähl einen Vorschlag, oder behalte, was du getippt hast), die **Raumkosten** (die **Aufteilung** zeigt den Anteil jeder Person) und die **Fokus-Songs** aus (tippe auf **Hinzufügen**).",
             "Füge Termine hinzu. Mit **Ganze Woche** wählst du **Diese Woche** oder **Nächste Woche**, tippst auf die **Tage**, legst **Start** und **Ende** fest und tippst auf **Gewählte Tage zur Umfrage hinzufügen**. Jeder Tag zeigt, wie viele Mitglieder frei sind. Mit **Datum / Uhrzeit frei** wählst du **Terminvorschlag**, **Start** und **Ende** und tippst auf **Termin zur Umfrage hinzufügen**.",

@@ -11,6 +11,7 @@ import { LIVE_PACK_CHANGED, deleteAllPacks, listPacks } from '@/lib/livePackStor
 import { packFilesSize } from '@/lib/livePackFiles';
 import { LIVE_PACK_CHOICE_EVENT, readChoice, setAutomatic, setWifiOnly, type LivePackChoice } from '@/lib/livePackConsent';
 import { RejectedNotesForUser } from '@/app/components/dashboard/RehearsalNotes';
+import { useAlive } from '@/lib/useAlive';
 
 const CARD = 'bg-card text-card-foreground rounded-[24px]';
 const ROW = 'p-4 flex items-center gap-3 w-full text-left';
@@ -57,10 +58,12 @@ export const OfflineLiveSection: React.FC<{ userId?: string }> = ({ userId }) =>
   const [confirming, setConfirming] = useState(false);
   const [deleting, setDeleting] = useState(false);
 
+  const alive = useAlive();
   const load = useCallback(async () => {
     if (!userId) return;
     const packs = await listPacks(userId).catch(() => [] as LivePack[]);
-    setKept({ count: packs.length, bytes: await packsSpace(packs) });
+    const bytes = await packsSpace(packs);
+    if (alive.current) setKept({ count: packs.length, bytes });
   }, [userId]);
 
   useEffect(() => {

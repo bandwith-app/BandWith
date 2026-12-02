@@ -35,6 +35,7 @@ import { flushDeletes, scheduleDelete } from '@/lib/deferredDelete';
 import { gearDeleteText, gearUpcomingGigs, needsDeleteConfirm, type ImpactGig } from '@/lib/deleteImpact';
 import { DeleteChatSheet } from '@/app/components/chat/DeleteChatSheet';
 import { AcademyHelpButton } from '@/app/components/academy/AcademyHelpButton';
+import { useAlive } from '@/lib/useAlive';
 
 interface InventoryViewProps {
   onBack: () => void;
@@ -196,10 +197,12 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
   };
   const set = <K extends keyof InventoryInput>(key: K, value: InventoryInput[K]) => setForm((f) => ({ ...f, [key]: value }));
 
+  const alive = useAlive();
   const fetchItems = useCallback(async () => {
     setLoading(true);
     setLoadError(null);
     const { data, error } = await listInventory(bandId);
+    if (!alive.current) return;
     if (error) setLoadError(error.message);
     else setItems(data || []);
     setLoading(false);
@@ -215,6 +218,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
     setKitsLoading(true);
     setKitsError(null);
     const [{ data, error }, gigRes] = await Promise.all([listBandKits(bandId), listKitGigs(bandId)]);
+    if (!alive.current) return;
     if (error) setKitsError(error.message);
     else if (data) {
       setKits(data.kits);

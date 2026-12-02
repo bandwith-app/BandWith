@@ -50,7 +50,8 @@ describe('Poll builder with nothing typed', () => {
     const back = vi.fn();
     render(<RehearsalPollModal isOpen onClose={() => {}} bandId="b1" adminId="a1" onScheduleDirectly={back} />);
     await act(async () => {});
-    expect(screen.getByDisplayValue('Upcoming Rehearsal Availability')).toBeTruthy();
+    // 12-02 (#6): the title is offered as a placeholder, never typed in.
+    expect(screen.getByPlaceholderText('Upcoming Rehearsal Availability')).toBeTruthy();
     fireEvent.click(screen.getAllByRole('button', { name: 'Back' })[0]);
     expect(screen.queryByText('Discard this poll?')).toBeNull();
     expect(back).toHaveBeenCalledTimes(1);
@@ -60,7 +61,7 @@ describe('Poll builder with nothing typed', () => {
     const back = vi.fn();
     render(<RehearsalPollModal isOpen onClose={() => {}} bandId="b1" adminId="a1" onScheduleDirectly={back} />);
     await act(async () => {});
-    fireEvent.change(screen.getByDisplayValue('Upcoming Rehearsal Availability'), { target: { value: 'Horn run-through' } });
+    fireEvent.change(screen.getByPlaceholderText('Upcoming Rehearsal Availability'), { target: { value: 'Horn run-through' } });
     fireEvent.click(screen.getAllByRole('button', { name: 'Back' })[0]);
     expect(screen.getByText('Discard this poll?')).toBeTruthy();
     expect(back).not.toHaveBeenCalled();

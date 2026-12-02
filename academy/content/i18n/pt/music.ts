@@ -356,6 +356,14 @@ const music: AreaText = {
           ],
         },
         {
+          type: "list",
+          title: "O topo se recolhe enquanto você lê",
+          items: [
+            "Role a música para baixo e o topo do leitor (o título, as abas das visualizações, o tom e **Minhas notas**) se recolhe numa única linha que mantém o título, os botões do tamanho do texto e o X, para a letra ter mais espaço.",
+            "Role de volta para cima, chegue ao começo da música, ou toque no título ou em ▾ (**Mostrar controles**) para trazer tudo de volta.",
+          ],
+        },
+        {
           type: "table",
           head: ["Visualização", "O que mostra"],
           rows: [
@@ -380,7 +388,7 @@ const music: AreaText = {
         {
           type: "devices",
           rows: [
-            { devices: ["duoLaptop"], text: "A música ocupa a metade de cima (o Display) e os controles do leitor vão para a metade de baixo (o Deck)." },
+            { devices: ["duoLaptop"], text: "A música ocupa a metade de cima (o Display) e os controles do leitor vão para a metade de baixo (o Deck). Ali o topo nunca se recolhe." },
             { devices: ["tablet", "duoBook", "duoLand"], text: "O leitor abre no segundo painel, ao lado do Repertório." },
           ],
         },

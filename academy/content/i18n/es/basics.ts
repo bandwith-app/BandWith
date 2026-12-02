@@ -685,6 +685,16 @@ const basics: AreaText = {
         { type: "note", tone: "privacy", text: "Una invitación a un concierto solo muestra tu propio caché y quién más está en la formación, nunca sus cachés." },
         { type: "p", text: "Una notificación de otra banda pregunta primero si quieres cambiar de banda ([[several-bands]])." },
         {
+          type: "list",
+          title: "Las noticias de dinero tienen su propia tarjeta (admins)",
+          items: [
+            "Cuando un cliente acepta un presupuesto, u otro admin registra un pago, los admins ven una tarjeta color lima la próxima vez que abren la app: **PRESUPUESTO ACEPTADO** o **PAGO RECIBIDO**, qué ha pasado (por ejemplo «Emma Parker ha aceptado el presupuesto»), el importe, el concierto y el número del presupuesto.",
+            "Toca **Abrir el presupuesto** (**Abrir finanzas** si es un pago) para ir directamente, o **Más tarde** para cerrar la tarjeta y dejar la notificación en el buzón.",
+            "Si hay varias a la vez comparten una sola tarjeta, **Mientras no estabas**: toca una línea para abrirla. A partir de cuatro, la tarjeta dice cuántas más hay en el buzón.",
+            "Cada tarjeta aparece una sola vez por persona en cada dispositivo, y no aparece si ya has leído la notificación en el buzón. Las noticias menores, como que el cliente abra el presupuesto o envíe un mensaje, se quedan solo en el buzón.",
+          ],
+        },
+        {
           type: "devices",
           rows: [
             { devices: ["duoBook", "duoLand", "tablet"], text: "La lista se queda en la página izquierda y la notificación elegida, lista para responder, en la derecha." },

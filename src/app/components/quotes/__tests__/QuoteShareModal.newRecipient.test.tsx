@@ -22,7 +22,7 @@ const mocks = vi.hoisted(() => ({
 }));
 vi.mock('@/lib/supabase', () => ({ supabase: { rpc: vi.fn(), from: vi.fn(), functions: { invoke: vi.fn() } } }));
 vi.mock('@/lib/usePlan', () => ({ fetchBandPlan: vi.fn(async () => null) }));
-vi.mock('@/lib/nativeFiles', () => ({ shareFile: vi.fn(), saveFile: vi.fn(), openExternal: vi.fn(async () => {}) }));
+vi.mock('@/lib/nativeFiles', () => ({ shareFile: vi.fn(), openFile: vi.fn(), openExternal: vi.fn(async () => {}) }));
 vi.mock('@/lib/services/pricing', async (orig) => ({
   ...(await orig<typeof import('@/lib/services/pricing')>()),
   getBandPricing: vi.fn(async () => ({ currency: 'USD' })),

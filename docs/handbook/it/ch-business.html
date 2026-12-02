@@ -39,7 +39,7 @@
       <tr><td>Base della formazione</td><td>Passo 1, <b class="ui">Lineup formation package</b>. Con i pacchetti fissi si sceglie <b class="ui">Solo</b>, <b class="ui">Duo</b>, <b class="ui">Trio</b>, <b class="ui">Full band</b> o uno dei propri pacchetti. Con il prezzo per musicista, <b class="ui">Customize</b> aggiunge o toglie musicisti e consente di inserire ogni <b class="ui">Fee for {name}</b>.</td></tr>
       <tr><td>Sostituzione del compenso base</td><td>Pannello <b class="ui">Billing, discounts, VAT &amp; deposit</b>, campo <b class="ui">Base fee override</b>: sostituisce la base calcolata della formazione.</td></tr>
       <tr><td>Set extra e aggiunte</td><td>Chip del passo 1, dal catalogo. Le voci per persona seguono la dimensione della formazione; quelle al km seguono la distanza.</td></tr>
-      <tr><td>Voci personalizzate</td><td>Pannello <b class="ui">Production &amp; travel</b>, <b class="ui">Custom Line Item</b>: <b class="ui">Item name</b>, <b class="ui">Quantity</b> e <b class="ui">Price</b>, poi <b class="ui">Add item</b>. <b class="ui">Remove item</b> la elimina.</td></tr>
+      <tr><td>Voci personalizzate</td><td>Pannello <b class="ui">Production &amp; travel</b>, <b class="ui">Selected sets &amp; custom items</b>: <b class="ui">Add item</b> aggiunge una riga che parte vuota, senza nome e con prezzo 0; scrivere <b class="ui">Item name</b>, <b class="ui">Quantity</b> e <b class="ui">Price</b>. <b class="ui">Remove item</b> la elimina.</td></tr>
       <tr><td>Audio e luci</td><td>Pannello <b class="ui">Production &amp; travel</b>, <b class="ui">Sound &amp; lighting production</b>: <b class="ui">Included in base</b> o <b class="ui">Separate fee</b>, livello <b class="ui">Standard PA</b>, <b class="ui">Pro PA</b> o <b class="ui">Client PA</b>, e il <b class="ui">Production fee</b>.</td></tr>
       <tr><td>Viaggio</td><td>Il passo 2 calcola la distanza di sola andata dalla sede della band quando si sceglie il luogo: la distanza su strada da Google Maps oppure, quando Google non è raggiungibile, una stima dalla distanza in linea d'aria. In <b class="ui">Travel &amp; transport</b> si sceglie <b class="ui">Included</b>, <b class="ui">Separate fee</b> o <b class="ui">Client arranged</b> e si correggono distanza o <b class="ui">Travel fee</b>.</td></tr>
       <tr><td>Alloggio</td><td><b class="ui">Hotel &amp; accommodation</b>: <b class="ui">Included</b>, <b class="ui">Separate fee</b>, <b class="ui">Client hotel</b> o <b class="ui">Not needed</b>, con <b class="ui">Rooms</b>, <b class="ui">Nights</b> e <b class="ui">Accommodation fee</b>.</td></tr>
@@ -47,7 +47,8 @@
   </table>
   <p>Sotto la formazione, la riga <b class="ui">Musician fees</b> (o <b class="ui">Package fee</b>) mostra il totale della formazione; se il listino aggiunge un fondo band, lo indica, ad esempio <b class="ui">incl. +10% fund</b>.</p>
   <p>Il viaggio è gratuito entro il raggio locale gratuito: il chip del passo 2 indica <b class="ui">≤{distance} free</b> oppure la parte addebitabile. Se la band non ha ancora una sede, la distanza non viene calcolata e va inserita a mano nel campo del viaggio.</p>
-  <aside class="note privacy">I compensi dei musicisti sul preventivo sono interni. PDF e pagina del cliente mostrano la formazione in una sola riga (ad esempio <b class="ui">MAIN BAND · 5pc band</b>), mai quanto guadagna ciascuno. Quando il preventivo diventa un gig, ogni musicista viene informato solo del proprio compenso.</aside>
+  <aside class="note privacy">I compensi dei musicisti sul preventivo sono interni. PDF e pagina del cliente mostrano la formazione solo per dimensione (Solo, Duo, Trio oppure, ad esempio, «5-piece band»), mai quanto guadagna ciascuno e mai il ruolo di qualcuno nell'app (admin, membro). Quando il preventivo diventa un gig, ogni musicista viene informato solo del proprio compenso.</aside>
+  <p>Nel PDF ogni voce elenca i suoi dettagli su righe separate, ciascuna con la sua etichetta: la formazione, i set (ad esempio «3 set da 45 minuti, o equivalente») e gli strumenti sotto la band principale; il livello e che cosa include sotto la produzione; formazione, durata e strumenti sotto un set extra.</p>
   <aside class="note tip">Con i prezzi stagionali attivi, il passo 2 mostra <b class="ui">Peak season rate</b>, <b class="ui">Off-peak rate</b> o <b class="ui">Standard season</b> e il compenso base segue il mese dell'evento, finché non se ne inserisce uno manualmente.</aside>
 
   <h3 id="art-quote-billing-and-terms" data-roles="admin">Sconto, IVA, acconto, validità e condizioni</h3>
@@ -163,14 +164,15 @@
     <li>Attendere l'anteprima A4. Si sfogliano le pagine con i chip o le frecce; dopo una modifica toccare ↻ (<b class="ui">Regenerate PDF preview</b>).</li>
     <li>Scegliere la <b class="ui">Client language</b>.</li>
     <li>In <b class="ui">Send to client</b> scegliere come inviare il link personale: <b class="ui">WhatsApp</b>, <b class="ui">Text message</b>, <b class="ui">Email</b> o <b class="ui">Copy message &amp; link</b>. Ciascuno invia un messaggio pronto con link, totale e nome del mittente.</li>
-    <li>In alternativa, in <b class="ui">PDF only</b>, toccare <b class="ui">Share PDF document</b> (foglio di condivisione di sistema) o <b class="ui">Download PDF</b> per inviare il file in autonomia.</li>
+    <li>In alternativa, in <b class="ui">PDF only</b>, toccare <b class="ui">Share PDF document</b> (foglio di condivisione di sistema) per inviare il file in autonomia, oppure <b class="ui">Open PDF</b> per guardarlo, salvarlo o stamparlo.</li>
     <li>Toccare <b class="ui">Done</b>.</li>
   </ol>
   <figure class="shot" data-shot="quote-share" data-device="phone"><figcaption>La schermata di condivisione: anteprima PDF, lingua del cliente, canali per il link e invio del solo PDF.</figcaption></figure>
   <p>La schermata spiega: <b class="ui">A personal link where {name} can accept the quote, decline it or ask you questions. You get a notification for each answer.</b> WhatsApp e SMS usano il telefono del cliente indicato sul preventivo.</p>
-  <p>Una bozza diventa <b class="ui">Sent</b> appena qualcosa parte davvero: un messaggio con il link da qualsiasi canale, o il PDF tramite <b class="ui">Share PDF document</b>. <b class="ui">Download PDF</b> da solo non cambia lo stato.</p>
+  <p>Una bozza diventa <b class="ui">Sent</b> appena qualcosa parte davvero: un messaggio con il link da qualsiasi canale, o il PDF tramite <b class="ui">Share PDF document</b>. <b class="ui">Open PDF</b> da solo non cambia lo stato.</p>
   <aside class="note tip">Aprire la schermata di condivisione non invia nulla. Se il link del cliente non può essere preparato, compare <b class="ui">The client link could not be prepared. Check your connection and reopen this screen.</b> e i canali PDF restano utilizzabili.</aside>
-  <div class="devnote" data-devices="web">Su computer <b class="ui">Download PDF</b> salva il file sul computer; non esiste un foglio di condivisione di sistema, quindi anche <b class="ui">Share PDF document</b> scarica il file.</div>
+  <div class="devnote" data-devices="phone,tablet">Nelle app per telefono e tablet, <b class="ui">Open PDF</b> apre il file nel visualizzatore del dispositivo: un'app per i PDF su Android, Quick Look su iPhone e iPad. Da lì si salva, si condivide o si stampa.</div>
+  <div class="devnote" data-devices="web">Su computer il pulsante è <b class="ui">Download PDF</b> e salva il file sul computer; non esiste un foglio di condivisione di sistema, quindi anche <b class="ui">Share PDF document</b> scarica il file.</div>
   <div class="devnote" data-devices="tablet">Il compositore su iPad aggiunge <b class="ui">Send quote</b>, che invia subito il link per email (vedi <a data-ref="send-quote-by-email">Inviare un preventivo per email</a>).</div>
 
   <h3 id="art-send-quote-by-email" data-roles="admin">Inviare un preventivo per email</h3>
@@ -231,7 +233,7 @@
     <li><b class="ui">Turn off link</b>: il cliente non può più aprire il preventivo finché non si crea un nuovo link.</li>
     <li><b class="ui">Quote history</b>: ogni invio, promemoria, visualizzazione, aggiornamento, risposta e modifica del link, con l'orario.</li>
   </ul>
-  <p>Gli admin ricevono una notifica push e in app quando il cliente apre il preventivo per la prima volta, accetta, rifiuta o scrive.</p>
+  <p>Gli admin ricevono una notifica push e in app quando il cliente apre il preventivo per la prima volta, accetta, rifiuta o scrive. Un'accettazione ha anche una scheda tutta sua alla successiva apertura dell'app da parte di un admin, con l'importo e <b class="ui">Open the quote</b> (vedi <a data-ref="notifications-inbox">L'inbox delle notifiche</a>).</p>
   <aside class="note warning"><b class="ui">New link</b> e <b class="ui">Turn off link</b> chiedono conferma, perché il link attuale del cliente smette subito di funzionare.</aside>
   <p>Su un preventivo mai inviato, al posto di questa sezione compare <b class="ui">Send to client</b>.</p>
 
@@ -417,7 +419,7 @@
   <div class="devnote" data-devices="web">Su computer non c'è il foglio di condivisione: il PDF viene scaricato e si apre l'app di posta con il messaggio. Allegare il PDF, inviare l'email e poi toccare <b class="ui">Mark as sent</b> (o <b class="ui">Not sent yet</b> per lasciarlo com'è).</div>
   <p class="steps-title">Esportare o stampare</p>
   <ol class="steps">
-    <li>Toccare il contratto, poi <b class="ui">PDF</b> (o <b class="ui">⋯</b> &gt; <b class="ui">Download PDF</b>) e stampare dal file salvato.</li>
+    <li>Toccare il contratto, poi <b class="ui">PDF</b> (o <b class="ui">⋯</b> &gt; <b class="ui">Download PDF</b>). Nelle app per telefono e tablet il PDF si apre nel visualizzatore del dispositivo (un'app per i PDF su Android, Quick Look su iPhone e iPad): da lì si salva, si condivide o si stampa. Su computer viene scaricato: stampare dal file salvato.</li>
   </ol>
   <p class="steps-title">Registrare la firma</p>
   <ol class="steps">
@@ -438,6 +440,7 @@
     <li>Toccare <b class="ui">Create rider</b>.</li>
     <li>Per inviarlo, usare <b class="ui">Send</b> come per un contratto, oppure <b class="ui">Web link</b> (<b class="ui">⋯</b> &gt; <b class="ui">Share web link</b>) per condividere una pagina in sola lettura per il locale.</li>
   </ol>
+  <p>Il <b class="ui">PDF</b> di un rider stampa il tech pack (vedi <a data-ref="tech-pack-and-day-of-show">Tech pack e giorno dello show</a>), lo stesso documento del PDF del rider dal gig: pianta del palco, input list e chi porta cosa del suo gig oppure, quando il gig non ne ha di salvati o il rider non ha un gig, del <b class="ui">Band rider</b>. Il formato segue la band: US Letter per una band degli Stati Uniti, A4 altrove.</p>
   <p>Una volta condiviso, il rider risulta <b class="ui">Sent</b>. Dopo una modifica, <b class="ui">⋯</b> &gt; <b class="ui">New version</b> riporta il rider a <b class="ui">Draft</b> come versione successiva, da condividere di nuovo perché il locale la veda.</p>
   <p>I rider non hanno <b class="ui">Mark as signed</b>.</p>
 

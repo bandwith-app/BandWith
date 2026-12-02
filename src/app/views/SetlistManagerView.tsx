@@ -70,6 +70,7 @@ import { BandRequiredScreen } from '@/app/components/band/BandRequired';
 import { useBandFeatures } from '@/lib/bandFeatures';
 import { madeWithMark } from '@/lib/planText';
 import { SongPage } from '@/app/components/songs/SongPage';
+import { useAlive } from '@/lib/useAlive';
 
 /** Readiness dots: 16 per row, one dot per song (scaled down past 48 songs). */
 const READINESS_COLS = 16;
@@ -277,6 +278,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
   const [setlistSelectedToAdd, setSetlistSelectedToAdd] = useState<string[]>([]);
   const [editorGenre, setEditorGenre] = useState<string | null>(null);
 
+  const alive = useAlive();
   useEffect(() => {
     if (selectedBand?.id) {
       fetchData();
@@ -330,7 +332,8 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
       getSongs(selectedBand.id),
       getSetlists(selectedBand.id)
     ]);
-    
+    if (!alive.current) return;
+
     if (songsRes.data) {
       setSongs(songsRes.data);
       setSongsFor(selectedBand.id);
@@ -408,6 +411,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
   const adoptFiles = useCallback(async (song: Pick<Song, 'id' | 'audio_url' | 'chart_url'>) => {
     adoptTried.current.add(song.id);
     const { refs, error } = await adoptSuggestionFiles(song);
+    if (!alive.current) return;
     if (Object.keys(refs).length) setSongs((prev) => prev.map((s) => (s.id === song.id ? { ...s, ...refs } : s)));
     // No room in the band's storage: said (every retry would fail the same way).
     if (isStorageFullError(error)) setNotice({ text: error!.message, error: true });

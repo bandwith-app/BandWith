@@ -189,6 +189,8 @@ import { RehearsalPollVoteSheet } from "@/app/components/rehearsal/RehearsalPoll
 import { composerStageOf, persistComposerStage } from "@/lib/services/composerStage";
 import { stageUnitsFor } from "@/lib/stageUnits";
 import { UrgentNotificationPopup } from "@/app/components/notifications/UrgentNotificationPopup";
+import { FinanceAttentionPopup } from "@/app/components/notifications/FinanceAttentionPopup";
+import { markFinanceSeen, pendingFinanceAttention } from "@/lib/financeAttention";
 import { useRehearsalPolls } from "@/app/hooks/useData";
 import type { RehearsalPoll } from "@/lib/services/rehearsalPolls";
 
@@ -607,7 +609,6 @@ export default function AuthenticatedApp() {
   // The usage-statistics question waits for the same layers (watched only
   // while it is still due: not once answered, or closed for this run).
   const analyticsAsk = useAnalyticsAsk();
-  const layerOpen = useLayerOpen(!!urgentNotification || analyticsAsk.due);
   const [rsvpNotification, setRsvpNotification] = useState<import('@/lib/services/notifications').Notification | null>(null);
   const [pollNotification, setPollNotification] = useState<import('@/lib/services/notifications').Notification | null>(null);
   // Typing in a field, or choosing in an open picker: the urgent pop-up waits
@@ -637,6 +638,22 @@ export default function AuthenticatedApp() {
       setUrgentNotification(notif);
     },
   });
+
+  // Money news for admins (partner feedback 12-02, #1): a client accepted a
+  // quote, another admin recorded a payment. Shown once on its own card
+  // (FinanceAttentionPopup), after the pop-ups that need an answer.
+  const [financeSeenTick, setFinanceSeenTick] = useState(0);
+  const financePending = useMemo(
+    () => pendingFinanceAttention(realNotifications, { userId: user?.id, isAdminOfBand }),
+    // financeSeenTick: read the seen list again once the card is closed.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [realNotifications, user?.id, isAdminOfBand, financeSeenTick],
+  );
+  const settleFinanceAttention = useCallback((ids: string[]) => {
+    if (user?.id) markFinanceSeen(user.id, ids);
+    setFinanceSeenTick((n) => n + 1);
+  }, [user?.id]);
+  const layerOpen = useLayerOpen(!!urgentNotification || financePending.length > 0 || analyticsAsk.due);
 
   // App icon badge = the exact unread count on the server, refreshed whenever
   // the list changes (read, deleted, new) and when the app comes back.
@@ -1794,6 +1811,10 @@ export default function AuthenticatedApp() {
   // release gets a few cards once, after the band has loaded and with no
   // other layer or the tour on screen. A new account gets the tour instead.
   const [whatsNewOpen, setWhatsNewOpen] = useState(false);
+  // The money card waits for the urgent pop-up, the RSVP and poll sheets, the
+  // tour, What's new, any other layer and typing: one layer at a time.
+  const showFinanceAttention =
+    financePending.length > 0 && !urgentNotification && !rsvpNotification && !pollNotification && !showAdminTour && !whatsNewOpen && !layerOpen && !typing;
   // Cards of flagged features (the new Live) only where the band has the flag.
   const whatsNewLiveV2 = useLiveV2(realBand?.id);
   const whatsNewCtx = useMemo(
@@ -1801,11 +1822,11 @@ export default function AuthenticatedApp() {
     [realBand?.id, whatsNewLiveV2],
   );
   useEffect(() => {
-    if (whatsNewOpen || showAdminTour || layerOpen || !tourReady) return;
+    if (whatsNewOpen || showAdminTour || layerOpen || showFinanceAttention || !tourReady) return;
     if (shouldShowCards({ userId: user?.id, createdAt: user?.created_at, ...whatsNewCtx, tourRunning: showAdminTour, demo: isDemoMode })) {
       setWhatsNewOpen(true);
     }
-  }, [whatsNewOpen, showAdminTour, layerOpen, tourReady, user?.id, user?.created_at, whatsNewCtx]);
+  }, [whatsNewOpen, showAdminTour, layerOpen, showFinanceAttention, tourReady, user?.id, user?.created_at, whatsNewCtx]);
   const closeWhatsNew = useCallback(() => {
     if (user?.id) markCardsSeen(user.id);
     setWhatsNewOpen(false);
@@ -1824,7 +1845,7 @@ export default function AuthenticatedApp() {
   // once, after the first-run tour and the popups that need an answer, never
   // over them, nor over an open sheet, modal or Stage mode (one layer at a time).
   // Closed without an answer, it is not asked again in this run (useAnalyticsAsk).
-  const askBlocked = analyticsAskBlocked({ tour: showAdminTour, urgent: !!urgentNotification, rsvp: !!rsvpNotification, poll: !!pollNotification, layer: layerOpen });
+  const askBlocked = analyticsAskBlocked({ tour: showAdminTour, urgent: !!urgentNotification || showFinanceAttention, rsvp: !!rsvpNotification, poll: !!pollNotification, layer: layerOpen });
   const askAnalyticsOpen = useAnalyticsAskOpen(analyticsAsk, askBlocked);
 
   // The screen in view, by name only (no ids or names), for usage analytics.
@@ -5484,6 +5505,21 @@ export default function AuthenticatedApp() {
             notification={urgentNotification}
             onOpen={() => handleOpenUrgentNotification(urgentNotification)}
             onDismiss={() => setUrgentNotification(null)}
+          />
+        )}
+      </AnimatePresence>
+
+      <AnimatePresence>
+        {showFinanceAttention && (
+          <FinanceAttentionPopup
+            key="finance-attention"
+            items={financePending}
+            onOpen={(notif) => {
+              settleFinanceAttention(financePending.map((n) => n.id));
+              // Removed from the inbox once its screen is open (not if the band switch is cancelled).
+              navigateToNotificationTarget(notificationTarget(notif.type, notif.data), notificationBandId(notif), notif.id);
+            }}
+            onLater={() => settleFinanceAttention(financePending.map((n) => n.id))}
           />
         )}
       </AnimatePresence>

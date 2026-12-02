@@ -695,6 +695,16 @@ const basics: AreaModule = {
         { type: "note", tone: "privacy", text: "A gig invitation shows only your own fee and who else is on the lineup, never their fees." },
         { type: "p", text: "A notification from another band asks whether to switch band first ([[several-bands]])." },
         {
+          type: "list",
+          title: "Money news gets a card of its own (admins)",
+          items: [
+            "When a client accepts a quote, or another admin records a payment, admins see a lime card the next time they open the app: **QUOTE ACCEPTED** or **PAYMENT RECEIVED**, what happened (for example “Emma Parker accepted the quote”), the amount, the gig and the quote number.",
+            "Tap **Open the quote** (**Open finance** for a payment) to go straight there, or **Later** to close the card and leave the notification in the inbox.",
+            "Several at once share one card, **While you were away**: tap a line to open it. Beyond four, the card says how many more are in your inbox.",
+            "Each card shows once per person on each device, and not at all once you have read the notification in the inbox. Smaller news, such as the client opening the quote or sending a message, stays in the inbox only.",
+          ],
+        },
+        {
           type: "devices",
           rows: [
             { devices: ["duoBook", "duoLand", "tablet"], text: "The list stays on the left page and the selected item, ready to answer, is on the right page." },

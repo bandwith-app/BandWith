@@ -40,6 +40,8 @@ const PORTALS: Record<string, Kind> = {
   '/src/app/components/dashboard/StageCountIn.tsx': 'dialog',
   // Live v2: "Sync the band here?" after the leader's long-press (role="alertdialog").
   '/src/app/components/dashboard/StageFollow.tsx': 'dialog',
+  // 12-02 #1: the money card for admins (role="alertdialog"), on <body> so no hub or Duo pane clips it.
+  '/src/app/components/notifications/FinanceAttentionPopup.tsx': 'dialog',
   '/src/app/components/songs/ChordEditor.tsx': 'dialog',
   '/src/app/components/songs/SongSuggestionsView.tsx': 'dialog',
   '/src/app/components/dashboard/ToPractisePage.tsx': 'dialog',

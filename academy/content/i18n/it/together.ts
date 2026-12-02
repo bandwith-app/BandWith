@@ -97,7 +97,7 @@ const together: AreaText = {
           title: "Brani",
           items: [
             "Nella scheda **Scaletta**, tocca **Aggiungi brani** e scegli i brani dal tuo repertorio.",
-            "Oppure tocca **Modello di scaletta** per partire da una delle scalette salvate della band. Nell’editor della scaletta puoi cercare nella libreria, aggiungere un brano a mano (**Manuale**: **Titolo del brano \\*** e **Artista**), poi tocca **Fatto**.",
+            "Oppure tocca **Modello di scaletta** per partire da una delle scalette salvate della band. Nell’editor della scaletta puoi cercare nella libreria, aggiungere un brano a mano (**Manuale**: **Titolo del brano \\*** e **Artista**), poi tocca **Fatto**. In una scaletta nuova il **Nome scaletta** parte vuoto, con “Nuova scaletta” in grigio: tocca ✓ a destra del campo per usarlo, oppure scrivi il tuo.",
             "Per togliere un brano, tocca la X accanto a lui sotto **Brani selezionati**.",
           ],
         },
@@ -413,7 +413,7 @@ const together: AreaText = {
           title: "Su un telefono",
           items: [
             "Tocca **Crea** e scegli **Nuova prova**, poi passa **Modalità di programmazione** su **Sondaggio**. Si apre il **Sondaggio disponibilità**.",
-            "Scrivi un **Titolo del sondaggio** e, se vuoi, un **Obiettivo / note (facoltativo)**.",
+            "Scrivi un **Titolo del sondaggio**: il campo parte vuoto e mostra in grigio un titolo suggerito, e il ✓ alla sua destra lo usa. Se vuoi, aggiungi un **Obiettivo / note (facoltativo)**.",
             "Sotto **Chi vota**, tocca un membro per escluderlo. Tu voti sempre.",
             "Sotto **Luogo, costo e brani**, compila **Luogo / sala** (scrivi qualche lettera e scegli un suggerimento, oppure tieni quello che hai scritto), il **Costo sala** (la **Divisione** mostra la quota di ciascuno) e i **Brani su cui lavorare** (tocca **Aggiungi**).",
             "Aggiungi le date. Con **Tutta la settimana**, scegli **Questa settimana** o **Prossima settimana**, tocca i **Giorni inclusi**, imposta **Inizio** e **Fine** e tocca **Aggiungi i giorni scelti al sondaggio**. Ogni giorno mostra quanti membri sono liberi. Con **Data / ora a scelta**, scegli una **Data proposta**, **Inizio** e **Fine**, e tocca **Aggiungi orario al sondaggio**.",

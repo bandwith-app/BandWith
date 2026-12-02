@@ -10,6 +10,7 @@ import { pollShareLabel } from './PollDetails';
 import { cn } from '@/app/components/ui/utils';
 import { HeaderAction, IconButton, NavBackButton, PillButton, PillField, Selector, Card, FormError } from '@/app/components/bw';
 import { UnsavedChangesSheet } from '@/app/components/bw/UnsavedChanges';
+import { SuggestionAccept } from '@/app/components/bw/SuggestInput';
 import { useSystemBack } from '@/lib/backStack';
 import { RailCover } from '@/lib/railActions';
 import { TimePicker } from '@/app/components/ui/TimePicker';
@@ -136,6 +137,8 @@ export const RehearsalPollModal: React.FC<RehearsalPollModalProps> = ({
   }, [isOpen, initialProposal?.id]);
   const invitedIds = excluded.length === 0 ? [] : roster.filter((m) => !excluded.includes(m.id)).map((m) => m.id);
   const [title, setTitle] = useState('');
+  /** Offered in the empty title field, with an accept button: never typed in for the admin. */
+  const titleSuggestion = initialProposal ? t('Rehearsal Availability Poll') : t('Upcoming Rehearsal Availability');
   const [notes, setNotes] = useState('');
   const [generatorMode, setGeneratorMode] = useState<'preset' | 'custom'>('preset');
 
@@ -260,7 +263,8 @@ export const RehearsalPollModal: React.FC<RehearsalPollModalProps> = ({
   useEffect(() => {
     if (!isOpen) return;
     const start = {
-      title: initialProposal ? initialProposal.title || t('Rehearsal Availability Poll') : t('Upcoming Rehearsal Availability'),
+      // A member's own title is kept; the generic one is only offered (12-02 #6).
+      title: initialProposal?.title || '',
       notes: initialProposal ? cleanNotesWithoutDays(initialProposal.notes) : '',
       location: initialProposal?.location || '',
       roomCost: initialProposal?.room_cost != null ? String(initialProposal.room_cost) : '',
@@ -722,7 +726,8 @@ export const RehearsalPollModal: React.FC<RehearsalPollModalProps> = ({
           label={t('Poll title')}
           value={title}
           onChange={e => setTitle(e.target.value)}
-          placeholder={t('e.g. Extra rehearsal before the wedding')}
+          placeholder={titleSuggestion}
+          trailing={<SuggestionAccept value={title} suggestion={titleSuggestion} onAccept={setTitle} />}
         />
         {renderRoster('bg-background') ?? (
           <p className="bw-label-xs text-muted-foreground">
@@ -1101,7 +1106,8 @@ export const RehearsalPollModal: React.FC<RehearsalPollModalProps> = ({
               label={t('Poll title')}
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              placeholder={t('e.g. Extra rehearsal before the wedding')}
+              placeholder={titleSuggestion}
+              trailing={<SuggestionAccept value={title} suggestion={titleSuggestion} onAccept={setTitle} />}
             />
             <PillField
               label={t('Goal / notes (optional)')}

@@ -688,6 +688,16 @@ const basics: AreaText = {
         { type: "note", tone: "privacy", text: "Um convite para show mostra só o seu cachê e quem mais está na formação, nunca os cachês dos outros." },
         { type: "p", text: "Uma notificação de outra banda pergunta antes se você quer trocar de banda ([[several-bands]])." },
         {
+          type: "list",
+          title: "As novidades de dinheiro têm um cartão só delas (admins)",
+          items: [
+            "Quando um cliente aceita um orçamento, ou outro admin registra um pagamento, os admins veem um cartão verde-limão na próxima vez que abrem o app: **ORÇAMENTO ACEITO** ou **PAGAMENTO RECEBIDO**, o que aconteceu (por exemplo “Emma Parker aceitou o orçamento”), o valor, o show e o número do orçamento.",
+            "Toque em **Abrir o orçamento** (**Abrir finanças** no caso de um pagamento) para ir direto, ou em **Mais tarde** para fechar o cartão e deixar a notificação na caixa de avisos.",
+            "Várias de uma vez dividem um único cartão, **Enquanto você estava fora**: toque numa linha para abri-la. Acima de quatro, o cartão diz quantas mais estão nos avisos.",
+            "Cada cartão aparece uma vez por pessoa em cada aparelho, e não aparece se você já leu a notificação nos avisos. As novidades menores, como o cliente abrir o orçamento ou mandar uma mensagem, ficam só nos avisos.",
+          ],
+        },
+        {
           type: "devices",
           rows: [
             { devices: ["duoBook", "duoLand", "tablet"], text: "A lista fica na página da esquerda e o item selecionado, pronto para responder, fica na página da direita." },

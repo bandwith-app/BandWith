@@ -104,7 +104,7 @@ const together: AreaModule = {
           title: 'Songs',
           items: [
             'In the **Setlist** card, tap **Add songs** and pick songs from your repertoire.',
-            'Or tap **Setlist template** to start from one of the band\'s saved setlists. In the setlist editor you can search the library, add a song by hand (**Manual**: **Song title \*** and **Artist**), then tap **Done**.',
+            'Or tap **Setlist template** to start from one of the band\'s saved setlists. In the setlist editor you can search the library, add a song by hand (**Manual**: **Song title \*** and **Artist**), then tap **Done**. A new setlist\'s **Setlist name** starts empty, with “New Setlist” in grey: tap ✓ at the right of the field to use it, or type your own.',
             'To remove a song, tap the X next to it under **Selected songs**.',
           ],
         },
@@ -420,7 +420,7 @@ const together: AreaModule = {
           title: 'On a phone',
           items: [
             'Tap **Create** and choose **New rehearsal**, then switch **Scheduling mode** to **Poll availability**. The **Availability poll** builder opens.',
-            'Type a **Poll title** and, if you like, a **Goal / notes (optional)**.',
+            'Type a **Poll title**: the field starts empty and shows a suggested title in grey, and ✓ at its right uses it. If you like, add a **Goal / notes (optional)**.',
             'Under **Who votes**, tap a member to leave them out. You always vote.',
             'Under **Place, cost & songs**, fill in **Location / studio** (type a few letters and pick a suggestion, or keep what you typed), the **Room cost** (the **Split** shows each person\'s share) and the **Focus songs** (tap **Add**).',
             'Add dates. With **Whole week preset**, choose **This week** or **Next week**, tap the **Include days**, set **Start** and **End**, and tap **Add selected days to poll**. Each day shows how many members are free. With **Custom date / time**, pick a **Candidate date**, **Start** and **End**, and tap **Add slot to poll**.',

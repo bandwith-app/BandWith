@@ -356,6 +356,14 @@ const music: AreaText = {
           ],
         },
         {
+          type: "list",
+          title: "La parte alta si ripiega mentre leggi",
+          items: [
+            "Scorri il brano verso il basso e la parte alta del lettore (il titolo, le schede delle viste, la tonalità e **Le mie note**) si ripiega in una sola riga che tiene il titolo, i pulsanti della dimensione del testo e la X, così le parole hanno più spazio.",
+            "Scorri di nuovo verso l’alto, torna all’inizio del brano, oppure tocca il titolo o ▾ (**Mostra i comandi**) per riavere tutto.",
+          ],
+        },
+        {
           type: "table",
           head: ["Vista", "Cosa mostra"],
           rows: [
@@ -380,7 +388,7 @@ const music: AreaText = {
         {
           type: "devices",
           rows: [
-            { devices: ["duoLaptop"], text: "Il brano occupa la metà superiore (il Display) e i controlli del lettore passano nella metà inferiore (il Deck)." },
+            { devices: ["duoLaptop"], text: "Il brano occupa la metà superiore (il Display) e i controlli del lettore passano nella metà inferiore (il Deck). Lì la parte alta non si ripiega mai." },
             { devices: ["tablet", "duoBook", "duoLand"], text: "Il lettore si apre nel secondo pannello, accanto al Repertorio." },
           ],
         },

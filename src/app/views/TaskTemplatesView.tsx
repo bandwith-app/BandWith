@@ -34,6 +34,7 @@ import { DeleteChatSheet } from '@/app/components/chat/DeleteChatSheet';
 import { UseTemplateSheet, type TemplateTargetEvent, type TemplateTargetKind } from '@/app/components/templates/UseTemplateSheet';
 import { useT } from '@/lib/i18n';
 import { AcademyHelpButton } from '@/app/components/academy/AcademyHelpButton';
+import { useAlive } from '@/lib/useAlive';
 
 export type { TaskTemplate, TemplateTask } from '@/lib/services/taskTemplates';
 
@@ -170,10 +171,12 @@ export const TaskTemplatesView: React.FC<TaskTemplatesViewProps> = ({ onBack, ba
     resetForm();
   };
 
+  const alive = useAlive();
   const loadTemplates = useCallback(async () => {
     setLoading(true);
     setLoadError(null);
     const { data, error } = await listTemplates(bandId);
+    if (!alive.current) return;
     if (error) setLoadError(error.message);
     else setTemplates(data || []);
     setLoading(false);
