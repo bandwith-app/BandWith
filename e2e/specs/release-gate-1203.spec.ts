@@ -1,5 +1,5 @@
 import { test, expect } from '../fixtures';
-import { openHubPage } from '../support/hub';
+import { hubRow, openHubPage } from '../support/hub';
 import { openRepertoire, openSong, songPage } from '../support/songs';
 
 /**
@@ -113,4 +113,157 @@ test('@smoke Contracts: every item of a card\'s "…" menu can be tapped, even w
     }
   }
   expect(blocked, 'menu items covered by something else').toEqual([]);
+});
+
+test('@smoke Contracts: a second tap on "…" closes its menu, and a tap outside only closes it (gate 2, N1)', async ({ app }) => {
+  // Release gate 2 (Android): the backdrop closed the menu on pointerdown, so the click that
+  // followed landed on whatever was under the finger: "…" again reopened the menu, another
+  // card's "…" opened that one.
+  await openHubPage(app, 'Contracts & docs');
+  const list = app.page.getByRole('list', { name: new RegExp(`^${app.t('Documents ({count})', { count: 0 }).replace(/\s*\(0\)$/, '')}`) }).filter({ visible: true });
+  await expect(list).toBeVisible();
+  const buttons = list.getByRole('button', { name: new RegExp(`^${app.t('Actions for {title}', { title: '' })}`) });
+  expect(await buttons.count()).toBeGreaterThan(1);
+  const menu = app.page.getByRole('menu').filter({ visible: true });
+  // A finger where the device has one (the gate's Android): the click comes after the touch ends.
+  const touch = !!test.info().project.use.hasTouch;
+  const tapAt = (p: { x: number; y: number }) => (touch ? app.page.touchscreen.tap(p.x, p.y) : app.page.mouse.click(p.x, p.y));
+  const centre = async (i: number) => {
+    const b = (await buttons.nth(i).boundingBox())!;
+    return { x: b.x + b.width / 2, y: b.y + b.height / 2 };
+  };
+  await buttons.first().scrollIntoViewIfNeeded();
+  await app.settle();
+  await buttons.first().click();
+  await expect(menu).toBeVisible();
+  // The same "…" again (a real tap at its place: the backdrop is over it).
+  let at = await centre(0);
+  await tapAt(at);
+  await expect(menu).toHaveCount(0);
+  await app.page.waitForTimeout(300);
+  await expect(menu, 'the second tap closed it for good').toHaveCount(0);
+  // Open again, then tap another control (another card's "…" first, else any button beside the menu).
+  await buttons.first().click();
+  await expect(menu).toBeVisible();
+  const menuBox = (await menu.boundingBox())!;
+  const vp = app.page.viewportSize()!;
+  const beside = (c: { x: number; y: number }) =>
+    c.y > 0 && c.y < vp.height && c.x > 0 && c.x < vp.width && !(c.y >= menuBox.y && c.y <= menuBox.y + menuBox.height && c.x >= menuBox.x && c.x <= menuBox.x + menuBox.width);
+  const first = await centre(0);
+  const candidates = [buttons, app.page.getByRole('button')];
+  let target: { x: number; y: number; label: string } | null = null;
+  for (const all of candidates) {
+    const n = await all.count();
+    for (let i = 0; i < n && !target; i += 1) {
+      const b = all.nth(i);
+      if (!(await b.isVisible())) continue;
+      const box = await b.boundingBox();
+      if (!box) continue;
+      const c = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+      if (Math.abs(c.x - first.x) < 2 && Math.abs(c.y - first.y) < 2) continue;
+      if (beside(c) && (await b.evaluate((el, p) => document.elementsFromPoint(p.x, p.y).includes(el), c))) target = { ...c, label: (await b.getAttribute('aria-label')) ?? (await b.innerText()) };
+    }
+    if (target) break;
+  }
+  expect(target, 'a control on screen beside the menu').not.toBeNull();
+  const url = app.page.url();
+  const dialogs = await app.page.getByRole('dialog').filter({ visible: true }).count();
+  await tapAt(target!);
+  await expect(menu).toHaveCount(0);
+  await app.page.waitForTimeout(300);
+  await expect(menu, `the tap outside (on "${target!.label}") opened nothing`).toHaveCount(0);
+  expect(app.page.url(), `the tap outside (on "${target!.label}") went nowhere`).toBe(url);
+  await expect(app.page.getByRole('dialog').filter({ visible: true }), 'no sheet opened').toHaveCount(dialogs);
+});
+
+test('@smoke Contracts on the Duo in Laptop pose: summary and filters above the fold, the list on the Deck (gate 2, N3)', async ({ app }) => {
+  // Release gate 2: the upright half held only the title over a large empty area; search and
+  // filters started on the Deck, leaving two cards there.
+  test.skip(test.info().project.name !== 'duo-laptop', 'the Laptop pose only');
+  await openHubPage(app, 'Contracts & docs');
+  const fold = { top: 455, bottom: 495 };
+  const allTab = app.page.getByRole('button', { name: new RegExp(`^${app.t('All')}`) }).filter({ visible: true }).first();
+  const list = app.page.getByRole('list', { name: new RegExp(`^${app.t('Documents ({count})', { count: 0 }).replace(/\s*\(0\)$/, '')}`) }).filter({ visible: true });
+  await expect(list).toBeVisible();
+  // (The search is in the Duo's rail.)
+  const tabs = (await allTab.boundingBox())!;
+  expect(tabs.y + tabs.height, 'filters above the fold').toBeLessThanOrEqual(fold.top);
+  const first = (await list.locator('li').first().boundingBox())!;
+  expect(first.y, 'the list starts on the Deck').toBeGreaterThanOrEqual(fold.bottom);
+  expect(first.y, 'right at the top of the Deck').toBeLessThanOrEqual(fold.bottom + 48);
+  await app.check('Contracts, Duo laptop');
+});
+
+test('@smoke Contracts with the mini player on: the last card and "Create document" scroll clear of it (gate 2)', async ({ app }) => {
+  // Release gate 2: with a recording loaded, the mini player floated over the last card of
+  // Contracts & docs and nothing scrolled it clear. A Drive link keeps the player up (with its
+  // error, its tallest state) without any audio.
+  const { page } = app;
+  await page.route('**://drive.usercontent.google.com/**', (r) => r.fulfill({ status: 403, contentType: 'text/html', body: '<html>403</html>' }));
+  await page.goto('/');
+  await expect(page.getByRole('button', { name: app.t('Home'), exact: true }).first()).toBeVisible({ timeout: 30_000 });
+  await expect.poll(() => page.evaluate(() => !!localStorage.getItem('bw-demo-db-v7')), { timeout: 30_000 }).toBe(true);
+  await page.evaluate(() => {
+    const k = 'bw-demo-db-v7';
+    const db = JSON.parse(localStorage.getItem(k) || '{}');
+    db.songs.find((x: { title: string }) => x.title === 'Paper Boats').audio_url = 'https://drive.google.com/file/d/1abcdefghijklmnopqrstu/view';
+    localStorage.setItem(k, JSON.stringify(db));
+  });
+  await page.reload();
+  await app.settle();
+  await openRepertoire(app);
+  await openSong(app, 'Paper Boats');
+  await songPage(app).getByRole('tab', { name: app.t('Audio'), exact: true }).click();
+  await songPage(app).getByRole('button', { name: app.t('Play the recording') }).filter({ visible: true }).first().click();
+  const player = page.getByRole('region', { name: app.t('Now playing') });
+  await expect(player.getByRole('alert')).toBeVisible({ timeout: 15_000 });
+  // Back to the Account hub (the song and Repertoire are full-screen pages on phones, panes
+  // elsewhere), until its Contracts row is where a finger can reach it. The player stays.
+  const contracts = hubRow(app, 'Contracts & docs');
+  const reachable = async (l: ReturnType<typeof page.locator>) =>
+    (await l.isVisible()) &&
+    l.evaluate((el) => {
+      el.scrollIntoView({ block: 'center' });
+      const r = el.getBoundingClientRect();
+      return el.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2));
+    });
+  for (let i = 0; i < 3 && !(await reachable(contracts)); i += 1) {
+    const backs = page.getByRole('button', { name: new RegExp(`^(${app.t('Back')}|${app.t('Go back')})$`) }).filter({ visible: true });
+    let went = false;
+    for (let j = (await backs.count()) - 1; j >= 0 && !went; j -= 1) {
+      if (await reachable(backs.nth(j))) {
+        await backs.nth(j).click();
+        went = true;
+      }
+    }
+    await app.settle();
+    if (!went) break;
+  }
+  if (!(await reachable(contracts))) await openHubPage(app, 'Contracts & docs');
+  else {
+    await contracts.click();
+    await app.settle();
+  }
+  await expect(player).toBeVisible();
+  const list = page.getByRole('list', { name: new RegExp(`^${app.t('Documents ({count})', { count: 0 }).replace(/\s*\(0\)$/, '')}`) }).filter({ visible: true });
+  await expect(list).toBeVisible();
+  const last = list.locator('li').last();
+  // To the very end of the hub.
+  await last.evaluate((el) => {
+    let s: HTMLElement | null = el.parentElement;
+    while (s && !(s.scrollHeight > s.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(s).overflowY))) s = s.parentElement;
+    if (s) s.scrollTop = s.scrollHeight;
+  });
+  await app.settle();
+  const p = (await player.boundingBox())!;
+  const overlaps = (b: { x: number; y: number; width: number; height: number }) =>
+    b.x < p.x + p.width && b.x + b.width > p.x && b.y < p.y + p.height && b.y + b.height > p.y;
+  const card = (await last.boundingBox())!;
+  expect(overlaps(card), `last card ${JSON.stringify(card)} under the player ${JSON.stringify(p)}`).toBe(false);
+  const create = page.getByRole('button', { name: app.t('Create document') }).filter({ visible: true });
+  if (await create.count()) {
+    const c = (await create.first().boundingBox())!;
+    expect(overlaps(c), `"Create document" ${JSON.stringify(c)} under the player ${JSON.stringify(p)}`).toBe(false);
+  }
+  await app.check('Contracts, mini player on, scrolled to the end');
 });

@@ -19,12 +19,13 @@ if (hasDom) Object.defineProperty(window, 'matchMedia', {
   })),
 });
 
-// Mock ResizeObserver
-(globalThis as any).ResizeObserver = vi.fn().mockImplementation(() => ({
-  observe: vi.fn(),
-  unobserve: vi.fn(),
-  disconnect: vi.fn(),
-}));
+// Mock ResizeObserver: a class, so `new ResizeObserver(...)` works (a vi.fn with an
+// arrow implementation is not a constructor in Vitest 4).
+(globalThis as any).ResizeObserver = class {
+  observe = vi.fn();
+  unobserve = vi.fn();
+  disconnect = vi.fn();
+};
 
 // Mock IntersectionObserver
 (globalThis as any).IntersectionObserver = vi.fn().mockImplementation(() => ({

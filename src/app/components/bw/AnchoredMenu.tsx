@@ -8,7 +8,7 @@
  *   in Laptop pose, on the button's half only (never across the fold);
  * - taller than the screen, it scrolls;
  * - it follows its button when the page scrolls, and closes once the button
- *   leaves the screen; a tap outside closes it.
+ *   leaves the screen; a tap outside closes it, and only that (gate 2, N1).
  * Stays under the confirm sheets (z-170) and the Duo rail (z-190). Its button
  * points at it (aria-controls={id}): a focus trap counts it in the button's layer.
  *
@@ -132,13 +132,17 @@ export const AnchoredMenu: React.FC<{
   if (typeof document === 'undefined') return null;
   return createPortal(
     <>
-      {/* A tap anywhere else closes the menu (and does nothing else). */}
+      {/* A tap anywhere else closes the menu (and does nothing else). It closes on the tap's
+          click, not its pointerdown: gone at pointerdown, the click that follows a touch landed
+          on what was under the finger ("…" again reopened the menu, gate 2 N1). */}
       <div
         className="fixed inset-0 z-[168]"
         data-testid="menu-backdrop"
         aria-hidden
-        onPointerDown={(e) => {
+        onPointerDown={(e) => e.preventDefault()}
+        onClick={(e) => {
           e.preventDefault();
+          e.stopPropagation();
           onClose();
         }}
       />

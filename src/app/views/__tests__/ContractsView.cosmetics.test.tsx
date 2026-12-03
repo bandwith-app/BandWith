@@ -75,8 +75,10 @@ describe('Contracts & docs', () => {
     expect(menu.id).not.toBe('');
     // On the web the PDF downloads (native: "Open PDF", it opens or shares).
     expect(screen.getByRole('menuitem', { name: 'Download PDF' })).toBeTruthy();
-    // A tap outside closes it.
+    // A tap outside closes it: on the tap's click (the backdrop takes it, nothing under it does).
     fireEvent.pointerDown(screen.getByTestId('menu-backdrop'));
+    expect(screen.queryByRole('menu')).not.toBeNull();
+    fireEvent.click(screen.getByTestId('menu-backdrop'));
     expect(screen.queryByRole('menu')).toBeNull();
   });
 
