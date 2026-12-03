@@ -34,7 +34,20 @@ const clean = (o: unknown): AudioOutput | null => {
 /** True when the native shell has the plugin (older app builds don't). */
 const native = () => Capacitor.isNativePlatform() && Capacitor.isPluginAvailable('BwAudioOutput');
 
+/**
+ * Dev and e2e builds only (stripped from production): the output the native
+ * plugin would report, so the speaker warning can be laid out and tested in
+ * a browser (release gate 12-03: the warning took the Duo closed's setlist).
+ */
+const devOutput = (): AudioOutput | null => {
+  if (!import.meta.env.DEV || typeof window === 'undefined') return null;
+  const o = (window as unknown as { __bwAudioOutput?: unknown }).__bwAudioOutput;
+  return o ? clean(o) : null;
+};
+
 export async function currentAudioOutput(): Promise<AudioOutput | null> {
+  const dev = devOutput();
+  if (dev) return dev;
   if (!native()) return null;
   try {
     return clean(await BwAudioOutput.current());

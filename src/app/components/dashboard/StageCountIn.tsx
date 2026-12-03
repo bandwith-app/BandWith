@@ -150,7 +150,15 @@ export function useCountInUi(opts: {
   const counting = !!state?.on && !!song && (state.songId == null || state.songId === song.id) && wallNow() < endsAt;
   const forceable = flagOn && !!countIn && isLeader && !!song?.bpm;
   const available = forceable && (v2 || (!song?.backingTrack && !regiaPlaying));
-  const start = () => {
+  /** Whether this device can count `s` in (it leads, the song has a tempo, the switch is on). */
+  const canStartFor = (s: CountInSong | null | undefined) => flagOn && !!countIn && isLeader && !!s?.bpm;
+  /**
+   * Count `target` in (default: the current song). The stage manager's full
+   * screen plays a cued song with it: the same Play as Live, so the playhead
+   * starts and everyone's line and chords follow (release gate 12-03, D3).
+   */
+  const startFor = (target: CountInSong | null | undefined) => {
+    const song = target;
     if (!flagOn || !countIn || !song?.bpm || !isLeader) return;
     unlockAudio();
     haptic.medium();
@@ -198,13 +206,14 @@ export function useCountInUi(opts: {
     const clickOn = !!click?.state?.on && click.mine && (click.state.songId == null || click.state.songId === song.id);
     if (clickOn) click!.setOn(true, { ...clickForSong(song.bpm, meter), startAt: next.startAt });
   };
+  const start = () => startFor(song);
   const stop = () => {
     if (!countIn || !state) return;
     haptic.tap();
     countIn.set(stopCountIn(state));
     if (playhead?.state?.on) playhead.set(stopPlayhead(playhead.state));
   };
-  return { state, counting, available, forceable, start, stop, mine: !!countIn?.mine };
+  return { state, counting, available, forceable, start, startFor, canStartFor, stop, mine: !!countIn?.mine };
 }
 
 /** Where the sound comes out now (native apps; null in a browser). */

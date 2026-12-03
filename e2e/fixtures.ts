@@ -173,7 +173,7 @@ export const test = base.extend<Options & { app: App }>({
       },
       { locale },
     );
-    if (duo) await page.addInitScript(duoInitScript, { regions: duo.regions });
+    if (duo) await page.addInitScript(duoInitScript, { regions: duo.regions, safeBottom: duo.safeBottom });
 
     const t = (source: string, vars?: Record<string, string | number>) => tr(locale, source, vars);
 

@@ -443,6 +443,46 @@ test.describe('Stage manager mode (Regia): the admin plays, the band follows', (
     for (const i of [0, 1, 2]) await expect(rowPlays.nth(i)).toBeInViewport({ ratio: 1 });
   });
 
+  test('@smoke with the speaker warning and an audio error too, a phone held upright still shows three setlist rows', async ({ app }) => {
+    // Release gate 12-03 (D5): natively (34 px home indicator, the speaker warning, a Drive
+    // file that can't play) the Duo closed showed no setlist row at all under the player.
+    test.skip(isLaptop(), 'the floor wedge is a musician’s screen at their feet: no Regia controls there');
+    const vp = app.page.viewportSize()!;
+    test.skip(!(vp.width < 600 && vp.height > 520), 'a phone held upright (the Duo closed, 466×678): the tightest Stage');
+    const title = SEED.gigToday;
+    // The first song's link is dead (Drive's 404); the others play.
+    await app.page.context().route('**/regia-e2e/**', (route) =>
+      route.request().url().endsWith('/0.wav')
+        ? route.fulfill({ status: 404, contentType: 'text/html', body: '<html>Not found</html>' })
+        : route.fulfill({ status: 200, contentType: 'audio/wav', body: silentWav(), headers: { 'access-control-allow-origin': '*' } }),
+    );
+    // What the native plugin reports with no cable: the phone's own speaker (dev builds only).
+    await app.page.addInitScript(() => {
+      (window as unknown as { __bwAudioOutput: unknown }).__bwAudioOutput = { kind: 'speaker', name: '' };
+    });
+    await openWith(app, (db) => {
+      db.songs.forEach((s, i) => {
+        s.audio_url = `https://media.example/regia-e2e/${i}.wav`;
+        s.lyrics = '[Verse 1]\n[C]Lights come up over [F]Brooklyn\n[G]Everybody on their [C]feet';
+      });
+    });
+    await openEvent(app, title);
+    await app.page.evaluate(() => localStorage.setItem('bw-song-view', 'chords'));
+    await openLive(app, 'gig', title);
+    const stage = liveDialog(app, 'gig', title);
+    await stage.getByRole('button', { name: app.t('Stage manager: play audio here') }).click();
+    await regiaBackToAdmin(app);
+    const bar = stage.getByRole('region', { name: app.t('Stage manager') });
+    await expect(bar.getByText(app.t('The sound is coming from this device’s speaker. Plug in the cable to the mixer.'))).toBeAttached();
+    // The first song's dead link is found while the set downloads: the bar says so on its own.
+    await expect(bar.getByRole('alert').filter({ hasText: /can’t be played/ })).toBeAttached();
+    const rowPlays = stage.getByRole('button', { name: /^Play (?!a song not in)/ });
+    for (const i of [0, 1, 2]) await expect(rowPlays.nth(i)).toBeInViewport({ ratio: 1 });
+    // Play and Stop stay on screen too, and the warnings can still be read (they scroll).
+    await expect(bar.getByRole('button', { name: app.t('Stop') })).toBeInViewport({ ratio: 1 });
+    await app.check('Stage, Regia bar with speaker warning and audio error, three rows');
+  });
+
   test('the admin plays a song out of order on the Regia: a member jumps to it, sees it playing, and loads no audio', async ({ app }) => {
     test.slow();
     test.skip(isLaptop(), 'the floor wedge has its own counter; Stage mode syncs the same way');

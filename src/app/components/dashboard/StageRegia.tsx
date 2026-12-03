@@ -304,9 +304,10 @@ export const RegiaBar: React.FC<BarProps> = ({ regia, songs, currentIndex, canAd
             {t('Turn off')}
           </button>
         </div>
-        {(regia.outputWarning || regia.output) && (
-          // Scrolls when the screen is too short for it: the status above and Play below stay in view.
-          <div className="flex flex-col min-h-0 overflow-y-auto overscroll-contain">
+        {(regia.outputWarning || regia.output || notice) && (
+          // The output line and a song that can't play share one area that scrolls when the screen is
+          // short: the status above, Play and Stop below and three setlist rows stay in view (gate 12-03, D5).
+          <div className="flex flex-col gap-2 min-h-0 overflow-y-auto overscroll-contain" data-testid="regia-messages">
             {regia.outputWarning ? (
               <p className="bw-body-sm text-black shrink-0 rounded-[12px] px-3 py-2" role="alert" style={{ backgroundColor: accent }}>
                 {regia.outputWarning === 'speaker'
@@ -319,6 +320,11 @@ export const RegiaBar: React.FC<BarProps> = ({ regia, songs, currentIndex, canAd
                 {!playing ? ` · ${t('Turn on Do Not Disturb: notifications come out of the PA too.')}` : ''}
               </p>
             ) : null}
+            {notice && (
+              <p className="bw-body-sm text-white shrink-0" role="alert">
+                {notice}
+              </p>
+            )}
           </div>
         )}
         <div className="flex items-baseline gap-3 min-w-0 shrink-0">
@@ -334,11 +340,6 @@ export const RegiaBar: React.FC<BarProps> = ({ regia, songs, currentIndex, canAd
           )}
         </div>
         <Progress positionMs={regia.positionMs} durationMs={regia.durationMs} accent={accent} />
-        {notice && (
-          <p className="bw-body-sm text-white shrink-0" role="alert">
-            {notice}
-          </p>
-        )}
         <div className="flex items-center gap-2 shrink-0">
           <button
             type="button"

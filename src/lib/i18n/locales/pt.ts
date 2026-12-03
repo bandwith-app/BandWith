@@ -5099,6 +5099,7 @@ const dict: Dictionary = {
   "Stay here": "Fico aqui",
   "Time left before going back to live": "Tempo até voltar ao vivo",
   "Now: {chord}": "Agora: {chord}",
+  "Next: {chord}": "Depois: {chord}",
   "Next: {chord} in 1 beat": "Depois: {chord} em 1 tempo",
   "Next: {chord} in {n} beats": "Depois: {chord} em {n} tempos",
   "Moving highlight": "Destaque em movimento",

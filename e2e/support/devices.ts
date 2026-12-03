@@ -31,6 +31,13 @@ export interface DuoProfile {
   regions: DuoRegions;
   /** Horizontal fold band (Laptop pose): no control may sit in it. */
   foldBand?: { top: number; bottom: number };
+  /**
+   * The home indicator's inset at the bottom (px), as iOS reports it on the
+   * device. Release gate 12-03: without it the Duo closed had 34 px more
+   * here than on the phone, and a Stage that fit here left its third
+   * setlist row 59 % visible natively.
+   */
+  safeBottom?: number;
 }
 
 /** Options every spec can read through the `profile` fixture. */
@@ -125,7 +132,7 @@ export const DEVICE_PROJECTS: DeviceProject[] = [
     full: false,
     use: { ...ipad, viewport: { width: 834, height: 1210 }, screen: { width: 834, height: 1210 }, defaultBrowserType: 'webkit', profileId: 'ipad-portrait' },
   },
-  { name: 'duo-closed', full: false, use: { ...duo(466, 678, { posture: 'closed', regions: DUO_CLOSED_P }), profileId: 'duo-closed' } },
+  { name: 'duo-closed', full: false, use: { ...duo(466, 678, { posture: 'closed', regions: DUO_CLOSED_P, safeBottom: 34 }), profileId: 'duo-closed' } },
   { name: 'duo-closed-landscape', full: false, use: { ...duo(678, 466, { posture: 'closed', regions: DUO_CLOSED_L }), profileId: 'duo-closed-landscape' } },
   { name: 'duo-book', full: false, use: { ...duo(951, 669, { posture: 'book', regions: DUO_BOOK }), profileId: 'duo-book' } },
   {
@@ -143,9 +150,13 @@ export const DEVICE_PROJECTS: DeviceProject[] = [
  * The native shell's bootstrap script (BandWithBridgeViewController.swift),
  * then the regions the shell would send once the DOM is ready.
  */
-export function duoInitScript(arg: { regions: DuoRegions }) {
+export function duoInitScript(arg: { regions: DuoRegions; safeBottom?: number }) {
   // Init scripts run before <html> exists: reach it lazily.
   const root = () => document.documentElement;
+  // The home indicator, as WKWebView's env(safe-area-inset-bottom) gives it (the app's CSS reads this first).
+  const insets = () => {
+    if (arg.safeBottom) root()?.style.setProperty('--safe-area-inset-bottom', `${arg.safeBottom}px`);
+  };
   function apply(r: DuoRegions & { viewport: { w: number; h: number } }) {
     (window as unknown as { __bwRegions: unknown }).__bwRegions = r;
     const el = root();
@@ -168,5 +179,8 @@ export function duoInitScript(arg: { regions: DuoRegions }) {
   // side follows as soon as the DOM exists (the shell answers its "ready"
   // message the same way).
   (window as unknown as { __bwRegions: unknown }).__bwRegions = regions();
-  document.addEventListener('DOMContentLoaded', () => apply(regions()));
+  document.addEventListener('DOMContentLoaded', () => {
+    insets();
+    apply(regions());
+  });
 }
