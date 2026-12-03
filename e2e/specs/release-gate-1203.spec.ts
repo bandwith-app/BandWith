@@ -271,3 +271,33 @@ test('@smoke Contracts with the mini player on: the last card and "Create docume
   }
   await app.check('Contracts, mini player on, scrolled to the end');
 });
+
+test('@smoke Contracts: a card\'s "…" menu never opens over its own button (gate 2, Duo Laptop)', async ({ app }) => {
+  // Release gate 2: on the Duo in Laptop pose the second card's menu fit neither under nor over
+  // its "…" on the Deck, so it rested over the button: a second tap on "…" hit one of its items.
+  await openHubPage(app, 'Contracts & docs');
+  const list = app.page.getByRole('list', { name: new RegExp(`^${app.t('Documents ({count})', { count: 0 }).replace(/\s*\(0\)$/, '')}`) }).filter({ visible: true });
+  await expect(list).toBeVisible();
+  const buttons = list.getByRole('button', { name: new RegExp(`^${app.t('Actions for {title}', { title: '' })}`) });
+  const count = await buttons.count();
+  expect(count).toBeGreaterThan(0);
+  const menu = app.page.getByRole('menu').filter({ visible: true });
+  const covered: string[] = [];
+  for (let i = 0; i < count; i += 1) {
+    const more = buttons.nth(i);
+    await more.scrollIntoViewIfNeeded();
+    await app.settle();
+    await more.click();
+    await expect(menu).toBeVisible();
+    await app.page.waitForTimeout(200);
+    const hit = await more.evaluate((b) => {
+      const r = b.getBoundingClientRect();
+      const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+      return top?.closest('[role="menu"]') ? (top.textContent ?? '').trim() : null;
+    });
+    if (hit !== null) covered.push(`${await more.getAttribute('aria-label')} → under "${hit}"`);
+    await app.page.keyboard.press('Escape');
+    await expect(menu).toHaveCount(0);
+  }
+  expect(covered, 'menu items over their own "…"').toEqual([]);
+});

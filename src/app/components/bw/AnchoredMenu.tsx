@@ -4,8 +4,9 @@
  * near the end of Contracts & docs, its first items (View, Download PDF) sat
  * under the page title and could not be tapped. Here nothing in the page can
  * cover it, and it never leaves the screen:
- * - under the button when it fits, else above it, else as high as it can go;
- *   in Laptop pose, on the button's half only (never across the fold);
+ * - under the button when it fits, else above it, else beside it, else on the
+ *   roomier side, scrolling: never over its own button (gate 2); in Laptop
+ *   pose, on the button's half only (never across the fold);
  * - taller than the screen, it scrolls;
  * - it follows its button when the page scrolls, and closes once the button
  *   leaves the screen; a tap outside closes it, and only that (gate 2, N1).
@@ -40,8 +41,20 @@ export interface MenuArea {
   bottom: number;
 }
 
-/** Where a menu `height` px tall goes for a button at `anchor`, inside `area`, on a screen `vw` wide. */
-export function placeMenu(anchor: { top: number; bottom: number; right: number }, height: number, vw: number, area: MenuArea): MenuPlace {
+/**
+ * Where a menu `height` px tall (and `width` px wide) goes for a button at `anchor`, inside
+ * `area`, on a screen `vw` wide. It never covers its own button (release gate 2: on the
+ * Duo's Deck it rested over its "…", and a second tap on "…" landed on one of its items):
+ * under the button, else above it, else beside it (left of it, whole), else on the roomier
+ * side of it, scrolling.
+ */
+export function placeMenu(
+  anchor: { top: number; bottom: number; right: number; left?: number },
+  height: number,
+  vw: number,
+  area: MenuArea,
+  width = 0,
+): MenuPlace {
   const minTop = area.top + EDGE;
   const maxBottom = area.bottom - EDGE;
   const right = Math.max(EDGE, vw - anchor.right);
@@ -49,10 +62,17 @@ export function placeMenu(anchor: { top: number; bottom: number; right: number }
   const above = anchor.top - GAP - minTop;
   if (height <= below) return { top: anchor.bottom + GAP, right, maxHeight: below, up: false };
   if (height <= above) return { top: anchor.top - GAP - height, right, maxHeight: above, up: true };
-  // Fits on neither side: as much of it as the area holds, from the top down.
   const room = Math.max(0, maxBottom - minTop);
-  const h = Math.min(height, room);
-  return { top: Math.max(minTop, maxBottom - h), right, maxHeight: room, up: true };
+  // Beside it: its right edge just left of the button, level with it as far as the area allows.
+  const left = anchor.left ?? anchor.right;
+  if (width > 0 && height <= room && width <= left - GAP - EDGE) {
+    const top = Math.min(Math.max(anchor.top, minTop), maxBottom - height);
+    return { top, right: vw - left + GAP, maxHeight: room, up: false };
+  }
+  // On the roomier side, scrolling.
+  if (below >= above) return { top: anchor.bottom + GAP, right, maxHeight: Math.max(0, below), up: false };
+  const h = Math.max(0, above);
+  return { top: anchor.top - GAP - h, right, maxHeight: h, up: true };
 }
 
 /**
@@ -105,7 +125,7 @@ export const AnchoredMenu: React.FC<{
     const area = menuArea(r, window.innerHeight, insetPx('--safe-top'), insetPx('--safe-bottom'), posture === 'tabletop' ? bands : null);
     // The whole menu's height, even while it is capped and scrolls.
     const natural = el.scrollHeight + (el.offsetHeight - el.clientHeight);
-    const p = placeMenu(r, natural, window.innerWidth, area);
+    const p = placeMenu(r, natural, window.innerWidth, area, el.offsetWidth);
     setPlace({ ...p, scrolls: natural > p.maxHeight });
   }, [anchor]);
 
