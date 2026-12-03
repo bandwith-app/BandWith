@@ -32,12 +32,14 @@
 -- ============================================================================
 
 BEGIN;
+-- songs is busy: fail fast (and retry) rather than queue every write behind this ALTER.
+SET LOCAL lock_timeout = '5s';
 
 ALTER TABLE public.songs ADD COLUMN IF NOT EXISTS track_arrangement jsonb;
 
 DO $$
 BEGIN
-  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'songs_track_arrangement_shape') THEN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'songs_track_arrangement_shape' AND conrelid = 'public.songs'::regclass) THEN
     ALTER TABLE public.songs ADD CONSTRAINT songs_track_arrangement_shape
       CHECK (track_arrangement IS NULL OR (jsonb_typeof(track_arrangement) = 'object' AND octet_length(track_arrangement::text) <= 8192));
   END IF;
@@ -73,5 +75,8 @@ CREATE TRIGGER bw_live_pack_song
      OR OLD.tempo_map IS DISTINCT FROM NEW.tempo_map
      OR OLD.track_arrangement IS DISTINCT FROM NEW.track_arrangement)
   EXECUTE FUNCTION public.bw_trg_live_pack_song();
+
+-- PostgREST sees the change at once.
+NOTIFY pgrst, 'reload schema';
 
 COMMIT;

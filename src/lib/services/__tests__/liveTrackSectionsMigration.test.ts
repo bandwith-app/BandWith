@@ -16,9 +16,17 @@ describe('215 the sections on the track (D4)', () => {
   it('adds songs.track_arrangement, additive, an object of at most 8 KB', () => {
     expect(sql).toMatch(/ALTER TABLE public\.songs ADD COLUMN IF NOT EXISTS track_arrangement jsonb;/);
     expect(sql).toMatch(/songs_track_arrangement_shape[\s\S]*?jsonb_typeof\(track_arrangement\) = 'object'[\s\S]*?octet_length\(track_arrangement::text\) <= 8192/);
-    expect(sql).toMatch(/IF NOT EXISTS \(SELECT 1 FROM pg_constraint WHERE conname = 'songs_track_arrangement_shape'\)/);
+    // The guard is tied to songs (a constraint of that name on another table doesn't skip it).
+    expect(sql).toMatch(/IF NOT EXISTS \(SELECT 1 FROM pg_constraint WHERE conname = 'songs_track_arrangement_shape' AND conrelid = 'public\.songs'::regclass\)/);
     expect(sql).toMatch(/^\s*BEGIN;/m);
     expect(sql).toMatch(/^\s*COMMIT;/m);
+  });
+
+  it('hardened for prod (SQL review of #455): a short lock wait, then PostgREST reloads its schema', () => {
+    // Right after BEGIN: songs is busy; better to fail fast and retry than to queue every write behind the ALTER.
+    expect(sql).toMatch(/^\s*BEGIN;\s*SET LOCAL lock_timeout = '5s';/m);
+    // Before COMMIT: the API sees the new column at once.
+    expect(sql).toMatch(/NOTIFY pgrst, 'reload schema';\s*COMMIT;/);
   });
 
   it('grants the column by name to authenticated, nothing to anon', () => {
