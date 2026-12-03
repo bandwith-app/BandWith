@@ -111,6 +111,44 @@ interface BarProps {
   className?: string;
 }
 
+/**
+ * Live v2's Options while this device is the stage manager: the way back to its full
+ * screen and Turn off, whatever the layout does with the card (release gate 2: Options
+ * had no Regia entry while it was on, so Exit Live was the only way out).
+ */
+export const RegiaOptionsEntry: React.FC<{ regia: StageRegia; onFullScreen: () => void; accent: string }> = ({ regia, onFullScreen, accent }) => {
+  const t = useT();
+  if (!regia.available || !regia.on) return null;
+  return (
+    <div className="flex items-center gap-3 min-w-0">
+      <Volume2 className="w-4 h-4 shrink-0" style={{ color: accent }} aria-hidden />
+      <span className="flex-1 min-w-0 bw-label-xs text-white truncate">{t('Stage manager')}</span>
+      <button
+        type="button"
+        onClick={() => {
+          haptic.tap();
+          onFullScreen();
+        }}
+        aria-label={t('Stage manager full screen')}
+        title={t('Stage manager full screen')}
+        className="w-11 h-11 flex items-center justify-center rounded-full border border-white/30 text-white shrink-0"
+      >
+        <Maximize className="w-5 h-5" aria-hidden />
+      </button>
+      <button
+        type="button"
+        onClick={() => {
+          haptic.tap();
+          regia.turnOff();
+        }}
+        className="min-h-11 px-3 rounded-full border border-white/30 text-white/80 bw-label-xs whitespace-nowrap shrink-0"
+      >
+        {t('Turn off')}
+      </button>
+    </div>
+  );
+};
+
 /** The admin's Regia: off (turn it on), or on (the player). */
 export const RegiaBar: React.FC<BarProps> = ({ regia, songs, currentIndex, canAddSongs, onAddSong, onFullScreen, accent, className }) => {
   const t = useT();

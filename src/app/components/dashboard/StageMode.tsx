@@ -51,7 +51,7 @@ import { NoteSheetsHost, RehearsalNotesBar, marksToWrite, useNoteSheets, type Li
 import { EarlierNotesSheet } from './FromLastTime';
 import { openCountBySong } from '@/lib/toPractise';
 import type { StageRegia } from '@/app/components/event/useStageRegia';
-import { NowPlayingStrip, RegiaBar, RegiaExtraSheet, RegiaRowPlay } from './StageRegia';
+import { NowPlayingStrip, RegiaBar, RegiaExtraSheet, RegiaOptionsEntry, RegiaRowPlay } from './StageRegia';
 import { StageRegiaFull, useRegiaFullScreen } from './StageRegiaFull';
 import { enterScreen } from '@/lib/appAnalytics';
 import { WaitingChangesTag } from '@/app/components/event/WaitingChangesTag';
@@ -1268,7 +1268,18 @@ export const StageMode: React.FC<StageModeProps> = ({
                       </>
                     ) : null
                   }
-                  regia={regiaInOptions ? regiaBar : null}
+                  regia={
+                    regiaInOptions ? regiaBar : regia?.on && live && songs.length > 0 ? (
+                      <RegiaOptionsEntry
+                        regia={regia}
+                        onFullScreen={() => {
+                          setOptionsOpen(false);
+                          setRegiaFullPref(true);
+                        }}
+                        accent={accentColor}
+                      />
+                    ) : null
+                  }
                   leaderTools={<V2LeaderTools follow={follow} accent={accentColor} />}
                   song={lyricsContent}
                   view={(bigChords ? 'big' : shownView ?? songView) as V2View}

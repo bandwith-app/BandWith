@@ -568,6 +568,13 @@ test.describe('Stage manager mode (Regia): the admin plays, the band follows', (
     }
     expect(blocked, 'Stage manager controls hidden, squeezed or on the hinge').toEqual([]);
     await app.check('Live v2, Regia card with speaker warning and audio error');
+
+    // Options keeps a way to the Regia while it's on: its full screen, and Turn off (gate 2: none while on).
+    await app.page.locator('button[data-v2-options]').filter({ visible: true }).first().click();
+    const options = app.page.locator('[data-v2-options-regia]').filter({ visible: true });
+    await expect(options.getByRole('button', { name: app.t('Turn off'), exact: true })).toBeVisible();
+    await options.getByRole('button', { name: app.t('Stage manager full screen') }).click();
+    await expect(app.page.getByRole('button', { name: app.t('Back to admin'), exact: true }).filter({ visible: true }).first()).toBeVisible();
   });
 
   test('the admin plays a song out of order on the Regia: a member jumps to it, sees it playing, and loads no audio', async ({ app }) => {
