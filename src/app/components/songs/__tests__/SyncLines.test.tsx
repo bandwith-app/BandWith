@@ -370,6 +370,23 @@ describe('Sync lines: a track that can’t be played (hub, 2nd review of #453)',
     expect(within(dialog).getByText(/can’t be played here/)).toBeTruthy();
   });
 
+  it('each line’s bars: the number big, the unit small under it, instead of “2” and “bars” wrapping in a 64 px box (Duo shot)', async () => {
+    sheet({ trackUrl: async () => null });
+    const dialog = await screen.findByRole('dialog', { name: /Sync lines/ });
+    const outputs = await waitFor(() => {
+      const o = [...dialog.querySelectorAll('output')].filter((e) => /bars?$/.test(e.textContent ?? ''));
+      expect(o.length).toBeGreaterThan(0);
+      return o;
+    });
+    for (const o of outputs) {
+      expect(o.textContent).toMatch(/^\d+ bars?$/);
+      expect(o.className).not.toMatch(/\bbw-num\b/);
+      const n = o.querySelector('.bw-num')!;
+      expect(n.textContent).toMatch(/^\d+$/);
+      expect(o.querySelector('[data-bars-unit]')!.textContent).toMatch(/^bars?$/);
+    }
+  });
+
   it('a short screen: the same, the tabs and the message before the bars', async () => {
     vi.stubGlobal('matchMedia', vi.fn((q: string) => ({ matches: q.includes('max-height'), media: q, addEventListener: vi.fn(), removeEventListener: vi.fn() })));
     try {

@@ -343,6 +343,23 @@ export const SyncLinesSheet: React.FC<SyncLinesSheetProps> = ({
     </section>
   );
   const barsIntro = <p className="bw-body-sm text-white/70">{t('How many bars each line lasts, from bar 1. Live then follows the lines bar by bar.')}</p>;
+  // The number big and the unit small under it: "2" and "bars" no longer wrap
+  // apart in the 64 px box (Duo shot, hub's second review of #453). The text
+  // read out stays "2 bars", in every language (the number is found in it).
+  const barsLabel = (n: number) => {
+    const label = n === 1 ? t('1 bar') : t('{n} bars', { n });
+    const at = label.indexOf(String(n));
+    if (at < 0) return <span className="bw-label-sm">{label}</span>;
+    const unit = (label.slice(0, at) + label.slice(at + String(n).length)).trim();
+    return (
+      <>
+        <span className="bw-num">{n}</span>{' '}
+        <span data-bars-unit className="bw-label-xs uppercase text-white/60">
+          {unit}
+        </span>
+      </>
+    );
+  };
   const barsList = (
     <ol className="flex flex-col">
       {order.map((o) => (
@@ -354,8 +371,8 @@ export const SyncLinesSheet: React.FC<SyncLinesSheetProps> = ({
           <button type="button" className={round} onClick={() => step(o.line, -1)} disabled={bars[o.line] <= 1} aria-label={t('Fewer bars')}>
             <Minus className="w-4 h-4" />
           </button>
-          <output className="bw-num w-16 text-center shrink-0" aria-live="polite">
-            {bars[o.line] === 1 ? t('1 bar') : t('{n} bars', { n: bars[o.line] })}
+          <output className="w-16 shrink-0 flex flex-col items-center gap-1 text-center" aria-live="polite">
+            {barsLabel(bars[o.line])}
           </output>
           <button type="button" className={round} onClick={() => step(o.line, 1)} disabled={bars[o.line] >= MAX_BARS} aria-label={t('More bars')}>
             <Plus className="w-4 h-4" />
