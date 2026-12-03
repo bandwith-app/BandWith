@@ -16,6 +16,10 @@ import { openRepertoire, openSong, songPage } from '../support/songs';
 test('@smoke Practice reader: the header settles whatever the song length (no folding on its own)', async ({ app }) => {
   // Two phone sizes are enough: the sweep below changes the height itself.
   test.skip(!['android', 'phone-portrait'].includes(test.info().project.name), 'phone profiles only (the test resizes the viewport)');
+  // Nine heights, each a slow scroll plus 2.5 s hands off: ~6 s a height on the
+  // CI runner (WebKit, phone-portrait), so ~60 s in all. Every step was on time
+  // in the CI trace (#461); only the 60 s default ran out at the last height.
+  test.slow();
   await openRepertoire(app);
   await openSong(app, 'Paper Boats');
   await songPage(app).getByRole('button', { name: new RegExp(`^${app.t('Practice')}`) }).click();
