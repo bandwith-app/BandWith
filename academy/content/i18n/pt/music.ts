@@ -197,7 +197,7 @@ const music: AreaText = {
           head: ["Aba", "O que mostra", "Quando"],
           rows: [
             ["**Letra e acordes**", "A letra da música. A primeira linha das notas para a banda fica no alto como um cartão: toque nele para ir a **Notas para a banda**. Alterne entre **Letra** e **Letra e acordes**; nos acordes, − e + ao lado do tom transpõem o que você vê.", "Sempre. Chama-se **Letra** quando a música não tem acordes"],
-            ["**Partitura**", "A grade de acordes. **Abrir cifra** abre a cifra enviada ou o link da partitura.", "Quando a música tem uma grade de acordes ou uma cifra enviada"],
+            ["**Partitura**", "A grade de acordes. **Abrir cifra** abre a cifra enviada ou o link da partitura. − e + ao lado do tom a transpõem para você, no mesmo tom de **Letra e acordes**.", "Quando a música tem uma grade de acordes ou uma cifra enviada"],
             ["**Áudio**", "**Ouvir a gravação** toca no mini player, e continua tocando enquanto você lê a letra; **Pausar** interrompe. Só com um link, o botão é **Abrir no Spotify** ou **Abrir no YouTube** e abre fora do app.", "Quando a música tem uma gravação ou um link do Spotify ou do YouTube"],
             ["**Notas para a banda**", "O que foi anotado nos ensaios e as notas da banda sobre a música, ou “Ainda não há notas da banda nesta música.”", "Sempre"],
             ["**Minhas notas**", "Suas notas e seus arquivos sobre a música. Só você os vê (veja [[my-notes-and-files]]).", "Sempre"],
@@ -1824,7 +1824,7 @@ const music: AreaText = {
           items: [
             "Dê a cada música uma **Gravação** (um arquivo de áudio) na ficha da música. Músicas sem gravação movem a banda do mesmo jeito, mas nada toca.",
             "Ligue o aparelho na mesa (veja as dicas de cabo abaixo) e ative o Não perturbe, para as notificações não saírem no PA.",
-            "Nos dias antes, com internet, abra o show: embaixo do setlist, **Áudio neste dispositivo** conta as músicas que já estão aqui (por exemplo 3/10). Toque em **Baixar o áudio** para baixar o resto. No app do celular começa sozinho quando você abre o app com internet nos 3 dias antes de um show confirmado. Os arquivos ficam no aparelho e não vão para o backup do celular.",
+            "Nos dias antes, com internet, abra o show ou o ensaio: embaixo do setlist, **Áudio neste dispositivo** conta as músicas que já estão aqui (por exemplo 3/10). Toque em **Baixar o áudio** para baixar o resto. No app do celular começa sozinho quando você abre o app com internet nos 3 dias antes de um show confirmado ou de um ensaio. Os arquivos ficam no aparelho e não vão para o backup do celular.",
             "Abra o show com internet, abra o Live e toque em **Cabine: áudio daqui**. O aparelho baixa o áudio da noite: uma barra mostra o andamento, e o anel em volta do ▶ de cada música se enche enquanto baixa.",
             "Espere até **Áudio pronto** contar todas as músicas (por exemplo 10/10): a partir daí ele toca sem internet. Se uma música não baixar, a cabine avisa (veja abaixo).",
           ],

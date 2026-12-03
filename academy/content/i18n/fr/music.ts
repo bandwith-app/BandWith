@@ -197,7 +197,7 @@ const music: AreaText = {
           head: ["Onglet", "Ce qu’il montre", "Quand"],
           rows: [
             ["**Paroles et accords**", "Les paroles du morceau. La première ligne des notes pour le groupe est en haut, sous forme de carte : touche-la pour aller à **Notes pour le groupe**. Passe de **Paroles** à **Paroles et accords** ; sur les accords, − et + autour de la tonalité transposent ce que tu vois.", "Toujours. Il s’appelle **Paroles** quand le morceau n’a pas d’accords"],
-            ["**Partition**", "La grille d’accords. **Ouvrir la grille** ouvre la grille envoyée ou le lien de partition.", "Quand le morceau a une grille d’accords ou une grille envoyée"],
+            ["**Partition**", "La grille d’accords. **Ouvrir la grille** ouvre la grille envoyée ou le lien de partition. − et + autour de la tonalité la transposent pour vous, dans la même tonalité que **Paroles et accords**.", "Quand le morceau a une grille d’accords ou une grille envoyée"],
             ["**Audio**", "**Écouter l’enregistrement** le lit dans le mini-lecteur, et la lecture continue pendant que tu lis les paroles ; **Pause** l’arrête. Avec seulement un lien, le bouton est **Ouvrir dans Spotify** ou **Ouvrir dans YouTube** et s’ouvre hors de l’app.", "Quand le morceau a un enregistrement ou un lien Spotify ou YouTube"],
             ["**Notes pour le groupe**", "Ce qui a été noté en répétition et les notes du groupe sur le morceau, ou « Pas encore de notes du groupe sur ce morceau. »", "Toujours"],
             ["**Mes notes**", "Tes notes et tes fichiers sur le morceau. Toi seul les vois (voir [[my-notes-and-files]]).", "Toujours"],
@@ -1824,7 +1824,7 @@ const music: AreaText = {
           items: [
             "Donnez à chaque morceau un **Enregistrement** (un fichier audio) dans la fiche du morceau. Les morceaux sans enregistrement font quand même avancer le groupe, mais rien ne joue.",
             "Branchez l’appareil à la console (voir les conseils sur le câble plus bas) et activez Ne pas déranger, pour que les notifications ne sortent pas dans la sono.",
-            "Les jours d’avant, avec internet, ouvrez le concert : sous la setlist, **Audio sur cet appareil** compte les morceaux déjà là (par exemple 3/10). Touchez **Télécharger l’audio** pour récupérer les autres. Dans l’app sur le téléphone, ça démarre tout seul quand vous ouvrez l’app avec internet dans les 3 jours avant un concert confirmé. Les fichiers restent sur l’appareil et ne vont pas dans la sauvegarde du téléphone.",
+            "Les jours d’avant, avec internet, ouvrez le concert ou la répétition : sous la setlist, **Audio sur cet appareil** compte les morceaux déjà là (par exemple 3/10). Touchez **Télécharger l’audio** pour récupérer les autres. Dans l’app sur le téléphone, ça démarre tout seul quand vous ouvrez l’app avec internet dans les 3 jours avant un concert confirmé ou une répétition. Les fichiers restent sur l’appareil et ne vont pas dans la sauvegarde du téléphone.",
             "Ouvrez le concert en ligne, ouvrez le Live et touchez **Régie : audio d’ici**. L’appareil télécharge l’audio de la soirée : une barre montre où il en est, et l’anneau autour du ▶ de chaque morceau se remplit pendant le téléchargement.",
             "Attendez que **Audio prêt** compte tous les morceaux (par exemple 10/10) : dès lors il joue sans internet. Si un morceau ne peut pas être téléchargé, la régie vous le dit (voir plus bas).",
           ],

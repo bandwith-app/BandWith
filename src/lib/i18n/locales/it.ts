@@ -4945,6 +4945,7 @@ const dict: Dictionary = {
   "Audio on this device {ready}/{total}": "Audio su questo dispositivo {ready}/{total}",
   "Ready: the stage manager plays it without internet.": "Pronto: la regia lo riproduce senza internet.",
   "Download it now: at the gig the stage manager plays it without internet.": "Scaricalo ora: al gig la regia lo riproduce senza internet.",
+  "Download it now: at the rehearsal the stage manager plays it without internet.": "Scaricalo ora: alle prove la regia lo riproduce senza internet.",
   "Download audio": "Scarica l’audio",
   "Download progress": "Avanzamento del download",
   "Lead|voice": "Voce principale",
