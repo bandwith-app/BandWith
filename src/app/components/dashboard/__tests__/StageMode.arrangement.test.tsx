@@ -17,6 +17,7 @@ import { StageMode, type StageLiveControls, type StageSong } from '../StageMode'
 import { STAGE_FULL_ATTR } from '@/lib/stageChrome';
 import { nowMs } from '@/lib/stageClick';
 import { startPlayhead, type PlayheadState } from '@/lib/playhead';
+import { audioKey } from '@/lib/tempoMap';
 
 globalThis.ResizeObserver = class {
   observe() {}
@@ -171,6 +172,36 @@ describe('Stage mode, live v2: the admin changes the arrangement from Options (p
     await new Promise((r) => setTimeout(r, 0));
     expect(saved.calls).toEqual([{ scope: 'gig', rowId: 'r1', songId: 's1', value: { v: 1, order: [{ at: 1, label: 'Chorus' }, { at: 3, label: 'Chorus' }] } }]);
     expect(screen.getByRole('button', { name: /^Arrangement/ })).toHaveTextContent('Chorus · Chorus');
+  });
+
+  // Live-ready songs (D4): the song's track is a cut that plays the chorus, then the verse.
+  it('a cut track with its sections marked: Options shows them; "As written" tonight beats them', async () => {
+    saved.calls = [];
+    vi.useRealTimers();
+    const audio = 'song-files/band-1/hudson-cut.m4a';
+    const cut = { v: 1, audio: audioKey(audio), order: [{ at: 1, label: 'Chorus' }, { at: 0, label: 'Verse' }] };
+    const cutSongs: StageSong[] = [{ ...songs[0], setlistArrangement: undefined, audio, trackArrangement: cut } as StageSong, songs[1]];
+    render(<StageMode title="Friday at the Bowery" dateLabel="Fri 27 Nov" steps={[]} songs={cutSongs} live={admin(null)} onClose={vi.fn()} />);
+    openSong();
+    const row = options().getByRole('button', { name: /^Arrangement/ });
+    expect(row).toHaveTextContent('Chorus · Verse');
+    fireEvent.click(row);
+    const sheet = within(screen.getByRole('dialog', { name: 'Arrangement' }));
+    expect(sheet.getByText('The track plays its own sections: Live follows them.')).toBeTruthy();
+    fireEvent.click(sheet.getByRole('button', { name: 'As written' }));
+    fireEvent.click(sheet.getByRole('button', { name: 'Save' }));
+    await screen.findByRole('dialog', { name: 'Options' });
+    await new Promise((r) => setTimeout(r, 0));
+    expect(saved.calls).toEqual([{ scope: 'gig', rowId: 'r1', songId: 's1', value: { v: 1, full: true } }]);
+    expect(screen.getByRole('button', { name: /^Arrangement/ })).toHaveTextContent('Verse · Chorus · Solo · Chorus');
+  });
+
+  it('the cut track’s sections were marked on another file: as written', () => {
+    const cut = { v: 1, audio: 'another-file', order: [{ at: 1, label: 'Chorus' }] };
+    const cutSongs: StageSong[] = [{ ...songs[0], setlistArrangement: undefined, audio: 'song-files/band-1/hudson.m4a', trackArrangement: cut } as StageSong, songs[1]];
+    render(<StageMode title="Friday at the Bowery" dateLabel="Fri 27 Nov" steps={[]} songs={cutSongs} live={admin(null)} onClose={vi.fn()} />);
+    openSong();
+    expect(options().getByRole('button', { name: /^Arrangement/ })).toHaveTextContent('Verse · Chorus · Solo · Chorus');
   });
 
   it('a member has no Arrangement in Options', () => {

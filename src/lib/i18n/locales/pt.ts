@@ -5551,7 +5551,7 @@ const dict: Dictionary = {
   "1 thing to fix": "1 coisa para corrigir",
   "{count} things to fix": "{count} coisas para corrigir",
   "Add the lyrics, or import a chord chart.": "Adicione a letra ou importe uma cifra.",
-  "Attach the full version of the track, or cut the lyrics to the sections you play.": "Anexe a versão completa da faixa ou corte a letra para as partes que vocês tocam.",
+  "Mark the sections this track plays in the song’s form, under Sections on this track.": "Marque as seções que esta faixa toca na ficha da música, em Seções desta faixa.",
   "Bar 1": "Compasso 1",
   "Close to the lyrics’ length.": "Próxima da duração da letra.",
   "Edit the song": "Editar a música",
@@ -5599,6 +5599,21 @@ const dict: Dictionary = {
   "Fewer bars": "Menos compassos",
   "More bars": "Mais compassos",
   "Couldn’t save the lines. Try again.": "Não foi possível salvar as linhas. Tente de novo.",
+  // Live-ready songs, part 4: bar 1 and BPM found in the track (docs/plans/live-ready-songs.md §6).
+  "Bar 1 found in the track": "Compasso 1 encontrado na faixa",
+  "Count-in found: {n} hits. Bar 1 at {time}, where the band comes in.": "Contagem encontrada: {n} batidas. Compasso 1 em {time}, onde a banda entra.",
+  "The band starts at {time}. Bar 1 there?": "A banda começa em {time}. Compasso 1 aí?",
+  "Check it by ear.": "Confira de ouvido.",
+  "Listen with the click to check it, then Save.": "Ouça com o clique para conferir e depois Salve.",
+  "Bar 1 at {time}": "Compasso 1 em {time}",
+  "From the recording: about {bpm} BPM (estimated).": "Da gravação: cerca de {bpm} BPM (estimado).",
+  "Use {bpm} BPM": "Usar {bpm} BPM",
+  "Sections on this track": "Seções desta faixa",
+  "The sections this track plays, in its order. Live follows them and still plays the track.": "As seções que esta faixa toca, na ordem dela. O Live as segue e ainda toca a faixa.",
+  "The track plays its own sections: Live follows them.": "A faixa toca as próprias seções: o Live as segue.",
+  "Marked on another track": "Marcadas em outra faixa",
+  "Tapped along the whole track: it now plays only some sections.": "Marcadas na faixa inteira: agora ela toca só algumas seções.",
+  "Close to the length of the sections marked on the track.": "Próxima da duração das seções marcadas na faixa.",
 };
 
 export default dict;

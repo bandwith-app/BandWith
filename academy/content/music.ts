@@ -494,6 +494,11 @@ const music: AreaModule = {
         {
           type: "note",
           tone: "tip",
+          text: "Picked a recording for a song with no BPM? The form proposes one, for example “From the recording: about 96 BPM (estimated).” Tap **Use it** to fill it in, then check it by tapping along.",
+        },
+        {
+          type: "note",
+          tone: "tip",
           text: "A tempo from the recording is an estimate: the form says “Estimated from the recording: check it by tapping along.”",
         },
       ],

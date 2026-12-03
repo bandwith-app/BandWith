@@ -13,9 +13,18 @@
  * A song played with a backing track keeps the recording's order: a file
  * can't be cut on stage, so its arrangement is not used there.
  *
+ * The sections on the track (215, docs/plans/live-ready-songs.md §6, D4):
+ * when the song's file is itself a cut (a short version, a medley piece),
+ * songs.track_arrangement lists the sections it plays, in its order, tied
+ * to that file. Live follows them and the file still plays (its order is
+ * the file's own), with or without a backing track. The band's own order
+ * (the gig's or the song's, or "as written") beats it: then the file
+ * doesn't match what the band plays, and no file plays.
+ *
  * Pure: no React.
  */
 import type { Timeline } from './playhead';
+import { audioKey } from './tempoMap';
 
 export const ARRANGEMENT_MAX = 64;
 
@@ -28,6 +37,16 @@ export interface ArrangementEntry {
 
 /** As stored: an order, or (a gig's override) `full`: the chart as written. */
 export type Arrangement = { v: 1; order: ArrangementEntry[] } | { v: 1; full: true };
+
+/** songs.track_arrangement (215): the sections the file `audio` (tempoMap.audioKey) plays. */
+export interface TrackArrangement {
+  v: 1;
+  audio: string;
+  order: ArrangementEntry[];
+}
+
+/** The arrangement played; `track`: the track's own sections (its file plays). */
+export type ResolvedArrangement = { v: 1; order: ArrangementEntry[]; track?: true };
 
 type Section = Timeline['sections'][number];
 
@@ -48,16 +67,54 @@ export function parseArrangement(raw: unknown): Arrangement | null {
   return order.length ? { v: 1, order } : null;
 }
 
+/** The sections on the track, for the file the song has now (another file, or none: null). */
+export function trackArrangementFor(raw: unknown, audioUrl: string | null | undefined): { v: 1; order: ArrangementEntry[] } | null {
+  if (!audioUrl || !raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  if ((raw as { audio?: unknown }).audio !== audioKey(audioUrl)) return null;
+  const a = parseArrangement(raw);
+  return a && !('full' in a) ? a : null;
+}
+
+/** The track's sections to store (labels as the song has them now); none picked: null. */
+export function trackArrangementOf(order: number[], sections: Section[], audioUrl: string): TrackArrangement | null {
+  const a = arrangementOf(order, sections);
+  return a && 'order' in a ? { v: 1, audio: audioKey(audioUrl), order: a.order } : null;
+}
+
 /**
- * The arrangement played: the gig's (as a whole) over the song's; the gig's
- * "full" plays the chart as written. With a backing track: none.
+ * The arrangement played: the gig's (as a whole) over the song's; "full"
+ * (the gig's or the song's) plays the chart as written. Neither: the
+ * track's sections (`track`, from trackArrangementFor), if it has any. With
+ * a backing track the band follows the recording: only the track's.
  */
-export function resolveArrangement(song: unknown, gig: unknown, opts: { backingTrack?: boolean } = {}): Arrangement | null {
-  if (opts.backingTrack) return null;
+export function resolveArrangement(song: unknown, gig: unknown, opts: { backingTrack?: boolean; track?: unknown } = {}): ResolvedArrangement | null {
+  const t = parseArrangement(opts.track);
+  const track: ResolvedArrangement | null = t && !('full' in t) ? { ...t, track: true } : null;
+  if (opts.backingTrack) return track;
   const g = parseArrangement(gig);
   if (g) return 'full' in g ? null : g;
   const s = parseArrangement(song);
-  return s && !('full' in s) ? s : null;
+  if (s) return 'full' in s ? null : s;
+  return track;
+}
+
+/**
+ * What a Live song plays, for buildTimeline: the arrangement resolved, and
+ * whether its file is a cut with sections of its own (then any other order
+ * is not the file's: buildTimeline marks it `arranged`, no file plays).
+ */
+export function liveArrangement(song: {
+  arrangement?: unknown;
+  setlistArrangement?: unknown;
+  backingTrack?: boolean;
+  trackArrangement?: unknown;
+  audio?: string | null;
+}): { arrangement: ResolvedArrangement | null; trackCut: boolean } {
+  const track = trackArrangementFor(song.trackArrangement, song.audio);
+  return {
+    arrangement: resolveArrangement(song.arrangement, song.setlistArrangement, { backingTrack: song.backingTrack, track }),
+    trackCut: !!track,
+  };
 }
 
 /**

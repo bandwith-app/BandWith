@@ -1,5 +1,5 @@
 import React from 'react';
-import { describe, it, expect, vi, afterEach } from 'vitest';
+import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
 import { render, screen, cleanup, fireEvent, waitFor, within } from '@testing-library/react';
 
 vi.mock('@/lib/haptics', () => ({
@@ -7,12 +7,14 @@ vi.mock('@/lib/haptics', () => ({
 }));
 
 // jsdom has no Web Audio: the click stem "decodes" to clicks made here (22.05 kHz); the track to nothing.
-const stem = vi.hoisted(() => ({ times: [] as number[], accent: [] as number[] }));
+const stem = vi.hoisted(() => ({ times: [] as number[], accent: [] as number[], track: null as Float32Array | null }));
 vi.mock('@/lib/audioDecode', async (orig) => {
   const actual = await orig<typeof import('@/lib/audioDecode')>();
   return {
     ...actual,
     decodeMono: vi.fn(async (_data: ArrayBuffer, rate: number) => {
+      // The song's track (8 kHz for the waveform): made here when a test sets it.
+      if (rate === 8000) return stem.track ? { samples: stem.track, sampleRate: 8000, buffer: {} as AudioBuffer } : null;
       if (rate !== 22050 || !stem.times.length) return null;
       const sr = 22050;
       const out = new Float32Array(Math.ceil(((stem.times[stem.times.length - 1] + 500) * sr) / 1000));
@@ -31,6 +33,9 @@ import { audioKey } from '@/lib/tempoMap';
 import { meterOf } from '@/lib/meter';
 
 afterEach(cleanup);
+beforeEach(() => {
+  stem.track = null;
+});
 
 const AUDIO = 'song-files/band-1/hudson-line.mp3';
 const saved = { v: 1, audio: audioKey(AUDIO), source: 'click', segments: [{ at: 1000, bpm: 120 }, { at: 17000, bpm: 92 }] };
@@ -190,5 +195,65 @@ describe('Tempo map review screen (plan T4)', () => {
     fireEvent.change(screen.getByLabelText('Click track file'), { target: { files: [new File([new Uint8Array(8)], 'mix.mp3')] } });
     await waitFor(() => expect(screen.getByText('No clicks found in that file. Pick the click track on its own.')).toBeTruthy());
     expect(changes()).toHaveLength(2);
+  });
+});
+
+// Live-ready songs, part 4 (docs/plans/live-ready-songs.md §6): bar 1 found in the track, confirmed by ear.
+/** 8 kHz: sticks at `hits` s, then the band from `entry` s (sustained, an accent every half second). */
+function countInTrack(hits: number[], entry: number, length = 10) {
+  const sr = 8000;
+  const out = new Float32Array(length * sr);
+  let seed = 3;
+  const noise = () => ((seed = (seed * 16807) % 2147483647) / 2147483647) * 2 - 1;
+  for (const h of hits) for (let i = 0; i < 0.03 * sr; i++) out[Math.round(h * sr) + i] += 0.8 * noise() * (1 - i / (0.03 * sr));
+  for (let i = Math.round(entry * sr); i < out.length; i++) {
+    const t = i / sr;
+    const since = (t - entry) % 0.5;
+    out[i] += 0.25 * Math.sin(2 * Math.PI * 220 * t) + 0.15 * Math.sin(2 * Math.PI * 330 * t) + (since < 0.04 ? 0.5 * (1 - since / 0.04) * noise() : 0);
+  }
+  return out;
+}
+
+describe('Tempo map › bar 1 from the track (live-ready songs §6)', () => {
+  const noBar1 = { tempoMap: null, firstDownbeatMs: null };
+
+  it('bar 1 not set: the count-in found in the track is proposed; Use it moves bar 1 there; Save stores it with no map', async () => {
+    stem.track = countInTrack([0.5, 1, 1.5, 2], 2.5);
+    const { onSave } = sheet({ stored: noBar1, loadTrack: async () => new ArrayBuffer(8) });
+    const found = await screen.findByText(/Count-in found: 4 hits\./);
+    expect(found.textContent).toContain('where the band comes in');
+    fireEvent.click(screen.getByRole('button', { name: 'Use it' }));
+    expect(screen.getByText(/Listen with the click to check it/)).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Listen with the click' })).not.toBeDisabled();
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(onSave).toHaveBeenCalled());
+    const [map, ms] = onSave.mock.calls[0] as unknown as [unknown, number];
+    expect(map).toBeNull();
+    expect(Math.abs(ms - 2500)).toBeLessThan(30);
+  });
+
+  it('the band from the first sound: proposed as where it starts', async () => {
+    stem.track = countInTrack([], 1.2);
+    sheet({ stored: noBar1, loadTrack: async () => new ArrayBuffer(8) });
+    expect(await screen.findByText(/The band starts at 0:01\.2/)).toBeTruthy();
+  });
+
+  it('bar 1 already set: nothing proposed', async () => {
+    stem.track = countInTrack([0.5, 1, 1.5, 2], 2.5);
+    sheet({ stored: { tempoMap: null, firstDownbeatMs: 2500 }, loadTrack: async () => new ArrayBuffer(8) });
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Listen with the click' })).not.toBeDisabled());
+    expect(screen.queryByRole('button', { name: 'Use it' })).toBeNull();
+  });
+
+  it('bar 1 at the very start of the file can be confirmed: Save with no map stores 0', async () => {
+    const { onSave } = sheet({ stored: noBar1 });
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(onSave).toHaveBeenCalledWith(null, 0));
+  });
+
+  it('removing the map never sets a bar 1 that wasn’t', async () => {
+    const { onSave } = sheet({ stored: { tempoMap: saved, firstDownbeatMs: null } });
+    fireEvent.click(screen.getByRole('button', { name: 'Remove the tempo map' }));
+    await waitFor(() => expect(onSave).toHaveBeenCalledWith(null, null));
   });
 });

@@ -484,6 +484,11 @@ const music: AreaText = {
         {
           type: "note",
           tone: "tip",
+          text: "Escolheu uma gravação para uma música sem BPM? A ficha propõe um, por exemplo “Da gravação: cerca de 96 BPM (estimado).” Toque em **Usar** para preenchê-lo e confira batendo o pulso.",
+        },
+        {
+          type: "note",
+          tone: "tip",
           text: "Um andamento tirado da gravação é uma estimativa: o formulário diz “Estimado pela gravação: confira marcando o tempo.”",
         },
       ],

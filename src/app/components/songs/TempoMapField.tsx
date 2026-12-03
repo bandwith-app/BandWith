@@ -12,7 +12,7 @@ import type { Meter } from '@/lib/meter';
 import { tempoMapFor } from '@/lib/tempoMap';
 import { loadTempoMap, saveTempoMap } from '@/lib/services/tempoMaps';
 import { isStoredSongFile, resolveSongFileUrl } from '@/lib/services/songFiles';
-import { TempoMapSheet } from './TempoMapSheet';
+import { clockMs, TempoMapSheet } from './TempoMapSheet';
 
 export const TempoMapField: React.FC<{
   bandId: string;
@@ -64,7 +64,9 @@ export const TempoMapField: React.FC<{
             : t('One tempo all through')
         : stored.tempoMap
           ? t('Made for another track')
-          : t('None');
+          : stored.firstDownbeatMs != null
+            ? t('Bar 1 at {time}', { time: clockMs(stored.firstDownbeatMs) })
+            : t('None');
 
   return (
     <>
@@ -93,7 +95,7 @@ export const TempoMapField: React.FC<{
           onClose={() => setOpen(false)}
           onSave={async (map, firstDownbeatMs) => {
             const { error } = await saveTempoMap({ songId, tempoMap: map, firstDownbeatMs });
-            if (!error) setStored({ tempoMap: map, firstDownbeatMs: firstDownbeatMs && firstDownbeatMs >= 1 ? Math.round(firstDownbeatMs) : null });
+            if (!error) setStored({ tempoMap: map, firstDownbeatMs: typeof firstDownbeatMs === 'number' && firstDownbeatMs >= 0 ? Math.round(firstDownbeatMs) : null });
             return error;
           }}
         />

@@ -91,3 +91,40 @@ describe('Arrangement sheet (plan S3)', () => {
     expect(screen.queryByRole('button', { name: 'Save' })).toBeNull();
   });
 });
+
+// Live-ready songs, part 4 (docs/plans/live-ready-songs.md §6, D4): the sections on a cut track.
+describe('Arrangement sheet: the sections on the track (D4)', () => {
+  it('marks what a cut track plays, in its order: no "tonight", no backing-track lock; saved on the song', async () => {
+    const { onSave } = sheet({ mode: 'track', backingTrack: true, gigScope: false });
+    expect(screen.getByRole('dialog', { name: /Sections on this track/ })).toBeInTheDocument();
+    expect(screen.getByText('The sections this track plays, in its order. Live follows them and still plays the track.')).toBeInTheDocument();
+    expect(screen.queryByRole('radiogroup')).toBeNull();
+    expect(screen.queryByText('Played with a backing track: the band follows the recording’s order.')).toBeNull();
+    const list = screen.getByRole('list', { name: 'Order' });
+    fireEvent.click(within(list).getAllByRole('button', { name: /^Remove Verse/ })[0]);
+    fireEvent.click(within(list).getAllByRole('button', { name: /^Remove Verse/ })[0]);
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(onSave).toHaveBeenCalledWith('song', { v: 1, order: [{ at: 1, label: 'Chorus' }, { at: 3, label: 'Chorus' }, { at: 4, label: 'Solo' }, { at: 5, label: 'Chorus' }] }));
+  });
+
+  it('"As written" on the track: nothing marked, the track plays the song as written', async () => {
+    const { onSave } = sheet({ mode: 'track', order: [1, 4], gigScope: false });
+    fireEvent.click(screen.getByRole('button', { name: 'As written' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(onSave).toHaveBeenCalledWith('song', null));
+  });
+
+  it('the band’s order on a song whose track has sections: "As written" is stored, tonight or every time, to beat the track’s', async () => {
+    const a = sheet({ trackHas: true, order: [1, 4] });
+    expect(screen.getByText('The track plays its own sections: Live follows them.')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'As written' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(a.onSave).toHaveBeenCalledWith('gig', { v: 1, full: true }));
+    cleanup();
+    const b = sheet({ trackHas: true, order: [1, 4] });
+    fireEvent.click(screen.getByRole('radio', { name: 'Every time' }));
+    fireEvent.click(screen.getByRole('button', { name: 'As written' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(b.onSave).toHaveBeenCalledWith('song', { v: 1, full: true }));
+  });
+});

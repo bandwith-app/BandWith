@@ -56,6 +56,7 @@ import { useVoiceSafeText, VoicePartsKept } from '@/app/components/songs/VoiceSa
 import { LIVE_TEMPO_DEFAULTS, LiveTempoFields, type LiveTempoValues } from './LiveTempoFields';
 import { TempoMapField } from '@/app/components/songs/TempoMapField';
 import { SyncLinesField } from '@/app/components/songs/SyncLinesField';
+import { TrackSectionsField } from '@/app/components/songs/TrackSectionsField';
 import { songMeter } from '@/lib/meter';
 import { CatalogSuggestions, useCatalogSearch } from '@/app/components/songs/CatalogSuggestions';
 import type { CatalogSong } from '@/lib/songCatalog';
@@ -98,6 +99,8 @@ export const AddSongModal: React.FC<AddSongModalProps> = ({
   const { isAdmin } = useBand();
   const { profile, user } = useAuth();
   const [step, setStep] = useState<StepType>('details');
+  /** Goes up when the track's sections are saved here: Sync lines reads the song again (D4). */
+  const [trackSectionsRev, setTrackSectionsRev] = useState(0);
   
   // Basic info
   const [title, setTitle] = useState('');
@@ -833,6 +836,19 @@ export const AddSongModal: React.FC<AddSongModalProps> = ({
                 meter={songMeter({ timeSignature: liveTempo.timeSignature || null, chart: chordChart })}
                 onBpm={(v) => setBpm(String(v).slice(0, 3))}
               />
+              {/* Live-ready songs (part 4, D4): the sections a cut track plays, in its order. */}
+              <TrackSectionsField
+                bandId={bandId}
+                isAdmin={isAdmin}
+                songId={song?.id}
+                songTitle={title || song?.title}
+                audio={existingAudio}
+                pendingAudio={!!audioFile}
+                lyrics={lyrics}
+                chart={chordChart}
+                timeSignature={liveTempo.timeSignature || null}
+                onSaved={() => setTrackSectionsRev((n) => n + 1)}
+              />
               {/* Live-ready songs (part 3): where each line starts, tapped along with the track or in bars per line. */}
               <SyncLinesField
                 bandId={bandId}
@@ -845,6 +861,7 @@ export const AddSongModal: React.FC<AddSongModalProps> = ({
                 meter={songMeter({ timeSignature: liveTempo.timeSignature || null, chart: chordChart })}
                 audio={existingAudio}
                 pendingAudio={!!audioFile}
+                trackSectionsRev={trackSectionsRev}
               />
 
               {/* Genre tags: used to filter the library when building a setlist */}

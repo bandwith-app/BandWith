@@ -124,8 +124,8 @@ export const SONG_LIST_COLUMNS =
  */
 const SONG_CORE_COLUMNS =
   `${SONG_LIST_COLUMNS}, lyrics, notes, chord_chart, time_signature, count_in_bars, pickup_beats, backing_track, line_timing, vocal_parts`;
-/** Columns of migrations that may not be on a database yet (199, 201, 202): dropped while missing. */
-const SONG_NEWER_COLUMNS = ['source', 'first_downbeat_ms', 'start_cue', 'arrangement'];
+/** Columns of migrations that may not be on a database yet (199, 201, 202, 215): dropped while missing. */
+const SONG_NEWER_COLUMNS = ['source', 'first_downbeat_ms', 'start_cue', 'arrangement', 'track_arrangement'];
 const missingNewer = new Set<string>();
 
 /** The full columns this database has, as far as we know. */

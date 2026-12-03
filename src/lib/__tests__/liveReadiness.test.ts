@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { liveReadiness, readinessOfSong, readinessOfLiveSong, setlistReadiness, type ReadinessSong } from '../liveReadiness';
 import { lyricsHash, timingFromBars } from '../lineTiming';
+import { audioKey } from '../tempoMap';
 import { chartSong, chordsOverWords, rowThenLines } from '../__fixtures__/liveReadySongs';
 
 // Live-ready songs (docs/plans/live-ready-songs.md §4): what a song is missing to be followed live.
@@ -97,5 +98,38 @@ describe('Ready for live: a sync made for other words (part 3)', () => {
     expect(liveReadiness({ ...ready, lineTiming: stale }).toFix).toBe(1);
     // Never synced: information only, as before.
     expect(status({ ...ready, lineTiming: null }).lines).toEqual(['info', 'estimated']);
+  });
+});
+
+// Live-ready songs, part 4 (docs/plans/live-ready-songs.md §6, D4): the sections marked on a cut track.
+describe('Ready for live: the sections on the track (D4)', () => {
+  const LYRICS = '[Verse]\nRiver up the line\nLights along the shore\n\n[Chorus]\nHudson, carry me\nHome\n\n[Verse 2]\nMorning on the train\nCoffee in the cold\n\n[Chorus]\nHudson, carry me\nHome';
+  const audio = 'band/s1/hudson-cut.m4a';
+  // 4 sections of 4 bars at 120: 32 s written; the 12 s track is a cut.
+  const cutSong: ReadinessSong = { bpm: 120, lyrics: LYRICS, audio, firstDownbeatMs: 0, durationSeconds: 12 };
+  const marked = { v: 1, audio: audioKey(audio), order: [{ at: 0, label: 'Verse' }, { at: 1, label: 'Chorus' }] };
+
+  it('a cut track with its sections marked: the length compares those sections (16 s) to the track, ok', () => {
+    expect(status(cutSong).length).toEqual(['fix', 'trackShorter']);
+    expect(status({ ...cutSong, trackArrangement: marked }).length).toEqual(['ok', 'sections']);
+  });
+
+  it('sections marked on another file: not this track’s, the check stays', () => {
+    expect(status({ ...cutSong, audio: 'band/s1/full.m4a', trackArrangement: marked }).length).toEqual(['fix', 'trackShorter']);
+  });
+
+  it('lines tapped along the whole track, then its sections marked: a fix (sync again, bars per line); bars per line stay synced', () => {
+    const lines = 8;
+    const tap = { v: 1, hash: lyricsHash(LYRICS), mode: 'tap', at: Array.from({ length: lines }, (_, i) => i * 4) };
+    expect(status({ ...cutSong, lineTiming: tap }).lines).toEqual(['ok', 'synced']);
+    expect(status({ ...cutSong, lineTiming: tap, trackArrangement: marked }).lines).toEqual(['fix', 'trackCut']);
+    const bars = { ...tap, mode: 'bars', bars: Array.from({ length: lines }, () => 2) };
+    expect(status({ ...cutSong, lineTiming: bars, trackArrangement: marked }).lines).toEqual(['ok', 'synced']);
+  });
+
+  it('read from the song row and from the live pack’s song', () => {
+    const row = { bpm: 120, lyrics: LYRICS, audio_url: audio, first_downbeat_ms: 0, duration_seconds: 12, line_timing: null, chord_chart: null, time_signature: '4/4', track_arrangement: marked };
+    expect(readinessOfSong(row).checks.find((c) => c.key === 'length')?.detail).toBe('sections');
+    expect(readinessOfLiveSong({ title: 'Hudson Line', bpm: 120, lyrics: LYRICS, audio, firstDownbeatMs: 0, duration: '0:12', trackArrangement: marked }).checks.find((c) => c.key === 'length')?.detail).toBe('sections');
   });
 });

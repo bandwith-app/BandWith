@@ -35,7 +35,7 @@ describe('202 live v2: arrangements (plan S3)', () => {
     const after = watched(sql);
     for (const c of [...before, 'arrangement']) expect(after).toContain(c);
     // Later columns: the migration that adds them re-creates the trigger (liveTempoMapMigration.test.ts).
-    const LATER = ['tempo_map'];
+    const LATER = ['tempo_map', 'track_arrangement'];
     for (const c of cols(EXTRA_SONG_COLUMNS).filter((c) => !LATER.includes(c))) expect(after).toContain(c);
     expect(sql.indexOf('DROP TRIGGER IF EXISTS bw_live_pack_song ON public.songs')).toBeGreaterThan(sql.indexOf('ADD COLUMN IF NOT EXISTS arrangement'));
     expect(sql.indexOf('CREATE TRIGGER bw_live_pack_song')).toBeLessThan(sql.lastIndexOf('COMMIT;'));

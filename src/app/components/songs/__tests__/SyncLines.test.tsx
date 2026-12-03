@@ -23,6 +23,7 @@ import { meterOf } from '@/lib/meter';
 import { timingFromBars } from '@/lib/lineTiming';
 import { barsPerLineEstimate, timingFromTaps } from '@/lib/syncLines';
 import { rowThenLines } from '@/lib/__fixtures__/liveReadySongs';
+import { audioKey } from '@/lib/tempoMap';
 
 // Live-ready songs, part 3 (docs/plans/live-ready-songs.md §5): Sync lines.
 const AUDIO = 'song-files/band-1/ferry-lights.m4a';
@@ -264,5 +265,42 @@ describe('Sync lines: bars per line, without a track', () => {
     const dialog = await screen.findByRole('dialog', { name: /Sync lines/ });
     fireEvent.click(within(dialog).getByRole('button', { name: 'Use the estimate' }));
     await waitFor(() => expect(onSave).toHaveBeenCalledWith(null));
+  });
+});
+
+// Live-ready songs, part 4 (docs/plans/live-ready-songs.md §6, D4): a cut track with its sections marked.
+describe('Sync lines on a cut track (D4)', () => {
+  const cut = { v: 1, audio: audioKey(AUDIO), order: [{ at: 0, label: null }] };
+
+  it('sections marked on the track: bars per line only (a cut can’t be tapped along)', async () => {
+    svc.load.mockResolvedValue({ source: stored({ trackArrangement: cut }), error: null });
+    field();
+    const r = await row();
+    await waitFor(() => expect(r).toBeEnabled());
+    fireEvent.click(r);
+    const dialog = await screen.findByRole('dialog', { name: /Sync lines/ });
+    expect(within(dialog).queryByRole('tab', { name: 'Tap along' })).toBeNull();
+    expect(dialog.querySelector('[data-sync-tap]')).toBeNull();
+    expect(within(dialog).getAllByRole('button', { name: 'More bars' }).length).toBeGreaterThan(0);
+  });
+
+  it('lines tapped along the whole track, then its sections marked: they need a new sync', async () => {
+    const { bars: _bars, ...tapped } = timingFromBars(LYRICS, barsPerLineEstimate({ lyrics: LYRICS, bpm: 120 }), 4);
+    svc.load.mockResolvedValue({ source: stored({ trackArrangement: cut, lineTiming: { ...tapped, mode: 'tap' } }), error: null });
+    field();
+    await waitFor(async () => expect(await row()).toHaveTextContent('Tapped along the whole track: it now plays only some sections.'));
+  });
+
+  it('the sections are marked in this same form: the row reads the song again and says so at once', async () => {
+    const { bars: _bars, ...tapped } = timingFromBars(LYRICS, barsPerLineEstimate({ lyrics: LYRICS, bpm: 120 }), 4);
+    const lineTiming = { ...tapped, mode: 'tap' };
+    svc.load.mockResolvedValue({ source: stored({ lineTiming }), error: null });
+    const r = field({ trackSectionsRev: 0 });
+    await waitFor(async () => expect(await row()).toHaveTextContent('Synced: tapped along with the track'));
+    svc.load.mockResolvedValue({ source: stored({ trackArrangement: cut, lineTiming }), error: null });
+    r.rerender(
+      <SyncLinesField bandId="band-1" isAdmin songId="song-1" songTitle="Ferry Lights" lyrics={LYRICS} audio={AUDIO} pendingAudio={false} bpm={120} timeSignature="4/4" meter={fourFour} trackSectionsRev={1} />,
+    );
+    await waitFor(async () => expect(await row()).toHaveTextContent('Tapped along the whole track: it now plays only some sections.'));
   });
 });

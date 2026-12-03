@@ -6,8 +6,11 @@
  * | tempo  | a BPM                                              | fix               |
  * | bar1   | no track, or bar 1 set in the track (even at 0:00) | fix               |
  * | chords | a chart, inline chords or chord rows               | words only: info; nothing to follow: fix |
- * | lines  | a "Sync lines" timing made for these words         | estimated: info; synced for other words: fix |
+ * | lines  | a "Sync lines" timing made for these words         | estimated: info; synced for other words, or tapped along a track since cut: fix |
  * | length | the lyrics' length within ×1.5 of the track's      | track shorter: fix |
+ *
+ * A cut track with its sections marked (D4, songs.track_arrangement): the
+ * length compares the sections it plays, not the whole song.
  *
  * Copy lives with the UI (LiveReadiness.tsx): here only keys and details.
  * Admins see the fixes, members the status (decision D5). Pure.
@@ -16,6 +19,7 @@ import { asSongChart, type SongChart } from './ireal';
 import { asLineTiming, validLineTiming } from './lineTiming';
 import { chordRow, parseLyrics, splitChords } from './lyrics';
 import { barStarts, buildTimeline } from './playhead';
+import { trackArrangementFor } from './arrangement';
 
 export interface ReadinessSong {
   bpm?: number | null;
@@ -29,6 +33,8 @@ export interface ReadinessSong {
   /** Where bar 1 is in the track (songs.first_downbeat_ms, 201). */
   firstDownbeatMs?: number | null;
   lineTiming?: unknown;
+  /** The sections the cut track plays (songs.track_arrangement, raw; for `audio` only). */
+  trackArrangement?: unknown;
 }
 
 export type ReadinessKey = 'tempo' | 'bar1' | 'chords' | 'lines' | 'length';
@@ -46,7 +52,9 @@ export type ReadinessDetail =
   | 'synced'
   | 'estimated'
   | 'stale'
+  | 'trackCut'
   | 'matches'
+  | 'sections'
   | 'unknown'
   | 'trackShorter';
 
@@ -83,10 +91,16 @@ function lyricChords(lyrics: string | null | undefined): 'rows' | 'inline' | 'no
   return inline ? 'inline' : 'none';
 }
 
-/** The song as written, played at its BPM, in ms (no duration fit): null when it can't be timed. */
-function writtenMs(song: ReadinessSong): number | null {
+/** The song as written (or the sections a cut track plays), at its BPM, in ms (no duration fit): null when it can't be timed. */
+function writtenMs(song: ReadinessSong, track: { v: 1; order: unknown[] } | null): number | null {
   if (!song.bpm || song.bpm <= 0) return null;
-  const tl = buildTimeline({ chart: song.chart, lyrics: song.lyrics, bpm: song.bpm, timeSignature: song.timeSignature });
+  const tl = buildTimeline({
+    chart: song.chart,
+    lyrics: song.lyrics,
+    bpm: song.bpm,
+    timeSignature: song.timeSignature,
+    ...(track ? { arrangement: { ...track, track: true }, trackCut: true } : {}),
+  });
   if (!tl) return null;
   const starts = barStarts(tl, song.bpm);
   return starts[starts.length - 1];
@@ -96,6 +110,7 @@ export function liveReadiness(song: ReadinessSong): Readiness {
   const chart = hasChart(song.chart) ? song.chart : null;
   const words = !!song.lyrics?.trim() && parseLyrics(song.lyrics).length > 0;
   const track = !!song.audio?.trim();
+  const sections = track ? trackArrangementFor(song.trackArrangement, song.audio) : null;
   const checks: ReadinessCheck[] = [];
 
   checks.push(song.bpm && song.bpm > 0 ? { key: 'tempo', status: 'ok', detail: 'set' } : { key: 'tempo', status: 'fix', detail: 'missing' });
@@ -111,16 +126,19 @@ export function liveReadiness(song: ReadinessSong): Readiness {
     checks.push(how === 'none' ? { key: 'chords', status: 'info', detail: 'none' } : { key: 'chords', status: 'ok', detail: how });
   }
 
-  if (!words || validLineTiming(song.lineTiming, song.lyrics)) checks.push({ key: 'lines', status: 'ok', detail: 'synced' });
+  const timing = words ? validLineTiming(song.lineTiming, song.lyrics) : null;
+  // Tapped along the whole track, then its sections marked (D4): the taps don't fit the cut.
+  if (timing && sections && timing.mode === 'tap') checks.push({ key: 'lines', status: 'fix', detail: 'trackCut' });
+  else if (!words || timing) checks.push({ key: 'lines', status: 'ok', detail: 'synced' });
   // Synced, then the words changed (part 3): the sync no longer applies.
   else if (asLineTiming(song.lineTiming)) checks.push({ key: 'lines', status: 'fix', detail: 'stale' });
   else checks.push({ key: 'lines', status: 'info', detail: 'estimated' });
 
-  const written = track && song.durationSeconds && song.durationSeconds > 0 ? writtenMs(song) : null;
+  const written = track && song.durationSeconds && song.durationSeconds > 0 ? writtenMs(song, sections) : null;
   if (!track) checks.push({ key: 'length', status: 'ok', detail: 'noTrack' });
   else if (written == null) checks.push({ key: 'length', status: 'ok', detail: 'unknown' });
   else if (written > song.durationSeconds! * 1000 * LENGTH_TOLERANCE) checks.push({ key: 'length', status: 'fix', detail: 'trackShorter' });
-  else checks.push({ key: 'length', status: 'ok', detail: 'matches' });
+  else checks.push({ key: 'length', status: 'ok', detail: sections ? 'sections' : 'matches' });
 
   const toFix = checks.filter((c) => c.status === 'fix').length;
   return { checks, toFix, ready: toFix === 0, follows: !!song.bpm && song.bpm > 0 && (!!chart || words) };
@@ -136,6 +154,7 @@ export interface SongRowLike {
   audio_url?: string | null;
   first_downbeat_ms?: number | null;
   line_timing?: unknown;
+  track_arrangement?: unknown;
 }
 
 export const readinessOfSong = (s: SongRowLike) =>
@@ -148,6 +167,7 @@ export const readinessOfSong = (s: SongRowLike) =>
     audio: s.audio_url,
     firstDownbeatMs: s.first_downbeat_ms,
     lineTiming: s.line_timing,
+    trackArrangement: s.track_arrangement,
   });
 
 /** A setlist song as live mode loads it (livePack.LiveSong): its length is "m:ss". */
@@ -161,6 +181,7 @@ export interface LiveSongLike {
   audio?: string;
   firstDownbeatMs?: number | null;
   lineTiming?: unknown;
+  trackArrangement?: unknown;
 }
 
 const seconds = (d: string | undefined) => {
@@ -178,6 +199,7 @@ export const readinessOfLiveSong = (s: LiveSongLike) =>
     audio: s.audio,
     firstDownbeatMs: s.firstDownbeatMs,
     lineTiming: s.lineTiming,
+    trackArrangement: s.trackArrangement,
   });
 
 /** A setlist: the songs with something to fix, in setlist order. */

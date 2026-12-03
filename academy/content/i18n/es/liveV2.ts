@@ -363,6 +363,11 @@ export const liveV2Texts: AreaText['articles'] = [
         ],
       },
       {
+        type: "note",
+        tone: "tip",
+        text: "Si la grabación de la canción está recortada y sus secciones están marcadas (ver [[live-v2-track-sections]]), Live sigue esas secciones y el dispositivo del regidor sigue reproduciendo el archivo. Un orden propio, o **Como está escrito**, gana sobre ellas: entonces no suena ningún archivo.",
+      },
+      {
         type: "roles",
         rows: [
           { role: "admin", text: "Fija el orden desde **Opciones**." },
@@ -430,6 +435,17 @@ export const liveV2Texts: AreaText['articles'] = [
         ],
       },
       {
+        type: "list",
+        title: "Compás 1 encontrado en la pista",
+        items: [
+          "Si la canción aún no tiene compás 1, la app escucha el inicio de la grabación en tu dispositivo. Si oye una cuenta (baquetas o un clic antes de la banda), te dice dónde entra la banda, por ejemplo “Cuenta encontrada: 4 golpes. Compás 1 en 0:01.840, donde entra la banda.” Si la banda empieza tras un silencio, propone su primer golpe.",
+          "Toca **Usarlo** para mover ahí el compás 1, luego **Escuchar con el clic** para comprobarlo y **Guardar**. No se guarda nada hasta entonces.",
+          "“Compruébalo de oído.” significa que los golpes no van al tempo de la canción, o que la canción aún no tiene BPM.",
+          "El compás 1 se puede guardar sin mapa de tempo: la fila dice entonces **Compás 1 en** y el tiempo.",
+          "Con las secciones marcadas en una grabación recortada, el mapa se usa (ver [[live-v2-track-sections]]).",
+        ],
+      },
+      {
         type: "note",
         tone: "privacy",
         text: "La pista de clic y el archivo MIDI que eliges se leen en tu dispositivo. No se suben.",
@@ -457,7 +473,7 @@ export const liveV2Texts: AreaText['articles'] = [
           ["**Compás 1**", "La canción no tiene pista, o el compás 1 está fijado en su pista (ver [[live-v2-tempo-map]]). Sin él, la pista y las pantallas pueden ir desfasadas por la cuenta."],
           ["**Acordes**", "La canción tiene una tabla de acordes, acordes sobre la letra o filas de acordes (ver [[live-v2-chords-on-the-beat]]). Con solo la letra, Live muestra la letra."],
           ["**Líneas de la letra**", "Sincronizadas con [[live-v2-sync-lines]], o estimadas a partir de la duración de la canción (solo información). Si la letra cambia después de sincronizarlas, hay que sincronizarlas otra vez: eso hay que arreglarlo."],
-          ["**Duración de la pista**", "La pista no es mucho más corta que la letra. Una versión recortada, como un popurrí, repartiría toda la letra en menos tiempo."],
+          ["**Duración de la pista**", "La pista no es mucho más corta que la letra, o las secciones que reproduce están marcadas (ver [[live-v2-track-sections]]). Si no, una versión recortada, como un medley, repartiría toda la letra en menos tiempo."],
         ],
       },
       {
@@ -507,6 +523,62 @@ export const liveV2Texts: AreaText['articles'] = [
         type: "note",
         tone: "tip",
         text: "La sincronización cuenta desde el compás 1 y sigue el mapa de tempo: si la pista tiene cuenta de entrada, fija primero el compás 1 en **Mapa de tempo**. Un cambio de tempo después no la pierde. La letra cambiada en la ficha se guarda primero: la fila dice “Primero guarda la canción con la letra nueva.”",
+      },
+      {
+        type: "note",
+        tone: "tip",
+        text: "Una grabación recortada a algunas secciones (ver [[live-v2-track-sections]]) no se puede marcar al ritmo: usa **Compases por línea**. Las líneas marcadas antes de marcar sus secciones necesitan una nueva sincronización.",
+      },
+    ],
+  },
+  {
+    id: "live-v2-track-sections",
+    title: "Marcar las secciones que reproduce una grabación recortada",
+    summary: "Como admin, cuando la grabación de una canción es una versión corta o un trozo de medley, marca las secciones que reproduce para que Live las siga y la pista siga sonando.",
+    roles: ["admin"],
+    kind: "task",
+    keywords: ["secciones de esta pista", "versión recortada", "versión corta", "medley", "pista de acompañamiento", "pista más corta", "como está escrito"],
+    related: ["live-v2-ready-for-live", "live-v2-arrangement", "live-v2-tempo-map", "live-v2-sync-lines"],
+    body: [
+      {
+        type: "p",
+        text: "Una grabación que se salta secciones (una versión corta, un trozo de medley) no coincide con la canción tal como está escrita. **Lista para Live** dice entonces “La pista parece mucho más corta que la letra (¿una versión recortada?).” Marca las secciones que reproduce la grabación, en su orden: Live las sigue en todos los teléfonos y el dispositivo del regidor sigue reproduciendo el archivo, alineado compás a compás.",
+      },
+      {
+        type: "steps",
+        title: "Marcar las secciones",
+        items: [
+          "En el Repertorio, toca la canción, luego **Opciones** (•••) y **Editar**.",
+          "Ve al paso 2, **Detalles · opcional**, y toca **Secciones de esta pista**, bajo **Mapa de tempo**. La fila muestra **Como está escrito** o las secciones marcadas.",
+          "En **Orden**, quita con × las secciones que la grabación se salta y mueve las demás con las flechas al orden de la grabación.",
+          "En **Añadir una sección**, toca el nombre de una sección para añadirla al final, por ejemplo un estribillo que la grabación repite.",
+          "Toca **Guardar**. Se guarda en la canción al momento.",
+        ],
+      },
+      {
+        type: "list",
+        title: "Conviene saber",
+        items: [
+          "La fila aparece en una canción guardada con una grabación subida y al menos dos secciones.",
+          "Las secciones se marcan para una grabación. Si cambias la grabación de la canción no se usan (la fila dice **Marcadas en otra pista**) hasta que las marques de nuevo.",
+          "**Como está escrito** las quita: la grabación reproduce la canción tal como está escrita.",
+          "El mapa de tempo y el compás 1 pertenecen a la grabación, así que siguen valiendo.",
+          "Un orden que la banda fija en Live, o **Como está escrito** allí, gana sobre las secciones de la grabación. Entonces el dispositivo del regidor no reproduce ningún archivo (ver [[live-v2-arrangement]]).",
+          "Una grabación recortada a algunas secciones no se puede marcar al ritmo en **Sincronizar líneas**: usa **Compases por línea**.",
+        ],
+      },
+      {
+        type: "roles",
+        rows: [
+          {
+            role: "admin",
+            text: "Marca las secciones en la ficha de la canción.",
+          },
+          {
+            role: "member",
+            text: "Las sigue en Live. No hay fila **Secciones de esta pista**.",
+          },
+        ],
       },
     ],
   },

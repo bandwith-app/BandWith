@@ -20,6 +20,7 @@ import { barMs, type Meter } from '@/lib/meter';
 import { audioKey, tempoMapFor, TEMPO_MAX_BPM, TEMPO_MIN_BPM, type TempoMap, type TempoSegment, type TempoSource } from '@/lib/tempoMap';
 import { clickBeats, clickSegments, guessDownbeat, midiSegments, parseMidiTempo } from '@/lib/tempoSources';
 import { beatTimes, decodeMono, waveformPeaks } from '@/lib/audioDecode';
+import { detectBar1, type Bar1Guess } from '@/lib/trackBar1';
 
 const BUCKETS = 600;
 const NUDGE_SMALL = 10;
@@ -68,7 +69,16 @@ export const TempoMapSheet: React.FC<TempoMapSheetProps> = ({ songTitle, audio, 
   const stale = !own && !!stored.tempoMap;
   const [segments, setSegments] = React.useState<TempoSegment[]>(own?.segments ?? []);
   const [source, setSource] = React.useState<TempoSource>(own?.source ?? 'tap');
-  const [downbeat, setDownbeat] = React.useState<number>(stored.firstDownbeatMs ?? 0);
+  const [downbeat, setDownbeatValue] = React.useState<number>(stored.firstDownbeatMs ?? 0);
+  // Bar 1 is set (saved, or moved here): Remove keeps it; never set, it stays unset.
+  const [downbeatSet, setDownbeatSet] = React.useState(stored.firstDownbeatMs != null);
+  const setDownbeat = React.useCallback((v: number | ((old: number) => number)) => {
+    setDownbeatValue(v);
+    setDownbeatSet(true);
+  }, []);
+  // Live-ready songs §6: where bar 1 seems to be in the track, while it is not set.
+  const [guess, setGuess] = React.useState<Bar1Guess | null>(null);
+  const [guessUsed, setGuessUsed] = React.useState(false);
   const [busy, setBusy] = React.useState<string | null>(null);
   const [note, setNote] = React.useState<string | null>(null);
   const [error, setError] = React.useState<string | null>(null);
@@ -88,13 +98,18 @@ export const TempoMapSheet: React.FC<TempoMapSheetProps> = ({ songTitle, audio, 
         return;
       }
       setTrack({ peaks: waveformPeaks(dec.samples, BUCKETS), durationMs: (dec.samples.length / dec.sampleRate) * 1000, buffer: dec.buffer });
+      if (stored.firstDownbeatMs == null) setGuess(detectBar1(dec.samples, dec.sampleRate, { bpm: songBpm }));
     })();
     return () => {
       live = false;
     };
+    // The track is read once a time the sheet opens; the BPM it compares the count-in with is the one then.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [loadTrack]);
 
   const beatsPerBar = songBpm ? Math.max(1, Math.round((barMs(meter, songBpm) * songBpm) / 60000)) : meter.beats.length;
+  // The click to check by: the map, or with none yet the song's own tempo from bar 1.
+  const clickSegs: TempoSegment[] = segments.length ? segments : songBpm ? [{ at: downbeat, bpm: songBpm }] : [];
 
   const fromClick = async (file: File) => {
     setBusy(t('Finding the clicks…'));
@@ -165,7 +180,7 @@ export const TempoMapSheet: React.FC<TempoMapSheetProps> = ({ songTitle, audio, 
     src.connect(ctx.destination);
     src.start(t0, from / 1000);
     const nodes: AudioScheduledSourceNode[] = [src];
-    const beats = segments.length ? beatTimes(segments, downbeat, beatsPerBar, Math.min(track.durationMs, from + 180_000)) : [];
+    const beats = clickSegs.length ? beatTimes(clickSegs, downbeat, beatsPerBar, Math.min(track.durationMs, from + 180_000)) : [];
     for (const b of beats.slice(0, 2000)) {
       const at = t0 + (b.at - from) / 1000;
       const osc = ctx.createOscillator();
@@ -213,17 +228,18 @@ export const TempoMapSheet: React.FC<TempoMapSheetProps> = ({ songTitle, audio, 
     });
   };
 
-  // In order, each one later than the one before, BPMs in range.
+  // In order, each one later than the one before, BPMs in range; none: bar 1 only (no map).
   const valid =
-    segments.length > 0 &&
+    segments.length === 0 ||
     segments.every((s, i) => Number.isFinite(s.at) && s.at >= 0 && s.bpm >= TEMPO_MIN_BPM && s.bpm <= TEMPO_MAX_BPM && (i === 0 || s.at > segments[i - 1].at));
 
   const save = async (remove: boolean) => {
     stopPreview();
     setSaving(true);
     setError(null);
-    const map: TempoMap | null = remove ? null : { v: 1, audio: audioKey(audio), source, segments };
-    const e = await onSave(map, downbeat);
+    // No tempo change listed: bar 1 alone (no map).
+    const map: TempoMap | null = remove || !segments.length ? null : { v: 1, audio: audioKey(audio), source, segments };
+    const e = await onSave(map, !downbeatSet && remove ? null : downbeat);
     setSaving(false);
     if (e) {
       setError(userMessage(e, t('Couldn’t save the tempo map. Try again.')));
@@ -244,8 +260,9 @@ export const TempoMapSheet: React.FC<TempoMapSheetProps> = ({ songTitle, audio, 
   const round = 'w-12 h-12 shrink-0 flex items-center justify-center rounded-full border border-white/30 text-white disabled:opacity-30';
   const dur = track?.durationMs ?? Math.max(downbeat + 10_000, (segments[segments.length - 1]?.at ?? 0) + 10_000);
   const ticks = React.useMemo(
-    () => (segments.length ? beatTimes(segments, downbeat, beatsPerBar, dur).filter((b) => b.bar) : []),
-    [segments, downbeat, beatsPerBar, dur],
+    () => (clickSegs.length ? beatTimes(clickSegs, downbeat, beatsPerBar, dur).filter((b) => b.bar) : []),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [segments, songBpm, downbeat, beatsPerBar, dur],
   );
 
   return (
@@ -317,6 +334,35 @@ export const TempoMapSheet: React.FC<TempoMapSheetProps> = ({ songTitle, audio, 
           {trackFailed && <figcaption className="bw-body-sm text-white/60">{t('The track can’t be loaded here; the map can still be made and saved.')}</figcaption>}
         </figure>
 
+        {guess && (
+          <section data-bar1-guess={guess.kind} className="flex flex-col gap-2 rounded-[16px] bg-white/10 p-4" aria-label={t('Bar 1 found in the track')}>
+            <p className="bw-body-sm text-white">
+              {guess.kind === 'count-in'
+                ? t('Count-in found: {n} hits. Bar 1 at {time}, where the band comes in.', { n: guess.hits.length, time: clockMs(guess.ms) })
+                : t('The band starts at {time}. Bar 1 there?', { time: clockMs(guess.ms) })}
+              {guess.confidence !== 'high' && ` ${t('Check it by ear.')}`}
+            </p>
+            {guessUsed ? (
+              <p role="status" className="bw-body-sm text-white/70">
+                {t('Listen with the click to check it, then Save.')}
+              </p>
+            ) : (
+              <PillButton
+                variant="white"
+                size="md"
+                fullWidth={false}
+                onClick={() => {
+                  haptic.tap();
+                  setDownbeat(guess.ms);
+                  setGuessUsed(true);
+                }}
+              >
+                {t('Use it')}
+              </PillButton>
+            )}
+          </section>
+        )}
+
         <fieldset className="flex flex-col gap-2">
           <legend className="bw-label-sm text-white/60 mb-2">{t('Bar 1 starts at')}</legend>
           <div className="flex items-center gap-2">
@@ -341,7 +387,7 @@ export const TempoMapSheet: React.FC<TempoMapSheetProps> = ({ songTitle, audio, 
         <PillButton
           variant="ghost"
           icon={playing ? <Square className="w-4 h-4" /> : <Play className="w-4 h-4" />}
-          disabled={!track || !segments.length}
+          disabled={!track || !clickSegs.length}
           onClick={() => (playing ? stopPreview() : startPreview())}
         >
           {playing ? t('Stop') : t('Listen with the click')}

@@ -181,6 +181,7 @@
     <div data-role="admin">Imposta l'ordine da <b class="ui">Options</b>.</div>
     <div data-role="member">Segue l'ordine sullo schermo. In <b class="ui">Options</b> non c'è la riga <b class="ui">Arrangement</b>.</div>
   </div>
+  <aside class="note tip">Se la registrazione del brano è tagliata e le sue sezioni sono segnate (vedi <a data-ref="live-v2-track-sections">Segnare le sezioni che suona una registrazione tagliata</a>), Live segue quelle sezioni e il dispositivo del regista fa comunque partire il file. Un ordine della band, o <b class="ui">As written</b>, vince su di esse: allora non parte nessun file.</aside>
 
   <h3 id="art-live-v2-tempo-map" data-roles="admin">Creare la tempo map di una base</h3>
   <p>Una base il cui tempo cambia ha bisogno di una tempo map: l'elenco dei cambi di tempo nel file. Con la mappa l'evidenziazione, gli accordi, il click e il count-in seguono la base battuta per battuta su ogni telefono.</p>
@@ -213,6 +214,14 @@
     <li>Un brano senza mappa suona a un solo BPM. Una sezione che ha un tempo nel nome, per esempio “Bridge = 92”, suona a 92.</li>
     <li>La mappa non viene usata per un brano con un ordine delle sezioni proprio (vedi <a data-ref="live-v2-arrangement">Cambiare l'ordine in cui si suonano le sezioni di un brano</a>).</li>
   </ul>
+  <p class="steps-title">Battuta 1 trovata nella traccia</p>
+  <ul>
+    <li>Se il brano non ha ancora la battuta 1, l'app ascolta l'inizio della registrazione sul dispositivo. Se sente un conteggio (bacchette o un click prima della band), indica dove entra la band, per esempio <b class="ui">Count-in found: 4 hits. Bar 1 at 0:01.840, where the band comes in.</b> Se la band parte dopo un silenzio, propone il suo primo colpo.</li>
+    <li>Toccare <b class="ui">Use it</b> per spostare lì la battuta 1, poi <b class="ui">Listen with the click</b> per controllarla, e <b class="ui">Save</b>. Finché non si salva, non cambia nulla.</li>
+    <li><b class="ui">Check it by ear.</b> (controllala a orecchio) vuol dire che i colpi non sono al tempo del brano, o che il brano non ha ancora un BPM.</li>
+    <li>La battuta 1 si può salvare anche senza tempo map: la riga dice allora <b class="ui">Bar 1 at</b> e il tempo.</li>
+    <li>Con le sezioni segnate su una registrazione tagliata, la mappa si usa (vedi <a data-ref="live-v2-track-sections">Segnare le sezioni che suona una registrazione tagliata</a>).</li>
+  </ul>
   <aside class="note privacy">La traccia del click e il file MIDI scelti vengono letti sul dispositivo. Non vengono caricati.</aside>
 
   <h3 id="art-live-v2-ready-for-live" data-roles="admin,member">Ready for Live: cosa serve a un brano prima della data</h3>
@@ -224,7 +233,7 @@
       <tr><td><b class="ui">Bar 1</b></td><td>Il brano non ha traccia, oppure la battuta 1 è impostata nella sua traccia (vedi <a data-ref="live-v2-tempo-map">Creare la tempo map di una base</a>). Senza, traccia e schermi possono sfasare di tutto il conteggio.</td></tr>
       <tr><td><b class="ui">Chords</b></td><td>Il brano ha una griglia di accordi, accordi sopra le parole o righe di accordi. Con il solo testo, Live mostra il testo.</td></tr>
       <tr><td><b class="ui">Lyric lines</b></td><td>Sincronizzate (vedi <a data-ref="live-v2-sync-lines">Sync lines: toccare dove inizia ogni riga</a>), oppure stimate dalla durata del brano (solo un'informazione). Se il testo cambia dopo una sincronizzazione, le righe vanno sincronizzate di nuovo: è una cosa da sistemare.</td></tr>
-      <tr><td><b class="ui">Track length</b></td><td>La traccia non è molto più corta del testo. Una versione tagliata, come un medley, spalmerebbe tutto il testo su meno tempo.</td></tr>
+      <tr><td><b class="ui">Track length</b></td><td>La traccia non è molto più corta del testo, oppure le sezioni che suona sono segnate (vedi <a data-ref="live-v2-track-sections">Segnare le sezioni che suona una registrazione tagliata</a>). Altrimenti una versione tagliata, come un medley, spalmerebbe tutto il testo su meno tempo.</td></tr>
     </tbody>
   </table>
   <p class="steps-title">Su una scaletta</p>
@@ -254,4 +263,29 @@
     <li>Toccare <b class="ui">Save</b>. <b class="ui">Use the estimate</b> toglie una sincronizzazione salvata.</li>
   </ol>
   <aside class="note tip">La sincronizzazione conta dalla battuta 1 e segue la tempo map: se la traccia ha un conteggio iniziale, impostare prima la battuta 1 in <b class="ui">Tempo map</b>. Un cambio di tempo in seguito non la perde. Un testo cambiato nella scheda va salvato prima: la riga dice “Save the song with its new words first.”</aside>
+  <aside class="note tip">Una registrazione tagliata ad alcune sezioni (vedi <a data-ref="live-v2-track-sections">Segnare le sezioni che suona una registrazione tagliata</a>) non si può segnare a tempo: usare <b class="ui">Bars per line</b>. Le righe segnate prima di segnarne le sezioni vanno sincronizzate di nuovo.</aside>
+
+  <h3 id="art-live-v2-track-sections" data-roles="admin">Segnare le sezioni che suona una registrazione tagliata</h3>
+  <p>Una registrazione che salta delle sezioni (una versione corta, un pezzo di medley) non corrisponde al brano come è scritto. <b class="ui">Ready for Live</b> dice allora <b class="ui">The track looks much shorter than the lyrics (a cut version?).</b> Si segnano le sezioni che la registrazione suona, nel suo ordine: Live le segue su ogni telefono e il dispositivo del regista fa comunque partire il file, allineato battuta per battuta.</p>
+  <p class="steps-title">Segnare le sezioni</p>
+  <ol class="steps">
+    <li>Nel Repertorio, toccare il brano, poi <b class="ui">Options</b> (•••) e <b class="ui">Edit</b>.</li>
+    <li>Andare al passo 2, <b class="ui">Details · optional</b>, e toccare <b class="ui">Sections on this track</b>, sotto <b class="ui">Tempo map</b>. La riga mostra <b class="ui">As written</b> (come scritto) o le sezioni segnate.</li>
+    <li>In <b class="ui">Order</b>, togliere con × le sezioni che la registrazione salta e spostare le altre con le frecce nell'ordine della registrazione.</li>
+    <li>In <b class="ui">Add a section</b>, toccare il nome di una sezione per aggiungerla in fondo, per esempio un ritornello che la registrazione ripete.</li>
+    <li>Toccare <b class="ui">Save</b>. Si salva subito sul brano.</li>
+  </ol>
+  <p class="steps-title">Buono a sapersi</p>
+  <ul>
+    <li>La riga c'è per un brano salvato con una registrazione caricata e almeno due sezioni.</li>
+    <li>Le sezioni valgono per una registrazione. Se si cambia la registrazione del brano non si usano (la riga dice <b class="ui">Marked on another track</b>) finché non si segnano di nuovo.</li>
+    <li><b class="ui">As written</b> le toglie: la registrazione suona il brano come è scritto.</li>
+    <li>La tempo map e la battuta 1 appartengono alla registrazione, quindi restano valide.</li>
+    <li>Un ordine che la band imposta in Live, o <b class="ui">As written</b> lì, vince sulle sezioni della registrazione. Allora il dispositivo del regista non fa partire nessun file (vedi <a data-ref="live-v2-arrangement">Cambiare l'ordine in cui si suonano le sezioni di un brano</a>).</li>
+    <li>Una registrazione tagliata ad alcune sezioni non si può segnare a tempo in <b class="ui">Sync lines</b>: usare <b class="ui">Bars per line</b>.</li>
+  </ul>
+  <div class="roles">
+    <div data-role="admin">Segna le sezioni nella scheda del brano.</div>
+    <div data-role="member">Le segue in Live. Non c'è la riga <b class="ui">Sections on this track</b>.</div>
+  </div>
 </section>

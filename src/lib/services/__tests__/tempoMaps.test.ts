@@ -37,9 +37,16 @@ describe('the tempo map on the song (part T)', () => {
     expect(db.calls).toEqual([{ table: 'songs', update: { tempo_map: map, first_downbeat_ms: 1235 }, eq: [['id', 'song-1']] }]);
   });
 
-  it('removing it keeps "first downbeat at"; 0 is stored as none', async () => {
+  it('removing it keeps "first downbeat at"; 0 is bar 1 at the file’s start (set), null none (live-ready songs §6)', async () => {
     await saveTempoMap({ songId: 'song-1', tempoMap: null, firstDownbeatMs: 0 });
-    expect(db.calls[0].update).toEqual({ tempo_map: null, first_downbeat_ms: null });
+    expect(db.calls[0].update).toEqual({ tempo_map: null, first_downbeat_ms: 0 });
+    await saveTempoMap({ songId: 'song-1', tempoMap: null, firstDownbeatMs: null });
+    expect(db.calls[1].update).toEqual({ tempo_map: null, first_downbeat_ms: null });
+  });
+
+  it('loads bar 1 at the file’s start as 0, not none', async () => {
+    db.row = { tempo_map: null, first_downbeat_ms: 0 };
+    expect((await loadTempoMap('song-1')).firstDownbeatMs).toBe(0);
   });
 
   it('no song: nothing sent', async () => {

@@ -484,6 +484,11 @@ const music: AreaText = {
         {
           type: "note",
           tone: "tip",
+          text: "Aufnahme für einen Song ohne BPM gewählt? Das Formular schlägt eines vor, zum Beispiel „Aus der Aufnahme: etwa 96 BPM (geschätzt).“ Tippe auf **Verwenden**, um es einzutragen, und prüf es durch Mittippen.",
+        },
+        {
+          type: "note",
+          tone: "tip",
           text: "Ein Tempo aus der Aufnahme ist eine Schätzung: Das Formular sagt „Aus der Aufnahme geschätzt: prüfe es durch Mittippen.“",
         },
       ],

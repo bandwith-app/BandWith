@@ -444,6 +444,11 @@ const music: AreaText = {
             "Si el resultado es la mitad o el doble del tempo real, toca ÷2 o ×2.",
           ],
         },
+        {
+          type: "note",
+          tone: "tip",
+          text: "¿Elegiste una grabación para una canción sin BPM? La ficha propone uno, por ejemplo “De la grabación: unos 96 BPM (estimado).” Toca **Usarlo** para rellenarlo y compruébalo marcando el pulso.",
+        },
         { type: "note", tone: "tip", text: "Un tempo sacado de la grabación es una estimación: el formulario dice «Estimado a partir de la grabación: compruébalo marcando el tempo.»" },
       ],
     },

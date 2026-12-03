@@ -43,7 +43,7 @@ describe('201 live v2: song cues', () => {
     for (const c of [...before, 'notes', 'vocal_parts', 'first_downbeat_ms', 'start_cue']) expect(after).toContain(c);
     // Every song column the live pack read at 201 refreshes it (later ones: the
     // migration that adds them re-creates the trigger, liveArrangementsMigration.test.ts).
-    const LATER = ['arrangement', 'tempo_map'];
+    const LATER = ['arrangement', 'tempo_map', 'track_arrangement'];
     for (const c of cols(EXTRA_SONG_COLUMNS).filter((c) => !LATER.includes(c))) expect(after).toContain(c);
     expect(sql.indexOf('DROP TRIGGER IF EXISTS bw_live_pack_song ON public.songs')).toBeGreaterThan(sql.indexOf('ADD COLUMN IF NOT EXISTS start_cue'));
     expect(sql.indexOf('CREATE TRIGGER bw_live_pack_song')).toBeLessThan(sql.lastIndexOf('COMMIT;'));

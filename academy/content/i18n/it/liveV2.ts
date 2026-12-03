@@ -363,6 +363,11 @@ export const liveV2Texts: AreaText['articles'] = [
         ],
       },
       {
+        type: "note",
+        tone: "tip",
+        text: "Se la registrazione del brano è tagliata e le sue sezioni sono segnate (vedi [[live-v2-track-sections]]), Live segue quelle sezioni e il dispositivo del regista fa comunque partire il file. Un ordine vostro, o **Come scritto**, vince su di esse: allora non parte nessun file.",
+      },
+      {
         type: "roles",
         rows: [
           { role: "admin", text: "Imposta l’ordine da **Opzioni**." },
@@ -430,6 +435,17 @@ export const liveV2Texts: AreaText['articles'] = [
         ],
       },
       {
+        type: "list",
+        title: "Battuta 1 trovata nella traccia",
+        items: [
+          "Se il brano non ha ancora la battuta 1, l’app ascolta l’inizio della registrazione sul tuo dispositivo. Se sente un conteggio (bacchette o un click prima della band), dice dove entra la band, per esempio “Conteggio trovato: 4 colpi. Battuta 1 a 0:01.840, dove entra la band.” Se la band parte dopo un silenzio, propone il suo primo colpo.",
+          "Tocca **Usalo** per spostare lì la battuta 1, poi **Ascolta con il click** per controllarla e **Salva**. Finché non salvi, non cambia nulla.",
+          "“Controllala a orecchio.” vuol dire che i colpi non sono al tempo del brano, o che il brano non ha ancora un BPM.",
+          "La battuta 1 si può salvare anche senza mappa del tempo: la riga dice allora **Battuta 1 a** e il tempo.",
+          "Con le sezioni segnate su una registrazione tagliata, la mappa si usa (vedi [[live-v2-track-sections]]).",
+        ],
+      },
+      {
         type: "note",
         tone: "privacy",
         text: "La traccia del click e il file MIDI che scegli vengono letti sul tuo dispositivo. Non vengono caricati.",
@@ -457,7 +473,7 @@ export const liveV2Texts: AreaText['articles'] = [
           ["**Battuta 1**", "Il brano non ha traccia, oppure la battuta 1 è impostata nella sua traccia (vedi [[live-v2-tempo-map]]). Senza, traccia e schermi possono sfasare di tutto il conteggio."],
           ["**Accordi**", "Il brano ha una griglia di accordi, accordi sopra le parole o righe di accordi (vedi [[live-v2-chords-on-the-beat]]). Con il solo testo, Live mostra il testo."],
           ["**Righe del testo**", "Sincronizzate con [[live-v2-sync-lines]], oppure stimate dalla durata del brano (solo un’informazione). Se il testo cambia dopo una sincronizzazione, le righe vanno sincronizzate di nuovo: è una cosa da sistemare."],
-          ["**Durata della traccia**", "La traccia non è molto più corta del testo. Una versione tagliata, come un medley, spalmerebbe tutto il testo su meno tempo."],
+          ["**Durata della traccia**", "La traccia non è molto più corta del testo, oppure le sezioni che suona sono segnate (vedi [[live-v2-track-sections]]). Altrimenti una versione tagliata, come un medley, spalmerebbe tutto il testo su meno tempo."],
         ],
       },
       {
@@ -507,6 +523,62 @@ export const liveV2Texts: AreaText['articles'] = [
         type: "note",
         tone: "tip",
         text: "La sincronizzazione conta dalla battuta 1 e segue la mappa del tempo: se la traccia ha un conteggio iniziale, imposta prima la battuta 1 in **Mappa del tempo**. Un cambio di tempo in seguito non la perde. Un testo cambiato nella scheda va salvato prima: la riga dice “Prima salva il brano con il nuovo testo.”",
+      },
+      {
+        type: "note",
+        tone: "tip",
+        text: "Una registrazione tagliata ad alcune sezioni (vedi [[live-v2-track-sections]]) non si può segnare a tempo: usa **Battute per riga**. Le righe segnate prima di segnarne le sezioni vanno sincronizzate di nuovo.",
+      },
+    ],
+  },
+  {
+    id: "live-v2-track-sections",
+    title: "Segna le sezioni che suona una registrazione tagliata",
+    summary: "Da admin, quando la registrazione di un brano è una versione corta o un pezzo di medley, segna le sezioni che suona: Live le segue e la traccia parte comunque.",
+    roles: ["admin"],
+    kind: "task",
+    keywords: ["sezioni di questa traccia", "versione tagliata", "versione corta", "medley", "base", "traccia più corta", "come scritto"],
+    related: ["live-v2-ready-for-live", "live-v2-arrangement", "live-v2-tempo-map", "live-v2-sync-lines"],
+    body: [
+      {
+        type: "p",
+        text: "Una registrazione che salta delle sezioni (una versione corta, un pezzo di medley) non corrisponde al brano come è scritto. **Pronto per Live** dice allora “La traccia sembra molto più corta del testo (una versione tagliata?).” Segna le sezioni che la registrazione suona, nel suo ordine: Live le segue su ogni telefono e il dispositivo del regista fa comunque partire il file, allineato battuta per battuta.",
+      },
+      {
+        type: "steps",
+        title: "Segna le sezioni",
+        items: [
+          "Nel Repertorio, tocca il brano, poi **Opzioni** (•••) e **Modifica**.",
+          "Vai al passo 2, **Dettagli · opzionale**, e tocca **Sezioni di questa traccia**, sotto **Mappa del tempo**. La riga mostra **Come scritto** o le sezioni segnate.",
+          "In **Ordine**, togli con × le sezioni che la registrazione salta e sposta le altre con le frecce nell’ordine della registrazione.",
+          "In **Aggiungi una sezione**, tocca il nome di una sezione per aggiungerla in fondo, per esempio un ritornello che la registrazione ripete.",
+          "Tocca **Salva**. Si salva subito sul brano.",
+        ],
+      },
+      {
+        type: "list",
+        title: "Buono a sapersi",
+        items: [
+          "La riga c’è per un brano salvato con una registrazione caricata e almeno due sezioni.",
+          "Le sezioni valgono per una registrazione. Se cambi la registrazione del brano non si usano (la riga dice **Segnate su un’altra traccia**) finché non le segni di nuovo.",
+          "**Come scritto** le toglie: la registrazione suona il brano come è scritto.",
+          "La mappa del tempo e la battuta 1 appartengono alla registrazione, quindi restano valide.",
+          "Un ordine che la band imposta in Live, o **Come scritto** lì, vince sulle sezioni della registrazione. Allora il dispositivo del regista non fa partire nessun file (vedi [[live-v2-arrangement]]).",
+          "Una registrazione tagliata ad alcune sezioni non si può segnare a tempo in **Sincronizza righe**: usa **Battute per riga**.",
+        ],
+      },
+      {
+        type: "roles",
+        rows: [
+          {
+            role: "admin",
+            text: "Segna le sezioni nella scheda del brano.",
+          },
+          {
+            role: "member",
+            text: "Le segue in Live. Non c’è la riga **Sezioni di questa traccia**.",
+          },
+        ],
       },
     ],
   },

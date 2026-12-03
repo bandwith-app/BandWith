@@ -5,7 +5,7 @@
  * in the playhead sender's (sent to the band with the Regia state).
  */
 import { useMemo } from 'react';
-import { resolveArrangement } from '@/lib/arrangement';
+import { liveArrangement } from '@/lib/arrangement';
 import { buildTimeline, type PlayheadState } from '@/lib/playhead';
 import { audioCue } from '@/lib/playSequence';
 import { normalizeLyrics } from '@/lib/songFormat';
@@ -29,6 +29,8 @@ export interface CueSong {
   /** Part T: songs.audio_url and its tempo map (raw), for the bars' own tempo. */
   audio?: string | null;
   tempoMap?: unknown;
+  /** D4: the sections the cut track plays (songs.track_arrangement, raw). */
+  trackArrangement?: unknown;
 }
 
 export function regiaCueOf(state: PlayheadState | null | undefined, offset: number, songs: CueSong[]): RegiaCue | null {
@@ -42,13 +44,15 @@ export function regiaCueOf(state: PlayheadState | null | undefined, offset: numb
     bpm: song.bpm,
     durationSeconds: song.durationSeconds,
     lineTiming: song.lineTiming,
-    arrangement: resolveArrangement(song.arrangement, song.setlistArrangement, { backingTrack: song.backingTrack }),
+    // S3 / D4: the band's order, or the cut track's own sections (then the file plays).
+    ...liveArrangement(song),
     // Part T: the track's tempo map (its bars as the file plays them), or a section's "= 92".
     tempoMap: songTempo(song),
     tempoMarks: true,
   });
   // Arranged (S3): the band plays the sections in another order than the
-  // recording; a file can't be cut on stage, so the Regia plays none.
+  // recording; a file can't be cut on stage, so the Regia plays none. The
+  // sections of a cut track (D4) are the file's own order: it plays.
   if (timeline?.arranged) return null;
   // Nothing to follow (no chart, no lyrics): bar 1 is where the playhead starts.
   const cue = timeline

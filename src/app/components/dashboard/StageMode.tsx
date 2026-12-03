@@ -57,7 +57,7 @@ import { WaitingChangesTag } from '@/app/components/event/WaitingChangesTag';
 import { packSavedLabel } from '@/app/components/event/OfflineReadyRow';
 import type { LiveSongExtras } from '@/lib/livePack';
 import type { LiveSongFields } from '@/lib/stageSongs';
-import { arrangementOrder, arrangementWords, resolveArrangement } from '@/lib/arrangement';
+import { arrangementOrder, arrangementWords, resolveArrangement, trackArrangementFor } from '@/lib/arrangement';
 import { firstBarBpm } from '@/lib/tempoMap';
 import { buildTimeline } from '@/lib/playhead';
 import { saveArrangement } from '@/lib/services/arrangements';
@@ -363,9 +363,11 @@ export const StageMode: React.FC<StageModeProps> = ({
     if (!live?.v2 || !live.canReorder || !followSong) return null;
     const written = buildTimeline({ chart: followSong.chart, lyrics: followSong.lyrics, timeSignature: followSong.timeSignature })?.sections ?? [];
     if (written.length < 2) return null;
-    const resolved = resolveArrangement(followSong.arrangement, followSong.setlistArrangement);
+    // D4: with no order of the band's, the sections the cut track plays.
+    const track = trackArrangementFor(followSong.trackArrangement, followSong.audio);
+    const resolved = resolveArrangement(followSong.arrangement, followSong.setlistArrangement, { track });
     const order = resolved ? arrangementOrder(resolved, written) : null;
-    return { written, order, words: arrangementWords(order ?? written.map((_, i) => i), written) };
+    return { written, order, track: !!track, words: arrangementWords(order ?? written.map((_, i) => i), written) };
   }, [live?.v2, live?.canReorder, followSong]);
   const follow = useFollowTempo({ playhead: live?.playhead, song: followSong, isLeader: !!live?.isLeader, click, chords: !!live?.v2 });
   // Live v2 (part T): the click ticks on the playhead's bars, so it follows a track whose tempo changes.
@@ -1248,6 +1250,7 @@ export const StageMode: React.FC<StageModeProps> = ({
                   order={arrangementUi.order}
                   songHas={followSong.arrangement != null}
                   gigHas={followSong.setlistArrangement != null}
+                  trackHas={arrangementUi.track}
                   backingTrack={!!followSong.backingTrack}
                   gigScope={!rehearsal && !!followSong.id}
                   onSave={async (scope, value) => {

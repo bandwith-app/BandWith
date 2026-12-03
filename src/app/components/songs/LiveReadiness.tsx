@@ -55,8 +55,12 @@ const checkStatus = (t: Translate, c: ReadinessCheck): string => {
       return t('Estimated from the song’s length.');
     case 'stale':
       return t('Lines need a new sync: the words changed.');
+    case 'trackCut':
+      return t('Tapped along the whole track: it now plays only some sections.');
     case 'matches':
       return t('Close to the lyrics’ length.');
+    case 'sections':
+      return t('Close to the length of the sections marked on the track.');
     case 'unknown':
       return t('No length to compare.');
     case 'trackShorter':
@@ -77,7 +81,7 @@ const checkFix = (t: Translate, c: ReadinessCheck): string | null => {
     case 'lines':
       return t('Sync the lines again in the song’s form, under Sync lines.');
     case 'length':
-      return t('Attach the full version of the track, or cut the lyrics to the sections you play.');
+      return t('Mark the sections this track plays in the song’s form, under Sections on this track.');
     default:
       return null;
   }
