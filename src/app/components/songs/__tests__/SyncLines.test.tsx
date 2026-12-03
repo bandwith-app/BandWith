@@ -263,7 +263,10 @@ describe('Sync lines: bars per line, without a track', () => {
   it('a saved sync: "Use the estimate" removes it', async () => {
     const { onSave } = sheet({ stored: timingFromBars(LYRICS, [0, 1, 2, 3, 4, 0, 2, 2], 4) });
     const dialog = await screen.findByRole('dialog', { name: /Sync lines/ });
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Use the estimate' }));
+    const estimate = within(dialog).getByRole('button', { name: 'Use the estimate' });
+    // On the black sheet: its ghost text takes the dark theme (it was black on black, Duo 12-02).
+    expect(estimate.closest('.dark')).not.toBeNull();
+    fireEvent.click(estimate);
     await waitFor(() => expect(onSave).toHaveBeenCalledWith(null));
   });
 });
