@@ -122,11 +122,18 @@ const stripNumber = (line: string) => line.replace(BULLET, '').replace(/^\s*\d{1
 /** Section lines of a setlist, not songs. */
 const SECTION = /^(?:set ?list|setlist|scaletta|repertoire|repertorio|songs?|set\s*\d+|part\s*\d+|parte\s*\d+|encore|bis)\s*:?$/i;
 
-/** A line that can't be a song title: too short, a lone number, a section name. */
-const isJunkTitle = (title: string) => {
+/** A line that is only a number ("12", "12.", "#12"). */
+const LONE_NUMBER = /^#?\s*\d{1,3}\s*[.:)\-]?$/;
+
+/**
+ * A line that can't be a song title: too short, a section name, or, in a list
+ * that numbers its songs on lines of their own (`numbered`), a lone number.
+ * Elsewhere "22" and "17" are songs.
+ */
+const isJunkTitle = (title: string, numbered = false) => {
   const alnum = title.replace(/[^\p{L}\p{N}]/gu, '');
   if (alnum.length < 2) return true;
-  if (/^\d+$/.test(alnum) && alnum.length < 3 && /^[\d\s.:)#-]*$/.test(title)) return true;
+  if (numbered && LONE_NUMBER.test(title.trim())) return true;
   return SECTION.test(title.trim());
 };
 
@@ -186,6 +193,8 @@ export const analyzeSongList = (input: string, existing: Known[] = []): Analyzed
   const result: AnalyzedSongList = { songs: [], duplicates: [], skipped: [], oneWordPerLine: false };
   if (lines.length === 0) return result;
 
+  // Numbers on lines of their own, more than a song or two: list marks.
+  const numbered = lines.filter((l) => LONE_NUMBER.test(l)).length >= 3;
   const known = new Set(existing.map((s) => identity(s.title, s.artist)));
   // A line with no artist is the library's song of that title, whoever plays it.
   const knownTitles = new Set(existing.map((s) => identity(s.title)));
@@ -194,7 +203,7 @@ export const analyzeSongList = (input: string, existing: Known[] = []): Analyzed
   const push = (song: ParsedSong | null, line: string) => {
     if (!song) return;
     const title = clean(song.title);
-    if (!title || title.length > 200 || isJunkTitle(title)) {
+    if (!title || title.length > 200 || isJunkTitle(title, numbered)) {
       result.skipped.push(line);
       return;
     }
@@ -309,7 +318,7 @@ export const rtfToText = (rtf: string): string => {
   let out = '';
   let depth = 0;
   let skipFrom = 0; // the depth a skipped group started at (0: none)
-  let ucSkip = 0;
+  let ucSkip = 1; // \ucN: fallback characters after each \uN (RTF default 1)
   const cp1252 = new TextDecoder('windows-1252');
   for (let i = 0; i < rtf.length; i++) {
     const ch = rtf[i];
@@ -358,7 +367,15 @@ export const rtfToText = (rtf: string): string => {
       else if (word === 'u' && m[2]) {
         const n = Number(m[2]);
         out += String.fromCharCode(n < 0 ? n + 65536 : n);
-        i += ucSkip || 1; // the fallback character after \uN
+        // Skip exactly ucSkip fallback characters; \'hh is one of them.
+        for (let k = ucSkip; k > 0 && i + 1 < rtf.length; k--) {
+          const c = rtf[i + 1];
+          if (c === '{' || c === '}') break;
+          if (c === '\\') {
+            if (rtf[i + 2] !== "'") break;
+            i += 4;
+          } else i += 1;
+        }
       }
       continue;
     }

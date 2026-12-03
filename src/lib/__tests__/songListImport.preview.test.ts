@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { analyzeSongList, decodeSongListBytes } from '@/lib/songListImport';
+import { analyzeSongList, decodeSongListBytes, rtfToText } from '@/lib/songListImport';
 
 // Partner 12-02: a .txt list added ~120 songs named "a", "b"… straight into
 // the library, with no way back but deleting them one by one. Now: one title
@@ -27,10 +27,25 @@ describe('analyzeSongList', () => {
   });
 
   it('skips blank, one-letter and junk lines, and says how many', () => {
-    const txt = ['Setlist', 'Set 1:', 'Superstition', 'a', 'b', '-', '•', '12', '', 'SET 2', 'Encore', 'Valerie', '1999'].join('\n');
+    const txt = ['Setlist', 'Set 1:', 'Superstition', 'a', 'b', '-', '•', '7', '', 'SET 2', 'Encore', 'Valerie', '1999'].join('\n');
     const r = analyzeSongList(txt);
     expect(titles(r)).toEqual(['Superstition', 'Valerie', '1999']);
-    expect(r.skipped).toEqual(['Setlist', 'Set 1:', 'a', 'b', '-', '•', '12', 'SET 2', 'Encore']);
+    expect(r.skipped).toEqual(['Setlist', 'Set 1:', 'a', 'b', '-', '•', '7', 'SET 2', 'Encore']);
+  });
+
+  // Hub review #447: "22" (Taylor Swift) and "17" are songs. A lone number is
+  // a list mark only when the list numbers its songs on lines of their own.
+  it('keeps two-digit titles like "22" and "17"', () => {
+    const r = analyzeSongList(['Superstition', '22', 'Valerie', '17', '1999'].join('\n'));
+    expect(titles(r)).toEqual(['Superstition', '22', 'Valerie', '17', '1999']);
+    expect(r.skipped).toEqual([]);
+  });
+
+  it('drops the numbers of a list numbered on lines of their own', () => {
+    const lines = ['Superstition', 'Valerie', 'September', 'Hallelujah', 'Creep', 'Yesterday', 'Imagine', 'Wonderwall', 'Hotel California', 'Respect', 'Africa', 'Jolene'];
+    const r = analyzeSongList(lines.flatMap((t, i) => [`${i + 1}`, t]).join('\n'));
+    expect(titles(r)).toEqual(lines);
+    expect(r.skipped).toEqual(lines.map((_, i) => `${i + 1}`));
   });
 
   it('the reported file: one letter or word per line makes no songs out of letters', () => {
@@ -107,5 +122,20 @@ describe('decodeSongListBytes', () => {
       'Café del Mar',
       'Valerie',
     ]);
+  });
+
+  // Hub review #447: \ucN says how many fallback characters follow each \uN
+  // (1 when not given). TextEdit writes \uc0: none, the next letter is text.
+  it('TextEdit \\uc0: the letter after \\uN is text, not a fallback', () => {
+    expect(rtfToText('{\\rtf1\\uc0 Don\\uc0\\u8217 t Stop\\par}')).toBe('Don’t Stop\n');
+    expect(rtfToText('{\\rtf1\\uc0 Caf\\u233 \\par}')).toBe('Café\n');
+  });
+
+  it('Word \\uc1: skips exactly one fallback, \\\'hh counting as one', () => {
+    expect(rtfToText("{\\rtf1\\uc1 Don\\u8217\\'92t Stop\\par}")).toBe('Don’t Stop\n');
+    expect(rtfToText('{\\rtf1\\uc1 Caf\\u233?s\\par}')).toBe('Cafés\n');
+    // No \\uc at all: the RTF default is 1.
+    expect(rtfToText('{\\rtf1 Caf\\u233?s\\par}')).toBe('Cafés\n');
+    expect(rtfToText("{\\rtf1\\uc2 Don\\u8217\\'92\\'92t\\par}")).toBe('Don’t\n');
   });
 });
