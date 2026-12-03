@@ -207,7 +207,7 @@ const music: AreaModule = {
           head: ["Tab", "What it shows", "When"],
           rows: [
             ["**Lyrics & chords**", "The song's words. The first line of the band notes sits on top as a card: tap it to jump to **Band notes**. Switch between **Lyrics** and **Lyrics & chords**; on chords, − and + around the key transpose what you see.", "Always. It is named **Lyrics** when the song has no chords"],
-            ["**Chart**", "The chord chart. **Open chart** opens the uploaded chart or the sheet music link.", "When the song has a chord chart or an uploaded chart"],
+            ["**Chart**", "The chord chart. **Open chart** opens the uploaded chart or the sheet music link. − and + around the key transpose it for you, the same key as on **Lyrics & chords**.", "When the song has a chord chart or an uploaded chart"],
             ["**Audio**", "**Play the recording** plays it in the mini player, and it keeps playing while you read the lyrics; **Pause** stops it. With only a link, the button is **Open in Spotify** or **Open in YouTube** and opens outside the app.", "When the song has a recording or a Spotify or YouTube link"],
             ["**Band notes**", "What was noted at rehearsals and the band's notes on the song, or “No band notes on this song yet.”", "Always"],
             ["**My notes**", "Your own notes and files on the song. Only you see them (see [[my-notes-and-files]]).", "Always"],

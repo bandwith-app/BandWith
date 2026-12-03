@@ -177,7 +177,7 @@ const music: AreaText = {
           head: ["Pestaña", "Qué muestra", "Cuándo"],
           rows: [
             ["**Letra y acordes**", "La letra de la canción. La primera línea de las notas para la banda aparece arriba como tarjeta: tócala para ir a **Notas para la banda**. Cambia entre **Letra** y **Letra y acordes**; en los acordes, − y + junto al tono transponen lo que ves.", "Siempre. Se llama **Letra** cuando la canción no tiene acordes"],
-            ["**Partitura**", "El cuadro de acordes. **Abrir partitura** abre el cifrado subido o el enlace a la partitura.", "Cuando la canción tiene un cuadro de acordes o un cifrado subido"],
+            ["**Partitura**", "El cuadro de acordes. **Abrir partitura** abre el cifrado subido o el enlace a la partitura. − y + junto al tono lo transponen para ti, con el mismo tono que en **Letra y acordes**.", "Cuando la canción tiene un cuadro de acordes o un cifrado subido"],
             ["**Audio**", "**Escuchar la grabación** la reproduce en el minirreproductor, y sigue sonando mientras lees la letra; **Pausa** la detiene. Si solo hay un enlace, el botón es **Abrir en Spotify** o **Abrir en YouTube** y se abre fuera de la app.", "Cuando la canción tiene una grabación o un enlace de Spotify o YouTube"],
             ["**Notas para la banda**", "Lo que se anotó en los ensayos y las notas de la banda sobre la canción, o «Aún no hay notas de la banda en esta canción.»", "Siempre"],
             ["**Mis notas**", "Tus notas y archivos sobre la canción. Solo los ves tú (consulta [[my-notes-and-files]]).", "Siempre"],
