@@ -234,8 +234,10 @@ export const RegiaBar: React.FC<BarProps> = ({ regia, songs, currentIndex, canAd
       <section
         aria-label={t('Stage manager')}
         // Shrinks when the screen is short (a phone with the times grid above): only the output
-        // line scrolls, the status and the Play controls always stay in view.
-        className={cn('flex flex-col gap-2 min-h-0 overflow-hidden rounded-[16px] border px-4 py-3', className)}
+        // line scrolls, the status and the Play controls always stay in view. Never below them:
+        // no min-h-0 / overflow-hidden here, so its least height is its fixed rows (the messages
+        // scroll). With them it could be squeezed to its label alone (release gate 2, D7).
+        className={cn('flex flex-col gap-2 rounded-[16px] border px-4 py-3', className)}
         style={{ borderColor: accent }}
       >
         {/* Label and status share the Turn off button's height (the setlist below keeps its room on short screens). */}

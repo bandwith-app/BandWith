@@ -527,11 +527,16 @@ export const StageMode: React.FC<StageModeProps> = ({
         onAddSong={() => setExtraOpen(true)}
         onFullScreen={regia.on ? () => setRegiaFullPref(true) : undefined}
         accent={accentColor}
-        className="mb-2"
+        // A phone or the closed Duo on its side: the column scrolls, so the card keeps its whole
+        // height above the song instead of shrinking to a strip (release gate 2, D7).
+        className={cn('mb-2', showLyrics && '[@media(max-height:520px)_and_(min-width:600px)]:shrink-0')}
       />
     ) : null;
   // Live v2: "Play audio here" is a setting (Options) until this device plays or lost the role.
   const regiaInOptions = v2Song && !!regia && !regia.on && regia.lostTo === null;
+  // Live v2 in Laptop pose: the song and the deck cover Stage mode, so the card goes on the deck
+  // (the flat half, clear of the hinge) instead of under them (release gate 2, D6).
+  const regiaInDeck = v2Song && laptop && !!live && !regiaFull && !!regiaBar && !regiaInOptions;
   const [optionsOpen, setOptionsOpen] = useState(false);
   // "Play audio here" in Options opens the Regia's full screen: the sheet closes, not left under it (gate 12-03).
   useEffect(() => {
@@ -1050,7 +1055,7 @@ export const StageMode: React.FC<StageModeProps> = ({
               className="pb-2"
             />
           )}
-          {regiaBar && !regiaInOptions && regiaBar}
+          {regiaBar && !regiaInOptions && !regiaInDeck && regiaBar}
           {regia?.nowPlaying && live && (
             <NowPlayingStrip
               nowPlaying={regia.nowPlaying}
@@ -1647,7 +1652,7 @@ export const StageMode: React.FC<StageModeProps> = ({
             </div>
           }
           deck={
-            <StageV2LaptopDeck songs={songs} index={Math.max(0, current)} skipped={live.skipped} follow={follow} me={v2Me} crew={crew} accent={accentColor} chordSource={chordSource}>
+            <StageV2LaptopDeck songs={songs} index={Math.max(0, current)} skipped={live.skipped} follow={follow} me={v2Me} crew={crew} accent={accentColor} chordSource={chordSource} regia={regiaInDeck ? regiaBar : null}>
               {renderV2Transport({ onOptions: () => setOptionsOpen(true) })}
             </StageV2LaptopDeck>
           }
