@@ -22,12 +22,14 @@ const mix = (body: string) => Number(body.match(/background-color:\s*color-mix\(
 
 describe('Live: the lyric line being sung is easy to see', () => {
   for (const selector of ['[data-follow-on] [data-line][data-follow-now]', '[data-follow-chords] [data-line][data-follow-now]']) {
-    it(`${selector}: a lime bar left of the words and a clear background`, async () => {
+    it(`${selector}: a thin lime bar left of the words and a clear background`, async () => {
       const body = ruleOf(await readFollowCss(), selector);
-      // The bar sits outside the line (no padding on lyric lines: inside it would cover the first letter).
-      const bar = body.match(/-(\d+)px 0 0 0 var\(--bw-follow\)/);
+      // A thin bar just left of the words: a shadow outside the line (no padding on lyric lines:
+      // inside it would cover the first letter), and no other shadow under it to show through.
+      const bar = body.match(/box-shadow:\s*-(\d+)px 0 0 0 var\(--bw-follow\);/);
       expect(bar).not.toBeNull();
-      expect(Number(bar![1])).toBeGreaterThanOrEqual(8);
+      expect(Number(bar![1])).toBeGreaterThanOrEqual(2);
+      expect(Number(bar![1])).toBeLessThanOrEqual(4);
       expect(body).not.toMatch(/inset/);
       expect(mix(body)).toBeGreaterThanOrEqual(20);
     });
