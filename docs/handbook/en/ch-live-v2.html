@@ -6,6 +6,7 @@
 
   <h3 id="art-live-v2-screen" data-roles="admin,member">The Live screen: strip, song and buttons</h3>
   <p>Live opens on the song. A strip at the top says where the band is in the setlist, the song fills the middle, and three big buttons sit at the bottom. Everything else is in <b class="ui">Options</b> (see <a data-ref="live-v2-options">Options in Live: views, text size and tools</a>).</p>
+  <figure class="shot" data-shot="live-v2-screen" data-device="tablet"><figcaption>Live before the first song: the setlist beside it, the song with its chord rows, and Play with the count-in's tempo.</figcaption></figure>
   <p class="steps-title">The strip at the top</p>
   <ul>
     <li>The song's place in the setlist and its title, for example “04/12 Superstition”. A song struck off for tonight is crossed out.</li>
@@ -115,7 +116,8 @@
   </ul>
 
   <h3 id="art-live-v2-chords-on-the-beat" data-roles="admin,member">The chord to play now, lit on its beat</h3>
-  <p>While the band plays a song, the chord to play now lights up on its beat, in the chord chart and in the chords over the lyrics. The bar and the line it is in keep a soft highlight.</p>
+  <p>While the band plays a song, the chord to play now lights up on its beat, in the chord chart and in the chords over the lyrics. The bar it is in keeps a soft highlight. The line being sung is tinted, with a thin bar along its left edge, so you find your place at a glance. Nothing on the screen moves or changes size.</p>
+  <figure class="shot" data-shot="live-v2-chords-lit" data-device="tablet"><figcaption>G lit on its beat in the verse's chord row, the row softly lit, and the line being sung tinted, with the bar at its edge. On the left, the chord now and the next one in big type.</figcaption></figure>
   <ul>
     <li>Chords written as a row at the top of a section, for example ♪ [Am] [F] [C] [G], are that section's progression: they repeat bar by bar under the sung lines, and the row stays softly lit while it plays. Bar lines (|) or a wider gap mark the bars; with neither, each chord is one bar.</li>
     <li>A row with nothing sung after it, such as an intro or a solo, plays its bars as many times as its <b class="ui">x2</b>, <b class="ui">(x3)</b> or <b class="ui">repeat</b> says. Words like <b class="ui">to top</b> or <b class="ui">D.C.</b> are shown, not played.</li>
@@ -218,30 +220,33 @@
   <ul>
     <li>When the song has no bar 1 yet, the app listens to the start of the recording on your device. If it hears a count-in (sticks or a click before the band), it says where the band comes in, for example <b class="ui">Count-in found: 4 hits. Bar 1 at 0:01.840, where the band comes in.</b> If the band starts after silence, it proposes the band's first hit.</li>
     <li>Tap <b class="ui">Use it</b> to move bar 1 there, then tap <b class="ui">Listen with the click</b> to check it, and <b class="ui">Save</b>. Nothing is saved until you do.</li>
-    <li><b class="ui">Check it by ear.</b> means the hits are not at the song's tempo, or the song has no BPM yet.</li>
+    <li><b class="ui">Check it by ear.</b> follows a guess to check: the band's first hit after silence, hits that are not at the song's tempo, or a song with no BPM yet.</li>
     <li>Bar 1 can be saved without a tempo map: the row then says <b class="ui">Bar 1 at</b> and the time.</li>
     <li>With the sections marked on a cut recording, the map is used (see <a data-ref="live-v2-track-sections">Mark the sections a cut recording plays</a>).</li>
   </ul>
+  <figure class="shot" data-shot="live-v2-bar1-found" data-device="phone"><figcaption>The tempo map of a track with no bar 1 yet: where the band starts, and <b class="ui">Use it</b>.</figcaption></figure>
   <aside class="note privacy">The click track and the MIDI file you pick are read on your device. They are not uploaded.</aside>
 
   <h3 id="art-live-v2-ready-for-live" data-roles="admin,member">Ready for Live: what a song needs before the gig</h3>
   <p>Before the gig, BandWith checks what Live needs to follow each song with the band. On the song's page, the <b class="ui">Ready for Live</b> row shows a check, or how many things there are to fix. Tap it to see the list.</p>
   <table class="grid">
-    <thead><tr><th>Check</th><th>Ready when</th></tr></thead>
+    <thead><tr><th>Check</th><th>Ready when</th><th>How an admin fixes it</th></tr></thead>
     <tbody>
-      <tr><td><b class="ui">Tempo</b></td><td>The song has a BPM. Without one, Live can't follow it.</td></tr>
-      <tr><td><b class="ui">Bar 1</b></td><td>The song has no track, or bar 1 is set in its track (see <a data-ref="live-v2-tempo-map">Make a tempo map for a backing track</a>). Without it, the track and the screens can be off by the count-in.</td></tr>
-      <tr><td><b class="ui">Chords</b></td><td>The song has a chord chart, chords over the words or chord rows. With words only, Live shows the words. With nothing written, it's information only: Live still plays the track and the click, and the song isn't counted as not ready.</td></tr>
-      <tr><td><b class="ui">Lyric lines</b></td><td>Synced (see <a data-ref="live-v2-sync-lines">Sync lines: tap where each line starts</a>), or estimated from the song's length (information only). When the words change after a sync, the lines need a new one: that is a fix.</td></tr>
-      <tr><td><b class="ui">Track length</b></td><td>The track is not much shorter than the lyrics, or the sections it plays are marked (see <a data-ref="live-v2-track-sections">Mark the sections a cut recording plays</a>). Otherwise a cut version, such as a medley, would spread the whole lyrics over less time.</td></tr>
+      <tr><td><b class="ui">Tempo</b></td><td>The song has a BPM. Without one, Live can't follow it.</td><td>Tap the tempo in the song's form.</td></tr>
+      <tr><td><b class="ui">Bar 1</b></td><td>The song has no track, or bar 1 is set in its track (see <a data-ref="live-v2-tempo-map">Make a tempo map for a backing track</a>). Without it, the track and the screens can be off by the count-in.</td><td>Set where bar 1 is in the song's form, under <b class="ui">Tempo map</b>. The app can find it in the track.</td></tr>
+      <tr><td><b class="ui">Chords</b></td><td>The song has a chord chart, chords over the words or chord rows. With words only, Live shows the words. With nothing written, it's information only: Live still plays the track and the click, and the song isn't counted as not ready.</td><td>Nothing to fix. To light chords in Live, write them over the words or in rows, or import a chord chart.</td></tr>
+      <tr><td><b class="ui">Lyric lines</b></td><td>Synced (see <a data-ref="live-v2-sync-lines">Sync lines: tap where each line starts</a>), or estimated from the song's length (information only). When the words change after a sync, the lines need a new one: that is a fix.</td><td>Sync the lines again in the song's form, under <b class="ui">Sync lines</b>.</td></tr>
+      <tr><td><b class="ui">Track length</b></td><td>The track is not much shorter than the lyrics, or the sections it plays are marked (see <a data-ref="live-v2-track-sections">Mark the sections a cut recording plays</a>). Otherwise a cut version, such as a medley, would spread the whole lyrics over less time.</td><td>Mark the sections the track plays in the song's form, under <b class="ui">Sections on this track</b>.</td></tr>
     </tbody>
   </table>
+  <figure class="shot" data-shot="live-v2-ready-song" data-device="phone"><figcaption>Ready for Live on a song whose track has no bar 1 yet: each check, and the fix an admin sees.</figcaption></figure>
   <p class="steps-title">On a setlist</p>
   <ul>
     <li>A gig's or a rehearsal's setlist shows a line such as “3 songs aren’t ready for Live”. Tap it to see those songs and what each one is missing.</li>
     <li>When every song is ready, the line says <b class="ui">All songs are ready for Live</b>.</li>
   </ul>
-  <aside class="note tip">Admins see how to fix each check, and <b class="ui">Edit the song</b> opens the song's form. Members see what is missing, and their admins fix it.</aside>
+  <figure class="shot" data-shot="live-v2-ready-setlist" data-device="phone"><figcaption>Tonight's setlist: the line under the songs says one song isn't ready for Live.</figcaption></figure>
+  <aside class="note tip">Admins see how to fix each check, and <b class="ui">Edit the song</b> opens the song's form. Members see the status only: what each check found, with no fixes and no button. On a setlist they read “Your admins can fix these before the gig.”</aside>
 
   <h3 id="art-live-v2-sync-lines" data-roles="admin">Sync lines: tap where each line starts</h3>
   <p>Live places the lines from the song's length until you sync them. Syncing takes one listen: tap when each line starts, and Live follows the lines where they're sung. The sections and their chord rows follow the lines too, so a long verse or a short chorus plays the bars it really has.</p>
@@ -257,6 +262,7 @@
     <li>Tapped too early? <b class="ui">Undo</b> takes the last tap back. Lost your place? <b class="ui">Back 5 s</b> moves the track back and drops the lines tapped after that point. <b class="ui">Start over</b> clears them all.</li>
     <li>When every line is tapped, tap <b class="ui">Save</b>.</li>
   </ol>
+  <figure class="shot" data-shot="live-v2-sync-lines" data-device="phone"><figcaption>Sync lines while the track plays: three lines tapped, the next one on the big button.</figcaption></figure>
   <p class="steps-title">No track: bars per line</p>
   <ol class="steps">
     <li>Without a recording, with one this device can’t play, or in <b class="ui">Bars per line</b>, each line has − and + to say how many bars it lasts, from bar 1. It starts from Live's estimate.</li>
@@ -275,6 +281,7 @@
     <li>Under <b class="ui">Add a section</b>, tap a section's name to add it at the end, for example a chorus the recording plays once more.</li>
     <li>Tap <b class="ui">Save</b>. It is saved on the song straight away.</li>
   </ol>
+  <figure class="shot" data-shot="live-v2-track-sections" data-device="phone"><figcaption><b class="ui">Sections on this track</b>: the order the recording plays, <b class="ui">Add a section</b>, <b class="ui">As written</b> and <b class="ui">Save</b>.</figcaption></figure>
   <p class="steps-title">Good to know</p>
   <ul>
     <li>The row is there for a saved song with an uploaded recording and at least two sections.</li>

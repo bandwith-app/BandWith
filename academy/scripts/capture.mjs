@@ -17,10 +17,13 @@
  * Run one capture job at a time (two-phone shots share one browser's storage).
  * A recipe named <id>@wide replaces <id> on tablet and web; <id>@tablet or <id>@web on that device only.
  * Output: academy/public/shots/<id>@<device>.webp at the Academy widths
- * (phone 780, tablet 1600, web 1800). Then run `node academy/scripts/shot-files.mjs`.
+ * (phone and Duo closed 780, tablet and Duo book 1600, web 1800, Duo Laptop 900). Then run `node academy/scripts/shot-files.mjs`.
  *
- * Duo captures come from the iPhone Duo simulator (see the Academy notes); this
- * script covers phone, tablet and web only.
+ * Duo: --devices duoClosed,duoBook,duoLaptop emulates the iPhone Duo as the e2e's Duo profiles do
+ * (e2e/support/devices.ts): the screen size and the display regions the native shell would send
+ * (status column, fold, hinge), so the app lays itself out as on the device. The phone's own clock
+ * and camera block aren't drawn: that corner stays empty. duoClosed takes the phone's recipe,
+ * duoBook the wide one (<id>@duoBook or <id>@duoLaptop override them).
  */
 import { spawn, execFileSync } from 'node:child_process';
 import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
@@ -37,7 +40,38 @@ const DEVICES = {
   phone: { width: 390, height: 844, mobile: true, webp: 780 },
   tablet: { width: 1180, height: 820, mobile: true, webp: 1600 },
   web: { width: 1440, height: 900, mobile: false, webp: 1800 },
+  // The Duo's postures, with the regions of e2e/support/devices.ts (DUO_CLOSED_P, DUO_BOOK, DUO_LAPTOP).
+  duoClosed: { width: 466, height: 678, mobile: true, webp: 780,
+    regions: { status: { x: 382, y: 0, w: 84, h: 82, edge: 'right' }, division: null, hinge: { status: 'closed', angle: 0 } } },
+  duoBook: { width: 951, height: 669, mobile: true, webp: 1600, wide: true,
+    regions: { status: { x: 881, y: 0, w: 70, h: 669, edge: 'right' }, division: { x: 455, y: 0, w: 40, h: 669 }, hinge: { status: 'partial', angle: 110 } } },
+  duoLaptop: { width: 669, height: 951, mobile: true, webp: 900,
+    regions: { status: { x: 525, y: 0, w: 144, h: 82, edge: 'right' }, division: { x: 0, y: 455, w: 669, h: 40 }, hinge: { status: 'partial', angle: 100 } } },
 };
+for (const k of ['tablet', 'web']) DEVICES[k].wide = true;
+
+/** The native shell's bootstrap (as e2e/support/devices.ts duoInitScript): the regions, before the app's first line. */
+const duoScript = (regions) => `(() => {
+  const arg = ${JSON.stringify(regions)};
+  function apply(r) {
+    window.__bwRegions = r;
+    const el = document.documentElement;
+    if (!el) return;
+    const vw = (r.viewport && r.viewport.w) || window.innerWidth, s = r.status, edge = s ? s.edge || 'right' : null;
+    el.style.setProperty('--bw-status-clear-x', s && edge === 'right' ? Math.max(0, vw - s.x) + 'px' : '0px');
+    el.style.setProperty('--bw-status-clear-left', s && edge === 'left' ? Math.max(0, s.x + s.w) + 'px' : '0px');
+    el.style.setProperty('--bw-status-clear-y', s && edge !== 'bottom' ? s.y + s.h + 'px' : '0px');
+    el.toggleAttribute('data-bw-status-column', !!s);
+    if (edge) el.setAttribute('data-bw-status-edge', edge); else el.removeAttribute('data-bw-status-edge');
+    el.toggleAttribute('data-bw-fold', !!r.division);
+    window.dispatchEvent(new CustomEvent('bwregions', { detail: r }));
+  }
+  const regions = () => ({ ...arg, viewport: { w: window.innerWidth, h: window.innerHeight } });
+  window.__bwApplyRegions = apply;
+  window.__bwRegions = regions();
+  document.addEventListener('DOMContentLoaded', () => apply(regions()));
+})()`;
+const duoScripts = new Map();
 
 /**
  * Steps: 'click:<text>' (button/link/role=button whose aria-label or text starts
@@ -144,6 +178,20 @@ const SEEDS = {
     db.event_hold_answers = [['Marta', 'free'], ['Sam', 'free'], ['Lena', 'busy']]
       .map(([name, answer]) => ({ event_id: ev.id, user_id: who(name), answer, answered_at: at }));
   }`),
+  // The new Live (band flag live_v2, on for every band since the live-ready release): this device's own switch.
+  v2: `(localStorage.setItem('bw-live-v2', 'on'), true)`,
+  // Live-ready songs: "Ferry Lights" (chord rows, its track with bar 1 and a tempo map, lines tapped along)
+  // opens tonight's set, and "Paper Boats" has a track whose bar 1 isn't set yet.
+  ferry: dbSeed(`(db) => {
+    const gig = db.events.find((e) => e.title === 'Rooftop Session');
+    const song = (title) => db.songs.find((x) => x.title === title);
+    const rows = db.setlist_songs.filter((r) => r.setlist_id === gig.setlist_id).sort((a, b) => a.set_number - b.set_number || a.position - b.position);
+    rows[0].song_id = song('Ferry Lights').id;
+    rows[1].song_id = song('Paper Boats').id;
+    Object.assign(song('Paper Boats'), { audio_url: '${AUDIO}paper-boats.wav', first_downbeat_ms: null });
+  }`),
+  // Ferry Lights' bar 1 and tempo map taken away: the tempo map sheet finds bar 1 in the track.
+  nobar1: dbSeed(`(db) => { Object.assign(db.songs.find((x) => x.title === 'Ferry Lights'), { first_downbeat_ms: null, tempo_map: null, line_timing: null }); }`),
   // Every song with an audio file, for the stage manager (the e2e serves a silent WAV instead).
   audio: dbSeed(`(db) => { db.songs.forEach((s, i) => { s.audio_url = '${AUDIO}' + i + '.wav'; }); }`),
   // Open notes from the Weekly rehearsal a week back (as e2e/specs/to-practise.spec.ts):
@@ -177,6 +225,15 @@ const SONG = (title) => `js:(() => { const r = [...document.querySelectorAll('[d
 /** One of a song's actions, from its page's Options (Edit, Edit chords…). */
 const SONG_ACTION = (title, action) => ['click:Repertoire', 'wait:800', SONG(title), 'wait:1200', 'clickin:[data-testid=song-page]|Options', 'wait:600', `click:${action}`, 'wait:1200'];
 const SONG_TAB = ['click:Lyrics & chords', 'wait:1200'];
+/** The button with that aria-label that is on top at its own center (a layer's, not the screen's under it). */
+const TOP_CLICK = (label) => `js:(() => { const b = [...document.querySelectorAll('[aria-label=${JSON.stringify(label)}]')].find((e) => { const r = e.getBoundingClientRect();
+  return r.width > 0 && e.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)); }); b.click(); return true; })()`;
+/** On a phone held upright the stage manager's setlist is behind its "Setlist 01/10" button: open it (no-op on wider screens). */
+const OPEN_SETLIST = `js:(() => { const b = [...document.querySelectorAll('button')].find((e) => /^setlist \\d+\\/\\d+$/i.test(e.innerText.trim())); b?.click(); return true; })()`;
+/** Ferry Lights' form at step 2 (Details · optional), in the new Live: the tempo tools. */
+const FERRY_FORM = ['seed:v2', 'seed:ferry', ...SONG_ACTION('Ferry Lights', 'Edit'), 'click:Next', 'wait:1200'];
+/** Sync lines' big button: tap the line it shows. */
+const TAP_LINE = `js:(() => { const b = [...document.querySelectorAll('[role=dialog] button')].find((e) => /^tap\\n/i.test(e.innerText)); b.click(); return b.innerText; })()`;
 const COUNT_2 = ['click:Count in the band', `until:document.querySelector('[data-testid="countin-number"]')?.textContent === '2'`, 'wait:120', 'now'];
 // The leader (second tab) goes to Harbor Lights and turns Follow the tempo on (the switch is kept
 // on the device, so the member's tab has it on too), the member opens the chord chart, the leader starts.
@@ -338,7 +395,21 @@ const RECIPES = {
   // Home's Your turn with the songs to practise from last week's rehearsal.
   'home-to-practise': ['seed:focus', 'seed:practise', 'wait:500'],
   // The stage manager on tonight's gig: every song's audio loaded, September playing.
-  'stage-manager': ['seed:audio', ...STAGE, 'click:Stage manager: play audio here', 'until:/Audio ready 10\\/10/i.test(document.body.innerText)', 'click:Play September', 'wait:1500'],
+  // ── Live-ready release (Dec 6): the new Live, Ready for Live, Sync lines, Sections, bar 1, the full-screen stage manager ──
+  // The stage manager's full screen (#457): every song's audio loaded, Paper Boats cued (not sent yet).
+  'stage-manager': ['seed:v2', 'seed:ferry', 'seed:audio', ...STAGE, TOP_CLICK('Options'), 'wait:800', 'click:Stage manager: play audio here',
+    'until:/Audio ready 10\\/10/i.test(document.body.innerText)', 'wait:600', OPEN_SETLIST, 'wait:800', 'click:Cue Paper Boats', 'wait:1200'],
+  'live-v2-screen': ['seed:v2', 'seed:ferry', ...STAGE],
+  // Ferry Lights played by the leader: the second line of the verse sung, G lit in the chord row.
+  'live-v2-chords-lit': ['seed:v2', 'seed:ferry', ...STAGE, 'click:Play', `until:/Staten/.test(document.querySelector('[data-line][data-follow-now]')?.innerText || '')`, 'wait:900', 'now'],
+  'live-v2-ready-song': ['seed:v2', 'seed:ferry', 'click:Repertoire', 'wait:800', SONG('Paper Boats'), 'wait:1200', 'click:Ready for Live', 'wait:1000'],
+  'live-v2-ready-song@wide': ['seed:v2', 'seed:ferry', 'click:Repertoire', 'wait:800', SONG('Paper Boats'), 'wait:1200', LIST_TOP, 'click:Ready for Live', 'wait:1000'],
+  'live-v2-ready-setlist': ['seed:v2', 'seed:ferry', 'click:Calendar', 'wait:800', 'click:Rooftop Session', 'wait:1500', CENTER('[data-testid=setlist-live-readiness]'), 'wait:600'],
+  'live-v2-ready-setlist@wide': ['seed:v2', 'seed:ferry', 'click:Calendar', 'wait:800', 'click:Rooftop Session', 'wait:1500', 'click:Setlist', 'wait:1200', CENTER('[data-testid=setlist-live-readiness]'), 'wait:600'],
+  // Three lines tapped along with Ferry Lights' track, a bar apart from its bar 1.
+  'live-v2-sync-lines': [...FERRY_FORM, 'click:Sync lines', 'wait:1500', 'click:Play', 'wait:1000', TAP_LINE, 'wait:4000', TAP_LINE, 'wait:3000', TAP_LINE, 'wait:1200'],
+  'live-v2-track-sections': [...FERRY_FORM, 'click:Sections on this track', 'wait:1500'],
+  'live-v2-bar1-found': ['seed:nobar1', ...FERRY_FORM, 'click:Tempo map', `until:!!document.querySelector('[data-bar1-guess]')`, 'wait:600'],
 };
 
 const args = process.argv.slice(2);
@@ -585,6 +656,9 @@ async function setClock(send, offset) {
 
 /** The device's screen, in the dark theme (the app follows the system setting; Academy shots are dark). */
 async function emulate(send, d) {
+  if (duoScripts.has(send)) await send('Page.removeScriptToEvaluateOnNewDocument', { identifier: duoScripts.get(send) });
+  duoScripts.delete(send);
+  if (d.regions) duoScripts.set(send, (await send('Page.addScriptToEvaluateOnNewDocument', { source: duoScript(d.regions) })).identifier);
   await send('Emulation.setDeviceMetricsOverride', { width: d.width, height: d.height, deviceScaleFactor: 2, mobile: d.mobile });
   await send('Emulation.setTouchEmulationEnabled', { enabled: d.mobile });
   await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: 'dark' }] });
@@ -608,7 +682,7 @@ async function capture({ send, newTab }, device, shotId, steps) {
   await setClock(send, clock);
   await send('Network.emulateNetworkConditions', { offline: false, latency: 0, downloadThroughput: -1, uploadThroughput: -1 });
   await send('Storage.clearDataForOrigin', { origin: new URL(base).origin, storageTypes: 'all' });
-  if (steps.includes('seed:audio')) {
+  if (steps.some((s) => s === 'seed:audio' || s === 'seed:ferry')) {
     // The songs' audio links: a silent WAV, answered here.
     send.on('Fetch.requestPaused', ({ requestId }) => send('Fetch.fulfillRequest', { requestId, responseCode: 200, body: SILENT_WAV,
       responseHeaders: [{ name: 'content-type', value: 'audio/wav' }, { name: 'access-control-allow-origin', value: '*' }] }));
@@ -693,7 +767,7 @@ try {
     for (const shotId of ids) {
       // Steps are split at ';' before a step name, so a js: step may hold semicolons.
       const steps = shotId === 'explore' ? (explore || '').split(/;(?=(?:lead:)?(?:click|clickin|scroll|top|push|wait|js|until|fill|offline|online|now|member|seed|venue)(?::|;|$))/).filter(Boolean)
-        : RECIPES[`${shotId}@${device}`] || (device !== 'phone' && RECIPES[`${shotId}@wide`]) || RECIPES[shotId];
+        : RECIPES[`${shotId}@${device}`] || (DEVICES[device].wide && RECIPES[`${shotId}@wide`]) || RECIPES[shotId];
       if (!steps) throw new Error(`no recipe for ${shotId}`);
       await capture(browser, device, shotId, steps);
     }
