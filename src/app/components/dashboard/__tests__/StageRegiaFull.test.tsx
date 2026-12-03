@@ -142,6 +142,27 @@ describe('Stage manager full screen (StageRegiaFull)', () => {
     expect(l.go).not.toHaveBeenCalled();
   });
 
+  it('a swipe while a song plays only cues the next song: the audio goes on, the band stays until Play in sync', () => {
+    const r = regia({ status: 'playing', loadedId: 'r1', positionMs: 61_000, durationMs: 250_000 });
+    const l = live();
+    render(stage(r, l));
+    const song = layer().querySelector<HTMLElement>('[data-regia-song]')!;
+    fireEvent.pointerDown(song, { pointerId: 1, pointerType: 'touch', clientX: 600, clientY: 400 });
+    fireEvent.pointerUp(song, { pointerId: 1, pointerType: 'touch', clientX: 400, clientY: 400 });
+    expect(heading()).toHaveTextContent('Low Tide in Red Hook');
+    expect(within(layer()).getByText('Cued · not sent')).toBeTruthy();
+    // Nothing reached the audio or the band.
+    expect(r.play).not.toHaveBeenCalled();
+    expect(r.toggle).not.toHaveBeenCalled();
+    expect(r.stop).not.toHaveBeenCalled();
+    expect(l.select).not.toHaveBeenCalled();
+    expect(l.go).not.toHaveBeenCalled();
+    // The song on air is still marked playing in the list.
+    expect(within(layer()).getByRole('button', { name: 'Cue Harbor Lights' })).toHaveAttribute('aria-current', 'true');
+    fireEvent.click(within(layer()).getByRole('button', { name: /^Play in sync/ }));
+    expect(r.play).toHaveBeenCalledWith(1);
+  });
+
   it('the row ▶ plays that song at once', () => {
     const r = regia();
     render(stage(r));

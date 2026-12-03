@@ -332,7 +332,13 @@ test.describe('Stage manager mode (Regia): the admin plays, the band follows', (
     const cues = list.getByRole('button', { name: new RegExp(`^${app.t('Cue {title}', { title: '' })}`) });
     await expect(cues.nth(0)).toBeInViewport({ ratio: 1 });
     await expect(cues.nth(1)).toBeInViewport({ ratio: 1 });
-    if (list !== full) await app.page.keyboard.press('Escape');
+    // On a phone the rows were in the sheet: Escape closes it (and only it: Back is LIFO).
+    const sheet = app.page.getByRole('dialog', { name: app.t('Setlist') });
+    if (await sheet.isVisible()) {
+      await app.page.keyboard.press('Escape');
+      await expect(sheet).toHaveCount(0);
+    }
+    await expect(app.page.getByRole('alertdialog', { name: app.t('Back to admin?') })).toHaveCount(0);
     await regiaBackToAdmin(app);
     await expect(stage.getByRole('region', { name: app.t('Stage manager') })).toBeVisible();
     await expect(stage.getByRole('button', { name: app.t('Stage manager full screen') })).toBeVisible();
