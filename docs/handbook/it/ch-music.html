@@ -453,15 +453,21 @@
   <ol class="steps">
     <li>Nel Repertoire, su <b class="ui">Songs</b>, l'admin tocca <b class="ui">Options</b> (•••) in alto e poi <b class="ui">Import song list</b>. Con la libreria vuota c'è anche <b class="ui">Import list (CSV/TXT)</b>.</li>
     <li>Sceglie un file .csv, .tsv o .txt fino a 2 MB.</li>
-    <li>La riga sopra l'elenco indica quanti brani sono stati importati e quanti erano già in libreria.</li>
+    <li>Un'anteprima elenca i brani trovati, tutti spuntati. Sopra c'è quante righe sono state escluse (righe vuote, lettere singole, intestazioni come “Set 1”) e quanti brani sono già in libreria. Si tolgono le spunte ai brani che non si vogliono, poi si tocca <b class="ui">Add</b> (mostra quanti brani sono spuntati). <b class="ui">Cancel</b> non aggiunge nulla.</li>
+    <li>Per tornare indietro si tocca <b class="ui">Undo</b> sulla riga che conferma l'importazione: toglie i brani appena aggiunti.</li>
   </ol>
   <p class="steps-title">Formato del file</p>
   <ul>
     <li>Un foglio di calcolo salvato come CSV (Excel, Numbers, Google Sheets) con riga di intestazione. Colonne lette: title (o song, name, track), artist (o band, performer), key, bpm (o tempo), duration (o length, time; in m:ss o in secondi) e genre.</li>
-    <li>Un semplice elenco scritto in Note: un brano per riga, nella forma “Titolo - Artista”, “Titolo, Artista” o solo “Titolo”. Righe numerate e righe vuote sono ammesse.</li>
+    <li>Un semplice elenco scritto in Note: un brano per riga, nella forma “Titolo - Artista”, “Titolo – Artista”, “Titolo, Artista” o solo “Titolo”. Righe numerate, elenchi puntati e righe vuote sono ammessi. Una riga non viene mai divisa in parole.</li>
     <li>Fino a 2000 brani per file.</li>
   </ul>
-  <p>I brani con lo stesso titolo e artista di uno già in libreria vengono saltati. I brani importati entrano come <b class="ui">Ready</b>.</p>
+  <p>Un brano già in libreria viene escluso: stesso titolo e artista, oppure stesso titolo se la riga non ha l'artista. Se quasi ogni riga è una sola parola, l'anteprima avvisa che il testo potrebbe essere spezzato su più righe. I brani importati entrano come <b class="ui">Ready</b>.</p>
+  <p class="steps-title">Eliminare tanti brani insieme</p>
+  <ol class="steps">
+    <li>Nel Repertoire, su <b class="ui">Songs</b>, l'admin tocca <b class="ui">Options</b> (•••) e poi <b class="ui">Delete songs</b>.</li>
+    <li>Spunta i brani, oppure tocca <b class="ui">Select all</b>. Poi tocca <b class="ui">Delete</b> (mostra quanti brani sono spuntati) e conferma. Se ne vanno anche registrazioni e file, e non si può tornare indietro.</li>
+  </ol>
   <p class="steps-title">Scegliere dalla nostra lista di brani</p>
   <ol class="steps">
     <li>In <b class="ui">Add song</b> si scrivono alcune lettere del titolo o dell’artista: sotto il campo compaiono i brani della nostra lista.</li>
@@ -469,7 +475,7 @@
   </ol>
   <aside class="note privacy">L'importazione di un elenco è riservata agli admin, perché finisce direttamente nella libreria della band. I membri suggeriscono un brano alla volta e un admin li esamina uno per uno.</aside>
   <div class="roles">
-    <div data-role="admin">Vede <b class="ui">Import song list</b>.</div>
+    <div data-role="admin">Vede <b class="ui">Import song list</b> e <b class="ui">Delete songs</b>.</div>
     <div data-role="member">Non vede questi pulsanti.</div>
   </div>
 

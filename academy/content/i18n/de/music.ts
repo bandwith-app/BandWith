@@ -832,7 +832,7 @@ const music: AreaText = {
       summary: "Füge viele Songs auf einmal aus einer CSV- oder Textdatei hinzu oder wähle beim Tippen Songs aus unserer Liste.",
       roles: ["admin"],
       kind: "task",
-      keywords: ["CSV", "Excel", "Tabelle", "Massenimport", "TXT", "Numbers", "Google Sheets", "Vorschläge"],
+      keywords: ["CSV", "Excel", "Tabelle", "Massenimport", "TXT", "Numbers", "Google Sheets", "Vorschläge", "Songs löschen", "Mehrfachlöschung", "Import rückgängig"],
       related: ["add-a-song", "repertoire-overview"],
       body: [
         {
@@ -840,7 +840,8 @@ const music: AreaText = {
           items: [
             "Tippe im Repertoire bei **Songs** oben auf **Optionen** (•••) und dann auf **Songliste importieren**. Ist die Bibliothek leer, kannst du auch auf **Liste importieren (CSV/TXT)** tippen.",
             "Wähle eine .csv-, .tsv- oder .txt-Datei bis 2 MB.",
-            "Lies die Zeile über der Liste: Sie sagt, wie viele Songs importiert wurden und wie viele schon in deiner Bibliothek waren.",
+            "Eine Vorschau zeigt die gefundenen Songs, alle angehakt. Darüber steht, wie viele Zeilen weggelassen wurden (Leerzeilen, einzelne Buchstaben, Überschriften wie „Set 1“) und wie viele Songs schon in deiner Bibliothek sind. Entferne den Haken bei Songs, die du nicht willst, und tippe dann auf **Songs hinzufügen** (mit der Zahl der angehakten Songs). **Abbrechen** fügt nichts hinzu.",
+            "Doch anders entschieden? Tippe in der Zeile, die den Import bestätigt, auf **Rückgängig**: Die eben hinzugefügten Songs werden entfernt.",
           ],
         },
         {
@@ -848,13 +849,13 @@ const music: AreaText = {
           title: "Wie die Datei aussehen kann",
           items: [
             "Eine als CSV gespeicherte Tabelle (Excel, Numbers, Google Sheets) mit Kopfzeile. Gelesen werden die Spalten title (oder song, name, track), artist (oder band, performer), key, bpm (oder tempo), duration (oder length, time; m:ss oder Sekunden) und genre.",
-            "Eine einfache Liste aus Notizen: ein Song pro Zeile, als „Titel - Künstler“, „Titel, Künstler“ oder nur „Titel“. Nummerierte Zeilen und Leerzeilen sind kein Problem.",
+            "Eine einfache Liste aus Notizen: ein Song pro Zeile, als „Titel - Künstler“, „Titel – Künstler“, „Titel, Künstler“ oder nur „Titel“. Nummerierte Zeilen, Aufzählungszeichen und Leerzeilen sind kein Problem. Eine Zeile wird nie in Wörter zerlegt.",
             "Bis zu 2000 Songs pro Datei.",
           ],
         },
         {
           type: "p",
-          text: "Songs mit demselben Titel und Künstler wie ein Song in der Bibliothek werden übersprungen. Importierte Songs werden als **Bereit** hinzugefügt.",
+          text: "Ein Song, der schon in der Bibliothek ist, wird weggelassen: gleicher Titel und Künstler, oder gleicher Titel, wenn die Zeile keinen Künstler hat. Besteht fast jede Zeile aus nur einem Wort, warnt die Vorschau, dass der Text vielleicht über mehrere Zeilen umbrochen ist. Importierte Songs werden als **Bereit** hinzugefügt.",
         },
         {
           type: "steps",
@@ -865,6 +866,14 @@ const music: AreaText = {
           ],
         },
         {
+          type: "steps",
+          title: "Viele Songs auf einmal löschen",
+          items: [
+            "Tippe im Repertoire bei **Songs** auf **Optionen** (•••) und dann auf **Songs löschen**.",
+            "Hake die Songs an oder tippe auf **Alle wählen**. Tippe dann auf **Songs löschen** (mit der Zahl der angehakten Songs) und bestätige. Aufnahmen und Dateien werden mitgelöscht, und das lässt sich nicht rückgängig machen.",
+          ],
+        },
+        {
           type: "note",
           tone: "privacy",
           text: "Eine Songliste importieren dürfen nur Admins: Sie landet direkt in der Bibliothek der Band. Mitglieder schlagen Songs einzeln vor, und ein Admin prüft jeden.",
@@ -872,7 +881,7 @@ const music: AreaText = {
         {
           type: "roles",
           rows: [
-            { role: "admin", text: "Sieht **Songliste importieren**." },
+            { role: "admin", text: "Sieht **Songliste importieren** und **Songs löschen**." },
             { role: "member", text: "Sieht diese Buttons nicht." },
           ],
         },

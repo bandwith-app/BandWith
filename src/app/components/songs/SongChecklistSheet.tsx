@@ -1,0 +1,137 @@
+import React from 'react';
+import { FormSheet, SearchField } from '@/app/components/bw';
+import { AlertTriangle, Check } from '@/app/components/icons';
+import { cn } from '@/app/components/ui/utils';
+import { useT } from '@/lib/i18n';
+
+export interface ChecklistRow {
+  id: string;
+  title: string;
+  /** Artist, key… under the title. */
+  detail?: string | null;
+}
+
+/**
+ * A list of songs to tick, and one action for the ticked ones: the song list
+ * import's preview ("Add 12 songs", nothing made before it) and "Delete
+ * songs" in the Repertoire options (partner 12-02: a bad import made ~120
+ * songs and they could only be deleted one by one). Portaled to <body>, so
+ * it works over every hub, rail and Duo posture.
+ */
+export const SongChecklistSheet: React.FC<{
+  open: boolean;
+  onClose: () => void;
+  title: string;
+  overline?: string;
+  rows: ChecklistRow[];
+  /** Ticked when the sheet opens (all, or none). */
+  initiallyChecked: boolean;
+  /** Lines above the list (counts, what was left out). */
+  summary?: React.ReactNode;
+  /** A warning above the list. */
+  warning?: string | null;
+  /** The primary button's label for n ticked songs. */
+  actionLabel: (n: number) => string;
+  danger?: boolean;
+  busy?: boolean;
+  /** A search box over the list (a whole library). */
+  searchable?: boolean;
+  onConfirm: (ids: string[]) => void;
+}> = ({ open, onClose, title, overline, rows, initiallyChecked, summary, warning, actionLabel, danger, busy, searchable, onConfirm }) => {
+  const t = useT();
+  const [checked, setChecked] = React.useState<Set<string>>(new Set());
+  const [query, setQuery] = React.useState('');
+  React.useEffect(() => {
+    if (!open) return;
+    setChecked(new Set(initiallyChecked ? rows.map((r) => r.id) : []));
+    setQuery('');
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per opening
+  }, [open]);
+
+  const q = query.trim().toLowerCase();
+  const shown = q ? rows.filter((r) => r.title.toLowerCase().includes(q) || (r.detail || '').toLowerCase().includes(q)) : rows;
+  const allShown = shown.length > 0 && shown.every((r) => checked.has(r.id));
+  const toggle = (id: string) =>
+    setChecked((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  const toggleShown = () =>
+    setChecked((prev) => {
+      const next = new Set(prev);
+      for (const r of shown) {
+        if (allShown) next.delete(r.id);
+        else next.add(r.id);
+      }
+      return next;
+    });
+  const n = rows.filter((r) => checked.has(r.id)).length;
+
+  return (
+    <FormSheet
+      open={open}
+      onClose={onClose}
+      title={title}
+      overline={overline}
+      zIndex={150}
+      primary={{
+        label: actionLabel(n),
+        onClick: () => onConfirm(rows.filter((r) => checked.has(r.id)).map((r) => r.id)),
+        disabled: n === 0 || busy,
+        loading: busy,
+      }}
+      secondary={{ label: t('Cancel'), onClick: onClose, disabled: busy }}
+    >
+      <div className="flex flex-col gap-3">
+        {summary && <div className="bw-body-md text-sheet-foreground/85 flex flex-col gap-1">{summary}</div>}
+        {warning && (
+          <p role="alert" className="flex gap-3 items-start p-3 rounded-[16px] bg-sheet-foreground/[0.08] bw-body-md">
+            <AlertTriangle className="w-5 h-5 shrink-0 mt-0.5" aria-hidden />
+            <span className="min-w-0">{warning}</span>
+          </p>
+        )}
+        {searchable && <SearchField value={query} onChange={setQuery} label={t('Search songs')} placeholder={t('Search songs, artists…')} />}
+        <div className="flex items-center justify-between gap-3">
+          <span className="bw-label-sm text-sheet-foreground/75" aria-live="polite">
+            {t('{n} of {total} selected', { n, total: rows.length })}
+          </span>
+          <button type="button" onClick={toggleShown} disabled={shown.length === 0} className="bw-label-sm underline underline-offset-2 min-h-11 px-2">
+            {allShown ? t('Select none') : t('Select all')}
+          </button>
+        </div>
+        <ul className="flex flex-col gap-1" aria-label={title}>
+          {shown.map((r) => {
+            const on = checked.has(r.id);
+            return (
+              <li key={r.id}>
+                <button
+                  type="button"
+                  role="checkbox"
+                  aria-checked={on}
+                  onClick={() => toggle(r.id)}
+                  className="w-full min-h-12 flex items-center gap-3 px-3 py-2 rounded-[16px] text-left active:bg-sheet-foreground/[0.08]"
+                >
+                  <span
+                    aria-hidden
+                    className={cn(
+                      'w-6 h-6 shrink-0 rounded-[8px] border-2 flex items-center justify-center',
+                      on ? (danger ? 'bg-destructive border-destructive text-white' : 'bg-sheet-foreground border-sheet-foreground text-sheet') : 'border-sheet-foreground/50',
+                    )}
+                  >
+                    {on && <Check className="w-4 h-4" />}
+                  </span>
+                  <span className="flex-1 min-w-0 flex flex-col">
+                    <span className="bw-label-md truncate">{r.title}</span>
+                    {r.detail && <span className="bw-body-sm text-sheet-foreground/70 truncate">{r.detail}</span>}
+                  </span>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+    </FormSheet>
+  );
+};

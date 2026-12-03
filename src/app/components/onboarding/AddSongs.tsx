@@ -10,7 +10,7 @@ import {
   Clock,
 } from '@/app/components/icons';
 import { useOnboarding, OnboardingSong } from '@/lib/OnboardingContext';
-import { parseSongList, parseDuration, SONG_LIST_ACCEPT } from '@/lib/songListImport';
+import { analyzeSongList, decodeSongListBytes, parseDuration, SONG_LIST_ACCEPT } from '@/lib/songListImport';
 import { AuthScreen, Kicker, PillButton, PillField } from '@/app/components/bw/Form';
 import { ChoicePill, OnboardingSheet, WizardTop, wizardStep } from './OnboardingChrome';
 import { useSheetDrag } from '@/app/components/bw/useSheetDrag';
@@ -142,13 +142,15 @@ export const AddSongs: React.FC<AddSongsProps> = ({
       setImportMessage(t('That file is too large for a song list (max 2 MB).'));
       return;
     }
-    const parsed = parseSongList(await file.text());
+    // One title per line, junk lines skipped, songs already picked left out.
+    // They land in this list, where each one can still be removed.
+    const list = analyzeSongList(decodeSongListBytes(await file.arrayBuffer()), songs);
+    const fresh = list.songs;
+    const parsed = { length: fresh.length + list.duplicates.length };
     if (parsed.length === 0) {
       setImportMessage(t('No songs found. Use one song per line or a CSV with a “title” column.'));
       return;
     }
-    const existing = new Set(songs.map((s) => `${s.title.toLowerCase()}|${(s.artist || '').toLowerCase()}`));
-    const fresh = parsed.filter((p) => !existing.has(`${p.title.toLowerCase()}|${(p.artist || '').toLowerCase()}`));
     addSongs(
       fresh.map((p, i) => ({
         id: `import-${Date.now()}-${i}`,
