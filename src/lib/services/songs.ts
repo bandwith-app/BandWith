@@ -1016,7 +1016,13 @@ export const saveSongLyricsIfUnchanged = async (
   const own = fields ? Object.entries(fields).filter(([k]) => LYRICS_RPC_FIELDS.has(k)) : [];
   const later = fields ? Object.entries(fields).filter(([k]) => !LYRICS_RPC_FIELDS.has(k)) : [];
   const extra = own.length > 0 ? (Object.fromEntries(own) as SongChanges) : null;
-  const res = await saveLyricsWith(songId, lyrics, expected, extra);
+  let res = await saveLyricsWith(songId, lyrics, expected, extra);
+  // "Changed" into exactly these lyrics: a retry after a save that wrote the
+  // lyrics, then lost the Live update (offline). It's this save, not a
+  // bandmate's. The form's own fields go again over the stored lyrics.
+  if (!res.error && res.conflict !== undefined && res.conflict === lyrics) {
+    res = extra ? await saveLyricsWith(songId, lyrics, lyrics, extra) : { error: null };
+  }
   if (res.error || res.conflict !== undefined || later.length === 0) return res;
   const { error } = await supabase.from('songs').update(Object.fromEntries(later)).eq('id', songId);
   return { error: (error as unknown as Error) ?? null };

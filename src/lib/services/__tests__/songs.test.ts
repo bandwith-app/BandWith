@@ -336,4 +336,30 @@ describe('saveSongLyricsIfUnchanged with Live fields', () => {
     expect(res).toEqual({ error: null, conflict: 'Theirs' });
     expect(calls.find((c) => c.op === 'update')).toBeUndefined();
   });
+
+  // Hub review #446: the first try saved the lyrics, then the Live update
+  // failed (offline). The retry still expects the old lyrics, so 189 answers
+  // "changed" with the very lyrics being saved: that is this save, not a
+  // bandmate's. It counts as saved, and the Live fields still get written.
+  it('a retry after a partial save is not a conflict: the Live fields are written', async () => {
+    rpc.mockImplementation((_fn: string, args: { p_expected: string | null }) =>
+      Promise.resolve({ data: args.p_expected === 'Mine' ? { saved: true } : { saved: false, lyrics: 'Mine' }, error: null }),
+    );
+    handler = (c) => (c.table === 'songs' && c.op === 'update' ? { data: [{ id: 's1' }] } : {});
+    const res = await saveSongLyricsIfUnchanged('s1', 'Mine', 'Old', { key: 'D', pickup_beats: 1 });
+    expect(res).toEqual({ error: null });
+    // The form's own fields go through 189 again, now over the stored lyrics.
+    expect(rpc).toHaveBeenLastCalledWith('bw_save_song_lyrics', { p_song_id: 's1', p_lyrics: 'Mine', p_expected: 'Mine', p_fields: { key: 'D' } });
+    const update = calls.find((c) => c.table === 'songs' && c.op === 'update');
+    expect(update?.payload).toEqual({ pickup_beats: 1 });
+  });
+
+  it('a retry with only Live fields writes them without another RPC', async () => {
+    rpc.mockImplementation(() => Promise.resolve({ data: { saved: false, lyrics: 'Mine' }, error: null }));
+    handler = (c) => (c.table === 'songs' && c.op === 'update' ? { data: [{ id: 's1' }] } : {});
+    const res = await saveSongLyricsIfUnchanged('s1', 'Mine', 'Old', { count_in_bars: 2 });
+    expect(res).toEqual({ error: null });
+    expect(rpc).toHaveBeenCalledTimes(1);
+    expect(calls.find((c) => c.op === 'update')?.payload).toEqual({ count_in_bars: 2 });
+  });
 });
