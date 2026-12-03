@@ -1010,7 +1010,29 @@ export const saveSongLyricsIfUnchanged = async (
   /** Other song-form columns saved in the same transaction (Transpose: key, chart). */
   fields?: SongChanges
 ): Promise<{ error: Error | null; conflict?: string | null }> => {
-  const extra = fields && Object.keys(fields).length > 0 ? fields : null;
+  // 189 takes only the song form's first columns (anything else: 22023, the
+  // whole save refused). The rest (Live: count-in, time signature…) is
+  // written once the lyrics are saved, never after a conflict.
+  const own = fields ? Object.entries(fields).filter(([k]) => LYRICS_RPC_FIELDS.has(k)) : [];
+  const later = fields ? Object.entries(fields).filter(([k]) => !LYRICS_RPC_FIELDS.has(k)) : [];
+  const extra = own.length > 0 ? (Object.fromEntries(own) as SongChanges) : null;
+  const res = await saveLyricsWith(songId, lyrics, expected, extra);
+  if (res.error || res.conflict !== undefined || later.length === 0) return res;
+  const { error } = await supabase.from('songs').update(Object.fromEntries(later)).eq('id', songId);
+  return { error: (error as unknown as Error) ?? null };
+};
+
+/** Columns bw_save_song_lyrics (189) writes with the lyrics. */
+const LYRICS_RPC_FIELDS = new Set([
+  'title', 'artist', 'genre', 'audio_url', 'chart_url', 'youtube_url', 'notes', 'bpm', 'key', 'duration_seconds', 'chord_chart',
+]);
+
+const saveLyricsWith = async (
+  songId: string,
+  lyrics: string | null,
+  expected: string | null,
+  extra: SongChanges | null,
+): Promise<{ error: Error | null; conflict?: string | null }> => {
   try {
     const res = await supabase.rpc('bw_save_song_lyrics', {
       p_song_id: songId,

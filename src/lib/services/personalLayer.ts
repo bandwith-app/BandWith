@@ -7,7 +7,7 @@
 import React from 'react';
 import { supabase } from '../supabase';
 import type { NoteAnchor, PersonalNote } from '../personalNotes';
-import { classifySongFile, safeName, songFileContentType, validateSongFile, type SongFileKind } from './songFiles';
+import { classifySongFile, safeName, songFileContentType, typedForUpload, uploadError, validateSongFile, type SongFileKind } from './songFiles';
 import { UserError } from '../userError';
 import { personalFromPacks } from '../livePackStore';
 import { isOfflineError } from '../offline/networkErrors';
@@ -148,8 +148,8 @@ export const addPersonalFile = async (songId: string, file: File): Promise<{ err
   if (!me) return { error: new UserError(t('Sign in again to add files.')) };
   const id = typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : `${Date.now()}`;
   const path = `${me}/${songId}/${kind}/${id}-${safeName(file.name)}`;
-  const up = await supabase.storage.from(PERSONAL_BUCKET).upload(path, file, { contentType, upsert: false, cacheControl: '3600' });
-  if (up.error) return { error: new Error(up.error.message || 'Upload failed') };
+  const up = await supabase.storage.from(PERSONAL_BUCKET).upload(path, typedForUpload(file, contentType), { contentType, upsert: false, cacheControl: '3600' });
+  if (up.error) return { error: uploadError(up.error, file.name) };
   const ins = await supabase
     .from('song_personal_files')
     .insert({ song_id: songId, name: file.name.slice(0, 200) || 'file', kind, ref: `sb://${PERSONAL_BUCKET}/${path}`, size: file.size });

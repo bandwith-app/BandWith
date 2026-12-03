@@ -925,6 +925,7 @@ const music: AreaText = {
             "Tocca **Aggiungi nota** (in Live, **Nota**). **Le mie note** si attivano da sole; la prima volta un foglio spiega cosa sono: tocca **Ho capito**.",
             "Una barra in fondo allo schermo dice **Tocca la riga dove vuoi la nota**: tocca la riga che vuoi, oppure **Tutto il brano** per una nota su tutto il brano. **Annulla** per uscire.",
             "Più veloce: tieni premuta una riga per mezzo secondo. Si apre **Nota su questa riga**: tocca **Nota per me**.",
+            "Lo stesso menu copia le parole: **Copia la riga** o **Copia tutto il testo** (con Le mie note attive, tenere premuta una riga apre questo menu invece di selezionare il testo).",
             "Per una riga, scegli a cosa si riferisce la nota: **Tutta la riga**, una delle sue parole o uno dei suoi accordi.",
             "Scrivi in **La mia nota** e tocca **Salva nota**.",
             "**Nota salvata su «…»** ti dice dove è andata.",

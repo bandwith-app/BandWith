@@ -314,3 +314,26 @@ describe('addSongToSetlist', () => {
     expect(calls.find((c) => c.table === 'setlists' && c.op === 'update')?.payload).toEqual({ song_count: 4 });
   });
 });
+
+// Partner 12-02: lyrics + a Live field (count-in, time signature…) in one
+// edit. bw_save_song_lyrics (189) refuses any key outside the song form's
+// first columns (22023), so the whole save failed.
+describe('saveSongLyricsIfUnchanged with Live fields', () => {
+  it('sends only the fields 189 takes to the RPC, the Live ones after it saved', async () => {
+    rpc.mockImplementation(() => Promise.resolve({ data: { saved: true }, error: null }));
+    handler = (c) => (c.table === 'songs' && c.op === 'update' ? { data: [{ id: 's1' }] } : {});
+    const res = await saveSongLyricsIfUnchanged('s1', 'Hi', null, { key: 'D', time_signature: '3/4', count_in_bars: 2 });
+    expect(res).toEqual({ error: null });
+    expect(rpc).toHaveBeenCalledWith('bw_save_song_lyrics', { p_song_id: 's1', p_lyrics: 'Hi', p_expected: null, p_fields: { key: 'D' } });
+    const update = calls.find((c) => c.table === 'songs' && c.op === 'update');
+    expect(update?.payload).toEqual({ time_signature: '3/4', count_in_bars: 2 });
+    expect(update?.filters).toContainEqual(['id', 's1']);
+  });
+
+  it('a conflict writes none of them', async () => {
+    rpc.mockImplementation(() => Promise.resolve({ data: { saved: false, lyrics: 'Theirs' }, error: null }));
+    const res = await saveSongLyricsIfUnchanged('s1', 'Mine', null, { pickup_beats: 1 });
+    expect(res).toEqual({ error: null, conflict: 'Theirs' });
+    expect(calls.find((c) => c.op === 'update')).toBeUndefined();
+  });
+});

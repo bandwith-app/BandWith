@@ -2530,7 +2530,7 @@ const dict: Dictionary = {
   "File too large: max {mb} MB for audio.": "Archivo demasiado grande: máx. {mb} MB para audio.",
   "File too large: max {mb} MB for charts.": "Archivo demasiado grande: máx. {mb} MB para partituras.",
   "Upload failed": "Error al subir",
-  "Can't play this Drive file. In Google Drive, share it as “Anyone with the link”, or upload the MP3 to the song.": "No se puede reproducir este archivo de Drive. En Google Drive, compártelo con “Cualquier persona que tenga el enlace” o sube el MP3 a la canción.",
+  "Can't play this Drive file. In Google Drive, share it as “Anyone with the link”, or upload the recording (MP3, M4A…) to the song.": "No se puede reproducir este archivo de Drive. En Google Drive, compártelo con “Cualquier persona que tenga el enlace” o sube la grabación (MP3, M4A…) a la canción.",
   "Can't play this recording here.": "No se puede reproducir esta grabación aquí.",
   "This recording's link isn't valid.": "El enlace de esta grabación no es válido.",
 
@@ -5543,6 +5543,13 @@ const dict: Dictionary = {
   "Includes": "Incluye",
   "Length": "Duración",
   "{minutes} min": "{minutes} min",
+  "Could not upload “{name}”. Check your connection. If the file is in Google Drive or iCloud, download it to your device first, then pick it again.": "No se pudo subir “{name}”. Comprueba tu conexión. Si el archivo está en Google Drive o iCloud, descárgalo primero al dispositivo y vuelve a elegirlo.",
+  "Could not read “{name}”. If it is in Google Drive or iCloud, download it to your device first, then pick it again.": "No se pudo leer “{name}”. Si está en Google Drive o iCloud, descárgalo primero al dispositivo y vuelve a elegirlo.",
+  "the file": "el archivo",
+  "The server took too long to answer. Try again in a moment.": "El servidor tardó demasiado en responder. Inténtalo de nuevo en un momento.",
+  "Copy line": "Copiar la línea",
+  "Copy all lyrics": "Copiar toda la letra",
+  "Could not copy. Turn off My notes, then select the text.": "No se pudo copiar. Desactiva Mis notas y selecciona el texto.",
 };
 
 export default dict;

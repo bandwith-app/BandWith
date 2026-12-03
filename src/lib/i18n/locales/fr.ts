@@ -2530,7 +2530,7 @@ const dict: Dictionary = {
   "File too large: max {mb} MB for audio.": "Fichier trop volumineux : {mb} Mo max pour l’audio.",
   "File too large: max {mb} MB for charts.": "Fichier trop volumineux : {mb} Mo max pour les partitions.",
   "Upload failed": "Échec de l’importation",
-  "Can't play this Drive file. In Google Drive, share it as “Anyone with the link”, or upload the MP3 to the song.": "Impossible de lire ce fichier Drive. Dans Google Drive, partage-le avec « Tous les utilisateurs disposant du lien », ou importe le MP3 dans le morceau.",
+  "Can't play this Drive file. In Google Drive, share it as “Anyone with the link”, or upload the recording (MP3, M4A…) to the song.": "Impossible de lire ce fichier Drive. Dans Google Drive, partage-le avec « Tous les utilisateurs disposant du lien », ou importe l’enregistrement (MP3, M4A…) dans le morceau.",
   "Can't play this recording here.": "Impossible de lire cet enregistrement ici.",
   "This recording's link isn't valid.": "Le lien de cet enregistrement n’est pas valide.",
 
@@ -5543,6 +5543,13 @@ const dict: Dictionary = {
   "Includes": "Comprend",
   "Length": "Durée",
   "{minutes} min": "{minutes} min",
+  "Could not upload “{name}”. Check your connection. If the file is in Google Drive or iCloud, download it to your device first, then pick it again.": "Impossible d’envoyer « {name} ». Vérifiez votre connexion. Si le fichier est sur Google Drive ou iCloud, téléchargez-le d’abord sur l’appareil, puis choisissez-le à nouveau.",
+  "Could not read “{name}”. If it is in Google Drive or iCloud, download it to your device first, then pick it again.": "Impossible de lire « {name} ». S’il est sur Google Drive ou iCloud, téléchargez-le d’abord sur l’appareil, puis choisissez-le à nouveau.",
+  "the file": "le fichier",
+  "The server took too long to answer. Try again in a moment.": "Le serveur a mis trop de temps à répondre. Réessayez dans un instant.",
+  "Copy line": "Copier la ligne",
+  "Copy all lyrics": "Copier toutes les paroles",
+  "Could not copy. Turn off My notes, then select the text.": "Copie impossible. Désactivez Mes notes, puis sélectionnez le texte.",
 };
 
 export default dict;

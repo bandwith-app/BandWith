@@ -25,7 +25,7 @@ vi.mock('@/lib/services/songs', () => ({
 vi.mock('@/lib/services/songFiles', () => ({
   uploadSongFile: vi.fn(), removeSongFiles: vi.fn(async () => {}), isStoredSongFile: () => false,
   classifySongFile: () => 'audio', validateSongFile: () => null, normalizeSongFile: async (f: File) => f,
-  SONG_FILE_ACCEPT: '*/*', songFileName: () => '', openSongResource: vi.fn(),
+  SONG_FILE_ACCEPT: '*/*', songFileAccept: () => '*/*', prepareSongFile: vi.fn(), songFileName: () => '', openSongResource: vi.fn(),
 }));
 
 globalThis.ResizeObserver = class {
