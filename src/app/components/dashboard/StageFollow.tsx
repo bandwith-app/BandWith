@@ -946,11 +946,29 @@ const SyncConfirm: React.FC<{ accent: string; onSync: () => void; onCancel: () =
 // ── Now / Next chord (live v2) ─────────────────────────────────────────────
 
 /**
+ * Big chords: the chord's size from its length, so one chord fills the
+ * readout's width on one line ("F" up to 180px, "Bbmaj7/F" smaller) and never
+ * breaks across lines. In container units: the readout may sit in one pane.
+ */
+export const readoutFontSize = (label: string): string => {
+  const cqw = Math.round((95 / (Math.max(2, label.length) * 0.62)) * 10) / 10;
+  return `max(48px, min(180px, ${cqw}cqw))`;
+};
+
+/**
  * For players who only want chords: the chord to play now, big, and the next
  * one with the beats left ("G in 2"). Mounted by the new live screen (plan
- * part D); transposed for this reader like the song.
+ * part D); transposed for this reader like the song. `size="big"` is the
+ * song body's Big chords view: the chord alone fills the width, the next
+ * change is a line under it (owner 12-02: both were giant, and "No chord"
+ * broke letter by letter).
  */
-export const FollowChordReadout: React.FC<{ follow: FollowTempo; accent: string; className?: string }> = ({ follow, accent, className }) => {
+export const FollowChordReadout: React.FC<{ follow: FollowTempo; accent: string; className?: string; size?: 'inline' | 'big' }> = ({
+  follow,
+  accent,
+  className,
+  size = 'inline',
+}) => {
   const t = useT();
   const frame = useFrame(follow);
   const { semitones, flats } = useTranspose();
@@ -959,16 +977,30 @@ export const FollowChordReadout: React.FC<{ follow: FollowTempo; accent: string;
   const c = follow.ctx?.timeline.source === 'chart' && (frame.chords.chart.now || frame.chords.chart.change) ? frame.chords.chart : frame.chords.lyric;
   const show = (chord: string) => (chord === 'N.C.' ? t('No chord') : transposeChord(chord, semitones, flats));
   if (!c.now && !c.change) return null;
+  const nextText = c.change
+    ? c.change.beatsLeft === 1
+      ? t('Next: {chord} in 1 beat', { chord: show(c.change.chord) })
+      : t('Next: {chord} in {n} beats', { chord: show(c.change.chord), n: c.change.beatsLeft })
+    : null;
+  const nowLabel = c.now ? t('Now: {chord}', { chord: show(c.now.chord) }) : undefined;
+  if (size === 'big') {
+    // Big: the symbol, not words ("N.C." fits; "No chord" at 180px doesn't).
+    const glyph = c.now ? (c.now.chord === 'N.C.' ? 'N.C.' : transposeChord(c.now.chord, semitones, flats)) : '–';
+    return (
+      <div className={cn('flex flex-col gap-4 min-w-0 w-full', className)} style={{ containerType: 'inline-size' }} data-follow-chord-readout>
+        <p className="font-semibold leading-none whitespace-nowrap" style={{ color: accent, ['--chord-size' as string]: readoutFontSize(glyph), fontSize: 'var(--chord-size)' }} aria-label={nowLabel}>
+          {glyph}
+        </p>
+        {nextText && <p className={cn('bw-body-lg font-semibold text-white/70', c.change!.beatsLeft <= 1 && 'text-white')}>{nextText}</p>}
+      </div>
+    );
+  }
   return (
     <div className={cn('flex items-baseline gap-4 min-w-0', className)} data-follow-chord-readout>
-      <p className="bw-display-xl font-semibold leading-none [overflow-wrap:anywhere]" style={{ color: accent, fontSize: 'clamp(40px, 9vw, 88px)' }} aria-label={c.now ? t('Now: {chord}', { chord: show(c.now.chord) }) : undefined}>
+      <p className="bw-display-xl font-semibold leading-none [overflow-wrap:anywhere]" style={{ color: accent, fontSize: 'clamp(40px, 9vw, 88px)' }} aria-label={nowLabel}>
         {c.now ? show(c.now.chord) : '–'}
       </p>
-      {c.change && (
-        <p className={cn('bw-label-md normal-case text-white/70', c.change.beatsLeft <= 1 && 'text-white')}>
-          {c.change.beatsLeft === 1 ? t('Next: {chord} in 1 beat', { chord: show(c.change.chord) }) : t('Next: {chord} in {n} beats', { chord: show(c.change.chord), n: c.change.beatsLeft })}
-        </p>
-      )}
+      {nextText && <p className={cn('bw-label-md normal-case text-white/70', c.change!.beatsLeft <= 1 && 'text-white')}>{nextText}</p>}
     </div>
   );
 };

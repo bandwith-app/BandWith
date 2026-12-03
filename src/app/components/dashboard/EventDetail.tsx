@@ -70,7 +70,7 @@ import { useRegiaCue } from '@/app/components/event/useRegiaCue';
 import { CountInSheet, useBandCountInStyle, useCountInUi } from '@/app/components/dashboard/StageCountIn';
 import { Capacitor } from '@capacitor/core';
 import { OfflineAudioCard } from '@/app/components/event/OfflineAudioCard';
-import { inPrefetchWindow, localToday } from '@/lib/audioPrefetch';
+import { audioAutoFor, inPrefetchWindow, localToday } from '@/lib/audioPrefetch';
 import { RehearsalSessionCard } from './RehearsalSession';
 import { NoteSheetsHost, RehearsalNotesSection, useNoteSheets, type LiveNotes } from './RehearsalNotes';
 import { useRehearsalNotes } from '@/app/components/event/useRehearsalNotes';
@@ -890,12 +890,17 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   const wedgeCountStop = wedgeCount.counting && wedgeCount.mine;
   // Audio on this device (admins: whoever can be the stage manager): the
   // setlist's song files ahead of time, so Stage mode plays them with no
-  // internet; on its own in the days before a confirmed gig (the phone app).
+  // internet; on its own in the days before a confirmed gig or a rehearsal (the phone app).
   const offlineAudio =
     isAdmin && !isPersonalGig && !isQuote && !isPast && !setlistLoading && setlistSongs.some((s) => !!s.audio) ? (
       <OfflineAudioCard
         songs={setlistSongs}
-        auto={Capacitor.isNativePlatform() && !isRehearsal && event.status === 'CONFIRMED' && inPrefetchWindow(event.date, localToday())}
+        rehearsal={isRehearsal}
+        auto={
+          Capacitor.isNativePlatform() &&
+          audioAutoFor({ status: event.status, eventType: isRehearsal ? 'rehearsal' : undefined }) &&
+          inPrefetchWindow(event.date, localToday())
+        }
       />
     ) : null;
   // Live-ready songs (§4): how many songs Live can't follow well yet, and which (fixes for admins, D5).

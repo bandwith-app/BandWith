@@ -31,12 +31,18 @@ export interface PrefetchEvent {
   band_id?: string;
 }
 
-/** Setlists to pre-download: confirmed band gigs in the window, where I can be the stage manager (admin). */
+/** Events whose audio comes down by itself: confirmed gigs and rehearsals (never quotes or drafts). */
+export function audioAutoFor(e: { status?: string; eventType?: string }): boolean {
+  if (e.eventType === 'quote') return false;
+  return e.eventType === 'rehearsal' || e.status === 'REHEARSAL' || e.status === 'CONFIRMED';
+}
+
+/** Setlists to pre-download: confirmed band gigs and rehearsals in the window, where I can be the stage manager (admin). */
 export function prefetchSetlistIds(events: PrefetchEvent[], isAdmin: (bandId?: string) => boolean, today: string, days = PREFETCH_DAYS): string[] {
   const out: string[] = [];
   for (const e of events) {
     if (!e.setlistId || !e.band_id || !isAdmin(e.band_id)) continue;
-    if (e.status !== 'CONFIRMED' || e.eventType === 'rehearsal' || e.eventType === 'quote') continue;
+    if (!audioAutoFor(e)) continue;
     if (!inPrefetchWindow(e.date, today, days)) continue;
     if (!out.includes(e.setlistId)) out.push(e.setlistId);
   }

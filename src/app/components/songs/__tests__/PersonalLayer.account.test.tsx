@@ -25,7 +25,7 @@ vi.mock('@/lib/services/personalLayer', () => ({
   usePersonalLayer: () => ({ notes: [], files: [] }),
   useShowMyNotes: () => [true, vi.fn()] as const,
 }));
-vi.mock('@/lib/services/songFiles', () => ({ openSongResource: vi.fn(), SONG_FILE_ACCEPT: '*/*' }));
+vi.mock('@/lib/services/songFiles', () => ({ openSongResource: vi.fn(), SONG_FILE_ACCEPT: '*/*', songFileAccept: () => '*/*', prepareSongFile: vi.fn() }));
 vi.mock('@/lib/services/songSuggestions', () => ({ openSuggestChange: vi.fn() }));
 
 import { openNoteFor, PersonalLayerSheets } from '../PersonalLayer';

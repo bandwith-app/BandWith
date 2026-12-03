@@ -460,7 +460,7 @@ export const liveV2Articles: Article[] = [
         rows: [
           ["**Tempo**", "The song has a BPM. Without one, Live can't follow it."],
           ["**Bar 1**", "The song has no track, or bar 1 is set in its track (see [[live-v2-tempo-map]]). Without it, the track and the screens can be off by the count-in."],
-          ["**Chords**", "The song has a chord chart, chords over the words or chord rows (see [[live-v2-chords-on-the-beat]]). With words only, Live shows the words."],
+          ["**Chords**", "The song has a chord chart, chords over the words or chord rows (see [[live-v2-chords-on-the-beat]]). With words only, Live shows the words. With nothing written, it's information only: Live still plays the track and the click, and the song isn't counted as not ready."],
           ["**Lyric lines**", "Synced with [[live-v2-sync-lines]], or estimated from the song's length (information only). When the words change after a sync, the lines need a new one: that is a fix."],
           ["**Track length**", "The track is not much shorter than the lyrics. A cut version, such as a medley, would spread the whole lyrics over less time."],
         ],
