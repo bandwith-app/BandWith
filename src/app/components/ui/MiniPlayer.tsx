@@ -27,6 +27,52 @@ export const MiniPlayer: React.FC = () => {
   React.useEffect(() => () => stopPlayer(), []);
   const busy = p.status === 'loading';
   const pct = p.duration > 0 ? Math.min(100, (p.position / p.duration) * 100) : 0;
+  // While it is up, the page learns how much of its bottom edge the player takes
+  // (`--bw-mini-player-clear`, with `data-bw-mini-player` on <html>): hub pages end their
+  // list and lift their bottom action above it (release gate 2: it covered the last
+  // Contracts card and, on the iPad, "Create document"). styles/index.css.
+  const box = React.useRef<HTMLDivElement | null>(null);
+  const shown = !!p.track;
+  React.useLayoutEffect(() => {
+    const root = document.documentElement;
+    const clear = () => {
+      root.removeAttribute('data-bw-mini-player');
+      root.style.removeProperty('--bw-mini-player-clear');
+    };
+    const el = box.current;
+    if (!shown || !el) return clear();
+    const measure = () => {
+      // offsetTop: where it rests, not where its entrance animation has it right now.
+      const space = Math.max(0, Math.round(window.innerHeight - el.offsetTop + 12));
+      root.style.setProperty('--bw-mini-player-clear', `${space}px`);
+      root.setAttribute('data-bw-mini-player', '');
+    };
+    measure();
+    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(measure) : null;
+    ro?.observe(el);
+    // A posture or layout change moves it without resizing it, and on the Duo the window's
+    // resize comes before <html> learns the new posture (closed landscape kept 0px): measure
+    // again when those attributes change, and once the layout has settled after a resize.
+    const mo = typeof MutationObserver !== 'undefined' ? new MutationObserver(measure) : null;
+    mo?.observe(root, {
+      attributes: true,
+      attributeFilter: ['class', 'data-bw-posture', 'data-bw-rail-host', 'data-bw-two-pane', 'data-bw-wide', 'data-bw-tab-nav', 'data-keyboard'],
+    });
+    let late = 0;
+    const onResize = () => {
+      measure();
+      window.clearTimeout(late);
+      late = window.setTimeout(measure, 350);
+    };
+    window.addEventListener('resize', onResize);
+    return () => {
+      ro?.disconnect();
+      mo?.disconnect();
+      window.clearTimeout(late);
+      window.removeEventListener('resize', onResize);
+      clear();
+    };
+  }, [shown]);
 
   if (typeof document === 'undefined') return null;
   return createPortal(
@@ -34,6 +80,7 @@ export const MiniPlayer: React.FC = () => {
       {p.track && (
         <motion.div
           key="mini-player"
+          ref={box}
           role="region"
           aria-label={tr('Now playing')}
           initial={{ y: 24, opacity: 0 }}

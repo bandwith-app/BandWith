@@ -1193,6 +1193,17 @@ export const ContractsView: React.FC<ContractsViewProps> = ({ onBack, bandId, pr
     );
   }
 
+  /** Tabs (Figma Selector MD with counts). */
+  const filters = (
+    <div className="flex flex-wrap gap-2">
+      {TABS.map((tab) => (
+        <Selector key={tab} size="md" selected={selectedTab === tab} onClick={() => setSelectedTab(tab)} count={getTabCount(tab)}>
+          {tabLabel(tab)}
+        </Selector>
+      ))}
+    </div>
+  );
+
   return (
     <motion.div
       initial={{ x: '100%' }}
@@ -1218,20 +1229,21 @@ export const ContractsView: React.FC<ContractsViewProps> = ({ onBack, bandId, pr
           </>
         }
       >
-        {laptop && overview && <div className="bw-hub-fold">{overview}</div>}
+        {/* Duo Laptop: the summary and the filters on the Display (the search is in the rail),
+            the list alone on the Deck (release gate 2, N3: the Display held the title over an
+            empty area, the filters took the Deck's top). */}
+        {laptop && (
+          <div className="bw-hub-fold flex flex-col gap-4">
+            {overview}
+            {filters}
+          </div>
+        )}
       </ScreenHeader>
 
       <div className="flex-1 flex flex-col gap-4 px-4 pt-4 max-w-2xl mx-auto w-full" style={{ paddingBottom: showCreateCta ? 24 : 'calc(var(--safe-bottom) + 40px)' }}>
         <SearchField value={searchQuery} onChange={setSearchQuery} label={t('Search documents')} placeholder={t('Search by title, client or event…')} />
 
-        {/* Tabs (Figma Selector MD with counts) */}
-        <div className="flex flex-wrap gap-2">
-          {TABS.map((tab) => (
-            <Selector key={tab} size="md" selected={selectedTab === tab} onClick={() => setSelectedTab(tab)} count={getTabCount(tab)}>
-              {tabLabel(tab)}
-            </Selector>
-          ))}
-        </div>
+        {!laptop && filters}
 
         {/* Overview. Duo Laptop: on the Display. */}
         {!laptop && overview}

@@ -23,10 +23,53 @@ describe('placeMenu', () => {
     expect(p.top).toBeGreaterThanOrEqual(screen.top + 8);
   });
 
-  it('fits on neither side: starts below the top inset and scrolls', () => {
-    const p = placeMenu({ top: 300, bottom: 344, right: 400 }, 900, PIXEL.w, screen);
-    expect(p.top).toBe(screen.top + 8);
-    expect(p.maxHeight).toBe(PIXEL.h - 8 - (screen.top + 8));
+  it('fits on neither side and no room beside it: the roomier side, scrolling, never over its button', () => {
+    const p = placeMenu({ top: 300, bottom: 344, right: 400, left: 356 }, 900, PIXEL.w, screen, 380);
+    expect(p.up).toBe(false);
+    expect(p.top).toBe(344 + 4);
+    expect(p.maxHeight).toBe(PIXEL.h - 8 - (344 + 4));
+  });
+});
+
+/** Does a menu placed at `p` (height `h`, width `w`) cover the point at the button's centre? */
+const covers = (p: { top: number; right: number; maxHeight: number }, h: number, w: number, vw: number, b: { top: number; bottom: number; left: number; right: number }) => {
+  const height = Math.min(h, p.maxHeight);
+  const right = vw - p.right;
+  const x = (b.left + b.right) / 2;
+  const y = (b.top + b.bottom) / 2;
+  return x >= right - w && x <= right && y >= p.top && y <= p.top + height;
+};
+
+describe('placeMenu never covers its own button (release gate 2)', () => {
+  // Duo Laptop pose (669×951): the second Contracts card's "…" on the Deck (497–951), a
+  // 316 px menu: no room under it (253 px) nor over it (135 px). It used to rest over the
+  // button, and a second tap on "…" landed on one of its items.
+  const bands = { displayH: 453, deckTop: 497, deckH: 454 };
+  const btn = { top: 644, bottom: 686, left: 607, right: 649 };
+  const area = menuArea(btn, 951, 0, 8, bands);
+
+  it('beside it when the menu fits there', () => {
+    const p = placeMenu(btn, 316, 669, area, 180);
+    expect(covers(p, 316, 180, 669, btn)).toBe(false);
+    // On the Deck, whole: no scrolling.
+    expect(p.top).toBeGreaterThanOrEqual(area.top + 8);
+    expect(p.top + 316).toBeLessThanOrEqual(area.bottom - 8);
+    expect(p.maxHeight).toBeGreaterThanOrEqual(316);
+  });
+
+  it('too wide to go beside it: under or over it, scrolling', () => {
+    const p = placeMenu(btn, 316, 669, area, 640);
+    expect(covers(p, 316, 640, 669, btn)).toBe(false);
+  });
+
+  it('for every button down a phone screen, the menu never covers it', () => {
+    for (let top = 40; top < 760; top += 20) {
+      const b = { top, bottom: top + 44, left: 356, right: 400 };
+      for (const h of [140, 316, 520, 900]) {
+        const p = placeMenu(b, h, PIXEL.w, screen, 200);
+        expect(covers(p, h, 200, PIXEL.w, b), `button at ${top}, menu ${h}`).toBe(false);
+      }
+    }
   });
 });
 
