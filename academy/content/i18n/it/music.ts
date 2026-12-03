@@ -837,7 +837,7 @@ const music: AreaText = {
       summary: "Aggiungi tanti brani in una volta da un file CSV o di testo, oppure scegli i brani dalla nostra lista mentre scrivi.",
       roles: ["admin"],
       kind: "task",
-      keywords: ["csv", "excel", "foglio di calcolo", "importazione in blocco", "txt", "numbers", "google sheets", "suggerimenti"],
+      keywords: ["csv", "excel", "foglio di calcolo", "importazione in blocco", "txt", "numbers", "google sheets", "suggerimenti", "elimina brani", "eliminazione multipla", "annulla importazione"],
       related: ["add-a-song", "repertoire-overview"],
       body: [
         {
@@ -845,7 +845,8 @@ const music: AreaText = {
           items: [
             "Nel Repertorio, su **Brani**, tocca **Opzioni** (•••) in alto, poi **Importa lista brani**. Con la libreria vuota puoi anche toccare **Importa lista (CSV/TXT)**.",
             "Scegli un file .csv, .tsv o .txt, fino a 2 MB.",
-            "Leggi la riga sopra l’elenco: dice quanti brani sono stati importati e quanti erano già nella tua libreria.",
+            "Un’anteprima elenca i brani trovati, tutti spuntati. Sopra c’è quante righe sono state escluse (righe vuote, lettere singole, intestazioni come “Set 1”) e quanti brani sono già nella tua libreria. Togli la spunta a quelli che non vuoi, poi tocca **Aggiungi** (mostra quanti brani sono spuntati). **Annulla** non aggiunge nulla.",
+            "Ci hai ripensato? Tocca **Annulla** sulla riga che conferma l’importazione: toglie i brani appena aggiunti.",
           ],
         },
         {
@@ -853,13 +854,13 @@ const music: AreaText = {
           title: "Com’è fatto il file",
           items: [
             "Un foglio di calcolo salvato come CSV (Excel, Numbers, Google Sheets) con una riga di intestazione. Colonne lette: title (o song, name, track), artist (o band, performer), key, bpm (o tempo), duration (o length, time; m:ss o secondi) e genre.",
-            "Un semplice elenco scritto in Note: un brano per riga, come “Titolo - Artista”, “Titolo, Artista” o solo “Titolo”. Righe numerate e righe vuote vanno bene.",
+            "Un semplice elenco scritto in Note: un brano per riga, come “Titolo - Artista”, “Titolo – Artista”, “Titolo, Artista” o solo “Titolo”. Righe numerate, elenchi puntati e righe vuote vanno bene. Una riga non viene mai divisa in parole.",
             "Fino a 2000 brani per file.",
           ],
         },
         {
           type: "p",
-          text: "I brani con lo stesso titolo e artista di uno già in libreria vengono saltati. I brani importati vengono aggiunti come **Pronto**.",
+          text: "Un brano già in libreria viene escluso: stesso titolo e artista, oppure stesso titolo se la riga non ha l’artista. Se quasi ogni riga è una sola parola, l’anteprima avvisa che il testo potrebbe essere spezzato su più righe. I brani importati vengono aggiunti come **Pronto**.",
         },
         {
           type: "steps",
@@ -870,6 +871,14 @@ const music: AreaText = {
           ],
         },
         {
+          type: "steps",
+          title: "Eliminare tanti brani insieme",
+          items: [
+            "Nel Repertorio, su **Brani**, tocca **Opzioni** (•••), poi **Elimina brani**.",
+            "Spunta i brani, oppure tocca **Seleziona tutti**. Poi tocca **Elimina** (mostra quanti brani sono spuntati) e conferma. Se ne vanno anche registrazioni e file, e non si può tornare indietro.",
+          ],
+        },
+        {
           type: "note",
           tone: "privacy",
           text: "Importare una lista di brani è riservato agli admin: finisce direttamente nella libreria della band. I membri suggeriscono i brani uno alla volta e un admin li rivede uno per uno.",
@@ -877,7 +886,7 @@ const music: AreaText = {
         {
           type: "roles",
           rows: [
-            { role: "admin", text: "Vede **Importa lista brani**." },
+            { role: "admin", text: "Vede **Importa lista brani** ed **Elimina brani**." },
             { role: "member", text: "Non vede questi pulsanti." },
           ],
         },

@@ -59,6 +59,23 @@ export async function closeUrgentPopup(dismiss: Locator) {
   }
 }
 
+/**
+ * The guided tour's Close tour, pressed by the fixture. The card goes away while
+ * another modal layer is up (GuidedTour pauses) and the urgent pop-up can come
+ * up mid-click: a click that waits for the card would wait for a pop-up that the
+ * other handler can't close while this one runs (merge queue flake, Dec 2026).
+ * So: short tries, the pop-up closed first, and done once neither is on screen.
+ */
+export async function closeTourCard(close: Locator, dismiss: Locator) {
+  for (let tries = 0; tries < 30; tries++) {
+    if (await dismiss.isVisible().catch(() => false)) await closeUrgentPopup(dismiss);
+    if (await close.click({ timeout: 1_000 }).then(() => true, () => false)) return;
+    // Not pressed: gone under another layer (it comes back later and runs this
+    // handler again), or the page is going; or still settling: try again.
+    if (!(await close.isVisible().catch(() => false)) && !(await dismiss.isVisible().catch(() => false))) return;
+  }
+}
+
 export type Role = 'admin' | 'member';
 type DemoDB = Record<string, Record<string, unknown>[]>;
 
@@ -164,9 +181,9 @@ export const test = base.extend<Options & { app: App }>({
     // moment after launch, over whatever the test is doing: close it whenever
     // it is in the way, like the testers did.
     await page.addLocatorHandler(page.getByRole('button', { name: t('Dismiss alert'), exact: true }), closeUrgentPopup);
-    await page.addLocatorHandler(page.getByRole('button', { name: t('Close tour'), exact: true }), async (b) => {
-      await b.click();
-    });
+    await page.addLocatorHandler(page.getByRole('button', { name: t('Close tour'), exact: true }), (b) =>
+      closeTourCard(b, page.getByRole('button', { name: t('Dismiss alert'), exact: true })),
+    );
 
     const readDb = () =>
       page.evaluate((k) => JSON.parse(localStorage.getItem(k) || '{}') as DemoDB, DB_KEY);

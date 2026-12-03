@@ -837,7 +837,7 @@ const music: AreaText = {
       summary: "Ajoute plein de morceaux d’un coup depuis un fichier CSV ou texte, ou choisis des morceaux de notre liste pendant que tu tapes.",
       roles: ["admin"],
       kind: "task",
-      keywords: ["csv", "excel", "tableur", "import en masse", "txt", "numbers", "google sheets", "suggestions"],
+      keywords: ["csv", "excel", "tableur", "import en masse", "txt", "numbers", "google sheets", "suggestions", "supprimer des morceaux", "suppression en masse", "annuler l’import"],
       related: ["add-a-song", "repertoire-overview"],
       body: [
         {
@@ -845,7 +845,8 @@ const music: AreaText = {
           items: [
             "Dans le Répertoire, sur **Morceaux**, touche **Options** (•••) en haut, puis **Importer une liste de morceaux**. Avec une bibliothèque vide, tu peux aussi toucher **Importer (CSV/TXT)**.",
             "Choisis un fichier .csv, .tsv ou .txt, de 2 Mo maximum.",
-            "Lis la ligne au-dessus de la liste : elle indique combien de morceaux ont été importés et combien étaient déjà dans ta bibliothèque.",
+            "Un aperçu liste les morceaux trouvés, tous cochés. Au-dessus : combien de lignes ont été écartées (lignes vides, lettres seules, titres comme « Set 1 ») et combien de morceaux sont déjà dans ta bibliothèque. Décoche ceux que tu ne veux pas, puis touche **Ajouter** (il indique combien de morceaux sont cochés). **Annuler** n’ajoute rien.",
+            "Tu as changé d’avis ? Touche **Annuler** sur la ligne qui confirme l’import : les morceaux que tu viens d’ajouter sont retirés.",
           ],
         },
         {
@@ -853,13 +854,13 @@ const music: AreaText = {
           title: "À quoi peut ressembler le fichier",
           items: [
             "Un tableur enregistré en CSV (Excel, Numbers, Google Sheets) avec une ligne d’en-tête. Colonnes lues : title (ou song, name, track), artist (ou band, performer), key, bpm (ou tempo), duration (ou length, time ; m:ss ou secondes) et genre.",
-            "Une simple liste tapée dans Notes : un morceau par ligne, sous la forme « Titre - Artiste », « Titre, Artiste » ou juste « Titre ». Les lignes numérotées et les lignes vides ne posent pas de problème.",
+            "Une simple liste tapée dans Notes : un morceau par ligne, sous la forme « Titre - Artiste », « Titre – Artiste », « Titre, Artiste » ou juste « Titre ». Les lignes numérotées, les puces et les lignes vides ne posent pas de problème. Une ligne n’est jamais coupée en mots.",
             "Jusqu’à 2000 morceaux par fichier.",
           ],
         },
         {
           type: "p",
-          text: "Les morceaux qui ont le même titre et le même artiste qu’un morceau déjà présent sont ignorés. Les morceaux importés sont ajoutés en **Prêt**.",
+          text: "Un morceau déjà dans la bibliothèque est écarté : même titre et même artiste, ou même titre si la ligne n’a pas d’artiste. Si presque chaque ligne ne contient qu’un mot, l’aperçu prévient que le texte est peut-être coupé sur plusieurs lignes. Les morceaux importés sont ajoutés en **Prêt**.",
         },
         {
           type: "steps",
@@ -870,6 +871,14 @@ const music: AreaText = {
           ],
         },
         {
+          type: "steps",
+          title: "Supprimer plusieurs morceaux d’un coup",
+          items: [
+            "Dans le Répertoire, sur **Morceaux**, touche **Options** (•••), puis **Supprimer des morceaux**.",
+            "Coche les morceaux, ou touche **Tout sélectionner**. Puis touche **Supprimer** (il indique combien de morceaux sont cochés) et confirme. Leurs enregistrements et fichiers sont supprimés aussi, et c’est définitif.",
+          ],
+        },
+        {
           type: "note",
           tone: "privacy",
           text: "L’import d’une liste de morceaux est réservé aux admins : elle va directement dans la bibliothèque du groupe. Les membres suggèrent les morceaux un par un, et un admin examine chacun d’eux.",
@@ -877,7 +886,7 @@ const music: AreaText = {
         {
           type: "roles",
           rows: [
-            { role: "admin", text: "Voit **Importer une liste de morceaux**." },
+            { role: "admin", text: "Voit **Importer une liste de morceaux** et **Supprimer des morceaux**." },
             { role: "member", text: "Ne voit pas ces boutons." },
           ],
         },

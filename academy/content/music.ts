@@ -847,7 +847,7 @@ const music: AreaModule = {
       summary: "Add many songs at once from a CSV or text file, or pick songs from our list as you type.",
       roles: ["admin"],
       kind: "task",
-      keywords: ["csv", "excel", "spreadsheet", "bulk import", "txt", "numbers", "google sheets", "suggestions"],
+      keywords: ["csv", "excel", "spreadsheet", "bulk import", "txt", "numbers", "google sheets", "suggestions", "delete songs", "bulk delete", "undo import"],
       related: ["add-a-song", "repertoire-overview"],
       body: [
         {
@@ -855,7 +855,8 @@ const music: AreaModule = {
           items: [
             "In the Repertoire, on **Songs**, tap **Options** (•••) at the top, then **Import song list**. With an empty library you can also tap **Import list (CSV/TXT)**.",
             "Pick a .csv, .tsv or .txt file, up to 2 MB.",
-            "Read the line above the list: it says how many songs were imported and how many were already in your library.",
+            "A preview lists the songs found, all ticked. Above it: how many lines were left out (blank lines, single letters, headings like “Set 1”) and how many songs are already in your library. Untick the ones you don't want, then tap **Add** (it shows how many songs are ticked). **Cancel** adds nothing.",
+            "Changed your mind? Tap **Undo** on the line that confirms the import: it removes the songs you just added.",
           ],
         },
         {
@@ -863,13 +864,13 @@ const music: AreaModule = {
           title: "What the file can look like",
           items: [
             "A spreadsheet saved as CSV (Excel, Numbers, Google Sheets) with a header row. Columns that are read: title (or song, name, track), artist (or band, performer), key, bpm (or tempo), duration (or length, time; m:ss or seconds) and genre.",
-            "A plain list typed in Notes: one song per line, as “Title - Artist”, “Title, Artist” or just “Title”. Numbered lines and blank lines are fine.",
+            "A plain list typed in Notes: one song per line, as “Title - Artist”, “Title – Artist”, “Title, Artist” or just “Title”. Numbered lines, bullets and blank lines are fine. A line is never split into words.",
             "Up to 2000 songs per file.",
           ],
         },
         {
           type: "p",
-          text: "Songs with the same title and artist as one already in the library are skipped. Imported songs are added as **Ready**.",
+          text: "A song already in the library is left out: same title and artist, or same title when the line has no artist. If almost every line is a single word, the preview warns you that the text may be broken across lines. Imported songs are added as **Ready**.",
         },
         {
           type: "steps",
@@ -880,6 +881,14 @@ const music: AreaModule = {
           ],
         },
         {
+          type: "steps",
+          title: "Delete many songs at once",
+          items: [
+            "In the Repertoire, on **Songs**, tap **Options** (•••), then **Delete songs**.",
+            "Tick the songs, or tap **Select all**. Then tap **Delete** (it shows how many songs are ticked) and confirm. Their recordings and files go too, and this can't be undone.",
+          ],
+        },
+        {
           type: "note",
           tone: "privacy",
           text: "Importing a song list is admin-only: it goes straight into the band's library. Members suggest songs one at a time, and an admin reviews each one.",
@@ -887,7 +896,7 @@ const music: AreaModule = {
         {
           type: "roles",
           rows: [
-            { role: "admin", text: "Sees **Import song list**." },
+            { role: "admin", text: "Sees **Import song list** and **Delete songs**." },
             { role: "member", text: "Doesn't see these buttons." },
           ],
         },

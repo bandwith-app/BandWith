@@ -837,7 +837,7 @@ const music: AreaText = {
       summary: "Adicione muitas músicas de uma vez a partir de um arquivo CSV ou de texto, ou escolha músicas da nossa lista enquanto digita.",
       roles: ["admin"],
       kind: "task",
-      keywords: ["csv", "excel", "planilha", "importação em massa", "txt", "numbers", "google sheets", "sugestões"],
+      keywords: ["csv", "excel", "planilha", "importação em massa", "txt", "numbers", "google sheets", "sugestões", "excluir músicas", "exclusão em massa", "desfazer importação"],
       related: ["add-a-song", "repertoire-overview"],
       body: [
         {
@@ -845,7 +845,8 @@ const music: AreaText = {
           items: [
             "No Repertório, em **Músicas**, toque em **Opções** (•••) no alto e depois em **Importar lista de músicas**. Com a biblioteca vazia, você também pode tocar em **Importar lista (CSV/TXT)**.",
             "Escolha um arquivo .csv, .tsv ou .txt de até 2 MB.",
-            "Leia a linha acima da lista: ela diz quantas músicas foram importadas e quantas já estavam na sua biblioteca.",
+            "Uma prévia lista as músicas encontradas, todas marcadas. Acima dela: quantas linhas ficaram de fora (linhas em branco, letras soltas, títulos como “Set 1”) e quantas músicas já estão na sua biblioteca. Desmarque as que não quiser e toque em **Adicionar** (mostra quantas músicas estão marcadas). **Cancelar** não adiciona nada.",
+            "Mudou de ideia? Toque em **Desfazer** na linha que confirma a importação: ela remove as músicas que você acabou de adicionar.",
           ],
         },
         {
@@ -853,13 +854,13 @@ const music: AreaText = {
           title: "Como o arquivo pode ser",
           items: [
             "Uma planilha salva como CSV (Excel, Numbers, Google Sheets) com uma linha de cabeçalho. Colunas lidas: title (ou song, name, track), artist (ou band, performer), key, bpm (ou tempo), duration (ou length, time; m:ss ou segundos) e genre.",
-            "Uma lista simples digitada no Notas: uma música por linha, como “Título - Artista”, “Título, Artista” ou só “Título”. Linhas numeradas e linhas em branco não são problema.",
+            "Uma lista simples digitada no Notas: uma música por linha, como “Título - Artista”, “Título – Artista”, “Título, Artista” ou só “Título”. Linhas numeradas, marcadores e linhas em branco não são problema. Uma linha nunca é dividida em palavras.",
             "Até 2000 músicas por arquivo.",
           ],
         },
         {
           type: "p",
-          text: "As músicas com o mesmo título e artista de uma que já está na biblioteca são puladas. As músicas importadas entram como **Pronta**.",
+          text: "Uma música que já está na biblioteca fica de fora: mesmo título e artista, ou mesmo título quando a linha não tem artista. Se quase toda linha tiver uma só palavra, a prévia avisa que o texto pode estar quebrado em várias linhas. As músicas importadas entram como **Pronta**.",
         },
         {
           type: "steps",
@@ -870,6 +871,14 @@ const music: AreaText = {
           ],
         },
         {
+          type: "steps",
+          title: "Excluir muitas músicas de uma vez",
+          items: [
+            "No Repertório, em **Músicas**, toque em **Opções** (•••) e depois em **Excluir músicas**.",
+            "Marque as músicas ou toque em **Selecionar todos**. Depois toque em **Excluir** (mostra quantas músicas estão marcadas) e confirme. As gravações e os arquivos também são excluídos, e isso não pode ser desfeito.",
+          ],
+        },
+        {
           type: "note",
           tone: "privacy",
           text: "Importar uma lista de músicas é só para admins: ela vai direto para a biblioteca da banda. Os membros sugerem músicas uma por uma, e um admin revisa cada uma.",
@@ -877,7 +886,7 @@ const music: AreaText = {
         {
           type: "roles",
           rows: [
-            { role: "admin", text: "Vê **Importar lista de músicas**." },
+            { role: "admin", text: "Vê **Importar lista de músicas** e **Excluir músicas**." },
             { role: "member", text: "Não vê esses botões." },
           ],
         },
