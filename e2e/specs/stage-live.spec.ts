@@ -592,6 +592,64 @@ test.describe('Stage manager mode (Regia): the admin plays, the band follows', (
     await expect(app.page.getByRole('button', { name: app.t('Back to admin'), exact: true }).filter({ visible: true }).first()).toBeVisible();
   });
 
+  test('@smoke Live v2, Laptop pose, Regia on the Deck: no line under the card shows cut in half (gate 2)', async ({ app }) => {
+    // Release gate 2, 12-03: under the Stage manager card the NOW/NEXT deck scrolled in what room was
+    // left, so "NEXT · VERSE 2 IN 17 BARS" showed halved just above the transport. Each line there
+    // now shows whole, or not at all.
+    test.skip(!isLaptop(), 'the Deck under the Regia card is the Laptop pose');
+    const title = SEED.gigToday;
+    await app.page.context().route('**/regia-e2e/**', (route) =>
+      route.fulfill({ status: 200, contentType: 'audio/wav', body: silentWav(60), headers: { 'access-control-allow-origin': '*' } }),
+    );
+    // The phone's speaker, as on the sim: its warning makes the card taller, the Deck under it shorter.
+    await app.page.addInitScript(() => {
+      (window as unknown as { __bwAudioOutput: unknown }).__bwAudioOutput = { kind: 'speaker', name: '' };
+    });
+    await openWith(app, (db) => {
+      db.songs.forEach((s, i) => {
+        s.audio_url = `https://media.example/regia-e2e/${i}.wav`;
+        s.lyrics = Array.from({ length: 6 }, (_, k) => `[Verse ${k + 1}]\n[C]Lights come up over [F]Brooklyn\n[G]Everybody on their [C]feet\n[Am]Ferry horns across the [F]water\n[G]Nobody leaves the [C]street`).join('\n');
+        // A tempo, so the Deck follows along: NOW/NEXT, "Verse 1 · Bar n", "Next · Verse 2 in n bars".
+        Object.assign(s, { bpm: 120, time_signature: '4/4', line_timing: null, backing_track: false });
+      });
+    });
+    await app.page.evaluate(() => {
+      localStorage.setItem('bw-song-view', 'chords');
+      localStorage.setItem('bw-live-v2', 'on');
+    });
+    await openEvent(app, title);
+    await openLive(app, 'gig', title);
+    await app.page.locator('button[data-v2-options]').filter({ visible: true }).first().click();
+    await app.page.getByRole('button', { name: app.t('Stage manager: play audio here') }).filter({ visible: true }).first().click();
+    await regiaBackToAdmin(app);
+    const bar = app.page.getByRole('region', { name: app.t('Stage manager'), exact: true }).filter({ visible: true });
+    await bar.getByRole('button', { name: /^Play/ }).first().click();
+    // And the band's clock (the transport's Play, count-in first), as on the night.
+    await app.page.locator('[data-v2-laptop-deck] > div:last-child').getByRole('button', { name: /^Play/ }).first().click();
+    const music = app.page.locator('[data-v2-laptop-music]').filter({ visible: true });
+    await expect(music).toHaveCount(1);
+    await expect(app.page.locator('[data-v2-laptop-deck]').filter({ visible: true }).getByText(/Verse 2 in \d+ bars/i)).toBeAttached({ timeout: 15_000 });
+    await app.settle();
+    const lines = await music.evaluate((box) => {
+      const b = box.getBoundingClientRect();
+      const out: { text: string; top: number; bottom: number; cut: boolean }[] = [];
+      const walk = document.createTreeWalker(box, NodeFilter.SHOW_TEXT);
+      for (let n = walk.nextNode(); n; n = walk.nextNode()) {
+        const text = (n.textContent ?? '').trim();
+        const el = n.parentElement;
+        if (!text || !el || !el.checkVisibility({ visibilityProperty: true, opacityProperty: true })) continue;
+        const range = document.createRange();
+        range.selectNodeContents(n);
+        for (const r of Array.from(range.getClientRects())) {
+          if (r.height === 0 || r.bottom <= b.top || r.top >= b.bottom) continue;
+          out.push({ text: text.slice(0, 40), top: Math.round(r.top), bottom: Math.round(r.bottom), cut: r.top < b.top - 0.5 || r.bottom > b.bottom + 0.5 });
+        }
+      }
+      return { box: [Math.round(b.top), Math.round(b.bottom)], out };
+    });
+    expect(lines.out.filter((l) => l.cut), `lines cut by the Deck's edge ${lines.box.join('–')}`).toEqual([]);
+  });
+
   test('the admin plays a song out of order on the Regia: a member jumps to it, sees it playing, and loads no audio', async ({ app }) => {
     test.slow();
     test.skip(isLaptop(), 'the floor wedge has its own counter; Stage mode syncs the same way');

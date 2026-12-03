@@ -11,7 +11,7 @@
  *
  * The transport stays A's (StageV2Transport, with Options).
  */
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { AccText } from '@/app/components/ui/Accidentals';
 import { cn } from '@/app/components/ui/utils';
 import { useT } from '@/lib/i18n';
@@ -27,6 +27,7 @@ import { resolveStartCue, setlistLine } from '@/lib/setlistAware';
 import { liveLayout, type LiveLayout } from '@/lib/liveLayout';
 import { useFollowFrame, statusText, type FollowTempo } from './StageFollow';
 import { OfflinePill } from './StageV2';
+import { useWholeOrHidden } from './wholeOrHidden';
 import { cueWords, type CrewMember } from './StageSetlist';
 
 const MONO: React.CSSProperties = { fontFamily: 'var(--font-mono)' };
@@ -459,26 +460,36 @@ export const StageV2LaptopDeck: React.FC<{
 }> = ({ songs, index, skipped, follow, me, crew, accent, chordSource = null, regia, children }) => {
   const t = useT();
   const where = useWhere(follow, t);
+  // Under the Regia card the music gets what room is left: each part shows whole or not at all
+  // (gate 2, 12-03: "NEXT · VERSE 2 IN 17 BARS" showed cut in half above the transport).
+  const musicRef = useRef<HTMLDivElement>(null);
+  useWholeOrHidden(musicRef, !!regia);
   const music = (
     <>
       <div className="flex items-end justify-between gap-4">
-        <NowNextChord follow={follow} accent={accent} size="lg" source={chordSource} />
+        <div data-whole className="min-w-0">
+          <NowNextChord follow={follow} accent={accent} size="lg" source={chordSource} />
+        </div>
         {where && (
           <p className="bw-label-xs text-right shrink-0" style={MONO}>
-            <span className="block">{where.here}</span>
-            <span className="block text-white/60">{where.then}</span>
+            <span data-whole className="block">{where.here}</span>
+            <span data-whole className="block text-white/60">{where.then}</span>
           </p>
         )}
       </div>
-      <SectionMap follow={follow} accent={accent} />
-      <NextSongCue songs={songs} index={index} skipped={skipped} me={me} crew={crew} accent={accent} />
+      <div data-whole>
+        <SectionMap follow={follow} accent={accent} />
+      </div>
+      <div data-whole>
+        <NextSongCue songs={songs} index={index} skipped={skipped} me={me} crew={crew} accent={accent} />
+      </div>
     </>
   );
   if (regia) {
     return (
       <div data-v2-laptop-deck className="flex flex-col gap-3 px-4 py-3 h-full min-h-0 text-white">
         <div className="shrink-0 flex flex-col">{regia}</div>
-        <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain flex flex-col gap-3" data-v2-laptop-music>
+        <div ref={musicRef} className="flex-1 min-h-0 overflow-hidden flex flex-col gap-3" data-v2-laptop-music>
           {music}
         </div>
         <div className="shrink-0">{children}</div>
