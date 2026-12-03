@@ -31,6 +31,13 @@ export const SONG_FILE_ACCEPT = [
   'application/pdf',
 ].join(',');
 
+/**
+ * The picker's filter. iOS greys out every file whose type it can't map
+ * (an .m4a from Drive with no extension, a voice memo shared oddly), so it
+ * gets none: the file is checked once read (prepareSongFile).
+ */
+export const songFileAccept = (): string | undefined => (Capacitor.getPlatform() === 'ios' ? undefined : SONG_FILE_ACCEPT);
+
 export type SongFileKind = 'audio' | 'chart';
 
 const extOf = (name: string) => (name.includes('.') ? name.split('.').pop()?.toLowerCase() || '' : '');
@@ -135,14 +142,40 @@ export const uploadSongFile = async (
   const id = typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : `${Date.now()}`;
   const folder = opts?.suggestedBy ? `${bandId}/suggestions/${opts.suggestedBy}/${kind}` : `${bandId}/${kind}`;
   const path = `${folder}/${id}-${safeName(file.name)}`;
-  const { error } = await supabase.storage.from(SONG_FILES_BUCKET).upload(path, file, {
+  const { error } = await supabase.storage.from(SONG_FILES_BUCKET).upload(path, typedForUpload(file, contentType), {
     contentType,
     upsert: false,
     cacheControl: '3600',
   });
-  // Storage's own text stays out of the UI (userMessage maps size / type / network).
-  if (error) return { ref: null, kind: null, error: Object.assign(new Error(error.message || 'Upload failed'), { statusCode: (error as { statusCode?: unknown }).statusCode }) };
+  if (error) return { ref: null, kind: null, error: uploadError(error, file.name) };
   return { ref: `${REF_PREFIX}${path}`, kind, error: null };
+};
+
+/**
+ * The body to send. Storage gets a File as a multipart part and checks the
+ * part's OWN type (the `contentType` option is ignored for files), so a
+ * file the phone typed oddly ("video/mp4" for an .m4a voice memo) is sent
+ * again under the type the bucket accepts.
+ */
+export const typedForUpload = (file: File, contentType: string): File =>
+  file.type === contentType ? file : new File([file], file.name, { type: contentType, lastModified: file.lastModified });
+
+const NETWORK_FAILURE = /failed to fetch|networkerror|network request failed|load failed|network connection was lost/i;
+
+/**
+ * A refused upload as an error for the form. Storage's own text stays out of
+ * the UI (userMessage maps size / type). With no answer from the server the
+ * file may simply not be readable any more (a Drive / iCloud file on a
+ * phone is only read when sent), so the message names both ways out.
+ */
+export const uploadError = (error: { message?: string; statusCode?: unknown; status?: unknown }, name: string): Error => {
+  const status = error.statusCode ?? error.status;
+  if (!status && NETWORK_FAILURE.test(error.message || '')) {
+    return new UserError(
+      t('Could not upload “{name}”. Check your connection. If the file is in Google Drive or iCloud, download it to your device first, then pick it again.', { name }),
+    );
+  }
+  return Object.assign(new Error(error.message || 'Upload failed'), { statusCode: status });
 };
 
 /** Playable/openable URL for a stored file or an https link; null otherwise. */
@@ -583,6 +616,17 @@ export const openSongResource = async (
  * the type checks rejected real MP3s. The first bytes tell what it is.
  * ───────────────────────────────────────────────────────────────────────── */
 
+/** A file's bytes (FileReader where a File has no arrayBuffer: older WebViews). */
+const fileBytes = (f: Blob): Promise<ArrayBuffer> => {
+  if (typeof f.arrayBuffer === 'function') return f.arrayBuffer();
+  return new Promise((resolve, reject) => {
+    const r = new FileReader();
+    r.onload = () => resolve(r.result as ArrayBuffer);
+    r.onerror = () => reject(r.error);
+    r.readAsArrayBuffer(f);
+  });
+};
+
 const sniffExt = (b: Uint8Array): string | null => {
   const s = (from: number, len: number) => String.fromCharCode(...b.slice(from, from + len));
   if (s(0, 3) === 'ID3' || (b[0] === 0xff && (b[1] & 0xe0) === 0xe0 && (b[1] & 0x06) !== 0)) return 'mp3';
@@ -606,13 +650,39 @@ const sniffExt = (b: Uint8Array): string | null => {
 export const normalizeSongFile = async (file: File): Promise<File> => {
   if (classifySongFile(file) && songFileContentType(file)) return file;
   try {
-    const head = new Uint8Array(await file.slice(0, 16).arrayBuffer());
+    const head = new Uint8Array(await fileBytes(file.slice(0, 16)));
     const ext = sniffExt(head);
     if (!ext) return file;
     const base = file.name.replace(/\.[^/.]+$/, '') || 'file';
     return new File([file], `${base}.${ext}`, { type: MIME_BY_EXT[ext], lastModified: file.lastModified });
   } catch {
     return file;
+  }
+};
+
+/**
+ * A picked file made ready to upload, as soon as it is picked: named and
+ * typed from its content when the picker gave neither (Drive), checked, and
+ * read into memory. On a phone a file from Google Drive or iCloud is only
+ * fetched from the provider when it is read; reading it now means Save never
+ * fails minutes later on a file the phone can no longer get, and a file it
+ * can't get is said here, where it was picked.
+ */
+export const prepareSongFile = async (picked: File): Promise<{ file: File; error: null } | { file: null; error: string }> => {
+  const file = await normalizeSongFile(picked);
+  const problem = validateSongFile(file);
+  if (problem) return { file: null, error: problem };
+  const contentType = songFileContentType(file);
+  if (!contentType) return { file: null, error: unsupportedTypeMessage() };
+  try {
+    const bytes = await fileBytes(file);
+    if (picked.size > 0 && bytes.byteLength === 0) throw new Error('empty read');
+    return { file: new File([bytes], file.name, { type: contentType, lastModified: file.lastModified }), error: null };
+  } catch {
+    return {
+      file: null,
+      error: t('Could not read “{name}”. If it is in Google Drive or iCloud, download it to your device first, then pick it again.', { name: picked.name || t('the file') }),
+    };
   }
 };
 

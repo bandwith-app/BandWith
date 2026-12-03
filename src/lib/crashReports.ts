@@ -806,6 +806,23 @@ export async function reportClientError(kind: ClientErrorKind, err: unknown): Pr
   }
 }
 
+/**
+ * An error a screen caught and showed in words (userMessage): reported as an
+ * Error carrying the service's code and status, which say most about it
+ * ("22023", "57014", "413"). Postgres / Storage errors are often plain
+ * objects, which would otherwise arrive as "Non-error object thrown".
+ */
+export function reportHandledError(err: unknown): Promise<void> {
+  if (err instanceof Error && !(err as { code?: unknown }).code && !(err as { status?: unknown }).status) {
+    return reportClientError('error', err);
+  }
+  const e = (err ?? {}) as { message?: unknown; code?: unknown; status?: unknown; statusCode?: unknown; name?: unknown; stack?: unknown };
+  const tags = [e.code, e.status ?? e.statusCode].filter((v) => v !== undefined && v !== null && v !== '').join(' ');
+  const out = new Error(`Handled${tags ? ` [${tags}]` : ''}: ${typeof e.message === 'string' ? e.message : String(e.name ?? 'error')}`);
+  if (typeof e.stack === 'string') out.stack = e.stack;
+  return reportClientError('error', out);
+}
+
 let installed = false;
 
 /** At app start: native Crashlytics follows consent and the switch; JS errors are caught. Returns a stop (tests). */

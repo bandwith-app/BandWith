@@ -851,6 +851,7 @@ const music: AreaText = {
             "Toca **Añadir nota** (en el Live, **Nota**). **Mis notas** se activan solas; la primera vez, una hoja explica qué son: toca **Entendido**.",
             "Una barra abajo de la pantalla dice **Toca la línea donde quieres la nota**: toca la línea que quieras, o **Toda la canción** para una nota sobre toda la canción. **Cancelar** para salir.",
             "Más rápido: mantén pulsada una línea medio segundo. Se abre **Nota en esta línea**: toca **Nota para mí**.",
+            "El mismo menú copia las palabras: **Copiar la línea** o **Copiar toda la letra** (con Mis notas activadas, mantener pulsada una línea abre este menú en lugar de seleccionar el texto).",
             "Para una línea, elige a qué se refiere la nota: **Toda la línea**, una de sus palabras o uno de sus acordes.",
             "Escribe en **Mi nota** y toca **Guardar nota**.",
             "**Nota guardada en «…»** te dice dónde quedó.",
@@ -1694,7 +1695,7 @@ const music: AreaText = {
           items: [
             "Da a cada canción una **Grabación** (un archivo de audio) en la ficha de la canción. Las canciones sin ella mueven igualmente a la banda, pero no suena nada.",
             "Conecta el dispositivo a la mesa (mira los consejos sobre el cable más abajo) y activa No molestar, para que las notificaciones no salgan por el equipo de sonido.",
-            "Los días antes, con internet, abre el concierto: bajo el setlist, **Audio en este dispositivo** cuenta las canciones que ya están aquí (por ejemplo 3/10). Toca **Descargar el audio** para bajar las demás. En la app del teléfono empieza sola cuando abres la app con internet en los 3 días antes de un concierto confirmado. Los archivos se quedan en el dispositivo y no van a la copia de seguridad del teléfono.",
+            "Los días antes, con internet, abre el concierto o el ensayo: bajo el setlist, **Audio en este dispositivo** cuenta las canciones que ya están aquí (por ejemplo 3/10). Toca **Descargar el audio** para bajar las demás. En la app del teléfono empieza sola cuando abres la app con internet en los 3 días antes de un concierto confirmado o de un ensayo. Los archivos se quedan en el dispositivo y no van a la copia de seguridad del teléfono.",
             "Abre el concierto con conexión, abre el Live y toca **Cabina: audio desde aquí**. El dispositivo descarga el audio de la noche: una barra muestra cuánto falta, y el anillo alrededor del ▶ de cada canción se llena mientras se descarga.",
             "Espera a que **Audio listo** cuente todas las canciones (por ejemplo 10/10): desde ahí suena sin internet. Si una canción no se puede descargar, la cabina te lo dice (mira abajo).",
           ],

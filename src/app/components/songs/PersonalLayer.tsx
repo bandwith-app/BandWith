@@ -2,7 +2,8 @@ import React from 'react';
 import { createPortal } from 'react-dom';
 import { BwSheet } from '@/app/components/bw/Screen';
 import { FormError, PillButton, Selector, Toggle } from '@/app/components/bw';
-import { FileText, Info, Lock, Music2, Paperclip, Pencil, Send, StickyNote, Trash2, Users, X } from '@/app/components/icons';
+import { Check, Copy, FileText, Info, Lock, Music2, Paperclip, Pencil, Send, StickyNote, Trash2, Users, X } from '@/app/components/icons';
+import { stripVoiceMarkers } from '@/lib/voiceParts';
 import { haptic } from '@/lib/haptics';
 import { cn } from '@/app/components/ui/utils';
 import { useT } from '@/lib/i18n';
@@ -22,7 +23,7 @@ import {
   useShowMyNotes,
   type PersonalFile,
 } from '@/lib/services/personalLayer';
-import { openSongResource, SONG_FILE_ACCEPT } from '@/lib/services/songFiles';
+import { openSongResource, prepareSongFile, songFileAccept } from '@/lib/services/songFiles';
 import { openSuggestChange } from '@/lib/services/songSuggestions';
 import { useConfirm } from '@/app/components/bw/Sheets';
 
@@ -319,7 +320,14 @@ export const MyNotesBar: React.FC<{ className?: string; parts?: 'all' | 'control
     if (!file) return;
     setBusy(true);
     setError(null);
-    const { error: err } = await addPersonalFile(song.id, file);
+    // Read now: a Drive / iCloud file is fetched while the phone can still get it.
+    const ready = await prepareSongFile(file);
+    if (ready.error !== null) {
+      setBusy(false);
+      setError(ready.error);
+      return;
+    }
+    const { error: err } = await addPersonalFile(song.id, ready.file);
     setBusy(false);
     if (err) setError(userMessage(err, t('Couldn’t add the file. Try again.')));
   };
@@ -365,7 +373,7 @@ export const MyNotesBar: React.FC<{ className?: string; parts?: 'all' | 'control
                   <Paperclip className="w-4 h-4" />
                   {stage ? <span className="sr-only">{busy ? t('Uploading…') : t('Add file')}</span> : busy ? t('Uploading…') : t('Add file')}
                 </button>
-                <input ref={fileRef} type="file" accept={SONG_FILE_ACCEPT} className="hidden" onChange={pickFile} />
+                <input ref={fileRef} type="file" accept={songFileAccept()} className="hidden" onChange={pickFile} />
               </>
             )}
           </div>
@@ -535,6 +543,18 @@ const Sheets: React.FC = () => {
     if (open && sheetOwner !== uid) setSheet(null);
   }, [open, uid]);
   const [, setShow] = useShowMyNotes();
+  // The hold menu replaces the phone's text selection on the lyrics, so it copies them.
+  const [copied, setCopied] = React.useState<'line' | 'all' | 'failed' | null>(null);
+  React.useEffect(() => setCopied(null), [open]);
+  const copy = async (what: 'line' | 'all', text: string) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      haptic.confirm();
+      setCopied(what);
+    } catch {
+      setCopied('failed');
+    }
+  };
   const [body, setBody] = React.useState('');
   const [anchor, setAnchor] = React.useState<NoteAnchor>({ type: 'song' });
   const [busy, setBusy] = React.useState(false);
@@ -592,6 +612,31 @@ const Sheets: React.FC = () => {
               </span>
             </button>
           )}
+          <div className="flex flex-wrap gap-2">
+            <PillButton
+              size="md"
+              variant="outline"
+              fullWidth={false}
+              icon={copied === 'line' ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
+              onClick={() => void copy('line', text)}
+            >
+              {copied === 'line' ? t('Copied') : t('Copy line')}
+            </PillButton>
+            {!!song.lyrics?.trim() && (
+              <PillButton
+                size="md"
+                variant="outline"
+                fullWidth={false}
+                icon={copied === 'all' ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
+                onClick={() => void copy('all', stripVoiceMarkers(song.lyrics))}
+              >
+                {copied === 'all' ? t('Copied') : t('Copy all lyrics')}
+              </PillButton>
+            )}
+          </div>
+          <p role="status" className={copied === 'failed' ? 'bw-body-sm text-destructive' : 'sr-only'}>
+            {copied === 'failed' ? t('Could not copy. Turn off My notes, then select the text.') : copied ? t('Copied') : ''}
+          </p>
         </div>
       </BwSheet>
     );

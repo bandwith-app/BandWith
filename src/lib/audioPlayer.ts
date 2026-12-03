@@ -53,7 +53,7 @@ const element = (): HTMLAudioElement => {
     set({
       status: 'error',
       error: /drive\.(usercontent\.)?google\.com/.test(audio!.currentSrc || audio!.src)
-        ? t("Can't play this Drive file. In Google Drive, share it as “Anyone with the link”, or upload the MP3 to the song.")
+        ? t("Can't play this Drive file. In Google Drive, share it as “Anyone with the link”, or upload the recording (MP3, M4A…) to the song.")
         : t("Can't play this recording here."),
     });
   });

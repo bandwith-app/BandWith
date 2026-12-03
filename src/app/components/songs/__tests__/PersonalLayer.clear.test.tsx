@@ -38,7 +38,7 @@ vi.mock('@/lib/services/personalLayer', () => ({
     ] as const;
   },
 }));
-vi.mock('@/lib/services/songFiles', () => ({ openSongResource: vi.fn(), SONG_FILE_ACCEPT: '*/*' }));
+vi.mock('@/lib/services/songFiles', () => ({ openSongResource: vi.fn(), SONG_FILE_ACCEPT: '*/*', songFileAccept: () => '*/*', prepareSongFile: vi.fn() }));
 vi.mock('@/lib/services/songSuggestions', () => ({ openSuggestChange: vi.fn() }));
 
 import { MyNotesBar, PersonalLayerScope, PersonalLayerSheets } from '../PersonalLayer';
@@ -110,6 +110,26 @@ describe('notes on a precise point (A–C)', () => {
     fireEvent.click(within(menu).getByRole('button', { name: /Note for me/ }));
     expect(show).toBe(true);
     expect(within(screen.getByRole('dialog')).getByText('“Lanterns in the rain”')).toBeInTheDocument();
+  });
+
+  // Partner 12-02 ("copy/paste problems"): with My notes on, holding a line
+  // opens this menu instead of the phone's text selection, so lyrics could
+  // not be copied at all. The menu copies them.
+  it('the hold menu copies the line or all the lyrics', async () => {
+    vi.useFakeTimers();
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
+    renderSong();
+    hold(screen.getByText('Lanterns in the rain'));
+    fireEvent.click(within(screen.getByRole('dialog', { name: 'Note on this line' })).getByRole('button', { name: /Copy line/ }));
+    await act(async () => {});
+    expect(writeText).toHaveBeenLastCalledWith('Lanterns in the rain');
+    expect(within(screen.getByRole('dialog', { name: 'Note on this line' })).getByRole('button', { name: /Copied/ })).toBeInTheDocument();
+    hold(screen.getByText('Paper boats on the water'));
+    fireEvent.click(within(screen.getByRole('dialog', { name: 'Note on this line' })).getByRole('button', { name: /Copy all lyrics/ }));
+    await act(async () => {});
+    expect(writeText).toHaveBeenLastCalledWith(song.lyrics);
+    fireEvent.click(within(screen.getByRole('dialog', { name: 'Note on this line' })).getAllByRole('button', { name: 'Close' })[0]);
   });
 
   it('a short tap is not a hold', () => {
