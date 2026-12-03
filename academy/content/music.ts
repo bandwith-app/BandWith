@@ -901,7 +901,7 @@ const music: AreaModule = {
           type: "steps",
           items: [
             "In the Repertoire, tap the round **Play** button on a song row, or tap the song and tap **Play the recording** on the **Audio** tab.",
-            "A recording (an uploaded file, a Google Drive link or any audio link) plays in the mini player. Use **Pause**, **Play** and **Stop** there, and **Lyrics** to open the song reader.",
+            "A recording (an uploaded file, a Google Drive link or any audio link) plays in the mini player. Use **Pause**, **Play** and **Stop** there, and **Lyrics** to open the song reader. In the app, a Google Drive recording downloads first, then plays. In a browser, Google Drive doesn't let it play: open it in Drive, or upload the file to the song.",
             "A Spotify or YouTube link opens outside the app.",
             "To see the chart, tap the song and open the **Chart** tab. **Open chart** opens an uploaded chart or a sheet music link.",
           ],
@@ -1844,7 +1844,7 @@ const music: AreaModule = {
           title: "On stage",
           items: [
             "Tap ▶ on a song to play it. Everyone's screen moves to that song and shows **Now playing** with the time.",
-            "The player at the top has **Play** / **Pause**; when a song ends, the same button plays the next one. **Stop** needs a hold, so a tap by mistake can't cut the music.",
+            "The stage manager's own screen fills the display: the setlist on the left, the song on the right in the view you pick (**Lyrics**, **Lyrics & chords**, **Chord chart**, **Big chords**; on a phone, **Setlist** opens the list). Tap a song in the list, swipe the song or use the arrows to cue it: only your screen moves, and the band and the audio stay put until **Play in sync** sends everyone there. When a song ends, the next one comes up cued. **Pause** pauses; **Stop** needs a hold, so a tap by mistake can't cut the music. **Back to admin** asks first and keeps the audio playing; the full-screen button on the stage manager bar brings the screen back.",
             "A song with no audio, or one that can't play here, says so on the player, and **Play** becomes **Play next** with the next song that can play. The band plays the song live meanwhile.",
             "To play a song that isn't in the setlist, tap + (**Play a song not in the setlist**) and pick it from the repertoire. It goes in the setlist right after the current song, for everyone.",
             "To hand over, the other admin taps **Stage manager: play audio here** on their device, then **Take over**: your audio stops. **Turn off** ends it on your device.",

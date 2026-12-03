@@ -1,5 +1,5 @@
 import React from 'react';
-import { describe, it, expect, vi, afterEach } from 'vitest';
+import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
 import { render, screen, cleanup, fireEvent, within, waitFor, act } from '@testing-library/react';
 
 vi.mock('@/lib/haptics', () => ({
@@ -21,6 +21,8 @@ globalThis.ResizeObserver = class {
   disconnect() {}
 } as unknown as typeof ResizeObserver;
 
+// The Regia bar in Stage (its full screen has its own tests: StageRegiaFull.test.tsx).
+beforeEach(() => localStorage.setItem('bw-regia-full-v1', '0'));
 afterEach(cleanup);
 
 const songs: StageSong[] = [

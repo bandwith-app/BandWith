@@ -79,6 +79,10 @@ check (`app.check`) on each screen it reaches.
 | A rehearsal without focus songs says "No songs picked for this rehearsal yet." | `stage-live` | full |
 | Gig Live unchanged: name, run of show, strike off; Exit and system Back return to the gig | `stage-live` | all |
 | Live sync between two devices: the admin's Next reaches a member following (rehearsal and gig) | `stage-live` | full |
+| Stage manager (Regia): turning it on opens its full screen (setlist, song, Play in sync, hold Stop, Prev / Next, Back to admin) fully on screen; Back to admin asks first and leaves the Regia bar with the setlist usable under it | `stage-live` | all (laptop skipped: the floor wedge has no Regia) |
+| Stage manager: a row tap cues a song on the Regia only (the member stays on the song on air); Play in sync sends the band there and plays it; Pause reaches the member | `stage-live` | full |
+| Stage manager: a song off the setlist from the full screen goes in right after the current one, for everyone | `stage-live` | full |
+| Stage manager full screen: swipe / arrows / pedal cue without touching the audio, the row ▶ plays at once, number keys switch the view, Back to admin confirm, the bar reopens it, turning on opens it again | vitest `StageRegiaFull` | unit |
 | Offline (live pack): a gig opened online shows "Offline ready"; with no network it still opens Live with its songs and "Offline · content from …" (admin and member) | `stage-offline` | all |
 | Offline with no pack: Live says the setlist couldn't be loaded | `stage-offline` | all |
 | Offline consent: the "setlist ready without signal" push opens the gig with the sheet (what, where, size); "Only this gig" keeps just that one (member) | `live-pack-consent` | all |
