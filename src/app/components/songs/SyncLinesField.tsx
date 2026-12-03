@@ -1,0 +1,115 @@
+/**
+ * Song form, under Tempo map (docs/plans/live-ready-songs.md §5, part 3):
+ * the "Sync lines" row for an admin, live v2, on a saved song with lyrics.
+ * It says whether the lines are synced or estimated and opens the screen
+ * (SyncLinesSheet), which saves songs.line_timing straight away (not with
+ * the form). The sync works from the song as saved: words or tempo changed
+ * in this edit are saved first.
+ */
+import React from 'react';
+import { ChevronRight } from '@/app/components/icons';
+import { useT } from '@/lib/i18n';
+import { useLiveV2 } from '@/lib/liveV2';
+import { lyricsHash, validLineTiming, type LineTiming } from '@/lib/lineTiming';
+import type { Meter } from '@/lib/meter';
+import { tempoMapFor } from '@/lib/tempoMap';
+import { tapLines } from '@/lib/syncLines';
+import { loadLineSync, saveLineTiming, type LineSyncSource } from '@/lib/services/lineTimings';
+import { resolveSongFileUrl } from '@/lib/services/songFiles';
+import { SyncLinesSheet } from './SyncLinesSheet';
+
+export const SyncLinesField: React.FC<{
+  bandId: string;
+  isAdmin: boolean;
+  /** The song being edited (none: a new song, no row yet). */
+  songId: string | undefined;
+  songTitle?: string;
+  /** The form's lyrics, BPM and time signature (maybe not saved yet). */
+  lyrics: string;
+  bpm: number | null;
+  timeSignature: string | null;
+  meter: Meter;
+  /** songs.audio_url as stored. */
+  audio: string | undefined;
+  /** A new track picked in this edit, not saved yet. */
+  pendingAudio: boolean;
+}> = ({ bandId, isAdmin, songId, songTitle, lyrics, bpm, timeSignature, meter, audio, pendingAudio }) => {
+  const t = useT();
+  const v2 = useLiveV2(bandId);
+  const hasLines = React.useMemo(() => tapLines(lyrics).length > 0, [lyrics]);
+  const shown = v2 && isAdmin && !!songId && hasLines;
+  const [stored, setStored] = React.useState<LineSyncSource | null>(null);
+  const [open, setOpen] = React.useState(false);
+  React.useEffect(() => {
+    if (!shown || !songId) return;
+    let live = true;
+    void loadLineSync(songId).then((r) => {
+      if (live && r.source) setStored(r.source);
+    });
+    return () => {
+      live = false;
+    };
+  }, [shown, songId]);
+  const trackUrl = React.useCallback(async () => (audio ? resolveSongFileUrl(audio) : null), [audio]);
+  if (!shown || !songId) return null;
+
+  const savedLyrics = stored?.lyrics ?? '';
+  const wordsChanged = !!stored && lyricsHash(lyrics) !== lyricsHash(savedLyrics);
+  const tempoChanged = !!stored && ((bpm ?? null) !== (stored.bpm ?? null) || (timeSignature || '4/4') !== (stored.timeSignature || '4/4'));
+  const timing = stored ? validLineTiming(stored.lineTiming, savedLyrics) : null;
+  const blocked = !stored || wordsChanged || tempoChanged || !stored.bpm;
+  const status = !stored
+    ? '…'
+    : wordsChanged
+      ? t('Save the song with its new words first.')
+      : tempoChanged
+        ? t('Save the song with its new tempo first.')
+        : !stored.bpm
+          ? t('Set the tempo first.')
+          : timing
+            ? timing.mode === 'bars'
+              ? t('Synced: bars per line')
+              : t('Synced: tapped along with the track')
+            : stored.lineTiming
+              ? t('Lines need a new sync: the words changed.')
+              : t('Estimated from the song’s length.');
+
+  return (
+    <>
+      <button
+        type="button"
+        data-sync-lines-row
+        disabled={blocked}
+        onClick={() => setOpen(true)}
+        className="flex items-center gap-3 min-h-14 w-full text-left border-b border-border disabled:opacity-60"
+      >
+        <span className="flex flex-col flex-1 min-w-0">
+          <span className="bw-label-sm">{t('Sync lines')}</span>
+          <span className="bw-body-sm text-muted-foreground truncate">{status}</span>
+        </span>
+        <ChevronRight className="w-5 h-5 shrink-0 text-muted-foreground" aria-hidden />
+      </button>
+      {open && stored && stored.bpm && (
+        <SyncLinesSheet
+          songTitle={songTitle}
+          lyrics={savedLyrics}
+          meter={meter}
+          timeSignature={stored.timeSignature}
+          bpm={stored.bpm}
+          durationSeconds={stored.durationSeconds}
+          chart={stored.chart}
+          trackUrl={audio && !pendingAudio ? trackUrl : null}
+          firstDownbeatMs={stored.firstDownbeatMs}
+          tempo={audio ? tempoMapFor(stored.tempoMap, audio) : null}
+          stored={timing}
+          onClose={() => setOpen(false)}
+          onSave={async (lineTiming: LineTiming | null) => {
+            const { error } = await saveLineTiming({ songId, lineTiming });
+            if (!error) setStored((s) => (s ? { ...s, lineTiming } : s));
+            return error;
+          }}
+        />
+      )}
+    </>
+  );
+};

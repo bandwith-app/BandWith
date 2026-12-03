@@ -223,7 +223,7 @@
       <tr><td><b class="ui">Tempo</b></td><td>Il brano ha un BPM. Senza, Live non può seguirlo.</td></tr>
       <tr><td><b class="ui">Bar 1</b></td><td>Il brano non ha traccia, oppure la battuta 1 è impostata nella sua traccia (vedi <a data-ref="live-v2-tempo-map">Creare la tempo map di una base</a>). Senza, traccia e schermi possono sfasare di tutto il conteggio.</td></tr>
       <tr><td><b class="ui">Chords</b></td><td>Il brano ha una griglia di accordi, accordi sopra le parole o righe di accordi. Con il solo testo, Live mostra il testo. Senza niente di scritto è solo un’informazione: Live suona comunque la traccia e il click, e il brano non conta tra quelli non pronti.</td></tr>
-      <tr><td><b class="ui">Lines</b></td><td>Solo un'informazione: finché le righe non sono sincronizzate con la musica, sono stimate dalla durata del brano.</td></tr>
+      <tr><td><b class="ui">Lyric lines</b></td><td>Sincronizzate (vedi <a data-ref="live-v2-sync-lines">Sync lines: toccare dove inizia ogni riga</a>), oppure stimate dalla durata del brano (solo un'informazione). Se il testo cambia dopo una sincronizzazione, le righe vanno sincronizzate di nuovo: è una cosa da sistemare.</td></tr>
       <tr><td><b class="ui">Track length</b></td><td>La traccia non è molto più corta del testo. Una versione tagliata, come un medley, spalmerebbe tutto il testo su meno tempo.</td></tr>
     </tbody>
   </table>
@@ -233,4 +233,25 @@
     <li>Quando tutti i brani sono pronti, la riga dice <b class="ui">All songs are ready for Live</b>.</li>
   </ul>
   <aside class="note tip">Gli admin vedono come sistemare ogni controllo, e <b class="ui">Edit the song</b> apre la scheda del brano. I membri vedono cosa manca, e lo sistemano i loro admin.</aside>
+
+  <h3 id="art-live-v2-sync-lines" data-roles="admin">Sync lines: toccare dove inizia ogni riga</h3>
+  <p>Finché non le si sincronizza, Live colloca le righe in base alla durata del brano. Basta un ascolto: si tocca quando inizia ogni riga e Live segue le righe dove vengono cantate. Anche le sezioni e le loro righe di accordi seguono le righe, così una strofa lunga o un ritornello corto suonano le battute che hanno davvero.</p>
+  <p class="steps-title">Aprire Sync lines</p>
+  <ol class="steps">
+    <li>Nel Repertorio, toccare il brano, poi <b class="ui">Options</b> (•••) e <b class="ui">Edit</b>.</li>
+    <li>Andare al passo 2, <b class="ui">Details · optional</b>, e toccare <b class="ui">Sync lines</b>, sotto <b class="ui">Tempo map</b>. La riga mostra cosa è salvato: <b class="ui">Estimated from the song’s length.</b> (stimate), <b class="ui">Synced: tapped along with the track</b> (segnate a tempo) oppure <b class="ui">Synced: bars per line</b> (battute per riga).</li>
+  </ol>
+  <p class="steps-title">Toccare a tempo sulla traccia</p>
+  <ol class="steps">
+    <li>Toccare <b class="ui">Play</b>. Sul pulsante grande si vede la prossima riga da toccare. Sull’iPhone Duo in posizione Laptop le righe sono nella metà in alto e i pulsanti nella metà in basso, sotto le mani.</li>
+    <li>Toccare il pulsante quando inizia ogni riga. Una riga di accordi senza nulla di cantato dopo, come un intro o un assolo, si tocca quando partono i suoi accordi; una riga con righe cantate dopo parte con loro.</li>
+    <li>Toccato troppo presto? <b class="ui">Undo</b> toglie l'ultimo tocco. Perso il punto? <b class="ui">Back 5 s</b> riporta indietro la traccia e toglie le righe toccate dopo quel punto. <b class="ui">Start over</b> le toglie tutte.</li>
+    <li>Quando tutte le righe sono segnate, toccare <b class="ui">Save</b>.</li>
+  </ol>
+  <p class="steps-title">Senza traccia: battute per riga</p>
+  <ol class="steps">
+    <li>Senza registrazione, con una che questo dispositivo non riesce a riprodurre, o in <b class="ui">Bars per line</b>, ogni riga ha − e + per dire quante battute dura, dalla battuta 1. Si parte dalla stima di Live.</li>
+    <li>Toccare <b class="ui">Save</b>. <b class="ui">Use the estimate</b> toglie una sincronizzazione salvata.</li>
+  </ol>
+  <aside class="note tip">La sincronizzazione conta dalla battuta 1 e segue la tempo map: se la traccia ha un conteggio iniziale, impostare prima la battuta 1 in <b class="ui">Tempo map</b>. Un cambio di tempo in seguito non la perde. Un testo cambiato nella scheda va salvato prima: la riga dice “Save the song with its new words first.”</aside>
 </section>

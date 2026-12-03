@@ -144,7 +144,10 @@ describe('Tempo map review screen (plan T4)', () => {
 
   it('Remove the tempo map: none saved, bar 1 kept', async () => {
     const { onSave } = sheet();
-    fireEvent.click(screen.getByRole('button', { name: 'Remove the tempo map' }));
+    const remove = screen.getByRole('button', { name: 'Remove the tempo map' });
+    // On the black sheet: its ghost text takes the dark theme (it was black on black).
+    expect(remove.closest('.dark')).not.toBeNull();
+    fireEvent.click(remove);
     await waitFor(() => expect(onSave).toHaveBeenCalledWith(null, 1000));
   });
 

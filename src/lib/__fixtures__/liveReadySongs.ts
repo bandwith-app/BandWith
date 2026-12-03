@@ -13,6 +13,8 @@ export interface FixtureSong {
   timeSignature?: string;
   durationSeconds?: number | null;
   chart?: SongChart | null;
+  /** songs.line_timing (Sync lines, part 3). */
+  lineTiming?: unknown;
 }
 
 /** A chord row at the top of the section (the editor's own format), then four sung lines. */

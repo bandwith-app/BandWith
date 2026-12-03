@@ -54,6 +54,7 @@ import { TempoKeyTools } from './TempoKeyTools';
 import { useVoiceSafeText, VoicePartsKept } from '@/app/components/songs/VoiceSafeText';
 import { LIVE_TEMPO_DEFAULTS, LiveTempoFields, type LiveTempoValues } from './LiveTempoFields';
 import { TempoMapField } from '@/app/components/songs/TempoMapField';
+import { SyncLinesField } from '@/app/components/songs/SyncLinesField';
 import { songMeter } from '@/lib/meter';
 import { CatalogSuggestions, useCatalogSearch } from '@/app/components/songs/CatalogSuggestions';
 import type { CatalogSong } from '@/lib/songCatalog';
@@ -832,6 +833,19 @@ export const AddSongModal: React.FC<AddSongModalProps> = ({
                 bpm={Number(bpm) > 0 ? Number(bpm) : null}
                 meter={songMeter({ timeSignature: liveTempo.timeSignature || null, chart: chordChart })}
                 onBpm={(v) => setBpm(String(v).slice(0, 3))}
+              />
+              {/* Live-ready songs (part 3): where each line starts, tapped along with the track or in bars per line. */}
+              <SyncLinesField
+                bandId={bandId}
+                isAdmin={isAdmin}
+                songId={song?.id}
+                songTitle={title || song?.title}
+                lyrics={lyrics}
+                bpm={Number(bpm) > 0 ? Number(bpm) : null}
+                timeSignature={liveTempo.timeSignature || null}
+                meter={songMeter({ timeSignature: liveTempo.timeSignature || null, chart: chordChart })}
+                audio={existingAudio}
+                pendingAudio={!!audioFile}
               />
 
               {/* Genre tags: used to filter the library when building a setlist */}

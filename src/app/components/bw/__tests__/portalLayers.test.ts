@@ -90,6 +90,8 @@ const IN_PLACE: Record<string, InPlace> = {
   '/src/app/components/rehearsal/RehearsalPollVoteSheet.tsx': 'modal',
   '/src/app/components/rehearsal/ProposeRehearsalModal.tsx': 'modal',
   '/src/app/components/rehearsal/AddSongModal.tsx': 'modal',
+  // Laptop pose only: its Deck dialog reaches <body> through FoldSplit's portal.
+  '/src/app/components/songs/SyncLinesSheet.tsx': 'modal',
   '/src/app/components/rehearsal/RehearsalPollModal.tsx': 'modal',
   '/src/app/components/dashboard/RehearsalSession.tsx': 'modal',
   '/src/app/components/dashboard/StageMode.tsx': 'modal',

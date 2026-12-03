@@ -443,7 +443,7 @@ export const liveV2Texts: AreaText['articles'] = [
     roles: ["admin", "member"],
     kind: "reference",
     keywords: ["prêt pour live", "mesure 1", "tempo", "lignes d’accords", "durée de la piste", "points à régler", "setlist", "medley"],
-    related: ["live-v2-chords-on-the-beat", "live-v2-tempo-map", "live-v2-lead-a-song"],
+    related: ["live-v2-chords-on-the-beat", "live-v2-tempo-map", "live-v2-sync-lines", "live-v2-lead-a-song"],
     body: [
       {
         type: "p",
@@ -456,7 +456,7 @@ export const liveV2Texts: AreaText['articles'] = [
           ["**Tempo**", "Le morceau a un BPM. Sans lui, Live ne peut pas le suivre."],
           ["**Mesure 1**", "Le morceau n’a pas de piste, ou la mesure 1 est réglée dans sa piste (voir [[live-v2-tempo-map]]). Sans elle, la piste et les écrans peuvent être décalés du décompte."],
           ["**Accords**", "Le morceau a une grille d’accords, des accords au-dessus des paroles ou des lignes d’accords (voir [[live-v2-chords-on-the-beat]]). Avec les paroles seules, Live affiche les paroles. Sans rien d’écrit, c’est une simple information : Live joue quand même la piste et le clic, et le morceau ne compte pas parmi ceux qui ne sont pas prêts."],
-          ["**Lignes**", "Pour information : tant que les lignes ne sont pas synchronisées avec la musique, elles sont estimées d’après la durée du morceau."],
+          ["**Lignes des paroles**", "Synchronisées avec [[live-v2-sync-lines]], ou estimées d’après la durée du morceau (pour information). Si les paroles changent après une synchronisation, les lignes sont à resynchroniser : c’est à corriger."],
           ["**Durée de la piste**", "La piste n’est pas beaucoup plus courte que les paroles. Une version coupée, comme un medley, étalerait toutes les paroles sur moins de temps."],
         ],
       },
@@ -472,6 +472,41 @@ export const liveV2Texts: AreaText['articles'] = [
         type: "note",
         tone: "tip",
         text: "Les admins voient comment régler chaque vérification, et **Modifier le morceau** ouvre la fiche du morceau. Les membres voient ce qui manque, et leurs admins le règlent.",
+      },
+    ],
+  },
+  {
+    id: "live-v2-sync-lines",
+    title: "Synchroniser les lignes : touche là où chaque ligne commence",
+    summary: "En tant qu’admin, tape en rythme sur la piste du morceau, ou indique combien de mesures dure chaque ligne, pour que Live suive les lignes là où elles sont chantées.",
+    roles: ["admin"],
+    kind: "task",
+    keywords: ["synchroniser les lignes", "taper en rythme", "mesures par ligne", "temps des lignes", "paroles", "annuler", "retour 5 s", "estimées", "paroles modifiées"],
+    related: ["live-v2-ready-for-live", "live-v2-tempo-map", "live-v2-chords-on-the-beat"],
+    body: [
+      {
+        type: "p",
+        text: "Tant que tu ne les synchronises pas, Live place les lignes d’après la durée du morceau. Une écoute suffit : touche quand chaque ligne commence, et Live suit les lignes là où elles sont chantées. Les sections et leurs lignes d’accords suivent aussi les lignes : un couplet long ou un refrain court jouent les mesures qu’ils ont vraiment.",
+      },
+      {
+        type: "steps",
+        title: "Ouvre Synchroniser les lignes",
+        items: ["Dans le Répertoire, touche le morceau, puis **Options** (•••) et **Modifier**.", "Va à l’étape 2, **Détails · optionnel**, et touche **Synchroniser les lignes**, sous **Carte de tempo**. La ligne montre ce qui est enregistré : **Estimées d’après la durée du morceau.**, **Synchronisées : tapées en écoutant la piste** ou **Synchronisées : mesures par ligne**."],
+      },
+      {
+        type: "steps",
+        title: "Tape en rythme sur la piste",
+        items: ["Touche **Play**. Sur le grand bouton, tu vois la prochaine ligne à taper. Sur l’iPhone Duo en posture Laptop, les lignes sont sur la moitié du haut et les boutons sur celle du bas, sous tes mains.", "Touche le bouton quand chaque ligne commence. Une ligne d’accords sans rien de chanté après, comme une intro ou un solo, se tape quand ses accords commencent ; une ligne d’accords suivie de lignes chantées commence avec elles.", "Trop tôt ? **Annuler** retire le dernier tap. Perdu ? **Retour 5 s** ramène la piste en arrière et retire les lignes tapées après ce point. **Recommencer** les retire toutes.", "Quand toutes les lignes sont marquées, touche **Enregistrer**."],
+      },
+      {
+        type: "steps",
+        title: "Sans piste : mesures par ligne",
+        items: ["Sans enregistrement, avec un que cet appareil ne peut pas lire, ou dans **Mesures par ligne**, chaque ligne a − et + pour dire combien de mesures elle dure, depuis la mesure 1. On part de l’estimation de Live.", "Touche **Enregistrer**. **Utiliser l’estimation** retire une synchronisation enregistrée."],
+      },
+      {
+        type: "note",
+        tone: "tip",
+        text: "La synchronisation compte depuis la mesure 1 et suit la carte de tempo : si la piste a un décompte, règle d’abord la mesure 1 dans **Carte de tempo**. Un changement de tempo ensuite ne la perd pas. Des paroles modifiées dans la fiche s’enregistrent d’abord : la ligne dit « Enregistrez d’abord le morceau avec ses nouvelles paroles. »",
       },
     ],
   },

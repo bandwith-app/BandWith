@@ -443,7 +443,7 @@ export const liveV2Texts: AreaText['articles'] = [
     roles: ["admin", "member"],
     kind: "reference",
     keywords: ["bereit für live", "takt 1", "tempo", "akkordzeilen", "track-länge", "punkte zu beheben", "setlist", "medley"],
-    related: ["live-v2-chords-on-the-beat", "live-v2-tempo-map", "live-v2-lead-a-song"],
+    related: ["live-v2-chords-on-the-beat", "live-v2-tempo-map", "live-v2-sync-lines", "live-v2-lead-a-song"],
     body: [
       {
         type: "p",
@@ -456,7 +456,7 @@ export const liveV2Texts: AreaText['articles'] = [
           ["**Tempo**", "Der Song hat ein BPM. Ohne kann Live ihm nicht folgen."],
           ["**Takt 1**", "Der Song hat keinen Track, oder Takt 1 ist in seinem Track gesetzt (siehe [[live-v2-tempo-map]]). Ohne können Track und Bildschirme um das Einzählen versetzt sein."],
           ["**Akkorde**", "Der Song hat ein Akkord-Chart, Akkorde über dem Text oder Akkordzeilen (siehe [[live-v2-chords-on-the-beat]]). Mit nur dem Text zeigt Live den Text. Ist nichts geschrieben, ist das nur ein Hinweis: Live spielt trotzdem den Track und den Klick, und der Song zählt nicht als nicht bereit."],
-          ["**Zeilen**", "Nur zur Info: Bis die Zeilen mit der Musik synchronisiert sind, werden sie aus der Länge des Songs geschätzt."],
+          ["**Textzeilen**", "Mit [[live-v2-sync-lines]] synchronisiert oder aus der Länge des Songs geschätzt (nur zur Info). Ändert sich der Text nach dem Synchronisieren, müssen die Zeilen neu synchronisiert werden: Das ist zu beheben."],
           ["**Track-Länge**", "Der Track ist nicht viel kürzer als der Text. Eine gekürzte Version, etwa ein Medley, würde den ganzen Text auf weniger Zeit verteilen."],
         ],
       },
@@ -472,6 +472,41 @@ export const liveV2Texts: AreaText['articles'] = [
         type: "note",
         tone: "tip",
         text: "Admins sehen, wie sie jede Prüfung beheben, und **Song bearbeiten** öffnet das Formular des Songs. Mitglieder sehen, was fehlt, und ihre Admins beheben es.",
+      },
+    ],
+  },
+  {
+    id: "live-v2-sync-lines",
+    title: "Zeilen synchronisieren: tippen, wo jede Zeile beginnt",
+    summary: "Tippe als Admin zur Aufnahme des Songs mit, oder gib an, wie viele Takte jede Zeile dauert, damit Live den Zeilen dort folgt, wo sie gesungen werden.",
+    roles: ["admin"],
+    kind: "task",
+    keywords: ["zeilen synchronisieren", "mittippen", "takte pro zeile", "zeilen-timing", "songtext", "rückgängig", "5 s zurück", "geschätzt", "text geändert"],
+    related: ["live-v2-ready-for-live", "live-v2-tempo-map", "live-v2-chords-on-the-beat"],
+    body: [
+      {
+        type: "p",
+        text: "Bis du sie synchronisierst, setzt Live die Zeilen nach der Länge des Songs. Einmal anhören reicht: Tippe, wenn jede Zeile beginnt, und Live folgt den Zeilen dort, wo sie gesungen werden. Auch die Teile und ihre Akkordzeilen folgen den Zeilen, also spielen eine lange Strophe oder ein kurzer Refrain die Takte, die sie wirklich haben.",
+      },
+      {
+        type: "steps",
+        title: "Zeilen synchronisieren öffnen",
+        items: ["Tippe im Repertoire auf den Song, dann auf **Optionen** (•••) und **Ändern**.", "Geh zu Schritt 2, **Details · optional**, und tippe unter **Tempo-Map** auf **Zeilen synchronisieren**. Die Zeile zeigt, was gespeichert ist: **Aus der Länge des Songs geschätzt.**, **Synchronisiert: zur Aufnahme getippt** oder **Synchronisiert: Takte pro Zeile**."],
+      },
+      {
+        type: "steps",
+        title: "Zur Aufnahme mittippen",
+        items: ["Tippe auf **Play**. Auf der großen Taste siehst du die nächste Zeile. Auf dem iPhone Duo in der Laptop-Haltung stehen die Zeilen oben und die Tasten unten, unter deinen Händen.", "Tippe auf die Taste, wenn jede Zeile beginnt. Eine Akkordzeile ohne Gesang danach, etwa ein Intro oder ein Solo, tippst du, wenn ihre Akkorde beginnen; eine Akkordzeile mit gesungenen Zeilen danach beginnt mit ihnen.", "Zu früh getippt? **Rückgängig** nimmt den letzten Tipp zurück. Den Faden verloren? **5 s zurück** spult den Track zurück und entfernt die Zeilen, die danach getippt wurden. **Von vorn** entfernt alle.", "Sind alle Zeilen getippt, tippe auf **Speichern**."],
+      },
+      {
+        type: "steps",
+        title: "Ohne Track: Takte pro Zeile",
+        items: ["Ohne Aufnahme, mit einer, die dieses Gerät nicht abspielen kann, oder unter **Takte pro Zeile** hat jede Zeile − und +, um zu sagen, wie viele Takte sie dauert, ab Takt 1. Los geht es mit der Schätzung von Live.", "Tippe auf **Speichern**. **Schätzung verwenden** entfernt eine gespeicherte Synchronisierung."],
+      },
+      {
+        type: "note",
+        tone: "tip",
+        text: "Die Synchronisierung zählt ab Takt 1 und folgt der Tempo-Map: Hat der Track einen Einzähler, lege Takt 1 zuerst unter **Tempo-Map** fest. Ein späterer Tempowechsel behält sie. Ein im Formular geänderter Text wird zuerst gespeichert: Die Zeile sagt dann „Speichere zuerst den Song mit dem neuen Text.“",
       },
     ],
   },
