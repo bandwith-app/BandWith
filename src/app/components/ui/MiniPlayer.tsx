@@ -50,10 +50,26 @@ export const MiniPlayer: React.FC = () => {
     measure();
     const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(measure) : null;
     ro?.observe(el);
-    window.addEventListener('resize', measure);
+    // A posture or layout change moves it without resizing it, and on the Duo the window's
+    // resize comes before <html> learns the new posture (closed landscape kept 0px): measure
+    // again when those attributes change, and once the layout has settled after a resize.
+    const mo = typeof MutationObserver !== 'undefined' ? new MutationObserver(measure) : null;
+    mo?.observe(root, {
+      attributes: true,
+      attributeFilter: ['class', 'data-bw-posture', 'data-bw-rail-host', 'data-bw-two-pane', 'data-bw-wide', 'data-bw-tab-nav', 'data-keyboard'],
+    });
+    let late = 0;
+    const onResize = () => {
+      measure();
+      window.clearTimeout(late);
+      late = window.setTimeout(measure, 350);
+    };
+    window.addEventListener('resize', onResize);
     return () => {
       ro?.disconnect();
-      window.removeEventListener('resize', measure);
+      mo?.disconnect();
+      window.clearTimeout(late);
+      window.removeEventListener('resize', onResize);
       clear();
     };
   }, [shown]);
