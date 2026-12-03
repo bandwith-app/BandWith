@@ -232,6 +232,9 @@ export const liveV2Texts: AreaText['articles'] = [
       {
         type: "list",
         items: [
+          "Gli accordi scritti come riga in cima a una sezione, per esempio ♪ [Am] [F] [C] [G], sono la progressione di quella sezione: si ripetono battuta per battuta sotto le righe cantate e la riga resta accesa piano mentre suona. Le stanghette (|) o uno spazio più largo segnano le battute; senza, ogni accordo è una battuta.",
+          "Una riga senza nulla da cantare dopo, come un intro o un assolo, suona le sue battute tante volte quante dice il suo **x2**, **(x3)** o **repeat**. Parole come **to top** o **D.C.** si vedono ma non si suonano.",
+          "Una sezione scritta senza accordi propri, come una seconda strofa, suona la riga dell’ultima sezione dello stesso tipo. L’accordo compare in **Accordi grandi** e accanto al brano sugli schermi larghi; nell’altra sezione non si accende nulla.",
           "L’accordo successivo viene contornato un po’ prima, così vedi arrivare il cambio. La ripetizione dell’accordo in corso non viene contornata.",
           "Scegli l’anticipo in **Opzioni**, sotto **Mostra l’accordo successivo**: **Disattivata**, **½ movimento** o **1 movimento**. All’inizio è **½ movimento**.",
           "**Evidenziazione mobile** in **Opzioni** nasconde l’evidenziazione su questo dispositivo. All’inizio è attiva.",
@@ -430,6 +433,45 @@ export const liveV2Texts: AreaText['articles'] = [
         type: "note",
         tone: "privacy",
         text: "La traccia del click e il file MIDI che scegli vengono letti sul tuo dispositivo. Non vengono caricati.",
+      },
+    ],
+  },
+  {
+    id: "live-v2-ready-for-live",
+    title: "Pronto per Live: cosa serve a un brano prima della data",
+    summary: "Su un brano e su una scaletta, vedi cosa serve a Live per seguire ogni brano con la band e, da admin, come sistemarlo.",
+    roles: ["admin", "member"],
+    kind: "reference",
+    keywords: ["pronto per live", "battuta 1", "tempo", "righe di accordi", "durata della traccia", "cose da sistemare", "scaletta", "medley"],
+    related: ["live-v2-chords-on-the-beat", "live-v2-tempo-map", "live-v2-lead-a-song"],
+    body: [
+      {
+        type: "p",
+        text: "Prima della data BandWith controlla cosa serve a Live per seguire ogni brano con la band. Nella pagina del brano la riga **Pronto per Live** mostra una spunta, o quante cose ci sono da sistemare. Toccala per vedere l’elenco.",
+      },
+      {
+        type: "table",
+        head: ["Controllo", "Pronto quando"],
+        rows: [
+          ["**Tempo**", "Il brano ha un BPM. Senza, Live non può seguirlo."],
+          ["**Battuta 1**", "Il brano non ha traccia, oppure la battuta 1 è impostata nella sua traccia (vedi [[live-v2-tempo-map]]). Senza, traccia e schermi possono sfasare di tutto il conteggio."],
+          ["**Accordi**", "Il brano ha una griglia di accordi, accordi sopra le parole o righe di accordi (vedi [[live-v2-chords-on-the-beat]]). Con il solo testo, Live mostra il testo."],
+          ["**Righe**", "Solo un’informazione: finché le righe non sono sincronizzate con la musica, sono stimate dalla durata del brano."],
+          ["**Durata della traccia**", "La traccia non è molto più corta del testo. Una versione tagliata, come un medley, spalmerebbe tutto il testo su meno tempo."],
+        ],
+      },
+      {
+        type: "list",
+        title: "Su una scaletta",
+        items: [
+          "La scaletta di una data o di una prova mostra una riga come “3 brani non sono pronti per Live”. Toccala per vedere quei brani e cosa manca a ciascuno.",
+          "Quando tutti i brani sono pronti, la riga dice **Tutti i brani sono pronti per Live**.",
+        ],
+      },
+      {
+        type: "note",
+        tone: "tip",
+        text: "Gli admin vedono come sistemare ogni controllo, e **Modifica il brano** apre la scheda del brano. I membri vedono cosa manca, e lo sistemano i loro admin.",
       },
     ],
   },

@@ -232,6 +232,9 @@ export const liveV2Texts: AreaText['articles'] = [
       {
         type: "list",
         items: [
+          "Los acordes escritos como una fila al principio de una sección, por ejemplo ♪ [Am] [F] [C] [G], son la progresión de esa sección: se repiten compás a compás bajo las líneas cantadas, y la fila queda iluminada suavemente mientras suena. Las barras (|) o un espacio más ancho marcan los compases; sin ellos, cada acorde es un compás.",
+          "Una fila sin nada cantado después, como una intro o un solo, toca sus compases tantas veces como dice su **x2**, **(x3)** o **repeat**. Palabras como **to top** o **D.C.** se muestran, no se tocan.",
+          "Una sección escrita sin acordes propios, como una segunda estrofa, toca la fila de la última sección del mismo tipo. Su acorde aparece en **Acordes grandes** y junto a la canción en pantallas anchas; en la otra sección no se ilumina nada.",
           "El siguiente acorde se marca con un contorno un poco antes, para que veas venir el cambio. Una repetición del acorde que suena no se marca.",
           "Elige la antelación en **Opciones**, en **Mostrar el siguiente acorde**: **Desactivada**, **½ tiempo** o **1 tiempo**. Empieza en **½ tiempo**.",
           "**Resaltado en movimiento** en **Opciones** oculta el resaltado en este dispositivo. Empieza activado.",
@@ -430,6 +433,45 @@ export const liveV2Texts: AreaText['articles'] = [
         type: "note",
         tone: "privacy",
         text: "La pista de clic y el archivo MIDI que eliges se leen en tu dispositivo. No se suben.",
+      },
+    ],
+  },
+  {
+    id: "live-v2-ready-for-live",
+    title: "Lista para Live: lo que una canción necesita antes del bolo",
+    summary: "En una canción y en un setlist, mira lo que Live necesita para seguir cada canción con la banda y, como admin, cómo arreglarlo.",
+    roles: ["admin", "member"],
+    kind: "reference",
+    keywords: ["lista para live", "compás 1", "tempo", "filas de acordes", "duración de la pista", "cosas por arreglar", "setlist", "popurrí"],
+    related: ["live-v2-chords-on-the-beat", "live-v2-tempo-map", "live-v2-lead-a-song"],
+    body: [
+      {
+        type: "p",
+        text: "Antes del bolo, BandWith comprueba lo que Live necesita para seguir cada canción con la banda. En la página de la canción, la fila **Lista para Live** muestra una marca, o cuántas cosas hay por arreglar. Tócala para ver la lista.",
+      },
+      {
+        type: "table",
+        head: ["Comprobación", "Lista cuando"],
+        rows: [
+          ["**Tempo**", "La canción tiene un BPM. Sin él, Live no puede seguirla."],
+          ["**Compás 1**", "La canción no tiene pista, o el compás 1 está fijado en su pista (ver [[live-v2-tempo-map]]). Sin él, la pista y las pantallas pueden ir desfasadas por la cuenta."],
+          ["**Acordes**", "La canción tiene una tabla de acordes, acordes sobre la letra o filas de acordes (ver [[live-v2-chords-on-the-beat]]). Con solo la letra, Live muestra la letra."],
+          ["**Líneas**", "Solo información: hasta que las líneas se sincronicen con la música, se estiman a partir de la duración de la canción."],
+          ["**Duración de la pista**", "La pista no es mucho más corta que la letra. Una versión recortada, como un popurrí, repartiría toda la letra en menos tiempo."],
+        ],
+      },
+      {
+        type: "list",
+        title: "En un setlist",
+        items: [
+          "El setlist de un bolo o de un ensayo muestra una línea como “3 canciones no están listas para Live”. Tócala para ver esas canciones y lo que le falta a cada una.",
+          "Cuando todas las canciones están listas, la línea dice **Todas las canciones están listas para Live**.",
+        ],
+      },
+      {
+        type: "note",
+        tone: "tip",
+        text: "Los admins ven cómo arreglar cada comprobación, y **Editar la canción** abre la ficha de la canción. Los miembros ven lo que falta, y lo arreglan sus admins.",
       },
     ],
   },

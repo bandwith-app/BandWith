@@ -237,6 +237,9 @@ export const liveV2Articles: Article[] = [
       {
         type: "list",
         items: [
+          "Chords written as a row at the top of a section, for example ♪ [Am] [F] [C] [G], are that section's progression: they repeat bar by bar under the sung lines, and the row stays softly lit while it plays. Bar lines (|) or a wider gap mark the bars; with neither, each chord is one bar.",
+          "A row with nothing sung after it, such as an intro or a solo, plays its bars as many times as its **x2**, **(x3)** or **repeat** says. Words like **to top** or **D.C.** are shown, not played.",
+          "A section written with no chords of its own, such as a second verse, plays the row of the last section of the same kind. Its chord shows in **Big chords** and beside the song on wide screens; nothing lights in the other section.",
           "The next chord is outlined a little early, so you see the change coming. A repeat of the chord being played is not outlined.",
           "Choose how early in **Options**, under **Show the next chord**: **Off**, **½ beat** or **1 beat**. It starts on **½ beat**.",
           "**Moving highlight** in **Options** hides the highlight on this device. It is on to start with.",
@@ -435,6 +438,45 @@ export const liveV2Articles: Article[] = [
         type: "note",
         tone: "privacy",
         text: "The click track and the MIDI file you pick are read on your device. They are not uploaded.",
+      },
+    ],
+  },
+  {
+    id: "live-v2-ready-for-live",
+    title: "Ready for Live: what a song needs before the gig",
+    summary: "On a song and on a setlist, see what Live needs to follow each song with the band and, as admin, how to fix it.",
+    roles: ["admin", "member"],
+    kind: "reference",
+    keywords: ["ready for live", "readiness", "bar 1", "tempo", "chord rows", "track length", "things to fix", "setlist", "medley"],
+    related: ["live-v2-chords-on-the-beat", "live-v2-tempo-map", "live-v2-lead-a-song"],
+    body: [
+      {
+        type: "p",
+        text: "Before the gig, BandWith checks what Live needs to follow each song with the band. On the song's page, the **Ready for Live** row shows a check, or how many things there are to fix. Tap it to see the list.",
+      },
+      {
+        type: "table",
+        head: ["Check", "Ready when"],
+        rows: [
+          ["**Tempo**", "The song has a BPM. Without one, Live can't follow it."],
+          ["**Bar 1**", "The song has no track, or bar 1 is set in its track (see [[live-v2-tempo-map]]). Without it, the track and the screens can be off by the count-in."],
+          ["**Chords**", "The song has a chord chart, chords over the words or chord rows (see [[live-v2-chords-on-the-beat]]). With words only, Live shows the words."],
+          ["**Lines**", "Information only: until the lines are synced to the music, they are estimated from the song's length."],
+          ["**Track length**", "The track is not much shorter than the lyrics. A cut version, such as a medley, would spread the whole lyrics over less time."],
+        ],
+      },
+      {
+        type: "list",
+        title: "On a setlist",
+        items: [
+          "A gig's or a rehearsal's setlist shows a line such as “3 songs aren’t ready for Live”. Tap it to see those songs and what each one is missing.",
+          "When every song is ready, the line says **All songs are ready for Live**.",
+        ],
+      },
+      {
+        type: "note",
+        tone: "tip",
+        text: "Admins see how to fix each check, and **Edit the song** opens the song's form. Members see what is missing, and their admins fix it.",
       },
     ],
   },

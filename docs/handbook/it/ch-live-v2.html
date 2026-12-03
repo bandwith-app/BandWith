@@ -117,6 +117,9 @@
   <h3 id="art-live-v2-chords-on-the-beat" data-roles="admin,member">L'accordo da suonare ora, acceso sul suo movimento</h3>
   <p>Mentre la band suona un brano, l'accordo da suonare ora si accende sul suo movimento, nella griglia degli accordi e negli accordi sopra il testo. La battuta e la riga in cui si trova restano leggermente evidenziate.</p>
   <ul>
+    <li>Gli accordi scritti come riga in cima a una sezione, per esempio ♪ [Am] [F] [C] [G], sono la progressione di quella sezione: si ripetono battuta per battuta sotto le righe cantate e la riga resta leggermente accesa mentre suona. Le stanghette (|) o uno spazio più largo segnano le battute; senza, ogni accordo è una battuta.</li>
+    <li>Una riga senza nulla da cantare dopo, come un intro o un assolo, suona le sue battute tante volte quante dice il suo <b class="ui">x2</b>, <b class="ui">(x3)</b> o <b class="ui">repeat</b>. Parole come <b class="ui">to top</b> o <b class="ui">D.C.</b> si vedono ma non si suonano.</li>
+    <li>Una sezione scritta senza accordi propri, come una seconda strofa, suona la riga dell'ultima sezione dello stesso tipo. L'accordo compare in <b class="ui">Big chords</b> e accanto al brano sugli schermi larghi; nell'altra sezione non si accende nulla.</li>
     <li>L'accordo successivo viene contornato un po' prima, così si vede arrivare il cambio. La ripetizione dell'accordo in corso non viene contornata.</li>
     <li>L'anticipo si sceglie in <b class="ui">Options</b>, sotto <b class="ui">Show the next chord</b>: <b class="ui">Off</b>, <b class="ui">½ beat</b> o <b class="ui">1 beat</b>. All'inizio è <b class="ui">½ beat</b>.</li>
     <li><b class="ui">Moving highlight</b> in <b class="ui">Options</b> nasconde l'evidenziazione sul dispositivo. All'inizio è attiva.</li>
@@ -211,4 +214,23 @@
     <li>La mappa non viene usata per un brano con un ordine delle sezioni proprio (vedi <a data-ref="live-v2-arrangement">Cambiare l'ordine in cui si suonano le sezioni di un brano</a>).</li>
   </ul>
   <aside class="note privacy">La traccia del click e il file MIDI scelti vengono letti sul dispositivo. Non vengono caricati.</aside>
+
+  <h3 id="art-live-v2-ready-for-live" data-roles="admin,member">Ready for Live: cosa serve a un brano prima della data</h3>
+  <p>Prima della data BandWith controlla cosa serve a Live per seguire ogni brano con la band. Nella pagina del brano la riga <b class="ui">Ready for Live</b> mostra una spunta, o quante cose ci sono da sistemare. Toccandola si vede l'elenco.</p>
+  <table class="grid">
+    <thead><tr><th>Controllo</th><th>Pronto quando</th></tr></thead>
+    <tbody>
+      <tr><td><b class="ui">Tempo</b></td><td>Il brano ha un BPM. Senza, Live non può seguirlo.</td></tr>
+      <tr><td><b class="ui">Bar 1</b></td><td>Il brano non ha traccia, oppure la battuta 1 è impostata nella sua traccia (vedi <a data-ref="live-v2-tempo-map">Creare la tempo map di una base</a>). Senza, traccia e schermi possono sfasare di tutto il conteggio.</td></tr>
+      <tr><td><b class="ui">Chords</b></td><td>Il brano ha una griglia di accordi, accordi sopra le parole o righe di accordi. Con il solo testo, Live mostra il testo.</td></tr>
+      <tr><td><b class="ui">Lines</b></td><td>Solo un'informazione: finché le righe non sono sincronizzate con la musica, sono stimate dalla durata del brano.</td></tr>
+      <tr><td><b class="ui">Track length</b></td><td>La traccia non è molto più corta del testo. Una versione tagliata, come un medley, spalmerebbe tutto il testo su meno tempo.</td></tr>
+    </tbody>
+  </table>
+  <p class="steps-title">Su una scaletta</p>
+  <ul>
+    <li>La scaletta di una data o di una prova mostra una riga come “3 songs aren’t ready for Live” (3 brani non sono pronti). Toccandola si vedono quei brani e cosa manca a ciascuno.</li>
+    <li>Quando tutti i brani sono pronti, la riga dice <b class="ui">All songs are ready for Live</b>.</li>
+  </ul>
+  <aside class="note tip">Gli admin vedono come sistemare ogni controllo, e <b class="ui">Edit the song</b> apre la scheda del brano. I membri vedono cosa manca, e lo sistemano i loro admin.</aside>
 </section>

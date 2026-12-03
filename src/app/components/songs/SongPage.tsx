@@ -35,6 +35,8 @@ import { VoiceAssignmentScope } from '@/app/components/songs/WhoSingsWhat';
 import { MyNotesBar, PersonalLayerScope } from '@/app/components/songs/PersonalLayer';
 import { FromRehearsalStrip } from '@/app/components/songs/FromRehearsalStrip';
 import { openChordEditor } from '@/app/components/songs/ChordEditor';
+import { SongReadinessRow } from '@/app/components/songs/LiveReadiness';
+import { useLiveV2 } from '@/lib/liveV2';
 
 /**
  * Part U · U2.4 the song page (designs a/16 phone, a/17 iPad detail, a/18
@@ -147,6 +149,8 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
   const wordsView: SongView = preferred === 'lyrics' || !hasChords ? 'lyrics' : 'chords';
   const [semitones, setSemitones] = useSongTranspose(song.id);
   const songKey = song.key || keyLabel(chart?.key) || null;
+  // Live-ready songs (§4): with the new Live (bar 1, the lit chord and the tempo map are its own).
+  const liveV2 = useLiveV2(song.band_id);
 
   const tabs: { key: SongPageTab; label: string }[] = [
     { key: 'lyrics', label: hasChords ? t('Lyrics & chords') : t('Lyrics') },
@@ -234,6 +238,8 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
             {statusLabel}
           </li>
         </ul>
+        {/* Live-ready songs (§4): what Live needs to follow it; fixes for admins (D5). */}
+        {liveV2 && <SongReadinessRow song={song} isAdmin={isAdmin} onEdit={() => onEdit(song)} />}
         <div role="tablist" aria-label={t('Song')} className="flex gap-1 overflow-x-auto scrollbar-hide -mx-4 px-4 border-b border-border">
           {tabs.map((x) => (
             <button

@@ -232,6 +232,9 @@ export const liveV2Texts: AreaText['articles'] = [
       {
         type: "list",
         items: [
+          "Les accords écrits en ligne en haut d’une partie, par exemple ♪ [Am] [F] [C] [G], sont la grille de cette partie : ils se répètent mesure par mesure sous les lignes chantées, et la ligne reste doucement allumée pendant qu’elle joue. Les barres (|) ou un espace plus large marquent les mesures ; sans eux, chaque accord fait une mesure.",
+          "Une ligne sans rien de chanté après, comme une intro ou un solo, joue ses mesures autant de fois que l’indique son **x2**, **(x3)** ou **repeat**. Des mots comme **to top** ou **D.C.** sont affichés, pas joués.",
+          "Une partie écrite sans accords à elle, comme un deuxième couplet, joue la ligne de la dernière partie du même type. Son accord s’affiche dans **Gros accords** et à côté du morceau sur les grands écrans ; rien ne s’allume dans l’autre partie.",
           "L’accord suivant est entouré un peu avant, pour que tu voies venir le changement. Une répétition de l’accord en cours n’est pas entourée.",
           "Choisis l’avance dans **Options**, sous **Afficher l’accord suivant** : **Désactivée**, **½ temps** ou **1 temps**. Au départ c’est **½ temps**.",
           "**Surlignage mobile** dans **Options** masque le surlignage sur cet appareil. Au départ il est activé.",
@@ -430,6 +433,45 @@ export const liveV2Texts: AreaText['articles'] = [
         type: "note",
         tone: "privacy",
         text: "La piste de clic et le fichier MIDI que tu choisis sont lus sur ton appareil. Ils ne sont pas envoyés.",
+      },
+    ],
+  },
+  {
+    id: "live-v2-ready-for-live",
+    title: "Prêt pour Live : ce qu’il faut à un morceau avant le concert",
+    summary: "Sur un morceau et sur une setlist, vois ce dont Live a besoin pour suivre chaque morceau avec le groupe et, en tant qu’admin, comment le régler.",
+    roles: ["admin", "member"],
+    kind: "reference",
+    keywords: ["prêt pour live", "mesure 1", "tempo", "lignes d’accords", "durée de la piste", "points à régler", "setlist", "medley"],
+    related: ["live-v2-chords-on-the-beat", "live-v2-tempo-map", "live-v2-lead-a-song"],
+    body: [
+      {
+        type: "p",
+        text: "Avant le concert, BandWith vérifie ce dont Live a besoin pour suivre chaque morceau avec le groupe. Sur la page du morceau, la ligne **Prêt pour Live** affiche une coche, ou le nombre de points à régler. Touche-la pour voir la liste.",
+      },
+      {
+        type: "table",
+        head: ["Vérification", "Prêt quand"],
+        rows: [
+          ["**Tempo**", "Le morceau a un BPM. Sans lui, Live ne peut pas le suivre."],
+          ["**Mesure 1**", "Le morceau n’a pas de piste, ou la mesure 1 est réglée dans sa piste (voir [[live-v2-tempo-map]]). Sans elle, la piste et les écrans peuvent être décalés du décompte."],
+          ["**Accords**", "Le morceau a une grille d’accords, des accords au-dessus des paroles ou des lignes d’accords (voir [[live-v2-chords-on-the-beat]]). Avec les paroles seules, Live affiche les paroles."],
+          ["**Lignes**", "Pour information : tant que les lignes ne sont pas synchronisées avec la musique, elles sont estimées d’après la durée du morceau."],
+          ["**Durée de la piste**", "La piste n’est pas beaucoup plus courte que les paroles. Une version coupée, comme un medley, étalerait toutes les paroles sur moins de temps."],
+        ],
+      },
+      {
+        type: "list",
+        title: "Sur une setlist",
+        items: [
+          "La setlist d’un concert ou d’une répétition affiche une ligne comme « 3 morceaux ne sont pas prêts pour Live ». Touche-la pour voir ces morceaux et ce qui manque à chacun.",
+          "Quand tous les morceaux sont prêts, la ligne indique **Tous les morceaux sont prêts pour Live**.",
+        ],
+      },
+      {
+        type: "note",
+        tone: "tip",
+        text: "Les admins voient comment régler chaque vérification, et **Modifier le morceau** ouvre la fiche du morceau. Les membres voient ce qui manque, et leurs admins le règlent.",
       },
     ],
   },

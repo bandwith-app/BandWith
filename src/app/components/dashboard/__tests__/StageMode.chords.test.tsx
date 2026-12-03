@@ -131,7 +131,7 @@ describe('Stage mode, live v2: chord-level follow', () => {
         dateLabel="Fri 27 Nov"
         date="2026-11-27"
         steps={[]}
-        songs={[{ id: 'r1', songId: 's1', title: 'Ferry Lights', key: 'Am', bpm: 120, lyrics: rowSong, chart: null }]}
+        songs={[{ id: 'r1', songId: 's1', title: 'Ferry Lights', key: 'Am', bpm: 120, lyrics: rowSong }]}
         live={live(playing(2_600), true)}
         onClose={vi.fn()}
       />,

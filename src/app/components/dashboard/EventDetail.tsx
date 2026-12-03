@@ -88,6 +88,7 @@ import { fetchSetlistRows, packOpenedEvent, readPack, readPackBySetlist, savePac
 import { packAllowed, readChoice } from '@/lib/livePackConsent';
 import { useLivePack, useOnline } from '@/app/components/event/useLivePack';
 import { OfflineReadyRow } from '@/app/components/event/OfflineReadyRow';
+import { SetlistReadinessRow } from '@/app/components/songs/LiveReadiness';
 import { OfflineMembersRow } from '@/app/components/event/OfflineMembersRow';
 import { LivePackConsentSheet, downloadPackNow } from '@/app/components/event/LivePackConsentSheet';
 import { useLinkedQuote, QuoteSummaryCard, QuoteLineItems, QuoteClientSection } from '@/app/components/event/QuoteSections';
@@ -897,6 +898,9 @@ export const EventDetail: React.FC<EventDetailProps> = ({
         auto={Capacitor.isNativePlatform() && !isRehearsal && event.status === 'CONFIRMED' && inPrefetchWindow(event.date, localToday())}
       />
     ) : null;
+  // Live-ready songs (§4): how many songs Live can't follow well yet, and which (fixes for admins, D5).
+  const liveReadiness =
+    liveV2 && !isPersonalGig && !isQuote && !isPast && !setlistLoading && setlistSongs.length > 0 ? <SetlistReadinessRow songs={setlistSongs} isAdmin={isAdmin} /> : null;
   // Live mode with no signal (plan §3.4): this event's pack on the device.
   const packable =
     !isPersonalGig && !isQuote && !isPast && !!event.setlistId && !!event.band_id && !setlistLoading && setlistSongs.length > 0;
@@ -2018,6 +2022,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                   ) : (
                     <p className="bw-body-md text-muted-foreground">{t('No setlist yet')}</p>
                   )}
+                  {liveReadiness}
                   {offlineReady}
                   {offlineAudio}
                 </section>
@@ -2434,6 +2439,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                     )}
                   </button>
                   )}
+                  {liveReadiness}
                   {offlineReady}
                   {offlineAudio}
                 </section>
@@ -2475,6 +2481,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                       {t('No songs picked for this rehearsal yet.')}
                     </button>
                   )}
+                  {liveReadiness}
                   {offlineReady}
                   {offlineAudio}
                 </section>

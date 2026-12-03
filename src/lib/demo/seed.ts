@@ -2,6 +2,7 @@
  * Demo data for development. Dates are relative to "today" so the demo always
  * has a gig today (Stage mode), rehearsals this week and past gigs for finance.
  */
+import { TEMPO_TEST_AUDIO, TEMPO_TEST_MAP } from './fixtures/tempoTestSong';
 export type Row = Record<string, any>;
 export type DemoDB = Record<string, Row[]>;
 
@@ -150,7 +151,31 @@ export const buildSeed = (): DemoDB => {
     '[F]Hold the [G]line, hold the [C]line',
     '[F]Morning comes in [G]time',
   ].join('\n');
+  // Live-ready songs (docs/plans/live-ready-songs.md): a made-up song in the editor's own format, a chord
+  // row at the top of each section, with a track and bar 1 set (the tempo test's track: 8 bars at 120,
+  // then 8 at 92 from its tempo map). In Live its chords light bar by bar while the band sings.
+  const FERRY_LIGHTS = [
+    '# Verse',
+    '♪ [C] [F] [G] [C]',
+    'Ferry lights across the water',
+    'Staten Island fading slow',
+    'Every horn a little louder',
+    'Calling everyone I know',
+    '',
+    '# Chorus',
+    '♪ [Am] [F] [C] [G]',
+    'Hold the rail and sing it',
+    'Hold the rail and sing it home',
+    'Hold the rail and sing it',
+    'All the way back home',
+  ].join('\n');
   songs.push(
+    {
+      id: id(353), band_id: IDS.band, title: 'Ferry Lights', artist: 'The Demo Band', duration_seconds: 32, bpm: 120, key: 'C',
+      genre: 'Soul / Funk', category: 'repertoire', status: 'ready', priority: 'normal', times_played: 1, added_by: IDS.me,
+      lyrics: FERRY_LIGHTS, time_signature: '4/4', count_in_bars: 1, pickup_beats: 0, backing_track: true, line_timing: null,
+      audio_url: TEMPO_TEST_AUDIO, first_downbeat_ms: 1000, tempo_map: TEMPO_TEST_MAP, created_at: created, updated_at: created,
+    },
     {
       id: id(350), band_id: IDS.band, title: 'Paper Boats', artist: 'The Demo Band', duration_seconds: 214, bpm: 96, key: 'C',
       genre: 'Soul / Funk', category: 'repertoire', status: 'ready', priority: 'normal', times_played: 3, added_by: IDS.me,
