@@ -928,7 +928,7 @@ export default function AuthenticatedApp() {
     return [];
   }, [masterEventsList, eventMembersMap, isAdminOfBand, user?.id, bandLookup, realBand?.name]);
 
-  // The days before a confirmed gig, with internet: an admin's phone fetches
+  // The days before a confirmed gig or a rehearsal, with internet: an admin's phone fetches
   // the setlist's song files for the stage manager (no signal at the venue).
   useAudioPrefetch(events, isAdminOfBand);
   // Live packs (plan §3.2): tidied on open/resume, downloaded ahead once agreed.

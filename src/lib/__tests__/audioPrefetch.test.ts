@@ -1,10 +1,10 @@
 import { describe, it, expect } from 'vitest';
-import { inPrefetchWindow, prefetchSetlistIds } from '../audioPrefetch';
+import { audioAutoFor, inPrefetchWindow, prefetchSetlistIds } from '../audioPrefetch';
 
 const admin = (bandId?: string) => bandId === 'b1';
 
 describe('audio pre-download: which gigs', () => {
-  it('upcoming confirmed band gigs within 3 days, with a setlist, where I am admin', () => {
+  it('upcoming confirmed band gigs and rehearsals within 3 days, with a setlist, where I am admin', () => {
     const ids = prefetchSetlistIds(
       [
         { setlistId: 'today', date: '2026-11-20', status: 'CONFIRMED', band_id: 'b1' },
@@ -15,6 +15,8 @@ describe('audio pre-download: which gigs', () => {
         { setlistId: 'quote', date: '2026-11-21', status: 'QUOTE', band_id: 'b1' },
         { setlistId: 'cancelled', date: '2026-11-21', status: 'DRAFT', band_id: 'b1' },
         { setlistId: 'rehearsal', date: '2026-11-21', status: 'REHEARSAL', band_id: 'b1', eventType: 'rehearsal' },
+        { setlistId: 'rehearsal-late', date: '2026-11-25', status: 'REHEARSAL', band_id: 'b1', eventType: 'rehearsal' },
+        { setlistId: 'rehearsal-member', date: '2026-11-21', status: 'REHEARSAL', band_id: 'b2', eventType: 'rehearsal' },
         { date: '2026-11-21', status: 'CONFIRMED', band_id: 'b1' },
         { setlistId: 'personal', date: '2026-11-21', status: 'CONFIRMED' },
         { setlistId: 'today', date: '2026-11-20', status: 'CONFIRMED', band_id: 'b1' },
@@ -22,7 +24,16 @@ describe('audio pre-download: which gigs', () => {
       admin,
       '2026-11-20',
     );
-    expect(ids).toEqual(['today', 'in3']);
+    expect(ids).toEqual(['today', 'in3', 'rehearsal']);
+  });
+
+  it('which events download by themselves: confirmed gigs and rehearsals', () => {
+    expect(audioAutoFor({ status: 'CONFIRMED' })).toBe(true);
+    expect(audioAutoFor({ status: 'REHEARSAL', eventType: 'rehearsal' })).toBe(true);
+    expect(audioAutoFor({ status: 'REHEARSAL' })).toBe(true);
+    expect(audioAutoFor({ status: 'DRAFT' })).toBe(false);
+    expect(audioAutoFor({ status: 'QUOTE', eventType: 'quote' })).toBe(false);
+    expect(audioAutoFor({ status: 'CONFIRMED', eventType: 'quote' })).toBe(false);
   });
 
   it('the window: today up to 3 days ahead', () => {
