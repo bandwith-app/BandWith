@@ -1,0 +1,95 @@
+import { describe, expect, it } from 'vitest';
+import { liveReadiness, readinessOfSong, readinessOfLiveSong, setlistReadiness, type ReadinessSong } from '../liveReadiness';
+import { lyricsHash, timingFromBars } from '../lineTiming';
+import { chartSong, chordsOverWords, rowThenLines } from '../__fixtures__/liveReadySongs';
+
+// Live-ready songs (docs/plans/live-ready-songs.md §4): what a song is missing to be followed live.
+const ready: ReadinessSong = {
+  bpm: 120,
+  lyrics: rowThenLines.lyrics,
+  audio: 'band/s1/ferry-lights.m4a',
+  firstDownbeatMs: 1_840,
+  // 12 bars at 120 BPM = 24 s written; a 30 s track is within ×1.5.
+  durationSeconds: 30,
+  lineTiming: timingFromBars(rowThenLines.lyrics, [0, 2, 2, 2, 2, 0, 2, 2], 4),
+};
+const status = (song: ReadinessSong) => Object.fromEntries(liveReadiness(song).checks.map((c) => [c.key, [c.status, c.detail]]));
+
+describe('Ready for live: the checks', () => {
+  it('a song with everything: every check ok, nothing to fix', () => {
+    const r = liveReadiness(ready);
+    expect(r.checks.map((c) => c.key)).toEqual(['tempo', 'bar1', 'chords', 'lines', 'length']);
+    expect(r.checks.every((c) => c.status === 'ok')).toBe(true);
+    expect(r).toMatchObject({ toFix: 0, ready: true, follows: true });
+  });
+
+  it('tempo: no BPM is a fix (the song does not follow at all)', () => {
+    const r = liveReadiness({ ...ready, bpm: null });
+    expect(status({ ...ready, bpm: null }).tempo).toEqual(['fix', 'missing']);
+    expect(r).toMatchObject({ follows: false, ready: false, toFix: 1 });
+  });
+
+  it('bar 1: fine with no track or with bar 1 set; a track with no bar 1 is a fix', () => {
+    expect(status({ ...ready, audio: null }).bar1).toEqual(['ok', 'noTrack']);
+    expect(status(ready).bar1).toEqual(['ok', 'set']);
+    expect(status({ ...ready, firstDownbeatMs: 0 }).bar1).toEqual(['ok', 'set']);
+    expect(status({ ...ready, firstDownbeatMs: null }).bar1).toEqual(['fix', 'unset']);
+  });
+
+  it('chords: a chart, inline chords or chord rows are placed; words only, or nothing at all, is information', () => {
+    expect(status({ ...ready, lyrics: chartSong.lyrics, chart: chartSong.chart }).chords).toEqual(['ok', 'chart']);
+    expect(status({ ...ready, lyrics: chordsOverWords.lyrics, lineTiming: null }).chords).toEqual(['ok', 'inline']);
+    expect(status(ready).chords).toEqual(['ok', 'rows']);
+    expect(status({ ...ready, lyrics: '# Verse\nNo chords at all here\nJust the words', lineTiming: null }).chords).toEqual(['info', 'none']);
+    const empty = liveReadiness({ ...ready, lyrics: '', lineTiming: null });
+    // No lyrics and no chart (hub, #448 point 3): information. Live still plays the track, the click and the bars.
+    expect(status({ ...ready, lyrics: '', lineTiming: null }).chords).toEqual(['info', 'nothing']);
+    expect(empty.toFix).toBe(0);
+    expect(empty.ready).toBe(true);
+    expect(empty.follows).toBe(false);
+  });
+
+  it('lines: a valid "Sync lines" timing is ok; otherwise they are estimated (information, not a fix)', () => {
+    expect(status(ready).lines).toEqual(['ok', 'synced']);
+    expect(status({ ...ready, lineTiming: null }).lines).toEqual(['info', 'estimated']);
+    // Made for other words: estimated again.
+    expect(status({ ...ready, lineTiming: { ...ready.lineTiming as object, hash: 'deadbeef' } }).lines).toEqual(['info', 'estimated']);
+    expect(lyricsHash(rowThenLines.lyrics)).toBe('f0bd74e3');
+  });
+
+  it('track length: a track much shorter than the lyrics is a fix', () => {
+    // 24 s written over a 12 s track: ×2.
+    expect(status({ ...ready, durationSeconds: 12 }).length).toEqual(['fix', 'trackShorter']);
+    expect(status({ ...ready, durationSeconds: 17 }).length).toEqual(['ok', 'matches']);
+    expect(status({ ...ready, audio: null }).length).toEqual(['ok', 'noTrack']);
+    expect(status({ ...ready, durationSeconds: null }).length).toEqual(['ok', 'unknown']);
+  });
+
+  it('counts what to fix: information never counts', () => {
+    expect(liveReadiness({ ...ready, bpm: null, firstDownbeatMs: null, lineTiming: null }).toFix).toBe(2);
+  });
+});
+
+describe('Ready for live: from a song row and from a setlist song', () => {
+  it('reads the song columns', () => {
+    const r = readinessOfSong({ bpm: 120, lyrics: rowThenLines.lyrics, audio_url: 'x.m4a', first_downbeat_ms: null, duration_seconds: 30, line_timing: null, chord_chart: null, time_signature: '4/4' });
+    expect(r.checks.find((c) => c.key === 'bar1')?.status).toBe('fix');
+  });
+
+  it('reads a live setlist song ("3:05" length)', () => {
+    const r = readinessOfLiveSong({ title: 'Ferry Lights', bpm: 120, lyrics: rowThenLines.lyrics, audio: 'x.m4a', firstDownbeatMs: 0, duration: '0:12' });
+    expect(r.checks.find((c) => c.key === 'length')?.detail).toBe('trackShorter');
+  });
+
+  it('a setlist: the songs that are not ready, in order', () => {
+    const s = setlistReadiness([
+      { title: 'Ferry Lights', bpm: 120, lyrics: rowThenLines.lyrics },
+      { title: 'No tempo yet', lyrics: rowThenLines.lyrics },
+      { title: 'Queens Boulevard', bpm: 120, lyrics: chartSong.lyrics, chart: chartSong.chart! },
+      { title: 'Nothing written' , bpm: 100 },
+    ]);
+    // Only real blockers count: a song with nothing written still plays (information on its page).
+    expect(s.notReady.map((x) => x.song.title)).toEqual(['No tempo yet']);
+    expect(s.total).toBe(4);
+  });
+});

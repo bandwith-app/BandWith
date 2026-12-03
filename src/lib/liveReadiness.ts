@@ -1,0 +1,185 @@
+/**
+ * "Ready for live" (docs/plans/live-ready-songs.md §4): what a song is
+ * missing to be followed in Live mode, checked before the gig, not on stage.
+ *
+ * | check  | ok when                                            | else              |
+ * | tempo  | a BPM                                              | fix               |
+ * | bar1   | no track, or bar 1 set in the track (even at 0:00) | fix               |
+ * | chords | a chart, inline chords or chord rows               | words only, or nothing written: info |
+ * | lines  | a "Sync lines" timing made for these words         | estimated: info   |
+ * | length | the lyrics' length within ×1.5 of the track's      | track shorter: fix |
+ *
+ * Copy lives with the UI (LiveReadiness.tsx): here only keys and details.
+ * Admins see the fixes, members the status (decision D5). Pure.
+ */
+import { asSongChart, type SongChart } from './ireal';
+import { validLineTiming } from './lineTiming';
+import { chordRow, parseLyrics, splitChords } from './lyrics';
+import { barStarts, buildTimeline } from './playhead';
+
+export interface ReadinessSong {
+  bpm?: number | null;
+  lyrics?: string | null;
+  chart?: SongChart | null;
+  timeSignature?: string | null;
+  /** The song's length (songs.duration_seconds). */
+  durationSeconds?: number | null;
+  /** The track played with the song (songs.audio_url). */
+  audio?: string | null;
+  /** Where bar 1 is in the track (songs.first_downbeat_ms, 201). */
+  firstDownbeatMs?: number | null;
+  lineTiming?: unknown;
+}
+
+export type ReadinessKey = 'tempo' | 'bar1' | 'chords' | 'lines' | 'length';
+export type ReadinessStatus = 'ok' | 'fix' | 'info';
+export type ReadinessDetail =
+  | 'set'
+  | 'missing'
+  | 'noTrack'
+  | 'unset'
+  | 'chart'
+  | 'inline'
+  | 'rows'
+  | 'none'
+  | 'nothing'
+  | 'synced'
+  | 'estimated'
+  | 'matches'
+  | 'unknown'
+  | 'trackShorter';
+
+export interface ReadinessCheck {
+  key: ReadinessKey;
+  status: ReadinessStatus;
+  detail: ReadinessDetail;
+}
+
+export interface Readiness {
+  checks: ReadinessCheck[];
+  /** Checks to fix (information doesn't count). */
+  toFix: number;
+  /** Nothing to fix. */
+  ready: boolean;
+  /** Live can follow it at all (a BPM and something to follow). */
+  follows: boolean;
+}
+
+/** The lyrics may be this many times the track's length (or the track this much shorter). */
+export const LENGTH_TOLERANCE = 1.5;
+
+const hasChart = (chart: SongChart | null | undefined) => !!chart?.sections?.some((s) => s.bars?.length);
+
+/** How the chords are written in the lyrics: rows, inline, or none. */
+function lyricChords(lyrics: string | null | undefined): 'rows' | 'inline' | 'none' {
+  let inline = false;
+  for (const sec of parseLyrics(lyrics)) {
+    for (const line of sec.lines) {
+      if (chordRow(line)) return 'rows';
+      if (splitChords(line)) inline = true;
+    }
+  }
+  return inline ? 'inline' : 'none';
+}
+
+/** The song as written, played at its BPM, in ms (no duration fit): null when it can't be timed. */
+function writtenMs(song: ReadinessSong): number | null {
+  if (!song.bpm || song.bpm <= 0) return null;
+  const tl = buildTimeline({ chart: song.chart, lyrics: song.lyrics, bpm: song.bpm, timeSignature: song.timeSignature });
+  if (!tl) return null;
+  const starts = barStarts(tl, song.bpm);
+  return starts[starts.length - 1];
+}
+
+export function liveReadiness(song: ReadinessSong): Readiness {
+  const chart = hasChart(song.chart) ? song.chart : null;
+  const words = !!song.lyrics?.trim() && parseLyrics(song.lyrics).length > 0;
+  const track = !!song.audio?.trim();
+  const checks: ReadinessCheck[] = [];
+
+  checks.push(song.bpm && song.bpm > 0 ? { key: 'tempo', status: 'ok', detail: 'set' } : { key: 'tempo', status: 'fix', detail: 'missing' });
+
+  if (!track) checks.push({ key: 'bar1', status: 'ok', detail: 'noTrack' });
+  else if (typeof song.firstDownbeatMs === 'number' && song.firstDownbeatMs >= 0) checks.push({ key: 'bar1', status: 'ok', detail: 'set' });
+  else checks.push({ key: 'bar1', status: 'fix', detail: 'unset' });
+
+  if (chart) checks.push({ key: 'chords', status: 'ok', detail: 'chart' });
+  // Nothing written (hub, #448): Live still plays the track, the click and the bars; not a blocker.
+  else if (!words) checks.push({ key: 'chords', status: 'info', detail: 'nothing' });
+  else {
+    const how = lyricChords(song.lyrics);
+    checks.push(how === 'none' ? { key: 'chords', status: 'info', detail: 'none' } : { key: 'chords', status: 'ok', detail: how });
+  }
+
+  if (!words || validLineTiming(song.lineTiming, song.lyrics)) checks.push({ key: 'lines', status: 'ok', detail: 'synced' });
+  else checks.push({ key: 'lines', status: 'info', detail: 'estimated' });
+
+  const written = track && song.durationSeconds && song.durationSeconds > 0 ? writtenMs(song) : null;
+  if (!track) checks.push({ key: 'length', status: 'ok', detail: 'noTrack' });
+  else if (written == null) checks.push({ key: 'length', status: 'ok', detail: 'unknown' });
+  else if (written > song.durationSeconds! * 1000 * LENGTH_TOLERANCE) checks.push({ key: 'length', status: 'fix', detail: 'trackShorter' });
+  else checks.push({ key: 'length', status: 'ok', detail: 'matches' });
+
+  const toFix = checks.filter((c) => c.status === 'fix').length;
+  return { checks, toFix, ready: toFix === 0, follows: !!song.bpm && song.bpm > 0 && (!!chart || words) };
+}
+
+/** A songs row (services/songs Song, with the live columns a full song carries). */
+export interface SongRowLike {
+  bpm?: number | null;
+  lyrics?: string | null;
+  chord_chart?: unknown;
+  time_signature?: string | null;
+  duration_seconds?: number | null;
+  audio_url?: string | null;
+  first_downbeat_ms?: number | null;
+  line_timing?: unknown;
+}
+
+export const readinessOfSong = (s: SongRowLike) =>
+  liveReadiness({
+    bpm: s.bpm,
+    lyrics: s.lyrics,
+    chart: asSongChart(s.chord_chart),
+    timeSignature: s.time_signature,
+    durationSeconds: s.duration_seconds,
+    audio: s.audio_url,
+    firstDownbeatMs: s.first_downbeat_ms,
+    lineTiming: s.line_timing,
+  });
+
+/** A setlist song as live mode loads it (livePack.LiveSong): its length is "m:ss". */
+export interface LiveSongLike {
+  title: string;
+  bpm?: number;
+  lyrics?: string;
+  chart?: SongChart;
+  timeSignature?: string;
+  duration?: string;
+  audio?: string;
+  firstDownbeatMs?: number | null;
+  lineTiming?: unknown;
+}
+
+const seconds = (d: string | undefined) => {
+  const m = d?.match(/^(?:(\d+):)?(\d{1,2}):(\d{2})$/);
+  return m ? Number(m[1] || 0) * 3600 + Number(m[2]) * 60 + Number(m[3]) : null;
+};
+
+export const readinessOfLiveSong = (s: LiveSongLike) =>
+  liveReadiness({
+    bpm: s.bpm,
+    lyrics: s.lyrics,
+    chart: s.chart,
+    timeSignature: s.timeSignature,
+    durationSeconds: seconds(s.duration),
+    audio: s.audio,
+    firstDownbeatMs: s.firstDownbeatMs,
+    lineTiming: s.lineTiming,
+  });
+
+/** A setlist: the songs with something to fix, in setlist order. */
+export function setlistReadiness<T extends LiveSongLike>(songs: T[]): { total: number; notReady: { song: T; readiness: Readiness }[] } {
+  const notReady = songs.map((song) => ({ song, readiness: readinessOfLiveSong(song) })).filter((x) => !x.readiness.ready);
+  return { total: songs.length, notReady };
+}

@@ -1,4 +1,5 @@
 import React from 'react';
+import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'motion/react';
 import { BookOpen, Loader2, Music, Pause, Play, Square } from '@/app/components/icons';
 import { openLyrics } from '@/lib/lyrics';
@@ -14,7 +15,10 @@ const clock = (s: number) => {
 
 /**
  * In-app player for song recordings: title, play/pause, stop and a seek bar,
- * floating above the tab bar. Mounted once (AuthenticatedApp).
+ * floating above the tab bar. Mounted once (AuthenticatedApp), portaled to
+ * <body> so no pane's scroller clips it; on a two-page Duo it floats on the
+ * trailing page, not across the fold (bw-pane-float). An error is shown whole,
+ * wrapped (owner 12-02: the Drive message was cut to one line on the iPad).
  */
 export const MiniPlayer: React.FC = () => {
   const p = usePlayer();
@@ -24,7 +28,8 @@ export const MiniPlayer: React.FC = () => {
   const busy = p.status === 'loading';
   const pct = p.duration > 0 ? Math.min(100, (p.position / p.duration) * 100) : 0;
 
-  return (
+  if (typeof document === 'undefined') return null;
+  return createPortal(
     <AnimatePresence>
       {p.track && (
         <motion.div
@@ -35,23 +40,27 @@ export const MiniPlayer: React.FC = () => {
           animate={{ y: 0, opacity: 1 }}
           exit={{ y: 24, opacity: 0 }}
           transition={{ type: 'spring', damping: 30, stiffness: 340 }}
-          className="bw-rail-clear dark fixed left-3 right-3 z-[96] mx-auto max-w-[460px] rounded-[24px] bg-sheet text-sheet-foreground shadow-[0_8px_32px_rgba(0,0,0,0.35)] px-3 py-2.5 flex flex-col gap-2"
+          className="bw-mini-player bw-rail-clear bw-pane-float dark fixed left-3 right-3 z-[96] mx-auto max-w-[460px] rounded-[24px] bg-sheet text-sheet-foreground shadow-[0_8px_32px_rgba(0,0,0,0.35)] px-3 py-2.5 flex flex-col gap-2"
           style={{ bottom: 'calc(var(--safe-bottom) + 92px)' }}
           data-keep-keyboard=""
         >
-          <div className="flex items-center gap-3">
+          <div className={p.status === 'error' ? 'flex items-start gap-3' : 'flex items-center gap-3'}>
             <span className="w-10 h-10 rounded-full bg-white/10 flex items-center justify-center shrink-0" aria-hidden>
               <Music className="w-5 h-5" />
             </span>
             <span className="flex-1 min-w-0 flex flex-col">
               <span className="bw-label-md truncate">{p.track.title}</span>
-              <span className="bw-body-sm text-sheet-foreground/70 truncate">
-                {p.status === 'error'
-                  ? p.error
-                  : busy
+              {p.status === 'error' ? (
+                <span role="alert" className="bw-body-sm text-sheet-foreground/80 whitespace-normal break-words">
+                  {p.error}
+                </span>
+              ) : (
+                <span className="bw-body-sm text-sheet-foreground/70 truncate">
+                  {busy
                     ? tr('Loading…')
                     : [p.track.artist, p.duration ? `${clock(p.position)} / ${clock(p.duration)}` : null].filter(Boolean).join(' · ')}
-              </span>
+                </span>
+              )}
             </span>
             {p.status === 'error' && p.sourceUrl ? (
               <IconButton
@@ -99,6 +108,7 @@ export const MiniPlayer: React.FC = () => {
           )}
         </motion.div>
       )}
-    </AnimatePresence>
+    </AnimatePresence>,
+    document.body,
   );
 };

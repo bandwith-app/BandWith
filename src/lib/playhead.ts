@@ -23,6 +23,7 @@ import { unrollChart, unrolledSections, type UnrolledSection } from './unrollCha
 import { liveLines, validLineTiming } from './lineTiming';
 import { applyArrangement, arrangementOrder } from './arrangement';
 import { barTempos, sectionTempo, type TimelineTempo } from './tempoMap';
+import { borrowedRows, rowLoop, type RowLoop } from './chordRows';
 
 /** Realtime broadcast event on the stage channel. */
 export const PLAYHEAD_EVENT = 'playhead';
@@ -104,6 +105,127 @@ export function tickToBar(bars: TimelineBar[], tick: number): number {
   return bars.length;
 }
 
+/** The song's length in bars when its duration and BPM are known (0: unknown). */
+const fitBars = (song: TimelineSong, meter: Meter) =>
+  song.durationSeconds && song.bpm ? Math.round((song.durationSeconds * 1000) / barMs(meter, song.bpm)) : 0;
+
+/**
+ * Live-ready songs (docs/plans/live-ready-songs.md §3): a section's lines in
+ * groups. A chord row (chordRows.rowLoop) and the sung lines after it, up to
+ * the next row, are one group; lines before the first row are a group of
+ * their own. `lines` are indexes in the section's raw lines.
+ */
+export interface LineGroup {
+  /** The row's line, or null (sung lines with no row above them). */
+  row: number | null;
+  sung: number[];
+  /** Loop length in bars (1 with no row). */
+  loop: number;
+  /** Bars as written: two a sung line rounded up to whole loops; a row with nothing sung after it, its bars times its repeat. */
+  bars: number;
+  /** Played as written (an instrumental row): not stretched by the duration fit. */
+  fixed: boolean;
+}
+
+export function sectionGroups(lines: string[], borrowed?: RowLoop): LineGroup[] {
+  const groups: { row: number | null; sung: number[]; loop: number; times: number }[] = [];
+  // A section with no row of its own plays an earlier one's progression (chordRows.borrowedRows).
+  if (borrowed) groups.push({ row: null, sung: [], loop: Math.max(1, borrowed.bars.length), times: 1 });
+  lines.forEach((raw, li) => {
+    if (!raw.trim()) return;
+    const loop = rowLoop(raw);
+    if (loop) groups.push({ row: li, sung: [], loop: Math.max(1, loop.bars.length), times: loop.times });
+    else if (groups.length) groups[groups.length - 1].sung.push(li);
+    else groups.push({ row: null, sung: [li], loop: 1, times: 1 });
+  });
+  if (!groups.length) return [{ row: null, sung: [], loop: 1, bars: DEFAULT_BARS_PER_LINE, fixed: false }];
+  return groups.map((g) => {
+    if (g.row != null && !g.sung.length) return { row: g.row, sung: [], loop: g.loop, bars: g.loop * g.times, fixed: true };
+    if (!g.sung.length) return { row: null, sung: [], loop: 1, bars: DEFAULT_BARS_PER_LINE, fixed: false };
+    const written = Math.max(g.sung.length * DEFAULT_BARS_PER_LINE, g.row != null ? g.loop * g.times : 0);
+    return { row: g.row, sung: g.sung, loop: g.loop, bars: Math.ceil(written / g.loop) * g.loop, fixed: false };
+  });
+}
+
+/** A lyric span's groups on the timeline (bar positions). */
+export interface GroupSpan {
+  lyric: number;
+  groups: (LineGroup & { start: number; length: number })[];
+}
+
+/**
+ * The timeline of a lyrics-only song with chord rows. Each group gets its
+ * written bars; with a known duration the sung groups stretch to fill it in
+ * whole loops (rounded so the song's end stays near the track's), and
+ * instrumental rows keep their bars. "Chorus x2" plays the section twice.
+ */
+function rowTimeline(lyricSections: { name: string | null; lines: string[] }[], layouts: LineGroup[][], meter: Meter, song: TimelineSong) {
+  const plan = lyricSections.flatMap((s, si) => Array.from({ length: timesOfName(s.name) }, () => ({ si, name: s.name, groups: layouts[si] })));
+  const all = plan.flatMap((p) => p.groups);
+  const total = all.reduce((n, g) => n + g.bars, 0);
+  const fixed = all.reduce((n, g) => n + (g.fixed ? g.bars : 0), 0);
+  const flexGroups = all.filter((g) => !g.fixed).length;
+  const fit = fitBars(song, meter);
+  let flexScale = 1;
+  let fixedScale = 1;
+  if (fit >= plan.length && total) {
+    if (flexGroups && fit - fixed >= flexGroups) flexScale = (fit - fixed) / (total - fixed);
+    else flexScale = fixedScale = fit / total;
+  }
+  const bars: TimelineBar[] = [];
+  const lyricSpans: { lyric: number; start: number; length: number }[] = [];
+  const groupSpans: GroupSpan[] = [];
+  let at = 0;
+  let ideal = 0;
+  plan.forEach((p, k) => {
+    const start = at;
+    const groups = p.groups.map((g) => {
+      const from = at;
+      if (g.fixed && fixedScale === 1) {
+        ideal += g.bars;
+        at += g.bars;
+      } else {
+        ideal += g.bars * (g.fixed ? fixedScale : flexScale);
+        at += g.loop * Math.max(1, Math.round((ideal - at) / g.loop));
+      }
+      return { ...g, start: from, length: at - from };
+    });
+    for (let j = 0; j < at - start; j++) bars.push({ section: k, bar: j, label: p.name, meter });
+    lyricSpans.push({ lyric: p.si, start, length: at - start });
+    groupSpans.push({ lyric: p.si, groups });
+  });
+  return { bars, lyricSpans, groupSpans };
+}
+
+/**
+ * Lines on a timeline with chord rows: a row starts with its group (it takes
+ * no time of its own), the group's sung lines share its bars evenly. `cues`
+ * at every time through; `starts` (one a line, liveLines order) at the first.
+ */
+function rowCues(lines: ReturnType<typeof liveLines>, spans: GroupSpan[]): { starts: number[]; cues: Timeline['cues'] } {
+  const index = new Map<string, number>();
+  lines.forEach((l, i) => index.set(`${l.section}:${l.line}`, i));
+  const cues: Timeline['cues'] = [];
+  const first = new Map<number, number>();
+  const cue = (si: number, li: number, at: number) => {
+    const line = index.get(`${si}:${li}`);
+    if (line == null) return;
+    cues.push({ at, line });
+    if (!first.has(line)) first.set(line, at);
+  };
+  for (const span of spans) {
+    for (const g of span.groups) {
+      if (g.row != null) cue(span.lyric, g.row, g.start);
+      g.sung.forEach((li, k) => cue(span.lyric, li, g.start + (g.length * k) / g.sung.length));
+    }
+  }
+  // Stable: a row stays before the line that starts with it (the sung line is the one lit).
+  cues.sort((a, b) => a.at - b.at);
+  let last = 0;
+  const starts = lines.map((_, i) => (last = first.get(i) ?? last));
+  return { starts, cues };
+}
+
 export function buildTimeline(song: TimelineSong): Timeline | null {
   const meter = songMeter({ timeSignature: song.timeSignature, chart: song.chart });
   const lyricSections = parseLyrics(song.lyrics);
@@ -112,6 +234,8 @@ export function buildTimeline(song: TimelineSong): Timeline | null {
   let source: Timeline['source'] = 'chart';
   /** Lyric section index → where its lines go: [first bar, bars] per occurrence. */
   let lyricSpans: { lyric: number; start: number; length: number }[] = [];
+  /** Songs with chord rows: each lyric span's groups (a row and its sung lines) on the bars. */
+  let groupSpans: GroupSpan[] | null = null;
 
   const played = unrollChart(song.chart, { time: song.timeSignature });
   if (played.length) {
@@ -126,21 +250,28 @@ export function buildTimeline(song: TimelineSong): Timeline | null {
     }));
   } else if (lyricSections.length) {
     source = 'lyrics';
-    // Two bars a line; stretched (or shrunk) to the song's length when it has one.
-    const plan = lyricSections.flatMap((s, si) => {
-      const count = Math.max(1, s.lines.filter((l) => l.trim()).length);
-      return Array.from({ length: timesOfName(s.name) }, () => ({ si, name: s.name, bars: count * DEFAULT_BARS_PER_LINE }));
-    });
-    const total = plan.reduce((n, p) => n + p.bars, 0);
-    const fit = song.durationSeconds && song.bpm ? Math.round((song.durationSeconds * 1000) / barMs(meter, song.bpm)) : 0;
-    const scale = fit >= plan.length && total ? fit / total : 1;
-    let at = 0;
-    plan.forEach((p, k) => {
-      const n = Math.max(1, Math.round(p.bars * scale));
-      for (let j = 0; j < n; j++) bars.push({ section: k, bar: j, label: p.name, meter });
-      lyricSpans.push({ lyric: p.si, start: at, length: n });
-      at += n;
-    });
+    const borrowed = borrowedRows(lyricSections);
+    const layouts = lyricSections.map((sec, si) => sectionGroups(sec.lines, borrowed[si]?.loop));
+    if (layouts.some((groups) => groups.some((g) => g.row != null || g.loop > 1))) {
+      // Live-ready songs (§3): a chord row is the section's progression (rowTimeline).
+      ({ bars, lyricSpans, groupSpans } = rowTimeline(lyricSections, layouts, meter, song));
+    } else {
+      // Two bars a line; stretched (or shrunk) to the song's length when it has one.
+      const plan = lyricSections.flatMap((s, si) => {
+        const count = Math.max(1, s.lines.filter((l) => l.trim()).length);
+        return Array.from({ length: timesOfName(s.name) }, () => ({ si, name: s.name, bars: count * DEFAULT_BARS_PER_LINE }));
+      });
+      const total = plan.reduce((n, p) => n + p.bars, 0);
+      const fit = fitBars(song, meter);
+      const scale = fit >= plan.length && total ? fit / total : 1;
+      let at = 0;
+      plan.forEach((p, k) => {
+        const n = Math.max(1, Math.round(p.bars * scale));
+        for (let j = 0; j < n; j++) bars.push({ section: k, bar: j, label: p.name, meter });
+        lyricSpans.push({ lyric: p.si, start: at, length: n });
+        at += n;
+      });
+    }
   } else {
     return null;
   }
@@ -158,8 +289,9 @@ export function buildTimeline(song: TimelineSong): Timeline | null {
     starts = timing.at.map((tick) => tickToBar(bars, tick));
     cues = starts.map((at, line) => ({ at, line }));
   } else if (lines.length) {
-    if (source === 'chart') lyricSpans = matchLyricsToChart(lyricSections.map((s) => s.name), sections, bars.length, lyricSections.map((s) => s.lines.filter((l) => l.trim()).length));
-    ({ starts, cues } = spreadLines(lines, lyricSpans));
+    if (groupSpans) ({ starts, cues } = rowCues(lines, groupSpans));
+    else if (source === 'chart') lyricSpans = matchLyricsToChart(lyricSections.map((s) => s.name), sections, bars.length, lyricSections.map((s) => s.lines.filter((l) => l.trim()).length));
+    if (!groupSpans) ({ starts, cues } = spreadLines(lines, lyricSpans));
   }
   const timeline: Timeline = { source, bars, sections, lines: starts, cues, timedLines: !!timing };
   // Live v2 (S3): the sections in the arrangement's order.

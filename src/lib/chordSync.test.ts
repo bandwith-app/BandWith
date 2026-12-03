@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { meterOf } from './meter';
 import { buildTimeline, playheadAt, startPlayhead } from './playhead';
 import { followContext } from './followTempo';
-import { barSlots, buildChordSync, chordFrame, lineChords, ANTICIPATION_BEATS } from './chordSync';
+import { barSlots, buildChordSync, chordFrame, lineChords, ANTICIPATION_BEATS, type ChordSync } from './chordSync';
+import { barsAndGaps, chartSong, chordsOverWords, introRowTwice, roadMapWords, rowAboveEachLine, rowThenLines, rowWrittenOnce, type FixtureSong } from './__fixtures__/liveReadySongs';
 import type { SongChart } from './ireal';
 import { lyricsHash } from './lineTiming';
 
@@ -244,3 +245,156 @@ describe('the Structure view of a song with no chart', () => {
     ]);
   });
 });
+
+// Live-ready songs (docs/plans/live-ready-songs.md §3): a chord row's chords loop under its sung lines, bar by bar.
+describe('a chord row loops under the lines after it', () => {
+  const syncOf = (song: FixtureSong, extra: { lineTiming?: unknown; durationSeconds?: number } = {}) => {
+    const timeline = buildTimeline({ lyrics: song.lyrics, bpm: song.bpm, chart: song.chart, ...extra })!;
+    const ctx = followContext(timeline, song.lyrics);
+    return { timeline, ctx, sync: buildChordSync(ctx, song.chart, song.lyrics) };
+  };
+  const ev = (s: ChordSync) => s.lyric.map((e) => [e.chord, e.tick, e.end, e.key]);
+
+  it('row then four lines: one chord a bar, looped for the whole section, keys on the row', () => {
+    const { sync } = syncOf(rowThenLines);
+    expect(ev(sync)).toEqual([
+      ['Am', 0, 4, '0:0:0'],
+      ['F', 4, 8, '0:0:1'],
+      ['C', 8, 12, '0:0:2'],
+      ['G', 12, 16, '0:0:3'],
+      ['Am', 16, 20, '0:0:0'],
+      ['F', 20, 24, '0:0:1'],
+      ['C', 24, 28, '0:0:2'],
+      ['G', 28, 32, '0:0:3'],
+      ['F', 32, 36, '1:0:0'],
+      ['G', 36, 40, '1:0:1'],
+      ['Am', 40, 44, '1:0:2'],
+      ['Am', 44, 48, '1:0:3'],
+    ]);
+    // The Structure view boxes: a chord repeated right after itself is one box.
+    expect(sync.lyric.slice(8).map((e) => e.box)).toEqual(['1:0', '1:1', '1:2', '1:2']);
+  });
+
+  it('while singing, the chord to play lights in the row and the next one is outlined', () => {
+    const { timeline, sync } = syncOf(rowThenLines);
+    const head = startPlayhead({ from: 'x', songId: 'r', bpm: 120, startAt: 0 });
+    // 9.8 s = bar 4, beat 4 of "Every horn…" (line 3): the loop's second Am → F next.
+    const f = chordFrame(sync.lyric, sync, playheadAt(timeline, head, 9_800), { anticipation: 0.5 });
+    expect(playheadAt(timeline, head, 9_800).line).toBe(3);
+    expect(f.now).toMatchObject({ chord: 'Am', key: '0:0:0' });
+    expect(f.change).toMatchObject({ chord: 'F', key: '0:0:1' });
+    expect(f.anticipateChange).toBe(true);
+  });
+
+  it('bar lines split a bar between its chords on the counted beats', () => {
+    const { sync } = syncOf(barsAndGaps);
+    // "[E] [A] | [B] | [E]": bar 1 E (beats 1–2) A (3–4), bar 2 B, bar 3 E; twice.
+    expect(sync.lyric.slice(0, 8).map((e) => [e.chord, e.tick])).toEqual([
+      ['E', 0],
+      ['A', 2],
+      ['B', 4],
+      ['E', 8],
+      ['E', 12],
+      ['A', 14],
+      ['B', 16],
+      ['E', 20],
+    ]);
+    // The wide gap: one chord a bar.
+    expect(sync.lyric.slice(8).map((e) => [e.chord, e.tick])).toEqual([
+      ['A', 24],
+      ['E', 28],
+      ['B', 32],
+      ['B7', 36],
+    ]);
+  });
+
+  it('an instrumental row with "x2" plays its loop twice; "to top" is not played', () => {
+    const intro = syncOf(introRowTwice).sync.lyric.filter((e) => e.key?.startsWith('0:'));
+    expect(intro.map((e) => [e.chord, e.tick])).toEqual([
+      ['D', 0],
+      ['A', 4],
+      ['Bm', 8],
+      ['G', 12],
+      ['D', 16],
+      ['A', 20],
+      ['Bm', 24],
+      ['G', 28],
+    ]);
+    const road = syncOf(roadMapWords).sync.lyric;
+    // Outro "[C] [G] to top": once, then the song ends.
+    expect(road.filter((e) => e.key?.startsWith('2:')).map((e) => [e.chord, e.tick, e.end])).toEqual([
+      ['C', 32, 36],
+      ['G', 36, 40],
+    ]);
+  });
+
+  it('chords over words: each row lights over its own line', () => {
+    const { sync } = syncOf(rowAboveEachLine);
+    expect(sync.lyric.map((e) => [e.chord, e.tick, e.key])).toEqual([
+      ['C', 0, '0:0:0'],
+      ['G', 4, '0:0:1'],
+      ['Am', 8, '0:2:0'],
+      ['F', 12, '0:2:1'],
+      ['C', 16, '0:4:0'],
+      ['G', 20, '0:4:1'],
+      ['F', 24, '0:6:0'],
+      ['C', 28, '0:6:1'],
+    ]);
+  });
+
+  it('a sung line with its own chords keeps them; the row loops under the others', () => {
+    const words = '# Verse\n♪ [C] [G]\nPlain words here\n[Am]Own chords [F]here';
+    const tl = buildTimeline({ lyrics: words, bpm: 120 })!;
+    const s = buildChordSync(followContext(tl, words), null, words);
+    expect(s.lyric.map((e) => [e.chord, e.tick, e.key])).toEqual([
+      ['C', 0, '0:0:0'],
+      ['G', 4, '0:0:1'],
+      ['Am', 8, '0:2:0'],
+      // F sits 11/15 into its words: 5.9 beats into the line → beat 7 (tick 14).
+      ['F', 14, '0:2:1'],
+    ]);
+  });
+
+  it('with "Sync lines", the loop starts on the row and runs to the next row', () => {
+    // The row is tapped on bar 1, its first line a bar later: the loop starts on the row.
+    const timing = { v: 1, hash: 'f0bd74e3', at: [0, 4, 8, 12, 16, 32, 32, 40], mode: 'tap' };
+    const { sync } = syncOf(rowThenLines, { lineTiming: timing });
+    const verse = sync.lyric.filter((e) => e.key?.startsWith('0:'));
+    expect(verse[0]).toMatchObject({ chord: 'Am', tick: 0 });
+    expect(verse[verse.length - 1].end).toBe(32);
+    expect(sync.lyric.find((e) => e.key === '1:0:0')?.tick).toBe(32);
+  });
+
+  it('chart songs keep the chart\'s chords; inline chords over words are unchanged', () => {
+    expect(syncOf(chartSong).sync.chart.map((e) => e.chord)).toEqual(['C', 'Am', 'F', 'G', 'F', 'G']);
+    expect(syncOf(chordsOverWords).sync.lyric.map((e) => [e.chord, e.tick])).toEqual([
+      ['G', 0],
+      ['C', 5],
+      ['G', 8],
+      ['D', 13],
+      ['C', 16],
+      ['G', 20],
+      ['D', 24],
+      ['G', 29],
+    ]);
+  });
+
+  it('a section written with no row plays the last progression of its kind (NOW / NEXT, nothing lit elsewhere)', () => {
+    const { timeline, sync } = syncOf(rowWrittenOnce);
+    expect(timeline.sections.map((s) => [s.label, s.start, s.length])).toEqual([
+      ['Verse 1', 0, 4],
+      ['Chorus', 4, 4],
+      ['Verse 2', 8, 4],
+    ]);
+    // The row with "to chorus" after it is still a row.
+    expect(sync.lyric.filter((e) => e.key?.startsWith('1:0:')).map((e) => e.chord)).toEqual(['C', 'D', 'G', 'G']);
+    // Verse 2: Verse 1's chords, bar by bar, with no key (Verse 1's row is not lit while Verse 2 is sung).
+    expect(sync.lyric.filter((e) => e.tick >= 32).map((e) => [e.chord, e.tick, e.key])).toEqual([
+      ['G', 32, null],
+      ['Em', 36, null],
+      ['C', 40, null],
+      ['D', 44, null],
+    ]);
+  });
+});
+
