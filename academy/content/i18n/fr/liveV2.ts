@@ -512,7 +512,7 @@ export const liveV2Texts: AreaText['articles'] = [
       {
         type: "steps",
         title: "Tape en rythme sur la piste",
-        items: ["Touche **Play**. Sur le grand bouton, tu vois la prochaine ligne à taper.", "Touche le bouton quand chaque ligne commence. Une ligne d’accords sans rien de chanté après, comme une intro ou un solo, se tape quand ses accords commencent ; une ligne d’accords suivie de lignes chantées commence avec elles.", "Trop tôt ? **Annuler** retire le dernier tap. Perdu ? **Retour 5 s** ramène la piste en arrière et retire les lignes tapées après ce point. **Recommencer** les retire toutes.", "Quand toutes les lignes sont marquées, touche **Enregistrer**."],
+        items: ["Touche **Play**. Sur le grand bouton, tu vois la prochaine ligne à taper. Sur l’iPhone Duo en posture Laptop, les lignes sont sur la moitié du haut et les boutons sur celle du bas, sous tes mains.", "Touche le bouton quand chaque ligne commence. Une ligne d’accords sans rien de chanté après, comme une intro ou un solo, se tape quand ses accords commencent ; une ligne d’accords suivie de lignes chantées commence avec elles.", "Trop tôt ? **Annuler** retire le dernier tap. Perdu ? **Retour 5 s** ramène la piste en arrière et retire les lignes tapées après ce point. **Recommencer** les retire toutes.", "Quand toutes les lignes sont marquées, touche **Enregistrer**."],
       },
       {
         type: "steps",

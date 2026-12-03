@@ -12,6 +12,16 @@ const svc = vi.hoisted(() => ({
   save: vi.fn(async () => ({ error: null as unknown })),
 }));
 vi.mock('@/lib/services/lineTimings', () => ({ loadLineSync: svc.load, saveLineTiming: svc.save }));
+// Laptop pose on demand (iPhone Duo half folded, horizontal fold).
+const pose = vi.hoisted(() => ({ laptop: false }));
+vi.mock('@/lib/posture', async (importOriginal) => {
+  const real = await importOriginal<typeof import('@/lib/posture')>();
+  const laptop = { posture: 'tabletop', fold: { orientation: 'horizontal', x: 0, y: 455, width: 669, height: 40 } };
+  return {
+    ...real,
+    usePosture: () => (pose.laptop ? { ...real.getPosture(), ...laptop } : real.usePosture()),
+  };
+});
 vi.mock('@/lib/services/songFiles', () => ({
   isStoredSongFile: (v?: string | null) => !!v && v.startsWith('song-files/'),
   resolveSongFileUrl: async (v: string) => `https://files.test/${v}`,
@@ -43,6 +53,7 @@ const stored = (over: Record<string, unknown> = {}) => ({
 
 beforeEach(() => {
   flags.v2 = true;
+  pose.laptop = false;
   svc.load.mockReset();
   svc.load.mockResolvedValue({ source: stored(), error: null });
   svc.save.mockClear();
@@ -225,6 +236,91 @@ describe('Sync lines: tap along with the track', () => {
     expect(HTMLMediaElement.prototype.play).toHaveBeenCalled();
     await act(async () => fireEvent.click(within(dialog).getByRole('button', { name: 'Pause' })));
     expect(HTMLMediaElement.prototype.pause).toHaveBeenCalled();
+  });
+});
+
+describe('Sync lines: the controls in view (hub review of #453 on the Duo)', () => {
+  it('opening the screen scrolls nothing: the sheet is still sliding in, a scroll then hid Play and the tabs', async () => {
+    const scroll = vi.fn();
+    Object.defineProperty(Element.prototype, 'scrollIntoView', { configurable: true, value: scroll });
+    try {
+      sheet();
+      const dialog = await screen.findByRole('dialog', { name: /Sync lines/ });
+      await waitFor(() => expect(within(dialog).getByRole('button', { name: /^Tap/ })).not.toBeDisabled());
+      expect(scroll).not.toHaveBeenCalled();
+      for (const el of dialog.querySelectorAll<HTMLElement>('*')) expect(el.scrollTop).toBe(0);
+    } finally {
+      delete (Element.prototype as { scrollIntoView?: unknown }).scrollIntoView;
+    }
+  });
+
+  it('Play, the TAP card, Back 5 s and Undo stay pinned while the lines scroll beneath them', async () => {
+    sheet();
+    const dialog = await screen.findByRole('dialog', { name: /Sync lines/ });
+    await waitFor(() => expect(within(dialog).getByRole('button', { name: /^Tap/ })).not.toBeDisabled());
+    const pinned = dialog.querySelector('[data-sync-controls]')!;
+    expect(pinned).toBeTruthy();
+    expect(pinned.className).toMatch(/\bsticky\b/);
+    for (const name of ['Play', 'Back 5 s', 'Undo']) expect(pinned.contains(within(dialog).getByRole('button', { name }))).toBe(true);
+    expect(pinned.contains(within(dialog).getByRole('button', { name: /^Tap/ }))).toBe(true);
+    expect(pinned.contains(within(dialog).getByRole('region', { name: 'Lyric lines' }))).toBe(false);
+    // Right under the tabs: the how-to comes after the controls, so the closed Duo shows Back 5 s and Undo as it opens.
+    const howTo = within(dialog).getByText(/Play the track and tap when each line starts/);
+    expect(pinned.compareDocumentPosition(howTo) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    // The pinned band has the sheet's own colour (inside .dark, bg-sheet is the dark theme's grey).
+    expect(pinned.className).not.toMatch(/\bbg-sheet\b/);
+  });
+
+  it('a short screen (a phone or the closed Duo in landscape): Play, Back 5 s and Undo in one row, the TAP card under it, both before the tabs; Save beside Use the estimate', async () => {
+    const mm = vi.fn((q: string) => ({ matches: q.includes('max-height'), media: q, addEventListener: vi.fn(), removeEventListener: vi.fn() }));
+    vi.stubGlobal('matchMedia', mm);
+    try {
+      sheet({ stored: timingFromTaps(LYRICS, [1000, 5000, 9000, 13000, 17000, 21000], { bpm: 120, meter: fourFour, firstDownbeatMs: 1000, tempo: null }) });
+      const dialog = await screen.findByRole('dialog', { name: /Sync lines/ });
+      await waitFor(() => expect(within(dialog).getByRole('button', { name: /^Tap/ })).not.toBeDisabled());
+      const play = within(dialog).getByRole('button', { name: 'Play' });
+      const row = play.parentElement!;
+      expect(row.contains(within(dialog).getByRole('button', { name: 'Back 5 s' }))).toBe(true);
+      expect(row.contains(within(dialog).getByRole('button', { name: 'Undo' }))).toBe(true);
+      const tapCard = within(dialog).getByRole('button', { name: /^Tap/ });
+      expect(row.compareDocumentPosition(tapCard) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      expect(tapCard.compareDocumentPosition(within(dialog).getByRole('tab', { name: 'Tap along' })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      const save = screen.getByRole('button', { name: 'Save' });
+      const estimate = screen.getByRole('button', { name: 'Use the estimate' });
+      expect(save.parentElement).toBe(estimate.parentElement);
+      expect(save.parentElement!.className).toMatch(/\bflex-row\b/);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('Laptop pose: every control on the Deck (the lower half), Play first; the lines to read on the Display', async () => {
+    pose.laptop = true;
+    sheet({ stored: timingFromTaps(LYRICS, [1000, 5000, 9000, 13000, 17000, 21000], { bpm: 120, meter: fourFour, firstDownbeatMs: 1000, tempo: null }) });
+    const deck = await screen.findByRole('dialog', { name: /Sync lines/ });
+    await waitFor(() => expect(within(deck).getByRole('button', { name: /^Tap/ })).not.toBeDisabled());
+    expect(deck.closest('.bw-fold-deck')).toBeTruthy();
+    const play = within(deck).getByRole('button', { name: 'Play' });
+    for (const name of [/^Tap/, 'Back 5 s', 'Undo', 'Save']) {
+      const el = within(deck).getByRole('button', { name });
+      expect(play.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    }
+    // The way in (Tap along / Bars per line) comes after the controls.
+    const tabs = within(deck).getByRole('tab', { name: 'Tap along' });
+    expect(within(deck).getByRole('button', { name: 'Undo' }).compareDocumentPosition(tabs) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const display = document.querySelector('.bw-fold-display')!;
+    expect(within(display as HTMLElement).getByRole('region', { name: 'Lyric lines' })).toBeTruthy();
+    expect(within(display as HTMLElement).getByText('Ferry Lights')).toBeTruthy();
+    // Save beside Use the estimate: one row, so Back 5 s and Undo keep their room above it.
+    const save = within(deck).getByRole('button', { name: 'Save' });
+    expect(save.parentElement).toBe(within(deck).getByRole('button', { name: 'Use the estimate' }).parentElement);
+    expect(save.parentElement!.className).toMatch(/\bflex-row\b/);
+    // A track that can't be played is said on the Display, not in the Deck's room.
+    fireEvent.error(document.querySelector('audio')!);
+    expect(within(display as HTMLElement).getByText(/can’t be played here/)).toBeTruthy();
+    expect(within(deck).queryByText(/can’t be played here/)).toBeNull();
+    // Close still closes.
+    expect(within(deck).getByRole('button', { name: 'Close' })).toBeTruthy();
   });
 });
 

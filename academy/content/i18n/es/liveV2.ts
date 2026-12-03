@@ -512,7 +512,7 @@ export const liveV2Texts: AreaText['articles'] = [
       {
         type: "steps",
         title: "Marca al ritmo de la pista",
-        items: ["Toca **Play**. En el botón grande ves la siguiente línea que marcar.", "Toca el botón cuando empieza cada línea. Una fila de acordes sin nada cantado después, como una intro o un solo, se marca cuando empiezan sus acordes; una fila con líneas cantadas después empieza con ellas.", "¿Tocaste antes de tiempo? **Deshacer** quita el último toque. ¿Te perdiste? **Atrás 5 s** lleva la pista atrás y quita las líneas marcadas después de ese punto. **Empezar de nuevo** las quita todas.", "Cuando todas las líneas estén marcadas, toca **Guardar**."],
+        items: ["Toca **Play**. En el botón grande ves la siguiente línea que marcar. En el iPhone Duo en postura Laptop, las líneas están en la mitad de arriba y los botones en la de abajo, bajo tus manos.", "Toca el botón cuando empieza cada línea. Una fila de acordes sin nada cantado después, como una intro o un solo, se marca cuando empiezan sus acordes; una fila con líneas cantadas después empieza con ellas.", "¿Tocaste antes de tiempo? **Deshacer** quita el último toque. ¿Te perdiste? **Atrás 5 s** lleva la pista atrás y quita las líneas marcadas después de ese punto. **Empezar de nuevo** las quita todas.", "Cuando todas las líneas estén marcadas, toca **Guardar**."],
       },
       {
         type: "steps",

@@ -512,7 +512,7 @@ export const liveV2Texts: AreaText['articles'] = [
       {
         type: "steps",
         title: "Marque no ritmo da faixa",
-        items: ["Toque em **Play**. No botão grande você vê a próxima linha a marcar.", "Toque no botão quando cada linha começar. Uma linha de acordes sem nada cantado depois, como uma intro ou um solo, é marcada quando os acordes começam; uma linha de acordes com linhas cantadas depois começa com elas.", "Tocou cedo demais? **Desfazer** tira o último toque. Se perdeu? **Voltar 5 s** volta a faixa e tira as linhas marcadas depois desse ponto. **Recomeçar** tira todas.", "Quando todas as linhas estiverem marcadas, toque em **Salvar**."],
+        items: ["Toque em **Play**. No botão grande você vê a próxima linha a marcar. No iPhone Duo na posição Laptop, as linhas ficam na metade de cima e os botões na de baixo, sob suas mãos.", "Toque no botão quando cada linha começar. Uma linha de acordes sem nada cantado depois, como uma intro ou um solo, é marcada quando os acordes começam; uma linha de acordes com linhas cantadas depois começa com elas.", "Tocou cedo demais? **Desfazer** tira o último toque. Se perdeu? **Voltar 5 s** volta a faixa e tira as linhas marcadas depois desse ponto. **Recomeçar** tira todas.", "Quando todas as linhas estiverem marcadas, toque em **Salvar**."],
       },
       {
         type: "steps",
