@@ -20,9 +20,10 @@ Contents
 14. Members and admins
 15. Offline
 16. Every screen size and Duo posture
-17. Phases, time, tests
-18. Decisions for the owner
-19. Later, not planned now
+17. Paste, type, and quantize
+18. Phases, time, tests
+19. Decisions for the owner
+20. Later, not planned now
 
 ---
 
@@ -185,7 +186,8 @@ Mockup screen 8. *Blocks | Text* on the Words tab.
 | `songDoc.ts`: `parseSongDoc(lyrics)` / `serializeSongDoc(doc)` | The text as blocks (heading, chord row, sung lines) and back. **Round trip is exact:** `serialize(parse(x)) === x` for any tidy text, so opening and saving a song changes nothing. |
 | `insertSection`, `moveSection`, `removeSection`, `renameSection`, `duplicateSection`, `setSectionRepeat` | Block operations on the text. Verse numbers are renumbered only when the user asks. |
 | `keepLineChords(original, edited)` | A line retyped in Words keeps its chords on the words that are still there; a removed word's chord moves to the next word. |
-| `rowBars(parts)` / `barsToRow(bars, repeat)` | A chord row as bars and back (bar marks, wide gaps, else one bar a chord). The same reading live-ready Part 1 needs: one function, shared. |
+| `rowLoop(line)` (exists on the live-ready branch, `src/lib/chordRows.ts`) / `barsToRow(bars, times)` (new) | A chord row as bars and back (bar marks, wide gaps, else one bar a chord; `x2`, `repeat`). The reading is live-ready Part 1's own function, reused; only the way back is new. |
+| `understandPaste`, `quantizeToBars`, `snapTicks` | Paste summary, chords to bars, taps to the grid (§17). |
 | `chartFromLyrics(lyrics, song)` | A chart from the text: one chart section per lyric section, bars from its rows or inline chords. The Dec 2 data patch did this by script; this is the tested version. |
 | `chartOps.ts`: `setBarChords`, `splitBar`, `insertBar`, `removeBar`, `setRepeat`, `setHold`, `moveChartSection`… | Bar and section edits on a `SongChart`, always returning a valid chart. |
 | `copyStructure(from, to, { sections, transposeBy, mode })` | Sections of another song into this one, for both storages. |
@@ -258,7 +260,7 @@ That closes the gap in practice. A real server check for the chart would be a sm
 
 ## 16. Every screen size and Duo posture
 
-RULE: every screen fits every Duo posture. Mockups cover seven layouts for each of the eight screens.
+RULE: every screen fits every Duo posture. Mockups cover seven layouts for each of the eleven screens.
 
 | Layout | How the editor sits |
 |---|---|
@@ -273,31 +275,129 @@ RULE: every screen fits every Duo posture. Mockups cover seven layouts for each 
 
 All layers (pickers, the conflict sheet) portal to the body, as the rule for layers inside hubs says. Touch targets are 44 pt. Swiping lines in Voices does not scroll the page while a part is armed: a two-finger drag or the edge scrolls; this must be tried on the simulators before it is called done.
 
-## 17. Phases, time, tests
+## 17. Paste, type, and quantize
+
+The owner's question: can lyrics, chords, or both be pasted or typed directly, and then quantized, in simple and in expert mode? Yes. Three parts. Mockup screens 9, 10 and 11.
+
+### 17.1 "Here's what I understood"
+
+**Simple mode (Words tab).** After a paste, a sheet comes up *before* anything lands in the song:
+
+- **A summary:** "6 sections · 42 lines · 18 chords · 2 backing lines", and the format it was read as ("chords over words").
+- **Each section and its kind,** with its counts. One tap on the name changes it: "this is a Bridge, not a Chorus". A name the app did not know ("Special") is shown with its guess and the original word.
+- **Unsure lines are asked, never guessed.** Each is a card with two buttons:
+  - a chord alone on its line (`[Am]`, or a bare `Am`): *a chord row* or *a section name*;
+  - a short line that could be a heading ("Hold on", "Finale"): *a sung line* or *a section name*;
+  - one capital letter alone ("A"): *a chord* or *a word*;
+  - a line whose words all read as chords ("A D E"): *a chord row* or *words*.
+- **Add to the song** is enabled once every question has an answer. **Cancel** leaves the song exactly as it was.
+
+**What it recognizes, and with which code.** Everything is already read by the app; the sheet shows the result instead of applying it silently.
+
+| Pasted format | Read today by |
+|---|---|
+| Chords on a line above the words (Ultimate Guitar style) | `textToLyrics` in `src/lib/songImport.ts` (`isChordLine`, then `mergeChords` by column), and `normalizeLyrics` in `src/lib/songFormat.ts` (`isBareChordLine`, `mergeChordLine`: each chord on the word under it) |
+| Inline `[Am]word` | `splitChords` / `isChordToken` (`src/lib/lyrics.ts`), `attachChords` (`songFormat.ts`) |
+| Chord-only rows with `\|` and `x2` | `chordRow` (`lyrics.ts`; `x2`, `2x`, `×4`, `(x4)`), written as `♪` rows by `chordOnly` in `songImport.ts`; played by `rowLoop` (live-ready, `src/lib/chordRows.ts`) |
+| ChordPro: `{title}`, `{key}`, `{tempo}`, `{soc}` / `{sov}` / `{sob}` and their long names, `{chorus}`, `{c:}` / `{comment}`, tabs skipped | `parseChordPro` in `songImport.ts`, chosen by `looksLikeChordPro` |
+| Headings in the app's languages: "Strofa 2", "Rit.", "Ritornello", "Ponte", "Stacco", "Estribillo", "Refrain", `[Chorus]`, "Chorus:" | `HEADER_RE` in `songImport.ts`, then `parseSectionName` and `canonicalSectionName` in `songFormat.ts` |
+| Backing lines in parentheses, "All:" / "Tutti:" | `suggestVoiceParts` in `src/lib/voiceParts.ts` |
+
+The entry point stays `pastedLyrics(text, names)` (`songImport.ts`), followed by `normalizeLyrics`.
+
+**New pure function:** `understandPaste(text, names)` → `{ lyrics, format, sections: [{ name, kind, lines, chords }], totals, voiceHints, questions }`. It calls the functions above, then counts with `textSections`, `songChords` and `suggestVoiceParts`. The questions come from `lintLyrics` (§9) run on the pasted text *before* tidying, because tidying is where a guess would be made today.
+
+**Two gaps found while reading the code,** both fixed with a failing test first:
+- `looksLikeChordPro` looks for `{title}`, `{soc}`, `{sov}`, `{artist}` or `{key}`. A paste whose only directive is `{c: Chorus}` is read as plain text and the directive stays as a line. The detector gets `{c:}`, `{comment}`, `{sob}` and `{chorus}`.
+- A lone `[Am]` is turned into a section name by `parseLyrics` with no warning. It becomes a question.
+- A heading with no brackets, colon or `#` is only seen when it starts with one of the words in `HEADER_RE` ("Strofa", "Ritornello", "Ponte"…). "Rit." or "Stacco" alone on a line is kept as a sung line today. `parseSectionName` knows both, so such a line becomes a question ("a sung line or a section name"), not a silent guess either way.
+
+**Typing instead of pasting.** Nothing to confirm: the blocks show what was understood as it is typed. The summary line sits under the tabs ("6 sections · 42 lines · 18 chords") and turns amber with "2 to check" when a typed line is unsure.
+
+**Expert mode (Text).** No sheet in the way. The same summary is a strip above the text, live as you type or paste; "2 to check" jumps to the flagged lines in the gutter, with the same two-button answers. A paste here lands at once, as today, and Undo takes it back.
+
+**Chords only, or words only.** Both work. Words only gives sections and lines, no chords. Chords only (rows under headings) gives sections with rows and "no words", which is a complete song for an instrumental, and the input for §17.2.
+
+### 17.2 Quantize to the grid: "Build the structure from these chords"
+
+A button on the Structure tab, and at the end of the paste sheet when chords were found. It turns the chords already written into bars, at the song's meter.
+
+**Rules** (pure: `quantizeToBars(section, meter)` → `{ bars, source, estimated }`, one section at a time):
+
+1. **A chord row with bar marks** (`|` or the wide gap): the bars as written, times its `x2`. *Not an estimate.* Reading: `rowLoop`.
+2. **A chord row without bar marks:** one chord a bar, times its `x2`. *Estimated.*
+3. **Chords on the words** (inline or pasted above the words), line by line:
+   - each chord change starts a new bar;
+   - two chords on the same word or on neighboring words share one bar (a split bar);
+   - a line's bars are rounded up to an even number by holding its last chord, and a line has at least 2 bars (the same 2 bars a line that Live assumes today, `DEFAULT_BARS_PER_LINE`);
+   - a line with no chord holds the chord before it for 2 bars.
+   *Always estimated.*
+4. **A section with words and no chords of its own** borrows the progression of the last section of the same kind (as `borrowedRows` does for Live), for 2 bars a line. *Estimated.*
+5. **The meter** is the song's (`time_signature`, else the chart's, else 4/4). It sets how a split bar is divided and the time shown ("about 3:10 at 96 BPM"). It does not change the count of bars.
+
+**The preview.** One card per section: where the bars came from ("chord row · as written" or "from the words · estimated"), the bars drawn four a row, and **− / + bar** to shorten or lengthen the section (it removes or repeats the last bar). The total and the time update. Nothing is written until **Apply**.
+
+**What Apply writes** follows D1:
+- sections that are chord rows stay rows: nothing new is stored, the grid just shows them. Confirming rule 2 writes the `|` into the row, which is how it stops being an estimate. Adding `|` does not touch the line sync (§12);
+- as soon as one section comes from chords on the words (rule 3 or 4), the song needs exact lengths, so Apply builds a full chart (`chartFromLyrics`, using these rules) with `source: 'manual'`. Each estimated section carries `estimated: true` in the chart json. That is a new optional field in TypeScript only: no migration.
+
+**"Estimated" until confirmed.** An estimated section shows an amber "Estimated" badge in the Structure tab and counts in Ready for live ("Structure: 3 sections estimated"). The mark goes when the admin taps **Confirm** on the section, edits any of its bars, or saves a line sync for the song (§17.3), which fixes the lengths from the track.
+
+**The honest limit.** Text has no rhythm in it. One chord a bar is right for most pop and rock rows and wrong for a turnaround with two chords a bar. Chords above words say where a chord falls in the *sentence*, not in the *bar*. The estimate is a good first draft that saves most of the typing, and the screen says "estimated" for as long as nobody has checked it. It is never shown as fact.
+
+### 17.3 Quantize to the track: snap in Sync lines
+
+Sync lines is built (live-ready Phase 2, PR #453: `src/app/components/songs/SyncLinesSheet.tsx`, `src/lib/syncLines.ts`). The admin plays the track and taps when each line starts. Today each tap is stored where the thumb landed, to a hundredth of a tick.
+
+**New: Snap to Bar / Beat / Off,** a toggle in the sheet.
+- **Bar:** each tap moves to the nearest bar line.
+- **Beat:** to the nearest beat of the meter (in 6/8, the dotted quarter).
+- **Off:** as tapped, today's behavior.
+
+A small ruler shows the bars, a grey dot where each tap fell and a lime line where it landed, so the move is visible. Each line shows "bar 17", "bar 19".
+
+**New pure function:** `snapTicks(tick, meter, mode)` in `src/lib/syncLines.ts`, applied inside `timingFromTaps` after `ticksOfMs`. Details:
+- it rounds in ticks, after the tempo map and bar 1 have been applied, so it is right on a track whose tempo moves;
+- a pickup stays a pickup: a line tapped just before bar 1 snaps to bar 1 in Bar mode and to its own beat (negative ticks) in Beat mode, never below `MIN_LINE_TICK`;
+- lines stay in order; two short lines may share a bar;
+- the sheet keeps the taps in milliseconds while it is open (`TapState`), so changing the toggle re-snaps what was tapped. Nobody taps twice.
+
+**What changes in `line_timing`:** nothing in its shape. It is still `{ v: 1, hash, at[], mode: 'tap' }`, ticks from bar 1. Snapping only rounds the numbers in `at`: whole bars (multiples of the meter's ticks) or whole beats. No migration, no change to the hash rules, and a sync made before this stays valid. The toggle's last position is remembered on the device, not in the song.
+
+**Why it matters for §17.2.** A saved sync gives each section its real length. That is the "synced" that clears "estimated".
+
+**The honest limit.** Bar is wrong for a line that really starts in the middle of a bar; it will light half a bar early or late. That is what Beat and Off are for, and why the choice is the admin's (D11).
+
+## 18. Phases, time, tests
 
 Time is real elapsed time at the current pace. Each phase is its own candidate behind the `song_editor` flag. The owner triggers each release.
 
 | Phase | What | Time |
 |---|---|---|
 | 0 | The pure model: `songDoc`, section operations, `keepLineChords`, `lintLyrics`, `keepsLineTiming`, with their tests | about half a day |
-| 1 | Editor shell (one draft, tabs, Save, conflict, local draft), **Words** with the toolbar and the section picker, **Text** mode, **Chords** moved in, **Preview** | 1–2 days |
+| 1 | Editor shell (one draft, tabs, Save, conflict, local draft), **Words** with the toolbar and the section picker, **Text** mode, **Chords** moved in, **Preview**, and the paste summary "Here's what I understood" (§17.1) | 1–2 days |
 | 2 | **Voices** highlighter and who sings | half a day to 1 day |
-| 3 | **Structure** on chord rows (songs without a chart) and **Copy from another song** | about 1 day |
-| 4 | **Structure** on the chart: `chartOps`, `chartFromLyrics`, links and repairs (§11), the chart-only save guard, members' structure suggestions and the review diff, the two readiness checks | 1–2 days |
+| 3 | **Structure** on chord rows (songs without a chart) **Copy from another song**, and "Build the structure from these chords" for chord rows (§17.2) | about 1 day |
+| 4 | **Structure** on the chart: `chartOps`, `chartFromLyrics`, links and repairs (§11), the chart-only save guard, members' structure suggestions and the review diff, the two readiness checks, and "Build the structure" from chords over words, with the "estimated" mark (§17.2) | 1–2 days |
+| S | **Snap** in Sync lines: Bar / Beat / Off (§17.3). A small PR of its own on top of live-ready Phase 2 (PR #453), not tied to the editor's flag | 2–3 hours |
 | 5 | Flag on for everyone, old entry points removed, Academy, handbook, demo data | about half a day |
 
-Phases 1 and 2 already remove the syntax for most bands. Phase 3 depends on `rowBars`, shared with live-ready Part 1: whichever lands first adds it.
+Phases 1 and 2 already remove the syntax for most bands. Phase 3 reads rows with `rowLoop` from live-ready Part 1 (`src/lib/chordRows.ts`, PR #453), so it comes after that PR is merged.
 
 **Tests, failing first** (RULE no regressions):
 
 - **Round trip.** `serializeSongDoc(parseSongDoc(x)) === x` on the existing lyrics fixtures and on new invented ones (a NY-area band, invented words): rows on top, rows above each line, `x2`, `[N.C.]`, voices across words, JSON lyrics, unknown section names, Italian aliases.
 - **Section operations.** Insert at a cursor in the middle of a stanza; move, duplicate, remove; "Chorus x2"; numbering.
 - **`keepLineChords`.** A typo fixed, a word added, a word removed, a line split in two, a line with voices.
-- **Rows and bars.** `rowBars` / `barsToRow` both ways, for `|`, wide gaps and neither.
+- **Rows and bars.** `barsToRow(rowLoop(x))` gives back the same row, for `|`, wide gaps and neither.
 - **Chart operations.** Each one returns a chart `unrollChart` accepts; repeats and endings stay balanced after removing a bar.
 - **Links.** `lyricsChartLinks` gives the same spans as today's `matchLyricsToChart` on the existing playhead tests (the refactor changes nothing). Then one test per row of the table in §11: after the repair, every lyric section is linked and `buildTimeline` no longer falls back to line count.
 - **Line timing.** For each kind of edit, `keepsLineTiming` equals what `validLineTiming` says on the result. Fails first on "add a chord row".
 - **Lint.** Each flag, and its fix removes it.
+- **Paste summary.** One invented fixture per format of §17.1 (chords over words, inline, rows with `|` and `x2`, ChordPro with `{soc}` and `{c:}`, Italian headings, plain words). For each: the counts, the kinds, and the questions asked. Fails first on a paste whose only ChordPro mark is `{c: Chorus}` (not detected today) and on a lone `[Am]` (read as a heading today, with no question).
+- **Nothing lands before "Add".** Cancel leaves the draft byte for byte as it was. Changing a kind in the sheet changes the heading written.
+- **Quantize.** `quantizeToBars`: one test per rule of §17.2, in 4/4, 3/4 and 6/8; + / − a bar; a row with `|` is never marked estimated; confirming a row writes its `|` and keeps `lyricsHash` the same.
+- **Snap.** `snapTicks` to bar and to beat in 4/4 and 6/8, with a pickup (negative ticks) and a tempo map; Off returns today's values exactly; two lines in one bar stay in order; switching the toggle re-snaps the same taps; the result passes `validLineTiming`.
 - **Save.** Lyrics and chart in one call; a lyrics conflict keeps the draft; a chart-only conflict is caught by `updated_at`; a retry after a lost answer is not a conflict.
 - **Members.** Send suggestion carries the chart; an admin's accept applies both.
 - **Components.** Each toolbar button writes the text in the table of §4; swiping three lines marks three lines; the old ChordEditor tests run against the Chords tab.
@@ -306,7 +406,7 @@ Phases 1 and 2 already remove the syntax for most bands. Phase 3 depends on `row
 
 **Docs, every phase:** Academy ("Write a song" replaces "Add chords" and "Mark voice parts", with new screenshots per device), the Italian handbook PDF, i18n in the 5 app languages, and one demo song written with the editor so screenshots show it.
 
-## 18. Decisions for the owner
+## 19. Decisions for the owner
 
 - **D1: Structure's storage.** A song without a chart keeps its bars as chord rows in the words; it gets a full chart only when you ask for something a row cannot say (Hold, endings, an exact length), after one confirmation. *Proposed: yes.* The other way, always writing a chart, is simpler to build but gives every song two things to keep matched, and goes against removing the generated charts (live-ready D3).
 - **D2: Four tabs, with Voices as its own tab,** and the Voice row leaving the chord editor. *Proposed: yes.*
@@ -316,9 +416,11 @@ Phases 1 and 2 already remove the syntax for most bands. Phase 3 depends on `row
 - **D6: Offline, an admin's draft is kept and saved by hand when back online.** No automatic save in the background. *Proposed: yes.* An automatic save could land hours later, over a bandmate's work, with nobody looking.
 - **D7: Members suggest structure changes too,** with the same editor and a Structure diff for the admin. *Proposed: yes, in Phase 4.* Until then members suggest words, chords and voices.
 - **D8: Not editable in v1:** segno, coda, D.C. / D.S., beats inside a bar beyond a split. Imported charts keep and show them. *Proposed: yes.*
-- **D9: Order with the live-ready plan.** *Proposed: live-ready Phase 1 first* (it fixes what bands see on stage now, and adds `rowBars`), *then this plan's Phases 0–2.* They do not block each other.
+- **D10: Paste, type, quantize (§17).** A summary sheet before a paste lands, with one tap to change a section's kind and questions for the unsure lines; "Build the structure from these chords" for rows and for chords over words, marked "estimated" until confirmed or synced; the same in Text mode as a strip. *Proposed: yes.*
+- **D11: Snap in Sync lines defaults to Bar** (Bar / Beat / Off, remembered per device). *Proposed: yes.* Most lines start on or just before a bar line, and Bar forgives a late thumb. Beat is the better choice for a song whose lines often start mid-bar; Off keeps today's behavior.
+- **D9: Order with the live-ready plan.** *Proposed: live-ready Phase 1 first* (it fixes what bands see on stage now, and adds `rowLoop`), *then this plan's Phases 0–2.* They do not block each other.
 
-## 19. Later, not planned now
+## 20. Later, not planned now
 
 - Two people editing the same song at the same time, live.
 - Per-beat chord placement and rhythm slashes in a bar.
