@@ -272,7 +272,7 @@ test('@smoke Contracts with the mini player on: the last card and "Create docume
   await app.check('Contracts, mini player on, scrolled to the end');
 });
 
-test('@smoke Contracts: a card\'s "…" menu never opens over its own button (gate 2, Duo Laptop)', async ({ app }) => {
+test('@smoke Contracts: a card\'s "…" menu never opens over its own button, nor under the bar (gate 2, Duo Laptop)', async ({ app }) => {
   // Release gate 2: on the Duo in Laptop pose the second card's menu fit neither under nor over
   // its "…" on the Deck, so it rested over the button: a second tap on "…" hit one of its items.
   await openHubPage(app, 'Contracts & docs');
@@ -296,8 +296,20 @@ test('@smoke Contracts: a card\'s "…" menu never opens over its own button (ga
       return top?.closest('[role="menu"]') ? (top.textContent ?? '').trim() : null;
     });
     if (hit !== null) covered.push(`${await more.getAttribute('aria-label')} → under "${hit}"`);
+    // And nothing lies over the menu: beside its button on the Deck it reached under the Duo's
+    // floating bar (z 190 over the menu's 168), the bar's avatar over "Delete"'s icon (sim, 12-03).
+    const hidden = await menu.evaluate((m) =>
+      Array.from(m.querySelectorAll('[role="menuitem"]')).flatMap((item) => {
+        const r = item.getBoundingClientRect();
+        return [0.12, 0.5, 0.88]
+          .map((f) => document.elementFromPoint(r.left + r.width * f, r.top + r.height / 2))
+          .filter((top) => !top || !item.contains(top))
+          .map((top) => `"${(item.textContent ?? '').trim()}" under ${top?.getAttribute('aria-label') ?? top?.tagName ?? 'nothing'}`);
+      }),
+    );
+    for (const h of hidden) covered.push(`${await more.getAttribute('aria-label')} → ${h}`);
     await app.page.keyboard.press('Escape');
     await expect(menu).toHaveCount(0);
   }
-  expect(covered, 'menu items over their own "…"').toEqual([]);
+  expect(covered, 'menu items over their own "…", or under something else').toEqual([]);
 });

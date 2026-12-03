@@ -155,8 +155,10 @@ export const AnchoredMenu: React.FC<{
       {/* A tap anywhere else closes the menu (and does nothing else). It closes on the tap's
           click, not its pointerdown: gone at pointerdown, the click that follows a touch landed
           on what was under the finger ("…" again reopened the menu, gate 2 N1). */}
+      {/* z 192: over the Duo's floating bar (190) and its search field (191), under dialogs (200+).
+          Beside its button on the Deck a menu reaches under the bar (gate 2). */}
       <div
-        className="fixed inset-0 z-[168]"
+        className="fixed inset-0 z-[192]"
         data-testid="menu-backdrop"
         aria-hidden
         onPointerDown={(e) => e.preventDefault()}
@@ -175,7 +177,7 @@ export const AnchoredMenu: React.FC<{
         transition={{ duration: 0.12 }}
         role="menu"
         data-menu-up={place?.up ? '' : undefined}
-        className={cn('fixed z-[168]', place?.scrolls && 'overflow-y-auto overscroll-contain', className)}
+        className={cn('fixed z-[192]', place?.scrolls && 'overflow-y-auto overscroll-contain', className)}
         style={
           place
             ? { top: place.top, right: place.right, maxHeight: place.maxHeight }
