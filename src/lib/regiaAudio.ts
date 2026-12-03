@@ -28,6 +28,7 @@
  *   deletes them (#296 round 6).
  */
 import { Capacitor } from '@capacitor/core';
+import { transferHttpStatus } from './fileTransferError';
 import { playableAudioUrl, resolveSongFileUrl } from './services/songFiles';
 import { sessionUserId } from './sessionUser';
 
@@ -701,7 +702,7 @@ async function downloadOnce(ref: string, onProgress: (fraction: number | null) =
         await FileTransfer.downloadFile({ url, path: uri, progress: true });
       } catch (e) {
         // An HTTP error is the link (Drive answers 404 for a private or deleted file).
-        const status = (e as { httpStatus?: number } | null)?.httpStatus;
+        const status = transferHttpStatus(e);
         return { ok: false, reason: status || isOnline() ? 'link' : 'offline' };
       } finally {
         void listener.remove();
