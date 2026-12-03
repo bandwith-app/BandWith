@@ -1,0 +1,77 @@
+import React from 'react';
+import { describe, it, expect, vi, afterEach } from 'vitest';
+import { render, screen, cleanup, fireEvent, within } from '@testing-library/react';
+import { SongReadinessRow, SetlistReadinessRow } from '../LiveReadiness';
+import { rowThenLines } from '@/lib/__fixtures__/liveReadySongs';
+
+afterEach(cleanup);
+
+// Live-ready songs (docs/plans/live-ready-songs.md §4, decision D5).
+const noBar1 = { bpm: 120, lyrics: rowThenLines.lyrics, audio_url: 'band/s1/ferry.m4a', first_downbeat_ms: null, duration_seconds: 30 };
+
+describe('Ready for Live, on the song page', () => {
+  it('a ready song: one compact row with a check', () => {
+    render(<SongReadinessRow song={{ ...noBar1, first_downbeat_ms: 0 }} isAdmin onEdit={vi.fn()} />);
+    const row = screen.getByRole('button', { name: /Ready for Live/ });
+    expect(row.textContent).toContain('Ready');
+    expect(row.hasAttribute('data-live-ready')).toBe(true);
+  });
+
+  it('admins: the count, and the list opens with the fix and "Edit the song"', () => {
+    const onEdit = vi.fn();
+    render(<SongReadinessRow song={{ ...noBar1, bpm: null }} isAdmin onEdit={onEdit} />);
+    fireEvent.click(screen.getByRole('button', { name: /Ready for Live/ }));
+    const sheet = screen.getByRole('dialog', { name: /Ready for Live/ });
+    // No BPM (the length can't be checked without one) and no bar 1: two things to fix.
+    expect(screen.getByRole('button', { name: /Ready for Live/ }).textContent).toContain('2 things to fix');
+    expect(within(sheet).getByText('Tap the tempo in the song’s form.')).toBeTruthy();
+    expect(within(sheet).getByText('Set where bar 1 is in the song’s form, under Tempo map.')).toBeTruthy();
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Edit the song' }));
+    expect(onEdit).toHaveBeenCalled();
+  });
+
+  it('no lyrics and no chart: ready, with what chords would add (information, hub #448)', () => {
+    render(<SongReadinessRow song={{ bpm: 120, lyrics: '', audio_url: null }} isAdmin onEdit={vi.fn()} />);
+    const row = screen.getByRole('button', { name: /Ready for Live/ });
+    expect(row.textContent).toContain('Ready');
+    fireEvent.click(row);
+    const sheet = screen.getByRole('dialog', { name: /Ready for Live/ });
+    expect(within(sheet).getByText('No chords to show. Add lyrics with chords or a chord chart.')).toBeTruthy();
+  });
+
+  it('members: the status, no fixes', () => {
+    render(<SongReadinessRow song={noBar1} isAdmin={false} onEdit={vi.fn()} />);
+    fireEvent.click(screen.getByRole('button', { name: /Ready for Live/ }));
+    const sheet = screen.getByRole('dialog', { name: /Ready for Live/ });
+    expect(within(sheet).getByText('Not set: the track and the screen can be off by the count-in.')).toBeTruthy();
+    expect(within(sheet).queryByText('Set where bar 1 is in the song’s form, under Tempo map.')).toBeNull();
+    expect(within(sheet).queryByRole('button', { name: 'Edit the song' })).toBeNull();
+  });
+});
+
+describe('Ready for Live, on a setlist', () => {
+  const songs = [
+    { title: 'Ferry Lights', bpm: 120, lyrics: rowThenLines.lyrics },
+    { title: 'Route 9 Diner', lyrics: rowThenLines.lyrics },
+    { title: 'Montauk Highway', lyrics: rowThenLines.lyrics },
+  ];
+
+  it('"2 songs aren’t ready for Live", opening the songs and what they miss', () => {
+    render(<SetlistReadinessRow songs={songs} isAdmin />);
+    const row = screen.getByRole('button', { name: /2 songs aren’t ready for Live/ });
+    fireEvent.click(row);
+    const sheet = screen.getByRole('dialog', { name: /Ready for Live/ });
+    expect(within(sheet).getByText('Route 9 Diner')).toBeTruthy();
+    expect(within(sheet).getByText('Montauk Highway')).toBeTruthy();
+    expect(within(sheet).queryByText('Ferry Lights')).toBeNull();
+    expect(within(sheet).getAllByText('Tap the tempo in the song’s form.').length).toBe(2);
+  });
+
+  it('all ready: a quiet line; one song: singular', () => {
+    render(<SetlistReadinessRow songs={songs.slice(0, 1)} isAdmin={false} />);
+    expect(screen.getByText('All songs are ready for Live').closest('[data-live-ready]')).not.toBeNull();
+    cleanup();
+    render(<SetlistReadinessRow songs={songs.slice(0, 2)} isAdmin={false} />);
+    expect(screen.getByRole('button', { name: /1 song isn’t ready for Live/ })).toBeTruthy();
+  });
+});

@@ -1,0 +1,125 @@
+import { test, expect, type App } from '../fixtures';
+import type { Locator } from '@playwright/test';
+import { escapeRe, eventDetail, openEvent, SEED } from '../support/flows';
+import { openRepertoire, openSong, songPage } from '../support/songs';
+
+/**
+ * Ready for Live (docs/plans/live-ready-songs.md §4): with the new Live on
+ * (here the device override bw-live-v2), the song page has a compact "Ready
+ * for Live" row (a check, or how many things to fix) and a gig's setlist a
+ * line such as "3 songs aren't ready for Live". Admins see the fixes, members
+ * the status only (D5). Every row fits the screen on every device.
+ */
+
+const ROWS = ['# Verse', '♪ [C] [F] [G] [C]', 'Lights along the Hudson', 'Nobody going home', '', '# Chorus', '♪ [Am] [F] [C] [G]', 'Sing it to the river'].join('\n');
+
+async function liveV2(app: App) {
+  await app.page.evaluate(() => localStorage.setItem('bw-live-v2', 'on'));
+}
+
+async function fitsScreen(app: App, el: Locator, what: string) {
+  await el.scrollIntoViewIfNeeded();
+  const box = (await el.boundingBox())!;
+  const vp = app.page.viewportSize()!;
+  expect(box.x, `${what}: inside the screen`).toBeGreaterThanOrEqual(0);
+  expect(box.x + box.width, `${what}: inside the screen`).toBeLessThanOrEqual(vp.width + 1);
+}
+
+const readinessSheet = (app: App) => app.page.getByRole('dialog', { name: new RegExp(escapeRe(app.t('Ready for Live'))) }).filter({ visible: true });
+
+test('@smoke the song page: a ready song shows a check, a song missing its tempo and bar 1 shows 2 things to fix', async ({ app }) => {
+  await liveV2(app);
+  await app.editDb(() => {});
+  await openRepertoire(app);
+  await openSong(app, 'Ferry Lights');
+  const row = songPage(app).getByTestId('live-readiness');
+  await expect(row).toContainText(app.t('Ready for Live'));
+  await expect(row).toContainText(app.t('Ready'));
+  await expect(row).toHaveAttribute('data-live-ready', '');
+  await fitsScreen(app, row, 'Ready for Live row');
+  await app.check('Song page: ready for Live');
+
+  await app.editDb((db) => {
+    const song = db.songs.find((s) => s.title === 'Ferry Lights')!;
+    Object.assign(song, { bpm: null, first_downbeat_ms: null });
+  });
+  await openRepertoire(app);
+  await openSong(app, 'Ferry Lights');
+  const fix = songPage(app).getByTestId('live-readiness');
+  await expect(fix).toContainText(app.t('{count} things to fix', { count: 2 }));
+  await fix.click();
+  await app.settle();
+  const sheet = readinessSheet(app);
+  await expect(sheet).toBeVisible();
+  await expect(sheet).toContainText(app.t('Tap the tempo in the song’s form.'));
+  await expect(sheet).toContainText(app.t('Set where bar 1 is in the song’s form, under Tempo map.'));
+  await expect(sheet.getByRole('button', { name: app.t('Edit the song') })).toBeVisible();
+  await app.check('Ready for Live: what to fix');
+});
+
+test('@smoke a gig setlist: "3 songs aren’t ready for Live", opening those songs', async ({ app }) => {
+  await liveV2(app);
+  await app.editDb((db) => {
+    const ids = new Set(db.setlist_songs.filter((r) => r.setlist_id === db.events.find((e) => e.title === SEED.gigToday)!.setlist_id).map((r) => r.song_id));
+    let k = 0;
+    for (const s of db.songs) {
+      if (!ids.has(s.id)) continue;
+      // Every song ready (lyrics with chord rows, a BPM, no track), but three with no BPM.
+      Object.assign(s, { lyrics: ROWS, bpm: k++ < 3 ? null : 110, audio_url: null, chord_chart: null });
+    }
+  });
+  await openEvent(app, SEED.gigToday);
+  const detail = eventDetail(app);
+  if (test.info().project.name.startsWith('ipad')) {
+    await detail.getByRole('tablist', { name: app.t('Gig workspace') }).getByRole('tab', { name: app.t('SETLIST'), exact: true }).click();
+  }
+  const line = detail.getByTestId('setlist-live-readiness').filter({ visible: true }).first();
+  await expect(line).toHaveText(app.t('{count} songs aren’t ready for Live', { count: 3 }));
+  await fitsScreen(app, line, 'setlist line');
+  await line.click();
+  await app.settle();
+  const sheet = readinessSheet(app);
+  await expect(sheet).toBeVisible();
+  await expect(sheet.locator('[data-check="tempo"]')).toHaveCount(3);
+  await expect(sheet).toContainText(app.t('Tap the tempo in the song’s form.'));
+  await app.check('Setlist: songs not ready for Live');
+});
+
+test('the demo gig as it ships: a song with no words and no chart is information, not counted as not ready (hub, #448)', async ({ app }) => {
+  await liveV2(app);
+  await openEvent(app, SEED.gigToday);
+  const detail = eventDetail(app);
+  if (test.info().project.name.startsWith('ipad')) {
+    await detail.getByRole('tablist', { name: app.t('Gig workspace') }).getByRole('tab', { name: app.t('SETLIST'), exact: true }).click();
+  }
+  const line = detail.getByTestId('setlist-live-readiness').filter({ visible: true }).first();
+  await expect(line).toBeVisible();
+  await expect(line).toHaveText(app.t('All songs are ready for Live'));
+});
+
+test.describe('as a member', () => {
+  test.use({ role: 'member' });
+
+  test('the status, no fixes (D5)', async ({ app }) => {
+    await liveV2(app);
+    await app.editDb((db) => {
+      Object.assign(db.songs.find((s) => s.title === 'Ferry Lights')!, { first_downbeat_ms: null });
+    });
+    await openRepertoire(app);
+    await openSong(app, 'Ferry Lights');
+    const row = songPage(app).getByTestId('live-readiness');
+    await expect(row).toContainText(app.t('1 thing to fix'));
+    await row.click();
+    await app.settle();
+    const sheet = readinessSheet(app);
+    await expect(sheet).toContainText(app.t('Not set: the track and the screen can be off by the count-in.'));
+    await expect(sheet).not.toContainText(app.t('Set where bar 1 is in the song’s form, under Tempo map.'));
+    await expect(sheet.getByRole('button', { name: app.t('Edit the song') })).toHaveCount(0);
+  });
+});
+
+test('with the new Live off: no readiness row', async ({ app }) => {
+  await openRepertoire(app);
+  await openSong(app, 'Ferry Lights');
+  await expect(songPage(app).getByTestId('live-readiness')).toHaveCount(0);
+});

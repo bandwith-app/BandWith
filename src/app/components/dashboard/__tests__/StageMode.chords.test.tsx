@@ -1,6 +1,6 @@
 import React from 'react';
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
-import { render, screen, cleanup, fireEvent, within } from '@testing-library/react';
+import { render, screen, cleanup, fireEvent, within, act } from '@testing-library/react';
 
 vi.mock('@/lib/haptics', () => ({
   haptic: { tap: vi.fn(), medium: vi.fn(), confirm: vi.fn(), delete: vi.fn(), selection: vi.fn() },
@@ -121,4 +121,82 @@ describe('Stage mode, live v2: chord-level follow', () => {
     expect(document.querySelector('[data-follow-chord]')).toBeNull();
     expect(document.querySelector('[data-line="0:0"]')?.hasAttribute('data-follow-now')).toBe(true);
   });
+
+  it('a chord row at the top of the verse: the row stays softly lit, its chord lights while the line is sung', () => {
+    // Live-ready songs (§3): the row takes no time; its chords loop under the sung lines, one a bar.
+    const rowSong = '# Verse\n♪ [Am] [F] [C] [G]\nFerry lights across the water\nStaten Island fading slow';
+    render(
+      <StageMode
+        title="Friday at the Bowery"
+        dateLabel="Fri 27 Nov"
+        date="2026-11-27"
+        steps={[]}
+        songs={[{ id: 'r1', songId: 's1', title: 'Ferry Lights', key: 'Am', bpm: 120, lyrics: rowSong }]}
+        live={live(playing(2_600), true)}
+        onClose={vi.fn()}
+      />,
+    );
+    openSong();
+    // 2.6 s = bar 2: the second chord (F) of the row, while line 1 is sung.
+    expect(document.querySelector('[data-line="0:1"]')?.hasAttribute('data-follow-now')).toBe(true);
+    expect(document.querySelector('[data-line="0:0"]')?.hasAttribute('data-follow-row')).toBe(true);
+    expect(chordState('[data-line="0:0"] [data-chord="1"]')).toBe('now');
+  });
+
+  it('Verse 2 plays Verse 1’s row: nothing lights up there, and the page keeps the sung line in view (hub, #448)', () => {
+    // Verse 2 has no row of its own: it borrows Verse 1's, which lights higher up the page.
+    const borrowed = '# Verse\n♪ [Am] [F] [C] [G]\nFerry lights across the water\nStaten Island fading slow\n\n# Verse\nHarbor bells at half past seven\nLanterns on the evening tide';
+    // Every element: a scrolling box 600 px tall; lines from 500 px, 100 px apart, sections 1000 px apart.
+    const topOf = (el: Element) => {
+      const at = el.getAttribute('data-line');
+      if (!at) return 0;
+      const [sec, line] = at.split(':').map(Number);
+      return 500 + sec * 1000 + line * 100;
+    };
+    const rect = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+      const top = topOf(this);
+      return { top, bottom: top + 40, left: 0, right: 300, width: 300, height: 40, x: 0, y: top, toJSON: () => ({}) } as DOMRect;
+    });
+    const sh = vi.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockReturnValue(4000);
+    const ch = vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(600);
+    const real = window.getComputedStyle;
+    const cs = vi.spyOn(window, 'getComputedStyle').mockImplementation((el: Element) => ({ ...real(el), overflowY: 'auto' }) as CSSStyleDeclaration);
+    const scrolled: number[] = [];
+    const to = vi.fn(function (this: HTMLElement, o: ScrollToOptions) {
+      scrolled.push(o.top ?? 0);
+    });
+    (HTMLElement.prototype as unknown as { scrollTo: unknown }).scrollTo = to;
+    try {
+      render(
+        <StageMode
+          title="Friday at the Bowery"
+          dateLabel="Fri 27 Nov"
+          date="2026-11-27"
+          steps={[]}
+          songs={[{ id: 'r1', songId: 's1', title: 'Ferry Lights', key: 'Am', bpm: 120, lyrics: borrowed }]}
+          live={live(playing(9_000), true)}
+          onClose={vi.fn()}
+        />,
+      );
+      openSong();
+      act(() => vi.advanceTimersByTime(300));
+      const sung = document.querySelector("[data-follow-now]");
+      expect(sung?.getAttribute('data-line')?.startsWith('1:')).toBe(true);
+      // The borrowed row stays dark in Verse 1 (its chord shows in Big chords and beside the song)…
+      expect(document.querySelector('[data-line="0:0"]')?.hasAttribute('data-follow-row')).toBe(false);
+      expect(document.querySelector('[data-line="0:0"] [data-follow-chord]')).toBeNull();
+      // …but the page scrolls to the sung line (a third of the way down), never up to the row.
+      expect(scrolled.length).toBeGreaterThan(0);
+      expect(scrolled[scrolled.length - 1]).toBe(topOf(sung!) - 200);
+      // (The 0s are the song opening at its top.) Never to Verse 1's row.
+      expect(scrolled).not.toContain(topOf(document.querySelector('[data-line="0:0"]')!) - 200);
+    } finally {
+      rect.mockRestore();
+      sh.mockRestore();
+      ch.mockRestore();
+      cs.mockRestore();
+      delete (HTMLElement.prototype as unknown as { scrollTo?: unknown }).scrollTo;
+    }
+  });
 });
+

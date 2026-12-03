@@ -49,6 +49,13 @@
   box-shadow: -3px 0 0 0 var(--bw-follow);
   border-radius: 0 4px 4px 0;
 }
+/* Live-ready songs: a chord row looping under the sung lines (chordSync) stays
+   softly lit while its loop plays; the chord in it lights on its beat. */
+[data-follow-chords] [data-line][data-follow-row] {
+  background-color: color-mix(in srgb, var(--bw-follow) 6%, transparent);
+  box-shadow: inset 2px 0 0 0 color-mix(in srgb, var(--bw-follow) 45%, transparent);
+  border-radius: 4px;
+}
 [data-follow-chords] [data-cell] [data-follow-chord='now'],
 [data-follow-chords] [data-structure-section] [data-follow-chord='now'],
 [data-follow-chords] [data-line] [data-follow-chord='now'] .bw-chord {

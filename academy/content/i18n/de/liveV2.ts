@@ -232,6 +232,9 @@ export const liveV2Texts: AreaText['articles'] = [
       {
         type: "list",
         items: [
+          "Akkorde, die als Zeile oben in einem Teil stehen, zum Beispiel ♪ [Am] [F] [C] [G], sind die Akkordfolge dieses Teils: Sie wiederholen sich Takt für Takt unter den gesungenen Zeilen, und die Zeile bleibt leicht hervorgehoben, solange sie läuft. Taktstriche (|) oder eine breitere Lücke markieren die Takte; ohne sie ist jeder Akkord ein Takt.",
+          "Eine Zeile, nach der nichts gesungen wird, etwa ein Intro oder ein Solo, spielt ihre Takte so oft, wie ihr **x2**, **(x3)** oder **repeat** sagt. Wörter wie **to top** oder **D.C.** werden angezeigt, nicht gespielt.",
+          "Ein Teil ohne eigene Akkorde, etwa eine zweite Strophe, spielt die Zeile des letzten Teils derselben Art. Sein Akkord erscheint in **Große Akkorde** und auf breiten Bildschirmen neben dem Song; im anderen Teil leuchtet nichts.",
           "Der nächste Akkord wird etwas früher umrandet, damit du den Wechsel kommen siehst. Eine Wiederholung des laufenden Akkords wird nicht umrandet.",
           "Wähle in **Optionen** unter **Nächsten Akkord zeigen**, wie früh: **Aus**, **½ Schlag** oder **1 Schlag**. Am Anfang ist es **½ Schlag**.",
           "**Mitlaufende Markierung** in **Optionen** verbirgt die Markierung auf diesem Gerät. Am Anfang ist sie eingeschaltet.",
@@ -430,6 +433,45 @@ export const liveV2Texts: AreaText['articles'] = [
         type: "note",
         tone: "privacy",
         text: "Die Klickspur und die MIDI-Datei, die du wählst, werden auf deinem Gerät gelesen. Sie werden nicht hochgeladen.",
+      },
+    ],
+  },
+  {
+    id: "live-v2-ready-for-live",
+    title: "Bereit für Live: was ein Song vor dem Gig braucht",
+    summary: "Sieh bei einem Song und in einer Setlist, was Live braucht, um jedem Song mit der Band zu folgen, und als Admin, wie du es behebst.",
+    roles: ["admin", "member"],
+    kind: "reference",
+    keywords: ["bereit für live", "takt 1", "tempo", "akkordzeilen", "track-länge", "punkte zu beheben", "setlist", "medley"],
+    related: ["live-v2-chords-on-the-beat", "live-v2-tempo-map", "live-v2-lead-a-song"],
+    body: [
+      {
+        type: "p",
+        text: "Vor dem Gig prüft BandWith, was Live braucht, um jedem Song mit der Band zu folgen. Auf der Seite des Songs zeigt die Zeile **Bereit für Live** einen Haken oder wie viele Punkte zu beheben sind. Tippe darauf, um die Liste zu sehen.",
+      },
+      {
+        type: "table",
+        head: ["Prüfung", "Bereit, wenn"],
+        rows: [
+          ["**Tempo**", "Der Song hat ein BPM. Ohne kann Live ihm nicht folgen."],
+          ["**Takt 1**", "Der Song hat keinen Track, oder Takt 1 ist in seinem Track gesetzt (siehe [[live-v2-tempo-map]]). Ohne können Track und Bildschirme um das Einzählen versetzt sein."],
+          ["**Akkorde**", "Der Song hat ein Akkord-Chart, Akkorde über dem Text oder Akkordzeilen (siehe [[live-v2-chords-on-the-beat]]). Mit nur dem Text zeigt Live den Text. Ist nichts geschrieben, ist das nur ein Hinweis: Live spielt trotzdem den Track und den Klick, und der Song zählt nicht als nicht bereit."],
+          ["**Zeilen**", "Nur zur Info: Bis die Zeilen mit der Musik synchronisiert sind, werden sie aus der Länge des Songs geschätzt."],
+          ["**Track-Länge**", "Der Track ist nicht viel kürzer als der Text. Eine gekürzte Version, etwa ein Medley, würde den ganzen Text auf weniger Zeit verteilen."],
+        ],
+      },
+      {
+        type: "list",
+        title: "In einer Setlist",
+        items: [
+          "Die Setlist eines Gigs oder einer Probe zeigt eine Zeile wie „3 Songs sind nicht bereit für Live“. Tippe darauf, um diese Songs zu sehen und was jedem fehlt.",
+          "Wenn alle Songs bereit sind, steht dort **Alle Songs sind bereit für Live**.",
+        ],
+      },
+      {
+        type: "note",
+        tone: "tip",
+        text: "Admins sehen, wie sie jede Prüfung beheben, und **Song bearbeiten** öffnet das Formular des Songs. Mitglieder sehen, was fehlt, und ihre Admins beheben es.",
       },
     ],
   },

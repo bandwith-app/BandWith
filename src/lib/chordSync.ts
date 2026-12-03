@@ -23,6 +23,7 @@
 import type { FollowContext } from './followTempo';
 import type { SongChart } from './ireal';
 import { chordRow, parseLyrics, splitChords, type ChordRowPart } from './lyrics';
+import { borrowedRows, rowLoop, type RowLoop } from './chordRows';
 import type { Meter } from './meter';
 import type { PlayheadPosition } from './playhead';
 import { stripVoiceMarkers } from './voiceParts';
@@ -174,10 +175,9 @@ function snapToBeat(sync: Pick<ChordSync, 'ticksAt'>, meters: Meter[], tick: num
 }
 
 /** The lines played in each timeline section, with their start (bar position): as followFrame lights them. */
-function lineOccurrences(ctx: FollowContext): { line: number; start: number; end: number }[] {
+function lineOccurrences(ctx: FollowContext): (Occurrence[] & { secEnd: number })[] {
   const { timeline } = ctx;
-  const out: { line: number; start: number; end: number }[] = [];
-  timeline.sections.forEach((sec, k) => {
+  return timeline.sections.map((sec, k) => {
     const secEnd = sec.start + sec.length;
     let here: { line: number; start: number }[] = [];
     if (timeline.timedLines) {
@@ -189,10 +189,56 @@ function lineOccurrences(ctx: FollowContext): { line: number; start: number; end
       const there = timeline.sections[j];
       here = ctx.ownLines[j].map((i) => ({ line: i, start: sec.start + ((timeline.lines[i] - there.start) * sec.length) / Math.max(1, there.length) }));
     }
+    // Stable: a row stays before the sung line that starts with it.
     here.sort((a, b) => a.start - b.start);
-    here.forEach((h, n) => out.push({ ...h, end: n + 1 < here.length ? here[n + 1].start : secEnd }));
+    const out = here.map((h, n) => ({ ...h, end: n + 1 < here.length ? here[n + 1].start : secEnd }));
+    return Object.assign(out, { secEnd });
   });
-  return out;
+}
+
+interface Occurrence {
+  line: number;
+  start: number;
+  end: number;
+}
+
+const isRow = (raw: string | undefined) => !!raw && !!rowLoop(raw);
+
+/**
+ * A row's loop, bar by bar from `from` to `to` (bar positions): each bar's
+ * chords on its counted beats (barSlots), the loop again from its first bar,
+ * nothing inside `skip` (tick ranges of lines with chords of their own).
+ */
+function loopEvents(
+  sync: ChordSync,
+  meters: Meter[],
+  loop: RowLoop,
+  from: number,
+  to: number,
+  skip: (readonly [number, number])[],
+  where: (k: number) => { key: string | null; box?: string },
+) {
+  const { ticksAt } = sync;
+  const end = toTick(ticksAt, to);
+  const firstK: number[] = [];
+  loop.bars.reduce((k, bar) => (firstK.push(k), k + bar.length), 0);
+  const events: ChordEvent[] = [];
+  for (let j = 0; from + j < to - 1e-9; j++) {
+    const b = Math.min(meters.length - 1, Math.floor(from + j + 1e-9));
+    const meter = meters[b];
+    const lb = j % loop.bars.length;
+    const barStart = toTick(ticksAt, from + j);
+    for (const slot of barSlots(loop.bars[lb], meter)) {
+      const tick = snapToBeat(sync, meters, barStart + slot.tick);
+      if (tick >= end - 1e-9) break;
+      if (skip.some(([a, z]) => tick >= a - 1e-9 && tick < z - 1e-9)) continue;
+      events.push({ chord: slot.chord, tick, end, ...where(firstK[lb] + slot.i) });
+    }
+  }
+  for (let k = 0; k + 1 < events.length; k++) events[k].end = events[k + 1].tick;
+  // Each until the next one, a line with chords of its own, or the group's end.
+  for (const e of events) for (const [a] of skip) if (a > e.tick + 1e-9 && a < e.end) e.end = a;
+  sync.lyric.push(...events.filter((e) => e.end > e.tick + 1e-9));
 }
 
 export function buildChordSync(ctx: FollowContext, chart: SongChart | null | undefined, lyrics: string | null | undefined): ChordSync {
@@ -234,12 +280,9 @@ export function buildChordSync(ctx: FollowContext, chart: SongChart | null | und
       }),
     );
   });
-  for (const occ of lineOccurrences(ctx)) {
-    const l = ctx.lines[occ.line];
-    const raw = l ? sections[l.section]?.lines[l.line] : undefined;
-    if (!raw) continue;
+  const lineEvents = (occ: { line: number; start: number; end: number }, raw: string, l: { section: number; line: number }) => {
     const chords = lineChords(raw);
-    if (!chords.length) continue;
+    if (!chords.length) return;
     const start = toTick(ticksAt, occ.start);
     const end = toTick(ticksAt, occ.end);
     const events = chords.map((c) => ({
@@ -253,7 +296,46 @@ export function buildChordSync(ctx: FollowContext, chart: SongChart | null | und
     for (let k = 1; k < events.length; k++) events[k].tick = Math.max(events[k].tick, events[k - 1].tick);
     for (let k = 0; k + 1 < events.length; k++) events[k].end = events[k + 1].tick;
     sync.lyric.push(...events.filter((e) => e.tick < e.end || e === events[events.length - 1]));
-  }
+  };
+  const rawOf = (line: number) => {
+    const l = ctx.lines[line];
+    return l ? { l, raw: sections[l.section]?.lines[l.line] } : null;
+  };
+  const borrowed = timeline.source === 'lyrics' ? borrowedRows(sections) : [];
+  lineOccurrences(ctx).forEach((here, k) => {
+    const sec = timeline.sections[k];
+    const lent = ctx.lyricOf[k] != null ? borrowed[ctx.lyricOf[k]!] : null;
+    if (lent) {
+      // No row of its own ("Verse 2"): the last row of its kind, bar by bar. Nothing to light
+      // in the lyrics (that row is another section's); NOW / NEXT and Big chords show it.
+      loopEvents(sync, meters, lent.loop, sec.start, here.secEnd, [], () => ({ key: null }));
+      return;
+    }
+    if (timeline.source === 'chart') {
+      // Chart songs: every line its own chords in its own time, as before.
+      for (const occ of here) {
+        const r = rawOf(occ.line);
+        if (r?.raw) lineEvents(occ, r.raw, r.l);
+      }
+      return;
+    }
+    // Live-ready songs (§3): a chord row loops under the sung lines after it, up to the next row.
+    here.forEach((occ, n) => {
+      const r = rawOf(occ.line);
+      if (!r?.raw) return;
+      const loop = rowLoop(r.raw);
+      if (!loop) {
+        lineEvents(occ, r.raw, r.l);
+        return;
+      }
+      let m = n + 1;
+      while (m < here.length && !isRow(rawOf(here[m].line)?.raw)) m++;
+      const groupEnd = m < here.length ? here[m].start : here.secEnd;
+      // Sung lines with chords of their own keep them: the loop is silent under them.
+      const own = here.slice(n + 1, m).filter((o) => lineChords(rawOf(o.line)?.raw ?? '').length).map((o) => [toTick(ticksAt, o.start), toTick(ticksAt, o.end)] as const);
+      loopEvents(sync, meters, loop, occ.start, groupEnd, own, (c) => ({ key: `${r.l.section}:${r.l.line}:${c}`, box: `${r.l.section}:${boxOf.get(`${r.l.section}:${r.l.line}:${c}`) ?? 0}` }));
+    });
+  });
   sync.lyric.sort((a, b) => a.tick - b.tick);
   return sync;
 }

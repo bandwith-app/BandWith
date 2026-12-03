@@ -232,6 +232,9 @@ export const liveV2Texts: AreaText['articles'] = [
       {
         type: "list",
         items: [
+          "Os acordes escritos como uma linha no topo de uma parte, por exemplo ♪ [Am] [F] [C] [G], são a progressão dessa parte: repetem compasso a compasso sob as linhas cantadas, e a linha fica levemente acesa enquanto toca. Barras (|) ou um espaço maior marcam os compassos; sem eles, cada acorde é um compasso.",
+          "Uma linha sem nada cantado depois, como uma introdução ou um solo, toca seus compassos tantas vezes quanto diz seu **x2**, **(x3)** ou **repeat**. Palavras como **to top** ou **D.C.** aparecem, mas não são tocadas.",
+          "Uma parte escrita sem acordes próprios, como uma segunda estrofe, toca a linha da última parte do mesmo tipo. O acorde aparece em **Acordes grandes** e ao lado da música em telas largas; nada acende na outra parte.",
           "O próximo acorde ganha contorno um pouco antes, para você ver a mudança chegando. Uma repetição do acorde que está tocando não ganha contorno.",
           "Escolha a antecedência em **Opções**, em **Mostrar o próximo acorde**: **Desativada**, **½ tempo** ou **1 tempo**. Começa em **½ tempo**.",
           "**Destaque em movimento** em **Opções** oculta o destaque neste aparelho. Começa ativado.",
@@ -430,6 +433,45 @@ export const liveV2Texts: AreaText['articles'] = [
         type: "note",
         tone: "privacy",
         text: "A faixa de clique e o arquivo MIDI que você escolhe são lidos no seu aparelho. Eles não são enviados.",
+      },
+    ],
+  },
+  {
+    id: "live-v2-ready-for-live",
+    title: "Pronta para o Live: o que uma música precisa antes do show",
+    summary: "Em uma música e em um setlist, veja o que o Live precisa para acompanhar cada música com a banda e, como admin, como corrigir.",
+    roles: ["admin", "member"],
+    kind: "reference",
+    keywords: ["pronta para o live", "compasso 1", "andamento", "linhas de acordes", "duração da faixa", "coisas para corrigir", "setlist", "medley"],
+    related: ["live-v2-chords-on-the-beat", "live-v2-tempo-map", "live-v2-lead-a-song"],
+    body: [
+      {
+        type: "p",
+        text: "Antes do show, o BandWith confere o que o Live precisa para acompanhar cada música com a banda. Na página da música, a linha **Pronta para o Live** mostra um visto, ou quantas coisas há para corrigir. Toque nela para ver a lista.",
+      },
+      {
+        type: "table",
+        head: ["Verificação", "Pronta quando"],
+        rows: [
+          ["**Andamento**", "A música tem um BPM. Sem ele, o Live não consegue acompanhá-la."],
+          ["**Compasso 1**", "A música não tem faixa, ou o compasso 1 está definido na faixa (veja [[live-v2-tempo-map]]). Sem ele, a faixa e as telas podem ficar defasadas pela contagem."],
+          ["**Acordes**", "A música tem cifra, acordes sobre a letra ou linhas de acordes (veja [[live-v2-chords-on-the-beat]]). Só com a letra, o Live mostra a letra. Sem nada escrito, é só uma informação: o Live toca a faixa e o clique mesmo assim, e a música não conta como não pronta."],
+          ["**Linhas**", "Só informação: até as linhas serem sincronizadas com a música, elas são estimadas pela duração da música."],
+          ["**Duração da faixa**", "A faixa não é muito mais curta que a letra. Uma versão cortada, como um medley, espalharia toda a letra em menos tempo."],
+        ],
+      },
+      {
+        type: "list",
+        title: "Em um setlist",
+        items: [
+          "O setlist de um show ou de um ensaio mostra uma linha como “3 músicas não estão prontas para o Live”. Toque nela para ver essas músicas e o que falta em cada uma.",
+          "Quando todas as músicas estão prontas, a linha diz **Todas as músicas estão prontas para o Live**.",
+        ],
+      },
+      {
+        type: "note",
+        tone: "tip",
+        text: "Os admins veem como corrigir cada verificação, e **Editar a música** abre a ficha da música. Os membros veem o que falta, e os admins deles corrigem.",
       },
     ],
   },
