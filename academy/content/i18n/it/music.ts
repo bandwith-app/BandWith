@@ -891,7 +891,7 @@ const music: AreaText = {
           type: "steps",
           items: [
             "Nel Repertorio, tocca il pulsante rotondo **Riproduci** sulla riga di un brano, oppure tocca il brano e poi **Ascolta la registrazione** nella scheda **Audio**.",
-            "Una registrazione (un file caricato, un link a Google Drive o qualsiasi link audio) parte nel mini player. Lì usa **Pausa**, **Riproduci** e **Stop**, e **Testo** per aprire il lettore del brano.",
+            "Una registrazione (un file caricato, un link a Google Drive o qualsiasi link audio) parte nel mini player. Lì usa **Pausa**, **Riproduci** e **Stop**, e **Testo** per aprire il lettore del brano. Nell’app, una registrazione su Google Drive prima si scarica, poi parte. Nel browser Google Drive non la fa partire: aprila in Drive, oppure carica il file nel brano.",
             "Un link Spotify o YouTube si apre fuori dall’app.",
             "Per vedere lo spartito, tocca il brano e apri la scheda **Spartito**. **Apri spartito** apre uno spartito caricato o un link allo spartito.",
           ],

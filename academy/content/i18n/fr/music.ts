@@ -891,7 +891,7 @@ const music: AreaText = {
           type: "steps",
           items: [
             "Dans le Répertoire, touche le bouton rond **Lecture** sur la ligne d’un morceau, ou touche le morceau puis **Écouter l’enregistrement** dans l’onglet **Audio**.",
-            "Un enregistrement (un fichier envoyé, un lien Google Drive ou n’importe quel lien audio) se lit dans le mini-lecteur. Utilise-y **Pause**, **Lecture** et **Arrêter**, et **Paroles** pour ouvrir le lecteur de morceau.",
+            "Un enregistrement (un fichier envoyé, un lien Google Drive ou n’importe quel lien audio) se lit dans le mini-lecteur. Utilise-y **Pause**, **Lecture** et **Arrêter**, et **Paroles** pour ouvrir le lecteur de morceau. Dans l’app, un enregistrement Google Drive se télécharge d’abord, puis se lit. Dans un navigateur, Google Drive ne le laisse pas se lire : ouvre-le dans Drive, ou ajoute le fichier au morceau.",
             "Un lien Spotify ou YouTube s’ouvre hors de l’app.",
             "Pour voir la grille, touche le morceau et ouvre l’onglet **Partition**. **Ouvrir la grille** ouvre une grille envoyée ou un lien de partition.",
           ],
