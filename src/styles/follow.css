@@ -16,10 +16,15 @@
   padding-left: 0.5em;
   border-radius: 2px;
 }
+/* The line being sung: a clear tint and a thin (3px) lime bar just left of the
+   words. The bar is a box-shadow drawn outside the line (lyric lines have no
+   padding, so a bar inside would cover the first letter); a shadow is never
+   painted under its own box, so only the 3px strip shows. Nothing moves. */
 [data-follow-on] [data-line][data-follow-now] {
   color: var(--bw-follow);
-  background-color: color-mix(in srgb, var(--bw-follow) 14%, transparent);
-  border-radius: 4px;
+  background-color: color-mix(in srgb, var(--bw-follow) 22%, transparent);
+  box-shadow: -3px 0 0 0 var(--bw-follow);
+  border-radius: 0 4px 4px 0;
 }
 @media (prefers-reduced-motion: no-preference) {
   [data-follow-on] [data-cell],
@@ -40,7 +45,9 @@
 }
 [data-follow-chords] [data-line][data-follow-now] {
   color: inherit;
-  background-color: color-mix(in srgb, var(--bw-follow) 10%, transparent);
+  background-color: color-mix(in srgb, var(--bw-follow) 20%, transparent);
+  box-shadow: -3px 0 0 0 var(--bw-follow);
+  border-radius: 0 4px 4px 0;
 }
 [data-follow-chords] [data-cell] [data-follow-chord='now'],
 [data-follow-chords] [data-structure-section] [data-follow-chord='now'],

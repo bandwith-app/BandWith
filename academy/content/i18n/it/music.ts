@@ -925,6 +925,7 @@ const music: AreaText = {
             "Tocca **Aggiungi nota** (in Live, **Nota**). **Le mie note** si attivano da sole; la prima volta un foglio spiega cosa sono: tocca **Ho capito**.",
             "Una barra in fondo allo schermo dice **Tocca la riga dove vuoi la nota**: tocca la riga che vuoi, oppure **Tutto il brano** per una nota su tutto il brano. **Annulla** per uscire.",
             "Più veloce: tieni premuta una riga per mezzo secondo. Si apre **Nota su questa riga**: tocca **Nota per me**.",
+            "Lo stesso menu copia le parole: **Copia la riga** o **Copia tutto il testo** (con Le mie note attive, tenere premuta una riga apre questo menu invece di selezionare il testo).",
             "Per una riga, scegli a cosa si riferisce la nota: **Tutta la riga**, una delle sue parole o uno dei suoi accordi.",
             "Scrivi in **La mia nota** e tocca **Salva nota**.",
             "**Nota salvata su «…»** ti dice dove è andata.",
@@ -1823,7 +1824,7 @@ const music: AreaText = {
           items: [
             "Dai a ogni brano una **Registrazione** (un file audio) nella scheda del brano. I brani senza muovono comunque la band, ma non suona niente.",
             "Collega il dispositivo al mixer (vedi i consigli sul cavo più sotto) e attiva Non disturbare, così le notifiche non escono dall’impianto.",
-            "Nei giorni prima, con internet, apri il gig: sotto la scaletta, **Audio su questo dispositivo** conta i brani già qui (per esempio 3/10). Tocca **Scarica l’audio** per scaricare gli altri. Nell’app sul telefono parte da solo quando apri l’app con internet nei 3 giorni prima di un gig confermato. I file restano sul dispositivo e non finiscono nel backup del telefono.",
+            "Nei giorni prima, con internet, apri il gig o le prove: sotto la scaletta, **Audio su questo dispositivo** conta i brani già qui (per esempio 3/10). Tocca **Scarica l’audio** per scaricare gli altri. Nell’app sul telefono parte da solo quando apri l’app con internet nei 3 giorni prima di un gig confermato o delle prove. I file restano sul dispositivo e non finiscono nel backup del telefono.",
             "Apri il gig mentre sei online, apri Live e tocca **Regia: audio da qui**. Il dispositivo scarica l’audio della serata: una barra mostra a che punto è, e l’anello attorno al ▶ di ogni brano si riempie mentre scarica.",
             "Aspetta che **Audio pronto** conti tutti i brani (per esempio 10/10): da lì suona anche senza internet. Se un brano non si scarica, la regia te lo dice (vedi sotto).",
           ],

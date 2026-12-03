@@ -2530,7 +2530,7 @@ const dict: Dictionary = {
   "File too large: max {mb} MB for audio.": "Datei zu groß: max. {mb} MB für Audio.",
   "File too large: max {mb} MB for charts.": "Datei zu groß: max. {mb} MB für Noten.",
   "Upload failed": "Upload fehlgeschlagen",
-  "Can't play this Drive file. In Google Drive, share it as “Anyone with the link”, or upload the MP3 to the song.": "Diese Drive-Datei kann nicht abgespielt werden. Teile sie in Google Drive mit „Jeder, der über den Link verfügt“ oder lade die MP3 zum Song hoch.",
+  "Can't play this Drive file. In Google Drive, share it as “Anyone with the link”, or upload the recording (MP3, M4A…) to the song.": "Diese Drive-Datei kann nicht abgespielt werden. Teile sie in Google Drive mit „Jeder, der über den Link verfügt“ oder lade die Aufnahme (MP3, M4A…) zum Song hoch.",
   "Can't play this recording here.": "Diese Aufnahme kann hier nicht abgespielt werden.",
   "This recording's link isn't valid.": "Der Link dieser Aufnahme ist ungültig.",
 
@@ -4959,6 +4959,7 @@ const dict: Dictionary = {
   "Audio on this device {ready}/{total}": "Audio auf diesem Gerät {ready}/{total}",
   "Ready: the stage manager plays it without internet.": "Bereit: Die Regie spielt es ohne Internet ab.",
   "Download it now: at the gig the stage manager plays it without internet.": "Jetzt laden: Beim Gig spielt die Regie es ohne Internet ab.",
+  "Download it now: at the rehearsal the stage manager plays it without internet.": "Jetzt laden: Bei der Probe spielt die Regie es ohne Internet ab.",
   "Download audio": "Audio laden",
   "Download progress": "Download-Fortschritt",
   "Lead|voice": "Hauptstimme",
@@ -5558,6 +5559,13 @@ const dict: Dictionary = {
   "Includes": "Enthält",
   "Length": "Dauer",
   "{minutes} min": "{minutes} Min.",
+  "Could not upload “{name}”. Check your connection. If the file is in Google Drive or iCloud, download it to your device first, then pick it again.": "„{name}“ konnte nicht hochgeladen werden. Prüfe deine Verbindung. Liegt die Datei in Google Drive oder iCloud, lade sie zuerst aufs Gerät und wähle sie dann erneut.",
+  "Could not read “{name}”. If it is in Google Drive or iCloud, download it to your device first, then pick it again.": "„{name}“ konnte nicht gelesen werden. Liegt sie in Google Drive oder iCloud, lade sie zuerst aufs Gerät und wähle sie dann erneut.",
+  "the file": "die Datei",
+  "The server took too long to answer. Try again in a moment.": "Der Server hat zu lange gebraucht. Versuch es gleich noch einmal.",
+  "Copy line": "Zeile kopieren",
+  "Copy all lyrics": "Ganzen Text kopieren",
+  "Could not copy. Turn off My notes, then select the text.": "Kopieren nicht möglich. Schalte Meine Notizen aus und markiere dann den Text.",
 };
 
 export default dict;

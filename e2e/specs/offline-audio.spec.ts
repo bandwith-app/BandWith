@@ -73,6 +73,32 @@ test.describe('Audio on this device (pre-download for the stage manager)', () =>
   });
 });
 
+test.describe('Audio on this device on a rehearsal', () => {
+  test.use({ autoOpen: false });
+
+  test('@smoke the admin gets the card on a rehearsal too, worded for the rehearsal', async ({ app }) => {
+    await app.page.context().route('**/offline-e2e/**', (route) =>
+      route.fulfill({ status: 200, contentType: 'audio/wav', body: silentWav(), headers: { 'access-control-allow-origin': '*' } }),
+    );
+    await openWith(app, (db, ids) => {
+      db.songs.forEach((s, i) => {
+        s.audio_url = `https://media.example/offline-e2e/${i}.wav`;
+      });
+      // The demo's weekly rehearsal has no songs yet: it rehearses the rooftop gig's setlist.
+      ids.byTitle('Weekly rehearsal').setlist_id = ids.byTitle('Rooftop Session').setlist_id;
+    });
+    await openEvent(app, SEED.rehearsalTomorrow);
+    const card = eventDetail(app).getByRole('group', { name: app.t('Audio for the stage manager') });
+    await card.scrollIntoViewIfNeeded();
+    await expect(card).toBeVisible();
+    await expect(card).toContainText(app.t('Download it now: at the rehearsal the stage manager plays it without internet.'));
+    await expect(card).not.toContainText(app.t('Download it now: at the gig the stage manager plays it without internet.'));
+    const box = (await card.boundingBox())!;
+    expect(box.x + box.width).toBeLessThanOrEqual(app.page.viewportSize()!.width + 1);
+    if (process.env.SHOTS) await app.page.screenshot({ path: `${process.env.SHOTS}/rehearsal-audio-${test.info().project.name}.png` });
+  });
+});
+
 test.describe('Audio on this device as a member', () => {
   test.use({ role: 'member', autoOpen: false });
 
