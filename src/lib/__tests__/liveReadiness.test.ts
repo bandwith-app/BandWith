@@ -37,13 +37,16 @@ describe('Ready for live: the checks', () => {
     expect(status({ ...ready, firstDownbeatMs: null }).bar1).toEqual(['fix', 'unset']);
   });
 
-  it('chords: a chart, inline chords or chord rows are placed; words only is information; nothing at all is a fix', () => {
+  it('chords: a chart, inline chords or chord rows are placed; words only, or nothing at all, is information', () => {
     expect(status({ ...ready, lyrics: chartSong.lyrics, chart: chartSong.chart }).chords).toEqual(['ok', 'chart']);
     expect(status({ ...ready, lyrics: chordsOverWords.lyrics, lineTiming: null }).chords).toEqual(['ok', 'inline']);
     expect(status(ready).chords).toEqual(['ok', 'rows']);
     expect(status({ ...ready, lyrics: '# Verse\nNo chords at all here\nJust the words', lineTiming: null }).chords).toEqual(['info', 'none']);
     const empty = liveReadiness({ ...ready, lyrics: '', lineTiming: null });
-    expect(status({ ...ready, lyrics: '', lineTiming: null }).chords).toEqual(['fix', 'nothing']);
+    // No lyrics and no chart (hub, #448 point 3): information. Live still plays the track, the click and the bars.
+    expect(status({ ...ready, lyrics: '', lineTiming: null }).chords).toEqual(['info', 'nothing']);
+    expect(empty.toFix).toBe(0);
+    expect(empty.ready).toBe(true);
     expect(empty.follows).toBe(false);
   });
 
@@ -86,7 +89,8 @@ describe('Ready for live: from a song row and from a setlist song', () => {
       { title: 'Queens Boulevard', bpm: 120, lyrics: chartSong.lyrics, chart: chartSong.chart! },
       { title: 'Nothing written' , bpm: 100 },
     ]);
-    expect(s.notReady.map((x) => x.song.title)).toEqual(['No tempo yet', 'Nothing written']);
+    // Only real blockers count: a song with nothing written still plays (information on its page).
+    expect(s.notReady.map((x) => x.song.title)).toEqual(['No tempo yet']);
     expect(s.total).toBe(4);
   });
 });

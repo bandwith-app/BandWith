@@ -85,6 +85,18 @@ test('@smoke a gig setlist: "3 songs aren’t ready for Live", opening those son
   await app.check('Setlist: songs not ready for Live');
 });
 
+test('the demo gig as it ships: a song with no words and no chart is information, not counted as not ready (hub, #448)', async ({ app }) => {
+  await liveV2(app);
+  await openEvent(app, SEED.gigToday);
+  const detail = eventDetail(app);
+  if (test.info().project.name.startsWith('ipad')) {
+    await detail.getByRole('tablist', { name: app.t('Gig workspace') }).getByRole('tab', { name: app.t('SETLIST'), exact: true }).click();
+  }
+  const line = detail.getByTestId('setlist-live-readiness').filter({ visible: true }).first();
+  await expect(line).toBeVisible();
+  await expect(line).toHaveText(app.t('All songs are ready for Live'));
+});
+
 test.describe('as a member', () => {
   test.use({ role: 'member' });
 

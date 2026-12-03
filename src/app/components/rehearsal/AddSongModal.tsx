@@ -25,14 +25,13 @@ import { createSong, getBandGenres, getSong, NOT_ARCHIVED, saveSongLyricsIfUncha
 import { lyricsTooLong, MAX_LYRICS_LENGTH, replacedFiles, savedLyricsLength, songCreatePayload, songIdentity, songUpdatePayload, type SongFormValues } from '@/lib/songPayload';
 import { UserError, userMessage } from '@/lib/userError';
 import {
-  SONG_FILE_ACCEPT,
+  songFileAccept,
   classifySongFile,
   isStoredSongFile,
-  normalizeSongFile,
+  prepareSongFile,
   removeSongFiles,
   safeHttpsUrl,
   uploadSongFile,
-  validateSongFile,
 } from '@/lib/services/songFiles';
 import { supabase } from '@/lib/supabase';
 import { useBand } from '@/lib/BandContext';
@@ -282,14 +281,16 @@ export const AddSongModal: React.FC<AddSongModalProps> = ({
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const raw = Array.from(e.target.files || []);
     e.target.value = '';
-    // Files from Drive & co. can come without extension/type: read them.
-    const picked = await Promise.all(raw.map(normalizeSongFile));
-    for (const f of picked) {
-      const problem = validateSongFile(f);
-      if (problem) {
-        setError(problem);
+    // Read now (Drive & co.: named and typed from the content, and fetched
+    // from the provider while it can still be), so Save never meets a file
+    // the phone can no longer read.
+    const picked = await Promise.all(raw.map(prepareSongFile));
+    for (const p of picked) {
+      if (p.error !== null) {
+        setError(p.error);
         continue;
       }
+      const f = p.file;
       setError(null);
       if (classifySongFile(f) === 'audio') setAudioFile(f);
       else setChartFile(f);
@@ -936,7 +937,7 @@ export const AddSongModal: React.FC<AddSongModalProps> = ({
               />
 
               <label className="inline-flex items-center justify-center gap-2 h-12 px-5 rounded-full bg-surface-inverse text-surface-inverse-foreground bw-button-md cursor-pointer active:scale-[0.97] transition-transform">
-                <input type="file" multiple accept={SONG_FILE_ACCEPT} onChange={handleFileChange} className="hidden" />
+                <input type="file" multiple accept={songFileAccept()} onChange={handleFileChange} className="hidden" />
                 <Plus className="w-[18px] h-[18px]" />
                 {t('Choose files')}
               </label>

@@ -36,7 +36,15 @@ export function userMessage(error: unknown, fallback: string): string {
   if (code === 'BWF01' || /BW_FILE_IN_USE:/.test(msg)) {
     return `${fallback} ${t('This file belongs to another song: upload it again.')}`;
   }
-  if (/failed to fetch|networkerror|network request failed|load failed|timeout|offline/i.test(msg)) {
+  // The server answered (an SQL state or an HTTP status): never "your connection".
+  const answered = /^[0-9A-Z]{5}$/.test(code) || status > 0;
+  if (code === '57014' || code === '55P03' || status === 504 || /statement timeout|canceling statement|lock timeout/i.test(msg)) {
+    report(error);
+    return `${fallback} ${t('The server took too long to answer. Try again in a moment.')}`;
+  }
+  if (!answered && /failed to fetch|networkerror|network request failed|load failed|network connection was lost|timed? ?out|offline/i.test(msg)) {
+    // Offline is no news; "no answer" while the device says it is online is worth a look.
+    if (typeof navigator === 'undefined' || navigator.onLine !== false) report(error);
     return `${fallback} ${t('Check your connection and try again.')}`;
   }
   if (code === '42501' || status === 401 || status === 403 || /row-level security|permission denied|not authori[sz]ed|only band admins/i.test(msg)) {
@@ -51,7 +59,17 @@ export function userMessage(error: unknown, fallback: string): string {
   if (/mime type|invalid_mime|not supported/i.test(msg)) {
     return `${fallback} ${t('This file type is not supported.')}`;
   }
+  report(error);
   return `${fallback} ${t('Try again.')}`;
+}
+
+/**
+ * An error a screen caught and explained: it never reaches window.onerror,
+ * so the crash reports (174) get it here, scrubbed, once per message.
+ * Loaded lazily: crash reporting must never break an error message.
+ */
+function report(error: unknown) {
+  void import('./crashReports').then((m) => m.reportHandledError(error)).catch(() => {});
 }
 
 /**

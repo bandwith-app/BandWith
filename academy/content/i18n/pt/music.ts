@@ -930,6 +930,7 @@ const music: AreaText = {
             "Toque em **Adicionar nota** (no Live, **Nota**). **Minhas notas** ligam sozinhas; na primeira vez, uma janela explica o que são: toque em **Entendi**.",
             "Uma barra embaixo da tela diz **Toque na linha onde você quer a nota**: toque na linha que você quer, ou em **Música inteira** para uma nota na música toda. **Cancelar** sai.",
             "Mais rápido: segure uma linha por meio segundo. Abre **Nota nesta linha**: toque em **Nota para mim**.",
+            "O mesmo menu copia a letra: **Copiar a linha** ou **Copiar toda a letra** (com Minhas notas ativadas, segurar uma linha abre este menu em vez de selecionar o texto).",
             "Numa linha, escolha onde fica a nota: **Linha inteira**, uma das palavras ou um dos acordes dela.",
             "Digite em **Minha nota** e toque em **Salvar nota**.",
             "**Nota salva em “…”** mostra onde ela ficou.",
@@ -1828,7 +1829,7 @@ const music: AreaText = {
           items: [
             "Dê a cada música uma **Gravação** (um arquivo de áudio) na ficha da música. Músicas sem gravação movem a banda do mesmo jeito, mas nada toca.",
             "Ligue o aparelho na mesa (veja as dicas de cabo abaixo) e ative o Não perturbe, para as notificações não saírem no PA.",
-            "Nos dias antes, com internet, abra o show: embaixo do setlist, **Áudio neste dispositivo** conta as músicas que já estão aqui (por exemplo 3/10). Toque em **Baixar o áudio** para baixar o resto. No app do celular começa sozinho quando você abre o app com internet nos 3 dias antes de um show confirmado. Os arquivos ficam no aparelho e não vão para o backup do celular.",
+            "Nos dias antes, com internet, abra o show ou o ensaio: embaixo do setlist, **Áudio neste dispositivo** conta as músicas que já estão aqui (por exemplo 3/10). Toque em **Baixar o áudio** para baixar o resto. No app do celular começa sozinho quando você abre o app com internet nos 3 dias antes de um show confirmado ou de um ensaio. Os arquivos ficam no aparelho e não vão para o backup do celular.",
             "Abra o show com internet, abra o Live e toque em **Cabine: áudio daqui**. O aparelho baixa o áudio da noite: uma barra mostra o andamento, e o anel em volta do ▶ de cada música se enche enquanto baixa.",
             "Espere até **Áudio pronto** contar todas as músicas (por exemplo 10/10): a partir daí ele toca sem internet. Se uma música não baixar, a cabine avisa (veja abaixo).",
           ],

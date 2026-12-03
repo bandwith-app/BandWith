@@ -2530,7 +2530,7 @@ const dict: Dictionary = {
   "File too large: max {mb} MB for audio.": "File troppo grande: max {mb} MB per l’audio.",
   "File too large: max {mb} MB for charts.": "File troppo grande: max {mb} MB per gli spartiti.",
   "Upload failed": "Caricamento non riuscito",
-  "Can't play this Drive file. In Google Drive, share it as “Anyone with the link”, or upload the MP3 to the song.": "Impossibile riprodurre questo file di Drive. In Google Drive condividilo con “Chiunque abbia il link”, oppure carica l’MP3 nel brano.",
+  "Can't play this Drive file. In Google Drive, share it as “Anyone with the link”, or upload the recording (MP3, M4A…) to the song.": "Impossibile riprodurre questo file di Drive. In Google Drive condividilo con “Chiunque abbia il link”, oppure carica la registrazione (MP3, M4A…) nel brano.",
   "Can't play this recording here.": "Impossibile riprodurre questa registrazione qui.",
   "This recording's link isn't valid.": "Il link di questa registrazione non è valido.",
 
@@ -4944,6 +4944,7 @@ const dict: Dictionary = {
   "Audio on this device {ready}/{total}": "Audio su questo dispositivo {ready}/{total}",
   "Ready: the stage manager plays it without internet.": "Pronto: la regia lo riproduce senza internet.",
   "Download it now: at the gig the stage manager plays it without internet.": "Scaricalo ora: al gig la regia lo riproduce senza internet.",
+  "Download it now: at the rehearsal the stage manager plays it without internet.": "Scaricalo ora: alle prove la regia lo riproduce senza internet.",
   "Download audio": "Scarica l’audio",
   "Download progress": "Avanzamento del download",
   "Lead|voice": "Voce principale",
@@ -5563,7 +5564,7 @@ const dict: Dictionary = {
   "No tempo: Live can’t follow the song.": "Nessun tempo: Live non può seguire il brano.",
   "No track to line up with.": "Nessuna traccia da allineare.",
   "Not set: the track and the screen can be off by the count-in.": "Non impostata: traccia e schermo possono sfasare di tutto il conteggio.",
-  "Nothing to follow: no lyrics and no chord chart.": "Niente da seguire: né testo né griglia di accordi.",
+  "No chords to show. Add lyrics with chords or a chord chart.": "Nessun accordo da mostrare. Aggiungi un testo con gli accordi o una griglia accordi.",
   "Set in the track.": "Impostata nella traccia.",
   "Set where bar 1 is in the song’s form, under Tempo map.": "Imposta dov’è la battuta 1 nella scheda del brano, in Mappa del tempo.",
   "Set.": "Impostato.",
@@ -5614,6 +5615,13 @@ const dict: Dictionary = {
   "Marked on another track": "Segnate su un’altra traccia",
   "Tapped along the whole track: it now plays only some sections.": "Segnate a tempo sulla traccia intera: ora suona solo alcune sezioni.",
   "Close to the length of the sections marked on the track.": "Vicina alla durata delle sezioni segnate sulla traccia.",
+  "Could not upload “{name}”. Check your connection. If the file is in Google Drive or iCloud, download it to your device first, then pick it again.": "Impossibile caricare “{name}”. Controlla la connessione. Se il file è su Google Drive o iCloud, scaricalo prima sul dispositivo, poi sceglilo di nuovo.",
+  "Could not read “{name}”. If it is in Google Drive or iCloud, download it to your device first, then pick it again.": "Impossibile leggere “{name}”. Se è su Google Drive o iCloud, scaricalo prima sul dispositivo, poi sceglilo di nuovo.",
+  "the file": "il file",
+  "The server took too long to answer. Try again in a moment.": "Il server ha impiegato troppo a rispondere. Riprova tra poco.",
+  "Copy line": "Copia la riga",
+  "Copy all lyrics": "Copia tutto il testo",
+  "Could not copy. Turn off My notes, then select the text.": "Impossibile copiare. Disattiva Le mie note, poi seleziona il testo.",
 };
 
 export default dict;

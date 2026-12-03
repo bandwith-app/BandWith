@@ -471,7 +471,7 @@ export const liveV2Texts: AreaText['articles'] = [
         rows: [
           ["**Tempo**", "La canción tiene un BPM. Sin él, Live no puede seguirla."],
           ["**Compás 1**", "La canción no tiene pista, o el compás 1 está fijado en su pista (ver [[live-v2-tempo-map]]). Sin él, la pista y las pantallas pueden ir desfasadas por la cuenta."],
-          ["**Acordes**", "La canción tiene una tabla de acordes, acordes sobre la letra o filas de acordes (ver [[live-v2-chords-on-the-beat]]). Con solo la letra, Live muestra la letra."],
+          ["**Acordes**", "La canción tiene una tabla de acordes, acordes sobre la letra o filas de acordes (ver [[live-v2-chords-on-the-beat]]). Con solo la letra, Live muestra la letra. Sin nada escrito es solo información: Live reproduce igualmente la pista y el clic, y la canción no cuenta como no lista."],
           ["**Líneas de la letra**", "Sincronizadas con [[live-v2-sync-lines]], o estimadas a partir de la duración de la canción (solo información). Si la letra cambia después de sincronizarlas, hay que sincronizarlas otra vez: eso hay que arreglarlo."],
           ["**Duración de la pista**", "La pista no es mucho más corta que la letra, o las secciones que reproduce están marcadas (ver [[live-v2-track-sections]]). Si no, una versión recortada, como un medley, repartiría toda la letra en menos tiempo."],
         ],
