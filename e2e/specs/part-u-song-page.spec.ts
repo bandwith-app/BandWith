@@ -76,3 +76,20 @@ test('@smoke Practice opens the song full screen', async ({ app }) => {
   await expect(reader).toBeVisible();
   await expect(reader).toContainText('Hold the');
 });
+
+test('@smoke the Chart tab moves the key too, like Lyrics & chords', async ({ app }) => {
+  await openRepertoire(app);
+  await openSong(app, 'Paper Boats');
+  const page = songPage(app);
+  await page.getByRole('tab', { name: app.t('Chart'), exact: true }).click();
+  const panel = page.getByRole('tabpanel');
+  const transpose = panel.getByRole('group', { name: app.t('Transpose') });
+  await expect(transpose).toBeVisible();
+  // C → D: the key on the control and the structure's chords move together.
+  await transpose.getByRole('button', { name: app.t('Transpose up a semitone') }).click();
+  await transpose.getByRole('button', { name: app.t('Transpose up a semitone') }).click();
+  await expect(transpose).toContainText('D');
+  await expect(transpose).toContainText('+2');
+  // Back to the original key for the next test (one setting per song, kept on the device).
+  await transpose.getByRole('button', { name: app.t('Back to the original key') }).click();
+});

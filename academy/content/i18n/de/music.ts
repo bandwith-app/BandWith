@@ -197,7 +197,7 @@ const music: AreaText = {
           head: ["Tab", "Was er zeigt", "Wann"],
           rows: [
             ["**Text & Akkorde**", "Der Text des Songs. Die erste Zeile der Band-Notizen steht oben als Karte: Tippe darauf, um zu **Band-Notizen** zu springen. Wechsle zwischen **Songtext** und **Text & Akkorde**; bei den Akkorden transponieren − und + neben der Tonart, was du siehst.", "Immer. Er heißt **Songtext**, wenn der Song keine Akkorde hat"],
-            ["**Noten**", "Das Akkordchart. **Chart öffnen** öffnet das hochgeladene Chart oder den Noten-Link.", "Wenn der Song ein Akkordchart oder ein hochgeladenes Chart hat"],
+            ["**Noten**", "Das Akkordchart. **Chart öffnen** öffnet das hochgeladene Chart oder den Noten-Link. − und + neben der Tonart transponieren es für dich, mit derselben Tonart wie bei **Text & Akkorde**.", "Wenn der Song ein Akkordchart oder ein hochgeladenes Chart hat"],
             ["**Audio**", "**Aufnahme abspielen** spielt sie im Mini-Player ab, und sie läuft weiter, während du den Text liest; **Pause** hält sie an. Gibt es nur einen Link, heißt der Button **In Spotify öffnen** oder **In YouTube öffnen** und öffnet außerhalb der App.", "Wenn der Song eine Aufnahme oder einen Spotify- oder YouTube-Link hat"],
             ["**Band-Notizen**", "Was bei Proben notiert wurde und die Notizen der Band zum Song, oder „Noch keine Band-Notizen zu diesem Song.“", "Immer"],
             ["**Meine Notizen**", "Deine eigenen Notizen und Dateien zum Song. Nur du siehst sie (siehe [[my-notes-and-files]]).", "Immer"],
