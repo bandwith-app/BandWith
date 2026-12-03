@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { AlertTriangle, ChevronRight, Loader2, Pause, Play, Plus, RotateCw, Search, Square, Volume2, X } from '@/app/components/icons';
+import { createPortal } from 'react-dom';
+import { AlertTriangle, ChevronRight, Loader2, Maximize, Pause, Play, Plus, RotateCw, Search, Square, Volume2, X } from '@/app/components/icons';
 import { haptic } from '@/lib/haptics';
 import { cn } from '@/app/components/ui/utils';
 import { useT } from '@/lib/i18n';
@@ -42,7 +43,7 @@ const Progress: React.FC<{ positionMs: number; durationMs: number | null; accent
 
 /** Why a song's audio can't come down or play, and what to do about it. */
 /** A button that acts only once held down for HOLD_MS. */
-const HoldButton: React.FC<{ label: string; hint: string; onHold: () => void; disabled?: boolean; children: React.ReactNode; className?: string }> = ({
+export const HoldButton: React.FC<{ label: string; hint: string; onHold: () => void; disabled?: boolean; children: React.ReactNode; className?: string }> = ({
   label,
   hint,
   onHold,
@@ -104,12 +105,14 @@ interface BarProps {
   /** A setlist the song off it can be added to. */
   canAddSongs: boolean;
   onAddSong: () => void;
+  /** Opens the stage manager's full screen (StageRegiaFull). */
+  onFullScreen?: () => void;
   accent: string;
   className?: string;
 }
 
 /** The admin's Regia: off (turn it on), or on (the player). */
-export const RegiaBar: React.FC<BarProps> = ({ regia, songs, currentIndex, canAddSongs, onAddSong, accent, className }) => {
+export const RegiaBar: React.FC<BarProps> = ({ regia, songs, currentIndex, canAddSongs, onAddSong, onFullScreen, accent, className }) => {
   const t = useT();
   const [asking, setAsking] = useState(false);
   const [showFailed, setShowFailed] = useState(false);
@@ -276,6 +279,20 @@ export const RegiaBar: React.FC<BarProps> = ({ regia, songs, currentIndex, canAd
               </span>
             )}
           </span>
+          {onFullScreen && (
+            <button
+              type="button"
+              onClick={() => {
+                haptic.tap();
+                onFullScreen();
+              }}
+              aria-label={t('Stage manager full screen')}
+              title={t('Stage manager full screen')}
+              className="w-11 h-11 flex items-center justify-center rounded-full border border-white/30 text-white shrink-0"
+            >
+              <Maximize className="w-5 h-5" aria-hidden />
+            </button>
+          )}
           <button
             type="button"
             onClick={() => {
@@ -609,7 +626,8 @@ export const RegiaExtraSheet: React.FC<ExtraProps> = ({ open, bandId, inSetlist,
   }, [songs, query, inSetlist]);
 
   if (!open) return null;
-  return (
+  // On <body>: above the stage manager's full screen (StageRegiaFull, z 126) as well as Stage mode.
+  return createPortal(
     <div className="fixed inset-0 z-[130] flex flex-col bg-black text-white" role="dialog" aria-modal="true" aria-label={t('Play a song not in the setlist')} style={{ paddingTop: 'calc(var(--safe-top) + 12px)', paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}>
       <div className="flex flex-col flex-1 min-h-0 w-full max-w-[640px] mx-auto px-4 gap-3">
         <div className="flex items-center justify-between gap-3">
@@ -666,6 +684,7 @@ export const RegiaExtraSheet: React.FC<ExtraProps> = ({ open, bandId, inSetlist,
           )}
         </ul>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 };

@@ -36,6 +36,9 @@ const PORTALS: Record<string, Kind> = {
   '/src/app/components/quotes/QuoteShareModal.tsx': 'dialog',
   '/src/app/components/band/MemberDetail.tsx': 'dialog',
   '/src/app/components/dashboard/StageSongOnly.tsx': 'dialog',
+  // 12-02: the stage manager's full screen (role="dialog") and the song off the setlist above it.
+  '/src/app/components/dashboard/StageRegiaFull.tsx': 'dialog',
+  '/src/app/components/dashboard/StageRegia.tsx': 'dialog',
   // #290: the count-in countdown and its options sheet (both role="dialog").
   '/src/app/components/dashboard/StageCountIn.tsx': 'dialog',
   // Live v2: "Sync the band here?" after the leader's long-press (role="alertdialog").
@@ -87,7 +90,6 @@ const IN_PLACE: Record<string, InPlace> = {
   '/src/app/components/rehearsal/AddSongModal.tsx': 'modal',
   '/src/app/components/rehearsal/RehearsalPollModal.tsx': 'modal',
   '/src/app/components/dashboard/RehearsalSession.tsx': 'modal',
-  '/src/app/components/dashboard/StageRegia.tsx': 'modal',
   '/src/app/components/dashboard/StageMode.tsx': 'modal',
   '/src/app/components/deputy/DeputyGigsScreen.tsx': 'modal',
   '/src/app/components/event/rider/RiderStage.tsx': 'modal',

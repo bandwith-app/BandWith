@@ -1834,7 +1834,7 @@ const music: AreaText = {
           title: "Sul palco",
           items: [
             "Tocca ▶ su un brano per suonarlo. Lo schermo di tutti passa a quel brano e mostra **In riproduzione** con il tempo.",
-            "Il player in alto ha **Riproduci** / **Pausa**; a fine brano, lo stesso tasto suona il successivo. **Stop** va tenuto premuto, così un tocco per sbaglio non ferma la musica.",
+            "La regia ha uno schermo tutto suo: la scaletta a sinistra, il brano a destra nella vista che scegli (**Testo**, **Testo e accordi**, **Griglia accordi**, **Accordi grandi**; sul telefono **Scaletta** apre la lista). Tocca un brano nella lista, scorri il brano o usa le frecce per prepararlo: si muove solo il tuo schermo, la band e l’audio restano dove sono finché **Play in sync** porta tutti lì. A fine brano il successivo è già pronto. **Pausa** mette in pausa; **Stop** va tenuto premuto, così un tocco per sbaglio non ferma la musica. **Torna ad admin** chiede conferma e lascia suonare l’audio; il pulsante a tutto schermo nella barra della regia riapre lo schermo.",
             "Un brano senza audio, o che qui non si può suonare, lo dice sul player, e **Riproduci** diventa **Riproduci il prossimo** con il primo brano che si può suonare. Intanto la band lo suona dal vivo.",
             "Per un brano che non è in scaletta, tocca + (**Suona un brano fuori scaletta**) e sceglilo dal repertorio. Entra in scaletta subito dopo il brano attuale, per tutti.",
             "Per passare la regia, l’altro admin tocca **Regia: audio da qui** sul suo dispositivo e poi **Prendila**: il tuo audio si ferma. **Disattiva** chiude la regia sul tuo dispositivo.",

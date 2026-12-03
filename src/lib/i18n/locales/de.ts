@@ -4769,6 +4769,20 @@ const dict: Dictionary = {
   "USB": "USB",
   "Cable": "Kabel",
   "HDMI": "HDMI",
+  // Stage manager's full screen (StageRegiaFull)
+  "Stage manager full screen": "Regie im Vollbild",
+  "Back to admin": "Zurück zu Admin",
+  "Back to admin?": "Zurück zu Admin?",
+  "The audio keeps playing. The stage manager bar in Stage brings you back here.": "Der Ton läuft weiter. Über die Regie-Leiste in Stage kommst du hierher zurück.",
+  "Stay": "Bleiben",
+  "Play in sync": "Synchron abspielen",
+  "Everyone jumps to {n} · {title}": "Alle springen zu {n} · {title}",
+  "Playing in sync": "Läuft synchron",
+  "Cued · not sent": "Vorgemerkt · nicht gesendet",
+  "Cued": "Vorgemerkt",
+  "Cue {title}": "{title} vormerken",
+  "Setlist {pos}/{total}": "Setlist {pos}/{total}",
+  "Cued on this screen only. The band still sees {title}. Play in sync sends everyone here.": "Nur auf diesem Bildschirm vorgemerkt. Die Band sieht noch {title}. Synchron abspielen bringt alle hierher.",
   // Member page
   "Bio": "Bio",
   // Final balance of an accepted quote (168)
