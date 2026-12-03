@@ -16,9 +16,15 @@
   padding-left: 0.5em;
   border-radius: 2px;
 }
+/* The line being sung: a tint that reaches a little past the words and a lime
+   bar left of them (outside the line: lyric lines have no padding, so a bar
+   inside would cover the first letter). Shadows only: nothing moves. */
 [data-follow-on] [data-line][data-follow-now] {
   color: var(--bw-follow);
-  background-color: color-mix(in srgb, var(--bw-follow) 14%, transparent);
+  background-color: color-mix(in srgb, var(--bw-follow) 22%, transparent);
+  box-shadow:
+    0 0 0 4px color-mix(in srgb, var(--bw-follow) 22%, transparent),
+    -10px 0 0 0 var(--bw-follow);
   border-radius: 4px;
 }
 @media (prefers-reduced-motion: no-preference) {
@@ -40,7 +46,10 @@
 }
 [data-follow-chords] [data-line][data-follow-now] {
   color: inherit;
-  background-color: color-mix(in srgb, var(--bw-follow) 10%, transparent);
+  background-color: color-mix(in srgb, var(--bw-follow) 20%, transparent);
+  box-shadow:
+    0 0 0 4px color-mix(in srgb, var(--bw-follow) 20%, transparent),
+    -10px 0 0 0 var(--bw-follow);
 }
 [data-follow-chords] [data-cell] [data-follow-chord='now'],
 [data-follow-chords] [data-structure-section] [data-follow-chord='now'],
