@@ -11,6 +11,11 @@
  *   leaves the screen; a tap outside closes it.
  * Stays under the confirm sheets (z-170) and the Duo rail (z-190). Its button
  * points at it (aria-controls={id}): a focus trap counts it in the button's layer.
+ *
+ * Paint (gate 12-03, round 2): Android WebView drew a copy of the last item
+ * under the menu's box while the menu was its own compositor layer (a scale
+ * animation, a scroller even when everything fit). It only fades now, and is
+ * a scroller only when the screen is too short for it.
  */
 import React from 'react';
 import { createPortal } from 'react-dom';
@@ -82,7 +87,7 @@ export const AnchoredMenu: React.FC<{
   children: React.ReactNode;
 }> = ({ id, anchor, onClose, className, children }) => {
   const ref = React.useRef<HTMLDivElement | null>(null);
-  const [place, setPlace] = React.useState<MenuPlace | null>(null);
+  const [place, setPlace] = React.useState<(MenuPlace & { scrolls: boolean }) | null>(null);
   const closeRef = React.useRef(onClose);
   closeRef.current = onClose;
 
@@ -100,7 +105,8 @@ export const AnchoredMenu: React.FC<{
     const area = menuArea(r, window.innerHeight, insetPx('--safe-top'), insetPx('--safe-bottom'), posture === 'tabletop' ? bands : null);
     // The whole menu's height, even while it is capped and scrolls.
     const natural = el.scrollHeight + (el.offsetHeight - el.clientHeight);
-    setPlace(placeMenu(r, natural, window.innerWidth, area));
+    const p = placeMenu(r, natural, window.innerWidth, area);
+    setPlace({ ...p, scrolls: natural > p.maxHeight });
   }, [anchor]);
 
   React.useLayoutEffect(measure, [measure]);
@@ -139,12 +145,13 @@ export const AnchoredMenu: React.FC<{
       <motion.div
         ref={ref}
         id={id}
-        initial={{ opacity: 0, scale: 0.95 }}
-        animate={{ opacity: 1, scale: 1 }}
-        exit={{ opacity: 0, scale: 0.95 }}
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        exit={{ opacity: 0 }}
+        transition={{ duration: 0.12 }}
         role="menu"
         data-menu-up={place?.up ? '' : undefined}
-        className={cn('fixed z-[168] overflow-y-auto overscroll-contain', place?.up ? 'origin-bottom-right' : 'origin-top-right', className)}
+        className={cn('fixed z-[168]', place?.scrolls && 'overflow-y-auto overscroll-contain', className)}
         style={
           place
             ? { top: place.top, right: place.right, maxHeight: place.maxHeight }
