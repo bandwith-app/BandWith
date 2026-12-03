@@ -309,6 +309,34 @@ test.describe('Stage manager mode (Regia): the admin plays, the band follows', (
     }
   });
 
+  test('@smoke with the Regia on and songs with lyrics, a phone held upright still shows three setlist rows under the player', async ({ app }) => {
+    test.skip(isLaptop(), 'the floor wedge is a musician’s screen at their feet: no Regia controls there');
+    const vp = app.page.viewportSize()!;
+    test.skip(!(vp.width < 600 && vp.height > 520), 'a phone held upright (the Duo closed, 466×678): the tightest Stage');
+    const title = SEED.gigToday;
+    await app.page.context().route('**/regia-e2e/**', (route) =>
+      route.fulfill({ status: 200, contentType: 'audio/wav', body: silentWav(), headers: { 'access-control-allow-origin': '*' } }),
+    );
+    await openWith(app, (db) => {
+      db.songs.forEach((s, i) => {
+        s.audio_url = `https://media.example/regia-e2e/${i}.wav`;
+        // Made-up words and chords (this runs in the page): real setlists have lyrics, and they add
+        // the Setlist / Lyrics & chords tabs over the rows.
+        s.lyrics = '[Verse 1]\n[C]Lights come up over [F]Brooklyn\n[G]Everybody on their [C]feet';
+      });
+    });
+    await openEvent(app, title);
+    // Guitar, keys and bass read Lyrics & chords: the longest tab, the one that broke the row.
+    await app.page.evaluate(() => localStorage.setItem('bw-song-view', 'chords'));
+    await openLive(app, 'gig', title);
+    const stage = liveDialog(app, 'gig', title);
+    await stage.getByRole('button', { name: app.t('Stage manager: play audio here') }).click();
+    await expect(stage.getByRole('region', { name: app.t('Stage manager') })).toBeVisible();
+    await expect(stage.getByRole('tablist', { name: app.t('Setlist') }).getByRole('tab', { name: app.t('Lyrics & chords') })).toBeVisible();
+    const rowPlays = stage.getByRole('button', { name: /^Play (?!a song not in)/ });
+    for (const i of [0, 1, 2]) await expect(rowPlays.nth(i)).toBeInViewport({ ratio: 1 });
+  });
+
   test('the admin plays a song out of order on the Regia: a member jumps to it, sees it playing, and loads no audio', async ({ app }) => {
     test.slow();
     test.skip(isLaptop(), 'the floor wedge has its own counter; Stage mode syncs the same way');
