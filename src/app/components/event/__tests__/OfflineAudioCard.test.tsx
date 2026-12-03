@@ -74,6 +74,15 @@ describe('Audio on this device (gig setlist)', () => {
     expect(await screen.findByText('Audio on this device 2/2')).toBeTruthy();
   });
 
+  it('says "gig" on a gig and "rehearsal" on a rehearsal', async () => {
+    render(<OfflineAudioCard songs={songs} />);
+    expect(await screen.findByText('Download it now: at the gig the stage manager plays it without internet.')).toBeTruthy();
+    cleanup();
+    render(<OfflineAudioCard songs={songs} rehearsal />);
+    expect(await screen.findByText('Download it now: at the rehearsal the stage manager plays it without internet.')).toBeTruthy();
+    expect(screen.queryByText(/at the gig/)).toBeNull();
+  });
+
   it('no song with audio: nothing shown', () => {
     const { container } = render(<OfflineAudioCard songs={[{ title: 'Senza audio' }]} />);
     expect(container.textContent).toBe('');

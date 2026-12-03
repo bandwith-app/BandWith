@@ -11,14 +11,15 @@ import { useAudioDownloads } from './useAudioDownloads';
 const isOnline = () => (typeof navigator === 'undefined' ? true : navigator.onLine !== false);
 
 /**
- * "Audio on this device x/y" on a gig's setlist (admins: whoever can be the
- * stage manager). Download brings the songs' files onto this device ahead of
- * time, so Stage mode plays them at a venue with no internet; `auto` does it
- * by itself (the days before the gig, with internet).
+ * "Audio on this device x/y" on a gig's or a rehearsal's setlist (admins:
+ * whoever can be the stage manager). Download brings the songs' files onto
+ * this device ahead of time, so Stage mode plays them with no internet; `auto`
+ * does it by itself (the days before, with internet).
  */
-export const OfflineAudioCard: React.FC<{ songs: { title: string; audio?: string }[]; auto?: boolean; className?: string }> = ({
+export const OfflineAudioCard: React.FC<{ songs: { title: string; audio?: string }[]; auto?: boolean; rehearsal?: boolean; className?: string }> = ({
   songs,
   auto = false,
+  rehearsal = false,
   className,
 }) => {
   const t = useT();
@@ -84,7 +85,9 @@ export const OfflineAudioCard: React.FC<{ songs: { title: string; audio?: string
                 ? t('Downloading {done}/{total} · {pct}%', { done: downloading.done, total: downloading.total, pct })
                 : allReady
                   ? t('Ready: the stage manager plays it without internet.')
-                  : t('Download it now: at the gig the stage manager plays it without internet.')}
+                  : rehearsal
+                    ? t('Download it now: at the rehearsal the stage manager plays it without internet.')
+                    : t('Download it now: at the gig the stage manager plays it without internet.')}
             </span>
           </span>
         </span>
