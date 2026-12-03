@@ -15,6 +15,7 @@ export const liveV2Texts: AreaText['articles'] = [
         type: "p",
         text: "Live öffnet sich auf dem Song. Eine Leiste oben sagt, wo die Band in der Setlist ist, der Song füllt die Mitte, und unten sitzen drei große Tasten. Alles andere ist in **Optionen** (siehe [[live-v2-options]]).",
       },
+      { type: "shot", id: "live-v2-screen", caption: "Live vor dem ersten Song: der Song mit seinen Akkordzeilen, und Play mit dem Tempo des Einzählens." },
       {
         type: "list",
         title: "Die Leiste oben",
@@ -227,8 +228,9 @@ export const liveV2Texts: AreaText['articles'] = [
     body: [
       {
         type: "p",
-        text: "Während die Band einen Song spielt, leuchtet der Akkord für jetzt auf seinem Schlag auf, im Akkordchart und in den Akkorden über dem Songtext. Der Takt und die Zeile, in denen er steht, bleiben leicht markiert.",
+        text: "Während die Band einen Song spielt, leuchtet der Akkord, der jetzt dran ist, auf seinem Schlag auf, im Akkord-Chart und in den Akkorden über dem Text. Der Takt, in dem er steht, bleibt leicht hervorgehoben. Die Zeile, die gerade gesungen wird, ist eingefärbt, mit einem schmalen Balken an ihrem linken Rand, damit du deine Stelle auf einen Blick findest. Auf dem Bildschirm verschiebt sich nichts und nichts ändert seine Größe.",
       },
+      { type: "shot", id: "live-v2-chords-lit", caption: "G leuchtet auf seinem Schlag in der Akkordzeile der Strophe, die Zeile leicht hervorgehoben und die gesungene Zeile eingefärbt, mit dem Balken am Rand." },
       {
         type: "list",
         items: [
@@ -440,11 +442,12 @@ export const liveV2Texts: AreaText['articles'] = [
         items: [
           "Hat der Song noch keinen Takt 1, hört die App auf deinem Gerät den Anfang der Aufnahme an. Hört sie einen Einzähler (Sticks oder einen Klick vor der Band), sagt sie, wo die Band einsetzt, zum Beispiel „Einzähler gefunden: 4 Schläge. Takt 1 bei 0:01.840, wo die Band einsetzt.“ Beginnt die Band nach Stille, schlägt sie ihren ersten Schlag vor.",
           "Tippe auf **Verwenden**, um Takt 1 dorthin zu setzen, dann auf **Mit Klick anhören** zur Kontrolle und auf **Speichern**. Vorher wird nichts gespeichert.",
-          "„Prüf es nach Gehör.“ heißt: Die Schläge sind nicht im Tempo des Songs, oder der Song hat noch kein BPM.",
+          "„Prüf es nach Gehör.“ steht bei einem Vorschlag, den du prüfen solltest: der erste Schlag der Band nach Stille, Schläge, die nicht im Tempo des Songs sind, oder ein Song, der noch kein BPM hat.",
           "Takt 1 lässt sich auch ohne Tempo-Map speichern: Die Zeile zeigt dann **Takt 1 bei** und die Zeit.",
           "Mit markierten Teilen auf einer gekürzten Aufnahme wird die Map verwendet (siehe [[live-v2-track-sections]]).",
         ],
       },
+      { type: "shot", id: "live-v2-bar1-found", caption: "Die Tempo-Map eines Tracks ohne Takt 1: wo die Band einsetzt, und Verwenden." },
       {
         type: "note",
         tone: "privacy",
@@ -467,15 +470,16 @@ export const liveV2Texts: AreaText['articles'] = [
       },
       {
         type: "table",
-        head: ["Prüfung", "Bereit, wenn"],
+        head: ["Prüfung", "Bereit, wenn", "Wie ein Admin es behebt"],
         rows: [
-          ["**Tempo**", "Der Song hat ein BPM. Ohne kann Live ihm nicht folgen."],
-          ["**Takt 1**", "Der Song hat keinen Track, oder Takt 1 ist in seinem Track gesetzt (siehe [[live-v2-tempo-map]]). Ohne können Track und Bildschirme um das Einzählen versetzt sein."],
-          ["**Akkorde**", "Der Song hat ein Akkord-Chart, Akkorde über dem Text oder Akkordzeilen (siehe [[live-v2-chords-on-the-beat]]). Mit nur dem Text zeigt Live den Text. Ist nichts geschrieben, ist das nur ein Hinweis: Live spielt trotzdem den Track und den Klick, und der Song zählt nicht als nicht bereit."],
-          ["**Textzeilen**", "Mit [[live-v2-sync-lines]] synchronisiert oder aus der Länge des Songs geschätzt (nur zur Info). Ändert sich der Text nach dem Synchronisieren, müssen die Zeilen neu synchronisiert werden: Das ist zu beheben."],
-          ["**Track-Länge**", "Der Track ist nicht viel kürzer als der Text, oder die Teile, die er spielt, sind markiert (siehe [[live-v2-track-sections]]). Sonst würde eine gekürzte Version, etwa ein Medley, den ganzen Text auf weniger Zeit verteilen."],
+          ["**Tempo**", "Der Song hat ein BPM. Ohne kann Live ihm nicht folgen.", "Tippe das Tempo im Song-Formular."],
+          ["**Takt 1**", "Der Song hat keinen Track, oder Takt 1 ist in seinem Track gesetzt (siehe [[live-v2-tempo-map]]). Ohne können Track und Bildschirme um das Einzählen versetzt sein.", "Lege im Song-Formular unter **Tempo-Map** fest, wo Takt 1 ist. Die App kann ihn im Track finden."],
+          ["**Akkorde**", "Der Song hat ein Akkord-Chart, Akkorde über dem Text oder Akkordzeilen (siehe [[live-v2-chords-on-the-beat]]). Mit nur dem Text zeigt Live den Text. Ist nichts geschrieben, ist das nur ein Hinweis: Live spielt trotzdem den Track und den Klick, und der Song zählt nicht als nicht bereit.", "Nichts zu beheben. Damit in Live Akkorde leuchten, schreib sie über den Text oder in Zeilen, oder importiere ein Akkord-Chart."],
+          ["**Textzeilen**", "Mit [[live-v2-sync-lines]] synchronisiert oder aus der Länge des Songs geschätzt (nur zur Info). Ändert sich der Text nach dem Synchronisieren, müssen die Zeilen neu synchronisiert werden: Das ist zu beheben.", "Synchronisiere die Zeilen im Songformular unter **Zeilen synchronisieren** neu."],
+          ["**Track-Länge**", "Der Track ist nicht viel kürzer als der Text, oder die Teile, die er spielt, sind markiert (siehe [[live-v2-track-sections]]). Sonst würde eine gekürzte Version, etwa ein Medley, den ganzen Text auf weniger Zeit verteilen.", "Markiere im Formular des Songs unter **Teile dieses Tracks** die Teile, die der Track spielt."],
         ],
       },
+      { type: "shot", id: "live-v2-ready-song", caption: "Bereit für Live bei einem Song, dessen Track noch keinen Takt 1 hat: jede Prüfung, und wie ein Admin sie behebt." },
       {
         type: "list",
         title: "In einer Setlist",
@@ -484,10 +488,11 @@ export const liveV2Texts: AreaText['articles'] = [
           "Wenn alle Songs bereit sind, steht dort **Alle Songs sind bereit für Live**.",
         ],
       },
+      { type: "shot", id: "live-v2-ready-setlist", caption: "Die Setlist von heute Abend: Die Zeile unter den Songs sagt, dass ein Song nicht bereit für Live ist." },
       {
         type: "note",
         tone: "tip",
-        text: "Admins sehen, wie sie jede Prüfung beheben, und **Song bearbeiten** öffnet das Formular des Songs. Mitglieder sehen, was fehlt, und ihre Admins beheben es.",
+        text: "Admins sehen, wie sie jede Prüfung beheben, und **Song bearbeiten** öffnet das Formular des Songs. Mitglieder sehen nur den Stand: was jede Prüfung gefunden hat, ohne Lösungen und ohne Taste. Bei einer Setlist lesen sie „Eure Admins können das vor dem Gig beheben.“",
       },
     ],
   },
@@ -514,6 +519,7 @@ export const liveV2Texts: AreaText['articles'] = [
         title: "Zur Aufnahme mittippen",
         items: ["Tippe auf **Play**. Auf der großen Taste siehst du die nächste Zeile. Auf dem iPhone Duo in der Laptop-Haltung stehen die Zeilen oben und die Tasten unten, unter deinen Händen.", "Tippe auf die Taste, wenn jede Zeile beginnt. Eine Akkordzeile ohne Gesang danach, etwa ein Intro oder ein Solo, tippst du, wenn ihre Akkorde beginnen; eine Akkordzeile mit gesungenen Zeilen danach beginnt mit ihnen.", "Zu früh getippt? **Rückgängig** nimmt den letzten Tipp zurück. Den Faden verloren? **5 s zurück** spult den Track zurück und entfernt die Zeilen, die danach getippt wurden. **Von vorn** entfernt alle.", "Sind alle Zeilen getippt, tippe auf **Speichern**."],
       },
+      { type: "shot", id: "live-v2-sync-lines", caption: "Zeilen synchronisieren, während der Track läuft: drei Zeilen getippt, die nächste auf der großen Taste." },
       {
         type: "steps",
         title: "Ohne Track: Takte pro Zeile",
@@ -555,6 +561,7 @@ export const liveV2Texts: AreaText['articles'] = [
           "Tippe auf **Speichern**. Es wird sofort beim Song gespeichert.",
         ],
       },
+      { type: "shot", id: "live-v2-track-sections", caption: "Teile dieses Tracks: die Reihenfolge der Aufnahme, Teil hinzufügen, Wie notiert und Speichern." },
       {
         type: "list",
         title: "Gut zu wissen",

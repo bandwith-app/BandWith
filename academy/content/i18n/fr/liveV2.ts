@@ -15,6 +15,7 @@ export const liveV2Texts: AreaText['articles'] = [
         type: "p",
         text: "Le Live s’ouvre sur le morceau. Un bandeau en haut dit où en est le groupe dans la setlist, le morceau occupe le centre et trois gros boutons sont en bas. Tout le reste est dans **Options** (voir [[live-v2-options]]).",
       },
+      { type: "shot", id: "live-v2-screen", caption: "Live avant le premier morceau : le morceau avec ses lignes d’accords, et Play avec le tempo du décompte." },
       {
         type: "list",
         title: "Le bandeau en haut",
@@ -227,8 +228,9 @@ export const liveV2Texts: AreaText['articles'] = [
     body: [
       {
         type: "p",
-        text: "Pendant que le groupe joue un morceau, l’accord à jouer maintenant s’allume sur son temps, dans la grille d’accords et dans les accords au-dessus des paroles. La mesure et la ligne où il se trouve gardent un léger surlignage.",
+        text: "Pendant que le groupe joue un morceau, l’accord à jouer maintenant s’allume sur son temps, dans la grille d’accords et dans les accords au-dessus des paroles. La mesure où il se trouve garde une légère surbrillance. La ligne en train d’être chantée est teintée, avec une fine barre le long de son bord gauche, pour retrouver ta place d’un coup d’œil. Rien ne bouge ni ne change de taille à l’écran.",
       },
+      { type: "shot", id: "live-v2-chords-lit", caption: "G allumé sur son temps dans la ligne d’accords du couplet, la ligne légèrement allumée et la ligne chantée teintée, avec la barre sur son bord." },
       {
         type: "list",
         items: [
@@ -440,11 +442,12 @@ export const liveV2Texts: AreaText['articles'] = [
         items: [
           "Si le morceau n’a pas encore de mesure 1, l’app écoute le début de l’enregistrement sur votre appareil. Si elle entend un décompte (baguettes ou clic avant le groupe), elle indique où le groupe entre, par exemple « Décompte trouvé : 4 coups. Mesure 1 à 0:01.840, là où le groupe entre. » Si le groupe commence après un silence, elle propose son premier coup.",
           "Touchez **L’utiliser** pour y placer la mesure 1, puis **Écouter avec le clic** pour vérifier, et **Enregistrer**. Rien n’est enregistré avant.",
-          "« Vérifiez à l’oreille. » signifie que les coups ne sont pas au tempo du morceau, ou que le morceau n’a pas encore de BPM.",
+          "« Vérifiez à l’oreille. » accompagne une proposition à vérifier : le premier coup du groupe après le silence, des coups qui ne sont pas au tempo du morceau, ou un morceau qui n’a pas encore de BPM.",
           "La mesure 1 peut être enregistrée sans carte de tempo : la ligne indique alors **Mesure 1 à** et le temps.",
           "Avec les sections marquées sur un enregistrement coupé, la carte est utilisée (voir [[live-v2-track-sections]]).",
         ],
       },
+      { type: "shot", id: "live-v2-bar1-found", caption: "La carte de tempo d’une piste sans mesure 1 : où le groupe commence, et L’utiliser." },
       {
         type: "note",
         tone: "privacy",
@@ -467,15 +470,16 @@ export const liveV2Texts: AreaText['articles'] = [
       },
       {
         type: "table",
-        head: ["Vérification", "Prêt quand"],
+        head: ["Vérification", "Prêt quand", "Comment un admin le règle"],
         rows: [
-          ["**Tempo**", "Le morceau a un BPM. Sans lui, Live ne peut pas le suivre."],
-          ["**Mesure 1**", "Le morceau n’a pas de piste, ou la mesure 1 est réglée dans sa piste (voir [[live-v2-tempo-map]]). Sans elle, la piste et les écrans peuvent être décalés du décompte."],
-          ["**Accords**", "Le morceau a une grille d’accords, des accords au-dessus des paroles ou des lignes d’accords (voir [[live-v2-chords-on-the-beat]]). Avec les paroles seules, Live affiche les paroles. Sans rien d’écrit, c’est une simple information : Live joue quand même la piste et le clic, et le morceau ne compte pas parmi ceux qui ne sont pas prêts."],
-          ["**Lignes des paroles**", "Synchronisées avec [[live-v2-sync-lines]], ou estimées d’après la durée du morceau (pour information). Si les paroles changent après une synchronisation, les lignes sont à resynchroniser : c’est à corriger."],
-          ["**Durée de la piste**", "La piste n’est pas beaucoup plus courte que les paroles, ou les sections qu’elle joue sont marquées (voir [[live-v2-track-sections]]). Sinon une version coupée, comme un medley, étalerait toutes les paroles sur moins de temps."],
+          ["**Tempo**", "Le morceau a un BPM. Sans lui, Live ne peut pas le suivre.", "Tape le tempo dans la fiche du morceau."],
+          ["**Mesure 1**", "Le morceau n’a pas de piste, ou la mesure 1 est réglée dans sa piste (voir [[live-v2-tempo-map]]). Sans elle, la piste et les écrans peuvent être décalés du décompte.", "Indique où est la mesure 1 dans la fiche du morceau, sous **Carte de tempo**. L’app peut la trouver dans la piste."],
+          ["**Accords**", "Le morceau a une grille d’accords, des accords au-dessus des paroles ou des lignes d’accords (voir [[live-v2-chords-on-the-beat]]). Avec les paroles seules, Live affiche les paroles. Sans rien d’écrit, c’est une simple information : Live joue quand même la piste et le clic, et le morceau ne compte pas parmi ceux qui ne sont pas prêts.", "Rien à régler. Pour allumer les accords dans Live, écris-les au-dessus des paroles ou en lignes, ou importe une grille d’accords."],
+          ["**Lignes des paroles**", "Synchronisées avec [[live-v2-sync-lines]], ou estimées d’après la durée du morceau (pour information). Si les paroles changent après une synchronisation, les lignes sont à resynchroniser : c’est à corriger.", "Resynchronise les lignes dans la fiche du morceau, sous **Synchroniser les lignes**."],
+          ["**Durée de la piste**", "La piste n’est pas beaucoup plus courte que les paroles, ou les sections qu’elle joue sont marquées (voir [[live-v2-track-sections]]). Sinon une version coupée, comme un medley, étalerait toutes les paroles sur moins de temps.", "Marque les sections que joue la piste dans la fiche du morceau, sous **Sections de cette piste**."],
         ],
       },
+      { type: "shot", id: "live-v2-ready-song", caption: "Prêt pour Live sur un morceau dont la piste n’a pas encore de mesure 1 : chaque vérification, et comment un admin la règle." },
       {
         type: "list",
         title: "Sur une setlist",
@@ -484,10 +488,11 @@ export const liveV2Texts: AreaText['articles'] = [
           "Quand tous les morceaux sont prêts, la ligne indique **Tous les morceaux sont prêts pour Live**.",
         ],
       },
+      { type: "shot", id: "live-v2-ready-setlist", caption: "La setlist de ce soir : la ligne sous les morceaux dit qu’un morceau n’est pas prêt pour Live." },
       {
         type: "note",
         tone: "tip",
-        text: "Les admins voient comment régler chaque vérification, et **Modifier le morceau** ouvre la fiche du morceau. Les membres voient ce qui manque, et leurs admins le règlent.",
+        text: "Les admins voient comment régler chaque vérification, et **Modifier le morceau** ouvre la fiche du morceau. Les membres ne voient que l’état : ce que chaque vérification a trouvé, sans solution et sans bouton. Sur une setlist, ils lisent « Tes admins peuvent les régler avant le concert. »",
       },
     ],
   },
@@ -514,6 +519,7 @@ export const liveV2Texts: AreaText['articles'] = [
         title: "Tape en rythme sur la piste",
         items: ["Touche **Play**. Sur le grand bouton, tu vois la prochaine ligne à taper. Sur l’iPhone Duo en posture Laptop, les lignes sont sur la moitié du haut et les boutons sur celle du bas, sous tes mains.", "Touche le bouton quand chaque ligne commence. Une ligne d’accords sans rien de chanté après, comme une intro ou un solo, se tape quand ses accords commencent ; une ligne d’accords suivie de lignes chantées commence avec elles.", "Trop tôt ? **Annuler** retire le dernier tap. Perdu ? **Retour 5 s** ramène la piste en arrière et retire les lignes tapées après ce point. **Recommencer** les retire toutes.", "Quand toutes les lignes sont marquées, touche **Enregistrer**."],
       },
+      { type: "shot", id: "live-v2-sync-lines", caption: "Synchroniser les lignes pendant que la piste joue : trois lignes tapées, la suivante sur le grand bouton." },
       {
         type: "steps",
         title: "Sans piste : mesures par ligne",
@@ -555,6 +561,7 @@ export const liveV2Texts: AreaText['articles'] = [
           "Touchez **Enregistrer**. C’est enregistré tout de suite sur le morceau.",
         ],
       },
+      { type: "shot", id: "live-v2-track-sections", caption: "Sections de cette piste : l’ordre joué par l’enregistrement, Ajouter une section, Comme écrit et Enregistrer." },
       {
         type: "list",
         title: "Bon à savoir",

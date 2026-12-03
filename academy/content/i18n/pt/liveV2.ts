@@ -15,6 +15,7 @@ export const liveV2Texts: AreaText['articles'] = [
         type: "p",
         text: "O Live abre na música. Uma faixa no alto diz em que ponto da setlist a banda está, a música ocupa o centro e três botões grandes ficam embaixo. Todo o resto está em **Opções** (veja [[live-v2-options]]).",
       },
+      { type: "shot", id: "live-v2-screen", caption: "O Live antes da primeira música: a música com suas linhas de acordes, e Play com o andamento da contagem." },
       {
         type: "list",
         title: "A faixa no alto",
@@ -227,8 +228,9 @@ export const liveV2Texts: AreaText['articles'] = [
     body: [
       {
         type: "p",
-        text: "Enquanto a banda toca uma música, o acorde a tocar agora acende no seu tempo, na grade de acordes e nos acordes sobre a letra. O compasso e a linha em que ele está ficam com um destaque suave.",
+        text: "Enquanto a banda toca uma música, o acorde a tocar agora acende no seu tempo, na cifra e nos acordes sobre a letra. O compasso em que ele está mantém um destaque suave. A linha que está sendo cantada fica colorida, com uma barra fina ao longo da borda esquerda, para você achar seu lugar num relance. Nada na tela se mexe ou muda de tamanho.",
       },
+      { type: "shot", id: "live-v2-chords-lit", caption: "G aceso no seu tempo na linha de acordes da estrofe, a linha levemente acesa e a linha cantada colorida, com a barra na borda." },
       {
         type: "list",
         items: [
@@ -440,11 +442,12 @@ export const liveV2Texts: AreaText['articles'] = [
         items: [
           "Se a música ainda não tem compasso 1, o app escuta o início da gravação no seu aparelho. Se ouvir uma contagem (baquetas ou um clique antes da banda), ele diz onde a banda entra, por exemplo “Contagem encontrada: 4 batidas. Compasso 1 em 0:01.840, onde a banda entra.” Se a banda começa depois de um silêncio, ele propõe a primeira batida dela.",
           "Toque em **Usar** para pôr o compasso 1 ali, depois em **Ouvir com o clique** para conferir e em **Salvar**. Nada é salvo antes disso.",
-          "“Confira de ouvido.” quer dizer que as batidas não estão no andamento da música, ou que a música ainda não tem BPM.",
+          "“Confira de ouvido.” acompanha uma sugestão para conferir: a primeira batida da banda depois do silêncio, batidas fora do andamento da música, ou uma música que ainda não tem BPM.",
           "O compasso 1 pode ser salvo sem mapa de andamento: a linha mostra então **Compasso 1 em** e o tempo.",
           "Com as seções marcadas numa gravação cortada, o mapa é usado (veja [[live-v2-track-sections]]).",
         ],
       },
+      { type: "shot", id: "live-v2-bar1-found", caption: "O mapa de andamento de uma faixa ainda sem compasso 1: onde a banda começa, e Usar." },
       {
         type: "note",
         tone: "privacy",
@@ -467,15 +470,16 @@ export const liveV2Texts: AreaText['articles'] = [
       },
       {
         type: "table",
-        head: ["Verificação", "Pronta quando"],
+        head: ["Verificação", "Pronta quando", "Como um admin corrige"],
         rows: [
-          ["**Andamento**", "A música tem um BPM. Sem ele, o Live não consegue acompanhá-la."],
-          ["**Compasso 1**", "A música não tem faixa, ou o compasso 1 está definido na faixa (veja [[live-v2-tempo-map]]). Sem ele, a faixa e as telas podem ficar defasadas pela contagem."],
-          ["**Acordes**", "A música tem cifra, acordes sobre a letra ou linhas de acordes (veja [[live-v2-chords-on-the-beat]]). Só com a letra, o Live mostra a letra. Sem nada escrito, é só uma informação: o Live toca a faixa e o clique mesmo assim, e a música não conta como não pronta."],
-          ["**Linhas da letra**", "Sincronizadas com [[live-v2-sync-lines]], ou estimadas pela duração da música (só informação). Se a letra mudar depois de sincronizar, as linhas precisam ser sincronizadas de novo: isso é para corrigir."],
-          ["**Duração da faixa**", "A faixa não é muito mais curta que a letra, ou as seções que ela toca estão marcadas (veja [[live-v2-track-sections]]). Senão uma versão cortada, como um medley, espalharia toda a letra em menos tempo."],
+          ["**Andamento**", "A música tem um BPM. Sem ele, o Live não consegue acompanhá-la.", "Marque o andamento na ficha da música."],
+          ["**Compasso 1**", "A música não tem faixa, ou o compasso 1 está definido na faixa (veja [[live-v2-tempo-map]]). Sem ele, a faixa e as telas podem ficar defasadas pela contagem.", "Defina onde está o compasso 1 na ficha da música, em **Mapa de andamento**. O app pode encontrá-lo na faixa."],
+          ["**Acordes**", "A música tem cifra, acordes sobre a letra ou linhas de acordes (veja [[live-v2-chords-on-the-beat]]). Só com a letra, o Live mostra a letra. Sem nada escrito, é só uma informação: o Live toca a faixa e o clique mesmo assim, e a música não conta como não pronta.", "Nada a corrigir. Para acender acordes no Live, escreva-os sobre a letra ou em linhas, ou importe uma cifra."],
+          ["**Linhas da letra**", "Sincronizadas com [[live-v2-sync-lines]], ou estimadas pela duração da música (só informação). Se a letra mudar depois de sincronizar, as linhas precisam ser sincronizadas de novo: isso é para corrigir.", "Sincronize as linhas de novo na ficha da música, em **Sincronizar linhas**."],
+          ["**Duração da faixa**", "A faixa não é muito mais curta que a letra, ou as seções que ela toca estão marcadas (veja [[live-v2-track-sections]]). Senão uma versão cortada, como um medley, espalharia toda a letra em menos tempo.", "Marque as seções que a faixa toca na ficha da música, em **Seções desta faixa**."],
         ],
       },
+      { type: "shot", id: "live-v2-ready-song", caption: "Pronta para o Live numa música cuja faixa ainda não tem compasso 1: cada verificação, e como um admin corrige." },
       {
         type: "list",
         title: "Em um setlist",
@@ -484,10 +488,11 @@ export const liveV2Texts: AreaText['articles'] = [
           "Quando todas as músicas estão prontas, a linha diz **Todas as músicas estão prontas para o Live**.",
         ],
       },
+      { type: "shot", id: "live-v2-ready-setlist", caption: "O setlist de hoje à noite: a linha embaixo das músicas diz que uma música não está pronta para o Live." },
       {
         type: "note",
         tone: "tip",
-        text: "Os admins veem como corrigir cada verificação, e **Editar a música** abre a ficha da música. Os membros veem o que falta, e os admins deles corrigem.",
+        text: "Os admins veem como corrigir cada verificação, e **Editar a música** abre a ficha da música. Os membros veem só o estado: o que cada verificação encontrou, sem correções e sem botão. Num setlist eles leem “Seus admins podem corrigir isso antes do show.”",
       },
     ],
   },
@@ -514,6 +519,7 @@ export const liveV2Texts: AreaText['articles'] = [
         title: "Marque no ritmo da faixa",
         items: ["Toque em **Play**. No botão grande você vê a próxima linha a marcar. No iPhone Duo na posição Laptop, as linhas ficam na metade de cima e os botões na de baixo, sob suas mãos.", "Toque no botão quando cada linha começar. Uma linha de acordes sem nada cantado depois, como uma intro ou um solo, é marcada quando os acordes começam; uma linha de acordes com linhas cantadas depois começa com elas.", "Tocou cedo demais? **Desfazer** tira o último toque. Se perdeu? **Voltar 5 s** volta a faixa e tira as linhas marcadas depois desse ponto. **Recomeçar** tira todas.", "Quando todas as linhas estiverem marcadas, toque em **Salvar**."],
       },
+      { type: "shot", id: "live-v2-sync-lines", caption: "Sincronizar linhas enquanto a faixa toca: três linhas marcadas, a próxima no botão grande." },
       {
         type: "steps",
         title: "Sem faixa: compassos por linha",
@@ -555,6 +561,7 @@ export const liveV2Texts: AreaText['articles'] = [
           "Toque em **Salvar**. Fica salvo na música na hora.",
         ],
       },
+      { type: "shot", id: "live-v2-track-sections", caption: "Seções desta faixa: a ordem que a gravação toca, Adicionar uma seção, Como está escrito e Salvar." },
       {
         type: "list",
         title: "Bom saber",

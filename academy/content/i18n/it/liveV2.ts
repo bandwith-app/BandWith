@@ -15,6 +15,7 @@ export const liveV2Texts: AreaText['articles'] = [
         type: "p",
         text: "Live si apre sul brano. Una striscia in alto dice a che punto della scaletta è la band, il brano occupa il centro e tre grandi pulsanti stanno in basso. Tutto il resto è in **Opzioni** (vedi [[live-v2-options]]).",
       },
+      { type: "shot", id: "live-v2-screen", caption: "Live prima del primo brano: il brano con le sue righe di accordi, e Play con il tempo del conteggio." },
       {
         type: "list",
         title: "La striscia in alto",
@@ -227,8 +228,9 @@ export const liveV2Texts: AreaText['articles'] = [
     body: [
       {
         type: "p",
-        text: "Mentre la band suona un brano, l’accordo da suonare ora si accende sul suo movimento, nella griglia accordi e negli accordi sopra il testo. La battuta e la riga in cui si trova restano leggermente evidenziate.",
+        text: "Mentre la band suona un brano, l’accordo da suonare ora si accende sul suo movimento, nella griglia accordi e negli accordi sopra il testo. La battuta in cui si trova resta leggermente evidenziata. La riga che si sta cantando è colorata, con una barra sottile lungo il bordo sinistro, così ritrovi il punto con un’occhiata. Sullo schermo niente si sposta o cambia dimensione.",
       },
+      { type: "shot", id: "live-v2-chords-lit", caption: "Il G acceso sul suo movimento nella riga di accordi della strofa, la riga di accordi leggermente accesa e la riga cantata colorata, con la barra sul bordo." },
       {
         type: "list",
         items: [
@@ -440,11 +442,12 @@ export const liveV2Texts: AreaText['articles'] = [
         items: [
           "Se il brano non ha ancora la battuta 1, l’app ascolta l’inizio della registrazione sul tuo dispositivo. Se sente un conteggio (bacchette o un click prima della band), dice dove entra la band, per esempio “Conteggio trovato: 4 colpi. Battuta 1 a 0:01.840, dove entra la band.” Se la band parte dopo un silenzio, propone il suo primo colpo.",
           "Tocca **Usalo** per spostare lì la battuta 1, poi **Ascolta con il click** per controllarla e **Salva**. Finché non salvi, non cambia nulla.",
-          "“Controllala a orecchio.” vuol dire che i colpi non sono al tempo del brano, o che il brano non ha ancora un BPM.",
+          "“Controllala a orecchio.” accompagna una proposta da verificare: il primo colpo della band dopo il silenzio, colpi che non sono al tempo del brano, o un brano ancora senza BPM.",
           "La battuta 1 si può salvare anche senza mappa del tempo: la riga dice allora **Battuta 1 a** e il tempo.",
           "Con le sezioni segnate su una registrazione tagliata, la mappa si usa (vedi [[live-v2-track-sections]]).",
         ],
       },
+      { type: "shot", id: "live-v2-bar1-found", caption: "La mappa del tempo di una traccia ancora senza battuta 1: dove parte la band, e Usalo." },
       {
         type: "note",
         tone: "privacy",
@@ -467,15 +470,16 @@ export const liveV2Texts: AreaText['articles'] = [
       },
       {
         type: "table",
-        head: ["Controllo", "Pronto quando"],
+        head: ["Controllo", "Pronto quando", "Come lo sistema un admin"],
         rows: [
-          ["**Tempo**", "Il brano ha un BPM. Senza, Live non può seguirlo."],
-          ["**Battuta 1**", "Il brano non ha traccia, oppure la battuta 1 è impostata nella sua traccia (vedi [[live-v2-tempo-map]]). Senza, traccia e schermi possono sfasare di tutto il conteggio."],
-          ["**Accordi**", "Il brano ha una griglia di accordi, accordi sopra le parole o righe di accordi (vedi [[live-v2-chords-on-the-beat]]). Con il solo testo, Live mostra il testo. Senza niente di scritto è solo un’informazione: Live suona comunque la traccia e il click, e il brano non conta tra quelli non pronti."],
-          ["**Righe del testo**", "Sincronizzate con [[live-v2-sync-lines]], oppure stimate dalla durata del brano (solo un’informazione). Se il testo cambia dopo una sincronizzazione, le righe vanno sincronizzate di nuovo: è una cosa da sistemare."],
-          ["**Durata della traccia**", "La traccia non è molto più corta del testo, oppure le sezioni che suona sono segnate (vedi [[live-v2-track-sections]]). Altrimenti una versione tagliata, come un medley, spalmerebbe tutto il testo su meno tempo."],
+          ["**Tempo**", "Il brano ha un BPM. Senza, Live non può seguirlo.", "Batti il tempo nella scheda del brano."],
+          ["**Battuta 1**", "Il brano non ha traccia, oppure la battuta 1 è impostata nella sua traccia (vedi [[live-v2-tempo-map]]). Senza, traccia e schermi possono sfasare di tutto il conteggio.", "Imposta dov’è la battuta 1 nella scheda del brano, in **Mappa del tempo**. L’app può trovarla nella traccia."],
+          ["**Accordi**", "Il brano ha una griglia di accordi, accordi sopra le parole o righe di accordi (vedi [[live-v2-chords-on-the-beat]]). Con il solo testo, Live mostra il testo. Senza niente di scritto è solo un’informazione: Live suona comunque la traccia e il click, e il brano non conta tra quelli non pronti.", "Niente da sistemare. Per accendere gli accordi in Live, scrivili sopra le parole o in righe, oppure importa una griglia di accordi."],
+          ["**Righe del testo**", "Sincronizzate con [[live-v2-sync-lines]], oppure stimate dalla durata del brano (solo un’informazione). Se il testo cambia dopo una sincronizzazione, le righe vanno sincronizzate di nuovo: è una cosa da sistemare.", "Sincronizza di nuovo le righe nella scheda del brano, in **Sincronizza righe**."],
+          ["**Durata della traccia**", "La traccia non è molto più corta del testo, oppure le sezioni che suona sono segnate (vedi [[live-v2-track-sections]]). Altrimenti una versione tagliata, come un medley, spalmerebbe tutto il testo su meno tempo.", "Segna le sezioni che suona la traccia nella scheda del brano, in **Sezioni di questa traccia**."],
         ],
       },
+      { type: "shot", id: "live-v2-ready-song", caption: "Pronto per Live su un brano la cui traccia non ha ancora la battuta 1: ogni controllo, e come lo sistema un admin." },
       {
         type: "list",
         title: "Su una scaletta",
@@ -484,10 +488,11 @@ export const liveV2Texts: AreaText['articles'] = [
           "Quando tutti i brani sono pronti, la riga dice **Tutti i brani sono pronti per Live**.",
         ],
       },
+      { type: "shot", id: "live-v2-ready-setlist", caption: "La scaletta di stasera: la riga sotto i brani dice che un brano non è pronto per Live." },
       {
         type: "note",
         tone: "tip",
-        text: "Gli admin vedono come sistemare ogni controllo, e **Modifica il brano** apre la scheda del brano. I membri vedono cosa manca, e lo sistemano i loro admin.",
+        text: "Gli admin vedono come sistemare ogni controllo, e **Modifica il brano** apre la scheda del brano. I membri vedono solo lo stato: cosa ha trovato ogni controllo, senza soluzioni e senza pulsante. Su una scaletta leggono “I tuoi admin possono sistemarli prima della data.”",
       },
     ],
   },
@@ -514,6 +519,7 @@ export const liveV2Texts: AreaText['articles'] = [
         title: "Tocca a tempo sulla traccia",
         items: ["Tocca **Play**. Sul pulsante grande vedi la prossima riga da toccare. Sull’iPhone Duo in posizione Laptop le righe sono nella metà in alto e i pulsanti nella metà in basso, sotto le mani.", "Tocca il pulsante quando inizia ogni riga. Una riga di accordi senza nulla di cantato dopo, come un intro o un assolo, si tocca quando partono i suoi accordi; una riga con righe cantate dopo parte con loro.", "Toccato troppo presto? **Annulla** toglie l’ultimo tocco. Hai perso il punto? **Indietro 5 s** riporta indietro la traccia e toglie le righe toccate dopo quel punto. **Ricomincia** le toglie tutte.", "Quando tutte le righe sono segnate, tocca **Salva**."],
       },
+      { type: "shot", id: "live-v2-sync-lines", caption: "Sincronizza righe mentre suona la traccia: tre righe toccate, la successiva sul pulsante grande." },
       {
         type: "steps",
         title: "Senza traccia: battute per riga",
@@ -555,6 +561,7 @@ export const liveV2Texts: AreaText['articles'] = [
           "Tocca **Salva**. Si salva subito sul brano.",
         ],
       },
+      { type: "shot", id: "live-v2-track-sections", caption: "Sezioni di questa traccia: l’ordine in cui le suona la registrazione, Aggiungi una sezione, Come scritto e Salva." },
       {
         type: "list",
         title: "Buono a sapersi",
