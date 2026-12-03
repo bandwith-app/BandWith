@@ -291,13 +291,15 @@ async function regiaList(app: App) {
   return sheet;
 }
 
-/** Back to admin, confirmed: Live with the Regia bar. */
+/** Back to admin, confirmed: Live with the Regia bar (in Laptop pose the full screen is a fold split, not a dialog). */
 async function regiaBackToAdmin(app: App) {
-  await regiaFull(app).getByRole('button', { name: app.t('Back to admin'), exact: true }).first().click();
+  const from = isLaptop() ? app.page.getByRole('region', { name: app.t('Controls'), exact: true }) : regiaFull(app);
+  await from.getByRole('button', { name: app.t('Back to admin'), exact: true }).filter({ visible: true }).first().click();
   const ask = app.page.getByRole('alertdialog', { name: app.t('Back to admin?') });
   await expect(ask).toBeVisible();
   await ask.getByRole('button', { name: app.t('Back to admin'), exact: true }).click();
   await expect(regiaFull(app)).toHaveCount(0);
+  await expect(app.page.getByRole('button', { name: app.t('Back to admin'), exact: true }).filter({ visible: true })).toHaveCount(0);
 }
 
 test.describe('Stage manager mode (Regia): the admin plays, the band follows', () => {
@@ -481,6 +483,98 @@ test.describe('Stage manager mode (Regia): the admin plays, the band follows', (
     // Play and Stop stay on screen too, and the warnings can still be read (they scroll).
     await expect(bar.getByRole('button', { name: app.t('Stop') })).toBeInViewport({ ratio: 1 });
     await app.check('Stage, Regia bar with speaker warning and audio error, three rows');
+  });
+
+  test('@smoke Live v2 with a song open: the Stage manager card stays whole and tappable in every posture, warnings included', async ({ app }) => {
+    // Release gate 2, 12-03: Live v2, Regia on, speaker warning and a dead link.
+    // D6 (Duo laptop): the card lay under the lyrics and the NOW/NEXT deck, nothing on it reachable.
+    // D7 (Duo closed on its side): the card was squeezed to a 34 px strip, only its label readable.
+    // Either way the only way out was Exit Live (Options has no Regia entry while it's on).
+    const title = SEED.gigToday;
+    await app.page.context().route('**/regia-e2e/**', (route) =>
+      route.request().url().endsWith('/0.wav')
+        ? route.fulfill({ status: 404, contentType: 'text/html', body: '<html>Not found</html>' })
+        : route.fulfill({ status: 200, contentType: 'audio/wav', body: silentWav(), headers: { 'access-control-allow-origin': '*' } }),
+    );
+    await app.page.addInitScript(() => {
+      (window as unknown as { __bwAudioOutput: unknown }).__bwAudioOutput = { kind: 'speaker', name: '' };
+    });
+    await openWith(app, (db) => {
+      db.songs.forEach((s, i) => {
+        s.audio_url = `https://media.example/regia-e2e/${i}.wav`;
+        s.lyrics = Array.from({ length: 6 }, (_, k) => `[Verse ${k + 1}]\n[C]Lights come up over [F]Brooklyn\n[G]Everybody on their [C]feet\n[Am]Ferry horns across the [F]water\n[G]Nobody leaves the [C]street`).join('\n');
+      });
+    });
+    await app.page.evaluate(() => {
+      localStorage.setItem('bw-song-view', 'chords');
+      localStorage.setItem('bw-live-v2', 'on');
+    });
+    await openEvent(app, title);
+    await openLive(app, 'gig', title);
+    // Live v2 opens on the song: the Regia is turned on from Options.
+    await app.page.locator('button[data-v2-options]').filter({ visible: true }).first().click();
+    await app.page.getByRole('button', { name: app.t('Stage manager: play audio here') }).filter({ visible: true }).first().click();
+    const speaker = app.t('The sound is coming from this device’s speaker. Plug in the cable to the mixer.');
+    // Its full screen first. In Laptop pose the speaker warning sat beside Back to admin, half off the screen's side.
+    if (isLaptop()) {
+      const warning = app.page.getByRole('region', { name: app.t('Controls'), exact: true }).getByRole('alert').filter({ hasText: speaker });
+      await expect(warning).toBeVisible();
+      const r = await warning.evaluate((el) => ({ left: el.getBoundingClientRect().left, right: el.getBoundingClientRect().right, width: window.innerWidth }));
+      expect(r.left, 'speaker warning off the left edge').toBeGreaterThanOrEqual(0);
+      expect(r.right, 'speaker warning off the right edge').toBeLessThanOrEqual(r.width);
+    }
+    await regiaBackToAdmin(app);
+    const bar = app.page.getByRole('region', { name: app.t('Stage manager'), exact: true }).filter({ visible: true });
+    await expect(bar).toHaveCount(1);
+    await expect(bar.getByText(speaker)).toBeAttached();
+    await expect(bar.getByRole('alert').filter({ hasText: /can’t be played/ })).toBeAttached();
+    await app.settle();
+
+    // The Laptop pose's hinge (e2e/support/devices.ts, duo-laptop): nothing to tap may sit on it.
+    const fold = isLaptop() ? { top: 455, bottom: 495 } : null;
+    /** On screen, the top element at its centre (nothing over it), and off the Duo's hinge. */
+    const reachable = (el: Element, band: { top: number; bottom: number } | null) => {
+      const r = el.getBoundingClientRect();
+      const x = r.left + r.width / 2;
+      const y = r.top + r.height / 2;
+      const inView = r.top >= 0 && r.left >= 0 && r.bottom <= window.innerHeight && r.right <= window.innerWidth && r.height > 0;
+      const top = inView ? document.elementFromPoint(x, y) : null;
+      const onHinge = !!band && r.bottom > band.top && r.top < band.bottom;
+      return {
+        ok: inView && !!top && el.contains(top) && !onHinge,
+        rect: `${Math.round(r.top)}–${Math.round(r.bottom)}`,
+        onHinge,
+        over: top && !el.contains(top) ? (top.getAttribute('aria-label') || top.textContent || top.tagName).slice(0, 40) : null,
+      };
+    };
+    const controls = {
+      'full screen': bar.getByRole('button', { name: app.t('Stage manager full screen') }),
+      'turn off': bar.getByRole('button', { name: app.t('Turn off'), exact: true }),
+      play: bar.getByRole('button', { name: /^Play/ }).first(),
+      stop: bar.getByRole('button', { name: app.t('Stop') }),
+    };
+    const blocked: string[] = [];
+    const check = async (what: string, loc: (typeof controls)['play']) => {
+      const hit = await loc.evaluate(reachable, fold);
+      if (!hit.ok) blocked.push(`${what} ${hit.rect}${hit.onHinge ? ' on the hinge' : ''}${hit.over ? ` under "${hit.over}"` : ''}`);
+    };
+    // Every control, as it opens: no scrolling to find them.
+    for (const [what, loc] of Object.entries(controls)) await check(what, loc);
+    // The warnings can be read (scrolled to if the screen is short), and the controls stay put.
+    for (const alert of [bar.getByText(speaker), bar.getByRole('alert').filter({ hasText: /can’t be played/ })]) {
+      await alert.evaluate((el) => el.scrollIntoView({ block: 'nearest' }));
+      await check(`"${((await alert.textContent()) ?? '').slice(0, 30)}…"`, alert);
+      for (const [what, loc] of Object.entries(controls)) await check(`${what} (warning in view)`, loc);
+    }
+    expect(blocked, 'Stage manager controls hidden, squeezed or on the hinge').toEqual([]);
+    await app.check('Live v2, Regia card with speaker warning and audio error');
+
+    // Options keeps a way to the Regia while it's on: its full screen, and Turn off (gate 2: none while on).
+    await app.page.locator('button[data-v2-options]').filter({ visible: true }).first().click();
+    const options = app.page.locator('[data-v2-options-regia]').filter({ visible: true });
+    await expect(options.getByRole('button', { name: app.t('Turn off'), exact: true })).toBeVisible();
+    await options.getByRole('button', { name: app.t('Stage manager full screen') }).click();
+    await expect(app.page.getByRole('button', { name: app.t('Back to admin'), exact: true }).filter({ visible: true }).first()).toBeVisible();
   });
 
   test('the admin plays a song out of order on the Regia: a member jumps to it, sees it playing, and loads no audio', async ({ app }) => {

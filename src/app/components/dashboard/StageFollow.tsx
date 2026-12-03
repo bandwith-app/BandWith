@@ -743,6 +743,35 @@ const scroller = (el: Element | null): HTMLElement | null => {
   return null;
 };
 
+/**
+ * How much of the scrolling box's top is covered by what is pinned there (a sticky title
+ * row, as on the Duo's upright half in Laptop pose): what scrolls under it can't be read.
+ */
+const pinnedCover = (box: HTMLElement, boxTop: number): number => {
+  let cover = 0;
+  box.querySelectorAll<HTMLElement>('.sticky').forEach((el) => {
+    if (getComputedStyle(el).position !== 'sticky' || el.closest('[data-follow-on]')) return;
+    const r = el.getBoundingClientRect();
+    if (r.top <= boxTop + 2 && r.bottom > boxTop) cover = Math.max(cover, r.bottom - boxTop);
+  });
+  return cover;
+};
+
+/**
+ * Where the follow scroll puts the song: the sung line a third of the way down what can be
+ * read (under anything pinned on top), and, when the chord row looping under the lines sits
+ * above it, that row too, as long as the line still fits (release gate 2, N2).
+ */
+export function followScrollTop(p: { target: number; targetHeight: number; row: number | null; cover: number; height: number }): number {
+  const readable = p.height - p.cover;
+  let y = p.target - p.cover - readable / 3;
+  if (p.row != null && p.row < p.target) {
+    const lowest = p.target + p.targetHeight - p.height + 8;
+    y = Math.max(Math.min(y, p.row - p.cover - 8), lowest);
+  }
+  return Math.max(0, y);
+}
+
 /** After the player scrolls by hand, the song stays where they put it for a moment. */
 const HANDS_OFF_MS = 4000;
 /** Live v2: how long the leader holds a bar / line for "Sync here", and how far the finger may wander. */
@@ -805,6 +834,7 @@ export const FollowArea: React.FC<{ follow: FollowTempo; accent: string; childre
     if (frame.chartSection != null) mark(`[data-chart-section="${frame.chartSection}"]`);
     if (frame.lyricSection != null) mark(`[data-structure-section="${frame.lyricSection}"]`);
     const line = frame.line ? mark(`[data-line="${frame.line}"]`) : null;
+    let row: Element | null = null;
     // Live v2: the chord to play now (strong) and, inside the anticipation window, the next one (soft).
     if (frame.chords) {
       const chord = (key: string | null | undefined, kind: 'now' | 'next', where: 'chart' | 'lyric' | 'box') => {
@@ -823,7 +853,10 @@ export const FollowArea: React.FC<{ follow: FollowTempo; accent: string; childre
       const { chart, lyric } = frame.chords;
       // Live-ready songs (§3): a chord row looping under the sung lines stays softly lit while it plays.
       const rowLine = lyric.now?.key ? lyric.now.key.split(':').slice(0, 2).join(':') : null;
-      if (rowLine && rowLine !== frame.line) root.querySelector(`[data-line="${rowLine}"]`)?.setAttribute('data-follow-row', '');
+      if (rowLine && rowLine !== frame.line) {
+        row = root.querySelector(`[data-line="${rowLine}"]`);
+        row?.setAttribute('data-follow-row', '');
+      }
       chord(chart.now?.key, 'now', 'chart');
       chord(lyric.now?.key, 'now', 'lyric');
       chord(lyric.now?.box, 'now', 'box');
@@ -843,9 +876,17 @@ export const FollowArea: React.FC<{ follow: FollowTempo; accent: string; childre
     if (Date.now() - touchedAt.current < HANDS_OFF_MS) return;
     const box = scroller(target);
     if (!box) return;
-    const top = target.getBoundingClientRect().top - box.getBoundingClientRect().top + box.scrollTop;
-    // A third of the way down: what comes next stays readable.
-    box.scrollTo?.({ top: Math.max(0, top - box.clientHeight / 3), behavior: 'smooth' });
+    const boxTop = box.getBoundingClientRect().top;
+    const at = (el: Element) => el.getBoundingClientRect().top - boxTop + box.scrollTop;
+    // A third of the way down what can be read: what comes next stays readable.
+    const top = followScrollTop({
+      target: at(target),
+      targetHeight: target.getBoundingClientRect().height,
+      row: row && target === line ? at(row) : null,
+      cover: pinnedCover(box, boxTop),
+      height: box.clientHeight,
+    });
+    box.scrollTo?.({ top, behavior: 'smooth' });
   });
 
   return (

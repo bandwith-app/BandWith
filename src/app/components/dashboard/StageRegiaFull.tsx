@@ -649,8 +649,8 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
             <div className="flex flex-col gap-2 h-full min-h-0 px-4 pt-3 text-white">
               <div className="flex items-center gap-2 shrink-0">
                 {backButton(false)}
-                <span className="flex-1" />
-                {outputWarning}
+                {/* The room left beside Back to admin: the warning wraps there (it ran off the screen's side). */}
+                <div className="flex-1 min-w-0 flex justify-end">{outputWarning}</div>
               </div>
               <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain">{rows()}</div>
               {dock}
