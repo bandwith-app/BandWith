@@ -197,7 +197,7 @@ const music: AreaText = {
           head: ["Scheda", "Cosa mostra", "Quando"],
           rows: [
             ["**Testo e accordi**", "Le parole del brano. La prima riga delle note per la band sta in cima in un riquadro: toccalo per passare a **Note per la band**. Passa da **Testo** a **Testo e accordi**; sugli accordi, − e + accanto alla tonalità traspongono quello che vedi.", "Sempre. Si chiama **Testo** se il brano non ha accordi"],
-            ["**Spartito**", "La griglia degli accordi. **Apri spartito** apre lo spartito caricato o il link allo spartito.", "Se il brano ha una griglia accordi o uno spartito caricato"],
+            ["**Spartito**", "La griglia degli accordi. **Apri spartito** apre lo spartito caricato o il link allo spartito. − e + attorno alla tonalità lo traspongono per te, con la stessa tonalità di **Testo e accordi**.", "Se il brano ha una griglia accordi o uno spartito caricato"],
             ["**Audio**", "**Ascolta la registrazione** la fa partire nel mini player, e continua a suonare mentre leggi il testo; **Pausa** la ferma. Con solo un link, il pulsante è **Apri in Spotify** o **Apri in YouTube** e si apre fuori dall’app.", "Se il brano ha una registrazione o un link Spotify o YouTube"],
             ["**Note per la band**", "Quello che è stato annotato alle prove e le note della band sul brano, oppure “Ancora nessuna nota della band su questo brano.”", "Sempre"],
             ["**Le mie note**", "Le tue note e i tuoi file sul brano. Li vedi solo tu (vedi [[my-notes-and-files]]).", "Sempre"],
@@ -896,7 +896,7 @@ const music: AreaText = {
           type: "steps",
           items: [
             "Nel Repertorio, tocca il pulsante rotondo **Riproduci** sulla riga di un brano, oppure tocca il brano e poi **Ascolta la registrazione** nella scheda **Audio**.",
-            "Una registrazione (un file caricato, un link a Google Drive o qualsiasi link audio) parte nel mini player. Lì usa **Pausa**, **Riproduci** e **Stop**, e **Testo** per aprire il lettore del brano.",
+            "Una registrazione (un file caricato, un link a Google Drive o qualsiasi link audio) parte nel mini player. Lì usa **Pausa**, **Riproduci** e **Stop**, e **Testo** per aprire il lettore del brano. Nell’app, una registrazione su Google Drive prima si scarica, poi parte. Nel browser Google Drive non la fa partire: aprila in Drive, oppure carica il file nel brano.",
             "Un link Spotify o YouTube si apre fuori dall’app.",
             "Per vedere lo spartito, tocca il brano e apri la scheda **Spartito**. **Apri spartito** apre uno spartito caricato o un link allo spartito.",
           ],
@@ -1839,7 +1839,7 @@ const music: AreaText = {
           title: "Sul palco",
           items: [
             "Tocca ▶ su un brano per suonarlo. Lo schermo di tutti passa a quel brano e mostra **In riproduzione** con il tempo.",
-            "Il player in alto ha **Riproduci** / **Pausa**; a fine brano, lo stesso tasto suona il successivo. **Stop** va tenuto premuto, così un tocco per sbaglio non ferma la musica.",
+            "La regia ha uno schermo tutto suo: la scaletta a sinistra, il brano a destra nella vista che scegli (**Testo**, **Testo e accordi**, **Griglia accordi**, **Accordi grandi**; sul telefono **Scaletta** apre la lista). Tocca un brano nella lista, scorri il brano o usa le frecce per prepararlo: si muove solo il tuo schermo, la band e l’audio restano dove sono finché **Play in sync** porta tutti lì. A fine brano il successivo è già pronto. **Pausa** mette in pausa; **Stop** va tenuto premuto, così un tocco per sbaglio non ferma la musica. **Torna ad admin** chiede conferma e lascia suonare l’audio; il pulsante a tutto schermo nella barra della regia riapre lo schermo.",
             "Un brano senza audio, o che qui non si può suonare, lo dice sul player, e **Riproduci** diventa **Riproduci il prossimo** con il primo brano che si può suonare. Intanto la band lo suona dal vivo.",
             "Per un brano che non è in scaletta, tocca + (**Suona un brano fuori scaletta**) e sceglilo dal repertorio. Entra in scaletta subito dopo il brano attuale, per tutti.",
             "Per passare la regia, l’altro admin tocca **Regia: audio da qui** sul suo dispositivo e poi **Prendila**: il tuo audio si ferma. **Disattiva** chiude la regia sul tuo dispositivo.",

@@ -177,7 +177,7 @@ const music: AreaText = {
           head: ["Pestaña", "Qué muestra", "Cuándo"],
           rows: [
             ["**Letra y acordes**", "La letra de la canción. La primera línea de las notas para la banda aparece arriba como tarjeta: tócala para ir a **Notas para la banda**. Cambia entre **Letra** y **Letra y acordes**; en los acordes, − y + junto al tono transponen lo que ves.", "Siempre. Se llama **Letra** cuando la canción no tiene acordes"],
-            ["**Partitura**", "El cuadro de acordes. **Abrir partitura** abre el cifrado subido o el enlace a la partitura.", "Cuando la canción tiene un cuadro de acordes o un cifrado subido"],
+            ["**Partitura**", "El cuadro de acordes. **Abrir partitura** abre el cifrado subido o el enlace a la partitura. − y + junto al tono lo transponen para ti, con el mismo tono que en **Letra y acordes**.", "Cuando la canción tiene un cuadro de acordes o un cifrado subido"],
             ["**Audio**", "**Escuchar la grabación** la reproduce en el minirreproductor, y sigue sonando mientras lees la letra; **Pausa** la detiene. Si solo hay un enlace, el botón es **Abrir en Spotify** o **Abrir en YouTube** y se abre fuera de la app.", "Cuando la canción tiene una grabación o un enlace de Spotify o YouTube"],
             ["**Notas para la banda**", "Lo que se anotó en los ensayos y las notas de la banda sobre la canción, o «Aún no hay notas de la banda en esta canción.»", "Siempre"],
             ["**Mis notas**", "Tus notas y archivos sobre la canción. Solo los ves tú (consulta [[my-notes-and-files]]).", "Siempre"],
@@ -830,7 +830,7 @@ const music: AreaText = {
           type: "steps",
           items: [
             "En el Repertorio, toca el botón redondo **Reproducir** de una fila de canción, o toca la canción y luego **Escuchar la grabación** en la pestaña **Audio**.",
-            "Una grabación (un archivo subido, un enlace de Google Drive o cualquier enlace de audio) suena en el minirreproductor. Usa ahí **Pausa**, **Reproducir** y **Detener**, y **Letra** para abrir el lector de canciones.",
+            "Una grabación (un archivo subido, un enlace de Google Drive o cualquier enlace de audio) suena en el minirreproductor. Usa ahí **Pausa**, **Reproducir** y **Detener**, y **Letra** para abrir el lector de canciones. En la app, una grabación de Google Drive primero se descarga y luego suena. En el navegador, Google Drive no deja reproducirla: ábrela en Drive o sube el archivo a la canción.",
             "Un enlace de Spotify o YouTube se abre fuera de la app.",
             "Para ver el cifrado, toca la canción y abre la pestaña **Partitura**. **Abrir partitura** abre un cifrado subido o un enlace a la partitura.",
           ],
@@ -1710,7 +1710,7 @@ const music: AreaText = {
           title: "En el escenario",
           items: [
             "Toca ▶ en una canción para reproducirla. La pantalla de todos pasa a esa canción y muestra **Sonando ahora** con el tiempo.",
-            "El reproductor de arriba tiene **Reproducir** / **Pausa**; al terminar una canción, el mismo botón reproduce la siguiente. **Detener** hay que mantenerlo pulsado, así un toque por error no corta la música.",
+            "La cabina tiene su propia pantalla: el setlist a la izquierda y la canción a la derecha en la vista que elijas (**Letra**, **Letra y acordes**, **Cuadro de acordes**, **Acordes grandes**; en el teléfono, **Setlist** abre la lista). Toca una canción de la lista, desliza la canción o usa las flechas para prepararla: solo se mueve tu pantalla, y la banda y el audio siguen donde están hasta que **Reproducir en sincronía** lleva a todos allí. Al terminar una canción, la siguiente queda preparada. **Pausa** pausa; **Detener** hay que mantenerlo pulsado, así un toque por error no corta la música. **Volver a admin** pregunta antes y deja sonar el audio; el botón de pantalla completa en la barra de la cabina vuelve a abrirla.",
             "Una canción sin audio, o que aquí no se puede reproducir, lo dice en el reproductor, y **Reproducir** pasa a **Reproducir la siguiente** con la primera canción que sí se puede. Mientras, la banda la toca en directo.",
             "Para una canción que no está en el setlist, toca + (**Reproducir una canción fuera del setlist**) y elígela del repertorio. Entra en el setlist justo después de la canción actual, para todos.",
             "Para pasar la cabina, el otro admin toca **Cabina: audio desde aquí** en su dispositivo y luego **Tomarla**: tu audio se detiene. **Desactivar** cierra la cabina en tu dispositivo.",

@@ -257,3 +257,12 @@ html[data-keyboard="open"][data-bw-nav-dock="left"] .bw-nav-bar {
 [data-bw-wide] body:has(.bw-hub-shell[data-bw-hub-shell="top"]) .bw-pane-detail.bw-pane-detail.bw-fold-reader {
   z-index: 106 !important;
 }
+/* The mini player keeps playing over the song page and its reader (z 105/106
+   here), so it stays above them (owner 12-02: hidden behind the song page on
+   an iPad held upright). A modal sheet still covers it. */
+[data-bw-wide] body:has(.bw-hub-shell[data-bw-hub-shell="top"]) .bw-mini-player {
+  z-index: 107 !important;
+}
+[data-bw-wide] body:has(.bw-hub-shell[data-bw-hub-shell="top"]):has(:is(.bw-sheet[role="dialog"], .bw-sheet-card):not(.bw-nav-popover)) .bw-mini-player {
+  z-index: 96 !important;
+}

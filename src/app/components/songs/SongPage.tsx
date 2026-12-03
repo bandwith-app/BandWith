@@ -307,6 +307,12 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
                 {t('Open chart')}
               </PillButton>
             )}
+            {/* The same key as Lyrics & chords (one setting per song), movable here too. */}
+            {hasStructure && (
+              <div className="flex justify-end">
+                <TransposeControl semitones={semitones} onChange={setSemitones} songKey={songKey} />
+              </div>
+            )}
             {hasStructure && (
               <TransposeProvider semitones={semitones} songKey={songKey}>
                 <SongBody song={content} view="structure" size={size} />
