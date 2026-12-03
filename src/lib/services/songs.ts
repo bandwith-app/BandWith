@@ -352,6 +352,33 @@ export const deleteSong = async (songId: string): Promise<{ error: Error | null 
   }
 };
 
+/**
+ * Delete many songs at once (an import's Undo, "Delete songs" in the
+ * Repertoire), a hundred per request, with their stored files. RLS lets only
+ * band admins delete; `deleted` counts the rows really gone. Setlist entries
+ * go with the songs (ON DELETE CASCADE).
+ */
+export const deleteSongs = async (ids: string[]): Promise<{ deleted: number; error: Error | null }> => {
+  const unique = [...new Set(ids.filter(Boolean))];
+  let deleted = 0;
+  try {
+    for (let i = 0; i < unique.length; i += 100) {
+      const chunk = unique.slice(i, i + 100);
+      const { data: files } = await supabase.from('songs').select('id, audio_url, chart_url').in('id', chunk);
+      const { data: gone, error } = await supabase.from('songs').delete().in('id', chunk).select('id');
+      if (error) throw error;
+      const goneIds = new Set(((gone ?? []) as { id: string }[]).map((r) => r.id));
+      deleted += goneIds.size;
+      const rows = ((files ?? []) as { id: string; audio_url?: string | null; chart_url?: string | null }[]).filter((r) => goneIds.has(r.id));
+      await removeSongFiles(rows.flatMap((r) => [r.audio_url, r.chart_url]));
+    }
+    if (unique.length > 0 && deleted === 0) throw permissionError('Only band admins can delete songs.');
+    return { deleted, error: null };
+  } catch (error: any) {
+    return { deleted, error };
+  }
+};
+
 /** Today as "YYYY-MM-DD" on this device. */
 const localToday = () => {
   const d = new Date();

@@ -6,8 +6,16 @@
  *   - Header row with any of: title/song/name, artist/band, key, bpm/tempo,
  *     duration/length/time (m:ss or seconds), genre
  *   - No header: "Title - Artist", "Title – Artist", "Title, Artist", or just "Title"
- *   - Numbered lines ("1. Superstition - Stevie Wonder") and blank lines are fine
+ *   - Numbered lines ("1. Superstition - Stevie Wonder"), bullets ("• Valerie")
+ *     and blank lines are fine
+ *
+ * One title per real line: never split on spaces. Lines that can't be a
+ * title ("a", "-", "12", "Set 1:", "Encore") are skipped and listed, songs
+ * already in the library are left out, and the import screen shows what
+ * will be added before anything is made (analyzeSongList). Partner 12-02: a
+ * .txt list made ~120 songs named "a", "b"… with no preview and no way back.
  */
+import { songIdentity } from './songPayload';
 
 export interface ParsedSong {
   title: string;
@@ -107,7 +115,27 @@ const clean = (v?: string) => {
   return t || undefined;
 };
 
-const stripNumber = (line: string) => line.replace(/^\s*\d{1,4}[.)\-:]\s+/, '').trim();
+/** List marks in front of a title: "1. ", "02) ", "• ", "- ", "* ", "► ". */
+const BULLET = /^\s*(?:[•·▪▫◦●○■□►▶➤→✓✔☐☑]\s*|[*+>\-–—]\s+)/;
+const stripNumber = (line: string) => line.replace(BULLET, '').replace(/^\s*\d{1,4}[.)\-:]\s+/, '').trim();
+
+/** Section lines of a setlist, not songs. */
+const SECTION = /^(?:set ?list|setlist|scaletta|repertoire|repertorio|songs?|set\s*\d+|part\s*\d+|parte\s*\d+|encore|bis)\s*:?$/i;
+
+/** A line that is only a number ("12", "12.", "#12"). */
+const LONE_NUMBER = /^#?\s*\d{1,3}\s*[.:)\-]?$/;
+
+/**
+ * A line that can't be a song title: too short, a section name, or, in a list
+ * that numbers its songs on lines of their own (`numbered`), a lone number.
+ * Elsewhere "22" and "17" are songs.
+ */
+const isJunkTitle = (title: string, numbered = false) => {
+  const alnum = title.replace(/[^\p{L}\p{N}]/gu, '');
+  if (alnum.length < 2) return true;
+  if (numbered && LONE_NUMBER.test(title.trim())) return true;
+  return SECTION.test(title.trim());
+};
 
 /** `"Hello, Goodbye"` → `Hello, Goodbye` (only when the whole text is quoted). */
 const unquote = (text: string) =>
@@ -138,27 +166,58 @@ const isFreeHeader = (line: string): boolean => {
   return isAlias('title', parts[0]) && parts.slice(1).every((p) => !p || isAnyAlias(p));
 };
 
-export const parseSongList = (input: string): ParsedSong[] => {
+export interface AnalyzedSongList {
+  /** Songs to add: new to the library, once each, in file order. */
+  songs: ParsedSong[];
+  /** Titles already in the library (left out). */
+  duplicates: string[];
+  /** Lines that are not a song (too short, a number, a section name). */
+  skipped: string[];
+  /** Nearly every line is one word: text broken across lines, not a list. */
+  oneWordPerLine: boolean;
+}
+
+type Known = { title: string; artist?: string | null };
+
+/** "Don’t Stop Me Now" and "dont stop me now - QUEEN" are the same song. */
+const identity = (title: string, artist?: string | null) =>
+  songIdentity(title.replace(/['’‘`´]/g, ''), (artist || '').replace(/['’‘`´]/g, ''));
+
+/** Read a list for the import preview; `existing`: the band's library. */
+export const analyzeSongList = (input: string, existing: Known[] = []): AnalyzedSongList => {
   const lines = input
-    .replace(/^﻿/, '')
-    .split(/\r\n|\r|\n/)
+    .replace(/^\uFEFF/, '')
+    .split(/\r\n|\r|\n|\u2028|\u2029/)
     .map((l) => l.trim())
     .filter((l) => l.length > 0);
-  if (lines.length === 0) return [];
+  const result: AnalyzedSongList = { songs: [], duplicates: [], skipped: [], oneWordPerLine: false };
+  if (lines.length === 0) return result;
 
-  const delim = detectDelimiter(lines);
+  // Numbers on lines of their own, more than a song or two: list marks.
+  const numbered = lines.filter((l) => LONE_NUMBER.test(l)).length >= 3;
+  const known = new Set(existing.map((s) => identity(s.title, s.artist)));
+  // A line with no artist is the library's song of that title, whoever plays it.
+  const knownTitles = new Set(existing.map((s) => identity(s.title)));
   const seen = new Set<string>();
-  const out: ParsedSong[] = [];
-  const push = (song: ParsedSong | null) => {
+  const out = result.songs;
+  const push = (song: ParsedSong | null, line: string) => {
     if (!song) return;
     const title = clean(song.title);
-    if (!title || title.length > 200) return;
-    const id = `${title.toLowerCase()}|${(song.artist || '').toLowerCase()}`;
+    if (!title || title.length > 200 || isJunkTitle(title, numbered)) {
+      result.skipped.push(line);
+      return;
+    }
+    const id = identity(title, song.artist);
     if (seen.has(id)) return;
     seen.add(id);
+    if (known.has(id) || (!clean(song.artist) && knownTitles.has(identity(title)))) {
+      result.duplicates.push(title);
+      return;
+    }
     out.push({ ...song, title });
   };
 
+  const delim = detectDelimiter(lines);
   if (delim) {
     const header = splitLine(lines[0], delim).map((h) => h.toLowerCase());
     const col: Partial<Record<keyof ParsedSong, number>> = {};
@@ -173,20 +232,23 @@ export const parseSongList = (input: string): ParsedSong[] => {
       const cells = splitLine(line, delim);
       if (hasHeader) {
         const at = (f: keyof ParsedSong) => (col[f] !== undefined ? cells[col[f]!] : undefined);
-        push({
-          title: at('title') || '',
-          artist: clean(at('artist')),
-          key: clean(at('key')),
-          bpm: parseBpm(at('bpm')),
-          duration: parseDuration(at('duration')),
-          genre: clean(at('genre')),
-        });
+        push(
+          {
+            title: stripNumber(at('title') || ''),
+            artist: clean(at('artist')),
+            key: clean(at('key')),
+            bpm: parseBpm(at('bpm')),
+            duration: parseDuration(at('duration')),
+            genre: clean(at('genre')),
+          },
+          line,
+        );
       } else {
         // No header: first column title, second artist.
-        push({ title: cells[0] || '', artist: clean(cells[1]) });
+        push({ title: stripNumber(cells[0] || ''), artist: clean(cells[1]) }, line);
       }
     }
-    return out;
+    return result;
   }
 
   const body = isFreeHeader(lines[0]) ? lines.slice(1) : lines;
@@ -200,7 +262,124 @@ export const parseSongList = (input: string): ParsedSong[] => {
   const commaSplit = commaLines > 0 && commaLines * 2 > body.length;
   for (const line of body) {
     if (out.length >= SONG_LIST_MAX_ROWS) break;
-    push(parseFreeLine(line, commaSplit));
+    const song = parseFreeLine(line, commaSplit);
+    if (song) push(song, line);
+    else result.skipped.push(line);
+  }
+  // Text broken one word a line (a lyric or a paragraph pasted from a PDF):
+  // nearly all one-word lines, many of them tiny words.
+  const words = body.map(stripNumber).filter(Boolean);
+  const single = words.filter((w) => !/\s/.test(w)).length;
+  const tiny = words.filter((w) => w.replace(/[^\p{L}\p{N}]/gu, '').length <= 3).length;
+  result.oneWordPerLine = words.length >= 10 && single / words.length >= 0.85 && tiny / words.length >= 0.2;
+  return result;
+};
+
+/** The songs of a list (no library check): see analyzeSongList for the preview. */
+export const parseSongList = (input: string): ParsedSong[] => analyzeSongList(input).songs;
+
+/* ── Reading the file ──────────────────────────────────────────────────────
+ * file.text() reads UTF-8 only. Windows Notepad's "Unicode" and some phone
+ * exports are UTF-16 (every other byte a NUL); TextEdit saves rich text
+ * (RTF) unless told otherwise, and a renamed .rtf reads as codes.
+ * ───────────────────────────────────────────────────────────────────────── */
+
+/** A list file's text, whatever its encoding (UTF-8, UTF-16, Windows-1252) or RTF. */
+export const decodeSongListBytes = (buf: ArrayBuffer): string => {
+  const b = new Uint8Array(buf);
+  let text: string;
+  if (b[0] === 0xff && b[1] === 0xfe) text = new TextDecoder('utf-16le').decode(b.subarray(2));
+  else if (b[0] === 0xfe && b[1] === 0xff) text = new TextDecoder('utf-16be').decode(b.subarray(2));
+  else {
+    // No BOM: UTF-16 still shows as NULs on every other byte.
+    const head = b.subarray(0, Math.min(b.length, 400));
+    let oddNul = 0;
+    let evenNul = 0;
+    head.forEach((x, i) => {
+      if (x === 0) (i % 2 ? oddNul++ : evenNul++);
+    });
+    if (oddNul > head.length / 4) text = new TextDecoder('utf-16le').decode(b);
+    else if (evenNul > head.length / 4) text = new TextDecoder('utf-16be').decode(b);
+    else {
+      text = new TextDecoder('utf-8').decode(b);
+      // Not UTF-8 (an old Windows file): its own code page.
+      if ((text.match(/\uFFFD/g) || []).length > 2) text = new TextDecoder('windows-1252').decode(b);
+    }
+  }
+  text = text.replace(/^\uFEFF/, '').replace(/\u0000/g, '');
+  return /^\s*\{\\rtf/.test(text) ? rtfToText(text) : text;
+};
+
+/** Groups that hold no text (fonts, colors, document info…). */
+const RTF_SKIP = new Set(['fonttbl', 'colortbl', 'expandedcolortbl', 'stylesheet', 'info', 'listtable', 'listoverridetable', 'pict', 'header', 'footer', 'generator']);
+
+/** Plain lines out of RTF: paragraphs become lines, codes are dropped. */
+export const rtfToText = (rtf: string): string => {
+  let out = '';
+  let depth = 0;
+  let skipFrom = 0; // the depth a skipped group started at (0: none)
+  let ucSkip = 1; // \ucN: fallback characters after each \uN (RTF default 1)
+  const cp1252 = new TextDecoder('windows-1252');
+  for (let i = 0; i < rtf.length; i++) {
+    const ch = rtf[i];
+    if (ch === '{') {
+      depth++;
+      // {\*\destination …}: an optional group, never text.
+      if (!skipFrom && rtf.startsWith('\\*', i + 1)) skipFrom = depth;
+      continue;
+    }
+    if (ch === '}') {
+      if (skipFrom && depth === skipFrom) skipFrom = 0;
+      depth = Math.max(0, depth - 1);
+      continue;
+    }
+    if (ch === '\r' || ch === '\n') continue;
+    if (ch === '\\') {
+      const next = rtf[i + 1];
+      if (next === '\n' || next === '\r') {
+        if (!skipFrom) out += '\n';
+        i++;
+        continue;
+      }
+      if (next === '\\' || next === '{' || next === '}') {
+        if (!skipFrom) out += next;
+        i++;
+        continue;
+      }
+      if (next === "'") {
+        const hex = rtf.slice(i + 2, i + 4);
+        if (!skipFrom) out += cp1252.decode(new Uint8Array([parseInt(hex, 16) || 0x3f]));
+        i += 3;
+        continue;
+      }
+      const m = /^([a-zA-Z]+)(-?\d+)? ?/.exec(rtf.slice(i + 1));
+      if (!m) {
+        i++;
+        continue;
+      }
+      i += m[0].length;
+      const word = m[1];
+      if (RTF_SKIP.has(word) && !skipFrom) skipFrom = depth;
+      if (skipFrom) continue;
+      if (word === 'par' || word === 'line' || word === 'row') out += '\n';
+      else if (word === 'tab' || word === 'cell') out += '\t';
+      else if (word === 'uc') ucSkip = Number(m[2] ?? 1);
+      else if (word === 'u' && m[2]) {
+        const n = Number(m[2]);
+        out += String.fromCharCode(n < 0 ? n + 65536 : n);
+        // Skip exactly ucSkip fallback characters; \'hh is one of them.
+        for (let k = ucSkip; k > 0 && i + 1 < rtf.length; k--) {
+          const c = rtf[i + 1];
+          if (c === '{' || c === '}') break;
+          if (c === '\\') {
+            if (rtf[i + 2] !== "'") break;
+            i += 4;
+          } else i += 1;
+        }
+      }
+      continue;
+    }
+    if (!skipFrom) out += ch;
   }
   return out;
 };

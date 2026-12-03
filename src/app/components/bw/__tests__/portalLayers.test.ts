@@ -130,13 +130,13 @@ const POPOVERS: Record<string, { inline: string; controls?: true }> = {
  * Every layer: a file named like one (…Modal, …Sheet, …Dialog, …Popup,
  * …Prompt, …Notice, …Overlay, …Drawer) or with a full-screen fixed element
  * (`fixed inset-0`). It must say what it is to the trap: a dialog (role,
- * aria-modal="true", or a dialog component such as BwSheet) or explicitly
+ * aria-modal="true", or a dialog component such as BwSheet or FormSheet, which renders one) or explicitly
  * not modal (aria-modal="false"). Otherwise it is listed here with the reason
  * it never opens above a sheet. A new layer fails until it is one of these.
  */
 const LAYER_NAME = /(?:Modal|Sheet|Dialog|Popup|Prompt|Notice|Overlay|Drawer)\.tsx$/;
 const SAYS_WHAT_IT_IS =
-  /role="(?:alert)?dialog"|role=\{[^}]*dialog|aria-modal=|<(?:BwSheet|ComposerShell|OnboardingSheet)\b|(?:Dialog|AlertDialog|Drawer|Sheet)Primitive\./;
+  /role="(?:alert)?dialog"|role=\{[^}]*dialog|aria-modal=|<(?:BwSheet|FormSheet|ComposerShell|OnboardingSheet)\b|(?:Dialog|AlertDialog|Drawer|Sheet)Primitive\./;
 const NOT_A_LAYER_ABOVE_A_SHEET: Record<string, string> = {
   '/src/app/AuthenticatedApp.tsx': 'the app background, and the demo-chat notice opened from the chat list page',
   '/src/app/auth/callback.tsx': 'sign-in callback page, before the app',

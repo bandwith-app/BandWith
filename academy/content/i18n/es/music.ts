@@ -773,7 +773,7 @@ const music: AreaText = {
       summary: "Añade muchas canciones a la vez desde un archivo CSV o de texto, o elige canciones de nuestra lista mientras escribes.",
       roles: ["admin"],
       kind: "task",
-      keywords: ["csv", "excel", "hoja de cálculo", "importación masiva", "txt", "numbers", "google sheets", "sugerencias"],
+      keywords: ["csv", "excel", "hoja de cálculo", "importación masiva", "txt", "numbers", "google sheets", "sugerencias", "eliminar canciones", "borrado masivo", "deshacer importación"],
       related: ["add-a-song", "repertoire-overview"],
       body: [
         {
@@ -781,7 +781,8 @@ const music: AreaText = {
           items: [
             "En el Repertorio, en **Canciones**, toca **Opciones** (•••) arriba y luego **Importar lista de canciones**. Con la biblioteca vacía también puedes tocar **Importar lista (CSV/TXT)**.",
             "Elige un archivo .csv, .tsv o .txt, de hasta 2 MB.",
-            "Lee la línea encima de la lista: indica cuántas canciones se han importado y cuántas ya estaban en tu biblioteca.",
+            "Una vista previa muestra las canciones encontradas, todas marcadas. Encima indica cuántas líneas se han descartado (líneas en blanco, letras sueltas, encabezados como «Set 1») y cuántas canciones ya están en tu biblioteca. Desmarca las que no quieras y toca **Añadir** (muestra cuántas canciones están marcadas). **Cancelar** no añade nada.",
+            "¿Has cambiado de idea? Toca **Deshacer** en la línea que confirma la importación: quita las canciones que acabas de añadir.",
           ],
         },
         {
@@ -789,11 +790,11 @@ const music: AreaText = {
           title: "Cómo puede ser el archivo",
           items: [
             "Una hoja de cálculo guardada como CSV (Excel, Numbers, Google Sheets) con una fila de cabecera. Columnas que se leen: title (o song, name, track), artist (o band, performer), key, bpm (o tempo), duration (o length, time; m:ss o segundos) y genre.",
-            "Una lista sencilla escrita en Notas: una canción por línea, como «Título - Artista», «Título, Artista» o solo «Título». Las líneas numeradas y las líneas en blanco no dan problemas.",
+            "Una lista sencilla escrita en Notas: una canción por línea, como «Título - Artista», «Título – Artista», «Título, Artista» o solo «Título». Las líneas numeradas, las viñetas y las líneas en blanco no dan problemas. Una línea nunca se divide en palabras.",
             "Hasta 2000 canciones por archivo.",
           ],
         },
-        { type: "p", text: "Las canciones con el mismo título y artista que una que ya está en la biblioteca se saltan. Las canciones importadas se añaden como **Lista**." },
+        { type: "p", text: "Una canción que ya está en la biblioteca se descarta: mismo título y artista, o mismo título si la línea no tiene artista. Si casi todas las líneas son una sola palabra, la vista previa avisa de que el texto puede estar partido en varias líneas. Las canciones importadas se añaden como **Lista**." },
         {
           type: "steps",
           title: "Elige de nuestra lista de canciones",
@@ -802,11 +803,19 @@ const music: AreaText = {
             "Toca una para rellenar título, artista, género y duración. Nada entra en tu biblioteca hasta que añades la canción.",
           ],
         },
+        {
+          type: "steps",
+          title: "Eliminar muchas canciones a la vez",
+          items: [
+            "En el Repertorio, en **Canciones**, toca **Opciones** (•••) y luego **Eliminar canciones**.",
+            "Marca las canciones o toca **Seleccionar todo**. Luego toca **Eliminar** (muestra cuántas canciones están marcadas) y confirma. También se borran sus grabaciones y archivos, y no se puede deshacer.",
+          ],
+        },
         { type: "note", tone: "privacy", text: "Importar una lista de canciones es solo para admins: va directamente a la biblioteca de la banda. Los miembros sugieren canciones de una en una, y un admin revisa cada una." },
         {
           type: "roles",
           rows: [
-            { role: "admin", text: "Ve **Importar lista de canciones**." },
+            { role: "admin", text: "Ve **Importar lista de canciones** y **Eliminar canciones**." },
             { role: "member", text: "No ve estos botones." },
           ],
         },

@@ -142,6 +142,7 @@ export const FormSheet: React.FC<FormSheetProps> = ({ primary, secondary, childr
         {secondary && (
           <PillButton
             variant={secondary.danger ? 'danger' : 'ghost'}
+            className={secondary.danger ? undefined : 'text-sheet-foreground'}
             onClick={secondary.onClick}
             disabled={secondary.disabled || primary.loading}
             loading={secondary.loading}

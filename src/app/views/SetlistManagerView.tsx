@@ -39,13 +39,15 @@ import { openChordEditor, SONG_SAVED } from '@/app/components/songs/ChordEditor'
 import {
   getSongs, createSong, deleteSong, updateSong,
   getSetlists, getSetlist, createSetlist, deleteSetlist,
-  replaceSetlistSongs, bulkCreateSongs,
+  replaceSetlistSongs, bulkCreateSongs, deleteSongs,
   getSongUsage, getUpcomingGigsForSetlists,
 } from '@/lib/services/songs';
 import { flushDeletes, scheduleDelete } from '@/lib/deferredDelete';
 import { needsDeleteConfirm, setlistDeleteText, songDeleteText } from '@/lib/deleteImpact';
 import { DeleteChatSheet } from '@/app/components/chat/DeleteChatSheet';
-import { parseSongList, SONG_LIST_ACCEPT } from '@/lib/songListImport';
+import { analyzeSongList, decodeSongListBytes, SONG_LIST_ACCEPT, type AnalyzedSongList } from '@/lib/songListImport';
+import { SongChecklistSheet } from '@/app/components/songs/SongChecklistSheet';
+import { useConfirm } from '@/app/components/bw/Sheets';
 import type { Song, Setlist, SetlistState } from '@/lib/services/songs';
 import { AddSongModal } from '@/app/components/rehearsal/AddSongModal';
 import { diffSetlist, entriesFromRows } from '@/lib/setlistChanges';
@@ -241,7 +243,8 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
   // A song's band notes (songs.notes), shown read-only.
   const [notesSong, setNotesSong] = useState<Song | null>(null);
   /** Feedback line above the lists (import results, failed actions). */
-  const [notice, setNotice] = useState<{ text: string; error?: boolean } | null>(null);
+  // `action`: one button in the notice (the import's Undo).
+  const [notice, setNotice] = useState<{ text: string; error?: boolean; action?: { label: string; run: () => void } } | null>(null);
   const [addSetlistError, setAddSetlistError] = useState<string | null>(null);
   const [addingSetlist, setAddingSetlist] = useState(false);
   const [editorError, setEditorError] = useState<string | null>(null);
@@ -495,7 +498,13 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
   const [setlistOptionsOpen, setSetlistOptionsOpen] = useState(false);
   const setImportStatus = (text: string, error = false) => setNotice({ text, error });
 
-  // Song list from CSV/TXT (Excel, Numbers, Sheets, Notes) → songs library.
+  // Song list from CSV/TXT (Excel, Numbers, Sheets, Notes) → a preview first
+  // (partner 12-02: a .txt made ~120 songs named "a", "b"… straight away).
+  const [importPreview, setImportPreview] = useState<{ fileName: string; list: AnalyzedSongList } | null>(null);
+  const [bulkDeleteOpen, setBulkDeleteOpen] = useState(false);
+  const [bulkBusy, setBulkBusy] = useState(false);
+  const [confirmNode, confirm] = useConfirm();
+
   const handleImportList = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     e.target.value = '';
@@ -506,50 +515,91 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
     }
     setImporting(true);
     try {
-      const parsed = parseSongList(await file.text());
-      if (parsed.length === 0) {
-        setImportStatus(t('No songs found. Use one song per line or a CSV with a “title” column.'), true);
+      const list = analyzeSongList(decodeSongListBytes(await file.arrayBuffer()), songs);
+      if (list.songs.length === 0) {
+        setImportStatus(
+          list.duplicates.length > 0
+            ? t('All {count} songs are already in your library.', { count: list.duplicates.length })
+            : t('No songs found. Use one song per line or a CSV with a “title” column.'),
+          list.duplicates.length === 0,
+        );
         return;
       }
-      const known = new Set(songs.map((s) => `${s.title.toLowerCase()}|${(s.artist || '').toLowerCase()}`));
-      const fresh = parsed.filter((p) => !known.has(`${p.title.toLowerCase()}|${(p.artist || '').toLowerCase()}`));
-      if (fresh.length === 0) {
-        setImportStatus(t('All {count} songs are already in your library.', { count: parsed.length }));
-        return;
-      }
-      const { error } = await bulkCreateSongs(
-        selectedBand.id,
-        fresh.map((p) => ({
-          title: p.title,
-          artist: p.artist,
-          key: p.key,
-          bpm: p.bpm,
-          duration_seconds: p.duration,
-          genre: p.genre,
-          // The import is admin-only (button and RLS): straight into the library.
-          status: 'ready' as const,
-          priority: 'medium' as const,
-        })) as Parameters<typeof bulkCreateSongs>[1],
-      );
-      if (error) {
-        setImportStatus(errorText(error, t('Import failed')), true);
-        return;
-      }
-      setImportStatus(
-        fresh.length < parsed.length
-          ? fresh.length === 1
-            ? t('Imported {count} song ({skipped} already in your library).', { count: fresh.length, skipped: parsed.length - fresh.length })
-            : t('Imported {count} songs ({skipped} already in your library).', { count: fresh.length, skipped: parsed.length - fresh.length })
-          : fresh.length === 1
-            ? t('Imported {count} song.', { count: fresh.length })
-            : t('Imported {count} songs.', { count: fresh.length }),
-      );
-      await fetchData();
+      setNotice(null);
+      setImportPreview({ fileName: file.name, list });
     } catch (err) {
       setImportStatus(errorText(err, t('Could not read that file')), true);
     } finally {
       setImporting(false);
     }
+  };
+
+  /** "Add n songs" in the preview: only the ticked ones, then Undo in the notice. */
+  const confirmImport = async (ids: string[]) => {
+    if (!importPreview || !selectedBand?.id) return;
+    const picked = ids.map((id) => importPreview.list.songs[Number(id)]).filter(Boolean);
+    setBulkBusy(true);
+    const { data, error } = await bulkCreateSongs(
+      selectedBand.id,
+      picked.map((p) => ({
+        title: p.title,
+        artist: p.artist,
+        key: p.key,
+        bpm: p.bpm,
+        duration_seconds: p.duration,
+        genre: p.genre,
+        // The import is admin-only (button and RLS): straight into the library.
+        status: 'ready' as const,
+        priority: 'medium' as const,
+      })) as Parameters<typeof bulkCreateSongs>[1],
+    );
+    setBulkBusy(false);
+    if (error) {
+      setImportPreview(null);
+      setImportStatus(errorText(error, t('Import failed')), true);
+      return;
+    }
+    setImportPreview(null);
+    const created = (data ?? []).map((s) => s.id).filter(Boolean);
+    const count = picked.length;
+    setNotice({
+      text: count === 1 ? t('Imported {count} song.', { count }) : t('Imported {count} songs.', { count }),
+      action: created.length
+        ? {
+            label: t('Undo'),
+            run: () => void undoImport(created),
+          }
+        : undefined,
+    });
+    await fetchData();
+  };
+
+  const undoImport = async (ids: string[]) => {
+    setNotice(null);
+    const { deleted, error } = await deleteSongs(ids);
+    if (error) setImportStatus(errorText(error, t('Could not delete the songs')), true);
+    else setImportStatus(deleted === 1 ? t('Removed the imported song.') : t('Removed the {count} imported songs.', { count: deleted }));
+    await fetchData();
+  };
+
+  /** "Delete songs" in the Repertoire options: tick many, confirm once. */
+  const deleteManySongs = async (ids: string[]) => {
+    const ok = await confirm({
+      title: ids.length === 1 ? t('Delete 1 song?') : t('Delete {count} songs?', { count: ids.length }),
+      body: t('They are removed from every setlist too, with their files. This can’t be undone.'),
+      confirmLabel: ids.length === 1 ? t('Delete 1 song') : t('Delete {count} songs', { count: ids.length }),
+      destructive: true,
+      zIndex: 170,
+    });
+    if (!ok) return;
+    setBulkBusy(true);
+    const { deleted, error } = await deleteSongs(ids);
+    setBulkBusy(false);
+    setBulkDeleteOpen(false);
+    if (error) setNotice({ text: errorText(error, t('Could not delete the songs')), error: true });
+    else setNotice({ text: deleted === 1 ? t('Deleted 1 song.') : t('Deleted {count} songs.', { count: deleted }) });
+    setOpenSongId(null);
+    await fetchData();
   };
 
   const formatDuration = (seconds?: number) => {
@@ -1035,9 +1085,14 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
           notice.error ? (
             <FormError>{notice.text}</FormError>
           ) : (
-            <p role="status" className="px-4 py-3 rounded-[16px] bg-card bw-body-sm">
-              {notice.text}
-            </p>
+            <div role="status" className="flex items-center gap-3 px-4 py-3 rounded-[16px] bg-card bw-body-sm">
+              <span className="flex-1 min-w-0">{notice.text}</span>
+              {notice.action && (
+                <PillButton size="sm" variant="outline" fullWidth={false} onClick={notice.action.run}>
+                  {notice.action.label}
+                </PillButton>
+              )}
+            </div>
           )
         )}
         {!hubShell && (
@@ -1289,8 +1344,61 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
         onClose={() => setRepOptionsOpen(false)}
         overline={t('Repertoire')}
         zIndex={101}
-        actions={[{ key: 'import', label: t('Import song list'), icon: <Upload />, disabled: importing, onSelect: () => importInputRef.current?.click() }]}
+        actions={[
+          { key: 'import', label: t('Import song list'), icon: <Upload />, disabled: importing, onSelect: () => importInputRef.current?.click() },
+          ...(isAdmin && songs.length > 0
+            ? [{ key: 'delete-many', label: t('Delete songs'), hint: t('Pick several and delete them at once'), icon: <Trash2 />, danger: true, onSelect: () => setBulkDeleteOpen(true) }]
+            : []),
+        ]}
       />
+      <SongChecklistSheet
+        open={!!importPreview}
+        onClose={() => !bulkBusy && setImportPreview(null)}
+        title={t('Import song list')}
+        overline={importPreview?.fileName}
+        rows={(importPreview?.list.songs ?? []).map((p, i) => ({ id: String(i), title: p.title, detail: [p.artist, p.key].filter(Boolean).join(' · ') || null }))}
+        initiallyChecked
+        summary={
+          importPreview && (
+            <>
+              <span className="bw-label-md text-sheet-foreground">
+                {importPreview.list.songs.length === 1
+                  ? t('1 new song in this file.')
+                  : t('{count} new songs in this file.', { count: importPreview.list.songs.length })}
+              </span>
+              {importPreview.list.duplicates.length > 0 && (
+                <span>{t('{count} already in your library: left out.', { count: importPreview.list.duplicates.length })}</span>
+              )}
+              {importPreview.list.skipped.length > 0 && (
+                <span>
+                  {t('{count} lines skipped (too short or not a song): {lines}', {
+                    count: importPreview.list.skipped.length,
+                    lines: importPreview.list.skipped.slice(0, 5).map((l) => `“${l}”`).join(', ') + (importPreview.list.skipped.length > 5 ? '…' : ''),
+                  })}
+                </span>
+              )}
+            </>
+          )
+        }
+        warning={importPreview?.list.oneWordPerLine ? t('Most lines have only one word. Is each song on its own line? Check the list before adding it.') : null}
+        actionLabel={(n) => (n === 1 ? t('Add 1 song') : t('Add {count} songs', { count: n }))}
+        busy={bulkBusy}
+        onConfirm={(ids) => void confirmImport(ids)}
+      />
+      <SongChecklistSheet
+        open={bulkDeleteOpen}
+        onClose={() => !bulkBusy && setBulkDeleteOpen(false)}
+        title={t('Delete songs')}
+        overline={t('Repertoire')}
+        rows={songs.map((x) => ({ id: x.id, title: x.title, detail: [x.artist, x.key].filter(Boolean).join(' · ') || null }))}
+        initiallyChecked={false}
+        searchable
+        danger
+        actionLabel={(n) => (n === 1 ? t('Delete 1 song') : t('Delete {count} songs', { count: n }))}
+        busy={bulkBusy}
+        onConfirm={(ids) => void deleteManySongs(ids)}
+      />
+      {confirmNode}
 
       {/* The setlist editor's Options: Export PDF, and Delete setlist last and red. */}
       <OptionsSheet
