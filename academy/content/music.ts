@@ -207,7 +207,7 @@ const music: AreaModule = {
           head: ["Tab", "What it shows", "When"],
           rows: [
             ["**Lyrics & chords**", "The song's words. The first line of the band notes sits on top as a card: tap it to jump to **Band notes**. Switch between **Lyrics** and **Lyrics & chords**; on chords, − and + around the key transpose what you see.", "Always. It is named **Lyrics** when the song has no chords"],
-            ["**Chart**", "The chord chart. **Open chart** opens the uploaded chart or the sheet music link.", "When the song has a chord chart or an uploaded chart"],
+            ["**Chart**", "The chord chart. **Open chart** opens the uploaded chart or the sheet music link. − and + around the key transpose it for you, the same key as on **Lyrics & chords**.", "When the song has a chord chart or an uploaded chart"],
             ["**Audio**", "**Play the recording** plays it in the mini player, and it keeps playing while you read the lyrics; **Pause** stops it. With only a link, the button is **Open in Spotify** or **Open in YouTube** and opens outside the app.", "When the song has a recording or a Spotify or YouTube link"],
             ["**Band notes**", "What was noted at rehearsals and the band's notes on the song, or “No band notes on this song yet.”", "Always"],
             ["**My notes**", "Your own notes and files on the song. Only you see them (see [[my-notes-and-files]]).", "Always"],
@@ -944,6 +944,7 @@ const music: AreaModule = {
             "Tap **Add note** (in Live, **Note**). **My notes** turn on by themselves; the first time a sheet explains what they are: tap **Got it**.",
             "A bar at the bottom of the screen says **Tap the line for your note**: tap the line you want, or **Whole song** for a note on the whole song. **Cancel** stops.",
             "Quicker: hold a line for half a second. **Note on this line** opens: tap **Note for me**.",
+            "The same menu copies the words: **Copy line** or **Copy all lyrics** (with My notes on, holding a line opens this menu instead of selecting the text).",
             "For a line, choose what the note is on: **Whole line**, one of its words, or one of its chords.",
             "Type in **My note** and tap **Save note**.",
             "**Note saved on “…”** tells you where it went.",
@@ -1842,7 +1843,7 @@ const music: AreaModule = {
           items: [
             "Give each song a **Recording** (an audio file) in the song form. Songs without one still move the band, but nothing plays.",
             "Plug the device into the mixer (see the cable tips below) and turn on Do Not Disturb, so notifications don't come out of the PA.",
-            "Days before, with internet, open the gig: under the setlist, **Audio on this device** counts the songs already on this device (for example 3/10). Tap **Download audio** to get the rest. In the phone app it starts by itself when you open the app with internet in the 3 days before a confirmed gig. The files stay on the device and aren't in the phone's backup.",
+            "Days before, with internet, open the gig or the rehearsal: under the setlist, **Audio on this device** counts the songs already on this device (for example 3/10). Tap **Download audio** to get the rest. In the phone app it starts by itself when you open the app with internet in the 3 days before a confirmed gig or a rehearsal. The files stay on the device and aren't in the phone's backup.",
             "Open the gig while online, open Live and tap **Stage manager: play audio here**. The device downloads tonight's audio: a bar shows how far it is, and the ring around each song's ▶ fills up as it comes down.",
             "Wait until **Audio ready** counts every song (for example 10/10): from then on it plays with no internet. If a song can't be downloaded, the stage manager says so (see below).",
           ],

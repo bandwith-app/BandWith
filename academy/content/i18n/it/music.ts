@@ -197,7 +197,7 @@ const music: AreaText = {
           head: ["Scheda", "Cosa mostra", "Quando"],
           rows: [
             ["**Testo e accordi**", "Le parole del brano. La prima riga delle note per la band sta in cima in un riquadro: toccalo per passare a **Note per la band**. Passa da **Testo** a **Testo e accordi**; sugli accordi, − e + accanto alla tonalità traspongono quello che vedi.", "Sempre. Si chiama **Testo** se il brano non ha accordi"],
-            ["**Spartito**", "La griglia degli accordi. **Apri spartito** apre lo spartito caricato o il link allo spartito.", "Se il brano ha una griglia accordi o uno spartito caricato"],
+            ["**Spartito**", "La griglia degli accordi. **Apri spartito** apre lo spartito caricato o il link allo spartito. − e + attorno alla tonalità lo traspongono per te, con la stessa tonalità di **Testo e accordi**.", "Se il brano ha una griglia accordi o uno spartito caricato"],
             ["**Audio**", "**Ascolta la registrazione** la fa partire nel mini player, e continua a suonare mentre leggi il testo; **Pausa** la ferma. Con solo un link, il pulsante è **Apri in Spotify** o **Apri in YouTube** e si apre fuori dall’app.", "Se il brano ha una registrazione o un link Spotify o YouTube"],
             ["**Note per la band**", "Quello che è stato annotato alle prove e le note della band sul brano, oppure “Ancora nessuna nota della band su questo brano.”", "Sempre"],
             ["**Le mie note**", "Le tue note e i tuoi file sul brano. Li vedi solo tu (vedi [[my-notes-and-files]]).", "Sempre"],
@@ -934,6 +934,7 @@ const music: AreaText = {
             "Tocca **Aggiungi nota** (in Live, **Nota**). **Le mie note** si attivano da sole; la prima volta un foglio spiega cosa sono: tocca **Ho capito**.",
             "Una barra in fondo allo schermo dice **Tocca la riga dove vuoi la nota**: tocca la riga che vuoi, oppure **Tutto il brano** per una nota su tutto il brano. **Annulla** per uscire.",
             "Più veloce: tieni premuta una riga per mezzo secondo. Si apre **Nota su questa riga**: tocca **Nota per me**.",
+            "Lo stesso menu copia le parole: **Copia la riga** o **Copia tutto il testo** (con Le mie note attive, tenere premuta una riga apre questo menu invece di selezionare il testo).",
             "Per una riga, scegli a cosa si riferisce la nota: **Tutta la riga**, una delle sue parole o uno dei suoi accordi.",
             "Scrivi in **La mia nota** e tocca **Salva nota**.",
             "**Nota salvata su «…»** ti dice dove è andata.",
@@ -1832,7 +1833,7 @@ const music: AreaText = {
           items: [
             "Dai a ogni brano una **Registrazione** (un file audio) nella scheda del brano. I brani senza muovono comunque la band, ma non suona niente.",
             "Collega il dispositivo al mixer (vedi i consigli sul cavo più sotto) e attiva Non disturbare, così le notifiche non escono dall’impianto.",
-            "Nei giorni prima, con internet, apri il gig: sotto la scaletta, **Audio su questo dispositivo** conta i brani già qui (per esempio 3/10). Tocca **Scarica l’audio** per scaricare gli altri. Nell’app sul telefono parte da solo quando apri l’app con internet nei 3 giorni prima di un gig confermato. I file restano sul dispositivo e non finiscono nel backup del telefono.",
+            "Nei giorni prima, con internet, apri il gig o le prove: sotto la scaletta, **Audio su questo dispositivo** conta i brani già qui (per esempio 3/10). Tocca **Scarica l’audio** per scaricare gli altri. Nell’app sul telefono parte da solo quando apri l’app con internet nei 3 giorni prima di un gig confermato o delle prove. I file restano sul dispositivo e non finiscono nel backup del telefono.",
             "Apri il gig mentre sei online, apri Live e tocca **Regia: audio da qui**. Il dispositivo scarica l’audio della serata: una barra mostra a che punto è, e l’anello attorno al ▶ di ogni brano si riempie mentre scarica.",
             "Aspetta che **Audio pronto** conti tutti i brani (per esempio 10/10): da lì suona anche senza internet. Se un brano non si scarica, la regia te lo dice (vedi sotto).",
           ],
