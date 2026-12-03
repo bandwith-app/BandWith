@@ -30,14 +30,26 @@ test('@smoke Practice reader: the header settles whatever the song length (no fo
   const width = app.page.viewportSize()!.width;
   const flipsPerHeight: Record<number, number> = {};
   // From "fits" to "a few lines more than the screen": the gate's case (Pixel 7, 815 px) is in the sweep.
+  const showControls = header.getByRole('button', { name: new RegExp(`^${app.t('Show controls · {title}', { title: 'Paper Boats' })}`) });
   for (const height of [915, 875, 845, 815, 790, 760, 730, 700, 660]) {
     await app.page.setViewportSize({ width, height });
+    // Every pass starts the same way: controls shown, song at the top. Waited
+    // for, not timed: on a slow runner the scroll back to the top came after a
+    // fixed 500 ms and its opening counted as a flip (CI WebKit 12-03).
+    if ((await header.getAttribute('data-collapsed')) !== null) await showControls.click();
+    await expect(header).not.toHaveAttribute('data-collapsed');
+    await header.evaluate(() => {
+      document.querySelector<HTMLElement>('.bw-reader-body')!.scrollTop = 0;
+    });
+    await expect.poll(() => header.evaluate(() => document.querySelector<HTMLElement>('.bw-reader-body')!.scrollTop)).toBe(0);
+    await expect(header).not.toHaveAttribute('data-collapsed');
     flipsPerHeight[height] = await header.evaluate(async (h) => {
       const body = document.querySelector<HTMLElement>('.bw-reader-body')!;
       const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
       const frame = () => new Promise((r) => requestAnimationFrame(r));
-      body.scrollTop = 0;
-      await wait(500);
+      // Two frames: the scroll to the top is dispatched before anyone watches.
+      await frame();
+      await frame();
       let flips = 0;
       const watch = new MutationObserver(() => (flips += 1));
       watch.observe(h, { attributes: true, attributeFilter: ['data-collapsed'] });

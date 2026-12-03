@@ -20,7 +20,7 @@ vi.mock('@/lib/posture', async (orig) => ({
 
 import { LyricsViewer } from '../LyricsViewer';
 import { closeLyrics, openLyrics } from '@/lib/lyrics';
-import { nextCollapsed, SETTLE_MS } from '@/lib/collapsingHeader';
+import { nextCollapsed } from '@/lib/collapsingHeader';
 
 afterEach(() => {
   act(() => closeLyrics());
@@ -39,10 +39,10 @@ const layoutScroll = (el: HTMLElement, top: number) => {
   });
 };
 
-/** The reader's own scrolls come after the fold has settled (SETTLE_MS). */
+/** The reader's own scrolls (some time apart; time itself decides nothing). */
 const scrollTo = (el: HTMLElement, top: number) => {
   if (!vi.isFakeTimers()) vi.useFakeTimers({ toFake: ['Date'] });
-  vi.setSystemTime(Date.now() + SETTLE_MS + 1);
+  vi.setSystemTime(Date.now() + 400);
   act(() => {
     el.scrollTop = top;
     fireEvent.scroll(el);
@@ -147,10 +147,15 @@ describe('lyrics reader header while playing', () => {
     for (const top of [10, 25, 40, 55, 70]) scrollTo(body, top);
     note();
     expect(states).toEqual([false, true]);
-    // The box grows by 96 px over 200 ms: the browser pulls the scroll back to the new end, near the top.
-    size(body, { scrollHeight: 748, clientHeight: 743 });
-    for (const top of [36.5, 9.5, 4.5]) {
+    // The box grows by 96 px over 200 ms: frame by frame the browser pulls the
+    // scroll back to the new end, near the top (each move with a new range).
+    for (const [clientHeight, top] of [
+      [711.5, 36.5],
+      [738.5, 9.5],
+      [743.5, 4.5],
+    ]) {
       vi.advanceTimersByTime(60);
+      size(body, { scrollHeight: 748, clientHeight });
       layoutScroll(body, top);
       note();
     }
@@ -160,14 +165,64 @@ describe('lyrics reader header while playing', () => {
     // that does not fold it again.
     scrollTo(body, 0);
     note();
-    size(body, { scrollHeight: 748, clientHeight: 647 });
-    for (const top of [69, 85]) {
+    for (const [clientHeight, top] of [
+      [679, 69],
+      [663, 85],
+    ]) {
       vi.advanceTimersByTime(60);
+      size(body, { scrollHeight: 748, clientHeight });
       layoutScroll(body, top);
       note();
     }
     vi.advanceTimersByTime(2000);
     note();
+    expect(states).toEqual([false, true, false]);
+  });
+
+  it('on a slow device the fold\'s own scrolls arrive late and still never flip it back (CI WebKit 12-03, no timing)', () => {
+    // CI (Linux WebKit, phone 390×815 and 390×790): folded, then opened. The
+    // layout's scrolls came after any fixed window, near the top of the song.
+    // What tells them apart is not time: each one comes with a new scroll range.
+    const { header, body } = openSong({ scrollHeight: 748, clientHeight: 647 }, 60);
+    const states = [false];
+    const note = () => {
+      const c = header.hasAttribute('data-collapsed');
+      if (states[states.length - 1] !== c) states.push(c);
+    };
+    for (const top of [10, 25, 40, 55, 70]) scrollTo(body, top);
+    note();
+    expect(states).toEqual([false, true]);
+    // The box grows frame by frame, each frame long after the fold (a slow runner):
+    // the scroll is pulled back to each new end, down to near the top.
+    for (const [clientHeight, top] of [
+      [680, 68],
+      [712, 36],
+      [739, 9],
+      [744, 4],
+    ]) {
+      vi.advanceTimersByTime(1000);
+      size(body, { scrollHeight: 748, clientHeight });
+      layoutScroll(body, top);
+      note();
+    }
+    expect(states).toEqual([false, true]);
+    // The reader's own scroll to the top (same range) still opens it.
+    vi.advanceTimersByTime(1000);
+    layoutScroll(body, 0);
+    note();
+    expect(states).toEqual([false, true, false]);
+    // As the box shrinks back, the browser moves the scroll (anchoring), frame
+    // by frame, long after the opening: that does not fold it again.
+    for (const [clientHeight, top] of [
+      [700, 30],
+      [660, 69],
+      [647, 85],
+    ]) {
+      vi.advanceTimersByTime(1000);
+      size(body, { scrollHeight: 748, clientHeight });
+      layoutScroll(body, top);
+      note();
+    }
     expect(states).toEqual([false, true, false]);
   });
 

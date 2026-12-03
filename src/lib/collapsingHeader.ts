@@ -39,14 +39,18 @@ export function settleCollapsed(collapsed: boolean, top: number, last: number, m
 }
 
 /**
- * How long a fold or unfold moves the layout (the 200 ms height transition,
- * plus a frame or two). Scroll events in that window come from the layout,
- * not from the reader: the scroll pulled back to the new end, or the browser
- * putting it back when the box shrinks again (scroll anchoring). Left to
- * settleCollapsed they folded and opened the header on their own, forever,
- * on a song a little longer than the screen (Android 12-03, Chrome too).
+ * Did the layout move this scroll? Folding or opening the header changes the
+ * scroller's range (scrollHeight − clientHeight) frame by frame, and every
+ * scroll it causes (the pull-back to the new end, the browser putting the old
+ * scroll back as the box shrinks) comes with a new range. The reader's own
+ * scrolls never change it. Left to settleCollapsed, those moves folded and
+ * opened the header on their own, forever, on a song a little longer than the
+ * screen (Android 12-03). A time window (320 ms) wasn't enough: on a slow
+ * device the moves come later (CI WebKit 12-03). The range is not about time.
  */
-export const SETTLE_MS = 320;
+export function layoutMoved(max: number, lastMax: number): boolean {
+  return Math.abs(max - lastMax) > 0.5;
+}
 
 /**
  * Collapsed state for the header above the scroller in `ref`. Off (always
@@ -64,30 +68,33 @@ export function useCollapsingHeader(
   const foldsByRef = React.useRef(foldsBy);
   foldsByRef.current = foldsBy;
   const [collapsed, setState] = React.useState(false);
-  // The state as the scroll handler sees it, and until when the layout is still moving.
-  const live = React.useRef({ collapsed: false, settleUntil: 0 });
+  // The state as the scroll handler sees it.
+  const live = React.useRef(false);
   const set = React.useCallback((v: boolean) => {
-    if (live.current.collapsed !== v) live.current = { collapsed: v, settleUntil: Date.now() + SETTLE_MS };
+    live.current = v;
     setState(v);
   }, []);
   React.useEffect(() => {
-    live.current = { collapsed: false, settleUntil: 0 };
+    live.current = false;
     setState(false);
   }, [resetKey, enabled]);
   React.useEffect(() => {
     const el = ref.current;
     if (!el || !enabled) return;
     let last = el.scrollTop;
+    let lastMax = el.scrollHeight - el.clientHeight;
     const onScroll = () => {
       const top = el.scrollTop;
-      const prev = last;
-      last = top;
-      // The fold is still moving the layout: these moves are not the reader's.
-      if (Date.now() < live.current.settleUntil) return;
       const max = el.scrollHeight - el.clientHeight;
+      const prev = last;
+      const prevMax = lastMax;
+      last = top;
+      lastMax = max;
+      // The fold (or the opening) is moving the layout: not the reader's move.
+      if (layoutMoved(max, prevMax)) return;
       const gain = foldsByRef.current?.() ?? 0;
-      const next = settleCollapsed(live.current.collapsed, top, prev, max, gain);
-      if (next !== live.current.collapsed) set(next);
+      const next = settleCollapsed(live.current, top, prev, max, gain);
+      if (next !== live.current) set(next);
     };
     el.addEventListener('scroll', onScroll, { passive: true });
     return () => el.removeEventListener('scroll', onScroll);
