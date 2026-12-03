@@ -1,0 +1,102 @@
+/**
+ * Release gate 2, 12-03 (N2): Live on the Duo in Laptop pose. The song's upright
+ * half scrolls to the line being sung, a third of the way down; its title row is
+ * pinned on top (sticky). The section's chord row, the one with the lit chord,
+ * sat above the sung line: under the title row, cut.
+ *
+ * The follow scroll now counts what is pinned over the top of the song, and keeps
+ * the lit chord row in view with the sung line whenever both fit.
+ */
+import { describe, it, expect, afterEach, vi } from 'vitest';
+import { render, cleanup } from '@testing-library/react';
+import { FollowArea, type FollowTempo } from '../StageFollow';
+
+const rect = (top: number, height: number) =>
+  ({ top, bottom: top + height, left: 0, right: 669, width: 669, height, x: 0, y: top, toJSON: () => ({}) }) as DOMRect;
+
+/** A follow store holding one frame. */
+const followAt = (frame: unknown): FollowTempo =>
+  ({
+    active: true,
+    v2: true,
+    leader: false,
+    chords: true,
+    store: { subscribe: () => () => {}, get: () => frame },
+  }) as unknown as FollowTempo;
+
+/** The line "0:2" sung; the chord row "0:0" (looping under the lines) playing its 3rd chord. */
+const FRAME = {
+  cell: null,
+  chartSection: null,
+  lyricSection: 0,
+  line: '0:2',
+  status: 'playing',
+  label: 'Verse',
+  bar: 3,
+  chords: {
+    chart: { now: null, change: null, anticipateChange: false },
+    lyric: { now: { key: '0:0:2', box: null }, change: null, anticipateChange: false },
+  },
+};
+
+/** Where each element is in the upright half (455 px tall, not scrolled yet), by its data attribute. */
+const LAYOUT: [string, DOMRect][] = [
+  ['data-box', rect(0, 455)],
+  ['data-pinned', rect(0, 110)],
+  ['data-line=0:0', rect(420, 40)],
+  ['data-line=0:1', rect(470, 46)],
+  ['data-line=0:2', rect(526, 46)],
+];
+
+let scrolledTo: number | null = null;
+
+const mountLaptopSong = () => {
+  vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+    for (const [key, r] of LAYOUT) {
+      const [attr, value] = key.split('=');
+      if (this.hasAttribute(attr) && (value === undefined || this.getAttribute(attr) === value)) return r;
+    }
+    return rect(0, 0);
+  });
+  vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockImplementation(function (this: HTMLElement) {
+    return this.hasAttribute('data-box') ? 455 : 0;
+  });
+  vi.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockImplementation(function (this: HTMLElement) {
+    return this.hasAttribute('data-box') ? 2000 : 0;
+  });
+  HTMLElement.prototype.scrollTo = function (this: HTMLElement, opts?: ScrollToOptions | number) {
+    if (this.hasAttribute('data-box') && typeof opts === 'object') scrolledTo = opts.top ?? null;
+  } as typeof HTMLElement.prototype.scrollTo;
+  render(
+    <div data-box="" style={{ overflowY: 'auto' }}>
+      <div data-pinned="" className="sticky top-0" style={{ position: 'sticky', top: 0 }}>
+        Ferry Lights
+      </div>
+      <FollowArea follow={followAt(FRAME)} accent="#d4ff3a">
+        <p data-line="0:0">
+          <span data-chord="0">C</span> <span data-chord="1">F</span> <span data-chord="2">G</span> <span data-chord="3">C</span>
+        </p>
+        <p data-line="0:1">Ferry lights across the water</p>
+        <p data-line="0:2">Staten Island fading slow</p>
+      </FollowArea>
+    </div>,
+  );
+};
+
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+  scrolledTo = null;
+});
+
+describe('Live follow scroll under a pinned title (Duo laptop, N2)', () => {
+  it('keeps the lit chord row out from under the pinned title, with the sung line in view', () => {
+    mountLaptopSong();
+    expect(scrolledTo).not.toBeNull();
+    const y = scrolledTo!;
+    const pinnedBottom = 110;
+    // On screen after the scroll: the chord row below the pinned title, the sung line above the bottom.
+    expect(420 - y, 'chord row top').toBeGreaterThanOrEqual(pinnedBottom);
+    expect(526 + 46 - y, 'sung line bottom').toBeLessThanOrEqual(455);
+  });
+});
