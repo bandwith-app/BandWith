@@ -517,7 +517,7 @@ export const liveV2Texts: AreaText['articles'] = [
       {
         type: "steps",
         title: "Senza traccia: battute per riga",
-        items: ["Senza registrazione, o in **Battute per riga**, ogni riga ha − e + per dire quante battute dura, dalla battuta 1. Si parte dalla stima di Live.", "Tocca **Salva**. **Usa la stima** toglie una sincronizzazione salvata."],
+        items: ["Senza registrazione, con una che questo dispositivo non riesce a riprodurre, o in **Battute per riga**, ogni riga ha − e + per dire quante battute dura, dalla battuta 1. Si parte dalla stima di Live.", "Tocca **Salva**. **Usa la stima** toglie una sincronizzazione salvata."],
       },
       {
         type: "note",

@@ -522,7 +522,7 @@ export const liveV2Articles: Article[] = [
       {
         type: "steps",
         title: "No track: bars per line",
-        items: ["Without a recording, or in **Bars per line**, each line has − and + to say how many bars it lasts, from bar 1. It starts from Live's estimate.", "Tap **Save**. **Use the estimate** removes a saved sync."],
+        items: ["Without a recording, with one this device can’t play, or in **Bars per line**, each line has − and + to say how many bars it lasts, from bar 1. It starts from Live's estimate.", "Tap **Save**. **Use the estimate** removes a saved sync."],
       },
       {
         type: "note",

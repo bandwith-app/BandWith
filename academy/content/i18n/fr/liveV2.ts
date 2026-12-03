@@ -517,7 +517,7 @@ export const liveV2Texts: AreaText['articles'] = [
       {
         type: "steps",
         title: "Sans piste : mesures par ligne",
-        items: ["Sans enregistrement, ou dans **Mesures par ligne**, chaque ligne a − et + pour dire combien de mesures elle dure, depuis la mesure 1. On part de l’estimation de Live.", "Touche **Enregistrer**. **Utiliser l’estimation** retire une synchronisation enregistrée."],
+        items: ["Sans enregistrement, avec un que cet appareil ne peut pas lire, ou dans **Mesures par ligne**, chaque ligne a − et + pour dire combien de mesures elle dure, depuis la mesure 1. On part de l’estimation de Live.", "Touche **Enregistrer**. **Utiliser l’estimation** retire une synchronisation enregistrée."],
       },
       {
         type: "note",

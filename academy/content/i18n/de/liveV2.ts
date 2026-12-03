@@ -517,7 +517,7 @@ export const liveV2Texts: AreaText['articles'] = [
       {
         type: "steps",
         title: "Ohne Track: Takte pro Zeile",
-        items: ["Ohne Aufnahme oder unter **Takte pro Zeile** hat jede Zeile − und +, um zu sagen, wie viele Takte sie dauert, ab Takt 1. Los geht es mit der Schätzung von Live.", "Tippe auf **Speichern**. **Schätzung verwenden** entfernt eine gespeicherte Synchronisierung."],
+        items: ["Ohne Aufnahme, mit einer, die dieses Gerät nicht abspielen kann, oder unter **Takte pro Zeile** hat jede Zeile − und +, um zu sagen, wie viele Takte sie dauert, ab Takt 1. Los geht es mit der Schätzung von Live.", "Tippe auf **Speichern**. **Schätzung verwenden** entfernt eine gespeicherte Synchronisierung."],
       },
       {
         type: "note",

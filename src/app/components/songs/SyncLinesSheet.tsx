@@ -147,14 +147,30 @@ export const SyncLinesSheet: React.FC<SyncLinesSheetProps> = ({
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [mode, tapNow]);
+  // iPhone Duo Laptop pose (FoldSplit): the lines to read on the Display
+  // (upright half), every control on the Deck (the flat half, under the
+  // hands), the controls first so they show without scrolling.
+  const laptop = useLaptopPose();
+  // A short screen (a phone or the closed Duo in landscape): the controls come
+  // first and take less height, so Play and the TAP card show as it opens.
+  // Not pinned there: under a pinned band ~30 pt were left, so Start over and
+  // the tabs could never be scrolled into view (hub, 2nd review of #453).
+  const short = useShortScreen() && !laptop;
+  // A track that can't be played (an unsupported file, offline without the
+  // setlist's pack): the screen turns to bars per line, and no tap control
+  // is shown that can't work (hub, 2nd review of #453).
+  React.useEffect(() => {
+    if (trackFailed) setMode('bars');
+  }, [trackFailed]);
   // The next line to tap comes into view after each tap, below the pinned
-  // controls. Never on opening (or Start over): nothing to follow yet, and
+  // controls. Not on a short screen: nothing is pinned there, and following
+  // the list would push the TAP card off the screen. Never on opening (or Start over): nothing to follow yet, and
   // the sheet is still sliding in, so a scroll then hid Play and the tabs
   // (hub review of #453 on the Duo).
   const nextRef = React.useRef<HTMLLIElement | null>(null);
   const controlsRef = React.useRef<HTMLDivElement | null>(null);
   React.useEffect(() => {
-    if (done === 0) return;
+    if (done === 0 || short) return;
     const li = nextRef.current;
     const scroller = li ? scrollerOf(li) : null;
     if (!li || !scroller) return;
@@ -164,7 +180,7 @@ export const SyncLinesSheet: React.FC<SyncLinesSheetProps> = ({
     const at = li.getBoundingClientRect();
     if (at.bottom > box.bottom) scroller.scrollTop += at.bottom - box.bottom;
     else if (at.top < top) scroller.scrollTop -= top - at.top;
-  }, [done]);
+  }, [done, short]);
 
   // ── Bars per line ────────────────────────────────────────────────────
   const tapped = React.useMemo(() => new Set(order.map((o) => o.line)), [order]);
@@ -201,13 +217,6 @@ export const SyncLinesSheet: React.FC<SyncLinesSheetProps> = ({
 
   const round = 'w-12 h-12 shrink-0 flex items-center justify-center rounded-full border border-white/30 text-white disabled:opacity-30';
 
-  // iPhone Duo Laptop pose (FoldSplit): the lines to read on the Display
-  // (upright half), every control on the Deck (the flat half, under the
-  // hands), the controls first so they show without scrolling.
-  const laptop = useLaptopPose();
-  // A short screen (a phone or the closed Duo in landscape): the controls come
-  // first and take less height, so Play and the TAP card show as it opens.
-  const short = useShortScreen() && !laptop;
   const deckRef = React.useRef<HTMLDivElement | null>(null);
   useSystemBack(laptop, () => {
     close();
@@ -215,7 +224,9 @@ export const SyncLinesSheet: React.FC<SyncLinesSheetProps> = ({
   });
   useFocusTrap(deckRef, laptop);
 
-  const tapping = mode === 'tap' && !!trackUrl;
+  const tapping = mode === 'tap' && !!trackUrl && !trackFailed;
+  // Tap along picked while the track can't be played: only the message.
+  const tapUnavailable = mode === 'tap' && trackFailed;
   const tabs = trackUrl ? (
     <SegmentedTabs<Mode>
       label={t('Sync lines')}
@@ -262,8 +273,8 @@ export const SyncLinesSheet: React.FC<SyncLinesSheetProps> = ({
     <div
       ref={controlsRef}
       data-sync-controls
-      className={cn('flex flex-col gap-4', !laptop && 'sticky -top-3 z-10 -mx-5 px-5 pt-3 pb-1')}
-      style={!laptop ? { background: sheetBg } : undefined}
+      className={cn('flex flex-col gap-4', !laptop && !short && 'sticky -top-3 z-10 -mx-5 px-5 pt-3 pb-1')}
+      style={!laptop && !short ? { background: sheetBg } : undefined}
     >
       <div className="flex items-center gap-2">
         <PillButton
@@ -332,6 +343,23 @@ export const SyncLinesSheet: React.FC<SyncLinesSheetProps> = ({
     </section>
   );
   const barsIntro = <p className="bw-body-sm text-white/70">{t('How many bars each line lasts, from bar 1. Live then follows the lines bar by bar.')}</p>;
+  // The number big and the unit small under it: "2" and "bars" no longer wrap
+  // apart in the 64 px box (Duo shot, hub's second review of #453). The text
+  // read out stays "2 bars", in every language (the number is found in it).
+  const barsLabel = (n: number) => {
+    const label = n === 1 ? t('1 bar') : t('{n} bars', { n });
+    const at = label.indexOf(String(n));
+    if (at < 0) return <span className="bw-label-sm">{label}</span>;
+    const unit = (label.slice(0, at) + label.slice(at + String(n).length)).trim();
+    return (
+      <>
+        <span className="bw-num">{n}</span>{' '}
+        <span data-bars-unit className="bw-label-xs uppercase text-white/60">
+          {unit}
+        </span>
+      </>
+    );
+  };
   const barsList = (
     <ol className="flex flex-col">
       {order.map((o) => (
@@ -343,8 +371,8 @@ export const SyncLinesSheet: React.FC<SyncLinesSheetProps> = ({
           <button type="button" className={round} onClick={() => step(o.line, -1)} disabled={bars[o.line] <= 1} aria-label={t('Fewer bars')}>
             <Minus className="w-4 h-4" />
           </button>
-          <output className="bw-num w-16 text-center shrink-0" aria-live="polite">
-            {bars[o.line] === 1 ? t('1 bar') : t('{n} bars', { n: bars[o.line] })}
+          <output className="w-16 shrink-0 flex flex-col items-center gap-1 text-center" aria-live="polite">
+            {barsLabel(bars[o.line])}
           </output>
           <button type="button" className={round} onClick={() => step(o.line, 1)} disabled={bars[o.line] >= MAX_BARS} aria-label={t('More bars')}>
             <Plus className="w-4 h-4" />
@@ -399,7 +427,7 @@ export const SyncLinesSheet: React.FC<SyncLinesSheetProps> = ({
                 {songTitle && <p className="bw-label-sm text-white/70">{songTitle}</p>}
                 <p className="bw-h1">{t('Sync lines')}</p>
               </div>
-              {tapping && failed}
+              {failed}
               {tapping ? lines : barsIntro}
             </div>
           }
@@ -429,7 +457,7 @@ export const SyncLinesSheet: React.FC<SyncLinesSheetProps> = ({
                 ) : (
                   <>
                     {tabs}
-                    {barsList}
+                    {!tapUnavailable && barsList}
                   </>
                 )}
               </div>
@@ -448,26 +476,26 @@ export const SyncLinesSheet: React.FC<SyncLinesSheetProps> = ({
         <div data-sync-lines-sheet className="dark flex flex-col gap-5 text-white">
           {!(tapping && short) && tabs}
           {tapping && short ? (
+            // Start over and the tabs right after the controls (nothing is pinned here): a short scroll reaches them.
             <>
-              {failed}
               {controls}
-              {notes}
-              {lines}
               <div>{startOverButton}</div>
               {tabs}
+              {notes}
+              {lines}
             </>
           ) : tapping ? (
             // The controls right under the tabs, the how-to after them: the closed Duo shows Back 5 s and Undo as it opens.
             <>
-              {failed}
               {controls}
               {notes}
               {lines}
             </>
           ) : (
             <>
-              {barsIntro}
-              {barsList}
+              {failed}
+              {!tapUnavailable && barsIntro}
+              {!tapUnavailable && barsList}
             </>
           )}
         </div>
