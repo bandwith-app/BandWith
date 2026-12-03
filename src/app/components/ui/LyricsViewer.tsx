@@ -28,6 +28,8 @@ import { useCollapsingHeader } from '@/lib/collapsingHeader';
 
 const SIZES = [18, 21, 24, 28, 33, 40];
 const SIZE_KEY = 'bw-lyrics-size';
+/** Upper bound of the height the folded bar itself gives back (padding, the artist line). */
+const HEADER_FOLDS = 24;
 
 const sizeListeners = new Set<(size: number) => void>();
 
@@ -336,7 +338,10 @@ export const LyricsViewer: React.FC = () => {
     bodyRef,
     !!doc && !tabletop,
     `${doc?.songId ?? doc?.title}:${view}`,
-    () => moreRef.current?.offsetHeight ?? 0,
+    // The views row and My notes, plus what the bar itself loses folded
+    // (padding, the artist line): with the rows alone a song ~100 px longer
+    // than the screen folded, then had nothing left to scroll (12-03).
+    () => (moreRef.current?.offsetHeight ?? 0) + HEADER_FOLDS,
   );
   const hasMore = availableViews(song).length > 1 || hasChords || !!mine;
 

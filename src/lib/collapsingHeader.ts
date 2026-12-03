@@ -39,6 +39,16 @@ export function settleCollapsed(collapsed: boolean, top: number, last: number, m
 }
 
 /**
+ * How long a fold or unfold moves the layout (the 200 ms height transition,
+ * plus a frame or two). Scroll events in that window come from the layout,
+ * not from the reader: the scroll pulled back to the new end, or the browser
+ * putting it back when the box shrinks again (scroll anchoring). Left to
+ * settleCollapsed they folded and opened the header on their own, forever,
+ * on a song a little longer than the screen (Android 12-03, Chrome too).
+ */
+export const SETTLE_MS = 320;
+
+/**
  * Collapsed state for the header above the scroller in `ref`. Off (always
  * open) while `enabled` is false, e.g. in Laptop pose, where the controls
  * live on the Deck and the words have the whole Display. `resetKey`: a new
@@ -53,23 +63,34 @@ export function useCollapsingHeader(
 ): [boolean, (v: boolean) => void] {
   const foldsByRef = React.useRef(foldsBy);
   foldsByRef.current = foldsBy;
-  const [collapsed, setCollapsed] = React.useState(false);
-  React.useEffect(() => setCollapsed(false), [resetKey, enabled]);
+  const [collapsed, setState] = React.useState(false);
+  // The state as the scroll handler sees it, and until when the layout is still moving.
+  const live = React.useRef({ collapsed: false, settleUntil: 0 });
+  const set = React.useCallback((v: boolean) => {
+    if (live.current.collapsed !== v) live.current = { collapsed: v, settleUntil: Date.now() + SETTLE_MS };
+    setState(v);
+  }, []);
+  React.useEffect(() => {
+    live.current = { collapsed: false, settleUntil: 0 };
+    setState(false);
+  }, [resetKey, enabled]);
   React.useEffect(() => {
     const el = ref.current;
     if (!el || !enabled) return;
     let last = el.scrollTop;
     const onScroll = () => {
       const top = el.scrollTop;
-      // The updater may run later (batched): it gets this scroll's values, not `last` as it is by then.
       const prev = last;
       last = top;
+      // The fold is still moving the layout: these moves are not the reader's.
+      if (Date.now() < live.current.settleUntil) return;
       const max = el.scrollHeight - el.clientHeight;
       const gain = foldsByRef.current?.() ?? 0;
-      setCollapsed((c) => settleCollapsed(c, top, prev, max, gain));
+      const next = settleCollapsed(live.current.collapsed, top, prev, max, gain);
+      if (next !== live.current.collapsed) set(next);
     };
     el.addEventListener('scroll', onScroll, { passive: true });
     return () => el.removeEventListener('scroll', onScroll);
-  }, [ref, enabled, resetKey]);
-  return [enabled && collapsed, setCollapsed];
+  }, [ref, enabled, resetKey, set]);
+  return [enabled && collapsed, set];
 }
