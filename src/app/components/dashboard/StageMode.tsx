@@ -1272,7 +1272,7 @@ export const StageMode: React.FC<StageModeProps> = ({
                 >
                 <FollowArea follow={follow} accent={accentColor}>
                 {v2Song && bigChords && follow.active ? (
-                  <FollowChordReadout follow={follow} accent={accentColor} className="pt-6 [&_p]:!text-[clamp(64px,22vw,180px)]" />
+                  <FollowChordReadout follow={follow} accent={accentColor} size="big" className="pt-6" />
                 ) : (
                 <SongBody
                   song={lyricsContent}
