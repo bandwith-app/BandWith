@@ -231,7 +231,7 @@ export const buildSeed = (): DemoDB => {
   const events: Row[] = [
     ev(0, { title: 'Rooftop Session', event_type: 'gig', event_date: day(0), load_in_time: '17:00', soundcheck_time: '18:30', start_time: '21:00', end_time: '23:30', venue_name: 'Aurora Rooftop', venue_address: '212 Water St', venue_city: 'Brooklyn', fee: 1800, setlist_id: id(400), dress_code: 'All black', client_name: 'Aurora Events', client_email: 'events@aurora.example', notes: 'Parking in the back courtyard. Ask for the venue manager at the door.' }),
     ev(1, { title: 'Weekly rehearsal', event_type: 'rehearsal', event_date: day(1), start_time: '19:00', end_time: '22:00', venue_name: 'Blackbox Studios', venue_address: '48 Ingraham St', venue_city: 'Brooklyn', fee: null }),
-    ev(2, { title: 'Hudson Valley Wedding', event_type: 'gig', event_date: day(5), load_in_time: '15:00', soundcheck_time: '16:30', start_time: '20:30', end_time: '00:30', venue_name: 'Glenwood Manor', venue_address: '14 Orchard Rd', venue_city: 'Rhinebeck', fee: 3200, setlist_id: id(401), dress_code: 'Suits', client_name: 'Emma Parker', deposit_amount: 960, deposit_paid: true, deposit_paid_on: day(-30), payment_status: 'partial', internal_notes: 'Fee vs quote: $400 off for paying the deposit early, agreed with Emma by phone' }),
+    ev(2, { title: 'Hudson Valley Wedding', event_type: 'gig', event_date: day(5), load_in_time: '15:00', soundcheck_time: '16:30', start_time: '20:30', end_time: '00:30', venue_name: 'Glenwood Manor', venue_address: '14 Orchard Rd', venue_city: 'Rhinebeck', fee: 3200, setlist_id: id(401), dress_code: 'Suits', client_name: 'Emma Parker', deposit_amount: 960, deposit_paid: true, deposit_paid_on: day(-15), payment_status: 'partial', internal_notes: 'Fee vs quote: $400 off for paying the deposit early, agreed with Emma by phone' }),
     ev(3, { title: 'New songs rehearsal', event_type: 'rehearsal', event_date: day(8), start_time: '18:30', end_time: '21:30', venue_name: 'Blackbox Studios', venue_city: 'Brooklyn', fee: null }),
     ev(4, { title: 'Jazz Club Night', event_type: 'gig', status: 'tentative', event_date: day(14), load_in_time: '19:00', soundcheck_time: '20:00', start_time: '22:00', end_time: '01:00', venue_name: 'Blue Lantern', venue_address: '88 Bleecker St', venue_city: 'New York', fee: 1400 }),
     ev(5, { title: 'Tech Summit Afterparty', event_type: 'gig', event_date: day(27), load_in_time: '16:00', soundcheck_time: '17:30', start_time: '21:00', end_time: '23:00', venue_name: 'Pier 17 Loft', venue_city: 'New York', fee: 4500, client_name: 'Northwind Conferences', client_company: 'Northwind' }),
@@ -284,6 +284,11 @@ export const buildSeed = (): DemoDB => {
     { id: id(841), band_id: IDS.band, event_id: null, title: 'Golden', artist: 'Harry Styles', proposed_by: IDS.lena, reason: null, status: 'pending', votes_up: 1, votes_down: 1, votes_yes: 1, votes_no: 1, created_at: ago(60 * 50), updated_at: ago(60 * 50) },
   ];
 
+  // The wedding quote's story (gate 12-03): sent, opened, accepted 20 days ago (inside the
+  // finance card's 30 days), contract signed the day after, deposit paid five days later.
+  const weddingSent = ago(60 * 24 * 25);
+  const weddingViewed = ago(60 * 24 * 24);
+  const weddingAccepted = ago(60 * 24 * 20);
   const q = (n: number, x: Row): Row => {
     const subtotal = x.base_fee + (x.travel_fee || 0) + (x.sound_fee || 0);
     // A New York band: no VAT on its quotes.
@@ -300,7 +305,7 @@ export const buildSeed = (): DemoDB => {
   const quotes: Row[] = [
     q(0, { status: 'draft', client_name: 'Rachel Kim', client_email: 'rachel.kim@example.com', event_name: '40th birthday party', event_type: 'private', event_date: day(40), venue_name: 'Greenpoint Loft', venue_city: 'Brooklyn', guest_count: 80, base_fee: 1600, travel_fee: 0, sound_included: true, sound_fee: 300, valid_until: day(20) }),
     q(1, { status: 'negotiating', client_name: 'Northwind Conferences', client_email: 'ops@northwind.example', client_company: 'Northwind', event_name: 'Year-end gala', event_type: 'corporate', event_date: day(52), venue_name: 'Liberty Hall', venue_city: 'Jersey City', guest_count: 300, base_fee: 3800, travel_fee: 0, sound_included: true, sound_fee: 900, sent_at: ago(60 * 24 * 3), valid_until: day(14) }),
-    q(2, { status: 'accepted', client_name: 'Emma Parker', client_email: 'emma.parker@example.com', event_name: 'Hudson Valley Wedding', event_type: 'wedding', event_date: day(5), venue_name: 'Glenwood Manor', venue_city: 'Rhinebeck', guest_count: 140, base_fee: 3200, travel_fee: 0, sound_included: true, sound_fee: 400, sent_at: ago(60 * 24 * 40), responded_at: ago(60 * 24 * 35), response_type: 'accepted', converted_to_event_id: id(602) }),
+    q(2, { status: 'accepted', client_name: 'Emma Parker', client_email: 'emma.parker@example.com', event_name: 'Hudson Valley Wedding', event_type: 'wedding', event_date: day(5), venue_name: 'Glenwood Manor', venue_city: 'Rhinebeck', guest_count: 140, base_fee: 3200, travel_fee: 0, sound_included: true, sound_fee: 400, created_at: ago(60 * 24 * 26), updated_at: weddingAccepted, sent_at: weddingSent, responded_at: weddingAccepted, response_type: 'accepted', converted_to_event_id: id(602) }),
   ];
 
   const transactions: Row[] = [
@@ -328,8 +333,8 @@ export const buildSeed = (): DemoDB => {
     attachments: [], metadata: {}, edited: false, deleted: false, created_at: ago(minutesAgo),
   });
   const messages: Row[] = [
-    msg(0, id(1100), IDS.jonah, 'Load-in is at 17:00 today, right?', 180),
-    msg(1, id(1100), IDS.me, 'Yes, 17:00 sharp. Soundcheck at 18:30.', 170),
+    msg(0, id(1100), IDS.jonah, 'Load-in is at 5 PM today, right?', 180),
+    msg(1, id(1100), IDS.me, 'Yes, 5 PM sharp. Soundcheck at 6:30.', 170),
     msg(2, id(1100), IDS.lena, 'I\'ll bring the Nord and the spare stand.', 95),
     msg(3, id(1100), IDS.sam, 'Can we open with Superstition tonight?', 40),
     msg(4, id(1100), IDS.marta, '+1, then straight into September 🔥', 12),
@@ -346,7 +351,7 @@ export const buildSeed = (): DemoDB => {
     { id: id(1401), user_id: IDS.me, band_id: IDS.band, type: 'chat_message', title: 'Marta C.', body: '+1, then straight into September 🔥', data: { chat_id: id(1100) }, read: false, priority: 'normal', reference_id: id(1100), reference_type: 'chat', created_at: ago(12) },
     { id: id(1402), user_id: IDS.me, band_id: IDS.band, type: 'rehearsal_poll', title: 'Vote on rehearsal dates', body: 'Jonah proposed 3 dates for next week.', data: { poll_id: id(1500) }, read: false, priority: 'normal', reference_id: id(1500), reference_type: 'rehearsal_poll', created_at: ago(60 * 20) },
     { id: id(1404), user_id: IDS.me, band_id: IDS.band, type: 'song_suggestion', title: 'Lyrics correction · Paper Boats', body: 'Marta C. suggests a correction to the lyrics.', data: { suggestion_id: id(3000), song_id: id(350), kind: 'lyrics' }, read: false, priority: 'normal', reference_id: id(3000), reference_type: 'song_suggestion', created_at: ago(60 * 3) },
-    { id: id(1403), user_id: IDS.me, band_id: IDS.band, type: 'quote_accepted', title: 'Quote accepted', body: 'Emma Parker accepted Q-2026-0014.', data: { quote_id: id(902) }, read: true, priority: 'normal', reference_id: id(902), reference_type: 'quote', created_at: ago(60 * 24 * 35) },
+    { id: id(1403), user_id: IDS.me, band_id: IDS.band, type: 'quote_accepted', title: 'Emma Parker accepted the quote', body: 'Hudson Valley Wedding · $3,600.00', data: { quote_id: id(902), kind: 'accepted', eventTitle: 'Hudson Valley Wedding', ref: 'Q-2026-0014', accepted_name: 'Emma Parker', total: '$3,600.00' }, read: true, priority: 'normal', reference_id: id(902), reference_type: 'quote', created_at: weddingAccepted },
   ].map((n) => ({ archived: false, read_at: null, ...n }));
 
   const rehearsal_polls: Row[] = [
@@ -370,7 +375,7 @@ export const buildSeed = (): DemoDB => {
     { id: id(1603), band_id: IDS.band, name: 'Festival day', description: 'Backline, passes, stage plot', category: 'festival', tasks: [{ id: 't1', title: 'Send stage plot', dueOffset: -14, required: true }, { id: 't2', title: 'Confirm backline', dueOffset: -7, required: true }, { id: 't3', title: 'Collect artist passes', dueOffset: 0, required: true }], is_default: false, created_by: IDS.me, created_at: created, updated_at: created },
   ];
   const contracts: Row[] = [
-    { id: id(1700), band_id: IDS.band, event_id: id(602), title: 'Wedding performance agreement', type: 'performance', status: 'signed', event_name: 'Hudson Valley Wedding', event_date: day(5), client_name: 'Emma Parker', client_email: 'emma.parker@example.com', signed_at: ago(60 * 24 * 34), created_by: IDS.me, created_at: created, updated_at: created },
+    { id: id(1700), band_id: IDS.band, event_id: id(602), title: 'Wedding performance agreement', type: 'performance', status: 'signed', event_name: 'Hudson Valley Wedding', event_date: day(5), client_name: 'Emma Parker', client_email: 'emma.parker@example.com', signed_at: ago(60 * 24 * 19), created_by: IDS.me, created_at: created, updated_at: created },
     // Rider linked to the wedding (093): v3, sent, seen by the venue.
     { id: id(1702), band_id: IDS.band, event_id: id(602), title: 'Stage & tech rider — Wedding', type: 'rider', version: 3, status: 'viewed', event_name: 'Hudson Valley Wedding', event_date: day(5), client_name: 'Glenwood Manor', client_email: 'events@glenwoodmanor.example', content: 'Power: 2 × 20 A circuits within 30 ft of the stage.\nStage: 20 × 13 ft, flat and covered if outdoors.\nGreen room and dinner for 6.', sent_at: ago(60 * 24 * 12), viewed_at: ago(60 * 24 * 11), signed_at: null, created_by: IDS.me, created_at: created, updated_at: created },
     { id: id(1701), band_id: IDS.band, event_id: null, title: 'Year-end gala agreement', type: 'performance', status: 'sent', event_name: 'Year-end gala', event_date: day(52), client_name: 'Northwind Conferences', client_email: 'ops@northwind.example', signed_at: null, created_by: IDS.me, created_at: created, updated_at: created },
@@ -567,19 +572,19 @@ export const buildSeed = (): DemoDB => {
     },
     // The wedding quote was accepted on the page.
     {
-      id: id(984), quote_id: id(902), band_id: IDS.band, token: 'e'.repeat(64), lang: 'en', version: 1, version_at: ago(60 * 24 * 40),
+      id: id(984), quote_id: id(902), band_id: IDS.band, token: 'e'.repeat(64), lang: 'en', version: 1, version_at: weddingSent,
       snapshot: { v: 1, ref: 'Q-2026-0014', title: 'Hudson Valley Wedding' }, pdf_url: null, pdf_version: null, status: 'accepted',
-      sent_at: ago(60 * 24 * 40), first_viewed_at: ago(60 * 24 * 39), responded_at: ago(60 * 24 * 35), accepted_name: 'Emma Parker', accepted_version: 1,
-      decline_reason: null, revoked_at: null, created_at: ago(60 * 24 * 40), updated_at: ago(60 * 24 * 35),
+      sent_at: weddingSent, first_viewed_at: weddingViewed, responded_at: weddingAccepted, accepted_name: 'Emma Parker', accepted_version: 1,
+      decline_reason: null, revoked_at: null, created_at: weddingSent, updated_at: weddingAccepted,
       balance: null, balance_version: 0, balance_at: null, balance_sent_at: null, balance_paid_at: null,
     },
   ];
   const quote_activity: Row[] = [
     { id: id(981), quote_id: id(901), band_id: IDS.band, kind: 'sent', channel: 'whatsapp', body: null, version: 1, created_at: ago(60 * 24 * 3) },
     { id: id(982), quote_id: id(901), band_id: IDS.band, kind: 'viewed', channel: null, body: null, version: 1, created_at: ago(60 * 24 * 2) },
-    { id: id(985), quote_id: id(902), band_id: IDS.band, kind: 'sent', channel: 'email', body: null, version: 1, created_at: ago(60 * 24 * 40) },
-    { id: id(986), quote_id: id(902), band_id: IDS.band, kind: 'viewed', channel: null, body: null, version: 1, created_at: ago(60 * 24 * 39) },
-    { id: id(987), quote_id: id(902), band_id: IDS.band, kind: 'accepted', channel: null, body: 'Emma Parker', version: 1, created_at: ago(60 * 24 * 35) },
+    { id: id(985), quote_id: id(902), band_id: IDS.band, kind: 'sent', channel: 'email', body: null, version: 1, created_at: weddingSent },
+    { id: id(986), quote_id: id(902), band_id: IDS.band, kind: 'viewed', channel: null, body: null, version: 1, created_at: weddingViewed },
+    { id: id(987), quote_id: id(902), band_id: IDS.band, kind: 'accepted', channel: null, body: 'Emma Parker', version: 1, created_at: weddingAccepted },
     { id: id(983), quote_id: id(901), band_id: IDS.band, kind: 'client_message', channel: null, body: 'Could you add a DJ set after the band? We would like music until 1 am.', version: 1, created_at: ago(60 * 5) },
   ];
 
