@@ -318,6 +318,12 @@ describe('Regia audio on a phone (native)', () => {
     expect(await downloadAudio(DRIVE)).toEqual({ ok: false, reason: 'link' });
   });
 
+  it('gate 12-03: the plugin\'s real error (status in data.httpStatus) is the link, even when the phone thinks it is offline', async () => {
+    Object.defineProperty(navigator, 'onLine', { value: false, configurable: true });
+    served = () => Object.assign(new Error('HTTP error: 404'), { code: 'OS-PLUG-FLTR-0010', data: { httpStatus: 404 } });
+    expect(await downloadAudio(DRIVE)).toEqual({ ok: false, reason: 'link' });
+  });
+
   it('no internet: says so (it downloads once back online)', async () => {
     Object.defineProperty(navigator, 'onLine', { value: false, configurable: true });
     served = () => new Error('The Internet connection appears to be offline.');

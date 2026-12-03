@@ -56,6 +56,8 @@ const PORTALS: Record<string, Kind> = {
   '/src/app/views/SetlistManagerView.tsx': { via: 'AddSongModal', file: '/src/app/components/rehearsal/AddSongModal.tsx' },
   // Not above a sheet or the composer.
   '/src/app/components/ui/SortableSongList.tsx': { not: 'the drag preview of a song: no controls' },
+  // Gate 12-03 (D2): a row's "…" menu on <body>; its button points at it (aria-controls), so it is part of the button's layer.
+  '/src/app/components/bw/AnchoredMenu.tsx': { not: 'a row menu, controlled from its button (aria-controls)' },
   // 12-02: on <body> so no pane clips it; a non-modal region under every sheet (z-96), never above one.
   '/src/app/components/ui/MiniPlayer.tsx': { not: 'the mini player: a region under every sheet, never above one' },
   '/src/app/components/duo/modes/FloorWedgeMode.tsx': { not: 'the click flash of Stage mode: no controls' },
@@ -124,7 +126,7 @@ const POPOVERS: Record<string, { inline: string; controls?: true }> = {
   '/src/app/components/band/PendingInvitesSection.tsx': { inline: 'invite row actions' },
   '/src/app/components/event/rider/StagePlotView.tsx': { inline: '"Add here" on the stage' },
   '/src/app/views/BandMembersView.tsx': { inline: 'member row actions' },
-  '/src/app/views/ContractsView.tsx': { inline: 'document row menu' },
+  '/src/app/components/bw/AnchoredMenu.tsx': { inline: 'a row "…" menu (Contracts & docs), on <body> beside its button' },
   '/src/app/views/TaskTemplatesView.tsx': { inline: 'to-do list row menu' },
 };
 
@@ -144,6 +146,7 @@ const NOT_A_LAYER_ABOVE_A_SHEET: Record<string, string> = {
   '/src/app/auth/callback.tsx': 'sign-in callback page, before the app',
   '/src/app/components/ui/ErrorBoundary.tsx': 'error page in place of the app',
   '/src/app/components/dashboard/StageClick.tsx': 'aria-hidden click flash of Stage mode, no controls',
+  '/src/app/components/bw/AnchoredMenu.tsx': 'aria-hidden backdrop of a row menu: a tap outside closes the menu, no controls',
   '/src/app/components/chat/ChatDetailModal.tsx': 'chat page, opened from the chat list page',
   '/src/app/components/calendar/CalendarLinkNotice.tsx': 'inline card (role="region") in the event and in Settings › Calendar sync (#285), not a floating layer',
   '/src/app/components/quotes/QuoteDetailModal.tsx': 'quote page, opened from the Quotes hub',

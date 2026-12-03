@@ -235,6 +235,19 @@ describe('Live v2 UI on a phone (plan part D, direction A)', () => {
     expect(tools.queryByRole('button', { name: 'Stop' })).toBeNull();
   });
 
+  it('turning the Regia on from Options closes the sheet: the Regia\'s full screen is not under it (gate 12-03)', async () => {
+    const regia = (on: boolean) =>
+      ({ available: true, on, heldBy: null, lostTo: null, status: 'ready', audio: {}, failed: [], readiness: { withAudio: 0, ready: 0, missing: 0, noAudio: 2 }, cached: new Set(), nowPlaying: null, positionMs: 0, durationMs: 0 }) as unknown as StageRegia;
+    const leader = live({ isLeader: true, canReorder: true });
+    const view = (on: boolean) => <StageMode title="Gig" dateLabel="Fri" steps={[]} songs={songs} bandId="band-1" live={leader.controls} regia={regia(on)} onClose={onClose} />;
+    const { rerender } = render(view(false));
+    fireEvent.click(screen.getByRole('button', { name: 'Options' }));
+    expect(screen.getByRole('dialog', { name: 'Options' })).toBeTruthy();
+    // "Stage manager: play audio here" turned it on: its full screen opens.
+    rerender(view(true));
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Options' })).toBeNull());
+  });
+
   it('offline shows on the live screen: Offline, via Bluetooth, or the saved pack\'s time', () => {
     stage(live({ connected: false }).controls);
     expect(document.querySelector('[data-v2-strip] [data-v2-offline]')).toHaveTextContent(/^Offline$/);

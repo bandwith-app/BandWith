@@ -103,6 +103,13 @@ export interface StageRegiaFullProps {
   /** Back to the admin's Stage screen (the audio keeps playing). */
   onExit: () => void;
   accent: string;
+  /**
+   * Live v2: Play in sync is Live's Play (counted in, the shared playhead
+   * starts, everyone's line and chords follow, the file plays on it). `play`
+   * answers false when it can't (no tempo, not the leader): the file plays
+   * alone, as before. `songId`: the song the playhead runs on (null: none).
+   */
+  sync?: { play: (i: number) => boolean; stop: () => void; songId: string | null };
 }
 
 export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
@@ -122,6 +129,7 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
   onAddSong,
   onExit,
   accent,
+  sync,
 }) => {
   const t = useT();
   const { w, h } = useViewport();
@@ -224,9 +232,15 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
   const loading = regia.status === 'loading' && isShownLoaded;
   const pauseHere = playing && isShownLoaded;
   const resumeHere = regia.status === 'paused' && isShownLoaded;
+  // Live v2: the band follows this song on the shared playhead. Like Live's
+  // transport, the big button then stops it for everyone (a pause would leave
+  // the band's lines and chords running over a silent file).
+  const syncHere = !!sync?.songId && sync.songId === shown.id && !cued;
   const playLabel = loading
     ? t('Loading…')
-    : pauseHere
+    : syncHere
+      ? t('Stop')
+      : pauseHere
       ? t('Pause')
       : resumeHere
         ? t('Play')
@@ -241,13 +255,18 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
   const onPlay = () => {
     haptic.medium();
     if (loading) return;
+    if (syncHere) {
+      sync!.stop();
+      return;
+    }
     if (pauseHere || resumeHere) void regia.toggle();
     else {
-      void regia.play(shownIndex);
+      // The same Play as Live (the playhead starts); else the file alone.
+      if (!sync?.play(shownIndex)) void regia.play(shownIndex);
       setCue(null);
     }
   };
-  const stopOk = ['playing', 'paused', 'ended'].includes(regia.status);
+  const stopOk = ['playing', 'paused', 'ended'].includes(regia.status) || !!sync?.songId;
   const posMs = isShownLoaded ? regia.positionMs : 0;
   const durMs = isShownLoaded ? regia.durationMs : null;
   const pct = durMs ? Math.min(100, (posMs / durMs) * 100) : 0;
@@ -543,7 +562,7 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
           className="flex-1 min-w-0 flex items-center justify-center gap-2 min-h-14 px-3 rounded-[20px] text-black"
           style={{ backgroundColor: accent }}
         >
-          {loading ? <Loader2 className="w-6 h-6 shrink-0 animate-spin" aria-hidden /> : pauseHere ? <Pause className="w-6 h-6 shrink-0" aria-hidden /> : <Play className="w-6 h-6 shrink-0" aria-hidden />}
+          {loading ? <Loader2 className="w-6 h-6 shrink-0 animate-spin" aria-hidden /> : syncHere ? <Square className="w-6 h-6 shrink-0" aria-hidden /> : pauseHere ? <Pause className="w-6 h-6 shrink-0" aria-hidden /> : <Play className="w-6 h-6 shrink-0" aria-hidden />}
           <span className="min-w-0 flex flex-col items-start leading-tight">
             <span className="bw-button-sm truncate max-w-full">{playLabel}</span>
             {playHint && !compactDock && <span className="bw-body-sm text-black/70 truncate max-w-full">{playHint}</span>}
@@ -553,7 +572,11 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
           label={t('Stop')}
           hint={t('Hold to stop')}
           disabled={!stopOk}
-          onHold={() => void regia.stop()}
+          onHold={() => {
+            // The band's playhead stops with the audio (Live v2).
+            if (sync?.songId) sync.stop();
+            void regia.stop();
+          }}
           className={cn('min-h-14 rounded-[20px] bg-white/10 text-white bw-button-sm disabled:opacity-40 shrink-0', compactDock ? 'px-3' : 'px-4')}
         >
           <Square className="w-5 h-5 shrink-0" />

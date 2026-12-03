@@ -15,6 +15,7 @@ vi.mock('@/lib/services/statementPdf', async (orig) => ({
 }));
 vi.mock('@/lib/nativeFiles', () => ({ shareFile: (blob: Blob, name: string) => shareFile(blob, name) }));
 
+import { Capacitor } from '@capacitor/core';
 import { StatementSheet } from '../StatementSheet';
 
 const money = (n: number) => `$${n.toFixed(2)}`;
@@ -68,6 +69,18 @@ describe('musician statements', () => {
     await waitFor(() => expect(shareFile).toHaveBeenCalled());
     expect(buildStatementPdfReady).toHaveBeenCalledWith(expect.objectContaining({ bandName: 'The Night Owls', musician: 'Marta C.', from: '2026-01-01', to: '2026-12-31', rows, today: '2026-12-01' }));
     expect(shareFile.mock.calls[0][1]).toBe('Statement_Marta_C_2026.pdf');
+  });
+
+  it('native: the button says Share PDF (the share sheet opens, nothing downloads; gate 12-03)', async () => {
+    const native = vi.spyOn(Capacitor, 'isNativePlatform').mockReturnValue(true);
+    try {
+      render(<StatementSheet {...props} />);
+      await screen.findByText('Summer Fest Opening');
+      expect(screen.getByRole('button', { name: 'Share PDF' })).toBeTruthy();
+      expect(screen.queryByRole('button', { name: 'Download PDF' })).toBeNull();
+    } finally {
+      native.mockRestore();
+    }
   });
 
   it('one musician (their own statement): no picker', async () => {

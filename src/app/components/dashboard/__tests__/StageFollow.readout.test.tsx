@@ -45,6 +45,13 @@ describe('Now / Next chord readout', () => {
     expect(screen.getByText('Next: No chord in 1 beat')).toBeInTheDocument();
   });
 
+  it('during the count-in, the first chord without "in 0 beats" (release gate 12-03)', () => {
+    // The playhead starts in a second: the count-in is on, the song not yet.
+    render(<Readout ms={-1_000} />);
+    expect(screen.queryByText(/in 0 beats/)).toBeNull();
+    expect(screen.getByText('Next: C')).toBeInTheDocument();
+  });
+
   it('transposed like the song on this phone', () => {
     render(<Readout ms={600} semitones={2} />);
     expect(screen.getByLabelText('Now: D')).toBeInTheDocument();

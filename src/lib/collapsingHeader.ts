@@ -39,6 +39,20 @@ export function settleCollapsed(collapsed: boolean, top: number, last: number, m
 }
 
 /**
+ * Did the layout move this scroll? Folding or opening the header changes the
+ * scroller's range (scrollHeight − clientHeight) frame by frame, and every
+ * scroll it causes (the pull-back to the new end, the browser putting the old
+ * scroll back as the box shrinks) comes with a new range. The reader's own
+ * scrolls never change it. Left to settleCollapsed, those moves folded and
+ * opened the header on their own, forever, on a song a little longer than the
+ * screen (Android 12-03). A time window (320 ms) wasn't enough: on a slow
+ * device the moves come later (CI WebKit 12-03). The range is not about time.
+ */
+export function layoutMoved(max: number, lastMax: number): boolean {
+  return Math.abs(max - lastMax) > 0.5;
+}
+
+/**
  * Collapsed state for the header above the scroller in `ref`. Off (always
  * open) while `enabled` is false, e.g. in Laptop pose, where the controls
  * live on the Deck and the words have the whole Display. `resetKey`: a new
@@ -53,23 +67,37 @@ export function useCollapsingHeader(
 ): [boolean, (v: boolean) => void] {
   const foldsByRef = React.useRef(foldsBy);
   foldsByRef.current = foldsBy;
-  const [collapsed, setCollapsed] = React.useState(false);
-  React.useEffect(() => setCollapsed(false), [resetKey, enabled]);
+  const [collapsed, setState] = React.useState(false);
+  // The state as the scroll handler sees it.
+  const live = React.useRef(false);
+  const set = React.useCallback((v: boolean) => {
+    live.current = v;
+    setState(v);
+  }, []);
+  React.useEffect(() => {
+    live.current = false;
+    setState(false);
+  }, [resetKey, enabled]);
   React.useEffect(() => {
     const el = ref.current;
     if (!el || !enabled) return;
     let last = el.scrollTop;
+    let lastMax = el.scrollHeight - el.clientHeight;
     const onScroll = () => {
       const top = el.scrollTop;
-      // The updater may run later (batched): it gets this scroll's values, not `last` as it is by then.
-      const prev = last;
-      last = top;
       const max = el.scrollHeight - el.clientHeight;
+      const prev = last;
+      const prevMax = lastMax;
+      last = top;
+      lastMax = max;
+      // The fold (or the opening) is moving the layout: not the reader's move.
+      if (layoutMoved(max, prevMax)) return;
       const gain = foldsByRef.current?.() ?? 0;
-      setCollapsed((c) => settleCollapsed(c, top, prev, max, gain));
+      const next = settleCollapsed(live.current, top, prev, max, gain);
+      if (next !== live.current) set(next);
     };
     el.addEventListener('scroll', onScroll, { passive: true });
     return () => el.removeEventListener('scroll', onScroll);
-  }, [ref, enabled, resetKey]);
-  return [enabled && collapsed, setCollapsed];
+  }, [ref, enabled, resetKey, set]);
+  return [enabled && collapsed, set];
 }

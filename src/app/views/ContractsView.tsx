@@ -1,6 +1,7 @@
-import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import React, { useState, useEffect, useMemo, useCallback, useId } from 'react';
 import { useSystemBack } from '@/lib/backStack';
-import { revealMenu, MENU_SCROLL_MARGIN } from '@/lib/raiseLayer';
+import { AnchoredMenu } from '@/app/components/bw/AnchoredMenu';
+import { Capacitor } from '@capacitor/core';
 import { useLaptopPose } from '@/app/components/duo/FoldSplit';
 import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'motion/react';
@@ -169,6 +170,10 @@ export const ContractsView: React.FC<ContractsViewProps> = ({ onBack, bandId, pr
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedTab, setSelectedTab] = useState<typeof TABS[number]>('All');
   const [menuOpenId, setMenuOpenId] = useState<string | null>(null);
+  /** The "…" button of the open menu: the menu sits by it, on <body>. */
+  const [menuAnchor, setMenuAnchor] = useState<HTMLElement | null>(null);
+  // The menu sits on <body>: its button points at it, so a focus trap counts it in the button's layer.
+  const menuId = useId();
   // A row's menu is the top layer: Back and Escape close just the menu.
   useSystemBack(!!menuOpenId, () => setMenuOpenId(null));
   const [showCreateModal, setShowCreateModal] = useState(false);
@@ -759,9 +764,14 @@ export const ContractsView: React.FC<ContractsViewProps> = ({ onBack, bandId, pr
                       {open && <Check className="w-4 h-4 shrink-0" aria-hidden />}
                       <button
                         type="button"
-                        onClick={() => setMenuOpenId(menuOpenId === contract.id ? null : contract.id)}
+                        onClick={(e) => {
+                          setMenuAnchor(e.currentTarget);
+                          setMenuOpenId(menuOpenId === contract.id ? null : contract.id);
+                        }}
                         aria-label={t('Actions for {title}', { title: contract.title })}
                         aria-expanded={menuOpenId === contract.id}
+                        aria-haspopup="menu"
+                        aria-controls={menuOpenId === contract.id ? menuId : undefined}
                         disabled={rowBusy}
                         className={cn('relative z-10 -m-3 p-3', !open && 'text-foreground')}
                       >
@@ -790,21 +800,20 @@ export const ContractsView: React.FC<ContractsViewProps> = ({ onBack, bandId, pr
                     )}
                   </Card>
 
-                  <AnimatePresence>
-                    {menuOpenId === contract.id && (
-                      <motion.div
-                        initial={{ opacity: 0, scale: 0.95 }}
-                        animate={{ opacity: 1, scale: 1 }}
-                        exit={{ opacity: 0, scale: 0.95 }}
-                        className="absolute right-3 top-11 z-20 min-w-[180px] p-1 rounded-[16px] bg-popover text-popover-foreground shadow-lg border border-border origin-top-right"
-                        role="menu"
-                        // The last rows: scroll so the whole menu shows above the tab bar.
-                        style={MENU_SCROLL_MARGIN}
-                      >
-                        <span ref={revealMenu} hidden aria-hidden />
+                  {/* On <body>: inside the list (its own stacking context, so the
+                      cards scroll under the pinned footer) a menu opening upward
+                      went under the page title (release gate 12-03). */}
+                  {menuOpenId === contract.id && (
+                    <AnchoredMenu
+                      id={menuId}
+                      anchor={menuAnchor}
+                      onClose={() => setMenuOpenId(null)}
+                      className="min-w-[180px] p-1 rounded-[16px] bg-popover text-popover-foreground shadow-lg border border-border"
+                    >
                         {[
                           { label: t('View'), icon: <Eye className="w-4 h-4" />, run: () => handleView(contract) },
-                          { label: t('Download PDF'), icon: <Download className="w-4 h-4" />, run: () => handleDownloadPdf(contract) },
+                          // Native: the PDF opens in the viewer or the share sheet, nothing is downloaded.
+                          { label: Capacitor.isNativePlatform() ? t('Open PDF') : t('Download PDF'), icon: <Download className="w-4 h-4" />, run: () => handleDownloadPdf(contract) },
                           ...(contract.status !== 'signed'
                             ? [
                                 { label: t('Edit'), icon: <Pencil className="w-4 h-4" />, run: () => openEdit(contract) },
@@ -845,9 +854,8 @@ export const ContractsView: React.FC<ContractsViewProps> = ({ onBack, bandId, pr
                             {item.label}
                           </button>
                         ))}
-                      </motion.div>
-                    )}
-                  </AnimatePresence>
+                    </AnchoredMenu>
+                  )}
                 </motion.li>
               );
             })}

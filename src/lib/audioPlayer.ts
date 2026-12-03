@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react';
+import { transferHttpStatus } from './fileTransferError';
 import { Capacitor } from '@capacitor/core';
 import { googleDriveFileId, playableAudioUrl, resolveSongFileUrl } from './services/songFiles';
 import { t } from '@/lib/i18n';
@@ -152,8 +153,8 @@ export async function playTrack(track: PlayerTrack, ref: string): Promise<void> 
     } catch (e) {
       if (token !== loadToken || (e as { stale?: boolean })?.stale) return;
       // Drive's answer (403/404: private or deleted) or a page instead of audio: how to share it.
-      const shared = (e as { httpStatus?: number; drive?: boolean } | null) ?? {};
-      set({ status: 'error', error: shared.httpStatus || shared.drive ? SHARE_DRIVE() : t("Can't play this recording here.") });
+      const notAudio = !!(e as { drive?: boolean } | null)?.drive;
+      set({ status: 'error', error: transferHttpStatus(e) || notAudio ? SHARE_DRIVE() : t("Can't play this recording here.") });
       return;
     }
   }

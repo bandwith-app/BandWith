@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { BwSheet } from '@/app/components/bw/Screen';
 import { FormError, PillButton, PillField, Selector } from '@/app/components/bw/Form';
 import { Download } from '@/app/components/icons';
+import { Capacitor } from '@capacitor/core';
 import { useT } from '@/lib/i18n';
 import { statementRange, statementStatus, statementTotals, type StatementPeriod, type StatementRow } from '@/lib/payouts';
 import { getMemberStatement } from '@/lib/services/payouts';
@@ -129,7 +130,8 @@ export const StatementSheet: React.FC<{
       title={t('Payout statement')}
       footer={
         <PillButton variant="primary" onClick={download} disabled={!rows || !range} loading={making} icon={<Download className="w-[18px] h-[18px]" />}>
-          {t('Download PDF')}
+          {/* Native: the share sheet opens, nothing is downloaded. */}
+          {Capacitor.isNativePlatform() ? t('Share PDF') : t('Download PDF')}
         </PillButton>
       }
     >

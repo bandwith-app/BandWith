@@ -533,6 +533,10 @@ export const StageMode: React.FC<StageModeProps> = ({
   // Live v2: "Play audio here" is a setting (Options) until this device plays or lost the role.
   const regiaInOptions = v2Song && !!regia && !regia.on && regia.lostTo === null;
   const [optionsOpen, setOptionsOpen] = useState(false);
+  // "Play audio here" in Options opens the Regia's full screen: the sheet closes, not left under it (gate 12-03).
+  useEffect(() => {
+    if (regiaFull) setOptionsOpen(false);
+  }, [regiaFull]);
   const [bigChords, setBigChords] = useBigChords();
   const playheadHere = !!live?.playhead?.state?.on && live.playhead.state.songId === currentSong?.id;
   const transport = transportState({
@@ -667,7 +671,11 @@ export const StageMode: React.FC<StageModeProps> = ({
 
   // Reading a song in one pane (phone, or the Duo's Book posture beside the
   // app): a one-line header so the lyrics get the room.
-  const compactHead = (showLyrics || layoutFull) && !split;
+  // The Regia's player over the setlist on a short phone (the Duo closed, an iPhone SE): the
+  // title on one line too, so three songs stay in view under it (release gate 12-03, D5).
+  const shortScreen = useShortScreen();
+  const regiaPlayer = regiaOn && shortScreen;
+  const compactHead = (showLyrics || layoutFull || regiaPlayer) && !split;
   // Reading a song with room to the side (phone on its side, iPad, both Duo
   // panes): the setlist stays beside it, one tap to another song.
   // The layout's breakpoints read the window, but next to a list pane (iPad,
@@ -1338,7 +1346,14 @@ export const StageMode: React.FC<StageModeProps> = ({
               </PersonalLayerScope>
             </div>
           ) : (
-          <div ref={listRef} className="flex-1 min-h-0 overflow-y-auto overscroll-contain -mx-4 px-4">
+          <div
+            ref={listRef}
+            className={cn(
+              'flex-1 min-h-0 overflow-y-auto overscroll-contain -mx-4 px-4',
+              // Under the Regia's player: always three rows (53 px each); the player's messages scroll instead.
+              regiaOn && songs.length > 0 && 'min-h-[160px]',
+            )}
+          >
             {songs.length === 0 && !songsLoading && songsError ? (
               <div className="flex flex-col items-start gap-3">
                 <p className="bw-body-md text-white/70">{t('Offline: the setlist couldn’t be loaded.')}</p>
@@ -1694,6 +1709,26 @@ export const StageMode: React.FC<StageModeProps> = ({
           onAddSong={() => setExtraOpen(true)}
           onExit={() => setRegiaFullPref(false)}
           accent={accentColor}
+          sync={
+            live.v2
+              ? {
+                  // Live's Play for the song shown (release gate 12-03, D3): everyone moves
+                  // to it, the count-in and the shared playhead start, the file plays on it.
+                  play: (i) => {
+                    const song = songs[i];
+                    if (!song?.id || !countUi.canStartFor(song)) return false;
+                    if (i !== current) live.select(i);
+                    countUi.startFor(song);
+                    return true;
+                  },
+                  stop: () => {
+                    if (countUi.counting) countUi.stop();
+                    follow.stop();
+                  },
+                  songId: live.playhead?.state?.on ? live.playhead.state.songId ?? null : null,
+                }
+              : undefined
+          }
         />
       )}
       {regiaOn && (
@@ -1764,3 +1799,18 @@ const LiveStatus: React.FC<{ on: boolean; label: string; hint?: string; accentCo
     {hint && <span className="sr-only">{` · ${hint}`}</span>}
   </span>
 );
+
+/** A screen too short for the big Stage title over the Regia's player (the Duo closed is 678 px, an iPhone SE 667). */
+const SHORT_SCREEN = '(max-height: 860px)';
+function useShortScreen(): boolean {
+  return React.useSyncExternalStore(
+    (onChange) => {
+      if (typeof window === 'undefined' || !window.matchMedia) return () => {};
+      const q = window.matchMedia(SHORT_SCREEN);
+      q.addEventListener('change', onChange);
+      return () => q.removeEventListener('change', onChange);
+    },
+    () => (typeof window !== 'undefined' && !!window.matchMedia ? window.matchMedia(SHORT_SCREEN).matches : false),
+    () => false,
+  );
+}

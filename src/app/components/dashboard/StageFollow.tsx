@@ -980,11 +980,14 @@ export const FollowChordReadout: React.FC<{ follow: FollowTempo; accent: string;
   const c = follow.ctx?.timeline.source === 'chart' && (frame.chords.chart.now || frame.chords.chart.change) ? frame.chords.chart : frame.chords.lyric;
   const show = (chord: string) => (chord === 'N.C.' ? t('No chord') : transposeChord(chord, semitones, flats));
   if (!c.now && !c.change) return null;
-  const nextText = c.change
-    ? c.change.beatsLeft === 1
-      ? t('Next: {chord} in 1 beat', { chord: show(c.change.chord) })
-      : t('Next: {chord} in {n} beats', { chord: show(c.change.chord), n: c.change.beatsLeft })
-    : null;
+  const nextText = (() => {
+    if (!c.change) return null;
+    const chord = show(c.change.chord);
+    // During the count-in the first chord is 0 beats away: just its name (gate 12-03).
+    if (c.change.beatsLeft < 1) return t('Next: {chord}', { chord });
+    if (c.change.beatsLeft === 1) return t('Next: {chord} in 1 beat', { chord });
+    return t('Next: {chord} in {n} beats', { chord, n: c.change.beatsLeft });
+  })();
   const nowLabel = c.now ? t('Now: {chord}', { chord: show(c.now.chord) }) : undefined;
   if (size === 'big') {
     // Big: the symbol, not words ("N.C." fits; "No chord" at 180px doesn't).

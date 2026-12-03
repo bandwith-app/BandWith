@@ -100,6 +100,13 @@ describe('mini player and Google Drive links', () => {
     expect(src).toHaveLength(0);
   });
 
+  it('gate 12-03: the plugin\'s real error (the status in data.httpStatus) also says how to share it', async () => {
+    ft.downloadFile.mockRejectedValueOnce(Object.assign(new Error('HTTP error: 404'), { code: 'OS-PLUG-FLTR-0010', data: { httpStatus: 404 } }));
+    await playTrack(track, DRIVE);
+    expect(state().status).toBe('error');
+    expect(state().error).toMatch(/Anyone with the link/);
+  });
+
   it('a Drive page instead of audio (a folder, a doc) is an error, not a silent player', async () => {
     files.head = btoa('<!DOCTYPE html><h');
     await playTrack(track, DRIVE);

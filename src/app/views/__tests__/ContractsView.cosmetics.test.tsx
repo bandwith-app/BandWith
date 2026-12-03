@@ -41,6 +41,7 @@ globalThis.ResizeObserver = class {
   disconnect() {}
 } as unknown as typeof ResizeObserver;
 
+import { Capacitor } from '@capacitor/core';
 import { ContractsView } from '../ContractsView';
 
 afterEach(cleanup);
@@ -61,4 +62,34 @@ describe('Contracts & docs', () => {
     // …never competes with the sticky footer outside it.
     expect(list.className.split(/\s+/)).toContain('isolate');
   });
+
+  it('a card\'s "…" menu is on <body>, outside the list, so nothing in the page can cover it (gate 12-03)', async () => {
+    render(<ContractsView onBack={() => {}} bandId="b-1" />);
+    const list = await screen.findByRole('list', { name: 'Documents (1)' });
+    fireEvent.click(screen.getByRole('button', { name: 'Actions for Technical rider' }));
+    const menu = await screen.findByRole('menu');
+    expect(list.contains(menu)).toBe(false);
+    expect(menu.parentElement).toBe(document.body);
+    // Its button points at it: a focus trap around the page counts the menu in.
+    expect(screen.getByRole('button', { name: 'Actions for Technical rider' }).getAttribute('aria-controls')).toBe(menu.id);
+    expect(menu.id).not.toBe('');
+    // On the web the PDF downloads (native: "Open PDF", it opens or shares).
+    expect(screen.getByRole('menuitem', { name: 'Download PDF' })).toBeTruthy();
+    // A tap outside closes it.
+    fireEvent.pointerDown(screen.getByTestId('menu-backdrop'));
+    expect(screen.queryByRole('menu')).toBeNull();
+  });
+
+  it('native: the PDF item says Open PDF (it opens in the viewer or the share sheet, nothing downloads)', async () => {
+    const native = vi.spyOn(Capacitor, 'isNativePlatform').mockReturnValue(true);
+    try {
+      render(<ContractsView onBack={() => {}} bandId="b-1" />);
+      fireEvent.click(await screen.findByRole('button', { name: 'Actions for Technical rider' }));
+      expect(await screen.findByRole('menuitem', { name: 'Open PDF' })).toBeTruthy();
+      expect(screen.queryByRole('menuitem', { name: 'Download PDF' })).toBeNull();
+    } finally {
+      native.mockRestore();
+    }
+  });
 });
+
