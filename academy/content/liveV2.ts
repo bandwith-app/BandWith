@@ -501,7 +501,7 @@ export const liveV2Articles: Article[] = [
       {
         type: "steps",
         title: "Tap along with the track",
-        items: ["Tap **Play**. On the big button you see the next line to tap.", "Tap the button as each line starts. A chord row with nothing sung after it, such as an intro or a solo, is tapped when its chords start; a row with sung lines after it starts with them.", "Tapped too early? **Undo** takes the last tap back. Lost your place? **Back 5 s** moves the track back and drops the lines tapped after that point. **Start over** clears them all.", "When every line is tapped, tap **Save**."],
+        items: ["Tap **Play**. On the big button you see the next line to tap. On the iPhone Duo in Laptop pose, the lines are on the upper half and the buttons on the lower half, under your hands.", "Tap the button as each line starts. A chord row with nothing sung after it, such as an intro or a solo, is tapped when its chords start; a row with sung lines after it starts with them.", "Tapped too early? **Undo** takes the last tap back. Lost your place? **Back 5 s** moves the track back and drops the lines tapped after that point. **Start over** clears them all.", "When every line is tapped, tap **Save**."],
       },
       {
         type: "steps",

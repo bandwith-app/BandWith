@@ -123,7 +123,8 @@ test('@smoke tap along with the track: every line tapped, saved on the song in t
     await at(s);
     await tap.click();
   }
-  await expect(sheet.getByText(app.t('{done} of {total} lines', { done: 8, total: 8 }))).toBeVisible();
+  // On the Duo in Laptop pose the lines (and their count) are on the Display, outside the controls' dialog.
+  await expect(app.page.getByText(app.t('{done} of {total} lines', { done: 8, total: 8 })).filter({ visible: true })).toBeVisible();
   await app.check('Sync lines: every line tapped');
   await sheet.getByRole('button', { name: app.t('Save'), exact: true }).click();
   await expect
@@ -133,6 +134,47 @@ test('@smoke tap along with the track: every line tapped, saved on the song in t
     })
     .toEqual(['tap', 0, 0, 8, 16, 24, 32, 32, 40, 48, 56]);
   await expect(syncRow(app)).toContainText(app.t('Synced: tapped along with the track'));
+});
+
+/**
+ * In view as the screen opens, with no scrolling (hub review of #453 on the
+ * Duo): inside the screen and not covered (its centre hits the element
+ * itself: not clipped by a scrolled sheet, not under the Duo rail).
+ */
+async function inViewAsOpened(el: Locator, what: string) {
+  const r = await el.evaluate((e) => {
+    const b = e.getBoundingClientRect();
+    const hit = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2);
+    return {
+      inside: b.width > 0 && b.top >= 0 && b.left >= 0 && b.bottom <= innerHeight + 1 && b.right <= innerWidth + 1,
+      shown: !!hit && (hit === e || e.contains(hit)),
+    };
+  });
+  expect(r, `${what}: in view without scrolling`).toEqual({ inside: true, shown: true });
+}
+
+test('@smoke the screen opens with Play, the TAP card, Back 5 s, Undo and Save in view, without scrolling (hub, #453)', async ({ app }) => {
+  await liveV2(app);
+  await app.editDb((db) => {
+    Object.assign(db.songs.find((s) => s.title === 'Ferry Lights')!, { line_timing: null });
+  });
+  await editDetails(app, 'Ferry Lights');
+  await syncRow(app).click();
+  await app.settle();
+  const sheet = syncSheet(app);
+  await expect(sheet).toBeVisible();
+  await trackReady(app);
+  await app.settle();
+  await inViewAsOpened(sheet.getByRole('button', { name: app.t('Play'), exact: true }), 'Play');
+  await inViewAsOpened(sheet.locator('[data-sync-tap]'), 'TAP card');
+  await inViewAsOpened(sheet.getByRole('button', { name: app.t('Back 5 s'), exact: true }), 'Back 5 s');
+  await inViewAsOpened(sheet.getByRole('button', { name: app.t('Undo'), exact: true }), 'Undo');
+  await inViewAsOpened(sheet.getByRole('button', { name: app.t('Save'), exact: true }), 'Save');
+  // One tap: the next line comes into view in the list, and the controls stay where they are.
+  await sheet.locator('[data-sync-tap]').click();
+  await inViewAsOpened(sheet.locator('[data-sync-tap]'), 'TAP card after a tap');
+  await inViewAsOpened(sheet.getByRole('button', { name: app.t('Play'), exact: true }), 'Play after a tap');
+  await app.check('Sync lines: the controls in view as it opens');
 });
 
 test('Back 5 s moves the track back and drops the lines tapped after it', async ({ app }) => {

@@ -10,13 +10,16 @@
  * this track (syncLines.ts), so the timing survives a tempo change.
  */
 import React from 'react';
-import { BwSheet } from '@/app/components/bw/Screen';
+import { BwSheet, IconButton } from '@/app/components/bw/Screen';
+import { FoldSplit, useLaptopPose } from '@/app/components/duo/FoldSplit';
 import { FormError, PillButton } from '@/app/components/bw';
 import { SegmentedTabs } from '@/app/components/bw/SegmentedTabs';
-import { Check, Minus, Pause, Play, Plus, RotateCcw, SkipBack } from '@/app/components/icons';
+import { Check, Minus, Pause, Play, Plus, RotateCcw, SkipBack, X } from '@/app/components/icons';
 import { cn } from '@/app/components/ui/utils';
 import { useT } from '@/lib/i18n';
 import { haptic } from '@/lib/haptics';
+import { useSystemBack } from '@/lib/backStack';
+import { useFocusTrap } from '@/lib/focusTrap';
 import { userMessage } from '@/lib/userError';
 import { liveLines, type LineTiming } from '@/lib/lineTiming';
 import type { Meter } from '@/lib/meter';
@@ -144,9 +147,23 @@ export const SyncLinesSheet: React.FC<SyncLinesSheetProps> = ({
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [mode, tapNow]);
+  // The next line to tap comes into view after each tap, below the pinned
+  // controls. Never on opening (or Start over): nothing to follow yet, and
+  // the sheet is still sliding in, so a scroll then hid Play and the tabs
+  // (hub review of #453 on the Duo).
   const nextRef = React.useRef<HTMLLIElement | null>(null);
+  const controlsRef = React.useRef<HTMLDivElement | null>(null);
   React.useEffect(() => {
-    nextRef.current?.scrollIntoView?.({ block: 'nearest' });
+    if (done === 0) return;
+    const li = nextRef.current;
+    const scroller = li ? scrollerOf(li) : null;
+    if (!li || !scroller) return;
+    const box = scroller.getBoundingClientRect();
+    const pinned = controlsRef.current;
+    const top = pinned && scroller.contains(pinned) ? pinned.getBoundingClientRect().bottom : box.top;
+    const at = li.getBoundingClientRect();
+    if (at.bottom > box.bottom) scroller.scrollTop += at.bottom - box.bottom;
+    else if (at.top < top) scroller.scrollTop -= top - at.top;
   }, [done]);
 
   // ── Bars per line ────────────────────────────────────────────────────
@@ -184,148 +201,302 @@ export const SyncLinesSheet: React.FC<SyncLinesSheetProps> = ({
 
   const round = 'w-12 h-12 shrink-0 flex items-center justify-center rounded-full border border-white/30 text-white disabled:opacity-30';
 
-  return (
-    <BwSheet
-      open
-      onClose={close}
-      overline={songTitle}
-      title={t('Sync lines')}
-      zIndex={165}
-      footer={
-        // dark: the ghost button's text on the black sheet (text-foreground is black outside it).
-        <div className="dark flex flex-col gap-2">
-          {error && <FormError>{error}</FormError>}
-          <PillButton variant="white" icon={<Check className="w-4 h-4" />} loading={saving} disabled={!timing} onClick={() => void save(timing)}>
-            {t('Save')}
-          </PillButton>
-          {stored && (
-            <PillButton variant="ghost" disabled={saving} onClick={() => void save(null)}>
-              {t('Use the estimate')}
-            </PillButton>
-          )}
-        </div>
-      }
+  // iPhone Duo Laptop pose (FoldSplit): the lines to read on the Display
+  // (upright half), every control on the Deck (the flat half, under the
+  // hands), the controls first so they show without scrolling.
+  const laptop = useLaptopPose();
+  // A short screen (a phone or the closed Duo in landscape): the controls come
+  // first and take less height, so Play and the TAP card show as it opens.
+  const short = useShortScreen() && !laptop;
+  const deckRef = React.useRef<HTMLDivElement | null>(null);
+  useSystemBack(laptop, () => {
+    close();
+    return true;
+  });
+  useFocusTrap(deckRef, laptop);
+
+  const tapping = mode === 'tap' && !!trackUrl;
+  const tabs = trackUrl ? (
+    <SegmentedTabs<Mode>
+      label={t('Sync lines')}
+      value={mode}
+      onChange={setMode}
+      tabs={[
+        { value: 'tap', label: t('Tap along') },
+        { value: 'bars', label: t('Bars per line') },
+      ]}
+    />
+  ) : null;
+  const notes = (
+    <>
+      <p className="bw-body-sm text-white/70">{t('Play the track and tap when each line starts. Live then follows the lines where they’re sung.')}</p>
+      {firstDownbeatMs == null && !tempo && (
+        <p className="bw-body-sm text-white/60">{t('Bar 1 is at 0:00 in the track. If the track has a count-in, set bar 1 under Tempo map first.')}</p>
+      )}
+    </>
+  );
+  const failed = trackFailed ? <p className="bw-body-sm text-white">{t('The track can’t be played here. Use bars per line instead.')}</p> : null;
+  const backButton = (
+    <PillButton variant="ghost" size="md" fullWidth={false} icon={<SkipBack className="w-4 h-4" />} disabled={!url} onClick={back}>
+      {t('Back 5 s')}
+    </PillButton>
+  );
+  const undoButton = (
+    <PillButton variant="ghost" size="md" fullWidth={false} icon={<RotateCcw className="w-4 h-4" />} disabled={!done} onClick={() => (haptic.tap(), dispatch({ type: 'undo' }))}>
+      {t('Undo')}
+    </PillButton>
+  );
+  const startOverButton = (
+    <PillButton variant="ghost" size="md" fullWidth={false} disabled={!done && now === 0} onClick={startOver}>
+      {t('Start over')}
+    </PillButton>
+  );
+  // Pinned while the lines scroll beneath, in the sheet's own colour (read
+  // from the sheet: inside .dark, bg-sheet is the dark theme's grey).
+  const [sheetBg, setSheetBg] = React.useState<string | undefined>(undefined);
+  React.useLayoutEffect(() => {
+    const panel = controlsRef.current?.closest('.bw-sheet');
+    if (panel) setSheetBg(getComputedStyle(panel).backgroundColor);
+  }, [laptop]);
+  const controls = (
+    <div
+      ref={controlsRef}
+      data-sync-controls
+      className={cn('flex flex-col gap-4', !laptop && 'sticky -top-3 z-10 -mx-5 px-5 pt-3 pb-1')}
+      style={!laptop ? { background: sheetBg } : undefined}
     >
-      <div data-sync-lines-sheet className="dark flex flex-col gap-5 text-white">
-        {trackUrl && (
-          <SegmentedTabs<Mode>
-            label={t('Sync lines')}
-            value={mode}
-            onChange={setMode}
-            tabs={[
-              { value: 'tap', label: t('Tap along') },
-              { value: 'bars', label: t('Bars per line') },
-            ]}
-          />
+      <div className="flex items-center gap-2">
+        <PillButton
+          variant="ghost"
+          size="md"
+          fullWidth={false}
+          icon={playing ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />}
+          disabled={!url}
+          onClick={toggle}
+        >
+          {playing ? t('Pause') : t('Play')}
+        </PillButton>
+        <output className="bw-num flex-1 text-right text-white/70" style={{ fontFamily: 'var(--font-mono)' }}>
+          {clockMs(now * 1000)}
+        </output>
+        {short && backButton}
+        {short && undoButton}
+      </div>
+
+      <button
+        type="button"
+        data-sync-tap
+        disabled={!url || !next}
+        onClick={tapNow}
+        className={cn(
+          'w-full px-5 py-4 rounded-[20px] bg-white text-black flex flex-col items-start justify-center gap-1 text-left active:scale-[0.98] transition-transform disabled:opacity-40',
+          laptop || short ? 'min-h-20' : 'min-h-24',
         )}
+      >
+        <span className="bw-label-sm uppercase">{t('Tap')}</span>
+        <span className="bw-body [overflow-wrap:anywhere] line-clamp-2">{next ? next.text : t('Every line is tapped.')}</span>
+      </button>
 
-        {mode === 'tap' && trackUrl ? (
-          <>
-            <p className="bw-body-sm text-white/70">{t('Play the track and tap when each line starts. Live then follows the lines where they’re sung.')}</p>
-            {firstDownbeatMs == null && !tempo && (
-              <p className="bw-body-sm text-white/60">{t('Bar 1 is at 0:00 in the track. If the track has a count-in, set bar 1 under Tempo map first.')}</p>
-            )}
-            {trackFailed && <p className="bw-body-sm text-white">{t('The track can’t be played here. Use bars per line instead.')}</p>}
-            {url && (
-              <audio
-                ref={audio}
-                src={url}
-                preload="auto"
-                onPlay={() => setPlaying(true)}
-                onPause={() => setPlaying(false)}
-                onEnded={() => setPlaying(false)}
-                onTimeUpdate={(e) => setNow(e.currentTarget.currentTime)}
-                onError={() => setTrackFailed(true)}
-              />
-            )}
-            <div className="flex items-center gap-2">
-              <PillButton
-                variant="ghost"
-                size="md"
-                fullWidth={false}
-                icon={playing ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />}
-                disabled={!url}
-                onClick={toggle}
-              >
-                {playing ? t('Pause') : t('Play')}
-              </PillButton>
-              <output className="bw-num flex-1 text-right text-white/70" style={{ fontFamily: 'var(--font-mono)' }}>
-                {clockMs(now * 1000)}
-              </output>
-            </div>
-
-            <button
-              type="button"
-              data-sync-tap
-              disabled={!url || !next}
-              onClick={tapNow}
-              className="w-full min-h-28 px-5 py-4 rounded-[20px] bg-white text-black flex flex-col items-start justify-center gap-1 text-left active:scale-[0.98] transition-transform disabled:opacity-40"
-            >
-              <span className="bw-label-sm uppercase">{t('Tap')}</span>
-              <span className="bw-body [overflow-wrap:anywhere] line-clamp-2">{next ? next.text : t('Every line is tapped.')}</span>
-            </button>
-
-            <div className="flex items-center gap-2 flex-wrap">
-              <PillButton variant="ghost" size="md" fullWidth={false} icon={<SkipBack className="w-4 h-4" />} disabled={!url} onClick={back}>
-                {t('Back 5 s')}
-              </PillButton>
-              <PillButton variant="ghost" size="md" fullWidth={false} icon={<RotateCcw className="w-4 h-4" />} disabled={!done} onClick={() => (haptic.tap(), dispatch({ type: 'undo' }))}>
-                {t('Undo')}
-              </PillButton>
-              <PillButton variant="ghost" size="md" fullWidth={false} disabled={!done && now === 0} onClick={startOver}>
-                {t('Start over')}
-              </PillButton>
-            </div>
-
-            <section className="flex flex-col gap-2" aria-label={t('Lyric lines')}>
-              <p role="status" className="bw-label-sm text-white/60">
-                {t('{done} of {total} lines', { done, total })}
-              </p>
-              <ol className="flex flex-col">
-                {order.map((o, k) => (
-                  <li
-                    key={o.line}
-                    ref={k === done ? nextRef : undefined}
-                    aria-current={k === done ? 'step' : undefined}
-                    className={cn('flex items-center gap-3 min-h-11 border-b border-white/10', k === done ? 'text-white' : k < done ? 'text-white/70' : 'text-white/40')}
-                  >
-                    <span className="bw-body-sm flex-1 min-w-0 truncate">
-                      {o.text}
-                      {o.row && <span className="ml-2 bw-label-xs text-white/50">{t('Chords only')}</span>}
-                    </span>
-                    <span className="bw-num text-[13px] shrink-0" style={{ fontFamily: 'var(--font-mono)' }}>
-                      {k < done ? clockMs(tap.taps[k]) : ''}
-                    </span>
-                  </li>
-                ))}
-              </ol>
-            </section>
-          </>
-        ) : (
-          <>
-            <p className="bw-body-sm text-white/70">{t('How many bars each line lasts, from bar 1. Live then follows the lines bar by bar.')}</p>
-            <ol className="flex flex-col">
-              {order.map((o) => (
-                <li key={o.line} className="flex items-center gap-2 min-h-14 border-b border-white/10">
-                  <span className="bw-body-sm flex-1 min-w-0 [overflow-wrap:anywhere]">
-                    {o.text}
-                    {o.row && <span className="ml-2 bw-label-xs text-white/50">{t('Chords only')}</span>}
-                  </span>
-                  <button type="button" className={round} onClick={() => step(o.line, -1)} disabled={bars[o.line] <= 1} aria-label={t('Fewer bars')}>
-                    <Minus className="w-4 h-4" />
-                  </button>
-                  <output className="bw-num w-16 text-center shrink-0" aria-live="polite">
-                    {bars[o.line] === 1 ? t('1 bar') : t('{n} bars', { n: bars[o.line] })}
-                  </output>
-                  <button type="button" className={round} onClick={() => step(o.line, 1)} disabled={bars[o.line] >= MAX_BARS} aria-label={t('More bars')}>
-                    <Plus className="w-4 h-4" />
-                  </button>
-                </li>
-              ))}
-            </ol>
-          </>
+      {!short && (
+        <div className="flex items-center gap-2 flex-wrap">
+          {backButton}
+          {undoButton}
+          {startOverButton}
+        </div>
+      )}
+    </div>
+  );
+  const lines = (
+    <section className="flex flex-col gap-2" aria-label={t('Lyric lines')}>
+      <p role="status" className="bw-label-sm text-white/60">
+        {t('{done} of {total} lines', { done, total })}
+      </p>
+      <ol className="flex flex-col">
+        {order.map((o, k) => (
+          <li
+            key={o.line}
+            ref={k === done ? nextRef : undefined}
+            aria-current={k === done ? 'step' : undefined}
+            className={cn('flex items-center gap-3 min-h-11 border-b border-white/10', k === done ? 'text-white' : k < done ? 'text-white/70' : 'text-white/40')}
+          >
+            <span className="bw-body-sm flex-1 min-w-0 truncate">
+              {o.text}
+              {o.row && <span className="ml-2 bw-label-xs text-white/50">{t('Chords only')}</span>}
+            </span>
+            <span className="bw-num text-[13px] shrink-0" style={{ fontFamily: 'var(--font-mono)' }}>
+              {k < done ? clockMs(tap.taps[k]) : ''}
+            </span>
+          </li>
+        ))}
+      </ol>
+    </section>
+  );
+  const barsIntro = <p className="bw-body-sm text-white/70">{t('How many bars each line lasts, from bar 1. Live then follows the lines bar by bar.')}</p>;
+  const barsList = (
+    <ol className="flex flex-col">
+      {order.map((o) => (
+        <li key={o.line} className="flex items-center gap-2 min-h-14 border-b border-white/10">
+          <span className="bw-body-sm flex-1 min-w-0 [overflow-wrap:anywhere]">
+            {o.text}
+            {o.row && <span className="ml-2 bw-label-xs text-white/50">{t('Chords only')}</span>}
+          </span>
+          <button type="button" className={round} onClick={() => step(o.line, -1)} disabled={bars[o.line] <= 1} aria-label={t('Fewer bars')}>
+            <Minus className="w-4 h-4" />
+          </button>
+          <output className="bw-num w-16 text-center shrink-0" aria-live="polite">
+            {bars[o.line] === 1 ? t('1 bar') : t('{n} bars', { n: bars[o.line] })}
+          </output>
+          <button type="button" className={round} onClick={() => step(o.line, 1)} disabled={bars[o.line] >= MAX_BARS} aria-label={t('More bars')}>
+            <Plus className="w-4 h-4" />
+          </button>
+        </li>
+      ))}
+    </ol>
+  );
+  const footer = (
+    // dark: the ghost button's text on the black sheet (text-foreground is black outside it).
+    <div className="dark flex flex-col gap-2">
+      {error && <FormError>{error}</FormError>}
+      <div className={cn('flex gap-2', short || laptop ? 'flex-row items-center [&>*]:flex-1' : 'flex-col')}>
+        <PillButton variant="white" icon={<Check className="w-4 h-4" />} loading={saving} disabled={!timing} onClick={() => void save(timing)}>
+          {t('Save')}
+        </PillButton>
+        {stored && (
+          <PillButton variant="ghost" disabled={saving} onClick={() => void save(null)}>
+            {t('Use the estimate')}
+          </PillButton>
         )}
       </div>
-    </BwSheet>
+    </div>
+  );
+  // Outside both layouts: turning the Duo into or out of Laptop pose keeps the track playing.
+  const player =
+    tapping && url ? (
+      <audio
+        ref={audio}
+        src={url}
+        preload="auto"
+        onPlay={() => setPlaying(true)}
+        onPause={() => setPlaying(false)}
+        onEnded={() => setPlaying(false)}
+        onTimeUpdate={(e) => setNow(e.currentTarget.currentTime)}
+        onError={() => setTrackFailed(true)}
+      />
+    ) : null;
+
+  if (laptop) {
+    return (
+      <>
+        {player}
+        <FoldSplit
+          zIndex={200}
+          variant="stage"
+          displayLabel={t('Sync lines')}
+          deckLabel={t('Sync lines')}
+          display={
+            <div className="bw-fold-pad flex flex-col gap-4 py-5 text-white">
+              <div className="flex flex-col gap-1">
+                {songTitle && <p className="bw-label-sm text-white/70">{songTitle}</p>}
+                <p className="bw-h1">{t('Sync lines')}</p>
+              </div>
+              {tapping && failed}
+              {tapping ? lines : barsIntro}
+            </div>
+          }
+          deck={
+            // The whole Deck, over the tab bar (as the Academy in this pose): the controls never sit under the rail.
+            <div
+              ref={deckRef}
+              role="dialog"
+              aria-modal="true"
+              aria-label={t('Sync lines')}
+              tabIndex={-1}
+              data-sync-lines-sheet
+              className="dark absolute inset-0 flex flex-col bg-sheet text-white outline-none"
+              style={{ paddingBottom: 'var(--safe-bottom, 0px)' }}
+            >
+              <div className="shrink-0 flex items-center justify-between gap-3 px-5 py-3 bw-status-clear">
+                <span className="bw-label-sm">{t('Sync lines')}</span>
+                <IconButton label={t('Close')} icon={<X />} size="sm" variant="sheet" onClick={close} />
+              </div>
+              <div className="flex-1 min-h-0 overflow-y-auto px-5 pb-3 flex flex-col gap-4" tabIndex={0}>
+                {tapping ? (
+                  <>
+                    {controls}
+                    {tabs}
+                    {notes}
+                  </>
+                ) : (
+                  <>
+                    {tabs}
+                    {barsList}
+                  </>
+                )}
+              </div>
+              <div className="shrink-0 px-5 pt-2 pb-4">{footer}</div>
+            </div>
+          }
+        />
+      </>
+    );
+  }
+
+  return (
+    <>
+      {player}
+      <BwSheet open onClose={close} overline={songTitle} title={t('Sync lines')} zIndex={165} footer={footer}>
+        <div data-sync-lines-sheet className="dark flex flex-col gap-5 text-white">
+          {!(tapping && short) && tabs}
+          {tapping && short ? (
+            <>
+              {failed}
+              {controls}
+              {notes}
+              {lines}
+              <div>{startOverButton}</div>
+              {tabs}
+            </>
+          ) : tapping ? (
+            // The controls right under the tabs, the how-to after them: the closed Duo shows Back 5 s and Undo as it opens.
+            <>
+              {failed}
+              {controls}
+              {notes}
+              {lines}
+            </>
+          ) : (
+            <>
+              {barsIntro}
+              {barsList}
+            </>
+          )}
+        </div>
+      </BwSheet>
+    </>
   );
 };
+
+/** A screen under 520 pt tall: a phone, or the closed Duo, in landscape. */
+function useShortScreen(): boolean {
+  const query = '(max-height: 520px)';
+  const read = () => typeof window !== 'undefined' && !!window.matchMedia?.(query)?.matches;
+  const [short, setShort] = React.useState(read);
+  React.useEffect(() => {
+    const m = window.matchMedia?.(query);
+    if (!m) return;
+    const on = () => setShort(m.matches);
+    on();
+    m.addEventListener?.('change', on);
+    return () => m.removeEventListener?.('change', on);
+  }, []);
+  return short;
+}
+
+/** The nearest ancestor that scrolls (the sheet's body, the Duo's Display). */
+function scrollerOf(el: HTMLElement): HTMLElement | null {
+  for (let p = el.parentElement; p; p = p.parentElement) {
+    const y = getComputedStyle(p).overflowY;
+    if ((y === 'auto' || y === 'scroll') && p.scrollHeight > p.clientHeight) return p;
+  }
+  return null;
+}

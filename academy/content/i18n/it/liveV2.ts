@@ -496,7 +496,7 @@ export const liveV2Texts: AreaText['articles'] = [
       {
         type: "steps",
         title: "Tocca a tempo sulla traccia",
-        items: ["Tocca **Play**. Sul pulsante grande vedi la prossima riga da toccare.", "Tocca il pulsante quando inizia ogni riga. Una riga di accordi senza nulla di cantato dopo, come un intro o un assolo, si tocca quando partono i suoi accordi; una riga con righe cantate dopo parte con loro.", "Toccato troppo presto? **Annulla** toglie l’ultimo tocco. Hai perso il punto? **Indietro 5 s** riporta indietro la traccia e toglie le righe toccate dopo quel punto. **Ricomincia** le toglie tutte.", "Quando tutte le righe sono segnate, tocca **Salva**."],
+        items: ["Tocca **Play**. Sul pulsante grande vedi la prossima riga da toccare. Sull’iPhone Duo in posizione Laptop le righe sono nella metà in alto e i pulsanti nella metà in basso, sotto le mani.", "Tocca il pulsante quando inizia ogni riga. Una riga di accordi senza nulla di cantato dopo, come un intro o un assolo, si tocca quando partono i suoi accordi; una riga con righe cantate dopo parte con loro.", "Toccato troppo presto? **Annulla** toglie l’ultimo tocco. Hai perso il punto? **Indietro 5 s** riporta indietro la traccia e toglie le righe toccate dopo quel punto. **Ricomincia** le toglie tutte.", "Quando tutte le righe sono segnate, tocca **Salva**."],
       },
       {
         type: "steps",

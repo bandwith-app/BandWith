@@ -496,7 +496,7 @@ export const liveV2Texts: AreaText['articles'] = [
       {
         type: "steps",
         title: "Zur Aufnahme mittippen",
-        items: ["Tippe auf **Play**. Auf der großen Taste siehst du die nächste Zeile.", "Tippe auf die Taste, wenn jede Zeile beginnt. Eine Akkordzeile ohne Gesang danach, etwa ein Intro oder ein Solo, tippst du, wenn ihre Akkorde beginnen; eine Akkordzeile mit gesungenen Zeilen danach beginnt mit ihnen.", "Zu früh getippt? **Rückgängig** nimmt den letzten Tipp zurück. Den Faden verloren? **5 s zurück** spult den Track zurück und entfernt die Zeilen, die danach getippt wurden. **Von vorn** entfernt alle.", "Sind alle Zeilen getippt, tippe auf **Speichern**."],
+        items: ["Tippe auf **Play**. Auf der großen Taste siehst du die nächste Zeile. Auf dem iPhone Duo in der Laptop-Haltung stehen die Zeilen oben und die Tasten unten, unter deinen Händen.", "Tippe auf die Taste, wenn jede Zeile beginnt. Eine Akkordzeile ohne Gesang danach, etwa ein Intro oder ein Solo, tippst du, wenn ihre Akkorde beginnen; eine Akkordzeile mit gesungenen Zeilen danach beginnt mit ihnen.", "Zu früh getippt? **Rückgängig** nimmt den letzten Tipp zurück. Den Faden verloren? **5 s zurück** spult den Track zurück und entfernt die Zeilen, die danach getippt wurden. **Von vorn** entfernt alle.", "Sind alle Zeilen getippt, tippe auf **Speichern**."],
       },
       {
         type: "steps",
