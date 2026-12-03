@@ -1280,6 +1280,7 @@ export const StageMode: React.FC<StageModeProps> = ({
                       />
                     ) : null
                   }
+                  regiaFirst={!regiaInOptions && !!regia?.on}
                   leaderTools={<V2LeaderTools follow={follow} accent={accentColor} />}
                   song={lyricsContent}
                   view={(bigChords ? 'big' : shownView ?? songView) as V2View}

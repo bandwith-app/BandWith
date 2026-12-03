@@ -573,6 +573,21 @@ test.describe('Stage manager mode (Regia): the admin plays, the band follows', (
     await app.page.locator('button[data-v2-options]').filter({ visible: true }).first().click();
     const options = app.page.locator('[data-v2-options-regia]').filter({ visible: true });
     await expect(options.getByRole('button', { name: app.t('Turn off'), exact: true })).toBeVisible();
+    // Seen as Options opens, nothing scrolled (gate 2: on the Duo in Laptop pose it sat below the
+    // sheet's visible part), and reachable: not under anything, not on the hinge.
+    await app.settle();
+    for (const name of [app.t('Turn off'), app.t('Stage manager full screen')]) {
+      const b = options.getByRole('button', { name, exact: true });
+      const seen = await b.evaluate((el) => {
+        const r = el.getBoundingClientRect();
+        const x = r.left + r.width / 2;
+        const y = r.top + r.height / 2;
+        const inView = r.top >= 0 && r.bottom <= window.innerHeight && x > 0 && x < window.innerWidth;
+        return { inView, hit: inView && el.contains(document.elementFromPoint(x, y)), top: Math.round(r.top), bottom: Math.round(r.bottom), vh: window.innerHeight };
+      });
+      expect(seen, `Options → ${name}, as it opens`).toMatchObject({ inView: true, hit: true });
+      if (fold) expect(seen.top < fold.bottom && seen.bottom > fold.top, `Options → ${name} on the hinge`).toBe(false);
+    }
     await options.getByRole('button', { name: app.t('Stage manager full screen') }).click();
     await expect(app.page.getByRole('button', { name: app.t('Back to admin'), exact: true }).filter({ visible: true }).first()).toBeVisible();
   });

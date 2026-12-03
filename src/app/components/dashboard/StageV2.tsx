@@ -438,6 +438,8 @@ export interface OptionsSheetProps {
   notes?: React.ReactNode;
   /** The stage manager's "Play audio here" while this device isn't playing. */
   regia?: React.ReactNode;
+  /** The Regia is on: its row (full screen, Turn off) opens the sheet, seen without scrolling (gate 2). */
+  regiaFirst?: boolean;
   /** The leader's Hold / Tap tempo while the song runs. */
   leaderTools?: React.ReactNode;
   song: SongContent;
@@ -468,6 +470,11 @@ export const StageV2Options: React.FC<OptionsSheetProps> = (p) => {
   const viewLabel = (v: V2View) => (v === 'big' ? t('Big chords') : songViewLabel(v, t));
   const row = 'flex items-center justify-between gap-3 min-h-14 border-b border-white/10';
   const round = 'w-14 h-14 flex items-center justify-center rounded-full bg-white/10 text-white disabled:opacity-30';
+  const regiaBlock = p.regia ? (
+    <div data-v2-options-regia className="py-2 border-b border-white/10">
+      {p.regia}
+    </div>
+  ) : null;
   // Built on BwSheet (Part U's shared sheet family can restyle it later).
   return (
     <BwSheet
@@ -483,6 +490,7 @@ export const StageV2Options: React.FC<OptionsSheetProps> = (p) => {
       }
     >
       <div data-v2-options-sheet className="flex flex-col gap-1 text-white">
+        {regiaBlock && p.regiaFirst && regiaBlock}
         {views.length > 1 && (
           <div role="radiogroup" aria-label={t('Song view')} className="grid gap-1 p-1 rounded-[20px] bg-white/5" style={{ gridTemplateColumns: `repeat(${views.length}, minmax(0, 1fr))` }}>
             {views.map((v) => (
@@ -613,11 +621,7 @@ export const StageV2Options: React.FC<OptionsSheetProps> = (p) => {
             {p.notes}
           </div>
         )}
-        {p.regia && (
-          <div data-v2-options-regia className="py-2 border-b border-white/10">
-            {p.regia}
-          </div>
-        )}
+        {regiaBlock && !p.regiaFirst && regiaBlock}
         {p.full && (
           <button type="button" role="switch" aria-checked={p.full.on} onClick={p.full.toggle} className={cn(row, 'text-left')}>
             <span className="bw-body">{t('Full screen')}</span>
