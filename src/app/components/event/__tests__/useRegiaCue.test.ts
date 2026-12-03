@@ -50,3 +50,28 @@ describe('the Regia cue from the shared playhead (live v2)', () => {
     expect(regiaCueOf(head, 0, [{ ...song, audio: 'https://cdn.example.com/b1/new.mp3' }])?.zeroAt).toBe(50_000 - 4_000);
   });
 });
+
+// Live-ready songs, part 4 (docs/plans/live-ready-songs.md §6, D4): a cut track marked with its sections.
+describe('the Regia cue: the sections on the track (D4)', () => {
+  const url = 'https://cdn.example.com/b1/cut.mp3';
+  // Verse 2 bars, Chorus 2 bars, Solo 2 bars; the file is a cut: Chorus then Solo.
+  const three = { ...chart, sections: [{ label: 'Verse', bars: [{ chords: ['C'] }, { chords: ['F'] }] }, { label: 'Chorus', bars: [{ chords: ['G'] }, { chords: ['Am'] }] }, { label: 'Solo', bars: [{ chords: ['Dm'] }, { chords: ['E'] }] }] };
+  const cut = { v: 1, audio: audioKey(url), order: [{ at: 1, label: 'Chorus' }, { at: 2, label: 'Solo' }] };
+  const head = { ...startPlayhead({ from: 'leader-phone', songId: 'c1', bpm: 120, startAt: 20_000 }), bar: 2 };
+
+  it('the band follows the track’s sections and the file still plays, bar 3 at its place in the cut', () => {
+    // Bar 3 of the cut (the Solo) is 4 s into the file.
+    expect(regiaCueOf(head, 0, [{ id: 'c1', bpm: 120, chart: three, audio: url, trackArrangement: cut }])?.zeroAt).toBe(20_000 - 4_000);
+    expect(regiaCueOf(head, 0, [{ id: 'c1', bpm: 120, chart: three, audio: url, trackArrangement: cut, backingTrack: true }])?.zeroAt).toBe(20_000 - 4_000);
+  });
+
+  it('the band plays its own order (or the song as written tonight): not the file’s, so no file plays', () => {
+    const own = { v: 1, order: [{ at: 0, label: 'Verse' }, { at: 1, label: 'Chorus' }] };
+    expect(regiaCueOf(head, 0, [{ id: 'c1', bpm: 120, chart: three, audio: url, trackArrangement: cut, arrangement: own }])).toBeNull();
+    expect(regiaCueOf(head, 0, [{ id: 'c1', bpm: 120, chart: three, audio: url, trackArrangement: cut, setlistArrangement: { v: 1, full: true } }])).toBeNull();
+  });
+
+  it('sections marked on another file than the song’s: as written, the file plays as before', () => {
+    expect(regiaCueOf(head, 0, [{ id: 'c1', bpm: 120, chart: three, audio: 'https://cdn.example.com/b1/new.mp3', trackArrangement: cut }])?.zeroAt).toBe(20_000 - 4_000);
+  });
+});

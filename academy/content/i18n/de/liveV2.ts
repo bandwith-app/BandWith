@@ -363,6 +363,11 @@ export const liveV2Texts: AreaText['articles'] = [
         ],
       },
       {
+        type: "note",
+        tone: "tip",
+        text: "Ist die Aufnahme des Songs gekürzt und sind ihre Teile markiert (siehe [[live-v2-track-sections]]), folgt Live diesen Teilen und das Gerät des Stage-Managers spielt die Datei trotzdem ab. Eine eigene Reihenfolge oder **Wie notiert** hat Vorrang: Dann spielt keine Datei.",
+      },
+      {
         type: "roles",
         rows: [
           { role: "admin", text: "Legt die Reihenfolge über **Optionen** fest." },
@@ -430,6 +435,17 @@ export const liveV2Texts: AreaText['articles'] = [
         ],
       },
       {
+        type: "list",
+        title: "Takt 1 in der Spur gefunden",
+        items: [
+          "Hat der Song noch keinen Takt 1, hört die App auf deinem Gerät den Anfang der Aufnahme an. Hört sie einen Einzähler (Sticks oder einen Klick vor der Band), sagt sie, wo die Band einsetzt, zum Beispiel „Einzähler gefunden: 4 Schläge. Takt 1 bei 0:01.840, wo die Band einsetzt.“ Beginnt die Band nach Stille, schlägt sie ihren ersten Schlag vor.",
+          "Tippe auf **Verwenden**, um Takt 1 dorthin zu setzen, dann auf **Mit Klick anhören** zur Kontrolle und auf **Speichern**. Vorher wird nichts gespeichert.",
+          "„Prüf es nach Gehör.“ heißt: Die Schläge sind nicht im Tempo des Songs, oder der Song hat noch kein BPM.",
+          "Takt 1 lässt sich auch ohne Tempo-Map speichern: Die Zeile zeigt dann **Takt 1 bei** und die Zeit.",
+          "Mit markierten Teilen auf einer gekürzten Aufnahme wird die Map verwendet (siehe [[live-v2-track-sections]]).",
+        ],
+      },
+      {
         type: "note",
         tone: "privacy",
         text: "Die Klickspur und die MIDI-Datei, die du wählst, werden auf deinem Gerät gelesen. Sie werden nicht hochgeladen.",
@@ -457,7 +473,7 @@ export const liveV2Texts: AreaText['articles'] = [
           ["**Takt 1**", "Der Song hat keinen Track, oder Takt 1 ist in seinem Track gesetzt (siehe [[live-v2-tempo-map]]). Ohne können Track und Bildschirme um das Einzählen versetzt sein."],
           ["**Akkorde**", "Der Song hat ein Akkord-Chart, Akkorde über dem Text oder Akkordzeilen (siehe [[live-v2-chords-on-the-beat]]). Mit nur dem Text zeigt Live den Text. Ist nichts geschrieben, ist das nur ein Hinweis: Live spielt trotzdem den Track und den Klick, und der Song zählt nicht als nicht bereit."],
           ["**Textzeilen**", "Mit [[live-v2-sync-lines]] synchronisiert oder aus der Länge des Songs geschätzt (nur zur Info). Ändert sich der Text nach dem Synchronisieren, müssen die Zeilen neu synchronisiert werden: Das ist zu beheben."],
-          ["**Track-Länge**", "Der Track ist nicht viel kürzer als der Text. Eine gekürzte Version, etwa ein Medley, würde den ganzen Text auf weniger Zeit verteilen."],
+          ["**Track-Länge**", "Der Track ist nicht viel kürzer als der Text, oder die Teile, die er spielt, sind markiert (siehe [[live-v2-track-sections]]). Sonst würde eine gekürzte Version, etwa ein Medley, den ganzen Text auf weniger Zeit verteilen."],
         ],
       },
       {
@@ -507,6 +523,62 @@ export const liveV2Texts: AreaText['articles'] = [
         type: "note",
         tone: "tip",
         text: "Die Synchronisierung zählt ab Takt 1 und folgt der Tempo-Map: Hat der Track einen Einzähler, lege Takt 1 zuerst unter **Tempo-Map** fest. Ein späterer Tempowechsel behält sie. Ein im Formular geänderter Text wird zuerst gespeichert: Die Zeile sagt dann „Speichere zuerst den Song mit dem neuen Text.“",
+      },
+      {
+        type: "note",
+        tone: "tip",
+        text: "Eine auf einige Teile gekürzte Aufnahme (siehe [[live-v2-track-sections]]) lässt sich nicht im Takt antippen: Nimm **Takte pro Zeile**. Zeilen, die vor dem Markieren der Teile getippt wurden, brauchen eine neue Synchronisierung.",
+      },
+    ],
+  },
+  {
+    id: "live-v2-track-sections",
+    title: "Die Teile markieren, die eine gekürzte Aufnahme spielt",
+    summary: "Als Admin: Ist die Aufnahme eines Songs eine Kurzversion oder ein Stück aus einem Medley, markiere die Teile, die sie spielt, damit Live ihnen folgt und der Track trotzdem läuft.",
+    roles: ["admin"],
+    kind: "task",
+    keywords: ["teile dieses tracks", "gekürzte version", "kurzversion", "medley", "playback", "track kürzer", "wie notiert"],
+    related: ["live-v2-ready-for-live", "live-v2-arrangement", "live-v2-tempo-map", "live-v2-sync-lines"],
+    body: [
+      {
+        type: "p",
+        text: "Eine Aufnahme, die Teile auslässt (eine Kurzversion, ein Stück aus einem Medley), passt nicht zum Song, wie er notiert ist. **Bereit für Live** zeigt dann „Der Track wirkt viel kürzer als der Text (eine gekürzte Version?).“ Markiere die Teile, die die Aufnahme spielt, in ihrer Reihenfolge: Live folgt ihnen auf jedem Handy, und das Gerät des Stage-Managers spielt die Datei trotzdem ab, Takt für Takt ausgerichtet.",
+      },
+      {
+        type: "steps",
+        title: "Die Teile markieren",
+        items: [
+          "Tippe im Repertoire auf den Song, dann auf **Optionen** (•••) und **Ändern**.",
+          "Geh zu Schritt 2, **Details · optional**, und tippe unter **Tempo-Map** auf **Teile dieses Tracks**. Die Zeile zeigt **Wie notiert** oder die markierten Teile.",
+          "Nimm unter **Reihenfolge** mit × die Teile heraus, die die Aufnahme auslässt, und bring die anderen mit den Pfeilen in die Reihenfolge der Aufnahme.",
+          "Tippe unter **Teil hinzufügen** auf den Namen eines Teils, um ihn ans Ende zu setzen, zum Beispiel einen Refrain, den die Aufnahme noch einmal spielt.",
+          "Tippe auf **Speichern**. Es wird sofort beim Song gespeichert.",
+        ],
+      },
+      {
+        type: "list",
+        title: "Gut zu wissen",
+        items: [
+          "Die Zeile gibt es bei einem gespeicherten Song mit hochgeladener Aufnahme und mindestens zwei Teilen.",
+          "Die Teile gelten für eine Aufnahme. Änderst du die Aufnahme des Songs, werden sie nicht verwendet (die Zeile zeigt **Auf einem anderen Track markiert**), bis du sie neu markierst.",
+          "**Wie notiert** entfernt sie: Die Aufnahme spielt den Song, wie er notiert ist.",
+          "Tempo-Map und Takt 1 gehören zur Aufnahme und gelten daher weiter.",
+          "Eine Reihenfolge, die die Band in Live festlegt, oder **Wie notiert** dort, hat Vorrang vor den Teilen der Aufnahme. Dann spielt das Gerät des Stage-Managers keine Datei (siehe [[live-v2-arrangement]]).",
+          "Eine auf einige Teile gekürzte Aufnahme lässt sich in **Zeilen synchronisieren** nicht im Takt antippen: Nimm **Takte pro Zeile**.",
+        ],
+      },
+      {
+        type: "roles",
+        rows: [
+          {
+            role: "admin",
+            text: "Markiert die Teile im Formular des Songs.",
+          },
+          {
+            role: "member",
+            text: "Folgt ihnen in Live. Es gibt keine Zeile **Teile dieses Tracks**.",
+          },
+        ],
       },
     ],
   },

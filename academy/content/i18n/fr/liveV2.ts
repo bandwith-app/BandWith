@@ -363,6 +363,11 @@ export const liveV2Texts: AreaText['articles'] = [
         ],
       },
       {
+        type: "note",
+        tone: "tip",
+        text: "Si l’enregistrement du morceau est coupé et que ses sections sont marquées (voir [[live-v2-track-sections]]), Live suit ces sections et l’appareil du régisseur lance quand même le fichier. Un ordre à vous, ou **Comme écrit**, l’emporte sur elles : alors aucun fichier ne joue.",
+      },
+      {
         type: "roles",
         rows: [
           { role: "admin", text: "Règle l’ordre depuis **Options**." },
@@ -430,6 +435,17 @@ export const liveV2Texts: AreaText['articles'] = [
         ],
       },
       {
+        type: "list",
+        title: "Mesure 1 trouvée dans la piste",
+        items: [
+          "Si le morceau n’a pas encore de mesure 1, l’app écoute le début de l’enregistrement sur votre appareil. Si elle entend un décompte (baguettes ou clic avant le groupe), elle indique où le groupe entre, par exemple « Décompte trouvé : 4 coups. Mesure 1 à 0:01.840, là où le groupe entre. » Si le groupe commence après un silence, elle propose son premier coup.",
+          "Touchez **L’utiliser** pour y placer la mesure 1, puis **Écouter avec le clic** pour vérifier, et **Enregistrer**. Rien n’est enregistré avant.",
+          "« Vérifiez à l’oreille. » signifie que les coups ne sont pas au tempo du morceau, ou que le morceau n’a pas encore de BPM.",
+          "La mesure 1 peut être enregistrée sans carte de tempo : la ligne indique alors **Mesure 1 à** et le temps.",
+          "Avec les sections marquées sur un enregistrement coupé, la carte est utilisée (voir [[live-v2-track-sections]]).",
+        ],
+      },
+      {
         type: "note",
         tone: "privacy",
         text: "La piste de clic et le fichier MIDI que tu choisis sont lus sur ton appareil. Ils ne sont pas envoyés.",
@@ -457,7 +473,7 @@ export const liveV2Texts: AreaText['articles'] = [
           ["**Mesure 1**", "Le morceau n’a pas de piste, ou la mesure 1 est réglée dans sa piste (voir [[live-v2-tempo-map]]). Sans elle, la piste et les écrans peuvent être décalés du décompte."],
           ["**Accords**", "Le morceau a une grille d’accords, des accords au-dessus des paroles ou des lignes d’accords (voir [[live-v2-chords-on-the-beat]]). Avec les paroles seules, Live affiche les paroles. Sans rien d’écrit, c’est une simple information : Live joue quand même la piste et le clic, et le morceau ne compte pas parmi ceux qui ne sont pas prêts."],
           ["**Lignes des paroles**", "Synchronisées avec [[live-v2-sync-lines]], ou estimées d’après la durée du morceau (pour information). Si les paroles changent après une synchronisation, les lignes sont à resynchroniser : c’est à corriger."],
-          ["**Durée de la piste**", "La piste n’est pas beaucoup plus courte que les paroles. Une version coupée, comme un medley, étalerait toutes les paroles sur moins de temps."],
+          ["**Durée de la piste**", "La piste n’est pas beaucoup plus courte que les paroles, ou les sections qu’elle joue sont marquées (voir [[live-v2-track-sections]]). Sinon une version coupée, comme un medley, étalerait toutes les paroles sur moins de temps."],
         ],
       },
       {
@@ -507,6 +523,62 @@ export const liveV2Texts: AreaText['articles'] = [
         type: "note",
         tone: "tip",
         text: "La synchronisation compte depuis la mesure 1 et suit la carte de tempo : si la piste a un décompte, règle d’abord la mesure 1 dans **Carte de tempo**. Un changement de tempo ensuite ne la perd pas. Des paroles modifiées dans la fiche s’enregistrent d’abord : la ligne dit « Enregistrez d’abord le morceau avec ses nouvelles paroles. »",
+      },
+      {
+        type: "note",
+        tone: "tip",
+        text: "Un enregistrement coupé à certaines sections (voir [[live-v2-track-sections]]) ne peut pas être marqué en rythme : utilisez **Mesures par ligne**. Les lignes marquées avant ses sections doivent être synchronisées à nouveau.",
+      },
+    ],
+  },
+  {
+    id: "live-v2-track-sections",
+    title: "Marquer les sections que joue un enregistrement coupé",
+    summary: "En admin, quand l’enregistrement d’un morceau est une version courte ou un morceau de medley, marquez les sections qu’il joue pour que Live les suive et que la piste joue quand même.",
+    roles: ["admin"],
+    kind: "task",
+    keywords: ["sections de cette piste", "version coupée", "version courte", "medley", "piste d’accompagnement", "piste plus courte", "comme écrit"],
+    related: ["live-v2-ready-for-live", "live-v2-arrangement", "live-v2-tempo-map", "live-v2-sync-lines"],
+    body: [
+      {
+        type: "p",
+        text: "Un enregistrement qui saute des sections (une version courte, un morceau de medley) ne correspond pas au morceau tel qu’il est écrit. **Prêt pour Live** indique alors « La piste semble bien plus courte que les paroles (une version coupée ?). » Marquez les sections que joue l’enregistrement, dans son ordre : Live les suit sur chaque téléphone et l’appareil du régisseur lance quand même le fichier, calé mesure par mesure.",
+      },
+      {
+        type: "steps",
+        title: "Marquer les sections",
+        items: [
+          "Dans le Répertoire, touchez le morceau, puis **Options** (•••) et **Modifier**.",
+          "Allez à l’étape 2, **Détails · optionnel**, et touchez **Sections de cette piste**, sous **Carte de tempo**. La ligne affiche **Comme écrit** ou les sections marquées.",
+          "Sous **Ordre**, retirez avec × les sections que l’enregistrement saute et déplacez les autres avec les flèches dans l’ordre de l’enregistrement.",
+          "Sous **Ajouter une section**, touchez le nom d’une section pour l’ajouter à la fin, par exemple un refrain que l’enregistrement rejoue.",
+          "Touchez **Enregistrer**. C’est enregistré tout de suite sur le morceau.",
+        ],
+      },
+      {
+        type: "list",
+        title: "Bon à savoir",
+        items: [
+          "La ligne apparaît pour un morceau enregistré avec un enregistrement téléversé et au moins deux sections.",
+          "Les sections sont marquées pour un enregistrement. Changez l’enregistrement du morceau et elles ne sont plus utilisées (la ligne indique **Marquées sur une autre piste**) jusqu’à ce que vous les marquiez de nouveau.",
+          "**Comme écrit** les efface : l’enregistrement joue le morceau tel qu’il est écrit.",
+          "La carte de tempo et la mesure 1 appartiennent à l’enregistrement, elles restent donc valables.",
+          "Un ordre que le groupe fixe dans Live, ou **Comme écrit** là, l’emporte sur les sections de l’enregistrement. Alors l’appareil du régisseur ne lance aucun fichier (voir [[live-v2-arrangement]]).",
+          "Un enregistrement coupé à certaines sections ne peut pas être marqué en rythme dans **Synchroniser les lignes** : utilisez **Mesures par ligne**.",
+        ],
+      },
+      {
+        type: "roles",
+        rows: [
+          {
+            role: "admin",
+            text: "Marque les sections dans la fiche du morceau.",
+          },
+          {
+            role: "member",
+            text: "Les suit dans Live. Il n’y a pas de ligne **Sections de cette piste**.",
+          },
+        ],
       },
     ],
   },

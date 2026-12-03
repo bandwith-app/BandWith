@@ -345,3 +345,16 @@ describe('songFromRow: tempo map (part T)', () => {
     expect(EXTRA_SONG_COLUMNS.split(',').map((c) => c.trim())).toContain('tempo_map');
   });
 });
+
+// Live-ready songs, part 4 (docs/plans/live-ready-songs.md §6, D4): the sections the track plays.
+describe('songFromRow: the sections on the track (215)', () => {
+  it("the track's sections, raw (arrangement.trackArrangementFor checks them against the file); bad shapes dropped", () => {
+    const sections = { v: 1, audio: 'a1b2c3d4', order: [{ at: 0, label: 'Verse' }, { at: 1, label: 'Chorus' }] };
+    expect(songFromRow(row({}, { track_arrangement: sections }), 'Unknown Song').trackArrangement).toEqual(sections);
+    expect(songFromRow(row({}, { track_arrangement: 'x' }), 'Unknown Song').trackArrangement).toBeUndefined();
+  });
+
+  it('the live pack asks for songs.track_arrangement (dropped while a database lacks it)', () => {
+    expect(EXTRA_SONG_COLUMNS.split(',').map((c) => c.trim())).toContain('track_arrangement');
+  });
+});

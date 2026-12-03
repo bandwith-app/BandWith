@@ -6,7 +6,12 @@
  * The list shows the order played; each row moves up / down or goes; the
  * chips under it are the sections as written, a tap adds one at the end.
  * "As written" goes back to the chart's own order: for tonight that is
- * stored as `full` only when the song has an arrangement of its own to beat.
+ * stored as `full` only when the song has an arrangement of its own to beat
+ * (or its track sections of its own, D4: then for every time too).
+ *
+ * mode 'track' (docs/plans/live-ready-songs.md §6, D4): the same list marks
+ * the sections a cut track plays, from the song form ("Mark the sections on
+ * this track"); saved on the song, "As written" clears it.
  */
 import React, { useEffect, useState } from 'react';
 import { ChevronDown, ChevronUp, X } from '@/app/components/icons';
@@ -35,9 +40,16 @@ export const ArrangementSheet: React.FC<{
   backingTrack?: boolean;
   /** "Tonight only" is offered (a gig's setlist row); off: the song only (a rehearsal). */
   gigScope?: boolean;
+  /** D4: the song's track has sections of its own (the band's "As written" must beat them). */
+  trackHas?: boolean;
+  /** 'track': the sections a cut track plays (song form, D4); 'band' (default): the band's order. */
+  mode?: 'band' | 'track';
   onSave: (scope: ArrangementScope, value: Arrangement | null) => Promise<{ error: unknown }>;
-}> = ({ open, onClose, songTitle, sections, order, songHas, gigHas, backingTrack, gigScope = true, onSave }) => {
+}> = ({ open, onClose, songTitle, sections, order, songHas, gigHas, backingTrack: lockedByTrack, gigScope: gigScopeIn = true, trackHas, mode = 'band', onSave }) => {
   const t = useT();
+  const onTrack = mode === 'track';
+  const backingTrack = !onTrack && lockedByTrack;
+  const gigScope = !onTrack && gigScopeIn;
   const written = sections.map((_, i) => i);
   const [list, setList] = useState<number[]>(order ?? written);
   const [scope, setScope] = useState<ArrangementScope>(gigScope ? 'gig' : 'song');
@@ -73,8 +85,10 @@ export const ArrangementSheet: React.FC<{
 
   const save = async () => {
     if (!list.length || busy) return;
-    // As written: tonight beats the song's own arrangement with "full", else nothing is stored.
-    const value: Arrangement | null = asWritten ? (scope === 'gig' && songHas ? { v: 1, full: true } : null) : arrangementOf(list, sections);
+    // As written: tonight beats the song's own arrangement with "full", else nothing is stored;
+    // a track with sections of its own (D4) is beaten with "full" every time. On the track: nothing marked.
+    const beat = !onTrack && ((scope === 'gig' && songHas) || !!trackHas);
+    const value: Arrangement | null = asWritten ? (beat ? { v: 1, full: true } : null) : arrangementOf(list, sections);
     setBusy(true);
     setError(null);
     const { error: err } = await onSave(scope, value);
@@ -92,7 +106,7 @@ export const ArrangementSheet: React.FC<{
     <BwSheet
       open={open}
       onClose={onClose}
-      title={t('Arrangement')}
+      title={onTrack ? t('Sections on this track') : t('Arrangement')}
       overline={songTitle}
       tone="dark"
       zIndex={150}
@@ -126,10 +140,14 @@ export const ArrangementSheet: React.FC<{
           <p className="bw-body text-white/80">{t('Played with a backing track: the band follows the recording’s order.')}</p>
         ) : (
           <>
-            {(songHas || gigHas) && (
-              <p className="bw-body-sm text-white/60">
-                {gigHas ? t('Tonight has its own order.') : t('The song has its own order.')}
-              </p>
+            {onTrack ? (
+              <p className="bw-body-sm text-white/60">{t('The sections this track plays, in its order. Live follows them and still plays the track.')}</p>
+            ) : (
+              (songHas || gigHas || trackHas) && (
+                <p className="bw-body-sm text-white/60">
+                  {gigHas ? t('Tonight has its own order.') : songHas ? t('The song has its own order.') : t('The track plays its own sections: Live follows them.')}
+                </p>
+              )
             )}
             <ol aria-label={t('Order')} className="flex flex-col gap-1">
               {list.map((k, i) => (

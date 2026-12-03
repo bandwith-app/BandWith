@@ -181,6 +181,7 @@
     <div data-role="admin">Sets the order from <b class="ui">Options</b>.</div>
     <div data-role="member">Follows the order on the screen. There is no <b class="ui">Arrangement</b> row in <b class="ui">Options</b>.</div>
   </div>
+  <aside class="note tip">When the song's recording is a cut and its sections are marked (see <a data-ref="live-v2-track-sections">Mark the sections a cut recording plays</a>), Live follows those sections and the stage manager's device still plays the file. An order of your own, or <b class="ui">As written</b>, wins over them: then no file plays.</aside>
 
   <h3 id="art-live-v2-tempo-map" data-roles="admin">Make a tempo map for a backing track</h3>
   <p>A backing track whose tempo changes needs a tempo map: the list of the tempo changes in the file. With it the highlight, the chords, the click and the count-in follow the track bar by bar on every phone.</p>
@@ -213,6 +214,14 @@
     <li>A song with no map plays at one BPM. A section named with a tempo, for example “Bridge = 92”, plays at 92.</li>
     <li>The map is not used for a song with its own order of sections (see <a data-ref="live-v2-arrangement">Change the order a song's sections are played in</a>).</li>
   </ul>
+  <p class="steps-title">Bar 1 found in the track</p>
+  <ul>
+    <li>When the song has no bar 1 yet, the app listens to the start of the recording on your device. If it hears a count-in (sticks or a click before the band), it says where the band comes in, for example <b class="ui">Count-in found: 4 hits. Bar 1 at 0:01.840, where the band comes in.</b> If the band starts after silence, it proposes the band's first hit.</li>
+    <li>Tap <b class="ui">Use it</b> to move bar 1 there, then tap <b class="ui">Listen with the click</b> to check it, and <b class="ui">Save</b>. Nothing is saved until you do.</li>
+    <li><b class="ui">Check it by ear.</b> means the hits are not at the song's tempo, or the song has no BPM yet.</li>
+    <li>Bar 1 can be saved without a tempo map: the row then says <b class="ui">Bar 1 at</b> and the time.</li>
+    <li>With the sections marked on a cut recording, the map is used (see <a data-ref="live-v2-track-sections">Mark the sections a cut recording plays</a>).</li>
+  </ul>
   <aside class="note privacy">The click track and the MIDI file you pick are read on your device. They are not uploaded.</aside>
 
   <h3 id="art-live-v2-ready-for-live" data-roles="admin,member">Ready for Live: what a song needs before the gig</h3>
@@ -224,7 +233,7 @@
       <tr><td><b class="ui">Bar 1</b></td><td>The song has no track, or bar 1 is set in its track (see <a data-ref="live-v2-tempo-map">Make a tempo map for a backing track</a>). Without it, the track and the screens can be off by the count-in.</td></tr>
       <tr><td><b class="ui">Chords</b></td><td>The song has a chord chart, chords over the words or chord rows. With words only, Live shows the words. With nothing written, it's information only: Live still plays the track and the click, and the song isn't counted as not ready.</td></tr>
       <tr><td><b class="ui">Lyric lines</b></td><td>Synced (see <a data-ref="live-v2-sync-lines">Sync lines: tap where each line starts</a>), or estimated from the song's length (information only). When the words change after a sync, the lines need a new one: that is a fix.</td></tr>
-      <tr><td><b class="ui">Track length</b></td><td>The track is not much shorter than the lyrics. A cut version, such as a medley, would spread the whole lyrics over less time.</td></tr>
+      <tr><td><b class="ui">Track length</b></td><td>The track is not much shorter than the lyrics, or the sections it plays are marked (see <a data-ref="live-v2-track-sections">Mark the sections a cut recording plays</a>). Otherwise a cut version, such as a medley, would spread the whole lyrics over less time.</td></tr>
     </tbody>
   </table>
   <p class="steps-title">On a setlist</p>
@@ -254,4 +263,29 @@
     <li>Tap <b class="ui">Save</b>. <b class="ui">Use the estimate</b> removes a saved sync.</li>
   </ol>
   <aside class="note tip">The sync counts from bar 1 and follows the tempo map, so set bar 1 under <b class="ui">Tempo map</b> first when the track has a count-in. A tempo change later keeps the sync. Words changed in the form are saved first: the row then says “Save the song with its new words first.”</aside>
+  <aside class="note tip">A recording cut to some sections (see <a data-ref="live-v2-track-sections">Mark the sections a cut recording plays</a>) can't be tapped along: use <b class="ui">Bars per line</b>. Lines tapped before its sections were marked need a new sync.</aside>
+
+  <h3 id="art-live-v2-track-sections" data-roles="admin">Mark the sections a cut recording plays</h3>
+  <p>A recording that skips sections (a short version, a piece of a medley) doesn't match the song as written. <b class="ui">Ready for Live</b> then says <b class="ui">The track looks much shorter than the lyrics (a cut version?).</b> Mark the sections the recording plays, in its order: Live follows them on every phone, and the stage manager's device still plays the file, lined up bar by bar.</p>
+  <p class="steps-title">Mark the sections</p>
+  <ol class="steps">
+    <li>In the Repertoire, tap the song, then tap <b class="ui">Options</b> (•••) and <b class="ui">Edit</b>.</li>
+    <li>Go to step 2, <b class="ui">Details · optional</b>, and tap <b class="ui">Sections on this track</b>, under <b class="ui">Tempo map</b>. The row shows <b class="ui">As written</b> or the sections marked.</li>
+    <li>Under <b class="ui">Order</b>, take out with × the sections the recording skips, and move the others with the arrows into the recording's order.</li>
+    <li>Under <b class="ui">Add a section</b>, tap a section's name to add it at the end, for example a chorus the recording plays once more.</li>
+    <li>Tap <b class="ui">Save</b>. It is saved on the song straight away.</li>
+  </ol>
+  <p class="steps-title">Good to know</p>
+  <ul>
+    <li>The row is there for a saved song with an uploaded recording and at least two sections.</li>
+    <li>The sections are marked for one recording. Change the song's recording and they are not used (the row says <b class="ui">Marked on another track</b>) until you mark them again.</li>
+    <li><b class="ui">As written</b> clears them: the recording plays the song as written.</li>
+    <li>The tempo map and bar 1 belong to the recording, so they still apply.</li>
+    <li>An order the band sets in Live, or <b class="ui">As written</b> there, wins over the recording's sections. Then the stage manager's device plays no file (see <a data-ref="live-v2-arrangement">Change the order a song's sections are played in</a>).</li>
+    <li>A recording cut to some sections can't be tapped along in <b class="ui">Sync lines</b>: use <b class="ui">Bars per line</b>.</li>
+  </ul>
+  <div class="roles">
+    <div data-role="admin">Marks the sections in the song form.</div>
+    <div data-role="member">Follows them in Live. There is no <b class="ui">Sections on this track</b> row.</div>
+  </div>
 </section>

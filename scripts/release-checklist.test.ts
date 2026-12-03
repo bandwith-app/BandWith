@@ -100,7 +100,7 @@ describe('release checklist, round 6 (review #278)', () => {
 describe('release order with 192–197, 177 out of this release (main, 11-22)', () => {
   // 194 and 184 before 175 (main, 11-22): send-push goes out once, right
   // after 175, with both of them already in, so neither fallback runs.
-  const sequence = ['171', '174', '194', '184', '175', '176', '178', '180', '192', '193', '181', '182', '183', '185', '186', '187', '188', '189', '190', '191', '195', '196', '197', '199', '200', '201', '202', '203', '204', '205', '206', '207', '208', '209', '210', '211', '212', '213'];
+  const sequence = ['171', '174', '194', '184', '175', '176', '178', '180', '192', '193', '181', '182', '183', '185', '186', '187', '188', '189', '190', '191', '195', '196', '197', '199', '200', '201', '202', '203', '204', '205', '206', '207', '208', '209', '210', '211', '212', '213', '215'];
 
   it('the apply step lists every migration once, in an order that keeps the dependencies', () => {
     const line = applyStep.split('\n').find((l) => /^\s+4\. /.test(l)) ?? '';
@@ -142,6 +142,9 @@ describe('release order with 192–197, 177 out of this release (main, 11-22)', 
     // 213's bw_set_w9_on_file calls 211's bw_money_today (213 stops without it).
     before('211', '213');
     expect(checklist).toMatch(/\*\*211 → 213\*\*, \*\*hard\*\*/);
+    // 215 re-creates the bw_live_pack_song trigger with 203's tempo_map in it (it raises without it).
+    before('203', '215');
+    expect(checklist).toMatch(/\*\*203 → 215\*\*, \*\*hard\*\*/);
     expect(checklist).toMatch(/\*\*211 → 212\*\*, \*\*hard\*\*/);
   });
 
@@ -167,6 +170,9 @@ describe('release order with 192–197, 177 out of this release (main, 11-22)', 
     // 203 (T, #367): songs.tempo_map, its 32 KB check and the trigger that follows it.
     expect(checkSql).toMatch(/\('203', EXISTS \(SELECT 1 FROM col WHERE t = 'songs' AND c = 'tempo_map'\)/);
     expect(checkSql).toMatch(/'203'[\s\S]*strpos\(pg_get_triggerdef\(tg\.oid\), 'tempo_map'\)/);
+    // 215 (live-ready songs, part 4, D4): songs.track_arrangement, its 8 KB check and the trigger that follows it.
+    expect(checkSql).toMatch(/\('215', EXISTS \(SELECT 1 FROM col WHERE t = 'songs' AND c = 'track_arrangement'\)/);
+    expect(checkSql).toMatch(/'215'[\s\S]*songs_track_arrangement_shape[\s\S]*strpos\(pg_get_triggerdef\(tg\.oid\), 'track_arrangement'\)/);
     // 204 (F2, #417): mileage on transactions. 205 (R2, #418): input details. 206 (R4/R3, #424, which carried #421): plot extras and show info.
     expect(checkSql).toMatch(/\('204', EXISTS \(SELECT 1 FROM col WHERE t = 'transactions' AND c = 'distance'\)/);
     expect(checkSql).toMatch(/\('205', EXISTS \(SELECT 1 FROM col WHERE t = 'event_stage' AND c = 'input_details'\)/);
@@ -311,7 +317,7 @@ const releaseOrder = () => {
 describe('every proof takes a marker from the final body (Codex, review #278)', () => {
   it('each migration with a function is proven by at least one body marker, not by its objects alone', () => {
     // 172: already live. 173 and 170 (frozen on main): one version only, their tables. 177: no function (a bucket flag). 171: its trigger (below).
-    const objectsOnly = new Set(['170', '171', '172', '173', '177', '199', '200', '201', '202', '203', '204', '205', '206', '207', '208', '210']);
+    const objectsOnly = new Set(['170', '171', '172', '173', '177', '199', '200', '201', '202', '203', '204', '205', '206', '207', '208', '210', '215']);
     for (const n of releaseOrder().filter((x) => !objectsOnly.has(x))) {
       expect(markers.filter((k) => k.m === n).length, `${n} has a body marker`).toBeGreaterThan(0);
     }

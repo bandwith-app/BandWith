@@ -43,6 +43,7 @@
 -- 211 (its counter table, columns, function and trigger; a line of the final bw_quote_invoice_assign, fixed after review),
 -- 212 (its columns, function and trigger; a line of the final bw_event_payment_days, fixed after review),
 -- 213 (its table, policy and function; a line of the final bw_set_w9_on_file, fixed after review),
+-- 215 (no function: its column, its check and the trigger it re-creates),
 -- 172 (live before this release), 173 and 170
 -- (one version only, 170 frozen on main: their tables), 177 (no function: a bucket flag), 171 (its
 -- final trigger, read with pg_get_triggerdef).
@@ -55,7 +56,7 @@
 -- Apply order (docs/release-checklist.md, "Constraints").
 -- Hard (the later one raises without the earlier): 170 → 198 (and they go
 -- in one transaction), 170 → 171, 178 → 182, 175 → 193, 175 → 181, 193 → 181,
--- 183 → 187, 185 → 187, 175 → 192, 194 → 192, 171 → 201, 201 → 202, 202 → 203, 205 → 206, 178 → 207, 208 → 209, 211 → 212, 211 → 213.
+-- 183 → 187, 185 → 187, 175 → 192, 194 → 192, 171 → 201, 201 → 202, 202 → 203, 205 → 206, 178 → 207, 208 → 209, 211 → 212, 211 → 213, 203 → 215.
 -- Soft (no raise): 180 → 197, 192 → 193, 183 → 185 → 186 → 187,
 -- 175 → 178 → 193, 178 → 191, 205 → 208, 206 → 208. A row can be true out of order;
 -- 175 → 178 → 193, 178 → 191, 205 → 208, 206 → 208, 206 → 209. A row can be true out of order;
@@ -225,7 +226,8 @@ source(m, pr) AS (VALUES
   ('210', '#431'),
   ('211', '#432'),
   ('212', '#435'),
-  ('213', '#437')
+  ('213', '#437'),
+  ('215', '#455')
 ),
 marked(m, ok, fns) AS (
   SELECT k.m,
@@ -337,6 +339,14 @@ FROM (VALUES
           AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_live_pack_song' AND tg.tgrelid = to_regclass('public.songs')
                       AND strpos(pg_get_triggerdef(tg.oid), 'tempo_map') > 0),
           'column songs.tempo_map, check songs_tempo_map_shape; trigger bw_live_pack_song follows tempo_map'),
+  -- 215 (live-ready songs, part 4, D4) adds no function: songs.track_arrangement,
+  -- the check that keeps it an object of at most 8 KB, and the live pack trigger
+  -- re-created to follow it (and still tempo_map, 203).
+  ('215', EXISTS (SELECT 1 FROM col WHERE t = 'songs' AND c = 'track_arrangement')
+          AND EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'songs_track_arrangement_shape' AND conrelid = to_regclass('public.songs'))
+          AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_live_pack_song' AND tg.tgrelid = to_regclass('public.songs')
+                      AND strpos(pg_get_triggerdef(tg.oid), 'track_arrangement') > 0 AND strpos(pg_get_triggerdef(tg.oid), 'tempo_map') > 0),
+          'column songs.track_arrangement, check songs_track_arrangement_shape; trigger bw_live_pack_song follows track_arrangement and tempo_map (final)'),
   -- 204 (F2): gig mileage on transactions, no function.
   ('204', EXISTS (SELECT 1 FROM col WHERE t = 'transactions' AND c = 'distance')
           AND EXISTS (SELECT 1 FROM col WHERE t = 'transactions' AND c = 'distance_unit')

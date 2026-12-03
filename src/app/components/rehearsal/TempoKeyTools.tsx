@@ -14,6 +14,8 @@ import { useT } from '@/lib/i18n';
  * - From the recording: the BPM worked out on the device from the song's
  *   audio (the file just picked, or the one already uploaded). Half or double
  *   tempo can come out, so ×2 / ÷2 sit next to the result.
+ * - A track picked for a song with no BPM (live-ready songs §6): the BPM is
+ *   worked out on its own and proposed, marked estimated; "Use" fills it.
  * - Transpose: moves the key, the chord chart and the lyrics' chords for
  *   the whole band (saved with the song).
  */
@@ -34,7 +36,28 @@ export const TempoKeyTools: React.FC<{
   const [busy, setBusy] = React.useState(false);
   const [detected, setDetected] = React.useState<number | null>(null);
   const [note, setNote] = React.useState<string | null>(null);
+  const [proposed, setProposed] = React.useState<number | null>(null);
   const canAnalyse = !!audioFile || isStoredSongFile(storedAudio);
+  // A new track for a song with no BPM: propose the one in the recording.
+  const bpmEmpty = !(Number(bpm) > 0);
+  React.useEffect(() => {
+    setProposed(null);
+    if (!audioFile || !bpmEmpty) return;
+    let live = true;
+    void (async () => {
+      try {
+        const value = await detectBpmFromAudio(await audioFile.arrayBuffer());
+        if (live && value) setProposed(value);
+      } catch {
+        /* no proposal: the buttons are still there */
+      }
+    })();
+    return () => {
+      live = false;
+    };
+    // Once a track is picked, not again as the BPM is typed.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [audioFile]);
 
   const tap = () => {
     haptic.tap();
@@ -104,6 +127,24 @@ export const TempoKeyTools: React.FC<{
           </span>
         )}
       </div>
+      {proposed && bpmEmpty && !detected && (
+        <div className="flex flex-wrap items-center gap-2" data-bpm-proposal>
+          <p className="bw-body-sm text-muted-foreground">{t('From the recording: about {bpm} BPM (estimated).', { bpm: proposed })}</p>
+          <PillButton
+            size="sm"
+            variant="outline"
+            fullWidth={false}
+            aria-label={t('Use {bpm} BPM', { bpm: proposed })}
+            onClick={() => {
+              haptic.tap();
+              setDetected(proposed);
+              onBpm(String(proposed));
+            }}
+          >
+            {t('Use it')}
+          </PillButton>
+        </div>
+      )}
       {detected && <p className="bw-body-sm text-muted-foreground">{t('Estimated from the recording: check it by tapping along.')}</p>}
       {note && <p className="bw-body-sm text-muted-foreground">{note}</p>}
       {canTranspose && (

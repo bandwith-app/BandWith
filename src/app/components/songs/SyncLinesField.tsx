@@ -4,7 +4,8 @@
  * It says whether the lines are synced or estimated and opens the screen
  * (SyncLinesSheet), which saves songs.line_timing straight away (not with
  * the form). The sync works from the song as saved: words or tempo changed
- * in this edit are saved first.
+ * in this edit are saved first. A cut track with its sections marked (D4)
+ * can't be tapped along: bars per line only.
  */
 import React from 'react';
 import { ChevronRight } from '@/app/components/icons';
@@ -13,6 +14,7 @@ import { useLiveV2 } from '@/lib/liveV2';
 import { lyricsHash, validLineTiming, type LineTiming } from '@/lib/lineTiming';
 import type { Meter } from '@/lib/meter';
 import { tempoMapFor } from '@/lib/tempoMap';
+import { trackArrangementFor } from '@/lib/arrangement';
 import { tapLines } from '@/lib/syncLines';
 import { loadLineSync, saveLineTiming, type LineSyncSource } from '@/lib/services/lineTimings';
 import { resolveSongFileUrl } from '@/lib/services/songFiles';
@@ -33,7 +35,9 @@ export const SyncLinesField: React.FC<{
   audio: string | undefined;
   /** A new track picked in this edit, not saved yet. */
   pendingAudio: boolean;
-}> = ({ bandId, isAdmin, songId, songTitle, lyrics, bpm, timeSignature, meter, audio, pendingAudio }) => {
+  /** Goes up when the track's sections are saved in this form (TrackSectionsField): the song is read again. */
+  trackSectionsRev?: number;
+}> = ({ bandId, isAdmin, songId, songTitle, lyrics, bpm, timeSignature, meter, audio, pendingAudio, trackSectionsRev = 0 }) => {
   const t = useT();
   const v2 = useLiveV2(bandId);
   const hasLines = React.useMemo(() => tapLines(lyrics).length > 0, [lyrics]);
@@ -49,7 +53,7 @@ export const SyncLinesField: React.FC<{
     return () => {
       live = false;
     };
-  }, [shown, songId]);
+  }, [shown, songId, trackSectionsRev]);
   const trackUrl = React.useCallback(async () => (audio ? resolveSongFileUrl(audio) : null), [audio]);
   if (!shown || !songId) return null;
 
@@ -57,6 +61,8 @@ export const SyncLinesField: React.FC<{
   const wordsChanged = !!stored && lyricsHash(lyrics) !== lyricsHash(savedLyrics);
   const tempoChanged = !!stored && ((bpm ?? null) !== (stored.bpm ?? null) || (timeSignature || '4/4') !== (stored.timeSignature || '4/4'));
   const timing = stored ? validLineTiming(stored.lineTiming, savedLyrics) : null;
+  // D4: the track plays some sections only: taps along it can't be placed (bars per line can).
+  const cut = !!stored && !!audio && !!trackArrangementFor(stored.trackArrangement, audio);
   const blocked = !stored || wordsChanged || tempoChanged || !stored.bpm;
   const status = !stored
     ? '…'
@@ -69,7 +75,9 @@ export const SyncLinesField: React.FC<{
           : timing
             ? timing.mode === 'bars'
               ? t('Synced: bars per line')
-              : t('Synced: tapped along with the track')
+              : cut
+                ? t('Tapped along the whole track: it now plays only some sections.')
+                : t('Synced: tapped along with the track')
             : stored.lineTiming
               ? t('Lines need a new sync: the words changed.')
               : t('Estimated from the song’s length.');
@@ -98,10 +106,10 @@ export const SyncLinesField: React.FC<{
           bpm={stored.bpm}
           durationSeconds={stored.durationSeconds}
           chart={stored.chart}
-          trackUrl={audio && !pendingAudio ? trackUrl : null}
+          trackUrl={audio && !pendingAudio && !cut ? trackUrl : null}
           firstDownbeatMs={stored.firstDownbeatMs}
           tempo={audio ? tempoMapFor(stored.tempoMap, audio) : null}
-          stored={timing}
+          stored={cut && timing?.mode === 'tap' ? null : timing}
           onClose={() => setOpen(false)}
           onSave={async (lineTiming: LineTiming | null) => {
             const { error } = await saveLineTiming({ songId, lineTiming });

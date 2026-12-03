@@ -7,7 +7,8 @@
 import { supabase } from '../supabase';
 import { parseTempoMap, type TempoMap } from '../tempoMap';
 
-const downbeat = (ms: number | null | undefined) => (typeof ms === 'number' && Number.isFinite(ms) && ms >= 1 ? Math.min(600_000, Math.round(ms)) : null);
+/** Bar 1 in ms (0: the file's very start, set; null: not set, also played from 0). */
+const downbeat = (ms: number | null | undefined) => (typeof ms === 'number' && Number.isFinite(ms) && ms >= 0 ? Math.min(600_000, Math.round(ms)) : null);
 
 export async function saveTempoMap(args: { songId: string | undefined; tempoMap: TempoMap | null; firstDownbeatMs: number | null }): Promise<{ error: unknown }> {
   if (!args.songId) return { error: new Error('No song to save the tempo map on.') };

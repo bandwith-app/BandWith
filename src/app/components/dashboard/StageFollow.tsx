@@ -41,7 +41,7 @@ import {
   type PlayheadState,
 } from '@/lib/playhead';
 import { nudgeTempo, syncHere, tapTempoBpm, TAP_RESET_MS, TAPS_NEEDED } from '@/lib/syncTempo';
-import { resolveArrangement, sectionStep } from '@/lib/arrangement';
+import { liveArrangement, sectionStep } from '@/lib/arrangement';
 import { showUpNext } from '@/lib/setlistAware';
 import { barForCell, barForLine, barForSection, posForLine, followContext, followFrame, leaderStartAt, type FollowContext, type FollowFrame, type FollowStatus } from '@/lib/followTempo';
 import type { SongChart } from '@/lib/ireal';
@@ -82,6 +82,8 @@ export interface FollowSong {
   audio?: string | null;
   tempoMap?: unknown;
   firstDownbeatMs?: number | null;
+  /** D4: the sections the cut track plays (songs.track_arrangement, raw; for `audio` only). */
+  trackArrangement?: unknown;
 }
 
 // ── The per-device switch ──────────────────────────────────────────────────
@@ -308,7 +310,8 @@ export function useFollowTempo(opts: {
             // Live v2 (S3): every phone follows the same arranged timeline.
             ...(v2
               ? {
-                  arrangement: resolveArrangement(song.arrangement, song.setlistArrangement, { backingTrack: song.backingTrack }),
+                  // D4: or the sections the cut track plays.
+                  ...liveArrangement(song),
                   // Part T: the bars at the track's tempo map, or a section's "= 92".
                   tempoMap: songTempo(song),
                   tempoMarks: true,

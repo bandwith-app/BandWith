@@ -3,6 +3,8 @@ import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, screen, cleanup, fireEvent, within } from '@testing-library/react';
 import { SongReadinessRow, SetlistReadinessRow } from '../LiveReadiness';
 import { rowThenLines } from '@/lib/__fixtures__/liveReadySongs';
+import { audioKey } from '@/lib/tempoMap';
+import { lyricsHash } from '@/lib/lineTiming';
 
 afterEach(cleanup);
 
@@ -94,5 +96,30 @@ describe('Ready for Live, on a setlist', () => {
     cleanup();
     render(<SetlistReadinessRow songs={songs.slice(0, 2)} isAdmin={false} />);
     expect(screen.getByRole('button', { name: /1 song isn’t ready for Live/ })).toBeTruthy();
+  });
+});
+
+// Live-ready songs, part 4 (docs/plans/live-ready-songs.md §6, D4): a cut track.
+describe('Ready for Live: a cut track (D4)', () => {
+  const LYRICS = '[Verse]\nRiver up the line\nLights along the shore\n\n[Chorus]\nHudson, carry me\nHome\n\n[Verse 2]\nMorning on the train\nCoffee in the cold\n\n[Chorus]\nHudson, carry me\nHome';
+  const cut = { bpm: 120, lyrics: LYRICS, audio_url: 'band/s1/hudson-cut.m4a', first_downbeat_ms: 0, duration_seconds: 12 };
+
+  it('admins: a track much shorter than the song offers to mark its sections', () => {
+    render(<SongReadinessRow song={cut} isAdmin onEdit={vi.fn()} />);
+    fireEvent.click(screen.getByRole('button', { name: /Ready for Live/ }));
+    const sheet = screen.getByRole('dialog', { name: /Ready for Live/ });
+    expect(within(sheet).getByText('The track looks much shorter than the lyrics (a cut version?).')).toBeTruthy();
+    expect(within(sheet).getByText('Mark the sections this track plays in the song’s form, under Sections on this track.')).toBeTruthy();
+  });
+
+  it('sections marked: the length is checked on them; lines tapped before the cut need a new sync', () => {
+    const marked = { v: 1, audio: audioKey(cut.audio_url), order: [{ at: 0, label: 'Verse' }, { at: 1, label: 'Chorus' }] };
+    const tap = { v: 1, hash: lyricsHash(LYRICS), mode: 'tap', at: [0, 4, 8, 12, 16, 20, 24, 28] };
+    render(<SongReadinessRow song={{ ...cut, track_arrangement: marked, line_timing: tap }} isAdmin onEdit={vi.fn()} />);
+    fireEvent.click(screen.getByRole('button', { name: /Ready for Live/ }));
+    const sheet = screen.getByRole('dialog', { name: /Ready for Live/ });
+    expect(within(sheet).getByText('Close to the length of the sections marked on the track.')).toBeTruthy();
+    expect(within(sheet).getByText('Tapped along the whole track: it now plays only some sections.')).toBeTruthy();
+    expect(within(sheet).getByText('Sync the lines again in the song’s form, under Sync lines.')).toBeTruthy();
   });
 });

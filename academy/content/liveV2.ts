@@ -368,6 +368,11 @@ export const liveV2Articles: Article[] = [
         ],
       },
       {
+        type: "note",
+        tone: "tip",
+        text: "When the song's recording is a cut and its sections are marked (see [[live-v2-track-sections]]), Live follows those sections and the stage manager's device still plays the file. An order of your own, or **As written**, wins over them: then no file plays.",
+      },
+      {
         type: "roles",
         rows: [
           { role: "admin", text: "Sets the order from **Options**." },
@@ -435,6 +440,17 @@ export const liveV2Articles: Article[] = [
         ],
       },
       {
+        type: "list",
+        title: "Bar 1 found in the track",
+        items: [
+          "When the song has no bar 1 yet, the app listens to the start of the recording on your device. If it hears a count-in (sticks or a click before the band), it says where the band comes in, for example “Count-in found: 4 hits. Bar 1 at 0:01.840, where the band comes in.” If the band starts after silence, it proposes the band's first hit.",
+          "Tap **Use it** to move bar 1 there, then tap **Listen with the click** to check it, and **Save**. Nothing is saved until you do.",
+          "“Check it by ear.” means the hits are not at the song's tempo, or the song has no BPM yet.",
+          "Bar 1 can be saved without a tempo map: the row then says **Bar 1 at** and the time.",
+          "With the sections marked on a cut recording, the map is used (see [[live-v2-track-sections]]).",
+        ],
+      },
+      {
         type: "note",
         tone: "privacy",
         text: "The click track and the MIDI file you pick are read on your device. They are not uploaded.",
@@ -462,7 +478,7 @@ export const liveV2Articles: Article[] = [
           ["**Bar 1**", "The song has no track, or bar 1 is set in its track (see [[live-v2-tempo-map]]). Without it, the track and the screens can be off by the count-in."],
           ["**Chords**", "The song has a chord chart, chords over the words or chord rows (see [[live-v2-chords-on-the-beat]]). With words only, Live shows the words. With nothing written, it's information only: Live still plays the track and the click, and the song isn't counted as not ready."],
           ["**Lyric lines**", "Synced with [[live-v2-sync-lines]], or estimated from the song's length (information only). When the words change after a sync, the lines need a new one: that is a fix."],
-          ["**Track length**", "The track is not much shorter than the lyrics. A cut version, such as a medley, would spread the whole lyrics over less time."],
+          ["**Track length**", "The track is not much shorter than the lyrics, or the sections it plays are marked (see [[live-v2-track-sections]]). Otherwise a cut version, such as a medley, would spread the whole lyrics over less time."],
         ],
       },
       {
@@ -512,6 +528,62 @@ export const liveV2Articles: Article[] = [
         type: "note",
         tone: "tip",
         text: "The sync counts from bar 1 and follows the tempo map, so set bar 1 under **Tempo map** first when the track has a count-in. A tempo change later keeps the sync. Words changed in the form are saved first: the row then says “Save the song with its new words first.”",
+      },
+      {
+        type: "note",
+        tone: "tip",
+        text: "A recording cut to some sections (see [[live-v2-track-sections]]) can't be tapped along: use **Bars per line**. Lines tapped before its sections were marked need a new sync.",
+      },
+    ],
+  },
+  {
+    id: "live-v2-track-sections",
+    title: "Mark the sections a cut recording plays",
+    summary: "As admin, when a song's recording is a short version or a piece of a medley, mark the sections it plays so Live follows them and the track still plays.",
+    roles: ["admin"],
+    kind: "task",
+    keywords: ["sections on this track", "cut version", "short version", "medley", "backing track", "track shorter", "as written"],
+    related: ["live-v2-ready-for-live", "live-v2-arrangement", "live-v2-tempo-map", "live-v2-sync-lines"],
+    body: [
+      {
+        type: "p",
+        text: "A recording that skips sections (a short version, a piece of a medley) doesn't match the song as written. **Ready for Live** then says “The track looks much shorter than the lyrics (a cut version?).” Mark the sections the recording plays, in its order: Live follows them on every phone, and the stage manager's device still plays the file, lined up bar by bar.",
+      },
+      {
+        type: "steps",
+        title: "Mark the sections",
+        items: [
+          "In the Repertoire, tap the song, then tap **Options** (•••) and **Edit**.",
+          "Go to step 2, **Details · optional**, and tap **Sections on this track**, under **Tempo map**. The row shows **As written** or the sections marked.",
+          "Under **Order**, take out with × the sections the recording skips, and move the others with the arrows into the recording's order.",
+          "Under **Add a section**, tap a section's name to add it at the end, for example a chorus the recording plays once more.",
+          "Tap **Save**. It is saved on the song straight away.",
+        ],
+      },
+      {
+        type: "list",
+        title: "Good to know",
+        items: [
+          "The row is there for a saved song with an uploaded recording and at least two sections.",
+          "The sections are marked for one recording. Change the song's recording and they are not used (the row says **Marked on another track**) until you mark them again.",
+          "**As written** clears them: the recording plays the song as written.",
+          "The tempo map and bar 1 belong to the recording, so they still apply.",
+          "An order the band sets in Live, or **As written** there, wins over the recording's sections. Then the stage manager's device plays no file (see [[live-v2-arrangement]]).",
+          "A recording cut to some sections can't be tapped along in **Sync lines**: use **Bars per line**.",
+        ],
+      },
+      {
+        type: "roles",
+        rows: [
+          {
+            role: "admin",
+            text: "Marks the sections in the song form.",
+          },
+          {
+            role: "member",
+            text: "Follows them in Live. There is no **Sections on this track** row.",
+          },
+        ],
       },
     ],
   },

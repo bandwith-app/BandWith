@@ -363,6 +363,11 @@ export const liveV2Texts: AreaText['articles'] = [
         ],
       },
       {
+        type: "note",
+        tone: "tip",
+        text: "Se a gravação da música é cortada e as seções dela estão marcadas (veja [[live-v2-track-sections]]), o Live segue essas seções e o aparelho do diretor de palco ainda toca o arquivo. Uma ordem de vocês, ou **Como está escrito**, vale mais que elas: aí nenhum arquivo toca.",
+      },
+      {
         type: "roles",
         rows: [
           { role: "admin", text: "Define a ordem em **Opções**." },
@@ -430,6 +435,17 @@ export const liveV2Texts: AreaText['articles'] = [
         ],
       },
       {
+        type: "list",
+        title: "Compasso 1 encontrado na faixa",
+        items: [
+          "Se a música ainda não tem compasso 1, o app escuta o início da gravação no seu aparelho. Se ouvir uma contagem (baquetas ou um clique antes da banda), ele diz onde a banda entra, por exemplo “Contagem encontrada: 4 batidas. Compasso 1 em 0:01.840, onde a banda entra.” Se a banda começa depois de um silêncio, ele propõe a primeira batida dela.",
+          "Toque em **Usar** para pôr o compasso 1 ali, depois em **Ouvir com o clique** para conferir e em **Salvar**. Nada é salvo antes disso.",
+          "“Confira de ouvido.” quer dizer que as batidas não estão no andamento da música, ou que a música ainda não tem BPM.",
+          "O compasso 1 pode ser salvo sem mapa de andamento: a linha mostra então **Compasso 1 em** e o tempo.",
+          "Com as seções marcadas numa gravação cortada, o mapa é usado (veja [[live-v2-track-sections]]).",
+        ],
+      },
+      {
         type: "note",
         tone: "privacy",
         text: "A faixa de clique e o arquivo MIDI que você escolhe são lidos no seu aparelho. Eles não são enviados.",
@@ -457,7 +473,7 @@ export const liveV2Texts: AreaText['articles'] = [
           ["**Compasso 1**", "A música não tem faixa, ou o compasso 1 está definido na faixa (veja [[live-v2-tempo-map]]). Sem ele, a faixa e as telas podem ficar defasadas pela contagem."],
           ["**Acordes**", "A música tem cifra, acordes sobre a letra ou linhas de acordes (veja [[live-v2-chords-on-the-beat]]). Só com a letra, o Live mostra a letra. Sem nada escrito, é só uma informação: o Live toca a faixa e o clique mesmo assim, e a música não conta como não pronta."],
           ["**Linhas da letra**", "Sincronizadas com [[live-v2-sync-lines]], ou estimadas pela duração da música (só informação). Se a letra mudar depois de sincronizar, as linhas precisam ser sincronizadas de novo: isso é para corrigir."],
-          ["**Duração da faixa**", "A faixa não é muito mais curta que a letra. Uma versão cortada, como um medley, espalharia toda a letra em menos tempo."],
+          ["**Duração da faixa**", "A faixa não é muito mais curta que a letra, ou as seções que ela toca estão marcadas (veja [[live-v2-track-sections]]). Senão uma versão cortada, como um medley, espalharia toda a letra em menos tempo."],
         ],
       },
       {
@@ -507,6 +523,62 @@ export const liveV2Texts: AreaText['articles'] = [
         type: "note",
         tone: "tip",
         text: "A sincronização conta a partir do compasso 1 e segue o mapa de andamento: se a faixa tem contagem, defina antes o compasso 1 em **Mapa de andamento**. Uma mudança de andamento depois não a perde. Uma letra mudada na ficha é salva antes: a linha diz “Primeiro salve a música com a letra nova.”",
+      },
+      {
+        type: "note",
+        tone: "tip",
+        text: "Uma gravação cortada em algumas seções (veja [[live-v2-track-sections]]) não pode ser marcada no ritmo: use **Compassos por linha**. Linhas marcadas antes de marcar as seções precisam de uma nova sincronização.",
+      },
+    ],
+  },
+  {
+    id: "live-v2-track-sections",
+    title: "Marcar as seções que uma gravação cortada toca",
+    summary: "Como admin, quando a gravação de uma música é uma versão curta ou um trecho de medley, marque as seções que ela toca para o Live segui-las e a faixa ainda tocar.",
+    roles: ["admin"],
+    kind: "task",
+    keywords: ["seções desta faixa", "versão cortada", "versão curta", "medley", "playback", "faixa mais curta", "como está escrito"],
+    related: ["live-v2-ready-for-live", "live-v2-arrangement", "live-v2-tempo-map", "live-v2-sync-lines"],
+    body: [
+      {
+        type: "p",
+        text: "Uma gravação que pula seções (uma versão curta, um trecho de medley) não bate com a música como está escrita. **Pronta para o Live** mostra então “A faixa parece bem mais curta que a letra (uma versão cortada?).” Marque as seções que a gravação toca, na ordem dela: o Live as segue em todos os celulares e o aparelho do diretor de palco ainda toca o arquivo, alinhado compasso a compasso.",
+      },
+      {
+        type: "steps",
+        title: "Marcar as seções",
+        items: [
+          "No Repertório, toque na música, depois em **Opções** (•••) e **Editar**.",
+          "Vá ao passo 2, **Detalhes · opcional**, e toque em **Seções desta faixa**, abaixo de **Mapa de andamento**. A linha mostra **Como está escrito** ou as seções marcadas.",
+          "Em **Ordem**, tire com × as seções que a gravação pula e mova as outras com as setas para a ordem da gravação.",
+          "Em **Adicionar uma seção**, toque no nome de uma seção para pô-la no fim, por exemplo um refrão que a gravação repete.",
+          "Toque em **Salvar**. Fica salvo na música na hora.",
+        ],
+      },
+      {
+        type: "list",
+        title: "Bom saber",
+        items: [
+          "A linha aparece numa música salva com uma gravação enviada e pelo menos duas seções.",
+          "As seções valem para uma gravação. Troque a gravação da música e elas não são usadas (a linha mostra **Marcadas em outra faixa**) até você marcá-las de novo.",
+          "**Como está escrito** as remove: a gravação toca a música como está escrita.",
+          "O mapa de andamento e o compasso 1 são da gravação, então continuam valendo.",
+          "Uma ordem que a banda define no Live, ou **Como está escrito** lá, vale mais que as seções da gravação. Aí o aparelho do diretor de palco não toca nenhum arquivo (veja [[live-v2-arrangement]]).",
+          "Uma gravação cortada em algumas seções não pode ser marcada no ritmo em **Sincronizar linhas**: use **Compassos por linha**.",
+        ],
+      },
+      {
+        type: "roles",
+        rows: [
+          {
+            role: "admin",
+            text: "Marca as seções na ficha da música.",
+          },
+          {
+            role: "member",
+            text: "Segue as seções no Live. Não há a linha **Seções desta faixa**.",
+          },
+        ],
       },
     ],
   },

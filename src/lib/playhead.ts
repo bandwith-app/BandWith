@@ -60,8 +60,13 @@ export interface Timeline {
   cues: { at: number; line: number }[];
   /** The lines come from the song's own timing (Sync lines), not a spread. */
   timedLines: boolean;
-  /** Live v2 (S3): played in an arrangement's order (not the chart as written). */
+  /**
+   * Live v2 (S3): not in the order the song's file plays (an arrangement of
+   * the band's, or the song as written on a cut track): no file plays then.
+   */
   arranged?: true;
+  /** Live-ready songs (D4): in the sections the song's cut track plays, its own order (the file plays). */
+  trackOrder?: true;
 }
 
 export interface TimelineSong {
@@ -74,9 +79,17 @@ export interface TimelineSong {
   lineTiming?: unknown;
   /**
    * Live v2 (plan S3): the arrangement played (arrangement.resolveArrangement:
-   * the gig's over the song's, none with a backing track). Raw: checked here.
+   * the gig's over the song's, else the track's sections; with a backing
+   * track only the track's). Raw: checked here. `track: true` on it: the
+   * sections the song's cut track plays (D4).
    */
   arrangement?: unknown;
+  /**
+   * Live-ready songs (D4): the song's file is a cut with sections of its own
+   * (arrangement.liveArrangement). Any other order is not the file's
+   * (`arranged`), and lines tapped along the whole track don't apply.
+   */
+  trackCut?: boolean;
   /**
    * Live v2 (part T): the tempo map of the file played with the song
    * (tempoMapFor: only for that file), with where bar 1 is in it. Not used
@@ -299,7 +312,8 @@ function timedLayout(
   return { bars, lyricSpans, starts, cues };
 }
 
-export function buildTimeline(song: TimelineSong): Timeline | null {
+export function buildTimeline(input: TimelineSong): Timeline | null {
+  const song = cutTrackFit(input);
   const meter = songMeter({ timeSignature: song.timeSignature, chart: song.chart });
   const lyricSections = parseLyrics(song.lyrics);
   const lines = liveLines(song.lyrics);
@@ -310,7 +324,9 @@ export function buildTimeline(song: TimelineSong): Timeline | null {
   /** Songs with chord rows: each lyric span's groups (a row and its sung lines) on the bars. */
   let groupSpans: GroupSpan[] | null = null;
 
-  const timing = validLineTiming(song.lineTiming, song.lyrics);
+  const synced0 = validLineTiming(song.lineTiming, song.lyrics);
+  // D4: lines tapped along the track can't be placed on a cut of it (bars per line can).
+  const timing = song.trackCut && synced0?.mode === 'tap' ? null : synced0;
   /** A synced lyrics-only song (part 3): its lines' cues, every time through. */
   let timedCues: { starts: number[]; cues: Timeline['cues'] } | null = null;
 
@@ -379,7 +395,36 @@ export function buildTimeline(song: TimelineSong): Timeline | null {
   const timeline: Timeline = { source, bars, sections, lines: starts, cues, timedLines: !!timing };
   // Live v2 (S3): the sections in the arrangement's order.
   const order = song.arrangement != null ? arrangementOrder(song.arrangement, sections) : null;
-  return withTempo(order ? applyArrangement(timeline, order) : timeline, song);
+  let out = order ? applyArrangement(timeline, order) : timeline;
+  if (isTrackOrder(song.arrangement)) {
+    // D4: the cut track's own sections: the file plays them, its tempo map applies.
+    if (order) {
+      const { arranged: _notArranged, ...rest } = out;
+      out = { ...rest, trackOrder: true };
+    }
+  } else if (song.trackCut && !out.arranged) {
+    // The song as written on a cut track: not what the file plays.
+    out = { ...out, arranged: true };
+  }
+  return withTempo(out, song);
+}
+
+const isTrackOrder = (a: unknown) => !!a && typeof a === 'object' && (a as { track?: unknown }).track === true;
+
+/**
+ * D4: a lyrics-only song (lines not synced) stretched to a cut track: the
+ * track's length is the sections it plays, so the song as written is given
+ * the length that puts those sections at the track's (the fit then works as
+ * for a whole track). Anything else: as given.
+ */
+function cutTrackFit(song: TimelineSong): TimelineSong {
+  if (!isTrackOrder(song.arrangement) || !song.durationSeconds || !(song.bpm && song.bpm > 0)) return song;
+  const written = buildTimeline({ ...song, durationSeconds: null, arrangement: null, trackCut: false });
+  if (!written || written.source !== 'lyrics' || written.timedLines) return song;
+  const order = arrangementOrder(song.arrangement, written.sections);
+  const playedBars = order ? order.reduce((n, k) => n + written.sections[k].length, 0) : 0;
+  if (!playedBars) return song;
+  return { ...song, durationSeconds: (song.durationSeconds * written.bars.length) / playedBars };
 }
 
 /**

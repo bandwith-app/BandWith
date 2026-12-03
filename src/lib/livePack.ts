@@ -57,6 +57,8 @@ export type LiveSongExtras = {
   setlistArrangement?: Record<string, unknown>;
   /** Live v2 (part T): songs.tempo_map, raw (tempoMap.tempoMapFor checks it against `audio`). */
   tempoMap?: Record<string, unknown>;
+  /** Live-ready songs (215, D4): songs.track_arrangement, raw: the sections the track plays (arrangement.trackArrangementFor checks it against `audio`). */
+  trackArrangement?: Record<string, unknown>;
   /** songs.notes: the band's note on the song (shown in the setlist peek). */
   songNotes?: string;
   /** setlist_songs.notes: this gig's note on the song. */
@@ -81,7 +83,7 @@ export type LiveSong = LiveSongExtras & {
 /** The song columns live mode reads today. */
 export const BASE_SONG_COLUMNS = 'title, artist, duration_seconds, key, bpm, lyrics, chord_chart, audio_url, updated_at';
 /** And the ones the other parts add (asked for, and dropped while a database doesn't have them yet). */
-export const EXTRA_SONG_COLUMNS = 'time_signature, count_in_bars, pickup_beats, backing_track, line_timing, vocal_parts, notes, first_downbeat_ms, start_cue, arrangement, tempo_map';
+export const EXTRA_SONG_COLUMNS = 'time_signature, count_in_bars, pickup_beats, backing_track, line_timing, vocal_parts, notes, first_downbeat_ms, start_cue, arrangement, tempo_map, track_arrangement';
 
 const str = (v: unknown): string | undefined => (typeof v === 'string' && v ? v : undefined);
 const posNum = (v: unknown): number | undefined => (typeof v === 'number' && Number.isFinite(v) && v > 0 ? v : undefined);
@@ -134,6 +136,8 @@ export function songFromRow(row: any, unknownTitle: string): LiveSong {
   if (gigArr) out.setlistArrangement = gigArr;
   const tempo = obj(song.tempo_map);
   if (tempo) out.tempoMap = tempo;
+  const trackArr = obj(song.track_arrangement);
+  if (trackArr) out.trackArrangement = trackArr;
   const notes = str(typeof song.notes === 'string' ? song.notes.trim() : undefined);
   if (notes) out.songNotes = notes;
   const gigNotes = str(typeof row?.notes === 'string' ? row.notes.trim() : undefined);
