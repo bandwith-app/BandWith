@@ -455,7 +455,7 @@ export const liveV2Texts: AreaText['articles'] = [
         rows: [
           ["**Tempo**", "Le morceau a un BPM. Sans lui, Live ne peut pas le suivre."],
           ["**Mesure 1**", "Le morceau n’a pas de piste, ou la mesure 1 est réglée dans sa piste (voir [[live-v2-tempo-map]]). Sans elle, la piste et les écrans peuvent être décalés du décompte."],
-          ["**Accords**", "Le morceau a une grille d’accords, des accords au-dessus des paroles ou des lignes d’accords (voir [[live-v2-chords-on-the-beat]]). Avec les paroles seules, Live affiche les paroles."],
+          ["**Accords**", "Le morceau a une grille d’accords, des accords au-dessus des paroles ou des lignes d’accords (voir [[live-v2-chords-on-the-beat]]). Avec les paroles seules, Live affiche les paroles. Sans rien d’écrit, c’est une simple information : Live joue quand même la piste et le clic, et le morceau ne compte pas parmi ceux qui ne sont pas prêts."],
           ["**Lignes**", "Pour information : tant que les lignes ne sont pas synchronisées avec la musique, elles sont estimées d’après la durée du morceau."],
           ["**Durée de la piste**", "La piste n’est pas beaucoup plus courte que les paroles. Une version coupée, comme un medley, étalerait toutes les paroles sur moins de temps."],
         ],

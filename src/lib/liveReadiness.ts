@@ -5,7 +5,7 @@
  * | check  | ok when                                            | else              |
  * | tempo  | a BPM                                              | fix               |
  * | bar1   | no track, or bar 1 set in the track (even at 0:00) | fix               |
- * | chords | a chart, inline chords or chord rows               | words only: info; nothing to follow: fix |
+ * | chords | a chart, inline chords or chord rows               | words only, or nothing written: info |
  * | lines  | a "Sync lines" timing made for these words         | estimated: info   |
  * | length | the lyrics' length within ×1.5 of the track's      | track shorter: fix |
  *
@@ -104,7 +104,8 @@ export function liveReadiness(song: ReadinessSong): Readiness {
   else checks.push({ key: 'bar1', status: 'fix', detail: 'unset' });
 
   if (chart) checks.push({ key: 'chords', status: 'ok', detail: 'chart' });
-  else if (!words) checks.push({ key: 'chords', status: 'fix', detail: 'nothing' });
+  // Nothing written (hub, #448): Live still plays the track, the click and the bars; not a blocker.
+  else if (!words) checks.push({ key: 'chords', status: 'info', detail: 'nothing' });
   else {
     const how = lyricChords(song.lyrics);
     checks.push(how === 'none' ? { key: 'chords', status: 'info', detail: 'none' } : { key: 'chords', status: 'ok', detail: how });

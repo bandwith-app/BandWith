@@ -5563,7 +5563,7 @@ const dict: Dictionary = {
   "No tempo: Live can’t follow the song.": "Sin tempo: Live no puede seguir la canción.",
   "No track to line up with.": "No hay pista con la que alinear.",
   "Not set: the track and the screen can be off by the count-in.": "Sin fijar: la pista y la pantalla pueden ir desfasadas por la cuenta.",
-  "Nothing to follow: no lyrics and no chord chart.": "Nada que seguir: ni letra ni tabla de acordes.",
+  "No chords to show. Add lyrics with chords or a chord chart.": "No hay acordes que mostrar. Añade una letra con acordes o una partitura de acordes.",
   "Set in the track.": "Fijado en la pista.",
   "Set where bar 1 is in the song’s form, under Tempo map.": "Fija dónde está el compás 1 en la ficha de la canción, en Mapa de tempo.",
   "Set.": "Fijado.",

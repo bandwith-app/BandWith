@@ -455,7 +455,7 @@ export const liveV2Texts: AreaText['articles'] = [
         rows: [
           ["**Tempo**", "Il brano ha un BPM. Senza, Live non può seguirlo."],
           ["**Battuta 1**", "Il brano non ha traccia, oppure la battuta 1 è impostata nella sua traccia (vedi [[live-v2-tempo-map]]). Senza, traccia e schermi possono sfasare di tutto il conteggio."],
-          ["**Accordi**", "Il brano ha una griglia di accordi, accordi sopra le parole o righe di accordi (vedi [[live-v2-chords-on-the-beat]]). Con il solo testo, Live mostra il testo."],
+          ["**Accordi**", "Il brano ha una griglia di accordi, accordi sopra le parole o righe di accordi (vedi [[live-v2-chords-on-the-beat]]). Con il solo testo, Live mostra il testo. Senza niente di scritto è solo un’informazione: Live suona comunque la traccia e il click, e il brano non conta tra quelli non pronti."],
           ["**Righe**", "Solo un’informazione: finché le righe non sono sincronizzate con la musica, sono stimate dalla durata del brano."],
           ["**Durata della traccia**", "La traccia non è molto più corta del testo. Una versione tagliata, come un medley, spalmerebbe tutto il testo su meno tempo."],
         ],

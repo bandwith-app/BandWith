@@ -30,6 +30,15 @@ describe('Ready for Live, on the song page', () => {
     expect(onEdit).toHaveBeenCalled();
   });
 
+  it('no lyrics and no chart: ready, with what chords would add (information, hub #448)', () => {
+    render(<SongReadinessRow song={{ bpm: 120, lyrics: '', audio_url: null }} isAdmin onEdit={vi.fn()} />);
+    const row = screen.getByRole('button', { name: /Ready for Live/ });
+    expect(row.textContent).toContain('Ready');
+    fireEvent.click(row);
+    const sheet = screen.getByRole('dialog', { name: /Ready for Live/ });
+    expect(within(sheet).getByText('No chords to show. Add lyrics with chords or a chord chart.')).toBeTruthy();
+  });
+
   it('members: the status, no fixes', () => {
     render(<SongReadinessRow song={noBar1} isAdmin={false} onEdit={vi.fn()} />);
     fireEvent.click(screen.getByRole('button', { name: /Ready for Live/ }));

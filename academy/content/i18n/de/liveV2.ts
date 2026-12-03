@@ -455,7 +455,7 @@ export const liveV2Texts: AreaText['articles'] = [
         rows: [
           ["**Tempo**", "Der Song hat ein BPM. Ohne kann Live ihm nicht folgen."],
           ["**Takt 1**", "Der Song hat keinen Track, oder Takt 1 ist in seinem Track gesetzt (siehe [[live-v2-tempo-map]]). Ohne können Track und Bildschirme um das Einzählen versetzt sein."],
-          ["**Akkorde**", "Der Song hat ein Akkord-Chart, Akkorde über dem Text oder Akkordzeilen (siehe [[live-v2-chords-on-the-beat]]). Mit nur dem Text zeigt Live den Text."],
+          ["**Akkorde**", "Der Song hat ein Akkord-Chart, Akkorde über dem Text oder Akkordzeilen (siehe [[live-v2-chords-on-the-beat]]). Mit nur dem Text zeigt Live den Text. Ist nichts geschrieben, ist das nur ein Hinweis: Live spielt trotzdem den Track und den Klick, und der Song zählt nicht als nicht bereit."],
           ["**Zeilen**", "Nur zur Info: Bis die Zeilen mit der Musik synchronisiert sind, werden sie aus der Länge des Songs geschätzt."],
           ["**Track-Länge**", "Der Track ist nicht viel kürzer als der Text. Eine gekürzte Version, etwa ein Medley, würde den ganzen Text auf weniger Zeit verteilen."],
         ],
