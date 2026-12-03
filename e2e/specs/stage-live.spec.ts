@@ -277,10 +277,33 @@ function silentWav(seconds = 20): Buffer {
   return b;
 }
 
+/** The stage manager's own full screen (StageRegiaFull), on <body> over Live. */
+const regiaFull = (app: App) =>
+  app.page.getByRole('dialog', { name: app.t('Stage manager'), exact: true });
+
+/** Where the setlist's rows are: the list column, or the sheet from "Setlist 04/12" on a phone. */
+async function regiaList(app: App) {
+  const full = regiaFull(app);
+  if (await full.getByRole('list', { name: app.t('Setlist') }).isVisible()) return full;
+  await full.locator('button[aria-haspopup="dialog"]').click();
+  const sheet = app.page.getByRole('dialog', { name: app.t('Setlist') });
+  await expect(sheet).toBeVisible();
+  return sheet;
+}
+
+/** Back to admin, confirmed: Live with the Regia bar. */
+async function regiaBackToAdmin(app: App) {
+  await regiaFull(app).getByRole('button', { name: app.t('Back to admin'), exact: true }).first().click();
+  const ask = app.page.getByRole('alertdialog', { name: app.t('Back to admin?') });
+  await expect(ask).toBeVisible();
+  await ask.getByRole('button', { name: app.t('Back to admin'), exact: true }).click();
+  await expect(regiaFull(app)).toHaveCount(0);
+}
+
 test.describe('Stage manager mode (Regia): the admin plays, the band follows', () => {
   test.use({ autoOpen: false });
 
-  test('@smoke with the Regia on, the setlist stays usable under the player on every screen', async ({ app }) => {
+  test('@smoke with the Regia on: its full screen fits every screen, and Back to admin leaves the setlist usable under the player', async ({ app }) => {
     test.skip(isLaptop(), 'the floor wedge is a musician’s screen at their feet: no Regia controls there');
     const title = SEED.gigToday;
     await app.page.context().route('**/regia-e2e/**', (route) =>
@@ -295,7 +318,24 @@ test.describe('Stage manager mode (Regia): the admin plays, the band follows', (
     await openLive(app, 'gig', title);
     const stage = liveDialog(app, 'gig', title);
     await stage.getByRole('button', { name: app.t('Stage manager: play audio here') }).click();
+    // The stage manager's full screen: the song, its transport and the way back all on screen.
+    const full = regiaFull(app);
+    await expect(full).toBeVisible();
+    await app.check('Stage manager full screen');
+    for (const name of [app.t('Back to admin'), app.t('Play in sync'), app.t('Previous song'), app.t('Next song')]) {
+      await expect(full.getByRole('button', { name, exact: true }).first()).toBeInViewport({ ratio: 1 });
+    }
+    await expect(full.getByRole('button', { name: new RegExp(`^${app.t('Stop')} · `) })).toBeInViewport({ ratio: 1 });
+    await expect(full.getByRole('heading', { level: 2 })).toBeInViewport();
+    // Two rows of the setlist to cue from (the list column, or its sheet on a phone).
+    const list = await regiaList(app);
+    const cues = list.getByRole('button', { name: new RegExp(`^${app.t('Cue {title}', { title: '' })}`) });
+    await expect(cues.nth(0)).toBeInViewport({ ratio: 1 });
+    await expect(cues.nth(1)).toBeInViewport({ ratio: 1 });
+    if (list !== full) await app.page.keyboard.press('Escape');
+    await regiaBackToAdmin(app);
     await expect(stage.getByRole('region', { name: app.t('Stage manager') })).toBeVisible();
+    await expect(stage.getByRole('button', { name: app.t('Stage manager full screen') })).toBeVisible();
     // At least two songs of the setlist fully on screen, each with its ▶.
     const rowPlays = stage.getByRole('button', { name: /^Play (?!a song not in)/ });
     await expect(rowPlays.nth(0)).toBeInViewport({ ratio: 1 });
@@ -350,15 +390,21 @@ test.describe('Stage manager mode (Regia): the admin plays, the band follows', (
     // No Regia controls on a member's device.
     await expect(liveDialog(other, 'gig', title).getByRole('button', { name: app.t('Stage manager: play audio here') })).toHaveCount(0);
 
-    // Play on the fourth song (out of order): the band jumps to it.
-    await stage.getByRole('button', { name: app.t('Play {title}', { title: 'Uptown Funk' }) }).click();
-    await expect(bar.getByRole('button', { name: app.t('Pause'), exact: true })).toBeVisible({ timeout: 15_000 });
+    // Cue the fourth song on the stage manager's screen: only that screen moves.
+    const full = regiaFull(app);
+    const list = await regiaList(app);
+    await list.getByRole('button', { name: app.t('Cue {title}', { title: 'Uptown Funk' }) }).click();
+    await expect(full.getByRole('heading', { level: 2 })).toHaveText('Uptown Funk');
+    await expect(nowPlaying(other, 'gig', title, 'Superstition')).toBeVisible();
+    // Play in sync (out of order): the band jumps to it.
+    await full.getByRole('button', { name: new RegExp(`^${app.t('Play in sync')}`) }).click();
+    await expect(full.getByRole('button', { name: app.t('Pause'), exact: true })).toBeVisible({ timeout: 15_000 });
     await expect(nowPlaying(other, 'gig', title, 'Uptown Funk')).toBeVisible({ timeout: 15_000 });
     const strip = liveDialog(other, 'gig', title).getByText(app.t('Now playing'), { exact: true });
     await expect(strip).toBeVisible({ timeout: 15_000 });
 
     // Pause on the Regia: the member's strip says so.
-    await bar.getByRole('button', { name: app.t('Pause'), exact: true }).click();
+    await full.getByRole('button', { name: app.t('Pause'), exact: true }).click();
     await expect(liveDialog(other, 'gig', title).getByText(app.t('Paused'), { exact: true })).toBeVisible({ timeout: 15_000 });
 
     expect(audioRequests.length).toBeGreaterThan(0);
@@ -382,7 +428,7 @@ test.describe('Stage manager mode (Regia): the admin plays, the band follows', (
     await openLive(app, 'gig', title);
     const stage = liveDialog(app, 'gig', title);
     await stage.getByRole('button', { name: app.t('Stage manager: play audio here') }).click();
-    await stage.getByRole('button', { name: app.t('Play a song not in the setlist') }).click();
+    await (await regiaList(app)).getByRole('button', { name: app.t('Play a song not in the setlist') }).click();
     const sheet = app.page.getByRole('dialog', { name: app.t('Play a song not in the setlist') });
     await sheet.getByRole('searchbox', { name: app.t('Search songs') }).fill('Rehab');
     await sheet.getByRole('button', { name: /Rehab/ }).click();

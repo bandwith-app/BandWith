@@ -1,0 +1,188 @@
+import React from 'react';
+import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
+import { render, screen, cleanup, fireEvent, within } from '@testing-library/react';
+
+vi.mock('@/lib/haptics', () => ({
+  haptic: { tap: vi.fn(), medium: vi.fn(), confirm: vi.fn(), delete: vi.fn(), selection: vi.fn() },
+}));
+
+import { StageMode, type StageLiveControls, type StageSong } from '../StageMode';
+import type { StageRegia } from '@/app/components/event/useStageRegia';
+
+globalThis.ResizeObserver = class {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+} as unknown as typeof ResizeObserver;
+
+beforeEach(() => localStorage.removeItem('bw-regia-full-v1'));
+afterEach(cleanup);
+
+// A made-up New York set.
+const songs: StageSong[] = [
+  { id: 'r1', songId: 's1', title: 'Harbor Lights', key: 'A', duration: '4:10', audio: 'sb://song-files/b/audio/1.mp3', lyrics: '[Verse]\n[A]Lights on the [D]harbor' },
+  { id: 'r2', songId: 's2', title: 'Low Tide in Red Hook', key: 'D', duration: '3:52', audio: 'sb://song-files/b/audio/2.mp3', lyrics: 'Low tide, slow ride' },
+  { id: 'r3', songId: 's3', title: 'Coney Island Nights', key: 'E', duration: '5:02', lyrics: 'Boardwalk in the rain' },
+];
+
+const live = (over: Partial<StageLiveControls> = {}): StageLiveControls => ({
+  index: 0,
+  select: vi.fn(),
+  go: vi.fn(),
+  following: true,
+  setFollowing: vi.fn(),
+  leaderSeen: true,
+  connected: true,
+  isLeader: true,
+  canReorder: true,
+  move: vi.fn(),
+  saveState: 'idle',
+  skipped: new Set(),
+  canStrike: true,
+  toggleSkip: vi.fn(),
+  ...over,
+});
+
+const regia = (over: Partial<StageRegia> = {}): StageRegia =>
+  ({
+    available: true,
+    on: true,
+    turnOn: vi.fn(),
+    turnOff: vi.fn(),
+    heldBy: null,
+    lostTo: null,
+    dismissLost: vi.fn(),
+    readiness: { withAudio: 2, ready: 2, missing: 0, noAudio: 1 },
+    downloading: null,
+    cached: new Set(),
+    audio: {
+      'sb://song-files/b/audio/1.mp3': { state: 'ready' },
+      'sb://song-files/b/audio/2.mp3': { state: 'ready' },
+    },
+    failed: [],
+    retry: vi.fn(),
+    nextPlayable: 1,
+    checking: false,
+    error: null,
+    dismissError: vi.fn(),
+    output: null,
+    outputWarning: null,
+    status: 'ready',
+    positionMs: 0,
+    durationMs: null,
+    loadedId: null,
+    nextIndex: 1,
+    play: vi.fn(),
+    toggle: vi.fn(),
+    stop: vi.fn(),
+    playExtra: vi.fn(),
+    nowPlaying: null,
+    ...over,
+  }) as StageRegia;
+
+const stage = (r: StageRegia, l: StageLiveControls = live()) => (
+  <StageMode title="Brooklyn Bowl" dateLabel="Sat Dec 5" steps={[]} songs={songs} bandId="b1" live={l} regia={r} onClose={vi.fn()} />
+);
+const layer = () => screen.getByRole('dialog', { name: 'Stage manager' });
+const heading = () => within(layer()).getByRole('heading', { level: 2 });
+
+describe('Stage manager full screen (StageRegiaFull)', () => {
+  it('opens when the Regia is on: the setlist, the song, Play in sync', () => {
+    render(stage(regia()));
+    expect(heading()).toHaveTextContent('Harbor Lights');
+    expect(within(layer()).getByRole('list', { name: 'Setlist' })).toBeTruthy();
+    expect(within(layer()).getByRole('button', { name: 'Play in sync' })).toBeTruthy();
+    expect(within(layer()).getByRole('button', { name: 'Back to admin' })).toBeTruthy();
+  });
+
+  it('a row tap only cues the song here: the band and the audio stay put', () => {
+    const r = regia({ status: 'playing', loadedId: 'r1' });
+    const l = live();
+    render(stage(r, l));
+    fireEvent.click(within(layer()).getByRole('button', { name: 'Cue Low Tide in Red Hook' }));
+    expect(heading()).toHaveTextContent('Low Tide in Red Hook');
+    expect(r.play).not.toHaveBeenCalled();
+    expect(r.toggle).not.toHaveBeenCalled();
+    expect(r.stop).not.toHaveBeenCalled();
+    expect(l.select).not.toHaveBeenCalled();
+    expect(l.go).not.toHaveBeenCalled();
+    expect(within(layer()).getByText(/Cued on this screen only\. The band still sees Harbor Lights/)).toBeTruthy();
+  });
+
+  it('Play in sync sends the band to the cued song', () => {
+    const r = regia({ status: 'playing', loadedId: 'r1' });
+    render(stage(r));
+    fireEvent.click(within(layer()).getByRole('button', { name: 'Cue Low Tide in Red Hook' }));
+    fireEvent.click(within(layer()).getByRole('button', { name: /^Play in sync/ }));
+    expect(r.play).toHaveBeenCalledWith(1);
+  });
+
+  it('while the song on air plays, the big button pauses it', () => {
+    const r = regia({ status: 'playing', loadedId: 'r1' });
+    render(stage(r));
+    fireEvent.click(within(layer()).getByRole('button', { name: 'Pause' }));
+    expect(r.toggle).toHaveBeenCalledOnce();
+    expect(r.play).not.toHaveBeenCalled();
+  });
+
+  it('Next and a swipe on the song move the cue, never the audio', () => {
+    const r = regia({ status: 'playing', loadedId: 'r1' });
+    const l = live();
+    render(stage(r, l));
+    fireEvent.click(within(layer()).getByRole('button', { name: 'Next song' }));
+    expect(heading()).toHaveTextContent('Low Tide in Red Hook');
+    const song = layer().querySelector<HTMLElement>('[data-regia-song]')!;
+    fireEvent.pointerDown(song, { pointerId: 1, pointerType: 'touch', clientX: 600, clientY: 400 });
+    fireEvent.pointerUp(song, { pointerId: 1, pointerType: 'touch', clientX: 400, clientY: 400 });
+    expect(heading()).toHaveTextContent('Coney Island Nights');
+    // No audio: the big button sends the band there (it plays it live).
+    expect(within(layer()).getByRole('button', { name: /^Send to band/ })).toBeTruthy();
+    expect(r.play).not.toHaveBeenCalled();
+    expect(r.stop).not.toHaveBeenCalled();
+    expect(l.go).not.toHaveBeenCalled();
+  });
+
+  it('the row ▶ plays that song at once', () => {
+    const r = regia();
+    render(stage(r));
+    fireEvent.click(within(layer()).getByRole('button', { name: 'Play Low Tide in Red Hook' }));
+    expect(r.play).toHaveBeenCalledWith(1);
+  });
+
+  it('Back to admin asks first, then shows Stage with a way back', () => {
+    const r = regia({ status: 'playing', loadedId: 'r1' });
+    render(stage(r));
+    fireEvent.click(within(layer()).getByRole('button', { name: 'Back to admin' }));
+    const ask = screen.getByRole('alertdialog', { name: 'Back to admin?' });
+    expect(ask).toHaveTextContent('The audio keeps playing');
+    fireEvent.click(within(ask).getByRole('button', { name: 'Stay' }));
+    expect(layer()).toBeTruthy();
+    fireEvent.click(within(layer()).getByRole('button', { name: 'Back to admin' }));
+    fireEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Back to admin' }));
+    expect(screen.queryByRole('dialog', { name: 'Stage manager' })).toBeNull();
+    // The audio was left alone.
+    expect(r.stop).not.toHaveBeenCalled();
+    expect(r.turnOff).not.toHaveBeenCalled();
+    // The Regia bar opens it again.
+    fireEvent.click(screen.getByRole('button', { name: 'Stage manager full screen' }));
+    expect(layer()).toBeTruthy();
+  });
+
+  it('turning the Regia on opens it again after Back to admin', () => {
+    localStorage.setItem('bw-regia-full-v1', '0');
+    const l = live();
+    const { rerender } = render(stage(regia({ on: false }), l));
+    expect(screen.queryByRole('dialog', { name: 'Stage manager' })).toBeNull();
+    rerender(stage(regia({ on: true }), l));
+    expect(layer()).toBeTruthy();
+  });
+
+  it('number keys switch the song view (laptops, pedals with keys)', () => {
+    render(stage(regia()));
+    const tabs = within(layer()).getAllByRole('tab');
+    expect(tabs.length).toBeGreaterThan(1);
+    const off = tabs.findIndex((t) => t.getAttribute('aria-selected') !== 'true');
+    fireEvent.keyDown(window, { key: String(off + 1) });
+    expect(within(layer()).getAllByRole('tab')[off]).toHaveAttribute('aria-selected', 'true');
+  });
+});

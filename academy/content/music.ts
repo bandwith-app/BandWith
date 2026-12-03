@@ -1843,7 +1843,7 @@ const music: AreaModule = {
           title: "On stage",
           items: [
             "Tap ▶ on a song to play it. Everyone's screen moves to that song and shows **Now playing** with the time.",
-            "The player at the top has **Play** / **Pause**; when a song ends, the same button plays the next one. **Stop** needs a hold, so a tap by mistake can't cut the music.",
+            "The stage manager's own screen fills the display: the setlist on the left, the song on the right in the view you pick (**Lyrics**, **Lyrics & chords**, **Chord chart**, **Big chords**; on a phone, **Setlist** opens the list). Tap a song in the list, swipe the song or use the arrows to cue it: only your screen moves, and the band and the audio stay put until **Play in sync** sends everyone there. When a song ends, the next one comes up cued. **Pause** pauses; **Stop** needs a hold, so a tap by mistake can't cut the music. **Back to admin** asks first and keeps the audio playing; the full-screen button on the stage manager bar brings the screen back.",
             "A song with no audio, or one that can't play here, says so on the player, and **Play** becomes **Play next** with the next song that can play. The band plays the song live meanwhile.",
             "To play a song that isn't in the setlist, tap + (**Play a song not in the setlist**) and pick it from the repertoire. It goes in the setlist right after the current song, for everyone.",
             "To hand over, the other admin taps **Stage manager: play audio here** on their device, then **Take over**: your audio stops. **Turn off** ends it on your device.",

@@ -1833,7 +1833,7 @@ const music: AreaText = {
           title: "No palco",
           items: [
             "Toque em ▶ numa música para tocá-la. A tela de todos passa para essa música e mostra **Tocando agora** com o tempo.",
-            "O player no alto tem **Tocar** / **Pausar**; quando uma música acaba, o mesmo botão toca a próxima. **Parar** precisa ser mantido pressionado, assim um toque sem querer não corta a música.",
+            "A cabine tem sua própria tela: o setlist à esquerda e a música à direita na visualização que você escolher (**Letra**, **Letra e acordes**, **Grade de acordes**, **Acordes grandes**; no celular, **Setlist** abre a lista). Toque numa música da lista, deslize a música ou use as setas para prepará-la: só a sua tela muda, a banda e o áudio continuam onde estão até **Tocar em sincronia** levar todos para lá. Quando uma música acaba, a próxima já fica preparada. **Pausar** pausa; **Parar** precisa ser mantido pressionado, assim um toque sem querer não corta a música. **Voltar ao admin** pergunta antes e deixa o áudio tocando; o botão de tela cheia na barra da cabine reabre a tela.",
             "Uma música sem áudio, ou que não dá para tocar aqui, avisa no player, e **Tocar** vira **Tocar a próxima** com a primeira música que dá para tocar. Enquanto isso, a banda toca ao vivo.",
             "Para uma música que não está no setlist, toque em + (**Tocar uma música fora do setlist**) e escolha no repertório. Ela entra no setlist logo depois da música atual, para todos.",
             "Para passar a cabine, o outro admin toca em **Cabine: áudio daqui** no próprio aparelho e depois em **Assumir**: o seu áudio para. **Desativar** encerra a cabine no seu aparelho.",

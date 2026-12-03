@@ -203,3 +203,41 @@
 :root[data-bw-status-block] .bw-fold-split--stage .bw-fold-display {
   padding-top: var(--bw-stage-display-top);
 }
+
+/* The stage manager's full screen (StageRegiaFull): clear of the notch /
+   cutout and of the iPhone Duo's system column, as Song only. Where the clock
+   is a block at the top (Duo closed or open flat, portrait) the column below
+   it is free: only the song's title row steps aside. */
+.bw-regia-full {
+  padding-top: var(--safe-top, 0px);
+  padding-bottom: var(--safe-bottom, 0px);
+  padding-left: max(var(--safe-left, 0px), var(--bw-status-clear-left, 0px));
+  padding-right: max(var(--safe-right, 0px), var(--bw-status-clear-x, 0px));
+}
+:root[data-bw-status-short="top"][data-bw-rail-edge="right"] .bw-regia-full {
+  /* --safe-right is that column itself on the Duo: the screen runs to the edge. */
+  padding-right: 0;
+}
+:root[data-bw-status-short="top"][data-bw-rail-edge="right"] .bw-regia-full .bw-regia-head {
+  padding-right: max(0px, calc(var(--bw-status-clear-x, var(--bw-rail-w)) - 1rem));
+}
+:root[data-bw-status-short="top"][data-bw-rail-edge="left"] .bw-regia-full {
+  padding-left: 0;
+}
+:root[data-bw-status-short="top"][data-bw-rail-edge="left"] .bw-regia-full .bw-regia-head {
+  padding-left: max(0px, calc(var(--bw-status-clear-left, var(--bw-rail-w)) - 1rem));
+}
+/* iPhone Duo as a book: the panes place themselves (deviceRegions' pane vars). */
+.bw-regia-full.bw-regia-full--book {
+  padding: 0;
+}
+.bw-regia-full--book .bw-regia-list {
+  padding-top: calc(var(--safe-top, 0px) + 12px);
+  padding-bottom: calc(var(--safe-bottom, 0px) + 12px);
+  padding-left: max(1rem, var(--safe-left, 0px), var(--bw-status-clear-left, 0px));
+}
+.bw-regia-full--book .bw-regia-song {
+  padding-top: calc(var(--safe-top, 0px) + 12px);
+  padding-bottom: calc(var(--safe-bottom, 0px) + 12px);
+  padding-right: max(1rem, var(--safe-right, 0px), var(--bw-status-clear-x, 0px));
+}
