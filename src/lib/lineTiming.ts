@@ -81,8 +81,10 @@ export function asLineTiming(v: unknown): LineTiming | null {
   if (o.v !== 1 || typeof o.hash !== 'string' || !Array.isArray(o.at)) return null;
   const at = o.at.filter((x): x is number => typeof x === 'number' && Number.isFinite(x) && x >= MIN_LINE_TICK);
   if (at.length !== o.at.length) return null;
-  const bars = Array.isArray(o.bars) ? o.bars.filter((x): x is number => typeof x === 'number' && x > 0) : undefined;
-  return { v: 1, hash: o.hash, at, mode: o.mode === 'bars' ? 'bars' : 'tap', ...(bars?.length ? { bars } : {}) };
+  // Bars per line: kept only whole (one per line, a row with sung lines after it is 0), or dropped.
+  const raw = Array.isArray(o.bars) ? o.bars : [];
+  const bars = raw.length === at.length && raw.every((x) => typeof x === 'number' && Number.isFinite(x) && x >= 0) ? (raw as number[]) : undefined;
+  return { v: 1, hash: o.hash, at, mode: o.mode === 'bars' ? 'bars' : 'tap', ...(bars?.some((b) => b > 0) ? { bars } : {}) };
 }
 
 /** The timing, when it still belongs to these lyrics (same words, one start per line, in order). */

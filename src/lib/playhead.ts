@@ -226,6 +226,79 @@ function rowCues(lines: ReturnType<typeof liveLines>, spans: GroupSpan[]): { sta
   return { starts, cues };
 }
 
+/**
+ * A lyrics-only song synced with "Sync lines" (docs/plans/live-ready-songs.md
+ * §5): each section starts on the bar where its first line was tapped (a line
+ * sung just before the bar, a pickup, leaves the section on the downbeat), so
+ * the chord rows' loops (chordSync) land on the bars the band plays. The
+ * first section starts at bar 1 even when its first line comes later (an
+ * intro on the track); the last one keeps its written bars, as no tap marks
+ * its end. "Chorus x2": the lines tapped are the first time through, the
+ * second time repeats them half the span later. A section with no lines has
+ * nothing tapped: it takes no bars. A chord row's cue is never before its
+ * section's first bar (its chords start on the downbeat). Null: nothing timed.
+ */
+function timedLayout(
+  song: TimelineSong,
+  lyricSections: { name: string | null; lines: string[] }[],
+  lines: ReturnType<typeof liveLines>,
+  at: number[],
+  meter: Meter,
+  /** Bars per line (mode 'bars'): the last line's tells where the song ends. */
+  barsPerLine?: number[],
+): { bars: TimelineBar[]; lyricSpans: { lyric: number; start: number; length: number }[]; starts: number[]; cues: Timeline['cues'] } | null {
+  const perBar = meter.num;
+  const own = lyricSections.map((_, si) => lines.flatMap((l, i) => (l.section === si ? [i] : [])));
+  const timed = lyricSections.map((s, si) => ({ si, name: s.name, idx: own[si] })).filter((s) => s.idx.length);
+  if (!timed.length) return null;
+  // The written bars of the last section (no tap marks its end): the estimate, unstretched.
+  const written = buildTimeline({ lyrics: song.lyrics, timeSignature: song.timeSignature, bpm: song.bpm });
+  const writtenBars = (si: number) => (written?.sections ?? []).filter((s) => s.lyric === si).reduce((n, s) => n + s.length, 0);
+
+  const starts = new Array<number>(lines.length).fill(0);
+  const cues: Timeline['cues'] = [];
+  const bars: TimelineBar[] = [];
+  const lyricSpans: { lyric: number; start: number; length: number }[] = [];
+  let k = 0;
+  let prevEnd = 0;
+  timed.forEach((sec, n) => {
+    const times = timesOfName(sec.name);
+    const start = n === 0 ? 0 : prevEnd;
+    const pos = sec.idx.map((i) => {
+      const p = at[i] / perBar;
+      const raw = lyricSections[sec.si].lines[lines[i].line];
+      return rowLoop(raw) ? Math.max(p, start) : p;
+    });
+    const lastLine = Math.floor(pos[pos.length - 1] + 1e-9) + 1;
+    const next = timed[n + 1];
+    const lastIdx = sec.idx[sec.idx.length - 1];
+    const given = next == null && barsPerLine?.length === lines.length ? Math.round(at[lastIdx] / perBar + barsPerLine[lastIdx]) : null;
+    const end =
+      next != null
+        ? Math.max(start + times, Math.round(at[next.idx[0]] / perBar))
+        : given != null
+          ? Math.max(start + times, given, lastLine)
+          : Math.max(start + Math.max(times, writtenBars(sec.si)), lastLine);
+    prevEnd = end;
+    const span = end - start;
+    // Whole bars a time through; the last one takes what is left (never past the next section).
+    const occ = Math.max(1, Math.floor(span / times));
+    sec.idx.forEach((i, j) => (starts[i] = pos[j]));
+    let from = start;
+    for (let r = 0; r < times; r++) {
+      const length = r < times - 1 ? occ : Math.max(1, end - from);
+      for (let j = 0; j < length; j++) bars.push({ section: k, bar: j, label: sec.name, meter });
+      lyricSpans.push({ lyric: sec.si, start: from, length });
+      sec.idx.forEach((i, j) => cues.push({ at: pos[j] + (from - start), line: i }));
+      from += length;
+      k++;
+    }
+  });
+  // Stable: a row stays before the sung line that starts with it.
+  cues.sort((a, b) => a.at - b.at);
+  return { bars, lyricSpans, starts, cues };
+}
+
 export function buildTimeline(song: TimelineSong): Timeline | null {
   const meter = songMeter({ timeSignature: song.timeSignature, chart: song.chart });
   const lyricSections = parseLyrics(song.lyrics);
@@ -236,6 +309,10 @@ export function buildTimeline(song: TimelineSong): Timeline | null {
   let lyricSpans: { lyric: number; start: number; length: number }[] = [];
   /** Songs with chord rows: each lyric span's groups (a row and its sung lines) on the bars. */
   let groupSpans: GroupSpan[] | null = null;
+
+  const timing = validLineTiming(song.lineTiming, song.lyrics);
+  /** A synced lyrics-only song (part 3): its lines' cues, every time through. */
+  let timedCues: { starts: number[]; cues: Timeline['cues'] } | null = null;
 
   const played = unrollChart(song.chart, { time: song.timeSignature });
   if (played.length) {
@@ -252,7 +329,12 @@ export function buildTimeline(song: TimelineSong): Timeline | null {
     source = 'lyrics';
     const borrowed = borrowedRows(lyricSections);
     const layouts = lyricSections.map((sec, si) => sectionGroups(sec.lines, borrowed[si]?.loop));
-    if (layouts.some((groups) => groups.some((g) => g.row != null || g.loop > 1))) {
+    const synced = timing ? timedLayout(song, lyricSections, lines, timing.at, meter, timing.mode === 'bars' ? timing.bars : undefined) : null;
+    if (synced) {
+      // Live-ready songs (§5): the lines tapped set where each section starts.
+      ({ bars, lyricSpans } = synced);
+      timedCues = synced;
+    } else if (layouts.some((groups) => groups.some((g) => g.row != null || g.loop > 1))) {
       // Live-ready songs (§3): a chord row is the section's progression (rowTimeline).
       ({ bars, lyricSpans, groupSpans } = rowTimeline(lyricSections, layouts, meter, song));
     } else {
@@ -284,8 +366,9 @@ export function buildTimeline(song: TimelineSong): Timeline | null {
   // Lyric lines on the bars.
   let starts: number[] = [];
   let cues: Timeline['cues'] = [];
-  const timing = validLineTiming(song.lineTiming, song.lyrics);
-  if (timing) {
+  if (timedCues) {
+    ({ starts, cues } = timedCues);
+  } else if (timing) {
     starts = timing.at.map((tick) => tickToBar(bars, tick));
     cues = starts.map((at, line) => ({ at, line }));
   } else if (lines.length) {

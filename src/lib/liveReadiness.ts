@@ -6,14 +6,14 @@
  * | tempo  | a BPM                                              | fix               |
  * | bar1   | no track, or bar 1 set in the track (even at 0:00) | fix               |
  * | chords | a chart, inline chords or chord rows               | words only: info; nothing to follow: fix |
- * | lines  | a "Sync lines" timing made for these words         | estimated: info   |
+ * | lines  | a "Sync lines" timing made for these words         | estimated: info; synced for other words: fix |
  * | length | the lyrics' length within ×1.5 of the track's      | track shorter: fix |
  *
  * Copy lives with the UI (LiveReadiness.tsx): here only keys and details.
  * Admins see the fixes, members the status (decision D5). Pure.
  */
 import { asSongChart, type SongChart } from './ireal';
-import { validLineTiming } from './lineTiming';
+import { asLineTiming, validLineTiming } from './lineTiming';
 import { chordRow, parseLyrics, splitChords } from './lyrics';
 import { barStarts, buildTimeline } from './playhead';
 
@@ -45,6 +45,7 @@ export type ReadinessDetail =
   | 'nothing'
   | 'synced'
   | 'estimated'
+  | 'stale'
   | 'matches'
   | 'unknown'
   | 'trackShorter';
@@ -111,6 +112,8 @@ export function liveReadiness(song: ReadinessSong): Readiness {
   }
 
   if (!words || validLineTiming(song.lineTiming, song.lyrics)) checks.push({ key: 'lines', status: 'ok', detail: 'synced' });
+  // Synced, then the words changed (part 3): the sync no longer applies.
+  else if (asLineTiming(song.lineTiming)) checks.push({ key: 'lines', status: 'fix', detail: 'stale' });
   else checks.push({ key: 'lines', status: 'info', detail: 'estimated' });
 
   const written = track && song.durationSeconds && song.durationSeconds > 0 ? writtenMs(song) : null;

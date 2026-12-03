@@ -443,7 +443,7 @@ export const liveV2Texts: AreaText['articles'] = [
     roles: ["admin", "member"],
     kind: "reference",
     keywords: ["lista para live", "compás 1", "tempo", "filas de acordes", "duración de la pista", "cosas por arreglar", "setlist", "popurrí"],
-    related: ["live-v2-chords-on-the-beat", "live-v2-tempo-map", "live-v2-lead-a-song"],
+    related: ["live-v2-chords-on-the-beat", "live-v2-tempo-map", "live-v2-sync-lines", "live-v2-lead-a-song"],
     body: [
       {
         type: "p",
@@ -456,7 +456,7 @@ export const liveV2Texts: AreaText['articles'] = [
           ["**Tempo**", "La canción tiene un BPM. Sin él, Live no puede seguirla."],
           ["**Compás 1**", "La canción no tiene pista, o el compás 1 está fijado en su pista (ver [[live-v2-tempo-map]]). Sin él, la pista y las pantallas pueden ir desfasadas por la cuenta."],
           ["**Acordes**", "La canción tiene una tabla de acordes, acordes sobre la letra o filas de acordes (ver [[live-v2-chords-on-the-beat]]). Con solo la letra, Live muestra la letra."],
-          ["**Líneas**", "Solo información: hasta que las líneas se sincronicen con la música, se estiman a partir de la duración de la canción."],
+          ["**Líneas de la letra**", "Sincronizadas con [[live-v2-sync-lines]], o estimadas a partir de la duración de la canción (solo información). Si la letra cambia después de sincronizarlas, hay que sincronizarlas otra vez: eso hay que arreglarlo."],
           ["**Duración de la pista**", "La pista no es mucho más corta que la letra. Una versión recortada, como un popurrí, repartiría toda la letra en menos tiempo."],
         ],
       },
@@ -472,6 +472,41 @@ export const liveV2Texts: AreaText['articles'] = [
         type: "note",
         tone: "tip",
         text: "Los admins ven cómo arreglar cada comprobación, y **Editar la canción** abre la ficha de la canción. Los miembros ven lo que falta, y lo arreglan sus admins.",
+      },
+    ],
+  },
+  {
+    id: "live-v2-sync-lines",
+    title: "Sincronizar líneas: toca donde empieza cada línea",
+    summary: "Como admin, toca al ritmo de la pista de la canción, o indica cuántos compases dura cada línea, para que Live siga las líneas donde se cantan.",
+    roles: ["admin"],
+    kind: "task",
+    keywords: ["sincronizar líneas", "marca al ritmo", "compases por línea", "tiempos de las líneas", "letra", "deshacer", "atrás 5 s", "estimadas", "letra cambiada"],
+    related: ["live-v2-ready-for-live", "live-v2-tempo-map", "live-v2-chords-on-the-beat"],
+    body: [
+      {
+        type: "p",
+        text: "Hasta que las sincronices, Live coloca las líneas según la duración de la canción. Basta una escucha: toca cuando empieza cada línea y Live seguirá las líneas donde se cantan. Las secciones y sus filas de acordes también siguen las líneas, así que una estrofa larga o un estribillo corto suenan los compases que tienen de verdad.",
+      },
+      {
+        type: "steps",
+        title: "Abre Sincronizar líneas",
+        items: ["En el Repertorio, toca la canción y luego **Opciones** (•••) y **Editar**.", "Ve al paso 2, **Detalles · opcional**, y toca **Sincronizar líneas**, bajo **Mapa de tempo**. La fila muestra lo que hay guardado: **Estimadas a partir de la duración de la canción.**, **Sincronizadas: marcadas al ritmo de la pista** o **Sincronizadas: compases por línea**."],
+      },
+      {
+        type: "steps",
+        title: "Marca al ritmo de la pista",
+        items: ["Toca **Play**. En el botón grande ves la siguiente línea que marcar.", "Toca el botón cuando empieza cada línea. Una fila de acordes sin nada cantado después, como una intro o un solo, se marca cuando empiezan sus acordes; una fila con líneas cantadas después empieza con ellas.", "¿Tocaste antes de tiempo? **Deshacer** quita el último toque. ¿Te perdiste? **Atrás 5 s** lleva la pista atrás y quita las líneas marcadas después de ese punto. **Empezar de nuevo** las quita todas.", "Cuando todas las líneas estén marcadas, toca **Guardar**."],
+      },
+      {
+        type: "steps",
+        title: "Sin pista: compases por línea",
+        items: ["Sin grabación, o en **Compases por línea**, cada línea tiene − y + para decir cuántos compases dura, desde el compás 1. Empieza con la estimación de Live.", "Toca **Guardar**. **Usar la estimación** quita una sincronización guardada."],
+      },
+      {
+        type: "note",
+        tone: "tip",
+        text: "La sincronización cuenta desde el compás 1 y sigue el mapa de tempo: si la pista tiene cuenta de entrada, fija primero el compás 1 en **Mapa de tempo**. Un cambio de tempo después no la pierde. La letra cambiada en la ficha se guarda primero: la fila dice “Primero guarda la canción con la letra nueva.”",
       },
     ],
   },

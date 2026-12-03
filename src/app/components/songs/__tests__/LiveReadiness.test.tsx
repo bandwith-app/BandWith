@@ -40,6 +40,27 @@ describe('Ready for Live, on the song page', () => {
   });
 });
 
+describe('Ready for Live: lines synced for other words (Sync lines, part 3)', () => {
+  const stale = { ...noBar1, first_downbeat_ms: 0, line_timing: { v: 1, hash: 'deadbeef', at: [0], mode: 'tap' } };
+
+  it('admins: "Lines need a new sync", and how to fix it', () => {
+    render(<SongReadinessRow song={stale} isAdmin onEdit={vi.fn()} />);
+    expect(screen.getByRole('button', { name: /Ready for Live/ }).textContent).toContain('1 thing to fix');
+    fireEvent.click(screen.getByRole('button', { name: /Ready for Live/ }));
+    const sheet = screen.getByRole('dialog', { name: /Ready for Live/ });
+    expect(within(sheet).getByText('Lines need a new sync: the words changed.')).toBeTruthy();
+    expect(within(sheet).getByText('Sync the lines again in the song’s form, under Sync lines.')).toBeTruthy();
+  });
+
+  it('members: the status only', () => {
+    render(<SongReadinessRow song={stale} isAdmin={false} onEdit={vi.fn()} />);
+    fireEvent.click(screen.getByRole('button', { name: /Ready for Live/ }));
+    const sheet = screen.getByRole('dialog', { name: /Ready for Live/ });
+    expect(within(sheet).getByText('Lines need a new sync: the words changed.')).toBeTruthy();
+    expect(within(sheet).queryByText('Sync the lines again in the song’s form, under Sync lines.')).toBeNull();
+  });
+});
+
 describe('Ready for Live, on a setlist', () => {
   const songs = [
     { title: 'Ferry Lights', bpm: 120, lyrics: rowThenLines.lyrics },

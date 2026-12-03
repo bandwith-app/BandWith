@@ -223,7 +223,7 @@
       <tr><td><b class="ui">Tempo</b></td><td>The song has a BPM. Without one, Live can't follow it.</td></tr>
       <tr><td><b class="ui">Bar 1</b></td><td>The song has no track, or bar 1 is set in its track (see <a data-ref="live-v2-tempo-map">Make a tempo map for a backing track</a>). Without it, the track and the screens can be off by the count-in.</td></tr>
       <tr><td><b class="ui">Chords</b></td><td>The song has a chord chart, chords over the words or chord rows. With words only, Live shows the words.</td></tr>
-      <tr><td><b class="ui">Lines</b></td><td>Information only: until the lines are synced to the music, they are estimated from the song's length.</td></tr>
+      <tr><td><b class="ui">Lyric lines</b></td><td>Synced (see <a data-ref="live-v2-sync-lines">Sync lines: tap where each line starts</a>), or estimated from the song's length (information only). When the words change after a sync, the lines need a new one: that is a fix.</td></tr>
       <tr><td><b class="ui">Track length</b></td><td>The track is not much shorter than the lyrics. A cut version, such as a medley, would spread the whole lyrics over less time.</td></tr>
     </tbody>
   </table>
@@ -233,4 +233,25 @@
     <li>When every song is ready, the line says <b class="ui">All songs are ready for Live</b>.</li>
   </ul>
   <aside class="note tip">Admins see how to fix each check, and <b class="ui">Edit the song</b> opens the song's form. Members see what is missing, and their admins fix it.</aside>
+
+  <h3 id="art-live-v2-sync-lines" data-roles="admin">Sync lines: tap where each line starts</h3>
+  <p>Live places the lines from the song's length until you sync them. Syncing takes one listen: tap when each line starts, and Live follows the lines where they're sung. The sections and their chord rows follow the lines too, so a long verse or a short chorus plays the bars it really has.</p>
+  <p class="steps-title">Open Sync lines</p>
+  <ol class="steps">
+    <li>In the Repertoire, tap the song, then tap <b class="ui">Options</b> (•••) and <b class="ui">Edit</b>.</li>
+    <li>Go to step 2, <b class="ui">Details · optional</b>, and tap <b class="ui">Sync lines</b>, under <b class="ui">Tempo map</b>. The row shows what is saved: <b class="ui">Estimated from the song’s length.</b>, <b class="ui">Synced: tapped along with the track</b> or <b class="ui">Synced: bars per line</b>.</li>
+  </ol>
+  <p class="steps-title">Tap along with the track</p>
+  <ol class="steps">
+    <li>Tap <b class="ui">Play</b>. On the big button you see the next line to tap.</li>
+    <li>Tap the button as each line starts. A chord row with nothing sung after it, such as an intro or a solo, is tapped when its chords start; a row with sung lines after it starts with them.</li>
+    <li>Tapped too early? <b class="ui">Undo</b> takes the last tap back. Lost your place? <b class="ui">Back 5 s</b> moves the track back and drops the lines tapped after that point. <b class="ui">Start over</b> clears them all.</li>
+    <li>When every line is tapped, tap <b class="ui">Save</b>.</li>
+  </ol>
+  <p class="steps-title">No track: bars per line</p>
+  <ol class="steps">
+    <li>Without a recording, or in <b class="ui">Bars per line</b>, each line has − and + to say how many bars it lasts, from bar 1. It starts from Live's estimate.</li>
+    <li>Tap <b class="ui">Save</b>. <b class="ui">Use the estimate</b> removes a saved sync.</li>
+  </ol>
+  <aside class="note tip">The sync counts from bar 1 and follows the tempo map, so set bar 1 under <b class="ui">Tempo map</b> first when the track has a count-in. A tempo change later keeps the sync. Words changed in the form are saved first: the row then says “Save the song with its new words first.”</aside>
 </section>

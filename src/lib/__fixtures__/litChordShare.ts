@@ -28,7 +28,7 @@ const covered = (spans: [number, number][], events: { tick: number; end: number 
 };
 
 export function litChordShare(song: FixtureSong): { overall: number; singing: number } {
-  const tl = buildTimeline({ chart: song.chart, lyrics: song.lyrics, bpm: song.bpm, timeSignature: song.timeSignature, durationSeconds: song.durationSeconds })!;
+  const tl = buildTimeline({ chart: song.chart, lyrics: song.lyrics, bpm: song.bpm, timeSignature: song.timeSignature, durationSeconds: song.durationSeconds, lineTiming: song.lineTiming })!;
   const ctx = followContext(tl, song.lyrics);
   const sync = buildChordSync(ctx, song.chart, song.lyrics);
   const events = [...sync.chart, ...sync.lyric].sort((a, b) => a.tick - b.tick);

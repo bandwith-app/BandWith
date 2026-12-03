@@ -26,7 +26,7 @@ import {
 type Translate = ReturnType<typeof useT>;
 
 const checkTitle = (t: Translate, c: ReadinessCheck) =>
-  ({ tempo: t('Tempo'), bar1: t('Bar 1'), chords: t('Chords'), lines: t('Lines'), length: t('Track length') })[c.key];
+  ({ tempo: t('Tempo'), bar1: t('Bar 1'), chords: t('Chords'), lines: t('Lyric lines'), length: t('Track length') })[c.key];
 
 /** What the check found, for everyone. */
 const checkStatus = (t: Translate, c: ReadinessCheck): string => {
@@ -53,6 +53,8 @@ const checkStatus = (t: Translate, c: ReadinessCheck): string => {
       return t('Synced to the music.');
     case 'estimated':
       return t('Estimated from the song’s length.');
+    case 'stale':
+      return t('Lines need a new sync: the words changed.');
     case 'matches':
       return t('Close to the lyrics’ length.');
     case 'unknown':
@@ -72,6 +74,8 @@ const checkFix = (t: Translate, c: ReadinessCheck): string | null => {
       return t('Set where bar 1 is in the song’s form, under Tempo map.');
     case 'chords':
       return t('Add the lyrics, or import a chord chart.');
+    case 'lines':
+      return t('Sync the lines again in the song’s form, under Sync lines.');
     case 'length':
       return t('Attach the full version of the track, or cut the lyrics to the sections you play.');
     default:

@@ -398,3 +398,18 @@ describe('a chord row loops under the lines after it', () => {
   });
 });
 
+
+// Live-ready songs, part 3 (docs/plans/live-ready-songs.md §5): a synced song's chord loops land on the tapped bars.
+describe('a synced song: the row loops up to where the next section was tapped', () => {
+  it('the verse row loops 16 bars (4 times), the chorus row starts on bar 16', () => {
+    const lineTiming = { v: 1, hash: lyricsHash(rowThenLines.lyrics), at: [0, 0, 16, 32, 48, 64, 64, 72], mode: 'tap' };
+    const tl = buildTimeline({ lyrics: rowThenLines.lyrics, bpm: 120, lineTiming })!;
+    const sync = buildChordSync(followContext(tl, rowThenLines.lyrics), null, rowThenLines.lyrics);
+    const verse = sync.lyric.filter((e) => e.key?.startsWith('0:0:'));
+    const chorus = sync.lyric.filter((e) => e.key?.startsWith('1:0:'));
+    // Am F C G, four times over 16 bars of 4 ticks.
+    expect(verse.map((e) => e.tick)).toEqual(Array.from({ length: 16 }, (_, i) => i * 4));
+    expect(verse[verse.length - 1].end).toBe(64);
+    expect(chorus[0].tick).toBe(64);
+  });
+});

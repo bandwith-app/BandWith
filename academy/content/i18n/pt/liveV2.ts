@@ -443,7 +443,7 @@ export const liveV2Texts: AreaText['articles'] = [
     roles: ["admin", "member"],
     kind: "reference",
     keywords: ["pronta para o live", "compasso 1", "andamento", "linhas de acordes", "duração da faixa", "coisas para corrigir", "setlist", "medley"],
-    related: ["live-v2-chords-on-the-beat", "live-v2-tempo-map", "live-v2-lead-a-song"],
+    related: ["live-v2-chords-on-the-beat", "live-v2-tempo-map", "live-v2-sync-lines", "live-v2-lead-a-song"],
     body: [
       {
         type: "p",
@@ -456,7 +456,7 @@ export const liveV2Texts: AreaText['articles'] = [
           ["**Andamento**", "A música tem um BPM. Sem ele, o Live não consegue acompanhá-la."],
           ["**Compasso 1**", "A música não tem faixa, ou o compasso 1 está definido na faixa (veja [[live-v2-tempo-map]]). Sem ele, a faixa e as telas podem ficar defasadas pela contagem."],
           ["**Acordes**", "A música tem cifra, acordes sobre a letra ou linhas de acordes (veja [[live-v2-chords-on-the-beat]]). Só com a letra, o Live mostra a letra."],
-          ["**Linhas**", "Só informação: até as linhas serem sincronizadas com a música, elas são estimadas pela duração da música."],
+          ["**Linhas da letra**", "Sincronizadas com [[live-v2-sync-lines]], ou estimadas pela duração da música (só informação). Se a letra mudar depois de sincronizar, as linhas precisam ser sincronizadas de novo: isso é para corrigir."],
           ["**Duração da faixa**", "A faixa não é muito mais curta que a letra. Uma versão cortada, como um medley, espalharia toda a letra em menos tempo."],
         ],
       },
@@ -472,6 +472,41 @@ export const liveV2Texts: AreaText['articles'] = [
         type: "note",
         tone: "tip",
         text: "Os admins veem como corrigir cada verificação, e **Editar a música** abre a ficha da música. Os membros veem o que falta, e os admins deles corrigem.",
+      },
+    ],
+  },
+  {
+    id: "live-v2-sync-lines",
+    title: "Sincronizar linhas: toque onde cada linha começa",
+    summary: "Como admin, marque no ritmo da faixa da música, ou diga quantos compassos dura cada linha, para o Live seguir as linhas onde elas são cantadas.",
+    roles: ["admin"],
+    kind: "task",
+    keywords: ["sincronizar linhas", "marcar no ritmo", "compassos por linha", "tempo das linhas", "letra", "desfazer", "voltar 5 s", "estimadas", "letra mudou"],
+    related: ["live-v2-ready-for-live", "live-v2-tempo-map", "live-v2-chords-on-the-beat"],
+    body: [
+      {
+        type: "p",
+        text: "Até você sincronizar, o Live posiciona as linhas pela duração da música. Basta uma escuta: toque quando cada linha começa e o Live segue as linhas onde elas são cantadas. As seções e suas linhas de acordes também seguem as linhas, então uma estrofe longa ou um refrão curto tocam os compassos que têm de verdade.",
+      },
+      {
+        type: "steps",
+        title: "Abra Sincronizar linhas",
+        items: ["No Repertório, toque na música e depois em **Opções** (•••) e **Editar**.", "Vá para o passo 2, **Detalhes · opcional**, e toque em **Sincronizar linhas**, abaixo de **Mapa de andamento**. A linha mostra o que está salvo: **Estimadas pela duração da música.**, **Sincronizadas: marcadas junto com a faixa** ou **Sincronizadas: compassos por linha**."],
+      },
+      {
+        type: "steps",
+        title: "Marque no ritmo da faixa",
+        items: ["Toque em **Play**. No botão grande você vê a próxima linha a marcar.", "Toque no botão quando cada linha começar. Uma linha de acordes sem nada cantado depois, como uma intro ou um solo, é marcada quando os acordes começam; uma linha de acordes com linhas cantadas depois começa com elas.", "Tocou cedo demais? **Desfazer** tira o último toque. Se perdeu? **Voltar 5 s** volta a faixa e tira as linhas marcadas depois desse ponto. **Recomeçar** tira todas.", "Quando todas as linhas estiverem marcadas, toque em **Salvar**."],
+      },
+      {
+        type: "steps",
+        title: "Sem faixa: compassos por linha",
+        items: ["Sem gravação, ou em **Compassos por linha**, cada linha tem − e + para dizer quantos compassos dura, desde o compasso 1. Começa pela estimativa do Live.", "Toque em **Salvar**. **Usar a estimativa** tira uma sincronização salva."],
+      },
+      {
+        type: "note",
+        tone: "tip",
+        text: "A sincronização conta a partir do compasso 1 e segue o mapa de andamento: se a faixa tem contagem, defina antes o compasso 1 em **Mapa de andamento**. Uma mudança de andamento depois não a perde. Uma letra mudada na ficha é salva antes: a linha diz “Primeiro salve a música com a letra nova.”",
       },
     ],
   },

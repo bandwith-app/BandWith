@@ -1,0 +1,54 @@
+/**
+ * Sync lines (docs/plans/live-ready-songs.md §5): songs.line_timing (171),
+ * saved straight from the song form's "Sync lines" screen, not with the form.
+ * Admins only (songs' RLS and column grants). Every phone gets it through
+ * the live pack (its trigger follows line_timing).
+ */
+import { supabase } from '../supabase';
+import { asLineTiming, type LineTiming } from '../lineTiming';
+import { asSongChart, type SongChart } from '../ireal';
+
+/** What Sync lines works from: the song as stored (the form may hold unsaved edits). */
+export interface LineSyncSource {
+  lyrics: string | null;
+  bpm: number | null;
+  timeSignature: string | null;
+  durationSeconds: number | null;
+  lineTiming: LineTiming | null;
+  tempoMap: unknown;
+  firstDownbeatMs: number | null;
+  /** songs.chord_chart: where Live places the lines today on a chart song (the estimate to start from). */
+  chart: SongChart | null;
+}
+
+const num = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : null);
+
+export async function loadLineSync(songId: string): Promise<{ source: LineSyncSource | null; error: unknown }> {
+  const { data, error } = await supabase
+    .from('songs')
+    .select('lyrics, bpm, time_signature, duration_seconds, line_timing, tempo_map, first_downbeat_ms, chord_chart')
+    .eq('id', songId)
+    .maybeSingle();
+  if (error || !data) return { source: null, error: error ?? null };
+  const row = data as Record<string, unknown>;
+  return {
+    source: {
+      lyrics: typeof row.lyrics === 'string' ? row.lyrics : null,
+      bpm: num(row.bpm),
+      timeSignature: typeof row.time_signature === 'string' ? row.time_signature : null,
+      durationSeconds: num(row.duration_seconds),
+      lineTiming: asLineTiming(row.line_timing),
+      tempoMap: row.tempo_map ?? null,
+      firstDownbeatMs: num(row.first_downbeat_ms),
+      chart: asSongChart(row.chord_chart),
+    },
+    error: null,
+  };
+}
+
+/** null: back to the estimate. */
+export async function saveLineTiming(args: { songId: string | undefined; lineTiming: LineTiming | null }): Promise<{ error: unknown }> {
+  if (!args.songId) return { error: new Error('No song to save the line timing on.') };
+  const { error } = await supabase.from('songs').update({ line_timing: args.lineTiming }).eq('id', args.songId);
+  return { error: error ?? null };
+}

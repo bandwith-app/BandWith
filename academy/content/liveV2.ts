@@ -448,7 +448,7 @@ export const liveV2Articles: Article[] = [
     roles: ["admin", "member"],
     kind: "reference",
     keywords: ["ready for live", "readiness", "bar 1", "tempo", "chord rows", "track length", "things to fix", "setlist", "medley"],
-    related: ["live-v2-chords-on-the-beat", "live-v2-tempo-map", "live-v2-lead-a-song"],
+    related: ["live-v2-chords-on-the-beat", "live-v2-tempo-map", "live-v2-sync-lines", "live-v2-lead-a-song"],
     body: [
       {
         type: "p",
@@ -461,7 +461,7 @@ export const liveV2Articles: Article[] = [
           ["**Tempo**", "The song has a BPM. Without one, Live can't follow it."],
           ["**Bar 1**", "The song has no track, or bar 1 is set in its track (see [[live-v2-tempo-map]]). Without it, the track and the screens can be off by the count-in."],
           ["**Chords**", "The song has a chord chart, chords over the words or chord rows (see [[live-v2-chords-on-the-beat]]). With words only, Live shows the words."],
-          ["**Lines**", "Information only: until the lines are synced to the music, they are estimated from the song's length."],
+          ["**Lyric lines**", "Synced with [[live-v2-sync-lines]], or estimated from the song's length (information only). When the words change after a sync, the lines need a new one: that is a fix."],
           ["**Track length**", "The track is not much shorter than the lyrics. A cut version, such as a medley, would spread the whole lyrics over less time."],
         ],
       },
@@ -477,6 +477,41 @@ export const liveV2Articles: Article[] = [
         type: "note",
         tone: "tip",
         text: "Admins see how to fix each check, and **Edit the song** opens the song's form. Members see what is missing, and their admins fix it.",
+      },
+    ],
+  },
+  {
+    id: "live-v2-sync-lines",
+    title: "Sync lines: tap where each line starts",
+    summary: "As admin, tap along with the song's track, or give the bars each line lasts, so Live follows the lines where they're sung.",
+    roles: ["admin"],
+    kind: "task",
+    keywords: ["sync lines", "tap along", "bars per line", "line timing", "lyrics timing", "undo", "back 5 s", "estimated", "words changed"],
+    related: ["live-v2-ready-for-live", "live-v2-tempo-map", "live-v2-chords-on-the-beat"],
+    body: [
+      {
+        type: "p",
+        text: "Live places the lines from the song's length until you sync them. Syncing takes one listen: tap when each line starts, and Live follows the lines where they're sung. The sections and their chord rows follow the lines too, so a long verse or a short chorus plays the bars it really has.",
+      },
+      {
+        type: "steps",
+        title: "Open Sync lines",
+        items: ["In the Repertoire, tap the song, then tap **Options** (•••) and **Edit**.", "Go to step 2, **Details · optional**, and tap **Sync lines**, under **Tempo map**. The row shows what is saved: **Estimated from the song’s length.**, **Synced: tapped along with the track** or **Synced: bars per line**."],
+      },
+      {
+        type: "steps",
+        title: "Tap along with the track",
+        items: ["Tap **Play**. On the big button you see the next line to tap.", "Tap the button as each line starts. A chord row with nothing sung after it, such as an intro or a solo, is tapped when its chords start; a row with sung lines after it starts with them.", "Tapped too early? **Undo** takes the last tap back. Lost your place? **Back 5 s** moves the track back and drops the lines tapped after that point. **Start over** clears them all.", "When every line is tapped, tap **Save**."],
+      },
+      {
+        type: "steps",
+        title: "No track: bars per line",
+        items: ["Without a recording, or in **Bars per line**, each line has − and + to say how many bars it lasts, from bar 1. It starts from Live's estimate.", "Tap **Save**. **Use the estimate** removes a saved sync."],
+      },
+      {
+        type: "note",
+        tone: "tip",
+        text: "The sync counts from bar 1 and follows the tempo map, so set bar 1 under **Tempo map** first when the track has a count-in. A tempo change later keeps the sync. Words changed in the form are saved first: the row then says “Save the song with its new words first.”",
       },
     ],
   },

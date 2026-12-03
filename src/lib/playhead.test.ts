@@ -406,3 +406,106 @@ describe('a chord row belongs to the sung lines after it', () => {
   });
 });
 
+
+// Live-ready songs, part 3 (docs/plans/live-ready-songs.md §5): the lines tapped set the sections' lengths.
+describe('a synced song: the sections follow the lines tapped', () => {
+  const tl = (song: FixtureSong, extra: Partial<Parameters<typeof buildTimeline>[0]> = {}) =>
+    buildTimeline({ lyrics: song.lyrics, bpm: song.bpm, chart: song.chart, durationSeconds: song.durationSeconds, ...extra })!;
+  const spans = (t: Timeline) => t.sections.map((s) => [s.label, s.start, s.length]);
+  const timing = (lyrics: string, at: number[]) => ({ v: 1, hash: lyricsHash(lyrics), at, mode: 'tap' });
+
+  it('an arranged synced song: each section keeps the lines tapped in it, moved with it', () => {
+    const lineTiming = timing(rowThenLines.lyrics, [0, 0, 16, 32, 48, 64, 64, 72]);
+    const arrangement = { v: 1, order: [{ at: 1, label: null }, { at: 0, label: null }, { at: 1, label: null }] };
+    const t = tl(rowThenLines, { lineTiming, arrangement });
+    expect(spans(t)).toEqual([
+      ['Chorus', 0, 4],
+      ['Verse', 4, 16],
+      ['Chorus', 20, 4],
+    ]);
+    // The chorus' row and lines both times through; the verse after it.
+    expect(t.cues.map((c) => [c.line, c.at])).toEqual([
+      [5, 0], [6, 0], [7, 2],
+      [0, 4], [1, 4], [2, 8], [3, 12], [4, 16],
+      [5, 20], [6, 20], [7, 22],
+    ]);
+  });
+
+  it('bars per line: the last line lasts the bars given (the song ends there, not at the estimate)', () => {
+    const long = tl(rowThenLines, { lineTiming: timingFromBars(rowThenLines.lyrics, [0, 2, 2, 2, 2, 0, 2, 6], 4) });
+    expect(spans(long).slice(-1)[0]).toEqual(['Chorus', 8, 8]);
+    const short = tl(rowThenLines, { lineTiming: timingFromBars(rowThenLines.lyrics, [0, 2, 2, 2, 2, 0, 2, 1], 4) });
+    expect(spans(short).slice(-1)[0]).toEqual(['Chorus', 8, 3]);
+  });
+
+  it('a verse sung over 16 bars (not the 8 estimated): the verse is 16 bars, the chorus starts where it was tapped', () => {
+    const t = tl(rowThenLines, { lineTiming: timing(rowThenLines.lyrics, [0, 0, 16, 32, 48, 64, 64, 72]) });
+    expect(t.timedLines).toBe(true);
+    // The last section keeps its estimated bars (its lines are tapped, not its end).
+    expect(spans(t)).toEqual([
+      ['Verse', 0, 16],
+      ['Chorus', 16, 4],
+    ]);
+    expect(t.lines).toEqual([0, 0, 4, 8, 12, 16, 16, 18]);
+  });
+
+  it('a line sung just before the bar (a pickup) keeps the section on the downbeat', () => {
+    // The chorus' first line at beat 4 of bar 15: the chorus starts at bar 16.
+    const t = tl(rowThenLines, { lineTiming: timing(rowThenLines.lyrics, [0, 0, 16, 32, 48, 63, 63, 72]) });
+    expect(spans(t)[1]).toEqual(['Chorus', 16, 4]);
+    expect(t.lines[6]).toBe(15.75);
+  });
+
+  it('the song\'s length does not stretch a synced song', () => {
+    const t = tl(rowThenLines, { durationSeconds: 120, lineTiming: timing(rowThenLines.lyrics, [0, 0, 16, 32, 48, 64, 64, 72]) });
+    expect(spans(t)).toEqual([
+      ['Verse', 0, 16],
+      ['Chorus', 16, 4],
+    ]);
+  });
+
+  it('"Chorus x2": the tapped lines are the first time; the second time repeats them, a span apart', () => {
+    const lyrics = '# Chorus x2\nC\nD\n\n# Outro\nE';
+    const t = buildTimeline({ lyrics, bpm: 120, lineTiming: timing(lyrics, [0, 8, 32]) })!;
+    expect(spans(t)).toEqual([
+      ['Chorus x2', 0, 4],
+      ['Chorus x2', 4, 4],
+      ['Outro', 8, 2],
+    ]);
+    expect(t.cues.map((q) => [q.line, q.at])).toEqual([
+      [0, 0],
+      [1, 2],
+      [0, 4],
+      [1, 6],
+      [2, 8],
+    ]);
+  });
+
+  it('a song whose first line comes after an intro on the track: the first section starts at bar 1 anyway', () => {
+    const lyrics = '# Verse\nA\nB\n\n# Chorus\nC';
+    const t = buildTimeline({ lyrics, bpm: 120, lineTiming: timing(lyrics, [16, 24, 40]) })!;
+    expect(spans(t)).toEqual([
+      ['Verse', 0, 10],
+      ['Chorus', 10, 2],
+    ]);
+    expect(t.lines).toEqual([4, 6, 10]);
+  });
+
+  it('a section with no lines between two synced ones takes no bars', () => {
+    const lyrics = '# Verse\nA\n\n# Solo\n\n# Chorus\nC';
+    const t = buildTimeline({ lyrics, bpm: 120, lineTiming: timing(lyrics, [0, 32]) })!;
+    expect(spans(t).map((s) => s[0])).toEqual(['Verse', 'Chorus']);
+    expect(spans(t)).toEqual([
+      ['Verse', 0, 8],
+      ['Chorus', 8, 2],
+    ]);
+  });
+
+  it('a chart song keeps its chart: the timing only places the lines (as before)', () => {
+    const c = chart([['Verse', bars('C', 'F', 'G', 'C')]]);
+    const lyrics = '# Verse\nOne\nTwo\nThree';
+    const t = buildTimeline({ chart: c, lyrics, lineTiming: timing(lyrics, [0, 4, 8]) })!;
+    expect(spans(t)).toEqual([['Verse', 0, 4]]);
+    expect(t.lines).toEqual([0, 1, 2]);
+  });
+});

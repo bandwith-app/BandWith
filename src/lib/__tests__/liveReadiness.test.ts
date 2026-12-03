@@ -46,11 +46,11 @@ describe('Ready for live: the checks', () => {
     expect(empty.follows).toBe(false);
   });
 
-  it('lines: a valid "Sync lines" timing is ok; otherwise they are estimated (information, not a fix)', () => {
+  it('lines: a valid "Sync lines" timing is ok; none: estimated (information); made for other words: a fix', () => {
     expect(status(ready).lines).toEqual(['ok', 'synced']);
     expect(status({ ...ready, lineTiming: null }).lines).toEqual(['info', 'estimated']);
-    // Made for other words: estimated again.
-    expect(status({ ...ready, lineTiming: { ...ready.lineTiming as object, hash: 'deadbeef' } }).lines).toEqual(['info', 'estimated']);
+    // Made for other words (Sync lines, part 3): to sync again, a fix.
+    expect(status({ ...ready, lineTiming: { ...ready.lineTiming as object, hash: 'deadbeef' } }).lines).toEqual(['fix', 'stale']);
     expect(lyricsHash(rowThenLines.lyrics)).toBe('f0bd74e3');
   });
 
@@ -87,5 +87,15 @@ describe('Ready for live: from a song row and from a setlist song', () => {
     ]);
     expect(s.notReady.map((x) => x.song.title)).toEqual(['No tempo yet', 'Nothing written']);
     expect(s.total).toBe(4);
+  });
+});
+
+describe('Ready for live: a sync made for other words (part 3)', () => {
+  it('lines synced, then the lyrics changed: "Lines need a new sync" (a fix), not "estimated"', () => {
+    const stale = { ...(ready.lineTiming as object), hash: 'deadbeef' };
+    expect(status({ ...ready, lineTiming: stale }).lines).toEqual(['fix', 'stale']);
+    expect(liveReadiness({ ...ready, lineTiming: stale }).toFix).toBe(1);
+    // Never synced: information only, as before.
+    expect(status({ ...ready, lineTiming: null }).lines).toEqual(['info', 'estimated']);
   });
 });

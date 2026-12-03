@@ -443,7 +443,7 @@ export const liveV2Texts: AreaText['articles'] = [
     roles: ["admin", "member"],
     kind: "reference",
     keywords: ["pronto per live", "battuta 1", "tempo", "righe di accordi", "durata della traccia", "cose da sistemare", "scaletta", "medley"],
-    related: ["live-v2-chords-on-the-beat", "live-v2-tempo-map", "live-v2-lead-a-song"],
+    related: ["live-v2-chords-on-the-beat", "live-v2-tempo-map", "live-v2-sync-lines", "live-v2-lead-a-song"],
     body: [
       {
         type: "p",
@@ -456,7 +456,7 @@ export const liveV2Texts: AreaText['articles'] = [
           ["**Tempo**", "Il brano ha un BPM. Senza, Live non può seguirlo."],
           ["**Battuta 1**", "Il brano non ha traccia, oppure la battuta 1 è impostata nella sua traccia (vedi [[live-v2-tempo-map]]). Senza, traccia e schermi possono sfasare di tutto il conteggio."],
           ["**Accordi**", "Il brano ha una griglia di accordi, accordi sopra le parole o righe di accordi (vedi [[live-v2-chords-on-the-beat]]). Con il solo testo, Live mostra il testo."],
-          ["**Righe**", "Solo un’informazione: finché le righe non sono sincronizzate con la musica, sono stimate dalla durata del brano."],
+          ["**Righe del testo**", "Sincronizzate con [[live-v2-sync-lines]], oppure stimate dalla durata del brano (solo un’informazione). Se il testo cambia dopo una sincronizzazione, le righe vanno sincronizzate di nuovo: è una cosa da sistemare."],
           ["**Durata della traccia**", "La traccia non è molto più corta del testo. Una versione tagliata, come un medley, spalmerebbe tutto il testo su meno tempo."],
         ],
       },
@@ -472,6 +472,41 @@ export const liveV2Texts: AreaText['articles'] = [
         type: "note",
         tone: "tip",
         text: "Gli admin vedono come sistemare ogni controllo, e **Modifica il brano** apre la scheda del brano. I membri vedono cosa manca, e lo sistemano i loro admin.",
+      },
+    ],
+  },
+  {
+    id: "live-v2-sync-lines",
+    title: "Sincronizza righe: tocca dove inizia ogni riga",
+    summary: "Da admin, tocca a tempo sulla traccia del brano, o indica quante battute dura ogni riga, così Live segue le righe dove vengono cantate.",
+    roles: ["admin"],
+    kind: "task",
+    keywords: ["sincronizza righe", "tocca a tempo", "battute per riga", "tempi delle righe", "testo", "annulla", "indietro 5 s", "stimate", "testo cambiato"],
+    related: ["live-v2-ready-for-live", "live-v2-tempo-map", "live-v2-chords-on-the-beat"],
+    body: [
+      {
+        type: "p",
+        text: "Finché non le sincronizzi, Live colloca le righe in base alla durata del brano. Basta un ascolto: tocca quando inizia ogni riga e Live seguirà le righe dove vengono cantate. Anche le sezioni e le loro righe di accordi seguono le righe, così una strofa lunga o un ritornello corto suonano le battute che hanno davvero.",
+      },
+      {
+        type: "steps",
+        title: "Apri Sincronizza righe",
+        items: ["Nel Repertorio, tocca il brano, poi **Opzioni** (•••) e **Modifica**.", "Vai al passo 2, **Dettagli · opzionale**, e tocca **Sincronizza righe**, sotto **Mappa del tempo**. La riga mostra cosa è salvato: **Stimate dalla durata del brano.**, **Sincronizzate: segnate a tempo sulla traccia** oppure **Sincronizzate: battute per riga**."],
+      },
+      {
+        type: "steps",
+        title: "Tocca a tempo sulla traccia",
+        items: ["Tocca **Play**. Sul pulsante grande vedi la prossima riga da toccare.", "Tocca il pulsante quando inizia ogni riga. Una riga di accordi senza nulla di cantato dopo, come un intro o un assolo, si tocca quando partono i suoi accordi; una riga con righe cantate dopo parte con loro.", "Toccato troppo presto? **Annulla** toglie l’ultimo tocco. Hai perso il punto? **Indietro 5 s** riporta indietro la traccia e toglie le righe toccate dopo quel punto. **Ricomincia** le toglie tutte.", "Quando tutte le righe sono segnate, tocca **Salva**."],
+      },
+      {
+        type: "steps",
+        title: "Senza traccia: battute per riga",
+        items: ["Senza registrazione, o in **Battute per riga**, ogni riga ha − e + per dire quante battute dura, dalla battuta 1. Si parte dalla stima di Live.", "Tocca **Salva**. **Usa la stima** toglie una sincronizzazione salvata."],
+      },
+      {
+        type: "note",
+        tone: "tip",
+        text: "La sincronizzazione conta dalla battuta 1 e segue la mappa del tempo: se la traccia ha un conteggio iniziale, imposta prima la battuta 1 in **Mappa del tempo**. Un cambio di tempo in seguito non la perde. Un testo cambiato nella scheda va salvato prima: la riga dice “Prima salva il brano con il nuovo testo.”",
       },
     ],
   },

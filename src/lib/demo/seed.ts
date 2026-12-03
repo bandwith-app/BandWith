@@ -3,6 +3,7 @@
  * has a gig today (Stage mode), rehearsals this week and past gigs for finance.
  */
 import { TEMPO_TEST_AUDIO, TEMPO_TEST_MAP } from './fixtures/tempoTestSong';
+import { lyricsHash } from '../lineTiming';
 export type Row = Record<string, any>;
 export type DemoDB = Record<string, Row[]>;
 
@@ -173,7 +174,9 @@ export const buildSeed = (): DemoDB => {
     {
       id: id(353), band_id: IDS.band, title: 'Ferry Lights', artist: 'The Demo Band', duration_seconds: 32, bpm: 120, key: 'C',
       genre: 'Soul / Funk', category: 'repertoire', status: 'ready', priority: 'normal', times_played: 1, added_by: IDS.me,
-      lyrics: FERRY_LIGHTS, time_signature: '4/4', count_in_bars: 1, pickup_beats: 0, backing_track: true, line_timing: null,
+      lyrics: FERRY_LIGHTS, time_signature: '4/4', count_in_bars: 1, pickup_beats: 0, backing_track: true,
+      // Its lines tapped along with the track (Sync lines): a line every 2 bars, through the tempo change.
+      line_timing: { v: 1, hash: lyricsHash(FERRY_LIGHTS), at: [0, 0, 8, 16, 24, 32, 32, 40, 48, 56], mode: 'tap' },
       audio_url: TEMPO_TEST_AUDIO, first_downbeat_ms: 1000, tempo_map: TEMPO_TEST_MAP, created_at: created, updated_at: created,
     },
     {

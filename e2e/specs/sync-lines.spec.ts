@@ -1,0 +1,206 @@
+import { test, expect, type App } from '../fixtures';
+import type { Locator } from '@playwright/test';
+import { escapeRe } from '../support/flows';
+import { openRepertoire, openSong, songAction, songPage } from '../support/songs';
+
+/**
+ * Sync lines (docs/plans/live-ready-songs.md §5, part 3): in the song form,
+ * under Tempo map, an admin taps along with the song's track when each line
+ * starts (Undo, Back 5 s), or gives the bars each line lasts; Save writes
+ * songs.line_timing. When the words change, "Ready for Live" asks for a new
+ * sync. The demo's "Ferry Lights" plays the tempo test's track (8 bars at
+ * 120, then 8 at 92; bar 1 at 1 s).
+ */
+
+async function liveV2(app: App) {
+  await app.page.evaluate(() => localStorage.setItem('bw-live-v2', 'on'));
+  await silentTrack(app);
+}
+
+/** 40 s of silence as WAV: the browsers under test can't all play the demo's AAC track; only its clock matters here. */
+function silentWav(seconds: number, rate = 8000): Buffer {
+  const data = seconds * rate * 2;
+  const b = Buffer.alloc(44 + data);
+  b.write('RIFF', 0);
+  b.writeUInt32LE(36 + data, 4);
+  b.write('WAVEfmt ', 8);
+  b.writeUInt32LE(16, 16);
+  b.writeUInt16LE(1, 20);
+  b.writeUInt16LE(1, 22);
+  b.writeUInt32LE(rate, 24);
+  b.writeUInt32LE(rate * 2, 28);
+  b.writeUInt16LE(2, 32);
+  b.writeUInt16LE(16, 34);
+  b.write('data', 36);
+  b.writeUInt32LE(data, 40);
+  return b;
+}
+
+async function silentTrack(app: App) {
+  const body = silentWav(40);
+  // Served with byte ranges, as Storage serves the real track: a phone's browser only seeks in a file it can fetch by range.
+  await app.page.route('**/hudson-line-track.m4a', (route) => {
+    const range = /bytes=(\d+)-(\d*)/.exec(route.request().headers()['range'] ?? '');
+    if (!range) return route.fulfill({ status: 200, contentType: 'audio/wav', headers: { 'accept-ranges': 'bytes' }, body });
+    const from = Number(range[1]);
+    const to = range[2] ? Math.min(Number(range[2]), body.length - 1) : body.length - 1;
+    return route.fulfill({
+      status: 206,
+      contentType: 'audio/wav',
+      headers: { 'accept-ranges': 'bytes', 'content-range': `bytes ${from}-${to}/${body.length}` },
+      body: body.subarray(from, to + 1),
+    });
+  });
+}
+
+async function fitsScreen(app: App, el: Locator, what: string) {
+  await el.scrollIntoViewIfNeeded();
+  const box = (await el.boundingBox())!;
+  const vp = app.page.viewportSize()!;
+  expect(box.x, `${what}: inside the screen`).toBeGreaterThanOrEqual(0);
+  expect(box.x + box.width, `${what}: inside the screen`).toBeLessThanOrEqual(vp.width + 1);
+}
+
+/** Repertoire → the song's Options → Edit → step 2 (Details), where the live fields are. */
+async function editDetails(app: App, title: string) {
+  await openRepertoire(app);
+  await songAction(app, title, 'Edit');
+  await app.button('Next', { exact: true }).click();
+  await app.settle();
+}
+
+/** The screen's track has loaded far enough to be moved anywhere in it. */
+async function trackReady(app: App) {
+  await expect
+    .poll(() => app.page.evaluate(() => {
+      const a = document.querySelector('audio');
+      return a && a.seekable.length ? a.seekable.end(0) : 0;
+    }), { timeout: 20_000 })
+    .toBeGreaterThan(30);
+}
+
+/** Moves the track to `s` seconds (again, until it is there). */
+async function seek(app: App, s: number) {
+  await expect
+    .poll(() => app.page.evaluate((v) => {
+      const a = document.querySelector('audio')!;
+      if (Math.abs(a.currentTime - v) > 0.02) a.currentTime = v;
+      return a.currentTime;
+    }, s))
+    .toBeCloseTo(s, 1);
+}
+
+const syncRow = (app: App) => app.page.locator('[data-sync-lines-row]').filter({ visible: true });
+const syncSheet = (app: App) => app.page.getByRole('dialog', { name: new RegExp(escapeRe(app.t('Sync lines'))) }).filter({ visible: true });
+
+test('@smoke tap along with the track: every line tapped, saved on the song in ticks from bar 1', async ({ app }) => {
+  await liveV2(app);
+  await app.editDb((db) => {
+    Object.assign(db.songs.find((s) => s.title === 'Ferry Lights')!, { line_timing: null });
+  });
+  await editDetails(app, 'Ferry Lights');
+  const row = syncRow(app);
+  await expect(row).toContainText(app.t('Estimated from the song’s length.'));
+  await fitsScreen(app, row, 'Sync lines row');
+  await row.click();
+  await app.settle();
+  const sheet = syncSheet(app);
+  await expect(sheet).toBeVisible();
+  const tap = sheet.locator('[data-sync-tap]');
+  await expect(tap).toBeEnabled();
+  await expect(tap).toContainText('Ferry lights across the water');
+  await fitsScreen(app, tap, 'Tap button');
+  // The track is there: wait for its length, then move it to each line and tap.
+  await trackReady(app);
+  const at = (s: number) => seek(app, s);
+  const beat92 = 60 / 92;
+  const taps = [1, 5, 9, 13, 17, 17 + 8 * beat92, 17 + 16 * beat92, 17 + 24 * beat92];
+  // A slip, taken back with Undo.
+  await at(3);
+  await tap.click();
+  await sheet.getByRole('button', { name: app.t('Undo'), exact: true }).click();
+  for (const s of taps) {
+    await at(s);
+    await tap.click();
+  }
+  await expect(sheet.getByText(app.t('{done} of {total} lines', { done: 8, total: 8 }))).toBeVisible();
+  await app.check('Sync lines: every line tapped');
+  await sheet.getByRole('button', { name: app.t('Save'), exact: true }).click();
+  await expect
+    .poll(async () => {
+      const t = (await app.readDb()).songs.find((s) => s.title === 'Ferry Lights')!.line_timing as { mode: string; at: number[] } | null;
+      return t ? [t.mode, ...t.at.map((x) => Math.round(x))] : null;
+    })
+    .toEqual(['tap', 0, 0, 8, 16, 24, 32, 32, 40, 48, 56]);
+  await expect(syncRow(app)).toContainText(app.t('Synced: tapped along with the track'));
+});
+
+test('Back 5 s moves the track back and drops the lines tapped after it', async ({ app }) => {
+  await liveV2(app);
+  await app.editDb((db) => {
+    Object.assign(db.songs.find((s) => s.title === 'Ferry Lights')!, { line_timing: null });
+  });
+  await editDetails(app, 'Ferry Lights');
+  await syncRow(app).click();
+  await app.settle();
+  const sheet = syncSheet(app);
+  const tap = sheet.locator('[data-sync-tap]');
+  await trackReady(app);
+  for (const s of [1, 5, 9]) {
+    await seek(app, s);
+    await tap.click();
+  }
+  await expect(sheet.getByText(app.t('{done} of {total} lines', { done: 3, total: 8 }))).toBeVisible();
+  await seek(app, 9.5);
+  await sheet.getByRole('button', { name: app.t('Back 5 s'), exact: true }).click();
+  await expect(sheet.getByText(app.t('{done} of {total} lines', { done: 1, total: 8 }))).toBeVisible();
+  await expect(tap).toContainText('Staten Island fading slow');
+});
+
+test('no track: bars per line, saved on the song', async ({ app }) => {
+  await liveV2(app);
+  await editDetails(app, 'Paper Boats');
+  const row = syncRow(app);
+  await expect(row).toContainText(app.t('Estimated from the song’s length.'));
+  await row.click();
+  await app.settle();
+  const sheet = syncSheet(app);
+  await expect(sheet.locator('[data-sync-tap]')).toHaveCount(0);
+  const more = sheet.getByRole('button', { name: app.t('More bars'), exact: true });
+  await expect(more).toHaveCount(6);
+  await fitsScreen(app, more.first(), 'More bars');
+  await more.first().click();
+  await app.check('Sync lines: bars per line');
+  await sheet.getByRole('button', { name: app.t('Save'), exact: true }).click();
+  await expect.poll(async () => ((await app.readDb()).songs.find((s) => s.title === 'Paper Boats')!.line_timing as { mode?: string } | null)?.mode).toBe('bars');
+  await expect(syncRow(app)).toContainText(app.t('Synced: bars per line'));
+});
+
+test('@smoke the words changed after a sync: Ready for Live asks for a new one', async ({ app }) => {
+  await liveV2(app);
+  await app.editDb((db) => {
+    const song = db.songs.find((s) => s.title === 'Ferry Lights')!;
+    song.lyrics = `${song.lyrics}\nOne more time around`;
+  });
+  await openRepertoire(app);
+  await openSong(app, 'Ferry Lights');
+  const row = songPage(app).getByTestId('live-readiness');
+  await expect(row).toContainText(app.t('1 thing to fix'));
+  await row.click();
+  await app.settle();
+  const sheet = app.page.getByRole('dialog', { name: new RegExp(escapeRe(app.t('Ready for Live'))) }).filter({ visible: true });
+  await expect(sheet).toContainText(app.t('Lines need a new sync: the words changed.'));
+  await expect(sheet).toContainText(app.t('Sync the lines again in the song’s form, under Sync lines.'));
+  await app.check('Ready for Live: lines need a new sync');
+});
+
+test.describe('as a member', () => {
+  test.use({ role: 'member' });
+
+  test('no Sync lines in the song form', async ({ app }) => {
+    await liveV2(app);
+    await openRepertoire(app);
+    await openSong(app, 'Ferry Lights');
+    await expect(app.page.locator('[data-sync-lines-row]')).toHaveCount(0);
+  });
+});
