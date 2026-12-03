@@ -4776,7 +4776,6 @@ const dict: Dictionary = {
   "The audio keeps playing. The stage manager bar in Stage brings you back here.": "El audio sigue sonando. La barra de Cabina en Stage te trae de vuelta aquí.",
   "Stay": "Quedarse",
   "Play in sync": "Reproducir en sincronía",
-  "Send to band": "Enviar a la banda",
   "Everyone jumps to {n} · {title}": "Todos saltan a {n} · {title}",
   "Playing in sync": "Sonando en sincronía",
   "Cued · not sent": "Preparado · sin enviar",

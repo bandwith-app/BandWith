@@ -355,6 +355,64 @@ test.describe('Stage manager mode (Regia): the admin plays, the band follows', (
     }
   });
 
+  test('@smoke the Regia full screen: the song views one tap away, titles whole in the setlist, the Duo book split at its hinge', async ({ app }) => {
+    test.skip(isLaptop(), 'the floor wedge is a musician’s screen at their feet: no Regia controls there');
+    const title = SEED.gigToday;
+    await app.page.context().route('**/regia-e2e/**', (route) =>
+      route.fulfill({ status: 200, contentType: 'audio/wav', body: silentWav(), headers: { 'access-control-allow-origin': '*' } }),
+    );
+    await openWith(app, (db) => {
+      db.songs.forEach((s, i) => {
+        s.audio_url = `https://media.example/regia-e2e/${i}.wav`;
+        // Made-up words and chords (this runs in the page), so the song views have something to show.
+        s.lyrics = '[Verse 1]\n[C]Lights come up over [F]Brooklyn\n[G]Everybody on their [C]feet\n\n[Chorus]\n[Am]Hold the line, [F]hold the time\n[G]One more round, one more [C]beat';
+      });
+    });
+    await openEvent(app, title);
+    await openLive(app, 'gig', title);
+    await liveDialog(app, 'gig', title).getByRole('button', { name: app.t('Stage manager: play audio here') }).click();
+    const full = regiaFull(app);
+    await expect(full).toBeVisible();
+    // The views one tap away, full screen: the lyrics with chords, then the chord chart.
+    const views = full.getByRole('tablist', { name: app.t('Song view') });
+    for (const name of [app.t('Lyrics'), app.t('Lyrics & chords'), app.t('Chord chart')]) {
+      await expect(views.getByRole('tab', { name, exact: true })).toBeInViewport({ ratio: 1 });
+    }
+    await views.getByRole('tab', { name: app.t('Lyrics & chords'), exact: true }).click();
+    await expect(full.locator('[data-regia-song]')).toContainText('Brooklyn');
+    await expect(full.getByRole('button', { name: app.t('Play in sync'), exact: true })).toBeInViewport({ ratio: 1 });
+    await views.getByRole('tab', { name: app.t('Chord chart'), exact: true }).click();
+    await expect(views.getByRole('tab', { name: app.t('Chord chart'), exact: true })).toHaveAttribute('aria-selected', 'true');
+    await views.getByRole('tab', { name: app.t('Lyrics & chords'), exact: true }).click();
+    // The Duo as a book: the setlist ends before the hinge, the song starts right after it.
+    if (test.info().project.name === 'duo-book') {
+      const panes = await app.page.evaluate(() => {
+        const root = getComputedStyle(document.documentElement);
+        const box = (sel: string) => document.querySelector(sel)!.getBoundingClientRect();
+        return {
+          leading: parseFloat(root.getPropertyValue('--bw-pane-leading-w')),
+          trailing: parseFloat(root.getPropertyValue('--bw-pane-trailing-x')),
+          list: box('[data-regia-full] aside').right,
+          song: box('[data-regia-full] section').left,
+        };
+      });
+      expect(panes.list).toBeLessThanOrEqual(panes.leading);
+      expect(panes.song).toBeGreaterThanOrEqual(panes.trailing);
+      expect(panes.song - panes.trailing).toBeLessThanOrEqual(24);
+    }
+    // A row's tag never cuts its title (it sits under it; two lines at most): Up next on 02.
+    const list = await regiaList(app);
+    const cues = list.getByRole('button', { name: new RegExp(`^${app.t('Cue {title}', { title: '' })}`) });
+    for (const i of [0, 1]) {
+      await expect(cues.nth(i)).toBeInViewport({ ratio: 1 });
+      const cut = await cues.nth(i).locator('[data-regia-row-text] > span').first().evaluate((el) => el.scrollHeight > el.clientHeight + 1 || el.scrollWidth > el.clientWidth + 1);
+      expect(cut).toBe(false);
+    }
+    // Cue a song: the band stays put until Play in sync.
+    await cues.nth(3).click();
+    await expect(full.getByText(app.t('Cued · not sent'))).toBeVisible();
+  });
+
   test('the admin plays a song out of order on the Regia: a member jumps to it, sees it playing, and loads no audio', async ({ app }) => {
     test.slow();
     test.skip(isLaptop(), 'the floor wedge has its own counter; Stage mode syncs the same way');

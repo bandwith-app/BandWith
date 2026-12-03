@@ -8,7 +8,7 @@ import { formatClock } from '@/lib/stageRegia';
 import { stepOver } from '@/lib/stageLive';
 import { useSystemBack, isEditableTarget } from '@/lib/backStack';
 import { useRailLayout } from '@/lib/deviceRegions';
-import { availableViews, normalizeLyrics, resolveView, type SongView } from '@/lib/songFormat';
+import { availableViews, normalizeLyrics, resolveView, SONG_VIEWS, type SongView } from '@/lib/songFormat';
 import { songViewLabel } from '@/app/components/ui/SongViews';
 import { FoldSplit, useLaptopPose } from '@/app/components/duo/FoldSplit';
 import { audioReasonText } from '@/app/components/event/audioReason';
@@ -185,10 +185,12 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
     if (listOpen) listCloseRef.current?.focus();
   }, [listOpen]);
 
-  // The song's views (only those it has) and Big chords; keys 1–4 on a keyboard.
+  // Every view stays on screen (the owner: choose the view at once, full screen);
+  // the ones this song lacks are greyed out. Big chords when the band follows. Keys 1–4.
   const content = useMemo(() => ({ lyrics: normalizeLyrics(shown?.lyrics), chart: shown?.chart }), [shown?.lyrics, shown?.chart]);
   const views = availableViews(content);
-  const tabs: (SongView | 'big')[] = [...views, ...(bigAvailable ? (['big'] as const) : [])];
+  const tabs: (SongView | 'big')[] = [...SONG_VIEWS, ...(bigAvailable ? (['big'] as const) : [])];
+  const tabOn = (v: SongView | 'big') => v === 'big' || views.includes(v);
   const picked: SongView | 'big' | null = big && bigAvailable ? 'big' : resolveView(view, content);
   const pick = useCallback(
     (v: SongView | 'big') => {
@@ -206,13 +208,13 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
     const onKey = (e: KeyboardEvent) => {
       if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey || isEditableTarget(e.target)) return;
       const n = Number.parseInt(e.key, 10);
-      if (!Number.isFinite(n) || n < 1 || n > tabs.length) return;
+      if (!Number.isFinite(n) || n < 1 || n > tabs.length || !tabOn(tabs[n - 1])) return;
       e.preventDefault();
       pick(tabs[n - 1]);
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [tabs, pick, confirming, listOpen]);
+  });
 
   if (!shown) return null;
 
@@ -228,9 +230,7 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
       ? t('Pause')
       : resumeHere
         ? t('Play')
-        : shown.audio
-          ? t('Play in sync')
-          : t('Send to band');
+        : t('Play in sync');
   const playHint = cued
     ? t('Everyone jumps to {n} · {title}', { n: pad2(shownIndex + 1), title: shown.title })
     : pauseHere
@@ -310,7 +310,7 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
     const done = i < onAir && !isAir;
     const next = !cued && regia.nextIndex === i;
     const audio = song.audio ? regia.audio[song.audio] : undefined;
-    const right = isAir && playing ? null : isCue ? (
+    const tag = isAir && playing ? null : isCue ? (
       <span className="bw-label-xs shrink-0 rounded-full border border-dashed px-2 py-0.5" style={{ borderColor: accent, color: accent }}>
         {t('Cued')}
       </span>
@@ -318,11 +318,10 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
       <span className="bw-label-xs shrink-0 rounded-full px-2 py-0.5 text-black" style={{ backgroundColor: accent }}>
         {t('Up next')}
       </span>
-    ) : done ? (
-      <Check className="w-4 h-4 shrink-0 text-white/50" aria-hidden />
-    ) : !song.audio ? (
+    ) : done ? null : !song.audio ? (
       <span className="bw-label-xs shrink-0 rounded-full border border-white/30 px-2 py-0.5 text-white/70">{t('Live')}</span>
     ) : null;
+    const songMeta = [song.key, song.duration].filter(Boolean).join(' · ');
     return (
       <li key={song.id ?? `${song.title}-${i}`} data-regia-row={i} className="flex items-center gap-1">
         <button
@@ -348,13 +347,17 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
           <span className="bw-num text-[13px] w-6 shrink-0 opacity-70" style={MONO}>
             {pad2(i + 1)}
           </span>
-          <span className="flex-1 min-w-0 flex flex-col">
-            <span className={cn('bw-label-md normal-case truncate', struck && 'line-through opacity-60')}>{song.title}</span>
-            {(song.key || song.duration) && (
-              <span className={cn('bw-body-sm truncate', isAir && playing ? 'text-black/70' : 'text-white/55')}>{[song.key, song.duration].filter(Boolean).join(' · ')}</span>
+          {/* The title gets the row's full width (two lines at most); the tag and the key go under it. */}
+          <span data-regia-row-text className="flex-1 min-w-0 flex flex-col gap-0.5">
+            <span className={cn('bw-label-md normal-case line-clamp-2 break-words', struck && 'line-through opacity-60')}>{song.title}</span>
+            {(tag || songMeta) && (
+              <span className="flex flex-wrap items-center gap-x-2 gap-y-1 min-w-0">
+                {tag}
+                {songMeta && <span className={cn('bw-body-sm whitespace-nowrap', isAir && playing ? 'text-black/70' : 'text-white/55')}>{songMeta}</span>}
+              </span>
             )}
           </span>
-          {right}
+          {done && <Check className="w-4 h-4 shrink-0 text-white/50" aria-hidden />}
         </button>
         {song.audio && !(isAir && playing) && (
           <RegiaRowPlay title={song.title} playing={false} audio={audio} onPlay={() => {
@@ -426,7 +429,7 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
     </ul>
   );
 
-  const tabsBar = tabs.length > 1 && (
+  const tabsBar = (
     <div role="tablist" aria-label={t('Song view')} className="flex items-center gap-1 overflow-x-auto shrink-0 -mx-1 px-1 [scrollbar-width:none]">
       {tabs.map((v) => (
         <button
@@ -434,8 +437,13 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
           type="button"
           role="tab"
           aria-selected={picked === v}
+          disabled={!tabOn(v)}
           onClick={() => pick(v)}
-          className={cn('min-h-11 px-3 rounded-full bw-label-sm whitespace-nowrap shrink-0', picked === v ? 'text-black' : 'text-white/70 border border-white/20')}
+          className={cn(
+            'min-h-11 px-3 rounded-full bw-label-sm whitespace-nowrap shrink-0',
+            picked === v ? 'text-black' : 'text-white/70 border border-white/20',
+            !tabOn(v) && 'opacity-35 border-dashed',
+          )}
           style={picked === v ? { backgroundColor: accent } : undefined}
         >
           {v === 'big' ? t('Big chords') : songViewLabel(v, t)}

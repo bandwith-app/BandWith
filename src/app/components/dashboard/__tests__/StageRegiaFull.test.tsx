@@ -135,8 +135,9 @@ describe('Stage manager full screen (StageRegiaFull)', () => {
     fireEvent.pointerDown(song, { pointerId: 1, pointerType: 'touch', clientX: 600, clientY: 400 });
     fireEvent.pointerUp(song, { pointerId: 1, pointerType: 'touch', clientX: 400, clientY: 400 });
     expect(heading()).toHaveTextContent('Coney Island Nights');
-    // No audio: the big button sends the band there (it plays it live).
-    expect(within(layer()).getByRole('button', { name: /^Send to band/ })).toBeTruthy();
+    // No audio: the same Play in sync sends the band there (they play it live).
+    expect(within(layer()).getByRole('button', { name: /^Play in sync/ })).toBeTruthy();
+    expect(within(layer()).queryByRole('button', { name: /^Send to band/ })).toBeNull();
     expect(r.play).not.toHaveBeenCalled();
     expect(r.stop).not.toHaveBeenCalled();
     expect(l.go).not.toHaveBeenCalled();
@@ -196,6 +197,42 @@ describe('Stage manager full screen (StageRegiaFull)', () => {
     expect(screen.queryByRole('dialog', { name: 'Stage manager' })).toBeNull();
     rerender(stage(regia({ on: true }), l));
     expect(layer()).toBeTruthy();
+  });
+
+  it('the big button reads Play in sync on every song, with or without audio', () => {
+    const r = regia();
+    render(stage(r));
+    fireEvent.click(within(layer()).getByRole('button', { name: 'Cue Coney Island Nights' }));
+    fireEvent.click(within(layer()).getByRole('button', { name: /^Play in sync/ }));
+    expect(r.play).toHaveBeenCalledWith(2);
+    expect(within(layer()).queryByText('Send to band')).toBeNull();
+  });
+
+  it('the view switcher stays on screen for every song: views a song lacks are greyed out, never hidden', () => {
+    const bare: StageSong[] = [...songs, { id: 'r4', songId: 's4', title: 'Atlantic Avenue', key: 'G', duration: '3:30' }];
+    render(<StageMode title="Brooklyn Bowl" dateLabel="Sat Dec 5" steps={[]} songs={bare} bandId="b1" live={live()} regia={regia()} onClose={vi.fn()} />);
+    const names = () => within(within(layer()).getByRole('tablist', { name: 'Song view' })).getAllByRole('tab').map((t) => t.textContent);
+    // Harbor Lights has lyrics with chords: every view.
+    expect(names()).toEqual(['Lyrics', 'Lyrics & chords', 'Chord chart']);
+    // Coney Island Nights has words only: the chord views stay, greyed out.
+    fireEvent.click(within(layer()).getByRole('button', { name: 'Cue Coney Island Nights' }));
+    expect(names()).toEqual(['Lyrics', 'Lyrics & chords', 'Chord chart']);
+    expect(within(layer()).getByRole('tab', { name: 'Lyrics & chords' })).toBeDisabled();
+    expect(within(layer()).getByRole('tab', { name: 'Lyrics' })).toHaveAttribute('aria-selected', 'true');
+    // A song with nothing written yet still shows where the views are.
+    fireEvent.click(within(layer()).getByRole('button', { name: 'Cue Atlantic Avenue' }));
+    expect(names()).toEqual(['Lyrics', 'Lyrics & chords', 'Chord chart']);
+  });
+
+  it("a row tag sits under the title, so the title keeps the row's full width", () => {
+    render(stage(regia()));
+    const row = within(layer()).getByRole('button', { name: 'Cue Low Tide in Red Hook' });
+    const tag = within(row).getByText('Up next');
+    const title = within(row).getByText('Low Tide in Red Hook');
+    // Same column as the title, below it.
+    expect(tag.closest('[data-regia-row-text]')).toBe(title.closest('[data-regia-row-text]'));
+    expect(title.compareDocumentPosition(tag) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(title.className).not.toMatch(/\btruncate\b/);
   });
 
   it('number keys switch the song view (laptops, pedals with keys)', () => {
