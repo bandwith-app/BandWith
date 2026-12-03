@@ -825,7 +825,7 @@ const music: AreaText = {
           type: "steps",
           items: [
             "En el Repertorio, toca el botón redondo **Reproducir** de una fila de canción, o toca la canción y luego **Escuchar la grabación** en la pestaña **Audio**.",
-            "Una grabación (un archivo subido, un enlace de Google Drive o cualquier enlace de audio) suena en el minirreproductor. Usa ahí **Pausa**, **Reproducir** y **Detener**, y **Letra** para abrir el lector de canciones.",
+            "Una grabación (un archivo subido, un enlace de Google Drive o cualquier enlace de audio) suena en el minirreproductor. Usa ahí **Pausa**, **Reproducir** y **Detener**, y **Letra** para abrir el lector de canciones. En la app, una grabación de Google Drive primero se descarga y luego suena. En el navegador, Google Drive no deja reproducirla: ábrela en Drive o sube el archivo a la canción.",
             "Un enlace de Spotify o YouTube se abre fuera de la app.",
             "Para ver el cifrado, toca la canción y abre la pestaña **Partitura**. **Abrir partitura** abre un cifrado subido o un enlace a la partitura.",
           ],

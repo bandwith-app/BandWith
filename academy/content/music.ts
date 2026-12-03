@@ -901,7 +901,7 @@ const music: AreaModule = {
           type: "steps",
           items: [
             "In the Repertoire, tap the round **Play** button on a song row, or tap the song and tap **Play the recording** on the **Audio** tab.",
-            "A recording (an uploaded file, a Google Drive link or any audio link) plays in the mini player. Use **Pause**, **Play** and **Stop** there, and **Lyrics** to open the song reader.",
+            "A recording (an uploaded file, a Google Drive link or any audio link) plays in the mini player. Use **Pause**, **Play** and **Stop** there, and **Lyrics** to open the song reader. In the app, a Google Drive recording downloads first, then plays. In a browser, Google Drive doesn't let it play: open it in Drive, or upload the file to the song.",
             "A Spotify or YouTube link opens outside the app.",
             "To see the chart, tap the song and open the **Chart** tab. **Open chart** opens an uploaded chart or a sheet music link.",
           ],

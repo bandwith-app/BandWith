@@ -891,7 +891,7 @@ const music: AreaText = {
           type: "steps",
           items: [
             "No Repertório, toque no botão redondo **Tocar** numa linha de música, ou toque na música e em **Ouvir a gravação** na aba **Áudio**.",
-            "Uma gravação (um arquivo enviado, um link do Google Drive ou qualquer link de áudio) toca no mini player. Use **Pausar**, **Tocar** e **Parar** ali, e **Letra** para abrir o leitor da música.",
+            "Uma gravação (um arquivo enviado, um link do Google Drive ou qualquer link de áudio) toca no mini player. Use **Pausar**, **Tocar** e **Parar** ali, e **Letra** para abrir o leitor da música. No app, uma gravação do Google Drive primeiro é baixada e depois toca. No navegador, o Google Drive não deixa tocar: abra no Drive ou envie o arquivo para a música.",
             "Um link do Spotify ou do YouTube abre fora do app.",
             "Para ver a cifra, toque na música e abra a aba **Partitura**. **Abrir cifra** abre uma cifra enviada ou um link de partitura.",
           ],

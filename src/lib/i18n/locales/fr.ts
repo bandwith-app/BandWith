@@ -2531,6 +2531,7 @@ const dict: Dictionary = {
   "File too large: max {mb} MB for charts.": "Fichier trop volumineux : {mb} Mo max pour les partitions.",
   "Upload failed": "Échec de l’importation",
   "Can't play this Drive file. In Google Drive, share it as “Anyone with the link”, or upload the recording (MP3, M4A…) to the song.": "Impossible de lire ce fichier Drive. Dans Google Drive, partage-le avec « Tous les utilisateurs disposant du lien », ou importe l’enregistrement (MP3, M4A…) dans le morceau.",
+  "Google Drive doesn't let other sites play its files. Open it in Drive, or upload the recording (MP3, M4A…) to the song.": "Google Drive ne laisse pas d’autres sites lire ses fichiers. Ouvre-le dans Drive, ou ajoute l’enregistrement (MP3, M4A…) au morceau.",
   "Can't play this recording here.": "Impossible de lire cet enregistrement ici.",
   "This recording's link isn't valid.": "Le lien de cet enregistrement n’est pas valide.",
 

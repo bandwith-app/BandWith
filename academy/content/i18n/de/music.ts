@@ -891,7 +891,7 @@ const music: AreaText = {
           type: "steps",
           items: [
             "Tippe im Repertoire in einer Songzeile auf den runden Button **Abspielen** oder tippe auf den Song und dann im Tab **Audio** auf **Aufnahme abspielen**.",
-            "Eine Aufnahme (eine hochgeladene Datei, ein Google-Drive-Link oder ein beliebiger Audio-Link) läuft im Mini-Player. Nutze dort **Pause**, **Abspielen** und **Stopp** und **Songtext**, um den Song-Reader zu öffnen.",
+            "Eine Aufnahme (eine hochgeladene Datei, ein Google-Drive-Link oder ein beliebiger Audio-Link) läuft im Mini-Player. Nutze dort **Pause**, **Abspielen** und **Stopp** und **Songtext**, um den Song-Reader zu öffnen. In der App wird eine Aufnahme aus Google Drive erst geladen und dann abgespielt. Im Browser lässt Google Drive sie nicht abspielen: Öffne sie in Drive oder lade die Datei zum Song hoch.",
             "Ein Spotify- oder YouTube-Link öffnet sich außerhalb der App.",
             "Um das Chart zu sehen, tippe auf den Song und öffne den Tab **Noten**. **Chart öffnen** öffnet ein hochgeladenes Chart oder einen Noten-Link.",
           ],
