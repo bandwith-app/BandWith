@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { ArrowLeft, Check, ChevronLeft, ChevronRight, ListMusic, Loader2, Pause, Play, Plus, Square, Volume2 } from '@/app/components/icons';
+import { ArrowLeft, Check, ChevronLeft, ChevronRight, ListMusic, Loader2, Pause, Play, Plus, Square, Volume2, X } from '@/app/components/icons';
 import { haptic } from '@/lib/haptics';
 import { cn } from '@/app/components/ui/utils';
 import { useT } from '@/lib/i18n';
@@ -10,7 +10,6 @@ import { useSystemBack, isEditableTarget } from '@/lib/backStack';
 import { useRailLayout } from '@/lib/deviceRegions';
 import { availableViews, normalizeLyrics, resolveView, type SongView } from '@/lib/songFormat';
 import { songViewLabel } from '@/app/components/ui/SongViews';
-import { BwSheet } from '@/app/components/bw/Screen';
 import { FoldSplit, useLaptopPose } from '@/app/components/duo/FoldSplit';
 import { audioReasonText } from '@/app/components/event/audioReason';
 import type { StageRegia } from '@/app/components/event/useStageRegia';
@@ -176,6 +175,15 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
     setConfirming((c) => !c);
     return true;
   });
+  // The setlist panel (phones upright) closes first.
+  useSystemBack(listOpen, () => {
+    setListOpen(false);
+    return true;
+  });
+  const listCloseRef = useRef<HTMLButtonElement | null>(null);
+  useEffect(() => {
+    if (listOpen) listCloseRef.current?.focus();
+  }, [listOpen]);
 
   // The song's views (only those it has) and Big chords; keys 1–4 on a keyboard.
   const content = useMemo(() => ({ lyrics: normalizeLyrics(shown?.lyrics), chart: shown?.chart }), [shown?.lyrics, shown?.chart]);
@@ -668,13 +676,30 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
           <div className="flex-1 min-w-0 flex flex-col min-h-0 pl-4 pr-4 pt-3 pb-3">{songPane}</div>
         </>
       )}
-      {narrow && (
-        <BwSheet open={listOpen} onClose={() => setListOpen(false)} title={t('Setlist')}>
-          <div className="flex flex-col gap-3 pb-2">
-            {rows(() => setListOpen(false))}
-            {listFoot}
+      {narrow && listOpen && (
+        // Inside this screen, edge to edge (a sheet would stop at the Duo's hidden rail).
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={t('Setlist')}
+          className="absolute inset-0 z-[2] flex flex-col bg-black px-4"
+          style={{ paddingTop: 'calc(var(--safe-top, 0px) + 12px)', paddingBottom: 'calc(var(--safe-bottom, 0px) + 12px)' }}
+        >
+          <div className="bw-regia-head flex items-center gap-3 shrink-0 pb-3">
+            <h2 className="flex-1 min-w-0 bw-h3 text-white truncate">{t('Setlist')}</h2>
+            <button
+              ref={listCloseRef}
+              type="button"
+              onClick={() => setListOpen(false)}
+              aria-label={t('Close')}
+              className="w-11 h-11 flex items-center justify-center rounded-full border border-white/40 text-white shrink-0"
+            >
+              <X className="w-5 h-5" />
+            </button>
           </div>
-        </BwSheet>
+          <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain">{rows(() => setListOpen(false))}</div>
+          {listFoot}
+        </div>
       )}
       {confirm}
     </div>
