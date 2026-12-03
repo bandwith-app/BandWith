@@ -177,6 +177,59 @@ test('@smoke the screen opens with Play, the TAP card, Back 5 s, Undo and Save i
   await app.check('Sync lines: the controls in view as it opens');
 });
 
+/** Reached by scrolling: brought into view as a finger would, then on screen and not under the pinned controls, the footer or the rail. */
+async function reachable(el: Locator, what: string) {
+  await el.evaluate((e) => e.scrollIntoView({ block: 'center' }));
+  await expect
+    .poll(() => el.evaluate((e) => {
+      const b = e.getBoundingClientRect();
+      const hit = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2);
+      return b.width > 0 && b.top >= 0 && b.bottom <= innerHeight + 1 && !!hit && (hit === e || e.contains(hit));
+    }), { message: `${what}: reached by scrolling` })
+    .toBe(true);
+}
+
+test('@smoke Start over and Tap along / Bars per line can be scrolled into view, on every screen (hub, 2nd review of #453)', async ({ app }) => {
+  await liveV2(app);
+  await app.editDb((db) => {
+    Object.assign(db.songs.find((s) => s.title === 'Ferry Lights')!, { line_timing: null });
+  });
+  await editDetails(app, 'Ferry Lights');
+  await syncRow(app).click();
+  await app.settle();
+  const sheet = syncSheet(app);
+  await trackReady(app);
+  await app.settle();
+  await reachable(sheet.getByRole('button', { name: app.t('Start over'), exact: true }), 'Start over');
+  await reachable(sheet.getByRole('tab', { name: app.t('Bars per line'), exact: true }), 'Bars per line');
+  await reachable(sheet.getByRole('tab', { name: app.t('Tap along'), exact: true }), 'Tap along');
+});
+
+test('@smoke a track that can’t be played: the screen opens on bars per line, the tabs and the message in view, no tap controls (hub, 2nd review of #453)', async ({ app }) => {
+  await app.page.evaluate(() => localStorage.setItem('bw-live-v2', 'on'));
+  // An unsupported file, or offline without the setlist's pack: a real phone gets here too.
+  await app.page.route('**/hudson-line-track.m4a', (route) => route.fulfill({ status: 200, contentType: 'audio/x-unknown', body: Buffer.from('not a track') }));
+  await app.editDb((db) => {
+    Object.assign(db.songs.find((s) => s.title === 'Ferry Lights')!, { line_timing: null });
+  });
+  await editDetails(app, 'Ferry Lights');
+  await syncRow(app).click();
+  await app.settle();
+  const sheet = syncSheet(app);
+  const bars = sheet.getByRole('tab', { name: app.t('Bars per line'), exact: true });
+  await expect(bars).toHaveAttribute('aria-selected', 'true', { timeout: 20_000 });
+  await app.settle();
+  await expect(sheet.locator('[data-sync-tap]')).toHaveCount(0);
+  for (const name of ['Play', 'Back 5 s', 'Undo', 'Start over']) await expect(sheet.getByRole('button', { name: app.t(name), exact: true })).toHaveCount(0);
+  await inViewAsOpened(bars, 'Bars per line');
+  await inViewAsOpened(sheet.getByRole('tab', { name: app.t('Tap along'), exact: true }), 'Tap along');
+  const message = app.page.getByText(app.t('The track can’t be played here. Use bars per line instead.')).filter({ visible: true });
+  await inViewAsOpened(message, 'the message');
+  await inViewAsOpened(sheet.getByRole('button', { name: app.t('Save'), exact: true }), 'Save');
+  await reachable(sheet.getByRole('button', { name: app.t('More bars'), exact: true }).first(), 'More bars');
+  await app.check('Sync lines: a track that can’t be played');
+});
+
 test('Back 5 s moves the track back and drops the lines tapped after it', async ({ app }) => {
   await liveV2(app);
   await app.editDb((db) => {

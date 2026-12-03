@@ -501,7 +501,7 @@ export const liveV2Texts: AreaText['articles'] = [
       {
         type: "steps",
         title: "Sin pista: compases por línea",
-        items: ["Sin grabación, o en **Compases por línea**, cada línea tiene − y + para decir cuántos compases dura, desde el compás 1. Empieza con la estimación de Live.", "Toca **Guardar**. **Usar la estimación** quita una sincronización guardada."],
+        items: ["Sin grabación, con una que este dispositivo no puede reproducir, o en **Compases por línea**, cada línea tiene − y + para decir cuántos compases dura, desde el compás 1. Empieza con la estimación de Live.", "Toca **Guardar**. **Usar la estimación** quita una sincronización guardada."],
       },
       {
         type: "note",

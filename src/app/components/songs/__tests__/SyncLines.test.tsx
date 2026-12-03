@@ -284,6 +284,17 @@ describe('Sync lines: the controls in view (hub review of #453 on the Duo)', () 
       const tapCard = within(dialog).getByRole('button', { name: /^Tap/ });
       expect(row.compareDocumentPosition(tapCard) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
       expect(tapCard.compareDocumentPosition(within(dialog).getByRole('tab', { name: 'Tap along' })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      // Not pinned here (hub, 2nd review): under a pinned band a 466 pt screen kept ~30 pt, so Start over and the
+      // tabs could never be scrolled into view. They come right after the controls, before the how-to and the lines.
+      const band = dialog.querySelector('[data-sync-controls]')!;
+      expect(band.className).not.toMatch(/\bsticky\b/);
+      const startOver = within(dialog).getByRole('button', { name: 'Start over' });
+      const tabs = within(dialog).getByRole('tab', { name: 'Tap along' });
+      const howTo = within(dialog).getByText(/Play the track and tap when each line starts/);
+      for (const el of [startOver, tabs]) {
+        expect(band.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+        expect(el.compareDocumentPosition(howTo) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      }
       const save = screen.getByRole('button', { name: 'Save' });
       const estimate = screen.getByRole('button', { name: 'Use the estimate' });
       expect(save.parentElement).toBe(estimate.parentElement);
@@ -314,12 +325,63 @@ describe('Sync lines: the controls in view (hub review of #453 on the Duo)', () 
     const save = within(deck).getByRole('button', { name: 'Save' });
     expect(save.parentElement).toBe(within(deck).getByRole('button', { name: 'Use the estimate' }).parentElement);
     expect(save.parentElement!.className).toMatch(/\bflex-row\b/);
-    // A track that can't be played is said on the Display, not in the Deck's room.
+    // A track that can't be played is said on the Display, not in the Deck's room; the Deck turns to bars per line.
     fireEvent.error(document.querySelector('audio')!);
     expect(within(display as HTMLElement).getByText(/can’t be played here/)).toBeTruthy();
     expect(within(deck).queryByText(/can’t be played here/)).toBeNull();
+    await waitFor(() => expect(within(deck).getByRole('tab', { name: 'Bars per line' })).toHaveAttribute('aria-selected', 'true'));
+    expect(within(deck).queryByRole('button', { name: /^Tap/ })).toBeNull();
+    expect(within(deck).getAllByRole('button', { name: 'More bars' }).length).toBeGreaterThan(0);
     // Close still closes.
     expect(within(deck).getByRole('button', { name: 'Close' })).toBeTruthy();
+  });
+});
+
+describe('Sync lines: a track that can’t be played (hub, 2nd review of #453)', () => {
+  // An unsupported file, or offline without the setlist's pack: a real phone gets here too.
+  const noTapControls = (dialog: HTMLElement) => {
+    for (const name of [/^Tap$/, 'Play', 'Back 5 s', 'Undo', 'Start over']) expect(within(dialog).queryByRole('button', { name })).toBeNull();
+    expect(dialog.querySelector('[data-sync-tap]')).toBeNull();
+  };
+
+  it('opens on bars per line: the tabs and the message first, no Play, TAP card, Back 5 s, Undo or Start over', async () => {
+    sheet({ trackUrl: async () => null });
+    const dialog = await screen.findByRole('dialog', { name: /Sync lines/ });
+    await waitFor(() => expect(within(dialog).getByRole('tab', { name: 'Bars per line' })).toHaveAttribute('aria-selected', 'true'));
+    noTapControls(dialog);
+    const message = within(dialog).getByText(/can’t be played here/);
+    const tabs = within(dialog).getByRole('tab', { name: 'Tap along' });
+    expect(tabs.compareDocumentPosition(message) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const more = within(dialog).getAllByRole('button', { name: 'More bars' });
+    expect(message.compareDocumentPosition(more[0]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    // Tap along picked anyway: the message, still no controls that can't work.
+    fireEvent.click(tabs);
+    expect(within(dialog).getByText(/can’t be played here/)).toBeTruthy();
+    noTapControls(dialog);
+  });
+
+  it('the track fails while the screen is open: it turns to bars per line', async () => {
+    sheet();
+    const dialog = await screen.findByRole('dialog', { name: /Sync lines/ });
+    await waitFor(() => expect(within(dialog).getByRole('button', { name: /^Tap/ })).not.toBeDisabled());
+    fireEvent.error(document.querySelector('audio')!);
+    await waitFor(() => expect(within(dialog).getByRole('tab', { name: 'Bars per line' })).toHaveAttribute('aria-selected', 'true'));
+    noTapControls(dialog);
+    expect(within(dialog).getByText(/can’t be played here/)).toBeTruthy();
+  });
+
+  it('a short screen: the same, the tabs and the message before the bars', async () => {
+    vi.stubGlobal('matchMedia', vi.fn((q: string) => ({ matches: q.includes('max-height'), media: q, addEventListener: vi.fn(), removeEventListener: vi.fn() })));
+    try {
+      sheet({ trackUrl: async () => null });
+      const dialog = await screen.findByRole('dialog', { name: /Sync lines/ });
+      await waitFor(() => expect(within(dialog).getByRole('tab', { name: 'Bars per line' })).toHaveAttribute('aria-selected', 'true'));
+      noTapControls(dialog);
+      const message = within(dialog).getByText(/can’t be played here/);
+      expect(within(dialog).getByRole('tab', { name: 'Tap along' }).compareDocumentPosition(message) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });
 
