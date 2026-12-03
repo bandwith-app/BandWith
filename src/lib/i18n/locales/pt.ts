@@ -2531,6 +2531,7 @@ const dict: Dictionary = {
   "File too large: max {mb} MB for charts.": "Arquivo grande demais: máx. {mb} MB para partituras.",
   "Upload failed": "Falha no envio",
   "Can't play this Drive file. In Google Drive, share it as “Anyone with the link”, or upload the recording (MP3, M4A…) to the song.": "Não é possível tocar este arquivo do Drive. No Google Drive, compartilhe com “Qualquer pessoa com o link” ou envie a gravação (MP3, M4A…) para a música.",
+  "Google Drive doesn't let other sites play its files. Open it in Drive, or upload the recording (MP3, M4A…) to the song.": "O Google Drive não deixa outros sites tocarem os arquivos dele. Abra no Drive ou envie a gravação (MP3, M4A…) para a música.",
   "Can't play this recording here.": "Não é possível tocar esta gravação aqui.",
   "This recording's link isn't valid.": "O link desta gravação não é válido.",
 
@@ -4769,6 +4770,20 @@ const dict: Dictionary = {
   "USB": "USB",
   "Cable": "Cabo",
   "HDMI": "HDMI",
+  // Stage manager's full screen (StageRegiaFull)
+  "Stage manager full screen": "Cabine em tela cheia",
+  "Back to admin": "Voltar ao admin",
+  "Back to admin?": "Voltar ao admin?",
+  "The audio keeps playing. The stage manager bar in Stage brings you back here.": "O áudio continua a tocar. A barra da Cabine no Stage traz você de volta aqui.",
+  "Stay": "Ficar",
+  "Play in sync": "Tocar em sincronia",
+  "Everyone jumps to {n} · {title}": "Todos vão para {n} · {title}",
+  "Playing in sync": "Tocando em sincronia",
+  "Cued · not sent": "Preparado · não enviado",
+  "Cued": "Preparado",
+  "Cue {title}": "Preparar {title}",
+  "Setlist {pos}/{total}": "Setlist {pos}/{total}",
+  "Cued on this screen only. The band still sees {title}. Play in sync sends everyone here.": "Preparado só nesta tela. A banda ainda vê {title}. Tocar em sincronia leva todos para cá.",
   // Member page
   "Bio": "Biografia",
   // Final balance of an accepted quote (168)

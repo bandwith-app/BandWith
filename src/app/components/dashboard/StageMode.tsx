@@ -52,6 +52,7 @@ import { EarlierNotesSheet } from './FromLastTime';
 import { openCountBySong } from '@/lib/toPractise';
 import type { StageRegia } from '@/app/components/event/useStageRegia';
 import { NowPlayingStrip, RegiaBar, RegiaExtraSheet, RegiaRowPlay } from './StageRegia';
+import { StageRegiaFull, useRegiaFullScreen } from './StageRegiaFull';
 import { enterScreen } from '@/lib/appAnalytics';
 import { WaitingChangesTag } from '@/app/components/event/WaitingChangesTag';
 import { packSavedLabel } from '@/app/components/event/OfflineReadyRow';
@@ -250,6 +251,15 @@ export const StageMode: React.FC<StageModeProps> = ({
   const canStrike = !rehearsal && !!live?.canStrike;
   // Stage manager mode: the Regia's ▶ on each song with audio, and a song off the setlist.
   const regiaOn = !!regia?.on && !!live;
+  // The stage manager's own full screen (StageRegiaFull): open while the Regia is on, unless the
+  // admin went back to Stage (kept per device); turning the Regia on opens it again.
+  const [regiaFullPref, setRegiaFullPref] = useRegiaFullScreen();
+  const regiaWasOn = useRef(!!regia?.on);
+  useEffect(() => {
+    if (regia?.on && !regiaWasOn.current) setRegiaFullPref(true);
+    regiaWasOn.current = !!regia?.on;
+  }, [regia?.on, setRegiaFullPref]);
+  const regiaFull = regiaOn && regiaFullPref && songs.length > 0;
   const [extraOpen, setExtraOpen] = useState(false);
   // The pick wasn't added (the setlist changed meanwhile): the sheet says so,
   // and opens again once the setlist reloaded (or after a moment, if the
@@ -513,6 +523,7 @@ export const StageMode: React.FC<StageModeProps> = ({
         currentIndex={Math.max(0, current)}
         canAddSongs={live.canReorder && !!bandId}
         onAddSong={() => setExtraOpen(true)}
+        onFullScreen={regia.on ? () => setRegiaFullPref(true) : undefined}
         accent={accentColor}
         className="mb-2"
       />
@@ -532,14 +543,14 @@ export const StageMode: React.FC<StageModeProps> = ({
     playing: playheadHere,
     canPlay: countUi.available,
   });
-  useSwipeNav(lyricsRef, !!live?.v2 && showLyrics, (d) => stepSong(d, true));
+  useSwipeNav(lyricsRef, !!live?.v2 && showLyrics && !regiaFull, (d) => stepSong(d, true));
   // Song only has its own pedals.
   // Live v2 (S3): the leader's pedal while the band plays the song steps its sections.
-  usePedals(!!live?.v2 && !songOnly, (d) => {
+  usePedals(!!live?.v2 && !songOnly && !regiaFull, (d) => {
     if (follow.stepSection(d)) return;
     stepSong(d, false);
   });
-  useStageFullScreen(full || songOnly);
+  useStageFullScreen(full || songOnly || regiaFull);
   // Leaving Stage mode leaves Song only: it always opens with everything shown.
   useEffect(() => () => setStageSongOnly(false), []);
   // Full screen moves the list into another column: bring the current song back into view.
@@ -688,6 +699,39 @@ export const StageMode: React.FC<StageModeProps> = ({
   const musicWidth = split ? liveSize.width - split.col - split.gap : v2Layout === 'rail' ? liveSize.width * 0.7 - 32 : liveSize.width;
   const lyricCols = v2Layout ? lyricColumns(v2Layout, liveSize.width, musicWidth) : 1;
   const place = [venue, city && city !== venue ? city : ''].filter(Boolean).join(' · ') || null;
+  // The stage manager's screen: any song in the view picked; the band's song with its
+  // transpose, voice parts and Follow (Big chords while the band plays it).
+  const renderRegiaSong = (song: StageSong, i: number) => {
+    const content = song === lyricsSong ? lyricsContent : { lyrics: normalizeLyrics(song.lyrics), chart: song.chart };
+    const songBody = (
+      <SongBody
+        song={content}
+        view={bigChords ? 'chords' : songView}
+        size={lyricsSize.size}
+        muted="text-white/60"
+        line="border-white/25"
+        className="w-full flex flex-col gap-6 pt-1 pb-6 text-white"
+        chartClassName="w-full flex flex-col gap-5 pt-1 pb-6 text-white"
+      />
+    );
+    if (i !== Math.max(0, current) || song !== lyricsSong) return songBody;
+    return (
+      <TransposeProvider semitones={semitones} songKey={lyricsKey}>
+        <VoiceAssignmentScope
+          songId={lyricsSong?.songId}
+          setlistSongId={rehearsal ? undefined : lyricsSong?.id}
+          songTitle={lyricsSong?.title}
+          lyrics={lyricsContent.lyrics}
+          songParts={lyricsSong?.vocalParts}
+          setlistParts={lyricsSong?.setlistVocalParts}
+        >
+          <FollowArea follow={follow} accent={accentColor}>
+            {live?.v2 && bigChords && follow.active ? <FollowChordReadout follow={follow} accent={accentColor} size="big" className="pt-6" /> : songBody}
+          </FollowArea>
+        </VoiceAssignmentScope>
+      </TransposeProvider>
+    );
+  };
   const v2Me = crew?.find((m) => !!currentUserId && m.userId === currentUserId);
   const showSide = showLyrics && songs.length > 1 && (!!split || !inNarrowPane) && !v2Layout;
   const sideRef = useRef<HTMLElement | null>(null);
@@ -1555,7 +1599,7 @@ export const StageMode: React.FC<StageModeProps> = ({
         </VoiceAssignmentScope>
       )}
       {/* Live v2, Duo in Laptop pose (part D): the song on the upright half, B's deck on the flat half. */}
-      {v2Song && laptop && live && (
+      {v2Song && laptop && live && !regiaFull && (
         <FoldSplit
           variant="stage"
           // Explicit, as FloorWedgeMode: over Stage mode (120), and kept when a hub pane is open
@@ -1629,6 +1673,26 @@ export const StageMode: React.FC<StageModeProps> = ({
           />
         )}
       </AnimatePresence>
+      {regiaFull && live && (
+        <StageRegiaFull
+          regia={regia!}
+          songs={songs}
+          current={Math.max(0, current)}
+          skipped={live.skipped}
+          place={place}
+          offline={v2Offline ?? (live.connected ? null : t('Offline'))}
+          view={songView}
+          onView={setSongView}
+          bigAvailable={!!live.v2 && follow.chords && follow.canFollow && lyricsHasChordsAny}
+          big={bigChords}
+          onBig={setBigChords}
+          renderSong={renderRegiaSong}
+          canAddSongs={live.canReorder && !!bandId}
+          onAddSong={() => setExtraOpen(true)}
+          onExit={() => setRegiaFullPref(false)}
+          accent={accentColor}
+        />
+      )}
       {regiaOn && (
         <RegiaExtraSheet
           open={extraOpen}

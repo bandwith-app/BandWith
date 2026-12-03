@@ -1,0 +1,716 @@
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { ArrowLeft, Check, ChevronLeft, ChevronRight, ListMusic, Loader2, Pause, Play, Plus, Square, Volume2, X } from '@/app/components/icons';
+import { haptic } from '@/lib/haptics';
+import { cn } from '@/app/components/ui/utils';
+import { useT } from '@/lib/i18n';
+import { formatClock } from '@/lib/stageRegia';
+import { stepOver } from '@/lib/stageLive';
+import { useSystemBack, isEditableTarget } from '@/lib/backStack';
+import { useRailLayout } from '@/lib/deviceRegions';
+import { availableViews, normalizeLyrics, resolveView, SONG_VIEWS, type SongView } from '@/lib/songFormat';
+import { songViewLabel } from '@/app/components/ui/SongViews';
+import { FoldSplit, useLaptopPose } from '@/app/components/duo/FoldSplit';
+import { audioReasonText } from '@/app/components/event/audioReason';
+import type { StageRegia } from '@/app/components/event/useStageRegia';
+import { HoldButton, RegiaRowPlay } from './StageRegia';
+import { usePedals, useSwipeNav } from './useSwipeNav';
+import type { Step } from '@/lib/swipeNav';
+import type { StageSong } from './StageMode';
+
+/**
+ * The stage manager's own screen (owner request, 12-02): the setlist on the
+ * left, the song full screen on the right, Play in sync and hold-to-stop as
+ * in the Regia bar, the song views one tap away, and a way back to the admin
+ * Stage screen.
+ *
+ * A row tap, a swipe on the song, Prev / Next and a pedal only CUE a song on
+ * this screen: the band stays where it is, and the audio keeps playing, until
+ * Play in sync (regia.play) sends everyone there. The row's ▶ plays at once.
+ *
+ * Layouts: a list column and the song (tablets, laptops, phones in landscape),
+ * the list on the left page and the song on the right (iPhone Duo as a book),
+ * the song on the upright half and the list with the transport on the lying
+ * half (Laptop pose), and the song alone with the list in a sheet (phones in
+ * portrait, iPhone Duo closed).
+ */
+
+const MONO: React.CSSProperties = { fontFamily: 'var(--font-mono)' };
+const pad2 = (n: number) => String(n).padStart(2, '0');
+
+/** Whether the stage manager's screen is open (kept per device; opens again when the Regia is turned on). */
+const PREF_KEY = 'bw-regia-full-v1';
+const prefListeners = new Set<() => void>();
+const readPref = () => {
+  try {
+    return localStorage.getItem(PREF_KEY) !== '0';
+  } catch {
+    return true;
+  }
+};
+export function useRegiaFullScreen(): [boolean, (on: boolean) => void] {
+  const [on, setOn] = useState(readPref);
+  useEffect(() => {
+    const l = () => setOn(readPref());
+    prefListeners.add(l);
+    return () => {
+      prefListeners.delete(l);
+    };
+  }, []);
+  const set = useCallback((v: boolean) => {
+    try {
+      localStorage.setItem(PREF_KEY, v ? '1' : '0');
+    } catch {
+      /* private mode: kept for this session only */
+    }
+    setOn(v);
+    prefListeners.forEach((l) => l());
+  }, []);
+  return [on, set];
+}
+
+/** The window's width and height (the layout follows them). */
+const useViewport = () => {
+  const read = () => ({ w: window.innerWidth, h: window.innerHeight });
+  const [size, setSize] = useState(read);
+  useEffect(() => {
+    const on = () => setSize(read());
+    window.addEventListener('resize', on);
+    return () => window.removeEventListener('resize', on);
+  }, []);
+  return size;
+};
+
+export interface StageRegiaFullProps {
+  regia: StageRegia;
+  songs: StageSong[];
+  /** The band's song (live.index). */
+  current: number;
+  skipped?: ReadonlySet<string>;
+  /** "Venue · City" and the set, under "Stage manager". */
+  place: string | null;
+  offline: string | null;
+  view: SongView;
+  onView: (v: SongView) => void;
+  /** Big chords (live v2): the tab, and whether it is picked. */
+  bigAvailable: boolean;
+  big: boolean;
+  onBig: (on: boolean) => void;
+  /** The song's body in the view picked (StageMode adds transpose and Follow on the band's song). */
+  renderSong: (song: StageSong, index: number) => React.ReactNode;
+  canAddSongs: boolean;
+  onAddSong: () => void;
+  /** Back to the admin's Stage screen (the audio keeps playing). */
+  onExit: () => void;
+  accent: string;
+}
+
+export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
+  regia,
+  songs,
+  current,
+  skipped,
+  place,
+  offline,
+  view,
+  onView,
+  bigAvailable,
+  big,
+  onBig,
+  renderSong,
+  canAddSongs,
+  onAddSong,
+  onExit,
+  accent,
+}) => {
+  const t = useT();
+  const { w, h } = useViewport();
+  const { twoPane } = useRailLayout();
+  const laptop = useLaptopPose();
+  const [cue, setCue] = useState<number | null>(null);
+  const [confirming, setConfirming] = useState(false);
+  const [listOpen, setListOpen] = useState(false);
+
+  const total = songs.length;
+  const loadedIndex = regia.loadedId ? songs.findIndex((s) => s.id === regia.loadedId) : -1;
+  const active = regia.status === 'playing' || regia.status === 'paused' || regia.status === 'loading';
+  // The song on air: the one loaded while it plays, else the band's.
+  const onAir = active && loadedIndex >= 0 ? loadedIndex : Math.max(0, Math.min(current, total - 1));
+  // Ended: the next song comes up cued (Play in sync sends it).
+  const autoCue = regia.status === 'ended' && regia.nextIndex != null ? regia.nextIndex : null;
+  const shownIndex = Math.max(0, Math.min(cue ?? autoCue ?? onAir, total - 1));
+  const shown = songs[shownIndex];
+  const cued = shownIndex !== onAir;
+  const onAirSong = songs[onAir];
+
+  // A cue the band has reached is no cue any more.
+  useEffect(() => {
+    if (cue !== null && cue === onAir) setCue(null);
+  }, [cue, onAir]);
+  useEffect(() => {
+    if (cue !== null && cue >= total) setCue(null);
+  }, [cue, total]);
+
+  const step = useCallback(
+    (d: Step) => {
+      const to = stepOver(songs, shownIndex, d, skipped ?? new Set());
+      if (to === shownIndex || to < 0 || to >= songs.length) return;
+      haptic.tap();
+      setCue(to);
+    },
+    [songs, shownIndex, skipped],
+  );
+  const contentRef = useRef<HTMLDivElement | null>(null);
+  const laptopContentRef = useRef<HTMLDivElement | null>(null);
+  useSwipeNav(contentRef, !laptop, step);
+  useSwipeNav(laptopContentRef, laptop, step);
+  usePedals(!confirming && !listOpen, step);
+  useEffect(() => {
+    contentRef.current?.scrollTo?.({ top: 0 });
+    laptopContentRef.current?.scrollTo?.({ top: 0 });
+  }, [shownIndex, view, big]);
+
+  // System Back and Escape ask first, as the button does.
+  useSystemBack(true, () => {
+    setConfirming((c) => !c);
+    return true;
+  });
+  // The setlist panel (phones upright) closes first.
+  useSystemBack(listOpen, () => {
+    setListOpen(false);
+    return true;
+  });
+  const listCloseRef = useRef<HTMLButtonElement | null>(null);
+  useEffect(() => {
+    if (listOpen) listCloseRef.current?.focus();
+  }, [listOpen]);
+
+  // Every view stays on screen (the owner: choose the view at once, full screen);
+  // the ones this song lacks are greyed out. Big chords when the band follows. Keys 1–4.
+  const content = useMemo(() => ({ lyrics: normalizeLyrics(shown?.lyrics), chart: shown?.chart }), [shown?.lyrics, shown?.chart]);
+  const views = availableViews(content);
+  const tabs: (SongView | 'big')[] = [...SONG_VIEWS, ...(bigAvailable ? (['big'] as const) : [])];
+  const tabOn = (v: SongView | 'big') => v === 'big' || views.includes(v);
+  const picked: SongView | 'big' | null = big && bigAvailable ? 'big' : resolveView(view, content);
+  const pick = useCallback(
+    (v: SongView | 'big') => {
+      haptic.tap();
+      if (v === 'big') onBig(true);
+      else {
+        onBig(false);
+        onView(v);
+      }
+    },
+    [onBig, onView],
+  );
+  useEffect(() => {
+    if (confirming || listOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey || isEditableTarget(e.target)) return;
+      const n = Number.parseInt(e.key, 10);
+      if (!Number.isFinite(n) || n < 1 || n > tabs.length || !tabOn(tabs[n - 1])) return;
+      e.preventDefault();
+      pick(tabs[n - 1]);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  });
+
+  if (!shown) return null;
+
+  // ── the transport ─────────────────────────────
+  const isShownLoaded = loadedIndex === shownIndex && regia.loadedId != null;
+  const playing = regia.status === 'playing';
+  const loading = regia.status === 'loading' && isShownLoaded;
+  const pauseHere = playing && isShownLoaded;
+  const resumeHere = regia.status === 'paused' && isShownLoaded;
+  const playLabel = loading
+    ? t('Loading…')
+    : pauseHere
+      ? t('Pause')
+      : resumeHere
+        ? t('Play')
+        : t('Play in sync');
+  const playHint = cued
+    ? t('Everyone jumps to {n} · {title}', { n: pad2(shownIndex + 1), title: shown.title })
+    : pauseHere
+      ? t('Playing in sync')
+      : !shown.audio
+        ? t('No audio')
+        : null;
+  const onPlay = () => {
+    haptic.medium();
+    if (loading) return;
+    if (pauseHere || resumeHere) void regia.toggle();
+    else {
+      void regia.play(shownIndex);
+      setCue(null);
+    }
+  };
+  const stopOk = ['playing', 'paused', 'ended'].includes(regia.status);
+  const posMs = isShownLoaded ? regia.positionMs : 0;
+  const durMs = isShownLoaded ? regia.durationMs : null;
+  const pct = durMs ? Math.min(100, (posMs / durMs) * 100) : 0;
+
+  // What went wrong with the song shown (as the Regia bar says it).
+  const errFor = regia.error && 'title' in regia.error ? regia.error.title === shown.title : true;
+  const notice = !regia.error || !errFor
+    ? null
+    : regia.error.kind === 'insert'
+      ? t('The song couldn’t be added to the setlist.')
+      : regia.error.kind === 'changed'
+        ? t('The setlist changed meanwhile. Pick the song again.')
+        : regia.error.kind === 'load'
+          ? `${t('“{title}” can’t be played.', { title: regia.error.title })} ${audioReasonText(regia.error.reason, t)}`
+          : regia.error.kind === 'no-audio'
+            ? t('“{title}” has no audio: the band plays it live.', { title: regia.error.title })
+            : null;
+
+  const statusChip = cued ? (
+    <span className="inline-flex items-center gap-1.5 rounded-full border border-dashed px-2 py-0.5 bw-label-xs" style={{ borderColor: accent, color: accent }}>
+      {t('Cued · not sent')}
+    </span>
+  ) : pauseHere ? (
+    <span className="inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 bw-label-xs text-black" style={{ backgroundColor: accent }}>
+      <span aria-hidden className="w-1.5 h-1.5 rounded-full bg-black" />
+      {t('Playing in sync')}
+    </span>
+  ) : resumeHere ? (
+    <span className="inline-flex items-center rounded-full border border-white/40 px-2 py-0.5 bw-label-xs text-white">{t('Paused')}</span>
+  ) : null;
+
+  const meta = [shown.key, shown.bpm ? `${shown.bpm} BPM` : null, shown.duration].filter(Boolean).join(' · ');
+  const narrow = !twoPane && !laptop && w < 640;
+  const short = h < 520;
+  // The song's column is narrow (a phone in landscape, the Duo as a book or turned): Stop
+  // keeps its icon only and the arrows shrink, so Play in sync keeps its words.
+  const paneW = narrow || laptop ? w : twoPane ? w / 2 : w - Math.min(360, Math.max(232, w * 0.3));
+  const compactDock = paneW < 520;
+
+  // ── pieces ────────────────────────────────────
+  const backButton = (compact: boolean) => (
+    <button
+      type="button"
+      onClick={() => {
+        haptic.tap();
+        setConfirming(true);
+      }}
+      aria-label={compact ? t('Back to admin') : undefined}
+      className={cn('flex items-center gap-2 min-h-11 rounded-full border border-white/30 text-white bw-label-xs whitespace-nowrap shrink-0', compact ? 'w-11 justify-center' : 'px-3 self-start')}
+    >
+      <ArrowLeft className="w-4 h-4 shrink-0" aria-hidden />
+      {!compact && t('Back to admin')}
+    </button>
+  );
+
+  const row = (song: StageSong, i: number, afterPick?: () => void) => {
+    const struck = !!song.id && !!skipped?.has(song.id);
+    const isAir = i === onAir;
+    const isCue = cued && i === shownIndex;
+    const done = i < onAir && !isAir;
+    const next = !cued && regia.nextIndex === i;
+    const audio = song.audio ? regia.audio[song.audio] : undefined;
+    const tag = isAir && playing ? null : isCue ? (
+      <span className="bw-label-xs shrink-0 rounded-full border border-dashed px-2 py-0.5" style={{ borderColor: accent, color: accent }}>
+        {t('Cued')}
+      </span>
+    ) : next ? (
+      <span className="bw-label-xs shrink-0 rounded-full px-2 py-0.5 text-black" style={{ backgroundColor: accent }}>
+        {t('Up next')}
+      </span>
+    ) : done ? null : !song.audio ? (
+      <span className="bw-label-xs shrink-0 rounded-full border border-white/30 px-2 py-0.5 text-white/70">{t('Live')}</span>
+    ) : null;
+    const songMeta = [song.key, song.duration].filter(Boolean).join(' · ');
+    return (
+      <li key={song.id ?? `${song.title}-${i}`} data-regia-row={i} className="flex items-center gap-1">
+        <button
+          type="button"
+          onClick={() => {
+            haptic.tap();
+            setCue(i === onAir ? null : i);
+            afterPick?.();
+          }}
+          aria-label={t('Cue {title}', { title: song.title })}
+          aria-current={isAir ? 'true' : undefined}
+          className={cn(
+            'flex-1 min-w-0 flex items-center gap-3 min-h-14 px-3 py-2 rounded-[14px] text-left',
+            isAir && playing ? 'text-black' : 'text-white',
+            isCue && 'outline outline-2 outline-dashed -outline-offset-2',
+            !isAir && done && 'opacity-55',
+          )}
+          style={{
+            backgroundColor: isAir && playing ? accent : isAir ? 'rgba(255,255,255,0.08)' : undefined,
+            outlineColor: isCue ? accent : undefined,
+          }}
+        >
+          <span className="bw-num text-[13px] w-6 shrink-0 opacity-70" style={MONO}>
+            {pad2(i + 1)}
+          </span>
+          {/* The title gets the row's full width (two lines at most); the tag and the key go under it. */}
+          <span data-regia-row-text className="flex-1 min-w-0 flex flex-col gap-0.5">
+            <span className={cn('bw-label-md normal-case line-clamp-2 break-words', struck && 'line-through opacity-60')}>{song.title}</span>
+            {(tag || songMeta) && (
+              <span className="flex flex-wrap items-center gap-x-2 gap-y-1 min-w-0">
+                {tag}
+                {songMeta && <span className={cn('bw-body-sm whitespace-nowrap', isAir && playing ? 'text-black/70' : 'text-white/55')}>{songMeta}</span>}
+              </span>
+            )}
+          </span>
+          {done && <Check className="w-4 h-4 shrink-0 text-white/50" aria-hidden />}
+        </button>
+        {song.audio && !(isAir && playing) && (
+          <RegiaRowPlay title={song.title} playing={false} audio={audio} onPlay={() => {
+            setCue(null);
+            void regia.play(i);
+          }} accent={accent} />
+        )}
+      </li>
+    );
+  };
+
+  const statusLine = regia.downloading
+    ? t('Downloading {done}/{total} · {pct}%', {
+        done: Math.min(regia.downloading.total, regia.downloading.done + 1),
+        total: regia.downloading.total,
+        pct: Math.round(regia.downloading.progress * 100),
+      })
+    : regia.readiness.withAudio === 0
+      ? t('No song in this setlist has audio')
+      : t('Audio ready {ready}/{total}', { ready: regia.readiness.ready, total: regia.readiness.withAudio });
+
+  const outputWarning = regia.outputWarning ? (
+    <p className="bw-body-sm text-black rounded-[12px] px-3 py-2 shrink-0" role="alert" style={{ backgroundColor: accent }}>
+      {regia.outputWarning === 'speaker'
+        ? t('The sound is coming from this device’s speaker. Plug in the cable to the mixer.')
+        : t('The sound goes over Bluetooth: it arrives late and can drop out. Use a cable to the mixer.')}
+    </p>
+  ) : null;
+
+  const listFoot = (
+    <div className="flex flex-col gap-2 shrink-0 pt-2 border-t border-white/15">
+      <span className="flex items-center gap-2 min-w-0 bw-body-sm text-white/70" role="status">
+        <Volume2 className="w-4 h-4 shrink-0" style={{ color: accent }} aria-hidden />
+        <span className="truncate">
+          {statusLine}
+          {regia.output && !regia.outputWarning && regia.output.name ? ` · ${regia.output.name}` : ''}
+        </span>
+      </span>
+      {canAddSongs && (
+        <button
+          type="button"
+          onClick={() => {
+            haptic.tap();
+            onAddSong();
+          }}
+          className="flex items-center gap-2 min-h-11 px-3 rounded-full border border-white/30 text-white bw-label-xs"
+        >
+          <Plus className="w-4 h-4 shrink-0" aria-hidden />
+          <span className="truncate">{t('Play a song not in the setlist')}</span>
+        </button>
+      )}
+    </div>
+  );
+
+  const listHead = (
+    <div className="flex flex-col gap-2 shrink-0 pb-2">
+      {backButton(false)}
+      <span className="bw-label-xs" style={{ color: accent }}>
+        {t('Stage manager')}
+      </span>
+      {(place || offline) && !short && <span className="bw-body-sm text-white/60 truncate">{[place, offline].filter(Boolean).join(' · ')}</span>}
+      {outputWarning}
+    </div>
+  );
+
+  const rows = (afterPick?: () => void) => (
+    <ul aria-label={t('Setlist')} className="flex flex-col gap-1">
+      {songs.map((s, i) => row(s, i, afterPick))}
+    </ul>
+  );
+
+  const tabsBar = (
+    <div role="tablist" aria-label={t('Song view')} className="flex items-center gap-1 overflow-x-auto shrink-0 -mx-1 px-1 [scrollbar-width:none]">
+      {tabs.map((v) => (
+        <button
+          key={v}
+          type="button"
+          role="tab"
+          aria-selected={picked === v}
+          disabled={!tabOn(v)}
+          onClick={() => pick(v)}
+          className={cn(
+            'min-h-11 px-3 rounded-full bw-label-sm whitespace-nowrap shrink-0',
+            picked === v ? 'text-black' : 'text-white/70 border border-white/20',
+            !tabOn(v) && 'opacity-35 border-dashed',
+          )}
+          style={picked === v ? { backgroundColor: accent } : undefined}
+        >
+          {v === 'big' ? t('Big chords') : songViewLabel(v, t)}
+        </button>
+      ))}
+    </div>
+  );
+
+  const posLine = (
+    <span className="flex items-center gap-2 min-w-0">
+      <span className="bw-num text-[13px] text-white/60 shrink-0" style={MONO}>
+        {pad2(shownIndex + 1)}/{pad2(total)}
+      </span>
+      {statusChip}
+    </span>
+  );
+  const titleBlock = (
+    <>
+      <h2 className={cn('normal-case text-white truncate', short || narrow ? 'bw-h3' : 'bw-h2')}>{shown.title}</h2>
+      {meta && !short && <span className="bw-body-sm text-white/60 truncate">{meta}</span>}
+    </>
+  );
+  // A phone held upright: the way back and the setlist on one row, the title under them at full width.
+  const head = narrow ? (
+    <div className="flex flex-col gap-1 shrink-0">
+      <div className="bw-regia-head flex items-center gap-2 min-w-0">
+        {backButton(true)}
+        <span className="flex-1 min-w-0">{posLine}</span>
+        <button
+          type="button"
+          onClick={() => {
+            haptic.tap();
+            setListOpen(true);
+          }}
+          aria-haspopup="dialog"
+          className="flex items-center gap-2 min-h-11 px-3 rounded-full border border-white/30 text-white bw-label-xs whitespace-nowrap shrink-0"
+        >
+          <ListMusic className="w-4 h-4 shrink-0" aria-hidden />
+          {t('Setlist {pos}/{total}', { pos: pad2(onAir + 1), total: pad2(total) })}
+        </button>
+      </div>
+      <div className="flex flex-col gap-0.5 min-w-0">{titleBlock}</div>
+    </div>
+  ) : (
+    <div className="bw-regia-head flex flex-col gap-0.5 min-w-0 shrink-0">
+      {posLine}
+      {titleBlock}
+    </div>
+  );
+
+  const cueBar = cued && (
+    <p role="status" className="bw-body-sm text-white rounded-[12px] border border-dashed px-3 py-2 shrink-0" style={{ borderColor: accent }}>
+      {t('Cued on this screen only. The band still sees {title}. Play in sync sends everyone here.', { title: onAirSong?.title ?? '' })}
+    </p>
+  );
+
+  const noticeLine = notice && (
+    <p role="alert" className="bw-body-sm text-white shrink-0">
+      {notice}
+    </p>
+  );
+
+  const body = (ref: React.RefObject<HTMLDivElement | null>) => (
+    <div ref={ref} data-regia-song className="flex-1 min-h-0 overflow-y-auto overscroll-contain">
+      {renderSong(shown, shownIndex)}
+    </div>
+  );
+
+  const dock = (
+    <div className="bw-regia-dock flex flex-col gap-2 shrink-0 pt-2">
+      <div className="flex items-center gap-3">
+        <span className="bw-num text-[13px] text-white/70 shrink-0" style={MONO}>
+          {formatClock(posMs)}
+        </span>
+        <span aria-hidden className="flex-1 h-1 rounded-full bg-white/15 overflow-hidden">
+          <span className="block h-full rounded-full" style={{ width: `${pct}%`, backgroundColor: accent }} />
+        </span>
+        <span className="bw-num text-[13px] text-white/70 shrink-0" style={MONO}>
+          {durMs ? formatClock(durMs) : shown.duration ?? '—'}
+        </span>
+      </div>
+      <div className="flex items-stretch gap-2">
+        <button
+          type="button"
+          onClick={() => step(-1)}
+          disabled={stepOver(songs, shownIndex, -1, skipped ?? new Set()) === shownIndex}
+          aria-label={t('Previous song')}
+          className={cn('min-h-14 flex items-center justify-center rounded-[20px] bg-white/10 text-white shrink-0 disabled:opacity-40', compactDock ? 'w-12' : 'w-14')}
+        >
+          <ChevronLeft className="w-6 h-6" />
+        </button>
+        <button
+          type="button"
+          onClick={onPlay}
+          aria-busy={loading || undefined}
+          aria-label={playHint && cued ? `${playLabel} · ${playHint}` : playLabel}
+          className="flex-1 min-w-0 flex items-center justify-center gap-2 min-h-14 px-3 rounded-[20px] text-black"
+          style={{ backgroundColor: accent }}
+        >
+          {loading ? <Loader2 className="w-6 h-6 shrink-0 animate-spin" aria-hidden /> : pauseHere ? <Pause className="w-6 h-6 shrink-0" aria-hidden /> : <Play className="w-6 h-6 shrink-0" aria-hidden />}
+          <span className="min-w-0 flex flex-col items-start leading-tight">
+            <span className="bw-button-sm truncate max-w-full">{playLabel}</span>
+            {playHint && !compactDock && <span className="bw-body-sm text-black/70 truncate max-w-full">{playHint}</span>}
+          </span>
+        </button>
+        <HoldButton
+          label={t('Stop')}
+          hint={t('Hold to stop')}
+          disabled={!stopOk}
+          onHold={() => void regia.stop()}
+          className={cn('min-h-14 rounded-[20px] bg-white/10 text-white bw-button-sm disabled:opacity-40 shrink-0', compactDock ? 'px-3' : 'px-4')}
+        >
+          <Square className="w-5 h-5 shrink-0" />
+          <span className={cn(compactDock && 'sr-only')}>{t('Stop')}</span>
+        </HoldButton>
+        <button
+          type="button"
+          onClick={() => step(1)}
+          disabled={stepOver(songs, shownIndex, 1, skipped ?? new Set()) === shownIndex}
+          aria-label={t('Next song')}
+          className={cn('min-h-14 flex items-center justify-center rounded-[20px] bg-white/10 text-white shrink-0 disabled:opacity-40', compactDock ? 'w-12' : 'w-14')}
+        >
+          <ChevronRight className="w-6 h-6" />
+        </button>
+      </div>
+    </div>
+  );
+
+  const confirm = confirming && (
+    <div className="fixed inset-0 z-[140] flex items-center justify-center bg-black/70 px-6" onClick={() => setConfirming(false)}>
+      <div
+        role="alertdialog"
+        aria-modal="true"
+        aria-label={t('Back to admin?')}
+        onClick={(e) => e.stopPropagation()}
+        className="w-full max-w-[400px] flex flex-col gap-3 rounded-[20px] border border-white/25 bg-black px-5 py-4 text-white"
+      >
+        <h2 className="bw-h3 normal-case">{t('Back to admin?')}</h2>
+        <p className="bw-body-md text-white/80">{t('The audio keeps playing. The stage manager bar in Stage brings you back here.')}</p>
+        <span className="flex gap-2 justify-end flex-wrap">
+          <button type="button" onClick={() => setConfirming(false)} className="min-h-11 px-4 rounded-full border border-white/40 text-white bw-label-sm">
+            {t('Stay')}
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              haptic.medium();
+              setConfirming(false);
+              onExit();
+            }}
+            className="min-h-11 px-4 rounded-full text-black bw-label-sm"
+            style={{ backgroundColor: accent }}
+          >
+            {t('Back to admin')}
+          </button>
+        </span>
+      </div>
+    </div>
+  );
+
+  // ── Laptop pose: the song upright, the list and the transport lying flat ──
+  if (laptop) {
+    return (
+      <>
+        <FoldSplit
+          variant="stage"
+          zIndex={127}
+          displayLabel={t('Song')}
+          deckLabel={t('Controls')}
+          display={
+            <div className="bw-fold-pad flex flex-col gap-2 h-full px-4 pt-3 pb-3 text-white">
+              {head}
+              {tabsBar}
+              {cueBar}
+              {noticeLine}
+              {body(laptopContentRef)}
+            </div>
+          }
+          deck={
+            <div className="flex flex-col gap-2 h-full min-h-0 px-4 pt-3 text-white">
+              <div className="flex items-center gap-2 shrink-0">
+                {backButton(false)}
+                <span className="flex-1" />
+                {outputWarning}
+              </div>
+              <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain">{rows()}</div>
+              {dock}
+            </div>
+          }
+        />
+        {confirm && createPortal(confirm, document.body)}
+      </>
+    );
+  }
+
+  const songPane = (
+    <section aria-label={t('Song')} className="flex flex-col gap-2 min-w-0 min-h-0 h-full">
+      {head}
+      {tabsBar}
+      {cueBar}
+      {noticeLine}
+      {body(contentRef)}
+      {dock}
+    </section>
+  );
+
+  const layer = (
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label={t('Stage manager')}
+      data-regia-full
+      className={cn('bw-regia-full fixed inset-0 z-[126] bg-black text-white', twoPane ? 'bw-regia-full--book' : 'flex')}
+    >
+      {twoPane ? (
+        <>
+          <aside aria-label={t('Setlist')} className="bw-regia-list absolute inset-y-0 left-0 flex flex-col min-h-0 px-4 pt-3 pb-3" style={{ width: 'var(--bw-pane-leading-w)' }}>
+            {listHead}
+            <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain">{rows()}</div>
+            {listFoot}
+          </aside>
+          <div className="bw-regia-song absolute inset-y-0 right-0 flex flex-col min-h-0 px-4 pt-3 pb-3" style={{ left: 'var(--bw-pane-trailing-x)' }}>
+            {songPane}
+          </div>
+        </>
+      ) : narrow ? (
+        <div className="flex-1 min-w-0 flex flex-col min-h-0 px-4 pt-3 pb-3">
+          {outputWarning}
+          {songPane}
+        </div>
+      ) : (
+        <>
+          <aside aria-label={t('Setlist')} className="flex flex-col min-h-0 shrink-0 pl-4 pr-3 pt-3 pb-3 border-r border-white/15" style={{ width: 'clamp(232px, 30vw, 360px)' }}>
+            {listHead}
+            <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain">{rows()}</div>
+            {listFoot}
+          </aside>
+          <div className="flex-1 min-w-0 flex flex-col min-h-0 pl-4 pr-4 pt-3 pb-3">{songPane}</div>
+        </>
+      )}
+      {narrow && listOpen && (
+        // Inside this screen, edge to edge (a sheet would stop at the Duo's hidden rail).
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={t('Setlist')}
+          className="absolute inset-0 z-[2] flex flex-col bg-black px-4"
+          style={{ paddingTop: 'calc(var(--safe-top, 0px) + 12px)', paddingBottom: 'calc(var(--safe-bottom, 0px) + 12px)' }}
+        >
+          <div className="bw-regia-head flex items-center gap-3 shrink-0 pb-3">
+            <h2 className="flex-1 min-w-0 bw-h3 text-white truncate">{t('Setlist')}</h2>
+            <button
+              ref={listCloseRef}
+              type="button"
+              onClick={() => setListOpen(false)}
+              aria-label={t('Close')}
+              className="w-11 h-11 flex items-center justify-center rounded-full border border-white/40 text-white shrink-0"
+            >
+              <X className="w-5 h-5" />
+            </button>
+          </div>
+          <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain">{rows(() => setListOpen(false))}</div>
+          {listFoot}
+        </div>
+      )}
+      {confirm}
+    </div>
+  );
+  return createPortal(layer, document.body);
+};

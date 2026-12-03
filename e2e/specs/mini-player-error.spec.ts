@@ -1,0 +1,81 @@
+import { test, expect, type App } from '../fixtures';
+import { openRepertoire, openSong, songPage } from '../support/songs';
+
+/**
+ * Owner 12-02 (iPad, three panes): the mini player's error read "Can't play
+ * this Drive file. In Google Drive,…" and the rest was cut off. Drive answers
+ * 403 to an <audio> from any other site, so in a browser a Drive recording
+ * can't play: the whole message shows, wrapped, inside the screen, and on a
+ * two-page Duo the player stays on one page, never across the fold.
+ */
+
+const DRIVE = 'https://drive.google.com/file/d/1abcdefghijklmnopqrstu/view';
+
+async function paperBoatsOnDrive(app: App) {
+  const { page } = app;
+  // What Drive answers an <audio> from another site.
+  await page.route('**://drive.usercontent.google.com/**', (r) => r.fulfill({ status: 403, contentType: 'text/html', body: '<html>403</html>' }));
+  await page.goto('/');
+  await expect(page.getByRole('button', { name: app.t('Home'), exact: true }).first()).toBeVisible({ timeout: 30_000 });
+  await expect.poll(() => page.evaluate(() => !!localStorage.getItem('bw-demo-db-v7')), { timeout: 30_000 }).toBe(true);
+  await page.evaluate((url) => {
+    const k = 'bw-demo-db-v7';
+    const db = JSON.parse(localStorage.getItem(k) || '{}');
+    db.songs.find((x: { title: string }) => x.title === 'Paper Boats').audio_url = url;
+    localStorage.setItem(k, JSON.stringify(db));
+  }, DRIVE);
+  await page.reload();
+  await app.settle();
+}
+
+test('@smoke a Drive recording that can’t play: the whole message, inside the screen, on one page', async ({ app }) => {
+  await paperBoatsOnDrive(app);
+  await openRepertoire(app);
+  // The song page's button (the list's play button is on phones only).
+  await openSong(app, 'Paper Boats');
+  await songPage(app).getByRole('tab', { name: app.t('Audio'), exact: true }).click();
+  await songPage(app).getByRole('button', { name: app.t('Play the recording') }).filter({ visible: true }).first().click();
+
+  const player = app.page.getByRole('region', { name: app.t('Now playing') });
+  const msg = app.t("Google Drive doesn't let other sites play its files. Open it in Drive, or upload the recording (MP3, M4A…) to the song.");
+  const alert = player.getByRole('alert');
+  await expect(alert).toHaveText(msg, { timeout: 15_000 });
+  await app.settle();
+
+  // Not cut: no ellipsis, every line inside the card and the card inside the screen.
+  expect(await alert.evaluate((el) => el.scrollWidth <= el.clientWidth + 1 && getComputedStyle(el).textOverflow !== 'ellipsis')).toBe(true);
+  const vp = app.page.viewportSize()!;
+  const box = (await player.boundingBox())!;
+  expect(box.x).toBeGreaterThanOrEqual(0);
+  expect(box.y).toBeGreaterThanOrEqual(0);
+  expect(box.x + box.width).toBeLessThanOrEqual(vp.width + 1);
+  expect(box.y + box.height).toBeLessThanOrEqual(vp.height + 1);
+  const a = (await alert.boundingBox())!;
+  expect(a.y + a.height).toBeLessThanOrEqual(box.y + box.height + 1);
+
+  // A two-page Duo (not a tablet): on the trailing page, not across the fold.
+  const trailingX = await app.page.evaluate(() => {
+    const root = document.documentElement;
+    if (!root.hasAttribute('data-bw-two-pane') || root.hasAttribute('data-bw-wide')) return null;
+    const probe = document.createElement('div');
+    probe.style.cssText = 'position:fixed;left:var(--bw-pane-trailing-x);top:0;width:1px;height:1px';
+    document.body.appendChild(probe);
+    const x = probe.getBoundingClientRect().left;
+    probe.remove();
+    return x;
+  });
+  if (trailingX !== null) expect(box.x).toBeGreaterThanOrEqual(trailingX - 1);
+
+  // It still offers to open the link, and Stop closes it.
+  await expect(player.getByRole('button', { name: app.t('Open the link') })).toBeVisible();
+  // Nothing covers it (on an upright iPad the song page sat above it).
+  expect(
+    await player.evaluate((el) => {
+      const b = el.getBoundingClientRect();
+      return el.contains(document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2));
+    }),
+  ).toBe(true);
+  await app.check('mini player, Drive error');
+  await player.getByRole('button', { name: app.t('Stop') }).click();
+  await expect(player).toHaveCount(0);
+});

@@ -1,11 +1,19 @@
 import { useSyncExternalStore } from 'react';
-import { playableAudioUrl, resolveSongFileUrl } from './services/songFiles';
+import { Capacitor } from '@capacitor/core';
+import { googleDriveFileId, playableAudioUrl, resolveSongFileUrl } from './services/songFiles';
 import { t } from '@/lib/i18n';
 
 /**
  * One in-app audio player for song recordings (stored files and https links,
  * Google Drive share links included). The mini player (MiniPlayer.tsx) shows
  * what's playing with play/pause and stop; nothing opens the system browser.
+ *
+ * Google Drive answers 403 to any <audio>/<video> request from another site
+ * (Sec-Fetch-Site: cross-site, no-cors), and fetch() has no CORS: no app page
+ * can stream a Drive file, even one shared with "Anyone with the link" (owner
+ * 12-02, iPad). The native app downloads it first, like Stage does, into the
+ * cache, and plays the copy; the copy goes when the player stops or the next
+ * song starts. On the web it can only be opened in Drive.
  */
 
 export interface PlayerTrack {
@@ -36,6 +44,66 @@ const set = (patch: Partial<PlayerState>) => {
 let audio: HTMLAudioElement | null = null;
 let loadToken = 0;
 
+const SHARE_DRIVE = () =>
+  t("Can't play this Drive file. In Google Drive, share it as “Anyone with the link”, or upload the recording (MP3, M4A…) to the song.");
+const WEB_DRIVE = () =>
+  t("Google Drive doesn't let other sites play its files. Open it in Drive, or upload the recording (MP3, M4A…) to the song.");
+
+// ── Native copy of a Drive file ────────────────────────────────────────────
+
+const CACHE_DIR = 'bw-player';
+/** The copy on the device of what's loaded (one at a time). */
+let copy: string | null = null;
+
+const dropFile = async (path: string) => {
+  const { Filesystem, Directory } = await import('@capacitor/filesystem');
+  await Filesystem.deleteFile({ path, directory: Directory.Cache }).catch(() => undefined);
+};
+const dropCopy = () => {
+  const path = copy;
+  copy = null;
+  if (path) void dropFile(path).catch(() => undefined);
+};
+
+/** The first bytes of an audio file (MP3, WAV, M4A/AAC, FLAC, OGG), not a Drive page. */
+const looksLikeAudio = (h: Uint8Array) => {
+  const ascii = (a: number, b: number) => String.fromCharCode(...h.slice(a, b));
+  return (
+    ascii(0, 3) === 'ID3' ||
+    (h[0] === 0xff && (h[1] & 0xe0) === 0xe0) ||
+    ['RIFF', 'fLaC', 'OggS', 'FORM'].includes(ascii(0, 4)) ||
+    ascii(4, 8) === 'ftyp'
+  );
+};
+
+/**
+ * Download a Drive file natively (no CORS, no fetch metadata: Drive serves
+ * it) and return a URL the WebView can play. Throws with the reason.
+ */
+async function nativeDriveCopy(url: string, id: string, token: number): Promise<string> {
+  const { Filesystem, Directory } = await import('@capacitor/filesystem');
+  const { FileTransfer } = await import('@capacitor/file-transfer');
+  const path = `${CACHE_DIR}/${id.replace(/[^\w-]/g, '_')}-${token}`;
+  await Filesystem.mkdir({ path: CACHE_DIR, directory: Directory.Cache, recursive: true }).catch(() => undefined);
+  const { uri } = await Filesystem.getUri({ path, directory: Directory.Cache });
+  try {
+    await FileTransfer.downloadFile({ url, path: uri });
+    const { data } = await Filesystem.readFile({ path, directory: Directory.Cache, offset: 0, length: 16 } as never);
+    const head = Uint8Array.from(atob(String(data)), (c) => c.charCodeAt(0));
+    if (!looksLikeAudio(head)) throw Object.assign(new Error('not audio'), { drive: true });
+  } catch (e) {
+    await dropFile(path);
+    throw e;
+  }
+  if (token !== loadToken) {
+    // Stopped, or another song started, while it came down.
+    await dropFile(path);
+    throw Object.assign(new Error('stale'), { stale: true });
+  }
+  copy = path;
+  return Capacitor.convertFileSrc(uri);
+}
+
 const element = (): HTMLAudioElement => {
   if (audio) return audio;
   audio = new Audio();
@@ -53,7 +121,9 @@ const element = (): HTMLAudioElement => {
     set({
       status: 'error',
       error: /drive\.(usercontent\.)?google\.com/.test(audio!.currentSrc || audio!.src)
-        ? t("Can't play this Drive file. In Google Drive, share it as “Anyone with the link”, or upload the recording (MP3, M4A…) to the song.")
+        ? Capacitor.isNativePlatform()
+          ? SHARE_DRIVE()
+          : WEB_DRIVE()
         : t("Can't play this recording here."),
     });
   });
@@ -65,6 +135,7 @@ export async function playTrack(track: PlayerTrack, ref: string): Promise<void> 
   const a = element();
   const token = ++loadToken;
   a.pause();
+  dropCopy();
   set({ track, status: 'loading', position: 0, duration: 0, error: null, sourceUrl: null });
   const resolved = await resolveSongFileUrl(ref);
   if (token !== loadToken) return;
@@ -72,8 +143,20 @@ export async function playTrack(track: PlayerTrack, ref: string): Promise<void> 
     set({ status: 'error', error: t("This recording's link isn't valid.") });
     return;
   }
-  const url = playableAudioUrl(resolved);
+  let url = playableAudioUrl(resolved);
   set({ sourceUrl: resolved });
+  const driveId = googleDriveFileId(resolved);
+  if (driveId && Capacitor.isNativePlatform()) {
+    try {
+      url = await nativeDriveCopy(url, driveId, token);
+    } catch (e) {
+      if (token !== loadToken || (e as { stale?: boolean })?.stale) return;
+      // Drive's answer (403/404: private or deleted) or a page instead of audio: how to share it.
+      const shared = (e as { httpStatus?: number; drive?: boolean } | null) ?? {};
+      set({ status: 'error', error: shared.httpStatus || shared.drive ? SHARE_DRIVE() : t("Can't play this recording here.") });
+      return;
+    }
+  }
   a.src = url;
   try {
     await a.play();
@@ -98,6 +181,7 @@ export function seekTo(seconds: number): void {
 /** Stop and close the player. */
 export function stopPlayer(): void {
   loadToken++;
+  dropCopy();
   if (audio) {
     audio.pause();
     audio.removeAttribute('src');

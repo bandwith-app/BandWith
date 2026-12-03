@@ -197,7 +197,7 @@ const music: AreaText = {
           head: ["Onglet", "Ce qu’il montre", "Quand"],
           rows: [
             ["**Paroles et accords**", "Les paroles du morceau. La première ligne des notes pour le groupe est en haut, sous forme de carte : touche-la pour aller à **Notes pour le groupe**. Passe de **Paroles** à **Paroles et accords** ; sur les accords, − et + autour de la tonalité transposent ce que tu vois.", "Toujours. Il s’appelle **Paroles** quand le morceau n’a pas d’accords"],
-            ["**Partition**", "La grille d’accords. **Ouvrir la grille** ouvre la grille envoyée ou le lien de partition.", "Quand le morceau a une grille d’accords ou une grille envoyée"],
+            ["**Partition**", "La grille d’accords. **Ouvrir la grille** ouvre la grille envoyée ou le lien de partition. − et + autour de la tonalité la transposent pour vous, dans la même tonalité que **Paroles et accords**.", "Quand le morceau a une grille d’accords ou une grille envoyée"],
             ["**Audio**", "**Écouter l’enregistrement** le lit dans le mini-lecteur, et la lecture continue pendant que tu lis les paroles ; **Pause** l’arrête. Avec seulement un lien, le bouton est **Ouvrir dans Spotify** ou **Ouvrir dans YouTube** et s’ouvre hors de l’app.", "Quand le morceau a un enregistrement ou un lien Spotify ou YouTube"],
             ["**Notes pour le groupe**", "Ce qui a été noté en répétition et les notes du groupe sur le morceau, ou « Pas encore de notes du groupe sur ce morceau. »", "Toujours"],
             ["**Mes notes**", "Tes notes et tes fichiers sur le morceau. Toi seul les vois (voir [[my-notes-and-files]]).", "Toujours"],
@@ -891,7 +891,7 @@ const music: AreaText = {
           type: "steps",
           items: [
             "Dans le Répertoire, touche le bouton rond **Lecture** sur la ligne d’un morceau, ou touche le morceau puis **Écouter l’enregistrement** dans l’onglet **Audio**.",
-            "Un enregistrement (un fichier envoyé, un lien Google Drive ou n’importe quel lien audio) se lit dans le mini-lecteur. Utilise-y **Pause**, **Lecture** et **Arrêter**, et **Paroles** pour ouvrir le lecteur de morceau.",
+            "Un enregistrement (un fichier envoyé, un lien Google Drive ou n’importe quel lien audio) se lit dans le mini-lecteur. Utilise-y **Pause**, **Lecture** et **Arrêter**, et **Paroles** pour ouvrir le lecteur de morceau. Dans l’app, un enregistrement Google Drive se télécharge d’abord, puis se lit. Dans un navigateur, Google Drive ne le laisse pas se lire : ouvre-le dans Drive, ou ajoute le fichier au morceau.",
             "Un lien Spotify ou YouTube s’ouvre hors de l’app.",
             "Pour voir la grille, touche le morceau et ouvre l’onglet **Partition**. **Ouvrir la grille** ouvre une grille envoyée ou un lien de partition.",
           ],
@@ -1834,7 +1834,7 @@ const music: AreaText = {
           title: "Sur scène",
           items: [
             "Touchez ▶ sur un morceau pour le lire. L’écran de chacun passe à ce morceau et affiche **En cours** avec le temps.",
-            "Le lecteur en haut a **Lecture** / **Pause** ; à la fin d’un morceau, le même bouton lit le suivant. **Arrêter** demande un appui long, pour qu’un toucher par erreur ne coupe pas la musique.",
+            "La régie a son propre écran : la setlist à gauche, le morceau à droite dans la vue choisie (**Paroles**, **Paroles et accords**, **Grille d’accords**, **Gros accords** ; sur un téléphone, **Setlist** ouvre la liste). Touchez un morceau de la liste, balayez le morceau ou utilisez les flèches pour le préparer : seul votre écran bouge, le groupe et l’audio restent en place jusqu’à ce que **Lire en synchro** y amène tout le monde. À la fin d’un morceau, le suivant est déjà préparé. **Pause** met en pause ; **Arrêter** demande un appui long, pour qu’un toucher par erreur ne coupe pas la musique. **Retour à l’admin** demande d’abord et laisse l’audio jouer ; le bouton plein écran de la barre de régie rouvre l’écran.",
             "Un morceau sans audio, ou qui ne peut pas être lu ici, l’indique sur le lecteur, et **Lecture** devient **Lire le suivant** avec le premier morceau qui peut être lu. Pendant ce temps, le groupe le joue en live.",
             "Pour un morceau qui n’est pas dans la setlist, touchez + (**Lire un morceau hors setlist**) et choisissez-le dans le répertoire. Il entre dans la setlist juste après le morceau en cours, pour tous.",
             "Pour passer la main, l’autre admin touche **Régie : audio d’ici** sur son appareil, puis **La prendre** : votre audio s’arrête. **Désactiver** met fin à la régie sur votre appareil.",

@@ -197,7 +197,7 @@ const music: AreaText = {
           head: ["Tab", "Was er zeigt", "Wann"],
           rows: [
             ["**Text & Akkorde**", "Der Text des Songs. Die erste Zeile der Band-Notizen steht oben als Karte: Tippe darauf, um zu **Band-Notizen** zu springen. Wechsle zwischen **Songtext** und **Text & Akkorde**; bei den Akkorden transponieren − und + neben der Tonart, was du siehst.", "Immer. Er heißt **Songtext**, wenn der Song keine Akkorde hat"],
-            ["**Noten**", "Das Akkordchart. **Chart öffnen** öffnet das hochgeladene Chart oder den Noten-Link.", "Wenn der Song ein Akkordchart oder ein hochgeladenes Chart hat"],
+            ["**Noten**", "Das Akkordchart. **Chart öffnen** öffnet das hochgeladene Chart oder den Noten-Link. − und + neben der Tonart transponieren es für dich, mit derselben Tonart wie bei **Text & Akkorde**.", "Wenn der Song ein Akkordchart oder ein hochgeladenes Chart hat"],
             ["**Audio**", "**Aufnahme abspielen** spielt sie im Mini-Player ab, und sie läuft weiter, während du den Text liest; **Pause** hält sie an. Gibt es nur einen Link, heißt der Button **In Spotify öffnen** oder **In YouTube öffnen** und öffnet außerhalb der App.", "Wenn der Song eine Aufnahme oder einen Spotify- oder YouTube-Link hat"],
             ["**Band-Notizen**", "Was bei Proben notiert wurde und die Notizen der Band zum Song, oder „Noch keine Band-Notizen zu diesem Song.“", "Immer"],
             ["**Meine Notizen**", "Deine eigenen Notizen und Dateien zum Song. Nur du siehst sie (siehe [[my-notes-and-files]]).", "Immer"],
@@ -891,7 +891,7 @@ const music: AreaText = {
           type: "steps",
           items: [
             "Tippe im Repertoire in einer Songzeile auf den runden Button **Abspielen** oder tippe auf den Song und dann im Tab **Audio** auf **Aufnahme abspielen**.",
-            "Eine Aufnahme (eine hochgeladene Datei, ein Google-Drive-Link oder ein beliebiger Audio-Link) läuft im Mini-Player. Nutze dort **Pause**, **Abspielen** und **Stopp** und **Songtext**, um den Song-Reader zu öffnen.",
+            "Eine Aufnahme (eine hochgeladene Datei, ein Google-Drive-Link oder ein beliebiger Audio-Link) läuft im Mini-Player. Nutze dort **Pause**, **Abspielen** und **Stopp** und **Songtext**, um den Song-Reader zu öffnen. In der App wird eine Aufnahme aus Google Drive erst geladen und dann abgespielt. Im Browser lässt Google Drive sie nicht abspielen: Öffne sie in Drive oder lade die Datei zum Song hoch.",
             "Ein Spotify- oder YouTube-Link öffnet sich außerhalb der App.",
             "Um das Chart zu sehen, tippe auf den Song und öffne den Tab **Noten**. **Chart öffnen** öffnet ein hochgeladenes Chart oder einen Noten-Link.",
           ],
@@ -1834,7 +1834,7 @@ const music: AreaText = {
           title: "Auf der Bühne",
           items: [
             "Tippe bei einem Song auf ▶, um ihn abzuspielen. Der Bildschirm aller springt zu diesem Song und zeigt **Läuft gerade** mit der Zeit.",
-            "Der Player oben hat **Abspielen** / **Pause**; am Ende eines Songs spielt dieselbe Taste den nächsten. **Stopp** muss gedrückt gehalten werden, damit ein versehentlicher Tipp die Musik nicht abbricht.",
+            "Die Regie hat einen eigenen Bildschirm: links die Setlist, rechts der Song in der gewählten Ansicht (**Songtext**, **Text & Akkorde**, **Akkordchart**, **Große Akkorde**; am Handy öffnet **Setlist** die Liste). Tippe auf einen Song in der Liste, wische über den Song oder nutze die Pfeile, um ihn vorzumerken: Nur dein Bildschirm wechselt, Band und Audio bleiben, bis **Synchron abspielen** alle dorthin bringt. Am Ende eines Songs ist der nächste schon vorgemerkt. **Pause** pausiert; **Stopp** muss gedrückt gehalten werden, damit ein versehentlicher Tipp die Musik nicht abbricht. **Zurück zu Admin** fragt vorher und lässt das Audio weiterlaufen; die Vollbild-Taste in der Regie-Leiste holt den Bildschirm zurück.",
             "Ein Song ohne Audio, oder einer, der hier nicht abspielbar ist, zeigt das im Player, und aus **Abspielen** wird **Nächsten abspielen** mit dem ersten Song, der laufen kann. Die Band spielt ihn so lange live.",
             "Für einen Song, der nicht in der Setlist ist, tippe auf + (**Song außerhalb der Setlist spielen**) und wähle ihn im Repertoire. Er kommt direkt nach dem aktuellen Song in die Setlist, für alle.",
             "Zum Übergeben tippt der andere Admin auf seinem Gerät auf **Regie: Audio von hier** und dann auf **Übernehmen**: dein Audio stoppt. **Deaktivieren** beendet die Regie auf deinem Gerät.",
