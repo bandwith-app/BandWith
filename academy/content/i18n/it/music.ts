@@ -197,7 +197,7 @@ const music: AreaText = {
           head: ["Scheda", "Cosa mostra", "Quando"],
           rows: [
             ["**Testo e accordi**", "Le parole del brano. La prima riga delle note per la band sta in cima in un riquadro: toccalo per passare a **Note per la band**. Passa da **Testo** a **Testo e accordi**; sugli accordi, − e + accanto alla tonalità traspongono quello che vedi.", "Sempre. Si chiama **Testo** se il brano non ha accordi"],
-            ["**Spartito**", "La griglia degli accordi. **Apri spartito** apre lo spartito caricato o il link allo spartito.", "Se il brano ha una griglia accordi o uno spartito caricato"],
+            ["**Spartito**", "La griglia degli accordi. **Apri spartito** apre lo spartito caricato o il link allo spartito. − e + attorno alla tonalità lo traspongono per te, con la stessa tonalità di **Testo e accordi**.", "Se il brano ha una griglia accordi o uno spartito caricato"],
             ["**Audio**", "**Ascolta la registrazione** la fa partire nel mini player, e continua a suonare mentre leggi il testo; **Pausa** la ferma. Con solo un link, il pulsante è **Apri in Spotify** o **Apri in YouTube** e si apre fuori dall’app.", "Se il brano ha una registrazione o un link Spotify o YouTube"],
             ["**Note per la band**", "Quello che è stato annotato alle prove e le note della band sul brano, oppure “Ancora nessuna nota della band su questo brano.”", "Sempre"],
             ["**Le mie note**", "Le tue note e i tuoi file sul brano. Li vedi solo tu (vedi [[my-notes-and-files]]).", "Sempre"],

@@ -104,6 +104,22 @@ describe('SongPage (Part U · U2.4)', () => {
     expect(screen.queryByRole('button', { name: /^Edit$/ })).toBeNull();
   });
 
+  it('the Chart tab has Transpose too, and the structure follows it', () => {
+    localStorage.clear();
+    render(<SongPage {...props()} />);
+    fireEvent.click(screen.getByRole('tab', { name: 'Chart' }));
+    const panel = screen.getByRole('tabpanel', { name: 'Chart' });
+    const group = within(panel).getByRole('group', { name: 'Transpose' });
+    expect(panel.textContent).toContain('E♭m7');
+    fireEvent.click(within(group).getByRole('button', { name: 'Transpose up a semitone' }));
+    // Ebm7 → Em7, Ab7 → A7: the key shown and every chord of the structure move.
+    expect(group.textContent).toContain('Em');
+    expect(panel.textContent).toContain('Em7');
+    expect(panel.textContent).not.toContain('E♭m7');
+    expect(panel.textContent).toContain('A7');
+    localStorage.clear();
+  });
+
   it('the Band notes tab shows the band’s notes', () => {
     render(<SongPage {...props()} />);
     fireEvent.click(screen.getByRole('tab', { name: 'Band notes' }));
