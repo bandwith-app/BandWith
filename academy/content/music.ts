@@ -935,6 +935,7 @@ const music: AreaModule = {
             "Tap **Add note** (in Live, **Note**). **My notes** turn on by themselves; the first time a sheet explains what they are: tap **Got it**.",
             "A bar at the bottom of the screen says **Tap the line for your note**: tap the line you want, or **Whole song** for a note on the whole song. **Cancel** stops.",
             "Quicker: hold a line for half a second. **Note on this line** opens: tap **Note for me**.",
+            "The same menu copies the words: **Copy line** or **Copy all lyrics** (with My notes on, holding a line opens this menu instead of selecting the text).",
             "For a line, choose what the note is on: **Whole line**, one of its words, or one of its chords.",
             "Type in **My note** and tap **Save note**.",
             "**Note saved on “…”** tells you where it went.",

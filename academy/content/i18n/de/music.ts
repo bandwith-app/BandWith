@@ -925,6 +925,7 @@ const music: AreaText = {
             "Tippe auf **Notiz hinzufügen** (in Live **Notiz**). **Meine Notizen** schalten sich von selbst ein; beim ersten Mal erklärt ein Fenster, was das ist: Tippe auf **Verstanden**.",
             "Eine Leiste unten am Bildschirm sagt **Tippe auf die Zeile für deine Notiz**: Tippe auf die gewünschte Zeile oder auf **Ganzer Song** für eine Notiz zum ganzen Song. **Abbrechen** beendet das.",
             "Schneller: Halte eine Zeile eine halbe Sekunde gedrückt. **Notiz zu dieser Zeile** öffnet sich: Tippe auf **Notiz für mich**.",
+            "Dasselbe Menü kopiert den Text: **Zeile kopieren** oder **Ganzen Text kopieren** (mit eingeschalteten Meine Notizen öffnet das Halten einer Zeile dieses Menü, statt den Text zu markieren).",
             "Wähle bei einer Zeile, worauf sich die Notiz bezieht: **Ganze Zeile**, eines ihrer Wörter oder einen ihrer Akkorde.",
             "Schreib in **Meine Notiz** und tippe auf **Notiz speichern**.",
             "**Notiz gespeichert bei „…“** zeigt dir, wo sie gelandet ist.",

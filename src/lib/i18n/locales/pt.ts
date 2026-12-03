@@ -2530,7 +2530,7 @@ const dict: Dictionary = {
   "File too large: max {mb} MB for audio.": "Arquivo grande demais: máx. {mb} MB para áudio.",
   "File too large: max {mb} MB for charts.": "Arquivo grande demais: máx. {mb} MB para partituras.",
   "Upload failed": "Falha no envio",
-  "Can't play this Drive file. In Google Drive, share it as “Anyone with the link”, or upload the MP3 to the song.": "Não é possível tocar este arquivo do Drive. No Google Drive, compartilhe com “Qualquer pessoa com o link” ou envie o MP3 para a música.",
+  "Can't play this Drive file. In Google Drive, share it as “Anyone with the link”, or upload the recording (MP3, M4A…) to the song.": "Não é possível tocar este arquivo do Drive. No Google Drive, compartilhe com “Qualquer pessoa com o link” ou envie a gravação (MP3, M4A…) para a música.",
   "Can't play this recording here.": "Não é possível tocar esta gravação aqui.",
   "This recording's link isn't valid.": "O link desta gravação não é válido.",
 
@@ -5543,6 +5543,13 @@ const dict: Dictionary = {
   "Includes": "Inclui",
   "Length": "Duração",
   "{minutes} min": "{minutes} min",
+  "Could not upload “{name}”. Check your connection. If the file is in Google Drive or iCloud, download it to your device first, then pick it again.": "Não foi possível enviar “{name}”. Verifique sua conexão. Se o arquivo estiver no Google Drive ou no iCloud, baixe-o primeiro no dispositivo e escolha-o de novo.",
+  "Could not read “{name}”. If it is in Google Drive or iCloud, download it to your device first, then pick it again.": "Não foi possível ler “{name}”. Se estiver no Google Drive ou no iCloud, baixe-o primeiro no dispositivo e escolha-o de novo.",
+  "the file": "o arquivo",
+  "The server took too long to answer. Try again in a moment.": "O servidor demorou demais para responder. Tente de novo daqui a pouco.",
+  "Copy line": "Copiar a linha",
+  "Copy all lyrics": "Copiar toda a letra",
+  "Could not copy. Turn off My notes, then select the text.": "Não foi possível copiar. Desative Minhas notas e selecione o texto.",
 };
 
 export default dict;

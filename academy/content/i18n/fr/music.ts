@@ -925,6 +925,7 @@ const music: AreaText = {
             "Touche **Ajouter une note** (dans le Live, **Note**). **Mes notes** s’activent toutes seules ; la première fois, une feuille explique à quoi elles servent : touche **Compris**.",
             "Une barre en bas de l’écran indique **Touche la ligne où tu veux la note** : touche la ligne voulue, ou **Tout le morceau** pour une note sur tout le morceau. **Annuler** pour sortir.",
             "Plus rapide : garde le doigt sur une ligne une demi-seconde. **Note sur cette ligne** s’ouvre : touche **Note pour moi**.",
+            "Le même menu copie les paroles : **Copier la ligne** ou **Copier toutes les paroles** (avec Mes notes activées, garder le doigt sur une ligne ouvre ce menu au lieu de sélectionner le texte).",
             "Pour une ligne, choisis sur quoi porte la note : **Toute la ligne**, un de ses mots ou un de ses accords.",
             "Écris dans **Ma note** et touche **Enregistrer la note**.",
             "**Note enregistrée sur « … »** te dit où elle est allée.",
