@@ -1,0 +1,160 @@
+/**
+ * A row's "…" menu, on <body> and placed by its button (release gate 12-03,
+ * D2). Inside the list it shared the list's stacking context: opening upward
+ * near the end of Contracts & docs, its first items (View, Download PDF) sat
+ * under the page title and could not be tapped. Here nothing in the page can
+ * cover it, and it never leaves the screen:
+ * - under the button when it fits, else above it, else as high as it can go;
+ *   in Laptop pose, on the button's half only (never across the fold);
+ * - taller than the screen, it scrolls;
+ * - it follows its button when the page scrolls, and closes once the button
+ *   leaves the screen; a tap outside closes it.
+ * Stays under the confirm sheets (z-170) and the Duo rail (z-190). Its button
+ * points at it (aria-controls={id}): a focus trap counts it in the button's layer.
+ */
+import React from 'react';
+import { createPortal } from 'react-dom';
+import { motion } from 'motion/react';
+import { cn } from '@/app/components/ui/utils';
+import { getPosture, type FoldBands } from '@/lib/posture';
+
+/** Space kept free at the top (status bar) and the bottom (home indicator, tab bar). */
+const EDGE = 8;
+const GAP = 4;
+
+export interface MenuPlace {
+  top: number;
+  right: number;
+  maxHeight: number;
+  up: boolean;
+}
+
+/** The part of the screen a menu may use, top and bottom edges in px. */
+export interface MenuArea {
+  top: number;
+  bottom: number;
+}
+
+/** Where a menu `height` px tall goes for a button at `anchor`, inside `area`, on a screen `vw` wide. */
+export function placeMenu(anchor: { top: number; bottom: number; right: number }, height: number, vw: number, area: MenuArea): MenuPlace {
+  const minTop = area.top + EDGE;
+  const maxBottom = area.bottom - EDGE;
+  const right = Math.max(EDGE, vw - anchor.right);
+  const below = maxBottom - (anchor.bottom + GAP);
+  const above = anchor.top - GAP - minTop;
+  if (height <= below) return { top: anchor.bottom + GAP, right, maxHeight: below, up: false };
+  if (height <= above) return { top: anchor.top - GAP - height, right, maxHeight: above, up: true };
+  // Fits on neither side: as much of it as the area holds, from the top down.
+  const room = Math.max(0, maxBottom - minTop);
+  const h = Math.min(height, room);
+  return { top: Math.max(minTop, maxBottom - h), right, maxHeight: room, up: true };
+}
+
+/**
+ * The area for a menu opened from `anchor`: the screen inside its safe
+ * insets; in Laptop pose only the half the button is on (nothing on the fold).
+ */
+export function menuArea(anchor: { top: number; bottom: number }, vh: number, safeTop: number, safeBottom: number, bands: FoldBands | null): MenuArea {
+  const screen = { top: safeTop, bottom: vh - safeBottom };
+  if (!bands) return screen;
+  const mid = (anchor.top + anchor.bottom) / 2;
+  return mid < bands.displayH ? { top: screen.top, bottom: bands.displayH } : { top: bands.deckTop, bottom: screen.bottom };
+}
+
+/** A CSS length variable (`--safe-top` is a calc of env() values) resolved to px. */
+const insetPx = (name: string) => {
+  if (typeof document === 'undefined') return 0;
+  const probe = document.createElement('div');
+  probe.style.cssText = `position:fixed;visibility:hidden;pointer-events:none;height:var(${name}, 0px)`;
+  document.body.appendChild(probe);
+  const h = probe.getBoundingClientRect().height;
+  probe.remove();
+  return Number.isFinite(h) ? h : 0;
+};
+
+export const AnchoredMenu: React.FC<{
+  /** The menu's id: the button that opens it says aria-controls={id}. */
+  id?: string;
+  /** The button that opened the menu. */
+  anchor: HTMLElement | null;
+  onClose: () => void;
+  className?: string;
+  children: React.ReactNode;
+}> = ({ id, anchor, onClose, className, children }) => {
+  const ref = React.useRef<HTMLDivElement | null>(null);
+  const [place, setPlace] = React.useState<MenuPlace | null>(null);
+  const closeRef = React.useRef(onClose);
+  closeRef.current = onClose;
+
+  // Placed by its button now, and again whenever the page scrolls or resizes.
+  const measure = React.useCallback(() => {
+    const el = ref.current;
+    if (!el || !anchor) return;
+    const r = anchor.getBoundingClientRect();
+    // The button scrolled off screen (or went away): the menu goes with it.
+    if (!anchor.isConnected || r.bottom < 0 || r.top > window.innerHeight) {
+      closeRef.current();
+      return;
+    }
+    const { posture, bands } = getPosture();
+    const area = menuArea(r, window.innerHeight, insetPx('--safe-top'), insetPx('--safe-bottom'), posture === 'tabletop' ? bands : null);
+    // The whole menu's height, even while it is capped and scrolls.
+    const natural = el.scrollHeight + (el.offsetHeight - el.clientHeight);
+    setPlace(placeMenu(r, natural, window.innerWidth, area));
+  }, [anchor]);
+
+  React.useLayoutEffect(measure, [measure]);
+
+  React.useEffect(() => {
+    let frame = 0;
+    const follow = (e: Event) => {
+      if (ref.current && e.target instanceof Node && ref.current.contains(e.target)) return;
+      if (!frame) frame = requestAnimationFrame(() => {
+        frame = 0;
+        measure();
+      });
+    };
+    window.addEventListener('scroll', follow, true);
+    window.addEventListener('resize', follow);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener('scroll', follow, true);
+      window.removeEventListener('resize', follow);
+    };
+  }, [measure]);
+
+  if (typeof document === 'undefined') return null;
+  return createPortal(
+    <>
+      {/* A tap anywhere else closes the menu (and does nothing else). */}
+      <div
+        className="fixed inset-0 z-[168]"
+        data-testid="menu-backdrop"
+        aria-hidden
+        onPointerDown={(e) => {
+          e.preventDefault();
+          onClose();
+        }}
+      />
+      <motion.div
+        ref={ref}
+        id={id}
+        initial={{ opacity: 0, scale: 0.95 }}
+        animate={{ opacity: 1, scale: 1 }}
+        exit={{ opacity: 0, scale: 0.95 }}
+        role="menu"
+        data-menu-up={place?.up ? '' : undefined}
+        className={cn('fixed z-[168] overflow-y-auto overscroll-contain', place?.up ? 'origin-bottom-right' : 'origin-top-right', className)}
+        style={
+          place
+            ? { top: place.top, right: place.right, maxHeight: place.maxHeight }
+            : // First frame: measured, not seen.
+              { top: 0, right: 0, visibility: 'hidden' }
+        }
+      >
+        {children}
+      </motion.div>
+    </>,
+    document.body,
+  );
+};
