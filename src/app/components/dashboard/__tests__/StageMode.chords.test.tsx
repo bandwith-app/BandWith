@@ -121,4 +121,26 @@ describe('Stage mode, live v2: chord-level follow', () => {
     expect(document.querySelector('[data-follow-chord]')).toBeNull();
     expect(document.querySelector('[data-line="0:0"]')?.hasAttribute('data-follow-now')).toBe(true);
   });
+
+  it('a chord row at the top of the verse: the row stays softly lit, its chord lights while the line is sung', () => {
+    // Live-ready songs (§3): the row takes no time; its chords loop under the sung lines, one a bar.
+    const rowSong = '# Verse\n♪ [Am] [F] [C] [G]\nFerry lights across the water\nStaten Island fading slow';
+    render(
+      <StageMode
+        title="Friday at the Bowery"
+        dateLabel="Fri 27 Nov"
+        date="2026-11-27"
+        steps={[]}
+        songs={[{ id: 'r1', songId: 's1', title: 'Ferry Lights', key: 'Am', bpm: 120, lyrics: rowSong, chart: null }]}
+        live={live(playing(2_600), true)}
+        onClose={vi.fn()}
+      />,
+    );
+    openSong();
+    // 2.6 s = bar 2: the second chord (F) of the row, while line 1 is sung.
+    expect(document.querySelector('[data-line="0:1"]')?.hasAttribute('data-follow-now')).toBe(true);
+    expect(document.querySelector('[data-line="0:0"]')?.hasAttribute('data-follow-row')).toBe(true);
+    expect(chordState('[data-line="0:0"] [data-chord="1"]')).toBe('now');
+  });
 });
+

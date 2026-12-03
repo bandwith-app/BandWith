@@ -15,7 +15,9 @@ import {
   startPlayhead,
   stopPlayhead,
   tickToBar,
+  type Timeline,
 } from './playhead';
+import { barsAndGaps, chartSong, chordsOverWords, introRowTwice, roadMapWords, rowAboveEachLine, rowThenLines, type FixtureSong } from './__fixtures__/liveReadySongs';
 
 const chart = (sections: [string, { chords: string[]; fermata?: boolean; time?: string; text?: string }[]][], time = '4/4'): SongChart => ({
   v: 1,
@@ -300,3 +302,107 @@ describe('playhead', () => {
     expect(parsePlayheadState(null)).toBeNull();
   });
 });
+
+// Live-ready songs (docs/plans/live-ready-songs.md §3): a chord row is the section's progression.
+describe('a chord row belongs to the sung lines after it', () => {
+  const tl = (song: FixtureSong, extra: Partial<Parameters<typeof buildTimeline>[0]> = {}) =>
+    buildTimeline({ lyrics: song.lyrics, bpm: song.bpm, chart: song.chart, durationSeconds: song.durationSeconds, ...extra })!;
+  const spans = (t: Timeline) => t.sections.map((s) => [s.label, s.start, s.length]);
+
+  it('row then four sung lines: the row takes no time, the lines share the section', () => {
+    const t = tl(rowThenLines);
+    // Verse: 4 lines (8 bars) over a 4-bar loop = 2 loops; Chorus: 2 lines (4 bars) = 1 loop.
+    expect(spans(t)).toEqual([
+      ['Verse', 0, 8],
+      ['Chorus', 8, 4],
+    ]);
+    // liveLines: the row, then its lines; the row starts with the first line.
+    expect(t.lines).toEqual([0, 0, 2, 4, 6, 8, 8, 10]);
+  });
+
+  it('the line lit while singing is the sung line, never the row', () => {
+    const t = tl(rowThenLines);
+    const head = startPlayhead({ from: 'x', songId: 'r', bpm: 120, startAt: 0 });
+    // Bar 0 (0 s): line 1 ("Ferry lights…"), not the row.
+    expect(playheadAt(t, head, 100).line).toBe(1);
+    expect(playheadAt(t, head, 16_100).line).toBe(6);
+  });
+
+  it('a section is rounded up to whole loops', () => {
+    // A 4-bar row over 3 lines (6 bars) → 8 bars.
+    const t = tl({ title: 'x', bpm: 120, lyrics: '# Verse\n♪ [Am] [F] [C] [G]\nOne\nTwo\nThree' });
+    expect(spans(t)).toEqual([['Verse', 0, 8]]);
+    expect(t.lines.map((x) => +x.toFixed(3))).toEqual([0, 0, 2.667, 5.333]);
+  });
+
+  it('a row above each line (chords over words) gets exactly its line\'s span', () => {
+    const t = tl(rowAboveEachLine);
+    expect(spans(t)).toEqual([['Verse', 0, 8]]);
+    expect(t.lines).toEqual([0, 0, 2, 2, 4, 4, 6, 6]);
+  });
+
+  it('a row with no sung lines after it is the section: its bars times "x2" / "(x3)"', () => {
+    const t = tl(introRowTwice);
+    // Intro: 4 bars x2 = 8 (not a flat 2). Verse: 1 loop. Outro "[G] | [D]  (x3)": 2 bars x3 = 6.
+    expect(spans(t)).toEqual([
+      ['Intro', 0, 8],
+      ['Verse', 8, 4],
+      ['Outro', 12, 6],
+    ]);
+  });
+
+  it('bar lines and the wide gap set the loop length', () => {
+    const t = tl(barsAndGaps);
+    // "[E] [A] | [B] | [E]" = 3 bars, 3 lines (6 bars) = 2 loops; "[A]  [E]  [B]  [B7]" = 4 bars.
+    expect(spans(t)).toEqual([
+      ['Verse', 0, 6],
+      ['Chorus', 6, 4],
+    ]);
+  });
+
+  it('"repeat" plays the row twice; "to top" is shown, not played', () => {
+    const t = tl(roadMapWords);
+    expect(spans(t)).toEqual([
+      ['Intro', 0, 4],
+      ['Verse', 4, 4],
+      ['Outro', 8, 2],
+    ]);
+  });
+
+  it('the duration fit stretches the sung sections in whole loops; instrumental rows keep their bars', () => {
+    // 120 BPM: 2 s a bar. 40 s = 20 bars over 12 written: Verse 13.3 → 3 loops (12), Chorus the rest (8).
+    expect(spans(tl({ ...rowThenLines, durationSeconds: 40 }))).toEqual([
+      ['Verse', 0, 12],
+      ['Chorus', 12, 8],
+    ]);
+    // Intro (8) and Outro (6) are played as written; the Verse takes the rest of 30 bars (66 s) in loops of 4.
+    const t = tl({ ...introRowTwice, durationSeconds: 66 });
+    expect(t.sections.map((s) => s.length)).toEqual([8, 16, 6]);
+  });
+
+  it('songs with no rows, chart songs and the line timing are unchanged', () => {
+    expect(spans(tl(chordsOverWords))).toEqual([
+      ['Verse', 0, 4],
+      ['Chorus', 4, 4],
+    ]);
+    const c = tl(chartSong);
+    expect(c.source).toBe('chart');
+    expect(c.bars.length).toBe(6);
+    expect(c.cues.map((q) => q.at)).toEqual([0, 2, 4]);
+    // The words' hash is the one stored before this change: saved timings stay valid.
+    expect([rowThenLines, rowAboveEachLine, introRowTwice, barsAndGaps, roadMapWords].map((s) => lyricsHash(s.lyrics))).toEqual(['f0bd74e3', '169b7573', '393bf1c7', 'bc893acf', 'e0083da8']);
+    const timing = { v: 1, hash: 'f0bd74e3', at: [0, 4, 8, 12, 16, 32, 32, 40], mode: 'tap' };
+    const timed = tl(rowThenLines, { lineTiming: timing });
+    expect(timed.timedLines).toBe(true);
+    expect(timed.lines).toEqual([0, 1, 2, 3, 4, 8, 8, 10]);
+  });
+
+  it('notes after a row ("to verse", "2nd time") are shown, not played: the line is still a row', () => {
+    const t = tl({ title: 'x', bpm: 120, lyrics: '# Intro\n♪ [A] [D]  to verse\n# Verse\n♪ [A] [E]  (2nd time: D instead of E)\nOne\nTwo' });
+    expect(spans(t)).toEqual([
+      ['Intro', 0, 2],
+      ['Verse', 2, 4],
+    ]);
+  });
+});
+

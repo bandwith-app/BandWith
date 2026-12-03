@@ -788,6 +788,7 @@ export const FollowArea: React.FC<{ follow: FollowTempo; accent: string; childre
     if (!root) return;
     root.querySelectorAll('[data-follow-now]').forEach((el) => el.removeAttribute('data-follow-now'));
     root.querySelectorAll('[data-follow-chord]').forEach((el) => el.removeAttribute('data-follow-chord'));
+    root.querySelectorAll('[data-follow-row]').forEach((el) => el.removeAttribute('data-follow-row'));
     if (!on || !frame) {
       lastTarget.current = null;
       return;
@@ -817,6 +818,9 @@ export const FollowArea: React.FC<{ follow: FollowTempo; accent: string; childre
         if (el && !(kind === 'next' && el.getAttribute('data-follow-chord') === 'now')) el.setAttribute('data-follow-chord', kind);
       };
       const { chart, lyric } = frame.chords;
+      // Live-ready songs (§3): a chord row looping under the sung lines stays softly lit while it plays.
+      const rowLine = lyric.now?.key ? lyric.now.key.split(':').slice(0, 2).join(':') : null;
+      if (rowLine && rowLine !== frame.line) root.querySelector(`[data-line="${rowLine}"]`)?.setAttribute('data-follow-row', '');
       chord(chart.now?.key, 'now', 'chart');
       chord(lyric.now?.key, 'now', 'lyric');
       chord(lyric.now?.box, 'now', 'box');
