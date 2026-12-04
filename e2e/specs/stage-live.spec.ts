@@ -815,8 +815,13 @@ test.describe('Stage manager mode (Regia): the admin plays, the band follows', (
     // The native Duo's geometry (gate 3 on 69b588e4e): the card ends at 418, the song's strip runs 430–543,
     // 113 px. Chromium's fonts leave it a little taller: held to 113 at most (it still shrinks while the
     // count-in's line takes room, as natively, where the first placement saw it 43 px high).
+    // Only where the song is one column, as on the Duo: the iPad's wide pane sets the lyrics in two
+    // CSS columns under a taller strip, and keeps that real geometry (WebKit on Linux, CI's, doesn't
+    // hold a sticky box inside CSS columns, so a 113 px cap there tests a strip no device shows).
     await app.page.evaluate(() => {
-      for (const box of Array.from(document.querySelectorAll<HTMLElement>('[data-stage-song-body]'))) box.style.maxHeight = '113px';
+      for (const box of Array.from(document.querySelectorAll<HTMLElement>('[data-stage-song-body]'))) {
+        if (box.closest('[data-lyric-cols]')?.getAttribute('data-lyric-cols') !== '2') box.style.maxHeight = '113px';
+      }
     });
     await app.settle();
     await transport.getByRole('button').nth(1).click();
