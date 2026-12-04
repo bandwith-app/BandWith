@@ -51,7 +51,7 @@ import { NoteSheetsHost, RehearsalNotesBar, marksToWrite, useNoteSheets, type Li
 import { EarlierNotesSheet } from './FromLastTime';
 import { openCountBySong } from '@/lib/toPractise';
 import type { StageRegia } from '@/app/components/event/useStageRegia';
-import { NowPlayingStrip, RegiaBar, RegiaExtraSheet, RegiaOptionsEntry, RegiaRowPlay } from './StageRegia';
+import { NowPlayingStrip, RegiaBar, RegiaExtraSheet, RegiaOptionsEntry, RegiaPinned, RegiaRowPlay } from './StageRegia';
 import { StageRegiaFull, useRegiaFullScreen } from './StageRegiaFull';
 import { enterScreen } from '@/lib/appAnalytics';
 import { WaitingChangesTag } from '@/app/components/event/WaitingChangesTag';
@@ -681,6 +681,32 @@ export const StageMode: React.FC<StageModeProps> = ({
   const shortScreen = useShortScreen();
   const regiaPlayer = regiaOn && shortScreen;
   const compactHead = (showLyrics || layoutFull || regiaPlayer) && !split;
+  // A phone or the closed Duo on its side: the Stage manager card scrolls with the song in one column,
+  // and the follow scroll takes it off the top. Its head (Turn off, full screen, back to the card) then
+  // pins atop the column, during playback and after Stop (release gate 3, D7-follow).
+  const regiaPinnable = !!regia?.on && showLyrics && !split && !!regiaBar && !regiaInOptions && !regiaInDeck;
+  const [regiaCardOut, setRegiaCardOut] = useState(false);
+  useEffect(() => {
+    const root = sectionRef.current;
+    if (!regiaPinnable || !root) {
+      setRegiaCardOut(false);
+      return;
+    }
+    const measure = () => {
+      const card = root.querySelector<HTMLElement>('[data-regia-card]');
+      if (!card) return setRegiaCardOut(false);
+      const top = root.getBoundingClientRect().top + (parseFloat(getComputedStyle(root).paddingTop) || 0);
+      // Out once its head row (label, full screen, Turn off: 56 px) has gone past the column's top.
+      setRegiaCardOut(card.getBoundingClientRect().top + 56 <= top);
+    };
+    measure();
+    root.addEventListener('scroll', measure, { passive: true });
+    window.addEventListener('resize', measure);
+    return () => {
+      root.removeEventListener('scroll', measure);
+      window.removeEventListener('resize', measure);
+    };
+  }, [regiaPinnable]);
   // Reading a song with room to the side (phone on its side, iPad, both Duo
   // panes): the setlist stays beside it, one tap to another song.
   // The layout's breakpoints read the window, but next to a list pane (iPad,
@@ -1053,6 +1079,15 @@ export const StageMode: React.FC<StageModeProps> = ({
                 })
               }
               className="pb-2"
+            />
+          )}
+          {regiaPinnable && regiaCardOut && regia && (
+            <RegiaPinned
+              regia={regia}
+              title={songs.find((s) => !!s.id && s.id === regia.loadedId)?.title ?? null}
+              onShowCard={() => sectionRef.current?.querySelector('[data-regia-card]')?.scrollIntoView({ block: 'start', behavior: 'smooth' })}
+              onFullScreen={() => setRegiaFullPref(true)}
+              accent={accentColor}
             />
           )}
           {regiaBar && !regiaInOptions && !regiaInDeck && regiaBar}

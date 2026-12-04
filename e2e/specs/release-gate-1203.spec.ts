@@ -1,4 +1,6 @@
+import type { Locator } from '@playwright/test';
 import { test, expect } from '../fixtures';
+import { SEED, eventDetail, openEvent } from '../support/flows';
 import { hubRow, openHubPage } from '../support/hub';
 import { openRepertoire, openSong, songPage } from '../support/songs';
 
@@ -312,4 +314,105 @@ test('@smoke Contracts: a card\'s "…" menu never opens over its own button, no
     await expect(menu).toHaveCount(0);
   }
   expect(covered, 'menu items over their own "…", or under something else').toEqual([]);
+});
+
+test('@smoke Home, Calendar, Chat and a gig’s detail with the mini player on (its error state too): their end scrolls clear of it (gate 3, N4)', async ({ app }) => {
+  // Release gate 3, 12-03: Duo closed, a recording playing, Home scrolled to the very end: the last
+  // Quick actions row (To-do lists, Contracts, Analytics) stayed under the mini player. #464 gave the
+  // hub pages its clearance; the app's own column (Home, Calendar, Chat…) had none.
+  const { page } = app;
+  await page.route('**://drive.usercontent.google.com/**', (r) => r.fulfill({ status: 403, contentType: 'text/html', body: '<html>403</html>' }));
+  await page.goto('/');
+  await expect(page.getByRole('button', { name: app.t('Home'), exact: true }).first()).toBeVisible({ timeout: 30_000 });
+  await expect.poll(() => page.evaluate(() => !!localStorage.getItem('bw-demo-db-v7')), { timeout: 30_000 }).toBe(true);
+  await page.evaluate(() => {
+    const k = 'bw-demo-db-v7';
+    const db = JSON.parse(localStorage.getItem(k) || '{}');
+    db.songs.find((x: { title: string }) => x.title === 'Paper Boats').audio_url = 'https://drive.google.com/file/d/1abcdefghijklmnopqrstu/view';
+    localStorage.setItem(k, JSON.stringify(db));
+  });
+  await page.reload();
+  await app.settle();
+  await openRepertoire(app);
+  await openSong(app, 'Paper Boats');
+  await songPage(app).getByRole('tab', { name: app.t('Audio'), exact: true }).click();
+  await songPage(app).getByRole('button', { name: app.t('Play the recording') }).filter({ visible: true }).first().click();
+  const player = page.getByRole('region', { name: app.t('Now playing') });
+  await expect(player.getByRole('alert')).toBeVisible({ timeout: 15_000 });
+
+  const under: string[] = [];
+  // The Drive message keeps the player in its error state, two lines taller (gate 3 measured it on
+  // Android: 575–707 instead of 635–707): the room it needs follows its real height.
+  /** Scrolled to its end, the page's last text and controls rest 12 px or more above the player. */
+  const endsClear = async (label: string, col: Locator) => {
+    const p = (await player.boundingBox())!;
+    const hidden = await col.evaluate((c, pr) => {
+      const out: string[] = [];
+      for (const el of Array.from(c.querySelectorAll<HTMLElement>('button, a, [role="button"], h2, h3, p, li'))) {
+        const r = el.getBoundingClientRect();
+        // The player's own region, and the bars pinned under it by design.
+        if (r.width === 0 || r.height === 0 || el.closest('[role="region"], [data-testid="ed-primary-bar"], [data-testid="ed-answer-bar"]')) continue;
+        if (!el.checkVisibility({ visibilityProperty: true, opacityProperty: true })) continue;
+        const across = r.left < pr.x + pr.width && r.right > pr.x;
+        // Within the 12 px gap, or under the player (rounding: half a pixel).
+        const tooLow = r.bottom > pr.y - 12 + 0.5 && r.top < pr.y + pr.height;
+        // Only what the page ends with can't scroll clear: the rest scrolls past the player.
+        const nearEnd = r.bottom > c.getBoundingClientRect().bottom - 400;
+        if (across && tooLow && nearEnd) out.push(`${(el.getAttribute('aria-label') || el.textContent || el.tagName).trim().slice(0, 30)} ${Math.round(r.top)}–${Math.round(r.bottom)}`);
+      }
+      return out;
+    }, p);
+    for (const h of hidden) under.push(`${label}: ${h} within 12 px of the player ${Math.round(p.y)}–${Math.round(p.y + p.height)}`);
+  };
+  for (const tab of ['Home', 'Calendar', 'Chat']) {
+    // Back out of the song and Repertoire (full-screen pages on phones) until the tab can be tapped.
+    // Chat's tab reads "Chat, 2 unread" with messages waiting.
+    const go = page.getByRole('button', { name: new RegExp(`^${app.t(tab)}(,|$)`) }).filter({ visible: true }).first();
+    const reachable = async (l: ReturnType<typeof page.locator>) =>
+      (await l.count()) > 0 &&
+      (await l.isVisible()) &&
+      l.evaluate((el) => {
+        const r = el.getBoundingClientRect();
+        return el.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2));
+      });
+    for (let i = 0; i < 4 && !(await reachable(go)); i += 1) {
+      const backs = page.getByRole('button', { name: new RegExp(`^(${app.t('Back')}|${app.t('Go back')})$`) }).filter({ visible: true });
+      let went = false;
+      for (let j = (await backs.count()) - 1; j >= 0 && !went; j -= 1) {
+        if (await reachable(backs.nth(j))) {
+          await backs.nth(j).click();
+          went = true;
+        }
+      }
+      if (!went) await page.keyboard.press('Escape');
+      await app.settle();
+    }
+    await go.click();
+    await app.settle();
+    await expect(player).toBeVisible();
+    const main = page.locator('.bw-pane-main').filter({ visible: true }).first();
+    await main.evaluate((el) => (el.scrollTop = el.scrollHeight));
+    await app.settle();
+    await endsClear(tab, main);
+  }
+
+  // A gig's detail (Rider & stage, the gate's page): its end clears the player too, the player
+  // resting on the pinned Next step bar ("Complete: setlist, rider +1"), which stays under it.
+  await page.keyboard.press('Escape');
+  await openEvent(app, SEED.corporateGig);
+  const detail = eventDetail(app);
+  const rider = detail.getByRole('tab', { name: new RegExp(`^${app.t('Rider & stage')}`, 'i') }).filter({ visible: true });
+  if (await rider.count()) await rider.first().click();
+  await app.settle();
+  await expect(detail.getByTestId('ed-primary-bar')).toBeVisible();
+  // The page scrolls, or in Laptop pose the sheet on the Deck does (the page stays put).
+  await detail.evaluate((d) => {
+    const box = Array.from(d.querySelectorAll<HTMLElement>('.bw-ed-scroll, .bw-ed-sheet')).find((el) => /(auto|scroll)/.test(getComputedStyle(el).overflowY));
+    box?.setAttribute('data-e2e-scroller', '');
+  });
+  const scroll = detail.locator('[data-e2e-scroller]');
+  await scroll.evaluate((el) => (el.scrollTop = el.scrollHeight));
+  await app.settle();
+  await endsClear('Gig detail', scroll);
+  expect(under, 'the end of a page under the mini player').toEqual([]);
 });

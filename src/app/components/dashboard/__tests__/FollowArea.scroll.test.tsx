@@ -50,8 +50,12 @@ const LAYOUT: [string, DOMRect][] = [
 
 let scrolledTo: number | null = null;
 
+/** The Duo's upright half as it is (gate 3): the box padded 8 px on top, so the title sticks at 8, not 0. */
+let padTop = 0;
+
 const mountLaptopSong = () => {
   vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+    if (this.hasAttribute('data-pinned')) return rect(padTop, 110 - padTop);
     for (const [key, r] of LAYOUT) {
       const [attr, value] = key.split('=');
       if (this.hasAttribute(attr) && (value === undefined || this.getAttribute(attr) === value)) return r;
@@ -68,7 +72,7 @@ const mountLaptopSong = () => {
     if (this.hasAttribute('data-box') && typeof opts === 'object') scrolledTo = opts.top ?? null;
   } as typeof HTMLElement.prototype.scrollTo;
   render(
-    <div data-box="" style={{ overflowY: 'auto' }}>
+    <div data-box="" style={{ overflowY: 'auto', paddingTop: padTop }}>
       <div data-pinned="" className="sticky top-0" style={{ position: 'sticky', top: 0 }}>
         Ferry Lights
       </div>
@@ -84,6 +88,7 @@ const mountLaptopSong = () => {
 };
 
 afterEach(() => {
+  padTop = 0;
   cleanup();
   vi.restoreAllMocks();
   scrolledTo = null;
@@ -97,6 +102,17 @@ describe('Live follow scroll under a pinned title (Duo laptop, N2)', () => {
     const pinnedBottom = 110;
     // On screen after the scroll: the chord row below the pinned title, the sung line above the bottom.
     expect(420 - y, 'chord row top').toBeGreaterThanOrEqual(pinnedBottom);
+    expect(526 + 46 - y, 'sung line bottom').toBeLessThanOrEqual(455);
+  });
+
+  it('counts the title when it sticks below the box’s top edge (gate 3: the Duo’s half is padded 8 px)', () => {
+    // Gate 3, 12-03: the title stuck at y 8 inside a box starting at 0 and was not counted as pinned,
+    // so the sung line went a third of the way down the whole half and the lit chord row under the title.
+    padTop = 8;
+    mountLaptopSong();
+    expect(scrolledTo).not.toBeNull();
+    const y = scrolledTo!;
+    expect(420 - y, 'chord row top').toBeGreaterThanOrEqual(110);
     expect(526 + 46 - y, 'sung line bottom').toBeLessThanOrEqual(455);
   });
 });

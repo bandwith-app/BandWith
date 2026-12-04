@@ -150,6 +150,81 @@ export const RegiaOptionsEntry: React.FC<{ regia: StageRegia; onFullScreen: () =
 };
 
 /** The admin's Regia: off (turn it on), or on (the player). */
+/**
+ * The Stage manager card's head, pinned atop a column that scrolls the card away with the song
+ * (a phone or the closed Duo on its side): Turn off, its full screen and a way back to the card
+ * (warnings, errors, Play/Stop) stay one tap away while the follow scroll runs, and after Stop
+ * (release gate 3, D7-follow). It takes no room in the column: shown only while the card is out
+ * of view, over what scrolls under it. A `.sticky` box, so the follow scroll keeps the sung line
+ * below it (StageFollow's pinnedCover).
+ */
+export const RegiaPinned: React.FC<{
+  regia: StageRegia;
+  title: string | null;
+  onShowCard: () => void;
+  onFullScreen?: () => void;
+  accent: string;
+}> = ({ regia, title, onShowCard, onFullScreen, accent }) => {
+  const t = useT();
+  // Something on the card wants reading: the speaker warning, a song that can't play, a failed download.
+  const warn = !!regia.outputWarning || !!regia.error || regia.failed.length > 0;
+  return (
+    <div
+      data-regia-pinned
+      className="sticky top-0 z-20 h-14 shrink-0 flex items-center gap-2 bg-black border-b px-1"
+      // Its own height, given back: the column's content doesn't move when it shows (4 px: the column's gap).
+      style={{ marginBottom: 'calc(-3.5rem - 4px)', borderColor: accent }}
+    >
+      <button
+        type="button"
+        onClick={() => {
+          haptic.tap();
+          onShowCard();
+        }}
+        aria-label={t('Stage manager')}
+        className="flex-1 min-w-0 min-h-11 flex items-center gap-2 text-left"
+      >
+        {warn ? (
+          <AlertTriangle className="w-4 h-4 shrink-0" style={{ color: accent }} aria-hidden />
+        ) : (
+          <Volume2 className="w-4 h-4 shrink-0" style={{ color: accent }} aria-hidden />
+        )}
+        <span className="flex-1 min-w-0 flex flex-col">
+          <span className="bw-label-xs text-white truncate">{t('Stage manager')}</span>
+          <span className="flex items-baseline gap-1.5 min-w-0 bw-body-sm text-white/70" style={MONO}>
+            {title && <span className="truncate min-w-0">{title}</span>}
+            <span className="shrink-0">{formatClock(regia.positionMs)}</span>
+          </span>
+        </span>
+      </button>
+      {onFullScreen && (
+        <button
+          type="button"
+          onClick={() => {
+            haptic.tap();
+            onFullScreen();
+          }}
+          aria-label={t('Stage manager full screen')}
+          title={t('Stage manager full screen')}
+          className="w-11 h-11 flex items-center justify-center rounded-full border border-white/30 text-white shrink-0"
+        >
+          <Maximize className="w-5 h-5" aria-hidden />
+        </button>
+      )}
+      <button
+        type="button"
+        onClick={() => {
+          haptic.tap();
+          regia.turnOff();
+        }}
+        className="min-h-11 px-3 rounded-full border border-white/30 text-white/80 bw-label-xs whitespace-nowrap shrink-0"
+      >
+        {t('Turn off')}
+      </button>
+    </div>
+  );
+};
+
 export const RegiaBar: React.FC<BarProps> = ({ regia, songs, currentIndex, canAddSongs, onAddSong, onFullScreen, accent, className }) => {
   const t = useT();
   const [asking, setAsking] = useState(false);
@@ -271,6 +346,7 @@ export const RegiaBar: React.FC<BarProps> = ({ regia, songs, currentIndex, canAd
     <>
       <section
         aria-label={t('Stage manager')}
+        data-regia-card
         // Shrinks when the screen is short (a phone with the times grid above): only the output
         // line scrolls, the status and the Play controls always stay in view. Never below them:
         // no min-h-0 / overflow-hidden here, so its least height is its fixed rows (the messages

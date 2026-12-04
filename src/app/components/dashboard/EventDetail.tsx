@@ -28,6 +28,7 @@ import {
 import { springs } from '@/styles/motion';
 import { EventData } from './EventCard';
 import { WeatherWidget } from '@/app/components/ui/WeatherWidget';
+import { MiniPlayerEndSpacer } from '@/app/components/ui/MiniPlayerEndSpacer';
 import { isOwedPayout } from '@/lib/payoutsDue';
 import { supabase } from '@/lib/supabase';
 import { useBand } from '@/lib/BandContext';
@@ -2700,6 +2701,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                 </section>
               )}
             </div>
+            {/* The page's end clears the mini player; the bars below stay under it (gate 3, N4). */}
+            <MiniPlayerEndSpacer watch={`${showAnswerBar}-${!!(primary && primaryText)}`} />
             {/* ─── ANSWER BAR (an answer still to give: fixed at the bottom) ─── */}
             {showAnswerBar && (
               <section
