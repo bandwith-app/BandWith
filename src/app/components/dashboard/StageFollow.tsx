@@ -880,7 +880,6 @@ export const FollowArea: React.FC<{ follow: FollowTempo; accent: string; childre
     root.querySelectorAll('[data-follow-row]').forEach((el) => el.removeAttribute('data-follow-row'));
     root.querySelectorAll('[data-follow-pin]').forEach((el) => el.removeAttribute('data-follow-pin'));
     if (!on || !frame) {
-      lastRow.current?.removeAttribute('data-follow-stuck');
       lastTarget.current = null;
       lastRow.current = null;
       root.style.paddingBottom = '';
@@ -931,17 +930,12 @@ export const FollowArea: React.FC<{ follow: FollowTempo; accent: string; childre
         while (pin.parentElement && pin.parentElement !== root && pin.parentElement.childElementCount === 1) pin = pin.parentElement;
         pin.setAttribute('data-follow-pin', '');
         const fit = (box: HTMLElement, el: HTMLElement) => {
-          const boxTop = box.getBoundingClientRect().top;
-          const cover = pinnedCover(box, boxTop);
+          const cover = pinnedCover(box, box.getBoundingClientRect().top);
           const pad = parseFloat(getComputedStyle(box).paddingTop) || 0;
           el.style.top = `${Math.max(0, cover - pad)}px`;
-          // Stuck, its backdrop reaches up past its top edge (follow.css): only then, so in the flow it
-          // never hides the line above it.
-          el.toggleAttribute('data-follow-stuck', el.getBoundingClientRect().top <= boxTop + Math.max(pad, cover) + 0.5);
           return cover;
         };
         if (pin !== lastRow.current) {
-          lastRow.current?.removeAttribute('data-follow-stuck');
           const box = scroller(pin);
           if (box) {
             if (pinCover.current?.box !== box) {
