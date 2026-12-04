@@ -1604,6 +1604,8 @@ export const EventsView: React.FC<EventsViewProps> = ({
                   ) : (
                     <p className="bw-body-sm text-muted-foreground">{t('Search by title, venue, city, client or notes.')}</p>
                   )}
+                  {/* Its end scrolls clear of the mini player (gate 3, N4: in a phone held sideways the only result lay under it). */}
+                  <div className="bw-end-spacer shrink-0 pointer-events-none" style={{ height: 0 }} aria-hidden="true" />
                 </div>
               </motion.div>
             );

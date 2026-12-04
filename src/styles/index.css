@@ -599,6 +599,15 @@
   height: var(--bw-mini-player-clear, 0px);
 }
 
+/* A page that ends on bars pinned at its bottom (a gig's Next step / RSVP): its end
+   rests above the player, less what the bars already take (MiniPlayerEndSpacer). */
+.bw-player-end-spacer {
+  height: 0;
+}
+:root[data-bw-mini-player] .bw-player-end-spacer {
+  height: max(0px, calc(var(--bw-mini-player-clear, 0px) - var(--bw-end-below, 0px)));
+}
+
 /* The song page (`.bw-song-page`) is one scroller too: in Laptop pose its
    head (title, chips, tabs) holds the Display and stays, with the tabs
    resting just above the hinge; the words, notes and the pinned Practise bar
