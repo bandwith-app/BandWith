@@ -812,34 +812,87 @@ test.describe('Stage manager mode (Regia): the admin plays, the band follows', (
     await app.settle();
 
     const transport = app.page.getByRole('button', { name: app.t('Previous song'), exact: true }).filter({ visible: true }).first().locator('..');
+    // The native Duo's geometry (gate 3 on 69b588e4e): the card ends at 418, the song's strip runs 430–543,
+    // 113 px. Chromium's fonts leave it a little taller: held to 113 at most (it still shrinks while the
+    // count-in's line takes room, as natively, where the first placement saw it 43 px high).
+    await app.page.evaluate(() => {
+      for (const box of Array.from(document.querySelectorAll<HTMLElement>('[data-stage-song-body]'))) box.style.maxHeight = '113px';
+    });
+    await app.settle();
     await transport.getByRole('button').nth(1).click();
-    const clipped: string[] = [];
-    // A section's later lines, the farthest from the row atop it: the verse's 2nd to 4th, the chorus's 2nd and 4th.
-    for (const line of ['Staten Island fading slow', 'Every horn a little louder', 'Calling everyone I know', 'Hold the rail and sing it home', 'All the way back home']) {
-      const now = app.page.locator('[data-line][data-follow-now]').filter({ hasText: line }).filter({ visible: true });
-      await expect(now).toHaveCount(1, { timeout: 30_000 });
-      // The follow scroll is smooth: let it land.
-      await app.page.waitForTimeout(900);
-      const seen = await now.evaluate((el) => {
-        let box: HTMLElement | null = el.parentElement;
+    // The whole song, sampled every 100 ms: the first line of each section and the song's last line too,
+    // for as long as they're sung (gate 3: line 1 lay under the pinned row; the last row unpinned and
+    // went behind the card; a sliver of the line before peeked under the pinned row).
+    const clipped = await app.page.evaluate(async () => {
+      const bad = new Map<string, { n: number; what: string }>();
+      const note = (key: string, what: string) => {
+        const b = bad.get(key) ?? { n: 0, what };
+        b.n += 1;
+        b.what = what;
+        bad.set(key, b);
+      };
+      let lastLine: Element | null = null;
+      let changedAt = 0;
+      let sawAny = false;
+      let quietSince = 0;
+      const t0 = performance.now();
+      while (performance.now() - t0 < 75_000) {
+        await new Promise((r) => setTimeout(r, 100));
+        const sung = document.querySelector<HTMLElement>('[data-follow-on] [data-line][data-follow-now]:not([data-chord-row])');
+        if (!sung) {
+          if (sawAny && !quietSince) quietSince = performance.now();
+          if (sawAny && performance.now() - quietSince > 4000) break;
+          continue;
+        }
+        sawAny = true;
+        quietSince = 0;
+        if (sung !== lastLine) {
+          lastLine = sung;
+          changedAt = performance.now();
+        }
+        // The follow scroll is smooth: judge where it rests. The count-in covers the whole screen by design.
+        if (performance.now() - changedAt < 800 || document.querySelector('.bw-countin')) continue;
+        let box: HTMLElement | null = sung.parentElement;
         while (box && !/(auto|scroll)/.test(getComputedStyle(box).overflowY)) box = box.parentElement;
-        const b = (box ?? document.documentElement).getBoundingClientRect();
+        if (!box) continue;
+        const b = box.getBoundingClientRect();
         const lo = Math.max(0, b.top);
         const hi = Math.min(window.innerHeight, b.bottom);
-        /** Whole inside the song's strip, and the top element at its left edge, top and bottom (nothing over it). */
+        const label = (sung.textContent ?? '').trim().slice(0, 32);
         const whole = (e: Element) => {
           const r = e.getBoundingClientRect();
           const x = r.left + 6;
-          const inside = r.top >= lo - 0.5 && r.bottom <= hi + 0.5;
-          const clear = [r.top + 2, r.top + r.height / 2, r.bottom - 2].every((y) => e.contains(document.elementFromPoint(x, y)));
-          return { ok: inside && clear, at: `${Math.round(r.top)}–${Math.round(r.bottom)}` };
+          return r.top >= lo - 0.5 && r.bottom <= hi + 0.5 && [r.top + 2, r.top + r.height / 2, r.bottom - 2].every((y) => e.contains(document.elementFromPoint(x, y)));
         };
-        const row = el.closest('[data-follow-on]')?.querySelector('[data-follow-row]');
-        return { line: whole(el), row: row ? whole(row) : null, strip: `${Math.round(lo)}–${Math.round(hi)}` };
-      });
-      if (!seen.line.ok) clipped.push(`"${line}" ${seen.line.at} (strip ${seen.strip})`);
-      if (seen.row && !seen.row.ok) clipped.push(`chord row for "${line}" ${seen.row.at} (strip ${seen.strip})`);
-    }
+        const at = (e: Element) => {
+          const r = e.getBoundingClientRect();
+          const hit = document.elementFromPoint(r.left + 6, r.top + 2);
+          const over = hit && !e.contains(hit) ? ` under ${hit.tagName.toLowerCase()} "${(hit.textContent ?? '').trim().slice(0, 16)}"` : '';
+          return `${Math.round(r.top)}–${Math.round(r.bottom)}${over}`;
+        };
+        if (!whole(sung)) note(`line ${label}`, `"${label}" ${at(sung)} cut or covered (strip ${Math.round(lo)}–${Math.round(hi)})`);
+        // Its section's chord row: the last one before it.
+        const section = sung.closest('section');
+        const rows = section ? Array.from(section.querySelectorAll('[data-chord-row]')).filter((r) => r.compareDocumentPosition(sung) & Node.DOCUMENT_POSITION_FOLLOWING) : [];
+        const row = rows[rows.length - 1];
+        if (row) {
+          if (!whole(row)) note(`row ${label}`, `chord row for "${label}" ${at(row)} cut or covered (strip ${Math.round(lo)}–${Math.round(hi)})`);
+          // Pinned: no line peeks out half-hidden under it.
+          const pinned = row.closest('[data-follow-pin]');
+          if (pinned) {
+            const edge = pinned.getBoundingClientRect().bottom;
+            const sliver = Array.from(box.querySelectorAll('[data-line]')).find((l) => {
+              if (l === row || row.contains(l) || pinned.contains(l)) return false;
+              const r = l.getBoundingClientRect();
+              return r.top < edge - 1 && r.bottom > edge + 1;
+            });
+            if (sliver) note(`sliver ${label}`, `under the pinned row (to ${Math.round(edge)}), "${(sliver.textContent ?? '').trim().slice(0, 24)}" ${at(sliver)} shows cut`);
+          }
+        }
+      }
+      // Lasting: two samples or more (a frame caught mid-change is not a fault).
+      return Array.from(bad.values()).filter((b) => b.n >= 2).map((b) => `${b.what} ×${b.n}`);
+    });
     expect(clipped, 'lit chord row or sung line cut or covered in the strip under the Stage manager card').toEqual([]);
   });
 

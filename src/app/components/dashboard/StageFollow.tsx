@@ -785,6 +785,17 @@ export function followScrollTop(p: { target: number; targetHeight: number; row: 
   return Math.max(0, y);
 }
 
+/** The last chord row before a lyric line, in its section (the row looping under it). */
+const rowBefore = (line: Element): Element | null => {
+  const section = line.closest('section');
+  if (!section) return null;
+  let found: Element | null = null;
+  for (const r of Array.from(section.querySelectorAll('[data-chord-row]'))) {
+    if (r.compareDocumentPosition(line) & Node.DOCUMENT_POSITION_FOLLOWING) found = r;
+  }
+  return found;
+};
+
 /** Where an element lies in the flow, not where `position: sticky` holds it now. */
 const flowTop = (el: HTMLElement): number => {
   const was = el.style.position;
@@ -822,6 +833,11 @@ export const FollowArea: React.FC<{ follow: FollowTempo; accent: string; childre
   const touchedAt = useRef(0);
   const lastTarget = useRef<Element | null>(null);
   const lastRow = useRef<Element | null>(null);
+  // What the last placement used: placed again when the pinned row changes, or when the song's box
+  // changes height (Stage's strip under the Regia card is 43 px during the count-in, then 125).
+  const placedPin = useRef<Element | null>(null);
+  const placedBox = useRef<{ box: HTMLElement; ro: ResizeObserver | null; resized: boolean } | null>(null);
+  useEffect(() => () => placedBox.current?.ro?.disconnect(), []);
   // Live v2, leader: a long-press is "Sync here"; the click that ends it is swallowed.
   const press = useRef<{ timer: number; x: number; y: number; fired: boolean } | null>(null);
   const endPress = () => {
@@ -857,6 +873,7 @@ export const FollowArea: React.FC<{ follow: FollowTempo; accent: string; childre
     if (!on || !frame) {
       lastTarget.current = null;
       lastRow.current = null;
+      root.style.paddingBottom = '';
       return;
     }
     const mark = (sel: string) => {
@@ -891,21 +908,24 @@ export const FollowArea: React.FC<{ follow: FollowTempo; accent: string; childre
       if (rowLine && rowLine !== frame.line) {
         row = root.querySelector(`[data-line="${rowLine}"]`);
         row?.setAttribute('data-follow-row', '');
-        // It pins (sticky, follow.css) atop its section while the section's lines go by, just under
-        // what is already pinned atop the song's box, on the song's own colour (release gate 3, N5).
+      }
+      // It pins (sticky, follow.css) atop its section while the section's lines go by, just under
+      // what is already pinned atop the song's box, on the song's own colour (release gate 3, N5).
+      // Between its chords (the pickup before line 1, the song's last held chord) the sung line's
+      // section keeps its row pinned: the last chord row before the line.
+      const pinRow = row ?? (line ? rowBefore(line) : null);
+      if (pinRow) {
         // The box that pins is the row's outermost wrapper that holds nothing else: sticky stays
         // inside its parent, and the section is the parent that holds the lines.
-        if (row) {
-          pin = row as HTMLElement;
-          while (pin.parentElement && pin.parentElement !== root && pin.parentElement.childElementCount === 1) pin = pin.parentElement;
-          pin.setAttribute('data-follow-pin', '');
-          if (pin !== lastRow.current) {
-            const box = scroller(pin);
-            if (box) {
-              const pad = parseFloat(getComputedStyle(box).paddingTop) || 0;
-              pin.style.top = `${Math.max(0, pinnedCover(box, box.getBoundingClientRect().top) - pad)}px`;
-              root.style.setProperty('--bw-follow-bg', backdrop(box));
-            }
+        pin = pinRow as HTMLElement;
+        while (pin.parentElement && pin.parentElement !== root && pin.parentElement.childElementCount === 1) pin = pin.parentElement;
+        pin.setAttribute('data-follow-pin', '');
+        if (pin !== lastRow.current) {
+          const box = scroller(pin);
+          if (box) {
+            const pad = parseFloat(getComputedStyle(box).paddingTop) || 0;
+            pin.style.top = `${Math.max(0, pinnedCover(box, box.getBoundingClientRect().top) - pad)}px`;
+            root.style.setProperty('--bw-follow-bg', backdrop(box));
           }
         }
       }
@@ -924,23 +944,60 @@ export const FollowArea: React.FC<{ follow: FollowTempo; accent: string; childre
     const structure = frame.lyricSection != null ? root.querySelector(`[data-structure-section="${frame.lyricSection}"]`) : null;
     // Keep it in view: the line when the lyrics show, else the bar, else the section.
     const target = line ?? cell ?? structure;
-    if (!target || target === lastTarget.current) return;
+    if (!target) return;
+    if (target !== lastTarget.current) {
+      // Its box, watched for a change of height (no layout read on every frame).
+      const box = scroller(target);
+      if (placedBox.current?.box !== box) {
+        placedBox.current?.ro?.disconnect();
+        const watch: { box: HTMLElement; ro: ResizeObserver | null; resized: boolean } | null = box ? { box, ro: null, resized: false } : null;
+        if (watch && typeof ResizeObserver !== 'undefined') {
+          let first = true;
+          watch.ro = new ResizeObserver(() => {
+            if (!first) watch.resized = true;
+            first = false;
+          });
+          watch.ro.observe(watch.box);
+        }
+        placedBox.current = watch;
+      }
+    } else if (pin === placedPin.current && !placedBox.current?.resized) return;
     lastTarget.current = target;
+    placedPin.current = pin;
+    if (placedBox.current) placedBox.current.resized = false;
     if (Date.now() - touchedAt.current < HANDS_OFF_MS) return;
-    const box = scroller(target);
-    if (!box) return;
+    const box = placedBox.current?.box;
+    if (!box || !box.isConnected) return;
     const boxTop = box.getBoundingClientRect().top;
     const at = (el: Element) => el.getBoundingClientRect().top - boxTop + box.scrollTop;
+    const cover = pinnedCover(box, boxTop);
+    const pinAt = pin && target === line ? flowTop(pin) - boxTop + box.scrollTop : null;
+    const pinHeight = pin ? pin.getBoundingClientRect().height : 0;
     // A third of the way down what can be read: what comes next stays readable.
-    const top = followScrollTop({
+    let top = followScrollTop({
       target: at(target),
       targetHeight: target.getBoundingClientRect().height,
-      row: pin && target === line ? flowTop(pin) - boxTop + box.scrollTop : null,
-      rowHeight: pin ? pin.getBoundingClientRect().height : undefined,
-      cover: pinnedCover(box, boxTop),
+      row: pinAt,
+      rowHeight: pin ? pinHeight : undefined,
+      cover,
       height: box.clientHeight,
     });
-    box.scrollTo?.({ top, behavior: 'smooth' });
+    // The row pinned (its place in the flow is above the box's top): no line may show cut in half under
+    // it. A line its bottom edge would cross goes under it whole (gate 3, N5: half-glyphs peeked out).
+    if (pin && pinAt != null && pinAt - top < cover) {
+      const edge = cover + pinHeight;
+      for (const l of Array.from(pin.parentElement?.querySelectorAll('[data-line]') ?? [])) {
+        if (pin.contains(l) || l === target || !(l.compareDocumentPosition(target) & Node.DOCUMENT_POSITION_FOLLOWING)) continue;
+        const lt = at(l) - top;
+        const lb = lt + l.getBoundingClientRect().height;
+        if (lt < edge - 1 && lb > edge + 1) top += lb - edge;
+      }
+      // The song's last section: room under its end, so the scroll can go that far (else it stops
+      // short and the line before shows cut under the row; gate 3, N5, the last chorus line).
+      const room = top - (box.scrollHeight - box.clientHeight);
+      if (room > 0) root.style.paddingBottom = `${Math.ceil((parseFloat(root.style.paddingBottom) || 0) + room)}px`;
+    }
+    box.scrollTo?.({ top: Math.max(0, top), behavior: 'smooth' });
   });
 
   return (
