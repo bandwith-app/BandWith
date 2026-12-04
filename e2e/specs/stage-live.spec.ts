@@ -901,6 +901,94 @@ test.describe('Stage manager mode (Regia): the admin plays, the band follows', (
     expect(clipped, 'lit chord row or sung line cut or covered in the strip under the Stage manager card').toEqual([]);
   });
 
+  test('@smoke Live v2, Regia full screen: the stuck chord row paints over the lines scrolling behind it (gate 3, N6)', async ({ app }) => {
+    // Final re-gate on f36b8f50c: the Duo closed sideways, the stage manager's full screen playing Ferry
+    // Lights with chords. Over verse lines 3–4 the verse's stuck chord row (pinned under the title and
+    // the audio error) was drawn over by the lines before it: its chips cut, unreadable.
+    test.slow();
+    test.skip(isLaptop(), 'in Laptop pose the full screen is a fold split with the song on the upright half (N2)');
+    const title = SEED.gigToday;
+    await app.page.context().route('**/regia-e2e/**', (route) =>
+      route.request().url().endsWith('/0.wav')
+        ? route.fulfill({ status: 404, contentType: 'text/html', body: '<html>Not found</html>' })
+        : route.fulfill({ status: 200, contentType: 'audio/wav', body: silentWav(), headers: { 'access-control-allow-origin': '*' } }),
+    );
+    await app.page.addInitScript(() => {
+      (window as unknown as { __bwAudioOutput: unknown }).__bwAudioOutput = { kind: 'speaker', name: '' };
+    });
+    await openWith(app, (db) => {
+      const ferry = db.songs.find((s) => s.title === 'Ferry Lights')!;
+      const first = db.songs.find((s) => s.title === 'Superstition')!;
+      for (const k of ['lyrics', 'bpm', 'key', 'time_signature', 'count_in_bars', 'pickup_beats', 'line_timing', 'first_downbeat_ms', 'tempo_map'] as const)
+        (first as Record<string, unknown>)[k] = (ferry as Record<string, unknown>)[k];
+      Object.assign(first, { backing_track: false });
+      db.songs.forEach((s, i) => {
+        s.audio_url = `https://media.example/regia-e2e/${i}.wav`;
+      });
+    });
+    await app.page.evaluate(() => {
+      localStorage.setItem('bw-song-view', 'chords');
+      localStorage.setItem('bw-live-v2', 'on');
+    });
+    await openEvent(app, title);
+    await openLive(app, 'gig', title);
+    await app.page.locator('button[data-v2-options]').filter({ visible: true }).first().click();
+    await app.page.getByRole('button', { name: app.t('Stage manager: play audio here') }).filter({ visible: true }).first().click();
+    const full = regiaFull(app);
+    await expect(full).toBeVisible();
+    await full.getByRole('tablist', { name: app.t('Song view') }).getByRole('tab', { name: app.t('Lyrics & chords'), exact: true }).click();
+    // As short as the Duo's sideways song box (176–416 natively), on every profile: the row sticks everywhere.
+    await full.locator('[data-regia-song]').evaluate((el) => ((el as HTMLElement).style.maxHeight = '150px'));
+    await app.settle();
+    await full.getByRole('button', { name: app.t('Play in sync'), exact: true }).click();
+
+    // While the row is stuck over a line scrolling behind it: the row is what shows. Hit-testing (every
+    // element under points across the row: the row's box first) and the pixels (the row looks the same
+    // with the lines behind it hidden: a line painted over it changes them; checked twice around, so a
+    // chord lighting up in between is no fault).
+    const bad = new Map<string, number>();
+    const note = (what: string) => bad.set(what, (bad.get(what) ?? 0) + 1);
+    let sawStuck = 0;
+    const t0 = Date.now();
+    while (Date.now() - t0 < 40_000) {
+      await app.page.waitForTimeout(400);
+      const probe = await app.page.evaluate(() => {
+        if (document.querySelector('.bw-countin')) return null;
+        const pin = document.querySelector<HTMLElement>('[data-regia-full] [data-follow-pin]');
+        if (!pin) return null;
+        const r = pin.getBoundingClientRect();
+        const behind = Array.from(pin.parentElement?.querySelectorAll<HTMLElement>('[data-line]') ?? []).filter((l) => {
+          if (pin.contains(l)) return false;
+          const b = l.getBoundingClientRect();
+          return b.top < r.bottom - 2 && b.bottom > r.top + 2;
+        });
+        if (!behind.length) return null;
+        const hits: string[] = [];
+        for (const fx of [0.02, 0.1, 0.25, 0.5, 0.75]) {
+          for (const fy of [0.2, 0.5, 0.8]) {
+            const top = document.elementsFromPoint(r.left + r.width * fx, r.top + r.height * fy)[0];
+            if (top && !pin.contains(top)) hits.push(`${top.tagName.toLowerCase()} "${(top.textContent ?? '').trim().slice(0, 20)}"`);
+          }
+        }
+        behind.forEach((l) => l.setAttribute('data-e2e-behind', ''));
+        return { clip: { x: r.left, y: r.top, width: r.width, height: r.height }, hits, line: (behind[0].textContent ?? '').trim().slice(0, 24) };
+      });
+      if (!probe) continue;
+      sawStuck++;
+      for (const h of probe.hits) note(`under ${h}, not the stuck row`);
+      const shot = () => app.page.screenshot({ clip: probe.clip, animations: 'disabled', caret: 'hide' });
+      const a = await shot();
+      await app.page.evaluate(() => document.querySelectorAll<HTMLElement>('[data-e2e-behind]').forEach((l) => (l.style.visibility = 'hidden')));
+      const hidden = await shot();
+      await app.page.evaluate(() => document.querySelectorAll<HTMLElement>('[data-e2e-behind]').forEach((l) => (l.style.visibility = '')));
+      const c = await shot();
+      await app.page.evaluate(() => document.querySelectorAll('[data-e2e-behind]').forEach((l) => l.removeAttribute('data-e2e-behind')));
+      if (a.equals(c) && !a.equals(hidden)) note(`"${probe.line}" paints over the stuck row`);
+    }
+    expect(sawStuck, 'the verse row stuck over the lines before it, at some point').toBeGreaterThan(2);
+    expect(Array.from(bad.entries()).filter(([, n]) => n >= 2).map(([w, n]) => `${w} ×${n}`), 'the stuck chord row is drawn over').toEqual([]);
+  });
+
   test('the admin plays a song out of order on the Regia: a member jumps to it, sees it playing, and loads no audio', async ({ app }) => {
     test.slow();
     test.skip(isLaptop(), 'the floor wedge has its own counter; Stage mode syncs the same way');

@@ -64,6 +64,13 @@
   box-shadow: inset 2px 0 0 0 color-mix(in srgb, var(--bw-follow) 45%, transparent);
   border-radius: 4px;
 }
+/* Where the lit row is itself the box that pins (the stage manager's full screen: no wrapper around it),
+   its tint lies over the song's opaque colour, square, so no line behind it shows through (release gate 3, N6). */
+[data-follow-chords] [data-follow-pin][data-follow-row] {
+  background-color: var(--bw-follow-bg, transparent);
+  background-image: linear-gradient(color-mix(in srgb, var(--bw-follow) 6%, transparent), color-mix(in srgb, var(--bw-follow) 6%, transparent));
+  border-radius: 0;
+}
 [data-follow-chords] [data-cell] [data-follow-chord='now'],
 [data-follow-chords] [data-structure-section] [data-follow-chord='now'],
 [data-follow-chords] [data-line] [data-follow-chord='now'] .bw-chord {
