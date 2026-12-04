@@ -59,6 +59,11 @@
   z-index: 1;
   background-color: var(--bw-follow-bg, transparent);
 }
+/* Stuck over the lines scrolling behind it, its backdrop reaches 4 px past its top edge: WebKit paints
+   the scrolled glyphs a pixel or two over a sticky box's edge (release gate 3, N5, a dotted band). */
+[data-follow-chords] [data-follow-pin][data-follow-stuck] {
+  box-shadow: 0 -4px 0 0 var(--bw-follow-bg, transparent);
+}
 [data-follow-chords] [data-line][data-follow-row] {
   background-color: color-mix(in srgb, var(--bw-follow) 6%, transparent);
   box-shadow: inset 2px 0 0 0 color-mix(in srgb, var(--bw-follow) 45%, transparent);

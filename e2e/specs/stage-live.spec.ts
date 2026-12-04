@@ -887,6 +887,16 @@ test.describe('Stage manager mode (Regia): the admin plays, the band follows', (
               return r.top < edge - 1 && r.bottom > edge + 1;
             });
             if (sliver) note(`sliver ${label}`, `under the pinned row (to ${Math.round(edge)}), "${(sliver.textContent ?? '').trim().slice(0, 24)}" ${at(sliver)} shows cut`);
+            // Stuck over a line that scrolls behind it, its backdrop reaches a few px above its top edge:
+            // WebKit paints the scrolled glyphs a pixel or two past a sticky box's edge (gate 3, N5, round 3).
+            const top = pinned.getBoundingClientRect().top;
+            const behind = Array.from(box.querySelectorAll('[data-line]')).some((l) => {
+              if (pinned.contains(l)) return false;
+              const r = l.getBoundingClientRect();
+              return r.top < top - 1 && r.bottom > top + 1;
+            });
+            const lift = /0px -(\d+(?:\.\d+)?)px 0px 0px/.exec(getComputedStyle(pinned).boxShadow);
+            if (behind && !(lift && Number(lift[1]) >= 3)) note(`edge ${label}`, `the pinned row's top edge (${Math.round(top)}) is open over the line scrolling behind it`);
           }
         }
       }
