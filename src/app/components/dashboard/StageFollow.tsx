@@ -837,7 +837,16 @@ export const FollowArea: React.FC<{ follow: FollowTempo; accent: string; childre
   // changes height (Stage's strip under the Regia card is 43 px during the count-in, then 125).
   const placedPin = useRef<Element | null>(null);
   const placedBox = useRef<{ box: HTMLElement; ro: ResizeObserver | null; resized: boolean } | null>(null);
-  useEffect(() => () => placedBox.current?.ro?.disconnect(), []);
+  // What is pinned above the row (its `top`): measured again when the box scrolls or something sticky
+  // comes or goes, as Stage's sideways head does once the Stage manager card scrolls away (gate 3, N5).
+  const pinCover = useRef<{ box: HTMLElement; cover: number; stickies: number; frame: number; off: () => void } | null>(null);
+  useEffect(
+    () => () => {
+      placedBox.current?.ro?.disconnect();
+      pinCover.current?.off();
+    },
+    [],
+  );
   // Live v2, leader: a long-press is "Sync here"; the click that ends it is swallowed.
   const press = useRef<{ timer: number; x: number; y: number; fired: boolean } | null>(null);
   const endPress = () => {
@@ -920,12 +929,49 @@ export const FollowArea: React.FC<{ follow: FollowTempo; accent: string; childre
         pin = pinRow as HTMLElement;
         while (pin.parentElement && pin.parentElement !== root && pin.parentElement.childElementCount === 1) pin = pin.parentElement;
         pin.setAttribute('data-follow-pin', '');
+        const fit = (box: HTMLElement, el: HTMLElement) => {
+          const cover = pinnedCover(box, box.getBoundingClientRect().top);
+          const pad = parseFloat(getComputedStyle(box).paddingTop) || 0;
+          el.style.top = `${Math.max(0, cover - pad)}px`;
+          return cover;
+        };
         if (pin !== lastRow.current) {
           const box = scroller(pin);
           if (box) {
-            const pad = parseFloat(getComputedStyle(box).paddingTop) || 0;
-            pin.style.top = `${Math.max(0, pinnedCover(box, box.getBoundingClientRect().top) - pad)}px`;
+            if (pinCover.current?.box !== box) {
+              pinCover.current?.off();
+              const watch = { box, cover: 0, stickies: 0, frame: 0, off: () => {} };
+              const onScroll = () => {
+                if (watch.frame) return;
+                watch.frame = requestAnimationFrame(() => {
+                  watch.frame = 0;
+                  const now = lastRow.current as HTMLElement | null;
+                  if (!now?.isConnected) return;
+                  const cover = fit(box, now);
+                  if (Math.abs(cover - watch.cover) > 1 && placedBox.current) placedBox.current.resized = true;
+                  watch.cover = cover;
+                });
+              };
+              box.addEventListener('scroll', onScroll, { passive: true });
+              watch.off = () => {
+                box.removeEventListener('scroll', onScroll);
+                if (watch.frame) cancelAnimationFrame(watch.frame);
+              };
+              pinCover.current = watch;
+            }
+            pinCover.current.cover = fit(box, pin);
+            pinCover.current.stickies = box.querySelectorAll('.sticky').length;
             root.style.setProperty('--bw-follow-bg', backdrop(box));
+          }
+        } else if (pinCover.current?.box.isConnected) {
+          // Something sticky came or went (no layout read unless it did).
+          const watch = pinCover.current;
+          const stickies = watch.box.querySelectorAll('.sticky').length;
+          if (stickies !== watch.stickies) {
+            watch.stickies = stickies;
+            const cover = fit(watch.box, pin);
+            if (Math.abs(cover - watch.cover) > 1 && placedBox.current) placedBox.current.resized = true;
+            watch.cover = cover;
           }
         }
       }
