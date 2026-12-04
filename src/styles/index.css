@@ -774,6 +774,11 @@
 [data-bw-rail-host] .bw-fold-split--stage .bw-fold-deck {
   padding-bottom: var(--content-bottom-clearance, calc(var(--safe-bottom, 0px) + 100px));
 }
+/* The mini player up over the tab bar: the Deck keeps its last row clear of the player too (its
+   real height, the error state's included), laid out or scrolled in what is left (release gate 3, N7). */
+:root[data-bw-mini-player] .bw-fold-split:not(.bw-fold-split--stage) .bw-fold-deck {
+  padding-bottom: max(var(--content-bottom-clearance, calc(var(--safe-bottom, 0px) + 100px)), var(--bw-mini-player-clear, 0px));
+}
 .bw-fold-split--stage .bw-fold-deck {
   background: #0d0d0d;
 }

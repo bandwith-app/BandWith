@@ -416,3 +416,81 @@ test('@smoke Home, Calendar, Chat and a gig’s detail with the mini player on (
   await endsClear('Gig detail', scroll);
   expect(under, 'the end of a page under the mini player').toEqual([]);
 });
+
+test('@smoke Laptop pose, the mini player up (its error state too): nothing on the Deck stays under it, Home and Calendar (gate 3, N7)', async ({ app }) => {
+  // Final re-gate on f36b8f50c, Duo in Laptop pose: the Deck (the lower half) kept room for the tab bar
+  // only. Under the player sat Home's View analytics and Calendar's Past events archive; under the
+  // taller error player, Home's Create tiles (Gig, Rehearsal, Quote) and Calendar's Gig / Rehearsal too.
+  test.skip(test.info().project.name !== 'duo-laptop', 'the Laptop pose only');
+  const { page } = app;
+  await page.route('**://drive.usercontent.google.com/**', (r) => r.fulfill({ status: 403, contentType: 'text/html', body: '<html>403</html>' }));
+  await page.goto('/');
+  await expect(page.getByRole('button', { name: app.t('Home'), exact: true }).first()).toBeVisible({ timeout: 30_000 });
+  await expect.poll(() => page.evaluate(() => !!localStorage.getItem('bw-demo-db-v7')), { timeout: 30_000 }).toBe(true);
+  await page.evaluate(() => {
+    const k = 'bw-demo-db-v7';
+    const db = JSON.parse(localStorage.getItem(k) || '{}');
+    db.songs.find((x: { title: string }) => x.title === 'Paper Boats').audio_url = 'https://drive.google.com/file/d/1abcdefghijklmnopqrstu/view';
+    localStorage.setItem(k, JSON.stringify(db));
+  });
+  await page.reload();
+  await app.settle();
+  const player = page.getByRole('region', { name: app.t('Now playing') });
+  const reachable = async (l: Locator) =>
+    (await l.count()) > 0 &&
+    (await l.isVisible()) &&
+    l.evaluate((el) => {
+      const r = el.getBoundingClientRect();
+      return el.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2));
+    });
+  const goTo = async (tab: string) => {
+    const go = page.getByRole('button', { name: new RegExp(`^${app.t(tab)}(,|$)`) }).filter({ visible: true }).first();
+    for (let i = 0; i < 4 && !(await reachable(go)); i += 1) {
+      const backs = page.getByRole('button', { name: new RegExp(`^(${app.t('Back')}|${app.t('Go back')})$`) }).filter({ visible: true });
+      let went = false;
+      for (let j = (await backs.count()) - 1; j >= 0 && !went; j -= 1) {
+        if (await reachable(backs.nth(j))) {
+          await backs.nth(j).click();
+          went = true;
+        }
+      }
+      if (!went) await page.keyboard.press('Escape');
+      await app.settle();
+    }
+    await go.click();
+    await app.settle();
+  };
+  const under: string[] = [];
+  // Ferry Lights: the player's one-line state. Paper Boats (Drive says no): its taller error state.
+  for (const [song, state] of [['Ferry Lights', 'player'], ['Paper Boats', 'error player']] as const) {
+    await openRepertoire(app);
+    await openSong(app, song);
+    await songPage(app).getByRole('tab', { name: app.t('Audio'), exact: true }).click();
+    await songPage(app).getByRole('button', { name: app.t('Play the recording') }).filter({ visible: true }).first().click();
+    await expect(player).toBeVisible({ timeout: 15_000 });
+    if (state === 'error player') await expect(player.getByRole('alert')).toBeVisible({ timeout: 15_000 });
+    for (const tab of ['Home', 'Calendar']) {
+      await goTo(tab);
+      await expect(player).toBeVisible();
+      const deck = page.locator('.bw-fold-deck').filter({ visible: true }).first();
+      // Scrolled to its end, nothing the Deck holds rests under the player or within 12 px of it.
+      await deck.evaluate((el) => (el.scrollTop = el.scrollHeight));
+      await app.settle();
+      const p = (await player.boundingBox())!;
+      const hidden = await deck.evaluate((d, pr) => {
+        const out: string[] = [];
+        for (const el of Array.from(d.querySelectorAll<HTMLElement>('button, a, [role="button"]'))) {
+          const r = el.getBoundingClientRect();
+          if (r.width === 0 || r.height === 0 || el.closest('[role="region"]')) continue;
+          if (!el.checkVisibility({ visibilityProperty: true, opacityProperty: true })) continue;
+          const across = r.left < pr.x + pr.width && r.right > pr.x;
+          const tooLow = r.bottom > pr.y - 12 + 0.5 && r.top < pr.y + pr.height;
+          if (across && tooLow) out.push(`${(el.getAttribute('aria-label') || el.textContent || el.tagName).trim().slice(0, 30)} ${Math.round(r.top)}–${Math.round(r.bottom)}`);
+        }
+        return out;
+      }, p);
+      for (const h of hidden) under.push(`${tab}, ${state} ${Math.round(p.y)}–${Math.round(p.y + p.height)}: ${h}`);
+    }
+  }
+  expect(under, 'a control on the Deck under the mini player').toEqual([]);
+});
