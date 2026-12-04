@@ -700,6 +700,80 @@ test.describe('Stage manager mode (Regia): the admin plays, the band follows', (
     expect(seen, 'lit chord row under the pinned title, or the sung line off the half').toEqual([]);
   });
 
+  test('@smoke Live v2, Regia on: its Turn off and full screen stay reachable while the song plays and after Stop (gate 3, D7-follow)', async ({ app }) => {
+    // Release gate 3, 12-03: the Duo closed on its side. The Stage manager card shares the scrolling
+    // column with the song, so the follow scroll took it off the top as the lines went by, and it stayed
+    // off after Stop: Turn off, full screen and the warnings only by scrolling back up by hand.
+    test.slow();
+    test.skip(isLaptop(), 'in Laptop pose the card sits on the Deck, out of the song’s scroll');
+    const title = SEED.gigToday;
+    await app.page.context().route('**/regia-e2e/**', (route) =>
+      route.fulfill({ status: 200, contentType: 'audio/wav', body: silentWav(), headers: { 'access-control-allow-origin': '*' } }),
+    );
+    await app.page.addInitScript(() => {
+      (window as unknown as { __bwAudioOutput: unknown }).__bwAudioOutput = { kind: 'speaker', name: '' };
+    });
+    await openWith(app, (db) => {
+      const ferry = db.songs.find((s) => s.title === 'Ferry Lights')!;
+      const first = db.songs.find((s) => s.title === 'Superstition')!;
+      for (const k of ['lyrics', 'bpm', 'key', 'time_signature', 'count_in_bars', 'pickup_beats', 'line_timing', 'first_downbeat_ms', 'tempo_map'] as const)
+        (first as Record<string, unknown>)[k] = (ferry as Record<string, unknown>)[k];
+      Object.assign(first, { backing_track: false });
+      db.songs.forEach((s, i) => {
+        s.audio_url = `https://media.example/regia-e2e/${i}.wav`;
+      });
+    });
+    await app.page.evaluate(() => {
+      localStorage.setItem('bw-song-view', 'chords');
+      localStorage.setItem('bw-live-v2', 'on');
+    });
+    await openEvent(app, title);
+    await openLive(app, 'gig', title);
+    await app.page.locator('button[data-v2-options]').filter({ visible: true }).first().click();
+    await app.page.getByRole('button', { name: app.t('Stage manager: play audio here') }).filter({ visible: true }).first().click();
+    await regiaBackToAdmin(app);
+    await app.settle();
+
+    /** Some copy of the button is on screen with nothing over it. */
+    const reachable = (name: string) =>
+      app.page.getByRole('button', { name, exact: true }).evaluateAll((els) =>
+        els.some((el) => {
+          const r = el.getBoundingClientRect();
+          if (r.height === 0 || r.top < 0 || r.bottom > window.innerHeight || r.left < 0 || r.right > window.innerWidth) return false;
+          return el.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2));
+        }),
+      );
+    const missing: string[] = [];
+    const check = async (when: string) => {
+      for (const name of [app.t('Turn off'), app.t('Stage manager full screen')]) if (!(await reachable(name))) missing.push(`${name} (${when})`);
+    };
+    await check('before Play');
+
+    // The transport (Previous · Play/Stop · Next): the playhead, the follow scroll's clock.
+    const transport = app.page.getByRole('button', { name: app.t('Previous song'), exact: true }).filter({ visible: true }).first().locator('..');
+    await transport.getByRole('button').nth(1).click();
+    const song = app.page.locator('[data-line][data-follow-now]');
+    for (const line of ['Staten Island fading slow', 'Every horn a little louder', 'Calling everyone I know']) {
+      await expect(song.filter({ hasText: line }).filter({ visible: true })).toHaveCount(1, { timeout: 20_000 });
+      await app.page.waitForTimeout(900);
+      await check(`at "${line}"`);
+    }
+    await transport.getByRole('button').nth(1).click();
+    await app.page.waitForTimeout(900);
+    await check('after Stop');
+    expect(missing, 'Stage manager controls scrolled away with the song').toEqual([]);
+    // Pinned (the column scrolled it away), its head brings the whole card back: warnings, Play, Stop.
+    const pinned = app.page.locator('[data-regia-pinned]').filter({ visible: true });
+    const vp = app.page.viewportSize()!;
+    // Sideways (a phone, the closed Duo): the one column that scrolls card and song together.
+    if (vp.height <= 520 && vp.width >= 600) {
+      await expect(pinned).toHaveCount(1);
+      await pinned.getByRole('button', { name: app.t('Stage manager'), exact: true }).click();
+      await expect(app.page.locator('[data-regia-card]').filter({ visible: true }).getByRole('button', { name: app.t('Turn off'), exact: true })).toBeInViewport({ ratio: 1 });
+      await expect(pinned).toHaveCount(0);
+    }
+  });
+
   test('the admin plays a song out of order on the Regia: a member jumps to it, sees it playing, and loads no audio', async ({ app }) => {
     test.slow();
     test.skip(isLaptop(), 'the floor wedge has its own counter; Stage mode syncs the same way');
