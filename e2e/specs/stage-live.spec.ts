@@ -817,6 +817,10 @@ test.describe('Stage manager mode (Regia): the admin plays, the band follows', (
     // count-in's line takes room, as natively, where the first placement saw it 43 px high).
     await app.page.evaluate(() => {
       for (const box of Array.from(document.querySelectorAll<HTMLElement>('[data-stage-song-body]'))) box.style.maxHeight = '113px';
+      // Natively the strip starts at a fractional y (430.2, from the card's height): so here too.
+      for (const card of Array.from(document.querySelectorAll<HTMLElement>('[data-regia-card]'))) {
+        card.style.paddingBottom = `${(parseFloat(getComputedStyle(card).paddingBottom) || 0) + 0.2}px`;
+      }
     });
     await app.settle();
     await transport.getByRole('button').nth(1).click();
@@ -887,16 +891,19 @@ test.describe('Stage manager mode (Regia): the admin plays, the band follows', (
               return r.top < edge - 1 && r.bottom > edge + 1;
             });
             if (sliver) note(`sliver ${label}`, `under the pinned row (to ${Math.round(edge)}), "${(sliver.textContent ?? '').trim().slice(0, 24)}" ${at(sliver)} shows cut`);
-            // Stuck over a line that scrolls behind it, its backdrop reaches a few px above its top edge:
-            // WebKit paints the scrolled glyphs a pixel or two past a sticky box's edge (gate 3, N5, round 3).
-            const top = pinned.getBoundingClientRect().top;
+            // Stuck over a line that scrolls behind it, its own backdrop starts above where the row shows,
+            // inside the box's clip: WebKit snaps the sticky layer and the clip to device pixels apart, and
+            // the line behind painted a pixel row at the strip's top (gate 3, N5, rounds 3–4).
+            const pr = pinned.getBoundingClientRect();
+            const shows = pr.top + (parseFloat(getComputedStyle(pinned).paddingTop) || 0);
             const behind = Array.from(box.querySelectorAll('[data-line]')).some((l) => {
               if (pinned.contains(l)) return false;
               const r = l.getBoundingClientRect();
-              return r.top < top - 1 && r.bottom > top + 1;
+              return r.top < shows - 1 && r.bottom > shows + 1;
             });
-            const lift = /0px -(\d+(?:\.\d+)?)px 0px 0px/.exec(getComputedStyle(pinned).boxShadow);
-            if (behind && !(lift && Number(lift[1]) >= 3)) note(`edge ${label}`, `the pinned row's top edge (${Math.round(top)}) is open over the line scrolling behind it`);
+            if (behind && pr.top > shows - 1) {
+              note(`edge ${label}`, `the pinned row's backdrop starts at its top edge (${pr.top.toFixed(1)}, strip ${b.top.toFixed(1)}): the line behind shows through`);
+            }
           }
         }
       }

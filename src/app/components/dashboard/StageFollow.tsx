@@ -797,6 +797,9 @@ const rowBefore = (line: Element): Element | null => {
 };
 
 /** Where an element lies in the flow, not where `position: sticky` holds it now. */
+/** How far a stuck row's backdrop reaches above it (follow.css, `[data-follow-stuck]`). */
+const PIN_LIFT = 2;
+
 const flowTop = (el: HTMLElement): number => {
   const was = el.style.position;
   el.style.position = 'static';
@@ -934,10 +937,12 @@ export const FollowArea: React.FC<{ follow: FollowTempo; accent: string; childre
           const boxTop = box.getBoundingClientRect().top;
           const cover = pinnedCover(box, boxTop);
           const pad = parseFloat(getComputedStyle(box).paddingTop) || 0;
-          el.style.top = `${Math.max(0, cover - pad)}px`;
-          // Stuck, its backdrop reaches up past its top edge (follow.css): only then, so in the flow it
-          // never hides the line above it.
-          el.toggleAttribute('data-follow-stuck', el.getBoundingClientRect().top <= boxTop + Math.max(pad, cover) + 0.5);
+          // Stuck, its backdrop starts PIN_LIFT px above the row (follow.css): only then, so in the flow it
+          // never hides the line above it. The row itself stays where it shows.
+          const shows = el.getBoundingClientRect().top + (el.hasAttribute('data-follow-stuck') ? PIN_LIFT : 0);
+          const stuck = shows <= boxTop + Math.max(pad, cover) + 0.5;
+          el.toggleAttribute('data-follow-stuck', stuck);
+          el.style.top = `${Math.max(0, cover - pad) - (stuck ? PIN_LIFT : 0)}px`;
           return cover;
         };
         if (pin !== lastRow.current) {
@@ -1023,8 +1028,10 @@ export const FollowArea: React.FC<{ follow: FollowTempo; accent: string; childre
     const boxTop = box.getBoundingClientRect().top;
     const at = (el: Element) => el.getBoundingClientRect().top - boxTop + box.scrollTop;
     const cover = pinnedCover(box, boxTop);
-    const pinAt = pin && target === line ? flowTop(pin) - boxTop + box.scrollTop : null;
-    const pinHeight = pin ? pin.getBoundingClientRect().height : 0;
+    // The row, not its lifted backdrop (follow.css): where it shows and how tall.
+    const lift = pin?.hasAttribute('data-follow-stuck') ? PIN_LIFT : 0;
+    const pinAt = pin && target === line ? flowTop(pin) + lift - boxTop + box.scrollTop : null;
+    const pinHeight = pin ? pin.getBoundingClientRect().height - lift : 0;
     // A third of the way down what can be read: what comes next stays readable.
     let top = followScrollTop({
       target: at(target),
