@@ -774,6 +774,75 @@ test.describe('Stage manager mode (Regia): the admin plays, the band follows', (
     }
   });
 
+  test('@smoke Live v2, Regia on: under its card, the lit chord row and the sung line both show whole on every line (gate 3, N5)', async ({ app }) => {
+    // Release gate 3, 12-03: the Duo open and in Book pose, the admin's Stage with the Stage manager card
+    // on top. The song below it gets a short strip; from a section's third line on, the strip kept the
+    // sung line and clipped the chord row atop the section (lit, looping under the lines) at its top.
+    test.slow();
+    test.skip(isLaptop(), 'in Laptop pose the card sits on the Deck and the song has the upright half (N2)');
+    const title = SEED.gigToday;
+    // As the gate had it: the first song's link is dead (its error on the card, which grows), the others play.
+    await app.page.context().route('**/regia-e2e/**', (route) =>
+      route.request().url().endsWith('/0.wav')
+        ? route.fulfill({ status: 404, contentType: 'text/html', body: '<html>Not found</html>' })
+        : route.fulfill({ status: 200, contentType: 'audio/wav', body: silentWav(), headers: { 'access-control-allow-origin': '*' } }),
+    );
+    await app.page.addInitScript(() => {
+      (window as unknown as { __bwAudioOutput: unknown }).__bwAudioOutput = { kind: 'speaker', name: '' };
+    });
+    await openWith(app, (db) => {
+      const ferry = db.songs.find((s) => s.title === 'Ferry Lights')!;
+      const first = db.songs.find((s) => s.title === 'Superstition')!;
+      for (const k of ['lyrics', 'bpm', 'key', 'time_signature', 'count_in_bars', 'pickup_beats', 'line_timing', 'first_downbeat_ms', 'tempo_map'] as const)
+        (first as Record<string, unknown>)[k] = (ferry as Record<string, unknown>)[k];
+      Object.assign(first, { backing_track: false });
+      db.songs.forEach((s, i) => {
+        s.audio_url = `https://media.example/regia-e2e/${i}.wav`;
+      });
+    });
+    await app.page.evaluate(() => {
+      localStorage.setItem('bw-song-view', 'chords');
+      localStorage.setItem('bw-live-v2', 'on');
+    });
+    await openEvent(app, title);
+    await openLive(app, 'gig', title);
+    await app.page.locator('button[data-v2-options]').filter({ visible: true }).first().click();
+    await app.page.getByRole('button', { name: app.t('Stage manager: play audio here') }).filter({ visible: true }).first().click();
+    await regiaBackToAdmin(app);
+    await app.settle();
+
+    const transport = app.page.getByRole('button', { name: app.t('Previous song'), exact: true }).filter({ visible: true }).first().locator('..');
+    await transport.getByRole('button').nth(1).click();
+    const clipped: string[] = [];
+    // A section's later lines, the farthest from the row atop it: the verse's 2nd to 4th, the chorus's 2nd and 4th.
+    for (const line of ['Staten Island fading slow', 'Every horn a little louder', 'Calling everyone I know', 'Hold the rail and sing it home', 'All the way back home']) {
+      const now = app.page.locator('[data-line][data-follow-now]').filter({ hasText: line }).filter({ visible: true });
+      await expect(now).toHaveCount(1, { timeout: 30_000 });
+      // The follow scroll is smooth: let it land.
+      await app.page.waitForTimeout(900);
+      const seen = await now.evaluate((el) => {
+        let box: HTMLElement | null = el.parentElement;
+        while (box && !/(auto|scroll)/.test(getComputedStyle(box).overflowY)) box = box.parentElement;
+        const b = (box ?? document.documentElement).getBoundingClientRect();
+        const lo = Math.max(0, b.top);
+        const hi = Math.min(window.innerHeight, b.bottom);
+        /** Whole inside the song's strip, and the top element at its left edge, top and bottom (nothing over it). */
+        const whole = (e: Element) => {
+          const r = e.getBoundingClientRect();
+          const x = r.left + 6;
+          const inside = r.top >= lo - 0.5 && r.bottom <= hi + 0.5;
+          const clear = [r.top + 2, r.top + r.height / 2, r.bottom - 2].every((y) => e.contains(document.elementFromPoint(x, y)));
+          return { ok: inside && clear, at: `${Math.round(r.top)}–${Math.round(r.bottom)}` };
+        };
+        const row = el.closest('[data-follow-on]')?.querySelector('[data-follow-row]');
+        return { line: whole(el), row: row ? whole(row) : null, strip: `${Math.round(lo)}–${Math.round(hi)}` };
+      });
+      if (!seen.line.ok) clipped.push(`"${line}" ${seen.line.at} (strip ${seen.strip})`);
+      if (seen.row && !seen.row.ok) clipped.push(`chord row for "${line}" ${seen.row.at} (strip ${seen.strip})`);
+    }
+    expect(clipped, 'lit chord row or sung line cut or covered in the strip under the Stage manager card').toEqual([]);
+  });
+
   test('the admin plays a song out of order on the Regia: a member jumps to it, sees it playing, and loads no audio', async ({ app }) => {
     test.slow();
     test.skip(isLaptop(), 'the floor wedge has its own counter; Stage mode syncs the same way');

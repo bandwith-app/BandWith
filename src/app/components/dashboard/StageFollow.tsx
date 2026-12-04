@@ -767,15 +767,41 @@ const pinnedCover = (box: HTMLElement, boxTop: number): number => {
  * read (under anything pinned on top), and, when the chord row looping under the lines sits
  * above it, that row too, as long as the line still fits (release gate 2, N2).
  */
-export function followScrollTop(p: { target: number; targetHeight: number; row: number | null; cover: number; height: number }): number {
+export function followScrollTop(p: { target: number; targetHeight: number; row: number | null; rowHeight?: number; cover: number; height: number }): number {
   const readable = p.height - p.cover;
   let y = p.target - p.cover - readable / 3;
   if (p.row != null && p.row < p.target) {
     const lowest = p.target + p.targetHeight - p.height + 8;
-    y = Math.max(Math.min(y, p.row - p.cover - 8), lowest);
+    const withRow = p.row - p.cover - 8;
+    if (withRow >= lowest || p.rowHeight == null) y = Math.max(Math.min(y, withRow), lowest);
+    else {
+      // Row and line don't fit together (a short strip under the Stage manager card, release gate 3,
+      // N5): the row pins at the top (sticky, follow.css), so the line goes under it, a third of the
+      // way down what is left, and never below the strip's end.
+      const under = p.cover + p.rowHeight + 4;
+      y = Math.max(Math.min(p.target - under - (p.height - under) / 3, p.target - under), lowest);
+    }
   }
   return Math.max(0, y);
 }
+
+/** Where an element lies in the flow, not where `position: sticky` holds it now. */
+const flowTop = (el: HTMLElement): number => {
+  const was = el.style.position;
+  el.style.position = 'static';
+  const top = el.getBoundingClientRect().top;
+  el.style.position = was;
+  return top;
+};
+
+/** The colour behind the song: a pinned row is drawn on it, so the lines scrolling under it don't show through. */
+const backdrop = (el: HTMLElement | null): string => {
+  for (let p = el; p; p = p.parentElement) {
+    const bg = getComputedStyle(p).backgroundColor;
+    if (bg && bg !== 'transparent' && !/rgba\([^)]*,\s*0\)$/.test(bg)) return bg;
+  }
+  return 'transparent';
+};
 
 /** After the player scrolls by hand, the song stays where they put it for a moment. */
 const HANDS_OFF_MS = 4000;
@@ -795,6 +821,7 @@ export const FollowArea: React.FC<{ follow: FollowTempo; accent: string; childre
   const ref = useRef<HTMLDivElement | null>(null);
   const touchedAt = useRef(0);
   const lastTarget = useRef<Element | null>(null);
+  const lastRow = useRef<Element | null>(null);
   // Live v2, leader: a long-press is "Sync here"; the click that ends it is swallowed.
   const press = useRef<{ timer: number; x: number; y: number; fired: boolean } | null>(null);
   const endPress = () => {
@@ -826,8 +853,10 @@ export const FollowArea: React.FC<{ follow: FollowTempo; accent: string; childre
     root.querySelectorAll('[data-follow-now]').forEach((el) => el.removeAttribute('data-follow-now'));
     root.querySelectorAll('[data-follow-chord]').forEach((el) => el.removeAttribute('data-follow-chord'));
     root.querySelectorAll('[data-follow-row]').forEach((el) => el.removeAttribute('data-follow-row'));
+    root.querySelectorAll('[data-follow-pin]').forEach((el) => el.removeAttribute('data-follow-pin'));
     if (!on || !frame) {
       lastTarget.current = null;
+      lastRow.current = null;
       return;
     }
     const mark = (sel: string) => {
@@ -840,6 +869,7 @@ export const FollowArea: React.FC<{ follow: FollowTempo; accent: string; childre
     if (frame.lyricSection != null) mark(`[data-structure-section="${frame.lyricSection}"]`);
     const line = frame.line ? mark(`[data-line="${frame.line}"]`) : null;
     let row: Element | null = null;
+    let pin: HTMLElement | null = null;
     // Live v2: the chord to play now (strong) and, inside the anticipation window, the next one (soft).
     if (frame.chords) {
       const chord = (key: string | null | undefined, kind: 'now' | 'next', where: 'chart' | 'lyric' | 'box') => {
@@ -861,7 +891,25 @@ export const FollowArea: React.FC<{ follow: FollowTempo; accent: string; childre
       if (rowLine && rowLine !== frame.line) {
         row = root.querySelector(`[data-line="${rowLine}"]`);
         row?.setAttribute('data-follow-row', '');
+        // It pins (sticky, follow.css) atop its section while the section's lines go by, just under
+        // what is already pinned atop the song's box, on the song's own colour (release gate 3, N5).
+        // The box that pins is the row's outermost wrapper that holds nothing else: sticky stays
+        // inside its parent, and the section is the parent that holds the lines.
+        if (row) {
+          pin = row as HTMLElement;
+          while (pin.parentElement && pin.parentElement !== root && pin.parentElement.childElementCount === 1) pin = pin.parentElement;
+          pin.setAttribute('data-follow-pin', '');
+          if (pin !== lastRow.current) {
+            const box = scroller(pin);
+            if (box) {
+              const pad = parseFloat(getComputedStyle(box).paddingTop) || 0;
+              pin.style.top = `${Math.max(0, pinnedCover(box, box.getBoundingClientRect().top) - pad)}px`;
+              root.style.setProperty('--bw-follow-bg', backdrop(box));
+            }
+          }
+        }
       }
+      lastRow.current = pin;
       chord(chart.now?.key, 'now', 'chart');
       chord(lyric.now?.key, 'now', 'lyric');
       chord(lyric.now?.box, 'now', 'box');
@@ -887,7 +935,8 @@ export const FollowArea: React.FC<{ follow: FollowTempo; accent: string; childre
     const top = followScrollTop({
       target: at(target),
       targetHeight: target.getBoundingClientRect().height,
-      row: row && target === line ? at(row) : null,
+      row: pin && target === line ? flowTop(pin) - boxTop + box.scrollTop : null,
+      rowHeight: pin ? pin.getBoundingClientRect().height : undefined,
       cover: pinnedCover(box, boxTop),
       height: box.clientHeight,
     });

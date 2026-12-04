@@ -51,6 +51,14 @@
 }
 /* Live-ready songs: a chord row looping under the sung lines (chordSync) stays
    softly lit while its loop plays; the chord in it lights on its beat. */
+/* The lit row pins atop its section while that section's lines go by, when the strip is too short
+   for both (FollowArea marks the box that pins and sets its `top` under whatever is pinned there;
+   release gate 3, N5). Opaque, on the song's own colour: the lines scroll under it. */
+[data-follow-chords] [data-follow-pin] {
+  position: sticky;
+  z-index: 1;
+  background-color: var(--bw-follow-bg, transparent);
+}
 [data-follow-chords] [data-line][data-follow-row] {
   background-color: color-mix(in srgb, var(--bw-follow) 6%, transparent);
   box-shadow: inset 2px 0 0 0 color-mix(in srgb, var(--bw-follow) 45%, transparent);
