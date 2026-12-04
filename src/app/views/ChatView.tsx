@@ -476,7 +476,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
 
       {/* Bottom clearance spacer ensuring last chat cleanly clears floating navbar */}
       <div
-        className="shrink-0 pointer-events-none"
+        className="bw-end-spacer shrink-0 pointer-events-none"
         style={{ height: 'var(--content-bottom-clearance, 136px)' }}
         aria-hidden="true"
       />

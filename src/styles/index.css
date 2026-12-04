@@ -583,6 +583,21 @@
   flex-shrink: 0;
   height: max(var(--bw-nav-clear, 0px), var(--bw-mini-player-clear, 0px));
 }
+/* The app's own column (Home, Calendar, Chat…) too: its end scrolls clear of
+   the player (release gate 3, N4: Duo closed, the last Quick actions row,
+   To-do lists · Contracts · Analytics, and the Calendar's "Past events
+   archive" stayed under it). A tab ends on its own spacer, which can sit in
+   content that overflows its box (the Calendar's), so the spacer grows; a
+   column without one gets the room after its content. */
+:root[data-bw-mini-player] .bw-end-spacer {
+  height: max(var(--content-bottom-clearance, 136px), var(--bw-mini-player-clear, 0px)) !important;
+}
+:root[data-bw-mini-player] .bw-pane-main:not(:has(.bw-end-spacer))::after {
+  content: '';
+  display: block;
+  flex-shrink: 0;
+  height: var(--bw-mini-player-clear, 0px);
+}
 
 /* The song page (`.bw-song-page`) is one scroller too: in Laptop pose its
    head (title, chips, tabs) holds the Display and stays, with the tabs

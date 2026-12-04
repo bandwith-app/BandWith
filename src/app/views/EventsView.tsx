@@ -1651,7 +1651,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
 
       {/* Bottom clearance spacer ensuring last card cleanly clears floating navbar */}
       <div
-        className="shrink-0 pointer-events-none"
+        className="bw-end-spacer shrink-0 pointer-events-none"
         style={{ height: 'var(--content-bottom-clearance, 136px)' }}
         aria-hidden="true"
       />

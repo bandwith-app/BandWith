@@ -313,3 +313,77 @@ test('@smoke Contracts: a card\'s "…" menu never opens over its own button, no
   }
   expect(covered, 'menu items over their own "…", or under something else').toEqual([]);
 });
+
+test('@smoke Home, Calendar and Chat with the mini player on: their end scrolls clear of it (gate 3, N4)', async ({ app }) => {
+  // Release gate 3, 12-03: Duo closed, a recording playing, Home scrolled to the very end: the last
+  // Quick actions row (To-do lists, Contracts, Analytics) stayed under the mini player. #464 gave the
+  // hub pages its clearance; the app's own column (Home, Calendar, Chat…) had none.
+  const { page } = app;
+  await page.route('**://drive.usercontent.google.com/**', (r) => r.fulfill({ status: 403, contentType: 'text/html', body: '<html>403</html>' }));
+  await page.goto('/');
+  await expect(page.getByRole('button', { name: app.t('Home'), exact: true }).first()).toBeVisible({ timeout: 30_000 });
+  await expect.poll(() => page.evaluate(() => !!localStorage.getItem('bw-demo-db-v7')), { timeout: 30_000 }).toBe(true);
+  await page.evaluate(() => {
+    const k = 'bw-demo-db-v7';
+    const db = JSON.parse(localStorage.getItem(k) || '{}');
+    db.songs.find((x: { title: string }) => x.title === 'Paper Boats').audio_url = 'https://drive.google.com/file/d/1abcdefghijklmnopqrstu/view';
+    localStorage.setItem(k, JSON.stringify(db));
+  });
+  await page.reload();
+  await app.settle();
+  await openRepertoire(app);
+  await openSong(app, 'Paper Boats');
+  await songPage(app).getByRole('tab', { name: app.t('Audio'), exact: true }).click();
+  await songPage(app).getByRole('button', { name: app.t('Play the recording') }).filter({ visible: true }).first().click();
+  const player = page.getByRole('region', { name: app.t('Now playing') });
+  await expect(player.getByRole('alert')).toBeVisible({ timeout: 15_000 });
+
+  const under: string[] = [];
+  for (const tab of ['Home', 'Calendar', 'Chat']) {
+    // Back out of the song and Repertoire (full-screen pages on phones) until the tab can be tapped.
+    // Chat's tab reads "Chat, 2 unread" with messages waiting.
+    const go = page.getByRole('button', { name: new RegExp(`^${app.t(tab)}(,|$)`) }).filter({ visible: true }).first();
+    const reachable = async (l: ReturnType<typeof page.locator>) =>
+      (await l.count()) > 0 &&
+      (await l.isVisible()) &&
+      l.evaluate((el) => {
+        const r = el.getBoundingClientRect();
+        return el.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2));
+      });
+    for (let i = 0; i < 4 && !(await reachable(go)); i += 1) {
+      const backs = page.getByRole('button', { name: new RegExp(`^(${app.t('Back')}|${app.t('Go back')})$`) }).filter({ visible: true });
+      let went = false;
+      for (let j = (await backs.count()) - 1; j >= 0 && !went; j -= 1) {
+        if (await reachable(backs.nth(j))) {
+          await backs.nth(j).click();
+          went = true;
+        }
+      }
+      if (!went) await page.keyboard.press('Escape');
+      await app.settle();
+    }
+    await go.click();
+    await app.settle();
+    await expect(player).toBeVisible();
+    const main = page.locator('.bw-pane-main').filter({ visible: true }).first();
+    await main.evaluate((el) => (el.scrollTop = el.scrollHeight));
+    await app.settle();
+    const p = (await player.boundingBox())!;
+    // What the column shows last: its lowest box with something in it (text, a control).
+    const hidden = await main.evaluate((col, pr) => {
+      const out: string[] = [];
+      for (const el of Array.from(col.querySelectorAll<HTMLElement>('button, a, [role="button"], h2, h3, p, li'))) {
+        const r = el.getBoundingClientRect();
+        if (r.width === 0 || r.height === 0 || el.closest('[role="region"]')) continue;
+        if (!el.checkVisibility({ visibilityProperty: true, opacityProperty: true })) continue;
+        const overlaps = r.left < pr.x + pr.width && r.right > pr.x && r.top < pr.y + pr.height && r.bottom > pr.y;
+        // Only what the column ends with can't scroll clear: the rest scrolls past the player.
+        const nearEnd = r.bottom > col.getBoundingClientRect().bottom - 400;
+        if (overlaps && nearEnd) out.push(`${(el.getAttribute('aria-label') || el.textContent || el.tagName).trim().slice(0, 30)} ${Math.round(r.top)}–${Math.round(r.bottom)}`);
+      }
+      return out;
+    }, p);
+    for (const h of hidden) under.push(`${tab}: ${h} under the player ${Math.round(p.y)}–${Math.round(p.y + p.height)}`);
+  }
+  expect(under, 'the end of a tab under the mini player').toEqual([]);
+});
