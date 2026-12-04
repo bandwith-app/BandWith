@@ -650,6 +650,56 @@ test.describe('Stage manager mode (Regia): the admin plays, the band follows', (
     expect(lines.out.filter((l) => l.cut), `lines cut by the Deck's edge ${lines.box.join('–')}`).toEqual([]);
   });
 
+  test('@smoke Live v2, Laptop pose: the lit chord row stays below the pinned title as the lines go by (gate 3, N2)', async ({ app }) => {
+    // Release gate 3, 12-03: Ferry Lights in Lyrics & chords. From the verse's 2nd line the chord row
+    // being played ("C F G C", lit) scrolled under the pinned title row (01/17 FERRY LIGHTS), then off
+    // the top, while it and the sung line both fit in the upright half.
+    test.slow();
+    test.skip(!isLaptop(), 'the pinned title over the song is the Laptop pose');
+    const title = SEED.gigToday;
+    await openWith(app, (db) => {
+      // The gig's first song becomes Ferry Lights as it ships: a chord row atop each section, lines tapped along.
+      const ferry = db.songs.find((s) => s.title === 'Ferry Lights')!;
+      const first = db.songs.find((s) => s.title === 'Superstition')!;
+      for (const k of ['lyrics', 'bpm', 'key', 'time_signature', 'count_in_bars', 'pickup_beats', 'line_timing', 'first_downbeat_ms', 'tempo_map'] as const)
+        (first as Record<string, unknown>)[k] = (ferry as Record<string, unknown>)[k];
+      Object.assign(first, { audio_url: null, backing_track: false });
+    });
+    await app.page.evaluate(() => {
+      localStorage.setItem('bw-song-view', 'chords');
+      localStorage.setItem('bw-live-v2', 'on');
+    });
+    await openEvent(app, title);
+    await openLive(app, 'gig', title);
+    const song = app.page.getByRole('region', { name: app.t('Song'), exact: true }).filter({ visible: true });
+    const controls = app.page.getByRole('region', { name: app.t('Controls'), exact: true }).filter({ visible: true });
+    await controls.getByRole('button', { name: /^Play/ }).first().click();
+    const seen: string[] = [];
+    for (const line of ['Staten Island fading slow', 'Every horn a little louder', 'Calling everyone I know']) {
+      await expect(song.locator('[data-line][data-follow-now]').filter({ hasText: line })).toHaveCount(1, { timeout: 20_000 });
+      // The follow scroll is smooth: let it land.
+      await app.page.waitForTimeout(900);
+      const at = await song.evaluate((half) => {
+        const pinned = half.querySelector('[data-v2-title-row]')!.getBoundingClientRect();
+        const box = half.getBoundingClientRect();
+        const row = half.querySelector('[data-follow-row]');
+        const now = half.querySelector('[data-line][data-follow-now]')!.getBoundingClientRect();
+        const r = row?.getBoundingClientRect();
+        const hit = r ? document.elementFromPoint(r.left + 8, r.top + r.height / 2) : null;
+        return {
+          row: r ? [Math.round(r.top), Math.round(r.bottom)] : null,
+          pinnedBottom: Math.round(pinned.bottom),
+          boxBottom: Math.round(box.bottom),
+          now: [Math.round(now.top), Math.round(now.bottom)],
+          rowOnTop: !!row && !!hit && row.contains(hit),
+        };
+      });
+      const ok = !!at.row && at.row[0] >= at.pinnedBottom && at.rowOnTop && at.now[1] <= at.boxBottom;
+      if (!ok) seen.push(`"${line}": row ${at.row?.join('–') ?? 'not lit'}, title to ${at.pinnedBottom}, sung line ${at.now.join('–')} (half to ${at.boxBottom})${at.rowOnTop ? '' : ', row covered'}`);
+    }
+    expect(seen, 'lit chord row under the pinned title, or the sung line off the half').toEqual([]);
+  });
+
   test('the admin plays a song out of order on the Regia: a member jumps to it, sees it playing, and loads no audio', async ({ app }) => {
     test.slow();
     test.skip(isLaptop(), 'the floor wedge has its own counter; Stage mode syncs the same way');

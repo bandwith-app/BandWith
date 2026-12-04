@@ -749,10 +749,15 @@ const scroller = (el: Element | null): HTMLElement | null => {
  */
 const pinnedCover = (box: HTMLElement, boxTop: number): number => {
   let cover = 0;
+  // Stuck, an element sits at the box's top padding plus its own `top`, not at the box's edge:
+  // the Duo's upright half is padded 8 px, its title stuck at 8 (release gate 3, N2).
+  const pad = parseFloat(getComputedStyle(box).paddingTop) || 0;
   box.querySelectorAll<HTMLElement>('.sticky').forEach((el) => {
-    if (getComputedStyle(el).position !== 'sticky' || el.closest('[data-follow-on]')) return;
+    const cs = getComputedStyle(el);
+    if (cs.position !== 'sticky' || el.closest('[data-follow-on]')) return;
     const r = el.getBoundingClientRect();
-    if (r.top <= boxTop + 2 && r.bottom > boxTop) cover = Math.max(cover, r.bottom - boxTop);
+    const stuckAt = boxTop + pad + (parseFloat(cs.top) || 0);
+    if (r.top <= stuckAt + 2 && r.bottom > boxTop) cover = Math.max(cover, r.bottom - boxTop);
   });
   return cover;
 };
