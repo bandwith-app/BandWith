@@ -1,6 +1,7 @@
 import React from 'react';
 import { reportClientError } from '@/lib/crashReports';
 import { t } from '@/lib/i18n';
+import { isReloadingForNewBuild } from '@/lib/staleBuildReload';
 
 interface ErrorBoundaryProps {
   children: React.ReactNode;
@@ -42,6 +43,8 @@ export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoun
 
   render() {
     if (!this.state.failed) return this.props.children;
+    // The page is reloading onto a new web release (src/lib/staleBuildReload.ts).
+    if (isReloadingForNewBuild()) return null;
     if (this.props.fallback !== 'app') return this.props.fallback;
     return (
       <div

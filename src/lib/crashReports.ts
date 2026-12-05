@@ -25,6 +25,7 @@ import { supabase } from '@/lib/supabase';
 import { currentPlatform, installedVersion } from '@/lib/minVersion';
 import { currentScreenName, onAnalyticsConsentChange, readCrashlyticsConsent } from '@/lib/appAnalytics';
 import { __setPrivacyStoreForTest, privacyStore, type ChoiceStore } from '@/lib/privacyStore';
+import { isReloadingForNewBuild } from '@/lib/staleBuildReload';
 
 export type ClientErrorKind = 'error' | 'rejection' | 'render';
 
@@ -767,6 +768,8 @@ function flushPending(): Promise<void> {
 /** Report one error. Never throws. */
 export async function reportClientError(kind: ClientErrorKind, err: unknown): Promise<void> {
   try {
+    // Reloading onto a new web release: the old build's errors say nothing.
+    if (isReloadingForNewBuild()) return;
     if (!(await reportingAllowed())) return;
     const raw = describe(err);
     if (IGNORED.some((re) => re.test(raw.message) || re.test(raw.stack ?? ''))) return;

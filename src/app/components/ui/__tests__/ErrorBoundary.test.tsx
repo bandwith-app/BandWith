@@ -2,6 +2,7 @@ import React from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { ErrorBoundary } from '../ErrorBoundary';
+import { installStaleBuildReload } from '@/lib/staleBuildReload';
 
 const Boom: React.FC<{ value: unknown }> = ({ value }) => <p>{value as React.ReactNode}</p>;
 
@@ -20,5 +21,19 @@ describe('ErrorBoundary', () => {
       </ErrorBoundary>,
     );
     expect(screen.getByText('Verse')).toBeTruthy();
+  });
+
+  it('reloading onto a new web release: no "Something went wrong" flash', () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const stop = installStaleBuildReload({ reload: () => {}, now: () => 1_000_000, native: false });
+    window.dispatchEvent(new Event('vite:preloadError', { cancelable: true }));
+    render(
+      <ErrorBoundary fallback="app">
+        <Boom value={{ en: 'Verse' }} />
+      </ErrorBoundary>,
+    );
+    expect(screen.queryByText('Something went wrong')).toBeNull();
+    stop();
+    sessionStorage.clear();
   });
 });

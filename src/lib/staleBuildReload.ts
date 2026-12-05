@@ -1,0 +1,69 @@
+import { Capacitor } from '@capacitor/core';
+
+/**
+ * A browser tab opened before a web release still runs the old build. The
+ * first time it opens a part of the app it has not loaded yet (signing in →
+ * AuthenticatedApp), the old file names are gone from the server (404) and
+ * Vite's loader fails with "Unable to preload CSS for …" or "Failed to fetch
+ * dynamically imported module": people got "Something went wrong" and the
+ * owner's counter an app error (client_errors id 2, 2026-12-05).
+ *
+ * One reload brings the new build, so it is done here, once. Failing again
+ * within a minute is a real fault: it shows and is reported as before. Never
+ * offline, and never in the native apps, which carry their files inside.
+ */
+export const STALE_RELOAD_KEY = 'bw_stale_build_reload_at';
+const RETRY_AFTER_MS = 60_000;
+
+let reloading = false;
+
+/** True once the page is reloading onto the new build: nothing to show or report meanwhile. */
+export function isReloadingForNewBuild(): boolean {
+  return reloading;
+}
+
+interface Options {
+  reload?: () => void;
+  now?: () => number;
+  native?: boolean;
+}
+
+/** At app start (web). Returns a stop (tests). */
+export function installStaleBuildReload(opts: Options = {}): () => void {
+  if (typeof window === 'undefined') return () => {};
+  if (opts.native ?? Capacitor.isNativePlatform()) return () => {};
+  const reload = opts.reload ?? (() => window.location.reload());
+  const now = opts.now ?? Date.now;
+
+  const onPreloadError = (event: Event) => {
+    // The CSS and then the JS of the same part: one reload is enough.
+    if (reloading) {
+      event.preventDefault();
+      return;
+    }
+    // Offline the file is missing for lack of signal, not a release: a reload
+    // would only show the browser's offline page.
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
+    let last = 0;
+    try {
+      last = Number(sessionStorage.getItem(STALE_RELOAD_KEY)) || 0;
+    } catch {
+      return; // no storage, no guard against a loop: let the error show
+    }
+    if (last && now() - last < RETRY_AFTER_MS) return;
+    try {
+      sessionStorage.setItem(STALE_RELOAD_KEY, String(now()));
+    } catch {
+      return;
+    }
+    reloading = true;
+    event.preventDefault();
+    reload();
+  };
+
+  window.addEventListener('vite:preloadError', onPreloadError);
+  return () => {
+    window.removeEventListener('vite:preloadError', onPreloadError);
+    reloading = false;
+  };
+}

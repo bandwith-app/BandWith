@@ -95,6 +95,7 @@ import {
   readCrashReportsSaveFailed,
   __setChoiceStoreForTest,
 } from '../crashReports';
+import { installStaleBuildReload } from '../staleBuildReload';
 
 const flush = () => new Promise((r) => setTimeout(r, 0));
 
@@ -241,6 +242,15 @@ describe('reporting', () => {
     await reportClientError('error', 'Script error.');
     await reportClientError('error', new Error('ResizeObserver loop completed with undelivered notifications.'));
     expect(h.rpc).toHaveLength(0);
+  });
+
+  it('nothing is sent while the page reloads onto a new web release (stale files)', async () => {
+    const stop = installStaleBuildReload({ reload: () => {}, now: () => 1_000_000, native: false });
+    window.dispatchEvent(new Event('vite:preloadError', { cancelable: true }));
+    await reportClientError('render', new TypeError("Cannot read properties of undefined (reading 'default')"));
+    expect(h.rpc).toHaveLength(0);
+    stop();
+    sessionStorage.clear();
   });
 
   it('never throws, even when the server says no', async () => {
