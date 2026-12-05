@@ -253,3 +253,37 @@
 
 /* ── Get band ──────────────────────────────────────────────────── */
 .getband { padding-bottom: calc(var(--section-y) + var(--radius)); }
+
+/* ── The film ──────────────────────────────────────────────────── */
+/* The 3-minute film (one gig, start to finish), on YouTube: a lazy poster until play; chapters jump inside it. */
+.film { padding-bottom: calc(var(--section-y) * 0.6); }
+.film__fig { margin: 0; display: grid; gap: clamp(20px, 2.4vw, 32px); scroll-margin-top: calc(96px + var(--iab-h, 0px)); }
+.film__frame { position: relative; border-radius: var(--radius); overflow: hidden; background: #000; box-shadow: 0 0 0 1px rgba(255,255,255,.08), 0 40px 120px -40px rgba(213,251,70,.18); aspect-ratio: 16 / 9; }
+.film__poster, .film__yt { position: absolute; inset: 0; display: block; width: 100%; height: 100%; border: 0; object-fit: cover; }
+.film__fig.is-playing .film__poster { visibility: hidden; }
+/* The play button sits on the poster's empty lower left, under the film's own title. */
+.film__play { position: absolute; inset: 0; display: grid; grid-auto-flow: column; align-content: end; justify-content: start; align-items: center; font: inherit; gap: 18px; padding: 0 0 clamp(20px, 7%, 72px) clamp(20px, 6.25%, 96px); border: 0; background: linear-gradient(180deg, rgba(0,0,0,0) 55%, rgba(0,0,0,.35)); color: var(--fg); cursor: pointer; text-align: left; text-decoration: none; }
+.film__btn { flex: none; display: grid; place-items: center; width: clamp(56px, 6.4vw, 92px); height: clamp(56px, 6.4vw, 92px); font-size: clamp(22px, 2.5vw, 36px); border-radius: 50%; background: var(--lime); color: #000; box-shadow: 0 0 0 0 rgba(213,251,70,.5); transition: transform .35s cubic-bezier(.2,.8,.2,1), box-shadow .35s; }
+.film__btn .ico { width: 1em; height: 1em; margin-left: 0.1em; }
+.film__len { font-size: 14px; font-weight: 600; letter-spacing: var(--track-mono); text-transform: uppercase; color: var(--fg); }
+.film__play:hover .film__btn, .film__play:focus-visible .film__btn { transform: scale(1.06); box-shadow: 0 0 0 10px rgba(213,251,70,.16); }
+.film__play:focus-visible { outline: 3px solid var(--lime); outline-offset: -3px; }
+.film__fig.is-playing .film__play { display: none; }
+.film__chl { margin: 0 0 12px; font-size: 12px; letter-spacing: var(--track-mono); text-transform: uppercase; color: var(--fg-dim); }
+.film__chapters { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; }
+.film__ch { display: grid; grid-template-columns: auto 1fr; align-items: baseline; gap: 4px 10px; min-height: 44px; padding: 14px 16px; border-radius: 14px; background: rgba(255,255,255,.04); box-shadow: inset 0 0 0 1px rgba(255,255,255,.08); color: var(--fg); text-decoration: none; transition: background .25s, box-shadow .25s; }
+.film__ch:hover, .film__ch:focus-visible { background: rgba(213,251,70,.08); box-shadow: inset 0 0 0 1px rgba(213,251,70,.45); }
+.film__ch[aria-current="true"] { background: var(--lime); color: #000; box-shadow: none; }
+.film__ch[aria-current="true"] .film__no, .film__ch[aria-current="true"] .film__at { color: #000; }
+.film__no { font-size: 12px; color: var(--lime); }
+.film__name { font-family: var(--font-display); font-weight: 700; text-transform: uppercase; font-size: 15px; letter-spacing: -0.005em; line-height: 1.1; }
+.film__at { grid-column: 2; font-size: 12px; color: var(--fg-dim); }
+@media (max-width: 1080px) { .film__chapters { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 640px) {
+  .film__chapters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  /* same corner as on a computer, just smaller: the poster's title and chapter list stay readable */
+  .film__play { gap: 10px; padding: 0 0 14px 16px; background: linear-gradient(180deg, rgba(0,0,0,0) 60%, rgba(0,0,0,.45)); }
+  .film__btn { width: 48px; height: 48px; font-size: 19px; }
+  .film__len { font-size: 10px; }
+}
+@media (prefers-reduced-motion: reduce) { .film__btn { transition: none; } }
