@@ -83,3 +83,32 @@ describe('Eleven channels: an index beside the screen and the words', () => {
     expect(links).toEqual(['page', 'guide']);
   });
 });
+
+/**
+ * Public copy names devices generically (owner rule 12-04: phone, tablet,
+ * computer; never iPhone, iPad, iOS). Approved 12-05 for the hero, the menu
+ * and CH 11 "Every device"; the app is cross-platform.
+ */
+describe('generic device names in the hero, the menu and CH 11', () => {
+  const BRANDS = /\b(iPhone|iPad|iOS|Surface Duo)\b/;
+  const NAV = readFileSync(path.join(SITE, 'partials/nav.html'), 'utf8');
+  const visible = (html: string) => html.replace(/<!--[\s\S]*?-->/g, '').replace(/<[^>]*>/g, ' ').replace(/&amp;/g, '&').replace(/\s+/g, ' ');
+
+  it('the hero says phone, tablet, computer', () => {
+    const hero = doc.querySelector('.hero')!;
+    expect(text(hero.querySelector('[data-hero-kicker]'))).toBe('Open beta · Phone · Tablet · Computer');
+    expect(hero.querySelector('[data-hero-kicker]')!.getAttribute('data-cap-beta')).toBe('Private beta · Phone · Tablet · Computer');
+    expect(text(hero.querySelector('.hero__apps'))).toBe('Get the phone or tablet app');
+    expect(text(hero.querySelector('.hero__copy'))).not.toMatch(BRANDS);
+  });
+
+  it('the menu names no brand of device', () => {
+    expect(visible(NAV)).not.toMatch(BRANDS);
+    expect([...NAV.matchAll(/data-cap-beta="([^"]*)"/g)].map((m) => m[1])).toEqual(['Private beta · phone, tablet &amp; computer', 'Private beta · phone, tablet &amp; computer']);
+  });
+
+  it('CH 11 "Every device" names no brand of device', () => {
+    const ch = CHANNELS.find((c) => c.ch === 11)!;
+    for (const s of [ch.name, ch.line, ...ch.points]) expect(s, s).not.toMatch(BRANDS);
+  });
+});

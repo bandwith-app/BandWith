@@ -104,7 +104,7 @@ test.describe('home hero: the web app is the main door', () => {
       await expect(lime).toHaveAttribute('href', SIGNUP('site-hero'));
       await expect(hero.locator('.hero__fine')).toHaveText('Free during the beta · No card · 2 minutes');
       const apps = hero.locator('.hero__apps');
-      await expect(apps).toHaveText('Get the iPhone or Android app');
+      await expect(apps).toHaveText('Get the phone or tablet app');
       await expect(apps).toHaveAttribute('href', '/get/');
       const demo = hero.locator('.hero__try');
       await expect(demo).toHaveText('Try it first, no account');
@@ -128,8 +128,8 @@ test.describe('home hero: the web app is the main door', () => {
   }
 
   for (const [lang, w] of [
-    ['it', { what: 'L’app gratuita per le band che suonano dal vivo.', go: 'Inizia gratis dal browser', fine: 'Gratis durante la beta · Senza carta · 2 minuti', apps: 'Scarica l’app per iPhone o Android', demo: 'Provala prima, senza account' }],
-    ['es', { what: 'La app gratis para bandas que tocan en directo.', go: 'Empieza gratis en el navegador', fine: 'Gratis durante la beta · Sin tarjeta · 2 minutos', apps: 'Obtén la app para iPhone o Android', demo: 'Pruébala primero, sin cuenta' }],
+    ['it', { what: 'L’app gratuita per le band che suonano dal vivo.', go: 'Inizia gratis dal browser', fine: 'Gratis durante la beta · Senza carta · 2 minuti', apps: 'Scarica l’app per telefono o tablet', demo: 'Provala prima, senza account' }],
+    ['es', { what: 'La app gratis para bandas que tocan en directo.', go: 'Empieza gratis en el navegador', fine: 'Gratis durante la beta · Sin tarjeta · 2 minutos', apps: 'Obtén la app para teléfono o tablet', demo: 'Pruébala primero, sin cuenta' }],
   ] as const) {
     test(`/${lang}/ on a phone: the same hero in ${lang}, its links in the page’s language`, async ({ browser }) => {
       const { context, page } = await visitor(browser, { ua: UA.iphone, touch: 5, lang });

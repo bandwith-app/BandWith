@@ -186,9 +186,9 @@ describe('open beta wording', () => {
   const visible = (html: string) => html.replace(/<!--[\s\S]*?-->/g, '').replace(/<[^>]*>/g, ' ').replace(/&amp;/g, '&').replace(/\s+/g, ' ');
 
   it('says Open beta wherever the page names the beta', () => {
-    expect(visible(read('index.html'))).toContain('Open beta · iPhone · Android · Web');
+    expect(visible(read('index.html'))).toContain('Open beta · Phone · Tablet · Computer');
     expect(visible(read('get/index.html'))).toContain('Open beta · free');
-    expect(visible(read('partials/nav.html'))).toContain('Open beta · iPhone, Android & web');
+    expect(visible(read('partials/nav.html'))).toContain('Open beta · phone, tablet & computer');
     expect(read('index.html')).toMatch(/<section class="sec sec--bone getband"[\s\S]*?<p class="label"[^>]*>Open beta<\/p>/);
     for (const [f, html] of pages) expect(visible(html), f).not.toMatch(/private beta/i);
   });
@@ -196,9 +196,9 @@ describe('open beta wording', () => {
   it('keeps the Private beta label for when only invites, or nobody, get in', () => {
     const labels = pages.flatMap(([, html]) => [...html.matchAll(/data-cap-beta="([^"]*)"[^>]*>(?:<span class="led"><\/span>)?([^<]*)</g)]);
     expect(labels.map((m) => m[1].replace(/&amp;/g, '&'))).toEqual([
-      'Private beta · iPhone · Android · Web', 'Private beta', 'Private beta · free',
+      'Private beta · Phone · Tablet · Computer', 'Private beta', 'Private beta · free',
       // The menu says it twice: under the features panel (wide screens) and at the end of the sheet (phones).
-      'Private beta · iPhone, Android & web', 'Private beta · iPhone, Android & web',
+      'Private beta · phone, tablet & computer', 'Private beta · phone, tablet & computer',
     ]);
     for (const [, shut, open] of labels) expect(shut).toBe(open.replace('Open beta', 'Private beta'));
   });
@@ -222,7 +222,7 @@ describe('open beta wording', () => {
   it('has the Italian and Spanish names', () => {
     expect(IT['Open beta']).toBe('Beta aperta');
     expect(ES['Open beta']).toBe('Beta abierta');
-    for (const k of ['Open beta · free', 'Open beta · iPhone · Android · Web', 'Open beta · iPhone, Android & web']) {
+    for (const k of ['Open beta · free', 'Open beta · Phone · Tablet · Computer', 'Open beta · phone, tablet & computer']) {
       expect(IT[k], k).toMatch(/^Beta aperta · /);
       expect(ES[k], k).toMatch(/^Beta abierta · /);
     }

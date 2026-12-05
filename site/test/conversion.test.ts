@@ -59,7 +59,7 @@ describe('home hero', () => {
 
   it('then the phone apps, quieter, and the demo, as a text link', () => {
     const apps = hero.querySelector<HTMLAnchorElement>('.hero__apps')!;
-    expect(text(apps)).toBe('Get the iPhone or Android app');
+    expect(text(apps)).toBe('Get the phone or tablet app');
     expect(apps.getAttribute('href')).toBe('/get/');
     expect(apps.className).toContain('btn--ghost');
     const demo = hero.querySelector<HTMLAnchorElement>('.hero__try')!;
@@ -150,10 +150,10 @@ describe('one label for each call to action', () => {
     expect(all.filter((l) => /get the beta/i.test(l.label)).map((l) => `${l.rel}: ${l.label}`)).toEqual([]);
     const toGet = all.filter((l) => l.href === '/get/' && !l.a.closest('[data-lang-switch]'));
     expect(toGet.length).toBeGreaterThan(FILES.length * 2 - 1);
-    // The hero's quieter button names the phones; every other one starts with the same three words
-    // (the header's adds "iOS · Android", the menu sheet's "iPhone & Android").
+    // The hero's quieter button names the devices; every other one starts with the same three words
+    // (the menu sheet's adds "Phone & tablet"). No brand names: phone, tablet, computer (rule 12-04).
     const labels = [...new Set(toGet.map((l) => l.label))].sort();
-    expect(labels).toEqual(['Get the app', 'Get the appiOS · Android', 'Get the appiPhone & Android', 'Get the iPhone or Android app']);
+    expect(labels).toEqual(['Get the app', 'Get the appPhone & tablet', 'Get the phone or tablet app']);
   });
 
   it('the main call to action reads the same in the hero and in every footer', () => {

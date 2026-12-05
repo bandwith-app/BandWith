@@ -205,9 +205,9 @@ test.describe('open beta wording follows the capacity', () => {
   test.beforeEach(({}, info) => { test.skip(info.project.name !== 'site-desktop', 'each test opens its own device'); });
 
   const WORDS = {
-    '': { open: 'Open beta', shut: 'Private beta' },
-    'it/': { open: 'Beta aperta', shut: 'Beta privata' },
-    'es/': { open: 'Beta abierta', shut: 'Beta privada' },
+    '': { open: 'Open beta', shut: 'Private beta', devices: 'Phone · Tablet · Computer' },
+    'it/': { open: 'Beta aperta', shut: 'Beta privata', devices: 'Telefono · Tablet · Computer' },
+    'es/': { open: 'Beta abierta', shut: 'Beta privada', devices: 'Teléfono · Tablet · Ordenador' },
   } as const;
 
   for (const [lang, w] of Object.entries(WORDS)) {
@@ -215,7 +215,7 @@ test.describe('open beta wording follows the capacity', () => {
       const { context, page } = await visitor(browser, { ua: UA.iphone, touch: 5 });
       await page.goto(`/${lang}`);
       await ready(page);
-      await expect(page.locator('[data-hero-kicker]')).toHaveText(`${w.open} · iPhone · Android · Web`);
+      await expect(page.locator('[data-hero-kicker]')).toHaveText(`${w.open} · ${w.devices}`);
       await expect(page.locator('.hero [data-cap-line]')).toBeHidden();
       await expect(page.locator('#get .label')).toHaveText(w.open);
       // The limit is still told, further down, with the way to its explanation.
@@ -231,7 +231,7 @@ test.describe('open beta wording follows the capacity', () => {
         const { context, page } = await visitor(browser, { ua: UA.iphone, touch: 5, state });
         await page.goto(`/${lang}`);
         await ready(page);
-        await expect(page.locator('[data-hero-kicker]')).toHaveText(`${w.shut} · iPhone · Android · Web`);
+        await expect(page.locator('[data-hero-kicker]')).toHaveText(`${w.shut} · ${w.devices}`);
         await expect(page.locator('.hero [data-cap-line]')).toBeVisible();
         await expect(page.locator('.hero [data-cap-text]')).not.toHaveText('');
         await expect(page.locator('#get .label')).toHaveText(w.shut);
