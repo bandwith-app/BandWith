@@ -361,7 +361,7 @@ describe('llms.txt', () => {
     expect(full).not.toMatch(/click needs the internet|isn’t sent over Bluetooth|Ask the lineup now|Open the gig once while online/);
     // The Get page itself is still there, with its doors and its questions.
     expect(full).toContain('Pick the door that fits your phone.');
-    expect(full).toContain('### Do I need TestFlight on iPhone?');
+    expect(full).toContain('### Do I need TestFlight on Apple devices?');
     // What the release added.
     for (const words of ['Follow the tempo', 'Count in', 'next 7 days', 'Highlight my part', 'Possible gig – keep the date free', 'Send crash reports', 'Delete this date']) {
       expect(full, words).toContain(words);

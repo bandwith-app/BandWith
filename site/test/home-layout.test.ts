@@ -14,6 +14,8 @@ import { finalizePage } from '../tools/i18n';
 import { GENERATED } from '../src/content/render';
 import { CHANNELS, pad2 } from '../src/content/features';
 import { PUSHES } from '../src/ui/heroScreen';
+import { PAGES } from '../tools/pages';
+import { DEVICES } from '../src/ui/demos/devices';
 
 const SITE = path.resolve(__dirname, '..');
 const doc = new JSDOM(finalizePage(englishPage('index.html'), 'index.html', 'en')).window.document;
@@ -110,5 +112,34 @@ describe('generic device names in the hero, the menu and CH 11', () => {
   it('CH 11 "Every device" names no brand of device', () => {
     const ch = CHANNELS.find((c) => c.ch === 11)!;
     for (const s of [ch.name, ch.line, ...ch.points]) expect(s, s).not.toMatch(BRANDS);
+  });
+});
+
+/**
+ * The rest of the site follows (owner 12-05, "Sì, toglili"): no device brand
+ * in what a visitor reads or hears, in any language. Installing names the
+ * store instead: Apple (TestFlight), Android (APK), Web. Structured data for
+ * search engines (JSON-LD operatingSystem) is not visitor copy.
+ */
+describe('generic device names on every page', () => {
+  const BRANDS = /\b(iPhone|iPad|iOS|iPadOS|Surface Duo)\b|\bDuo (closed|book|laptop)\b/;
+  const ATTRS = ['alt', 'aria-label', 'title', 'data-cap', 'data-alt', 'data-cap-beta', 'placeholder'];
+  const readable = (d: Document) => {
+    d.querySelectorAll('script, style, template').forEach((n) => n.remove());
+    const attrs = [...d.querySelectorAll('*')].flatMap((el) => ATTRS.map((a) => el.getAttribute(a) ?? ''));
+    const metas = [...d.querySelectorAll('meta[name="description"], meta[property^="og:"], meta[name^="twitter:"]')].map((m) => m.getAttribute('content') ?? '');
+    return [d.title, d.body.textContent ?? '', ...attrs, ...metas].join(' \n ');
+  };
+  for (const lang of ['en', 'it', 'es'] as const) {
+    it(`${lang}: no iPhone, iPad, iOS or Surface Duo on any page`, () => {
+      const found = Object.values(PAGES).flatMap((rel) => {
+        const t = readable(new JSDOM(finalizePage(englishPage(rel), rel, lang)).window.document);
+        return [...t.matchAll(new RegExp(BRANDS, 'g'))].map((m) => `${rel}: ${t.slice(Math.max(0, m.index! - 40), m.index! + 40).replace(/\s+/g, ' ')}`);
+      });
+      expect(found).toEqual([]);
+    });
+  }
+  it('the device demo labels and notes, written by its script', () => {
+    for (const d of DEVICES) for (const s of [d.label, d.note]) expect(s).not.toMatch(BRANDS);
   });
 });

@@ -52,7 +52,7 @@ export const SHOT_SIZE: Record<ShotDevice, [width: number, height: number]> = {
   phone: [780, 1688], tablet: [1600, 1112], web: [1800, 1125], duoClosed: [780, 1135], duoBook: [1600, 1126], duoLaptop: [900, 1280],
 };
 
-/** iPhone & iPad door: TestFlight's public link (it installs TestFlight first). */
+/** Apple door: TestFlight's public link (it installs TestFlight first). */
 export const TESTFLIGHT_URL = 'https://testflight.apple.com/join/8zJGuprA';
 
 /** Android door: always the newest APK release (scripts/release-android.sh). */

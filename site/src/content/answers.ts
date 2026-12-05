@@ -17,7 +17,7 @@ export type QA = { q: string; a: string };
 export const DEFINITION =
   'BandWith is a band-management app for working bands, their musicians and the deputies who cover for them. ' +
   'It keeps gigs, rehearsals, quotes, contracts, setlists, fees and chat in one shared place, shows each person only their part, ' +
-  'and runs the show itself with Live. It works on iPhone, iPad, Android and the web.';
+  'and runs the show itself with Live. It works on phones, tablets, computers and the web.';
 
 export const HOME_ANSWERS: QA[] = [
   {
@@ -26,11 +26,11 @@ export const HOME_ANSWERS: QA[] = [
   },
   {
     q: 'Is BandWith free?',
-    a: 'Yes. BandWith is free while it’s in beta, on the web, on Android and on iPhone and iPad through TestFlight. Beta spots are limited: when they’re full, you can join the waitlist.',
+    a: 'Yes. BandWith is free while it’s in beta, on the web, on Android and on Apple devices through TestFlight. Beta spots are limited: when they’re full, you can join the waitlist.',
   },
   {
     q: 'Which devices does BandWith run on?',
-    a: 'BandWith runs on iPhone, iPad, Android phones and tablets, dual-screen phones like the Surface Duo, and in any web browser. It’s the same account and the same data everywhere; only the layout changes with the screen.',
+    a: 'BandWith runs on phones and tablets, dual-screen phones, and in any web browser. It’s the same account and the same data everywhere; only the layout changes with the screen.',
   },
   {
     q: 'How does a band share one calendar?',
@@ -162,7 +162,7 @@ export const ANSWERS: Record<string, QA[]> = {
     },
     {
       q: 'How does the band count in a song?',
-      a: 'In BandWith Live the leader taps Count in and every phone shows the same full-screen countdown, one or two bars in the song’s meter, then GO. Stop the count-in ends it on every phone. Each player can add vibration or a click in headphones. With no internet it reaches the iPhone and Android apps over Bluetooth, if the gig was opened once online before; in a browser it needs the internet.',
+      a: 'In BandWith Live the leader taps Count in and every phone shows the same full-screen countdown, one or two bars in the song’s meter, then GO. Stop the count-in ends it on every phone. Each player can add vibration or a click in headphones. With no internet it reaches the phone and tablet apps over Bluetooth, if the gig was opened once online before; in a browser it needs the internet.',
     },
     {
       q: 'Can every phone follow the song bar by bar?',
@@ -221,12 +221,12 @@ export const ANSWERS: Record<string, QA[]> = {
   ],
   devices: [
     {
-      q: 'Is there a BandWith app for iPhone and Android?',
-      a: 'Yes. BandWith has apps for iPhone and iPad, through TestFlight during the beta, and for Android, installed from an APK. The same account also works in any web browser.',
+      q: 'Is there a BandWith app for phones and tablets?',
+      a: 'Yes. BandWith has apps for phones and tablets: on Apple devices through TestFlight during the beta, on Android installed from an APK. The same account also works in any web browser.',
     },
     {
-      q: 'Does BandWith work on iPad and dual-screen phones?',
-      a: 'Yes. On an iPad BandWith shows two panes side by side. On a dual-screen phone like the Surface Duo it fits every posture: closed, open like a book, and half folded like a laptop.',
+      q: 'Does BandWith work on tablets and dual-screen phones?',
+      a: 'Yes. On a tablet BandWith shows two panes side by side. On a dual-screen phone it fits every posture: closed, open like a book, and half folded like a laptop.',
     },
     {
       q: 'What can the phone apps do that the web can’t?',
