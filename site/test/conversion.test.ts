@@ -72,6 +72,8 @@ describe('home hero', () => {
     expect(film.getAttribute('href')).toBe('#film');
     expect(film.className).not.toContain('btn');
     expect([...hero.querySelectorAll('.hero__more > a')]).toEqual([apps, demo, film]);
+    // "Try it first" stays the one .hero__try: the e2e checks find it by that class alone
+    expect(hero.querySelectorAll('.hero__try')).toHaveLength(1);
   });
 
   it('the demo link lands on "You lead. They follow.", with the Stage demo right under it', () => {
