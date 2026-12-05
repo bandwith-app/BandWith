@@ -36,6 +36,7 @@
               <div class="hero__more">
                 <a class="btn btn--ghost hero__apps" href="/get/">Get the iPhone or Android app <svg class="ico btn__arrow" aria-hidden="true"><use href="#i-arrow-right"/></svg></a>
                 <a class="hero__try" href="/features/stage/#try">Try it first, no account <svg class="ico" aria-hidden="true"><use href="#i-arrow-right"/></svg></a>
+                <a class="hero__try hero__film" href="#film" data-film-link><svg class="ico" aria-hidden="true"><use href="#i-play"/></svg>Watch the 3-minute film</a>
               </div>
             </div>
             <p class="cap-line hero__cap" data-cap-line="closed" hidden><span class="cap-line__led" aria-hidden="true"></span><span data-cap-text></span></p>
@@ -109,6 +110,41 @@
       <!-- Right after the group chat: what it is, who it is for, and that it is free, before the long tour.
            Shown without FAQPage markup: /faq/ carries it (tools/seo.ts, FAQ_SCHEMA). -->
       <!--@home-answers-->
+
+      <!-- ─────────────────────── THE FILM ─────────────────────── -->
+      <section class="sec film" id="film" aria-labelledby="film-h">
+        <div class="wrap">
+          <div class="head">
+            <p class="label"><span class="led"></span>The film · 3 minutes</p>
+            <h2 class="h2" id="film-h" data-split>See it all<br />in three minutes.</h2>
+            <p class="lead">One wedding gig, from the quote to payday, on the app’s real screens. Turn the sound on.</p>
+          </div>
+          <!-- The film lives on YouTube: LGzhzEnhfZ4 is the English video, FILM_YT_ID_IT / _ES the Italian and Spanish
+               ones (voice and titles translated; until they exist /it/ and /es/ play the English one with subtitles).
+               Nothing from YouTube loads until play, then a youtube-nocookie player takes the poster's place.
+               Without JavaScript the links open the English film on YouTube. -->
+          <figure class="film__fig" data-film data-film-yt="LGzhzEnhfZ4" data-film-yt-it="FILM_YT_ID_IT" data-film-yt-es="FILM_YT_ID_ES" aria-label="The film: one gig, start to finish, with BandWith">
+            <div class="film__frame" data-film-frame>
+              <img class="film__poster" src="/videos/film/one-gig-800.jpg" srcset="/videos/film/one-gig-800.jpg 800w, /videos/film/one-gig-1600.jpg 1600w" sizes="(min-width: 1440px) 1328px, 92vw" width="1600" height="900" alt="" loading="lazy" decoding="async" />
+              <a class="film__play" href="https://www.youtube.com/watch?v=LGzhzEnhfZ4" data-film-play aria-label="Play the film, three minutes, with sound">
+                <span class="film__btn" aria-hidden="true"><svg class="ico"><use href="#i-play"/></svg></span>
+                <span class="mono film__len">Play the film · 3:03</span>
+              </a>
+            </div>
+            <figcaption class="film__cap">
+              <p class="mono film__chl">Jump to a chapter</p>
+              <ol class="film__chapters">
+              <li><a class="film__ch" href="https://www.youtube.com/watch?v=LGzhzEnhfZ4&amp;t=17s" data-film-t="17"><span class="mono film__no">01</span><span class="film__name">Book the gig</span><span class="mono film__at">0:17</span></a></li>
+              <li><a class="film__ch" href="https://www.youtube.com/watch?v=LGzhzEnhfZ4&amp;t=50s" data-film-t="50"><span class="mono film__no">02</span><span class="film__name">The band</span><span class="mono film__at">0:50</span></a></li>
+              <li><a class="film__ch" href="https://www.youtube.com/watch?v=LGzhzEnhfZ4&amp;t=74s" data-film-t="74"><span class="mono film__no">03</span><span class="film__name">Rehearse</span><span class="mono film__at">1:14</span></a></li>
+              <li><a class="film__ch" href="https://www.youtube.com/watch?v=LGzhzEnhfZ4&amp;t=93s" data-film-t="93"><span class="mono film__no">04</span><span class="film__name">Songs</span><span class="mono film__at">1:33</span></a></li>
+              <li><a class="film__ch" href="https://www.youtube.com/watch?v=LGzhzEnhfZ4&amp;t=130s" data-film-t="130"><span class="mono film__no">05</span><span class="film__name">Showtime</span><span class="mono film__at">2:10</span></a></li>
+              <li><a class="film__ch" href="https://www.youtube.com/watch?v=LGzhzEnhfZ4&amp;t=158s" data-film-t="158"><span class="mono film__no">06</span><span class="film__name">Payday</span><span class="mono film__at">2:38</span></a></li>
+              </ol>
+            </figcaption>
+          </figure>
+        </div>
+      </section>
 
       <!-- ─────────────────────── ONE NIGHT ─────────────────────── -->
       <section class="night" id="night" data-night aria-labelledby="night-h">

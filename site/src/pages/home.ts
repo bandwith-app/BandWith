@@ -14,6 +14,7 @@ import { initNight } from '../ui/night';
 import { initRack } from '../ui/rack';
 import { initRoles } from '../ui/roles';
 import { initDevices } from '../ui/devices';
+import { initFilm } from '../ui/film';
 
 const ctx = boot();
 const { reduce, fine } = ctx;
@@ -59,6 +60,7 @@ if (!reduce) {
 
 /* ───────────── Sections ───────────── */
 initNoise(document.querySelector('[data-noise]'), ctx);
+initFilm(document.querySelector('[data-film]'));
 initNight(document.querySelector('[data-night]'), ctx);
 initRack(document.querySelector('[data-rack]'), clock, reduce);
 initRoles(document.querySelector('[data-roles]'), reduce);

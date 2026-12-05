@@ -66,7 +66,12 @@ describe('home hero', () => {
     expect(text(demo)).toBe('Try it first, no account');
     expect(demo.getAttribute('href')).toBe(STAGE_DEMO_URL);
     expect(demo.className).not.toContain('btn');
-    expect([...hero.querySelectorAll('.hero__more > a')]).toEqual([apps, demo]);
+    // and the 3-minute film, a text link too
+    const film = hero.querySelector<HTMLAnchorElement>('.hero__film')!;
+    expect(text(film)).toBe('Watch the 3-minute film');
+    expect(film.getAttribute('href')).toBe('#film');
+    expect(film.className).not.toContain('btn');
+    expect([...hero.querySelectorAll('.hero__more > a')]).toEqual([apps, demo, film]);
   });
 
   it('the demo link lands on "You lead. They follow.", with the Stage demo right under it', () => {
@@ -173,7 +178,9 @@ describe('"What is BandWith?" comes right after the group chat', () => {
     const what = doc.querySelector('#noise')!.nextElementSibling!;
     expect(what.id).toBe('what');
     expect(what.querySelector('h2')!.innerHTML).toBe('What is<br>BandWith?');
-    expect(what.nextElementSibling!.id).toBe('night');
+    // then the 3-minute film, then the night hour by hour
+    expect(what.nextElementSibling!.id).toBe('film');
+    expect(what.nextElementSibling!.nextElementSibling!.id).toBe('night');
     expect([...what.querySelectorAll('summary')].slice(0, 2).map(text)).toEqual(['Who is BandWith for?', 'Is BandWith free?']);
   });
 
