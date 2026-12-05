@@ -1,0 +1,85 @@
+/**
+ * Home hero and "Eleven channels", rebuilt in order (owner, 12-05: "le più
+ * incasinate … troppe cose ammassate una sopra l'altra"; chose Hero A and
+ * Channels A from the mocks). Same words, same actions; what changed is the
+ * order, so the markup is checked here and the geometry (nothing on top of
+ * anything, at every size) in e2e/site/home-layout.spec.ts.
+ */
+import { describe, expect, it } from 'vitest';
+import { JSDOM } from 'jsdom';
+import { readFileSync } from 'fs';
+import path from 'path';
+import { englishPage } from '../tools/pages';
+import { finalizePage } from '../tools/i18n';
+import { GENERATED } from '../src/content/render';
+import { CHANNELS, pad2 } from '../src/content/features';
+import { PUSHES } from '../src/ui/heroScreen';
+
+const SITE = path.resolve(__dirname, '..');
+const doc = new JSDOM(finalizePage(englishPage('index.html'), 'index.html', 'en')).window.document;
+const text = (el: Element | null | undefined) => (el?.textContent ?? '').replace(/\s+/g, ' ').trim();
+const HERO_CSS = readFileSync(path.join(SITE, 'src/styles/hero.css'), 'utf8');
+
+describe('home hero: copy and actions in three tiers', () => {
+  const cta = doc.querySelector('.hero__cta')!;
+
+  it('the two quiet links share one ruled line, after the app button', () => {
+    const more = cta.querySelector('.hero__more')!;
+    const links = more.querySelector('.hero__links')!;
+    expect(links, '.hero__links').not.toBeNull();
+    expect([...more.children].map((c) => c.className.split(' ').find((k) => k.startsWith('hero__')))).toEqual(['hero__apps', 'hero__links']);
+    expect([...links.querySelectorAll('a')].map((a) => a.className)).toEqual(['hero__try', 'hero__film']);
+  });
+});
+
+describe('home hero: the device, top to bottom, nothing on top of anything', () => {
+  const fig = doc.querySelector('figure.hero__screen')!;
+
+  it('label, notification, screen, tabs: in that order', () => {
+    const parts = [...fig.children].map((c) => c.classList[0]);
+    expect(parts).toEqual(['hero__where', 'toasts', 'crop', 'hero__picks']);
+  });
+
+  it('the channel label sits above the screen, not on it', () => {
+    expect(fig.querySelector('[data-hero-crop] .crop__tag')).toBeNull();
+    expect(text(fig.querySelector('.hero__where [data-hero-where]'))).toBe(PUSHES[0].where);
+  });
+
+  it('the first notification is in the page before any script, so its place is never empty', () => {
+    const toast = fig.querySelector('[data-toasts] > li.toast')!;
+    expect(toast).not.toBeNull();
+    expect(text(toast.querySelector('b'))).toBe(PUSHES[0].title);
+  });
+
+  it('the notification is in the flow: no negative offsets pulling it over the screen', () => {
+    const rule = HERO_CSS.match(/\n\.toasts \{([^}]*)\}/)![1];
+    expect(rule).not.toMatch(/position:\s*absolute/);
+    expect(rule).not.toMatch(/(top|left|right):\s*-/);
+  });
+});
+
+describe('Eleven channels: an index beside the screen and the words', () => {
+  const html = GENERATED['rack-home']();
+  const rx = new JSDOM(`<div class="rx">${html}</div>`).window.document.querySelector('.rx')!;
+
+  it('the index comes first, as a vertical tab list of the eleven channels', () => {
+    const list = rx.firstElementChild!;
+    expect(list.getAttribute('role')).toBe('tablist');
+    expect(list.getAttribute('aria-orientation')).toBe('vertical');
+    const tabs = [...list.querySelectorAll('[role="tab"]')];
+    expect(tabs.map((t) => text(t.querySelector('.rx__n')))).toEqual(CHANNELS.map((c) => `CH ${pad2(c.ch)}`));
+    expect(tabs.map((t) => text(t.querySelector('.rx__t')))).toEqual(CHANNELS.map((c) => c.short));
+  });
+
+  it('no meters on resting channels: one level bar per row, lit on the picked one only', () => {
+    expect(rx.querySelectorAll('.strip__meter, .strip__track').length).toBe(0);
+    expect(rx.querySelectorAll('[role="tab"] .rx__lv').length).toBe(11);
+  });
+
+  it('the panel: screen, then the words; the page button first, the Guide after it', () => {
+    const panel = rx.querySelector('#rx-panel')!;
+    expect([...panel.children].map((c) => c.classList[1] ?? c.classList[0])).toEqual(['rx__crop', 'rx__copy']);
+    const links = [...panel.querySelectorAll('.rx__links > a')].map((a) => a.classList.contains('rx__page') ? 'page' : 'guide');
+    expect(links).toEqual(['page', 'guide']);
+  });
+});

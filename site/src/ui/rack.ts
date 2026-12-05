@@ -4,20 +4,19 @@ import type { Clock } from '../motion/clock';
 import { focusCrop } from './crop';
 
 /**
- * Home channel explorer. The eleven strips are tabs: the selected strip pushes
- * its fader up and the panel shows its screen (zoomed), three things it does
- * and its Guide article. While nobody has touched it, it plays the channels
- * in order; the selected strip's meter fills on the page clock like a timer
- * (two bars per channel), then the next one comes up. Any click, key or
- * focus hands control to the visitor.
+ * Home channel explorer. The eleven channels are an index (vertical tabs): the
+ * picked row lights up and the panel shows its whole phone screen, three
+ * things it does and its Guide article. While nobody has touched it, it plays
+ * the channels in order; the picked row's level bar fills on the page clock
+ * like a timer (two bars per channel), then the next one comes up. Any click,
+ * key or focus hands control to the visitor.
  */
 const BARS = 32; // 16th-note steps per channel (two bars at 112 BPM)
-const IDLE = [0.34, 0.22, 0.4, 0.18, 0.3, 0.36, 0.26, 0.2, 0.32, 0.24, 0.28];
 
 export function initRack(root: HTMLElement | null, clock: Clock, reduce: boolean) {
   if (!root) return;
   const tabs = Array.from(root.querySelectorAll<HTMLButtonElement>('[data-rx-tab]'));
-  const strip = root.querySelector<HTMLElement>('.rx__strips');
+  const index = root.querySelector<HTMLElement>('.rx__idx');
   const panel = root.querySelector<HTMLElement>('#rx-panel');
   const crop = root.querySelector<HTMLElement>('[data-rx-crop]');
   const copy = root.querySelector<HTMLElement>('[data-rx-copy]');
@@ -31,21 +30,12 @@ export function initRack(root: HTMLElement | null, clock: Clock, reduce: boolean
   };
   if (!tabs.length || !panel) return;
 
-  const meters = tabs.map((t) => Array.from(t.querySelectorAll<HTMLElement>('.strip__meter i')).reverse());
-  const light = (i: number, lv: number) => {
-    const on = Math.round(lv * meters[i].length);
-    meters[i].forEach((c, k) => c.classList.toggle('on', k < on));
-  };
-
   let cur = 0;
   let auto = !reduce;
   let started = false;
 
-  const level = () => tabs.forEach((t, i) => {
-    const lv = i === cur ? 1 : IDLE[i % IDLE.length];
-    t.style.setProperty('--lv', String(lv));
-    if (i !== cur || !auto) light(i, lv);
-  });
+  /** The picked row's level bar: the timer while it plays, full once the visitor has picked. */
+  const level = (t: number) => tabs.forEach((b, i) => b.style.setProperty('--t', i === cur ? String(t) : '0'));
 
   function select(i: number, focus = false) {
     cur = (i + tabs.length) % tabs.length;
@@ -54,14 +44,13 @@ export function initRack(root: HTMLElement | null, clock: Clock, reduce: boolean
       const on = k === cur;
       t.setAttribute('aria-selected', String(on));
       t.tabIndex = on ? 0 : -1;
-      t.classList.toggle('is-on', on);
     });
     if (focus) tabs[cur].focus();
-    // Keep the selected strip in view inside the row (phones), without moving the page.
-    if (strip && strip.scrollWidth > strip.clientWidth) {
+    // Phones: the index is a row that scrolls sideways; keep the picked one in view, without moving the page.
+    if (index && index.scrollWidth > index.clientWidth + 1) {
       const t = tabs[cur];
-      const left = t.offsetLeft - (strip.clientWidth - t.offsetWidth) / 2;
-      strip.scrollTo({ left, behavior: reduce ? 'auto' : 'smooth' });
+      const left = t.offsetLeft - index.offsetLeft - (index.clientWidth - t.offsetWidth) / 2;
+      index.scrollTo({ left, behavior: reduce ? 'auto' : 'smooth' });
     }
     panel!.setAttribute('aria-labelledby', tabs[cur].id);
     panel!.style.setProperty('--c', tabs[cur].style.getPropertyValue('--c'));
@@ -87,14 +76,14 @@ export function initRack(root: HTMLElement | null, clock: Clock, reduce: boolean
       copy.classList.add('is-out');
       window.setTimeout(() => { fill(); copy.classList.remove('is-out'); }, 200);
     }
-    level();
+    level(auto ? 0 : 1);
   }
 
   const takeOver = () => {
     if (!auto) return;
     auto = false;
     root.classList.remove('is-auto');
-    level();
+    level(1);
   };
   tabs.forEach((t, i) => {
     t.addEventListener('click', () => { takeOver(); select(i); });
@@ -108,21 +97,20 @@ export function initRack(root: HTMLElement | null, clock: Clock, reduce: boolean
     });
   });
   root.addEventListener('focusin', takeOver);
-  strip?.addEventListener('pointerdown', takeOver);
+  index?.addEventListener('pointerdown', takeOver);
 
-  level();
-  if (reduce) return;
+  if (reduce) { level(1); return; }
 
-  // Auto-play while on screen: the selected meter is the timer.
+  // Auto-play while on screen: the picked row's bar is the timer.
   root.classList.add('is-auto');
+  level(0);
   let visible = false;
   let left = BARS;
   new IntersectionObserver(([e]) => { visible = e.isIntersecting; if (visible) started = true; }, { threshold: 0.35 }).observe(root);
   clock.onStep(() => {
     if (!auto || !started || !visible || document.hidden) return;
     left--;
-    light(cur, 1 - left / BARS);
-    if (left <= 0) { left = BARS; select(cur + 1); light(cur, 0); }
+    level(1 - left / BARS);
+    if (left <= 0) { left = BARS; select(cur + 1); }
   });
-  light(cur, 0);
 }

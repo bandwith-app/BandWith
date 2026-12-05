@@ -71,7 +71,8 @@ describe('home hero', () => {
     expect(text(film)).toBe('Watch the 3-minute film');
     expect(film.getAttribute('href')).toBe('#film');
     expect(film.className).not.toContain('btn');
-    expect([...hero.querySelectorAll('.hero__more > a')]).toEqual([apps, demo, film]);
+    // the app button, then the two quiet links on their own line (home-layout.test.ts)
+    expect([...hero.querySelectorAll('.hero__more a')]).toEqual([apps, demo, film]);
     // "Try it first" stays the one .hero__try: the e2e checks find it by that class alone
     expect(hero.querySelectorAll('.hero__try')).toHaveLength(1);
   });

@@ -8,7 +8,7 @@ import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { clock } from '../motion/clock';
 import { createHeroEq } from '../ui/heroEq';
-import { initHeroScreen } from '../ui/heroScreen';
+import { initHeroDoors, initHeroScreen } from '../ui/heroScreen';
 import { initNoise } from '../ui/noise';
 import { initNight } from '../ui/night';
 import { initRack } from '../ui/rack';
@@ -45,6 +45,7 @@ if (eq && !reduce) {
   ScrollTrigger.create({ trigger: hero, start: 'top top', end: 'bottom top', onUpdate: (st) => eq.scroll(st.progress) });
 }
 
+initHeroDoors(hero);
 initHeroScreen(hero, clock, reduce, (x) => eq?.shock(x));
 
 if (!reduce) {

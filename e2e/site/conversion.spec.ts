@@ -109,12 +109,15 @@ test.describe('home hero: the web app is the main door', () => {
       const demo = hero.locator('.hero__try');
       await expect(demo).toHaveText('Try it first, no account');
       await expect(demo).toHaveAttribute('href', '/features/stage/#try');
-      // Top to bottom: the button, its small print, the apps, the demo; the weights go down in that order.
+      // The button and its small print right under it; the apps beside the button when both fit on a row
+      // (a computer), else under the small print; then the demo. The lime fill carries the weight (owner 12-05, Hero A).
+      await page.locator('.hero__cta[data-doors="measured"]').waitFor({ state: 'attached' });
       const [b, f, a, d] = [await box(page, '.hero__cta .btn--lime:visible'), await box(page, '.hero__fine'), await box(page, '.hero__apps'), await box(page, '.hero__try')];
       expect(b.y + b.height).toBeLessThanOrEqual(f.y);
-      expect(f.y + f.height).toBeLessThanOrEqual(a.y);
+      if (a.y >= b.y + b.height) expect(f.y + f.height).toBeLessThanOrEqual(a.y);
+      else expect(Math.abs(a.y - b.y), 'side by side').toBeLessThan(2);
       expect(a.y).toBeLessThanOrEqual(d.y);
-      expect(b.height).toBeGreaterThan(a.height);
+      expect(b.height).toBeGreaterThanOrEqual(a.height);
       expect(a.height).toBeGreaterThanOrEqual(44);
       expect(d.height).toBeGreaterThanOrEqual(44);
       // All of it on the first screen.
