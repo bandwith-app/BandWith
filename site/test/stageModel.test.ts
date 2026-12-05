@@ -127,7 +127,7 @@ describe('what the site says about the click and the count-in', () => {
     expect(text).toMatch(/same click over Bluetooth/);
     const faq = ANSWERS.stage.map((x) => x.a).join(' ');
     expect(faq).toMatch(/the same count-in and the same visual click over Bluetooth/);
-    expect(faq).toMatch(/With no internet it reaches the iPhone and Android apps over Bluetooth/);
+    expect(faq).toMatch(/With no internet it reaches the phone and tablet apps over Bluetooth/);
     expect(faq).toMatch(/in a browser it needs the internet/);
   });
 

@@ -59,10 +59,10 @@ export const page: ChannelPage = {
         ui: { shot: 'gig-workspace-admin', region: [0.667, 0.967], alt: 'Show readiness on a gig: the setlist, lyrics and charts, and Rider v3 · sent to the venue, ticked' },
       },
       {
-        title: 'A tab on the iPad',
-        tag: 'iPad',
-        body: 'On an iPad, Rider & stage is a tab of the gig, next to Overview and Setlist.',
-        ui: { shot: 'gig-workspace-admin', device: 'tablet', region: [0.34, 0.74, 0.375, 0.725], alt: 'A gig on an iPad: the Overview, Setlist, Rider & stage and Money tabs above show readiness' },
+        title: 'A tab on a tablet',
+        tag: 'Tablet',
+        body: 'On a tablet, Rider & stage is a tab of the gig, next to Overview and Setlist.',
+        ui: { shot: 'gig-workspace-admin', device: 'tablet', region: [0.34, 0.74, 0.375, 0.725], alt: 'A gig on a tablet: the Overview, Setlist, Rider & stage and Money tabs above show readiness' },
       },
     ],
     groups: [
@@ -87,7 +87,7 @@ export const page: ChannelPage = {
     { id: 'contract-riders', title: 'Riders in Contracts & docs', line: 'A web link for the venue, and new versions.' },
     { id: 'show-readiness', title: 'Show readiness', line: 'When the rider counts as sent.' },
     { id: 'contracts-and-docs', title: 'Contracts & docs', line: 'Where contracts and riders are kept.' },
-    { id: 'create-a-gig-on-ipad', title: 'Create a gig on iPad', line: 'Prepare the rider before the gig exists.' },
+    { id: 'create-a-gig-on-ipad', title: 'Create a gig on a tablet', line: 'Prepare the rider before the gig exists.' },
     { id: 'gig-workspace', title: 'The gig workspace', line: 'Where RIDER & STAGE sits on a gig.' },
   ],
 };

@@ -1,9 +1,9 @@
 /** calendar-gigs demo markup (script: ui/demos/calendar-gigs.ts, styles: styles/demos/calendar-gigs.css). */
 const MEMBERS: [id: string, name: string, line: string][] = [
-  ['sara', 'Sara', 'Vocals · iPhone'],
-  ['nico', 'Nico', 'Drums · Android'],
+  ['sara', 'Sara', 'Vocals · Phone'],
+  ['nico', 'Nico', 'Drums · Tablet'],
   ['tom', 'Tom', 'Guitar · Web app'],
-  ['lena', 'Lena P.', 'Keys · iPhone'],
+  ['lena', 'Lena P.', 'Keys · Phone'],
 ];
 
 const member = ([id, name, line]: (typeof MEMBERS)[number]) =>

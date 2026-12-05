@@ -56,15 +56,46 @@ const KIND_LABEL = { gig: 'Gig', rehearsal: 'Rehearsal', quote: 'Quote' };
 const KIND_COLOR = { gig: 'var(--lime)', rehearsal: '#3c72ff', quote: 'var(--quote)' };
 const src = (id: string) => `/shots/${id}@phone.webp`;
 
-function toast(p: Push) {
-  const li = document.createElement('li');
-  li.className = 'toast';
-  li.dataset.kind = p.kind;
-  li.innerHTML =
+/** One notification as markup (the build writes the first one into the page, the script the next ones). */
+export function toastHtml(p: Push) {
+  return `<li class="toast" data-kind="${p.kind}">` +
     `<img class="toast__app" src="/brand/app-icon.png" alt="" width="38" height="38" />` +
     `<span class="toast__body"><span class="toast__meta"><span>BandWith</span><i></i>${KIND_LABEL[p.kind]}<em>now</em></span>` +
-    `<b>${p.title}</b><span class="toast__txt">${p.body}</span></span>`;
-  return li;
+    `<b>${p.title}</b><span class="toast__txt">${p.body}</span></span></li>`;
+}
+/** The notification the page opens with, before any script: its place above the screen is never empty. */
+export const firstToastHtml = () => toastHtml(PUSHES[0]);
+
+function toast(p: Push) {
+  const t = document.createElement('template');
+  t.innerHTML = toastHtml(p);
+  return t.content.firstElementChild as HTMLLIElement;
+}
+
+/**
+ * The notification has its own place above the screen (no longer on top of
+ * it): the place keeps the height of the tallest one at the current width,
+ * so the screen and the tabs under it never move when the next one lands.
+ */
+function holdHeight(list: HTMLElement) {
+  const measure = () => {
+    const probe = document.createElement('ol');
+    probe.className = list.className;
+    probe.setAttribute('aria-hidden', 'true');
+    probe.style.cssText = `position:absolute;visibility:hidden;left:0;top:0;width:${list.clientWidth}px;min-height:0`;
+    probe.innerHTML = PUSHES.map(toastHtml).join('');
+    list.parentElement!.append(probe);
+    // A frame later: on /it/ and /es/ the page's translator has put the texts in the page's language by then.
+    requestAnimationFrame(() => {
+      const h = Math.max(...Array.from(probe.children, (c) => (c as HTMLElement).offsetHeight));
+      probe.remove();
+      if (h > 0) list.style.minHeight = `${h}px`;
+    });
+  };
+  measure();
+  let w = list.clientWidth;
+  new ResizeObserver(() => { if (list.clientWidth !== w) { w = list.clientWidth; measure(); } }).observe(list);
+  document.fonts?.ready.then(measure);
 }
 
 /** The chips under the screen: one per notification, the playing one fills like a story bar. */
@@ -76,6 +107,35 @@ export function picksHtml() {
 }
 
 const BARS = 32; // 16th-note steps per notification (two bars at 112 BPM)
+
+/**
+ * The two doors share a row when they fit. When the app door wraps under the
+ * main one, the small print moves up under the main door (.is-stacked), so it
+ * never reads as the app door's. Measured, not guessed: the doors' width
+ * changes with the language and the fonts.
+ */
+export function initHeroDoors(hero: HTMLElement) {
+  const cta = hero.querySelector<HTMLElement>('.hero__cta');
+  const apps = cta?.querySelector<HTMLElement>('.hero__apps');
+  if (!cta || !apps) return;
+  const check = () => {
+    const go = Array.from(cta.querySelectorAll<HTMLElement>('.hero__go')).find((b) => b.offsetParent !== null);
+    cta.classList.remove('is-stacked');
+    if (go && apps.offsetTop > go.offsetTop + 4) cta.classList.add('is-stacked');
+    cta.dataset.doors = 'measured';
+  };
+  check();
+  // Only a new width (the block's, or a door's when a font or a language arrives) can change the answer;
+  // the check itself only changes the block's height.
+  const widths = new WeakMap<Element, number>();
+  const ro = new ResizeObserver((entries) => {
+    let changed = false;
+    for (const e of entries) { if (widths.get(e.target) !== e.contentRect.width) { widths.set(e.target, e.contentRect.width); changed = true; } }
+    if (changed) check();
+  });
+  [cta, apps, ...cta.querySelectorAll('.hero__go')].forEach((el) => ro.observe(el));
+  document.fonts?.ready.then(check);
+}
 
 export function initHeroScreen(hero: HTMLElement, clock: Clock, reduce: boolean, onPush: (x: number) => void) {
   const list = hero.querySelector<HTMLElement>('[data-toasts]');
@@ -100,7 +160,7 @@ export function initHeroScreen(hero: HTMLElement, clock: Clock, reduce: boolean,
     const li = toast(p);
     const old = list.firstElementChild as HTMLElement | null;
     list.prepend(li);
-    const label = () => { if (where) { where.textContent = p.where; crop.style.setProperty('--c', KIND_COLOR[p.kind]); } };
+    const label = () => { if (where) { where.textContent = p.where; where.parentElement?.style.setProperty('--c', KIND_COLOR[p.kind]); } };
     if (!animate) {
       label();
       old?.remove();
@@ -133,18 +193,19 @@ export function initHeroScreen(hero: HTMLElement, clock: Clock, reduce: boolean,
     picks[(i + d + picks.length) % picks.length].focus();
   });
 
-  // First screen without a banner: the gig, as it is.
+  // The page opens on the first notification and the gig it names (both in the markup already).
+  holdHeight(list);
   fitCrop(crop, PUSHES[0].region);
   if (reduce) { show(0, false); return; }
 
-  // A banner once the intro has played, then the next one every two bars while
-  // the hero is on screen; the playing chip's bar is the timer.
+  // Once the intro has played, the next one every two bars while the hero is
+  // on screen; the playing chip's bar is the timer.
   hero.classList.add('is-auto');
   let visible = true;
   new IntersectionObserver(([e]) => (visible = e.isIntersecting)).observe(hero);
   let started = false;
   let since = 0;
-  window.setTimeout(() => { if (!auto) return; started = true; show(0, true); }, 1700);
+  window.setTimeout(() => { if (auto) started = true; }, 1700);
   clock.onStep(() => {
     if (!auto || !started || !visible || document.hidden) return;
     since++;

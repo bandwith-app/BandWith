@@ -185,7 +185,7 @@ describe('the Get page orders its doors before the first paint', () => {
   });
 
   const PHONE_LINE = 'Or start right here in the browser, nothing to install. Add the phone app later for Live offline and Bluetooth.';
-  const OTHER_LINE = 'Plan gigs, rehearsals and setlists in your browser. For Live offline on stage, use the iPhone or Android app.';
+  const OTHER_LINE = 'Plan gigs, rehearsals and setlists in your browser. For Live offline on stage, use the phone or tablet app.';
 
   it('on a phone the web door says it works right here, and drops the minus about Bluetooth', () => {
     for (const ua of [UA.iphone, UA.android, UA.iphoneFacebook]) {
