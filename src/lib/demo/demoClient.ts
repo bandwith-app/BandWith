@@ -1584,6 +1584,8 @@ const rpcOnline = (fn: string, args: Row = {}) => {
           const e = events.get(em.event_id)!;
           return {
             user_id: String(em.user_id), answer: em.status, fee: em.fee, paid_at: em.paid_at,
+            // 223: paid only once the payout has a receipt (221).
+            closed: receiptOf(em) != null,
             event_date: String(e.event_date), event_type: e.event_type, event_status: e.status,
           };
         });

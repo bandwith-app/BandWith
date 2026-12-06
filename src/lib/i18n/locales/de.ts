@@ -5719,6 +5719,9 @@ const dict: Dictionary = {
   "Close this payout?": "Diese Auszahlung abschließen?",
   "{name} has not confirmed {amount} in 30 days. It will count as paid, on record as closed by an admin and not confirmed by the musician.": "{name} hat {amount} in 30 Tagen nicht bestätigt. Die Auszahlung zählt dann als bezahlt und bleibt vermerkt als von einem Admin abgeschlossen, nicht vom Musiker bestätigt.",
   "Close payout": "Auszahlung abschließen",
+  // 223: member stats count only confirmed payouts; money sent and not confirmed is shown apart
+  "{amount} not confirmed": "{amount} nicht bestätigt",
+  "Paid {year}: {amount}, {sent} not confirmed, {owed} owed": "Bezahlt {year}: {amount}, {sent} nicht bestätigt, {owed} offen",
 };
 
 export default dict;

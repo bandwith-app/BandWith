@@ -157,7 +157,9 @@ export const MemberDetail: React.FC<{
   };
 
   const gigs = stats ? stats.gigs_played + stats.gigs_upcoming : 0;
+  // 223: `paid` is only payouts that are closed; money sent and not confirmed has its own line.
   const paid = stats?.paid ?? 0;
+  const sent = stats?.sent ?? 0;
   const owed = stats ? stillOwed(stats) : 0;
   const dayLabel = (day: string) =>
     new Date(`${day}T12:00:00`).toLocaleDateString(intlLocale(), { weekday: 'short', day: 'numeric', month: 'short' });
@@ -228,11 +230,18 @@ export const MemberDetail: React.FC<{
               </section>
               <section
                 className="flex flex-col gap-3 p-4 rounded-[24px] bg-surface-inverse text-surface-inverse-foreground min-w-0"
-                aria-label={t('Paid {year}: {amount}, {owed} owed', { year, amount: money(paid, 'auto'), owed: money(owed, 'auto') })}
+                aria-label={
+                  sent > 0
+                    ? t('Paid {year}: {amount}, {sent} not confirmed, {owed} owed', { year, amount: money(paid, 'auto'), sent: money(sent, 'auto'), owed: money(owed, 'auto') })
+                    : t('Paid {year}: {amount}, {owed} owed', { year, amount: money(paid, 'auto'), owed: money(owed, 'auto') })
+                }
               >
                 <span className="bw-label-sm uppercase">{t('Paid · {year}', { year })}</span>
                 <DotText text={moneyShort(paid, 'K')} size={32} label={money(paid, 'auto')} />
-                <span className="bw-label-xs text-accent">{t('{amount} · {owed} owed', { amount: money(paid, 'auto'), owed: money(owed, 'auto') })}</span>
+                <span className="flex flex-col gap-1 min-w-0">
+                  {sent > 0 && <span className="bw-label-xs break-words" data-testid="paid-tile-sent">{t('{amount} not confirmed', { amount: money(sent, 'auto') })}</span>}
+                  <span className="bw-label-xs text-accent break-words">{t('{amount} · {owed} owed', { amount: money(paid, 'auto'), owed: money(owed, 'auto') })}</span>
+                </span>
               </section>
             </div>
           )

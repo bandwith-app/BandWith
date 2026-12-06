@@ -3,14 +3,15 @@
  * the "Paid this year" tile. Not on another member's page, admin or not:
  * it is the signed-in person's money.
  */
-import { describe, it, expect, vi } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, screen, fireEvent, within } from '@testing-library/react';
 
+const stats = vi.hoisted(() => ({ sent: 0 }));
 vi.mock('@/lib/services/memberStats', () => ({
   getMemberStats: async () => ({
     data: [
-      { user_id: 'me', is_active: true, gigs_played: 2, gigs_upcoming: 3, rehearsals: 0, declined: 0, pending: 0, earned: 500, paid: 250 },
-      { user_id: 'u2', is_active: true, gigs_played: 2, gigs_upcoming: 3, rehearsals: 0, declined: 0, pending: 0, earned: 500, paid: 250 },
+      { user_id: 'me', is_active: true, gigs_played: 2, gigs_upcoming: 3, rehearsals: 0, declined: 0, pending: 0, earned: 500, paid: 250, sent: stats.sent },
+      { user_id: 'u2', is_active: true, gigs_played: 2, gigs_upcoming: 3, rehearsals: 0, declined: 0, pending: 0, earned: 500, paid: 250, sent: stats.sent },
     ],
     error: null,
   }),
@@ -54,5 +55,32 @@ describe('member page: My money', () => {
     render(<MemberDetail {...base} member={member('u2', 'Jonah R.')} viewerId="me" viewerIsAdmin />);
     await screen.findByText(/Paid · \d{4}/);
     expect(screen.queryByRole('button', { name: 'My money' })).toBeNull();
+  });
+});
+
+// 223 (owner 12-06: «Solo confermati»): the tile is the money that is closed;
+// money sent and not confirmed has its own line, so the tile adds up to My money.
+describe('member page: the "Paid" tile counts only confirmed payouts', () => {
+  beforeEach(() => {
+    stats.sent = 0;
+  });
+  const tile = async () => (await screen.findByText(/Paid · \d{4}/)).closest('section') as HTMLElement;
+
+  it('money sent and not confirmed is shown apart, and is not owed twice', async () => {
+    stats.sent = 150;
+    render(<MemberDetail {...base} member={member('me', 'Marta C.')} viewerId="me" viewerIsAdmin={false} />);
+    const t = await tile();
+    expect(within(t).getByText(/^[€$]150(\.00)? not confirmed$/)).toBeTruthy();
+    // 500 earned - 250 paid - 150 sent.
+    expect(within(t).getByText(/^[€$]250(\.00)? · [€$]100(\.00)? owed$/)).toBeTruthy();
+    expect(t.getAttribute('aria-label')).toMatch(/^Paid \d{4}: [€$]250(\.00)?, [€$]150(\.00)? not confirmed, [€$]100(\.00)? owed$/);
+  });
+
+  it('nothing waiting: the tile reads as before', async () => {
+    render(<MemberDetail {...base} member={member('me', 'Marta C.')} viewerId="me" viewerIsAdmin={false} />);
+    const t = await tile();
+    expect(within(t).queryByText(/not confirmed/)).toBeNull();
+    expect(within(t).getByText(/^[€$]250(\.00)? · [€$]250(\.00)? owed$/)).toBeTruthy();
+    expect(t.getAttribute('aria-label')).toMatch(/^Paid \d{4}: [€$]250(\.00)?, [€$]250(\.00)? owed$/);
   });
 });

@@ -182,3 +182,48 @@ describe('demo client: payouts paid and confirmed (221)', () => {
     await asAdmin();
   });
 });
+
+// 223 (owner 12-06: «Solo confermati»): the demo's member stats follow the
+// database: "paid" is only closed payouts, "sent" is money not confirmed yet.
+describe('demo client: member stats count only confirmed payouts (223)', () => {
+  let c: any;
+  let festId: string;
+  let bandId: string;
+  let sam: string;
+  const today = new Date().toISOString().slice(0, 10);
+  const statsOf = async (userId: string) =>
+    ((await c.rpc('bw_member_stats', { p_band_id: bandId, p_from: '2000-01-01', p_to: '2100-01-01', p_today: today })).data as any[]).find((r) => r.user_id === userId);
+
+  beforeEach(async () => {
+    localStorage.clear();
+    c = createDemoClient();
+    const fest = (await c.from('events').select('id, band_id').eq('title', 'Summer Fest Opening').single()).data;
+    festId = fest.id;
+    bandId = fest.band_id;
+    sam = (await c.from('profiles').select('id').eq('full_name', 'Sam O.').single()).data.id;
+    await c.rpc('bw_set_member_payout', { p_event_id: festId, p_user_id: sam, p_paid: false, p_method: null, p_paid_on: null, p_note: null });
+  });
+
+  it('a payout the admin marked is "sent", not "paid", until it is closed', async () => {
+    const before = await statsOf(sam);
+    expect(before.sent).toBe(0);
+    const fee = Number((await c.rpc('bw_event_member_payouts', { p_event_ids: [festId] })).data.find((r: any) => r.user_id === sam).fee);
+    expect(fee).toBeGreaterThan(0);
+    await c.rpc('bw_pay_member', { p_event_id: festId, p_user_id: sam, p_method: 'venmo', p_paid_on: null, p_note: null });
+    const after = await statsOf(sam);
+    expect(after.sent).toBe(fee);
+    expect(after.paid).toBe(before.paid);
+    expect(after.earned).toBe(before.earned);
+  });
+
+  it('an admin paying their own share closes it at once: it is paid', async () => {
+    const me = DEMO_USER.id;
+    await c.rpc('bw_set_member_payout', { p_event_id: festId, p_user_id: me, p_paid: false, p_method: null, p_paid_on: null, p_note: null });
+    const before = await statsOf(me);
+    const fee = Number((await c.rpc('bw_event_member_payouts', { p_event_ids: [festId] })).data.find((r: any) => r.user_id === me).fee);
+    await c.rpc('bw_pay_member', { p_event_id: festId, p_user_id: me, p_method: 'zelle', p_paid_on: null, p_note: null });
+    const after = await statsOf(me);
+    expect(after.paid).toBe(before.paid + fee);
+    expect(after.sent).toBe(before.sent);
+  });
+});

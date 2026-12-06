@@ -9,7 +9,7 @@ const gig = (user_id: string, event_date: string, answer: string, extra: Partial
 describe('memberStatsFromRows', () => {
   it('returns a zero row for a member with no events and ignores strangers', () => {
     const stats = memberStatsFromRows([gig('x', '2026-10-01', 'confirmed')], [{ user_id: 'a' }], today);
-    expect(stats).toEqual([{ user_id: 'a', is_active: true, gigs_played: 0, gigs_upcoming: 0, rehearsals: 0, declined: 0, pending: 0, earned: 0, paid: 0 }]);
+    expect(stats).toEqual([{ user_id: 'a', is_active: true, gigs_played: 0, gigs_upcoming: 0, rehearsals: 0, declined: 0, pending: 0, earned: 0, paid: 0, sent: 0 }]);
   });
 
   it('counts played and upcoming booked gigs with fees earned and paid', () => {
@@ -26,6 +26,25 @@ describe('memberStatsFromRows', () => {
     );
     expect(s).toMatchObject({ gigs_played: 2, gigs_upcoming: 1, earned: 400, paid: 250 });
     expect(stillOwed(s)).toBe(150);
+  });
+
+  // 223 (owner 12-06: «Solo confermati»): the admin's mark alone is money sent, not money paid.
+  it('counts as paid only a payout that is closed; sent and not confirmed is its own figure', () => {
+    const paid_at = '2026-10-05T10:00:00Z';
+    const [s] = memberStatsFromRows(
+      [
+        gig('a', '2026-10-01', 'confirmed', { fee: 200, paid_at, closed: true }), // "Received", or closed by an admin
+        gig('a', '2026-10-02', 'confirmed', { fee: 250, paid_at, closed: false }), // sent, waiting
+        gig('a', '2026-10-03', 'confirmed', { fee: 300 }), // nobody paid it yet
+        gig('a', '2026-10-04', 'confirmed', { fee: 180, paid_at }), // a database before 221: marked = paid
+        gig('a', '2026-12-20', 'confirmed', { fee: 400, paid_at, closed: false }), // not played yet: not in the money
+      ],
+      [{ user_id: 'a' }],
+      today,
+    );
+    expect(s).toMatchObject({ gigs_played: 4, earned: 930, paid: 380, sent: 250 });
+    // Owed is what nobody has sent yet: money on its way is not owed twice.
+    expect(stillOwed(s)).toBe(300);
   });
 
   it('counts rehearsals attended, declines and pending answers on events still to come', () => {
@@ -59,5 +78,8 @@ describe('orderMemberStats', () => {
   });
   it('never reports a negative amount owed', () => {
     expect(stillOwed({ earned: 100, paid: 150 })).toBe(0);
+    expect(stillOwed({ earned: 100, paid: 60, sent: 60 })).toBe(0);
+    // A database before 223 answers without "sent".
+    expect(stillOwed({ earned: 100, paid: 60 })).toBe(40);
   });
 });

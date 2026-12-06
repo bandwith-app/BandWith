@@ -49,3 +49,27 @@ describe('member stats: My money', () => {
     expect(within(mine).getByRole('button', { name: 'My money' })).toBeTruthy();
   });
 });
+
+// 223 (owner 12-06: «Solo confermati»): money an admin sent and the musician
+// has not confirmed is neither paid nor "not paid yet": it has its own tag.
+describe('member stats: money sent and not confirmed', () => {
+  it('is tagged apart from what nobody has paid yet', async () => {
+    stats.rows = [{ ...row('me', 500), paid: 200, sent: 250 }, { ...row('u2', 400), paid: 400, sent: 0 }];
+    render(<MemberStatsCard bandId="b1" isAdmin currentUserId="me" bandName="Velvet Static" />);
+    const mine = (await screen.findByText('Marta C.')).closest('li')!;
+    expect(within(mine).getByText(/^[€$]250(\.00)? not confirmed$/)).toBeTruthy();
+    // 500 earned - 200 paid - 250 sent.
+    expect(within(mine).getByText(/^[€$]50(\.00)? not paid yet$/)).toBeTruthy();
+    const jonah = screen.getByText('Jonah R.').closest('li')!;
+    expect(within(jonah).queryByText(/not confirmed/)).toBeNull();
+    expect(within(jonah).queryByText(/not paid yet/)).toBeNull();
+  });
+
+  it('all of it sent: nothing reads as not paid', async () => {
+    stats.rows = [{ ...row('me', 500), paid: 0, sent: 500 }];
+    render(<MemberStatsCard bandId="b1" isAdmin={false} currentUserId="me" bandName="Velvet Static" />);
+    const mine = (await screen.findByText('Marta C.')).closest('li')!;
+    expect(within(mine).getByText(/^[€$]500(\.00)? not confirmed$/)).toBeTruthy();
+    expect(within(mine).queryByText(/not paid yet/)).toBeNull();
+  });
+});

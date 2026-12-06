@@ -1,6 +1,8 @@
 /**
- * Per-member stats for a band (bw_member_stats, migration 083): admins get
- * every member, other members only themselves.
+ * Per-member stats for a band (bw_member_stats, migration 083; 223: `paid`
+ * is closed payouts only and `sent` is money not confirmed yet): admins get
+ * every member, other members only themselves. A database before 223 answers
+ * without `sent`: zero.
  */
 import { supabase } from '@/lib/supabase';
 import type { MemberStats } from '@/lib/memberStats';
@@ -31,6 +33,7 @@ export async function getMemberStats(
       pending: toNumber(r.pending),
       earned: toNumber(r.earned),
       paid: toNumber(r.paid),
+      sent: toNumber(r.sent),
     })),
     error: null,
   };
