@@ -1,4 +1,4 @@
-Geist Mono — self-hosted copy for BandWith (app, Academy, bandwith.fun): latin, latin-ext and symbols subsets.
+Geist and Geist Mono — self-hosted copies for BandWith. Geist Mono: app, Academy, bandwith.fun (latin, latin-ext and symbols subsets). Geist: the app's share cards (latin, latin-ext).
 Copyright 2024 The Geist Project Authors (https://github.com/vercel/geist-font)
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.

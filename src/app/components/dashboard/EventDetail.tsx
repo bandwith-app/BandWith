@@ -54,6 +54,9 @@ import { StatementSheet } from '@/app/components/event/StatementSheet';
 import { sharesLocked, type PayoutDetails } from '@/lib/payouts';
 import { distanceUnitFor, gigBandFund, moneyWithCents } from '@/lib/gigExpenses';
 import { AddToCalendar } from '@/app/components/calendar/AddToCalendar';
+import { ShareGigSheet } from '@/app/components/event/ShareGigSheet';
+import { usePublicGig } from '@/app/components/event/usePublicGig';
+import { canShareGig, isShareableGig, publicGigSource } from '@/lib/publicGig';
 import { haptic } from '@/lib/haptics';
 import { useT, dateName, intlLocale, getLocale } from '@/lib/i18n';
 import { QuoteShareModal } from '@/app/components/quotes/QuoteShareModal';
@@ -696,6 +699,18 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   // Past once its day is over, or once a show that runs past midnight ends.
   const isPast = useMemo(() => isGigOver(gigTimes), [gigTimes]);
 
+  // "Share this gig" (226): a band's confirmed gig still to come. Admins
+  // always; members once an admin made it public, so their link is read on
+  // opening the gig and an admin's only when they open Share.
+  const [shareOpen, setShareOpen] = useState(false);
+  const shareableGig = isShareableGig({ status: event.status, eventType: event.eventType, bandId: event.band_id, eventId: event.eventId, isPast });
+  const publicGig = usePublicGig(event.eventId, shareableGig && (!isAdmin || shareOpen));
+  const canShare = shareableGig && canShareGig({ isAdmin }, publicGig.read?.state === 'ready' ? publicGig.read.link : null);
+  const shareSource = useMemo(
+    () => publicGigSource(event, (bands ?? []).find((b) => b.id === event.band_id)?.name),
+    [event, bands],
+  );
+
   // Status bar icons follow the hero colour while the hero sits under the bar
   // (white on rehearsal blue / personal pink / past), then the theme default.
   const heroFg = isPast
@@ -1099,6 +1114,9 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   }
   if (calendarDate) {
     optionActions.push({ key: 'calendar', label: t('Add to calendar'), icon: <CalendarPlus />, more: true, onSelect: () => setCalendarOpen(true) });
+  }
+  if (canShare) {
+    optionActions.push({ key: 'share', label: t('Share this gig'), icon: <Share2 />, more: true, onSelect: () => setShareOpen(true) });
   }
   if (isAdmin && !isPast && !isQuote && canRevertToQuote) {
     optionActions.push({ key: 'revert', label: t('Revert to quote'), icon: <RotateCcw />, onSelect: () => setAsk('revert') });
@@ -3206,6 +3224,20 @@ export const EventDetail: React.FC<EventDetailProps> = ({
 
         {/* ═══ OPTIONS ("…"): every role's secondary actions (U2.2 part 2) ═══ */}
         <OptionsSheet open={optionsOpen} onClose={() => setOptionsOpen(false)} overline={event.title} zIndex={110} actions={optionActions} />
+
+        {/* Share this gig: the card for Instagram, Facebook and the rest, and its public page (226). */}
+        {canShare && event.eventId && (
+          <ShareGigSheet
+            open={shareOpen}
+            onClose={() => setShareOpen(false)}
+            eventId={event.eventId}
+            eventType={event.eventType}
+            source={shareSource}
+            isAdmin={isAdmin}
+            read={publicGig.read}
+            onLinkChange={publicGig.setLink}
+          />
+        )}
 
         {/* Add to calendar: the .ics file and Google Calendar (not for quotes, past or declined events). */}
         <BwSheet

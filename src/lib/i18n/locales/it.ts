@@ -5779,6 +5779,25 @@ const dict: Dictionary = {
   "This account already has an App Store subscription. Use Manage subscription to change it.": "Questo account ha già un abbonamento App Store. Per cambiarlo usa Gestisci abbonamento.",
   "This plan is not available in the store yet.": "Questo piano non è ancora disponibile nello store.",
   "Could not complete the purchase. Try again.": "Impossibile completare l’acquisto. Riprova.",
+  // Share this gig (226): the card and the public page
+  "Save the date": "Segna la data",
+  "Share this gig": "Condividi questo gig",
+  "Download image": "Scarica immagine",
+  "Card format": "Formato della card",
+  "Feed": "Feed",
+  "Story": "Storia",
+  "Card preview: {title}, {when}": "Anteprima della card: {title}, {when}",
+  "Public title": "Titolo pubblico",
+  "Show venue": "Mostra il locale",
+  "Only the town: {city}": "Solo la città: {city}",
+  "The venue stays off the card": "Il locale non compare sulla card",
+  "Public gig": "Gig pubblico",
+  "Anyone with the link sees the title, the date, the start time, the place and your band’s name. Nothing else.": "Chi ha il link vede titolo, data, ora d’inizio, luogo e nome della band. Nient’altro.",
+  "Off: the card has no link and members can’t share it. On: the gig gets its own page with Add to calendar.": "Spento: la card non ha link e i membri non possono condividerla. Acceso: il gig ha la sua pagina con Aggiungi al calendario.",
+  "Couldn’t save. Try again.": "Impossibile salvare. Riprova.",
+  "Image saved": "Immagine salvata",
+  "Link copied: paste it in your post, or add it to a Story with the link sticker": "Link copiato: incollalo nel post o aggiungilo a una storia con l’adesivo link",
+  "Couldn’t share the card. Try again.": "Impossibile condividere la card. Riprova.",
 };
 
 export default dict;

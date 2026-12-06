@@ -106,6 +106,8 @@ const WITH = [
   'M1589.43 286L1633.43 59.2H1553.03L1564.22 0H1795.43L1784.22 59.2H1703.03L1659.03 286H1589.43Z',
   'M1757.58 286L1812.78 0H1882.78L1861.58 108.8H1956.38L1977.58 0H2047.18L1991.98 286H1922.38L1945.18 166.4H1850.38L1827.58 286H1757.58Z',
 ];
+/** The logotype's outlines, for drawing it on a canvas (the share card). */
+export const WORDMARK_PATHS = { band: BAND, with: WITH } as const;
 export const WORDMARK_WIDTH = 2048;
 /** Gap between mark and logotype in the lockup, as a fraction of their height. */
 const LOCKUP_GAP = 79 / 286;
