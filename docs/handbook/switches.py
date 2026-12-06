@@ -17,6 +17,7 @@ CONTENT = os.path.normpath(os.path.join(HERE, '..', '..', 'academy', 'content'))
 # and the Academy file (academy/content/<academy>.ts) that holds its English articles.
 PARTS = {
     'live-v2': {'chapter': 'ch-live-v2', 'after': 'ch-music', 'academy': 'liveV2'},
+    'plans': {'chapter': 'ch-plans', 'after': 'ch-basics', 'academy': 'plans'},
 }
 
 
@@ -55,10 +56,11 @@ def switched_articles(sw):
     return arts
 
 
-if __name__ == '__main__':  # python3 switches.py [on|off]: what the build would include
+if __name__ == '__main__':  # python3 switches.py [on|off [switch]]: what the build would include
     import sys
     sw = switches()
-    if len(sys.argv) > 1:
-        sw = {k: sys.argv[1] == 'on' for k in PARTS}
+    if len(sys.argv) > 1:  # every switch on or off; with a name, only that one on (the others off)
+        only = sys.argv[2] if len(sys.argv) > 2 else None
+        sw = {k: sys.argv[1] == 'on' and (only is None or k == only) for k in PARTS}
     base = [('III', ['ch-basics', 'ch-gigs', 'ch-business', 'ch-together', 'ch-music', 'ch-people'])]
     print(json.dumps({'chapters': chapters(base, sw), 'articles': sorted(switched_articles(sw))}))

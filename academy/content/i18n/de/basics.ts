@@ -418,7 +418,7 @@ const basics: AreaText = {
           items: [
             "Öffne **Band wechseln** und tippe auf **Band erstellen**, oder tippe im Menü auf **Neue Band** („Spielst du noch in einer anderen Band?“).",
             "Gib den **Bandname** ein, wähle ein **Genre** und ergänze, wenn du magst, **Beschreibung** und **Website (optional)**.",
-            "Lass **Tarif** auf **Kostenlos** (in der Beta ist alles inklusive; **Pro** kommt bald).",
+            "Prüfe die Zeile unter dem Namen: das Genre, **1 Mitglied** und den Tarif, mit dem die Band startet, **Free**.",
             "Tippe auf **Erstellen**. Du bist Admin der neuen Band und die App wechselt zu ihr.",
           ],
         },
@@ -797,6 +797,7 @@ const basics: AreaText = {
             ["**Mitteilungen**", "**Push-Mitteilungen**, **E-Mail-Mitteilungen**, **Produktneuigkeiten**", "Dein Konto (alle Geräte)"],
             ["**Kalender-Sync**", "Ein privater Link zu deinen Terminen für **Apple Kalender**, **Google Kalender** oder Outlook ([[calendar-sync]])", "Dein Konto (alle Geräte)"],
             ["**Offline & live**", "**Automatischer Download**, **Nur über WLAN**, **Belegter Speicher** für die Setlists, die für Orte ohne Empfang gespeichert sind ([[offline-and-live-settings]])", "Gemischt: **Automatischer Download** folgt deinem Konto, der Rest gilt für dieses Gerät"],
+            ["**Tarif**", "Der Tarif der Band, in der du gerade bist", "Die Band"],
             ["**Darstellung**", "Design: **Hell**, **Dunkel**, **System**", "Dieses Gerät"],
             ["**Einheiten**", "**Kilometer** oder **Meilen**", "Dieses Gerät"],
             ["**Datenschutz & Konto**", "**App-Sperre**, **Anonyme Nutzungsstatistiken**, **Absturzberichte senden**, Details privater Gigs verbergen, **Meine Daten exportieren**, Nutzungsbedingungen, Datenschutzerklärung, **Konto löschen**", "Gemischt (siehe [[privacy-and-account-settings]])"],

@@ -213,6 +213,19 @@ const SEEDS = {
       note('20000000-0000-4000-8000-000000000a02', 'Harbor Lights', 'tempo', 'Tempo: 96', true)];
     db.rehearsal_note_assignees = [{ note_id: '20000000-0000-4000-8000-000000000a02', user_id: me, practised_at: null, created_at: at }];
   }`),
+  // Paid plans on, with the trial and the web checkout (L8): the demo's plan rows are the public figures (src/lib/demo/planRows.ts).
+  plans: dbSeed(`(db) => {
+    db.platform_switches = [...(db.platform_switches || []).filter((r) => !String(r.key).startsWith('plans_')),
+      { key: 'plans_enforced', enabled: true }, { key: 'plans_trial', enabled: true }, { key: 'plans_checkout', enabled: true }];
+  }`),
+  // A second band the demo user runs, on Free, so Plan shows the Bandleader card.
+  leader: dbSeed(`(db, me) => {
+    const id = '10000065-0000-4000-8000-000000000101';
+    if (db.bands.some((b) => b.id === id)) return;
+    const first = db.bands[0], at = first.created_at;
+    db.bands.push({ ...first, id, name: 'Harbor Horns', slug: 'harbor-horns', genre: 'Brass / Second line', tagline: null, logo_url: null, cover_url: null, created_by: me });
+    db.band_members.push({ id: '10000066-0000-4000-8000-000000000102', band_id: id, user_id: me, role: 'admin', instrument: 'Trumpet', is_active: true, joined_at: at, created_at: at, updated_at: at });
+  }`),
   // Money in dollars, for the screens around a US example (admins read the currency from the pricing sheet).
   usd: dbSeed(`(db) => {
     for (const b of db.bands) Object.assign(b, { pricing_currency: 'USD', pricing_settings: { ...b.pricing_settings, currency: 'USD' } });
@@ -369,6 +382,16 @@ const RECIPES = {
   'basics-welcome': ["js:(localStorage.removeItem('bw-demo-session'), location.reload(), true)", 'wait:3500'],
   'basics-home-admin': ['wait:300'],
   'basics-menu': ['click:Settings', 'wait:1200'],
+  // Paid plans (docs switch plans): Settings › Plan for an admin on Free, with the trial, the checkout and the meters.
+  'plans-screen': ['seed:plans', 'click:Settings', 'wait:1200', 'click:Settings & account', 'wait:1200', 'click:Plan', 'wait:1500'],
+  // The limit sheet, as a refused send opens it (bw:plan-limit, src/lib/planLimit.ts).
+  'plans-limit': ['seed:plans', 'wait:1500', "js:(window.dispatchEvent(new CustomEvent('bw:plan-limit', { detail: { key: 'client_events_month' } })), true)", 'wait:1500'],
+  'plans-bandleader': ['seed:plans', 'seed:leader', 'click:Settings', 'wait:1200', 'click:Settings & account', 'wait:1200', 'click:Plan', 'wait:1500', 'top:Bandleader|16'],
+  // On the Duo the menu opens from the rail's profile button (the demo user's initials).
+  'plans-screen@duoClosed': ['seed:plans', 'click:LM, Open profile', 'wait:1200', 'click:Settings & account', 'wait:1200', 'click:Plan', 'wait:1500'],
+  'plans-screen@duoBook': ['seed:plans', 'click:LM, Open profile', 'wait:1200', 'click:Settings & account', 'wait:1200', 'click:Plan', 'wait:1500'],
+  'plans-bandleader@duoClosed': ['seed:plans', 'seed:leader', 'click:LM, Open profile', 'wait:1200', 'click:Settings & account', 'wait:1200', 'click:Plan', 'wait:1500', 'top:Bandleader|16'],
+  'plans-bandleader@duoBook': ['seed:plans', 'seed:leader', 'click:LM, Open profile', 'wait:1200', 'click:Settings & account', 'wait:1200', 'click:Plan', 'wait:1500', 'top:Bandleader|16'],
   'basics-settings-privacy': ['click:Settings', 'wait:1200', 'click:Settings & account', 'wait:1200', 'click:Privacy & account', 'wait:1000', 'top:Personal gigs stay private|120'],
   'basics-tablet-home': ['click:Calendar', 'wait:1000', 'click:Rooftop Session', 'wait:1500'],
   'calendar-month': ['click:Calendar', 'wait:1200'],

@@ -425,7 +425,7 @@ const basics: AreaModule = {
           items: [
             "Open **Switch band** and tap **Create band**, or in the menu tap **New band** (\"Playing in another act?\").",
             "Type the **Band name**, pick a **Genre**, and add a **Description** and **Website (optional)** if you like.",
-            "Leave **Plan** on **Free** (everything is included during the beta; **Pro** is coming soon).",
+            "Check the line under the name: the genre, **1 member** and the plan the band starts on, **Free**.",
             "Tap **Create**. You are the admin of the new band and the app switches to it.",
           ],
         },
@@ -804,6 +804,7 @@ const basics: AreaModule = {
             ["**Notifications**", "**Push notifications**, **Email notifications**, **Product news**", "Your account (all devices)"],
             ["**Calendar sync**", "A private link to your events for **Apple Calendar**, **Google Calendar** or Outlook ([[calendar-sync]])", "Your account (all devices)"],
             ["**Offline & live**", "**Automatic download**, **Wi-Fi only**, **Space used** for the setlists kept for no signal ([[offline-and-live-settings]])", "Mixed: **Automatic download** follows your account, the rest is this device"],
+            ["**Plan**", "The plan of the band you are in", "The band"],
             ["**Appearance**", "Theme: **Light**, **Dark**, **System**", "This device"],
             ["**Units**", "**Kilometres** or **Miles**", "This device"],
             ["**Privacy & account**", "**App lock**, **Anonymous usage statistics**, **Send crash reports**, hide personal gig details, **Export my data**, Terms, Privacy Policy, **Delete account**", "Mixed (see [[privacy-and-account-settings]])"],
@@ -1411,6 +1412,10 @@ const basics: AreaModule = {
     { id: "basics-welcome", how: "Open the demo. If you are signed in, open the menu (last tab) and tap **Sign out** at the bottom. The welcome screen appears.", role: "admin", viewport: "phone" },
     { id: "basics-home-admin", how: "Open the demo and sign in with any email and password (or tap **Enter demo**). Stay on the **Home** tab, scrolled to the top.", role: "admin", viewport: "phone" },
     { id: "basics-menu", how: "Open the demo, signed in as Leo M. Tap the last tab (**Settings**, menu icon). The menu **Who you are** opens; stay at the top.", role: "admin", viewport: "phone" },
+    // Paid plans (docs switch plans, ./plans.ts): seed:plans turns the plans on in the capture only.
+    { id: "plans-screen", how: "Open the demo, signed in as Leo M., with the plans on. Tap the last tab, then **Settings & account**, then **Plan**.", role: "admin", viewport: "phone" },
+    { id: "plans-limit", how: "Open the demo with the plans on; a send over this month's client event opens the limit sheet (the capture opens it with bw:plan-limit).", role: "admin", viewport: "phone" },
+    { id: "plans-bandleader", how: "As plans-screen, with a second band Leo M. runs; scroll to **Bandleader**.", role: "admin", viewport: "phone" },
     { id: "basics-settings-privacy", how: "Open the demo, signed in as Leo M. Tap the last tab, scroll down and tap **Settings & account**, then **Privacy & account**.", role: "admin", viewport: "phone" },
     { id: "basics-tablet-home", how: "Open the demo at tablet size, signed in as Leo M. Tap **Calendar** in the nav, then tap the Rooftop Session gig so the list and the detail show side by side.", role: "admin", viewport: "tablet" },
   ],

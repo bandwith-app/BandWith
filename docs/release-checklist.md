@@ -59,6 +59,7 @@ The web app and the database reach everyone at once. That is why they get the mo
 - [ ] Each new feature has its kill switch in `app_flags` (see [flags.md](flags.md)). Seeded ON, unless it should start off.
 - [ ] Academy and the handbook match the release. Run `node academy/scripts/prerender.mjs --update-lastmod` after text edits.
 - [ ] **live_v2 on ⇒ flip the docs switch + regenerate the handbook PDF.** When the release turns `live_v2` on, in the same step set `"live-v2": true` in `academy/content/switches.json` and `SHIPPED['live-v2']` in `src/lib/whatsNew.ts` (a test keeps the two equal), check the older Live articles (`stage-mode` and its neighbours) against the new ones, run the prerender above and rebuild both handbook editions (`docs/handbook/README.md`).
+- [ ] **Paid plans on ⇒ flip the docs switch `plans` + regenerate the handbook PDF.** On the launch day of the plans (`docs/plans/paid-plans.md` §0.7 step 3), in one PR set `"plans": true` in `academy/content/switches.json` and the expectation in `src/lib/docsPlans.test.ts` (“is off until the launch”), run the prerender above, deploy the Academy with the site, and rebuild both handbook editions (`docs/handbook/README.md`). Until then the Academy and the PDFs show the app as it is with the plans off.
 - [ ] Release worktree (clean checkout of the release commit) has the local-only files copied in:
   - `ios/App/App/GoogleService-Info.plist`;
   - `android/app/google-services.json`;

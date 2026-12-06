@@ -418,7 +418,7 @@ const basics: AreaText = {
           items: [
             "Ouvre **Changer de groupe** et touche **Créer un groupe**, ou, dans le menu, touche **Nouveau groupe** (« Tu joues dans un autre projet ? »).",
             "Saisis le **Nom du groupe**, choisis un **Genre**, et ajoute une **Description** et un **Site web (facultatif)** si tu veux.",
-            "Laisse **Formule** sur **Gratuit** (tout est inclus pendant la bêta ; **Pro** arrive bientôt).",
+            "Vérifie la ligne sous le nom : le genre, **1 membre** et la formule de départ du groupe, **Free**.",
             "Touche **Créer**. Tu es l’admin du nouveau groupe et l’app bascule dessus.",
           ],
         },
@@ -797,6 +797,7 @@ const basics: AreaText = {
             ["**Notifications**", "**Notifications push**, **Notifications par e-mail**, **Nouveautés**", "Ton compte (tous les appareils)"],
             ["**Synchroniser le calendrier**", "Un lien privé vers tes événements pour **Calendrier Apple**, **Google Agenda** ou Outlook ([[calendar-sync]])", "Ton compte (tous les appareils)"],
             ["**Hors ligne et live**", "**Téléchargement automatique**, **Wi-Fi uniquement**, **Espace utilisé** pour les setlists gardées pour les endroits sans réseau ([[offline-and-live-settings]])", "Variable : **Téléchargement automatique** suit ton compte, le reste vaut pour cet appareil"],
+            ["**Formule**", "La formule du groupe dans lequel tu es", "Le groupe"],
             ["**Apparence**", "Thème : **Clair**, **Sombre**, **Système**", "Cet appareil"],
             ["**Unités**", "**Kilomètres** ou **Miles**", "Cet appareil"],
             ["**Confidentialité et compte**", "**Verrouillage de l’app**, **Statistiques d’utilisation anonymes**, **Envoyer les rapports d’erreur**, masquer les détails des concerts perso, **Exporter mes données**, conditions, politique de confidentialité, **Supprimer le compte**", "Variable (voir [[privacy-and-account-settings]])"],

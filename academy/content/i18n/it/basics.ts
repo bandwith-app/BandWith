@@ -418,7 +418,7 @@ const basics: AreaText = {
           items: [
             "Apri **Cambia band** e tocca **Crea band**, oppure nel menu tocca **Nuova band** (“Suoni in un altro progetto?”).",
             "Scrivi il **Nome della band**, scegli un **Genere** e, se vuoi, aggiungi una **Descrizione** e il **Sito web (facoltativo)**.",
-            "Lascia **Piano** su **Gratis** (durante la beta è tutto incluso; **Pro** arriverà presto).",
+            "Controlla la riga sotto il nome: il genere, **1 membro** e il piano con cui parte la band, **Free**.",
             "Tocca **Crea**. Sei l’admin della nuova band e l’app passa a quella band.",
           ],
         },
@@ -797,6 +797,7 @@ const basics: AreaText = {
             ["**Notifiche**", "**Notifiche push**, **Notifiche email**, **Novità del prodotto**", "Il tuo account (tutti i dispositivi)"],
             ["**Sincronizza calendario**", "Un link privato ai tuoi eventi per **Calendario Apple**, **Google Calendar** o Outlook ([[calendar-sync]])", "Il tuo account (tutti i dispositivi)"],
             ["**Offline e live**", "**Download automatico**, **Solo con Wi-Fi**, **Spazio occupato** per le scalette salvate per quando non c’è campo ([[offline-and-live-settings]])", "Dipende: **Download automatico** segue il tuo account, il resto vale per questo dispositivo"],
+            ["**Piano**", "Il piano della band in cui sei", "La band"],
             ["**Aspetto**", "Tema: **Chiaro**, **Scuro**, **Sistema**", "Questo dispositivo"],
             ["**Unità di misura**", "**Chilometri** o **Miglia**", "Questo dispositivo"],
             ["**Privacy e account**", "**Blocco app**, **Statistiche d’uso anonime**, **Invia segnalazioni di errore**, nascondere i dettagli dei gig personali, **Esporta i miei dati**, Termini, Informativa sulla privacy, **Elimina account**", "Dipende (vedi [[privacy-and-account-settings]])"],

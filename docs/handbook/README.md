@@ -47,7 +47,7 @@ With no arguments it renders the Italian PDF into `out/contact/`.
 
 ## Parts written ahead (docs switches)
 
-A part written before its feature is on for everyone stays out of both editions while its switch in `academy/content/switches.json` is false; the Academy reads the same file. `switches.py` lists each part: today `live-v2`, the new Live, with `ch-live-v2.html` placed after `ch-music` and its articles in `academy/content/liveV2.ts`. `python3 docs/handbook/switches.py on` (or `off`) prints what the build would include. The release that turns the feature on flips the switch and rebuilds both PDFs (`docs/release-checklist.md`); `src/lib/docsSwitches.test.ts` checks both states.
+A part written before its feature is on for everyone stays out of both editions while its switch in `academy/content/switches.json` is false; the Academy reads the same file. `switches.py` lists each part: `live-v2`, the new Live, with `ch-live-v2.html` placed after `ch-music` and its articles in `academy/content/liveV2.ts`; `plans`, the paid plans, with `ch-plans.html` placed after `ch-basics` and its articles in `academy/content/plans.ts` (on at the plans' launch). `python3 docs/handbook/switches.py on` (or `off`) prints what the build would include; `on plans` turns on that part only. The plans chapter is generated from the Academy articles (English word for word; the Italian from the Italian Academy with the English labels the app shows, in the handbook's impersonal style), so edit the Academy first. The release that turns the feature on flips the switch and rebuilds both PDFs (`docs/release-checklist.md`); `src/lib/docsSwitches.test.ts` checks both states.
 
 ## Keeping it current
 

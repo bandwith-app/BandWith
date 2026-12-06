@@ -101,11 +101,13 @@ Each PR: failing-first tests, lint + types + vitest before push, required checks
 | L8 | Plan screen and prompts in every language; Academy, both handbooks, demo data | — | L1–L7 |
 | L9 | Release gate: everything with plans off (identical to today) and on in demo; simulators, Android emulator, Duo postures; launch drill on the owner's test band | — | all |
 
+**Built in L8:** the plans' Academy articles (`academy/content/plans.ts`, seven articles in the basics area, translated in `academy/content/i18n/<lang>/plans.ts`) and the handbook chapter `ch-plans.html` (both editions) sit behind the docs switch `plans`, **off until the launch** (§0.7 step 3 flips it); they name no price and no limit value and link to bandwith.fun/pricing. Texts always shown were brought in line with the app: no per-person Pro tag, no "Requires a Pro account to co-manage", no plan picker in Create band, **Plan** in the list of Settings sections. The plan strings use one word for "plan" in every language (German *Tarif*, French *formule*, as Settings shows) and Portuguese uses *você* like the rest of the app (`src/lib/i18n/__tests__/planTerms.test.ts`). Storage on the plan screen and in the limit sheet reads in GB from 1 GB up, as the pricing page writes it. The demo carries the plan rows (`src/lib/demo/planRows.ts`) built from the public figures in `site/src/content/limits.ts`, which the pricing page's `FIGURES` also reads, so the Academy screenshots show what bandwith.fun/pricing says (`src/lib/demo/__tests__/demoPlans.test.ts` fails if they drift); no price enters the app or the demo, and the public demo keeps the plans off (the Academy captures switch them on in their own seed).
+
 ### 0.7 Launch
 
 1. Release with the plans **off** (web, APK, TestFlight), by the owner, so installed builds carry the code.
 2. Founding report read by the owner.
-3. On the day the payment path works, with the owner's word: founding and partner grants, minimum version, `plans_enforced`, `plans_trial` and `plans_checkout` on together.
+3. On the day the payment path works, with the owner's word: founding and partner grants, minimum version, `plans_enforced`, `plans_trial` and `plans_checkout` on together. The same day the docs switch `plans` goes on (L8: Academy and both handbooks, `docs/release-checklist.md`).
 
 ### 0.8 Public figures (pricing page, decision B 2026-12-06)
 

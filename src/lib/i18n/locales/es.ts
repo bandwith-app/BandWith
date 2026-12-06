@@ -4633,6 +4633,7 @@ const dict: Dictionary = {
   "Band gear": "Equipo de la banda",
   "Storage": "Almacenamiento",
   "{used} of {limit} MB": "{used} de {limit} MB",
+  "{used} of {limit} GB": "{used} de {limit} GB",
   "{used} of {limit}": "{used} de {limit}",
   // Paid plans P3b: limit prompts
   "Your band’s plan has no room for this.": "El plan de la banda no tiene espacio para esto.",
@@ -4650,6 +4651,7 @@ const dict: Dictionary = {
   "{plan} sends {limit} a month, and this month’s are used. Your draft is saved: nothing is lost.": "{plan} envía {limit} al mes y los de este mes se han agotado. Tu borrador está guardado: no se pierde nada.",
   "This month’s sends are used. Your draft is saved: nothing is lost.": "Los envíos de este mes se han agotado. Tu borrador está guardado: no se pierde nada.",
   "Your band uses {used} of {limit} MB. Files already there stay; a new upload needs room.": "La banda usa {used} de {limit} MB. Los archivos que ya hay se quedan; una nueva subida necesita espacio.",
+  "Your band uses {used} of {limit} GB. Files already there stay; a new upload needs room.": "La banda usa {used} de {limit} GB. Los archivos que ya hay se quedan; una nueva subida necesita espacio.",
   "Files already there stay; a new upload needs room.": "Los archivos que ya hay se quedan; una nueva subida necesita espacio.",
   "Your account already runs a Free band as admin. To run another, make one of your bands Pro, or let someone else create it and invite you.": "Tu cuenta ya gestiona una banda Free como admin. Para gestionar otra, pasa una de tus bandas a Pro, o deja que otra persona la cree y te invite.",
   "Your band’s plan has room for {limit}, and {used} are already there. Everything already there stays.": "El plan de la banda tiene espacio para {limit} y ya hay {used}. Todo lo que ya hay se queda.",

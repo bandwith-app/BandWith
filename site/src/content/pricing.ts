@@ -5,7 +5,8 @@
  * like every other page.
  *
  * Every amount and every limit value the page shows is in FIGURES and nowhere
- * else, so where they come from can change in one place. The server's
+ * else, so where they come from can change in one place. The limit values come
+ * from ./limits.ts (no amounts there), which the app's demo reads too. The server's
  * plan_limits rows and Paddle's prices are what the app enforces and charges;
  * this page only describes them.
  *
@@ -15,15 +16,16 @@
  * tablet, computer).
  */
 import type { QA } from './answers';
+import { LIMITS } from './limits';
 
 /** What the page shows. Amounts in US dollars (the translator writes them each language's way). */
 export const FIGURES = {
   pro: { month: '$14.99', year: '$149' },
-  bandleader: { month: '$24.99', year: '$249', bands: 5 },
-  founding: { pro: { month: '$8.99', year: '$89' }, bandleader: { month: '$14.99', year: '$149' }, months: 3 },
-  trialDays: 14,
-  free: { price: '$0', clientEvents: 1, admins: 1, storage: '1 GB', chartDays: 30, bandsAsAdmin: 2 },
-  pro_: { admins: 3, storage: '10 GB' },
+  bandleader: { month: '$24.99', year: '$249', bands: LIMITS.bandleaderBands },
+  founding: { pro: { month: '$8.99', year: '$89' }, bandleader: { month: '$14.99', year: '$149' }, months: LIMITS.foundingMonths },
+  trialDays: LIMITS.trialDays,
+  free: { price: '$0', ...LIMITS.free },
+  pro_: LIMITS.pro,
 } as const;
 
 export type Plan = {

@@ -417,7 +417,7 @@ const basics: AreaText = {
           items: [
             "Abre **Cambiar banda** y toca **Crear banda**, o en el menú toca **Nueva banda** («¿Tocas en otro proyecto?»).",
             "Escribe el **Nombre de la banda**, elige un **Género** y, si quieres, añade una **Descripción** y un **Sitio web (opcional)**.",
-            "Deja el **Plan** en **Gratis** (durante la beta está todo incluido; **Pro** llegará pronto).",
+            "Revisa la línea bajo el nombre: el género, **1 miembro** y el plan con el que empieza la banda, **Free**.",
             "Toca **Crear**. Eres el admin de la banda nueva y la app cambia a ella.",
           ],
         },
@@ -792,6 +792,7 @@ const basics: AreaText = {
             ["**Notificaciones**", "**Notificaciones push**, **Notificaciones por correo**, **Novedades del producto**", "Tu cuenta (todos los dispositivos)"],
             ["**Sincronizar calendario**", "Un enlace privado a tus eventos para **Calendario de Apple**, **Google Calendar** u Outlook ([[calendar-sync]])", "Tu cuenta (todos los dispositivos)"],
             ["**Sin conexión y en vivo**", "**Descarga automática**, **Solo con Wi-Fi**, **Espacio usado** para las setlists guardadas para cuando no hay señal ([[offline-and-live-settings]])", "Depende: **Descarga automática** sigue a tu cuenta, el resto es de este dispositivo"],
+            ["**Plan**", "El plan de la banda en la que estás", "La banda"],
             ["**Apariencia**", "Tema: **Claro**, **Oscuro**, **Sistema**", "Este dispositivo"],
             ["**Unidades**", "**Kilómetros** o **Millas**", "Este dispositivo"],
             ["**Privacidad y cuenta**", "**Bloqueo de la app**, **Estadísticas de uso anónimas**, **Enviar informes de errores**, ocultar los detalles de los conciertos personales, **Exportar mis datos**, Términos, Política de privacidad, **Eliminar cuenta**", "Depende (consulta [[privacy-and-account-settings]])"],

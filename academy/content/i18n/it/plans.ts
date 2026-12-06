@@ -1,0 +1,261 @@
+import type { AreaText } from '../../types';
+
+/** Paid plans (docs switch plans): the texts of ../../plans.ts, same ids and block order. */
+export const plansTexts: AreaText['articles'] = [
+  {
+    id: "plans-overview",
+    title: "I piani: Free, Pro e Bandleader",
+    summary: "Cosa dà ogni piano a una band, cosa non ha mai limiti e chi paga.",
+    roles: ["admin", "member"],
+    kind: "reference",
+    keywords: ["piano", "piani", "prezzi", "prezzo", "abbonamento", "gratis", "free", "pro", "bandleader", "limiti", "passare a pro", "a pagamento"],
+    related: ["plan-screen", "plan-limits", "pro-trial", "choose-a-plan", "bandleader-plan", "founding-band"],
+    body: [
+      {
+        type: "p",
+        text: "Il piano è della band, non di una persona. Ogni band parte su **Free**, e Free ha tutti gli strumenti. **Pro** dà a una band più spazio per il lavoro con i clienti. **Bandleader** dà Pro a più band gestite dalla stessa persona, con un solo pagamento. I prezzi e i numeri esatti sono su bandwith.fun/pricing.",
+      },
+      {
+        type: "table",
+        head: ["Piano", "Per chi"],
+        rows: [
+          ["**Free**", "Ogni band, con tutti gli strumenti e un limite sulla quantità di poche cose"],
+          ["**Pro**", "Una band che lavora spesso con i clienti: più eventi con clienti, admin, spazio e storico dei grafici, e nessun marchio BandWith sui documenti"],
+          ["**Bandleader**", "Una persona che gestisce due o più band: Pro su ognuna, fino a un certo numero di band"],
+        ],
+      },
+      {
+        type: "list",
+        title: "Cosa conta un piano",
+        items: [
+          "**Eventi con clienti questo mese**: un gig conta una volta sola, la prima volta che un preventivo o un contratto arriva al cliente. Il mese segue il fuso orario della band.",
+          "**Admin**: quante persone gestiscono la band.",
+          "**Spazio**: i file della band. Le note e i file personali dei membri non contano mai.",
+          "Lo storico nei grafici di **Statistiche**.",
+          "Il marchio “Fatto con BandWith” sui PDF dei preventivi e delle scalette.",
+          "Quante band Free una persona gestisce come admin.",
+        ],
+      },
+      {
+        type: "list",
+        title: "Mai limitati, su ogni piano",
+        items: [
+          "Brani, scalette, Live e la regia.",
+          "Le scalette salvate sul dispositivo per quando non c’è segnale.",
+          "Membri e sostituti.",
+          "Prove, sondaggi, chat, checklist e attrezzatura.",
+          "Compensi, pagamenti ai musicisti, la panoramica dei soldi, le esportazioni e i documenti di fine anno.",
+        ],
+      },
+      {
+        type: "roles",
+        rows: [
+          { role: "admin", text: "Vede il piano e quello che la band usa, e sceglie o cambia il piano. Paga un solo admin; gli altri admin non pagano mai." },
+          { role: "member", text: "Vede su quale piano è la band. I membri non pagano mai e non vedono mai i prezzi: un avviso sul piano dice loro di chiedere a un admin della band." },
+        ],
+      },
+      { type: "note", tone: "tip", text: "Tornare a Free non cancella mai nulla. Quello che supera un limite di Free resta, leggibile e utilizzabile; solo le cose nuove oltre il limite aspettano che ci sia spazio." },
+    ],
+  },
+  {
+    id: "plan-screen",
+    title: "Vedere il piano della tua band",
+    summary: "Impostazioni › Piano mostra il piano della band, quello che usa e cosa puoi fare dopo.",
+    roles: ["admin", "member"],
+    kind: "task",
+    keywords: ["piano", "impostazioni", "utilizzo", "indicatore", "spazio usato", "eventi con clienti", "admin", "abbonamento"],
+    related: ["plans-overview", "plan-limits", "choose-a-plan"],
+    body: [
+      {
+        type: "steps",
+        items: [
+          "Apri il menu (l’ultima scheda), poi tocca **Impostazioni e account**.",
+          "Tocca **Piano**. La riga mostra il piano della band in cui sei.",
+        ],
+      },
+      { type: "shot", id: "plans-screen", caption: "Impostazioni › Piano per un admin su Free: la prova, il pagamento e quello che la band usa." },
+      {
+        type: "list",
+        title: "Cosa mostra la schermata",
+        items: [
+          "Il nome della band, il piano (**Free**, **Pro** o **Bandleader**) e una riga che lo descrive: i giorni che mancano alla fine di una prova, fino a quando dura un piano offerto da BandWith, oppure chi paga.",
+          "Per gli admin, **Cosa usa la tua band**: **Eventi con clienti questo mese**, **Admin** e **Spazio**, ognuno con un indicatore. Un indicatore diventa rosso quando la band supera il numero.",
+          "Quando la band può provare Pro: **Prova Pro gratis per … giorni** ([[pro-trial]]).",
+          "Quando un piano si può scegliere da qui: **Scegli Pro per questa band** e, per un admin di due o più band, **Scegli Bandleader** ([[choose-a-plan]]).",
+          "Per un admin di due o più band: il riquadro **Bandleader** ([[bandleader-plan]]).",
+          "Per una band fondatrice: il riquadro **Band fondatrice** ([[founding-band]]).",
+          "Per l’admin che paga: **Gestisci pagamento** o **Gestisci abbonamento**.",
+        ],
+      },
+      {
+        type: "roles",
+        rows: [
+          { role: "admin", text: "Tutto quello che c’è qui sopra." },
+          { role: "member", text: "Il nome del piano e “La tua band è su … Del piano si occupa l’admin della band.” Nessun indicatore, prezzo o pulsante." },
+        ],
+      },
+      { type: "p", text: "Prima che i piani partano, gli admin vedono nella Home un riquadro con il giorno in cui partono. Toccalo per aprire **Piano**, oppure tocca la X per nasconderlo." },
+    ],
+  },
+  {
+    id: "plan-limits",
+    title: "Quando la band arriva a un limite",
+    summary: "Cosa succede quando una band su Free non ha spazio per un nuovo evento con un cliente, un admin, un file o una band.",
+    roles: ["admin", "member"],
+    kind: "reference",
+    keywords: ["limite", "niente spazio", "spazio pieno", "evento con cliente", "rendi admin", "passare a pro", "avviso sul piano", "storico statistiche"],
+    related: ["plans-overview", "plan-screen", "pro-trial", "choose-a-plan"],
+    body: [
+      {
+        type: "p",
+        text: "Quando un’azione ha bisogno di più spazio di quello che il piano ha, un foglio intitolato **Il tuo piano** dice che cosa è pieno. Quello che c’è già non viene toccato, e quello che stavi scrivendo resta salvato.",
+      },
+      { type: "shot", id: "plans-limit", caption: "Il foglio del limite per un admin, quando l’evento con clienti del mese è già usato." },
+      {
+        type: "table",
+        head: ["Cosa è pieno", "Cosa succede"],
+        rows: [
+          ["Eventi con clienti questo mese", "**Niente spazio per un nuovo evento con un cliente questo mese**. Il preventivo o il contratto resta in bozza. Le revisioni, i nuovi invii e i documenti successivi dello stesso gig non contano mai un’altra volta."],
+          ["Spazio", "**Lo spazio della band è pieno**. I file già caricati restano leggibili, riproducibili e scaricabili; un nuovo caricamento aspetta che ci sia spazio."],
+          ["Admin", "**Nessuno spazio per un altro admin**. In **Membri della band**, **Rendi admin** è disattivato, con il numero di admin che il piano prevede."],
+          ["Band Free che gestisci", "**Una band Free per account**. Per gestire un’altra band, passa una delle tue a Pro, oppure lascia che la crei qualcun altro e ti inviti."],
+          ["Storico dei grafici", "**Statistiche** mostra gli ultimi giorni compresi nel piano, con una riga che lo dice. Le esportazioni e la panoramica dei soldi non vengono mai tagliate."],
+        ],
+      },
+      {
+        type: "roles",
+        rows: [
+          { role: "admin", text: "Il foglio ha **Vedi il tuo piano** e **Non ora**, e **Prova Pro gratis per … giorni** quando la band può provare Pro." },
+          { role: "member", text: "Il foglio dice “Il piano della band non ha spazio per questo. Chiedi all’admin della band del piano.”, con **OK**." },
+        ],
+      },
+      { type: "note", tone: "tip", text: "Il foglio non si apre mai sopra Live o la regia. Un conteggio che si rinnova ogni mese riparte il primo giorno del mese della band." },
+    ],
+  },
+  {
+    id: "pro-trial",
+    title: "Provare Pro gratis",
+    summary: "Avvia una prova di Pro per la tua band: senza carta, una volta per account.",
+    roles: ["admin"],
+    kind: "task",
+    keywords: ["prova", "prova gratuita", "provare pro", "senza carta", "fine della prova di pro"],
+    related: ["plans-overview", "plan-screen", "choose-a-plan"],
+    body: [
+      {
+        type: "steps",
+        items: [
+          "Apri **Impostazioni e account › Piano**.",
+          "Sotto **Prova Pro gratis per … giorni**, tocca **Avvia la prova**. La band è subito su Pro.",
+        ],
+      },
+      { type: "p", text: "Anche il foglio di un limite offre la prova: lì tocca **Prova Pro gratis per … giorni**." },
+      {
+        type: "list",
+        items: [
+          "Non serve una carta, e alla fine della prova non viene addebitato nulla.",
+          "Ogni account può avviare una sola prova. Una band che ha già avuto un piano non ha la prova.",
+          "Nell’ultima settimana un riquadro nella Home dice quando finisce la prova, e una notifica arriva 7 giorni e 1 giorno prima.",
+          "Quando finisce, la band torna su Free: non si cancella nulla. Per tenere Pro, sceglilo prima della fine ([[choose-a-plan]]).",
+        ],
+      },
+    ],
+  },
+  {
+    id: "choose-a-plan",
+    title: "Scegliere Pro o Bandleader",
+    summary: "Paga un piano sul web o nelle app per telefono e tablet, cambialo o annullalo.",
+    roles: ["admin"],
+    kind: "task",
+    keywords: ["comprare", "pagare", "abbonarsi", "passare a pro", "mensile", "annuale", "ogni anno", "annullare", "gestisci pagamento", "gestisci abbonamento", "ripristina acquisti", "fattura", "ricevuta"],
+    related: ["plans-overview", "plan-screen", "bandleader-plan", "founding-band"],
+    body: [
+      {
+        type: "steps",
+        items: [
+          "Apri **Impostazioni e account › Piano** nella band che ha bisogno del piano.",
+          "Sotto **Scegli Pro per questa band** (o **Scegli Bandleader**), tocca **Mensile** o **Annuale**. Nelle app per telefono e tablet i pulsanti mostrano il prezzo dello store.",
+          "Paga nella finestra che si apre. Il prezzo ed eventuali tasse compaiono lì prima di pagare.",
+          "Tornato nell’app, il piano cambia in pochi istanti.",
+        ],
+      },
+      {
+        type: "devices",
+        rows: [
+          { devices: ["web"], text: "Il pagamento è un checkout sicuro nel browser. Le ricevute arrivano per email." },
+          { devices: ["phone", "tablet"], text: "Il pagamento passa dal tuo account App Store o Google Play. Sotto i pulsanti: quando si rinnova il piano, **Termini di servizio**, **Informativa sulla privacy** e **Ripristina acquisti** (per un piano comprato su un altro dispositivo con lo stesso account dello store)." },
+          { devices: ["android"], text: "L’app installata da bandwith.fun non ha uno store: **Vedi i piani sul web** apre i piani nel browser." },
+        ],
+      },
+      {
+        type: "list",
+        title: "Cambiare o annullare",
+        items: [
+          "L’admin che paga vede **Gestisci pagamento** (piani pagati sul web) o **Gestisci abbonamento** (piani pagati in uno store). Da lì cambi la carta, passi da mensile ad annuale o viceversa, oppure annulli.",
+          "Un passaggio verso l’alto, da Pro a Bandleader, parte subito. In uno store, un passaggio verso il basso o un cambio tra mensile e annuale parte al rinnovo successivo; lo store dice quando.",
+          "Un piano annullato dura fino alla fine del periodo già pagato. Poi la band passa a Free: non si cancella nulla.",
+          "Quando un pagamento non va a buon fine, la riga del piano lo dice e la band tiene il suo piano per qualche giorno mentre aggiorni la carta.",
+        ],
+      },
+      { type: "note", tone: "privacy", text: "Per la band paga un solo admin. Gli altri admin e i membri non pagano mai, e i membri non vedono mai i prezzi." },
+    ],
+  },
+  {
+    id: "bandleader-plan",
+    title: "Bandleader: Pro su ogni band che gestisci",
+    summary: "Un piano per chi gestisce due o più band, e come le copre.",
+    roles: ["admin"],
+    kind: "reference",
+    keywords: ["bandleader", "più band", "tante band", "due band", "un solo pagamento", "band che gestisci"],
+    related: ["plans-overview", "choose-a-plan", "several-bands"],
+    body: [
+      {
+        type: "p",
+        text: "**Bandleader** viene offerto solo a un admin di due o più band. Dà Pro alle band che gestisci come admin, fino a un certo numero di band, con un solo pagamento. Ogni band resta separata: il suo nome, i suoi brani, documenti, admin e spazio.",
+      },
+      { type: "shot", id: "plans-bandleader", caption: "Il riquadro Bandleader per un admin di due band." },
+      {
+        type: "list",
+        title: "Il riquadro Bandleader in Piano",
+        items: [
+          "Una riga che confronta il piano con quello che ti serve: quando una sola band ha bisogno di Pro, dice che Pro su quella band costa meno.",
+          "**Band che gestisci**: ogni band con una riga, per esempio **Coperta dal tuo piano Bandleader.**, **Su Free, a un limite di Free.**, oppure **Su Pro, pagato da un altro admin.** con il giorno da cui può entrare.",
+        ],
+      },
+      {
+        type: "list",
+        title: "Come le band entrano ed escono",
+        items: [
+          "Una band su Pro che paghi tu entra con il tempo non usato accreditato. Una band su Pro pagata da un altro admin entra solo quando quel piano finisce: nessuno paga due volte e non si annulla nulla al posto di qualcun altro.",
+          "Una band con il Pro offerto da BandWith lo tiene e non occupa un posto.",
+          "Quando smetti di essere admin di una band coperta, resta coperta fino alla fine del periodo pagato, poi torna su Free.",
+          "Quando torni a Pro, una delle band che gestisci tiene Pro e le altre tornano su Free quando parte il cambio. Non si cancella nulla.",
+          "Gli altri admin delle band non pagano mai.",
+        ],
+      },
+    ],
+  },
+  {
+    id: "founding-band",
+    title: "Le band fondatrici",
+    summary: "Le band che hanno suonato o provato durante la beta hanno Pro per un periodo e mantengono un prezzo più basso.",
+    roles: ["admin"],
+    kind: "reference",
+    keywords: ["fondatrice", "fondatori", "beta", "primi iscritti", "sconto", "prezzo fondatori"],
+    related: ["plans-overview", "choose-a-plan"],
+    body: [
+      {
+        type: "p",
+        text: "Una band che ha creato almeno una prova o un gig durante la beta è una band fondatrice. Quando i piani partono è su Pro gratis per qualche mese, e i suoi admin vedono il riquadro **Band fondatrice** in **Piano** con la data di fine.",
+      },
+      {
+        type: "list",
+        items: [
+          "Scegli Pro o Bandleader prima di quella data e il prezzo fondatori resta finché il piano resta attivo.",
+          "Passare da mensile ad annuale, o viceversa, lo mantiene. Anche un pagamento recuperato in tempo lo mantiene.",
+          "Tornare a Free lo fa finire.",
+          "Un admin di una band fondatrice ha il prezzo fondatori anche su Bandleader.",
+        ],
+      },
+    ],
+  },
+];
