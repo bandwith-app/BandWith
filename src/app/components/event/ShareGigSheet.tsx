@@ -163,12 +163,20 @@ export const ShareGigSheet: React.FC<ShareGigSheetProps> = ({ open, onClose, eve
       overline={source.title}
       title={t('Share this gig')}
       footer={
-        <div className="flex flex-col gap-2">
-          <PillButton variant="primary" icon={<Share2 className="w-[18px] h-[18px]" />} onClick={share} loading={busy === 'share'} disabled={!loaded}>
+        // A short, wide screen (a phone or a closed Duo on its side): one row, so the card keeps its room.
+        <div className="flex flex-col gap-2 [@media(max-height:520px)_and_(min-width:600px)]:flex-row">
+          <PillButton
+            variant="primary"
+            icon={<Share2 className="w-[18px] h-[18px]" />}
+            onClick={share}
+            loading={busy === 'share'}
+            disabled={!loaded}
+            className="[@media(max-height:520px)_and_(min-width:600px)]:h-11 [@media(max-height:520px)_and_(min-width:600px)]:flex-1"
+          >
             {t('Share')}
           </PillButton>
           {(web || (isPublic && link)) && (
-            <div className="flex gap-2">
+            <div className="flex gap-2 [@media(max-height:520px)_and_(min-width:600px)]:flex-1">
               {web && (
                 <PillButton variant="outline" size="md" icon={<Download className="w-4 h-4" />} onClick={download} disabled={!loaded}>
                   {t('Download image')}
@@ -184,70 +192,77 @@ export const ShareGigSheet: React.FC<ShareGigSheetProps> = ({ open, onClose, eve
         </div>
       }
     >
-      <div className="dark flex flex-col gap-5">
-        <div className="flex gap-2" role="group" aria-label={t('Card format')}>
-          <Selector size="md" selected={format === 'feed'} onClick={() => setFormat('feed')}>
-            {t('Feed')}
-          </Selector>
-          <Selector size="md" selected={format === 'story'} onClick={() => setFormat('story')}>
-            {t('Story')}
-          </Selector>
+      {/* On a short, wide screen the card stays on the left and its settings sit beside it. */}
+      <div className="dark flex flex-col gap-5 [@media(max-height:520px)_and_(min-width:600px)]:grid [@media(max-height:520px)_and_(min-width:600px)]:grid-cols-[auto_minmax(0,1fr)] [@media(max-height:520px)_and_(min-width:600px)]:items-start [@media(max-height:520px)_and_(min-width:600px)]:gap-x-6">
+        <div className="flex flex-col gap-5 min-w-0">
+          <div className="flex gap-2 [@media(max-height:520px)_and_(min-width:600px)]:justify-center" role="group" aria-label={t('Card format')}>
+            <Selector size="md" selected={format === 'feed'} onClick={() => setFormat('feed')}>
+              {t('Feed')}
+            </Selector>
+            <Selector size="md" selected={format === 'story'} onClick={() => setFormat('story')}>
+              {t('Story')}
+            </Selector>
+          </div>
+
+          <canvas
+            ref={canvasRef}
+            width={size.width}
+            height={size.height}
+            role="img"
+            aria-label={t('Card preview: {title}, {when}', { title: card.title, when: card.when })}
+            data-format={format}
+            className="block mx-auto h-auto max-w-full rounded-[16px] border border-foreground/10 bg-[#0A0A0A]"
+            style={{ width: 'auto', maxHeight: 'clamp(160px, 36dvh, 400px)', aspectRatio: `${size.width} / ${size.height}` }}
+          />
         </div>
 
-        <canvas
-          ref={canvasRef}
-          width={size.width}
-          height={size.height}
-          role="img"
-          aria-label={t('Card preview: {title}, {when}', { title: card.title, when: card.when })}
-          data-format={format}
-          className="block mx-auto h-auto max-w-full rounded-[16px] border border-foreground/10 bg-[#0A0A0A]"
-          style={{ width: 'auto', maxHeight: 'min(46dvh, 440px)', aspectRatio: `${size.width} / ${size.height}` }}
-        />
+        {(isAdmin || (isPublic && link)) && (
+          <div className="flex flex-col gap-5 min-w-0">
+            {isAdmin && (
+              <div className="flex flex-col gap-4">
+                <PillField
+                  label={t('Public title')}
+                  value={title}
+                  onChange={(e) => setTitle(e.target.value)}
+                  onBlur={saveTitle}
+                  placeholder={source.title}
+                  maxLength={PUBLIC_TITLE_MAX}
+                />
 
-        {isAdmin && (
-          <div className="flex flex-col gap-4">
-            <PillField
-              label={t('Public title')}
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              onBlur={saveTitle}
-              placeholder={source.title}
-              maxLength={PUBLIC_TITLE_MAX}
-            />
+                {source.venue && (
+                  <label className="flex items-center justify-between gap-4">
+                    <span className="flex min-w-0 flex-col gap-0.5">
+                      <span className="bw-body font-medium">{t('Show venue')}</span>
+                      <span className="bw-body-sm text-muted-foreground">
+                        {showVenue ? source.venue : source.city ? t('Only the town: {city}', { city: source.city }) : t('The venue stays off the card')}
+                      </span>
+                    </span>
+                    <Toggle checked={showVenue} onCheckedChange={setVenue} aria-label={t('Show venue')} disabled={busy === 'save'} />
+                  </label>
+                )}
 
-            {source.venue && (
-              <label className="flex items-center justify-between gap-4">
-                <span className="flex min-w-0 flex-col gap-0.5">
-                  <span className="bw-body font-medium">{t('Show venue')}</span>
-                  <span className="bw-body-sm text-muted-foreground">
-                    {showVenue ? source.venue : source.city ? t('Only the town: {city}', { city: source.city }) : t('The venue stays off the card')}
-                  </span>
-                </span>
-                <Toggle checked={showVenue} onCheckedChange={setVenue} aria-label={t('Show venue')} disabled={busy === 'save'} />
-              </label>
+                {linkable && (
+                  <label className="flex items-center justify-between gap-4">
+                    <span className="flex min-w-0 flex-col gap-0.5">
+                      <span className="bw-body font-medium">{t('Public gig')}</span>
+                      <span className="bw-body-sm text-muted-foreground">
+                        {isPublic
+                          ? t('Anyone with the link sees the title, the date, the start time, the place and your band’s name. Nothing else.')
+                          : t('Off: the card has no link and members can’t share it. On: the gig gets its own page with Add to calendar.')}
+                      </span>
+                    </span>
+                    <Toggle checked={isPublic} onCheckedChange={setPublic} aria-label={t('Public gig')} disabled={busy === 'save'} />
+                  </label>
+                )}
+              </div>
             )}
 
-            {linkable && (
-              <label className="flex items-center justify-between gap-4">
-                <span className="flex min-w-0 flex-col gap-0.5">
-                  <span className="bw-body font-medium">{t('Public gig')}</span>
-                  <span className="bw-body-sm text-muted-foreground">
-                    {isPublic
-                      ? t('Anyone with the link sees the title, the date, the start time, the place and your band’s name. Nothing else.')
-                      : t('Off: the card has no link and members can’t share it. On: the gig gets its own page with Add to calendar.')}
-                  </span>
-                </span>
-                <Toggle checked={isPublic} onCheckedChange={setPublic} aria-label={t('Public gig')} disabled={busy === 'save'} />
-              </label>
+            {isPublic && link && (
+              <p className="bw-body-sm text-muted-foreground break-all" data-testid="public-gig-link">
+                {publicGigShortUrl(link.code)}
+              </p>
             )}
           </div>
-        )}
-
-        {isPublic && link && (
-          <p className="bw-body-sm text-muted-foreground break-all" data-testid="public-gig-link">
-            {publicGigShortUrl(link.code)}
-          </p>
         )}
       </div>
     </BwSheet>
