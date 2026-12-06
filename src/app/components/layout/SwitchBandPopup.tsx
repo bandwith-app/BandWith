@@ -4,8 +4,9 @@ import { useRailLayout } from '@/lib/deviceRegions';
 import { motion } from 'motion/react';
 import { Plus } from '@/app/components/icons';
 import { cn } from '@/app/components/ui/utils';
-import { Band } from '@/app/data/bands';
+import { Band, bandInitials } from '@/app/data/bands';
 import { BwSheet, Tag } from '@/app/components/bw/Screen';
+import { BandAvatar } from '@/app/components/bw/BandAvatar';
 import { useT } from '@/lib/i18n';
 
 interface SwitchBandPopupProps {
@@ -47,8 +48,7 @@ export const SwitchBandPopup: React.FC<SwitchBandPopupProps> = ({
           {bands.map((band) => {
             const isActive = selectedBand.id === band.id;
             const isAdmin = band.role === 'ADMIN';
-            const initials =
-              band.initials || band.name.split(' ').filter(Boolean).map((w) => w[0]).join('').slice(0, 2).toUpperCase();
+            const initials = band.initials || bandInitials(band.name);
 
             return (
               <li key={band.id}>
@@ -65,9 +65,7 @@ export const SwitchBandPopup: React.FC<SwitchBandPopupProps> = ({
                     isActive ? 'bg-sheet-foreground text-sheet' : 'bg-sheet-foreground/[0.08] text-sheet-foreground',
                   )}
                 >
-                  <span className="w-11 h-11 rounded-full bg-white text-black flex items-center justify-center bw-h3 shrink-0">
-                    {initials}
-                  </span>
+                  <BandAvatar logoUrl={band.logoUrl} initials={initials} className="w-11 h-11 bw-h3" />
                   <span className="flex-1 min-w-0 flex flex-col gap-1">
                     <span className="flex items-center gap-1.5 bw-label-xs">
                       {!isAdmin && <span className="w-2 h-2 rounded-full bg-accent shrink-0" aria-hidden />}
