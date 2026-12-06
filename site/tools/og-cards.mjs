@@ -24,7 +24,7 @@ const OUT = path.join(SITE, 'public/og');
 const ORIGIN = 'https://bandwith.fun';
 const TYPES = { '.webp': 'image/webp', '.woff2': 'font/woff2', '.png': 'image/png', '.svg': 'image/svg+xml', '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json' };
 /** Pages with no channel hero show this channel's screen. */
-const SOURCE = { home: 'stage', get: 'calendar-gigs', faq: 'chat' };
+const SOURCE = { home: 'stage', get: 'calendar-gigs', faq: 'chat', pricing: 'quotes-contracts' };
 
 const walk = (d) => readdirSync(d).flatMap((f) => {
   const p = path.join(d, f);

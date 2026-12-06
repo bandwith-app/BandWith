@@ -23,6 +23,7 @@ export const PAGES: Record<string, string> = {
   devices: 'features/devices/index.html',
   get: 'get/index.html',
   faq: 'faq/index.html',
+  pricing: 'pricing/index.html',
 };
 
 const read = (name: string) => readFileSync(path.resolve(SITE_ROOT, 'partials', `${name}.html`), 'utf8');

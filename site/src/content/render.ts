@@ -9,6 +9,7 @@ import { rolesCard } from './rolesCard';
 import { firstToastHtml, picksHtml } from '../ui/heroScreen';
 import { pageHead, pageMain } from './pageRender';
 import { homeAnswers, faqPage } from './answersRender';
+import { pricingPage } from './pricingRender';
 import { deviceOf, doorOrder, isPhone } from '../core/device';
 import { INAPP_CLOSED_KEY, chromeIntentUrl, inAppBrowser } from '../core/inApp';
 
@@ -192,6 +193,7 @@ export const GENERATED: Record<string, (arg?: string) => string> = {
   'foot-features': footFeatures,
   'home-answers': homeAnswers,
   'faq-page': faqPage,
+  'pricing-page': pricingPage,
   'door-order': doorOrderScript,
   'made-by': () => madeBy(),
   'inapp-bar': inAppBar,

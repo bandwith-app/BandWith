@@ -212,10 +212,13 @@ describe('open beta wording', () => {
 
   it('answers "Is BandWith free?" without calling the beta private', () => {
     const a = HOME_ANSWERS.find((x) => x.q === 'Is BandWith free?')!.a;
-    expect(a).toContain('BandWith is free while it’s in beta,');
+    // Paid plans (12-05): Free forever, the paid plans named without prices, the beta free for everyone.
+    expect(a).toContain('The Free plan is free forever');
+    expect(a).toContain('During the beta everything is free');
+    expect(a).not.toMatch(/\$\s?\d/);
     expect(a).not.toMatch(/private/i);
     // The limit stays in the answer: it is real.
-    expect(a).toContain('Beta spots are limited');
+    expect(a).toContain('beta spots are limited');
     expect(llmsTxt()).not.toMatch(/private beta/i);
   });
 
