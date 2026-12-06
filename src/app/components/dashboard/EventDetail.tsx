@@ -43,8 +43,11 @@ import { ActionSheet, ConfirmSheet, OptionsButton, OptionsSheet, useConfirm, typ
 import { useGigExpenses } from '@/app/hooks/useGigExpenses';
 import { GigExpenseSheet } from '@/app/components/event/GigExpenseSheet';
 import { PayoutSheet } from '@/app/components/event/PayoutSheet';
+import { shortDay } from '@/app/components/event/payoutWords';
+import { getEventPayoutPrefs, type PayoutPref } from '@/lib/services/payouts';
+import { payNote } from '@/lib/payLinks';
 import { StatementSheet } from '@/app/components/event/StatementSheet';
-import type { PayoutDetails } from '@/lib/payouts';
+import { sharesLocked, type PayoutDetails } from '@/lib/payouts';
 import { distanceUnitFor, gigBandFund, moneyWithCents } from '@/lib/gigExpenses';
 import { AddToCalendar } from '@/app/components/calendar/AddToCalendar';
 import { haptic } from '@/lib/haptics';
@@ -56,7 +59,7 @@ import { FloorWedgeMode, useLaptopPose } from '@/app/components/duo';
 import { parseLocalDate, todayLocal } from '@/lib/dates';
 import { setStatusBarTone, toneForForeground } from '@/lib/systemBars';
 import { FIT, FitText } from '@/app/components/bw/FitText';
-import { getActiveSymbol as sym, money, useCurrency } from '@/lib/currency';
+import { getActiveCurrency, getActiveSymbol as sym, money, useCurrency } from '@/lib/currency';
 import { openMaps } from '@/app/components/ui/MapsLink';
 import type { RsvpStatus } from '@/app/components/notifications/EventRSVPSheet';
 import { AskDeputySheet, DEPUTY_STATUS_LABEL, deputyMessageMode } from '@/app/components/band/AskDeputySheet';
@@ -530,12 +533,17 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     error: membersError,
     paidSupported,
     payoutDetailsSupported,
+    receiptsSupported,
     markAllPaid,
     markingPaid,
     markError,
     reload: reloadMembers,
     setPaid,
     settingPaid,
+    confirmReceived,
+    confirming: confirmingReceived,
+    closeUnconfirmed,
+    closing: closingPayout,
   } = useEventMembers({
     eventId: event.eventId,
     bandId: event.band_id,
@@ -1084,6 +1092,21 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   const [expenseOpen, setExpenseOpen] = useState(false);
   // Plan F3: how and when of a payout (one musician, everyone owed, a correction), and the statements.
   const [payoutFor, setPayoutFor] = useState<{ kind: 'one' | 'edit'; userId: string } | { kind: 'all' } | null>(null);
+  // M1 (221): how each musician of this gig wants to be paid. Asked only by
+  // an admin, only when they are about to pay; the server gives it to nobody else.
+  const [payoutPrefs, setPayoutPrefs] = useState<Record<string, PayoutPref> | null>(null);
+  const wantPrefs = isAdmin && !!receiptsSupported && !!event.eventId && !!event.band_id && !!payoutFor;
+  useEffect(() => {
+    if (!wantPrefs || payoutPrefs) return;
+    let cancelled = false;
+    void getEventPayoutPrefs(event.eventId!).then((res) => {
+      if (!cancelled) setPayoutPrefs(res.data);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [wantPrefs, payoutPrefs, event.eventId]);
+  useEffect(() => setPayoutPrefs(null), [event.eventId]);
   const [statementsOpen, setStatementsOpen] = useState(false);
   const [confirmNode, confirm] = useConfirm();
 
@@ -1389,6 +1412,10 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   const depositPct = bandFeeNum > 0 && depositAmount > 0 ? Math.round((depositAmount / bandFeeNum) * 100) : null;
   // "Mark all as paid" pays who is owed (confirmed, a fee): the button goes once nobody is (05 #9, 186).
   const allPaid = activeMembers.length > 0 && !activeMembers.some((m) => isOwedPayout(m));
+  // M1 (221): the shares stay locked until the client has paid the gig in full. Admins only.
+  const receiptsOn = !!receiptsSupported;
+  const payoutsLocked =
+    isAdmin && receiptsOn && sharesLocked({ bandGig: eventType === 'gig' && !isPersonalGig && !!event.band_id, fee: bandFeeNum, paymentStatus: event.paymentStatus });
   // Plan F3: ticking a musician asks how and when (207); a database before it marks at once, as before.
   const owedNow = activeMembers.filter((m) => isOwedPayout(m));
   const payoutMember = payoutFor && payoutFor.kind !== 'all' ? activeMembers.find((m) => m.userId === payoutFor.userId) : undefined;
@@ -1406,6 +1433,21 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     const ok = payoutFor.kind === 'all' ? await markAllPaid(details) : await setPaid(payoutFor.userId, true, details);
     if (ok) setPayoutFor(null);
   };
+  // Owner, 12-06: 30 days with no "Received", an admin may close the payout. Asked first: it is then on record as closed by an admin.
+  const askClosePayout = async (userId: string) => {
+    const m = activeMembers.find((x) => x.userId === userId);
+    if (!m) return;
+    const ok = await confirm({
+      title: t('Close this payout?'),
+      body: t('{name} has not confirmed {amount} in 30 days. It will count as paid, on record as closed by an admin and not confirmed by the musician.', {
+        name: m.name,
+        amount: formatMoneyCents(Number(m.fee) || 0),
+      }),
+      confirmLabel: t('Close payout'),
+      zIndex: 130,
+    });
+    if (ok) await closeUnconfirmed(userId);
+  };
   const statementMusicians = activeMembers.flatMap((m) => (m.userId ? [{ userId: m.userId, name: m.name }] : []));
   const canStatements = isAdmin && payoutDetailsSupported && !isPersonalGig && !!event.band_id && statementMusicians.length > 0;
   const payoutProps = isAdmin
@@ -1413,8 +1455,19 @@ export const EventDetail: React.FC<EventDetailProps> = ({
         onSetPaid: askPaid,
         onEditPayout: payoutDetailsSupported ? (userId: string) => setPayoutFor({ kind: 'edit', userId }) : undefined,
         onStatements: canStatements ? () => setStatementsOpen(true) : undefined,
+        receiptsOn,
+        locked: payoutsLocked,
+        viewerId: currentUserId,
+        onConfirmReceived: receiptsOn && confirmReceived ? () => void confirmReceived() : undefined,
+        confirming: confirmingReceived,
+        onCloseUnconfirmed: receiptsOn ? (userId: string) => void askClosePayout(userId) : undefined,
+        closing: closingPayout,
       }
-    : {};
+    : {
+        receiptsOn,
+        onConfirmReceived: receiptsOn && confirmReceived ? () => void confirmReceived() : undefined,
+        confirming: confirmingReceived,
+      };
 
   // iPad gig workspace (Figma "iPad · 03"): Overview · Setlist · Rider & stage
   // · Money (admins). Tablets only; phones and the Duo keep one scroll.
@@ -1518,7 +1571,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     openable: new Set(
       (Object.keys(primaryOpen) as ReadinessKey[]).filter((k) => !!primaryOpen[k]),
     ),
-    owed: isAdmin && paidSupported ? owedMembers : [],
+    // Locked shares (221) are not the next thing to do: the client's balance is.
+    owed: isAdmin && paidSupported && !payoutsLocked ? owedMembers : [],
     answerPending: showAnswerBar,
   });
   const primaryText = !primary
@@ -2067,7 +2121,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                     settingPaid={settingPaid}
                     error={markError || membersError}
                   />
-                  {paidSupported && activeMembers.length > 0 && !allPaid && (
+                  {paidSupported && activeMembers.length > 0 && !allPaid && !payoutsLocked && (
                     <PillButton
                       variant="primary"
                       onClick={askMarkAll}
@@ -2850,7 +2904,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                 saving={setlistDraft.saving}
                 error={setlistDraft.error}
               />
-            ) : activeSheet === 'fee' && isAdmin && paidSupported && activeMembers.length > 0 && !allPaid ? (
+            ) : activeSheet === 'fee' && isAdmin && paidSupported && activeMembers.length > 0 && !allPaid && !payoutsLocked ? (
               <PillButton
                 variant="primary"
                 onClick={askMarkAll}
@@ -3436,6 +3490,19 @@ export const EventDetail: React.FC<EventDetailProps> = ({
           onConfirm={(details) => void confirmPayout(details)}
           saving={markingPaid || !!settingPaid}
           error={markError}
+          awaitsReceipt={receiptsOn && !(payoutFor?.kind === 'one' && payoutFor.userId === currentUserId)}
+          pay={
+            receiptsOn && payoutFor?.kind === 'one' && payoutMember?.userId && payoutMember.userId !== currentUserId && payoutPrefs
+              ? {
+                  name: payoutMember.name,
+                  pref: payoutPrefs[payoutMember.userId] ?? null,
+                  amount: Number(payoutMember.fee) || 0,
+                  currency: getActiveCurrency(),
+                  // "Hudson Valley Wedding · Dec 6": what the musician reads in their payment app.
+                  note: payNote(event.title, hasHeroDate ? shortDay(String(event.date).slice(0, 10), intlLocale()) : null),
+                }
+              : null
+          }
         />
       )}
       {canStatements && (

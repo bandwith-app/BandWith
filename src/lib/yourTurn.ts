@@ -7,10 +7,10 @@
  * Pure: no React, no fetching, no strings (the row formats them).
  */
 
-export type TurnKind = 'rsvp' | 'hold' | 'payout' | 'vote' | 'proposal' | 'lineup' | 'quote' | 'practise';
+export type TurnKind = 'rsvp' | 'hold' | 'received' | 'payout' | 'unconfirmed' | 'vote' | 'proposal' | 'lineup' | 'quote' | 'practise';
 
 /** Order of the kinds: answers others wait on first, then money, then the rest. */
-export const TURN_ORDER: TurnKind[] = ['rsvp', 'hold', 'payout', 'vote', 'proposal', 'lineup', 'quote', 'practise'];
+export const TURN_ORDER: TurnKind[] = ['rsvp', 'hold', 'received', 'payout', 'unconfirmed', 'vote', 'proposal', 'lineup', 'quote', 'practise'];
 
 export interface TurnEvent {
   id: string;
@@ -22,7 +22,11 @@ export interface TurnEvent {
 export type TurnItem =
   | { kind: 'rsvp'; id: string; event: TurnEvent; sortKey: string }
   | { kind: 'hold'; id: string; eventId: string; date: string; place: string; time: string; bandName: string; sortKey: string }
-  | { kind: 'payout'; id: string; eventId: string; title: string; date: string | null; total: number; people: number; sortKey: string }
+  | { kind: 'payout'; id: string; eventId: string; title: string; date: string | null; total: number; people: number; locked?: boolean; sortKey: string }
+  // M1: a payout sent to me, to confirm ("Received"); `reminder` once it has waited 3 days.
+  | { kind: 'received'; id: string; eventId: string; title: string; date: string | null; amount: number; reminder: boolean; sortKey: string }
+  // M1, admins: payouts sent 3 days ago or more that the musicians have not confirmed.
+  | { kind: 'unconfirmed'; id: string; eventId: string; title: string; date: string | null; total: number; userIds: string[]; sortKey: string }
   | { kind: 'vote'; id: string; pollId: string; title: string; voted: number; invited: number; closesAt: string | null; sortKey: string }
   | { kind: 'proposal'; id: string; pollId: string; title: string; sortKey: string }
   | { kind: 'lineup'; id: string; event: TurnEvent; pending: string[]; sortKey: string }
@@ -49,7 +53,9 @@ export interface YourTurnInput {
   }>;
   lineups?: Record<string, { name: string; userId?: string; status?: string }[]>;
   holds?: Array<{ eventId: string; date: string; myAnswer: string | null; bandName?: string; place?: string; time?: string }>;
-  payouts?: Array<{ eventId: string; title?: string | null; date?: string | null; total: number; payouts: unknown[] }>;
+  payouts?: Array<{ eventId: string; title?: string | null; date?: string | null; total: number; payouts: unknown[]; locked?: boolean }>;
+  /** Payouts sent and not confirmed (payoutsAwaiting): a member's own; for an admin, the musicians'. */
+  awaiting?: Array<{ eventId: string; title?: string | null; date?: string | null; userId: string; fee: number; paidAt: string; overdue: boolean }>;
   polls?: Array<{
     id: string;
     title?: string | null;
@@ -143,8 +149,31 @@ export function yourTurn(input: YourTurnInput): TurnItem[] {
       date: day(p.date) || null,
       total: p.total,
       people: p.payouts.length,
+      locked: !!p.locked,
       sortKey: day(p.date) || '0000',
     });
+  }
+
+  // M1: money sent and not confirmed. The member confirms (it is their turn
+  // at once, a reminder after 3 days); the admin is told after 3 days.
+  if (isAdmin) {
+    const late = new Map<string, Extract<TurnItem, { kind: 'unconfirmed' }>>();
+    for (const a of input.awaiting ?? []) {
+      if (!a.overdue || a.userId === userId) continue;
+      let item = late.get(a.eventId);
+      if (!item) {
+        item = { kind: 'unconfirmed', id: `unconfirmed-${a.eventId}`, eventId: a.eventId, title: a.title || '', date: day(a.date) || null, total: 0, userIds: [], sortKey: a.paidAt };
+        late.set(a.eventId, item);
+      }
+      item.total = Math.round((item.total + a.fee) * 100) / 100;
+      item.userIds.push(a.userId);
+    }
+    items.push(...late.values());
+  } else {
+    for (const a of input.awaiting ?? []) {
+      if (a.userId !== userId) continue;
+      items.push({ kind: 'received', id: `received-${a.eventId}`, eventId: a.eventId, title: a.title || '', date: day(a.date) || null, amount: a.fee, reminder: a.overdue, sortKey: a.paidAt });
+    }
   }
 
   // Rehearsal polls: vote where invited and not voted yet; proposals wait on admins.

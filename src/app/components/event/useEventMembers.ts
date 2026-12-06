@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { initialsOf, type ResolvedMember } from './parts';
 import { personName } from '@/lib/personName';
-import { getEventMemberPayouts, markEventPayouts, setMemberPayout, type PayoutStamp } from '@/lib/services/payouts';
+import { closeUnconfirmedPayout, confirmPayoutReceived, getEventMemberPayouts, isSharesLocked, isTooEarlyToClose, payEventMembers, payMember, setMemberPayout, type PayoutStamp } from '@/lib/services/payouts';
 import { PAYOUTS_CHANGED } from '@/lib/payoutsDue';
 import type { PayoutDetails } from '@/lib/payouts';
 import { useT } from '@/lib/i18n';
@@ -30,6 +30,12 @@ interface Options {
  * `paidSupported = false` when the column is missing. How and when each
  * one was paid (207) comes with the fee; `payoutDetailsSupported` is false
  * on a database that does not record them yet.
+ *
+ * M1 (221): marking paid means "sent"; the payout closes when the member
+ * confirms (`receivedAt`, `confirmReceived`), or when an admin closes it
+ * after 30 days with no answer (`closeUnconfirmed`, `closedByAdmin`).
+ * `receiptsSupported` is false on a database before 221, where paid stays
+ * closed as it was.
  */
 const paidFields = (r: PayoutStamp) => ({ paidAt: r.paid_at, paidMethod: r.paid_method, paidOn: r.paid_on, paidNote: r.paid_note });
 
@@ -48,6 +54,8 @@ export function useEventMembers({
   const [error, setError] = useState<string | null>(null);
   const [paidSupported, setPaidSupported] = useState(false);
   const [payoutDetailsSupported, setPayoutDetailsSupported] = useState(false);
+  const [receiptsSupported, setReceiptsSupported] = useState(false);
+  const receiptsRef = useRef(false);
   const [markingPaid, setMarkingPaid] = useState(false);
   const [markError, setMarkError] = useState<string | null>(null);
   // Bumped to reload the lineup (someone changed it while it's open).
@@ -99,7 +107,7 @@ export function useEventMembers({
       const moneyOf = new Map(money.data.map((m) => [m.user_id, m]));
       const rows = (res.data || []).map((r: any) => {
         const m = moneyOf.get(r.user_id);
-        return { ...r, fee: m?.fee, paid_at: m?.paid_at ?? null, paid_method: m?.paid_method ?? null, paid_on: m?.paid_on ?? null, paid_note: m?.paid_note ?? null, hasMoney: !!m };
+        return { ...r, fee: m?.fee, paid_at: m?.paid_at ?? null, paid_method: m?.paid_method ?? null, paid_on: m?.paid_on ?? null, paid_note: m?.paid_note ?? null, received_at: m?.received_at ?? null, closed_by_admin: !!m?.closed_by_admin, hasMoney: !!m };
       }) as any[];
 
       // Names and instruments from the band roster.
@@ -147,12 +155,17 @@ export function useEventMembers({
           paidMethod: em.paid_method,
           paidOn: em.paid_on,
           paidNote: em.paid_note,
+          // Before 221 there are no receipts: left out, paid reads as closed.
+          ...(money.receiptsSupported ? { receivedAt: em.paid_at ? em.received_at : null } : {}),
+          ...(em.paid_at && em.received_at && em.closed_by_admin ? { closedByAdmin: true } : {}),
           ...(feesUnknown ? { feeUnknown: true } : {}),
         };
       });
 
       setPaidSupported(withPaid);
       setPayoutDetailsSupported(money.detailsSupported);
+      setReceiptsSupported(!!money.receiptsSupported);
+      receiptsRef.current = !!money.receiptsSupported;
       setMembers(resolved);
       shownForRef.current = eventId;
       setLoading(false);
@@ -167,23 +180,37 @@ export function useEventMembers({
     };
   }, [eventId, bandId, createdBy, currentUserId, disabled, bands, selectedBand, t, reloadKey]);
 
+  // 221: a payout just sent waits for the member's "Received"; the payer's
+  // own share is closed at once (nobody confirms to themselves).
+  const sentFields = useCallback(
+    (r: PayoutStamp) => ({
+      ...paidFields(r),
+      ...(receiptsRef.current ? { receivedAt: r.paid_at && r.user_id === currentUserId ? r.paid_at : null, closedByAdmin: false } : {}),
+    }),
+    [currentUserId],
+  );
+  const refusal = useCallback(
+    (err: Error) => (isSharesLocked(err) ? t('The client has not paid this gig in full yet. The shares unlock when they have.') : err.message),
+    [t],
+  );
+
   /** Admins: everyone owed (confirmed, a fee above 0, unpaid: 186) paid, with how and when (207). */
   const markAllPaid = useCallback(async (details?: PayoutDetails | null): Promise<boolean> => {
     if (!eventId || !paidSupported || markingPaid) return false;
     setMarkingPaid(true);
     setMarkError(null);
-    const { data, error: upErr } = await markEventPayouts(eventId, details);
+    const { data, error: upErr } = await payEventMembers(eventId, details);
     setMarkingPaid(false);
     if (upErr) {
-      setMarkError(upErr.message);
+      setMarkError(refusal(upErr));
       return false;
     }
     const stamped = new Map(data.map((r) => [r.user_id, r]));
-    setMembers((prev) => prev?.map((m) => (m.userId && stamped.has(m.userId) ? { ...m, ...paidFields(stamped.get(m.userId)!) } : m)) ?? prev);
+    setMembers((prev) => prev?.map((m) => (m.userId && stamped.has(m.userId) ? { ...m, ...sentFields(stamped.get(m.userId)!) } : m)) ?? prev);
     // Home's "Payouts due" reloads.
     window.dispatchEvent(new Event(PAYOUTS_CHANGED));
     return true;
-  }, [eventId, paidSupported, markingPaid]);
+  }, [eventId, paidSupported, markingPaid, refusal, sentFields]);
 
   /**
    * Admins: mark one musician paid (how, when, a note: 207) or not paid.
@@ -198,24 +225,104 @@ export function useEventMembers({
       setMarkError(null);
       // Shown at once; put back if the server says no.
       const before = members?.find((m) => m.userId === userId);
-      const was = { paidAt: before?.paidAt ?? null, paidMethod: before?.paidMethod ?? null, paidOn: before?.paidOn ?? null, paidNote: before?.paidNote ?? null };
+      const receipts = receiptsRef.current;
+      const was = {
+        paidAt: before?.paidAt ?? null,
+        paidMethod: before?.paidMethod ?? null,
+        paidOn: before?.paidOn ?? null,
+        paidNote: before?.paidNote ?? null,
+        ...(receipts ? { receivedAt: before?.receivedAt ?? null } : {}),
+      };
+      // Correcting a payout already sent keeps its confirmation; a new one waits for it.
+      const received = receipts
+        ? {
+            receivedAt: paid ? (was.paidAt ? was.receivedAt ?? null : userId === currentUserId ? new Date().toISOString() : null) : null,
+            // Unmarked, or sent anew: whoever closed the old one closed that one.
+            ...(paid && was.paidAt ? {} : { closedByAdmin: false }),
+          }
+        : {};
       const optimistic = paid
-        ? { paidAt: was.paidAt || new Date().toISOString(), paidMethod: details?.method ?? null, paidOn: details?.paidOn ?? null, paidNote: details?.note ?? null }
-        : { paidAt: null, paidMethod: null, paidOn: null, paidNote: null };
+        ? { paidAt: was.paidAt || new Date().toISOString(), paidMethod: details?.method ?? null, paidOn: details?.paidOn ?? null, paidNote: details?.note ?? null, ...received }
+        : { paidAt: null, paidMethod: null, paidOn: null, paidNote: null, ...received };
       setMembers((prev) => prev?.map((m) => (m.userId === userId ? { ...m, ...optimistic } : m)) ?? prev);
-      const { data, error: upErr } = await setMemberPayout(eventId, userId, paid, details);
+      // Paying goes through 221's function (locked until the client has paid in full); unmarking is 207's.
+      const { data, error: upErr } = paid ? await payMember(eventId, userId, details) : await setMemberPayout(eventId, userId, false);
       setSettingPaid(null);
       if (upErr) {
         setMembers((prev) => prev?.map((m) => (m.userId === userId ? { ...m, ...was } : m)) ?? prev);
-        setMarkError(upErr.message);
+        setMarkError(refusal(upErr));
         return false;
       }
-      if (data) setMembers((prev) => prev?.map((m) => (m.userId === data.user_id ? { ...m, ...paidFields(data) } : m)) ?? prev);
+      if (data) setMembers((prev) => prev?.map((m) => (m.userId === data.user_id ? { ...m, ...paidFields(data), ...(data.paid_at ? {} : received) } : m)) ?? prev);
       window.dispatchEvent(new Event(PAYOUTS_CHANGED));
       return true;
     },
-    [eventId, paidSupported, settingPaid, members],
+    [eventId, paidSupported, settingPaid, members, currentUserId, refusal],
   );
 
-  return { members, loading, error, paidSupported, payoutDetailsSupported, markAllPaid, markingPaid, markError, reload, setPaid, settingPaid };
+  /** The viewer: "Received" for their own payout of this gig (221). Resolves to whether it was saved. */
+  const [confirming, setConfirming] = useState(false);
+  const confirmReceived = useCallback(async (): Promise<boolean> => {
+    if (!eventId || !currentUserId || confirming) return false;
+    setConfirming(true);
+    setMarkError(null);
+    const { data, error: upErr } = await confirmPayoutReceived(eventId);
+    setConfirming(false);
+    if (upErr) {
+      setMarkError(t('Could not save. Check your connection and try again.'));
+      return false;
+    }
+    const at = data?.received_at || new Date().toISOString();
+    setMembers((prev) => prev?.map((m) => (m.userId === currentUserId ? { ...m, receivedAt: at } : m)) ?? prev);
+    window.dispatchEvent(new Event(PAYOUTS_CHANGED));
+    return true;
+  }, [eventId, currentUserId, confirming, t]);
+
+  /**
+   * Admins: close a payout sent 30 days ago or more that the musician never
+   * confirmed (221). It counts as paid, marked as closed by an admin.
+   * Resolves to whether it was saved.
+   */
+  const [closing, setClosing] = useState<string | null>(null);
+  const closeUnconfirmed = useCallback(
+    async (userId: string): Promise<boolean> => {
+      if (!eventId || !receiptsRef.current || closing) return false;
+      setClosing(userId);
+      setMarkError(null);
+      const { data, error: upErr } = await closeUnconfirmedPayout(eventId, userId);
+      setClosing(null);
+      if (upErr || !data) {
+        setMarkError(
+          upErr && isTooEarlyToClose(upErr)
+            ? t('A payout can be closed 30 days after it was sent.')
+            : t('Could not save. Check your connection and try again.'),
+        );
+        return false;
+      }
+      // The musician may have confirmed in the meantime: then it is theirs.
+      setMembers((prev) => prev?.map((m) => (m.userId === userId ? { ...m, receivedAt: data.received_at, closedByAdmin: data.by_admin } : m)) ?? prev);
+      window.dispatchEvent(new Event(PAYOUTS_CHANGED));
+      return true;
+    },
+    [eventId, closing, t],
+  );
+
+  return {
+    members,
+    loading,
+    error,
+    paidSupported,
+    payoutDetailsSupported,
+    receiptsSupported,
+    markAllPaid,
+    markingPaid,
+    markError,
+    reload,
+    setPaid,
+    settingPaid,
+    confirmReceived,
+    confirming,
+    closeUnconfirmed,
+    closing,
+  };
 }

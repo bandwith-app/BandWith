@@ -920,6 +920,9 @@ function demoReadable(name: string, r: Row): boolean {
     // 208: the band rider's hospitality & notes are for band admins only.
     case 'band_stage_terms':
       return isDemoAdmin(r.band_id);
+    // 221: a person reads only their own payout preference.
+    case 'member_payout_prefs':
+      return r.user_id === demoUid();
     case 'chats':
       return !(r.type === 'event' && demoQuoteHidden(r.event_id));
     case 'notifications':
@@ -1239,15 +1242,38 @@ const payoutStamp = (r: Row) => ({
   paid_on: r.paid_on ?? null,
   paid_note: r.paid_note ?? null,
 });
-/** bw_check_payout_details (207): a known method, a short note, a day up to tomorrow. */
-const payoutDetailsOf = (args: Row): { paid_method: string | null; paid_on: string; paid_note: string | null } | { error: { message: string; code: string } } => {
+const METHODS_207 = ['zelle', 'venmo', 'paypal', 'cash', 'check', 'bank'];
+const METHODS_221 = [...METHODS_207, 'cashapp', 'revolut', 'wise', 'upi', 'bizum', 'satispay', 'interac', 'payid', 'other'];
+/**
+ * 221 in the demo: a receipt lives on the event_members row. `received_at`
+ * missing on a paid row = a payout from before 221, closed (not by the
+ * member); null = sent, not confirmed; a time = confirmed.
+ */
+const receiptOf = (r: Row): { event_id: string; user_id: string; received_at: string; by_member: boolean; by_admin: boolean } | null => {
+  if (!r.paid_at) return null;
+  if (r.received_at === undefined) return { event_id: r.event_id, user_id: r.user_id, received_at: r.paid_at, by_member: false, by_admin: false };
+  if (!r.received_at) return null;
+  // Closed by an admin after 30 days: `admin_closed_at` is that very receipt's time, so a later receipt is never mistaken for it.
+  const byAdmin = r.admin_closed_at === r.received_at;
+  return { event_id: r.event_id, user_id: r.user_id, received_at: r.received_at, by_member: !byAdmin, by_admin: byAdmin };
+};
+/** bw_close_unconfirmed_payout (221): an admin may close a payout this long after it was sent. */
+const CLOSE_AFTER_MS = 30 * 86_400_000;
+/** bw_event_shares_locked (221): a band gig with a fee to collect that the client has not paid in full. */
+const demoSharesLocked = (eventId: unknown): boolean => {
+  const e = table('events').find((r) => r.id === eventId);
+  return !!e && !!e.band_id && Number(e.fee) > 0 && String(e.payment_status ?? '').toLowerCase() !== 'paid';
+};
+const SHARES_LOCKED = { message: 'The client has not paid this gig in full yet', code: 'BW221' };
+/** bw_check_payout_details (207; `methods` = 221's wider list): a known method, a short note, a day up to tomorrow. */
+const payoutDetailsOf = (args: Row, methods: string[] = METHODS_207): { paid_method: string | null; paid_on: string; paid_note: string | null } | { error: { message: string; code: string } } => {
   const method = args.p_method ?? null;
   const note = String(args.p_note ?? '').trim();
   const today = new Date();
   const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   const tomorrow = new Date(today.getFullYear(), today.getMonth(), today.getDate() + 1);
   const on = args.p_paid_on ? String(args.p_paid_on).slice(0, 10) : iso(today);
-  if (method !== null && !['zelle', 'venmo', 'paypal', 'cash', 'check', 'bank'].includes(method)) return { error: { message: 'Unknown payout method', code: '22023' } };
+  if (method !== null && !methods.includes(method)) return { error: { message: 'Unknown payout method', code: '22023' } };
   if (note.length > 120) return { error: { message: 'The payout note is 120 characters at most', code: '22001' } };
   if (on < '2000-01-01' || on > iso(tomorrow)) return { error: { message: 'The payout date is out of range', code: '22008' } };
   return { paid_method: method, paid_on: on, paid_note: note || null };
@@ -1821,6 +1847,7 @@ const rpcOnline = (fn: string, args: Row = {}) => {
         .filter((r) => r.event_id === args.p_event_id && !r.paid_at && r.status !== 'declined')
         .map((r) => {
           r.paid_at = now;
+          r.received_at = null;
           return { user_id: r.user_id, paid_at: now };
         });
       persist();
@@ -1835,6 +1862,7 @@ const rpcOnline = (fn: string, args: Row = {}) => {
         error = { message: 'No such musician on this event', code: 'P0002' };
         break;
       }
+      if (args.p_paid && !row.paid_at) row.received_at = null;
       row.paid_at = args.p_paid ? row.paid_at || new Date().toISOString() : null;
       // 207: no method, date or note without a payout.
       if (!row.paid_at) Object.assign(row, { paid_method: null, paid_on: null, paid_note: null });
@@ -1860,6 +1888,8 @@ const rpcOnline = (fn: string, args: Row = {}) => {
         error = details.error;
         break;
       }
+      // 221: a payout that starts here has no receipt (sent); unmarked, its receipt goes.
+      if (!args.p_paid || !row.paid_at) row.received_at = null;
       Object.assign(
         row,
         args.p_paid && !('error' in details)
@@ -1868,6 +1898,150 @@ const rpcOnline = (fn: string, args: Row = {}) => {
       );
       persist();
       data = [payoutStamp(row)];
+      break;
+    }
+    // ---- M1 (221): paid for real, confirmed by who gets it ----
+    // The receipts the user may see: all of the events they manage, their own elsewhere.
+    case 'bw_payout_receipts': {
+      const ids: string[] | null = Array.isArray(args.p_event_ids) ? args.p_event_ids : null;
+      data = table('event_members')
+        .filter((r) => (ids ? ids.includes(r.event_id) && (r.user_id === DEMO_USER.id || demoManagesEvent(r.event_id)) : r.user_id === DEMO_USER.id))
+        .flatMap((r) => {
+          const got = receiptOf(r);
+          return got ? [got] : [];
+        });
+      break;
+    }
+    // "Received": the user's own payout of the gig.
+    case 'bw_confirm_payout_received': {
+      const row = table('event_members').find((r) => r.event_id === args.p_event_id && r.user_id === DEMO_USER.id && r.paid_at);
+      if (!row) {
+        error = { message: 'There is no payout to confirm', code: 'P0002' };
+        break;
+      }
+      if (!receiptOf(row)) {
+        row.received_at = new Date().toISOString();
+        persist();
+      }
+      data = [receiptOf(row)];
+      break;
+    }
+    // An admin closes a payout sent 30 days ago or more that the musician never confirmed.
+    case 'bw_close_unconfirmed_payout': {
+      if (!demoManagesEvent(args.p_event_id)) {
+        error = { message: 'Only band admins can close a payout', code: '42501' };
+        break;
+      }
+      const row = table('event_members').find((r) => r.event_id === args.p_event_id && r.user_id === args.p_user_id && r.paid_at);
+      if (!row) {
+        error = { message: 'No payout sent to close on this event', code: 'P0002' };
+        break;
+      }
+      if (!receiptOf(row)) {
+        if (Date.now() - new Date(row.paid_at).getTime() < CLOSE_AFTER_MS) {
+          error = { message: 'A payout can be closed 30 days after it was sent', code: 'BW222' };
+          break;
+        }
+        row.received_at = new Date().toISOString();
+        row.admin_closed_at = row.received_at;
+        persist();
+      }
+      data = [receiptOf(row)];
+      break;
+    }
+    // One musician paid (sent): locked until the client has paid in full; a payout already sent can be corrected.
+    case 'bw_pay_member': {
+      if (!demoManagesEvent(args.p_event_id)) {
+        error = NOT_ADMIN;
+        break;
+      }
+      const row = table('event_members').find(
+        (r) => r.event_id === args.p_event_id && r.user_id === args.p_user_id && r.status !== 'declined',
+      );
+      if (!row) {
+        error = { message: 'No such musician on this event', code: 'P0002' };
+        break;
+      }
+      if (!row.paid_at && demoSharesLocked(args.p_event_id)) {
+        error = SHARES_LOCKED;
+        break;
+      }
+      const details = payoutDetailsOf(args, METHODS_221);
+      if ('error' in details) {
+        error = details.error;
+        break;
+      }
+      const now = new Date().toISOString();
+      // The payer's own share is closed at once.
+      if (!row.paid_at) row.received_at = row.user_id === DEMO_USER.id ? now : null;
+      Object.assign(row, { paid_at: row.paid_at || now, ...details });
+      persist();
+      data = [payoutStamp(row)];
+      break;
+    }
+    // Everyone owed paid (sent) with one method and date; locked like bw_pay_member.
+    case 'bw_pay_event_members': {
+      if (!demoManagesEvent(args.p_event_id)) {
+        error = NOT_ADMIN;
+        break;
+      }
+      if (demoSharesLocked(args.p_event_id)) {
+        error = SHARES_LOCKED;
+        break;
+      }
+      const details = payoutDetailsOf(args, METHODS_221);
+      if ('error' in details) {
+        error = details.error;
+        break;
+      }
+      const now = new Date().toISOString();
+      data = table('event_members')
+        .filter((r) => r.event_id === args.p_event_id && !r.paid_at && r.status === 'confirmed' && Number(r.fee) > 0)
+        .map((r) => {
+          Object.assign(r, { paid_at: now, ...details, received_at: r.user_id === DEMO_USER.id ? now : null });
+          return payoutStamp(r);
+        });
+      persist();
+      break;
+    }
+    // The user's own payout preference: set, changed, or removed (null method).
+    case 'bw_set_my_payout_pref': {
+      const prefs = table('member_payout_prefs');
+      const at = prefs.findIndex((r) => r.user_id === DEMO_USER.id);
+      if (args.p_method == null) {
+        if (at >= 0) prefs.splice(at, 1);
+        persist();
+        data = [];
+        break;
+      }
+      const handle = String(args.p_handle ?? '').trim() || null;
+      const inPerson = args.p_method === 'cash' || args.p_method === 'check';
+      if (!METHODS_221.includes(args.p_method)) {
+        error = { message: 'Unknown payout method', code: '22023' };
+        break;
+      }
+      if ((!inPerson && !handle) || (handle && handle.length > 140)) {
+        error = { message: 'Say where the money should be sent (140 characters at most)', code: '22023' };
+        break;
+      }
+      const next = { user_id: DEMO_USER.id, method: args.p_method, handle: inPerson ? null : handle, updated_at: new Date().toISOString() };
+      if (at >= 0) prefs[at] = next;
+      else prefs.push(next);
+      persist();
+      data = [{ method: next.method, handle: next.handle }];
+      break;
+    }
+    // How a band gig's lineup wants to be paid: for the band's admins only.
+    case 'bw_event_payout_prefs': {
+      const e = table('events').find((r) => r.id === args.p_event_id);
+      if (!e?.band_id || !isDemoAdmin(e.band_id)) {
+        data = [];
+        break;
+      }
+      const lineup = new Set(table('event_members').filter((r) => r.event_id === e.id && r.status !== 'declined').map((r) => r.user_id));
+      data = table('member_payout_prefs')
+        .filter((p) => lineup.has(p.user_id))
+        .map((p) => ({ user_id: p.user_id, method: p.method, handle: p.handle ?? null }));
       break;
     }
     // Everyone owed (confirmed, a fee, unpaid: 186) paid with one method and date (207).
@@ -1885,7 +2059,7 @@ const rpcOnline = (fn: string, args: Row = {}) => {
       data = table('event_members')
         .filter((r) => r.event_id === args.p_event_id && !r.paid_at && r.status === 'confirmed' && Number(r.fee) > 0)
         .map((r) => {
-          Object.assign(r, { paid_at: now, ...details });
+          Object.assign(r, { paid_at: now, ...details, received_at: null });
           return payoutStamp(r);
         });
       persist();

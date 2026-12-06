@@ -9,6 +9,7 @@ import { formatMoneyExact } from '@/lib/services/quoteMath';
 import { getBandPricing } from '@/lib/services/pricing';
 import { getMoneyOverviewRows } from '@/lib/services/moneyOverview';
 import { getW9Flags, setW9OnFile } from '@/lib/services/payeeTax';
+import { payoutMethodLabels } from '@/lib/services/statementPdf';
 import type { OverviewRows } from '@/lib/moneyOverview';
 import {
   expensesCsv,
@@ -129,7 +130,7 @@ export const YearEndSheet: React.FC<YearEndSheetProps> = ({ open, onClose, bandI
     paidOn: t('Paid on'),
     musician: t('Musician'),
     method: t('Method'),
-    methods: { zelle: 'Zelle', venmo: 'Venmo', paypal: 'PayPal', cash: t('Cash'), check: t('Check', { context: 'payment' }), bank: t('Bank transfer') },
+    methods: payoutMethodLabels(t),
     name: t('Name'),
     type: t('Type'),
     member: t('Musician'),
@@ -137,6 +138,7 @@ export const YearEndSheet: React.FC<YearEndSheetProps> = ({ open, onClose, bandI
     gigs: t('Gigs'),
     paidInYear: t('Paid in {year}', { year: '{year}' }),
     stillToPay: t('Still to pay'),
+    unconfirmed: t('Sent, not confirmed'),
     agreed: t('Agreed (deputies are not marked paid)'),
     w9: t('W-9 on file'),
     reaches1099: t('At or over the 1099-NEC threshold'),
@@ -261,6 +263,11 @@ export const YearEndSheet: React.FC<YearEndSheetProps> = ({ open, onClose, bandI
                 <span className="bw-label-sm text-muted-foreground">{t('Year-end totals · {year}', { year })}</span>
                 <span className="bw-label-sm tabular-nums shrink-0" data-testid="year-end-paid">{money(pack.totals.paid)}</span>
               </div>
+              {pack.totals.unconfirmed > 0 && (
+                <p className="rounded-[16px] bg-foreground/[0.06] px-4 py-3 bw-body-sm" role="note" data-testid="year-end-waiting">
+                  {t('{amount} was sent and is waiting for the musician’s “Received”. It counts as paid once they confirm.', { amount: money(pack.totals.unconfirmed) })}
+                </p>
+              )}
               {pack.payees.length === 0 ? (
                 <p className="bw-body-sm text-muted-foreground">{t('No musician was paid or booked in {year}.', { year })}</p>
               ) : (
@@ -284,6 +291,11 @@ export const YearEndSheet: React.FC<YearEndSheetProps> = ({ open, onClose, bandI
                             ? t('Paid in {year} · still to pay {due}', { year, due: money(p.due) })
                             : t('Agreed for {year}. Deputies are not marked paid in BandWith.', { year })}
                         </p>
+                        {member && p.unconfirmed > 0 && (
+                          <p className="bw-body-sm text-warning [overflow-wrap:anywhere]" data-testid="year-end-unconfirmed">
+                            {t('Sent, not confirmed: {amount}', { amount: money(p.unconfirmed) })}
+                          </p>
+                        )}
                         {pack.us && (
                           <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
                             <span className="flex flex-wrap items-center gap-2 min-w-0">

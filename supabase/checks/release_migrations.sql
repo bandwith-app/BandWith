@@ -44,6 +44,7 @@
 -- 212 (its columns, function and trigger; a line of the final bw_event_payment_days, fixed after review),
 -- 213 (its table, policy and function; a line of the final bw_set_w9_on_file, fixed after review),
 -- 215 (no function: its column, its check and the trigger it re-creates),
+-- 221 (new functions only, none redefined later: its tables, policy, functions and trigger),
 -- 172 (live before this release), 173 and 170
 -- (one version only, 170 frozen on main: their tables), 177 (no function: a bucket flag), 171 (its
 -- final trigger, read with pg_get_triggerdef).
@@ -56,7 +57,7 @@
 -- Apply order (docs/release-checklist.md, "Constraints").
 -- Hard (the later one raises without the earlier): 170 → 198 (and they go
 -- in one transaction), 170 → 171, 178 → 182, 175 → 193, 175 → 181, 193 → 181,
--- 183 → 187, 185 → 187, 175 → 192, 194 → 192, 171 → 201, 201 → 202, 202 → 203, 205 → 206, 178 → 207, 208 → 209, 211 → 212, 211 → 213, 203 → 215.
+-- 183 → 187, 185 → 187, 175 → 192, 194 → 192, 171 → 201, 201 → 202, 202 → 203, 205 → 206, 178 → 207, 208 → 209, 211 → 212, 211 → 213, 203 → 215, 207 → 221.
 -- Soft (no raise): 180 → 197, 192 → 193, 183 → 185 → 186 → 187,
 -- 175 → 178 → 193, 178 → 191, 205 → 208, 206 → 208. A row can be true out of order;
 -- 175 → 178 → 193, 178 → 191, 205 → 208, 206 → 208, 206 → 209. A row can be true out of order;
@@ -227,7 +228,8 @@ source(m, pr) AS (VALUES
   ('211', '#432'),
   ('212', '#435'),
   ('213', '#437'),
-  ('215', '#455')
+  ('215', '#455'),
+  ('221', '#475')
 ),
 marked(m, ok, fns) AS (
   SELECT k.m,
@@ -419,7 +421,21 @@ FROM (VALUES
   ('213', to_regclass('public.band_payee_tax') IS NOT NULL
           AND EXISTS (SELECT 1 FROM pg_policies p WHERE p.schemaname = 'public' AND p.tablename = 'band_payee_tax' AND p.policyname = 'band_payee_tax_admin_select')
           AND EXISTS (SELECT 1 FROM fn WHERE n = 'bw_set_w9_on_file'),
-          'table band_payee_tax with policy band_payee_tax_admin_select; function bw_set_w9_on_file')
+          'table band_payee_tax with policy band_payee_tax_admin_select; function bw_set_w9_on_file'),
+  -- 221 (M1): payouts paid and confirmed by who receives them. Its functions
+  -- are new (no earlier body to tell apart), so its objects are the proof.
+  ('221', to_regclass('public.payout_receipts') IS NOT NULL
+          AND to_regclass('public.member_payout_prefs') IS NOT NULL
+          AND EXISTS (SELECT 1 FROM pg_policies p WHERE p.schemaname = 'public' AND p.tablename = 'member_payout_prefs' AND p.policyname = 'member_payout_prefs_select_own')
+          AND EXISTS (SELECT 1 FROM fn WHERE n = 'bw_payout_receipts')
+          AND EXISTS (SELECT 1 FROM fn WHERE n = 'bw_confirm_payout_received')
+          AND EXISTS (SELECT 1 FROM fn WHERE n = 'bw_close_unconfirmed_payout')
+          AND EXISTS (SELECT 1 FROM fn WHERE n = 'bw_pay_member')
+          AND EXISTS (SELECT 1 FROM fn WHERE n = 'bw_pay_event_members')
+          AND EXISTS (SELECT 1 FROM fn WHERE n = 'bw_set_my_payout_pref')
+          AND EXISTS (SELECT 1 FROM fn WHERE n = 'bw_event_payout_prefs')
+          AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_payout_receipt_follows_payout' AND tg.tgrelid = to_regclass('public.event_members')),
+          'tables payout_receipts, member_payout_prefs with policy member_payout_prefs_select_own; functions bw_payout_receipts, bw_confirm_payout_received, bw_close_unconfirmed_payout, bw_pay_member, bw_pay_event_members, bw_set_my_payout_pref, bw_event_payout_prefs; trigger bw_payout_receipt_follows_payout')
 ) AS v(m, applied, proof)
 LEFT JOIN marked mk ON mk.m = v.m
 LEFT JOIN source src ON src.m = v.m

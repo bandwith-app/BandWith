@@ -4,7 +4,8 @@
  * no such function: `missing` is true and Analytics keeps its older cards.
  */
 import { supabase } from '@/lib/supabase';
-import { parseOverviewRows, type OverviewRows } from '@/lib/moneyOverview';
+import { parseOverviewRows, withReceipts, type OverviewRows } from '@/lib/moneyOverview';
+import { getPayoutReceipts } from './payouts';
 
 export interface OverviewRowsResult {
   data: OverviewRows | null;
@@ -24,7 +25,13 @@ export async function getMoneyOverviewRows(bandId: string, from: string, to: str
         ? { data: null, missing: true, error: null }
         : { data: null, missing: false, error: new Error(error.message || 'Could not load the money overview') };
     }
-    return { data: parseOverviewRows(data), missing: false, error: null };
+    const rows = parseOverviewRows(data);
+    // Paid = confirmed by the member (M1, 221): the receipts of the gigs with a payout marked.
+    const paidGigs = [...new Set(rows.payouts.filter((p) => p.paidAt).map((p) => p.eventId))];
+    const receipts = await getPayoutReceipts(paidGigs);
+    // A failed lookup must not turn "sent" into "paid" (nor the reverse): no overview rather than a wrong one.
+    if (receipts.error) return { data: null, missing: false, error: receipts.error };
+    return { data: withReceipts(rows, receipts.supported ? receipts.data : null), missing: false, error: null };
   } catch (e) {
     return { data: null, missing: false, error: e instanceof Error ? e : new Error('Could not load the money overview') };
   }

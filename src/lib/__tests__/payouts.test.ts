@@ -18,12 +18,15 @@ import {
 const row = (over: Partial<StatementRow>): StatementRow => ({
   eventId: 'e', title: 'Gig', date: '2026-07-04', venue: null, fee: 250, paidAt: null, method: null, paidOn: null, note: null, ...over,
 });
-const labels = { zelle: 'Zelle', venmo: 'Venmo', paypal: 'PayPal', cash: 'Cash', check: 'Check', bank: 'Bank transfer' };
+const labels = {
+  zelle: 'Zelle', venmo: 'Venmo', paypal: 'PayPal', cash: 'Cash', check: 'Check', bank: 'Bank transfer',
+  cashapp: 'Cash App', revolut: 'Revolut', wise: 'Wise', upi: 'UPI', bizum: 'Bizum', satispay: 'Satispay', interac: 'Interac', payid: 'PayID', other: 'Other',
+};
 const day = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
 
 describe('payout methods', () => {
-  it('are the six the database accepts (207)', () => {
-    expect([...PAYOUT_METHODS]).toEqual(['zelle', 'venmo', 'paypal', 'cash', 'check', 'bank']);
+  it('still hold the six of 207 (221 adds the ones by country: payoutsConfirmed.test)', () => {
+    for (const m of ['zelle', 'venmo', 'paypal', 'cash', 'check', 'bank']) expect([...PAYOUT_METHODS]).toContain(m);
     expect(asPayoutMethod('zelle')).toBe('zelle');
     expect(asPayoutMethod('bitcoin')).toBeNull();
     expect(asPayoutMethod(null)).toBeNull();
@@ -67,8 +70,8 @@ describe('statement', () => {
   });
 
   it('totals add up to the cent', () => {
-    expect(statementTotals(rows, today)).toEqual({ gigs: 5, paid: 500, due: 500.3, upcoming: 300, total: 1300.3 });
-    expect(statementTotals([], today)).toEqual({ gigs: 0, paid: 0, due: 0, upcoming: 0, total: 0 });
+    expect(statementTotals(rows, today)).toEqual({ gigs: 5, paid: 500, sent: 0, due: 500.3, upcoming: 300, total: 1300.3 });
+    expect(statementTotals([], today)).toEqual({ gigs: 0, paid: 0, sent: 0, due: 0, upcoming: 0, total: 0 });
   });
 
   it('periods: this year, last year, a custom range', () => {

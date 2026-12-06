@@ -1,0 +1,121 @@
+/**
+ * M1 (221) on Home and Analytics: a payout sent to me waits for my
+ * "Received" (a reminder after 3 days); an admin is told when a musician has
+ * not confirmed after 3 days, and that a gig's shares are locked until the
+ * client has paid in full. Made-up gigs (New York area).
+ */
+import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
+import { render, cleanup, screen, fireEvent, within, waitFor } from '@testing-library/react';
+
+vi.mock('@/lib/haptics', () => ({
+  haptic: { tap: vi.fn(), medium: vi.fn(), confirm: vi.fn(), delete: vi.fn(), selection: vi.fn() },
+}));
+const payEventMembers = vi.fn();
+vi.mock('@/lib/services/payouts', () => ({
+  payEventMembers: (...a: unknown[]) => payEventMembers(...a),
+  isSharesLocked: (e: { code?: string } | null) => e?.code === 'BW221',
+}));
+const markEventPaid = vi.fn();
+vi.mock('@/lib/services/eventMemberMoney', () => ({ markEventPaid: (...a: unknown[]) => markEventPaid(...a) }));
+
+import { YourTurnList, type YourTurnHandlers } from '../YourTurnList';
+import { AnalyticsPayoutsCard } from '@/app/components/dashboard/AnalyticsPayoutsCard';
+import type { TurnItem } from '@/lib/yourTurn';
+import type { GigPayouts } from '@/lib/payoutsDue';
+
+afterEach(cleanup);
+beforeEach(() => {
+  payEventMembers.mockReset();
+  markEventPaid.mockReset();
+});
+
+const handlers = (): YourTurnHandlers => ({
+  onOpenEvent: vi.fn(),
+  onOpenHold: vi.fn(),
+  onPay: vi.fn(),
+  onVote: vi.fn(),
+  onBuildPoll: vi.fn(),
+  onFollowUp: vi.fn(),
+  onPractise: vi.fn(),
+});
+
+describe('Your turn: payouts sent and confirmed', () => {
+  it('a member: money sent to them, one tap to the gig to confirm', () => {
+    const h = handlers();
+    const items: TurnItem[] = [{ kind: 'received', id: 'r1', eventId: 'e1', title: 'Hudson Valley Wedding', date: '2026-12-06', amount: 250, reminder: false, sortKey: 'a' }];
+    render(<YourTurnList items={items} isAdmin={false} handlers={h} />);
+    const row = within(screen.getByTestId('your-turn')).getByRole('listitem');
+    expect(row.textContent).toMatch(/250/);
+    expect(row.textContent).toContain('Hudson Valley Wedding');
+    expect(row.textContent).not.toMatch(/Still waiting/);
+    fireEvent.click(within(row).getByRole('button', { name: /^Confirm: / }));
+    expect(h.onPay).toHaveBeenCalledWith('e1');
+  });
+
+  it('after 3 days the row is a reminder', () => {
+    const items: TurnItem[] = [{ kind: 'received', id: 'r1', eventId: 'e1', title: 'Hudson Valley Wedding', date: '2026-12-06', amount: 250, reminder: true, sortKey: 'a' }];
+    render(<YourTurnList items={items} isAdmin={false} handlers={handlers()} />);
+    expect(screen.getByRole('listitem').textContent).toMatch(/Still waiting for your “Received”/);
+  });
+
+  it('an admin: who has not confirmed after 3 days, by gig', () => {
+    const h = handlers();
+    const items: TurnItem[] = [
+      { kind: 'unconfirmed', id: 'u1', eventId: 'e1', title: 'Hudson Valley Wedding', date: '2026-12-06', total: 500, userIds: ['a', 'b'], sortKey: 'a' },
+      { kind: 'unconfirmed', id: 'u2', eventId: 'e2', title: 'Brooklyn Rooftop', date: '2026-12-01', total: 250, userIds: ['a'], sortKey: 'b' },
+    ];
+    render(<YourTurnList items={items} isAdmin handlers={h} />);
+    const rows = screen.getAllByRole('listitem');
+    expect(rows[0].textContent).toContain('2 payouts not confirmed');
+    expect(rows[0].textContent).toMatch(/500/);
+    expect(rows[1].textContent).toContain('1 payout not confirmed');
+    fireEvent.click(within(rows[0]).getByRole('button', { name: 'Open: 2 payouts not confirmed' }));
+    expect(h.onPay).toHaveBeenCalledWith('e1');
+  });
+
+  it('an admin: a locked gig says what it waits for instead of "Pay"', () => {
+    const h = handlers();
+    const items: TurnItem[] = [{ kind: 'payout', id: 'p1', eventId: 'e1', title: 'Fall Fest', date: '2026-11-20', total: 1800, people: 4, locked: true, sortKey: 'a' }];
+    render(<YourTurnList items={items} isAdmin handlers={h} />);
+    const row = screen.getByRole('listitem');
+    expect(row.textContent).toContain('Payouts locked');
+    expect(row.textContent).toMatch(/Until the client has paid in full/);
+    expect(within(row).queryByRole('button', { name: /^Pay:/ })).toBeNull();
+    fireEvent.click(within(row).getByRole('button', { name: 'Open: Payouts locked' }));
+    expect(h.onPay).toHaveBeenCalledWith('e1');
+  });
+
+  it('a member is never shown a lock', () => {
+    const items: TurnItem[] = [{ kind: 'payout', id: 'p1', eventId: 'e1', title: 'Fall Fest', date: '2026-11-20', total: 250, people: 1, locked: true, sortKey: 'a' }];
+    render(<YourTurnList items={items} isAdmin={false} handlers={handlers()} />);
+    const row = screen.getByRole('listitem');
+    expect(row.textContent).not.toMatch(/locked|client/i);
+    expect(row.textContent).toMatch(/owed/);
+  });
+});
+
+describe('Analytics "Payouts due": locked shares', () => {
+  const gig = (over: Partial<GigPayouts>): GigPayouts => ({ eventId: 'e1', title: 'Fall Fest', date: '2026-11-20', total: 500, payouts: [{ userId: 'a', fee: 250 }, { userId: 'b', fee: 250 }], ...over });
+  const people = { a: { name: 'Marta C.', initials: 'MC' }, b: { name: 'Jonah R.', initials: 'JR' } };
+
+  it('a locked gig has no "Mark all as paid", and says why', () => {
+    render(<AnalyticsPayoutsCard gigs={[gig({ locked: true })]} people={people} />);
+    expect(screen.queryByRole('button', { name: 'MARK ALL AS PAID' })).toBeNull();
+    expect(screen.getByTestId('shares-locked').textContent).toMatch(/unlock when the client has paid in full/);
+  });
+
+  it('"Mark all as paid" goes through the function that checks the lock (221)', async () => {
+    payEventMembers.mockResolvedValue({ data: [], error: null });
+    render(<AnalyticsPayoutsCard gigs={[gig({})]} people={people} />);
+    fireEvent.click(screen.getByRole('button', { name: 'MARK ALL AS PAID' }));
+    await waitFor(() => expect(payEventMembers).toHaveBeenCalledWith('e1'));
+    expect(markEventPaid).not.toHaveBeenCalled();
+  });
+
+  it('refused because the client has not paid: the reason, not a generic error', async () => {
+    payEventMembers.mockResolvedValue({ data: [], error: Object.assign(new Error('locked'), { code: 'BW221' }) });
+    render(<AnalyticsPayoutsCard gigs={[gig({})]} people={people} />);
+    fireEvent.click(screen.getByRole('button', { name: 'MARK ALL AS PAID' }));
+    expect((await screen.findByRole('alert')).textContent).toMatch(/client has not paid this gig in full/);
+  });
+});

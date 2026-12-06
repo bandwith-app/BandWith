@@ -46,6 +46,15 @@ export const payoutMethodLabels = (tr: (s: string, vars?: Record<string, string 
   cash: tr('Cash'),
   check: tr('Check', { context: 'payment' }),
   bank: tr('Bank transfer'),
+  cashapp: 'Cash App',
+  revolut: 'Revolut',
+  wise: 'Wise',
+  upi: 'UPI',
+  bizum: 'Bizum',
+  satispay: 'Satispay',
+  interac: 'Interac',
+  payid: 'PayID',
+  other: tr('Other'),
 });
 
 const pdfString = (winAnsi: string) => `(${winAnsi.replace(/\\/g, '\\\\').replace(/\(/g, '\\(').replace(/\)/g, '\\)')})`;
@@ -65,7 +74,7 @@ export const buildStatementPdfBytes = (input: StatementPdfInput): Uint8Array => 
     return new Date(y, (m || 1) - 1, d || 1).toLocaleDateString(tag, { day: 'numeric', month: 'short', year: 'numeric' });
   };
   const methods = payoutMethodLabels(tr);
-  const statusWord: Record<StatementStatus, string> = { paid: tr('Paid'), due: tr('Due', { context: 'payout' }), upcoming: tr('Coming up') };
+  const statusWord: Record<StatementStatus, string> = { paid: tr('Paid'), sent: tr('Sent, not confirmed'), due: tr('Due', { context: 'payout' }), upcoming: tr('Coming up') };
   const totals = statementTotals(input.rows, input.today);
   const kind = w(tr('PAYOUT STATEMENT'));
   const band = w((input.bandName || '').toUpperCase());
@@ -136,6 +145,8 @@ export const buildStatementPdfBytes = (input: StatementPdfInput): Uint8Array => 
   const cells: [string, string][] = [
     [tr('GIGS'), String(totals.gigs)],
     [tr('PAID'), input.formatMoney(totals.paid)],
+    // Sent by the band, not confirmed by the musician (221): only when there is some.
+    ...(totals.sent > 0 ? ([[tr('NOT CONFIRMED'), input.formatMoney(totals.sent)]] as [string, string][]) : []),
     [tr('DUE', { context: 'payout' }), input.formatMoney(totals.due)],
     [tr('COMING UP'), input.formatMoney(totals.upcoming)],
   ];
@@ -157,13 +168,15 @@ export const buildStatementPdfBytes = (input: StatementPdfInput): Uint8Array => 
     for (const r of input.rows) {
       const status = statementStatus(r, input.today);
       const noteLines = r.note ? wrapText(w(r.note), 8, COL_FEE_RIGHT - COL_GIG - 70).slice(0, 2) : [];
+      // Closed by an admin after 30 days with no "Received" (221): paid, and on record as such.
+      if (status === 'paid' && r.closedByAdmin) noteLines.push(fit(w(tr('Closed by an admin, not confirmed')), 8, COL_FEE_RIGHT - COL_GIG - 70));
       const height = 16 + (r.venue ? 11 : 0) + noteLines.length * 11 + 10;
       ensure(height);
       text(w(date(r.date)), MARGIN, 9.5);
       text(fit(w(r.title || tr('Untitled')), 10, COL_FEE_RIGHT - COL_GIG - 70, true), MARGIN + COL_GIG, 10, true);
       right(w(input.formatMoney(r.fee)), MARGIN + COL_FEE_RIGHT, 10);
       text(w(statusWord[status]), MARGIN + COL_STATUS, 9.5, status !== 'upcoming', status === 'upcoming' ? 0.45 : 0);
-      if (status === 'paid') {
+      if (status === 'paid' || status === 'sent') {
         if (r.method) text(w(methods[r.method]), MARGIN + COL_PAID, 9.5);
         // The date under the method (or alone, for a payout marked without one).
         textAt(w(date(payoutDay(r))), MARGIN + COL_PAID, r.method ? y - 11 : y, r.method ? 8 : 9.5, false, r.method ? 0.45 : 0);

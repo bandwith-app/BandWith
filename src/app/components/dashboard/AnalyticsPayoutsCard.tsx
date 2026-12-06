@@ -1,10 +1,10 @@
 import React, { useState } from 'react';
 import { motion } from 'motion/react';
-import { Check } from '@/app/components/icons';
+import { Check, Lock } from '@/app/components/icons';
 import { DotText, PillButton } from '@/app/components/bw';
 import { money } from '@/lib/currency';
 import { useT } from '@/lib/i18n';
-import { markEventPaid } from '@/lib/services/eventMemberMoney';
+import { isSharesLocked, payEventMembers } from '@/lib/services/payouts';
 import { PAYOUTS_CHANGED, type GigPayouts } from '@/lib/payoutsDue';
 import { instrumentText } from '@/lib/instruments';
 
@@ -22,6 +22,10 @@ export interface PayoutPerson {
  * Admins only: the parent renders it for admins, and the fee rows behind
  * `gigs` (usePayoutsDue → bw_event_member_money) are every musician's only
  * for admins anyway.
+ *
+ * M1 (221): "Mark all as paid" goes through the function that keeps the
+ * shares locked until the client has paid in full; a locked gig (`locked`,
+ * admins only) says so instead of offering the button.
  */
 export const AnalyticsPayoutsCard: React.FC<{
   gigs: GigPayouts[];
@@ -32,14 +36,16 @@ export const AnalyticsPayoutsCard: React.FC<{
   const t = useT();
   const [marking, setMarking] = useState<string | null>(null);
   const [errorFor, setErrorFor] = useState<string | null>(null);
+  const [refusedLocked, setRefusedLocked] = useState(false);
 
   const markAll = async (eventId: string) => {
     if (marking) return;
     setMarking(eventId);
     setErrorFor(null);
-    const { error } = await markEventPaid(eventId);
+    const { error } = await payEventMembers(eventId);
     setMarking(null);
     if (error) {
+      setRefusedLocked(isSharesLocked(error));
       setErrorFor(eventId);
       return;
     }
@@ -104,9 +110,20 @@ export const AnalyticsPayoutsCard: React.FC<{
 
             {errorFor === gig.eventId && (
               <p role="alert" className="bw-body-sm text-destructive">
-                {t('Could not mark the payouts as paid. Try again.')}
+                {refusedLocked
+                  ? t('The client has not paid this gig in full yet. The shares unlock when they have.')
+                  : t('Could not mark the payouts as paid. Try again.')}
               </p>
             )}
+            {gig.locked ? (
+              <div className="flex items-start gap-3 rounded-[20px] border-[1.5px] border-white/25 px-4 py-3" data-testid="shares-locked">
+                <Lock className="w-4 h-4 mt-0.5 shrink-0" />
+                <span className="flex flex-col gap-0.5 min-w-0">
+                  <span className="bw-label-sm">{t('SHARES LOCKED')}</span>
+                  <span className="bw-body-sm opacity-70">{t('They unlock when the client has paid in full.')}</span>
+                </span>
+              </div>
+            ) : (
             <PillButton
               variant={accentButton ? 'primary' : 'white'}
               size="md"
@@ -117,6 +134,7 @@ export const AnalyticsPayoutsCard: React.FC<{
             >
               {t('MARK ALL AS PAID')}
             </PillButton>
+            )}
           </motion.section>
         );
       })}

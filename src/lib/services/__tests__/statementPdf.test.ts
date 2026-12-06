@@ -50,6 +50,16 @@ describe('statement PDF', () => {
     expect(out).toContain('(Coming up) Tj');
   });
 
+  it('a payout an admin closed after 30 days is paid, and the paper says who closed it', () => {
+    const closed = { ...rows[0], receivedAt: '2026-08-10T10:00:00Z', closedByAdmin: true };
+    const out = text(buildStatementPdfBytes({ ...input, rows: [closed, rows[1]] }));
+    expect(out).toContain('(Paid) Tj');
+    expect(out).toContain('(Closed by an admin, not confirmed) Tj');
+    expect(out).toMatch(/\(PAID\) Tj[\s\S]*\(\$200\.00\) Tj/);
+    // Only on that gig: a payout the musician confirmed has no such line.
+    expect(text(buildStatementPdfBytes({ ...input, rows: [{ ...rows[0], receivedAt: '2026-07-07T10:00:00Z' }] }))).not.toContain('Closed by an admin');
+  });
+
   it('totals paid and due, to the cent', () => {
     const out = text(buildStatementPdfBytes(input));
     expect(out).toMatch(/\(PAID\) Tj[\s\S]*\(\$200\.00\) Tj/);

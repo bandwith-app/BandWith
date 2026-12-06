@@ -1,5 +1,5 @@
 import React from 'react';
-import { Calendar, FileText, Music, Poll, Users, Wallet } from '@/app/components/icons';
+import { Calendar, FileText, Lock, Music, Poll, Users, Wallet } from '@/app/components/icons';
 import { cn } from '@/app/components/ui/utils';
 import { EmptyState } from '@/app/components/ui/EmptyState';
 import { useT, dateName } from '@/lib/i18n';
@@ -86,6 +86,17 @@ function useRow(item: TurnItem, isAdmin: boolean, h: YourTurnHandlers): RowView 
         onAction: () => h.onOpenHold(item.eventId),
       };
     case 'payout':
+      // M1: the shares wait for the client's money (said to admins only).
+      if (isAdmin && item.locked) {
+        return {
+          icon: <Lock />,
+          title: t('Payouts locked'),
+          meta: [t('Until the client has paid in full'), [item.title, shortDate(item.date)].filter(Boolean).join(', ')].filter(Boolean).join(' · '),
+          tone: 'muted',
+          action: t('Open', { context: 'verb' }),
+          onAction: () => h.onPay(item.eventId),
+        };
+      }
       return isAdmin
         ? {
             icon: <Wallet />,
@@ -108,6 +119,26 @@ function useRow(item: TurnItem, isAdmin: boolean, h: YourTurnHandlers): RowView 
             action: t('Open', { context: 'verb' }),
             onAction: () => h.onPay(item.eventId),
           };
+    case 'received':
+      return {
+        icon: <Wallet />,
+        title: t('{amount} sent to you', { amount: money(item.amount, 'auto') }),
+        meta: [item.reminder ? t('Still waiting for your “Received”') : '', [item.title, shortDate(item.date)].filter(Boolean).join(', ')]
+          .filter(Boolean)
+          .join(' · '),
+        tone: 'muted',
+        action: t('Confirm'),
+        onAction: () => h.onPay(item.eventId),
+      };
+    case 'unconfirmed':
+      return {
+        icon: <Wallet />,
+        title: item.userIds.length === 1 ? t('1 payout not confirmed') : t('{count} payouts not confirmed', { count: item.userIds.length }),
+        meta: [money(item.total, 'auto'), [item.title, shortDate(item.date)].filter(Boolean).join(', ')].filter(Boolean).join(' · '),
+        tone: 'muted',
+        action: t('Open', { context: 'verb' }),
+        onAction: () => h.onPay(item.eventId),
+      };
     case 'vote':
       return {
         icon: <Poll />,

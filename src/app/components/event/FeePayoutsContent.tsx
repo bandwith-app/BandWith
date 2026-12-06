@@ -1,7 +1,9 @@
 import React from 'react';
-import { Check, FileText, Pencil, Plus, X } from '@/app/components/icons';
+import { Check, FileText, Lock, Pencil, Plus, X } from '@/app/components/icons';
 import { DotText } from '@/app/components/bw';
 import { IconButton } from '@/app/components/bw/Screen';
+import { PillButton } from '@/app/components/bw/Form';
+import { canCloseUnconfirmed, payoutState } from '@/lib/payouts';
 import { cn } from '@/app/components/ui/utils';
 import { haptic } from '@/lib/haptics';
 import { PaidBadge, memberRoleLabel, type ResolvedMember } from './parts';
@@ -19,6 +21,13 @@ import { usePayoutWords } from './payoutWords';
  * Plan F3: a paid musician reads "Paid · Zelle · Dec 6" (how and when, 207)
  * with the note under it; admins tap that line to correct it and reach the
  * statements from here. A member sees only their own line.
+ *
+ * M1 (221, `receiptsOn`): an admin has a "Pay" button per musician, off
+ * while the shares are locked (the client has not paid in full: said to
+ * admins only). Marked, a payout reads "Sent" until the musician taps
+ * "Received"; only then it is "Paid". A database before 221 keeps the tick.
+ * A payout sent 30 days ago and never confirmed gets "Close" for admins
+ * (owner, 12-06); closed that way it is paid and says an admin closed it.
  */
 export const FeePayoutsContent: React.FC<{
   isAdmin: boolean;
@@ -39,7 +48,22 @@ export const FeePayoutsContent: React.FC<{
   /** Members: their own paid status (null: not paid yet; undefined: unknown). */
   ownPaidAt?: string | null;
   /** Members: how and when they were paid (their own row only). */
-  ownPayout?: Pick<ResolvedMember, 'paidAt' | 'paidMethod' | 'paidOn' | 'paidNote'> | null;
+  ownPayout?: Pick<ResolvedMember, 'paidAt' | 'paidMethod' | 'paidOn' | 'paidNote' | 'receivedAt' | 'closedByAdmin'> | null;
+  /** The database has receipts (221): "Pay", "Sent" and "Received". */
+  receiptsOn?: boolean;
+  /** Admins: the client has not paid the gig in full, nobody can be paid yet. */
+  locked?: boolean;
+  /** The signed-in person: an admin confirms their own share from their row. */
+  viewerId?: string | null;
+  /** "Received" for the viewer's own payout. */
+  onConfirmReceived?: () => void;
+  confirming?: boolean;
+  /** Admins: close a payout sent 30 days ago or more that the musician never confirmed. */
+  onCloseUnconfirmed?: (userId: string) => void;
+  /** The musician whose payout is being closed. */
+  closing?: string | null;
+  /** The moment the 30 days are counted to (now; fixed in tests). */
+  now?: Date;
   /** Admins: correct the method, date or note of a musician already paid. */
   onEditPayout?: (userId: string) => void;
   /** Admins: statement PDFs of the musicians. */
@@ -71,6 +95,14 @@ export const FeePayoutsContent: React.FC<{
   settingPaid,
   ownPaidAt,
   ownPayout,
+  receiptsOn = false,
+  locked = false,
+  viewerId,
+  onConfirmReceived,
+  confirming,
+  onCloseUnconfirmed,
+  closing,
+  now,
   onEditPayout,
   onStatements,
   error,
@@ -87,7 +119,11 @@ export const FeePayoutsContent: React.FC<{
   const payoutWords = usePayoutWords();
   const ownPaidLine = !isAdmin && ownPayout ? payoutWords.line(ownPayout) : '';
   const expenseTotal = expenses.reduce((n, e) => n + (Number(e.amount) || 0), 0);
-  const paidCount = members.filter((m) => !!m.paidAt).length;
+  // Paid = confirmed by the musician (before 221: marked by the admin).
+  const paidCount = members.filter((m) => payoutState(m) === 'paid').length;
+  const ownState = ownPayout ? payoutState(ownPayout) : null;
+  const lockedNow = isAdmin && receiptsOn && locked;
+  const at = now ?? new Date();
   const due = members.filter((m) => !m.paidAt);
   const dueTotal = due.reduce((sum, m) => sum + (Number(m.fee) || 0), 0);
   return (
@@ -98,7 +134,9 @@ export const FeePayoutsContent: React.FC<{
           <DotText text={feeValue} size={32} label={feeValue} />
         </div>
         {isAdmin && onEditFee && <IconButton label={t('Edit fee')} variant="sheet" size="sm" icon={<Pencil />} onClick={onEditFee} />}
-        {!isAdmin && paidSupported && (ownPaidAt !== undefined || ownPayout) && <PaidBadge paid={!!(ownPaidAt ?? ownPayout?.paidAt)} />}
+        {!isAdmin && paidSupported && (ownPaidAt !== undefined || ownPayout) && (
+          <PaidBadge paid={ownState ? ownState === 'paid' : !!ownPaidAt} sent={ownState === 'sent'} />
+        )}
       </div>
 
       {isAdmin && agreed && feeAmount != null && feeAmount > 0 && (
@@ -131,6 +169,25 @@ export const FeePayoutsContent: React.FC<{
         <div className="flex flex-col gap-0.5 rounded-[20px] bg-foreground/[0.08] px-4 py-3" data-testid="own-payout">
           <span className="bw-label-sm">{ownPaidLine}</span>
           {ownPayout?.paidNote && <span className="bw-body-sm text-muted-foreground break-words">{ownPayout.paidNote}</span>}
+          {ownState === 'paid' && ownPayout?.closedByAdmin && <span className="bw-body-sm text-muted-foreground">{t('Closed by an admin, not confirmed')}</span>}
+          {ownState === 'sent' && onConfirmReceived && (
+            <div className="flex flex-col gap-2 pt-2">
+              <PillButton variant="primary" size="md" onClick={onConfirmReceived} loading={confirming} icon={<Check className="w-[18px] h-[18px]" />}>
+                {t('Received')}
+              </PillButton>
+              <span className="bw-body-sm text-muted-foreground">{t('Tap when the money has arrived.')}</span>
+            </div>
+          )}
+        </div>
+      )}
+
+      {lockedNow && members.length > 0 && (
+        <div className="flex items-start gap-3 rounded-[20px] border-[1.5px] border-foreground/30 px-4 py-3" data-testid="shares-locked">
+          <Lock className="w-4 h-4 mt-0.5 shrink-0" />
+          <span className="flex flex-col gap-0.5 min-w-0">
+            <span className="bw-label-sm">{t('SHARES LOCKED')}</span>
+            <span className="bw-body-sm text-muted-foreground">{t('They unlock when the client has paid in full.')}</span>
+          </span>
         </div>
       )}
 
@@ -151,60 +208,110 @@ export const FeePayoutsContent: React.FC<{
           {members.map((m, idx) => {
             const paid = !!m.paidAt;
             const canToggle = paidSupported && !!onSetPaid && !!m.userId;
+            const state = payoutState(m);
+            // 221: who is still owed gets "Pay" (off while locked); the tick stays to undo a payout.
+            const payButton = receiptsOn && canToggle && !paid;
+            const ownSent = receiptsOn && state === 'sent' && !!viewerId && m.userId === viewerId && !!onConfirmReceived;
+            // 30 days with no "Received": the admin may close it (never their own: they confirm it).
+            const canClose = receiptsOn && !ownSent && !!onCloseUnconfirmed && !!m.userId && canCloseUnconfirmed(m, at);
             // "Paid · Zelle · Dec 6" takes the badge's place: how and when say more than PAID.
             const paidLine = paidSupported ? payoutWords.line(m) : '';
             return (
-              <div
-                key={m.userId || idx}
-                className={cn('flex items-center justify-between gap-3 bg-foreground/[0.08] pl-2 pr-2 py-2', paidLine ? 'rounded-[24px]' : 'rounded-full')}
-              >
-                <div className="flex items-center gap-3 min-w-0">
-                  <span className="w-8 h-8 rounded-full bg-white text-black flex items-center justify-center bw-label-sm shrink-0">
-                    {m.initials}
-                  </span>
-                  <span className="min-w-0 flex flex-col">
-                    <span className="bw-label-sm truncate">
-                      {m.name} · {memberRoleLabel(m.role, t)}
+              <div key={m.userId || idx} className={cn('flex flex-col gap-2 bg-foreground/[0.08] pl-2 pr-2 py-2', paidLine ? 'rounded-[24px]' : 'rounded-full')}>
+                <div className="flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <span className="w-8 h-8 rounded-full bg-white text-black flex items-center justify-center bw-label-sm shrink-0">
+                      {m.initials}
                     </span>
-                    {paidLine &&
-                      (onEditPayout && m.userId ? (
-                        <button
-                          type="button"
-                          aria-label={t('Edit the payout of {name}', { name: m.name })}
-                          onClick={() => onEditPayout(m.userId!)}
-                          className="relative after:absolute after:inset-x-0 after:-inset-y-2 after:content-[''] text-left bw-body-sm text-muted-foreground truncate underline underline-offset-4 decoration-foreground/30 cursor-pointer"
-                        >
-                          {paidLine}
-                        </button>
-                      ) : (
-                        <span className="bw-body-sm text-muted-foreground truncate">{paidLine}</span>
-                      ))}
-                    {paidLine && m.paidNote && <span className="bw-body-sm text-muted-foreground truncate">{m.paidNote}</span>}
+                    <span className="min-w-0 flex flex-col">
+                      <span className="bw-label-sm truncate">
+                        {m.name} · {memberRoleLabel(m.role, t)}
+                      </span>
+                      {paidLine &&
+                        (onEditPayout && m.userId ? (
+                          <button
+                            type="button"
+                            aria-label={t('Edit the payout of {name}', { name: m.name })}
+                            onClick={() => onEditPayout(m.userId!)}
+                            className="relative after:absolute after:inset-x-0 after:-inset-y-2 after:content-[''] text-left bw-body-sm text-muted-foreground truncate underline underline-offset-4 decoration-foreground/30 cursor-pointer"
+                          >
+                            {paidLine}
+                          </button>
+                        ) : (
+                          <span className="bw-body-sm text-muted-foreground truncate">{paidLine}</span>
+                        ))}
+                      {paidLine && m.paidNote && <span className="bw-body-sm text-muted-foreground truncate">{m.paidNote}</span>}
+                      {receiptsOn && state === 'sent' && !ownSent && !canClose && <span className="bw-body-sm text-warning truncate">{t('Not confirmed yet')}</span>}
+                      {receiptsOn && state === 'paid' && m.closedByAdmin && (
+                        <span className="bw-body-sm text-muted-foreground break-words">{t('Closed by an admin, not confirmed')}</span>
+                      )}
+                    </span>
+                  </div>
+                  <span className="flex items-center gap-2 shrink-0">
+                    <span className="bw-label-md">{formatMoney(m.fee)}</span>
+                    {paidSupported && !paidLine && !payButton && <PaidBadge paid={paid} />}
+                    {ownSent && (
+                      <PillButton variant="primary" size="sm" fullWidth={false} onClick={onConfirmReceived} loading={confirming}>
+                        {t('Received')}
+                      </PillButton>
+                    )}
+                    {payButton && (
+                      <PillButton
+                        variant="primary"
+                        size="sm"
+                        fullWidth={false}
+                        aria-label={t('Pay {name}', { name: m.name })}
+                        disabled={!!settingPaid || lockedNow}
+                        onClick={() => {
+                          haptic.tap();
+                          onSetPaid!(m.userId!, true);
+                        }}
+                      >
+                        {t('Pay')}
+                      </PillButton>
+                    )}
+                    {canToggle && !payButton && (
+                      <button
+                        type="button"
+                        role="switch"
+                        aria-checked={paid}
+                        aria-label={t('{name} paid', { name: m.name })}
+                        disabled={!!settingPaid}
+                        onClick={() => {
+                          haptic.tap();
+                          onSetPaid!(m.userId!, !paid);
+                        }}
+                        className={cn(
+                          "relative after:absolute after:-inset-1.5 after:content-[''] w-8 h-8 rounded-full flex items-center justify-center shrink-0 cursor-pointer disabled:opacity-60 active:scale-[var(--press-scale)]",
+                          paid ? 'bg-foreground text-background' : 'border-[1.5px] border-foreground/40',
+                        )}
+                      >
+                        {paid && <Check className="w-4 h-4" />}
+                      </button>
+                    )}
                   </span>
                 </div>
-                <span className="flex items-center gap-2 shrink-0">
-                  <span className="bw-label-md">{formatMoney(m.fee)}</span>
-                  {paidSupported && !paidLine && <PaidBadge paid={paid} />}
-                  {canToggle && (
-                    <button
-                      type="button"
-                      role="switch"
-                      aria-checked={paid}
-                      aria-label={t('{name} paid', { name: m.name })}
-                      disabled={!!settingPaid}
+                {/* 30 days with no "Received": its own line, so the words and the button fit a phone and the Duo's closed screen. */}
+                {canClose && (
+                  <div className="flex items-center justify-between gap-3 pl-11" data-testid="close-unconfirmed">
+                    <span className="bw-body-sm text-warning min-w-0">{t('Not confirmed in 30 days')}</span>
+                    <PillButton
+                      variant="outline"
+                      size="sm"
+                      fullWidth={false}
+                      className="shrink-0"
+                      aria-label={t('Close the payout of {name}', { name: m.name })}
+                      loading={closing === m.userId}
+                      disabled={!!closing || !!settingPaid}
                       onClick={() => {
                         haptic.tap();
-                        onSetPaid!(m.userId!, !paid);
+                        onCloseUnconfirmed!(m.userId!);
                       }}
-                      className={cn(
-                        "relative after:absolute after:-inset-1.5 after:content-[''] w-8 h-8 rounded-full flex items-center justify-center shrink-0 cursor-pointer disabled:opacity-60 active:scale-[var(--press-scale)]",
-                        paid ? 'bg-foreground text-background' : 'border-[1.5px] border-foreground/40',
-                      )}
                     >
-                      {paid && <Check className="w-4 h-4" />}
-                    </button>
-                  )}
-                </span>
+                      {t('Close', { context: 'payout' })}
+                    </PillButton>
+                  </div>
+                )}
               </div>
             );
           })}

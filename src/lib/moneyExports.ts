@@ -16,7 +16,7 @@
  */
 import { distanceUnitFor, irsMileageRate } from '@/lib/gigExpenses';
 import { payoutDay, type PayoutMethod } from '@/lib/payouts';
-import { clientPayments, countsAsMusician, isBookedGig, type OverviewRows } from '@/lib/moneyOverview';
+import { clientPayments, countsAsMusician, isBookedGig, isPaidOut, isSentUnconfirmed, type OverviewRows } from '@/lib/moneyOverview';
 
 // ------------------------------------------------------------------ CSV
 
@@ -71,7 +71,8 @@ export interface ExportLabels {
   paidOn: string;
   musician: string;
   method: string;
-  methods: Record<PayoutMethod, string>;
+  /** A method with no label prints its own name. */
+  methods: Partial<Record<PayoutMethod, string>>;
   name: string;
   type: string;
   member: string;
@@ -80,6 +81,8 @@ export interface ExportLabels {
   /** "Paid in {year}" */
   paidInYear: string;
   stillToPay: string;
+  /** "Sent, not confirmed": the column appears only when a payout is waiting (M1). */
+  unconfirmed: string;
   agreed: string;
   w9: string;
   reaches1099: string;
@@ -139,12 +142,16 @@ interface PaidPayout {
   method: string | null;
 }
 
-/** The payouts paid, with the day each counts on (the admin's date, else the day it was ticked). */
-const paidPayouts = (rows: OverviewRows): PaidPayout[] => {
+/**
+ * The payouts paid, with the day each counts on (the admin's date, else the
+ * day it was ticked). Paid = confirmed by the member (M1); `sent`: the ones
+ * the band sent that are still waiting for "Received" instead.
+ */
+const paidPayouts = (rows: OverviewRows, sent = false): PaidPayout[] => {
   const booked = new Set(rows.gigs.filter(isBookedGig).map((g) => g.id));
   const out: PaidPayout[] = [];
   for (const p of rows.payouts) {
-    if (!p.paidAt || !booked.has(p.eventId) || !countsAsMusician(p)) continue;
+    if (!(sent ? isSentUnconfirmed(p) : isPaidOut(p)) || !booked.has(p.eventId) || !countsAsMusician(p)) continue;
     const day = payoutDay({ paidAt: p.paidAt, paidOn: p.paidOn });
     if (day) out.push({ day, userId: p.userId, name: p.name, eventId: p.eventId, fee: p.fee, method: p.method });
   }
@@ -218,8 +225,10 @@ export interface YearEndPayee {
   gigs: number;
   /** Members: paid in the year, by payment date. */
   paid: number;
-  /** Members: fees on the year's gigs not paid yet. */
+  /** Members: fees on the year's gigs not paid yet (not sent). */
   due: number;
+  /** Members: sent in the year, not confirmed by them yet. Not counted as paid (M1). */
+  unconfirmed: number;
   /** Deputies: the fees agreed for the year's gigs (the app does not mark deputies paid). */
   agreed: number;
   /** US bands only (null elsewhere). */
@@ -232,7 +241,7 @@ export interface YearEndPack {
   year: number;
   us: boolean;
   payees: YearEndPayee[];
-  totals: { paid: number; due: number; agreed: number };
+  totals: { paid: number; due: number; unconfirmed: number; agreed: number };
   /** US bands only. */
   threshold: { amount: number; asOf: number } | null;
 }
@@ -243,10 +252,10 @@ export function yearEndPack(rows: OverviewRows, opts: { year: number; us: boolea
   const threshold = us ? nec1099Threshold(year) : null;
   const yearGigs = new Set(rows.gigs.filter((g) => isBookedGig(g) && inYear(g.date, year)).map((g) => g.id));
 
-  const members = new Map<string, { name: string | null; gigs: number; paid: number; due: number }>();
+  const members = new Map<string, { name: string | null; gigs: number; paid: number; due: number; unconfirmed: number }>();
   const member = (userId: string, name: string | null) => {
     let m = members.get(userId);
-    if (!m) members.set(userId, (m = { name: null, gigs: 0, paid: 0, due: 0 }));
+    if (!m) members.set(userId, (m = { name: null, gigs: 0, paid: 0, due: 0, unconfirmed: 0 }));
     m.name = m.name ?? name;
     return m;
   };
@@ -258,6 +267,8 @@ export function yearEndPack(rows: OverviewRows, opts: { year: number; us: boolea
   }
   // Paid in the year, by payment date: also for a gig of another year.
   for (const p of paidPayouts(rows)) if (inYear(p.day, year)) member(p.userId, p.name).paid += toCents(p.fee);
+  // Sent in the year and still waiting for the member's "Received": shown apart, never as paid.
+  for (const p of paidPayouts(rows, true)) if (inYear(p.day, year)) member(p.userId, p.name).unconfirmed += toCents(p.fee);
 
   const deputies = new Map<string, { id: string; flaggable: boolean; name: string; gigs: number; agreed: number }>();
   for (const d of rows.deputies) {
@@ -276,11 +287,11 @@ export function yearEndPack(rows: OverviewRows, opts: { year: number; us: boolea
 
   const payees: YearEndPayee[] = [
     ...[...members.entries()]
-      .filter(([, m]) => m.gigs > 0 || m.paid > 0)
-      .map(([id, m]): YearEndPayee => ({ kind: 'member', id, flaggable: true, name: m.name, gigs: m.gigs, paid: m.paid / 100, due: m.due / 100, agreed: 0, ...flag('member', id, true, m.paid) }))
+      .filter(([, m]) => m.gigs > 0 || m.paid > 0 || m.unconfirmed > 0)
+      .map(([id, m]): YearEndPayee => ({ kind: 'member', id, flaggable: true, name: m.name, gigs: m.gigs, paid: m.paid / 100, due: m.due / 100, unconfirmed: m.unconfirmed / 100, agreed: 0, ...flag('member', id, true, m.paid) }))
       .sort((a, b) => b.paid - a.paid || b.due - a.due || (a.name ?? '').localeCompare(b.name ?? '') || a.id.localeCompare(b.id)),
     ...[...deputies.values()]
-      .map((d): YearEndPayee => ({ kind: 'deputy', id: d.id, flaggable: d.flaggable, name: d.name, gigs: d.gigs, paid: 0, due: 0, agreed: d.agreed / 100, ...flag('deputy', d.id, d.flaggable, d.agreed) }))
+      .map((d): YearEndPayee => ({ kind: 'deputy', id: d.id, flaggable: d.flaggable, name: d.name, gigs: d.gigs, paid: 0, due: 0, unconfirmed: 0, agreed: d.agreed / 100, ...flag('deputy', d.id, d.flaggable, d.agreed) }))
       .sort((a, b) => b.agreed - a.agreed || (a.name ?? '').localeCompare(b.name ?? '')),
   ];
 
@@ -288,7 +299,7 @@ export function yearEndPack(rows: OverviewRows, opts: { year: number; us: boolea
     year,
     us,
     payees,
-    totals: { paid: sum(payees.map((p) => p.paid)), due: sum(payees.map((p) => p.due)), agreed: sum(payees.map((p) => p.agreed)) },
+    totals: { paid: sum(payees.map((p) => p.paid)), due: sum(payees.map((p) => p.due)), unconfirmed: sum(payees.map((p) => p.unconfirmed)), agreed: sum(payees.map((p) => p.agreed)) },
     threshold,
   };
 }
@@ -297,15 +308,17 @@ export function yearEndPack(rows: OverviewRows, opts: { year: number; us: boolea
 export function yearEndCsv(pack: YearEndPack, l: ExportLabels, currency: string, formatMoney?: (v: number) => string): string {
   const cur = currency || '';
   const yn = (v: boolean | null) => (v === null ? null : v ? l.yes : l.no);
-  const head: CsvCell[] = [l.name, l.type, l.gigs, l.paidInYear.replace('{year}', String(pack.year)), l.stillToPay, l.agreed, l.currency];
+  // "Sent, not confirmed" only when something is waiting: a pack with every payout confirmed keeps its columns.
+  const waiting = pack.totals.unconfirmed > 0;
+  const head: CsvCell[] = [l.name, l.type, l.gigs, l.paidInYear.replace('{year}', String(pack.year)), l.stillToPay, ...(waiting ? [l.unconfirmed] : []), l.agreed, l.currency];
   if (pack.us) head.push(l.w9, l.reaches1099);
   const body = pack.payees.map((p) => {
     const member = p.kind === 'member';
-    const row: CsvCell[] = [p.name || l.unknown, member ? l.member : l.deputy, p.gigs, member ? amount(p.paid) : null, member ? amount(p.due) : null, member ? null : amount(p.agreed), cur];
+    const row: CsvCell[] = [p.name || l.unknown, member ? l.member : l.deputy, p.gigs, member ? amount(p.paid) : null, member ? amount(p.due) : null, ...(waiting ? [member ? amount(p.unconfirmed) : null] : []), member ? null : amount(p.agreed), cur];
     if (pack.us) row.push(yn(p.w9OnFile), yn(p.reaches1099));
     return row;
   });
-  const total: CsvCell[] = [l.total, null, null, amount(pack.totals.paid), amount(pack.totals.due), amount(pack.totals.agreed), cur];
+  const total: CsvCell[] = [l.total, null, null, amount(pack.totals.paid), amount(pack.totals.due), ...(waiting ? [amount(pack.totals.unconfirmed)] : []), amount(pack.totals.agreed), cur];
   if (pack.us) total.push(null, null);
   const out: CsvCell[][] = [head, ...body, total];
   if (pack.us && pack.threshold) {

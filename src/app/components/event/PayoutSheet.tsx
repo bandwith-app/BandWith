@@ -1,8 +1,12 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { BwSheet } from '@/app/components/bw/Screen';
 import { FormError, PillButton, PillField, Selector } from '@/app/components/bw/Form';
 import { useT } from '@/lib/i18n';
-import { PAYOUT_METHODS, PAYOUT_NOTE_MAX, asPayoutMethod, cleanPayoutNote, type PayoutDetails, type PayoutMethod } from '@/lib/payouts';
+import { ArrowUpRight, Copy } from '@/app/components/icons';
+import { PAYOUT_METHODS, PAYOUT_METHODS_207, PAYOUT_NOTE_MAX, asPayoutMethod, cleanPayoutNote, type PayoutDetails, type PayoutMethod } from '@/lib/payouts';
+import { payAction, payAmount } from '@/lib/payLinks';
+import { openExternal } from '@/lib/nativeFiles';
+import type { PayoutPref } from '@/lib/services/payouts';
 import { usePayoutWords } from './payoutWords';
 
 const LAST_METHOD = 'bw-payout-method-v1';
@@ -19,7 +23,34 @@ const lastMethod = (): PayoutMethod | null => {
  * money was sent (today unless changed, never later) and an optional note.
  * For one musician, for everyone still owed ("Mark all as paid"), or to
  * correct a payout already marked (`editing`). It records; it never pays.
+ *
+ * M1 (`pay`, one musician): on top, how the musician wants to be paid and
+ * "Open and pay" (their own payment link with the amount and the note) or
+ * "Copy and pay" (their details on the clipboard). The money moves in the
+ * admin's own app; here it is only marked, and it closes when the musician
+ * taps "Received" (`awaitsReceipt`).
  */
+export interface PayoutSheetPay {
+  /** The musician. */
+  name: string;
+  /** How they want to be paid; null: they have not said. */
+  pref: PayoutPref | null;
+  amount: number;
+  /** ISO code of the band's currency. */
+  currency?: string | null;
+  /** "<event> · <date>" */
+  note: string;
+}
+
+const copyText = async (text: string): Promise<boolean> => {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch {
+    return false;
+  }
+};
+
 export const PayoutSheet: React.FC<{
   open: boolean;
   onClose: () => void;
@@ -35,20 +66,60 @@ export const PayoutSheet: React.FC<{
   onConfirm: (details: PayoutDetails) => void;
   saving?: boolean;
   error?: string | null;
-}> = ({ open, onClose, who, amount, today, editing, initial, onConfirm, saving, error }) => {
+  /** One musician about to be paid (221): their method and the pay button. */
+  pay?: PayoutSheetPay | null;
+  /** The payout closes when the musician confirms (221). */
+  awaitsReceipt?: boolean;
+}> = ({ open, onClose, who, amount, today, editing, initial, onConfirm, saving, error, pay, awaitsReceipt }) => {
   const t = useT();
   const { methods } = usePayoutWords();
   const [method, setMethod] = useState<PayoutMethod | null>(null);
   const [paidOn, setPaidOn] = useState(today);
   const [note, setNote] = useState('');
+  const [allMethods, setAllMethods] = useState(false);
+  // What was copied last ("recipient" | "amount" | "note"), or that the clipboard said no.
+  const [copied, setCopied] = useState<'recipient' | 'amount' | 'note' | 'failed' | null>(null);
 
+  const prefMethod = pay?.pref?.method ?? null;
   useEffect(() => {
     if (!open) return;
-    setMethod(initial ? initial.method : lastMethod());
+    // The musician's own method first; else the one used last.
+    setMethod(initial ? initial.method : prefMethod ?? lastMethod());
     setPaidOn(initial?.paidOn || today);
     setNote(initial?.note || '');
+    setAllMethods(false);
+    setCopied(null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
+
+  // The preference can arrive after the sheet opened.
+  useEffect(() => {
+    if (open && !initial && prefMethod) setMethod(prefMethod);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, prefMethod]);
+
+  const action = useMemo(
+    () => (pay?.pref ? payAction({ method: pay.pref.method, handle: pay.pref.handle, amount: pay.amount, currency: pay.currency, note: pay.note }) : null),
+    [pay],
+  );
+  const copy = async (what: 'recipient' | 'amount' | 'note', text: string) => setCopied((await copyText(text)) ? what : 'failed');
+  const openAndPay = () => {
+    if (!action?.url || !pay) return;
+    if (prefMethod) setMethod(prefMethod);
+    // Revolut and Wise links take no amount: it goes on the clipboard instead.
+    if (action.copyAmount) void copy('amount', payAmount(pay.amount));
+    // Straight from the tap: a link opened after a wait is blocked as a pop-up.
+    void openExternal(action.url);
+  };
+  const copyAndPay = () => {
+    if (!action?.recipient) return;
+    if (prefMethod) setMethod(prefMethod);
+    void copy('recipient', action.recipient);
+  };
+  // The six everyone knows, the musician's own and the chosen one; the rest behind "More methods".
+  const shownMethods = allMethods
+    ? PAYOUT_METHODS
+    : PAYOUT_METHODS.filter((m) => PAYOUT_METHODS_207.includes(m) || m === prefMethod || m === method);
 
   const dateOk = /^\d{4}-\d{2}-\d{2}$/.test(paidOn) && paidOn <= today;
   const confirm = () => {
@@ -81,16 +152,84 @@ export const PayoutSheet: React.FC<{
           <span className="bw-label-md tabular-nums shrink-0">{amount}</span>
         </div>
 
+        {pay && !editing && (
+          <div className="flex flex-col gap-3 rounded-[20px] border-[1.5px] border-foreground/25 px-4 py-4" data-testid="pay-block">
+            <span className="bw-label-xs text-muted-foreground">{t('HOW {name} GETS PAID', { name: pay.name.toUpperCase() })}</span>
+            {!pay.pref ? (
+              <p className="bw-body-sm text-muted-foreground">
+                {t('{name} has not said how they want to be paid yet. Pay them as you agreed, then mark it here.', { name: pay.name })}
+              </p>
+            ) : (
+              <>
+                <span className="bw-label-md break-all">{action?.recipient ? `${methods[pay.pref.method]} · ${action.recipient}` : methods[pay.pref.method]}</span>
+                {action?.way === 'open' && (
+                  <PillButton variant="white" onClick={openAndPay} trailingIcon={<ArrowUpRight className="w-4 h-4" />}>
+                    {t('Open and pay')}
+                  </PillButton>
+                )}
+                {action?.way === 'copy' && (
+                  <PillButton variant="white" onClick={copyAndPay} icon={<Copy className="w-4 h-4" />}>
+                    {t('Copy and pay')}
+                  </PillButton>
+                )}
+                {action && action.way !== 'manual' && (
+                  <div className="flex flex-col gap-1">
+                    {(
+                      [
+                        ['amount', t('Amount'), payAmount(pay.amount), amount, t('Copy the amount')],
+                        ['note', t('Note'), pay.note, pay.note, t('Copy the note')],
+                      ] as const
+                    )
+                      .filter((row) => !!row[2])
+                      .map(([key, label, value, shown, aria]) => (
+                        <div key={key} className="flex items-center justify-between gap-3 min-h-11">
+                          <span className="min-w-0 flex flex-col">
+                            <span className="bw-label-xs text-muted-foreground">{label.toUpperCase()}</span>
+                            <span className="bw-body-sm truncate">{shown}</span>
+                          </span>
+                          <button
+                            type="button"
+                            aria-label={aria}
+                            onClick={() => void copy(key, value)}
+                            className="shrink-0 min-h-11 px-2 bw-label-sm underline underline-offset-4 cursor-pointer"
+                          >
+                            {copied === key ? t('Copied') : t('Copy')}
+                          </button>
+                        </div>
+                      ))}
+                  </div>
+                )}
+                <p className="bw-body-sm text-muted-foreground" role="status">
+                  {copied === 'failed'
+                    ? t('Could not copy. Select the text and copy it by hand.')
+                    : copied === 'recipient'
+                      ? t('Copied: {text}. Pay in your bank or payment app, then mark it here.', { text: action?.recipient ?? '' })
+                      : action?.copyAmount && copied === 'amount'
+                        ? t('The amount is copied: paste it in {method}.', { method: methods[pay.pref.method] })
+                        : action?.way === 'manual'
+                          ? t('Hand it over, then mark it here.')
+                          : t('You pay in your own app, then mark it here.')}
+                </p>
+              </>
+            )}
+          </div>
+        )}
+
         <div className="flex flex-col gap-2">
           <span className="bw-label-sm text-muted-foreground" id="payout-method-label">
             {t('How it was paid')}
           </span>
           <div className="flex flex-wrap gap-2" role="group" aria-labelledby="payout-method-label">
-            {PAYOUT_METHODS.map((m) => (
+            {shownMethods.map((m) => (
               <Selector key={m} size="md" selected={method === m} onClick={() => setMethod(method === m ? null : m)}>
                 {methods[m]}
               </Selector>
             ))}
+            {!allMethods && shownMethods.length < PAYOUT_METHODS.length && (
+              <Selector size="md" selected={false} onClick={() => setAllMethods(true)}>
+                {t('More methods')}
+              </Selector>
+            )}
           </div>
         </div>
 
@@ -112,7 +251,10 @@ export const PayoutSheet: React.FC<{
           hint={t('The musician sees this on their statement.')}
         />
 
-        <p className="bw-body-sm text-muted-foreground">{t('BandWith keeps the record; it does not send money.')}</p>
+        <p className="bw-body-sm text-muted-foreground">
+          {t('BandWith keeps the record; it does not send money.')}
+          {awaitsReceipt && !editing ? ` ${t('It closes when they tap “Received”.')}` : ''}
+        </p>
         {error && <FormError>{error}</FormError>}
       </div>
     </BwSheet>

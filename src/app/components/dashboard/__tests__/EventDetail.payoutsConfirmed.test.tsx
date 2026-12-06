@@ -1,0 +1,189 @@
+/**
+ * M1 (migration 221) on the gig: the musicians' shares stay locked until the
+ * client has paid in full (admins only), "Pay" opens the sheet with the
+ * musician's own method, and a member confirms with "Received".
+ * Made-up gig and people (New York).
+ */
+import React from 'react';
+import { describe, it, expect, vi, afterEach } from 'vitest';
+import { act, render, cleanup, screen, fireEvent, within } from '@testing-library/react';
+
+vi.mock('@/lib/supabase', () => {
+  const builder = () => {
+    const b: any = new Proxy(function () {}, {
+      get: (_t, prop) => {
+        if (prop === 'then') {
+          const p = Promise.resolve({ data: null, error: null });
+          return p.then.bind(p);
+        }
+        return b;
+      },
+      apply: () => b,
+    });
+    return b;
+  };
+  return { supabase: new Proxy({}, { get: () => () => builder() }) };
+});
+const mocks = vi.hoisted(() => ({
+  setPaid: vi.fn(async () => true),
+  markAllPaid: vi.fn(async () => true),
+  confirmReceived: vi.fn(async () => true),
+  closeUnconfirmed: vi.fn(async () => true),
+  prefs: vi.fn(),
+  receiptsSupported: true,
+  members: [] as Record<string, unknown>[],
+}));
+vi.mock('@/lib/services/payouts', async (orig) => ({
+  ...(await orig<typeof import('@/lib/services/payouts')>()),
+  getEventPayoutPrefs: mocks.prefs,
+}));
+vi.mock('@/lib/haptics', () => ({
+  haptic: { tap: vi.fn(), medium: vi.fn(), confirm: vi.fn(), delete: vi.fn(), selection: vi.fn(), pickUp: vi.fn(), dragTick: vi.fn(), drop: vi.fn() },
+}));
+vi.mock('@/lib/BandContext', () => ({ useBand: () => ({ selectedBand: null, bands: [] }) }));
+vi.mock('@/app/components/ui/WeatherWidget', () => ({ WeatherWidget: () => null }));
+vi.mock('@/app/components/event/useEventMembers', () => ({
+  useEventMembers: () => ({
+    members: mocks.members,
+    loading: false,
+    error: null,
+    paidSupported: true,
+    payoutDetailsSupported: true,
+    receiptsSupported: mocks.receiptsSupported,
+    markAllPaid: mocks.markAllPaid,
+    markingPaid: false,
+    markError: null,
+    reload: vi.fn(),
+    setPaid: mocks.setPaid,
+    settingPaid: null,
+    confirmReceived: mocks.confirmReceived,
+    confirming: false,
+    closeUnconfirmed: mocks.closeUnconfirmed,
+    closing: null,
+  }),
+}));
+vi.mock('@/lib/services/eventTasks', () => ({
+  useEventTasks: () => ({ tasks: [], toggle: vi.fn(), error: null, reload: vi.fn() }),
+}));
+
+globalThis.ResizeObserver = class {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+} as unknown as typeof ResizeObserver;
+
+import { EventDetail } from '../EventDetail';
+import type { EventData } from '../EventCard';
+
+const gig = (over: Partial<EventData>): EventData => ({
+  id: 1,
+  eventId: 'evt-a',
+  band_id: 'band-1',
+  title: 'Rooftop wedding',
+  status: 'COMPLETED',
+  eventType: 'wedding',
+  date: '2026-11-28',
+  time: '19:30',
+  location: '230 Fifth Ave, New York',
+  venueName: '230 Fifth',
+  price: '1000',
+  members: [],
+  color: '#000',
+  ...over,
+});
+const lineup = (over: Record<string, unknown> = {}) => [
+  { userId: 'u-1', name: 'Maya Brooks', initials: 'MB', role: 'Guitar', fee: 300, status: 'confirmed', paidAt: null, receivedAt: null },
+  { userId: 'u-2', name: 'Sam Ortiz', initials: 'SO', role: 'Bass', fee: 250, status: 'confirmed', paidAt: null, receivedAt: null, ...over },
+];
+
+afterEach(() => {
+  cleanup();
+  vi.clearAllMocks();
+  mocks.receiptsSupported = true;
+});
+
+const feeSheet = async () => {
+  fireEvent.click(screen.getByRole('button', { name: /fee & payouts/i }));
+  await screen.findByText('MUSICIANS · 0 OF 2 PAID');
+  const found = screen.getAllByRole('dialog').find((d) => within(d).queryByText('MUSICIANS · 0 OF 2 PAID'));
+  if (!found) throw new Error('No Fee & payouts sheet');
+  return within(found);
+};
+
+describe('EventDetail: payouts paid and confirmed (221)', () => {
+  it('client not settled → the shares are locked: no "Pay", no "Mark all as paid"', async () => {
+    mocks.members = lineup();
+    mocks.prefs.mockResolvedValue({ data: {}, error: null });
+    render(<EventDetail event={gig({ paymentStatus: 'partial' })} onClose={vi.fn()} isAdmin currentUserId="admin" />);
+    const sheet = await feeSheet();
+    expect(sheet.getByTestId('shares-locked')).toBeTruthy();
+    expect((sheet.getByRole('button', { name: 'Pay Sam Ortiz' }) as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.queryByRole('button', { name: 'MARK ALL AS PAID' })).toBeNull();
+    // Nor is paying them the next thing to do on the gig.
+    expect(screen.queryByRole('button', { name: /^Mark paid/ })).toBeNull();
+  });
+
+  it('client paid in full → "Pay" opens the sheet with the musician’s own method', async () => {
+    mocks.members = lineup();
+    mocks.prefs.mockResolvedValue({ data: { 'u-2': { method: 'venmo', handle: 'sam-ortiz' } }, error: null });
+    render(<EventDetail event={gig({ paymentStatus: 'paid' })} onClose={vi.fn()} isAdmin currentUserId="admin" />);
+    const sheet = await feeSheet();
+    expect(sheet.queryByTestId('shares-locked')).toBeNull();
+    expect(screen.getAllByRole('button', { name: 'MARK ALL AS PAID' }).length).toBeGreaterThan(0);
+    fireEvent.click(sheet.getByRole('button', { name: 'Pay Sam Ortiz' }));
+    const block = within(await screen.findByTestId('pay-block'));
+    expect(mocks.prefs).toHaveBeenCalledWith('evt-a');
+    expect(block.getByText('Venmo · sam-ortiz')).toBeTruthy();
+    expect(block.getByText('Rooftop wedding · Nov 28')).toBeTruthy();
+    expect(block.getByRole('button', { name: 'Open and pay' })).toBeTruthy();
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Mark as paid' }));
+    });
+    expect(mocks.setPaid).toHaveBeenCalledWith('u-2', true, expect.objectContaining({ method: 'venmo' }));
+  });
+
+  it('a member is never told about the client’s payment, and confirms a payout sent to them', async () => {
+    mocks.members = lineup({ paidAt: '2026-11-30T15:00:00Z', paidMethod: 'zelle', paidOn: '2026-11-30' });
+    render(<EventDetail event={gig({ paymentStatus: 'partial' })} onClose={vi.fn()} isAdmin={false} currentUserId="u-2" />);
+    fireEvent.click(screen.getByRole('button', { name: /payout details/i }));
+    const own = within(await screen.findByTestId('own-payout'));
+    expect(own.getByText('Sent · Zelle · Nov 30')).toBeTruthy();
+    expect(screen.queryByTestId('shares-locked')).toBeNull();
+    expect(mocks.prefs).not.toHaveBeenCalled();
+    await act(async () => {
+      fireEvent.click(own.getByRole('button', { name: 'Received' }));
+    });
+    expect(mocks.confirmReceived).toHaveBeenCalled();
+  });
+
+  it('30 days with no "Received": the admin closes the payout, after saying yes', async () => {
+    // Sent in January: long past 30 days whenever this runs.
+    mocks.members = lineup({ paidAt: '2026-01-05T15:00:00Z', paidMethod: 'zelle', paidOn: '2026-01-05' });
+    mocks.prefs.mockResolvedValue({ data: {}, error: null });
+    render(<EventDetail event={gig({ paymentStatus: 'paid', date: '2026-01-03' })} onClose={vi.fn()} isAdmin currentUserId="admin" />);
+    const sheet = await feeSheet();
+    expect(sheet.getByText('Not confirmed in 30 days')).toBeTruthy();
+    fireEvent.click(sheet.getByRole('button', { name: 'Close the payout of Sam Ortiz' }));
+    // Nothing is closed by one tap.
+    expect(mocks.closeUnconfirmed).not.toHaveBeenCalled();
+    await screen.findByText('Close this payout?');
+    const ask = within(screen.getAllByRole('dialog').find((d) => within(d).queryByText('Close this payout?')) as HTMLElement);
+    expect(ask.getByText('Close this payout?')).toBeTruthy();
+    expect(ask.getByText(/Sam Ortiz has not confirmed [€$]250(\.00)? in 30 days/)).toBeTruthy();
+    expect(ask.getByText(/closed by an admin/)).toBeTruthy();
+    await act(async () => {
+      fireEvent.click(ask.getByRole('button', { name: 'Close payout' }));
+    });
+    expect(mocks.closeUnconfirmed).toHaveBeenCalledWith('u-2');
+  });
+
+  it('a database before 221: nothing is locked and the tick is back', async () => {
+    mocks.receiptsSupported = false;
+    mocks.members = lineup().map(({ receivedAt: _r, ...m }) => m);
+    render(<EventDetail event={gig({ paymentStatus: 'partial' })} onClose={vi.fn()} isAdmin currentUserId="admin" />);
+    const sheet = await feeSheet();
+    expect(sheet.queryByTestId('shares-locked')).toBeNull();
+    expect(sheet.getByRole('switch', { name: 'Sam Ortiz paid' })).toBeTruthy();
+    expect(screen.getAllByRole('button', { name: 'MARK ALL AS PAID' }).length).toBeGreaterThan(0);
+  });
+});

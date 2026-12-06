@@ -19,7 +19,7 @@
  * Admins only: the rows come from bw_money_overview, which refuses anyone
  * else. Everything here is pure.
  */
-import { payoutDay } from '@/lib/payouts';
+import { payoutDay, payoutState } from '@/lib/payouts';
 import type { ClientInvoice } from '@/quote/types';
 import { readClientInvoice } from '@/lib/invoice';
 
@@ -55,6 +55,31 @@ export interface OverviewPayout {
   paidAt: string | null;
   paidOn: string | null;
   method: string | null;
+  /**
+   * When the member confirmed the payout (M1, 221); null: sent, not
+   * confirmed. Absent (rows without receipts, a database before 221): a
+   * paid payout is paid, as it was.
+   */
+  receivedAt?: string | null;
+}
+
+/**
+ * Paid = confirmed by who received it (M1): what every total, month and
+ * export of the band's money counts as paid out.
+ */
+export const isPaidOut = (p: Pick<OverviewPayout, 'paidAt' | 'receivedAt'>): boolean => !!p.paidAt && payoutState(p) === 'paid';
+/** Sent by the band, still waiting for the member's "Received". */
+export const isSentUnconfirmed = (p: Pick<OverviewPayout, 'paidAt' | 'receivedAt'>): boolean => payoutState(p) === 'sent';
+
+/**
+ * Puts the members' receipts (bw_payout_receipts) on the overview's
+ * payouts. `receipts` null: the database has none yet (before 221) and the
+ * rows are left as they are, paid as before.
+ */
+export function withReceipts(rows: OverviewRows, receipts: { event_id: string; user_id: string; received_at: string }[] | null): OverviewRows {
+  if (!receipts) return rows;
+  const at = new Map(receipts.map((r) => [`${r.event_id}:${r.user_id}`, r.received_at]));
+  return { ...rows, payouts: rows.payouts.map((p) => ({ ...p, receivedAt: p.paidAt ? at.get(`${p.eventId}:${p.userId}`) ?? null : null })) };
 }
 
 export interface OverviewDeputy {
@@ -148,6 +173,8 @@ export function parseOverviewRows(raw: unknown): OverviewRows {
       paidAt: str(p.paid_at),
       paidOn: day(p.paid_on),
       method: str(p.paid_method),
+      // Only when the answer carries it (the demo's does); the app adds the receipts with withReceipts.
+      ...('received_at' in p ? { receivedAt: str(p.received_at) } : {}),
     });
   }
   const deputies: OverviewDeputy[] = [];
@@ -253,7 +280,8 @@ export function cashByMonth(rows: OverviewRows): Map<string, { in: number; out: 
     if (p.approx) m.approx = true;
   }
   for (const p of rows.payouts) {
-    if (!p.paidAt || !bookedIds.has(p.eventId) || !countsAsMusician(p)) continue;
+    // Paid = confirmed (M1): a payout only sent has not left the books yet.
+    if (!isPaidOut(p) || !bookedIds.has(p.eventId) || !countsAsMusician(p)) continue;
     const m = at(payoutDay({ paidAt: p.paidAt, paidOn: p.paidOn }));
     if (m) m.out += cents(p.fee);
   }
@@ -456,7 +484,7 @@ export function moneyOverview(rows: OverviewRows, opts: { year: number; today: s
     row.name = row.name ?? p.name;
     row.gigs += 1;
     row.total += cents(p.fee);
-    if (p.paidAt) row.paid += cents(p.fee);
+    if (isPaidOut(p)) row.paid += cents(p.fee);
     people.set(p.userId, row);
   }
   const musicians: MusicianYear[] = [...people.entries()]
