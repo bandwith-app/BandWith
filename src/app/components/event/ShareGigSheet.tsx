@@ -163,8 +163,10 @@ export const ShareGigSheet: React.FC<ShareGigSheetProps> = ({ open, onClose, eve
       overline={source.title}
       title={t('Share this gig')}
       footer={
-        // A short, wide screen (a phone or a closed Duo on its side): one row, so the card keeps its room.
-        <div className="flex flex-col gap-2 [@media(max-height:520px)_and_(min-width:600px)]:flex-row">
+        // The sheet is dark in both themes: its buttons take the dark palette too (an outline in the
+        // light theme's ink was lost on it). A short, wide screen (a phone or a closed Duo on its
+        // side): one row, so the card keeps its room.
+        <div className="dark flex flex-col gap-2 [@media(max-height:520px)_and_(min-width:600px)]:flex-row">
           <PillButton
             variant="primary"
             icon={<Share2 className="w-[18px] h-[18px]" />}
