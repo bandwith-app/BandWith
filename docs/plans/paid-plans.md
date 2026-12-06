@@ -1,12 +1,13 @@
-# Paid plans: Free, Pro, Maestro (technical plan)
+# Paid plans: Free, Pro, Bandleader (technical plan)
 
-Status: **plan only, no product code.** Written 2026-11-18, on top of `main` 5b96d22.
+Status: written 2026-11-18 on top of `main` 5b96d22; P1–P5 built switched off (160–164). **Revised 2026-12-05: read §0 first.**
 **Nothing goes to production without the user's explicit confirmation**: no migration applied, no Paddle account change, no web deploy, no APK, no TestFlight.
 
 **Prices and limit values are not in this repository.** They live in the database (rows written with the service role, never by a migration) and in Paddle (price IDs). This document names the limits by key only. Tests use fake values.
 
 Contents
 
+0. What changed on 2026-12-05 (read first)
 1. Summary and order of work
 2. What exists today
 3. Data model: entitlements in the database
@@ -14,7 +15,7 @@ Contents
 5. The app: plan screen, limit prompts, over-limit behaviour
 6. Grants: trial, founding bands, partner band
 7. Old app versions and the minimum version
-8. Store rules: Apple and Google (decision needed)
+8. Store rules: Apple and Google (superseded by §0.5)
 9. Paddle integration
 10. Phases and PRs
 11. Testing and the release gate
@@ -24,9 +25,91 @@ Contents
 
 ---
 
+## 0. What changed on 2026-12-05 (read first)
+
+The owner revised the plans on 2026-12-05. This section is the rule in force; where the older sections below disagree, this one wins. Prices and limit values are still **not** in this repository (database rows, Paddle and store products only).
+
+### 0.1 Plans
+
+- Three plans: `free`, `pro` (per band) and **`bandleader`**: one person's subscription that gives Pro to several bands that person runs. **Maestro is gone**: the value `maestro` (160) is renamed to `bandleader` (216). There are no `maestro` rows anywhere (checked: `band_plans`, `billing_accounts`, `plan_limits` are empty in production).
+- **Agency mode is out of the plans** for now (study only, PR #406).
+- **Gig Pass** (a one-off purchase for one client event) comes **after** the launch, as its own phase. Nothing in this plan builds it.
+- The principle: you pay only to work with clients as a business. Music, Live mode, the stage manager (Regia), offline packs, people (members and deputies) and every piece of money data are never limited.
+
+### 0.2 Bandleader rules
+
+- A `billing_accounts` row with `plan = 'bandleader'` covers the bands where the payer is an **active admin**, up to `plan_settings.bandleader_band_cap`. Each covered band gets a `band_plans` row (`plan = 'bandleader'`, resolved as Pro) pointing at that account.
+- **Offered only to a person who is admin of at least two bands.** A person with one band never sees it.
+- **The app compares with the real need** before payment: if only one of the person's bands needs Pro, it says Pro on that band costs less.
+- Every band stays separate (its own brand, songs, documents, admins and storage). No shared storage pool.
+- **A band already on Pro paid by the same person** joins with the unused value credited (provider proration). **A band on Pro paid by someone else** joins only when that subscription ends; the app shows the date. Never a double charge, never a cancellation on someone else's behalf.
+- **The payer stops being admin of a covered band**: the band stays covered to the end of the paid period, then falls to Free, with a notice.
+- **Leaving Bandleader**: the payer picks which band keeps Pro; the others fall to Free (nothing deleted, §4.2).
+- One person, no seats: the bands' other admins never pay.
+
+### 0.3 Limit keys in force
+
+| Key | Rule |
+| --- | --- |
+| `client_events_month` (**new**, 217) | The first **successful send to the client** of a **new engagement** (a gig's first quote link or first contract, whichever comes first) in the calendar month. Revisions, resends, retries, the contract, the balance request, invoice and receipt of the same engagement never count again. Drafts, previews, the venue page, riders and deputy requests never count. A gig copied from an old one is a new engagement. Replaces `quotes_sent_month` and `contracts_sent_month`. |
+| `admins` | unchanged |
+| `storage_mb` | Only the band's own paths count (members' personal notes and files never do). Over the quota files stay readable, playable and downloadable, offline packs stay; only new uploads are refused. |
+| `analytics_days` | unchanged: a view window on the Analytics charts only. CSV exports, the year-end pack, W-9/1099, the money overview and "who owes" are never limited. |
+| `branding` | unchanged; documents already sent keep the look they were sent with. |
+| `bands_as_admin` | Free bands a person administers. Being a member or deputy of other bands is always free. |
+
+**Removed** (218): `deputies`, `custom_templates`, `gear_items`. Their guards are dropped and the keys disappear from the app; deputies, templates, gear and to-do lists are unlimited on every plan.
+
+**The month is the band's.** New column `bands.time_zone` (IANA name, 216): new bands take the creating device's zone; existing bands are backfilled from an admin's device zone when known, else `America/New_York`. Every monthly count and the plan-ending notices use it (replacing the hard-coded `Europe/Rome` of 160–164). The app shows the day the monthly allowance renews before a send. A change of zone applies from the next month.
+
+### 0.4 Other rules
+
+- **Limits, trial and checkout switch on the same day**: the day a payment path works. This replaces decision 2 of §13 (limits on 1 January even without Paddle).
+- **The trial is ours, not the provider's**: Pro for `plan_settings.trial_days`, once per account, no card (`bw_start_trial`, 164). Store and Paddle products carry no free trial.
+- **Founding bands** (replaces the `min_members`/`active_days` rule of 164, 220): a band that **created at least one rehearsal or gig during the beta** (before the launch date), with no minimum of members; test bands are excluded by id (`plan_settings.founding_rules.exclude_band_ids`). They get Pro for the founding window; activating a paid plan **within the window** gives the founding price, kept while the subscription stays active (monthly ↔ annual keeps it; going back to Free ends it; a payment recovered in time keeps it). A payer who is admin of a founding band gets the founding Bandleader price. The partner band keeps Pro forever (not extended to other bands).
+- **The stage manager (Regia)** can be given by an admin to a member for one gig (219). Not a plan feature.
+- **Members are paid for real** (221, not a plan feature): see the M1 phase below.
+- **Renewal notice** 7 days before an annual renewal; cancellation in one step (store or Paddle portal).
+- Members never see prices: "Ask your band admin".
+
+### 0.5 Billing providers (decided 2026-12-05)
+
+- **In the app: in-app purchase** (Apple IAP on iOS, Google Play Billing on Play builds). **On the web and in the GitHub APK: Paddle.**
+- **RevenueCat** unifies them: entitlements `pro` and `bandleader`; two offerings, standard and founder, with **the same package ids**, so the paywall code is the same and the app picks the offering by the band's founder status. Product identifiers are the same SKU labels in every store and in Paddle (`custom_data.sku`); the list of ids lives in the owner's local billing file, not here.
+- **The band's plan stays in our database**: RevenueCat (and Paddle) webhooks → our Edge Function → `billing_accounts` / `band_plans`. RevenueCat's app user id is the payer's user id; the band id travels with the purchase. The app never trusts a client-side receipt for limits.
+- §8.2 option A is superseded: in-app purchase is offered in the app (sandbox on TestFlight and in RevenueCat's Test Store until the store products exist).
+- Owner-only setup still missing: Paddle verification and sandbox, the Paddle key in RevenueCat, App Store key and subscriptions, Play service account and products.
+
+### 0.6 Phases from 2026-12-05 (replaces §10 for the remaining work)
+
+Each PR: failing-first tests, lint + types + vitest before push, required checks green, merged after checks, no `[deploy]`. Migrations: rollback dry run without the file's own `BEGIN;`/`COMMIT;`; **additive** ones are applied after a clean dry run (owner's standing OK, notice after); anything that changes an existing function, constraint, policy or grant waits for the owner's explicit OK. Every new screen checked on the simulators and every Duo posture before merge.
+
+| Phase | Content | Migration | Depends on |
+| --- | --- | --- | --- |
+| L0 | This revision | — | — |
+| S1 | Site: plans page and Terms, Privacy and refund policy (seller: an individual), for Paddle's review | — | owner OK on the texts |
+| L1 | `maestro` → `bandleader` (constraints, resolver, `plans.ts`, texts, fixtures); `bands.time_zone` + backfill; monthly counts in the band's zone | 216 (changes constraints and functions: explicit OK) | L0 |
+| L2 | `client_events_month` key and guard; old send keys retired | 217 (explicit OK) | L1 |
+| L3 | Guards for deputies, templates and gear dropped; storage paths checked; prompts and meters for removed keys gone | 218 (explicit OK) | L2 |
+| L4 | Regia for a member, per gig, enforced on the server | 219 | — (parallel) |
+| M1 | Member payouts: shares locked until the client paid in full; per-member "Pay" (prefilled link where one exists, copy recipient + amount for bank-app rails, free text "Other", cash and check; methods by member country; no dedicated method for Russia); a payout closes only when the member taps "Received"; reminders after 3 days; payout details visible only to the member and the band's admins | 221 (new table + grants: explicit OK) | — (parallel) |
+| L5 | Bandleader in the app and on the server (§0.2) | in L1/L7 | L1 |
+| L6 | Founding report and grant with the §0.4 rule | 220 | L1 |
+| L7 | Billing: RevenueCat SDK in the app, webhook → our tables, Paddle web checkout and portal, renewal notice, daily reconciliation; sandbox / Test Store first | functions | L5 |
+| L8 | Plan screen and prompts in every language; Academy, both handbooks, demo data | — | L1–L7 |
+| L9 | Release gate: everything with plans off (identical to today) and on in demo; simulators, Android emulator, Duo postures; launch drill on the owner's test band | — | all |
+
+### 0.7 Launch
+
+1. Release with the plans **off** (web, APK, TestFlight), by the owner, so installed builds carry the code.
+2. Founding report read by the owner.
+3. On the day the payment path works, with the owner's word: founding and partner grants, minimum version, `plans_enforced`, `plans_trial` and `plans_checkout` on together.
+
+---
+
 ## 1. Summary and order of work
 
-- **Billing is per band.** One admin pays. Members and deputies never pay. **Maestro** is one payer account covering several Pro bands.
+- **Billing is per band.** One admin pays. Members and deputies never pay. **Bandleader** (was Maestro, §0) is one payer account covering several Pro bands.
 - **Free has every tool.** Limits are on quantity and customisation only. Each limit is a key with a value per plan, stored in the database.
 - **Everything is built switched off.** The global switch `plans_enforced` stays off until 1 January. While it is off, every band behaves exactly as today in the beta (everything unlimited, `IS_BETA` semantics).
 - **On 1 January the switch is flipped server-side, with no new release.** The app and the server read the same switch.
@@ -301,7 +384,9 @@ Built in P4, with these choices:
 - Push to testers on the notice day: "Update before 1 January".
 - Revokes or column changes that would break old builds still wait for every build to update (the 119 rule).
 
-## 8. Store rules: Apple and Google (decision needed)
+## 8. Store rules: Apple and Google (superseded by §0.5)
+
+> 2026-12-05: in-app purchase in the app (Apple IAP, Google Play Billing) and Paddle on the web and the GitHub APK, unified by RevenueCat (§0.5). The analysis below is kept for the record.
 
 ### 8.1 Apple, as of 2026-11-18
 
@@ -347,6 +432,8 @@ Built in P4, with these choices:
 
 ## 10. Phases and PRs
 
+> 2026-12-05: P1–P5 are built (switched off). The remaining work follows §0.6.
+
 Every PR: failing-first tests, the 5 required CI checks green, merged after checks, **no `[deploy]`**. Migrations applied by hand only after the dry run and the user's OK. Each phase ends at "merged + applied"; the release is separate (§11).
 
 | Phase | PR content | Tests written first | Depends on |
@@ -375,6 +462,8 @@ The rules of `next-big-updates.md` §8 apply unchanged (failing-first, 10 device
 
 ## 12. Timeline to mid-December and 1 January
 
+> 2026-12-05: superseded by §0.6–§0.7. The launch is the day a payment path works.
+
 Wall-clock, with the pace seen so far (A1b: about 20 minutes of coding and 20 minutes of CI). A typical PR here is 30–90 minutes of coding plus about 20 minutes of CI, plus the migration dry run and the user's OK where there is a migration. The user's answers and OKs are the slowest part.
 
 | When | What |
@@ -398,7 +487,8 @@ Slack: about two weeks before mid-December (A2–A4 end earlier than first plann
 2. ~~**If Paddle is not live on 1 January**~~ **Decided 2026-11-18:** switch the limits on anyway (founding bands have their free months, new bands get the trial); `plans_checkout` is turned on the day Paddle is verified.
 3. ~~**Admins over the limit after a downgrade (§4.2)**~~ **Decided 2026-11-18:** after the grace period only the payer (or the band creator) stays admin; the others become members, warned before.
 4. ~~**Minimum version on 1 January (§7.2)**~~ **Decided 2026-11-18:** block builds older than the mid-December release, with an "Update" button.
-5. **Google Play** (still open, no hurry): stay APK-only for now (recommended); if Play later, external link (10%).
+5. **Google Play**: ~~stay APK-only~~ **Decided 2026-12-05:** Play builds use Google Play Billing through RevenueCat; the GitHub APK keeps Paddle on the web (§0.5).
+6. **Decided 2026-12-05:** Maestro becomes Bandleader; agency mode out; Gig Pass after launch; one client-event key; deputies, templates and gear unlimited; Regia for a member; founding rule of §0.4; limits only with checkout; trial on our server (§0).
 
 ## 14. Sources checked (2026-11-18)
 
