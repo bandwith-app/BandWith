@@ -71,7 +71,10 @@ interface Options {
   setlistId?: string;
   /** Stage mode is open. */
   open: boolean;
-  /** Band admins only can be the Regia. */
+  /**
+   * May be the Regia: a band admin, or the member an admin named this
+   * event's stage manager (219, lib/stageManager.ts canLeadStage).
+   */
   isAdmin: boolean;
   /** First name shown to the others when this device takes the Regia. */
   myName?: string | null;
@@ -140,8 +143,9 @@ const online = () => (typeof navigator === 'undefined' ? true : navigator.onLine
 const IDLE: RegiaPlayerSnapshot = { status: 'idle', positionMs: 0, durationMs: null };
 
 /**
- * Stage manager mode ("Regia"): one admin device per gig plays the songs'
- * audio out to the mixer; Play on any song makes it everyone's current song.
+ * Stage manager mode ("Regia"): one device per gig (an admin's, or the
+ * member's an admin named for this event) plays the songs' audio out to the
+ * mixer; Play on any song makes it everyone's current song.
  *
  * - On the Regia: the audio of tonight's songs is downloaded first (no
  *   network on stage), one player plays it, and a RegiaState goes to the

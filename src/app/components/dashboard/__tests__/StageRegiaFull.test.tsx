@@ -190,6 +190,21 @@ describe('Stage manager full screen (StageRegiaFull)', () => {
     expect(layer()).toBeTruthy();
   });
 
+  // Plans L4 (219): a member named the stage manager is no admin: their way out says Live.
+  it('a member named stage manager goes "Back to Live", asked first the same way', () => {
+    const r = regia({ status: 'playing', loadedId: 'r1' });
+    render(stage(r, live({ canEdit: false, canReorder: false })));
+    expect(within(layer()).queryByRole('button', { name: 'Back to admin' })).toBeNull();
+    fireEvent.click(within(layer()).getByRole('button', { name: 'Back to Live' }));
+    const ask = screen.getByRole('alertdialog', { name: 'Back to Live?' });
+    expect(ask).toHaveTextContent('The audio keeps playing');
+    fireEvent.click(within(ask).getByRole('button', { name: 'Back to Live' }));
+    expect(screen.queryByRole('dialog', { name: 'Stage manager' })).toBeNull();
+    expect(r.stop).not.toHaveBeenCalled();
+    // Nothing that adds to the setlist.
+    expect(screen.queryByRole('button', { name: 'Play a song not in the setlist' })).toBeNull();
+  });
+
   it('turning the Regia on opens it again after Back to admin', () => {
     localStorage.setItem('bw-regia-full-v1', '0');
     const l = live();

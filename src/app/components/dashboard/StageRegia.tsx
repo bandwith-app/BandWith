@@ -237,7 +237,7 @@ export const RegiaBar: React.FC<BarProps> = ({ regia, songs, currentIndex, canAd
     return (
       <div className={cn('flex items-center justify-between gap-3 shrink-0 rounded-[16px] border border-white/25 px-4 py-2', className)} role="status">
         <span className="bw-body-sm text-white/80 min-w-0">
-          {regia.lostTo ? t('{name} is now the stage manager. Your audio stopped.', { name: regia.lostTo }) : t('Another admin is now the stage manager. Your audio stopped.')}
+          {regia.lostTo ? t('{name} is now the stage manager. Your audio stopped.', { name: regia.lostTo }) : t('Someone else is now the stage manager. Your audio stopped.')}
         </span>
         <button
           type="button"

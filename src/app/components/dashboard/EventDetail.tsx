@@ -32,6 +32,10 @@ import { MiniPlayerEndSpacer } from '@/app/components/ui/MiniPlayerEndSpacer';
 import { isOwedPayout } from '@/lib/payoutsDue';
 import { supabase } from '@/lib/supabase';
 import { useBand } from '@/lib/BandContext';
+import { isStageManager, stageManagerChoices } from '@/lib/stageManager';
+import { setEventStageManager } from '@/lib/services/stageManager';
+import { StageManagerRow } from '@/app/components/event/StageManagerRow';
+import { personName } from '@/lib/personName';
 import { stageUnitsFor } from '@/lib/stageUnits';
 import { agreedFromQuote, differsFromAgreed, feeNoteOf } from '@/lib/gigAmount';
 import { cn } from '@/app/components/ui/utils';
@@ -830,6 +834,12 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   const canStage = stageKind !== null;
   const isRehearsalLive = stageKind === 'rehearsal';
   const openStageLabel = t('Open Live');
+  // The stage manager of this event (plans L4, 219): the member an admin
+  // named leads its Live like an admin (the Regia, the band's screens), here
+  // only. Saving to the setlist or the band's settings stays the admins'.
+  const stageManagerId = event.stageManagerUserId ?? null;
+  const iAmStageManager = !isPersonalGig && isStageManager(currentUserId, stageManagerId);
+  const canLead = isAdmin || iAmStageManager;
 
   // Live Stage mode: the admin's song steps and new order reach every
   // member with Stage mode open (private channel, migration 085).
@@ -847,13 +857,15 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     setlistId: event.setlistId,
     songs: stageSongs,
     open: isStageOpen,
-    isLeader: isAdmin,
+    isLeader: canLead,
+    canEdit: isAdmin,
     session: sessionBridge,
     regia: regiaBridge,
     v2: liveV2,
   });
-  // Stage manager mode: an admin's device wired to the mixer plays the songs'
-  // audio; Play moves the whole band to that song (useStageRegia).
+  // Stage manager mode: a device wired to the mixer (an admin's, or the
+  // member's named for this event) plays the songs' audio; Play moves the
+  // whole band to that song (useStageRegia).
   const regiaName = useMemo(() => {
     const me = currentUserId ? (dbMembers ?? []).find((m) => m.userId === currentUserId) : undefined;
     return me?.name?.trim().split(/\s+/)[0] ?? null;
@@ -865,7 +877,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     eventId: isPersonalGig ? undefined : event.eventId,
     setlistId: event.setlistId,
     open: isStageOpen,
-    isAdmin,
+    isAdmin: canLead,
     myName: regiaName,
     clientId: stageLive.clientId,
     send: stageLive.sendRegia,
@@ -897,11 +909,12 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     v2: liveV2,
   });
   const wedgeCountStop = wedgeCount.counting && wedgeCount.mine;
-  // Audio on this device (admins: whoever can be the stage manager): the
-  // setlist's song files ahead of time, so Stage mode plays them with no
-  // internet; on its own in the days before a confirmed gig or a rehearsal (the phone app).
+  // Audio on this device (whoever can be the stage manager: the admins, and
+  // the member named for this event): the setlist's song files ahead of time,
+  // so Stage mode plays them with no internet; on its own in the days before
+  // a confirmed gig or a rehearsal (the phone app).
   const offlineAudio =
-    isAdmin && !isPersonalGig && !isQuote && !isPast && !setlistLoading && setlistSongs.some((s) => !!s.audio) ? (
+    canLead && !isPersonalGig && !isQuote && !isPast && !setlistLoading && setlistSongs.some((s) => !!s.audio) ? (
       <OfflineAudioCard
         songs={setlistSongs}
         rehearsal={isRehearsal}
@@ -911,6 +924,35 @@ export const EventDetail: React.FC<EventDetailProps> = ({
           inPrefetchWindow(event.date, localToday())
         }
       />
+    ) : null;
+  // Who is the stage manager: admins name a member (or keep it to themselves); the member named is told.
+  const stageChoices = useMemo(() => {
+    const roster = (bands ?? []).find((b) => b.id === event.band_id) ?? (selectedBand?.id === event.band_id ? selectedBand : undefined);
+    return stageManagerChoices(
+      (roster?.members ?? []).map((m) => ({
+        userId: m.user_id,
+        name: personName(m.profile ?? {}, '') || m.stage_name || t('Member'),
+        isAdmin: m.role === 'admin',
+        active: m.is_active !== false,
+      })),
+      stageManagerId,
+    );
+  }, [bands, selectedBand, event.band_id, stageManagerId, t]);
+  const assignStageManager = useCallback(
+    async (userId: string | null) => {
+      if (!event.eventId) return { error: new Error('no event') };
+      const res = await setEventStageManager(event.eventId, userId);
+      if (!res.error) {
+        setPatched((prev) => ({ ...prev, stageManagerUserId: userId ?? undefined }));
+        onEventUpdated?.();
+      }
+      return res;
+    },
+    [event.eventId, onEventUpdated],
+  );
+  const stageManagerRow =
+    canStage && !isPersonalGig && !isQuote && !isPast && !!event.eventId && !!event.band_id && (isAdmin || iAmStageManager) ? (
+      <StageManagerRow canAssign={isAdmin} mine={iAmStageManager} current={stageManagerId} choices={stageChoices} online={online} onAssign={assignStageManager} />
     ) : null;
   // Live-ready songs (§4): how many songs Live can't follow well yet, and which (fixes for admins, D5).
   const liveReadiness =
@@ -990,8 +1032,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   const pageNoteSheets = useNoteSheets(rehearsalNotes);
   // The Bluetooth key is fetched while online, so Stage mode can sync offline on stage.
   useEffect(() => {
-    if (canStage) prefetchStageKey(event.eventId, isAdmin);
-  }, [canStage, event.eventId, isAdmin]);
+    if (canStage) prefetchStageKey(event.eventId, canLead);
+  }, [canStage, event.eventId, canLead]);
   const isGigDay = isLiveDay(gigTimes);
   // "Go live" opens the gig (or rehearsal) straight in live mode: on open, and
   // again when it comes for the gig already open in the side pane (iPad, Duo).
@@ -2084,6 +2126,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                   )}
                   {liveReadiness}
                   {offlineReady}
+                  {stageManagerRow}
                   {offlineAudio}
                 </section>
               )}
@@ -2152,6 +2195,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
               )}
               {/* Tablets (gig workspace tabs): offline readiness sits in the overview too. */}
               {tab === 'overview' && offlineReady}
+              {/* The stage manager of this gig (L4): on the first tab too, by the way into Live. */}
+              {tab === 'overview' && stageManagerRow}
 
               {/* ─── GEAR KIT (094; self-contained) ─── */}
               {(tab ? tab === 'rider' : true) && !isPersonalGig && !isRehearsal && !isQuote && !!event.band_id && !!event.eventId && (
@@ -2501,6 +2546,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                   )}
                   {liveReadiness}
                   {offlineReady}
+                  {stageManagerRow}
                   {offlineAudio}
                 </section>
               )}
@@ -2543,6 +2589,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                   )}
                   {liveReadiness}
                   {offlineReady}
+                  {stageManagerRow}
                   {offlineAudio}
                 </section>
               )}
@@ -3450,7 +3497,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                 }
               : null
           }
-          style={stageLive.isLeader && event.band_id ? { value: countStyle, set: setCountStyle, failed: countStyleFailed } : null}
+          style={stageLive.isLeader && stageLive.canEdit && event.band_id ? { value: countStyle, set: setCountStyle, failed: countStyleFailed } : null}
         />
       )}
 

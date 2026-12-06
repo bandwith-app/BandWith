@@ -258,6 +258,7 @@ const eventToEventItem = (event: Event): EventItem => {
     notes: event.notes || undefined,
     createdBy: event.created_by || undefined,
     setlistId: event.setlist_id || undefined,
+    stageManagerUserId: event.stage_manager_user_id || undefined,
     clientName: event.client_name || undefined,
     internalNotes: event.internal_notes || undefined,
     venueAddress: event.venue_address || undefined,
@@ -928,9 +929,10 @@ export default function AuthenticatedApp() {
     return [];
   }, [masterEventsList, eventMembersMap, isAdminOfBand, user?.id, bandLookup, realBand?.name]);
 
-  // The days before a confirmed gig or a rehearsal, with internet: an admin's phone fetches
-  // the setlist's song files for the stage manager (no signal at the venue).
-  useAudioPrefetch(events, isAdminOfBand);
+  // The days before a confirmed gig or a rehearsal, with internet: the phone of whoever can be
+  // its stage manager (an admin, or the member named on it, 219) fetches the setlist's song
+  // files (no signal at the venue).
+  useAudioPrefetch(events, isAdminOfBand, user?.id);
   // Live packs (plan §3.2): tidied on open/resume, downloaded ahead once agreed.
   const myBandIds = useMemo(() => (bandsLoading ? null : (realBands ?? []).map((b) => b.id)), [bandsLoading, realBands]);
   useLivePackPrefetch(events, user?.id, myBandIds);

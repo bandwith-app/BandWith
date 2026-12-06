@@ -102,6 +102,8 @@ export interface StageRegiaFullProps {
   onAddSong: () => void;
   /** Back to the admin's Stage screen (the audio keeps playing). */
   onExit: () => void;
+  /** The stage manager is a band admin ("Back to admin"); a member named for this event goes "Back to Live" (219). Default: an admin. */
+  admin?: boolean;
   accent: string;
   /**
    * Live v2: Play in sync is Live's Play (counted in, the shared playhead
@@ -128,10 +130,13 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
   canAddSongs,
   onAddSong,
   onExit,
+  admin = true,
   accent,
   sync,
 }) => {
   const t = useT();
+  const backLabel = admin ? t('Back to admin') : t('Back to Live');
+  const backAsk = admin ? t('Back to admin?') : t('Back to Live?');
   const { w, h } = useViewport();
   const { twoPane } = useRailLayout();
   const laptop = useLaptopPose();
@@ -314,11 +319,11 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
         haptic.tap();
         setConfirming(true);
       }}
-      aria-label={compact ? t('Back to admin') : undefined}
+      aria-label={compact ? backLabel : undefined}
       className={cn('flex items-center gap-2 min-h-11 rounded-full border border-white/30 text-white bw-label-xs whitespace-nowrap shrink-0', compact ? 'w-11 justify-center' : 'px-3 self-start')}
     >
       <ArrowLeft className="w-4 h-4 shrink-0" aria-hidden />
-      {!compact && t('Back to admin')}
+      {!compact && backLabel}
     </button>
   );
 
@@ -600,11 +605,11 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
       <div
         role="alertdialog"
         aria-modal="true"
-        aria-label={t('Back to admin?')}
+        aria-label={backAsk}
         onClick={(e) => e.stopPropagation()}
         className="w-full max-w-[400px] flex flex-col gap-3 rounded-[20px] border border-white/25 bg-black px-5 py-4 text-white"
       >
-        <h2 className="bw-h3 normal-case">{t('Back to admin?')}</h2>
+        <h2 className="bw-h3 normal-case">{backAsk}</h2>
         <p className="bw-body-md text-white/80">{t('The audio keeps playing. The stage manager bar in Stage brings you back here.')}</p>
         <span className="flex gap-2 justify-end flex-wrap">
           <button type="button" onClick={() => setConfirming(false)} className="min-h-11 px-4 rounded-full border border-white/40 text-white bw-label-sm">
@@ -620,7 +625,7 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
             className="min-h-11 px-4 rounded-full text-black bw-label-sm"
             style={{ backgroundColor: accent }}
           >
-            {t('Back to admin')}
+            {backLabel}
           </button>
         </span>
       </div>

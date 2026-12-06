@@ -103,7 +103,7 @@ export const liveV2Texts: AreaText['articles'] = [
           ["**Für Proben**", "**Klick** und **Einzählen** öffnen den Klick und die Optionen zum Einzählen (siehe [[stage-click]] und [[count-in]])."],
           ["**Während der Song läuft**", "**Wiederholen** und **Tap Tempo** des Leaders, sichtbar während die Band den Song spielt (siehe [[live-v2-lead-a-song]])."],
           ["Deine Notizen", "Der Schalter und die Tasten für deine eigenen Notizen zu diesem Song (siehe [[my-notes-and-files]])."],
-          ["**Regie: Audio von hier**", "Nur Admins: macht dieses Gerät zu dem, das das Audio der Songs abspielt (siehe [[stage-manager]]). Sobald es spielt, sind seine Bedienelemente wieder auf dem Bildschirm."],
+          ["**Regie: Audio von hier**", "Admins und das für das Event als Regie gewählte Mitglied: macht dieses Gerät zu dem, das das Audio der Songs abspielt (siehe [[stage-manager]]). Sobald es spielt, sind seine Bedienelemente wieder auf dem Bildschirm."],
           ["**Vollbild**", "Gibt Live den ganzen Bildschirm. Die Leiste und die Tasten bleiben."],
           ["**Live beenden**", "Schließt Live."],
         ],
