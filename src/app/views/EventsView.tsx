@@ -1302,7 +1302,8 @@ export const EventsView: React.FC<EventsViewProps> = ({
                                         <span className="truncate">{bandMarkOf(ev)!.name}</span>
                                       </span>
                                     )}
-                                    <span className="bw-h3 truncate">{ev.title}</span>
+                                    {/* Two lines for a long title in a narrow pane (the closed Duo cut "Hudson Valley Weddi…"). */}
+                                    <span className="bw-h3 line-clamp-2 [overflow-wrap:anywhere]">{ev.title}</span>
                                     <span className="bw-body-sm text-sheet-foreground/70 truncate">
                                       {ev.time ? formatEventTime(ev.time) : t('Time TBD')}{ev.location && ev.location !== 'TBD' ? ` · ${ev.location}` : ''}
                                     </span>
