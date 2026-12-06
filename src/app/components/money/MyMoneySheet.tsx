@@ -111,8 +111,8 @@ export const MyMoneySheet: React.FC<{
   }, [open, bandId, userId, range, t]);
 
   const totals = useMemo(() => (rows ? statementTotals(rows, today) : null), [rows, today]);
-  // What the gigs already played are worth: paid + still due.
-  const yearTotal = totals ? Math.round((totals.paid + totals.due) * 100) / 100 : 0;
+  // What the gigs already played are worth: paid, sent and not confirmed yet, still due.
+  const yearTotal = totals ? Math.round((totals.paid + totals.sent + totals.due) * 100) / 100 : 0;
 
   const download = async () => {
     if (!rows || making) return;

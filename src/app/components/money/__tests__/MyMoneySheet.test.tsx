@@ -135,6 +135,8 @@ describe('My money: "Received" and how I get paid', () => {
     const list = within(await screen.findByRole('list', { name: 'Gigs' }));
     expect(screen.getByTestId('my-money-paid').textContent).toContain('$250.00');
     expect(screen.getByTestId('my-money-sent').textContent).toContain('$300.00');
+    // The gig was played: its money counts in the year, confirmed or not.
+    expect(within(screen.getByTestId('my-money-total')).getByLabelText('$550.00')).toBeTruthy();
     const open = list.getAllByRole('listitem')[1];
     expect(open.textContent).toContain('Sent · Venmo · Nov 27');
     fireEvent.click(within(open).getByRole('button', { name: 'Received: Summer Fest Opening' }));

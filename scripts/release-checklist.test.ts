@@ -100,7 +100,7 @@ describe('release checklist, round 6 (review #278)', () => {
 describe('release order with 192–197, 177 out of this release (main, 11-22)', () => {
   // 194 and 184 before 175 (main, 11-22): send-push goes out once, right
   // after 175, with both of them already in, so neither fallback runs.
-  const sequence = ['171', '174', '194', '184', '175', '176', '178', '180', '192', '193', '181', '182', '183', '185', '186', '187', '188', '189', '190', '191', '195', '196', '197', '199', '200', '201', '202', '203', '204', '205', '206', '207', '208', '209', '210', '211', '212', '213', '215'];
+  const sequence = ['171', '174', '194', '184', '175', '176', '178', '180', '192', '193', '181', '182', '183', '185', '186', '187', '188', '189', '190', '191', '195', '196', '197', '199', '200', '201', '202', '203', '204', '205', '206', '207', '208', '209', '210', '211', '212', '213', '215', '221'];
 
   it('the apply step lists every migration once, in an order that keeps the dependencies', () => {
     const line = applyStep.split('\n').find((l) => /^\s+4\. /.test(l)) ?? '';
@@ -146,6 +146,9 @@ describe('release order with 192–197, 177 out of this release (main, 11-22)', 
     before('203', '215');
     expect(checklist).toMatch(/\*\*203 → 215\*\*, \*\*hard\*\*/);
     expect(checklist).toMatch(/\*\*211 → 212\*\*, \*\*hard\*\*/);
+    // 221 widens 207's paid_method check and follows its payout columns (it stops without 207).
+    before('207', '221');
+    expect(checklist).toMatch(/\*\*207 → 221\*\*, \*\*hard\*\*/);
   });
 
   it('177 is not applied in this release: not in the apply step nor in stage 3, but in the sunset list', () => {
@@ -180,6 +183,9 @@ describe('release order with 192–197, 177 out of this release (main, 11-22)', 
     // 207 (F3, #422): payout method, date and note, the four functions and the trigger that clears them.
     expect(checkSql).toMatch(/\('207', EXISTS \(SELECT 1 FROM col WHERE t = 'event_members' AND c = 'paid_method'\)/);
     expect(checkSql).toMatch(/'207'[\s\S]*bw_member_statement[\s\S]*bw_paid_details_follow_paid_at/);
+    // 221 (M1, #475): receipts, the payout preference, the pay / confirm functions and the trigger that drops a receipt with its payout.
+    expect(checkSql).toMatch(/\('221', to_regclass\('public\.payout_receipts'\) IS NOT NULL/);
+    expect(checkSql).toMatch(/'221'[\s\S]*member_payout_prefs_select_own[\s\S]*bw_confirm_payout_received[\s\S]*bw_payout_receipt_follows_payout/);
     // 211 (F5, #432): the invoice series, the number on the quote link, the function that gives it and the trigger that stamps it.
     expect(checkSql).toMatch(/\('211', to_regclass\('public\.band_invoice_counters'\) IS NOT NULL/);
     expect(checkSql).toMatch(/'211'[\s\S]*bw_quote_invoice_assign[\s\S]*bw_quote_balance_stamp_invoice/);
@@ -317,7 +323,7 @@ const releaseOrder = () => {
 describe('every proof takes a marker from the final body (Codex, review #278)', () => {
   it('each migration with a function is proven by at least one body marker, not by its objects alone', () => {
     // 172: already live. 173 and 170 (frozen on main): one version only, their tables. 177: no function (a bucket flag). 171: its trigger (below).
-    const objectsOnly = new Set(['170', '171', '172', '173', '177', '199', '200', '201', '202', '203', '204', '205', '206', '207', '208', '210', '215']);
+    const objectsOnly = new Set(['170', '171', '172', '173', '177', '199', '200', '201', '202', '203', '204', '205', '206', '207', '208', '210', '215', '221']);
     for (const n of releaseOrder().filter((x) => !objectsOnly.has(x))) {
       expect(markers.filter((k) => k.m === n).length, `${n} has a body marker`).toBeGreaterThan(0);
     }
