@@ -429,12 +429,13 @@ FROM (VALUES
           AND EXISTS (SELECT 1 FROM pg_policies p WHERE p.schemaname = 'public' AND p.tablename = 'member_payout_prefs' AND p.policyname = 'member_payout_prefs_select_own')
           AND EXISTS (SELECT 1 FROM fn WHERE n = 'bw_payout_receipts')
           AND EXISTS (SELECT 1 FROM fn WHERE n = 'bw_confirm_payout_received')
+          AND EXISTS (SELECT 1 FROM fn WHERE n = 'bw_close_unconfirmed_payout')
           AND EXISTS (SELECT 1 FROM fn WHERE n = 'bw_pay_member')
           AND EXISTS (SELECT 1 FROM fn WHERE n = 'bw_pay_event_members')
           AND EXISTS (SELECT 1 FROM fn WHERE n = 'bw_set_my_payout_pref')
           AND EXISTS (SELECT 1 FROM fn WHERE n = 'bw_event_payout_prefs')
           AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_payout_receipt_follows_payout' AND tg.tgrelid = to_regclass('public.event_members')),
-          'tables payout_receipts, member_payout_prefs with policy member_payout_prefs_select_own; functions bw_payout_receipts, bw_confirm_payout_received, bw_pay_member, bw_pay_event_members, bw_set_my_payout_pref, bw_event_payout_prefs; trigger bw_payout_receipt_follows_payout')
+          'tables payout_receipts, member_payout_prefs with policy member_payout_prefs_select_own; functions bw_payout_receipts, bw_confirm_payout_received, bw_close_unconfirmed_payout, bw_pay_member, bw_pay_event_members, bw_set_my_payout_pref, bw_event_payout_prefs; trigger bw_payout_receipt_follows_payout')
 ) AS v(m, applied, proof)
 LEFT JOIN marked mk ON mk.m = v.m
 LEFT JOIN source src ON src.m = v.m

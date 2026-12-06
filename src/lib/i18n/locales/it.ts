@@ -5706,6 +5706,14 @@ const dict: Dictionary = {
   "{amount} sent to you": "Ti hanno inviato {amount}",
   "{amount} was sent and is waiting for the musician’s “Received”. It counts as paid once they confirm.": "{amount} sono stati inviati e aspettano il «Ricevuto» del musicista. Contano come pagati quando conferma.",
   "{name} has not said how they want to be paid yet. Pay them as you agreed, then mark it here.": "{name} non ha ancora indicato come vuole essere pagato. Paga come vi siete accordati, poi segnalo qui.",
+  "A payout can be closed 30 days after it was sent.": "Un pagamento si può chiudere 30 giorni dopo l’invio.",
+  "Not confirmed in 30 days": "Non confermato da 30 giorni",
+  "Closed by an admin, not confirmed": "Chiuso da un admin, non confermato",
+  "Close the payout of {name}": "Chiudi il pagamento di {name}",
+  "Close|payout": "Chiudi",
+  "Close this payout?": "Chiudere questo pagamento?",
+  "{name} has not confirmed {amount} in 30 days. It will count as paid, on record as closed by an admin and not confirmed by the musician.": "{name} non ha confermato {amount} in 30 giorni. Conterà come pagato e resterà registrato come chiuso da un admin, non confermato dal musicista.",
+  "Close payout": "Chiudi pagamento",
 };
 
 export default dict;

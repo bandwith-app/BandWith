@@ -15,6 +15,7 @@ const db = vi.hoisted(() => ({
   markAll: vi.fn(),
   payOne: vi.fn(),
   confirm: vi.fn(),
+  close: vi.fn(),
 }));
 vi.mock('@/lib/supabase', () => {
   const chain: any = new Proxy(function () {}, {
@@ -30,7 +31,9 @@ vi.mock('@/lib/services/payouts', () => ({
   payMember: db.payOne,
   payEventMembers: db.markAll,
   confirmPayoutReceived: db.confirm,
+  closeUnconfirmedPayout: db.close,
   isSharesLocked: (e: { code?: string } | null) => e?.code === 'BW221',
+  isTooEarlyToClose: (e: { code?: string } | null) => e?.code === 'BW222',
 }));
 
 import { useEventMembers } from '../useEventMembers';
@@ -199,6 +202,62 @@ describe('useEventMembers: sent, received, locked (221)', () => {
     expect(ok).toBe(true);
     expect(db.confirm).toHaveBeenCalledWith('evt-1');
     expect(result.current.members![0].receivedAt).toBe('2026-11-29T15:00:00Z');
+  });
+
+  it('an admin closes a payout nobody confirmed: paid, and marked as closed by an admin', async () => {
+    db.payouts.mockResolvedValue(with221());
+    db.close.mockResolvedValue({ data: { event_id: 'evt-1', user_id: 'u-1', received_at: '2026-12-30T10:00:00Z', by_member: false, by_admin: true }, error: null });
+    const { result } = renderHook(() => useEventMembers(opts));
+    await waitFor(() => expect(result.current.members?.length).toBe(2));
+    let ok: boolean | undefined;
+    await act(async () => {
+      ok = await result.current.closeUnconfirmed('u-1');
+    });
+    expect(ok).toBe(true);
+    expect(db.close).toHaveBeenCalledWith('evt-1', 'u-1');
+    expect(result.current.members![0]).toMatchObject({ receivedAt: '2026-12-30T10:00:00Z', closedByAdmin: true });
+    expect(result.current.closing).toBeNull();
+  });
+
+  it('the musician confirmed in the meantime: the row shows their confirmation, not an admin close', async () => {
+    db.payouts.mockResolvedValue(with221());
+    db.close.mockResolvedValue({ data: { event_id: 'evt-1', user_id: 'u-1', received_at: '2026-12-29T10:00:00Z', by_member: true, by_admin: false }, error: null });
+    const { result } = renderHook(() => useEventMembers(opts));
+    await waitFor(() => expect(result.current.members?.length).toBe(2));
+    await act(async () => {
+      await result.current.closeUnconfirmed('u-1');
+    });
+    expect(result.current.members![0]).toMatchObject({ receivedAt: '2026-12-29T10:00:00Z', closedByAdmin: false });
+  });
+
+  it('too early, or the server did not answer: the payout stays open and the reason is in words', async () => {
+    db.payouts.mockResolvedValue(with221());
+    db.close.mockResolvedValue({ data: null, error: Object.assign(new Error('A payout can be closed 30 days after it was sent'), { code: 'BW222' }) });
+    const { result } = renderHook(() => useEventMembers(opts));
+    await waitFor(() => expect(result.current.members?.length).toBe(2));
+    let ok: boolean | undefined;
+    await act(async () => {
+      ok = await result.current.closeUnconfirmed('u-1');
+    });
+    expect(ok).toBe(false);
+    expect(result.current.members![0].receivedAt).toBeNull();
+    expect(result.current.markError).toMatch(/30 days/);
+    db.close.mockResolvedValue({ data: null, error: new Error('offline') });
+    await act(async () => {
+      await result.current.closeUnconfirmed('u-1');
+    });
+    expect(result.current.members![0].receivedAt).toBeNull();
+    expect(result.current.markError).toMatch(/connection/);
+  });
+
+  it('a payout closed by an admin loads as closed by an admin', async () => {
+    const data = with221();
+    Object.assign(data.data[0], { received_at: '2026-12-30T10:00:00Z', closed_by_admin: true });
+    db.payouts.mockResolvedValue(data);
+    const { result } = renderHook(() => useEventMembers(opts));
+    await waitFor(() => expect(result.current.members?.length).toBe(2));
+    expect(result.current.members![0]).toMatchObject({ receivedAt: '2026-12-30T10:00:00Z', closedByAdmin: true });
+    expect(result.current.members![1].closedByAdmin).toBeFalsy();
   });
 
   it('a "Received" that does not reach the server leaves the payout open', async () => {

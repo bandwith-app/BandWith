@@ -1742,7 +1742,7 @@ const gigs: AreaModule = {
     },
     {
       id: 'payout-how-paid',
-      how: 'Open the web demo. Tap **Calendar**, then **Hudson Valley Wedding**, then **FEE & PAYOUTS** (on tablet, the **MONEY** tab). Tap the switch next to Lena P., pick **Zelle** and type a note.',
+      how: 'Open the web demo with the client of Hudson Valley Wedding marked as paid in full (capture.mjs sets it: until then the musicians’ shares are locked). Tap **Calendar**, then **Hudson Valley Wedding**, then **FEE & PAYOUTS** (on tablet, the **MONEY** tab). Tap **Pay** next to Lena P. and type a note.',
       role: 'admin',
       viewport: 'phone',
     },

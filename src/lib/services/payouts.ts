@@ -20,21 +20,31 @@ export interface EventMemberPayout extends EventMemberMoney {
    * database before 221 it is the payout's own paid_at: paid was closed.
    */
   received_at: string | null;
-  /** The member tapped "Received" (false: a payout closed before 221). */
+  /** The member tapped "Received" (false: closed before 221, or by an admin). */
   received_by_member: boolean;
+  /** An admin closed it after 30 days with no "Received" (221). */
+  closed_by_admin: boolean;
 }
 
-/** A member's "Received" (bw_payout_receipts, 221). */
+/** A closed payout (bw_payout_receipts, 221): the member's "Received", or an admin's close after 30 days. */
 export interface PayoutReceipt {
   event_id: string;
   user_id: string;
   received_at: string;
   by_member: boolean;
+  by_admin: boolean;
 }
+const receipt = (r: any): PayoutReceipt | null =>
+  r?.event_id && r?.user_id && r?.received_at
+    ? { event_id: r.event_id, user_id: r.user_id, received_at: r.received_at, by_member: r.by_member === true, by_admin: r.by_admin === true }
+    : null;
 
 /** The client has not paid the gig in full: the shares are locked (221). */
 export const SHARES_LOCKED = 'BW221';
 export const isSharesLocked = (err: unknown): boolean => !!err && (err as { code?: string }).code === SHARES_LOCKED;
+/** The payout was sent less than 30 days ago: an admin cannot close it yet (221). */
+export const TOO_EARLY_TO_CLOSE = 'BW222';
+export const isTooEarlyToClose = (err: unknown): boolean => !!err && (err as { code?: string }).code === TOO_EARLY_TO_CLOSE;
 const coded = (error: { message?: string; code?: string }): Error => Object.assign(new Error(error.message || ''), { code: error.code });
 
 /** A payout row as the write functions return it. */
@@ -70,7 +80,8 @@ export async function getPayoutReceipts(
   if (error) return { data: [], error: new Error(error.message), supported: true };
   const rows: PayoutReceipt[] = [];
   for (const r of Array.isArray(data) ? (data as any[]) : []) {
-    if (r?.event_id && r?.user_id && r?.received_at) rows.push({ event_id: r.event_id, user_id: r.user_id, received_at: r.received_at, by_member: r.by_member === true });
+    const got = receipt(r);
+    if (got) rows.push(got);
   }
   return { data: rows, error: null, supported: true };
 }
@@ -92,7 +103,7 @@ export async function getEventMemberPayouts(
     supabase.rpc('bw_event_member_payouts', { p_event_ids: eventIds }),
     getPayoutReceipts(eventIds),
   ]);
-  const closedAsPaid = (r: { paid_at: string | null }) => ({ received_at: r.paid_at, received_by_member: false });
+  const closedAsPaid = (r: { paid_at: string | null }) => ({ received_at: r.paid_at, received_by_member: false, closed_by_admin: false });
   if (error && isMissingRpc(error)) {
     const old = await getEventMemberMoney(eventIds);
     return { data: old.data.map((r) => ({ ...r, ...noDetails, ...closedAsPaid(r) })), error: old.error, detailsSupported: false, receiptsSupported: false };
@@ -107,7 +118,9 @@ export async function getEventMemberPayouts(
       event_id: r.event_id,
       fee: r.fee == null ? null : Number(r.fee),
       ...s,
-      ...(receipts.supported ? { received_at: s.paid_at ? got?.received_at ?? null : null, received_by_member: !!s.paid_at && !!got?.by_member } : closedAsPaid(s)),
+      ...(receipts.supported
+        ? { received_at: s.paid_at ? got?.received_at ?? null : null, received_by_member: !!s.paid_at && !!got?.by_member, closed_by_admin: !!s.paid_at && !!got?.by_admin }
+        : closedAsPaid(s)),
     };
   });
   return { data: rows, error: null, detailsSupported: true, receiptsSupported: receipts.supported };
@@ -175,7 +188,7 @@ export async function getMemberStatement(
   const paidIds = (Array.isArray(data) ? (data as any[]) : []).filter((r) => r?.paid_at && r?.event_id).map((r) => r.event_id as string);
   const receipts = await getPayoutReceipts(paidIds);
   if (receipts.error) return { data: [], error: receipts.error };
-  const receivedAt = new Map(receipts.data.filter((r) => r.user_id === userId).map((r) => [r.event_id, r.received_at]));
+  const own = new Map(receipts.data.filter((r) => r.user_id === userId).map((r) => [r.event_id, r]));
   const rows: StatementRow[] = (Array.isArray(data) ? data : []).map((r: any) => ({
     eventId: r.event_id,
     title: r.title || '',
@@ -187,7 +200,8 @@ export async function getMemberStatement(
     paidOn: day(r.paid_on),
     note: r.paid_note ?? null,
     // Before 221 there are no receipts: left out, the payout reads as paid.
-    ...(receipts.supported ? { receivedAt: r.paid_at ? receivedAt.get(r.event_id) ?? null : null } : {}),
+    ...(receipts.supported ? { receivedAt: r.paid_at ? own.get(r.event_id)?.received_at ?? null : null } : {}),
+    ...(r.paid_at && own.get(r.event_id)?.by_admin ? { closedByAdmin: true } : {}),
   }));
   return { data: rows, error: null };
 }
@@ -230,8 +244,19 @@ export async function payEventMembers(
 export async function confirmPayoutReceived(eventId: string): Promise<{ data: PayoutReceipt | null; error: Error | null }> {
   const { data, error } = await supabase.rpc('bw_confirm_payout_received', { p_event_id: eventId });
   if (error) return { data: null, error: new Error(error.message) };
-  const r = (Array.isArray(data) ? data[0] : data) as any;
-  return { data: r?.received_at ? { event_id: r.event_id, user_id: r.user_id, received_at: r.received_at, by_member: r.by_member === true } : null, error: null };
+  return { data: receipt(Array.isArray(data) ? data[0] : data), error: null };
+}
+
+/**
+ * Admins: close a payout that was sent 30 days ago or more and that the
+ * musician never confirmed. It then counts as paid, recorded as closed by
+ * an admin. Sooner than that the server refuses (see isTooEarlyToClose).
+ * A payout the musician already confirmed comes back as it is.
+ */
+export async function closeUnconfirmedPayout(eventId: string, userId: string): Promise<{ data: PayoutReceipt | null; error: Error | null }> {
+  const { data, error } = await supabase.rpc('bw_close_unconfirmed_payout', { p_event_id: eventId, p_user_id: userId });
+  if (error) return { data: null, error: coded(error) };
+  return { data: receipt(Array.isArray(data) ? data[0] : data), error: null };
 }
 
 /** How a person wants to be paid: the method and where to send it (none for cash and check). */
@@ -245,7 +270,7 @@ const pref = (r: any): PayoutPref | null => {
   return method ? { method, handle: typeof r?.handle === 'string' && r.handle.trim() ? r.handle : null } : null;
 };
 /** The table is not there yet (before 221). */
-const isMissingTable = (err: { code?: string; message?: string } | null): boolean =>
+export const isMissingTable = (err: { code?: string; message?: string } | null): boolean =>
   !!err && (err.code === '42P01' || err.code === 'PGRST205' || /could not find the table|does not exist/i.test(err.message || ''));
 
 /**

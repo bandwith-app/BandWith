@@ -1249,11 +1249,16 @@ const METHODS_221 = [...METHODS_207, 'cashapp', 'revolut', 'wise', 'upi', 'bizum
  * missing on a paid row = a payout from before 221, closed (not by the
  * member); null = sent, not confirmed; a time = confirmed.
  */
-const receiptOf = (r: Row): { event_id: string; user_id: string; received_at: string; by_member: boolean } | null => {
+const receiptOf = (r: Row): { event_id: string; user_id: string; received_at: string; by_member: boolean; by_admin: boolean } | null => {
   if (!r.paid_at) return null;
-  if (r.received_at === undefined) return { event_id: r.event_id, user_id: r.user_id, received_at: r.paid_at, by_member: false };
-  return r.received_at ? { event_id: r.event_id, user_id: r.user_id, received_at: r.received_at, by_member: true } : null;
+  if (r.received_at === undefined) return { event_id: r.event_id, user_id: r.user_id, received_at: r.paid_at, by_member: false, by_admin: false };
+  if (!r.received_at) return null;
+  // Closed by an admin after 30 days: `admin_closed_at` is that very receipt's time, so a later receipt is never mistaken for it.
+  const byAdmin = r.admin_closed_at === r.received_at;
+  return { event_id: r.event_id, user_id: r.user_id, received_at: r.received_at, by_member: !byAdmin, by_admin: byAdmin };
 };
+/** bw_close_unconfirmed_payout (221): an admin may close a payout this long after it was sent. */
+const CLOSE_AFTER_MS = 30 * 86_400_000;
 /** bw_event_shares_locked (221): a band gig with a fee to collect that the client has not paid in full. */
 const demoSharesLocked = (eventId: unknown): boolean => {
   const e = table('events').find((r) => r.id === eventId);
@@ -1916,6 +1921,29 @@ const rpcOnline = (fn: string, args: Row = {}) => {
       }
       if (!receiptOf(row)) {
         row.received_at = new Date().toISOString();
+        persist();
+      }
+      data = [receiptOf(row)];
+      break;
+    }
+    // An admin closes a payout sent 30 days ago or more that the musician never confirmed.
+    case 'bw_close_unconfirmed_payout': {
+      if (!demoManagesEvent(args.p_event_id)) {
+        error = { message: 'Only band admins can close a payout', code: '42501' };
+        break;
+      }
+      const row = table('event_members').find((r) => r.event_id === args.p_event_id && r.user_id === args.p_user_id && r.paid_at);
+      if (!row) {
+        error = { message: 'No payout sent to close on this event', code: 'P0002' };
+        break;
+      }
+      if (!receiptOf(row)) {
+        if (Date.now() - new Date(row.paid_at).getTime() < CLOSE_AFTER_MS) {
+          error = { message: 'A payout can be closed 30 days after it was sent', code: 'BW222' };
+          break;
+        }
+        row.received_at = new Date().toISOString();
+        row.admin_closed_at = row.received_at;
         persist();
       }
       data = [receiptOf(row)];

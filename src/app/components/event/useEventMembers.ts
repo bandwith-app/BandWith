@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { initialsOf, type ResolvedMember } from './parts';
 import { personName } from '@/lib/personName';
-import { confirmPayoutReceived, getEventMemberPayouts, isSharesLocked, payEventMembers, payMember, setMemberPayout, type PayoutStamp } from '@/lib/services/payouts';
+import { closeUnconfirmedPayout, confirmPayoutReceived, getEventMemberPayouts, isSharesLocked, isTooEarlyToClose, payEventMembers, payMember, setMemberPayout, type PayoutStamp } from '@/lib/services/payouts';
 import { PAYOUTS_CHANGED } from '@/lib/payoutsDue';
 import type { PayoutDetails } from '@/lib/payouts';
 import { useT } from '@/lib/i18n';
@@ -32,8 +32,10 @@ interface Options {
  * on a database that does not record them yet.
  *
  * M1 (221): marking paid means "sent"; the payout closes when the member
- * confirms (`receivedAt`, `confirmReceived`). `receiptsSupported` is false
- * on a database before 221, where paid stays closed as it was.
+ * confirms (`receivedAt`, `confirmReceived`), or when an admin closes it
+ * after 30 days with no answer (`closeUnconfirmed`, `closedByAdmin`).
+ * `receiptsSupported` is false on a database before 221, where paid stays
+ * closed as it was.
  */
 const paidFields = (r: PayoutStamp) => ({ paidAt: r.paid_at, paidMethod: r.paid_method, paidOn: r.paid_on, paidNote: r.paid_note });
 
@@ -105,7 +107,7 @@ export function useEventMembers({
       const moneyOf = new Map(money.data.map((m) => [m.user_id, m]));
       const rows = (res.data || []).map((r: any) => {
         const m = moneyOf.get(r.user_id);
-        return { ...r, fee: m?.fee, paid_at: m?.paid_at ?? null, paid_method: m?.paid_method ?? null, paid_on: m?.paid_on ?? null, paid_note: m?.paid_note ?? null, received_at: m?.received_at ?? null, hasMoney: !!m };
+        return { ...r, fee: m?.fee, paid_at: m?.paid_at ?? null, paid_method: m?.paid_method ?? null, paid_on: m?.paid_on ?? null, paid_note: m?.paid_note ?? null, received_at: m?.received_at ?? null, closed_by_admin: !!m?.closed_by_admin, hasMoney: !!m };
       }) as any[];
 
       // Names and instruments from the band roster.
@@ -155,6 +157,7 @@ export function useEventMembers({
           paidNote: em.paid_note,
           // Before 221 there are no receipts: left out, paid reads as closed.
           ...(money.receiptsSupported ? { receivedAt: em.paid_at ? em.received_at : null } : {}),
+          ...(em.paid_at && em.received_at && em.closed_by_admin ? { closedByAdmin: true } : {}),
           ...(feesUnknown ? { feeUnknown: true } : {}),
         };
       });
@@ -182,7 +185,7 @@ export function useEventMembers({
   const sentFields = useCallback(
     (r: PayoutStamp) => ({
       ...paidFields(r),
-      ...(receiptsRef.current ? { receivedAt: r.paid_at && r.user_id === currentUserId ? r.paid_at : null } : {}),
+      ...(receiptsRef.current ? { receivedAt: r.paid_at && r.user_id === currentUserId ? r.paid_at : null, closedByAdmin: false } : {}),
     }),
     [currentUserId],
   );
@@ -231,7 +234,13 @@ export function useEventMembers({
         ...(receipts ? { receivedAt: before?.receivedAt ?? null } : {}),
       };
       // Correcting a payout already sent keeps its confirmation; a new one waits for it.
-      const received = receipts ? { receivedAt: paid ? (was.paidAt ? was.receivedAt ?? null : userId === currentUserId ? new Date().toISOString() : null) : null } : {};
+      const received = receipts
+        ? {
+            receivedAt: paid ? (was.paidAt ? was.receivedAt ?? null : userId === currentUserId ? new Date().toISOString() : null) : null,
+            // Unmarked, or sent anew: whoever closed the old one closed that one.
+            ...(paid && was.paidAt ? {} : { closedByAdmin: false }),
+          }
+        : {};
       const optimistic = paid
         ? { paidAt: was.paidAt || new Date().toISOString(), paidMethod: details?.method ?? null, paidOn: details?.paidOn ?? null, paidNote: details?.note ?? null, ...received }
         : { paidAt: null, paidMethod: null, paidOn: null, paidNote: null, ...received };
@@ -269,6 +278,35 @@ export function useEventMembers({
     return true;
   }, [eventId, currentUserId, confirming, t]);
 
+  /**
+   * Admins: close a payout sent 30 days ago or more that the musician never
+   * confirmed (221). It counts as paid, marked as closed by an admin.
+   * Resolves to whether it was saved.
+   */
+  const [closing, setClosing] = useState<string | null>(null);
+  const closeUnconfirmed = useCallback(
+    async (userId: string): Promise<boolean> => {
+      if (!eventId || !receiptsRef.current || closing) return false;
+      setClosing(userId);
+      setMarkError(null);
+      const { data, error: upErr } = await closeUnconfirmedPayout(eventId, userId);
+      setClosing(null);
+      if (upErr || !data) {
+        setMarkError(
+          upErr && isTooEarlyToClose(upErr)
+            ? t('A payout can be closed 30 days after it was sent.')
+            : t('Could not save. Check your connection and try again.'),
+        );
+        return false;
+      }
+      // The musician may have confirmed in the meantime: then it is theirs.
+      setMembers((prev) => prev?.map((m) => (m.userId === userId ? { ...m, receivedAt: data.received_at, closedByAdmin: data.by_admin } : m)) ?? prev);
+      window.dispatchEvent(new Event(PAYOUTS_CHANGED));
+      return true;
+    },
+    [eventId, closing, t],
+  );
+
   return {
     members,
     loading,
@@ -284,5 +322,7 @@ export function useEventMembers({
     settingPaid,
     confirmReceived,
     confirming,
+    closeUnconfirmed,
+    closing,
   };
 }

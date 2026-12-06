@@ -28,6 +28,7 @@ const mocks = vi.hoisted(() => ({
   setPaid: vi.fn(async () => true),
   markAllPaid: vi.fn(async () => true),
   confirmReceived: vi.fn(async () => true),
+  closeUnconfirmed: vi.fn(async () => true),
   prefs: vi.fn(),
   receiptsSupported: true,
   members: [] as Record<string, unknown>[],
@@ -57,6 +58,8 @@ vi.mock('@/app/components/event/useEventMembers', () => ({
     settingPaid: null,
     confirmReceived: mocks.confirmReceived,
     confirming: false,
+    closeUnconfirmed: mocks.closeUnconfirmed,
+    closing: null,
   }),
 }));
 vi.mock('@/lib/services/eventTasks', () => ({
@@ -151,6 +154,27 @@ describe('EventDetail: payouts paid and confirmed (221)', () => {
       fireEvent.click(own.getByRole('button', { name: 'Received' }));
     });
     expect(mocks.confirmReceived).toHaveBeenCalled();
+  });
+
+  it('30 days with no "Received": the admin closes the payout, after saying yes', async () => {
+    // Sent in January: long past 30 days whenever this runs.
+    mocks.members = lineup({ paidAt: '2026-01-05T15:00:00Z', paidMethod: 'zelle', paidOn: '2026-01-05' });
+    mocks.prefs.mockResolvedValue({ data: {}, error: null });
+    render(<EventDetail event={gig({ paymentStatus: 'paid', date: '2026-01-03' })} onClose={vi.fn()} isAdmin currentUserId="admin" />);
+    const sheet = await feeSheet();
+    expect(sheet.getByText('Not confirmed in 30 days')).toBeTruthy();
+    fireEvent.click(sheet.getByRole('button', { name: 'Close the payout of Sam Ortiz' }));
+    // Nothing is closed by one tap.
+    expect(mocks.closeUnconfirmed).not.toHaveBeenCalled();
+    await screen.findByText('Close this payout?');
+    const ask = within(screen.getAllByRole('dialog').find((d) => within(d).queryByText('Close this payout?')) as HTMLElement);
+    expect(ask.getByText('Close this payout?')).toBeTruthy();
+    expect(ask.getByText(/Sam Ortiz has not confirmed [€$]250(\.00)? in 30 days/)).toBeTruthy();
+    expect(ask.getByText(/closed by an admin/)).toBeTruthy();
+    await act(async () => {
+      fireEvent.click(ask.getByRole('button', { name: 'Close payout' }));
+    });
+    expect(mocks.closeUnconfirmed).toHaveBeenCalledWith('u-2');
   });
 
   it('a database before 221: nothing is locked and the tick is back', async () => {

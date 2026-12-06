@@ -68,6 +68,19 @@ export const receiptOverdue = (p: { paidAt?: string | null; receivedAt?: string 
 };
 
 /**
+ * A payout sent this many days ago that the musician never confirmed can be
+ * closed by an admin (owner, 2026-12-06). The record keeps that an admin
+ * closed it, not the musician. The server decides (bw_close_unconfirmed_payout,
+ * 221, from the moment the payout was marked); this only shows the button.
+ */
+export const PAYOUT_CLOSE_AFTER_DAYS = 30;
+export const canCloseUnconfirmed = (p: { paidAt?: string | null; receivedAt?: string | null }, now: Date): boolean => {
+  if (payoutState(p) !== 'sent') return false;
+  const sent = new Date(p.paidAt as string).getTime();
+  return !Number.isNaN(sent) && now.getTime() - sent >= PAYOUT_CLOSE_AFTER_DAYS * 86_400_000;
+};
+
+/**
  * The musicians' shares stay locked until the client has paid the gig in
  * full (bw_event_shares_locked, 221): a band gig with a fee to collect whose
  * payment is not "paid". A gig with nothing to collect is never locked.
@@ -120,6 +133,8 @@ export interface StatementRow {
    * (a database before 221): the payout counts as paid, as it did.
    */
   receivedAt?: string | null;
+  /** Closed by an admin after 30 days with no "Received", not by the musician. */
+  closedByAdmin?: boolean;
 }
 
 export type StatementStatus = 'paid' | 'sent' | 'due' | 'upcoming';

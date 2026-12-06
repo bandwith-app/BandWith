@@ -161,6 +161,10 @@ const SEEDS = {
       vocal_parts: { lead: [who('Lena')], v2: [who('Marta')], bv: [who('Sam'), me] },
     });
   }`),
+  // The wedding's client has paid in full: the musicians' shares are unlocked (M1, 221), so "Pay" is on.
+  settled: dbSeed(`(db) => {
+    db.events.find((e) => e.title === 'Hudson Valley Wedding').payment_status = 'paid';
+  }`),
   // Four of the five members have tonight's setlist on their phone (Lena P. hasn't).
   ready: dbSeed(`(db, me) => {
     const gig = db.events.find((e) => e.title === 'Rooftop Session');
@@ -269,8 +273,8 @@ const MILES_120 = "js:(() => { const d = [...document.querySelectorAll('[role=di
 /** The wedding's Rider & stage (a tab of the gig on tablet and web). */
 const RIDER = ['click:Calendar', 'click:Hudson Valley Wedding', 'wait:1200', 'click:Open: Rider & stage', 'wait:1500'];
 const RIDER_WIDE = ['click:Calendar', 'click:Hudson Valley Wedding', 'wait:1200', 'click:Rider & stage', 'wait:1500'];
-/** Mark as paid for Lena P.: Zelle and a note. */
-const PAY_LENA = ['click:Lena P. paid', 'wait:1000', 'click:Zelle', 'fill:[role=dialog] textarea, [role=dialog] input[maxlength="120"]|Sent after the show', 'wait:400'];
+/** "Pay" for Lena P. (M1): her own method on top (PayPal, from the demo), and a note. */
+const PAY_LENA = ['click:Pay Lena P.', 'wait:1000', 'fill:[role=dialog] textarea, [role=dialog] input[maxlength="120"]|Sent after the show', 'wait:400'];
 /** The band rider (plan R6): the avatar, Band settings, Travel & sound, OPEN BAND RIDER. */
 const BAND_RIDER = ['click:LM, Open', 'wait:1200', 'click:Band settings', 'wait:1500', 'click:Travel & sound', 'wait:1000', 'click:OPEN BAND RIDER', 'wait:2000'];
 /** Headless Chrome has no clipboard: Copy link gets one that always works. */
@@ -290,9 +294,9 @@ const RECIPES = {
   'rider-day-of-show@wide': [...RIDER_WIDE, 'click:Edit day of show', 'wait:1000'],
   // Plan R5: what the venue opens from the rider link.
   'rider-venue-page': ['venue:Hudson Valley Wedding'],
-  // Plan F3: marking Lena P. paid, by Zelle, with a note.
-  'payout-how-paid': ['click:Calendar', 'click:Hudson Valley Wedding', 'wait:1200', 'click:Fee & payouts', 'wait:1200', ...PAY_LENA],
-  'payout-how-paid@wide': ['click:Calendar', 'click:Hudson Valley Wedding', 'wait:1200', 'click:Money', 'wait:1200', ...PAY_LENA],
+  // Plan F3 + M1: paying Lena P. on a gig the client has paid in full: how she gets paid, the method, the date, a note.
+  'payout-how-paid': ['seed:settled', 'click:Calendar', 'click:Hudson Valley Wedding', 'wait:1200', 'click:Fee & payouts', 'wait:1200', ...PAY_LENA],
+  'payout-how-paid@wide': ['seed:settled', 'click:Calendar', 'click:Hudson Valley Wedding', 'wait:1200', 'click:Money', 'wait:1200', ...PAY_LENA],
   // Plan F4: the demo user's own year (one gig paid by Zelle, one due, three coming up).
   'my-money': ['click:Members', 'wait:1000', 'click:Open Leo M.', 'wait:1200', 'click:My money', 'wait:1500'],
   // ── Wave 3: band rider, monitor mixes, the venue's answer, invoice, money overview, exports ──

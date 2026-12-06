@@ -18,6 +18,7 @@ vi.mock('@/lib/nativeFiles', () => ({ openExternal: (url: string) => openExterna
 
 import { PayoutSheet } from '../PayoutSheet';
 import { FeePayoutsContent } from '../FeePayoutsContent';
+import { StatementGigList } from '../StatementSheet';
 import type { ResolvedMember } from '../parts';
 
 const money = (n: number) => `$${n.toFixed(2)}`;
@@ -92,6 +93,79 @@ describe('Fee & payouts for admins: pay, sent, confirmed', () => {
     expect(screen.getByText('Paid · Zelle · Nov 28')).toBeTruthy();
     expect(screen.getByRole('switch', { name: 'Jonah R. paid' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Pay Jonah R.' })).toBeNull();
+  });
+});
+
+/**
+ * Owner, 12-06: a payout sent and never confirmed can be closed by an admin
+ * after 30 days. The record says an admin closed it, not the musician.
+ */
+describe('Fee & payouts: an admin closes a payout nobody confirmed', () => {
+  // Sent Nov 28. Dec 27: 29 days. Dec 28, 8 pm UTC: 30 days.
+  const day29 = new Date('2026-12-27T20:00:00Z');
+  const day30 = new Date('2026-12-28T20:00:00Z');
+  const jonah = member({ userId: 'u2', name: 'Jonah R.', initials: 'JR', ...sent, paidAt: '2026-12-20T20:00:00Z', paidOn: '2026-12-20' });
+
+  it('before 30 days there is nothing to close', () => {
+    render(<FeePayoutsContent {...base} isAdmin now={day29} members={[member({ ...sent })]} onSetPaid={() => {}} onCloseUnconfirmed={() => {}} />);
+    expect(screen.getByText('Not confirmed yet')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /Close the payout/ })).toBeNull();
+  });
+
+  it('after 30 days the admin can close it: that musician only', () => {
+    const onClose = vi.fn();
+    render(<FeePayoutsContent {...base} isAdmin now={day30} members={[member({ ...sent }), jonah]} onSetPaid={() => {}} onCloseUnconfirmed={onClose} />);
+    expect(screen.getByText('Not confirmed in 30 days')).toBeTruthy();
+    expect(screen.getAllByText('Not confirmed yet')).toHaveLength(1);
+    expect(screen.queryByRole('button', { name: 'Close the payout of Jonah R.' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Close the payout of Marta C.' }));
+    expect(onClose).toHaveBeenCalledWith('u1');
+    // Still open until the admin does: one of two is not "paid".
+    expect(screen.getByText('MUSICIANS · 0 OF 2 PAID')).toBeTruthy();
+  });
+
+  it('their own share is never closed that way: they tap "Received"', () => {
+    render(
+      <FeePayoutsContent {...base} isAdmin now={day30} viewerId="u1" members={[member({ ...sent })]} onSetPaid={() => {}} onConfirmReceived={() => {}} onCloseUnconfirmed={() => {}} />,
+    );
+    expect(screen.getByRole('button', { name: 'Received' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /Close the payout/ })).toBeNull();
+  });
+
+  it('closed by an admin: paid, and it says who closed it', () => {
+    render(
+      <FeePayoutsContent {...base} isAdmin now={day30} members={[member({ ...sent, receivedAt: '2026-12-28T21:00:00Z', closedByAdmin: true }), jonah]}
+        onSetPaid={() => {}} onCloseUnconfirmed={() => {}} />,
+    );
+    expect(screen.getByText('Paid · Zelle · Nov 28')).toBeTruthy();
+    expect(screen.getByText('Closed by an admin, not confirmed')).toBeTruthy();
+    expect(screen.getByText('MUSICIANS · 1 OF 2 PAID')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /Close the payout/ })).toBeNull();
+  });
+
+  it('a member has no "Close", and reads that the band closed their payout', () => {
+    const mine = member({ userId: 'me', name: 'Me', ...sent, receivedAt: '2026-12-28T21:00:00Z', closedByAdmin: true });
+    render(<FeePayoutsContent {...base} isAdmin={false} now={day30} feeLabel="Your assigned fee" feeValue="$250" members={[mine]} ownPayout={mine} onConfirmReceived={() => {}} />);
+    expect(screen.getByText('Paid · Zelle · Nov 28')).toBeTruthy();
+    expect(screen.getByText('Closed by an admin, not confirmed')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Received' })).toBeNull();
+    cleanup();
+    const open = member({ userId: 'me', name: 'Me', ...sent });
+    render(<FeePayoutsContent {...base} isAdmin={false} now={day30} feeLabel="Your assigned fee" feeValue="$250" members={[open]} ownPayout={open} onConfirmReceived={() => {}} onCloseUnconfirmed={() => {}} />);
+    expect(screen.queryByRole('button', { name: /Close the payout/ })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Received' })).toBeTruthy();
+  });
+
+  it('a statement says it too, on that gig only', () => {
+    const rowOf = (over: object) => ({ eventId: 'a', title: 'Rooftop wedding', date: '2026-11-28', venue: null, fee: 250, paidAt: '2026-11-28T20:00:00Z', method: 'zelle' as const, paidOn: '2026-11-28', note: null, ...over });
+    render(
+      <StatementGigList today="2026-12-30" formatMoney={money} rows={[
+        rowOf({ receivedAt: '2026-12-28T21:00:00Z', closedByAdmin: true }),
+        rowOf({ eventId: 'b', title: 'Loft party', receivedAt: '2026-11-29T15:00:00Z' }),
+      ]} />,
+    );
+    expect(screen.getAllByText('Closed by an admin, not confirmed')).toHaveLength(1);
+    expect(within(screen.getByText('Rooftop wedding').closest('li') as HTMLElement).getByText('Closed by an admin, not confirmed')).toBeTruthy();
   });
 });
 

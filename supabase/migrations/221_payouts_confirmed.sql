@@ -10,7 +10,10 @@
 --      payment link or copies their details, and the payout is recorded as
 --      SENT (paid_at, as before);
 --   3. each member says once how they want to be paid (method + handle);
---   4. the payout is CLOSED only when the member taps "Received".
+--   4. the payout is CLOSED only when the member taps "Received";
+--   5. a payout sent and never confirmed can be closed by an admin once 30
+--      days have passed (decided 2026-12-06), and the record says an admin
+--      closed it, not the musician.
 -- BandWith still never moves money: it opens links and keeps the record.
 --
 -- Privacy (decided 2026-11-13: a member sees only their own fee and payout).
@@ -19,8 +22,9 @@
 -- checked on the server and told only to who manages the gig.
 --
 -- What is added
---   payout_receipts            one row per payout the member confirmed
---                              (event, user, when, the amount confirmed).
+--   payout_receipts            one row per closed payout (event, user, when,
+--                              who closed it, the amount): confirmed by the
+--                              member, or closed by an admin after 30 days.
 --                              RLS on, NO grant and NO policy: read and
 --                              written only through the functions below.
 --                              Payouts already marked paid before this
@@ -38,6 +42,14 @@
 --                              events the caller manages, their own elsewhere.
 --   bw_confirm_payout_received(event)     the member, for their own payout
 --                              that was marked paid. Idempotent.
+--   bw_close_unconfirmed_payout(event, user)   who manages the gig, for a
+--                              payout sent 30 days ago or more that the
+--                              member never confirmed (SQLSTATE BW222 before
+--                              that). The receipt keeps the admin in
+--                              confirmed_by: read as by_admin, never as
+--                              by_member. The whole rule is in this one
+--                              function. Idempotent; it never rewrites a
+--                              confirmation the member gave.
 --   bw_pay_member / bw_pay_event_members  207's bw_set_member_payout(paid) /
 --                              bw_mark_event_payouts with the new methods
 --                              and the lock (SQLSTATE BW221 when the client
@@ -48,8 +60,8 @@
 --   bw_set_my_payout_pref(method, handle) / bw_event_payout_prefs(event)
 --   trigger bw_payout_receipt_follows_payout on event_members: a payout
 --                              unmarked, removed, or whose amount changed
---                              after the member confirmed loses its receipt
---                              (the member confirms the new one).
+--                              after it was closed (by the member or by an
+--                              admin) loses its receipt: it is open again.
 --
 -- What is changed (the only change to something existing)
 --   event_members_paid_method_known (207) accepts the new methods too:
@@ -92,9 +104,10 @@ BEGIN
     event_id     uuid NOT NULL,
     user_id      uuid NOT NULL,
     received_at  timestamptz NOT NULL DEFAULT now(),
-    -- The member who confirmed. NULL: paid before 221, closed as it was.
+    -- Who closed it: the member themselves ("Received"), or an admin after
+    -- 30 days with no answer. NULL: paid before 221, closed as it was.
     confirmed_by uuid,
-    -- What was confirmed (the fee at that moment).
+    -- What was closed (the fee at that moment).
     amount       numeric(10,2),
     PRIMARY KEY (event_id, user_id),
     FOREIGN KEY (event_id, user_id) REFERENCES public.event_members (event_id, user_id) ON DELETE CASCADE
@@ -111,14 +124,14 @@ BEGIN
 END $$;
 
 COMMENT ON TABLE public.payout_receipts IS
-  'A payout the member confirmed as received (221). confirmed_by NULL = paid before 221. No grant, no policy: read through bw_payout_receipts, written by bw_confirm_payout_received.';
+  'A closed payout (221). confirmed_by = user_id: the member tapped Received; another user: an admin closed it after 30 days; NULL: paid before 221. No grant, no policy: read through bw_payout_receipts, written by bw_confirm_payout_received and bw_close_unconfirmed_payout.';
 
 ALTER TABLE public.payout_receipts ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON public.payout_receipts FROM PUBLIC;
 REVOKE ALL ON public.payout_receipts FROM anon, authenticated;
 
--- A payout unmarked, or whose amount changed after the member confirmed it,
--- is no longer the payout that was confirmed. (A row removed takes its
+-- A payout unmarked, or whose amount changed after it was closed, is no
+-- longer the payout that was closed. (A row removed takes its
 -- receipt with it: the foreign key.) Payouts from before 221 keep theirs
 -- when only the amount is corrected, as they always could be.
 CREATE OR REPLACE FUNCTION public.bw_payout_receipt_follows_payout()
@@ -147,12 +160,14 @@ CREATE TRIGGER bw_payout_receipt_follows_payout
 
 -- Read: receipts of events (managers: every row; members: their own).
 CREATE OR REPLACE FUNCTION public.bw_payout_receipts(p_event_ids uuid[] DEFAULT NULL)
-RETURNS TABLE (event_id uuid, user_id uuid, received_at timestamptz, by_member boolean)
+RETURNS TABLE (event_id uuid, user_id uuid, received_at timestamptz, by_member boolean, by_admin boolean)
 LANGUAGE sql
 STABLE SECURITY DEFINER
 SET search_path TO 'public'
 AS $$
-  SELECT r.event_id, r.user_id, r.received_at, r.confirmed_by IS NOT NULL
+  SELECT r.event_id, r.user_id, r.received_at,
+         r.confirmed_by IS NOT NULL AND r.confirmed_by = r.user_id,
+         r.confirmed_by IS NOT NULL AND r.confirmed_by <> r.user_id
   FROM payout_receipts r
   WHERE auth.uid() IS NOT NULL
     AND (
@@ -170,7 +185,7 @@ GRANT EXECUTE ON FUNCTION public.bw_payout_receipts(uuid[]) TO authenticated;
 
 -- Write: "Received", by the member the payout is for.
 CREATE OR REPLACE FUNCTION public.bw_confirm_payout_received(p_event_id uuid)
-RETURNS TABLE (event_id uuid, user_id uuid, received_at timestamptz, by_member boolean)
+RETURNS TABLE (event_id uuid, user_id uuid, received_at timestamptz, by_member boolean, by_admin boolean)
 LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path TO 'public'
@@ -192,7 +207,9 @@ BEGIN
   VALUES (p_event_id, v_me, now(), v_me, v_fee)
   ON CONFLICT ON CONSTRAINT payout_receipts_pkey DO NOTHING;
   RETURN QUERY
-    SELECT r.event_id, r.user_id, r.received_at, r.confirmed_by IS NOT NULL
+    SELECT r.event_id, r.user_id, r.received_at,
+           r.confirmed_by IS NOT NULL AND r.confirmed_by = r.user_id,
+           r.confirmed_by IS NOT NULL AND r.confirmed_by <> r.user_id
       FROM payout_receipts r
      WHERE r.event_id = p_event_id AND r.user_id = v_me;
 END;
@@ -200,6 +217,53 @@ $$;
 
 REVOKE ALL ON FUNCTION public.bw_confirm_payout_received(uuid) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.bw_confirm_payout_received(uuid) TO authenticated;
+
+-- Write: an admin closes a payout the member never confirmed. The whole rule
+-- lives here (who, and after how long), so it is one place to change:
+-- whoever manages the gig, once the payout has been sent for 30 days
+-- (paid_at: when it was marked, not the day typed on it). The receipt keeps
+-- the admin, so it never reads as confirmed by the member; a confirmation the
+-- member already gave is left as it is.
+CREATE OR REPLACE FUNCTION public.bw_close_unconfirmed_payout(p_event_id uuid, p_user_id uuid)
+RETURNS TABLE (event_id uuid, user_id uuid, received_at timestamptz, by_member boolean, by_admin boolean)
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path TO 'public'
+AS $$
+DECLARE
+  c_after CONSTANT interval := interval '30 days';
+  v_me uuid := auth.uid();
+  v_fee numeric;
+  v_sent timestamptz;
+BEGIN
+  IF v_me IS NULL OR NOT public.bw_can_manage_event(p_event_id) THEN
+    RAISE EXCEPTION 'Only band admins can close a payout' USING ERRCODE = '42501';
+  END IF;
+  SELECT em.fee, em.paid_at INTO v_fee, v_sent
+    FROM event_members em
+   WHERE em.event_id = p_event_id AND em.user_id = p_user_id AND em.paid_at IS NOT NULL;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'No payout sent to close on this event' USING ERRCODE = 'P0002';
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM payout_receipts r WHERE r.event_id = p_event_id AND r.user_id = p_user_id) THEN
+    IF v_sent > now() - c_after THEN
+      RAISE EXCEPTION 'A payout can be closed 30 days after it was sent' USING ERRCODE = 'BW222';
+    END IF;
+    INSERT INTO payout_receipts (event_id, user_id, received_at, confirmed_by, amount)
+    VALUES (p_event_id, p_user_id, now(), v_me, v_fee)
+    ON CONFLICT ON CONSTRAINT payout_receipts_pkey DO NOTHING;
+  END IF;
+  RETURN QUERY
+    SELECT r.event_id, r.user_id, r.received_at,
+           r.confirmed_by IS NOT NULL AND r.confirmed_by = r.user_id,
+           r.confirmed_by IS NOT NULL AND r.confirmed_by <> r.user_id
+      FROM payout_receipts r
+     WHERE r.event_id = p_event_id AND r.user_id = p_user_id;
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.bw_close_unconfirmed_payout(uuid, uuid) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.bw_close_unconfirmed_payout(uuid, uuid) TO authenticated;
 
 -- 3. Locked shares and the "Pay" writes ---------------------------------------
 -- Locked: a band gig with a fee to collect that the client has not paid in

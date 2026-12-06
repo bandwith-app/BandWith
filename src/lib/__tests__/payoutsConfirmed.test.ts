@@ -5,9 +5,11 @@
  */
 import { describe, it, expect } from 'vitest';
 import {
+  PAYOUT_CLOSE_AFTER_DAYS,
   PAYOUT_METHODS,
   PAYOUT_METHODS_207,
   asPayoutMethod,
+  canCloseUnconfirmed,
   payoutState,
   receiptOverdue,
   sharesLocked,
@@ -52,6 +54,24 @@ describe('where a payout stands', () => {
     expect(receiptOverdue(sent, new Date('2026-12-04T10:00:00Z'))).toBe(true);
     expect(receiptOverdue({ ...sent, receivedAt: '2026-12-02T08:00:00Z' }, new Date('2026-12-20T10:00:00Z'))).toBe(false);
     expect(receiptOverdue({ paidAt: null, receivedAt: null }, new Date('2026-12-20T10:00:00Z'))).toBe(false);
+  });
+});
+
+describe('an admin closes a payout nobody confirmed (owner, 12-06: after 30 days)', () => {
+  const now = new Date('2026-12-31T12:00:00Z');
+  it('30 days after it was sent, not a second before', () => {
+    expect(PAYOUT_CLOSE_AFTER_DAYS).toBe(30);
+    expect(canCloseUnconfirmed({ paidAt: '2026-12-01T12:00:00Z', receivedAt: null }, now)).toBe(true);
+    expect(canCloseUnconfirmed({ paidAt: '2026-10-01T12:00:00Z', receivedAt: null }, now)).toBe(true);
+    expect(canCloseUnconfirmed({ paidAt: '2026-12-01T12:00:01Z', receivedAt: null }, now)).toBe(false);
+    expect(canCloseUnconfirmed({ paidAt: '2026-12-28T12:00:00Z', receivedAt: null }, now)).toBe(false);
+  });
+  it('only a payout that was sent and is still open', () => {
+    expect(canCloseUnconfirmed({ paidAt: null, receivedAt: null }, now)).toBe(false);
+    expect(canCloseUnconfirmed({ paidAt: '2026-10-01T12:00:00Z', receivedAt: '2026-10-02T12:00:00Z' }, now)).toBe(false);
+    // A database before 221: nothing to close, paid was closed.
+    expect(canCloseUnconfirmed({ paidAt: '2026-10-01T12:00:00Z' }, now)).toBe(false);
+    expect(canCloseUnconfirmed({ paidAt: 'not a date', receivedAt: null }, now)).toBe(false);
   });
 });
 

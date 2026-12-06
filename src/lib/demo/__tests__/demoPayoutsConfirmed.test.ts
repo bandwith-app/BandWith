@@ -97,6 +97,30 @@ describe('demo client: payouts paid and confirmed (221)', () => {
     await asAdmin();
   });
 
+  it('an admin closes a payout nobody confirmed, 30 days after it was sent and not before', async () => {
+    const close = () => c.rpc('bw_close_unconfirmed_payout', { p_event_id: festId, p_user_id: sam });
+    await c.rpc('bw_set_member_payout', { p_event_id: festId, p_user_id: sam, p_paid: false, p_method: null, p_paid_on: null, p_note: null });
+    await c.rpc('bw_pay_member', { p_event_id: festId, p_user_id: sam, p_method: 'venmo', p_paid_on: null, p_note: null });
+    const early = await close();
+    expect(early.error?.code).toBe('BW222');
+    expect((await receipts(festId)).filter((r) => r.user_id === sam)).toHaveLength(0);
+    // Sent 31 days ago.
+    await c.from('event_members').update({ paid_at: new Date(Date.now() - 31 * 86_400_000).toISOString() }).eq('event_id', festId).eq('user_id', sam);
+    await asMember();
+    expect((await close()).error).toBeTruthy();
+    await asAdmin();
+    const done = await close();
+    expect(done.error).toBeNull();
+    expect(done.data[0]).toMatchObject({ event_id: festId, user_id: sam, by_member: false, by_admin: true });
+    expect((await close()).data[0].received_at).toBe(done.data[0].received_at);
+    expect((await receipts(festId)).find((r) => r.user_id === sam)).toMatchObject({ by_member: false, by_admin: true });
+    // Unmarked and sent again: open, and nobody closed the new one.
+    await c.rpc('bw_set_member_payout', { p_event_id: festId, p_user_id: sam, p_paid: false, p_method: null, p_paid_on: null, p_note: null });
+    await c.rpc('bw_pay_member', { p_event_id: festId, p_user_id: sam, p_method: 'venmo', p_paid_on: null, p_note: null });
+    expect((await receipts(festId)).filter((r) => r.user_id === sam)).toHaveLength(0);
+    expect((await close()).error?.code).toBe('BW222');
+  });
+
   it('an admin paying their own share closes it at once', async () => {
     await c.rpc('bw_set_member_payout', { p_event_id: festId, p_user_id: me, p_paid: false, p_method: null, p_paid_on: null, p_note: null });
     await c.rpc('bw_pay_member', { p_event_id: festId, p_user_id: me, p_method: 'cash', p_paid_on: null, p_note: null });

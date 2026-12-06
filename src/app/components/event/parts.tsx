@@ -62,6 +62,8 @@ export interface ResolvedMember {
    * confirmed. Absent on a database before 221: paid is closed, as it was.
    */
   receivedAt?: string | null;
+  /** An admin closed the payout after 30 days with no "Received" (221). */
+  closedByAdmin?: boolean;
   /** The fees could not be loaded (05 #5): `fee` is not the real one, so nothing may save it. */
   feeUnknown?: boolean;
 }

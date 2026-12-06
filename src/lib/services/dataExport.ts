@@ -3,6 +3,7 @@ import { shareFile, type FileShareResult } from '@/lib/nativeFiles';
 import { todayLocal } from '@/lib/dates';
 import { EVENT_MEMBER_COLUMNS, withMoney } from '@/lib/services/eventMemberMoney';
 import { EVENT_PUBLIC_COLUMNS, attachEventPrivate } from '@/lib/services/eventPrivate';
+import { isMissingTable } from '@/lib/services/payouts';
 import { t } from '@/lib/i18n';
 
 /**
@@ -12,6 +13,8 @@ import { t } from '@/lib/i18n';
  * - personalGigs: events with band_id NULL created by them
  * - eventMemberships: their own event_members rows (RSVP, fee) with the
  *   event title/date when they can still read it
+ * - payoutPreference: how they want to be paid (method and handle, 221);
+ *   null when never set, or on a database before 221
  * Any Supabase error aborts the export (no partial or made-up data).
  */
 
@@ -35,6 +38,7 @@ export interface MyDataExport {
   }>;
   personalGigs: Record<string, unknown>[];
   eventMemberships: Record<string, unknown>[];
+  payoutPreference: { method: string; handle: string | null; updated_at: string | null } | null;
 }
 
 const fail = (what: string, error: { message?: string } | null | undefined): never => {
@@ -46,7 +50,7 @@ export const buildMyDataExport = async (): Promise<MyDataExport> => {
   if (authError) fail('your account', authError);
   if (!user) throw new Error('You need to be signed in to export your data.');
 
-  const [profileRes, membershipsRes, gigsRes, eventMembersRes] = await Promise.all([
+  const [profileRes, membershipsRes, gigsRes, eventMembersRes, payoutPrefRes] = await Promise.all([
     supabase.from('profiles').select('*').eq('id', user.id).maybeSingle(),
     supabase
       .from('band_members')
@@ -62,12 +66,17 @@ export const buildMyDataExport = async (): Promise<MyDataExport> => {
       .from('event_members')
       .select(`${EVENT_MEMBER_COLUMNS}, events(title, event_date, band_id)`)
       .eq('user_id', user.id),
+    // RLS gives a person their own row only; the filter keeps it to one anyway.
+    supabase.from('member_payout_prefs').select('method, handle, updated_at').eq('user_id', user.id).maybeSingle(),
   ]);
 
   if (profileRes.error) fail('your profile', profileRes.error);
   if (membershipsRes.error) fail('your band memberships', membershipsRes.error);
   if (gigsRes.error) fail('your personal gigs', gigsRes.error);
   if (eventMembersRes.error) fail('your gig responses', eventMembersRes.error);
+  // A database before 221 has no such table: nothing to export, not a failure.
+  if (payoutPrefRes.error && !isMissingTable(payoutPrefRes.error)) fail('your payout preference', payoutPrefRes.error);
+  const pref = payoutPrefRes.error ? null : (payoutPrefRes.data as { method?: string; handle?: string | null; updated_at?: string | null } | null);
 
   const memberships = ((membershipsRes.data || []) as any[]).map((m) => {
     const band = Array.isArray(m.bands) ? m.bands[0] : m.bands;
@@ -93,6 +102,7 @@ export const buildMyDataExport = async (): Promise<MyDataExport> => {
     // Personal gigs are the user's own: their price and client come from 078.
     personalGigs: (await attachEventPrivate((gigsRes.data || []) as any[])) as Record<string, unknown>[],
     eventMemberships: (await withMoney((eventMembersRes.data || []) as any[])) as Record<string, unknown>[],
+    payoutPreference: pref?.method ? { method: pref.method, handle: pref.handle ?? null, updated_at: pref.updated_at ?? null } : null,
   };
 };
 

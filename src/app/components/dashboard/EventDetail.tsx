@@ -542,6 +542,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     settingPaid,
     confirmReceived,
     confirming: confirmingReceived,
+    closeUnconfirmed,
+    closing: closingPayout,
   } = useEventMembers({
     eventId: event.eventId,
     bandId: event.band_id,
@@ -1431,6 +1433,21 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     const ok = payoutFor.kind === 'all' ? await markAllPaid(details) : await setPaid(payoutFor.userId, true, details);
     if (ok) setPayoutFor(null);
   };
+  // Owner, 12-06: 30 days with no "Received", an admin may close the payout. Asked first: it is then on record as closed by an admin.
+  const askClosePayout = async (userId: string) => {
+    const m = activeMembers.find((x) => x.userId === userId);
+    if (!m) return;
+    const ok = await confirm({
+      title: t('Close this payout?'),
+      body: t('{name} has not confirmed {amount} in 30 days. It will count as paid, on record as closed by an admin and not confirmed by the musician.', {
+        name: m.name,
+        amount: formatMoneyCents(Number(m.fee) || 0),
+      }),
+      confirmLabel: t('Close payout'),
+      zIndex: 130,
+    });
+    if (ok) await closeUnconfirmed(userId);
+  };
   const statementMusicians = activeMembers.flatMap((m) => (m.userId ? [{ userId: m.userId, name: m.name }] : []));
   const canStatements = isAdmin && payoutDetailsSupported && !isPersonalGig && !!event.band_id && statementMusicians.length > 0;
   const payoutProps = isAdmin
@@ -1443,6 +1460,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
         viewerId: currentUserId,
         onConfirmReceived: receiptsOn && confirmReceived ? () => void confirmReceived() : undefined,
         confirming: confirmingReceived,
+        onCloseUnconfirmed: receiptsOn ? (userId: string) => void askClosePayout(userId) : undefined,
+        closing: closingPayout,
       }
     : {
         receiptsOn,

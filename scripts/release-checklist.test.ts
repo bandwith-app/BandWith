@@ -183,9 +183,9 @@ describe('release order with 192–197, 177 out of this release (main, 11-22)', 
     // 207 (F3, #422): payout method, date and note, the four functions and the trigger that clears them.
     expect(checkSql).toMatch(/\('207', EXISTS \(SELECT 1 FROM col WHERE t = 'event_members' AND c = 'paid_method'\)/);
     expect(checkSql).toMatch(/'207'[\s\S]*bw_member_statement[\s\S]*bw_paid_details_follow_paid_at/);
-    // 221 (M1, #475): receipts, the payout preference, the pay / confirm functions and the trigger that drops a receipt with its payout.
+    // 221 (M1, #475): receipts, the payout preference, the pay / confirm / admin-close functions and the trigger that drops a receipt with its payout.
     expect(checkSql).toMatch(/\('221', to_regclass\('public\.payout_receipts'\) IS NOT NULL/);
-    expect(checkSql).toMatch(/'221'[\s\S]*member_payout_prefs_select_own[\s\S]*bw_confirm_payout_received[\s\S]*bw_payout_receipt_follows_payout/);
+    expect(checkSql).toMatch(/'221'[\s\S]*member_payout_prefs_select_own[\s\S]*bw_confirm_payout_received[\s\S]*bw_close_unconfirmed_payout[\s\S]*bw_payout_receipt_follows_payout/);
     // 211 (F5, #432): the invoice series, the number on the quote link, the function that gives it and the trigger that stamps it.
     expect(checkSql).toMatch(/\('211', to_regclass\('public\.band_invoice_counters'\) IS NOT NULL/);
     expect(checkSql).toMatch(/'211'[\s\S]*bw_quote_invoice_assign[\s\S]*bw_quote_balance_stamp_invoice/);

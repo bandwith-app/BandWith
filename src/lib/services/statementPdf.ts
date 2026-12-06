@@ -168,6 +168,8 @@ export const buildStatementPdfBytes = (input: StatementPdfInput): Uint8Array => 
     for (const r of input.rows) {
       const status = statementStatus(r, input.today);
       const noteLines = r.note ? wrapText(w(r.note), 8, COL_FEE_RIGHT - COL_GIG - 70).slice(0, 2) : [];
+      // Closed by an admin after 30 days with no "Received" (221): paid, and on record as such.
+      if (status === 'paid' && r.closedByAdmin) noteLines.push(fit(w(tr('Closed by an admin, not confirmed')), 8, COL_FEE_RIGHT - COL_GIG - 70));
       const height = 16 + (r.venue ? 11 : 0) + noteLines.length * 11 + 10;
       ensure(height);
       text(w(date(r.date)), MARGIN, 9.5);

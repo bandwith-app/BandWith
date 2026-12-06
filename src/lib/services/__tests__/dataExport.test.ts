@@ -44,6 +44,7 @@ beforeEach(() => {
   results.events = { data: [{ id: 'e1', title: 'Solo set', band_id: null, created_by: 'u1' }], error: null };
   results.event_members = { data: [{ id: 'em1', event_id: 'e1', user_id: 'u1', status: 'confirmed' }], error: null };
   results['rpc:bw_event_member_money'] = { data: [{ event_id: 'e1', user_id: 'u1', fee: 120, paid_at: null }], error: null };
+  results.member_payout_prefs = { data: { method: 'venmo', handle: 'me-keys', updated_at: '2026-12-05T10:00:00Z' }, error: null };
 });
 
 describe('buildMyDataExport', () => {
@@ -64,6 +65,27 @@ describe('buildMyDataExport', () => {
     expect(calls.events).toContainEqual(['is', 'band_id', null]);
     expect(calls.events).toContainEqual(['eq', 'created_by', 'u1']);
     expect(calls.event_members).toContainEqual(['eq', 'user_id', 'u1']);
+  });
+
+  it('how the person wants to be paid (221) is theirs: it is in the export', async () => {
+    const out = await buildMyDataExport();
+    expect(out.payoutPreference).toEqual({ method: 'venmo', handle: 'me-keys', updated_at: '2026-12-05T10:00:00Z' });
+    expect(calls.member_payout_prefs).toContainEqual(['eq', 'user_id', 'u1']);
+    // Never set: null, not left out.
+    results.member_payout_prefs = { data: null, error: null };
+    expect((await buildMyDataExport()).payoutPreference).toBeNull();
+  });
+
+  it('a database before 221 has no preferences: the export still works', async () => {
+    results.member_payout_prefs = { data: null, error: { code: 'PGRST205', message: "Could not find the table 'public.member_payout_prefs' in the schema cache" } };
+    const out = await buildMyDataExport();
+    expect(out.payoutPreference).toBeNull();
+    expect(out.eventMemberships).toHaveLength(1);
+  });
+
+  it('a preference that cannot be read aborts the export', async () => {
+    results.member_payout_prefs = { data: null, error: { code: '500', message: 'boom' } };
+    await expect(buildMyDataExport()).rejects.toThrow(/payout preference: boom/);
   });
 
   it('aborts on a Supabase error instead of exporting partial data', async () => {

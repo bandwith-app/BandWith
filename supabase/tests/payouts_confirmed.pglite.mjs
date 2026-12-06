@@ -1,8 +1,9 @@
 // Local check of migration 221 (payouts really paid: locked shares, "Pay",
-// the member's preferred method, "Received"; plans 12-05, M1) without
-// Docker: PGlite with event_members as 071 / 178 / 207 left it.
+// the member's preferred method, "Received", the admin's close after 30 days;
+// plans 12-05, M1) without Docker: PGlite with event_members as 071 / 178 /
+// 207 left it.
 // Failing first: with /dev/null as the migration there are no receipts, no
-// preferences, no lock and the new methods are refused.
+// preferences, no lock, no admin close and the new methods are refused.
 //
 //   mkdir -p /tmp/pg221 && cd /tmp/pg221 && npm init -y >/dev/null && npm i @electric-sql/pglite@0.5.15
 //   cp <repo>/supabase/tests/payouts_confirmed.pglite.mjs . && node payouts_confirmed.pglite.mjs <repo>
@@ -252,13 +253,55 @@ ok((await one(`SELECT 1 AS x FROM public.member_payout_prefs WHERE user_id = '${
 await db.exec(`DELETE FROM auth.users WHERE id = '${MARTA}'`);
 ok((await one(`SELECT 1 AS x FROM public.member_payout_prefs WHERE user_id = '${MARTA}'`)) == null, 'an account deleted takes its preference with it');
 
+// ── An admin closes a payout nobody confirmed, 30 days after it was sent ──
+const CLOSE = 'SELECT event_id, user_id, received_at, by_member, by_admin FROM public.bw_close_unconfirmed_payout($1, $2)';
+const READ_CLOSED = 'SELECT event_id, user_id, by_member, by_admin FROM public.bw_payout_receipts($1)';
+const sentAgo = (ev, u, ago) => svc(`UPDATE public.event_members SET paid_at = now() - interval '${ago}' WHERE event_id = '${ev}' AND user_id = '${u}'`);
+const early = await tryAs(ADMIN, CLOSE, [FEST, MARTA]);
+ok(early.code === 'BW222' && (await receipt(FEST, MARTA)) == null, `a payout sent today cannot be closed by an admin (BW222)${early.error ? '' : ' (it was accepted)'}`);
+await sentAgo(FEST, MARTA, '29 days 23 hours');
+ok((await tryAs(ADMIN, CLOSE, [FEST, MARTA])).code === 'BW222', 'nor one sent 29 days ago');
+await sentAgo(FEST, MARTA, '30 days 1 minute');
+await sentAgo(FEST, JONAH, '45 days');
+ok((await receipt(FEST, MARTA)) == null, 'time alone closes nothing');
+for (const [who, name] of [[MARTA, 'the musician'], [JONAH, 'another member'], [OUTSIDER, "another band's admin"]]) {
+  const r = await tryAs(who, CLOSE, [FEST, MARTA]);
+  ok(/admins/i.test(r.error || '') && (await receipt(FEST, MARTA)) == null, `${name} cannot close it for the admin`);
+}
+ok(!!(await tryAs(ADMIN, CLOSE, [OLD, JONAH])).error && (await receipt(OLD, JONAH)) == null, 'a payout not sent cannot be closed');
+const closed = await tryAs(ADMIN, CLOSE, [FEST, MARTA]);
+ok(!closed.error && closed.rows.length === 1 && closed.rows[0].user_id === MARTA && closed.rows[0].by_member === false && closed.rows[0].by_admin === true && !!closed.rows[0].received_at,
+  `after 30 days the admin closes it${closed.error ? `: ${closed.error}` : ''}`);
+const closedRow = await receipt(FEST, MARTA);
+ok(closedRow?.confirmed_by === ADMIN && closedRow?.amount === 200, 'the receipt says an admin closed it, not the musician, and for how much');
+const closedAgain = await tryAs(ADMIN, CLOSE, [FEST, MARTA]);
+ok(!closedAgain.error && String(closedAgain.rows[0]?.received_at) === String(closed.rows[0]?.received_at), 'closing twice changes nothing');
+await as(MARTA, CONFIRM, [FEST]);
+ok((await receipt(FEST, MARTA))?.confirmed_by === ADMIN, 'a "Received" after that does not rewrite who closed it');
+const martaReads = (await tryAs(MARTA, READ_CLOSED, [[FEST, OLD]])).rows;
+ok(martaReads.find((r) => r.event_id === FEST)?.by_admin === true && martaReads.find((r) => r.event_id === FEST)?.by_member === false, 'the musician reads that an admin closed it');
+ok(martaReads.find((r) => r.event_id === OLD)?.by_admin === false && martaReads.find((r) => r.event_id === OLD)?.by_member === false, 'a payout from before 221 is neither');
+// The musician was first: the admin's close leaves their confirmation.
+await as(JONAH, CONFIRM, [FEST]);
+const late = await tryAs(ADMIN, CLOSE, [FEST, JONAH]);
+ok(!late.error && late.rows[0]?.by_member === true && late.rows[0]?.by_admin === false && (await receipt(FEST, JONAH))?.confirmed_by === JONAH, 'a payout the musician confirmed stays confirmed by them');
+// Unmarked and sent again: the 30 days start over.
+await as(ADMIN, 'SELECT * FROM public.bw_set_member_payout($1, $2, false, NULL, NULL, NULL)', [FEST, MARTA]);
+ok((await receipt(FEST, MARTA)) == null, 'a closed payout unmarked loses its receipt');
+await as(ADMIN, PAY, [FEST, MARTA, 'check', null, null]);
+ok((await tryAs(ADMIN, CLOSE, [FEST, MARTA])).code === 'BW222', 'and sent again it waits 30 days again');
+await sentAgo(FEST, MARTA, '31 days');
+await as(ADMIN, CLOSE, [FEST, MARTA]);
+await svc(`UPDATE public.event_members SET fee = 210 WHERE event_id = '${FEST}' AND user_id = '${MARTA}'`);
+ok((await receipt(FEST, MARTA)) == null, 'the amount changed after an admin closed it: it is open again');
+
 // ── Nothing to anon; internals not callable ──────────────────────────────
 for (const t of ['payout_receipts', 'member_payout_prefs']) {
   const g = await one(`SELECT has_table_privilege('anon', 'public.${t}', 'SELECT') AS a, has_table_privilege('authenticated', 'public.${t}', 'INSERT') AS i, has_table_privilege('authenticated', 'public.${t}', 'UPDATE') AS u, has_table_privilege('authenticated', 'public.${t}', 'DELETE') AS d,
     (SELECT relrowsecurity FROM pg_class WHERE oid = 'public.${t}'::regclass) AS rls`);
   ok(!!g && g.a === false && g.i === false && g.u === false && g.d === false && g.rls === true, `${t}: RLS on, nothing to anon, no direct write`);
 }
-for (const fn of ['bw_pay_member(uuid, uuid, text, date, text)', 'bw_pay_event_members(uuid, text, date, text)', 'bw_payout_receipts(uuid[])', 'bw_confirm_payout_received(uuid)', 'bw_set_my_payout_pref(text, text)', 'bw_event_payout_prefs(uuid)']) {
+for (const fn of ['bw_pay_member(uuid, uuid, text, date, text)', 'bw_pay_event_members(uuid, text, date, text)', 'bw_payout_receipts(uuid[])', 'bw_confirm_payout_received(uuid)', 'bw_close_unconfirmed_payout(uuid, uuid)', 'bw_set_my_payout_pref(text, text)', 'bw_event_payout_prefs(uuid)']) {
   const g = await one(`SELECT has_function_privilege('anon', 'public.${fn}', 'EXECUTE') AS a, has_function_privilege('authenticated', 'public.${fn}', 'EXECUTE') AS u`);
   ok(!!g && g.a === false && g.u === true, `${fn.split('(')[0]}: authenticated only`);
 }
