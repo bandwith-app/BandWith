@@ -1216,6 +1216,51 @@ function demoBandleaderOffer() {
   };
 }
 
+/** 224 bw_checkout_offer, for the demo user: same rules as the server (no sandbox list in the demo). */
+function demoCheckoutOffer(band: string, plan: string) {
+  if (plan !== 'pro' && plan !== 'bandleader') return { ok: false, reason: 'plan' };
+  const adminOf = (b: unknown) =>
+    table('band_members').some((r) => r.band_id === b && r.user_id === DEMO_USER.id && r.role === 'admin' && r.is_active !== false);
+  if (!adminOf(band)) return { ok: false, reason: 'not_admin' };
+  const live = ['active', 'trialing', 'past_due'];
+  const status = demoFounderStatus(band);
+  let reason: string | null = null;
+  if (plan === 'pro') {
+    const row = table('band_plans').find((r) => r.band_id === band);
+    const grace = table('plan_settings').find((r) => r.key === 'grace_days')?.value;
+    if (row && ['paddle', 'apple', 'google'].includes(String(row.source)) && resolvePlan(row as BandPlanRow, new Date(), typeof grace === 'number' ? grace : null) !== 'free') reason = 'already_paid';
+  } else if (table('band_members').filter((r) => r.user_id === DEMO_USER.id && r.role === 'admin' && r.is_active !== false).length < 2) {
+    reason = 'needs_two_bands';
+  } else if (table('billing_accounts').some((a) => a.payer_user_id === DEMO_USER.id && a.plan === 'bandleader' && live.includes(String(a.status)))) {
+    reason = 'already_paid';
+  }
+  const on = table('platform_switches').some((r) => r.key === 'plans_checkout' && r.enabled === true);
+  if (!reason && !on) reason = 'off';
+  const founder = plan === 'pro' ? status?.founder === true : status?.bandleader_founder === true;
+  return { ok: reason === null, reason, plan, offering: founder ? 'founder' : 'standard', sandbox: false };
+}
+
+/** The demo's checkout: what Paddle's webhook would write, at once. */
+function demoCheckout(band: string, plan: string, period: string) {
+  const offer = demoCheckoutOffer(band, plan);
+  if (!offer.ok) return false;
+  const id = `demo-${plan}-${Date.now()}`;
+  const end = new Date(Date.now() + (period === 'year' ? 365 : 30) * 86_400_000).toISOString();
+  table('billing_accounts').push({ id, payer_user_id: DEMO_USER.id, plan, status: 'active', provider: 'paddle', current_period_end: end, founding: offer.offering === 'founder', band_id: plan === 'pro' ? band : null });
+  const bands = plan === 'pro'
+    ? [band]
+    : table('band_members').filter((r) => r.user_id === DEMO_USER.id && r.role === 'admin' && r.is_active !== false).map((r) => String(r.band_id));
+  for (const b of bands) {
+    const rows = table('band_plans');
+    const i = rows.findIndex((r) => r.band_id === b);
+    const next = { band_id: b, billing_account_id: id, plan, source: 'paddle', status: 'active' };
+    if (i >= 0) rows[i] = next;
+    else rows.push(next);
+  }
+  persist();
+  return true;
+}
+
 /** 220 bw_founder_status: the band's admins only. */
 function demoFounderStatus(band: string) {
   const admin = (b: unknown) =>
@@ -1523,6 +1568,15 @@ const rpcOnline = (fn: string, args: Row = {}) => {
     // Bandleader (222): the demo user's admin bands, same rules as the server.
     case 'bw_bandleader_offer': {
       data = demoBandleaderOffer();
+      break;
+    }
+    // Checkout (224): the offer, and the demo's stand-in for Paddle.
+    case 'bw_checkout_offer': {
+      data = demoCheckoutOffer(String(args.p_band_id), String(args.p_plan));
+      break;
+    }
+    case 'bw_demo_checkout': {
+      if (!demoCheckout(String(args.p_band_id), String(args.p_plan), String(args.p_period))) error = { message: 'BW_CHECKOUT', code: 'P0001' };
       break;
     }
     // Founding bands (220): the demo's plan_founders rows, same rules as the server.

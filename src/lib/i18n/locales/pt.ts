@@ -5754,6 +5754,18 @@ const dict: Dictionary = {
   "Pro is free until {date}. Choose a plan before then and the founding price stays for as long as the plan is active.": "O Pro é grátis até {date}. Escolha um plano antes disso e o preço de fundador se mantém enquanto o plano estiver ativo.",
   "Choose a plan before {date} and the founding price stays for as long as the plan is active.": "Escolha um plano antes de {date} e o preço de fundador se mantém enquanto o plano estiver ativo.",
   "Your plan keeps the founding price for as long as it stays active.": "Seu plano mantém o preço de fundador enquanto continuar ativo.",
+  "Choose Pro for this band": "Escolher Pro para esta banda",
+  "Choose Bandleader": "Escolher Bandleader",
+  "Your founding price applies. The price and any taxes show before you pay.": "Seu preço de fundador vale. O preço e os impostos aparecem antes de pagar.",
+  "The price and any taxes show before you pay.": "O preço e os impostos aparecem antes de pagar.",
+  "Yearly": "Anual",
+  "Test checkout (sandbox)": "Pagamento de teste (sandbox)",
+  "Manage billing": "Gerenciar pagamento",
+  "Could not open the billing page. Try again.": "Não foi possível abrir a página de pagamento. Tente de novo.",
+  "This band already has a paid plan.": "Esta banda já tem um plano pago.",
+  "Bandleader is for people who run two or more bands.": "Bandleader é para quem administra duas ou mais bandas.",
+  "Plans are not open yet.": "Os planos ainda não estão abertos.",
+  "Could not open the checkout. Try again.": "Não foi possível abrir o pagamento. Tente de novo.",
 };
 
 export default dict;

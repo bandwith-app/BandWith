@@ -96,7 +96,8 @@ Each PR: failing-first tests, lint + types + vitest before push, required checks
 | M1 | Member payouts: shares locked until the client paid in full; per-member "Pay" (prefilled link where one exists, copy recipient + amount for bank-app rails, free text "Other", cash and check; methods by member country; no dedicated method for Russia); a payout closes only when the member taps "Received"; reminders after 3 days; payout details visible only to the member and the band's admins | 221 (new table + grants: explicit OK) | — (parallel) |
 | L5 | Bandleader in the app and on the server (§0.2) | 222 (adds a column and functions; changes the resolver: explicit OK) | L1 |
 | L6 | Founding report and grant with the §0.4 rule; founding status in Settings → Plan | 220 (replaces 164's report: explicit OK) | L1 |
-| L7 | Billing: RevenueCat SDK in the app, webhook → our tables, Paddle web checkout and portal, renewal notice, daily reconciliation; sandbox / Test Store first | functions | L5 |
+| L7 | Billing: webhooks → our tables (Paddle, RevenueCat), Paddle web checkout and portal; sandbox first | 224 + functions | L5, L6 |
+| L7b | RevenueCat SDK in the iOS and Play builds (store purchase, localized price, founder or standard offering); renewal notice, daily reconciliation | functions | L7 |
 | L8 | Plan screen and prompts in every language; Academy, both handbooks, demo data | — | L1–L7 |
 | L9 | Release gate: everything with plans off (identical to today) and on in demo; simulators, Android emulator, Duo postures; launch drill on the owner's test band | — | all |
 
@@ -466,6 +467,16 @@ Built in P4, with these choices:
 - **Demo adapter**: in demo mode the plans page shows a fake checkout that writes `band_plans` locally, so e2e and XState run without Paddle.
 - **Kill switch**: `plans_checkout` off hides every buy button and makes `paddle-checkout` refuse; the webhook keeps processing. `plans_enforced` off returns everyone to unlimited instantly (the emergency brake if enforcement misbehaves).
 - **Ops**: a daily reconciliation job compares Paddle subscriptions with `band_plans` and reports differences (same pattern as B7 in the payments plan).
+
+Built in L7 (migration 224, functions `paddle-webhook`, `revenuecat-webhook`, `paddle-checkout`, `paddle-portal`):
+
+- **One writer**: `bw_billing_apply(provider, event, sandbox)` (service role). Each webhook checks its provider (Paddle-Signature with the destination secret; RevenueCat's Authorization value), turns the event into one shape (`supabase/functions/_shared/billing.ts`) and calls it. Every event is stored once in `billing_events`; a late event (older than the account's last) is skipped; payments and refunds are recorded only.
+- **Pro** writes the band's row (`source` = paddle/apple/google), never over another payer's live paid plan (flagged `band_paid_by_other` for a refund) and never with an ended subscription over a live grant. A subscription keeps the band it was bought for. **Bandleader** re-runs the coverage (222).
+- **Founding price** (`billing_accounts.founding`): kept once given; given only when the founding status (220) allowed it at the time of the event. A founder price bought without it is applied and flagged (`founder_price_without_founder_status`).
+- **Checkout**: `bw_checkout_offer(band, plan)` (signed-in admins) says whether the caller may buy and at which offering; `paddle-checkout` picks the price id from `plan_settings.billing_products` and returns what Paddle.js opens. The app shows "Choose Pro" / "Choose Bandleader" (monthly, yearly) on the web only; Paddle's overlay shows the price and taxes. `paddle-portal` gives the payer Paddle's portal ("Manage billing").
+- **Sandbox**: while `PADDLE_ENV` is not `production` (and for RevenueCat's SANDBOX events), events and checkouts touch only `plan_settings.billing_sandbox` (`{"band_ids": [...], "user_ids": [...]}`); everything else is recorded and refused. The listed test band can check out while `plans_checkout` is off.
+- **Owner setup** (secrets and settings, never in the repository): `PADDLE_ENV`, `PADDLE_API_KEY_SANDBOX`, `PADDLE_CLIENT_TOKEN_SANDBOX`, `PADDLE_WEBHOOK_SECRET_SANDBOX`, `REVENUECAT_WEBHOOK_AUTH`; `plan_settings.billing_products` (`{"<sku>": {"plan", "offering", "period", "paddle_price_id"}}`) and `billing_sandbox`.
+- **Apple**: one subscription group allows one live subscription per Apple ID, so a person who pays Pro for a second band in the iOS app does it through Bandleader or on the web (L7b decides the paywall).
 
 ## 10. Phases and PRs
 

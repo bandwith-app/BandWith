@@ -1,0 +1,259 @@
+// Paid plans L7 (docs/plans/paid-plans.md §0.5, §9): the rules of the billing
+// edge functions, kept apart from Deno and the network so the app's suite
+// loads them as they are (src/lib/__tests__/billing.test.ts). No imports.
+//
+// Every provider's event becomes one shape (BillingEvent) and goes to the
+// database's single writer, bw_billing_apply (migration 224). No price, no
+// price id and no secret is here: price ids live in plan_settings, secrets
+// in the functions' environment.
+
+export type BillingStatus = "active" | "trialing" | "past_due" | "paused" | "canceled" | "ended";
+export type Provider = "paddle" | "apple" | "google";
+
+export interface BillingEvent {
+  event_id: string;
+  type: string;
+  occurred_at: string;
+  kind: "subscription" | "record";
+  subscription_id?: string | null;
+  customer_id?: string | null;
+  payer_user_id?: string | null;
+  band_id?: string | null;
+  sku?: string | null;
+  status?: BillingStatus;
+  period_end?: string | null;
+  cancel_at?: string | null;
+}
+
+type Obj = Record<string, unknown>;
+const isObj = (v: unknown): v is Obj => !!v && typeof v === "object" && !Array.isArray(v);
+const str = (v: unknown): string | null => (typeof v === "string" && v !== "" ? v : null);
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const uuid = (v: unknown): string | null => (typeof v === "string" && UUID.test(v) ? v.toLowerCase() : null);
+const iso = (ms: unknown): string | null => (typeof ms === "number" && Number.isFinite(ms) ? new Date(ms).toISOString() : null);
+
+/** Constant-time comparison of two strings (secrets, signatures). */
+export function safeEqual(a: string, b: string): boolean {
+  if (a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return diff === 0;
+}
+
+const hex = (buf: ArrayBuffer) => [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("");
+
+export async function hmacSha256Hex(secret: string, message: string): Promise<string> {
+  const enc = new TextEncoder();
+  const key = await crypto.subtle.importKey("raw", enc.encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  return hex(await crypto.subtle.sign("HMAC", key, enc.encode(message)));
+}
+
+/**
+ * Paddle's `Paddle-Signature: ts=…;h1=…` (several h1 while a secret
+ * rotates): HMAC-SHA256 of `ts:rawBody` with the destination's secret, the
+ * timestamp within `toleranceSec` of now (Paddle's default: 5 seconds).
+ */
+export async function verifyPaddleSignature(
+  header: string | null,
+  rawBody: string,
+  secret: string,
+  nowSec: number,
+  toleranceSec = 5,
+): Promise<boolean> {
+  if (!header || !secret) return false;
+  let ts: string | null = null;
+  const h1: string[] = [];
+  for (const part of header.split(";")) {
+    const [k, v] = part.split("=", 2).map((s) => s?.trim());
+    if (k === "ts" && v) ts = v;
+    else if (k === "h1" && v) h1.push(v);
+  }
+  if (!ts || !/^\d+$/.test(ts) || h1.length === 0) return false;
+  if (Math.abs(nowSec - Number(ts)) > toleranceSec) return false;
+  const want = await hmacSha256Hex(secret, `${ts}:${rawBody}`);
+  return h1.some((h) => safeEqual(h.toLowerCase(), want));
+}
+
+const PADDLE_STATUS: Record<string, BillingStatus> = {
+  active: "active",
+  trialing: "trialing",
+  past_due: "past_due",
+  paused: "paused",
+  canceled: "canceled",
+};
+
+/** A Paddle notification, in the shared shape (null: not ours to read). */
+export function paddleEvent(body: unknown): BillingEvent | null {
+  if (!isObj(body)) return null;
+  const event_id = str(body.event_id);
+  const type = str(body.event_type);
+  const occurred_at = str(body.occurred_at);
+  if (!event_id || !type || !occurred_at) return null;
+  if (!type.startsWith("subscription.")) {
+    return { event_id, type, occurred_at, kind: "record" };
+  }
+  const d = isObj(body.data) ? body.data : {};
+  const custom = isObj(d.custom_data) ? d.custom_data : {};
+  const items = Array.isArray(d.items) ? d.items : [];
+  const price = isObj(items[0]) && isObj((items[0] as Obj).price) ? ((items[0] as Obj).price as Obj) : {};
+  const priceCustom = isObj(price.custom_data) ? price.custom_data : {};
+  const period = isObj(d.current_billing_period) ? d.current_billing_period : {};
+  const change = isObj(d.scheduled_change) ? d.scheduled_change : {};
+  const status = PADDLE_STATUS[String(d.status)];
+  return {
+    event_id,
+    type,
+    occurred_at,
+    kind: "subscription",
+    subscription_id: str(d.id),
+    customer_id: str(d.customer_id),
+    payer_user_id: uuid(custom.payer_user_id),
+    band_id: uuid(custom.band_id),
+    sku: str(custom.sku) ?? str(priceCustom.sku),
+    status: status ?? (String(d.status) as BillingStatus),
+    period_end: str(period.ends_at),
+    cancel_at: change.action === "cancel" ? str(change.effective_at) : str(d.canceled_at),
+  };
+}
+
+const RC_STORE: Record<string, Provider> = { APP_STORE: "apple", PLAY_STORE: "google" };
+
+/**
+ * A RevenueCat webhook, in the shared shape, with its store and whether it
+ * came from the sandbox. Only App Store and Play purchases: Paddle reaches
+ * us directly, so RevenueCat's copy of it (and Stripe, promotional…) is
+ * ignored. The app user id is the payer's user id; the band travels as the
+ * subscriber attribute `band_id`, set right before the purchase.
+ */
+export function revenueCatEvent(body: unknown): { provider: Provider; sandbox: boolean; event: BillingEvent } | null {
+  const e = isObj(body) && isObj(body.event) ? body.event : null;
+  if (!e) return null;
+  const provider = RC_STORE[String(e.store)];
+  const event_id = str(e.id);
+  const type = str(e.type);
+  const occurred_at = iso(e.event_timestamp_ms);
+  if (!provider || !event_id || !type || !occurred_at) return null;
+  const sandbox = e.environment === "SANDBOX";
+  const attrs = isObj(e.subscriber_attributes) ? e.subscriber_attributes : {};
+  const band = isObj(attrs.band_id) ? attrs.band_id.value : null;
+  const expires = iso(e.expiration_at_ms);
+  const live: BillingStatus = e.period_type === "TRIAL" ? "trialing" : "active";
+  let status: BillingStatus | null = null;
+  let cancel_at: string | null = null;
+  switch (type) {
+    case "INITIAL_PURCHASE":
+    case "RENEWAL":
+    case "UNCANCELLATION":
+    case "SUBSCRIPTION_EXTENDED":
+      status = live;
+      break;
+    case "CANCELLATION":
+      // Auto-renew off: Pro to the end of the period. A refund ends it now.
+      if (e.cancel_reason === "CUSTOMER_SUPPORT") status = "ended";
+      else {
+        status = live;
+        cancel_at = expires;
+      }
+      break;
+    case "BILLING_ISSUE":
+      status = "past_due";
+      break;
+    case "SUBSCRIPTION_PAUSED":
+      status = "paused";
+      break;
+    case "EXPIRATION":
+      status = "ended";
+      break;
+  }
+  const base = { event_id, type, occurred_at };
+  if (!status) return { provider, sandbox, event: { ...base, kind: "record" } };
+  return {
+    provider,
+    sandbox,
+    event: {
+      ...base,
+      kind: "subscription",
+      subscription_id: str(e.original_transaction_id) ?? str(e.transaction_id),
+      customer_id: str(e.original_app_user_id),
+      payer_user_id: uuid(e.app_user_id) ?? uuid(e.original_app_user_id),
+      band_id: uuid(band),
+      sku: str(e.product_id),
+      status,
+      period_end: expires,
+      cancel_at,
+    },
+  };
+}
+
+/** RevenueCat sends the Authorization value set in its dashboard, as is. */
+export function revenueCatAuthorized(header: string | null, secret: string | undefined): boolean {
+  if (!secret || secret.length < 24 || !header) return false;
+  return safeEqual(header, secret) || safeEqual(header, `Bearer ${secret}`);
+}
+
+export interface Product {
+  plan: "pro" | "bandleader";
+  offering: "standard" | "founder";
+  period: "month" | "year";
+  paddle_price_id?: string;
+}
+
+/** plan_settings.billing_products, the well-formed entries only. */
+export function parseProducts(v: unknown): Record<string, Product> {
+  const out: Record<string, Product> = {};
+  if (!isObj(v)) return out;
+  for (const [sku, p] of Object.entries(v)) {
+    if (!isObj(p)) continue;
+    const offering = p.offering ?? "standard";
+    if ((p.plan === "pro" || p.plan === "bandleader") && (offering === "standard" || offering === "founder") && (p.period === "month" || p.period === "year")) {
+      out[sku] = { plan: p.plan, offering, period: p.period, paddle_price_id: str(p.paddle_price_id) ?? undefined };
+    }
+  }
+  return out;
+}
+
+export interface CheckoutOffer {
+  ok: boolean;
+  reason: string | null;
+  plan: "pro" | "bandleader";
+  offering: "standard" | "founder";
+  sandbox: boolean;
+}
+
+/**
+ * What paddle-checkout hands to Paddle.js, or why not. The server's offer
+ * (bw_checkout_offer) decides the plan and the offering; in the sandbox the
+ * owner's listed test band may check out while plans_checkout is off; in
+ * production only an ok offer.
+ */
+export function checkoutChoice(
+  offer: CheckoutOffer | null,
+  products: Record<string, Product>,
+  period: unknown,
+  env: "sandbox" | "production",
+  ids: { bandId: string; userId: string },
+): { ok: true; sku: string; priceId: string; customData: Record<string, string> } | { ok: false; reason: string } {
+  if (!offer) return { ok: false, reason: "not_signed_in" };
+  if (period !== "month" && period !== "year") return { ok: false, reason: "period" };
+  const allowed = offer.ok || (env === "sandbox" && offer.sandbox && offer.reason === "off");
+  if (!allowed) return { ok: false, reason: offer.reason ?? "refused" };
+  if (env === "sandbox" && !offer.sandbox) return { ok: false, reason: "sandbox_not_listed" };
+  const hit = Object.entries(products).find(([, p]) => p.plan === offer.plan && p.offering === offer.offering && p.period === period && p.paddle_price_id);
+  if (!hit) return { ok: false, reason: "no_product" };
+  const [sku, p] = hit;
+  return {
+    ok: true,
+    sku,
+    priceId: p.paddle_price_id!,
+    customData: { band_id: ids.bandId, payer_user_id: ids.userId, sku },
+  };
+}
+
+export const paddleApiBase = (env: "sandbox" | "production") =>
+  env === "production" ? "https://api.paddle.com" : "https://sandbox-api.paddle.com";
+
+export const paddleEnv = (v: string | undefined): "sandbox" | "production" => (v === "production" ? "production" : "sandbox");
+
+/** Secret names: the sandbox ones carry _SANDBOX. */
+export const paddleSecretName = (base: "PADDLE_API_KEY" | "PADDLE_CLIENT_TOKEN" | "PADDLE_WEBHOOK_SECRET", env: "sandbox" | "production") =>
+  env === "production" ? base : `${base}_SANDBOX`;
