@@ -1,4 +1,5 @@
 import { isGigOver } from './gigTiming';
+import { payoutState, receiptOverdue } from './payouts';
 
 /** Window event fired after payouts are marked paid, so Home updates at once. */
 export const PAYOUTS_CHANGED = 'bw:payouts-changed';
@@ -31,11 +32,21 @@ export interface PayoutsDueInput {
   }[];
   /** event_members rows: who is on the gig and their RSVP. */
   members: { event_id: string; user_id: string; status?: string | null }[];
-  /** Fee rows from getEventMemberMoney(). */
-  money: { event_id: string; user_id: string; fee: number | null; paid_at: string | null }[];
+  /**
+   * Fee rows from getEventMemberPayouts() (or getEventMemberMoney()).
+   * `received_at` null: sent, not confirmed by the member (221); absent: a
+   * paid payout is closed, as before.
+   */
+  money: { event_id: string; user_id: string; fee: number | null; paid_at: string | null; received_at?: string | null }[];
   now: Date;
   viewerId: string | null | undefined;
   isAdmin: boolean;
+  /**
+   * Admins only: the gigs whose shares are locked because the client has
+   * not paid in full (sharesLocked). Never given for a member: they are not
+   * told about the client's payment.
+   */
+  locked?: ReadonlySet<string>;
 }
 
 export interface DuePayout {
@@ -49,6 +60,21 @@ export interface GigPayouts {
   date: string;
   payouts: DuePayout[];
   total: number;
+  /** Admins: the shares wait for the client's payment (M1). Never set for a member. */
+  locked?: boolean;
+}
+
+/** A payout the band sent that the member has not confirmed yet (M1). */
+export interface AwaitingPayout {
+  eventId: string;
+  title: string;
+  date: string;
+  userId: string;
+  fee: number;
+  /** When the admin marked it. */
+  paidAt: string;
+  /** Sent 3 days ago or more: both sides are reminded. */
+  overdue: boolean;
 }
 
 const PLAYED = new Set(['confirmed', 'completed']);
@@ -98,8 +124,35 @@ export function payoutsDue(input: PayoutsDueInput): GigPayouts[] {
       date,
       payouts,
       total: payouts.reduce((sum, p) => sum + p.fee, 0),
+      ...(input.isAdmin && input.locked?.has(gig.id) ? { locked: true } : {}),
     });
   }
 
   return result.sort((a, b) => a.date.localeCompare(b.date));
+}
+
+/**
+ * Payouts sent and waiting for the member's "Received" (M1): a member gets
+ * only their own; an admin every musician's but their own (who pays
+ * themselves has nothing to confirm). Oldest first.
+ */
+export function payoutsAwaiting(input: PayoutsDueInput): AwaitingPayout[] {
+  const gigOf = new Map(input.gigs.filter((g) => !!g.band_id && isGigType(g.event_type)).map((g) => [g.id, g]));
+  const out: AwaitingPayout[] = [];
+  for (const row of input.money) {
+    const gig = gigOf.get(row.event_id);
+    if (!gig || !row.paid_at) continue;
+    if (payoutState({ paidAt: row.paid_at, receivedAt: row.received_at }) !== 'sent') continue;
+    if (input.isAdmin ? row.user_id === input.viewerId : row.user_id !== input.viewerId) continue;
+    out.push({
+      eventId: gig.id,
+      title: gig.title || '',
+      date: gig.event_date || '',
+      userId: row.user_id,
+      fee: Number(row.fee) || 0,
+      paidAt: row.paid_at,
+      overdue: receiptOverdue({ paidAt: row.paid_at, receivedAt: null }, input.now),
+    });
+  }
+  return out.sort((a, b) => a.paidAt.localeCompare(b.paidAt) || a.eventId.localeCompare(b.eventId) || a.userId.localeCompare(b.userId));
 }

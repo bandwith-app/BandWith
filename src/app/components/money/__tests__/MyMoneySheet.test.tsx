@@ -12,7 +12,16 @@ const shareFile = vi.fn(async (_blob: Blob, _name: string) => 'downloaded');
 const rpc = vi.fn();
 const from = vi.fn();
 vi.mock('@/lib/supabase', () => ({ supabase: { rpc: (...a: unknown[]) => rpc(...a), from: (...a: unknown[]) => from(...a) } }));
-vi.mock('@/lib/services/payouts', () => ({ getMemberStatement: (...a: unknown[]) => getMemberStatement(...a) }));
+const getMyPayoutPref = vi.fn();
+const setMyPayoutPref = vi.fn();
+const confirmPayoutReceived = vi.fn();
+vi.mock('@/lib/services/payouts', () => ({
+  getMemberStatement: (...a: unknown[]) => getMemberStatement(...a),
+  // M1 (221): the member's own preference and their own "Received".
+  getMyPayoutPref: (...a: unknown[]) => getMyPayoutPref(...a),
+  setMyPayoutPref: (...a: unknown[]) => setMyPayoutPref(...a),
+  confirmPayoutReceived: (...a: unknown[]) => confirmPayoutReceived(...a),
+}));
 vi.mock('@/lib/services/statementPdf', async (orig) => ({
   ...(await orig<typeof import('@/lib/services/statementPdf')>()),
   buildStatementPdfReady: (input: Record<string, unknown>) => buildStatementPdfReady(input),
@@ -32,6 +41,10 @@ const props = { open: true, onClose: () => {}, bandId: 'b1', bandName: 'Velvet S
 beforeEach(() => {
   getMemberStatement.mockReset();
   getMemberStatement.mockResolvedValue({ data: rows, error: null });
+  getMyPayoutPref.mockReset();
+  getMyPayoutPref.mockResolvedValue({ data: null, error: null, supported: true });
+  setMyPayoutPref.mockReset();
+  confirmPayoutReceived.mockReset();
   buildStatementPdfReady.mockClear();
   shareFile.mockClear();
   rpc.mockClear();
@@ -102,5 +115,83 @@ describe('My money', () => {
     render(<MyMoneySheet {...props} />);
     expect(await screen.findByRole('alert')).toBeTruthy();
     expect((screen.getByRole('button', { name: 'Download statement' }) as HTMLButtonElement).disabled).toBe(true);
+  });
+});
+
+/**
+ * M1 (221): money the admin marked is "Sent" until the member confirms it
+ * here, and the member says once how they want to be paid.
+ */
+describe('My money: "Received" and how I get paid', () => {
+  const sentRows = [
+    { eventId: 'a', title: 'Private party in Montauk', date: '2026-11-12', venue: 'Dune House', fee: 250, paidAt: 'T', method: 'zelle', paidOn: '2026-11-14', note: null, receivedAt: '2026-11-15T10:00:00Z' },
+    { eventId: 'b', title: 'Summer Fest Opening', date: '2026-11-25', venue: 'Riverside Bandshell', fee: 300, paidAt: 'T', method: 'venmo', paidOn: '2026-11-27', note: null, receivedAt: null },
+  ];
+
+  it('a payout sent and not confirmed is not "paid" yet; "Received" closes it', async () => {
+    getMemberStatement.mockResolvedValue({ data: sentRows, error: null });
+    confirmPayoutReceived.mockResolvedValue({ data: { event_id: 'b', user_id: 'me', received_at: '2026-12-01T12:00:00Z', by_member: true }, error: null });
+    render(<MyMoneySheet {...props} />);
+    const list = within(await screen.findByRole('list', { name: 'Gigs' }));
+    expect(screen.getByTestId('my-money-paid').textContent).toContain('$250.00');
+    expect(screen.getByTestId('my-money-sent').textContent).toContain('$300.00');
+    const open = list.getAllByRole('listitem')[1];
+    expect(open.textContent).toContain('Sent · Venmo · Nov 27');
+    fireEvent.click(within(open).getByRole('button', { name: 'Received: Summer Fest Opening' }));
+    await waitFor(() => expect(confirmPayoutReceived).toHaveBeenCalledWith('b'));
+    await waitFor(() => expect(screen.getByTestId('my-money-paid').textContent).toContain('$550.00'));
+    expect(screen.queryByTestId('my-money-sent')).toBeNull();
+    expect(list.getAllByRole('listitem')[1].textContent).toContain('Paid · Venmo · Nov 27');
+  });
+
+  it('a "Received" that does not reach the server leaves it open and says so', async () => {
+    getMemberStatement.mockResolvedValue({ data: sentRows, error: null });
+    confirmPayoutReceived.mockResolvedValue({ data: null, error: new Error('offline') });
+    render(<MyMoneySheet {...props} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Received: Summer Fest Opening' }));
+    expect(await screen.findByRole('alert')).toBeTruthy();
+    expect(screen.getByTestId('my-money-sent').textContent).toContain('$300.00');
+  });
+
+  it('how I get paid: not set, then saved once with the handle cleaned', async () => {
+    setMyPayoutPref.mockResolvedValue({ data: { method: 'venmo', handle: 'marta-c' }, error: null });
+    render(<MyMoneySheet {...props} />);
+    const row = await screen.findByTestId('my-payout-pref');
+    expect(getMyPayoutPref).toHaveBeenCalledWith('me');
+    expect(row.textContent).toContain('Not set');
+    fireEvent.click(within(row).getByRole('button', { name: 'Add' }));
+    const methods = within(await screen.findByRole('group', { name: 'Preferred method' }));
+    // No method for a single country is left out, none is Russia-only.
+    for (const m of ['Zelle', 'Venmo', 'Cash App', 'PayPal', 'Interac', 'Bank transfer', 'Bizum', 'Satispay', 'Revolut', 'Wise', 'PayID', 'UPI', 'Cash', 'Check', 'Other']) {
+      expect(methods.getByRole('button', { name: m })).toBeTruthy();
+    }
+    expect((screen.getByRole('button', { name: 'Save' }) as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.click(methods.getByRole('button', { name: 'Venmo' }));
+    fireEvent.change(screen.getByLabelText('Your Venmo username'), { target: { value: ' https://venmo.com/u/marta-c ' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(setMyPayoutPref).toHaveBeenCalledWith({ method: 'venmo', handle: 'marta-c' }));
+    await waitFor(() => expect(screen.getByTestId('my-payout-pref').textContent).toContain('Venmo · marta-c'));
+  });
+
+  it('cash needs no handle; a saved preference can be removed', async () => {
+    getMyPayoutPref.mockResolvedValue({ data: { method: 'zelle', handle: 'marta@example.com' }, error: null, supported: true });
+    setMyPayoutPref.mockResolvedValue({ data: null, error: null });
+    render(<MyMoneySheet {...props} />);
+    const row = await screen.findByTestId('my-payout-pref');
+    await waitFor(() => expect(row.textContent).toContain('Zelle · marta@example.com'));
+    fireEvent.click(within(row).getByRole('button', { name: 'Change' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Cash' }));
+    expect(screen.queryByLabelText('Email or phone number')).toBeNull();
+    expect((screen.getByRole('button', { name: 'Save' }) as HTMLButtonElement).disabled).toBe(false);
+    fireEvent.click(screen.getByRole('button', { name: 'Remove my preference' }));
+    await waitFor(() => expect(setMyPayoutPref).toHaveBeenCalledWith(null));
+    await waitFor(() => expect(screen.getByTestId('my-payout-pref').textContent).toContain('Not set'));
+  });
+
+  it('a database before 221 shows no preference row', async () => {
+    getMyPayoutPref.mockResolvedValue({ data: null, error: null, supported: false });
+    render(<MyMoneySheet {...props} />);
+    await screen.findByText('Summer Fest Opening');
+    expect(screen.queryByTestId('my-payout-pref')).toBeNull();
   });
 });

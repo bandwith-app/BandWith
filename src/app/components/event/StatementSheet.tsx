@@ -10,27 +10,57 @@ import { buildStatementPdfReady, statementFileName } from '@/lib/services/statem
 import { usePayoutWords } from './payoutWords';
 
 /**
- * The gigs of a statement: title, date, paid (how and when) / due / coming
- * up, the note, the fee. Shared with "My money" (plan F4).
+ * The gigs of a statement: title, date, paid (how and when) / sent, not
+ * confirmed / due / coming up, the note, the fee. Shared with "My money"
+ * (plan F4), where the member confirms what they received (M1, 221):
+ * `onConfirm` puts "Received" under a payout that was sent.
  */
-export const StatementGigList: React.FC<{ rows: StatementRow[]; today: string; formatMoney: (n: number) => string }> = ({ rows, today, formatMoney }) => {
+export const StatementGigList: React.FC<{
+  rows: StatementRow[];
+  today: string;
+  formatMoney: (n: number) => string;
+  /** The member's own statement: confirm a payout that was sent. */
+  onConfirm?: (eventId: string) => void;
+  /** The gig whose confirmation is being saved. */
+  confirming?: string | null;
+}> = ({ rows, today, formatMoney, onConfirm, confirming }) => {
   const t = useT();
   const words = usePayoutWords();
-  const statusWord = { paid: t('Paid'), due: t('Due', { context: 'payout' }), upcoming: t('Coming up') };
+  const statusWord = { paid: t('Paid'), sent: t('Sent, not confirmed'), due: t('Due', { context: 'payout' }), upcoming: t('Coming up') };
   return (
     <ul className="flex flex-col gap-2" aria-label={t('Gigs')}>
       {rows.map((r) => {
         const status = statementStatus(r, today);
+        const moved = status === 'paid' || status === 'sent';
         return (
-          <li key={r.eventId} className="flex items-center justify-between gap-3 rounded-[20px] bg-foreground/[0.08] px-4 py-2 min-h-12">
-            <span className="min-w-0 flex flex-col">
-              <span className="bw-label-sm truncate">{r.title}</span>
-              <span className="bw-body-sm text-muted-foreground truncate">
-                {[words.day(r.date), status === 'paid' ? words.line({ paidAt: r.paidAt, paidMethod: r.method, paidOn: r.paidOn }) : statusWord[status]].join(' · ')}
+          <li key={r.eventId} className="flex flex-col gap-2 rounded-[20px] bg-foreground/[0.08] px-4 py-2 min-h-12 justify-center" data-status={status}>
+            <span className="flex items-center justify-between gap-3">
+              <span className="min-w-0 flex flex-col">
+                <span className="bw-label-sm truncate">{r.title}</span>
+                <span className="bw-body-sm text-muted-foreground truncate">
+                  {[words.day(r.date), moved ? words.line({ paidAt: r.paidAt, paidMethod: r.method, paidOn: r.paidOn, receivedAt: r.receivedAt }) : statusWord[status]].join(' · ')}
+                </span>
+                {moved && r.note && <span className="bw-body-sm text-muted-foreground truncate">{r.note}</span>}
+                {status === 'sent' && !onConfirm && <span className="bw-body-sm text-warning truncate">{t('Not confirmed yet')}</span>}
               </span>
-              {status === 'paid' && r.note && <span className="bw-body-sm text-muted-foreground truncate">{r.note}</span>}
+              <span className="bw-label-md tabular-nums shrink-0">{formatMoney(r.fee)}</span>
             </span>
-            <span className="bw-label-md tabular-nums shrink-0">{formatMoney(r.fee)}</span>
+            {status === 'sent' && onConfirm && (
+              <span className="flex flex-wrap items-center gap-x-3 gap-y-1 pb-1">
+                <PillButton
+                  size="sm"
+                  variant="primary"
+                  fullWidth={false}
+                  loading={confirming === r.eventId}
+                  disabled={!!confirming}
+                  aria-label={t('Received: {title}', { title: r.title })}
+                  onClick={() => onConfirm(r.eventId)}
+                >
+                  {t('Received')}
+                </PillButton>
+                <span className="bw-body-sm text-muted-foreground">{t('Tap when the money has arrived.')}</span>
+              </span>
+            )}
           </li>
         );
       })}
@@ -175,6 +205,12 @@ export const StatementSheet: React.FC<{
                 <span className="bw-label-xs text-muted-foreground">{t('PAID')}</span>
                 <span className="bw-label-md tabular-nums truncate">{formatMoney(totals.paid)}</span>
               </div>
+              {totals.sent > 0 && (
+                <div className="rounded-[20px] bg-foreground/[0.08] px-4 py-3 flex flex-col gap-1 min-w-0" data-testid="statement-sent">
+                  <span className="bw-label-xs text-muted-foreground">{t('NOT CONFIRMED')}</span>
+                  <span className="bw-label-md tabular-nums truncate">{formatMoney(totals.sent)}</span>
+                </div>
+              )}
               <div className="rounded-[20px] bg-foreground/[0.08] px-4 py-3 flex flex-col gap-1 min-w-0" data-testid="statement-due">
                 <span className="bw-label-xs text-muted-foreground">{t('DUE', { context: 'payout' })}</span>
                 <span className="bw-label-md tabular-nums truncate">{formatMoney(totals.due)}</span>

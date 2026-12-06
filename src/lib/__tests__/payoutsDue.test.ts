@@ -110,3 +110,74 @@ describe('payoutsDue', () => {
     expect(payoutsDue({ ...base, money: [] })).toEqual([]);
   });
 });
+
+// ── M1 (221): locked shares, and payouts waiting for "Received" ────────────
+import { payoutsAwaiting } from '../payoutsDue';
+import { yourTurn } from '../yourTurn';
+
+describe('M1: locked shares on Home', () => {
+  it('an admin sees the gig as locked while the client has not paid in full', () => {
+    expect(payoutsDue({ ...base, locked: new Set(['g1']) })[0].locked).toBe(true);
+    expect(payoutsDue({ ...base, locked: new Set(['other']) })[0].locked).toBeUndefined();
+    expect(payoutsDue(base)[0].locked).toBeUndefined();
+  });
+  it('a member is never told about the client’s payment', () => {
+    const [mine] = payoutsDue({ ...base, isAdmin: false, locked: new Set(['g1']) });
+    expect(mine.payouts).toEqual([{ userId: 'me', fee: 360 }]);
+    expect('locked' in mine).toBe(false);
+  });
+});
+
+describe('M1: paid but not confirmed', () => {
+  // Sent to Marta 4 days ago and to Omar yesterday; "paid" confirmed; "old" is from before 221 (no receipts read).
+  const money: PayoutsDueInput['money'] = [
+    { event_id: 'g1', user_id: 'me', fee: 360, paid_at: '2026-12-13T10:00:00Z', received_at: null },
+    { event_id: 'g1', user_id: 'marta', fee: 450, paid_at: '2026-12-10T10:00:00Z', received_at: null },
+    { event_id: 'g1', user_id: 'omar', fee: 360, paid_at: '2026-12-13T12:00:00Z', received_at: null },
+    { event_id: 'g1', user_id: 'paid', fee: 360, paid_at: '2026-12-09T10:00:00Z', received_at: '2026-12-09T20:00:00Z' },
+    { event_id: 'g1', user_id: 'old', fee: 300, paid_at: '2026-06-01T10:00:00Z' },
+    { event_id: 'g1', user_id: 'free', fee: 0, paid_at: null, received_at: null },
+  ];
+  const input = { ...base, money };
+
+  it('open until the member confirms: nothing is due, the payout waits', () => {
+    expect(payoutsDue(input)).toEqual([]);
+    const waiting = payoutsAwaiting(input);
+    expect(waiting.map((w) => [w.userId, w.overdue])).toEqual([['marta', true], ['omar', false]]);
+    expect(waiting[0]).toMatchObject({ eventId: 'g1', title: 'Gig g1', fee: 450, paidAt: '2026-12-10T10:00:00Z' });
+  });
+  it('confirmed → closed; a payout from before 221 stays closed', () => {
+    const ids = payoutsAwaiting(input).map((w) => w.userId);
+    expect(ids).not.toContain('paid');
+    expect(ids).not.toContain('old');
+  });
+  it('a member sees only their own, and at once', () => {
+    expect(payoutsAwaiting({ ...input, isAdmin: false })).toEqual([
+      { eventId: 'g1', title: 'Gig g1', date: '2026-12-12', userId: 'me', fee: 360, paidAt: '2026-12-13T10:00:00Z', overdue: false },
+    ]);
+    expect(payoutsAwaiting({ ...input, isAdmin: false, viewerId: 'paid' })).toEqual([]);
+    expect(payoutsAwaiting({ ...input, isAdmin: false, viewerId: 'marta' }).map((w) => [w.userId, w.overdue])).toEqual([['marta', true]]);
+  });
+  it('an admin is not asked to confirm what they paid themselves', () => {
+    expect(payoutsAwaiting(input).map((w) => w.userId)).not.toContain('me');
+  });
+
+  it('"Your turn": the member confirms at once, with a reminder after 3 days', () => {
+    const turn = (viewerId: string) =>
+      yourTurn({ today: '2026-12-14', userId: viewerId, isAdmin: false, events: [], awaiting: payoutsAwaiting({ ...input, isAdmin: false, viewerId }) });
+    expect(turn('omar')).toEqual([
+      { kind: 'received', id: 'received-g1', eventId: 'g1', title: 'Gig g1', date: '2026-12-12', amount: 360, reminder: false, sortKey: '2026-12-13T12:00:00Z' },
+    ]);
+    expect(turn('marta')[0]).toMatchObject({ kind: 'received', amount: 450, reminder: true });
+    expect(turn('paid')).toEqual([]);
+  });
+  it('"Your turn": the admin is reminded after 3 days, of who has not confirmed', () => {
+    const items = yourTurn({ today: '2026-12-14', userId: 'me', isAdmin: true, events: [], awaiting: payoutsAwaiting(input) });
+    expect(items).toEqual([
+      { kind: 'unconfirmed', id: 'unconfirmed-g1', eventId: 'g1', title: 'Gig g1', date: '2026-12-12', total: 450, userIds: ['marta'], sortKey: '2026-12-10T10:00:00Z' },
+    ]);
+    // Three days later Omar is late too.
+    const later = yourTurn({ today: '2026-12-17', userId: 'me', isAdmin: true, events: [], awaiting: payoutsAwaiting({ ...input, now: new Date(2026, 11, 17, 12, 0) }) });
+    expect(later[0]).toMatchObject({ kind: 'unconfirmed', total: 810, userIds: ['marta', 'omar'] });
+  });
+});

@@ -5,7 +5,11 @@ import { FormError, PillButton, Selector } from '@/app/components/bw/Form';
 import { Download } from '@/app/components/icons';
 import { useT } from '@/lib/i18n';
 import { statementRange, statementTotals, type StatementRow } from '@/lib/payouts';
-import { getMemberStatement } from '@/lib/services/payouts';
+import { confirmPayoutReceived, getMemberStatement, getMyPayoutPref, type PayoutPref } from '@/lib/services/payouts';
+import { PAYOUTS_CHANGED } from '@/lib/payoutsDue';
+import { cleanHandle } from '@/lib/payLinks';
+import { usePayoutWords } from '@/app/components/event/payoutWords';
+import { PayoutPrefSheet } from './PayoutPrefSheet';
 import { buildStatementPdfReady, statementFileName } from '@/lib/services/statementPdf';
 import { StatementGigList, StatementSheet } from '@/app/components/event/StatementSheet';
 
@@ -17,6 +21,10 @@ import { StatementGigList, StatementSheet } from '@/app/components/event/Stateme
  * Privacy: the only thing it asks the server is bw_member_statement for the
  * member themselves (207: a member gets only their own rows). No gig fee, no
  * band fund, no expenses, no other musician's line is ever requested.
+ *
+ * M1 (221): a payout the admin marked reads "Sent" until the member taps
+ * "Received" here (or on the gig); and "How I get paid", their own
+ * preferred method, set once.
  */
 export const MyMoneySheet: React.FC<{
   open: boolean;
@@ -40,13 +48,49 @@ export const MyMoneySheet: React.FC<{
   const [making, setMaking] = useState(false);
   const [makeError, setMakeError] = useState<string | null>(null);
   const [otherPeriod, setOtherPeriod] = useState(false);
+  const { methods } = usePayoutWords();
+  const [confirming, setConfirming] = useState<string | null>(null);
+  const [confirmError, setConfirmError] = useState<string | null>(null);
+  // undefined: not loaded, or a database before 221 (the row is not shown).
+  const [pref, setPref] = useState<PayoutPref | null | undefined>(undefined);
+  const [prefOpen, setPrefOpen] = useState(false);
 
   useEffect(() => {
     if (!open) return;
     setYear(thisYear);
     setMakeError(null);
     setOtherPeriod(false);
+    setConfirmError(null);
+    setPrefOpen(false);
   }, [open, thisYear]);
+
+  useEffect(() => {
+    if (!open) return;
+    let cancelled = false;
+    void getMyPayoutPref(userId).then((res) => {
+      if (!cancelled) setPref(res.supported && !res.error ? res.data : undefined);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [open, userId]);
+
+  /** "Received": the member's own payout of one gig closes. */
+  const confirm = async (eventId: string) => {
+    if (confirming) return;
+    setConfirming(eventId);
+    setConfirmError(null);
+    const res = await confirmPayoutReceived(eventId);
+    setConfirming(null);
+    if (res.error) {
+      setConfirmError(t('Could not save. Check your connection and try again.'));
+      return;
+    }
+    const at = res.data?.received_at || new Date().toISOString();
+    setRows((prev) => prev?.map((r) => (r.eventId === eventId ? { ...r, receivedAt: at } : r)) ?? prev);
+    // Home's "Your turn" reloads.
+    window.dispatchEvent(new Event(PAYOUTS_CHANGED));
+  };
 
   const range = useMemo(() => statementRange(year === thisYear ? 'this_year' : 'last_year', today)!, [year, thisYear, today]);
 
@@ -130,6 +174,12 @@ export const MyMoneySheet: React.FC<{
                   <span className="bw-label-xs text-muted-foreground">{t('PAID')}</span>
                   <span className="bw-label-md tabular-nums truncate">{formatMoney(totals.paid)}</span>
                 </div>
+                {totals.sent > 0 && (
+                  <div className={tile} data-testid="my-money-sent">
+                    <span className="bw-label-xs text-muted-foreground">{t('NOT CONFIRMED')}</span>
+                    <span className="bw-label-md tabular-nums truncate">{formatMoney(totals.sent)}</span>
+                  </div>
+                )}
                 <div className={tile} data-testid="my-money-due">
                   <span className="bw-label-xs text-muted-foreground">{t('DUE', { context: 'payout' })}</span>
                   <span className="bw-label-md tabular-nums truncate">{formatMoney(totals.due)}</span>
@@ -142,14 +192,29 @@ export const MyMoneySheet: React.FC<{
               {rows.length === 0 ? (
                 <p className="bw-body-sm text-muted-foreground">{t('No gigs in this period.')}</p>
               ) : (
-                <StatementGigList rows={rows} today={today} formatMoney={formatMoney} />
+                <StatementGigList rows={rows} today={today} formatMoney={formatMoney} onConfirm={(id) => void confirm(id)} confirming={confirming} />
               )}
+              {confirmError && <FormError>{confirmError}</FormError>}
               <p className="bw-body-sm text-muted-foreground">{t('Only you and the band’s admins see this.')}</p>
             </>
+          )}
+          {pref !== undefined && (
+            <div className="flex items-center justify-between gap-3 rounded-[20px] bg-foreground/[0.08] pl-4 pr-2 py-2 min-h-14" data-testid="my-payout-pref">
+              <span className="min-w-0 flex flex-col">
+                <span className="bw-label-xs text-muted-foreground">{t('HOW I GET PAID')}</span>
+                <span className="bw-label-sm truncate">
+                  {pref ? [methods[pref.method], cleanHandle(pref.method, pref.handle)].filter(Boolean).join(' · ') : t('Not set')}
+                </span>
+              </span>
+              <button type="button" onClick={() => setPrefOpen(true)} className="shrink-0 min-h-11 px-3 bw-label-sm underline underline-offset-4 cursor-pointer">
+                {pref ? t('Change') : t('Add')}
+              </button>
+            </div>
           )}
           {makeError && <FormError>{makeError}</FormError>}
         </div>
       </BwSheet>
+      <PayoutPrefSheet open={open && prefOpen} onClose={() => setPrefOpen(false)} current={pref ?? null} onSaved={setPref} zIndex={zIndex + 20} />
       {/* A custom range: the statement sheet, for this member alone (no picker). */}
       <StatementSheet
         open={open && otherPeriod}

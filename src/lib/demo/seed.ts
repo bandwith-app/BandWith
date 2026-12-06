@@ -271,6 +271,14 @@ export const buildSeed = (): DemoDB => {
     }
   }
 
+  // M1 (221): how each musician wants to be paid (the demo user has not said yet).
+  const member_payout_prefs: Row[] = [
+    { user_id: IDS.marta, method: 'venmo', handle: 'marta-c', updated_at: created },
+    { user_id: IDS.jonah, method: 'zelle', handle: 'jonah.r@example.com', updated_at: created },
+    { user_id: IDS.lena, method: 'paypal', handle: 'lenap', updated_at: created },
+    { user_id: IDS.sam, method: 'cash', handle: null, updated_at: created },
+  ];
+
   const rehearsal_setlist: Row[] = songs.slice(10, 14).map((s, i) => ({
     id: id(800 + i), event_id: id(601), song_id: s.id, title: s.title, artist: s.artist, position: i + 1,
     notes: i === 0 ? 'Work on the bridge harmonies' : null, bpm: s.bpm, key: s.key, duration_seconds: s.duration_seconds, created_at: created,
@@ -594,6 +602,6 @@ export const buildSeed = (): DemoDB => {
     rehearsal_setlist, rehearsal_tasks, song_proposals, proposal_votes: [], quotes, quote_musicians: [], quote_links, quote_activity,
     transactions, chats, chat_participants, messages, notifications, rehearsal_polls, rehearsal_poll_options,
     rehearsal_poll_votes, task_templates, contracts, rider_answers, event_stage, band_stage, band_stage_terms, inventory, gear_kits, gear_kit_items, event_gear_kits, onboarding_progress, member_invites: [],
-    push_tokens: [], avatars: [],
+    push_tokens: [], avatars: [], member_payout_prefs,
   };
 };

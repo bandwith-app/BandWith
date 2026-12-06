@@ -8,9 +8,21 @@
  */
 import { toLocalDateString } from '@/lib/dates';
 
-/** The methods event_members.paid_method accepts (207). */
-export const PAYOUT_METHODS = ['zelle', 'venmo', 'paypal', 'cash', 'check', 'bank'] as const;
+/**
+ * The methods event_members.paid_method accepts (207, widened by 221), by
+ * where they are used: the US and Canada, Europe, Australia, India, then the
+ * ones marked by hand and "Other". None is tied to one country in the app:
+ * a band picks what its musicians use.
+ */
+export const PAYOUT_METHODS = [
+  'zelle', 'venmo', 'cashapp', 'paypal', 'interac',
+  'bank', 'bizum', 'satispay', 'revolut', 'wise',
+  'payid', 'upi',
+  'cash', 'check', 'other',
+] as const;
 export type PayoutMethod = (typeof PAYOUT_METHODS)[number];
+/** The six a database before 221 accepts (207). */
+export const PAYOUT_METHODS_207: readonly PayoutMethod[] = ['zelle', 'venmo', 'paypal', 'cash', 'check', 'bank'];
 export const PAYOUT_NOTE_MAX = 120;
 
 export const asPayoutMethod = (v: unknown): PayoutMethod | null =>
@@ -34,6 +46,38 @@ interface PaidLike {
 }
 
 /**
+ * Where a payout stands (M1, migration 221). The admin's tick only says the
+ * money was SENT; the payout is PAID (closed) when the member taps
+ * "Received". Payouts marked before 221 carry a receipt of their own and
+ * are paid, as they were.
+ */
+export type PayoutState = 'due' | 'sent' | 'paid';
+/**
+ * `receivedAt` null: sent and known not to be confirmed. Absent (rows read
+ * without receipts, a database before 221): paid, as it always was.
+ */
+export const payoutState = (p: { paidAt?: string | null; receivedAt?: string | null }): PayoutState =>
+  !p.paidAt ? 'due' : p.receivedAt === null ? 'sent' : 'paid';
+
+/** A payout sent this many days ago and still not confirmed is chased, on both sides. */
+export const RECEIPT_REMINDER_DAYS = 3;
+export const receiptOverdue = (p: { paidAt?: string | null; receivedAt?: string | null }, now: Date): boolean => {
+  if (payoutState(p) !== 'sent') return false;
+  const sent = new Date(p.paidAt as string).getTime();
+  return !Number.isNaN(sent) && now.getTime() - sent >= RECEIPT_REMINDER_DAYS * 86_400_000;
+};
+
+/**
+ * The musicians' shares stay locked until the client has paid the gig in
+ * full (bw_event_shares_locked, 221): a band gig with a fee to collect whose
+ * payment is not "paid". A gig with nothing to collect is never locked.
+ * Only who manages the gig is ever told: a member never learns whether the
+ * client has paid.
+ */
+export const sharesLocked = (gig: { bandGig: boolean; fee?: number | string | null; paymentStatus?: string | null }): boolean =>
+  gig.bandGig && Number(gig.fee) > 0 && (gig.paymentStatus || '').toLowerCase() !== 'paid';
+
+/**
  * The day a payout counts on: the date the admin entered, or (marked by an
  * app from before 207) the local day the box was ticked. Not paid: none.
  */
@@ -44,14 +88,19 @@ export const payoutDay = (p: PaidLike): string | null => {
   return Number.isNaN(at.getTime()) ? null : toLocalDateString(at);
 };
 
-/** "Paid · Zelle · Dec 6": the line under a paid musician. Not paid: ''. */
+/**
+ * "Paid · Zelle · Dec 6": the line under a paid musician. Sent and not
+ * confirmed yet (221): "Sent · Zelle · Dec 6", when `words.sent` is given.
+ * Not paid: ''.
+ */
 export const paidSummary = (
-  p: PaidLike,
-  words: { paid: string; methods: Record<PayoutMethod, string>; day: (isoDay: string) => string },
+  p: PaidLike & { receivedAt?: string | null },
+  words: { paid: string; sent?: string; methods: Record<PayoutMethod, string>; day: (isoDay: string) => string },
 ): string => {
   if (!p.paidAt) return '';
   const on = payoutDay(p);
-  return [words.paid, p.method ? words.methods[p.method] : null, on ? words.day(on) : null].filter(Boolean).join(' · ');
+  const lead = words.sent && payoutState(p) === 'sent' ? words.sent : words.paid;
+  return [lead, p.method ? words.methods[p.method] : null, on ? words.day(on) : null].filter(Boolean).join(' · ');
 };
 
 /** One gig on a musician's statement (bw_member_statement). */
@@ -66,17 +115,28 @@ export interface StatementRow {
   method: PayoutMethod | null;
   paidOn: string | null;
   note: string | null;
+  /**
+   * When the member confirmed it (221). Absent on rows read without receipts
+   * (a database before 221): the payout counts as paid, as it did.
+   */
+  receivedAt?: string | null;
 }
 
-export type StatementStatus = 'paid' | 'due' | 'upcoming';
+export type StatementStatus = 'paid' | 'sent' | 'due' | 'upcoming';
 
-/** Paid; due once the gig was played (as bw_member_stats counts "earned"); else coming up. */
-export const statementStatus = (r: Pick<StatementRow, 'paidAt' | 'date'>, today: string): StatementStatus =>
-  r.paidAt ? 'paid' : r.date < today ? 'due' : 'upcoming';
+/**
+ * Paid (the member confirmed); sent (marked by the admin, not confirmed
+ * yet); due once the gig was played (as bw_member_stats counts "earned");
+ * else coming up.
+ */
+export const statementStatus = (r: Pick<StatementRow, 'paidAt' | 'date' | 'receivedAt'>, today: string): StatementStatus =>
+  r.paidAt ? payoutState(r) as 'sent' | 'paid' : r.date < today ? 'due' : 'upcoming';
 
 export interface StatementTotals {
   gigs: number;
   paid: number;
+  /** Sent by the band, not confirmed by the musician yet. */
+  sent: number;
   due: number;
   upcoming: number;
   total: number;
@@ -84,14 +144,15 @@ export interface StatementTotals {
 
 /** Sums in cents, so 250.10 + 250.20 is 500.30. */
 export function statementTotals(rows: StatementRow[], today: string): StatementTotals {
-  const cents: Record<StatementStatus, number> = { paid: 0, due: 0, upcoming: 0 };
+  const cents: Record<StatementStatus, number> = { paid: 0, sent: 0, due: 0, upcoming: 0 };
   for (const r of rows) cents[statementStatus(r, today)] += Math.round((Number(r.fee) || 0) * 100);
   return {
     gigs: rows.length,
     paid: cents.paid / 100,
+    sent: cents.sent / 100,
     due: cents.due / 100,
     upcoming: cents.upcoming / 100,
-    total: (cents.paid + cents.due + cents.upcoming) / 100,
+    total: (cents.paid + cents.sent + cents.due + cents.upcoming) / 100,
   };
 }
 

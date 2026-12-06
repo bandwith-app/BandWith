@@ -57,6 +57,11 @@ export interface ResolvedMember {
   /** YYYY-MM-DD. */
   paidOn?: string | null;
   paidNote?: string | null;
+  /**
+   * M1 (221): when the member confirmed the payout; null: sent, not
+   * confirmed. Absent on a database before 221: paid is closed, as it was.
+   */
+  receivedAt?: string | null;
   /** The fees could not be loaded (05 #5): `fee` is not the real one, so nothing may save it. */
   feeUnknown?: boolean;
 }
@@ -124,8 +129,10 @@ export const MemberRow: React.FC<{ member: ResolvedMember; availability?: boolea
 };
 
 /** PAID (accent) / PENDING (outline) payout badge. */
-export const PaidBadge: React.FC<{ paid: boolean }> = ({ paid }) => {
+/** PAID, PENDING, or (221) SENT: marked by the admin, waiting for the member's "Received". */
+export const PaidBadge: React.FC<{ paid: boolean; sent?: boolean }> = ({ paid, sent }) => {
   const t = useT();
+  if (sent && !paid) return <Tag variant="outline">{t('SENT', { context: 'payout' })}</Tag>;
   return paid ? <Tag variant="accent">{t('PAID')}</Tag> : <Tag variant="outline">{t('PENDING')}</Tag>;
 };
 

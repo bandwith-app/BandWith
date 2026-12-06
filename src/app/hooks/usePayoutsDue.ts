@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
-import { getEventMemberMoney } from '@/lib/services/eventMemberMoney';
-import { payoutsDue, PAYOUTS_CHANGED, NOT_GIG_TYPES, type GigPayouts } from '@/lib/payoutsDue';
+import { getEventMemberPayouts } from '@/lib/services/payouts';
+import { getEventPrivate } from '@/lib/services/eventPrivate';
+import { sharesLocked } from '@/lib/payouts';
+import { payoutsAwaiting, payoutsDue, PAYOUTS_CHANGED, NOT_GIG_TYPES, type AwaitingPayout, type GigPayouts } from '@/lib/payoutsDue';
 
 /** Payouts older than this are not chased on Home. */
 const LOOKBACK_DAYS = 365;
@@ -9,23 +11,35 @@ const LOOKBACK_DAYS = 365;
 const ymd = (d: Date) =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
+export interface PayoutsStatus {
+  /** Payouts still to send, by gig (see payoutsDue). Null until the first load. */
+  due: GigPayouts[] | null;
+  /** M1: payouts sent and waiting for the member's "Received" (see payoutsAwaiting). */
+  awaiting: AwaitingPayout[];
+}
+
+const NOTHING: PayoutsStatus = { due: [], awaiting: [] };
+
 /**
- * Payouts due for a band's past gigs (see payoutsDue). Admins get every
- * musician; members only their own fee (the money RPC returns only their row).
+ * Payouts of a band's past gigs: the ones due (see payoutsDue) and, since M1
+ * (migration 221), the ones sent and not confirmed yet. Admins get every
+ * musician; members only their own fee (the money RPC returns only their
+ * row). Admins also learn which gigs are locked because the client has not
+ * paid in full; that is never asked for a member.
  *
  * When a query fails the previous result stays: a failed fee lookup never
- * turns into "nothing owed" or €0. Null until the first load.
+ * turns into "nothing owed" or €0. `due` is null until the first load.
  */
-export function usePayoutsDue(
+export function usePayoutsStatus(
   bandId: string | null | undefined,
   viewerId: string | null | undefined,
   isAdmin: boolean,
-): GigPayouts[] | null {
-  const [result, setResult] = useState<GigPayouts[] | null>(null);
+): PayoutsStatus {
+  const [result, setResult] = useState<PayoutsStatus>({ due: null, awaiting: [] });
 
   const load = useCallback(async (isCancelled: () => boolean) => {
     if (!bandId || !viewerId) {
-      setResult([]);
+      setResult(NOTHING);
       return;
     }
     const now = new Date();
@@ -44,21 +58,37 @@ export function usePayoutsDue(
     if (isCancelled() || gigsError) return;
     const ids = (gigs || []).map((g: { id: string }) => g.id);
     if (ids.length === 0) {
-      setResult([]);
+      setResult(NOTHING);
       return;
     }
     const [{ data: members, error: membersError }, money] = await Promise.all([
       supabase.from('event_members').select('event_id, user_id, status').in('event_id', ids),
-      getEventMemberMoney(ids),
+      getEventMemberPayouts(ids),
     ]);
     if (isCancelled() || membersError || money.error) return;
-    setResult(payoutsDue({ gigs: gigs || [], members: members || [], money: money.data, now, viewerId, isAdmin }));
+    const input = { gigs: gigs || [], members: members || [], money: money.data, now, viewerId, isAdmin };
+    const due = payoutsDue(input);
+    // Admins: which of the gigs with payouts due wait for the client's money.
+    // A failed lookup leaves them unlocked here; the server still refuses.
+    let locked: Set<string> | undefined;
+    if (isAdmin && money.receiptsSupported && due.length > 0) {
+      const priv = await getEventPrivate(due.map((g) => g.eventId));
+      if (isCancelled()) return;
+      if (!priv.error) {
+        locked = new Set(
+          priv.data
+            .filter((r) => sharesLocked({ bandGig: true, fee: r.private.fee as number | string | null, paymentStatus: r.private.payment_status as string | null }))
+            .map((r) => r.event_id),
+        );
+      }
+    }
+    setResult({ due: locked ? payoutsDue({ ...input, locked }) : due, awaiting: payoutsAwaiting(input) });
   }, [bandId, viewerId, isAdmin]);
 
   useEffect(() => {
     let cancelled = false;
     const isCancelled = () => cancelled;
-    setResult(null);
+    setResult({ due: null, awaiting: [] });
     void load(isCancelled);
     // Paid from the gig screen, or back to the app: load again.
     const reload = () => void load(isCancelled);
@@ -75,4 +105,13 @@ export function usePayoutsDue(
   }, [load]);
 
   return result;
+}
+
+/** The payouts still due (see usePayoutsStatus). Null until the first load. */
+export function usePayoutsDue(
+  bandId: string | null | undefined,
+  viewerId: string | null | undefined,
+  isAdmin: boolean,
+): GigPayouts[] | null {
+  return usePayoutsStatus(bandId, viewerId, isAdmin).due;
 }

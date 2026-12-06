@@ -57,7 +57,7 @@ const L: ExportLabels = {
   deposit: 'Deposit', balance: 'Balance', payment: 'Payment', approx: 'Recorded before payment dates: gig date used',
   category: 'Category', title: 'Description', distance: 'Distance', unit: 'Unit', rate: 'Rate', irsRate: 'IRS rate on that date',
   paidOn: 'Paid on', musician: 'Musician', method: 'Method', methods: { zelle: 'Zelle', venmo: 'Venmo', paypal: 'PayPal', cash: 'Cash', check: 'Check', bank: 'Bank transfer' },
-  name: 'Name', type: 'Type', member: 'Musician', deputy: 'Deputy', gigs: 'Gigs', paidInYear: 'Paid in {year}', stillToPay: 'Still to pay', agreed: 'Agreed (not marked paid)',
+  name: 'Name', type: 'Type', member: 'Musician', deputy: 'Deputy', gigs: 'Gigs', paidInYear: 'Paid in {year}', stillToPay: 'Still to pay', unconfirmed: 'Sent, not confirmed', agreed: 'Agreed (not marked paid)',
   w9: 'W-9 on file', reaches1099: 'At or over the 1099-NEC threshold', yes: 'Yes', no: 'No', total: 'Total',
   threshold: '1099-NEC threshold for payments made in {year}: {amount}', notAdvice: 'A helper for your records, not tax advice.', unknown: 'Unknown musician', untitled: 'Untitled',
 };
@@ -173,7 +173,7 @@ describe('year-end pack', () => {
   });
 
   it('adds up, and matches the payouts export', () => {
-    expect(pack.totals).toEqual({ paid: 2350.1, due: 550.2, agreed: 400.5 });
+    expect(pack.totals).toEqual({ paid: 2350.1, due: 550.2, unconfirmed: 0, agreed: 400.5 });
   });
 
   it('outside the US: totals only, no W-9 and no threshold', () => {

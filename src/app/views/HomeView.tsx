@@ -25,7 +25,7 @@ import { splitHidden, toPractise } from '@/lib/toPractise';
 import { openToPractise } from '@/lib/toPractisePage';
 import { openSongPage } from '@/lib/services/rehearsalNotes';
 import { repeatDates } from '@/lib/recurrence';
-import { usePayoutsDue } from '@/app/hooks/usePayoutsDue';
+import { usePayoutsStatus } from '@/app/hooks/usePayoutsDue';
 import { money } from '@/lib/currency';
 import { isSkippedOccurrence } from '@/lib/recurrenceSkips';
 import { LaunchNoticeCard } from '@/app/components/plans/LaunchNoticeCard';
@@ -454,8 +454,11 @@ export const HomeView: React.FC<HomeViewProps> = ({
   // Duo Laptop pose: Home sits under the desk, so a hold opens in a sheet.
   const [holdSheetId, setHoldSheetId] = useState<string | null>(null);
   const holdInSheet = dateHolds?.find((h) => h.eventId === holdSheetId) ?? null;
-  const payoutsDueRaw = usePayoutsDue(isSolo ? null : contextBand?.id, currentUserId, !!isAdmin);
+  // Payouts still due and (M1) the ones sent that wait for a "Received".
+  const payoutsStatus = usePayoutsStatus(isSolo ? null : contextBand?.id, currentUserId, !!isAdmin);
+  const payoutsDueRaw = payoutsStatus.due;
   const payoutGigs = useMemo(() => payoutsDueRaw ?? [], [payoutsDueRaw]);
+  const payoutsAwaitingReceipt = payoutsStatus.awaiting;
 
   // ── iPhone Duo · Laptop pose: Band desk (renders nothing in other postures) ──
   const deskNextGig = useMemo<DeskGig | null>(() => {
@@ -608,12 +611,13 @@ export const HomeView: React.FC<HomeViewProps> = ({
           time: holdTime(h),
         })),
         payouts: payoutGigs,
+        awaiting: payoutsAwaitingReceipt,
         polls: activePolls,
         canVote: (p) => canVoteInPoll(p as RehearsalPoll, currentUserId),
         quotes: isAdmin ? dashboardData?.recentQuotes || [] : [],
         practise: practiseGroups,
       }),
-    [todayIso, currentUserId, isAdmin, isSolo, dashboardData?.upcomingEvents, dashboardData?.recentQuotes, eventMembersMap, dateHolds, payoutGigs, activePolls, practiseGroups],
+    [todayIso, currentUserId, isAdmin, isSolo, dashboardData?.upcomingEvents, dashboardData?.recentQuotes, eventMembersMap, dateHolds, payoutGigs, payoutsAwaitingReceipt, activePolls, practiseGroups],
   );
   const turnHandlers: YourTurnHandlers = {
     onOpenEvent: (id, date) => onSelectEvent?.(id, date),

@@ -1,7 +1,9 @@
 import React from 'react';
-import { Check, FileText, Pencil, Plus, X } from '@/app/components/icons';
+import { Check, FileText, Lock, Pencil, Plus, X } from '@/app/components/icons';
 import { DotText } from '@/app/components/bw';
 import { IconButton } from '@/app/components/bw/Screen';
+import { PillButton } from '@/app/components/bw/Form';
+import { payoutState } from '@/lib/payouts';
 import { cn } from '@/app/components/ui/utils';
 import { haptic } from '@/lib/haptics';
 import { PaidBadge, memberRoleLabel, type ResolvedMember } from './parts';
@@ -19,6 +21,11 @@ import { usePayoutWords } from './payoutWords';
  * Plan F3: a paid musician reads "Paid · Zelle · Dec 6" (how and when, 207)
  * with the note under it; admins tap that line to correct it and reach the
  * statements from here. A member sees only their own line.
+ *
+ * M1 (221, `receiptsOn`): an admin has a "Pay" button per musician, off
+ * while the shares are locked (the client has not paid in full: said to
+ * admins only). Marked, a payout reads "Sent" until the musician taps
+ * "Received"; only then it is "Paid". A database before 221 keeps the tick.
  */
 export const FeePayoutsContent: React.FC<{
   isAdmin: boolean;
@@ -39,7 +46,16 @@ export const FeePayoutsContent: React.FC<{
   /** Members: their own paid status (null: not paid yet; undefined: unknown). */
   ownPaidAt?: string | null;
   /** Members: how and when they were paid (their own row only). */
-  ownPayout?: Pick<ResolvedMember, 'paidAt' | 'paidMethod' | 'paidOn' | 'paidNote'> | null;
+  ownPayout?: Pick<ResolvedMember, 'paidAt' | 'paidMethod' | 'paidOn' | 'paidNote' | 'receivedAt'> | null;
+  /** The database has receipts (221): "Pay", "Sent" and "Received". */
+  receiptsOn?: boolean;
+  /** Admins: the client has not paid the gig in full, nobody can be paid yet. */
+  locked?: boolean;
+  /** The signed-in person: an admin confirms their own share from their row. */
+  viewerId?: string | null;
+  /** "Received" for the viewer's own payout. */
+  onConfirmReceived?: () => void;
+  confirming?: boolean;
   /** Admins: correct the method, date or note of a musician already paid. */
   onEditPayout?: (userId: string) => void;
   /** Admins: statement PDFs of the musicians. */
@@ -71,6 +87,11 @@ export const FeePayoutsContent: React.FC<{
   settingPaid,
   ownPaidAt,
   ownPayout,
+  receiptsOn = false,
+  locked = false,
+  viewerId,
+  onConfirmReceived,
+  confirming,
   onEditPayout,
   onStatements,
   error,
@@ -87,7 +108,10 @@ export const FeePayoutsContent: React.FC<{
   const payoutWords = usePayoutWords();
   const ownPaidLine = !isAdmin && ownPayout ? payoutWords.line(ownPayout) : '';
   const expenseTotal = expenses.reduce((n, e) => n + (Number(e.amount) || 0), 0);
-  const paidCount = members.filter((m) => !!m.paidAt).length;
+  // Paid = confirmed by the musician (before 221: marked by the admin).
+  const paidCount = members.filter((m) => payoutState(m) === 'paid').length;
+  const ownState = ownPayout ? payoutState(ownPayout) : null;
+  const lockedNow = isAdmin && receiptsOn && locked;
   const due = members.filter((m) => !m.paidAt);
   const dueTotal = due.reduce((sum, m) => sum + (Number(m.fee) || 0), 0);
   return (
@@ -98,7 +122,9 @@ export const FeePayoutsContent: React.FC<{
           <DotText text={feeValue} size={32} label={feeValue} />
         </div>
         {isAdmin && onEditFee && <IconButton label={t('Edit fee')} variant="sheet" size="sm" icon={<Pencil />} onClick={onEditFee} />}
-        {!isAdmin && paidSupported && (ownPaidAt !== undefined || ownPayout) && <PaidBadge paid={!!(ownPaidAt ?? ownPayout?.paidAt)} />}
+        {!isAdmin && paidSupported && (ownPaidAt !== undefined || ownPayout) && (
+          <PaidBadge paid={ownState ? ownState === 'paid' : !!ownPaidAt} sent={ownState === 'sent'} />
+        )}
       </div>
 
       {isAdmin && agreed && feeAmount != null && feeAmount > 0 && (
@@ -131,6 +157,24 @@ export const FeePayoutsContent: React.FC<{
         <div className="flex flex-col gap-0.5 rounded-[20px] bg-foreground/[0.08] px-4 py-3" data-testid="own-payout">
           <span className="bw-label-sm">{ownPaidLine}</span>
           {ownPayout?.paidNote && <span className="bw-body-sm text-muted-foreground break-words">{ownPayout.paidNote}</span>}
+          {ownState === 'sent' && onConfirmReceived && (
+            <div className="flex flex-col gap-2 pt-2">
+              <PillButton variant="primary" size="md" onClick={onConfirmReceived} loading={confirming} icon={<Check className="w-[18px] h-[18px]" />}>
+                {t('Received')}
+              </PillButton>
+              <span className="bw-body-sm text-muted-foreground">{t('Tap when the money has arrived.')}</span>
+            </div>
+          )}
+        </div>
+      )}
+
+      {lockedNow && members.length > 0 && (
+        <div className="flex items-start gap-3 rounded-[20px] border-[1.5px] border-foreground/30 px-4 py-3" data-testid="shares-locked">
+          <Lock className="w-4 h-4 mt-0.5 shrink-0" />
+          <span className="flex flex-col gap-0.5 min-w-0">
+            <span className="bw-label-sm">{t('SHARES LOCKED')}</span>
+            <span className="bw-body-sm text-muted-foreground">{t('They unlock when the client has paid in full.')}</span>
+          </span>
         </div>
       )}
 
@@ -151,6 +195,10 @@ export const FeePayoutsContent: React.FC<{
           {members.map((m, idx) => {
             const paid = !!m.paidAt;
             const canToggle = paidSupported && !!onSetPaid && !!m.userId;
+            const state = payoutState(m);
+            // 221: who is still owed gets "Pay" (off while locked); the tick stays to undo a payout.
+            const payButton = receiptsOn && canToggle && !paid;
+            const ownSent = receiptsOn && state === 'sent' && !!viewerId && m.userId === viewerId && !!onConfirmReceived;
             // "Paid · Zelle · Dec 6" takes the badge's place: how and when say more than PAID.
             const paidLine = paidSupported ? payoutWords.line(m) : '';
             return (
@@ -180,12 +228,33 @@ export const FeePayoutsContent: React.FC<{
                         <span className="bw-body-sm text-muted-foreground truncate">{paidLine}</span>
                       ))}
                     {paidLine && m.paidNote && <span className="bw-body-sm text-muted-foreground truncate">{m.paidNote}</span>}
+                    {receiptsOn && state === 'sent' && !ownSent && <span className="bw-body-sm text-warning truncate">{t('Not confirmed yet')}</span>}
                   </span>
                 </div>
                 <span className="flex items-center gap-2 shrink-0">
                   <span className="bw-label-md">{formatMoney(m.fee)}</span>
-                  {paidSupported && !paidLine && <PaidBadge paid={paid} />}
-                  {canToggle && (
+                  {paidSupported && !paidLine && !payButton && <PaidBadge paid={paid} />}
+                  {ownSent && (
+                    <PillButton variant="primary" size="sm" fullWidth={false} onClick={onConfirmReceived} loading={confirming}>
+                      {t('Received')}
+                    </PillButton>
+                  )}
+                  {payButton && (
+                    <PillButton
+                      variant="primary"
+                      size="sm"
+                      fullWidth={false}
+                      aria-label={t('Pay {name}', { name: m.name })}
+                      disabled={!!settingPaid || lockedNow}
+                      onClick={() => {
+                        haptic.tap();
+                        onSetPaid!(m.userId!, true);
+                      }}
+                    >
+                      {t('Pay')}
+                    </PillButton>
+                  )}
+                  {canToggle && !payButton && (
                     <button
                       type="button"
                       role="switch"
