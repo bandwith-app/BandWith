@@ -23,8 +23,12 @@ const colorName = (t: T, key: BandColorKey): string => {
 
 /**
  * Band details › Calendar color: Automatic or one of the curated colors
- * (lib/bandColor). A radio group of 44 px targets; the chosen swatch gets a
- * ring and a check, Automatic the inverse surface (Part U: never lime).
+ * (lib/bandColor). A radio group: Automatic on its own line, then the eight
+ * colors on ONE row that spans the pane, or on two full rows of four where
+ * eight dots would touch (a pane under 17rem), so there is never a
+ * half-empty line. Each color is a target as wide as its share of the row
+ * (34 px at least, like a calendar day) and 44 px tall; the chosen one gets
+ * a ring and a check, Automatic the inverse surface (Part U: never lime).
  */
 export const BandColorPicker: React.FC<{
   /** The band's pick; null = Automatic. */
@@ -38,15 +42,14 @@ export const BandColorPicker: React.FC<{
   return (
     <div className="flex flex-col gap-2 min-w-0">
       <span className="bw-label-sm text-muted-foreground">{t('Calendar color')}</span>
-      {/* Automatic on its own line, then the palette as 4 × 2: no orphan swatch in a narrow pane (closed Duo, phone). */}
-      <div role="radiogroup" aria-label={t('Calendar color')} className="flex flex-col items-start gap-2">
+      <div role="radiogroup" aria-label={t('Calendar color')} className="@container flex flex-col items-stretch gap-1.5 min-w-0 max-w-[30rem]">
         <button
           type="button"
           role="radio"
           aria-checked={auto}
           onClick={() => onChange(null)}
           className={cn(
-            'h-11 px-4 rounded-full inline-flex items-center gap-2 bw-label-sm whitespace-nowrap transition-colors active:scale-[var(--press-scale,0.97)] focus:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+            'self-start h-11 px-4 rounded-full inline-flex items-center gap-2 bw-label-sm whitespace-nowrap transition-colors active:scale-[var(--press-scale,0.97)] focus:outline-none focus-visible:ring-2 focus-visible:ring-ring',
             auto ? 'bg-surface-inverse text-surface-inverse-foreground' : 'border border-foreground/25 text-foreground',
           )}
         >
@@ -54,33 +57,39 @@ export const BandColorPicker: React.FC<{
           {automatic && <BandDot color={{ key: automatic, hex: bandColorHex(automatic) }} />}
           {t('Automatic', { context: 'color' })}
         </button>
-        <div className="grid grid-cols-4 gap-1 -ml-1.5">
-        {BAND_COLORS.map((c) => {
-          const on = value === c.key;
-          return (
-            <button
-              key={c.key}
-              type="button"
-              role="radio"
-              aria-checked={on}
-              aria-label={colorName(t, c.key)}
-              title={colorName(t, c.key)}
-              onClick={() => onChange(c.key)}
-              className={cn(
-                'w-11 h-11 rounded-full flex items-center justify-center text-foreground border-[1.5px] transition-colors active:scale-[var(--press-scale,0.97)] focus:outline-none focus-visible:ring-2 focus-visible:ring-ring',
-                on ? 'border-foreground' : 'border-transparent',
-              )}
-            >
-              <span
-                data-band-swatch={c.key}
-                className="w-7 h-7 rounded-full border-[1.5px] border-current flex items-center justify-center"
-                style={{ backgroundColor: c.hex }}
+        {/* The first and the last dot of a row sit on the pane's edges: the grid is pulled out by half of what a cell has around its 28 px dot. */}
+        <div
+          data-band-swatches
+          className="grid [--band-swatch-cols:4] @[17rem]:[--band-swatch-cols:8] grid-cols-[repeat(var(--band-swatch-cols),minmax(0,1fr))]"
+          style={{ marginInline: 'calc((1.75rem - (100% - 1.75rem) / (var(--band-swatch-cols) - 1)) / 2)' }}
+        >
+          {BAND_COLORS.map((c) => {
+            const on = value === c.key;
+            return (
+              <button
+                key={c.key}
+                type="button"
+                role="radio"
+                aria-checked={on}
+                aria-label={colorName(t, c.key)}
+                title={colorName(t, c.key)}
+                onClick={() => onChange(c.key)}
+                className="group min-w-0 h-11 flex items-center justify-center text-foreground active:scale-[var(--press-scale,0.97)] transition-transform focus:outline-none"
               >
-                {on && <Check className="w-4 h-4 text-white" aria-hidden />}
-              </span>
-            </button>
-          );
-        })}
+                <span
+                  data-band-swatch={c.key}
+                  className={cn(
+                    'w-7 h-7 rounded-full border-[1.5px] border-current flex items-center justify-center',
+                    'outline-offset-[3px] group-focus-visible:outline-2 group-focus-visible:outline-ring',
+                    on && 'outline-[1.5px] outline-foreground',
+                  )}
+                  style={{ backgroundColor: c.hex }}
+                >
+                  {on && <Check className="w-4 h-4 text-white" aria-hidden />}
+                </span>
+              </button>
+            );
+          })}
         </div>
       </div>
       <span className="bw-body-sm text-muted-foreground">

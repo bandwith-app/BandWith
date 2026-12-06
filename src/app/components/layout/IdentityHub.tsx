@@ -683,8 +683,8 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
                     className="overflow-hidden"
                   >
                     <div className="p-4 rounded-[16px] bg-foreground/[0.08] flex flex-col gap-4">
-                      {/* Logo row */}
-                      <div className="flex items-center gap-3">
+                      {/* Logo row: in a narrow pane (phone, closed Duo) the buttons go under the text instead of cutting it. */}
+                      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
                         <div className="w-12 h-12 rounded-full bg-white text-black border-[1.5px] border-border flex items-center justify-center overflow-hidden shrink-0">
                           {editBandLogoUrl ? (
                             <img
@@ -696,9 +696,9 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
                             <span className="bw-label-md">{bandInitials}</span>
                           )}
                         </div>
-                        <div className="flex flex-col min-w-0 flex-1 gap-0.5">
-                          <span className="bw-label-md text-foreground">{t('Band logo')}</span>
-                          <span className="bw-body-sm text-muted-foreground truncate">
+                        <div className="flex flex-col min-w-0 flex-1 basis-[8rem] gap-0.5">
+                          <span className="bw-label-md text-foreground whitespace-nowrap">{t('Band logo')}</span>
+                          <span className="bw-body-sm text-muted-foreground">
                             {t('Band card, switcher & quote PDFs')}
                           </span>
                         </div>
@@ -710,7 +710,7 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
                           onChange={handleBandLogoFileChange}
                           className="hidden"
                         />
-                        <div className="flex items-center gap-1.5 shrink-0">
+                        <div className="flex items-center gap-1.5 shrink-0 ml-auto">
                           <PillButton
                             size="sm"
                             variant="outline"
