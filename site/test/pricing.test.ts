@@ -168,3 +168,49 @@ describe('pricing page: founding bands', () => {
     expect(steps[2]).toMatch(/stays as long as/);
   });
 });
+
+const BASE_CSS = readFileSync(path.resolve(__dirname, '../src/styles/base.css'), 'utf8');
+const alphaOf = (rule: RegExp) => {
+  const body = BASE_CSS.match(rule)?.[1] ?? '';
+  const m = body.match(/(?:^|;|\s)background:\s*rgba\([^)]*,\s*([\d.]+)\)/);
+  return m ? Number(m[1]) : NaN;
+};
+
+describe('nothing reads through the nav or around the stuck switch', () => {
+  it('the nav strip is opaque on dark and on light sections', () => {
+    expect(alphaOf(/\n\.nav \{([^}]*)\}/)).toBeGreaterThanOrEqual(0.95);
+    expect(alphaOf(/\n\.nav\.is-light \{([^}]*)\}/)).toBeGreaterThanOrEqual(0.95);
+  });
+
+  it('stuck under the nav, the switch is one full-width Ink band from the top of the screen, with no shadow strip', () => {
+    const narrow = PAGE_CSS.slice(PAGE_CSS.indexOf('/* Stacked cards'));
+    expect(narrow).toMatch(/\.prswitch \{[^}]*position:\s*sticky[^}]*top:\s*var\(--nav-h\)/);
+    expect(narrow).toMatch(/\.prswitch\.is-stuck::before \{[^}]*top:\s*calc\(-1 \* var\(--nav-h\)\)[^}]*background:\s*var\(--ink\)/);
+    expect(narrow).toMatch(/\.prswitch\.is-stuck::before \{[^}]*width:\s*100vw/);
+    const seg = narrow.match(/\.prswitch__seg \{([^}]*)\}/)?.[1] ?? '';
+    expect(seg).not.toMatch(/box-shadow:[^;]*-12px/);
+  });
+});
+
+describe('stuck switch', () => {
+  it('marks the switch stuck once it reaches the nav, and not before', async () => {
+    const { markStuck } = await import('../src/ui/stuck');
+    const page = new JSDOM('<fieldset class="prswitch"></fieldset>').window;
+    const el = page.document.querySelector('fieldset') as HTMLElement;
+    let top = 300;
+    el.getBoundingClientRect = () => ({ top }) as DOMRect;
+    markStuck(el, () => 72);
+    expect(el.classList.contains('is-stuck')).toBe(false);
+    top = 72;
+    markStuck(el, () => 72);
+    expect(el.classList.contains('is-stuck')).toBe(true);
+    top = 140;
+    markStuck(el, () => 72);
+    expect(el.classList.contains('is-stuck')).toBe(false);
+  });
+
+  it('the pricing page watches its switch', () => {
+    const src = readFileSync(path.resolve(__dirname, '../src/pages/pricing.ts'), 'utf8');
+    expect(src).toMatch(/watchStuck\(/);
+  });
+});

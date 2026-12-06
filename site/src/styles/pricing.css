@@ -69,10 +69,13 @@ main:has(#period-month:checked) .p-month { display: grid; }
 @media (max-width: 1080px) {
   .prplans__grid { grid-template-columns: minmax(0, 1fr); max-width: 680px; margin: 0 auto; }
 }
-/* Stacked cards: the switch stays in reach while the cards scroll under it. */
+/* Stacked cards: the switch stays in reach while the cards scroll under it.
+   Stuck (ui/stuck.ts), it sits on one full-width Ink band from the top of the
+   screen to under the switch, tight under the nav: nothing shows around it. */
 @media (max-width: 1080px) {
-  .prswitch { position: sticky; z-index: 3; top: calc(var(--nav-h) + 6px); }
-  .prswitch__seg { background: #1c1c1c; box-shadow: inset 0 0 0 1px rgba(255,255,255,.12), 0 12px 28px -12px rgba(0,0,0,.8); }
+  .prswitch { position: sticky; z-index: 3; top: var(--nav-h); padding-top: 4px; }
+  .prswitch__seg { background: #1c1c1c; }
+  .prswitch.is-stuck::before { content: ""; position: absolute; z-index: -1; left: 50%; width: 100vw; transform: translateX(-50%); top: calc(-1 * var(--nav-h)); bottom: -14px; background: var(--ink); pointer-events: none; }
 }
 @media (max-width: 480px) {
   .prswitch__seg { display: flex; width: 100%; }
