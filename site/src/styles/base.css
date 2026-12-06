@@ -171,6 +171,18 @@ button, input { font: inherit; color: inherit; }
 }
 /* After the hero the strip tightens around its controls. */
 .nav.is-tight { width: min(1120px, calc(100% - 24px)); height: 56px; }
+/* The pill floats 12px under the top edge: a full-width strip fills that gap,
+   down to the pill's bottom, so no page text scrolls past above or beside it.
+   It sits under the menu layers (47–49) and takes the nav's light tone on bone. */
+body::before {
+  content: ""; position: fixed; z-index: 46; top: 0; left: 0; right: 0;
+  height: var(--nav-h);
+  background: var(--ink);
+  pointer-events: none;
+  transition: height .6s var(--ease), background-color .5s var(--ease);
+}
+body:has(.nav.is-tight)::before { height: 68px; }
+body:has(.nav.is-light)::before { background: rgba(242, 240, 237, 1); }
 
 .nav__brand { justify-self: start; display: flex; align-items: center; gap: 10px; padding: 6px 8px 6px 0; color: inherit; text-decoration: none; }
 .mark { width: 24px; height: 24px; fill: var(--lime); overflow: visible; transition: fill .5s var(--ease); }
@@ -301,12 +313,14 @@ html.has-motion [data-ab] { visibility: hidden; }
 @media (max-width: 1080px) {
   .nav { grid-template-columns: 1fr auto; padding-right: 8px; }
   .nav.is-tight { width: calc(100% - 24px); height: 60px; }
+  body:has(.nav.is-tight)::before { height: var(--nav-h); }
   .nav__deck { display: none; }
   .nav__menu { display: block; }
 }
 @media (max-width: 720px) {
   body { font-size: 16px; }
   .nav, .nav.is-tight { height: 54px; top: 10px; padding-left: 16px; padding-right: 5px; }
+  body::before, body:has(.nav.is-tight)::before { height: 64px; }
   .nav__cta { padding: 0 14px; }
   .nav__word { font-size: 16px; }
 }

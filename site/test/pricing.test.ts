@@ -182,6 +182,22 @@ describe('nothing reads through the nav or around the stuck switch', () => {
     expect(alphaOf(/\n\.nav\.is-light \{([^}]*)\}/)).toBeGreaterThanOrEqual(0.95);
   });
 
+  it('a full-width strip fills the gap above the floating nav, down to the bottom of the pill, on every page', () => {
+    const strip = BASE_CSS.match(/\nbody::before \{([^}]*)\}/)?.[1] ?? '';
+    expect(strip).toMatch(/position:\s*fixed/);
+    expect(strip).toMatch(/top:\s*0/);
+    expect(strip).toMatch(/left:\s*0/);
+    expect(strip).toMatch(/right:\s*0/);
+    expect(strip).toMatch(/height:\s*var\(--nav-h\)/); // 12px gap + 60px pill
+    expect(strip).toMatch(/background:\s*var\(--ink\)/);
+    expect(strip).toMatch(/pointer-events:\s*none/);
+    // Below the nav (50) and the menu layers (47–49), above the page.
+    expect(Number(strip.match(/z-index:\s*(\d+)/)?.[1])).toBeLessThan(47);
+    // It follows the nav: the tight pill is 56px high, and the light nav sits on a bone strip.
+    expect(BASE_CSS).toMatch(/body:has\(\.nav\.is-tight\)::before \{[^}]*height:\s*68px/);
+    expect(BASE_CSS).toMatch(/body:has\(\.nav\.is-light\)::before \{[^}]*background:\s*rgba\(242, 240, 237, 1\)/);
+  });
+
   it('stuck under the nav, the switch is one full-width Ink band from the top of the screen, with no shadow strip', () => {
     const narrow = PAGE_CSS.slice(PAGE_CSS.indexOf('/* Stacked cards'));
     expect(narrow).toMatch(/\.prswitch \{[^}]*position:\s*sticky[^}]*top:\s*var\(--nav-h\)/);
