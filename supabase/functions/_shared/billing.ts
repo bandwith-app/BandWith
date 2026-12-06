@@ -118,14 +118,26 @@ export function paddleEvent(body: unknown): BillingEvent | null {
 
 const RC_STORE: Record<string, Provider> = { APP_STORE: "apple", PLAY_STORE: "google" };
 
+const PLAN_RANK: Record<Product["plan"], number> = { pro: 1, bandleader: 2 };
+
+/** A PRODUCT_CHANGE needs the products (plan_settings.billing_products) to tell an upgrade. */
+export const needsProducts = (body: unknown): boolean =>
+  isObj(body) && isObj(body.event) && body.event.type === "PRODUCT_CHANGE";
+
 /**
  * A RevenueCat webhook, in the shared shape, with its store and whether it
  * came from the sandbox. Only App Store and Play purchases: Paddle reaches
  * us directly, so RevenueCat's copy of it (and Stripe, promotional…) is
  * ignored. The app user id is the payer's user id; the band travels as the
  * subscriber attribute `band_id`, set right before the purchase.
+ *
+ * A product change (L7b): in the App Store a move to a higher plan
+ * (Pro → Bandleader) takes effect at once, so it is applied with the new
+ * product; a move down or between periods takes effect at the renewal,
+ * whose RENEWAL carries the new product, so the change itself is recorded.
+ * Play changes start a new purchase (INITIAL_PURCHASE), also recorded here.
  */
-export function revenueCatEvent(body: unknown): { provider: Provider; sandbox: boolean; event: BillingEvent } | null {
+export function revenueCatEvent(body: unknown, products: Record<string, Product> = {}): { provider: Provider; sandbox: boolean; event: BillingEvent } | null {
   const e = isObj(body) && isObj(body.event) ? body.event : null;
   if (!e) return null;
   const provider = RC_STORE[String(e.store)];
@@ -140,6 +152,7 @@ export function revenueCatEvent(body: unknown): { provider: Provider; sandbox: b
   const live: BillingStatus = e.period_type === "TRIAL" ? "trialing" : "active";
   let status: BillingStatus | null = null;
   let cancel_at: string | null = null;
+  let sku = str(e.product_id);
   switch (type) {
     case "INITIAL_PURCHASE":
     case "RENEWAL":
@@ -164,6 +177,16 @@ export function revenueCatEvent(body: unknown): { provider: Provider; sandbox: b
     case "EXPIRATION":
       status = "ended";
       break;
+    case "PRODUCT_CHANGE": {
+      const from = sku ? products[sku] : undefined;
+      const to = str(e.new_product_id);
+      const next = to ? products[to] : undefined;
+      if (provider === "apple" && from && next && PLAN_RANK[next.plan] > PLAN_RANK[from.plan]) {
+        status = live;
+        sku = to;
+      }
+      break;
+    }
   }
   const base = { event_id, type, occurred_at };
   if (!status) return { provider, sandbox, event: { ...base, kind: "record" } };
@@ -177,7 +200,7 @@ export function revenueCatEvent(body: unknown): { provider: Provider; sandbox: b
       customer_id: str(e.original_app_user_id),
       payer_user_id: uuid(e.app_user_id) ?? uuid(e.original_app_user_id),
       band_id: uuid(band),
-      sku: str(e.product_id),
+      sku,
       status,
       period_end: expires,
       cancel_at,

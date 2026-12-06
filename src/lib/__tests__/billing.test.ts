@@ -4,6 +4,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import {
   checkoutChoice,
   hmacSha256Hex,
+  needsProducts,
   paddleEvent,
   paddleSecretName,
   parseProducts,
@@ -97,6 +98,23 @@ describe('RevenueCat events', () => {
     expect(revenueCatEvent(rc({ store: 'PADDLE' }))).toBeNull();
     expect(revenueCatEvent({})).toBeNull();
   });
+  it('a product change in the App Store: an upgrade applies now, anything else waits for the renewal', () => {
+    const products = parseProducts({
+      pro_month: { plan: 'pro', period: 'month' },
+      pro_year: { plan: 'pro', period: 'year' },
+      bandleader_month: { plan: 'bandleader', period: 'month' },
+    });
+    const change = (o: Record<string, unknown>) => revenueCatEvent(rc({ type: 'PRODUCT_CHANGE', product_id: 'pro_month', new_product_id: 'bandleader_month', ...o }), products)?.event;
+    expect(change({})).toMatchObject({ kind: 'subscription', type: 'PRODUCT_CHANGE', sku: 'bandleader_month', status: 'active', subscription_id: 'otx_1', band_id: BAND, cancel_at: null });
+    expect(change({ product_id: 'bandleader_month', new_product_id: 'pro_month' })?.kind).toBe('record');
+    expect(change({ new_product_id: 'pro_year' })?.kind).toBe('record');
+    expect(change({ new_product_id: 'unknown' })?.kind).toBe('record');
+    expect(change({ store: 'PLAY_STORE' })?.kind).toBe('record');
+    expect(revenueCatEvent(rc({ type: 'PRODUCT_CHANGE', product_id: 'pro_month', new_product_id: 'bandleader_month' }))?.event.kind).toBe('record');
+    expect(needsProducts(rc({ type: 'PRODUCT_CHANGE' }))).toBe(true);
+    expect(needsProducts(rc({}))).toBe(false);
+  });
+
   it('the Authorization header must be the configured secret', () => {
     const secret = 'x'.repeat(32);
     expect(revenueCatAuthorized(secret, secret)).toBe(true);
