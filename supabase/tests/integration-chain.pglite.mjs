@@ -380,7 +380,9 @@ for (const s of plan) {
   const mate = together.has(s.n) ? plan.find((x) => x.n === together.get(s.n)) : null;
   if (mate) joined.add(mate.n);
   const label = mate ? `${s.n} + ${mate.n} in one transaction` : s.n;
-  if (!(await run(`apply ${label} (${s.pr}, ${s.from})`, mate ? oneTransaction(s.sql, mate.sql) : s.sql, null))) break;
+  // The bridge's blocks for a release file (@before / @sub) run here too, right before it.
+  const bridged = mentioned.find((f) => f.startsWith(`${s.n}_`)) ?? null;
+  if (!(await run(`apply ${label} (${s.pr}, ${s.from})`, mate ? oneTransaction(s.sql, mate.sql) : s.sql, bridged))) break;
   console.log(`ok   applied ${label} (${s.pr}, ${s.from === 'checkout' ? 'main' : s.from}${mate ? ` + ${mate.from === 'checkout' ? 'main' : mate.from}` : ''})`);
   // Step 2 of the checklist: the live pack off before 170 starts its invites.
   if (s.n === '173') await db.exec(`UPDATE public.app_flags SET enabled = false, updated_at = now() WHERE key = 'live_pack'`);
