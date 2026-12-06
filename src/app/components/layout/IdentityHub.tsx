@@ -27,7 +27,7 @@ import {
   Upload,
   Trash2,
 } from '@/app/components/icons';
-import { DotText, Toggle } from '@/app/components/bw';
+import { BandAvatar, DotText, Toggle } from '@/app/components/bw';
 import { HeaderAction, IconButton, Tag, ListRow } from '@/app/components/bw/Screen';
 import { useRailCover, useRailOwnsChrome } from '@/lib/railActions';
 import { PillButton, PillField } from '@/app/components/bw/Form';
@@ -604,17 +604,12 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
             >
               {/* Band identity row */}
               <div className="flex items-center gap-4">
-                {activeBandDetails?.logo_url ? (
-                  <img
-                    src={activeBandDetails.logo_url}
-                    alt={selectedBand.name}
-                    className="w-16 h-16 rounded-full object-cover border-[1.5px] border-border shrink-0"
-                  />
-                ) : (
-                  <div className="w-16 h-16 rounded-full bg-white text-black border-[1.5px] border-border bw-h2 flex items-center justify-center shrink-0">
-                    {bandInitials}
-                  </div>
-                )}
+                <BandAvatar
+                  logoUrl={activeBandDetails?.logo_url}
+                  initials={bandInitials}
+                  alt={selectedBand.name}
+                  className="w-16 h-16 border-[1.5px] border-border bw-h2"
+                />
 
                 <div className="flex flex-col min-w-0 flex-1 gap-2">
                   <h3 className="bw-h2 text-foreground line-clamp-2 break-words">
@@ -888,17 +883,12 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
                               : 'bg-foreground/[0.08] text-foreground'
                           )}
                         >
-                          {matchedRealBand?.logo_url ? (
-                            <img
-                              src={matchedRealBand.logo_url}
-                              alt={b.name}
-                              className="w-10 h-10 rounded-full object-cover border-[1.5px] border-black/15 shrink-0"
-                            />
-                          ) : (
-                            <span className="w-10 h-10 rounded-full bg-white text-black border-[1.5px] border-black/15 bw-label-md flex items-center justify-center shrink-0">
-                              {itemInitials}
-                            </span>
-                          )}
+                          <BandAvatar
+                            logoUrl={matchedRealBand?.logo_url ?? b.logoUrl}
+                            initials={itemInitials}
+                            alt={b.name}
+                            className="w-10 h-10 border-[1.5px] border-black/15 bw-label-md"
+                          />
                           <span className="flex flex-col min-w-0 flex-1 gap-0.5">
                             <span className="flex items-center gap-1.5 bw-label-xs">
                               {!isActive && (

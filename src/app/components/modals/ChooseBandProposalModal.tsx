@@ -2,7 +2,7 @@ import React from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { RailCover } from '@/lib/railActions';
 import { X, Users } from '@/app/components/icons';
-import { IconButton, ListRow, PillButton } from '@/app/components/bw';
+import { BandAvatar, IconButton, ListRow, PillButton } from '@/app/components/bw';
 import { useT } from '@/lib/i18n';
 
 export interface BandOption {
@@ -10,6 +10,7 @@ export interface BandOption {
   name: string;
   member_count?: number;
   user_role?: string;
+  logo_url?: string | null;
   plan?: string;
 }
 
@@ -102,7 +103,14 @@ export const ChooseBandProposalModal: React.FC<ChooseBandProposalModalProps> = (
                 <ListRow
                   key={band.id}
                   onClick={() => onSelectBand(band)}
-                  icon={<span className="bw-label-sm text-foreground">{initials}</span>}
+                  icon={
+                    <BandAvatar
+                      logoUrl={band.logo_url}
+                      initials={initials}
+                      className="w-10 h-10 bw-label-sm"
+                      fallbackClassName="text-foreground"
+                    />
+                  }
                   title={band.name}
                   subtitle={meta || undefined}
                 />
