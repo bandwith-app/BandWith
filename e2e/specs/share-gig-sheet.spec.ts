@@ -5,10 +5,11 @@ import { SEED, escapeRe, eventOption, openEvent } from '../support/flows';
  * Share this gig (Options of a confirmed gig, 226): the card, its settings
  * and its buttons on every device. The card is whole, each button is a
  * 44 px tap with its label in full and readable on the dark sheet in the
- * light theme too, nothing leaves the sheet, and on a
- * short, wide screen (a phone or a closed Duo on its side) the buttons share
- * one row so the card keeps its room. With Public gig on, the link and
- * Copy link join without pushing anything out.
+ * light theme too, nothing leaves the sheet, and where the sheet is short
+ * and wide (a phone or a closed Duo on its side, the Duo's Deck in Laptop
+ * pose) the buttons share one row and the settings sit beside the card.
+ * With Public gig on, the link and Copy link join without pushing anything
+ * out.
  */
 test('@smoke Share this gig: the card, its settings and its buttons fit', async ({ app }) => {
   await openEvent(app, SEED.gigToday);
@@ -81,11 +82,17 @@ test('@smoke Share this gig: the card, its settings and its buttons fit', async 
   const share = sheet.getByRole('button', { name: app.t('Share'), exact: true });
   expect((await link.boundingBox())!.y + (await link.boundingBox())!.height).toBeLessThanOrEqual((await share.boundingBox())!.y + 1);
 
-  // Short and wide: Share and the other buttons on one row.
+  // Short and wide (a phone or a closed Duo on its side, the Duo's Deck in
+  // Laptop pose): Share and the other buttons on one row, the settings
+  // beside the card.
   const { width, height } = app.page.viewportSize()!;
-  if (height <= 520 && width >= 600) {
+  if ((height <= 520 && width >= 600) || test.info().project.name === 'duo-laptop') {
     const copy = sheet.getByRole('button', { name: app.t('Copy link'), exact: true });
     expect(Math.abs((await share.boundingBox())!.y - (await copy.boundingBox())!.y)).toBeLessThan(8);
+    const title = sheet.getByLabel(app.t('Public title'));
+    await title.scrollIntoViewIfNeeded();
+    await card.scrollIntoViewIfNeeded();
+    expect((await title.boundingBox())!.x).toBeGreaterThan((await card.boundingBox())!.x + (await card.boundingBox())!.width);
   }
 
   await app.check('Share this gig, public');

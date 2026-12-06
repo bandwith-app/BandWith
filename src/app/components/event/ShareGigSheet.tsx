@@ -4,7 +4,9 @@ import { Copy, Download, Share2 } from '@/app/components/icons';
 import { BwSheet } from '@/app/components/bw/Screen';
 import { PillButton, PillField, Selector } from '@/app/components/bw/Form';
 import { Toggle } from '@/app/components/bw/Toggle';
+import { cn } from '@/app/components/ui/utils';
 import { useT } from '@/lib/i18n';
+import { usePosture } from '@/lib/posture';
 import { showAppToast } from '@/lib/appToast';
 import { downloadBlobOnWeb, shareFile } from '@/lib/nativeFiles';
 import { SHARE_CARD_SIZE, type ShareCardFormat } from '@/lib/shareCard';
@@ -153,6 +155,7 @@ export const ShareGigSheet: React.FC<ShareGigSheetProps> = ({ open, onClose, eve
 
   const size = SHARE_CARD_SIZE[format];
   const web = !Capacitor.isNativePlatform();
+  const shortWide = useShortWide();
 
   return (
     <BwSheet
@@ -164,21 +167,21 @@ export const ShareGigSheet: React.FC<ShareGigSheetProps> = ({ open, onClose, eve
       title={t('Share this gig')}
       footer={
         // The sheet is dark in both themes: its buttons take the dark palette too (an outline in the
-        // light theme's ink was lost on it). A short, wide screen (a phone or a closed Duo on its
-        // side): one row, so the card keeps its room.
-        <div className="dark flex flex-col gap-2 [@media(max-height:520px)_and_(min-width:600px)]:flex-row">
+        // light theme's ink was lost on it). Where the sheet is short and wide: one row, so the
+        // card keeps its room.
+        <div className={cn('dark flex gap-2', shortWide ? 'flex-row' : 'flex-col')}>
           <PillButton
             variant="primary"
             icon={<Share2 className="w-[18px] h-[18px]" />}
             onClick={share}
             loading={busy === 'share'}
             disabled={!loaded}
-            className="[@media(max-height:520px)_and_(min-width:600px)]:h-11 [@media(max-height:520px)_and_(min-width:600px)]:flex-1"
+            className={shortWide ? 'h-11 flex-1' : undefined}
           >
             {t('Share')}
           </PillButton>
           {(web || (isPublic && link)) && (
-            <div className="flex gap-2 [@media(max-height:520px)_and_(min-width:600px)]:flex-1">
+            <div className={cn('flex gap-2', shortWide && 'flex-1')}>
               {web && (
                 <PillButton variant="outline" size="md" icon={<Download className="w-4 h-4" />} onClick={download} disabled={!loaded}>
                   {t('Download image')}
@@ -194,10 +197,10 @@ export const ShareGigSheet: React.FC<ShareGigSheetProps> = ({ open, onClose, eve
         </div>
       }
     >
-      {/* On a short, wide screen the card stays on the left and its settings sit beside it. */}
-      <div className="dark flex flex-col gap-5 [@media(max-height:520px)_and_(min-width:600px)]:grid [@media(max-height:520px)_and_(min-width:600px)]:grid-cols-[auto_minmax(0,1fr)] [@media(max-height:520px)_and_(min-width:600px)]:items-start [@media(max-height:520px)_and_(min-width:600px)]:gap-x-6">
+      {/* Where the sheet is short and wide the card stays on the left and its settings sit beside it. */}
+      <div className={cn('dark gap-5', shortWide ? 'grid grid-cols-[auto_minmax(0,1fr)] items-start gap-x-6' : 'flex flex-col')}>
         <div className="flex flex-col gap-5 min-w-0">
-          <div className="flex gap-2 [@media(max-height:520px)_and_(min-width:600px)]:justify-center" role="group" aria-label={t('Card format')}>
+          <div className={cn('flex gap-2', shortWide && 'justify-center')} role="group" aria-label={t('Card format')}>
             <Selector size="md" selected={format === 'feed'} onClick={() => setFormat('feed')}>
               {t('Feed')}
             </Selector>
@@ -214,7 +217,7 @@ export const ShareGigSheet: React.FC<ShareGigSheetProps> = ({ open, onClose, eve
             aria-label={t('Card preview: {title}, {when}', { title: card.title, when: card.when })}
             data-format={format}
             className="block mx-auto h-auto max-w-full rounded-[16px] border border-foreground/10 bg-[#0A0A0A]"
-            style={{ width: 'auto', maxHeight: 'clamp(160px, 36dvh, 400px)', aspectRatio: `${size.width} / ${size.height}` }}
+            style={{ width: 'auto', maxHeight: shortWide ? 'clamp(150px, 32dvh, 200px)' : 'clamp(160px, 36dvh, 400px)', aspectRatio: `${size.width} / ${size.height}` }}
           />
         </div>
 
@@ -270,3 +273,23 @@ export const ShareGigSheet: React.FC<ShareGigSheetProps> = ({ open, onClose, eve
     </BwSheet>
   );
 };
+
+/**
+ * A short, wide place for the sheet: a phone or a closed Duo on its side
+ * (under 520 pt tall), or the Duo's Deck in Laptop pose (the lower half).
+ */
+function useShortWide(): boolean {
+  const onDeck = usePosture().posture === 'tabletop';
+  const query = '(max-height: 520px) and (min-width: 600px)';
+  const read = () => typeof window !== 'undefined' && !!window.matchMedia?.(query)?.matches;
+  const [short, setShort] = React.useState(read);
+  React.useEffect(() => {
+    const m = window.matchMedia?.(query);
+    if (!m) return;
+    const on = () => setShort(m.matches);
+    on();
+    m.addEventListener?.('change', on);
+    return () => m.removeEventListener?.('change', on);
+  }, []);
+  return onDeck || short;
+}
