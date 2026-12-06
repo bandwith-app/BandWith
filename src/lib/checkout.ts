@@ -3,9 +3,9 @@
  * everything: whether this admin may buy this plan for this band now, and at
  * which offering (bw_checkout_offer, migration 224); paddle-checkout picks
  * the price. Paddle's own overlay shows the price, taxes and the card form:
- * no price is ever written here. Web only for now: in the phone and tablet
- * apps the stores' purchase comes with L7b (RevenueCat), and iOS never links
- * out (App Store 3.1.1).
+ * no price is ever written here. Web only: the phone and tablet apps buy
+ * through their store (L7b, storePurchase.ts), and iOS never links out (App
+ * Store 3.1.1).
  */
 import { useEffect, useState } from 'react';
 import { Capacitor } from '@capacitor/core';

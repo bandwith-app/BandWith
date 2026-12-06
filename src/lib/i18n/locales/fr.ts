@@ -5766,6 +5766,17 @@ const dict: Dictionary = {
   "Bandleader is for people who run two or more bands.": "Bandleader est pour qui gère deux groupes ou plus.",
   "Plans are not open yet.": "Les offres ne sont pas encore ouvertes.",
   "Could not open the checkout. Try again.": "Impossible d’ouvrir le paiement. Réessaie.",
+  "{price} a month": "{price} par mois",
+  "{price} a year": "{price} par an",
+  "Renews automatically until you cancel. Cancel anytime in your App Store account, at least a day before it renews.": "Se renouvelle automatiquement jusqu’à résiliation. Résiliez à tout moment depuis votre compte App Store, au moins un jour avant le renouvellement.",
+  "Renews automatically until you cancel. Cancel anytime in Google Play, at least a day before it renews.": "Se renouvelle automatiquement jusqu’à résiliation. Résiliez à tout moment depuis Google Play, au moins un jour avant le renouvellement.",
+  "Restore purchases": "Restaurer les achats",
+  "Manage subscription": "Gérer l’abonnement",
+  "The store is still confirming the payment. The plan starts as soon as it does.": "Le store confirme encore le paiement. Le forfait démarre dès qu’il est confirmé.",
+  "This account already pays for this plan. Use Manage subscription to change it.": "Ce compte paie déjà ce forfait. Pour le changer, utilisez Gérer l’abonnement.",
+  "This account already has an App Store subscription. Use Manage subscription to change it.": "Ce compte a déjà un abonnement App Store. Pour le changer, utilisez Gérer l’abonnement.",
+  "This plan is not available in the store yet.": "Ce forfait n’est pas encore disponible dans le store.",
+  "Could not complete the purchase. Try again.": "Impossible de finaliser l’achat. Réessayez.",
 };
 
 export default dict;

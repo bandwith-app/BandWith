@@ -176,6 +176,9 @@ importers:
       '@radix-ui/react-tooltip':
         specifier: 1.1.8
         version: 1.1.8(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+      '@revenuecat/purchases-capacitor':
+        specifier: 15.1.0
+        version: 15.1.0(@capacitor/core@8.4.0)
       '@supabase/ssr':
         specifier: ^0.12.0
         version: 0.12.0(@supabase/supabase-js@2.108.1)
@@ -2141,6 +2144,14 @@ packages:
 
   '@react-dnd/shallowequal@4.0.2':
     resolution: {integrity: sha512-/RVXdLvJxLg4QKvMoM5WlwNR9ViO9z8B/qPcc+C0Sa/teJY7QG7kJ441DwzOjMYEY7GmU4dj5EcGHIkKZiQZCA==}
+
+  '@revenuecat/purchases-capacitor@15.1.0':
+    resolution: {integrity: sha512-lZ6jVBizri+q1gu7YtjWH/j0rYuwlA2BX2rolGHj0VVZSy9z6ffZxq7nbicVj/RaQiEar3Gj3/Mft/czt9Debg==}
+    peerDependencies:
+      '@capacitor/core': '>=8.0.0'
+
+  '@revenuecat/purchases-typescript-internal-esm@21.3.0':
+    resolution: {integrity: sha512-8sR6mP2b4XD2528UDktqFm7dCgTqynbhEX9bfSLb2WeL6XEWG4QyDghI/CLnBI64cGjuK4WvJ8jqm7P4InLY+Q==}
 
   '@rolldown/pluginutils@1.0.0-beta.27':
     resolution: {integrity: sha512-+d0F4MKMCbeVUJwG96uQ4SgAznZNSq93I3V+9NHA4OpvqG8mRCpGdKmK8l/dl02h2CCDHwW2FqilnTyDcAnqjA==}
@@ -6126,6 +6137,13 @@ snapshots:
   '@react-dnd/invariant@4.0.2': {}
 
   '@react-dnd/shallowequal@4.0.2': {}
+
+  '@revenuecat/purchases-capacitor@15.1.0(@capacitor/core@8.4.0)':
+    dependencies:
+      '@capacitor/core': 8.4.0
+      '@revenuecat/purchases-typescript-internal-esm': 21.3.0
+
+  '@revenuecat/purchases-typescript-internal-esm@21.3.0': {}
 
   '@rolldown/pluginutils@1.0.0-beta.27': {}
 

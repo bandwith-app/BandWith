@@ -8,7 +8,9 @@ import { startTrial, useTrialOffer } from '@/lib/trial';
 import { bandleaderAdvice, useBandleaderOffer } from '@/lib/bandleader';
 import { BandleaderCard } from './BandleaderCard';
 import { founderLines, useFounderStatus } from '@/lib/founding';
-import { checkoutHere, checkoutOpen, openCheckout, portalUrl, useCheckoutOffer, type PaidPlan, type Period } from '@/lib/checkout';
+import { checkoutHere, checkoutOpen, openCheckout, portalUrl, useCheckoutOffer, type CheckoutOffer, type Period } from '@/lib/checkout';
+import { STORE_MANAGE_URL, buyInStore, restoreInStore, storeHere, useStorePrices, type StoreResult } from '@/lib/storePurchase';
+import { LegalSheet, type LegalDoc } from '@/app/components/legal/LegalSheet';
 import { PillButton } from '@/app/components/bw';
 import { PLAN_SITE_URL, noticeDate, planLine, planName, planNotice, planUsageRows } from '@/lib/planText';
 import { openExternal } from '@/lib/nativeFiles';
@@ -26,8 +28,10 @@ export const PlanSection: React.FC = () => {
   const ent = usePlan(band?.id);
   const rows = planUsageRows(ent);
   const notice = planNotice(ent);
-  // The web app takes the payment itself (L7); the Android app links out; iOS never does (3.1.1).
-  const canLinkOut = !!ent?.checkout && ent.isAdmin && Capacitor.getPlatform() === 'android';
+  // L7b: the phone and tablet apps buy through their store, when this build has its key (or in the demo).
+  const store = ent?.isAdmin ? storeHere() : null;
+  // The web app takes the payment itself (L7); an Android build without the store links out; iOS never does (3.1.1).
+  const canLinkOut = !!ent?.checkout && ent.isAdmin && !store && Capacitor.getPlatform() === 'android';
   // P5: the Pro trial, when the server offers it to this admin (164).
   const offer = useTrialOffer(band?.id ? String(band.id) : null, !!ent?.isAdmin, ent?.plan);
   // L5: Bandleader, for an admin of two or more bands while the plans are on (222).
@@ -36,25 +40,53 @@ export const PlanSection: React.FC = () => {
   // L6: a founding band's window and price (220), admins only, plans on.
   const founderStatus = useFounderStatus(band?.id ? String(band.id) : null, !!ent?.enforced && !!ent?.isAdmin, ent?.plan);
   const founding = founderLines(founderStatus, ent, new Date());
-  // L7: checkout on the web, when the server offers it to this admin (224).
-  const buyHere = !!ent?.isAdmin && checkoutHere();
+  // L7: checkout on the web, L7b in the stores, when the server offers it to this admin (224).
+  const buyHere = !!ent?.isAdmin && (checkoutHere() || !!store);
   const proOffer = useCheckoutOffer(band?.id ? String(band.id) : null, 'pro', buyHere, ent?.plan);
   const leaderOffer = useCheckoutOffer(band?.id ? String(band.id) : null, 'bandleader', buyHere && !!leader?.eligible, ent?.plan);
   const buyPlans = ([proOffer, leaderOffer] as const).filter((o) => checkoutOpen(o)).map((o) => o!);
+  const storePrices = useStorePrices(store, buyPlans);
   const [buying, setBuying] = useState<string | null>(null);
   const [buyError, setBuyError] = useState<string | null>(null);
-  const buy = async (plan: PaidPlan, period: Period) => {
+  const [buyNote, setBuyNote] = useState<string | null>(null);
+  const [legal, setLegal] = useState<LegalDoc | null>(null);
+  // The plan arrives from the webhook a moment after the payment: look again a few times.
+  const refresh = (bandId: string) => {
+    for (const ms of [0, 3000, 10000]) setTimeout(() => void invalidatePlan(bandId), ms);
+  };
+  const shown = (res: StoreResult) => {
+    if (res.status === 'error') setBuyError(res.error);
+    else if (res.status === 'pending') setBuyNote(t('The store is still confirming the payment. The plan starts as soon as it does.'));
+  };
+  const buy = async (o: CheckoutOffer, period: Period) => {
     if (!band?.id || buying) return;
     const bandId = String(band.id);
-    setBuying(`${plan}:${period}`);
+    setBuying(`${o.plan}:${period}`);
     setBuyError(null);
-    const res = await openCheckout(bandId, plan, period, () => void invalidatePlan(bandId));
-    if (res.error) setBuyError(res.error);
+    setBuyNote(null);
+    if (store) shown(await buyInStore(store, bandId, o, period, () => refresh(bandId)));
+    else {
+      const res = await openCheckout(bandId, o.plan, period, () => refresh(bandId));
+      if (res.error) setBuyError(res.error);
+    }
     setBuying(null);
   };
-  const canManage = !!ent?.isPayer && ent.source === 'paddle' && checkoutHere();
+  const restore = async () => {
+    if (!band?.id || !store || buying) return;
+    const bandId = String(band.id);
+    setBuying('restore');
+    setBuyError(null);
+    setBuyNote(null);
+    shown(await restoreInStore(store, () => refresh(bandId)));
+    setBuying(null);
+  };
+  const canManage = !!ent?.isPayer && ((ent.source === 'paddle' && checkoutHere()) || (!!store && ent.source === store));
   const manage = async () => {
     if (!band?.id) return;
+    if (store && ent?.source === store) {
+      void openExternal(STORE_MANAGE_URL[store]);
+      return;
+    }
     const url = await portalUrl(String(band.id));
     if (url) void openExternal(url);
     else setBuyError(t('Could not open the billing page. Try again.'));
@@ -134,14 +166,37 @@ export const PlanSection: React.FC = () => {
                 </span>
               </div>
               <div className="grid grid-cols-2 gap-2">
-                {(['month', 'year'] as const).map((p) => (
-                  <PillButton key={p} onClick={() => void buy(o.plan, p)} loading={buying === `${o.plan}:${p}`} disabled={!!buying && buying !== `${o.plan}:${p}`}>
-                    {p === 'month' ? t('Monthly') : t('Yearly')}
-                  </PillButton>
-                ))}
+                {(['month', 'year'] as const).map((p) => {
+                  const price = storePrices[o.plan]?.[p];
+                  return (
+                    <PillButton key={p} onClick={() => void buy(o, p)} loading={buying === `${o.plan}:${p}`} disabled={!!buying && buying !== `${o.plan}:${p}`}>
+                      {price ? t(p === 'month' ? '{price} a month' : '{price} a year', { price }) : p === 'month' ? t('Monthly') : t('Yearly')}
+                    </PillButton>
+                  );
+                })}
               </div>
             </div>
           ))}
+          {store && (
+            <div className="flex flex-col gap-2" data-testid="plan-store-terms">
+              <span className="bw-body-sm text-muted-foreground">
+                {store === 'apple'
+                  ? t('Renews automatically until you cancel. Cancel anytime in your App Store account, at least a day before it renews.')
+                  : t('Renews automatically until you cancel. Cancel anytime in Google Play, at least a day before it renews.')}
+              </span>
+              <span className="flex flex-wrap gap-x-4 gap-y-1 bw-label-sm">
+                <button type="button" className="underline underline-offset-2" onClick={() => setLegal('terms')}>
+                  {t('Terms of Service')}
+                </button>
+                <button type="button" className="underline underline-offset-2" onClick={() => setLegal('privacy')}>
+                  {t('Privacy Policy')}
+                </button>
+                <button type="button" className="underline underline-offset-2 disabled:opacity-50" onClick={() => void restore()} disabled={!!buying}>
+                  {t('Restore purchases')}
+                </button>
+              </span>
+            </div>
+          )}
           {buyPlans.some((o) => !o.ok) && <span className="bw-label-sm text-muted-foreground">{t('Test checkout (sandbox)')}</span>}
         </div>
       )}
@@ -152,7 +207,7 @@ export const PlanSection: React.FC = () => {
           onClick={() => void manage()}
           className="bg-card text-card-foreground rounded-[24px] p-4 flex items-center gap-3 w-full text-left transition-colors hover:bg-foreground/[0.03] focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
         >
-          <span className="bw-label-md flex-1 min-w-0">{t('Manage billing')}</span>
+          <span className="bw-label-md flex-1 min-w-0">{store && ent?.source === store ? t('Manage subscription') : t('Manage billing')}</span>
           <ArrowUpRight aria-hidden className="w-[18px] h-[18px] shrink-0" />
         </button>
       )}
@@ -160,6 +215,12 @@ export const PlanSection: React.FC = () => {
       {buyError && (
         <p role="alert" className="bw-body-sm text-destructive px-1">
           {buyError}
+        </p>
+      )}
+
+      {buyNote && (
+        <p role="status" className="bw-body-sm text-muted-foreground px-1">
+          {buyNote}
         </p>
       )}
 
@@ -194,6 +255,8 @@ export const PlanSection: React.FC = () => {
           <ArrowUpRight aria-hidden className="w-[18px] h-[18px] shrink-0" />
         </button>
       )}
+
+      <LegalSheet doc={legal} onClose={() => setLegal(null)} />
     </div>
   );
 };
