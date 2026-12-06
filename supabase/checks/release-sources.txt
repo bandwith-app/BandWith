@@ -52,4 +52,4 @@
 221 #475 feat/payouts-confirmed 4fae0326
 217 #476 feat/plans-l2-client-events 18ee858d
 218 #476 feat/plans-l2-client-events 18ee858d
-223 #481 fix/member-stats-confirmed 42c49b2e
+223 #482 fix/member-stats-confirmed 42c49b2e
