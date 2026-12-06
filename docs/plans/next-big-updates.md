@@ -441,7 +441,7 @@ None of the points below is a conclusion. They are questions to put to professio
 | **B3 Deposit** | `payments-checkout`, Pay the deposit on `/quote.html`, success/processing states, admin push, `events.deposit_*` via RPC, refund from the app, QR "pay on the client's phone". Replaces `ONLINE_DEPOSITS_ENABLED`. | B2 |
 | **B4 Final balance** | final payment request document (6 languages, client language), fiscal number fields, send by link/email (template preview → user approval → deploy), manual reminders. | B3, accountant's answer on Q-B6 |
 | **B5 Splits ledger** | split sheet on the payment (defaults from member fees), member's own line only, "paid by hand" through 093, refund-after-payout flag, CSV export. | B3 (B4 not required) |
-| ~~**B6 Automatic payouts**~~ (dropped 11-18, §4.0) | member recipient onboarding, separate charges and transfers for new requests, held state, reversals. | lawyer's answers, B5 |
+| ~~**B6 Automatic payouts**~~ (dropped 11-18, §4.0; **eliminated by the owner 12-05**: member payouts stay at level 1 forever, guided Pay links + "Received", phase M1 of docs/plans/paid-plans.md) | member recipient onboarding, separate charges and transfers for new requests, held state, reversals. | lawyer's answers, B5 |
 | **B7 Ops** | `payments-reconcile` + daily report, kill switch drill, monitoring (failed webhooks count, stuck processing > 1 h), runbook. **Before the live pilot.** | B3 |
 
 ### 7.3 What can run in parallel sessions
@@ -552,7 +552,7 @@ Cross-cutting risks
 | 1.1.1 | A5 presets/polish + fixes from 1.1.0 testers; B1 server foundation merged with flag off | all / nobody |
 | **1.2.0** | B2 + B3 (onboarding + deposit) + B7 ops; test mode first, then live for the user's own band, then the pilot band | pilot band only |
 | 1.2.x | B4 final balance, B5 splits ledger | pilot band → opt-in bands |
-| 1.3.0 | B6 automatic payouts, only if decided; wider opt-in | opt-in bands |
+| 1.3.0 | wider opt-in (B6 automatic payouts eliminated by the owner 12-05) | opt-in bands |
 
 **A first, B second: kept.** A has no legal dependency, reuses tested code and gives testers something visible quickly. B's slow parts are human (accountant, lawyer, Stripe setup).
 
