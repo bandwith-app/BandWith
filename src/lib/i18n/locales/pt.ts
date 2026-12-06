@@ -5779,6 +5779,17 @@ const dict: Dictionary = {
   "This account already has an App Store subscription. Use Manage subscription to change it.": "Esta conta já tem uma assinatura da App Store. Para mudar, use Gerenciar assinatura.",
   "This plan is not available in the store yet.": "Este plano ainda não está disponível na loja.",
   "Could not complete the purchase. Try again.": "Não foi possível concluir a compra. Tente de novo.",
+  "Calendar color": "Cor no calendário",
+  "Automatic|color": "Automática",
+  "Marks this band’s events for members who play in more than one band.": "Marca os eventos desta banda para quem toca em mais de uma banda.",
+  "Violet": "Violeta",
+  "Tangerine": "Tangerina",
+  "Teal": "Verde-azulado",
+  "Orchid": "Orquídea",
+  "Amber": "Âmbar",
+  "Cyan": "Ciano",
+  "Emerald": "Esmeralda",
+  "Moss": "Musgo",
 };
 
 export default dict;

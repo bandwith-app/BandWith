@@ -39,6 +39,7 @@ const gigs: AreaModule = {
             '**Rehearsal scheduling ({count})**: rehearsal polls that are open for votes, and proposals waiting for an admin. See [[rehearsal-polls-explained]].',
             'The month grid. Use **Previous month** and **Next month** (the arrows at the top left), or swipe the grid sideways. **Today** appears at the top right when you are on another month.',
             'Each day with events takes the colour of its event. A small number on a day means it has several events. Today has a ring.',
+            'If you are in two or more bands, each band has a color of its own: a small ringed dot on the day, next to the band name on the cards and in the day panel, and on the band filter pills. An admin picks it in the band details ([[band-logo-and-details]]).',
             'The legend under the grid: **gig**, **rehearsal**, **quote** (admins only) and **personal**. Admins with saved drafts also see **draft · only you** (a dashed, faded square).',
             '**Upcoming**: one card per event, soonest first. Recurring rehearsals show each of their next dates as a card.',
             'At the bottom, **{count} past events** with the **Past events archive** link. **See all** next to **Upcoming** opens the same archive.',

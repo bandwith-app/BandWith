@@ -30,6 +30,7 @@ const gigs: AreaText = {
             "**Organizzazione prove ({count})**: i sondaggi sulle prove aperti al voto e le proposte in attesa di un admin. Vedi [[rehearsal-polls-explained]].",
             "La griglia del mese. Usa **Mese precedente** e **Mese successivo** (le frecce in alto a sinistra), oppure scorri la griglia di lato. **Oggi** compare in alto a destra quando sei su un altro mese.",
             "Ogni giorno con eventi prende il colore del suo evento. Un numerino su un giorno indica che ha più eventi. Oggi ha un anello.",
+            "Se fai parte di due o più band, ogni band ha un suo colore: un pallino con il bordo sul giorno, accanto al nome della band sulle schede e nel pannello del giorno, e sulle pillole del filtro per band. Lo sceglie un admin nei dettagli della band ([[band-logo-and-details]]).",
             "La legenda sotto la griglia: **gig**, **prova**, **preventivo** (solo admin) e **personale**. Gli admin con bozze salvate vedono anche **bozza · solo tu** (un quadratino tratteggiato e sbiadito).",
             "**In arrivo**: una scheda per evento, dal più vicino. Le prove ricorrenti mostrano ciascuna delle prossime date come scheda.",
             "In fondo, **{count} eventi passati** con il link **Archivio eventi passati**. **Vedi tutto** accanto a **In arrivo** apre lo stesso archivio.",

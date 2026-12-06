@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
-import { EventMark, type EventKind } from '@/app/components/bw';
+import { BandDot, EventMark, type EventKind } from '@/app/components/bw';
+import type { BandMark } from '@/lib/bandColor';
 import { ChevronLeft, ChevronRight, Plus } from '@/app/components/icons';
 import { cn } from '@/app/components/ui/utils';
 import { money } from '@/lib/currency';
@@ -29,6 +30,8 @@ export interface PlannerEvent {
   draft?: boolean;
   /** A date on hold (178): neutral, not counted, but the day is taken. */
   hold?: boolean;
+  /** People in several bands: whose event it is (name and dot on its agenda row). */
+  band?: BandMark;
 }
 
 export interface PlannerModeProps {
@@ -262,9 +265,12 @@ export const PlannerMode: React.FC<PlannerModeProps> = ({
                   </span>
                   <span className="flex-1 min-w-0 flex flex-col">
                     <span className="bw-body-md font-semibold truncate">{e.title}</span>
-                    {(e.venue || e.time || e.draft || e.hold) && (
-                      <span className="bw-body-sm text-muted-foreground truncate">
-                        {[e.hold ? t('Possible gig') : e.draft ? t('Draft · only you') : null, clockText(e.time), e.venue].filter(Boolean).join(' · ')}
+                    {(e.band || e.venue || e.time || e.draft || e.hold) && (
+                      <span className="flex items-center gap-1.5 min-w-0 bw-body-sm">
+                        {e.band && <BandDot color={e.band.color} size={8} />}
+                        <span className="text-muted-foreground truncate">
+                          {[e.band?.name, e.hold ? t('Possible gig') : e.draft ? t('Draft · only you') : null, clockText(e.time), e.venue].filter(Boolean).join(' · ')}
+                        </span>
                       </span>
                     )}
                   </span>

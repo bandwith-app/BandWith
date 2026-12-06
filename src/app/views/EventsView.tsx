@@ -23,7 +23,8 @@ import { RehearsalPollCard } from '@/app/components/rehearsal/RehearsalPollCard'
 import type { RehearsalPoll } from '@/lib/services/rehearsalPolls';
 import { EventsSkeleton } from '@/app/components/ui/EventsSkeleton';
 import { parseLocalDate } from '@/lib/dates';
-import { DotMeter, DotText, EventMark, SectionHeader, type EventKind } from '@/app/components/bw';
+import { BandDot, DotMeter, DotText, EventMark, SectionHeader, type EventKind } from '@/app/components/bw';
+import type { BandColor } from '@/lib/bandColor';
 import { DateHoldCard } from '@/app/components/dashboard/DateHoldCard';
 import { FIT, FitText } from '@/app/components/bw/FitText';
 import { getActiveSymbol as sym, useCurrency } from '@/lib/currency';
@@ -53,7 +54,8 @@ interface EventsViewProps {
   isAdmin?: boolean;
   onDayPickerOpen?: (open: boolean) => void;
   userFeeMap?: Record<string, number>;
-  bands?: Array<{ id: string; name: string }>;
+  /** The viewer's bands; `color` (lib/bandColor) for people in 2+ bands marks each band's events. */
+  bands?: Array<{ id: string; name: string; color?: BandColor }>;
   /** Band filter pills (people in 2+ bands; see lib/bandFilter). None: no filter row. */
   bandFilterOptions?: BandFilterOption[];
   selectedBandPill?: string;
@@ -387,13 +389,24 @@ export const EventsView: React.FC<EventsViewProps> = ({
     return `${year}-${month}-${day}`;
   }, []);
 
+  // People in several bands: each band's dot (none with one band, none for personal gigs).
+  const bandMarks = useMemo(() => {
+    const map: Record<string, { name: string; color: BandColor }> = {};
+    if (bands.length > 1) for (const b of bands) if (b.color) map[b.id] = { name: b.name, color: b.color };
+    return map;
+  }, [bands]);
+  const bandMarkOf = (event: { band_id?: string | null }) => (event.band_id ? bandMarks[event.band_id] : undefined);
+
   // Band filter pills (Selector, as the type filters): a group so screen
   // readers tell it from the type row, which also starts with "All".
   const bandPills = bandFilterOptions.length > 0 ? (
     <div role="group" aria-label={t('Filter by band')} className="flex gap-2 items-center shrink-0 overflow-x-auto scrollbar-hide -mx-4 px-4">
       {bandFilterOptions.map((o) => (
         <Selector key={o.id} size="sm" selected={selectedBandPill === o.id} onClick={() => onBandPillClick(o.id)} className="max-w-[60vw]">
-          <span className="min-w-0 truncate">{o.id === ALL_BANDS ? t('All bands') : o.id === PERSONAL ? t('Personal') : o.name}</span>
+          <span className="flex items-center gap-1.5 min-w-0">
+            {bandMarks[o.id] && <BandDot color={bandMarks[o.id].color} />}
+            <span className="min-w-0 truncate">{o.id === ALL_BANDS ? t('All bands') : o.id === PERSONAL ? t('Personal') : o.name}</span>
+          </span>
         </Selector>
       ))}
     </div>
@@ -665,11 +678,13 @@ export const EventsView: React.FC<EventsViewProps> = ({
           fee: feeForViewer(ev.band_id, Number.isFinite(fee) && fee > 0 ? fee : null, adminOfBand),
           draft: !!ev.draftOf,
           hold: !!ev.holdOf,
+          band: bandMarkOf(ev),
         });
       });
     });
     return { plannerEvents: list, plannerSource: source };
-  }, [eventDatesMap, t, adminOfBand]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- bandMarkOf reads bandMarks
+  }, [eventDatesMap, t, adminOfBand, bandMarks]);
   const [plannerDate, setPlannerDate] = useState(todayStr);
   const selectPlannerDate = (date: string) => {
     setPlannerDate(date);
@@ -806,6 +821,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
           key={event.id}
           hold={event.holdOf}
           showBand={bands.length > 1}
+          bandColor={bandMarks[event.holdOf.bandId]?.color}
           onShowToast={onShowToast}
         />
       );
@@ -911,8 +927,9 @@ export const EventsView: React.FC<EventsViewProps> = ({
                 </span>
               )}
               {bands.length > 1 && event.band_name && (
-                <span className="bw-label-xs h-4 px-1.5 rounded-full inline-flex items-center truncate max-w-[140px]" style={{ backgroundColor: chipBg }}>
-                  {event.band_id ? event.band_name : t('Personal')}
+                <span data-band-chip className="bw-label-xs h-4 px-1.5 rounded-full inline-flex items-center gap-1 max-w-[140px]" style={{ backgroundColor: chipBg }}>
+                  {bandMarkOf(event) && <BandDot color={bandMarkOf(event)!.color} size={8} />}
+                  <span className="min-w-0 truncate">{event.band_id ? event.band_name : t('Personal')}</span>
                 </span>
               )}
               {event._isPendingSync && (
@@ -1042,6 +1059,10 @@ export const EventsView: React.FC<EventsViewProps> = ({
           // A date on hold (178) is neutral: dashed, no event colour.
           const onlyDrafts = hasEvents && eventsOnDay.every((e) => !!e.draftOf);
           const onlyHolds = hasEvents && eventsOnDay.every((e) => !!e.holdOf);
+          // Several bands: the bands playing that day, each once, in the order of the day.
+          const dayBands = [...new Map(eventsOnDay.map((e) => [e.band_id, bandMarkOf(e)] as const)).values()].filter(
+            (m): m is NonNullable<typeof m> => !!m,
+          );
           const cellColor = (e: EventData) => (e.holdOf ? HOLD_CELL_BG : `var(--accent-${calendarKind(e, isPastDay)})`);
           if (onlyHolds) {
             style = { backgroundColor: HOLD_CELL_BG, color: 'var(--fg)', outline: '1.5px dashed currentColor', outlineOffset: -3 };
@@ -1066,7 +1087,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
               key={`${year}-${month}-${day}`}
               type="button"
               disabled={!isInteractive}
-              aria-label={`${dateName(new Date(year, month, day), { weekday: 'long', month: 'long', day: 'numeric' })}${hasEvents ? `, ${eventsOnDay.length > 1 ? t('{count} events', { count: eventsOnDay.length }) : t('{count} event', { count: eventsOnDay.length })}` : ''}${onlyDrafts ? `, ${t('draft')}` : ''}${onlyHolds ? `, ${t('Possible gig')}` : ''}${isToday ? `, ${t('today')}` : ''}`}
+              aria-label={`${dateName(new Date(year, month, day), { weekday: 'long', month: 'long', day: 'numeric' })}${hasEvents ? `, ${eventsOnDay.length > 1 ? t('{count} events', { count: eventsOnDay.length }) : t('{count} event', { count: eventsOnDay.length })}` : ''}${onlyDrafts ? `, ${t('draft')}` : ''}${onlyHolds ? `, ${t('Possible gig')}` : ''}${dayBands.length > 0 ? `, ${dayBands.map((b) => b.name).join(', ')}` : ''}${isToday ? `, ${t('today')}` : ''}`}
               aria-current={isToday ? 'date' : undefined}
               onClick={() => {
                 if (!isInteractive) return;
@@ -1088,6 +1109,13 @@ export const EventsView: React.FC<EventsViewProps> = ({
               style={style}
             >
               {day}
+              {dayBands.length > 0 && (
+                <span className="absolute bottom-[3px] inset-x-0 flex justify-center gap-[2px] pointer-events-none">
+                  {dayBands.slice(0, 3).map((b) => (
+                    <BandDot key={b.color.key + b.name} color={b.color} size={7} />
+                  ))}
+                </span>
+              )}
               {multipleEvents && (
                 <span className="absolute -top-1.5 -right-1 min-w-[14px] h-[14px] px-0.5 bg-surface-inverse text-surface-inverse-foreground bw-label-xs leading-none rounded-full flex items-center justify-center">
                   {eventsOnDay.length}
@@ -1240,7 +1268,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
                       const [yy, mm, dd] = key.split('-').map(Number);
                       const sel = new Date(yy, (mm || 1) - 1, dd || 1);
                       return (
-                        <div className="dark mt-4 rounded-[24px] bg-sheet text-sheet-foreground p-5 flex flex-col gap-4">
+                        <div data-testid="day-picker" className="dark mt-4 rounded-[24px] bg-sheet text-sheet-foreground p-5 flex flex-col gap-4">
                           <div className="flex items-start justify-between gap-3">
                             <div className="flex flex-col gap-1">
                               <span className="bw-label-sm">{sel.toLocaleDateString(intlLocale(), { weekday: 'long' })}</span>
@@ -1268,6 +1296,12 @@ export const EventsView: React.FC<EventsViewProps> = ({
                                     <EventMark kind={kind} size={24} />
                                   </span>
                                   <span className="flex-1 min-w-0 flex flex-col gap-0.5">
+                                    {bandMarkOf(ev) && (
+                                      <span className="flex items-center gap-1.5 bw-label-xs min-w-0">
+                                        <BandDot color={bandMarkOf(ev)!.color} size={8} />
+                                        <span className="truncate">{bandMarkOf(ev)!.name}</span>
+                                      </span>
+                                    )}
                                     <span className="bw-h3 truncate">{ev.title}</span>
                                     <span className="bw-body-sm text-sheet-foreground/70 truncate">
                                       {ev.time ? formatEventTime(ev.time) : t('Time TBD')}{ev.location && ev.location !== 'TBD' ? ` · ${ev.location}` : ''}
@@ -1579,7 +1613,12 @@ export const EventsView: React.FC<EventsViewProps> = ({
                                   <span className="bw-label-xs">{valid ? dateName(d!, { month: 'short' }) : t('TBD')}</span>
                                 </span>
                                 <span className="flex-1 min-w-0 flex flex-col gap-1">
-                                  <span className="bw-label-xs text-muted-foreground truncate">{over}</span>
+                                  <span className="flex items-center gap-1.5 min-w-0 bw-label-xs">
+                                    {bandMarkOf(ev) && <BandDot color={bandMarkOf(ev)!.color} size={8} />}
+                                    <span className="text-muted-foreground truncate">
+                                      {bandMarkOf(ev) ? `${bandMarkOf(ev)!.name} · ${over}` : over}
+                                    </span>
+                                  </span>
                                   <span className="bw-h3 line-clamp-2 [overflow-wrap:anywhere]">{ev.title}</span>
                                   {meta && <span className="bw-body-sm text-muted-foreground truncate">{meta}</span>}
                                 </span>

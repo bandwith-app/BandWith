@@ -442,6 +442,7 @@ const basics: AreaText = {
             "Apri il menu (l’ultima scheda, oppure la tua foto in alto a destra nella Home).",
             "Sulla scheda della band attuale, tocca **Modifica**.",
             "Sotto **Logo della band**, tocca **Carica** (o **Cambia**) e scegli un’immagine. Tocca il pulsante di rimozione (**Rimuovi logo**) per toglierlo.",
+            "Sotto **Colore sul calendario**, lascia **Automatico** o tocca uno dei colori. Contrassegna gli eventi della band sul calendario e in Home per chi suona in più di una band ([[calendar-overview]]).",
             "Cambia il **Nome della band**, se serve.",
             "Inizia a scrivere in **Città di base** e scegli il luogo tra i **Luoghi suggeriti**. Le spese di viaggio nei preventivi si calcolano da qui.",
             "Aggiungi **Bio / slogan della band (facoltativo)**.",

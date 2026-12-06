@@ -88,6 +88,7 @@ import { EventItem, EventStatus } from "@/app/data/events";
 import { ChatType, ChatFilterType, ChatItem } from "@/app/data/chats";
 import { NotificationItem } from "@/app/data/notifications";
 import { toUiBand, type Band } from "@/app/data/bands";
+import { bandMarks } from "@/lib/bandColor";
 import type { BandWithMembers } from "@/lib/services/bands";
 import { useOnlinePresence, refreshPresenceBands } from "@/lib/services/presence";
 
@@ -889,7 +890,11 @@ export default function AuthenticatedApp() {
     return map;
   }, [realBands, realBand]);
 
-  const formattedBands = useMemo(() => realBands?.map(b => ({ id: b.id, name: b.name })) || [], [realBands]);
+  // With their dots for people in several bands (lib/bandColor): none with one band.
+  const formattedBands = useMemo(() => {
+    const marks = bandMarks(realBands);
+    return realBands?.map(b => ({ id: b.id, name: b.name, color: marks[b.id]?.color })) || [];
+  }, [realBands]);
 
   const events = useMemo(() => {
     if (masterEventsList && masterEventsList.length > 0) {

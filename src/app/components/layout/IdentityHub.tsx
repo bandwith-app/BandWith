@@ -40,6 +40,8 @@ import { useTheme } from '@/lib/ThemeContext';
 import { useBand } from '@/lib/BandContext';
 import { useBandFeatures } from '@/lib/bandFeatures';
 import { updateBand } from '@/lib/services/bands';
+import { BandColorPicker } from '@/app/components/band/BandColorPicker';
+import { chosenBandColor, resolveBandColors, withBandColor, type BandColorKey } from '@/lib/bandColor';
 import { uploadBandBrandingAsset, getBandPricing, saveBandPricing } from '@/lib/services/pricing';
 import { personName, personInitials, hasRealName } from '@/lib/personName';
 import { wipeAfterFailedSignOut } from '@/lib/signOutWipe';
@@ -178,6 +180,13 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
   // Coordinates of the picked suggestion (travel fees use them); null when typed by hand.
   const [editBandCoords, setEditBandCoords] = useState<{ lat: number; lng: number } | null>(null);
   const [editBandLogoUrl, setEditBandLogoUrl] = useState('');
+  // Calendar color (lib/bandColor): the band's pick, null = Automatic.
+  const savedBandColor = chosenBandColor(activeBandDetails?.settings);
+  const [editBandColor, setEditBandColor] = useState<BandColorKey | null>(savedBandColor);
+  // What Automatic gives this band among the viewer's bands.
+  const automaticBandColor = activeBandDetails?.id
+    ? resolveBandColors((realBandsList ?? []).map((b) => (b.id === activeBandDetails.id ? { id: b.id } : b)))[activeBandDetails.id]?.key
+    : undefined;
   const [uploadingBandLogo, setUploadingBandLogo] = useState(false);
   const [savingBandDetails, setSavingBandDetails] = useState(false);
   const bandLogoInputRef = useRef<HTMLInputElement | null>(null);
@@ -187,8 +196,10 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
     setEditBandDescription(activeBandDetails?.description || '');
     setEditBandCity(activeBandDetails?.home_base_address || '');
     setEditBandLogoUrl(activeBandDetails?.logo_url || '');
+    setEditBandColor(savedBandColor);
     setIsEditingBandDetails(false);
   }, [
+    savedBandColor,
     activeBandDetails?.id,
     activeBandDetails?.name,
     activeBandDetails?.description,
@@ -225,6 +236,8 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
           description: editBandDescription.trim() || undefined,
           home_base_address: editBandCity.trim() || undefined,
           logo_url: editBandLogoUrl || undefined,
+          // Only when changed: the other settings are not rewritten from a copy that may be old.
+          ...(editBandColor !== savedBandColor ? { settings: withBandColor(activeBandDetails.settings, editBandColor) } : {}),
         });
         // Also keep quote PDF branding logo & origin synced
         const currentPricing = await getBandPricing(activeBandDetails.id);
@@ -720,6 +733,8 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
                           )}
                         </div>
                       </div>
+
+                      <BandColorPicker value={editBandColor} onChange={setEditBandColor} automatic={automaticBandColor} />
 
                       <PillField
                         id="hub-band-name"

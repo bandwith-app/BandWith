@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Check, Clock, Loader2, MapPin, X } from '@/app/components/icons';
-import { BwSheet, PillButton } from '@/app/components/bw';
+import { BandDot, BwSheet, PillButton } from '@/app/components/bw';
+import type { BandColor } from '@/lib/bandColor';
 import { cn } from '@/app/components/ui/utils';
 import { useT } from '@/lib/i18n';
 import { answerDateHold, holdDay, holdPlace, holdTime, type DateHold, type HoldAnswer } from '@/lib/dateHolds';
@@ -14,11 +15,13 @@ export const DateHoldCard: React.FC<{
   hold: DateHold;
   /** Several bands: the band's name above the card. */
   showBand?: boolean;
+  /** People in several bands: the band's dot next to its name (lib/bandColor). */
+  bandColor?: BandColor;
   onAnswered?: (eventId: string, answer: HoldAnswer) => void;
   /** The date became free while the card was open (quote declined…). */
   onGone?: (eventId: string) => void;
   onShowToast?: (message: string, type: 'success' | 'error' | 'info') => void;
-}> = ({ hold, showBand, onAnswered, onGone, onShowToast }) => {
+}> = ({ hold, showBand, bandColor, onAnswered, onGone, onShowToast }) => {
   const t = useT();
   const [saving, setSaving] = useState<HoldAnswer | null>(null);
   const [answer, setAnswer] = useState<HoldAnswer | null>(hold.myAnswer);
@@ -60,7 +63,10 @@ export const DateHoldCard: React.FC<{
     >
       <div className="flex flex-col gap-1 min-w-0">
         {showBand && hold.bandName && (
-          <span className="bw-label-sm text-muted-foreground truncate">{hold.bandName}</span>
+          <span className="flex items-center gap-1.5 min-w-0 bw-label-sm">
+            {bandColor && <BandDot color={bandColor} size={8} />}
+            <span className="text-muted-foreground truncate">{hold.bandName}</span>
+          </span>
         )}
         <h3 className="bw-h3 [overflow-wrap:anywhere]">{t('Possible gig – keep the date free')}</h3>
       </div>

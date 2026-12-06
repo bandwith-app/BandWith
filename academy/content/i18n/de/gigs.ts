@@ -30,6 +30,7 @@ const gigs: AreaText = {
             "**Probenplanung ({count})**: Probenumfragen, die zur Abstimmung offen sind, und Vorschläge, die auf einen Admin warten. Siehe [[rehearsal-polls-explained]].",
             "Das Monatsraster. Nutze **Vorheriger Monat** und **Nächster Monat** (die Pfeile oben links) oder wische das Raster seitlich. **Heute** erscheint oben rechts, wenn du in einem anderen Monat bist.",
             "Jeder Tag mit Terminen nimmt die Farbe seines Termins an. Eine kleine Zahl an einem Tag heißt, dass er mehrere Termine hat. Heute hat einen Ring.",
+            "Bist du in zwei oder mehr Bands, hat jede Band ihre eigene Farbe: ein kleiner umrandeter Punkt am Tag, neben dem Bandnamen auf den Karten und im Tagesfenster sowie auf den Pillen des Bandfilters. Ein Admin wählt sie in den Banddetails ([[band-logo-and-details]]).",
             "Die Legende unter dem Raster: **Gig**, **Probe**, **Angebot** (nur Admins) und **privat**. Admins mit gespeicherten Entwürfen sehen zusätzlich **Entwurf · nur du** (ein gestricheltes, blasses Quadrat).",
             "**Demnächst**: eine Karte pro Termin, der nächste zuerst. Wiederkehrende Proben zeigen jeden ihrer nächsten Termine als eigene Karte.",
             "Ganz unten **{count} vergangene Termine** mit dem Link **Archiv vergangener Termine**. **Alle ansehen** neben **Demnächst** öffnet dasselbe Archiv.",

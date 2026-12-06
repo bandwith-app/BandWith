@@ -30,6 +30,7 @@ const gigs: AreaText = {
             "**Planification des répétitions ({count})** : les sondages de répétition ouverts aux votes et les propositions qui attendent un admin. Voir [[rehearsal-polls-explained]].",
             "La grille du mois. Utilise **Mois précédent** et **Mois suivant** (les flèches en haut à gauche), ou fais glisser la grille sur le côté. **Aujourd’hui** apparaît en haut à droite quand tu es sur un autre mois.",
             "Chaque jour avec des événements prend la couleur de son événement. Un petit chiffre sur un jour signifie qu’il a plusieurs événements. Aujourd’hui est entouré.",
+            "Si tu fais partie de deux groupes ou plus, chaque groupe a sa propre couleur : un petit point cerclé sur le jour, à côté du nom du groupe sur les cartes et dans le panneau du jour, et sur les pastilles du filtre par groupe. Un admin la choisit dans les détails du groupe ([[band-logo-and-details]]).",
             "La légende sous la grille : **concert**, **répétition**, **devis** (admins uniquement) et **perso**. Les admins qui ont des brouillons voient aussi **brouillon · toi seul** (un carré pâle en pointillés).",
             "**À venir** : une carte par événement, le plus proche en premier. Les répétitions récurrentes affichent chacune de leurs prochaines dates sous forme de carte.",
             "En bas, **{count} événements passés** avec le lien **Archives des événements**. **Tout voir** à côté de **À venir** ouvre les mêmes archives.",
