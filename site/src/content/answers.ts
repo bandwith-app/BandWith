@@ -26,7 +26,7 @@ export const HOME_ANSWERS: QA[] = [
   },
   {
     q: 'Is BandWith free?',
-    a: 'Yes. BandWith is free while it’s in beta, on the web, on Android and on Apple devices through TestFlight. Beta spots are limited: when they’re full, you can join the waitlist.',
+    a: 'Yes. The Free plan is free forever and has every tool in BandWith: songs, Live, rehearsals, members, deputies and all your money data. Pro and Bandleader are paid plans for bands that work with clients every month. During the beta everything is free; beta spots are limited, and when they’re full you can join the waitlist.',
   },
   {
     q: 'Which devices does BandWith run on?',

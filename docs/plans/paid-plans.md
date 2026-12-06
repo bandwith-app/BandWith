@@ -3,7 +3,7 @@
 Status: written 2026-11-18 on top of `main` 5b96d22; P1–P5 built switched off (160–164). **Revised 2026-12-05: read §0 first.**
 **Nothing goes to production without the user's explicit confirmation**: no migration applied, no Paddle account change, no web deploy, no APK, no TestFlight.
 
-**Prices and limit values are not in this repository.** They live in the database (rows written with the service role, never by a migration) and in Paddle (price IDs). This document names the limits by key only. Tests use fake values.
+**Prices and limit values are enforced and charged from outside this repository**: the database (rows written with the service role, never by a migration) and Paddle and the stores (price IDs). The only exception (owner's decision B, 2026-12-06) is what the public sees on the site's pricing page: those figures live in `site/src/content/pricing.ts` (`FIGURES`) and in §0.8, kept equal by `site/test/pricing-doc.test.ts`. Margins, reasoning and strategy stay out of the repository. App and server tests use fake values.
 
 Contents
 
@@ -27,7 +27,7 @@ Contents
 
 ## 0. What changed on 2026-12-05 (read first)
 
-The owner revised the plans on 2026-12-05. This section is the rule in force; where the older sections below disagree, this one wins. Prices and limit values are still **not** in this repository (database rows, Paddle and store products only).
+The owner revised the plans on 2026-12-05. This section is the rule in force; where the older sections below disagree, this one wins. Prices and limit values are enforced from the database, Paddle and the store products; the public figures of the pricing page are in §0.8.
 
 ### 0.1 Plans
 
@@ -104,6 +104,32 @@ Each PR: failing-first tests, lint + types + vitest before push, required checks
 1. Release with the plans **off** (web, APK, TestFlight), by the owner, so installed builds carry the code.
 2. Founding report read by the owner.
 3. On the day the payment path works, with the owner's word: founding and partner grants, minimum version, `plans_enforced`, `plans_trial` and `plans_checkout` on together.
+
+### 0.8 Public figures (pricing page, decision B 2026-12-06)
+
+What bandwith.fun/pricing shows, and nothing else: the same values as `FIGURES` in `site/src/content/pricing.ts` (`site/test/pricing-doc.test.ts` fails when the two differ). The database rows (`plan_limits`, `plan_settings`) and the Paddle/store prices must match them at launch; they are written by hand, with the owner's go.
+
+| Figure | Value |
+| --- | --- |
+| `pro.month` | $14.99 |
+| `pro.year` | $149 |
+| `bandleader.month` | $24.99 |
+| `bandleader.year` | $249 |
+| `bandleader.bands` | 5 |
+| `founding.pro.month` | $8.99 |
+| `founding.pro.year` | $89 |
+| `founding.bandleader.month` | $14.99 |
+| `founding.bandleader.year` | $149 |
+| `founding.months` | 3 |
+| `trialDays` | 14 |
+| `free.price` | $0 |
+| `free.clientEvents` | 1 |
+| `free.admins` | 1 |
+| `free.storage` | 1 GB |
+| `free.chartDays` | 30 |
+| `free.bandsAsAdmin` | 2 |
+| `pro_.admins` | 3 |
+| `pro_.storage` | 10 GB |
 
 ---
 

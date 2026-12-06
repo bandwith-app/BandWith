@@ -22,6 +22,7 @@ pnpm preview:site  # serve the build on :5181
 | Live (CH 07) | `features/stage/index.html` | `src/pages/stage.ts` |
 | Get the beta | `get/index.html` | `src/pages/get.ts` |
 | Questions & answers | `faq/index.html` | `src/pages/faq.ts` |
+| Pricing | `pricing/index.html` | `src/pages/pricing.ts` |
 | Not found | `404.html` | `src/pages/faq.ts` |
 
 New pages go in `PAGES` in `vite.config.ts`. A feature page goes live by

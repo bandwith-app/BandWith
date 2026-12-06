@@ -15,6 +15,7 @@ import { finalizePage, pagePath } from '../tools/i18n';
 import { LANGS, SITE_ORIGIN, pathIn, type Lang } from '../src/i18n/langs';
 import { INDEXED, NOT_FOUND, FAQ_SCHEMA, OFFER_AVAILABILITY, SAME_AS, robotsTxt, sitemapXml, llmsTxt, llmsFullTxt, hostingConfig, AI_CRAWLERS } from '../tools/seo';
 import { ANSWERS, DEFINITION, HOME_ANSWERS } from '../src/content/answers';
+import { PLAN_ANSWERS } from '../src/content/pricing';
 import { CHANNELS } from '../src/content/features';
 import { academyArticle, ACADEMY_GUIDE } from '../src/content/site';
 import { BY_ID } from '../../academy/content';
@@ -232,12 +233,12 @@ describe('every built page', () => {
           seen.set(q.name, b.url);
         }
       }
-      const all = [...HOME_ANSWERS, ...Object.values(ANSWERS).flat()].length;
+      const all = [...HOME_ANSWERS, ...PLAN_ANSWERS, ...Object.values(ANSWERS).flat()].length;
       expect([...seen.values()].filter((u) => u.endsWith('/faq/')).length, lang).toBe(all);
       expect([...seen.values()].filter((u) => u.endsWith('/get/')).length, lang).toBeGreaterThanOrEqual(5);
     }
     const faq = ofType(graph(byUrl.get(`${SITE_ORIGIN}/faq/`)!.doc), 'FAQPage')[0] as { mainEntity: { name: string }[] };
-    expect(faq.mainEntity.map((q) => q.name).sort()).toEqual([...HOME_ANSWERS, ...Object.values(ANSWERS).flat()].map((x) => x.q).sort());
+    expect(faq.mainEntity.map((q) => q.name).sort()).toEqual([...HOME_ANSWERS, ...PLAN_ANSWERS, ...Object.values(ANSWERS).flat()].map((x) => x.q).sort());
   });
 
   test('the offer: free, limited availability while the beta’s spots are capped; no invented profiles', () => {

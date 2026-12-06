@@ -11,7 +11,7 @@ export const APP_URL = 'https://app.bandwith.fun';
  * along in the address (src/lib/authCallback.ts). A new spot goes in this list
  * first: test/conversion.test.ts refuses any other value on a page.
  */
-export const SIGNUP_SPOTS = ['site-hero', 'site-nav', 'site-menu', 'site-get-web', 'site-footer', 'site-poll'] as const;
+export const SIGNUP_SPOTS = ['site-hero', 'site-nav', 'site-menu', 'site-get-web', 'site-footer', 'site-poll', 'site-pricing'] as const;
 export type SignupSpot = (typeof SIGNUP_SPOTS)[number];
 export const signupUrl = (spot: SignupSpot) => `${APP_URL}/?start=signup&src=${spot}`;
 

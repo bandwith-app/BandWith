@@ -8,6 +8,7 @@
  */
 import { ANSWERS, DEFINITION, HOME_ANSWERS, type QA } from './answers';
 import { CHANNELS, channelUrl, pad2, pageLinkLabel } from './features';
+import { PLAN_ANSWERS } from './pricing';
 
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const arrow = '<svg class="ico btn__arrow" aria-hidden="true"><use href="#i-arrow-right"/></svg>';
@@ -57,6 +58,7 @@ export function faqPage() {
     `</section>`;
   const groups = [
     group('about', 'BandWith', 'About BandWith', HOME_ANSWERS),
+    group('plans', 'Plans', 'Plans and pricing', PLAN_ANSWERS, { href: '/pricing/', text: 'See the plans' }),
     ...CHANNELS.filter((c) => ANSWERS[c.slug]?.length).map((c) =>
       group(c.slug, `CH ${pad2(c.ch)}`, c.name, ANSWERS[c.slug], { href: channelUrl(c), text: pageLinkLabel(c.name) })),
   ].join('');
