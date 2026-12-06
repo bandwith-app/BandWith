@@ -1834,7 +1834,7 @@ const music: AreaText = {
         },
         {
           type: "p",
-          text: "Ein Admin kann die Regie für einen einzelnen Gig oder eine einzelne Probe einem Mitglied geben: Öffne das Event, tippe unter der Setlist auf **Regie** (auf dem Tablet steht sie auch im ersten Tab), dann auf den Namen des Mitglieds. Dieses Mitglied schaltet die Regie in Live ein wie ein Admin, nur für dieses Event, und verlässt ihren Bildschirm mit **Zurück zu Live**. Es spielt das Audio ab und bewegt alle Bildschirme; einen Song außerhalb der Setlist abspielen und eine neue Reihenfolge speichern bleiben bei den Admins. **Nur die Admins** nimmt sie zurück. Zum Ändern braucht es Internet.",
+          text: "Ein Admin kann die Regie für einen einzelnen Gig oder eine einzelne Probe einem Mitglied geben: Öffne das Event, tippe unter der Setlist auf **Regie** (auf dem Tablet steht sie auch im ersten Tab), dann auf den Namen des Mitglieds. Dieses Mitglied schaltet die Regie in Live ein wie ein Admin, nur für dieses Event, und verlässt ihren Bildschirm mit **Zurück zu Live**. Es spielt das Audio ab und bewegt alle Bildschirme; einen Song außerhalb der Setlist abspielen und eine neue Reihenfolge speichern bleiben bei den Admins. **Nur die Admins** nimmt sie zurück; sie geht auch an die Admins zurück, wenn dieses Mitglied die Band verlässt. Zum Ändern braucht es Internet.",
         },
         {
           type: "steps",

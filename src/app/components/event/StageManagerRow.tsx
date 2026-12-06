@@ -27,8 +27,8 @@ export const StageManagerRow: React.FC<{
   current: string | null;
   choices: StageManagerChoice[];
   online: boolean;
-  /** Saves; resolves with an error when it didn't. */
-  onAssign: (userId: string | null) => Promise<{ error: Error | null }>;
+  /** Saves; resolves with an error when it didn't (`say`: the server's reason, in the app's words). */
+  onAssign: (userId: string | null) => Promise<{ error: Error | null; say?: string }>;
   className?: string;
 }> = ({ canAssign, mine, current, choices, online, onAssign, className }) => {
   const t = useT();
@@ -36,7 +36,8 @@ export const StageManagerRow: React.FC<{
   /** What the admin just picked, shown until the event comes back with it. */
   const [picked, setPicked] = useState<string | null | undefined>(undefined);
   const [saving, setSaving] = useState(false);
-  const [failed, setFailed] = useState(false);
+  /** A save that failed: true, or the reason to show. */
+  const [failed, setFailed] = useState<boolean | string>(false);
   useEffect(() => setPicked(undefined), [current]);
 
   const shown = picked !== undefined ? picked : current;
@@ -63,11 +64,11 @@ export const StageManagerRow: React.FC<{
     setSaving(true);
     const before = picked;
     setPicked(userId);
-    const { error } = await onAssign(userId);
+    const { error, say } = await onAssign(userId);
     setSaving(false);
     if (error) {
       setPicked(before);
-      setFailed(true);
+      setFailed(say || true);
     }
   };
 
@@ -128,7 +129,7 @@ export const StageManagerRow: React.FC<{
       )}
       {failed && (
         <p className="bw-body-sm text-destructive" role="alert">
-          {t('Not saved. Check your connection and try again.')}
+          {typeof failed === 'string' ? failed : t('Not saved. Check your connection and try again.')}
         </p>
       )}
     </div>

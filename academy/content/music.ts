@@ -1844,7 +1844,7 @@ const music: AreaModule = {
         },
         {
           type: "p",
-          text: "An admin can let a member be the stage manager for one gig or rehearsal: open the event, tap **Stage manager** under the setlist (on a tablet it is on the first tab too), then the member's name. That member turns the stage manager on in Live like an admin, for that event only, and leaves its full screen with **Back to Live**. They play the audio and move everyone's screen; playing a song that isn't in the setlist and saving a new order stay with the admins. **Admins only** takes it back. Changing it needs internet.",
+          text: "An admin can let a member be the stage manager for one gig or rehearsal: open the event, tap **Stage manager** under the setlist (on a tablet it is on the first tab too), then the member's name. That member turns the stage manager on in Live like an admin, for that event only, and leaves its full screen with **Back to Live**. They play the audio and move everyone's screen; playing a song that isn't in the setlist and saving a new order stay with the admins. **Admins only** takes it back, and so does that member leaving the band. Changing it needs internet.",
         },
         {
           type: "steps",

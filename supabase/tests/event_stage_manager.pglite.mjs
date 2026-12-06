@@ -165,6 +165,18 @@ INSERT INTO events (id, band_id, title, status, event_type, created_by, event_da
   ('${THEIRS}','${BAND2}','Yankee Tavern','confirmed','gig','${OTHER_ADMIN}', current_date + 4, false);
 `);
 
+// 180's write guard as production has it on events (read 12-06): its
+// function, its catalog of the columns that point at a person, and the
+// trigger with the one column events had.
+await db.exec(`
+CREATE TABLE auth.users (id uuid PRIMARY KEY);
+CREATE TABLE public.account_deletions_pending (user_id uuid PRIMARY KEY, committed_at timestamptz);
+`);
+await db.exec(fnFrom('180_account_deletion_safety.sql', 'bw_account_deletion_author_columns'));
+await db.exec(fnFrom('180_account_deletion_safety.sql', 'bw_trg_deleting_account_writes'));
+await db.exec(`CREATE TRIGGER bw_deleting_account_writes AFTER INSERT OR DELETE OR UPDATE ON public.events
+  FOR EACH ROW WHEN ((auth.uid() IS NOT NULL)) EXECUTE FUNCTION public.bw_trg_deleting_account_writes('created_by')`);
+
 const sql = readFileSync(MIG, 'utf8');
 try {
   await db.exec(sql);
@@ -301,19 +313,76 @@ ok(!(await lead(OTHER_ADMIN, GIG)), 'another band\'s admin: nothing');
   ok(!(await lead(ANNA, GIG)) && !(await sends(ANNA, GIG)) && !(await follow(ANNA, GIG)), 'made inactive: no lead, no channel');
   ok(json(await as(ANNA, signer(GIG))) === null && json(await as(ANNA, set(GIG, await pair()))) === null, 'made inactive: no key, and none stored');
   ok((await keyRow(GIG2)).sign_public !== null, 'a gig they were not named on keeps its pair');
-  // Back in the band, removed for good this time.
+  ok((await named(GIG)) === null && (await named(FRESH)) === null, 'made inactive: the gigs that named them name nobody (the admins again)');
+  ok((await keyRow(FRESH)).sign_public === null, 'and each of those gigs changed its pair');
+  // Back in the band: a member like any other until an admin names them again.
   await root(`UPDATE band_members SET is_active = true WHERE band_id = '${BAND}' AND user_id = '${ANNA}'`);
+  ok(!(await lead(ANNA, GIG)) && !(await sends(ANNA, GIG)) && json(await as(ANNA, signer(GIG))) === null && json(await as(ANNA, set(GIG, await pair()))) === null,
+    'back in the band: not the stage manager again by themselves (no lead, no key, none stored)');
+  ok(await follow(ANNA, GIG), 'back in the band: follows like any member');
+  ok((await as(ADMIN, assign(GIG, ANNA))).n === 1 && (await lead(ANNA, GIG)), 'an admin names them again: they lead again');
   const mine = await pair();
-  ok(json(await as(ANNA, set(GIG, mine)))?.public === mine.public, 'back in the band and still named: leads again, with a new pair');
+  ok(json(await as(ANNA, set(GIG, mine)))?.public === mine.public, 'and make the new pair');
+  // Removed for good this time.
   const v = (await keyRow(GIG)).sign_version;
   await root(`DELETE FROM band_members WHERE band_id = '${BAND}' AND user_id = '${ANNA}'`);
   ok((await keyRow(GIG)).sign_public === null && (await keyRow(GIG)).sign_version === v + 1, 'removed from the band: the pair is cleared again');
-  ok(!(await lead(ANNA, GIG)), 'removed: no lead');
+  ok(!(await lead(ANNA, GIG)) && (await named(GIG)) === null, 'removed: no lead, and the gig names nobody');
+  // An admin who was named (pointless, harmless) and leaves: not kept either,
+  // so coming back as a member gives them nothing.
+  await as(ADMIN, assign(GIG2, ADMIN2));
+  await root(`UPDATE band_members SET is_active = false WHERE band_id = '${BAND}' AND user_id = '${ADMIN2}'`);
+  ok((await named(GIG2)) === null, 'an admin who was named leaves: the gig names nobody');
+  await root(`UPDATE band_members SET is_active = true, role = 'member' WHERE band_id = '${BAND}' AND user_id = '${ADMIN2}'`);
+  ok(!(await lead(ADMIN2, GIG2)), 'back as a member: leads nothing there');
+  await root(`UPDATE band_members SET role = 'admin' WHERE band_id = '${BAND}' AND user_id = '${ADMIN2}'`);
   // A member who was named nowhere leaves: nothing rotates.
   const g2 = await keyRow(GIG2);
   await root(`UPDATE band_members SET is_active = false WHERE band_id = '${BAND}' AND user_id = '${BEN}'`);
   ok((await keyRow(GIG2)).sign_version === g2.sign_version && (await keyRow(GIG2)).sign_public === g2.sign_public, 'a member named nowhere leaves: nothing rotates');
   await root(`UPDATE band_members SET is_active = true WHERE band_id = '${BAND}' AND user_id = '${BEN}'`);
+}
+
+// ── Someone deleting their account cannot be named (180's write guard, now with this column) ──
+{
+  const def = (await root(`SELECT pg_get_triggerdef(tg.oid) FROM pg_trigger tg
+    WHERE tg.tgname = 'bw_deleting_account_writes' AND tg.tgrelid = 'public.events'::regclass`)).v ?? '';
+  ok(/bw_trg_deleting_account_writes\('created_by', 'stage_manager_user_id'\)/.test(def)
+     && ['INSERT', 'UPDATE', 'DELETE'].every((op) => (def.match(/AFTER (.*?) ON /)?.[1] ?? '').includes(op))
+     && /WHEN \(+auth\.uid\(\) IS NOT NULL\)+/.test(def),
+    `180's guard on events reads the new column too, the rest as it was (${def})`);
+  await root(`INSERT INTO account_deletions_pending VALUES ('${BEN}', now())`);
+  const refused = await as(ADMIN, assign(GIG2, BEN));
+  ok(refused.code === 'P0001' && (await named(GIG2)) === null, `someone deleting their account cannot be named (${refused.code ?? 'no error'})`);
+  await root(`DELETE FROM account_deletions_pending`);
+}
+
+// ── A gig copied from one that names someone (195 moves one date of a repeating rehearsal by copying its row whole) ──
+{
+  const copy = (from, title, who = 'stage_manager_user_id') => `INSERT INTO public.events (band_id, title, status, event_type, created_by, event_date, stage_manager_user_id)
+    SELECT band_id, '${title}', status, event_type, created_by, event_date + 1, ${who} FROM public.events WHERE id = '${from}'`;
+  const of = async (title) => (await root(`SELECT COALESCE(stage_manager_user_id::text, 'nobody') FROM events WHERE title = '${title}'`)).v;
+  // Anna has left the band; a row that still carries her name (a copy made from an older read).
+  const left = await as(ADMIN, copy(GIG, 'Rooftop, moved', `'${ANNA}'::uuid`));
+  ok(!left.error && (await of('Rooftop, moved')) === 'nobody', `a copy that names someone who left is made, with nobody named${left.error ? ` (${left.error})` : ''}`);
+  await as(ADMIN, assign(GIG2, BEN));
+  const stays = await as(ADMIN, copy(GIG2, 'Pier 17, moved'));
+  ok(!stays.error && (await of('Pier 17, moved')) === BEN, 'a copy of a gig whose stage manager is in the band keeps them');
+  await as(ADMIN, assign(GIG2, null));
+  ok((await as(ADMIN, `INSERT INTO public.events (band_id, title, stage_manager_user_id) VALUES ('${BAND}', 'New with an outsider', '${OUT}')`)).error === undefined
+     && (await of('New with an outsider')) === 'nobody', 'a new gig never starts with someone outside the band named');
+}
+
+// ── The gig moves to another band (the server; 190 changes its pair): someone who is not in that band is not kept ──
+{
+  const MOVED = id(36);
+  await root(`INSERT INTO events (id, band_id, title, status, event_type, created_by, event_date) VALUES ('${MOVED}','${BAND}','Moving gig','confirmed','gig','${ADMIN}', current_date + 6)`);
+  await as(ADMIN, assign(MOVED, BEN));
+  const moved = await root(`UPDATE events SET band_id = '${BAND2}' WHERE id = '${MOVED}'`);
+  ok(!moved.error && (await named(MOVED)) === null, `moved to a band they are not in: the gig moves, with nobody named${moved.error ? ` (${moved.error})` : ''}`);
+  const both = await root(`UPDATE events SET band_id = '${BAND}', stage_manager_user_id = '${OUT}' WHERE id = '${MOVED}'`);
+  ok(both.code === '23514', 'moved and someone outside named in the same write: refused');
+  await root(`DELETE FROM events WHERE id = '${MOVED}'`);
 }
 
 // ── The account goes: the column empties (foreign key), and the gig is the admins' again ──

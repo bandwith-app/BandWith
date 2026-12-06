@@ -1834,7 +1834,7 @@ const music: AreaText = {
         },
         {
           type: "p",
-          text: "Um admin pode passar a cabine a um membro em um único show ou ensaio: abra o evento, toque em **Cabine** embaixo do setlist (no tablet ela também fica na primeira aba) e depois no nome do membro. Esse membro liga a cabine no Live como um admin, só naquele evento, e sai da tela dela com **Voltar ao Live**. Ele toca o áudio e move as telas de todos; tocar uma música fora do setlist e salvar uma nova ordem continuam com os admins. **Só os admins** pega de volta. Para mudar precisa de internet.",
+          text: "Um admin pode passar a cabine a um membro em um único show ou ensaio: abra o evento, toque em **Cabine** embaixo do setlist (no tablet ela também fica na primeira aba) e depois no nome do membro. Esse membro liga a cabine no Live como um admin, só naquele evento, e sai da tela dela com **Voltar ao Live**. Ele toca o áudio e move as telas de todos; tocar uma música fora do setlist e salvar uma nova ordem continuam com os admins. **Só os admins** pega de volta; ela também volta para os admins se esse membro sair da banda. Para mudar precisa de internet.",
         },
         {
           type: "steps",

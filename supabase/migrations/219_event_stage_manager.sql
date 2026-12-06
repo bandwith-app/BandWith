@@ -20,19 +20,26 @@
 -- Bodies start from the live ones (191's topic helper with 178's quote rule,
 -- 190's two functions; read from production on 12-05, identical to the
 -- migrations).
+--   4. 180's write guard on events (bw_deleting_account_writes) reads the
+--      new column too, as 180 asks of a migration that adds one: someone
+--      whose account is being deleted cannot be named. Same trigger, same
+--      function; its column list comes from 180's catalog, as 180 built it.
 --
 -- New, nothing existing touched:
 --   - bw_is_stage_manager(event): the caller is that event's stage manager,
 --     still an active member of its band, and may see the event;
---   - only an active member of the event's band can be named (trigger);
+--   - only an active member of the event's band can be named (trigger); a
+--     row that arrives naming someone who is not one (a copy of another
+--     row: 195 moving one date of a repeating rehearsal; the gig moved to
+--     another band) is kept, with nobody named;
 --   - the assignment taken away or given to someone else: the gig's signing
 --     pair is cleared and its version goes up, as when an admin stops being
 --     one (190), so the private key the old stage manager's phone may keep
 --     signs nothing members accept;
---   - the stage manager leaves the band (removed, inactive): the same, for
---     the events they were named on. The column keeps their id (no write to
---     events from a membership trigger: 191's lock order); it gives nothing
---     without an active membership.
+--   - the stage manager leaves the band (removed, inactive): the events
+--     that named them name nobody again (the admins only), and each changes
+--     its pair as above. Someone who comes back is a member like any other
+--     until an admin names them again.
 
 BEGIN;
 
@@ -247,12 +254,28 @@ GRANT EXECUTE ON FUNCTION public.bw_stage_set_signer(uuid, text, text, text) TO 
 -- Only an active member of the event's band can be named (never on a
 -- personal event). Checked when the value is set or changed; a NULL (and
 -- the foreign key's SET NULL) always passes.
+-- The member's row is read FOR SHARE: naming them and their leaving the
+-- band at the same moment wait for each other, so neither misses the other
+-- (the one leaving is seen here, or the name is seen by
+-- bw_stage_manager_left). Order: the gig's row, then the member's row, both
+-- as bw_stage_set_signer holds them (in share mode there). With an account
+-- being deleted (its membership first, then its gigs' rows) this can cross
+-- like 191's known case: Postgres stops one of the two, and the guard of
+-- 180 refuses that name anyway.
+-- Not asked for by this write, the row just arrives with it: a new row
+-- (195's bw_move_rehearsal_date copies a repeating rehearsal's row whole to
+-- move one date), or the gig moved to another band with the name as it was.
+-- Then the row is kept with nobody named, instead of the whole write being
+-- refused. A new row has no signing pair, and a band move changes the pair
+-- by itself (190's bw_stage_event_moved), so nothing else is owed.
 CREATE OR REPLACE FUNCTION public.bw_trg_stage_manager_member()
 RETURNS trigger
 LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path TO 'public'
 AS $$
+DECLARE
+  is_member boolean := false;
 BEGIN
   IF NEW.stage_manager_user_id IS NULL THEN
     RETURN NEW;
@@ -261,10 +284,20 @@ BEGIN
      AND NEW.band_id IS NOT DISTINCT FROM OLD.band_id THEN
     RETURN NEW;
   END IF;
-  IF NEW.band_id IS NULL OR NOT public.bw_is_band_member(NEW.band_id, NEW.stage_manager_user_id) THEN
-    RAISE EXCEPTION 'the stage manager must be an active member of the band' USING ERRCODE = '23514';
+  IF NEW.band_id IS NOT NULL THEN
+    PERFORM 1 FROM public.band_members m
+      WHERE m.band_id = NEW.band_id AND m.user_id = NEW.stage_manager_user_id AND COALESCE(m.is_active, true)
+        FOR SHARE;
+    is_member := FOUND;
   END IF;
-  RETURN NEW;
+  IF is_member THEN
+    RETURN NEW;
+  END IF;
+  IF TG_OP = 'INSERT' OR NEW.stage_manager_user_id IS NOT DISTINCT FROM OLD.stage_manager_user_id THEN
+    NEW.stage_manager_user_id := NULL;
+    RETURN NEW;
+  END IF;
+  RAISE EXCEPTION 'the stage manager must be an active member of the band' USING ERRCODE = '23514';
 END;
 $$;
 
@@ -312,10 +345,23 @@ CREATE TRIGGER bw_stage_manager_changed
   FOR EACH ROW EXECUTE FUNCTION public.bw_stage_manager_changed();
 
 -- The stage manager leaves the band (removed, made inactive, the row moved):
--- the pairs of the gigs they were named on go, like an admin's who stops
--- being one (190's bw_stage_rotate_signer, which handles the admins: this
--- one is for members, so an admin's row is left to it). Same lock order:
--- the member's row is held, then the band's advisory lock, then key rows.
+-- the events that named them name nobody again. Each of those rows then
+-- goes through bw_stage_manager_changed above, which changes the gig's pair
+-- (they are no admin of the band any more, whatever they were). So someone
+-- who is invited back is a member like any other: an admin names them again
+-- (hub decision 12-06; a name left on the row would have given the role
+-- back by itself).
+-- Locks: the member's row is held, then each of those gigs' rows, then (in
+-- bw_stage_manager_changed) the band's advisory lock and the key row. This
+-- trigger fires before 191's bw_stage_member_left and 190's
+-- bw_stage_rotate_signer (by name), so for one member leaving nothing but
+-- their row is held while it waits for a gig's row. It is a write to gigs'
+-- rows from a membership change, like an account being deleted (its
+-- membership, then its gigs' rows by the foreign keys): one that crosses
+-- with an admin changing the same gig's stage manager, or with that gig
+-- being deleted, in the same instant can be stopped by the database and is
+-- tried again (191's known limit). Only the gigs that named this member are
+-- touched.
 CREATE OR REPLACE FUNCTION public.bw_stage_manager_left()
 RETURNS trigger
 LANGUAGE plpgsql
@@ -327,19 +373,14 @@ BEGIN
   IF NOT EXISTS (SELECT 1 FROM public.bands b WHERE b.id = OLD.band_id) THEN
     RETURN NULL;
   END IF;
-  IF COALESCE(OLD.is_active, true) AND OLD.role IS DISTINCT FROM 'admin'
+  IF COALESCE(OLD.is_active, true)
      AND (TG_OP = 'DELETE'
           OR NOT COALESCE(NEW.is_active, true)
           OR NEW.band_id IS DISTINCT FROM OLD.band_id
-          OR NEW.user_id IS DISTINCT FROM OLD.user_id)
-     AND EXISTS (SELECT 1 FROM public.events e WHERE e.band_id = OLD.band_id AND e.stage_manager_user_id = OLD.user_id) THEN
-    PERFORM pg_advisory_xact_lock(hashtextextended('bw-stage-band:' || OLD.band_id::text, 0));
-    UPDATE public.stage_keys s
-       SET sign_public = NULL, sign_private = NULL, sign_version = s.sign_version + 1
-      FROM public.events e
-     WHERE e.id = s.event_id AND e.band_id = OLD.band_id
-       AND e.stage_manager_user_id = OLD.user_id
-       AND (s.sign_public IS NOT NULL OR s.sign_version > 1);
+          OR NEW.user_id IS DISTINCT FROM OLD.user_id) THEN
+    UPDATE public.events e
+       SET stage_manager_user_id = NULL
+     WHERE e.band_id = OLD.band_id AND e.stage_manager_user_id = OLD.user_id;
   END IF;
   RETURN NULL;
 END;
@@ -351,6 +392,29 @@ DROP TRIGGER IF EXISTS bw_stage_manager_left ON public.band_members;
 CREATE TRIGGER bw_stage_manager_left
   AFTER UPDATE OF is_active, band_id, user_id OR DELETE ON public.band_members
   FOR EACH ROW EXECUTE FUNCTION public.bw_stage_manager_left();
+
+-- 180's write guard: "a later migration that adds such a column attaches it
+-- there itself". The same trigger on events, with the columns 180's catalog
+-- lists for it now (created_by and this one), built as 180 built it.
+DO $$
+DECLARE
+  cols text;
+BEGIN
+  IF to_regprocedure('public.bw_trg_deleting_account_writes()') IS NULL
+     OR to_regprocedure('public.bw_account_deletion_author_columns()') IS NULL THEN
+    RETURN;
+  END IF;
+  SELECT string_agg(quote_literal(ac.column_name), ', ' ORDER BY ac.column_name) INTO cols
+    FROM public.bw_account_deletion_author_columns() ac
+   WHERE ac.table_name = 'events';
+  IF cols IS NULL THEN
+    RETURN;
+  END IF;
+  DROP TRIGGER IF EXISTS bw_deleting_account_writes ON public.events;
+  EXECUTE format('CREATE TRIGGER bw_deleting_account_writes AFTER INSERT OR UPDATE OR DELETE ON public.events
+                    FOR EACH ROW WHEN (auth.uid() IS NOT NULL)
+                    EXECUTE FUNCTION public.bw_trg_deleting_account_writes(%s)', cols);
+END $$;
 
 NOTIFY pgrst, 'reload schema';
 

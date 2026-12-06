@@ -154,6 +154,15 @@ describe('Gig page: naming the stage manager', () => {
     expect((within(row()!).getByRole('radio', { name: 'Admins only' }) as HTMLInputElement).getAttribute('aria-checked')).toBe('true');
   });
 
+  it('someone deleting their account cannot be named: the row says why', async () => {
+    setMock.mockResolvedValue({ error: new Error('refused'), say: 'This person is deleting their account. Choose someone else.' });
+    await page({ isAdmin: true, currentUserId: 'admin-1' }, gig());
+    fireEvent.click(within(row()!).getByRole('button', { name: /Stage manager/ }));
+    fireEvent.click(within(row()!).getByRole('radio', { name: 'Anna Ruiz' }));
+    await waitFor(() => expect(within(row()!).getByRole('alert').textContent).toBe('This person is deleting their account. Choose someone else.'));
+    expect((within(row()!).getByRole('radio', { name: 'Admins only' }) as HTMLInputElement).getAttribute('aria-checked')).toBe('true');
+  });
+
   it('the member named is told, and cannot change it', async () => {
     await page({ isAdmin: false, currentUserId: 'u-anna' }, gig({ stageManagerUserId: 'u-anna' }));
     expect(row()).not.toBeNull();

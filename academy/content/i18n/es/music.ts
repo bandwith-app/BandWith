@@ -1705,7 +1705,7 @@ const music: AreaText = {
         },
         {
           type: "p",
-          text: "Un admin puede dejar la cabina a un miembro para un solo concierto o ensayo: abre el evento, toca **Cabina** bajo el setlist (en la tableta también está en la primera pestaña) y luego el nombre del miembro. Ese miembro enciende la cabina en el Live como un admin, solo para ese evento, y sale de su pantalla con **Volver a Live**. Reproduce el audio y mueve las pantallas de todos; reproducir una canción fuera del setlist y guardar un orden nuevo siguen siendo cosa de los admins. **Solo los admins** la recupera. Para cambiarla hace falta internet.",
+          text: "Un admin puede dejar la cabina a un miembro para un solo concierto o ensayo: abre el evento, toca **Cabina** bajo el setlist (en la tableta también está en la primera pestaña) y luego el nombre del miembro. Ese miembro enciende la cabina en el Live como un admin, solo para ese evento, y sale de su pantalla con **Volver a Live**. Reproduce el audio y mueve las pantallas de todos; reproducir una canción fuera del setlist y guardar un orden nuevo siguen siendo cosa de los admins. **Solo los admins** la recupera; también vuelve a los admins si ese miembro deja la banda. Para cambiarla hace falta internet.",
         },
         {
           type: "steps",
