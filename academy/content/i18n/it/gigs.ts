@@ -514,6 +514,57 @@ const gigs: AreaText = {
         { type: "p", text: "Senza connessione l’eliminazione non riesce, con **Nessuna connessione. Riprova quando sei online.**, e il gig resta aperto." },
       ],
     },
+    {
+      id: "share-a-gig",
+      title: "Condividi un gig sui social",
+      summary: "Pubblica un gig come card su Instagram, Facebook o dove vuoi, con una pagina pubblica da aggiungere al calendario.",
+      roles: ["admin", "member"],
+      kind: "task",
+      keywords: ["condividere gig", "instagram", "facebook", "storia", "social", "card", "gig pubblico", "pagina pubblica", "save the date", "locandina"],
+      related: ["gig-workspace", "what-members-see-on-a-gig", "edit-a-gig"],
+      body: [
+        { type: "p", text: "Un gig confermato e ancora da suonare può uscire come card: un’immagine con la data, il titolo, il luogo e il nome della band. Prove, preventivi, bozze, date opzionate e gig personali non si condividono." },
+        {
+          type: "steps",
+          items: [
+            "Apri il gig e tocca **Opzioni** (il pulsante … in alto), poi **Condividi questo gig**.",
+            "Scegli **Feed** (immagine 4:5 per un post) o **Storia** (9:16).",
+            "Admin: scrivi un **Titolo pubblico** se il titolo del gig non è adatto al pubblico, e spegni **Mostra il locale** per mostrare solo la città.",
+            "Admin: accendi **Gig pubblico** per dare al gig la sua pagina. Il link compare sotto la card.",
+            "Tocca **Condividi** e scegli l’app. Su computer, **Scarica immagine** salva la card e **Copia link** copia il link.",
+          ],
+        },
+        {
+          type: "list",
+          title: "Chi può condividere",
+          items: [
+            "Gli admin, sempre.",
+            "I membri, quando un admin ha acceso **Gig pubblico**. Fino ad allora **Condividi questo gig** non è nelle loro **Opzioni**.",
+          ],
+        },
+        {
+          type: "list",
+          title: "Cosa è pubblico",
+          items: [
+            "Sulla card e sulla pagina: il titolo pubblico, la data e l’ora d’inizio, il locale (o solo la città) e il nome della band.",
+            "Mai: compensi, caparre e pagamenti, note, il cliente, l’indirizzo, gli orari di load-in e soundcheck, la formazione, la scaletta, il dress code.",
+            "Un matrimonio, un evento privato o aziendale parte con **Mostra il locale** spento.",
+          ],
+        },
+        {
+          type: "list",
+          title: "La pagina pubblica",
+          items: [
+            "Il link è **bandwith.fun/g/** seguito da un codice. Chi ha il link la apre, senza account.",
+            "Mostra le stesse cose della card, con **Aggiungi al calendario**, **Google Calendar** e, se il locale è visibile, **Apri in Mappe**. È in inglese, italiano o spagnolo, in base al browser di chi la apre.",
+            "Spegni **Gig pubblico** e la pagina dice **Questo gig non è pubblico.** Riaccendilo e lo stesso link torna a funzionare.",
+            "Dopo il gig la pagina dice che c’è già stato. Ai motori di ricerca viene detto di non elencarla.",
+          ],
+        },
+        { type: "note", tone: "tip", text: "Instagram non accetta un link insieme a un’immagine. Quando condividi un gig pubblico viene copiato anche il link: incollalo nel post o aggiungilo a una storia con l’adesivo link." },
+        { type: "note", tone: "warning", text: "Una card pubblicata non si ritira: resta nei feed e nelle chat degli altri. Controlla titolo e locale prima di condividere." },
+      ],
+    },
 
     // ───────────────────────────── Workspace ─────────────────────────────
     {
@@ -523,7 +574,7 @@ const gigs: AreaText = {
       roles: ["admin", "member"],
       kind: "reference",
       keywords: ["dettaglio gig", "dettaglio evento", "schermata gig", "spazio di lavoro", "panoramica"],
-      related: ["show-readiness", "gig-setlist", "rider-and-stage", "fee-and-payouts-on-a-gig", "what-members-see-on-a-gig", "stage-mode", "event-and-rehearsal-chats"],
+      related: ["show-readiness", "gig-setlist", "rider-and-stage", "fee-and-payouts-on-a-gig", "what-members-see-on-a-gig", "stage-mode", "event-and-rehearsal-chats", "share-a-gig"],
       body: [
         { type: "p", text: "Tocca un gig ovunque (calendario, Home, ricerca, una notifica) per aprire il suo spazio di lavoro. La parte alta ha il colore del gig; il contenuto sta in un foglio sotto." },
         { type: "shot", id: "gig-workspace-admin", caption: "Un gig come lo vede l’admin: intestazione, orari di ritrovo, preparazione e compenso." },

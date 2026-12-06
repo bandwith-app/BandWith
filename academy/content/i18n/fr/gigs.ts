@@ -514,6 +514,57 @@ const gigs: AreaText = {
         { type: "p", text: "Sans connexion, la suppression échoue avec **Pas de connexion. Réessaie quand tu seras en ligne.** et le concert reste ouvert." },
       ],
     },
+    {
+      id: "share-a-gig",
+      title: "Partager un concert sur les réseaux sociaux",
+      summary: "Publiez un concert sous forme de carte sur Instagram, Facebook ou ailleurs, avec une page publique à ajouter au calendrier.",
+      roles: ["admin", "member"],
+      kind: "task",
+      keywords: ["partager concert", "instagram", "facebook", "story", "réseaux sociaux", "carte", "concert public", "page publique", "save the date", "affiche"],
+      related: ["gig-workspace", "what-members-see-on-a-gig", "edit-a-gig"],
+      body: [
+        { type: "p", text: "Un concert confirmé et encore à venir peut sortir sous forme de carte : une image avec la date, le titre, le lieu et le nom de votre groupe. Les répétitions, les devis, les brouillons, les dates en option et les concerts personnels ne se partagent pas." },
+        {
+          type: "steps",
+          items: [
+            "Ouvrez le concert et touchez **Options** (le bouton … en haut), puis **Partager ce concert**.",
+            "Choisissez **Feed** (image 4:5 pour une publication) ou **Story** (9:16).",
+            "Admins : écrivez un **Titre public** si le titre du concert n’est pas destiné au public, et désactivez **Afficher le lieu** pour ne montrer que la ville.",
+            "Admins : activez **Concert public** pour donner au concert sa propre page. Le lien apparaît sous la carte.",
+            "Touchez **Partager** et choisissez l’app. Sur un ordinateur, **Télécharger l’image** enregistre la carte et **Copier le lien** copie le lien.",
+          ],
+        },
+        {
+          type: "list",
+          title: "Qui peut partager",
+          items: [
+            "Les admins, toujours.",
+            "Les membres, une fois qu’un admin a activé **Concert public**. Jusque-là, **Partager ce concert** n’est pas dans leurs **Options**.",
+          ],
+        },
+        {
+          type: "list",
+          title: "Ce qui est public",
+          items: [
+            "Sur la carte et sur la page : le titre public, la date et l’heure de début, le lieu (ou seulement la ville) et le nom de votre groupe.",
+            "Jamais : cachets, acomptes et paiements, notes, le client, l’adresse, les heures d’installation et de balance, la formation, la setlist, le dress code.",
+            "Un mariage, un événement privé ou d’entreprise commence avec **Afficher le lieu** désactivé.",
+          ],
+        },
+        {
+          type: "list",
+          title: "La page publique",
+          items: [
+            "Le lien est **bandwith.fun/g/** suivi d’un code. Toute personne ayant le lien l’ouvre, sans compte.",
+            "Elle montre la même chose que la carte, avec **Add to calendar**, **Google Calendar** et, si le lieu est affiché, **Open in Maps**. Elle est en anglais, en italien ou en espagnol, selon le navigateur du visiteur.",
+            "Désactivez **Concert public** et la page indique que le concert n’est pas public. Réactivez-le et le même lien fonctionne à nouveau.",
+            "Après le concert, la page indique qu’il a déjà eu lieu. Les moteurs de recherche sont priés de ne pas la référencer.",
+          ],
+        },
+        { type: "note", tone: "tip", text: "Instagram n’accepte pas de lien avec une image. Quand vous partagez un concert public, le lien est aussi copié : collez-le dans la publication ou ajoutez-le à une story avec le sticker lien." },
+        { type: "note", tone: "warning", text: "Une carte publiée ne peut pas être retirée : elle reste dans les fils et les discussions des autres. Vérifiez le titre et le lieu avant de partager." },
+      ],
+    },
 
     // ───────────────────────────── Workspace ─────────────────────────────
     {
@@ -523,7 +574,7 @@ const gigs: AreaText = {
       roles: ["admin", "member"],
       kind: "reference",
       keywords: ["détail du concert", "détail de l’événement", "écran du concert", "espace de travail", "aperçu"],
-      related: ["show-readiness", "gig-setlist", "rider-and-stage", "fee-and-payouts-on-a-gig", "what-members-see-on-a-gig", "stage-mode", "event-and-rehearsal-chats"],
+      related: ["show-readiness", "gig-setlist", "rider-and-stage", "fee-and-payouts-on-a-gig", "what-members-see-on-a-gig", "stage-mode", "event-and-rehearsal-chats", "share-a-gig"],
       body: [
         { type: "p", text: "Touche un concert n’importe où (calendrier, accueil, recherche, notification) pour ouvrir son espace de travail. Le haut prend la couleur du concert ; le contenu est sur une feuille en dessous." },
         { type: "shot", id: "gig-workspace-admin", caption: "Un concert vu par l’admin : en-tête, heures de rendez-vous, préparation et cachet." },
