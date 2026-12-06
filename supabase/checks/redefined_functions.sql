@@ -89,6 +89,7 @@ FROM (VALUES
   ('bw_quote_link_message', '187', '183', 'IF p_token IS NULL OR p_token !~ ''^[0-9a-f]{64}$'' THEN RETURN NULL; END IF;'),
   -- 191's own body; with 178 in, its DO block adds the quote guard after this text.
   ('bw_stage_key', '191', '178', 'OR NOT public.bw_can_view_event(p_event_id)'),
+  -- 219 (after the release) redefines it once more for the gig's stage manager and keeps this line.
   ('bw_stage_topic_allowed', '191', '178', 'RETURN public.bw_is_band_admin(band) AND public.bw_can_view_event(ev::uuid);'),
   -- 180 → 197: the same body on the 11-22 heads (197 starts from 180's); the
   -- marker tells it from main's 108.

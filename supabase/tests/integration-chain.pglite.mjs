@@ -27,6 +27,8 @@
 //   3. every row of release_migrations.sql true but 177 (false: not in the
 //      release) and every row of redefined_functions.sql ok. A false row
 //      prints its source PR and its proof.
+//   4. the checkout's migrations numbered after the release's last one, on
+//      top of it (held out of step 1); both checks must still pass.
 //
 //   cp <repo>/supabase/tests/integration-chain.pglite.mjs . && node integration-chain.pglite.mjs <repo>
 //   BW_RELEASE_AT=verified node integration-chain.pglite.mjs <repo>
@@ -171,6 +173,10 @@ ok(!missingFromBridge.length, `the bridge names only files on the checkout (${mi
 const mainSeq = [...bridge.order, ...files.filter((f) => !bridge.order.includes(f))]
   .filter((f) => !bridge.skip.has(f))
   .filter((f) => !releaseNs.has(f.slice(0, 3)) && !NOT_IN_RELEASE.has(f.slice(0, 3)));
+// Numbered after the release's last one: written on top of it (219 rewrites
+// 190's and 191's Live functions), so they go in after it, as on prod (step 4).
+const lastRelease = Math.max(...sources.map((s) => Number(s.n)));
+const afterRelease = mainSeq.filter((f) => Number(f.slice(0, 3)) > lastRelease);
 
 const db = await fresh();
 const run = async (label, sql, file) => {
@@ -192,7 +198,7 @@ const run = async (label, sql, file) => {
   }
 };
 let replayed = 0;
-for (const f of mainSeq) {
+for (const f of mainSeq.filter((x) => !afterRelease.includes(x))) {
   if (!(await run(`replay ${f}`, readFileSync(`${REPO}/supabase/migrations/${f}`, 'utf8'), f))) done();
   replayed++;
 }
@@ -439,6 +445,20 @@ for (const r of await rows(db, RELEASE)) {
   }
 }
 for (const r of await rows(db, REDEF)) ok(r.ok === true, `${r.function}: ${r.final_migration}'s body is live (replaces ${r.replaces})`);
+
+// ── Part 2, step 4: what main has after the release ──────────────────────────
+// Applied on top, in order; the release's proofs must all still hold (a later
+// migration that rewrites one of its functions keeps the lines they read).
+for (const f of afterRelease) {
+  if (!(await run(`after the release: ${f}`, readFileSync(`${REPO}/supabase/migrations/${f}`, 'utf8'), f))) break;
+  console.log(`ok   applied ${f} after the release`);
+}
+if (afterRelease.length) {
+  const broken = (await rows(db, RELEASE)).filter((r) => !NOT_IN_RELEASE.has(r.migration) && r.applied !== true).map((r) => r.migration);
+  ok(!broken.length, `after ${afterRelease.map((f) => f.slice(0, 3)).join(', ')}: every release row still reads as in (${broken.join(', ') || 'all do'})`);
+  const stale = (await rows(db, REDEF)).filter((r) => r.ok !== true).map((r) => r.function);
+  ok(!stale.length, `after ${afterRelease.map((f) => f.slice(0, 3)).join(', ')}: every redefined function still has its line (${stale.join(', ') || 'all do'})`);
+}
 
 // ── Part 3: combined RLS pass on the one database (Codex review #278, B4) ────
 // Each suite of a release PR (security_audit_access #281, chat_participants_guard

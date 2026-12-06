@@ -32,6 +32,8 @@ const PRODUCTION_COLUMNS = [
   'venue_address', 'venue_city', 'venue_country', 'venue_coordinates', 'indoor_outdoor', 'load_in_time',
   'soundcheck_time', 'setlist_id', 'client_company', 'attachments', 'is_recurring', 'recurrence_rule',
   'parent_event_id', 'price', 'capacity',
+  // 219 (plans L4): the member named the event's stage manager; every member reads it.
+  'stage_manager_user_id',
 ];
 
 beforeEach(() => {

@@ -27,6 +27,19 @@ describe('audio pre-download: which gigs', () => {
     expect(ids).toEqual(['today', 'in3', 'rehearsal']);
   });
 
+  it('a member: only the events they are named the stage manager of (219)', () => {
+    const events = [
+      { setlistId: 'mine', date: '2026-11-21', status: 'CONFIRMED', band_id: 'b2', stageManagerUserId: 'u-anna' },
+      { setlistId: 'someone-else', date: '2026-11-21', status: 'CONFIRMED', band_id: 'b2', stageManagerUserId: 'u-ben' },
+      { setlistId: 'nobody', date: '2026-11-22', status: 'CONFIRMED', band_id: 'b2' },
+      { setlistId: 'mine-late', date: '2026-11-25', status: 'CONFIRMED', band_id: 'b2', stageManagerUserId: 'u-anna' },
+    ];
+    expect(prefetchSetlistIds(events, admin, '2026-11-20', undefined, 'u-anna')).toEqual(['mine']);
+    // Nobody signed in, or the id not known yet: nothing (an empty id matches no event).
+    expect(prefetchSetlistIds(events, admin, '2026-11-20')).toEqual([]);
+    expect(prefetchSetlistIds([{ setlistId: 'x', date: '2026-11-21', status: 'CONFIRMED', band_id: 'b2' }], admin, '2026-11-20', undefined, '')).toEqual([]);
+  });
+
   it('which events download by themselves: confirmed gigs and rehearsals', () => {
     expect(audioAutoFor({ status: 'CONFIRMED' })).toBe(true);
     expect(audioAutoFor({ status: 'REHEARSAL', eventType: 'rehearsal' })).toBe(true);

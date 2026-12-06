@@ -472,7 +472,14 @@ END $do$;`;
 
   it("no marker is in the body main has today (the last definition before the release)", () => {
     const release = new Set(releaseOrder());
-    const before = fs.readdirSync(`${process.cwd()}/${MIGRATIONS}`).filter((f) => /^\d{3}_.*\.sql$/.test(f) && !release.has(f.slice(0, 3)) && f.slice(0, 3) !== '177').sort();
+    // Not the ones numbered after the release's last: they are written on top
+    // of it and may keep a release line on purpose (219 keeps 191's), which
+    // integration-chain.pglite.mjs checks in its step 4.
+    const last = Math.max(...[...release].map(Number));
+    const before = fs
+      .readdirSync(`${process.cwd()}/${MIGRATIONS}`)
+      .filter((f) => /^\d{3}_.*\.sql$/.test(f) && !release.has(f.slice(0, 3)) && f.slice(0, 3) !== '177' && Number(f.slice(0, 3)) <= last)
+      .sort();
     for (const r of rows) {
       let body: string | null = null;
       for (const f of before) body = markerBody(read(`${MIGRATIONS}/${f}`), r.fn) ?? body;

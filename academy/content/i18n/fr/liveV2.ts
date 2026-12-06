@@ -103,7 +103,7 @@ export const liveV2Texts: AreaText['articles'] = [
           ["**Pour les répétitions**", "**Clic** et **Décompte** ouvrent le clic et les options du décompte (voir [[stage-click]] et [[count-in]])."],
           ["**Pendant le morceau**", "**Répéter** et **Tap tempo** du leader, affichés pendant que le groupe joue le morceau (voir [[live-v2-lead-a-song]])."],
           ["Tes notes", "L’interrupteur et les boutons de tes notes sur ce morceau (voir [[my-notes-and-files]])."],
-          ["**Régie : audio d’ici**", "Admins seulement : fait de cet appareil celui qui joue l’audio des morceaux (voir [[stage-manager]]). Une fois qu’il joue, ses commandes reviennent à l’écran."],
+          ["**Régie : audio d’ici**", "Les admins, et le membre choisi comme régie pour l’événement : fait de cet appareil celui qui joue l’audio des morceaux (voir [[stage-manager]]). Une fois qu’il joue, ses commandes reviennent à l’écran."],
           ["**Plein écran**", "Donne tout l’écran au Live. Le bandeau et les boutons restent."],
           ["**Quitter le live**", "Ferme le Live."],
         ],

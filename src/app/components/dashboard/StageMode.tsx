@@ -131,6 +131,8 @@ export interface StageLiveControls {
   /** Allow Bluetooth / turn it on. */
   fixBluetooth?: () => void | Promise<void>;
   isLeader: boolean;
+  /** The leader may also save (setlist, band settings): an admin, not a member named stage manager. Absent: as `isLeader`. */
+  canEdit?: boolean;
   canReorder: boolean;
   move: (from: number, to: number) => void;
   saveState: StageSaveState;
@@ -1722,7 +1724,7 @@ export const StageMode: React.FC<StageModeProps> = ({
         open={countSheet}
         onClose={() => setCountSheet(false)}
         force={countForce}
-        style={live?.isLeader && bandId ? { value: countStyle, set: setCountStyle, failed: countStyleFailed } : null}
+        style={live?.isLeader && (live.canEdit ?? true) && bandId ? { value: countStyle, set: setCountStyle, failed: countStyleFailed } : null}
       />
       <AnimatePresence>
         {summary && session && (
@@ -1760,6 +1762,7 @@ export const StageMode: React.FC<StageModeProps> = ({
           canAddSongs={live.canReorder && !!bandId}
           onAddSong={() => setExtraOpen(true)}
           onExit={() => setRegiaFullPref(false)}
+          admin={live.canEdit ?? true}
           accent={accentColor}
           sync={
             live.v2

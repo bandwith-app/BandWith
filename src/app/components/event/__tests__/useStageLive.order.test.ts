@@ -58,6 +58,38 @@ beforeEach(() => {
 });
 
 describe('Live: the leader reorders online', () => {
+  // Plans L4 (219): a member named the stage manager leads (their steps reach everyone)
+  // but saves nothing to the setlist: that stays the admins' (074).
+  it('a member named stage manager leads without reordering: no move, nothing written', async () => {
+    const { result } = renderHook(() => useStageLive({ setlistId: 'sl', songs, open: false, isLeader: true, canEdit: false }));
+    expect(result.current.isLeader).toBe(true);
+    expect(result.current.canEdit).toBe(false);
+    expect(result.current.canReorder).toBe(false);
+    // Striking a song off tonight is live only (nothing stored): still the leader's.
+    expect(result.current.canStrike).toBe(true);
+    act(() => result.current.move(2, 0));
+    await new Promise((r) => setTimeout(r, 50));
+    expect(result.current.songs.map((s) => s.id)).toEqual(['r1', 'r2', 'r3']);
+    expect(result.current.saveState).not.toBe('saving');
+    expect(db.rpcs).toEqual([]);
+    // Stepping to a song still works.
+    act(() => result.current.select(1));
+    expect(result.current.index).toBe(1);
+  });
+
+  it('an admin leads and reorders, as before (canEdit follows isLeader when not given)', () => {
+    const { result } = renderHook(() => useStageLive({ setlistId: 'sl', songs, open: false, isLeader: true }));
+    expect(result.current.canEdit).toBe(true);
+    expect(result.current.canReorder).toBe(true);
+  });
+
+  it('a member not named: neither leads nor edits, whatever canEdit says', () => {
+    const { result } = renderHook(() => useStageLive({ setlistId: 'sl', songs, open: false, isLeader: false, canEdit: true }));
+    expect(result.current.canEdit).toBe(false);
+    expect(result.current.canReorder).toBe(false);
+    expect(result.current.canStrike).toBe(false);
+  });
+
   it('a song another admin removed meanwhile does not come back; nothing is written', async () => {
     const { result } = renderHook(() => useStageLive({ setlistId: 'sl', songs, open: false, isLeader: true }));
     // Another admin removes "b" (row r2) while the leader still shows it.

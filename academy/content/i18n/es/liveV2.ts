@@ -103,7 +103,7 @@ export const liveV2Texts: AreaText['articles'] = [
           ["**Para ensayos**", "**Clic** y **Cuenta** abren el clic y las opciones de la cuenta (ver [[stage-click]] y [[count-in]])."],
           ["**Mientras suena la canción**", "**Repetir** y **Tap tempo** del líder, que se muestran mientras la banda toca la canción (ver [[live-v2-lead-a-song]])."],
           ["Tus notas", "El interruptor y los botones de tus notas sobre esta canción (ver [[my-notes-and-files]])."],
-          ["**Cabina: audio desde aquí**", "Solo admins: hace que este dispositivo sea el que reproduce el audio de las canciones (ver [[stage-manager]]). Cuando reproduce, sus controles vuelven a la pantalla."],
+          ["**Cabina: audio desde aquí**", "Los admins, y el miembro elegido como cabina para el evento: hace que este dispositivo sea el que reproduce el audio de las canciones (ver [[stage-manager]]). Cuando reproduce, sus controles vuelven a la pantalla."],
           ["**Pantalla completa**", "Da al Live toda la pantalla. La franja y los botones se quedan."],
           ["**Salir del directo**", "Cierra el Live."],
         ],

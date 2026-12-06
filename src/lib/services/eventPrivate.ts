@@ -11,7 +11,7 @@ import { supabase } from '@/lib/supabase';
 
 /** Columns every member may read: the gig and its logistics. */
 export const EVENT_PUBLIC_COLUMNS =
-  'id, band_id, title, description, event_type, venue, address, date, time, duration_hours, status, notes, created_by, created_at, updated_at, currency, dress_code, quote_id, event_date, start_time, end_time, venue_name, venue_address, venue_city, venue_country, venue_coordinates, indoor_outdoor, load_in_time, soundcheck_time, setlist_id, attachments, is_recurring, recurrence_rule, parent_event_id, capacity';
+  'id, band_id, title, description, event_type, venue, address, date, time, duration_hours, status, notes, created_by, created_at, updated_at, currency, dress_code, quote_id, event_date, start_time, end_time, venue_name, venue_address, venue_city, venue_country, venue_coordinates, indoor_outdoor, load_in_time, soundcheck_time, setlist_id, attachments, is_recurring, recurrence_rule, parent_event_id, capacity, stage_manager_user_id';
 
 /** Columns returned by bw_event_private() to managers only. */
 export const EVENT_PRIVATE_COLUMNS = [

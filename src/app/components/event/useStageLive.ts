@@ -133,8 +133,17 @@ interface Options<T extends LiveSongRef> {
   songs: T[];
   /** Stage mode is open: the channel only exists while it is. */
   open: boolean;
-  /** Band admin: leads (their moves reach everyone) and can reorder. */
+  /**
+   * Leads: their moves reach everyone. A band admin, or the member an admin
+   * named this event's stage manager (219, lib/stageManager.ts).
+   */
   isLeader: boolean;
+  /**
+   * May save to the setlist (reorder it, add a song on stage): the band's
+   * admins only (074). Defaults to `isLeader`; false for a stage manager who
+   * is a member, who leads without changing what is stored.
+   */
+  canEdit?: boolean;
   /**
    * Live v2 (band flag `live_v2`, docs/flags.md): a member stepping on their
    * own peeks (followPeek.ts) and comes back to the live song by itself.
@@ -202,7 +211,8 @@ const ownSeqs = new Map<string, number>();
  */
 const recent = (s: StageLiveState | null): StageLiveState | null => (s && seqPlausible(s.seq) ? s : null);
 
-export function useStageLive<T extends LiveSongRef>({ eventId, setlistId, songs, open, isLeader, session, regia, v2 = false, peekMs = PEEK_MS }: Options<T>) {
+export function useStageLive<T extends LiveSongRef>({ eventId, setlistId, songs, open, isLeader, canEdit: canEditOpt, session, regia, v2 = false, peekMs = PEEK_MS }: Options<T>) {
+  const canEdit = isLeader && (canEditOpt ?? true);
   const sessionRef = useRef(session);
   sessionRef.current = session;
   const regiaRef = useRef(regia);
@@ -1373,7 +1383,7 @@ export function useStageLive<T extends LiveSongRef>({ eventId, setlistId, songs,
   /** Leader: move a song in the setlist; saved shortly after the last move. */
   const move = useCallback(
     (from: number, to: number) => {
-      if (!isLeader || !setlistId) return;
+      if (!canEdit || !setlistId) return;
       const next = moveItem(ordered, from, to);
       if (next === ordered) return;
       const ids = next.map((s) => s.id).filter((id): id is string => !!id);
@@ -1396,7 +1406,7 @@ export function useStageLive<T extends LiveSongRef>({ eventId, setlistId, songs,
       clearTimeout(saveTimer.current);
       saveTimer.current = setTimeout(() => void flushSave(false), SAVE_DELAY_MS);
     },
-    [isLeader, setlistId, ordered, order, send, songId, index, flushSave, baseRows],
+    [canEdit, setlistId, ordered, order, send, songId, index, flushSave, baseRows],
   );
 
   /**
@@ -1445,14 +1455,14 @@ export function useStageLive<T extends LiveSongRef>({ eventId, setlistId, songs,
    */
   const rebasePendingOrder = useCallback(
     (ids: string[], rows: StoredRow[]) => {
-      if (!isLeader) return;
+      if (!canEdit) return;
       rememberAdded(rows);
       pendingOrder.current = ids;
       setSaveState('saving');
       clearTimeout(saveTimer.current);
       saveTimer.current = setTimeout(() => void flushSave(false), SAVE_DELAY_MS);
     },
-    [isLeader, flushSave, rememberAdded],
+    [canEdit, flushSave, rememberAdded],
   );
 
   /** Send the Regia's state to everyone in Stage mode. */
@@ -1571,8 +1581,10 @@ export function useStageLive<T extends LiveSongRef>({ eventId, setlistId, songs,
     /** Allow Bluetooth / turn it on (the status line's button). */
     fixBluetooth: ble.fix,
     isLeader,
-    /** Reordering needs saved rows (a band setlist with row ids). */
-    canReorder: isLeader && !!setlistId && hasIds && ordered.every((s) => !!s.songId),
+    /** The leader may also save to the setlist and the band's settings (an admin; not a member named stage manager). */
+    canEdit,
+    /** Reordering needs saved rows (a band setlist with row ids), and someone who may save them. */
+    canReorder: canEdit && !!setlistId && hasIds && ordered.every((s) => !!s.songId),
     move,
     saveState,
     /** Songs struck off tonight (row ids). */
