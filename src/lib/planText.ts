@@ -47,12 +47,8 @@ export interface PlanUsageRow {
 
 /** The counted limits, in this order, for the meters. */
 const METERED: { key: LimitKey; label: () => string; unit?: 'mb' }[] = [
-  { key: 'quotes_sent_month', label: () => t('Quotes sent this month') },
-  { key: 'contracts_sent_month', label: () => t('Contracts sent this month') },
-  { key: 'deputies', label: () => t('Deputies') },
+  { key: 'client_events_month', label: () => t('Client events this month') },
   { key: 'admins', label: () => t('Admins') },
-  { key: 'custom_templates', label: () => t('Your own to-do lists') },
-  { key: 'gear_items', label: () => t('Band gear') },
   { key: 'storage_mb', label: () => t('Storage'), unit: 'mb' },
 ];
 

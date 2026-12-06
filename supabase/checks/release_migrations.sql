@@ -45,6 +45,9 @@
 -- 213 (its table, policy and function; a line of the final bw_set_w9_on_file, fixed after review),
 -- 215 (no function: its column, its check and the trigger it re-creates),
 -- 221 (new functions only, none redefined later: its tables, policy, functions and trigger),
+-- 217 and 218 (paid plans L2/L3, live since 12-06): markers in functions no later
+-- migration of the release redefines (217's bw_client_sends, bw_trg_plan_contracts and
+-- bw_quote_link_mark_sent; 218's bw_band_plan_usage) and their objects,
 -- 172 (live before this release), 173 and 170
 -- (one version only, 170 frozen on main: their tables), 177 (no function: a bucket flag), 171 (its
 -- final trigger, read with pg_get_triggerdef).
@@ -57,10 +60,10 @@
 -- Apply order (docs/release-checklist.md, "Constraints").
 -- Hard (the later one raises without the earlier): 170 → 198 (and they go
 -- in one transaction), 170 → 171, 178 → 182, 175 → 193, 175 → 181, 193 → 181,
--- 183 → 187, 185 → 187, 175 → 192, 194 → 192, 171 → 201, 201 → 202, 202 → 203, 205 → 206, 178 → 207, 208 → 209, 211 → 212, 211 → 213, 203 → 215, 207 → 221.
+-- 183 → 187, 185 → 187, 175 → 192, 194 → 192, 171 → 201, 201 → 202, 202 → 203, 205 → 206, 178 → 207, 208 → 209, 211 → 212, 211 → 213, 203 → 215, 207 → 221, 183 → 217.
 -- Soft (no raise): 180 → 197, 192 → 193, 183 → 185 → 186 → 187,
 -- 175 → 178 → 193, 178 → 191, 205 → 208, 206 → 208. A row can be true out of order;
--- 175 → 178 → 193, 178 → 191, 205 → 208, 206 → 208, 206 → 209. A row can be true out of order;
+-- 175 → 178 → 193, 178 → 191, 205 → 208, 206 → 208, 206 → 209, 217 → 218. A row can be true out of order;
 -- redefined_functions.sql catches a wrong live body.
 -- The source column: the PR whose branch head the markers were taken from.
 --
@@ -181,7 +184,11 @@ marker(m, f, txt) AS (VALUES
   ('211', 'bw_quote_invoice_assign', 'USING ERRCODE = ''P0001'', HINT = ''BW_INVOICE_DATE_ORDER'';'),
   ('212', 'bw_event_payment_days', 'IF TG_OP = ''INSERT'' OR NOT coalesce(OLD.deposit_paid, false) THEN'),
   ('212', 'bw_money_overview', 'AND coalesce(em.paid_on, public.bw_money_day(em.paid_at)) BETWEEN p_from AND p_to)'),
-  ('213', 'bw_set_w9_on_file', 'v_today date := public.bw_money_today();')
+  ('213', 'bw_set_w9_on_file', 'v_today date := public.bw_money_today();'),
+  ('217', 'bw_client_sends', 'FROM quote_link_retired r WHERE r.band_id = p_band_id AND r.sent_at IS NOT NULL'),
+  ('217', 'bw_trg_plan_contracts', 'AND NOT public.bw_client_engagement_sent(NEW.band_id, COALESCE(NEW.event_id::text, ''contract:'' || NEW.id::text)) THEN'),
+  ('217', 'bw_quote_link_mark_sent', 'AND NOT public.bw_client_engagement_sent(v_band, public.bw_client_engagement_of_quote(p_quote_id)) THEN'),
+  ('218', 'bw_band_plan_usage', 'FROM unnest(ARRAY[''client_events_month'', ''admins'', ''storage_mb'']) AS k;')
 ),
 -- Where each proof comes from: the PR that owns the migration
 -- (supabase/checks/release-sources.txt; its branch head is what the markers
@@ -229,7 +236,9 @@ source(m, pr) AS (VALUES
   ('212', '#435'),
   ('213', '#437'),
   ('215', '#455'),
-  ('221', '#475')
+  ('221', '#475'),
+  ('217', '#476'),
+  ('218', '#476')
 ),
 marked(m, ok, fns) AS (
   SELECT k.m,
@@ -435,7 +444,16 @@ FROM (VALUES
           AND EXISTS (SELECT 1 FROM fn WHERE n = 'bw_set_my_payout_pref')
           AND EXISTS (SELECT 1 FROM fn WHERE n = 'bw_event_payout_prefs')
           AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_payout_receipt_follows_payout' AND tg.tgrelid = to_regclass('public.event_members')),
-          'tables payout_receipts, member_payout_prefs with policy member_payout_prefs_select_own; functions bw_payout_receipts, bw_confirm_payout_received, bw_close_unconfirmed_payout, bw_pay_member, bw_pay_event_members, bw_set_my_payout_pref, bw_event_payout_prefs; trigger bw_payout_receipt_follows_payout')
+          'tables payout_receipts, member_payout_prefs with policy member_payout_prefs_select_own; functions bw_payout_receipts, bw_confirm_payout_received, bw_close_unconfirmed_payout, bw_pay_member, bw_pay_event_members, bw_set_my_payout_pref, bw_event_payout_prefs; trigger bw_payout_receipt_follows_payout'),
+  -- 217 (paid plans L2): a gig counts once, at its first send to the client.
+  ('217', EXISTS (SELECT 1 FROM fn WHERE n = 'bw_client_engagement_of_quote')
+          AND EXISTS (SELECT 1 FROM fn WHERE n = 'bw_client_sends')
+          AND EXISTS (SELECT 1 FROM fn WHERE n = 'bw_client_engagement_sent'),
+          'functions bw_client_engagement_of_quote, bw_client_sends, bw_client_engagement_sent'),
+  -- 218 (paid plans L3): deputies, band gear and templates have no limit (their guards dropped).
+  ('218', EXISTS (SELECT 1 FROM fn WHERE n = 'bw_band_plan_usage')
+          AND NOT EXISTS (SELECT 1 FROM fn WHERE n IN ('bw_trg_plan_deputies', 'bw_trg_plan_gear', 'bw_trg_plan_templates')),
+          'function bw_band_plan_usage; functions bw_trg_plan_deputies, bw_trg_plan_gear, bw_trg_plan_templates gone')
 ) AS v(m, applied, proof)
 LEFT JOIN marked mk ON mk.m = v.m
 LEFT JOIN source src ON src.m = v.m

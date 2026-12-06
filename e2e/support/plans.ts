@@ -17,9 +17,9 @@ export const daysFromNow = (days: number) => new Date(FIXED_NOW.getTime() + days
 export function switchPlansOn(db: Db) {
   db.platform_switches = [...(db.platform_switches ?? []).filter((r) => r.key !== 'plans_enforced'), { key: 'plans_enforced', enabled: true }];
   db.plan_limits = [
-    { plan: 'free', key: 'deputies', value: 7 },
+    { plan: 'free', key: 'client_events_month', value: 7 },
     { plan: 'free', key: 'storage_mb', value: 50 },
-    { plan: 'pro', key: 'deputies', value: null },
+    { plan: 'pro', key: 'client_events_month', value: null },
   ];
 }
 

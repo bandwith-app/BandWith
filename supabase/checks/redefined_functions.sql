@@ -27,10 +27,11 @@
 -- Orders these rows depend on (docs/release-checklist.md, "Constraints").
 -- Hard (the later migration raises without the earlier one): 170 → 198, 170 → 171,
 -- 178 → 182, 175 → 193, 175 → 181, 193 → 181, 183 → 187, 185 → 187,
--- 175 → 192, 194 → 192, 205 → 206, 208 → 209.
+-- 175 → 192, 194 → 192, 205 → 206, 208 → 209, 183 → 217.
 -- Soft (no raise; a wrong order leaves a wrong body, which a row here
 -- catches): 180 → 197 (bw_withdraw_song_suggestion starts from 180's body),
--- 178 → 191 (without 178, 191's DO block does nothing).
+-- 178 → 191 (without 178, 191's DO block does nothing), 217 → 218 (218 re-creates
+-- 217's plan counts without the three unlimited keys).
 SELECT v.fn AS function,
        v.final AS final_migration,
        v.replaces,
@@ -38,6 +39,12 @@ SELECT v.fn AS function,
                    FROM pg_proc p
                   WHERE p.pronamespace = 'public'::regnamespace AND p.proname = v.fn), false) AS ok
 FROM (VALUES
+  -- 217 re-creates 183's send guard for client events (183 → 217, hard); 218 re-creates
+  -- 217's counts without deputies, custom_templates and gear_items (217 → 218).
+  ('bw_quote_link_mark_sent', '217', '183', 'AND NOT public.bw_client_engagement_sent(v_band, public.bw_client_engagement_of_quote(p_quote_id)) THEN'),
+  ('bw_plan_count', '218', '183, 217', 'GROUP BY s.engagement HAVING min(s.sent_at) >= v_month) x)
+    WHEN ''admins'' THEN'),
+  ('bw_band_plan_usage', '218', '217', 'FROM unnest(ARRAY[''client_events_month'', ''admins'', ''storage_mb'']) AS k;'),
   -- 206 re-creates 205's venue view with plot extras and show info (205 → 206, hard);
   -- 209 re-creates 206's body with the monitor mixes and the band's stage units (206 → 209).
   ('bw_rider_view', '209', '205, 206', '''monitor_mixes'', s.monitor_mixes,'),

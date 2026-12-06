@@ -17,12 +17,8 @@ export const PLAN_IDS = ['free', 'pro', 'bandleader'] as const;
 export type PlanId = (typeof PLAN_IDS)[number];
 
 export const LIMIT_KEYS = [
-  'quotes_sent_month',
-  'contracts_sent_month',
-  'deputies',
+  'client_events_month',
   'admins',
-  'custom_templates',
-  'gear_items',
   'storage_mb',
   'analytics_days',
   'branding',

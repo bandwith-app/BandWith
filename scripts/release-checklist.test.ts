@@ -100,7 +100,7 @@ describe('release checklist, round 6 (review #278)', () => {
 describe('release order with 192–197, 177 out of this release (main, 11-22)', () => {
   // 194 and 184 before 175 (main, 11-22): send-push goes out once, right
   // after 175, with both of them already in, so neither fallback runs.
-  const sequence = ['171', '174', '194', '184', '175', '176', '178', '180', '192', '193', '181', '182', '183', '185', '186', '187', '188', '189', '190', '191', '195', '196', '197', '199', '200', '201', '202', '203', '204', '205', '206', '207', '208', '209', '210', '211', '212', '213', '215', '221'];
+  const sequence = ['171', '174', '194', '184', '175', '176', '178', '180', '192', '193', '181', '182', '183', '185', '186', '187', '188', '189', '190', '191', '195', '196', '197', '199', '200', '201', '202', '203', '204', '205', '206', '207', '208', '209', '210', '211', '212', '213', '215', '221', '217', '218'];
 
   it('the apply step lists every migration once, in an order that keeps the dependencies', () => {
     const line = applyStep.split('\n').find((l) => /^\s+4\. /.test(l)) ?? '';
@@ -149,6 +149,11 @@ describe('release order with 192–197, 177 out of this release (main, 11-22)', 
     // 221 widens 207's paid_method check and follows its payout columns (it stops without 207).
     before('207', '221');
     expect(checklist).toMatch(/\*\*207 → 221\*\*, \*\*hard\*\*/);
+    // 217's bw_client_sends (plain SQL) reads 183's quote_link_retired (it raises without it).
+    before('183', '217');
+    expect(checklist).toMatch(/\*\*183 → 217\*\*, \*\*hard\*\*/);
+    // 218 re-creates 217's counts without the unlimited keys (soft: 217 after 218 would leave them counted).
+    before('217', '218');
   });
 
   it('177 is not applied in this release: not in the apply step nor in stage 3, but in the sunset list', () => {

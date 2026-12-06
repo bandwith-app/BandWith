@@ -12,11 +12,11 @@ import {
 import type { Entitlements } from '../plans';
 
 const BAND = '0c6f1c7e-2d4b-4f8a-9a51-3c1f0e2b7d10';
-const REST = 'https://x.supabase.co/rest/v1/band_deputies';
+const REST = 'https://x.supabase.co/rest/v1/band_members';
 const refusal = {
   code: 'P0001',
-  message: 'BW_PLAN_LIMIT:deputies',
-  details: 'BW_PLAN_LIMIT:deputies used=7 limit=7',
+  message: 'BW_PLAN_LIMIT:admins',
+  details: 'BW_PLAN_LIMIT:admins used=7 limit=7',
   hint: 'Your band’s plan has no room for this. Update BandWith to see the plans.',
 };
 
@@ -40,7 +40,7 @@ afterEach(() => vi.restoreAllMocks());
 
 describe('planLimitHit', () => {
   it('reads the key and the numbers of the DETAIL', () => {
-    expect(planLimitHit(refusal)).toEqual({ key: 'deputies', used: 7, limit: 7 });
+    expect(planLimitHit(refusal)).toEqual({ key: 'admins', used: 7, limit: 7 });
   });
   it('the key alone when there is no DETAIL', () => {
     expect(planLimitHit({ message: 'BW_PLAN_LIMIT:bands_as_admin' })).toEqual({ key: 'bands_as_admin' });
@@ -49,15 +49,17 @@ describe('planLimitHit', () => {
     expect(planLimitHit({ message: 'new row violates row-level security policy' })).toBeNull();
     expect(planLimitHit({ message: 'BW_PLAN_LIMIT:not_a_key' })).toBeNull();
     expect(planLimitHit(null)).toBeNull();
-    expect(planLimitHit('BW_PLAN_LIMIT:deputies')).toBeNull();
+    expect(planLimitHit('BW_PLAN_LIMIT:admins')).toBeNull();
+    // Retired by 217/218: an old server's refusal is not a known plan limit.
+    expect(planLimitHit({ message: 'BW_PLAN_LIMIT:gear_items' })).toBeNull();
   });
 });
 
 describe('planLimitFromResponse', () => {
   it('PostgREST refusal (insert or rpc)', () => {
-    expect(planLimitFromResponse(REST, 400, JSON.stringify(refusal))).toEqual({ key: 'deputies', used: 7, limit: 7 });
-    expect(planLimitFromResponse('https://x.supabase.co/rest/v1/rpc/bw_quote_link_mark_sent', 400, JSON.stringify({ message: 'BW_PLAN_LIMIT:quotes_sent_month' }))).toEqual({
-      key: 'quotes_sent_month',
+    expect(planLimitFromResponse(REST, 400, JSON.stringify(refusal))).toEqual({ key: 'admins', used: 7, limit: 7 });
+    expect(planLimitFromResponse('https://x.supabase.co/rest/v1/rpc/bw_quote_link_mark_sent', 400, JSON.stringify({ message: 'BW_PLAN_LIMIT:client_events_month' }))).toEqual({
+      key: 'client_events_month',
     });
   });
   it('other errors and successes are ignored', () => {
@@ -89,7 +91,7 @@ describe('the event', () => {
     expect(reportPlanLimit({ message: 'boom' })).toBe(false);
     off();
     reportPlanLimit(refusal);
-    expect(seen).toEqual([{ key: 'deputies', used: 7, limit: 7 }]);
+    expect(seen).toEqual([{ key: 'admins', used: 7, limit: 7 }]);
     expect(PLAN_LIMIT_EVENT).toBe('bw:plan-limit');
   });
 });

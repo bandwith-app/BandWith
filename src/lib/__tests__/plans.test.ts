@@ -36,7 +36,7 @@ const ent = (over: Partial<Entitlements> = {}): Entitlements => ({
   grantUntil: null,
   isPayer: false,
   isAdmin: false,
-  limits: { quotes_sent_month: 2, deputies: 3 },
+  limits: { client_events_month: 2, admins: 3 },
   usage: {},
   checkout: false,
   notice: null,
@@ -47,38 +47,38 @@ describe('plans: limits', () => {
   it('switched off (the beta): every limit is unlimited', () => {
     const off = ent({ enforced: false });
     expect(plansEnforced(off)).toBe(false);
-    expect(limitFor(off, 'quotes_sent_month')).toBeNull();
-    expect(canUse(off, 'quotes_sent_month', 999)).toBe(true);
-    expect(isOverLimit(off, 'deputies', 999)).toBe(false);
+    expect(limitFor(off, 'client_events_month')).toBeNull();
+    expect(canUse(off, 'client_events_month', 999)).toBe(true);
+    expect(isOverLimit(off, 'admins', 999)).toBe(false);
   });
 
   it('nothing known yet (offline, first launch): never blocks in the app (the server decides)', () => {
     expect(plansEnforced(null)).toBe(false);
-    expect(limitFor(null, 'deputies')).toBeNull();
-    expect(canUse(undefined, 'deputies', 50)).toBe(true);
+    expect(limitFor(null, 'admins')).toBeNull();
+    expect(canUse(undefined, 'admins', 50)).toBe(true);
   });
 
   it('a key with no value written is unlimited', () => {
-    expect(limitFor(ent(), 'gear_items')).toBeNull();
-    expect(canUse(ent(), 'gear_items', 10_000)).toBe(true);
+    expect(limitFor(ent(), 'storage_mb')).toBeNull();
+    expect(canUse(ent(), 'storage_mb', 10_000)).toBe(true);
   });
 
   it('null is unlimited', () => {
-    expect(limitFor(ent({ limits: { deputies: null } }), 'deputies')).toBeNull();
+    expect(limitFor(ent({ limits: { admins: null } }), 'admins')).toBeNull();
   });
 
   it('up to the limit is allowed, one more is not', () => {
     const e = ent();
-    expect(limitFor(e, 'quotes_sent_month')).toBe(2);
-    expect(canUse(e, 'quotes_sent_month', 1)).toBe(true);
-    expect(canUse(e, 'quotes_sent_month', 2)).toBe(false);
-    expect(canUse(e, 'deputies', 1, 2)).toBe(true);
-    expect(canUse(e, 'deputies', 2, 2)).toBe(false);
+    expect(limitFor(e, 'client_events_month')).toBe(2);
+    expect(canUse(e, 'client_events_month', 1)).toBe(true);
+    expect(canUse(e, 'client_events_month', 2)).toBe(false);
+    expect(canUse(e, 'admins', 1, 2)).toBe(true);
+    expect(canUse(e, 'admins', 2, 2)).toBe(false);
   });
 
   it('over the limit (after a downgrade) only when above it', () => {
-    expect(isOverLimit(ent(), 'deputies', 3)).toBe(false);
-    expect(isOverLimit(ent(), 'deputies', 4)).toBe(true);
+    expect(isOverLimit(ent(), 'admins', 3)).toBe(false);
+    expect(isOverLimit(ent(), 'admins', 4)).toBe(true);
   });
 
   it('the limit keys are the ones in the plan (§3.4)', () => {
@@ -88,18 +88,18 @@ describe('plans: limits', () => {
         'analytics_days',
         'bands_as_admin',
         'branding',
-        'contracts_sent_month',
-        'custom_templates',
-        'deputies',
-        'gear_items',
-        'quotes_sent_month',
+        'client_events_month',
         'storage_mb',
       ].sort(),
     );
   });
 
   it('reads the key out of a server refusal (BW_PLAN_LIMIT:<key>)', () => {
-    expect(planLimitKey({ message: 'BW_PLAN_LIMIT:deputies' })).toBe('deputies');
+    expect(planLimitKey({ message: 'BW_PLAN_LIMIT:client_events_month' })).toBe('client_events_month');
+    // Retired (217, 218): no longer plan limits.
+    for (const k of ['quotes_sent_month', 'contracts_sent_month', 'deputies', 'custom_templates', 'gear_items']) {
+      expect(planLimitKey({ message: `BW_PLAN_LIMIT:${k}` })).toBeNull();
+    }
     expect(planLimitKey({ message: 'x', hint: 'y', details: 'BW_PLAN_LIMIT:storage_mb' })).toBe('storage_mb');
     expect(planLimitKey({ message: 'BW_PLAN_LIMIT:nope' })).toBeNull();
     expect(planLimitKey({ message: 'duplicate key' })).toBeNull();
@@ -118,7 +118,7 @@ describe('plans: what the server sends (bw_band_entitlements)', () => {
       grant_until: '2027-03-31T22:00:00Z',
       is_payer: false,
       is_admin: true,
-      limits: { deputies: null, storage_mb: 10240, bad: 'x' },
+      limits: { admins: null, storage_mb: 10240, bad: 'x' },
       usage: { storage_mb: 12, bad: 'y' },
       checkout: false,
       notice: { date: '2027-01-01' },
@@ -132,7 +132,7 @@ describe('plans: what the server sends (bw_band_entitlements)', () => {
       grantUntil: '2027-03-31T22:00:00Z',
       isPayer: false,
       isAdmin: true,
-      limits: { deputies: null, storage_mb: 10240 },
+      limits: { admins: null, storage_mb: 10240 },
       usage: { storage_mb: 12 },
       checkout: false,
       notice: { date: '2027-01-01' },
@@ -157,8 +157,8 @@ describe('plans: computed locally (demo), same shape as the server', () => {
   const base = {
     switches: [] as { key: string; enabled: boolean }[],
     planLimits: [
-      { plan: 'free', key: 'deputies', value: 3 },
-      { plan: 'pro', key: 'deputies', value: null },
+      { plan: 'free', key: 'admins', value: 3 },
+      { plan: 'pro', key: 'admins', value: null },
     ],
     settings: [] as { key: string; value: unknown }[],
     bandPlan: null as BandPlanRow | null,
@@ -173,7 +173,7 @@ describe('plans: computed locally (demo), same shape as the server', () => {
     const e = computeEntitlements(base)!;
     expect(e.enforced).toBe(false);
     expect(e.plan).toBe('free');
-    expect(e.limits).toEqual({ deputies: 3 });
+    expect(e.limits).toEqual({ admins: 3 });
   });
 
   it('switched on, Pro band: Pro limits', () => {
@@ -185,7 +185,7 @@ describe('plans: computed locally (demo), same shape as the server', () => {
     })!;
     expect(e.enforced).toBe(true);
     expect(e.plan).toBe('pro');
-    expect(e.limits).toEqual({ deputies: null });
+    expect(e.limits).toEqual({ admins: null });
     expect(e.isPayer).toBe(true);
   });
 

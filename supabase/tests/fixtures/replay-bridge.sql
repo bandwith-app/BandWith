@@ -68,3 +68,6 @@ ALTER TABLE public.events ADD COLUMN IF NOT EXISTS pay numeric;
 -- legacy event columns made by hand on prod (081 grants them column by column)
 ALTER TABLE public.events ADD COLUMN IF NOT EXISTS venue text, ADD COLUMN IF NOT EXISTS address text,
   ADD COLUMN IF NOT EXISTS date date, ADD COLUMN IF NOT EXISTS time time, ADD COLUMN IF NOT EXISTS duration_hours numeric;
+-- @before 217_plans_client_events_month.sql
+-- added by hand on prod (the quote wizard links a quote to its gig; 168, 178 and 185 read it inside plpgsql bodies, 217's plain-SQL helper reads it when it is created)
+ALTER TABLE public.quotes ADD COLUMN IF NOT EXISTS event_id uuid;

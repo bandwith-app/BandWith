@@ -81,12 +81,13 @@ describe('plan text: usage meters', () => {
   it('only limits with a number, in a fixed order, with what is used', () => {
     const rows = planUsageRows(
       ent({
-        limits: { storage_mb: 250, deputies: 3, admins: null, branding: 0, analytics_days: 30 },
-        usage: { storage_mb: 12, deputies: 4, admins: 2 },
-      }),
+        limits: { storage_mb: 250, client_events_month: 1, deputies: 3, admins: null, branding: 0, analytics_days: 30 },
+        usage: { storage_mb: 12, client_events_month: 2, deputies: 4, admins: 2 },
+      } as Partial<Entitlements>),
     );
+    // deputies: retired (218), never a meter even if an old row has a number.
     expect(rows).toEqual([
-      { key: 'deputies', label: 'Deputies', value: '4 of 3', fill: 1, over: true },
+      { key: 'client_events_month', label: 'Client events this month', value: '2 of 1', fill: 1, over: true },
       { key: 'storage_mb', label: 'Storage', value: '12 of 250 MB', fill: 12 / 250, over: false },
     ]);
   });

@@ -1122,16 +1122,34 @@ function demoEntitlements(band: string): Entitlements | null {
   return e;
 }
 
+/** 217: a quote's client engagement is its gig (or the gig made from it), else the quote. */
+function demoEngagementOfQuote(quoteId: unknown): string {
+  const q = table('quotes').find((r) => r.id === quoteId);
+  const gig = q?.event_id ?? table('events').find((e) => e.quote_id === quoteId)?.id;
+  return gig ? String(gig) : `quote:${String(quoteId)}`;
+}
+
+/** 217: every successful send to a client of the band, with its engagement. */
+function demoClientSends(band: string): { engagement: string; at: number }[] {
+  const sends: { engagement: string; at: number }[] = [];
+  for (const l of [...table('quote_links'), ...table('quote_link_retired')]) {
+    if (l.band_id === band && l.sent_at) sends.push({ engagement: demoEngagementOfQuote(l.quote_id), at: Date.parse(String(l.sent_at)) });
+  }
+  for (const c of table('contracts')) {
+    if (c.band_id === band && c.sent_at && c.type !== 'rider') sends.push({ engagement: c.event_id ? String(c.event_id) : `contract:${String(c.id)}`, at: Date.parse(String(c.sent_at)) });
+  }
+  return sends;
+}
+
+const demoEngagementSent = (band: string, engagement: string) => demoClientSends(band).some((s) => s.engagement === engagement);
+
 function demoUsage(band: string): Record<string, number> {
   const monthStart = new Date(new Date().getFullYear(), new Date().getMonth(), 1).getTime();
-  const sentThisMonth = (r: Row) => !!r.sent_at && Date.parse(String(r.sent_at)) >= monthStart;
+  const first = new Map<string, number>();
+  for (const s of demoClientSends(band)) first.set(s.engagement, Math.min(first.get(s.engagement) ?? Infinity, s.at));
   return {
-    quotes_sent_month: table('quote_links').filter((r) => r.band_id === band && sentThisMonth(r)).length,
-    contracts_sent_month: table('contracts').filter((r) => r.band_id === band && r.type !== 'rider' && sentThisMonth(r)).length,
-    deputies: table('band_deputies').filter((r) => r.band_id === band).length,
+    client_events_month: [...first.values()].filter((at) => at >= monthStart).length,
     admins: table('band_members').filter((r) => r.band_id === band && r.role === 'admin' && r.is_active !== false).length,
-    custom_templates: table('task_templates').filter((r) => r.band_id === band && !r.is_default).length,
-    gear_items: table('inventory').filter((r) => r.band_id === band && !r.owner_id).length,
     storage_mb: 0,
   };
 }
@@ -1209,13 +1227,14 @@ function demoNewBandGuard() {
   if (used + 1 > row.value) throw new DemoPlanLimit('bands_as_admin', used, row.value);
 }
 
-/** 161's triggers, for the demo's writes. */
+/** 161's triggers as 217/218 left them, for the demo's writes. */
 function demoPlanWrite(name: string, row: Row, before?: Row) {
   if (name === 'bands' && !before) demoNewBandGuard();
-  if (name === 'band_deputies' && !before) demoPlanGuard(row.band_id, 'deputies');
-  if (name === 'inventory' && !before && !row.owner_id) demoPlanGuard(row.band_id, 'gear_items');
-  if (name === 'task_templates' && !before && !row.is_default) demoPlanGuard(row.band_id, 'custom_templates');
-  if (name === 'contracts' && row.type !== 'rider' && row.sent_at && !before?.sent_at) demoPlanGuard(row.band_id, 'contracts_sent_month');
+  // 218: deputies, band gear and the band's own templates have no limit.
+  if (name === 'contracts' && row.type !== 'rider' && row.sent_at && !before?.sent_at
+      && !demoEngagementSent(String(row.band_id), row.event_id ? String(row.event_id) : `contract:${String(row.id)}`)) {
+    demoPlanGuard(row.band_id, 'client_events_month');
+  }
   if (name === 'band_members' && row.role === 'admin' && row.is_active !== false && (!before || before.role !== 'admin' || before.is_active === false)) {
     demoPlanGuard(row.band_id, 'admins');
   }
@@ -2234,9 +2253,9 @@ const rpcOnline = (fn: string, args: Row = {}) => {
         error = { message: 'Publish the quote first', code: 'P0002' };
         break;
       }
-      if (l.status === 'draft' && args.p_kind !== 'reminded') {
+      if (l.status === 'draft' && args.p_kind !== 'reminded' && !demoEngagementSent(String(l.band_id), demoEngagementOfQuote(l.quote_id))) {
         try {
-          demoPlanGuard(l.band_id, 'quotes_sent_month');
+          demoPlanGuard(l.band_id, 'client_events_month');
         } catch (e) {
           error = (e as DemoPlanLimit).planLimit;
           reportPlanLimit(error);
