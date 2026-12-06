@@ -154,7 +154,7 @@ test.describe('features panel (wide screens)', () => {
 
   test('the header: FAQ in the deck, the account and the app as before, one line even when it tightens', async ({ page }) => {
     await page.goto('/features/stage/');
-    await expect(page.locator('.nav__deck .nav__item .sr-only')).toHaveText(['Features', 'How it works', 'Guide', 'FAQ']);
+    await expect(page.locator('.nav__deck .nav__item .sr-only')).toHaveText(['Features', 'How it works', 'Guide', 'Pricing', 'FAQ']);
     await expect(page.locator('.nav__deck a[href="/faq/"]')).toBeVisible();
     await expect(page.locator('.nav__login')).toBeVisible();
     await expect(page.locator('.nav__cta')).toHaveAttribute('href', '/get/');
@@ -210,8 +210,8 @@ test.describe('menu sheet (phones and tablets)', () => {
     // It stays where it is when the sheet scrolls.
     await sheet.locator('[data-menu-scroll]').evaluate((el) => el.scrollTo(0, el.scrollHeight));
     expect(Math.abs((await cta.boundingBox())!.y - ctaBox.y)).toBeLessThanOrEqual(1);
-    // At the end: three chips, then the language.
-    await expect(sheet.locator('.sheet__util a')).toHaveText(['How it works', 'Guide', 'FAQ']);
+    // At the end: four chips, then the language.
+    await expect(sheet.locator('.sheet__util a')).toHaveText(['How it works', 'Guide', 'Pricing', 'FAQ']);
     const chips = (await sheet.locator('.sheet__util').boundingBox())!;
     const lang = (await sheet.locator('[data-lang-switch]').boundingBox())!;
     expect(lang.y).toBeGreaterThanOrEqual(chips.y + chips.height);

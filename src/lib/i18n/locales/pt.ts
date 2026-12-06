@@ -2343,6 +2343,9 @@ const dict: Dictionary = {
   "Paid {year}: {amount}, {owed} owed": "Pago {year}: {amount}, {owed} em dívida",
   "Paid · {year}": "Pago · {year}",
   "{amount} · {owed} owed": "{amount} · {owed} em dívida",
+  // 223: member stats count only confirmed payouts; money sent and not confirmed is shown apart
+  "{amount} not confirmed": "{amount} não confirmado",
+  "Paid {year}: {amount}, {sent} not confirmed, {owed} owed": "Pago {year}: {amount}, {sent} não confirmado, {owed} em dívida",
   "Next for {name}": "Próximos para {name}",
   "Contacts": "Contatos",
   "Copy {value}": "Copiar {value}",
@@ -5729,9 +5732,24 @@ const dict: Dictionary = {
   "Who is the stage manager": "Quem está na cabine",
   "No members to name yet: invite them to the band first.": "Ainda não há membros para escolher: convide-os para a banda primeiro.",
   "Needs internet to change.": "Precisa de internet para mudar.",
-  // 223: member stats count only confirmed payouts; money sent and not confirmed is shown apart
-  "{amount} not confirmed": "{amount} não confirmado",
-  "Paid {year}: {amount}, {sent} not confirmed, {owed} owed": "Pago {year}: {amount}, {sent} não confirmado, {owed} em dívida",
+  "Your Bandleader plan covers {count} of {cap} bands.": "Seu plano Bandleader cobre {count} de {cap} bandas.",
+  "Your Bandleader plan covers {count} bands.": "Seu plano Bandleader cobre {count} bandas.",
+  "None of your bands needs Pro right now. Free has every tool.": "Nenhuma das suas bandas precisa de Pro agora. O Free tem todas as ferramentas.",
+  "Only {band} needs Pro right now. Pro on that band costs less than Bandleader.": "Só {band} precisa de Pro agora. Pro nessa banda custa menos que Bandleader.",
+  "{count} of your bands need Pro. Bandleader gives Pro to up to {cap} bands you run, with one payment.": "{count} das suas bandas precisam de Pro. Bandleader dá Pro a até {cap} bandas que você administra, com um só pagamento.",
+  "{count} of your bands need Pro. Bandleader gives Pro to the bands you run, with one payment.": "{count} das suas bandas precisam de Pro. Bandleader dá Pro às bandas que você administra, com um só pagamento.",
+  "Covered until {date}: you’re no longer its admin.": "Coberta até {date}: você não é mais administrador dela.",
+  "Covered by your Bandleader plan.": "Coberta pelo seu plano Bandleader.",
+  "Covered by another admin’s Bandleader plan.": "Coberta pelo plano Bandleader de outro administrador.",
+  "On {plan}, paid by another admin. It can join Bandleader on {date}.": "No {plan}, pago por outro administrador. Pode entrar no Bandleader em {date}.",
+  "On {plan}, paid by another admin.": "No {plan}, pago por outro administrador.",
+  "On Pro, paid by you. It joins with the unused time credited.": "No Pro, pago por você. Entra com o tempo não usado creditado.",
+  "On a Pro trial.": "Em teste do Pro.",
+  "On Free, at a Free limit.": "No Free, num limite do Free.",
+  "On Free.": "No Free.",
+  "One plan for the person who runs two or more bands: Pro on each of them.": "Um plano para quem administra duas ou mais bandas: Pro em cada uma.",
+  "Bands you run": "Bandas que você administra",
+  "this band": "esta banda",
 };
 
 export default dict;

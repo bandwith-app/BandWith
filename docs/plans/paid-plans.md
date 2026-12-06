@@ -3,7 +3,7 @@
 Status: written 2026-11-18 on top of `main` 5b96d22; P1–P5 built switched off (160–164). **Revised 2026-12-05: read §0 first.**
 **Nothing goes to production without the user's explicit confirmation**: no migration applied, no Paddle account change, no web deploy, no APK, no TestFlight.
 
-**Prices and limit values are not in this repository.** They live in the database (rows written with the service role, never by a migration) and in Paddle (price IDs). This document names the limits by key only. Tests use fake values.
+**Prices and limit values are enforced and charged from outside this repository**: the database (rows written with the service role, never by a migration) and Paddle and the stores (price IDs). The only exception (owner's decision B, 2026-12-06) is what the public sees on the site's pricing page: those figures live in `site/src/content/pricing.ts` (`FIGURES`) and in §0.8, kept equal by `site/test/pricing-doc.test.ts`. Margins, reasoning and strategy stay out of the repository. App and server tests use fake values.
 
 Contents
 
@@ -27,7 +27,7 @@ Contents
 
 ## 0. What changed on 2026-12-05 (read first)
 
-The owner revised the plans on 2026-12-05. This section is the rule in force; where the older sections below disagree, this one wins. Prices and limit values are still **not** in this repository (database rows, Paddle and store products only).
+The owner revised the plans on 2026-12-05. This section is the rule in force; where the older sections below disagree, this one wins. Prices and limit values are enforced from the database, Paddle and the store products; the public figures of the pricing page are in §0.8.
 
 ### 0.1 Plans
 
@@ -46,6 +46,7 @@ The owner revised the plans on 2026-12-05. This section is the rule in force; wh
 - **The payer stops being admin of a covered band**: the band stays covered to the end of the paid period, then falls to Free, with a notice.
 - **Leaving Bandleader**: the payer picks which band keeps Pro; the others fall to Free (nothing deleted, §4.2).
 - One person, no seats: the bands' other admins never pay.
+- **Built in L5 (222):** `bw_bandleader_sync(account)` (service role: the webhook in L7 and a daily job at 08:20 UTC) writes the covered bands' `band_plans` rows. Order: bands already covered, then bands on Pro paid by the same person, then the oldest; a band with an active grant or a plan another person pays is never taken. The payer leaving a band sets `band_plans.covered_until` to the period's end, and the resolver (SQL and `resolvePlan`) reads Free from then. A membership change re-runs the sync (never blocking the change). `bw_bandleader_offer()` gives the app the caller's admin bands, who pays for each, which need Pro and the cap; Settings → Plan shows the Bandleader card only to an admin of two or more bands while the plans are on. **Bandleader bands read the `plan_limits` rows with `plan = 'bandleader'`: the owner's limits file must carry them, with Pro's values.** `plan_settings.bandleader_band_cap` must be written before the first Bandleader account (the sync refuses without it).
 
 ### 0.3 Limit keys in force
 
@@ -93,7 +94,7 @@ Each PR: failing-first tests, lint + types + vitest before push, required checks
 | L3 | Guards for deputies, templates and gear dropped; storage paths checked; prompts and meters for removed keys gone | 218 (explicit OK) | L2 |
 | L4 | Regia for a member, per gig, enforced on the server | 219 | — (parallel) |
 | M1 | Member payouts: shares locked until the client paid in full; per-member "Pay" (prefilled link where one exists, copy recipient + amount for bank-app rails, free text "Other", cash and check; methods by member country; no dedicated method for Russia); a payout closes only when the member taps "Received"; reminders after 3 days; payout details visible only to the member and the band's admins | 221 (new table + grants: explicit OK) | — (parallel) |
-| L5 | Bandleader in the app and on the server (§0.2) | in L1/L7 | L1 |
+| L5 | Bandleader in the app and on the server (§0.2) | 222 (adds a column and functions; changes the resolver: explicit OK) | L1 |
 | L6 | Founding report and grant with the §0.4 rule | 220 | L1 |
 | L7 | Billing: RevenueCat SDK in the app, webhook → our tables, Paddle web checkout and portal, renewal notice, daily reconciliation; sandbox / Test Store first | functions | L5 |
 | L8 | Plan screen and prompts in every language; Academy, both handbooks, demo data | — | L1–L7 |
@@ -104,6 +105,32 @@ Each PR: failing-first tests, lint + types + vitest before push, required checks
 1. Release with the plans **off** (web, APK, TestFlight), by the owner, so installed builds carry the code.
 2. Founding report read by the owner.
 3. On the day the payment path works, with the owner's word: founding and partner grants, minimum version, `plans_enforced`, `plans_trial` and `plans_checkout` on together.
+
+### 0.8 Public figures (pricing page, decision B 2026-12-06)
+
+What bandwith.fun/pricing shows, and nothing else: the same values as `FIGURES` in `site/src/content/pricing.ts` (`site/test/pricing-doc.test.ts` fails when the two differ). The database rows (`plan_limits`, `plan_settings`) and the Paddle/store prices must match them at launch; they are written by hand, with the owner's go.
+
+| Figure | Value |
+| --- | --- |
+| `pro.month` | $14.99 |
+| `pro.year` | $149 |
+| `bandleader.month` | $24.99 |
+| `bandleader.year` | $249 |
+| `bandleader.bands` | 5 |
+| `founding.pro.month` | $8.99 |
+| `founding.pro.year` | $89 |
+| `founding.bandleader.month` | $14.99 |
+| `founding.bandleader.year` | $149 |
+| `founding.months` | 3 |
+| `trialDays` | 14 |
+| `free.price` | $0 |
+| `free.clientEvents` | 1 |
+| `free.admins` | 1 |
+| `free.storage` | 1 GB |
+| `free.chartDays` | 30 |
+| `free.bandsAsAdmin` | 2 |
+| `pro_.admins` | 3 |
+| `pro_.storage` | 10 GB |
 
 ---
 

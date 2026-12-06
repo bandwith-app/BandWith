@@ -5,7 +5,7 @@
  *   keep their names.
  * - Desktop panel: every page and its one-liner in the markup (nothing waits
  *   for a hover), a button with aria-expanded, no preview image.
- * - Sheet: account first, the four groups as an accordion, three chips, the
+ * - Sheet: account first, the four groups as an accordion, four chips, the
  *   language last, the app pinned under the scroll area.
  * Behaviour (open, close, keyboard, focus, current page): e2e/site/menu.spec.ts.
  */
@@ -67,7 +67,7 @@ describe('the header and the features panel', () => {
     expect(btn.tagName).toBe('BUTTON');
     expect(btn.getAttribute('aria-expanded')).toBe('false');
     expect(btn.getAttribute('aria-controls')).toBe('rack-panel');
-    expect([...nav.querySelectorAll('.nav__deck .nav__item')].map(text)).toEqual(['Features', 'How it works', 'Guide', 'FAQ']);
+    expect([...nav.querySelectorAll('.nav__deck .nav__item')].map(text)).toEqual(['Features', 'How it works', 'Guide', 'Pricing', 'FAQ']);
     expect(nav.querySelector('.nav__deck a[href="/faq/"]')).not.toBeNull();
   });
 
@@ -107,13 +107,13 @@ describe('the menu sheet', () => {
   const sheet = doc.querySelector('#menu[data-menu]')!;
   const scroll = sheet.querySelector('[data-menu-scroll]')!;
 
-  it('runs in this order: account, the four groups, three chips, the language; the app is pinned under it', () => {
+  it('runs in this order: account, the four groups, four chips, the language; the app is pinned under it', () => {
     expect([...sheet.children].map((el) => el.className)).toEqual(['sheet__scroll', 'sheet__cta']);
     const order = [...scroll.children].map((el) => el.className.split(' ').pop());
     expect(order).toEqual(['sheet__acct', 'sheet__web', 'acc', 'sheet__util', 'sheet__end']);
     expect([...scroll.querySelectorAll('.sheet__acct a')].map(text)).toEqual(['Log in', 'Sign up', 'Join the waitlist']);
     expect([...scroll.querySelectorAll('.sheet__util a')].map((a) => [text(a), a.getAttribute('href')])).toEqual([
-      ['How it works', '/#night'], ['Guide', 'https://app.bandwith.fun/academy/en/'], ['FAQ', '/faq/'],
+      ['How it works', '/#night'], ['Guide', 'https://app.bandwith.fun/academy/en/'], ['Pricing', '/pricing/'], ['FAQ', '/faq/'],
     ]);
     // The language switch is the last thing in the scroll area.
     expect(scroll.lastElementChild!.innerHTML).toContain('<!--@lang-switch-->'); // filled per page and language by tools/i18n.ts

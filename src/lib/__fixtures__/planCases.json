@@ -20,6 +20,9 @@
     { "name": "grant ended", "row": { "plan": "pro", "source": "grant", "status": "active", "grant_until": "2026-11-30T23:00:00Z" }, "graceDays": null, "expect": "free" },
     { "name": "grant revoked", "row": { "plan": "pro", "source": "grant", "status": "ended", "grant_until": null }, "graceDays": null, "expect": "free" },
     { "name": "Apple subscription active", "row": { "plan": "pro", "source": "apple", "status": "active" }, "graceDays": null, "expect": "pro" },
-    { "name": "a row that says free", "row": { "plan": "free", "source": "grant", "status": "active" }, "graceDays": null, "expect": "free" }
+    { "name": "a row that says free", "row": { "plan": "free", "source": "grant", "status": "active" }, "graceDays": null, "expect": "free" },
+    { "name": "Bandleader band, payer left, inside the paid period", "row": { "plan": "bandleader", "source": "paddle", "status": "active", "covered_until": "2026-12-20T12:00:00Z" }, "graceDays": null, "expect": "bandleader" },
+    { "name": "Bandleader band, payer left, period over", "row": { "plan": "bandleader", "source": "paddle", "status": "active", "covered_until": "2026-11-30T12:00:00Z" }, "graceDays": null, "expect": "free" },
+    { "name": "Bandleader band, period over while past due", "row": { "plan": "bandleader", "source": "google", "status": "past_due", "past_due_since": "2026-11-29T12:00:00Z", "covered_until": "2026-11-30T12:00:00Z" }, "graceDays": 14, "expect": "free" }
   ]
 }

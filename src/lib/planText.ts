@@ -33,6 +33,7 @@ export function planLine(ent: Entitlements | null | undefined, now: Date): strin
     return ent.grantUntil ? t('Offered by BandWith until {date}.', { date: longDate(ent.grantUntil) }) : t('Offered by BandWith.');
   }
   if (ent.status === 'past_due') return t('The last payment didn’t go through. Update the card to keep {plan}.', { plan: planName(ent) });
+  if (ent.plan === 'bandleader') return ent.isPayer ? t('Covered by your Bandleader plan.') : t('Covered by another admin’s Bandleader plan.');
   return ent.isPayer ? t('Paid by you.') : t('Paid by another admin of the band.');
 }
 

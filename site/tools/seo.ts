@@ -172,7 +172,7 @@ export function applySeo(doc: Document, enRel: string, lang: Lang, tr: (s: strin
  * Short names of the pages that are not channels (breadcrumbs, llms.txt): their
  * <title> is written for search results, too long for a breadcrumb.
  */
-const PAGE_NAMES: Record<string, string> = { 'get/index.html': 'Get the app', 'faq/index.html': 'Questions & answers' };
+const PAGE_NAMES: Record<string, string> = { 'get/index.html': 'Get the app', 'faq/index.html': 'Questions & answers', 'pricing/index.html': 'Pricing' };
 
 /** The second breadcrumb step: the channel's name, or the page's short name (Get, FAQ). Home has none. */
 function crumbName(enRel: string, title: string, tr: (s: string) => string): string | null {
@@ -247,7 +247,7 @@ export function llmsTxt(): string {
     '',
     `> ${DEFINITION}`,
     '',
-    'BandWith is free while it’s in beta, with a limited number of spots. Roles decide what each person sees: admins run the deal (client, quote, contract, every fee), members see their gigs and their own fee, deputies see only the requests sent to them. The server enforces it.',
+    'BandWith is free while it’s in beta, with a limited number of spots; after the beta the Free plan stays free, and Pro and Bandleader are paid plans for bands that work with clients (' + SITE_ORIGIN + '/pricing/). Roles decide what each person sees: admins run the deal (client, quote, contract, every fee), members see their gigs and their own fee, deputies see only the requests sent to them. The server enforces it.',
     `The app is at ${APP_URL}.`,
     '',
     '## Pages',

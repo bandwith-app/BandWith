@@ -23,8 +23,16 @@ const TABLES = ['plan_limits', 'plan_settings', 'billing_accounts', 'band_plans'
 // plan_settings). Exempted by its exact text, once, in that file only.
 const TRIAL_START =
   /INSERT INTO public\.band_plans \(band_id, plan, source, status, trial_ends_at\)\s+VALUES \(p_band_id, 'pro', 'trial', 'trialing', now\(\) \+ make_interval\(days => v_days\)\);/;
+// And the Bandleader sync (222): it runs for the webhook and the daily job,
+// service role only, never when the migration is applied. Exempted as one
+// whole function, in that file only.
+const BANDLEADER_SYNC = /CREATE OR REPLACE FUNCTION public\.bw_bandleader_sync\(p_account_id uuid\)[\s\S]*?\$function\$;/;
 const withoutTrialStart = (path: string, body: string) =>
-  path.endsWith('/164_plan_grants.sql') ? body.replace(TRIAL_START, '') : body;
+  path.endsWith('/164_plan_grants.sql')
+    ? body.replace(TRIAL_START, '')
+    : path.endsWith('/222_plans_bandleader_coverage.sql')
+      ? body.replace(BANDLEADER_SYNC, '')
+      : body;
 
 describe('160 paid plans', () => {
   const sql = noComments(sql160);
@@ -46,6 +54,14 @@ describe('160 paid plans', () => {
     const body = noComments(ALL[path]);
     expect(body).toMatch(TRIAL_START);
     expect(body.match(/INSERT\s+INTO\s+(public\.)?band_plans\b/gi)).toHaveLength(1);
+  });
+
+  it('the Bandleader sync in 222 is the other exempted write: service role only, still there', () => {
+    const path = Object.keys(ALL).find((k) => k.endsWith('/222_plans_bandleader_coverage.sql'))!;
+    const body = noComments(ALL[path]);
+    expect(body).toMatch(BANDLEADER_SYNC);
+    expect(body).toMatch(/REVOKE ALL ON FUNCTION public\.bw_bandleader_sync\(uuid\) FROM PUBLIC, anon, authenticated;/);
+    expect(body).not.toMatch(/GRANT EXECUTE ON FUNCTION public\.bw_bandleader_sync/);
   });
 
   it('every table: RLS on, no direct access (read through the RPC only)', () => {

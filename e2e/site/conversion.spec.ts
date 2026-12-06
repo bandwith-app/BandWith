@@ -289,7 +289,7 @@ test.describe('home hero: the web app is the main door', () => {
     expect(await top('#noise')).toBeLessThan(await top('#what'));
     expect(await top('#what')).toBeLessThan(await top('#night'));
     await page.locator('#what summary', { hasText: 'Is BandWith free?' }).click();
-    await expect(page.locator('#what details[open] p')).toContainText('BandWith is free while it’s in beta');
+    await expect(page.locator('#what details[open] p')).toContainText('During the beta everything is free');
     await context.close();
   });
 });

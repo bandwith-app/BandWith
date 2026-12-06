@@ -8,6 +8,8 @@ export const SAME: string[] = [
   'iReal Pro', 'Google', 'Apple', 'Unsplash', 'Bluetooth',
   // The app's gig-day mode (U2.3): a product name, never translated.
   'Live',
+  // The plans' names (docs/plans/paid-plans.md §0): the app keeps them in every language.
+  'Free', 'Pro', 'Bandleader', '1 GB', '10 GB',
   'Leo M.', 'Sara', 'Nico', 'Tom', 'Lena P.', 'Ivo M.', 'Luca T.', 'Ale', 'Velvet Static', 'Glenwood Manor',
   // Microphones and channel names on the stage plot's input list.
   'Beta 52', 'SM57', 'OH L', 'OH R',
