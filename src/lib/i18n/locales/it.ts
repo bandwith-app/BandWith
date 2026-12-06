@@ -4725,7 +4725,7 @@ const dict: Dictionary = {
   "Note saved on the whole song": "Nota salvata su tutto il brano",
   // Stage manager mode (Regia)
   "{name} is now the stage manager. Your audio stopped.": "La regia è passata a {name}. Il tuo audio si è fermato.",
-  "Another admin is now the stage manager. Your audio stopped.": "La regia è passata a un altro admin. Il tuo audio si è fermato.",
+  "Someone else is now the stage manager. Your audio stopped.": "La regia è passata a qualcun altro. Il tuo audio si è fermato.",
   "Take over as stage manager": "Prendi la regia",
   "{name}’s device is the stage manager. Take over? Their audio stops.": "Il dispositivo di {name} è la regia. La prendi tu? Il suo audio si ferma.",
   "Another device is the stage manager. Take over? Its audio stops.": "Un altro dispositivo è la regia. La prendi tu? Il suo audio si ferma.",
@@ -5719,6 +5719,16 @@ const dict: Dictionary = {
   "Close this payout?": "Chiudere questo pagamento?",
   "{name} has not confirmed {amount} in 30 days. It will count as paid, on record as closed by an admin and not confirmed by the musician.": "{name} non ha confermato {amount} in 30 giorni. Conterà come pagato e resterà registrato come chiuso da un admin, non confermato dal musicista.",
   "Close payout": "Chiudi pagamento",
+  // The stage manager of one event, named by an admin (plans L4, 219).
+  "Back to Live": "Torna a Live",
+  "Back to Live?": "Tornare a Live?",
+  "Admins only": "Solo gli admin",
+  "You are the stage manager for this event": "La regia di questo evento è tua",
+  "In Live you play the audio and move everyone’s screen, like an admin.": "In Live fai partire l’audio e muovi lo schermo di tutti, come un admin.",
+  "Plays the audio and moves everyone’s screen in Live. Admins always can.": "Fa partire l’audio e muove lo schermo di tutti in Live. Gli admin possono sempre.",
+  "Who is the stage manager": "Chi ha la regia",
+  "No members to name yet: invite them to the band first.": "Nessun membro da scegliere: invitali prima nella band.",
+  "Needs internet to change.": "Per cambiarla serve internet.",
   // 223: member stats count only confirmed payouts; money sent and not confirmed is shown apart
   "{amount} not confirmed": "{amount} non confermati",
   "Paid {year}: {amount}, {sent} not confirmed, {owed} owed": "Pagato {year}: {amount}, {sent} non confermati, {owed} da pagare",

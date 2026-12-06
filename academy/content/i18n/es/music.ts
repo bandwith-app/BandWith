@@ -1704,6 +1704,10 @@ const music: AreaText = {
           text: "El portátil o la tableta de un admin, conectado a la mesa, hace de cabina: es el único dispositivo que reproduce el audio de las canciones. Cuando reproduce una canción, todas las pantallas en el Live pasan a esa canción, aunque esté fuera del orden del setlist. Los teléfonos de los miembros nunca suenan.",
         },
         {
+          type: "p",
+          text: "Un admin puede dejar la cabina a un miembro para un solo concierto o ensayo: abre el evento, toca **Cabina** bajo el setlist (en la tableta también está en la primera pestaña) y luego el nombre del miembro. Ese miembro enciende la cabina en el Live como un admin, solo para ese evento, y sale de su pantalla con **Volver a Live**. Reproduce el audio y mueve las pantallas de todos; reproducir una canción fuera del setlist y guardar un orden nuevo siguen siendo cosa de los admins. **Solo los admins** la recupera; también vuelve a los admins si ese miembro deja la banda. Para cambiarla hace falta internet.",
+        },
+        {
           type: "steps",
           title: "Antes del concierto",
           items: [
@@ -1731,7 +1735,7 @@ const music: AreaText = {
           type: "table",
           head: ["Quién", "Qué ve"],
           rows: [
-            ["La cabina (un admin)", "El reproductor, ▶ en cada canción con audio, por dónde sale el sonido (**Salida**) y cuántas canciones están listas."],
+            ["La cabina (un admin, o el miembro elegido para el evento)", "El reproductor, ▶ en cada canción con audio, por dónde sale el sonido (**Salida**) y cuántas canciones están listas."],
             ["Los demás admins y los miembros", "La canción que suena, con **Sonando ahora** o **En pausa** y el tiempo. Si estás en otra canción, **Ir** te lleva a ella."],
             ["Todos, cuando la cabina sale", "La franja desaparece. El Live funciona como antes."],
           ],

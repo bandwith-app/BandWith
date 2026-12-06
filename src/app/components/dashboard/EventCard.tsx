@@ -26,6 +26,8 @@ export interface EventData {
   notes?: string;
   createdBy?: string;
   setlistId?: string;
+  /** events.stage_manager_user_id (219): the member who leads this event's Stage like an admin. */
+  stageManagerUserId?: string;
   clientName?: string;
   /** Admins only (bw_event_private): internal notes, e.g. why the fee differs from the quote (F1). */
   internalNotes?: string;

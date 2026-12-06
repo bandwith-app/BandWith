@@ -108,7 +108,7 @@ export const liveV2Articles: Article[] = [
           ["**For rehearsals**", "**Click** and **Count-in** open the click and the count-in options (see [[stage-click]] and [[count-in]])."],
           ["**While the song plays**", "The leader's **Hold** and **Tap tempo**, shown while the band plays the song (see [[live-v2-lead-a-song]])."],
           ["Your notes", "The switch and the buttons for your own notes on this song (see [[my-notes-and-files]])."],
-          ["**Stage manager: play audio here**", "Admins only: makes this device the one that plays the songs' audio (see [[stage-manager]]). Once it plays, its controls are on the screen again."],
+          ["**Stage manager: play audio here**", "Admins, and the member named stage manager for the event: makes this device the one that plays the songs' audio (see [[stage-manager]]). Once it plays, its controls are on the screen again."],
           ["**Full screen**", "Gives Live the whole screen. The strip and the buttons stay."],
           ["**Exit live**", "Closes Live."],
         ],

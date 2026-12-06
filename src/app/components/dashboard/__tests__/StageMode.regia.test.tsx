@@ -241,6 +241,24 @@ describe('Live: the Regia (stage manager mode)', () => {
     );
   });
 
+  // Plans L4 (219): the member an admin named for this event. Leads, saves nothing.
+  it('a member named stage manager turns it on and plays, with nothing that saves to the setlist', () => {
+    const r = regia();
+    renderStage(r, live({ canEdit: false, canReorder: false }));
+    fireEvent.click(screen.getByRole('button', { name: 'Stage manager: play audio here' }));
+    expect(r.turnOn).toHaveBeenCalled();
+    cleanup();
+    // On, back from its full screen: the Regia bar over the setlist.
+    localStorage.setItem('bw-regia-full-v1', '0');
+    renderStage(regia({ on: true }), live({ canEdit: false, canReorder: false }));
+    // ▶ on the songs with audio, as for an admin.
+    expect(screen.getAllByRole('button', { name: /^Play / }).length).toBeGreaterThan(0);
+    // A song off the setlist adds a row to it: the admins' only.
+    expect(screen.queryByRole('button', { name: 'Play a song not in the setlist' })).toBeNull();
+    // No plan prompt on stage.
+    expect(screen.queryByText(/upgrade|your plan|Pro\b/i)).toBeNull();
+  });
+
   it('a member sees no Regia controls, only what is playing', () => {
     const r = regia({
       available: false,

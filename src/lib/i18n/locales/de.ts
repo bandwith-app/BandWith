@@ -4725,7 +4725,7 @@ const dict: Dictionary = {
   "Note saved on the whole song": "Notiz für den ganzen Song gespeichert",
   // Stage manager mode (Regia)
   "{name} is now the stage manager. Your audio stopped.": "{name} hat jetzt die Regie. Dein Audio wurde gestoppt.",
-  "Another admin is now the stage manager. Your audio stopped.": "Ein anderer Admin hat jetzt die Regie. Dein Audio wurde gestoppt.",
+  "Someone else is now the stage manager. Your audio stopped.": "Jemand anderes hat jetzt die Regie. Dein Audio wurde gestoppt.",
   "Take over as stage manager": "Regie übernehmen",
   "{name}’s device is the stage manager. Take over? Their audio stops.": "Das Gerät von {name} ist die Regie. Übernehmen? Dort stoppt das Audio.",
   "Another device is the stage manager. Take over? Its audio stops.": "Ein anderes Gerät ist die Regie. Übernehmen? Dort stoppt das Audio.",
@@ -5719,6 +5719,16 @@ const dict: Dictionary = {
   "Close this payout?": "Diese Auszahlung abschließen?",
   "{name} has not confirmed {amount} in 30 days. It will count as paid, on record as closed by an admin and not confirmed by the musician.": "{name} hat {amount} in 30 Tagen nicht bestätigt. Die Auszahlung zählt dann als bezahlt und bleibt vermerkt als von einem Admin abgeschlossen, nicht vom Musiker bestätigt.",
   "Close payout": "Auszahlung abschließen",
+  // The stage manager of one event, named by an admin (plans L4, 219).
+  "Back to Live": "Zurück zu Live",
+  "Back to Live?": "Zurück zu Live?",
+  "Admins only": "Nur die Admins",
+  "You are the stage manager for this event": "Du hast die Regie für dieses Event",
+  "In Live you play the audio and move everyone’s screen, like an admin.": "In Live startest du das Audio und steuerst den Bildschirm aller, wie ein Admin.",
+  "Plays the audio and moves everyone’s screen in Live. Admins always can.": "Startet das Audio und steuert in Live den Bildschirm aller. Admins können das immer.",
+  "Who is the stage manager": "Wer die Regie hat",
+  "No members to name yet: invite them to the band first.": "Noch keine Mitglieder zur Auswahl: Lade sie zuerst in die Band ein.",
+  "Needs internet to change.": "Zum Ändern brauchst du Internet.",
   // 223: member stats count only confirmed payouts; money sent and not confirmed is shown apart
   "{amount} not confirmed": "{amount} nicht bestätigt",
   "Paid {year}: {amount}, {sent} not confirmed, {owed} owed": "Bezahlt {year}: {amount}, {sent} nicht bestätigt, {owed} offen",

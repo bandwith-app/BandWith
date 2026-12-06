@@ -29,6 +29,8 @@ export interface PrefetchEvent {
   status?: string;
   eventType?: string;
   band_id?: string;
+  /** The member named this event's stage manager (219). */
+  stageManagerUserId?: string;
 }
 
 /** Events whose audio comes down by itself: confirmed gigs and rehearsals (never quotes or drafts). */
@@ -37,11 +39,22 @@ export function audioAutoFor(e: { status?: string; eventType?: string }): boolea
   return e.eventType === 'rehearsal' || e.status === 'REHEARSAL' || e.status === 'CONFIRMED';
 }
 
-/** Setlists to pre-download: confirmed band gigs and rehearsals in the window, where I can be the stage manager (admin). */
-export function prefetchSetlistIds(events: PrefetchEvent[], isAdmin: (bandId?: string) => boolean, today: string, days = PREFETCH_DAYS): string[] {
+/**
+ * Setlists to pre-download: confirmed band gigs and rehearsals in the window,
+ * where I can be the stage manager (an admin of the band, or the member
+ * named on that event: `userId`).
+ */
+export function prefetchSetlistIds(
+  events: PrefetchEvent[],
+  isAdmin: (bandId?: string) => boolean,
+  today: string,
+  days = PREFETCH_DAYS,
+  userId?: string | null,
+): string[] {
   const out: string[] = [];
   for (const e of events) {
-    if (!e.setlistId || !e.band_id || !isAdmin(e.band_id)) continue;
+    if (!e.setlistId || !e.band_id) continue;
+    if (!isAdmin(e.band_id) && !(!!userId && e.stageManagerUserId === userId)) continue;
     if (!audioAutoFor(e)) continue;
     if (!inPrefetchWindow(e.date, today, days)) continue;
     if (!out.includes(e.setlistId)) out.push(e.setlistId);

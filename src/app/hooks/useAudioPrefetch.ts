@@ -7,16 +7,17 @@ import { localToday, prefetchSetlistIds, type PrefetchEvent } from '@/lib/audioP
 const isOnline = () => (typeof navigator === 'undefined' ? true : navigator.onLine !== false);
 
 /**
- * When the app opens with internet: an admin's phone downloads the song files
- * of the setlists of its confirmed gigs and rehearsals in the next few days
+ * When the app opens with internet: the phone of whoever can be the stage
+ * manager (an admin, or the member named on a gig: `userId`) downloads the song
+ * files of the setlists of its confirmed gigs and rehearsals in the next few days
  * (lib/audioPrefetch), so the stage manager plays them with no signal. Native apps only
  * (the files go to the app's own storage; on the web the gig's
  * "Download audio" button does it). One file at a time; once per set of gigs,
  * and again when the internet comes back.
  */
-export function useAudioPrefetch(events: PrefetchEvent[], isAdmin: (bandId?: string) => boolean) {
+export function useAudioPrefetch(events: PrefetchEvent[], isAdmin: (bandId?: string) => boolean, userId?: string | null) {
   const native = Capacitor.isNativePlatform();
-  const ids = native ? prefetchSetlistIds(events, isAdmin, localToday()) : [];
+  const ids = native ? prefetchSetlistIds(events, isAdmin, localToday(), undefined, userId) : [];
   const key = ids.join('|');
   const idsRef = useRef(ids);
   idsRef.current = ids;

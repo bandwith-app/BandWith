@@ -1843,6 +1843,10 @@ const music: AreaModule = {
           text: "One admin's laptop or tablet, plugged into the mixer, is the stage manager: the only device that plays the songs' audio. When it plays a song, every screen in Live moves to that song, even out of the setlist order. Members' phones never play any sound.",
         },
         {
+          type: "p",
+          text: "An admin can let a member be the stage manager for one gig or rehearsal: open the event, tap **Stage manager** under the setlist (on a tablet it is on the first tab too), then the member's name. That member turns the stage manager on in Live like an admin, for that event only, and leaves its full screen with **Back to Live**. They play the audio and move everyone's screen; playing a song that isn't in the setlist and saving a new order stay with the admins. **Admins only** takes it back, and so does that member leaving the band. Changing it needs internet.",
+        },
+        {
           type: "steps",
           title: "Get ready before the gig",
           items: [
@@ -1870,7 +1874,7 @@ const music: AreaModule = {
           type: "table",
           head: ["Who", "What they see"],
           rows: [
-            ["The stage manager (an admin)", "The player, ▶ on every song with audio, where the sound goes (**Output**) and how many songs are ready."],
+            ["The stage manager (an admin, or the member named for the event)", "The player, ▶ on every song with audio, where the sound goes (**Output**) and how many songs are ready."],
             ["Other admins and members", "The song that's playing, with **Now playing** or **Paused** and the time. If you're on another song, **Go** takes you to it."],
             ["Everyone, when the stage manager leaves", "The strip goes away. Live works as before."],
           ],

@@ -103,7 +103,7 @@ export const liveV2Texts: AreaText['articles'] = [
           ["**Per le prove**", "**Click** e **Conteggio** aprono il click e le opzioni del conteggio (vedi [[stage-click]] e [[count-in]])."],
           ["**Mentre suona il brano**", "**Ripeti** e **Tap tempo** del leader, mostrati mentre la band suona il brano (vedi [[live-v2-lead-a-song]])."],
           ["Le tue note", "L’interruttore e i pulsanti delle tue note su questo brano (vedi [[my-notes-and-files]])."],
-          ["**Regia: audio da qui**", "Solo admin: fa di questo dispositivo quello che riproduce l’audio dei brani (vedi [[stage-manager]]). Quando riproduce, i suoi comandi tornano sullo schermo."],
+          ["**Regia: audio da qui**", "Gli admin, e il membro scelto come regia per l’evento: fa di questo dispositivo quello che riproduce l’audio dei brani (vedi [[stage-manager]]). Quando riproduce, i suoi comandi tornano sullo schermo."],
           ["**Schermo intero**", "Dà a Live tutto lo schermo. La striscia e i pulsanti restano."],
           ["**Esci dal live**", "Chiude Live."],
         ],

@@ -1833,6 +1833,10 @@ const music: AreaText = {
           text: "O notebook ou o tablet de um admin, ligado na mesa de som, é a cabine: o único aparelho que toca o áudio das músicas. Quando ele toca uma música, todas as telas no Live passam para essa música, mesmo fora da ordem do setlist. Os celulares dos membros nunca tocam som.",
         },
         {
+          type: "p",
+          text: "Um admin pode passar a cabine a um membro em um único show ou ensaio: abra o evento, toque em **Cabine** embaixo do setlist (no tablet ela também fica na primeira aba) e depois no nome do membro. Esse membro liga a cabine no Live como um admin, só naquele evento, e sai da tela dela com **Voltar ao Live**. Ele toca o áudio e move as telas de todos; tocar uma música fora do setlist e salvar uma nova ordem continuam com os admins. **Só os admins** pega de volta; ela também volta para os admins se esse membro sair da banda. Para mudar precisa de internet.",
+        },
+        {
           type: "steps",
           title: "Antes do show",
           items: [
@@ -1860,7 +1864,7 @@ const music: AreaText = {
           type: "table",
           head: ["Quem", "O que vê"],
           rows: [
-            ["A cabine (um admin)", "O player, ▶ em cada música com áudio, por onde sai o som (**Saída**) e quantas músicas estão prontas."],
+            ["A cabine (um admin, ou o membro escolhido para o evento)", "O player, ▶ em cada música com áudio, por onde sai o som (**Saída**) e quantas músicas estão prontas."],
             ["Os outros admins e os membros", "A música que está tocando, com **Tocando agora** ou **Em pausa** e o tempo. Se você estiver em outra música, **Ir** leva você até ela."],
             ["Todos, quando a cabine sai", "A faixa some. O Live funciona como antes."],
           ],

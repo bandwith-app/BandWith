@@ -4725,7 +4725,7 @@ const dict: Dictionary = {
   "Note saved on the whole song": "Nota guardada en toda la canción",
   // Stage manager mode (Regia)
   "{name} is now the stage manager. Your audio stopped.": "Ahora {name} lleva la cabina. Tu audio se ha parado.",
-  "Another admin is now the stage manager. Your audio stopped.": "Otro admin lleva ahora la cabina. Tu audio se ha parado.",
+  "Someone else is now the stage manager. Your audio stopped.": "Ahora otra persona lleva la cabina. Tu audio se ha parado.",
   "Take over as stage manager": "Tomar la cabina",
   "{name}’s device is the stage manager. Take over? Their audio stops.": "El dispositivo de {name} es la cabina. ¿La tomas tú? Su audio se para.",
   "Another device is the stage manager. Take over? Its audio stops.": "Otro dispositivo es la cabina. ¿La tomas tú? Su audio se para.",
@@ -5719,6 +5719,16 @@ const dict: Dictionary = {
   "Close this payout?": "¿Cerrar este pago?",
   "{name} has not confirmed {amount} in 30 days. It will count as paid, on record as closed by an admin and not confirmed by the musician.": "{name} no ha confirmado {amount} en 30 días. Contará como pagado y quedará registrado como cerrado por un admin, no confirmado por el músico.",
   "Close payout": "Cerrar pago",
+  // The stage manager of one event, named by an admin (plans L4, 219).
+  "Back to Live": "Volver a Live",
+  "Back to Live?": "¿Volver a Live?",
+  "Admins only": "Solo los admins",
+  "You are the stage manager for this event": "Llevas la cabina de este evento",
+  "In Live you play the audio and move everyone’s screen, like an admin.": "En Live pones el audio y mueves la pantalla de todos, como un admin.",
+  "Plays the audio and moves everyone’s screen in Live. Admins always can.": "Pone el audio y mueve la pantalla de todos en Live. Los admins siempre pueden.",
+  "Who is the stage manager": "Quién lleva la cabina",
+  "No members to name yet: invite them to the band first.": "Aún no hay miembros que elegir: invítalos primero a la banda.",
+  "Needs internet to change.": "Para cambiarlo hace falta internet.",
   // 223: member stats count only confirmed payouts; money sent and not confirmed is shown apart
   "{amount} not confirmed": "{amount} sin confirmar",
   "Paid {year}: {amount}, {sent} not confirmed, {owed} owed": "Pagado {year}: {amount}, {sent} sin confirmar, {owed} pendiente",

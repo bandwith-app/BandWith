@@ -48,6 +48,9 @@
 -- 217 and 218 (paid plans L2/L3, live since 12-06): markers in functions no later
 -- migration of the release redefines (217's bw_client_sends, bw_trg_plan_contracts and
 -- bw_quote_link_mark_sent; 218's bw_band_plan_usage) and their objects,
+-- 219 (the stage manager of one event, live since 12-06): its column, its three triggers,
+-- 180's guard on events reading the new column, and a line of each function it defines last
+-- (bw_stage_topic_allowed, bw_stage_admin_band, bw_stage_set_signer, bw_stage_manager_left),
 -- 223 (M1 follow-up, live since 12-06: bw_member_stats counts only closed payouts; a line of
 -- its final body and the new output column "sent"),
 -- 172 (live before this release), 173 and 170
@@ -65,7 +68,7 @@
 -- 183 → 187, 185 → 187, 175 → 192, 194 → 192, 171 → 201, 201 → 202, 202 → 203, 205 → 206, 178 → 207, 208 → 209, 211 → 212, 211 → 213, 203 → 215, 207 → 221, 183 → 217, 178 → 223, 221 → 223.
 -- Soft (no raise): 180 → 197, 192 → 193, 183 → 185 → 186 → 187,
 -- 175 → 178 → 193, 178 → 191, 205 → 208, 206 → 208. A row can be true out of order;
--- 175 → 178 → 193, 178 → 191, 205 → 208, 206 → 208, 206 → 209, 217 → 218. A row can be true out of order;
+-- 175 → 178 → 193, 178 → 191, 205 → 208, 206 → 208, 206 → 209, 217 → 218, 190 → 219, 191 → 219, 180 → 219. A row can be true out of order;
 -- redefined_functions.sql catches a wrong live body.
 -- The source column: the PR whose branch head the markers were taken from.
 --
@@ -191,6 +194,10 @@ marker(m, f, txt) AS (VALUES
   ('217', 'bw_trg_plan_contracts', 'AND NOT public.bw_client_engagement_sent(NEW.band_id, COALESCE(NEW.event_id::text, ''contract:'' || NEW.id::text)) THEN'),
   ('217', 'bw_quote_link_mark_sent', 'AND NOT public.bw_client_engagement_sent(v_band, public.bw_client_engagement_of_quote(p_quote_id)) THEN'),
   ('218', 'bw_band_plan_usage', 'FROM unnest(ARRAY[''client_events_month'', ''admins'', ''storage_mb'']) AS k;'),
+  ('219', 'bw_stage_topic_allowed', 'IF public.bw_is_stage_manager(ev::uuid) THEN'),
+  ('219', 'bw_stage_admin_band', 'IF band IS NULL OR NOT (public.bw_is_band_admin(band) OR public.bw_is_stage_manager(p_event_id)) THEN'),
+  ('219', 'bw_stage_set_signer', 'AND (COALESCE(is_admin, false) OR e.stage_manager_user_id = auth.uid())'),
+  ('219', 'bw_stage_manager_left', 'WHERE e.band_id = OLD.band_id AND e.stage_manager_user_id = OLD.user_id;'),
   ('223', 'bw_member_stats', 'EXISTS (SELECT 1 FROM payout_receipts pr WHERE pr.event_id = em.event_id AND pr.user_id = em.user_id) AS closed,')
 ),
 -- Where each proof comes from: the PR that owns the migration
@@ -242,6 +249,7 @@ source(m, pr) AS (VALUES
   ('221', '#475'),
   ('217', '#476'),
   ('218', '#476'),
+  ('219', '#474'),
   ('223', '#482')
 ),
 marked(m, ok, fns) AS (
@@ -458,6 +466,16 @@ FROM (VALUES
   ('218', EXISTS (SELECT 1 FROM fn WHERE n = 'bw_band_plan_usage')
           AND NOT EXISTS (SELECT 1 FROM fn WHERE n IN ('bw_trg_plan_deputies', 'bw_trg_plan_gear', 'bw_trg_plan_templates')),
           'function bw_band_plan_usage; functions bw_trg_plan_deputies, bw_trg_plan_gear, bw_trg_plan_templates gone'),
+  -- 219 (paid plans L4): an admin names a member as the stage manager of one event.
+  -- 180's guard counts only where 180 is in (219 leaves the trigger alone without it).
+  ('219', EXISTS (SELECT 1 FROM col WHERE t = 'events' AND c = 'stage_manager_user_id')
+          AND EXISTS (SELECT 1 FROM fn WHERE n = 'bw_is_stage_manager')
+          AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_stage_manager_member' AND tg.tgrelid = to_regclass('public.events'))
+          AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_stage_manager_changed' AND tg.tgrelid = to_regclass('public.events'))
+          AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_stage_manager_left' AND tg.tgrelid = to_regclass('public.band_members'))
+          AND NOT EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_deleting_account_writes' AND tg.tgrelid = to_regclass('public.events')
+                          AND strpos(pg_get_triggerdef(tg.oid), 'stage_manager_user_id') = 0),
+          'column events.stage_manager_user_id; function bw_is_stage_manager; triggers bw_stage_manager_member and bw_stage_manager_changed on events, bw_stage_manager_left on band_members; bw_deleting_account_writes on events reads the new column'),
   -- 223 (M1 follow-up): bw_member_stats counts only closed payouts as paid and returns
   -- money sent and not confirmed apart (178's version has no "sent" column).
   ('223', EXISTS (SELECT 1 FROM pg_proc p WHERE p.pronamespace = 'public'::regnamespace AND p.proname = 'bw_member_stats' AND 'sent' = ANY (p.proargnames)),

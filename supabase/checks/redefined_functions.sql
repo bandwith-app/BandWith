@@ -31,7 +31,8 @@
 -- Soft (no raise; a wrong order leaves a wrong body, which a row here
 -- catches): 180 → 197 (bw_withdraw_song_suggestion starts from 180's body),
 -- 178 → 191 (without 178, 191's DO block does nothing), 217 → 218 (218 re-creates
--- 217's plan counts without the three unlimited keys).
+-- 217's plan counts without the three unlimited keys), 190 → 219 and 191 → 219
+-- (219 re-creates their Live functions for the gig's stage manager).
 SELECT v.fn AS function,
        v.final AS final_migration,
        v.replaces,
@@ -92,7 +93,11 @@ FROM (VALUES
   ('bw_quote_link_message', '187', '183', 'IF p_token IS NULL OR p_token !~ ''^[0-9a-f]{64}$'' THEN RETURN NULL; END IF;'),
   -- 191's own body; with 178 in, its DO block adds the quote guard after this text.
   ('bw_stage_key', '191', '178', 'OR NOT public.bw_can_view_event(p_event_id)'),
-  ('bw_stage_topic_allowed', '191', '178', 'RETURN public.bw_is_band_admin(band) AND public.bw_can_view_event(ev::uuid);'),
+  -- 219 re-creates 191's and 190's for the member an admin names stage manager of one
+  -- event (190 → 219, 191 → 219); it keeps the lines release_migrations.sql proves 190 and 191 by.
+  ('bw_stage_topic_allowed', '219', '178, 191', 'IF public.bw_is_stage_manager(ev::uuid) THEN'),
+  ('bw_stage_admin_band', '219', '190', 'IF band IS NULL OR NOT (public.bw_is_band_admin(band) OR public.bw_is_stage_manager(p_event_id)) THEN'),
+  ('bw_stage_set_signer', '219', '190', 'AND (COALESCE(is_admin, false) OR e.stage_manager_user_id = auth.uid())'),
   -- 180 → 197: the same body on the 11-22 heads (197 starts from 180's); the
   -- marker tells it from main's 108.
   ('bw_withdraw_song_suggestion', '197', '108', 'EXECUTE ''SELECT public.bw_song_files_left_unused($1)'' INTO v_files')

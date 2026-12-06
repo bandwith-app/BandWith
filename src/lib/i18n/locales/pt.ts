@@ -4725,7 +4725,7 @@ const dict: Dictionary = {
   "Note saved on the whole song": "Nota salva na música inteira",
   // Stage manager mode (Regia)
   "{name} is now the stage manager. Your audio stopped.": "Agora {name} está na cabine. Seu áudio parou.",
-  "Another admin is now the stage manager. Your audio stopped.": "Outro admin está agora na cabine. Seu áudio parou.",
+  "Someone else is now the stage manager. Your audio stopped.": "Agora outra pessoa está na cabine. Seu áudio parou.",
   "Take over as stage manager": "Assumir a cabine",
   "{name}’s device is the stage manager. Take over? Their audio stops.": "O aparelho de {name} é a cabine. Assumir? O áudio dele para.",
   "Another device is the stage manager. Take over? Its audio stops.": "Outro aparelho é a cabine. Assumir? O áudio dele para.",
@@ -5719,6 +5719,16 @@ const dict: Dictionary = {
   "Close this payout?": "Fechar este pagamento?",
   "{name} has not confirmed {amount} in 30 days. It will count as paid, on record as closed by an admin and not confirmed by the musician.": "{name} não confirmou {amount} em 30 dias. Vai contar como pago e ficar registrado como fechado por um admin, não confirmado pelo músico.",
   "Close payout": "Fechar pagamento",
+  // The stage manager of one event, named by an admin (plans L4, 219).
+  "Back to Live": "Voltar ao Live",
+  "Back to Live?": "Voltar ao Live?",
+  "Admins only": "Só os admins",
+  "You are the stage manager for this event": "A cabine deste evento é sua",
+  "In Live you play the audio and move everyone’s screen, like an admin.": "No Live você toca o áudio e move a tela de todos, como um admin.",
+  "Plays the audio and moves everyone’s screen in Live. Admins always can.": "Toca o áudio e move a tela de todos no Live. Os admins sempre podem.",
+  "Who is the stage manager": "Quem está na cabine",
+  "No members to name yet: invite them to the band first.": "Ainda não há membros para escolher: convide-os para a banda primeiro.",
+  "Needs internet to change.": "Precisa de internet para mudar.",
   // 223: member stats count only confirmed payouts; money sent and not confirmed is shown apart
   "{amount} not confirmed": "{amount} não confirmado",
   "Paid {year}: {amount}, {sent} not confirmed, {owed} owed": "Pago {year}: {amount}, {sent} não confirmado, {owed} em dívida",

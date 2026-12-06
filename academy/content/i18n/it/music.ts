@@ -1833,6 +1833,10 @@ const music: AreaText = {
           text: "Il portatile o il tablet di un admin, collegato al mixer, fa da regia: è l’unico dispositivo che suona l’audio dei brani. Quando suona un brano, tutti gli schermi in Live passano a quel brano, anche fuori dall’ordine della scaletta. I telefoni dei membri non suonano mai.",
         },
         {
+          type: "p",
+          text: "Un admin può affidare la regia a un membro per un solo gig o una sola prova: apri l’evento, tocca **Regia** sotto la scaletta (sul tablet è anche nella prima scheda), poi il nome del membro. Quel membro accende la regia in Live come un admin, solo per quell’evento, e dal suo schermo esce con **Torna a Live**. Suona l’audio e muove gli schermi di tutti; suonare un brano fuori scaletta e salvare un nuovo ordine restano agli admin. **Solo gli admin** la riprende; torna agli admin anche se quel membro lascia la band. Per cambiarla serve internet.",
+        },
+        {
           type: "steps",
           title: "Prima del gig",
           items: [
@@ -1860,7 +1864,7 @@ const music: AreaText = {
           type: "table",
           head: ["Chi", "Cosa vede"],
           rows: [
-            ["La regia (un admin)", "Il player, ▶ su ogni brano con l’audio, dove esce il suono (**Uscita**) e quanti brani sono pronti."],
+            ["La regia (un admin, o il membro scelto per l’evento)", "Il player, ▶ su ogni brano con l’audio, dove esce il suono (**Uscita**) e quanti brani sono pronti."],
             ["Gli altri admin e i membri", "Il brano in play, con **In riproduzione** o **In pausa** e il tempo. Se sei su un altro brano, **Vai** ti porta lì."],
             ["Tutti, quando la regia esce", "La striscia sparisce. Live funziona come prima."],
           ],
