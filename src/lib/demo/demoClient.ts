@@ -1216,6 +1216,27 @@ function demoBandleaderOffer() {
   };
 }
 
+/** 220 bw_founder_status: the band's admins only. */
+function demoFounderStatus(band: string) {
+  const admin = (b: unknown) =>
+    table('band_members').some((r) => r.band_id === b && r.user_id === DEMO_USER.id && r.role === 'admin' && r.is_active !== false);
+  if (!admin(band)) return null;
+  const now = Date.now();
+  const live = ['active', 'trialing', 'past_due'];
+  const founder = (f: Row) =>
+    f.reason === 'founding' && !f.ended_at && (
+      Date.parse(String(f.window_until)) > now ||
+      table('band_plans').some((bp) => bp.band_id === f.band_id && table('billing_accounts').some((a) => a.id === bp.billing_account_id && a.founding === true && live.includes(String(a.status))))
+    );
+  const mine = table('plan_founders').find((f) => f.band_id === band) ?? null;
+  return {
+    founder: !!mine && founder(mine),
+    partner: mine?.reason === 'partner' && !mine.ended_at,
+    window_until: mine && founder(mine) ? mine.window_until ?? null : null,
+    bandleader_founder: table('plan_founders').some((f) => founder(f) && admin(f.band_id)),
+  };
+}
+
 /** 164 bw_trial_days: plan_settings.trial_days, 1–90. */
 function demoTrialDays(): number | null {
   const v = table('plan_settings').find((r) => r.key === 'trial_days')?.value;
@@ -1502,6 +1523,11 @@ const rpcOnline = (fn: string, args: Row = {}) => {
     // Bandleader (222): the demo user's admin bands, same rules as the server.
     case 'bw_bandleader_offer': {
       data = demoBandleaderOffer();
+      break;
+    }
+    // Founding bands (220): the demo's plan_founders rows, same rules as the server.
+    case 'bw_founder_status': {
+      data = demoFounderStatus(String(args.p_band_id));
       break;
     }
     // Grants (164): the trial, same rules as the server.

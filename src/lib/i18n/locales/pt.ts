@@ -5747,6 +5747,10 @@ const dict: Dictionary = {
   "One plan for the person who runs two or more bands: Pro on each of them.": "Um plano para quem administra duas ou mais bandas: Pro em cada uma.",
   "Bands you run": "Bandas que você administra",
   "this band": "esta banda",
+  "Founding band": "Banda fundadora",
+  "Pro is free until {date}. Choose a plan before then and the founding price stays for as long as the plan is active.": "O Pro é grátis até {date}. Escolha um plano antes disso e o preço de fundador se mantém enquanto o plano estiver ativo.",
+  "Choose a plan before {date} and the founding price stays for as long as the plan is active.": "Escolha um plano antes de {date} e o preço de fundador se mantém enquanto o plano estiver ativo.",
+  "Your plan keeps the founding price for as long as it stays active.": "Seu plano mantém o preço de fundador enquanto continuar ativo.",
 };
 
 export default dict;

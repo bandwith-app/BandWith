@@ -95,7 +95,7 @@ Each PR: failing-first tests, lint + types + vitest before push, required checks
 | L4 | Regia for a member, per gig, enforced on the server | 219 | — (parallel) |
 | M1 | Member payouts: shares locked until the client paid in full; per-member "Pay" (prefilled link where one exists, copy recipient + amount for bank-app rails, free text "Other", cash and check; methods by member country; no dedicated method for Russia); a payout closes only when the member taps "Received"; reminders after 3 days; payout details visible only to the member and the band's admins | 221 (new table + grants: explicit OK) | — (parallel) |
 | L5 | Bandleader in the app and on the server (§0.2) | 222 (adds a column and functions; changes the resolver: explicit OK) | L1 |
-| L6 | Founding report and grant with the §0.4 rule | 220 | L1 |
+| L6 | Founding report and grant with the §0.4 rule; founding status in Settings → Plan | 220 (replaces 164's report: explicit OK) | L1 |
 | L7 | Billing: RevenueCat SDK in the app, webhook → our tables, Paddle web checkout and portal, renewal notice, daily reconciliation; sandbox / Test Store first | functions | L5 |
 | L8 | Plan screen and prompts in every language; Academy, both handbooks, demo data | — | L1–L7 |
 | L9 | Release gate: everything with plans off (identical to today) and on in demo; simulators, Android emulator, Duo postures; launch drill on the owner's test band | — | all |
@@ -380,6 +380,16 @@ Built in P5 (migration 164), with these choices:
 - **Partner band** (by hand, when the user says so): `INSERT INTO public.band_plans (band_id, plan, source, status, grant_reason) VALUES ('<band id>', 'pro', 'grant', 'active', 'partner');` (no `grant_until` = forever).
 - **Before the end**: a card on Home for the admins in the last 7 days of a trial or a grant (`PlanEndingCard`, dismissed per band and date), and a daily job (`bw-plan-ending-notices`, 08:10 UTC) that leaves an inbox note to each admin 7 days and 1 day before, in their language, once each, only while `plans_enforced` is on.
 - **Not yet**: the push for that note (the push dispatcher `bw_trg_dispatch_push` would need `system/plan_ending` added; a one-line change, kept for the release candidate) and the email (needs the user's approval of the template first).
+
+Built in L6 (migration 220), replacing 164's report and the two hand-written statements above:
+
+- **Rules**: `plan_settings.founding_rules` = `{"launch_date": "YYYY-MM-DD", "window_months": n, "exclude_band_ids": [...], "partner_band_ids": [...]}`, written by hand in the database (never in this repository). The launch day starts at midnight in New York. No rules = no candidates and no grant.
+- **Report** `bw_founding_candidates()` (service role): every band created before the launch with at least one `events` row created before it, not excluded, plus the partner bands; with members, first event, events before the launch, current plan.
+- **Grant** `bw_founding_grant()` (service role, launch day, with the owner's OK after the report; idempotent): `plan_founders` gets one row per band (`founding` with `window_until` = launch + window, or `partner`); `band_plans` gets the Pro grant (`founding` until the window's end, `partner` forever) unless the band already pays or holds a live grant. Returns the counts. `BW_FOUNDING_RULES_MISSING` without the rules.
+- **Price kept**: `billing_accounts.founding` is set by checkout (L7) when a plan is bought at the founding price inside the window; the band keeps it while that account is active, trialing or past due. `plan_founders.ended_at` ends it by hand.
+- **App**: `bw_founder_status(band)` (admins only) → `{founder, partner, window_until, bandleader_founder}`; Settings → Plan shows a "Founding band" note to admins (`src/lib/founding.ts`). No prices in the app or the repository: checkout (L7) picks the founder offering.
+- **Owner data before launch** (database only): the launch date, `window_months` = 3, the test bands' ids in `exclude_band_ids`, the partner band's id in `partner_band_ids`.
+- **Owner decisions (2026-12-06)**: no minimum of members (the rule above). `exclude_band_ids` holds the test bands and one more beta band the owner took out of the founders; `partner_band_ids` holds the partner band. Bands are named only in the database (this repository is public); the report must match these decisions when `founding_rules` is written at launch, with the owner's go.
 
 ## 7. Old app versions and the minimum version
 

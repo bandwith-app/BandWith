@@ -24,14 +24,18 @@ const TABLES = ['plan_limits', 'plan_settings', 'billing_accounts', 'band_plans'
 const TRIAL_START =
   /INSERT INTO public\.band_plans \(band_id, plan, source, status, trial_ends_at\)\s+VALUES \(p_band_id, 'pro', 'trial', 'trialing', now\(\) \+ make_interval\(days => v_days\)\);/;
 // And the Bandleader sync (222): it runs for the webhook and the daily job,
-// service role only, never when the migration is applied. Exempted as one
-// whole function, in that file only.
+// service role only, never when the migration is applied. And the founding
+// grant (220): run by hand on launch day with the owner's OK, service role
+// only. Each exempted as one whole function, in its own file only.
 const BANDLEADER_SYNC = /CREATE OR REPLACE FUNCTION public\.bw_bandleader_sync\(p_account_id uuid\)[\s\S]*?\$function\$;/;
+const FOUNDING_GRANT = /CREATE OR REPLACE FUNCTION public\.bw_founding_grant\(\)[\s\S]*?\$function\$;/;
 const withoutTrialStart = (path: string, body: string) =>
   path.endsWith('/164_plan_grants.sql')
     ? body.replace(TRIAL_START, '')
     : path.endsWith('/222_plans_bandleader_coverage.sql')
       ? body.replace(BANDLEADER_SYNC, '')
+      : path.endsWith('/220_plans_founding_bands.sql')
+        ? body.replace(FOUNDING_GRANT, '')
       : body;
 
 describe('160 paid plans', () => {
@@ -62,6 +66,14 @@ describe('160 paid plans', () => {
     expect(body).toMatch(BANDLEADER_SYNC);
     expect(body).toMatch(/REVOKE ALL ON FUNCTION public\.bw_bandleader_sync\(uuid\) FROM PUBLIC, anon, authenticated;/);
     expect(body).not.toMatch(/GRANT EXECUTE ON FUNCTION public\.bw_bandleader_sync/);
+  });
+
+  it('the founding grant in 220 is the other exempted write: service role only, still there', () => {
+    const path = Object.keys(ALL).find((k) => k.endsWith('/220_plans_founding_bands.sql'))!;
+    const body = noComments(ALL[path]);
+    expect(body).toMatch(FOUNDING_GRANT);
+    expect(body).toMatch(/REVOKE ALL ON FUNCTION public\.bw_founding_grant\(\) FROM PUBLIC, anon, authenticated;/);
+    expect(body).not.toMatch(/GRANT EXECUTE ON FUNCTION public\.bw_founding_grant/);
   });
 
   it('every table: RLS on, no direct access (read through the RPC only)', () => {
