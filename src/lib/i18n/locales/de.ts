@@ -2343,6 +2343,9 @@ const dict: Dictionary = {
   "Paid {year}: {amount}, {owed} owed": "Bezahlt {year}: {amount}, {owed} offen",
   "Paid · {year}": "Bezahlt · {year}",
   "{amount} · {owed} owed": "{amount} · {owed} offen",
+  // 223: member stats count only confirmed payouts; money sent and not confirmed is shown apart
+  "{amount} not confirmed": "{amount} nicht bestätigt",
+  "Paid {year}: {amount}, {sent} not confirmed, {owed} owed": "Bezahlt {year}: {amount}, {sent} nicht bestätigt, {owed} offen",
   "Next for {name}": "Als Nächstes für {name}",
   "Contacts": "Kontakte",
   "Copy {value}": "{value} kopieren",

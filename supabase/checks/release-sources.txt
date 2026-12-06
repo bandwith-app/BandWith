@@ -53,3 +53,4 @@
 217 #476 feat/plans-l2-client-events 18ee858d
 218 #476 feat/plans-l2-client-events 18ee858d
 219 #474 feat/regia-member 93d39895
+223 #482 fix/member-stats-confirmed 42c49b2e

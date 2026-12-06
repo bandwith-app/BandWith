@@ -27,7 +27,7 @@
 -- Orders these rows depend on (docs/release-checklist.md, "Constraints").
 -- Hard (the later migration raises without the earlier one): 170 → 198, 170 → 171,
 -- 178 → 182, 175 → 193, 175 → 181, 193 → 181, 183 → 187, 185 → 187,
--- 175 → 192, 194 → 192, 205 → 206, 208 → 209, 183 → 217.
+-- 175 → 192, 194 → 192, 205 → 206, 208 → 209, 183 → 217, 178 → 223.
 -- Soft (no raise; a wrong order leaves a wrong body, which a row here
 -- catches): 180 → 197 (bw_withdraw_song_suggestion starts from 180's body),
 -- 178 → 191 (without 178, 191's DO block does nothing), 217 → 218 (218 re-creates
@@ -40,6 +40,9 @@ SELECT v.fn AS function,
                    FROM pg_proc p
                   WHERE p.pronamespace = 'public'::regnamespace AND p.proname = v.fn), false) AS ok
 FROM (VALUES
+  -- 223 re-creates 178's member stats: paid = payouts closed by a receipt (221), sent apart
+  -- (178 → 223 and 221 → 223, hard: plain SQL over 178's bw_event_quote_private and 221's table).
+  ('bw_member_stats', '223', '178', 'EXISTS (SELECT 1 FROM payout_receipts pr WHERE pr.event_id = em.event_id AND pr.user_id = em.user_id) AS closed,'),
   -- 217 re-creates 183's send guard for client events (183 → 217, hard); 218 re-creates
   -- 217's counts without deputies, custom_templates and gear_items (217 → 218).
   ('bw_quote_link_mark_sent', '217', '183', 'AND NOT public.bw_client_engagement_sent(v_band, public.bw_client_engagement_of_quote(p_quote_id)) THEN'),

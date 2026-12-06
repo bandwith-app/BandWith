@@ -150,8 +150,9 @@ export const MemberStatsCard: React.FC<{ bandId: string; isAdmin: boolean; curre
                         {s.earned > 0 && <span className="bw-label-md shrink-0 tabular-nums">{money(s.earned)}</span>}
                       </div>
                       <p className="bw-body-sm text-muted-foreground [overflow-wrap:anywhere]">{facts.join(' · ')}</p>
-                      {(owed > 0 || !s.is_active) && (
+                      {(owed > 0 || s.sent > 0 || !s.is_active) && (
                         <div className="flex flex-wrap items-center gap-2">
+                          {s.sent > 0 && <Tag>{t('{amount} not confirmed', { amount: money(s.sent) })}</Tag>}
                           {owed > 0 && <Tag>{t('{amount} not paid yet', { amount: money(owed) })}</Tag>}
                           {!s.is_active && <Tag>{t('Former member')}</Tag>}
                         </div>

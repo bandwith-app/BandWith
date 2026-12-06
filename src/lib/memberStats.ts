@@ -1,8 +1,14 @@
 /**
  * Member stats (Phase 4.4). The database computes them in bw_member_stats
- * (migration 083): admins get every member's row, other members only their
- * own. memberStatsFromRows() is the same aggregation in TypeScript, for the
- * demo client and the tests; keep the two in step.
+ * (migration 083, last redefined by 223): admins get every member's row,
+ * other members only their own. memberStatsFromRows() is the same
+ * aggregation in TypeScript, for the demo client and the tests; keep the two
+ * in step.
+ *
+ * Money (223): `paid` is only payouts that are closed (the member's
+ * "Received", an admin's close after 30 days, or paid before 221); `sent` is
+ * money an admin marked and nobody confirmed yet. earned - paid - sent is
+ * what nobody has paid.
  */
 
 export interface MemberStats {
@@ -14,7 +20,10 @@ export interface MemberStats {
   declined: number;
   pending: number;
   earned: number;
+  /** Closed payouts only. On a database before 223: every payout an admin marked. */
   paid: number;
+  /** Marked by an admin, not confirmed yet. Zero on a database before 223. */
+  sent: number;
 }
 
 /** One lineup row joined with its event. */
@@ -24,6 +33,8 @@ export interface MemberEventRow {
   answer?: string | null;
   fee?: number | string | null;
   paid_at?: string | null;
+  /** The payout has a receipt (221). Absent: a database before 221, where marked = paid. */
+  closed?: boolean | null;
   event_date: string; // YYYY-MM-DD
   event_type?: string | null;
   event_status?: string | null;
@@ -51,6 +62,7 @@ export function memberStatsFromRows(
       pending: 0,
       earned: 0,
       paid: 0,
+      sent: 0,
     });
   }
   for (const r of rows) {
@@ -66,7 +78,8 @@ export function memberStatsFromRows(
       s.gigs_played += 1;
       const fee = Number(r.fee) || 0;
       s.earned += fee;
-      if (r.paid_at) s.paid += fee;
+      if (r.paid_at && r.closed !== false) s.paid += fee;
+      if (r.paid_at && r.closed === false) s.sent += fee;
     }
     if (bookedGig && !past) s.gigs_upcoming += 1;
     if (rehearsal && !cancelled && answer === 'confirmed' && past) s.rehearsals += 1;
@@ -76,8 +89,9 @@ export function memberStatsFromRows(
   return [...out.values()];
 }
 
-/** Fee earned for gigs played and not paid yet. */
-export const stillOwed = (s: Pick<MemberStats, 'earned' | 'paid'>) => Math.max(0, (Number(s.earned) || 0) - (Number(s.paid) || 0));
+/** Fee earned for gigs played that nobody has paid yet: money sent and not confirmed is on its way, not owed. */
+export const stillOwed = (s: Pick<MemberStats, 'earned' | 'paid'> & { sent?: number }) =>
+  Math.max(0, Math.round(((Number(s.earned) || 0) - (Number(s.paid) || 0) - (Number(s.sent) || 0)) * 100) / 100);
 
 /**
  * Order for the list: the viewer first, then active members by gigs
