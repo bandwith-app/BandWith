@@ -25,7 +25,7 @@ const ent = (over: Partial<Entitlements> = {}): Entitlements => ({
 describe('plan text: the name', () => {
   it('product names stay English; the beta reads as Free', () => {
     expect(planName(ent({ plan: 'pro' }))).toBe('Pro');
-    expect(planName(ent({ plan: 'maestro' }))).toBe('Maestro');
+    expect(planName(ent({ plan: 'bandleader' }))).toBe('Bandleader');
     expect(planName(ent({ plan: 'pro', enforced: false }))).toBe('Free');
     expect(planName(null)).toBe('Free');
   });

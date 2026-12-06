@@ -250,6 +250,15 @@ export const getBand = async (bandId: string): Promise<{ data: BandWithMembers |
   }
 };
 
+/** The device's IANA time zone, or null when the runtime does not say. */
+function deviceTimeZone(): string | null {
+  try {
+    return Intl.DateTimeFormat().resolvedOptions().timeZone || null;
+  } catch {
+    return null;
+  }
+}
+
 /**
  * Create a new band. The DB trigger `handle_new_band` will automatically
  * add the creator as an 'admin' member in band_members.
@@ -273,19 +282,24 @@ export const createBand = async (bandData: {
       .replace(/(^-|-$)/g, '');
     const slug = `${slugBase}-${Date.now().toString(36)}`;
 
-    const { data, error } = await supabase
-      .from('bands')
-      .insert({
-        name: bandData.name,
-        description: bandData.description || null,
-        logo_url: bandData.logo_url || null,
-        genre: bandData.genre?.trim() || null,
-        website: bandData.website?.trim() || null,
-        slug,
-        created_by: user.id,
-      })
-      .select(BAND_PUBLIC_COLUMNS)
-      .single();
+    const row = {
+      name: bandData.name,
+      description: bandData.description || null,
+      logo_url: bandData.logo_url || null,
+      genre: bandData.genre?.trim() || null,
+      website: bandData.website?.trim() || null,
+      slug,
+      created_by: user.id,
+    };
+    // The band's own time zone sets its month for the plan counts (216).
+    // A server without the column yet (42703) still creates the band.
+    const timeZone = deviceTimeZone();
+    const insertBand = (values: typeof row & { time_zone?: string }) =>
+      supabase.from('bands').insert(values).select(BAND_PUBLIC_COLUMNS).single();
+    let { data, error } = await insertBand(timeZone ? { ...row, time_zone: timeZone } : row);
+    if (error && timeZone && (error as { code?: string }).code === '42703') {
+      ({ data, error } = await insertBand(row));
+    }
 
     if (error) throw error;
 

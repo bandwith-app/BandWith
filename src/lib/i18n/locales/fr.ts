@@ -4601,7 +4601,7 @@ const dict: Dictionary = {
   "Update BandWith": "Mettre à jour BandWith",
   // Paid plans (P3a)
   "Plans start on {date}": "Les formules commencent le {date}",
-  "Free stays free, with every tool. Pro and Maestro add more room for busy bands.": "Free reste gratuit, avec tous les outils. Pro et Maestro donnent plus de place aux groupes très actifs.",
+  "Free stays free, with every tool. Pro and Bandleader add more room for busy bands.": "Free reste gratuit, avec tous les outils. Pro et Bandleader donnent plus de place aux groupes très actifs.",
   "Dismiss plans notice": "Fermer l’avis sur les formules",
   "Plans are per band. Join or create a band to see its plan.": "Les formules sont par groupe. Rejoignez ou créez un groupe pour voir sa formule.",
   "What your band uses": "Ce que votre groupe utilise",
