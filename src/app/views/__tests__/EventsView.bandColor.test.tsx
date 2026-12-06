@@ -124,6 +124,18 @@ describe('Calendar, several bands: each band’s mark', () => {
     expect(dots(picker.getByRole('button', { name: /Late Set/ }))).toEqual(['tangerine']);
   });
 
+  it('closed Duo: the band filter wraps like the type filter, clear of the clock block', async () => {
+    renderCalendar();
+    expect(screen.getByRole('group', { name: 'Filter by band' }).className).toMatch(/(^| )bw-band-pills( |$)/);
+    // The stylesheet from disk (no node types in the app's tsconfig).
+    const FS = 'node:fs';
+    const { readFileSync } = (await import(/* @vite-ignore */ FS)) as { readFileSync: (p: string, enc: 'utf8') => string };
+    const cwd = (globalThis as unknown as { process: { cwd: () => string } }).process.cwd();
+    const css = readFileSync(`${cwd}/src/styles/index.css`, 'utf8');
+    const rule = css.match(/([^{}]*\.bw-type-pills[^{}]*)\{[^}]*flex-wrap:\s*wrap/);
+    expect(rule?.[1]).toMatch(/\[data-bw-posture="closed"\] \.bw-band-pills/);
+  });
+
   it('a day with several events: a long title takes a second line instead of being cut', () => {
     renderCalendar();
     fireEvent.click(cell(12));

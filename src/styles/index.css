@@ -1010,8 +1010,10 @@ span.bw-voice-bv[data-voice-cont='true'] {
 
 /* Closed iPhone Duo: the Calendar's type filters wrap instead of running
    into the clock / camera block (84 × 174 pt on the device), where Drafts
-   was cut off beside the clock (release checklist P8). */
-:root[data-bw-rail-host][data-bw-posture="closed"] .bw-type-pills {
+   was cut off beside the clock (release checklist P8). The band filter of
+   someone who plays in several bands does the same. */
+:root[data-bw-rail-host][data-bw-posture="closed"] .bw-type-pills,
+:root[data-bw-rail-host][data-bw-posture="closed"] .bw-band-pills {
   flex-wrap: wrap;
   overflow-x: visible;
 }

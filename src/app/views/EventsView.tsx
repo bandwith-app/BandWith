@@ -400,7 +400,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
   // Band filter pills (Selector, as the type filters): a group so screen
   // readers tell it from the type row, which also starts with "All".
   const bandPills = bandFilterOptions.length > 0 ? (
-    <div role="group" aria-label={t('Filter by band')} className="flex gap-2 items-center shrink-0 overflow-x-auto scrollbar-hide -mx-4 px-4">
+    <div role="group" aria-label={t('Filter by band')} className="bw-band-pills flex gap-2 items-center shrink-0 overflow-x-auto scrollbar-hide -mx-4 px-4">
       {bandFilterOptions.map((o) => (
         <Selector key={o.id} size="sm" selected={selectedBandPill === o.id} onClick={() => onBandPillClick(o.id)} className="max-w-[60vw]">
           <span className="flex items-center gap-1.5 min-w-0">
