@@ -37,6 +37,8 @@ export interface BandPlanRow {
   trial_ends_at?: string | null;
   grant_until?: string | null;
   past_due_since?: string | null;
+  /** Bandleader band whose payer is no longer its admin: covered until then (222). */
+  covered_until?: string | null;
 }
 
 export interface Entitlements {
@@ -86,6 +88,8 @@ export function resolvePlan(row: BandPlanRow | null | undefined, now: Date, grac
     const until = time(row.grant_until);
     return until === null || until > at ? row.plan : 'free';
   }
+  const covered = time(row.covered_until);
+  if (covered !== null && covered <= at) return 'free';
   if (row.status === 'active' || row.status === 'trialing') return row.plan;
   if (row.status === 'past_due') {
     const since = time(row.past_due_since);

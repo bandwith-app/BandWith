@@ -11,7 +11,7 @@ import { voicesKey } from '@/lib/voicesKey';
 import { toLocalDateString } from '@/lib/dates';
 import { memberStatsFromRows } from '@/lib/memberStats';
 import { freeSlotsFromRows, type MemberCommitment } from '@/lib/freeSlots';
-import { computeEntitlements, limitFor, type BandPlanRow, type Entitlements, type LimitKey } from '@/lib/plans';
+import { computeEntitlements, limitFor, resolvePlan, type BandPlanRow, type Entitlements, type LimitKey } from '@/lib/plans';
 import { reportPlanLimit } from '@/lib/planLimit';
 import { isDateHoldType, isQuoteStageEvent } from '@/lib/dateHoldRules';
 import { applyDemoFixtures, demoFileUrl } from './fixtures/tempoTestSong';
@@ -1172,6 +1172,50 @@ function snakeEntitlements(e: Entitlements | null) {
   };
 }
 
+/** 222 bw_bandleader_offer, for the demo user: same rules as the server. */
+function demoBandleaderOffer() {
+  const capRaw = table('plan_settings').find((r) => r.key === 'bandleader_band_cap')?.value;
+  const cap = typeof capRaw === 'number' && capRaw >= 1 ? Math.floor(capRaw) : null;
+  const live = ['active', 'trialing', 'past_due'];
+  const acct = table('billing_accounts').find((r) => r.payer_user_id === DEMO_USER.id && r.plan === 'bandleader' && live.includes(String(r.status))) ?? null;
+  const freeLimit = (key: string) => {
+    const v = table('plan_limits').find((r) => r.plan === 'free' && r.key === key)?.value;
+    return typeof v === 'number' ? v : null;
+  };
+  const admin = table('band_members').filter((r) => r.user_id === DEMO_USER.id && r.role === 'admin' && r.is_active !== false);
+  const bands = admin.map((m) => {
+    const band = String(m.band_id);
+    const row = table('band_plans').find((r) => r.band_id === band) ?? null;
+    const other = row?.billing_account_id ? table('billing_accounts').find((r) => r.id === row.billing_account_id) ?? null : null;
+    const grace = table('plan_settings').find((r) => r.key === 'grace_days')?.value;
+    const plan = resolvePlan(row as BandPlanRow | null, new Date(), typeof grace === 'number' ? grace : null);
+    const usage = demoUsage(band);
+    const at = (key: string, strict: boolean) => {
+      const l = freeLimit(key);
+      return l !== null && (strict ? (usage[key] ?? 0) > l : (usage[key] ?? 0) >= l);
+    };
+    const paidRow = row && row.source !== 'trial' && row.source !== 'grant';
+    const mine = !!acct && row?.billing_account_id === acct.id;
+    return {
+      band_id: band,
+      name: table('bands').find((b) => b.id === band)?.name ?? '',
+      plan,
+      paid_by: row?.source === 'trial' ? null : row?.source === 'grant' ? (plan !== 'free' ? 'bandwith' : null) : plan === 'free' ? null : other?.payer_user_id === DEMO_USER.id ? 'me' : 'other',
+      covered: mine && !row?.covered_until && plan !== 'free',
+      covered_until: mine ? row?.covered_until ?? null : null,
+      other_ends_at: plan !== 'free' && paidRow && other?.payer_user_id !== DEMO_USER.id ? other?.cancel_at ?? other?.current_period_end ?? null : null,
+      grant_until: row?.source === 'grant' && plan !== 'free' ? row?.grant_until ?? null : null,
+      needs_pro: (plan !== 'free' && row?.source !== 'grant') || at('client_events_month', false) || at('admins', true) || at('storage_mb', true),
+    };
+  });
+  return {
+    eligible: bands.length >= 2,
+    cap,
+    account: acct ? { status: acct.status, current_period_end: acct.current_period_end ?? null, cancel_at: acct.cancel_at ?? null } : null,
+    bands,
+  };
+}
+
 /** 164 bw_trial_days: plan_settings.trial_days, 1–90. */
 function demoTrialDays(): number | null {
   const v = table('plan_settings').find((r) => r.key === 'trial_days')?.value;
@@ -1453,6 +1497,11 @@ const rpcOnline = (fn: string, args: Row = {}) => {
     // e2e can switch plans on locally (platform_switches.plans_enforced).
     case 'bw_band_entitlements': {
       data = snakeEntitlements(demoEntitlements(String(args.p_band_id)));
+      break;
+    }
+    // Bandleader (222): the demo user's admin bands, same rules as the server.
+    case 'bw_bandleader_offer': {
+      data = demoBandleaderOffer();
       break;
     }
     // Grants (164): the trial, same rules as the server.
