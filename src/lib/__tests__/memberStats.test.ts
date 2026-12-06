@@ -67,7 +67,7 @@ describe('memberStatsFromRows', () => {
 
 describe('orderMemberStats', () => {
   const row = (user_id: string, name: string, played: number, extra = {}) => ({
-    user_id, name, is_active: true, gigs_played: played, gigs_upcoming: 0, rehearsals: 0, declined: 0, pending: 0, earned: 0, paid: 0, ...extra,
+    user_id, name, is_active: true, gigs_played: played, gigs_upcoming: 0, rehearsals: 0, declined: 0, pending: 0, earned: 0, paid: 0, sent: 0, ...extra,
   });
   it('puts the viewer first, then the busiest active members, former members last', () => {
     const out = orderMemberStats(

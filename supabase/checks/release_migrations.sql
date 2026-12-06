@@ -48,6 +48,8 @@
 -- 217 and 218 (paid plans L2/L3, live since 12-06): markers in functions no later
 -- migration of the release redefines (217's bw_client_sends, bw_trg_plan_contracts and
 -- bw_quote_link_mark_sent; 218's bw_band_plan_usage) and their objects,
+-- 223 (M1 follow-up, live since 12-06: bw_member_stats counts only closed payouts; a line of
+-- its final body and the new output column "sent"),
 -- 172 (live before this release), 173 and 170
 -- (one version only, 170 frozen on main: their tables), 177 (no function: a bucket flag), 171 (its
 -- final trigger, read with pg_get_triggerdef).
@@ -60,7 +62,7 @@
 -- Apply order (docs/release-checklist.md, "Constraints").
 -- Hard (the later one raises without the earlier): 170 → 198 (and they go
 -- in one transaction), 170 → 171, 178 → 182, 175 → 193, 175 → 181, 193 → 181,
--- 183 → 187, 185 → 187, 175 → 192, 194 → 192, 171 → 201, 201 → 202, 202 → 203, 205 → 206, 178 → 207, 208 → 209, 211 → 212, 211 → 213, 203 → 215, 207 → 221, 183 → 217.
+-- 183 → 187, 185 → 187, 175 → 192, 194 → 192, 171 → 201, 201 → 202, 202 → 203, 205 → 206, 178 → 207, 208 → 209, 211 → 212, 211 → 213, 203 → 215, 207 → 221, 183 → 217, 178 → 223, 221 → 223.
 -- Soft (no raise): 180 → 197, 192 → 193, 183 → 185 → 186 → 187,
 -- 175 → 178 → 193, 178 → 191, 205 → 208, 206 → 208. A row can be true out of order;
 -- 175 → 178 → 193, 178 → 191, 205 → 208, 206 → 208, 206 → 209, 217 → 218. A row can be true out of order;
@@ -188,7 +190,8 @@ marker(m, f, txt) AS (VALUES
   ('217', 'bw_client_sends', 'FROM quote_link_retired r WHERE r.band_id = p_band_id AND r.sent_at IS NOT NULL'),
   ('217', 'bw_trg_plan_contracts', 'AND NOT public.bw_client_engagement_sent(NEW.band_id, COALESCE(NEW.event_id::text, ''contract:'' || NEW.id::text)) THEN'),
   ('217', 'bw_quote_link_mark_sent', 'AND NOT public.bw_client_engagement_sent(v_band, public.bw_client_engagement_of_quote(p_quote_id)) THEN'),
-  ('218', 'bw_band_plan_usage', 'FROM unnest(ARRAY[''client_events_month'', ''admins'', ''storage_mb'']) AS k;')
+  ('218', 'bw_band_plan_usage', 'FROM unnest(ARRAY[''client_events_month'', ''admins'', ''storage_mb'']) AS k;'),
+  ('223', 'bw_member_stats', 'EXISTS (SELECT 1 FROM payout_receipts pr WHERE pr.event_id = em.event_id AND pr.user_id = em.user_id) AS closed,')
 ),
 -- Where each proof comes from: the PR that owns the migration
 -- (supabase/checks/release-sources.txt; its branch head is what the markers
@@ -238,7 +241,8 @@ source(m, pr) AS (VALUES
   ('215', '#455'),
   ('221', '#475'),
   ('217', '#476'),
-  ('218', '#476')
+  ('218', '#476'),
+  ('223', '#481')
 ),
 marked(m, ok, fns) AS (
   SELECT k.m,
@@ -453,7 +457,11 @@ FROM (VALUES
   -- 218 (paid plans L3): deputies, band gear and templates have no limit (their guards dropped).
   ('218', EXISTS (SELECT 1 FROM fn WHERE n = 'bw_band_plan_usage')
           AND NOT EXISTS (SELECT 1 FROM fn WHERE n IN ('bw_trg_plan_deputies', 'bw_trg_plan_gear', 'bw_trg_plan_templates')),
-          'function bw_band_plan_usage; functions bw_trg_plan_deputies, bw_trg_plan_gear, bw_trg_plan_templates gone')
+          'function bw_band_plan_usage; functions bw_trg_plan_deputies, bw_trg_plan_gear, bw_trg_plan_templates gone'),
+  -- 223 (M1 follow-up): bw_member_stats counts only closed payouts as paid and returns
+  -- money sent and not confirmed apart (178's version has no "sent" column).
+  ('223', EXISTS (SELECT 1 FROM pg_proc p WHERE p.pronamespace = 'public'::regnamespace AND p.proname = 'bw_member_stats' AND 'sent' = ANY (p.proargnames)),
+          'function bw_member_stats with output column sent')
 ) AS v(m, applied, proof)
 LEFT JOIN marked mk ON mk.m = v.m
 LEFT JOIN source src ON src.m = v.m
