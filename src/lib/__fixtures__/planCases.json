@@ -4,7 +4,7 @@
   "cases": [
     { "name": "no row: Free", "row": null, "graceDays": null, "expect": "free" },
     { "name": "paid Pro, active", "row": { "plan": "pro", "source": "paddle", "status": "active" }, "graceDays": null, "expect": "pro" },
-    { "name": "paid Maestro band, active", "row": { "plan": "maestro", "source": "paddle", "status": "active" }, "graceDays": null, "expect": "maestro" },
+    { "name": "paid Bandleader band, active", "row": { "plan": "bandleader", "source": "paddle", "status": "active" }, "graceDays": null, "expect": "bandleader" },
     { "name": "paid, cancelled", "row": { "plan": "pro", "source": "paddle", "status": "canceled" }, "graceDays": null, "expect": "free" },
     { "name": "paid, paused", "row": { "plan": "pro", "source": "paddle", "status": "paused" }, "graceDays": null, "expect": "free" },
     { "name": "paid, ended", "row": { "plan": "pro", "source": "paddle", "status": "ended" }, "graceDays": null, "expect": "free" },

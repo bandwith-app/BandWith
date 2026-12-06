@@ -125,6 +125,59 @@ describe('Band Service', () => {
       expect(insert).toHaveBeenCalledWith(expect.objectContaining({ genre: null, website: null }));
     });
 
+    it('saves the device time zone on the new band (the band’s month for plan counts)', async () => {
+      mockFrom.mockReset();
+      const insert = vi.fn().mockReturnValue({
+        select: vi.fn().mockReturnValue({
+          single: vi.fn().mockResolvedValue({ data: { id: 'b3', name: 'Coast' }, error: null }),
+        }),
+      });
+      mockFrom.mockReturnValueOnce({ insert });
+      const spy = vi.spyOn(Intl.DateTimeFormat.prototype, 'resolvedOptions').mockReturnValue({ timeZone: 'America/Los_Angeles' } as Intl.ResolvedDateTimeFormatOptions);
+
+      await createBand({ name: 'Coast' });
+
+      spy.mockRestore();
+      expect(insert).toHaveBeenCalledWith(expect.objectContaining({ time_zone: 'America/Los_Angeles' }));
+    });
+
+    it('creates the band without a time zone when the server has no such column yet', async () => {
+      mockFrom.mockReset();
+      const first = vi.fn().mockReturnValue({
+        select: vi.fn().mockReturnValue({
+          single: vi.fn().mockResolvedValue({ data: null, error: { code: '42703', message: 'column "time_zone" of relation "bands" does not exist' } }),
+        }),
+      });
+      const second = vi.fn().mockReturnValue({
+        select: vi.fn().mockReturnValue({
+          single: vi.fn().mockResolvedValue({ data: { id: 'b4', name: 'Old Server' }, error: null }),
+        }),
+      });
+      mockFrom.mockReturnValueOnce({ insert: first }).mockReturnValueOnce({ insert: second });
+
+      const result = await createBand({ name: 'Old Server' });
+
+      expect(result.error).toBeNull();
+      expect(result.data?.name).toBe('Old Server');
+      expect(second).toHaveBeenCalledWith(expect.not.objectContaining({ time_zone: expect.anything() }));
+      expect(second.mock.calls[0][0].slug).toBe(first.mock.calls[0][0].slug);
+    });
+
+    it('does not retry other errors', async () => {
+      mockFrom.mockReset();
+      const insert = vi.fn().mockReturnValue({
+        select: vi.fn().mockReturnValue({
+          single: vi.fn().mockResolvedValue({ data: null, error: { code: '23505', message: 'duplicate' } }),
+        }),
+      });
+      mockFrom.mockReturnValueOnce({ insert });
+
+      const result = await createBand({ name: 'Twice' });
+
+      expect(result.error).toBeTruthy();
+      expect(mockFrom).toHaveBeenCalledTimes(1);
+    });
+
     it('should fail without a name', async () => {
       const result = await createBand({
         name: '',
