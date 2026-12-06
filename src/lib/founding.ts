@@ -1,0 +1,80 @@
+/**
+ * Founding bands (paid plans L6, plan §0.4, migration 220). The server
+ * decides (`bw_founder_status`, the band's admins only): whether the band can
+ * get the founding price now, the end of its founding window, and whether the
+ * caller gets the founding Bandleader price. No prices here: checkout picks
+ * the founder offering (L7).
+ */
+import { useEffect, useState } from 'react';
+import { supabase } from '@/lib/supabase';
+import { t } from '@/lib/i18n';
+import { longDate } from '@/lib/planText';
+import type { Entitlements } from '@/lib/plans';
+
+export interface FounderStatus {
+  /** The founding price is available to this band now. */
+  founder: boolean;
+  /** The partner band (Pro forever, nothing to buy). */
+  partner: boolean;
+  /** End of the founding window, while it is open or kept. */
+  windowUntil: string | null;
+  /** The caller gets the founding Bandleader price. */
+  bandleaderFounder: boolean;
+}
+
+const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
+
+export function parseFounderStatus(v: unknown): FounderStatus | null {
+  if (!isObj(v)) return null;
+  return {
+    founder: v.founder === true,
+    partner: v.partner === true,
+    windowUntil: typeof v.window_until === 'string' && v.window_until ? v.window_until : null,
+    bandleaderFounder: v.bandleader_founder === true,
+  };
+}
+
+/**
+ * The founding lines for Settings → Plan, or null. In the window (the band on
+ * its founding grant): Pro free until the date, the price kept if a plan is
+ * chosen before it. After it, on a plan bought at the founding price: kept
+ * while the plan stays active.
+ */
+export function founderLines(status: FounderStatus | null | undefined, ent: Entitlements | null | undefined, now: Date): { title: string; body: string } | null {
+  if (!status?.founder || !ent?.enforced || !ent.isAdmin) return null;
+  const until = status.windowUntil ? Date.parse(status.windowUntil) : NaN;
+  if (!Number.isNaN(until) && until > now.getTime()) {
+    return {
+      title: t('Founding band'),
+      body:
+        ent.source === 'grant'
+          ? t('Pro is free until {date}. Choose a plan before then and the founding price stays for as long as the plan is active.', { date: longDate(status.windowUntil!) })
+          : t('Choose a plan before {date} and the founding price stays for as long as the plan is active.', { date: longDate(status.windowUntil!) }),
+    };
+  }
+  return { title: t('Founding band'), body: t('Your plan keeps the founding price for as long as it stays active.') };
+}
+
+export async function fetchFounderStatus(bandId: string): Promise<FounderStatus | null> {
+  try {
+    const { data, error } = await supabase.rpc('bw_founder_status', { p_band_id: bandId });
+    return error ? null : parseFounderStatus(data);
+  } catch {
+    return null;
+  }
+}
+
+/** The band's founding status for an admin (null while loading, off or none). */
+export function useFounderStatus(bandId: string | null | undefined, enabled: boolean, key: unknown = null): FounderStatus | null {
+  const [status, setStatus] = useState<FounderStatus | null>(null);
+  useEffect(() => {
+    let alive = true;
+    setStatus(null);
+    if (!enabled || !bandId) return;
+    void fetchFounderStatus(bandId).then((s) => alive && setStatus(s));
+    return () => {
+      alive = false;
+    };
+  }, [bandId, enabled, key]);
+  return status;
+}

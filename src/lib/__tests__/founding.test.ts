@@ -1,0 +1,49 @@
+import { describe, it, expect, vi } from 'vitest';
+
+vi.mock('@/lib/supabase', () => ({ supabase: {} }));
+
+import { founderLines, parseFounderStatus, type FounderStatus } from '../founding';
+import type { Entitlements } from '../plans';
+
+const now = new Date('2027-02-01T12:00:00Z');
+const ent = (over: Partial<Entitlements> = {}): Entitlements => ({
+  enforced: true, plan: 'pro', source: 'grant', status: 'active', trialEndsAt: null, grantUntil: '2027-04-01T04:00:00Z',
+  isPayer: false, isAdmin: true, limits: {}, usage: {}, checkout: false, notice: null, ...over,
+});
+const status = (over: Partial<FounderStatus> = {}): FounderStatus => ({
+  founder: true, partner: false, windowUntil: '2027-04-01T04:00:00Z', bandleaderFounder: true, ...over,
+});
+
+describe('founding: reading the server (220 bw_founder_status)', () => {
+  it('reads every field; anything else is no status', () => {
+    expect(parseFounderStatus({ founder: true, partner: false, window_until: '2027-04-01T04:00:00Z', bandleader_founder: true })).toEqual(status());
+    expect(parseFounderStatus({ founder: 'yes', window_until: 3 })).toEqual({ founder: false, partner: false, windowUntil: null, bandleaderFounder: false });
+    expect(parseFounderStatus(null)).toBeNull();
+  });
+});
+
+describe('founding: the lines in Settings → Plan (plan §0.4)', () => {
+  it('in the window, on the founding grant: Pro free until the date, the price kept if chosen before', () => {
+    expect(founderLines(status(), ent(), now)).toEqual({
+      title: 'Founding band',
+      body: expect.stringMatching(/^Pro is free until .*2027\. Choose a plan before then and the founding price stays for as long as the plan is active\.$/),
+    });
+  });
+
+  it('in the window, already on a paid plan: choose before the date', () => {
+    expect(founderLines(status(), ent({ source: 'paddle' }), now)?.body).toMatch(/^Choose a plan before .*2027 and the founding price stays/);
+  });
+
+  it('after the window, a plan bought at the founding price: kept while active', () => {
+    expect(founderLines(status({ windowUntil: '2027-01-15T00:00:00Z' }), ent({ source: 'apple' }), now)?.body).toBe(
+      'Your plan keeps the founding price for as long as it stays active.',
+    );
+  });
+
+  it('nothing for a band that is not founding, for members, or while the plans are off', () => {
+    expect(founderLines(status({ founder: false }), ent(), now)).toBeNull();
+    expect(founderLines(status(), ent({ isAdmin: false }), now)).toBeNull();
+    expect(founderLines(status(), ent({ enforced: false }), now)).toBeNull();
+    expect(founderLines(null, ent(), now)).toBeNull();
+  });
+});

@@ -191,3 +191,35 @@ test.describe('Bandleader (L5, plan §0.2)', () => {
     await expect(app.page.getByTestId('plan-bandleader')).toHaveCount(0);
   });
 });
+
+test.describe('Founding bands (L6, plan §0.4)', () => {
+  const founding = (app: App) => app.page.getByTestId('plan-founding').filter({ visible: true }).first();
+  const foundingBand = (db: Db, band: string, until: string) => {
+    db.plan_founders = [{ band_id: band, reason: 'founding', window_until: until, granted_at: daysFromNow(-10), ended_at: null }];
+    db.band_plans = [{ band_id: band, plan: 'pro', source: 'grant', status: 'active', grant_reason: 'founding', grant_until: until }];
+  };
+  const parts = (app: App, key: string) => app.t(key, { date: '\u0000' }).split('\u0000').map((s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+
+  test('@smoke admin of a founding band: Pro free until the window ends, the price kept if chosen before', async ({ app }) => {
+    await app.editDb(plansOn((db, band) => foundingBand(db, band, daysFromNow(80))));
+    await openPlan(app);
+    await expect(founding(app)).toContainText(app.t('Founding band'));
+    const [before, after] = parts(app, 'Pro is free until {date}. Choose a plan before then and the founding price stays for as long as the plan is active.');
+    await expect(founding(app)).toContainText(new RegExp(`${before}.+${after}`));
+    expect(await founding(app).innerText()).not.toMatch(/€|\$|£/);
+    await app.check('Plan of a founding band');
+  });
+
+  test('after the window, no founding price bought: nothing to show', async ({ app }) => {
+    await app.editDb(plansOn((db, band) => foundingBand(db, band, daysFromNow(-1))));
+    await openPlan(app);
+    await expect(founding(app)).toHaveCount(0);
+  });
+
+  test('members never see it', async ({ app }) => {
+    await app.editDb(plansOn((db, band) => foundingBand(db, band, daysFromNow(80))));
+    await app.setRole('member');
+    await openPlan(app);
+    await expect(app.page.getByTestId('plan-founding')).toHaveCount(0);
+  });
+});

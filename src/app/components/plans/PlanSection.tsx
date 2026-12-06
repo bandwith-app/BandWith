@@ -7,6 +7,7 @@ import { invalidatePlan, usePlan } from '@/lib/usePlan';
 import { startTrial, useTrialOffer } from '@/lib/trial';
 import { bandleaderAdvice, useBandleaderOffer } from '@/lib/bandleader';
 import { BandleaderCard } from './BandleaderCard';
+import { founderLines, useFounderStatus } from '@/lib/founding';
 import { PillButton } from '@/app/components/bw';
 import { PLAN_SITE_URL, noticeDate, planLine, planName, planNotice, planUsageRows } from '@/lib/planText';
 import { openExternal } from '@/lib/nativeFiles';
@@ -30,6 +31,9 @@ export const PlanSection: React.FC = () => {
   // L5: Bandleader, for an admin of two or more bands while the plans are on (222).
   const leader = useBandleaderOffer(!!ent?.enforced && !!ent?.isAdmin, `${band?.id ?? ''}:${ent?.plan ?? ''}`);
   const advice = bandleaderAdvice(leader);
+  // L6: a founding band's window and price (220), admins only, plans on.
+  const founderStatus = useFounderStatus(band?.id ? String(band.id) : null, !!ent?.enforced && !!ent?.isAdmin, ent?.plan);
+  const founding = founderLines(founderStatus, ent, new Date());
   const [starting, setStarting] = useState(false);
   const [trialError, setTrialError] = useState<string | null>(null);
   const begin = async () => {
@@ -60,6 +64,13 @@ export const PlanSection: React.FC = () => {
         </span>
         <p className="bw-body-md text-sheet-foreground/85">{planLine(ent, new Date())}</p>
       </div>
+
+      {founding && (
+        <div role="note" className="bg-accent text-accent-foreground rounded-[24px] p-4 flex flex-col gap-1" data-testid="plan-founding">
+          <span className="bw-label-md">{founding.title}</span>
+          <span className="bw-body-sm">{founding.body}</span>
+        </div>
+      )}
 
       {notice && (
         <div role="note" className="bg-accent text-accent-foreground rounded-[24px] p-4 flex flex-col gap-1">
