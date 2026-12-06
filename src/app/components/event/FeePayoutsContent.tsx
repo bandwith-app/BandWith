@@ -243,7 +243,7 @@ export const FeePayoutsContent: React.FC<{
                       {paidLine && m.paidNote && <span className="bw-body-sm text-muted-foreground truncate">{m.paidNote}</span>}
                       {receiptsOn && state === 'sent' && !ownSent && !canClose && <span className="bw-body-sm text-warning truncate">{t('Not confirmed yet')}</span>}
                       {receiptsOn && state === 'paid' && m.closedByAdmin && (
-                        <span className="bw-body-sm text-muted-foreground truncate">{t('Closed by an admin, not confirmed')}</span>
+                        <span className="bw-body-sm text-muted-foreground break-words">{t('Closed by an admin, not confirmed')}</span>
                       )}
                     </span>
                   </div>

@@ -138,7 +138,8 @@ describe('Fee & payouts: an admin closes a payout nobody confirmed', () => {
         onSetPaid={() => {}} onCloseUnconfirmed={() => {}} />,
     );
     expect(screen.getByText('Paid · Zelle · Nov 28')).toBeTruthy();
-    expect(screen.getByText('Closed by an admin, not confirmed')).toBeTruthy();
+    // Who closed it is the record: on a narrow screen it wraps, it is never cut with "…".
+    expect(screen.getByText('Closed by an admin, not confirmed').className).not.toMatch(/\btruncate\b/);
     expect(screen.getByText('MUSICIANS · 1 OF 2 PAID')).toBeTruthy();
     expect(screen.queryByRole('button', { name: /Close the payout/ })).toBeNull();
   });
@@ -166,6 +167,7 @@ describe('Fee & payouts: an admin closes a payout nobody confirmed', () => {
     );
     expect(screen.getAllByText('Closed by an admin, not confirmed')).toHaveLength(1);
     expect(within(screen.getByText('Rooftop wedding').closest('li') as HTMLElement).getByText('Closed by an admin, not confirmed')).toBeTruthy();
+    expect(screen.getByText('Closed by an admin, not confirmed').className).not.toMatch(/\btruncate\b/);
   });
 });
 

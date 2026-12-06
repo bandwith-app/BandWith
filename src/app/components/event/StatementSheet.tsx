@@ -42,7 +42,7 @@ export const StatementGigList: React.FC<{
                 </span>
                 {moved && r.note && <span className="bw-body-sm text-muted-foreground truncate">{r.note}</span>}
                 {status === 'sent' && !onConfirm && <span className="bw-body-sm text-warning truncate">{t('Not confirmed yet')}</span>}
-                {status === 'paid' && r.closedByAdmin && <span className="bw-body-sm text-muted-foreground truncate">{t('Closed by an admin, not confirmed')}</span>}
+                {status === 'paid' && r.closedByAdmin && <span className="bw-body-sm text-muted-foreground break-words">{t('Closed by an admin, not confirmed')}</span>}
               </span>
               <span className="bw-label-md tabular-nums shrink-0">{formatMoney(r.fee)}</span>
             </span>
