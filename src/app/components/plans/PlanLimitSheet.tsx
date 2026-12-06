@@ -131,18 +131,10 @@ type T = ReturnType<typeof useT>;
 // Whole sentences per key, so every language gets its grammar right.
 function titleFor(t: T, key: LimitKey): string {
   switch (key) {
-    case 'quotes_sent_month':
-      return t('This month’s quote sends are used');
-    case 'contracts_sent_month':
-      return t('This month’s contract sends are used');
-    case 'deputies':
-      return t('No room for another deputy');
+    case 'client_events_month':
+      return t('No room for a new client event this month');
     case 'admins':
       return t('No room for another admin');
-    case 'custom_templates':
-      return t('No room for another template');
-    case 'gear_items':
-      return t('No room for more band gear');
     case 'storage_mb':
       return t('Your band’s storage is full');
     case 'bands_as_admin':
@@ -155,11 +147,13 @@ function titleFor(t: T, key: LimitKey): string {
 function bodyFor(t: T, key: LimitKey, used: number | null, limit: number | null, plan: string | null): string {
   const n = (v: number | null) => (v === null ? null : String(v));
   switch (key) {
-    case 'quotes_sent_month':
-    case 'contracts_sent_month':
-      return limit !== null
-        ? t('{plan} sends {limit} a month, and this month’s are used. Your draft is saved: nothing is lost.', { plan: plan ?? 'Free', limit: n(limit)! })
-        : t('This month’s sends are used. Your draft is saved: nothing is lost.');
+    // A gig counts once, at its first quote or contract to the client (217).
+    case 'client_events_month':
+      return limit === 1
+        ? t('{plan} includes one client event a month, and this month’s is used. A gig counts once, when its first quote or contract reaches the client. Your draft is saved: nothing is lost.', { plan: plan ?? 'Free' })
+        : limit !== null
+          ? t('{plan} includes {limit} client events a month, and this month’s are used. A gig counts once, when its first quote or contract reaches the client. Your draft is saved: nothing is lost.', { plan: plan ?? 'Free', limit: n(limit)! })
+          : t('This month’s client events are used. A gig counts once, when its first quote or contract reaches the client. Your draft is saved: nothing is lost.');
     case 'storage_mb':
       return used !== null && limit !== null
         ? t('Your band uses {used} of {limit} MB. Files already there stay; a new upload needs room.', { used: n(used)!, limit: n(limit)! })

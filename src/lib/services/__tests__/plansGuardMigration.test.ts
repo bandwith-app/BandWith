@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import sql161 from '../../../../supabase/migrations/161_plan_guards.sql?raw';
+import sql218 from '../../../../supabase/migrations/218_plans_unlimited_people_tools.sql?raw';
 import { LIMIT_KEYS } from '@/lib/plans';
 
 /**
@@ -94,12 +95,13 @@ describe('161 plan guards', () => {
     expect(body).toMatch(/EXCEPTION\s+WHEN OTHERS THEN/);
   });
 
-  it('usage covers every counted key and only the plan keys', () => {
+  it('usage covers every counted key; those still in force are plan keys', () => {
     const body = fnBody('bw_plan_count');
     for (const k of ['quotes_sent_month', 'contracts_sent_month', 'deputies', 'admins', 'custom_templates', 'gear_items', 'storage_mb']) {
       expect(body).toContain(`'${k}'`);
-      expect(LIMIT_KEYS as readonly string[]).toContain(k);
     }
+    // 217 replaced the two send keys, 218 retired deputies, templates and gear.
+    for (const k of ['admins', 'storage_mb']) expect(LIMIT_KEYS as readonly string[]).toContain(k);
   });
 
   it('internal functions are not callable from the app; nothing is granted to anon', () => {
@@ -108,5 +110,23 @@ describe('161 plan guards', () => {
     }
     expect(sql).not.toMatch(/TO anon/);
     expect(sql).not.toMatch(/GRANT\s+(SELECT|INSERT|UPDATE|DELETE|ALL)[^;]*ON\s+(TABLE\s+)?public\./i);
+  });
+});
+
+describe('218: the counts in force', () => {
+  const body218 = noComments(sql218);
+  const count = body218.slice(body218.indexOf('FUNCTION public.bw_plan_count('), body218.indexOf('FUNCTION public.bw_band_plan_usage('));
+
+  it('counts exactly the counted plan keys of the app', () => {
+    const keys = [...count.matchAll(/WHEN '([a-z_]+)' THEN/g)].map((m) => m[1]).sort();
+    expect(keys).toEqual(['admins', 'client_events_month', 'storage_mb']);
+    for (const k of keys) expect(LIMIT_KEYS as readonly string[]).toContain(k);
+  });
+
+  it('drops the three guards and their functions', () => {
+    for (const t of ['bw_plan_deputies ON public.band_deputies', 'bw_plan_gear ON public.inventory', 'bw_plan_templates ON public.task_templates']) {
+      expect(body218).toContain(`DROP TRIGGER IF EXISTS ${t}`);
+    }
+    for (const f of ['bw_trg_plan_deputies', 'bw_trg_plan_gear', 'bw_trg_plan_templates']) expect(body218).toContain(`DROP FUNCTION IF EXISTS public.${f}()`);
   });
 });

@@ -36,17 +36,22 @@ test.describe('Plan, switched off (the beta)', () => {
 
 test.describe('Plan, switched on (demo)', () => {
   test('@smoke admin on Free: the meters of the counted limits', async ({ app }) => {
-    await app.editDb(plansOn());
+    // Every send to a client in the seed moved to an old month: this month's
+    // client events start at 0 (the counting itself: demoClientEvents.test.ts).
+    await app.editDb(
+      plansOn((db) => {
+        for (const t of ['quote_links', 'quote_link_retired', 'contracts']) {
+          for (const r of db[t] ?? []) if (r.sent_at) r.sent_at = '2020-01-15T12:00:00.000Z';
+        }
+      }),
+    );
     await openPlan(app);
     await expect(section(app)).toContainText(app.t('Every tool, with limits on how many.'));
     const meters = section(app).getByRole('list', { name: app.t('What your band uses') });
-    await expect(meters).toContainText(app.t('Deputies'));
+    await expect(meters).toContainText(app.t('Client events this month'));
     await expect(meters).toContainText(app.t('Storage'));
-    // What the demo band has, counted like the server (bw_plan_count).
-    const db = (await app.readDb()) as Db;
-    const band = bandOf(db, DEMO_USER_ID);
-    const deputies = (db.band_deputies ?? []).filter((d) => d.band_id === band).length;
-    await expect(meters).toContainText(app.t('{used} of {limit}', { used: deputies, limit: 7 }));
+    await expect(meters).not.toContainText(app.t('Deputies'));
+    await expect(meters).toContainText(app.t('{used} of {limit}', { used: 0, limit: 7 }));
     expect(await section(app).innerText()).not.toMatch(/€|\$|£/);
     await app.check('Plan (on, Free admin)');
   });

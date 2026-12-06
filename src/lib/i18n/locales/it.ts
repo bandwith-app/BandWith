@@ -4602,6 +4602,11 @@ const dict: Dictionary = {
   // Paid plans (P3a)
   "Plans start on {date}": "I piani partono il {date}",
   "Free stays free, with every tool. Pro and Bandleader add more room for busy bands.": "Free resta gratis, con tutti gli strumenti. Pro e Bandleader danno più spazio alle band più attive.",
+  "Client events this month": "Eventi con clienti questo mese",
+  "No room for a new client event this month": "Niente spazio per un nuovo evento con un cliente questo mese",
+  "{plan} includes one client event a month, and this month’s is used. A gig counts once, when its first quote or contract reaches the client. Your draft is saved: nothing is lost.": "{plan} comprende un evento con un cliente al mese, e quello di questo mese è già usato. Un concerto conta una volta sola, quando il primo preventivo o contratto arriva al cliente. La bozza è salvata: non si perde nulla.",
+  "{plan} includes {limit} client events a month, and this month’s are used. A gig counts once, when its first quote or contract reaches the client. Your draft is saved: nothing is lost.": "{plan} comprende {limit} eventi con clienti al mese, e quelli di questo mese sono già usati. Un concerto conta una volta sola, quando il primo preventivo o contratto arriva al cliente. La bozza è salvata: non si perde nulla.",
+  "This month’s client events are used. A gig counts once, when its first quote or contract reaches the client. Your draft is saved: nothing is lost.": "Gli eventi con clienti di questo mese sono già usati. Un concerto conta una volta sola, quando il primo preventivo o contratto arriva al cliente. La bozza è salvata: non si perde nulla.",
   "Dismiss plans notice": "Chiudi l’avviso sui piani",
   "Plans are per band. Join or create a band to see its plan.": "I piani sono per band. Entra in una band o creane una per vederne il piano.",
   "What your band uses": "Cosa usa la tua band",

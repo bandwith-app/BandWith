@@ -30,8 +30,11 @@ async function refuse(app: App, key: string, used?: number, limit?: number) {
   );
 }
 
-/** Plans on, the band's gear full at what the demo already has. */
-const gearFull = (db: Db) => {
+/**
+ * Plans on, with an old band gear limit row at what the demo already has:
+ * since 218 gear has no limit, so the row is ignored.
+ */
+const oldGearLimit = (db: Db) => {
   switchPlansOn(db);
   const band = bandOf(db, DEMO_USER_ID);
   const bandGear = (db.inventory ?? []).filter((r) => r.band_id === band && !r.owner_id).length;
@@ -39,30 +42,31 @@ const gearFull = (db: Db) => {
 };
 
 test.describe('Limit prompt (admin)', () => {
-  test('@smoke one more band gear item than the plan allows: the prompt, the item kept, the way to the plan', async ({ app }) => {
-    await app.editDb(gearFull);
+  test('@smoke a new client event over this month’s: the prompt says what counts, no prices, the way to the plan', async ({ app }) => {
+    await app.editDb((db) => switchPlansOn(db));
+    await refuse(app, 'client_events_month', 1, 1);
+    await expect(prompt(app)).toBeVisible();
+    await expect(prompt(app)).toHaveAttribute('data-key', 'client_events_month');
+    await expect(app.page.getByRole('heading', { name: app.t('No room for a new client event this month') })).toBeVisible();
+    await expect(prompt(app)).toContainText(
+      app.t('{plan} includes one client event a month, and this month’s is used. A gig counts once, when its first quote or contract reaches the client. Your draft is saved: nothing is lost.', { plan: 'Free' }),
+    );
+    expect(await prompt(app).innerText()).not.toMatch(/€|\$|£/);
+    await app.check('Limit prompt: client event');
+    await promptActions(app).getByRole('button', { name: app.t('See your plan') }).click();
+    await expect(planSection(app)).toBeVisible();
+  });
+
+  test('@smoke band gear has no limit (218): saved past an old limit row, no prompt', async ({ app }) => {
+    await app.editDb(oldGearLimit);
     await openHubPage(app, 'Gear & inventory');
     await app.page.getByRole('button', { name: app.t('Add equipment'), exact: true }).first().click();
     const sheet = app.page.getByRole('dialog').filter({ has: app.page.getByPlaceholder(app.t('e.g. Vocal mic, drum kit, DI box')) });
     await sheet.getByPlaceholder(app.t('e.g. Vocal mic, drum kit, DI box')).fill('Spare IEM pack');
     await sheet.getByRole('button', { name: app.t('Save item'), exact: true }).click();
-
-    await expect(prompt(app)).toBeVisible();
-    await expect(prompt(app)).toHaveAttribute('data-key', 'gear_items');
-    await expect(app.page.getByRole('heading', { name: app.t('No room for more band gear') })).toBeVisible();
-    expect(await prompt(app).innerText()).not.toMatch(/€|\$|£/);
-    await app.check('Limit prompt: band gear');
-
-    // Not now: the item sheet is still there, with what was typed and the reason.
-    await promptActions(app).getByRole('button', { name: app.t('Not now') }).click();
-    await expect(prompt(app)).toHaveCount(0);
-    await expect(sheet.getByPlaceholder(app.t('e.g. Vocal mic, drum kit, DI box'))).toHaveValue('Spare IEM pack');
-    await expect(sheet).toContainText(app.t('Your band’s plan has no room for this.'));
-
-    // Saving again, then the way to the plan.
-    await sheet.getByRole('button', { name: app.t('Save item'), exact: true }).click();
-    await promptActions(app).getByRole('button', { name: app.t('See your plan') }).click();
-    await expect(planSection(app)).toBeVisible();
+    await expect.poll(async () => ((await app.readDb()).inventory ?? []).some((r) => r.name === 'Spare IEM pack')).toBe(true);
+    await expect(app.page.getByTestId('plan-limit-sheet')).toHaveCount(0);
+    await app.check('Gear past an old limit row');
   });
 
   test('a second Free band: the account wording, no way to a plan from here', async ({ app }) => {
@@ -81,7 +85,7 @@ test.describe('Limit prompt (member)', () => {
   test('@smoke a member is told to ask the band admin: no plan, no prices, one button', async ({ app }) => {
     await app.editDb((db) => switchPlansOn(db));
     await app.setRole('member');
-    await refuse(app, 'deputies', 7, 7);
+    await refuse(app, 'client_events_month', 7, 7);
     await expect(prompt(app)).toBeVisible();
     await expect(prompt(app)).toContainText(app.t('Your band’s plan has no room for this. Ask your band admin about the plan.'));
     await expect(promptActions(app).getByRole('button')).toHaveCount(1);
@@ -97,7 +101,7 @@ test.describe('Limit prompt and Stage mode', () => {
     await app.button('Open Live', { exact: true }).first().click();
     await expect(app.page.locator('.bw-stage').first()).toBeAttached();
     await app.settle();
-    await refuse(app, 'deputies', 7, 7);
+    await refuse(app, 'client_events_month', 7, 7);
     await app.settle();
     await expect(app.page.getByTestId('plan-limit-sheet')).toHaveCount(0);
   });
