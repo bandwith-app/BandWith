@@ -122,7 +122,7 @@ export function applySeo(doc: Document, enRel: string, lang: Lang, tr: (s: strin
     description: tr(DEFINITION),
     applicationCategory: 'BusinessApplication',
     operatingSystem: 'iOS, iPadOS, Android, Web',
-    availableOnDevice: 'iPhone, iPad, Android, Surface Duo, web browser',
+    availableOnDevice: 'Phone, tablet, dual-screen phone, web browser',
     inLanguage: APP_LANGS,
     isAccessibleForFree: true,
     offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD', availability: OFFER_AVAILABILITY, url: SITE_ORIGIN + pathIn('/get/', lang) },

@@ -17,7 +17,7 @@
       <section class="hero" id="top" data-hero>
         <div class="hero__inner wrap">
           <div class="hero__copy">
-            <p class="label hero__kicker" data-hero-kicker data-cap-beta="Private beta · iPhone · Android · Web"><span class="led"></span>Open beta · iPhone · Android · Web</p>
+            <p class="label hero__kicker" data-hero-kicker data-cap-beta="Private beta · Phone · Tablet · Computer"><span class="led"></span>Open beta · Phone · Tablet · Computer</p>
             <h1 class="hero__title" data-hero-title>
               <span class="line"><span>Run the band.</span></span>
               <span class="line"><span>Play the <em>show.</em></span></span>
@@ -33,20 +33,24 @@
               <a class="btn btn--lime hero__go" href="https://app.bandwith.fun/?start=signup&amp;src=site-hero" data-magnetic data-web-cta>Start free in your browser <svg class="ico btn__arrow" aria-hidden="true"><use href="#i-arrow-up-right"/></svg></a>
               <a class="btn btn--lime hero__go cta-full" href="/get/#waitlist">Join the waitlist <svg class="ico btn__arrow" aria-hidden="true"><use href="#i-arrow-right"/></svg></a>
               <p class="hero__fine mono" data-web-cta>Free during the beta · No card · 2 minutes</p>
+              <!-- The app button joins the main one on a row when they fit (hero.css: order), the two quiet links share one ruled line under them. -->
               <div class="hero__more">
-                <a class="btn btn--ghost hero__apps" href="/get/">Get the iPhone or Android app <svg class="ico btn__arrow" aria-hidden="true"><use href="#i-arrow-right"/></svg></a>
-                <a class="hero__try" href="/features/stage/#try">Try it first, no account <svg class="ico" aria-hidden="true"><use href="#i-arrow-right"/></svg></a>
-                <a class="hero__film" href="#film" data-film-link><svg class="ico" aria-hidden="true"><use href="#i-play"/></svg>Watch the 3-minute film</a>
+                <a class="btn btn--ghost hero__apps" href="/get/">Get the phone or tablet app <svg class="ico btn__arrow" aria-hidden="true"><use href="#i-arrow-right"/></svg></a>
+                <div class="hero__links">
+                  <a class="hero__try" href="/features/stage/#try">Try it first, no account <svg class="ico" aria-hidden="true"><use href="#i-arrow-right"/></svg></a>
+                  <a class="hero__film" href="#film" data-film-link><span class="hero__play" aria-hidden="true"><svg class="ico"><use href="#i-play"/></svg></span>Watch the 3-minute film</a>
+                </div>
               </div>
             </div>
             <p class="cap-line hero__cap" data-cap-line="closed" hidden><span class="cap-line__led" aria-hidden="true"></span><span data-cap-text></span></p>
           </div>
 
+          <!-- One device, top to bottom: where you are, the notification, the screen it opens, the tabs. Nothing on top of anything. -->
           <figure class="hero__screen" data-hero-stage>
-            <ol class="toasts" data-toasts aria-hidden="true"></ol>
+            <p class="hero__where mono"><i aria-hidden="true"></i><span data-hero-where>CH 01 · The gig</span></p>
+            <ol class="toasts" data-toasts aria-hidden="true"><!--@hero-toast--></ol>
             <div class="crop hero__crop" data-hero-crop>
               <img class="crop__img" src="/shots/gig-workspace-admin@phone.webp" alt="The gig page: Glenwood Manor, 14 Orchard Rd, Saturday, December 5, 8:30 PM, with the load-in, soundcheck and show times." width="780" height="1688" fetchpriority="high" decoding="async" />
-              <span class="crop__tag"><i></i><span data-hero-where>CH 01 · The gig</span></span>
             </div>
             <div class="hero__picks" role="group" aria-label="Notifications: pick one to open its screen" data-picks><!--@hero-picks--></div>
           </figure>
@@ -254,16 +258,16 @@
           <div class="head">
             <p class="label">Every device</p>
             <h2 class="h2" id="devices-h" data-split>Fits whatever<br />is in your pocket.</h2>
-            <p class="lead">iPhone, Android, iPad, a browser, and every way a Surface Duo folds. The same band, laid out for the screen in your hand.</p>
+            <p class="lead">Phones, tablets, a browser, and every way a dual-screen phone folds. The same band, laid out for the screen in your hand.</p>
           </div>
           <div class="dv" data-devices data-shot="calendar-month">
             <div class="dv__tabs" role="tablist" aria-label="Device">
               <button type="button" role="tab" aria-selected="true" data-dev="phone" data-cap="Phone · one column, the tab bar under your thumb." data-alt="The calendar on a phone">Phone</button>
-              <button type="button" role="tab" aria-selected="false" data-dev="tablet" data-cap="iPad · the list on the left, the detail beside it." data-alt="The calendar on an iPad">iPad</button>
+              <button type="button" role="tab" aria-selected="false" data-dev="tablet" data-cap="Tablet · the list on the left, the detail beside it." data-alt="The calendar on a tablet">Tablet</button>
               <button type="button" role="tab" aria-selected="false" data-dev="web" data-cap="Web · in any modern browser, nothing to install." data-alt="The calendar in a web browser">Web</button>
-              <button type="button" role="tab" aria-selected="false" data-dev="duoClosed" data-cap="Duo closed · one screen with a rail at the side." data-alt="The calendar on a closed Surface Duo">Duo closed</button>
-              <button type="button" role="tab" aria-selected="false" data-dev="duoBook" data-cap="Duo open as a book · list on one screen, detail on the other." data-alt="The calendar on a Surface Duo open like a book">Duo book</button>
-              <button type="button" role="tab" aria-selected="false" data-dev="duoLaptop" data-cap="Duo as a laptop · the month on top, the day below the fold." data-alt="The calendar on a Surface Duo folded like a laptop">Duo laptop</button>
+              <button type="button" role="tab" aria-selected="false" data-dev="duoClosed" data-cap="Dual-screen, closed · one screen with a rail at the side." data-alt="The calendar on a closed dual-screen phone">Dual · closed</button>
+              <button type="button" role="tab" aria-selected="false" data-dev="duoBook" data-cap="Dual-screen, open as a book · list on one screen, detail on the other." data-alt="The calendar on a dual-screen phone open like a book">Dual · book</button>
+              <button type="button" role="tab" aria-selected="false" data-dev="duoLaptop" data-cap="Dual-screen, as a laptop · the month on top, the day below the fold." data-alt="The calendar on a dual-screen phone folded like a laptop">Dual · laptop</button>
             </div>
             <figure class="dv__stage" aria-live="off"><div class="dv__frame" data-frame="phone" style="--ar: 0.462"></div></figure>
             <p class="dv__cap mono" data-dev-cap aria-live="polite"></p>
@@ -300,7 +304,7 @@
             </a>
             <a class="door" href="/get/#ios" data-reveal-item>
               <span class="door__ico"><svg class="ico" aria-hidden="true"><use href="#i-smartphone"/></svg></span>
-              <span class="door__name">iPhone &amp; iPad</span>
+              <span class="door__name">Apple</span>
               <span class="door__line">Install it with Apple’s TestFlight, sign up in the app.</span>
               <span class="door__go">Open TestFlight <svg class="ico" aria-hidden="true"><use href="#i-arrow-right"/></svg></span>
             </a>

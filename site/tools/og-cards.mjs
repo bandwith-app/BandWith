@@ -57,7 +57,7 @@ function card({ title, sub, tag, size }) {
   <div class="og__tag"><i></i>${esc(tag)}</div>
   <h1 style="font-size:${size}px">${esc(title)}</h1>
   ${sub ? `<p class="og__sub">${esc(sub)}</p>` : ''}
-  <div class="og__url">bandwith.fun · iPhone · Android · Web</div>
+  <div class="og__url">bandwith.fun · Phone · Tablet · Web</div>
 </div>`;
 }
 

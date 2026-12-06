@@ -12,11 +12,11 @@ type Ev = { id: string; day: number; kind: Kind; title: string; when: string; wh
 
 export const DEVICES: { id: Dev; label: string; note: string; pane: 'one' | 'two' | 'laptop' }[] = [
   { id: 'phone', label: 'Phone', pane: 'one', note: 'Phone: one screen at a time, the tab bar at the bottom.' },
-  { id: 'tablet', label: 'iPad', pane: 'two', note: 'iPad: the calendar in the list column, the event you open beside it, a floating tab pill with labels.' },
-  { id: 'web', label: 'Web', pane: 'two', note: 'Web: from 744 px wide, the same layout as the iPad. A narrow window gets the phone layout.' },
-  { id: 'duoClosed', label: 'Duo closed', pane: 'one', note: 'Duo closed: one page. The tabs, Back, Search and your profile live in the side rail.' },
-  { id: 'duoBook', label: 'Duo book', pane: 'two', note: 'Duo book: the calendar on the left page, the event you open on the right, the hinge between them.' },
-  { id: 'duoLaptop', label: 'Duo laptop', pane: 'laptop', note: 'Duo laptop: the Planner. The month and its counts on top, the day’s agenda and + Gig / + Rehearsal below.' },
+  { id: 'tablet', label: 'Tablet', pane: 'two', note: 'Tablet: the calendar in the list column, the event you open beside it, a floating tab pill with labels.' },
+  { id: 'web', label: 'Web', pane: 'two', note: 'Web: from 744 px wide, the same layout as a tablet. A narrow window gets the phone layout.' },
+  { id: 'duoClosed', label: 'Dual · closed', pane: 'one', note: 'Dual-screen, closed: one page. The tabs, Back, Search and your profile live in the side rail.' },
+  { id: 'duoBook', label: 'Dual · book', pane: 'two', note: 'Dual-screen, as a book: the calendar on the left page, the event you open on the right, the hinge between them.' },
+  { id: 'duoLaptop', label: 'Dual · laptop', pane: 'laptop', note: 'Dual-screen, as a laptop: the Planner. The month and its counts on top, the day’s agenda and + Gig / + Rehearsal below.' },
 ];
 
 export const EVENTS: Ev[] = [

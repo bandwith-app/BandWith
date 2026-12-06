@@ -6,14 +6,13 @@
 import { CHANNELS, MENU, channelUrl, channelsOf, pad2, pageLinkLabel, type Channel } from './features';
 import { MADE_BY, academyArticle, shot, type MadeBy } from './site';
 import { rolesCard } from './rolesCard';
-import { picksHtml } from '../ui/heroScreen';
+import { firstToastHtml, picksHtml } from '../ui/heroScreen';
 import { pageHead, pageMain } from './pageRender';
 import { homeAnswers, faqPage } from './answersRender';
 import { deviceOf, doorOrder, isPhone } from '../core/device';
 import { INAPP_CLOSED_KEY, chromeIntentUrl, inAppBrowser } from '../core/inApp';
 
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-const meter = (n = 10) => `<span class="strip__meter" aria-hidden="true">${'<i></i>'.repeat(n)}</span>`;
 const accentVar = (c: Channel) => `var(--${c.accent === 'rehearsal' ? 'rehearsal-ink' : c.accent})`;
 
 const arrow = (id: string, cls = 'ico') => `<svg class="${cls}" aria-hidden="true"><use href="#i-${id}"/></svg>`;
@@ -41,19 +40,20 @@ export function featurePanel() {
 }
 
 /**
- * Home channel explorer: the eleven strips are tabs. The selected one pushes
- * its fader up and shows its screen, three things it does and its Guide
- * article; ui/rack.ts drives the selection and the auto-play.
+ * Home channel explorer (owner 12-05, direction A): the eleven channels are a
+ * numbered index (a vertical tab list) beside one panel: the picked channel's
+ * whole phone screen, then its words. The mixer is down to one level bar per
+ * row, lit on the picked one (the auto-play timer). ui/rack.ts drives it.
  */
 export function rackHome() {
   const first = CHANNELS[0];
   const tabs = CHANNELS.map((c, i) =>
-    `<button type="button" class="strip rx__tab" role="tab" id="rx-tab-${c.ch}" aria-selected="${i === 0}" aria-controls="rx-panel" tabindex="${i === 0 ? 0 : -1}" data-rx-tab="${i}" style="--c: ${accentVar(c)}">` +
-    `<span class="strip__ch">CH ${pad2(c.ch)}</span>${meter(8)}` +
-    `<span class="strip__track" aria-hidden="true"><span class="strip__cap"></span></span>` +
-    `<span class="strip__name">${esc(c.short)}</span></button>`,
+    `<button type="button" class="rx__tab" role="tab" id="rx-tab-${c.ch}" aria-selected="${i === 0}" aria-controls="rx-panel" tabindex="${i === 0 ? 0 : -1}" data-rx-tab="${i}" style="--c: ${accentVar(c)}">` +
+    `<span class="rx__n">CH ${pad2(c.ch)}</span><span class="rx__t">${esc(c.short)}</span>` +
+    `<span class="rx__lv" aria-hidden="true"><i></i></span></button>`,
   ).join('');
   return (
+    `<div class="rx__idx" role="tablist" aria-orientation="vertical" aria-label="The eleven channels">${tabs}</div>` +
     `<div class="rx__panel" id="rx-panel" role="tabpanel" aria-labelledby="rx-tab-${first.ch}" style="--c: ${accentVar(first)}">` +
       `<div class="crop rx__crop" data-rx-crop data-crop="${first.crop.join(' ')}"><img class="crop__img" src="${shot(first.shot)}" alt="" width="780" height="1688" loading="lazy" decoding="async" /></div>` +
       `<div class="rx__copy" data-rx-copy>` +
@@ -61,11 +61,10 @@ export function rackHome() {
         `<h3 class="rx__name" data-rx-name>${esc(first.name)}</h3>` +
         `<p class="rx__line" data-rx-line>${esc(first.line)}</p>` +
         `<ul class="rx__pts" data-rx-pts>${first.points.map((p) => `<li>${esc(p)}</li>`).join('')}</ul>` +
-        `<p class="rx__links"><a class="rx__guide" data-rx-guide href="${academyArticle(first.guide)}">Read it in the Guide <svg class="ico" aria-hidden="true"><use href="#i-arrow-up-right"/></svg></a>` +
-        `<a class="btn btn--lime btn--sm rx__page" data-rx-page href="${first.live ? channelUrl(first) : '#'}"${first.live ? '' : ' hidden'}><span data-rx-page-label>${esc(pageLinkLabel(first.name))}</span> <svg class="ico btn__arrow" aria-hidden="true"><use href="#i-arrow-right"/></svg></a></p>` +
+        `<p class="rx__links"><a class="btn btn--lime btn--sm rx__page" data-rx-page href="${first.live ? channelUrl(first) : '#'}"${first.live ? '' : ' hidden'}><span data-rx-page-label>${esc(pageLinkLabel(first.name))}</span> <svg class="ico btn__arrow" aria-hidden="true"><use href="#i-arrow-right"/></svg></a>` +
+        `<a class="rx__guide" data-rx-guide href="${academyArticle(first.guide)}">Read it in the Guide <svg class="ico" aria-hidden="true"><use href="#i-arrow-up-right"/></svg></a></p>` +
       `</div>` +
-    `</div>` +
-    `<div class="rx__strips" role="tablist" aria-label="The eleven channels">${tabs}</div>`
+    `</div>`
   );
 }
 
@@ -188,6 +187,7 @@ export const GENERATED: Record<string, (arg?: string) => string> = {
   'feature-panel': featurePanel,
   'rack-home': rackHome,
   'hero-picks': picksHtml,
+  'hero-toast': firstToastHtml,
   'menu-rows': menuRows,
   'foot-features': footFeatures,
   'home-answers': homeAnswers,

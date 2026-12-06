@@ -33,7 +33,7 @@ rack and the footer are generated from that list.
 One information architecture for every screen (`MENU` in
 `src/content/features.ts`): three verbs in the order of a band's week, "Book
 & get paid", "Line up the band", "Play the show", then "Built in" (privacy,
-devices). A page's group also labels its hero and its strip in the rack.
+devices). A page's group also labels its hero and its channel in the rack (the line above the name).
 
 - **Wide screens (≥1081px), "The index"**: Features is a button
   (`aria-expanded`) that opens a panel as wide as the header: four columns,

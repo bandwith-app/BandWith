@@ -104,17 +104,20 @@ test.describe('home hero: the web app is the main door', () => {
       await expect(lime).toHaveAttribute('href', SIGNUP('site-hero'));
       await expect(hero.locator('.hero__fine')).toHaveText('Free during the beta · No card · 2 minutes');
       const apps = hero.locator('.hero__apps');
-      await expect(apps).toHaveText('Get the iPhone or Android app');
+      await expect(apps).toHaveText('Get the phone or tablet app');
       await expect(apps).toHaveAttribute('href', '/get/');
       const demo = hero.locator('.hero__try');
       await expect(demo).toHaveText('Try it first, no account');
       await expect(demo).toHaveAttribute('href', '/features/stage/#try');
-      // Top to bottom: the button, its small print, the apps, the demo; the weights go down in that order.
+      // The button and its small print right under it; the apps beside the button when both fit on a row
+      // (a computer), else under the small print; then the demo. The lime fill carries the weight (owner 12-05, Hero A).
+      await page.locator('.hero__cta[data-doors="measured"]').waitFor({ state: 'attached' });
       const [b, f, a, d] = [await box(page, '.hero__cta .btn--lime:visible'), await box(page, '.hero__fine'), await box(page, '.hero__apps'), await box(page, '.hero__try')];
       expect(b.y + b.height).toBeLessThanOrEqual(f.y);
-      expect(f.y + f.height).toBeLessThanOrEqual(a.y);
+      if (a.y >= b.y + b.height) expect(f.y + f.height).toBeLessThanOrEqual(a.y);
+      else expect(Math.abs(a.y - b.y), 'side by side').toBeLessThan(2);
       expect(a.y).toBeLessThanOrEqual(d.y);
-      expect(b.height).toBeGreaterThan(a.height);
+      expect(b.height).toBeGreaterThanOrEqual(a.height);
       expect(a.height).toBeGreaterThanOrEqual(44);
       expect(d.height).toBeGreaterThanOrEqual(44);
       // All of it on the first screen.
@@ -125,8 +128,8 @@ test.describe('home hero: the web app is the main door', () => {
   }
 
   for (const [lang, w] of [
-    ['it', { what: 'L’app gratuita per le band che suonano dal vivo.', go: 'Inizia gratis dal browser', fine: 'Gratis durante la beta · Senza carta · 2 minuti', apps: 'Scarica l’app per iPhone o Android', demo: 'Provala prima, senza account' }],
-    ['es', { what: 'La app gratis para bandas que tocan en directo.', go: 'Empieza gratis en el navegador', fine: 'Gratis durante la beta · Sin tarjeta · 2 minutos', apps: 'Obtén la app para iPhone o Android', demo: 'Pruébala primero, sin cuenta' }],
+    ['it', { what: 'L’app gratuita per le band che suonano dal vivo.', go: 'Inizia gratis dal browser', fine: 'Gratis durante la beta · Senza carta · 2 minuti', apps: 'Scarica l’app per telefono o tablet', demo: 'Provala prima, senza account' }],
+    ['es', { what: 'La app gratis para bandas que tocan en directo.', go: 'Empieza gratis en el navegador', fine: 'Gratis durante la beta · Sin tarjeta · 2 minutos', apps: 'Obtén la app para teléfono o tablet', demo: 'Pruébala primero, sin cuenta' }],
   ] as const) {
     test(`/${lang}/ on a phone: the same hero in ${lang}, its links in the page’s language`, async ({ browser }) => {
       const { context, page } = await visitor(browser, { ua: UA.iphone, touch: 5, lang });
@@ -294,7 +297,7 @@ test.describe('home hero: the web app is the main door', () => {
 test.describe('Get page: the beta for the device in your hand first, the choice always on screen', () => {
   const doorIds = (page: Page) => page.locator('[data-doors] > .gdoor').evaluateAll((els) => els.map((e) => e.id));
   const PHONE_LINE = 'Or start right here in the browser, nothing to install. Add the phone app later for Live offline and Bluetooth.';
-  const OTHER_LINE = 'Plan gigs, rehearsals and setlists in your browser. For Live offline on stage, use the iPhone or Android app.';
+  const OTHER_LINE = 'Plan gigs, rehearsals and setlists in your browser. For Live offline on stage, use the phone or tablet app.';
   const FACT = 'Gigs, rehearsals, setlists and Live, online';
 
   for (const [name, v, order, btnText, guide] of [

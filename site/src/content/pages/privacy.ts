@@ -78,7 +78,7 @@ export const page: ChannelPage = {
         label: 'On your phone',
         items: [
           { title: 'New role, fresh copy', line: 'When a role changes, the phone drops what it kept of the band and loads it again.' },
-          { title: 'App lock', line: 'Face ID, fingerprint or the passcode when BandWith starts again. On by default on iPhone, iPad and Android.' },
+          { title: 'App lock', line: 'Your face, fingerprint or the passcode when BandWith starts again. On by default in the phone and tablet apps.' },
         ],
       },
       {
