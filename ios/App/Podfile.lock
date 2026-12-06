@@ -132,6 +132,12 @@ PODS:
   - PromisesObjC (2.4.1)
   - PromisesSwift (2.4.1):
     - PromisesObjC (= 2.4.1)
+  - PurchasesHybridCommon (20.14.0):
+    - RevenueCat (= 5.103.2)
+  - RevenueCat (5.103.2)
+  - RevenuecatPurchasesCapacitor (14.2.0):
+    - Capacitor
+    - PurchasesHybridCommon (= 20.14.0)
 
 DEPENDENCIES:
   - "AparajitaCapacitorBiometricAuth (from `../../node_modules/@aparajita/capacitor-biometric-auth`)"
@@ -153,6 +159,7 @@ DEPENDENCIES:
   - "CapacitorShare (from `../../node_modules/@capacitor/share`)"
   - "CapacitorSplashScreen (from `../../node_modules/@capacitor/splash-screen`)"
   - "CapacitorStatusBar (from `../../node_modules/@capacitor/status-bar`)"
+  - "RevenuecatPurchasesCapacitor (from `../../node_modules/@revenuecat/purchases-capacitor`)"
 
 SPEC REPOS:
   trunk:
@@ -173,6 +180,8 @@ SPEC REPOS:
     - nanopb
     - PromisesObjC
     - PromisesSwift
+    - PurchasesHybridCommon
+    - RevenueCat
 
 EXTERNAL SOURCES:
   AparajitaCapacitorBiometricAuth:
@@ -211,6 +220,8 @@ EXTERNAL SOURCES:
     :path: "../../node_modules/@capacitor/splash-screen"
   CapacitorStatusBar:
     :path: "../../node_modules/@capacitor/status-bar"
+  RevenuecatPurchasesCapacitor:
+    :path: "../../node_modules/@revenuecat/purchases-capacitor"
 
 SPEC CHECKSUMS:
   AparajitaCapacitorBiometricAuth: c7edb43d80486150b81224d3ff7e950b37a3c2f1
@@ -248,7 +259,10 @@ SPEC CHECKSUMS:
   nanopb: fad817b59e0457d11a5dfbde799381cd727c1275
   PromisesObjC: 752c3227f599e3467650e47ea36f433eeb10c273
   PromisesSwift: 217dea0fd5d2ad65222a109c48698add13cc1c5b
+  PurchasesHybridCommon: fe2f1d51ee7c1d3ec1d81e0cd8543f6606fd13d1
+  RevenueCat: 6c1a2275cb24de3701c8d038fa2d3026b93f7c52
+  RevenuecatPurchasesCapacitor: 0f91defcfd1fcb904117fc8d245f6f03bc237aea
 
-PODFILE CHECKSUM: 4f4156b487f3852be05a130f8deaa2763c0b87f7
+PODFILE CHECKSUM: 7d5c6b81a5b6bedb86edfd2902a7f114ec3550e9
 
 COCOAPODS: 1.16.2

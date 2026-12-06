@@ -485,6 +485,7 @@ Built in L7b (no migration; `@revenuecat/purchases-capacitor`, `src/lib/storePur
 - **Who and which band**: RevenueCat's app user id is the payer's user id; `band_id` is set as a subscriber attribute right before the purchase. `revenuecat-webhook` reads both and calls `bw_billing_apply` like Paddle does.
 - **Store rules on the screen**: auto-renew text, Terms of Service and Privacy Policy, Restore purchases; the payer's "Manage subscription" opens the store's own subscriptions page. A cancelled purchase is no error; a pending one (Ask to Buy, slow card) says the plan starts when the store confirms.
 - **Apple, one subscription per account**: if the account already has a BandWith subscription in the App Store, the app sends it to Manage subscription instead of buying a second one, which Apple would turn into a change of the first. Moving a band's Pro to Bandleader inside the App Store (Apple's upgrade, RevenueCat `PRODUCT_CHANGE`) is not handled by the webhook yet: open point before the stores go live.
+- **SDK version**: pinned to 14.2.0. 15.x needs `PurchasesHybridCommon` 21.x, which the CocoaPods trunk does not carry; moving to 15.x means moving the iOS app to Swift Package Manager.
 - **Test Store**: the webhook reads only App Store and Play events (`store` = `APP_STORE` / `PLAY_STORE`), so a purchase in RevenueCat's Test Store shows the sheet but writes no plan. Real sandbox tests need the App Store / Play products (owner setup).
 
 ## 10. Phases and PRs
