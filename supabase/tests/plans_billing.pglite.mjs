@@ -175,6 +175,11 @@ await db.exec(`INSERT INTO public.plan_settings (key, value) VALUES ('billing_sa
 const r11 = await apply(sub({ subscription_id: 'sb_2', payer_user_id: SOLO, band_id: S, sku: 'pro_month' }), 'paddle', true);
 ok(r11.result === 'applied' && (await acct('sb_2')).sandbox === true && (await evt(`ev_${n}`)).sandbox === true, 'a listed test band takes sandbox events, marked sandbox');
 
+// 11b. A sandbox Bandleader only for a listed payer whose bands are all listed.
+await db.exec(`UPDATE public.plan_settings SET value = '{"band_ids": ["${S}", "${A}"], "user_ids": ["${PAUL}"]}' WHERE key = 'billing_sandbox'`);
+await refused(sub({ subscription_id: 'sb_BL', payer_user_id: PAUL, sku: 'bandleader_year' }), 'sandbox_not_listed', 'a sandbox Bandleader whose payer runs bands not on the list is refused', 'paddle', true);
+await db.exec(`UPDATE public.plan_settings SET value = '{"band_ids": ["${S}"], "user_ids": []}' WHERE key = 'billing_sandbox'`);
+
 // 12. Bandleader: the coverage of 222 runs.
 await db.exec(`UPDATE public.band_members SET role = 'member' WHERE band_id = '${C}' AND user_id = '${PAUL}'`);
 const r12 = await apply(sub({ subscription_id: 'sub_BL', payer_user_id: PAUL, sku: 'bandleader_year' }));

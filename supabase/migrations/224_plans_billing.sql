@@ -16,7 +16,8 @@
 --   billing_sandbox   {"band_ids": [...], "user_ids": [...]}: while a
 --                     provider runs in its sandbox, events and checkouts are
 --                     applied only to these bands (Pro) and payers
---                     (Bandleader); everything else is only recorded.
+--                     (Bandleader, and only when every band the payer
+--                     runs is listed); everything else is only recorded.
 --
 --   billing_accounts  + sku, band_id (the band a Pro subscription pays
 --                     for), sandbox; founding as in 220 (same statement,
@@ -143,7 +144,10 @@ BEGIN
       v_reason := 'already_paid';
     END IF;
     v_founder := COALESCE((v_status ->> 'bandleader_founder')::boolean, false);
-    v_sandbox := v_uid = ANY (sb.user_ids);
+    v_sandbox := v_uid = ANY (sb.user_ids) AND NOT EXISTS (
+      SELECT 1 FROM band_members m
+       WHERE m.user_id = v_uid AND m.role = 'admin' AND COALESCE(m.is_active, true)
+         AND NOT (m.band_id = ANY (sb.band_ids)));
   END IF;
 
   v_switch := COALESCE((SELECT enabled FROM platform_switches WHERE key = 'plans_checkout'), false);
@@ -231,7 +235,12 @@ BEGIN
   IF v_note IS NULL AND COALESCE(p_sandbox, false) THEN
     SELECT * INTO sb FROM public.bw_billing_sandbox();
     IF (prod.plan = 'pro' AND NOT (v_band = ANY (sb.band_ids)))
-       OR (prod.plan = 'bandleader' AND NOT (v_payer = ANY (sb.user_ids))) THEN
+       OR (prod.plan = 'bandleader' AND NOT (v_payer = ANY (sb.user_ids)))
+       -- Bandleader covers every band the payer runs: all of them must be test bands.
+       OR (prod.plan = 'bandleader' AND EXISTS (
+             SELECT 1 FROM band_members m
+              WHERE m.user_id = v_payer AND m.role = 'admin' AND COALESCE(m.is_active, true)
+                AND NOT (m.band_id = ANY (sb.band_ids)))) THEN
       v_note := 'sandbox_not_listed';
     END IF;
   END IF;
