@@ -557,7 +557,7 @@ const gigs: AreaText = {
           items: [
             "Der Link ist **bandwith.fun/g/**, gefolgt von einem Code. Wer den Link hat, öffnet die Seite ohne Konto.",
             "Sie zeigt dasselbe wie die Karte, mit **Add to calendar**, **Google Calendar** und, wenn die Location angezeigt wird, **Open in Maps**. Sie ist auf Englisch, Italienisch oder Spanisch, je nach Browser der Besucher.",
-            "Schalte **Öffentlicher Gig** aus, und die Seite sagt, dass der Gig nicht öffentlich ist. Schalte ihn wieder ein, und derselbe Link funktioniert wieder.",
+            "Schalte **Öffentlicher Gig** aus, und die Seite sagt **This gig is not public.** Schalte ihn wieder ein, und derselbe Link funktioniert wieder.",
             "Nach dem Gig sagt die Seite, dass er schon stattgefunden hat. Suchmaschinen werden gebeten, die Seite nicht aufzulisten.",
           ],
         },
