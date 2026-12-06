@@ -21,6 +21,10 @@ import { APK_URL, APP_URL, TESTFLIGHT_URL, ACADEMY_HOME, shot } from '../src/con
 /** Indexed pages (English source files); each one also exists under /it/ and /es/. */
 export const INDEXED: string[] = Object.values(PAGES);
 export const NOT_FOUND = '404.html';
+/** The public page of a gig shared from the app, served for every /g/<code>: one file, never indexed, no language copies. */
+export const GIG_PAGE = 'g/index.html';
+/** Pages outside the index: no canonical, no sitemap entry, no schema. */
+export const UNLISTED = [NOT_FOUND, GIG_PAGE];
 
 /** Public contact and official profiles for the Organization (sameAs: none yet, 11-21). */
 export const ORG_EMAIL = 'ciao@bandwith.fun';
@@ -54,7 +58,7 @@ const APP_LANGS = ['en', 'it', 'es', 'fr', 'de', 'pt'];
 
 /** The share card of a page: site/public/og/<key>-<lang>.jpg (site/tools/og-cards.mjs). */
 export function cardKey(rel: string): string {
-  if (rel === 'index.html' || rel === NOT_FOUND) return 'home';
+  if (rel === 'index.html' || UNLISTED.includes(rel)) return 'home';
   const m = /^features\/([a-z-]+)\//.exec(rel);
   return m ? m[1] : rel.split('/')[0];
 }
@@ -76,7 +80,7 @@ export function applySeo(doc: Document, enRel: string, lang: Lang, tr: (s: strin
     return el;
   };
 
-  if (enRel === NOT_FOUND) {
+  if (UNLISTED.includes(enRel)) {
     head.querySelectorAll('link[rel="canonical"], link[rel="alternate"][hreflang], meta[property="og:url"]').forEach((n) => n.remove());
     if (!head.querySelector('meta[name="robots"]')) add('meta', { name: 'robots', content: 'noindex' });
   }
@@ -99,7 +103,7 @@ export function applySeo(doc: Document, enRel: string, lang: Lang, tr: (s: strin
   add('meta', { name: 'twitter:description', content: ogDescription });
   add('meta', { name: 'twitter:image', content: image });
 
-  if (enRel === NOT_FOUND) return;
+  if (UNLISTED.includes(enRel)) return;
 
   // Schema.org graph.
   head.querySelectorAll('script[type="application/ld+json"]').forEach((n) => n.remove());
@@ -349,13 +353,14 @@ export function llmsFullTxt(pages: { rel: string; html: string }[]): string {
 
 type Redirect = { source: string; destination: string; permanent: true };
 type Header = { source: string; headers: { key: string; value: string }[] };
+type Rewrite = { source: string; destination: string };
 
 /**
  * vercel.json for the site's static deploy (written into dist): one URL per
  * page (no-slash and /index.html redirect to the slash), long cache for hashed
  * files. No trailingSlash switch: it would also redirect /api/geo.
  */
-export function hostingConfig(): { redirects: Redirect[]; headers: Header[] } {
+export function hostingConfig(): { redirects: Redirect[]; rewrites: Rewrite[]; headers: Header[] } {
   const redirects: Redirect[] = [];
   for (const rel of INDEXED) {
     for (const l of LANGS) {
@@ -371,7 +376,11 @@ export function hostingConfig(): { redirects: Redirect[]; headers: Header[] } {
   }
   return {
     redirects,
+    // Every gig code is the one gig page; its script reads the code from the path.
+    rewrites: [{ source: '/g/:code', destination: '/g/index.html' }],
     headers: [
+      // The link is the key to the page: never in a search index, never sent on as a referrer.
+      { source: '/g/(.*)', headers: [{ key: 'X-Robots-Tag', value: 'noindex, nofollow' }, { key: 'Referrer-Policy', value: 'no-referrer' }] },
       { source: '/assets/(.*)', headers: [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }] },
       { source: '/(shots|og|fonts|brand|icons)/(.*)', headers: [{ key: 'Cache-Control', value: 'public, max-age=604800' }] },
       { source: '/(llms|llms-full).txt', headers: [{ key: 'X-Robots-Tag', value: 'noindex' }, { key: 'Content-Type', value: 'text/plain; charset=utf-8' }] },

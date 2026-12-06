@@ -1,0 +1,60 @@
+/* /g/<code>: the public page of a gig. One card on ink, the look of the share
+   card it comes from: the BandWith mark tone on tone, its empty cell in lime
+   with the date, big type, one real button. */
+body[data-page='gig'] { background: var(--ink); color: var(--fg); min-height: 100svh; }
+.gig {
+  min-height: 100svh;
+  display: flex; flex-direction: column; gap: clamp(28px, 5vh, 56px);
+  padding: max(28px, env(safe-area-inset-top)) clamp(20px, 5vw, 56px) max(28px, env(safe-area-inset-bottom));
+  max-width: 760px; margin: 0 auto;
+}
+.gig__brand { display: inline-flex; align-items: center; gap: 10px; color: var(--fg); text-decoration: none; align-self: flex-start; min-height: 44px; }
+.gig__brand .mark { width: 22px; height: 22px; fill: var(--lime); }
+.gig__brand span { font-family: var(--font-display); font-weight: 700; font-size: 20px; letter-spacing: -0.02em; }
+
+.gig__card { display: flex; flex-direction: column; align-items: flex-start; flex: 1 0 auto; justify-content: center; min-width: 0; }
+
+.gig__mark {
+  --u: clamp(40px, 11vw, 64px);
+  position: relative;
+  display: grid; grid-template-columns: repeat(3, var(--u)); grid-template-rows: repeat(3, var(--u)); gap: calc(var(--u) * 0.125);
+  margin-bottom: clamp(28px, 5vh, 48px);
+}
+.gig__mark::before {
+  content: ''; position: absolute; left: 50%; top: calc(var(--u) / 2); width: calc(var(--u) * 4.2); height: calc(var(--u) * 4.2);
+  transform: translate(-50%, -50%); border-radius: 50%; pointer-events: none;
+  background: radial-gradient(closest-side, rgba(213, 251, 70, 0.2), rgba(213, 251, 70, 0));
+}
+.gig__cell { position: relative; background: #151515; border: 1px solid #1f1f1f; border-radius: calc(var(--u) * 0.34); }
+.gig__cell--a1 { grid-area: 1 / 1; } .gig__cell--a2 { grid-area: 2 / 1; } .gig__cell--a3 { grid-area: 3 / 1; }
+.gig__cell--b2 { grid-area: 2 / 2 / 4 / 3; }
+.gig__cell--c1 { grid-area: 1 / 3; } .gig__cell--c2 { grid-area: 2 / 3; } .gig__cell--c3 { grid-area: 3 / 3; }
+.gig__spot {
+  position: relative; grid-area: 1 / 2; border-radius: calc(var(--u) * 0.34);
+  background: var(--lime); color: #000;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1;
+}
+.gig__spot--empty { background: #151515; border: 1px dashed #2c2c2c; }
+.gig__month { font-family: var(--font-mono); font-weight: 600; font-size: calc(var(--u) * 0.17); letter-spacing: 0.14em; }
+.gig__day { font-family: var(--font-display); font-weight: 700; font-size: calc(var(--u) * 0.5); letter-spacing: -0.04em; margin-top: calc(var(--u) * 0.04); }
+
+.gig__label { font-family: var(--font-mono); font-weight: 500; font-size: 13px; letter-spacing: 0.16em; text-transform: uppercase; color: #8a8a8a; margin: 0 0 14px; overflow-wrap: anywhere; }
+.gig__label b { font-weight: 600; color: var(--lime); }
+.gig__title { font-family: var(--font-display); font-weight: 700; font-size: clamp(40px, 10.5vw, 84px); line-height: 0.96; letter-spacing: -0.04em; margin: 0 0 20px; overflow-wrap: anywhere; text-wrap: balance; }
+.gig__title--note { font-size: clamp(32px, 8vw, 56px); }
+.gig__when, .gig__where { display: block; font-family: var(--font-text); font-size: clamp(18px, 4.6vw, 24px); line-height: 1.3; color: #b4b4b4; margin: 0; overflow-wrap: anywhere; }
+.gig__where { color: var(--fg); }
+.gig__note { font-family: var(--font-text); font-size: clamp(17px, 4.4vw, 21px); line-height: 1.4; color: #b4b4b4; margin: 0; max-width: 34ch; }
+
+.gig__actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: clamp(26px, 5vh, 40px); width: 100%; }
+.gig__actions .btn { flex: 1 1 220px; max-width: 100%; }
+.gig__retry { margin-top: 28px; }
+.gig__map { display: inline-flex; align-items: center; min-height: 44px; margin-top: 10px; font-family: var(--font-mono); font-size: 13px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--fg-2); text-underline-offset: 4px; }
+.gig__map:hover { color: var(--fg); }
+
+.gig__foot { border-top: 1px solid var(--line); padding-top: 20px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 20px; }
+.gig__foot p { margin: 0; font-family: var(--font-text); font-size: 15px; color: var(--fg-dim); }
+.gig__foot a { display: inline-flex; align-items: center; min-height: 44px; font-family: var(--font-display); font-weight: 700; font-size: 15px; color: var(--lime); text-decoration: none; }
+.gig__foot a:hover { text-decoration: underline; text-underline-offset: 4px; }
+
+:where(.gig a, .gig button):focus-visible { outline: 2px solid var(--lime); outline-offset: 3px; }

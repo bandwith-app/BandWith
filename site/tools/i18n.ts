@@ -19,7 +19,7 @@ import { makeTranslator, translateTree, type Translator } from '../src/i18n/tran
 import { SAME } from '../src/i18n/same';
 import { it } from '../src/i18n/dict/it';
 import { es } from '../src/i18n/dict/es';
-import { applySeo, NOT_FOUND } from './seo';
+import { applySeo, UNLISTED } from './seo';
 
 export const MIRROR_LANGS = LANGS.filter((l): l is Exclude<Lang, 'en'> => l !== 'en');
 export const STUB = '<!--bw:mirror-->';
@@ -69,7 +69,7 @@ export type Misses = Map<string, Set<string>>;
  */
 export function finalizePage(html: string, enRel: string, lang: Lang, misses?: Misses): string {
   // The 404 page answers any path: its switcher offers the three home pages.
-  const enPath = enRel === NOT_FOUND ? '/' : pagePath(enRel);
+  const enPath = UNLISTED.includes(enRel) ? '/' : pagePath(enRel);
   html = html.replace(/<!--@lang-switch-->/g, switcherHtml(enPath, lang));
   const dom = new JSDOM(html);
   const doc = dom.window.document;
