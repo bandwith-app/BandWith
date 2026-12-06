@@ -199,7 +199,8 @@ export const ShareGigSheet: React.FC<ShareGigSheetProps> = ({ open, onClose, eve
     >
       {/* Where the sheet is short and wide the card stays on the left and its settings sit beside it. */}
       <div className={cn('dark gap-5', shortWide ? 'grid grid-cols-[auto_minmax(0,1fr)] items-start gap-x-6' : 'flex flex-col')}>
-        <div className="flex flex-col gap-5 min-w-0">
+        {/* Beside the settings the card stays in view while they scroll. */}
+        <div className={cn('flex flex-col gap-5 min-w-0', shortWide && 'sticky top-0')}>
           <div className={cn('flex gap-2', shortWide && 'justify-center')} role="group" aria-label={t('Card format')}>
             <Selector size="md" selected={format === 'feed'} onClick={() => setFormat('feed')}>
               {t('Feed')}
