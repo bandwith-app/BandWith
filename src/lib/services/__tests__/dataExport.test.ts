@@ -7,6 +7,7 @@ const mockGetUser = vi.fn();
 const results: Record<string, { data: unknown; error: unknown }> = {};
 const calls: Record<string, Array<[string, ...unknown[]]>> = {};
 const mockShareFile = vi.fn();
+const rpcCalls: Array<[string, unknown]> = [];
 
 vi.mock('@/lib/supabase', () => {
   const from = (table: string) => {
@@ -23,7 +24,10 @@ vi.mock('@/lib/supabase', () => {
     return chain;
   };
   // Fees come from bw_event_member_money (071), never from the table.
-  const rpc = (fn: string) => Promise.resolve(results[`rpc:${fn}`] ?? { data: [], error: null });
+  const rpc = (fn: string, args?: unknown) => {
+    rpcCalls.push([fn, args]);
+    return Promise.resolve(results[`rpc:${fn}`] ?? { data: [], error: null });
+  };
   return { supabase: { from, rpc }, getSafeUser: () => mockGetUser() };
 });
 
@@ -45,6 +49,8 @@ beforeEach(() => {
   results.event_members = { data: [{ id: 'em1', event_id: 'e1', user_id: 'u1', status: 'confirmed' }], error: null };
   results['rpc:bw_event_member_money'] = { data: [{ event_id: 'e1', user_id: 'u1', fee: 120, paid_at: null }], error: null };
   results.member_payout_prefs = { data: { method: 'venmo', handle: 'me-keys', updated_at: '2026-12-05T10:00:00Z' }, error: null };
+  rpcCalls.length = 0;
+  delete results['rpc:bw_payout_receipts'];
 });
 
 describe('buildMyDataExport', () => {
@@ -86,6 +92,41 @@ describe('buildMyDataExport', () => {
   it('a preference that cannot be read aborts the export', async () => {
     results.member_payout_prefs = { data: null, error: { code: '500', message: 'boom' } };
     await expect(buildMyDataExport()).rejects.toThrow(/payout preference: boom/);
+  });
+
+  it('their own payout receipts (221) are in the export, with who closed each one', async () => {
+    results['rpc:bw_payout_receipts'] = {
+      data: [
+        { event_id: 'e1', user_id: 'u1', received_at: '2026-12-01T18:00:00Z', by_member: true, by_admin: false },
+        { event_id: 'e2', user_id: 'u1', received_at: '2026-12-02T18:00:00Z', by_member: false, by_admin: true },
+        { event_id: 'e3', user_id: 'u1', received_at: '2026-10-01T18:00:00Z', by_member: false, by_admin: false },
+        // Never somebody else's, whatever the function answers.
+        { event_id: 'e1', user_id: 'u2', received_at: '2026-12-01T19:00:00Z', by_member: true, by_admin: false },
+      ],
+      error: null,
+    };
+    const out = await buildMyDataExport();
+    expect(out.payoutReceipts).toEqual([
+      { event_id: 'e1', received_at: '2026-12-01T18:00:00Z', closed_by: 'me' },
+      { event_id: 'e2', received_at: '2026-12-02T18:00:00Z', closed_by: 'admin' },
+      // Paid before payouts were confirmed: nobody closed it by hand.
+      { event_id: 'e3', received_at: '2026-10-01T18:00:00Z', closed_by: null },
+    ]);
+    // null = "all of my own": the function then answers with the caller's rows only.
+    expect(rpcCalls).toContainEqual(['bw_payout_receipts', { p_event_ids: null }]);
+  });
+
+  it('no receipts yet, or a database before 221: an empty list, the export still works', async () => {
+    expect((await buildMyDataExport()).payoutReceipts).toEqual([]);
+    results['rpc:bw_payout_receipts'] = { data: null, error: { code: 'PGRST202', message: 'Could not find the function public.bw_payout_receipts(p_event_ids) in the schema cache' } };
+    const out = await buildMyDataExport();
+    expect(out.payoutReceipts).toEqual([]);
+    expect(out.payoutPreference).toEqual({ method: 'venmo', handle: 'me-keys', updated_at: '2026-12-05T10:00:00Z' });
+  });
+
+  it('receipts that cannot be read abort the export', async () => {
+    results['rpc:bw_payout_receipts'] = { data: null, error: { code: '500', message: 'boom' } };
+    await expect(buildMyDataExport()).rejects.toThrow(/payout receipts: boom/);
   });
 
   it('aborts on a Supabase error instead of exporting partial data', async () => {

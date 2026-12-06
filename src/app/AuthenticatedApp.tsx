@@ -5063,12 +5063,12 @@ export default function AuthenticatedApp() {
               onShowToast={(msg, type) => setSaveToast({ message: msg, type })}
             />
           )}
-          <DateHoldSheet
+          <DateHoldSheet key="date-hold-sheet"
             hold={holdInSheet}
             onClose={() => setHoldSheetEventId(null)}
             onShowToast={(message, type) => setSaveToast({ message, type })}
           />
-          <DraftPreviewSheet
+          <DraftPreviewSheet key="draft-preview-sheet"
             draft={previewDraft}
             onClose={() => setPreviewDraftId(null)}
             onContinue={openEventDraft}
