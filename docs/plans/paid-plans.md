@@ -46,6 +46,7 @@ The owner revised the plans on 2026-12-05. This section is the rule in force; wh
 - **The payer stops being admin of a covered band**: the band stays covered to the end of the paid period, then falls to Free, with a notice.
 - **Leaving Bandleader**: the payer picks which band keeps Pro; the others fall to Free (nothing deleted, §4.2).
 - One person, no seats: the bands' other admins never pay.
+- **Built in L5 (222):** `bw_bandleader_sync(account)` (service role: the webhook in L7 and a daily job at 08:20 UTC) writes the covered bands' `band_plans` rows. Order: bands already covered, then bands on Pro paid by the same person, then the oldest; a band with an active grant or a plan another person pays is never taken. The payer leaving a band sets `band_plans.covered_until` to the period's end, and the resolver (SQL and `resolvePlan`) reads Free from then. A membership change re-runs the sync (never blocking the change). `bw_bandleader_offer()` gives the app the caller's admin bands, who pays for each, which need Pro and the cap; Settings → Plan shows the Bandleader card only to an admin of two or more bands while the plans are on. **Bandleader bands read the `plan_limits` rows with `plan = 'bandleader'`: the owner's limits file must carry them, with Pro's values.** `plan_settings.bandleader_band_cap` must be written before the first Bandleader account (the sync refuses without it).
 
 ### 0.3 Limit keys in force
 
@@ -93,7 +94,7 @@ Each PR: failing-first tests, lint + types + vitest before push, required checks
 | L3 | Guards for deputies, templates and gear dropped; storage paths checked; prompts and meters for removed keys gone | 218 (explicit OK) | L2 |
 | L4 | Regia for a member, per gig, enforced on the server | 219 | — (parallel) |
 | M1 | Member payouts: shares locked until the client paid in full; per-member "Pay" (prefilled link where one exists, copy recipient + amount for bank-app rails, free text "Other", cash and check; methods by member country; no dedicated method for Russia); a payout closes only when the member taps "Received"; reminders after 3 days; payout details visible only to the member and the band's admins | 221 (new table + grants: explicit OK) | — (parallel) |
-| L5 | Bandleader in the app and on the server (§0.2) | in L1/L7 | L1 |
+| L5 | Bandleader in the app and on the server (§0.2) | 222 (adds a column and functions; changes the resolver: explicit OK) | L1 |
 | L6 | Founding report and grant with the §0.4 rule | 220 | L1 |
 | L7 | Billing: RevenueCat SDK in the app, webhook → our tables, Paddle web checkout and portal, renewal notice, daily reconciliation; sandbox / Test Store first | functions | L5 |
 | L8 | Plan screen and prompts in every language; Academy, both handbooks, demo data | — | L1–L7 |

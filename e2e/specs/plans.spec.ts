@@ -144,3 +144,50 @@ test.describe('Grants: the Pro trial and its end (P5)', () => {
     await app.check('Home with the trial ending');
   });
 });
+
+test.describe('Bandleader (L5, plan §0.2)', () => {
+  const SECOND = 'e2e-band-hudson-horns';
+  /** Plans on, a second band the demo user runs, and the cap; Velvet Static has client sends this month. */
+  const twoBands = (extra: (db: Db, band: string, me: string) => void = () => {}) => (db: Db, { me }: { me: string }) => {
+    switchPlansOn(db);
+    const band = bandOf(db, me);
+    db.plan_limits = [...db.plan_limits.filter((r) => !(r.plan === 'free' && r.key === 'client_events_month')), { plan: 'free', key: 'client_events_month', value: 1 }];
+    db.plan_settings = [...(db.plan_settings ?? []), { key: 'bandleader_band_cap', value: 5 }];
+    db.bands.push({ id: SECOND, name: 'Hudson Horns', created_by: me, created_at: '2026-01-10T12:00:00.000Z' });
+    db.band_members.push({ id: 'e2e-bm-hudson', band_id: SECOND, user_id: me, role: 'admin', is_active: true });
+    extra(db, band, me);
+  };
+  const card = (app: App) => app.page.getByTestId('plan-bandleader').filter({ visible: true });
+
+  test('@smoke admin of two bands, one needs Pro: Pro on that band costs less', async ({ app }) => {
+    await app.editDb(twoBands());
+    await openPlan(app);
+    await expect(card(app)).toContainText(app.t('Only {band} needs Pro right now. Pro on that band costs less than Bandleader.', { band: 'Velvet Static' }));
+    await expect(card(app)).toContainText('Hudson Horns');
+    await expect(card(app)).toContainText(app.t('On Free, at a Free limit.'));
+    await expect(card(app)).toContainText(app.t('On Free.'));
+    expect(await card(app).innerText()).not.toMatch(/€|\$|£/);
+    await app.check('Plan with the Bandleader comparison');
+  });
+
+  test('the payer: both bands covered by one Bandleader plan', async ({ app }) => {
+    await app.editDb(
+      twoBands((db, band, me) => {
+        db.billing_accounts = [{ id: 'e2e-bandleader', payer_user_id: me, plan: 'bandleader', status: 'active', provider: 'paddle', current_period_end: daysFromNow(20) }];
+        db.band_plans = [band, SECOND].map((b) => ({ band_id: b, billing_account_id: 'e2e-bandleader', plan: 'bandleader', source: 'paddle', status: 'active' }));
+      }),
+    );
+    await openPlan(app);
+    await expect(section(app)).toContainText('Bandleader');
+    await expect(section(app)).toContainText(app.t('Covered by your Bandleader plan.'));
+    await expect(card(app)).toContainText(app.t('Your Bandleader plan covers {count} of {cap} bands.', { count: 2, cap: 5 }));
+    await app.check('Plan covered by Bandleader');
+  });
+
+  test('one band only, or a member: never offered', async ({ app }) => {
+    await app.editDb((db) => switchPlansOn(db));
+    await openPlan(app);
+    await expect(section(app)).toContainText(app.t('Every tool, with limits on how many.'));
+    await expect(app.page.getByTestId('plan-bandleader')).toHaveCount(0);
+  });
+});

@@ -5,6 +5,8 @@ import { cn } from '@/app/components/ui/utils';
 import { useOptionalBand } from '@/lib/BandContext';
 import { invalidatePlan, usePlan } from '@/lib/usePlan';
 import { startTrial, useTrialOffer } from '@/lib/trial';
+import { bandleaderAdvice, useBandleaderOffer } from '@/lib/bandleader';
+import { BandleaderCard } from './BandleaderCard';
 import { PillButton } from '@/app/components/bw';
 import { PLAN_SITE_URL, noticeDate, planLine, planName, planNotice, planUsageRows } from '@/lib/planText';
 import { openExternal } from '@/lib/nativeFiles';
@@ -25,6 +27,9 @@ export const PlanSection: React.FC = () => {
   const canLinkOut = !!ent?.checkout && ent.isAdmin && Capacitor.getPlatform() !== 'ios';
   // P5: the Pro trial, when the server offers it to this admin (164).
   const offer = useTrialOffer(band?.id ? String(band.id) : null, !!ent?.isAdmin, ent?.plan);
+  // L5: Bandleader, for an admin of two or more bands while the plans are on (222).
+  const leader = useBandleaderOffer(!!ent?.enforced && !!ent?.isAdmin, `${band?.id ?? ''}:${ent?.plan ?? ''}`);
+  const advice = bandleaderAdvice(leader);
   const [starting, setStarting] = useState(false);
   const [trialError, setTrialError] = useState<string | null>(null);
   const begin = async () => {
@@ -79,6 +84,8 @@ export const PlanSection: React.FC = () => {
           )}
         </div>
       )}
+
+      {leader && advice && band && <BandleaderCard offer={leader} advice={advice} currentBandId={String(band.id)} />}
 
       {rows.length > 0 && (
         <ul className="bg-card text-card-foreground rounded-[24px] p-4 flex flex-col gap-4" aria-label={t('What your band uses')}>
