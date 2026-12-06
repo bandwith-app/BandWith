@@ -3,7 +3,7 @@ import { shareFile, type FileShareResult } from '@/lib/nativeFiles';
 import { todayLocal } from '@/lib/dates';
 import { EVENT_MEMBER_COLUMNS, withMoney } from '@/lib/services/eventMemberMoney';
 import { EVENT_PUBLIC_COLUMNS, attachEventPrivate } from '@/lib/services/eventPrivate';
-import { isMissingTable } from '@/lib/services/payouts';
+import { getPayoutReceipts, isMissingTable } from '@/lib/services/payouts';
 import { t } from '@/lib/i18n';
 
 /**
@@ -15,6 +15,10 @@ import { t } from '@/lib/i18n';
  *   event title/date when they can still read it
  * - payoutPreference: how they want to be paid (method and handle, 221);
  *   null when never set, or on a database before 221
+ * - payoutReceipts: their own closed payouts (221): the gig, when it was
+ *   closed and by whom ("me" = their "Received", "admin" = closed by an admin
+ *   after 30 days, null = paid before payouts were confirmed); empty on a
+ *   database before 221
  * Any Supabase error aborts the export (no partial or made-up data).
  */
 
@@ -39,6 +43,7 @@ export interface MyDataExport {
   personalGigs: Record<string, unknown>[];
   eventMemberships: Record<string, unknown>[];
   payoutPreference: { method: string; handle: string | null; updated_at: string | null } | null;
+  payoutReceipts: Array<{ event_id: string; received_at: string; closed_by: 'me' | 'admin' | null }>;
 }
 
 const fail = (what: string, error: { message?: string } | null | undefined): never => {
@@ -50,7 +55,7 @@ export const buildMyDataExport = async (): Promise<MyDataExport> => {
   if (authError) fail('your account', authError);
   if (!user) throw new Error('You need to be signed in to export your data.');
 
-  const [profileRes, membershipsRes, gigsRes, eventMembersRes, payoutPrefRes] = await Promise.all([
+  const [profileRes, membershipsRes, gigsRes, eventMembersRes, payoutPrefRes, receiptsRes] = await Promise.all([
     supabase.from('profiles').select('*').eq('id', user.id).maybeSingle(),
     supabase
       .from('band_members')
@@ -68,6 +73,8 @@ export const buildMyDataExport = async (): Promise<MyDataExport> => {
       .eq('user_id', user.id),
     // RLS gives a person their own row only; the filter keeps it to one anyway.
     supabase.from('member_payout_prefs').select('method, handle, updated_at').eq('user_id', user.id).maybeSingle(),
+    // null = all of the caller's own receipts (the table itself is not readable).
+    getPayoutReceipts(null),
   ]);
 
   if (profileRes.error) fail('your profile', profileRes.error);
@@ -76,6 +83,8 @@ export const buildMyDataExport = async (): Promise<MyDataExport> => {
   if (eventMembersRes.error) fail('your gig responses', eventMembersRes.error);
   // A database before 221 has no such table: nothing to export, not a failure.
   if (payoutPrefRes.error && !isMissingTable(payoutPrefRes.error)) fail('your payout preference', payoutPrefRes.error);
+  // Before 221 the function is missing: `data` is empty and `error` null.
+  if (receiptsRes.error) fail('your payout receipts', receiptsRes.error);
   const pref = payoutPrefRes.error ? null : (payoutPrefRes.data as { method?: string; handle?: string | null; updated_at?: string | null } | null);
 
   const memberships = ((membershipsRes.data || []) as any[]).map((m) => {
@@ -103,6 +112,9 @@ export const buildMyDataExport = async (): Promise<MyDataExport> => {
     personalGigs: (await attachEventPrivate((gigsRes.data || []) as any[])) as Record<string, unknown>[],
     eventMemberships: (await withMoney((eventMembersRes.data || []) as any[])) as Record<string, unknown>[],
     payoutPreference: pref?.method ? { method: pref.method, handle: pref.handle ?? null, updated_at: pref.updated_at ?? null } : null,
+    payoutReceipts: receiptsRes.data
+      .filter((r) => r.user_id === user.id)
+      .map((r) => ({ event_id: r.event_id, received_at: r.received_at, closed_by: r.by_member ? ('me' as const) : r.by_admin ? ('admin' as const) : null })),
   };
 };
 
