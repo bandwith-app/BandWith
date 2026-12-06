@@ -1,5 +1,4 @@
 import React from 'react';
-import { Check } from '@/app/components/icons';
 import { cn } from '@/app/components/ui/utils';
 import { bandleaderBandLine, type BandleaderAdvice, type BandleaderOffer } from '@/lib/bandleader';
 import { useT } from '@/lib/i18n';
@@ -27,12 +26,9 @@ export const BandleaderCard: React.FC<{ offer: BandleaderOffer; advice: Bandlead
         {offer.bands.map((b) => (
           <li
             key={b.bandId}
-            className="flex items-start gap-3 py-2.5 border-t border-foreground/[0.08] first:border-t-0"
+            className="flex py-2.5 border-t border-foreground/[0.08] first:border-t-0"
             aria-current={b.bandId === currentBandId ? 'true' : undefined}
           >
-            <span aria-hidden className={cn('mt-0.5 w-[18px] h-[18px] shrink-0 grid place-items-center rounded-full', b.covered ? 'bg-accent text-accent-foreground' : 'bg-foreground/[0.08]')}>
-              {b.covered && <Check className="w-3 h-3" />}
-            </span>
             <span className="flex flex-col min-w-0 flex-1">
               <span className="bw-label-md truncate">
                 {b.name}
