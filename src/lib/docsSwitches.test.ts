@@ -28,7 +28,7 @@ const blockText = (b: Block): string => JSON.stringify(b);
 
 /** What docs/handbook/build.py would print, for a switch value. */
 const handbook = (sw: 'on' | 'off'): { chapters: [string, string[]][]; articles: string[] } =>
-  JSON.parse(execFileSync('python3', ['docs/handbook/switches.py', sw], { cwd: REPO, encoding: 'utf8' }));
+  JSON.parse(execFileSync('python3', ['docs/handbook/switches.py', sw, 'live-v2'], { cwd: REPO, encoding: 'utf8' }));
 
 describe('docs switch live-v2', () => {
   it('has the new Live written, in the music area', () => {
@@ -42,13 +42,13 @@ describe('docs switch live-v2', () => {
   });
 
   it('off: the guide leaves the new Live out', () => {
-    const off = applySwitches(ALL_AREAS, SWITCHED, { 'live-v2': false });
+    const off = applySwitches(ALL_AREAS, SWITCHED, { ...DOCS_SWITCHES, 'live-v2': false, plans: false });
     expect(ids(off).filter((id) => LIVE_IDS.includes(id))).toEqual([]);
     expect(ids(off)).toEqual(ids(ALL_AREAS));
   });
 
   it('on: the guide has every article of the new Live, after the music articles', () => {
-    const on = applySwitches(ALL_AREAS, SWITCHED, { 'live-v2': true });
+    const on = applySwitches(ALL_AREAS, SWITCHED, { ...DOCS_SWITCHES, 'live-v2': true, plans: false });
     const music = on.find((m) => m.area.id === 'music')!;
     expect(music.articles.slice(-LIVE_IDS.length).map((a) => a.id)).toEqual(LIVE_IDS);
     expect(ids(on)).toHaveLength(ids(ALL_AREAS).length + LIVE_IDS.length);
@@ -81,8 +81,8 @@ describe('docs switch live-v2', () => {
 
   it('adds the translated texts only while the switch is on', () => {
     const music = { area: { id: 'music', title: '', intro: '', icon: '' }, articles: [], faq: [], glossary: [] } as AreaText;
-    expect(withTexts(music, 'live-v2', it_, { 'live-v2': false }).articles).toEqual([]);
-    expect(withTexts(music, 'live-v2', it_, { 'live-v2': true }).articles.map((a) => a.id)).toEqual(LIVE_IDS);
+    expect(withTexts(music, 'live-v2', it_, { ...DOCS_SWITCHES, 'live-v2': false }).articles).toEqual([]);
+    expect(withTexts(music, 'live-v2', it_, { ...DOCS_SWITCHES, 'live-v2': true }).articles.map((a) => a.id)).toEqual(LIVE_IDS);
   });
 
   it('off: the handbook has no Live chapter and no Live articles to cover', () => {

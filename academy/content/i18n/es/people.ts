@@ -32,7 +32,7 @@ const people: AreaText = {
           title: "Qué ves",
           items: [
             "Tres contadores: **Total**, **Admins** y **Miembros**.",
-            "Una fila por persona: foto o iniciales, nombre (el nombre artístico si lo tiene), instrumento y rol (**Admin** o **Miembro**). Una etiqueta **Pro** marca a las personas con un plan de pago.",
+            "Una fila por persona: foto o iniciales, nombre (el nombre artístico si lo tiene), instrumento y rol (**Admin** o **Miembro**).",
             "Toca una fila para abrir la página de esa persona. Consulta [[member-detail]].",
             "Toca **⋯** (**Acciones para …**) en una fila para abrir un menú corto: **Email**; en tu propia fila, **Salir de la banda**; para los admins, en las filas de los demás, **Hacer admin** o **Hacer miembro** y **Quitar de la banda**.",
             "Los admins también ven el botón **Invitar miembro** (arriba a la derecha y abajo) y, debajo de la lista, la sección **Sustitutos**. Consulta [[deputies]].",
@@ -161,7 +161,7 @@ const people: AreaText = {
           ],
         },
         { type: "note", tone: "warning", text: "Una banda necesita al menos un admin. La app no te deja quitar al último admin ni convertirlo en miembro: «Una banda necesita al menos un admin. Primero haz admin a otra persona.» La misma regla impide eliminar tu cuenta mientras seas el único admin de una banda." },
-        { type: "p", text: "Cogestionar una banda (ser uno de varios admins) es una función del plan de pago. Durante la beta se puede hacer admin a cualquiera. Fuera de la beta, **Hacer admin** muestra «Requiere una cuenta Pro para cogestionar» para las personas con el plan gratuito." },
+        { type: "p", text: "Un admin puede hacer admin a cualquiera de la banda. Cuando el plan de la banda no tiene sitio para otro admin, **Hacer admin** aparece en gris y dice cuántos admins admite el plan." },
         { type: "p", text: "Para la lista completa de datos que puede leer cada rol, consulta [[who-sees-what]]." },
       ],
     },

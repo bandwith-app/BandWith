@@ -33,7 +33,7 @@ const people: AreaText = {
           title: "Was du siehst",
           items: [
             "Drei Zähler: **Gesamt**, **Admins** und **Mitglieder**.",
-            "Eine Zeile pro Person: Foto oder Initialen, Name (der Künstlername, falls einer gesetzt ist), Instrument und Rolle (**Admin** oder **Mitglied**). Ein Etikett **Pro** markiert Personen mit einem bezahlten Tarif.",
+            "Eine Zeile pro Person: Foto oder Initialen, Name (der Künstlername, falls einer gesetzt ist), Instrument und Rolle (**Admin** oder **Mitglied**).",
             "Tippe auf eine Zeile, um die Seite der Person zu öffnen. Siehe [[member-detail]].",
             "Tippe in einer Zeile auf **⋯** (**Aktionen für {name}**) für ein kurzes Menü: **E-Mail**; in deiner eigenen Zeile **Band verlassen**; für Admins in den Zeilen anderer **Zum Admin machen** oder **Zum Mitglied machen** und **Aus der Band entfernen**.",
             "Admins sehen außerdem den Button **Mitglied einladen** (oben rechts und unten) und unter der Liste den Bereich **Vertretungen**. Siehe [[deputies]].",
@@ -162,7 +162,7 @@ const people: AreaText = {
           ],
         },
         { type: "note", tone: "warning", text: "Eine Band braucht mindestens einen Admin. Die App lässt dich den letzten Admin nicht entfernen oder zum Mitglied machen: „Eine Band braucht mindestens einen Admin. Mach zuerst jemand anderen zum Admin.“ Dieselbe Regel verhindert, dass du dein Konto löschst, solange du der einzige Admin einer Band bist." },
-        { type: "p", text: "Eine Band mitverwalten (einer von mehreren Admins sein) ist eine Funktion der bezahlten Tarife. Während der Beta kann jeder zum Admin gemacht werden. Außerhalb der Beta zeigt **Zum Admin machen** bei Personen im kostenlosen Tarif „Erfordert ein Pro-Konto zum Mitverwalten“." },
+        { type: "p", text: "Ein Admin kann jede Person in der Band zum Admin machen. Hat der Tarif der Band keinen Platz für einen weiteren Admin, ist **Zum Admin machen** ausgegraut und zeigt, wie viele Admins der Tarif erlaubt." },
         { type: "p", text: "Die vollständige Liste, welche Daten jede Rolle lesen kann, findest du unter [[who-sees-what]]." },
       ],
     },

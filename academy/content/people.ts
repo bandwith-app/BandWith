@@ -39,7 +39,7 @@ const people: AreaModule = {
           title: 'What you see',
           items: [
             'Three counters: **Total**, **Admins** and **Members**.',
-            'One row per person: photo or initials, name (the stage name when one is set), instrument and role (**Admin** or **Member**). A **Pro** tag marks people on a paid plan.',
+            'One row per person: photo or initials, name (the stage name when one is set), instrument and role (**Admin** or **Member**).',
             'Tap a row to open that person’s page. See [[member-detail]].',
             'Tap **⋯** (**Actions for {name}**) on a row for a short menu: **Email**; on your own row **Leave band**; for admins, on other people’s rows, **Make admin** or **Make member** and **Remove from band**.',
             'Admins also see the **Invite member** button (top right and at the bottom) and, under the list, the **Deputies** section. See [[deputies]].',
@@ -168,7 +168,7 @@ const people: AreaModule = {
           ],
         },
         { type: 'note', tone: 'warning', text: 'A band needs at least one admin. The app won’t let you remove the last admin or turn them into a member: “A band needs at least one admin. Make someone else admin first.” The same rule blocks deleting your account while you are the only admin of a band.' },
-        { type: 'p', text: 'Co-managing a band (being one of several admins) is a paid-plan feature. During the beta everyone can be made admin. Outside the beta, **Make admin** shows “Requires a Pro account to co-manage” for people on the free plan.' },
+        { type: 'p', text: 'An admin can make anyone in the band admin. When the band’s plan has no room for another admin, **Make admin** is greyed out and says how many admins the plan has room for.' },
         { type: 'p', text: 'For the full list of data each role can read, see [[who-sees-what]].' },
       ],
     },

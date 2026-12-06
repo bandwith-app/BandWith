@@ -1,10 +1,10 @@
 /**
  * Words for the band's plan (Settings → Plan, the launch notice). Pure: the
  * plan comes from `usePlan` (bw_band_entitlements). Members see the plan
- * only; prices never appear in the app (they come from Paddle on the web).
+ * only; the app never writes a price (Paddle and the stores show it).
  */
 import { APP_URL } from '@/lib/appUrl';
-import { dateName, t } from '@/lib/i18n';
+import { dateName, intlLocale, t } from '@/lib/i18n';
 import { limitFor, type Entitlements, type LimitKey } from '@/lib/plans';
 
 /** The web page with the plans and the checkout (P6). Never linked from iOS. */
@@ -53,6 +53,16 @@ const METERED: { key: LimitKey; label: () => string; unit?: 'mb' }[] = [
   { key: 'storage_mb', label: () => t('Storage'), unit: 'mb' },
 ];
 
+/**
+ * Storage in the units of the pricing page (1 GB, 10 GB): GB from a 1 GB
+ * room up, one decimal at most, in the reader's number format; MB below.
+ */
+export function storageAmounts(usedMb: number, limitMb: number): { used: string; limit: string; unit: 'MB' | 'GB' } {
+  if (limitMb < 1024) return { used: String(usedMb), limit: String(limitMb), unit: 'MB' };
+  const gb = (mb: number) => new Intl.NumberFormat(intlLocale(), { maximumFractionDigits: 1 }).format(Math.round((mb / 1024) * 10) / 10);
+  return { used: gb(usedMb), limit: gb(limitMb), unit: 'GB' };
+}
+
 /** Meters for admins while the plans are on: only limits with a number. */
 export function planUsageRows(ent: Entitlements | null | undefined): PlanUsageRow[] {
   if (!ent?.enforced || !ent.isAdmin) return [];
@@ -65,12 +75,17 @@ export function planUsageRows(ent: Entitlements | null | undefined): PlanUsageRo
     rows.push({
       key: m.key,
       label: m.label(),
-      value: m.unit === 'mb' ? t('{used} of {limit} MB', vars) : t('{used} of {limit}', vars),
+      value: m.unit === 'mb' ? storageText(used, limit) : t('{used} of {limit}', vars),
       fill: limit > 0 ? Math.min(1, used / limit) : 1,
       over: used > limit,
     });
   }
   return rows;
+}
+
+function storageText(usedMb: number, limitMb: number): string {
+  const s = storageAmounts(usedMb, limitMb);
+  return s.unit === 'GB' ? t('{used} of {limit} GB', s) : t('{used} of {limit} MB', s);
 }
 
 export interface PlanNotice {

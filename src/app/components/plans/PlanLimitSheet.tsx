@@ -4,7 +4,7 @@ import { confirmStorageLimit, onPlanLimit, type PlanLimitHit } from '@/lib/planL
 import { invalidatePlan } from '@/lib/usePlan';
 import { startTrial, useTrialOffer } from '@/lib/trial';
 import { limitFor, type Entitlements, type LimitKey } from '@/lib/plans';
-import { planName } from '@/lib/planText';
+import { planName, storageAmounts } from '@/lib/planText';
 import { useT } from '@/lib/i18n';
 
 /** Stage / Live mode is on screen: a prompt never interrupts it (§5.2). */
@@ -155,9 +155,10 @@ function bodyFor(t: T, key: LimitKey, used: number | null, limit: number | null,
           ? t('{plan} includes {limit} client events a month, and this month’s are used. A gig counts once, when its first quote or contract reaches the client. Your draft is saved: nothing is lost.', { plan: plan ?? 'Free', limit: n(limit)! })
           : t('This month’s client events are used. A gig counts once, when its first quote or contract reaches the client. Your draft is saved: nothing is lost.');
     case 'storage_mb':
-      return used !== null && limit !== null
-        ? t('Your band uses {used} of {limit} MB. Files already there stay; a new upload needs room.', { used: n(used)!, limit: n(limit)! })
-        : t('Files already there stay; a new upload needs room.');
+      if (used === null || limit === null) return t('Files already there stay; a new upload needs room.');
+      return storageAmounts(used, limit).unit === 'GB'
+        ? t('Your band uses {used} of {limit} GB. Files already there stay; a new upload needs room.', storageAmounts(used, limit))
+        : t('Your band uses {used} of {limit} MB. Files already there stay; a new upload needs room.', { used: n(used)!, limit: n(limit)! });
     case 'bands_as_admin':
       return t('Your account already runs a Free band as admin. To run another, make one of your bands Pro, or let someone else create it and invite you.');
     default:

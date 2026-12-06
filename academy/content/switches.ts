@@ -11,6 +11,8 @@ import DOCS_SWITCHES from './switches.json';
  *
  *   live-v2  the new Live (band flag live_v2): academy/content/liveV2.ts,
  *            academy/content/i18n/<lang>/liveV2.ts, docs/handbook/<lang>/ch-live-v2.html
+ *   plans    the paid plans (on at their launch, plan §0.7): academy/content/plans.ts,
+ *            academy/content/i18n/<lang>/plans.ts, docs/handbook/<lang>/ch-plans.html
  */
 export type DocsSwitch = keyof typeof DOCS_SWITCHES;
 export type DocsSwitches = Record<DocsSwitch, boolean>;

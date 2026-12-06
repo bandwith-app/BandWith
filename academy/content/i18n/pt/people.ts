@@ -33,7 +33,7 @@ const people: AreaText = {
           title: 'O que você vê',
           items: [
             'Três contadores: **Total**, **Admins** e **Membros**.',
-            'Uma linha por pessoa: foto ou iniciais, nome (o nome artístico, quando houver), instrumento e função (**Admin** ou **Membro**). Uma etiqueta **Pro** marca quem tem um plano pago.',
+            'Uma linha por pessoa: foto ou iniciais, nome (o nome artístico, quando houver), instrumento e função (**Admin** ou **Membro**).',
             'Toque numa linha para abrir a página da pessoa. Veja [[member-detail]].',
             'Toque em **⋯** (**Ações para …**) numa linha para um menu curto: **E-mail**; na sua própria linha, **Sair da banda**; para os admins, nas linhas dos outros, **Tornar admin** ou **Tornar membro** e **Remover da banda**.',
             'Os admins também veem o botão **Convidar membro** (no canto superior direito e embaixo) e, abaixo da lista, a seção **Substitutos**. Veja [[deputies]].',
@@ -162,7 +162,7 @@ const people: AreaText = {
           ],
         },
         { type: 'note', tone: 'warning', text: 'Uma banda precisa de pelo menos um admin. O app não deixa você remover o último admin nem torná-lo membro: “Uma banda precisa de pelo menos um admin. Primeiro torne outra pessoa admin.” A mesma regra impede excluir a sua conta enquanto você for o único admin de uma banda.' },
-        { type: 'p', text: 'Cogerenciar uma banda (ser um entre vários admins) é um recurso do plano pago. Durante o beta, qualquer pessoa pode virar admin. Fora do beta, **Tornar admin** mostra “Requer uma conta Pro para cogerenciar” para quem está no plano grátis.' },
+        { type: 'p', text: 'Um admin pode tornar admin qualquer pessoa da banda. Quando o plano da banda não tem lugar para outro admin, **Tornar admin** fica cinza e diz quantos admins o plano permite.' },
         { type: 'p', text: 'Para a lista completa dos dados que cada função pode ler, veja [[who-sees-what]].' },
       ],
     },

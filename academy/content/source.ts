@@ -6,10 +6,14 @@ import together from './together';
 import music from './music';
 import people from './people';
 import { liveV2Articles } from './liveV2';
+import { plansArticles } from './plans';
 import { applySwitches, DOCS_SWITCHES, type SwitchedPart } from './switches';
 
 /** Parts written ahead of a feature, shown only while their docs switch is on (./switches.ts). */
-export const SWITCHED: SwitchedPart[] = [{ switch: 'live-v2', area: 'music', articles: liveV2Articles }];
+export const SWITCHED: SwitchedPart[] = [
+  { switch: 'live-v2', area: 'music', articles: liveV2Articles },
+  { switch: 'plans', area: 'basics', articles: plansArticles },
+];
 
 /** The English areas as written, before the docs switches. */
 export const ALL_AREAS: AreaModule[] = [basics, gigs, business, together, music, people];

@@ -33,7 +33,7 @@ const people: AreaText = {
           title: "Ce que tu vois",
           items: [
             "Trois compteurs : **Total**, **Admins** et **Membres**.",
-            "Une ligne par personne : photo ou initiales, nom (le nom de scène s’il y en a un), instrument et rôle (**Admin** ou **Membre**). Une étiquette **Pro** signale les personnes avec un abonnement payant.",
+            "Une ligne par personne : photo ou initiales, nom (le nom de scène s’il y en a un), instrument et rôle (**Admin** ou **Membre**).",
             "Touche une ligne pour ouvrir la page de la personne. Voir [[member-detail]].",
             "Touche **⋯** (**Actions pour …**) sur une ligne pour un petit menu : **E-mail** ; sur ta propre ligne **Quitter le groupe** ; pour les admins, sur la ligne des autres, **Nommer admin** ou **Rendre membre** et **Retirer du groupe**.",
             "Les admins voient aussi le bouton **Inviter un membre** (en haut à droite et en bas) et, sous la liste, la section **Remplaçants**. Voir [[deputies]].",
@@ -162,7 +162,7 @@ const people: AreaText = {
           ],
         },
         { type: "note", tone: "warning", text: "Un groupe a besoin d’au moins un admin. L’app ne te laisse pas retirer le dernier admin ni le rendre membre : « Un groupe a besoin d’au moins un admin. Nomme d’abord quelqu’un d’autre admin. » La même règle empêche de supprimer ton compte tant que tu es le seul admin d’un groupe." },
-        { type: "p", text: "Cogérer un groupe (être l’un de plusieurs admins) est une fonction de l’abonnement payant. Pendant la bêta, tout le monde peut être nommé admin. Hors bêta, **Nommer admin** affiche « Nécessite un compte Pro pour cogérer » pour les personnes en formule gratuite." },
+        { type: "p", text: "Un admin peut nommer admin n’importe qui dans le groupe. Quand la formule du groupe n’a plus de place pour un autre admin, **Nommer admin** est grisé et indique combien d’admins la formule permet." },
         { type: "p", text: "Pour la liste complète des données que chaque rôle peut lire, voir [[who-sees-what]]." },
       ],
     },

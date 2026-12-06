@@ -3,7 +3,7 @@ import { describe, it, expect, vi } from 'vitest';
 vi.mock('@/lib/supabase', () => ({ supabase: {} }));
 
 import type { Entitlements } from '../plans';
-import { planLine, planName, planUsageRows, planNotice, PLAN_SITE_URL, madeWithMark, bandWithFooter } from '../planText';
+import { planLine, planName, planUsageRows, planNotice, PLAN_SITE_URL, madeWithMark, bandWithFooter, storageAmounts } from '../planText';
 
 const now = new Date('2026-12-01T12:00:00Z');
 const ent = (over: Partial<Entitlements> = {}): Entitlements => ({
@@ -90,6 +90,21 @@ describe('plan text: usage meters', () => {
       { key: 'client_events_month', label: 'Client events this month', value: '2 of 1', fill: 1, over: true },
       { key: 'storage_mb', label: 'Storage', value: '12 of 250 MB', fill: 12 / 250, over: false },
     ]);
+  });
+});
+
+// L8: the pricing page says 1 GB and 10 GB; the meter says it the same way.
+describe('plan text: storage in the units the pricing page uses', () => {
+  it('GB from a 1 GB room up, MB below', () => {
+    expect(storageAmounts(300, 1024)).toEqual({ used: '0.3', limit: '1', unit: 'GB' });
+    expect(storageAmounts(0, 10240)).toEqual({ used: '0', limit: '10', unit: 'GB' });
+    expect(storageAmounts(1100, 1024)).toEqual({ used: '1.1', limit: '1', unit: 'GB' });
+    expect(storageAmounts(12, 250)).toEqual({ used: '12', limit: '250', unit: 'MB' });
+  });
+
+  it('the meter reads “0.3 of 1 GB”', () => {
+    const rows = planUsageRows(ent({ limits: { storage_mb: 1024 }, usage: { storage_mb: 300 } } as Partial<Entitlements>));
+    expect(rows).toEqual([{ key: 'storage_mb', label: 'Storage', value: '0.3 of 1 GB', fill: 300 / 1024, over: false }]);
   });
 });
 

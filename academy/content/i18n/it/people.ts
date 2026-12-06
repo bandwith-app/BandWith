@@ -33,7 +33,7 @@ const people: AreaText = {
           title: "Cosa vedi",
           items: [
             "Tre contatori: **Totale**, **Admin** e **Membri**.",
-            "Una riga per persona: foto o iniziali, nome (il nome d’arte, se c’è), strumento e ruolo (**Admin** o **Membro**). Un’etichetta **Pro** indica chi ha un piano a pagamento.",
+            "Una riga per persona: foto o iniziali, nome (il nome d’arte, se c’è), strumento e ruolo (**Admin** o **Membro**).",
             "Tocca una riga per aprire la pagina di quella persona. Vedi [[member-detail]].",
             "Tocca **⋯** (**Azioni per {name}**) su una riga per un breve menu: **Email**; sulla tua riga **Esci dalla band**; per gli admin, sulle righe degli altri, **Rendi admin** o **Rendi membro** e **Rimuovi dalla band**.",
             "Gli admin vedono anche il pulsante **Invita membro** (in alto a destra e in fondo) e, sotto l’elenco, la sezione **Sostituti**. Vedi [[deputies]].",
@@ -162,7 +162,7 @@ const people: AreaText = {
           ],
         },
         { type: "note", tone: "warning", text: "Una band ha bisogno di almeno un admin. L’app non ti lascia rimuovere l’ultimo admin né renderlo membro: “Una band ha bisogno di almeno un admin. Prima rendi admin qualcun altro.” La stessa regola ti impedisce di eliminare il tuo account finché sei l’unico admin di una band." },
-        { type: "p", text: "Co-gestire una band (essere uno di più admin) è una funzione dei piani a pagamento. Durante la beta tutti possono essere resi admin. Fuori dalla beta, **Rendi admin** mostra “Serve un account Pro per co-gestire” per chi ha il piano gratuito." },
+        { type: "p", text: "Un admin può rendere admin chiunque sia nella band. Quando il piano della band non ha posto per un altro admin, **Rendi admin** è in grigio e dice quanti admin prevede il piano." },
         { type: "p", text: "Per l’elenco completo dei dati che ogni ruolo può leggere, vedi [[who-sees-what]]." },
       ],
     },

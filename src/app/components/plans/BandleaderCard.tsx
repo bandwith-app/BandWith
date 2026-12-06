@@ -6,7 +6,8 @@ import { useT } from '@/lib/i18n';
 /**
  * Settings → Plan → Bandleader (paid plans L5, plan §0.2). Admins of two or
  * more bands only: each band they run, who pays for it, and whether one Pro
- * band would cost less. No prices and no buy button (checkout comes in L7).
+ * band would cost less. No prices here: Choose Bandleader is in the checkout
+ * card of PlanSection (L7, L7b).
  */
 export const BandleaderCard: React.FC<{ offer: BandleaderOffer; advice: BandleaderAdvice; currentBandId: string }> = ({ offer, advice, currentBandId }) => {
   const t = useT();

@@ -18,9 +18,10 @@ import { useT } from '@/lib/i18n';
 
 /**
  * Settings → Plan (paid plans P3a). The band's plan, in words, and for admins
- * the meters of the counted limits. No prices in the app; the web page with
- * the plans is linked only when checkout is open and never on iOS (Apple
- * 3.1.1, plan §8 option A).
+ * the meters of the counted limits. The app never writes a price: on the web
+ * the checkout shows it (L7), in the phone and tablet apps the store's own
+ * price string fills the buttons (L7b). The web page with the plans is linked
+ * only from an Android build without the store, never on iOS (Apple 3.1.1).
  */
 export const PlanSection: React.FC = () => {
   const t = useT();

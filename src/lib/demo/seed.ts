@@ -10,6 +10,7 @@ export type DemoDB = Record<string, Row[]>;
 // Unique first segment too, so demo ids look like real, distinct UUIDs.
 const id = (n: number) => `${(0x10000000 + n).toString(16)}-0000-4000-8000-${String(n).padStart(12, '0')}`;
 
+import { demoPlanLimits, demoPlanSettings } from './planRows';
 export const IDS = {
   me: id(1),
   marta: id(2),
@@ -597,6 +598,8 @@ export const buildSeed = (): DemoDB => {
   ];
 
   return {
+    // Paid plans (L8): the public limits, plans off (./planRows.ts).
+    plan_limits: demoPlanLimits(), plan_settings: demoPlanSettings(),
     band_deputies, event_drafts: [], demo_deputy_gigs, demo_member_busy,
     profiles, bands, band_members, songs, song_suggestions, song_folders: [], setlists, setlist_songs, events, event_members,
     rehearsal_setlist, rehearsal_tasks, song_proposals, proposal_votes: [], quotes, quote_musicians: [], quote_links, quote_activity,
