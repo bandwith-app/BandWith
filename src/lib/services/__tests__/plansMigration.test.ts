@@ -38,7 +38,7 @@ const withoutTrialStart = (path: string, body: string) =>
       ? body.replace(BANDLEADER_SYNC, '')
       : path.endsWith('/220_plans_founding_bands.sql')
         ? body.replace(FOUNDING_GRANT, '')
-        : path.endsWith('/224_plans_billing.sql')
+        : path.endsWith('/224_plans_billing.sql') || path.endsWith('/225_plans_billing_plan_change.sql')
           ? body.replace(BILLING_APPLY, '')
       : body;
 
@@ -78,6 +78,15 @@ describe('160 paid plans', () => {
     expect(body).toMatch(BILLING_APPLY);
     expect(body).toMatch(/REVOKE ALL ON FUNCTION public\.bw_billing_apply\(text, jsonb, boolean\) FROM PUBLIC, anon, authenticated;/);
     expect(body).not.toMatch(/GRANT EXECUTE ON FUNCTION public\.bw_billing_apply/);
+  });
+
+  it('the billing path again in 225 (store plan changes): the whole function only, service role only', () => {
+    const path = Object.keys(ALL).find((k) => k.endsWith('/225_plans_billing_plan_change.sql'))!;
+    const body = noComments(ALL[path]);
+    expect(body).toMatch(BILLING_APPLY);
+    expect(body.replace(BILLING_APPLY, '')).not.toMatch(/band_plans|billing_accounts/);
+    expect(body).toMatch(/REVOKE ALL ON FUNCTION public\.bw_billing_apply\(text, jsonb, boolean\) FROM PUBLIC, anon, authenticated;/);
+    expect(body).not.toMatch(/GRANT EXECUTE/);
   });
 
   it('the founding grant in 220 is the other exempted write: service role only, still there', () => {

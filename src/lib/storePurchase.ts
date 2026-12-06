@@ -1,0 +1,211 @@
+/**
+ * Buying a plan in the phone and tablet apps (paid plans L7b, plan §9):
+ * the App Store and Google Play, through RevenueCat. The server decides
+ * exactly as on the web (bw_checkout_offer, migration 224): whether this
+ * admin may buy this plan for this band now, and at which offering. The store
+ * sheet shows the price in the buyer's currency: no price is written here.
+ *
+ * RevenueCat's catalog: offering `default` (standard) and `founder`, the
+ * same package ids in both ($rc_monthly / $rc_annual for Pro,
+ * bandleader_monthly / bandleader_annual for Bandleader); product ids are
+ * the skus in plan_settings.billing_products. The app user id is the payer's
+ * user id and the band travels as the subscriber attribute `band_id`, set
+ * right before the purchase: revenuecat-webhook reads both.
+ *
+ * Apple allows one live subscription per subscription group and Apple ID, so
+ * an iOS account that already pays through the App Store is sent to Manage
+ * subscription instead of a second purchase that Apple would turn into a
+ * change of the first one.
+ */
+import { useEffect, useState } from 'react';
+import { Capacitor } from '@capacitor/core';
+import { supabase, isDemoMode } from '@/lib/supabase';
+import { t } from '@/lib/i18n';
+import type { CheckoutOffer, PaidPlan, Period } from '@/lib/checkout';
+
+export type Store = 'apple' | 'google';
+
+export const storeFor = (platform: string): Store | null => (platform === 'ios' ? 'apple' : platform === 'android' ? 'google' : null);
+
+type Env = Record<string, string | boolean | undefined>;
+
+/** The public SDK key of this store's RevenueCat app (none: the store purchase is off in this build). */
+export function storeKey(store: Store | null, env: Env = import.meta.env as Env): string | null {
+  if (!store) return null;
+  const v = env[store === 'apple' ? 'VITE_REVENUECAT_IOS_KEY' : 'VITE_REVENUECAT_ANDROID_KEY'];
+  return typeof v === 'string' && v.trim() !== '' ? v.trim() : null;
+}
+
+/** Where this build buys through a store: the phone and tablet apps with a key, or the demo. */
+export function storeHere(platform = Capacitor.getPlatform(), demo = isDemoMode, env?: Env): Store | null {
+  const store = storeFor(platform);
+  if (!store) return null;
+  return demo || storeKey(store, env) ? store : null;
+}
+
+export const STORE_OFFERING: Record<CheckoutOffer['offering'], string> = { standard: 'default', founder: 'founder' };
+
+export function storePackageId(plan: PaidPlan, period: Period): string {
+  if (plan === 'pro') return period === 'month' ? '$rc_monthly' : '$rc_annual';
+  return period === 'month' ? 'bandleader_monthly' : 'bandleader_annual';
+}
+
+interface PkgLike {
+  identifier: string;
+}
+interface OfferingsLike<P extends PkgLike> {
+  all: Record<string, { availablePackages: P[] } | undefined>;
+}
+
+/** The package for the server's offering, plan and period; never another offering's. */
+export function pickPackage<P extends PkgLike>(offerings: OfferingsLike<P> | null | undefined, offer: CheckoutOffer, period: Period): P | null {
+  const o = offerings?.all?.[STORE_OFFERING[offer.offering]];
+  const id = storePackageId(offer.plan, period);
+  return o?.availablePackages?.find((p) => p.identifier === id) ?? null;
+}
+
+/** Our products are the skus bw_pro_… and bw_bandleader_…. */
+export const isOurSubscription = (productId: string): boolean => /^bw_(pro|bandleader)_/.test(productId.split(':')[0]);
+
+/** On iOS, one App Store subscription per account and group: a second one goes through Manage subscription. */
+export const appleHasOne = (store: Store | null, activeSubscriptions: readonly string[] | null | undefined): boolean =>
+  store === 'apple' && (activeSubscriptions ?? []).some(isOurSubscription);
+
+export type StoreResult = { status: 'done' } | { status: 'cancelled' } | { status: 'pending' } | { status: 'error'; error: string };
+
+/** What the store said, in the shape the screen shows. */
+export function storeOutcome(e: unknown): StoreResult {
+  const code = e && typeof e === 'object' && 'code' in e ? String((e as { code: unknown }).code) : '';
+  const cancelled = e && typeof e === 'object' && 'userCancelled' in e && (e as { userCancelled: unknown }).userCancelled === true;
+  if (code === '1' || cancelled) return { status: 'cancelled' };
+  if (code === '20') return { status: 'pending' };
+  if (code === '6') return { status: 'error', error: t('This account already pays for this plan. Use Manage subscription to change it.') };
+  if (code === 'apple_has_one') return { status: 'error', error: t('This account already has an App Store subscription. Use Manage subscription to change it.') };
+  if (code === 'unavailable') return { status: 'error', error: t('This plan is not available in the store yet.') };
+  return { status: 'error', error: t('Could not complete the purchase. Try again.') };
+}
+
+/** The store's own page for the payer's subscriptions. */
+export const STORE_MANAGE_URL: Record<Store, string> = {
+  apple: 'https://apps.apple.com/account/subscriptions',
+  google: 'https://play.google.com/store/account/subscriptions',
+};
+
+type PurchasesApi = typeof import('@revenuecat/purchases-capacitor').Purchases;
+let sdk: Promise<PurchasesApi> | null = null;
+let configuredFor: string | null = null;
+
+async function purchases(store: Store, userId: string): Promise<PurchasesApi> {
+  sdk ??= import('@revenuecat/purchases-capacitor').then((m) => m.Purchases);
+  const P = await sdk;
+  const key = storeKey(store);
+  if (!key) throw { code: 'unavailable' };
+  if (configuredFor === null) {
+    const { isConfigured } = await P.isConfigured();
+    if (!isConfigured) await P.configure({ apiKey: key, appUserID: userId });
+    else await P.logIn({ appUserID: userId });
+    configuredFor = userId;
+  } else if (configuredFor !== userId) {
+    await P.logIn({ appUserID: userId });
+    configuredFor = userId;
+  }
+  return P;
+}
+
+async function currentUserId(): Promise<string | null> {
+  const { data } = await supabase.auth.getUser();
+  return data?.user?.id ?? null;
+}
+
+/**
+ * Buys `offer.plan` for this band in the store. `onDone` runs when the store
+ * says the payment went through; the plan itself arrives from the webhook.
+ * In the demo the plan is written locally at once, as on the web.
+ */
+export async function buyInStore(store: Store, bandId: string, offer: CheckoutOffer, period: Period, onDone: () => void): Promise<StoreResult> {
+  try {
+    if (isDemoMode) {
+      const { error } = await supabase.rpc('bw_demo_checkout', { p_band_id: bandId, p_plan: offer.plan, p_period: period });
+      if (error) return storeOutcome(null);
+      onDone();
+      return { status: 'done' };
+    }
+    const userId = await currentUserId();
+    if (!userId) return storeOutcome(null);
+    const P = await purchases(store, userId);
+    const { customerInfo } = await P.getCustomerInfo();
+    if (appleHasOne(store, customerInfo.activeSubscriptions)) return storeOutcome({ code: 'apple_has_one' });
+    const pkg = pickPackage(await P.getOfferings(), offer, period);
+    if (!pkg) return storeOutcome({ code: 'unavailable' });
+    await P.setAttributes({ band_id: bandId });
+    await P.purchasePackage({ aPackage: pkg });
+    onDone();
+    return { status: 'done' };
+  } catch (e) {
+    return storeOutcome(e);
+  }
+}
+
+/** Restore purchases (App Store review asks for it): the webhook brings the plan back. */
+export async function restoreInStore(store: Store, onDone: () => void): Promise<StoreResult> {
+  try {
+    if (isDemoMode) {
+      onDone();
+      return { status: 'done' };
+    }
+    const userId = await currentUserId();
+    if (!userId) return storeOutcome(null);
+    const P = await purchases(store, userId);
+    await P.restorePurchases();
+    onDone();
+    return { status: 'done' };
+  } catch (e) {
+    return storeOutcome(e);
+  }
+}
+
+export type StorePrices = Partial<Record<Period, string>>;
+
+/** The store's own price strings for these packages, in the buyer's currency (none in the demo). */
+export function storePriceStrings<P extends PkgLike & { product?: { priceString?: string } }>(
+  offerings: OfferingsLike<P> | null | undefined,
+  offer: CheckoutOffer,
+): StorePrices {
+  const out: StorePrices = {};
+  for (const period of ['month', 'year'] as const) {
+    const s = pickPackage(offerings, offer, period)?.product?.priceString;
+    if (typeof s === 'string' && s !== '') out[period] = s;
+  }
+  return out;
+}
+
+export async function fetchStorePrices(store: Store, offer: CheckoutOffer): Promise<StorePrices> {
+  if (isDemoMode) return {};
+  try {
+    const userId = await currentUserId();
+    if (!userId) return {};
+    const P = await purchases(store, userId);
+    return storePriceStrings(await P.getOfferings(), offer);
+  } catch {
+    return {};
+  }
+}
+
+/** The store prices for the offers on screen, by plan (empty while loading, in the demo, or on any error). */
+export function useStorePrices(store: Store | null, offers: readonly CheckoutOffer[]): Partial<Record<PaidPlan, StorePrices>> {
+  const [prices, setPrices] = useState<Partial<Record<PaidPlan, StorePrices>>>({});
+  const key = offers.map((o) => `${o.plan}:${o.offering}`).join(',');
+  useEffect(() => {
+    let alive = true;
+    setPrices({});
+    if (!store || offers.length === 0) return;
+    void Promise.all(offers.map(async (o) => [o.plan, await fetchStorePrices(store, o)] as const)).then((rows) => {
+      if (alive) setPrices(Object.fromEntries(rows));
+    });
+    return () => {
+      alive = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `key` stands for the offers
+  }, [store, key]);
+  return prices;
+}
