@@ -8,6 +8,7 @@ import { startTrial, useTrialOffer } from '@/lib/trial';
 import { bandleaderAdvice, useBandleaderOffer } from '@/lib/bandleader';
 import { BandleaderCard } from './BandleaderCard';
 import { founderLines, useFounderStatus } from '@/lib/founding';
+import { checkoutHere, checkoutOpen, openCheckout, portalUrl, useCheckoutOffer, type PaidPlan, type Period } from '@/lib/checkout';
 import { PillButton } from '@/app/components/bw';
 import { PLAN_SITE_URL, noticeDate, planLine, planName, planNotice, planUsageRows } from '@/lib/planText';
 import { openExternal } from '@/lib/nativeFiles';
@@ -25,7 +26,8 @@ export const PlanSection: React.FC = () => {
   const ent = usePlan(band?.id);
   const rows = planUsageRows(ent);
   const notice = planNotice(ent);
-  const canLinkOut = !!ent?.checkout && ent.isAdmin && Capacitor.getPlatform() !== 'ios';
+  // The web app takes the payment itself (L7); the Android app links out; iOS never does (3.1.1).
+  const canLinkOut = !!ent?.checkout && ent.isAdmin && Capacitor.getPlatform() === 'android';
   // P5: the Pro trial, when the server offers it to this admin (164).
   const offer = useTrialOffer(band?.id ? String(band.id) : null, !!ent?.isAdmin, ent?.plan);
   // L5: Bandleader, for an admin of two or more bands while the plans are on (222).
@@ -34,6 +36,29 @@ export const PlanSection: React.FC = () => {
   // L6: a founding band's window and price (220), admins only, plans on.
   const founderStatus = useFounderStatus(band?.id ? String(band.id) : null, !!ent?.enforced && !!ent?.isAdmin, ent?.plan);
   const founding = founderLines(founderStatus, ent, new Date());
+  // L7: checkout on the web, when the server offers it to this admin (224).
+  const buyHere = !!ent?.isAdmin && checkoutHere();
+  const proOffer = useCheckoutOffer(band?.id ? String(band.id) : null, 'pro', buyHere, ent?.plan);
+  const leaderOffer = useCheckoutOffer(band?.id ? String(band.id) : null, 'bandleader', buyHere && !!leader?.eligible, ent?.plan);
+  const buyPlans = ([proOffer, leaderOffer] as const).filter((o) => checkoutOpen(o)).map((o) => o!);
+  const [buying, setBuying] = useState<string | null>(null);
+  const [buyError, setBuyError] = useState<string | null>(null);
+  const buy = async (plan: PaidPlan, period: Period) => {
+    if (!band?.id || buying) return;
+    const bandId = String(band.id);
+    setBuying(`${plan}:${period}`);
+    setBuyError(null);
+    const res = await openCheckout(bandId, plan, period, () => void invalidatePlan(bandId));
+    if (res.error) setBuyError(res.error);
+    setBuying(null);
+  };
+  const canManage = !!ent?.isPayer && ent.source === 'paddle' && checkoutHere();
+  const manage = async () => {
+    if (!band?.id) return;
+    const url = await portalUrl(String(band.id));
+    if (url) void openExternal(url);
+    else setBuyError(t('Could not open the billing page. Try again.'));
+  };
   const [starting, setStarting] = useState(false);
   const [trialError, setTrialError] = useState<string | null>(null);
   const begin = async () => {
@@ -94,6 +119,48 @@ export const PlanSection: React.FC = () => {
             </p>
           )}
         </div>
+      )}
+
+      {buyPlans.length > 0 && (
+        <div className="bg-card text-card-foreground rounded-[24px] p-4 flex flex-col gap-3" data-testid="plan-checkout">
+          {buyPlans.map((o) => (
+            <div key={o.plan} className="flex flex-col gap-2" data-plan={o.plan}>
+              <div className="flex flex-col gap-1">
+                <span className="bw-label-md">{o.plan === 'pro' ? t('Choose Pro for this band') : t('Choose Bandleader')}</span>
+                <span className="bw-body-sm text-muted-foreground">
+                  {o.offering === 'founder'
+                    ? t('Your founding price applies. The price and any taxes show before you pay.')
+                    : t('The price and any taxes show before you pay.')}
+                </span>
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                {(['month', 'year'] as const).map((p) => (
+                  <PillButton key={p} onClick={() => void buy(o.plan, p)} loading={buying === `${o.plan}:${p}`} disabled={!!buying && buying !== `${o.plan}:${p}`}>
+                    {p === 'month' ? t('Monthly') : t('Yearly')}
+                  </PillButton>
+                ))}
+              </div>
+            </div>
+          ))}
+          {buyPlans.some((o) => !o.ok) && <span className="bw-label-sm text-muted-foreground">{t('Test checkout (sandbox)')}</span>}
+        </div>
+      )}
+
+      {canManage && (
+        <button
+          type="button"
+          onClick={() => void manage()}
+          className="bg-card text-card-foreground rounded-[24px] p-4 flex items-center gap-3 w-full text-left transition-colors hover:bg-foreground/[0.03] focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+        >
+          <span className="bw-label-md flex-1 min-w-0">{t('Manage billing')}</span>
+          <ArrowUpRight aria-hidden className="w-[18px] h-[18px] shrink-0" />
+        </button>
+      )}
+
+      {buyError && (
+        <p role="alert" className="bw-body-sm text-destructive px-1">
+          {buyError}
+        </p>
       )}
 
       {leader && advice && band && <BandleaderCard offer={leader} advice={advice} currentBandId={String(band.id)} />}

@@ -1,0 +1,141 @@
+// @vitest-environment node
+// Paid plans L7: the billing edge functions' rules (supabase/functions/_shared/billing.ts).
+import { beforeAll, describe, expect, it } from 'vitest';
+import {
+  checkoutChoice,
+  hmacSha256Hex,
+  paddleEvent,
+  paddleSecretName,
+  parseProducts,
+  revenueCatAuthorized,
+  revenueCatEvent,
+  verifyPaddleSignature,
+  type CheckoutOffer,
+} from '../../../supabase/functions/_shared/billing';
+
+const BAND = '00000000-0000-4000-8000-000000000001';
+const USER = '00000000-0000-4000-8000-000000000002';
+
+// The suite's setup mocks crypto (randomUUID only); the signature needs the real Web Crypto, as Deno has it.
+beforeAll(async () => {
+  const nodeCrypto = 'node:crypto';
+  const { webcrypto } = await import(/* @vite-ignore */ nodeCrypto);
+  Object.defineProperty(globalThis, 'crypto', { value: webcrypto, configurable: true, writable: true });
+});
+
+describe('Paddle signature', () => {
+  const body = '{"event_id":"evt_1"}';
+  const secret = 'pdl_ntfset_test_secret';
+  it('accepts the right h1 within 5 seconds, also among several during a rotation', async () => {
+    const h = await hmacSha256Hex(secret, `1700000000:${body}`);
+    expect(await verifyPaddleSignature(`ts=1700000000;h1=${h}`, body, secret, 1700000003)).toBe(true);
+    expect(await verifyPaddleSignature(`ts=1700000000;h1=deadbeef;h1=${h}`, body, secret, 1700000000)).toBe(true);
+  });
+  it('refuses a wrong secret, a changed body, an old timestamp or no header', async () => {
+    const h = await hmacSha256Hex(secret, `1700000000:${body}`);
+    expect(await verifyPaddleSignature(`ts=1700000000;h1=${h}`, body, 'other', 1700000000)).toBe(false);
+    expect(await verifyPaddleSignature(`ts=1700000000;h1=${h}`, `${body} `, secret, 1700000000)).toBe(false);
+    expect(await verifyPaddleSignature(`ts=1700000000;h1=${h}`, body, secret, 1700000006)).toBe(false);
+    expect(await verifyPaddleSignature(null, body, secret, 1700000000)).toBe(false);
+    expect(await verifyPaddleSignature(`ts=1700000000;h1=${h}`, body, '', 1700000000)).toBe(false);
+  });
+});
+
+describe('Paddle events', () => {
+  const sub = (data: Record<string, unknown>, type = 'subscription.updated') => ({
+    event_id: 'evt_1', event_type: type, occurred_at: '2026-12-06T12:00:00Z',
+    data: { id: 'sub_1', status: 'active', customer_id: 'ctm_1', custom_data: { band_id: BAND, payer_user_id: USER, sku: 'pro_month' },
+      current_billing_period: { ends_at: '2027-01-06T12:00:00Z' }, items: [{ price: { id: 'pri_1', custom_data: { sku: 'pro_month' } } }], ...data },
+  });
+  it('a subscription event carries the band, the payer, the sku, the period and a scheduled cancel', () => {
+    expect(paddleEvent(sub({ scheduled_change: { action: 'cancel', effective_at: '2027-01-06T12:00:00Z' } }))).toEqual({
+      event_id: 'evt_1', type: 'subscription.updated', occurred_at: '2026-12-06T12:00:00Z', kind: 'subscription',
+      subscription_id: 'sub_1', customer_id: 'ctm_1', payer_user_id: USER, band_id: BAND, sku: 'pro_month', status: 'active',
+      period_end: '2027-01-06T12:00:00Z', cancel_at: '2027-01-06T12:00:00Z',
+    });
+  });
+  it('the sku falls back to the price; a bad id is no id', () => {
+    const e = paddleEvent(sub({ custom_data: { band_id: 'x', payer_user_id: USER } }));
+    expect(e?.sku).toBe('pro_month');
+    expect(e?.band_id).toBeNull();
+  });
+  it('payments and refunds are records; junk is nothing', () => {
+    expect(paddleEvent({ event_id: 'e', event_type: 'transaction.completed', occurred_at: 't', data: {} })).toEqual({ event_id: 'e', type: 'transaction.completed', occurred_at: 't', kind: 'record' });
+    expect(paddleEvent({ event_type: 'subscription.created' })).toBeNull();
+    expect(paddleEvent('nope')).toBeNull();
+  });
+});
+
+describe('RevenueCat events', () => {
+  const rc = (event: Record<string, unknown>) => ({
+    api_version: '1.0',
+    event: { id: 'rc_1', type: 'INITIAL_PURCHASE', store: 'APP_STORE', environment: 'SANDBOX', event_timestamp_ms: Date.UTC(2026, 11, 6, 12),
+      app_user_id: USER, original_app_user_id: USER, product_id: 'pro_month', period_type: 'NORMAL', original_transaction_id: 'otx_1',
+      expiration_at_ms: Date.UTC(2027, 0, 6, 12), subscriber_attributes: { band_id: { value: BAND } }, ...event },
+  });
+  it('a purchase on the App Store, from the sandbox', () => {
+    expect(revenueCatEvent(rc({}))).toEqual({
+      provider: 'apple', sandbox: true,
+      event: { event_id: 'rc_1', type: 'INITIAL_PURCHASE', occurred_at: '2026-12-06T12:00:00.000Z', kind: 'subscription',
+        subscription_id: 'otx_1', customer_id: USER, payer_user_id: USER, band_id: BAND, sku: 'pro_month', status: 'active',
+        period_end: '2027-01-06T12:00:00.000Z', cancel_at: null },
+    });
+  });
+  it('the lifecycle: trial, auto-renew off, refund, billing issue, expiration', () => {
+    const st = (e: Record<string, unknown>) => revenueCatEvent(rc(e))?.event;
+    expect(st({ period_type: 'TRIAL' })?.status).toBe('trialing');
+    expect(st({ type: 'CANCELLATION' })).toMatchObject({ status: 'active', cancel_at: '2027-01-06T12:00:00.000Z' });
+    expect(st({ type: 'CANCELLATION', cancel_reason: 'CUSTOMER_SUPPORT' })?.status).toBe('ended');
+    expect(st({ type: 'BILLING_ISSUE' })?.status).toBe('past_due');
+    expect(st({ type: 'EXPIRATION' })?.status).toBe('ended');
+    expect(st({ type: 'TEST' })?.kind).toBe('record');
+  });
+  it('Play is google, production is not sandbox; Paddle through RevenueCat is ignored', () => {
+    const g = revenueCatEvent(rc({ store: 'PLAY_STORE', environment: 'PRODUCTION' }));
+    expect(g?.provider).toBe('google');
+    expect(g?.sandbox).toBe(false);
+    expect(revenueCatEvent(rc({ store: 'PADDLE' }))).toBeNull();
+    expect(revenueCatEvent({})).toBeNull();
+  });
+  it('the Authorization header must be the configured secret', () => {
+    const secret = 'x'.repeat(32);
+    expect(revenueCatAuthorized(secret, secret)).toBe(true);
+    expect(revenueCatAuthorized(`Bearer ${secret}`, secret)).toBe(true);
+    expect(revenueCatAuthorized('nope', secret)).toBe(false);
+    expect(revenueCatAuthorized(secret, undefined)).toBe(false);
+    expect(revenueCatAuthorized('short', 'short')).toBe(false);
+  });
+});
+
+describe('checkout: the server decides the plan and the offering', () => {
+  const products = parseProducts({
+    a: { plan: 'pro', offering: 'standard', period: 'month', paddle_price_id: 'pri_a' },
+    b: { plan: 'pro', offering: 'founder', period: 'month', paddle_price_id: 'pri_b' },
+    c: { plan: 'bandleader', period: 'year', paddle_price_id: 'pri_c' },
+    bad: { plan: 'maestro', period: 'month' },
+  });
+  const offer = (o: Partial<CheckoutOffer>): CheckoutOffer => ({ ok: true, reason: null, plan: 'pro', offering: 'standard', sandbox: false, ...o });
+  const ids = { bandId: BAND, userId: USER };
+  it('reads the products, skipping malformed ones', () => {
+    expect(Object.keys(products)).toEqual(['a', 'b', 'c']);
+    expect(products.c.offering).toBe('standard');
+  });
+  it('picks the price of the offered plan, offering and period', () => {
+    expect(checkoutChoice(offer({}), products, 'month', 'production', ids)).toEqual({ ok: true, sku: 'a', priceId: 'pri_a', customData: { band_id: BAND, payer_user_id: USER, sku: 'a' } });
+    expect(checkoutChoice(offer({ offering: 'founder' }), products, 'month', 'production', ids)).toMatchObject({ sku: 'b' });
+    expect(checkoutChoice(offer({ plan: 'bandleader' }), products, 'year', 'production', ids)).toMatchObject({ sku: 'c' });
+    expect(checkoutChoice(offer({}), products, 'year', 'production', ids)).toEqual({ ok: false, reason: 'no_product' });
+  });
+  it('refuses what the server refused; the sandbox only for the listed test band', () => {
+    expect(checkoutChoice(offer({ ok: false, reason: 'already_paid' }), products, 'month', 'production', ids)).toEqual({ ok: false, reason: 'already_paid' });
+    expect(checkoutChoice(offer({ ok: false, reason: 'off', sandbox: true }), products, 'month', 'production', ids)).toEqual({ ok: false, reason: 'off' });
+    expect(checkoutChoice(offer({ ok: false, reason: 'off', sandbox: true }), products, 'month', 'sandbox', ids)).toMatchObject({ ok: true });
+    expect(checkoutChoice(offer({}), products, 'month', 'sandbox', ids)).toEqual({ ok: false, reason: 'sandbox_not_listed' });
+    expect(checkoutChoice(null, products, 'month', 'sandbox', ids)).toEqual({ ok: false, reason: 'not_signed_in' });
+    expect(checkoutChoice(offer({}), products, 'week', 'production', ids)).toEqual({ ok: false, reason: 'period' });
+  });
+  it('sandbox secrets carry _SANDBOX', () => {
+    expect(paddleSecretName('PADDLE_API_KEY', 'sandbox')).toBe('PADDLE_API_KEY_SANDBOX');
+    expect(paddleSecretName('PADDLE_WEBHOOK_SECRET', 'production')).toBe('PADDLE_WEBHOOK_SECRET');
+  });
+});

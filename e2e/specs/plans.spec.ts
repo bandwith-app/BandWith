@@ -223,3 +223,40 @@ test.describe('Founding bands (L6, plan §0.4)', () => {
     await expect(app.page.getByTestId('plan-founding')).toHaveCount(0);
   });
 });
+
+test.describe('Checkout on the web (L7, plan §9)', () => {
+  const checkout = (app: App) => app.page.getByTestId('plan-checkout').filter({ visible: true }).first();
+  const open = (db: Db, { me }: { me: string }) => {
+    switchPlansOn(db);
+    db.platform_switches = [...db.platform_switches.filter((r) => r.key !== 'plans_checkout'), { key: 'plans_checkout', enabled: true }];
+    db.band_plans = (db.band_plans ?? []).filter((r) => r.band_id !== bandOf(db, me));
+  };
+
+  test('@smoke admin on Free buys Pro: the plan is Pro, no price in the app', async ({ app }) => {
+    await app.editDb(open);
+    await openPlan(app);
+    await expect(checkout(app)).toContainText(app.t('Choose Pro for this band'));
+    expect(await checkout(app).innerText()).not.toMatch(/€|\$|£/);
+    await app.check('Plan with the checkout');
+    await checkout(app).getByRole('button', { name: app.t('Monthly') }).first().click();
+    await expect(section(app)).toContainText('Pro');
+    await expect(app.page.getByTestId('plan-checkout')).toHaveCount(0);
+    await app.check('Plan after buying Pro');
+  });
+
+  test('checkout closed: no buttons', async ({ app }) => {
+    await app.editDb((db, ctx) => {
+      open(db, ctx);
+      db.platform_switches = db.platform_switches.filter((r) => r.key !== 'plans_checkout');
+    });
+    await openPlan(app);
+    await expect(app.page.getByTestId('plan-checkout')).toHaveCount(0);
+  });
+
+  test('members never see it', async ({ app }) => {
+    await app.editDb(open);
+    await app.setRole('member');
+    await openPlan(app);
+    await expect(app.page.getByTestId('plan-checkout')).toHaveCount(0);
+  });
+});

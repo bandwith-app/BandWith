@@ -29,6 +29,8 @@ const TRIAL_START =
 // only. Each exempted as one whole function, in its own file only.
 const BANDLEADER_SYNC = /CREATE OR REPLACE FUNCTION public\.bw_bandleader_sync\(p_account_id uuid\)[\s\S]*?\$function\$;/;
 const FOUNDING_GRANT = /CREATE OR REPLACE FUNCTION public\.bw_founding_grant\(\)[\s\S]*?\$function\$;/;
+// And the billing path (224): the webhooks' one writer, service role only.
+const BILLING_APPLY = /CREATE OR REPLACE FUNCTION public\.bw_billing_apply\(p_provider text, p_event jsonb, p_sandbox boolean DEFAULT false\)[\s\S]*?\$function\$;/;
 const withoutTrialStart = (path: string, body: string) =>
   path.endsWith('/164_plan_grants.sql')
     ? body.replace(TRIAL_START, '')
@@ -36,6 +38,8 @@ const withoutTrialStart = (path: string, body: string) =>
       ? body.replace(BANDLEADER_SYNC, '')
       : path.endsWith('/220_plans_founding_bands.sql')
         ? body.replace(FOUNDING_GRANT, '')
+        : path.endsWith('/224_plans_billing.sql')
+          ? body.replace(BILLING_APPLY, '')
       : body;
 
 describe('160 paid plans', () => {
@@ -66,6 +70,14 @@ describe('160 paid plans', () => {
     expect(body).toMatch(BANDLEADER_SYNC);
     expect(body).toMatch(/REVOKE ALL ON FUNCTION public\.bw_bandleader_sync\(uuid\) FROM PUBLIC, anon, authenticated;/);
     expect(body).not.toMatch(/GRANT EXECUTE ON FUNCTION public\.bw_bandleader_sync/);
+  });
+
+  it('the billing path in 224 is an exempted write: service role only, still there', () => {
+    const path = Object.keys(ALL).find((k) => k.endsWith('/224_plans_billing.sql'))!;
+    const body = noComments(ALL[path]);
+    expect(body).toMatch(BILLING_APPLY);
+    expect(body).toMatch(/REVOKE ALL ON FUNCTION public\.bw_billing_apply\(text, jsonb, boolean\) FROM PUBLIC, anon, authenticated;/);
+    expect(body).not.toMatch(/GRANT EXECUTE ON FUNCTION public\.bw_billing_apply/);
   });
 
   it('the founding grant in 220 is the other exempted write: service role only, still there', () => {

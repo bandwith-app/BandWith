@@ -32,3 +32,18 @@ verify_jwt = false
 # Private: the owner's home-screen counter; its own token (OWNER_STATS_TOKEN) is the key.
 [functions.owner-stats]
 verify_jwt = false
+
+# Paid plans L7 (224). Webhooks: Paddle's signature / RevenueCat's
+# Authorization secret is the key. Checkout and portal: the caller's JWT,
+# checked in code.
+[functions.paddle-webhook]
+verify_jwt = false
+
+[functions.revenuecat-webhook]
+verify_jwt = false
+
+[functions.paddle-checkout]
+verify_jwt = false
+
+[functions.paddle-portal]
+verify_jwt = false
