@@ -4601,7 +4601,7 @@ const dict: Dictionary = {
   "Update BandWith": "Atualizar o BandWith",
   // Paid plans (P3a)
   "Plans start on {date}": "Os planos começam a {date}",
-  "Free stays free, with every tool. Pro and Maestro add more room for busy bands.": "O Free continua grátis, com todas as ferramentas. Pro e Maestro dão mais espaço às bandas com muita atividade.",
+  "Free stays free, with every tool. Pro and Bandleader add more room for busy bands.": "O Free continua grátis, com todas as ferramentas. Pro e Bandleader dão mais espaço às bandas com muita atividade.",
   "Dismiss plans notice": "Fechar o aviso dos planos",
   "Plans are per band. Join or create a band to see its plan.": "Os planos são por banda. Entra numa banda ou cria uma para ver o seu plano.",
   "What your band uses": "O que a tua banda usa",

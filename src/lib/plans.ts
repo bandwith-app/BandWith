@@ -13,7 +13,7 @@
  * against `__fixtures__/planCases.json`.
  */
 
-export const PLAN_IDS = ['free', 'pro', 'maestro'] as const;
+export const PLAN_IDS = ['free', 'pro', 'bandleader'] as const;
 export type PlanId = (typeof PLAN_IDS)[number];
 
 export const LIMIT_KEYS = [

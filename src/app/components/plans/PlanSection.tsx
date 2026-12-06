@@ -59,7 +59,7 @@ export const PlanSection: React.FC = () => {
       {notice && (
         <div role="note" className="bg-accent text-accent-foreground rounded-[24px] p-4 flex flex-col gap-1">
           <span className="bw-label-md">{t('Plans start on {date}', { date: noticeDate(notice) })}</span>
-          <span className="bw-body-sm">{t('Free stays free, with every tool. Pro and Maestro add more room for busy bands.')}</span>
+          <span className="bw-body-sm">{t('Free stays free, with every tool. Pro and Bandleader add more room for busy bands.')}</span>
         </div>
       )}
 

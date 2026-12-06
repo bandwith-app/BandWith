@@ -13,7 +13,7 @@ export const PLAN_SITE_URL = `${APP_URL}/plans`;
 /** Product names stay English. While the plans are off every band is on Free. */
 export function planName(ent: Entitlements | null | undefined): string {
   if (!ent?.enforced) return 'Free';
-  return ent.plan === 'pro' ? 'Pro' : ent.plan === 'maestro' ? 'Maestro' : 'Free';
+  return ent.plan === 'pro' ? 'Pro' : ent.plan === 'bandleader' ? 'Bandleader' : 'Free';
 }
 
 const DAY_MS = 86_400_000;
