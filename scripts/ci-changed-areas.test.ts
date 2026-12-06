@@ -42,10 +42,23 @@ describe('ci.yml E2E layout', () => {
     return m ? m[1] : '';
   };
 
-  it('splits the app specs over 8 shards, in step with the --shard flag', () => {
-    expect(job('e2e')).toMatch(/shard: \[1, 2, 3, 4, 5, 6, 7, 8\]/);
-    expect(job('e2e')).toMatch(/--shard=\$\{\{ matrix\.shard \}\}\/8/);
-    expect(job('e2e')).toMatch(/name: E2E \(\$\{\{ matrix\.shard \}\}\/8\)/);
+  // 12-06: with 8 shards the slowest one (the open Duo profiles, ~19 s a test)
+  // ran 36-39 minutes of its 40 and was cancelled with every test green (#478).
+  // 12 shards keep the slowest around 25 minutes. The total is written once,
+  // in the matrix: the flag and the job name read it from the strategy.
+  it('splits the app specs over 12 shards, counted in one place', () => {
+    const list = /shard: \[([\d, ]+)\]/.exec(job('e2e'));
+    const shards = (list ? list[1] : '').split(',').map((n) => Number(n.trim()));
+    expect(shards).toEqual(Array.from({ length: 12 }, (_, i) => i + 1));
+    expect(job('e2e')).toMatch(/--shard=\$\{\{ matrix\.shard \}\}\/\$\{\{ strategy\.job-total \}\}/);
+    expect(job('e2e')).toMatch(/name: E2E \(\$\{\{ matrix\.shard \}\}\/\$\{\{ strategy\.job-total \}\}\)/);
+    // No total left written by hand beside the matrix.
+    expect(job('e2e')).not.toMatch(/matrix\.shard \}\}\/\d/);
+  });
+
+  // The time limit is a margin over the expected run, never what keeps a shard green.
+  it('leaves the shards a 40-minute limit', () => {
+    expect(job('e2e')).toMatch(/timeout-minutes: 40\n/);
   });
 
   it('runs the app shards and the lifecycles only when the app can be affected', () => {

@@ -88,10 +88,15 @@ jobs:
           git diff --name-only "origin/$BASE...HEAD" | tee /dev/stderr | node scripts/ci-changed-areas.mjs >> "$GITHUB_OUTPUT"
           cat "$GITHUB_OUTPUT"
 
-  # The app's Playwright specs, split over 8 shards (standard runners are free
-  # for this public repo; 3 shards took 40-50 minutes and hit the timeout).
+  # The app's Playwright specs, split over 12 shards (standard runners are free
+  # for this public repo). Playwright splits by test count, and the open Duo
+  # profiles take ~19 s a test against 11-16 s for the others: with 8 shards
+  # the last one ran 36-39 minutes and was cancelled at 40 with every test
+  # green. With 12 the slowest is around 25 minutes; the 40-minute limit is a
+  # margin, not what keeps a shard green. When the slowest shard nears 30
+  # minutes again, add shards here: the total is counted from this list.
   e2e:
-    name: E2E (${{ matrix.shard }}/8)
+    name: E2E (${{ matrix.shard }}/${{ strategy.job-total }})
     needs: changes
     if: needs.changes.outputs.app == 'true'
     runs-on: ubuntu-latest
@@ -99,12 +104,12 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4, 5, 6, 7, 8]
+        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/e2e-setup
       # The lifecycle model paths run in the "E2E lifecycles" job.
-      - run: pnpm e2e --shard=${{ matrix.shard }}/8
+      - run: pnpm e2e --shard=${{ matrix.shard }}/${{ strategy.job-total }}
         env:
           E2E_SKIP_LIFECYCLES: 1
       - name: Upload report and traces
