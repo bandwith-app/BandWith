@@ -3,6 +3,8 @@
 Status: **study only, no product code.** Written 2026-11-30 on top of `main` 8a669af; code facts checked again on `origin/main` 58af9cef1 the same day (see the journeys doc §9).
 **Nothing is built until the owner says go.** No migration, no function, no site or Academy change comes from this document.
 
+**Update 2026-12-07:** §16 compares this plan with the app as it is today (paid plans, payouts confirmed, rider and money waves) and lists what changes and what is still missing. Where §16 and an earlier section disagree, §16 wins.
+
 Journeys, flows, the object map with the band and the notification matrix are in [`agency-mode-journeys.md`](agency-mode-journeys.md).
 
 Updated 2026-11-30 (evening) with the owner's decisions on money (§4.6, §4.9, §14 D2 and D9). Later the same evening: the **band pack** (§4.10), more ideas (§12 rows 14–23) and **where agency mode lives** (§14 D10, decided). The screens behind them are local mockups, not in this repository.
@@ -30,6 +32,7 @@ Contents
 13. Risks
 14. Decisions for the owner
 15. Sources checked
+16. 12-07 update: what the app does now, and what this plan still misses
 
 ---
 
@@ -362,7 +365,7 @@ The agent picks the date and 6 acts and sends one request.
 | Payouts (057, 093), Payouts due (#74) | Unchanged. The agency's payout becomes the band's income on the event. |
 | Notifications (translated, 088–090); to-dos send none today | New types, band admins only: `agency_avails`, `agency_offer`, `agency_hold`, `agency_confirmed`, `agency_pack`, `agency_task_due`, `agency_offer_changed`, `agency_music`, `agency_extra`, `agency_paid`, `agency_link` (matrix in the journeys doc §6). |
 | Paid plans (`paid-plans.md`): Free / Pro / Maestro, per band, values in DB | A fourth plan family on the **agency**, same tables pattern: `agency_plans`, keys in `plan_limits` with an `agency_*` prefix. Bands keep their own plan. Maestro is folded into Agency Solo (D5, 11-30): the band side keeps Free / Pro, and "Pro included" is granted by an active agency link. Offers received never count against a band's limits (§8). |
-| Stripe Connect (update B, on hold) | Not needed. The ledger works without it. If B comes back, the agency's client page can take the deposit on the agency's own Stripe account (direct charges), same design as B3. |
+| Stripe Connect (update B, on hold) | Not needed. The ledger works without it. **Withdrawn 12-07:** no Stripe in this plan at all; money between agency and act follows the level-1 payout pattern (§16.2-C). |
 
 ## 8. Plan shape (no prices)
 
@@ -436,7 +439,7 @@ Rough build time at the current pace with parallel sessions; each phase ships be
 | **G2 Contracts, client page, pack** | Agency templates with merge fields; artist agreement + client contract with typed-name acceptance and PDFs; **agency-branded client page** (on the `/quote.html` code: proposal with repertoire match, accept, deposit instructions, balance, **music requests**); hold expiry reminders; act page (all bookings, one link); **band pack** (§4.10) with the new band-side pieces (agency-task origin, admin-only ticks, due reminders); **do-not-play and song requests** on the band's gig; Got it on changes (26); COI tracking (27); quiet hours and digest (31); inquiry form → request | 4–5 weeks | G1 |
 | **G3 Growth + team** | **Claim with history** (`?agency_act=`, email match or agency approval); band-invites-agency loop; roles coordinator/finance; agent cuts; act statements and the 1099 pack (33); reports and CSV export; packages across acts; calendar feeds per agent; venue templates and saved tasks; readiness signals; **Tonight**; day-of sheet and multi-act run of show (7, 28); rebook radar (20); price memory (29); response clock (30) | 3–4 weeks | G1, G2 |
 | **G4 Billing** | Agency plans in the same entitlement tables (switched off), "cover your roster" add-on, outreach grants, Paddle products | 1–2 weeks | band plans P1–P6 |
-| **Later** | Reviews after the gig (21); weather watch (32); Stripe deposits on the client page (after update B); Google Calendar two-way; email-in parsing (12); concert-booking extras (door deals, settlements) | — | owner's go |
+| **Later** | Reviews after the gig (21); weather watch (32); ~~Stripe deposits on the client page~~ (withdrawn 12-07, §16.2-C); Google Calendar two-way; email-in parsing (12); concert-booking extras (door deals, settlements) | — | owner's go |
 
 What is deliberately **not** in the MVP: money movement, ticketing and settlements, marketplace/discovery of acts the agency doesn't represent, e-sign with a third-party provider, native-only features.
 
@@ -487,12 +490,12 @@ Ideas 24–33 (replacement in one tap, confirm on deposit, "Got it" on changes, 
 2. **D2 Money models**: support both "commission" and "buy-sell" from the MVP (recommended), or only one? And confirm **ledger only, no money through BandWith** for now. **Decided 11-30: both models, chosen per deal with an agency default; ledger only, no Stripe in this plan.**
 3. **D3 Client contacts**: hidden from acts by default with a per-deal switch (recommended)?
 4. **D4 Off-app acts**: a link per offer **and** one act page with all their bookings (recommended), or per offer only?
-5. **D5 Plan shape**: tiers by roster size with seats included (recommended) or per seat only; "cover your roster" add-on yes/no; outreach agencies 1 year free then founding price as promised. Values are discussed on the local pricing file. **Decided by the owner 11-30: four tiers by roster size (seats included, extra seats and a yearly discount); Pro included for active roster bands (at least one gig through the agency in the last 6 months, whoever owns the band); Maestro folded into Agency Solo; Italy on the same numbers in euro, VAT excluded.** Values stay in the local pricing file. **To review:** `docs/plans/paid-plans.md` and its DB plan rows still define a band-side Maestro tier; folding it into Agency Solo needs a plan update (what existing Maestro features map to, migration of any Maestro subscriber, Academy/site copy) before any build. No migration or app change until the owner gives a new go.
+5. **D5 Plan shape**: tiers by roster size with seats included (recommended) or per seat only; "cover your roster" add-on yes/no; outreach agencies 1 year free then founding price as promised. Values are discussed on the local pricing file. **Decided by the owner 11-30: four tiers by roster size (seats included, extra seats and a yearly discount); Pro included for active roster bands (at least one gig through the agency in the last 6 months, whoever owns the band); Maestro folded into Agency Solo; Italy on the same numbers in euro, VAT excluded.** Values stay in the local pricing file. **To review:** `docs/plans/paid-plans.md` and its DB plan rows still define a band-side Maestro tier; folding it into Agency Solo needs a plan update (what existing Maestro features map to, migration of any Maestro subscriber, Academy/site copy) before any build. No migration or app change until the owner gives a new go. **Superseded 12-05:** Maestro became Bandleader, Agency Solo is gone and agency mode is out of the price list; how agency plans fit when they return is in §16.2-A and D13–D16.
 6. **D6 Avails**: linked bands answer **automatically** from their calendar when they turn sharing on (recommended), or always by hand?
 7. **D7 Band-side visibility of commission**: in the commission model the act sees the percentage; in buy-sell it never sees the client price. OK?
 8. **D8 When**: start G0 (interviews with 2–3 outreach agencies + lawyer read) now, and build G1 after the band plans are on (January), or earlier?
 9. **D9 Who collects** (added 11-30): **decided: all three cases (agency collects, act collects, split), a default per agency and a change per deal.**
-10. **D10 Where it lives** (added 11-30): a separate agency app, a web-only app, or part of BandWith with an agency account? **Decided 11-30: part of BandWith, one account system and one codebase, with an *agency workspace* you switch to like a band.** The full agency work (pipeline, money, reports, band pack) is designed **desktop-first** and used in the browser at app.bandwith.fun; the native app gets a **light agency mode** for what happens on the move (messages, quick avails, Tonight, push for answers and late payments), loaded only for agency accounts. Not a separate native app: two store listings, two TestFlight/APK tracks and two reviews for a one-person team, and the agency would lose the link with the bands that is the reason to choose BandWith. Not web-only: agents live on the phone and need push. Agency billing runs through Paddle on the web only, as for the band plans. Mind the refactor (huge files, §13 timing): agency screens go in their own lazy-loaded chunks.
+10. **D10 Where it lives** (added 11-30): a separate agency app, a web-only app, or part of BandWith with an agency account? **Decided 11-30: part of BandWith, one account system and one codebase, with an *agency workspace* you switch to like a band.** The full agency work (pipeline, money, reports, band pack) is designed **desktop-first** and used in the browser at app.bandwith.fun; the native app gets a **light agency mode** for what happens on the move (messages, quick avails, Tonight, push for answers and late payments), loaded only for agency accounts. Not a separate native app: two store listings, two TestFlight/APK tracks and two reviews for a one-person team, and the agency would lose the link with the bands that is the reason to choose BandWith. Not web-only: agents live on the phone and need push. Agency billing runs through Paddle on the web only, as for the band plans. Mind the refactor (huge files, §13 timing): agency screens go in their own lazy-loaded chunks. **12-07:** the store apps now sell plans through RevenueCat, so "Paddle on the web only" is to revise (§16.2-B, D14).
 11. **D11 Hold model** (added 11-30): **decided: one offer object with versions: hold request → held → firm offer → accepted → confirmed** (plus countered, declined, withdrawn, released, expired). The agency sets the hold expiry, the act may shorten it; rank is computed per act and date; the band's gig is tentative from hold or accept, and a band setting decides when members get the date-on-hold card (on hold, on accept by default, never). Details in the journeys doc §4.5.
 12. **D12 Offline** (added 11-30): **decided by the owner: agency mode must work offline**, with a dedicated store on the device and sync when back online (§4.11): read and search the working set, queue most writes in an Outbox, server's value wins on conflicts with *Use mine* for agency fields, contracts and confirmations need a connection, a service worker for the agency web app, no tax data kept on the device.
 
@@ -501,3 +504,92 @@ Ideas 24–33 (replacement in one tap, confirm on deposit, "Got it" on changes, 
 - Code on `main` 8a669af, re-checked on `origin/main` 58af9cef1 (journeys doc §1 and §9): `src/lib/permissions.ts`, `src/quote.ts` (+ `/quote.html`), `src/deputy.ts` (+ `/deputy.html`), `src/lib/deputyClaim.ts`, `src/lib/dateHolds.ts`, `src/lib/dateHoldRules.ts`, `src/lib/bandAvailability.ts`, `src/lib/freeSlots.ts`, `src/lib/inviteFee.ts`, `rider.html`; migrations 002 (events, quotes), 006 (contracts), 057 (payouts), 069/084/086 (deputies), 081 (event column grants), 095 (free slots), 099 (quote link), 100/101 (anon revokes), 178 (date on hold); plans `paid-plans.md`, `next-big-updates.md` (update B, §6), `community.md`.
 - Web, 2026-11-30: vendor pages of Gigwell, Prism.fm, Muzeek, Overture (bookingwithoverture.com), Stagent, SystemOne, ABOSS, Artwin Live, Check Cherry, GigSalad and The Bash help pages, Bandsintown venues help; holds glossaries (Daysheets, Ticket Fairy); NY GBL §§171, 172, 185 and ACA §37.03 (nysenate.gov); AFM booking agents page; The Knot wedding band cost study.
 - Competitor and market notes with links and prices: local strategy file `~/Developer/BandWith-strategy/2026-11-30-agency-mode/` (not in git).
+
+## 16. 12-07 update: what the app does now, and what this plan still misses
+
+Written 2026-12-07, re-checked on `origin/main` 734f256bd. Still **study only**: nothing here is a go to build. Where this section and an earlier one disagree, **this section wins** (the earlier text stays for the record).
+
+Since 11-30 the app shipped the paid plans (Free / Pro / Bandleader, 216–227), payouts confirmed by the musician (M1, 221), the rider/stage/finance waves (204–213), Regia for a member (219), public gig pages (226), band colors and logos, and the live-ready songs. The owner also decided on 12-05 that **agency mode is out of the price list for now** (Maestro and Agency Solo are gone; Bandleader replaces Maestro) and that member payouts stay **level 1 forever** (guided links + "Received"; the automatic split is eliminated).
+
+### 16.1 Already in the app, reusable as is
+
+| New since 11-30 | Where | What the agency plan reuses |
+| --- | --- | --- |
+| Billing: `billing_accounts`, Paddle + RevenueCat webhooks, web checkout, store purchases, transfer between payers | 224, 225, #484, #485, #499 | G4 no longer builds billing: agency plans are new SKUs on the same accounts and webhooks. |
+| Bandleader coverage: one payer covers several bands, `band_plans.covered_until`, stable order, "never covers a band with an active grant" | 222, #480 | "Pro included for roster bands" is the same mechanism with a new source (§16.2-A). |
+| Band time zone (`bands.time_zone`) and monthly counts in the band's zone | 216 | Quiet hours, hold expiry and "Tonight" can use the band's zone. Correction 8 of the journeys doc is half solved: **events** still have no zone (the venue zone on offers stays new). |
+| One client-event limit (`client_events_month`), counted at the first quote or contract send | 217 | An agency gig makes no band quote, so it does not count by construction; the plan only needs the explicit exemption in §16.2-E. |
+| Founding bands grant | 220 | Precedence with agency coverage (§16.4 D16). |
+| Payouts paid and confirmed: shares locked until `events.payment_status = 'paid'`, Pay button with the member's own method, "Received", admin close after 30 days | 221, #475 | The **agency → act** payout uses the same level-1 pattern (§16.2-C). The lock is the hinge between the agency's money and the band's members. |
+| Payout method and date, statement PDF per musician, "My money" for members | 207, #422, #425 | Act statement (§4.9) reuses the statement generator; the act's preferred payout method is the band's own. |
+| Gig expenses with mileage out of the band fund | 204, #417 | "Act collects everything": the commission owed to the agency is a band expense line. |
+| One amount per gig, tied to the accepted quote, override with a reason | #416 | On an agency gig the agreed amount is the **accepted offer's act fee** instead of a quote (§16.2-D). |
+| Numbered invoice and receipt for the final balance | 211, #432 | "Split" and "act collects": the act invoices its part to the client with the existing invoice. |
+| Money overview, clients who owe, CSV exports, year-end pack, W-9 on file, 1099-NEC check | 212, 213, #435, #437 | The band's view of agency gigs (the agency is the payer that owes); the agency's own 1099 pack (idea 33) copies the W-9 flag and the check. |
+| Band rider template (a band-wide plot every new gig starts from), tech pack PDF (US Letter in the US), venue page where the venue answers "looks good / needs changes" | 208, 210, #430, #424, #431 | Band pack (§4.10): the agency reads the band's tech pack by link; correction 5 of the journeys doc is outdated (a band-wide plot now exists). Venue answers have a home (§16.2-G). |
+| Regia: an admin names a member as stage manager of one event | 219, #474 | "Tonight" (idea 18): the opt-in stays with the band's **admins**, not the stage manager; the agency never learns who runs Regia. |
+| Live-ready songs ("Ready for Live"), offline member packs, follow the tempo | #448, #452, #453, #455 | Readiness signal "setlist ready" (idea 19) can read Ready for Live instead of a new flag. |
+| Public gig page `bandwith.fun/g/<code>` and share card | 226, #490 | A rule is needed for private client events (§16.2-F). |
+| Color per band on the calendar, band logo in switchers | #487, #488 | Roster and avails calendar show each act with its own color and logo; the workspace switcher already lists bands with logos. |
+| Quote + invoice redesign (Stage ticket look) | #409 | The offer page and the agency client page start from this look. |
+| Stale-tab reload after a release | #468, 162 | Half of the "Update ready, reload" need of §4.11-8; the service worker itself is still missing. |
+
+### 16.2 What the plan must change because the app moved
+
+**A. Plans and prices (D5 superseded).** The 11-30 D5 ("Maestro folded into Agency Solo") is **replaced** by the 12-05 decision: Bandleader covers one person's own bands, Agency Solo does not exist, agency mode has no plans until a new go. When agency plans come back:
+- The **entry agency tier sits above Bandleader** and includes it: an agency owner's own admin bands are covered as Bandleader covers them, plus the roster tools. A Bandleader who opens an agency moves up with the usual plan change (225), no double payment.
+- "**Pro included** for bands with at least one gig through the agency in the last 6 months" is modelled as a `band_plans` row with a new source `agency`, read as Pro, with `covered_until` = last agency gig + 6 months (+ the usual 14-day grace). It counts as a **grant** for the 222 rule, so Bandleader never covers it twice and the Bandleader cap frees up.
+- A band that **already pays its own Pro** is not double-charged: as in 222, agency coverage starts when the band's own subscription ends, and the app shows that date. No refunds mid-period.
+- Values stay in the local strategy folder; the 11-30 roster tiers need a fresh look against the 12-05 band prices before any number is written.
+
+**B. Billing channel (D10 to revise).** D10 said "agency billing through Paddle, web only". Since 12-06 the store apps sell Pro and Bandleader through RevenueCat. The light agency mode in the native app unlocks paid features, and Apple asks for in-app purchase for features bought elsewhere unless the sale is to an organization for its staff (App Store Review Guidelines 3.1.3(b)/(c); one-seat agencies are single users). **Recommended:** the agency SKUs exist in Paddle **and** in the stores through RevenueCat, like Pro and Bandleader; the web stays the main channel. To check at App Review, not assumed.
+
+**C. Agency → act money follows the level-1 rule.** No Stripe anywhere in this plan (11-30 "tutto tranne Stripe"; 12-05 level 2 eliminated for good). The "Later: Stripe deposits on the client page" line in §11 and the Stripe row in §7 are **withdrawn**. The agency pays an act the way an admin pays a member today: the act's own payout method, a **Pay** button that opens the link or copies the details, the payout is *sent*; the **band admin taps "Received"** to close it. Same 30-day admin close rule on the agency side. The act's commission owed to the agency ("act collects everything") uses the same pattern in the other direction.
+
+**D. The three "who collects" models meet the band's M1 lock.** The band's `payment_status` decides when members' shares unlock, so each model must say when an agency gig is "paid in full" for the band:
+
+| Model (D9) | The band's agreed amount | "Paid in full" for the band (unlocks members) | Band-side records |
+| --- | --- | --- | --- |
+| Agency collects everything | the act fee in the accepted offer | the band admin confirms "Received" on the agency's payout | the agency shows as the payer in the money overview ("clients who owe") |
+| Split (agency deposit, act balance) | the act fee = the balance the act collects | the band records the client's balance (existing invoice + receipt) | the deposit the agency keeps is never band income |
+| Act collects everything | the client price (commission model) or the act's own invoice (buy-sell, with the §4.6 warning) | the band records the client paid in full | the commission is an expense line owed to the agency, paid with the level-1 Pay pattern |
+
+"Fee vs quote" (F1) becomes "fee vs offer" on agency gigs: the amount is locked to the accepted offer version; a counter accepted by the agency updates it.
+
+**E. Plan limits on the band side.** Agency gigs never count toward `client_events_month`, even if the band sends its own contract or invoice on that gig (exempt by `events.agency_offer_id`); agency files live in the agency bucket and never count against the band's storage. A claim with history (§5.3) must not trip the "Free bands as admin per person" cap when the person links an existing band.
+
+**F. Public gig pages (226) and private clients.** A wedding or a corporate party booked by an agency is private by default. New rule: on an agency gig the band's **Public gig** switch is off and locked unless the agency allows it on that deal (one switch per deal, default off for private events, on for public shows). The public page never names the agency or the client.
+
+**G. Venue page and band pack.** The venue already answers on the band's venue page (210). On an agency deal the agency holds the venue contact, so the agency is the one who sends the band's venue page to the venue coordinator (link read through an RPC, never a copy), and both sides see the answer. The venue rider the agency saves on the venue (§4.10) fills the gig's *venue provides* list as planned.
+
+**H. Date on hold.** Unchanged since 11-30: every `tentative` gig still sends members the date-on-hold card after about 2 minutes (111/178). The band setting "on hold / on accept / never" for agency gigs is still to build.
+
+**I. Estimates.** The "5–6 weeks" for G1 predates the 12-01 rule (estimates at real pace). At the pace of the plans work (L0–L9 in about 3 calendar days), a rough re-estimate is **G1 about 2–3 weeks**, **G2 about 1 week**, **G3 about 1 week**, **G4 2–3 days** (billing exists). New tenant RLS and offline make G1 the long pole. Re-estimate per wave when the owner says go.
+
+### 16.3 Still fully missing
+
+Nothing of the agency side exists: no agency workspace, tables, RPCs, offer or act page, avails, pipeline, agency ↔ band chat type, ledger, agency store or Outbox. Band-side prerequisites found on 11-30 and **still open** on 734f256bd:
+
+1. To-dos send no notifications (`notifyTaskAssigned` still has no caller); due-date reminders are new.
+2. No do-not-play list or song requests per gig.
+3. Quote acceptance records name, version, snapshot and time, **not the IP**.
+4. No time zone on **events** (bands have one since 216).
+5. The offline mutation queue knows **events only** (`create_event`, `update_event`, `delete_event`); the chat has its own outbox.
+6. **No service worker**: app.bandwith.fun still needs the network to open.
+7. The date-on-hold sweep has no per-band setting (§16.2-H).
+8. Agency tasks need admin-only ticks (today any member who sees a gig ticks any of its to-dos, 071).
+9. Live status (Stage sync) is not shared outside the band; the Tonight feed is new.
+
+Data model notes for §9 (when built): reuse `billing_accounts` for agency subscriptions instead of a separate `agency_plans` billing path; the `band_plans` source `agency` of §16.2-A; `public_gigs` gains no column (the agency switch lives on the offer).
+
+### 16.4 New decisions for the owner (added 12-07)
+
+| # | Question | Recommendation |
+| --- | --- | --- |
+| D13 | Agency plans when they return: entry tier above Bandleader and including it? | **Yes**: one ladder, Bandleader → agency tiers, no overlap. |
+| D14 | Agency billing also in the store apps (RevenueCat), not only Paddle on the web? | **Yes**, same SKUs everywhere; web stays the main channel. |
+| D15 | A band that pays its own Pro and joins a roster: agency coverage starts when its subscription ends? | **Yes**, as Bandleader does (222). |
+| D16 | A founding band covered by an agency: keeps its founding price for when the coverage ends? | **Yes**, the founding lock survives coverage. |
+| D17 | Public gig page on agency gigs: off and locked unless the agency allows it per deal? | **Yes**. |
+| D18 | In "split" and "act collects" the act must bill the client: share the client's billing contact with the act on those deals even if D3 hides it by default? | **Yes**, billing contact only (name, email), phone stays hidden. |
+| D19 | Restart: keep agency mode parked until the band plans have run for some weeks after launch, then G0 (2–3 agency interviews + lawyer read)? | **Yes**, no build before. |

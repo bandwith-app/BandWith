@@ -597,3 +597,11 @@ Checked against the code (`origin/main` 58af9cef1) and fixed in `agency-mode.md`
 12. **Buy-sell and "act collects"** conflict: the act would learn what it collects; allowed only with a separate invoice from the act, with a warning.
 13. **Unlink keeps a deal-scoped channel** until each contracted gig is settled.
 14. Small fixes: "Saturday June 13" (a Sunday) → Jun 12; act paid by Jun 19 (not 20); balance due Jun 2 (not Jun 6); 24 acts; token rotation precedent is `087_deputy_unlink`; `chats.type`, not "kind".
+
+### 9.1 Re-check on 2026-12-07 (`origin/main` 734f256bd)
+
+- **Correction 5 is partly outdated:** a band-wide rider and stage plot now exists (208, band rider template every new gig starts from), with a tech pack PDF and a venue page where the venue answers (210). Plots are still kept per gig.
+- **Correction 8 is half solved:** bands have a time zone (216); events still have none.
+- **Corrections 1, 2, 3, 4, 6, 7 still hold:** no do-not-play list, to-dos send no notifications, any member ticks any to-do, date on hold is automatic for every tentative gig, live status stays inside the band, quote acceptance records no IP.
+- **New hinge for §4.14 (settlement):** since 221 a band's members are paid only once the gig is paid in full (`events.payment_status`), and a payout closes when the musician taps "Received". How each "who collects" model sets that status is in the plan's §16.2-D.
+- Full gap list and new decisions D13–D19: plan §16.
