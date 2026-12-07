@@ -208,6 +208,117 @@ export function revenueCatEvent(body: unknown, products: Record<string, Product>
   };
 }
 
+/**
+ * A RevenueCat TRANSFER: the purchase moved to other app users (a restore on
+ * another account). The event says only who from and who to, so the webhook
+ * reads the receiving customers' live subscriptions (transferEvents). Only
+ * our users (uuid app user ids) receive; the store is App Store or Play.
+ */
+export interface RcTransfer {
+  provider: Provider;
+  sandbox: boolean;
+  event_id: string;
+  occurred_at: string;
+  to: string[];
+}
+
+export function revenueCatTransfer(body: unknown): RcTransfer | null {
+  const e = isObj(body) && isObj(body.event) ? body.event : null;
+  if (!e || e.type !== "TRANSFER") return null;
+  const provider = RC_STORE[String(e.store)];
+  const event_id = str(e.id);
+  const occurred_at = iso(e.event_timestamp_ms);
+  if (!provider || !event_id || !occurred_at) return null;
+  const to = Array.isArray(e.transferred_to) ? e.transferred_to.map(uuid).filter((u): u is string => !!u) : [];
+  return { provider, sandbox: e.environment === "SANDBOX", event_id, occurred_at, to: [...new Set(to)] };
+}
+
+/** A customer's subscription, as RevenueCat's REST API v2 lists it (the fields used here). */
+export interface RcSubscription {
+  id: string;
+  product_id: string | null;
+  status: string;
+  auto_renewal_status?: string | null;
+  current_period_ends_at?: number | null;
+  store: string;
+  environment?: string | null;
+  store_subscription_identifier?: string | null;
+  entitlements?: unknown;
+}
+
+/** What the webhook asks RevenueCat (REST API v2); the Deno side makes the calls. */
+export interface RcApi {
+  subscriptions(customerId: string): Promise<RcSubscription[]>;
+  /** The customer's attributes by name (band_id). */
+  attributes(customerId: string): Promise<Record<string, string>>;
+  /** The store's product id (the sku, e.g. bw_pro_monthly), or null when unknown. */
+  storeIdentifier(sub: RcSubscription): Promise<string | null>;
+}
+
+const RC_V2_STORE: Record<string, Provider> = { app_store: "apple", play_store: "google" };
+const RC_V2_STATUS: Record<string, BillingStatus> = {
+  trialing: "trialing",
+  active: "active",
+  in_grace_period: "past_due",
+  in_billing_retry: "past_due",
+  paused: "paused",
+  expired: "ended",
+};
+
+/**
+ * The subscription events a TRANSFER stands for: each App Store or Play
+ * subscription of the receiving customers, as a normal subscription event
+ * (bw_billing_apply): payer = the new user, band = their band_id attribute,
+ * keyed by the store's subscription id. Event ids are the transfer's id plus
+ * the subscription's, so a resent TRANSFER applies once. A product it cannot
+ * name or a failed call is reported, never guessed.
+ */
+export async function transferEvents(
+  t: RcTransfer,
+  api: RcApi,
+): Promise<{ events: { provider: Provider; sandbox: boolean; event: BillingEvent }[]; errors: string[] }> {
+  const events: { provider: Provider; sandbox: boolean; event: BillingEvent }[] = [];
+  const errors: string[] = [];
+  for (const customer of t.to) {
+    try {
+      const subs = await api.subscriptions(customer);
+      const attrs = subs.length ? await api.attributes(customer) : {};
+      for (const s of subs) {
+        const provider = RC_V2_STORE[s.store];
+        const status = RC_V2_STATUS[s.status];
+        if (!provider || !status) continue;
+        const sku = await api.storeIdentifier(s);
+        if (!sku) {
+          errors.push(`${s.id}: no store product for ${s.product_id}`);
+          continue;
+        }
+        const period_end = iso(s.current_period_ends_at);
+        events.push({
+          provider,
+          sandbox: s.environment === "sandbox",
+          event: {
+            event_id: `${t.event_id}:${s.id}`,
+            type: "TRANSFER",
+            occurred_at: t.occurred_at,
+            kind: "subscription",
+            subscription_id: str(s.store_subscription_identifier) ?? s.id,
+            customer_id: customer,
+            payer_user_id: customer,
+            band_id: uuid(attrs.band_id),
+            sku,
+            status,
+            period_end,
+            cancel_at: status !== "ended" && s.auto_renewal_status === "will_not_renew" ? period_end : null,
+          },
+        });
+      }
+    } catch (err) {
+      errors.push(`${customer}: ${err instanceof Error ? err.message : String(err)}`);
+    }
+  }
+  return { events, errors };
+}
+
 /** RevenueCat sends the Authorization value set in its dashboard, as is. */
 export function revenueCatAuthorized(header: string | null, secret: string | undefined): boolean {
   if (!secret || secret.length < 24 || !header) return false;
