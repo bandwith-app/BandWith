@@ -5,6 +5,8 @@ import { useT, dateName } from '@/lib/i18n';
 import { parseLocalDate } from '@/lib/dates';
 import type { EventKind } from '@/app/components/bw/EventMark';
 import { ROW_TITLE } from './HomeLabel';
+import { BandDot } from '@/app/components/bw/BandDot';
+import type { BandMark } from '@/lib/bandColor';
 
 /**
  * Part U · Home A rev 2: "Coming up", the events after Next up as compact
@@ -19,6 +21,8 @@ export interface ComingUpItem {
   value?: string;
   date?: string;
   onOpen: () => void;
+  /** People in several bands: whose event it is. */
+  band?: BandMark;
 }
 
 const BAR: Record<string, string> = {
@@ -50,7 +54,16 @@ export const ComingUpList: React.FC<{ items: ComingUpItem[]; className?: string 
               <span aria-hidden data-kind={it.kind} className={cn('w-1 self-stretch rounded-full shrink-0', BAR[it.kind] ?? BAR.gig)} />
               <span className="flex-1 min-w-0 flex flex-col gap-1">
                 <span className={ROW_TITLE}>{it.title}</span>
-                {it.meta && <span className="bw-label-sm text-muted-foreground truncate">{it.meta}</span>}
+                {(it.band || it.meta) && (
+                  <span className="flex items-center gap-1.5 min-w-0 bw-label-sm">
+                    {it.band && <BandDot color={it.band.color} size={8} />}
+                    {/* Home lists the active band's events, named in the header: the dot is enough to see, the name is read. */}
+                    <span className="text-muted-foreground truncate">
+                      {it.band && <span className="sr-only">{it.band.name}{it.meta ? ' · ' : ''}</span>}
+                      {it.meta}
+                    </span>
+                  </span>
+                )}
               </span>
               {it.value && <span className="bw-label-sm shrink-0">{it.value}</span>}
               <ChevronRight className="w-5 h-5 shrink-0 text-muted-foreground" aria-hidden />

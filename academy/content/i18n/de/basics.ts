@@ -442,6 +442,7 @@ const basics: AreaText = {
             "Öffne das Menü (den letzten Tab oder dein Foto oben rechts auf Start).",
             "Tippe auf der Karte der aktuellen Band auf **Ändern**.",
             "Tippe unter **Band-Logo** auf **Hochladen** (oder **Ändern**) und wähle ein Bild. Mit dem Entfernen-Button (**Logo entfernen**) nimmst du es wieder heraus.",
+            "Lass unter **Kalenderfarbe** **Automatisch** stehen oder tippe eine der Farben an. Sie kennzeichnet die Termine der Band im Kalender und auf Start für alle, die in mehr als einer Band spielen ([[calendar-overview]]).",
             "Ändere bei Bedarf den **Bandname**.",
             "Tippe den Anfang in **Heimatstadt** ein und wähle den Ort aus **Vorgeschlagene Orte**. Von hier aus werden die Reisekosten in Angeboten berechnet.",
             "Ergänze eine **Band-Bio / Slogan (optional)**.",

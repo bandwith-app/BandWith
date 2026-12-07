@@ -40,6 +40,8 @@ import { useTheme } from '@/lib/ThemeContext';
 import { useBand } from '@/lib/BandContext';
 import { useBandFeatures } from '@/lib/bandFeatures';
 import { updateBand } from '@/lib/services/bands';
+import { BandColorPicker } from '@/app/components/band/BandColorPicker';
+import { chosenBandColor, resolveBandColors, withBandColor, type BandColorKey } from '@/lib/bandColor';
 import { uploadBandBrandingAsset, getBandPricing, saveBandPricing } from '@/lib/services/pricing';
 import { personName, personInitials, hasRealName } from '@/lib/personName';
 import { wipeAfterFailedSignOut } from '@/lib/signOutWipe';
@@ -178,6 +180,13 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
   // Coordinates of the picked suggestion (travel fees use them); null when typed by hand.
   const [editBandCoords, setEditBandCoords] = useState<{ lat: number; lng: number } | null>(null);
   const [editBandLogoUrl, setEditBandLogoUrl] = useState('');
+  // Calendar color (lib/bandColor): the band's pick, null = Automatic.
+  const savedBandColor = chosenBandColor(activeBandDetails?.settings);
+  const [editBandColor, setEditBandColor] = useState<BandColorKey | null>(savedBandColor);
+  // What Automatic gives this band among the viewer's bands.
+  const automaticBandColor = activeBandDetails?.id
+    ? resolveBandColors((realBandsList ?? []).map((b) => (b.id === activeBandDetails.id ? { id: b.id } : b)))[activeBandDetails.id]?.key
+    : undefined;
   const [uploadingBandLogo, setUploadingBandLogo] = useState(false);
   const [savingBandDetails, setSavingBandDetails] = useState(false);
   const bandLogoInputRef = useRef<HTMLInputElement | null>(null);
@@ -187,8 +196,10 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
     setEditBandDescription(activeBandDetails?.description || '');
     setEditBandCity(activeBandDetails?.home_base_address || '');
     setEditBandLogoUrl(activeBandDetails?.logo_url || '');
+    setEditBandColor(savedBandColor);
     setIsEditingBandDetails(false);
   }, [
+    savedBandColor,
     activeBandDetails?.id,
     activeBandDetails?.name,
     activeBandDetails?.description,
@@ -225,6 +236,8 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
           description: editBandDescription.trim() || undefined,
           home_base_address: editBandCity.trim() || undefined,
           logo_url: editBandLogoUrl || undefined,
+          // Only when changed: the other settings are not rewritten from a copy that may be old.
+          ...(editBandColor !== savedBandColor ? { settings: withBandColor(activeBandDetails.settings, editBandColor) } : {}),
         });
         // Also keep quote PDF branding logo & origin synced
         const currentPricing = await getBandPricing(activeBandDetails.id);
@@ -670,8 +683,8 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
                     className="overflow-hidden"
                   >
                     <div className="p-4 rounded-[16px] bg-foreground/[0.08] flex flex-col gap-4">
-                      {/* Logo row */}
-                      <div className="flex items-center gap-3">
+                      {/* Logo row: in a narrow pane (phone, closed Duo) the buttons go under the text instead of cutting it. */}
+                      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
                         <div className="w-12 h-12 rounded-full bg-white text-black border-[1.5px] border-border flex items-center justify-center overflow-hidden shrink-0">
                           {editBandLogoUrl ? (
                             <img
@@ -683,9 +696,9 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
                             <span className="bw-label-md">{bandInitials}</span>
                           )}
                         </div>
-                        <div className="flex flex-col min-w-0 flex-1 gap-0.5">
-                          <span className="bw-label-md text-foreground">{t('Band logo')}</span>
-                          <span className="bw-body-sm text-muted-foreground truncate">
+                        <div className="flex flex-col min-w-0 flex-1 basis-[8rem] gap-0.5">
+                          <span className="bw-label-md text-foreground whitespace-nowrap">{t('Band logo')}</span>
+                          <span className="bw-body-sm text-muted-foreground">
                             {t('Band card, switcher & quote PDFs')}
                           </span>
                         </div>
@@ -697,7 +710,7 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
                           onChange={handleBandLogoFileChange}
                           className="hidden"
                         />
-                        <div className="flex items-center gap-1.5 shrink-0">
+                        <div className="flex items-center gap-1.5 shrink-0 ml-auto">
                           <PillButton
                             size="sm"
                             variant="outline"
@@ -720,6 +733,8 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
                           )}
                         </div>
                       </div>
+
+                      <BandColorPicker value={editBandColor} onChange={setEditBandColor} automatic={automaticBandColor} />
 
                       <PillField
                         id="hub-band-name"

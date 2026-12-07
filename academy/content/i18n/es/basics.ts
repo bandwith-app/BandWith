@@ -441,6 +441,7 @@ const basics: AreaText = {
             "Abre el menú (la última pestaña, o tu foto arriba a la derecha en Inicio).",
             "En la tarjeta de la banda actual, toca **Editar**.",
             "En **Logo de la banda**, toca **Subir** (o **Cambiar**) y elige una imagen. Toca el botón de quitar (**Quitar logo**) para eliminarlo.",
+            "En **Color en el calendario**, deja **Automático** o toca uno de los colores. Marca los eventos de la banda en el calendario y en Inicio para quienes tocan en más de una banda ([[calendar-overview]]).",
             "Cambia el **Nombre de la banda** si hace falta.",
             "Empieza a escribir en **Ciudad de origen** y elige el lugar en **Lugares sugeridos**. Los gastos de desplazamiento de los presupuestos se calculan desde aquí.",
             "Añade una **Bio / eslogan de la banda (opcional)**.",

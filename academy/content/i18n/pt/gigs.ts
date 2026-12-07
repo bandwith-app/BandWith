@@ -30,6 +30,7 @@ const gigs: AreaText = {
             "**Organização de ensaios ({count})**: enquetes de ensaio abertas para votação e propostas esperando um admin. Veja [[rehearsal-polls-explained]].",
             "A grade do mês. Use **Mês anterior** e **Próximo mês** (as setas no canto superior esquerdo), ou deslize a grade para o lado. **Hoje** aparece no canto superior direito quando você está em outro mês.",
             "Cada dia com eventos fica com a cor do evento. Um numerozinho num dia indica que ele tem vários eventos. O dia de hoje tem um anel.",
+            "Se você está em duas ou mais bandas, cada banda tem a sua cor: um pontinho com borda no dia, ao lado do nome da banda nos cartões e no painel do dia, e nas pílulas do filtro por banda. Um admin escolhe a cor nos detalhes da banda ([[band-logo-and-details]]).",
             "A legenda abaixo da grade: **show**, **ensaio**, **orçamento** (só admins) e **pessoal**. Os admins com rascunhos salvos também veem **rascunho · só você** (um quadrado tracejado e apagado).",
             "**Próximos**: um cartão por evento, do mais próximo ao mais distante. Os ensaios recorrentes mostram cada uma das próximas datas como um cartão.",
             "No fim, **{count} eventos passados** com o link **Arquivo de eventos passados**. **Ver tudo**, ao lado de **Próximos**, abre o mesmo arquivo.",

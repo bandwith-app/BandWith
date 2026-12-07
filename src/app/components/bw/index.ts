@@ -4,6 +4,7 @@ export { DotMeter, Metric } from './Metric';
 export { SectionHeader, StepPad, ActionTile, DateTile, UpcomingRow } from './Blocks';
 export { Toggle } from './Toggle';
 export { BandAvatar, type BandAvatarProps } from './BandAvatar';
+export { BandDot, type BandDotProps } from './BandDot';
 export { BrandMark, BrandLockup, BrandWordmark } from './BrandMark';
 export { PillButton, BackButton, Kicker, PillField, OrDivider, FormError, AuthScreen, Selector } from './Form';
 export { HeaderAction, IconButton, NavBackButton, Tag, ScreenHeader, SearchField, Card, ListRow, BwSheet, type TagStyle, type IconButtonStyle } from './Screen';

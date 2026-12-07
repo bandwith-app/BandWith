@@ -13,6 +13,8 @@ import { personInitials } from '@/lib/personName';
 import { clockLabel } from './homeFormat';
 import { ROW_TITLE } from './HomeLabel';
 import { eventKindOf, type EventKind } from '@/app/components/bw/EventMark';
+import { BandDot } from '@/app/components/bw/BandDot';
+import type { BandMark } from '@/lib/bandColor';
 
 /**
  * Part U · Home A rev 2: the "Next up" card. The whole card is the event's
@@ -71,7 +73,9 @@ export const NextUpCard: React.FC<{
   myFee?: number;
   onOpen: () => void;
   onLive?: () => void;
-}> = ({ event, kind: kindProp, isAdmin, isToday, lineup, myFee, onOpen, onLive }) => {
+  /** People in several bands: whose event it is (a tag with the band's dot). */
+  band?: BandMark;
+}> = ({ event, kind: kindProp, isAdmin, isToday, lineup, myFee, onOpen, onLive, band }) => {
   const t = useT();
   const read = eventKindOf({ event_type: event.event_type ?? undefined, status: event.status ?? undefined });
   const kind: NextUpKind = kindProp ?? (read === 'past' ? 'gig' : read);
@@ -120,6 +124,12 @@ export const NextUpCard: React.FC<{
           <div className="flex flex-wrap gap-2">
             <Tag solid>{typeLabel}</Tag>
             {isToday ? <Tag>{t('Today')}</Tag> : statusLabel && <Tag>{statusLabel}</Tag>}
+            {band && (
+              <span data-band-chip className={cn('inline-flex items-center gap-1.5 h-7 px-3 rounded-full bw-label-sm min-w-0 max-w-full', INK_SOFT)}>
+                <BandDot color={band.color} />
+                <span className="min-w-0 truncate">{band.name}</span>
+              </span>
+            )}
           </div>
           <FitText as="h3" text={event.title || t('Untitled Event')} sizes={FIT.display} maxLines={2} className="bw-display-lg uppercase leading-[0.95]" />
         </div>

@@ -442,6 +442,7 @@ const basics: AreaText = {
             "Ouvre le menu (le dernier onglet, ou ta photo en haut à droite de l’accueil).",
             "Sur la carte du groupe actuel, touche **Modifier**.",
             "Sous **Logo du groupe**, touche **Importer** (ou **Changer**) et choisis une image. Touche le bouton de suppression (**Retirer le logo**) pour l’enlever.",
+            "Sous **Couleur dans le calendrier**, laisse **Automatique** ou touche l’une des couleurs. Elle repère les événements du groupe dans le calendrier et sur l’accueil pour les membres qui jouent dans plusieurs groupes ([[calendar-overview]]).",
             "Change le **Nom du groupe** si besoin.",
             "Commence à saisir la **Ville d’attache** et choisis le lieu dans **Lieux suggérés**. Les frais de déplacement des devis sont calculés à partir d’ici.",
             "Ajoute une **Bio / slogan du groupe (facultatif)**.",
