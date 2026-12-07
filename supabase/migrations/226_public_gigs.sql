@@ -20,8 +20,16 @@
 --     by the database. Not guessable, and never reused for another gig.
 --   - `is_public`: OFF until an admin turns it on. Off again = the page says
 --     the gig is no longer public; the code stays the gig's.
---   - Read by the band's active members (they share the card once the gig is
---     public), written by its active admins only. No access for anon.
+--   - Read by the active members of the gig's band (they share the card once
+--     the gig is public), written by its active admins only. No access for
+--     anon. "The gig's band" is the event's band NOW (bw_public_gig_mine): the
+--     row keeps no band of its own, so nothing goes stale when a gig is moved
+--     to another band (only an admin of both can move it, events' own policy):
+--     from then on the new band's admins hold the link and the page names the
+--     new band.
+--   - `created_by`: who made the link, set by the database; it empties when
+--     that account is deleted (and 180's write guard watches it, as on every
+--     author column).
 --
 -- bw_public_gig(code): the ONLY thing a visitor can call. SECURITY DEFINER,
 -- returns jsonb:
@@ -31,23 +39,29 @@
 --                         off, not confirmed, cancelled, a rehearsal)
 --   {status: 'past', band}            the gig was more than a day ago
 --   {status: 'public', title, date, start_time, end_time, venue, city, band}
--- Limit: 120 reads a minute per code. A code is 16 hex characters (64 random
--- bits), so it cannot be guessed; unknown codes are counted on one shared row,
--- so a flood of made-up codes cannot grow the counters table.
+-- A gig is shown only when its status is confirmed or completed and it is not
+-- a rehearsal, read without regard to capitals; an empty or unknown status is
+-- closed (events.status and event_type are free text).
+-- Limit: 600 reads a minute per code (a shared post opens in bursts, and the
+-- limit is there for the database, not to lock a page out). A code is 16 hex
+-- characters (64 random bits), so it cannot be guessed; an unknown code costs
+-- one index lookup and writes nothing, so a flood of made-up codes neither
+-- grows the counters table nor queues on a shared row.
 -- public_gig_hits holds those per-minute counters (nothing about the visitor)
 -- and is emptied of rows older than a day as it goes.
 --
--- Additive: two new tables, one new function, one trigger function. Nothing
--- existing is changed. New anon EXECUTE grant: applied with the owner's
--- explicit OK (2026-12-06).
--- Needs: events, bands, profiles, bw_is_band_admin / bw_is_band_member.
+-- Additive: two new tables, two new functions, one trigger function, and
+-- 180's existing write-guard function attached to the new table. Nothing
+-- existing is changed. New anon EXECUTE grant (bw_public_gig only): applied
+-- with the owner's explicit OK (2026-12-06).
+-- Needs: events, bands, profiles, bw_is_band_admin / bw_is_band_member;
+-- 180's bw_trg_deleting_account_writes when it is there.
 -- ============================================================================
 
 BEGIN;
 
 CREATE TABLE IF NOT EXISTS public.public_gigs (
   event_id uuid PRIMARY KEY REFERENCES public.events(id) ON DELETE CASCADE,
-  band_id uuid NOT NULL REFERENCES public.bands(id) ON DELETE CASCADE,
   code text NOT NULL UNIQUE
     DEFAULT substr(md5(gen_random_uuid()::text || gen_random_uuid()::text), 1, 16)
     CHECK (code ~ '^[0-9a-f]{16}$'),
@@ -58,33 +72,54 @@ CREATE TABLE IF NOT EXISTS public.public_gigs (
   created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now()
 );
-CREATE INDEX IF NOT EXISTS public_gigs_band_idx ON public.public_gigs (band_id);
 
--- The row belongs to the event's own band, and its code and gig never change.
+-- Whether the caller is an active member (p_admin: an active admin) of the
+-- band the gig belongs to now. It answers only about the caller; the policies
+-- below ask it, so they do not depend on which events the caller may read.
+CREATE OR REPLACE FUNCTION public.bw_public_gig_mine(p_event_id uuid, p_admin boolean)
+RETURNS boolean
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = public
+AS $$
+  SELECT EXISTS (
+    SELECT 1 FROM public.events e
+     WHERE e.id = p_event_id
+       AND e.band_id IS NOT NULL
+       AND CASE WHEN p_admin THEN public.bw_is_band_admin(e.band_id)
+                ELSE public.bw_is_band_member(e.band_id) END);
+$$;
+REVOKE ALL ON FUNCTION public.bw_public_gig_mine(uuid, boolean) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.bw_public_gig_mine(uuid, boolean) TO authenticated;
+
+-- A band's gig only; its code, its gig and its author are the database's.
 CREATE OR REPLACE FUNCTION public.bw_public_gigs_guard()
 RETURNS trigger
 LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path = public
 AS $$
-DECLARE
-  v_band uuid;
 BEGIN
   IF TG_OP = 'UPDATE' THEN
     IF NEW.event_id IS DISTINCT FROM OLD.event_id OR NEW.code IS DISTINCT FROM OLD.code THEN
       RAISE EXCEPTION 'A public gig keeps its gig and its code' USING ERRCODE = '42501';
     END IF;
-    NEW.created_by := OLD.created_by;
+    -- The author cannot be changed, only emptied: that is what the foreign
+    -- key does (ON DELETE SET NULL) when their account is deleted.
+    IF NEW.created_by IS NOT NULL THEN
+      NEW.created_by := OLD.created_by;
+    END IF;
     NEW.created_at := OLD.created_at;
   ELSE
-    -- The code is the database's: a client cannot choose it.
+    IF NOT EXISTS (SELECT 1 FROM public.events e WHERE e.id = NEW.event_id AND e.band_id IS NOT NULL) THEN
+      RAISE EXCEPTION 'Only a band''s gig can be public' USING ERRCODE = '42501';
+    END IF;
+    -- The code is the database's: a client cannot choose it. Nor the author.
     NEW.code := substr(md5(gen_random_uuid()::text || gen_random_uuid()::text), 1, 16);
+    NEW.created_by := auth.uid();
+    NEW.created_at := now();
   END IF;
-  SELECT e.band_id INTO v_band FROM public.events e WHERE e.id = NEW.event_id;
-  IF v_band IS NULL THEN
-    RAISE EXCEPTION 'Only a band''s gig can be public' USING ERRCODE = '42501';
-  END IF;
-  NEW.band_id := v_band;
   NEW.title := nullif(btrim(NEW.title), '');
   NEW.updated_at := now();
   RETURN NEW;
@@ -101,22 +136,33 @@ ALTER TABLE public.public_gigs ENABLE ROW LEVEL SECURITY;
 
 DROP POLICY IF EXISTS public_gigs_member_select ON public.public_gigs;
 CREATE POLICY public_gigs_member_select ON public.public_gigs
-  FOR SELECT TO authenticated USING (public.bw_is_band_member(band_id));
+  FOR SELECT TO authenticated USING (public.bw_public_gig_mine(event_id, false));
 
--- band_id is set by the guard from the event, so the checks below are about
--- the event's own band whatever the client sent.
 DROP POLICY IF EXISTS public_gigs_admin_insert ON public.public_gigs;
 CREATE POLICY public_gigs_admin_insert ON public.public_gigs
-  FOR INSERT TO authenticated WITH CHECK (public.bw_is_band_admin(band_id));
+  FOR INSERT TO authenticated WITH CHECK (public.bw_public_gig_mine(event_id, true));
 DROP POLICY IF EXISTS public_gigs_admin_update ON public.public_gigs;
 CREATE POLICY public_gigs_admin_update ON public.public_gigs
-  FOR UPDATE TO authenticated USING (public.bw_is_band_admin(band_id)) WITH CHECK (public.bw_is_band_admin(band_id));
+  FOR UPDATE TO authenticated USING (public.bw_public_gig_mine(event_id, true)) WITH CHECK (public.bw_public_gig_mine(event_id, true));
 DROP POLICY IF EXISTS public_gigs_admin_delete ON public.public_gigs;
 CREATE POLICY public_gigs_admin_delete ON public.public_gigs
-  FOR DELETE TO authenticated USING (public.bw_is_band_admin(band_id));
+  FOR DELETE TO authenticated USING (public.bw_public_gig_mine(event_id, true));
 
 REVOKE ALL ON public.public_gigs FROM anon, authenticated;
 GRANT SELECT, INSERT, UPDATE, DELETE ON public.public_gigs TO authenticated;
+
+-- 180's write guard: "a later migration that adds such a column attaches it
+-- there itself" (as 219 did for its own).
+DO $$
+BEGIN
+  IF to_regprocedure('public.bw_trg_deleting_account_writes()') IS NULL THEN
+    RETURN;
+  END IF;
+  DROP TRIGGER IF EXISTS bw_deleting_account_writes ON public.public_gigs;
+  CREATE TRIGGER bw_deleting_account_writes AFTER INSERT OR UPDATE OR DELETE ON public.public_gigs
+    FOR EACH ROW WHEN (auth.uid() IS NOT NULL)
+    EXECUTE FUNCTION public.bw_trg_deleting_account_writes('created_by');
+END $$;
 
 -- Per-minute read counters. Nobody reads or writes them but bw_public_gig().
 CREATE TABLE IF NOT EXISTS public.public_gig_hits (
@@ -125,6 +171,7 @@ CREATE TABLE IF NOT EXISTS public.public_gig_hits (
   hits integer NOT NULL DEFAULT 1,
   PRIMARY KEY (code, minute)
 );
+CREATE INDEX IF NOT EXISTS public_gig_hits_minute_idx ON public.public_gig_hits (minute);
 ALTER TABLE public.public_gig_hits ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON public.public_gig_hits FROM anon, authenticated;
 
@@ -139,45 +186,46 @@ DECLARE
   v_gig public.public_gigs%ROWTYPE;
   v_event public.events%ROWTYPE;
   v_band text;
-  v_key text;
+  v_status text;
   v_hits integer;
 BEGIN
   IF p_code IS NULL OR p_code !~ '^[0-9a-f]{16}$' THEN
     RETURN NULL;
   END IF;
 
+  -- An unknown code ends here: one index lookup, nothing written.
   SELECT * INTO v_gig FROM public.public_gigs g WHERE g.code = p_code;
+  IF NOT FOUND THEN
+    RETURN NULL;
+  END IF;
 
-  -- One counter per known code; every unknown code shares '?'.
-  v_key := CASE WHEN v_gig.event_id IS NULL THEN '?' ELSE p_code END;
+  -- One counter per code and minute.
   INSERT INTO public.public_gig_hits AS h (code, minute, hits)
-  VALUES (v_key, date_trunc('minute', now()), 1)
+  VALUES (p_code, date_trunc('minute', now()), 1)
   ON CONFLICT (code, minute) DO UPDATE SET hits = h.hits + 1
   RETURNING h.hits INTO v_hits;
   IF v_hits = 1 THEN
     DELETE FROM public.public_gig_hits WHERE minute < now() - interval '1 day';
   END IF;
-
-  IF v_gig.event_id IS NULL THEN
-    RETURN NULL;
-  END IF;
-  IF v_hits > 120 THEN
+  IF v_hits > 600 THEN
     RETURN jsonb_build_object('status', 'busy');
   END IF;
 
+  -- Shown only when every condition is known to hold: an empty status, or
+  -- one this page does not know, is closed.
   SELECT * INTO v_event FROM public.events e WHERE e.id = v_gig.event_id;
-  IF NOT v_gig.is_public
-     OR v_event.id IS NULL
-     OR v_event.band_id IS NULL
-     OR v_event.status::text NOT IN ('confirmed', 'completed')
-     OR v_event.event_type::text = 'rehearsal'
-     OR v_event.event_date IS NULL THEN
+  v_status := lower(coalesce(v_event.status::text, ''));
+  IF (v_gig.is_public
+      AND v_event.band_id IS NOT NULL
+      AND v_status IN ('confirmed', 'completed')
+      AND lower(coalesce(v_event.event_type::text, '')) <> 'rehearsal'
+      AND v_event.event_date IS NOT NULL) IS NOT TRUE THEN
     RETURN jsonb_build_object('status', 'closed');
   END IF;
 
   SELECT b.name INTO v_band FROM public.bands b WHERE b.id = v_event.band_id;
 
-  IF v_event.event_date < current_date - 1 OR v_event.status::text = 'completed' THEN
+  IF v_event.event_date < current_date - 1 OR v_status = 'completed' THEN
     RETURN jsonb_build_object('status', 'past', 'band', v_band);
   END IF;
 

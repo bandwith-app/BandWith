@@ -577,7 +577,6 @@ class DemoQuery implements PromiseLike<Result> {
     // 226: the code is the database's, the link starts off, the venue shows.
     if (this.name === 'public_gigs') {
       out.code = Array.from({ length: 16 }, () => '0123456789abcdef'[Math.floor(Math.random() * 16)]).join('');
-      out.band_id = table('events').find((e) => e.id === out.event_id)?.band_id ?? null;
       if (out.is_public === undefined) out.is_public = false;
       if (out.show_venue === undefined) out.show_venue = true;
       if (out.title === undefined) out.title = null;

@@ -1,6 +1,7 @@
 // Local check of migration 226 (public gigs: the link behind a gig's share
 // card) without Docker: PGlite with stand-ins for events, bands, profiles,
-// band_members and the bw_is_band_* helpers as production has them.
+// band_members and the bw_is_band_* helpers as production has them (events'
+// status and event_type are free text there, and may be empty).
 // Failing first: with /dev/null as the migration there is no table and no
 // function, so every check fails.
 //
@@ -19,7 +20,7 @@ let fails = 0;
 const ok = (cond, msg) => { if (!cond) { fails++; console.log('FAIL', msg); } else console.log('ok  ', msg); };
 const id = (n) => `00000000-0000-0000-0000-${String(n).padStart(12, '0')}`;
 const [BAND, ADMIN, MEMBER, OUTSIDER, BAND2, ADMIN2, GONE] = [1, 2, 3, 4, 5, 6, 7].map(id);
-const [GIG, WEDDING, REHEARSAL, DRAFT, PERSONAL, THEIRS, OLD, DONE, DOOMED] = [30, 31, 32, 33, 34, 35, 36, 37, 38].map(id);
+const [GIG, WEDDING, REHEARSAL, DRAFT, PERSONAL, THEIRS, OLD, DONE, DOOMED, MOVED, LOOSE] = [30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40].map(id);
 
 /** One value of `sql`, run as `uid` (authenticated) or as a visitor (role anon); { v, n } or { error, code }. */
 async function run(role, uid, sql) {
@@ -59,15 +60,13 @@ GRANT EXECUTE ON FUNCTION auth.uid() TO authenticated, anon, service_role;
 ALTER DEFAULT PRIVILEGES IN SCHEMA public REVOKE ALL ON TABLES FROM anon;
 ALTER DEFAULT PRIVILEGES IN SCHEMA public REVOKE EXECUTE ON FUNCTIONS FROM PUBLIC;
 CREATE TYPE user_role AS ENUM ('admin', 'member');
-CREATE TYPE event_type AS ENUM ('gig', 'rehearsal', 'wedding', 'corporate', 'private', 'festival', 'other');
-CREATE TYPE event_status AS ENUM ('draft', 'tentative', 'confirmed', 'cancelled', 'completed');
 
 CREATE TABLE public.profiles (id uuid PRIMARY KEY, full_name text);
 CREATE TABLE public.bands (id uuid PRIMARY KEY, name text);
 CREATE TABLE public.band_members (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), band_id uuid REFERENCES public.bands(id) ON DELETE CASCADE,
   user_id uuid, role user_role, is_active boolean DEFAULT true);
 CREATE TABLE public.events (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), band_id uuid REFERENCES public.bands(id) ON DELETE CASCADE,
-  title varchar(255) NOT NULL, event_type event_type DEFAULT 'gig', status event_status DEFAULT 'confirmed',
+  title varchar(255) NOT NULL, event_type varchar(50) DEFAULT 'gig', status varchar(50) DEFAULT 'confirmed',
   event_date date NOT NULL, start_time time, end_time time, load_in_time time,
   venue_name varchar(255), venue_address text, venue_city varchar(100),
   fee numeric, notes text, internal_notes text, client_name text, client_email text, dress_code text,
@@ -82,6 +81,8 @@ CREATE FUNCTION public.bw_is_band_member(p_band_id uuid, p_user_id uuid DEFAULT 
  LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO 'public' AS $f$
   SELECT EXISTS (SELECT 1 FROM band_members WHERE band_id = p_band_id AND user_id = p_user_id AND COALESCE(is_active, true)); $f$;
 GRANT EXECUTE ON FUNCTION public.bw_is_band_admin(uuid, uuid), public.bw_is_band_member(uuid, uuid) TO authenticated;
+-- 180's write guard, as a stand-in: 226 attaches it to its author column.
+CREATE FUNCTION public.bw_trg_deleting_account_writes() RETURNS trigger LANGUAGE plpgsql AS $f$ BEGIN RETURN NULL; END $f$;
 
 INSERT INTO profiles (id, full_name) VALUES ('${ADMIN}','Leo M.'), ('${MEMBER}','Maya C.'), ('${OUTSIDER}','Sam O.'), ('${ADMIN2}','Ana R.'), ('${GONE}','Old Member');
 INSERT INTO bands (id, name) VALUES ('${BAND}','Velvet Static'), ('${BAND2}','Brooklyn Brass');
@@ -97,7 +98,9 @@ INSERT INTO events (id, band_id, title, event_type, status, event_date, start_ti
   ('${THEIRS}','${BAND2}','Brass Night','gig','confirmed', current_date + 4, '20:00','23:00',NULL,'Bowery Ballroom',NULL,'New York',900,NULL,NULL,NULL,NULL,NULL),
   ('${OLD}','${BAND}','Summer Fest Opening','gig','confirmed', current_date - 6, '20:00','22:00',NULL,'Riverside Bandshell',NULL,'Hoboken',1500,NULL,NULL,NULL,NULL,NULL),
   ('${DONE}','${BAND}','Closed Night','gig','completed', current_date, '20:00','22:00',NULL,'Riverside Bandshell',NULL,'Hoboken',1500,NULL,NULL,NULL,NULL,NULL),
-  ('${DOOMED}','${BAND}','To be deleted','gig','confirmed', current_date + 9, '20:00','22:00',NULL,'Somewhere',NULL,'Hoboken',100,NULL,NULL,NULL,NULL,NULL);
+  ('${DOOMED}','${BAND}','To be deleted','gig','confirmed', current_date + 9, '20:00','22:00',NULL,'Somewhere',NULL,'Hoboken',100,NULL,NULL,NULL,NULL,NULL),
+  ('${MOVED}','${BAND}','Shared Bill','gig','confirmed', current_date + 15, '20:00','22:00',NULL,'Union Hall',NULL,'Brooklyn',700,NULL,NULL,NULL,NULL,NULL),
+  ('${LOOSE}','${BAND}','Loose Ends','gig',NULL, current_date + 16, '20:00','22:00',NULL,'Union Hall',NULL,'Brooklyn',700,NULL,NULL,NULL,NULL,NULL);
 `);
 
 // The migration, without its own transaction (PGlite runs the file as one script).
@@ -109,16 +112,20 @@ await db.exec(readFileSync(MIG, 'utf8').replace(/^BEGIN;$/m, '').replace(/^COMMI
   ok(!!member.error, `a member cannot make a gig public (${member.code ?? 'no error'})`);
   const outsider = await as(OUTSIDER, `INSERT INTO public_gigs (event_id) VALUES ('${GIG}') RETURNING code`);
   ok(!!outsider.error, 'someone outside the band cannot make its gig public');
-  const other = await as(ADMIN2, `INSERT INTO public_gigs (event_id, band_id) VALUES ('${GIG}', '${BAND2}') RETURNING code`);
-  ok(!!other.error, "another band's admin cannot make this gig public, even naming their own band");
+  const other = await as(ADMIN2, `INSERT INTO public_gigs (event_id) VALUES ('${GIG}') RETURNING code`);
+  ok(!!other.error, "another band's admin cannot make this gig public");
   const gone = await as(GONE, `INSERT INTO public_gigs (event_id) VALUES ('${GIG}') RETURNING code`);
   ok(!!gone.error, 'an admin who left the band cannot make its gig public');
 
-  const made = await as(ADMIN, `INSERT INTO public_gigs (event_id, code, is_public) VALUES ('${GIG}', 'aaaaaaaaaaaaaaaa', true) RETURNING code`);
+  const made = await as(ADMIN, `INSERT INTO public_gigs (event_id, code, is_public, created_by, created_at) VALUES ('${GIG}', 'aaaaaaaaaaaaaaaa', true, '${MEMBER}', now() - interval '9 days') RETURNING code`);
   ok(!made.error && /^[0-9a-f]{16}$/.test(made.v ?? ''), `an admin makes the gig public and gets a 16-character code${made.error ? ` (${made.error})` : ''}`);
   ok(made.v !== 'aaaaaaaaaaaaaaaa', 'the code is the database\'s: the one the client sent is ignored');
-  ok((await root(`SELECT band_id::text FROM public_gigs WHERE event_id = '${GIG}'`)).v === BAND, "the row carries the event's own band");
-  ok((await root(`SELECT created_by::text FROM public_gigs WHERE event_id = '${GIG}'`)).v === ADMIN, 'and who created it');
+  ok((await root(`SELECT created_by::text FROM public_gigs WHERE event_id = '${GIG}'`)).v === ADMIN, 'the row says who created it, whatever the client sent');
+  ok((await root(`SELECT (created_at > now() - interval '1 hour')::text FROM public_gigs WHERE event_id = '${GIG}'`)).v === 'true', 'and when');
+  await as(ADMIN, `UPDATE public_gigs SET created_by = '${MEMBER}', created_at = now() - interval '9 days' WHERE event_id = '${GIG}'`);
+  ok((await root(`SELECT (created_by = '${ADMIN}' AND created_at > now() - interval '1 hour')::text FROM public_gigs WHERE event_id = '${GIG}'`)).v === 'true', 'an edit cannot hand it to someone else or backdate it');
+  const trg = await root(`SELECT encode(tgargs, 'escape') FROM pg_trigger WHERE tgrelid = 'public.public_gigs'::regclass AND tgname = 'bw_deleting_account_writes'`);
+  ok((trg.v ?? '').includes('created_by'), "180's account-deletion write guard watches the author column");
 
   const twice = await as(ADMIN, `INSERT INTO public_gigs (event_id) VALUES ('${GIG}')`);
   ok(!!twice.error, 'one link per gig');
@@ -135,6 +142,20 @@ await db.exec(readFileSync(MIG, 'utf8').replace(/^BEGIN;$/m, '').replace(/^COMMI
   ok(!theirsOff.error && theirsOff.n === 0, "nor can another band's admin");
   const memberDel = await as(MEMBER, `DELETE FROM public_gigs WHERE event_id = '${GIG}'`);
   ok(!memberDel.error && memberDel.n === 0, 'a member cannot delete it');
+
+  // The app saves with an upsert on the gig (src/lib/publicGig.ts).
+  const before = await codeOf(GIG);
+  const upsert = (uid, value) => as(uid, `INSERT INTO public_gigs (event_id, is_public) VALUES ('${GIG}', ${value})
+    ON CONFLICT (event_id) DO UPDATE SET is_public = EXCLUDED.is_public RETURNING is_public::text`);
+  const saved = await upsert(ADMIN, false);
+  ok(!saved.error && saved.v === 'false' && (await codeOf(GIG)) === before, `an admin's upsert changes the row and keeps its code${saved.error ? ` (${saved.error})` : ''}`);
+  ok(!!(await upsert(MEMBER, true)).error && !!(await upsert(ADMIN2, true)).error, "a member's upsert, or another band's admin's, is refused");
+  await upsert(ADMIN, true);
+
+  const mine = (uid, admin) => as(uid, `SELECT public.bw_public_gig_mine('${GIG}', ${admin})::text`);
+  ok((await mine(ADMIN, true)).v === 'true' && (await mine(MEMBER, true)).v === 'false' && (await mine(MEMBER, false)).v === 'true' && (await mine(OUTSIDER, false)).v === 'false',
+    'bw_public_gig_mine answers only about the caller and the gig\'s band');
+  ok(!!(await visitor(`SELECT public.bw_public_gig_mine('${GIG}', false)`)).error, 'and a visitor cannot call it');
 
   ok((await as(MEMBER, `SELECT is_public::text FROM public_gigs WHERE event_id = '${GIG}'`)).v === 'true', 'a member of the band reads it (to share the card)');
   ok((await as(OUTSIDER, `SELECT count(*)::text FROM public_gigs`)).v === '0', 'someone outside the band reads nothing');
@@ -195,6 +216,18 @@ await db.exec(readFileSync(MIG, 'utf8').replace(/^BEGIN;$/m, '').replace(/^COMMI
   await as(ADMIN, `INSERT INTO public_gigs (event_id) VALUES ('${WEDDING}')`);
   ok((await view(await codeOf(WEDDING)))?.status === 'closed', 'a link is closed until an admin switches it on');
 
+  // Production keeps status and event_type as free text, and either may be empty.
+  await as(ADMIN, `INSERT INTO public_gigs (event_id, is_public) VALUES ('${LOOSE}', true)`);
+  const loose = await codeOf(LOOSE);
+  const withEvent = async (set) => { await root(`UPDATE events SET ${set} WHERE id = '${LOOSE}'`); return (await view(loose))?.status; };
+  ok((await view(loose))?.status === 'closed', 'a gig with no status stays closed');
+  ok((await withEvent(`status = 'pending'`)) === 'closed', 'and so does a status the page does not know');
+  ok((await withEvent(`status = 'scheduled'`)) === 'closed', 'or "scheduled"');
+  ok((await withEvent(`status = 'Confirmed'`)) === 'public', '"Confirmed" opens it, whatever its capitals');
+  ok((await withEvent(`event_type = 'Rehearsal'`)) === 'closed', 'a "Rehearsal" stays closed, whatever its capitals');
+  ok((await withEvent(`event_type = NULL`)) === 'public', 'a confirmed gig with no type is a gig');
+  ok((await withEvent(`status = 'COMPLETED'`)) === 'past', '"COMPLETED" is past');
+
   for (const [event, why] of [[OLD, 'a gig from last week'], [DONE, 'a gig marked completed']]) {
     await as(ADMIN, `INSERT INTO public_gigs (event_id, is_public) VALUES ('${event}', true)`);
     const r = await view(await codeOf(event));
@@ -213,17 +246,18 @@ await db.exec(readFileSync(MIG, 'utf8').replace(/^BEGIN;$/m, '').replace(/^COMMI
   const code = await codeOf(GIG);
   let last;
   for (let i = 0; i < 120; i++) last = await view(code);
-  ok(last?.status === 'public', '120 reads of one code in a minute go through');
+  ok(last?.status === 'public' && (await root(`SELECT hits::text FROM public_gig_hits WHERE code = '${code}'`)).v === '120', 'every read of a code is counted in its minute');
+  await root(`UPDATE public_gig_hits SET hits = 599 WHERE code = '${code}'`);
+  ok((await view(code))?.status === 'public', '600 reads of one code in a minute go through');
   const over = await view(code);
-  ok(over?.status === 'busy' && Object.keys(over).length === 1, `the 121st gets "busy" (${JSON.stringify(over)})`);
+  ok(over?.status === 'busy' && Object.keys(over).length === 1, `the 601st gets "busy" (${JSON.stringify(over)})`);
   ok((await view(await codeOf(DRAFT)))?.status === 'closed', 'another code is not slowed down by it');
   await root(`UPDATE public_gig_hits SET minute = minute - interval '2 minutes' WHERE code = '${code}'`);
   ok((await view(code))?.status === 'public', 'a minute later it reads again');
 
   await view('0123456789abcdef');
   await view('fedcba9876543210');
-  ok((await root(`SELECT hits::text FROM public_gig_hits WHERE code = '?' ORDER BY minute DESC LIMIT 1`)).v === '2', 'unknown codes share one counter');
-  ok((await root(`SELECT count(*)::text FROM public_gig_hits WHERE code IN ('0123456789abcdef','fedcba9876543210')`)).v === '0', 'and leave no row of their own');
+  ok((await root(`SELECT count(*)::text FROM public_gig_hits h WHERE NOT EXISTS (SELECT 1 FROM public_gigs g WHERE g.code = h.code)`)).v === '0', 'an unknown code writes nothing: no counter of its own, none shared');
 
   await root(`INSERT INTO public_gig_hits (code, minute, hits) VALUES ('${code}', now() - interval '3 days', 50)`);
   await root(`DELETE FROM public_gig_hits WHERE code = '${code}' AND minute > now() - interval '1 hour'`);
@@ -231,10 +265,35 @@ await db.exec(readFileSync(MIG, 'utf8').replace(/^BEGIN;$/m, '').replace(/^COMMI
   ok((await root(`SELECT count(*)::text FROM public_gig_hits WHERE minute < now() - interval '1 day'`)).v === '0', 'counters older than a day are cleared');
 }
 
+// ── The gig moves to another band (its admin is an admin of both) ──
+{
+  await as(ADMIN, `INSERT INTO public_gigs (event_id, is_public) VALUES ('${MOVED}', true)`);
+  const code = await codeOf(MOVED);
+  ok((await view(code))?.band === 'Velvet Static', 'before: the page names the band');
+  await root(`UPDATE events SET band_id = '${BAND2}' WHERE id = '${MOVED}'`);
+  ok((await view(code))?.band === 'Brooklyn Brass', 'after: it names the band the gig belongs to now');
+  ok((await as(ADMIN2, `SELECT is_public::text FROM public_gigs WHERE event_id = '${MOVED}'`)).v === 'true', "the new band's admin reads the link");
+  ok((await as(ADMIN, `SELECT count(*)::text FROM public_gigs WHERE event_id = '${MOVED}'`)).v === '0', "the old band's admin no longer does");
+  const oldOff = await as(ADMIN, `UPDATE public_gigs SET is_public = false WHERE event_id = '${MOVED}'`);
+  ok(!oldOff.error && oldOff.n === 0, 'nor changes it');
+  const newOff = await as(ADMIN2, `UPDATE public_gigs SET is_public = false WHERE event_id = '${MOVED}'`);
+  ok(!newOff.error && newOff.n === 1 && (await view(code))?.status === 'closed', `the new band's admin switches it off${newOff.error ? ` (${newOff.error})` : ''}`);
+  const newDel = await as(ADMIN2, `DELETE FROM public_gigs WHERE event_id = '${MOVED}'`);
+  ok(!newDel.error && newDel.n === 1, 'and can delete it');
+}
+
+// ── The author's account goes: the link stays, without them ──
+{
+  const gone = await root(`DELETE FROM profiles WHERE id = '${ADMIN}'`);
+  const left = await root(`SELECT (created_by IS NULL)::text FROM public_gigs WHERE event_id = '${GIG}'`);
+  ok(!gone.error && left.v === 'true', `the author's profile is deleted and the row stays without an author${gone.error ? ` (${gone.error})` : ` (${left.v})`}`);
+  ok((await view(await codeOf(GIG)))?.status === 'public', 'and the gig stays public');
+}
+
 // ── The band goes: nothing blocks it ──
 {
   const dropped = await root(`DELETE FROM bands WHERE id = '${BAND}'`);
-  ok(!dropped.error && (await root(`SELECT count(*)::text FROM public_gigs`)).v === '0', `a band with public gigs is deleted with them${dropped.error ? ` (${dropped.error})` : ''}`);
+  ok(!dropped.error && (await root(`SELECT count(*)::text FROM public_gigs`)).v === '0', `a band with public gigs is deleted with them (its gigs take their links)${dropped.error ? ` (${dropped.error})` : ''}`);
 }
 
 console.log(fails ? `\n${fails} FAILED` : '\nall ok');
