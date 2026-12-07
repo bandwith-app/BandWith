@@ -1,5 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { useLaptopPose } from '@/app/components/duo/FoldSplit';
+import { useRevealOnOpen } from '@/app/hooks/useRevealOnOpen';
+import { useDockAway } from '@/app/hooks/useDockAway';
 import { readLocalPref, loadNotificationPrefs, saveNotificationPrefs } from '@/lib/services/notificationPrefs';
 import { exportMyData } from '@/lib/services/dataExport';
 import { holdPushStateOnFailure, restorePushStateAfterWipe } from '@/lib/pushRevocation';
@@ -174,6 +176,8 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
   };
 
   const [isEditingBandDetails, setIsEditingBandDetails] = useState(false);
+  // The form opens inside the band's card: it comes into view, clear of the tab bar.
+  const bandFormRef = useRevealOnOpen<HTMLFormElement>(isEditingBandDetails);
   const [editBandName, setEditBandName] = useState('');
   const [editBandDescription, setEditBandDescription] = useState('');
   const [editBandCity, setEditBandCity] = useState('');
@@ -372,6 +376,8 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
   const roleLabel = selectedBand.role || (profile?.role ? profile.role.toUpperCase() : 'MEMBER');
   // Admin of a band: with no band there is nothing to run (no Edit, settings or pricing).
   const isAdmin = !isSolo && (isBandAdmin || roleLabel === 'ADMIN');
+  // The band form is open: the dock is away, so no field of it waits under it.
+  useDockAway(isEditingBandDetails && isAdmin);
 
   const rosterMembers = activeBandDetails?.members || [];
   const lineupCount =
@@ -675,6 +681,7 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
               <AnimatePresence initial={false}>
                 {isEditingBandDetails && isAdmin && (
                   <motion.form
+                    ref={bandFormRef}
                     initial={{ height: 0, opacity: 0 }}
                     animate={{ height: 'auto', opacity: 1 }}
                     exit={{ height: 0, opacity: 0 }}

@@ -1,4 +1,5 @@
 import React from 'react';
+import { createPortal } from 'react-dom';
 import { Capacitor } from '@capacitor/core';
 import { Copy, Download, Share2 } from '@/app/components/icons';
 import { BwSheet } from '@/app/components/bw/Screen';
@@ -53,6 +54,8 @@ export const ShareGigSheet: React.FC<ShareGigSheetProps> = ({ open, onClose, eve
   const [showVenue, setShowVenue] = React.useState(() => defaultShowVenue(eventType));
   const [busy, setBusy] = React.useState<null | 'save' | 'share'>(null);
   const canvasRef = React.useRef<HTMLCanvasElement | null>(null);
+  // The card is drawn again when the device changes pose: its canvas moves (the sheet, or the Display in Laptop pose).
+  const posture = usePosture().posture;
   const [file, setFile] = React.useState<Blob | null>(null);
 
   // What is saved wins over the defaults, each time the sheet opens or the link arrives.
@@ -89,7 +92,7 @@ export const ShareGigSheet: React.FC<ShareGigSheetProps> = ({ open, onClose, eve
       clearTimeout(timer);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- cardKey stands for card
-  }, [open, format, cardKey]);
+  }, [open, format, cardKey, posture]);
 
   const save = async (patch: PublicGigPatch): Promise<PublicGig | null> => {
     if (!isAdmin || !linkable) return null;
@@ -155,132 +158,205 @@ export const ShareGigSheet: React.FC<ShareGigSheetProps> = ({ open, onClose, eve
 
   const size = SHARE_CARD_SIZE[format];
   const web = !Capacitor.isNativePlatform();
-  const shortWide = useShortWide();
+  // Laptop pose: the card stands on the Display, its settings and buttons lie on the Deck.
+  const onDeck = posture === 'tabletop';
+  // A phone or a closed Duo on its side: the card on the left, its settings beside it.
+  const beside = useShortWide() && !onDeck;
+  const oneRow = beside || onDeck;
+  const bodyRef = React.useRef<HTMLDivElement | null>(null);
+  const place = useSheetPlace(bodyRef, open, `${beside}-${onDeck}`);
+  const cardLabel = t('Card preview: {title}, {when}', { title: card.title, when: card.when });
+
+  const cardCanvas = (
+    <canvas
+      ref={canvasRef}
+      width={size.width}
+      height={size.height}
+      role="img"
+      aria-label={cardLabel}
+      data-format={format}
+      className={cn(
+        'block mx-auto rounded-[16px] border border-foreground/10 bg-[#0A0A0A]',
+        onDeck ? 'h-full w-auto max-w-full' : 'h-auto max-w-full',
+      )}
+      style={{
+        width: 'auto',
+        // Beside its settings the card takes the height the sheet can give (less the format chips
+        // under it), and no more: it is never cut.
+        maxHeight: onDeck ? '100%' : beside ? (place ? `${Math.max(120, Math.min(place.room - FORMATS_UNDER, 360))}px` : 'clamp(120px, 30dvh, 200px)') : 'clamp(160px, 36dvh, 400px)',
+        aspectRatio: `${size.width} / ${size.height}`,
+      }}
+    />
+  );
+
+  const formats = (
+    <div className="flex gap-2" role="group" aria-label={t('Card format')}>
+      <Selector size="md" selected={format === 'feed'} onClick={() => setFormat('feed')}>
+        {t('Feed')}
+      </Selector>
+      <Selector size="md" selected={format === 'story'} onClick={() => setFormat('story')}>
+        {t('Story')}
+      </Selector>
+    </div>
+  );
+
+  const titleField = isAdmin && (
+    <PillField
+      label={t('Public title')}
+      value={title}
+      onChange={(e) => setTitle(e.target.value)}
+      onBlur={saveTitle}
+      placeholder={source.title}
+      maxLength={PUBLIC_TITLE_MAX}
+    />
+  );
+
+  const switches = isAdmin && (source.venue || linkable) && (
+    <div className="flex flex-col gap-4">
+      {source.venue && (
+        <label className="flex items-center justify-between gap-4">
+          <span className="flex min-w-0 flex-col gap-0.5">
+            <span className="bw-body font-medium">{t('Show venue')}</span>
+            <span className="bw-body-sm text-muted-foreground">
+              {showVenue ? source.venue : source.city ? t('Only the town: {city}', { city: source.city }) : t('The venue stays off the card')}
+            </span>
+          </span>
+          <Toggle checked={showVenue} onCheckedChange={setVenue} aria-label={t('Show venue')} disabled={busy === 'save'} />
+        </label>
+      )}
+
+      {linkable && (
+        <label className="flex items-center justify-between gap-4">
+          <span className="flex min-w-0 flex-col gap-0.5">
+            <span className="bw-body font-medium">{t('Public gig')}</span>
+            <span className="bw-body-sm text-muted-foreground">
+              {isPublic
+                ? t('Anyone with the link sees the title, the date, the start time, the place and your band’s name. Nothing else.')
+                : t('Off: the card has no link and members can’t share it. On: the gig gets its own page with Add to calendar.')}
+            </span>
+          </span>
+          <Toggle checked={isPublic} onCheckedChange={setPublic} aria-label={t('Public gig')} disabled={busy === 'save'} />
+        </label>
+      )}
+    </div>
+  );
+
+  const linkLine = isPublic && link && (
+    <p className="bw-body-sm text-muted-foreground break-all" data-testid="public-gig-link">
+      {publicGigShortUrl(link.code)}
+    </p>
+  );
 
   return (
-    <BwSheet
-      open={open}
-      onClose={onClose}
-      closeLabel={t('Close')}
-      zIndex={zIndex}
-      overline={source.title}
-      title={t('Share this gig')}
-      footer={
-        // The sheet is dark in both themes: its buttons take the dark palette too (an outline in the
-        // light theme's ink was lost on it). Where the sheet is short and wide: one row, so the
-        // card keeps its room.
-        <div className={cn('dark flex gap-2', shortWide ? 'flex-row' : 'flex-col')}>
-          <PillButton
-            variant="primary"
-            icon={<Share2 className="w-[18px] h-[18px]" />}
-            onClick={share}
-            loading={busy === 'share'}
-            disabled={!loaded}
-            className={shortWide ? 'h-11 flex-1' : undefined}
-          >
-            {t('Share')}
-          </PillButton>
-          {(web || (isPublic && link)) && (
-            <div className={cn('flex gap-2', shortWide && 'flex-1')}>
-              {web && (
-                <PillButton variant="outline" size="md" icon={<Download className="w-4 h-4" />} onClick={download} disabled={!loaded}>
-                  {t('Download image')}
-                </PillButton>
-              )}
-              {isPublic && link && (
-                <PillButton variant="outline" size="md" icon={<Copy className="w-4 h-4" />} onClick={copyLink}>
-                  {t('Copy link')}
-                </PillButton>
-              )}
-            </div>
-          )}
-        </div>
-      }
-    >
-      {/* Where the sheet is short and wide the card stays on the left and its settings sit beside it. */}
-      <div className={cn('dark gap-5', shortWide ? 'grid grid-cols-[auto_minmax(0,1fr)] items-start gap-x-6' : 'flex flex-col')}>
-        {/* Beside the settings the card stays in view while they scroll. */}
-        <div className={cn('flex flex-col gap-5 min-w-0', shortWide && 'sticky top-0')}>
-          <div className={cn('flex gap-2', shortWide && 'justify-center')} role="group" aria-label={t('Card format')}>
-            <Selector size="md" selected={format === 'feed'} onClick={() => setFormat('feed')}>
-              {t('Feed')}
-            </Selector>
-            <Selector size="md" selected={format === 'story'} onClick={() => setFormat('story')}>
-              {t('Story')}
-            </Selector>
-          </div>
-
-          <canvas
-            ref={canvasRef}
-            width={size.width}
-            height={size.height}
-            role="img"
-            aria-label={t('Card preview: {title}, {when}', { title: card.title, when: card.when })}
-            data-format={format}
-            className="block mx-auto h-auto max-w-full rounded-[16px] border border-foreground/10 bg-[#0A0A0A]"
-            style={{ width: 'auto', maxHeight: shortWide ? 'clamp(150px, 32dvh, 200px)' : 'clamp(160px, 36dvh, 400px)', aspectRatio: `${size.width} / ${size.height}` }}
-          />
-        </div>
-
-        {(isAdmin || (isPublic && link)) && (
-          <div className="flex flex-col gap-5 min-w-0">
-            {isAdmin && (
-              <div className="flex flex-col gap-4">
-                <PillField
-                  label={t('Public title')}
-                  value={title}
-                  onChange={(e) => setTitle(e.target.value)}
-                  onBlur={saveTitle}
-                  placeholder={source.title}
-                  maxLength={PUBLIC_TITLE_MAX}
-                />
-
-                {source.venue && (
-                  <label className="flex items-center justify-between gap-4">
-                    <span className="flex min-w-0 flex-col gap-0.5">
-                      <span className="bw-body font-medium">{t('Show venue')}</span>
-                      <span className="bw-body-sm text-muted-foreground">
-                        {showVenue ? source.venue : source.city ? t('Only the town: {city}', { city: source.city }) : t('The venue stays off the card')}
-                      </span>
-                    </span>
-                    <Toggle checked={showVenue} onCheckedChange={setVenue} aria-label={t('Show venue')} disabled={busy === 'save'} />
-                  </label>
+    <>
+      <BwSheet
+        open={open}
+        onClose={onClose}
+        closeLabel={t('Close')}
+        zIndex={zIndex}
+        overline={source.title}
+        title={t('Share this gig')}
+        className="bw-sheet-roomy"
+        footer={
+          // The sheet is dark in both themes: its buttons take the dark palette too (an outline in the
+          // light theme's ink was lost on it). Where the sheet is short and wide: one row, so the
+          // card and the settings keep their room.
+          <div className={cn('dark flex gap-2', oneRow ? 'flex-row' : 'flex-col')}>
+            <PillButton
+              variant="primary"
+              icon={<Share2 className="w-[18px] h-[18px]" />}
+              onClick={share}
+              loading={busy === 'share'}
+              disabled={!loaded}
+              className={oneRow ? 'h-11 flex-1' : undefined}
+            >
+              {t('Share')}
+            </PillButton>
+            {(web || (isPublic && link)) && (
+              <div className={cn('flex gap-2', oneRow && 'flex-1')}>
+                {web && (
+                  <PillButton variant="outline" size="md" icon={<Download className="w-4 h-4" />} onClick={download} disabled={!loaded}>
+                    {t('Download image')}
+                  </PillButton>
                 )}
-
-                {linkable && (
-                  <label className="flex items-center justify-between gap-4">
-                    <span className="flex min-w-0 flex-col gap-0.5">
-                      <span className="bw-body font-medium">{t('Public gig')}</span>
-                      <span className="bw-body-sm text-muted-foreground">
-                        {isPublic
-                          ? t('Anyone with the link sees the title, the date, the start time, the place and your band’s name. Nothing else.')
-                          : t('Off: the card has no link and members can’t share it. On: the gig gets its own page with Add to calendar.')}
-                      </span>
-                    </span>
-                    <Toggle checked={isPublic} onCheckedChange={setPublic} aria-label={t('Public gig')} disabled={busy === 'save'} />
-                  </label>
+                {isPublic && link && (
+                  <PillButton variant="outline" size="md" icon={<Copy className="w-4 h-4" />} onClick={copyLink}>
+                    {t('Copy link')}
+                  </PillButton>
                 )}
               </div>
             )}
-
-            {isPublic && link && (
-              <p className="bw-body-sm text-muted-foreground break-all" data-testid="public-gig-link">
-                {publicGigShortUrl(link.code)}
-              </p>
+          </div>
+        }
+      >
+        {onDeck ? (
+          // Laptop pose: the card is on the Display (below); the Deck holds everything else at once,
+          // in two columns, with nothing to scroll for.
+          <div ref={bodyRef} className="dark grid grid-cols-2 items-start gap-x-6 gap-y-4">
+            <span className="sr-only">{cardLabel}</span>
+            <div className="flex flex-col gap-4 min-w-0">
+              {formats}
+              {titleField}
+              {linkLine}
+            </div>
+            {switches && <div className="min-w-0">{switches}</div>}
+          </div>
+        ) : beside ? (
+          // Short and wide: the card stays on the left, whole, with its format under it, while the
+          // settings have the whole right column (the switches show without scrolling).
+          <div ref={bodyRef} className="dark grid grid-cols-[auto_minmax(0,1fr)] items-start gap-x-6">
+            <div className="sticky top-0 flex min-w-0 flex-col items-center gap-3">
+              {cardCanvas}
+              {formats}
+            </div>
+            <div className="flex flex-col gap-4 min-w-0">
+              {titleField}
+              {switches}
+              {linkLine}
+            </div>
+          </div>
+        ) : (
+          <div ref={bodyRef} className="dark flex flex-col gap-5">
+            {formats}
+            {cardCanvas}
+            {(titleField || switches) && (
+              <div className="flex flex-col gap-4">
+                {titleField}
+                {switches}
+              </div>
             )}
+            {linkLine}
           </div>
         )}
-      </div>
-    </BwSheet>
+      </BwSheet>
+      {/* Laptop pose: the card on the upright half, as large as it gets, above the sheet's own layer. */}
+      {open && onDeck && typeof document !== 'undefined' &&
+        createPortal(
+          <div
+            className="bw-share-display dark fixed inset-x-0 top-0 flex items-center justify-center bg-sheet text-sheet-foreground"
+            style={{
+              // Down to the Deck: the fold's band is dark too, one piece with the sheet under it.
+              height: 'var(--bw-deck-top, 50dvh)',
+              paddingTop: 'calc(var(--safe-top, 0px) + 12px)',
+              paddingBottom: 'calc(var(--bw-deck-top, 50dvh) - var(--bw-display-h, 50dvh) + 16px)',
+              paddingLeft: 16,
+              paddingRight: 16,
+              zIndex: (place?.z ?? zIndex) - 1,
+            }}
+          >
+            {cardCanvas}
+          </div>,
+          document.body,
+        )}
+    </>
   );
 };
 
 /**
  * A short, wide place for the sheet: a phone or a closed Duo on its side
- * (under 520 pt tall), or the Duo's Deck in Laptop pose (the lower half).
+ * (under 520 pt tall).
  */
 function useShortWide(): boolean {
-  const onDeck = usePosture().posture === 'tabletop';
   const query = '(max-height: 520px) and (min-width: 600px)';
   const read = () => typeof window !== 'undefined' && !!window.matchMedia?.(query)?.matches;
   const [short, setShort] = React.useState(read);
@@ -292,5 +368,43 @@ function useShortWide(): boolean {
     m.addEventListener?.('change', on);
     return () => m.removeEventListener?.('change', on);
   }, []);
-  return onDeck || short;
+  return short;
+}
+
+/** The format chips under the card, where the card stands beside its settings: a 36 pt chip and the 12 pt gap. */
+const FORMATS_UNDER = 48;
+
+const px = (v: string) => Number.parseFloat(v) || 0;
+
+/**
+ * Where the sheet's content is: `room`, the height its scrolling part can
+ * reach at most (the sheet's own limit less its header and buttons, whatever
+ * the content), and `z`, the sheet's layer. Read from the sheet itself, so a
+ * rule that sizes it (index.css) is all there is to keep in step.
+ */
+function useSheetPlace(inside: React.RefObject<HTMLElement | null>, open: boolean, layout: string): { room: number; z: number } | null {
+  const [place, setPlace] = React.useState<{ room: number; z: number } | null>(null);
+  React.useLayoutEffect(() => {
+    if (!open) return;
+    const measure = () => {
+      const scroller = inside.current?.parentElement;
+      const sheet = scroller?.closest<HTMLElement>('[role="dialog"]');
+      if (!scroller || !sheet) return;
+      const style = getComputedStyle(sheet);
+      const pad = getComputedStyle(scroller);
+      const chrome = Array.from(sheet.children).reduce((h, c) => (c === scroller ? h : h + (c as HTMLElement).offsetHeight), 0);
+      const limit = px(style.maxHeight) || window.innerHeight * 0.88;
+      const next = { room: Math.floor(limit - chrome - px(pad.paddingTop) - px(pad.paddingBottom)), z: Number.parseInt(style.zIndex, 10) || 0 };
+      setPlace((was) => (was && was.room === next.room && was.z === next.z ? was : next));
+    };
+    measure();
+    // Once more when the sheet has settled (fonts, the header's own rule).
+    const timer = window.setTimeout(measure, 300);
+    window.addEventListener('resize', measure);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener('resize', measure);
+    };
+  }, [inside, open, layout]);
+  return open ? place : null;
 }

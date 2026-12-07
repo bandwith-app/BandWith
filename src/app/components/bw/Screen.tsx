@@ -519,6 +519,8 @@ export interface BwSheetProps {
   navAnchor?: boolean;
   /** An extra button beside Close in the header, e.g. the Academy "?". */
   headerAction?: React.ReactNode;
+  /** Extra classes on the sheet itself, for a sheet with its own sizing rule (`bw-sheet-roomy`, index.css). */
+  className?: string;
 }
 
 /**
@@ -540,6 +542,7 @@ export const BwSheet: React.FC<BwSheetProps> = ({
   picker = false,
   navAnchor = false,
   headerAction,
+  className,
 }) => {
   const titleId = React.useId();
   const dark = tone === 'dark';
@@ -611,6 +614,7 @@ export const BwSheet: React.FC<BwSheetProps> = ({
               picker && 'bw-picker',
               navAnchor && 'bw-nav-popover',
               dark ? 'bg-sheet text-sheet-foreground' : 'bg-background text-foreground',
+              className,
             )}
             data-state="open"
             style={{ zIndex }}
