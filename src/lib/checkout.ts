@@ -76,14 +76,17 @@ export async function fetchCheckoutOffer(bandId: string, plan: PaidPlan): Promis
   }
 }
 
-/** The offer for this admin and plan (null while loading, off, or on any error). */
+/** An offer the server could not answer: closed, so the screen can tell it from "still loading". */
+export const unavailableOffer = (plan: PaidPlan): CheckoutOffer => ({ ok: false, reason: 'unavailable', plan, offering: 'standard', sandbox: false });
+
+/** The offer for this admin and plan: null while loading or off; closed (never null) on any error. */
 export function useCheckoutOffer(bandId: string | null | undefined, plan: PaidPlan, enabled: boolean, key: unknown = null): CheckoutOffer | null {
   const [offer, setOffer] = useState<CheckoutOffer | null>(null);
   useEffect(() => {
     let alive = true;
     setOffer(null);
     if (!enabled || !bandId) return;
-    void fetchCheckoutOffer(bandId, plan).then((o) => alive && setOffer(o));
+    void fetchCheckoutOffer(bandId, plan).then((o) => alive && setOffer(o ?? unavailableOffer(plan)));
     return () => {
       alive = false;
     };

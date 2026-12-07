@@ -9,7 +9,7 @@ import { bandleaderAdvice, useBandleaderOffer } from '@/lib/bandleader';
 import { BandleaderCard } from './BandleaderCard';
 import { founderLines, useFounderStatus } from '@/lib/founding';
 import { checkoutHere, checkoutOpen, openCheckout, portalUrl, sandboxNoteShown, useCheckoutOffer, type CheckoutOffer, type Period } from '@/lib/checkout';
-import { buyInStore, restoreInStore, storeHere, storeManageUrl, useStoreHasOne, useStorePrices, type StoreResult } from '@/lib/storePurchase';
+import { buyInStore, restoreInStore, storeFor, storeHere, storeManageUrl, useStoreHasOne, useStorePrices, type StoreResult } from '@/lib/storePurchase';
 import { LegalSheet, type LegalDoc } from '@/app/components/legal/LegalSheet';
 import { PillButton } from '@/app/components/bw';
 import { PLAN_SITE_URL, noticeDate, planLine, planName, planNotice, planUsageRows } from '@/lib/planText';
@@ -92,13 +92,21 @@ export const PlanSection: React.FC = () => {
     shown(await restoreInStore(store, () => refresh(bandId)));
     setBuying(null);
   };
-  // The store's Manage subscription: for the band it pays, and whenever the store account already has one of our plans.
-  const storeManage = !!store && ((!!ent?.isPayer && ent.source === store) || storeHasOne || needsManage);
+  // The store of this phone or tablet app, with or without its key (a build without one buys nothing).
+  const appStore = ent?.isAdmin ? storeFor(Capacitor.getPlatform()) : null;
+  // With the plans on, an admin of a band not paid anywhere always has a way out: a buy button, or
+  // Manage subscription (TestFlight 12-07: a build without the store key showed neither).
+  const offersSettled = !store || (proOffer !== null && (!(buyHere && !!leader?.eligible) || leaderOffer !== null));
+  const paidBand = ent?.source === 'paddle' || ent?.source === 'apple' || ent?.source === 'google';
+  const noWayToBuy = !!appStore && !!ent?.enforced && !paidBand && !canLinkOut && buyPlans.length === 0 && offersSettled;
+  // The store's Manage subscription: for the band it pays, whenever the store account already has one of
+  // our plans, and whenever there is nothing to buy here.
+  const storeManage = !!appStore && ((!!ent?.isPayer && ent.source === appStore) || storeHasOne || needsManage || noWayToBuy);
   const canManage = storeManage || (!!ent?.isPayer && ent.source === 'paddle' && checkoutHere());
   const manage = async () => {
     if (!band?.id) return;
-    if (store && storeManage) {
-      void openExternal(await storeManageUrl(store));
+    if (appStore && storeManage) {
+      void openExternal(await storeManageUrl(appStore));
       return;
     }
     const url = await portalUrl(String(band.id));

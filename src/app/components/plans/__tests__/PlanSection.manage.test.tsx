@@ -12,6 +12,9 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 const h = vi.hoisted(() => ({
   ent: { plan: 'free', isAdmin: true, isPayer: false, source: null as string | null, enforced: true, checkout: true },
   store: 'apple' as 'apple' | 'google' | null,
+  platform: null as string | null,
+  // What bw_checkout_offer answers per plan: open, refused (closed) or still loading (null).
+  offers: { pro: 'open', bandleader: 'open' } as Record<string, 'open' | 'closed' | null>,
   hasOne: false,
   buyInStore: vi.fn(),
   storeManageUrl: vi.fn(async (s: string) => (s === 'apple' ? 'https://apps.apple.com/account/subscriptions' : 'https://play.google.com/store/account/subscriptions')),
@@ -21,7 +24,7 @@ const h = vi.hoisted(() => ({
 
 vi.mock('@capacitor/core', async (orig) => ({
   ...(await orig<typeof import('@capacitor/core')>()),
-  Capacitor: { getPlatform: () => (h.store === 'google' ? 'android' : 'ios'), isNativePlatform: () => true },
+  Capacitor: { getPlatform: () => h.platform ?? (h.store === 'google' ? 'android' : 'ios'), isNativePlatform: () => true },
 }));
 vi.mock('@/lib/BandContext', () => ({ useOptionalBand: () => ({ selectedBand: { id: 'b2', name: 'App Review Band' } }) }));
 vi.mock('@/lib/usePlan', () => ({ usePlan: () => h.ent, invalidatePlan: vi.fn(async () => {}) }));
@@ -38,16 +41,20 @@ vi.mock('@/lib/planText', () => ({
 }));
 vi.mock('@/lib/checkout', () => ({
   checkoutHere: () => false,
-  checkoutOpen: (o: unknown) => !!o,
+  checkoutOpen: (o: { ok?: boolean } | null) => !!o?.ok,
   openCheckout: vi.fn(),
   portalUrl: h.portalUrl,
   sandboxNoteShown: () => false,
-  useCheckoutOffer: (_band: string | null, plan: string, on: boolean) => (on ? { ok: true, reason: null, plan, offering: 'standard', sandbox: false } : null),
+  useCheckoutOffer: (_band: string | null, plan: string, on: boolean) => {
+    const state = on ? h.offers[plan] : null;
+    return state ? { ok: state === 'open', reason: state === 'open' ? null : 'already_paid', plan, offering: 'standard', sandbox: false } : null;
+  },
 }));
 vi.mock('@/lib/storePurchase', () => ({
   STORE_MANAGE_URL: { apple: 'https://apps.apple.com/account/subscriptions', google: 'https://play.google.com/store/account/subscriptions' },
   buyInStore: h.buyInStore,
   restoreInStore: vi.fn(async () => ({ status: 'done' })),
+  storeFor: (p: string) => (p === 'ios' ? 'apple' : p === 'android' ? 'google' : null),
   storeHere: () => h.store,
   storeManageUrl: h.storeManageUrl,
   useStoreHasOne: () => h.hasOne,
@@ -66,6 +73,8 @@ const manageRow = () => screen.queryByTestId('plan-manage');
 beforeEach(() => {
   h.ent = { plan: 'free', isAdmin: true, isPayer: false, source: null, enforced: true, checkout: true };
   h.store = 'apple';
+  h.platform = null;
+  h.offers = { pro: 'open', bandleader: 'open' };
   h.hasOne = false;
   h.buyInStore.mockReset();
   h.storeManageUrl.mockClear();
@@ -134,5 +143,66 @@ describe('Plan: Manage subscription is never out of reach in the store apps', ()
     render(<PlanSection />);
     fireEvent.click(manageRow()!);
     await waitFor(() => expect(h.openExternal).toHaveBeenCalledWith('https://apps.apple.com/account/subscriptions'));
+  });
+
+  /*
+   * TestFlight 202612071330 (12-07): the build had no RevenueCat key, so the
+   * store purchase was off. On a review band (plans on) the admin saw no buy
+   * button and no Manage row: neither a way to buy nor a way to manage.
+   */
+  it('iOS build without the store key: an admin with plans on still gets Manage subscription', async () => {
+    h.store = null;
+    h.platform = 'ios';
+    render(<PlanSection />);
+    expect(screen.queryByTestId('plan-checkout')).toBeNull();
+    expect(manageRow()).toHaveTextContent('Manage subscription');
+    fireEvent.click(manageRow()!);
+    await waitFor(() => expect(h.openExternal).toHaveBeenCalledWith('https://apps.apple.com/account/subscriptions'));
+    expect(h.storeManageUrl).toHaveBeenCalledWith('apple');
+    expect(h.portalUrl).not.toHaveBeenCalled();
+  });
+
+  it('iOS: the server refuses both plans → Manage subscription instead of an empty screen', async () => {
+    h.offers = { pro: 'closed', bandleader: 'closed' };
+    render(<PlanSection />);
+    expect(screen.queryByTestId('plan-checkout')).toBeNull();
+    fireEvent.click(manageRow()!);
+    await waitFor(() => expect(h.openExternal).toHaveBeenCalledWith('https://apps.apple.com/account/subscriptions'));
+  });
+
+  it('no Manage row flashes while the offers are still loading', () => {
+    h.offers = { pro: null, bandleader: null };
+    render(<PlanSection />);
+    expect(manageRow()).toBeNull();
+  });
+
+  it('plans still off (beta): no Manage row on a free band', () => {
+    h.ent = { plan: 'free', isAdmin: true, isPayer: false, source: null, enforced: false, checkout: false };
+    h.store = null;
+    h.platform = 'ios';
+    render(<PlanSection />);
+    expect(manageRow()).toBeNull();
+  });
+
+  it('a band paid on the web never points its iOS admin to the App Store', () => {
+    h.ent = { plan: 'pro', isAdmin: true, isPayer: true, source: 'paddle', enforced: true, checkout: true };
+    h.offers = { pro: 'closed', bandleader: 'closed' };
+    render(<PlanSection />);
+    expect(manageRow()).toBeNull();
+  });
+
+  it('members who are not admins see no Manage row', () => {
+    h.ent = { plan: 'free', isAdmin: false, isPayer: false, source: null, enforced: true, checkout: false };
+    h.store = null;
+    h.platform = 'ios';
+    render(<PlanSection />);
+    expect(manageRow()).toBeNull();
+  });
+
+  it('Android build without the store key that links to the web checkout: the link is the way out, no Manage row', () => {
+    h.store = null;
+    h.platform = 'android';
+    render(<PlanSection />);
+    expect(manageRow()).toBeNull();
   });
 });
