@@ -100,6 +100,41 @@ describe('Share this gig: an admin', () => {
     }
   });
 
+  it('turning the phone on its side while the sheet is open paints the card again (it was left blank, 12-07)', async () => {
+    // A closed Duo or a phone turned from upright to its side: the card moves beside its settings,
+    // a new canvas, and the pose (closed / flat) does not change.
+    const listeners = new Set<() => void>();
+    const side = { matches: false };
+    const was = window.matchMedia;
+    window.matchMedia = ((query: string) => {
+      const short = query.includes('max-height: 520px');
+      return {
+        get matches() { return short ? side.matches : false; },
+        media: query,
+        onchange: null,
+        addEventListener: (_: string, fn: () => void) => { if (short) listeners.add(fn); },
+        removeEventListener: (_: string, fn: () => void) => { listeners.delete(fn); },
+        addListener: () => {},
+        removeListener: () => {},
+        dispatchEvent: () => true,
+      } as unknown as MediaQueryList;
+    }) as typeof window.matchMedia;
+    try {
+      render(<Harness read={ready(null)} />);
+      await waitFor(() => expect(m.paint).toHaveBeenCalled());
+      const upright = sheet().querySelector('canvas');
+      expect(m.paint.mock.calls.some((c) => (c as unknown[])[0] === upright)).toBe(true);
+
+      side.matches = true;
+      React.act(() => listeners.forEach((fn) => fn()));
+      const onItsSide = sheet().querySelector('canvas');
+      expect(onItsSide).not.toBe(upright);
+      await waitFor(() => expect(m.paint.mock.calls.some((c) => (c as unknown[])[0] === onItsSide)).toBe(true));
+    } finally {
+      window.matchMedia = was;
+    }
+  });
+
   it('Story draws the 9:16 card', async () => {
     render(<Harness read={ready(null)} />);
     fireEvent.click(within(sheet()).getByRole('button', { name: 'Story' }));

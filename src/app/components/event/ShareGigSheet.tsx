@@ -53,8 +53,9 @@ export const ShareGigSheet: React.FC<ShareGigSheetProps> = ({ open, onClose, eve
   const [title, setTitle] = React.useState('');
   const [showVenue, setShowVenue] = React.useState(() => defaultShowVenue(eventType));
   const [busy, setBusy] = React.useState<null | 'save' | 'share'>(null);
-  const canvasRef = React.useRef<HTMLCanvasElement | null>(null);
-  // The card is drawn again when the device changes pose: its canvas moves (the sheet, or the Display in Laptop pose).
+  // The card is painted on whichever canvas is on screen: a new pose or a turn of the device
+  // (Laptop's Display, the card beside its settings on a phone on its side) puts up a new, blank one.
+  const [canvas, setCanvas] = React.useState<HTMLCanvasElement | null>(null);
   const posture = usePosture().posture;
   const [file, setFile] = React.useState<Blob | null>(null);
 
@@ -81,7 +82,6 @@ export const ShareGigSheet: React.FC<ShareGigSheetProps> = ({ open, onClose, eve
     let live = true;
     setFile(null);
     const timer = setTimeout(() => {
-      const canvas = canvasRef.current;
       if (canvas) void paintShareCard(canvas, format, card).catch(() => false);
       renderShareCard(format, card)
         .then((blob) => live && setFile(blob))
@@ -92,7 +92,7 @@ export const ShareGigSheet: React.FC<ShareGigSheetProps> = ({ open, onClose, eve
       clearTimeout(timer);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- cardKey stands for card
-  }, [open, format, cardKey, posture]);
+  }, [open, format, cardKey, canvas]);
 
   const save = async (patch: PublicGigPatch): Promise<PublicGig | null> => {
     if (!isAdmin || !linkable) return null;
@@ -183,7 +183,7 @@ export const ShareGigSheet: React.FC<ShareGigSheetProps> = ({ open, onClose, eve
 
   const cardCanvas = (
     <canvas
-      ref={canvasRef}
+      ref={setCanvas}
       width={size.width}
       height={size.height}
       role="img"
