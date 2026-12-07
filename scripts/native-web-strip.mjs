@@ -12,7 +12,7 @@
  * even when the web build ran first in the same checkout.
  * Tests: scripts/native-web.test.ts.
  */
-import { existsSync, readdirSync, rmSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, rmSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -43,6 +43,23 @@ export function stripWebOnly(publicDir) {
   return removed;
 }
 
+/**
+ * Whether this copy of dist carries the store's RevenueCat public key
+ * (appl_… on iOS, goog_… on Android). Without it the app buys nothing in the
+ * store: TestFlight 202612071330 (12-07) went out that way and its Plan
+ * screen had no buy button. The key comes from the local .env.production or
+ * the build's environment, never the repository.
+ */
+export function hasStoreKey(publicDir, platform) {
+  const prefix = platform === 'ios' ? 'appl_' : platform === 'android' ? 'goog_' : null;
+  const assets = path.join(publicDir, 'assets');
+  if (!prefix || !existsSync(assets)) return false;
+  const re = new RegExp(`["'\`]${prefix}[A-Za-z0-9]{16,}["'\`]`);
+  return readdirSync(assets)
+    .filter((f) => f.endsWith('.js'))
+    .some((f) => re.test(readFileSync(path.join(assets, f), 'utf8')));
+}
+
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const root = process.env.CAPACITOR_ROOT_DIR || process.cwd();
   const platform = process.env.CAPACITOR_PLATFORM_NAME;
@@ -50,5 +67,9 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   if (dir && existsSync(dir)) {
     const removed = stripWebOnly(dir);
     if (removed.length) console.log(`[native-web-strip] ${platform}: removed the web-only ${removed.join(', ')}`);
+    if (!hasStoreKey(dir, platform)) {
+      const v = platform === 'ios' ? 'VITE_REVENUECAT_IOS_KEY' : 'VITE_REVENUECAT_ANDROID_KEY';
+      console.warn(`\n[native-web-strip] WARNING ${platform}: no ${v} in this build. The store purchase is OFF: no buy button in the app. Fine for a sim or demo build; set it before any TestFlight / release build.\n`);
+    }
   }
 }

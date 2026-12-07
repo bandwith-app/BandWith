@@ -13,7 +13,7 @@ import { mkdirSync, mkdtempSync, readFileSync, writeFileSync, existsSync, readdi
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { stripWebOnly, nativePublicDir } from './native-web-strip.mjs';
+import { hasStoreKey, stripWebOnly, nativePublicDir } from './native-web-strip.mjs';
 
 const ROOT = path.resolve(__dirname, '..');
 const pkg = JSON.parse(readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
@@ -73,5 +73,22 @@ describe('native-web-strip', () => {
     expect(removed.length).toBeGreaterThan(0);
     // nothing left to strip the second time
     expect(stripWebOnly(dir)).toEqual([]);
+  });
+});
+
+describe('store key check', () => {
+  const withBundle = (js: string) => {
+    const dir = mkdtempSync(path.join(tmpdir(), 'bw-key-'));
+    mkdirSync(path.join(dir, 'assets'));
+    writeFileSync(path.join(dir, 'assets', 'index-abc.js'), js);
+    return dir;
+  };
+  it('finds the iOS and Android RevenueCat keys in the bundle', () => {
+    expect(hasStoreKey(withBundle('const k="appl_AbCdEfGhIjKlMnOpQrSt";'), 'ios')).toBe(true);
+    expect(hasStoreKey(withBundle('const k="goog_AbCdEfGhIjKlMnOpQrSt";'), 'android')).toBe(true);
+  });
+  it('a build without the key is flagged (TestFlight 202612071330)', () => {
+    expect(hasStoreKey(withBundle('const k=void 0;const s="VITE_REVENUECAT_IOS_KEY";'), 'ios')).toBe(false);
+    expect(hasStoreKey(withBundle('const k="appl_AbCdEfGhIjKlMnOpQrSt";'), 'android')).toBe(false);
   });
 });
