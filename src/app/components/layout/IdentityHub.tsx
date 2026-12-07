@@ -235,11 +235,14 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
     setSavingBandDetails(true);
     try {
       if (activeBandDetails?.id) {
+        // "Remove logo": the band had one and the form has none now.
+        const logoRemoved = !!activeBandDetails.logo_url && !editBandLogoUrl;
         await updateBand(activeBandDetails.id, {
           name: trimmedName,
           description: editBandDescription.trim() || undefined,
           home_base_address: editBandCity.trim() || undefined,
-          logo_url: editBandLogoUrl || undefined,
+          // null takes the logo away; leaving the key out kept the old one (12-06).
+          logo_url: editBandLogoUrl || null,
           // Only when changed: the other settings are not rewritten from a copy that may be old.
           ...(editBandColor !== savedBandColor ? { settings: withBandColor(activeBandDetails.settings, editBandColor) } : {}),
         });
@@ -248,7 +251,8 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
         await saveBandPricing({
           ...currentPricing,
           band_id: activeBandDetails.id,
-          band_logo_url: editBandLogoUrl || currentPricing.band_logo_url || '',
+          // Removed here: off the quotes too. A band with no logo of its own keeps the one its quotes have.
+          band_logo_url: logoRemoved ? '' : editBandLogoUrl || currentPricing.band_logo_url || '',
           band_origin_address: editBandCity.trim() || currentPricing.band_origin_address || '',
           ...(editBandCoords
             ? { band_origin_lat: editBandCoords.lat, band_origin_lng: editBandCoords.lng }

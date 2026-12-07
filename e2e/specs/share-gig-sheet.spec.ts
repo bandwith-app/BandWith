@@ -96,6 +96,18 @@ test('@smoke Share this gig: the card, its settings and its buttons fit', async 
   await publicGig.click();
   const link = sheet.getByTestId('public-gig-link');
   await expect(link).toBeVisible();
+  // Turned on: the sheet brings the new link into view by itself, with the switch just used
+  // (Copy link joined the buttons, and on a phone the switch went under them, 12-06).
+  const clipped = (el: Element) => {
+    let body = el.parentElement;
+    while (body && getComputedStyle(body).overflowY !== 'auto') body = body.parentElement;
+    if (!body) return 'no scroller';
+    const box = body.getBoundingClientRect();
+    const r = el.getBoundingClientRect();
+    return r.top < box.top - 1 || r.bottom > box.bottom + 1 ? 'cut' : 'whole';
+  };
+  await expect.poll(() => link.evaluate(clipped), { message: 'the link line after Public gig is turned on' }).toBe('whole');
+  await expect.poll(() => publicGig.evaluate(clipped), { message: 'the Public gig switch after it is turned on' }).toBe('whole');
   await expect(sheet.getByRole('button', { name: app.t('Copy link'), exact: true })).toBeVisible();
   await expect.poll(fit).toEqual(whole);
 

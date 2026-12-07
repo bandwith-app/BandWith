@@ -116,7 +116,21 @@ export const ShareGigSheet: React.FC<ShareGigSheetProps> = ({ open, onClose, eve
   const saveTitle = () => {
     if (link && (link.title ?? '') !== title.trim()) void save({ title });
   };
-  const setPublic = (on: boolean) => void save({ isPublic: on });
+  // Public gig just turned on here: its link line comes into view, with the switch above it.
+  // "Copy link" joins the buttons at that moment, and on a phone the switch went under them (12-06).
+  const turnedOnRef = React.useRef(false);
+  const linkLineRef = React.useRef<HTMLParagraphElement | null>(null);
+  const setPublic = (on: boolean) => {
+    turnedOnRef.current = on;
+    void save({ isPublic: on });
+  };
+  const linkShown = isPublic && !!link;
+  React.useEffect(() => {
+    if (!linkShown || !turnedOnRef.current) return;
+    turnedOnRef.current = false;
+    const still = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
+    linkLineRef.current?.scrollIntoView?.({ block: 'nearest', behavior: still ? 'auto' : 'smooth' });
+  }, [linkShown]);
 
   const copy = async (text: string): Promise<boolean> => {
     try {
@@ -242,7 +256,7 @@ export const ShareGigSheet: React.FC<ShareGigSheetProps> = ({ open, onClose, eve
   );
 
   const linkLine = isPublic && link && (
-    <p className="bw-body-sm text-muted-foreground break-all" data-testid="public-gig-link">
+    <p ref={linkLineRef} className="bw-body-sm text-muted-foreground break-all" data-testid="public-gig-link">
       {publicGigShortUrl(link.code)}
     </p>
   );

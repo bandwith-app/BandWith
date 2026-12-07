@@ -43,7 +43,9 @@ export function scrollRoom(el: HTMLElement): { scroller: HTMLElement; top: numbe
   if (head && !head.contains(el) && /sticky|fixed/.test(getComputedStyle(head).position)) {
     top = Math.max(top, head.getBoundingClientRect().bottom);
   }
-  const bottom = Math.min(box.bottom, window.innerHeight) - px(style.scrollPaddingBottom);
+  // 16 pt at least: with no bar under the page (the Duo open flat) the panel's last button
+  // does not end on the screen's edge.
+  const bottom = Math.min(box.bottom, window.innerHeight) - Math.max(16, px(style.scrollPaddingBottom));
   return { scroller, top, bottom };
 }
 

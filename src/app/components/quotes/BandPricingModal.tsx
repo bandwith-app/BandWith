@@ -281,6 +281,8 @@ export const BandPricingModal: React.FC<BandPricingModalProps> = ({
   const [bandName, setBandName] = useState(selectedBand?.name || '');
   const [bandDescription, setBandDescription] = useState(selectedBand?.description || '');
   const [activeTab, setActiveTab] = useState<TabType>(initialTab);
+  // "Remove logo" was pressed in this visit: Save then takes the logo off the band too (12-06).
+  const logoRemovedRef = useRef(false);
   const [saving, setSaving] = useState(false);
   const [savedSuccess, setSavedSuccess] = useState(false);
   const [saveError, setSaveError] = useState(false);
@@ -347,6 +349,7 @@ export const BandPricingModal: React.FC<BandPricingModalProps> = ({
 
   useEffect(() => {
     if (isOpen && effectiveBandId) {
+      logoRemovedRef.current = false;
       setBandName(selectedBand?.name || '');
       setBandDescription(selectedBand?.description || '');
       getBandPricing(effectiveBandId).then((res) => {
@@ -371,6 +374,7 @@ export const BandPricingModal: React.FC<BandPricingModalProps> = ({
     setUploadingLogo(true);
     try {
       const url = await uploadBandBrandingAsset(effectiveBandId, file, 'logo');
+      logoRemovedRef.current = false;
       setSettings((prev) => ({ ...prev, band_logo_url: url }));
     } catch (err) {
       console.error('Logo upload failed:', err);
@@ -531,7 +535,9 @@ export const BandPricingModal: React.FC<BandPricingModalProps> = ({
         await updateBand(effectiveBandId, {
           name: bandName.trim() || selectedBand?.name || 'My Band',
           description: bandDescription.trim() || undefined,
-          logo_url: saved.band_logo_url || undefined,
+          // Removed here: null takes it off the band (leaving the key out kept the old one, and
+          // Pricing took it back at its next opening). Never touched: the band's logo is left alone.
+          logo_url: saved.band_logo_url || (logoRemovedRef.current ? null : undefined),
           home_base_address: saved.band_origin_address || undefined,
           ...(stageUnitsPick ? { settings: withStageUnits(selectedBand?.settings, stageUnitsPick) } : {}),
         });
@@ -1828,7 +1834,10 @@ export const BandPricingModal: React.FC<BandPricingModalProps> = ({
                         variant="ghost"
                         label={t('Remove logo')}
                         icon={<Trash2 />}
-                        onClick={() => setSettings({ ...settings, band_logo_url: '' })}
+                        onClick={() => {
+                          logoRemovedRef.current = true;
+                          setSettings({ ...settings, band_logo_url: '' });
+                        }}
                       />
                     )}
                   </div>
