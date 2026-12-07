@@ -3,6 +3,7 @@ import WebKit
 import Capacitor
 import UserNotifications
 import QuickLook
+import StoreKit
 
 /// Capacitor's bridge, plus the display regions iOS reserves on this device,
 /// exposed to the web app.
@@ -54,6 +55,7 @@ final class BandWithBridgeViewController: CAPBridgeViewController, WKScriptMessa
         bridge?.registerPluginInstance(IrealForumPlugin())
         bridge?.registerPluginInstance(AudioOutputPlugin())
         bridge?.registerPluginInstance(FileOpenerPlugin())
+        bridge?.registerPluginInstance(StoreManagePlugin())
         // Capacitor installs its own user content controller while building
         // the web view, so ours is added here, once that is done.
         guard let controller = webView?.configuration.userContentController else { return }
@@ -323,3 +325,41 @@ public class FileOpenerPlugin: CAPPlugin, CAPBridgedPlugin, QLPreviewControllerD
         (fileURL ?? URL(fileURLWithPath: "/")) as QLPreviewItem
     }
 }
+
+/// The App Store's Manage subscription, as StoreKit's own sheet inside the
+/// app (AppStore.showManageSubscriptions, iOS 15+).
+///
+/// The App Store account page lists only real subscriptions: a TestFlight or
+/// sandbox one is missing there, so it could not be changed (TestFlight
+/// 202612071403). The sheet shows those too.
+///
+/// JS (src/lib/storeManage.ts, openStoreManage): `show()` resolves when the
+/// sheet is closed, so the page reads the plan again; it rejects with
+/// NO_SCENE or FAILED and the page opens the account page instead.
+/// Kept in this file (already in the Xcode target) like FileOpenerPlugin.
+@objc(StoreManagePlugin)
+public class StoreManagePlugin: CAPPlugin, CAPBridgedPlugin {
+    public let identifier = "StoreManagePlugin"
+    public let jsName = "BwStoreManage"
+    public let pluginMethods: [CAPPluginMethod] = [
+        CAPPluginMethod(name: "show", returnType: CAPPluginReturnPromise),
+    ]
+
+    @objc func show(_ call: CAPPluginCall) {
+        DispatchQueue.main.async { [weak self] in
+            guard let scene = self?.bridge?.viewController?.view.window?.windowScene else {
+                call.reject("No window to show the sheet in", "NO_SCENE")
+                return
+            }
+            Task { @MainActor in
+                do {
+                    try await AppStore.showManageSubscriptions(in: scene)
+                    call.resolve()
+                } catch {
+                    call.reject("Could not show Manage subscription: \(error.localizedDescription)", "FAILED")
+                }
+            }
+        }
+    }
+}
+
