@@ -515,6 +515,57 @@ const gigs: AreaText = {
         { type: "p", text: "Sem conexão, a exclusão falha com **Sem conexão. Tente de novo quando estiver online.** e o show continua aberto." },
       ],
     },
+    {
+      id: "share-a-gig",
+      title: "Compartilhe um show nas redes sociais",
+      summary: "Publique um show como cartão no Instagram, no Facebook ou onde quiser, com uma página pública para adicionar ao calendário.",
+      roles: ["admin", "member"],
+      kind: "task",
+      keywords: ["compartilhar show", "instagram", "facebook", "story", "redes sociais", "cartão", "show público", "página pública", "save the date", "flyer"],
+      related: ["gig-workspace", "what-members-see-on-a-gig", "edit-a-gig"],
+      body: [
+        { type: "p", text: "Um show confirmado e que ainda vai acontecer pode sair como cartão: uma imagem com a data, o título, o local e o nome da sua banda. Ensaios, orçamentos, rascunhos, datas reservadas e shows pessoais não podem ser compartilhados." },
+        {
+          type: "steps",
+          items: [
+            "Abra o show e toque em **Opções** (o botão … no alto), depois em **Compartilhar este show**.",
+            "Escolha **Feed** (imagem 4:5 para uma publicação) ou **Story** (9:16).",
+            "Admins: escreva um **Título público** se o título do show não for para o público, e desligue **Mostrar o local** para mostrar só a cidade.",
+            "Admins: ligue **Show público** para dar ao show sua própria página. O link aparece abaixo do cartão.",
+            "Toque em **Compartilhar** e escolha o app. No computador, **Baixar imagem** salva o cartão e **Copiar link** copia o link.",
+          ],
+        },
+        {
+          type: "list",
+          title: "Quem pode compartilhar",
+          items: [
+            "Os admins, sempre.",
+            "Os membros, depois que um admin ligou **Show público**. Até lá, **Compartilhar este show** não aparece nas **Opções** deles.",
+          ],
+        },
+        {
+          type: "list",
+          title: "O que é público",
+          items: [
+            "No cartão e na página: o título público, a data e o horário de início, o local (ou só a cidade) e o nome da sua banda.",
+            "Nunca: cachês, sinais e pagamentos, notas, o cliente, o endereço, os horários de montagem e passagem de som, a formação, o setlist, o traje.",
+            "Um casamento, um evento privado ou corporativo começa com **Mostrar o local** desligado.",
+          ],
+        },
+        {
+          type: "list",
+          title: "A página pública",
+          items: [
+            "O link é **bandwith.fun/g/** seguido de um código. Quem tiver o link abre a página, sem conta.",
+            "Ela mostra o mesmo que o cartão, com **Add to calendar**, **Google Calendar** e, quando o local aparece, **Open in Maps**. Está em inglês, italiano ou espanhol, conforme o navegador de quem abre.",
+            "Desligue **Show público** e a página diz **This gig is not public.** Ligue de novo e o mesmo link volta a funcionar.",
+            "Depois do show, a página diz que ele já aconteceu. Os buscadores são orientados a não listar a página.",
+          ],
+        },
+        { type: "note", tone: "tip", text: "O Instagram não aceita link junto com imagem. Ao compartilhar um show público, o link também é copiado: cole na publicação ou adicione a um story com o adesivo de link." },
+        { type: "note", tone: "warning", text: "Um cartão publicado não pode ser retirado: ele fica nos feeds e nas conversas de outras pessoas. Confira o título e o local antes de compartilhar." },
+      ],
+    },
 
     // ───────────────────────────── Espaço de trabalho ─────────────────────────────
     {
@@ -524,7 +575,7 @@ const gigs: AreaText = {
       roles: ["admin", "member"],
       kind: "reference",
       keywords: ["detalhes do show", "detalhes do evento", "tela do show", "espaço de trabalho", "visão geral"],
-      related: ["show-readiness", "gig-setlist", "rider-and-stage", "fee-and-payouts-on-a-gig", "what-members-see-on-a-gig", "stage-mode", "event-and-rehearsal-chats"],
+      related: ["show-readiness", "gig-setlist", "rider-and-stage", "fee-and-payouts-on-a-gig", "what-members-see-on-a-gig", "stage-mode", "event-and-rehearsal-chats", "share-a-gig"],
       body: [
         { type: "p", text: "Toque num show em qualquer lugar (calendário, tela Início, busca, uma notificação) para abrir o espaço de trabalho dele. A parte de cima fica na cor do show; o conteúdo fica num painel logo abaixo." },
         { type: "shot", id: "gig-workspace-admin", caption: "Um show do jeito que o admin vê: cabeçalho, horários de chegada, preparação e cachê." },

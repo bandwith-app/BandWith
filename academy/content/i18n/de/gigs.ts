@@ -515,6 +515,57 @@ const gigs: AreaText = {
         { type: "p", text: "Ohne Verbindung schlägt das Löschen mit **Keine Verbindung. Versuch es noch mal, wenn du online bist.** fehl, und der Gig bleibt offen." },
       ],
     },
+    {
+      id: "share-a-gig",
+      title: "Einen Gig in sozialen Medien teilen",
+      summary: "Poste einen Gig als Karte auf Instagram, Facebook oder anderswo, mit einer öffentlichen Seite zum Eintragen in den Kalender.",
+      roles: ["admin", "member"],
+      kind: "task",
+      keywords: ["gig teilen", "instagram", "facebook", "story", "soziale medien", "karte", "öffentlicher gig", "öffentliche seite", "save the date", "flyer"],
+      related: ["gig-workspace", "what-members-see-on-a-gig", "edit-a-gig"],
+      body: [
+        { type: "p", text: "Ein bestätigter Gig, der noch bevorsteht, kann als Karte rausgehen: ein Bild mit Datum, Titel, Ort und dem Namen deiner Band. Proben, Angebote, Entwürfe, vorgemerkte Termine und persönliche Gigs lassen sich nicht teilen." },
+        {
+          type: "steps",
+          items: [
+            "Öffne den Gig und tippe auf **Optionen** (die Schaltfläche … oben), dann auf **Diesen Gig teilen**.",
+            "Wähle **Feed** (4:5-Bild für einen Beitrag) oder **Story** (9:16).",
+            "Admins: Schreib einen **Öffentlicher Titel**, wenn der Titel des Gigs nicht fürs Publikum gedacht ist, und schalte **Location anzeigen** aus, um nur den Ort zu zeigen.",
+            "Admins: Schalte **Öffentlicher Gig** ein, damit der Gig eine eigene Seite bekommt. Der Link erscheint unter der Karte.",
+            "Tippe auf **Teilen** und wähle die App. Am Computer speichert **Bild herunterladen** die Karte und **Link kopieren** kopiert den Link.",
+          ],
+        },
+        {
+          type: "list",
+          title: "Wer teilen kann",
+          items: [
+            "Admins, immer.",
+            "Mitglieder, sobald ein Admin **Öffentlicher Gig** eingeschaltet hat. Bis dahin steht **Diesen Gig teilen** nicht in ihren **Optionen**.",
+          ],
+        },
+        {
+          type: "list",
+          title: "Was öffentlich ist",
+          items: [
+            "Auf der Karte und auf der Seite: der öffentliche Titel, das Datum und der Beginn, die Location (oder nur der Ort) und der Name deiner Band.",
+            "Nie: Gagen, Anzahlungen und Zahlungen, Notizen, der Kunde, die Adresse, Load-in- und Soundcheck-Zeiten, die Besetzung, die Setlist, der Dresscode.",
+            "Eine Hochzeit, ein privates oder ein Firmenevent startet mit ausgeschaltetem **Location anzeigen**.",
+          ],
+        },
+        {
+          type: "list",
+          title: "Die öffentliche Seite",
+          items: [
+            "Der Link ist **bandwith.fun/g/**, gefolgt von einem Code. Wer den Link hat, öffnet die Seite ohne Konto.",
+            "Sie zeigt dasselbe wie die Karte, mit **Add to calendar**, **Google Calendar** und, wenn die Location angezeigt wird, **Open in Maps**. Sie ist auf Englisch, Italienisch oder Spanisch, je nach Browser der Besucher.",
+            "Schalte **Öffentlicher Gig** aus, und die Seite sagt **This gig is not public.** Schalte ihn wieder ein, und derselbe Link funktioniert wieder.",
+            "Nach dem Gig sagt die Seite, dass er schon stattgefunden hat. Suchmaschinen werden gebeten, die Seite nicht aufzulisten.",
+          ],
+        },
+        { type: "note", tone: "tip", text: "Instagram nimmt keinen Link zusammen mit einem Bild an. Wenn du einen öffentlichen Gig teilst, wird auch der Link kopiert: Füge ihn in den Beitrag ein oder mit dem Link-Sticker in eine Story." },
+        { type: "note", tone: "warning", text: "Eine gepostete Karte lässt sich nicht zurückholen: Sie bleibt in den Feeds und Chats anderer. Prüfe Titel und Location, bevor du teilst." },
+      ],
+    },
 
     // ───────────────────────────── Workspace ─────────────────────────────
     {
@@ -524,7 +575,7 @@ const gigs: AreaText = {
       roles: ["admin", "member"],
       kind: "reference",
       keywords: ["Gig-Details", "Termindetails", "Gig-Bildschirm", "Arbeitsbereich", "Übersicht"],
-      related: ["show-readiness", "gig-setlist", "rider-and-stage", "fee-and-payouts-on-a-gig", "what-members-see-on-a-gig", "stage-mode", "event-and-rehearsal-chats"],
+      related: ["show-readiness", "gig-setlist", "rider-and-stage", "fee-and-payouts-on-a-gig", "what-members-see-on-a-gig", "stage-mode", "event-and-rehearsal-chats", "share-a-gig"],
       body: [
         { type: "p", text: "Tippe irgendwo auf einen Gig (Kalender, Start, Suche, eine Mitteilung), um seinen Arbeitsbereich zu öffnen. Oben ist alles in der Farbe des Gigs; der Inhalt liegt auf einem Blatt darunter." },
         { type: "shot", id: "gig-workspace-admin", caption: "Ein Gig aus Sicht des Admins: Kopfbereich, Treffzeiten, Bereitschaft und Gage." },

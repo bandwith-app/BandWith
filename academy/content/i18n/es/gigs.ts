@@ -513,13 +513,64 @@ const gigs: AreaText = {
       ],
     },
     {
+      id: "share-a-gig",
+      title: "Comparte un concierto en redes sociales",
+      summary: "Publica un concierto como tarjeta en Instagram, Facebook o donde quieras, con una página pública para añadirlo al calendario.",
+      roles: ["admin", "member"],
+      kind: "task",
+      keywords: ["compartir concierto", "instagram", "facebook", "historia", "redes sociales", "tarjeta", "concierto público", "página pública", "save the date", "cartel"],
+      related: ["gig-workspace", "what-members-see-on-a-gig", "edit-a-gig"],
+      body: [
+        { type: "p", text: "Un concierto confirmado y todavía por tocar puede salir como tarjeta: una imagen con la fecha, el título, el lugar y el nombre de tu banda. Ensayos, presupuestos, borradores, fechas reservadas y conciertos personales no se comparten." },
+        {
+          type: "steps",
+          items: [
+            "Abre el concierto y toca **Opciones** (el botón … de arriba), luego **Compartir este concierto**.",
+            "Elige **Feed** (imagen 4:5 para una publicación) o **Historia** (9:16).",
+            "Admins: escribe un **Título público** si el título del concierto no es para el público, y apaga **Mostrar el local** para mostrar solo la ciudad.",
+            "Admins: enciende **Concierto público** para dar al concierto su propia página. El enlace aparece debajo de la tarjeta.",
+            "Toca **Compartir** y elige la app. En un ordenador, **Descargar imagen** guarda la tarjeta y **Copiar enlace** copia el enlace.",
+          ],
+        },
+        {
+          type: "list",
+          title: "Quién puede compartir",
+          items: [
+            "Los admins, siempre.",
+            "Los miembros, cuando un admin ha encendido **Concierto público**. Hasta entonces **Compartir este concierto** no está en sus **Opciones**.",
+          ],
+        },
+        {
+          type: "list",
+          title: "Qué es público",
+          items: [
+            "En la tarjeta y en la página: el título público, la fecha y la hora de inicio, el local (o solo la ciudad) y el nombre de tu banda.",
+            "Nunca: cachés, señales y pagos, notas, el cliente, la dirección, las horas de montaje y prueba de sonido, la formación, el repertorio, el código de vestimenta.",
+            "Una boda, un evento privado o corporativo empieza con **Mostrar el local** apagado.",
+          ],
+        },
+        {
+          type: "list",
+          title: "La página pública",
+          items: [
+            "El enlace es **bandwith.fun/g/** seguido de un código. Quien tenga el enlace la abre, sin cuenta.",
+            "Muestra lo mismo que la tarjeta, con **Añadir al calendario**, **Google Calendar** y, si el local se muestra, **Abrir en Mapas**. Está en inglés, italiano o español, según el navegador de quien la abre.",
+            "Apaga **Concierto público** y la página dice **Este concierto no es público.** Enciéndelo de nuevo y el mismo enlace vuelve a funcionar.",
+            "Después del concierto la página dice que ya pasó. A los buscadores se les pide que no la listen.",
+          ],
+        },
+        { type: "note", tone: "tip", text: "Instagram no acepta un enlace junto a una imagen. Al compartir un concierto público también se copia el enlace: pégalo en la publicación o añádelo a una historia con el sticker de enlace." },
+        { type: "note", tone: "warning", text: "Una tarjeta publicada no se puede retirar: se queda en los feeds y chats de otras personas. Revisa el título y el local antes de compartir." },
+      ],
+    },
+    {
       id: "gig-workspace",
       title: "El espacio de trabajo del concierto",
       summary: "Todo lo que hay en la pantalla de un concierto, desde la cabecera de color hasta las acciones del final.",
       roles: ["admin", "member"],
       kind: "reference",
       keywords: ["detalle del concierto", "detalle del evento", "pantalla del concierto", "espacio de trabajo", "resumen"],
-      related: ["show-readiness", "gig-setlist", "rider-and-stage", "fee-and-payouts-on-a-gig", "what-members-see-on-a-gig", "stage-mode", "event-and-rehearsal-chats"],
+      related: ["show-readiness", "gig-setlist", "rider-and-stage", "fee-and-payouts-on-a-gig", "what-members-see-on-a-gig", "stage-mode", "event-and-rehearsal-chats", "share-a-gig"],
       body: [
         { type: "p", text: "Toca un concierto en cualquier sitio (calendario, Inicio, búsqueda, una notificación) para abrir su espacio de trabajo. La parte de arriba va en el color del concierto; el contenido está en una hoja debajo." },
         { type: "shot", id: "gig-workspace-admin", caption: "Un concierto tal como lo ve el admin: cabecera, horas de llegada, preparación y caché." },

@@ -76,12 +76,12 @@ const rows = (sheet: HTMLElement) => within(sheet).getAllByRole('button').map((b
 afterEach(cleanup);
 
 describe('EventDetail · one Options sheet (U2.2 part 2)', () => {
-  it('admin, upcoming gig: edit, calendar, revert and delete are in Options, not on the page', async () => {
+  it('admin, upcoming gig: edit, calendar, share, revert and delete are in Options, not on the page', async () => {
     render(
       <EventDetail onClose={vi.fn()} isAdmin currentUserId="u-1" event={ev()} onDelete={vi.fn()} onRevertQuote={vi.fn()} onEdit={vi.fn()} />,
     );
     const sheet = await openOptions();
-    expect(rows(sheet)).toEqual(['edit', 'calendar', 'revert', 'delete']);
+    expect(rows(sheet)).toEqual(['edit', 'calendar', 'share', 'revert', 'delete']);
     expect(within(sheet).getByRole('button', { name: 'Edit title, date & times' })).toBeTruthy();
     expect(within(sheet).getByRole('button', { name: /Delete this gig/ })).toBeTruthy();
     fireEvent.click(within(sheet).getByRole('button', { name: /Close/ }));

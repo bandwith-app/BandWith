@@ -14,7 +14,7 @@ import { readFileSync, readdirSync, mkdirSync, copyFileSync, existsSync, createR
 import path from 'path';
 import { PAGES, fillPartials } from './tools/pages';
 import { STUB, finalizePage, pageOf, translatorFor, writeMirrors, type Misses } from './tools/i18n';
-import { INDEXED, NOT_FOUND, seoFiles } from './tools/seo';
+import { GIG_PAGE, INDEXED, NOT_FOUND, seoFiles } from './tools/seo';
 import { publicEnvError, publicEnvProblems } from './tools/env';
 
 const root = __dirname;
@@ -131,13 +131,26 @@ function geoApi(): Plugin {
   };
 }
 
+/** /g/<code> is one page (Vercel rewrites it in production: tools/seo.ts hostingConfig). */
+function gigPage(): Plugin {
+  const serve = (req: { url?: string }, _res: unknown, next: () => void) => {
+    if (/^\/g\/[^/.?]+\/?(\?.*)?$/.test(req.url ?? '')) req.url = `/${GIG_PAGE}${(req.url ?? '').includes('?') ? (req.url ?? '').slice((req.url ?? '').indexOf('?')) : ''}`;
+    next();
+  };
+  return {
+    name: 'bw-gig-page',
+    configureServer(server) { server.middlewares.use(serve); },
+    configurePreviewServer(server) { server.middlewares.use(serve); },
+  };
+}
+
 export default defineConfig({
   root,
   base: '/',
   // The app's .env files (repo root): the site reads only VITE_SUPABASE_URL and
   // VITE_SUPABASE_PUBLISHABLE_KEY (public) for the beta counter and the waitlist.
   envDir: ENV_DIR,
-  plugins: [publicEnv(ENV_DIR), partials(), academyShots(), geoApi()],
+  plugins: [publicEnv(ENV_DIR), gigPage(), partials(), academyShots(), geoApi()],
   server: { port: 5180, host: '127.0.0.1' },
   preview: { port: 5181, host: '127.0.0.1' },
   build: {
@@ -150,6 +163,8 @@ export default defineConfig({
         ...Object.entries(PAGES).map(([k, v]) => [k, path.resolve(root, v)]),
         // Served by Vercel for any missing path; no language copies, never indexed.
         ['notFound', path.resolve(root, NOT_FOUND)],
+        // One page for every /g/<code> (a gig shared from the app); never indexed.
+        ['gig', path.resolve(root, GIG_PAGE)],
         ...MIRRORS.map((rel) => [rel.replace(/\/?index\.html$/, '').replace(/\//g, '-'), path.resolve(root, rel)]),
       ]),
     },

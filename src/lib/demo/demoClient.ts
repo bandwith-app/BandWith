@@ -407,6 +407,7 @@ const UNIQUE_KEYS: Record<string, string[]> = {
   rehearsal_poll_votes: ['option_id', 'user_id'],
   rehearsal_poll_unavailable: ['poll_id', 'user_id'],
   proposal_votes: ['proposal_id', 'user_id'],
+  public_gigs: ['event_id'],
 };
 
 type Result = { data: any; error: any; count?: number | null; status: number; statusText: string };
@@ -573,6 +574,13 @@ class DemoQuery implements PromiseLike<Result> {
     if (this.name === 'messages' && out.deleted === undefined) out.deleted = false;
     // 109: my notes and files are mine (user_id default auth.uid()).
     if ((this.name === 'song_personal_notes' || this.name === 'song_personal_files') && !out.user_id) out.user_id = demoUid();
+    // 226: the code is the database's, the link starts off, the venue shows.
+    if (this.name === 'public_gigs') {
+      out.code = Array.from({ length: 16 }, () => '0123456789abcdef'[Math.floor(Math.random() * 16)]).join('');
+      if (out.is_public === undefined) out.is_public = false;
+      if (out.show_venue === undefined) out.show_venue = true;
+      if (out.title === undefined) out.title = null;
+    }
     return out;
   }
 
@@ -1420,6 +1428,33 @@ const rpcOnline = (fn: string, args: Row = {}) => {
     case 'bw_my_date_holds':
       data = demoDateHolds();
       break;
+    // 226: what a visitor of bandwith.fun/g/<code> reads. Only the public fields.
+    case 'bw_public_gig': {
+      const gig = table('public_gigs').find((g) => g.code === args.p_code);
+      const ev = gig && table('events').find((e) => e.id === gig.event_id);
+      if (!gig || !/^[0-9a-f]{16}$/.test(String(args.p_code ?? ''))) break;
+      const today = new Date().toISOString().slice(0, 10);
+      if (!gig.is_public || !ev?.band_id || !['confirmed', 'completed'].includes(ev.status) || ev.event_type === 'rehearsal' || !ev.event_date) {
+        data = { status: 'closed' };
+        break;
+      }
+      const band = table('bands').find((b) => b.id === ev.band_id)?.name ?? null;
+      if (ev.event_date < today || ev.status === 'completed') {
+        data = { status: 'past', band };
+        break;
+      }
+      data = {
+        status: 'public',
+        title: gig.title || ev.title,
+        date: ev.event_date,
+        start_time: ev.start_time ? String(ev.start_time).slice(0, 5) : null,
+        end_time: ev.end_time ? String(ev.end_time).slice(0, 5) : null,
+        venue: gig.show_venue ? ev.venue_name || null : null,
+        city: ev.venue_city || null,
+        band,
+      };
+      break;
+    }
     case 'bw_answer_date_hold': {
       if (args.p_answer !== 'free' && args.p_answer !== 'busy') {
         error = { code: '22023', message: 'Answer free or busy' };

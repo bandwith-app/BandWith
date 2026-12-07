@@ -524,6 +524,57 @@ const gigs: AreaModule = {
         { type: 'p', text: 'Without a connection the delete fails with **No connection. Try again when you are online.** and the gig stays open.' },
       ],
     },
+    {
+      id: 'share-a-gig',
+      title: 'Share a gig on social media',
+      summary: 'Post a gig as a card on Instagram, Facebook or anywhere else, with a public page people can add to their calendar.',
+      roles: ['admin', 'member'],
+      kind: 'task',
+      keywords: ['share gig', 'instagram', 'facebook', 'story', 'social media', 'share card', 'public gig', 'public page', 'save the date', 'flyer'],
+      related: ['gig-workspace', 'what-members-see-on-a-gig', 'edit-a-gig'],
+      body: [
+        { type: 'p', text: 'A confirmed gig that is still to come can go out as a card: one image with the date, the title, the place and your band’s name. Rehearsals, quotes, drafts, held dates and personal gigs can’t be shared.' },
+        {
+          type: 'steps',
+          items: [
+            'Open the gig and tap **Options** (the … button at the top), then **Share this gig**.',
+            'Pick **Feed** (a 4:5 image for a post) or **Story** (9:16).',
+            'Admins: write a **Public title** if the gig’s own title is not for the public, and switch **Show venue** off to show only the town.',
+            'Admins: switch **Public gig** on to give the gig its own page. Its link appears under the card.',
+            'Tap **Share** and choose the app. On a computer, **Download image** saves the card and **Copy link** copies the link.',
+          ],
+        },
+        {
+          type: 'list',
+          title: 'Who can share',
+          items: [
+            'Admins, always.',
+            'Members, once an admin switched **Public gig** on. Until then **Share this gig** is not in their **Options**.',
+          ],
+        },
+        {
+          type: 'list',
+          title: 'What is public',
+          items: [
+            'On the card and on the page: the public title, the date and the start time, the venue (or only the town) and your band’s name.',
+            'Never: fees, deposits and payments, notes, the client, the street address, load-in and soundcheck times, the lineup, the setlist, the dress code.',
+            'A wedding, a private or a corporate gig starts with **Show venue** off.',
+          ],
+        },
+        {
+          type: 'list',
+          title: 'The public page',
+          items: [
+            'The link is **bandwith.fun/g/** followed by a code. Anyone with the link opens it, without an account.',
+            'It shows the same things as the card, with **Add to calendar**, **Google Calendar** and, when the venue is shown, **Open in Maps**. It is written in English, Italian or Spanish, by the visitor’s browser.',
+            'Switch **Public gig** off and the page says **This gig is not public.** Switch it on again and the same link works again.',
+            'After the gig the page says it has already happened. Search engines are told not to list the page.',
+          ],
+        },
+        { type: 'note', tone: 'tip', text: 'Instagram doesn’t take a link with an image. When you share a public gig the link is copied too: paste it in the post, or add it to a Story with the link sticker.' },
+        { type: 'note', tone: 'warning', text: 'A card you posted can’t be taken back: it stays in other people’s feeds and chats. Check the title and the venue before you share.' },
+      ],
+    },
 
     // ───────────────────────────── Workspace ─────────────────────────────
     {
@@ -533,7 +584,7 @@ const gigs: AreaModule = {
       roles: ['admin', 'member'],
       kind: 'reference',
       keywords: ['gig detail', 'event detail', 'gig screen', 'workspace', 'overview'],
-      related: ['show-readiness', 'gig-setlist', 'rider-and-stage', 'fee-and-payouts-on-a-gig', 'what-members-see-on-a-gig', 'stage-mode', 'event-and-rehearsal-chats'],
+      related: ['show-readiness', 'gig-setlist', 'rider-and-stage', 'fee-and-payouts-on-a-gig', 'what-members-see-on-a-gig', 'stage-mode', 'event-and-rehearsal-chats', 'share-a-gig'],
       body: [
         { type: 'p', text: 'Tap a gig anywhere (calendar, Home, search, a notification) to open its workspace. The top is in the gig colour; the content sits on a sheet below.' },
         { type: 'shot', id: 'gig-workspace-admin', caption: 'A gig as the admin sees it: header, call times, readiness and fee.' },
