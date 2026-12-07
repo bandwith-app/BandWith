@@ -449,6 +449,7 @@ const basics: AreaModule = {
             "Open the menu (the last tab, or your photo at the top right of Home).",
             "On the current band card, tap **Edit**.",
             "Under **Band logo**, tap **Upload** (or **Change**) and pick an image. Tap the remove button (**Remove logo**) to take it off.",
+            "Under **Calendar color**, leave **Automatic** or tap one of the colors. It marks the band's events on the calendar and on Home for members who play in more than one band ([[calendar-overview]]).",
             "Change the **Band name** if needed.",
             "Start typing in **Home base city** and pick the place from **Suggested places**. Travel fees in quotes are worked out from here.",
             "Add a **Band bio / tagline (optional)**.",

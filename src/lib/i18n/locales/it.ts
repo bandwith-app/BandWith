@@ -5798,6 +5798,17 @@ const dict: Dictionary = {
   "Image saved": "Immagine salvata",
   "Link copied: paste it in your post, or add it to a Story with the link sticker": "Link copiato: incollalo nel post o aggiungilo a una storia con l’adesivo link",
   "Couldn’t share the card. Try again.": "Impossibile condividere la card. Riprova.",
+  "Calendar color": "Colore sul calendario",
+  "Automatic|color": "Automatico",
+  "Marks this band’s events for members who play in more than one band.": "Contrassegna gli eventi di questa band per chi suona in più di una band.",
+  "Violet": "Viola",
+  "Tangerine": "Mandarino",
+  "Teal": "Verde acqua",
+  "Orchid": "Orchidea",
+  "Amber": "Ambra",
+  "Cyan": "Ciano",
+  "Emerald": "Smeraldo",
+  "Moss": "Muschio",
 };
 
 export default dict;

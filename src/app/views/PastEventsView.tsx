@@ -4,7 +4,8 @@ import { cn } from '@/app/components/ui/utils';
 import { EventData } from '@/app/components/dashboard/EventCard';
 import { useT, dateName, intlLocale, localDecimal } from '@/lib/i18n';
 import { parseLocalDate } from '@/lib/dates';
-import { Metric } from '@/app/components/bw';
+import { BandDot, Metric } from '@/app/components/bw';
+import type { BandColor } from '@/lib/bandColor';
 import { BackButton, Selector } from '@/app/components/bw/Form';
 import { Card } from '@/app/components/bw/Screen';
 import { AcademyHelpButton } from '@/app/components/academy/AcademyHelpButton';
@@ -18,7 +19,7 @@ interface PastEventsViewProps {
   isAdmin?: boolean;
   /** Role in an event's band (events come from every band). Default: `isAdmin`. */
   isAdminOfBand?: (bandId: string) => boolean;
-  bands?: Array<{ id: string; name: string }>;
+  bands?: Array<{ id: string; name: string; color?: BandColor }>;
   userFeeMap?: Record<string, number>;
   /** The viewer's own payout (paid or not), by event id, on gigs they don't manage. */
   userPaidMap?: Record<string, boolean>;
@@ -241,8 +242,10 @@ export const PastEventsView: React.FC<PastEventsViewProps> = ({
                 const day = valid ? String(d!.getDate()).padStart(2, '0') : '--';
                 const mon = valid ? dateName(d!, { month: 'short' }) : t('TBD');
                 const fee = isGig ? feeFor(event) : 0;
+                // People in several bands: the band's dot before its name (lib/bandColor).
+                const bandColor = bands.length > 1 && event.band_id ? bands.find((b) => b.id === event.band_id)?.color : undefined;
                 const meta = [
-                  !isAdmin && bands.length > 1 ? event.band_name : null,
+                  (!isAdmin || bandColor) && bands.length > 1 ? event.band_name : null,
                   event.location?.split(',')[0] || event.clientName,
                   fee > 0 ? shortEuro(fee) : null,
                 ]
@@ -264,7 +267,12 @@ export const PastEventsView: React.FC<PastEventsViewProps> = ({
                     </span>
                     <span className="flex-1 min-w-0 flex flex-col gap-1">
                       <span className="bw-h3 line-clamp-2 [overflow-wrap:anywhere]">{event.title}</span>
-                      {meta && <span className="bw-body-sm text-muted-foreground truncate">{meta}</span>}
+                      {meta && (
+                        <span className="flex items-center gap-1.5 min-w-0 bw-body-sm">
+                          {bandColor && <BandDot color={bandColor} size={8} />}
+                          <span className="text-muted-foreground truncate">{meta}</span>
+                        </span>
+                      )}
                     </span>
                     {pay ? (
                       <span className="flex items-center gap-1.5 shrink-0">

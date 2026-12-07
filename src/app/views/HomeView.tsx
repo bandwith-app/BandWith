@@ -36,6 +36,7 @@ import { holdDay, holdPlace, holdTime } from '@/lib/dateHolds';
 import { yourTurn, TURN_PHONE_LIMIT } from '@/lib/yourTurn';
 import { YourTurnList, type YourTurnHandlers } from '@/app/components/home/YourTurnList';
 import { NextUpCard, NextUpEmpty, type NextUpKind } from '@/app/components/home/NextUpCard';
+import { bandMarks } from '@/lib/bandColor';
 import { ComingUpList, type ComingUpItem } from '@/app/components/home/ComingUpList';
 import { GetStarted, useBandSongCount } from '@/app/components/home/GetStarted';
 import { HomeLabel } from '@/app/components/home/HomeLabel';
@@ -255,7 +256,10 @@ export const HomeView: React.FC<HomeViewProps> = ({
   useCurrency(); // re-render money labels when the band currency changes
   const t = useT();
   // Use the band context for role, fall back to prop for backwards compatibility
-  const { isAdmin: isAdminFromContext, selectedBand: contextBand } = useBand();
+  const { isAdmin: isAdminFromContext, selectedBand: contextBand, bands: myBands } = useBand();
+  // People in several bands: whose event it is, on Next up and Coming up (lib/bandColor).
+  const myBandMarks = useMemo(() => bandMarks(myBands), [myBands]);
+  const bandMarkOf = (event: any) => (event?.band_id ? myBandMarks[event.band_id] : undefined);
   const isAdmin = isAdminFromContext ?? _isAdminProp;
   // Laptop pose: the Band desk covers the whole screen, so the Home under it
   // is out of reach (no taps, focus or screen reader), not just out of sight.
@@ -786,6 +790,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
         <NextUpCard
           event={{ ...nextEvent, eventId: nextId, date: nextDate, event_type: isRehearsalEvent(nextEvent) ? 'rehearsal' : nextEvent.event_type || nextEvent.eventType }}
           kind={upcomingKind(nextEvent)}
+          band={bandMarkOf(nextEvent)}
           isAdmin={!!isAdmin && upcomingKind(nextEvent) !== 'personal'}
           isToday={nextDate === todayIso}
           lineup={eventMembersMap ? eventMembersMap[String(nextEvent.occurrence_of || nextId)] ?? [] : undefined}
@@ -804,6 +809,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
     return {
       key: String(event.id || event.eventId || index),
       kind: upcomingKind(event),
+      band: bandMarkOf(event),
       title: event.title || t('Untitled Event'),
       meta: upcomingMeta(event),
       value: upcomingValue(event),

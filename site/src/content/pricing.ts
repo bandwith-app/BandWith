@@ -33,14 +33,35 @@ export type Plan = {
   name: string;
   /** Who it is for, in one line. */
   who: string;
-  /** Amounts: [amount, period] pairs; Free has one. */
-  price: [string, string][];
+  /** Free: one amount and its period. A paid plan: its monthly and yearly amounts (the switch shows one). */
+  cost: { amount: string; per: string } | { month: string; year: string };
   /** Under the price. */
   unit: string;
   /** What it gives, in order. */
   facts: string[];
   /** Small print under the facts. */
   note?: string;
+};
+
+const amount = (s: string) => Number(s.replace(/[$,]/g, ''));
+
+/** A yearly amount as a month of it, in dollars with cents (149 a year → 12.42 a month). */
+export const perMonth = (year: string) => '$' + (amount(year) / 12).toFixed(2);
+
+/**
+ * What paying yearly saves on the paid plans, in whole percent: the smaller of
+ * Pro's and Bandleader's, so the switch never promises more than a plan gives.
+ */
+export function yearlySaving(): number {
+  return Math.min(
+    ...[FIGURES.pro, FIGURES.bandleader].map((p) => Math.round((1 - amount(p.year) / (amount(p.month) * 12)) * 100)),
+  );
+}
+
+/** Under the paid plans' button, until the plans can be bought (owner, 2026-12-06: from January). */
+export const PAID_SOON = {
+  button: 'Available in January',
+  help: 'A band admin turns it on in the app from January. Everything is free until then.',
 };
 
 const F = FIGURES;
@@ -50,7 +71,7 @@ export const PLANS: Plan[] = [
     id: 'free',
     name: 'Free',
     who: 'For every band that rehearses, plays its dates and keeps its books.',
-    price: [[F.free.price, 'forever']],
+    cost: { amount: F.free.price, per: 'forever' },
     unit: 'Every tool in the app',
     facts: [
       'Songs, lyrics, chords, setlists and rehearsals, no limit',
@@ -67,7 +88,7 @@ export const PLANS: Plan[] = [
     id: 'pro',
     name: 'Pro',
     who: 'For the band that works with clients every month.',
-    price: [[F.pro.month, 'a month'], [F.pro.year, 'a year']],
+    cost: { month: F.pro.month, year: F.pro.year },
     unit: 'Per band. Paid by one person, used by the whole band',
     facts: [
       'Everything in Free',
@@ -84,7 +105,7 @@ export const PLANS: Plan[] = [
     id: 'bandleader',
     name: 'Bandleader',
     who: 'For the person who runs two or more bands.',
-    price: [[F.bandleader.month, 'a month'], [F.bandleader.year, 'a year']],
+    cost: { month: F.bandleader.month, year: F.bandleader.year },
     unit: `Pro on up to ${F.bandleader.bands} bands, one payment`,
     facts: [
       'Pro on every band you run as an admin',
@@ -122,10 +143,15 @@ export const COMPARE: [string, string, string, string][] = [
   ['Free trial', '—', `${F.trialDays} days, no card`, `${F.trialDays} days, no card`],
 ];
 
-/** Founding bands (§0.4). */
+/** Founding bands (§0.4): right after the cards, on the same Monthly / Yearly switch. */
 export const FOUNDING = {
   who: 'A band that created at least one rehearsal or gig during the beta is a founding band. No minimum number of members.',
-  gets: `It gets ${F.founding.months} months of Pro free from the launch. Choose a plan within those ${F.founding.months} months and the founding price stays as long as the subscription is active.`,
+  /** The three steps, [when, what]. */
+  steps: [
+    ['At the launch', `${F.founding.months} months of Pro, free.`],
+    [`Within ${F.founding.months} months`, `Choose Pro or Bandleader within those ${F.founding.months} months.`],
+    ['While you’re subscribed', 'The founding price stays as long as the subscription is active.'],
+  ] as [string, string][],
   keep: 'Switching between monthly and yearly keeps it. Going back to Free ends it.',
 };
 

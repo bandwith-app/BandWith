@@ -29,6 +29,7 @@ const gigs: AreaText = {
             "**Organización de ensayos ({count})**: los sondeos de ensayo abiertos a votación y las propuestas que esperan a un admin. Consulta [[rehearsal-polls-explained]].",
             "La cuadrícula del mes. Usa **Mes anterior** y **Mes siguiente** (las flechas de arriba a la izquierda) o desliza la cuadrícula hacia los lados. **Hoy** aparece arriba a la derecha cuando estás en otro mes.",
             "Cada día con eventos toma el color de su evento. Un número pequeño en un día indica que tiene varios eventos. Hoy lleva un círculo.",
+            "Si estás en dos o más bandas, cada banda tiene su propio color: un punto con borde en el día, junto al nombre de la banda en las tarjetas y en el panel del día, y en las pastillas del filtro por banda. Lo elige un admin en los datos de la banda ([[band-logo-and-details]]).",
             "La leyenda bajo la cuadrícula: **concierto**, **ensayo**, **presupuesto** (solo admins) y **personal**. Los admins con borradores guardados también ven **borrador · solo tú** (un cuadrado discontinuo y apagado).",
             "**Próximos**: una tarjeta por evento, el más cercano primero. Los ensayos periódicos muestran cada una de sus próximas fechas como una tarjeta.",
             "Al final, **{count} eventos pasados** con el enlace **Archivo de eventos pasados**. **Ver todo**, junto a **Próximos**, abre el mismo archivo.",

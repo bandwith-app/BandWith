@@ -87,7 +87,8 @@ import { USER } from "@/app/data/user";
 import { EventItem, EventStatus } from "@/app/data/events";
 import { ChatType, ChatFilterType, ChatItem } from "@/app/data/chats";
 import { NotificationItem } from "@/app/data/notifications";
-import type { Band } from "@/app/data/bands";
+import { toUiBand, type Band } from "@/app/data/bands";
+import { bandMarks } from "@/lib/bandColor";
 import type { BandWithMembers } from "@/lib/services/bands";
 import { useOnlinePresence, refreshPresenceBands } from "@/lib/services/presence";
 
@@ -889,7 +890,11 @@ export default function AuthenticatedApp() {
     return map;
   }, [realBands, realBand]);
 
-  const formattedBands = useMemo(() => realBands?.map(b => ({ id: b.id, name: b.name })) || [], [realBands]);
+  // With their dots for people in several bands (lib/bandColor): none with one band.
+  const formattedBands = useMemo(() => {
+    const marks = bandMarks(realBands);
+    return realBands?.map(b => ({ id: b.id, name: b.name, color: marks[b.id]?.color })) || [];
+  }, [realBands]);
 
   const events = useMemo(() => {
     if (masterEventsList && masterEventsList.length > 0) {
@@ -1644,17 +1649,7 @@ export default function AuthenticatedApp() {
         plan: 'Free',
       } as Band;
     }
-    if (realBand) {
-      return {
-        id: uuidToNumericId(realBand.id),
-        name: realBand.name,
-        role: realBand.user_role === "admin" ? "ADMIN" : "MEMBER",
-        initials: realBand.name.split(" ").map((w) => w[0]).join("").slice(0, 2).toUpperCase(),
-        members: realBand.member_count,
-        genre: realBand.genre || "",
-        plan: realBand.plan === "pro" || realBand.plan === "enterprise" ? "Pro" : "Free",
-      } as Band;
-    }
+    if (realBand) return toUiBand(realBand);
     // Fallback: when no real band exists yet, create a placeholder from onboarding data
     return {
       id: 0,
@@ -1667,6 +1662,9 @@ export default function AuthenticatedApp() {
     } as Band;
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `locale` re-labels the placeholders
   }, [realBand, isSolo, user, locale]);
+
+  // The bands as the header, the identity hub and the switcher list them.
+  const uiBands = useMemo(() => (realBands ?? []).map(toUiBand), [realBands]);
 
   // By id: two bands can share a name.
   const setSelectedBand = (band: Band) => {
@@ -4587,7 +4585,7 @@ export default function AuthenticatedApp() {
       }}>
         <Header
           activeTab={activeTab} selectedBand={selectedBand}
-          bands={realBands.length > 0 ? realBands.map((b) => ({ id: uuidToNumericId(b.id), name: b.name, role: b.user_role === "admin" ? "ADMIN" : "MEMBER", initials: b.name.split(" ").map((w) => w[0]).join("").slice(0, 2).toUpperCase(), members: b.member_count, genre: b.genre || "", plan: (b.plan === "pro" || b.plan === "enterprise") ? "Pro" : "Free" } as Band)) : []}
+          bands={uiBands}
           onOpenBandSwitcher={() => setIsBandSwitcherOpen(true)}
           filteredEventsCount={visuallyFilteredEvents.length} totalEventsCount={events.length}
           eventView={eventView} setEventView={setEventView}
@@ -4699,7 +4697,7 @@ export default function AuthenticatedApp() {
             refetchChats?.();
             refetchEvents();
           }}
-          bands={realBands.length > 0 ? realBands.map((b) => ({ id: uuidToNumericId(b.id), name: b.name, role: b.user_role === "admin" ? "ADMIN" : "MEMBER", initials: b.name.split(" ").map((w) => w[0]).join("").slice(0, 2).toUpperCase(), members: b.member_count, genre: b.genre || "", plan: (b.plan === "pro" || b.plan === "enterprise") ? "Pro" : "Free" } as Band)) : []}
+          bands={uiBands}
           selectedBand={selectedBand}
           setSelectedBand={setSelectedBand}
           notificationGroups={notificationGroups}
@@ -4757,7 +4755,7 @@ export default function AuthenticatedApp() {
         <SwitchBandPopup
           isOpen={isBandSwitcherOpen}
           onClose={() => setIsBandSwitcherOpen(false)}
-          bands={realBands.length > 0 ? realBands.map((b) => ({ id: uuidToNumericId(b.id), name: b.name, role: b.user_role === "admin" ? "ADMIN" : "MEMBER", initials: b.name.split(" ").map((w) => w[0]).join("").slice(0, 2).toUpperCase(), members: b.member_count, genre: b.genre || "", plan: (b.plan === "pro" || b.plan === "enterprise") ? "Pro" : "Free" } as Band)) : []}
+          bands={uiBands}
           selectedBand={selectedBand}
           onSelectBand={setSelectedBand}
           onAddNewBand={handleRequestCreateBand}
