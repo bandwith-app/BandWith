@@ -301,6 +301,22 @@
 :root[data-bw-rail-host][data-bw-posture="tabletop"] .bw-rail-sheet.bw-sheet > .shrink-0:first-child .bw-h1 {
   font-size: 28px;
 }
+/* A sheet that asks for room (`bw-sheet-roomy`: Share this gig, with its card
+   to show whole) on a phone or a closed Duo turned on its side: it may rise
+   to the top of the screen, and its header gives up the drag bar and the big
+   title, as on the Deck above. With 390 pt of height the card had 40 pt. */
+@media (max-height: 520px) and (min-width: 600px) {
+  :root:not([data-bw-wide]):not([data-bw-posture="tabletop"]) .bw-sheet.bw-sheet-roomy {
+    max-height: calc(100dvh - var(--safe-top, 0px) - 4px);
+  }
+  :root:not([data-bw-wide]):not([data-bw-posture="tabletop"]) .bw-sheet.bw-sheet-roomy > .shrink-0:first-child > span:first-child {
+    display: none;
+  }
+  :root:not([data-bw-wide]):not([data-bw-posture="tabletop"]) .bw-sheet.bw-sheet-roomy > .shrink-0:first-child .bw-h1 {
+    font-size: 24px;
+    line-height: 1.1;
+  }
+}
 /* Keyboard up in Laptop pose: the keyboard takes the Deck, and the web view
    ends at the fold (native resize). Sheets then rise onto the Display above
    it, as on an upright phone, instead of keeping a Deck-sized slot that only
@@ -318,6 +334,15 @@
   padding-bottom: 12px !important;
 }
 :root[data-bw-posture="tabletop"][data-keyboard="open"] .bw-duo-rail {
+  display: none !important;
+}
+/* A form open in the page (band details): the dock steps away, as it does
+   while typing. A phone on its side and the Deck in Laptop pose are shorter
+   than the form, so a field always waited under the dock ("Home base city",
+   12-06). Tablets lay the page out beside or above their bar, and the Duo's
+   rail stands at the side in its other poses: nothing to move there. */
+:root[data-bw-form-open]:not([data-bw-wide]) .bw-nav-bar,
+:root[data-bw-form-open][data-bw-posture="tabletop"] .bw-duo-rail {
   display: none !important;
 }
 :root[data-bw-rail-host][data-bw-posture="tabletop"] header,
@@ -916,6 +941,17 @@ html.is-native:not(.is-android) :is(.bw-pane-detail.fixed.inset-0, .bw-sheet.fix
    results or the field being typed in (worst on a phone in landscape). */
 html[data-keyboard="open"] .bw-nav-bar {
   display: none !important;
+}
+/* Phones: the tab bar floats over the page, so what is brought into view
+   (a field or button taking focus, a row tapped while half hidden, Tab,
+   scrollIntoView) rests above it, never under it: in the band details form
+   Cancel / Save details stayed under the bar, and so did the last gigs of a
+   calendar day (12-06). Tablets lay the page out beside or above their bar
+   (tablet.css) and the Duo has its own clearances (rail, Deck bar above).
+   Not while typing: the bar is away and the keyboard's own focus scroll
+   places the field. */
+:root:not([data-bw-wide]):not([data-bw-rail-host]):not([data-keyboard="open"]) :is(.bw-pane-main, .bw-pane-hub) {
+  scroll-padding-bottom: var(--content-bottom-clearance);
 }
 /* The poll builder's Back / Publish bar likewise sat over the venue
    suggestions of its Location field; it comes back with the keyboard down. */

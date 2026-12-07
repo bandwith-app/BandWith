@@ -67,6 +67,39 @@ describe('Share this gig: an admin', () => {
     expect(within(sheet()).queryByRole('button', { name: 'Copy link' })).toBeNull();
   });
 
+  it('switching Public gig on brings the new link into view (Copy link joins the buttons under it)', async () => {
+    const into = vi.fn();
+    const was = Element.prototype.scrollIntoView;
+    Element.prototype.scrollIntoView = into;
+    try {
+      render(<Harness read={ready(null)} />);
+      // Nothing moves while the sheet opens.
+      await waitFor(() => expect(m.render).toHaveBeenCalled());
+      expect(into).not.toHaveBeenCalled();
+      fireEvent.click(within(sheet()).getByRole('switch', { name: 'Public gig' }));
+      const line = await waitFor(() => within(sheet()).getByTestId('public-gig-link'));
+      await waitFor(() => expect(into).toHaveBeenCalled());
+      expect(into.mock.instances[into.mock.instances.length - 1]).toBe(line);
+      expect(into.mock.calls[into.mock.calls.length - 1][0]).toMatchObject({ block: 'nearest' });
+    } finally {
+      Element.prototype.scrollIntoView = was;
+    }
+  });
+
+  it('a gig that is public already opens on its card: nothing scrolls', async () => {
+    const into = vi.fn();
+    const was = Element.prototype.scrollIntoView;
+    Element.prototype.scrollIntoView = into;
+    try {
+      render(<Harness read={ready(link({ isPublic: true }))} />);
+      await waitFor(() => expect(within(sheet()).getByTestId('public-gig-link')).toBeTruthy());
+      await new Promise((r) => setTimeout(r, 30));
+      expect(into).not.toHaveBeenCalled();
+    } finally {
+      Element.prototype.scrollIntoView = was;
+    }
+  });
+
   it('Story draws the 9:16 card', async () => {
     render(<Harness read={ready(null)} />);
     fireEvent.click(within(sheet()).getByRole('button', { name: 'Story' }));

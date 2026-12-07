@@ -1,5 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { useLaptopPose } from '@/app/components/duo/FoldSplit';
+import { useRevealOnOpen } from '@/app/hooks/useRevealOnOpen';
+import { useDockAway } from '@/app/hooks/useDockAway';
 import { readLocalPref, loadNotificationPrefs, saveNotificationPrefs } from '@/lib/services/notificationPrefs';
 import { exportMyData } from '@/lib/services/dataExport';
 import { holdPushStateOnFailure, restorePushStateAfterWipe } from '@/lib/pushRevocation';
@@ -174,6 +176,8 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
   };
 
   const [isEditingBandDetails, setIsEditingBandDetails] = useState(false);
+  // The form opens inside the band's card: it comes into view, clear of the tab bar.
+  const bandFormRef = useRevealOnOpen<HTMLFormElement>(isEditingBandDetails);
   const [editBandName, setEditBandName] = useState('');
   const [editBandDescription, setEditBandDescription] = useState('');
   const [editBandCity, setEditBandCity] = useState('');
@@ -231,11 +235,14 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
     setSavingBandDetails(true);
     try {
       if (activeBandDetails?.id) {
+        // "Remove logo": the band had one and the form has none now.
+        const logoRemoved = !!activeBandDetails.logo_url && !editBandLogoUrl;
         await updateBand(activeBandDetails.id, {
           name: trimmedName,
           description: editBandDescription.trim() || undefined,
           home_base_address: editBandCity.trim() || undefined,
-          logo_url: editBandLogoUrl || undefined,
+          // null takes the logo away; leaving the key out kept the old one (12-06).
+          logo_url: editBandLogoUrl || null,
           // Only when changed: the other settings are not rewritten from a copy that may be old.
           ...(editBandColor !== savedBandColor ? { settings: withBandColor(activeBandDetails.settings, editBandColor) } : {}),
         });
@@ -244,7 +251,8 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
         await saveBandPricing({
           ...currentPricing,
           band_id: activeBandDetails.id,
-          band_logo_url: editBandLogoUrl || currentPricing.band_logo_url || '',
+          // Removed here: off the quotes too. A band with no logo of its own keeps the one its quotes have.
+          band_logo_url: logoRemoved ? '' : editBandLogoUrl || currentPricing.band_logo_url || '',
           band_origin_address: editBandCity.trim() || currentPricing.band_origin_address || '',
           ...(editBandCoords
             ? { band_origin_lat: editBandCoords.lat, band_origin_lng: editBandCoords.lng }
@@ -372,6 +380,8 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
   const roleLabel = selectedBand.role || (profile?.role ? profile.role.toUpperCase() : 'MEMBER');
   // Admin of a band: with no band there is nothing to run (no Edit, settings or pricing).
   const isAdmin = !isSolo && (isBandAdmin || roleLabel === 'ADMIN');
+  // The band form is open: the dock is away, so no field of it waits under it.
+  useDockAway(isEditingBandDetails && isAdmin);
 
   const rosterMembers = activeBandDetails?.members || [];
   const lineupCount =
@@ -675,6 +685,7 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
               <AnimatePresence initial={false}>
                 {isEditingBandDetails && isAdmin && (
                   <motion.form
+                    ref={bandFormRef}
                     initial={{ height: 0, opacity: 0 }}
                     animate={{ height: 'auto', opacity: 1 }}
                     exit={{ height: 0, opacity: 0 }}

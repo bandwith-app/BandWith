@@ -1,5 +1,6 @@
 import React, { useState, useMemo, useRef, useEffect, useCallback } from 'react';
 import { motion, AnimatePresence, useMotionValue, animate } from 'motion/react';
+import { useRevealOnOpen } from '@/app/hooks/useRevealOnOpen';
 import { 
   ArrowUpRight,
   ArrowLeft,
@@ -380,6 +381,8 @@ export const EventsView: React.FC<EventsViewProps> = ({
     return () => window.removeEventListener('scroll', handleScroll, { capture: true });
   }, [warningPopoverId, suggestionPopoverId]);
   const [dayPickerEvents, setDayPickerEvents] = useState<EventData[] | null>(null);
+  // The day's panel opens under the month: it comes into view, clear of the tab bar.
+  const dayPanelRef = useRevealOnOpen<HTMLDivElement>(dayPickerEvents?.length ? dayPickerEvents[0].date : null);
 
   const todayStr = useMemo(() => {
     const d = new Date();
@@ -1268,7 +1271,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
                       const [yy, mm, dd] = key.split('-').map(Number);
                       const sel = new Date(yy, (mm || 1) - 1, dd || 1);
                       return (
-                        <div data-testid="day-picker" className="dark mt-4 rounded-[24px] bg-sheet text-sheet-foreground p-5 flex flex-col gap-4">
+                        <div ref={dayPanelRef} data-testid="day-picker" className="dark mt-4 rounded-[24px] bg-sheet text-sheet-foreground p-5 flex flex-col gap-4">
                           <div className="flex items-start justify-between gap-3">
                             <div className="flex flex-col gap-1">
                               <span className="bw-label-sm">{sel.toLocaleDateString(intlLocale(), { weekday: 'long' })}</span>

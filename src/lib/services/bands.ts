@@ -311,7 +311,8 @@ export const createBand = async (bandData: {
 
 export const updateBand = async (
   bandId: string,
-  updates: Partial<Band>
+  // logo_url: null takes the logo away (leaving the key out keeps it).
+  updates: Partial<Omit<Band, 'logo_url'>> & { logo_url?: string | null }
 ): Promise<{ data: Band | null; error: Error | null }> => {
   try {
     const { data, error } = await supabase
