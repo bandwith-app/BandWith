@@ -42,6 +42,15 @@ export const checkoutOpen = (o: CheckoutOffer | null | undefined): boolean => !!
 /** Where this build can take a payment itself: the web app (the demo too). */
 export const checkoutHere = (platform = Capacitor.getPlatform()): boolean => platform === 'web';
 
+/**
+ * The "Test checkout (sandbox)" note under the buttons of the listed test
+ * band: on the web only, for the owner. The phone and tablet apps never show
+ * it, since store review rejects test or beta wording (App Store 2.2); the
+ * review notes say the purchases there are sandbox.
+ */
+export const sandboxNoteShown = (offers: readonly CheckoutOffer[], platform = Capacitor.getPlatform()): boolean =>
+  platform === 'web' && offers.some((o) => !o.ok);
+
 export function checkoutRefusal(reason: string | null | undefined): string {
   switch (reason) {
     case 'already_paid':
