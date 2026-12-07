@@ -1,0 +1,84 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+/**
+ * A Capacitor plugin is a Proxy: every property, `then` included, is a call to
+ * native code. Awaiting it (or resolving a Promise with it) calls a native
+ * `then` that does not exist ("Purchases.then() is not implemented on ios")
+ * and never settles, so prices, purchase and restore hung on iOS (L9, 12-07).
+ */
+const native = vi.hoisted(() => {
+  const calls: string[] = [];
+  const offerings = {
+    all: {
+      default: {
+        availablePackages: [
+          { identifier: '$rc_monthly', product: { priceString: '$14.99' } },
+          { identifier: '$rc_annual', product: { priceString: '$149.99' } },
+        ],
+      },
+    },
+  };
+  const impl: Record<string, (o?: unknown) => Promise<unknown>> = {
+    isConfigured: async () => ({ isConfigured: false }),
+    configure: async () => undefined,
+    logIn: async () => ({ customerInfo: { activeSubscriptions: [] } }),
+    getOfferings: async () => offerings,
+    getCustomerInfo: async () => ({ customerInfo: { activeSubscriptions: [] } }),
+    setAttributes: async () => undefined,
+    purchasePackage: async () => ({ customerInfo: { activeSubscriptions: ['bw_pro_monthly'] } }),
+    restorePurchases: async () => ({ customerInfo: { activeSubscriptions: [] } }),
+  };
+  // Like Capacitor's registerPlugin proxy: any name is a native method; unknown ones never answer.
+  const Purchases = new Proxy(
+    {},
+    {
+      get: (_t, prop) => {
+        if (typeof prop !== 'string') return undefined;
+        return (o?: unknown) => {
+          calls.push(prop);
+          return impl[prop] ? impl[prop](o) : new Promise(() => {});
+        };
+      },
+    },
+  );
+  return { calls, Purchases };
+});
+
+vi.mock('@revenuecat/purchases-capacitor', () => ({ Purchases: native.Purchases }));
+vi.mock('@/lib/supabase', () => ({
+  isDemoMode: false,
+  supabase: { auth: { getUser: async () => ({ data: { user: { id: 'u1' } } }) } },
+}));
+
+import { buyInStore, fetchStorePrices, restoreInStore } from '../storePurchase';
+import type { CheckoutOffer } from '../checkout';
+
+const offer: CheckoutOffer = { ok: true, reason: null, plan: 'pro', offering: 'standard', sandbox: false };
+const within = <T>(p: Promise<T>, ms = 1000) =>
+  Promise.race([p, new Promise<never>((_, reject) => setTimeout(() => reject(new Error('hung: the plugin was awaited')), ms))]);
+
+describe('store purchase: the RevenueCat plugin is never awaited as a value', () => {
+  afterEach(() => vi.unstubAllEnvs());
+
+  it('prices arrive from the store', async () => {
+    vi.stubEnv('VITE_REVENUECAT_IOS_KEY', 'appl_test');
+    await expect(within(fetchStorePrices('apple', offer))).resolves.toEqual({ month: '$14.99', year: '$149.99' });
+    expect(native.calls).not.toContain('then');
+  });
+
+  it('a purchase reaches the store and finishes', async () => {
+    vi.stubEnv('VITE_REVENUECAT_IOS_KEY', 'appl_test');
+    const done = vi.fn();
+    await expect(within(buyInStore('apple', 'b1', offer, 'month', done))).resolves.toEqual({ status: 'done' });
+    expect(done).toHaveBeenCalledTimes(1);
+    expect(native.calls).toContain('purchasePackage');
+    expect(native.calls).not.toContain('then');
+  });
+
+  it('restore reaches the store and finishes', async () => {
+    vi.stubEnv('VITE_REVENUECAT_IOS_KEY', 'appl_test');
+    await expect(within(restoreInStore('apple', () => {}))).resolves.toEqual({ status: 'done' });
+    expect(native.calls).toContain('restorePurchases');
+    expect(native.calls).not.toContain('then');
+  });
+});

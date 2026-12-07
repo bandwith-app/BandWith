@@ -92,12 +92,20 @@ export const STORE_MANAGE_URL: Record<Store, string> = {
 };
 
 type PurchasesApi = typeof import('@revenuecat/purchases-capacitor').Purchases;
-let sdk: Promise<PurchasesApi> | null = null;
+/**
+ * The plugin is a Capacitor Proxy: every property is a native call, `then`
+ * included. Awaiting it, or resolving a Promise with it, calls a native
+ * `then` that never answers ("Purchases.then() is not implemented on ios")
+ * and everything hangs. So it only ever travels inside this box.
+ */
+type PurchasesBox = { api: PurchasesApi };
+let sdk: Promise<PurchasesBox> | null = null;
 let configuredFor: string | null = null;
 
-async function purchases(store: Store, userId: string): Promise<PurchasesApi> {
-  sdk ??= import('@revenuecat/purchases-capacitor').then((m) => m.Purchases);
-  const P = await sdk;
+async function purchases(store: Store, userId: string): Promise<PurchasesBox> {
+  sdk ??= import('@revenuecat/purchases-capacitor').then((m) => ({ api: m.Purchases }));
+  const box = await sdk;
+  const P = box.api;
   const key = storeKey(store);
   if (!key) throw { code: 'unavailable' };
   if (configuredFor === null) {
@@ -109,7 +117,7 @@ async function purchases(store: Store, userId: string): Promise<PurchasesApi> {
     await P.logIn({ appUserID: userId });
     configuredFor = userId;
   }
-  return P;
+  return box;
 }
 
 async function currentUserId(): Promise<string | null> {
@@ -132,7 +140,7 @@ export async function buyInStore(store: Store, bandId: string, offer: CheckoutOf
     }
     const userId = await currentUserId();
     if (!userId) return storeOutcome(null);
-    const P = await purchases(store, userId);
+    const P = (await purchases(store, userId)).api;
     const { customerInfo } = await P.getCustomerInfo();
     if (appleHasOne(store, customerInfo.activeSubscriptions)) return storeOutcome({ code: 'apple_has_one' });
     const pkg = pickPackage(await P.getOfferings(), offer, period);
@@ -155,7 +163,7 @@ export async function restoreInStore(store: Store, onDone: () => void): Promise<
     }
     const userId = await currentUserId();
     if (!userId) return storeOutcome(null);
-    const P = await purchases(store, userId);
+    const P = (await purchases(store, userId)).api;
     await P.restorePurchases();
     onDone();
     return { status: 'done' };
@@ -184,7 +192,7 @@ export async function fetchStorePrices(store: Store, offer: CheckoutOffer): Prom
   try {
     const userId = await currentUserId();
     if (!userId) return {};
-    const P = await purchases(store, userId);
+    const P = (await purchases(store, userId)).api;
     return storePriceStrings(await P.getOfferings(), offer);
   } catch {
     return {};
