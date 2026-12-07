@@ -9,7 +9,8 @@ import { bandleaderAdvice, useBandleaderOffer } from '@/lib/bandleader';
 import { BandleaderCard } from './BandleaderCard';
 import { founderLines, useFounderStatus } from '@/lib/founding';
 import { checkoutHere, checkoutOpen, openCheckout, portalUrl, sandboxNoteShown, useCheckoutOffer, type CheckoutOffer, type Period } from '@/lib/checkout';
-import { buyInStore, restoreInStore, storeFor, storeHere, storeManageUrl, useStoreHasOne, useStorePrices, type StoreResult } from '@/lib/storePurchase';
+import { openStoreManage } from '@/lib/storeManage';
+import { buyInStore, restoreInStore, storeFor, storeHere, useStoreHasOne, useStorePrices, type StoreResult } from '@/lib/storePurchase';
 import { LegalSheet, type LegalDoc } from '@/app/components/legal/LegalSheet';
 import { PillButton } from '@/app/components/bw';
 import { PLAN_SITE_URL, noticeDate, planLine, planName, planNotice, planUsageRows } from '@/lib/planText';
@@ -106,7 +107,12 @@ export const PlanSection: React.FC = () => {
   const manage = async () => {
     if (!band?.id) return;
     if (appStore && storeManage) {
-      void openExternal(await storeManageUrl(appStore));
+      const bandId = String(band.id);
+      // iOS: StoreKit's sheet, closed again by now; a change made there shows at once.
+      if ((await openStoreManage(appStore)) === 'sheet') {
+        setStoreTick((n) => n + 1);
+        refresh(bandId);
+      }
       return;
     }
     const url = await portalUrl(String(band.id));

@@ -18,8 +18,15 @@ const h = vi.hoisted(() => ({
   hasOne: false,
   buyInStore: vi.fn(),
   storeManageUrl: vi.fn(async (s: string) => (s === 'apple' ? 'https://apps.apple.com/account/subscriptions' : 'https://play.google.com/store/account/subscriptions')),
-  openExternal: vi.fn(async () => {}),
+  openExternal: vi.fn(async (_url: string) => {}),
   portalUrl: vi.fn(async () => null),
+  invalidatePlan: vi.fn(async () => {}),
+  hasOneKeys: [] as string[],
+  // The store's Manage subscription; the page by default, as on Android.
+  openStoreManage: vi.fn(async (s: string) => {
+    await h.openExternal(await h.storeManageUrl(s));
+    return 'page';
+  }),
 }));
 
 vi.mock('@capacitor/core', async (orig) => ({
@@ -27,7 +34,7 @@ vi.mock('@capacitor/core', async (orig) => ({
   Capacitor: { getPlatform: () => h.platform ?? (h.store === 'google' ? 'android' : 'ios'), isNativePlatform: () => true },
 }));
 vi.mock('@/lib/BandContext', () => ({ useOptionalBand: () => ({ selectedBand: { id: 'b2', name: 'App Review Band' } }) }));
-vi.mock('@/lib/usePlan', () => ({ usePlan: () => h.ent, invalidatePlan: vi.fn(async () => {}) }));
+vi.mock('@/lib/usePlan', () => ({ usePlan: () => h.ent, invalidatePlan: h.invalidatePlan }));
 vi.mock('@/lib/trial', () => ({ useTrialOffer: () => null, startTrial: vi.fn() }));
 vi.mock('@/lib/bandleader', () => ({ useBandleaderOffer: () => ({ eligible: true }), bandleaderAdvice: () => null }));
 vi.mock('@/lib/founding', () => ({ useFounderStatus: () => null, founderLines: () => null }));
@@ -57,10 +64,14 @@ vi.mock('@/lib/storePurchase', () => ({
   storeFor: (p: string) => (p === 'ios' ? 'apple' : p === 'android' ? 'google' : null),
   storeHere: () => h.store,
   storeManageUrl: h.storeManageUrl,
-  useStoreHasOne: () => h.hasOne,
+  useStoreHasOne: (_s: unknown, key: string) => {
+    h.hasOneKeys.push(key);
+    return h.hasOne;
+  },
   useStorePrices: () => ({}),
 }));
 vi.mock('@/lib/nativeFiles', () => ({ openExternal: h.openExternal }));
+vi.mock('@/lib/storeManage', () => ({ openStoreManage: h.openStoreManage }));
 vi.mock('@/app/components/legal/LegalSheet', () => ({ LegalSheet: () => null }));
 vi.mock('../BandleaderCard', () => ({ BandleaderCard: () => null }));
 
@@ -80,6 +91,9 @@ beforeEach(() => {
   h.storeManageUrl.mockClear();
   h.openExternal.mockClear();
   h.portalUrl.mockClear();
+  h.invalidatePlan.mockClear();
+  h.openStoreManage.mockClear();
+  h.hasOneKeys = [];
 });
 afterEach(cleanup);
 
@@ -204,5 +218,25 @@ describe('Plan: Manage subscription is never out of reach in the store apps', ()
     h.platform = 'android';
     render(<PlanSection />);
     expect(manageRow()).toBeNull();
+  });
+
+  /*
+   * TestFlight 202612071403: the App Store page lists no TestFlight or sandbox
+   * subscription. On iOS the row opens StoreKit's sheet, and once it closes
+   * the screen asks the store and the plan again (an upgrade shows at once).
+   */
+  it('iOS: the row opens the store’s own sheet, then reads the store and the plan again', async () => {
+    h.hasOne = true;
+    let close!: () => void;
+    h.openStoreManage.mockImplementationOnce(() => new Promise((r) => (close = () => r('sheet'))));
+    render(<PlanSection />);
+    const before = h.hasOneKeys[h.hasOneKeys.length - 1];
+    fireEvent.click(manageRow()!);
+    await waitFor(() => expect(h.openStoreManage).toHaveBeenCalledWith('apple'));
+    expect(h.openExternal).not.toHaveBeenCalled();
+    expect(h.invalidatePlan).not.toHaveBeenCalled();
+    close();
+    await waitFor(() => expect(h.invalidatePlan).toHaveBeenCalledWith('b2'));
+    expect(h.hasOneKeys[h.hasOneKeys.length - 1]).not.toBe(before);
   });
 });
