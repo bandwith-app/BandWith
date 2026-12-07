@@ -56,7 +56,9 @@ describe('store purchase (L7b): the phone and tablet apps buy through the stores
   it('what the store says, in words; cancelling is not an error', () => {
     expect(storeOutcome({ code: '1', userCancelled: true })).toEqual({ status: 'cancelled' });
     expect(storeOutcome({ code: '20' })).toEqual({ status: 'pending' });
-    expect(storeOutcome({ code: 'apple_has_one' })).toEqual({ status: 'error', error: 'This account already has an App Store subscription. Use Manage subscription to change it.' });
+    // "Use Manage subscription": the screen must offer it right there (TestFlight 12-07, a dead end on a free band).
+    expect(storeOutcome({ code: 'apple_has_one' })).toEqual({ status: 'error', error: 'This account already has an App Store subscription. Use Manage subscription to change it.', manage: true });
+    expect(storeOutcome({ code: '6' })).toEqual({ status: 'error', error: 'This account already pays for this plan. Use Manage subscription to change it.', manage: true });
     expect(storeOutcome({ code: 'unavailable' })).toEqual({ status: 'error', error: 'This plan is not available in the store yet.' });
     expect(storeOutcome(new Error('x'))).toEqual({ status: 'error', error: 'Could not complete the purchase. Try again.' });
   });

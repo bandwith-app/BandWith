@@ -1248,20 +1248,20 @@ function demoCheckoutOffer(band: string, plan: string) {
   return { ok: reason === null, reason, plan, offering: founder ? 'founder' : 'standard', sandbox: false };
 }
 
-/** The demo's checkout: what Paddle's webhook would write, at once. */
-function demoCheckout(band: string, plan: string, period: string) {
+/** The demo's checkout: what Paddle's (or the store's) webhook would write, at once. */
+function demoCheckout(band: string, plan: string, period: string, source: 'paddle' | 'apple' | 'google' = 'paddle') {
   const offer = demoCheckoutOffer(band, plan);
   if (!offer.ok) return false;
   const id = `demo-${plan}-${Date.now()}`;
   const end = new Date(Date.now() + (period === 'year' ? 365 : 30) * 86_400_000).toISOString();
-  table('billing_accounts').push({ id, payer_user_id: DEMO_USER.id, plan, status: 'active', provider: 'paddle', current_period_end: end, founding: offer.offering === 'founder', band_id: plan === 'pro' ? band : null });
+  table('billing_accounts').push({ id, payer_user_id: DEMO_USER.id, plan, period, status: 'active', provider: source, current_period_end: end, founding: offer.offering === 'founder', band_id: plan === 'pro' ? band : null });
   const bands = plan === 'pro'
     ? [band]
     : table('band_members').filter((r) => r.user_id === DEMO_USER.id && r.role === 'admin' && r.is_active !== false).map((r) => String(r.band_id));
   for (const b of bands) {
     const rows = table('band_plans');
     const i = rows.findIndex((r) => r.band_id === b);
-    const next = { band_id: b, billing_account_id: id, plan, source: 'paddle', status: 'active' };
+    const next = { band_id: b, billing_account_id: id, plan, source, status: 'active' };
     if (i >= 0) rows[i] = next;
     else rows.push(next);
   }
@@ -1611,7 +1611,16 @@ const rpcOnline = (fn: string, args: Row = {}) => {
       break;
     }
     case 'bw_demo_checkout': {
-      if (!demoCheckout(String(args.p_band_id), String(args.p_plan), String(args.p_period))) error = { message: 'BW_CHECKOUT', code: 'P0001' };
+      const source = args.p_source === 'apple' || args.p_source === 'google' ? args.p_source : 'paddle';
+      if (!demoCheckout(String(args.p_band_id), String(args.p_plan), String(args.p_period), source)) error = { message: 'BW_CHECKOUT', code: 'P0001' };
+      break;
+    }
+    // The demo's store account: the products its payer has live through this store (bw_pro_monthly, …).
+    case 'bw_demo_store_subscriptions': {
+      const live = ['active', 'trialing', 'past_due'];
+      data = table('billing_accounts')
+        .filter((a) => a.payer_user_id === DEMO_USER.id && a.provider === args.p_source && live.includes(String(a.status)))
+        .map((a) => `bw_${a.plan}_${a.period === 'year' ? 'annual' : 'monthly'}`);
       break;
     }
     // Founding bands (220): the demo's plan_founders rows, same rules as the server.

@@ -15,7 +15,9 @@
  * Apple allows one live subscription per subscription group and Apple ID, so
  * an iOS account that already pays through the App Store is sent to Manage
  * subscription instead of a second purchase that Apple would turn into a
- * change of the first one.
+ * change of the first one. Every answer that says "use Manage subscription"
+ * carries `manage`, and the screen offers it right there (TestFlight 12-07:
+ * on a band still on Free there was no way to it).
  */
 import { useEffect, useState } from 'react';
 import { Capacitor } from '@capacitor/core';
@@ -71,7 +73,8 @@ export const isOurSubscription = (productId: string): boolean => /^bw_(pro|bandl
 export const appleHasOne = (store: Store | null, activeSubscriptions: readonly string[] | null | undefined): boolean =>
   store === 'apple' && (activeSubscriptions ?? []).some(isOurSubscription);
 
-export type StoreResult = { status: 'done' } | { status: 'cancelled' } | { status: 'pending' } | { status: 'error'; error: string };
+/** `manage`: the way out is the store's Manage subscription, so the screen shows it with the error. */
+export type StoreResult = { status: 'done' } | { status: 'cancelled' } | { status: 'pending' } | { status: 'error'; error: string; manage?: true };
 
 /** What the store said, in the shape the screen shows. */
 export function storeOutcome(e: unknown): StoreResult {
@@ -79,8 +82,8 @@ export function storeOutcome(e: unknown): StoreResult {
   const cancelled = e && typeof e === 'object' && 'userCancelled' in e && (e as { userCancelled: unknown }).userCancelled === true;
   if (code === '1' || cancelled) return { status: 'cancelled' };
   if (code === '20') return { status: 'pending' };
-  if (code === '6') return { status: 'error', error: t('This account already pays for this plan. Use Manage subscription to change it.') };
-  if (code === 'apple_has_one') return { status: 'error', error: t('This account already has an App Store subscription. Use Manage subscription to change it.') };
+  if (code === '6') return { status: 'error', error: t('This account already pays for this plan. Use Manage subscription to change it.'), manage: true };
+  if (code === 'apple_has_one') return { status: 'error', error: t('This account already has an App Store subscription. Use Manage subscription to change it.'), manage: true };
   if (code === 'unavailable') return { status: 'error', error: t('This plan is not available in the store yet.') };
   return { status: 'error', error: t('Could not complete the purchase. Try again.') };
 }
@@ -133,7 +136,8 @@ async function currentUserId(): Promise<string | null> {
 export async function buyInStore(store: Store, bandId: string, offer: CheckoutOffer, period: Period, onDone: () => void): Promise<StoreResult> {
   try {
     if (isDemoMode) {
-      const { error } = await supabase.rpc('bw_demo_checkout', { p_band_id: bandId, p_plan: offer.plan, p_period: period });
+      if (appleHasOne(store, await demoActiveSubscriptions(store))) return storeOutcome({ code: 'apple_has_one' });
+      const { error } = await supabase.rpc('bw_demo_checkout', { p_band_id: bandId, p_plan: offer.plan, p_period: period, p_source: store });
       if (error) return storeOutcome(null);
       onDone();
       return { status: 'done' };
@@ -170,6 +174,64 @@ export async function restoreInStore(store: Store, onDone: () => void): Promise<
   } catch (e) {
     return storeOutcome(e);
   }
+}
+
+/** The demo's stand-in for the store account: the products the demo payer has live through this store. */
+async function demoActiveSubscriptions(store: Store): Promise<string[]> {
+  const { data } = await supabase.rpc('bw_demo_store_subscriptions', { p_source: store });
+  return Array.isArray(data) ? data.map(String) : [];
+}
+
+/** The payer's live subscriptions in this store, as the store knows them (empty when it cannot tell). */
+async function activeSubscriptions(store: Store): Promise<string[]> {
+  if (isDemoMode) return demoActiveSubscriptions(store);
+  const userId = await currentUserId();
+  if (!userId) return [];
+  const P = (await purchases(store, userId)).api;
+  const { customerInfo } = await P.getCustomerInfo();
+  return [...(customerInfo.activeSubscriptions ?? [])];
+}
+
+/** iOS: the App Store account already has one of our plans, so any change goes through Manage subscription. */
+export async function storeHasOne(store: Store): Promise<boolean> {
+  if (store !== 'apple') return false;
+  try {
+    return appleHasOne(store, await activeSubscriptions(store));
+  } catch {
+    return false;
+  }
+}
+
+/** Where Manage subscription goes: the page the store gives for this account, else the store's own page. */
+export async function storeManageUrl(store: Store): Promise<string> {
+  if (isDemoMode) return STORE_MANAGE_URL[store];
+  try {
+    const userId = await currentUserId();
+    if (!userId) return STORE_MANAGE_URL[store];
+    const P = (await purchases(store, userId)).api;
+    const { customerInfo } = await P.getCustomerInfo();
+    const url = customerInfo.managementURL;
+    return typeof url === 'string' && /^https:\/\//.test(url) ? url : STORE_MANAGE_URL[store];
+  } catch {
+    return STORE_MANAGE_URL[store];
+  }
+}
+
+/** Whether the App Store account already has one of our plans; asked again when `key` changes. */
+export function useStoreHasOne(store: Store | null, key: string): boolean {
+  const [hasOne, setHasOne] = useState(false);
+  useEffect(() => {
+    let alive = true;
+    setHasOne(false);
+    if (store !== 'apple') return;
+    void storeHasOne(store).then((v) => {
+      if (alive) setHasOne(v);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [store, key]);
+  return hasOne;
 }
 
 export type StorePrices = Partial<Record<Period, string>>;

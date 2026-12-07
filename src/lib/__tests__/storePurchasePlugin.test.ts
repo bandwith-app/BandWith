@@ -8,6 +8,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
  */
 const native = vi.hoisted(() => {
   const calls: string[] = [];
+  const state = { active: [] as string[], managementURL: null as string | null };
   const offerings = {
     all: {
       default: {
@@ -23,7 +24,7 @@ const native = vi.hoisted(() => {
     configure: async () => undefined,
     logIn: async () => ({ customerInfo: { activeSubscriptions: [] } }),
     getOfferings: async () => offerings,
-    getCustomerInfo: async () => ({ customerInfo: { activeSubscriptions: [] } }),
+    getCustomerInfo: async () => ({ customerInfo: { activeSubscriptions: state.active, managementURL: state.managementURL } }),
     setAttributes: async () => undefined,
     purchasePackage: async () => ({ customerInfo: { activeSubscriptions: ['bw_pro_monthly'] } }),
     restorePurchases: async () => ({ customerInfo: { activeSubscriptions: [] } }),
@@ -41,7 +42,7 @@ const native = vi.hoisted(() => {
       },
     },
   );
-  return { calls, Purchases };
+  return { calls, state, Purchases };
 });
 
 vi.mock('@revenuecat/purchases-capacitor', () => ({ Purchases: native.Purchases }));
@@ -50,7 +51,7 @@ vi.mock('@/lib/supabase', () => ({
   supabase: { auth: { getUser: async () => ({ data: { user: { id: 'u1' } } }) } },
 }));
 
-import { buyInStore, fetchStorePrices, restoreInStore } from '../storePurchase';
+import { buyInStore, fetchStorePrices, restoreInStore, storeHasOne, storeManageUrl } from '../storePurchase';
 import type { CheckoutOffer } from '../checkout';
 
 const offer: CheckoutOffer = { ok: true, reason: null, plan: 'pro', offering: 'standard', sandbox: false };
@@ -58,7 +59,11 @@ const within = <T>(p: Promise<T>, ms = 1000) =>
   Promise.race([p, new Promise<never>((_, reject) => setTimeout(() => reject(new Error('hung: the plugin was awaited')), ms))]);
 
 describe('store purchase: the RevenueCat plugin is never awaited as a value', () => {
-  afterEach(() => vi.unstubAllEnvs());
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    native.state.active = [];
+    native.state.managementURL = null;
+  });
 
   it('prices arrive from the store', async () => {
     vi.stubEnv('VITE_REVENUECAT_IOS_KEY', 'appl_test');
@@ -79,6 +84,30 @@ describe('store purchase: the RevenueCat plugin is never awaited as a value', ()
     vi.stubEnv('VITE_REVENUECAT_IOS_KEY', 'appl_test');
     await expect(within(restoreInStore('apple', () => {}))).resolves.toEqual({ status: 'done' });
     expect(native.calls).toContain('restorePurchases');
+    expect(native.calls).not.toContain('then');
+  });
+
+  it('Manage subscription opens the page the store gives for this account', async () => {
+    vi.stubEnv('VITE_REVENUECAT_IOS_KEY', 'appl_test');
+    native.state.managementURL = 'https://apps.apple.com/account/subscriptions?ref=rc';
+    await expect(within(storeManageUrl('apple'))).resolves.toBe('https://apps.apple.com/account/subscriptions?ref=rc');
+    expect(native.calls).not.toContain('then');
+  });
+
+  it('…or the store\'s own subscriptions page when it gives none', async () => {
+    vi.stubEnv('VITE_REVENUECAT_IOS_KEY', 'appl_test');
+    await expect(within(storeManageUrl('apple'))).resolves.toBe('https://apps.apple.com/account/subscriptions');
+    vi.stubEnv('VITE_REVENUECAT_ANDROID_KEY', 'goog_test');
+    await expect(within(storeManageUrl('google'))).resolves.toBe('https://play.google.com/store/account/subscriptions');
+  });
+
+  it('an App Store account that already has one of our plans is known before any tap', async () => {
+    vi.stubEnv('VITE_REVENUECAT_IOS_KEY', 'appl_test');
+    await expect(within(storeHasOne('apple'))).resolves.toBe(false);
+    native.state.active = ['bw_pro_monthly'];
+    await expect(within(storeHasOne('apple'))).resolves.toBe(true);
+    // Google Play keeps one subscription per product, not per group: nothing to ask there.
+    await expect(within(storeHasOne('google'))).resolves.toBe(false);
     expect(native.calls).not.toContain('then');
   });
 });

@@ -9,7 +9,7 @@ import { bandleaderAdvice, useBandleaderOffer } from '@/lib/bandleader';
 import { BandleaderCard } from './BandleaderCard';
 import { founderLines, useFounderStatus } from '@/lib/founding';
 import { checkoutHere, checkoutOpen, openCheckout, portalUrl, sandboxNoteShown, useCheckoutOffer, type CheckoutOffer, type Period } from '@/lib/checkout';
-import { STORE_MANAGE_URL, buyInStore, restoreInStore, storeHere, useStorePrices, type StoreResult } from '@/lib/storePurchase';
+import { buyInStore, restoreInStore, storeHere, storeManageUrl, useStoreHasOne, useStorePrices, type StoreResult } from '@/lib/storePurchase';
 import { LegalSheet, type LegalDoc } from '@/app/components/legal/LegalSheet';
 import { PillButton } from '@/app/components/bw';
 import { PLAN_SITE_URL, noticeDate, planLine, planName, planNotice, planUsageRows } from '@/lib/planText';
@@ -50,21 +50,33 @@ export const PlanSection: React.FC = () => {
   const [buying, setBuying] = useState<string | null>(null);
   const [buyError, setBuyError] = useState<string | null>(null);
   const [buyNote, setBuyNote] = useState<string | null>(null);
+  // The store said "use Manage subscription": the row shows right under its message (TestFlight 12-07).
+  const [needsManage, setNeedsManage] = useState(false);
+  const [storeTick, setStoreTick] = useState(0);
+  // iOS: an App Store account that already has one of our plans changes it only in Manage subscription.
+  const storeHasOne = useStoreHasOne(store, `${band?.id ?? ''}:${ent?.plan ?? ''}:${storeTick}`);
   const [legal, setLegal] = useState<LegalDoc | null>(null);
   // The plan arrives from the webhook a moment after the payment: look again a few times.
   const refresh = (bandId: string) => {
     for (const ms of [0, 3000, 10000]) setTimeout(() => void invalidatePlan(bandId), ms);
   };
   const shown = (res: StoreResult) => {
-    if (res.status === 'error') setBuyError(res.error);
-    else if (res.status === 'pending') setBuyNote(t('The store is still confirming the payment. The plan starts as soon as it does.'));
+    if (res.status === 'error') {
+      setBuyError(res.error);
+      setNeedsManage(res.manage === true);
+    } else if (res.status === 'pending') setBuyNote(t('The store is still confirming the payment. The plan starts as soon as it does.'));
+    setStoreTick((n) => n + 1);
+  };
+  const clearMessages = () => {
+    setBuyError(null);
+    setBuyNote(null);
+    setNeedsManage(false);
   };
   const buy = async (o: CheckoutOffer, period: Period) => {
     if (!band?.id || buying) return;
     const bandId = String(band.id);
     setBuying(`${o.plan}:${period}`);
-    setBuyError(null);
-    setBuyNote(null);
+    clearMessages();
     if (store) shown(await buyInStore(store, bandId, o, period, () => refresh(bandId)));
     else {
       const res = await openCheckout(bandId, o.plan, period, () => refresh(bandId));
@@ -76,16 +88,17 @@ export const PlanSection: React.FC = () => {
     if (!band?.id || !store || buying) return;
     const bandId = String(band.id);
     setBuying('restore');
-    setBuyError(null);
-    setBuyNote(null);
+    clearMessages();
     shown(await restoreInStore(store, () => refresh(bandId)));
     setBuying(null);
   };
-  const canManage = !!ent?.isPayer && ((ent.source === 'paddle' && checkoutHere()) || (!!store && ent.source === store));
+  // The store's Manage subscription: for the band it pays, and whenever the store account already has one of our plans.
+  const storeManage = !!store && ((!!ent?.isPayer && ent.source === store) || storeHasOne || needsManage);
+  const canManage = storeManage || (!!ent?.isPayer && ent.source === 'paddle' && checkoutHere());
   const manage = async () => {
     if (!band?.id) return;
-    if (store && ent?.source === store) {
-      void openExternal(STORE_MANAGE_URL[store]);
+    if (store && storeManage) {
+      void openExternal(await storeManageUrl(store));
       return;
     }
     const url = await portalUrl(String(band.id));
@@ -202,21 +215,22 @@ export const PlanSection: React.FC = () => {
         </div>
       )}
 
-      {canManage && (
-        <button
-          type="button"
-          onClick={() => void manage()}
-          className="bg-card text-card-foreground rounded-[24px] p-4 flex items-center gap-3 w-full text-left transition-colors hover:bg-foreground/[0.03] focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
-        >
-          <span className="bw-label-md flex-1 min-w-0">{store && ent?.source === store ? t('Manage subscription') : t('Manage billing')}</span>
-          <ArrowUpRight aria-hidden className="w-[18px] h-[18px] shrink-0" />
-        </button>
-      )}
-
       {buyError && (
         <p role="alert" className="bw-body-sm text-destructive px-1">
           {buyError}
         </p>
+      )}
+
+      {canManage && (
+        <button
+          type="button"
+          data-testid="plan-manage"
+          onClick={() => void manage()}
+          className="bg-card text-card-foreground rounded-[24px] p-4 flex items-center gap-3 w-full text-left transition-colors hover:bg-foreground/[0.03] focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+        >
+          <span className="bw-label-md flex-1 min-w-0">{storeManage ? t('Manage subscription') : t('Manage billing')}</span>
+          <ArrowUpRight aria-hidden className="w-[18px] h-[18px] shrink-0" />
+        </button>
       )}
 
       {buyNote && (
