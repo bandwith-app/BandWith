@@ -2,7 +2,12 @@ import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/lib/supabase', () => ({ supabase: {}, isDemoMode: false }));
 
-import { checkoutHere, checkoutOpen, checkoutRefusal, parseCheckoutOffer } from '../checkout';
+import { checkoutHere, checkoutOpen, checkoutRefusal, parseCheckoutOffer, sandboxNoteShown } from '../checkout';
+
+// The app's tsconfig has no Node types, hence the loose import.
+const NODE_FS = 'node:fs';
+const { readFileSync } = (await import(/* @vite-ignore */ NODE_FS)) as { readFileSync: (path: string, enc: 'utf8') => string };
+const { process } = globalThis as unknown as { process: { cwd(): string } };
 
 describe('checkout (L7): the server decides, the app only shows', () => {
   it('reads the offer; anything else is no offer', () => {
@@ -32,5 +37,22 @@ describe('checkout (L7): the server decides, the app only shows', () => {
     expect(checkoutRefusal('needs_two_bands')).toMatch(/two or more bands/);
     expect(checkoutRefusal('off')).toBe('Plans are not open yet.');
     expect(checkoutRefusal(undefined)).toBe('Could not open the checkout. Try again.');
+  });
+
+  it('the "Test checkout (sandbox)" note shows on the web only, never in the store builds (App Store 2.2)', () => {
+    const o = (x: object) => parseCheckoutOffer({ plan: 'pro', ...x })!;
+    const sandbox = [o({ ok: false, reason: 'off', sandbox: true })];
+    expect(sandboxNoteShown(sandbox, 'web')).toBe(true);
+    expect(sandboxNoteShown(sandbox, 'ios')).toBe(false);
+    expect(sandboxNoteShown(sandbox, 'android')).toBe(false);
+    expect(sandboxNoteShown([o({ ok: true })], 'web')).toBe(false);
+    expect(sandboxNoteShown([], 'web')).toBe(false);
+  });
+
+  it('Settings › Plan asks sandboxNoteShown before writing the note', () => {
+    const src = readFileSync(`${process.cwd()}/src/app/components/plans/PlanSection.tsx`, 'utf8');
+    const at = src.indexOf("t('Test checkout (sandbox)')");
+    expect(at).toBeGreaterThan(-1);
+    expect(src.slice(Math.max(0, at - 160), at)).toMatch(/sandboxNoteShown\(buyPlans\)\s*&&\s*<span[^>]*>\{$/);
   });
 });

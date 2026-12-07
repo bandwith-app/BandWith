@@ -8,7 +8,7 @@ import { startTrial, useTrialOffer } from '@/lib/trial';
 import { bandleaderAdvice, useBandleaderOffer } from '@/lib/bandleader';
 import { BandleaderCard } from './BandleaderCard';
 import { founderLines, useFounderStatus } from '@/lib/founding';
-import { checkoutHere, checkoutOpen, openCheckout, portalUrl, useCheckoutOffer, type CheckoutOffer, type Period } from '@/lib/checkout';
+import { checkoutHere, checkoutOpen, openCheckout, portalUrl, sandboxNoteShown, useCheckoutOffer, type CheckoutOffer, type Period } from '@/lib/checkout';
 import { STORE_MANAGE_URL, buyInStore, restoreInStore, storeHere, useStorePrices, type StoreResult } from '@/lib/storePurchase';
 import { LegalSheet, type LegalDoc } from '@/app/components/legal/LegalSheet';
 import { PillButton } from '@/app/components/bw';
@@ -198,7 +198,7 @@ export const PlanSection: React.FC = () => {
               </span>
             </div>
           )}
-          {buyPlans.some((o) => !o.ok) && <span className="bw-label-sm text-muted-foreground">{t('Test checkout (sandbox)')}</span>}
+          {sandboxNoteShown(buyPlans) && <span className="bw-label-sm text-muted-foreground">{t('Test checkout (sandbox)')}</span>}
         </div>
       )}
 
