@@ -13,18 +13,53 @@ import { useEffect, useRef } from 'react';
  *
  * `open`: falsy while closed; a value that changes when the panel shows
  * something else (another day) brings that into view too. `after`: the
- * panel's opening animation, in ms.
+ * panel's opening animation, in ms. The page moves once, when the panel has
+ * really stopped: on a slow device the animation can start late, and a
+ * place measured while it still slides is a few points off.
  */
 export function useRevealOnOpen<T extends HTMLElement>(open: unknown, after = 260) {
   const ref = useRef<T | null>(null);
   useEffect(() => {
     if (!open) return;
+    let stop = () => {};
     const timer = window.setTimeout(() => {
-      if (ref.current) revealInScroller(ref.current);
+      const el = ref.current;
+      if (el) stop = whenStill(el, () => revealInScroller(el));
     }, after);
-    return () => window.clearTimeout(timer);
+    return () => {
+      window.clearTimeout(timer);
+      stop();
+    };
   }, [open, after]);
   return ref;
+}
+
+/**
+ * Calls `done` once `el` has kept its place and size for three frames and
+ * nothing clips it any more (its own animated height, or its wrapper's), or
+ * after `limit` ms at the latest. Returns the way to call it off.
+ */
+export function whenStill(el: HTMLElement, done: () => void, limit = 1500): () => void {
+  if (typeof window.requestAnimationFrame !== 'function') {
+    done();
+    return () => {};
+  }
+  const start = performance.now();
+  let frame = 0;
+  let last = '';
+  let same = 0;
+  const tick = () => {
+    const r = el.getBoundingClientRect();
+    const wrap = el.parentElement?.getBoundingClientRect();
+    const clipped = el.scrollHeight > el.clientHeight + 1 || (!!wrap && wrap.height + 1 < r.height);
+    const now = `${Math.round(r.top)}|${Math.round(r.height)}|${Math.round(wrap?.height ?? 0)}`;
+    same = !clipped && now === last ? same + 1 : 0;
+    last = now;
+    if (same >= 2 || performance.now() - start > limit) done();
+    else frame = window.requestAnimationFrame(tick);
+  };
+  frame = window.requestAnimationFrame(tick);
+  return () => window.cancelAnimationFrame(frame);
 }
 
 const px = (v: string) => Number.parseFloat(v) || 0;
