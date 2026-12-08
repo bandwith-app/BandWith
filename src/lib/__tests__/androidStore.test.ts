@@ -72,4 +72,13 @@ describe('the Play build type (android/app)', () => {
     const activity = await read('android/app/src/main/java/com/bandwith/app/MainActivity.java');
     expect(activity).toContain('if (BuildConfig.SELF_UPDATE) registerPlugin(ApkUpdatePlugin.class);');
   });
+
+  it('release-play.sh checks the bundle without piping into grep -q (pipefail + SIGPIPE gives false results)', async () => {
+    const script = await read('scripts/release-play.sh');
+    expect(script).toContain('set -euo pipefail');
+    expect(script).not.toMatch(/\|\s*grep -q/);
+    expect(script).toMatch(/grep -q "\$PACKAGE" <<<"\$MANIFEST"/);
+    expect(script).toMatch(/grep -q "REQUEST_INSTALL_PACKAGES" <<<"\$MANIFEST"/);
+    expect(script).toMatch(/grep -q "debuggable" <<<"\$MANIFEST"/);
+  });
 });

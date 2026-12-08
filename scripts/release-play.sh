@@ -78,15 +78,18 @@ AAB=android/app/build/outputs/bundle/play/app-play.aab
 [ -f "$AAB" ] || { echo "No bundle at $AAB." >&2; exit 1; }
 # Signed with the upload key (CN=BandWith)?
 "$JAVA_HOME/bin/jarsigner" -verify -certs "$AAB" >/dev/null 2>&1 || { echo "The bundle's signature does not verify." >&2; exit 1; }
-"$JAVA_HOME/bin/keytool" -printcert -jarfile "$AAB" | grep -q "CN=BandWith" || { echo "The bundle is not signed with the release key." >&2; exit 1; }
+# Checks read from variables, never a pipe into grep -q: with pipefail, grep closing the pipe early
+# kills the writer (SIGPIPE) and the check reads as failed even when it matched.
+CERT="$("$JAVA_HOME/bin/keytool" -printcert -jarfile "$AAB")"
+grep -q "CN=BandWith" <<<"$CERT" || { echo "The bundle is not signed with the release key." >&2; exit 1; }
 # The manifest inside the bundle (protobuf, strings stay readable).
 MANIFEST="$(unzip -p "$AAB" base/manifest/AndroidManifest.xml | LC_ALL=C tr -c '[:print:]' '\n')"
-echo "$MANIFEST" | grep -q "$PACKAGE" || { echo "The bundle is not $PACKAGE." >&2; exit 1; }
-if echo "$MANIFEST" | grep -q "REQUEST_INSTALL_PACKAGES"; then
+grep -q "$PACKAGE" <<<"$MANIFEST" || { echo "The bundle is not $PACKAGE." >&2; exit 1; }
+if grep -q "REQUEST_INSTALL_PACKAGES" <<<"$MANIFEST"; then
   echo "The bundle asks for REQUEST_INSTALL_PACKAGES: not allowed on Play." >&2
   exit 1
 fi
-if echo "$MANIFEST" | grep -q "debuggable"; then
+if grep -q "debuggable" <<<"$MANIFEST"; then
   echo "The bundle is debuggable: not a release build." >&2
   exit 1
 fi
