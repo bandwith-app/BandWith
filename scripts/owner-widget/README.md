@@ -118,7 +118,7 @@ whole load answers `503` and is not cached.
 - **Sign-ups**: accounts from the auth admin list, not anonymous, not test;
   an email sign-up never confirmed after 2 days stops counting (as
   `bw_beta_taken`, migration 128).
-- **Test bands**: GB Admin Band, Velvet Static, Gli Sprucidi (by name).
+- **Test bands**: GB Admin Band, Velvet Static, Gli Sprucidi, and Apple's review bands ("App Review Band", "App Review Band 2"…), by name.
   **Test accounts**: `beta_capacity_exempt`, example/test addresses
   (`@example.com`, `.test`, `+test@`), and members of a test band who are in
   no real band. Mirage Music is real and counts.
