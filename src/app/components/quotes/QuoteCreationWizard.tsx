@@ -79,6 +79,7 @@ import { docLanguageFor, rememberDocLanguage } from '@/lib/i18n/docLanguage';
 import { DocLanguagePicker } from '@/app/components/bw/DocLanguagePicker';
 import { BwSheet } from '@/app/components/bw/Screen';
 import { ComposerCard, ComposerPreview, ComposerShell, useComposerLayout } from '@/app/components/composer/Composer';
+import { quoteTaxLabel } from '@/lib/quoteTax';
 import { builtinText } from '@/lib/i18n/builtins';
 import { instrumentText } from '@/lib/instruments';
 import { currencySymbol as symbolOf } from '@/lib/currency';
@@ -3379,11 +3380,9 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
       ...(effectiveAccommodationFee > 0 ? [{ label: tr('ACCOMMODATION'), value: money(effectiveAccommodationFee) }] : []),
       ...(effectiveMealsFee > 0 ? [{ label: tr('CATERING / MEALS'), value: money(effectiveMealsFee) }] : []),
     ];
-    const vatLabel = vatExempt
-      ? tr('VAT (Exempt):')
-      : reverseCharge
-        ? tr('VAT (Reverse Charge 0%):')
-        : tr('VAT {rate}%:', { rate: vatRate });
+    // The same tax line the client gets in the PDF (quoteTax.ts): "Sales tax
+    // (exempt)" for a US band, none at all when there is nothing to say.
+    const vatLabel = quoteTaxLabel(docLang, { vatExempt, reverseCharge, vatRate }, pricingSettings.country);
 
     const clientCard = (
       <ComposerCard n={1} title={t('Client & event')} done={doneClient}>
@@ -3546,10 +3545,12 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
               <span className="bw-body-sm tabular-nums shrink-0">−{money(totals.discountAmount)}</span>
             </div>
           )}
-          <div className="flex items-baseline justify-between gap-3 py-2 border-t border-black/10">
-            <span className="bw-body-sm text-black/60">{vatLabel}</span>
-            <span className="bw-body-sm tabular-nums text-black/60 shrink-0">{money(totals.vatAmount)}</span>
-          </div>
+          {vatLabel && (
+            <div className="flex items-baseline justify-between gap-3 py-2 border-t border-black/10">
+              <span className="bw-body-sm text-black/60">{vatLabel}</span>
+              <span className="bw-body-sm tabular-nums text-black/60 shrink-0">{money(totals.vatAmount)}</span>
+            </div>
+          )}
         </div>
         <div
           className="rounded-[14px] bg-black text-[var(--accent-gig)] px-4 py-3 flex items-center justify-between gap-3"

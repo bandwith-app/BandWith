@@ -560,7 +560,7 @@ const renderQuoteSheets = (params: SingleQuotePageParams): Sheet[] => {
     totalRow(discountPct > 0 ? tr('Discount {percent}%', { percent: discountPct }) : tr('Discount'), `−${money(discountAmount)}`);
     totalRow(tr('After discount'), money(netTotal));
   }
-  totalRow(taxLabel, money(vatAmount));
+  if (taxLabel) totalRow(taxLabel, money(vatAmount));
   y += 6;
   ctx!.fillStyle = theme.highlight;
   roundRect(ctx!, tx - 22, y, tw + 44, 62, 18);
@@ -900,11 +900,14 @@ const renderProposalSummaryPage = (params: ProposalSummaryPageParams): Sheet => 
     options.map((o) => formatMoney(o.netSubtotal, sym)),
     { rowH: 46, labelBold: true }
   );
-  drawCompRow(
-    quoteTaxLabel(lang, { vatExempt: quote.vatExempt, reverseCharge: quote.reverseCharge, vatRate }, settings.country),
-    options.map((o) => formatMoney(o.vatAmount, sym)),
-    { rowH: 46, labelBold: true }
-  );
+  const compTaxLabel = quoteTaxLabel(lang, { vatExempt: quote.vatExempt, reverseCharge: quote.reverseCharge, vatRate }, settings.country);
+  if (compTaxLabel) {
+    drawCompRow(
+      compTaxLabel,
+      options.map((o) => formatMoney(o.vatAmount, sym)),
+      { rowH: 46, labelBold: true }
+    );
+  }
   drawCompRow(
     tr('Total'),
     options.map((o) => formatMoney(o.totalWithVat, sym)),
