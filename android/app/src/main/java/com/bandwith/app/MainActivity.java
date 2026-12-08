@@ -13,7 +13,8 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(KeepAwakePlugin.class);
         registerPlugin(PrivacyPlugin.class);
         registerPlugin(NotificationSettingsPlugin.class);
-        registerPlugin(ApkUpdatePlugin.class);
+        // The tester APK only: Google Play updates the Play build itself.
+        if (BuildConfig.SELF_UPDATE) registerPlugin(ApkUpdatePlugin.class);
         registerPlugin(FileOpenerPlugin.class);
         registerPlugin(AudioOutputPlugin.class);
         registerPlugin(BackdropPlugin.class);

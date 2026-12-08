@@ -1,0 +1,101 @@
+#!/usr/bin/env bash
+# Builds the Google Play app bundle (package fun.bandwith.app) for the Play
+# Console. It never uploads or publishes: the bundle goes to a testing track by
+# hand, and the owner starts every rollout (docs/release-checklist.md).
+#
+#   scripts/release-play.sh 1.0.24              # dist-android/BandWith-play-1.0.24.aab
+#   scripts/release-play.sh 1.0.24 --no-billing # without the Play billing key (plans not buyable)
+#
+# Same version names and codes as the tester APK (scripts/android-version-code.sh):
+# the two are different packages, so their codes never meet.
+# The build type `play` (android/app/build.gradle) has no APK installer and no
+# self-update; the web bundle is built with VITE_ANDROID_STORE=play
+# (src/lib/androidStore.ts): no GitHub update check, no web link to pay, and
+# Google Play purchases through RevenueCat with VITE_REVENUECAT_ANDROID_KEY.
+#
+# Signing: the release keystore (scripts/release-android.sh) is the Play UPLOAD
+# key; Play App Signing re-signs the app with Google's own key.
+#
+# Needs (none of it in the repo):
+# - android/app/google-services.json with a client for fun.bandwith.app
+#   (the Firebase project's file lists every Android app);
+# - VITE_REVENUECAT_ANDROID_KEY (goog_…) in .env.production.local, unless --no-billing;
+# - the release keystore and its Keychain password; openjdk 21; the Android SDK.
+# Run it from a clean checkout of the commit to ship.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+USAGE='usage: scripts/release-play.sh <version, e.g. 1.0.24> [--no-billing]'
+VERSION="${1:?$USAGE}"
+shift
+BILLING=1
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --no-billing) BILLING="" ;;
+    *) echo "$USAGE" >&2; exit 1 ;;
+  esac
+  shift
+done
+
+TAG="$(scripts/android-version-code.sh --tag "$VERSION")" || exit 1
+VERSION="${TAG#android-v}"
+KEYSTORE="${BW_ANDROID_KEYSTORE:-$HOME/Developer/BandWith-keys/bandwith-release.jks}"
+PACKAGE=fun.bandwith.app
+
+[ -f "$KEYSTORE" ] || { echo "Release keystore not found: $KEYSTORE" >&2; exit 1; }
+[ -f android/app/google-services.json ] || { echo "android/app/google-services.json is missing: push would be off." >&2; exit 1; }
+grep -q "\"package_name\": *\"$PACKAGE\"" android/app/google-services.json \
+  || { echo "google-services.json has no client for $PACKAGE: add the Android app $PACKAGE in Firebase and download the file again." >&2; exit 1; }
+if [ -n "$BILLING" ]; then
+  grep -hqs '^VITE_REVENUECAT_ANDROID_KEY=goog_' .env.production.local .env.production \
+    || { echo "VITE_REVENUECAT_ANDROID_KEY (goog_…) is missing: Play purchases would be off. Add it, or pass --no-billing." >&2; exit 1; }
+fi
+if [ -n "$(git status --porcelain --untracked-files=no -- src academy android/app/src android/app/build.gradle)" ]; then
+  echo "Uncommitted changes in the app: build from a clean checkout." >&2
+  exit 1
+fi
+
+BW_ANDROID_KEYSTORE_PASSWORD="$(security find-generic-password -s 'BandWith Android release key' -w)"
+export BW_ANDROID_KEYSTORE="$KEYSTORE" BW_ANDROID_KEYSTORE_PASSWORD
+export BW_ANDROID_VERSION_NAME="$VERSION"
+export BW_ANDROID_VERSION_CODE="$(scripts/android-version-code.sh "$VERSION")"
+case "$BW_ANDROID_VERSION_CODE" in '' | *[!0-9]*) echo "BW_ANDROID_VERSION_CODE must be a number." >&2; exit 1 ;; esac
+export JAVA_HOME="${JAVA_HOME:-/opt/homebrew/opt/openjdk@21/libexec/openjdk.jdk/Contents/Home}"
+export ANDROID_HOME="${ANDROID_HOME:-$HOME/Library/Android/sdk}"
+export LANG=en_US.UTF-8 LC_ALL=en_US.UTF-8
+
+if [ -n "$BILLING" ]; then
+  VITE_ANDROID_STORE=play npx vite build >/dev/null
+else
+  VITE_ANDROID_STORE=play VITE_REVENUECAT_ANDROID_KEY= npx vite build >/dev/null
+fi
+npx vite build --config academy/vite.config.ts >/dev/null
+grep -rqs "api.github.com/repos/bandwith-app" dist/assets && echo "note: the GitHub releases URL is in the bundle (dead code in the Play build)." >&2 || true
+npx cap sync android >/dev/null
+(cd android && ./gradlew bundlePlay -q)
+
+AAB=android/app/build/outputs/bundle/play/app-play.aab
+[ -f "$AAB" ] || { echo "No bundle at $AAB." >&2; exit 1; }
+# Signed with the upload key (CN=BandWith)?
+"$JAVA_HOME/bin/jarsigner" -verify -certs "$AAB" >/dev/null 2>&1 || { echo "The bundle's signature does not verify." >&2; exit 1; }
+# Checks read from variables, never a pipe into grep -q: with pipefail, grep closing the pipe early
+# kills the writer (SIGPIPE) and the check reads as failed even when it matched.
+CERT="$("$JAVA_HOME/bin/keytool" -printcert -jarfile "$AAB")"
+grep -q "CN=BandWith" <<<"$CERT" || { echo "The bundle is not signed with the release key." >&2; exit 1; }
+# The manifest inside the bundle (protobuf, strings stay readable).
+MANIFEST="$(unzip -p "$AAB" base/manifest/AndroidManifest.xml | LC_ALL=C tr -c '[:print:]' '\n')"
+grep -q "$PACKAGE" <<<"$MANIFEST" || { echo "The bundle is not $PACKAGE." >&2; exit 1; }
+if grep -q "REQUEST_INSTALL_PACKAGES" <<<"$MANIFEST"; then
+  echo "The bundle asks for REQUEST_INSTALL_PACKAGES: not allowed on Play." >&2
+  exit 1
+fi
+if grep -q "debuggable" <<<"$MANIFEST"; then
+  echo "The bundle is debuggable: not a release build." >&2
+  exit 1
+fi
+
+mkdir -p dist-android
+OUT="dist-android/BandWith-play-$VERSION.aab"
+cp "$AAB" "$OUT"
+echo "Built $OUT: $PACKAGE $VERSION (code $BW_ANDROID_VERSION_CODE)$([ -n "$BILLING" ] || echo ', without Play billing')"
+echo "Next: Play Console › Test and release › Internal testing › Create new release › upload it; the owner starts the rollout."

@@ -15,6 +15,7 @@ import { LegalSheet, type LegalDoc } from '@/app/components/legal/LegalSheet';
 import { PillButton } from '@/app/components/bw';
 import { PLAN_SITE_URL, noticeDate, planLine, planName, planNotice, planUsageRows } from '@/lib/planText';
 import { openExternal } from '@/lib/nativeFiles';
+import { isPlayBuild } from '@/lib/androidStore';
 import { useT } from '@/lib/i18n';
 
 /**
@@ -32,8 +33,9 @@ export const PlanSection: React.FC = () => {
   const notice = planNotice(ent);
   // L7b: the phone and tablet apps buy through their store, when this build has its key (or in the demo).
   const store = ent?.isAdmin ? storeHere() : null;
-  // The web app takes the payment itself (L7); an Android build without the store links out; iOS never does (3.1.1).
-  const canLinkOut = !!ent?.checkout && ent.isAdmin && !store && Capacitor.getPlatform() === 'android';
+  // The web app takes the payment itself (L7); the tester APK without the store links out; iOS never
+  // does (3.1.1), nor does the Google Play build (Play payments policy).
+  const canLinkOut = !!ent?.checkout && ent.isAdmin && !store && Capacitor.getPlatform() === 'android' && !isPlayBuild();
   // P5: the Pro trial, when the server offers it to this admin (164).
   const offer = useTrialOffer(band?.id ? String(band.id) : null, !!ent?.isAdmin, ent?.plan);
   // L5: Bandleader, for an admin of two or more bands while the plans are on (222).

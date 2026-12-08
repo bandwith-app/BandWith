@@ -2,6 +2,7 @@ import { useEffect, useState, useSyncExternalStore } from 'react';
 import { Capacitor, registerPlugin, type PluginListenerHandle } from '@capacitor/core';
 import { onAppResume } from '@/lib/appResume';
 import { t as tNow } from '@/lib/i18n';
+import { isPlayBuild } from '@/lib/androidStore';
 
 /**
  * Android test builds come from GitHub releases (scripts/release-android.sh),
@@ -85,6 +86,8 @@ async function installedVersion(): Promise<{ version: string; build: string } | 
 
 /** A newer Android release than the installed one, or null. */
 export async function checkAndroidUpdate(force = false): Promise<AndroidUpdate | null> {
+  // Google Play updates its own build (and forbids any other way: Device and Network Abuse policy).
+  if (isPlayBuild()) return null;
   const installed = await installedVersion();
   if (!installed || installed.build === '1') return null;
 

@@ -24,6 +24,7 @@ import { Capacitor } from '@capacitor/core';
 import { supabase, isDemoMode } from '@/lib/supabase';
 import { t } from '@/lib/i18n';
 import type { CheckoutOffer, PaidPlan, Period } from '@/lib/checkout';
+import { isPlayBuild } from '@/lib/androidStore';
 
 export type Store = 'apple' | 'google';
 
@@ -31,9 +32,14 @@ export const storeFor = (platform: string): Store | null => (platform === 'ios' 
 
 type Env = Record<string, string | boolean | undefined>;
 
-/** The public SDK key of this store's RevenueCat app (none: the store purchase is off in this build). */
+/**
+ * The public SDK key of this store's RevenueCat app (none: the store purchase is off in this build).
+ * Google Play only in the Play build (fun.bandwith.app): the tester APK is another package, with
+ * no Play products to buy.
+ */
 export function storeKey(store: Store | null, env: Env = import.meta.env as Env): string | null {
   if (!store) return null;
+  if (store === 'google' && !isPlayBuild(env)) return null;
   const v = env[store === 'apple' ? 'VITE_REVENUECAT_IOS_KEY' : 'VITE_REVENUECAT_ANDROID_KEY'];
   return typeof v === 'string' && v.trim() !== '' ? v.trim() : null;
 }

@@ -118,6 +118,12 @@ export function paddleEvent(body: unknown): BillingEvent | null {
 
 const RC_STORE: Record<string, Provider> = { APP_STORE: "apple", PLAY_STORE: "google" };
 
+/**
+ * Our sku from a store's product id: RevenueCat names a Google Play subscription
+ * "<product id>:<base plan id>" (bw_pro_monthly:monthly); billing_products knows the product id.
+ */
+export const storeSku = (id: string | null): string | null => (id ? id.split(":")[0] || null : null);
+
 const PLAN_RANK: Record<Product["plan"], number> = { pro: 1, bandleader: 2 };
 
 /** A PRODUCT_CHANGE needs the products (plan_settings.billing_products) to tell an upgrade. */
@@ -152,7 +158,7 @@ export function revenueCatEvent(body: unknown, products: Record<string, Product>
   const live: BillingStatus = e.period_type === "TRIAL" ? "trialing" : "active";
   let status: BillingStatus | null = null;
   let cancel_at: string | null = null;
-  let sku = str(e.product_id);
+  let sku = storeSku(str(e.product_id));
   switch (type) {
     case "INITIAL_PURCHASE":
     case "RENEWAL":
@@ -179,7 +185,7 @@ export function revenueCatEvent(body: unknown, products: Record<string, Product>
       break;
     case "PRODUCT_CHANGE": {
       const from = sku ? products[sku] : undefined;
-      const to = str(e.new_product_id);
+      const to = storeSku(str(e.new_product_id));
       const next = to ? products[to] : undefined;
       if (provider === "apple" && from && next && PLAN_RANK[next.plan] > PLAN_RANK[from.plan]) {
         status = live;
@@ -287,7 +293,7 @@ export async function transferEvents(
         const provider = RC_V2_STORE[s.store];
         const status = RC_V2_STATUS[s.status];
         if (!provider || !status) continue;
-        const sku = await api.storeIdentifier(s);
+        const sku = storeSku(await api.storeIdentifier(s));
         if (!sku) {
           errors.push(`${s.id}: no store product for ${s.product_id}`);
           continue;

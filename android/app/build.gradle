@@ -24,6 +24,10 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    // BuildConfig.SELF_UPDATE: the tester APK updates itself from GitHub releases; the Play build never does.
+    buildFeatures {
+        buildConfig = true
+    }
     signingConfigs {
         if (bwKeystore && bwKeystorePassword) {
             release {
@@ -35,11 +39,31 @@ android {
         }
     }
     buildTypes {
+        debug {
+            buildConfigField "boolean", "SELF_UPDATE", "true"
+        }
         release {
             if (bwKeystore && bwKeystorePassword) signingConfig signingConfigs.release
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
+            buildConfigField "boolean", "SELF_UPDATE", "true"
         }
+        // Google Play (scripts/release-play.sh: ./gradlew bundlePlay): the release build as package
+        // fun.bandwith.app, signed with the same key as upload key (Play re-signs it with its own),
+        // without the APK installer (src/play/AndroidManifest.xml removes REQUEST_INSTALL_PACKAGES).
+        play {
+            initWith release
+            matchingFallbacks = ['release']
+            buildConfigField "boolean", "SELF_UPDATE", "false"
+        }
+    }
+}
+
+// The Play build is another app on the device: its own package, so the tester APK
+// (com.bandwith.app) and its in-app updates stay as they are.
+androidComponents {
+    onVariants(selector().withBuildType('play')) { variant ->
+        variant.applicationId.set('fun.bandwith.app')
     }
 }
 

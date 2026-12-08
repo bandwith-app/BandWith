@@ -98,6 +98,13 @@ describe('RevenueCat events', () => {
     expect(revenueCatEvent(rc({ store: 'PADDLE' }))).toBeNull();
     expect(revenueCatEvent({})).toBeNull();
   });
+  // Google Play (12-07): RevenueCat names a Play subscription "<product id>:<base plan id>";
+  // plan_settings.billing_products knows only the product id (bw_pro_monthly).
+  it('a Play product id comes without its base plan', () => {
+    const e = revenueCatEvent(rc({ store: 'PLAY_STORE', product_id: 'bw_pro_monthly:monthly' }))?.event;
+    expect(e).toMatchObject({ kind: 'subscription', sku: 'bw_pro_monthly' });
+    expect(revenueCatEvent(rc({ product_id: 'bw_pro_annual' }))?.event).toMatchObject({ sku: 'bw_pro_annual' });
+  });
   it('a product change in the App Store: an upgrade applies now, anything else waits for the renewal', () => {
     const products = parseProducts({
       pro_month: { plan: 'pro', period: 'month' },

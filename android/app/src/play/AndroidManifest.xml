@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Google Play build (build type "play", package fun.bandwith.app): Play updates the app,
+     so the permission the tester APK uses to install its own updates is removed
+     (REQUEST_INSTALL_PACKAGES is restricted on Play). -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" tools:node="remove" />
+</manifest>

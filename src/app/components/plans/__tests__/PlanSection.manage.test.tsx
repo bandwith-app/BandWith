@@ -22,6 +22,7 @@ const h = vi.hoisted(() => ({
   portalUrl: vi.fn(async () => null),
   invalidatePlan: vi.fn(async () => {}),
   hasOneKeys: [] as string[],
+  playBuild: false,
   // The store's Manage subscription; the page by default, as on Android.
   openStoreManage: vi.fn(async (s: string) => {
     await h.openExternal(await h.storeManageUrl(s));
@@ -71,6 +72,7 @@ vi.mock('@/lib/storePurchase', () => ({
   useStorePrices: () => ({}),
 }));
 vi.mock('@/lib/nativeFiles', () => ({ openExternal: h.openExternal }));
+vi.mock('@/lib/androidStore', () => ({ isPlayBuild: () => h.playBuild }));
 vi.mock('@/lib/storeManage', () => ({ openStoreManage: h.openStoreManage }));
 vi.mock('@/app/components/legal/LegalSheet', () => ({ LegalSheet: () => null }));
 vi.mock('../BandleaderCard', () => ({ BandleaderCard: () => null }));
@@ -85,6 +87,7 @@ beforeEach(() => {
   h.ent = { plan: 'free', isAdmin: true, isPayer: false, source: null, enforced: true, checkout: true };
   h.store = 'apple';
   h.platform = null;
+  h.playBuild = false;
   h.offers = { pro: 'open', bandleader: 'open' };
   h.hasOne = false;
   h.buyInStore.mockReset();
@@ -218,6 +221,17 @@ describe('Plan: Manage subscription is never out of reach in the store apps', ()
     h.platform = 'android';
     render(<PlanSection />);
     expect(manageRow()).toBeNull();
+  });
+
+  // Google Play: an admin is never sent to the web to pay (Play payments policy); with no key
+  // in the build there is nothing to buy, and Manage subscription is the way out.
+  it('Play build without the store key: no web link, Manage subscription instead', () => {
+    h.store = null;
+    h.platform = 'android';
+    h.playBuild = true;
+    render(<PlanSection />);
+    expect(screen.queryByText('See the plans on the web')).toBeNull();
+    expect(manageRow()).not.toBeNull();
   });
 
   /*
