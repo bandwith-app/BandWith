@@ -24,6 +24,9 @@
  * (status column, fold, hinge), so the app lays itself out as on the device. The phone's own clock
  * and camera block aren't drawn: that corner stays empty. duoClosed takes the phone's recipe,
  * duoBook the wide one (<id>@duoBook or <id>@duoLaptop override them).
+ *
+ * Google Play listing: --devices playPhone,playTablet7,playTablet10 --out <folder> writes PNGs at Play's sizes
+ * (1080×1920, 1920×1200, 2560×1600) with the same recipes (the tablets take the wide ones).
  */
 import { spawn, execFileSync } from 'node:child_process';
 import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
@@ -47,6 +50,11 @@ const DEVICES = {
     regions: { status: { x: 881, y: 0, w: 70, h: 669, edge: 'right' }, division: { x: 455, y: 0, w: 40, h: 669 }, hinge: { status: 'partial', angle: 110 } } },
   duoLaptop: { width: 669, height: 951, mobile: true, webp: 900,
     regions: { status: { x: 525, y: 0, w: 144, h: 82, edge: 'right' }, division: { x: 0, y: 455, w: 669, h: 40 }, hinge: { status: 'partial', angle: 100 } } },
+  // Google Play store listing (PlayStore/graphics/screenshots): PNG at the exact pixel size Play asks for,
+  // no .webp. Phone 1080×1920 (9:16), 7-inch tablet 1920×1200, 10-inch tablet 2560×1600.
+  playPhone: { width: 405, height: 720, mobile: true, dpr: 1080 / 405, png: true },
+  playTablet7: { width: 960, height: 600, mobile: true, dpr: 2, png: true, wide: true },
+  playTablet10: { width: 1280, height: 800, mobile: true, dpr: 2, png: true, wide: true },
 };
 for (const k of ['tablet', 'web']) DEVICES[k].wide = true;
 
@@ -686,7 +694,7 @@ async function emulate(send, d) {
   if (duoScripts.has(send)) await send('Page.removeScriptToEvaluateOnNewDocument', { identifier: duoScripts.get(send) });
   duoScripts.delete(send);
   if (d.regions) duoScripts.set(send, (await send('Page.addScriptToEvaluateOnNewDocument', { source: duoScript(d.regions) })).identifier);
-  await send('Emulation.setDeviceMetricsOverride', { width: d.width, height: d.height, deviceScaleFactor: 2, mobile: d.mobile });
+  await send('Emulation.setDeviceMetricsOverride', { width: d.width, height: d.height, deviceScaleFactor: d.dpr || 2, mobile: d.mobile });
   await send('Emulation.setTouchEmulationEnabled', { enabled: d.mobile });
   await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: 'dark' }] });
 }
@@ -783,6 +791,11 @@ async function capture({ send, newTab }, device, shotId, steps) {
     return;
   }
   mkdirSync(shotsDir, { recursive: true });
+  if (d.png) {
+    writeFileSync(path.join(shotsDir, `${shotId}@${device}.png`), Buffer.from(data, 'base64'));
+    console.log(`${shotId}@${device}`);
+    return;
+  }
   const webp = path.join(shotsDir, `${shotId}@${device}.webp`);
   execFileSync('cwebp', ['-quiet', '-q', '82', '-resize', String(d.webp), '0', png, '-o', webp]);
   console.log(`${shotId}@${device}`);
