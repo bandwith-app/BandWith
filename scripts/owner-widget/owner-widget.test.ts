@@ -1061,3 +1061,33 @@ describe('the page behind a tap (12-08)', () => {
     }
   });
 });
+
+// A tap on the widget opened the Scriptable app, not the page (12-08): with
+// "When Interacting" left on "Open App" iOS only opens the host app. The
+// widget now carries the link that runs the script itself, whatever the setting.
+describe('a tap runs the script and opens the full page (12-08)', () => {
+  it('every widget, the error one too, links to running this script', async () => {
+    const fake = fakes();
+    const run = 'scriptable:///run/BandWith';
+    try {
+      Object.assign(globalThis, fake, { URLScheme: { forRunningScript: () => run } });
+      const w = await load<IosHelpers & { buildWidget(s: Stats, f: string, stale: boolean): Built; messageWidget(t: string): Built }>(iosSource, '__bwOwnerWidget');
+      for (const family of ['small', 'medium', 'large', 'tall']) {
+        expect((w.buildWidget(live(), family, false) as unknown as { url?: string }).url).toBe(run);
+      }
+      expect((w.messageWidget('Token sbagliato') as unknown as { url?: string }).url).toBe(run);
+    } finally {
+      cleanup();
+      delete (globalThis as Record<string, unknown>).URLScheme;
+    }
+  });
+
+  it('outside Scriptable (no URLScheme) the widget still draws', async () => {
+    try {
+      const w = await drawn(fakes());
+      expect((w.buildWidget(live(), 'large', false) as unknown as { url?: string }).url).toBeUndefined();
+    } finally {
+      cleanup();
+    }
+  });
+});

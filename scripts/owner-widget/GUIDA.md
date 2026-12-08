@@ -56,7 +56,7 @@ Deve dire `404` senza token e `200` con il token, poi mostra i numeri.
    ```
    e sull'iPhone incolla nel secondo campo (token). Tocca **Salva**. L'indirizzo e il token restano solo nel Portachiavi dell'iPhone.
 5. **Controlla.** Si apre la pagina con tutti i numeri. In fondo tocca **Anteprime del widget**, poi **Fine** in alto: puoi vedere il piccolo, il medio e il grande.
-6. **Aggiungi il widget.** Sulla home tieni premuto su uno spazio vuoto → **Modifica** → **Aggiungi widget** → cerca **Scriptable** → scegli la misura **piccola**, **media**, **grande** o **extra large** → **Aggiungi widget**. Tieni premuto sul widget → **Modifica widget** → **Script**: scegli **BandWith**. **When Interacting**: *Run Script* (toccandolo apri il dettaglio).
+6. **Aggiungi il widget.** Sulla home tieni premuto su uno spazio vuoto → **Modifica** → **Aggiungi widget** → cerca **Scriptable** → scegli la misura **piccola**, **media**, **grande** o **extra large** → **Aggiungi widget**. Tieni premuto sul widget → **Modifica widget** → **Script**: scegli **BandWith**. Toccando il widget si apre la pagina completa (lo script la apre da sé, qualunque cosa ci sia in **When Interacting**). Al tocco Scriptable si apre un istante e mostra la pagina: è normale, un widget di iPhone non può aprire una pagina senza la sua app.
 7. Fatto. iOS lo aggiorna da solo più o meno ogni 15 minuti (decide iOS il momento preciso). Se il telefono è offline il widget mostra gli ultimi numeri con la scritta "offline".
 
 Per cambiare indirizzo o token: apri lo script in Scriptable → **Cambia indirizzo o token**. Per cancellarli dal telefono: **Cancella dal telefono**.
