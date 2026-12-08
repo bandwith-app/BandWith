@@ -63,6 +63,19 @@ const stats = (): Stats => ({
   active_users: { d7: 31, d30: 64 },
   returning: { active: 4, signups: 11, from: '2026-11-16', to: '2026-11-22' },
   app_errors_24h: { count: 5, prev_24h: 2, top_screen: { name: 'Stage', count: 3 }, top_version: { name: '1.0.18', count: 4 }, platforms: { ios: 3, android: 2 } },
+  platforms: {
+    exact: true,
+    people: { ios: 40, android: 25, web: 15, unknown: 6 },
+    d30: { ios: 30, android: 20, web: 9 },
+    versions: { ios: { name: '1.0.24', count: 22 }, android: { name: '1.0.24', count: 14 } },
+  },
+  multi_member_bands: { count: 8, of: 23 },
+  founding: { candidates: 17, granted: 0 },
+  client_events: { events: 5, bands: 3, over_free: 1, free_limit: 1 },
+  public_gigs: { pages: 4, public: 3, new_7d: 2, views_24h: 41 },
+  plans: { paying: 3, past_due: 1, trialing: 2, granted: 1, pro: 2, bandleader: 1, mrr_usd: 64.72 },
+  users: { paying: 3, free: 83, pro: 2, bandleader: 1, in_paid_band: 9 },
+  band_sizes: [{ name: 'The Hudson Line', members: 5 }, { name: 'Brooklyn Brass', members: 2 }, { name: 'Solo Act', members: 1 }],
 });
 
 describe('iPhone widget (Scriptable)', () => {
@@ -141,6 +154,41 @@ describe('iPhone widget (Scriptable)', () => {
     }
   });
 
+  it('the detail of 12-08: platforms, paying and free, plans, bands and their people, clients, gig pages', async () => {
+    const w = await load<IosHelpers>(iosSource, '__bwOwnerWidget');
+    const text = w.detailLines(stats()).join('\n');
+    for (const bit of [
+      'PIATTAFORME', 'Persone: iOS 40 · Android 25 · solo web 15 · non noto 6',
+      'Hanno aperto l\'app in 30 giorni: iOS 30 · Android 20 · web 9',
+      'Ultima versione: iOS 1.0.24 (22) · Android 1.0.24 (14)',
+      'PAGANTI E PIANI', 'Persone paganti: 3 (Pro 2, Bandleader 1) · free 83',
+      'In una band con piano: 9', 'Band paganti: 3 (1 in ritardo) · in prova 2 · omaggio 1', 'MRR: $64,72',
+      'BAND E MEMBRI', 'Con 2 o più persone: 8 su 23', 'Fondatrici (almeno un evento): 17 · con piano fondatore 0',
+      '  The Hudson Line: 5', '  Brooklyn Brass: 2', '  Solo Act: 1',
+      'CLIENTI (QUESTO MESE)', 'Eventi cliente: 5 in 3 band · band free oltre il limite (1): 1',
+      'PAGINE GIG', 'Pagine: 4 (pubbliche 3, nuove in 7 giorni 2) · visite 24 ore: 41',
+    ]) {
+      expect(text).toContain(bit);
+    }
+  });
+
+  it('before the app reports its opens the platforms are an estimate, and say so', async () => {
+    const w = await load<IosHelpers>(iosSource, '__bwOwnerWidget');
+    const s = stats();
+    s.platforms = { exact: false, people: { ios: 1, android: 2, web: 3, unknown: 4 }, d30: null, versions: { ios: null, android: null } };
+    const text = w.detailLines(s).join('\n');
+    expect(text).toContain('Persone: iOS 1 · Android 2 · solo web 3 · non noto 4 (stima)');
+    expect(text).not.toContain('Hanno aperto');
+  });
+
+  it('an answer from before 12-08 still reads, with no new section', async () => {
+    const w = await load<IosHelpers>(iosSource, '__bwOwnerWidget');
+    const s = stats();
+    for (const k of ['platforms', 'multi_member_bands', 'founding', 'client_events', 'public_gigs', 'plans', 'users', 'band_sizes']) delete s[k];
+    const text = w.detailLines(s).join('\n');
+    expect(text).not.toMatch(/null|undefined|NaN|PIATTAFORME/);
+  });
+
   it('only an https address is accepted as the endpoint', async () => {
     const w = await load<IosHelpers>(iosSource, '__bwOwnerWidget');
     expect(w.validUrl('https://abc.supabase.co/functions/v1/owner-stats')).toBe(true);
@@ -161,7 +209,7 @@ describe('Android widget (HTTP Shortcuts)', () => {
     expect([a.dot('ok'), a.dot('warn'), a.dot('alert'), a.dot('unknown'), a.dot(null)]).toEqual(['🟢', '🟠', '🔴', '⚪', '⚪']);
   });
 
-  it('five labelled lines, in words, the totals since the start among them', async () => {
+  it('six labelled lines, in words, the totals and the phone apps among them', async () => {
     const a = await load<AndroidHelpers>(androidSource, '__bwOwnerAndroid');
     const text = a.widgetText(stats(), new Date(2026, 10, 29, 14, 32));
     expect(text.split('\n')).toEqual([
@@ -169,6 +217,7 @@ describe('Android widget (HTTP Shortcuts)', () => {
       '7 giorni: 14 iscritti · 4 band',
       'Totale: 86 iscritti · 23 band',
       'Attivati: 5 su 14 nuovi · A rischio: 2',
+      'iOS 40 · Android 25 · Paganti 3',
       '🟠 Limiti oltre 70% · aggiornato 14:32',
     ]);
   });
@@ -193,6 +242,7 @@ describe('Android widget (HTTP Shortcuts)', () => {
       '7 giorni: 4 iscritti · 1 band',
       'Totale: 1 iscritto · 12 band',
       'Attivati: 1 su 4 nuovi · A rischio: 0',
+      'iOS 40 · Android 25 · Paganti 3',
       '🟢 Limiti ok · aggiornato 18:12',
     ]);
     (s.signups as Record<string, unknown>).yesterday_by_now = 1;
@@ -216,6 +266,7 @@ describe('Android widget (HTTP Shortcuts)', () => {
     // An answer from before v4 has no totals yet: a dash, not a crash.
     expect(text).toContain('Totale: – iscritti · – band');
     expect(text).toContain('⚪ Limiti n/d');
+    expect(text).toContain('iOS – · Android – · Paganti –');
     expect(text).not.toMatch(/null|undefined|NaN/);
   });
 });
@@ -357,6 +408,9 @@ const live = (): Stats => {
   s.active_users = { d7: 12, d30: 18 };
   s.returning = { active: 2, signups: 5, from: '2026-11-16', to: '2026-11-22' };
   s.app_errors_24h = { count: 0, prev_24h: 1, top_screen: null, top_version: null, platforms: {} };
+  s.platforms = { exact: false, people: { ios: 12, android: 5, web: 10, unknown: 4 }, d30: null, versions: { ios: null, android: null } };
+  s.multi_member_bands = { count: 4, of: 12 };
+  s.users = { paying: 0, free: 31, pro: 0, bandleader: 0, in_paid_band: 0 };
   return s;
 };
 
@@ -415,26 +469,26 @@ describe('iPhone widget drawing v4 (a stand-in for Scriptable)', () => {
       const t = texts(w.buildWidget(live(), 'large', false));
       for (const bit of [
         'Ultimi 7 giorni', '4 iscritti · 1 band', 'Totale', '31 iscritti · 12 band', 'Iscritti al giorno · 14 giorni', '17 in 30 giorni',
-        'In una band', '24', ' su 31', 'Attivi 7 g', '12', 'Utenti 30 g', '18', ' /10.000',
+        'In una band', '24', ' su 31', 'Attivi 7 g', '12', 'iOS · Android', '12 · 5',
         'Attivati 48 h', '1', ' su 4', 'Tornati', '2', ' su 5', 'Errori 24 h', '0',
         'Band attive', '9', ' su 12', 'A rischio', 'Live sett.', '3',
       ]) {
         expect(t).toContain(bit);
       }
+      // The 30-day users (far from their limit) live in the detail and the extra-large bars (12-08).
+      expect(t).not.toContain('Utenti 30 g');
     } finally {
       cleanup();
     }
   });
 
-  it('large: errors turn red only when there are some; the 30-day users take the colour of their limit', async () => {
+  it('large: errors turn red only when there are some', async () => {
     try {
       const w = await drawn(fakes());
       const quiet = w.buildWidget(live(), 'large', false);
       expect(colourAfter(quiet, 'Errori 24 h')).toBe(w.INK.text);
-      expect(colourAfter(quiet, 'Utenti 30 g')).toBe(w.INK.text);
-      const busy = w.buildWidget(stats(), 'large', false); // 5 errors, MAU 7,200 of 10,000 (over 70%)
+      const busy = w.buildWidget(stats(), 'large', false); // 5 errors
       expect(colourAfter(busy, 'Errori 24 h')).toBe(w.INK.down);
-      expect(colourAfter(busy, 'Utenti 30 g')).toBe(w.levelHex('warn'));
     } finally {
       cleanup();
     }
@@ -548,6 +602,7 @@ describe('iPhone widget, extra-large size of iOS 27 (11-30)', () => {
         'In una band', '24', ' su 31', 'Attivi 7 g', '12', 'Inviti in attesa', '6',
         'Attivati 48 h', ' su 4', 'Tornati', ' su 5', 'Errori 24 h',
         'Band attive', '9', ' su 12', 'A rischio', 'Live sett.', '3',
+        'iOS · Android', '12 · 5', 'Paganti', '0', 'Band 2+', '4',
         'Posti beta e limiti', 'Posti beta', '138 su 300', 'Utenti 30 giorni', '18 su 10.000', 'Email del mese', '412 su 50.000',
         'Giorno migliore: ', '7 iscritti', ' · 27 nov',
       ]) {
@@ -676,7 +731,8 @@ describe('the 30-day users against Supabase Pro (11-30)', () => {
     try {
       Object.assign(globalThis, fakes());
       const d = await load<IosHelpers & { buildWidget(s: Stats, f: string, stale: boolean): Built }>(iosSource, '__bwOwnerWidget');
-      expect(texts(d.buildWidget(noLimit(), 'large', false))).toContain(' /10.000');
+      // The large size no longer shows the 30-day users (12-08): the tall one's bar does.
+      expect(texts(d.buildWidget(noLimit(), 'large', false)).join(' ')).not.toMatch(/\b85\b/);
       expect(texts(d.buildWidget(noLimit(), 'tall', false))).toContain('18 su 10.000');
     } finally {
       cleanup();

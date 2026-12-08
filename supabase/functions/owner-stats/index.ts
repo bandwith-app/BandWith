@@ -7,11 +7,16 @@
 // → JSON of aggregate counts only (no names, emails or ids), cached 60 s.
 // Also the totals since the start, the active users, who comes back and the
 // app's crash reports of the last 24 h (counts, screen and version only).
+// Since 12-08: people by phone app (exact with 228's app_presence), bands
+// with 2+ people, founding bands, client events of the month, gig pages and
+// their views, plans and MRR, paying vs free people, every band's size.
 // A missing or wrong token, or no secret set, gets 404 and reads nothing.
 //
-// Read-only: selects with the secret key, one read-only RPC
-// (bw_capacity_status, the site's public seat counter) and Resend's list of
-// sent emails (its monthly quota header when it sends one). No migration.
+// Read-only: selects with the secret key, two read-only RPCs
+// (bw_capacity_status, the site's public seat counter; bw_owner_client_events,
+// 228) and Resend's list of
+// sent emails (its monthly quota header when it sends one). Needs 228 for the
+// app opens and the client counts (missing until applied: named in errors).
 // The rules (New York days, who is a test, limit levels, the Resend month,
 // the token) live in _shared/owner-stats.ts, tested by the app's
 // suite (src/lib/__tests__/ownerStats.test.ts).
@@ -82,6 +87,7 @@ async function listAccounts(admin: Admin): Promise<OwnerStatsInput["accounts"]> 
         email_confirmed_at: u.email_confirmed_at ?? null,
         last_sign_in_at: u.last_sign_in_at ?? null,
         is_anonymous: (u as { is_anonymous?: boolean }).is_anonymous ?? false,
+        signup_platform: typeof u.user_metadata?.signup_platform === "string" ? u.user_metadata.signup_platform : null,
       });
     }
     if (users.length < PAGE) break;
@@ -178,12 +184,14 @@ async function load(now: Date): Promise<OwnerStatsInput> {
       for (const s of rows) activity.push({ band_id: s.band_id, at: s.updated_at });
       return null;
     }),
-    // The app registering its push token (each launch): people only.
+    // The app registering its push token (each launch): people only. Every
+    // token is a platform hint; the last 30 days' are activity too.
     read("devices", null, async () => {
       const rows = await all<{ user_id: string; platform: string | null; updated_at: string }>((f, t) =>
-        admin.from("push_tokens").select("user_id,platform,updated_at").gte("updated_at", since30).range(f, t));
+        admin.from("push_tokens").select("user_id,platform,updated_at").range(f, t));
+      const from = Date.parse(since30);
       for (const p of rows) {
-        activity.push({ user_id: p.user_id, at: p.updated_at });
+        if (Date.parse(p.updated_at) >= from) activity.push({ user_id: p.user_id, at: p.updated_at });
         devices.push(p);
       }
       return null;
@@ -260,6 +268,48 @@ async function load(now: Date): Promise<OwnerStatsInput> {
     }),
   ]);
 
+  // Added 12-08: platforms, founding, clients, gig pages, plans.
+  const since24h = new Date(now.getTime() - 86_400_000).toISOString();
+  const [presence, eventBandIds, founders, clientEvents, freeClientEventsLimit, publicGigs, gigHits, bandPlans, billing] = await Promise.all([
+    // Which app each person opens (228): no activity, only the platform and version.
+    read("presence", [] as OwnerStatsInput["presence"], () => all<OwnerStatsInput["presence"][number]>((f, t) =>
+      admin.from("app_presence").select("user_id,platform,app_version,last_seen_at").range(f, t))),
+    read("event_bands", [] as string[], async () => {
+      const rows = await all<{ band_id: string }>((f, t) =>
+        admin.from("events").select("band_id").not("band_id", "is", null).order("id").range(f, t));
+      return [...new Set(rows.map((r) => r.band_id))];
+    }),
+    read("founders", [] as OwnerStatsInput["founders"], () => all<OwnerStatsInput["founders"][number]>((f, t) =>
+      admin.from("plan_founders").select("band_id,ended_at").range(f, t))),
+    read("client_events", [] as OwnerStatsInput["clientEvents"], async () => {
+      const { data, error } = await admin.rpc("bw_owner_client_events");
+      if (error) throw error;
+      return ((data ?? []) as { band_id: string; client_events: number | string }[]).map((r) => ({ band_id: r.band_id, client_events: Number(r.client_events) || 0 }));
+    }),
+    read("plan_limits", null as number | null, async () => {
+      const { data, error } = await admin.from("plan_limits").select("value").eq("plan", "free").eq("key", "client_events_month").maybeSingle();
+      if (error) throw error;
+      return typeof data?.value === "number" ? data.value : null;
+    }),
+    read("public_gigs", [] as OwnerStatsInput["publicGigs"], async () => {
+      const pages = await all<{ code: string; event_id: string; is_public: boolean; created_at: string }>((f, t) =>
+        admin.from("public_gigs").select("code,event_id,is_public,created_at").range(f, t));
+      const bandOf = new Map<string, string | null>();
+      for (const ids of chunks([...new Set(pages.map((p) => p.event_id))])) {
+        const { data, error } = await admin.from("events").select("id,band_id").in("id", ids);
+        if (error) throw error;
+        for (const e of data ?? []) bandOf.set(e.id, e.band_id);
+      }
+      return pages.map((p) => ({ code: p.code, band_id: bandOf.get(p.event_id) ?? null, is_public: p.is_public, created_at: p.created_at }));
+    }),
+    read("gig_hits", [] as OwnerStatsInput["gigHits"], () => all<OwnerStatsInput["gigHits"][number]>((f, t) =>
+      admin.from("public_gig_hits").select("code,minute,hits").gte("minute", since24h).range(f, t))),
+    read("plans", [] as OwnerStatsInput["bandPlans"], () => all<OwnerStatsInput["bandPlans"][number]>((f, t) =>
+      admin.from("band_plans").select("band_id,plan,source,status").range(f, t))),
+    read("billing", [] as OwnerStatsInput["billing"], () => all<OwnerStatsInput["billing"][number]>((f, t) =>
+      admin.from("billing_accounts").select("band_id,payer_user_id,plan,status,provider,sku,founding,sandbox").range(f, t))),
+  ]);
+
   return {
     accounts,
     bands,
@@ -279,6 +329,15 @@ async function load(now: Date): Promise<OwnerStatsInput> {
     devices,
     invites,
     clientErrors,
+    presence,
+    eventBandIds,
+    founders,
+    clientEvents,
+    freeClientEventsLimit,
+    publicGigs,
+    gigHits,
+    bandPlans,
+    billing,
   };
 }
 

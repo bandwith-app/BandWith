@@ -50,6 +50,15 @@ const empty = (): OwnerStatsInput => ({
   devices: [],
   invites: [],
   clientErrors: [],
+  presence: [],
+  eventBandIds: [],
+  founders: [],
+  clientEvents: [],
+  freeClientEventsLimit: null,
+  publicGigs: [],
+  gigHits: [],
+  bandPlans: [],
+  billing: [],
 });
 
 const account = (id: string, created_at: string, extra: Partial<OwnerStatsInput['accounts'][number]> = {}) => ({
@@ -259,9 +268,9 @@ describe('the counts', () => {
     input.accounts = [account('user-uuid-1', '2026-11-29T15:00:00Z', { email: 'private.person@gmail.com' })];
     input.memberships = [{ band_id: 'band-uuid-1', user_id: 'user-uuid-1' }];
     const out = computeOwnerStats(input, NOW);
-    const body = JSON.stringify({ ...out, at_risk: { ...out.at_risk, names: [] } });
+    const body = JSON.stringify({ ...out, at_risk: { ...out.at_risk, names: [] }, band_sizes: null });
     for (const leak of ['band-uuid-1', 'Secret Band Name', 'user-uuid-1', 'private.person']) expect(body).not.toContain(leak);
-    // Band names only in the at-risk list (the owner's one exception), never people.
+    // Band names only in the at-risk list and the band sizes (asked by the owner 12-08), never people.
     expect(JSON.stringify(out)).not.toMatch(/user-uuid-1|private\.person|band-uuid-1/);
   });
 });
@@ -549,7 +558,8 @@ describe('the edge function', () => {
   it('reads only: no insert, update, upsert, delete or write RPC', () => {
     expect(edgeIndex).not.toMatch(/\.(insert|update|upsert|delete)\(/);
     const rpcs = [...edgeIndex.matchAll(/\.rpc\(\s*["'`]([a-z_]+)/g)].map((m) => m[1]);
-    expect(rpcs).toEqual(['bw_capacity_status']);
+    // Both read only: the site's seat counter and the owner's client-event counts (228).
+    expect(rpcs.sort()).toEqual(['bw_capacity_status', 'bw_owner_client_events']);
   });
 
   it("takes the partner's token from its own secret, OWNER_STATS_PARTNER_TOKEN", () => {
@@ -969,5 +979,278 @@ describe('v4 keeps the answer the phones already read', () => {
       expect(s).toHaveProperty(key);
     }
     for (const key of ['totals', 'active_users', 'returning', 'app_errors_24h']) expect(s).toHaveProperty(key);
+  });
+});
+
+describe('the owner\'s extra numbers (12-08): platforms, bands, clients, gig pages, plans', () => {
+  const bands = () => [
+    { id: 'real1', name: 'The Hudson Line', created_at: '2026-10-01T15:00:00Z' },
+    { id: 'real2', name: 'Brooklyn Brass', created_at: '2026-10-02T15:00:00Z' },
+    { id: 'real3', name: 'Solo Act', created_at: '2026-10-03T15:00:00Z' },
+    { id: 'gb', name: 'GB Admin Band', created_at: '2026-01-01T15:00:00Z' },
+  ];
+
+  describe('iOS and Android people', () => {
+    const base = () => {
+      const input = empty();
+      input.bands = bands();
+      input.accounts = [
+        account('opens-ios', '2026-11-01T15:00:00Z', { signup_platform: 'web' }),
+        account('token-android', '2026-11-01T15:00:00Z'),
+        account('signed-up-ios', '2026-11-01T15:00:00Z', { signup_platform: 'ios' }),
+        account('web-only', '2026-11-01T15:00:00Z', { signup_platform: 'web' }),
+        account('nothing', '2026-11-01T15:00:00Z'),
+        account('switched', '2026-11-01T15:00:00Z', { signup_platform: 'ios' }),
+        account('tester', '2026-11-01T15:00:00Z', { signup_platform: 'ios' }),
+      ];
+      input.memberships = [{ band_id: 'gb', user_id: 'tester' }];
+      input.devices = [
+        { user_id: 'token-android', platform: 'android', updated_at: '2026-09-01T15:00:00Z' },
+        { user_id: 'tester', platform: 'ios', updated_at: '2026-11-28T15:00:00Z' },
+      ];
+      input.presence = [
+        { user_id: 'opens-ios', platform: 'ios', app_version: '1.0.24', last_seen_at: '2026-11-28T15:00:00Z' },
+        { user_id: 'opens-ios', platform: 'web', app_version: null, last_seen_at: '2026-11-29T15:00:00Z' },
+        { user_id: 'switched', platform: 'ios', app_version: '1.0.23', last_seen_at: '2026-11-10T15:00:00Z' },
+        { user_id: 'switched', platform: 'android', app_version: '1.0.24', last_seen_at: '2026-11-27T15:00:00Z' },
+        { user_id: 'tester', platform: 'ios', app_version: '1.0.24', last_seen_at: '2026-11-29T15:00:00Z' },
+        { user_id: 'old-ios', platform: 'ios', app_version: '1.0.20', last_seen_at: '2026-10-01T15:00:00Z' },
+      ];
+      return input;
+    };
+
+    it('each real person once, on the phone app they use (app opens, then push token, then sign-up); web only when nothing native', () => {
+      const s = computeOwnerStats(base(), NOW);
+      // ios: opens-ios, signed-up-ios · android: token-android, switched (latest native open) · web: web-only · unknown: nothing
+      expect(s.platforms.people).toEqual({ ios: 2, android: 2, web: 1, unknown: 1 });
+      expect(s.platforms.exact).toBe(true);
+    });
+
+    it('the last 30 days: real people who opened each app, and how many run the newest version', () => {
+      const s = computeOwnerStats(base(), NOW);
+      expect(s.platforms.d30).toEqual({ ios: 2, android: 1, web: 1 });
+      expect(s.platforms.versions).toEqual({ ios: { name: '1.0.24', count: 1 }, android: { name: '1.0.24', count: 1 } });
+    });
+
+    it('before the app reports its opens: no 30-day split, and the totals say they are an estimate', () => {
+      const input = base();
+      input.presence = [];
+      const s = computeOwnerStats(input, NOW);
+      expect(s.platforms.exact).toBe(false);
+      expect(s.platforms.d30).toBeNull();
+      expect(s.platforms.versions).toEqual({ ios: null, android: null });
+      // opens-ios has only a web sign-up now: web
+      expect(s.platforms.people).toEqual({ ios: 2, android: 1, web: 2, unknown: 1 });
+    });
+
+    it('an unreadable source leaves its part unknown, and is named', () => {
+      const input = base();
+      input.errors = ['presence'];
+      input.presence = [];
+      expect(computeOwnerStats(input, NOW).platforms.d30).toBeNull();
+      const noAccounts = base();
+      noAccounts.errors = ['accounts'];
+      expect(computeOwnerStats(noAccounts, NOW).platforms.people).toBeNull();
+    });
+  });
+
+  it('bands with two or more people, out of the real bands', () => {
+    const input = empty();
+    input.bands = bands();
+    input.accounts = ['a', 'b', 'c', 'd'].map((id) => account(id, '2026-10-01T15:00:00Z'));
+    input.memberships = [
+      { band_id: 'real1', user_id: 'a' },
+      { band_id: 'real1', user_id: 'b' },
+      { band_id: 'real2', user_id: 'c' },
+      { band_id: 'real2', user_id: 'c' },
+      { band_id: 'real3', user_id: 'd' },
+      { band_id: 'gb', user_id: 'a' },
+      { band_id: 'gb', user_id: 'd' },
+    ];
+    expect(computeOwnerStats(input, NOW).multi_member_bands).toEqual({ count: 1, of: 3 });
+    input.errors = ['members'];
+    expect(computeOwnerStats(input, NOW).multi_member_bands).toEqual({ count: null, of: null });
+  });
+
+  it('founding bands: real bands with at least one event so far, and the founder plans granted', () => {
+    const input = empty();
+    input.bands = bands();
+    input.eventBandIds = ['real1', 'real3', 'gb', 'real1'];
+    input.founders = [
+      { band_id: 'real1', ended_at: null },
+      { band_id: 'real2', ended_at: '2026-11-01T15:00:00Z' },
+      { band_id: 'gb', ended_at: null },
+    ];
+    expect(computeOwnerStats(input, NOW).founding).toEqual({ candidates: 2, granted: 1 });
+    input.errors = ['event_bands', 'founders'];
+    expect(computeOwnerStats(input, NOW).founding).toEqual({ candidates: null, granted: null });
+  });
+
+  describe('client events this month', () => {
+    const base = () => {
+      const input = empty();
+      input.bands = bands();
+      input.clientEvents = [
+        { band_id: 'real1', client_events: 3 },
+        { band_id: 'real2', client_events: 1 },
+        { band_id: 'real3', client_events: 0 },
+        { band_id: 'gb', client_events: 9 },
+      ];
+      return input;
+    };
+
+    it('events sent to clients, how many bands, and how many free bands are past the Free limit (1 until the plan says)', () => {
+      expect(computeOwnerStats(base(), NOW).client_events).toEqual({ events: 4, bands: 2, over_free: 1, free_limit: 1 });
+    });
+
+    it('the limit comes from the free plan when set; a band on a paid plan is never over it', () => {
+      const input = base();
+      input.freeClientEventsLimit = 2;
+      input.clientEvents.push({ band_id: 'real2', client_events: 0 });
+      expect(computeOwnerStats(input, NOW).client_events).toMatchObject({ over_free: 1, free_limit: 2 });
+      input.bandPlans = [{ band_id: 'real1', plan: 'pro', source: 'apple', status: 'active' }];
+      expect(computeOwnerStats(input, NOW).client_events).toMatchObject({ over_free: 0 });
+    });
+
+    it('unknown when the counts could not be read', () => {
+      const input = base();
+      input.errors = ['client_events'];
+      expect(computeOwnerStats(input, NOW).client_events).toEqual({ events: null, bands: null, over_free: null, free_limit: 1 });
+    });
+  });
+
+  it('gig pages: made, public, new in 7 days, views in the last 24 hours (test bands left out)', () => {
+    const input = empty();
+    input.bands = bands();
+    input.publicGigs = [
+      { code: 'aaa', band_id: 'real1', is_public: true, created_at: '2026-11-28T15:00:00Z' },
+      { code: 'bbb', band_id: 'real2', is_public: false, created_at: '2026-11-01T15:00:00Z' },
+      { code: 'ccc', band_id: 'gb', is_public: true, created_at: '2026-11-28T15:00:00Z' },
+      { code: 'ddd', band_id: null, is_public: true, created_at: '2026-11-20T15:00:00Z' },
+    ];
+    input.gigHits = [
+      { code: 'aaa', minute: '2026-11-29T19:00:00Z', hits: 5 },
+      { code: 'aaa', minute: '2026-11-28T19:00:00Z', hits: 7 }, // older than 24 h
+      { code: 'ddd', minute: '2026-11-29T12:00:00Z', hits: 2 },
+      { code: 'ccc', minute: '2026-11-29T12:00:00Z', hits: 40 },
+    ];
+    expect(computeOwnerStats(input, NOW).public_gigs).toEqual({ pages: 3, public: 2, new_7d: 1, views_24h: 7 });
+    input.errors = ['public_gigs'];
+    expect(computeOwnerStats(input, NOW).public_gigs).toEqual({ pages: null, public: null, new_7d: null, views_24h: null });
+  });
+
+  describe('plans', () => {
+    it('paying, trial and granted bands; Pro and Bandleader among the paying; test bands left out', () => {
+      const input = empty();
+      input.bands = bands();
+      input.bandPlans = [
+        { band_id: 'real1', plan: 'pro', source: 'apple', status: 'active' },
+        { band_id: 'real2', plan: 'bandleader', source: 'paddle', status: 'past_due' },
+        { band_id: 'real3', plan: 'pro', source: 'trial', status: 'trialing' },
+        { band_id: 'gb', plan: 'pro', source: 'apple', status: 'active' },
+        { band_id: 'x1', plan: 'pro', source: 'grant', status: 'active' },
+        { band_id: 'x2', plan: 'pro', source: 'google', status: 'canceled' },
+        { band_id: 'x3', plan: 'free', source: 'grant', status: 'active' },
+      ];
+      expect(computeOwnerStats(input, NOW).plans).toMatchObject({ paying: 2, past_due: 1, trialing: 1, granted: 1, pro: 1, bandleader: 1 });
+    });
+
+    it('MRR from the live store subscriptions: monthly as is, yearly over 12, founding prices, sandbox and test bands out', () => {
+      const input = empty();
+      input.bands = bands();
+      input.billing = [
+        { band_id: 'real1', plan: 'pro', status: 'active', provider: 'apple', sku: 'bw_pro_monthly', founding: false, sandbox: false },
+        { band_id: 'real2', plan: 'bandleader', status: 'active', provider: 'paddle', sku: 'bw_bandleader_annual', founding: false, sandbox: false },
+        { band_id: 'real3', plan: 'pro', status: 'active', provider: 'google', sku: 'bw_pro_monthly', founding: true, sandbox: false },
+        { band_id: 'real3', plan: 'pro', status: 'active', provider: 'apple', sku: 'bw_pro_monthly', founding: false, sandbox: true },
+        { band_id: 'gb', plan: 'pro', status: 'active', provider: 'apple', sku: 'bw_pro_monthly', founding: false, sandbox: false },
+        { band_id: 'real1', plan: 'pro', status: 'canceled', provider: 'apple', sku: 'bw_pro_monthly', founding: false, sandbox: false },
+      ];
+      // 14.99 + 249 / 12 (20.75) + 8.99
+      expect(computeOwnerStats(input, NOW).plans.mrr_usd).toBe(44.73);
+    });
+
+    it('nothing paying yet: zeros; unreadable: unknown', () => {
+      expect(computeOwnerStats(empty(), NOW).plans).toEqual({ paying: 0, past_due: 0, trialing: 0, granted: 0, pro: 0, bandleader: 0, mrr_usd: 0 });
+      const input = empty();
+      input.errors = ['plans', 'billing'];
+      expect(computeOwnerStats(input, NOW).plans).toEqual({ paying: null, past_due: null, trialing: null, granted: null, pro: null, bandleader: null, mrr_usd: null });
+    });
+  });
+
+  it('the new parts carry no names, emails or ids', () => {
+    const input = empty();
+    input.bands = bands();
+    input.accounts = [account('person-id-1', '2026-11-01T15:00:00Z', { signup_platform: 'ios' })];
+    input.publicGigs = [{ code: 'secret-code', band_id: 'real1', is_public: true, created_at: '2026-11-28T15:00:00Z' }];
+    const out = JSON.stringify(computeOwnerStats(input, NOW));
+    expect(out).not.toMatch(/person-id-1|secret-code|real1|gmail/);
+  });
+});
+
+describe('paying and free people, and every band with its size (12-08)', () => {
+  const base = () => {
+    const input = empty();
+    input.bands = [
+      { id: 'real1', name: 'The Hudson Line', created_at: '2026-10-01T15:00:00Z' },
+      { id: 'real2', name: 'Brooklyn Brass', created_at: '2026-10-02T15:00:00Z' },
+      { id: 'real3', name: 'Solo Act', created_at: '2026-10-03T15:00:00Z' },
+      { id: 'real4', name: 'Empty Room', created_at: '2026-10-04T15:00:00Z' },
+      { id: 'gb', name: 'GB Admin Band', created_at: '2026-01-01T15:00:00Z' },
+    ];
+    input.accounts = ['pays-pro', 'pays-both', 'member', 'solo', 'tester', 'nobody'].map((id) => account(id, '2026-10-01T15:00:00Z'));
+    input.memberships = [
+      { band_id: 'real1', user_id: 'pays-pro' },
+      { band_id: 'real1', user_id: 'member' },
+      { band_id: 'real1', user_id: 'pays-both' },
+      { band_id: 'real2', user_id: 'pays-both' },
+      { band_id: 'real2', user_id: 'member' },
+      { band_id: 'real3', user_id: 'solo' },
+      { band_id: 'gb', user_id: 'tester' },
+    ];
+    const sub = (band_id: string, payer_user_id: string, plan: string, extra: object = {}) => ({
+      band_id, payer_user_id, plan, status: 'active', provider: 'apple', sku: `bw_${plan}_monthly`, founding: false, sandbox: false, ...extra,
+    });
+    input.billing = [
+      sub('real1', 'pays-pro', 'pro'),
+      sub('real2', 'pays-both', 'bandleader'),
+      sub('real1', 'pays-both', 'pro', { status: 'past_due' }),
+      sub('real3', 'solo', 'pro', { sandbox: true }),
+      sub('real3', 'solo', 'pro', { status: 'canceled' }),
+      sub('gb', 'tester', 'pro'),
+    ];
+    input.bandPlans = [
+      { band_id: 'real1', plan: 'pro', source: 'apple', status: 'active' },
+      { band_id: 'real2', plan: 'bandleader', source: 'apple', status: 'active' },
+    ];
+    return input;
+  };
+
+  it('paying people (a live store subscription of their own) by their top plan; everyone else is free', () => {
+    const s = computeOwnerStats(base(), NOW);
+    // Real accounts: pays-pro, pays-both, member, solo, nobody (tester is test only).
+    expect(s.users).toEqual({ paying: 2, free: 3, pro: 1, bandleader: 1, in_paid_band: 3 });
+  });
+
+  it('unknown when the accounts or subscriptions could not be read', () => {
+    const input = base();
+    input.errors = ['billing'];
+    expect(computeOwnerStats(input, NOW).users).toMatchObject({ paying: null, free: null, pro: null, bandleader: null });
+  });
+
+  it('every real band with how many people it has, biggest first, then by name', () => {
+    const s = computeOwnerStats(base(), NOW);
+    expect(s.band_sizes).toEqual([
+      { name: 'The Hudson Line', members: 3 },
+      { name: 'Brooklyn Brass', members: 2 },
+      { name: 'Solo Act', members: 1 },
+      { name: 'Empty Room', members: 0 },
+    ]);
+  });
+
+  it('band sizes unknown when bands or members could not be read', () => {
+    const input = base();
+    input.errors = ['members'];
+    expect(computeOwnerStats(input, NOW).band_sizes).toBeNull();
   });
 });

@@ -323,6 +323,11 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
 
       setSession(session);
       setUser(session?.user ?? null);
+      // Which app this person opens, for the owner's counts (228): once a session, quiet on failure.
+      if (session?.user) {
+        const uid = session.user.id;
+        void import('./appPresence').then((m) => m.reportAppPresence(uid)).catch(() => {});
+      }
       // Expired or revoked (not only the sign-out button): the same clean-up as the button's.
       if (event === 'SIGNED_OUT') clearStageCache();
       setStageCacheUser(session?.user?.id);

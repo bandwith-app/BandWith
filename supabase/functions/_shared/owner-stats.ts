@@ -149,6 +149,8 @@ export interface Account {
   email_confirmed_at?: string | null;
   last_sign_in_at?: string | null;
   is_anonymous?: boolean | null;
+  /** user_metadata.signup_platform (ios / android / web), set at sign-up since 11-24. */
+  signup_platform?: string | null;
 }
 
 export interface Membership {
@@ -218,6 +220,25 @@ export interface OwnerStatsInput {
    * where and on what. The table keeps no person, so our own tests are in it.
    */
   clientErrors: { created_at: string; platform: string | null; app_version: string | null; route: string | null }[];
+  // Added 12-08.
+  /** Which app each person opens, and its version (app_presence, 228). */
+  presence: { user_id: string; platform: string | null; app_version: string | null; last_seen_at: string }[];
+  /** Bands with at least one event (any time, repeats allowed). */
+  eventBandIds: string[];
+  /** Founder plans (plan_founders, 220): ended_at null = still a founder. */
+  founders: { band_id: string; ended_at: string | null }[];
+  /** Client events of the band's current month (bw_owner_client_events, 228). */
+  clientEvents: { band_id: string; client_events: number }[];
+  /** plan_limits free / client_events_month, null while not written. */
+  freeClientEventsLimit: number | null;
+  /** Shareable gig pages (public_gigs) with the band of their event. */
+  publicGigs: { code: string; band_id: string | null; is_public: boolean; created_at: string }[];
+  /** Page views a minute (public_gig_hits, kept one day). */
+  gigHits: { code: string; minute: string; hits: number }[];
+  /** The plan of each band (band_plans). */
+  bandPlans: { band_id: string; plan: string; source: string; status: string }[];
+  /** Store subscriptions (billing_accounts), for the MRR. */
+  billing: { band_id: string | null; payer_user_id?: string | null; plan: string | null; status: string | null; provider: string | null; sku: string | null; founding: boolean | null; sandbox: boolean | null }[];
 }
 
 export interface OwnerStats {
@@ -268,6 +289,68 @@ export interface OwnerStats {
   };
   /** Emails Resend sent in the last 24 h: information only, no limit (added 11-30). */
   emails_24h: number | null;
+  // Added 12-08.
+  /**
+   * Real people by the phone app they use (app opens, else push token, else
+   * the sign-up; web when nothing native). `exact` once the app reports its
+   * opens (228); d30 and the newest versions only then.
+   */
+  platforms: {
+    exact: boolean;
+    people: { ios: number; android: number; web: number; unknown: number } | null;
+    d30: { ios: number; android: number; web: number } | null;
+    versions: { ios: { name: string; count: number } | null; android: { name: string; count: number } | null };
+  };
+  /** Real bands with two or more people, out of all real bands. */
+  multi_member_bands: { count: number | null; of: number | null };
+  /** Real bands with an event so far (the founding rule), and founder plans granted. */
+  founding: { candidates: number | null; granted: number | null };
+  /** Client events of this month in real bands; free bands past the Free limit. */
+  client_events: { events: number | null; bands: number | null; over_free: number | null; free_limit: number };
+  /** Shareable gig pages of real bands and their views in the last 24 h. */
+  public_gigs: { pages: number | null; public: number | null; new_7d: number | null; views_24h: number | null };
+  /** Bands by plan, and the monthly revenue of the live store subscriptions (USD, list prices). */
+  plans: {
+    paying: number | null;
+    past_due: number | null;
+    trialing: number | null;
+    granted: number | null;
+    pro: number | null;
+    bandleader: number | null;
+    mrr_usd: number | null;
+  };
+  /**
+   * Real people: paying = a live store subscription of their own (active or
+   * past due), by their top plan; free = everyone else. in_paid_band: people
+   * in a band on a paid plan or trial, paying or not.
+   */
+  users: { paying: number | null; free: number | null; pro: number | null; bandleader: number | null; in_paid_band: number | null };
+  /** Every real band (name only) with how many people it has, biggest first. */
+  band_sizes: { name: string; members: number }[] | null;
+}
+
+/** Client events a month on the Free plan until plan_limits says otherwise (decided 12-05). */
+export const FREE_CLIENT_EVENTS = 1;
+
+/** List prices in USD (decided 12-05, founding prices live on the site). */
+export const PLAN_PRICES: Record<string, { month: number; year: number; foundingMonth: number; foundingYear: number }> = {
+  pro: { month: 14.99, year: 149, foundingMonth: 8.99, foundingYear: 89 },
+  bandleader: { month: 24.99, year: 249, foundingMonth: 14.99, foundingYear: 149 },
+};
+
+const STORES = new Set(["paddle", "apple", "google"]);
+const LIVE_PLAN = new Set(["active", "trialing", "past_due"]);
+
+/** "1.0.24" against "1.0.9": by number, part by part. */
+function compareVersions(a: string, b: string): number {
+  const pa = a.split(/[.\-]/).map((x) => parseInt(x, 10));
+  const pb = b.split(/[.\-]/).map((x) => parseInt(x, 10));
+  for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
+    const x = Number.isFinite(pa[i]) ? pa[i] : -1;
+    const y = Number.isFinite(pb[i]) ? pb[i] : -1;
+    if (x !== y) return x - y;
+  }
+  return a.localeCompare(b);
 }
 
 /**
@@ -492,6 +575,147 @@ export function computeOwnerStats(input: OwnerStatsInput, now: Date): OwnerStats
       !CANCELLED.has((e.status ?? "").toLowerCase()),
   ).length;
 
+
+  // ── Added 12-08 ──
+  const ok = (name: string) => !input.errors.includes(name);
+  const native = (p: string | null | undefined) => {
+    const v = (p ?? "").trim().toLowerCase();
+    return v === "ios" || v === "android" ? v : v === "web" ? "web" : "";
+  };
+
+  // Which phone app: the latest native app open, else the latest native push
+  // token, else the sign-up; web when the only trace is web.
+  const presenceOk = ok("presence");
+  const presence = presenceOk ? input.presence.filter((p) => accountIds.has(p.user_id) && realAccount(p.user_id)) : [];
+  const latestNative = (rows: { user_id: string; platform: string | null; at: number }[]) => {
+    const out = new Map<string, { platform: string; at: number }>();
+    const web = new Set<string>();
+    for (const r of rows) {
+      const p = native(r.platform);
+      if (p === "web") web.add(r.user_id);
+      else if (p && (!out.has(r.user_id) || r.at > out.get(r.user_id)!.at)) out.set(r.user_id, { platform: p, at: r.at });
+    }
+    return { out, web };
+  };
+  const byOpen = latestNative(presence.map((p) => ({ user_id: p.user_id, platform: p.platform, at: ms(p.last_seen_at) })));
+  const byToken = latestNative(input.devices.map((d) => ({ user_id: d.user_id, platform: d.platform, at: ms(d.updated_at) })));
+  const people = { ios: 0, android: 0, web: 0, unknown: 0 };
+  for (const a of totalAccounts) {
+    const signup = native(a.signup_platform);
+    const nativeApp = byOpen.out.get(a.id)?.platform ?? byToken.out.get(a.id)?.platform ?? (signup === "ios" || signup === "android" ? signup : "");
+    const p = nativeApp || (byOpen.web.has(a.id) || byToken.web.has(a.id) || signup === "web" ? "web" : "unknown");
+    people[p as keyof typeof people]++;
+  }
+  const exact = presence.length > 0;
+  const d30 = { ios: new Set<string>(), android: new Set<string>(), web: new Set<string>() };
+  const newest: Record<"ios" | "android", { name: string; people: Set<string> } | null> = { ios: null, android: null };
+  for (const p of presence) {
+    const at = ms(p.last_seen_at);
+    const platform = native(p.platform);
+    if (!platform || !(at >= d30Start) || at > now.getTime()) continue;
+    d30[platform as keyof typeof d30].add(p.user_id);
+    const version = label(p.app_version);
+    if ((platform === "ios" || platform === "android") && version) {
+      const cur = newest[platform];
+      const cmp = cur ? compareVersions(version, cur.name) : 1;
+      if (cmp > 0) newest[platform] = { name: version, people: new Set([p.user_id]) };
+      else if (cmp === 0) cur!.people.add(p.user_id);
+    }
+  }
+  const versionOut = (v: { name: string; people: Set<string> } | null) => (v ? { name: v.name, count: v.people.size } : null);
+
+  // Bands with two or more people.
+  const bandPeople = new Map<string, Set<string>>();
+  for (const m of input.memberships) {
+    if (!realBand(m.band_id) || anonymous.has(m.user_id)) continue;
+    if (!bandPeople.has(m.band_id)) bandPeople.set(m.band_id, new Set());
+    bandPeople.get(m.band_id)!.add(m.user_id);
+  }
+  const realBandIds = input.bands.filter((b) => realBand(b.id)).map((b) => b.id);
+  const multi = realBandIds.filter((id) => (bandPeople.get(id)?.size ?? 0) >= 2).length;
+
+  // Founding: real bands with an event so far; founder plans still on.
+  const withEvents = new Set(input.eventBandIds.filter((id) => realBand(id)));
+  const founders = new Set(input.founders.filter((f) => realBand(f.band_id) && !f.ended_at).map((f) => f.band_id));
+
+  // Plans: what each real band is on.
+  const plansOk = ok("plans");
+  const onPaidPlan = new Set<string>();
+  const plans = { paying: 0, past_due: 0, trialing: 0, granted: 0, pro: 0, bandleader: 0 };
+  for (const b of input.bandPlans) {
+    if (!realBand(b.band_id)) continue;
+    const plan = b.plan.toLowerCase();
+    const status = b.status.toLowerCase();
+    const source = b.source.toLowerCase();
+    if (plan === "free" || !LIVE_PLAN.has(status)) continue;
+    onPaidPlan.add(b.band_id);
+    if (status === "trialing" || source === "trial") plans.trialing++;
+    else if (source === "grant") plans.granted++;
+    else if (STORES.has(source)) {
+      plans.paying++;
+      if (status === "past_due") plans.past_due++;
+      if (plan === "pro") plans.pro++;
+      if (plan === "bandleader") plans.bandleader++;
+    }
+  }
+  let mrrCents = 0;
+  for (const b of input.billing) {
+    if (b.sandbox || (b.band_id && !realBand(b.band_id))) continue;
+    if ((b.status ?? "").toLowerCase() !== "active" || !STORES.has((b.provider ?? "").toLowerCase())) continue;
+    const price = PLAN_PRICES[(b.plan ?? "").toLowerCase()];
+    if (!price) continue;
+    const yearly = /annual|year/i.test(b.sku ?? "");
+    const amount = yearly ? (b.founding ? price.foundingYear : price.year) / 12 : b.founding ? price.foundingMonth : price.month;
+    mrrCents += Math.round(amount * 100);
+  }
+
+  // Client events of the month.
+  const freeLimit = typeof input.freeClientEventsLimit === "number" ? input.freeClientEventsLimit : FREE_CLIENT_EVENTS;
+  const perBand = new Map<string, number>();
+  for (const c of input.clientEvents) {
+    if (!realBand(c.band_id)) continue;
+    perBand.set(c.band_id, (perBand.get(c.band_id) ?? 0) + (Number(c.client_events) || 0));
+  }
+  let clientTotal = 0;
+  let clientBands = 0;
+  let overFree = 0;
+  for (const [band, n] of perBand) {
+    clientTotal += n;
+    if (n > 0) clientBands++;
+    if (n > freeLimit && !(plansOk && onPaidPlan.has(band))) overFree++;
+  }
+
+  // Gig pages.
+  const pages = input.publicGigs.filter((g) => !g.band_id || realBand(g.band_id));
+  const pageCodes = new Set(pages.map((g) => g.code));
+  const views = input.gigHits
+    .filter((h) => pageCodes.has(h.code) && ms(h.minute) > now.getTime() - DAY && ms(h.minute) <= now.getTime())
+    .reduce((n, h) => n + (Number(h.hits) || 0), 0);
+  const gigsOk = ok("public_gigs");
+
+
+  // People: who pays (their own live store subscription), by their top plan.
+  const billingOk = ok("billing");
+  const rank: Record<string, number> = { pro: 1, bandleader: 2 };
+  const payerPlan = new Map<string, string>();
+  for (const b of input.billing) {
+    const payer = b.payer_user_id ?? "";
+    const plan = (b.plan ?? "").toLowerCase();
+    if (!payer || !accountIds.has(payer) || !realAccount(payer) || b.sandbox) continue;
+    if (b.band_id && !realBand(b.band_id)) continue;
+    if (!["active", "past_due"].includes((b.status ?? "").toLowerCase()) || !STORES.has((b.provider ?? "").toLowerCase())) continue;
+    if (!rank[plan]) continue;
+    if ((rank[payerPlan.get(payer) ?? ""] ?? 0) < rank[plan]) payerPlan.set(payer, plan);
+  }
+  const realPeople = new Set(totalAccounts.map((a) => a.id));
+  const payers = [...payerPlan].filter(([id]) => realPeople.has(id));
+  const inPaidBand = new Set<string>();
+  for (const m of input.memberships) if (onPaidPlan.has(m.band_id) && realPeople.has(m.user_id)) inPaidBand.add(m.user_id);
+  const bandSizes = input.bands
+    .filter((b) => realBand(b.id))
+    .map((b) => ({ name: (b.name ?? "").trim() || "—", members: bandPeople.get(b.id)?.size ?? 0 }))
+    .sort((a, b) => b.members - a.members || a.name.localeCompare(b.name));
+
   const emailsUsed = input.emailsMonth?.used ?? null;
   const emailLevel = limitLevel(emailsUsed, LIMITS.emailsMonth);
   const cycle = resendCycle(now);
@@ -555,6 +779,43 @@ export function computeOwnerStats(input: OwnerStatsInput, now: Date): OwnerStats
       ? { count: errors24, prev_24h: errorsPrev, top_screen: top(screens), top_version: top(versions), platforms: errorPlatforms }
       : { count: null, prev_24h: null, top_screen: null, top_version: null, platforms: {} },
     emails_24h: input.emails24h,
+    platforms: {
+      exact,
+      people: accountsOk ? people : null,
+      d30: exact ? { ios: d30.ios.size, android: d30.android.size, web: d30.web.size } : null,
+      versions: { ios: versionOut(newest.ios), android: versionOut(newest.android) },
+    },
+    multi_member_bands: bandsOk && membersOk ? { count: multi, of: realBandIds.length } : { count: null, of: null },
+    founding: {
+      candidates: bandsOk && ok("event_bands") ? withEvents.size : null,
+      granted: ok("founders") ? founders.size : null,
+    },
+    client_events: ok("client_events")
+      ? { events: clientTotal, bands: clientBands, over_free: overFree, free_limit: freeLimit }
+      : { events: null, bands: null, over_free: null, free_limit: freeLimit },
+    public_gigs: gigsOk
+      ? {
+          pages: pages.length,
+          public: pages.filter((g) => g.is_public).length,
+          new_7d: pages.filter((g) => ms(g.created_at) >= d7Start && ms(g.created_at) <= now.getTime()).length,
+          views_24h: ok("gig_hits") ? views : null,
+        }
+      : { pages: null, public: null, new_7d: null, views_24h: null },
+    plans: {
+      ...(plansOk ? plans : { paying: null, past_due: null, trialing: null, granted: null, pro: null, bandleader: null }),
+      mrr_usd: ok("billing") ? mrrCents / 100 : null,
+    },
+    users:
+      accountsOk && billingOk
+        ? {
+            paying: payers.length,
+            free: realPeople.size - payers.length,
+            pro: payers.filter(([, p]) => p === "pro").length,
+            bandleader: payers.filter(([, p]) => p === "bandleader").length,
+            in_paid_band: plansOk && membersOk ? inPaidBand.size : null,
+          }
+        : { paying: null, free: null, pro: null, bandleader: null, in_paid_band: null },
+    band_sizes: bandsOk && membersOk ? bandSizes.slice(0, 60) : null,
   };
 }
 

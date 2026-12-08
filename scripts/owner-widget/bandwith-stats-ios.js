@@ -11,6 +11,10 @@
 // delle email delle 24 ore.
 // v4.3 (30 novembre): utenti 30 giorni contro Supabase Pro (10.000, non più
 // 85). Il limite arriva dalla funzione: incollare di nuovo non è necessario.
+// v5 (8 dicembre): persone su iOS e Android, paganti e free, piani e MRR,
+// band con i loro membri, eventi cliente, pagine gig (nel dettaglio); nel
+// widget grande "iOS · Android" al posto di "Utenti 30 g", nell'extra large
+// una riga in più.
 //
 // Font Geist se installato sul telefono (altrimenti il font di sistema).
 const USE_GEIST = false;
@@ -179,9 +183,68 @@ function detailLines(s) {
     'Email ultime 24 ore: ' + fmt(s.emails_24h) + ' (nessun limite giornaliero)',
     'Utenti 30 giorni (MAU): ' + ratio(mau, MAU_LIMIT) + ', ' + levelNote(mau.level),
   );
+  lines.push(...extraLines(s));
   if (s.excluded) lines.push('Esclusi (test): ' + fmt(s.excluded.bands) + ' band, ' + fmt(s.excluded.accounts) + ' account');
   if (s.errors && s.errors.length) lines.push('Fonti non lette: ' + s.errors.join(', '));
   return lines;
+}
+
+/** "$64,72": dollars with the Italian decimal comma. */
+function usd(n) {
+  return typeof n === 'number' && isFinite(n) ? '$' + n.toFixed(2).replace('.', ',') : '–';
+}
+
+/** The sections added on 12-08; none of them when the answer is older. */
+function extraLines(s) {
+  const out = [];
+  const pf = s.platforms;
+  if (pf && typeof pf === 'object') {
+    const p = pf.people || {};
+    out.push('', 'PIATTAFORME',
+      'Persone: iOS ' + fmt(p.ios) + ' · Android ' + fmt(p.android) + ' · solo web ' + fmt(p.web) + ' · non noto ' + fmt(p.unknown) +
+        (pf.exact ? '' : ' (stima)'));
+    if (pf.d30) out.push("Hanno aperto l'app in 30 giorni: iOS " + fmt(pf.d30.ios) + ' · Android ' + fmt(pf.d30.android) + ' · web ' + fmt(pf.d30.web));
+    const v = pf.versions || {};
+    const ver = (name, x) => (x ? name + ' ' + x.name + ' (' + fmt(x.count) + ')' : '');
+    const vers = [ver('iOS', v.ios), ver('Android', v.android)].filter(Boolean);
+    if (vers.length) out.push('Ultima versione: ' + vers.join(' · '));
+  }
+  const u = s.users;
+  const pl = s.plans;
+  if (u || pl) {
+    out.push('', 'PAGANTI E PIANI');
+    if (u) {
+      out.push('Persone paganti: ' + fmt(u.paying) + ' (Pro ' + fmt(u.pro) + ', Bandleader ' + fmt(u.bandleader) + ') · free ' + fmt(u.free));
+      out.push('In una band con piano: ' + fmt(u.in_paid_band));
+    }
+    if (pl) {
+      out.push('Band paganti: ' + fmt(pl.paying) + ' (' + fmt(pl.past_due) + ' in ritardo) · in prova ' + fmt(pl.trialing) + ' · omaggio ' + fmt(pl.granted));
+      out.push('MRR: ' + usd(pl.mrr_usd));
+    }
+  }
+  const mm = s.multi_member_bands;
+  const fd = s.founding;
+  const sizes = s.band_sizes;
+  if (mm || fd || Array.isArray(sizes)) {
+    out.push('', 'BAND E MEMBRI');
+    if (mm) out.push('Con 2 o più persone: ' + fmt(mm.count) + ' su ' + fmt(mm.of));
+    if (fd) out.push('Fondatrici (almeno un evento): ' + fmt(fd.candidates) + ' · con piano fondatore ' + fmt(fd.granted));
+    if (Array.isArray(sizes) && sizes.length) {
+      out.push('Membri per band:');
+      for (const b of sizes) out.push('  ' + b.name + ': ' + fmt(b.members));
+    }
+  }
+  const ce = s.client_events;
+  if (ce) {
+    out.push('', 'CLIENTI (QUESTO MESE)',
+      'Eventi cliente: ' + fmt(ce.events) + ' in ' + fmt(ce.bands) + ' band · band free oltre il limite (' + fmt(ce.free_limit) + '): ' + fmt(ce.over_free));
+  }
+  const pg = s.public_gigs;
+  if (pg) {
+    out.push('', 'PAGINE GIG',
+      'Pagine: ' + fmt(pg.pages) + ' (pubbliche ' + fmt(pg.public) + ', nuove in 7 giorni ' + fmt(pg.new_7d) + ') · visite 24 ore: ' + fmt(pg.views_24h));
+  }
+  return out;
 }
 
 /** How full a bar is, from 0 to 1; an unknown number is an empty bar. */
@@ -496,8 +559,11 @@ function days14(w, s, h) {
 }
 
 /**
- * Nine cards: people, new people, bands, one row each. The tall size shows
- * the 30-day users as a bar below, so its third card is the open invitations.
+ * Nine cards: people, new people, bands, one row each; the third card of
+ * the first row is the people on iOS and Android (the 30-day users, far
+ * from their limit, are in the detail and the header dot, 12-08). The tall
+ * size shows them as a bar below, so its third card is the open
+ * invitations, and it gets a fourth row: phones, paying people, bands of 2+.
  */
 function cards(s, tall) {
   const act = s.activation_48h || {};
@@ -507,15 +573,13 @@ function cards(s, tall) {
   const users = s.active_users || {};
   const back = s.returning || {};
   const err = s.app_errors_24h || {};
-  const mau = (s.limits || {}).mau_30d || {};
-  const mauLimit = typeof mau.limit === 'number' ? mau.limit : MAU_LIMIT;
-  return [
+  const people = (s.platforms || {}).people || {};
+  const phones = ['iOS · Android', fmt(people.ios) + ' · ' + fmt(people.android), ''];
+  const grid = [
     [
       ['In una band', fmt(tot.accounts_in_band), ' su ' + fmt(tot.accounts)],
       ['Attivi 7 g', fmt(users.d7), ''],
-      tall
-        ? ['Inviti in attesa', fmt(s.invites_pending), '']
-        : ['Utenti 30 g', fmt(mau.used), ' /' + num(mauLimit), warnHex(mau.level)],
+      tall ? ['Inviti in attesa', fmt(s.invites_pending), ''] : phones,
     ],
     [
       ['Attivati 48 h', fmt(act.activated), ' su ' + fmt(act.signups)],
@@ -528,6 +592,11 @@ function cards(s, tall) {
       ['Live sett.', fmt(live.total), ''],
     ],
   ];
+  if (tall) {
+    const mm = s.multi_member_bands || {};
+    grid.push([phones, ['Paganti', fmt((s.users || {}).paying), ''], ['Band 2+', fmt(mm.count), ' su ' + fmt(mm.of)]]);
+  }
+  return grid;
 }
 
 function addGrid(w, grid) {

@@ -6,6 +6,7 @@
 // variabile globale bw_stats (il widget "Variable" la mostra sulla home,
 // con il titolo fisso "BandWith"). Il testo del widget ha una dimensione
 // fissa nell'app: per questo poche righe corte, con le parole.
+// v2 (8 dicembre): una riga in più, persone su iOS e Android e paganti.
 // Il token NON sta qui: è nella variabile bw_token, inserita nell'header.
 // Guida: scripts/owner-widget/GUIDA.md
 
@@ -42,12 +43,15 @@ function widgetText(s, now) {
   var risk = s.at_risk || {};
   var lim = s.limits || {};
   var tot = s.totals || {};
+  var people = (s.platforms || {}).people || {};
+  var users = s.users || {};
   var time = ('0' + now.getHours()).slice(-2) + ':' + ('0' + now.getMinutes()).slice(-2);
   return [
     'Oggi: ' + plural(su.today, 'iscritto', 'iscritti') + (su.record_today ? ' ★' : '') + delta(su.today, su.yesterday_by_now) + ' · ' + fmt(b.today) + ' band',
     '7 giorni: ' + plural(su.d7, 'iscritto', 'iscritti') + ' · ' + fmt(b.d7) + ' band',
     'Totale: ' + plural(tot.accounts, 'iscritto', 'iscritti') + ' · ' + fmt(tot.bands) + ' band',
     'Attivati: ' + fmt(act.activated) + ' su ' + fmt(act.signups) + ' nuovi · A rischio: ' + fmt(risk.count),
+    'iOS ' + fmt(people.ios) + ' · Android ' + fmt(people.android) + ' · Paganti ' + fmt(users.paying),
     dot(lim.level) + ' ' + limitWords(lim.level) + ' · aggiornato ' + time,
   ].join('\n');
 }
