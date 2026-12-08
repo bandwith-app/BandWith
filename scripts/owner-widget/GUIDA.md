@@ -9,7 +9,7 @@ Un widget privato, solo per te, nel look **Ink** (fondo nero, dettagli lime), in
 
 Accanto ai numeri di oggi trovi il confronto con ieri alla stessa ora ("+1 vs ieri", "come ieri") e una ★ nei giorni record. In alto un pallino e due parole per i limiti dei piani (🟢 ok · 🟠 oltre 70% · 🔴 oltre 90%). Tocca il widget per il dettaglio completo.
 
-Le band e gli account di test (GB Admin Band, Velvet Static, Gli Sprucidi e i loro membri che non suonano in una band vera) non vengono mai contati. Mirage Music conta.
+Le band e gli account di test (GB Admin Band, Velvet Static, Gli Sprucidi, le App Review Band dell'account demo di Apple e i loro membri che non suonano in una band vera) non vengono mai contati. Mirage Music conta.
 
 Il **token** è la chiave del contatore: lo crei sul Mac e da lì passa al telefono con gli appunti (iPhone) o con un QR (Android). Non scriverlo mai in chat, in un'email o in un file del progetto.
 

@@ -13,6 +13,9 @@ export const OWNER_STATS_TZ = "America/New_York";
 /** Our own test bands (docs/flags.md). Real bands, Mirage Music included, count. */
 export const TEST_BAND_NAMES: readonly string[] = ["gb admin band", "velvet static", "gli sprucidi"];
 
+/** Apple's review bands, made by the App Store demo account: "App Review Band", "App Review Band 2"… (12-08). */
+const APP_REVIEW_BAND = /^app review band( \d+)?$/;
+
 /**
  * Our Resend plan, as the Resend dashboard showed it on 2026-11-30:
  * Transactional Pro ($20/mo) since 2026-11-27, 50,000 emails a month, no
@@ -128,7 +131,7 @@ export function worstLevel(levels: Level[]): Level {
 const norm = (s: string) => s.trim().replace(/\s+/g, " ").toLowerCase();
 
 export function isTestBandName(name: string | null | undefined): boolean {
-  return typeof name === "string" && TEST_BAND_NAMES.includes(norm(name));
+  return typeof name === "string" && (TEST_BAND_NAMES.includes(norm(name)) || APP_REVIEW_BAND.test(norm(name)));
 }
 
 /** Addresses only tests use: example domains, reserved test TLDs, +test aliases. */

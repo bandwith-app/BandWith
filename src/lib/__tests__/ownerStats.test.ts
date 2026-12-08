@@ -122,6 +122,14 @@ describe('test bands and test accounts never count', () => {
     expect(isTestBandName(null)).toBe(false);
   });
 
+  it("Apple's review bands (the demo account's, 12-08) are test bands too, numbered or not", () => {
+    expect(isTestBandName('App Review Band')).toBe(true);
+    expect(isTestBandName('App Review Band 2')).toBe(true);
+    expect(isTestBandName('app review band 3')).toBe(true);
+    expect(isTestBandName('App Reviewers United')).toBe(false);
+    expect(isTestBandName('The App Review Band')).toBe(false);
+  });
+
   it('knows test addresses', () => {
     expect(isTestEmail('emma.carter@example.com')).toBe(true);
     expect(isTestEmail('qa@bandwith.test')).toBe(true);
