@@ -677,6 +677,8 @@ function newWidget() {
   w.backgroundColor = col(INK.bg);
   w.setPadding(PAD, PAD, PAD, PAD);
   w.refreshAfterDate = new Date(Date.now() + REFRESH_MINUTES * 60 * 1000);
+  // A tap runs this script (the full page), even with "When Interacting" left on "Open App".
+  if (typeof URLScheme !== 'undefined') w.url = URLScheme.forRunningScript();
   return w;
 }
 
