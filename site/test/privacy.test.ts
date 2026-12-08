@@ -175,9 +175,9 @@ describe('Privacy Policy covers Google Analytics on the website (consent only)',
 describe('Privacy Policy covers error reports', () => {
   const LEGAL = path.resolve(SITE, '../public/legal');
   const policies: Record<string, { file: string; setting: string; days: string; updated: string }> = {
-    en: { file: 'privacy.html', setting: 'Send crash reports', days: '14 days', updated: 'Last updated: 5 December 2026' },
-    it: { file: 'privacy-it.html', setting: 'Invia segnalazioni di errore', days: '14 giorni', updated: 'Ultimo aggiornamento: 5 dicembre 2026' },
-    es: { file: 'privacy-es.html', setting: 'Enviar informes de errores', days: '14 días', updated: 'Última actualización: 5 de diciembre de 2026' },
+    en: { file: 'privacy.html', setting: 'Send crash reports', days: '14 days', updated: 'Last updated: 7 December 2026' },
+    it: { file: 'privacy-it.html', setting: 'Invia segnalazioni di errore', days: '14 giorni', updated: 'Ultimo aggiornamento: 7 dicembre 2026' },
+    es: { file: 'privacy-es.html', setting: 'Enviar informes de errores', days: '14 días', updated: 'Última actualización: 7 de diciembre de 2026' },
   };
 
   for (const [lang, p] of Object.entries(policies)) {
@@ -202,4 +202,21 @@ describe('Privacy Policy covers error reports', () => {
     const short = /<strong>In short\.<\/strong>([\s\S]*?)<\/p>/.exec(html)?.[1] ?? '';
     expect(short).toMatch(/error reports/i);
   });
+});
+
+describe('Postal address in the legal pages', () => {
+  const LEGAL = path.resolve(SITE, '../public/legal');
+  const ADDRESS = '466 Hackensack Ave #1008, Hackensack, NJ 07601, United States';
+  for (const [file, label] of [
+    ['terms.html', 'Postal address'],
+    ['privacy.html', 'Postal address'],
+    ['privacy-it.html', 'Indirizzo postale'],
+    ['privacy-es.html', 'Dirección postal'],
+  ] as const) {
+    it(`${file} gives the mailing address next to the contact email`, () => {
+      const html = readFileSync(path.join(LEGAL, file), 'utf8');
+      expect(html).toContain(`${label}: ${ADDRESS}`);
+      expect(html).not.toContain('240 Main');
+    });
+  }
 });
