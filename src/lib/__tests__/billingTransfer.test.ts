@@ -80,6 +80,13 @@ describe('RevenueCat TRANSFER', () => {
     expect(out.events[0]).toMatchObject({ provider: 'google', sandbox: false, event: { sku: 'bw_bandleader_annual', band_id: null, subscription_id: 'GPA.1' } });
   });
 
+  it('a Play subscription is named without its base plan', async () => {
+    const a = api([sub({ store: 'play_store', environment: 'production', product_id: 'prod_play' })]);
+    a.storeIdentifier = vi.fn(async () => 'bw_pro_annual:annual');
+    const { events } = await transferEvents(revenueCatTransfer(transfer({ store: 'PLAY_STORE' }))!, a);
+    expect(events[0]).toMatchObject({ provider: 'google', event: { sku: 'bw_pro_annual' } });
+  });
+
   it('a product it cannot name, or an API error, is reported, never guessed', async () => {
     const t = revenueCatTransfer(transfer())!;
     const unknown = await transferEvents(t, api([sub({ product_id: 'prod_x' })]));

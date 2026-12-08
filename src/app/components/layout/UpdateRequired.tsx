@@ -4,6 +4,7 @@ import { BrandMark, PillButton } from '@/app/components/bw';
 import { useMinVersion, type Platform } from '@/lib/minVersion';
 import { ANDROID_APK_URL, checkAndroidUpdate, openAndroidUpdate } from '@/lib/androidUpdate';
 import { openExternal } from '@/lib/nativeFiles';
+import { PLAY_LISTING_URL, isPlayBuild } from '@/lib/androidStore';
 import { useAuth } from '@/lib/AuthContext';
 import { useT } from '@/lib/i18n';
 
@@ -14,6 +15,10 @@ const TESTFLIGHT_URL = 'itms-beta://';
 const reloadKey = (min: string) => `bw-min-reloaded:${min}`;
 
 async function update(platform: Platform, storeUrl: string | null) {
+  if (platform === 'android' && isPlayBuild()) {
+    await openExternal(PLAY_LISTING_URL);
+    return;
+  }
   if (platform === 'android') {
     const next = await checkAndroidUpdate(true).catch(() => null);
     if (next) await openAndroidUpdate(next, 'settings');
