@@ -304,8 +304,8 @@ export interface OwnerStats {
     d30: { ios: number; android: number; web: number } | null;
     versions: { ios: { name: string; count: number } | null; android: { name: string; count: number } | null };
   };
-  /** Real bands with two or more people, out of all real bands. */
-  multi_member_bands: { count: number | null; of: number | null };
+  /** Real bands with two or more people, out of all real bands; how many of them were active in 7 days. */
+  multi_member_bands: { count: number | null; of: number | null; active_7d: number | null };
   /** Real bands with an event so far (the founding rule), and founder plans granted. */
   founding: { candidates: number | null; granted: number | null };
   /** Client events of this month in real bands; free bands past the Free limit. */
@@ -328,9 +328,16 @@ export interface OwnerStats {
    * in a band on a paid plan or trial, paying or not.
    */
   users: { paying: number | null; free: number | null; pro: number | null; bandleader: number | null; in_paid_band: number | null };
-  /** Every real band (name only) with how many people it has, biggest first. */
-  band_sizes: { name: string; members: number }[] | null;
+  /**
+   * Every real band (name only) with how many people it has, biggest first,
+   * and its state: active (activity in 7 days), quiet (older than 14 days,
+   * nothing for 14 days: the at-risk rule), new (younger than 14 days), calm
+   * (the rest). Null state when an activity source could not be read.
+   */
+  band_sizes: { name: string; members: number; state: BandState | null }[] | null;
 }
+
+export type BandState = "active" | "quiet" | "new" | "calm";
 
 /** Client events a month on the Free plan until plan_limits says otherwise (decided 12-05). */
 export const FREE_CLIENT_EVENTS = 1;
@@ -635,7 +642,10 @@ export function computeOwnerStats(input: OwnerStatsInput, now: Date): OwnerStats
     bandPeople.get(m.band_id)!.add(m.user_id);
   }
   const realBandIds = input.bands.filter((b) => realBand(b.id)).map((b) => b.id);
-  const multi = realBandIds.filter((id) => (bandPeople.get(id)?.size ?? 0) >= 2).length;
+  const multiIds = realBandIds.filter((id) => (bandPeople.get(id)?.size ?? 0) >= 2);
+  const multi = multiIds.length;
+  const stateOf = (b: { id: string; created_at: string }): BandState =>
+    active.has(b.id) ? "active" : ms(b.created_at) >= d14Start ? "new" : recent.has(b.id) ? "calm" : "quiet";
 
   // Founding: real bands with an event so far; founder plans still on.
   const withEvents = new Set(input.eventBandIds.filter((id) => realBand(id)));
@@ -716,7 +726,7 @@ export function computeOwnerStats(input: OwnerStatsInput, now: Date): OwnerStats
   for (const m of input.memberships) if (onPaidPlan.has(m.band_id) && realPeople.has(m.user_id)) inPaidBand.add(m.user_id);
   const bandSizes = input.bands
     .filter((b) => realBand(b.id))
-    .map((b) => ({ name: (b.name ?? "").trim() || "—", members: bandPeople.get(b.id)?.size ?? 0 }))
+    .map((b) => ({ name: (b.name ?? "").trim() || "—", members: bandPeople.get(b.id)?.size ?? 0, state: activitySourcesOk ? stateOf(b) : null }))
     .sort((a, b) => b.members - a.members || a.name.localeCompare(b.name));
 
   const emailsUsed = input.emailsMonth?.used ?? null;
@@ -788,7 +798,9 @@ export function computeOwnerStats(input: OwnerStatsInput, now: Date): OwnerStats
       d30: exact ? { ios: d30.ios.size, android: d30.android.size, web: d30.web.size } : null,
       versions: { ios: versionOut(newest.ios), android: versionOut(newest.android) },
     },
-    multi_member_bands: bandsOk && membersOk ? { count: multi, of: realBandIds.length } : { count: null, of: null },
+    multi_member_bands: bandsOk && membersOk
+      ? { count: multi, of: realBandIds.length, active_7d: activitySourcesOk ? multiIds.filter((id) => active.has(id)).length : null }
+      : { count: null, of: null, active_7d: null },
     founding: {
       candidates: bandsOk && ok("event_bands") ? withEvents.size : null,
       granted: ok("founders") ? founders.size : null,

@@ -1075,9 +1075,9 @@ describe('the owner\'s extra numbers (12-08): platforms, bands, clients, gig pag
       { band_id: 'gb', user_id: 'a' },
       { band_id: 'gb', user_id: 'd' },
     ];
-    expect(computeOwnerStats(input, NOW).multi_member_bands).toEqual({ count: 1, of: 3 });
+    expect(computeOwnerStats(input, NOW).multi_member_bands).toMatchObject({ count: 1, of: 3 });
     input.errors = ['members'];
-    expect(computeOwnerStats(input, NOW).multi_member_bands).toEqual({ count: null, of: null });
+    expect(computeOwnerStats(input, NOW).multi_member_bands).toEqual({ count: null, of: null, active_7d: null });
   });
 
   it('founding bands: real bands with at least one event so far, and the founder plans granted', () => {
@@ -1248,7 +1248,7 @@ describe('paying and free people, and every band with its size (12-08)', () => {
 
   it('every real band with how many people it has, biggest first, then by name', () => {
     const s = computeOwnerStats(base(), NOW);
-    expect(s.band_sizes).toEqual([
+    expect(s.band_sizes?.map(({ name, members }) => ({ name, members }))).toEqual([
       { name: 'The Hudson Line', members: 3 },
       { name: 'Brooklyn Brass', members: 2 },
       { name: 'Solo Act', members: 1 },
@@ -1260,5 +1260,60 @@ describe('paying and free people, and every band with its size (12-08)', () => {
     const input = base();
     input.errors = ['members'];
     expect(computeOwnerStats(input, NOW).band_sizes).toBeNull();
+  });
+});
+
+describe('which bands are alive (12-08, widget A)', () => {
+  // NOW = Sun 29 Nov 2026. 7-day window from Mon 23 Nov; 14-day from Mon 16 Nov (New York).
+  const base = () => {
+    const input = empty();
+    input.bands = [
+      { id: 'busy', name: 'Busy Duo', created_at: '2026-09-01T15:00:00Z' },
+      { id: 'quiet', name: 'Quiet Trio', created_at: '2026-09-01T15:00:00Z' },
+      { id: 'calm', name: 'Calm Pair', created_at: '2026-09-01T15:00:00Z' },
+      { id: 'fresh', name: 'Fresh Solo', created_at: '2026-11-27T15:00:00Z' },
+      { id: 'gb', name: 'GB Admin Band', created_at: '2026-01-01T15:00:00Z' },
+    ];
+    input.accounts = ['a', 'b', 'c', 'd', 'e', 'f', 'g'].map((id) => account(id, '2026-09-01T15:00:00Z'));
+    input.memberships = [
+      { band_id: 'busy', user_id: 'a' }, { band_id: 'busy', user_id: 'b' },
+      { band_id: 'quiet', user_id: 'c' }, { band_id: 'quiet', user_id: 'd' }, { band_id: 'quiet', user_id: 'e' },
+      { band_id: 'calm', user_id: 'f' }, { band_id: 'calm', user_id: 'a' },
+      { band_id: 'fresh', user_id: 'g' },
+    ];
+    input.activity = [
+      { band_id: 'busy', at: '2026-11-28T15:00:00Z' },
+      { band_id: 'calm', at: '2026-11-18T15:00:00Z' }, // 11 days ago: not this week, not quiet
+    ];
+    return input;
+  };
+
+  it('bands with two or more people that were active in the last 7 days', () => {
+    expect(computeOwnerStats(base(), NOW).multi_member_bands).toEqual({ count: 3, of: 4, active_7d: 1 });
+  });
+
+  it('each band says if it is active (7 days), quiet (14 days, older than 14 days), new or calm', () => {
+    expect(computeOwnerStats(base(), NOW).band_sizes).toEqual([
+      { name: 'Quiet Trio', members: 3, state: 'quiet' },
+      { name: 'Busy Duo', members: 2, state: 'active' },
+      { name: 'Calm Pair', members: 2, state: 'calm' },
+      { name: 'Fresh Solo', members: 1, state: 'new' },
+    ]);
+  });
+
+  it('a Live rehearsal makes a band active too', () => {
+    const input = base();
+    input.rehearsalSessions = [{ band_id: 'quiet', started_at: '2026-11-27T15:00:00Z' }];
+    const s = computeOwnerStats(input, NOW);
+    expect(s.band_sizes?.find((b) => b.name === 'Quiet Trio')?.state).toBe('active');
+    expect(s.multi_member_bands.active_7d).toBe(2);
+  });
+
+  it('when an activity source could not be read, no state and no active count (never a wrong "quiet")', () => {
+    const input = base();
+    input.errors = ['chat'];
+    const s = computeOwnerStats(input, NOW);
+    expect(s.multi_member_bands.active_7d).toBeNull();
+    expect(s.band_sizes?.every((b) => b.state === null)).toBe(true);
   });
 });

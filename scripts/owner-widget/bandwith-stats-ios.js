@@ -34,6 +34,8 @@ const INK = {
   down: '#ff8a7a',
   line: '#262626',
   card: '#141414',
+  soft: '#c9c9c9',
+  warn: '#ffa53d',
 };
 const LEVEL_HEX = { ok: '#2fbf71', warn: '#ff9f1a', alert: '#ff4d3d', unknown: '#8a8a8a' };
 // One padding and one gap everywhere (points).
@@ -279,6 +281,272 @@ function validUrl(url) {
   return typeof url === 'string' && /^https:\/\/[^\s/]+\/\S*$/.test(url.trim());
 }
 
+// ── Direction A (12-08): the health of the bands ────────────────────────────
+
+const sum = (xs) => (Array.isArray(xs) ? xs.reduce((a, x) => a + (typeof x === 'number' && isFinite(x) ? x : 0), 0) : 0);
+const isNum = (n) => typeof n === 'number' && isFinite(n);
+
+/** This week's sign-ups (the last 7 days of the 14) against the 7 days before. */
+function weekCompare(s) {
+  const series = ((s || {}).signups || {}).series14;
+  if (!Array.isArray(series) || series.length !== 14) return null;
+  const prev = sum(series.slice(0, 7));
+  const cur = sum(series.slice(7));
+  return { cur, prev, diff: cur - prev };
+}
+
+/** "▲ 8 sulla precedente", "▼ 2 sulla precedente", "come la precedente". */
+function weekDiffWords(w) {
+  if (!w) return '';
+  if (w.diff > 0) return '▲ ' + fmt(w.diff) + ' sulla precedente';
+  if (w.diff < 0) return '▼ ' + fmt(-w.diff) + ' sulla precedente';
+  return 'come la precedente';
+}
+
+/** Where bands get lost: created, with an event, 2+ people, 2+ and active, paying. */
+function bandFunnel(s) {
+  const tot = s.totals || {};
+  const mm = s.multi_member_bands || {};
+  const fd = s.founding || {};
+  const pl = s.plans || {};
+  return [
+    { n: tot.bands, label: 'create' },
+    { n: fd.candidates, label: 'con un evento' },
+    { n: mm.count, label: 'con 2+ persone' },
+    { n: mm.active_7d, label: '2+ e attive 7 g' },
+    { n: pl.paying, label: 'paganti' },
+  ].map((r) => ({ n: isNum(r.n) ? r.n : null, label: r.label, share: isNum(r.n) && isNum(tot.bands) && tot.bands > 0 ? Math.min(1, r.n / tot.bands) : 0 }));
+}
+
+/** Where people get lost: signed up, in a band, paying. */
+function peopleFunnel(s) {
+  const tot = s.totals || {};
+  const u = s.users || {};
+  return [
+    { n: tot.accounts, label: 'iscritte' },
+    { n: tot.accounts_in_band, label: 'in una band' },
+    { n: u.paying, label: 'paganti' },
+  ].map((r) => ({ n: isNum(r.n) ? r.n : null, label: r.label, share: isNum(r.n) && isNum(tot.accounts) && tot.accounts > 0 ? Math.min(1, r.n / tot.accounts) : 0 }));
+}
+
+/** People by app, for the split bar: iOS, Android, web only, unknown. */
+function appSplit(s) {
+  const pf = s.platforms || {};
+  const p = pf.people || {};
+  return {
+    parts: [
+      { key: 'ios', label: 'iOS', n: isNum(p.ios) ? p.ios : 0, hex: INK.lime },
+      { key: 'android', label: 'Android', n: isNum(p.android) ? p.android : 0, hex: '#9fc237' },
+      { key: 'web', label: 'web', n: isNum(p.web) ? p.web : 0, hex: '#5b5b5b' },
+      { key: 'unknown', label: '?', n: isNum(p.unknown) ? p.unknown : 0, hex: '#333333' },
+    ],
+    known: !!pf.people,
+    exact: pf.exact === true,
+  };
+}
+
+/** The one warning that matters: bands quiet for 14 days, and how many of them have 2+ people. */
+function riskNote(s) {
+  const r = s.at_risk || {};
+  if (!isNum(r.count)) return { level: 'unknown', strong: 'Band ferme: –', rest: '' };
+  if (r.count === 0) return { level: 'ok', strong: 'Nessuna band ferma', rest: ' da 14 giorni' };
+  const sizes = Array.isArray(s.band_sizes) ? s.band_sizes : [];
+  const multi = sizes.filter((b) => b.state === 'quiet' && b.members >= 2).length;
+  return {
+    level: 'warn',
+    strong: plural(r.count, 'band ferma', 'band ferme'),
+    rest: ' da 14 giorni' + (multi ? ', ' + fmt(multi) + ' con 2+ persone' : ''),
+  };
+}
+
+/** HTML-safe text (band names are typed by people). */
+function esc(v) {
+  return String(v === null || v === undefined ? '–' : v)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+
+/** The short stories worth reading first, built from the numbers (band names only). */
+function insights(s) {
+  const out = [];
+  const sizes = Array.isArray(s.band_sizes) ? s.band_sizes : [];
+  const multi = sizes.filter((b) => b.members >= 2);
+  const quietMulti = multi.filter((b) => b.state === 'quiet');
+  const mm = s.multi_member_bands || {};
+  if (quietMulti.length) {
+    out.push({
+      level: 'warn',
+      html: '<b>' + fmt(quietMulti.length) + (quietMulti.length === 1 ? ' band' : ' delle ' + fmt(multi.length) + ' band') + ' con 2+ persone ' +
+        (quietMulti.length === 1 ? 'è ferma' : 'sono ferme') + '</b> da 14 giorni: ' +
+        quietMulti.map((b) => esc(b.name)).join(', ') + '.' +
+        (isNum(mm.active_7d) ? ' Con più membri e attive in 7 giorni: ' + fmt(mm.active_7d) + '.' : ''),
+    });
+  }
+  const err = s.app_errors_24h || {};
+  if (isNum(err.count) && err.count > 0) {
+    out.push({
+      level: 'warn',
+      html: '<b>' + plural(err.count, "errore dell'app", "errori dell'app") + '</b> nelle ultime 24 ore' +
+        (err.top_screen ? ', soprattutto in ' + esc(err.top_screen.name) : '') + '.',
+    });
+  }
+  const lim = s.limits || {};
+  if (lim.level === 'warn' || lim.level === 'alert') out.push({ level: lim.level, html: '<b>' + esc(limitWords(lim.level)) + '</b>: guarda Email del mese e Utenti 30 giorni.' });
+  const su = s.signups || {};
+  if (su.record_today) out.push({ level: 'ok', html: '<b>Record</b>: ' + plural(su.today, 'iscritto', 'iscritti') + ' oggi, più di ogni altro giorno.' });
+  return out;
+}
+
+const STATE_WORDS = { active: 'attiva', quiet: 'ferma', new: 'nuova', calm: 'tranquilla' };
+
+/** The full-screen page opened by a tap on the widget (Scriptable WebView): three tabs, insights first. */
+function detailPage(s, stale) {
+  s = s || {};
+  const su = s.signups || {};
+  const b = s.bands || {};
+  const tot = s.totals || {};
+  const au = s.active_users || {};
+  const act = s.activation_48h || {};
+  const back = s.returning || {};
+  const live = s.live_week || {};
+  const src = s.sources_7d || {};
+  const err = s.app_errors_24h || {};
+  const beta = s.beta || {};
+  const lim = s.limits || {};
+  const em = lim.email_month || {};
+  const mau = lim.mau_30d || {};
+  const pf = s.platforms || {};
+  const ppl = pf.people || {};
+  const u = s.users || {};
+  const pl = s.plans || {};
+  const ce = s.client_events || {};
+  const pg = s.public_gigs || {};
+  const fd = s.founding || {};
+  const mm = s.multi_member_bands || {};
+  const kv = (k, v, hex) => '<div class="kv"><span>' + esc(k) + '</span><b' + (hex ? ' style="color:' + hex + '"' : '') + '>' + esc(v) + '</b></div>';
+  const sec = (title, body) => '<section><h4>' + esc(title) + '</h4>' + body + '</section>';
+  const tally = (o) => {
+    const keys = Object.keys(o || {}).sort((x, y) => o[y] - o[x] || x.localeCompare(y));
+    return keys.length ? keys.map((k) => k + ' ' + o[k]).join(' · ') : '–';
+  };
+  const bars = (series) => {
+    const xs = Array.isArray(series) ? series : [];
+    const max = Math.max.apply(null, xs.concat([1]));
+    return '<div class="bars">' + xs.map((v, i) => '<i class="' + (i >= 7 ? 'cur' : '') + '" style="height:' + Math.round(((v > 0 ? v : 0) / max) * 100) + '%"></i>').join('') + '</div>';
+  };
+  const meterRow = (name, used, limit, level) => {
+    const part = share(used, limit);
+    const hex = level === 'warn' || level === 'alert' ? levelHex(level) : INK.lime;
+    return '<div class="kv"><span>' + esc(name) + '</span><b>' + esc(num(used)) + ' / ' + esc(num(limit)) + '</b></div><div class="meter"><i style="width:' + Math.round(part * 100) + '%;background:' + hex + '"></i></div>';
+  };
+  const w = weekCompare(s);
+  const ins = insights(s);
+  const sizes = Array.isArray(s.band_sizes) ? s.band_sizes : [];
+  const wk = { ok: '#2fbf71', warn: INK.warn, alert: LEVEL_HEX.alert };
+
+  const today = [
+    sec('Iscritti',
+      bars(su.series14) + '<div class="sub2"><span>settimana prima · ' + esc(w ? w.prev : '–') + '</span><span>questa · ' + esc(w ? w.cur : '–') + '</span></div>' +
+      kv('Oggi', fmt(su.today) + " (ieri a quest'ora " + fmt(su.yesterday_by_now) + ')') +
+      kv('Ultimi 7 giorni', fmt(su.d7) + (w ? ' · ' + weekDiffWords(w) : '')) +
+      kv('Ultimi 30 giorni', fmt(su.d30)) +
+      kv('Giorno migliore', su.best_day ? fmt(su.best_day.count) + ' (' + (shortDay(su.best_day.day) || su.best_day.day) + ')' : '–') +
+      kv('Band nuove · oggi / 7 g / 30 g', fmt(b.today) + ' / ' + fmt(b.d7) + ' / ' + fmt(b.d30))),
+    sec('Attività',
+      kv('Persone attive · 7 / 30 giorni', fmt(au.d7) + ' / ' + fmt(au.d30)) +
+      kv('Attivati in 48 h', fmt(act.activated) + ' su ' + fmt(act.signups)) +
+      kv('Tornati (settimana scorsa)', fmt(back.active) + ' su ' + fmt(back.signups)) +
+      kv('Live da lunedì', fmt(live.total) + ' (prove ' + fmt(live.rehearsals) + ', concerti ' + fmt(live.gigs) + ')')),
+    sec('App e provenienza',
+      kv('Persone su iOS · Android', fmt(ppl.ios) + ' · ' + fmt(ppl.android)) +
+      kv('Solo web · non noto', fmt(ppl.web) + ' · ' + fmt(ppl.unknown) + (pf.people && !pf.exact ? ' (stima)' : '')) +
+      (pf.d30 ? kv("Hanno aperto l'app in 30 giorni", 'iOS ' + fmt(pf.d30.ios) + ' · Android ' + fmt(pf.d30.android) + ' · web ' + fmt(pf.d30.web)) : '') +
+      ((pf.versions || {}).ios ? kv('Ultima versione iOS', pf.versions.ios.name + ' (' + fmt(pf.versions.ios.count) + ')') : '') +
+      ((pf.versions || {}).android ? kv('Ultima versione Android', pf.versions.android.name + ' (' + fmt(pf.versions.android.count) + ')') : '') +
+      kv('Lingue (iscritti 7 g)', tally(src.languages)) +
+      kv('Piattaforme (iscritti 7 g)', tally(src.platforms))),
+    sec("Errori dell'app · 24 ore",
+      kv('Segnalati', fmt(err.count) + ' (24 ore prima: ' + fmt(err.prev_24h) + ')', isNum(err.count) && err.count > 0 ? INK.down : '') +
+      (err.top_screen ? kv('Schermata', err.top_screen.name + ' (' + fmt(err.top_screen.count) + ')') : '') +
+      (err.top_version ? kv('Versione', err.top_version.name + ' (' + fmt(err.top_version.count) + ')') : '')),
+    sec('Beta e limiti',
+      meterRow('Posti beta', beta.taken, beta.cap, 'ok') +
+      kv("Lista d'attesa", fmt(beta.waitlist)) +
+      meterRow('Email del mese', em.used, isNum(em.limit) ? em.limit : EMAIL_MONTH_LIMIT, em.level) +
+      meterRow('Utenti 30 giorni', mau.used, isNum(mau.limit) ? mau.limit : MAU_LIMIT, mau.level) +
+      kv('Email ultime 24 ore', fmt(s.emails_24h))),
+  ].join('');
+
+  const list = sizes.map((x) => {
+    const dots = Math.min(x.members, 8);
+    const st = x.state ? STATE_WORDS[x.state] || '' : '';
+    return '<div class="band"><span class="nm">' + esc(x.name) + '</span><span class="dots">' + '<i></i>'.repeat(dots) + (x.members > 8 ? '+' : '') +
+      '</span><span class="n">' + esc(fmt(x.members)) + '</span><span class="st ' + esc(x.state || '') + '">' + esc(st) + '</span></div>';
+  }).join('');
+  const bandsTab = [
+    sec('Band · ' + fmt(tot.bands),
+      bandFunnel(s).map((r) => '<div class="fun"><b>' + esc(fmt(r.n)) + '</b><span>' + esc(r.label) + '</span><div class="track"><i style="width:' + Math.round(r.share * 100) + '%"></i></div></div>').join('') +
+      kv('Attive negli ultimi 7 giorni', fmt(tot.bands_active_7d)) +
+      kv('Ferme da 14 giorni', fmt((s.at_risk || {}).count), isNum((s.at_risk || {}).count) && s.at_risk.count > 0 ? INK.warn : '') +
+      kv('Con piano fondatore', fmt(fd.granted)) +
+      kv('Inviti in attesa', fmt(s.invites_pending))),
+    sec('Membri per band', list || '<p class="muted">–</p>'),
+  ].join('');
+
+  const moneyTab = [
+    sec('Persone',
+      peopleFunnel(s).map((r) => '<div class="fun"><b>' + esc(fmt(r.n)) + '</b><span>' + esc(r.label) + '</span><div class="track"><i style="width:' + Math.round(r.share * 100) + '%"></i></div></div>').join('') +
+      kv('Paganti · Pro / Bandleader', fmt(u.pro) + ' / ' + fmt(u.bandleader)) +
+      kv('Free', fmt(u.free)) +
+      kv('In una band con piano', fmt(u.in_paid_band))),
+    sec('Band e incassi',
+      kv('Band paganti', fmt(pl.paying) + (isNum(pl.past_due) && pl.past_due > 0 ? ' (' + fmt(pl.past_due) + ' in ritardo)' : '')) +
+      kv('In prova · in omaggio', fmt(pl.trialing) + ' · ' + fmt(pl.granted)) +
+      kv('MRR (prezzi di listino)', usd(pl.mrr_usd))),
+    sec('Clienti · questo mese',
+      kv('Eventi cliente', fmt(ce.events) + ' in ' + fmt(ce.bands) + ' band') +
+      kv('Band free oltre il limite (' + fmt(ce.free_limit) + ')', fmt(ce.over_free))),
+    sec('Pagine gig',
+      kv('Pagine', fmt(pg.pages) + ' (pubbliche ' + fmt(pg.public) + ')') +
+      kv('Nuove in 7 giorni', fmt(pg.new_7d)) +
+      kv('Visite ultime 24 ore', fmt(pg.views_24h))),
+  ].join('');
+
+  const when = (stale ? 'offline · ' : '') + (s.generated_at ? hhmm(s.generated_at) : '–') + ' · ' + limitWords(lim.level);
+  const foot = '<footer>' +
+    (s.excluded ? '<p>Esclusi (test): ' + esc(fmt(s.excluded.bands)) + ' band, ' + esc(fmt(s.excluded.accounts)) + ' account.</p>' : '') +
+    (Array.isArray(s.errors) && s.errors.length ? '<p class="warn">Fonti non lette: ' + esc(s.errors.join(', ')) + '</p>' : '') +
+    '<p><a href="bw://settings">Indirizzo e token</a> · <a href="bw://preview">Anteprime del widget</a> · <a href="bw://forget">Cancella dal telefono</a></p>' +
+    '<p id="hint" class="muted"></p></footer>';
+  return '<!DOCTYPE html><html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">' +
+    '<style>' +
+    ':root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;background:' + INK.bg + ';color:#fff;font:15px -apple-system,system-ui,sans-serif;padding:max(16px,env(safe-area-inset-top)) 16px 32px}' +
+    'h1{font-size:28px;margin:4px 0 0;letter-spacing:-.5px}.when{color:' + INK.muted + ';font-size:13px;margin:2px 0 14px}' +
+    '.seg{display:flex;background:#1a1a1a;border-radius:9px;padding:2px;margin-bottom:14px;position:sticky;top:0;z-index:2}' +
+    '.seg button{flex:1;border:0;background:none;color:' + INK.soft + ';font:inherit;font-size:14px;padding:7px 0;border-radius:7px}.seg button.on{background:#2e2e2e;color:#fff;font-weight:600}' +
+    '.tab{display:none}.tab.on{display:block}' +
+    '.ins{border-radius:12px;padding:10px 12px;font-size:14px;line-height:1.45;margin-bottom:10px}.ins.warn{background:rgba(255,165,61,.12);color:#ffd9ad}.ins.warn b{color:' + INK.warn + '}' +
+    '.ins.alert{background:rgba(255,77,61,.14);color:#ffc2bb}.ins.ok{background:rgba(213,251,70,.09);color:#e9f7b8}.ins.ok b{color:' + INK.lime + '}' +
+    'section{background:' + INK.card + ';border-radius:16px;padding:12px 14px;margin-bottom:12px}h4{margin:0 0 8px;color:' + INK.muted + ';font-size:11px;letter-spacing:.9px;text-transform:uppercase}' +
+    '.kv{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-top:1px solid #222}.kv:first-of-type{border-top:0}.kv span{color:' + INK.soft + '}.kv b{font-weight:600;text-align:right}' +
+    '.bars{display:flex;align-items:flex-end;gap:3px;height:44px;border-bottom:1px solid ' + INK.line + '}.bars i{flex:1;background:rgba(213,251,70,.38);border-radius:2px 2px 0 0}.bars i.cur{background:' + INK.lime + '}' +
+    '.sub2{display:flex;justify-content:space-between;color:' + INK.muted + ';font-size:11px;margin:4px 0 6px}' +
+    '.fun{display:grid;grid-template-columns:30px 120px 1fr;align-items:center;gap:8px;padding:4px 0;font-size:14px}.fun b{text-align:right}.fun span{color:' + INK.soft + '}' +
+    '.track,.meter{height:8px;border-radius:4px;background:' + INK.line + ';overflow:hidden}.track i,.meter i{display:block;height:100%;background:' + INK.lime + ';border-radius:4px}.meter{height:4px;margin:0 0 6px}' +
+    '.band{display:flex;align-items:center;gap:8px;padding:7px 0;border-top:1px solid #222}.band:first-of-type{border-top:0}.band .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}' +
+    '.dots{display:flex;gap:3px}.dots i{width:8px;height:8px;border-radius:50%;background:' + INK.lime + '}.band .n{width:18px;text-align:right;color:' + INK.muted + ';font-size:13px}' +
+    '.st{width:70px;text-align:right;font-size:12px;color:' + INK.muted + '}.st.active{color:' + INK.lime + '}.st.quiet{color:' + INK.warn + '}' +
+    'footer{color:' + INK.muted + ';font-size:12px;line-height:1.5;margin-top:6px}footer a{color:' + INK.lime + ';text-decoration:none}.warn{color:' + INK.warn + '}.muted{color:' + INK.muted + '}' +
+    '</style></head><body>' +
+    '<h1>BandWith</h1><div class="when">' + esc(when) + '</div>' +
+    ins.map((x) => '<div class="ins ' + esc(x.level) + '">' + x.html + '</div>').join('') +
+    '<div class="seg"><button data-t="oggi" class="on">Oggi</button><button data-t="band">Band</button><button data-t="soldi">Soldi</button></div>' +
+    '<div id="oggi" class="tab on">' + today + '</div><div id="band" class="tab">' + bandsTab + '</div><div id="soldi" class="tab">' + moneyTab + '</div>' +
+    foot +
+    '<script>for(const b of document.querySelectorAll(".seg button"))b.onclick=()=>{for(const x of document.querySelectorAll(".seg button,.tab"))x.classList.remove("on");b.classList.add("on");document.getElementById(b.dataset.t).classList.add("on");scrollTo(0,0)};' +
+    'for(const a of document.querySelectorAll("footer a"))a.addEventListener("click",()=>{document.getElementById("hint").textContent="Tocca Fine in alto per continuare."});</script>' +
+    '</body></html>';
+}
+
 // ── Scriptable only from here ────────────────────────────────────────────────
 
 const col = (hex, a) => new Color(hex, a === undefined ? 1 : a);
@@ -361,7 +629,7 @@ function fitWide(stack, img) {
 }
 
 /** Bars of the last 14 days on a thin baseline; today in full lime. */
-function sparkImage(series, h) {
+function sparkImage(series, h, weekSplit) {
   const w = 300;
   const dc = new DrawContext();
   dc.size = new Size(w, h + 1);
@@ -373,7 +641,7 @@ function sparkImage(series, h) {
     const p = new Path();
     p.addRoundedRect(new Rect(b.x, b.y, b.w, b.h), 2, 2);
     dc.addPath(p);
-    dc.setFillColor(col(INK.lime, b.today ? 1 : 0.45));
+    dc.setFillColor(col(INK.lime, (weekSplit ? b.x >= w / 2 : b.today) ? 1 : 0.45));
     dc.fillPath();
   }
   return dc.getImage();
@@ -529,89 +797,6 @@ function medium(s, stale) {
   return w;
 }
 
-/** A card of the large grid: label, number, unit. It stretches to an equal share of the row. */
-function cell(stack, c) {
-  const [name, value, unit, hex] = c;
-  const k = stack.addStack();
-  k.layoutVertically();
-  k.backgroundColor = col(INK.card);
-  k.cornerRadius = 10;
-  k.setPadding(5, 9, 5, 9);
-  const l = row(k);
-  muted(l, name, 11);
-  l.addSpacer();
-  const v = row(k);
-  addText(v, value, 'bold', 18, hex);
-  if (unit) addText(v, unit, 'semibold', 12, INK.muted);
-  v.addSpacer();
-  return k;
-}
-
-/** The 14 days: a label with the 30-day sign-ups, then one bar per day. */
-function days14(w, s, h) {
-  const su = s.signups || {};
-  const lab = row(w);
-  muted(lab, 'Iscritti al giorno · 14 giorni', 11);
-  lab.addSpacer();
-  muted(lab, fmt(su.d30) + ' in 30 giorni', 11);
-  w.addSpacer(4);
-  fitWide(w, sparkImage(su.series14, h));
-}
-
-/**
- * Nine cards: people, new people, bands, one row each; the third card of
- * the first row is the people on iOS and Android (the 30-day users, far
- * from their limit, are in the detail and the header dot, 12-08). The tall
- * size shows them as a bar below, so its third card is the open
- * invitations, and it gets a fourth row: phones, paying people, bands of 2+.
- */
-function cards(s, tall) {
-  const act = s.activation_48h || {};
-  const risk = s.at_risk || {};
-  const live = s.live_week || {};
-  const tot = s.totals || {};
-  const users = s.active_users || {};
-  const back = s.returning || {};
-  const err = s.app_errors_24h || {};
-  const people = (s.platforms || {}).people || {};
-  const phones = ['iOS · Android', fmt(people.ios) + ' · ' + fmt(people.android), ''];
-  const grid = [
-    [
-      ['In una band', fmt(tot.accounts_in_band), ' su ' + fmt(tot.accounts)],
-      ['Attivi 7 g', fmt(users.d7), ''],
-      tall ? ['Inviti in attesa', fmt(s.invites_pending), ''] : phones,
-    ],
-    [
-      ['Attivati 48 h', fmt(act.activated), ' su ' + fmt(act.signups)],
-      ['Tornati', fmt(back.active), ' su ' + fmt(back.signups)],
-      ['Errori 24 h', fmt(err.count), '', err.count > 0 ? INK.down : INK.text],
-    ],
-    [
-      ['Band attive', fmt(s.active_bands_7d), ' su ' + fmt(tot.bands)],
-      ['A rischio', fmt(risk.count), ''],
-      ['Live sett.', fmt(live.total), ''],
-    ],
-  ];
-  if (tall) {
-    const mm = s.multi_member_bands || {};
-    grid.push([phones, ['Paganti', fmt((s.users || {}).paying), ''], ['Band 2+', fmt(mm.count), ' su ' + fmt(mm.of)]]);
-  }
-  return grid;
-}
-
-function addGrid(w, grid) {
-  grid.forEach((cells, i) => {
-    if (i) w.addSpacer(6);
-    const r = w.addStack();
-    r.layoutHorizontally();
-    cells.forEach((c, j) => {
-      if (j) r.addSpacer(6);
-      cell(r, c);
-    });
-  });
-}
-
-/** White while a limit is fine; its colour from 70%. */
 function warnHex(level) {
   return level === 'warn' || level === 'alert' ? levelHex(level) : INK.text;
 }
@@ -626,51 +811,207 @@ function meter(w, name, used, limit, level, words) {
   fitWide(w, meterImage(share(used, limit), level === 'warn' || level === 'alert' ? levelHex(level) : INK.lime));
 }
 
+/** A small all-caps label above a block. */
+function caption(stack, value) {
+  addText(stack, value.toUpperCase(), 'semibold', 10, INK.muted);
+}
+
+/** A funnel as one picture: number, words, a bar as long as its share; it fits the widget's width. */
+function funnelImage(rows, rowH) {
+  const w = 306;
+  const h = rows.length * rowH;
+  const dc = new DrawContext();
+  dc.size = new Size(w, h);
+  dc.opaque = false;
+  dc.respectScreenScale = true;
+  const barX = 150;
+  const barH = 8;
+  rows.forEach((r, i) => {
+    const y = i * rowH;
+    dc.setFont(font('bold', 13));
+    dc.setTextColor(col(INK.text));
+    dc.setTextAlignedRight();
+    dc.drawTextInRect(fmt(r.n), new Rect(0, y + (rowH - 16) / 2, 26, 16));
+    dc.setFont(font('regular', 12));
+    dc.setTextColor(col(INK.soft));
+    dc.setTextAlignedLeft();
+    dc.drawTextInRect(r.label, new Rect(34, y + (rowH - 15) / 2, barX - 40, 15));
+    const track = new Path();
+    track.addRoundedRect(new Rect(barX, y + (rowH - barH) / 2, w - barX, barH), barH / 2, barH / 2);
+    dc.addPath(track);
+    dc.setFillColor(col(INK.line));
+    dc.fillPath();
+    if (r.share > 0) {
+      const fill = new Path();
+      fill.addRoundedRect(new Rect(barX, y + (rowH - barH) / 2, Math.max(barH, Math.round(r.share * (w - barX))), barH), barH / 2, barH / 2);
+      dc.addPath(fill);
+      dc.setFillColor(col(INK.lime));
+      dc.fillPath();
+    }
+  });
+  return dc.getImage();
+}
+
+/** One bar split by app (iOS, Android, web, unknown), 2 pt apart. */
+function splitImage(parts) {
+  const w = 306;
+  const h = 8;
+  const dc = new DrawContext();
+  dc.size = new Size(w, h);
+  dc.opaque = false;
+  dc.respectScreenScale = true;
+  const shown = parts.filter((p) => p.n > 0);
+  const total = sum(shown.map((p) => p.n));
+  const gaps = Math.max(0, shown.length - 1) * 2;
+  let x = 0;
+  const bar = (len, hex) => {
+    const p = new Path();
+    p.addRoundedRect(new Rect(x, 0, len, h), 2, 2);
+    dc.addPath(p);
+    dc.setFillColor(col(hex));
+    dc.fillPath();
+  };
+  if (!total) {
+    bar(w, INK.line);
+    return dc.getImage();
+  }
+  shown.forEach((p) => {
+    const len = Math.max(2, ((w - gaps) * p.n) / total);
+    bar(len, p.hex);
+    x += len + 2;
+  });
+  return dc.getImage();
+}
+
+/** The number to grow, big, and the active people beside it. */
+function hero(w, s) {
+  const tot = s.totals || {};
+  const au = s.active_users || {};
+  const top = w.addStack();
+  top.layoutHorizontally();
+  top.bottomAlignContent();
+  const left = column(top);
+  muted(left, 'Band attive · 7 giorni', 11);
+  left.addSpacer(2);
+  const n = row(left);
+  addText(n, fmt(s.active_bands_7d), 'bold', 40);
+  n.addSpacer(5);
+  addText(n, 'su ' + fmt(tot.bands), 'semibold', 13, INK.muted);
+  top.addSpacer();
+  const right = column(top);
+  const l1 = row(right);
+  l1.addSpacer();
+  muted(l1, 'Persone attive', 11);
+  right.addSpacer(2);
+  const l2 = row(right);
+  l2.addSpacer();
+  addText(l2, fmt(au.d7), 'bold', 22);
+  l2.addSpacer(4);
+  addText(l2, 'su ' + fmt(tot.accounts), 'semibold', 13, INK.muted);
+  return top;
+}
+
+/** The warning chip: orange when bands are quiet, a quiet green line when none is. */
+function riskChip(w, s) {
+  const r = riskNote(s);
+  const hex = r.level === 'warn' ? INK.warn : r.level === 'ok' ? INK.lime : INK.muted;
+  const c = w.addStack();
+  c.layoutHorizontally();
+  c.centerAlignContent();
+  c.backgroundColor = col(hex, r.level === 'warn' ? 0.14 : 0.08);
+  c.cornerRadius = 10;
+  c.setPadding(7, 10, 7, 10);
+  const d = c.addImage(dotImage(hex));
+  d.imageSize = new Size(8, 8);
+  c.addSpacer(7);
+  addText(c, r.strong, 'bold', 12, hex);
+  addText(c, r.rest, 'regular', 12, r.level === 'warn' ? '#ffd9ad' : INK.soft);
+  c.addSpacer();
+  return c;
+}
+
+/** This week's sign-ups against the week before (no "today vs yesterday" scare at 10 am). */
+function weekLine(w, s, right) {
+  const wk = weekCompare(s);
+  const f = row(w);
+  muted(f, 'Iscritti 7 g ', 11);
+  addText(f, fmt(wk ? wk.cur : (s.signups || {}).d7), 'bold', 11);
+  if (wk) addText(f, '  ' + weekDiffWords(wk), 'semibold', 11, wk.diff > 0 ? INK.lime : wk.diff < 0 ? INK.down : INK.muted);
+  f.addSpacer();
+  if (right) muted(f, right, 11);
+  return f;
+}
+
+/** Large (direction A, 12-08): the bands that grow and stay alive. */
 function large(s, stale) {
+  const p = (s.platforms || {}).people || {};
   const w = newWidget();
-  header(w, 'BandWith · oggi', s, stale, false);
-  w.addSpacer(GAP + 2);
-  overview(w, s);
-  w.addSpacer(GAP + 2);
-  days14(w, s, 27);
+  header(w, 'BandWith', s, stale, false);
+  w.addSpacer(12);
+  hero(w, s);
   w.addSpacer();
-  addGrid(w, cards(s, false));
+  caption(w, 'Imbuto delle band');
+  w.addSpacer(6);
+  fitWide(w, funnelImage(bandFunnel(s), 19));
+  w.addSpacer();
+  riskChip(w, s);
+  w.addSpacer(8);
+  weekLine(w, s, 'iOS ' + fmt(p.ios) + ' · Android ' + fmt(p.android));
   return w;
 }
 
 /**
- * The extra-large size of iOS 27 (4 × 6): the large one with room to
- * breathe, then the beta seats and the plan limits as bars, then the
- * best day. Every block is separated by a spacer that takes its share of
- * the height, so it fits a small iPhone and fills the open Duo.
+ * Extra large of iOS 27 (4 × 6): the large one, then the people's funnel,
+ * the split by app, the 14 days (this week in full lime) and two limits.
+ * Every block is apart by a spacer that takes its share of the height, so
+ * it fits a small iPhone and fills the open Duo.
  */
 function tall(s, stale) {
   const beta = s.beta || {};
   const lim = s.limits || {};
   const mau = lim.mau_30d || {};
   const em = lim.email_month || {};
-  const best = (s.signups || {}).best_day;
+  const su = s.signups || {};
+  const wk = weekCompare(s);
+  const split = appSplit(s);
   const w = newWidget();
-  header(w, 'BandWith · oggi', s, stale, false);
-  w.addSpacer(GAP + 2);
-  overview(w, s);
+  header(w, 'BandWith', s, stale, false);
+  w.addSpacer(12);
+  hero(w, s);
   w.addSpacer();
-  days14(w, s, 40);
-  w.addSpacer();
-  addGrid(w, cards(s, true));
-  w.addSpacer();
-  muted(w, 'Posti beta e limiti', 11);
+  caption(w, 'Imbuto delle band');
   w.addSpacer(6);
-  meter(w, 'Posti beta', beta.taken, beta.cap, 'ok');
-  w.addSpacer(7);
-  meter(w, 'Utenti 30 giorni', mau.used, typeof mau.limit === 'number' ? mau.limit : MAU_LIMIT, mau.level);
-  w.addSpacer(7);
-  meter(w, 'Email del mese', em.used, typeof em.limit === 'number' ? em.limit : EMAIL_MONTH_LIMIT, em.level, emailMonthWords(em));
+  fitWide(w, funnelImage(bandFunnel(s), 18));
   w.addSpacer();
-  const f = row(w);
-  muted(f, 'Giorno migliore: ');
-  addText(f, best ? plural(best.count, 'iscritto', 'iscritti') : '–', 'semibold', 12);
-  if (best && shortDay(best.day)) muted(f, ' · ' + shortDay(best.day));
+  caption(w, 'Imbuto delle persone');
+  w.addSpacer(6);
+  fitWide(w, funnelImage(peopleFunnel(s), 18));
+  w.addSpacer();
+  fitWide(w, splitImage(split.parts));
+  w.addSpacer(4);
+  const leg = row(w);
+  split.parts.forEach((part, i) => {
+    if (i) leg.addSpacer(8);
+    addText(leg, '■ ', 'regular', 9, part.hex === '#333333' ? '#555555' : part.hex);
+    addText(leg, part.label + ' ' + fmt(part.n), 'regular', 11, INK.soft);
+  });
+  leg.addSpacer();
+  if (split.known && !split.exact) muted(leg, 'stima', 11);
+  w.addSpacer();
+  fitWide(w, sparkImage(su.series14, 26, true));
+  w.addSpacer(3);
+  const sl = row(w);
+  muted(sl, 'settimana prima ' + fmt(wk ? wk.prev : null), 10);
+  sl.addSpacer();
+  muted(sl, 'questa ' + fmt(wk ? wk.cur : null) + (su.best_day ? ' · record ' + fmt(su.best_day.count) + (shortDay(su.best_day.day) ? ' (' + shortDay(su.best_day.day) + ')' : '') : ''), 10);
+  w.addSpacer();
+  // The 30-day users take the place of the beta seats as soon as they pass 70%.
+  if (mau.level === 'warn' || mau.level === 'alert') meter(w, 'Utenti 30 giorni', mau.used, isNum(mau.limit) ? mau.limit : MAU_LIMIT, mau.level);
+  else meter(w, 'Posti beta', beta.taken, beta.cap, 'ok');
+  w.addSpacer(6);
+  meter(w, 'Email del mese', em.used, isNum(em.limit) ? em.limit : EMAIL_MONTH_LIMIT, em.level, emailMonthWords(em));
+  w.addSpacer();
+  riskChip(w, s);
   return w;
 }
 
@@ -748,35 +1089,65 @@ async function main() {
     return Script.complete();
   }
 
-  // In the app: set up once, then the detail and the previews.
+  // In the app (also a tap on the widget): the full page, then what its links asked for.
   if (!configured && !(await askSettings())) return Script.complete();
   for (;;) {
     const r = await fetchStats();
-    const a = new Alert();
-    a.title = r.error ? 'Contatore BandWith' : 'BandWith · ' + (r.stale ? 'offline, ' : '') + hhmm(r.stats.generated_at);
-    a.message = r.error || detailLines(r.stats).join('\n');
-    a.addAction('Anteprima piccolo');
-    a.addAction('Anteprima medio');
-    a.addAction('Anteprima grande');
-    a.addAction('Cambia indirizzo o token');
-    a.addDestructiveAction('Cancella dal telefono');
-    a.addCancelAction('Chiudi');
-    const i = await a.presentSheet();
-    if (i === 0 && r.stats) await buildWidget(r.stats, 'small', r.stale).presentSmall();
-    else if (i === 1 && r.stats) await buildWidget(r.stats, 'medium', r.stale).presentMedium();
-    else if (i === 2 && r.stats) await buildWidget(r.stats, 'large', r.stale).presentLarge();
-    else if (i === 3) await askSettings();
-    else if (i === 4) {
-      if (Keychain.contains(KEY_URL)) Keychain.remove(KEY_URL);
-      if (Keychain.contains(KEY_TOKEN)) Keychain.remove(KEY_TOKEN);
+    if (r.error) {
+      const e = new Alert();
+      e.title = 'Contatore BandWith';
+      e.message = r.error;
+      e.addAction('Cambia indirizzo o token');
+      e.addCancelAction('Chiudi');
+      if ((await e.presentAlert()) === 0) {
+        await askSettings();
+        continue;
+      }
       return Script.complete();
+    }
+    let asked = null;
+    const view = new WebView();
+    view.shouldAllowRequest = (req) => {
+      const m = /^bw:\/\/(\w+)/.exec(String((req && req.url) || ''));
+      if (!m) return true;
+      asked = m[1];
+      return false;
+    };
+    await view.loadHTML(detailPage(r.stats, r.stale));
+    await view.present(true);
+    if (asked === 'settings') await askSettings();
+    else if (asked === 'preview') await previews(r.stats, r.stale);
+    else if (asked === 'forget') {
+      const c = new Alert();
+      c.title = 'Cancellare indirizzo e token dal telefono?';
+      c.addDestructiveAction('Cancella');
+      c.addCancelAction('No');
+      if ((await c.presentAlert()) === 0) {
+        if (Keychain.contains(KEY_URL)) Keychain.remove(KEY_URL);
+        if (Keychain.contains(KEY_TOKEN)) Keychain.remove(KEY_TOKEN);
+        return Script.complete();
+      }
     } else return Script.complete();
   }
 }
 
+/** The widget in every size, as the home screen would show it. */
+async function previews(stats, stale) {
+  const a = new Alert();
+  a.title = 'Anteprima del widget';
+  a.addAction('Piccolo');
+  a.addAction('Medio');
+  a.addAction('Grande');
+  a.addCancelAction('Indietro');
+  const i = await a.presentSheet();
+  if (i === 0) await buildWidget(stats, 'small', stale).presentSmall();
+  else if (i === 1) await buildWidget(stats, 'medium', stale).presentMedium();
+  else if (i === 2) await buildWidget(stats, 'large', stale).presentLarge();
+}
+
 if (typeof Script === 'undefined') {
   // Not in Scriptable (the repo's tests): hand over the helpers only.
-  globalThis.__bwOwnerWidget = { fmt, num, emailMonthWords, plural, delta, levelHex, limitWords, sparkBars, detailLines, validUrl, share, shortDay, layoutFor, INK, buildWidget, messageWidget };
+  globalThis.__bwOwnerWidget = { fmt, num, emailMonthWords, plural, delta, levelHex, limitWords, sparkBars, detailLines, validUrl, share, shortDay, layoutFor, INK, buildWidget, messageWidget, weekCompare, weekDiffWords, bandFunnel, peopleFunnel, appSplit, riskNote, insights, esc, detailPage };
 } else {
   await main();
 }
