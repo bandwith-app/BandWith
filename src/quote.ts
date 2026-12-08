@@ -466,7 +466,7 @@ function quoteCard(v: QuoteLinkView, q: ClientQuoteSnapshot) {
   } else {
     line(S.subtotal, money(q.subtotal));
   }
-  line(q.vatLabel, money(q.vat));
+  if (q.vatLabel) line(q.vatLabel, money(q.vat));
   const b = balanceOf(v);
   if (b) {
     // The balance: the agreed total, what was received, what is left.

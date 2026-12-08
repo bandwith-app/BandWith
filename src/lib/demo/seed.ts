@@ -72,6 +72,8 @@ export const buildSeed = (): DemoDB => {
       pricing_settings: {
         // The money the admin sees comes from here (src/lib/services/pricing.ts), not pricing_currency.
         currency: 'USD',
+        // A New York band: its quotes say "Sales tax (exempt)" (quoteTax.ts).
+        country: 'US',
         // No VAT on a US band's quotes (the app's default is 21 %).
         default_vat_rate: 0,
         // Stripe's published test account and routing numbers: not a real account.
