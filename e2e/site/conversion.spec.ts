@@ -65,6 +65,8 @@ async function visitor(browser: Browser, v: Visitor = {}): Promise<{ context: Br
   const page = await context.newPage();
   await page.route(/googletagmanager\.com|google-analytics\.com/, (r) => r.fulfill({ status: 204, body: '' }));
   await page.route('**/api/geo', (r) => r.fulfill({ contentType: 'application/json', body: '{"country":null}' }));
+  // The live store-banner switches (bw_store_banner) never reach a test: off here, on only where a spec turns it on.
+  await page.route('**/rest/v1/rpc/bw_store_banner', (r) => r.fulfill({ contentType: 'application/json', body: '{"ios":false,"android":false}' }));
   await page.route('**/rest/v1/rpc/bw_capacity_status', (r) => r.fulfill({ contentType: 'application/json', body: JSON.stringify(CAP[v.state ?? 'plenty']) }));
   // Without the page's own scripts: what the HTML and its inline scripts do alone.
   if (v.noModules) await page.route(/\/assets\/[^?]+\.js(\?|$)/, (r) => r.abort());
