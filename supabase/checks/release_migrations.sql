@@ -53,6 +53,8 @@
 -- (bw_stage_topic_allowed, bw_stage_admin_band, bw_stage_set_signer, bw_stage_manager_left),
 -- 223 (M1 follow-up, live since 12-06: bw_member_stats counts only closed payouts; a line of
 -- its final body and the new output column "sent"),
+-- 229 (the "Get the app" banner's two switches, both off, and their public reader; it needs
+-- the owner's OK: bw_store_banner is granted to anon),
 -- 172 (live before this release), 173 and 170
 -- (one version only, 170 frozen on main: their tables), 177 (no function: a bucket flag), 171 (its
 -- final trigger, read with pg_get_triggerdef).
@@ -65,7 +67,7 @@
 -- Apply order (docs/release-checklist.md, "Constraints").
 -- Hard (the later one raises without the earlier): 170 → 198 (and they go
 -- in one transaction), 170 → 171, 178 → 182, 175 → 193, 175 → 181, 193 → 181,
--- 183 → 187, 185 → 187, 175 → 192, 194 → 192, 171 → 201, 201 → 202, 202 → 203, 205 → 206, 178 → 207, 208 → 209, 211 → 212, 211 → 213, 203 → 215, 207 → 221, 183 → 217, 178 → 223, 221 → 223.
+-- 183 → 187, 185 → 187, 175 → 192, 194 → 192, 171 → 201, 201 → 202, 202 → 203, 205 → 206, 178 → 207, 208 → 209, 211 → 212, 211 → 213, 203 → 215, 207 → 221, 183 → 217, 178 → 223, 221 → 223, 173 → 229.
 -- Soft (no raise): 180 → 197, 192 → 193, 183 → 185 → 186 → 187,
 -- 175 → 178 → 193, 178 → 191, 205 → 208, 206 → 208. A row can be true out of order;
 -- 175 → 178 → 193, 178 → 191, 205 → 208, 206 → 208, 206 → 209, 217 → 218, 190 → 219, 191 → 219, 180 → 219. A row can be true out of order;
@@ -198,7 +200,8 @@ marker(m, f, txt) AS (VALUES
   ('219', 'bw_stage_admin_band', 'IF band IS NULL OR NOT (public.bw_is_band_admin(band) OR public.bw_is_stage_manager(p_event_id)) THEN'),
   ('219', 'bw_stage_set_signer', 'AND (COALESCE(is_admin, false) OR e.stage_manager_user_id = auth.uid())'),
   ('219', 'bw_stage_manager_left', 'WHERE e.band_id = OLD.band_id AND e.stage_manager_user_id = OLD.user_id;'),
-  ('223', 'bw_member_stats', 'EXISTS (SELECT 1 FROM payout_receipts pr WHERE pr.event_id = em.event_id AND pr.user_id = em.user_id) AS closed,')
+  ('223', 'bw_member_stats', 'EXISTS (SELECT 1 FROM payout_receipts pr WHERE pr.event_id = em.event_id AND pr.user_id = em.user_id) AS closed,'),
+  ('229', 'bw_store_banner', '''android'', coalesce((SELECT f.enabled FROM public.app_flags f WHERE f.key = ''store_banner_android''), false)')
 ),
 -- Where each proof comes from: the PR that owns the migration
 -- (supabase/checks/release-sources.txt; its branch head is what the markers
@@ -250,7 +253,8 @@ source(m, pr) AS (VALUES
   ('217', '#476'),
   ('218', '#476'),
   ('219', '#474'),
-  ('223', '#482')
+  ('223', '#482'),
+  ('229', '#508')
 ),
 marked(m, ok, fns) AS (
   SELECT k.m,
@@ -479,7 +483,11 @@ FROM (VALUES
   -- 223 (M1 follow-up): bw_member_stats counts only closed payouts as paid and returns
   -- money sent and not confirmed apart (178's version has no "sent" column).
   ('223', EXISTS (SELECT 1 FROM pg_proc p WHERE p.pronamespace = 'public'::regnamespace AND p.proname = 'bw_member_stats' AND 'sent' = ANY (p.proargnames)),
-          'function bw_member_stats with output column sent')
+          'function bw_member_stats with output column sent'),
+  -- 229 (store banner): two switches in 173's app_flags and the function that reads them.
+  -- (the rows are not read here: on a database without 173 the table isn't there.)
+  ('229', EXISTS (SELECT 1 FROM fn WHERE n = 'bw_store_banner'),
+          'function bw_store_banner')
 ) AS v(m, applied, proof)
 LEFT JOIN marked mk ON mk.m = v.m
 LEFT JOIN source src ON src.m = v.m

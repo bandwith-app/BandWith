@@ -109,7 +109,7 @@ Do it in this order, so every build in use keeps working at every step:
         { echo 'BEGIN;'; sed '/^BEGIN;$/d; /^COMMIT;$/d' supabase/migrations/170_live_pack.sql supabase/migrations/198_live_pack_flags.sql; echo 'COMMIT;'; } > /tmp/170_198.sql
         ```
         Apply `/tmp/170_198.sql` (for the dry run, end it with `ROLLBACK;` instead: the `sed` has already taken out both files' own `COMMIT;`, which would otherwise make the dry run real; check afterwards that `live_pack_status` is still absent). After it, the rows of 170 and 198 are both `true`;
-     4. then, one at a time and in this order: 171, 174, 194, 184, 175, 176, 178, 180, 192, 193, 181, 182, 183, 185, 186, 187, 188, 189, 190, 191, 195, 196, 197, 199, 200, 201, 202, 203, 204, 205, 206, 207, 208, 209, 210, 211, 212, 213, 215, 221, 217, 218, 219, 223.
+     4. then, one at a time and in this order: 171, 174, 194, 184, 175, 176, 178, 180, 192, 193, 181, 182, 183, 185, 186, 187, 188, 189, 190, 191, 195, 196, 197, 199, 200, 201, 202, 203, 204, 205, 206, 207, 208, 209, 210, 211, 212, 213, 215, 221, 217, 218, 219, 223, 229.
         - The order keeps every line of "Constraints" (below). 194 and 184 come before 175 so that `send-push` goes out once, right after 175, with both already in. There is no 179.
         - 190 and 191 must be in before any new app build ships (stage 1).
         - All of them are additive.
@@ -160,6 +160,7 @@ The orders the release depends on. The apply step (step 2, item 4) keeps all of 
 - **207 → 221**, **hard** (221 widens 207's `paid_method` check and its trigger follows 207's payout columns: it stops without them)
 - **183 → 217**, **hard** (217's `bw_client_sends` is plain SQL that reads 183's `quote_link_retired`: it raises without it; 217 also re-creates 183's `bw_quote_link_mark_sent` and `bw_plan_count`)
 - **178 → 223** and **221 → 223**, **hard** (223 re-creates 178's `bw_member_stats` as plain SQL that calls 178's `bw_event_quote_private` and reads 221's `payout_receipts`: it raises without either; `redefined_functions.sql` checks 223's is the live one)
+- **173 → 229**, **hard** (229 adds two rows to 173's `app_flags` and `bw_store_banner` is plain SQL over it: it raises without it). 229 also needs the owner's OK before it goes in (`bw_store_banner` is granted to `anon`); both switches stay off until the owner flips them (`docs/plans/apk-to-play.md`, "Smart banner")
 - **217 → 218**, soft (no raise: 218 re-creates 217's `bw_plan_count` and `bw_band_plan_usage` without the three unlimited keys; `redefined_functions.sql` checks 218's are the live ones)
 - **190 → 219** and **191 → 219**, soft (no raise: 219 re-creates 190's `bw_stage_admin_band` and `bw_stage_set_signer` and 191's `bw_stage_topic_allowed` for the gig's stage manager, keeping the lines 190 and 191 are proven by; applied before them, their bodies would replace 219's. `redefined_functions.sql` checks 219's are the live ones)
 - **180 → 219**, soft (no raise: 219 re-creates 180's `bw_deleting_account_writes` trigger on `events` with `stage_manager_user_id` in its list; without 180 it leaves the trigger alone)
