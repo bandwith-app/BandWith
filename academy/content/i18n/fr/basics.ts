@@ -1154,7 +1154,7 @@ const basics: AreaText = {
             ["Double écran, livre", "Deux pages : listes à gauche, détails à droite", "Les assistants montrent un aperçu en direct sur la page de gauche."],
             ["Double écran, position ordinateur", "Moitié haute (Display) pour lire, moitié basse (Deck) pour toucher", "Mises en page spéciales : bureau du groupe, planning, trouver une date, retour de scène, bureau des devis. Désactivable dans **Réglages › iPhone Duo**."],
             ["Double écran, complètement ouvert en paysage", "Deux pages égales à partir de 860 px de large", "Comme le livre, avec le rail à côté."],
-            ["Android", "Comme le téléphone ou la tablette", "Retour système et geste retour, **Touche encore pour quitter**, import des contacts. Installé depuis un fichier APK."],
+            ["Android", "Comme le téléphone ou la tablette", "Retour système et geste retour, **Touche encore pour quitter**, import des contacts. Installé depuis Google Play."],
             ["Web (app.bandwith.fun)", "Mise en page téléphone dans une fenêtre étroite, mise en page large à partir de 744 px", "Pas de push, pas de Face ID / empreinte, pas de verrouillage, pas de synchro Bluetooth du Live. Échap et le Retour du navigateur ferment les couches."],
           ],
         },
@@ -1322,17 +1322,17 @@ const basics: AreaText = {
     {
       id: "android-app",
       title: "Sur Android",
-      summary: "Geste retour, quitter l’app, contacts et installation de l’APK.",
+      summary: "Geste retour, quitter l’app, contacts et installation depuis Google Play.",
       roles: ["admin", "member", "deputy"],
       kind: "reference",
-      keywords: ["android", "apk", "geste retour", "installer", "mise à jour", "play protect", "empreinte"],
+      keywords: ["android", "google play", "play store", "geste retour", "installer", "mise à jour", "empreinte"],
       related: ["back-behaviour", "device-differences", "push-notifications"],
       body: [
         {
           type: "list",
           items: [
-            "L’app Android est fournie sous forme de fichier APK depuis la page des versions, pas via un store. La première fois : ouvre **BandWith.apk**, autorise l’installation depuis ton navigateur ou l’app Fichiers quand Android le demande, puis touche **Installer**. Play Protect peut la signaler comme app inconnue : touche **Plus de détails** › **Installer quand même**. Si tu as une copie de test de BandWith qui ne vient pas de la page des versions, désinstalle-la d’abord ; tes données sont sur le serveur.",
-            "Mises à jour : quand une nouvelle version sort, un message indique **BandWith … est disponible**. Touche **Mettre à jour** : BandWith la télécharge et montre où il en est. La première fois, Android demande si BandWith peut installer des apps : touche **Autoriser**, active **Autoriser cette source** et reviens. Puis touche **Installer**. Ensuite, une mise à jour se résume à **Mettre à jour** › **Installer**. **Réglages** › **À propos** affiche le même bouton.",
+            "Installez BandWith depuis **Google Play** : cherchez BandWith dans le Play Store ou utilisez le bouton Android sur bandwith.fun/get. Connectez-vous avec votre compte : vos groupes, morceaux et forfait sont sur le serveur.",
+            "Les mises à jour arrivent par Google Play, comme pour toute autre app. Vous aviez l’ancienne version de la page des versions ? Ouvrez-la une fois : elle vous mène à **Google Play**, et une fois la nouvelle app sur le téléphone et tout ce qui a été fait sur l’ancienne envoyé, **Supprimer l’ancienne version** ouvre la désinstallation d’Android. Rien n’est perdu.",
             "Le bouton Retour du système et le geste retour ferment d’abord la couche du dessus ; sur l’accueil, **Touche encore pour quitter** puis un deuxième Retour ferment l’app ([[back-behaviour]]).",
             "La connexion rapide utilise ton empreinte (ou l’iris, si le téléphone le permet). Le verrouillage peut aussi se rabattre sur le code PIN ou le schéma du téléphone.",
             "À l’étape des invitations de l’accueil, **Importer des contacts** te permet de choisir des membres dans ton carnet d’adresses.",

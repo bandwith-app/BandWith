@@ -55,5 +55,5 @@ export const SHOT_SIZE: Record<ShotDevice, [width: number, height: number]> = {
 /** Apple door: TestFlight's public link (it installs TestFlight first). */
 export const TESTFLIGHT_URL = 'https://testflight.apple.com/join/8zJGuprA';
 
-/** Android door: always the newest APK release (scripts/release-android.sh). */
-export const APK_URL = 'https://github.com/bandwith-app/BandWith/releases/latest/download/BandWith.apk';
+/** Android door: the Google Play listing of the Play build (the GitHub APK is retired: docs/plans/apk-to-play.md). */
+export const PLAY_URL = 'https://play.google.com/store/apps/details?id=fun.bandwith.app';

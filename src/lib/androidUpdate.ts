@@ -3,6 +3,7 @@ import { Capacitor, registerPlugin, type PluginListenerHandle } from '@capacitor
 import { onAppResume } from '@/lib/appResume';
 import { t as tNow } from '@/lib/i18n';
 import { isPlayBuild } from '@/lib/androidStore';
+import { isApkFarewellBuild } from '@/lib/apkFarewell';
 
 /**
  * Android test builds come from GitHub releases (scripts/release-android.sh),
@@ -88,6 +89,8 @@ async function installedVersion(): Promise<{ version: string; build: string } | 
 export async function checkAndroidUpdate(force = false): Promise<AndroidUpdate | null> {
   // Google Play updates its own build (and forbids any other way: Device and Network Abuse policy).
   if (isPlayBuild()) return null;
+  // The farewell APK is the last one: it sends people to Google Play instead (apkFarewell.ts).
+  if (isApkFarewellBuild()) return null;
   const installed = await installedVersion();
   if (!installed || installed.build === '1') return null;
 

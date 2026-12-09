@@ -7,7 +7,7 @@ import { getCapacity } from '../core/capacity';
 import { initDoorPick } from '../ui/doorPick';
 
 /**
- * Get page. The doors are plain links (web app, APK, TestFlight) and come
+ * Get page. The doors are plain links (web app, Google Play, TestFlight) and come
  * right under the headline, the visitor's own first (the inline script after
  * them, content/render.ts). The counter sits with "Why a limit?".
  *

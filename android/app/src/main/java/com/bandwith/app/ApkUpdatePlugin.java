@@ -1,6 +1,7 @@
 package com.bandwith.app;
 
 import android.app.Activity;
+import android.content.ActivityNotFoundException;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageInfo;
@@ -48,11 +49,25 @@ import java.util.concurrent.atomic.AtomicBoolean;
  * BUSY, INSTALLER_FAILED) so the page can say what went wrong or fall back
  * to the browser download. Files left over from an earlier update are
  * deleted when the app starts.
+ *
+ * APK → Google Play (src/lib/apkFarewell.ts): the last tester APK moves its
+ * people to the Play build, fun.bandwith.app, and nothing else:
+ *
+ * - openStore({ packageName }): the Play Store app on its page (market://);
+ * - isInstalled({ packageName }) / launch({ packageName }): is the Play build
+ *   here (manifest <queries>), open it;
+ * - uninstallSelf(): Android's "uninstall this app?" dialog for this APK
+ *   (ACTION_DELETE, REQUEST_DELETE_PACKAGES). Never silent: the person taps OK.
+ *
+ * Any other package is refused (NOT_ALLOWED): this is not a way to probe
+ * or open other apps.
  */
 @CapacitorPlugin(name = "BwApkUpdate")
 public class ApkUpdatePlugin extends Plugin {
     private static final String DIR = "updates";
     private static final String APK_MIME = "application/vnd.android.package-archive";
+    private static final String PLAY_PACKAGE = "fun.bandwith.app";
+    private static final String PLAY_STORE_APP = "com.android.vending";
 
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
     private final AtomicBoolean busy = new AtomicBoolean(false);
@@ -153,6 +168,94 @@ public class ApkUpdatePlugin extends Plugin {
             call.reject(e.getMessage(), e.code);
         } catch (Exception e) {
             call.reject("Could not open the installer", "INSTALLER_FAILED", e);
+        }
+    }
+
+    // ------------------------------------------------ APK → Google Play --
+
+    /** The Play build's package, or null after rejecting the call. */
+    private String playPackage(PluginCall call) {
+        String pkg = call.getString("packageName", "");
+        if (!PLAY_PACKAGE.equals(pkg)) {
+            call.reject("Only " + PLAY_PACKAGE, "NOT_ALLOWED");
+            return null;
+        }
+        return pkg;
+    }
+
+    @PluginMethod
+    public void isInstalled(PluginCall call) {
+        String pkg = playPackage(call);
+        if (pkg == null) return;
+        PackageManager pm = getContext().getPackageManager();
+        boolean installed;
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                pm.getPackageInfo(pkg, PackageManager.PackageInfoFlags.of(0));
+            } else {
+                pm.getPackageInfo(pkg, 0);
+            }
+            installed = pm.getLaunchIntentForPackage(pkg) != null;
+        } catch (PackageManager.NameNotFoundException e) {
+            installed = false;
+        }
+        JSObject res = new JSObject();
+        res.put("installed", installed);
+        call.resolve(res);
+    }
+
+    @PluginMethod
+    public void launch(PluginCall call) {
+        String pkg = playPackage(call);
+        if (pkg == null) return;
+        Activity activity = getActivity();
+        Intent intent = getContext().getPackageManager().getLaunchIntentForPackage(pkg);
+        if (activity == null || intent == null) {
+            call.reject("Not installed", "NOT_FOUND");
+            return;
+        }
+        try {
+            activity.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+            call.resolve();
+        } catch (Exception e) {
+            call.reject("Could not open the app", "NOT_FOUND", e);
+        }
+    }
+
+    @PluginMethod
+    public void openStore(PluginCall call) {
+        String pkg = playPackage(call);
+        if (pkg == null) return;
+        Activity activity = getActivity();
+        if (activity == null) {
+            call.reject("No activity", "NOT_FOUND");
+            return;
+        }
+        Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=" + pkg));
+        try {
+            // The Play Store app itself, never another store that answers market:// links.
+            activity.startActivity(new Intent(intent).setPackage(PLAY_STORE_APP));
+            call.resolve();
+        } catch (ActivityNotFoundException e) {
+            call.reject("No Play Store app", "NOT_FOUND", e);
+        } catch (Exception e) {
+            call.reject("Could not open Google Play", "NOT_FOUND", e);
+        }
+    }
+
+    @PluginMethod
+    public void uninstallSelf(PluginCall call) {
+        Activity activity = getActivity();
+        if (activity == null) {
+            call.reject("No activity", "NOT_FOUND");
+            return;
+        }
+        Intent intent = new Intent(Intent.ACTION_DELETE, Uri.parse("package:" + activity.getPackageName()));
+        try {
+            activity.startActivity(intent);
+            call.resolve();
+        } catch (Exception e) {
+            call.reject("Could not open the uninstall dialog", "NOT_FOUND", e);
         }
     }
 

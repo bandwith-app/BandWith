@@ -30,6 +30,8 @@ const PORTALS: Record<string, Kind> = {
   '/src/app/components/onboarding/WhatsNewCards.tsx': 'dialog',
   '/src/app/components/settings/AnalyticsConsentSheet.tsx': 'dialog',
   '/src/app/components/layout/UpdateRequired.tsx': 'dialog',
+  // APK → Google Play: the farewell screen of the last sideloaded APK (role="alertdialog").
+  '/src/app/components/layout/ApkFarewell.tsx': 'dialog',
   '/src/app/components/layout/SwitchBandPopup.tsx': 'dialog',
   '/src/app/components/chat/DeleteChatSheet.tsx': 'dialog',
   '/src/app/components/quotes/BandPricingModal.tsx': 'dialog',

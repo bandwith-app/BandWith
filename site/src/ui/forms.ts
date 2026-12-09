@@ -2,7 +2,7 @@
  * The waitlist form (Get page, shown when the open spots are gone). It calls
  * the public RPC `bw_join_waitlist` (migration 128): one row per email, the
  * answer says the place in line. The doors themselves are plain links
- * (TestFlight, the APK, the web app): no form, no email round trip.
+ * (TestFlight, Google Play, the web app): no form, no email round trip.
  *
  * Without Supabase settings: in dev the form simulates a reply so every state
  * can be seen; in production it stays closed and sends nothing.

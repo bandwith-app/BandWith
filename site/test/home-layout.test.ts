@@ -118,7 +118,7 @@ describe('generic device names in the hero, the menu and CH 11', () => {
 /**
  * The rest of the site follows (owner 12-05, "Sì, toglili"): no device brand
  * in what a visitor reads or hears, in any language. Installing names the
- * store instead: Apple (TestFlight), Android (APK), Web. Structured data for
+ * store instead: Apple (TestFlight), Android (Google Play), Web. Structured data for
  * search engines (JSON-LD operatingSystem) is not visitor copy.
  */
 describe('generic device names on every page', () => {

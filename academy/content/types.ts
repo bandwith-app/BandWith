@@ -23,7 +23,7 @@ export type Role = 'admin' | 'member' | 'deputy';
  *  duoBook      dual-screen opened like a book (two portrait halves)
  *  duoLaptop    dual-screen in laptop posture (top half content, bottom half controls)
  *  duoLand      dual-screen fully open in landscape
- *  android      Android-specific behaviour (back gesture, APK…)
+ *  android      Android-specific behaviour (back gesture, Google Play…)
  *  web          the browser version at app.bandwith.fun
  */
 export type Device =

@@ -7,9 +7,8 @@ import { openExternal } from '@/lib/nativeFiles';
 import { PLAY_LISTING_URL, isPlayBuild } from '@/lib/androidStore';
 import { useAuth } from '@/lib/AuthContext';
 import { useT } from '@/lib/i18n';
-
-/** Stage / Live mode is on screen: never interrupt it (paid plans §7.1). */
-const inLiveMode = () => typeof document !== 'undefined' && !!document.querySelector('.bw-stage');
+import { inLiveMode } from '@/lib/liveMode';
+import { isApkFarewellBuild } from '@/lib/apkFarewell';
 
 const TESTFLIGHT_URL = 'itms-beta://';
 const reloadKey = (min: string) => `bw-min-reloaded:${min}`;
@@ -43,7 +42,9 @@ export const UpdateRequired: React.FC = () => {
   const { status, platform, info } = useMinVersion();
   const { isAuthenticated, signOut } = useAuth();
   const [live, setLive] = useState(inLiveMode);
-  const blocked = status === 'blocked';
+  // The farewell APK (APK → Google Play) has its own full screen: an update
+  // from here would fetch this same APK again (the last GitHub release).
+  const blocked = status === 'blocked' && !isApkFarewellBuild();
 
   // Wait for Live mode to end before showing anything.
   useEffect(() => {
