@@ -222,7 +222,7 @@ export const ANSWERS: Record<string, QA[]> = {
   devices: [
     {
       q: 'Is there a BandWith app for phones and tablets?',
-      a: 'Yes. BandWith has apps for phones and tablets: on Apple devices through TestFlight during the beta, on Android from Google Play. The same account also works in any web browser.',
+      a: 'Yes. BandWith has apps for phones and tablets: on Apple devices from the App Store, on Android from Google Play. The same account also works in any web browser.',
     },
     {
       q: 'Does BandWith work on tablets and dual-screen phones?',

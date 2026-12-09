@@ -10,7 +10,7 @@
  *                   the song and the band followed; once per page view
  *                   (the demos say so with the `bw-demo-complete` event)
  *                                                         { demo_type }
- *   platform_click  a click on a way into the app: the web sign-up, TestFlight,
+ *   platform_click  a click on a way into the app: the web sign-up,
  *                   the App Store or Google Play         { platform, link_spot }
  *                   (link_spot store_banner: the smart banner's badge)
  *   store_banner_dismiss  the smart banner's X (ui/storeBanner.ts) { platform }
@@ -41,7 +41,7 @@ export function track(name: string, params: Record<string, string>, once?: strin
   return true;
 }
 
-/** Where a link goes, as a platform: the web sign-up, TestFlight, the App Store or Google Play (an old APK link too); null for anything else. */
+/** Where a link goes, as a platform: the web sign-up, the App Store or Google Play (an old TestFlight or APK link too); null for anything else. */
 export function platformOf(href: string, base = typeof location === 'undefined' ? 'https://bandwith.fun/' : location.href): { platform: Platform; spot: string } | null {
   let u: URL;
   try { u = new URL(href, base); } catch { return null; }

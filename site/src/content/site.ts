@@ -52,8 +52,8 @@ export const SHOT_SIZE: Record<ShotDevice, [width: number, height: number]> = {
   phone: [780, 1688], tablet: [1600, 1112], web: [1800, 1125], duoClosed: [780, 1135], duoBook: [1600, 1126], duoLaptop: [900, 1280],
 };
 
-/** Apple door: TestFlight's public link (it installs TestFlight first). */
-export const TESTFLIGHT_URL = 'https://testflight.apple.com/join/8zJGuprA';
+/** Apple door: BandWith's App Store page (the TestFlight beta is over; the same link as the smart banner, src/lib/storeBanner.ts). */
+export const APP_STORE_URL = 'https://apps.apple.com/app/id6833975020';
 
 /** Android door: the Google Play listing of the Play build (the GitHub APK is retired: docs/plans/apk-to-play.md). */
 export const PLAY_URL = 'https://play.google.com/store/apps/details?id=fun.bandwith.app';

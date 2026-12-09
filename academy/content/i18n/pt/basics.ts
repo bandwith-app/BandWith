@@ -1179,15 +1179,16 @@ const basics: AreaText = {
     {
       id: "iphone-and-android-phones",
       title: "No celular",
-      summary: "O layout de celular em retrato e em paisagem.",
+      summary: "O layout de celular em retrato e em paisagem, e a instalação no iPhone.",
       roles: ["admin", "member", "deputy"],
       kind: "reference",
-      keywords: ["iphone", "celular", "retrato", "paisagem", "girar"],
+      keywords: ["iphone", "celular", "retrato", "paisagem", "girar", "app store", "instalar"],
       related: ["device-differences", "app-navigation", "android-app"],
       body: [
         { type: "p", text: "No celular, você vê uma tela de cada vez com a barra de abas embaixo. Os painéis sobem da parte de baixo; você os fecha com o botão de fechar, deslizando para baixo ou com Voltar no Android." },
         { type: "p", text: "Se você girar o celular, o layout continua o de celular: em paisagem, um celular nunca é largo o bastante para dois painéis. A barra de abas some enquanto o teclado está aberto, para não cobrir o que você digita." },
         { type: "p", text: "O Live e o retorno de palco mantêm a tela acesa enquanto estão abertos." },
+        { type: "p", text: "No iPhone, instale o BandWith pela **App Store**: procure BandWith ou use o botão Apple em bandwith.fun/get. As atualizações chegam pela App Store, como em qualquer outro app. Você tinha a versão beta pelo TestFlight? Instale o BandWith pela App Store e entre com a mesma conta: suas bandas, músicas e plano estão no servidor, e você pode apagar o TestFlight. O Android tem sua própria página: [[android-app]]." },
       ],
     },
     {
@@ -1200,6 +1201,7 @@ const basics: AreaText = {
       related: ["device-differences", "app-navigation", "create-a-gig"],
       body: [
         { type: "p", text: "Qualquer janela com pelo menos 744 px de largura e 600 px de altura recebe o layout largo: iPad (inclusive o iPad mini em retrato), tablets Android e navegadores de computador." },
+        { type: "p", text: "No iPad, o BandWith vem da **App Store**: o mesmo app do iPhone, com a mesma conta." },
         {
           type: "list",
           items: [

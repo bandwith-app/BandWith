@@ -1,8 +1,8 @@
 /**
- * Which door fits the visitor's device (Get page): TestFlight on iPhone and
+ * Which door fits the visitor's device (Get page): the App Store on iPhone and
  * iPad, Google Play on Android, the web app anywhere else. The device's own door
- * comes first (a QR code on a poster leads here: the beta for the phone in
- * your hand, with its install video next to the button), the web app second.
+ * comes first (a QR code on a poster leads here: the app for the phone in
+ * your hand, with its store's button), the web app second.
  *
  * The functions are pure and stand alone: the Get page runs their source
  * inline, right after the doors (content/render.ts, doorOrderScript), so the

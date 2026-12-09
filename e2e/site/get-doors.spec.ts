@@ -6,8 +6,8 @@ import { expect, test, type Browser, type BrowserContext, type Page } from '@pla
  *   shows no spots count; with only invites, or nobody, getting in it says
  *   "Private beta" and the notice is back.
  * - /get/: the three doors come right under the headline and the device
- *   picker, ordered for the device (its own beta first: TestFlight on iPhone
- *   and iPad, the APK on Android, the web app on a computer; then the web
+ *   picker, ordered for the device (its own door first: the App Store on iPhone
+ *   and iPad, Google Play on Android, the web app on a computer; then the web
  *   app), decided before the first paint: no page script needed.
  *   The counter sits with "Why a limit?" once 50 open spots or fewer are left
  *   (e2e/site/conversion.spec.ts has the threshold); it returns to the top
@@ -121,7 +121,7 @@ test.describe('Get page on a phone: the action is on the first screen', () => {
   test.beforeEach(({}, info) => { test.skip(info.project.name !== 'site-desktop', 'each test opens its own device'); });
 
   for (const lang of ['', 'it/', 'es/']) {
-    test(`/${lang}get/ on an iPhone: the TestFlight button shows without scrolling, above the cookie banner`, async ({ browser }) => {
+    test(`/${lang}get/ on an iPhone: the App Store badge shows without scrolling, above the cookie banner`, async ({ browser }) => {
       const { context, page } = await visitor(browser, { ua: UA.iphone, touch: 5, consent: null, motion: true });
       await page.goto(`/${lang}get/`);
       await ready(page);
@@ -130,7 +130,14 @@ test.describe('Get page on a phone: the action is on the first screen', () => {
       await expect(banner).toHaveClass(/is-in/);
       await page.waitForTimeout(700);
       expect(await page.evaluate(() => window.scrollY)).toBe(0);
-      const btn = (await page.locator('[data-door="ios"]').boundingBox())!;
+      const door = page.locator('[data-door="ios"]');
+      await expect(door).toHaveAttribute('href', 'https://apps.apple.com/app/id6833975020');
+      await expect(door.locator('img')).toHaveAttribute('src', `/badges/app-store-${lang.replace('/', '') || 'en'}.svg`);
+      // The badge at Apple's minimum size or more (40 px tall), never stretched.
+      const img = (await door.locator('img').boundingBox())!;
+      expect(img.height).toBeGreaterThanOrEqual(40);
+      expect(img.width / img.height).toBeCloseTo(3, 0);
+      const btn = (await door.boundingBox())!;
       const bar = (await banner.boundingBox())!;
       expect(btn.y).toBeGreaterThan(0);
       expect(btn.y + btn.height, 'button inside the first screen').toBeLessThanOrEqual(PHONE.height);
@@ -306,7 +313,7 @@ test.describe('cookie banner on a phone', () => {
 });
 
 test.describe('on the suite’s own devices', () => {
-  test('the phone (WebKit, iPhone) gets TestFlight first, then the web app; the desktop gets the web app', async ({ page }, info) => {
+  test('the phone (WebKit, iPhone) gets the App Store first, then the web app; the desktop gets the web app', async ({ page }, info) => {
     await page.route(/googletagmanager\.com|google-analytics\.com/, (r) => r.fulfill({ status: 204, body: '' }));
     await page.route('**/api/geo', (r) => r.fulfill({ contentType: 'application/json', body: '{"country":null}' }));
     await page.route('**/rest/v1/rpc/bw_capacity_status', (r) => r.fulfill({ contentType: 'application/json', body: JSON.stringify(CAP.open) }));

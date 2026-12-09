@@ -1179,15 +1179,16 @@ const basics: AreaText = {
     {
       id: "iphone-and-android-phones",
       title: "Auf dem Handy",
-      summary: "Das Handy-Layout im Hoch- und Querformat.",
+      summary: "Das Handy-Layout im Hoch- und Querformat und die Installation auf dem iPhone.",
       roles: ["admin", "member", "deputy"],
       kind: "reference",
-      keywords: ["iPhone", "Handy", "Smartphone", "Hochformat", "Querformat", "drehen"],
+      keywords: ["iPhone", "Handy", "Smartphone", "Hochformat", "Querformat", "drehen", "App Store", "installieren"],
       related: ["device-differences", "app-navigation", "android-app"],
       body: [
         { type: "p", text: "Auf dem Handy siehst du einen Bildschirm nach dem anderen, mit der Tab-Leiste unten. Fenster gleiten von unten herein; du schließt sie mit ihrem Schließen-Button, durch Wischen nach unten oder unter Android mit Zurück." },
         { type: "p", text: "Drehst du das Handy quer, bleibt es beim Handy-Layout: Ein Handy im Querformat ist nie breit genug für zwei Bereiche. Die Tab-Leiste verschwindet, solange die Tastatur offen ist, damit sie nicht verdeckt, was du tippst." },
         { type: "p", text: "Live und Bühnenmonitor halten den Bildschirm wach, solange sie offen sind." },
+        { type: "p", text: "Auf dem iPhone installierst du BandWith aus dem **App Store**: Suche nach BandWith oder nutze den Apple-Button auf bandwith.fun/get. Updates kommen über den App Store, wie bei jeder anderen App. Hattest du die Beta über TestFlight? Installiere BandWith aus dem App Store und melde dich mit demselben Konto an: Deine Bands, Songs und dein Tarif liegen auf dem Server, und du kannst TestFlight löschen. Android hat eine eigene Seite: [[android-app]]." },
       ],
     },
     {
@@ -1200,6 +1201,7 @@ const basics: AreaText = {
       related: ["device-differences", "app-navigation", "create-a-gig"],
       body: [
         { type: "p", text: "Jedes Fenster mit mindestens 744 px Breite und 600 px Höhe bekommt das breite Layout: iPad (auch das iPad mini im Hochformat), Android-Tablets und Desktop-Browser." },
+        { type: "p", text: "Auf dem iPad kommt BandWith aus dem **App Store**: dieselbe App wie auf dem iPhone, mit demselben Konto." },
         {
           type: "list",
           items: [

@@ -1179,15 +1179,16 @@ const basics: AreaText = {
     {
       id: "iphone-and-android-phones",
       title: "Su un telefono",
-      summary: "Il layout del telefono in verticale e in orizzontale.",
+      summary: "Il layout del telefono in verticale e in orizzontale, e l’installazione su iPhone.",
       roles: ["admin", "member", "deputy"],
       kind: "reference",
-      keywords: ["iphone", "telefono", "verticale", "orizzontale", "ruotare"],
+      keywords: ["iphone", "telefono", "verticale", "orizzontale", "ruotare", "app store", "installare"],
       related: ["device-differences", "app-navigation", "android-app"],
       body: [
         { type: "p", text: "Sul telefono vedi una schermata alla volta, con la barra delle schede in basso. I fogli salgono dal basso; li chiudi con il loro pulsante di chiusura, trascinandoli giù o con Indietro su Android." },
         { type: "p", text: "Se giri il telefono, il layout resta quello del telefono: un telefono in orizzontale non è mai abbastanza largo per due riquadri. La barra delle schede si nasconde quando la tastiera è aperta, così non copre quello che scrivi." },
         { type: "p", text: "Live e la spia da palco tengono lo schermo acceso finché sono aperti." },
+        { type: "p", text: "Su iPhone, installa BandWith dall’**App Store**: cerca BandWith o usa il pulsante Apple su bandwith.fun/get. Gli aggiornamenti arrivano dall’App Store, come per qualsiasi altra app. Avevi la beta da TestFlight? Installa BandWith dall’App Store ed entra con lo stesso account: band, brani e piano sono sul server, e puoi eliminare TestFlight. Android ha la sua pagina: [[android-app]]." },
       ],
     },
     {
@@ -1200,6 +1201,7 @@ const basics: AreaText = {
       related: ["device-differences", "app-navigation", "create-a-gig"],
       body: [
         { type: "p", text: "Ogni finestra larga almeno 744 px e alta 600 px usa il layout largo: iPad (anche iPad mini in verticale), tablet Android e browser desktop." },
+        { type: "p", text: "Su iPad, BandWith arriva dall’**App Store**: la stessa app di iPhone, con lo stesso account." },
         {
           type: "list",
           items: [

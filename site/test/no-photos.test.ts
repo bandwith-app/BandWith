@@ -32,9 +32,9 @@ describe('no photos anywhere', () => {
       const html = englishPage(rel);
       expect(html, rel).not.toMatch(/\/photos\//);
       const doc = new JSDOM(html).window.document;
-      // Every image is the product (an Academy capture), the brand, or an install guide's poster.
+      // Every image is the product (an Academy capture), the brand, a film's poster, or a store's official badge (public/badges).
       const srcs = [...doc.querySelectorAll('img')].map((i) => i.getAttribute('src') ?? '');
-      expect(srcs.filter((s) => !/^\/(shots|brand|videos|icons)\//.test(s)), rel).toEqual([]);
+      expect(srcs.filter((s) => !/^\/(shots|brand|badges|videos|icons)\//.test(s)), rel).toEqual([]);
     }
   });
 

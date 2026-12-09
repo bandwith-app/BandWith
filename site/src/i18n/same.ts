@@ -4,7 +4,7 @@
  * leaves these alone and the completeness test doesn't ask for them.
  */
 export const SAME: string[] = [
-  'BandWith', 'BANDWITH', 'BandWith Academy', 'iOS', 'Android', 'iPhone', 'iPad', 'Web', 'TestFlight', 'Google Play', 'Surface Duo',
+  'BandWith', 'BANDWITH', 'BandWith Academy', 'iOS', 'Android', 'iPhone', 'iPad', 'Web', 'TestFlight', 'Google Play', 'App Store', 'Surface Duo',
   'iReal Pro', 'Google', 'Apple', 'Unsplash', 'Bluetooth',
   // The app's gig-day mode (U2.3): a product name, never translated.
   'Live',

@@ -222,9 +222,9 @@ https://bandwith.fun (manual release only).
   `capacity.ts` shows the ones the state needs. While the beta is open they
   are out of the page for readers, crawlers and `llms-full.txt` (which also
   skips them by name, `SKIP` in `tools/seo.ts`).
-- The Get page orders its doors for the device: the device's own beta first
-  (TestFlight on iPhone and iPad, Google Play on Android, the web app on a
-  computer), with its install guide in the door, then the web app, then the
+- The Get page orders its doors for the device: the device's own door first
+  (the App Store on iPhone and iPad, Google Play on Android, the web app on a
+  computer), then the web app, then the
   other. `src/core/device.ts`, run inline right after the doors
   (`<!--@door-order-->`), before the first paint; the same script marks the
   guess in the device picker, shows the web door's words for a phone

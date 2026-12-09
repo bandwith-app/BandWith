@@ -16,7 +16,7 @@ import { PAGES, SITE_ROOT, englishPage } from './pages';
 import { LANGS, NATIVE, SITE_ORIGIN, pathIn, type Lang } from '../src/i18n/langs';
 import { CHANNELS } from '../src/content/features';
 import { DEFINITION } from '../src/content/answers';
-import { PLAY_URL, APP_URL, TESTFLIGHT_URL, ACADEMY_HOME, shot } from '../src/content/site';
+import { PLAY_URL, APP_URL, APP_STORE_URL, ACADEMY_HOME, shot } from '../src/content/site';
 
 /** Indexed pages (English source files); each one also exists under /it/ and /es/. */
 export const INDEXED: string[] = Object.values(PAGES);
@@ -130,7 +130,7 @@ export function applySeo(doc: Document, enRel: string, lang: Lang, tr: (s: strin
     inLanguage: APP_LANGS,
     isAccessibleForFree: true,
     offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD', availability: OFFER_AVAILABILITY, url: SITE_ORIGIN + pathIn('/get/', lang) },
-    downloadUrl: [TESTFLIGHT_URL, PLAY_URL, APP_URL],
+    downloadUrl: [APP_STORE_URL, PLAY_URL, APP_URL],
     featureList: CHANNELS.map((c) => tr(c.name)),
     screenshot: ['gig-workspace-admin', 'calendar-month', 'music-stage'].map((id) => `${SITE_ORIGIN}${shot(id)}`),
     publisher: { '@id': ORG },

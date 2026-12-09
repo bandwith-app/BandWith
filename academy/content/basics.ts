@@ -1186,15 +1186,16 @@ const basics: AreaModule = {
     {
       id: "iphone-and-android-phones",
       title: "On a phone",
-      summary: "The phone layout in portrait and landscape.",
+      summary: "The phone layout in portrait and landscape, and installing on iPhone.",
       roles: ["admin", "member", "deputy"],
       kind: "reference",
-      keywords: ["iphone", "phone", "portrait", "landscape", "rotate"],
+      keywords: ["iphone", "phone", "portrait", "landscape", "rotate", "app store", "install"],
       related: ["device-differences", "app-navigation", "android-app"],
       body: [
         { type: "p", text: "On a phone you see one screen at a time with the tab bar at the bottom. Sheets slide up from the bottom; you close them with their close button, by swiping them down, or with Back on Android." },
         { type: "p", text: "Turn the phone sideways and the layout stays the phone layout: a phone in landscape is never wide enough for two panes. The tab bar hides while the keyboard is up so it doesn't cover what you type." },
         { type: "p", text: "Live and the floor wedge keep the screen awake while they are open." },
+        { type: "p", text: "On iPhone, install BandWith from the **App Store**: search for BandWith, or use the Apple button on bandwith.fun/get. Updates come through the App Store, like any other app. Had the beta from TestFlight? Install BandWith from the App Store and sign in with the same account: your bands, songs and plan are on the server, and you can delete TestFlight. Android has its own page: [[android-app]]." },
       ],
     },
     {
@@ -1207,6 +1208,7 @@ const basics: AreaModule = {
       related: ["device-differences", "app-navigation", "create-a-gig"],
       body: [
         { type: "p", text: "Any window at least 744 px wide and 600 px tall gets the wide layout: iPad (also iPad mini in portrait), Android tablets and desktop browsers." },
+        { type: "p", text: "On iPad, BandWith comes from the **App Store**: the same app as on iPhone, with the same account." },
         {
           type: "list",
           items: [

@@ -82,12 +82,10 @@ export function finalizePage(html: string, enRel: string, lang: Lang, misses?: M
     t.misses.clear();
     translateTree(doc, t);
     if (misses) for (const m of t.misses) (misses.get(m) ?? misses.set(m, new Set()).get(m)!).add(`/${lang}${enPath}`);
-    // The install guides exist in every site language: /videos/install/en/… → /videos/install/<lang>/…
-    doc.querySelectorAll('video[poster], source[src]').forEach((el) => {
-      for (const attr of ['poster', 'src']) {
-        const v = el.getAttribute(attr);
-        if (v?.startsWith('/videos/install/en/')) el.setAttribute(attr, v.replace('/videos/install/en/', `/videos/install/${lang}/`));
-      }
+    // The official store badge in the page's language (public/badges): app-store-en.svg → app-store-<lang>.svg.
+    // Its alt, the badge's own words, comes from the dictionary like any other text.
+    doc.querySelectorAll('img[src^="/badges/"]').forEach((img) => {
+      img.setAttribute('src', img.getAttribute('src')!.replace(/-en\.(svg|png)$/, `-${lang}.$1`));
     });
     doc.querySelectorAll('a[href]').forEach((a) => {
       if (a.closest('[data-lang-switch]')) return;

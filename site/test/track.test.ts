@@ -8,11 +8,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { demoComplete, initTracking, platformOf, track } from '../src/core/track';
 import { platformLink } from '../src/core/platformLink';
-import { signupUrl } from '../src/content/site';
+import { APP_STORE_URL, signupUrl } from '../src/content/site';
 
 describe('which way into the app a link is', () => {
-  it('TestFlight, Google Play (and an old APK link), the web sign-up with its spot', () => {
+  it('the App Store, Google Play (and an old TestFlight or APK link), the web sign-up with its spot', () => {
     expect(platformOf('https://play.google.com/store/apps/details?id=fun.bandwith.app')).toEqual({ platform: 'android', spot: '' });
+    expect(platformOf(APP_STORE_URL)).toEqual({ platform: 'ios', spot: '' });
     expect(platformOf('https://testflight.apple.com/join/8zJGuprA')).toEqual({ platform: 'ios', spot: '' });
     expect(platformOf('https://github.com/bandwith-app/BandWith/releases/latest/download/BandWith.apk')).toEqual({ platform: 'android', spot: '' });
     expect(platformOf(signupUrl('site-hero'))).toEqual({ platform: 'web', spot: 'site-hero' });
@@ -27,7 +28,7 @@ describe('which way into the app a link is', () => {
 });
 
 describe('the next step after a demo fits the device and the language', () => {
-  it('iPhone or iPad: the TestFlight door; Android: the Google Play door; in the page’s language', () => {
+  it('iPhone or iPad: the App Store door; Android: the Google Play door; in the page’s language', () => {
     expect(platformLink('ios', 'en', 'site-poll')).toEqual({ href: '/get/#ios', platform: 'ios' });
     expect(platformLink('ios', 'it', 'site-poll')).toEqual({ href: '/it/get/#ios', platform: 'ios' });
     expect(platformLink('android', 'es', 'site-poll')).toEqual({ href: '/es/get/#android', platform: 'android' });
@@ -50,7 +51,7 @@ describe('events go out only with consent', () => {
     document.body.dataset.channel = 'rehearsals-polls';
     document.body.innerHTML =
       '<section id="try-demo"><div data-rp-demo><button type="button" data-act="vote">Tue</button><p>text</p></div></section>' +
-      '<a id="tf" href="https://testflight.apple.com/join/8zJGuprA" data-door="ios">Open TestFlight</a>' +
+      '<a id="tf" href="https://apps.apple.com/app/id6833975020" data-door="ios"><img src="/badges/app-store-en.svg" alt="Download on the App Store"></a>' +
       '<footer class="foot"><a id="su" href="https://app.bandwith.fun/?start=signup&amp;src=site-footer">Start</a></footer>';
   });
   afterEach(() => {

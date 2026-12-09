@@ -1,6 +1,6 @@
 /**
  * The Get page orders its doors for the device (core/device.ts): its own door
- * first (TestFlight on iPhone and iPad, Google Play on Android phones and
+ * first (the App Store on iPhone and iPad, Google Play on Android phones and
  * tablets, the web app anywhere else), the web app before the other phone. The decision is a pure
  * function; the page runs it inline, right after the doors, so the order is
  * right before the first paint.
@@ -132,7 +132,7 @@ describe('the Get page orders its doors before the first paint', () => {
     expect(doorOrderScript()).not.toMatch(/type="module"|src=/);
   });
 
-  it('iPhone: TestFlight first, then the web app', () => {
+  it('iPhone: the App Store first, then the web app', () => {
     const p = open(UA.iphone, 5);
     expect(p.device).toBe('ios');
     expect(p.phone).toBe(true);
@@ -158,7 +158,7 @@ describe('the Get page orders its doors before the first paint', () => {
     expect(p.picked).toEqual(['web']);
   });
 
-  it('iPad (it says it is a Mac): TestFlight first, as before', () => {
+  it('iPad (it says it is a Mac): the App Store first, as before', () => {
     const p = open(UA.mac, 5);
     expect(p.phone).toBe(false);
     expect(p.ids).toEqual(['ios', 'web', 'android']);

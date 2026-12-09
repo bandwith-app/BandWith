@@ -1179,15 +1179,16 @@ const basics: AreaText = {
     {
       id: "iphone-and-android-phones",
       title: "Sur un téléphone",
-      summary: "La mise en page téléphone en portrait et en paysage.",
+      summary: "La mise en page téléphone en portrait et en paysage, et l’installation sur iPhone.",
       roles: ["admin", "member", "deputy"],
       kind: "reference",
-      keywords: ["iphone", "téléphone", "portrait", "paysage", "rotation", "pivoter"],
+      keywords: ["iphone", "téléphone", "portrait", "paysage", "rotation", "pivoter", "app store", "installer"],
       related: ["device-differences", "app-navigation", "android-app"],
       body: [
         { type: "p", text: "Sur un téléphone, tu vois un écran à la fois, avec la barre d’onglets en bas. Les feuilles montent depuis le bas ; tu les fermes avec leur bouton de fermeture, en les faisant glisser vers le bas, ou avec Retour sur Android." },
         { type: "p", text: "Si tu tournes le téléphone, la mise en page reste celle du téléphone : un téléphone en paysage n’est jamais assez large pour deux volets. La barre d’onglets se masque quand le clavier est sorti, pour ne pas cacher ce que tu tapes." },
         { type: "p", text: "Le Live et le retour de scène gardent l’écran allumé tant qu’ils sont ouverts." },
+        { type: "p", text: "Sur iPhone, installe BandWith depuis l’**App Store** : cherche BandWith ou utilise le bouton Apple sur bandwith.fun/get. Les mises à jour arrivent par l’App Store, comme pour n’importe quelle autre app. Tu avais la bêta via TestFlight ? Installe BandWith depuis l’App Store et connecte-toi avec le même compte : tes groupes, morceaux et forfait sont sur le serveur, et tu peux supprimer TestFlight. Android a sa propre page : [[android-app]]." },
       ],
     },
     {
@@ -1200,6 +1201,7 @@ const basics: AreaText = {
       related: ["device-differences", "app-navigation", "create-a-gig"],
       body: [
         { type: "p", text: "Toute fenêtre d’au moins 744 px de large et 600 px de haut passe en mise en page large : iPad (y compris l’iPad mini en portrait), tablettes Android et navigateurs d’ordinateur." },
+        { type: "p", text: "Sur iPad, BandWith vient de l’**App Store** : la même app que sur iPhone, avec le même compte." },
         {
           type: "list",
           items: [

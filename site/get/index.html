@@ -3,9 +3,9 @@
   <head>
     <!--#head-->
     <title>Get BandWith: Free Beta for Phone, Tablet &amp; Web</title>
-    <meta name="description" content="Get BandWith free during the open beta: start in your browser, get it on Google Play for Android, or install it on Apple devices with TestFlight." />
+    <meta name="description" content="Get BandWith free during the open beta: start in your browser, get it on Google Play for Android, or download it on the App Store for Apple devices." />
     <meta property="og:title" content="Get the BandWith beta" />
-    <meta property="og:description" content="Get BandWith free during the open beta: start in your browser, get it on Google Play for Android, or install it on Apple devices with TestFlight." />
+    <meta property="og:description" content="Get BandWith free during the open beta: start in your browser, get it on Google Play for Android, or download it on the App Store for Apple devices." />
   </head>
   <body data-page="get">
     <!--#sprite-->
@@ -59,7 +59,7 @@
       <section class="gdoors" aria-label="Three ways in">
         <p class="wrap gdoors__inv mono" data-cap-show="invites" hidden>Invited by a band? Your door is still open.</p>
         <!-- Written web, Android, iPhone; the inline script after the grid orders them for the device:
-             the device's own door first (TestFlight on iPhone and iPad, Google Play on Android), the web app next;
+             the device's own door first (the App Store on iPhone and iPad, Google Play on Android), the web app next;
              a computer gets the web app first. The first door is the lime one. -->
         <div class="wrap gdoors__grid" data-doors>
           <!-- What the beta means, and (once the owner fills it in: content/site.ts, MADE_BY) who makes it.
@@ -112,40 +112,19 @@
               <p class="mono gdoor__no" data-door-no>Door 03</p>
             </header>
             <h2 class="gdoor__name" id="ios-h">Apple</h2>
-            <p class="gdoor__line">The beta comes through TestFlight, Apple’s app for testing. The link sets up TestFlight first, then BandWith. Sign up in the app.</p>
+            <p class="gdoor__line">Install BandWith from the App Store, then sign up in the app.</p>
             <ul class="gdoor__facts">
               <li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg>Every feature, Live offline and Bluetooth sync</li>
-              <li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg>Updates arrive through TestFlight</li>
+              <li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg>The App Store keeps it up to date</li>
             </ul>
             <div class="gdoor__act">
-              <a class="btn btn--ink gdoor__btn" href="https://testflight.apple.com/join/8zJGuprA" data-door="ios">Open TestFlight <svg class="ico btn__arrow" aria-hidden="true"><use href="#i-arrow-up-right"/></svg></a>
-              <a class="gdoor__watch mono" href="#watch-ios">Watch how it goes</a>
+              <!-- The official "Download on the App Store" badge, unchanged (public/badges/README.md): the artwork is the
+                   button's label. On /it/ and /es/ the build swaps in that language's badge (tools/i18n.ts). -->
+              <a class="gdoor__btn gdoor__badge" href="https://apps.apple.com/app/id6833975020" data-door="ios"><img src="/badges/app-store-en.svg" alt="Download on the App Store" width="168" height="56" /></a>
             </div>
           </article>
         </div>
         <!--@door-order-->
-      </section>
-
-      <!-- ─────────────────────── WATCH HOW ─────────────────────── -->
-      <section class="sec gvids" id="watch" aria-labelledby="watch-h">
-        <div class="wrap">
-          <div class="head">
-            <p class="label">Watch it first</p>
-            <h2 class="h2" id="watch-h" data-split>Every tap,<br />on a real phone.</h2>
-            <p class="lead gvids__lead">A short video, recorded on the phone itself: what you see, where to tap, and what Apple asks along the way.</p>
-          </div>
-          <div class="gvids__grid">
-          <figure class="gvid" id="watch-ios">
-            <video class="gvid__v gvid__v--wide" controls playsinline preload="none" poster="/videos/install/en/ios-16x9.jpg" aria-label="Video: how to install BandWith with TestFlight">
-              <source src="/videos/install/en/ios-16x9.mp4" type="video/mp4" />
-            </video>
-            <video class="gvid__v gvid__v--tall" controls playsinline preload="none" poster="/videos/install/en/ios-9x16.jpg" aria-label="Video: how to install BandWith with TestFlight">
-              <source src="/videos/install/en/ios-9x16.mp4" type="video/mp4" />
-            </video>
-            <figcaption class="gvid__cap"><p class="gvid__os">Apple</p><p>Under a minute: TestFlight first, then BandWith.</p></figcaption>
-          </figure>
-          </div>
-        </div>
       </section>
 
       <!-- ─────────────────────── WHAT HAPPENS NEXT ─────────────────────── -->
@@ -156,7 +135,7 @@
             <h2 class="h2" id="next-h" data-split>From the door<br />to the stage.</h2>
           </div>
           <ol class="steps4" data-reveal-group>
-            <li data-reveal-item><b class="mono">01</b><h3>Open your door</h3><p>Web: it opens in your browser. Android: Google Play, then BandWith. Apple: TestFlight, then BandWith.</p></li>
+            <li data-reveal-item><b class="mono">01</b><h3>Open your door</h3><p>Web: it opens in your browser. Android: Google Play, then BandWith. Apple: the App Store, then BandWith.</p></li>
             <li data-reveal-item><b class="mono">02</b><h3>Create your account</h3><p>With your email, Google or Apple. That’s the moment you take a spot.</p></li>
             <li data-reveal-item><b class="mono">03</b><h3>Bring the band</h3><p>Create your band and invite the others, or join with the invite your bandmates send you.</p></li>
             <li data-reveal-item><b class="mono">04</b><h3>The spot is yours</h3><p>For as long as you keep your account. Downloads alone don’t take a spot.</p></li>
@@ -200,7 +179,7 @@
           <div class="faq__list">
             <details><summary>Is it free?</summary><p>Yes, while it’s in beta. If that ever changes, you’ll hear it from us first, well before anything changes for your band.</p></details>
             <details><summary>My band is already on BandWith. Do I wait in line?</summary><p>No. Part of the spots is kept for people invited by a band that’s already inside, and for their deputies. Ask your admin for the invite, then sign up with the email it was sent to.</p></details>
-            <details><summary>Do I need TestFlight on Apple devices?</summary><p>Yes. While BandWith is in beta, Apple delivers it through TestFlight, its free app for testing. The link installs TestFlight first, then BandWith. Updates arrive there too.</p></details>
+            <details><summary>Is BandWith on the App Store?</summary><p>Yes. On Apple devices BandWith comes from the App Store, like any other app, and updates arrive there too. Were you testing the beta with TestFlight? Install BandWith from the App Store and sign in with the same account: everything is still there. Then you can delete TestFlight.</p></details>
             <details><summary>Android says the app comes from an unknown source.</summary><p>That’s normal for an app installed outside the Play Store. Allow installs from your browser once, then install. The app tells you when a new version is ready.</p></details>
             <details><summary>Can we use different phones in the same band?</summary><p>Yes. Phones, tablets and the web all share the same band, live. Only the Bluetooth part of Live needs the phone apps.</p></details>
             <details><summary>Who sees my data?</summary><p>Your band sees what your role allows. Members see their own fee, never anyone else’s. We don’t sell data or show ads. When something breaks, the app sends an error report with no name, email or account id; you can switch that off in Settings. The phone and tablet apps share anonymous usage statistics only if you say yes. <a href="https://app.bandwith.fun/legal/privacy.html">Read the privacy policy</a>.</p></details>

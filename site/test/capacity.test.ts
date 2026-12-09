@@ -7,7 +7,7 @@ import { llmsTxt } from '../tools/seo';
 import { it as IT } from '../src/i18n/dict/it';
 import { es as ES } from '../src/i18n/dict/es';
 import { doneText } from '../src/ui/forms';
-import { playUrlFrom, TESTFLIGHT_URL, signupUrl } from '../src/content/site';
+import { playUrlFrom, APP_STORE_URL, signupUrl } from '../src/content/site';
 
 const SITE = path.resolve(__dirname, '..');
 const read = (f: string) => readFileSync(path.join(SITE, f), 'utf8');
@@ -159,10 +159,11 @@ describe('waitlist reply', () => {
 describe('Get page doors', () => {
   const html = read('get/index.html');
 
-  it('link straight to the web app, Google Play and TestFlight', () => {
+  it('link straight to the web app, Google Play and the App Store', () => {
     expect(html).toContain(`href="${signupUrl('site-get-web').replace(/&/g, '&amp;')}" data-door="web"`);
     expect(html).toContain(`href="${playUrlFrom('get_page', 'android_button').replace(/&/g, '&amp;')}" data-door="android"`);
-    expect(html).toContain(`href="${TESTFLIGHT_URL}" data-door="ios"`);
+    expect(html).toContain(`href="${APP_STORE_URL}" data-door="ios"`);
+    expect(html).not.toContain('testflight.apple.com');
   });
 
   it('has only the waitlist form (no email round trip for the apps)', () => {

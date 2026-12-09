@@ -6,7 +6,7 @@ import { expect, test, type Browser, type BrowserContext, type Page } from '@pla
  *   in your browser", with the spot it was clicked in), the phone apps and
  *   the Stage demo come after it, quieter; with the open spots gone the
  *   waitlist takes the button's place;
- * - /get/: the beta for the device in your hand first (its install video next to it), the
+ * - /get/: the app for the device in your hand first (its store's button, no install video), the
  *   web app second, a device picker always on screen;
  * - the counter and "Why a limit?" stay out while more than 50 open spots are left;
  * - Facebook's and Instagram's in-app browsers get a bar at the top with the
@@ -302,12 +302,13 @@ test.describe('Get page: the beta for the device in your hand first, the choice 
   const OTHER_LINE = 'Plan gigs, rehearsals and setlists in your browser. For Live offline on stage, use the phone or tablet app.';
   const FACT = 'Gigs, rehearsals, setlists and Live, online';
 
-  for (const [name, v, order, btnText, guide] of [
-    ['iPhone', { ua: UA.iphone, touch: 5 }, ['ios', 'web', 'android'], 'Open TestFlight', '#watch-ios'],
-    // Android installs from Google Play now: no install video to watch (#507).
-    ['Android phone', { ua: UA.android, touch: 5 }, ['android', 'web', 'ios'], 'Get it on Google Play', null],
-  ] as [string, Visitor, string[], string, string | null][]) {
-    test(`${name}: ${order.join(', ')}, its button${guide ? ' and the install video' : ''} on the first screen`, async ({ browser }) => {
+  // Both apps install from their store: no install video to watch (Android #507, Apple since the App Store).
+  // The Apple button is the official "Download on the App Store" badge: its words are the image's alt.
+  for (const [name, v, order, btnText, badge] of [
+    ['iPhone', { ua: UA.iphone, touch: 5 }, ['ios', 'web', 'android'], 'Download on the App Store', true],
+    ['Android phone', { ua: UA.android, touch: 5 }, ['android', 'web', 'ios'], 'Get it on Google Play', false],
+  ] as [string, Visitor, string[], string, boolean][]) {
+    test(`${name}: ${order.join(', ')}, its store button on the first screen, no install video`, async ({ browser }) => {
       const { context, page } = await visitor(browser, { ...v, consent: null, motion: true, viewport: { width: 375, height: 812 } });
       await page.goto('/get/');
       await ready(page);
@@ -317,9 +318,14 @@ test.describe('Get page: the beta for the device in your hand first, the choice 
       await expect(page.locator(`[data-pick="${order[0]}"]`)).toHaveAttribute('aria-current', 'true');
       const first = page.locator(`#${order[0]}`);
       const btn = first.locator('.gdoor__btn');
-      await expect(btn).toHaveText(btnText);
-      if (guide) await expect(first.locator('.gdoor__watch')).toHaveAttribute('href', guide);
-      else await expect(first.locator('.gdoor__watch')).toHaveCount(0);
+      if (badge) {
+        await expect(btn).toHaveAttribute('href', 'https://apps.apple.com/app/id6833975020');
+        await expect(btn.locator('img')).toHaveAttribute('alt', btnText);
+        await expect(btn.locator('img')).toHaveJSProperty('complete', true);
+        expect(await btn.locator('img').evaluate((i: HTMLImageElement) => i.naturalWidth)).toBeGreaterThan(0);
+      } else await expect(btn).toHaveText(btnText);
+      await expect(page.locator('.gdoor__watch')).toHaveCount(0);
+      await expect(page.locator('main video')).toHaveCount(0);
       // The button shows without scrolling, above the cookie banner.
       const banner = page.locator('[data-consent-banner]');
       await expect(banner).toHaveClass(/is-in/);
@@ -388,17 +394,21 @@ test.describe('Get page: the beta for the device in your hand first, the choice 
     await context.close();
   });
 
-  for (const [lang, trust] of [
-    ['it', 'Beta vuol dire: gratis, aggiornata ogni settimana, e i tuoi dati restano tuoi: puoi esportarne una copia o eliminare l’account quando vuoi.'],
-    ['es', 'Beta significa: gratis, con novedades cada semana, y tus datos siguen siendo tuyos: exporta una copia o elimina tu cuenta cuando quieras.'],
+  for (const [lang, trust, badge] of [
+    ['it', 'Beta vuol dire: gratis, aggiornata ogni settimana, e i tuoi dati restano tuoi: puoi esportarne una copia o eliminare l’account quando vuoi.', 'Scarica su App Store'],
+    ['es', 'Beta significa: gratis, con novedades cada semana, y tus datos siguen siendo tuyos: exporta una copia o elimina tu cuenta cuando quieras.', 'Consíguelo en el App Store'],
   ] as const) {
-    test(`/${lang}/get/ on an iPhone: TestFlight first, in ${lang}`, async ({ browser }) => {
+    test(`/${lang}/get/ on an iPhone: the App Store first, its badge in ${lang}`, async ({ browser }) => {
       const { context, page } = await visitor(browser, { ua: UA.iphone, touch: 5, lang });
       await page.goto(`/${lang}/get/`);
       await ready(page);
       expect(await doorIds(page)).toEqual(['ios', 'web', 'android']);
       await expect(page.locator('[data-trust]')).toHaveText(trust);
-      await expect(page.locator('#ios .gdoor__watch')).toHaveAttribute('href', '#watch-ios');
+      const store = page.locator('#ios [data-door="ios"]');
+      await expect(store).toHaveAttribute('href', 'https://apps.apple.com/app/id6833975020');
+      await expect(store.locator('img')).toHaveAttribute('src', `/badges/app-store-${lang}.svg`);
+      await expect(store.locator('img')).toHaveAttribute('alt', badge);
+      await expect(page.locator('.gdoor__watch')).toHaveCount(0);
       await expect(page.locator('#web [data-door="web"]')).toHaveAttribute('href', SIGNUP('site-get-web'));
       expect(await noSideScroll(page)).toBe(true);
       await context.close();

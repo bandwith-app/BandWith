@@ -1168,15 +1168,16 @@ const basics: AreaText = {
     {
       id: "iphone-and-android-phones",
       title: "En un móvil",
-      summary: "El diseño de móvil en vertical y en horizontal.",
+      summary: "El diseño de móvil en vertical y en horizontal, y la instalación en iPhone.",
       roles: ["admin", "member", "deputy"],
       kind: "reference",
-      keywords: ["iphone", "móvil", "teléfono", "vertical", "horizontal", "girar"],
+      keywords: ["iphone", "móvil", "teléfono", "vertical", "horizontal", "girar", "app store", "instalar"],
       related: ["device-differences", "app-navigation", "android-app"],
       body: [
         { type: "p", text: "En un móvil ves una pantalla cada vez, con la barra de pestañas abajo. Las hojas suben desde abajo; se cierran con su botón de cerrar, deslizándolas hacia abajo o con Atrás en Android." },
         { type: "p", text: "Si giras el móvil, el diseño sigue siendo el de móvil: un móvil en horizontal nunca es lo bastante ancho para dos paneles. La barra de pestañas se oculta mientras el teclado está abierto para no tapar lo que escribes." },
         { type: "p", text: "El Live y el monitor de suelo mantienen la pantalla encendida mientras están abiertos." },
+        { type: "p", text: "En iPhone, instala BandWith desde el **App Store**: busca BandWith o usa el botón de Apple en bandwith.fun/get. Las actualizaciones llegan por el App Store, como en cualquier otra app. ¿Tenías la beta de TestFlight? Instala BandWith desde el App Store e inicia sesión con la misma cuenta: tus bandas, canciones y plan están en el servidor, y puedes eliminar TestFlight. Android tiene su propia página: [[android-app]]." },
       ],
     },
     {
@@ -1189,6 +1190,7 @@ const basics: AreaText = {
       related: ["device-differences", "app-navigation", "create-a-gig"],
       body: [
         { type: "p", text: "Cualquier ventana de al menos 744 px de ancho y 600 px de alto usa el diseño ancho: iPad (también el iPad mini en vertical), tablets Android y navegadores de escritorio." },
+        { type: "p", text: "En iPad, BandWith viene del **App Store**: la misma app que en iPhone, con la misma cuenta." },
         {
           type: "list",
           items: [
