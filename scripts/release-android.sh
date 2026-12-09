@@ -117,7 +117,11 @@ export JAVA_HOME="${JAVA_HOME:-/opt/homebrew/opt/openjdk@21/libexec/openjdk.jdk/
 export ANDROID_HOME="${ANDROID_HOME:-$HOME/Library/Android/sdk}"
 export LANG=en_US.UTF-8 LC_ALL=en_US.UTF-8
 
-npx vite build >/dev/null
+# APK → Google Play (docs/plans/apk-to-play.md): the GitHub APK is retired, so
+# every APK built from here on is the farewell one: it covers the app with
+# "BandWith is now on Google Play" and then offers to remove itself
+# (src/lib/apkFarewell.ts). The Play build (release-play.sh) never sets it.
+VITE_APK_FAREWELL=1 npx vite build >/dev/null
 npx vite build --config academy/vite.config.ts >/dev/null
 npx cap sync android >/dev/null
 (cd android && ./gradlew assembleRelease -q)

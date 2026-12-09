@@ -85,6 +85,12 @@
         <meta-data android:name="firebase_crashlytics_collection_enabled" android:value="false" />
     </application>
 
+    <!-- APK → Google Play: the tester APK may see whether the Play build (fun.bandwith.app)
+         is installed and open it (Android 11+ package visibility). Only that package. -->
+    <queries>
+        <package android:name="fun.bandwith.app" />
+    </queries>
+
     <!-- Permissions -->
 
     <uses-permission android:name="android.permission.INTERNET" />
@@ -92,6 +98,10 @@
     <!-- In-app updates of the tester APK (ApkUpdatePlugin): Android asks the user once
          ("Allow from this source") before BandWith may open the installer. -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <!-- APK → Google Play (src/lib/apkFarewell.ts): the last tester APK opens Android's
+         "uninstall this app?" dialog for itself once the Play build is installed (the person
+         confirms; nothing is removed silently). Removed again in the Play build. -->
+    <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
     <!-- Saving PDFs to Documents/BandWith on Android 9 and older (newer versions need no permission). -->
     <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="28" />
     <!-- Stage mode over Bluetooth (leader advertises, members scan and connect).

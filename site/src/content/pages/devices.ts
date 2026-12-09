@@ -70,7 +70,7 @@ export const page: ChannelPage = {
       {
         label: 'Getting in',
         items: [
-          { title: 'Android, from an APK', line: 'Installed from the release page, not a store. A new version shows up in the app: Update, then Install.' },
+          { title: 'Android, from Google Play', line: 'Installed from Google Play, which keeps it up to date.' },
           { title: 'In any browser', line: 'Same account. No push, no app lock, no Bluetooth in Live, no setlists downloaded ahead.' },
         ],
       },
@@ -88,7 +88,7 @@ export const page: ChannelPage = {
     { id: 'ipad-layout', title: 'On a tablet', line: 'Two panes, centred sheets, one-screen composers.' },
     { id: 'duo-laptop-pose', title: 'Laptop pose', line: 'Read on the top half, touch on the bottom.' },
     { id: 'using-the-web-app', title: 'In a web browser', line: 'What works on the web, and what needs the app.' },
-    { id: 'android-app', title: 'On Android', line: 'Install the APK, update, Back and exit.' },
+    { id: 'android-app', title: 'On Android', line: 'Install from Google Play, Back and exit.' },
     { id: 'offline-mode', title: 'Offline', line: 'What works without a connection, and how it syncs.' },
     { id: 'offline-and-live-settings', title: 'Offline & live', line: 'Automatic download, Wi-Fi only and the space used.' },
     { id: 'changes-without-signal', title: 'Changes without signal', line: 'What waits on the phone, and when it is sent.' },

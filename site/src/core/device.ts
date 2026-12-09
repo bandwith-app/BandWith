@@ -1,6 +1,6 @@
 /**
  * Which door fits the visitor's device (Get page): TestFlight on iPhone and
- * iPad, the APK on Android, the web app anywhere else. The device's own door
+ * iPad, Google Play on Android, the web app anywhere else. The device's own door
  * comes first (a QR code on a poster leads here: the beta for the phone in
  * your hand, with its install video next to the button), the web app second.
  *

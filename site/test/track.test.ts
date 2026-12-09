@@ -11,7 +11,8 @@ import { platformLink } from '../src/core/platformLink';
 import { signupUrl } from '../src/content/site';
 
 describe('which way into the app a link is', () => {
-  it('TestFlight, the APK, the web sign-up with its spot', () => {
+  it('TestFlight, Google Play (and an old APK link), the web sign-up with its spot', () => {
+    expect(platformOf('https://play.google.com/store/apps/details?id=fun.bandwith.app')).toEqual({ platform: 'android', spot: '' });
     expect(platformOf('https://testflight.apple.com/join/8zJGuprA')).toEqual({ platform: 'ios', spot: '' });
     expect(platformOf('https://github.com/bandwith-app/BandWith/releases/latest/download/BandWith.apk')).toEqual({ platform: 'android', spot: '' });
     expect(platformOf(signupUrl('site-hero'))).toEqual({ platform: 'web', spot: 'site-hero' });
@@ -26,7 +27,7 @@ describe('which way into the app a link is', () => {
 });
 
 describe('the next step after a demo fits the device and the language', () => {
-  it('iPhone or iPad: the TestFlight door; Android: the APK door; in the page’s language', () => {
+  it('iPhone or iPad: the TestFlight door; Android: the Google Play door; in the page’s language', () => {
     expect(platformLink('ios', 'en', 'site-poll')).toEqual({ href: '/get/#ios', platform: 'ios' });
     expect(platformLink('ios', 'it', 'site-poll')).toEqual({ href: '/it/get/#ios', platform: 'ios' });
     expect(platformLink('android', 'es', 'site-poll')).toEqual({ href: '/es/get/#android', platform: 'android' });

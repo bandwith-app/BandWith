@@ -1154,7 +1154,7 @@ const basics: AreaText = {
             ["Dual-Screen, Buch", "Zwei Seiten: Listen links, Details rechts", "Assistenten zeigen links eine Live-Vorschau."],
             ["Dual-Screen, Laptop-Haltung", "Obere Hälfte (Display) zum Lesen, untere Hälfte (Deck) zum Tippen", "Eigene Layouts: Band-Pult, Planer, Termin finden, Bühnenmonitor, Angebots-Pult. Abschaltbar unter **Einstellungen › iPhone Duo**."],
             ["Dual-Screen, ganz aufgeklappt im Querformat", "Zwei gleich große Seiten ab 860 px Breite", "Wie Buch, mit der Leiste daneben."],
-            ["Android", "Wie Handy oder Tablet", "System-Zurück und Zurück-Geste, **Zum Beenden erneut tippen**, Kontakte-Import. Installation per APK-Datei."],
+            ["Android", "Wie Handy oder Tablet", "System-Zurück und Zurück-Geste, **Zum Beenden erneut tippen**, Kontakte-Import. Installation über Google Play."],
             ["Web (app.bandwith.fun)", "Handy-Layout in einem schmalen Fenster, breites Layout ab 744 px", "Kein Push, kein Face ID / Fingerabdruck, keine App-Sperre, kein Bühnen-Sync per Bluetooth. Escape und „Zurück“ im Browser schließen Ebenen."],
           ],
         },
@@ -1322,17 +1322,17 @@ const basics: AreaText = {
     {
       id: "android-app",
       title: "Unter Android",
-      summary: "Zurück-Geste, App beenden, Kontakte und die Installation per APK.",
+      summary: "Zurück-Geste, App beenden, Kontakte und die Installation über Google Play.",
       roles: ["admin", "member", "deputy"],
       kind: "reference",
-      keywords: ["Android", "APK", "Zurück-Geste", "installieren", "aktualisieren", "Play Protect", "Fingerabdruck"],
+      keywords: ["Android", "Google Play", "Play Store", "Zurück-Geste", "installieren", "aktualisieren", "Fingerabdruck"],
       related: ["back-behaviour", "device-differences", "push-notifications"],
       body: [
         {
           type: "list",
           items: [
-            "Die Android-App kommt als APK-Datei von der Release-Seite statt aus einem Store. Beim ersten Mal: Öffne **BandWith.apk**, erlaube Installationen aus deinem Browser oder der Dateien-App, wenn Android fragt, und tippe auf **Installieren**. Play Protect nennt sie eventuell eine unbekannte App: Tippe auf **Weitere Details** › **Trotzdem installieren**. Hast du eine Testkopie von BandWith, die nicht von der Release-Seite stammt, deinstalliere sie zuerst; deine Daten liegen auf dem Server.",
-            "Updates: Gibt es eine neue Version, sagt eine Meldung **BandWith … ist verfügbar**. Tippe auf **Aktualisieren**: BandWith lädt sie und zeigt den Fortschritt. Beim ersten Mal fragt Android, ob BandWith Apps installieren darf: Tippe auf **Erlauben**, aktiviere **Aus dieser Quelle zulassen** und komm zurück. Dann tippe auf **Installieren**. Danach ist ein Update nur noch **Aktualisieren** › **Installieren**. **Einstellungen** › **Info** zeigt dieselbe Schaltfläche.",
+            "Installiere BandWith über **Google Play**: Suche im Play Store nach BandWith oder nutze den Android-Button auf bandwith.fun/get. Melde dich mit deinem Konto an: Deine Bands, Songs und dein Tarif liegen auf dem Server.",
+            "Updates kommen über Google Play, wie bei jeder anderen App. Du hattest die frühere Version von der Release-Seite? Öffne sie einmal: Sie führt dich zu **Google Play**, und sobald die neue App auf dem Handy ist und alles von der alten gesendet wurde, öffnet **Alte Version entfernen** die Deinstallation von Android. Nichts geht verloren.",
             "Die Zurück-Taste des Systems und die Zurück-Geste schließen zuerst die oberste Ebene; auf Start erscheint **Zum Beenden erneut tippen**, ein zweites Zurück schließt dann die App ([[back-behaviour]]).",
             "Die Schnellanmeldung nutzt deinen Fingerabdruck (oder die Iris, wenn das Handy das kann). Die App-Sperre kann auch auf PIN oder Muster des Handys zurückgreifen.",
             "Im Einladungsschritt der Einrichtung wählst du mit **Aus Kontakten importieren** Mitmusiker aus deinem Adressbuch.",

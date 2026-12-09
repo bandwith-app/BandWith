@@ -1,6 +1,8 @@
 /**
  * The install guides on /get/: every site language shows its own videos (EN at /get/, IT at /it/get/,
  * ES at /es/get/), wide on large screens and tall on phones, and every file they point to exists.
+ * Android comes from Google Play since the APK was retired (docs/plans/apk-to-play.md): its
+ * sideloading guide is gone, only the Apple one is left.
  */
 import { describe, expect, it as test } from 'vitest';
 import { JSDOM } from 'jsdom';
@@ -14,9 +16,11 @@ const REL = 'get/index.html';
 
 describe('install guide videos on /get/', () => {
   for (const lang of ['en', 'it', 'es'] as const) {
-    test(`${lang}: both guides, both formats, in ${lang}, files present`, () => {
+    test(`${lang}: the Apple guide, both formats, in ${lang}, files present; no APK guide`, () => {
       const doc = new JSDOM(finalizePage(englishPage(REL), REL, lang)).window.document;
-      for (const g of ['android', 'ios']) {
+      expect(doc.getElementById('watch-android')).toBeNull();
+      expect(doc.querySelector('a.gdoor__watch[href="#watch-android"]')).toBeNull();
+      for (const g of ['ios']) {
         const fig = doc.getElementById(`watch-${g}`);
         expect(fig, `#watch-${g}`).not.toBeNull();
         const vids = [...fig!.querySelectorAll('video')];

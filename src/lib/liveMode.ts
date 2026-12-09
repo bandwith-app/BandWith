@@ -32,3 +32,6 @@ export function liveKind({ eventType, isPast, isPersonalGig }: LiveEvent): LiveK
 
 /** The event offers live mode (the play button, the Duo rail action, "Go live"). */
 export const canGoLive = (event: LiveEvent): boolean => liveKind(event) !== null;
+
+/** Stage / Live mode is on screen: full-screen notices never interrupt it (paid plans §7.1). */
+export const inLiveMode = (): boolean => typeof document !== 'undefined' && !!document.querySelector('.bw-stage');

@@ -1,23 +1,19 @@
-BandWith for Android, test version. Download **BandWith.apk** below.
+**BandWith is now on Google Play.** This is the last version of BandWith for Android from this page: get the app from Google Play instead.
 
-### First install
-1. If you have a test copy of BandWith that was not downloaded from this page, uninstall it first. Your data is on the server: sign in again and everything is there.
-2. Open the downloaded **BandWith.apk** on your Android phone.
-3. If Android asks, allow installs from this source (your browser or Files app), go back, then tap **Install**.
-4. Google Play Protect may say BandWith is an unknown app or suggest a scan, because it doesn't come from the Play Store: tap **More details** › **Install anyway** (or **Install without scanning**). You don't need to turn Play Protect off.
-5. Open BandWith, sign in or create an account, and allow notifications so chat messages and gig alerts reach you.
+https://play.google.com/store/apps/details?id=fun.bandwith.app
 
-### Updates
-When a new version is out, BandWith says **BandWith … is available** (also in **Settings** › **About**). Tap **Update**: the app downloads it and shows the progress. The first time only, Android asks to let BandWith install apps: tap **Allow**, turn on **Allow from this source** and come back. Then tap **Install**. From then on an update is **Update** › **Install**. If the in-app update can't finish, the download opens in your browser instead.
+### Moving to Google Play
+1. Install BandWith from Google Play and sign in with the same account. Your bands, songs and plan are on the server: everything is there.
+2. Already have BandWith from this page? Open it once: it updates to this version and shows **BandWith is now on Google Play**. Tap **Get it on Google Play**.
+3. Come back to the old BandWith: once the new app is installed and everything made on the old one has been sent, tap **Remove the old version** and confirm. Nothing is lost.
 
-### Prima installazione (italiano)
-1. Se hai una copia di prova di BandWith non scaricata da questa pagina, disinstallala prima. I dati sono sul server: accedi di nuovo e trovi tutto.
-2. Apri **BandWith.apk** scaricato sul telefono Android.
-3. Se Android lo chiede, consenti l'installazione da questa origine (il browser o l'app File), torna indietro, poi tocca **Installa**.
-4. Google Play Protect può dire che BandWith è un'app sconosciuta o proporre una scansione, perché non arriva dal Play Store: tocca **Altri dettagli** › **Installa comunque** (o **Installa senza scansione**). Non serve disattivare Play Protect.
-5. Apri BandWith, accedi o crea un account e consenti le notifiche, così ti arrivano i messaggi della chat e gli avvisi dei gig.
+New downloads from this page are no longer needed: Google Play keeps BandWith up to date.
 
-### Aggiornamenti
-Quando esce una nuova versione, BandWith dice **BandWith … è disponibile** (anche in **Impostazioni** › **Informazioni**). Tocca **Aggiorna**: l'app la scarica e mostra a che punto è. Solo la prima volta Android chiede di permettere a BandWith di installare app: tocca **Consenti**, attiva **Consenti da questa origine** e torna indietro. Poi tocca **Installa**. Da lì in poi un aggiornamento è **Aggiorna** › **Installa**. Se l'aggiornamento nell'app non riesce, il download si apre nel browser.
+### Passa a Google Play (italiano)
+**BandWith ora è su Google Play.** Questa è l'ultima versione di BandWith per Android da questa pagina: scarica l'app da Google Play.
+
+1. Installa BandWith da Google Play ed entra con lo stesso account. Band, brani e piano sono sul server: trovi tutto.
+2. Hai già BandWith da questa pagina? Aprilo una volta: si aggiorna a questa versione e mostra **BandWith ora è su Google Play**. Tocca **Scaricala da Google Play**.
+3. Torna nel vecchio BandWith: quando la nuova app è installata e tutto quello fatto sulla vecchia è stato inviato, tocca **Togli la vecchia versione** e conferma. Non perdi nulla.
 
 Guide: https://app.bandwith.fun/academy/

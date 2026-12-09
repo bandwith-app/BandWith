@@ -1143,7 +1143,7 @@ const basics: AreaText = {
             ["Doble pantalla, libro", "Dos páginas: listas a la izquierda, detalles a la derecha", "Los asistentes muestran una vista previa en directo en la página izquierda."],
             ["Doble pantalla, postura portátil", "Mitad de arriba (Display) para leer, mitad de abajo (Deck) para tocar", "Diseños especiales: escritorio de la banda, planificador, busca una fecha, monitor de suelo, mesa de presupuestos. Se puede desactivar en **Ajustes › iPhone Duo**."],
             ["Doble pantalla, abierto del todo en horizontal", "Dos páginas iguales desde 860 px de ancho", "Como el modo libro, con la barra lateral al lado."],
-            ["Android", "Igual que el móvil o la tablet", "Atrás del sistema y gesto de volver, **Toca otra vez para salir**, importar contactos. Se instala desde un archivo APK."],
+            ["Android", "Igual que el móvil o la tablet", "Atrás del sistema y gesto de volver, **Toca otra vez para salir**, importar contactos. Se instala desde Google Play."],
             ["Web (app.bandwith.fun)", "Diseño de móvil en una ventana estrecha, diseño ancho desde 744 px", "Sin push, sin Face ID / huella, sin bloqueo de la app, sin sincronización por Bluetooth en el Live. Escape y el Atrás del navegador cierran capas."],
           ],
         },
@@ -1311,17 +1311,17 @@ const basics: AreaText = {
     {
       id: "android-app",
       title: "En Android",
-      summary: "El gesto de volver, salir de la app, los contactos e instalar el APK.",
+      summary: "El gesto de volver, salir de la app, los contactos e instalar desde Google Play.",
       roles: ["admin", "member", "deputy"],
       kind: "reference",
-      keywords: ["android", "apk", "gesto atrás", "instalar", "actualizar", "play protect", "huella"],
+      keywords: ["android", "google play", "play store", "gesto atrás", "instalar", "actualizar", "huella"],
       related: ["back-behaviour", "device-differences", "push-notifications"],
       body: [
         {
           type: "list",
           items: [
-            "La app de Android viene como archivo APK desde la página de versiones, no desde una tienda. La primera vez: abre **BandWith.apk**, permite instalar desde el navegador o la app Archivos cuando Android te lo pida y toca **Instalar**. Play Protect puede decir que es una app desconocida: toca **Más detalles** › **Instalar de todas formas**. Si tienes una copia de prueba de BandWith que no viene de la página de versiones, desinstálala antes; tus datos están en el servidor.",
-            "Actualizaciones: cuando sale una versión nueva, un mensaje dice **BandWith … está disponible**. Toca **Actualizar**: BandWith la descarga y muestra cuánto falta. La primera vez, Android pregunta si BandWith puede instalar apps: toca **Permitir**, activa **Permitir de esta fuente** y vuelve. Luego toca **Instalar**. Desde entonces, actualizar es solo **Actualizar** › **Instalar**. **Ajustes** › **Acerca de** muestra el mismo botón.",
+            "Instala BandWith desde **Google Play**: busca BandWith en Play Store o usa el botón de Android en bandwith.fun/get. Inicia sesión con tu cuenta: tus bandas, canciones y plan están en el servidor.",
+            "Las actualizaciones llegan por Google Play, como cualquier otra app. ¿Tenías la versión anterior de la página de versiones? Ábrela una vez: te lleva a **Google Play** y, cuando la app nueva está en el teléfono y todo lo hecho en la antigua se ha enviado, **Quitar la versión antigua** abre el aviso de desinstalación de Android. No se pierde nada.",
             "El botón Atrás del sistema y el gesto de volver cierran primero la capa de arriba; en Inicio, **Toca otra vez para salir** y un segundo Atrás cierra la app ([[back-behaviour]]).",
             "El inicio rápido usa tu huella (o el iris, si el móvil lo tiene). El bloqueo de la app también puede recurrir al PIN o al patrón del móvil.",
             "En el paso de las invitaciones de la bienvenida, **Importar de contactos** elige a tus compañeros de la agenda.",

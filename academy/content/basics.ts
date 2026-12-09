@@ -1161,7 +1161,7 @@ const basics: AreaModule = {
             ["Dual-screen, Book", "Two pages: lists on the left, details on the right", "Wizards show a live preview on the left page."],
             ["Dual-screen, Laptop pose", "Upper half (Display) to read, lower half (Deck) to touch", "Special layouts: Band desk, Planner, Find a date, Floor wedge, Quote desk. Can be switched off in **Settings › iPhone Duo**."],
             ["Dual-screen, fully open in landscape", "Two even pages from 860 px wide", "Like Book, with the rail beside them."],
-            ["Android", "Same as the phone or tablet", "System Back and back gesture, **Tap again to exit**, contacts import. Installed from an APK file."],
+            ["Android", "Same as the phone or tablet", "System Back and back gesture, **Tap again to exit**, contacts import. Installed from Google Play."],
             ["Web (app.bandwith.fun)", "Phone layout in a narrow window, wide layout from 744 px", "No push, no Face ID / fingerprint, no app lock, no Bluetooth Live sync. Escape and browser Back close layers."],
           ],
         },
@@ -1329,17 +1329,17 @@ const basics: AreaModule = {
     {
       id: "android-app",
       title: "On Android",
-      summary: "Back gesture, exiting the app, contacts and installing the APK.",
+      summary: "Back gesture, exiting the app, contacts and installing from Google Play.",
       roles: ["admin", "member", "deputy"],
       kind: "reference",
-      keywords: ["android", "apk", "back gesture", "install", "update", "play protect", "fingerprint"],
+      keywords: ["android", "google play", "play store", "back gesture", "install", "update", "fingerprint"],
       related: ["back-behaviour", "device-differences", "push-notifications"],
       body: [
         {
           type: "list",
           items: [
-            "The Android app comes as an APK file from the release page, not from a store. The first time: open **BandWith.apk**, allow installs from your browser or Files app when Android asks, then tap **Install**. Play Protect may call it an unknown app: tap **More details** › **Install anyway**. If you have a test copy of BandWith that didn't come from the release page, uninstall it first; your data is on the server.",
-            "Updates: when a new version is out, a message says **BandWith … is available**. Tap **Update**: BandWith downloads it and shows how far it is. The first time, Android asks whether BandWith may install apps: tap **Allow**, turn on **Allow from this source** and come back. Then tap **Install**. After that an update is just **Update** › **Install**. **Settings** › **About** shows the same button.",
+            "Install BandWith from **Google Play**: search for BandWith in the Play Store, or use the Android button on bandwith.fun/get. Sign in with your account: your bands, songs and plan are on the server.",
+            "Updates come through Google Play, like any other app. Had the earlier version from the release page? Open it once: it takes you to **Google Play**, and once the new app is on the phone and everything made on the old one has been sent, **Remove the old version** opens Android’s uninstall prompt. Nothing is lost.",
             "The system Back button and the back gesture close the top layer first; on Home, **Tap again to exit** then a second Back closes the app ([[back-behaviour]]).",
             "Quick sign-in uses your fingerprint (or iris, where the phone has it). App lock can also fall back to the phone's PIN or pattern.",
             "On the invite step of onboarding, **Import from contacts** picks bandmates from your address book.",
