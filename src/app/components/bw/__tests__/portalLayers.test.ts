@@ -62,6 +62,7 @@ const PORTALS: Record<string, Kind> = {
   '/src/app/components/bw/AnchoredMenu.tsx': { not: 'a row menu, controlled from its button (aria-controls)' },
   // 12-02: on <body> so no pane clips it; a non-modal region under every sheet (z-96), never above one.
   '/src/app/components/ui/MiniPlayer.tsx': { not: 'the mini player: a region under every sheet, never above one' },
+  '/src/app/components/layout/StoreBanner.tsx': { not: 'the "Get the app" banner: a region under every sheet (z 97), never above one' },
   '/src/app/components/duo/modes/FloorWedgeMode.tsx': { not: 'the click flash of Stage mode: no controls' },
   // Share this gig in Laptop pose: the card preview (role="img") on the upright half; every control stays in the sheet on the Deck.
   '/src/app/components/event/ShareGigSheet.tsx': { not: 'the card preview of Share this gig in Laptop pose: a picture, no controls' },

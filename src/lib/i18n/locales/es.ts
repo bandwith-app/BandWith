@@ -4612,6 +4612,10 @@ const dict: Dictionary = {
   "Checking that everything on this phone has reached your band…": "Comprobando que todo lo de este teléfono ha llegado a tu banda…",
   "BandWith from Google Play is on this phone. Remove this old version so there’s only one: nothing is lost, it’s all in your account.": "BandWith de Google Play ya está en este teléfono. Quita esta versión antigua para que solo quede una: no pierdes nada, todo está en tu cuenta.",
   "Remove the old version": "Quitar la versión antigua",
+  // Smart banner (get the app)
+  "Get the BandWith app": "Descarga la app de BandWith",
+  "Your band, in your pocket.": "Tu banda, en el bolsillo.",
+  "Official app · Free": "App oficial · Gratis",
   // Paid plans (P4)
   "Open TestFlight": "Abrir TestFlight",
   "This version is too old to keep working with your band. Update to carry on: nothing is lost.": "Esta versión es demasiado antigua para seguir trabajando con tu banda. Actualiza para continuar: no se pierde nada.",

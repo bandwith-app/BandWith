@@ -1,0 +1,156 @@
+/**
+ * "Get the app" smart banner on bandwith.fun: a card at the top of every page
+ * but /get (which is the install page already), on phone and tablet browsers,
+ * with the official App Store or Google Play badge as its button. Who sees it
+ * and when: src/lib/storeBanner.ts (shared with the web app).
+ *
+ * - The two remote switches come from the public RPC bw_store_banner
+ *   (migration 229); off by default, no answer → no banner. Flipping one needs
+ *   no deploy (docs/plans/apk-to-play.md, "Smart banner").
+ * - The X hides it for 30 days and sends store_banner_dismiss; a tap on the
+ *   badge is a platform_click with link_spot store_banner (core/track.ts).
+ *   Both only after a yes to analytics.
+ * - The badge keeps its own words (data-i18n-skip): the artwork is English.
+ * - `?store-banner=preview` shows it on this page view whatever the switches
+ *   say (src/lib/storeBanner.ts, previewSwitches).
+ */
+import '../styles/store-banner.css';
+import { storageGet, storageSet } from '../core/storage';
+import { track } from '../core/track';
+import { LANG, t } from '../i18n/runtime';
+import {
+  STORE_BANNER_SNOOZE_KEY,
+  isInAppBrowser,
+  parseStoreSwitches,
+  previewSwitches,
+  storeBadge,
+  storeBannerFor,
+  storeOsOf,
+  storeUrlFor,
+  type StoreSwitches,
+} from '../../../src/lib/storeBanner';
+
+type Deps = {
+  /** The page under the banner moved (pinned scenes measure again). */
+  onResize?: () => void;
+  ua?: string;
+  touch?: number;
+  /** The switches, or null when there is no answer. */
+  switches?: () => Promise<unknown>;
+};
+
+/** The public RPC (same way as core/capacity.ts). Null on any problem. */
+async function fetchSwitches(): Promise<unknown> {
+  const url = import.meta.env.VITE_SUPABASE_URL as string | undefined;
+  const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string | undefined;
+  if (!url || !key) return null;
+  try {
+    const res = await fetch(`${url}/rest/v1/rpc/bw_store_banner`, {
+      method: 'POST',
+      headers: { apikey: key, 'Content-Type': 'application/json' },
+      body: '{}',
+    });
+    return res.ok ? await res.json() : null;
+  } catch {
+    return null;
+  }
+}
+
+const X = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+
+function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls: string, text?: string): HTMLElementTagNameMap[K] {
+  const n = document.createElement(tag);
+  n.className = cls;
+  if (text !== undefined) n.textContent = text;
+  return n;
+}
+
+export async function initStoreBanner(deps: Deps = {}): Promise<void> {
+  if (document.body.dataset.page === 'get' || document.querySelector('[data-store-banner-slot]')) return;
+  const ua = deps.ua ?? navigator.userAgent;
+  const touch = deps.touch ?? navigator.maxTouchPoints ?? 0;
+  // A computer, an in-app browser or a recent X never asks the server.
+  if (!storeOsOf(ua, touch) || isInAppBrowser(ua)) return;
+  const base = { ua, maxTouchPoints: touch, native: false, now: Date.now() };
+  const preview = previewSwitches(location.search);
+  const snoozed = () => (preview ? null : storageGet(STORE_BANNER_SNOOZE_KEY));
+  if (!storeBannerFor({ ...base, switches: { android: true, ios: true } satisfies StoreSwitches, snoozedAt: snoozed() })) return;
+
+  const switches = preview ?? parseStoreSwitches(await (deps.switches ?? fetchSwitches)().catch(() => null));
+  const os = storeBannerFor({ ...base, switches, snoozedAt: snoozed() });
+  if (!os || document.querySelector('[data-store-banner-slot]')) return;
+
+  const badge = storeBadge(os, LANG);
+  const card = el('section', 'sbanner');
+  card.dataset.storeBanner = os;
+  card.setAttribute('role', 'region');
+  card.setAttribute('aria-label', t('Get the BandWith app'));
+
+  const close = el('button', 'sbanner__close');
+  close.type = 'button';
+  close.setAttribute('aria-label', t('Close'));
+  close.innerHTML = X;
+
+  const icon = el('img', 'sbanner__icon');
+  icon.src = '/brand/app-icon-144.png';
+  icon.width = 44;
+  icon.height = 44;
+  icon.alt = '';
+
+  const text = el('p', 'sbanner__text');
+  text.append(el('span', 'sbanner__name', 'BandWith'), el('span', 'sbanner__benefit', t('Your band, in your pocket.')), el('span', 'sbanner__official', t('Official app · Free')));
+
+  const link = el('a', 'sbanner__badge');
+  link.href = storeUrlFor(os, 'site');
+  link.target = '_blank';
+  link.rel = 'noopener';
+  link.dataset.door = 'store_banner';
+  link.setAttribute('data-i18n-skip', '');
+  const img = el('img', '');
+  img.src = badge.src;
+  img.alt = badge.alt;
+  img.width = badge.width;
+  img.height = badge.height;
+  link.append(img);
+
+  card.append(close, icon, text, link);
+
+  // In the page's flow, first thing in <body>: the page starts under it and
+  // never sits beneath it. The fixed nav (and the strip behind it) moves down
+  // by the part of the banner still on screen (--sb-h), so as the page
+  // scrolls the banner goes up with it and the nav slides back to its place.
+  const slot = el('div', 'sbanner-slot');
+  slot.dataset.storeBannerSlot = '';
+  const inner = el('div', 'sbanner-slot__in');
+  inner.append(card);
+  slot.append(inner);
+  const root = document.documentElement;
+  const onResize = deps.onResize ?? (() => {});
+  let last = -1;
+  const place = () => {
+    const h = slot.isConnected ? Math.max(0, Math.round(slot.getBoundingClientRect().bottom)) : 0;
+    if (h === last) return;
+    last = h;
+    root.style.setProperty('--sb-h', `${h}px`);
+  };
+  const watch = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => { place(); onResize(); });
+  const onScroll = () => place();
+  close.addEventListener('click', () => {
+    storageSet(STORE_BANNER_SNOOZE_KEY, String(Date.now()));
+    watch?.disconnect();
+    window.removeEventListener('scroll', onScroll);
+    slot.remove();
+    root.removeAttribute('data-sbanner');
+    root.style.removeProperty('--sb-h');
+    onResize();
+    track('store_banner_dismiss', { platform: os });
+  });
+  document.body.prepend(slot);
+  root.setAttribute('data-sbanner', os);
+  place();
+  watch?.observe(slot);
+  window.addEventListener('scroll', onScroll, { passive: true });
+  // Next frame: the slot opens (grid rows 0fr → 1fr), pushing the page down smoothly.
+  requestAnimationFrame(() => slot.classList.add('is-open'));
+  onResize();
+}

@@ -10,8 +10,10 @@
  *                   the song and the band followed; once per page view
  *                   (the demos say so with the `bw-demo-complete` event)
  *                                                         { demo_type }
- *   platform_click  a click on a way into the app: the web sign-up, TestFlight
- *                   or Google Play                       { platform, link_spot }
+ *   platform_click  a click on a way into the app: the web sign-up, TestFlight,
+ *                   the App Store or Google Play         { platform, link_spot }
+ *                   (link_spot store_banner: the smart banner's badge)
+ *   store_banner_dismiss  the smart banner's X (ui/storeBanner.ts) { platform }
  * Every event also carries { site_page: the path without the language
  * prefix, site_language: en | it | es } (not `page` / `language`: gtag reads
  * `language` as the browser's own). GA4 needs them registered as custom
@@ -39,11 +41,12 @@ export function track(name: string, params: Record<string, string>, once?: strin
   return true;
 }
 
-/** Where a link goes, as a platform: the web sign-up, TestFlight or Google Play (an old APK link too); null for anything else. */
+/** Where a link goes, as a platform: the web sign-up, TestFlight, the App Store or Google Play (an old APK link too); null for anything else. */
 export function platformOf(href: string, base = typeof location === 'undefined' ? 'https://bandwith.fun/' : location.href): { platform: Platform; spot: string } | null {
   let u: URL;
   try { u = new URL(href, base); } catch { return null; }
   if (u.hostname === 'testflight.apple.com') return { platform: 'ios', spot: '' };
+  if (u.hostname === 'apps.apple.com' && /\/id\d+/.test(u.pathname)) return { platform: 'ios', spot: '' };
   if (u.hostname === 'play.google.com' && u.pathname.startsWith('/store/apps/')) return { platform: 'android', spot: '' };
   if (/\.apk$/i.test(u.pathname)) return { platform: 'android', spot: '' };
   if (u.hostname === 'app.bandwith.fun' && u.searchParams.get('start') === 'signup') return { platform: 'web', spot: u.searchParams.get('src') ?? '' };
