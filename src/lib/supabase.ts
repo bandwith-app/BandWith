@@ -5,8 +5,17 @@ import { createDemoClient } from './demo/demoClient';
 import { isOfflineAuthError, parseStoredSession } from './authSession';
 import { noteRecovery, passwordUpdateWithToken, recoveryExchangeFetch } from './recoveryProof';
 import { signupSourceMeta } from './signupSource';
+import { authStorageKey, supabaseClientUrl } from './supabaseEndpoint';
 
-const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
+// The project host (<ref>.supabase.co): native apps connect here, and the
+// session's storage key is always derived from it.
+const projectUrl = import.meta.env.VITE_SUPABASE_URL;
+// Web builds connect through the custom domain (supabaseEndpoint.ts).
+const supabaseUrl = supabaseClientUrl({
+  projectUrl,
+  webUrl: import.meta.env.VITE_SUPABASE_WEB_URL,
+  native: Capacitor.isNativePlatform(),
+});
 // Publishable key (sb_publishable_…): safe to ship in the app, RLS applies.
 // Read from the build env only; the legacy JWT anon key is no longer used.
 const supabasePublishableKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
@@ -46,6 +55,9 @@ export const supabase = isDemoMode
       // started the flow (it holds the code_verifier), so a crafted deep link
       // can no longer log the user into someone else's account.
       flowType: 'pkce',
+      // Same key on the project host and on the custom domain, so switching
+      // the web app to auth.bandwith.fun keeps everyone signed in.
+      storageKey: authStorageKey(projectUrl),
       storage: Capacitor.isNativePlatform()
         ? {
             // For Capacitor native apps, use a simple in-memory + localStorage hybrid
