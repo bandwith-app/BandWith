@@ -137,7 +137,7 @@ test.describe('Get page on a phone: the action is on the first screen', () => {
     });
   }
 
-  test('on Android the APK’s button is the one on the first screen', async ({ browser }) => {
+  test('on Android the Google Play button is the one on the first screen', async ({ browser }) => {
     const { context, page } = await visitor(browser, { ua: UA.android, touch: 5, consent: null, motion: true });
     await page.goto('/get/');
     await ready(page);
