@@ -9,6 +9,7 @@ import App from "./app/App";
 import { ErrorBoundary } from "./app/components/ui/ErrorBoundary";
 import { UpdateRequired } from "./app/components/layout/UpdateRequired";
 import { ApkFarewell } from "./app/components/layout/ApkFarewell";
+import { StoreBanner } from "./app/components/layout/StoreBanner";
 import { UnsentChangesSignOut } from './app/components/layout/UnsentChangesSignOut';
 import { enableEdgeToEdge } from "./lib/systemBars";
 import { resyncBackdropAfterSplash } from "./lib/androidBackdrop";
@@ -56,6 +57,7 @@ import "@fontsource/inter/900.css";
 import "./styles/index.css";
 import "./styles/duo-panes.css";
 import "./styles/tablet.css";
+import "./styles/store-banner.css";
 
 // The first screen renders once the app language's dictionary is in (only that
 // one is loaded; English needs none). The launch splash covers the wait.
@@ -71,6 +73,8 @@ void localeReady().then(() => createRoot(document.getElementById("root")!).rende
               <UpdateRequired />
               {/* APK → Google Play: the last sideloaded APK sends its people to Play (farewell build only). */}
               <ApkFarewell />
+              {/* Phone and tablet browsers: "Get the app" with the official store badge (remote switches, off by default). */}
+              <StoreBanner />
               {/* Signing out with changes not sent yet asks first. */}
               <UnsentChangesSignOut />
             </ErrorBoundary>

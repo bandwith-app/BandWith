@@ -55,3 +55,28 @@ Releases are manual: every step below is the owner's go, never automatic.
 
 - Before step 4: delete the farewell release (`gh release delete android-v1.0.26 --repo bandwith-app/BandWith --yes` plus its tag) and run `scripts/android-latest-flag.sh --fix-latest`, so 1.0.24 is latest again.
 - After step 4: set `min_version` back (`UPDATE public.app_versions SET min_version = NULL, updated_at = now() WHERE platform = 'android';`). People already on the farewell APK keep its screen; only a later APK built without `VITE_APK_FAREWELL=1` (≥ 1.0.27, after reverting that line in `release-android.sh`) would undo it.
+
+## Smart banner: "Get the app" (opt-in, off by default)
+
+A card at the top of **bandwith.fun** (every page but `/get/`, which is the install page already) and **app.bandwith.fun**, with the official **Download on the App Store** / **Get it on Google Play** badge as its button. Logic shared by both: `src/lib/storeBanner.ts`. Site: `site/src/ui/storeBanner.ts`. Web app: `src/app/components/layout/StoreBanner.tsx`.
+
+- **Who sees it**: phone and tablet browsers. iPhone / iPad → the App Store page (`https://apps.apple.com/app/id6833975020`). Android → the Play listing (`fun.bandwith.app`, with an install referrer saying site or app). Never on a computer, never inside the native app, never in Facebook's or Instagram's in-app browser (the site's own way-out bar is there), never over Stage / Live, never while the site's menu is open.
+- **Not an interstitial**: a floating card under the status bar; the page stays usable. It slides down; with reduced motion it just appears.
+- **The X** hides it for 30 days on that site (`localStorage` `bw-store-banner-closed`).
+- **Analytics** (site only, only after a yes to cookies): a tap on the badge is `platform_click` with `link_spot = store_banner`; the X is `store_banner_dismiss { platform }`. The web app has no analytics, so it sends nothing; a Play install still says it came from the web app (referrer `utm_content=app`).
+- **Switches**: two rows of `public.app_flags`, `store_banner_ios` and `store_banner_android` (migration 229, both `false`). Anyone reads them through the public RPC `bw_store_banner()` (two booleans, nothing else). No row, an error or no answer → no banner. Flipping one needs **no deploy and no new build**: open pages pick it up on their next load.
+
+**Before the first flip**: migration 229 must be applied (it is part of this PR, not applied; it adds two rows that are off and a function readable by `anon`, so it needs the owner's OK like any grant change). Apply it after a clean dry run (strip its own `BEGIN;`/`COMMIT;` for the rollback dry run), then deploy site and web as usual. Until then the banner never shows: the RPC isn't there, and it fails closed.
+
+Turn one on (SQL editor, service role). Turn on iOS only once the App Store listing is live, and Android once Play is:
+
+```sql
+UPDATE public.app_flags SET enabled = true, note = 'store banner on: why, who, when', updated_at = now() WHERE key = 'store_banner_ios';
+UPDATE public.app_flags SET enabled = true, note = 'store banner on: why, who, when', updated_at = now() WHERE key = 'store_banner_android';
+```
+
+Off again: the same line with `enabled = false`. Check:
+
+```sql
+SELECT public.bw_store_banner();
+```

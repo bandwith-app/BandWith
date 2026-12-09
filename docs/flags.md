@@ -125,6 +125,10 @@ Where each one is wrapped:
 
   The app works without the row, so the seed row is only there to make the SQL line ready to use.
 
+## Opt-in switches: the store banner (OFF by default)
+
+Two more rows of `app_flags` work the other way round: `store_banner_ios` and `store_banner_android` (migration 229) turn the "Get the app" smart banner **on** for iPhone / iPad and Android browsers. No row or no answer means no banner. The app doesn't read them through `useFlag`; anyone reads them through the public RPC `bw_store_banner()`, because the site and the signed-out web app have no session. How to flip them, and when: `docs/plans/apk-to-play.md`, "Smart banner".
+
 ## Rollout flag: `live_v2` (per band, OFF by default)
 
 Live mode v2 (plan `docs/plans/live-v2-and-feedback.md`, part L) ships piece by piece behind **one band flag**, `live_v2`, in the *other* flag system (`src/lib/flags.ts`, migration 130: `platform_switches` / `band_features`), because it must start **off** and be turned on band by band. It is read by `useLiveV2(bandId)` (`src/lib/liveV2.ts`). Off, the live screen behaves exactly as before.

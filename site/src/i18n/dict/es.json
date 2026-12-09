@@ -2807,5 +2807,8 @@
  "Going back to Free deletes nothing: everything stays readable and editable; only adding past a limit stops.": "Volver a Free no borra nada: todo se puede seguir leyendo y editando; solo se detiene lo que se añade por encima de un límite.",
  "<a href=\"https://app.bandwith.fun/legal/terms.html#refunds\">Refund policy</a> · <a href=\"https://app.bandwith.fun/legal/terms.html#plans\">Terms: plans and billing</a>": "<a href=\"https://app.bandwith.fun/legal/terms.html#refunds\">Reembolsos</a> · <a href=\"https://app.bandwith.fun/legal/terms.html#plans\">Términos: planes y facturación</a>",
  "BandWith plans: Free forever with every tool, Pro for bands that work with clients, Bandleader for people who run two or more bands. Members never pay.": "Planes de BandWith: Free para siempre con todo, Pro para bandas que trabajan con clientes, Bandleader para quien dirige varias bandas. Los miembros no pagan.",
- "Get it on Google Play": "Descárgala en Google Play"
+ "Get it on Google Play": "Descárgala en Google Play",
+ "Get the BandWith app": "Descarga la app de BandWith",
+ "Your band, in your pocket.": "Tu banda, en el bolsillo.",
+ "Official app · Free": "App oficial · Gratis"
 }
