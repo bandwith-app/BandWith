@@ -302,9 +302,10 @@ test.describe('Get page: the beta for the device in your hand first, the choice 
 
   for (const [name, v, order, btnText, guide] of [
     ['iPhone', { ua: UA.iphone, touch: 5 }, ['ios', 'web', 'android'], 'Open TestFlight', '#watch-ios'],
-    ['Android phone', { ua: UA.android, touch: 5 }, ['android', 'web', 'ios'], 'Download the APK', '#watch-android'],
-  ] as [string, Visitor, string[], string, string][]) {
-    test(`${name}: ${order.join(', ')}, its beta button and the install video on the first screen`, async ({ browser }) => {
+    // Android installs from Google Play now: no install video to watch (#507).
+    ['Android phone', { ua: UA.android, touch: 5 }, ['android', 'web', 'ios'], 'Get it on Google Play', null],
+  ] as [string, Visitor, string[], string, string | null][]) {
+    test(`${name}: ${order.join(', ')}, its button${guide ? ' and the install video' : ''} on the first screen`, async ({ browser }) => {
       const { context, page } = await visitor(browser, { ...v, consent: null, motion: true, viewport: { width: 375, height: 812 } });
       await page.goto('/get/');
       await ready(page);
@@ -315,7 +316,8 @@ test.describe('Get page: the beta for the device in your hand first, the choice 
       const first = page.locator(`#${order[0]}`);
       const btn = first.locator('.gdoor__btn');
       await expect(btn).toHaveText(btnText);
-      await expect(first.locator('.gdoor__watch')).toHaveAttribute('href', guide);
+      if (guide) await expect(first.locator('.gdoor__watch')).toHaveAttribute('href', guide);
+      else await expect(first.locator('.gdoor__watch')).toHaveCount(0);
       // The button shows without scrolling, above the cookie banner.
       const banner = page.locator('[data-consent-banner]');
       await expect(banner).toHaveClass(/is-in/);
