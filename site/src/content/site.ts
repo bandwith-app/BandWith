@@ -57,3 +57,10 @@ export const TESTFLIGHT_URL = 'https://testflight.apple.com/join/8zJGuprA';
 
 /** Android door: the Google Play listing of the Play build (the GitHub APK is retired: docs/plans/apk-to-play.md). */
 export const PLAY_URL = 'https://play.google.com/store/apps/details?id=fun.bandwith.app';
+
+/**
+ * The Play listing with an install referrer, so Play Console and Firebase can tell
+ * which site link brought the install (same keys as the smart banner's link, src/lib/storeBanner.ts).
+ */
+export const playUrlFrom = (medium: string, content: string): string =>
+  PLAY_URL + '&referrer=' + encodeURIComponent(`utm_source=bandwith_web&utm_medium=${medium}&utm_content=${content}`);

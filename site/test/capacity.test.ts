@@ -7,7 +7,7 @@ import { llmsTxt } from '../tools/seo';
 import { it as IT } from '../src/i18n/dict/it';
 import { es as ES } from '../src/i18n/dict/es';
 import { doneText } from '../src/ui/forms';
-import { PLAY_URL, TESTFLIGHT_URL, signupUrl } from '../src/content/site';
+import { playUrlFrom, TESTFLIGHT_URL, signupUrl } from '../src/content/site';
 
 const SITE = path.resolve(__dirname, '..');
 const read = (f: string) => readFileSync(path.join(SITE, f), 'utf8');
@@ -161,7 +161,7 @@ describe('Get page doors', () => {
 
   it('link straight to the web app, Google Play and TestFlight', () => {
     expect(html).toContain(`href="${signupUrl('site-get-web').replace(/&/g, '&amp;')}" data-door="web"`);
-    expect(html).toContain(`href="${PLAY_URL}" data-door="android"`);
+    expect(html).toContain(`href="${playUrlFrom('get_page', 'android_button').replace(/&/g, '&amp;')}" data-door="android"`);
     expect(html).toContain(`href="${TESTFLIGHT_URL}" data-door="ios"`);
   });
 

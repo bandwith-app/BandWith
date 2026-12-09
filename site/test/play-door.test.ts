@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest';
 import { JSDOM } from 'jsdom';
 import { englishPage, PAGES } from '../tools/pages';
 import { finalizePage } from '../tools/i18n';
-import { PLAY_URL } from '../src/content/site';
+import { PLAY_URL, playUrlFrom } from '../src/content/site';
 import { platformOf } from '../src/core/track';
 import { ALL_ANSWERS } from '../src/content/answers';
 
@@ -20,6 +20,16 @@ describe('the Android door is Google Play', () => {
 
   it('a click on it counts as Android', () => {
     expect(platformOf(PLAY_URL)).toEqual({ platform: 'android', spot: '' });
+    expect(platformOf(playUrlFrom('get_page', 'android_button'))).toEqual({ platform: 'android', spot: '' });
+  });
+
+  it('a link from the site tells Play where the install came from (install referrer, as the smart banner does)', () => {
+    const u = new URL(playUrlFrom('get_page', 'android_button'));
+    expect(u.origin + u.pathname).toBe('https://play.google.com/store/apps/details');
+    expect(u.searchParams.get('id')).toBe('fun.bandwith.app');
+    expect(Object.fromEntries(new URLSearchParams(u.searchParams.get('referrer') ?? ''))).toEqual({
+      utm_source: 'bandwith_web', utm_medium: 'get_page', utm_content: 'android_button',
+    });
   });
 
   for (const lang of ['en', 'it', 'es'] as const) {
@@ -34,11 +44,11 @@ describe('the Android door is Google Play', () => {
       });
     }
 
-    it(`${lang} /get/: the Android button opens Google Play`, () => {
+    it(`${lang} /get/: the Android button opens Google Play, with where it came from`, () => {
       const rel = 'get/index.html';
       const doc = new JSDOM(finalizePage(englishPage(rel), rel, lang)).window.document;
       const a = doc.querySelector('a[data-door="android"]');
-      expect(a?.getAttribute('href')).toBe(PLAY_URL);
+      expect(a?.getAttribute('href')).toBe(playUrlFrom('get_page', 'android_button'));
     });
   }
 
