@@ -1,18 +1,36 @@
-/* "Get the app" smart banner (ui/storeBanner.ts). A card floating under the
-   status bar, above the nav: never a full-screen interstitial. It follows the
+/* "Get the app" smart banner (ui/storeBanner.ts). A card at the top of the
+   page, in its flow: never a full-screen interstitial, never over content. It follows the
    phone's light / dark setting; the lime edge is the brand accent. The badge
    is the official artwork, unchanged. */
+/* The slot is in the page's flow, first in <body>: the page starts under it.
+   It opens from 0 to the card's height (grid rows), so the page slides down
+   instead of jumping; with reduced motion it is simply open. */
+.sbanner-slot {
+  position: relative;
+  z-index: 47;
+  display: grid;
+  grid-template-rows: 0fr;
+  padding: 0 8px;
+}
+.sbanner-slot.is-open { grid-template-rows: 1fr; }
+.sbanner-slot__in { min-height: 0; overflow: hidden; }
+.sbanner-slot__in > .sbanner { margin-top: calc(env(safe-area-inset-top, 0px) + 8px); }
+@media (prefers-reduced-motion: no-preference) {
+  .sbanner-slot { transition: grid-template-rows 420ms cubic-bezier(0.22, 1, 0.36, 1); }
+}
+/* The fixed nav, what opens from it and the strip behind it move down by the
+   banner's part still on screen (--sb-h, ui/storeBanner.ts). */
+html[data-sbanner] .nav, html[data-sbanner] .menu, html[data-sbanner] .rackp { margin-top: var(--sb-h, 0px); }
+html[data-sbanner] body::before { top: var(--sb-h, 0px); }
+html[data-sbanner] .menu { height: calc(100svh - 24px - var(--sb-h, 0px)); }
+@media (max-width: 720px) { html[data-sbanner] .menu { height: calc(100svh - 20px - var(--sb-h, 0px)); } }
+
 .sbanner {
   --sb-bg: #1c1c1c;
   --sb-fg: #fff;
   --sb-dim: #adadad;
   --sb-line: rgba(255, 255, 255, 0.12);
-  position: fixed;
-  /* Over the nav pill (50), under the consent and language cards (59, 60). */
-  z-index: 55;
-  top: calc(env(safe-area-inset-top, 0px) + var(--iab-h, 0px) + 8px);
-  left: 8px;
-  right: 8px;
+  position: relative;
   max-width: 480px;
   margin: 0 auto;
   display: flex;
@@ -24,13 +42,11 @@
   background: var(--sb-bg);
   color: var(--sb-fg);
   font-family: var(--font-display, 'neue-haas-grotesk-display', 'Helvetica Neue', Arial, sans-serif);
-  box-shadow: 0 10px 30px -8px rgba(0, 0, 0, 0.45), 0 2px 6px rgba(0, 0, 0, 0.12), inset 0 0 0 1px var(--sb-line);
+  box-shadow: 0 6px 18px -8px rgba(0, 0, 0, 0.45), inset 0 0 0 1px var(--sb-line);
 }
 @media (prefers-color-scheme: light) {
   .sbanner { --sb-bg: #f2f0ed; --sb-fg: #000; --sb-dim: #5a5958; --sb-line: rgba(0, 0, 0, 0.08); }
 }
-/* The open menu takes the screen: the banner steps aside until it closes. */
-body:has([data-nav].is-open) .sbanner { visibility: hidden; }
 .sbanner::before {
   content: '';
   position: absolute;
@@ -57,7 +73,7 @@ body:has([data-nav].is-open) .sbanner { visibility: hidden; }
 .sbanner__icon { flex: none; width: 44px; height: 44px; border-radius: 10px; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.08); }
 .sbanner__text { flex: 1; min-width: 0; }
 .sbanner__name { display: block; font-weight: 700; font-size: 16px; line-height: 1.1; letter-spacing: -0.01em; }
-.sbanner__benefit { display: block; margin-top: 2px; font-size: 12.5px; line-height: 1.25; color: var(--sb-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sbanner__benefit { margin-top: 2px; font-size: 12.5px; line-height: 1.25; color: var(--sb-dim); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 .sbanner__official {
   display: flex;
   align-items: center;
@@ -76,10 +92,3 @@ body:has([data-nav].is-open) .sbanner { visibility: hidden; }
 /* Google's artwork carries its own clear space: drawn at 60px so the visible
    badge is 40px tall like Apple's. */
 .sbanner[data-store-banner='android'] .sbanner__badge img { height: 60px; margin: -10px -10px -10px -6px; }
-@media (prefers-reduced-motion: no-preference) {
-  .sbanner { animation: sbanner-in 420ms cubic-bezier(0.22, 1, 0.36, 1) both; }
-}
-@keyframes sbanner-in {
-  from { transform: translateY(calc(-100% - 24px)); opacity: 0; }
-  to { transform: none; opacity: 1; }
-}

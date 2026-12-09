@@ -17,7 +17,7 @@
 import '../styles/store-banner.css';
 import { storageGet, storageSet } from '../core/storage';
 import { track } from '../core/track';
-import { t } from '../i18n/runtime';
+import { LANG, t } from '../i18n/runtime';
 import {
   STORE_BANNER_SNOOZE_KEY,
   isInAppBrowser,
@@ -31,6 +31,8 @@ import {
 } from '../../../src/lib/storeBanner';
 
 type Deps = {
+  /** The page under the banner moved (pinned scenes measure again). */
+  onResize?: () => void;
   ua?: string;
   touch?: number;
   /** The switches, or null when there is no answer. */
@@ -64,7 +66,7 @@ function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls: string, text?: s
 }
 
 export async function initStoreBanner(deps: Deps = {}): Promise<void> {
-  if (document.body.dataset.page === 'get' || document.querySelector('[data-store-banner]')) return;
+  if (document.body.dataset.page === 'get' || document.querySelector('[data-store-banner-slot]')) return;
   const ua = deps.ua ?? navigator.userAgent;
   const touch = deps.touch ?? navigator.maxTouchPoints ?? 0;
   // A computer, an in-app browser or a recent X never asks the server.
@@ -76,9 +78,9 @@ export async function initStoreBanner(deps: Deps = {}): Promise<void> {
 
   const switches = preview ?? parseStoreSwitches(await (deps.switches ?? fetchSwitches)().catch(() => null));
   const os = storeBannerFor({ ...base, switches, snoozedAt: snoozed() });
-  if (!os || document.querySelector('[data-store-banner]')) return;
+  if (!os || document.querySelector('[data-store-banner-slot]')) return;
 
-  const badge = storeBadge(os);
+  const badge = storeBadge(os, LANG);
   const card = el('section', 'sbanner');
   card.dataset.storeBanner = os;
   card.setAttribute('role', 'region');
@@ -112,10 +114,43 @@ export async function initStoreBanner(deps: Deps = {}): Promise<void> {
   link.append(img);
 
   card.append(close, icon, text, link);
+
+  // In the page's flow, first thing in <body>: the page starts under it and
+  // never sits beneath it. The fixed nav (and the strip behind it) moves down
+  // by the part of the banner still on screen (--sb-h), so as the page
+  // scrolls the banner goes up with it and the nav slides back to its place.
+  const slot = el('div', 'sbanner-slot');
+  slot.dataset.storeBannerSlot = '';
+  const inner = el('div', 'sbanner-slot__in');
+  inner.append(card);
+  slot.append(inner);
+  const root = document.documentElement;
+  const onResize = deps.onResize ?? (() => {});
+  let last = -1;
+  const place = () => {
+    const h = slot.isConnected ? Math.max(0, Math.round(slot.getBoundingClientRect().bottom)) : 0;
+    if (h === last) return;
+    last = h;
+    root.style.setProperty('--sb-h', `${h}px`);
+  };
+  const watch = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => { place(); onResize(); });
+  const onScroll = () => place();
   close.addEventListener('click', () => {
     storageSet(STORE_BANNER_SNOOZE_KEY, String(Date.now()));
-    card.remove();
+    watch?.disconnect();
+    window.removeEventListener('scroll', onScroll);
+    slot.remove();
+    root.removeAttribute('data-sbanner');
+    root.style.removeProperty('--sb-h');
+    onResize();
     track('store_banner_dismiss', { platform: os });
   });
-  document.body.append(card);
+  document.body.prepend(slot);
+  root.setAttribute('data-sbanner', os);
+  place();
+  watch?.observe(slot);
+  window.addEventListener('scroll', onScroll, { passive: true });
+  // Next frame: the slot opens (grid rows 0fr → 1fr), pushing the page down smoothly.
+  requestAnimationFrame(() => slot.classList.add('is-open'));
+  onResize();
 }

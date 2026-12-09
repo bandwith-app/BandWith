@@ -360,7 +360,7 @@
    the clock (rule above) and they are at least as tall as the block, so
    whatever follows them never runs under it. */
 :root[data-bw-rail-host][data-bw-status-block] {
-  --bw-head-top: calc(var(--bw-display-top, 8px) + var(--offline-h, 0px));
+  --bw-head-top: calc(var(--bw-display-top, 8px) + var(--offline-h, 0px) + var(--store-banner-h, 0px));
 }
 :root[data-bw-rail-host][data-bw-status-block] header {
   --safe-top: var(--bw-head-top);

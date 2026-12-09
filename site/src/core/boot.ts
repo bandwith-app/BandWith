@@ -175,6 +175,6 @@ export function finish(ctx: Ctx) {
   // Demo and app-link events, sent only after a yes (core/track.ts).
   initTracking();
   // Phones and tablets: "Get the app" with the official store badge, when its remote switch is on.
-  void initStoreBanner();
+  void initStoreBanner({ onResize: () => ScrollTrigger.refresh() });
   document.fonts?.ready.then(() => ScrollTrigger.refresh());
 }

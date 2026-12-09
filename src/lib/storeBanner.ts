@@ -107,14 +107,28 @@ export interface StoreBadge {
   height: number;
 }
 
+type BadgeWords = { ios: string; android: string };
+
+/** The words printed on each badge (its alt): the stores' own, per language. */
+const BADGE_WORDS: Record<string, BadgeWords> = {
+  en: { ios: 'Download on the App Store', android: 'Get it on Google Play' },
+  it: { ios: 'Scarica su App Store', android: 'Disponibile su Google Play' },
+  es: { ios: 'Consíguelo en el App Store', android: 'Disponible en Google Play' },
+  fr: { ios: 'Télécharger dans l’App Store', android: 'Disponible sur Google Play' },
+  de: { ios: 'Laden im App Store', android: 'Jetzt bei Google Play' },
+  pt: { ios: 'Baixar na App Store', android: 'Disponível no Google Play' },
+};
+
 /**
- * The official badges, unchanged (Apple: black "Download on the App Store";
- * Google: "Get it on Google Play" with its built-in clear space). Only the
- * English artwork for now; a localized badge goes here once it is in the
- * repo, with its own alt.
+ * The official badge in the page's language, self-hosted and unchanged
+ * (public/badges and site/public/badges, README there: sources, never edit
+ * the files). Apple's black "Download on the App Store" is 40 px tall (the
+ * French one is a little wider); Google's PNG (646×250) carries its own clear
+ * space and is drawn 60 px tall so the visible badge matches Apple's. A
+ * language with no badge gets the English one.
  */
-export function storeBadge(os: StoreOs): StoreBadge {
-  if (os === 'ios')
-    return { src: 'https://developer.apple.com/assets/elements/badges/download-on-the-app-store.svg', alt: 'Download on the App Store', width: 120, height: 40 };
-  return { src: 'https://play.google.com/intl/en_us/badges/static/images/badges/en_badge_web_generic.png', alt: 'Get it on Google Play', width: 155, height: 60 };
+export function storeBadge(os: StoreOs, lang: string): StoreBadge {
+  const l = Object.prototype.hasOwnProperty.call(BADGE_WORDS, lang) ? lang : 'en';
+  if (os === 'ios') return { src: `/badges/app-store-${l}.svg`, alt: BADGE_WORDS[l].ios, width: l === 'fr' ? 127 : 120, height: 40 };
+  return { src: `/badges/google-play-${l}.png`, alt: BADGE_WORDS[l].android, width: 155, height: 60 };
 }

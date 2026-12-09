@@ -5,6 +5,7 @@ import {
   STORE_BANNER_SNOOZE_MS,
   isSnoozed,
   previewSwitches,
+  storeBadge,
   parseStoreSwitches,
   storeBannerFor,
   storeOsOf,
@@ -135,5 +136,39 @@ describe('previewSwitches: ?store-banner=preview shows it before the switch is f
     expect(previewSwitches('')).toBeNull();
     expect(previewSwitches('?store-banner=1')).toBeNull();
     expect(previewSwitches('?store-banner=on')).toBeNull();
+  });
+});
+
+describe('storeBadge: the official badge, self-hosted, in the page language', () => {
+  it('each language has its own badge and the badge’s own words as alt', () => {
+    expect(storeBadge('ios', 'en')).toMatchObject({ src: '/badges/app-store-en.svg', alt: 'Download on the App Store' });
+    expect(storeBadge('ios', 'it')).toMatchObject({ src: '/badges/app-store-it.svg', alt: 'Scarica su App Store' });
+    expect(storeBadge('ios', 'es')).toMatchObject({ src: '/badges/app-store-es.svg', alt: 'Consíguelo en el App Store' });
+    expect(storeBadge('ios', 'fr')).toMatchObject({ src: '/badges/app-store-fr.svg', alt: 'Télécharger dans l’App Store' });
+    expect(storeBadge('ios', 'de')).toMatchObject({ src: '/badges/app-store-de.svg', alt: 'Laden im App Store' });
+    expect(storeBadge('ios', 'pt')).toMatchObject({ src: '/badges/app-store-pt.svg', alt: 'Baixar na App Store' });
+    expect(storeBadge('android', 'en')).toMatchObject({ src: '/badges/google-play-en.png', alt: 'Get it on Google Play' });
+    expect(storeBadge('android', 'it')).toMatchObject({ src: '/badges/google-play-it.png', alt: 'Disponibile su Google Play' });
+    expect(storeBadge('android', 'es')).toMatchObject({ src: '/badges/google-play-es.png', alt: 'Disponible en Google Play' });
+    expect(storeBadge('android', 'fr')).toMatchObject({ src: '/badges/google-play-fr.png', alt: 'Disponible sur Google Play' });
+    expect(storeBadge('android', 'de')).toMatchObject({ src: '/badges/google-play-de.png', alt: 'Jetzt bei Google Play' });
+    expect(storeBadge('android', 'pt')).toMatchObject({ src: '/badges/google-play-pt.png', alt: 'Disponível no Google Play' });
+  });
+  it('a language with no badge falls back to English', () => {
+    expect(storeBadge('ios', 'ja').src).toBe('/badges/app-store-en.svg');
+    expect(storeBadge('android', '').src).toBe('/badges/google-play-en.png');
+  });
+  it('drawn at the artwork’s own proportions (never stretched)', () => {
+    expect(storeBadge('ios', 'en')).toMatchObject({ width: 120, height: 40 });
+    expect(storeBadge('ios', 'fr')).toMatchObject({ width: 127, height: 40 });
+    expect(storeBadge('android', 'it')).toMatchObject({ width: 155, height: 60 });
+  });
+  it('every badge file is in the repo, unchanged-name, for the app; the site has its three languages', async () => {
+    const { existsSync } = (await import(/* @vite-ignore */ ['node', 'fs'].join(':'))) as { existsSync: (p: string) => boolean };
+    const cwd = (globalThis as unknown as { process: { cwd(): string } }).process.cwd();
+    for (const l of ['en', 'it', 'es', 'fr', 'de', 'pt'])
+      for (const os of ['ios', 'android'] as const) expect(existsSync(`${cwd}/public${storeBadge(os, l).src}`), `${os} ${l}`).toBe(true);
+    for (const l of ['en', 'it', 'es'])
+      for (const os of ['ios', 'android'] as const) expect(existsSync(`${cwd}/site/public${storeBadge(os, l).src}`), `site ${os} ${l}`).toBe(true);
   });
 });

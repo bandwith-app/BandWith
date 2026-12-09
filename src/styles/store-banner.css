@@ -1,12 +1,16 @@
 /* "Get the app" smart banner (src/app/components/layout/StoreBanner.tsx,
-   docs/plans/apk-to-play.md "Smart banner"). A floating card under the
-   status bar: never a full-screen interstitial. Colours are the app's own
+   docs/plans/apk-to-play.md "Smart banner"). A card under the status bar
+   (and under the offline strip when it shows): never a full-screen
+   interstitial, and it never covers the page: StoreBanner publishes its
+   height as --store-banner-h, which theme.css adds to --safe-top, so every
+   top bar and screen starts below it (as with --offline-h). Colours are the app's own
    tokens, so it follows light / dark; the lime edge is the brand accent. */
 .bw-store-banner {
   position: fixed;
   /* Over the bottom bar (80) and the mini player (96), under every sheet (120+). */
   z-index: 97;
-  top: calc(var(--safe-top, env(safe-area-inset-top, 0px)) + 8px);
+  /* The real status-bar inset, never --safe-top (which holds this banner's own height). */
+  top: calc(var(--safe-top-inset, 0px) + var(--offline-h, 0px) + 8px);
   left: 8px;
   right: 8px;
   max-width: 480px;
@@ -69,14 +73,15 @@
   letter-spacing: -0.01em;
 }
 .bw-store-banner__benefit {
-  display: block;
   margin-top: 2px;
   font-size: 12.5px;
   line-height: 1.25;
   color: var(--muted-fg);
-  white-space: nowrap;
+  /* Narrow screens (the closed Duo) wrap to a second line, never cut. */
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
   overflow: hidden;
-  text-overflow: ellipsis;
 }
 .bw-store-banner__official {
   display: flex;

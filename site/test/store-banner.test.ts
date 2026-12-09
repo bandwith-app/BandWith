@@ -23,6 +23,8 @@ const banner = () => document.querySelector<HTMLElement>('[data-store-banner]');
 
 beforeEach(() => {
   document.body.innerHTML = '';
+  document.documentElement.removeAttribute('data-sbanner');
+  document.documentElement.style.removeProperty('--sb-h');
   document.body.removeAttribute('data-page');
   document.documentElement.removeAttribute('data-consent');
   localStorage.clear();
@@ -51,6 +53,28 @@ describe('the store banner on the site', () => {
     expect(a.href).toContain('https://play.google.com/store/apps/details?id=fun.bandwith.app');
     expect(a.href).toContain('utm_content%3Dsite');
     expect(a.querySelector('img')!.alt).toBe('Get it on Google Play');
+  });
+
+  it('in the page\'s flow, first in <body>: it pushes the page down and never covers it', async () => {
+    document.body.innerHTML = '<header class="nav" data-nav></header><main id="main"><h1>Run the band</h1></main>';
+    await initStoreBanner({ ua: IPHONE, touch: 5, switches: ON });
+    const slot = document.body.firstElementChild as HTMLElement;
+    expect(slot.hasAttribute('data-store-banner-slot')).toBe(true);
+    expect(slot.contains(banner())).toBe(true);
+    expect(getComputedStyle(slot).position).not.toBe('fixed');
+    expect(document.documentElement.getAttribute('data-sbanner')).toBe('ios');
+    expect(document.documentElement.style.getPropertyValue('--sb-h')).toMatch(/^\d+px$/);
+    banner()!.querySelector<HTMLButtonElement>('button')!.click();
+    expect(document.querySelector('[data-store-banner-slot]')).toBeNull();
+    expect(document.documentElement.hasAttribute('data-sbanner')).toBe(false);
+    expect(document.documentElement.style.getPropertyValue('--sb-h')).toBe('');
+  });
+
+  it('the badge is the one in the page\'s language (English here) and keeps its own words', async () => {
+    await initStoreBanner({ ua: IPHONE, touch: 5, switches: ON });
+    const a = banner()!.querySelector<HTMLAnchorElement>('a')!;
+    expect(a.querySelector('img')!.getAttribute('src')).toBe('/badges/app-store-en.svg');
+    expect(a.hasAttribute('data-i18n-skip')).toBe(true);
   });
 
   it('switches off (the default) → nothing', async () => {

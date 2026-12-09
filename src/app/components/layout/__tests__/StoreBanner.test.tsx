@@ -99,6 +99,25 @@ describe('StoreBanner (web app)', () => {
     expect(sb.rpc).not.toHaveBeenCalled();
   });
 
+  it('it never covers the page: its room goes to --store-banner-h (added to --safe-top) and is given back on close', async () => {
+    const root = document.documentElement;
+    render(<StoreBanner />);
+    await waitFor(() => expect(banner()).not.toBeNull());
+    // jsdom has no layout: the banner's 0px height plus the 8px gap above it.
+    expect(root.style.getPropertyValue('--store-banner-h')).toBe('8px');
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+    await waitFor(() => expect(banner()).toBeNull());
+    expect(root.style.getPropertyValue('--store-banner-h')).toBe('');
+  });
+
+  it('theme.css adds the banner to --safe-top, on every platform rule', async () => {
+    const { readFileSync } = (await import(/* @vite-ignore */ ['node', 'fs'].join(':'))) as { readFileSync: (p: string, e: 'utf8') => string };
+    const css = readFileSync(`${(globalThis as unknown as { process: { cwd(): string } }).process.cwd()}/src/styles/theme.css`, 'utf8');
+    const rules = [...css.matchAll(/--safe-top:\s*([^;]+);/g)].map((m) => m[1]);
+    expect(rules.length).toBeGreaterThan(1);
+    for (const r of rules) expect(r).toContain('var(--store-banner-h, 0px)');
+  });
+
   it('the X hides it and keeps it closed for 30 days', async () => {
     const { unmount } = render(<StoreBanner />);
     await waitFor(() => expect(banner()).not.toBeNull());
