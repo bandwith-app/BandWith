@@ -10,8 +10,9 @@ import { render, cleanup, screen, fireEvent, within } from '@testing-library/rea
 vi.mock('@/lib/haptics', () => ({
   haptic: { tap: vi.fn(), medium: vi.fn(), confirm: vi.fn(), delete: vi.fn(), selection: vi.fn() },
 }));
+const readiness = vi.hoisted(() => ({ value: { done: 1, total: 5, next: null, items: [] as { key: string; done: boolean; count: { done: number; total: number } }[] } }));
 vi.mock('@/app/hooks/useGigReadiness', () => ({
-  useGigReadiness: () => ({ done: 1, total: 5, next: null }),
+  useGigReadiness: () => readiness.value,
 }));
 
 globalThis.ResizeObserver = class {
@@ -127,6 +128,22 @@ describe('Next up', () => {
     expect(within(card).getByText(/Ready 1\/5/)).toBeTruthy();
     fireEvent.click(open);
     expect(onOpen).toHaveBeenCalled();
+  });
+
+  it('admin: the people count is the readiness one, so a place left empty by a "no" is in it', () => {
+    const before = readiness.value;
+    readiness.value = { ...before, items: [{ key: 'lineup', done: false, count: { done: 1, total: 2 } }] };
+    render(
+      <NextUpCard
+        event={gig}
+        isAdmin
+        isToday={false}
+        lineup={[lineup[0], { ...lineup[1], status: 'declined' }]}
+        onOpen={vi.fn()}
+      />,
+    );
+    readiness.value = before;
+    expect(within(screen.getByTestId('next-up')).getByText('1 of 2 in')).toBeTruthy();
   });
 
   it('on the day: Live comes first, full width; Open steps back to an outline', () => {

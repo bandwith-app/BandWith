@@ -13,7 +13,7 @@ import { readinessItemLabel } from '@/app/components/event/ReadinessSection';
  */
 export const NextGigReadiness: React.FC<{
   gig: ReadinessGig;
-  lineup: { status?: string | null }[] | undefined;
+  lineup: { userId?: string | null; status?: string | null }[] | undefined;
   isAdmin: boolean;
   onOpen: () => void;
   onGoLive?: () => void;

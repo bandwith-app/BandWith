@@ -4,6 +4,7 @@ import { useEventTasks } from '@/lib/services/eventTasks';
 import { computeReadiness, hasLyricsOrChart, riderReadinessInput, type Readiness, type ReadinessInput } from '@/lib/readiness';
 import { getEventRider } from '@/lib/services/eventStage';
 import { eventContractState } from '@/lib/services/contracts';
+import { listCoveredMembers } from '@/lib/services/deputies';
 
 /** A gig row as Home has it (database columns). */
 export interface ReadinessGig {
@@ -25,7 +26,7 @@ export interface ReadinessGig {
  */
 export function useGigReadiness(
   gig: ReadinessGig | null,
-  lineup: { status?: string | null }[] | undefined,
+  lineup: ReadinessInput['lineup'] | undefined,
   isAdmin: boolean,
 ): Readiness | null {
   const eventId = gig?.eventId ?? null;
@@ -57,6 +58,21 @@ export function useGigReadiness(
     };
   }, [eventId, bandId, isAdmin]);
 
+  // Admins: a declined member counts as an empty place unless a deputy is free.
+  const someoneDeclined = isAdmin && !!lineup?.some((m) => (m.status || '').toLowerCase() === 'declined');
+  const [covered, setCovered] = useState<{ eventId: string; ids: string[] } | null>(null);
+  useEffect(() => {
+    if (!eventId || !someoneDeclined) return;
+    let cancelled = false;
+    setCovered(null);
+    void listCoveredMembers(eventId)
+      .catch(() => [] as string[])
+      .then((ids) => !cancelled && setCovered({ eventId, ids }));
+    return () => {
+      cancelled = true;
+    };
+  }, [eventId, someoneDeclined]);
+
   useEffect(() => {
     if (!setlistId) {
       setSongs({ setlistId: null, count: 0, covered: 0 });
@@ -81,10 +97,12 @@ export function useGigReadiness(
 
   return useMemo(() => {
     if (!gig || !lineup || tasksLoading || !songs || songs.setlistId !== setlistId || !docs || docs.eventId !== gig.eventId) return null;
+    if (someoneDeclined && covered?.eventId !== gig.eventId) return null;
     return computeReadiness({
       timeSet: !!gig.start_time,
       venueSet: !!(gig.venue_name || gig.venue_city),
       lineup,
+      coveredIds: someoneDeclined ? covered?.ids : undefined,
       setlistSongs: songs.count,
       lyricsCovered: songs.covered,
       rider: docs.rider,
@@ -92,5 +110,5 @@ export function useGigReadiness(
       tasks,
       deposit: isAdmin ? { amount: Number(gig.deposit_amount) || 0, paid: !!gig.deposit_paid } : undefined,
     });
-  }, [gig, lineup, tasksLoading, songs, setlistId, tasks, isAdmin, docs]);
+  }, [gig, lineup, tasksLoading, songs, setlistId, tasks, isAdmin, docs, someoneDeclined, covered]);
 }

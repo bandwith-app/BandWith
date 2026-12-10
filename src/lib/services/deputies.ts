@@ -161,6 +161,20 @@ export async function listDeputyRequests(eventId: string) {
   return { data: rows, error };
 }
 
+/** The members a deputy is free to replace, from the gig's requests. */
+export const coveredByDeputies = (requests: Pick<DeputyRequest, 'status' | 'replaces_user_id'>[]): string[] =>
+  requests.filter((r) => r.status === 'available' && !!r.replaces_user_id).map((r) => r.replaces_user_id as string);
+
+/** The same for Home, without loading the whole requests (admins only, by the table's policy). */
+export async function listCoveredMembers(eventId: string): Promise<string[]> {
+  const { data, error } = await supabase
+    .from('deputy_requests')
+    .select('status, replaces_user_id')
+    .eq('event_id', eventId)
+    .eq('status', 'available');
+  return error ? [] : coveredByDeputies((data || []) as Pick<DeputyRequest, 'status' | 'replaces_user_id'>[]);
+}
+
 export async function cancelDeputyRequest(id: string) {
   const { error } = await supabase
     .from('deputy_requests')

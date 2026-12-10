@@ -70,7 +70,7 @@ import { getActiveCurrency, getActiveSymbol as sym, money, useCurrency } from '@
 import { openMaps } from '@/app/components/ui/MapsLink';
 import type { RsvpStatus } from '@/app/components/notifications/EventRSVPSheet';
 import { AskDeputySheet, DEPUTY_STATUS_LABEL, deputyMessageMode } from '@/app/components/band/AskDeputySheet';
-import { listDeputyRequests, type DeputyRequest } from '@/lib/services/deputies';
+import { coveredByDeputies, listDeputyRequests, type DeputyRequest } from '@/lib/services/deputies';
 import { KeyValueRow, LINK_CLASS, MemberRow, SectionTitle, type ResolvedMember } from '@/app/components/event/parts';
 import { useEventMembers } from '@/app/components/event/useEventMembers';
 import { useEventLiveRefresh } from '@/app/components/event/useEventLiveRefresh';
@@ -1545,6 +1545,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     timeSet: gigTimes.start != null,
     venueSet: venueName !== 'TBD',
     lineup: resolvedMembers,
+    coveredIds: canFindDeputy ? coveredByDeputies(deputyRequests) : undefined,
     setlistSongs: setlistSongs.length,
     lyricsCovered: setlistSongs.filter((s) => hasLyricsOrChart(s.lyrics, s.chart)).length,
     rider: showRiderStage ? riderReadinessInput(riderStage.rider) : undefined,
