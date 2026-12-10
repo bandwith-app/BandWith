@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, lazy, Suspense, useCallback } from "react";
+import { useState, useEffect, useRef, Suspense, useCallback } from "react";
 import { useAuth } from "@/lib/AuthContext";
 import { useBand } from "@/lib/BandContext";
 import AuthCallback from "./auth/callback";
@@ -23,18 +23,19 @@ import { supabase } from "@/lib/supabase";
 import { appLockSupported, markUnlocked, shouldLockOnLaunch } from "@/lib/appLock";
 import { useServerLocaleSync } from "@/lib/i18n/serverLocale";
 import { useDeletionSignOut } from "@/lib/useDeletionSignOut";
+import { lazyScreen } from "./components/ui/lazyLayer";
 
-const AuthenticatedApp = lazy(() => import("./AuthenticatedApp"));
-const SetNewPasswordScreen = lazy(
+const AuthenticatedApp = lazyScreen(() => import("./AuthenticatedApp"));
+const SetNewPasswordScreen = lazyScreen(
   () => import("./components/onboarding/SetNewPasswordScreen")
 );
-const OnboardingFlow = lazy(
+const OnboardingFlow = lazyScreen(
   () => import("./components/onboarding/OnboardingFlow")
 );
-const DeputyHome = lazy(() => import("./components/deputy/DeputyHome"));
-const AppLockScreen = lazy(() => import("./components/onboarding/AppLockScreen"));
-const BandsLoadError = lazy(() => import("./components/onboarding/BandsLoadError"));
-const InviteLinkNotice = lazy(() => import("./components/notifications/InviteLinkNotice"));
+const DeputyHome = lazyScreen(() => import("./components/deputy/DeputyHome"));
+const AppLockScreen = lazyScreen(() => import("./components/onboarding/AppLockScreen"));
+const BandsLoadError = lazyScreen(() => import("./components/onboarding/BandsLoadError"));
+const InviteLinkNotice = lazyScreen(() => import("./components/notifications/InviteLinkNotice"));
 
 // Remembers that this account has deputy gigs and no band, so the next
 // launch opens "Deputy gigs" straight away (checked again in the background).
