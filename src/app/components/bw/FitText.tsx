@@ -1,5 +1,6 @@
 import React, { useLayoutEffect, useRef, useState } from 'react';
 import { cn } from '@/app/components/ui/utils';
+import { onFontsChanged } from '@/lib/fontsChanged';
 
 /**
  * Fit tiers — the type steps a long name walks down before it is clamped.
@@ -91,14 +92,12 @@ export const FitText: React.FC<FitTextProps> = ({
     fit();
     const ro = new ResizeObserver(() => fit());
     ro.observe(el);
-    let alive = true;
-    document.fonts?.ready.then(() => {
-      if (!alive) return;
+    const stopFonts = onFontsChanged(() => {
       lastWidth = -1;
       fit();
     });
     return () => {
-      alive = false;
+      stopFonts();
       ro.disconnect();
     };
   }, [text, key, maxLines]);
