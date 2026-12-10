@@ -12,8 +12,8 @@ const config: CapacitorConfig = {
   webDir: 'dist',
   server: {
     androidScheme: 'https',
-    iosScheme: 'https',
-    allowNavigation: ['*.supabase.co']
+    iosScheme: 'https'
+    // No allowNavigation: other sites open in the system browser, never in here.
   },
   plugins: {
     SplashScreen: {
