@@ -6,8 +6,8 @@ import type { PerformanceType } from '@/app/data/quotes';
 
 
 /**
- * Online deposits (Stripe / PayPal links on quotes and PDFs). The UI is in
- * place but stays switched off for the whole alpha.
+ * Online deposits (Stripe / PayPal links on quotes and PDFs): not finished.
+ * While this is off nothing of it shows, in the app or on the PDF.
  */
 export const ONLINE_DEPOSITS_ENABLED = false;
 

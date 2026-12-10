@@ -13,7 +13,7 @@ import { openStoreManage } from '@/lib/storeManage';
 import { buyInStore, restoreInStore, storeFor, storeHere, useStoreHasOne, useStorePrices, type StoreResult } from '@/lib/storePurchase';
 import { LegalSheet, type LegalDoc } from '@/app/components/legal/LegalSheet';
 import { PillButton } from '@/app/components/bw';
-import { PLAN_SITE_URL, noticeDate, planLine, planName, planNotice, planUsageRows } from '@/lib/planText';
+import { PLAN_SITE_URL, noticeDate, planIncludes, planLine, planName, planNotice, planUsageRows } from '@/lib/planText';
 import { openExternal } from '@/lib/nativeFiles';
 import { isPlayBuild } from '@/lib/androidStore';
 import { useT } from '@/lib/i18n';
@@ -189,6 +189,7 @@ export const PlanSection: React.FC = () => {
             <div key={o.plan} className="flex flex-col gap-2" data-plan={o.plan}>
               <div className="flex flex-col gap-1">
                 <span className="bw-label-md">{o.plan === 'pro' ? t('Choose Pro for this band') : t('Choose Bandleader')}</span>
+                <span className="bw-body-sm">{planIncludes(o.plan, ent, leader?.cap)}</span>
                 <span className="bw-body-sm text-muted-foreground">
                   {o.offering === 'founder'
                     ? t('Your founding price applies. The price and any taxes show before you pay.')

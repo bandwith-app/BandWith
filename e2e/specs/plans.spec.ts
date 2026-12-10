@@ -17,19 +17,19 @@ const plansOn = (extra: (db: Db, band: string) => void = () => {}) => (db: Db, {
 };
 
 test.describe('Plan, switched off (the beta)', () => {
-  test('@smoke admin: Free during the beta, no meters, no prices', async ({ app }) => {
+  test('@smoke admin: Free for now, no meters, no prices', async ({ app }) => {
     await openPlan(app);
     await expect(section(app)).toContainText('Free');
-    await expect(section(app)).toContainText(app.t('Free during the beta: every tool, as your role allows.'));
+    await expect(section(app)).toContainText(app.t('Free for now: every tool, as your role allows.'));
     await expect(section(app).getByRole('list', { name: app.t('What your band uses') })).toHaveCount(0);
     expect(await section(app).innerText()).not.toMatch(/€|\$|£/);
     await app.check('Plan (beta, admin)');
   });
 
-  test('member: the same beta line', async ({ app }) => {
+  test('member: the same line', async ({ app }) => {
     await app.setRole('member');
     await openPlan(app);
-    await expect(section(app)).toContainText(app.t('Free during the beta: every tool, as your role allows.'));
+    await expect(section(app)).toContainText(app.t('Free for now: every tool, as your role allows.'));
     await app.check('Plan (beta, member)');
   });
 });
@@ -236,12 +236,26 @@ test.describe('Checkout on the web (L7, plan §9)', () => {
     await app.editDb(open);
     await openPlan(app);
     await expect(checkout(app)).toContainText(app.t('Choose Pro for this band'));
+    // What the plan gives (App Store 3.1.2(c)): no numbers while the server has no limit for admins.
+    await expect(checkout(app)).toContainText(app.t('Everything in Free, plus more room for client events, admins and storage.'));
     expect(await checkout(app).innerText()).not.toMatch(/€|\$|£/);
     await app.check('Plan with the checkout');
     await checkout(app).getByRole('button', { name: app.t('Monthly') }).first().click();
     await expect(section(app)).toContainText('Pro');
     await expect(app.page.getByTestId('plan-checkout')).toHaveCount(0);
     await app.check('Plan after buying Pro');
+  });
+
+  test('with the limits written: the card says the numbers', async ({ app }) => {
+    await app.editDb((db, ctx) => {
+      open(db, ctx);
+      db.plan_limits.push({ plan: 'free', key: 'admins', value: 1 });
+    });
+    await openPlan(app);
+    await expect(checkout(app)).toContainText(
+      app.t('Everything in Free, plus unlimited client events, up to {admins} admins and {storage} GB of storage.', { admins: 3, storage: 10 }),
+    );
+    await app.check('Plan with the checkout and its numbers');
   });
 
   test('checkout closed: no buttons', async ({ app }) => {
