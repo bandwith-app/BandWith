@@ -1,5 +1,6 @@
 import { Capacitor, registerPlugin } from '@capacitor/core';
 import { t } from '@/lib/i18n';
+import { isInternalAppUrl } from '@/lib/internalUrl';
 
 export type FileShareResult = 'shared' | 'downloaded' | 'cancelled';
 
@@ -128,6 +129,10 @@ export const openFile = async (blob: Blob, fileName: string, opts: { dialogTitle
 
 /** Opens an external URL (wa.me, mailto:, https) outside the app on native. */
 export const openExternal = async (url: string) => {
+  if (isInternalAppUrl(url)) {
+    console.warn('[nativeFiles] Link refused: an internal address of the app');
+    return;
+  }
   if (Capacitor.isNativePlatform()) {
     // Capacitor hands target=_blank to the OS (UIApplication.open / an
     // Android intent), so wa.me opens WhatsApp and mailto: opens Mail.
