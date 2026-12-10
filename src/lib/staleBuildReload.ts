@@ -22,6 +22,26 @@ export function isReloadingForNewBuild(): boolean {
   return reloading;
 }
 
+/**
+ * For React.lazy: a part of the app whose file failed while the page reloads
+ * keeps "loading" until the reload takes the page away. Vite's loader, told
+ * not to throw, gives `undefined` instead of the file, and React.lazy broke on
+ * it ("i is not an Object. (evaluating '"default"in i')", CI 2026-12-10: a
+ * reload had cancelled AuthenticatedApp while it was loading). Without a reload
+ * under way the result, or the error, goes through untouched.
+ */
+export async function loadOrWaitForReload<T>(load: () => Promise<T>): Promise<T> {
+  const untilReload = () => new Promise<never>(() => {});
+  try {
+    const part = await load();
+    return part === undefined && reloading ? await untilReload() : part;
+  } catch (err) {
+    // `.then((m) => ({ default: m.X }))` fails on that `undefined` before we see it.
+    if (reloading) return untilReload();
+    throw err;
+  }
+}
+
 interface Options {
   reload?: () => void;
   now?: () => number;
