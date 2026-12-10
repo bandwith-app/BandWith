@@ -4,7 +4,7 @@ PODS:
   - AparajitaCapacitorSecureStorage (8.0.1):
     - Capacitor
     - KeychainSwift (~> 21.0)
-  - Capacitor (8.4.0):
+  - Capacitor (8.4.3):
     - CapacitorCordova
   - CapacitorApp (8.1.0):
     - Capacitor
@@ -12,7 +12,7 @@ PODS:
     - Capacitor
   - CapacitorCommunityBluetoothLe (8.3.0):
     - Capacitor
-  - CapacitorCordova (8.4.0)
+  - CapacitorCordova (8.4.3)
   - CapacitorFilesystem (8.1.5):
     - Capacitor
     - IONFilesystemLib (= 2.0.1)
@@ -226,11 +226,11 @@ EXTERNAL SOURCES:
 SPEC CHECKSUMS:
   AparajitaCapacitorBiometricAuth: c7edb43d80486150b81224d3ff7e950b37a3c2f1
   AparajitaCapacitorSecureStorage: 64fcd783a62dce106dd73d54caa2d7232589eabe
-  Capacitor: 75bd117ba037a51bb0f19ded32c67f4b3bc16600
+  Capacitor: 833166823399794cc4dfbf409a84185cdd99ce2b
   CapacitorApp: 449ffe26375e96f8aaaee625ac6e01e5c57c8650
   CapacitorBrowser: c987c73d09d8bd3b5ec13f06338b1e14d5d2be69
   CapacitorCommunityBluetoothLe: f9c76baa5338d206b7418c48d945d93d47800af3
-  CapacitorCordova: 71d81f350e6c30bf2a846593b5c480fbd68e9bac
+  CapacitorCordova: 63cd8487d6305205acb5ccaa5c4d2b824c6bf2b0
   CapacitorFilesystem: e3bc7123acb1554df1b7b099fa5847064b9e1bd4
   CapacitorFileTransfer: 76063113f2a281f99c4a1fda7da9083f62bf88a5
   CapacitorFirebaseAnalytics: b225a78a51b6bcfb3e997cf37be7d92650aa0fef

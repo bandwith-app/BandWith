@@ -9,6 +9,7 @@
 import { Capacitor } from '@capacitor/core';
 import { Browser } from '@capacitor/browser';
 import { supabase } from '../supabase';
+import { isInternalAppUrl } from '@/lib/internalUrl';
 import { t } from '@/lib/i18n';
 import { UserError } from '../userError';
 import { fetchBandPlan } from '@/lib/usePlan';
@@ -110,7 +111,7 @@ export const safeHttpsUrl = (input?: string | null): string | undefined => {
   if (!value) return undefined;
   try {
     const url = new URL(/^[a-z][a-z0-9+.-]*:/i.test(value) ? value : `https://${value}`);
-    return url.protocol === 'https:' ? url.toString() : undefined;
+    return url.protocol === 'https:' && !isInternalAppUrl(url.href) ? url.toString() : undefined;
   } catch {
     return undefined;
   }
