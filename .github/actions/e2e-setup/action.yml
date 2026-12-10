@@ -22,6 +22,10 @@ runs:
       with:
         path: ~/.cache/ms-playwright
         key: playwright-${{ runner.os }}-${{ steps.pw.outputs.version }}-chromium-webkit
+    # Some runners start with no Ubuntu source in apt (actions/runner-images#15501).
+    - name: Check the Ubuntu apt source
+      shell: bash
+      run: sudo bash scripts/ci-apt-sources.sh
     - name: Install browsers
       if: steps.pw-cache.outputs.cache-hit != 'true'
       shell: bash
