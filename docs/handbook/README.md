@@ -7,11 +7,13 @@ The handbook of every BandWith feature and behavior, built as one PDF to attach 
 
 ## Rebuild
 
-From the repo root, set up once:
+It needs Python 3.11 or later (Pillow 13); the `python3` that comes with macOS is 3.9. From the repo root, set up once with [uv](https://docs.astral.sh/uv/), which brings its own Python:
 
 ```sh
-python3 -m venv docs/handbook/.venv && docs/handbook/.venv/bin/pip install -r docs/handbook/requirements.txt
+uv venv --clear --python 3.12 docs/handbook/.venv && uv pip install --python docs/handbook/.venv/bin/python -r docs/handbook/requirements.txt
 ```
+
+Run the same line again when `requirements.txt` changes.
 
 Then build either edition:
 
