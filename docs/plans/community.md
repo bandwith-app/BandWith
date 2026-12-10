@@ -1,7 +1,7 @@
 # Find musicians: a community where musicians, bands and clients find each other
 
 Status: **plan only, no product code.** Written 2026-11-20, on top of `main` 2a712d8.
-**Updated 2026-12-09, twice.** First, the owner saw a clickable preview and decided to add clients looking for a band, to open the community to people without BandWith, and to change how search looks (§2.1). Then the owner reviewed the goal and decided on one free account for whoever writes, and on starting from deputies in one area (§2.2). The rest of the file follows the latest decisions.
+**Updated 2026-12-09, three times.** First, the owner saw a clickable preview and decided to add clients looking for a band, to open the community to people without BandWith, and to change how search looks (§2.1). Then the owner reviewed the goal and decided on one free account for whoever writes, and on starting from deputies in one area (§2.2). Last, the owner added that the app itself invites each band to publish its page (§4.8 C). The rest of the file follows the latest decisions.
 The direction was agreed with the owner in a brainstorm on 2026-11-20 (answers quoted in §2).
 This file holds no prices, plan limits or business numbers. Those stay in the local pricing notes and in the database.
 
@@ -100,6 +100,8 @@ The owner asked for a light sign-up, "google, apple, e metodo classico", so that
 | 30 | Where does it start? | From **deputies**, the most urgent need, in **one area: New York**, with the first bands invited by hand. Then one area at a time. | §7, §12 |
 | 31 | Do clients have to wait? | No. Every band gets an **event page** to share from day one, "Write to us for your event". Searching across all bands comes later. | §4.8 |
 | 32 | What do we count? | Messages that get an answer, and dates that get covered. Not downloads. | §14 |
+| 33 | How does a band find out it can be listed? | **The app asks it:** at the end of the setup for a new band, once on Home for a band that already uses BandWith. The page is filled in from the band's own data, and goes public only when an admin publishes it. | §4.8 C |
+| 34 | Does the band's audio and video become public? | Only what an admin picks, one by one. Rehearsal recordings stay with the band. | §4.8 C |
 
 ## 3. What exists today (the plan builds on it)
 
@@ -274,6 +276,26 @@ A client is someone planning a wedding, a party, a company event or a night in a
 - **Open to clients:** the band also appears in the search across bands, once it is open in its area.
 
 Clients see free / busy only (§4.6).
+
+**C. The app invites the band to publish its own page (phase 1).**
+
+- **New band:** the last step of the setup asks "Want to get asked to play?" and says three things: clients write to you, you find deputies here too, nothing is public yet. Two buttons: "See our page" and "Not now".
+- **Band that already uses BandWith:** one card on Home, for admins only, shown once. After "Not now" it stays in the band's settings and does not come back.
+- **Deputies** are offered when they are needed: "Search the community" from the lineup gap (§4.4).
+- **The admin checks the page before it goes up:**
+
+| On the page | Where it comes from |
+|---|---|
+| Name and music | Asked when the band is created |
+| How many they are and what they play | The band's members, without names |
+| Songs | The repertoire |
+| Dates | The calendar, free / busy only |
+| Town and how far they travel, audio and video | Asked in this step |
+
+- **The yes is explicit.** No box ticked in advance, nothing hidden in the Terms. Publishing turns on the **Event page** switch only. **Open to clients** is a separate choice, asked when the search opens in the band's area.
+- **Audio and video are picked one by one, all off at the start.** Files uploaded for rehearsals are private by nature, and some are recordings by other artists. The page prefers links to the band's own videos and music.
+- **Members appear by name only if each of them says yes.** An admin decides for the band, not for the people in it.
+- A band with little data yet (one member, no songs) sees what is still missing and can publish later. Empty rows are never shown to clients.
 
 **When nothing fits:** the same honest empty state as §4.3. It gives the real distance of the nearest band, a wider radius, and an email when one joins.
 
@@ -668,6 +690,7 @@ Every phase:
 **Phase 1 — Musicians and bands, starting in New York (MVP)**
 - It opens with **deputies** in New York, with the first bands invited by hand, then one area at a time (§7).
 - **The band's event page**, anywhere: link to share, date, message into the admin's chat, and the step from message to quote (§4.8 A).
+- **The invitation in the app** at the end of the setup and once on Home, with the page already filled in (§4.8 C).
 - **Accounts at Send:** Google, Apple or an email code, BandWith Free for musicians and bands, a light account for clients, and the app offered after the first message (§4.9).
 - Musician showcase (opt-in, 18+, approximate area, links), with a public link page on the site.
 - Band ad with **permanent / deputy / both**, and its public page.
@@ -729,6 +752,7 @@ The data is aggregated, from database queries and the existing opt-in GA4 events
   5. % accepted;
   6. time to first answer;
   7. % that turn into a member, deputy or band.
+- **The invitation in the app:** how many admins see it, open their page and publish it.
 - **Clients:** event pages shared and opened, messages sent from them (phase 1); searches with at least one band that fits, per area (phase 2); % answered and time to first answer; quotes sent from a message; events confirmed.
 - **Growth loops** (see §8.7 for how shares are counted):
   - shares of showcases and ads;
