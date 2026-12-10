@@ -19,7 +19,7 @@ export const bandPlanSteps = stepsFor(bandPlan, {
   states: {
     start: async (c) => {
       await openPlan(c.app);
-      await expect(planSection(c.app)).toContainText(c.app.t('Free during the beta: every tool, as your role allows.'));
+      await expect(planSection(c.app)).toContainText(c.app.t('Free for now: every tool, as your role allows.'));
     },
     free: async (c) => {
       await shows(c, 'Free', c.app.t('Every tool, with limits on how many.'), 'Plan: Free');

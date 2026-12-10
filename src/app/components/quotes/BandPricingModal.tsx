@@ -2032,7 +2032,7 @@ export const BandPricingModal: React.FC<BandPricingModalProps> = ({
                   onChange={(e) => setSettings({ ...settings, default_payment_terms: e.target.value })}
                 />
                 {/* Card payments: the band's own Stripe payment link, offered on the final balance (168).
-                    BandWith never takes the money. PayPal and deposits from the quote stay off for the alpha. */}
+                    BandWith never takes the money. PayPal shows only with ONLINE_DEPOSITS_ENABLED. */}
                 <div className="flex flex-col gap-3 pt-2">
                   <span className="bw-label-sm text-muted-foreground">{t('Card payments')}</span>
                   <PillField
@@ -2053,21 +2053,16 @@ export const BandPricingModal: React.FC<BandPricingModalProps> = ({
                   <p className="bw-body-sm text-muted-foreground">
                     {t('Made in your Stripe account. The final balance shows it to the client as “Pay by card”; the money goes straight to you.')}
                   </p>
-                  <div className="flex items-center justify-between gap-3 pt-2">
-                    <span className="bw-label-sm text-muted-foreground">{t('Online deposit links')}</span>
-                    {!ONLINE_DEPOSITS_ENABLED && <Tag variant="subtle">{t('Coming soon')}</Tag>}
-                  </div>
-                  <PillField
-                    label={t('PayPal link')}
-                    placeholder="https://paypal.me/…"
-                    disabled={!ONLINE_DEPOSITS_ENABLED}
-                    value={settings.paypal_link || ''}
-                    onChange={(e) => setSettings({ ...settings, paypal_link: e.target.value })}
-                  />
-                  {!ONLINE_DEPOSITS_ENABLED && (
-                    <p className="bw-body-sm text-muted-foreground">
-                      {t('Clients will pay the deposit by card or PayPal from the quote and its PDF. This turns on after the alpha.')}
-                    </p>
+                  {ONLINE_DEPOSITS_ENABLED && (
+                    <>
+                      <span className="bw-label-sm text-muted-foreground pt-2">{t('Online deposit links')}</span>
+                      <PillField
+                        label={t('PayPal link')}
+                        placeholder="https://paypal.me/…"
+                        value={settings.paypal_link || ''}
+                        onChange={(e) => setSettings({ ...settings, paypal_link: e.target.value })}
+                      />
+                    </>
                   )}
                 </div>
               </Section>

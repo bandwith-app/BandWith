@@ -31,6 +31,13 @@ const HANDBOOK = import.meta.glob(['/docs/handbook/**/*.html'], {
   eager: true,
 }) as Record<string, string>;
 
+// iOS permission texts: the base file (English) and one per language.
+const IOS_TEXTS = import.meta.glob(['/ios/App/App/Info.plist', '/ios/App/App/*.lproj/InfoPlist.strings'], {
+  query: '?raw',
+  import: 'default',
+  eager: true,
+}) as Record<string, string>;
+
 const CALL = /\bt\(\s*(?:'((?:[^'\\]|\\.)*)'|"((?:[^"\\]|\\.)*)")/g;
 const unescape = (s: string) => s.replace(/\\(.)/g, '$1');
 
@@ -91,5 +98,25 @@ describe('One name for the mode: Live', () => {
       });
     }
     expect(hits).toEqual([]);
+  });
+
+  it('the iOS Bluetooth permission says Live, and device (not phone), in every language', () => {
+    const KEY = 'NSBluetoothAlwaysUsageDescription';
+    const text = (file: string) => {
+      const raw = IOS_TEXTS[file] ?? '';
+      const m = file.endsWith('.plist')
+        ? raw.match(new RegExp(`<key>${KEY}</key>\\s*<string>([^<]*)</string>`))
+        : raw.match(new RegExp(`^"${KEY}" = "(.*)";$`, 'm'));
+      return m?.[1] ?? '';
+    };
+    const strings = (lang: string) => `/ios/App/App/${lang}.lproj/InfoPlist.strings`;
+    const files = ['/ios/App/App/Info.plist', ...['en', ...Object.keys(DICTIONARIES)].map(strings)];
+    expect(Object.keys(IOS_TEXTS).sort()).toEqual([...files].sort());
+    for (const file of files) {
+      expect(IOS_TEXTS[file], file).not.toMatch(OLD_NAMES);
+      expect(text(file), file).toMatch(/\bLive\b/);
+      expect(text(file), file).not.toMatch(/phone|telefon|teléfono|téléphone|handy|celular/i);
+    }
+    expect(text('/ios/App/App/Info.plist')).toBe(text(strings('en')));
   });
 });

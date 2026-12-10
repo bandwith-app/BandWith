@@ -65,6 +65,6 @@ describe('demo plans: the public figures, plans off', () => {
       .map(([f]) => f);
     expect(bad).toEqual([]);
     const limits = Object.entries(DEMO_SOURCES).filter(([, text]) => /site\/src\/content\/limits['"]/.test(text));
-    expect(limits.map(([f]) => f)).toEqual(['/src/lib/demo/planRows.ts']);
+    expect(limits.map(([f]) => f).sort()).toEqual(['/src/lib/demo/planRows.ts', '/src/lib/planText.ts']);
   });
 });

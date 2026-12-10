@@ -295,7 +295,7 @@ export const QuoteDetailModal: React.FC<QuoteDetailModalProps> = ({
               </p>
             </section>
 
-            {/* Online deposit (Stripe / PayPal): visible, off during the alpha */}
+            {/* Online deposit (Stripe / PayPal): nothing while ONLINE_DEPOSITS_ENABLED is off */}
             {dp > 0 && <OnlineDepositLinks amount={money(depositAmount)} />}
 
             {/* Line items */}

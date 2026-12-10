@@ -3,7 +3,8 @@ import { describe, it, expect, vi } from 'vitest';
 vi.mock('@/lib/supabase', () => ({ supabase: {} }));
 
 import type { Entitlements } from '../plans';
-import { planLine, planName, planUsageRows, planNotice, PLAN_SITE_URL, madeWithMark, bandWithFooter, storageAmounts } from '../planText';
+import { planLine, planName, planUsageRows, planNotice, PLAN_SITE_URL, madeWithMark, bandWithFooter, storageAmounts, planIncludes } from '../planText';
+import { demoPlanLimits } from '../demo/planRows';
 
 const now = new Date('2026-12-01T12:00:00Z');
 const ent = (over: Partial<Entitlements> = {}): Entitlements => ({
@@ -37,8 +38,8 @@ describe('plan text: the line under the name', () => {
   });
 
   it('switched off: the beta, for everyone', () => {
-    expect(planLine(ent({ enforced: false }), now)).toBe('Free during the beta: every tool, as your role allows.');
-    expect(planLine(ent({ enforced: false, isAdmin: false }), now)).toBe('Free during the beta: every tool, as your role allows.');
+    expect(planLine(ent({ enforced: false }), now)).toBe('Free for now: every tool, as your role allows.');
+    expect(planLine(ent({ enforced: false, isAdmin: false }), now)).toBe('Free for now: every tool, as your role allows.');
   });
 
   it('members: the plan only, never how it is paid', () => {
@@ -135,5 +136,48 @@ describe('plan text: the "Made with BandWith" mark (branding)', () => {
     expect(bandWithFooter(ent({ limits: { branding: 0 } }))).toBe(true);
     expect(bandWithFooter(ent({ limits: { branding: 1 } }))).toBe(false);
     expect(bandWithFooter(ent({ limits: {} }))).toBe(false);
+  });
+});
+
+// App Store 3.1.2(c): before paying, the card says what the plan gives.
+describe('plan text: what a plan includes', () => {
+  // The rows the server answers with on Free, once they are written.
+  const rows = (plan: string) => Object.fromEntries(demoPlanLimits().filter((r) => r.plan === plan).map((r) => [r.key, r.value])) as Record<string, number | null>;
+  const free = ent({ limits: rows('free') });
+
+  it('Pro: the counted limits of the pricing page', () => {
+    expect(planIncludes('pro', free)).toBe('Everything in Free, plus unlimited client events, up to 3 admins and 10 GB of storage.');
+  });
+
+  it('Bandleader: Pro on each band, up to the server’s number of bands', () => {
+    expect(planIncludes('bandleader', free, 4)).toBe(
+      'Pro on up to 4 bands you run: unlimited client events, up to 3 admins and 10 GB of storage for each.',
+    );
+  });
+
+  it('says what the plan rows say: the same admins and storage, and no number for client events', () => {
+    for (const plan of ['pro', 'bandleader'] as const) {
+      const row = rows(plan);
+      const storage = storageAmounts(0, Number(row.storage_mb));
+      expect(row.client_events_month).toBeNull();
+      expect(planIncludes(plan, free, 5)).toContain(`up to ${row.admins} admins and ${storage.limit} ${storage.unit} of storage`);
+      // On a trial the band's own rows are Pro's: the same line.
+      expect(planIncludes(plan, ent({ plan: 'pro', source: 'trial', limits: row }), 5)).toBe(planIncludes(plan, free, 5));
+    }
+  });
+
+  // Production, 2026-12-10: plan_limits has no rows and plan_settings no bandleader_band_cap.
+  it('limits not written on the server: words, no numbers, nothing "unlimited"', () => {
+    expect(planIncludes('pro', ent())).toBe('Everything in Free, plus more room for client events, admins and storage.');
+    expect(planIncludes('bandleader', ent(), null)).toBe('Pro on the bands you run, with one payment: more room for client events, admins and storage.');
+    expect(planIncludes('bandleader', free, null)).toBe(planIncludes('bandleader', ent(), null));
+    expect(planIncludes('bandleader', ent(), 5)).toBe(planIncludes('bandleader', ent(), null));
+    for (const e of [ent(), ent({ limits: { admins: null, storage_mb: null } }), null]) {
+      for (const plan of ['pro', 'bandleader'] as const) expect(planIncludes(plan, e)).not.toMatch(/\d|null|undefined|unlimited|\{/i);
+    }
+  });
+
+  it('never a price', () => {
+    for (const plan of ['pro', 'bandleader'] as const) expect(planIncludes(plan, free, 5)).not.toMatch(/[$€£]/);
   });
 });

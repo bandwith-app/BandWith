@@ -2,7 +2,9 @@
  * The public limit values of the plans: the numbers bandwith.fun/pricing
  * shows that are not prices. FIGURES (./pricing.ts) is built from these, and
  * the app's demo reads them (src/lib/demo/planRows.ts) so the Academy
- * screenshots show what the page says. The amounts stay in ./pricing.ts only:
+ * screenshots show what the page says. The app's purchase card says them too
+ * (planIncludes, src/lib/planText.ts): they must match the plan_limits rows
+ * the server enforces. The amounts stay in ./pricing.ts only:
  * nothing in the app may import that file (src/lib/demo/__tests__/demoPlans.test.ts).
  */
 export const LIMITS = {

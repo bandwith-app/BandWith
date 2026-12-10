@@ -37,7 +37,7 @@ vi.mock('@capacitor/core', async (orig) => ({
 vi.mock('@/lib/BandContext', () => ({ useOptionalBand: () => ({ selectedBand: { id: 'b2', name: 'App Review Band' } }) }));
 vi.mock('@/lib/usePlan', () => ({ usePlan: () => h.ent, invalidatePlan: h.invalidatePlan }));
 vi.mock('@/lib/trial', () => ({ useTrialOffer: () => null, startTrial: vi.fn() }));
-vi.mock('@/lib/bandleader', () => ({ useBandleaderOffer: () => ({ eligible: true }), bandleaderAdvice: () => null }));
+vi.mock('@/lib/bandleader', () => ({ useBandleaderOffer: () => ({ eligible: true, cap: 5 }), bandleaderAdvice: () => null }));
 vi.mock('@/lib/founding', () => ({ useFounderStatus: () => null, founderLines: () => null }));
 vi.mock('@/lib/planText', () => ({
   PLAN_SITE_URL: 'https://bandwith.fun/pricing',
@@ -46,6 +46,7 @@ vi.mock('@/lib/planText', () => ({
   planName: () => 'Free',
   planNotice: () => null,
   planUsageRows: () => [],
+  planIncludes: (plan: string, _ent: unknown, bands?: number | null) => `includes ${plan} ${bands ?? ''}`.trim(),
 }));
 vi.mock('@/lib/checkout', () => ({
   checkoutHere: () => false,
@@ -252,5 +253,14 @@ describe('Plan: Manage subscription is never out of reach in the store apps', ()
     close();
     await waitFor(() => expect(h.invalidatePlan).toHaveBeenCalledWith('b2'));
     expect(h.hasOneKeys[h.hasOneKeys.length - 1]).not.toBe(before);
+  });
+});
+
+describe('Plan: the card says what each plan gives (App Store 3.1.2(c))', () => {
+  it('one line under each name, with the server’s number of bands for Bandleader', () => {
+    render(<PlanSection />);
+    const card = screen.getByTestId('plan-checkout');
+    expect(card.querySelector('[data-plan="pro"]')).toHaveTextContent('includes pro');
+    expect(card.querySelector('[data-plan="bandleader"]')).toHaveTextContent('includes bandleader 5');
   });
 });

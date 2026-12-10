@@ -6,6 +6,7 @@
 import { APP_URL } from '@/lib/appUrl';
 import { dateName, intlLocale, t } from '@/lib/i18n';
 import { limitFor, type Entitlements, type LimitKey } from '@/lib/plans';
+import { LIMITS } from '../../site/src/content/limits';
 
 /** The web page with the plans and the checkout (P6). Never linked from iOS. */
 export const PLAN_SITE_URL = `${APP_URL}/plans`;
@@ -22,7 +23,7 @@ export const longDate = (iso: string): string => dateName(new Date(iso), { day: 
 /** One line under the plan's name. */
 export function planLine(ent: Entitlements | null | undefined, now: Date): string {
   if (!ent) return t('Checking your band’s plan…');
-  if (!ent.enforced) return t('Free during the beta: every tool, as your role allows.');
+  if (!ent.enforced) return t('Free for now: every tool, as your role allows.');
   if (!ent.isAdmin) return t('Your band is on {plan}. Your band admin looks after the plan.', { plan: planName(ent) });
   if (ent.plan === 'free') return t('Every tool, with limits on how many.');
   if (ent.source === 'trial' && ent.trialEndsAt) {
@@ -86,6 +87,27 @@ export function planUsageRows(ent: Entitlements | null | undefined): PlanUsageRo
 function storageText(usedMb: number, limitMb: number): string {
   const s = storageAmounts(usedMb, limitMb);
   return s.unit === 'GB' ? t('{used} of {limit} GB', s) : t('{used} of {limit} MB', s);
+}
+
+/**
+ * What a plan gives, under its name where it is bought (App Store 3.1.2(c)).
+ * `bw_band_entitlements` answers with the band's current plan only, so Pro's
+ * numbers are the public ones of bandwith.fun/pricing (no amounts in that
+ * file), and they show only once the server has the limits it enforces
+ * (`plan_limits`) and, for Bandleader, the number of bands
+ * (`BandleaderOffer.cap`). Until then: the same in words, no numbers.
+ */
+export function planIncludes(plan: 'pro' | 'bandleader', ent: Entitlements | null | undefined, bands?: number | null): string {
+  const written = typeof ent?.limits.admins === 'number' && typeof ent.limits.storage_mb === 'number';
+  const room = { admins: LIMITS.pro.admins, storage: Number.parseInt(LIMITS.pro.storage, 10) };
+  if (plan === 'pro') {
+    return written
+      ? t('Everything in Free, plus unlimited client events, up to {admins} admins and {storage} GB of storage.', room)
+      : t('Everything in Free, plus more room for client events, admins and storage.');
+  }
+  return written && bands
+    ? t('Pro on up to {bands} bands you run: unlimited client events, up to {admins} admins and {storage} GB of storage for each.', { ...room, bands })
+    : t('Pro on the bands you run, with one payment: more room for client events, admins and storage.');
 }
 
 export interface PlanNotice {
