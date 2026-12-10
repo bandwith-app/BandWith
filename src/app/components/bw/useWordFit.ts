@@ -1,4 +1,5 @@
 import React from 'react';
+import { onFontsChanged } from '@/lib/fontsChanged';
 
 /** Smaller sizes (px) a screen title steps down to, after its class size. */
 export const WORD_FIT_STEPS = {
@@ -84,12 +85,9 @@ export function useWordFit(ref: React.RefObject<HTMLElement | null>, steps: read
     // A title that changes in place (band renamed, language switched).
     const mo = new MutationObserver(() => fit());
     mo.observe(el, { childList: true, characterData: true, subtree: true });
-    let alive = true;
-    document.fonts?.ready.then(() => {
-      if (alive) fit(true);
-    });
+    const stopFonts = onFontsChanged(() => fit(true));
     return () => {
-      alive = false;
+      stopFonts();
       ro?.disconnect();
       mo.disconnect();
     };

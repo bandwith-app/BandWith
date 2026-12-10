@@ -9,7 +9,11 @@
     <meta name="theme-color" content="#E5E3E0" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-    <link rel="stylesheet" href="https://use.typekit.net/mzr4hzv.css">
+    <!-- The brand font never holds the app back: the sheet loads aside (media="print")
+         and applies when it arrives; until then the text uses the system font. As a plain
+         stylesheet it kept the app black while Adobe didn't answer
+         (src/lib/__tests__/startWithoutOutsideSites.test.ts). -->
+    <link rel="stylesheet" href="https://use.typekit.net/mzr4hzv.css" media="print" onload="this.media='all'">
     <title>BandWith</title>
     <script>
       // ═══ Dark-mode flash prevention — runs before any paint ═══
