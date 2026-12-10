@@ -16,6 +16,7 @@
  * account on the device (or none) starts from nothing, and an old-link
  * question answered "no" is asked again on the next open.
  */
+import { Capacitor } from '@capacitor/core';
 import { isDemoMode, supabase } from '@/lib/supabase';
 import { getLocale } from '@/lib/i18n';
 import { useEffect, useState } from 'react';
@@ -357,6 +358,9 @@ export const webcalUrl = (feedUrl: string) => feedUrl.replace(/^https?:/, 'webca
 /** Google Calendar's "add calendar from URL" with the feed filled in. */
 export const googleSubscribeUrl = (feedUrl: string) =>
   `https://calendar.google.com/calendar/render?cid=${encodeURIComponent(webcalUrl(feedUrl))}`;
+
+/** False in the Android app: an Android phone has no app of its own for webcal: links, so a tap on one does nothing. */
+export const opensWebcal = () => Capacitor.getPlatform() !== 'android';
 
 // -------------------------------------------- one account at a time --
 // A sign-out, or another account signing in on this device, drops what the

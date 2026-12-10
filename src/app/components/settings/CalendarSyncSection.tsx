@@ -5,7 +5,7 @@ import { cn } from '@/app/components/ui/utils';
 import { useT } from '@/lib/i18n';
 import { openExternal } from '@/lib/nativeFiles';
 import { CalendarLinkNotice } from '@/app/components/calendar/CalendarLinkNotice';
-import { googleSubscribeUrl, memberCalendarUrl, myCalendarToken, useCalendarToken, webcalUrl } from '@/lib/memberCalendar';
+import { googleSubscribeUrl, memberCalendarUrl, myCalendarToken, opensWebcal, useCalendarToken, webcalUrl } from '@/lib/memberCalendar';
 
 const CARD = 'bg-card text-card-foreground rounded-[24px]';
 const ROW = 'p-4 flex items-center gap-3 w-full text-left';
@@ -68,6 +68,7 @@ export const CalendarSyncSection: React.FC = () => {
   };
 
   const unavailable = !loading && !feed;
+  const apple = opensWebcal();
 
   return (
     <div className="flex flex-col gap-3" data-testid="calendar-sync">
@@ -83,18 +84,20 @@ export const CalendarSyncSection: React.FC = () => {
       </div>
 
       <div className={cn(CARD, 'flex flex-col')}>
-        <button type="button" disabled={!feed} onClick={() => feed && void openExternal(webcalUrl(feed))} className={cn(ROW, PRESSABLE)}>
-          <Tile>
-            <CalendarPlus />
-          </Tile>
-          <Text title={t('Apple Calendar')} hint={t('iPhone, iPad and Mac')} />
-          <ChevronRight aria-hidden className="w-[18px] h-[18px] text-foreground shrink-0" />
-        </button>
+        {apple && (
+          <button type="button" disabled={!feed} onClick={() => feed && void openExternal(webcalUrl(feed))} className={cn(ROW, PRESSABLE)}>
+            <Tile>
+              <CalendarPlus />
+            </Tile>
+            <Text title={t('Apple Calendar')} hint={t('iPhone, iPad and Mac')} />
+            <ChevronRight aria-hidden className="w-[18px] h-[18px] text-foreground shrink-0" />
+          </button>
+        )}
         <button
           type="button"
           disabled={!feed}
           onClick={() => feed && void openExternal(googleSubscribeUrl(feed))}
-          className={cn(ROW, PRESSABLE, 'border-t border-border')}
+          className={cn(ROW, PRESSABLE, apple && 'border-t border-border')}
         >
           <Tile>
             <CalendarPlus />
