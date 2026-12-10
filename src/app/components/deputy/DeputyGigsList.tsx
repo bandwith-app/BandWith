@@ -6,6 +6,7 @@ import { dateName, getLocale, intlLocale, useT } from '@/lib/i18n';
 import { parseLocalDate } from '@/lib/dates';
 import { addressWithoutCity } from '@/lib/eventAddress';
 import { deputyCalendarUrl, GIG_LABELS, googleCalendarUrl } from '@/lib/deputyCalendar';
+import { googleSubscribeUrl, opensWebcal, webcalUrl } from '@/lib/memberCalendar';
 import { openExternal } from '@/lib/nativeFiles';
 import {
   answerDeputyGig,
@@ -325,7 +326,7 @@ export const DeputyGigCard: React.FC<{
             </PillButton>
           )}
           {subscription && (
-            <PillButton size="sm" variant="ghost" fullWidth={false} onClick={() => void openExternal(subscription.replace(/^https?:/, 'webcal:'))}>
+            <PillButton size="sm" variant="ghost" fullWidth={false} onClick={() => void openExternal(opensWebcal() ? webcalUrl(subscription) : googleSubscribeUrl(subscription))}>
               {t('Subscribe to my gigs')}
             </PillButton>
           )}

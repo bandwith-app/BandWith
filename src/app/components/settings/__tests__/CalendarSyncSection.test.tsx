@@ -1,6 +1,7 @@
 import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
+import { Capacitor } from '@capacitor/core';
 
 vi.stubEnv('VITE_SUPABASE_URL', 'https://test.supabase.co');
 const rpc = vi.hoisted(() => vi.fn());
@@ -36,6 +37,27 @@ describe('Settings → Calendar sync', () => {
     expect(openExternal).toHaveBeenLastCalledWith(expect.stringMatching(new RegExp(`^webcal://.*member-calendar\\?t=${A}`)));
     fireEvent.click(screen.getByRole('button', { name: /Google Calendar/ }));
     expect(openExternal).toHaveBeenLastCalledWith(expect.stringMatching(/^https:\/\/calendar\.google\.com\/calendar\/render\?cid=webcal/));
+  });
+
+  // An Android phone has no app of its own for webcal: links: the row did nothing there.
+  it.each([
+    ['android', false],
+    ['ios', true],
+    ['web', true],
+  ])('on %s the Apple Calendar row shows: %s', async (platform, shows) => {
+    const spy = vi.spyOn(Capacitor, 'getPlatform').mockReturnValue(platform);
+    try {
+      rpc.mockResolvedValue({ data: A, error: null });
+      render(<CalendarSyncSection />);
+      const google = await screen.findByRole('button', { name: /Google Calendar/ });
+      await waitFor(() => expect(google).not.toBeDisabled());
+      expect(!!screen.queryByRole('button', { name: /Apple Calendar/ })).toBe(shows);
+      expect(screen.getByRole('button', { name: /Copy the link/ })).toBeInTheDocument();
+      fireEvent.click(google);
+      expect(openExternal).toHaveBeenLastCalledWith(expect.stringMatching(/^https:\/\/calendar\.google\.com\//));
+    } finally {
+      spy.mockRestore();
+    }
   });
 
   it('makes a new link only after confirming', async () => {
