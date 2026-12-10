@@ -8,6 +8,7 @@ import { parseLocalDate } from '@/lib/dates';
 import { money } from '@/lib/currency';
 import { openMaps } from '@/app/components/ui/MapsLink';
 import { useGigReadiness } from '@/app/hooks/useGigReadiness';
+import { lineupPlaces } from '@/lib/readiness';
 import { readinessItemLabel } from '@/app/components/event/ReadinessSection';
 import { personInitials } from '@/lib/personName';
 import { clockLabel } from './homeFormat';
@@ -94,7 +95,8 @@ export const NextUpCard: React.FC<{
   const where = [place, loadIn ? t('Load-in {time}', { time: loadIn }) : ''].filter(Boolean).join(' · ');
   const mapQuery = [event.venue_address, event.venue_name, event.venue_city].filter(Boolean).join(', ');
   const going = (lineup ?? []).filter((m) => m.status !== 'declined');
-  const inCount = going.filter((m) => m.status === 'confirmed').length;
+  // The same count as the readiness line: a place left empty by a "no" is in it.
+  const places = readiness?.items.find((i) => i.key === 'lineup')?.count ?? lineupPlaces(lineup ?? []);
   const callTime = clockLabel(event.soundcheck_time || event.load_in_time);
   const statusLabel = (event.status || '').toLowerCase() === 'confirmed' ? t('Confirmed') : null;
   const liveFirst = isToday && !!onLive;
@@ -162,7 +164,7 @@ export const NextUpCard: React.FC<{
                   </span>
                 ))}
               </span>
-              <span className="bw-label-sm">{t('{done} of {total} in', { done: inCount, total: going.length })}</span>
+              <span className="bw-label-sm">{t('{done} of {total} in', places)}</span>
             </span>
           )}
           {readiness && (

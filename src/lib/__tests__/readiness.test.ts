@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { coveredByDeputies } from '../services/deputies';
 import { computeReadiness, riderReadinessInput, type ReadinessInput } from '../readiness';
 import { readinessItemLabel } from '@/app/components/event/ReadinessSection';
 
@@ -29,6 +30,38 @@ describe('computeReadiness', () => {
     const r = computeReadiness({ ...ready, lineup: [{ status: 'confirmed' }, { status: 'pending' }, { status: 'declined' }] });
     const lineup = r.items.find((i) => i.key === 'lineup')!;
     expect(lineup).toMatchObject({ done: false, count: { done: 1, total: 2 } });
+  });
+
+  // Owner, Dec 10 2026: the lineup read as complete although a musician had said no.
+  describe('a musician who said no (admins)', () => {
+    const line = (input: Partial<ReadinessInput>) => computeReadiness({ ...ready, ...input }).items.find((i) => i.key === 'lineup')!;
+    const lineup = [
+      { userId: 'dana', status: 'confirmed' },
+      { userId: 'marcus', status: 'declined' },
+    ];
+
+    it('leaves an empty place: the lineup is not complete', () => {
+      expect(line({ lineup, coveredIds: [] })).toMatchObject({ done: false, count: { done: 1, total: 2 } });
+      expect(computeReadiness({ ...ready, lineup, coveredIds: [] }).next?.key).toBe('lineup');
+    });
+
+    it('is settled once a deputy is free, or once the admin takes them off the gig', () => {
+      expect(line({ lineup, coveredIds: ['marcus'] })).toMatchObject({ done: true, count: { done: 2, total: 2 } });
+      expect(line({ lineup: lineup.slice(0, 1), coveredIds: [] })).toMatchObject({ done: true, count: { done: 1, total: 1 } });
+    });
+
+    it('a deputy for someone who is coming after all changes nothing', () => {
+      expect(line({ lineup, coveredIds: ['dana'] })).toMatchObject({ done: false, count: { done: 1, total: 2 } });
+    });
+
+    it('members, who cannot read the deputies, keep a count without the declined', () => {
+      expect(line({ lineup })).toMatchObject({ done: true, count: { done: 1, total: 1 } });
+    });
+
+    it('only a deputy who said yes covers the place', () => {
+      const rows = (['pending', 'maybe', 'unavailable', 'cancelled', 'available'] as const).map((status) => ({ status, replaces_user_id: status }));
+      expect(coveredByDeputies([...rows, { status: 'available', replaces_user_id: null }])).toEqual(['available']);
+    });
   });
 
   it('treats an empty lineup as not ready', () => {

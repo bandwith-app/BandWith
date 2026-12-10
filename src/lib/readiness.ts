@@ -25,7 +25,15 @@ export interface ReadinessInput {
   /** The gig has a venue (not "TBD"). */
   venueSet: boolean;
   /** Event members with their RSVP status. */
-  lineup: { status?: string | null }[];
+  lineup: { userId?: string | null; status?: string | null }[];
+  /**
+   * Admins only (deputy requests are theirs to read): the declined members a
+   * deputy is free to replace. A declined member with no deputy is an empty
+   * place, so the lineup isn't complete: it stays to do until a deputy says
+   * yes or the admin takes the member off the gig. Leave it out where it
+   * isn't known (members): there the declined are not counted.
+   */
+  coveredIds?: readonly string[];
   setlistSongs: number;
   /** Setlist songs with lyrics or a chord chart (only counted with a setlist). */
   lyricsCovered?: number;
@@ -62,9 +70,18 @@ export const riderReadinessInput = (
 
 const NEXT_ORDER: ReadinessKey[] = ['time', 'venue', 'lineup', 'setlist', 'contract', 'deposit', 'rider', 'lyrics', 'tasks'];
 
+/** Places on the lineup and how many are settled (see ReadinessInput.coveredIds). */
+export function lineupPlaces(lineup: ReadinessInput['lineup'], coveredIds?: readonly string[]): { done: number; total: number } {
+  const status = (m: { status?: string | null }) => (m.status || '').toLowerCase();
+  const declined = lineup.filter((m) => status(m) === 'declined');
+  const confirmed = lineup.filter((m) => status(m) === 'confirmed').length;
+  if (!coveredIds) return { done: confirmed, total: lineup.length - declined.length };
+  const covered = declined.filter((m) => !!m.userId && coveredIds.includes(m.userId)).length;
+  return { done: confirmed + covered, total: lineup.length };
+}
+
 export function computeReadiness(input: ReadinessInput): Readiness {
-  const active = input.lineup.filter((m) => (m.status || '').toLowerCase() !== 'declined');
-  const confirmed = active.filter((m) => (m.status || '').toLowerCase() === 'confirmed').length;
+  const places = lineupPlaces(input.lineup, input.coveredIds);
   const tasksDone = input.tasks.filter((task) => task.is_completed).length;
 
   // Time and venue show on the gig's header: they only count while missing.
@@ -89,7 +106,7 @@ export function computeReadiness(input: ReadinessInput): Readiness {
   if (input.contract !== undefined) {
     items.push({ key: 'contract', done: !!input.contract?.signed, state: !input.contract ? 'none' : input.contract.signed ? 'signed' : 'unsigned' });
   }
-  items.push({ key: 'lineup', done: active.length > 0 && confirmed === active.length, count: { done: confirmed, total: active.length } });
+  items.push({ key: 'lineup', done: places.total > 0 && places.done === places.total, count: places });
   if (input.tasks.length > 0) {
     items.push({ key: 'tasks', done: tasksDone === input.tasks.length, count: { done: tasksDone, total: input.tasks.length } });
   }
