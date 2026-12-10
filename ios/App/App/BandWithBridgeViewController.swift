@@ -54,6 +54,7 @@ final class BandWithBridgeViewController: CAPBridgeViewController, WKScriptMessa
         bridge?.registerPluginInstance(StageBlePlugin())
         bridge?.registerPluginInstance(IrealForumPlugin())
         bridge?.registerPluginInstance(AudioOutputPlugin())
+        bridge?.registerPluginInstance(AppleSignInPlugin())
         bridge?.registerPluginInstance(FileOpenerPlugin())
         bridge?.registerPluginInstance(StoreManagePlugin())
         // Capacitor installs its own user content controller while building
