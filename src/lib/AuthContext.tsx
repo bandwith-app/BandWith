@@ -7,6 +7,7 @@ import React, {
 } from 'react';
 import { User, Session, AuthError } from '@supabase/supabase-js';
 import { flushDeletes } from './deferredDelete';
+import { hasNativeAppleSignIn, signInWithAppleSheet } from './appleSignIn';
 import { supabase, getSafeUser, getSessionOfflineSafe, signIn, signUp, signOut, resetPassword, signInWithOAuth, updatePasswordWithToken, RECOVERY_FLAG } from './supabase';
 import { callbackProblem, callbackProblemText, callbackUrlError, markLaunchUrlHandled, recoveryRefusedText, wasLaunchUrlHandled } from './authCallback';
 import { Capacitor } from '@capacitor/core';
@@ -472,6 +473,8 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   };
 
   const handleSignInWithApple = async () => {
+    // iPhone and iPad: the system sheet, no web page (appleSignIn.ts).
+    if (hasNativeAppleSignIn()) return signInWithAppleSheet();
     const { error } = await signInWithOAuth('apple');
     return { error };
   };

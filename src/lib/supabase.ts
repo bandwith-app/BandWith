@@ -159,7 +159,8 @@ export const signInWithOAuth = async (provider: 'google' | 'apple') => {
       const { Browser } = await import('@capacitor/browser');
       await Browser.open({ 
         url: data.url,
-        presentationStyle: 'popover',
+        // Never 'popover': on iPad that window stays blank (App Review, Dec 2026).
+        presentationStyle: 'fullscreen',
       });
     } catch (browserErr) {
       console.error('[OAuth] Failed to open browser:', browserErr);
