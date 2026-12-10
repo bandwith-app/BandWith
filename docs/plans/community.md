@@ -1,7 +1,7 @@
 # Find musicians: a community where musicians, bands and clients find each other
 
 Status: **plan only, no product code.** Written 2026-11-20, on top of `main` 2a712d8.
-**Updated 2026-12-09:** the owner saw a clickable preview and decided to add clients looking for a band, to open the community to people without BandWith, and to change how search looks. The decisions are in §2.1; the rest of the file follows them.
+**Updated 2026-12-09, twice.** First, the owner saw a clickable preview and decided to add clients looking for a band, to open the community to people without BandWith, and to change how search looks (§2.1). Then the owner reviewed the goal and decided on one free account for whoever writes, and on starting from deputies in one area (§2.2). The rest of the file follows the latest decisions.
 The direction was agreed with the owner in a brainstorm on 2026-11-20 (answers quoted in §2).
 This file holds no prices, plan limits or business numbers. Those stay in the local pricing notes and in the database.
 
@@ -31,7 +31,8 @@ Contents
 
 - **Find musicians** ("Trova musicisti", "Buscar músicos") lets a musician without a band, or a band looking for someone, find each other by distance from where they live.
 - **Clients too (2026-12-09).** Someone planning an event can look for a band by place, date, music and budget, and write for free. The message lands in the band admin's chat and can become a quote (§4.8).
-- **No BandWith needed.** Bands, musicians and clients can all take part from the browser. BandWith is offered at the moments it helps (§4.9).
+- **The goal: no date is lost because someone is missing.** A band finds its missing player, a musician finds a gig or a band, and someone planning an event finds a band.
+- **Look freely, sign in to write.** Everything works from the browser, with nothing to install. Searching and looking need no account; a **free account** is asked for only when the person presses Send (§4.9). For musicians and bands that account is BandWith Free.
 - Every contact between musicians and bands starts as a **request with a message**. The other person can **accept** (a direct chat opens), **decline** (quietly) or **block and report**.
 - Musicians get a **showcase**: a profile that is useful on its own. It has a shareable link, and bands searching for a deputy or a new member find it.
 - Bands publish a **"We're looking for X"** ad: permanent, deputy, or both. They can search the community from **Find a deputy** and from the members and lineup screens.
@@ -39,7 +40,7 @@ Contents
   - An accepted deputy request makes the musician a linked deputy, confirmed in the app, who gets that gig's communications.
   - An accepted member request ends in **Invite to the band**, and the musician becomes a full member.
   - A musician who finds other musicians creates the band in BandWith.
-- **Free, open everywhere, no pilot zone** for musicians and bands. The client side opens later, one area at a time (§12). The product has to be worth using with zero users nearby. It does that through:
+- **Free, and it starts in one area: New York**, with deputies first (§7, §12). Other areas follow one at a time. A showcase and a band's event page work anywhere from day one, because they don't need anybody else nearby. The product has to be worth using with zero users nearby. It does that through:
   - showcases that work alone;
   - shareable ad cards that use the existing Facebook and WhatsApp groups to reach people;
   - honest empty states;
@@ -47,7 +48,7 @@ Contents
   - growth from deputy requests that bands already send.
 - **Branded share cards.** Every showcase and ad shared outside BandWith carries a recognisable BandWith card: a dynamic link preview, plus Story and square images to download. The cards show only public fields and always carry a clear button: "View showcase" or "Reply on BandWith" (§8).
 - **The existing direct deputy invite does not change.** It is the claim link sent by WhatsApp, SMS or email to someone the band knows. The community is one more source of deputies. The only change to the invite is an optional one-line "create your showcase" hint.
-- Musicians and band admins are 18 or older; the rule for clients is still open (§16). Locations are approximate, and nobody's contact details are ever shown. Profiles are private until the person turns visibility on.
+- Musicians and band admins are 18 or older; clients confirm they are 18 or older when they create the account (§6.3). Locations are approximate, and nobody's contact details are ever shown. Profiles are private until the person turns visibility on.
 
 ## 2. Decisions taken with the owner
 
@@ -56,7 +57,7 @@ Contents
 | 1 | Where it lives | "app+pagina web ma in app si puo attivare come funzione: trova un sostituto e, se accetta, si conferma in app e riceve poi le comunicazioni se chiamato in causa" | All of it is in the app; the site has a public page plus showcase pages (§9). Find a deputy feeds into it (§4.4). |
 | 2 | Minimum age | 18+ | Age gate at opt-in (§6.3). |
 | 3 | Who can write to whom | Everyone, through a request | Anyone can send a request; there are limits and a required message (§5). |
-| 4 | Pilot zone | "le community non devono essere un limite iniziale … trovare la soluzione anche con 0 utenti … per i singoli musicisti diventa anche una vetrina" | Open everywhere from day one; the cold start is solved by the product itself (§7). |
+| 4 | Pilot zone | "le community non devono essere un limite iniziale … trovare la soluzione anche con 0 utenti … per i singoli musicisti diventa anche una vetrina" | Open everywhere from day one; the cold start is solved by the product itself (§7). **Changed on 2026-12-09:** it starts in one area (§2.2, row 30). |
 | 5 | Showcase on Google | OK to the recommendation | The link can always be shared; Google indexing is a separate opt-in, **off by default**. |
 | 6 | Free dates visible to bands | OK to the recommendation | Only **free / busy** per date, never the reason or who the gig is with. |
 | 7 | Showcase hint in deputy invites | OK to the recommendation | One optional line in the existing message; no new emails. |
@@ -75,17 +76,30 @@ The owner asked to add "la parte per le persone che cercano artisti/band per il 
 
 | # | Question | Decision | Where |
 |---|---|---|---|
-| 16 | Does a client need an account? | No. An email confirmed with a 6-digit code is enough. | §4.8 |
-| 17 | Where does the client read the answers? | On a private page opened from the link in the email, with one email per answer. | §4.8 |
+| 16 | Does a client need an account? | No. An email confirmed with a 6-digit code is enough. **Changed, row 27.** | §4.8 |
+| 17 | Where does the client read the answers? | On a private page opened from the link in the email, with one email per answer. **Changed, row 27.** | §4.8 |
 | 18 | Does the band show its price? | Not by default. The client reads "Fits your budget" or "Starts above your budget". A band can choose to show its starting price. | §4.8 |
 | 19 | How does a band appear to clients? | The admin turns on **Open to clients**, off by default. A band without BandWith signs up from the browser. | §4.8, §4.9 |
 | 20 | Spam and abuse from clients | Confirmed email, one message per band, a small daily cap of bands, no links or phone numbers in the first message, block and report. | §5 |
 | 21 | Plan rules | Receiving and answering is always free. The plan's rules apply from the first quote or contract sent. | §4.8 |
 | 22 | Agency mode | Separate, and later. It can reuse the same band pages and the same requests for its roster. | — |
-| 23 | How much is open without BandWith? | Everything needed, from the browser. BandWith is offered at the quote, the calendar and the stage. | §4.9 |
+| 23 | How much is open without BandWith? | Everything needed, from the browser. BandWith is offered at the quote, the calendar and the stage. **Changed, rows 27 and 28.** | §4.9 |
 | 24 | Who sees the musicians? | Open spots are public. The list of musicians only after sign-in. A showcase opens from its own link. | §6.2 |
-| 25 | Launch order | Musicians and bands first, then clients, one area at a time, when there are enough bands to show. | §12 |
+| 25 | Launch order | Musicians and bands first, then clients, one area at a time, when there are enough bands to show. **Refined, rows 30 and 31.** | §12 |
 | 26 | How search looks | A sentence to fill in. Results open as a list, with a map as the second view of the same results. | §4.3 |
+
+### 2.2 Second round, 2026-12-09
+
+The owner asked for a light sign-up, "google, apple, e metodo classico", so that "i messaggi sono sempre provenienti da persone registrate", with the free version of BandWith for musicians. The six points below came out of that review and were all accepted. **They win over §2 and §2.1.**
+
+| # | Question | Decision | Where |
+|---|---|---|---|
+| 27 | Who needs an account, and when? | Anyone who **writes**, at the moment they press Send. Searching and looking stay open. The message already written is never lost. | §4.9 |
+| 28 | Does the app install by itself? | No: phones and stores don't allow it. The musician's account is already BandWith Free and works in the browser. The app is offered after the first message, to get the answer on the phone. | §4.9 |
+| 29 | How do people sign in? | Google, Apple, or an email with a 6-digit code. No password to invent. | §4.9 |
+| 30 | Where does it start? | From **deputies**, the most urgent need, in **one area: New York**, with the first bands invited by hand. Then one area at a time. | §7, §12 |
+| 31 | Do clients have to wait? | No. Every band gets an **event page** to share from day one, "Write to us for your event". Searching across all bands comes later. | §4.8 |
+| 32 | What do we count? | Messages that get an answer, and dates that get covered. Not downloads. | §14 |
 
 ## 3. What exists today (the plan builds on it)
 
@@ -195,7 +209,7 @@ Off by default. The musician turns it on from their profile or from the "Find mu
 3. **The musician accepts.**
    - The person is added to `band_deputies` with `user_id` set, as if they had opened a claim link.
    - A `deputy_requests` row is created for the gig.
-   - The musician confirms with the existing answers (Yes / Not sure / No), in the app or on the browser page. Without an account there is no `user_id` yet: the request's own token identifies the person, as on `/deputy.html` today.
+   - The musician confirms with the existing answers (Yes / Not sure / No), in the app or on the browser page. A musician found in the community always has an account (§4.9). People on the band's own list can still answer from `/deputy.html` without one, as today.
    - From then on they get **only the communications for the gigs they are called for**, through the existing deputy channels. The members-only privacy rules stay as they are: a deputy sees only their own fee and the logistics.
 4. **After the gig**, the band is asked "Call Nadia again?". A yes keeps the person on the band's own list, so next time the search starts there.
    - A showcase can show **"Called back by 4 bands"**. It is a count from real gigs, with no names, and it replaces stars and reviews, which this plan does not have.
@@ -232,15 +246,20 @@ Off by default. The musician turns it on from their profile or from the "Find mu
 
 ### 4.8 Clients: looking for a band for an event
 
-A client is someone planning a wedding, a party, a company event or a night in a venue. They don't play, and they may never open the app.
+A client is someone planning a wedding, a party, a company event or a night in a venue. They don't play, and they may never open the app. They reach a band in two ways.
+
+**A. From the band's own event page (phase 1, anywhere).** The band puts the link in its Instagram bio, on its site or in a message. The client picks a date and writes to that band only. It works with a single band, so it does not wait for the community to grow.
+
+**B. From the search across all bands (phase 2, one area at a time).**
 
 1. **Search on the site**, with the sentence of §4.3: event type, town, date, music, budget. Results are bands that turned on **Open to clients**, play that music, reach that town and are free that day. The free days come from the band's calendar or, for a band without BandWith, from the dates it marks by hand.
 2. **The band's page:** music to listen to first, part of the repertoire, lineup, how far the band travels, and whether it is free on the client's date. No phone, no email, no member names beyond what the band makes public.
-3. **Write to the band.** The event's details are already in the message. The client adds a few lines, a name and an email.
-4. **Confirm the email** with a 6-digit code. There is no password and no account.
+3. **Write to the band.** The event's details are already in the message. The client adds a few lines.
+4. **Sign in to send** (§4.9): Google, Apple, or an email with a 6-digit code. The message is kept and leaves as soon as the client is in.
 5. **The message lands in the band admin's chat** as a client conversation, with the event's details on top and a note that says if the band is free that day. The band sees "Grace W.", not the email or the surname.
 6. **The admin answers**, or turns it into a **quote** with the event's details already filled in. It continues in the existing quote flow.
-7. **The client reads on a private page**, opened from the link in the email. It has the same conversation and the quote. Each answer sends one email.
+7. **The client reads in their messages**, in the browser. It has the same conversation and the quote. Each answer sends one email with a link to it.
+   - The client's account is **light**: messages, quotes and their own details. It has no band, no calendar and no BandWith pitch.
 8. **If the band can't,** the admin picks a reason that stays private. The client gets a kind "no" with other bands that are free that day.
 
 **Budget and price**
@@ -250,24 +269,33 @@ A client is someone planning a wedding, a party, a company event or a night in a
 
 **Free for the band.** Appearing, receiving messages and answering is always free. Where plan rules are on, they look at an event only once a quote or a contract is sent for it, as for any other client event. A message never counts. There is no commission and no paid ranking.
 
-**Open to clients** is a switch in the band's settings, for admins, **off by default**. Clients see free / busy only (§4.6).
+**Two switches, for admins, both off by default:**
+- **Event page:** the band's public page and its link. Anyone who has the link can write.
+- **Open to clients:** the band also appears in the search across bands, once it is open in its area.
+
+Clients see free / busy only (§4.6).
 
 **When nothing fits:** the same honest empty state as §4.3. It gives the real distance of the nearest band, a wider radius, and an email when one joins.
 
-### 4.9 Taking part without BandWith
+### 4.9 Accounts: look freely, sign in to write
 
-The community is open to people who don't use BandWith. They can do everything they need from the browser, and BandWith is offered where it solves a real problem, not as a wall.
+The community is open to people who don't use BandWith yet. They do everything from the browser, with nothing to install.
 
-| Who | From the browser | When BandWith is offered |
-|---|---|---|
-| **Band** | Create its page, mark busy dates, publish an open spot, receive and answer messages | At the first quote |
-| **Musician** | Create a showcase, mark free dates, answer an ad or a gig request | To keep the dates up to date from a calendar, and to take the charts and the setlist on stage |
-| **Client** | Everything (§4.8) | Never |
+| Who | Without an account | To write or be listed | What the account is |
+|---|---|---|---|
+| **Musician** | Look at open spots, band pages and shared showcases | Create a showcase, answer an ad or a gig request | **BandWith Free**, ready in the browser |
+| **Band** | The same | Create its page, publish an open spot, answer messages | **BandWith Free**, with the band already created |
+| **Client** | Search bands, open their pages, write the message | Press Send | A **light account**: messages and quotes only |
 
-- Everyone confirms an email with a code. Nobody has to install anything to answer.
-- In this plan, **signed in** means a BandWith account, or a musician or band that confirmed their email and has a showcase or a band page. A client's confirmed email opens only their own conversations, not the list of musicians.
-- A band or musician who later joins BandWith with the same confirmed email keeps the page, the ads and the conversations.
-- The browser pages and the app must show **the same conversation**. There is no second messaging system (§9). Messages that clients already send from a quote link are stored apart today (`quote_activity`), so the two have to be joined (§16).
+- **The account is asked for once, at Send.** Never to search, look or open a link. The text already written is kept on the device and sent right after signing in.
+- **Three ways in:** Google, Apple, or an email with a 6-digit code. Google and Apple exist in the app today. The 6-digit code exists too, but only to confirm a sign-up that also asks for a password; here the code alone is enough. People who already have a password keep using it.
+- **One account per person, with roles.** A client who also plays turns on the musician side later, without a second account.
+- **It is clear what is being created.** The screen says "Your free BandWith account". News by email is a separate choice, off by default.
+- **The app comes second.** After the first message: "Get the answer on your phone", with the store buttons and "Stay in the browser". Nothing is lost by saying no.
+- **Existing links without an account stay as they are:** the direct deputy invite (§4.4), `/deputy.html` and the quote link.
+- **Signed in**, in this plan, means any of these accounts. Only musicians and bands can browse the list of musicians; a light client account cannot.
+- The browser pages and the app show **the same conversation**. There is no second messaging system (§9). Messages that clients already send from a quote link are stored apart today (`quote_activity`), so the two have to be joined (§16).
+- **An account is not a guarantee.** It makes blocking and limits work, but the limits, the first-message rules and the reports of §5 stay.
 
 ## 5. Messaging: request → accept / decline / block / report
 
@@ -290,8 +318,8 @@ This is the flow between musicians and bands. Client messages (§4.8) use the sa
 **Anti-spam:**
 - Only one open request per pair of people.
 - A daily request limit per account. It is lower for new accounts and grows after accepted requests.
-- An account needs a confirmed email to send.
-- **Clients:** a confirmed email, one open message per band, and a small daily cap of bands. The values live in the database, like the other limits.
+- Every sender has an account with a confirmed email (§4.9).
+- **Clients:** one open message per band, and a small daily cap of bands. The values live in the database, like the other limits.
 - Server-side checks in the RPC, not just in the UI.
 - An account is suspended automatically after several reports from different people, pending review.
 
@@ -316,9 +344,9 @@ This is the flow between musicians and bands. Client messages (§4.8) use the sa
   - Nothing is visible until the person turns it on.
   - **Open spots (ads)** are public: anyone can see the list, on the site and in the app.
   - **The list of musicians** can be searched only after signing in (§4.9), never by clients. A single showcase also opens from its own link, and shows on Google only after the separate indexing opt-in.
-  - **Band pages for clients** are public while **Open to clients** is on, and disappear as soon as the admin turns it off.
-  - **Client requests** are seen only by the band's admins and by the client, through their private link.
-- **Client data:** the email and the surname are hidden from the band until the client shares them or a quote needs them. The private link is long and random, can be replaced, and stops working some time after the event.
+  - **Band event pages** are public while the admin keeps them on, and disappear as soon as they turn them off. They show up in the search across bands only with **Open to clients** on.
+  - **Client requests** are seen only by the band's admins and by the client, in their own messages after signing in.
+- **Client data:** the email and the surname are hidden from the band until the client shares them or a quote needs them. The link in the email opens the conversation only for the signed-in client.
 - **Never shown:** the email, the phone number, the exact area, or which bands someone plays in (unless they choose to list them).
 - **Inactive profiles** are hidden after a period with no real activity. "Active this week" is based on real app use, not log-ins faked by the system.
 - **GDPR:**
@@ -329,11 +357,11 @@ This is the flow between musicians and bands. Client messages (§4.8) use the sa
   - Data is hosted in the US (Supabase, Oregon), so the Privacy Policy must say so.
 - **Not readable by anon:**
   - community tables are not granted to `anon` (rule since 100/101);
-  - public showcase pages, open spots, band pages and the client's private page are served by functions that return only the fields each one may show.
+  - public showcase pages, open spots and band pages are served by functions that return only the fields each one may show.
 
 ### 6.3 Age
 
-- **18+ only.** The person enters a date of birth (self-declared) when turning the showcase on, and also to send or answer requests between musicians and bands. Under 18 cannot turn it on. Clients give no date of birth; their rule is open (§16).
+- **18+ only.** The person enters a date of birth (self-declared) when turning the showcase on, and also to send or answer requests between musicians and bands. Under 18 cannot turn it on. Clients confirm they are 18 or older when they create the account; they give no date of birth.
 - The date of birth is stored privately, only to enforce the rule, and is never shown.
 - "Under 18" is a report reason; such an account is hidden at once, pending review.
 
@@ -354,12 +382,18 @@ This is the flow between musicians and bands. Client messages (§4.8) use the sa
 
 - **App Store Review Guideline 1.2 (user-generated content).** Apple requires a filter for objectionable content, reporting with a timely response, blocking of abusive users, and published contact information. Without these, the build is rejected. Google Play has an equivalent UGC policy.
 - **EU Digital Services Act.** Any hosting service must have a notice-and-action mechanism and give a statement of reasons when it removes content. Small companies are exempt from the heavier duties, but not from these.
-- **Terms and Privacy Policy** must cover user content, moderation, the age rule, approximate location, the US hosting, and clients who write without an account. They also need the operator update, which is still postponed: it is selling as an individual.
+- **Terms and Privacy Policy** must cover user content, moderation, the age rule, approximate location, the US hosting, and the light client account. They also need the operator update, which is still postponed: it is selling as an individual.
 - Not legal advice: the Terms and Privacy text gets a check before the public launch.
 
 ## 7. Growing from zero users
 
-The owner's rule: no pilot zone for musicians and bands. (The client side is different: a client who finds no band doesn't come back, so it opens area by area, §12.) The community is a product, so it has to be convincing with nobody nearby. That works on two principles: **it is useful when you are alone**, and **every action creates a link that brings someone else in**.
+**It starts in one area, New York, and from one need: deputies** (2026-12-09; it replaces the earlier "no pilot zone"). An empty community is the biggest risk, and a few people in the same area are worth more than many people spread out.
+- **Why deputies:** it is the most urgent need, it has a date, and the bands already in BandWith have it today.
+- **The first bands are invited by hand**, each with its own trusted deputies.
+- **The next area opens** when enough searches in the first one find somebody (§14). The switch and the threshold are per area, in the database.
+- **Outside the open area** nobody hits a wall: the direct deputy invite, the showcase link and the band's event page work anywhere. The search says where the community is today and offers an alert for the person's own town.
+
+The community is a product, so it has to be convincing with few people nearby. That works on two principles: **it is useful when you are alone**, and **every action creates a link that brings someone else in**.
 
 1. **A showcase that is useful alone.** It is a clean musician card with a link, for an Instagram bio, a WhatsApp status or a reply in a Facebook group. Its value doesn't depend on other users. Every share is an ad for BandWith, through the branded card in §8.
 2. **Ad share cards.** A band's "looking for a bassist" goes where musicians already are (Facebook groups, Instagram, WhatsApp, classifieds), and the replies come back into BandWith. We use the existing groups to reach people, we don't compete with them, and we never scrape them. The branded card (§8) makes every post recognisably BandWith.
@@ -379,7 +413,7 @@ The owner's rule: no pilot zone for musicians and bands. (The client side is dif
 9. **The beta waitlist and a partner band.**
    - One announcement to the waitlist, phrased as an opt-in ("turn on your showcase"), sent only after the Terms and Privacy update.
    - A partner band and its deputies are the first real showcases and the first real ads, with their consent.
-10. **Clients bring bands in.** A band page is something a band wants to share, and a client who writes to a band without BandWith gives that band a reason to look at BandWith.
+10. **Event pages bring clients in, band by band.** The page is something a band wants to share, so every band brings its own clients without waiting for the search. A client who writes to a band also meets the BandWith name.
 11. **Brand fit.** It stays a tool for working bands, not a social network: no feed, likes, followers or public comments. Showcases, ads, requests and then the band in BandWith.
 
 ## 8. Branded share cards
@@ -510,12 +544,13 @@ Owner feedback on 2026-11-21: the first illustrated version was "troppo incasina
 
 | | App (web, iOS, Android) | Site (bandwith.fun) |
 |---|---|---|
-| Showcase and ad editing | ✓ | ✓, for people without BandWith (§4.9) |
-| Search for musicians, requests, chat, block, report | ✓ | ✓ in the browser, after confirming the email |
+| Showcase and ad editing | ✓ | ✓ in the browser, with the same account (§4.9) |
+| Search for musicians, requests, chat, block, report | ✓ | ✓ in the browser, after signing in |
 | Open spots | ✓ | ✓ public list |
-| Search for a band, band page, writing to a band (clients) | — | ✓ |
-| Client conversation and quote | ✓ for the band, in the admin's chat | ✓ for the client, on their private page |
-| **Open to clients** switch and starting price | ✓ | ✓, for bands without BandWith |
+| Band event page and writing to that band | ✓ to set it up and share it | ✓ (phase 1) |
+| Search across bands (clients) | — | ✓ (phase 2) |
+| Client conversation and quote | ✓ for the band, in the admin's chat | ✓ for the client, in their messages |
+| **Event page** and **Open to clients** switches, starting price | ✓ | ✓ in the browser |
 | Find a deputy / members / lineup entry points | ✓ | — |
 | Public showcase page `/m/<handle>` (opt-in link) | opens in the app if installed | ✓ (public fields only, "Contact", dynamic share card §8) |
 | Public ad page (share card target) | opens in the app if installed | ✓ ("Reply", dynamic share card §8) |
@@ -533,7 +568,7 @@ Owner feedback on 2026-11-21: the first illustrated version was "troppo incasina
 These are sketches, not final DDL. Use the next free migration block when work starts, and reserve it for this update; check `supabase/migrations` and the open PRs first.
 - Everything is additive.
 - RLS is on for every table.
-- Nothing is granted to `anon`; public showcases, open spots, band pages and the client's private page read through functions that return only the fields each one may show (§6.2).
+- Nothing is granted to `anon`; public showcases, open spots and band pages read through functions that return only the fields each one may show (§6.2).
 - Each new readable column gets its own GRANT, under the column-grant rule.
 
 **`community_profiles`** — a musician's showcase; one per user.
@@ -581,16 +616,19 @@ These are sketches, not final DDL. Use the next free migration block when work s
 - Only admins of the platform read it.
 
 **`community_band_pages`** — what a client sees of a band (2026-12-09).
-- `band_id` (PK), `open_to_clients bool` (default false), `slug`, `genres`, `area_label`, `area_cell`, `travel_km`, `links`, `bio`.
+- `band_id` (PK), `page_on bool` and `open_to_clients bool` (both default false), `slug`, `genres`, `area_label`, `area_cell`, `travel_km`, `links`, `bio`.
 - `starting_price` with its currency, and `show_price bool` (default false). The search function returns only "fits / starts above" unless `show_price` is on.
 - RLS: band admins write. Clients read only through a function.
 
 **`community_client_requests`** — a client's message to a band.
-- `id`, `band_id`, `event_type`, `event_date`, `town_label`, `music`, `budget`, `client_name`, `status`, `chat_id` nullable, timestamps.
-- The email and the hash of the private link's token sit in a separate table that only the server functions read.
+- `id`, `band_id`, `client_user_id`, `event_type`, `event_date`, `town_label`, `music`, `budget`, `source` (`page` | `search`), `status`, `chat_id` nullable, timestamps.
+- The band reads the client's first name and initial through a function; the email stays in the account.
 - A quote started from it keeps the link to the request, so the event's details are copied once.
 
-**People without BandWith:** how a confirmed email without a full account takes part in `chats`, and which `user_id` or `band_id` a musician or a band without BandWith gets for a showcase, an ad or a page, is still to be designed (§16). The quote links (099) and the deputy answer page (084) are the existing patterns that work without an account.
+**Accounts (2026-12-09):** everyone who writes has a normal auth user, so showcases, ads, requests and chats all point to a real `user_id`, and a band created in the browser is a real band. What is new is the **kind of account**: a light client must not land in the band home, must not get onboarding messages meant for bands, and must not count as a musician. The quote link (099) and the deputy answer page (084) keep working without an account.
+
+**`community_areas`** — where the community is open.
+- `area_cell` or label, `deputies_open bool`, `clients_open bool`, thresholds, timestamps. Admins of the platform write; the search functions read it.
 
 **Search RPC `bw_community_search`**
 - Inputs: the parameters (instrument keys, kind, radius band, date, genre, level), using the caller's own area from their profile or band.
@@ -616,7 +654,7 @@ These are sketches, not final DDL. Use the next free migration block when work s
 - **Search** is one small RPC returning only a few columns, with no Realtime on the directory. Its egress is low.
 - **Chats** use the existing Realtime-first sync (#206), so their cost grows with the messages sent, not with polling.
 - **Showcases** have no uploads (links and embeds only) and reuse avatars. Storage does not change.
-- **Email** for alerts is at most one digest a week per person; other alerts go by push, or by email for people without the app. Email codes and one email per answer to a client (§4.8) come on top. Sign-ups from community growth still cost 2 emails each, and Resend Free stops at 100 a day. The scaling plan (`docs/plans/scaling-and-costs.md`) already says to move to Resend Pro on days with a public push.
+- **Email** for alerts is at most one digest a week per person; other alerts go by push, or by email for people without the app. Sign-in codes and one email per answer to a client (§4.8) come on top. Sign-ups from community growth still cost 2 emails each, and Resend Free stops at 100 a day. The scaling plan (`docs/plans/scaling-and-costs.md`) already says to move to Resend Pro on days with a public push.
 - **Public pages and share cards** are site pages and one image function on Vercel. They are cached per version on the CDN, so each card is rendered about once per change, not once per view. They read Supabase through one small RPC that returns a few public fields.
 - **The real growth risk is the Free plan itself**: no backups, the pause after inactivity, and the egress ceiling. That is why Supabase Pro is a prerequisite (§13).
 
@@ -627,7 +665,10 @@ Every phase:
 - follows the existing gates: failing-first tests, e2e on the 10 profiles, an XState lifecycle model, emulator passes including every Duo posture, axe, all app languages, Academy and handbook updates.
 - Releases stay manual.
 
-**Phase 1 — Musicians and bands (MVP)**
+**Phase 1 — Musicians and bands, starting in New York (MVP)**
+- It opens with **deputies** in New York, with the first bands invited by hand, then one area at a time (§7).
+- **The band's event page**, anywhere: link to share, date, message into the admin's chat, and the step from message to quote (§4.8 A).
+- **Accounts at Send:** Google, Apple or an email code, BandWith Free for musicians and bands, a light account for clients, and the app offered after the first message (§4.9).
 - Musician showcase (opt-in, 18+, approximate area, links), with a public link page on the site.
 - Band ad with **permanent / deputy / both**, and its public page.
 - **Branded share cards (§8):** dynamic 1200×630 link previews for showcases and ads, Story 1080×1920 and square 1080×1080 through "Download image / Share", static fallbacks, EN/IT/ES, UTM on shared links.
@@ -635,7 +676,7 @@ Every phase:
 - **Open spots**, public, including one-gig ads.
 - Free / busy dates, by hand and from the calendar (§4.6).
 - Deputies from the community with the next person asked automatically, songs in common, and "called back by" (§4.4).
-- Taking part from the browser without BandWith, for musicians and bands (§4.9).
+- Everything usable from the browser, with nothing to install (§4.9).
 - Request → accept / decline / block / report, then a direct chat.
 - After a match: **Invite to the band**, **Add as a deputy**, **Ask for this gig** (the deputy flow in §4.4, steps 2–3).
 - Entry points:
@@ -647,10 +688,10 @@ Every phase:
 - The "Find musicians" landing page on the site (EN/IT/ES).
 - Academy articles, handbook pages, Terms and Privacy text.
 
-**Phase 2 — Clients, one area at a time**
-- Search for a band on the site, band pages, **Open to clients** and the private starting price (§4.8).
-- Messages into the admin's chat, the client's private page, and the step from message to quote.
-- Limits, block and report for clients.
+**Phase 2 — Search across bands for clients, one area at a time**
+- The search on the site, **Open to clients**, near misses and the private starting price (§4.8 B).
+- Other free bands suggested when a band can't.
+- Limits on how many bands a client can write to.
 - It opens in an area only when there are enough bands there to show. The threshold is set in the database, and the switch is per area.
 
 **Phase 3**
@@ -667,16 +708,19 @@ Every phase:
 ## 13. Prerequisites before opening it to the public
 
 1. **Supabase Pro**, with the spend cap on, before public growth. It brings backups, no pause, and much more egress (`docs/plans/scaling-and-costs.md` §5). The chat polling fix is **already done** (#206).
-2. **Terms and Privacy Policy updated** for user content, moderation, 18+, approximate location, US hosting, clients without an account and the operator (§6.5).
+2. **Terms and Privacy Policy updated** for user content, moderation, 18+, approximate location, US hosting, the light client account and the operator (§6.5).
 3. **App Store 1.2 / Google Play UGC** requirements in place: filter, report, block and contact.
-4. **Resend Pro on announcement days**, as the scaling plan already says. Client conversations send a code and one email per answer, so the client phase needs its own email estimate first.
-5. **Someone who reads the reports**, including those from browser conversations, with a known response time.
+4. **Resend Pro on announcement days**, as the scaling plan already says. Client conversations send a sign-in code and one email per answer, and event pages start in phase 1, so the email estimate comes first.
+5. **Someone who reads the reports every day**, including those from browser conversations, with a known response time.
+6. **The first bands in New York**, invited and with their showcases and trusted deputies in place before the search opens.
 
 ## 14. How we measure it
 
 The data is aggregated, from database queries and the existing opt-in GA4 events. Nothing is tracked per person outside the app's own data.
 
+- **The two numbers that matter (2026-12-09): messages that get an answer, and dates that get covered.** Downloads and sign-ups are not a goal: a person who signs up and finds nobody is a loss.
 - **North star:** accepted requests per month that end up in BandWith: a member invite accepted, a deputy linked and confirmed for a gig, or a band created.
+- **Sign-in at Send:** how many people who press Send finish signing in and send. If many stop there, the sign-in is too heavy.
 - **Funnel:**
   1. showcases and ads published;
   2. searches;
@@ -685,7 +729,7 @@ The data is aggregated, from database queries and the existing opt-in GA4 events
   5. % accepted;
   6. time to first answer;
   7. % that turn into a member, deputy or band.
-- **Clients** (phase 2): searches with at least one band that fits, per area; messages sent; % answered and time to first answer; quotes sent from a message; events confirmed.
+- **Clients:** event pages shared and opened, messages sent from them (phase 1); searches with at least one band that fits, per area (phase 2); % answered and time to first answer; quotes sent from a message; events confirmed.
 - **Growth loops** (see §8.7 for how shares are counted):
   - shares of showcases and ads;
   - visits to the public pages, and sign-ups that start from them;
@@ -702,10 +746,12 @@ The data is aggregated, from database queries and the existing opt-in GA4 events
 
 | Risk | Mitigation |
 |---|---|
-| Empty community: searches with no results | Showcases that work alone, share cards, honest empty states, saved searches with alerts, growth from deputy invites (§7) |
-| Spam or harassment, with one person moderating | Request first, required message with no links, limits, block, report with auto-block, auto-suspension, 18+ |
+| Empty community: searches with no results | Starts from deputies in one area with bands invited by hand (§7); showcases that work alone, share cards, honest empty states, saved searches with alerts, growth from deputy invites (§7) |
+| People stop at the sign-in | Asked only at Send, one tap with Google or Apple, no password, the message is kept |
+| A light client account confused with a band account | Its own home, no band onboarding, clear words on the sign-in screen |
+| Spam or harassment, with one person moderating | An account for every sender, request first, required message with no links, limits, block, report with auto-block, auto-suspension, 18+ |
 | Clients who find no band and don't come back | Client side opens per area, with enough bands; honest empty state and an email when a band joins |
-| Bands flooded by vague or fake requests | Confirmed email, event details required, one message per band, daily cap, block and report |
+| Bands flooded by vague or fake requests | Account with a confirmed email, event details required, one message per band, daily cap, block and report |
 | Bands feel pushed to compete on price | Price private by default, no paid ranking, no commission |
 | Ghost profiles (the competitors' main flaw) | Hide after inactivity, "active" based on real use, ads close themselves |
 | Location privacy | Town only, snapped grid, rounded distances, no GPS |
@@ -720,11 +766,11 @@ The data is aggregated, from database queries and the existing opt-in GA4 events
 - Whether a band admin writes as themself or as the band, and how replies to the band are shared among admins.
 - The inactivity period before a showcase hides, the request expiry, the cooling-off period after a decline, and the daily limits. These are product values, to set in the database at build time.
 - Whether the fee is shown in a community deputy request, or only after the musician accepts.
-- How a person or a band with a confirmed email but no BandWith account is stored (chats, showcases, ads, band pages), and what happens to their data when they ask to delete it.
+- How the light client account is marked and kept apart from band accounts (home, onboarding, emails, statistics), and how it turns into a musician account.
+- Whether the existing sign-up code also serves as the sign-in without a password, or needs its own email.
 - How the client conversation and the messages clients already send from a quote link become one thread.
-- The age rule for clients: whether confirming "I'm 18 or older" is enough, since they give no date of birth.
 - Whether open spots and band pages can be listed on Google by default, or only with an opt-in like showcases.
-- How many bands an area needs before its client side opens.
+- How many bands and deputies an area needs before it opens, and how many bands before its client search opens.
 - Which of the existing languages the public site pages need beyond EN/IT/ES.
 - Whether "Download image" adds a small QR code to the Story and square images, for people who see them without a tappable link.
 
