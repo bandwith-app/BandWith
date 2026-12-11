@@ -242,6 +242,27 @@ interface Shell {
   cssHref: string;
 }
 
+/** The site's mark, the same seven pads as bandwith.fun's header. */
+const LOGO =
+  '<svg viewBox="0 0 286 286" aria-hidden="true"><rect width="88" height="88" rx="30"/><rect y="99" width="88" height="88" rx="30"/><rect y="198" width="88" height="88" rx="30"/><rect x="99" y="99" width="88" height="187" rx="30"/><rect x="198" width="88" height="88" rx="30"/><rect x="198" y="99" width="88" height="88" rx="30"/><rect x="198" y="198" width="88" height="88" rx="30"/></svg>';
+const SEARCH =
+  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7.5"/><path d="m20.5 20.5-4-4"/></svg>';
+
+/** The interactive guide's search, as a button at the foot of the page's head (the first article head, page head or hero). */
+export function withSearch(main: string, button: string): string {
+  for (const [open, close] of [
+    ['<header class="article__head">', '</header>'],
+    ['<header class="pageHead">', '</header>'],
+    ['<section class="hero">', '</section>'],
+  ]) {
+    const at = main.indexOf(open);
+    if (at < 0) continue;
+    const end = main.indexOf(close, at);
+    return main.slice(0, end) + button + main.slice(end);
+  }
+  return main;
+}
+
 function shell(s: Shell): string {
   const { c, rel } = s;
   const lang = c.lang;
@@ -295,23 +316,23 @@ ${twitter}
 <link rel="icon" href="/academy/favicon.svg">
 <link rel="stylesheet" href="https://use.typekit.net/mzr4hzv.css">
 <link rel="stylesheet" href="${s.cssHref}">
+<link rel="stylesheet" href="/academy/site-look.css">
 <script>try{var t=localStorage.getItem('bw-academy-theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}</script>
 ${jsonLd(s.graph)}
 </head>
-<body>
-<header class="top">
-<a class="brand" href="${pathOf(lang, '')}"><img src="/academy/favicon.svg" alt="" width="28" height="28"><span>BandWith <b>Academy</b></span></a>
-<nav class="top__nav"><a href="${pathOf(lang, 'faq')}">${esc(t(c, 'FAQ'))}</a><a href="${pathOf(lang, 'glossary')}">${esc(t(c, 'Glossary'))}</a></nav>
-<div class="top__tools"><a class="searchPill" href="${interactive}" aria-label="${esc(t(c, 'Open the interactive guide'))}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg><span>${esc(t(c, 'Open the interactive guide'))}</span></a></div>
-</header>
-<main class="main main--${s.kind === 'index' ? 'home' : s.kind}">
-${s.main}
+<body class="ac">
+<header class="sn" id="sn"><a class="sn__logo" href="https://bandwith.fun/" aria-label="BandWith">${LOGO}<span>BandWith</span></a>
+<nav class="sn__menu" id="sn-menu" aria-label="BandWith"><a href="https://bandwith.fun/#rack">${esc(t(c, 'Features'))}</a><a href="https://bandwith.fun/pricing/">${esc(t(c, 'Pricing'))}</a><a href="${pathOf(lang, '')}" aria-current="page">Academy</a><a href="${pathOf(lang, 'faq')}">${esc(t(c, 'FAQ'))}</a><a href="${pathOf(lang, 'glossary')}">${esc(t(c, 'Glossary'))}</a></nav>
+<a class="sn__btn" href="/">${esc(t(c, 'Start free'))}</a><button class="sn__burger" id="sn-burger" type="button" aria-expanded="false" aria-controls="sn-menu" aria-label="${esc(t(c, 'Menu'))}"><i></i><i></i></button></header>
+<main class="main main--${s.kind === 'index' ? 'home' : s.kind}" id="main">
+${withSearch(s.main, `<a class="gopen" href="${interactive}">${SEARCH}<span>${esc(t(c, 'Search the Academy'))}</span></a>`)}
 </main>
 <footer class="foot">
 <span>BandWith Academy</span>
 <span>${esc(t(c, 'Language'))}: ${langLinks}</span>
 <span><a href="${pathOf(lang, 'glossary')}">${esc(t(c, 'Glossary'))}</a> · <a href="${pathOf(lang, 'faq')}">${esc(t(c, 'FAQ'))}</a> · <a href="/">${esc(t(c, 'Open BandWith'))}</a></span>
 </footer>
+<script>(function(){var b=document.getElementById('sn-burger'),n=document.getElementById('sn');b.onclick=function(){var o=!n.classList.contains('open');n.classList.toggle('open',o);b.setAttribute('aria-expanded',String(o))}})()</script>
 </body>
 </html>
 `;
@@ -416,13 +437,12 @@ function articlePage(c: LangContent, id: string, base: Omit<Shell, 'title' | 'de
       : { '@type': 'TechArticle', ...common };
   const areaPath = pathOf(c.lang, `area/${m.area.id}`);
   const html = `<div class="articleLayout">
+<header class="article__head">${crumbsHtml(c, [{ name: m.area.title, path: areaPath }])}<p class="eyebrow">${esc(t(c, a.kind === 'task' ? 'How to' : 'Guide'))}</p><h1>${esc(a.title)}</h1><p class="lede">${inline(a.summary, ctx)}</p>
+<div class="article__roles"><span class="mini">${esc(t(c, 'For'))}</span>${(['admin', 'member', 'deputy'] as const).map((r) => chip(c, r, a.roles.includes(r))).join('')}</div></header>
 <aside class="toc"><a class="toc__area" href="${areaPath}">← ${esc(m.area.title)}</a><ul>${siblings
     .map((x) => `<li><a href="${pathOf(c.lang, `a/${x.id}`)}"${x.id === id ? ' class="on" aria-current="page"' : ''}>${esc(x.title)}</a></li>`)
     .join('')}</ul></aside>
 <article class="article">
-${crumbsHtml(c, [{ name: m.area.title, path: areaPath }])}
-<header class="article__head"><p class="eyebrow">${esc(t(c, a.kind === 'task' ? 'How to' : 'Guide'))}</p><h1>${esc(a.title)}</h1><p class="lede">${inline(a.summary, ctx)}</p>
-<div class="article__roles"><span class="mini">${esc(t(c, 'For'))}</span>${(['admin', 'member', 'deputy'] as const).map((r) => chip(c, r, a.roles.includes(r))).join('')}</div></header>
 <div class="article__body">
 ${blocks(a.body, ctx)}
 </div>
@@ -478,8 +498,7 @@ function areaPage(c: LangContent, areaId: string, base: Omit<Shell, 'title' | 'd
       breadcrumb(url, [{ name: 'Academy', path: pathOf(c.lang, '') }, { name: m.area.title, path: pathOf(c.lang, base.rel) }]),
     ],
     hash: `#/area/${areaId}`,
-    main: `${crumbsHtml(c, [{ name: m.area.title }])}
-<header class="pageHead"><h1>${esc(m.area.title)}</h1><p class="lede">${esc(m.area.intro)}</p></header>
+    main: `<header class="pageHead">${crumbsHtml(c, [{ name: m.area.title }])}<h1>${esc(m.area.title)}</h1><p class="lede">${esc(m.area.intro)}</p></header>
 ${section('Understand it', refs)}
 ${section('How do I…', tasks)}
 ${m.faq.length ? `<section class="block"><h2 class="mini">${esc(t(c, 'Questions'))}</h2>${faqHtml(c, m.faq, ctx)}</section>` : ''}`,
@@ -517,8 +536,7 @@ function faqPage(c: LangContent, base: Omit<Shell, 'title' | 'description' | 'im
       breadcrumb(url, [{ name: 'Academy', path: pathOf(c.lang, '') }, { name, path: pathOf(c.lang, base.rel) }]),
     ],
     hash: '#/faq',
-    main: `${crumbsHtml(c, [{ name: t(c, 'FAQ') }])}
-<header class="pageHead"><h1>${esc(name)}</h1></header>
+    main: `<header class="pageHead">${crumbsHtml(c, [{ name: t(c, 'FAQ') }])}<h1>${esc(name)}</h1></header>
 ${c.modules
   .filter((m) => m.faq.length)
   .map((m) => `<section class="block"><h2 class="mini">${esc(m.area.title)}</h2>${faqHtml(c, m.faq, ctx)}</section>`)
@@ -562,8 +580,7 @@ function glossaryPage(c: LangContent, base: Omit<Shell, 'title' | 'description' 
       breadcrumb(url, [{ name: 'Academy', path: pathOf(c.lang, '') }, { name, path: pathOf(c.lang, base.rel) }]),
     ],
     hash: '#/glossary',
-    main: `${crumbsHtml(c, [{ name }])}
-<header class="pageHead"><h1>${esc(name)}</h1></header>
+    main: `<header class="pageHead">${crumbsHtml(c, [{ name }])}<h1>${esc(name)}</h1></header>
 <div class="glossary">${[...groups.entries()]
       .map(
         ([k, list]) =>
