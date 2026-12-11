@@ -3524,6 +3524,7 @@ const dict: Dictionary = {
   "Couldn’t check your password: {error}": "No se pudo comprobar tu contraseña: {error}",
   "Use {name} to open your bands.": "Usa {name} para abrir tus bandas.",
   "Enter your account password to open your bands.": "Introduce la contraseña de tu cuenta para abrir tus bandas.",
+  "With no internet, BandWith can’t check your account. Turn on a screen lock (a passcode is enough) in this device’s settings and come back here: it opens with no signal too.": "Sin internet, BandWith no puede comprobar tu cuenta. Activa un bloqueo de pantalla (basta un código) en los ajustes del dispositivo y vuelve aquí: se abre también sin señal.",
   "Sign in again to open your bands.": "Vuelve a iniciar sesión para abrir tus bandas.",
   "Locked": "Bloqueada",
   "Unlock with {name}": "Desbloquear con {name}",

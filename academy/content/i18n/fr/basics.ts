@@ -194,6 +194,7 @@ const basics: AreaText = {
             "Active ou désactive **Verrouillage de l’app**. Pour le désactiver, l’app demande d’abord la même vérification Face ID / empreinte.",
           ],
         },
+        { type: "note", tone: "tip", text: "Sans internet, seule la vérification du téléphone ouvre l’app : un téléphone sans code, empreinte ni visage ne le peut pas. Active un verrouillage de l’écran dans les réglages du téléphone et reviens dans BandWith : il te le demande aussitôt." },
         { type: "note", tone: "tip", text: "Le réglage vaut pour chaque appareil : le désactiver sur ton iPad le laisse actif sur ton téléphone." },
         { type: "note", tone: "privacy", text: "Tant que le verrouillage est actif, le sélecteur d’apps (Récents sur Android) montre un écran BandWith neutre au lieu de tes concerts et de tes montants." },
         {

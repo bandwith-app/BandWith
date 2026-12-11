@@ -194,6 +194,7 @@ const basics: AreaText = {
             "Schalte **App-Sperre** ein oder aus. Zum Ausschalten fragt die App zuerst nach derselben Prüfung per Face ID / Fingerabdruck.",
           ],
         },
+        { type: "note", tone: "tip", text: "Ohne Internet öffnet nur die Prüfung des Telefons die App: Ein Telefon ohne Code, Fingerabdruck oder Gesicht kann das nicht. Richte in den Telefoneinstellungen eine Displaysperre ein und geh zurück zu BandWith: Es fragt sofort danach." },
         { type: "note", tone: "tip", text: "Die Einstellung gilt pro Gerät: Schaltest du sie auf dem iPad aus, bleibt sie auf dem Handy an." },
         { type: "note", tone: "privacy", text: "Solange die App-Sperre an ist, zeigt der App-Umschalter (unter Android „Zuletzt verwendet“) nur einen schlichten BandWith-Bildschirm statt deiner Gigs und Beträge." },
         {

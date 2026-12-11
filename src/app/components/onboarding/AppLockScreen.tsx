@@ -8,6 +8,7 @@ import { DuoAuthLayout } from './DuoAuthLayout';
 import { useAuth } from '@/lib/AuthContext';
 import { supabase } from '@/lib/supabase';
 import { authenticateDevice, getDeviceAuthInfo, type DeviceAuthInfo } from '@/lib/appLock';
+import { useOnline } from '@/app/components/event/useLivePack';
 import { useT } from '@/lib/i18n';
 import { authErrorKind, authErrorMessage } from '@/lib/authErrors';
 
@@ -25,6 +26,7 @@ interface AppLockScreenProps {
 export const AppLockScreen: React.FC<AppLockScreenProps> = ({ onUnlock }) => {
   const t = useT();
   const { user, signOut } = useAuth();
+  const online = useOnline();
   const [info, setInfo] = useState<DeviceAuthInfo | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -33,6 +35,8 @@ export const AppLockScreen: React.FC<AppLockScreenProps> = ({ onUnlock }) => {
   const [revealPassword, setRevealPassword] = useState(false);
   const [checkingPassword, setCheckingPassword] = useState(false);
   const autoPrompted = useRef(false);
+  /** The system said it can't ask, although the check thought it could: don't ask again by itself. */
+  const refused = useRef(false);
   const mounted = useRef(true);
 
   const email = (user?.email || '').toLowerCase();
@@ -75,6 +79,7 @@ export const AppLockScreen: React.FC<AppLockScreenProps> = ({ onUnlock }) => {
       return;
     }
     if (result === 'unavailable') {
+      refused.current = true;
       setInfo((prev) => (prev ? { ...prev, canCheck: false } : prev));
       setShowPassword(true);
       setError(hasPassword ? t('This device can’t check it’s you. Enter your password.') : null);
@@ -82,6 +87,26 @@ export const AppLockScreen: React.FC<AppLockScreenProps> = ({ onUnlock }) => {
     }
     if (result === 'failed') setError(t('Couldn’t check it’s you. Try again.'));
   }, [busy, hasPassword, onUnlock, t]);
+
+  // No screen lock on this device: it can still get one while this screen is up
+  // (Settings, then back here), and it opens the app with no signal too. So the
+  // check runs again on every return; once it can ask, it does (below).
+  const canCheck = info?.canCheck;
+  useEffect(() => {
+    if (canCheck !== false) return;
+    const again = () => {
+      if (refused.current || document.visibilityState !== 'visible') return;
+      void getDeviceAuthInfo().then((res) => {
+        if (!mounted.current || !res.canCheck) return;
+        setError(null);
+        setShowPassword(false);
+        autoPrompted.current = false;
+        setInfo(res);
+      });
+    };
+    document.addEventListener('visibilitychange', again);
+    return () => document.removeEventListener('visibilitychange', again);
+  }, [canCheck]);
 
   // Ask straight away, as the system lock screen does, but only once the launch
   // splash has gone and this screen has painted (never over the animation).
@@ -136,9 +161,11 @@ export const AppLockScreen: React.FC<AppLockScreenProps> = ({ onUnlock }) => {
     ? ''
     : info.canCheck
       ? t('Use {name} to open your bands.', { name: deviceName })
-      : hasPassword
-        ? t('Enter your account password to open your bands.')
-        : t('Sign in again to open your bands.');
+      : !online
+        ? t('With no internet, BandWith can’t check your account. Turn on a screen lock (a passcode is enough) in this device’s settings and come back here: it opens with no signal too.')
+        : hasPassword
+          ? t('Enter your account password to open your bands.')
+          : t('Sign in again to open your bands.');
 
   return (
     <DuoAuthLayout screenKey="app-lock">
