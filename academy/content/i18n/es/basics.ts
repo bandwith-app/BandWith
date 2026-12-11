@@ -1177,7 +1177,7 @@ const basics: AreaText = {
       body: [
         { type: "p", text: "En un móvil ves una pantalla cada vez, con la barra de pestañas abajo. Las hojas suben desde abajo; se cierran con su botón de cerrar, deslizándolas hacia abajo o con Atrás en Android." },
         { type: "p", text: "Si giras el móvil, el diseño sigue siendo el de móvil: un móvil en horizontal nunca es lo bastante ancho para dos paneles. La barra de pestañas se oculta mientras el teclado está abierto para no tapar lo que escribes." },
-        { type: "p", text: "El Live y el monitor de suelo mantienen la pantalla encendida mientras están abiertos." },
+        { type: "p", text: "El Live, el monitor de suelo, la página de una canción y el lector de canciones mantienen la pantalla encendida mientras están abiertos, igual que una grabación mientras suena. Con la app en segundo plano, la pantalla se apaga como siempre." },
       ],
     },
     {

@@ -183,7 +183,7 @@ const music: AreaText = {
       keywords: ["página da música", "ações da música", "opções da música", "opções", "praticar", "ultimate guitar", "marcar como pronta"],
       related: ["read-a-song", "edit-or-delete-a-song", "play-a-song-recording", "chord-editor"],
       body: [
-        { type: "p", text: "Toque em uma música no Repertório para abrir a página dela. A página reúne a música num só lugar: letra e acordes, partitura, áudio e notas." },
+        { type: "p", text: "Toque em uma música no Repertório para abrir a página dela. A página reúne a música num só lugar: letra e acordes, partitura, áudio e notas. Enquanto a página está aberta, a tela fica acesa para você praticar sem tocar nela." },
         {
           type: "list",
           title: "No alto",

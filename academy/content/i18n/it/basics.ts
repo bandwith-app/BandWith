@@ -1188,7 +1188,7 @@ const basics: AreaText = {
       body: [
         { type: "p", text: "Sul telefono vedi una schermata alla volta, con la barra delle schede in basso. I fogli salgono dal basso; li chiudi con il loro pulsante di chiusura, trascinandoli giù o con Indietro su Android." },
         { type: "p", text: "Se giri il telefono, il layout resta quello del telefono: un telefono in orizzontale non è mai abbastanza largo per due riquadri. La barra delle schede si nasconde quando la tastiera è aperta, così non copre quello che scrivi." },
-        { type: "p", text: "Live e la spia da palco tengono lo schermo acceso finché sono aperti." },
+        { type: "p", text: "Live, la spia da palco, la pagina di un brano e il lettore dei brani tengono lo schermo acceso finché sono aperti, e così una registrazione mentre suona. Con l’app in background lo schermo si spegne come sempre." },
       ],
     },
     {
