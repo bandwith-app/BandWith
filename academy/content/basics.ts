@@ -1045,6 +1045,7 @@ const basics: AreaModule = {
         },
         { type: "p", text: "Changes not sent yet are not lost when you sign out. If some are still waiting, the app asks first: **Send now** sends them, **Sign out anyway** keeps them on this device for your account, and they are sent when you sign in again. The cached data of this account is removed from the device, so the next person can't see it. If it fails, the app says **Couldn’t sign out. Try again.**" },
         { type: "p", text: "With quick sign-in on for this account, Face ID still signs you in next time." },
+        { type: "note", tone: "tip", text: "No internet? The app asks first: signing back in needs internet, and your bands, gigs and songs leave the device with the sign-out. **Stay signed in** keeps everything; **Sign out anyway** goes ahead." },
       ],
     },
     {

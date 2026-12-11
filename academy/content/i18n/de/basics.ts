@@ -1038,6 +1038,7 @@ const basics: AreaText = {
         },
         { type: "p", text: "Noch nicht gesendete Änderungen gehen beim Abmelden nicht verloren. Warten noch welche, fragt die App zuerst: **Jetzt senden** sendet sie, **Trotzdem abmelden** behält sie auf diesem Gerät für dein Konto, und sie werden gesendet, wenn du dich wieder anmeldest. Die zwischengespeicherten Daten dieses Kontos werden vom Gerät entfernt, damit die nächste Person sie nicht sieht. Klappt es nicht, meldet die App **Abmelden hat nicht geklappt. Versuch es noch mal.**" },
         { type: "p", text: "Ist die Schnellanmeldung für dieses Konto an, meldet dich Face ID beim nächsten Mal trotzdem an." },
+        { type: "note", tone: "tip", text: "Kein Internet? Die App fragt zuerst: Zum erneuten Anmelden brauchst du Internet, und beim Abmelden werden deine Bands, Gigs und Songs vom Gerät entfernt. **Angemeldet bleiben** behält alles; **Trotzdem abmelden** macht weiter." },
       ],
     },
     {

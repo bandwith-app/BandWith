@@ -1,7 +1,8 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { RefreshCw, LogOut, WifiOff } from '@/app/components/icons';
 import { AuthScreen, Kicker, PillButton } from '@/app/components/bw/Form';
 import { DuoAuthLayout } from './DuoAuthLayout';
+import { useOnline } from '@/app/components/event/useLivePack';
 import { useT } from '@/lib/i18n';
 
 interface BandsLoadErrorProps {
@@ -14,10 +15,16 @@ interface BandsLoadErrorProps {
  * an outdated app). Shown instead of onboarding: "no answer" is not "no
  * bands", and onboarding would offer to start over in solo mode while the
  * user's bands are still there.
+ *
+ * With no internet (owner, 12-11: opened from scratch on a phone where the
+ * bands were never saved): it says they come once back online, and it tries
+ * again by itself when the signal returns.
  */
 export const BandsLoadError: React.FC<BandsLoadErrorProps> = ({ onRetry, onSignOut }) => {
   const t = useT();
   const [retrying, setRetrying] = useState(false);
+  const online = useOnline();
+  const retryRef = useRef<() => Promise<void>>(async () => {});
   const retry = async () => {
     setRetrying(true);
     try {
@@ -26,6 +33,12 @@ export const BandsLoadError: React.FC<BandsLoadErrorProps> = ({ onRetry, onSignO
       setRetrying(false);
     }
   };
+  retryRef.current = retry;
+  useEffect(() => {
+    const back = () => void retryRef.current();
+    window.addEventListener('online', back);
+    return () => window.removeEventListener('online', back);
+  }, []);
   return (
     <DuoAuthLayout screenKey="bands-load-error">
       <AuthScreen
@@ -51,9 +64,11 @@ export const BandsLoadError: React.FC<BandsLoadErrorProps> = ({ onRetry, onSignO
           <div className="w-16 h-16 rounded-[20px] bg-accent text-accent-foreground flex items-center justify-center [@media(max-height:520px)]:hidden">
             <WifiOff className="w-8 h-8" strokeWidth={1.75} aria-hidden />
           </div>
-          <Kicker title={t('Can’t load your bands')} />
+          <Kicker title={online ? t('Can’t load your bands') : t('No internet')} />
           <p className="bw-body-md text-foreground">
-            {t('Your bands and gigs are safe. Check your connection and try again. If it keeps happening, update BandWith to the latest version.')}
+            {online
+              ? t('Your bands and gigs are safe. Check your connection and try again. If it keeps happening, update BandWith to the latest version.')
+              : t('Your bands haven’t been saved on this phone yet. They show up here as soon as you’re back online: no need to sign out.')}
           </p>
         </div>
       </AuthScreen>

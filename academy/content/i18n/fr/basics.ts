@@ -1038,6 +1038,7 @@ const basics: AreaText = {
         },
         { type: "p", text: "Les modifications pas encore envoyées ne sont pas perdues quand tu te déconnectes. S’il en reste en attente, l’app demande d’abord : **Envoyer maintenant** les envoie, **Se déconnecter quand même** les garde sur cet appareil pour ton compte, et elles partent à ta prochaine connexion. Les données en cache de ce compte sont retirées de l’appareil, pour que la personne suivante ne puisse pas les voir. En cas d’échec, l’app affiche **Impossible de se déconnecter. Réessaie.**" },
         { type: "p", text: "Si la connexion rapide est activée pour ce compte, Face ID te reconnecte la prochaine fois." },
+        { type: "note", tone: "tip", text: "Pas d’internet ? L’app demande d’abord : pour te reconnecter il faut internet, et la déconnexion retire tes groupes, concerts et morceaux de l’appareil. **Rester connecté** garde tout ; **Se déconnecter quand même** continue." },
       ],
     },
     {

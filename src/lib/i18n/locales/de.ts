@@ -5851,6 +5851,10 @@ const dict: Dictionary = {
   "Save it to play it with no internet.": "Speichere ihn, um ihn ohne Internet abzuspielen.",
   "Save on this device": "Auf dem Gerät speichern",
   "No internet, and this song isn't saved on this device. Once you're back online, save it from its Audio tab.": "Kein Internet, und dieser Song ist nicht auf diesem Gerät gespeichert. Speichere ihn in seinem Tab Audio, sobald du wieder online bist.",
+  "No internet": "Kein Internet",
+  "Stay signed in": "Angemeldet bleiben",
+  "If you sign out now, you can’t sign back in until you’re online again, and your bands, gigs and songs leave this phone.": "Wenn du dich jetzt abmeldest, kannst du dich erst wieder anmelden, wenn du online bist, und deine Bands, Gigs und Songs werden von diesem Telefon entfernt.",
+  "Your bands haven’t been saved on this phone yet. They show up here as soon as you’re back online: no need to sign out.": "Deine Bands sind noch nicht auf diesem Telefon gespeichert. Sie erscheinen hier, sobald du wieder online bist: Du musst dich nicht abmelden.",
 };
 
 export default dict;

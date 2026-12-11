@@ -11,6 +11,7 @@ import { UpdateRequired } from "./app/components/layout/UpdateRequired";
 import { ApkFarewell } from "./app/components/layout/ApkFarewell";
 import { StoreBanner } from "./app/components/layout/StoreBanner";
 import { UnsentChangesSignOut } from './app/components/layout/UnsentChangesSignOut';
+import { OfflineSignOutSheet } from './app/components/layout/OfflineSignOutSheet';
 import { enableEdgeToEdge } from "./lib/systemBars";
 import { resyncBackdropAfterSplash } from "./lib/androidBackdrop";
 import { installDuoLayout } from "./lib/deviceRegions";
@@ -77,6 +78,8 @@ void localeReady().then(() => createRoot(document.getElementById("root")!).rende
               <StoreBanner />
               {/* Signing out with changes not sent yet asks first. */}
               <UnsentChangesSignOut />
+              {/* Signing out with no internet asks first: getting back in needs it. */}
+              <OfflineSignOutSheet />
             </ErrorBoundary>
           </BandProvider>
         </OnboardingProvider>
