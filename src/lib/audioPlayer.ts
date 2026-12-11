@@ -4,6 +4,7 @@ import { Capacitor } from '@capacitor/core';
 import { savedAudioUrl } from './regiaAudio';
 import { googleDriveFileId, playableAudioUrl, resolveSongFileUrl } from './services/songFiles';
 import { t } from '@/lib/i18n';
+import { holdKeepAwake } from './keepAwake';
 
 /**
  * One in-app audio player for song recordings (stored files and https links,
@@ -42,8 +43,16 @@ export interface PlayerState {
 
 let state: PlayerState = { track: null, status: 'idle', position: 0, duration: 0, error: null, sourceUrl: null };
 const listeners = new Set<() => void>();
+// Practising along with the recording or a backing track: the screen stays
+// on while it plays (owner, 12-11), and may sleep once it pauses, ends or stops.
+let releaseAwake: (() => void) | null = null;
 const set = (patch: Partial<PlayerState>) => {
   state = { ...state, ...patch };
+  if (state.status === 'playing' && !releaseAwake) releaseAwake = holdKeepAwake();
+  else if (state.status !== 'playing' && releaseAwake) {
+    releaseAwake();
+    releaseAwake = null;
+  }
   listeners.forEach((l) => l());
 };
 

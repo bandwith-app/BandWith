@@ -163,7 +163,7 @@ const music: AreaText = {
       keywords: ["página de la canción", "acciones de la canción", "opciones de la canción", "opciones", "practicar", "ultimate guitar", "marcar como lista"],
       related: ["read-a-song", "edit-or-delete-a-song", "play-a-song-recording", "chord-editor"],
       body: [
-        { type: "p", text: "Toca una canción en el Repertorio para abrir su página. La página reúne la canción en un solo lugar: letra y acordes, partitura, audio y notas." },
+        { type: "p", text: "Toca una canción en el Repertorio para abrir su página. La página reúne la canción en un solo lugar: letra y acordes, partitura, audio y notas. Mientras la página está abierta, la pantalla sigue encendida para que practiques sin tocarla." },
         {
           type: "list",
           title: "Arriba",

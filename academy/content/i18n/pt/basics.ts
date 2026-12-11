@@ -1188,7 +1188,7 @@ const basics: AreaText = {
       body: [
         { type: "p", text: "No celular, você vê uma tela de cada vez com a barra de abas embaixo. Os painéis sobem da parte de baixo; você os fecha com o botão de fechar, deslizando para baixo ou com Voltar no Android." },
         { type: "p", text: "Se você girar o celular, o layout continua o de celular: em paisagem, um celular nunca é largo o bastante para dois painéis. A barra de abas some enquanto o teclado está aberto, para não cobrir o que você digita." },
-        { type: "p", text: "O Live e o retorno de palco mantêm a tela acesa enquanto estão abertos." },
+        { type: "p", text: "O Live, o retorno de palco, a página de uma música e o leitor de músicas mantêm a tela acesa enquanto estão abertos, assim como uma gravação enquanto toca. Com o app em segundo plano, a tela apaga como sempre." },
       ],
     },
     {
