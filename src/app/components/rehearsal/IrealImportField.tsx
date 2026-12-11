@@ -3,7 +3,7 @@ import { FileText, Music2, X } from '@/app/components/icons';
 import { IconButton, PillButton } from '@/app/components/bw';
 import { chartSource, chartSummary } from '@/app/components/ui/ChordChart';
 import { chartBarCount, type SongChart } from '@/lib/ireal';
-import { openLyrics } from '@/lib/lyrics';
+import { lyricsSummary, openLyrics } from '@/lib/lyrics';
 import { normalizeLyrics } from '@/lib/songFormat';
 import { useT } from '@/lib/i18n';
 import type { ImportedSong } from '@/lib/songImport';
@@ -34,9 +34,7 @@ export const IrealImportField: React.FC<{
 
   const sheet = <ChordImportSheet open={open} onClose={() => setOpen(false)} onPick={onImport} title={title} hasLyrics={hasLyrics} />;
 
-  const lines = normalizeLyrics(lyrics)?.split('\n').map((l) => l.trim()).filter(Boolean) ?? [];
-  // The first words, past "Verse 1" and the like.
-  const first = (lines.find((l) => !/^\[?[\p{L} ]+\d*\]?:?$/u.test(l) || l.split(/\s+/).length > 3) ?? lines[0] ?? '').replace(/\[[^\]]*\]/g, '').trim();
+  const { first, lines } = lyricsSummary(normalizeLyrics(lyrics));
   const lyricsCard = hasLyrics ? (
     <div role="group" aria-label={t('Lyrics')} className="flex flex-col gap-3 p-4 rounded-[24px] bg-card text-card-foreground">
       <div className="flex items-start gap-3">
@@ -45,7 +43,7 @@ export const IrealImportField: React.FC<{
           <span className="bw-label-sm text-muted-foreground">{t('Lyrics')}</span>
           <span className="bw-label-md truncate">{first}</span>
           <span className="bw-body-sm text-muted-foreground">
-            {[lines.length === 1 ? t('1 line') : t('{count} lines', { count: lines.length }), savedBy].filter(Boolean).join(' · ')}
+            {[lines === 0 ? null : lines === 1 ? t('1 line') : t('{count} lines', { count: lines }), savedBy].filter(Boolean).join(' · ')}
           </span>
         </span>
         <IconButton label={t('Remove lyrics')} size="sm" icon={<X />} onClick={onRemoveLyrics} />

@@ -28,8 +28,13 @@ describe('imported lyrics in the song form', () => {
     rerender(field('Verse 1\nDeep in the night\nUnder the Harlem light', onRemove));
     const card = screen.getByRole('group', { name: 'Lyrics' });
     expect(card.textContent).toContain('Deep in the night');
-    expect(card.textContent).toContain('3 lines');
+    expect(card.textContent).toContain('2 lines');
     expect(card.textContent).toContain('Saved when you add the song');
+    // As the import stores them: the card shows the words, not "# Verse" or the chords.
+    rerender(field('# Verse\n[Am]First line [G]of the song\nAm  G  C\nSecond line\n\n# Chorus\nSing it again', onRemove));
+    expect(card.textContent).toContain('First line of the song');
+    expect(card.textContent).not.toMatch(/#|Verse/);
+    expect(card.textContent).toContain('3 lines');
     fireEvent.click(screen.getByRole('button', { name: 'Remove lyrics' }));
     expect(onRemove).toHaveBeenCalled();
   });

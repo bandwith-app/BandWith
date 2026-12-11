@@ -229,6 +229,21 @@ export function withRowChords(parts: ChordRowPart[], chords: string[]): string {
   return chordRowText(out);
 }
 
+/** A section name typed without brackets: "Verse 1", "Chorus:", "Ritornello x2". */
+const BARE_SECTION =
+  /^\s*(?:pre[- ]?|post[- ]?)?(?:verse|chorus|bridge|intro|outro|refrain|hook|solo|interlude|instrumental|strofa|ritornello|ponte|finale|estrofa|verso|estribillo|coro|puente|couplet|pont|strophe|refrão)\s*\d*\s*(?:\(?x\s?\d+\)?)?\s*:?\s*$/i;
+
+/** For a song's lyrics in one line: its first sung line and how many there are (no section names, no rows of chords only). */
+export function lyricsSummary(raw: string | null | undefined): { first: string; lines: number } {
+  const sections = parseLyrics(raw);
+  const sung = sections
+    .flatMap((s) => s.lines)
+    .filter((l) => l.trim() && !chordRow(l) && !BARE_SECTION.test(l))
+    .map((l) => (splitChords(l)?.map((p) => p.text).join('') ?? l).replace(/\s+/g, ' ').trim())
+    .filter(Boolean);
+  return { first: sung[0] ?? sections[0]?.name ?? '', lines: sung.length };
+}
+
 export type InlinePart = { text: string; bold?: boolean; italic?: boolean };
 
 /** `**bold**`, `*italic*` / `_italic_` → parts (no HTML is ever produced). */
