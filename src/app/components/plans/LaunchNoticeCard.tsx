@@ -3,6 +3,7 @@ import { Crown, X } from '@/app/components/icons';
 import { usePlan } from '@/lib/usePlan';
 import { noticeDate, planNotice } from '@/lib/planText';
 import { useT } from '@/lib/i18n';
+import { useCardOpen } from '@/app/hooks/useCardOpen';
 
 const dismissKey = (bandId: string, date: string) => `bw-plan-notice:${bandId}:${date}`;
 const isDismissed = (bandId: string, date: string) => {
@@ -23,6 +24,8 @@ export const LaunchNoticeCard: React.FC<{ bandId: string; onOpenPlan?: () => voi
   const t = useT();
   const notice = planNotice(usePlan(bandId));
   const [hidden, setHidden] = useState(false);
+  // A tap anywhere on the card opens the plan; the X keeps its own action.
+  const card = useCardOpen(onOpenPlan);
   if (!notice || hidden || isDismissed(bandId, notice.date)) return null;
 
   const dismiss = () => {
@@ -35,9 +38,9 @@ export const LaunchNoticeCard: React.FC<{ bandId: string; onOpenPlan?: () => voi
   };
 
   return (
-    <div role="note" className="bg-accent text-accent-foreground rounded-[24px] p-4 flex items-start gap-3" data-testid="plan-launch-notice">
+    <div {...card} role="note" className="bg-accent text-accent-foreground rounded-[24px] p-4 flex items-start gap-3" data-testid="plan-launch-notice">
       <Crown aria-hidden className="w-[22px] h-[22px] shrink-0 mt-0.5" />
-      <button type="button" onClick={onOpenPlan} className="flex flex-col gap-1 min-w-0 flex-1 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-[12px]">
+      <button type="button" data-card-primary onClick={onOpenPlan} className="flex flex-col gap-1 min-w-0 flex-1 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-[12px]">
         <span className="bw-label-md">{t('Plans start on {date}', { date: noticeDate(notice) })}</span>
         <span className="bw-body-sm">{t('Free stays free, with every tool. Pro and Bandleader add more room for busy bands.')}</span>
       </button>

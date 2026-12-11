@@ -284,7 +284,7 @@ const basics: AreaModule = {
           title: "In this version",
           items: [
             "**The new Live**: One **Play** starts the song for the whole band, with a count-in. Follow keeps up even without signal (over Bluetooth), chords change right on the beat, and on iPad and Duo the full screen keeps the setlist next to the song (see [[stage-mode]]).",
-            "**Your turn, at the top of Home**: Home opens with one list of what needs you: gigs to confirm, payouts, polls, songs to practice, invites. Each line has its own button; when it’s empty, you’re all caught up (see [[home-screen]]).",
+            "**Your turn, at the top of Home**: Home opens with one list of what needs you: gigs to confirm, payouts, polls, songs to practice, invites. Tap a line, or its button, to act on it; when it’s empty, you’re all caught up (see [[home-screen]]).",
             "**Every song has its page**: tap a song in the Repertoire to open it: lyrics and chords, chart, audio, band notes, your notes and Practice. Edit and Delete are under Options (see [[song-menu-actions]]).",
             "**Undo instead of “Are you sure?”**: delete a song, a setlist or a piece of gear and **Undo** stays at the bottom for 10 seconds. Anything an upcoming gig uses still asks first, naming the gigs (see [[edit-or-delete-a-song]], [[delete-a-setlist]], [[add-gear]]).",
             "**To practice, tidier**: Home shows one line per song. Hide a song from Home and find all its notes again on the **To practice** page, also from Repertoire (see [[stage-mode]]).",
@@ -529,7 +529,7 @@ const basics: AreaModule = {
             ["**Quick Actions**", "**Repertoire**, **Members**, **Gear list**, **To-do lists**, **Contracts**, **Analytics**", "**Repertoire**, **Members**, **Gear list**, **To-do lists**"],
           ],
         },
-        { type: "p", text: "**Your turn** has one line for each thing that waits on you, and each line has its own button:" },
+        { type: "p", text: "**Your turn** has one line for each thing that waits on you. A tap anywhere on a line does what its button says:" },
         {
           type: "table",
           head: ["Line", "Who sees it", "Its button"],
@@ -560,7 +560,7 @@ const basics: AreaModule = {
           title: "What you can tap",
           items: [
             "**Calendar** next to **Next up** opens the calendar.",
-            "On the **Next up** card, **Open** opens the event and **Directions** opens its place in your maps app.",
+            "A tap anywhere on the **Next up** card, or on **Open**, opens the event; **Directions** opens its place in your maps app.",
             "On the day of the event the card says **Today** and its big button is **Live**, which opens the event in Live ([[stage-mode]]).",
             "A row in **Coming up** opens that event.",
             "**CONFIRMED GIGS** and **UPCOMING REHEARSALS** open the calendar filtered to that kind. **ACTIVE QUOTES** and **REVENUE** (admins) open the quotes and finance cards.",
@@ -569,7 +569,7 @@ const basics: AreaModule = {
         },
         { type: "note", tone: "privacy", text: "Members never see other people's fees, quote totals or the band's revenue on Home. Their money cards count only their own fees." },
         { type: "p", text: "No dates ahead? Under **Next up**, admins see **No upcoming dates** with **New gig** and **Date on hold**; members see **No new dates yet**." },
-        { type: "p", text: "A new band with nothing planned shows its admin **Get started** with three steps: **Add your songs**, **Invite the band** and **Add your first date**. The steps leave once the band has songs and a second member, or a first date." },
+        { type: "p", text: "A new band with nothing planned shows its admin **Get started** with three steps: **Add your songs**, **Invite the band** and **Add your first date**; tap a step to do it. The steps leave once the band has songs and a second member, or a first date." },
         {
           type: "devices",
           rows: [
@@ -1045,6 +1045,7 @@ const basics: AreaModule = {
         },
         { type: "p", text: "Changes not sent yet are not lost when you sign out. If some are still waiting, the app asks first: **Send now** sends them, **Sign out anyway** keeps them on this device for your account, and they are sent when you sign in again. The cached data of this account is removed from the device, so the next person can't see it. If it fails, the app says **Couldn’t sign out. Try again.**" },
         { type: "p", text: "With quick sign-in on for this account, Face ID still signs you in next time." },
+        { type: "note", tone: "tip", text: "No internet? The app asks first: signing back in needs internet, and your bands, gigs and songs leave the device with the sign-out. **Stay signed in** keeps everything; **Sign out anyway** goes ahead." },
       ],
     },
     {
@@ -1195,7 +1196,7 @@ const basics: AreaModule = {
       body: [
         { type: "p", text: "On a phone you see one screen at a time with the tab bar at the bottom. Sheets slide up from the bottom; you close them with their close button, by swiping them down, or with Back on Android." },
         { type: "p", text: "Turn the phone sideways and the layout stays the phone layout: a phone in landscape is never wide enough for two panes. The tab bar hides while the keyboard is up so it doesn't cover what you type." },
-        { type: "p", text: "Live and the floor wedge keep the screen awake while they are open." },
+        { type: "p", text: "Live, the floor wedge, a song’s page and the song reader keep the screen awake while they are open, and so does a recording while it plays. In the background the screen sleeps as usual." },
       ],
     },
     {

@@ -9,6 +9,7 @@ import { useT, intlLocale } from '@/lib/i18n';
 import type { ChatEventContext } from '@/lib/chatEventContext';
 import type { LineupSummary } from '@/lib/lineupSoFar';
 import { clockLabel } from '@/lib/clock';
+import { useCardOpen } from '@/app/hooks/useCardOpen';
 
 /**
  * The event beside its chat thread (Figma "Duo · Next / Chat – event context",
@@ -47,11 +48,14 @@ export const ChatEventContextPane: React.FC<{
     variant === 'tablet' && d.end && { k: t('Out'), v: clockLabel(d.end) },
   ].filter(Boolean) as { k: string; v: string }[];
   const inCount = lineup?.counts.in ?? 0;
+  // Tablet: a tap anywhere on the hero opens the gig, as "Open gig" does.
+  const hero = useCardOpen(variant === 'tablet' ? onOpen : undefined);
 
   return (
     <div className="flex flex-col min-h-full">
       {/* Hero in the event colour */}
       <section
+        {...hero}
         className="px-4 pb-10 flex flex-col gap-3"
         // Clear of the status bar: on the iPad this pane runs to the top edge.
         style={{ paddingTop: 'calc(var(--safe-top) + 16px)', backgroundColor: `var(--accent-${kind})`, color: `var(--accent-${kind}-fg)` }}
@@ -81,6 +85,7 @@ export const ChatEventContextPane: React.FC<{
             size="md"
             className="mt-1"
             trailingIcon={<ArrowUpRight className="w-4 h-4" />}
+            data-card-primary
             onClick={onOpen}
           >
             {t('Open gig')}

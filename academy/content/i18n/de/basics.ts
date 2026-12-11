@@ -277,7 +277,7 @@ const basics: AreaText = {
           title: "In dieser Version",
           items: [
             "**Das neue Live**: ein **Play** startet den Song für die ganze Band, mit Einzählen. Leader folgen bleibt auch ohne Netz dran (über Bluetooth), Akkorde wechseln genau auf dem Schlag, und auf iPad und Duo zeigt der Vollbildmodus die Setlist neben dem Song (siehe [[stage-mode]]).",
-            "**Du bist dran, oben auf Start**: Start öffnet mit einer Liste von allem, was auf dich wartet: Gigs zum Bestätigen, Auszahlungen, Umfragen, Songs zum Üben, Einladungen. Jede Zeile hat ihren eigenen Button; ist sie leer, bist du auf dem neuesten Stand (siehe [[home-screen]]).",
+            "**Du bist dran, oben auf Start**: Start öffnet mit einer Liste von allem, was auf dich wartet: Gigs zum Bestätigen, Auszahlungen, Umfragen, Songs zum Üben, Einladungen. Tippe auf eine Zeile oder ihren Button, um sie zu erledigen; ist sie leer, bist du auf dem neuesten Stand (siehe [[home-screen]]).",
             "**Jeder Song hat seine Seite**: Tippe im Repertoire auf einen Song, um ihn zu öffnen: Text und Akkorde, Noten, Audio, Band-Notizen, deine Notizen und Üben. Ändern und Löschen findest du unter Optionen (siehe [[song-menu-actions]]).",
             "**Rückgängig statt „Bist du sicher?“**: Lösch einen Song, eine Setlist oder ein Equipment, und **Rückgängig** bleibt 10 Sekunden unten. Was ein kommender Gig braucht, fragt weiterhin vorher und nennt die Gigs (siehe [[edit-or-delete-a-song]], [[delete-a-setlist]], [[add-gear]]).",
             "**Zum Üben, aufgeräumter**: Start zeigt eine Zeile pro Song. Blende einen Song auf Start aus und finde alle seine Notizen auf der Seite **Zum Üben** wieder, auch über das Repertoire (siehe [[stage-mode]]).",
@@ -522,7 +522,7 @@ const basics: AreaText = {
             ["**Schnellzugriff**", "**Repertoire**, **Mitglieder**, **Equipment**, **To-dos**, **Verträge**, **Statistiken**", "**Repertoire**, **Mitglieder**, **Equipment**, **To-dos**"],
           ],
         },
-        { type: "p", text: "**Du bist dran** hat eine Zeile für jede Sache, die auf dich wartet, und jede Zeile hat ihren eigenen Button:" },
+        { type: "p", text: "**Du bist dran** hat eine Zeile für jede Sache, die auf dich wartet. Ein Tipp irgendwo auf eine Zeile macht, was ihr Button sagt:" },
         {
           type: "table",
           head: ["Zeile", "Wer sie sieht", "Ihr Button"],
@@ -553,7 +553,7 @@ const basics: AreaText = {
           title: "Was du antippen kannst",
           items: [
             "**Kalender** neben **Als Nächstes** öffnet den Kalender.",
-            "Auf der Karte **Als Nächstes** öffnet **Öffnen** den Termin und **Route** den Ort in deiner Karten-App.",
+            "Ein Tipp irgendwo auf die Karte **Als Nächstes** oder auf **Öffnen** öffnet den Termin; **Route** öffnet den Ort in deiner Karten-App.",
             "Am Tag des Termins zeigt die Karte **Heute** und ihr großer Button ist **Live**, der den Termin in Live öffnet ([[stage-mode]]).",
             "Eine Zeile unter **Demnächst** öffnet diesen Termin.",
             "**BESTÄTIGTE GIGS** und **NÄCHSTE PROBEN** öffnen den Kalender, gefiltert auf diese Art. **OFFENE ANGEBOTE** und **EINNAHMEN** (Admins) öffnen die Karten zu Angeboten und Finanzen.",
@@ -562,7 +562,7 @@ const basics: AreaText = {
         },
         { type: "note", tone: "privacy", text: "Mitglieder sehen auf Start nie die Gagen anderer, Angebotssummen oder die Einnahmen der Band. Ihre Geld-Karten zählen nur ihre eigenen Gagen." },
         { type: "p", text: "Keine Termine in Sicht? Unter **Als Nächstes** sehen Admins **Keine anstehenden Termine** mit **Neuer Gig** und **Termin vormerken**; Mitglieder sehen **Noch keine neuen Termine**." },
-        { type: "p", text: "Eine neue Band ohne Pläne zeigt ihrem Admin **Loslegen** mit drei Schritten: **Füge eure Songs hinzu**, **Lade die Band ein** und **Füge den ersten Termin hinzu**. Die Schritte verschwinden, sobald die Band Songs und ein zweites Mitglied hat oder einen ersten Termin." },
+        { type: "p", text: "Eine neue Band ohne Pläne zeigt ihrem Admin **Loslegen** mit drei Schritten: **Füge eure Songs hinzu**, **Lade die Band ein** und **Füge den ersten Termin hinzu**; tippe auf einen Schritt, um ihn zu erledigen. Die Schritte verschwinden, sobald die Band Songs und ein zweites Mitglied hat oder einen ersten Termin." },
         {
           type: "devices",
           rows: [
@@ -1038,6 +1038,7 @@ const basics: AreaText = {
         },
         { type: "p", text: "Noch nicht gesendete Änderungen gehen beim Abmelden nicht verloren. Warten noch welche, fragt die App zuerst: **Jetzt senden** sendet sie, **Trotzdem abmelden** behält sie auf diesem Gerät für dein Konto, und sie werden gesendet, wenn du dich wieder anmeldest. Die zwischengespeicherten Daten dieses Kontos werden vom Gerät entfernt, damit die nächste Person sie nicht sieht. Klappt es nicht, meldet die App **Abmelden hat nicht geklappt. Versuch es noch mal.**" },
         { type: "p", text: "Ist die Schnellanmeldung für dieses Konto an, meldet dich Face ID beim nächsten Mal trotzdem an." },
+        { type: "note", tone: "tip", text: "Kein Internet? Die App fragt zuerst: Zum erneuten Anmelden brauchst du Internet, und beim Abmelden werden deine Bands, Gigs und Songs vom Gerät entfernt. **Angemeldet bleiben** behält alles; **Trotzdem abmelden** macht weiter." },
       ],
     },
     {
@@ -1188,7 +1189,7 @@ const basics: AreaText = {
       body: [
         { type: "p", text: "Auf dem Handy siehst du einen Bildschirm nach dem anderen, mit der Tab-Leiste unten. Fenster gleiten von unten herein; du schließt sie mit ihrem Schließen-Button, durch Wischen nach unten oder unter Android mit Zurück." },
         { type: "p", text: "Drehst du das Handy quer, bleibt es beim Handy-Layout: Ein Handy im Querformat ist nie breit genug für zwei Bereiche. Die Tab-Leiste verschwindet, solange die Tastatur offen ist, damit sie nicht verdeckt, was du tippst." },
-        { type: "p", text: "Live und Bühnenmonitor halten den Bildschirm wach, solange sie offen sind." },
+        { type: "p", text: "Live, Bühnenmonitor, die Seite eines Songs und der Song-Reader halten den Bildschirm wach, solange sie offen sind, ebenso eine Aufnahme, solange sie läuft. Im Hintergrund geht der Bildschirm wie gewohnt aus." },
       ],
     },
     {

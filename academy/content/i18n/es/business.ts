@@ -137,7 +137,7 @@ const business: AreaText = {
           type: "steps",
           title: "Responde a una fecha en reserva (miembros)",
           items: [
-            "Abre Inicio. En la lista de arriba (Te toca), **Posible concierto** muestra el día, la hora y el lugar: toca **Responder** para abrir la tarjeta **Posible concierto – reserva la fecha**. También recibes una notificación y una push; al tocarla se abre la misma tarjeta.",
+            "Abre Inicio. En la lista de arriba (Te toca), **Posible concierto** muestra el día, la hora y el lugar: toca la línea (o **Responder**) para abrir la tarjeta **Posible concierto – reserva la fecha**. También recibes una notificación y una push; al tocarla se abre la misma tarjeta.",
             "Toca **Estoy libre** o **No puedo**.",
             "Puedes cambiar tu respuesta hasta que se confirme el concierto. La tarjeta también está en ese día de tu calendario.",
           ],
@@ -887,7 +887,7 @@ const business: AreaText = {
           type: "steps",
           title: "Paga a un músico o a todos (admins)",
           items: [
-            "En Inicio, en **Te toca**, toca **Pagar** en **Pagos pendientes**. También puedes abrir el concierto y tocar **CACHÉ Y PAGOS**.",
+            "En Inicio, en **Te toca**, toca **Pagos pendientes** (o su botón **Pagar**). También puedes abrir el concierto y tocar **CACHÉ Y PAGOS**.",
             "La hoja **Caché y pagos** muestra el **Caché de la banda**, **PAGOS PENDIENTES · {count}** con el importe y cada músico con su caché y **PAGADO** o **PENDIENTE**.",
             "Toca el interruptor redondo junto a un músico para marcarlo como pagado, o tócalo otra vez para deshacerlo. Al marcarlo como pagado, un panel pregunta cómo y cuándo ([[how-a-musician-was-paid]]).",
             "O toca **MARCAR TODO COMO PAGADO**. Marca a los músicos a los que se debe: los que confirmaron, tienen un caché mayor que cero y aún no están pagados. Los que no han confirmado se quedan como están.",
@@ -1026,7 +1026,7 @@ const business: AreaText = {
             ["**Eventos totales**, **Confirmados**, **Próximos**", "Cuántos eventos tiene la banda, cuántos están confirmados y cuántos están por llegar."],
             ["**Ingresos vs periodo anterior**", "La variación porcentual de los ingresos, «--» cuando no hay nada que comparar."],
             ["**Entradas y salidas**", "Los últimos seis meses por fecha de pago: entran los pagos de los clientes, salen los músicos y los gastos, con los totales del año debajo. Toca un mes para abrirlo en el calendario."],
-            ["**Clientes que deben**", "Quién debe aún dinero a la banda, con los retrasados primero, con **Pedir el saldo** o **Enviar un recordatorio**."],
+            ["**Clientes que deben**", "Quién debe aún dinero a la banda, con los retrasados primero, con **Pedir el saldo** o **Enviar un recordatorio**; un toque en la fila abre la hoja del saldo final."],
             ["**Beneficio por concierto**", "El caché de cada concierto menos sus músicos y sus gastos."],
             ["**Ingresos por tipo de evento**", "Los conciertos cerrados de este año agrupados por tipo (boda, empresa, fiesta privada, festival, club, bar, concierto, otro), de mayor a menor, con el número de conciertos, el importe y su porcentaje. Los ensayos y los conciertos personales quedan fuera."],
             ["**Pagos pendientes**", "Una tarjeta por cada concierto terminado que aún debe dinero a los músicos: a quién se debe qué, el total y **MARCAR TODO COMO PAGADO**."],
@@ -1208,7 +1208,7 @@ const business: AreaText = {
           ],
         },
         { type: "p", text: "Tú apareces primero, y luego los miembros activos por número de conciertos. Las personas que dejaron la banda aparecen al final con **Antiguo miembro**." },
-        { type: "p", text: "En tu propia fila, **Mi dinero** abre tus conciertos, tus cachés y tu extracto ([[my-money]])." },
+        { type: "p", text: "Un toque en tu propia fila, o en **Mi dinero** dentro de ella, abre tus conciertos, tus cachés y tu extracto ([[my-money]])." },
         {
           type: "roles",
           rows: [

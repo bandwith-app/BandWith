@@ -138,7 +138,7 @@ const business: AreaText = {
           type: "steps",
           title: "Répondre à une date en option (membres)",
           items: [
-            "Ouvre l’accueil. Dans la liste du haut (À vous), **Concert possible** affiche le jour, l’heure et le lieu : touche **Répondre** pour ouvrir la carte **Concert possible – garde la date libre**. Tu reçois aussi une notification et un push ; les toucher ouvre la même carte.",
+            "Ouvre l’accueil. Dans la liste du haut (À vous), **Concert possible** affiche le jour, l’heure et le lieu : touche la ligne (ou **Répondre**) pour ouvrir la carte **Concert possible – garde la date libre**. Tu reçois aussi une notification et un push ; les toucher ouvre la même carte.",
             "Touche **Je suis libre** ou **Je ne peux pas**.",
             "Tu peux changer ta réponse tant que le concert n’est pas confirmé. La carte est aussi sur ce jour dans ton calendrier.",
           ],
@@ -892,7 +892,7 @@ const business: AreaText = {
           type: "steps",
           title: "Payer un musicien ou tous (admins)",
           items: [
-            "Sur l’accueil, dans **À vous**, touche **Payer** sur **Paiements à faire**. Tu peux aussi ouvrir le concert et toucher **CACHET & PAIEMENTS**.",
+            "Sur l’accueil, dans **À vous**, touche **Paiements à faire** (ou son bouton **Payer**). Tu peux aussi ouvrir le concert et toucher **CACHET & PAIEMENTS**.",
             "La feuille **Cachet & paiements** montre le **Cachet du groupe**, **PAIEMENTS À FAIRE · {count}** avec le montant, et chaque musicien avec son cachet et **PAYÉ** ou **EN ATTENTE**.",
             "Touche l’interrupteur rond à côté d’un musicien pour le marquer payé, ou touche-le de nouveau pour annuler. Quand tu le marques payé, un panneau demande comment et quand ([[how-a-musician-was-paid]]).",
             "Ou touche **TOUT MARQUER COMME PAYÉ**. Cela marque les musiciens à qui un paiement est dû : ceux qui ont confirmé, ont un cachet supérieur à zéro et ne sont pas encore payés. Ceux qui n’ont pas confirmé restent tels quels.",
@@ -1033,7 +1033,7 @@ const business: AreaText = {
             ["**Total événements**, **Confirmés**, **À venir**", "Combien d’événements le groupe a, combien sont confirmés, combien sont encore à venir."],
             ["**Recettes vs période précédente**", "L’évolution des recettes en pourcentage, « -- » quand il n’y a rien à comparer."],
             ["**Entrées et sorties**", "Les six derniers mois par date de paiement : les paiements des clients en entrée, les musiciens et les dépenses en sortie, avec les totaux de l’année en dessous. Touche un mois pour l’ouvrir dans le calendrier."],
-            ["**Clients qui doivent payer**", "Qui doit encore de l’argent au groupe, les retardataires en premier, avec **Demander le solde** ou **Envoyer un rappel**."],
+            ["**Clients qui doivent payer**", "Qui doit encore de l’argent au groupe, les retardataires en premier, avec **Demander le solde** ou **Envoyer un rappel** ; toucher la ligne ouvre le panneau du solde final."],
             ["**Bénéfice par concert**", "Le cachet de chaque concert moins ses musiciens et ses dépenses."],
             ["**Revenus par type d'événement**", "Les concerts réservés de l’année regroupés par type (mariage, entreprise, soirée privée, festival, club, bar, concert, autre), du plus élevé au plus bas, avec le nombre de concerts, le montant et sa part. Les répétitions et les concerts perso ne sont pas comptés."],
             ["**Paiements à faire**", "Une carte par concert terminé qui doit encore de l’argent à des musiciens : qui doit recevoir quoi, le total, et **TOUT MARQUER COMME PAYÉ**."],
@@ -1215,7 +1215,7 @@ const business: AreaText = {
           ],
         },
         { type: "p", text: "Tu apparais en premier, puis les membres actifs par nombre de concerts. Les personnes qui ont quitté le groupe sont listées en dernier avec **Ancien membre**." },
-        { type: "p", text: "Sur ta propre ligne, **Mon argent** ouvre tes concerts, tes cachets et ton relevé ([[my-money]])." },
+        { type: "p", text: "Toucher ta propre ligne, ou **Mon argent** dedans, ouvre tes concerts, tes cachets et ton relevé ([[my-money]])." },
         {
           type: "roles",
           rows: [

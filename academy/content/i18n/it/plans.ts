@@ -154,7 +154,7 @@ export const plansTexts: AreaText['articles'] = [
         items: [
           "Non serve una carta, e alla fine della prova non viene addebitato nulla.",
           "Ogni account può avviare una sola prova. Una band che ha già avuto un piano non ha la prova.",
-          "Nell’ultima settimana un riquadro nella Home dice quando finisce la prova, e una notifica arriva 7 giorni e 1 giorno prima.",
+          "Nell’ultima settimana un riquadro nella Home dice quando finisce la prova (un tocco sul riquadro apre il piano), e una notifica arriva 7 giorni e 1 giorno prima.",
           "Quando finisce, la band torna su Free: non si cancella nulla. Per tenere Pro, sceglilo prima della fine ([[choose-a-plan]]).",
         ],
       },

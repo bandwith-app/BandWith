@@ -277,7 +277,7 @@ const basics: AreaText = {
           title: "In questa versione",
           items: [
             "**Il nuovo Live**: un solo **Play** fa partire il brano per tutta la band, con il conteggio. Segui il leader resta al passo anche senza campo (via Bluetooth), gli accordi cambiano esattamente sul tempo e su iPad e Duo lo schermo intero tiene la scaletta accanto al brano (vedi [[stage-mode]]).",
-            "**Tocca a te, in cima alla Home**: la Home si apre con un’unica lista di ciò che aspetta te: gig da confermare, pagamenti, sondaggi, brani da studiare, inviti. Ogni riga ha il suo pulsante; quando è vuota, sei in pari (vedi [[home-screen]]).",
+            "**Tocca a te, in cima alla Home**: la Home si apre con un’unica lista di ciò che aspetta te: gig da confermare, pagamenti, sondaggi, brani da studiare, inviti. Tocca una riga, o il suo pulsante, per occupartene; quando è vuota, sei in pari (vedi [[home-screen]]).",
             "**Ogni brano ha la sua pagina**: tocca un brano nel Repertorio per aprirlo: testo e accordi, spartito, audio, note della band, le tue note e Studia. Modifica ed Elimina sono in Opzioni (vedi [[song-menu-actions]]).",
             "**Annulla invece di “Sei sicuro?”**: elimina un brano, una scaletta o un’attrezzatura e **Annulla** resta in basso per 10 secondi. Quello che serve a un gig in arrivo chiede ancora prima, con i nomi dei gig (vedi [[edit-or-delete-a-song]], [[delete-a-setlist]], [[add-gear]]).",
             "**Da studiare, più in ordine**: la Home mostra una riga per brano. Nascondi un brano dalla Home e ritrova tutte le sue note nella pagina **Da studiare**, anche dal Repertorio (vedi [[stage-mode]]).",
@@ -522,7 +522,7 @@ const basics: AreaText = {
             ["**Azioni rapide**", "**Repertorio**, **Membri**, **Strumenti**, **Checklist**, **Contratti**, **Statistiche**", "**Repertorio**, **Membri**, **Strumenti**, **Checklist**"],
           ],
         },
-        { type: "p", text: "**Tocca a te** ha una riga per ogni cosa che aspetta te, e ogni riga ha il suo pulsante:" },
+        { type: "p", text: "**Tocca a te** ha una riga per ogni cosa che aspetta te. Un tocco in qualsiasi punto di una riga fa ciò che dice il suo pulsante:" },
         {
           type: "table",
           head: ["Riga", "Chi la vede", "Il suo pulsante"],
@@ -553,7 +553,7 @@ const basics: AreaText = {
           title: "Cosa puoi toccare",
           items: [
             "**Calendario** accanto a **A seguire** apre il calendario.",
-            "Nella scheda **A seguire**, **Apri** apre l’evento e **Indicazioni** apre il luogo nella tua app di mappe.",
+            "Un tocco in qualsiasi punto della scheda **A seguire**, o su **Apri**, apre l’evento; **Indicazioni** apre il luogo nella tua app di mappe.",
             "Il giorno dell’evento la scheda dice **Oggi** e il suo pulsante grande è **Live**, che apre l’evento in Live ([[stage-mode]]).",
             "Una riga in **In arrivo** apre quell’evento.",
             "**GIG CONFERMATI** e **PROSSIME PROVE** aprono il calendario filtrato su quel tipo. **PREVENTIVI ATTIVI** e **INCASSI** (admin) aprono le schede dei preventivi e delle finanze.",
@@ -562,7 +562,7 @@ const basics: AreaText = {
         },
         { type: "note", tone: "privacy", text: "Nella Home i membri non vedono mai i compensi degli altri, i totali dei preventivi o gli incassi della band. Le loro schede sui soldi contano solo i propri compensi." },
         { type: "p", text: "Nessuna data in vista? Sotto **A seguire**, gli admin vedono **Nessuna data in arrivo** con **Nuovo gig** e **Data in sospeso**; i membri vedono **Ancora nessuna nuova data**." },
-        { type: "p", text: "Una band nuova senza niente in programma mostra al suo admin **Inizia** con tre passi: **Aggiungi i tuoi brani**, **Invita la band** e **Aggiungi la prima data**. I passi spariscono quando la band ha dei brani e un secondo membro, oppure una prima data." },
+        { type: "p", text: "Una band nuova senza niente in programma mostra al suo admin **Inizia** con tre passi: **Aggiungi i tuoi brani**, **Invita la band** e **Aggiungi la prima data**; tocca un passo per farlo. I passi spariscono quando la band ha dei brani e un secondo membro, oppure una prima data." },
         {
           type: "devices",
           rows: [
@@ -1038,6 +1038,7 @@ const basics: AreaText = {
         },
         { type: "p", text: "Le modifiche non ancora inviate non vanno perse quando esci. Se ce ne sono ancora in attesa, l’app chiede prima: **Invia ora** le invia, **Esci comunque** le tiene su questo dispositivo per il tuo account, e vengono inviate quando accedi di nuovo. I dati in cache di questo account vengono rimossi dal dispositivo, così la persona successiva non può vederli. Se qualcosa non va, l’app dice **Non è stato possibile uscire. Riprova.**" },
         { type: "p", text: "Con l’accesso rapido attivo per questo account, la prossima volta Face ID ti fa entrare comunque." },
+        { type: "note", tone: "tip", text: "Niente internet? L’app chiede prima: per rientrare serve internet, e uscendo band, gig e brani spariscono dal dispositivo. **Resta collegato** tiene tutto; **Esci comunque** procede." },
       ],
     },
     {
@@ -1188,7 +1189,7 @@ const basics: AreaText = {
       body: [
         { type: "p", text: "Sul telefono vedi una schermata alla volta, con la barra delle schede in basso. I fogli salgono dal basso; li chiudi con il loro pulsante di chiusura, trascinandoli giù o con Indietro su Android." },
         { type: "p", text: "Se giri il telefono, il layout resta quello del telefono: un telefono in orizzontale non è mai abbastanza largo per due riquadri. La barra delle schede si nasconde quando la tastiera è aperta, così non copre quello che scrivi." },
-        { type: "p", text: "Live e la spia da palco tengono lo schermo acceso finché sono aperti." },
+        { type: "p", text: "Live, la spia da palco, la pagina di un brano e il lettore dei brani tengono lo schermo acceso finché sono aperti, e così una registrazione mentre suona. Con l’app in background lo schermo si spegne come sempre." },
       ],
     },
     {

@@ -307,7 +307,7 @@ const together: AreaText = {
           type: "steps",
           items: [
             "Busca la propuesta en Inicio, en **Te toca** (**Propuesta de ensayo**), o en el **Calendario**, en **Organización de ensayos**. Su tarjeta en el Calendario muestra **Propuesta de ensayo de un miembro**, **Propuesta de**, los **Días preferidos** y la nota. También puedes abrirla desde la notificación de nueva propuesta de ensayo.",
-            "Toca **Crear encuesta** (en la hoja de la notificación: **Crear encuesta desde la propuesta**). El editor de encuestas se abre con el tema como título, la nota y los días preferidos ya marcados.",
+            "Toca la tarjeta de la propuesta, o su botón **Crear encuesta** (en la hoja de la notificación: **Crear encuesta desde la propuesta**). El editor de encuestas se abre con el tema como título, la nota y los días preferidos ya marcados.",
             "Añade franjas de fecha y publícala como en [[create-a-rehearsal-poll]].",
             "O toca **Rechazar** para cerrar la propuesta sin encuesta. En **¿Rechazar esta propuesta?**, escribe si quieres un **Motivo** y toca **Rechazar**. El miembro que la propuso recibe «Propuesta de ensayo rechazada» (notificación y push) con tu motivo.",
             "Si no haces nada, la propuesta sale de la lista después del día que indica **Abierta hasta el**.",
@@ -397,7 +397,7 @@ const together: AreaText = {
           type: "steps",
           title: "Desde la tarjeta de la encuesta",
           items: [
-            "En Inicio, en **Te toca**, toca **Votar** en **Elige la fecha del ensayo**; o busca la tarjeta **Encuesta · Activa** en el **Calendario**. Una etiqueta dice **Vota ya**, **Votado** o **Ninguna va**.",
+            "En Inicio, en **Te toca**, toca **Elige la fecha del ensayo** (o su botón **Votar**); o busca la tarjeta **Encuesta · Activa** en el **Calendario**. Una etiqueta dice **Vota ya**, **Votado** o **Ninguna va**.",
             "Toca cada botón de fecha que te vaya bien. Tócalo otra vez para quitar el voto. Puedes elegir varias fechas.",
             "Toca **Detalles** para ver cada fecha con «{count}/{total} disponibles», la **Favorita** y quién ha votado. Después de votar, los detalles se cierran solos («Se cierra en …s»); toca **No cerrar** para evitarlo.",
             "Si has votado y al final no te va ninguna fecha, toca **Ninguna va** en los detalles.",

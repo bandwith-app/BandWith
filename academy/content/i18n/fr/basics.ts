@@ -277,7 +277,7 @@ const basics: AreaText = {
           title: "Dans cette version",
           items: [
             "**Le nouveau Live**: un seul **Play** lance le morceau pour tout le groupe, avec un décompte. Suivre le leader suit même sans réseau (en Bluetooth), les accords changent pile sur le temps, et sur iPad et Duo le plein écran garde la setlist à côté du morceau (voir [[stage-mode]]).",
-            "**À toi, en haut de l’accueil**: l’accueil s’ouvre sur une seule liste de ce qui t’attend : concerts à confirmer, paiements, sondages, morceaux à travailler, invitations. Chaque ligne a son bouton ; quand elle est vide, tu es à jour (voir [[home-screen]]).",
+            "**À toi, en haut de l’accueil**: l’accueil s’ouvre sur une seule liste de ce qui t’attend : concerts à confirmer, paiements, sondages, morceaux à travailler, invitations. Touche une ligne, ou son bouton, pour t’en occuper ; quand elle est vide, tu es à jour (voir [[home-screen]]).",
             "**Chaque morceau a sa page**: touche un morceau dans le Répertoire pour l’ouvrir : paroles et accords, partition, audio, notes du groupe, tes notes et Travailler. Modifier et Supprimer sont dans Options (voir [[song-menu-actions]]).",
             "**Annuler au lieu de « Tu es sûr ? »** : supprime un morceau, une setlist ou du matériel et **Annuler** reste en bas 10 secondes. Ce qu’utilise un concert à venir demande toujours d’abord, en nommant les concerts (voir [[edit-or-delete-a-song]], [[delete-a-setlist]], [[add-gear]]).",
             "**À travailler, plus clair** : l’accueil affiche une ligne par morceau. Masque un morceau de l’accueil et retrouve toutes ses notes sur la page **À travailler**, aussi depuis le Répertoire (voir [[stage-mode]]).",
@@ -522,7 +522,7 @@ const basics: AreaText = {
             ["**Raccourcis**", "**Répertoire**, **Membres**, **Matériel**, **Tâches**, **Contrats**, **Statistiques**", "**Répertoire**, **Membres**, **Matériel**, **Tâches**"],
           ],
         },
-        { type: "p", text: "**À vous** a une ligne pour chaque chose qui t’attend, et chaque ligne a son propre bouton :" },
+        { type: "p", text: "**À vous** a une ligne pour chaque chose qui t’attend. Toucher une ligne n’importe où fait ce que dit son bouton :" },
         {
           type: "table",
           head: ["Ligne", "Qui la voit", "Son bouton"],
@@ -553,7 +553,7 @@ const basics: AreaText = {
           title: "Ce que tu peux toucher",
           items: [
             "**Calendrier** à côté de **À suivre** ouvre le calendrier.",
-            "Sur la carte **À suivre**, **Ouvrir** ouvre l’événement et **Itinéraire** ouvre le lieu dans ton app de cartes.",
+            "Toucher la carte **À suivre** n’importe où, ou **Ouvrir**, ouvre l’événement ; **Itinéraire** ouvre le lieu dans ton app de cartes.",
             "Le jour de l’événement, la carte indique **Aujourd’hui** et son grand bouton est **Live**, qui ouvre l’événement dans le Live ([[stage-mode]]).",
             "Une ligne dans **À venir** ouvre cet événement.",
             "**CONCERTS CONFIRMÉS** et **RÉPÉTITIONS À VENIR** ouvrent le calendrier filtré sur ce type. **DEVIS EN COURS** et **RECETTES** (admins) ouvrent les cartes des devis et des finances.",
@@ -562,7 +562,7 @@ const basics: AreaText = {
         },
         { type: "note", tone: "privacy", text: "Les membres ne voient jamais les cachets des autres, les totaux des devis ni les recettes du groupe sur l’accueil. Leurs cartes d’argent ne comptent que leurs propres cachets." },
         { type: "p", text: "Aucune date en vue ? Sous **À suivre**, les admins voient **Aucune date à venir** avec **Nouveau concert** et **Date en option** ; les membres voient **Pas encore de nouvelles dates**." },
-        { type: "p", text: "Un nouveau groupe sans rien de prévu montre à son admin **Commencer** avec trois étapes : **Ajoutez vos morceaux**, **Invitez le groupe** et **Ajoutez votre première date**. Les étapes disparaissent quand le groupe a des morceaux et un deuxième membre, ou une première date." },
+        { type: "p", text: "Un nouveau groupe sans rien de prévu montre à son admin **Commencer** avec trois étapes : **Ajoutez vos morceaux**, **Invitez le groupe** et **Ajoutez votre première date** ; touche une étape pour la faire. Les étapes disparaissent quand le groupe a des morceaux et un deuxième membre, ou une première date." },
         {
           type: "devices",
           rows: [
@@ -1038,6 +1038,7 @@ const basics: AreaText = {
         },
         { type: "p", text: "Les modifications pas encore envoyées ne sont pas perdues quand tu te déconnectes. S’il en reste en attente, l’app demande d’abord : **Envoyer maintenant** les envoie, **Se déconnecter quand même** les garde sur cet appareil pour ton compte, et elles partent à ta prochaine connexion. Les données en cache de ce compte sont retirées de l’appareil, pour que la personne suivante ne puisse pas les voir. En cas d’échec, l’app affiche **Impossible de se déconnecter. Réessaie.**" },
         { type: "p", text: "Si la connexion rapide est activée pour ce compte, Face ID te reconnecte la prochaine fois." },
+        { type: "note", tone: "tip", text: "Pas d’internet ? L’app demande d’abord : pour te reconnecter il faut internet, et la déconnexion retire tes groupes, concerts et morceaux de l’appareil. **Rester connecté** garde tout ; **Se déconnecter quand même** continue." },
       ],
     },
     {
@@ -1188,7 +1189,7 @@ const basics: AreaText = {
       body: [
         { type: "p", text: "Sur un téléphone, tu vois un écran à la fois, avec la barre d’onglets en bas. Les feuilles montent depuis le bas ; tu les fermes avec leur bouton de fermeture, en les faisant glisser vers le bas, ou avec Retour sur Android." },
         { type: "p", text: "Si tu tournes le téléphone, la mise en page reste celle du téléphone : un téléphone en paysage n’est jamais assez large pour deux volets. La barre d’onglets se masque quand le clavier est sorti, pour ne pas cacher ce que tu tapes." },
-        { type: "p", text: "Le Live et le retour de scène gardent l’écran allumé tant qu’ils sont ouverts." },
+        { type: "p", text: "Le Live, le retour de scène, la page d’un morceau et le lecteur de morceaux gardent l’écran allumé tant qu’ils sont ouverts, tout comme un enregistrement pendant sa lecture. Quand l’app passe en arrière-plan, l’écran se met en veille comme d’habitude." },
       ],
     },
     {

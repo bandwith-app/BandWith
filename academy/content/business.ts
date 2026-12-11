@@ -146,7 +146,7 @@ const business: AreaModule = {
           type: 'steps',
           title: 'Answer a hold (members)',
           items: [
-            'Open Home. In the list at the top (Your turn), **Possible gig** shows the day, the time and the place: tap **Answer** to open the card **Possible gig – keep the date free**. You also get a notification and a push; tapping it opens the same card.',
+            'Open Home. In the list at the top (Your turn), **Possible gig** shows the day, the time and the place: tap the line (or **Answer**) to open the card **Possible gig – keep the date free**. You also get a notification and a push; tapping it opens the same card.',
             'Tap **I\'m free** or **I can\'t**.',
             'You can change your answer until the gig is confirmed. The card is also on that day in your calendar.',
           ],
@@ -900,7 +900,7 @@ const business: AreaModule = {
           type: 'steps',
           title: 'Pay one musician or all of them (admins)',
           items: [
-            'On Home, under **Your turn**, tap **Pay** on **Payouts due**. You can also open the gig and tap **FEE & PAYOUTS**.',
+            'On Home, under **Your turn**, tap **Payouts due** (or its **Pay** button). You can also open the gig and tap **FEE & PAYOUTS**.',
             'The **Fee & payouts** sheet shows the **Band fee**, **PAYOUTS DUE · {count}** with the amount, and each musician with their fee and **PAID** or **PENDING**.',
             'Tap the round toggle next to a musician to mark them paid: a sheet asks how and when ([[how-a-musician-was-paid]]). Tap it again to undo.',
             'Or tap **MARK ALL AS PAID**. It marks the musicians who are owed: those who confirmed, have a fee above zero and are not paid yet. Musicians who have not confirmed stay as they are.',
@@ -1041,7 +1041,7 @@ const business: AreaModule = {
             ['**Total events**, **Confirmed**, **Upcoming**', 'How many events the band has, how many are confirmed, how many are still to come.'],
             ['**Revenue vs previous period**', 'The percentage change in revenue, "--" when there is nothing to compare.'],
             ['**Money in and out**', 'The last six months by payment date: client payments in, musicians and expenses out, with the year’s totals below. Tap a month to open it in the calendar.'],
-            ['**Clients who owe**', 'Who still owes the band, late ones first, with **Ask for the balance** or **Send a reminder**.'],
+            ['**Clients who owe**', 'Who still owes the band, late ones first, with **Ask for the balance** or **Send a reminder**; a tap on the row opens the final balance sheet.'],
             ['**Profit per gig**', 'Each gig’s fee minus its musicians and its expenses.'],
             ['**Revenue by event type**', 'This year\'s booked gigs grouped by type (Wedding, Corporate, Private party, Festival, Club, Pub, Gig, Other), highest first, with the number of gigs, the amount and its share. Rehearsals and personal gigs are left out.'],
             ['**Payouts due**', 'One card per gig that is over and still owes musicians: who is owed what, the total, and **MARK ALL AS PAID**.'],
@@ -1223,7 +1223,7 @@ const business: AreaModule = {
           ],
         },
         { type: 'p', text: 'You come first, then active members by number of gigs. People who left the band are listed last with **Former member**.' },
-        { type: 'p', text: 'On your own row, **My money** opens your gigs, your fees and your statement ([[my-money]]).' },
+        { type: 'p', text: 'A tap on your own row, or on **My money** in it, opens your gigs, your fees and your statement ([[my-money]]).' },
         {
           type: 'roles',
           rows: [

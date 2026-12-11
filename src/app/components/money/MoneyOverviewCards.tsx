@@ -12,6 +12,7 @@ import { getLocale } from '@/lib/i18n';
 import type { MoneyOverview, MusicianYear, OverviewGigLine, OwingClient, OverviewTotals } from '@/lib/moneyOverview';
 import { useLinkedQuote } from '@/app/components/event/QuoteSections';
 import { BalanceRequestSheet } from '@/app/components/quotes/BalanceRequestSheet';
+import { useCardOpen } from '@/app/hooks/useCardOpen';
 
 /**
  * The cards of the money overview in Analytics (plan F6). Admins only: they
@@ -130,6 +131,51 @@ const BalanceLayer: React.FC<{ client: OwingClient; bandId: string; bandName: st
   return <BalanceRequestSheet open onClose={onClose} quote={quote} bandId={bandId} bandName={bandName} eventId={client.eventId} onChanged={onChanged} />;
 };
 
+/** A client who owes: a tap anywhere on the row opens the balance sheet (when there is a quote to send it from). */
+const OwingRow: React.FC<{ c: OwingClient; i: number; number: string | null; onAsk: (c: OwingClient) => void }> = ({ c, i, number, onAsk }) => {
+  const t = useT();
+  const card = useCardOpen(c.quoteId ? () => onAsk(c) : undefined);
+  return (
+    <motion.li
+      {...card}
+      initial={{ opacity: 0, y: 6 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ delay: 0.3 + i * 0.05 }}
+      className="flex flex-col gap-2 min-w-0"
+      data-testid="money-owing-row"
+      data-late={c.late ? 'true' : 'false'}
+    >
+      <div className="flex items-baseline justify-between gap-3 min-w-0">
+        <span className="bw-label-md truncate">{c.client || c.title || t('Untitled')}</span>
+        <span className={cn('bw-label-md shrink-0 tabular-nums', c.late && 'text-destructive')}>{overviewMoney(c.due)}</span>
+      </div>
+      <p className="bw-body-sm text-muted-foreground [overflow-wrap:anywhere]">
+        {[c.client ? c.title : null, number, t('Due {date}', { date: shortDay(c.dueDate) })].filter(Boolean).join(' · ')}
+      </p>
+      <div className="flex flex-wrap items-center gap-2">
+        {c.late && (
+          <Tag className="bg-destructive text-white">
+            {c.daysLate === 1 ? t('{count} day late', { count: c.daysLate }) : t('{count} days late', { count: c.daysLate })}
+          </Tag>
+        )}
+        {!c.late && c.asked && <Tag>{t('Asked')}</Tag>}
+        {c.quoteId && (
+          <PillButton
+            variant="outline"
+            size="sm"
+            fullWidth={false}
+            icon={c.asked ? <Bell className="w-4 h-4" /> : <Wallet className="w-4 h-4" />}
+            data-card-primary
+            onClick={() => onAsk(c)}
+          >
+            {c.asked ? t('Send a reminder') : t('Ask for the balance')}
+          </PillButton>
+        )}
+      </div>
+    </motion.li>
+  );
+};
+
 export const ClientsOweCard: React.FC<{ owing: OwingClient[]; bandId: string; bandName: string; onChanged: () => void }> = ({ owing, bandId, bandName, onChanged }) => {
   const t = useT();
   const [open, setOpen] = useState<OwingClient | null>(null);
@@ -144,42 +190,7 @@ export const ClientsOweCard: React.FC<{ owing: OwingClient[]; bandId: string; ba
           {owing.map((c, i) => {
             const number = invoiceNumber('invoice', c.invoice, getLocale());
             return (
-              <motion.li
-                key={c.eventId}
-                initial={{ opacity: 0, y: 6 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.3 + i * 0.05 }}
-                className="flex flex-col gap-2 min-w-0"
-                data-testid="money-owing-row"
-                data-late={c.late ? 'true' : 'false'}
-              >
-                <div className="flex items-baseline justify-between gap-3 min-w-0">
-                  <span className="bw-label-md truncate">{c.client || c.title || t('Untitled')}</span>
-                  <span className={cn('bw-label-md shrink-0 tabular-nums', c.late && 'text-destructive')}>{overviewMoney(c.due)}</span>
-                </div>
-                <p className="bw-body-sm text-muted-foreground [overflow-wrap:anywhere]">
-                  {[c.client ? c.title : null, number, t('Due {date}', { date: shortDay(c.dueDate) })].filter(Boolean).join(' · ')}
-                </p>
-                <div className="flex flex-wrap items-center gap-2">
-                  {c.late && (
-                    <Tag className="bg-destructive text-white">
-                      {c.daysLate === 1 ? t('{count} day late', { count: c.daysLate }) : t('{count} days late', { count: c.daysLate })}
-                    </Tag>
-                  )}
-                  {!c.late && c.asked && <Tag>{t('Asked')}</Tag>}
-                  {c.quoteId && (
-                    <PillButton
-                      variant="outline"
-                      size="sm"
-                      fullWidth={false}
-                      icon={c.asked ? <Bell className="w-4 h-4" /> : <Wallet className="w-4 h-4" />}
-                      onClick={() => setOpen(c)}
-                    >
-                      {c.asked ? t('Send a reminder') : t('Ask for the balance')}
-                    </PillButton>
-                  )}
-                </div>
-              </motion.li>
+              <OwingRow key={c.eventId} c={c} i={i} number={number} onAsk={setOpen} />
             );
           })}
         </ul>

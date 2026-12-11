@@ -115,9 +115,10 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
 }) => {
   const t = useT();
   const player = usePlayer();
-  // Following the words or the chart, hands on the instrument: the screen stays on.
+  // Practising the song, hands on the instrument: the screen stays on while
+  // its page is open, whatever the tab (owner, 12-11), and may sleep once closed.
   const [tab, setTab] = React.useState<SongPageTab>('lyrics');
-  useKeepAwake((tab === 'lyrics' && !!(song.lyrics?.trim() || song.chord_chart)) || tab === 'chart');
+  useKeepAwake(true);
   const { size } = useLyricsSize();
   const [optionsOpen, setOptionsOpen] = React.useState(false);
 

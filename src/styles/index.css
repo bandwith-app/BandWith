@@ -1053,3 +1053,26 @@ span.bw-voice-bv[data-voice-cont='true'] {
   flex-wrap: wrap;
   overflow-x: visible;
 }
+
+/* ── Whole-card tap (hooks/useCardOpen) ─────────────────────────────────────
+   A card that opens its detail on a tap anywhere. `scale` (not `transform`)
+   so it never fights Motion's layout transforms. The focus ring shows on the
+   card when it is the button, or while its own "Open" button
+   ([data-card-primary]) has keyboard focus. */
+[data-card-open] {
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: scale 120ms ease-out;
+}
+[data-card-open][data-pressed="true"] { scale: 0.985; }
+[data-card-open]:focus-visible,
+[data-card-open]:has([data-card-primary]:focus-visible) {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+/* Rows inside a rounded, clipped list: the ring sits inside the row. */
+:is(li, tr)[data-card-open]:focus-visible,
+:is(li, tr)[data-card-open]:has([data-card-primary]:focus-visible) { outline-offset: -2px; }
+@media (prefers-reduced-motion: reduce) {
+  [data-card-open][data-pressed="true"] { scale: none; filter: brightness(0.96); }
+}

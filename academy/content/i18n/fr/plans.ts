@@ -154,7 +154,7 @@ export const plansTexts: AreaText['articles'] = [
         items: [
           "Aucune carte n’est demandée, et rien n’est débité à la fin de l’essai.",
           "Chaque compte peut démarrer un seul essai. Un groupe qui a déjà eu une formule n’a pas d’essai.",
-          "La dernière semaine, une carte sur l’accueil dit quand l’essai se termine, et une note arrive dans tes alertes 7 jours et 1 jour avant.",
+          "La dernière semaine, une carte sur l’accueil dit quand l’essai se termine (la toucher ouvre la formule), et une note arrive dans tes alertes 7 jours et 1 jour avant.",
           "Quand il se termine, le groupe repasse en Free : rien n’est supprimé. Pour garder Pro, choisis-le avant la fin ([[choose-a-plan]]).",
         ],
       },
