@@ -1038,6 +1038,7 @@ const basics: AreaText = {
         },
         { type: "p", text: "As alterações ainda não enviadas não se perdem quando você sai. Se ainda houver alguma à espera, o app pergunta antes: **Enviar agora** envia, **Sair mesmo assim** as mantém neste dispositivo para a sua conta, e elas são enviadas quando você entrar de novo. Os dados em cache dessa conta são removidos do dispositivo, para que a próxima pessoa não os veja. Se algo falhar, o app diz **Não foi possível sair. Tente de novo.**" },
         { type: "p", text: "Com o acesso rápido ativado nessa conta, o Face ID continua fazendo seu login na próxima vez." },
+        { type: "note", tone: "tip", text: "Sem internet? O app pergunta antes: para entrar de novo é preciso internet, e ao sair suas bandas, shows e músicas saem do dispositivo. **Continuar conectado** mantém tudo; **Sair mesmo assim** continua." },
       ],
     },
     {

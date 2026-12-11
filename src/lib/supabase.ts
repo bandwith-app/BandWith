@@ -95,6 +95,23 @@ export const supabase = isDemoMode
 // No signal: a session past its hour is never waited for (authRefresh.ts).
 refreshWithoutBlocking(supabase.auth);
 
+// No signal: a failed read is not tried again after 1, 2 and 4 s (the
+// library's default), which only kept the screen empty for seconds at a
+// cold start (owner, 12-11). Read when each query is built; online, the
+// library's own retries stay.
+try {
+  const rest = (supabase as unknown as { rest?: object }).rest;
+  if (rest) {
+    Object.defineProperty(rest, 'retry', {
+      configurable: true,
+      get: () => (typeof navigator !== 'undefined' && navigator.onLine === false ? false : undefined),
+      set: () => {},
+    });
+  }
+} catch {
+  /* demo / test clients */
+}
+
 // Audit 04 #2: only a reset link that really signed this account in may open
 // the new-password screen. Subscribed here, before the client handles the
 // link at start, so the event is never missed. The same event broadcast from

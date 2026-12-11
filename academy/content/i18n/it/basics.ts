@@ -1038,6 +1038,7 @@ const basics: AreaText = {
         },
         { type: "p", text: "Le modifiche non ancora inviate non vanno perse quando esci. Se ce ne sono ancora in attesa, l’app chiede prima: **Invia ora** le invia, **Esci comunque** le tiene su questo dispositivo per il tuo account, e vengono inviate quando accedi di nuovo. I dati in cache di questo account vengono rimossi dal dispositivo, così la persona successiva non può vederli. Se qualcosa non va, l’app dice **Non è stato possibile uscire. Riprova.**" },
         { type: "p", text: "Con l’accesso rapido attivo per questo account, la prossima volta Face ID ti fa entrare comunque." },
+        { type: "note", tone: "tip", text: "Niente internet? L’app chiede prima: per rientrare serve internet, e uscendo band, gig e brani spariscono dal dispositivo. **Resta collegato** tiene tutto; **Esci comunque** procede." },
       ],
     },
     {

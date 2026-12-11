@@ -627,6 +627,10 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
       const { askSignOutChoice } = await import('./signOutGate');
       const choice = await askSignOutChoice(asked, again);
       if (choice === 'cancel') return { error: null, cancelled: true as const };
+      // No internet: getting back in needs it, and the sign-out empties this
+      // phone. After the unsent-changes sheet (one sheet at a time), once.
+      const { askOfflineSignOut } = await import('./offlineSignOut');
+      if (!again && !(await askOfflineSignOut())) return { error: null, cancelled: true as const };
       // Answered for the account it was asked about only: another tab signed
       // someone else in meanwhile → no sign-out, nothing cleared. Can't tell
       // (token expired, no signal): the confirmed sign-out goes ahead, on this

@@ -1033,6 +1033,7 @@ const basics: AreaText = {
         },
         { type: "p", text: "Los cambios que aún no se han enviado no se pierden al cerrar sesión. Si quedan algunos en espera, la app pregunta antes: **Enviar ahora** los envía, **Cerrar sesión igualmente** los conserva en este dispositivo para tu cuenta, y se envían cuando vuelvas a iniciar sesión. Los datos guardados de esta cuenta se borran del dispositivo, para que la siguiente persona no pueda verlos. Si falla, la app dice **No se pudo cerrar la sesión. Inténtalo de nuevo.**" },
         { type: "p", text: "Con el inicio rápido activado para esta cuenta, Face ID te hace entrar igualmente la próxima vez." },
+        { type: "note", tone: "tip", text: "¿Sin internet? La app pregunta antes: para volver a entrar hace falta internet, y al cerrar sesión tus bandas, bolos y canciones se borran del dispositivo. **Seguir conectado** lo conserva todo; **Cerrar sesión igualmente** continúa." },
       ],
     },
     {
