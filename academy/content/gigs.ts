@@ -263,7 +263,7 @@ const gigs: AreaModule = {
           title: 'Step 3 · Review & confirm',
           items: [
             'Check the summary card: title, date and times, venue and lineup. Tap **Edit lineup** or **Edit date & venue** to go back.',
-            'Open **Setlist & songs** to add songs (optional). Load a saved setlist under **Load from templates**, or tap **Add songs** to pick from your library. **Add set** adds another set. See [[build-a-setlist]].',
+            'Open **Setlist & songs** to add songs (optional). Tap **Start from a saved setlist**, or **Add songs** to pick from your library. **New set** adds another set, with its own **Add songs to Set …**. See [[build-a-setlist]].',
             'Open **Logistics, guests & setting** (optional): **Setting** (**Indoor** or **Outdoor**), **Estimated guests** and **Performance duration**.',
             'Open **Tasks & band notes** (optional): load a list under **Load a to-do list**, type tasks and tap **Add**, and write **Band notes** for directions or details.',
             'Tap **Create gig**.',
@@ -704,12 +704,12 @@ const gigs: AreaModule = {
         {
           type: 'roles',
           rows: [
-            { role: 'admin', text: 'Edits the setlist here: reorder, **Add songs**, or **Load from templates** while it is empty (also on a past gig, in the sheet).' },
+            { role: 'admin', text: 'Edits the setlist here: reorder, **Add songs** to a set, **New set**, or **Start from a saved setlist** (also on a past gig, in the sheet).' },
             { role: 'member', text: 'Sees the setlist read-only. Without one: **The band admin has not attached a setlist yet.**' },
           ],
         },
         { type: 'note', tone: 'tip', text: 'The setlist is kept on the phone. In a venue with no signal Live still has the songs. If it was never loaded, the section says so.' },
-        { type: 'p', text: 'For building setlists from scratch, sets and templates, see [[build-a-setlist]].' },
+        { type: 'p', text: 'For building setlists from scratch, sets and saved setlists, see [[build-a-setlist]].' },
       ],
     },
     {
@@ -1710,7 +1710,7 @@ const gigs: AreaModule = {
     { q: 'Why did a gig disappear from my calendar?', a: 'You declined it or dropped out, an admin removed you from the lineup, or the gig was deleted. A gig turned back into a quote also leaves members’ calendars.', roles: ['member'] },
     { q: 'My show ends at 2 am. Will it show as past at midnight?', a: 'No. A gig whose end time is earlier than its start runs past midnight and stays upcoming until the show ends.' },
     { q: 'How do I confirm the date before the fee is agreed?', a: 'Turn on **Fee to be discussed (TBD)** in the wizard. The gig is confirmed and invitations say the fee is to be discussed. Set the fees later with the pencil on the fee card (**Edit fee**).', roles: ['admin'] },
-    { q: 'Can I duplicate a gig?', a: 'Not at the moment. Create a new gig and load the same setlist from **Load from templates** and the same tasks from **Load a to-do list**.', roles: ['admin'] },
+    { q: 'Can I duplicate a gig?', a: 'Not at the moment. Create a new gig and load the same setlist from **Start from a saved setlist** and the same tasks from **Load a to-do list**.', roles: ['admin'] },
     { q: 'How do I cancel a gig?', a: 'Delete it: open the gig, tap **Options**, **Delete this gig**, then **Confirm delete**. The lineup gets a cancellation. If it is going back to negotiation, use **Revert to quote** (also in **Options**) instead.', roles: ['admin'] },
     { q: 'Does my band see my personal gigs?', a: 'No. They only see that you are busy that day in the availability counts.' },
     { q: 'Who sees my gig drafts?', a: 'Only you. Drafts follow you to your other devices but nobody else gets them until you create the gig.', roles: ['admin'] },

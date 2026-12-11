@@ -1,0 +1,35 @@
+# 12-11 simpler sets: a gig's setlist is one block per set, each with its own
+# "Add songs to Set N". A song picked for Set 1 that is in Set 2 says
+# "Moves from Set 2" and moves (a song is in a setlist once). Cancel drops it.
+appId: ${APP_ID}
+androidWebViewHierarchy: devtools
+name: set-blocks
+tags: [ios, android]
+---
+- runFlow: ../subflows/start.yaml
+- runFlow:
+    file: ../subflows/open-event.yaml
+    env:
+      TITLE: rooftop session
+# Tablets show the gig workspace as tabs; phones keep the setlist in the overview.
+- runFlow:
+    when:
+      true: ${FORM != 'phone'}
+    commands:
+      - tapOn: "(?i)^setlist$"
+- scrollUntilVisible:
+    element: "(?i)add songs to set 2"
+    timeout: 40000
+- assertVisible: "(?i)add songs to set 1"
+- takeScreenshot: set-blocks-gig
+# Set 1's picker: Ain't No Mountain High Enough (first in the library) is in Set 2.
+- tapOn: "(?i)add songs to set 1"
+- assertVisible: "(?i)add songs"
+- assertVisible: "(?i).*in set 2.*"
+- tapOn: "(?i)ain.t no mountain.*"
+- assertVisible: "(?i).*moves from set 2.*"
+- takeScreenshot: set-blocks-moves
+- tapOn: "(?i)add 1 song"
+- assertVisible: "(?i)unsaved changes"
+- tapOn: "(?i)cancel"
+- assertNotVisible: "(?i)unsaved changes"

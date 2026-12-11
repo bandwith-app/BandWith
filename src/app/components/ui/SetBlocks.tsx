@@ -1,0 +1,185 @@
+import React, { useState } from 'react';
+import { BwSheet, IconButton, ListRow } from '@/app/components/bw/Screen';
+import { PillButton } from '@/app/components/bw/Form';
+import { ChevronDown, ChevronUp, Layers, MoreHorizontal, Plus, Trash2 } from '@/app/components/icons';
+import { SortableSongList, type SortableSong } from '@/app/components/ui/SortableSongList';
+import { cn } from '@/app/components/ui/utils';
+import { useT } from '@/lib/i18n';
+import { setStartNumbers } from '@/lib/setlistOrder';
+
+/**
+ * The sets of a setlist, one block each (12-11, simpler sets), the same in
+ * the gig overview, the gig form and the Repertoire:
+ * - a set's songs, long-press and drag to reorder them, ✕ to remove one;
+ * - "Add songs to Set N" under each set (just "Add songs" with one set);
+ * - "New set" under the last one; a set's ··· moves it up or down or removes it.
+ * A song goes into another set by adding it there: the picker moves it.
+ * Members see the same sets without any control.
+ */
+export interface SetBlocksSet<S extends SortableSong = SortableSong> {
+  uid: string;
+  songs: S[];
+}
+
+interface SetBlocksProps<S extends SortableSong> {
+  sets: SetBlocksSet<S>[];
+  canEdit: boolean;
+  onReorder?: (setUid: string, songs: S[]) => void;
+  onRemoveSong?: (setUid: string, songUid: string) => void;
+  /** Opens the song picker for this set (null: no set yet, the first one is made). */
+  onAddSongs?: (setUid: string | null) => void;
+  onNewSet?: () => void;
+  onMoveSet?: (setUid: string, delta: -1 | 1) => void;
+  onRemoveSet?: (setUid: string) => void;
+  /** Under the set's name, e.g. "5 songs · 19 min" (default: the song count). */
+  setMeta?: (set: SetBlocksSet<S>, index: number) => string;
+  renderRow?: React.ComponentProps<typeof SortableSongList<S>>['renderRow'];
+  /** Adding is not possible yet (the setlist is still loading). */
+  addDisabled?: boolean;
+  /** Stacking of the set menu (above the sheet that holds the list). */
+  layerZ?: number;
+  className?: string;
+}
+
+export function SetBlocks<S extends SortableSong>({
+  sets,
+  canEdit,
+  onReorder,
+  onRemoveSong,
+  onAddSongs,
+  onNewSet,
+  onMoveSet,
+  onRemoveSet,
+  setMeta,
+  renderRow,
+  addDisabled,
+  layerZ = 120,
+  className,
+}: SetBlocksProps<S>) {
+  const t = useT();
+  const [menuSet, setMenuSet] = useState<string | null>(null);
+  const many = sets.length > 1;
+  const starts = setStartNumbers(sets);
+  const total = sets.reduce((n, s) => n + s.songs.length, 0);
+  const nameOf = (i: number) => t('Set {n}', { n: i + 1 });
+  const countOf = (n: number) => (n === 1 ? t('{count} song', { count: n }) : t('{count} songs', { count: n }));
+  const menuIndex = sets.findIndex((s) => s.uid === menuSet);
+
+  return (
+    <div className={cn('flex flex-col gap-4', className)}>
+      {canEdit && total > 1 && <p className="bw-label-xs text-muted-foreground">{t('Long-press a song and drag to reorder')}</p>}
+
+      {sets.map((set, i) => (
+        <section key={set.uid} aria-label={many ? nameOf(i) : undefined} className="flex flex-col gap-1">
+          {many && (
+            <div className="flex items-center gap-2 pl-1 pb-1 border-b border-foreground/80">
+              <h3 className="bw-label-md shrink-0">{nameOf(i)}</h3>
+              <span className="flex-1 min-w-0 bw-label-xs text-muted-foreground truncate">
+                {setMeta ? setMeta(set, i) : countOf(set.songs.length)}
+              </span>
+              {canEdit && (
+                <IconButton
+                  label={t('{set} options', { set: nameOf(i) })}
+                  variant="ghost"
+                  size="sm"
+                  icon={<MoreHorizontal />}
+                  onClick={() => setMenuSet(set.uid)}
+                />
+              )}
+            </div>
+          )}
+          {set.songs.length > 0 ? (
+            <SortableSongList
+              songs={set.songs}
+              startNumber={starts[i]}
+              canReorder={canEdit}
+              label={many ? nameOf(i) : t('Setlist')}
+              onReorder={(list) => onReorder?.(set.uid, list)}
+              onRemove={canEdit && onRemoveSong ? (uid) => onRemoveSong(set.uid, uid) : undefined}
+              renderRow={renderRow}
+            />
+          ) : (
+            many && <p className="bw-body-sm text-muted-foreground px-1 py-2">{t('No songs in this set yet.')}</p>
+          )}
+          {canEdit && onAddSongs && (
+            <button
+              type="button"
+              disabled={addDisabled}
+              onClick={() => onAddSongs(set.uid)}
+              className="mt-1 h-12 rounded-[14px] border-[1.5px] border-dashed border-foreground/40 inline-flex items-center justify-center gap-2 bw-button-sm text-foreground disabled:opacity-40 active:scale-[var(--press-scale,0.97)] transition-transform"
+            >
+              <Plus className="w-4 h-4" aria-hidden />
+              {many ? t('Add songs to {set}', { set: nameOf(i) }) : t('Add songs')}
+            </button>
+          )}
+        </section>
+      ))}
+
+      {canEdit && sets.length === 0 && onAddSongs && (
+        <PillButton
+          variant="outline"
+          size="sm"
+          fullWidth={false}
+          disabled={addDisabled}
+          icon={<Plus className="w-4 h-4" />}
+          onClick={() => onAddSongs(null)}
+        >
+          {t('Add songs')}
+        </PillButton>
+      )}
+      {canEdit && onNewSet && sets.length > 0 && total > 0 && (
+        <PillButton variant="outline" size="sm" fullWidth={false} disabled={addDisabled} icon={<Layers className="w-4 h-4" />} onClick={onNewSet}>
+          {t('New set')}
+        </PillButton>
+      )}
+
+      <BwSheet
+        open={menuIndex >= 0}
+        onClose={() => setMenuSet(null)}
+        overline={t('Setlist')}
+        title={menuIndex >= 0 ? nameOf(menuIndex) : ''}
+        zIndex={layerZ}
+        portal
+      >
+        <div className="dark flex flex-col gap-2">
+          {menuIndex > 0 && (
+            <ListRow
+              icon={<ChevronUp />}
+              title={t('Move set up')}
+              onClick={() => {
+                onMoveSet?.(sets[menuIndex].uid, -1);
+                setMenuSet(null);
+              }}
+            />
+          )}
+          {menuIndex >= 0 && menuIndex < sets.length - 1 && (
+            <ListRow
+              icon={<ChevronDown />}
+              title={t('Move set down')}
+              onClick={() => {
+                onMoveSet?.(sets[menuIndex].uid, 1);
+                setMenuSet(null);
+              }}
+            />
+          )}
+          {menuIndex >= 0 && (
+            <ListRow
+              icon={<Trash2 />}
+              title={t('Remove set')}
+              subtitle={
+                sets[menuIndex].songs.length > 0
+                  ? t('Its songs leave the setlist and stay in the library.')
+                  : undefined
+              }
+              className="text-destructive"
+              onClick={() => {
+                onRemoveSet?.(sets[menuIndex].uid);
+                setMenuSet(null);
+              }}
+            />
+          )}
+        </div>
+      </BwSheet>
+    </div>
+  );
+}

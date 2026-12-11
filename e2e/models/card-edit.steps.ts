@@ -2,7 +2,7 @@ import type { Locator } from '@playwright/test';
 import { expect } from '../fixtures';
 import type { App } from '../fixtures';
 import { eventDetail, openEvent, SEED, systemBack } from '../support/flows';
-import { editSheet, EVENT_IDS, lineupList, sectionEdit, showGigSetlist } from '../support/event';
+import { editSheet, EVENT_IDS, lineupList, savedSetlistButton, sectionEdit, showGigSetlist } from '../support/event';
 import { cardEdit, setlistDraft, type Card } from './card-edit.model.ts';
 import { stepsFor, type Ctx } from './steps.ts';
 
@@ -295,7 +295,7 @@ export const setlistDraftSteps = stepsFor(setlistDraft, {
       await expect(eventDetail(c.app)).toBeVisible();
     },
     clean: async (c) => {
-      await expect(songsHost(c).getByRole('button', { name: c.app.t('Templates'), exact: true }).or(songsHost(c).getByRole('button', { name: songs(c).template }).first()).first()).toBeVisible();
+      await expect(savedSetlistButton(c.app, songsHost(c))).toBeVisible();
       await expect(bar(c.app)).toHaveCount(0);
       await expect.poll(() => dbSongs(c)).toBe(songs(c).savedCount);
       await c.app.check(`${c.variant} editor`);
@@ -335,10 +335,9 @@ export const setlistDraftSteps = stepsFor(setlistDraft, {
     OPEN_EVENT: (c) => openEvent(c.app, songs(c).event),
     OPEN_SONGS: (c) => songs(c).open(c.app),
     CHANGE: async (c) => {
-      const host = songsHost(c);
-      const templates = host.getByRole('button', { name: c.app.t('Templates'), exact: true });
-      if (await templates.count()) await templates.click();
-      await host.getByRole('button', { name: songs(c).template }).first().click();
+      // "Start from a saved setlist" opens the band's setlists in a sheet of its own.
+      await savedSetlistButton(c.app, songsHost(c)).click();
+      await c.app.page.getByRole('button', { name: songs(c).template }).last().click();
       await c.app.settle();
     },
     CANCEL_DRAFT: (c) => barBtn(c.app, 'Cancel').click(),

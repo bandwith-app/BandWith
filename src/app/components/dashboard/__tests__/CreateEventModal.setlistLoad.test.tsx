@@ -106,7 +106,7 @@ const stored = {
 
 const openSetlist = () => fireEvent.click(screen.getByText('Setlist, tasks & notes'));
 const addThreeSongs = () => {
-  fireEvent.click(screen.getByText('Pick songs'));
+  fireEvent.click(screen.getByRole('button', { name: 'Add songs' }));
   fireEvent.click(screen.getByText('picker: add three songs'));
 };
 const songIds = (sent: any): string[] => (sent.setlist || []).flatMap((s: any) => (s.songs || []).map((sg: any) => sg.songId));
@@ -123,7 +123,8 @@ const settle = async () => {
   await act(async () => {});
 };
 
-const pickSongs = () => screen.getByRole('button', { name: 'Pick songs' }) as HTMLButtonElement;
+/** The set's Add songs (12-11: each set adds its own songs); none while the setlist loads. */
+const addSongs = () => screen.queryByRole('button', { name: 'Add songs' }) as HTMLButtonElement | null;
 const sectionAlert = () => screen.queryAllByRole('alert').map((a) => a.textContent);
 /** The section's own "Loading setlist…" line (other status lines of the form don't count). */
 const loadingShown = () => screen.queryAllByRole('status').some((el) => el.textContent === 'Loading setlist…');
@@ -154,8 +155,7 @@ describe('editing a gig whose setlist is slow to load', () => {
     // Still loading: the section says so, and no song can be added on top of
     // a setlist nobody has seen yet.
     expect(loadingShown()).toBe(true);
-    expect(pickSongs().disabled).toBe(true);
-    fireEvent.click(pickSongs());
+    expect(addSongs()).toBeNull();
     expect(screen.queryByText('picker: add three songs')).toBeNull();
 
     await act(async () => {
@@ -163,7 +163,7 @@ describe('editing a gig whose setlist is slow to load', () => {
     });
     expect(loadingShown()).toBe(false);
     expect(screen.getByText('1 set · 25 songs')).toBeTruthy();
-    expect(pickSongs().disabled).toBe(false);
+    expect(addSongs()).not.toBeNull();
 
     addThreeSongs();
     fireEvent.click(screen.getByText('Save changes'));
@@ -181,7 +181,7 @@ describe('editing a gig whose setlist is slow to load', () => {
     await settle();
     openSetlist();
     expect(loadingShown()).toBe(true);
-    expect(pickSongs().disabled).toBe(true);
+    expect(addSongs()).toBeNull();
     fireEvent.click(screen.getByText('Save changes'));
     await waitFor(() => expect(onCreate).toHaveBeenCalledTimes(1));
     const sent = (onCreate.mock.calls[0] as unknown[])[0] as any;
@@ -204,7 +204,7 @@ describe('editing a gig whose setlist did not load (Codex C1)', () => {
       openSetlist();
       expect(sectionAlert()).toEqual([REFUSED]);
       // No way to add songs to a setlist that is not here.
-      expect(screen.queryByRole('button', { name: 'Pick songs' })).toBeNull();
+      expect(addSongs()).toBeNull();
       expect(loadingShown()).toBe(false);
 
       // The rest of the gig still saves. No songs and not "emptied": the app
@@ -261,7 +261,7 @@ describe('editing a gig whose setlist did not load (Codex C1)', () => {
     expect(getSetlist).not.toHaveBeenCalled();
     openSetlist();
     expect(loadingShown()).toBe(false);
-    expect(pickSongs().disabled).toBe(false);
+    expect(addSongs()).not.toBeNull();
     addThreeSongs();
     fireEvent.click(screen.getByText('Save changes'));
     await waitFor(() => expect(onCreate).toHaveBeenCalledTimes(1));

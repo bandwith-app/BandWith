@@ -68,12 +68,18 @@ export async function readableText(app: App): Promise<string> {
   });
 }
 
+/** "Start from a saved setlist" / "Replace with a saved setlist" (12-11 set blocks) in `host`. */
+export function savedSetlistButton(app: App, host: Locator) {
+  const names = [app.t('Start from a saved setlist'), app.t('Replace with a saved setlist')].map(escapeRe).join('|');
+  return host.getByRole('button', { name: new RegExp(`^(${names})$`) });
+}
+
 /** Opens the gig's setlist editor: inline on phones, its own tab on tablets. */
 export async function showGigSetlist(app: App) {
   // Tablets show the gig workspace as tabs (labels drawn in capitals).
   const tab = eventDetail(app).getByRole('tab', { name: new RegExp(`^${escapeRe(app.t('Setlist'))}$`, 'i') });
-  await expect(eventDetail(app).getByRole('tablist').or(eventDetail(app).getByRole('button', { name: app.t('Templates'), exact: true })).first()).toBeVisible();
+  await expect(eventDetail(app).getByRole('tablist').or(savedSetlistButton(app, eventDetail(app))).first()).toBeVisible();
   if (await tab.count()) await tab.click();
-  await expect(eventDetail(app).getByRole('button', { name: app.t('Templates'), exact: true })).toBeVisible();
+  await expect(savedSetlistButton(app, eventDetail(app))).toBeVisible();
   await app.settle();
 }

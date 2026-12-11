@@ -22,7 +22,6 @@ import {
   Layers,
   User,
   ArrowUpRight,
-  LayoutTemplate,
   ListChecks,
   ListMusic,
   ScrollText,
@@ -50,7 +49,9 @@ import { getSongs, getSetlists, getSetlist, setlistOrder, type Song, type Setlis
 import { removeSongsFromSets, setsFromSetlistSongs, setSongCount } from '@/lib/setlistSets';
 import { setStartNumbers, withSetSongs } from '@/lib/setlistOrder';
 import { SortableSongList } from '@/app/components/ui/SortableSongList';
-import { SetChooserSheet } from '@/app/components/ui/SetChooserSheet';
+import { SetBlocks } from '@/app/components/ui/SetBlocks';
+import { SavedSetlistSheet } from '@/app/components/ui/SavedSetlistSheet';
+import { addSongsToSet, moveSet, removeSet, setNamesBySong } from '@/lib/setBlocks';
 import { UnsavedChangesSheet } from '@/app/components/bw/UnsavedChanges';
 import { supabase } from '@/lib/supabase';
 import { listEventTasks } from '@/lib/services/eventTasks';
@@ -438,8 +439,8 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
   const [step, setStep] = useState<number>(() => (typeof ds?.step === 'number' ? ds.step : 0));
   const [songPickerOpen, setSongPickerOpen] = useState(false);
   const [songPickerTargetSet, setSongPickerTargetSet] = useState<string | null>(null);
-  /** Adding songs to a gig with more than one set: which one (SetChooserSheet). */
-  const [setChooserOpen, setSetChooserOpen] = useState(false);
+  /** "Start from a saved setlist" (SavedSetlistSheet). */
+  const [savedSetlistsOpen, setSavedSetlistsOpen] = useState(false);
 
   // Review step collapsibles (closed by default)
   const [isReviewSetlistExpanded, setIsReviewSetlistExpanded] = useState(false);
@@ -448,8 +449,6 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
 
   // Lineup bar expansion in Step 1 (Figma: open by default)
   const [isRosterExpanded, setIsRosterExpanded] = useState(true);
-  // Setlist accordion: show the saved-setlist chips even when sets exist
-  const [showSetlistTemplates, setShowSetlistTemplates] = useState(false);
 
   // Accordion state for Edit mode
   const [expandedSections, setExpandedSections] = useState<Record<string, boolean>>(() => {
@@ -1122,7 +1121,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
   const requestEditClose = () => (editDirty ? setEditLeaveOpen(true) : onClose());
   useSystemBack(editDirty, () => {
     if (editLeaveOpen) setEditLeaveOpen(false);
-    else if (setChooserOpen) setSetChooserOpen(false);
+    else if (savedSetlistsOpen) setSavedSetlistsOpen(false);
     else if (songPickerOpen) {
       setSongPickerOpen(false);
       setSongPickerTargetSet(null);
@@ -1250,92 +1249,28 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
   }
 
   // --- Inline Song & Setlist Handlers for Review Step ---
+  // A song is in the setlist once: one picked from another set moves to this one.
+  const newWizardSet = () => ({ uid: `set-${Date.now()}`, title: '', songs: [] as any[] });
+  const pickedAsSongs = (picked: PickedSong[]) =>
+    picked.map(p => ({
+      uid: `song-${Date.now()}-${Math.random().toString(36).slice(2)}`,
+      title: p.title,
+      artist: p.artist,
+      songId: p.id,
+    }));
   const handlePickedSong = (picked: PickedSong) => {
-    setSetlist(prev => {
-      if (prev.length === 0) {
-        return [
-          {
-            uid: `set-${Date.now()}`,
-            title: t('Set {n}', { n: 1 }),
-            songs: [
-              {
-                uid: `song-${Date.now()}`,
-                title: picked.title,
-                artist: picked.artist,
-                songId: picked.id,
-              },
-            ],
-          },
-        ];
-      }
-      const targetUid = songPickerTargetSet || prev[0].uid;
-      return prev.map(s => {
-        if (s.uid === targetUid) {
-          const existingIds = new Set(
-            (s.songs || []).filter((sg: any) => sg.songId).map((sg: any) => sg.songId)
-          );
-          if (existingIds.has(picked.id)) return s;
-          return {
-            ...s,
-            songs: [
-              ...(s.songs || []),
-              {
-                uid: `song-${Date.now()}`,
-                title: picked.title,
-                artist: picked.artist,
-                songId: picked.id,
-              },
-            ],
-          };
-        }
-        return s;
-      });
-    });
+    setSetlist(prev => addSongsToSet(prev, songPickerTargetSet, pickedAsSongs([picked]), newWizardSet));
   };
 
   const handleRemovedSongs = (songIds: string[]) => {
-    setSetlist(prev => removeSongsFromSets(prev, songIds));
+    setSetlist(prev => {
+      const target = prev.find((s: any) => s.uid === songPickerTargetSet) || prev[0];
+      return target ? prev.map((s: any) => (s.uid === target.uid ? removeSongsFromSets([s], songIds)[0] : s)) : prev;
+    });
   };
 
   const handlePickedMultipleSongs = (picked: PickedSong[]) => {
-    setSetlist(prev => {
-      if (prev.length === 0) {
-        return [
-          {
-            uid: `set-${Date.now()}`,
-            title: t('Set {n}', { n: 1 }),
-            songs: picked.map(p => ({
-              uid: `song-${Date.now()}-${Math.random().toString(36).slice(2)}`,
-              title: p.title,
-              artist: p.artist,
-              songId: p.id,
-            })),
-          },
-        ];
-      }
-      const targetUid = songPickerTargetSet || prev[0].uid;
-      return prev.map(s => {
-        if (s.uid === targetUid) {
-          const existingIds = new Set(
-            (s.songs || []).filter((sg: any) => sg.songId).map((sg: any) => sg.songId)
-          );
-          const newSongs = picked.filter(p => !existingIds.has(p.id));
-          return {
-            ...s,
-            songs: [
-              ...(s.songs || []),
-              ...newSongs.map(p => ({
-                uid: `song-${Date.now()}-${Math.random().toString(36).slice(2)}`,
-                title: p.title,
-                artist: p.artist,
-                songId: p.id,
-              })),
-            ],
-          };
-        }
-        return s;
-      });
-    });
+    setSetlist(prev => addSongsToSet(prev, songPickerTargetSet, pickedAsSongs(picked), newWizardSet));
     setSongPickerOpen(false);
     setSongPickerTargetSet(null);
   };
@@ -1352,43 +1287,11 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
     setSetlist(setsFromSetlistSongs(data.songs, (n) => t('Set {n}', { n })));
   };
 
+  /** New set at the end; the picker opens for it. */
   const addSet = () => {
-    setSetlist(prev => [
-      ...prev,
-      { uid: `set-${Date.now()}`, title: t('Set {n}', { n: prev.length + 1 }), songs: [] },
-    ]);
-  };
-
-  const removeSet = (setUid: string) => {
-    setSetlist(prev => prev.filter(s => s.uid !== setUid));
-  };
-
-  const addSongToSet = (setUid: string) => {
-    setSetlist(prev =>
-      prev.map(s =>
-        s.uid === setUid
-          ? {
-              ...s,
-              songs: [...(s.songs || []), { uid: `song-${Date.now()}`, title: '', artist: '' }],
-            }
-          : s
-      )
-    );
-  };
-
-  const updateSongInSet = (setUid: string, songUid: string, field: string, value: string) => {
-    setSetlist(prev =>
-      prev.map(s =>
-        s.uid === setUid
-          ? {
-              ...s,
-              songs: (s.songs || []).map((song: any) =>
-                song.uid === songUid ? { ...song, [field]: value } : song
-              ),
-            }
-          : s
-      )
-    );
+    const set = newWizardSet();
+    setSetlist(prev => [...prev, set]);
+    openSongPicker(set.uid);
   };
 
   const removeSongFromSet = (setUid: string, songUid: string) => {
@@ -1877,36 +1780,50 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
     </div>
   );
 
-  const openSongPicker = (setUid: string | null) => {
+  function openSongPicker(setUid: string | null) {
+    if (!setlistEditable) return;
     setSongPickerTargetSet(setUid);
     setSongPickerOpen(true);
-  };
-  // One set (or none yet): that's where the songs go. More: ask which.
-  const startAddSongs = () => {
-    if (!setlistEditable) return;
-    if (setlist.length > 1) setSetChooserOpen(true);
-    else openSongPicker(setlist[0]?.uid || null);
-  };
-  const setChooser = (
-    <SetChooserSheet
-      open={setChooserOpen}
+  }
+  // The sets as blocks (SetBlocks), the same as in the gig and the Repertoire.
+  const setBlocks = (
+    <SetBlocks
+      sets={setlist.map((s: any) => ({ ...s, songs: s.songs || [] }))}
+      canEdit={isAdmin && setlistEditable}
+      layerZ={110}
+      onReorder={(uid, songs) => setSetlist(prev => withSetSongs(prev, uid, songs))}
+      onRemoveSong={removeSongFromSet}
+      onAddSongs={openSongPicker}
+      onNewSet={addSet}
+      onMoveSet={(uid, delta) => setSetlist(prev => moveSet(prev, uid, delta))}
+      onRemoveSet={uid => setSetlist(prev => removeSet(prev, uid))}
+    />
+  );
+  const savedSetlistButton = savedSetlists.length > 0 && (
+    <PillButton
+      variant={totalSongCount === 0 ? 'outline' : 'ghost'}
+      size="sm"
+      fullWidth={false}
+      className={totalSongCount === 0 ? undefined : 'px-0 self-start'}
+      icon={<Folder className="w-4 h-4" />}
+      onClick={() => setSavedSetlistsOpen(true)}
+    >
+      {totalSongCount === 0 ? t('Start from a saved setlist') : t('Replace with a saved setlist')}
+    </PillButton>
+  );
+  const savedSetlistSheet = (
+    <SavedSetlistSheet
+      open={savedSetlistsOpen}
+      setlists={savedSetlists}
+      bandId={selectedBand?.id}
+      excludeId={editingSetlistId}
+      replacing={totalSongCount > 0}
       zIndex={110}
-      sets={setlist.map((s: any, i: number) => ({
-        uid: s.uid,
-        title: (s.title || '').trim() || t('Set {n}', { n: i + 1 }),
-        count: (s.songs || []).length,
-      }))}
-      onClose={() => setSetChooserOpen(false)}
-      onChoose={(uid) => {
-        setSetChooserOpen(false);
-        openSongPicker(uid);
+      onPick={sl => {
+        setSavedSetlistsOpen(false);
+        void loadSavedSetlist(sl);
       }}
-      onNewSet={() => {
-        const uid = `set-${Date.now()}`;
-        setSetlist(prev => [...prev, { uid, title: t('Set {n}', { n: prev.length + 1 }), songs: [] }]);
-        setSetChooserOpen(false);
-        openSongPicker(uid);
-      }}
+      onClose={() => setSavedSetlistsOpen(false)}
     />
   );
 
@@ -2012,119 +1929,13 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
           {libraryError}
         </p>
       )}
-      {savedSetlists.length > 0 && (setlist.length === 0 || showSetlistTemplates) && (
-        <div className="flex flex-col gap-2">
-          <FieldLabel>{setlist.length > 0 ? t('Replace with a template') : t('Load from templates')}</FieldLabel>
-          <div className="flex flex-wrap gap-2">
-            {savedSetlists.map(sl => (
-              <Selector
-                key={sl.id}
-                size="sm"
-                selected={false}
-                onClick={() => {
-                  loadSavedSetlist(sl);
-                  setShowSetlistTemplates(false);
-                }}
-              >
-                <Folder className="w-3.5 h-3.5" />
-                {sl.name}
-                {sl.song_count != null && <span className="opacity-60">({sl.song_count})</span>}
-              </Selector>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {setlist.length > 0 && reorderHint}
-      {setlist.length > 0 ? (
-        setlist.map((item, i) => (
-          <div key={item.uid || i} className="rounded-[16px] bg-foreground/[0.08] p-3 flex flex-col gap-2">
-            <div className="flex items-center gap-3">
-              <input
-                type="text"
-                aria-label={t('Set name')}
-                value={item.title}
-                onChange={e =>
-                  setSetlist(prev => prev.map(s => (s.uid === item.uid ? { ...s, title: e.target.value } : s)))
-                }
-                className="flex-1 min-w-0 bg-transparent bw-label-md text-foreground placeholder:text-muted-foreground focus:outline-none"
-                placeholder={t('Set name...')}
-              />
-              <PillButton variant="danger" size="sm" fullWidth={false} className="px-0" onClick={() => removeSet(item.uid)}>
-                {t('Remove set')}
-              </PillButton>
-            </div>
-
-            {(item.songs || []).length > 0 && (
-              <SortableSongList
-                songs={item.songs}
-                startNumber={setStarts[i]}
-                canReorder={isAdmin}
-                label={item.title || t('Set {n}', { n: i + 1 })}
-                onReorder={songs => setSetlist(prev => withSetSongs(prev, item.uid, songs))}
-                onRemove={songUid => removeSongFromSet(item.uid, songUid)}
-              />
-            )}
-            {(item.songs || []).length === 0 && (
-              <p className="bw-body-sm text-muted-foreground">{t('No songs in this set.')}</p>
-            )}
-
-            <div className="flex items-center gap-4">
-              <PillButton
-                variant="ghost"
-                size="sm"
-                fullWidth={false}
-                className="px-0"
-                icon={<Music className="w-3.5 h-3.5" />}
-                onClick={() => openSongPicker(item.uid)}
-              >
-                {t('From library')}
-              </PillButton>
-              <PillButton
-                variant="ghost"
-                size="sm"
-                fullWidth={false}
-                className="px-0 text-muted-foreground"
-                icon={<Plus className="w-3.5 h-3.5" />}
-                onClick={() => addSongToSet(item.uid)}
-              >
-                {t('Manual')}
-              </PillButton>
-            </div>
-          </div>
-        ))
-      ) : (
+      {setlist.length === 0 && (
         <p className="bw-body-sm text-muted-foreground">
-          {t('No sets added yet. Load a saved template or add songs from your catalog.')}
+          {t('No songs yet. Start from a saved setlist or add songs from your library.')}
         </p>
       )}
-
-      <div className="flex flex-wrap gap-2">
-        <PillButton
-          variant="outline"
-          size="sm"
-          fullWidth={false}
-          icon={<Plus className="w-4 h-4" />}
-          onClick={startAddSongs}
-        >
-          {t('Add songs')}
-        </PillButton>
-        <PillButton variant="outline" size="sm" fullWidth={false} icon={<Layers className="w-4 h-4" />} onClick={addSet}>
-          {t('Add set')}
-        </PillButton>
-        {savedSetlists.length > 0 && setlist.length > 0 && (
-          <PillButton
-            variant={showSetlistTemplates ? 'dark' : 'outline'}
-            size="sm"
-            fullWidth={false}
-            icon={<LayoutTemplate className="w-4 h-4" />}
-            aria-expanded={showSetlistTemplates}
-            onClick={() => setShowSetlistTemplates(v => !v)}
-          >
-            {t('Templates')}
-          </PillButton>
-        )}
-      </div>
+      {setBlocks}
+      {savedSetlistButton}
     </>
   );
 
@@ -2382,42 +2193,14 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
               </span>
             )}
           </div>
-          {setlistLoad !== 'failed' && (
-            <PillButton
-              variant="primary"
-              size="sm"
-              fullWidth={false}
-              icon={<Music className="w-4 h-4" />}
-              onClick={startAddSongs}
-              disabled={!setlistEditable}
-            >
-              {t('Pick songs')}
-            </PillButton>
-          )}
         </div>
 
-        {/* Songs in play order; the admin reorders them (saved with the gig). */}
-        {isAdmin && setlistEditable && totalSongCount > 0 && (
-          <div className="flex flex-col gap-2">
-            {reorderHint}
-            {setlist.map((item, i) =>
-              (item.songs || []).length > 0 ? (
-                <div key={item.uid || i} className="rounded-[16px] bg-foreground/[0.08] p-3 flex flex-col gap-1">
-                  {setlist.length > 1 && (
-                    <span className="bw-label-sm text-muted-foreground px-1">{item.title || t('Set {n}', { n: i + 1 })}</span>
-                  )}
-                  <SortableSongList
-                    songs={item.songs}
-                    startNumber={setStarts[i]}
-                    canReorder
-                    label={item.title || t('Set {n}', { n: i + 1 })}
-                    onReorder={songs => setSetlist(prev => withSetSongs(prev, item.uid, songs))}
-                    onRemove={uid => removeSongFromSet(item.uid, uid)}
-                  />
-                </div>
-              ) : null
-            )}
-          </div>
+        {/* The sets, once the gig's setlist is in (nothing is added to a setlist nobody has seen). */}
+        {isAdmin && setlistEditable && (
+          <>
+            {setBlocks}
+            {savedSetlistButton}
+          </>
         )}
 
         <div className="flex flex-col gap-2">
@@ -2453,11 +2236,12 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
     </div>
   );
 
-  // SongPicker overline: the set the songs land in (e.g. "Set 1 · Dinner").
-  const songPickerOverline = (() => {
-    const target = setlist.find((s: any) => s.uid === songPickerTargetSet) || setlist[0];
-    return (target?.title || '').trim() || t('Set 1');
-  })();
+  // SongPicker: the set the songs land in, and the songs of the other sets.
+  const songPickerIndex = Math.max(0, setlist.findIndex((s: any) => s.uid === songPickerTargetSet));
+  const songPickerOverline = setlist.length > 1 ? t('Set {n}', { n: songPickerIndex + 1 }) : t('Setlist');
+  const songPickerSet = setlist[songPickerIndex];
+  const songPickerElsewhere = setNamesBySong(setlist, songPickerSet?.uid ?? null, n => t('Set {n}', { n }));
+  const songPickerSelected = (songPickerSet?.songs || []).filter((sg: any) => sg.songId).map((sg: any) => sg.songId);
 
   const isLastStep = step === STEPS.length - 1;
   const isFirstStep = step === 0;
@@ -2566,15 +2350,14 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
               onSelectMultiple={handlePickedMultipleSongs}
               onRemoveSelected={handleRemovedSongs}
               multiSelect={true}
-              selectedIds={setlist.flatMap((s: any) =>
-                (s.songs || []).filter((sg: any) => sg.songId).map((sg: any) => sg.songId)
-              )}
+              selectedIds={songPickerSelected}
+              elsewhere={songPickerElsewhere}
               theme="lime"
               overline={songPickerOverline}
             />
           )}
         </AnimatePresence>
-        {setChooser}
+        {savedSetlistSheet}
         <UnsavedChangesSheet
           open={editLeaveOpen}
           title={t('Save your changes?')}
@@ -3107,15 +2890,14 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
             onSelectMultiple={handlePickedMultipleSongs}
             onRemoveSelected={handleRemovedSongs}
             multiSelect={true}
-            selectedIds={setlist.flatMap((s: any) =>
-              (s.songs || []).filter((sg: any) => sg.songId).map((sg: any) => sg.songId)
-            )}
+            selectedIds={songPickerSelected}
+            elsewhere={songPickerElsewhere}
             theme="lime"
             overline={songPickerOverline}
           />
         )}
       </AnimatePresence>
-      {setChooser}
+      {savedSetlistSheet}
 
       {draftsEnabled && (
         <LeaveWizardSheet

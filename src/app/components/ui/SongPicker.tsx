@@ -46,6 +46,11 @@ interface SongPickerProps {
   bandId?: string;
   /** Admin of `bandId` (the selected band's role does not apply to it). */
   bandAdmin?: boolean;
+  /**
+   * Songs already in another set of the setlist, with that set's name
+   * ("Set 1"): shown as such, and ticking one moves it to this set.
+   */
+  elsewhere?: Record<string, string>;
 }
 
 type Tab = 'library' | 'add';
@@ -74,6 +79,7 @@ export const SongPicker: React.FC<SongPickerProps> = ({
   zIndex = 110,
   bandId: bandIdProp,
   bandAdmin,
+  elsewhere,
 }) => {
   const t = useT();
   const { selectedBand, isAdmin: selectedIsAdmin } = useBand();
@@ -364,6 +370,13 @@ export const SongPicker: React.FC<SongPickerProps> = ({
                           <span className="bw-label-md text-sheet-foreground truncate">{song.title}</span>
                           {inSet && (
                             <Tag className="bg-sheet-foreground/[0.12] text-sheet-foreground">{t('In set')}</Tag>
+                          )}
+                          {!inSet && elsewhere?.[song.id] && (
+                            <Tag variant={isChecked ? 'accent' : undefined} className={isChecked ? undefined : 'bg-sheet-foreground/[0.12] text-sheet-foreground'}>
+                              {isChecked
+                                ? t('Moves from {set}', { set: elsewhere[song.id] })
+                                : t('In {set}', { set: elsewhere[song.id] })}
+                            </Tag>
                           )}
                         </span>
                         <span className="bw-body-sm text-sheet-foreground/85 truncate">{subtitle}</span>
