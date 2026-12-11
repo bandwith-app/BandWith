@@ -15,17 +15,32 @@ const layerOpen = () =>
   !!(document.querySelector('[data-modal-open="true"]') || document.querySelector('.fixed.inset-0.z-\\[100\\]'));
 
 /**
+ * Runs `refresh` once each time the app comes back to the front and each time
+ * the signal comes back (offline phase 1: what's on screen catches up by
+ * itself, no spinner, no "Try again"). Returns the stop function.
+ */
+export function startCatchUp(refresh: () => unknown): () => void {
+  const run = () => { void refresh(); };
+  const offResume = onAppResume(run);
+  window.addEventListener('online', run);
+  return () => {
+    offResume();
+    window.removeEventListener('online', run);
+  };
+}
+
+/**
  * Runs `refresh` every `intervalMs` while the page is visible and no layer is
- * open, and once each time the app comes back to the front. Returns the stop
- * function for a useEffect cleanup.
+ * open, and once each time the app comes back to the front or back online.
+ * Returns the stop function for a useEffect cleanup.
  */
 export function startSafetyNetPoll(refresh: () => unknown, intervalMs: number = SAFETY_NET_POLL_MS): () => void {
   const id = setInterval(() => {
     if (document.visibilityState === 'visible' && !layerOpen()) void refresh();
   }, intervalMs);
-  const offResume = onAppResume(() => { void refresh(); });
+  const stopCatchUp = startCatchUp(refresh);
   return () => {
     clearInterval(id);
-    offResume();
+    stopCatchUp();
   };
 }
