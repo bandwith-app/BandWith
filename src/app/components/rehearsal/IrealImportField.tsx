@@ -9,6 +9,9 @@ import { useT } from '@/lib/i18n';
 import type { ImportedSong } from '@/lib/songImport';
 import { ChordImportSheet } from './ChordImportSheet';
 
+/** The import sheet's way out, and its focus back on the button that opened it. */
+const SHEET_GONE_MS = 400;
+
 /**
  * Song form: the song's chord chart, or "Import chords and lyrics", which
  * opens the import sheet (iReal Pro forum, a MusicXML / ChordPro / text file,
@@ -32,11 +35,28 @@ export const IrealImportField: React.FC<{
   const [open, setOpen] = React.useState(false);
   const hasLyrics = !!lyrics.trim();
 
-  const sheet = <ChordImportSheet open={open} onClose={() => setOpen(false)} onPick={onImport} title={title} hasLyrics={hasLyrics} />;
+  // What came in is put in sight once the sheet has gone: on a short screen
+  // (Duo in Laptop pose) the card was below the fold, as if nothing happened.
+  const card = React.useRef<HTMLDivElement>(null);
+  const [imports, setImports] = React.useState(0);
+  React.useEffect(() => {
+    if (!imports) return;
+    const id = window.setTimeout(() => {
+      const still = !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+      card.current?.scrollIntoView?.({ block: 'center', behavior: still ? 'auto' : 'smooth' });
+    }, SHEET_GONE_MS);
+    return () => window.clearTimeout(id);
+  }, [imports]);
+  const pick = (song: ImportedSong) => {
+    onImport(song);
+    setImports((n) => n + 1);
+  };
+
+  const sheet = <ChordImportSheet open={open} onClose={() => setOpen(false)} onPick={pick} title={title} hasLyrics={hasLyrics} />;
 
   const { first, lines } = lyricsSummary(normalizeLyrics(lyrics));
   const lyricsCard = hasLyrics ? (
-    <div role="group" aria-label={t('Lyrics')} className="flex flex-col gap-3 p-4 rounded-[24px] bg-card text-card-foreground">
+    <div ref={card} role="group" aria-label={t('Lyrics')} className="flex flex-col gap-3 p-4 rounded-[24px] bg-card text-card-foreground">
       <div className="flex items-start gap-3">
         <FileText className="w-5 h-5 shrink-0 mt-0.5" aria-hidden />
         <span className="flex-1 min-w-0 flex flex-col gap-1" role="status">
@@ -66,7 +86,7 @@ export const IrealImportField: React.FC<{
     return (
       <>
       {lyricsCard}
-      <div className="flex flex-col gap-3 p-4 rounded-[24px] bg-card text-card-foreground">
+      <div ref={hasLyrics ? undefined : card} className="flex flex-col gap-3 p-4 rounded-[24px] bg-card text-card-foreground">
         <div className="flex items-start gap-3">
           <Music2 className="w-5 h-5 shrink-0 mt-0.5" aria-hidden />
           <span className="flex-1 min-w-0 flex flex-col gap-1">

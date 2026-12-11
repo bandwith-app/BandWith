@@ -1,6 +1,6 @@
 import React from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 
 // Partner, 12-11: "saving lyrics from Import chords and lyrics doesn't seem to
 // work". They were saved, but step 1 looked the same after the import, and
@@ -65,5 +65,26 @@ describe('imported lyrics in the song form', () => {
     expect(s.onClose).toHaveBeenCalledTimes(1);
     closeIt();
     expect(s.onClose).toHaveBeenCalledTimes(2);
+  });
+
+  it('what came in scrolls into sight once the sheet has gone', async () => {
+    const seen: Element[] = [];
+    const before = Element.prototype.scrollIntoView;
+    Element.prototype.scrollIntoView = function () { seen.push(this); };
+    try {
+      const Form = () => {
+        const [lyrics, setLyrics] = React.useState('');
+        return <IrealImportField chart={null} onChange={() => {}} onImport={(s) => setLyrics(s.lyrics ?? '')} title="" lyrics={lyrics} onRemoveLyrics={() => {}} />;
+      };
+      render(<Form />);
+      fireEvent.click(screen.getByRole('button', { name: 'Import chords and lyrics' }));
+      fireEvent.click(await screen.findByRole('tab', { name: 'Lyrics' }));
+      fireEvent.change(screen.getByRole('textbox', { name: 'Lyrics' }), { target: { value: 'Deep in the night' } });
+      fireEvent.click(screen.getByRole('button', { name: 'Preview' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Use these lyrics' }));
+      await waitFor(() => expect(seen.some((e) => e.getAttribute('aria-label') === 'Lyrics' && /Deep in the night/.test(e.textContent ?? ''))).toBe(true));
+    } finally {
+      Element.prototype.scrollIntoView = before;
+    }
   });
 });
