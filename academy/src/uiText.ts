@@ -9,6 +9,10 @@ import type { Lang } from './langs';
 export type Dict = Record<string, string>;
 
 const IT: Dict = {
+  Features: 'Funzioni',
+  Pricing: 'Prezzi',
+  'Start free': 'Inizia gratis',
+  Menu: 'Menu',
   'Open the interactive guide': 'Apri la guida interattiva',
   'Show screens for': 'Mostra le schermate per',
   'This device ({device})': 'Questo dispositivo ({device})',
@@ -79,6 +83,10 @@ const IT: Dict = {
 };
 
 const ES: Dict = {
+  Features: 'Funciones',
+  Pricing: 'Precios',
+  'Start free': 'Empieza gratis',
+  Menu: 'Menú',
   'Open the interactive guide': 'Abrir la guía interactiva',
   'Show screens for': 'Mostrar pantallas de',
   'This device ({device})': 'Este dispositivo ({device})',
@@ -149,6 +157,10 @@ const ES: Dict = {
 };
 
 const FR: Dict = {
+  Features: 'Fonctionnalités',
+  Pricing: 'Tarifs',
+  'Start free': 'Commencer gratuitement',
+  Menu: 'Menu',
   'Open the interactive guide': 'Ouvrir le guide interactif',
   'Show screens for': 'Afficher les écrans pour',
   'This device ({device})': 'Cet appareil ({device})',
@@ -219,6 +231,10 @@ const FR: Dict = {
 };
 
 const DE: Dict = {
+  Features: 'Funktionen',
+  Pricing: 'Preise',
+  'Start free': 'Kostenlos starten',
+  Menu: 'Menü',
   'Open the interactive guide': 'Interaktive Anleitung öffnen',
   'Show screens for': 'Bildschirme zeigen für',
   'This device ({device})': 'Dieses Gerät ({device})',
@@ -289,6 +305,10 @@ const DE: Dict = {
 };
 
 const PT: Dict = {
+  Features: 'Recursos',
+  Pricing: 'Preços',
+  'Start free': 'Começar grátis',
+  Menu: 'Menu',
   'Open the interactive guide': 'Abrir o guia interativo',
   'Show screens for': 'Mostrar telas de',
   'This device ({device})': 'Este dispositivo ({device})',

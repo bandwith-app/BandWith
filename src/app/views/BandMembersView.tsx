@@ -543,8 +543,11 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
                     className="flex flex-col gap-4"
                   >
                     <div
+                      // The whole row opens the person (their button stretches over it, the
+                      // "…" menu sits above): owner, 11 Dec, a tap anywhere on a card.
+                      data-testid="member-row"
                       className={cn(
-                        'flex items-center gap-3 p-4 pr-3 rounded-[24px] border-[1.5px]',
+                        'relative flex items-center gap-3 p-4 pr-3 rounded-[24px] border-[1.5px]',
                         // Tablet shell (a/20): the member open beside the list is the selected row (inverse + check).
                         hubShell && detailId === member.id
                           ? 'bg-surface-inverse text-surface-inverse-foreground border-transparent'
@@ -558,7 +561,7 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
                           setDetailId(member.id);
                         }}
                         aria-label={t('Open {name}', { name })}
-                        className="flex-1 min-w-0 flex items-center gap-3 text-left"
+                        className="flex-1 min-w-0 flex items-center gap-3 text-left after:absolute after:inset-0 after:rounded-[24px] after:content-[''] focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-offset-2 focus-visible:after:outline-[var(--ring)]"
                       >
                       <Avatar
                         src={member.profile?.avatar_url}
@@ -585,6 +588,7 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
                         size="sm"
                         icon={<MoreHorizontal />}
                         aria-expanded={open}
+                        className="relative z-10"
                         onClick={() => setActionMenuId(open ? null : member.id)}
                       />
                     </div>

@@ -5851,6 +5851,10 @@ const dict: Dictionary = {
   "In {set}": "In {set}",
   "No songs yet. Start from a saved setlist or add songs from your library.": "Noch keine Songs. Starte mit einer gespeicherten Setlist oder füge Songs aus deiner Bibliothek hinzu.",
   "Tap Add songs to build your set.": "Tippe auf Songs hinzufügen, um dein Set zu bauen.",
+  "No internet": "Kein Internet",
+  "Stay signed in": "Angemeldet bleiben",
+  "If you sign out now, you can’t sign back in until you’re online again, and your bands, gigs and songs leave this phone.": "Wenn du dich jetzt abmeldest, kannst du dich erst wieder anmelden, wenn du online bist, und deine Bands, Gigs und Songs werden von diesem Telefon entfernt.",
+  "Your bands haven’t been saved on this phone yet. They show up here as soon as you’re back online: no need to sign out.": "Deine Bands sind noch nicht auf diesem Telefon gespeichert. Sie erscheinen hier, sobald du wieder online bist: Du musst dich nicht abmelden.",
 };
 
 export default dict;

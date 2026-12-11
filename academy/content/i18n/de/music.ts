@@ -183,7 +183,7 @@ const music: AreaText = {
       keywords: ["Song-Seite", "Song-Aktionen", "Song-Optionen", "Optionen", "üben", "Ultimate Guitar", "als bereit markieren"],
       related: ["read-a-song", "edit-or-delete-a-song", "play-a-song-recording", "chord-editor"],
       body: [
-        { type: "p", text: "Tippe im Repertoire auf einen Song, um seine Seite zu öffnen. Die Seite hält den Song an einem Ort zusammen: Text und Akkorde, Noten, Audio und Notizen." },
+        { type: "p", text: "Tippe im Repertoire auf einen Song, um seine Seite zu öffnen. Die Seite hält den Song an einem Ort zusammen: Text und Akkorde, Noten, Audio und Notizen. Solange die Seite offen ist, bleibt der Bildschirm an, so kannst du üben, ohne ihn zu berühren." },
         {
           type: "list",
           title: "Oben",

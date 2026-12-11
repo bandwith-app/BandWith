@@ -1,0 +1,101 @@
+/*
+ * The public Academy pages (academy/seo) in bandwith.fun's look: the site's header, an ink head on every page,
+ * bone paper, lime for the one thing to press. Linked only by the static pages, after the guide's own stylesheet:
+ * the interactive guide (in the apps and on the web) never loads it. Same markup, words and addresses.
+ */
+.ac{--ink:#050505;--lime:#d5fb46;--g:clamp(18px,4vw,64px);--e:cubic-bezier(.16,1,.3,1);
+ --bg:#e5e3e0;--fg:#000;--fg-2:#4b4a48;--card:#f2f0ed;--card-2:#fff;--muted:#d3d1ce;--line:rgba(0,0,0,.12);--lime-ink:#4d5e00;--blue-ink:#0147ff;--pink-ink:#c2004e;--warn:#8f5100;
+ color-scheme:light;font-family:var(--font-display);-webkit-font-smoothing:antialiased}
+html:has(body.ac){background:#050505}
+.ac .main{max-width:none;margin:0;padding:0 var(--g) clamp(60px,7vw,110px)}
+.ac a{color:inherit}
+/* the site's header: a dark pill, links, Start free */
+.ac .sn{position:fixed;z-index:30;top:14px;left:var(--g);right:var(--g);height:66px;display:flex;align-items:center;gap:22px;background:#111;color:#fff;border-radius:99px;padding:0 8px 0 22px}
+.ac .sn__logo{display:flex;align-items:center;gap:11px;font-weight:700;font-size:20px;letter-spacing:-.04em;text-transform:uppercase;text-decoration:none;color:#fff}
+.ac .sn__logo svg{width:26px;height:26px;fill:var(--lime)}
+.ac .sn__menu{display:flex;gap:2px;flex:1;margin-left:8px}
+.ac .sn__menu a{padding:12px 13px;font-size:16px;text-decoration:none;border-radius:99px;white-space:nowrap;color:#fff;transition:background .25s}
+.ac .sn__menu a:hover{background:#262626}.ac .sn__menu a[aria-current]{background:#262626}
+.ac .sn__btn{margin-left:auto;display:inline-flex;align-items:center;min-height:50px;padding:0 24px;border-radius:99px;background:var(--lime);color:#000;font-weight:700;font-size:15px;text-transform:uppercase;letter-spacing:-.01em;text-decoration:none;white-space:nowrap}
+.ac .sn__burger{display:none;width:50px;height:50px;border-radius:50%;border:0;background:#2a2a2a;place-content:center;gap:7px;cursor:pointer}
+.ac .sn__burger i{display:block;width:20px;height:2.5px;background:#fff;border-radius:9px;transition:transform .4s var(--e)}
+.ac .sn.open .sn__burger i:first-child{transform:translateY(4.75px) rotate(45deg)}.ac .sn.open .sn__burger i:last-child{transform:translateY(-4.75px) rotate(-45deg)}
+@media(max-width:900px){.ac .sn{height:60px;gap:8px;padding:0 5px 0 18px}.ac .sn__logo{font-size:17px;gap:8px}.ac .sn__logo svg{width:23px;height:23px}
+ .ac .sn__burger{display:grid}.ac .sn__btn{padding:0 18px}
+ .ac .sn__menu{position:absolute;top:68px;left:0;right:0;margin:0;display:grid;background:#111;border-radius:34px;padding:12px 22px 18px;clip-path:inset(0 0 100% 0 round 34px);visibility:hidden;transition:clip-path .55s var(--e),visibility 0s .55s}
+ .ac .sn.open .sn__menu{clip-path:inset(0 0 0 0 round 34px);visibility:visible;transition:clip-path .55s var(--e)}
+ .ac .sn__menu a{font-size:clamp(28px,8vw,38px);font-weight:700;letter-spacing:-.045em;padding:11px 0;border-radius:0}.ac .sn__menu a:hover,.ac .sn__menu a[aria-current]{background:none;color:var(--lime)}}
+@media(max-width:380px){.ac .sn__btn{display:none}}
+/* the foot: ink, with the six languages */
+.ac .foot{display:flex;flex-wrap:wrap;gap:14px 32px;max-width:none;margin:0;background:var(--ink);color:#a9a7a4;padding:44px var(--g) calc(48px + var(--safe-bottom,0px));font-size:15px;border:0}
+.ac .foot>span:first-child{color:#fff;font-weight:700;letter-spacing:-.02em}.ac .foot a{color:#fff}.ac .foot b{color:var(--lime);font-weight:500}
+@media(prefers-reduced-motion:reduce){.ac *{transition:none!important;animation:none!important}}
+/* The public Academy pages in the site's look. Same markup, same words, same addresses: only the skin changes. */
+.ac{--bone:#e5e3e0;--card:#f2f0ed;--ln:rgba(0,0,0,.14);--sub:#4b4a48;background:var(--bone);color:#000}
+.ac .main{position:relative;z-index:1}
+/* the head of every page sits on ink, like the site */
+.ac .hero,.ac .article__head,.ac .pageHead{position:relative;background:var(--ink);color:#fff;margin:0 calc(-1*var(--g));padding:clamp(130px,13vw,190px) var(--g) clamp(48px,6vw,90px)}
+.ac .hero h1,.ac .article__head h1,.ac .pageHead h1{font-size:clamp(44px,min(7.400vw,13vh),126px);line-height:.88;letter-spacing:-.055em;font-weight:700;text-transform:uppercase;max-width:12em;text-wrap:balance}
+.ac .article__head h1{font-size:clamp(40px,min(5.800vw,12vh),100px)}
+.ac .lede{font-size:clamp(19px,1.700vw,26px);line-height:1.3;letter-spacing:-.02em;color:#cfcdca;max-width:34ch;margin-top:clamp(18px,2vw,30px)}
+.ac .eyebrow{display:inline-flex;align-items:center;gap:9px;font-size:16px;font-weight:500;color:var(--lime);margin-bottom:16px}.ac .eyebrow::before{content:"";width:12px;height:12px;border-radius:4px;background:var(--lime)}
+.ac .wrap{max-width:none;padding:0 var(--g)}
+.ac .crumbs{position:absolute;z-index:2;top:clamp(96px,9vw,118px);left:var(--g);font-size:15px;color:#a9a7a4}.ac .crumbs a{color:#fff;text-decoration:none}.ac .crumbs a:hover{color:var(--lime)}
+.ac .article__roles{display:flex;align-items:center;gap:6px;margin-top:26px}
+.ac .mini{font-size:15px;font-weight:500;color:var(--sub);text-transform:none;letter-spacing:0}.ac .article__head .mini{color:#a9a7a4;margin-right:4px}
+.ac .chip{display:inline-flex;align-items:center;border-radius:12px;padding:6px 11px 7px;font-size:14px;font-weight:500;line-height:1;background:var(--lime);color:#000}.ac .chip--member{background:#fff}.ac .chip--deputy{background:#c9c7c4}.ac .chip--off{background:none;color:#7d7b78;box-shadow:inset 0 0 0 1.5px #3a3a3a}
+/* the body: one readable column, the area's other answers beside it */
+.ac .main--article{padding:0 var(--g)}.ac .articleLayout{display:grid;grid-template-columns:minmax(0,290px) minmax(0,1fr);gap:clamp(30px,5vw,90px);align-items:start}
+.ac .article{grid-column:2;grid-row:1;min-width:0;padding-bottom:clamp(60px,7vw,110px)}.ac .article__head{grid-column:1/-1}
+.ac .toc{grid-column:1;grid-row:1;position:sticky;top:96px;max-height:calc(100vh - 110px);overflow:auto;padding:clamp(40px,4vw,64px) 4px 40px 0;font-size:15px;line-height:1.25;scrollbar-width:thin}
+.ac .toc__area{display:block;font-weight:700;font-size:17px;letter-spacing:-.02em;text-decoration:none;margin-bottom:12px}.ac .toc ul{display:grid;gap:1px}.ac .toc li a{display:block;padding:7px 10px;border-radius:10px;text-decoration:none;color:var(--sub)}.ac .toc li a:hover{background:rgba(0,0,0,.06);color:#000}.ac .toc li.on a,.ac .toc a[aria-current]{background:#000;color:#fff}
+.ac .article__body{padding-top:clamp(40px,4vw,64px);font-size:19px;line-height:1.5;max-width:44em}.ac .article__body>p{margin:0 0 22px;max-width:40em}
+.ac .ui{font-weight:700;letter-spacing:-.01em;background:rgba(0,0,0,.075);border-radius:7px;padding:1px 6px 2px;box-decoration-break:clone;-webkit-box-decoration-break:clone}.ac .ph{font-style:italic;font-weight:500}
+.ac .xref{color:#000;text-decoration:underline;text-decoration-color:#9a9895;text-underline-offset:3px;text-decoration-thickness:2px}.ac .xref:hover{text-decoration-color:#000}
+.ac .steps,.ac .list{margin:0 0 34px}.ac .steps__title,.ac .list__title,.ac .article__body h2,.ac .article__body h3{font-size:clamp(26px,2.400vw,36px);line-height:1;letter-spacing:-.045em;font-weight:700;margin:44px 0 18px}
+.ac .steps ol{display:grid;gap:10px}.ac .steps li{display:grid;grid-template-columns:52px minmax(0,1fr);gap:16px;align-items:start;background:var(--card);border-radius:26px;padding:16px 22px 18px 16px}
+.ac .steps__n{display:grid;place-items:center;width:52px;height:52px;border-radius:17px;background:#000;color:#fff;font-size:20px;font-weight:700;letter-spacing:-.03em;font-variant-numeric:tabular-nums}.ac .steps li:first-child .steps__n{background:var(--lime);color:#000}.ac .steps li>span:last-child{padding-top:11px}
+.ac .list ul{display:grid}.ac .list li{position:relative;padding:12px 0 13px 28px;border-top:1.5px solid var(--ln)}.ac .list li:first-child{border:0}.ac .list li::before{content:"";position:absolute;left:2px;top:22px;width:11px;height:11px;border-radius:4px;background:#000}
+.ac table{width:100%;border-collapse:collapse;font-size:17px;margin:0 0 30px}.ac th,.ac td{text-align:left;padding:12px 14px 12px 0;border-top:1.5px solid var(--ln);vertical-align:top}.ac th{font-weight:700}
+.ac .note,.ac .tip,.ac .callout,.ac aside:not(.toc){background:#000;color:#fff;border-radius:26px;padding:20px 24px;margin:0 0 28px}
+/* screenshots: the real screen in the site's device frame */
+.ac .shot{margin:10px 0 36px}.ac .shot__frame{background:#0b0b0b;border-radius:clamp(22px,2.400vw,34px);padding:clamp(8px,.9vw,12px);box-shadow:0 30px 60px -30px rgba(0,0,0,.55)}.ac .shot__frame img{display:block;width:100%;height:auto;border-radius:clamp(14px,1.600vw,24px)}
+.ac .shot__bar{display:flex;align-items:center;gap:6px;height:34px;padding:0 10px;color:#8d8b88;font-size:13px}.ac .shot__bar i{width:10px;height:10px;border-radius:50%;background:#333}.ac .shot__bar span{margin:0 auto;padding-right:40px}
+.ac .shot--phone .shot__frame,.ac .shot__frame--phone{max-width:340px;border-radius:46px;padding:10px}.ac .shot__frame--phone img{border-radius:37px}
+.ac figcaption{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:baseline;font-size:15px;color:var(--sub);margin-top:12px;line-height:1.35}.ac .shot__dev{font-weight:700;color:#000}.ac .shot__dev--narrow-phone,.ac .shot__dev--touch-tablet{display:none}
+@media(max-width:599px){.ac .shot--narrow-phone .shot__dev{display:none}.ac .shot--narrow-phone .shot__dev--narrow-phone{display:inline}.ac .shot--narrow-phone .shot__frame{max-width:300px;margin:0 auto;border-radius:44px;padding:9px}.ac .shot--narrow-phone .shot__bar{display:none}.ac .shot--narrow-phone img{border-radius:36px}}
+/* lists of answers */
+.ac .block{padding:clamp(34px,4vw,60px) 0 0}.ac .block>.mini{display:block;font-size:clamp(28px,2.800vw,42px);font-weight:700;letter-spacing:-.045em;line-height:1;color:#000;margin-bottom:18px}
+.ac .rows{display:grid}.ac .row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 30px;align-items:center;padding:16px 0 17px;border-top:1.5px solid var(--ln);text-decoration:none;transition:padding .35s var(--e)}.ac .row:first-child{border-top:0}
+.ac .row__title{display:block;font-size:clamp(20px,1.600vw,24px);font-weight:700;letter-spacing:-.035em;line-height:1.12}.ac .row__sum{display:block;font-size:16px;line-height:1.35;color:var(--sub);margin-top:4px;max-width:60ch}.ac .row__roles{display:flex;gap:4px}.ac .row__area{font-size:14px;color:var(--sub)}
+@media(hover:hover){.ac .row:hover{padding-left:14px}.ac .row:hover .row__title{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:4px}}
+.ac .pager{display:flex;justify-content:flex-end;margin-top:44px}.ac .pager a{display:inline-flex;flex-direction:column;gap:4px;background:#000;color:#fff;border-radius:28px;padding:18px 26px 20px;text-decoration:none;font-size:22px;font-weight:700;letter-spacing:-.035em;max-width:100%}.ac .pager a:hover{background:var(--lime);color:#000}
+/* the Academy home: three doors, six areas as pads */
+.ac .main--home,.ac .main--area{padding:0 var(--g) clamp(60px,7vw,110px)}
+.ac .feature{display:grid;grid-template-columns:1.300fr 1fr 1fr;gap:12px}.ac .featureCard,.ac .linkCard{display:flex;flex-direction:column;justify-content:flex-end;min-height:clamp(200px,19vw,300px);border-radius:clamp(28px,3vw,46px);padding:clamp(22px,2.200vw,36px);background:#000;color:#fff;text-decoration:none;transition:transform .5s var(--e)}.ac .featureCard--lime{background:var(--lime);color:#000}.ac .featureCard__t{font-size:clamp(26px,2.600vw,42px);font-weight:700;letter-spacing:-.05em;line-height:.98}.ac .featureCard__d{font-size:16px;line-height:1.35;margin-top:10px;opacity:.8;max-width:34ch}.ac .featureCard:hover,.ac .linkCard:hover{transform:translateY(-6px)}
+.ac .areas{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.ac .areaCard{position:relative;display:flex;flex-direction:column;min-height:clamp(220px,20vw,300px);border-radius:clamp(28px,3vw,46px);padding:clamp(22px,2.200vw,34px);background:var(--card);text-decoration:none;transition:background .3s,transform .5s var(--e)}.ac .areaCard__t{font-size:clamp(26px,2.400vw,38px);font-weight:700;letter-spacing:-.05em;line-height:.98;max-width:9em}.ac .areaCard__d{font-size:16px;line-height:1.35;color:var(--sub);margin-top:auto;padding-top:22px}.ac .areaCard__n{position:absolute;top:clamp(22px,2.200vw,34px);right:clamp(22px,2.200vw,34px);background:#000;color:#fff;border-radius:12px;padding:6px 10px 7px;font-size:14px;font-weight:500}.ac .areaCard:hover{background:#fff;transform:translateY(-6px)}
+.ac .twoUp{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.ac .faq details,.ac .faq>div{border-top:1.5px solid var(--ln);padding:16px 0}.ac .faq summary{font-size:clamp(20px,1.600vw,24px);font-weight:700;letter-spacing:-.035em;cursor:pointer}
+/* the interactive guide stays one tap away */
+.ac .gopen{position:absolute;right:var(--g);bottom:clamp(48px,6vw,90px);display:inline-flex;align-items:center;gap:10px;min-height:56px;padding:0 22px;border-radius:99px;background:var(--lime);color:#000;font-weight:700;font-size:15px;text-transform:uppercase;letter-spacing:-.01em;text-decoration:none}.ac .gopen svg{width:20px;height:20px}
+@media(max-width:860px){.ac .articleLayout{grid-template-columns:minmax(0,1fr)}.ac .article{grid-column:1}.ac .toc{display:none}.ac .article__body{font-size:18px}.ac .steps li{grid-template-columns:44px minmax(0,1fr);gap:12px;padding:13px 16px 15px 12px;border-radius:22px}.ac .steps__n{width:44px;height:44px;border-radius:15px;font-size:17px}.ac .steps li>span:last-child{padding-top:8px}
+ .ac .feature,.ac .areas,.ac .twoUp{grid-template-columns:minmax(0,1fr)}.ac .areaCard{min-height:0}.ac .row{grid-template-columns:minmax(0,1fr)}.ac .row__meta{display:none}
+ .ac .hero,.ac .article__head,.ac .pageHead{padding-top:118px;padding-bottom:110px}.ac .crumbs{top:86px}.ac .gopen{left:var(--g);right:var(--g);bottom:30px;justify-content:center}}
+/* the Academy's device tags are words, not the site's device frames */
+.ac span.dev{all:unset;display:inline-flex;align-items:center;font-size:14px;font-weight:700;line-height:1;border-radius:11px;padding:6px 10px 7px;background:#000;color:#fff}.ac figcaption span.dev{background:none;color:#000;padding:0;font-size:15px}.ac figcaption .shot__dev--narrow-phone,.ac figcaption .shot__dev--touch-tablet{display:none}
+.ac .devBlock{margin:44px 0 10px;background:var(--card);border-radius:30px;padding:clamp(20px,2.400vw,32px)}.ac .devBlock>.mini{display:block;font-size:clamp(24px,2.200vw,32px);font-weight:700;letter-spacing:-.045em;color:#000;margin-bottom:10px}.ac .devBlock__row{display:grid;grid-template-columns:minmax(0,170px) minmax(0,1fr);gap:8px 24px;padding:14px 0;border-top:1.5px solid var(--ln)}.ac .devBlock__row:first-of-type{border:0}.ac .devBlock__devs{display:flex;flex-wrap:wrap;gap:5px;align-content:start}.ac .devBlock p{margin:0;font-size:17px}
+.ac .note{display:grid;gap:6px;background:#000;color:#fff;border-radius:26px;padding:20px 24px 22px;margin:0 0 30px}.ac .note__label{color:var(--lime);font-weight:700;font-size:15px}.ac .note p{margin:0;font-size:18px}.ac .note .xref{color:#fff;text-decoration-color:#777}.ac .note .ui{background:#262626}
+@media(max-width:860px){.ac .devBlock__row{grid-template-columns:minmax(0,1fr)}}
+.ac .articleLayout>.article__head{grid-row:1}.ac .articleLayout>.toc,.ac .articleLayout>.article{grid-row:2}
+@media(max-width:860px){.ac .articleLayout>.article{grid-row:2}}
+.ac .hero{display:block;min-height:0;height:auto;justify-content:normal}.ac .hero h1{margin:0}
+/* the search button follows the words of the head, so a short head never runs into it */
+.ac .gopen{position:static;margin-top:clamp(24px,2.4vw,34px);width:max-content;max-width:100%}
+.ac .hero,.ac .article__head,.ac .pageHead{display:flex;flex-direction:column;align-items:flex-start;gap:0}
+/* an article's crumbs sit on its head, above the eyebrow, in the flow */
+.ac .article__head .crumbs{position:static;margin:0 0 22px;padding:0}
+.ac .article__head{padding-top:clamp(118px,10vw,150px)}
+.ac h2,.ac h3,.ac .mini,.ac .block>.mini{font-family:var(--font-display)}
+.ac .areaCard__t{padding-right:96px}
+@media(max-width:860px){.ac .gopen{width:100%;justify-content:center}.ac .hero,.ac .article__head,.ac .pageHead{padding-bottom:40px}.ac .areaCard__t{padding-right:84px}}
+.ac .pageHead .crumbs{position:static;margin:0 0 22px;padding:0}.ac .pageHead{padding-top:clamp(118px,10vw,150px)}

@@ -1235,7 +1235,7 @@ const gigs: AreaText = {
           items: [
             "Après un concert du groupe qui a eu lieu, chaque musicien confirmé avec un cachet supérieur à zéro et non marqué payé est à payer. Les musiciens en attente ou qui ont refusé ne sont dus de rien.",
             "Les concerts qui finissent après minuit comptent une fois vraiment terminés.",
-            "Les admins voient **Paiements à faire** dans À vous sur l’accueil avec **Payer**, qui ouvre le concert sur cette feuille. Les membres voient **On te doit {amount}** avec **Ouvrir**.",
+            "Les admins voient **Paiements à faire** dans À vous sur l’accueil avec **Payer** : toucher la ligne ouvre le concert sur cette feuille. Les membres voient **On te doit {amount}** avec **Ouvrir**.",
           ],
         },
         { type: "note", tone: "privacy", text: "Un membre ne voit jamais que son propre cachet et son paiement. Le cachet du groupe, les cachets des autres musiciens, la caisse du groupe et l’acompte sont réservés aux admins." },
@@ -1393,7 +1393,7 @@ const gigs: AreaText = {
           ],
         },
         { type: "note", tone: "privacy", text: "L’invitation montre seulement ton propre cachet, ou **À discuter**. La liste du line-up montre les noms, les instruments et les réponses, jamais le cachet de quiconque." },
-        { type: "p", text: "Un devis peut aussi te demander de garder une date libre : sur l’accueil, **À vous** liste **Concert possible** avec le jour, l’heure et le lieu. Touche **Répondre** pour ouvrir la carte avec **Je suis libre** et **Je ne peux pas**. Ta réponse porte seulement sur la date : tu obtiens le concert quand l’admin le confirme. Voir [[ask-lineup-availability]]." },
+        { type: "p", text: "Un devis peut aussi te demander de garder une date libre : sur l’accueil, **À vous** liste **Concert possible** avec le jour, l’heure et le lieu. Touche la ligne (ou **Répondre**) pour ouvrir la carte avec **Je suis libre** et **Je ne peux pas**. Ta réponse porte seulement sur la date : tu obtiens le concert quand l’admin le confirme. Voir [[ask-lineup-availability]]." },
       ],
     },
     {
@@ -1598,7 +1598,7 @@ const gigs: AreaText = {
           type: "list",
           items: [
             "La carte **À suivre** montre le prochain concert ou la prochaine répétition : sa date et ses horaires, le lieu et l’arrivée. Sur un concert, les admins voient aussi qui en est et **Prêt {done}/{total}** ; les membres voient **Votre cachet {amount}** et **Convocation {time}**.",
-            "Le jour du concert, le grand bouton de la carte est **Live**, qui ouvre directement le concert dans le Live. Les autres jours, **Ouvrir** ouvre le concert.",
+            "Le jour du concert, le grand bouton de la carte est **Live**, qui ouvre directement le concert dans le Live. Les autres jours, **Ouvrir** ouvre le concert, tout comme toucher la carte n’importe où ailleurs.",
             "**À vous** liste **Paiements à faire** pour les admins ou **On te doit {amount}** pour les membres. Voir [[fee-and-payouts-on-a-gig]].",
             "**Brouillons** (admins) : tes concerts, répétitions et devis inachevés. **Toi seul les vois.**",
           ],

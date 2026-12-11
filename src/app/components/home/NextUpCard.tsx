@@ -15,6 +15,7 @@ import { clockLabel } from './homeFormat';
 import { ROW_TITLE } from './HomeLabel';
 import { eventKindOf, type EventKind } from '@/app/components/bw/EventMark';
 import { BandDot } from '@/app/components/bw/BandDot';
+import { useCardOpen } from '@/app/hooks/useCardOpen';
 import type { BandMark } from '@/lib/bandColor';
 
 /**
@@ -24,7 +25,7 @@ import type { BandMark } from '@/lib/bandColor';
  * white, a quote beige, a personal gig pink. The filled action is the
  * card's ink ("Open", or "Live" on the day), "Directions" a ghost; the date
  * as dot numerals. Admins see the line-up and how ready the show is; members
- * their own fee and call time.
+ * their own fee and call time. A tap anywhere on the card opens the event.
  */
 
 /** The event kinds Next up can show (never past: it is today or later). */
@@ -106,9 +107,12 @@ export const NextUpCard: React.FC<{
   const btn =
     'min-h-12 px-5 rounded-full inline-flex items-center justify-center gap-2 bw-label-sm whitespace-nowrap transition-transform active:scale-[var(--press-scale,0.97)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--nu-fg)]';
   const typeLabel = kind === 'rehearsal' ? t('Rehearsal') : kind === 'personal' ? t('Solo gig') : kind === 'quote' ? t('Quote') : t('Gig');
+  // A tap anywhere on the card opens the event (Live and Directions keep theirs).
+  const card = useCardOpen(onOpen);
 
   return (
     <article
+      {...card}
       className="rounded-[32px] p-5 sm:p-6 flex flex-col gap-4"
       style={{
         ['--nu-bg' as string]: `var(--accent-${kind})`,
@@ -190,7 +194,7 @@ export const NextUpCard: React.FC<{
         </button>
       )}
       <div className="flex flex-wrap gap-3 pt-1">
-        <button type="button" className={cn(btn, liveFirst ? ghost : filled)} onClick={onOpen}>
+        <button type="button" data-card-primary className={cn(btn, liveFirst ? ghost : filled)} onClick={onOpen}>
           <ArrowUpRight className="w-4 h-4" aria-hidden />
           {t('Open', { context: 'verb' })}
         </button>

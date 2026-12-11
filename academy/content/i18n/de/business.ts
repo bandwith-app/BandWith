@@ -138,7 +138,7 @@ const business: AreaText = {
           type: "steps",
           title: "Auf einen freizuhaltenden Termin antworten (Mitglieder)",
           items: [
-            "Öffne Start. In der Liste oben (Du bist dran) zeigt **Möglicher Gig** den Tag, die Uhrzeit und den Ort: Tippe auf **Antworten**, um die Karte **Möglicher Gig – halte dir den Termin frei** zu öffnen. Du bekommst auch eine Mitteilung und eine Push-Mitteilung; ein Tipp darauf öffnet dieselbe Karte.",
+            "Öffne Start. In der Liste oben (Du bist dran) zeigt **Möglicher Gig** den Tag, die Uhrzeit und den Ort: Tippe auf die Zeile (oder auf **Antworten**), um die Karte **Möglicher Gig – halte dir den Termin frei** zu öffnen. Du bekommst auch eine Mitteilung und eine Push-Mitteilung; ein Tipp darauf öffnet dieselbe Karte.",
             "Tippe auf **Ich habe Zeit** oder **Ich kann nicht**.",
             "Du kannst deine Antwort ändern, bis der Gig bestätigt ist. Die Karte steht auch an diesem Tag in deinem Kalender.",
           ],
@@ -892,7 +892,7 @@ const business: AreaText = {
           type: "steps",
           title: "Einen oder alle Musiker bezahlen (Admins)",
           items: [
-            "Tippe auf Start unter **Du bist dran** bei **Offene Auszahlungen** auf **Bezahlen**. Du kannst auch den Gig öffnen und auf **GAGE & AUSZAHLUNGEN** tippen.",
+            "Tippe auf Start unter **Du bist dran** auf **Offene Auszahlungen** (oder auf den Button **Bezahlen**). Du kannst auch den Gig öffnen und auf **GAGE & AUSZAHLUNGEN** tippen.",
             "Das Fenster **Gage & Auszahlungen** zeigt die **Band-Gage**, **OFFENE AUSZAHLUNGEN · {count}** mit dem Betrag und jeden Musiker mit Gage und **BEZAHLT** oder **OFFEN**.",
             "Tippe auf den runden Schalter neben einem Musiker, um ihn als bezahlt zu markieren, oder tippe noch einmal, um es rückgängig zu machen. Beim Markieren als bezahlt fragt ein Blatt, wie und wann ([[how-a-musician-was-paid]]).",
             "Oder tippe auf **ALLE ALS BEZAHLT MARKIEREN**. Das markiert die Musiker, denen etwas zusteht: die zugesagt haben, eine Gage über null haben und noch nicht bezahlt sind. Wer nicht zugesagt hat, bleibt, wie er ist.",
@@ -1033,7 +1033,7 @@ const business: AreaText = {
             ["**Termine gesamt**, **Bestätigt**, **Demnächst**", "Wie viele Termine die Band hat, wie viele bestätigt sind und wie viele noch bevorstehen."],
             ["**Einnahmen vs Vorperiode**", "Die prozentuale Veränderung der Einnahmen, „--“, wenn es nichts zu vergleichen gibt."],
             ["**Einnahmen und Ausgaben**", "Die letzten sechs Monate nach Zahlungsdatum: Kundenzahlungen rein, Musiker und Ausgaben raus, darunter die Summen des Jahres. Tippe auf einen Monat, um ihn im Kalender zu öffnen."],
-            ["**Kunden mit offenen Beträgen**", "Wer der Band noch etwas schuldet, überfällige zuerst, mit **Restbetrag anfordern** oder **Erinnerung senden**."],
+            ["**Kunden mit offenen Beträgen**", "Wer der Band noch etwas schuldet, überfällige zuerst, mit **Restbetrag anfordern** oder **Erinnerung senden**; ein Tipp auf die Zeile öffnet das Blatt für den Restbetrag."],
             ["**Gewinn pro Gig**", "Die Gage jedes Gigs minus seine Musiker und seine Ausgaben."],
             ["**Umsatz nach Eventtyp**", "Die gebuchten Gigs dieses Jahres nach Typ gruppiert (Hochzeit, Firmenevent, Privatfeier, Festival, Club, Kneipe, Gig, Sonstiges), der höchste zuerst, mit Zahl der Gigs, Betrag und Anteil. Proben und private Gigs zählen nicht mit."],
             ["**Offene Auszahlungen**", "Eine Karte pro Gig, der vorbei ist und Musikern noch etwas schuldet: wem wie viel zusteht, die Summe und **ALLE ALS BEZAHLT MARKIEREN**."],
@@ -1215,7 +1215,7 @@ const business: AreaText = {
           ],
         },
         { type: "p", text: "Du stehst zuerst, dann die aktiven Mitglieder nach Zahl der Gigs. Wer die Band verlassen hat, steht zuletzt, mit **Ehemaliges Mitglied**." },
-        { type: "p", text: "In deiner eigenen Zeile öffnet **Mein Geld** deine Gigs, deine Gagen und deine Abrechnung ([[my-money]])." },
+        { type: "p", text: "Ein Tipp auf deine eigene Zeile oder darin auf **Mein Geld** öffnet deine Gigs, deine Gagen und deine Abrechnung ([[my-money]])." },
         {
           type: "roles",
           rows: [

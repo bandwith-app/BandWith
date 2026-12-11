@@ -183,7 +183,7 @@ const music: AreaText = {
       keywords: ["page du morceau", "actions du morceau", "options du morceau", "options", "travailler", "ultimate guitar", "marquer comme prêt"],
       related: ["read-a-song", "edit-or-delete-a-song", "play-a-song-recording", "chord-editor"],
       body: [
-        { type: "p", text: "Touche un morceau dans le Répertoire pour ouvrir sa page. La page réunit le morceau au même endroit : paroles et accords, partition, audio et notes." },
+        { type: "p", text: "Touche un morceau dans le Répertoire pour ouvrir sa page. La page réunit le morceau au même endroit : paroles et accords, partition, audio et notes. Tant que la page est ouverte, l’écran reste allumé : tu peux t’exercer sans le toucher." },
         {
           type: "list",
           title: "En haut",

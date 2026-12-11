@@ -73,3 +73,15 @@ describe('member stats: money sent and not confirmed', () => {
     expect(within(mine).queryByText(/not paid yet/)).toBeNull();
   });
 });
+
+// Owner, 11 Dec: a card that leads somewhere opens on a tap anywhere on it.
+describe('member stats: the whole own row opens My money', () => {
+  it('a tap on your own name opens it; another member’s row opens nothing', async () => {
+    stats.rows = [row('me', 500), row('u2', 400)];
+    render(<MemberStatsCard bandId="b1" isAdmin currentUserId="me" bandName="Velvet Static" />);
+    fireEvent.click(await screen.findByText('Jonah R.'));
+    expect(screen.queryByRole('dialog', { name: 'My money' })).toBeNull();
+    fireEvent.click(screen.getByText('Marta C.'));
+    expect(screen.getByRole('dialog', { name: 'My money' }).getAttribute('data-user')).toBe('me');
+  });
+});

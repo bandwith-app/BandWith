@@ -384,7 +384,7 @@ const together: AreaText = {
           type: "steps",
           items: [
             "Encontre a proposta na tela Início, em **Sua vez** (**Proposta de ensaio**), ou no **Calendário**, em **Organização de ensaios**. O cartão dela no Calendário mostra **Proposta de ensaio de um membro**, **Proposta de**, os **Dias preferidos** e a nota. Você também pode abri-la pela notificação “Nova proposta de ensaio”.",
-            "Toque em **Criar enquete** (na janela da notificação: **Criar enquete a partir da proposta**). O criador de enquetes abre com o tema como título, a nota e os dias preferidos já selecionados.",
+            "Toque no cartão da proposta, ou no seu botão **Criar enquete** (na janela da notificação: **Criar enquete a partir da proposta**). O criador de enquetes abre com o tema como título, a nota e os dias preferidos já selecionados.",
             "Adicione horários e publique como em [[create-a-rehearsal-poll]].",
             "Ou toque em **Recusar** para fechar a proposta sem enquete. Em **Recusar esta proposta?**, digite se quiser um **Motivo** e toque em **Recusar**. O membro que a fez recebe “Proposta de ensaio recusada” (notificação e push) com o seu motivo.",
             "Se você não fizer nada, a proposta sai da lista depois do dia mostrado em **Aberta até**.",
@@ -503,7 +503,7 @@ const together: AreaText = {
           type: "steps",
           title: "Pelo cartão da enquete",
           items: [
-            "Na tela Início, em **Sua vez**, toque em **Votar** em **Escolha a data do ensaio**; ou encontre o cartão **Enquete · Ativa** no **Calendário**. Um selo indica **Vote já**, **Votou** ou **Nenhuma dá**.",
+            "Na tela Início, em **Sua vez**, toque em **Escolha a data do ensaio** (ou no botão **Votar**); ou encontre o cartão **Enquete · Ativa** no **Calendário**. Um selo indica **Vote já**, **Votou** ou **Nenhuma dá**.",
             "Toque em cada data em que você pode. Toque de novo para retirar o voto. Você pode escolher várias datas.",
             "Toque em **Detalhes** para ver cada data com “{count}/{total} disponíveis”, a **Favorita** e quem votou. Depois que você vota, os detalhes fecham sozinhos (“Fecha em …s”); toque em **Manter aberto** para impedir isso.",
             "Se você votou e afinal nenhuma data dá, toque em **Nenhuma dá** nos detalhes.",

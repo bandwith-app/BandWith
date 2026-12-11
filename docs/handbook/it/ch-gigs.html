@@ -566,7 +566,7 @@
     <li>Scheda compenso, admin: <b class="ui">Band fee</b>, <b class="ui">Musician payouts ({count})</b>, le spese, <b class="ui">Band fund</b> (quanto resta alla band dopo compensi e spese), <b class="ui">Deposit</b> con quota e <b class="ui">paid</b>; etichette <b class="ui">DEPOSIT DUE</b> e <b class="ui">To be discussed</b> (compenso TBD).</li>
     <li>Membri: <b class="ui">Your fee</b> e <b class="ui">PAYOUT DETAILS</b>, che apre <b class="ui">Your assigned fee</b> con badge pagato/non pagato.</li>
     <li>Dopo un gig di band avvenuto, è dovuto il compenso a ogni musicista confermato, con importo sopra zero e non segnato pagato; a chi è in attesa o ha rifiutato non spetta nulla. Gli spettacoli oltre mezzanotte contano solo quando sono finiti.</li>
-    <li>In Home gli admin vedono <b class="ui">Payouts due</b> in Your turn con <b class="ui">Pay</b> (apre il gig su questo pannello); i membri <b class="ui">You're owed {amount}</b> con <b class="ui">Open</b>.</li>
+    <li>In Home gli admin vedono <b class="ui">Payouts due</b> in Your turn con <b class="ui">Pay</b> (un tocco sulla riga apre il gig su questo pannello); i membri <b class="ui">You're owed {amount}</b> con <b class="ui">Open</b>.</li>
   </ul>
   <aside class="note privacy">Il membro vede solo il proprio compenso e pagamento; compenso della band, compensi altrui, fondo della band e acconto sono per gli admin.</aside>
   <aside class="note tip">Qui la band paga i musicisti. Il pagamento del cliente alla band, fatture e registro sono in <a data-ref="payouts-due">pagamenti e incassi</a>.</aside>
@@ -630,7 +630,7 @@
     <li>Rifiutando: <b class="ui">You dropped out of this event.</b>, avviso a tutti gli admin della band che serve un sostituto, gig rimosso dal proprio calendario.</li>
   </ul>
   <aside class="note privacy">L'invito mostra solo il compenso del destinatario (o <b class="ui">to be discussed</b>); l'elenco della formazione mostra nomi, strumenti e risposte, mai compensi.</aside>
-  <p>Un preventivo può chiedere di tenere libera una data: nella Home, <b class="ui">Your turn</b> elenca <b class="ui">Possible gig</b> con il giorno, l'orario e il luogo. <b class="ui">Answer</b> apre la scheda con <b class="ui">I'm free</b> e <b class="ui">I can't</b>. La risposta riguarda solo la data; il gig arriva quando l'admin lo conferma (vedi <a data-ref="ask-lineup-availability">Data in sospeso: chi è libero prima del sì del cliente</a>).</p>
+  <p>Un preventivo può chiedere di tenere libera una data: nella Home, <b class="ui">Your turn</b> elenca <b class="ui">Possible gig</b> con il giorno, l'orario e il luogo. Un tocco sulla riga (o su <b class="ui">Answer</b>) apre la scheda con <b class="ui">I'm free</b> e <b class="ui">I can't</b>. La risposta riguarda solo la data; il gig arriva quando l'admin lo conferma (vedi <a data-ref="ask-lineup-availability">Data in sospeso: chi è libero prima del sì del cliente</a>).</p>
 
   <h3 id="art-drop-out-of-a-gig" data-roles="member">Ritirarsi da un gig</h3>
   <ol class="steps">
@@ -726,7 +726,7 @@
   <h3 id="art-gig-on-home" data-roles="admin,member">I gig nella Home</h3>
   <ul>
     <li>La scheda <b class="ui">Next up</b> mostra il prossimo gig o la prossima prova: data e orari, il luogo e il load-in. Su un gig, gli admin vedono anche chi ha confermato e <b class="ui">Ready {done}/{total}</b>; i membri vedono <b class="ui">Your fee {amount}</b> e <b class="ui">Call time {time}</b>.</li>
-    <li>Il giorno del gig il pulsante grande della scheda è <b class="ui">Live</b>, che apre il gig direttamente in Live. Negli altri giorni, <b class="ui">Open</b> apre il gig.</li>
+    <li>Il giorno del gig il pulsante grande della scheda è <b class="ui">Live</b>, che apre il gig direttamente in Live. Negli altri giorni, <b class="ui">Open</b> apre il gig, come un tocco in qualsiasi altro punto della scheda.</li>
     <li><b class="ui">Your turn</b> elenca <b class="ui">Payouts due</b> per gli admin o <b class="ui">You're owed {amount}</b> per i membri (<a data-ref="fee-and-payouts-on-a-gig">pagamenti</a>).</li>
     <li><b class="ui">Drafts</b> (admin): gig, prove e preventivi non finiti, con <b class="ui">Only you can see these.</b></li>
   </ul>

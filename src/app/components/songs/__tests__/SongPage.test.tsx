@@ -125,4 +125,22 @@ describe('SongPage (Part U · U2.4)', () => {
     fireEvent.click(screen.getByRole('tab', { name: 'Band notes' }));
     expect(screen.getByRole('tabpanel', { name: 'Band notes' }).textContent).toContain('Dana: horn stabs');
   });
+  // Owner, 12-11: practising a song outside Stage, the screen must not sleep.
+  it('keeps the screen on while the song is open, on every tab, and lets it sleep once closed', () => {
+    const awake = () => document.documentElement.dataset.bwKeepAwake === '1';
+    const { rerender } = render(<SongPage {...props()} />);
+    expect(awake()).toBe(true);
+    for (const name of ['Audio', 'Band notes', 'My notes', 'Chart']) {
+      fireEvent.click(screen.getByRole('tab', { name }));
+      expect(awake()).toBe(true);
+    }
+    rerender(<SongPage {...props({ song: null })} />);
+    // The page leaves with its exit animation; once gone, the screen is free.
+    return waitFor(() => expect(awake()).toBe(false));
+  });
+
+  it('keeps the screen on for a song with no words yet', () => {
+    render(<SongPage {...props({ song: { ...song, lyrics: '', notes: '' } as unknown as Song })} />);
+    expect(document.documentElement.dataset.bwKeepAwake).toBe('1');
+  });
 });

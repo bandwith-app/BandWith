@@ -277,7 +277,7 @@ const basics: AreaText = {
           title: "Nesta versão",
           items: [
             "**O novo Live**: um só **Play** começa a música para a banda toda, com contagem. Seguir o líder acompanha mesmo sem sinal (por Bluetooth), os acordes mudam bem no tempo e no iPad e no Duo a tela cheia mantém o setlist ao lado da música (veja [[stage-mode]]).",
-            "**Sua vez, no topo do Início**: o Início abre com uma lista só do que precisa de você: shows para confirmar, pagamentos, enquetes, músicas para praticar, convites. Cada linha tem seu botão; quando está vazia, está tudo em dia (veja [[home-screen]]).",
+            "**Sua vez, no topo do Início**: o Início abre com uma lista só do que precisa de você: shows para confirmar, pagamentos, enquetes, músicas para praticar, convites. Toque numa linha, ou no botão dela, para resolver; quando está vazia, está tudo em dia (veja [[home-screen]]).",
             "**Cada música tem sua página**: toque numa música no Repertório para abri-la: letra e acordes, partitura, áudio, notas da banda, suas notas e Praticar. Editar e Excluir ficam em Opções (veja [[song-menu-actions]]).",
             "**Desfazer em vez de “Tem certeza?”**: exclua uma música, um setlist ou um equipamento e **Desfazer** fica embaixo por 10 segundos. O que um show próximo usa ainda pergunta antes, com o nome dos shows (veja [[edit-or-delete-a-song]], [[delete-a-setlist]], [[add-gear]]).",
             "**Para praticar, mais organizado**: o Início mostra uma linha por música. Oculte uma música do Início e encontre todas as notas dela na página **Para praticar**, também pelo Repertório (veja [[stage-mode]]).",
@@ -522,7 +522,7 @@ const basics: AreaText = {
             ["**Atalhos**", "**Repertório**, **Membros**, **Material**, **Tarefas**, **Contratos**, **Estatísticas**", "**Repertório**, **Membros**, **Material**, **Tarefas**"],
           ],
         },
-        { type: "p", text: "**Sua vez** tem uma linha para cada coisa que espera por você, e cada linha tem o seu próprio botão:" },
+        { type: "p", text: "**Sua vez** tem uma linha para cada coisa que espera por você. Um toque em qualquer ponto de uma linha faz o que o botão dela diz:" },
         {
           type: "table",
           head: ["Linha", "Quem vê", "O botão"],
@@ -553,7 +553,7 @@ const basics: AreaText = {
           title: "O que dá para tocar",
           items: [
             "**Calendário**, ao lado de **A seguir**, abre o calendário.",
-            "No cartão **A seguir**, **Abrir** abre o evento e **Rotas** abre o local no seu app de mapas.",
+            "Um toque em qualquer ponto do cartão **A seguir**, ou em **Abrir**, abre o evento; **Rotas** abre o local no seu app de mapas.",
             "No dia do evento o cartão diz **Hoje** e o botão grande dele é **Live**, que abre o evento no Live ([[stage-mode]]).",
             "Uma linha em **Em breve** abre esse evento.",
             "**SHOWS CONFIRMADOS** e **PRÓXIMOS ENSAIOS** abrem o calendário filtrado por esse tipo. **ORÇAMENTOS ATIVOS** e **RECEITA** (admins) abrem os cartões de orçamentos e de finanças.",
@@ -562,7 +562,7 @@ const basics: AreaText = {
         },
         { type: "note", tone: "privacy", text: "Os membros nunca veem os cachês dos outros, os totais dos orçamentos nem a receita da banda na tela Início. Os cartões de dinheiro deles contam só os próprios cachês." },
         { type: "p", text: "Nenhuma data à vista? Embaixo de **A seguir**, os admins veem **Nenhuma data próxima** com **Novo show** e **Data reservada**; os membros veem **Ainda não há novas datas**." },
-        { type: "p", text: "Uma banda nova sem nada planejado mostra ao admin **Começar** com três passos: **Adicione suas músicas**, **Convide a banda** e **Adicione a primeira data**. Os passos somem quando a banda tem músicas e um segundo membro, ou uma primeira data." },
+        { type: "p", text: "Uma banda nova sem nada planejado mostra ao admin **Começar** com três passos: **Adicione suas músicas**, **Convide a banda** e **Adicione a primeira data**; toque num passo para fazê-lo. Os passos somem quando a banda tem músicas e um segundo membro, ou uma primeira data." },
         {
           type: "devices",
           rows: [
@@ -1038,6 +1038,7 @@ const basics: AreaText = {
         },
         { type: "p", text: "As alterações ainda não enviadas não se perdem quando você sai. Se ainda houver alguma à espera, o app pergunta antes: **Enviar agora** envia, **Sair mesmo assim** as mantém neste dispositivo para a sua conta, e elas são enviadas quando você entrar de novo. Os dados em cache dessa conta são removidos do dispositivo, para que a próxima pessoa não os veja. Se algo falhar, o app diz **Não foi possível sair. Tente de novo.**" },
         { type: "p", text: "Com o acesso rápido ativado nessa conta, o Face ID continua fazendo seu login na próxima vez." },
+        { type: "note", tone: "tip", text: "Sem internet? O app pergunta antes: para entrar de novo é preciso internet, e ao sair suas bandas, shows e músicas saem do dispositivo. **Continuar conectado** mantém tudo; **Sair mesmo assim** continua." },
       ],
     },
     {
@@ -1188,7 +1189,7 @@ const basics: AreaText = {
       body: [
         { type: "p", text: "No celular, você vê uma tela de cada vez com a barra de abas embaixo. Os painéis sobem da parte de baixo; você os fecha com o botão de fechar, deslizando para baixo ou com Voltar no Android." },
         { type: "p", text: "Se você girar o celular, o layout continua o de celular: em paisagem, um celular nunca é largo o bastante para dois painéis. A barra de abas some enquanto o teclado está aberto, para não cobrir o que você digita." },
-        { type: "p", text: "O Live e o retorno de palco mantêm a tela acesa enquanto estão abertos." },
+        { type: "p", text: "O Live, o retorno de palco, a página de uma música e o leitor de músicas mantêm a tela acesa enquanto estão abertos, assim como uma gravação enquanto toca. Com o app em segundo plano, a tela apaga como sempre." },
       ],
     },
     {

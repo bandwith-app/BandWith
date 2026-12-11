@@ -17,6 +17,17 @@ import { closeToPractise, useToPractisePage, type PractiseFilter } from '@/lib/t
 import { openSongPage } from '@/lib/services/rehearsalNotes';
 import { useBandNotes } from '@/app/components/event/useBandNotes';
 import { PractiseNoteRow, notesCount, shortDay } from './ToPractiseCard';
+import { useCardOpen } from '@/app/hooks/useCardOpen';
+
+/** A song's card: a tap anywhere on it opens the song (Practiced and Hide keep theirs). */
+const SongSection: React.FC<{ title: string; onOpen: () => void; children: React.ReactNode }> = ({ title, onOpen, children }) => {
+  const card = useCardOpen(onOpen);
+  return (
+    <section {...card} aria-label={title} className="rounded-[24px] p-4 flex flex-col gap-2 bg-card text-card-foreground min-w-0" data-testid="to-practise-song">
+      {children}
+    </section>
+  );
+};
 
 /**
  * To practice (plan live v2 Q4): every song with open rehearsal notes for me
@@ -122,13 +133,10 @@ const PractiseScreen: React.FC<{ initial: PractiseFilter; bandId?: string | null
           const title = g.title ?? t('Song');
           const ids = g.notes.map((n) => n.id);
           return (
-            <section
-              key={g.songId}
-              aria-label={t('To practice · {title}', { title })}
-              className="rounded-[24px] p-4 flex flex-col gap-2 bg-card text-card-foreground min-w-0"
-            >
+            <SongSection key={g.songId} title={t('To practice · {title}', { title })} onOpen={() => openSong(g)}>
               <button
                 type="button"
+                data-card-primary
                 onClick={() => openSong(g)}
                 className="flex items-center justify-between gap-3 min-h-11 text-left min-w-0"
                 aria-label={t('Open {title}', { title })}
@@ -161,7 +169,7 @@ const PractiseScreen: React.FC<{ initial: PractiseFilter; bandId?: string | null
                   {filter === 'home' ? t('Hide from Home') : t('Show on Home')}
                 </PillButton>
               </div>
-            </section>
+            </SongSection>
           );
         })}
       </div>

@@ -193,7 +193,7 @@ const music: AreaModule = {
       keywords: ["song page", "song actions", "song options", "options", "practise", "practice", "ultimate guitar", "mark as ready"],
       related: ["read-a-song", "edit-or-delete-a-song", "play-a-song-recording", "chord-editor"],
       body: [
-        { type: "p", text: "Tap a song in the Repertoire to open its page. The page keeps the song in one place: lyrics and chords, the chart, the audio and the notes." },
+        { type: "p", text: "Tap a song in the Repertoire to open its page. The page keeps the song in one place: lyrics and chords, the chart, the audio and the notes. While the page is open the screen stays on, so you can practise without touching it." },
         {
           type: "list",
           title: "At the top",

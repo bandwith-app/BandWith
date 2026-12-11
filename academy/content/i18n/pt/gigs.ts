@@ -1235,7 +1235,7 @@ const gigs: AreaText = {
           items: [
             "Depois de um show da banda que já aconteceu, todo músico confirmado com cachê acima de zero e não marcado como pago tem um pagamento pendente. Músicos pendentes e que recusaram não têm nada a receber.",
             "Shows que terminam depois da meia-noite contam quando acabam de fato.",
-            "Os admins veem **Pagamentos pendentes** em Sua vez, na tela Início, com **Pagar**, que abre o show neste painel. Os membros veem **Você tem {amount} a receber** com **Abrir**.",
+            "Os admins veem **Pagamentos pendentes** em Sua vez, na tela Início, com **Pagar**: um toque na linha abre o show neste painel. Os membros veem **Você tem {amount} a receber** com **Abrir**.",
           ],
         },
         { type: "note", tone: "privacy", text: "Um membro só vê o próprio cachê e o próprio pagamento. O cachê da banda, os cachês dos outros músicos, o caixa da banda e o sinal são para os admins." },
@@ -1393,7 +1393,7 @@ const gigs: AreaText = {
           ],
         },
         { type: "note", tone: "privacy", text: "O convite mostra só o seu cachê, ou **A combinar**. A lista da formação mostra nomes, instrumentos e respostas, nunca o cachê de ninguém." },
-        { type: "p", text: "Um orçamento também pode pedir que você deixe uma data livre: na tela Início, **Sua vez** lista **Possível show** com o dia, a hora e o local. Toque em **Responder** para abrir o cartão com **Estou livre** e **Não posso**. A sua resposta é só sobre a data: você entra no show quando o admin o confirmar. Veja [[ask-lineup-availability]]." },
+        { type: "p", text: "Um orçamento também pode pedir que você deixe uma data livre: na tela Início, **Sua vez** lista **Possível show** com o dia, a hora e o local. Toque na linha (ou em **Responder**) para abrir o cartão com **Estou livre** e **Não posso**. A sua resposta é só sobre a data: você entra no show quando o admin o confirmar. Veja [[ask-lineup-availability]]." },
       ],
     },
     {
@@ -1598,7 +1598,7 @@ const gigs: AreaText = {
           type: "list",
           items: [
             "O cartão **A seguir** mostra o próximo show ou ensaio: a data e os horários, o local e a montagem. Em um show, os admins veem também quem confirmou e **Pronto {done}/{total}**; os membros veem **Seu cachê {amount}** e **Chamada {time}**.",
-            "No dia do show o botão grande do cartão é **Live**, que abre o show direto no Live. Nos outros dias, **Abrir** abre o show.",
+            "No dia do show o botão grande do cartão é **Live**, que abre o show direto no Live. Nos outros dias, **Abrir** abre o show, assim como um toque em qualquer outro ponto do cartão.",
             "**Sua vez** lista **Pagamentos pendentes** para os admins ou **Você tem {amount} a receber** para os membros. Veja [[fee-and-payouts-on-a-gig]].",
             "**Rascunhos** (admins): seus shows, ensaios e orçamentos inacabados. **Só você vê.**",
           ],

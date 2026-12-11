@@ -183,7 +183,7 @@ const music: AreaText = {
       keywords: ["pagina del brano", "azioni brano", "opzioni brano", "opzioni", "esercitati", "ultimate guitar", "segna come pronto"],
       related: ["read-a-song", "edit-or-delete-a-song", "play-a-song-recording", "chord-editor"],
       body: [
-        { type: "p", text: "Tocca un brano nel Repertorio per aprire la sua pagina. La pagina tiene il brano in un posto solo: testo e accordi, spartito, audio e note." },
+        { type: "p", text: "Tocca un brano nel Repertorio per aprire la sua pagina. La pagina tiene il brano in un posto solo: testo e accordi, spartito, audio e note. Finché la pagina è aperta lo schermo resta acceso, così puoi esercitarti senza toccarlo." },
         {
           type: "list",
           title: "In alto",

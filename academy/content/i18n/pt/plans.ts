@@ -154,7 +154,7 @@ export const plansTexts: AreaText['articles'] = [
         items: [
           "Não é preciso cartão, e nada é cobrado quando o teste termina.",
           "Cada conta pode começar um teste. Uma banda que já teve um plano não tem teste.",
-          "Na última semana, um cartão na tela Início diz quando o teste termina, e um aviso chega em Avisos 7 dias e 1 dia antes.",
+          "Na última semana, um cartão na tela Início diz quando o teste termina (um toque nele abre o plano), e um aviso chega em Avisos 7 dias e 1 dia antes.",
           "Quando termina, a banda volta para o Free: nada é apagado. Para continuar no Pro, escolha-o antes do fim ([[choose-a-plan]]).",
         ],
       },

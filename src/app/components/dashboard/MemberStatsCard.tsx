@@ -15,11 +15,28 @@ import { MyMoneySheet } from '@/app/components/money/MyMoneySheet';
 import { toLocalDateString } from '@/lib/dates';
 import { intlLocale, useT } from '@/lib/i18n';
 import { instrumentText } from '@/lib/instruments';
+import { useCardOpen } from '@/app/hooks/useCardOpen';
 
 type Row = MemberStats & { name: string; instrument?: string };
 
 const hasActivity = (s: MemberStats) =>
   s.gigs_played + s.gigs_upcoming + s.rehearsals + s.declined + s.pending > 0 || s.earned > 0;
+
+/** A musician's row; your own opens My money on a tap anywhere on it. */
+const StatsRow: React.FC<{ i: number; onOpen?: () => void; children: React.ReactNode }> = ({ i, onOpen, children }) => {
+  const card = useCardOpen(onOpen);
+  return (
+    <motion.li
+      {...card}
+      initial={{ opacity: 0, y: 6 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ delay: 0.3 + i * 0.05 }}
+      className="flex items-start gap-3 min-w-0"
+    >
+      {children}
+    </motion.li>
+  );
+};
 
 /**
  * This year per member (bw_member_stats, migration 083): gigs played and
@@ -126,12 +143,10 @@ export const MemberStatsCard: React.FC<{ bandId: string; isAdmin: boolean; curre
                   s.pending > 0 ? t('{count} awaiting reply', { count: s.pending }) : null,
                 ].filter(Boolean) as string[];
                 return (
-                  <motion.li
+                  <StatsRow
                     key={s.user_id}
-                    initial={{ opacity: 0, y: 6 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ delay: 0.3 + i * 0.05 }}
-                    className="flex items-start gap-3 min-w-0"
+                    i={i}
+                    onOpen={s.user_id === currentUserId && s.is_active ? () => setMyMoneyOpen(true) : undefined}
                   >
                     <span
                       aria-hidden
@@ -164,13 +179,14 @@ export const MemberStatsCard: React.FC<{ bandId: string; isAdmin: boolean; curre
                           fullWidth={false}
                           className="self-start mt-1"
                           icon={<Wallet className="w-4 h-4" />}
+                          data-card-primary
                           onClick={() => setMyMoneyOpen(true)}
                         >
                           {t('My money')}
                         </PillButton>
                       )}
                     </div>
-                  </motion.li>
+                  </StatsRow>
                 );
               })}
             </ul>

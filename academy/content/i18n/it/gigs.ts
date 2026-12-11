@@ -1235,7 +1235,7 @@ const gigs: AreaText = {
           items: [
             "Dopo un gig della band che si è svolto, ogni musicista confermato con un compenso sopra zero e non segnato come pagato è da pagare. Ai musicisti in attesa o che hanno rifiutato non spetta nulla.",
             "Gli show che finiscono dopo mezzanotte contano quando sono davvero finiti.",
-            "Gli admin vedono **Pagamenti da fare** in Tocca a te nella Home con **Paga**, che apre il gig su questo foglio. I membri vedono **Ti spettano {amount}** con **Apri**.",
+            "Gli admin vedono **Pagamenti da fare** in Tocca a te nella Home con **Paga**: un tocco sulla riga apre il gig su questo foglio. I membri vedono **Ti spettano {amount}** con **Apri**.",
           ],
         },
         { type: "note", tone: "privacy", text: "Un membro vede sempre e solo il proprio compenso e il proprio pagamento. Il compenso della band, i compensi degli altri musicisti, la cassa della band e l’acconto sono per gli admin." },
@@ -1393,7 +1393,7 @@ const gigs: AreaText = {
           ],
         },
         { type: "note", tone: "privacy", text: "L’invito mostra solo il tuo compenso, oppure **Da discutere**. L’elenco della formazione mostra nomi, strumenti e risposte, mai il compenso di nessuno." },
-        { type: "p", text: "Un preventivo può anche chiederti di tenere libera una data: nella Home, **Tocca a te** elenca **Possibile gig** con il giorno, l’orario e il luogo. Tocca **Rispondi** per aprire la scheda con **Sono libero** e **Non posso**. La tua risposta riguarda solo la data: il gig lo ricevi quando l’admin lo conferma. Vedi [[ask-lineup-availability]]." },
+        { type: "p", text: "Un preventivo può anche chiederti di tenere libera una data: nella Home, **Tocca a te** elenca **Possibile gig** con il giorno, l’orario e il luogo. Tocca la riga (o **Rispondi**) per aprire la scheda con **Sono libero** e **Non posso**. La tua risposta riguarda solo la data: il gig lo ricevi quando l’admin lo conferma. Vedi [[ask-lineup-availability]]." },
       ],
     },
     {
@@ -1598,7 +1598,7 @@ const gigs: AreaText = {
           type: "list",
           items: [
             "La scheda **A seguire** mostra il prossimo gig o la prossima prova: data e orari, il luogo e il carico. Su un gig, gli admin vedono anche chi c’è e **Pronto {done}/{total}**; i membri vedono **Il tuo cachet {amount}** e **Convocazione {time}**.",
-            "Il giorno del gig il pulsante grande della scheda è **Live**, che apre il gig direttamente in Live. Negli altri giorni, **Apri** apre il gig.",
+            "Il giorno del gig il pulsante grande della scheda è **Live**, che apre il gig direttamente in Live. Negli altri giorni, **Apri** apre il gig, come un tocco in qualsiasi altro punto della scheda.",
             "**Tocca a te** elenca **Pagamenti da fare** per gli admin o **Ti spettano {amount}** per i membri. Vedi [[fee-and-payouts-on-a-gig]].",
             "**Bozze** (admin): i tuoi gig, prove e preventivi non finiti. **Le vedi solo tu.**",
           ],
