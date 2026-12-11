@@ -6,7 +6,10 @@
  * placeholder ("Client A"), a Milan venue or "20:30" cannot come back with
  * the next batch of copy.
  */
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+
+// Every page built in every language: more than the default 5 s on a busy machine.
+vi.setConfig({ testTimeout: 30_000 });
 import { readdirSync, readFileSync, statSync } from 'fs';
 import path from 'path';
 import { JSDOM } from 'jsdom';

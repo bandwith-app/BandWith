@@ -1,5 +1,4 @@
-import { runChannelPage } from './channel';
-import '../styles/demos/money.css';
+import { runFeaturePage } from './feature';
 import { initMoneyDemo } from '../ui/demos/money';
 
-runChannelPage(({ reduce }) => initMoneyDemo(document.querySelector('[data-money-demo]'), reduce));
+runFeaturePage((reduce) => initMoneyDemo(document.querySelector('[data-money-demo]'), reduce));

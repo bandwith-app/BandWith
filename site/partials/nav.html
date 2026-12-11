@@ -2,66 +2,17 @@
 <!-- Facebook's and Instagram's in-app browsers only: a slim bar above the header (content/render.ts, inAppBar). -->
 <!--@inapp-bar-->
 <header class="nav" data-nav>
-  <a class="nav__brand" href="/" aria-label="BandWith home" data-brand>
-    <svg class="mark" viewBox="0 0 286 286" aria-hidden="true" data-mark><rect x="0" y="0" width="88" height="88" rx="30"/><rect x="0" y="99" width="88" height="88" rx="30"/><rect x="0" y="198" width="88" height="88" rx="30"/><rect x="99" y="99" width="88" height="187" rx="30"/><rect x="198" y="0" width="88" height="88" rx="30"/><rect x="198" y="99" width="88" height="88" rx="30"/><rect x="198" y="198" width="88" height="88" rx="30"/></svg>
-    <span class="nav__word">BandWith</span>
-  </a>
-  <nav class="nav__deck" aria-label="Main" data-deck>
-    <span class="nav__cap" aria-hidden="true" data-cap><i></i></span>
-    <button type="button" class="nav__item" aria-expanded="false" aria-controls="rack-panel" data-rack-btn><span class="nav__t" data-roll>Features</span><svg class="ico nav__chev" aria-hidden="true"><use href="#i-chevron-down"/></svg></button>
-    <a class="nav__item" href="/#night" data-nav-page="night"><span class="nav__t" data-roll>How it works</span></a>
-    <a class="nav__item" href="https://app.bandwith.fun/academy/en/" data-guide><span class="nav__t" data-roll>Guide</span><svg class="ico nav__ext" aria-hidden="true"><use href="#i-arrow-up-right"/></svg></a>
-    <a class="nav__item" href="/pricing/" data-nav-page="pricing"><span class="nav__t" data-roll>Pricing</span></a>
-    <a class="nav__item" href="/faq/" data-nav-page="faq"><span class="nav__t" data-roll>FAQ</span></a>
+  <a class="logo" href="/" aria-label="BandWith, home"><svg viewBox="0 0 286 286" aria-hidden="true"><rect width="88" height="88" rx="30"/><rect y="99" width="88" height="88" rx="30"/><rect y="198" width="88" height="88" rx="30"/><rect x="99" y="99" width="88" height="187" rx="30"/><rect x="198" width="88" height="88" rx="30"/><rect x="198" y="99" width="88" height="88" rx="30"/><rect x="198" y="198" width="88" height="88" rx="30"/></svg><span>BandWith</span></a>
+  <nav id="menu" aria-label="Main">
+    <a href="/app/" data-nav-page="app">The app</a>
+    <a href="/#sub" data-nav-page="community">Community <small>Next</small></a>
+    <a href="/#agency" data-nav-page="agencies">Agencies <small>Coming</small></a>
+    <a href="/pricing/" data-nav-page="pricing">Pricing</a>
+    <a href="https://app.bandwith.fun/academy/en/">Academy</a>
+    <a class="lg" href="https://app.bandwith.fun/?bw_screen=sign-in">Log in</a>
   </nav>
-  <div class="nav__actions">
-    <!-- The web app: sign in, or create an account in the browser (the waitlist while every spot is taken). -->
-    <div class="nav__web" aria-label="Web app" role="group">
-      <a class="nav__login" href="https://app.bandwith.fun/?bw_screen=sign-in">Log in</a>
-      <a class="nav__signup" href="https://app.bandwith.fun/?start=signup&amp;src=site-nav" data-web-door>Sign up <span class="nav__sub">on the web</span></a>
-      <a class="nav__signup nav__signup--full" href="/get/#waitlist">Waitlist</a>
-    </div>
-    <!-- The native apps: TestFlight on iPhone and iPad, Google Play on Android. -->
-    <a class="btn btn--lime btn--sm nav__cta" href="/get/" data-magnetic data-nav-page="get">Get the app <svg class="ico btn__arrow" aria-hidden="true"><use href="#i-arrow-up-right"/></svg></a>
-    <button class="nav__menu" type="button" aria-expanded="false" aria-controls="menu" aria-label="Open menu" data-menu-btn><i></i><i></i><i></i></button>
-  </div>
+  <!-- The web app opens on Create account; once every open spot is taken (html.is-full) the waitlist takes its place. -->
+  <a class="btn" href="https://app.bandwith.fun/?start=signup&amp;src=site-nav" data-web-cta><span>Start free</span></a>
+  <a class="btn cta-full" href="/get/#waitlist"><span>Waitlist</span></a>
+  <button class="burger" id="burger" type="button" aria-expanded="false" aria-controls="menu" aria-label="Menu"><i></i><i></i></button>
 </header>
-
-<!-- Features panel (≥1081px), "The index": every page and its one-liner in four columns; the page dims behind. -->
-<div class="mm-scrim" data-rack-scrim hidden></div>
-<div class="rackp mm" id="rack-panel" data-rack-panel hidden>
-  <nav class="mm__cols" aria-label="Features">
-    <!--@feature-panel-->
-  </nav>
-  <div class="mm__foot">
-    <p class="mono mm__note" data-cap-beta="Private beta · phone, tablet &amp; computer"><span class="led"></span>Open beta · phone, tablet &amp; computer</p>
-    <a class="mono mm__all" href="/#rack">All eleven on one page <svg class="ico" aria-hidden="true"><use href="#i-arrow-right"/></svg></a>
-  </div>
-</div>
-
-<!-- Menu sheet (≤1080px): the account first, the four groups as an accordion, the app pinned at the bottom. -->
-<div class="menu sheet" id="menu" data-menu hidden>
-  <div class="sheet__scroll" data-menu-scroll>
-    <!-- The web app: sign in, or create an account in the browser (the waitlist while every spot is taken). -->
-    <div class="menu__web sheet__acct">
-      <a class="sheet__door" href="https://app.bandwith.fun/?bw_screen=sign-in">Log in</a>
-      <a class="sheet__door sheet__door--main" href="https://app.bandwith.fun/?start=signup&amp;src=site-menu" data-web-door>Sign up</a>
-      <a class="sheet__door sheet__door--main nav__signup--full" href="/get/#waitlist">Join the waitlist</a>
-    </div>
-    <p class="mono sheet__web">Web app · nothing to install</p>
-    <nav class="acc" aria-label="Features" data-acc>
-      <!--@menu-rows-->
-    </nav>
-    <div class="sheet__util">
-      <a href="/#night">How it works</a>
-      <a href="https://app.bandwith.fun/academy/en/">Guide <svg class="ico" aria-hidden="true"><use href="#i-arrow-up-right"/></svg></a>
-      <a href="/pricing/">Pricing</a>
-      <a href="/faq/">FAQ</a>
-    </div>
-    <div class="sheet__end"><p class="menu__note" data-cap-note data-cap-beta="Private beta · phone, tablet &amp; computer"><span class="led"></span>Open beta · phone, tablet &amp; computer</p><!--@lang-switch--></div>
-  </div>
-  <!-- The native apps: one lime button, under the thumb. -->
-  <div class="sheet__cta">
-    <a class="btn btn--lime menu__cta" href="/get/">Get the app<span class="sheet__os">Phone &amp; tablet <svg class="ico btn__arrow" aria-hidden="true"><use href="#i-arrow-up-right"/></svg></span></a>
-  </div>
-</div>

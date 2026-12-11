@@ -10,7 +10,7 @@ import { JSDOM } from 'jsdom';
 import { FIGURES, PLANS, PLAN_ANSWERS, COMPARE, perMonth, yearlySaving } from '../src/content/pricing';
 import { pricingPage } from '../src/content/pricingRender';
 import { faqPage } from '../src/content/answersRender';
-import { englishPage } from '../tools/pages';
+import { PAGES, englishPage } from '../tools/pages';
 
 const SRC = readFileSync(path.resolve(__dirname, '../src/content/pricing.ts'), 'utf8');
 const doc = new JSDOM(`<main>${pricingPage()}</main>`).window.document;
@@ -70,12 +70,12 @@ describe('pricing page', () => {
     expect(doc.body.textContent).not.toMatch(/Chosen in the app/);
   });
 
-  it('is in the header, the menu and the footer of every page', () => {
-    const html = englishPage('index.html');
-    const page = new JSDOM(html).window.document;
-    expect(page.querySelector('.nav__deck a[href="/pricing/"]')).not.toBeNull();
-    expect(page.querySelector('.sheet__util a[href="/pricing/"]')).not.toBeNull();
-    expect(page.querySelector('.foot a[href="/pricing/"]')).not.toBeNull();
+  it('is in the header (the same list is the menu on phones) and the footer of every page', () => {
+    for (const rel of Object.values(PAGES)) {
+      const page = new JSDOM(englishPage(rel)).window.document;
+      expect(page.querySelector('.nav #menu a[href="/pricing/"]'), rel).not.toBeNull();
+      expect(page.querySelector('footer.ft a[href="/pricing/"]'), rel).not.toBeNull();
+    }
   });
 
   it('says how paying works and links the refund policy', () => {

@@ -1,0 +1,582 @@
+{
+"calendar-gigs/0": {
+"shot": "calendar-month",
+"device": "phone",
+"region": [
+0.6084,
+0.8685
+]
+},
+"calendar-gigs/1": {
+"shot": "gig-wizard-step1",
+"device": "phone",
+"region": [
+0.2227,
+0.6363
+]
+},
+"calendar-gigs/2": {
+"shot": "gig-workspace-admin",
+"device": "phone",
+"region": [
+0.2589,
+0.5059
+]
+},
+"calendar-gigs/3": {
+"shot": "gig-workspace-admin",
+"device": "phone",
+"region": [
+0.5101,
+0.875
+]
+},
+"calendar-gigs/f0": {
+"shot": "calendar-month",
+"device": "phone",
+"region": [
+0.6084,
+0.8685
+]
+},
+"calendar-gigs/f1": {
+"shot": "gig-workspace-admin",
+"device": "phone",
+"region": [
+0,
+0.3812
+]
+},
+"calendar-gigs/f2": {
+"shot": "gig-workspace-admin",
+"device": "phone",
+"region": [
+0.3812,
+0.5077
+]
+},
+"quotes-contracts/0": {
+"shot": "quote-wizard-review",
+"device": "phone",
+"region": [
+0.4491,
+0.7316
+]
+},
+"quotes-contracts/1": {
+"shot": "quote-share",
+"device": "phone",
+"region": [
+0.2103,
+0.6229
+]
+},
+"quotes-contracts/2": {
+"shot": "quote-client-confirmation",
+"device": "phone",
+"region": [
+0.1055,
+0.5903
+]
+},
+"quotes-contracts/3": {
+"shot": "contracts-list",
+"device": "phone",
+"region": [
+0.279,
+0.6259
+]
+},
+"quotes-contracts/f0": {
+"shot": "quote-share",
+"device": "phone",
+"region": [
+0,
+0.4085
+]
+},
+"quotes-contracts/f1": {
+"shot": "quote-hold-card",
+"device": "phone",
+"region": [
+0.5767,
+0.989
+]
+},
+"quotes-contracts/f2": {
+"shot": "quote-client-confirmation",
+"device": "phone",
+"region": [
+0,
+0.3175
+]
+},
+"money/0": {
+"shot": "gig-wizard-step1",
+"device": "phone",
+"region": [
+0.2227,
+0.6363
+]
+},
+"money/1": {
+"shot": "basics-home-admin",
+"device": "phone",
+"region": [
+0.1333,
+0.3664
+]
+},
+"money/2": {
+"shot": "money-overview",
+"device": "phone",
+"region": [
+0.1576,
+0.5758
+]
+},
+"money/3": {
+"shot": "analytics",
+"device": "phone",
+"region": [
+0.0699,
+0.6129
+]
+},
+"money/f0": {
+"shot": "analytics",
+"device": "phone",
+"region": [
+0.6129,
+0.8309
+]
+},
+"money/f1": {
+"shot": "my-money",
+"device": "phone",
+"region": [
+0.1469,
+0.569
+]
+},
+"money/f2": {
+"shot": "gig-wizard-step1",
+"device": "phone",
+"region": [
+0.6413,
+0.8839
+]
+},
+"rehearsals-polls/0": {
+"shot": "shot-rehearsal-wizard",
+"device": "phone",
+"region": [
+0.1214,
+0.4265
+]
+},
+"rehearsals-polls/1": {
+"shot": "shot-poll-builder",
+"device": "phone",
+"region": [
+0.4242,
+0.8709
+]
+},
+"rehearsals-polls/2": {
+"shot": "calendar-month",
+"device": "phone",
+"region": [
+0.229,
+0.5995
+]
+},
+"rehearsals-polls/3": {
+"shot": "shot-poll-card",
+"device": "phone",
+"region": [
+0.5181,
+0.8596
+]
+},
+"rehearsals-polls/f0": {
+"shot": "music-rehearsal-live",
+"device": "phone",
+"region": [
+0,
+0.2773
+]
+},
+"rehearsals-polls/f1": {
+"shot": "home-to-practise",
+"device": "phone",
+"region": [
+0.1383,
+0.5625
+]
+},
+"rehearsals-polls/f2": {
+"shot": "shot-poll-card",
+"device": "phone",
+"region": [
+0.1155,
+0.5163
+]
+},
+"people/0": {
+"shot": "people-invite",
+"device": "phone",
+"region": [
+0.5403,
+1
+]
+},
+"people/1": {
+"shot": "people-find-deputy",
+"device": "phone",
+"region": [
+0.495,
+0.8495
+]
+},
+"people/2": {
+"shot": "people-deputy-gigs",
+"device": "phone",
+"region": [
+0.4514,
+0.8318
+]
+},
+"people/3": {
+"shot": "people-gear",
+"device": "phone",
+"region": [
+0.4289,
+0.8694
+]
+},
+"people/f0": {
+"shot": "people-find-deputy",
+"device": "phone",
+"region": [
+0.495,
+0.8495
+]
+},
+"people/f1": {
+"shot": "people-deputy-gigs",
+"device": "phone",
+"region": [
+0.1256,
+0.4514
+]
+},
+"people/f2": {
+"shot": "people-band-members",
+"device": "phone",
+"region": [
+0.2124,
+0.7758
+]
+},
+"chat/0": {
+"shot": "shot-chat-inbox",
+"device": "phone",
+"region": [
+0.1102,
+0.5124
+]
+},
+"chat/1": {
+"shot": "shot-event-chat",
+"device": "phone",
+"region": [
+0,
+0.3184
+]
+},
+"chat/2": {
+"shot": "shot-event-chat",
+"device": "phone",
+"region": [
+0.1478,
+0.3184
+]
+},
+"chat/3": {
+"shot": "shot-chat-inbox",
+"device": "phone",
+"region": [
+0,
+0.2645
+]
+},
+"chat/f0": {
+"shot": "shot-event-chat",
+"device": "phone",
+"region": [
+0,
+0.3184
+]
+},
+"chat/f1": {
+"shot": "shot-chat-inbox",
+"device": "phone",
+"region": [
+0.2645,
+0.5124
+]
+},
+"chat/f2": {
+"shot": "shot-chat-inbox",
+"device": "phone",
+"region": [
+0,
+0.2645
+]
+},
+"songs/0": {
+"shot": "music-repertoire",
+"device": "phone",
+"region": [
+0.3303,
+0.7115
+]
+},
+"songs/1": {
+"shot": "music-suggestions",
+"device": "phone",
+"region": [
+0.2938,
+0.6887
+]
+},
+"songs/2": {
+"shot": "music-setlist-editor",
+"device": "phone",
+"region": [
+0.2734,
+0.7127
+]
+},
+"songs/3": {
+"shot": "music-reader",
+"device": "phone",
+"region": [
+0.0699,
+0.6078
+]
+},
+"songs/f0": {
+"shot": "music-reader",
+"device": "phone",
+"region": [
+0.3797,
+0.8469
+]
+},
+"songs/f1": {
+"shot": "music-setlist-editor",
+"device": "phone",
+"region": [
+0.4508,
+0.7127
+]
+},
+"songs/f2": {
+"shot": "voice-picker",
+"device": "phone",
+"region": [
+0.2844,
+0.5231
+]
+},
+"stage/0": {
+"shot": "music-stage",
+"device": "phone",
+"region": [
+0,
+0.4405
+]
+},
+"stage/1": {
+"shot": "stage-follow-tempo",
+"device": "phone",
+"region": [
+0.0071,
+0.3128
+]
+},
+"stage/2": {
+"shot": "stage-count-in",
+"device": "phone",
+"region": [
+0.2497,
+0.66
+]
+},
+"stage/3": {
+"shot": "live-offline-ready",
+"device": "phone",
+"region": [
+0.4268,
+0.7734
+]
+},
+"stage-plot-rider/0": {
+"shot": "rider-stage-plot-extras",
+"device": "phone",
+"region": [
+0.2305,
+0.6134
+]
+},
+"stage-plot-rider/1": {
+"shot": "rider-venue-answer",
+"device": "phone",
+"region": [
+0.2897,
+0.7127
+]
+},
+"stage-plot-rider/2": {
+"shot": "contracts-new-for-gig",
+"device": "phone",
+"region": [
+0.1445,
+0.3768
+]
+},
+"stage-plot-rider/3": {
+"shot": "contracts-list",
+"device": "phone",
+"region": [
+0.6286,
+0.8347
+]
+},
+"stage-plot-rider/f1": {
+"shot": "rider-venue-page",
+"device": "phone",
+"region": [
+0.0142,
+0.7719
+]
+},
+"stage-plot-rider/f2": {
+"shot": "gig-workspace-admin",
+"device": "tablet",
+"region": [
+0.3224,
+0.7424,
+0.375,
+0.725
+]
+},
+"privacy/0": {
+"shot": "gig-workspace-admin",
+"device": "phone",
+"region": [
+0.5101,
+0.875
+]
+},
+"privacy/1": {
+"shot": "gig-workspace-member",
+"device": "phone",
+"region": [
+0.4227,
+0.7876
+]
+},
+"privacy/2": {
+"shot": "people-deputy-gigs",
+"device": "phone",
+"region": [
+0.1256,
+0.4514
+]
+},
+"privacy/3": {
+"shot": "basics-settings-privacy",
+"device": "phone",
+"region": [
+0.0806,
+0.5021
+]
+},
+"privacy/f0": {
+"shot": "quote-hold-card",
+"device": "phone",
+"region": [
+0.5767,
+0.989
+]
+},
+"privacy/f1": {
+"shot": "settings-offline-live",
+"device": "phone",
+"region": [
+0,
+0.5675
+]
+},
+"privacy/f2": {
+"shot": "basics-settings-privacy",
+"device": "phone",
+"region": [
+0.2841,
+0.5021
+]
+},
+"devices/0": {
+"shot": "basics-home-admin",
+"device": "phone",
+"region": [
+0,
+0.3664
+]
+},
+"devices/1": {
+"shot": "calendar-month",
+"device": "phone",
+"region": [
+0.6084,
+1
+]
+},
+"devices/2": {
+"shot": "live-offline-ready",
+"device": "phone",
+"region": [
+0.4268,
+0.7734
+]
+},
+"devices/3": {
+"shot": "music-stage",
+"device": "phone",
+"region": [
+0,
+0.4405
+]
+},
+"devices/f0": {
+"shot": "stage-offline-banner",
+"device": "phone",
+"region": [
+0,
+0.3211
+]
+},
+"devices/f2": {
+"shot": "ipad-gig-composer",
+"device": "tablet",
+"region": [
+0.0126,
+0.589,
+0,
+0.5
+]
+}
+}

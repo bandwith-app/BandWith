@@ -17,6 +17,7 @@ import { LANGS, NATIVE, SITE_ORIGIN, pathIn, type Lang } from '../src/i18n/langs
 import { CHANNELS } from '../src/content/features';
 import { DEFINITION } from '../src/content/answers';
 import { PLAY_URL, APP_URL, TESTFLIGHT_URL, ACADEMY_HOME, shot } from '../src/content/site';
+import { CHAPTERS, FILM_END, FILM_YT } from '../src/content/homeData';
 
 /** Indexed pages (English source files); each one also exists under /it/ and /es/. */
 export const INDEXED: string[] = Object.values(PAGES);
@@ -31,6 +32,10 @@ export const ORG_EMAIL = 'ciao@bandwith.fun';
 export const SAME_AS: string[] = [];
 
 /** The pages whose Q&A carries FAQPage markup (every question marked up on one URL only). */
+/** The film on Home (videos/film/one-gig.mp4, 3:04; the same cut went up on YouTube on 12-05). */
+const FILM_DATE = '2026-12-05T12:00:00-05:00';
+const FILM_DURATION = 'PT3M4S';
+
 export const FAQ_SCHEMA: string[] = ['faq/index.html', 'get/index.html'];
 
 /**
@@ -162,6 +167,23 @@ export function applySeo(doc: Document, enRel: string, lang: Lang, tr: (s: strin
       ],
     });
   }
+  // The film on Home: the site's own file (the same cut as on YouTube), with its six chapters.
+  const vid = doc.querySelector('#film video');
+  if (vid) {
+    page.video = { '@id': `${url}#film` };
+    nodes.push({
+      '@type': 'VideoObject', '@id': `${url}#film`, name: norm(doc.querySelector('#film h2')?.textContent),
+      description: vid.getAttribute('aria-label'), inLanguage: 'en',
+      thumbnailUrl: [`${SITE_ORIGIN}/videos/film/one-gig-1600.jpg`, `${SITE_ORIGIN}/videos/film/one-gig-800.jpg`],
+      uploadDate: FILM_DATE, duration: FILM_DURATION,
+      contentUrl: `${SITE_ORIGIN}/videos/film/one-gig.mp4`, embedUrl: `https://www.youtube.com/embed/${FILM_YT}`,
+      publisher: { '@id': ORG },
+      hasPart: CHAPTERS.map(([t, name], i) => ({
+        '@type': 'Clip', name: tr(name), startOffset: t, endOffset: CHAPTERS[i + 1]?.[0] ?? FILM_END,
+        url: `${url}?t=${t}#film`,
+      })),
+    });
+  }
   if (shown.length) {
     page.mainEntity = shown.map(({ q, a }) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } }));
   }
@@ -176,7 +198,7 @@ export function applySeo(doc: Document, enRel: string, lang: Lang, tr: (s: strin
  * Short names of the pages that are not channels (breadcrumbs, llms.txt): their
  * <title> is written for search results, too long for a breadcrumb.
  */
-const PAGE_NAMES: Record<string, string> = { 'get/index.html': 'Get the app', 'faq/index.html': 'Questions & answers', 'pricing/index.html': 'Pricing' };
+const PAGE_NAMES: Record<string, string> = { 'app/index.html': 'The app', 'get/index.html': 'Get the app', 'faq/index.html': 'Questions & answers', 'pricing/index.html': 'Pricing' };
 
 /** The second breadcrumb step: the channel's name, or the page's short name (Get, FAQ). Home has none. */
 function crumbName(enRel: string, title: string, tr: (s: string) => string): string | null {
@@ -285,8 +307,8 @@ export function llmsTxt(): string {
  * is full" and the lines for invited people: `hidden` in the HTML, named here
  * too so they stay out whatever hides them).
  */
-const SKIP = '#try, #try-demo, [aria-hidden="true"], script, style, template, svg, form, button, nav, .crop, [role="img"], .sr-only, [data-hero-picks], [hidden], .full, .full__inv-shut, .gdoors__inv, [data-cap-show]';
-const BLOCKS = new Set(['H1', 'H2', 'H3', 'H4', 'P', 'LI', 'SUMMARY', 'TABLE', 'FIGCAPTION']);
+const SKIP = '#try, #try-demo, [aria-hidden="true"], script, style, template, svg, form, button:not(.stp), nav, .crop, [role="img"], .sr-only, [data-hero-picks], [hidden], .full, .full__inv-shut, .gdoors__inv, [data-cap-show]';
+const BLOCKS = new Set(['H1', 'H2', 'H3', 'H4', 'P', 'LI', 'SUMMARY', 'TABLE', 'FIGCAPTION', 'DL']);
 
 function textOf(el: Element): string {
   let out = '';
@@ -310,6 +332,14 @@ function markdownOf(main: Element): string[] {
     for (const c of el.children) {
       if (c.matches(SKIP)) continue;
       if (!BLOCKS.has(c.tagName)) { walk(c); continue; }
+      if (c.tagName === 'DL') {
+        // a spec sheet: each term with its line
+        for (const dt of c.querySelectorAll('dt')) {
+          const dd = dt.nextElementSibling;
+          lines.push(dd?.tagName === 'DD' ? `- **${textOf(dt)}**: ${textOf(dd)}` : `- ${textOf(dt)}`);
+        }
+        continue;
+      }
       if (c.tagName === 'TABLE') {
         const rows = [...c.querySelectorAll('tr')].map((r) => [...r.children].map((x) => textOf(x) || ' '));
         if (rows.length) {
@@ -323,7 +353,7 @@ function markdownOf(main: Element): string[] {
       else if (c.tagName === 'H2') lines.push('', `## ${t}`, '');
       else if (c.tagName === 'H3' || c.tagName === 'H4' || c.tagName === 'SUMMARY') lines.push('', `### ${t}`, '');
       else if (c.tagName === 'LI') {
-        const b = c.querySelector(':scope > b, :scope > a > b');
+        const b = c.querySelector(':scope > b, :scope > a > b, :scope > .stp');
         const rest = b ? norm(t.slice(textOf(b).length)) : '';
         lines.push(b && rest ? `- **${textOf(b)}**: ${rest}` : `- ${t}`);
       } else lines.push('', t, '');
@@ -371,8 +401,9 @@ export function hostingConfig(): { redirects: Redirect[]; rewrites: Rewrite[]; h
   }
   for (const l of LANGS) {
     const base = pathIn('/', l);
-    redirects.push({ source: `${base}features`, destination: `${base}#rack`, permanent: true });
-    redirects.push({ source: `${base}features/`, destination: `${base}#rack`, permanent: true });
+    // the old tools index is the app page now (every tool, one page)
+    redirects.push({ source: `${base}features`, destination: `${base}app/`, permanent: true });
+    redirects.push({ source: `${base}features/`, destination: `${base}app/`, permanent: true });
   }
   return {
     redirects,

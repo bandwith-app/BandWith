@@ -1,7 +1,5 @@
-// core/boot first: its base CSS must come before the page's own styles.
-import { boot, finish } from '../core/boot';
-import '../styles/get.css';
-import '../styles/answers.css';
+// The new frame, the old body (core/oldPage.ts).
+import { oldPage } from '../core/oldPage';
 import { initForms } from '../ui/forms';
 import { getCapacity } from '../core/capacity';
 import { initDoorPick } from '../ui/doorPick';
@@ -17,7 +15,7 @@ import { initDoorPick } from '../ui/doorPick';
  * still kept for band invites (html.is-invites) the doors stay open for
  * invited people.
  */
-const ctx = boot();
+const ctx = oldPage();
 initForms();
 initDoorPick((el) => ctx.scrollTo(el));
 // Before finish(): its own capacity step then measures the page as it will stay.
@@ -27,4 +25,3 @@ void getCapacity().then((c) => {
   const top = document.querySelector('[data-cap-top]');
   if (block && top) top.append(block);
 });
-finish(ctx);

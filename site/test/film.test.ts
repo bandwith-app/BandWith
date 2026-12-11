@@ -1,115 +1,92 @@
 /**
- * The 3-minute film on Home, hosted on YouTube: the page itself carries only a lazy poster (no player, nothing from
- * YouTube before play), one video id everywhere, six chapters inside the film's length, a youtube-nocookie player
- * with subtitles on in the page's language once the visitor asks for it.
+ * The 3-minute film on Home (the new home, 12-11): the site's own file, the
+ * same cut as on YouTube. Nothing heavy before play: the page carries a poster
+ * and an empty <video preload="none">; the script sets the file and the
+ * subtitles in the page's language only when the visitor presses play
+ * (look3d/home-more.ts). Without the script the play button is a link to the
+ * film on YouTube. Six chapters, each inside the film, each with its tool's page.
  */
 import { describe, expect, it as test } from 'vitest';
 import { JSDOM } from 'jsdom';
-import { existsSync, statSync } from 'fs';
+import { existsSync, readFileSync, statSync } from 'fs';
 import path from 'path';
 import { englishPage } from '../tools/pages';
 import { finalizePage } from '../tools/i18n';
-import { FILM_YT_PLACEHOLDER, filmEmbedSrc, filmVideoId, initFilm } from '../src/ui/film';
+import { CHAPTERS, FILM_END, FILM_YT } from '../src/content/homeData';
+import { CHANNELS } from '../src/content/features';
 
 const PUBLIC = path.resolve(__dirname, '../public');
 const REL = 'index.html';
-const LEN_S = 183;
-const YT_ID = /^[A-Za-z0-9_-]{11}$/;
-
 const page = (lang: 'en' | 'it' | 'es') => new JSDOM(finalizePage(englishPage(REL), REL, lang)).window.document;
+const cues = (f: string) => readFileSync(path.join(PUBLIC, f), 'utf8').match(/^\d\d:\d\d:\d\d\.\d{3} --> \d\d:\d\d:\d\d\.\d{3}/gm) ?? [];
 
 describe('the film on Home', () => {
   for (const lang of ['en', 'it', 'es'] as const) {
-    test(`${lang}: a lazy poster, one video id, six chapters, the hero link`, () => {
+    test(`${lang}: a poster, no file before play, six chapters, the YouTube link for readers without the script`, () => {
       const doc = page(lang);
-      const fig = doc.querySelector<HTMLElement>('#film [data-film]')!;
-      expect(fig, '#film [data-film]').not.toBeNull();
-      // nothing heavy before play: no player in the page, only a lazy poster
-      expect(doc.querySelector('#film video, #film iframe')).toBeNull();
-      const poster = fig.querySelector<HTMLImageElement>('img.film__poster')!;
-      expect(poster.getAttribute('loading')).toBe('lazy');
-      const files = [poster.getAttribute('src')!, ...poster.getAttribute('srcset')!.split(',').map((s: string) => s.trim().split(' ')[0])];
-      for (const u of files) expect(existsSync(path.join(PUBLIC, u)), u).toBe(true);
-      expect(statSync(path.join(PUBLIC, poster.getAttribute('src')!)).size).toBeLessThan(40_000);
-      // one video id (the placeholder until the film is on YouTube), the same in every link
-      const id = fig.dataset.filmYt!;
-      expect(id === FILM_YT_PLACEHOLDER || YT_ID.test(id), id).toBe(true);
-      const links = [...fig.querySelectorAll<HTMLAnchorElement>('a[href*="youtube"]')];
-      expect(links).toHaveLength(7);
-      for (const a of links) expect(new URL(a.href).searchParams.get('v')).toBe(id);
-      // and one slot each for the Italian and Spanish films
-      for (const [k, ph] of [['filmYtIt', 'FILM_YT_ID_IT'], ['filmYtEs', 'FILM_YT_ID_ES']] as const) {
-        const v = fig.dataset[k]!;
-        expect(v === ph || YT_ID.test(v), v).toBe(true);
-      }
-      // six chapters, in order, inside the film, each link at its own second
-      const chapters = [...fig.querySelectorAll<HTMLAnchorElement>('[data-film-t]')];
-      const t = chapters.map((a) => Number(a.dataset.filmT));
-      expect(t).toHaveLength(6);
-      expect([...t].sort((a, b) => a - b)).toEqual(t);
-      expect(Math.max(...t)).toBeLessThan(LEN_S);
-      chapters.forEach((a, i) => expect(new URL(a.href).searchParams.get('t')).toBe(`${t[i]}s`));
-      // the hero points to it
-      expect(doc.querySelector('.hero a[data-film-link][href$="#film"]')).not.toBeNull();
+      const v = doc.querySelector<HTMLVideoElement>('#film video')!;
+      expect(v.getAttribute('preload')).toBe('none');
+      expect(v.getAttribute('src')).toBeNull();
+      expect(v.querySelector('source, track')).toBeNull();
+      expect(doc.querySelector('#film iframe')).toBeNull();
+      const poster = v.getAttribute('poster')!;
+      expect(existsSync(path.join(PUBLIC, poster)), poster).toBe(true);
+      expect(statSync(path.join(PUBLIC, poster)).size).toBeLessThan(60_000);
+      expect(v.getAttribute('aria-label')).toBeTruthy();
+      const yt = new URL(doc.querySelector<HTMLAnchorElement>('#vplay')!.href);
+      expect(yt.hostname).toBe('www.youtube.com');
+      expect(yt.searchParams.get('v')).toBe(FILM_YT);
+      const ch = [...doc.querySelectorAll('#chap > li')];
+      expect(ch).toHaveLength(6);
+      ch.forEach((li, i) => expect(li.querySelector('a')!.getAttribute('href')).toBe(`${lang === 'en' ? '' : `/${lang}`}/features/${CHAPTERS[i][2]}/`));
     });
   }
 
-  test('the player: youtube-nocookie, autoplay on the click, subtitles on in the page language, the chapter second', () => {
-    const u = new URL(filmEmbedSrc('abcdefghijk', 'it', 130));
-    expect(u.origin).toBe('https://www.youtube-nocookie.com');
-    expect(u.pathname).toBe('/embed/abcdefghijk');
-    expect(Object.fromEntries(u.searchParams)).toMatchObject({ autoplay: '1', cc_load_policy: '1', cc_lang_pref: 'it', hl: 'it', rel: '0', start: '130' });
-    expect(new URL(filmEmbedSrc('abcdefghijk', 'en')).searchParams.has('start')).toBe(false);
+  test('the chapters are in order, inside the film, each on a tool that exists', () => {
+    const t = CHAPTERS.map((c) => c[0]);
+    expect([...t].sort((a, b) => a - b)).toEqual(t);
+    expect(Math.max(...t)).toBeLessThan(FILM_END);
+    for (const c of CHAPTERS) expect(CHANNELS.some((x) => x.slug === c[2]), c[2]).toBe(true);
   });
 
-  test('which film: the page language’s own once it is on YouTube, else the English one', () => {
-    const fig = page('en').querySelector<HTMLElement>('[data-film]')!;
-    fig.dataset.filmYt = 'englishfilm';
-    fig.dataset.filmYtIt = 'italianfilm';
-    fig.dataset.filmYtEs = 'FILM_YT_ID_ES';
-    expect(filmVideoId(fig, 'en')).toBe('englishfilm');
-    expect(filmVideoId(fig, 'it')).toBe('italianfilm');
-    expect(filmVideoId(fig, 'es')).toBe('englishfilm');
-    fig.dataset.filmYt = FILM_YT_PLACEHOLDER;
-    expect(filmVideoId(fig, 'es')).toBeNull();
-    expect(filmVideoId(fig, 'it')).toBe('italianfilm');
+  test('the file and the subtitles in every language of the site, on the same timings', () => {
+    expect(existsSync(path.join(PUBLIC, 'videos/film/one-gig.mp4'))).toBe(true);
+    const en = cues('videos/film/one-gig.en.vtt');
+    expect(en.length).toBeGreaterThan(20);
+    for (const l of ['it', 'es']) expect(cues(`videos/film/one-gig.${l}.vtt`), l).toEqual(en);
+    const script = readFileSync(path.resolve(__dirname, '../src/look3d/home-more.ts'), 'utf8');
+    expect(script).toContain("'/videos/film/one-gig.mp4'");
+    expect(script).toContain('`/videos/film/one-gig.${LANG}.vtt`');
   });
+});
 
-  test('a click on play or on a chapter puts the player in place of the poster', () => {
-    const doc = page('en');
-    const fig = doc.querySelector<HTMLElement>('[data-film]')!;
-    fig.dataset.filmYt = 'abcdefghijk';
-    const win = doc.defaultView!;
-    const g = globalThis as unknown as { document: Document };
-    const before = g.document;
-    g.document = doc;
-    try {
-      initFilm(fig);
-      fig.querySelector<HTMLAnchorElement>('[data-film-play]')!.dispatchEvent(new win.MouseEvent('click', { bubbles: true, cancelable: true }));
-      const player = fig.querySelector('iframe.film__yt')!;
-      expect(player).not.toBeNull();
-      expect(fig.classList.contains('is-playing')).toBe(true);
-      expect(player.getAttribute('title')).toBe(fig.getAttribute('aria-label'));
-      const showtime = fig.querySelector<HTMLAnchorElement>('[data-film-t="130"]')!;
-      const click = new win.MouseEvent('click', { bubbles: true, cancelable: true });
-      showtime.dispatchEvent(click);
-      expect(click.defaultPrevented).toBe(true);
-      expect(fig.querySelectorAll('iframe')).toHaveLength(1);
-      expect(new URL(player.getAttribute('src')!).searchParams.get('start')).toBe('130');
-      expect(showtime.getAttribute('aria-current')).toBe('true');
-    } finally {
-      g.document = before;
+describe('the film in search results', () => {
+  test('Home describes it as a VideoObject: the file, its poster, its length and its chapters', () => {
+    for (const lang of ['en', 'it', 'es'] as const) {
+      const doc = page(lang);
+      const graph = JSON.parse(doc.querySelector('script[type="application/ld+json"]')!.textContent!)['@graph'] as Record<string, unknown>[];
+      const film = graph.find((n) => n['@type'] === 'VideoObject')!;
+      expect(film, lang).toBeTruthy();
+      expect(film.name).toBeTruthy();
+      expect(film.description).toBe(doc.querySelector('#film video')!.getAttribute('aria-label'));
+      expect(film.contentUrl).toBe('https://bandwith.fun/videos/film/one-gig.mp4');
+      expect(film.embedUrl).toBe(`https://www.youtube.com/embed/${FILM_YT}`);
+      expect(film.duration).toMatch(/^PT3M\d+S$/);
+      expect(film.uploadDate).toMatch(/^\d{4}-\d\d-\d\d/);
+      for (const u of film.thumbnailUrl as string[]) expect(existsSync(path.join(PUBLIC, new URL(u).pathname)), u).toBe(true);
+      expect((film.hasPart as unknown[]).length).toBe(6);
     }
   });
+  test('the other pages have no film', () => {
+    const doc = new JSDOM(finalizePage(englishPage('faq/index.html'), 'faq/index.html', 'en')).window.document;
+    expect(doc.querySelector('script[type="application/ld+json"]')!.textContent).not.toContain('VideoObject');
+  });
+});
 
-  test('with the placeholder id the links are left alone (no player to load yet)', () => {
-    const doc = page('en');
-    const fig = doc.querySelector<HTMLElement>('[data-film]')!;
-    fig.dataset.filmYt = FILM_YT_PLACEHOLDER;
-    initFilm(fig);
-    const click = new doc.defaultView!.MouseEvent('click', { bubbles: true, cancelable: true });
-    fig.querySelector('[data-film-play]')!.dispatchEvent(click);
-    expect(click.defaultPrevented).toBe(false);
-    expect(fig.querySelector('iframe')).toBeNull();
+describe('a chapter link from search', () => {
+  test('?t=<second> starts the film there (the Clip urls in the VideoObject)', () => {
+    const script = readFileSync(path.resolve(__dirname, '../src/look3d/home-more.ts'), 'utf8');
+    expect(script).toMatch(/URLSearchParams\(location\.search\)\.get\('t'\)/);
+    expect(script).toMatch(/currentTime = t0/);
   });
 });

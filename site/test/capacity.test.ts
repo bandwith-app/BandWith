@@ -181,24 +181,22 @@ describe('Get page doors', () => {
  * labels go back to "Private beta" and the notice returns to the top.
  */
 describe('open beta wording', () => {
-  const pages = ['index.html', 'get/index.html', 'partials/nav.html'].map((f) => [f, read(f)] as const);
+  const pages = ['index.html', 'get/index.html'].map((f) => [f, read(f)] as const);
   /** What a visitor reads: tags and attributes dropped. */
   const visible = (html: string) => html.replace(/<!--[\s\S]*?-->/g, '').replace(/<[^>]*>/g, ' ').replace(/&amp;/g, '&').replace(/\s+/g, ' ');
 
   it('says Open beta wherever the page names the beta', () => {
     expect(visible(read('index.html'))).toContain('Open beta · Phone · Tablet · Computer');
     expect(visible(read('get/index.html'))).toContain('Open beta · free');
-    expect(visible(read('partials/nav.html'))).toContain('Open beta · phone, tablet & computer');
-    expect(read('index.html')).toMatch(/<section class="sec sec--bone getband"[\s\S]*?<p class="label"[^>]*>Open beta<\/p>/);
+    // The home's last screen says it again above "Run the band. Play the show.", with the counter.
+    expect(read('index.html')).toMatch(/<section class="end" id="end">[\s\S]*?data-cap-beta="[^"]*">Open beta · Phone · Tablet · Computer<\/p>/);
     for (const [f, html] of pages) expect(visible(html), f).not.toMatch(/private beta/i);
   });
 
   it('keeps the Private beta label for when only invites, or nobody, get in', () => {
     const labels = pages.flatMap(([, html]) => [...html.matchAll(/data-cap-beta="([^"]*)"[^>]*>(?:<span class="led"><\/span>)?([^<]*)</g)]);
     expect(labels.map((m) => m[1].replace(/&amp;/g, '&'))).toEqual([
-      'Private beta · Phone · Tablet · Computer', 'Private beta', 'Private beta · free',
-      // The menu says it twice: under the features panel (wide screens) and at the end of the sheet (phones).
-      'Private beta · phone, tablet & computer', 'Private beta · phone, tablet & computer',
+      'Private beta · Phone · Tablet · Computer', 'Private beta · free',
     ]);
     for (const [, shut, open] of labels) expect(shut).toBe(open.replace('Open beta', 'Private beta'));
   });
@@ -262,7 +260,7 @@ describe('home hero', () => {
   it('the hero’s line is the closed-only one; the section further down keeps its counter', () => {
     const html = read('index.html');
     expect(html).toMatch(/<p class="cap-line hero__cap" data-cap-line="closed" hidden>/);
-    const band = html.slice(html.indexOf('class="sec sec--bone getband"'));
+    const band = html.slice(html.indexOf('<section class="end" id="end">'));
     expect(band).toMatch(/<span data-cap-line hidden>/);
     expect(band).toContain('href="/get/#why"');
   });

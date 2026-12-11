@@ -93,16 +93,10 @@ describe('the site covers the app', () => {
     });
   }
 
-  it('home: one night has the rehearsal notes and the stage manager', () => {
-    const scenes = home.match(/<article class="nt[^>]*data-night-scene[\s\S]*?<\/article>/g) ?? [];
-    expect(scenes.some((s) => /To practice/.test(s))).toBe(true);
-    expect(scenes.some((s) => /Stage manager/.test(s))).toBe(true);
-    // The clock only moves forward.
-    const times = scenes.map((s) => {
-      const [, h, m, ap] = /data-time="(\d{1,2}):(\d\d) (AM|PM)"/.exec(s)!;
-      return (Number(h) % 12 + (ap === 'PM' ? 12 : 0)) * 60 + Number(m);
-    });
-    expect([...times].sort((x, y) => x - y)).toEqual(times);
+  // The old home's "one night" told these two; the new site keeps them on their feature pages.
+  it('the rehearsal notes and the stage manager are on their pages', () => {
+    expect(text('rehearsals-polls')).toMatch(/To practice/);
+    expect(text('stage')).toMatch(/Stage manager/);
   });
 
   it('get: the data question says the app statistics are opt-in', () => {

@@ -1,0 +1,3 @@
+/* Pages whose body is not redrawn yet (core/oldPage.ts): room for the new header, and their old ink. */
+main.old{display:block;padding-top:calc(var(--nav-h,76px) + 8px);background:var(--bg,#050505);color:var(--fg,#fff)}
+main.old [data-split]{visibility:visible;opacity:1}

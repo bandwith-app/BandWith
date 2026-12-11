@@ -115,10 +115,11 @@ describe('titles and descriptions for search results', () => {
     }
   });
 
-  test('the home keeps "Run the band. Play the show." as its headline and share title, not as its <title>', () => {
+  test('the home: "Band with a plan" as its headline, "Run the band. Play the show." as its share title, neither as its <title>', () => {
     const home = indexed.find((b) => b.url === `${SITE_ORIGIN}/`)!;
     expect(title(home)).toBe('BandWith – Band Management App for Gigs, Rehearsals & Setlists');
-    expect(home.doc.querySelector('h1')!.textContent!.replace(/\s+/g, ' ').trim()).toBe('Run the band. Play the show.');
+    expect(home.doc.querySelector('h1')!.textContent!.replace(/\s+/g, ' ').trim()).toBe('Band with a plan');
+    expect(home.doc.querySelector('meta[property="og:title"]')!.getAttribute('content')).toBe('BandWith · Run the band. Play the show.');
     const it = indexed.find((b) => b.url === `${SITE_ORIGIN}/it/`)!;
     const es = indexed.find((b) => b.url === `${SITE_ORIGIN}/es/`)!;
     expect(title(it)).toBe('BandWith – L’app per gestire concerti, prove e scalette');
@@ -128,7 +129,7 @@ describe('titles and descriptions for search results', () => {
   test('Rehearsals: titled and headed for people looking for a rehearsal schedule', () => {
     const page = (path: string) => indexed.find((b) => b.url === `${SITE_ORIGIN}${path}`)!;
     expect(title(page('/features/rehearsals-polls/'))).toBe('Band Rehearsal Scheduling App | BandWith');
-    const h1 = (path: string) => [...page(path).doc.querySelectorAll('h1 .line')].map((l) => l.textContent!.trim()).join(' ');
+    const h1 = (path: string) => [...page(path).doc.querySelectorAll('h1 .l')].map((l) => l.textContent!.trim()).join(' ');
     expect(h1('/features/rehearsals-polls/')).toBe('Find the right day for band rehearsal.');
     expect(h1('/it/features/rehearsals-polls/')).toBe('Trova il giorno giusto per le prove della band.');
     expect(h1('/es/features/rehearsals-polls/')).toBe('Encuentra el día perfecto para ensayar con la banda.');
@@ -199,7 +200,7 @@ describe('every built page', () => {
 
       test('Guide links are the Academy’s static pages in this language, to articles that exist', () => {
         const hrefs = [...b.doc.querySelectorAll('a[href*="app.bandwith.fun/academy"]')].map((a) => a.getAttribute('href')!);
-        expect(hrefs.length).toBeGreaterThanOrEqual(3); // the nav, the menu and the footer at least
+        expect(hrefs.length).toBeGreaterThanOrEqual(2); // the menu (the same list on every screen) and the footer at least
         const re = new RegExp(`^https://app\\.bandwith\\.fun/academy/${b.lang}/(?:a/([a-z0-9-]+)/)?$`);
         for (const h of hrefs) {
           const m = re.exec(h);
@@ -401,6 +402,20 @@ describe('404 and hosting', () => {
     expect(cfg).not.toHaveProperty('trailingSlash');
     const assets = cfg.headers.find((h) => h.source === '/assets/(.*)');
     expect(assets?.headers).toContainEqual({ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' });
+  });
+
+  test('the new site keeps every URL the old one had indexed, and the old tools index moves to the app page', () => {
+    // bandwith.fun before the redesign (12-11): every one of these stays a page
+    const before = ['index.html', 'get/index.html', 'faq/index.html', 'pricing/index.html',
+      ...['calendar-gigs', 'quotes-contracts', 'money', 'rehearsals-polls', 'chat', 'songs', 'stage', 'stage-plot-rider', 'people', 'privacy', 'devices'].map((s) => `features/${s}/index.html`)];
+    for (const rel of before) expect(INDEXED, rel).toContain(rel);
+    expect(INDEXED).toContain('app/index.html');
+    const redirects = new Map(hostingConfig().redirects.map((r) => [r.source, r.destination]));
+    for (const l of LANGS) {
+      const base = pathIn('/', l);
+      expect(redirects.get(`${base}features`)).toBe(`${base}app/`);
+      expect(redirects.get(`${base}features/`)).toBe(`${base}app/`);
+    }
   });
 });
 

@@ -1,5 +1,4 @@
-import { runChannelPage } from './channel';
-import '../styles/demos/chat.css';
+import { runFeaturePage } from './feature';
 import { initChatDemo } from '../ui/demos/chat';
 
-runChannelPage(({ reduce }) => initChatDemo(document.querySelector('[data-cd-demo]'), reduce));
+runFeaturePage((reduce) => initChatDemo(document.querySelector('[data-cd-demo]'), reduce));
