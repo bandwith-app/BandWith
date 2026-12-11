@@ -37,7 +37,11 @@ describe('Academy static pages: the site look', () => {
     for (const p of pages) {
       const header = p.html.slice(p.html.indexOf('<header class="sn"'), p.html.indexOf('</header>', p.html.indexOf('<header class="sn"')));
       expect(header, p.path).toContain('href="https://bandwith.fun/"');
-      expect(header, p.path).toContain('href="https://bandwith.fun/pricing/"');
+      // the new site's menu (12-11): the app page, not the old tools rack; Italian and Spanish pages go to their own language
+      const site = p.path.startsWith('/academy/it/') ? 'https://bandwith.fun/it' : p.path.startsWith('/academy/es/') ? 'https://bandwith.fun/es' : 'https://bandwith.fun';
+      expect(header, p.path).toContain(`href="${site}/app/"`);
+      expect(header, p.path).toContain(`href="${site}/pricing/"`);
+      expect(header, p.path).not.toContain('#rack');
       expect(header, p.path).toContain('aria-controls="sn-menu"');
       const main = p.html.slice(p.html.indexOf('<main'), p.html.indexOf('</main>'));
       const head = main.match(/<(header class="(?:article__head|pageHead)"|section class="hero")>[\s\S]*?<\/(header|section)>/);
