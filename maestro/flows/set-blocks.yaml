@@ -25,9 +25,9 @@ tags: [ios, android]
 # Set 1's picker: Ain't No Mountain High Enough (first in the library) is in Set 2.
 - tapOn: "(?i)add songs to set 1"
 - assertVisible: "(?i)add songs"
-- assertVisible: "(?i)in set 2"
+- assertVisible: "(?i).*in set 2.*"
 - tapOn: "(?i)ain.t no mountain.*"
-- assertVisible: "(?i)moves from set 2"
+- assertVisible: "(?i).*moves from set 2.*"
 - takeScreenshot: set-blocks-moves
 - tapOn: "(?i)add 1 song"
 - assertVisible: "(?i)unsaved changes"
