@@ -97,4 +97,26 @@ describe('the session in the phone’s secure storage', () => {
     await store.setItem(`${KEY}-code-verifier`, 'abc');
     expect(native.get(`${KEY}-code-verifier`)).toBe('abc');
   });
+
+  it('an older store app with the new web code (no BwSession): the session stays in localStorage, nobody signed out', async () => {
+    // Capacitor rejects every call to a plugin the native app doesn't have.
+    const unimplemented = Object.assign(new Error('"BwSession" plugin is not implemented on android'), { code: 'UNIMPLEMENTED' });
+    const old: SecureStore = {
+      get: vi.fn(async () => { throw unimplemented; }),
+      set: vi.fn(async () => { throw unimplemented; }),
+      remove: vi.fn(async () => { throw unimplemented; }),
+    };
+    localStorage.setItem(KEY, session('rt-1'));
+    const store = createNativeSessionStorage(old);
+    expect(await store.getItem(KEY)).toBe(session('rt-1'));
+    // A refresh writes the new token where it can: localStorage, as before.
+    await store.setItem(KEY, session('rt-2'));
+    expect(localStorage.getItem(KEY)).toBe(session('rt-2'));
+    expect(localStorage.getItem(NATIVE_SESSION_MARK)).toBeNull();
+    // Next start of the same old app: still signed in.
+    expect(await createNativeSessionStorage(old).getItem(KEY)).toBe(session('rt-2'));
+    // Signing out still clears it, without throwing.
+    await expect(store.removeItem(KEY)).resolves.toBeUndefined();
+    expect(localStorage.getItem(KEY)).toBeNull();
+  });
 });
