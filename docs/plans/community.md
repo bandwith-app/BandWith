@@ -110,14 +110,15 @@ The owner asked for a light sign-up, "google, apple, e metodo classico", so that
 
 ### 2.3 Third round, 2026-12-10
 
-The owner asked to see the beginning (the public page, the search, the sign-up) and decided the four points below. **They win over the tables above.**
+The owner asked to see the beginning (the public page, the search, the sign-up) and decided the five points below. **They win over the tables above.**
 
 | # | Question | Decision | Where |
 |---|---|---|---|
 | 39 | When can clients search across bands? | **From day one.** | §4.8 B, §12 |
 | 40 | By name, or by event? | Both. The band's name for who knows it, otherwise their own criteria: "entrambe: se la conosce la puo cercare direttamente, se no lcerca tra quelle disponibili in base ai suoi criteri" | §4.3, §4.8 B |
-| 41 | What does a visitor see of the musicians, without an account? | "Sì, senza nomi": how many are free, what they play and how far. Names, videos and fees after signing in. | §4.9, §6.2 |
+| 41 | What does a visitor see of the musicians, without an account? | "Sì, senza nomi": how many are free, how many haven't said (row 45), what they play and how far. Names, videos and fees after signing in. | §4.9, §6.2 |
 | 44 | Is a band that shares its page only by link found by its name? | **No.** Asked whether only the bands that choose to be found come up, by name too: "Sì, solo loro" (2026-12-11). One switch, **Open to clients**, with one meaning. | §4.3, §4.8 |
+| 45 | Is a musician who never said which days are free counted as free? | **No.** Asked whether they are counted apart, not among the free ones, with the band able to write to all of them: "Sì, a parte" (2026-12-11). | §4.3, §4.6 |
 
 Proposed to the owner, and in this plan unless the answer is no:
 
@@ -125,7 +126,6 @@ Proposed to the owner, and in this plan unless the answer is no:
 |---|---|---|---|
 | 42 | Can a musician be found without answering an ad? | Yes: **"Make your page"** stands next to the search, and is the main button when there are no open spots. | §4.1 |
 | 43 | One word for what people publish | **"Page"** everywhere, for musicians and for bands. "Showcase" was the working name: where this file still says it, it means the musician's page. Nobody using the product reads that word. | all |
-| 45 | Is a musician who never said which days are free counted as free? | **No.** They are counted apart. | §4.6 |
 
 ## 3. What exists today (the plan builds on it)
 
@@ -216,7 +216,7 @@ The sentence arrives **blank**. The site never guesses the town or the instrumen
 **Filters:**
 - **Client searching for a band:** event type, town, date, music (up to three, or any), budget (or "not sure yet"), distance and band size.
 - **Musician searching for bands:** by instrument wanted, permanent / deputy / both, distance, genre and level.
-- **Band searching for musicians:** by instrument, **permanent / deputy / both**, distance, genre, level, and for deputies **free on a date**.
+- **Band searching for musicians:** by instrument, **permanent / deputy / both**, distance, genre, level, and for deputies **free on a date**, with who hasn't said their days after them, counted apart (§4.6).
 - Results are ordered by distance, then by real recent activity. Nobody can pay to rank higher. Distances are rounded (§6.1).
 - **Honest empty state:**
   - "No drummer within 15 mi yet. The nearest is about 40 mi away." (miles in the US and UK, km elsewhere, from the device locale)
@@ -241,7 +241,7 @@ The sentence arrives **blank**. The site never guesses the town or the instrumen
 
 1. **Find a deputy** (`AskDeputySheet`, opened when a member declines a gig) gets a third source under the band's list: **"Search the community"**.
    - It is pre-filled with the missing instrument (from the lineup role through `instruments.ts`), the gig date and the band's area.
-   - It shows showcases marked "deputy work" that are **free** on that date.
+   - It shows showcases marked "deputy work" that are **free** on that date, then the ones who haven't said, marked and counted apart (§4.6).
    - The band's own list always comes first. The community steps forward when nobody on it can.
    - A showcase can say how many songs of that gig's setlist the person already plays. It shows the count only, never their song list.
 2. **Request for this gig.** The request carries the gig's basics: date, town (not the street), role, and the fee if the admin chooses to show it.
@@ -273,12 +273,14 @@ The sentence arrives **blank**. The site never guesses the town or the instrumen
 ### 4.6 Free / busy dates
 
 - **Who sets them:** the musician, by hand (tap dates as busy), plus, if they use BandWith, **automatically from their calendar**. A gig or rehearsal they are confirmed for, in their own band or as a deputy, makes that date busy.
-- **What bands see:** free or busy per date, for deputy searches only. Never the reason, the band or the place.
-- **"Free" must be true (to solve at build, proposal of 2026-12-10).** A new page starts with no busy dates, so "3 are free" would also count people who never opened their calendar. The rule proposed:
+- **What bands see:** free, busy or "hasn't said yet" per date, for deputy searches only. Never the reason, the band or the place.
+- **"Free" must be true (decided 2026-12-11, row 45).** A new page starts with no busy dates. That default, the "All free" nobody has touched, means **"hasn't said yet", never "free"**:
   - a musician counts as **free** on a date only after saying something about their days at least once: a busy date, "I'm free except...", or a BandWith calendar that is in use;
-  - the others are counted apart and never hidden: "3 bass players are free. 2 more haven't said.";
-  - the app asks for the days right after the page is made, and again when they are old. How old is a value in the database;
-  - the same rule holds for a band that marks its dates by hand (§4.8 B).
+  - the others are counted apart and never hidden: "3 bass players are free. 2 more haven't said." They come after the free ones, clearly marked, and the band can write to them in the same way;
+  - when none is free but some haven't said, the search says so: "2 keys players haven't said yet". It never reads as an empty result;
+  - on their own page, the musician sees "Dates: Add", not "All free", until they say something;
+  - the app asks for the days right after the page is made, and again when they are old. How old is a value in the database.
+- **Bands that mark their dates by hand** (§4.8 B): the same rule is proposed, not decided. The owner was asked about musicians.
 - **Why it matters:** it is a reason for musicians to keep using BandWith even while they don't need a band.
 
 ### 4.7 After the match
@@ -376,7 +378,7 @@ The community is open to people who don't use BandWith yet. They do everything f
 
 | Who | Without an account | To write or be listed | What the account is |
 |---|---|---|---|
-| **Musician** | Look at open spots, band pages and shared pages. **In a search for players: how many are free, what they play and how far, without names** | Make a page, answer an ad or a gig request, see names, videos and fees | **BandWith Free**, ready in the browser |
+| **Musician** | Look at open spots, band pages and shared pages. **In a search for players: how many are free, how many haven't said, what they play and how far, without names** | Make a page, answer an ad or a gig request, see names, videos and fees | **BandWith Free**, ready in the browser |
 | **Band** | The same | See who the musicians are, create its page, publish an open spot, answer messages | **BandWith Free**, with the band already created |
 | **Client** | Search bands by name or by event, with their names, open their pages, write the message | Press Send | A **light account**: messages and quotes only |
 
@@ -436,7 +438,7 @@ This is the flow between musicians and bands. Client messages (§4.8) use the sa
 - **Who sees what:**
   - Nothing is visible until the person turns it on.
   - **Open spots (ads)** are public: anyone can see the list, on the site and in the app.
-  - **The list of musicians** opens only after signing in (§4.9), never to clients. Without an account, a search for a player answers with a count, the music and a rounded distance for each, and nothing that tells who they are: no name, photo, video, fee or link (row 41). A single showcase also opens from its own link, and shows on Google only after the separate indexing opt-in.
+  - **The list of musicians** opens only after signing in (§4.9), never to clients. Without an account, a search for a player answers with two counts (free, and haven't said), the music and a rounded distance for each, and nothing that tells who they are: no name, photo, video, fee or link (row 41). A single showcase also opens from its own link, and shows on Google only after the separate indexing opt-in.
   - **Band event pages** are public while the admin keeps them on, and disappear as soon as they turn them off. They can be found, by name or by event, only with **Open to clients** on. The search never confirms that a hidden or link-only page exists.
   - **Client requests** are seen only by the band's admins and by the client, in their own messages after signing in.
 - **Client data:** the email and the surname are hidden from the band until the client shares them or a quote needs them. The link in the email opens the conversation only for the signed-in client.
@@ -691,6 +693,7 @@ These are sketches, not final DDL. Use the next free migration block when work s
 **`community_busy_dates`** — the musician's busy dates, set by hand.
 - `user_id`, `date`.
 - Calendar-derived busy dates are computed in the RPC, not copied here.
+- The musician's page also keeps **when they last said something about their days** (empty = never). An empty list of busy dates alone never counts as free (§4.6).
 
 **`community_requests`**
 - Fields:
@@ -861,7 +864,7 @@ The data is aggregated, from database queries and the existing opt-in GA4 events
 | Spam or harassment, with one person moderating | An account for every sender, request first, required message with no links, limits, block, report with auto-block, auto-suspension, 18+ |
 | Clients who find no band and don't come back | Honest screens for few or no bands, with other days, distances and music that really have one; an email when a band is free; the name search always in view. The search by event opens one area at a time |
 | A search reveals bands that don't want to be found | Only **Open to clients** pages come up, by name too; the same answer for a band that isn't there and one that is hidden |
-| A count of free musicians that isn't true | Only people who said something about their days count as free; the others are shown apart (§4.6) |
+| A count of free musicians that isn't true | Only people who said something about their days count as free; the others are counted apart and can still be asked (§4.6) |
 | Bands flooded by vague or fake requests | Account with a confirmed email, event details required, one message per band, daily cap, block and report |
 | Bands feel pushed to compete on price | Price private by default, no paid ranking, no commission |
 | Ghost profiles (the competitors' main flaw) | Hide after inactivity, "active" based on real use, ads close themselves |
