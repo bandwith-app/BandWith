@@ -748,7 +748,7 @@ const basics: AreaModule = {
       keywords: ["offline", "no connection", "sync", "airplane mode", "cached"],
       related: ["drafts", "sign-in", "sign-out", "live-mode-offline", "changes-without-signal"],
       body: [
-        { type: "p", text: "Your bands, gigs and setlists stay available without a connection: the app shows what it last loaded on this device. A strip under the status bar says **You’re offline · showing cached info**." },
+        { type: "p", text: "Your bands, gigs and setlists stay available without a connection: the app shows what it last loaded on this device. A strip under the status bar says **You’re offline · showing cached info**. Once the app has loaded with a connection, it says when instead: **Offline · updated 7:05 PM** (or **yesterday 7:05 PM**, or the date). When the signal comes back, everything updates by itself." },
         { type: "p", text: "Creating, editing or deleting a gig or rehearsal works offline. The app says **Saved offline • Will sync when connected** and the strip counts the waiting changes: **You’re offline · 2 changes waiting for signal**." },
         { type: "p", text: "When the connection comes back, the changes are sent on their own. The strip shows **Back online · sending 2 changes** with a **Send now** button, then **Back online · up to date**. For Live, see [[live-mode-offline]]." },
         {

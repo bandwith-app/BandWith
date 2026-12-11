@@ -741,7 +741,7 @@ const basics: AreaText = {
       keywords: ["offline", "senza connessione", "sincronizzazione", "modalità aereo", "cache", "senza rete"],
       related: ["drafts", "sign-in", "sign-out", "live-mode-offline", "changes-without-signal"],
       body: [
-        { type: "p", text: "Band, gig e scalette restano disponibili senza connessione: l’app mostra l’ultima versione caricata su questo dispositivo. Una striscia sotto la barra di stato dice **Sei offline · dati in cache**." },
+        { type: "p", text: "Band, gig e scalette restano disponibili senza connessione: l’app mostra l’ultima versione caricata su questo dispositivo. Una striscia sotto la barra di stato dice **Sei offline · dati in cache**. Quando l’app ha caricato almeno una volta con la connessione, dice invece quando: **Offline · aggiornato 19:05** (oppure **ieri 19:05**, o la data). Quando torna il segnale, tutto si aggiorna da solo." },
         { type: "p", text: "Creare, modificare o eliminare un gig o una prova funziona anche offline. L’app dice **Salvato offline • Si sincronizza appena connesso** e la striscia conta le modifiche in attesa: **Sei offline · 2 modifiche in attesa di segnale**." },
         { type: "p", text: "Quando la connessione torna, le modifiche vengono inviate da sole. La striscia mostra **Di nuovo online · invio di 2 modifiche** con un pulsante **Invia ora**, poi **Di nuovo online · tutto aggiornato**. Per Live, vedi [[live-mode-offline]]." },
         {

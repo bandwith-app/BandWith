@@ -741,7 +741,7 @@ const basics: AreaText = {
       keywords: ["offline", "keine Verbindung", "synchronisieren", "Flugmodus", "zwischengespeichert", "Sync"],
       related: ["drafts", "sign-in", "sign-out", "live-mode-offline", "changes-without-signal"],
       body: [
-        { type: "p", text: "Deine Bands, Gigs und Setlists bleiben auch ohne Verbindung verfügbar: Die App zeigt, was sie zuletzt auf diesem Gerät geladen hat. Ein Streifen unter der Statusleiste zeigt **Offline · gespeicherte Daten**." },
+        { type: "p", text: "Deine Bands, Gigs und Setlists bleiben auch ohne Verbindung verfügbar: Die App zeigt, was sie zuletzt auf diesem Gerät geladen hat. Ein Streifen unter der Statusleiste zeigt **Offline · gespeicherte Daten**. Sobald die App einmal mit Verbindung geladen hat, steht dort stattdessen, wann: **Offline · aktualisiert 19:05** (oder **gestern 19:05**, oder das Datum). Kommt der Empfang zurück, aktualisiert sich alles von selbst." },
         { type: "p", text: "Einen Gig oder eine Probe erstellen, bearbeiten oder löschen klappt auch offline. Die App meldet **Offline gespeichert • Wird bei Verbindung synchronisiert** und der Streifen zählt die wartenden Änderungen: **Offline · wartet auf Empfang: 2 Änderungen**." },
         { type: "p", text: "Kommt die Verbindung zurück, werden die Änderungen von selbst gesendet. Der Streifen zeigt **Wieder online · wird gesendet: 2 Änderungen** mit einem Button **Jetzt senden** und danach **Wieder online · alles aktuell**. Zum Live siehe [[live-mode-offline]]." },
         {

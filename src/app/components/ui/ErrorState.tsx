@@ -1,6 +1,6 @@
-import React from 'react';
+import React, { useEffect, useRef, useSyncExternalStore } from 'react';
 import { motion } from 'motion/react';
-import { AlertTriangle } from '@/app/components/icons';
+import { AlertTriangle, WifiOff } from '@/app/components/icons';
 import { PillButton } from '@/app/components/bw/Form';
 import { cn } from '@/app/components/ui/utils';
 import { t } from '@/lib/i18n';
@@ -22,11 +22,48 @@ export interface ErrorStateProps {
   className?: string;
 }
 
+const subscribeOnline = (cb: () => void) => {
+  window.addEventListener('online', cb);
+  window.addEventListener('offline', cb);
+  return () => {
+    window.removeEventListener('online', cb);
+    window.removeEventListener('offline', cb);
+  };
+};
+const isOnline = () => (typeof navigator === 'undefined' ? true : navigator.onLine !== false);
+
 /**
  * Figma "State / Error": icon tile, title, body, primary "Try again" and
  * secondary "Go back". Centred in whatever container it is placed in.
+ *
+ * No signal (offline phase 1; owner, 12-11: no dead ends offline): a screen
+ * with "Try again" is about loading, so it says the thing isn't on this phone
+ * yet and shows up once back online, and tries again by itself then. Screens
+ * with no "Try again" (deleted, hidden) keep their words.
  */
-export const ErrorState: React.FC<ErrorStateProps> = ({
+export const ErrorState: React.FC<ErrorStateProps> = (props) => {
+  const online = useSyncExternalStore(subscribeOnline, isOnline, () => true);
+  const retryRef = useRef(props.onRetry);
+  retryRef.current = props.onRetry;
+  useEffect(() => {
+    const again = () => retryRef.current?.();
+    window.addEventListener('online', again);
+    return () => window.removeEventListener('online', again);
+  }, []);
+  if (!online && props.onRetry) {
+    return (
+      <ErrorStateView
+        {...props}
+        title={t('Not on this phone yet')}
+        body={t('It shows up here as soon as you’re back online.')}
+        icon={<WifiOff className="w-7 h-7 text-foreground" />}
+      />
+    );
+  }
+  return <ErrorStateView {...props} />;
+};
+
+const ErrorStateView: React.FC<ErrorStateProps> = ({
   title = t("Couldn't load this"),
   body = t('Check your connection and try again.'),
   onRetry,

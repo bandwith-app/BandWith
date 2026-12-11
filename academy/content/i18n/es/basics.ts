@@ -738,7 +738,7 @@ const basics: AreaText = {
       keywords: ["sin conexión", "offline", "sin internet", "sincronizar", "modo avión", "datos guardados"],
       related: ["drafts", "sign-in", "sign-out", "live-mode-offline", "changes-without-signal"],
       body: [
-        { type: "p", text: "Tus bandas, conciertos y setlists siguen disponibles sin conexión: la app muestra lo último que cargó en este dispositivo. Una franja bajo la barra de estado dice **Sin conexión · datos guardados**." },
+        { type: "p", text: "Tus bandas, conciertos y setlists siguen disponibles sin conexión: la app muestra lo último que cargó en este dispositivo. Una franja bajo la barra de estado dice **Sin conexión · datos guardados**. Cuando la app ya cargó con conexión, dice cuándo: **Sin conexión · actualizado 19:05** (o **ayer 19:05**, o la fecha). Cuando vuelve la señal, todo se actualiza solo." },
         { type: "p", text: "Crear, editar o eliminar un concierto o un ensayo funciona sin conexión. La app dice **Guardado sin conexión • Se sincronizará al conectarte** y la franja cuenta los cambios pendientes: **Sin conexión · 2 cambios esperando señal**." },
         { type: "p", text: "Cuando vuelve la conexión, los cambios se envían solos. La franja muestra **De nuevo en línea · enviando 2 cambios** con un botón **Enviar ahora** y luego **De nuevo en línea · todo al día**. Para el Live, consulta [[live-mode-offline]]." },
         {
