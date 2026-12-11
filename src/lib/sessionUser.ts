@@ -1,9 +1,9 @@
-import { supabase } from './supabase';
+import { getSessionOfflineSafe } from './supabase';
 
 /** The person signed in on this device, without the network (the saved session). */
 export async function sessionUserId(): Promise<string | null> {
   try {
-    return (await supabase.auth.getSession()).data.session?.user?.id ?? null;
+    return (await getSessionOfflineSafe()).session?.user?.id ?? null;
   } catch {
     return null;
   }
