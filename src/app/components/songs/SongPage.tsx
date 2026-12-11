@@ -37,6 +37,7 @@ import { FromRehearsalStrip } from '@/app/components/songs/FromRehearsalStrip';
 import { openChordEditor } from '@/app/components/songs/ChordEditor';
 import { SongReadinessRow } from '@/app/components/songs/LiveReadiness';
 import { SavedAudioRow } from '@/app/components/songs/SavedAudioRow';
+import { useKeepAwake } from '@/lib/posture';
 import { useLiveV2 } from '@/lib/liveV2';
 
 /**
@@ -114,6 +115,9 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
 }) => {
   const t = useT();
   const player = usePlayer();
+  // Following the words or the chart, hands on the instrument: the screen stays on.
+  const [tab, setTab] = React.useState<SongPageTab>('lyrics');
+  useKeepAwake((tab === 'lyrics' && !!(song.lyrics?.trim() || song.chord_chart)) || tab === 'chart');
   const { size } = useLyricsSize();
   const [optionsOpen, setOptionsOpen] = React.useState(false);
 
@@ -160,7 +164,6 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
     { key: 'band', label: t('Band notes') },
     { key: 'mine', label: t('My notes') },
   ];
-  const [tab, setTab] = React.useState<SongPageTab>('lyrics');
   React.useEffect(() => setTab('lyrics'), [song.id]);
 
   const mine = React.useMemo(() => ({ id: song.id, band_id: song.band_id, title: song.title, lyrics }), [song.id, song.band_id, song.title, lyrics]);

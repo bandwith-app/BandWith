@@ -60,6 +60,8 @@ export const ChordImportSheet: React.FC<{
   /** Web: a link is being dragged over the forum tab. */
   const [dragging, setDragging] = React.useState(false);
   const [preview, setPreview] = React.useState<ImportedSong | null>(null);
+  /** Closing with lyrics not used yet: the sheet asks first (partner, 12-11: they were dropped without a word). */
+  const [leaving, setLeaving] = React.useState<ImportedSong | null>(null);
   const fileInput = React.useRef<HTMLInputElement>(null);
   const pasteBox = React.useRef<HTMLTextAreaElement>(null);
 
@@ -71,6 +73,7 @@ export const ChordImportSheet: React.FC<{
     session.current += 1;
     if (!open) return;
     setPreview(null);
+    setLeaving(null);
     const name = receivedChartName();
     setReceived(name);
     setTab(name && initialTab !== 'lyrics' ? 'file' : initialTab);
@@ -88,7 +91,16 @@ export const ChordImportSheet: React.FC<{
   const close = () => {
     reset();
     setPasted('');
+    setLeaving(null);
     onClose();
+  };
+
+  /** Close, the backdrop, a swipe, Back: lyrics pasted or read from a file aren't thrown away silently. */
+  const requestClose = () => {
+    const unused = preview?.lyrics ? preview : pasted.trim() ? pastedLyrics(pasted, names) : null;
+    if (unused?.lyrics && !leaving) setLeaving(unused);
+    else if (leaving) setLeaving(null);
+    else close();
   };
 
   const pick = (song: ImportedSong) => {
@@ -262,9 +274,27 @@ export const ChordImportSheet: React.FC<{
   );
 
   return (
-    <BwSheet open={open} onClose={close} overline={title.trim() || undefined} title={t('Import chords and lyrics')} zIndex={zIndex} portal>
+    <BwSheet open={open} onClose={requestClose} overline={title.trim() || undefined} title={t('Import chords and lyrics')} zIndex={zIndex} portal>
       <div className="flex flex-col gap-5 pb-2">
-        {preview ? (
+        {leaving ? (
+          <div className="flex flex-col gap-4" role="group" aria-label={t('These lyrics are not in the song yet')}>
+            <div className="flex flex-col gap-1">
+              <span className="bw-label-md">{t('These lyrics are not in the song yet')}</span>
+              <span className="bw-body-md text-sheet-foreground/85">{hasLyrics ? t('These lyrics replace the ones the song has now.') : t('Use them, or close without them.')}</span>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <PillButton variant="white" size="md" fullWidth={false} onClick={() => pick(leaving)}>
+                {t('Use these lyrics')}
+              </PillButton>
+              <PillButton variant="ghost" size="md" fullWidth={false} className="text-sheet-foreground" onClick={() => setLeaving(null)}>
+                {t('Back')}
+              </PillButton>
+              <PillButton variant="ghost" size="md" fullWidth={false} className="text-sheet-foreground" onClick={close}>
+                {t('Close without them')}
+              </PillButton>
+            </div>
+          </div>
+        ) : preview ? (
           <div className="flex flex-col gap-4">
             <div className="flex flex-col gap-1">
               <span className="bw-label-md">{t('Preview')}</span>
@@ -450,7 +480,14 @@ export const ChordImportSheet: React.FC<{
                 <p className="bw-body-md text-sheet-foreground/85">
                   {t('Copy the lyrics, then paste them here. Empty lines separate the sections; chords above the words or in [brackets] stay with them.')}
                 </p>
-                <PillButton variant="white" size="md" fullWidth={false} className="self-start" icon={<FileText className="w-4 h-4" />} onClick={() => void pasteFromClipboard()}>
+                <PillButton
+                  variant={pasted.trim() ? 'outline' : 'white'}
+                  size="md"
+                  fullWidth={false}
+                  className={cn('self-start', pasted.trim() && 'text-sheet-foreground border-sheet-foreground/40')}
+                  icon={<FileText className="w-4 h-4" />}
+                  onClick={() => void pasteFromClipboard()}
+                >
                   {t('Paste from clipboard')}
                 </PillButton>
                 <div role="separator" className="flex items-center gap-3 text-sheet-foreground/60">
@@ -470,7 +507,15 @@ export const ChordImportSheet: React.FC<{
                   rows={6}
                   className="w-full rounded-[16px] bg-sheet-foreground/[0.08] px-4 py-3 outline-none focus:ring-2 focus:ring-sheet-foreground/60 text-sheet-foreground placeholder:text-sheet-foreground/45 font-mono text-[15px] leading-snug min-h-[140px] resize-y"
                 />
-                <PillButton variant="outline" size="md" fullWidth={false} className="self-start text-sheet-foreground border-sheet-foreground/40" disabled={!pasted.trim()} onClick={() => previewPasted(pasted)}>
+                {/* The next step once there is text: it stands out. */}
+                <PillButton
+                  variant={pasted.trim() ? 'white' : 'outline'}
+                  size="md"
+                  fullWidth={false}
+                  className={cn('self-start', !pasted.trim() && 'text-sheet-foreground border-sheet-foreground/40')}
+                  disabled={!pasted.trim()}
+                  onClick={() => previewPasted(pasted)}
+                >
                   {t('Preview')}
                 </PillButton>
               </div>

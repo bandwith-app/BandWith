@@ -343,7 +343,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
     // The copy kept on this device first: no signal, or a weak one, and the
     // repertoire is there all the same (partner, 12-11).
     let answered = false;
-    void asked.then(() => (answered = true), () => undefined);
+    void asked.then(([a, b]) => (answered = !!a.data && !!b.data), () => undefined);
     const kept = songsFor === bandId ? null : await readRepertoire(user?.id, bandId);
     const here = () => alive.current && bandIdRef.current === bandId;
     if (kept && !answered && here()) {

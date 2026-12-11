@@ -81,7 +81,7 @@ const SavedRecordings: React.FC<{ userId?: string }> = ({ userId }) => {
             !kept
               ? undefined
               : kept.count === 0
-                ? t('None saved. Save a song from its Audio tab, or a whole setlist from the setlist.')
+                ? t('None yet. Save a song from its Audio tab, or all the songs of a setlist from the setlist.')
                 : kept.count === 1
                   ? t('1 recording · {size} MB', { size })
                   : t('{n} recordings · {size} MB', { n: kept.count, size })
