@@ -30,6 +30,7 @@
 import { Capacitor } from '@capacitor/core';
 import { transferHttpStatus } from './fileTransferError';
 import { playableAudioUrl, resolveSongFileUrl } from './services/songFiles';
+import { SAVED_AUDIO_CHANGED } from './savedAudioEvent';
 import { sessionUserId } from './sessionUser';
 
 /** Older builds' folder (one for everybody, no owner): moved to its account at the first launch (#296 round 6). */
@@ -226,7 +227,10 @@ export function downloadAudio(ref: string, onProgress?: (fraction: number | null
   let run = inflight.get(ref);
   if (!run) {
     const listeners = new Set<(fraction: number | null) => void>();
-    const promise = downloadOnce(ref, (p) => listeners.forEach((l) => l(p))).finally(() => {
+    const promise = downloadOnce(ref, (p) => listeners.forEach((l) => l(p))).then((r) => {
+      if (r.ok) savedChanged();
+      return r;
+    }).finally(() => {
       // Only this run's entry (sign-out may have cleared it and a new one started).
       if (inflight.get(ref)?.promise === promise) inflight.delete(ref);
     });
@@ -783,26 +787,99 @@ async function readBody(res: Response, onProgress?: (fraction: number | null) =>
   return out.buffer;
 }
 
-/** A URL the player can use: the copy on the device, or else streamed from the network. */
-export async function playableUrl(ref: string): Promise<{ url: string; local: boolean } | null> {
+/** The copy on this device, as a URL a player can use; null when the song isn't saved here. Never the network. */
+export async function savedAudioUrl(ref: string): Promise<string | null> {
   try {
     const key = await audioKey(ref);
     const owner = await readOwner();
-    if (!owner && !readLegacy()) {
-      /* nobody's copy to read: streamed */
-    } else if (Capacitor.isNativePlatform()) {
+    if (!owner && !readLegacy()) return null;
+    if (Capacitor.isNativePlatform()) {
       const uri = owner ? await nativeUri(owner, key) : await legacyNativeUri(key);
-      if (uri) return { url: Capacitor.convertFileSrc(uri), local: true };
-    } else {
-      const at = owner ? webKey(owner, key) : key;
-      const stored = await idb<StoredAudio | undefined>('readonly', (s) => s.get(at) as IDBRequest<StoredAudio | undefined>);
-      if (stored?.data) return { url: URL.createObjectURL(new Blob([stored.data], { type: stored.type })), local: true };
+      return uri ? Capacitor.convertFileSrc(uri) : null;
     }
+    const at = owner ? webKey(owner, key) : key;
+    const stored = await idb<StoredAudio | undefined>('readonly', (s) => s.get(at) as IDBRequest<StoredAudio | undefined>);
+    return stored?.data ? URL.createObjectURL(new Blob([stored.data], { type: stored.type })) : null;
   } catch {
-    /* fall back to streaming */
+    return null;
   }
+}
+
+/** A URL the player can use: the copy on the device, or else streamed from the network. */
+export async function playableUrl(ref: string): Promise<{ url: string; local: boolean } | null> {
+  const saved = await savedAudioUrl(ref);
+  if (saved) return { url: saved, local: true };
   const url = await remoteUrl(ref);
   return url ? { url, local: false } : null;
+}
+
+// ── What is kept, and taking it off the device ────────────────────────────
+
+const savedChanged = () => {
+  if (typeof window !== 'undefined') window.dispatchEvent(new Event(SAVED_AUDIO_CHANGED));
+};
+
+/** How many recordings the signed-in account keeps on this device, and their size. */
+export async function savedAudioSpace(): Promise<{ count: number; bytes: number }> {
+  const none = { count: 0, bytes: 0 };
+  try {
+    const me = await readOwner();
+    if (!me) return none;
+    if (Capacitor.isNativePlatform()) {
+      const { Filesystem, Directory } = await fs();
+      const { files } = await Filesystem.readdir({ path: `${ROOT}/${ownerDir(me)}`, directory: Directory.LibraryNoCloud });
+      const kept = files.filter((f) => f.type !== 'directory' && f.size > 0);
+      return { count: kept.length, bytes: kept.reduce((n, f) => n + f.size, 0) };
+    }
+    const out = { ...none };
+    for (const k of await idb('readonly', (s) => s.getAllKeys())) {
+      if (!String(k).startsWith(`${ownerDir(me)}/`)) continue;
+      const v = await idb<StoredAudio | undefined>('readonly', (s) => s.get(k) as IDBRequest<StoredAudio | undefined>);
+      out.count += 1;
+      out.bytes += v?.data?.byteLength ?? 0;
+    }
+    return out;
+  } catch {
+    return none;
+  }
+}
+
+/** Takes one recording off this device. True when it is gone. */
+export async function removeSavedAudio(ref: string): Promise<boolean> {
+  try {
+    const me = await sessionUserId();
+    if (!me) return false;
+    const key = await audioKey(ref);
+    if (Capacitor.isNativePlatform()) {
+      const { Filesystem } = await fs();
+      await Filesystem.deleteFile(await nativeLoc(me, key)).catch(() => undefined);
+    } else {
+      await idb('readwrite', (s) => s.delete(webKey(me, key)));
+    }
+    const gone = !(await cachedAudio([ref])).has(ref);
+    if (gone) savedChanged();
+    return gone;
+  } catch {
+    return false;
+  }
+}
+
+/** Takes every recording of the signed-in account off this device (Settings). Downloads on their way stop. */
+export async function removeAllSavedAudio(): Promise<void> {
+  const me = await sessionUserId();
+  if (!me) return;
+  stopDownloads();
+  await exclusive(async () => {
+    if (Capacitor.isNativePlatform()) {
+      const { Directory } = await fs();
+      await removeNative(`${ROOT}/${ownerDir(me)}`, Directory.LibraryNoCloud);
+      return;
+    }
+    for (const k of await idb('readonly', (s) => s.getAllKeys())) {
+      if (String(k).startsWith(`${ownerDir(me)}/`)) await idb('readwrite', (s) => s.delete(k));
+    }
+  }).catch(() => undefined);
+  savedChanged();
 }
 
 // ── The player ───────────────────────────────────────────────────────────

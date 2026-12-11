@@ -36,6 +36,7 @@ import { MyNotesBar, PersonalLayerScope } from '@/app/components/songs/PersonalL
 import { FromRehearsalStrip } from '@/app/components/songs/FromRehearsalStrip';
 import { openChordEditor } from '@/app/components/songs/ChordEditor';
 import { SongReadinessRow } from '@/app/components/songs/LiveReadiness';
+import { SavedAudioRow } from '@/app/components/songs/SavedAudioRow';
 import { useLiveV2 } from '@/lib/liveV2';
 
 /**
@@ -333,6 +334,7 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
             <p className="bw-body-sm text-muted-foreground">
               {song.audio_url ? t('It keeps playing in the mini player while you read the lyrics.') : t('It opens outside the app.')}
             </p>
+            {song.audio_url && <SavedAudioRow key={song.audio_url} audioUrl={song.audio_url} />}
           </div>
         )}
 

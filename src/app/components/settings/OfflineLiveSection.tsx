@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { useFlag } from '@/lib/appFlags';
 import { RefusedLiveChanges } from './RefusedLiveChanges';
-import { Download, Trash2, Wifi } from '@/app/components/icons';
+import { Download, Music2, Trash2, Wifi } from '@/app/components/icons';
 import { PillButton, Toggle } from '@/app/components/bw';
 import { cn } from '@/app/components/ui/utils';
 import { AcademyHelpButton } from '@/app/components/academy/AcademyHelpButton';
@@ -10,6 +10,8 @@ import { packSizeMb, type LivePack } from '@/lib/livePack';
 import { LIVE_PACK_CHANGED, deleteAllPacks, listPacks } from '@/lib/livePackStore';
 import { packFilesSize } from '@/lib/livePackFiles';
 import { LIVE_PACK_CHOICE_EVENT, readChoice, setAutomatic, setWifiOnly, type LivePackChoice } from '@/lib/livePackConsent';
+import { SAVED_AUDIO_CHANGED } from '@/lib/savedAudioEvent';
+import { removeAllSavedAudio, savedAudioSpace } from '@/lib/regiaAudio';
 import { RejectedNotesForUser } from '@/app/components/dashboard/RehearsalNotes';
 import { useAlive } from '@/lib/useAlive';
 
@@ -42,6 +44,72 @@ export async function packsSpace(packs: LivePack[]): Promise<number> {
   const files = packs.flatMap((p) => Object.values(p.personal ?? {}).flatMap((x) => x.files));
   return bytes + (await packFilesSize(files).catch(() => 0));
 }
+
+/** The song recordings saved on this device (a song's Audio tab, a setlist), and taking them all off. */
+const SavedRecordings: React.FC<{ userId?: string }> = ({ userId }) => {
+  const t = useT();
+  const [kept, setKept] = useState<{ count: number; bytes: number } | null>(null);
+  const [confirming, setConfirming] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const alive = useAlive();
+  useEffect(() => {
+    if (!userId) return;
+    const load = () => void savedAudioSpace().then((v) => alive.current && setKept(v));
+    load();
+    window.addEventListener(SAVED_AUDIO_CHANGED, load);
+    return () => window.removeEventListener(SAVED_AUDIO_CHANGED, load);
+  }, [userId, alive]);
+
+  const deleteAll = async () => {
+    setDeleting(true);
+    await removeAllSavedAudio();
+    if (!alive.current) return;
+    setDeleting(false);
+    setConfirming(false);
+  };
+  const size = kept ? localDecimal(packSizeMb(kept.bytes)) : '';
+
+  return (
+    <div className={cn(CARD, 'p-4 flex flex-col gap-3')}>
+      <div className="flex items-center gap-3">
+        <Tile>
+          <Music2 />
+        </Tile>
+        <Text
+          title={t('Recordings')}
+          hint={
+            !kept
+              ? undefined
+              : kept.count === 0
+                ? t('None saved. Save a song from its Audio tab, or a whole setlist from the setlist.')
+                : kept.count === 1
+                  ? t('1 recording · {size} MB', { size })
+                  : t('{n} recordings · {size} MB', { n: kept.count, size })
+          }
+        />
+      </div>
+      {kept && kept.count > 0 &&
+        (confirming ? (
+          <div className="flex flex-col gap-2" role="group" aria-label={t('Delete all saved recordings?')}>
+            <p className="bw-body-md">{t('Delete all saved recordings?')}</p>
+            <p className="bw-body-sm text-muted-foreground">{t('Only from this device: they stay in the band’s songs.')}</p>
+            <div className="flex flex-wrap gap-2">
+              <PillButton variant="danger" size="md" fullWidth={false} onClick={() => void deleteAll()} disabled={deleting}>
+                {t('Delete all')}
+              </PillButton>
+              <PillButton variant="ghost" size="md" fullWidth={false} onClick={() => setConfirming(false)} disabled={deleting}>
+                {t('Cancel')}
+              </PillButton>
+            </div>
+          </div>
+        ) : (
+          <PillButton variant="outline" size="md" fullWidth={false} onClick={() => setConfirming(true)}>
+            {t('Delete recordings')}
+          </PillButton>
+        ))}
+    </div>
+  );
+};
 
 /**
  * Settings → Offline & live (plan §3.3): the answer given on the consent
@@ -110,7 +178,7 @@ export const OfflineLiveSection: React.FC<{ userId?: string }> = ({ userId }) =>
         <Tile>
           <Download />
         </Tile>
-        <Text title={t('Automatic download')} hint={t('Every setlist of your next 7 days, updated by itself')} />
+        <Text title={t('Automatic download')} hint={t('Your bands’ songs and lyrics, and every setlist of your next 7 days, updated by itself')} />
         <Toggle
           checked={choice.auto}
           disabled={!userId}
@@ -164,6 +232,8 @@ export const OfflineLiveSection: React.FC<{ userId?: string }> = ({ userId }) =>
             </PillButton>
           ))}
       </div>
+
+      <SavedRecordings userId={userId} />
 
       {/* Rehearsal notes the server refused, whatever rehearsal they were for (#296). */}
       <RejectedNotesForUser userId={userId} />

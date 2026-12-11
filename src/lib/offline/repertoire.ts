@@ -1,0 +1,58 @@
+import { getCacheKey, getOfflineItem, setOfflineItem } from './storage';
+import { sessionUserId } from '../sessionUser';
+import { getSetlists, getSongs, type Setlist, type SetlistSong, type SetlistWithSongs, type Song } from '../services/songs';
+
+/**
+ * The band's repertoire kept on this device: every song with its lyrics and
+ * chords, and every setlist with its order, so Repertoire opens with no
+ * signal (partner, 12-11: it said "Songs 0"). Kept each time Repertoire loads
+ * and, with "Automatic download" on, once a day by itself
+ * (useRepertoirePrefetch). One copy per account and band, under the `bw:`
+ * keys: a sign-out or a change of role wipes it.
+ */
+export interface KeptSetlist extends Setlist {
+  /** Its songs in order, without the song data; missing when they weren't all read. */
+  rows?: SetlistSong[];
+}
+export interface KeptRepertoire {
+  songs: Song[];
+  setlists: KeptSetlist[];
+  /** When the server last gave it (ms). */
+  savedAt: number;
+}
+
+const keyOf = (userId: string, bandId: string) => getCacheKey(userId, bandId, 'repertoire');
+
+export async function readRepertoire(userId: string | null | undefined, bandId: string): Promise<KeptRepertoire | null> {
+  if (!userId) return null;
+  const v = await getOfflineItem<KeptRepertoire>(keyOf(userId, bandId)).catch(() => null);
+  return v && Array.isArray(v.songs) && Array.isArray(v.setlists) ? v : null;
+}
+
+export async function keepRepertoire(userId: string | null | undefined, bandId: string, kept: KeptRepertoire): Promise<void> {
+  // Signed out (or someone else) by now: nothing is left behind.
+  if (!userId || (await sessionUserId()) !== userId) return;
+  await setOfflineItem(keyOf(userId, bandId), kept).catch(() => undefined);
+}
+
+/** A kept setlist with its songs, as getSetlist gives it; null when it wasn't kept whole. */
+export function keptSetlist(kept: KeptRepertoire | null, setlistId: string): SetlistWithSongs | null {
+  const found = kept?.setlists.find((s) => s.id === setlistId);
+  if (!kept || !found?.rows) return null;
+  const { rows, ...setlist } = found;
+  const songs = new Map(kept.songs.map((s) => [s.id, s]));
+  return { ...setlist, songs: rows.map((r) => ({ ...r, song: songs.get(r.song_id) })) };
+}
+
+/** How old a kept repertoire may get before the daily refresh. */
+export const REPERTOIRE_MAX_AGE_MS = 24 * 60 * 60 * 1000;
+
+/** Reads the repertoire again when the kept one is a day old (or missing). True when it was brought up to date. */
+export async function refreshKeptRepertoire(userId: string, bandId: string, now = Date.now()): Promise<boolean> {
+  const kept = await readRepertoire(userId, bandId);
+  if (kept && now - kept.savedAt < REPERTOIRE_MAX_AGE_MS) return false;
+  const [songs, setlists] = await Promise.all([getSongs(bandId), getSetlists(bandId, { withRows: true })]);
+  if (!songs.data || !setlists.data) return false;
+  await keepRepertoire(userId, bandId, { songs: songs.data, setlists: setlists.data, savedAt: now });
+  return true;
+}

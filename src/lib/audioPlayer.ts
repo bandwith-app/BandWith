@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react';
 import { transferHttpStatus } from './fileTransferError';
 import { Capacitor } from '@capacitor/core';
+import { savedAudioUrl } from './regiaAudio';
 import { googleDriveFileId, playableAudioUrl, resolveSongFileUrl } from './services/songFiles';
 import { t } from '@/lib/i18n';
 
@@ -15,6 +16,10 @@ import { t } from '@/lib/i18n';
  * 12-02, iPad). The native app downloads it first, like Stage does, into the
  * cache, and plays the copy; the copy goes when the player stops or the next
  * song starts. On the web it can only be opened in Drive.
+ *
+ * A song saved on this device (its Audio tab, a gig's setlist, Stage) plays
+ * from there, with or without internet (partner, 12-11: offline the player
+ * never looked at the saved copies).
  */
 
 export interface PlayerTrack {
@@ -47,6 +52,8 @@ let loadToken = 0;
 
 const SHARE_DRIVE = () =>
   t("Can't play this Drive file. In Google Drive, share it as “Anyone with the link”, or upload the recording (MP3, M4A…) to the song.");
+const NOT_SAVED = () => t("No internet, and this song isn't saved on this device. Once you're back online, save it from its Audio tab.");
+const isOnline = () => typeof navigator === 'undefined' || navigator.onLine !== false;
 const WEB_DRIVE = () =>
   t("Google Drive doesn't let other sites play its files. Open it in Drive, or upload the recording (MP3, M4A…) to the song.");
 
@@ -60,7 +67,11 @@ const dropFile = async (path: string) => {
   const { Filesystem, Directory } = await import('@capacitor/filesystem');
   await Filesystem.deleteFile({ path, directory: Directory.Cache }).catch(() => undefined);
 };
+/** The object URL of a saved copy on the web: let go with the song. */
+let blobUrl: string | null = null;
 const dropCopy = () => {
+  if (blobUrl) URL.revokeObjectURL(blobUrl);
+  blobUrl = null;
   const path = copy;
   copy = null;
   if (path) void dropFile(path).catch(() => undefined);
@@ -119,9 +130,14 @@ const element = (): HTMLAudioElement => {
   audio.addEventListener('ended', () => set({ status: 'paused', position: 0 }));
   audio.addEventListener('error', () => {
     if (!state.track) return;
+    const src = audio!.currentSrc || audio!.src;
+    if (!isOnline() && /^https?:/.test(src) && !src.includes('_capacitor_file_')) {
+      set({ status: 'error', error: NOT_SAVED() });
+      return;
+    }
     set({
       status: 'error',
-      error: /drive\.(usercontent\.)?google\.com/.test(audio!.currentSrc || audio!.src)
+      error: /drive\.(usercontent\.)?google\.com/.test(src)
         ? Capacitor.isNativePlatform()
           ? SHARE_DRIVE()
           : WEB_DRIVE()
@@ -138,10 +154,21 @@ export async function playTrack(track: PlayerTrack, ref: string): Promise<void> 
   a.pause();
   dropCopy();
   set({ track, status: 'loading', position: 0, duration: 0, error: null, sourceUrl: null });
-  const resolved = await resolveSongFileUrl(ref);
+  const saved = await savedAudioUrl(ref);
+  if (token !== loadToken) {
+    if (saved?.startsWith('blob:')) URL.revokeObjectURL(saved);
+    return;
+  }
+  if (saved) {
+    if (saved.startsWith('blob:')) blobUrl = saved;
+    await start(a, saved, token);
+    return;
+  }
+  // The stored files' links are signed by the server: none offline.
+  const resolved = isOnline() ? await resolveSongFileUrl(ref) : null;
   if (token !== loadToken) return;
   if (!resolved) {
-    set({ status: 'error', error: t("This recording's link isn't valid.") });
+    set({ status: 'error', error: isOnline() ? t("This recording's link isn't valid.") : NOT_SAVED() });
     return;
   }
   let url = playableAudioUrl(resolved);
@@ -158,6 +185,10 @@ export async function playTrack(track: PlayerTrack, ref: string): Promise<void> 
       return;
     }
   }
+  await start(a, url, token);
+}
+
+async function start(a: HTMLAudioElement, url: string, token: number): Promise<void> {
   a.src = url;
   try {
     await a.play();
