@@ -383,7 +383,7 @@ const music: AreaText = {
         },
         {
           type: "p",
-          text: "Läuft der Song im Mini-Player, erscheint in der Kopfzeile des Readers ein Play/Pause-Button. Admins sehen dort außerdem **Akkorde bearbeiten**.",
+          text: "Läuft der Song im Mini-Player, erscheint in der Kopfzeile des Readers ein Play/Pause-Button. Admins sehen dort außerdem **Akkorde bearbeiten**. Der Bildschirm bleibt beim Lesen an.",
         },
         {
           type: "devices",
@@ -711,7 +711,7 @@ const music: AreaText = {
             "Wähle einen Tab: **Aus dem Forum**, **Aus einer Datei** oder **Songtext**.",
             "**Aus einer Datei**: Tippe auf **Datei auswählen** und wähle eine MusicXML- (.musicxml, .mxl), ChordPro- (.cho, .chordpro, .pro) oder Textdatei (.txt).",
             "**Songtext**: Kopier den Songtext woanders und tippe dann auf **Aus der Zwischenablage einfügen**, oder füg ihn ins Feld ein und tippe auf **Vorschau**.",
-            "Prüfe die Vorschau und tippe auf **Diesen Songtext verwenden** oder auf **Zurück**.",
+            "Prüfe die Vorschau und tippe auf **Diesen Songtext verwenden** oder auf **Zurück**. Schritt 1 zeigt dann eine Karte **Songtext** mit der ersten Zeile und der Zahl der Zeilen, mit **Songtext-Vorschau** und einem X zum Entfernen.",
             "Speichere den Song wie gewohnt.",
           ],
         },
@@ -719,7 +719,7 @@ const music: AreaText = {
           type: "list",
           title: "Gut zu wissen",
           items: [
-            "Songtexte erscheinen immer zuerst in einer Vorschau. Hat der Song schon einen Songtext, sagt die Vorschau, dass dieser ersetzt wird.",
+            "Songtexte erscheinen immer zuerst in einer Vorschau. Hat der Song schon einen Songtext, sagt die Vorschau, dass dieser ersetzt wird. Schließt du das Fenster mit einem noch nicht übernommenen Songtext, fragt es zuerst nach.",
             "Ein Akkordchart allein wird sofort zugeordnet, ohne Vorschau.",
             "Was der Import mitbringt, füllt nur leere Felder: Titel, Künstler, Tonart und Tempo, die du schon eingegeben hast, bleiben.",
             "Beim Einfügen trennen Leerzeilen die Teile; Akkorde über den Wörtern oder in [Klammern] bleiben bei ihnen.",
@@ -905,7 +905,7 @@ const music: AreaText = {
           type: "steps",
           items: [
             "Tippe im Repertoire in einer Songzeile auf den runden Button **Abspielen** oder tippe auf den Song und dann im Tab **Audio** auf **Aufnahme abspielen**.",
-            "Eine Aufnahme (eine hochgeladene Datei, ein Google-Drive-Link oder ein beliebiger Audio-Link) läuft im Mini-Player. Nutze dort **Pause**, **Abspielen** und **Stopp** und **Songtext**, um den Song-Reader zu öffnen. In der App wird eine Aufnahme aus Google Drive erst geladen und dann abgespielt. Im Browser lässt Google Drive sie nicht abspielen: Öffne sie in Drive oder lade die Datei zum Song hoch.",
+            "Eine Aufnahme (eine hochgeladene Datei, ein Google-Drive-Link oder ein beliebiger Audio-Link) läuft im Mini-Player. Nutze dort **Pause**, **Abspielen** und **Stopp** und **Songtext**, um den Song-Reader zu öffnen. In der App wird eine Aufnahme aus Google Drive erst geladen und dann abgespielt. Im Browser lässt Google Drive sie nicht abspielen: Öffne sie in Drive oder lade die Datei zum Song hoch. Um sie ohne Internet zu hören, tippe im Tab **Audio** auf **Auf dem Gerät speichern** oder bei einer Setlist auf **Audio laden** für alle ihre Songs.",
             "Ein Spotify- oder YouTube-Link öffnet sich außerhalb der App.",
             "Um das Chart zu sehen, tippe auf den Song und öffne den Tab **Noten**. **Chart öffnen** öffnet ein hochgeladenes Chart oder einen Noten-Link.",
           ],
@@ -2053,10 +2053,10 @@ const music: AreaText = {
           type: "steps",
           items: [
             "Öffne das Menü, tippe auf **Einstellungen & Konto** und dann auf **Offline & live**.",
-            "Schalte **Automatischer Download** ein, um jede Setlist deiner nächsten 7 Tage von selbst zu bekommen. Schalte es aus, um bei jedem Gig gefragt zu werden.",
+            "Schalte **Automatischer Download** ein, um die Songs und Texte deiner Bands und jede Setlist deiner nächsten 7 Tage von selbst zu bekommen. Schalte es aus, um bei jedem Gig gefragt zu werden.",
             "Schalte **Nur über WLAN** ein, wenn automatische Downloads auf diesem Gerät auf WLAN warten sollen.",
             "**Belegter Speicher** zeigt, wie viele Setlists gespeichert sind und wie viel Platz sie brauchen, zum Beispiel „2 Setlists · 1.4 MB“.",
-            "Um Platz zu schaffen, tippe auf **Alle löschen** und zur Bestätigung noch einmal auf **Alle löschen**. Die Setlists kommen zurück, wenn du den Gig mit Empfang öffnest.",
+            "Um Platz zu schaffen, tippe auf **Alle löschen** und zur Bestätigung noch einmal auf **Alle löschen**. Die Setlists kommen zurück, wenn du den Gig mit Empfang öffnest. **Aufnahmen** zeigt das auf diesem Gerät gespeicherte Audio der Songs; **Aufnahmen löschen** entfernt es nur von hier.",
           ],
         },
         {
@@ -2064,6 +2064,7 @@ const music: AreaText = {
           items: [
             "**Automatischer Download** folgt deinem Konto auf jedem Gerät. **Nur über WLAN** und was gespeichert ist, gelten nur für dieses Gerät.",
             "Der Text einer Setlist ist klein. Deine eigenen Dateien zu den Songs brauchen den meisten Platz.",
+            "Auch das Repertoire öffnet ohne Empfang, mit den Songs, Texten und Setlists, die es zuletzt auf diesem Gerät geladen hat.",
           ],
         },
         { type: "shot", id: "settings-offline-live", caption: "Einstellungen › Offline & live: Automatischer Download, Nur über WLAN und Belegter Speicher." },

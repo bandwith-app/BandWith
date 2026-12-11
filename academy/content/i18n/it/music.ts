@@ -383,7 +383,7 @@ const music: AreaText = {
         },
         {
           type: "p",
-          text: "Se il brano sta suonando nel mini player, nell’intestazione del lettore compare un pulsante play/pausa. Gli admin vedono lì anche **Modifica accordi**.",
+          text: "Se il brano sta suonando nel mini player, nell’intestazione del lettore compare un pulsante play/pausa. Gli admin vedono lì anche **Modifica accordi**. Lo schermo resta acceso mentre leggi.",
         },
         {
           type: "devices",
@@ -711,7 +711,7 @@ const music: AreaText = {
             "Scegli una scheda: **Dal forum**, **Da file** o **Testo**.",
             "**Da file**: tocca **Scegli un file** e scegli un file MusicXML (.musicxml, .mxl), ChordPro (.cho, .chordpro, .pro) o di testo (.txt).",
             "**Testo**: copia il testo da un’altra parte, poi tocca **Incolla dagli appunti**, oppure incollalo nella casella e tocca **Anteprima**.",
-            "Controlla l’anteprima e tocca **Usa questo testo**, oppure **Indietro**.",
+            "Controlla l’anteprima e tocca **Usa questo testo**, oppure **Indietro**. Il passo 1 mostra allora una scheda **Testo** con la prima riga e quante righe sono, con **Anteprima testo** e una X per rimuoverlo.",
             "Salva il brano come al solito.",
           ],
         },
@@ -719,7 +719,7 @@ const music: AreaText = {
           type: "list",
           title: "Buono a sapersi",
           items: [
-            "Il testo compare sempre prima in anteprima. Se il brano ha già un testo, l’anteprima avvisa che verrà sostituito.",
+            "Il testo compare sempre prima in anteprima. Se il brano ha già un testo, l’anteprima avvisa che verrà sostituito. Se chiudi il foglio con un testo che non hai ancora usato, prima te lo chiede.",
             "Una griglia accordi da sola viene collegata subito, senza anteprima.",
             "Quello che arriva dall’importazione compila solo i campi vuoti: titolo, artista, tonalità e tempo che hai già scritto restano.",
             "Quando incolli, le righe vuote separano le sezioni; gli accordi sopra le parole o tra [parentesi quadre] restano con loro.",
@@ -905,7 +905,7 @@ const music: AreaText = {
           type: "steps",
           items: [
             "Nel Repertorio, tocca il pulsante rotondo **Riproduci** sulla riga di un brano, oppure tocca il brano e poi **Ascolta la registrazione** nella scheda **Audio**.",
-            "Una registrazione (un file caricato, un link a Google Drive o qualsiasi link audio) parte nel mini player. Lì usa **Pausa**, **Riproduci** e **Stop**, e **Testo** per aprire il lettore del brano. Nell’app, una registrazione su Google Drive prima si scarica, poi parte. Nel browser Google Drive non la fa partire: aprila in Drive, oppure carica il file nel brano.",
+            "Una registrazione (un file caricato, un link a Google Drive o qualsiasi link audio) parte nel mini player. Lì usa **Pausa**, **Riproduci** e **Stop**, e **Testo** per aprire il lettore del brano. Nell’app, una registrazione su Google Drive prima si scarica, poi parte. Nel browser Google Drive non la fa partire: aprila in Drive, oppure carica il file nel brano. Per ascoltarla senza internet, tocca **Salva sul dispositivo** nella scheda **Audio**, oppure **Scarica l’audio** su una scaletta per tutti i suoi brani.",
             "Un link Spotify o YouTube si apre fuori dall’app.",
             "Per vedere lo spartito, tocca il brano e apri la scheda **Spartito**. **Apri spartito** apre uno spartito caricato o un link allo spartito.",
           ],
@@ -2053,10 +2053,10 @@ const music: AreaText = {
           type: "steps",
           items: [
             "Apri il menu, tocca **Impostazioni e account**, poi **Offline e live**.",
-            "Attiva **Download automatico** per ricevere da solo ogni scaletta dei tuoi prossimi 7 giorni. Spegnilo perché te lo chieda per ogni gig.",
+            "Attiva **Download automatico** per ricevere da soli i brani e i testi delle tue band e ogni scaletta dei tuoi prossimi 7 giorni. Spegnilo perché te lo chieda per ogni gig.",
             "Attiva **Solo con Wi-Fi** se su questo dispositivo i download automatici devono aspettare il Wi-Fi.",
             "**Spazio occupato** mostra quante scalette sono salvate e quanto spazio occupano, per esempio “2 scalette · 1,4 MB”.",
-            "Per liberare lo spazio, tocca **Elimina tutto**, poi di nuovo **Elimina tutto** per confermare. Le scalette tornano quando apri il gig con il campo.",
+            "Per liberare lo spazio, tocca **Elimina tutto**, poi di nuovo **Elimina tutto** per confermare. Le scalette tornano quando apri il gig con il campo. **Registrazioni** mostra gli audio dei brani salvati su questo dispositivo; **Elimina registrazioni** li toglie solo da qui.",
           ],
         },
         {
@@ -2064,6 +2064,7 @@ const music: AreaText = {
           items: [
             "**Download automatico** segue il tuo account su ogni dispositivo. **Solo con Wi-Fi** e ciò che è salvato valgono solo per questo dispositivo.",
             "Il testo di una scaletta occupa poco. Sono i tuoi file sui brani a prendere quasi tutto lo spazio.",
+            "Anche il Repertorio si apre senza campo, con i brani, i testi e le scalette caricati l’ultima volta su questo dispositivo.",
           ],
         },
         { type: "shot", id: "settings-offline-live", caption: "Impostazioni › Offline e live: Download automatico, Solo con Wi-Fi e Spazio occupato." },
