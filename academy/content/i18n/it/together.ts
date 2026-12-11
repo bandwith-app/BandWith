@@ -384,7 +384,7 @@ const together: AreaText = {
           type: "steps",
           items: [
             "Trova la proposta nella Home in **Tocca a te** (**Proposta di prova**) o nel **Calendario** sotto **Organizzazione prove**. La sua scheda nel Calendario mostra **Proposta di prova di un membro**, **Proposta da**, i **Giorni preferiti** e la nota. Puoi aprirla anche dalla notifica “Nuova proposta di prova”.",
-            "Tocca **Crea sondaggio** (nel foglio della notifica: **Crea sondaggio dalla proposta**). Si apre il sondaggio con l’argomento come titolo, la nota e i giorni preferiti già selezionati.",
+            "Tocca la scheda della proposta, o il suo **Crea sondaggio** (nel foglio della notifica: **Crea sondaggio dalla proposta**). Si apre il sondaggio con l’argomento come titolo, la nota e i giorni preferiti già selezionati.",
             "Aggiungi gli orari e pubblica come in [[create-a-rehearsal-poll]].",
             "Oppure tocca **Rifiuta** per chiudere la proposta senza sondaggio. In **Rifiutare questa proposta?** scrivi, se vuoi, un **Motivo**, poi tocca **Rifiuta**. Il membro che l’ha proposta riceve “Proposta di prova rifiutata” (notifica e push) con il tuo motivo.",
             "Se non fai nulla, la proposta esce dall’elenco dopo il giorno indicato in **Aperta fino a**.",
@@ -503,7 +503,7 @@ const together: AreaText = {
           type: "steps",
           title: "Dalla scheda del sondaggio",
           items: [
-            "Nella Home, in **Tocca a te**, tocca **Vota** su **Scegli la data della prova**; oppure trova la scheda **Sondaggio · Attivo** nel **Calendario**. Un badge dice **Vota ora**, **Votato** o **Nessuna va**.",
+            "Nella Home, in **Tocca a te**, tocca **Scegli la data della prova** (o il suo pulsante **Vota**); oppure trova la scheda **Sondaggio · Attivo** nel **Calendario**. Un badge dice **Vota ora**, **Votato** o **Nessuna va**.",
             "Tocca ogni tasto della data che ti va bene. Toccalo di nuovo per togliere il voto. Puoi scegliere più date.",
             "Tocca **Dettagli** per vedere ogni data con “{count}/{total} disponibili”, la **Preferita** e chi ha votato. Dopo il voto i dettagli si chiudono da soli (“Chiusura tra …s”); tocca **Tieni aperto** per evitarlo.",
             "Se hai votato e alla fine nessuna data va bene, tocca **Nessuna va** nei dettagli.",

@@ -154,7 +154,7 @@ export const plansTexts: AreaText['articles'] = [
         items: [
           "Es ist keine Karte nötig, und am Ende der Testphase wird nichts abgebucht.",
           "Jedes Konto kann eine Testphase starten. Eine Band, die schon einen Tarif hatte, bekommt keine Testphase.",
-          "In der letzten Woche sagt eine Karte auf Start, wann die Testphase endet, und im Posteingang kommt 7 Tage und 1 Tag vorher ein Hinweis an.",
+          "In der letzten Woche sagt eine Karte auf Start, wann die Testphase endet (ein Tipp darauf öffnet den Tarif), und im Posteingang kommt 7 Tage und 1 Tag vorher ein Hinweis an.",
           "Wenn sie endet, ist die Band wieder auf Free: Nichts wird gelöscht. Um Pro zu behalten, wähle es vor dem Ende ([[choose-a-plan]]).",
         ],
       },

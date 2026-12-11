@@ -277,7 +277,7 @@ const basics: AreaText = {
           title: "Dans cette version",
           items: [
             "**Le nouveau Live**: un seul **Play** lance le morceau pour tout le groupe, avec un décompte. Suivre le leader suit même sans réseau (en Bluetooth), les accords changent pile sur le temps, et sur iPad et Duo le plein écran garde la setlist à côté du morceau (voir [[stage-mode]]).",
-            "**À toi, en haut de l’accueil**: l’accueil s’ouvre sur une seule liste de ce qui t’attend : concerts à confirmer, paiements, sondages, morceaux à travailler, invitations. Chaque ligne a son bouton ; quand elle est vide, tu es à jour (voir [[home-screen]]).",
+            "**À toi, en haut de l’accueil**: l’accueil s’ouvre sur une seule liste de ce qui t’attend : concerts à confirmer, paiements, sondages, morceaux à travailler, invitations. Touche une ligne, ou son bouton, pour t’en occuper ; quand elle est vide, tu es à jour (voir [[home-screen]]).",
             "**Chaque morceau a sa page**: touche un morceau dans le Répertoire pour l’ouvrir : paroles et accords, partition, audio, notes du groupe, tes notes et Travailler. Modifier et Supprimer sont dans Options (voir [[song-menu-actions]]).",
             "**Annuler au lieu de « Tu es sûr ? »** : supprime un morceau, une setlist ou du matériel et **Annuler** reste en bas 10 secondes. Ce qu’utilise un concert à venir demande toujours d’abord, en nommant les concerts (voir [[edit-or-delete-a-song]], [[delete-a-setlist]], [[add-gear]]).",
             "**À travailler, plus clair** : l’accueil affiche une ligne par morceau. Masque un morceau de l’accueil et retrouve toutes ses notes sur la page **À travailler**, aussi depuis le Répertoire (voir [[stage-mode]]).",
@@ -522,7 +522,7 @@ const basics: AreaText = {
             ["**Raccourcis**", "**Répertoire**, **Membres**, **Matériel**, **Tâches**, **Contrats**, **Statistiques**", "**Répertoire**, **Membres**, **Matériel**, **Tâches**"],
           ],
         },
-        { type: "p", text: "**À vous** a une ligne pour chaque chose qui t’attend, et chaque ligne a son propre bouton :" },
+        { type: "p", text: "**À vous** a une ligne pour chaque chose qui t’attend. Toucher une ligne n’importe où fait ce que dit son bouton :" },
         {
           type: "table",
           head: ["Ligne", "Qui la voit", "Son bouton"],
@@ -553,7 +553,7 @@ const basics: AreaText = {
           title: "Ce que tu peux toucher",
           items: [
             "**Calendrier** à côté de **À suivre** ouvre le calendrier.",
-            "Sur la carte **À suivre**, **Ouvrir** ouvre l’événement et **Itinéraire** ouvre le lieu dans ton app de cartes.",
+            "Toucher la carte **À suivre** n’importe où, ou **Ouvrir**, ouvre l’événement ; **Itinéraire** ouvre le lieu dans ton app de cartes.",
             "Le jour de l’événement, la carte indique **Aujourd’hui** et son grand bouton est **Live**, qui ouvre l’événement dans le Live ([[stage-mode]]).",
             "Une ligne dans **À venir** ouvre cet événement.",
             "**CONCERTS CONFIRMÉS** et **RÉPÉTITIONS À VENIR** ouvrent le calendrier filtré sur ce type. **DEVIS EN COURS** et **RECETTES** (admins) ouvrent les cartes des devis et des finances.",
@@ -562,7 +562,7 @@ const basics: AreaText = {
         },
         { type: "note", tone: "privacy", text: "Les membres ne voient jamais les cachets des autres, les totaux des devis ni les recettes du groupe sur l’accueil. Leurs cartes d’argent ne comptent que leurs propres cachets." },
         { type: "p", text: "Aucune date en vue ? Sous **À suivre**, les admins voient **Aucune date à venir** avec **Nouveau concert** et **Date en option** ; les membres voient **Pas encore de nouvelles dates**." },
-        { type: "p", text: "Un nouveau groupe sans rien de prévu montre à son admin **Commencer** avec trois étapes : **Ajoutez vos morceaux**, **Invitez le groupe** et **Ajoutez votre première date**. Les étapes disparaissent quand le groupe a des morceaux et un deuxième membre, ou une première date." },
+        { type: "p", text: "Un nouveau groupe sans rien de prévu montre à son admin **Commencer** avec trois étapes : **Ajoutez vos morceaux**, **Invitez le groupe** et **Ajoutez votre première date** ; touche une étape pour la faire. Les étapes disparaissent quand le groupe a des morceaux et un deuxième membre, ou une première date." },
         {
           type: "devices",
           rows: [

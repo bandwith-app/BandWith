@@ -384,7 +384,7 @@ const together: AreaText = {
           type: "steps",
           items: [
             "Du findest den Vorschlag auf Start unter **Du bist dran** (**Probenvorschlag**) oder im **Kalender** unter **Probenplanung**. Seine Karte im Kalender zeigt **Probenvorschlag eines Mitglieds**, **Vorgeschlagen von**, die **Bevorzugte Tage** und die Notiz. Du kannst ihn auch über die Mitteilung „Neuer Probenvorschlag“ öffnen.",
-            "Tippe auf **Zur Umfrage** (im Mitteilungsfenster: **Umfrage aus Vorschlag erstellen**). Der Umfrage-Editor öffnet sich mit dem Thema als Titel, der Notiz und den bevorzugten Tagen schon ausgewählt.",
+            "Tippe auf die Karte des Vorschlags oder auf ihren Button **Zur Umfrage** (im Mitteilungsfenster: **Umfrage aus Vorschlag erstellen**). Der Umfrage-Editor öffnet sich mit dem Thema als Titel, der Notiz und den bevorzugten Tagen schon ausgewählt.",
             "Füge Termine hinzu und starte die Umfrage wie in [[create-a-rehearsal-poll]].",
             "Oder tippe auf **Ablehnen**, um den Vorschlag ohne Umfrage zu schließen. Gib in **Diesen Vorschlag ablehnen?** optional einen **Grund** ein und tippe auf **Ablehnen**. Das Mitglied, das ihn gemacht hat, bekommt „Probenvorschlag abgelehnt“ (Mitteilung und Push) mit deinem Grund.",
             "Tust du nichts, verschwindet der Vorschlag nach dem Tag unter **Offen bis** aus der Liste.",
@@ -503,7 +503,7 @@ const together: AreaText = {
           type: "steps",
           title: "Über die Umfragekarte",
           items: [
-            "Tippe auf Start unter **Du bist dran** bei **Wähle einen Probentermin** auf **Abstimmen**; oder such im **Kalender** die Karte **Umfrage · Aktiv**. Ein Abzeichen zeigt **Abstimmen**, **Erledigt** oder **Keine passt**.",
+            "Tippe auf Start unter **Du bist dran** auf **Wähle einen Probentermin** (oder auf den Button **Abstimmen**); oder such im **Kalender** die Karte **Umfrage · Aktiv**. Ein Abzeichen zeigt **Abstimmen**, **Erledigt** oder **Keine passt**.",
             "Tippe auf jeden Termin, der dir passt. Tippst du noch einmal, nimmst du die Stimme zurück. Du kannst mehrere Termine wählen.",
             "Tippe auf **Details**, um jeden Termin mit „{count}/{total} verfügbar“, den **Favorit** und wer abgestimmt hat zu sehen. Nach deiner Stimme schließen sich die Details von selbst („Schließt in …s“); tippe auf **Offen lassen**, um das zu verhindern.",
             "Hast du abgestimmt und passt doch kein Termin, tippe in den Details auf **Keine passt**.",

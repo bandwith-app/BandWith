@@ -138,7 +138,7 @@ const business: AreaText = {
           type: "steps",
           title: "Rispondi a una data in sospeso (membri)",
           items: [
-            "Apri la Home. Nella lista in cima (Tocca a te), **Possibile gig** mostra il giorno, l’orario e il luogo: tocca **Rispondi** per aprire la scheda **Possibile gig – tieni libera la data**. Ricevi anche una notifica e una push; toccandola si apre la stessa scheda.",
+            "Apri la Home. Nella lista in cima (Tocca a te), **Possibile gig** mostra il giorno, l’orario e il luogo: tocca la riga (o **Rispondi**) per aprire la scheda **Possibile gig – tieni libera la data**. Ricevi anche una notifica e una push; toccandola si apre la stessa scheda.",
             "Tocca **Sono libero** o **Non posso**.",
             "Puoi cambiare risposta finché il gig non è confermato. La scheda è anche in quel giorno nel tuo calendario.",
           ],
@@ -892,7 +892,7 @@ const business: AreaText = {
           type: "steps",
           title: "Pagare uno o tutti i musicisti (admin)",
           items: [
-            "Nella Home, in **Tocca a te**, tocca **Paga** su **Pagamenti da fare**. Puoi anche aprire il gig e toccare **COMPENSI E PAGAMENTI**.",
+            "Nella Home, in **Tocca a te**, tocca **Pagamenti da fare** (o il suo pulsante **Paga**). Puoi anche aprire il gig e toccare **COMPENSI E PAGAMENTI**.",
             "Il foglio **Compensi e pagamenti** mostra il **Compenso band**, **PAGAMENTI DA FARE · {count}** con l’importo, e ogni musicista con il suo compenso e **PAGATO** o **IN ATTESA**.",
             "Tocca l’interruttore rotondo accanto a un musicista per segnarlo come pagato, o toccalo di nuovo per annullare. Quando lo segni come pagato, un pannello chiede come e quando ([[how-a-musician-was-paid]]).",
             "Oppure tocca **SEGNA TUTTI COME PAGATI**. Segna i musicisti che devono essere pagati: quelli che hanno confermato, hanno un compenso sopra zero e non sono ancora pagati. Chi non ha confermato resta com’è.",
@@ -1033,7 +1033,7 @@ const business: AreaText = {
             ["**Eventi totali**, **Confermati**, **In arrivo**", "Quanti eventi ha la band, quanti sono confermati e quanti devono ancora arrivare."],
             ["**Incassi vs periodo precedente**", "La variazione percentuale degli incassi, “--” quando non c’è niente da confrontare."],
             ["**Entrate e uscite**", "Gli ultimi sei mesi per data di pagamento: in entrata i pagamenti dei clienti, in uscita musicisti e spese, con i totali dell’anno sotto. Tocca un mese per aprirlo nel calendario."],
-            ["**Clienti che devono pagare**", "Chi deve ancora soldi alla band, prima quelli in ritardo, con **Chiedi il saldo** o **Invia un promemoria**."],
+            ["**Clienti che devono pagare**", "Chi deve ancora soldi alla band, prima quelli in ritardo, con **Chiedi il saldo** o **Invia un promemoria**; un tocco sulla riga apre il foglio del saldo finale."],
             ["**Utile per gig**", "Il compenso di ogni gig meno i suoi musicisti e le sue spese."],
             ["**Ricavi per tipo di evento**", "I gig fissati quest’anno raggruppati per tipo (Matrimonio, Aziendale, Festa privata, Festival, Club, Pub, Gig, Altro), dal più alto, con numero di gig, importo e quota. Prove e gig personali sono esclusi."],
             ["**Pagamenti da fare**", "Una scheda per ogni gig finito che deve ancora soldi ai musicisti: a chi spetta cosa, il totale e **SEGNA TUTTI COME PAGATI**."],
@@ -1215,7 +1215,7 @@ const business: AreaText = {
           ],
         },
         { type: "p", text: "Prima ci sei tu, poi i membri attivi in base al numero di gig. Chi ha lasciato la band compare in fondo con **Ex membro**." },
-        { type: "p", text: "Nella tua riga, **I miei compensi** apre i tuoi gig, i tuoi compensi e il tuo estratto ([[my-money]])." },
+        { type: "p", text: "Un tocco sulla tua riga, o su **I miei compensi** al suo interno, apre i tuoi gig, i tuoi compensi e il tuo estratto ([[my-money]])." },
         {
           type: "roles",
           rows: [

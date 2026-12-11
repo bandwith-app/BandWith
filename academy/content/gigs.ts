@@ -1244,7 +1244,7 @@ const gigs: AreaModule = {
           items: [
             'After a band gig that took place, every confirmed musician with a fee above zero and not marked paid is due. Pending and declined musicians are not owed anything.',
             'Shows that end after midnight count once they are really over.',
-            'Admins see **Payouts due** under Your turn on Home with **Pay**, which opens the gig on this sheet. Members see **You\'re owed {amount}** with **Open**.',
+            'Admins see **Payouts due** under Your turn on Home with **Pay**: a tap on the line opens the gig on this sheet. Members see **You\'re owed {amount}** with **Open**.',
           ],
         },
         { type: 'note', tone: 'privacy', text: 'A member only ever sees their own fee and payout. The band fee, other musicians’ fees, the band fund and the deposit are for admins.' },
@@ -1402,7 +1402,7 @@ const gigs: AreaModule = {
           ],
         },
         { type: 'note', tone: 'privacy', text: 'The invitation shows only your own fee, or **to be discussed**. The lineup list shows names, instruments and answers, never anyone’s fee.' },
-        { type: 'p', text: 'A quote can also ask you to keep a date free: on Home, **Your turn** lists **Possible gig** with the day, the time and the place. Tap **Answer** to open the card with **I\'m free** and **I can\'t**. Your answer is only about the date: you get the gig when the admin confirms it. See [[ask-lineup-availability]].' },
+        { type: 'p', text: 'A quote can also ask you to keep a date free: on Home, **Your turn** lists **Possible gig** with the day, the time and the place. Tap the line (or **Answer**) to open the card with **I\'m free** and **I can\'t**. Your answer is only about the date: you get the gig when the admin confirms it. See [[ask-lineup-availability]].' },
       ],
     },
     {
@@ -1607,7 +1607,7 @@ const gigs: AreaModule = {
           type: 'list',
           items: [
             'The **Next up** card shows the next gig or rehearsal: its date and times, the place and the load-in. On a gig, admins also see who is in and **Ready {done}/{total}**; members see **Your fee {amount}** and **Call time {time}**.',
-            'On the day of the gig the card\'s big button is **Live**, which opens the gig straight in Live. On other days, **Open** opens the gig.',
+            'On the day of the gig the card\'s big button is **Live**, which opens the gig straight in Live. On other days, **Open** opens the gig, as does a tap anywhere else on the card.',
             '**Your turn** lists **Payouts due** for admins or **You\'re owed {amount}** for members. See [[fee-and-payouts-on-a-gig]].',
             '**Drafts** (admins): your unfinished gigs, rehearsals and quotes. **Only you can see these.**',
           ],

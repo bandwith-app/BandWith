@@ -9,6 +9,7 @@ import { holdDay } from '@/lib/dateHolds';
 import type { TurnEvent, TurnItem } from '@/lib/yourTurn';
 import type { ContextTone } from '@/app/components/bw/Screen';
 import { HomeLabel, ROW_TITLE } from './HomeLabel';
+import { useCardOpen } from '@/app/hooks/useCardOpen';
 
 /**
  * Part U (U2.1): Home's "Your turn · n". One row per thing waiting on the
@@ -200,8 +201,10 @@ function useRow(item: TurnItem, isAdmin: boolean, h: YourTurnHandlers): RowView 
 
 const TurnRow: React.FC<{ item: TurnItem; first: boolean; isAdmin: boolean; handlers: YourTurnHandlers }> = ({ item, first, isAdmin, handlers }) => {
   const row = useRow(item, isAdmin, handlers);
+  // A tap anywhere on the row does what its button says (owner, 11 Dec).
+  const card = useCardOpen(row.onAction);
   return (
-    <li className="flex items-center gap-3 px-4 py-3 min-h-[72px]" data-turn={item.kind}>
+    <li {...card} className="flex items-center gap-3 px-4 py-3 min-h-[72px]" data-turn={item.kind}>
       <span
         aria-hidden
         className="w-11 h-11 rounded-full bg-background/60 dark:bg-black/25 flex items-center justify-center shrink-0 [&_svg]:w-5 [&_svg]:h-5"
@@ -219,6 +222,7 @@ const TurnRow: React.FC<{ item: TurnItem; first: boolean; isAdmin: boolean; hand
       </span>
       <button
         type="button"
+        data-card-primary
         onClick={row.onAction}
         // The row's subject is in the name: "Pay: Payouts due".
         aria-label={`${row.action}: ${row.title}`}

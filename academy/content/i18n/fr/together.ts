@@ -384,7 +384,7 @@ const together: AreaText = {
           type: "steps",
           items: [
             "Trouve la proposition sur l’accueil dans **À vous** (**Proposition de répétition**) ou dans le **Calendrier** sous **Planification des répétitions**. Sa carte dans le Calendrier affiche **Proposition de répétition d’un membre**, **Proposée par**, les **Jours préférés** et la note. Tu peux aussi l’ouvrir depuis la notification « Nouvelle proposition de répétition ».",
-            "Touche **Créer sondage** (dans la feuille de la notification : **Créer un sondage à partir de la proposition**). Le créateur de sondage s’ouvre avec le thème comme titre, la note, et les jours préférés présélectionnés.",
+            "Touche la carte de la proposition, ou son bouton **Créer sondage** (dans la feuille de la notification : **Créer un sondage à partir de la proposition**). Le créateur de sondage s’ouvre avec le thème comme titre, la note, et les jours préférés présélectionnés.",
             "Ajoute des créneaux et publie comme dans [[create-a-rehearsal-poll]].",
             "Ou touche **Refuser** pour fermer la proposition sans sondage. Dans **Refuser cette proposition ?**, saisis si tu veux un **Motif**, puis touche **Refuser**. Le membre qui l’a proposée reçoit « Proposition de répétition refusée » (notification et push) avec ton motif.",
             "Si tu ne fais rien, la proposition quitte la liste après le jour indiqué dans **Ouverte jusqu’au**.",
@@ -503,7 +503,7 @@ const together: AreaText = {
           type: "steps",
           title: "Depuis la carte du sondage",
           items: [
-            "Sur l’accueil, dans **À vous**, touche **Voter** sur **Choisissez la date de répétition** ; ou trouve la carte **Sondage · Actif** dans le **Calendrier**. Un badge indique **Vote**, **Voté** ou **Pas dispo**.",
+            "Sur l’accueil, dans **À vous**, touche **Choisissez la date de répétition** (ou son bouton **Voter**) ; ou trouve la carte **Sondage · Actif** dans le **Calendrier**. Un badge indique **Vote**, **Voté** ou **Pas dispo**.",
             "Touche chaque case de date qui te va. Touche-la de nouveau pour retirer ton vote. Tu peux choisir plusieurs dates.",
             "Touche **Détails** pour voir chaque date avec « {count}/{total} dispos », la **Favorite** et qui a voté. Après ton vote, les détails se ferment tout seuls (« Fermeture dans …s ») ; touche **Garder ouvert** pour l’éviter.",
             "Si tu as voté et qu’au final aucune date ne te va, touche **Pas dispo** dans les détails.",
