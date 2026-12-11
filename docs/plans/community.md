@@ -110,13 +110,14 @@ The owner asked for a light sign-up, "google, apple, e metodo classico", so that
 
 ### 2.3 Third round, 2026-12-10
 
-The owner asked to see the beginning (the public page, the search, the sign-up) and decided the three points below. **They win over the tables above.**
+The owner asked to see the beginning (the public page, the search, the sign-up) and decided the four points below. **They win over the tables above.**
 
 | # | Question | Decision | Where |
 |---|---|---|---|
 | 39 | When can clients search across bands? | **From day one.** | §4.8 B, §12 |
 | 40 | By name, or by event? | Both. The band's name for who knows it, otherwise their own criteria: "entrambe: se la conosce la puo cercare direttamente, se no lcerca tra quelle disponibili in base ai suoi criteri" | §4.3, §4.8 B |
 | 41 | What does a visitor see of the musicians, without an account? | "Sì, senza nomi": how many are free, what they play and how far. Names, videos and fees after signing in. | §4.9, §6.2 |
+| 44 | Is a band that shares its page only by link found by its name? | **No.** Asked whether only the bands that choose to be found come up, by name too: "Sì, solo loro" (2026-12-11). One switch, **Open to clients**, with one meaning. | §4.3, §4.8 |
 
 Proposed to the owner, and in this plan unless the answer is no:
 
@@ -124,7 +125,6 @@ Proposed to the owner, and in this plan unless the answer is no:
 |---|---|---|---|
 | 42 | Can a musician be found without answering an ad? | Yes: **"Make your page"** stands next to the search, and is the main button when there are no open spots. | §4.1 |
 | 43 | One word for what people publish | **"Page"** everywhere, for musicians and for bands. "Showcase" was the working name: where this file still says it, it means the musician's page. Nobody using the product reads that word. | all |
-| 44 | Is a band that shares its page only by link found by its name? | **No.** It shows up only with **Open to clients** on, by name and by event alike. One switch, one meaning. | §4.8 |
 | 45 | Is a musician who never said which days are free counted as free? | **No.** They are counted apart. | §4.6 |
 
 ## 3. What exists today (the plan builds on it)
@@ -324,7 +324,7 @@ A client is someone planning a wedding, a party, a company event or a night in a
 - **When publishing the page:** "Who can find your page?" with two answers of equal weight, "Only people with the link" and "Any client looking for a band". **Nothing is selected on arrival, and "Publish" becomes active only after the admin picks one.** The screen says it can be changed any time in Settings.
 - **Later:** in the band's settings, under "Your page", with the two switches apart. Turning on the second one says first what clients will see and what they won't.
 - Turning **Event page** off turns the other one off too. Turning off **Open to clients** leaves the link working.
-- **A link-only page is not found by name (proposal, row 44).** The other choice would help clients who know the band, but it would show bands that never asked for it.
+- **A link-only page is not found by name (decided 2026-12-11, row 44).** Only the bands that chose to be found come up.
 
 Clients see free / busy only (§4.6).
 
