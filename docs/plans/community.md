@@ -80,7 +80,7 @@ The owner asked to add "la parte per le persone che cercano artisti/band per il 
 | 16 | Does a client need an account? | No. An email confirmed with a 6-digit code is enough. **Changed, row 27.** | §4.8 |
 | 17 | Where does the client read the answers? | On a private page opened from the link in the email, with one email per answer. **Changed, row 27.** | §4.8 |
 | 18 | Does the band show its price? | Not by default. The client reads "Fits your budget" or "Starts above your budget". A band can choose to show its starting price. | §4.8 |
-| 19 | How does a band appear to clients? | The admin turns on **Open to clients**, off by default. A band without BandWith signs up from the browser. | §4.8, §4.9 |
+| 19 | How does a band appear to clients? | The admin turns on **Open to clients**, off by default. **Refined 2026-12-10:** the admin answers when publishing, with nothing picked in advance (§4.8). A band without BandWith signs up from the browser. | §4.8, §4.9 |
 | 20 | Spam and abuse from clients | Confirmed email, one message per band, a small daily cap of bands, no links or phone numbers in the first message, block and report. | §5 |
 | 21 | Plan rules | Receiving and answering is always free. The plan's rules apply from the first quote or contract sent. | §4.8 |
 | 22 | Agency mode | Separate, and later. It can reuse the same band pages and the same requests for its roster. | — |
@@ -316,12 +316,12 @@ A client is someone planning a wedding, a party, a company event or a night in a
 
 **Free for the band.** Appearing, receiving messages and answering is always free. Where plan rules are on, they look at an event only once a quote or a contract is sent for it, as for any other client event. A message never counts. There is no commission and no paid ranking.
 
-**Two switches, for admins, both off by default:**
+**Two switches, for admins, both off until an admin publishes the page:**
 - **Event page:** the band's public page and its link. Anyone who has the link can write.
 - **Open to clients:** clients can find the band, **by its name anywhere and by event in the open areas**.
 
 **Where the admin chooses (2026-12-10).**
-- **When publishing the page:** "Who can find your page?" with two answers, "Only people with the link" (already selected) and "Any client looking for a band".
+- **When publishing the page:** "Who can find your page?" with two answers of equal weight, "Only people with the link" and "Any client looking for a band". **Nothing is selected on arrival, and "Publish" becomes active only after the admin picks one.** The screen says it can be changed any time in Settings.
 - **Later:** in the band's settings, under "Your page", with the two switches apart. Turning on the second one says first what clients will see and what they won't.
 - Turning **Event page** off turns the other one off too. Turning off **Open to clients** leaves the link working.
 - **A link-only page is not found by name (proposal, row 44).** The other choice would help clients who know the band, but it would show bands that never asked for it.
@@ -343,7 +343,7 @@ Clients see free / busy only (§4.6).
 | Dates | The calendar, free / busy only |
 | Town and how far they travel, audio and video | Asked in this step |
 
-- **The yes is explicit.** No box ticked in advance, nothing hidden in the Terms. Publishing turns on the **Event page** switch only. **Open to clients** is a separate choice in the same step, off unless the admin picks it (2026-12-10).
+- **The yes is explicit.** No box ticked in advance, nothing hidden in the Terms. Publishing turns on the **Event page** switch only. **Open to clients** follows the answer the admin gives in the same step: nothing is picked in advance, the admin chooses (2026-12-10).
 - **Audio and video are picked one by one, all off at the start.** Files uploaded for rehearsals are private by nature, and some are recordings by other artists. The page prefers links to the band's own videos and music.
 - **Members appear by name only if each of them says yes.** An admin decides for the band, not for the people in it.
 - A band with little data yet (one member, no songs) sees what is still missing and can publish later. Empty rows are never shown to clients.
@@ -364,6 +364,7 @@ We prepare the page, the band publishes it.
 | Doesn't answer | The draft is deleted after 30 days. No reminder. | Only the email address, on the same list |
 
 - **Whoever publishes confirms two things:** they play in or manage the band and can publish for it, and they are 18 or older. We also email the invited address, so a band that didn't publish the page can take it down.
+- **The same question when the band publishes its draft:** "Who can find your page?", with nothing selected in advance (2026-12-10).
 - **A person re-reads every draft** before its invitation leaves. Drafts are never created or sent in bulk by a script.
 - **No real invitation leaves before a lawyer has reviewed** the email, the texts and the list of addresses we keep (§13).
 
