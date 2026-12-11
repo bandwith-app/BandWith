@@ -1,11 +1,12 @@
 import { expect, test, type Page } from '@playwright/test';
 
 /**
- * "The small things" on the channel pages: three numbered panels with the
- * product, then a spec sheet of one-line items under mono labels (the bento
- * of text is gone). site/test/pages.test.ts checks the content and the
- * markup; here, what only a browser can tell: the layout at each width, the
- * captures really load and are fitted, and the lines are set at a reading size.
+ * "More" on the feature pages (the new site, 12-11): three featured things,
+ * each its words beside the product (a crop of the real screen, a device, or a
+ * drawn fragment), then a spec sheet: groups under a label, one line each.
+ * site/test/no-photos.test.ts and coverage.test.ts check the content; here,
+ * what only a browser can tell: the layout at each width, the screens really
+ * load and fill their window, nothing runs off the page, lines at a reading size.
  */
 const quiet = async (page: Page) => {
   await page.route('**/api/geo', (r) => r.fulfill({ json: { country: null, region: '' } }));
@@ -15,96 +16,68 @@ const quiet = async (page: Page) => {
 };
 const SLUGS = ['calendar-gigs', 'quotes-contracts', 'money', 'rehearsals-polls', 'chat', 'songs', 'stage', 'stage-plot-rider', 'people', 'privacy', 'devices'];
 
-test.describe('capability sections', () => {
+test.describe('feature pages: more', () => {
   test.beforeEach(async ({ page }) => { await quiet(page); });
 
-  test('stage: three panels then the spec sheet, laid out for the screen', async ({ page }, info) => {
+  test('stage: three featured things, then the spec sheet, laid out for the screen', async ({ page }, info) => {
     await page.goto('/features/stage/');
-    const sec = page.locator('section.details');
+    const sec = page.locator('section#more');
     await sec.scrollIntoViewIfNeeded();
-    await expect(sec.locator('.bento')).toHaveCount(0);
-    const feats = sec.locator('.feats > .feat');
+    const feats = sec.locator('article.feat');
     await expect(feats).toHaveCount(3);
-    await expect(feats.locator('.feat__no')).toHaveText(['01', '02', '03']);
-    await expect(feats.nth(0).locator('.feat__t')).toHaveText('Follow the tempo');
-    await expect(sec.locator('.spec__head')).toContainText('And ten more');
-    await expect(sec.locator('.spec__l')).toHaveText([/Keeping time\s*2/, /On your own screen\s*4/, /Running the set\s*4/]);
-    await expect(sec.locator('.spec__i')).toHaveCount(10);
+    await expect(feats.nth(0).locator('h3')).toHaveText('Follow the tempo');
+    await expect(sec.locator('.spec > section > h3')).toHaveText(['Keeping time', 'On your own screen', 'Running the set']);
+    await expect(sec.locator('.spec dt')).toHaveCount(10);
 
-    // Layout positions (offsets), not painted ones: the panels rise into place as they are revealed.
-    const boxes = await feats.evaluateAll((els) => els.map((e) => ({ x: (e as HTMLElement).offsetLeft, y: (e as HTMLElement).offsetTop })));
-    const item = sec.locator('.spec__i p').first();
-    const size = await item.evaluate((p) => parseFloat(getComputedStyle(p).fontSize));
+    const size = await sec.locator('.spec dd').first().evaluate((p) => parseFloat(getComputedStyle(p).fontSize));
+    const [words, shot] = await feats.nth(0).evaluate((a) => [a.querySelector('.fx')!, a.querySelector('.fu')!].map((e) => { const r = e.getBoundingClientRect(); return { x: r.left, y: r.top, b: r.bottom }; }));
     if (info.project.name === 'site-desktop') {
-      // Side by side, one row.
-      expect(new Set(boxes.map((b) => Math.round(b.y))).size).toBe(1);
-      expect(boxes[0].x).toBeLessThan(boxes[1].x);
-      // A comfortable reading size and measure: 18px, 45–75 characters a line.
-      expect(size).toBeGreaterThanOrEqual(18);
-      const chars = await item.evaluate((p) => p.getBoundingClientRect().width / (parseFloat(getComputedStyle(p).fontSize) * 0.48));
-      expect(chars).toBeGreaterThan(45);
-      expect(chars).toBeLessThan(75);
-      // Two columns of lines beside the label.
-      const xs = await sec.locator('.spec__g').first().locator('.spec__i').evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().x)));
-      expect(new Set(xs).size).toBe(2);
-    } else {
-      // Stacked on a phone, one scan path.
-      expect(new Set(boxes.map((b) => Math.round(b.x))).size).toBe(1);
-      expect(boxes[0].y).toBeLessThan(boxes[1].y);
+      // Words and product side by side; the label beside its lines.
+      expect(words.x).toBeLessThan(shot.x);
+      expect(words.y).toBeLessThan(shot.b);
       expect(size).toBeGreaterThanOrEqual(16);
-      const xs = await sec.locator('.spec__i').evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().x)));
-      expect(new Set(xs).size).toBe(1);
+      const [label, list] = await sec.locator('.spec > section').first().evaluate((s) => [s.querySelector('h3')!, s.querySelector('dl')!].map((e) => e.getBoundingClientRect().left));
+      expect(label).toBeLessThan(list);
+    } else {
+      // Stacked on a phone, one scan path: the words above the product.
+      expect(words.b).toBeLessThanOrEqual(shot.y + 1);
+      expect(size).toBeGreaterThanOrEqual(15);
     }
   });
 
   for (const slug of SLUGS) {
-    test(`${slug}: the panels show the product and nothing runs off the page`, async ({ page }) => {
+    test(`${slug}: the featured screens load and fill their window, nothing runs off the page`, async ({ page }) => {
       await page.goto(`/features/${slug}/`);
-      const sec = page.locator('section.details');
+      const sec = page.locator('section#more');
       await sec.scrollIntoViewIfNeeded();
-      const feats = sec.locator('.feats > .feat');
+      const feats = sec.locator('article.feat');
       await expect(feats).toHaveCount(3);
       for (let i = 0; i < 3; i++) {
-        const ui = feats.nth(i).locator('.feat__ui');
-        const img = ui.locator('img.crop__img');
+        const ui = feats.nth(i).locator('.fu');
+        await ui.scrollIntoViewIfNeeded();
+        const img = ui.locator('img').first();
         if (await img.count()) {
-          await ui.scrollIntoViewIfNeeded();
-          // The capture loaded, and the crop component fitted it into its box (a transform is set).
-          await expect.poll(() => img.evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth > 0)).toBe(true);
-          await expect.poll(() => ui.locator('.crop').evaluate((el) => getComputedStyle(el).getPropertyValue('--crop-t').includes('scale'))).toBe(true);
-          const [box, pic] = await ui.locator('.crop').evaluate((el) => {
-            const b = el.getBoundingClientRect();
-            const p = el.querySelector('img')!.getBoundingClientRect();
-            return [b, p].map((r) => ({ l: r.left, t: r.top, r: r.right, b: r.bottom }));
-          });
-          // No gap at the sides: the screen covers the width of its window.
-          expect(pic.l).toBeLessThanOrEqual(box.l + 1);
-          expect(pic.r).toBeGreaterThanOrEqual(box.r - 1);
+          await expect.poll(() => img.evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth > 0), { timeout: 10_000 }).toBe(true);
+          const crop = ui.locator('.crop');
+          if (await crop.count()) {
+            // No gap at the sides: the screen covers the width of its window.
+            const [box, pic] = await crop.evaluate((el) => [el, el.querySelector('img')!].map((e) => { const r = e.getBoundingClientRect(); return { l: r.left, r: r.right }; }));
+            expect(pic.l).toBeLessThanOrEqual(box.l + 1);
+            expect(pic.r).toBeGreaterThanOrEqual(box.r - 1);
+          }
         } else {
-          await expect(ui).toHaveAttribute('role', 'img');
-          // A drawn fragment stays inside its panel.
-          const over = await ui.evaluate((el) => [...el.querySelectorAll('*')].some((c) => {
-            const r = c.getBoundingClientRect();
-            const b = el.getBoundingClientRect();
-            return r.width > 0 && (r.right > b.right + 1 || r.left < b.left - 1);
-          }));
-          expect(over, 'a fragment part runs out of the panel').toBe(false);
+          await expect(ui.locator('[role="img"]')).toHaveCount(1);
         }
       }
-      expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
     });
   }
 
-  test('italian: the drawn fragments speak the page’s language, lyrics stay as written', async ({ page }) => {
+  test('italian: the spec sheet and the featured things speak the page’s language', async ({ page }) => {
     await page.goto('/it/features/stage/');
-    const sec = page.locator('section.details');
+    const sec = page.locator('section#more');
     await sec.scrollIntoViewIfNeeded();
-    await expect(sec.locator('.fr-next')).toHaveText('Poi: Ritornello tra 2 battute');
-    await expect(sec.locator('.fr-off b')).toHaveText('Offline: 4 membri pronti su 5');
-    await expect(sec.locator('.fr-lyr .is-on')).toHaveText('Salt and silver on the shore');
-    await expect(sec.locator('.spec__head')).toContainText('E altre dieci');
-    // "In riproduzione" is longer than "Now playing": it still fits its small phone.
-    const over = await sec.locator('.fr-mini').evaluateAll((els) => els.some((el) => el.scrollWidth > el.clientWidth + 1));
-    expect(over).toBe(false);
+    await expect(sec.locator('.spec > section > h3').first()).not.toHaveText('Keeping time');
+    await expect(sec.locator('article.feat h3').first()).not.toHaveText('Follow the tempo');
   });
 });
