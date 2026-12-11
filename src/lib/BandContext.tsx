@@ -34,6 +34,9 @@ export const rememberLastBand = (userId: string | undefined, bandId: string | nu
   }
 };
 
+/** With no band on the device, how long the first load may take before the retry screen shows. */
+const BANDS_WAIT_MS = 12000;
+
 interface BandContextType {
   bands: BandWithMembers[];
   selectedBand: BandWithMembers | null;
@@ -135,9 +138,18 @@ export const BandProvider: React.FC<BandProviderProps> = ({ children }) => {
       setLoading(true);
     }
     
+    // A signal so weak that the request never answers, and nothing stored to
+    // show: the retry screen, not a black one. A late answer still opens the app.
+    const noAnswer = setTimeout(() => {
+      if (bandsRef.current.length > 0 || hasLoadedCacheRef.current) return;
+      setError(new Error('The bands did not load in time'));
+      setResolvedFor(user.id);
+      setLoading(false);
+    }, BANDS_WAIT_MS);
+
     try {
-      const { data, error: fetchError } = await getBands();
-      
+      const { data, error: fetchError } = await getBands().finally(() => clearTimeout(noAnswer));
+
       if (fetchError) {
         const errorMsg = fetchError?.message || 'Unknown error';
         const errorCode = (fetchError as any)?.code || 'N/A';

@@ -127,6 +127,8 @@ export const AddSongModal: React.FC<AddSongModalProps> = ({
   const [chordsUrl, setChordsUrl] = useState('');
   const [notes, setNotes] = useState('');
   const [lyrics, setLyrics] = useState('');
+  /** Brought in by the import since the form opened: step 1 says when they are saved. */
+  const [lyricsImported, setLyricsImported] = useState(false);
   const [lyricsImportOpen, setLyricsImportOpen] = useState(false);
   // Voice parts proposed from a paste or an import: applied only on a tap ("Not now" hides it).
   const [voiceHintOff, setVoiceHintOff] = useState(false);
@@ -213,6 +215,7 @@ export const AddSongModal: React.FC<AddSongModalProps> = ({
     setYoutubeUrl(song.youtube_url || '');
     setNotes(song.notes || '');
     setLyrics(song.lyrics || '');
+    setLyricsImported(false);
     setChordChart(asSongChart(song.chord_chart));
     setChordChartTouched(false);
     setGenres(parseGenres(song.genre));
@@ -549,6 +552,7 @@ export const AddSongModal: React.FC<AddSongModalProps> = ({
     setChordsUrl('');
     setNotes('');
     setLyrics('');
+    setLyricsImported(false);
     setChordChart(null);
     setChordChartTouched(false);
     setBpm('');
@@ -585,7 +589,10 @@ export const AddSongModal: React.FC<AddSongModalProps> = ({
   // Imported chords and/or lyrics (the sheet shows lyrics in a preview first).
   const handleImport = (song: ImportedSong) => {
     if (song.chart) handleChordChart(song.chart);
-    if (song.lyrics) setLyrics(song.lyrics);
+    if (song.lyrics) {
+      setLyrics(song.lyrics);
+      setLyricsImported(true);
+    }
     if (!title.trim() && song.title) setTitle(song.title);
     if (!artist.trim() && song.artist) setArtist(song.artist);
     if (!key.trim() && song.key) setKey(song.key.slice(0, 8));
@@ -754,7 +761,9 @@ export const AddSongModal: React.FC<AddSongModalProps> = ({
                 autoComplete="off"
               />
               {typedIn === 'artist' && <CatalogSuggestions songs={shownMatches} onPick={pickCatalogSong} />}
-              <IrealImportField chart={chordChart} onChange={handleChordChart} onImport={handleImport} title={title} hasLyrics={!!lyrics.trim()} />
+              <IrealImportField chart={chordChart} onChange={handleChordChart} onImport={handleImport} title={title} artist={artist} lyrics={lyrics}
+                onRemoveLyrics={() => { setLyrics(''); setLyricsImported(false); }}
+                savedBy={lyricsImported ? (isEdit ? t('Saved when you tap Save') : !isAdmin ? t('Sent when you suggest the song') : t('Saved when you add the song')) : null} />
               {!isEdit && !isAdmin && (
                 <p className="bw-body-sm text-muted-foreground">
                   {suggestedBefore}<span className="text-foreground">{t('Suggested')}</span>{suggestedAfter}

@@ -36,6 +36,8 @@ import { MyNotesBar, PersonalLayerScope } from '@/app/components/songs/PersonalL
 import { FromRehearsalStrip } from '@/app/components/songs/FromRehearsalStrip';
 import { openChordEditor } from '@/app/components/songs/ChordEditor';
 import { SongReadinessRow } from '@/app/components/songs/LiveReadiness';
+import { SavedAudioRow } from '@/app/components/songs/SavedAudioRow';
+import { useKeepAwake } from '@/lib/posture';
 import { useLiveV2 } from '@/lib/liveV2';
 
 /**
@@ -113,6 +115,9 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
 }) => {
   const t = useT();
   const player = usePlayer();
+  // Following the words or the chart, hands on the instrument: the screen stays on.
+  const [tab, setTab] = React.useState<SongPageTab>('lyrics');
+  useKeepAwake((tab === 'lyrics' && !!(song.lyrics?.trim() || song.chord_chart)) || tab === 'chart');
   const { size } = useLyricsSize();
   const [optionsOpen, setOptionsOpen] = React.useState(false);
 
@@ -159,7 +164,6 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
     { key: 'band', label: t('Band notes') },
     { key: 'mine', label: t('My notes') },
   ];
-  const [tab, setTab] = React.useState<SongPageTab>('lyrics');
   React.useEffect(() => setTab('lyrics'), [song.id]);
 
   const mine = React.useMemo(() => ({ id: song.id, band_id: song.band_id, title: song.title, lyrics }), [song.id, song.band_id, song.title, lyrics]);
@@ -333,6 +337,7 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
             <p className="bw-body-sm text-muted-foreground">
               {song.audio_url ? t('It keeps playing in the mini player while you read the lyrics.') : t('It opens outside the app.')}
             </p>
+            {song.audio_url && <SavedAudioRow key={song.audio_url} audioUrl={song.audio_url} />}
           </div>
         )}
 

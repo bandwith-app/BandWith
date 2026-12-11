@@ -57,6 +57,7 @@ vi.mock('../../supabase', () => {
         getUser: async () => ({ data: { user: net.session ? { id: net.session } : null } }),
       },
     },
+    getSessionOfflineSafe: async () => ({ session: net.session ? { user: { id: net.session } } : null, offline: false }),
   };
 });
 

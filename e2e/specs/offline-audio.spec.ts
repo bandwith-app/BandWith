@@ -102,7 +102,7 @@ test.describe('Audio on this device on a rehearsal', () => {
 test.describe('Audio on this device as a member', () => {
   test.use({ role: 'member', autoOpen: false });
 
-  test('a member sees no download card: only whoever can be the stage manager downloads', async ({ app }) => {
+  test('a member can save the setlist too, worded for playing, not for the stage manager', async ({ app }) => {
     const title = SEED.gigToday;
     await openWith(app, (db) => {
       db.songs.forEach((s, i) => {
@@ -117,5 +117,8 @@ test.describe('Audio on this device as a member', () => {
     }
     await expect(detail.getByText(app.t('SETLIST')).first()).toBeAttached();
     await expect(detail.getByRole('group', { name: app.t('Audio for the stage manager') })).toHaveCount(0);
+    const card = detail.getByRole('group', { name: app.t('Audio on this device') });
+    await card.scrollIntoViewIfNeeded();
+    await expect(card).toContainText(app.t('Download it now: the songs play with no internet.'));
   });
 });

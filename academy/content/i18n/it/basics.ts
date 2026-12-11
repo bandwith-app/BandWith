@@ -194,6 +194,7 @@ const basics: AreaText = {
             "Attiva o disattiva **Blocco app**. Per disattivarlo, prima ti chiede la stessa verifica con Face ID / impronta.",
           ],
         },
+        { type: "note", tone: "tip", text: "Senza internet apre l’app solo il controllo del telefono: un telefono senza codice, impronta o volto non può. Attiva un blocco schermo nelle impostazioni del telefono e torna su BandWith: te lo chiede subito." },
         { type: "note", tone: "tip", text: "L’impostazione vale per dispositivo: se la disattivi sull’iPad, resta attiva sul telefono." },
         { type: "note", tone: "privacy", text: "Con il blocco app attivo, il selettore delle app (Recenti su Android) mostra una semplice schermata BandWith invece dei tuoi gig e degli importi." },
         {

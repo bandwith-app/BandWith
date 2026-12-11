@@ -456,8 +456,10 @@ export const getSetlists = async (
   options?: {
     isTemplate?: boolean;
     limit?: number;
+    /** Each setlist's songs in order too, without the song data (the copy kept for offline). */
+    withRows?: boolean;
   }
-): Promise<{ data: Setlist[] | null; error: Error | null }> => {
+): Promise<{ data: (Setlist & { rows?: SetlistSong[] })[] | null; error: Error | null }> => {
   try {
     let query = supabase
       .from('setlists')
@@ -483,11 +485,19 @@ export const getSetlists = async (
     if (ids.length > 0) {
       const { data: rows, error: rowsError } = await supabase
         .from('setlist_songs')
-        .select('setlist_id, song:songs (duration_seconds)')
+        .select(options?.withRows ? '*, song:songs (duration_seconds)' : 'setlist_id, song:songs (duration_seconds)')
         .in('setlist_id', ids);
       if (!rowsError && rows) {
         const totals = new Map<string, { count: number; seconds: number }>();
-        for (const r of rows as Array<{ setlist_id: string; song?: { duration_seconds?: number | null } | null }>) {
+        const all = rows as unknown as Array<{ setlist_id: string; song?: { duration_seconds?: number | null } | null }>;
+        // A full page: some rows may be missing, so no setlist is kept as whole.
+        const whole = options?.withRows && all.length < 1000;
+        const inOrder = (id: string) =>
+          (all as unknown as SetlistSong[])
+            .filter((r) => r.setlist_id === id)
+            .map(({ song: _song, ...r }) => r)
+            .sort((a, b) => (a.set_number ?? 1) - (b.set_number ?? 1) || a.position - b.position);
+        for (const r of all) {
           const t = totals.get(r.setlist_id) || { count: 0, seconds: 0 };
           t.count += 1;
           t.seconds += r.song?.duration_seconds || 0;
@@ -496,7 +506,7 @@ export const getSetlists = async (
         return {
           data: (data || []).map((s: Setlist) => {
             const t = totals.get(s.id);
-            return { ...s, song_count: t?.count ?? 0, total_duration_seconds: t?.seconds ?? 0 };
+            return { ...s, song_count: t?.count ?? 0, total_duration_seconds: t?.seconds ?? 0, ...(whole ? { rows: inOrder(s.id) } : {}) };
           }),
           error: null,
         };

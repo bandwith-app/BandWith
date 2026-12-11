@@ -17,6 +17,7 @@ import { SegmentedTabs } from '@/app/components/bw/SegmentedTabs';
 import { Check, Minus, Pause, Play, Plus, RotateCcw, SkipBack, X } from '@/app/components/icons';
 import { cn } from '@/app/components/ui/utils';
 import { useT } from '@/lib/i18n';
+import { useKeepAwake } from '@/lib/posture';
 import { haptic } from '@/lib/haptics';
 import { useSystemBack } from '@/lib/backStack';
 import { useFocusTrap } from '@/lib/focusTrap';
@@ -71,6 +72,7 @@ export const SyncLinesSheet: React.FC<SyncLinesSheetProps> = ({
   onClose,
 }) => {
   const t = useT();
+  useKeepAwake(); // tapping along a whole song: the screen stays on
   const order = React.useMemo(() => tapLines(lyrics), [lyrics]);
   const all = React.useMemo(() => liveLines(lyrics), [lyrics]);
   const [mode, setMode] = React.useState<Mode>(trackUrl && stored?.mode !== 'bars' ? 'tap' : 'bars');

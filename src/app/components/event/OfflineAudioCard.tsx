@@ -5,21 +5,24 @@ import { cn } from '@/app/components/ui/utils';
 import { haptic } from '@/lib/haptics';
 import { useT } from '@/lib/i18n';
 import type { AudioFailure } from '@/lib/regiaAudio';
+import { SAVED_AUDIO_CHANGED } from '@/lib/savedAudioEvent';
 import { audioReasonText } from './audioReason';
 import { useAudioDownloads } from './useAudioDownloads';
 
 const isOnline = () => (typeof navigator === 'undefined' ? true : navigator.onLine !== false);
 
 /**
- * "Audio on this device x/y" on a gig's or a rehearsal's setlist (admins:
- * whoever can be the stage manager). Download brings the songs' files onto
- * this device ahead of time, so Stage mode plays them with no internet; `auto`
- * does it by itself (the days before, with internet).
+ * "Audio on this device x/y" on a setlist. For whoever can be the stage
+ * manager: Download brings the songs' files onto this device ahead of time, so
+ * Stage mode plays them with no internet; `auto` does it by itself (the days
+ * before, with internet). `personal`: every other member, and a setlist in
+ * Repertoire, to rehearse with no signal (partner, 12-11).
  */
-export const OfflineAudioCard: React.FC<{ songs: { title: string; audio?: string }[]; auto?: boolean; rehearsal?: boolean; className?: string }> = ({
+export const OfflineAudioCard: React.FC<{ songs: { title: string; audio?: string }[]; auto?: boolean; rehearsal?: boolean; personal?: boolean; className?: string }> = ({
   songs,
   auto = false,
   rehearsal = false,
+  personal = false,
   className,
 }) => {
   const t = useT();
@@ -37,6 +40,13 @@ export const OfflineAudioCard: React.FC<{ songs: { title: string; audio?: string
     } else void check();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key, auto]);
+
+  // Saved or taken off somewhere else (a song's Audio tab, Settings).
+  useEffect(() => {
+    const changed = () => void check();
+    window.addEventListener(SAVED_AUDIO_CHANGED, changed);
+    return () => window.removeEventListener(SAVED_AUDIO_CHANGED, changed);
+  }, [check]);
 
   // Back online: try again the songs that failed for want of internet.
   useEffect(() => {
@@ -68,7 +78,7 @@ export const OfflineAudioCard: React.FC<{ songs: { title: string; audio?: string
   };
 
   return (
-    <div className={cn('bg-card rounded-[16px] p-4 flex flex-col gap-3', className)} aria-label={t('Audio for the stage manager')} role="group">
+    <div className={cn('bg-card rounded-[16px] p-4 flex flex-col gap-3', className)} aria-label={personal ? t('Audio on this device') : t('Audio for the stage manager')} role="group">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
         <span className="flex items-start gap-3 flex-1 min-w-[200px]">
           {allReady ? (
@@ -83,6 +93,10 @@ export const OfflineAudioCard: React.FC<{ songs: { title: string; audio?: string
             <span className="bw-body-sm text-muted-foreground">
               {downloading
                 ? t('Downloading {done}/{total} · {pct}%', { done: downloading.done, total: downloading.total, pct })
+                : personal
+                  ? allReady
+                    ? t('Ready: the songs play with no internet.')
+                    : t('Download it now: the songs play with no internet.')
                 : allReady
                   ? t('Ready: the stage manager plays it without internet.')
                   : rehearsal

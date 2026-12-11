@@ -193,6 +193,7 @@ const basics: AreaText = {
             "Activa o desactiva **Bloqueo de la app**. Para desactivarlo, primero pide la misma comprobación de Face ID / huella.",
           ],
         },
+        { type: "note", tone: "tip", text: "Sin internet, solo la comprobación del propio teléfono abre la app: un teléfono sin código, huella ni rostro no puede. Activa un bloqueo de pantalla en los ajustes del teléfono y vuelve a BandWith: te lo pide enseguida." },
         { type: "note", tone: "tip", text: "El ajuste es por dispositivo: si lo desactivas en el iPad, sigue activado en el móvil." },
         { type: "note", tone: "privacy", text: "Con el bloqueo activado, el selector de apps (Recientes en Android) muestra una pantalla lisa de BandWith en lugar de tus conciertos e importes." },
         {

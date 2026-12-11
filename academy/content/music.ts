@@ -393,7 +393,7 @@ const music: AreaModule = {
         },
         {
           type: "p",
-          text: "If the song is playing in the mini player, a play/pause button shows in the reader's header. Admins also see **Edit chords** there.",
+          text: "If the song is playing in the mini player, a play/pause button shows in the reader's header. Admins also see **Edit chords** there. The screen stays on while you read.",
         },
         {
           type: "devices",
@@ -721,7 +721,7 @@ const music: AreaModule = {
             "Pick a tab: **From the forum**, **From file** or **Lyrics**.",
             "**From file**: tap **Choose a file** and pick a MusicXML (.musicxml, .mxl), ChordPro (.cho, .chordpro, .pro) or text (.txt) file.",
             "**Lyrics**: copy the lyrics elsewhere, then tap **Paste from clipboard**, or paste them into the box and tap **Preview**.",
-            "Check the preview and tap **Use these lyrics**, or **Back**.",
+            "Check the preview and tap **Use these lyrics**, or **Back**. Step 1 then shows a **Lyrics** card with the first line and how many lines there are, with **Preview lyrics** and an X to remove them.",
             "Save the song as usual.",
           ],
         },
@@ -729,7 +729,7 @@ const music: AreaModule = {
           type: "list",
           title: "Good to know",
           items: [
-            "Lyrics always show in a preview first. If the song already has lyrics, the preview says these replace them.",
+            "Lyrics always show in a preview first. If the song already has lyrics, the preview says these replace them. If you close the sheet with lyrics you haven't used yet, it asks first.",
             "A chord chart on its own is attached straight away, without a preview.",
             "Whatever the import brings fills in empty fields only: title, artist, key and tempo you already typed stay.",
             "When pasting, empty lines separate sections; chords above the words or in [brackets] stay with them.",
@@ -915,7 +915,7 @@ const music: AreaModule = {
           type: "steps",
           items: [
             "In the Repertoire, tap the round **Play** button on a song row, or tap the song and tap **Play the recording** on the **Audio** tab.",
-            "A recording (an uploaded file, a Google Drive link or any audio link) plays in the mini player. Use **Pause**, **Play** and **Stop** there, and **Lyrics** to open the song reader. In the app, a Google Drive recording downloads first, then plays. In a browser, Google Drive doesn't let it play: open it in Drive, or upload the file to the song.",
+            "A recording (an uploaded file, a Google Drive link or any audio link) plays in the mini player. Use **Pause**, **Play** and **Stop** there, and **Lyrics** to open the song reader. In the app, a Google Drive recording downloads first, then plays. In a browser, Google Drive doesn't let it play: open it in Drive, or upload the file to the song. To play it with no internet, tap **Save on this device** on the **Audio** tab, or **Download audio** on a setlist for all its songs.",
             "A Spotify or YouTube link opens outside the app.",
             "To see the chart, tap the song and open the **Chart** tab. **Open chart** opens an uploaded chart or a sheet music link.",
           ],
@@ -2063,10 +2063,10 @@ const music: AreaModule = {
           type: "steps",
           items: [
             "Open the menu, tap **Settings & account**, then **Offline & live**.",
-            "Turn **Automatic download** on to get every setlist of your next 7 days by itself. Turn it off to be asked for each gig.",
+            "Turn **Automatic download** on to get your bands' songs and lyrics, and every setlist of your next 7 days, by themselves. Turn it off to be asked for each gig.",
             "Turn **Wi-Fi only** on if automatic downloads should wait for Wi-Fi on this device.",
             "**Space used** shows how many setlists are kept and how much space they take, for example “2 setlists · 1.4 MB”.",
-            "To free the space, tap **Delete all**, then **Delete all** again to confirm. The setlists come back when you open the gig with signal.",
+            "To free the space, tap **Delete all**, then **Delete all** again to confirm. The setlists come back when you open the gig with signal. **Recordings** shows the songs' audio saved on this device; **Delete recordings** takes it off this device only.",
           ],
         },
         {
@@ -2074,6 +2074,7 @@ const music: AreaModule = {
           items: [
             "**Automatic download** follows your account on every device. **Wi-Fi only** and what is kept are for this device only.",
             "The text of a setlist is small. Your own files on the songs take most of the space.",
+            "The Repertoire opens with no signal too, with the songs, lyrics and setlists it last loaded on this device.",
           ],
         },
         { type: "shot", id: "settings-offline-live", caption: "Settings › Offline & live: Automatic download, Wi-Fi only and Space used." },

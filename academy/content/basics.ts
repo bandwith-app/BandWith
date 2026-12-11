@@ -201,6 +201,7 @@ const basics: AreaModule = {
             "Switch **App lock** on or off. Turning it off asks for the same Face ID / fingerprint check first.",
           ],
         },
+        { type: "note", tone: "tip", text: "With no internet, only the phone's own check opens the app: a phone with no passcode, fingerprint or face can't. Turn on a screen lock in the phone's settings and go back to BandWith: it asks right away." },
         { type: "note", tone: "tip", text: "The setting is per device: turning it off on your iPad leaves it on on your phone." },
         { type: "note", tone: "privacy", text: "While app lock is on, the app switcher (Recents on Android) shows a plain BandWith screen instead of your gigs and amounts." },
         {

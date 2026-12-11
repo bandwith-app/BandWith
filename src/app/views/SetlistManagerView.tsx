@@ -72,6 +72,9 @@ import { BandRequiredScreen } from '@/app/components/band/BandRequired';
 import { useBandFeatures } from '@/lib/bandFeatures';
 import { madeWithMark } from '@/lib/planText';
 import { SongPage } from '@/app/components/songs/SongPage';
+import { OfflineAudioCard } from '@/app/components/event/OfflineAudioCard';
+import { keepRepertoire, keptSetlist, readRepertoire, type KeptSetlist } from '@/lib/offline/repertoire';
+import { isOfflineError } from '@/lib/offline/networkErrors';
 import { useAlive } from '@/lib/useAlive';
 
 /** Readiness dots: 16 per row, one dot per song (scaled down past 48 songs). */
@@ -223,10 +226,12 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
   const canEditSetlists = isAdmin;
   const [viewMode, setViewMode] = useState<ViewMode>('songs');
   const [songs, setSongs] = useState<Song[]>([]);
-  const [setlists, setSetlists] = useState<Setlist[]>([]);
+  const [setlists, setSetlists] = useState<KeptSetlist[]>([]);
   const [loading, setLoading] = useState(true);
   // The band whose songs were last loaded (also when it has none).
   const [songsFor, setSongsFor] = useState<string | null>(null);
+  /** The band whose songs and setlists were both last read from the server, and when. */
+  const [fresh, setFresh] = useState<{ bandId: string; at: number } | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   // Part U · U1.5 (b): the tablet hub shell (rail / top) and its status filter.
   const hubShell = useHubShell();
@@ -327,26 +332,47 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
     };
   }, [selectedBand?.id, isAdmin, user?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  const bandIdRef = useRef(selectedBand?.id);
+  bandIdRef.current = selectedBand?.id;
   const fetchData = async () => {
-    if (!selectedBand?.id) return;
+    const bandId = selectedBand?.id;
+    if (!bandId) return;
     setLoading(true);
-    
-    const [songsRes, setlistsRes] = await Promise.all([
-      getSongs(selectedBand.id),
-      getSetlists(selectedBand.id)
-    ]);
-    if (!alive.current) return;
+
+    const asked = Promise.all([getSongs(bandId), getSetlists(bandId, { withRows: true })]);
+    // The copy kept on this device first: no signal, or a weak one, and the
+    // repertoire is there all the same (partner, 12-11).
+    let answered = false;
+    void asked.then(([a, b]) => (answered = !!a.data && !!b.data), () => undefined);
+    const kept = songsFor === bandId ? null : await readRepertoire(user?.id, bandId);
+    const here = () => alive.current && bandIdRef.current === bandId;
+    if (kept && !answered && here()) {
+      setSongs(kept.songs);
+      setSetlists(kept.setlists);
+      setLoading(false);
+    }
+    const [songsRes, setlistsRes] = await asked;
+    if (!here()) return;
 
     if (songsRes.data) {
       setSongs(songsRes.data);
-      setSongsFor(selectedBand.id);
+      setSongsFor(bandId);
     }
     if (setlistsRes.data) setSetlists(setlistsRes.data);
-    if (songsRes.error || setlistsRes.error) {
-      setNotice({ text: errorText(songsRes.error || setlistsRes.error, t('Could not load your songs and setlists')), error: true });
+    if (songsRes.data && setlistsRes.data) setFresh({ bandId, at: Date.now() });
+    const failure = songsRes.error || setlistsRes.error;
+    // Offline with the kept copy on screen: the app already says it is offline.
+    if (failure && !((kept || songsFor === bandId) && isOfflineError(failure))) {
+      setNotice({ text: errorText(failure, t('Could not load your songs and setlists')), error: true });
     }
     setLoading(false);
   };
+
+  // What the server gave, with the changes made here since, kept for offline.
+  useEffect(() => {
+    if (!fresh || fresh.bandId !== selectedBand?.id || songsFor !== fresh.bandId) return;
+    void keepRepertoire(user?.id, fresh.bandId, { songs, setlists, savedAt: fresh.at });
+  }, [songs, setlists, fresh, songsFor, selectedBand?.id, user?.id]);
 
   const handleAddSetlist = async () => {
     if (!selectedBand?.id || !newSetlistName.trim() || addingSetlist) return;
@@ -427,7 +453,8 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
   const swept = useRef<string | null>(null);
   useEffect(() => {
     if (!isAdmin) return;
-    for (const song of songs) if (hasUnadoptedFiles(song) && !adoptTried.current.has(song.id)) void adoptFiles(song);
+    // (Not over the copy kept on the device: its files may have moved since.)
+    if (songsFor === selectedBand?.id) for (const song of songs) if (hasUnadoptedFiles(song) && !adoptTried.current.has(song.id)) void adoptFiles(song);
     const bandId = selectedBand?.id;
     if (bandId && songsFor === bandId && swept.current !== bandId) {
       swept.current = bandId;
@@ -654,6 +681,22 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
   const editorLoadedStateRef = useRef<SetlistState | null>(null);
   const [editorConflict, setEditorConflict] = useState<SetlistState | null>(null);
 
+  // No signal: the copy kept on this device. Saving still compares with the server's (188).
+  const keptRef = useRef({ userId: user?.id, bandId: selectedBand?.id });
+  keptRef.current = { userId: user?.id, bandId: selectedBand?.id };
+  const getSetlistOrKept = useCallback(async (setlistId: string): Promise<Awaited<ReturnType<typeof getSetlist>>> => {
+    const { userId, bandId } = keptRef.current;
+    const copy = async () => (bandId ? keptSetlist(await readRepertoire(userId, bandId), setlistId) : null);
+    if (navigator.onLine === false) {
+      const kept = await copy();
+      if (kept) return { data: kept, error: null };
+    }
+    const answer = await getSetlist(setlistId);
+    if (answer.data || !isOfflineError(answer.error)) return answer;
+    const kept = await copy();
+    return kept ? { data: kept, error: null } : answer;
+  }, []);
+
   const openSetlistEditor = useCallback(async (setlistId: string, opts?: { keepDraftUntilLoaded?: boolean }) => {
     const request = ++editorRequestRef.current;
     // "Load the latest version": the draft stays until the latest version
@@ -684,7 +727,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
     setEditorSets([]);
     setEditorBaseline(null);
 
-    const { data, error } = await getSetlist(setlistId);
+    const { data, error } = await getSetlistOrKept(setlistId);
     // Opened again (this or another setlist), or closed, meanwhile: drop this answer.
     if (editorRequestRef.current !== request) return;
     if (data && data.id && data.id !== setlistId) return;
@@ -815,7 +858,15 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
       };
       const renamed = name !== (setlists.find(sl => sl.id === editingSetlistId)?.name ?? name);
       setSetlists(prev => prev.map(sl =>
-        sl.id === editingSetlistId ? { ...sl, name, song_count: editorItems.length } : sl
+        sl.id === editingSetlistId
+          ? {
+              ...sl,
+              name,
+              song_count: editorItems.length,
+              // The order kept for offline: as saved, or read again next time.
+              rows: savedRows?.map((r, i) => ({ ...r, setlist_id: sl.id, position: i + 1 }) as NonNullable<KeptSetlist['rows']>[number]),
+            }
+          : sl
       ));
       // One push to the band with what changed (107).
       void notifySetlistSaved({
@@ -925,6 +976,8 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
     [editorItems, songsById],
   );
   const editorSongs = useMemo(() => editorRows.map((r) => r.song), [editorRows]);
+  /** For "Audio on this device": every song with a recording. */
+  const editorAudio = useMemo(() => editorSongs.map((s) => ({ title: s.title, audio: s.audio_url || undefined })), [editorSongs]);
   const editorVisibleItems = useMemo(() => editorRows.map((r) => r.item), [editorRows]);
   const editorMultiSet = useMemo(() => new Set(editorSets).size > 1, [editorSets]);
   const editorSetNumbers = useMemo(() => compactSets(editorSets), [editorSets]);
@@ -1642,6 +1695,9 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
                         </motion.div>
                       </AnimatePresence>
                     )}
+
+                    {/* Its recordings on this device, for every member (nothing without recordings). */}
+                    <OfflineAudioCard personal songs={editorAudio} />
 
                     {/* Setlist order */}
                     <section className="flex flex-col gap-3">

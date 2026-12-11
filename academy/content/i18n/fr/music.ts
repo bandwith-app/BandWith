@@ -383,7 +383,7 @@ const music: AreaText = {
         },
         {
           type: "p",
-          text: "Si le morceau joue dans le mini-lecteur, un bouton lecture/pause apparaît dans l’en-tête du lecteur. Les admins y voient aussi **Modifier les accords**.",
+          text: "Si le morceau joue dans le mini-lecteur, un bouton lecture/pause apparaît dans l’en-tête du lecteur. Les admins y voient aussi **Modifier les accords**. L’écran reste allumé pendant la lecture.",
         },
         {
           type: "devices",
@@ -711,7 +711,7 @@ const music: AreaText = {
             "Choisis un onglet : **Depuis le forum**, **Depuis un fichier** ou **Paroles**.",
             "**Depuis un fichier** : touche **Choisir un fichier** et choisis un fichier MusicXML (.musicxml, .mxl), ChordPro (.cho, .chordpro, .pro) ou texte (.txt).",
             "**Paroles** : copie les paroles ailleurs, puis touche **Coller depuis le presse-papiers**, ou colle-les dans la zone et touche **Aperçu**.",
-            "Vérifie l’aperçu et touche **Utiliser ces paroles**, ou **Retour**.",
+            "Vérifie l’aperçu et touche **Utiliser ces paroles**, ou **Retour**. L’étape 1 affiche alors une carte **Paroles** avec la première ligne et le nombre de lignes, avec **Aperçu des paroles** et un X pour les retirer.",
             "Enregistre le morceau comme d’habitude.",
           ],
         },
@@ -719,7 +719,7 @@ const music: AreaText = {
           type: "list",
           title: "Bon à savoir",
           items: [
-            "Les paroles passent toujours d’abord par un aperçu. Si le morceau a déjà des paroles, l’aperçu indique qu’elles seront remplacées.",
+            "Les paroles passent toujours d’abord par un aperçu. Si le morceau a déjà des paroles, l’aperçu indique qu’elles seront remplacées. Si tu fermes la feuille avec des paroles pas encore utilisées, elle te le demande d’abord.",
             "Une grille d’accords seule est associée tout de suite, sans aperçu.",
             "L’import ne remplit que les champs vides : le titre, l’artiste, la tonalité et le tempo déjà saisis restent.",
             "Au collage, les lignes vides séparent les sections ; les accords au-dessus des mots ou entre [crochets] restent avec eux.",
@@ -905,7 +905,7 @@ const music: AreaText = {
           type: "steps",
           items: [
             "Dans le Répertoire, touche le bouton rond **Lecture** sur la ligne d’un morceau, ou touche le morceau puis **Écouter l’enregistrement** dans l’onglet **Audio**.",
-            "Un enregistrement (un fichier envoyé, un lien Google Drive ou n’importe quel lien audio) se lit dans le mini-lecteur. Utilise-y **Pause**, **Lecture** et **Arrêter**, et **Paroles** pour ouvrir le lecteur de morceau. Dans l’app, un enregistrement Google Drive se télécharge d’abord, puis se lit. Dans un navigateur, Google Drive ne le laisse pas se lire : ouvre-le dans Drive, ou ajoute le fichier au morceau.",
+            "Un enregistrement (un fichier envoyé, un lien Google Drive ou n’importe quel lien audio) se lit dans le mini-lecteur. Utilise-y **Pause**, **Lecture** et **Arrêter**, et **Paroles** pour ouvrir le lecteur de morceau. Dans l’app, un enregistrement Google Drive se télécharge d’abord, puis se lit. Dans un navigateur, Google Drive ne le laisse pas se lire : ouvre-le dans Drive, ou ajoute le fichier au morceau. Pour l’écouter sans internet, touche **Garder sur l’appareil** dans l’onglet **Audio**, ou **Télécharger l’audio** sur une setlist pour tous ses morceaux.",
             "Un lien Spotify ou YouTube s’ouvre hors de l’app.",
             "Pour voir la grille, touche le morceau et ouvre l’onglet **Partition**. **Ouvrir la grille** ouvre une grille envoyée ou un lien de partition.",
           ],
@@ -2053,10 +2053,10 @@ const music: AreaText = {
           type: "steps",
           items: [
             "Ouvre le menu, touche **Réglages et compte**, puis **Hors ligne et live**.",
-            "Active **Téléchargement automatique** pour recevoir automatiquement chaque setlist de tes 7 prochains jours. Désactive-le pour qu’on te demande à chaque concert.",
+            "Active **Téléchargement automatique** pour recevoir automatiquement les morceaux et paroles de tes groupes et chaque setlist de tes 7 prochains jours. Désactive-le pour qu’on te demande à chaque concert.",
             "Active **Wi-Fi uniquement** si les téléchargements automatiques doivent attendre le Wi-Fi sur cet appareil.",
             "**Espace utilisé** indique combien de setlists sont gardées et la place qu’elles prennent, par exemple « 2 setlists · 1,4 Mo ».",
-            "Pour libérer la place, touche **Tout supprimer**, puis de nouveau **Tout supprimer** pour confirmer. Les setlists reviennent quand tu ouvres le concert avec du réseau.",
+            "Pour libérer la place, touche **Tout supprimer**, puis de nouveau **Tout supprimer** pour confirmer. Les setlists reviennent quand tu ouvres le concert avec du réseau. **Enregistrements** montre l’audio des morceaux gardé sur cet appareil ; **Supprimer les enregistrements** le retire d’ici seulement.",
           ],
         },
         {
@@ -2064,6 +2064,7 @@ const music: AreaText = {
           items: [
             "**Téléchargement automatique** suit ton compte sur tous tes appareils. **Wi-Fi uniquement** et ce qui est gardé ne valent que pour cet appareil.",
             "Le texte d’une setlist est léger. Ce sont tes propres fichiers sur les morceaux qui prennent le plus de place.",
+            "Le Répertoire s’ouvre aussi sans réseau, avec les morceaux, paroles et setlists chargés la dernière fois sur cet appareil.",
           ],
         },
         { type: "shot", id: "settings-offline-live", caption: "Réglages › Hors ligne et live : Téléchargement automatique, Wi-Fi uniquement et Espace utilisé." },

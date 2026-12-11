@@ -77,6 +77,9 @@ interface AuthContextType {
   clearAuthError: () => void;
 }
 
+/** The app never waits longer than this for the profile when it starts. */
+const PROFILE_WAIT_MS = 5000;
+
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export const useAuth = () => {
@@ -271,10 +274,11 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
             setProfile(cachedProfile);
             setLoading(false);
           }
-          const profileData = await fetchProfile(session.user.id);
-          if (profileData) {
-            setProfile(profileData);
-          }
+          const reading = fetchProfile(session.user.id).then((profileData) => {
+            if (profileData) setProfile(profileData);
+          });
+          // A signal that never answers: the app opens without the profile, which comes later.
+          await Promise.race([reading, new Promise((r) => setTimeout(r, PROFILE_WAIT_MS))]);
         } else {
           // No session at start: no Bluetooth key stays (#288), no pushes show (#287).
           clearStageCache();

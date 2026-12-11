@@ -194,6 +194,7 @@ const basics: AreaText = {
             "Ative ou desative **Bloqueio do app**. Para desativar, o app pede antes a mesma verificação de Face ID / impressão digital.",
           ],
         },
+        { type: "note", tone: "tip", text: "Sem internet, só a verificação do próprio telefone abre o app: um telefone sem código, digital ou rosto não consegue. Ative um bloqueio de tela nos ajustes do telefone e volte ao BandWith: ele pede na hora." },
         { type: "note", tone: "tip", text: "O ajuste vale por dispositivo: desativar no iPad não muda nada no celular." },
         { type: "note", tone: "privacy", text: "Com o bloqueio ativado, o seletor de apps (Recentes no Android) mostra uma tela simples do BandWith em vez dos seus shows e valores." },
         {

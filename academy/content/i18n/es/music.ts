@@ -347,7 +347,7 @@ const music: AreaText = {
             "El tamaño del texto se guarda en este dispositivo y se comparte con el Live.",
           ],
         },
-        { type: "p", text: "Si la canción está sonando en el minirreproductor, aparece un botón de reproducir/pausa en la cabecera del lector. Los admins también ven ahí **Editar acordes**." },
+        { type: "p", text: "Si la canción está sonando en el minirreproductor, aparece un botón de reproducir/pausa en la cabecera del lector. Los admins también ven ahí **Editar acordes**. La pantalla sigue encendida mientras lees." },
         {
           type: "devices",
           rows: [
@@ -663,7 +663,7 @@ const music: AreaText = {
             "Elige una pestaña: **Del foro**, **De un archivo** o **Letra**.",
             "**De un archivo**: toca **Elegir un archivo** y elige un archivo MusicXML (.musicxml, .mxl), ChordPro (.cho, .chordpro, .pro) o de texto (.txt).",
             "**Letra**: copia la letra en otro sitio y luego toca **Pegar del portapapeles**, o pégala en la casilla y toca **Vista previa**.",
-            "Revisa la vista previa y toca **Usar esta letra**, o **Atrás**.",
+            "Revisa la vista previa y toca **Usar esta letra**, o **Atrás**. El paso 1 muestra entonces una tarjeta **Letra** con la primera línea y cuántas líneas hay, con **Vista previa de la letra** y una X para quitarla.",
             "Guarda la canción como siempre.",
           ],
         },
@@ -671,7 +671,7 @@ const music: AreaText = {
           type: "list",
           title: "Conviene saber",
           items: [
-            "La letra siempre se muestra antes en una vista previa. Si la canción ya tiene letra, la vista previa indica que esta la sustituye.",
+            "La letra siempre se muestra antes en una vista previa. Si la canción ya tiene letra, la vista previa indica que esta la sustituye. Si cierras la hoja con una letra que aún no has usado, antes te pregunta.",
             "Un cifrado solo se asigna directamente, sin vista previa.",
             "Lo que trae la importación solo rellena los campos vacíos: el título, el artista, el tono y el tempo que ya escribiste se mantienen.",
             "Al pegar, las líneas vacías separan las secciones; los acordes encima de las palabras o entre [corchetes] se quedan con ellas.",
@@ -839,7 +839,7 @@ const music: AreaText = {
           type: "steps",
           items: [
             "En el Repertorio, toca el botón redondo **Reproducir** de una fila de canción, o toca la canción y luego **Escuchar la grabación** en la pestaña **Audio**.",
-            "Una grabación (un archivo subido, un enlace de Google Drive o cualquier enlace de audio) suena en el minirreproductor. Usa ahí **Pausa**, **Reproducir** y **Detener**, y **Letra** para abrir el lector de canciones. En la app, una grabación de Google Drive primero se descarga y luego suena. En el navegador, Google Drive no deja reproducirla: ábrela en Drive o sube el archivo a la canción.",
+            "Una grabación (un archivo subido, un enlace de Google Drive o cualquier enlace de audio) suena en el minirreproductor. Usa ahí **Pausa**, **Reproducir** y **Detener**, y **Letra** para abrir el lector de canciones. En la app, una grabación de Google Drive primero se descarga y luego suena. En el navegador, Google Drive no deja reproducirla: ábrela en Drive o sube el archivo a la canción. Para escucharla sin internet, toca **Guardar en el dispositivo** en la pestaña **Audio**, o **Descargar el audio** en una setlist para todas sus canciones.",
             "Un enlace de Spotify o YouTube se abre fuera de la app.",
             "Para ver el cifrado, toca la canción y abre la pestaña **Partitura**. **Abrir partitura** abre un cifrado subido o un enlace a la partitura.",
           ],
@@ -1917,10 +1917,10 @@ const music: AreaText = {
           type: "steps",
           items: [
             "Abre el menú, toca **Ajustes y cuenta** y luego **Sin conexión y en vivo**.",
-            "Activa **Descarga automática** para recibir solas todas las setlists de tus próximos 7 días. Desactívala para que se te pregunte en cada concierto.",
+            "Activa **Descarga automática** para recibir solas las canciones y letras de tus bandas y todas las setlists de tus próximos 7 días. Desactívala para que se te pregunte en cada concierto.",
             "Activa **Solo con Wi-Fi** si las descargas automáticas deben esperar al Wi-Fi en este dispositivo.",
             "**Espacio usado** muestra cuántas setlists se guardan y cuánto espacio ocupan, por ejemplo «2 setlists · 1,4 MB».",
-            "Para liberar el espacio, toca **Borrar todo** y luego otra vez **Borrar todo** para confirmar. Las setlists vuelven cuando abres el concierto con señal.",
+            "Para liberar el espacio, toca **Borrar todo** y luego otra vez **Borrar todo** para confirmar. Las setlists vuelven cuando abres el concierto con señal. **Grabaciones** muestra el audio de las canciones guardado en este dispositivo; **Borrar grabaciones** lo quita solo de aquí.",
           ],
         },
         {
@@ -1928,6 +1928,7 @@ const music: AreaText = {
           items: [
             "**Descarga automática** sigue a tu cuenta en todos los dispositivos. **Solo con Wi-Fi** y lo que se guarda son solo de este dispositivo.",
             "El texto de una setlist ocupa poco. Tus propios archivos de las canciones ocupan la mayor parte del espacio.",
+            "El Repertorio también se abre sin señal, con las canciones, letras y setlists que cargó por última vez en este dispositivo.",
           ],
         },
         { type: "shot", id: "settings-offline-live", caption: "Ajustes › Sin conexión y en vivo: Descarga automática, Solo con Wi-Fi y Espacio usado." },

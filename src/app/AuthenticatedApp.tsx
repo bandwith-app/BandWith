@@ -216,6 +216,7 @@ import { analyticsAskBlocked, screenNameFor, trackScreen, type ScreenOverlay } f
 import { useAnalyticsAsk, useAnalyticsAskOpen } from "@/app/hooks/useAnalyticsAsk";
 import { AnalyticsConsentSheet } from "@/app/components/settings/AnalyticsConsentSheet";
 import { useAudioPrefetch } from "@/app/hooks/useAudioPrefetch";
+import { useRepertoirePrefetch } from '@/app/hooks/useRepertoirePrefetch';
 import { useLivePackPrefetch } from "@/app/hooks/useLivePackPrefetch";
 import { findPack } from "@/lib/livePackStore";
 import { isFlagOn, startAppFlags } from "@/lib/appFlags";
@@ -941,6 +942,8 @@ export default function AuthenticatedApp() {
   // Live packs (plan §3.2): tidied on open/resume, downloaded ahead once agreed.
   const myBandIds = useMemo(() => (bandsLoading ? null : (realBands ?? []).map((b) => b.id)), [bandsLoading, realBands]);
   useLivePackPrefetch(events, user?.id, myBandIds);
+  // The repertoire's lyrics and setlists, once a day (same choice).
+  useRepertoirePrefetch(user?.id, myBandIds);
   // Remote kill switches (app_flags, docs/flags.md): read at start, on resume and back online.
   useEffect(() => startAppFlags(), []);
 

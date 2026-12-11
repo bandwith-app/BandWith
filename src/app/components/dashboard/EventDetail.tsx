@@ -924,16 +924,19 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     v2: liveV2,
   });
   const wedgeCountStop = wedgeCount.counting && wedgeCount.mine;
-  // Audio on this device (whoever can be the stage manager: the admins, and
-  // the member named for this event): the setlist's song files ahead of time,
-  // so Stage mode plays them with no internet; on its own in the days before
-  // a confirmed gig or a rehearsal (the phone app).
+  // Audio on this device: the setlist's song files ahead of time, for every
+  // member (partner, 12-11). For whoever can be the stage manager (the
+  // admins, and the member named for this event) Stage mode plays them with no
+  // internet, and they come down on their own in the days before a confirmed
+  // gig or a rehearsal (the phone app).
   const offlineAudio =
-    canLead && !isPersonalGig && !isQuote && !isPast && !setlistLoading && setlistSongs.some((s) => !!s.audio) ? (
+    !isPersonalGig && !isQuote && !isPast && !setlistLoading && setlistSongs.some((s) => !!s.audio) ? (
       <OfflineAudioCard
         songs={setlistSongs}
         rehearsal={isRehearsal}
+        personal={!canLead}
         auto={
+          canLead &&
           Capacitor.isNativePlatform() &&
           audioAutoFor({ status: event.status, eventType: isRehearsal ? 'rehearsal' : undefined }) &&
           inPrefetchWindow(event.date, localToday())

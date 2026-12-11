@@ -2,6 +2,7 @@ import { createClient } from '@supabase/supabase-js';
 import { planAwareFetch } from './planLimit';
 import { Capacitor } from '@capacitor/core';
 import { createDemoClient } from './demo/demoClient';
+import { refreshDeadlineFetch, refreshWithoutBlocking } from './authRefresh';
 import { isOfflineAuthError, parseStoredSession } from './authSession';
 import { noteRecovery, passwordUpdateWithToken, recoveryExchangeFetch } from './recoveryProof';
 import { signupSourceMeta } from './signupSource';
@@ -87,9 +88,12 @@ export const supabase = isDemoMode
     },
     // Paid plans P3b: a refusal over the band's plan opens its prompt, from any screen.
     // Audit 04 #2: this tab's own reset-link exchange is noted (recoveryProof.ts).
-    global: { fetch: planAwareFetch(recoveryExchangeFetch(fetch.bind(globalThis))) },
+    global: { fetch: planAwareFetch(recoveryExchangeFetch(refreshDeadlineFetch(fetch.bind(globalThis)))) },
   }
 );
+
+// No signal: a session past its hour is never waited for (authRefresh.ts).
+refreshWithoutBlocking(supabase.auth);
 
 // Audit 04 #2: only a reset link that really signed this account in may open
 // the new-password screen. Subscribed here, before the client handles the
@@ -218,12 +222,35 @@ export const readStoredSession = async () => {
   }
 };
 
+/** How long the app waits for a fresh session before it opens on the stored one. */
+export const STORED_SESSION_AFTER_MS = 2500;
+
 /**
  * `getSession()`, but offline it falls back to the stored session instead of
- * reporting "signed out" (expired access token, refresh not possible).
+ * reporting "signed out" (expired access token, refresh not possible). With a
+ * signal too weak to refresh it, the stored session is used after a moment:
+ * the refresh goes on, and the client's own events bring the new token
+ * (TOKEN_REFRESHED) or end the session (SIGNED_OUT).
  */
 export const getSessionOfflineSafe = async () => {
-  const { data, error } = await supabase.auth.getSession();
+  const fresh = supabase.auth.getSession();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const late = new Promise<null>((resolve) => {
+    timer = setTimeout(() => resolve(null), STORED_SESSION_AFTER_MS);
+  });
+  try {
+    const inTime = await Promise.race([fresh, late]);
+    if (!inTime) {
+      const stored = await readStoredSession();
+      if (stored) {
+        fresh.catch(() => {}); // nobody waits for it any more
+        return { session: stored, offline: true };
+      }
+    }
+  } finally {
+    clearTimeout(timer);
+  }
+  const { data, error } = await fresh;
   if (data?.session) return { session: data.session, offline: false };
   if (error && isOfflineAuthError(error)) {
     const stored = await readStoredSession();

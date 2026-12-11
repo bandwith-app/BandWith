@@ -23,7 +23,7 @@ import { VoiceAssignmentScope } from '@/app/components/songs/WhoSingsWhat';
 import { isMyPart, lineVoice, songVoiceParts, stripVoiceMarkers, voiceRuns, type VoicePart } from '@/lib/voiceParts';
 import { useMyVoicePart, useVoiceHighlight, voiceClass, VoiceLegend } from './VoiceParts';
 import { useFlag } from '@/lib/appFlags';
-import { usePosture } from '@/lib/posture';
+import { useKeepAwake, usePosture } from '@/lib/posture';
 import { useCollapsingHeader } from '@/lib/collapsingHeader';
 
 const SIZES = [18, 21, 24, 28, 33, 40];
@@ -283,6 +283,8 @@ const LyricsSections: React.FC<LyricsTextProps> = ({
  */
 export const LyricsViewer: React.FC = () => {
   const doc = useLyricsDoc();
+  // Reading or practising: the screen stays on (partner, 12-11).
+  useKeepAwake(!!doc);
   const player = usePlayer();
   const tr = useT();
   const { size, step, min, max } = useLyricsSize();

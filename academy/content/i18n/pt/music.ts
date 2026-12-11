@@ -383,7 +383,7 @@ const music: AreaText = {
         },
         {
           type: "p",
-          text: "Se a música estiver tocando no mini player, aparece um botão de play/pausa no cabeçalho do leitor. Os admins também veem **Editar acordes** ali.",
+          text: "Se a música estiver tocando no mini player, aparece um botão de play/pausa no cabeçalho do leitor. Os admins também veem **Editar acordes** ali. A tela fica ligada enquanto você lê.",
         },
         {
           type: "devices",
@@ -711,7 +711,7 @@ const music: AreaText = {
             "Escolha uma aba: **Do fórum**, **De um arquivo** ou **Letra**.",
             "**De um arquivo**: toque em **Escolher um arquivo** e escolha um arquivo MusicXML (.musicxml, .mxl), ChordPro (.cho, .chordpro, .pro) ou de texto (.txt).",
             "**Letra**: copie a letra em outro lugar e toque em **Colar da área de transferência**, ou cole-a na caixa e toque em **Prévia**.",
-            "Confira a prévia e toque em **Usar esta letra** ou em **Voltar**.",
+            "Confira a prévia e toque em **Usar esta letra** ou em **Voltar**. O passo 1 mostra então um cartão **Letra** com a primeira linha e quantas linhas há, com **Prévia da letra** e um X para remover.",
             "Salve a música normalmente.",
           ],
         },
@@ -719,7 +719,7 @@ const music: AreaText = {
           type: "list",
           title: "Bom saber",
           items: [
-            "A letra sempre aparece primeiro numa prévia. Se a música já tem letra, a prévia avisa que a nova vai substituí-la.",
+            "A letra sempre aparece primeiro numa prévia. Se a música já tem letra, a prévia avisa que a nova vai substituí-la. Se você fechar a folha com uma letra ainda não usada, ela pergunta antes.",
             "Uma grade de acordes sozinha é anexada na hora, sem prévia.",
             "O que a importação traz só preenche campos vazios: o título, o artista, o tom e o andamento que você já digitou ficam.",
             "Ao colar, as linhas vazias separam as seções; os acordes em cima das palavras ou entre [colchetes] ficam com elas.",
@@ -905,7 +905,7 @@ const music: AreaText = {
           type: "steps",
           items: [
             "No Repertório, toque no botão redondo **Tocar** numa linha de música, ou toque na música e em **Ouvir a gravação** na aba **Áudio**.",
-            "Uma gravação (um arquivo enviado, um link do Google Drive ou qualquer link de áudio) toca no mini player. Use **Pausar**, **Tocar** e **Parar** ali, e **Letra** para abrir o leitor da música. No app, uma gravação do Google Drive primeiro é baixada e depois toca. No navegador, o Google Drive não deixa tocar: abra no Drive ou envie o arquivo para a música.",
+            "Uma gravação (um arquivo enviado, um link do Google Drive ou qualquer link de áudio) toca no mini player. Use **Pausar**, **Tocar** e **Parar** ali, e **Letra** para abrir o leitor da música. No app, uma gravação do Google Drive primeiro é baixada e depois toca. No navegador, o Google Drive não deixa tocar: abra no Drive ou envie o arquivo para a música. Para ouvir sem internet, toque em **Salvar no dispositivo** na aba **Áudio**, ou em **Baixar o áudio** num setlist para todas as músicas dele.",
             "Um link do Spotify ou do YouTube abre fora do app.",
             "Para ver a cifra, toque na música e abra a aba **Partitura**. **Abrir cifra** abre uma cifra enviada ou um link de partitura.",
           ],
@@ -2053,10 +2053,10 @@ const music: AreaText = {
           type: "steps",
           items: [
             "Abra o menu, toque em **Ajustes e conta** e depois em **Offline e ao vivo**.",
-            "Ligue o **Download automático** para receber sozinho todas as setlists dos seus próximos 7 dias. Desligue para receber a pergunta a cada show.",
+            "Ligue o **Download automático** para receber sozinho as músicas e letras das suas bandas e todas as setlists dos seus próximos 7 dias. Desligue para receber a pergunta a cada show.",
             "Ligue **Só com Wi-Fi** se os downloads automáticos devem esperar pelo Wi-Fi neste dispositivo.",
             "Olhe o **Espaço usado**: ele mostra quantas setlists estão guardadas e quanto espaço ocupam, por exemplo “2 setlists · 1,4 MB”.",
-            "Para liberar o espaço, toque em **Apagar tudo** e de novo em **Apagar tudo** para confirmar. As setlists voltam quando você abre o show com sinal.",
+            "Para liberar o espaço, toque em **Apagar tudo** e de novo em **Apagar tudo** para confirmar. As setlists voltam quando você abre o show com sinal. **Gravações** mostra o áudio das músicas salvo neste dispositivo; **Apagar gravações** remove só daqui.",
           ],
         },
         {
@@ -2064,6 +2064,7 @@ const music: AreaText = {
           items: [
             "O **Download automático** segue a sua conta em todos os dispositivos. **Só com Wi-Fi** e o que está guardado valem só para este dispositivo.",
             "O texto de uma setlist é pequeno. Os seus próprios arquivos nas músicas ocupam a maior parte do espaço.",
+            "O Repertório também abre sem sinal, com as músicas, letras e setlists carregadas da última vez neste dispositivo.",
           ],
         },
         { type: "shot", id: "settings-offline-live", caption: "Ajustes › Offline e ao vivo: Download automático, Só com Wi-Fi e Espaço usado." },
