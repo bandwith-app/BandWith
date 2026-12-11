@@ -4,6 +4,7 @@ import { WifiOff, Wifi, RefreshCw } from '@/app/components/icons';
 import { cn } from './utils';
 import { useT } from '@/lib/i18n';
 import { sendWaitingNow, useWaitingChanges } from '@/app/hooks/useLiveOutbox';
+import { updatedWhen, useLastSynced } from '@/lib/lastSynced';
 
 interface OfflineBannerProps {
   isOnline: boolean;
@@ -12,6 +13,8 @@ interface OfflineBannerProps {
   /** Of pendingCount, the ones waiting for their retry time (not sent right now). */
   retryLaterCount?: number;
   onSyncNow?: () => void;
+  /** When this phone last heard from the band's data (lastSynced.ts); the offline words say it. */
+  lastSyncedAt?: number | null;
 }
 
 export const OfflineBanner: React.FC<OfflineBannerProps> = ({
@@ -20,6 +23,7 @@ export const OfflineBanner: React.FC<OfflineBannerProps> = ({
   pendingCount = 0,
   retryLaterCount = 0,
   onSyncNow,
+  lastSyncedAt = null,
 }) => {
   const t = useT();
   const [showReconnected, setShowReconnected] = useState(false);
@@ -98,7 +102,9 @@ export const OfflineBanner: React.FC<OfflineBannerProps> = ({
               <span className="flex-1 min-w-0 truncate bw-label-sm">
                 {pendingCount > 0
                   ? t('You’re offline · {changes} waiting for signal', { changes })
-                  : t('You’re offline · showing cached info')}
+                  : lastSyncedAt
+                    ? t('Offline · updated {when}', { when: updatedWhen(lastSyncedAt) })
+                    : t('You’re offline · showing cached info')}
               </span>
               <RefreshCw className="w-4 h-4 shrink-0" aria-hidden />
             </>
@@ -145,6 +151,7 @@ export const AppOfflineBanner: React.FC<OfflineBannerProps & { userId?: string |
   ...rest
 }) => {
   const live = useWaitingChanges(userId);
+  const lastSyncedAt = useLastSynced();
   const sendNow =
     onSyncNow || (userId && live > 0)
       ? () => {
@@ -152,5 +159,5 @@ export const AppOfflineBanner: React.FC<OfflineBannerProps & { userId?: string |
           if (userId) void sendWaitingNow(userId).catch(() => undefined);
         }
       : undefined;
-  return <OfflineBanner {...rest} pendingCount={pendingCount + live} onSyncNow={sendNow} />;
+  return <OfflineBanner {...rest} pendingCount={pendingCount + live} onSyncNow={sendNow} lastSyncedAt={lastSyncedAt} />;
 };

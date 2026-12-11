@@ -741,7 +741,7 @@ const basics: AreaText = {
       keywords: ["offline", "sem conexão", "sem internet", "sincronizar", "modo avião", "cache"],
       related: ["drafts", "sign-in", "sign-out", "live-mode-offline", "changes-without-signal"],
       body: [
-        { type: "p", text: "Suas bandas, shows e setlists continuam disponíveis sem conexão: o app mostra o que carregou por último neste dispositivo. Uma faixa abaixo da barra de status diz **Offline · dados em cache**." },
+        { type: "p", text: "Suas bandas, shows e setlists continuam disponíveis sem conexão: o app mostra o que carregou por último neste dispositivo. Uma faixa abaixo da barra de status diz **Offline · dados em cache**. Depois que o app carregou com conexão, ela diz quando: **Offline · atualizado 19:05** (ou **ontem 19:05**, ou a data). Quando o sinal volta, tudo se atualiza sozinho." },
         { type: "p", text: "Criar, editar ou excluir um show ou ensaio funciona offline. O app diz **Salvo offline • Sincroniza quando conectar** e a faixa conta as alterações em espera: **Você está offline · 2 alterações aguardando sinal**." },
         { type: "p", text: "Quando a conexão volta, as alterações são enviadas sozinhas. A faixa mostra **Online de novo · enviando 2 alterações** com um botão **Enviar agora** e depois **Online de novo · tudo em dia**. Para o Live, veja [[live-mode-offline]]." },
         {

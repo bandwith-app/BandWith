@@ -19,6 +19,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(AudioOutputPlugin.class);
         registerPlugin(BackdropPlugin.class);
         registerPlugin(PushIdentityPlugin.class);
+        registerPlugin(SessionStorePlugin.class);
         super.onCreate(savedInstanceState);
         PrivacyPlugin.apply(this);
     }

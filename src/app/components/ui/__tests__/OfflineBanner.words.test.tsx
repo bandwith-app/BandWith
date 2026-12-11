@@ -49,3 +49,20 @@ describe('changes waiting, in plain words', () => {
     expect(screen.getByText('Back online · sending 2 changes')).toBeInTheDocument();
   });
 });
+
+describe('offline: says how old what you see is (offline phase 1)', () => {
+  it('with a last update: "Offline · updated 7:05 PM" (short: one line on a closed Duo)', () => {
+    render(<OfflineBanner isOnline={false} wasOffline={false} lastSyncedAt={Date.now() - 60_000} />);
+    expect(screen.getByText(/^Offline · updated \d{1,2}:\d{2}/)).toBeInTheDocument();
+  });
+
+  it('never updated on this phone: the old words', () => {
+    render(<OfflineBanner isOnline={false} wasOffline={false} lastSyncedAt={null} />);
+    expect(screen.getByText('You’re offline · showing cached info')).toBeInTheDocument();
+  });
+
+  it('changes waiting come first', () => {
+    render(<OfflineBanner isOnline={false} wasOffline={false} pendingCount={2} lastSyncedAt={Date.now()} onSyncNow={() => {}} />);
+    expect(screen.getByText('You’re offline · 2 changes waiting for signal')).toBeInTheDocument();
+  });
+});

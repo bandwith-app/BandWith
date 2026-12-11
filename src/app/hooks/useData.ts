@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { onAppResume } from '@/lib/appResume';
-import { startSafetyNetPoll } from '@/lib/safetyNetPoll';
+import { startCatchUp, startSafetyNetPoll } from '@/lib/safetyNetPoll';
 import { createChatSync, CHAT_LIST_FALLBACK_POLL_MS } from '@/lib/chatSync';
 import { useAuth } from '@/lib/AuthContext';
 import { useFlag } from '@/lib/appFlags';
@@ -78,6 +78,8 @@ export const useBands = () => {
 
   useEffect(() => {
     fetchBands();
+    // Back online or back in front: caught up silently (offline phase 1).
+    return startCatchUp(() => fetchBands());
   }, [fetchBands]);
 
   return { bands, loading, error, refetch: fetchBands };
@@ -543,10 +545,10 @@ export const useQuotes = (
     return () => { isMounted = false; };
   }, [bandId, cacheKey]);
 
-  const fetchQuotes = useCallback(async () => {
+  const fetchQuotes = useCallback(async (silent = false) => {
     if (!bandId) { setLoading(false); return; }
     
-    setLoading(true);
+    if (!silent) setLoading(true);
     const { data, error } = await quotesService.getQuotes(bandId, options);
     if (data) {
       setQuotes(data);
@@ -558,6 +560,8 @@ export const useQuotes = (
 
   useEffect(() => {
     fetchQuotes();
+    // Back online or back in front: caught up silently (offline phase 1).
+    return startCatchUp(() => fetchQuotes(true));
   }, [fetchQuotes]);
 
   return { quotes, loading, error, refetch: fetchQuotes };
