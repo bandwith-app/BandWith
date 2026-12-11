@@ -4,6 +4,7 @@ import { cn } from '@/app/components/ui/utils';
 import { useT } from '@/lib/i18n';
 import { supabase } from '@/lib/supabase';
 import { HomeLabel, ROW_TITLE } from './HomeLabel';
+import { useCardOpen } from '@/app/hooks/useCardOpen';
 
 /**
  * Part U · Home empty state "new band" (Home A rev 2, ec): the admin of a band
@@ -37,6 +38,47 @@ export interface GetStartedStep {
   onGo: () => void;
 }
 
+/** One step: a tap anywhere on an open step does what its button says. */
+const StepRow: React.FC<{
+  step: GetStartedStep;
+  index: number;
+  lime: boolean;
+  copy: { title: string; hint: string; action: string };
+}> = ({ step: s, index: i, lime, copy: c }) => {
+  const card = useCardOpen(s.done ? undefined : s.onGo);
+  return (
+    <li {...card} className="flex items-center gap-3 px-4 py-3 min-h-[72px]">
+      <span
+        aria-hidden
+        className={cn(
+          'w-11 h-11 rounded-full flex items-center justify-center shrink-0 bw-h3',
+          s.done ? 'bg-surface-inverse text-surface-inverse-foreground' : 'bg-background/60 dark:bg-black/25',
+        )}
+      >
+        {s.done ? <Check className="w-5 h-5" /> : i + 1}
+      </span>
+      <span className="flex-1 min-w-0 flex flex-col gap-1">
+        <span className={cn(ROW_TITLE, s.done && 'line-through opacity-60')}>{c.title}</span>
+        <span className="bw-label-sm text-muted-foreground">{c.hint}</span>
+      </span>
+      {!s.done && (
+        <button
+          type="button"
+          data-card-primary
+          onClick={s.onGo}
+          aria-label={`${c.action}: ${c.title}`}
+          className={cn(
+            'shrink-0 min-h-11 px-4 rounded-full bw-label-sm whitespace-nowrap active:scale-[var(--press-scale,0.97)] transition-transform',
+            lime ? 'bg-accent text-accent-foreground' : 'border-[1.5px] border-foreground/40',
+          )}
+        >
+          {c.action}
+        </button>
+      )}
+    </li>
+  );
+};
+
 export const GetStarted: React.FC<{ steps: GetStartedStep[] }> = ({ steps }) => {
   const t = useT();
   const done = steps.filter((s) => s.done).length;
@@ -55,36 +97,7 @@ export const GetStarted: React.FC<{ steps: GetStartedStep[] }> = ({ steps }) => 
         {steps.map((s, i) => {
           const c = copy[s.key];
           const lime = s.key === firstOpen;
-          return (
-            <li key={s.key} className="flex items-center gap-3 px-4 py-3 min-h-[72px]">
-              <span
-                aria-hidden
-                className={cn(
-                  'w-11 h-11 rounded-full flex items-center justify-center shrink-0 bw-h3',
-                  s.done ? 'bg-surface-inverse text-surface-inverse-foreground' : 'bg-background/60 dark:bg-black/25',
-                )}
-              >
-                {s.done ? <Check className="w-5 h-5" /> : i + 1}
-              </span>
-              <span className="flex-1 min-w-0 flex flex-col gap-1">
-                <span className={cn(ROW_TITLE, s.done && 'line-through opacity-60')}>{c.title}</span>
-                <span className="bw-label-sm text-muted-foreground">{c.hint}</span>
-              </span>
-              {!s.done && (
-                <button
-                  type="button"
-                  onClick={s.onGo}
-                  aria-label={`${c.action}: ${c.title}`}
-                  className={cn(
-                    'shrink-0 min-h-11 px-4 rounded-full bw-label-sm whitespace-nowrap active:scale-[var(--press-scale,0.97)] transition-transform',
-                    lime ? 'bg-accent text-accent-foreground' : 'border-[1.5px] border-foreground/40',
-                  )}
-                >
-                  {c.action}
-                </button>
-              )}
-            </li>
-          );
+          return <StepRow key={s.key} step={s} index={i} lime={lime} copy={c} />;
         })}
       </ol>
     </section>

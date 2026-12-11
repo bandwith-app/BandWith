@@ -77,7 +77,7 @@
   <p>Non c'è nulla da attivare. Quando si salva un nuovo preventivo con una data, anche come bozza, a ogni membro della band che non è admin viene chiesto di tenere libera quella data. Il passo 3 di un nuovo preventivo lo dice sotto <b class="ui">Lineup availability</b>.</p>
   <p class="steps-title">Rispondere a una data in sospeso (membri)</p>
   <ol class="steps">
-    <li>Nella Home, nella lista in cima (Your turn), <b class="ui">Possible gig</b> mostra il giorno, l'orario e il luogo: toccare <b class="ui">Answer</b> per aprire la scheda <b class="ui">Possible gig – keep the date free</b>. Arrivano anche una notifica e una push; toccandole si apre la stessa scheda.</li>
+    <li>Nella Home, nella lista in cima (Your turn), <b class="ui">Possible gig</b> mostra il giorno, l'orario e il luogo: toccare la riga (o <b class="ui">Answer</b>) per aprire la scheda <b class="ui">Possible gig – keep the date free</b>. Arrivano anche una notifica e una push; toccandole si apre la stessa scheda.</li>
     <li>Toccare <b class="ui">I'm free</b> o <b class="ui">I can't</b>.</li>
     <li>La risposta si può cambiare finché il gig non è confermato. La scheda è anche in quel giorno nel calendario.</li>
   </ol>
@@ -488,7 +488,7 @@
   <p>Un pagamento è dovuto quando un gig della band è concluso (confermato o completato), il musicista aveva confermato, ha un compenso superiore a zero e non è ancora segnato come pagato. Si tratta dei pagamenti della band ai musicisti, non del cliente alla band.</p>
   <p class="steps-title">Pagare un musicista o tutti (admin)</p>
   <ol class="steps">
-    <li>Su Home, in <b class="ui">Your turn</b>, toccare <b class="ui">Pay</b> su <b class="ui">Payouts due</b>; oppure aprire il gig e toccare <b class="ui">FEE &amp; PAYOUTS</b>.</li>
+    <li>Su Home, in <b class="ui">Your turn</b>, toccare <b class="ui">Payouts due</b> (o il suo pulsante <b class="ui">Pay</b>); oppure aprire il gig e toccare <b class="ui">FEE &amp; PAYOUTS</b>.</li>
     <li>Il pannello <b class="ui">Fee &amp; payouts</b> mostra il <b class="ui">Band fee</b>, <b class="ui">PAYOUTS DUE · {count}</b> con l'importo, e ogni musicista con il suo compenso e <b class="ui">PAID</b> o <b class="ui">PENDING</b>.</li>
     <li>Toccare l'interruttore tondo accanto a un musicista per segnarlo pagato: un pannello chiede come e quando (<a data-ref="how-a-musician-was-paid">come è stato pagato un musicista</a>). Toccarlo di nuovo per annullare.</li>
     <li>Oppure toccare <b class="ui">MARK ALL AS PAID</b>. Segna i musicisti che devono essere pagati: quelli che hanno confermato, hanno un compenso sopra zero e non sono ancora pagati. Chi non ha confermato resta com'è.</li>
@@ -560,7 +560,7 @@
       <tr><td><b class="ui">Total events</b>, <b class="ui">Confirmed</b>, <b class="ui">Upcoming</b></td><td>Quanti eventi ha la band, quanti sono confermati e quanti devono ancora svolgersi.</td></tr>
       <tr><td><b class="ui">Revenue vs previous period</b></td><td>La variazione percentuale dei ricavi; <b class="ui">--</b> quando non c'è nulla da confrontare.</td></tr>
       <tr><td><b class="ui">Money in and out</b></td><td>Gli ultimi sei mesi per data di pagamento: in entrata i pagamenti dei clienti, in uscita musicisti e spese, con i totali dell'anno sotto. Un tocco su un mese lo apre nel calendario.</td></tr>
-      <tr><td><b class="ui">Clients who owe</b></td><td>Chi deve ancora soldi alla band, prima quelli in ritardo, con <b class="ui">Ask for the balance</b> o <b class="ui">Send a reminder</b>.</td></tr>
+      <tr><td><b class="ui">Clients who owe</b></td><td>Chi deve ancora soldi alla band, prima quelli in ritardo, con <b class="ui">Ask for the balance</b> o <b class="ui">Send a reminder</b>; un tocco sulla riga apre il foglio del saldo finale.</td></tr>
       <tr><td><b class="ui">Profit per gig</b></td><td>Il compenso di ogni gig meno i suoi musicisti e le sue spese.</td></tr>
       <tr><td><b class="ui">Revenue by event type</b></td><td>I gig prenotati dell'anno raggruppati per tipo (Wedding, Corporate, Private party, Festival, Club, Pub, Gig, Other), dal più alto, con numero di gig, importo e quota. Prove e gig personali sono esclusi.</td></tr>
       <tr><td><b class="ui">Payouts due</b></td><td>Una scheda per ogni gig concluso che deve ancora pagare musicisti: chi deve ricevere quanto, il totale e <b class="ui">MARK ALL AS PAID</b>.</td></tr>
@@ -640,7 +640,7 @@
     <li>Rifiuti: tutti gli eventi a cui ha detto no. In attesa di risposta: eventi futuri a cui non ha risposto.</li>
     <li>Non ancora pagato: guadagnato meno quanto segnato come pagato.</li>
   </ul>
-  <p>L'utente corrente compare per primo, poi i membri attivi per numero di gig. Chi ha lasciato la band è in fondo con <b class="ui">Former member</b>. Nella propria riga, <b class="ui">My money</b> apre i propri gig, i compensi e l'estratto (<a data-ref="my-money">I miei compensi</a>).</p>
+  <p>L'utente corrente compare per primo, poi i membri attivi per numero di gig. Chi ha lasciato la band è in fondo con <b class="ui">Former member</b>. Un tocco sulla propria riga, o su <b class="ui">My money</b> al suo interno, apre i propri gig, i compensi e l'estratto (<a data-ref="my-money">I miei compensi</a>).</p>
   <div class="roles">
     <div data-role="admin">Vede tutti i membri.</div>
     <div data-role="member">Il database restituisce solo la propria riga, intitolata <b class="ui">Your year</b>. I membri non hanno un pulsante per aprire Analytics.</div>

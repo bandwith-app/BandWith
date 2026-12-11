@@ -162,7 +162,7 @@ export const plansArticles: Article[] = [
         items: [
           "No card is needed, and nothing is charged when the trial ends.",
           "Each account can start one trial. A band that already had a plan has no trial.",
-          "In the last week a card on Home says when the trial ends, and a note arrives in the inbox 7 days and 1 day before.",
+          "In the last week a card on Home says when the trial ends (a tap on it opens the plan), and a note arrives in the inbox 7 days and 1 day before.",
           "When it ends the band is on Free again: nothing is deleted. To keep Pro, choose it before the end ([[choose-a-plan]]).",
         ],
       },

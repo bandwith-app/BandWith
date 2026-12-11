@@ -277,7 +277,7 @@ const basics: AreaText = {
           title: "In dieser Version",
           items: [
             "**Das neue Live**: ein **Play** startet den Song für die ganze Band, mit Einzählen. Leader folgen bleibt auch ohne Netz dran (über Bluetooth), Akkorde wechseln genau auf dem Schlag, und auf iPad und Duo zeigt der Vollbildmodus die Setlist neben dem Song (siehe [[stage-mode]]).",
-            "**Du bist dran, oben auf Start**: Start öffnet mit einer Liste von allem, was auf dich wartet: Gigs zum Bestätigen, Auszahlungen, Umfragen, Songs zum Üben, Einladungen. Jede Zeile hat ihren eigenen Button; ist sie leer, bist du auf dem neuesten Stand (siehe [[home-screen]]).",
+            "**Du bist dran, oben auf Start**: Start öffnet mit einer Liste von allem, was auf dich wartet: Gigs zum Bestätigen, Auszahlungen, Umfragen, Songs zum Üben, Einladungen. Tippe auf eine Zeile oder ihren Button, um sie zu erledigen; ist sie leer, bist du auf dem neuesten Stand (siehe [[home-screen]]).",
             "**Jeder Song hat seine Seite**: Tippe im Repertoire auf einen Song, um ihn zu öffnen: Text und Akkorde, Noten, Audio, Band-Notizen, deine Notizen und Üben. Ändern und Löschen findest du unter Optionen (siehe [[song-menu-actions]]).",
             "**Rückgängig statt „Bist du sicher?“**: Lösch einen Song, eine Setlist oder ein Equipment, und **Rückgängig** bleibt 10 Sekunden unten. Was ein kommender Gig braucht, fragt weiterhin vorher und nennt die Gigs (siehe [[edit-or-delete-a-song]], [[delete-a-setlist]], [[add-gear]]).",
             "**Zum Üben, aufgeräumter**: Start zeigt eine Zeile pro Song. Blende einen Song auf Start aus und finde alle seine Notizen auf der Seite **Zum Üben** wieder, auch über das Repertoire (siehe [[stage-mode]]).",
@@ -522,7 +522,7 @@ const basics: AreaText = {
             ["**Schnellzugriff**", "**Repertoire**, **Mitglieder**, **Equipment**, **To-dos**, **Verträge**, **Statistiken**", "**Repertoire**, **Mitglieder**, **Equipment**, **To-dos**"],
           ],
         },
-        { type: "p", text: "**Du bist dran** hat eine Zeile für jede Sache, die auf dich wartet, und jede Zeile hat ihren eigenen Button:" },
+        { type: "p", text: "**Du bist dran** hat eine Zeile für jede Sache, die auf dich wartet. Ein Tipp irgendwo auf eine Zeile macht, was ihr Button sagt:" },
         {
           type: "table",
           head: ["Zeile", "Wer sie sieht", "Ihr Button"],
@@ -553,7 +553,7 @@ const basics: AreaText = {
           title: "Was du antippen kannst",
           items: [
             "**Kalender** neben **Als Nächstes** öffnet den Kalender.",
-            "Auf der Karte **Als Nächstes** öffnet **Öffnen** den Termin und **Route** den Ort in deiner Karten-App.",
+            "Ein Tipp irgendwo auf die Karte **Als Nächstes** oder auf **Öffnen** öffnet den Termin; **Route** öffnet den Ort in deiner Karten-App.",
             "Am Tag des Termins zeigt die Karte **Heute** und ihr großer Button ist **Live**, der den Termin in Live öffnet ([[stage-mode]]).",
             "Eine Zeile unter **Demnächst** öffnet diesen Termin.",
             "**BESTÄTIGTE GIGS** und **NÄCHSTE PROBEN** öffnen den Kalender, gefiltert auf diese Art. **OFFENE ANGEBOTE** und **EINNAHMEN** (Admins) öffnen die Karten zu Angeboten und Finanzen.",
@@ -562,7 +562,7 @@ const basics: AreaText = {
         },
         { type: "note", tone: "privacy", text: "Mitglieder sehen auf Start nie die Gagen anderer, Angebotssummen oder die Einnahmen der Band. Ihre Geld-Karten zählen nur ihre eigenen Gagen." },
         { type: "p", text: "Keine Termine in Sicht? Unter **Als Nächstes** sehen Admins **Keine anstehenden Termine** mit **Neuer Gig** und **Termin vormerken**; Mitglieder sehen **Noch keine neuen Termine**." },
-        { type: "p", text: "Eine neue Band ohne Pläne zeigt ihrem Admin **Loslegen** mit drei Schritten: **Füge eure Songs hinzu**, **Lade die Band ein** und **Füge den ersten Termin hinzu**. Die Schritte verschwinden, sobald die Band Songs und ein zweites Mitglied hat oder einen ersten Termin." },
+        { type: "p", text: "Eine neue Band ohne Pläne zeigt ihrem Admin **Loslegen** mit drei Schritten: **Füge eure Songs hinzu**, **Lade die Band ein** und **Füge den ersten Termin hinzu**; tippe auf einen Schritt, um ihn zu erledigen. Die Schritte verschwinden, sobald die Band Songs und ein zweites Mitglied hat oder einen ersten Termin." },
         {
           type: "devices",
           rows: [

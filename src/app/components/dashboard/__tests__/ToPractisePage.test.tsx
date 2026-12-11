@@ -103,3 +103,21 @@ describe('To practice page', () => {
     expect(openSongPage).toHaveBeenCalledWith('s2', 'b');
   });
 });
+
+// Owner, 11 Dec: a card that leads somewhere opens on a tap anywhere on it.
+describe('To practice page: the whole song card opens the song', () => {
+  it('a tap on a note opens the song; Practiced and Hide from Home keep their own action', () => {
+    render(<ToPractisePage />);
+    act(() => openToPractise());
+    const song = screen.getByRole('region', { name: 'To practice · Superstition' });
+    fireEvent.click(within(song).getByRole('button', { name: /Practiced/ }));
+    fireEvent.click(within(song).getByRole('button', { name: /Hide Superstition from Home/ }));
+    expect(openSongPage).not.toHaveBeenCalled();
+    cleanup();
+    render(<ToPractisePage />);
+    act(() => openToPractise());
+    const again = screen.getByRole('region', { name: 'To practice · Paper Boats' });
+    fireEvent.click(within(again).getAllByRole('listitem')[0]);
+    expect(openSongPage).toHaveBeenCalledTimes(1);
+  });
+});

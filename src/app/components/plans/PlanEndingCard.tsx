@@ -4,6 +4,7 @@ import { usePlan } from '@/lib/usePlan';
 import { planEnding } from '@/lib/trial';
 import { longDate } from '@/lib/planText';
 import { useT } from '@/lib/i18n';
+import { useCardOpen } from '@/app/hooks/useCardOpen';
 
 const dismissKey = (bandId: string, date: string) => `bw-plan-ending:${bandId}:${date}`;
 const isDismissed = (bandId: string, date: string) => {
@@ -24,6 +25,8 @@ export const PlanEndingCard: React.FC<{ bandId: string; onOpenPlan?: () => void 
   const t = useT();
   const ending = planEnding(usePlan(bandId), new Date());
   const [hidden, setHidden] = useState(false);
+  // A tap anywhere on the card opens the plan; the X keeps its own action.
+  const card = useCardOpen(onOpenPlan);
   if (!ending || hidden || isDismissed(bandId, ending.date)) return null;
 
   const date = longDate(ending.date);
@@ -37,9 +40,9 @@ export const PlanEndingCard: React.FC<{ bandId: string; onOpenPlan?: () => void 
   };
 
   return (
-    <div role="note" className="bg-accent text-accent-foreground rounded-[24px] p-4 flex items-start gap-3" data-testid="plan-ending">
+    <div {...card} role="note" className="bg-accent text-accent-foreground rounded-[24px] p-4 flex items-start gap-3" data-testid="plan-ending">
       <Crown aria-hidden className="w-[22px] h-[22px] shrink-0 mt-0.5" />
-      <button type="button" onClick={onOpenPlan} className="flex flex-col gap-1 min-w-0 flex-1 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-[12px]">
+      <button type="button" data-card-primary onClick={onOpenPlan} className="flex flex-col gap-1 min-w-0 flex-1 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-[12px]">
         <span className="bw-label-md">
           {ending.kind === 'trial' ? t('Your Pro trial ends on {date}', { date }) : t('Pro offered by BandWith ends on {date}', { date })}
         </span>

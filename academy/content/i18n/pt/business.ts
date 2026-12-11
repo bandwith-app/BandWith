@@ -138,7 +138,7 @@ const business: AreaText = {
           type: "steps",
           title: "Responder a uma data reservada (membros)",
           items: [
-            "Abra a Início. Na lista do alto (Sua vez), **Possível show** mostra o dia, a hora e o local: toque em **Responder** para abrir o cartão **Possível show – deixe a data livre**. Você também recebe uma notificação e um push; tocar neles abre o mesmo cartão.",
+            "Abra a Início. Na lista do alto (Sua vez), **Possível show** mostra o dia, a hora e o local: toque na linha (ou em **Responder**) para abrir o cartão **Possível show – deixe a data livre**. Você também recebe uma notificação e um push; tocar neles abre o mesmo cartão.",
             "Toque em **Estou livre** ou **Não posso**.",
             "Você pode mudar a resposta até o show ser confirmado. O cartão também fica nesse dia no seu calendário.",
           ],
@@ -892,7 +892,7 @@ const business: AreaText = {
           type: "steps",
           title: "Pagar um músico ou todos (admins)",
           items: [
-            "Na tela Início, em **Sua vez**, toque em **Pagar** em **Pagamentos pendentes**. Você também pode abrir o show e tocar em **CACHÊ E PAGAMENTOS**.",
+            "Na tela Início, em **Sua vez**, toque em **Pagamentos pendentes** (ou no botão **Pagar**). Você também pode abrir o show e tocar em **CACHÊ E PAGAMENTOS**.",
             "O painel **Cachê e pagamentos** mostra o **Cachê da banda**, **PAGAMENTOS PENDENTES · {count}** com o valor, e cada músico com o cachê e **PAGO** ou **PENDENTE**.",
             "Toque no botão redondo ao lado de um músico para marcá-lo como pago, ou toque de novo para desfazer. Ao marcar como pago, um painel pergunta como e quando ([[how-a-musician-was-paid]]).",
             "Ou toque em **MARCAR TODOS COMO PAGOS**. Isso marca os músicos que têm algo a receber: os que confirmaram, têm um cachê acima de zero e ainda não foram pagos. Quem não confirmou fica como está.",
@@ -1033,7 +1033,7 @@ const business: AreaText = {
             ["**Total de eventos**, **Confirmados**, **Próximos**", "Quantos eventos a banda tem, quantos estão confirmados e quantos ainda vão acontecer."],
             ["**Receita vs período anterior**", "A variação percentual da receita, “--” quando não há com o que comparar."],
             ["**Entradas e saídas**", "Os últimos seis meses por data de pagamento: pagamentos dos clientes entrando, músicos e despesas saindo, com os totais do ano abaixo. Toque num mês para abri-lo no calendário."],
-            ["**Clientes em dívida**", "Quem ainda deve à banda, os atrasados primeiro, com **Pedir o saldo** ou **Enviar um lembrete**."],
+            ["**Clientes em dívida**", "Quem ainda deve à banda, os atrasados primeiro, com **Pedir o saldo** ou **Enviar um lembrete**; um toque na linha abre a folha do saldo final."],
             ["**Lucro por show**", "O cachê de cada show menos os músicos e as despesas dele."],
             ["**Receita por tipo de evento**", "Os shows fechados deste ano agrupados por tipo (casamento, corporativo, festa particular, festival, clube, bar, show, outro), do maior para o menor, com o número de shows, o valor e a participação. Ensaios e shows pessoais ficam de fora."],
             ["**Pagamentos pendentes**", "Um cartão por show que já terminou e ainda deve aos músicos: quem tem quanto a receber, o total e **MARCAR TODOS COMO PAGOS**."],
@@ -1215,7 +1215,7 @@ const business: AreaText = {
           ],
         },
         { type: "p", text: "Você aparece primeiro, depois os membros ativos por número de shows. Quem saiu da banda aparece por último com **Antigo membro**." },
-        { type: "p", text: "Na sua própria linha, **Meu dinheiro** abre os seus shows, os seus cachês e o seu extrato ([[my-money]])." },
+        { type: "p", text: "Um toque na sua própria linha, ou em **Meu dinheiro** nela, abre os seus shows, os seus cachês e o seu extrato ([[my-money]])." },
         {
           type: "roles",
           rows: [

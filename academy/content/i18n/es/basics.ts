@@ -276,7 +276,7 @@ const basics: AreaText = {
           title: "En esta versión",
           items: [
             "**El nuevo Live**: un solo **Play** arranca la canción para toda la banda, con cuenta. Seguir al líder sigue el ritmo incluso sin señal (por Bluetooth), los acordes cambian justo a tiempo y en iPad y Duo la pantalla completa deja el setlist junto a la canción (consulta [[stage-mode]]).",
-            "**Te toca, arriba en Inicio**: Inicio se abre con una sola lista de lo que te necesita: conciertos por confirmar, pagos, encuestas, canciones para practicar, invitaciones. Cada línea tiene su botón; cuando está vacía, lo tienes todo al día (consulta [[home-screen]]).",
+            "**Te toca, arriba en Inicio**: Inicio se abre con una sola lista de lo que te necesita: conciertos por confirmar, pagos, encuestas, canciones para practicar, invitaciones. Toca una línea, o su botón, para ocuparte de ella; cuando está vacía, lo tienes todo al día (consulta [[home-screen]]).",
             "**Cada canción tiene su página**: toca una canción en el Repertorio para abrirla: letra y acordes, partitura, audio, notas de la banda, tus notas y Practicar. Editar y Eliminar están en Opciones (consulta [[song-menu-actions]]).",
             "**Deshacer en lugar de “¿Seguro?”**: elimina una canción, un setlist o un equipo y **Deshacer** se queda abajo 10 segundos. Lo que usa un próximo bolo sigue preguntando antes, con el nombre de los bolos (ver [[edit-or-delete-a-song]], [[delete-a-setlist]], [[add-gear]]).",
             "**Para practicar, más ordenado**: Inicio muestra una línea por canción. Oculta una canción de Inicio y vuelve a encontrar todas sus notas en la página **Para practicar**, también desde Repertorio (ver [[stage-mode]]).",
@@ -519,7 +519,7 @@ const basics: AreaText = {
             ["**Accesos rápidos**", "**Repertorio**, **Miembros**, **Equipo**, **Tareas**, **Contratos**, **Estadísticas**", "**Repertorio**, **Miembros**, **Equipo**, **Tareas**"],
           ],
         },
-        { type: "p", text: "**Te toca** tiene una línea por cada cosa que te espera, y cada línea tiene su propio botón:" },
+        { type: "p", text: "**Te toca** tiene una línea por cada cosa que te espera. Un toque en cualquier parte de una línea hace lo que dice su botón:" },
         {
           type: "table",
           head: ["Línea", "Quién la ve", "Su botón"],
@@ -550,7 +550,7 @@ const basics: AreaText = {
           title: "Qué puedes tocar",
           items: [
             "**Calendario**, junto a **Siguiente**, abre el calendario.",
-            "En la tarjeta **Siguiente**, **Abrir** abre el evento y **Cómo llegar** abre el lugar en tu app de mapas.",
+            "Un toque en cualquier parte de la tarjeta **Siguiente**, o en **Abrir**, abre el evento; **Cómo llegar** abre el lugar en tu app de mapas.",
             "El día del evento la tarjeta dice **Hoy** y su botón grande es **Live**, que abre el evento en el Live ([[stage-mode]]).",
             "Una fila de **Próximamente** abre ese evento.",
             "**FECHAS CONFIRMADAS** y **PRÓXIMOS ENSAYOS** abren el calendario filtrado por ese tipo. **PRESUPUESTOS ACTIVOS** e **INGRESOS** (admins) abren las tarjetas de presupuestos y finanzas.",
@@ -559,7 +559,7 @@ const basics: AreaText = {
         },
         { type: "note", tone: "privacy", text: "Los miembros nunca ven en Inicio los cachés de los demás, los totales de los presupuestos ni los ingresos de la banda. Sus tarjetas de dinero solo cuentan sus propios cachés." },
         { type: "p", text: "¿No hay fechas a la vista? Debajo de **Siguiente**, los admins ven **No hay fechas próximas** con **Nuevo concierto** y **Fecha reservada**; los miembros ven **Aún no hay fechas nuevas**." },
-        { type: "p", text: "Una banda nueva sin nada previsto muestra a su admin **Empezar** con tres pasos: **Añade tus canciones**, **Invita a la banda** y **Añade tu primera fecha**. Los pasos desaparecen cuando la banda tiene canciones y un segundo miembro, o una primera fecha." },
+        { type: "p", text: "Una banda nueva sin nada previsto muestra a su admin **Empezar** con tres pasos: **Añade tus canciones**, **Invita a la banda** y **Añade tu primera fecha**; toca un paso para hacerlo. Los pasos desaparecen cuando la banda tiene canciones y un segundo miembro, o una primera fecha." },
         {
           type: "devices",
           rows: [

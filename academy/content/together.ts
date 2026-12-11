@@ -391,7 +391,7 @@ const together: AreaModule = {
           type: 'steps',
           items: [
             'Find the proposal on Home under **Your turn** (**Rehearsal proposal**) or in the **Calendar** under **Rehearsal scheduling**. Its card in the Calendar shows **Member rehearsal proposal**, **Proposed by**, the **Preferred days** and the note. You can also open it from the "New Rehearsal Proposal" notification.',
-            'Tap **Build poll** (in the notification sheet: **Build poll from proposal**). The poll builder opens with the topic as title, the note, and the preferred days preselected.',
+            'Tap the proposal card, or **Build poll** on it (in the notification sheet: **Build poll from proposal**). The poll builder opens with the topic as title, the note, and the preferred days preselected.',
             'Add date slots and publish as in [[create-a-rehearsal-poll]].',
             'Or tap **Decline** to close the proposal without a poll. In **Decline this proposal?**, optionally type a **Reason**, then tap **Decline**. The member who proposed it gets "Rehearsal proposal declined" (a notification and a push) with your reason.',
             'If you do nothing, the proposal leaves the list after the day shown in **Open until**.',
@@ -510,7 +510,7 @@ const together: AreaModule = {
           type: 'steps',
           title: 'From the poll card',
           items: [
-            'On Home, under **Your turn**, tap **Vote** on **Pick a rehearsal date**; or find the **Poll · Active** card in the **Calendar**. A badge says **Vote now**, **Voted** or **None work**.',
+            'On Home, under **Your turn**, tap **Pick a rehearsal date** (or its **Vote** button); or find the **Poll · Active** card in the **Calendar**. A badge says **Vote now**, **Voted** or **None work**.',
             'Tap each date pad that works for you. Tap it again to take the vote back. You can pick several dates.',
             'Tap **Details** to see every date with "{count}/{total} available", the **Top pick** and who voted. After you vote, the details close by themselves ("Closing in …s"); tap **Keep open** to stop that.',
             'If you voted and no date works after all, tap **None work** in the details.',

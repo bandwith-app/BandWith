@@ -32,6 +32,7 @@ import { personName } from '@/lib/personName';
 import { useT, dateName, intlLocale, shortWeekday } from '@/lib/i18n';
 import { serverErrorText } from '@/lib/deletionRefusal';
 import { clockRange } from '@/lib/clock';
+import { useCardOpen } from '@/app/hooks/useCardOpen';
 
 interface RehearsalPollCardProps {
   poll: RehearsalPoll;
@@ -80,6 +81,11 @@ export const RehearsalPollCard: React.FC<RehearsalPollCardProps> = ({
 
   // Status checks
   const isProposed = poll.status === 'proposed';
+  // A proposal: an admin's tap anywhere on the card builds the poll, as its
+  // button does (not while the Decline panel is open on it).
+  const proposalCard = useCardOpen(
+    isProposed && isAdmin && !showDeclineConfirm && onConvertProposal ? () => onConvertProposal(poll) : undefined,
+  );
   // Only what the database allows (073, 098): no vote pads for members not
   // invited to the poll, no Delete for a member once their proposal is a poll.
   const canVote = canVoteInPoll(poll, currentUserId);
@@ -262,7 +268,7 @@ export const RehearsalPollCard: React.FC<RehearsalPollCardProps> = ({
     const lastDay = proposalLastDay(poll.created_at, poll.preferred_days);
 
     return (
-      <Card className="w-full gap-4">
+      <Card {...proposalCard} className="w-full gap-4" data-testid="rehearsal-proposal-card">
         <div className="flex items-start justify-between gap-3">
           <div className="flex flex-col gap-1 min-w-0">
             <span className="flex items-center gap-2 bw-label-sm text-muted-foreground">
@@ -361,6 +367,7 @@ export const RehearsalPollCard: React.FC<RehearsalPollCardProps> = ({
               variant="dark"
               size="sm"
               fullWidth={false}
+              data-card-primary
               onClick={() => onConvertProposal?.(poll)}
               icon={<ArrowUpRight className="w-4 h-4" />}
             >
