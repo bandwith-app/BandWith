@@ -414,7 +414,8 @@ const RECIPES = {
   // The iPad composer: Club, a day next week (the month turns when it has to), Full band.
   'ipad-gig-composer': ['click:Create', 'wait:800', 'click:New gig', 'wait:1800', 'click:Club', NEXT_WEEK_DAY, 'wait:600', NEXT_WEEK_DAY, 'wait:600', 'click:Full band', 'wait:800', SCROLL_TOP],
   'music-repertoire': ['click:Repertoire', 'wait:1200'],
-  'music-setlist-editor': ['click:Repertoire', 'wait:800', 'click:Setlists', 'wait:800', 'click:Rooftop set', 'wait:1500', 'click:Add songs from library', 'wait:1200'],
+  // Rooftop set's two sets as blocks, each with its own Add songs (12-11, simpler sets).
+  'music-setlist-editor': ['click:Repertoire', 'wait:800', 'click:Setlists', 'wait:800', 'click:Rooftop set', 'wait:1500', 'scroll:Add songs to Set 1', 'wait:800'],
   'people-deputy-gigs': ['click:Settings', 'wait:1200', 'click:Deputy gigs', 'wait:1200'],
   'people-gear': ['click:Gear list', 'wait:1200'],
   // The quote cards start with the client ("Year-end gala: $4,700" is the pipeline's bar).

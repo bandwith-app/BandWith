@@ -163,8 +163,9 @@ describe('SetlistManagerView: saved only over the setlist as loaded', () => {
     fireEvent.click(await screen.findByRole('button', { name: /^setlists/i }));
     fireEvent.click(await screen.findByText('Rooftop Session'));
     await screen.findByDisplayValue('Rooftop Session');
-    const removes = await screen.findAllByRole('button', { name: 'Remove Empire State of Mind' });
-    expect(removes).toHaveLength(2);
+    // 12-11 set blocks: the rows are the shared SortableSongList (✕ "Remove song").
+    const removes = await screen.findAllByRole('button', { name: 'Remove song' });
+    expect(removes).toHaveLength(3);
     fireEvent.click(removes[0]);
     fireEvent.click(screen.getByRole('button', { name: /save setlist/i }));
     await waitFor(() => expect(svc.replaceSetlistSongs).toHaveBeenCalledTimes(1));

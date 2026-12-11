@@ -2124,7 +2124,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                     <p className="bw-body-sm text-muted-foreground">{t('Loading…')}</p>
                   ) : canEditSetlist ? (
                     <div className="bg-card rounded-[16px] p-4">
-                      <GigSetlistEditor draft={setlistDraft} templatesBandId={event.band_id} />
+                      <GigSetlistEditor draft={setlistDraft} templatesBandId={event.band_id} ownSetlistId={event.setlistId} />
                     </div>
                   ) : numSongs > 0 ? (
                     <ol className="bg-card rounded-[16px] px-4 py-1 flex flex-col">
@@ -2510,7 +2510,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                           </span>
                         </span>
                       )}
-                      <GigSetlistEditor draft={setlistDraft} templatesBandId={event.band_id} />
+                      <GigSetlistEditor draft={setlistDraft} templatesBandId={event.band_id} ownSetlistId={event.setlistId} />
                     </div>
                   ) : (
                   <button
@@ -3018,7 +3018,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
               />
             )}
 
-            {activeSheet === 'setlist' && canEditSetlist && <GigSetlistEditor draft={setlistDraft} layerZ={120} templatesBandId={event.band_id} />}
+            {activeSheet === 'setlist' && canEditSetlist && <GigSetlistEditor draft={setlistDraft} layerZ={120} templatesBandId={event.band_id} ownSetlistId={event.setlistId} />}
             {activeSheet === 'setlist' && !canEditSetlist && (
               <>
                 {numSongs > 0 ? (

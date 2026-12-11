@@ -1,24 +1,25 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Folder, Plus } from '@/app/components/icons';
-import { FormError, PillButton, Selector } from '@/app/components/bw/Form';
-import { SortableSongList } from '@/app/components/ui/SortableSongList';
+import { Folder } from '@/app/components/icons';
+import { FormError, PillButton } from '@/app/components/bw/Form';
 import { SongPicker, type PickedSong } from '@/app/components/ui/SongPicker';
-import { SetChooserSheet } from '@/app/components/ui/SetChooserSheet';
+import { SetBlocks } from '@/app/components/ui/SetBlocks';
+import { SavedSetlistSheet } from '@/app/components/ui/SavedSetlistSheet';
 import { cn } from '@/app/components/ui/utils';
 import { haptic } from '@/lib/haptics';
 import { useT } from '@/lib/i18n';
 import { supabase } from '@/lib/supabase';
 import { createSetlist, getSetlist, getSetlists, replaceSetlistSongs, type Setlist } from '@/lib/services/songs';
 import { diffSetlist, entriesFromRows, type SetlistEntry } from '@/lib/setlistChanges';
-import { setStartNumbers } from '@/lib/setlistOrder';
+import { addSongsToSet, moveSet as moveSetIn, removeSet as removeSetFrom, setNamesBySong } from '@/lib/setBlocks';
 import { notifySetlistSaved } from '@/lib/services/setlistNotify';
 import { userMessage } from '@/lib/userError';
 
 /**
  * The gig's setlist, edited right in its overview by the band admin
- * (Figma "Event detail", setlists admin-only since 074): long-press and drag
- * to reorder, ✕ to remove, Add songs into the set you pick. Nothing is
+ * (Figma "Event detail", setlists admin-only since 074): each set a block
+ * with its own Add songs, New set below, long-press and drag to reorder,
+ * ✕ to remove. A song is in the setlist once. Nothing is
  * written until Save; then the lineup gets one notification with what changed.
  */
 
@@ -99,8 +100,11 @@ export interface GigSetlistDraft {
   remove: (setUid: string, songUid: string) => void;
   /** Takes these songs out of a set (null: the first), e.g. unticked in the picker. */
   removeSongs: (setUid: string | null, songIds: string[]) => void;
+  /** Adds songs to a set; a song in another set moves there (once per setlist). */
   add: (setUid: string | null, picked: PickedSong[]) => void;
   addSet: () => string;
+  moveSet: (setUid: string, delta: -1 | 1) => void;
+  removeSet: (setUid: string) => void;
   /** Replaces the whole list (a saved setlist loaded as a template). */
   load: (songs: GigSetlistSong[]) => void;
   discard: () => void;
@@ -162,15 +166,16 @@ export function useGigSetlistDraft(opts: {
   );
   const add = useCallback(
     (setUid: string | null, picked: PickedSong[]) =>
-      update((prev) => {
-        const base = prev.length > 0 ? prev : [{ uid: newUid('set'), songs: [] }];
-        const target = (setUid && base.find((s) => s.uid === setUid)) || base[0];
-        const have = new Set(target.songs.map((sg) => sg.songId));
-        const extra = picked
-          .filter((p) => p.id && !have.has(p.id))
-          .map((p) => ({ uid: newUid('song'), songId: p.id, title: p.title, artist: p.artist || undefined }));
-        return base.map((s) => (s.uid === target.uid ? { ...s, songs: [...s.songs, ...extra] } : s));
-      }),
+      update((prev) =>
+        addSongsToSet<DraftSong, DraftSet>(
+          prev,
+          setUid,
+          picked
+            .filter((p) => p.id)
+            .map((p): DraftSong => ({ uid: newUid('song'), songId: p.id, title: p.title, artist: p.artist || undefined })),
+          () => ({ uid: newUid('set'), songs: [] }),
+        )
+      ),
     [update]
   );
   const addSet = useCallback(() => {
@@ -178,6 +183,8 @@ export function useGigSetlistDraft(opts: {
     update((prev) => [...prev, { uid, songs: [] }]);
     return uid;
   }, [update]);
+  const moveSet = useCallback((setUid: string, delta: -1 | 1) => update((prev) => moveSetIn(prev, setUid, delta)), [update]);
+  const removeSet = useCallback((setUid: string) => update((prev) => removeSetFrom(prev, setUid)), [update]);
   const load = useCallback((list: GigSetlistSong[]) => update(() => setsFromGigSongs(list)), [update]);
   const discard = useCallback(() => {
     setDraft(null);
@@ -241,34 +248,37 @@ export function useGigSetlistDraft(opts: {
     }
   }, [draft, saving, dirty, setlistId, bandId, eventId, eventTitle, onSaved, t, songs]);
 
-  return { sets, dirty, saving, error, reorder, remove, removeSongs, add, addSet, load, discard, save };
+  return { sets, dirty, saving, error, reorder, remove, removeSongs, add, addSet, moveSet, removeSet, load, discard, save };
 }
 
-/** The editable list: sets, songs, Add songs (into the set you pick). */
+/** The editable list: each set a block with its own Add songs (SetBlocks), New set, a saved setlist to start from. */
 export const GigSetlistEditor: React.FC<{
   draft: GigSetlistDraft;
   className?: string;
-  /** Stacking of the set chooser and song picker (above the sheet that holds the list). */
+  /** Stacking of the set menu, saved setlists and song picker (above the sheet that holds the list). */
   layerZ?: number;
-  /** The band's saved setlists, offered as templates (as the Edit page did). */
+  /** The band's saved setlists, offered to start from (as the Edit page did). */
   templatesBandId?: string | null;
-}> = ({ draft, className, layerZ = 120, templatesBandId }) => {
+  /** The gig's own setlist: not offered as a saved one. */
+  ownSetlistId?: string | null;
+}> = ({ draft, className, layerZ = 120, templatesBandId, ownSetlistId }) => {
   const t = useT();
   const { sets } = draft;
-  const [templates, setTemplates] = useState<Setlist[]>([]);
-  const [showTemplates, setShowTemplates] = useState(false);
+  const [saved, setSaved] = useState<Setlist[]>([]);
+  const [savedOpen, setSavedOpen] = useState(false);
   const [templateError, setTemplateError] = useState<string | null>(null);
   useEffect(() => {
     if (!templatesBandId) return;
     let cancelled = false;
     getSetlists(templatesBandId).then(({ data }) => {
-      if (!cancelled && data) setTemplates(data);
+      if (!cancelled && data) setSaved(data);
     });
     return () => {
       cancelled = true;
     };
   }, [templatesBandId]);
-  const loadTemplate = async (sl: Setlist) => {
+  const loadSaved = async (sl: Setlist) => {
+    setSavedOpen(false);
     const { data, error } = await getSetlist(sl.id);
     if (error) {
       setTemplateError(t('Couldn\'t load "{name}": {error}', { name: sl.name, error: error.message }));
@@ -282,85 +292,56 @@ export const GigSetlistEditor: React.FC<{
         .sort((a, b) => (a.set_number || 1) - (b.set_number || 1) || (a.position ?? 0) - (b.position ?? 0))
         .map((row) => ({ songId: row.song_id, setNumber: row.set_number || 1, title: row.song?.title || t('Untitled'), artist: row.song?.artist || undefined })),
     );
-    setShowTemplates(false);
   };
-  const [chooserOpen, setChooserOpen] = useState(false);
   const [pickerSet, setPickerSet] = useState<string | null>(null);
   const [pickerOpen, setPickerOpen] = useState(false);
   const total = sets.reduce((n, s) => n + s.songs.length, 0);
-  const visible = sets.filter((s) => s.songs.length > 0 || s.uid === pickerSet);
-  const starts = setStartNumbers(visible);
-  const titleOf = (uid: string | null) => {
-    const i = sets.findIndex((s) => s.uid === uid);
-    return t('Set {n}', { n: (i < 0 ? 0 : i) + 1 });
-  };
+  const hasSaved = saved.some((s) => s.id !== ownSetlistId);
+  const indexOf = (uid: string | null) => Math.max(0, sets.findIndex((s) => s.uid === uid));
+  const setName = (n: number) => t('Set {n}', { n });
 
   const openPicker = (setUid: string | null) => {
+    haptic.tap();
     setPickerSet(setUid);
     setPickerOpen(true);
-  };
-  // One set (or none yet): it is the one. More: ask which.
-  const startAdd = () => {
-    haptic.tap();
-    if (sets.length > 1) setChooserOpen(true);
-    else openPicker(sets[0]?.uid ?? null);
   };
 
   return (
     <div className={cn('flex flex-col gap-3', className)}>
-      {total > 1 && <p className="bw-label-xs text-muted-foreground">{t('Long-press a song and drag to reorder')}</p>}
-      {visible.map((set, i) => (
-        <div key={set.uid} className="flex flex-col gap-1">
-          {sets.length > 1 && <span className="bw-label-sm text-muted-foreground px-1">{titleOf(set.uid)}</span>}
-          <SortableSongList
-            songs={set.songs}
-            startNumber={starts[i]}
-            canReorder
-            label={titleOf(set.uid)}
-            onReorder={(list) => draft.reorder(set.uid, list)}
-            onRemove={(uid) => draft.remove(set.uid, uid)}
-          />
-        </div>
-      ))}
-      {templates.length > 0 && (total === 0 || showTemplates) && (
-        <div className="flex flex-col gap-2">
-          <span className="bw-label-sm text-muted-foreground">{total > 0 ? t('Replace with a template') : t('Load from templates')}</span>
-          <div className="flex flex-wrap gap-2">
-            {templates.map((sl) => (
-              <Selector key={sl.id} size="sm" selected={false} onClick={() => void loadTemplate(sl)}>
-                <Folder className="w-3.5 h-3.5" />
-                {sl.name}
-                {sl.song_count != null && <span className="opacity-60">({sl.song_count})</span>}
-              </Selector>
-            ))}
-          </div>
-        </div>
+      <SetBlocks
+        sets={sets}
+        canEdit
+        layerZ={layerZ}
+        onReorder={draft.reorder}
+        onRemoveSong={draft.remove}
+        onAddSongs={openPicker}
+        onNewSet={() => openPicker(draft.addSet())}
+        onMoveSet={draft.moveSet}
+        onRemoveSet={draft.removeSet}
+      />
+      {hasSaved && (
+        <PillButton
+          variant={total === 0 ? 'outline' : 'ghost'}
+          size="sm"
+          fullWidth={false}
+          className={total === 0 ? undefined : 'px-0 self-start'}
+          icon={<Folder className="w-4 h-4" />}
+          onClick={() => setSavedOpen(true)}
+        >
+          {total === 0 ? t('Start from a saved setlist') : t('Replace with a saved setlist')}
+        </PillButton>
       )}
       {templateError && <FormError>{templateError}</FormError>}
-      <div className="flex flex-wrap items-center gap-2">
-        <PillButton variant="outline" size="sm" fullWidth={false} icon={<Plus className="w-4 h-4" />} onClick={startAdd}>
-          {t('Add songs')}
-        </PillButton>
-        {templates.length > 0 && total > 0 && (
-          <PillButton variant="ghost" size="sm" fullWidth={false} icon={<Folder className="w-4 h-4" />} onClick={() => setShowTemplates((v) => !v)}>
-            {t('Templates')}
-          </PillButton>
-        )}
-      </div>
 
-      <SetChooserSheet
-        open={chooserOpen}
+      <SavedSetlistSheet
+        open={savedOpen}
+        setlists={saved}
+        bandId={templatesBandId}
+        excludeId={ownSetlistId}
+        replacing={total > 0}
         zIndex={layerZ}
-        sets={sets.map((s) => ({ uid: s.uid, title: titleOf(s.uid), count: s.songs.length }))}
-        onClose={() => setChooserOpen(false)}
-        onChoose={(uid) => {
-          setChooserOpen(false);
-          openPicker(uid);
-        }}
-        onNewSet={() => {
-          setChooserOpen(false);
-          openPicker(draft.addSet());
-        }}
+        onPick={(sl) => void loadSaved(sl)}
+        onClose={() => setSavedOpen(false)}
       />
       {typeof document !== 'undefined' &&
         createPortal(
@@ -369,8 +350,9 @@ export const GigSetlistEditor: React.FC<{
               isOpen
               multiSelect
               zIndex={layerZ + 2}
-              overline={titleOf(pickerSet)}
+              overline={sets.length > 1 ? setName(indexOf(pickerSet) + 1) : t('Setlist')}
               selectedIds={(sets.find((s) => s.uid === pickerSet) ?? sets[0])?.songs.map((sg) => sg.songId) ?? []}
+              elsewhere={setNamesBySong(sets, pickerSet ?? sets[0]?.uid ?? null, setName)}
               onClose={() => setPickerOpen(false)}
               onSelect={(song) => draft.add(pickerSet, [song])}
               // Unticking an "In set" song takes it out (Update setlist).

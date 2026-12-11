@@ -254,7 +254,7 @@ const gigs: AreaText = {
           title: "Étape 3 · Vérifier et confirmer",
           items: [
             "Vérifie la carte de résumé : titre, date et horaires, salle et line-up. Touche **Line-up** ou **Date et salle** pour revenir en arrière.",
-            "Ouvre **Setlist et morceaux** pour ajouter des morceaux (facultatif). Charge une setlist enregistrée sous **Charger un modèle**, ou touche **Ajouter morceaux** pour choisir dans ta bibliothèque. **Ajouter un set** ajoute un autre set. Voir [[build-a-setlist]].",
+            "Ouvre **Setlist et morceaux** pour ajouter des morceaux (facultatif). Touche **Partir d'une setlist enregistrée**, ou **Ajouter morceaux** pour choisir dans ta bibliothèque. **Nouveau set** ajoute un autre set, avec son propre **Ajouter des morceaux au Set …**. Voir [[build-a-setlist]].",
             "Ouvre **Logistique, invités et cadre** (facultatif) : **Cadre** (**Intérieur** ou **Extérieur**), **Invités estimés** et **Durée de la prestation**.",
             "Ouvre **Tâches et notes pour le groupe** (facultatif) : charge une liste sous **Charger une liste de tâches**, saisis des tâches et touche **Ajouter**, et écris des **Notes pour le groupe** pour l’itinéraire ou les détails.",
             "Touche **Créer le concert**.",
@@ -695,12 +695,12 @@ const gigs: AreaText = {
         {
           type: "roles",
           rows: [
-            { role: "admin", text: "Modifie la setlist ici : réordonne, **Ajouter morceaux**, ou **Charger un modèle** tant qu’elle est vide (aussi sur un concert passé, dans la feuille)." },
+            { role: "admin", text: "Modifie la setlist ici : réordonne, **Ajouter morceaux** dans un set, **Nouveau set**, ou **Partir d'une setlist enregistrée** (aussi sur un concert passé, dans la feuille)." },
             { role: "member", text: "Voit la setlist en lecture seule. Sans setlist : **L’admin du groupe n’a pas encore ajouté de setlist.**" },
           ],
         },
         { type: "note", tone: "tip", text: "La setlist est gardée sur le téléphone. Dans une salle sans réseau, le Live a toujours les morceaux. Si elle n’a jamais été chargée, la section le signale." },
-        { type: "p", text: "Pour créer des setlists de zéro, gérer les sets et les modèles, voir [[build-a-setlist]]." },
+        { type: "p", text: "Pour créer des setlists de zéro, gérer les sets et les setlists enregistrées, voir [[build-a-setlist]]." },
       ],
     },
     {
@@ -1701,7 +1701,7 @@ const gigs: AreaText = {
     { q: "Pourquoi un concert a-t-il disparu de mon calendrier ?", a: "Tu l’as refusé ou tu t’es retiré, un admin t’a retiré du line-up, ou le concert a été supprimé. Un concert repassé en devis quitte aussi le calendrier des membres.", roles: ["member"] },
     { q: "Mon concert finit à 2 h. Va-t-il passer dans les concerts passés à minuit ?", a: "Non. Un concert dont l’heure de fin est plus tôt que le début dépasse minuit et reste à venir jusqu’à la fin du concert." },
     { q: "Comment confirmer la date avant que le cachet soit fixé ?", a: "Active **Cachet à définir** dans l’assistant. Le concert est confirmé et les invitations indiquent que le cachet reste à discuter. Fixe les cachets plus tard avec le crayon de la carte du cachet (**Modifier le cachet**).", roles: ["admin"] },
-    { q: "Puis-je dupliquer un concert ?", a: "Pas pour l’instant. Crée un nouveau concert et charge la même setlist depuis **Charger un modèle** et les mêmes tâches depuis **Charger une liste de tâches**.", roles: ["admin"] },
+    { q: "Puis-je dupliquer un concert ?", a: "Pas pour l’instant. Crée un nouveau concert et charge la même setlist depuis **Partir d'une setlist enregistrée** et les mêmes tâches depuis **Charger une liste de tâches**.", roles: ["admin"] },
     { q: "Comment annuler un concert ?", a: "Supprime-le : ouvre le concert, touche **Options**, **Supprimer ce concert**, puis **Oui, supprimer**. Le line-up reçoit une annulation. S’il repart en négociation, utilise plutôt **Repasser en devis** (aussi dans **Options**).", roles: ["admin"] },
     { q: "Mon groupe voit-il mes concerts perso ?", a: "Non. Il voit seulement que tu es occupé ce jour-là, dans les décomptes de disponibilité." },
     { q: "Qui voit mes brouillons de concert ?", a: "Toi seul. Les brouillons te suivent sur tes autres appareils, mais personne d’autre ne les reçoit tant que tu n’as pas créé le concert.", roles: ["admin"] },

@@ -57,8 +57,8 @@ describe('SetlistManagerView permissions', () => {
     expect(screen.queryByRole('button', { name: /new setlist/i })).toBeNull();
     expect(screen.queryByRole('button', { name: /delete setlist/i })).toBeNull();
     expect(screen.queryByRole('button', { name: /save setlist/i })).toBeNull();
-    expect(screen.queryByText(/add songs from library/i)).toBeNull();
-    expect(screen.queryByRole('button', { name: /remove o sole mio/i })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^add songs$/i })).toBeNull();
+    expect(screen.queryByRole('button', { name: /remove song/i })).toBeNull();
     expect(screen.getAllByText('O sole mio').length).toBeGreaterThan(0);
   });
 
@@ -68,7 +68,7 @@ describe('SetlistManagerView permissions', () => {
     await openEditorOptions();
     await waitFor(() => expect(screen.getByRole('button', { name: /delete setlist/i })).toBeTruthy());
     expect(screen.getByRole('button', { name: /save setlist/i })).toBeTruthy();
-    expect(screen.getByRole('button', { name: /remove o sole mio/i })).toBeTruthy();
-    expect(screen.getByText(/add songs from library/i)).toBeTruthy();
+    expect(screen.getByRole('button', { name: /remove song/i })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /^add songs$/i })).toBeTruthy();
   });
 });

@@ -254,7 +254,7 @@ const gigs: AreaText = {
           title: "Passo 3 · Controlla e conferma",
           items: [
             "Controlla la scheda di riepilogo: titolo, data e orari, locale e formazione. Tocca **Formazione** o **Data e locale** per tornare indietro.",
-            "Apri **Scaletta e brani** per aggiungere brani (facoltativo). Carica una scaletta salvata da **Carica da un modello**, oppure tocca **Aggiungi brani** per sceglierli dalla tua libreria. **Aggiungi set** aggiunge un altro set. Vedi [[build-a-setlist]].",
+            "Apri **Scaletta e brani** per aggiungere brani (facoltativo). Tocca **Parti da una scaletta salvata**, oppure **Aggiungi brani** per sceglierli dalla tua libreria. **Nuovo set** aggiunge un altro set, con il suo **Aggiungi brani al Set …**. Vedi [[build-a-setlist]].",
             "Apri **Logistica, ospiti e ambiente** (facoltativo): **Ambiente** (**Interno** o **Esterno**), **Ospiti stimati** e **Durata dell’esibizione**.",
             "Apri **Attività e note per la band** (facoltativo): carica una lista da **Carica una lista di attività**, scrivi le attività e tocca **Aggiungi**, e scrivi le **Note per la band** con indicazioni o dettagli.",
             "Tocca **Crea gig**.",
@@ -695,12 +695,12 @@ const gigs: AreaText = {
         {
           type: "roles",
           rows: [
-            { role: "admin", text: "Modifica la scaletta qui: riordina, **Aggiungi brani**, o **Carica da un modello** finché è vuota (anche su un gig passato, nel foglio)." },
+            { role: "admin", text: "Modifica la scaletta qui: riordina, **Aggiungi brani** a un set, **Nuovo set**, o **Parti da una scaletta salvata** (anche su un gig passato, nel foglio)." },
             { role: "member", text: "Vede la scaletta in sola lettura. Se non c’è: **L’admin della band non ha ancora collegato una scaletta.**" },
           ],
         },
         { type: "note", tone: "tip", text: "La scaletta resta salvata sul telefono. In un locale senza segnale Live ha comunque i brani. Se non è mai stata caricata, la sezione lo dice." },
-        { type: "p", text: "Per creare scalette da zero, set e modelli, vedi [[build-a-setlist]]." },
+        { type: "p", text: "Per creare scalette da zero, set e scalette salvate, vedi [[build-a-setlist]]." },
       ],
     },
     {
@@ -1701,7 +1701,7 @@ const gigs: AreaText = {
     { q: "Perché un gig è sparito dal mio calendario?", a: "L’hai rifiutato o ti sei ritirato, un admin ti ha tolto dalla formazione, oppure il gig è stato eliminato. Anche un gig tornato a essere un preventivo sparisce dal calendario dei membri.", roles: ["member"] },
     { q: "Il mio show finisce alle 2 di notte. A mezzanotte risulterà passato?", a: "No. Un gig con l’orario di fine prima di quello di inizio va oltre la mezzanotte e resta in arrivo finché lo show non finisce." },
     { q: "Come confermo la data prima di aver concordato il compenso?", a: "Attiva **Compenso da definire** nella procedura. Il gig è confermato e gli inviti dicono che il compenso è da definire. Imposta i compensi più tardi con la matita sulla scheda del compenso (**Modifica compenso**).", roles: ["admin"] },
-    { q: "Posso duplicare un gig?", a: "Per ora no. Crea un nuovo gig e carica la stessa scaletta da **Carica da un modello** e le stesse attività da **Carica una lista di attività**.", roles: ["admin"] },
+    { q: "Posso duplicare un gig?", a: "Per ora no. Crea un nuovo gig e carica la stessa scaletta da **Parti da una scaletta salvata** e le stesse attività da **Carica una lista di attività**.", roles: ["admin"] },
     { q: "Come annullo un gig?", a: "Eliminalo: apri il gig, tocca **Opzioni**, **Elimina questo gig**, poi **Sì, elimina**. La formazione riceve l’avviso di annullamento. Se invece torna in trattativa, usa **Torna a preventivo** (sempre in **Opzioni**).", roles: ["admin"] },
     { q: "La mia band vede i miei gig personali?", a: "No. Vede solo che quel giorno sei occupato, nei conteggi delle disponibilità." },
     { q: "Chi vede le bozze dei miei gig?", a: "Solo tu. Le bozze ti seguono sugli altri tuoi dispositivi, ma nessun altro le riceve finché non crei il gig.", roles: ["admin"] },

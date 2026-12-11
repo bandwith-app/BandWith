@@ -254,7 +254,7 @@ const gigs: AreaText = {
           title: "Schritt 3 · Prüfen & bestätigen",
           items: [
             "Prüfe die Übersichtskarte: Titel, Datum und Zeiten, Location und Besetzung. Tippe auf **Besetzung** oder **Datum & Location**, um zurückzugehen.",
-            "Öffne **Setlist & Songs**, um Songs hinzuzufügen (optional). Lade eine gespeicherte Setlist über **Aus Vorlagen laden** oder tippe auf **Songs hinzufügen**, um aus deiner Bibliothek zu wählen. **Set hinzufügen** fügt ein weiteres Set hinzu. Siehe [[build-a-setlist]].",
+            "Öffne **Setlist & Songs**, um Songs hinzuzufügen (optional). Tippe auf **Mit einer gespeicherten Setlist starten** oder auf **Songs hinzufügen**, um aus deiner Bibliothek zu wählen. **Neues Set** fügt ein weiteres Set hinzu, mit eigenem **Songs zu Set … hinzufügen**. Siehe [[build-a-setlist]].",
             "Öffne **Logistik, Gäste & Ort** (optional): **Ort** (**Drinnen** oder **Draußen**), **Geschätzte Gäste** und **Spieldauer**.",
             "Öffne **Aufgaben & Band-Notizen** (optional): Lade eine Liste über **To-do-Liste laden**, tippe Aufgaben ein und tippe auf **Hinzufügen**, und schreib **Band-Notizen** für Anfahrt oder Details.",
             "Tippe auf **Gig erstellen**.",
@@ -695,12 +695,12 @@ const gigs: AreaText = {
         {
           type: "roles",
           rows: [
-            { role: "admin", text: "Bearbeitet die Setlist hier: umsortieren, **Songs hinzufügen** oder **Aus Vorlagen laden**, solange sie leer ist (auch bei einem vergangenen Gig, im Fenster)." },
+            { role: "admin", text: "Bearbeitet die Setlist hier: umsortieren, **Songs hinzufügen** zu einem Set, **Neues Set** oder **Mit einer gespeicherten Setlist starten** (auch bei einem vergangenen Gig, im Fenster)." },
             { role: "member", text: "Sieht die Setlist nur zum Lesen. Ohne Setlist: **Der Band-Admin hat noch keine Setlist angehängt.**" },
           ],
         },
         { type: "note", tone: "tip", text: "Die Setlist wird auf dem Handy gespeichert. In einer Location ohne Empfang hat Live die Songs trotzdem. Wurde sie nie geladen, sagt der Abschnitt das." },
-        { type: "p", text: "Wie du Setlists von Grund auf baust, mit Sets und Vorlagen, steht in [[build-a-setlist]]." },
+        { type: "p", text: "Wie du Setlists von Grund auf baust, mit Sets und gespeicherten Setlists, steht in [[build-a-setlist]]." },
       ],
     },
     {
@@ -1701,7 +1701,7 @@ const gigs: AreaText = {
     { q: "Warum ist ein Gig aus meinem Kalender verschwunden?", a: "Du hast abgesagt oder bist ausgestiegen, ein Admin hat dich aus der Besetzung genommen, oder der Gig wurde gelöscht. Auch ein Gig, der wieder zum Angebot wurde, verschwindet aus den Kalendern der Mitglieder.", roles: ["member"] },
     { q: "Meine Show endet um 2 Uhr nachts. Wird sie um Mitternacht als vergangen angezeigt?", a: "Nein. Ein Gig, dessen Endzeit vor dem Beginn liegt, geht über Mitternacht und bleibt anstehend, bis die Show endet." },
     { q: "Wie bestätige ich das Datum, bevor die Gage feststeht?", a: "Schalte im Assistenten **Gage noch offen** ein. Der Gig ist bestätigt, und die Einladungen sagen, dass die Gage noch besprochen wird. Die Gagen legst du später mit dem Stift auf der Gagen-Karte fest (**Gage bearbeiten**).", roles: ["admin"] },
-    { q: "Kann ich einen Gig duplizieren?", a: "Im Moment nicht. Erstelle einen neuen Gig und lade dieselbe Setlist über **Aus Vorlagen laden** und dieselben Aufgaben über **To-do-Liste laden**.", roles: ["admin"] },
+    { q: "Kann ich einen Gig duplizieren?", a: "Im Moment nicht. Erstelle einen neuen Gig und lade dieselbe Setlist über **Mit einer gespeicherten Setlist starten** und dieselben Aufgaben über **To-do-Liste laden**.", roles: ["admin"] },
     { q: "Wie sage ich einen Gig ab?", a: "Lösch ihn: Öffne den Gig, tippe auf **Optionen**, auf **Diesen Gig löschen** und dann auf **Ja, löschen**. Die Besetzung bekommt eine Absage. Geht er zurück in die Verhandlung, nutze stattdessen **Zurück zum Angebot** (auch in **Optionen**).", roles: ["admin"] },
     { q: "Sieht meine Band meine privaten Gigs?", a: "Nein. Sie sieht in den Verfügbarkeitszahlen nur, dass du an dem Tag beschäftigt bist." },
     { q: "Wer sieht meine Gig-Entwürfe?", a: "Nur du. Entwürfe folgen dir auf deine anderen Geräte, aber niemand sonst bekommt sie, bis du den Gig erstellst.", roles: ["admin"] },

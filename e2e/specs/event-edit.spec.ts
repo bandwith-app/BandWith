@@ -6,6 +6,7 @@ import {
   lineupList,
   openEditor,
   saveSheet,
+  savedSetlistButton,
   sectionEdit,
   showGigSetlist,
 } from '../support/event';
@@ -165,11 +166,11 @@ test.describe('admin edits a gig from its overview', () => {
     await expect(eventDetail(app).getByText(app.t('To be discussed'), { exact: true })).toBeVisible();
   });
 
-  test('setlist: loading a template replaces the songs once saved', async ({ app }) => {
+  test('setlist: loading a saved setlist replaces the songs once saved', async ({ app }) => {
     await showGigSetlist(app);
     const detail = eventDetail(app);
-    await detail.getByRole('button', { name: app.t('Templates'), exact: true }).click();
-    await detail.getByRole('button', { name: /Wedding — dinner \+ party/i }).click();
+    await savedSetlistButton(app, detail).click();
+    await app.page.getByRole('button', { name: /Wedding — dinner \+ party/i }).last().click();
     await expect(detail.getByRole('button', { name: 'Reorder I Wish' })).toBeVisible();
     await expect(detail.getByRole('button', { name: 'Reorder Superstition' })).toHaveCount(0);
     await app.page.getByRole('button', { name: app.t('Save'), exact: true }).last().click();
@@ -259,11 +260,12 @@ test.describe('admin edits a rehearsal from its overview', () => {
     expect(db.event_members.filter((m) => m.event_id === EVENT_IDS.weeklyRehearsal)).toHaveLength(1);
   });
 
-  test('focus songs: loading a template is saved and shown on the overview', async ({ app }) => {
+  test('focus songs: loading a saved setlist is saved and shown on the overview', async ({ app }) => {
     await sectionEdit(app, 'FOCUS SONGS').click();
     const sheet = app.page.getByRole('dialog').last();
     await expect(sheet).toBeVisible();
-    await sheet.getByRole('button', { name: /Rooftop set/i }).click();
+    await savedSetlistButton(app, sheet).click();
+    await app.page.getByRole('button', { name: /Rooftop set/i }).last().click();
     await expect(sheet.getByRole('button', { name: 'Reorder Superstition' })).toBeVisible();
     await sheet.getByRole('button', { name: app.t('Save'), exact: true }).click();
     await app.settle();
