@@ -33,6 +33,7 @@
   'use strict';
   var FLAG = 'bw-maestro';
   var DB_KEY = 'bw-demo-db-v7';
+  var PENDING_KEY = 'bw-maestro-pending';
   var ME = '10000001-0000-4000-8000-000000000001';
 
   // Fixed clock (Date only; timers untouched), same moment as the e2e suite.
@@ -125,22 +126,14 @@
     /* storage blocked */
   }
 
-  function apply(url) {
-    var u;
-    try {
-      u = new URL(url);
-    } catch (e) {
-      return;
-    }
-    if (!/maestro/.test(u.pathname + u.host)) return;
-    var p = u.searchParams;
-    // blur=1: close the on-screen keyboard (iOS: a tap outside a field
-    // doesn't blur it in WKWebView, and Maestro's hideKeyboard can't).
-    if (p.get('blur') === '1') {
-      if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
-      return;
-    }
-    var db = JSON.parse(localStorage.getItem(DB_KEY) || '{}');
+  // Applies a setup link's database changes (role, signout, pending) to the
+  // stored demo database. Returns false while the app hasn't created that
+  // database yet: right after clearState the link can arrive before the app
+  // has seeded it, and a change written to an empty object would be lost.
+  function applyData(p) {
+    var raw = localStorage.getItem(DB_KEY);
+    var db = raw ? JSON.parse(raw) : null;
+    if (!db || !db.band_members) return false;
     var role = p.get('role');
     if (role === 'admin' || role === 'member') {
       (db.band_members || []).forEach(function (m) {
@@ -165,6 +158,49 @@
       });
     }
     localStorage.setItem(DB_KEY, JSON.stringify(db));
+    return true;
+  }
+
+  // The app keeps the demo database in memory and writes it back on its own
+  // saves, so a change made while it runs can be overwritten before the
+  // reload. The link is kept and applied again when the page loads, before
+  // the app reads the database (this script runs first).
+  try {
+    var kept = localStorage.getItem(PENDING_KEY);
+    if (kept) {
+      localStorage.removeItem(PENDING_KEY);
+      applyData(new URLSearchParams(kept));
+    }
+  } catch (e) {
+    /* storage blocked */
+  }
+
+  function apply(url, tries) {
+    var u;
+    try {
+      u = new URL(url);
+    } catch (e) {
+      return;
+    }
+    if (!/maestro/.test(u.pathname + u.host)) return;
+    var p = u.searchParams;
+    // blur=1: close the on-screen keyboard (iOS: a tap outside a field
+    // doesn't blur it in WKWebView, and Maestro's hideKeyboard can't).
+    if (p.get('blur') === '1') {
+      if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+      return;
+    }
+    if (!applyData(p)) {
+      // Not seeded yet: try again until it is (up to 20 s).
+      tries = (tries || 0) + 1;
+      if (tries < 80)
+        setTimeout(function () {
+          apply(url, tries);
+        }, 250);
+      return;
+    }
+    var role = p.get('role');
+    localStorage.setItem(PENDING_KEY, u.search.slice(1));
     var reload = function () {
       location.reload();
     };
