@@ -159,7 +159,7 @@ describe('pricing page: founding bands', () => {
   });
 
   it('says who qualifies and the three steps', () => {
-    expect(found?.textContent).toMatch(/at least one rehearsal or gig during the beta/);
+    expect(found?.textContent).toMatch(/at least one rehearsal or gig before the official launch/);
     expect(found?.textContent).toMatch(/No minimum number of members/);
     const steps = [...(found?.querySelectorAll('.prfound__steps > li') ?? [])].map((li) => li.textContent);
     expect(steps).toHaveLength(3);

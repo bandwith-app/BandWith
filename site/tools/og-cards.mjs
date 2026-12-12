@@ -27,7 +27,7 @@ const walk = (d) => readdirSync(d).flatMap((f) => {
 });
 
 /** Only the logo stays in the header; the cards that come up (language, cookies, store) stay away. */
-const CARD_CSS = `.nav nav,.nav .btn,#burger,.lsg,.cns,.sb,.iab,.cap-line{display:none!important}.nav{transform:none!important}html{scrollbar-width:none}`;
+const CARD_CSS = `.nav nav,.nav .btn,#burger,.lsg,.cns,.sb,.iab{display:none!important}.nav{transform:none!important}html{scrollbar-width:none}`;
 
 const pages = walk(DIST).filter((f) => !f.includes(`${path.sep}404`));
 mkdirSync(OUT, { recursive: true });

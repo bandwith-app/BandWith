@@ -145,7 +145,7 @@ export const COMPARE: [string, string, string, string][] = [
 
 /** Founding bands (§0.4): right after the cards, on the same Monthly / Yearly switch. */
 export const FOUNDING = {
-  who: 'A band that created at least one rehearsal or gig during the beta is a founding band. No minimum number of members.',
+  who: 'A band that created at least one rehearsal or gig before the official launch is a founding band. No minimum number of members.',
   /** The three steps, [when, what]. */
   steps: [
     ['At the launch', `${F.founding.months} months of Pro, free.`],

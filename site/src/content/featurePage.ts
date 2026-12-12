@@ -61,7 +61,7 @@ export function featurePage(slug: string) {
   return `
 <section class="hero fh" id="top"><canvas id="gl" aria-hidden="true"></canvas><div class="ht"><a class="back" href="/app/"><i data-i="left"></i>The app</a>
   <h1>${P.hero.heading.lines.map((l, i) => `<span class="l${i ? ' w' : ''}"><b>${esc(l)}</b></span>`).join(' ')}</h1></div>
-  <div class="say"><p>${esc(P.hero.lead)}</p><div class="cta">${demo ? `<a class="btn big" href="#try"><span>Try it here</span><i data-i="down"></i></a>` : `<a class="btn big" href="#how"><span>See how it works</span><i data-i="down"></i></a>`}<a class="btn big g" href="${signupUrl('site-hero')}" data-web-cta><span>Start free</span></a><a class="btn big g cta-full" href="/get/#waitlist"><span>Join the waitlist</span></a></div></div>
+  <div class="say"><p>${esc(P.hero.lead)}</p><div class="cta">${demo ? `<a class="btn big" href="#try"><span>Try it here</span><i data-i="down"></i></a>` : `<a class="btn big" href="#how"><span>See how it works</span><i data-i="down"></i></a>`}<a class="btn big g" href="${signupUrl('site-hero')}" data-web-cta><span>Start free</span></a></div></div>
 </section>
 <section class="flow" id="how"><div class="st"><div class="ftx"><h2>${lines(P.flow.heading)}</h2><ol>${steps.map((s) => `<li data-shot="${s.shot}" data-r="${s.region}" data-top="${top(s.shot, 'phone')}"><button type="button" class="stp">${esc(s.title)}</button><div class="bd"><p>${esc(s.body)}</p></div><div class="mcrop">${crop(s.shot, s.region, 'phone', s.title)}</div></li>`).join('')}</ol></div>
   <div class="fph" aria-hidden="true"><div class="dev dmob" id="fdev"><div class="dv"></div></div><div class="lens" id="lens"></div></div></div></section>

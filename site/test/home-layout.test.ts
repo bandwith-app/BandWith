@@ -29,9 +29,7 @@ describe('generic device names in the hero, the menu and CH 11', () => {
 
   it('the hero and the home’s last screen say phone, tablet, computer', () => {
     expect(text(doc.querySelector('.hero'))).not.toMatch(BRANDS);
-    const k = doc.querySelector('#end [data-cap-beta]')!;
-    expect(text(k)).toBe('Open beta · Phone · Tablet · Computer');
-    expect(k.getAttribute('data-cap-beta')).toBe('Private beta · Phone · Tablet · Computer');
+    expect(text(doc.querySelector('#end .endk'))).toBe('Phone · Tablet · Computer');
   });
 
   it('the menu and the footer name no brand of device', () => {
@@ -48,12 +46,12 @@ describe('generic device names in the hero, the menu and CH 11', () => {
 /**
  * The rest of the site follows (owner 12-05, "Sì, toglili"): no device brand
  * in what a visitor reads or hears, in any language. Installing names the
- * store instead: Apple (TestFlight), Android (Google Play), Web. Structured data for
+ * store instead: Apple (the App Store), Android (Google Play), Web. Structured data for
  * search engines (JSON-LD operatingSystem) is not visitor copy.
  */
 describe('generic device names on every page', () => {
   const BRANDS = /\b(iPhone|iPad|iOS|iPadOS|Surface Duo)\b|\bDuo (closed|book|laptop)\b/;
-  const ATTRS = ['alt', 'aria-label', 'title', 'data-cap', 'data-alt', 'data-cap-beta', 'placeholder'];
+  const ATTRS = ['alt', 'aria-label', 'title', 'data-alt', 'placeholder'];
   const readable = (d: Document) => {
     d.querySelectorAll('script, style, template').forEach((n) => n.remove());
     const attrs = [...d.querySelectorAll('*')].flatMap((el) => ATTRS.map((a) => el.getAttribute(a) ?? ''));

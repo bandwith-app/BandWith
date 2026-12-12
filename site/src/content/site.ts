@@ -11,7 +11,7 @@ export const APP_URL = 'https://app.bandwith.fun';
  * along in the address (src/lib/authCallback.ts). A new spot goes in this list
  * first: test/conversion.test.ts refuses any other value on a page.
  */
-export const SIGNUP_SPOTS = ['site-hero', 'site-nav', 'site-menu', 'site-get-web', 'site-footer', 'site-poll', 'site-pricing'] as const;
+export const SIGNUP_SPOTS = ['site-hero', 'site-nav', 'site-menu', 'site-get-web', 'site-get-ios', 'site-footer', 'site-poll', 'site-pricing'] as const;
 export type SignupSpot = (typeof SIGNUP_SPOTS)[number];
 export const signupUrl = (spot: SignupSpot) => `${APP_URL}/?start=signup&src=${spot}`;
 
@@ -52,8 +52,6 @@ export const SHOT_SIZE: Record<ShotDevice, [width: number, height: number]> = {
   phone: [780, 1688], tablet: [1600, 1112], web: [1800, 1125], duoClosed: [780, 1135], duoBook: [1600, 1126], duoLaptop: [900, 1280],
 };
 
-/** Apple door: TestFlight's public link (it installs TestFlight first). */
-export const TESTFLIGHT_URL = 'https://testflight.apple.com/join/8zJGuprA';
 
 /** Android door: the Google Play listing of the Play build (the GitHub APK is retired: docs/plans/apk-to-play.md). */
 export const PLAY_URL = 'https://play.google.com/store/apps/details?id=fun.bandwith.app';

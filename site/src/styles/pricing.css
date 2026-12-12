@@ -6,8 +6,8 @@
 .prhead { padding: calc(var(--nav-h) + clamp(64px, 12vh, 120px)) 0 clamp(32px, 5vh, 56px); }
 .prhead__title { font-size: clamp(52px, 9vw, 152px); max-width: 12ch; }
 .prhead__lead { margin: 32px 0 0; max-width: 34em; }
-.prhead__beta { display: flex; align-items: flex-start; gap: 10px; margin: 24px 0 0; max-width: 46em; font-size: 15px; line-height: 1.45; color: var(--fg-2); }
-.prhead__beta .cap-line__led { margin-top: calc((1.45em - 7px) / 2); }
+.prhead__note { display: flex; align-items: flex-start; gap: 10px; margin: 24px 0 0; max-width: 46em; font-size: 15px; line-height: 1.45; color: var(--fg-2); }
+.prhead__note .cap-line__led { margin-top: calc((1.45em - 7px) / 2); }
 
 /* The cards: Free on card, Pro on lime (the one most bands that pay need), Bandleader on card. */
 .prplans { padding-bottom: clamp(40px, 6vh, 72px); }

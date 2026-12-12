@@ -64,22 +64,15 @@ describe('home hero', () => {
     expect(target.querySelector('#try-demo [data-stage-demo]')).not.toBeNull();
   });
 
-  it('open spots gone: the waitlist takes the button’s place (html.is-full)', () => {
-    const full = hero.querySelector<HTMLAnchorElement>('.cta .cta-full')!;
-    expect(text(full)).toBe('Join the waitlist');
-    expect(full.getAttribute('href')).toBe('/get/#waitlist');
-    expect(full.previousElementSibling).toBe(hero.querySelector('#cta'));
-    const css = read('src/look/frame.css');
-    expect(css).toContain('.cta-full{display:none!important}');
-    expect(css).toContain('html.is-full [data-web-cta]{display:none!important}');
-    expect(css).toContain('html.is-full .cta-full{display:inline-flex!important}');
+  it('official (12-11): no waitlist button anywhere, the sign-up is always the way in', () => {
+    for (const rel of FILES) expect(page(rel).querySelector('.cta-full, a[href*="#waitlist"]'), rel).toBeNull();
+    expect(read('src/look/frame.css')).not.toContain('is-full');
   });
 
   for (const lang of ['it', 'es'] as const) {
     it(`/${lang}/: the same links, the site ones in ${lang}`, () => {
       const h = page('index.html', lang).querySelector('.hero')!;
       expect(h.querySelector('[data-web-cta]')!.getAttribute('href')).toBe(signupUrl('site-hero'));
-      expect(h.querySelector('.cta-full')!.getAttribute('href')).toBe(`/${lang}/get/#waitlist`);
       expect(text(h.querySelector('#say b'))).not.toBe('The free app for gigging bands.');
     });
   }
@@ -99,7 +92,7 @@ describe('every link to the app’s sign-up names its spot', () => {
 
   it('the src says where the link is', () => {
     const where = (l: (typeof links)[number]) =>
-      l.a.closest('.hero') ? 'site-hero' : l.a.closest('.nav') ? 'site-nav' : l.a.closest('#end') ? 'site-footer' : l.a.closest('#web') ? 'site-get-web' : l.a.closest('[data-rp-next]') ? 'site-poll' : l.a.closest('.prplans') ? 'site-pricing' : 'elsewhere';
+      l.a.closest('.hero') ? 'site-hero' : l.a.closest('.nav') ? 'site-nav' : l.a.closest('#end') ? 'site-footer' : l.a.closest('#web') ? 'site-get-web' : l.a.closest('#ios') ? 'site-get-ios' : l.a.closest('[data-rp-next]') ? 'site-poll' : l.a.closest('.prplans') ? 'site-pricing' : 'elsewhere';
     for (const l of links) expect(l.src, `${l.rel}: ${text(l.a)}`).toBe(where(l));
   });
 
@@ -107,7 +100,7 @@ describe('every link to the app’s sign-up names its spot', () => {
     for (const rel of FILES) {
       const own = links.filter((l) => l.rel === rel).map((l) => l.src).sort();
       const hero = rel === 'index.html' || rel === 'app/index.html' || rel.startsWith('features/') ? ['site-hero'] : [];
-      const extra = rel === 'index.html' ? ['site-footer'] : rel === 'get/index.html' ? ['site-get-web'] : rel === 'features/rehearsals-polls/index.html' ? ['site-poll'] : rel === 'pricing/index.html' ? ['site-pricing'] : [];
+      const extra = rel === 'index.html' ? ['site-footer'] : rel === 'get/index.html' ? ['site-get-ios', 'site-get-web'] : rel === 'features/rehearsals-polls/index.html' ? ['site-poll'] : rel === 'pricing/index.html' ? ['site-pricing'] : [];
       expect(own, rel).toEqual(['site-nav', ...hero, ...extra].sort());
     }
   });
@@ -115,7 +108,7 @@ describe('every link to the app’s sign-up names its spot', () => {
   it('the Italian and Spanish pages link the same addresses', () => {
     for (const lang of ['it', 'es'] as const) {
       const hrefs = [...page('get/index.html', lang).querySelectorAll('a[href*="start=signup"]')].map((a) => a.getAttribute('href')).sort();
-      expect(hrefs).toEqual(['site-get-web', 'site-nav'].map((s) => signupUrl(s as (typeof SIGNUP_SPOTS)[number])));
+      expect(hrefs).toEqual(['site-get-ios', 'site-get-web', 'site-nav'].map((s) => signupUrl(s as (typeof SIGNUP_SPOTS)[number])));
     }
   });
 });
@@ -137,7 +130,6 @@ describe('one label for each call to action', () => {
     expect(end).toHaveLength(1);
     expect(end[0].label).toBe('Start free in your browser');
     expect(end[0].href).toBe(signupUrl('site-footer'));
-    expect(text(end[0].a.nextElementSibling)).toBe('Join the waitlist');
   });
 });
 
@@ -168,7 +160,7 @@ describe('"What is BandWith?" comes right after the prices', () => {
 });
 
 describe('trust line on the Get page', () => {
-  const LINE = 'Beta means: free, updated every week, and your data stays yours: export a copy or delete your account anytime.';
+  const LINE = 'Free to start, no card. Updated every week, and your data stays yours: export a copy or delete your account anytime.';
 
   it('is written once, with the doors', () => {
     const doc = page('get/index.html');

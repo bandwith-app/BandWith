@@ -1,9 +1,9 @@
 /**
  * The two public settings the site needs at build time: the Supabase URL and
- * the publishable key. With them the pages read the beta's capacity (open,
- * invites only, full) and the waitlist form can post; without them a
- * production build still works but never asks, so the site would go on saying
- * "Open beta" with every spot taken. A build without them is refused.
+ * the publishable key. With them the pages read the store switches
+ * (bw_store_banner: the store banner, the Get page's Apple door); without them
+ * a production build still works but never asks, so the App Store door would
+ * stay "on its way" after the app is out. A build without them is refused.
  *
  * Both are public by design (the key ships in the bundle and grants only what
  * Row Level Security allows). A secret key must never get here: it is refused

@@ -5,7 +5,8 @@ import { FIGURES, FOUNDING } from '../src/content/pricing';
 
 /**
  * Terms §6 and the pricing page describe founding bands the same way: any band
- * that used the beta (no minimum number of members), Pro free for the founding
+ * that used the app before the official launch (the Terms, written then, say
+ * "during the beta"; the site no longer says beta, 12-11) (no minimum number of members), Pro free for the founding
  * months, then the founding price for as long as the subscription stays active.
  * The Terms carry no prices: those live on the pricing page.
  */
@@ -26,8 +27,9 @@ describe('Terms §6: founding bands', () => {
   it('defines a founding band as the pricing page does, with no minimum number of members', () => {
     const text = item('Founding bands.');
     const definition = FOUNDING.who.split('. ')[0] + '.';
-    expect(definition).toBe('A band that created at least one rehearsal or gig during the beta is a founding band.');
-    expect(text.startsWith(definition)).toBe(true);
+    expect(definition).toBe('A band that created at least one rehearsal or gig before the official launch is a founding band.');
+    // The Terms name the same time "the beta".
+    expect(text.startsWith(definition.replace('before the official launch', 'during the beta'))).toBe(true);
     expect(FOUNDING.who).toMatch(/No minimum number of members/);
     expect(text).not.toMatch(/members|minimum/i);
   });

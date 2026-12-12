@@ -67,7 +67,7 @@ export function faqPage() {
       `<p class="label"><span class="led"></span>Questions &amp; answers</p>` +
       `<h1 class="h1 faqp__title" id="faq-h" data-split>Asked and answered.</h1>` +
       `<p class="lead faqp__lead" data-definition>${esc(DEFINITION)}</p>` +
-      `<p class="faqp__more">Joining the beta? <a href="/get/#faq-h">Before you sign up</a>.</p>` +
+      `<p class="faqp__more">Getting started? <a href="/get/#faq-h">Before you sign up</a>.</p>` +
     `</div></section>` +
     `<div class="sec faq faqp"><div class="wrap faqp__groups">${groups}</div></div>`
   );

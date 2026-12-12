@@ -5,7 +5,7 @@
  * - three verbs in the order of a band's week, then "Built in"; the pages keep
  *   their names;
  * - the header: the app, what's coming, pricing, the Academy, Log in, and
- *   Start free (the waitlist once the open spots are gone).
+ *   Start free.
  * Behaviour (open, close, keyboard, focus, current page): e2e/site/menu.spec.ts.
  */
 import { describe, expect, it } from 'vitest';
@@ -59,14 +59,14 @@ describe('information architecture', () => {
 describe('the header', () => {
   const nav = (rel: string) => new JSDOM(englishPage(rel)).window.document.querySelector('header.nav')!;
 
-  it('the app, what is coming, pricing, the Academy, then Log in; Start free beside it, the waitlist in its place once full', () => {
+  it('the app, what is coming, pricing, the Academy, then Log in; Start free beside it', () => {
     const n = nav('index.html');
     expect([...n.querySelectorAll('#menu > a')].map((a) => [text(a), a.getAttribute('href')])).toEqual([
       ['The app', '/app/'], ['Community Next', '/#sub'], ['Agencies Coming', '/#agency'], ['Pricing', '/pricing/'],
       ['Academy', 'https://app.bandwith.fun/academy/en/'], ['Log in', 'https://app.bandwith.fun/?bw_screen=sign-in'],
     ]);
     expect(text(n.querySelector(':scope > a.btn[data-web-cta]'))).toBe('Start free');
-    expect(n.querySelector(':scope > a.btn.cta-full')!.getAttribute('href')).toBe('/get/#waitlist');
+    expect(n.querySelectorAll(':scope > a.btn')).toHaveLength(1);
     const b = n.querySelector('#burger')!;
     expect([b.getAttribute('aria-controls'), b.getAttribute('aria-expanded'), b.getAttribute('aria-label')]).toEqual(['menu', 'false', 'Menu']);
   });

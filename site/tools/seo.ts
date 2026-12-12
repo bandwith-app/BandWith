@@ -16,7 +16,7 @@ import { PAGES, SITE_ROOT, englishPage } from './pages';
 import { LANGS, NATIVE, SITE_ORIGIN, pathIn, type Lang } from '../src/i18n/langs';
 import { CHANNELS } from '../src/content/features';
 import { DEFINITION } from '../src/content/answers';
-import { PLAY_URL, APP_URL, TESTFLIGHT_URL, ACADEMY_HOME, shot } from '../src/content/site';
+import { PLAY_URL, APP_URL, ACADEMY_HOME, shot } from '../src/content/site';
 import { CHAPTERS, FILM_END, FILM_YT } from '../src/content/homeData';
 
 /** Indexed pages (English source files); each one also exists under /it/ and /es/. */
@@ -38,13 +38,8 @@ const FILM_DURATION = 'PT3M4S';
 
 export const FAQ_SCHEMA: string[] = ['faq/index.html', 'get/index.html'];
 
-/**
- * The offer's availability. The beta is open, and free, but its spots are
- * capped (bw_capacity_status: 300 accounts, a waitlist when they are gone),
- * so LimitedAvailability stays the honest value; InStock would promise a
- * spot to everyone.
- */
-export const OFFER_AVAILABILITY = 'https://schema.org/LimitedAvailability';
+/** The offer's availability: BandWith is official and open to everyone (12-11), no cap. */
+export const OFFER_AVAILABILITY = 'https://schema.org/InStock';
 
 /** Crawlers named in robots.txt: search engines and AI assistants, all let in. */
 export const AI_CRAWLERS = [
@@ -135,7 +130,7 @@ export function applySeo(doc: Document, enRel: string, lang: Lang, tr: (s: strin
     inLanguage: APP_LANGS,
     isAccessibleForFree: true,
     offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD', availability: OFFER_AVAILABILITY, url: SITE_ORIGIN + pathIn('/get/', lang) },
-    downloadUrl: [TESTFLIGHT_URL, PLAY_URL, APP_URL],
+    downloadUrl: [PLAY_URL, APP_URL],
     featureList: CHANNELS.map((c) => tr(c.name)),
     screenshot: ['gig-workspace-admin', 'calendar-month', 'music-stage'].map((id) => `${SITE_ORIGIN}${shot(id)}`),
     publisher: { '@id': ORG },
@@ -273,7 +268,7 @@ export function llmsTxt(): string {
     '',
     `> ${DEFINITION}`,
     '',
-    'BandWith is free while it’s in beta, with a limited number of spots; after the beta the Free plan stays free, and Pro and Bandleader are paid plans for bands that work with clients (' + SITE_ORIGIN + '/pricing/). Roles decide what each person sees: admins run the deal (client, quote, contract, every fee), members see their gigs and their own fee, deputies see only the requests sent to them. The server enforces it.',
+    'BandWith is free to start: the Free plan stays free, and Pro and Bandleader are paid plans for bands that work with clients (' + SITE_ORIGIN + '/pricing/). Roles decide what each person sees: admins run the deal (client, quote, contract, every fee), members see their gigs and their own fee, deputies see only the requests sent to them. The server enforces it.',
     `The app is at ${APP_URL}.`,
     '',
     '## Pages',
@@ -303,11 +298,10 @@ export function llmsTxt(): string {
 
 /**
  * Blocks that become a line of the full text; skipped: demos, decorations,
- * controls, and what only a closed beta shows (the waitlist "Tonight's show
- * is full" and the lines for invited people: `hidden` in the HTML, named here
- * too so they stay out whatever hides them).
+ * controls, and whatever the HTML hides (`hidden`: the App Store door until
+ * the app is out).
  */
-const SKIP = '#try, #try-demo, [aria-hidden="true"], script, style, template, svg, form, button:not(.stp), nav, .crop, [role="img"], .sr-only, [data-hero-picks], [hidden], .full, .full__inv-shut, .gdoors__inv, [data-cap-show]';
+const SKIP = '#try, #try-demo, [aria-hidden="true"], script, style, template, svg, form, button:not(.stp), nav, .crop, [role="img"], .sr-only, [data-hero-picks], [hidden]';
 const BLOCKS = new Set(['H1', 'H2', 'H3', 'H4', 'P', 'LI', 'SUMMARY', 'TABLE', 'FIGCAPTION', 'DL']);
 
 function textOf(el: Element): string {
