@@ -15,3 +15,8 @@ appId: ${APP_ID}
 - extendedWaitUntil:
     notVisible: "Calendar"
     timeout: 30000
+# "Calendar" also disappears for a moment while the page reloads: wait for
+# the welcome screen itself (slow on the Android emulator after clearState).
+- extendedWaitUntil:
+    visible: "(?i)get started"
+    timeout: 45000

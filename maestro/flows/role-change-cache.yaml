@@ -15,7 +15,9 @@ tags: [ios, android]
       TITLE: rooftop session
 - scrollUntilVisible:
     element: "(?i).*aurora events.*"
-    timeout: 40000
+    # Each scroll step reads the WebView through DevTools: on a busy Android
+    # emulator 40 s ended halfway down the gig (12-12).
+    timeout: 90000
 - tapOn: "Back"
 # Admin -> member, cache kept.
 - runFlow:
@@ -44,7 +46,7 @@ tags: [ios, android]
       TITLE: rooftop session
 - scrollUntilVisible:
     element: "No contract yet.*"
-    timeout: 40000
+    timeout: 90000
 - tapOn: "No contract yet.*"
 - assertVisible: "(?i)create contract"
 - assertVisible: "(?i).*aurora events.*"

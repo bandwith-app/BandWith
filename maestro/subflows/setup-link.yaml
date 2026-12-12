@@ -18,4 +18,18 @@ appId: ${APP_ID}
 - extendedWaitUntil:
     visible: ${ROLE.toUpperCase()}
     timeout: 30000
+    optional: true
+# The Android emulator's WebView can abort on that reload (12-12): the app is
+# gone. Opened again, bw-maestro-setup.js applies the kept link at startup.
+- runFlow:
+    when:
+      notVisible: ${ROLE.toUpperCase()}
+    commands:
+      - launchApp:
+          clearState: false
+          stopApp: false
+      - runFlow: wait-app.yaml
+- extendedWaitUntil:
+    visible: ${ROLE.toUpperCase()}
+    timeout: 30000
 - runFlow: wait-app.yaml
