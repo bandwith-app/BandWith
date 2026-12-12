@@ -12,7 +12,7 @@ import { appendFileSync } from 'fs';
 const PAGES = [
   '', 'app/', 'get/', 'pricing/', 'features/calendar-gigs/', 'features/quotes-contracts/', 'features/money/', 'features/rehearsals-polls/',
   'features/chat/', 'features/songs/', 'features/stage/', 'features/stage-plot-rider/', 'features/people/',
-  'features/privacy/', 'features/devices/', 'faq/',
+  'features/privacy/', 'features/devices/', 'faq/', 'community/', 'agencies/',
 ];
 
 /**

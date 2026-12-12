@@ -277,3 +277,34 @@ test.describe('second review: what did not work', () => {
     }
   }
 });
+
+/**
+ * The two preview pages (Community, Agencies) have the longest translated lines of the site, in tabs,
+ * pills and labels drawn over pictures of screens. Same measure as above, on every heading, line,
+ * button and label of the page, on phones, a phone on its side and computers.
+ */
+test.describe('the preview pages: no words leave their box, no sideways scroll', () => {
+  const SIZES = [[320, 700], [360, 640], [390, 844], [678, 400], [1024, 768], [1280, 720], [1920, 1080]] as const;
+  for (const [lang, base] of LANGS) {
+    for (const key of ['community', 'agencies']) {
+      for (const [w, h] of SIZES) {
+        test(`${lang} /${key}/ at ${w}×${h}`, async ({ browser }) => {
+          const page = await open(browser, `${base}/${key}/`, w, h);
+          await page.waitForSelector('#main .pv', { state: 'attached' });
+          // "Who sees what" (Community): open the view that shows the most, so its values are measured.
+          // What stays under a bar for everybody ("Never shown") is not drawn, and is not measured.
+          if (key === 'community') { await page.locator('#vseg button').nth(1).click(); await page.waitForTimeout(300); }
+          const out = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('#main :is(h1, h2, h3, h4, p, li, dt, dd, button, label, a.btn)')].filter((el) => {
+            if (!el.offsetWidth || !(el.textContent ?? '').trim() || getComputedStyle(el).visibility === 'hidden') return false;
+            if ([...el.children].some((c) => c.getAttribute('aria-hidden') === 'true' && getComputedStyle(c).opacity === '0')) return false;
+            const box = el.getBoundingClientRect(); const g = document.createRange(); g.selectNodeContents(el); const t = g.getBoundingClientRect();
+            return t.width > 0 && (t.right > box.right + 2 || t.left < box.left - 2);
+          }).map((el) => `#${el.closest('section')?.id}: "${(el.textContent ?? '').trim().replace(/\s+/g, ' ').slice(0, 50)}"`));
+          expect(out, 'words wider than their box').toEqual([]);
+          expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), 'the page is as wide as the screen').toBeLessThanOrEqual(1);
+          await page.context().close();
+        });
+      }
+    }
+  }
+});

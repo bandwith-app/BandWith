@@ -9,7 +9,7 @@
  */
 import { test, expect } from '@playwright/test';
 
-const PAGES = ['/', '/app/', '/pricing/', '/get/', '/faq/', '/features/money/', '/features/people/', '/features/quotes-contracts/', '/features/devices/', '/features/songs/'];
+const PAGES = ['/', '/app/', '/pricing/', '/get/', '/faq/', '/features/money/', '/features/people/', '/features/quotes-contracts/', '/features/devices/', '/features/songs/', '/community/', '/agencies/'];
 const OWN_WAY = ['#askq', 'button.spm'];
 
 for (const url of PAGES) {

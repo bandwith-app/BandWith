@@ -85,7 +85,9 @@ describe('every link to the app’s sign-up names its spot', () => {
       .map((a) => ({ rel, href: a.getAttribute('href')!, src: new URL(a.getAttribute('href')!).searchParams.get('src'), a })));
 
   it('each one carries a src from the list (content/site.ts), never a bare "site"', () => {
-    expect(links.length).toBeGreaterThan(FILES.length * 2 - 1);
+    // Community and Agencies show what is not built: they keep the header's link and add none of their own.
+    const previews = FILES.filter((rel) => /^(community|agencies)\//.test(rel)).length;
+    expect(links.length).toBeGreaterThan((FILES.length - previews) * 2 - 1 + previews);
     for (const l of links) expect(SIGNUP_SPOTS as readonly (string | null)[], `${l.rel}: ${l.href}`).toContain(l.src);
     for (const l of links) expect(l.href, l.rel).toBe(signupUrl(l.src as (typeof SIGNUP_SPOTS)[number]));
   });
