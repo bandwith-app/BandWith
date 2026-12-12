@@ -1,5 +1,5 @@
 // The page's language first: on /it/ and /es/ it loads the dictionary before anything writes text.
-import '../i18n/runtime';
+import { t } from '../i18n/runtime';
 import '../look/style.css';
 import '../look/kit.css';
 import '../look/frame.css';
@@ -42,6 +42,10 @@ export function frame(): Frame {
     nav?.classList.toggle('open', v);
     root.classList.toggle('menu', v);
     burger?.setAttribute('aria-expanded', String(v));
+    burger?.setAttribute('aria-label', t(v ? 'Close menu' : 'Menu'));
+    // While the sheet is open the page behind it is out of reach: Tab stays in the header, a screen reader too.
+    document.querySelectorAll<HTMLElement>('body > *:not(header):not(.skip):not(script):not(.iab)').forEach((el) => { el.inert = v; });
+    if (v) nav?.querySelector<HTMLElement>('#menu a')?.focus({ preventScroll: true });
     menuFns.forEach((f) => f(v));
   };
   if (burger && nav) {
