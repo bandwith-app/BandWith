@@ -357,7 +357,7 @@ describe('llms.txt', () => {
     }
     expect(full).toContain(DEFINITION);
     expect(full).not.toMatch(/undefined|\[object Object\]|<[a-z]/);
-  });
+  }, 60_000); // every page is built here: slow on a busy runner
   test('the full text leaves out what the page hides, and says nothing the app stopped doing', () => {
     const full = llmsFullTxt(INDEXED.map((rel) => ({ rel, html: finalizePage(englishPage(rel), rel, 'en') })));
     expect(full).not.toMatch(/Tonight’s show is full|Sold out tonight|Every open spot is taken|Your spot is kept|kept for band invites are taken too|Your door is still open/);
@@ -371,7 +371,7 @@ describe('llms.txt', () => {
     for (const words of ['Follow the tempo', 'Count in', 'next 7 days', 'Highlight my part', 'Possible gig – keep the date free', 'Send crash reports', 'Delete this date']) {
       expect(full, words).toContain(words);
     }
-  });
+  }, 60_000); // every page is built here: slow on a busy runner
   test('Guide links: the article helper and the home point at static English pages', () => {
     expect(academyArticle('count-in')).toBe('https://app.bandwith.fun/academy/en/a/count-in/');
     expect(ACADEMY_GUIDE).toBe('https://app.bandwith.fun/academy/en/');

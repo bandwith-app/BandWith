@@ -67,7 +67,7 @@ describe('home hero', () => {
   it('official (12-11): no waitlist button anywhere, the sign-up is always the way in', () => {
     for (const rel of FILES) expect(page(rel).querySelector('.cta-full, a[href*="#waitlist"]'), rel).toBeNull();
     expect(read('src/look/frame.css')).not.toContain('is-full');
-  });
+  }, 60_000); // every page is built here: slow on a busy runner
 
   for (const lang of ['it', 'es'] as const) {
     it(`/${lang}/: the same links, the site ones in ${lang}`, () => {
