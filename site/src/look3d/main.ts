@@ -4,7 +4,7 @@
 import gsap from 'gsap'; import { ScrollTrigger } from 'gsap/ScrollTrigger'; import { SplitText } from 'gsap/SplitText'; import Lenis from 'lenis';
 import { createStage } from './stage'; import { SCREENS, COVER, ic } from './app-ui'; import { faces, forPhone } from './print'; import { faceTr } from './faces';
 import { more } from './home-more';
-import { t } from '../i18n/runtime';
+import { t, th } from '../i18n/runtime';
 import { WORDS, SRC_ON, patchRows, ASK, SAT, BANDS, ST, AGENCY_DAY, freeOn, PLANS_HOME, priceSpans, planUnit } from '../content/homeData';
 export function start(frame) {
 forPhone(innerWidth < 861);
@@ -77,8 +77,10 @@ $('.toast .ic').style.color = '#000';
 /* ---------- sub: the map of players ---------- */
 /* A name tag never sits on the words: on a narrow or short screen the pad it points at can be under the sentence, the tabs or the bottom line (Duo pass 12-11). */
 const pinHits = (s) => { const r = s.getBoundingClientRect(), pad = 6; const rg = document.createRange(); rg.selectNodeContents(sen); const boxes = [...rg.getClientRects(), ...[tabs, $('.sub .bt')].filter(Boolean).map(e => e.getBoundingClientRect())]; return boxes.some(a => a.width && r.left < a.right + pad && r.right > a.left - pad && r.top < a.bottom + pad && r.bottom > a.top - pad); };
-const tabs = $('#tabs'), sen = $('#sen'), pins = $('#pins'); let ids = [], atab = -1;
-function ask(i) { if (i === atab) return; atab = i; $$('button', tabs).forEach((b, k) => b.setAttribute('aria-pressed', k === i)); const a = ASK[i]; if (i || sen.dataset.n) { sen.innerHTML = a[1].map((w, k) => k % 2 ? `<em><b>${w}</b></em>` : w).join(''); pins.innerHTML = a[2].map(p => `<span>${p[0]}<small>${p[1]}</small></span>`).join(''); } sen.dataset.n = '1';
+const tabs = $('#tabs'), sen = $('#sen'), pins = $('#pins');
+/* translated here, whole (th): the motion that follows adds inline styles the page's observer would not recognise */
+if (sen) sen.setAttribute('data-i18n-skip', ''); if (pins) pins.setAttribute('data-i18n-skip', ''); let ids = [], atab = -1;
+function ask(i) { if (i === atab) return; atab = i; $$('button', tabs).forEach((b, k) => b.setAttribute('aria-pressed', k === i)); const a = ASK[i]; if (i || sen.dataset.n) { sen.innerHTML = th(a[1].map((w, k) => k % 2 ? `<em><b>${w}</b></em>` : w).join('')); pins.innerHTML = a[2].map(p => `<span>${th(`${p[0]}<small>${p[1]}</small>`)}</span>`).join(''); } sen.dataset.n = '1';
   if (stage) { const pt = stage.portrait; ids = stage.match(a[2].map((p, k) => pt ? (innerWidth > 600 ? [[-3, 2, -2][k], [-1, -3, -5][k]] : [[-3, 2, -2][k], [-3, -4, -6][k]]) : innerHeight < 520 ? [[2, 6, 4][k], [0, -2, -4][k]] : [p[2], p[3]])); } if (!still) { gsap.from($$('em b', sen), { yPercent: 115, stagger: .12, duration: .8 }); gsap.fromTo($$('span', pins), { opacity: 0, scale: .6 }, { opacity: 1, scale: 1, transformOrigin: '0 100%', stagger: .12, delay: .45, duration: .6, ease: 'back.out(1.800)' }); } else gsap.set($$('span', pins), { opacity: 1 }); }
 $$('button', tabs).forEach((b, i) => b.onclick = () => ask(i));
 

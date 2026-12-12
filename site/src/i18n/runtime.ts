@@ -22,6 +22,8 @@ else if (LANG === 'es') tr = makeTranslator('es', (await import('./dict/es')).es
 
 /** A text in the page's language (English when the dictionary has none). */
 export const t = (s: string): string => tr?.text(s) ?? s;
+/** A piece of HTML in the page's language, as one unit (a sentence with its <em>, a name with its <small>). */
+export const th = (s: string): string => tr?.html(s) ?? tr?.text(s) ?? s;
 
 /** A link as it should read on this page (/get/ → /it/get/ on an Italian page). */
 export const localHref = (href: string) => localizeHref(href, LANG);
