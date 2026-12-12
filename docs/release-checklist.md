@@ -236,8 +236,9 @@ Which functions more than one migration defines comes from `node scripts/fn-rede
    UPDATE public.app_flags SET enabled = true, updated_at = now() WHERE key = 'live_pack';
    ```
    - **Trade-off: stragglers get invites they can't use.** The switch is server-wide, and the server doesn't know which app version each member runs (no last-seen version is recorded; `min_app_version` only hides things inside the app). So members still on APK 1.0.13 or an older TestFlight build also get the "ready without signal" push for gigs in the next days; their app opens the inbox but has no live pack to download. To keep it small, wait a few days after the APK promote and the Amici build (the in-app update reaches Android in up to 6 hours), or raise `min_version` first (section 4) so old builds must update. A per-version filter in 170's invites would need the app to record its version (follow-up).
-6. **Tell the admins** what changed.
-7. Watch the crash reports for the first hours, then the next morning.
+6. **Announce the new store build** once it is live for everyone on that store (App Store released; Google Play rollout at 100%), never at upload or in review: `scripts/announce-store-version.sh ios <build number>` and/or `scripts/announce-store-version.sh android <version name>`. Older installs get the "A new version of BandWith is out" sheet once (soft, nothing blocked; `min_version` is section 4). Add the App Store URL as third argument the first time iOS is on the App Store.
+7. **Tell the admins** what changed.
+8. Watch the crash reports for the first hours, then the next morning.
 
 ## 4 · When something goes wrong
 

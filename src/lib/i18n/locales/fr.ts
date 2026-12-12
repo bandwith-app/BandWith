@@ -4600,6 +4600,9 @@ const dict: Dictionary = {
   // Paid plans (P4)
   "Open TestFlight": "Ouvrir TestFlight",
   "This version is too old to keep working with your band. Update to carry on: nothing is lost.": "Cette version est trop ancienne pour continuer avec votre groupe. Mettez à jour pour continuer : rien n’est perdu.",
+  "A new version of BandWith is out": "Une nouvelle version de BandWith est disponible",
+  "Update from the App Store to get the latest fixes and features. Nothing is lost.": "Mets à jour depuis l’App Store pour avoir les dernières corrections et nouveautés. Rien n’est perdu.",
+  "Update from Google Play to get the latest fixes and features. Nothing is lost.": "Mets à jour depuis Google Play pour avoir les dernières corrections et nouveautés. Rien n’est perdu.",
   "Update BandWith": "Mettre à jour BandWith",
   // Paid plans (P3a)
   "Plans start on {date}": "Les formules commencent le {date}",
