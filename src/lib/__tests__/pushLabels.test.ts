@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { localizePushLabel, pushLanguage, pushCollapseId, pushThreadId } from '../pushLabels';
+import { localizePushLabel, pushLanguage, pushCollapseId, pushThreadId, withBandName } from '../pushLabels';
+import sendPush from '../../../supabase/functions/send-push/index.ts?raw';
 
 describe('push labels', () => {
   it('reads the reader language from the profile', () => {
@@ -32,4 +33,25 @@ describe('push labels', () => {
     expect(pushThreadId({ event_id: 'e1' })).toBe('event:e1');
     expect(pushThreadId({})).toBeUndefined();
   });
+
+  it('names the band on a push that is not a chat (more than one band: which one?)', () => {
+    expect(withBandName('Rehearsal · Weekly rehearsal', 'Hudson Horns')).toBe('Hudson Horns · Rehearsal · Weekly rehearsal');
+    expect(withBandName(undefined, 'Hudson Horns')).toBe('Hudson Horns');
+    expect(withBandName('Prova · Weekly rehearsal', '  ')).toBe('Prova · Weekly rehearsal');
+    expect(withBandName('Rehearsal', null)).toBe('Rehearsal');
+    // Already there (a chat subtitle is the band name): never twice.
+    expect(withBandName('Hudson Horns', 'Hudson Horns')).toBe('Hudson Horns');
+    expect(withBandName('Gig Alert · hudson horns', 'Hudson Horns')).toBe('Gig Alert · hudson horns');
+  });
+
+  it('stacks a band\'s notices together; a chat keeps its own stack', () => {
+    expect(pushThreadId({ band_id: 'b1', event_id: 'e1' })).toBe('band:b1');
+    expect(pushThreadId({ band_id: 'b1', chat_id: 'c1' })).toBe('chat:c1');
+  });
+
+  it('send-push puts the band name on every push that is not a chat', () => {
+    expect(sendPush).toMatch(/withBandName\(\s*localizePushLabel\(/);
+    expect(sendPush).toMatch(/from\('bands'\)\s*\.select\('name'\)/);
+  });
 });
+

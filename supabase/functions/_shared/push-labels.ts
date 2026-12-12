@@ -66,10 +66,27 @@ export const pushCollapseId = (type: string | null | undefined, data?: Record<st
   return undefined;
 };
 
-/** iOS groups notifications with the same thread id (one stack per chat / event). */
+/**
+ * The band in front of a push that is not a chat ("Hudson Horns · Rehearsal ·
+ * Weekly rehearsal"): someone in two bands sees at once which one it is about.
+ * Added after localizePushLabel (which only reads the label at the start), and
+ * never twice (a chat subtitle already is the band name).
+ */
+export const withBandName = (subtitle: string | null | undefined, bandName: string | null | undefined): string | undefined => {
+  const band = String(bandName || '').trim();
+  if (!band) return subtitle ?? undefined;
+  if (!subtitle) return band;
+  const same = band.toLocaleLowerCase();
+  if (subtitle.split(SEP).some((part) => part.trim().toLocaleLowerCase() === same)) return subtitle;
+  return band + SEP + subtitle;
+};
+
+/** iOS groups notifications with the same thread id: one stack per chat, then per band (or event). */
 export const pushThreadId = (data?: Record<string, unknown> | null): string | undefined => {
   const chatId = data?.chat_id ?? data?.chatId;
   if (chatId) return `chat:${String(chatId)}`;
+  const bandId = data?.band_id ?? data?.bandId;
+  if (bandId) return `band:${String(bandId)}`;
   const eventId = data?.event_id ?? data?.eventId;
   return eventId ? `event:${String(eventId)}` : undefined;
 };

@@ -2,7 +2,7 @@
 import { accountTagged, clientPushData, fcmAccountGates, gatedFcmMessage } from '../_shared/fcm-account-gate.ts';
 import { adminClient, chatRecipients, HttpError, requireCaller } from '../_shared/auth.ts';
 import { callerDeletionRefusal, pushActorBeingDeleted } from '../_shared/deletion-gate.ts';
-import { localizePushLabel, pushCollapseId, pushLanguage, pushThreadId } from '../_shared/push-labels.ts';
+import { localizePushLabel, pushCollapseId, pushLanguage, pushThreadId, withBandName } from '../_shared/push-labels.ts';
 import { isSilentRequest, silentApns, silentFcmMessage } from '../_shared/push-silent.ts';
 import {
   CHAT_PUSH_CHANNEL,
@@ -974,11 +974,15 @@ Deno.serve(async (req: Request) => {
         if (!error) badgeByUser.set(uid, Math.max(1, count ?? 1));
       }));
     }
-    const langByUser = new Map<string, ReturnType<typeof pushLanguage>>();
-    if (effectiveSubtitle && !silent) {
-      tokenUserIds.forEach((uid) => langByUser.set(uid, pushLanguage(prefLangByUser.get(uid) ?? null)));
-    }
     const collapseId = pushCollapseId(notificationType, data);
+    // A push that is not a chat names its band (someone in two bands must see
+    // which one): the database sends band_id with every notice (178).
+    let pushBandName: string | null = null;
+    const pushBandId = !chatPush && !silent ? (data?.band_id ?? data?.bandId) : null;
+    if (pushBandId && typeof pushBandId === 'string') {
+      const { data: band } = await supabase.from('bands').select('name').eq('id', pushBandId).maybeSingle();
+      pushBandName = (band as { name?: string | null } | null)?.name ?? null;
+    }
 
     const results = await Promise.allSettled(
       tokens.map(async (tokenRecord: any) => {
@@ -986,16 +990,20 @@ Deno.serve(async (req: Request) => {
         const deviceToken = tokenRecord.token;
         const uid = String(tokenRecord.user_id);
         const userBadge = badge ?? badgeByUser.get(uid);
-        const userSubtitle = localizePushLabel(effectiveSubtitle, langByUser.get(uid) ?? null);
+        const userSubtitle = withBandName(localizePushLabel(effectiveSubtitle, pushLanguage(prefLangByUser.get(uid) ?? null)), pushBandName);
+        // The foreground banner (iOS) reads data.subtitle: the same line.
+        const deliverData = pushBandName && userSubtitle
+          ? { ...(pushDataFor(uid) ?? {}), subtitle: userSubtitle }
+          : pushDataFor(uid);
 
         if (platform === 'ios') {
-          const result = await sendToAPNs(deviceToken, titleFor(uid), userSubtitle, pushBodyFor(uid), pushDataFor(uid), userBadge, sound, collapseId, silent);
+          const result = await sendToAPNs(deviceToken, titleFor(uid), userSubtitle, pushBodyFor(uid), deliverData, userBadge, sound, collapseId, silent);
           if (!result.success && result.error === 'invalid_token') {
             await supabase.from('push_tokens').update({ is_active: false }).eq('id', tokenRecord.id);
           }
           return { token_id: tokenRecord.id, platform, ...result };
         } else if (platform === 'android') {
-          const result = await sendToFCM(deviceToken, titleFor(uid), userSubtitle, pushBodyFor(uid), pushDataFor(uid), effectiveChannel, effectiveTag, collapseId, silent);
+          const result = await sendToFCM(deviceToken, titleFor(uid), userSubtitle, pushBodyFor(uid), deliverData, effectiveChannel, effectiveTag, collapseId, silent);
           if (!result.success && result.error === 'invalid_token') {
             await supabase.from('push_tokens').update({ is_active: false }).eq('id', tokenRecord.id);
           }

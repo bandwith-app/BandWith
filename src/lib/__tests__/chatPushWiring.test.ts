@@ -13,8 +13,11 @@ describe('send-push wiring', () => {
 
   it('writes the alert text from the stored message, not the request', () => {
     // Round 8: per reader (pushBodyFor), from the stored message.
-    expect(sendPush).toMatch(/sendToAPNs\(deviceToken, titleFor\(uid\), userSubtitle, pushBodyFor\(uid\), pushDataFor\(uid\),/);
-    expect(sendPush).toMatch(/sendToFCM\(deviceToken, titleFor\(uid\), userSubtitle, pushBodyFor\(uid\), pushDataFor\(uid\),/);
+    // deliverData is pushDataFor(uid), plus the band line on a push that is not a chat.
+    expect(sendPush).toMatch(/const deliverData = pushBandName && userSubtitle\s*\? \{ \.\.\.\(pushDataFor\(uid\) \?\? \{\}\), subtitle: userSubtitle \}\s*: pushDataFor\(uid\);/);
+    expect(sendPush).toMatch(/const pushBandId = !chatPush && !silent/);
+    expect(sendPush).toMatch(/sendToAPNs\(deviceToken, titleFor\(uid\), userSubtitle, pushBodyFor\(uid\), deliverData,/);
+    expect(sendPush).toMatch(/sendToFCM\(deviceToken, titleFor\(uid\), userSubtitle, pushBodyFor\(uid\), deliverData,/);
     expect(sendPush).toMatch(/title: titleFor\(userId\),\s*body: pushBody,/);
     expect(sendPush).not.toMatch(/sendToAPNs\(deviceToken, title,/);
   });
