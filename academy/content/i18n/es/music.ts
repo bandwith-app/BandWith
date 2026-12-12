@@ -1129,8 +1129,8 @@ const music: AreaText = {
     },
     {
       id: "edit-a-gig-setlist",
-      title: "Edita la setlist de un concierto desde su resumen",
-      summary: "Reordena, añade y quita canciones directamente en el concierto, sin abrir el formulario de edición.",
+      title: "Edita la setlist de un concierto",
+      summary: "Reordena, añade y quita canciones desde el resumen del concierto, sin abrir el formulario de edición.",
       roles: ["admin"],
       kind: "task",
       keywords: ["reordenar canciones", "resumen del concierto", "nuevo set", "mover canción a otro set", "arrastrar canciones"],
@@ -1139,7 +1139,8 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "Abre un próximo concierto. La sección **SETLIST** del resumen muestra sus canciones.",
+            "Abre un próximo concierto. La sección **SETLIST** del resumen muestra una vista previa: el número de canciones junto al título y las primeras canciones (con sets, el nombre de cada set, cuántas tiene y sus primeras canciones).",
+            "Toca **EDITAR** junto a **SETLIST**. La setlist se abre en una hoja.",
             "Para mover una canción dentro de su set, mantenla pulsada y arrástrala. Con un teclado, pon el foco en su asa y usa las flechas arriba y abajo.",
             "Para quitar una canción, toca su X (**Quitar canción**).",
             "Para añadir canciones, toca **Añadir canciones** debajo del set (**Añadir canciones al Set …** cuando hay varios). Marca las canciones y toca **Añadir … canciones**. Las que ya están en ese set muestran **En el set**; las de otro set muestran **En el Set …** y pasan aquí al marcarlas.",
@@ -1153,15 +1154,15 @@ const music: AreaText = {
             "No se guarda nada hasta que tocas **Guardar**. Entonces la formación del concierto (todos los que no han rechazado) recibe una sola push, por ejemplo «Setlist actualizada · Rooftop Session» y «Leo M.: 1 canción movida, 1 añadida.»",
             "Un concierto que aún no tiene setlist recibe una al guardar, con el nombre del concierto.",
             "Si sales del concierto con cambios sin guardar, se te pregunta «¿Guardar los cambios de la setlist?».",
-            "Al tocar **SETLIST** o el número de canciones se abre la lista completa en una hoja, donde puedes editar de la misma forma.",
-            "Los presupuestos muestran aquí la setlist en modo solo lectura. En un concierto pasado la editas en la hoja (**SETLIST** o el número de canciones); las canciones de un ensayo, con **EDITAR** junto a **CANCIONES A ENSAYAR**.",
+            "**+ … canciones más** debajo de la vista previa abre la setlist completa en modo solo lectura; **Editar setlist** al final de la hoja pasa a la edición.",
+            "El resumen nunca edita la setlist: ahí no hay asas ni X. Los presupuestos la muestran en modo solo lectura; las canciones de un ensayo se abren con **EDITAR** junto a **CANCIONES A ENSAYAR**.",
           ],
         },
         {
           type: "roles",
           rows: [
-            { role: "admin", text: "Edita la setlist en el resumen de los próximos conciertos de la banda." },
-            { role: "member", text: "Ve las canciones, los artistas y las duraciones en modo solo lectura. Sin setlist, la hoja dice «El admin de la banda aún no ha añadido una setlist.»" },
+            { role: "admin", text: "Edita la setlist de los conciertos de la banda con **EDITAR** junto a **SETLIST**." },
+            { role: "member", text: "Ve las primeras canciones en el resumen y la setlist completa con **+ … canciones más**, en modo solo lectura. Sin setlist, la hoja dice «El admin de la banda aún no ha añadido una setlist.»" },
           ],
         },
         {

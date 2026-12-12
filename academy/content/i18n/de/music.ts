@@ -1241,8 +1241,8 @@ const music: AreaText = {
     },
     {
       id: "edit-a-gig-setlist",
-      title: "Die Setlist eines Gigs in seiner Übersicht bearbeiten",
-      summary: "Sortiere, ergänze und entferne Songs direkt im Gig, ohne das Bearbeitungsformular zu öffnen.",
+      title: "Die Setlist eines Gigs bearbeiten",
+      summary: "Sortiere, ergänze und entferne Songs aus der Übersicht des Gigs, ohne das Bearbeitungsformular zu öffnen.",
       roles: ["admin"],
       kind: "task",
       keywords: ["Songs sortieren", "Gig-Übersicht", "neues Set", "Song in anderes Set verschieben", "Songs ziehen"],
@@ -1251,7 +1251,8 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "Öffne einen kommenden Gig. Der Bereich **SETLIST** der Übersicht zeigt seine Songs.",
+            "Öffne einen kommenden Gig. Der Bereich **SETLIST** der Übersicht zeigt eine Vorschau: die Songanzahl neben dem Titel und die ersten Songs (mit Sets den Namen jedes Sets, seine Anzahl und seine ersten Songs).",
+            "Tippe auf **ÄNDERN** neben **SETLIST**. Die Setlist öffnet sich in einem Fenster.",
             "Um einen Song innerhalb seines Sets zu verschieben, drück lange darauf und zieh ihn. Mit einer Tastatur setzt du den Fokus auf seinen Griff und nutzt die Pfeiltasten nach oben und unten.",
             "Um einen Song zu entfernen, tippe auf sein X (**Song entfernen**).",
             "Um Songs hinzuzufügen, tippe unter dem Set auf **Songs hinzufügen** (**Songs zu Set … hinzufügen**, wenn es mehrere gibt). Hake die Songs an und tippe dann auf **… Songs hinzufügen**. Songs, die schon in diesem Set sind, zeigen **Im Set**; Songs aus einem anderen Set zeigen **In Set …** und wechseln hierher, wenn du sie anhakst.",
@@ -1265,15 +1266,15 @@ const music: AreaText = {
             "Gespeichert wird erst, wenn du auf **Speichern** tippst. Dann bekommt die Besetzung des Gigs (alle, die nicht abgesagt haben) eine Push-Mitteilung, zum Beispiel „Setlist aktualisiert · Rooftop Session“ und „Leo M.: 1 Song verschoben, 1 hinzugefügt.“",
             "Ein Gig ohne Setlist bekommt beim Speichern eine, benannt nach dem Gig.",
             "Verlässt du den Gig mit ungespeicherten Änderungen, fragt die App „Änderungen an der Setlist speichern?“.",
-            "Ein Tippen auf **SETLIST** oder die Zahl der Songs öffnet die ganze Liste in einem Fenster, wo du genauso bearbeiten kannst.",
-            "Angebote zeigen die Setlist hier nur zum Lesen. Bei einem vergangenen Gig bearbeitest du sie im Fenster (**SETLIST** oder die Songanzahl); die Songs einer Probe mit **ÄNDERN** neben **FOKUS-SONGS**.",
+            "**+ … weitere Songs** unter der Vorschau öffnet die ganze Setlist nur zum Lesen; **Setlist bearbeiten** unten im Fenster wechselt zum Bearbeiten.",
+            "Die Übersicht bearbeitet die Setlist nie selbst: dort gibt es keine Griffe und kein X. Angebote zeigen sie nur zum Lesen; die Songs einer Probe öffnest du mit **ÄNDERN** neben **FOKUS-SONGS**.",
           ],
         },
         {
           type: "roles",
           rows: [
-            { role: "admin", text: "Bearbeitet die Setlist in der Übersicht kommender Gigs der Band." },
-            { role: "member", text: "Sieht Songs, Künstler und Dauer nur zum Lesen. Ohne Setlist sagt das Fenster „Der Band-Admin hat noch keine Setlist angehängt.“" },
+            { role: "admin", text: "Bearbeitet die Setlist von Band-Gigs mit **ÄNDERN** neben **SETLIST**." },
+            { role: "member", text: "Sieht die ersten Songs in der Übersicht und die ganze Setlist mit **+ … weitere Songs**, nur zum Lesen. Ohne Setlist sagt das Fenster „Der Band-Admin hat noch keine Setlist angehängt.“" },
           ],
         },
         {

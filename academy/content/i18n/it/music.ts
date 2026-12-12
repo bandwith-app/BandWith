@@ -1241,8 +1241,8 @@ const music: AreaText = {
     },
     {
       id: "edit-a-gig-setlist",
-      title: "Modifica la scaletta di un gig dalla panoramica",
-      summary: "Riordina, aggiungi e togli brani direttamente nel gig, senza aprire il modulo di modifica.",
+      title: "Modifica la scaletta di un gig",
+      summary: "Riordina, aggiungi e togli brani dalla panoramica del gig, senza aprire il modulo di modifica.",
       roles: ["admin"],
       kind: "task",
       keywords: ["riordinare brani", "panoramica gig", "nuovo set", "spostare brano in un altro set", "trascinare brani"],
@@ -1251,7 +1251,8 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "Apri un gig in programma. La sezione **SCALETTA** della panoramica ne mostra i brani.",
+            "Apri un gig in programma. La sezione **SCALETTA** della panoramica ne mostra un’anteprima: il numero di brani accanto al titolo e i primi brani (con più set, il nome di ogni set, quanti brani ha e i suoi primi brani).",
+            "Tocca **MODIFICA** accanto a **SCALETTA**. La scaletta si apre in un foglio.",
             "Per spostare un brano all’interno del suo set, tienilo premuto e trascinalo. Con la tastiera, metti il focus sulla sua maniglia e usa le frecce su e giù.",
             "Per togliere un brano, tocca la sua X (**Rimuovi brano**).",
             "Per aggiungere brani, tocca **Aggiungi brani** sotto il set (**Aggiungi brani al Set …** quando ce n’è più di uno). Spunta i brani, poi tocca **Aggiungi … brani**. I brani già in quel set mostrano **Nel set**; quelli di un altro set mostrano **Nel Set …** e, se li spunti, si spostano qui.",
@@ -1265,15 +1266,15 @@ const music: AreaText = {
             "Non viene scritto nulla finché non tocchi **Salva**. Poi la formazione del gig (tutti quelli che non hanno rifiutato) riceve una sola push, per esempio “Scaletta aggiornata · Rooftop Session” e “Leo M.: 1 brano spostato, 1 aggiunto.”",
             "Un gig che non ha ancora una scaletta ne riceve una quando salvi, con il nome del gig.",
             "Se esci dal gig con modifiche non salvate, l’app chiede “Salvare le modifiche alla scaletta?”.",
-            "Toccando **SCALETTA** o il numero di brani si apre l’elenco completo in un foglio, dove puoi modificare allo stesso modo.",
-            "I preventivi mostrano qui la scaletta in sola lettura. In un gig passato la modifichi nel foglio (**SCALETTA** o il numero di brani); i brani di una prova con **MODIFICA** accanto a **BRANI DA PROVARE**.",
+            "**+ altri … brani** sotto l’anteprima apre la scaletta completa in sola lettura; **Modifica scaletta** in fondo al foglio passa alla modifica.",
+            "La panoramica non modifica mai la scaletta: lì non ci sono maniglie né X. I preventivi la mostrano in sola lettura; i brani di una prova si aprono con **MODIFICA** accanto a **BRANI DA PROVARE**.",
           ],
         },
         {
           type: "roles",
           rows: [
-            { role: "admin", text: "Modifica la scaletta nella panoramica dei gig della band in programma." },
-            { role: "member", text: "Vede brani, artisti e durate in sola lettura. Senza scaletta, il foglio dice “L’admin della band non ha ancora collegato una scaletta.”" },
+            { role: "admin", text: "Modifica la scaletta dei gig della band con **MODIFICA** accanto a **SCALETTA**." },
+            { role: "member", text: "Vede i primi brani nella panoramica e la scaletta completa con **+ altri … brani**, in sola lettura. Senza scaletta, il foglio dice “L’admin della band non ha ancora collegato una scaletta.”" },
           ],
         },
         {

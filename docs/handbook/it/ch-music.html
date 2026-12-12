@@ -649,12 +649,13 @@
     <li>Salva il gig.</li>
   </ol>
   <p>Il gig riceve una setlist propria con il nome del gig. Quando la setlist del gig cambia, la formazione riceve un'unica push con le modifiche.</p>
-  <aside class="note tip">Se il gig non ha setlist, la panoramica mostra <b class="ui">NO SETLIST ASSIGNED</b>; l'admin può aggiungere brani direttamente lì (vedi <a data-ref="edit-a-gig-setlist">Modificare la setlist dalla panoramica</a>).</aside>
+  <aside class="note tip">Se il gig non ha setlist, la panoramica mostra <b class="ui">NO SETLIST ASSIGNED</b>; l'admin può aggiungere brani direttamente lì (vedi <a data-ref="edit-a-gig-setlist">Modificare la setlist di un gig</a>).</aside>
 
-  <h3 id="art-edit-a-gig-setlist" data-roles="admin">Modificare la setlist di un gig dalla panoramica</h3>
-  <p>Brani riordinati, aggiunti e rimossi direttamente nel gig.</p>
+  <h3 id="art-edit-a-gig-setlist" data-roles="admin">Modificare la setlist di un gig</h3>
+  <p>Brani riordinati, aggiunti e rimossi dalla panoramica del gig, senza aprire il modulo di modifica.</p>
   <ol class="steps">
-    <li>L'admin apre un gig in programma: la sezione <b class="ui">SETLIST</b> della panoramica ne mostra i brani.</li>
+    <li>L'admin apre un gig in programma: la sezione <b class="ui">SETLIST</b> della panoramica ne mostra un'anteprima, con il numero di brani accanto al titolo e i primi brani (con più set, nome, numero di brani e primi brani di ogni set).</li>
+    <li>Tocca <b class="ui">EDIT</b> accanto a <b class="ui">SETLIST</b>: la setlist si apre in un foglio.</li>
     <li>Per spostare un brano dentro il suo set tiene premuto e trascina; da tastiera mette a fuoco la maniglia e usa le frecce su e giù.</li>
     <li>Per rimuovere un brano tocca la sua X (<b class="ui">Remove song</b>).</li>
     <li>Per aggiungere brani tocca <b class="ui">Add songs</b> sotto il set (<b class="ui">Add songs to Set …</b> quando ce ne sono più di uno), spunta i brani e tocca <b class="ui">Add … songs</b>. I brani già nel set mostrano <b class="ui">In set</b>; quelli di un altro set mostrano <b class="ui">In Set …</b> e, spuntati, si spostano qui.</li>
@@ -665,12 +666,12 @@
     <li>Nulla viene scritto prima di <b class="ui">Save</b>. A quel punto la formazione del gig (chiunque non abbia rifiutato) riceve un'unica push, ad esempio <b class="ui">“Setlist updated · Rooftop Session”</b> e <b class="ui">“Leo M.: 1 song moved, 1 added.”</b></li>
     <li>Un gig ancora senza setlist ne riceve una al salvataggio, con il nome del gig.</li>
     <li>Uscendo dal gig con modifiche non salvate compare <b class="ui">“Save the setlist changes?”</b>.</li>
-    <li>Toccando <b class="ui">SETLIST</b> o il numero di brani si apre l'elenco completo in un foglio, modificabile allo stesso modo.</li>
-    <li>I preventivi mostrano qui la setlist in sola lettura. Su un gig passato la si modifica nel foglio (<b class="ui">SETLIST</b> o il numero di brani); i brani di una prova con <b class="ui">EDIT</b> accanto a <b class="ui">FOCUS SONGS</b>.</li>
+    <li><b class="ui">+ … more songs</b> sotto l'anteprima apre la setlist completa in sola lettura; <b class="ui">Edit setlist</b> in fondo al foglio passa alla modifica.</li>
+    <li>La panoramica non modifica mai la setlist: lì niente maniglie né X. I preventivi la mostrano in sola lettura; i brani di una prova si aprono con <b class="ui">EDIT</b> accanto a <b class="ui">FOCUS SONGS</b>.</li>
   </ul>
   <div class="roles">
-    <div data-role="admin">Modifica la setlist nella panoramica dei gig della band in programma.</div>
-    <div data-role="member">Vede brani, artisti e durate in sola lettura. Senza setlist, il foglio indica <b class="ui">“The band admin has not attached a setlist yet.”</b></div>
+    <div data-role="admin">Modifica la setlist dei gig della band con <b class="ui">EDIT</b> accanto a <b class="ui">SETLIST</b>.</div>
+    <div data-role="member">Vede i primi brani nella panoramica e la setlist completa con <b class="ui">+ … more songs</b>, in sola lettura. Senza setlist, il foglio indica <b class="ui">“The band admin has not attached a setlist yet.”</b></div>
   </div>
   <div class="devnote" data-devices="tablet">Il workspace del gig ha una scheda <b class="ui">SETLIST</b> dedicata, accanto a <b class="ui">OVERVIEW</b>, <b class="ui">RIDER &amp; STAGE</b> e <b class="ui">MONEY</b>.</div>
 

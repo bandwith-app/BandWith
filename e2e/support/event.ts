@@ -74,12 +74,32 @@ export function savedSetlistButton(app: App, host: Locator) {
   return host.getByRole('button', { name: new RegExp(`^(${names})$`) });
 }
 
-/** Opens the gig's setlist editor: inline on phones, its own tab on tablets. */
-export async function showGigSetlist(app: App) {
+/** The gig's setlist sheet ("Setlist · 10"), where phones edit the setlist (12-11). */
+export function gigSetlistSheet(app: App): Locator {
+  const title = escapeRe(app.t('Setlist · {count}', { count: 999 })).replace('999', '\\d+');
+  return app.page.getByRole('dialog').filter({ hasText: new RegExp(title) }).last();
+}
+
+/**
+ * Opens the gig's setlist editor and returns where it is: phones keep a
+ * read-only preview in the overview and edit in the setlist sheet (EDIT on
+ * SETLIST, 12-11); tablets show the editor in the Setlist tab.
+ */
+export async function showGigSetlist(app: App): Promise<Locator> {
+  const detail = eventDetail(app);
   // Tablets show the gig workspace as tabs (labels drawn in capitals).
-  const tab = eventDetail(app).getByRole('tab', { name: new RegExp(`^${escapeRe(app.t('Setlist'))}$`, 'i') });
-  await expect(eventDetail(app).getByRole('tablist').or(savedSetlistButton(app, eventDetail(app))).first()).toBeVisible();
-  if (await tab.count()) await tab.click();
-  await expect(savedSetlistButton(app, eventDetail(app))).toBeVisible();
+  const tab = detail.getByRole('tab', { name: new RegExp(`^${escapeRe(app.t('Setlist'))}$`, 'i') });
+  const edit = sectionEdit(app, 'SETLIST');
+  await expect(detail.getByRole('tablist').or(edit).first()).toBeVisible();
+  if (await tab.count()) {
+    await tab.click();
+    await expect(savedSetlistButton(app, detail)).toBeVisible();
+    await app.settle();
+    return detail;
+  }
+  await edit.click();
+  const sheet = gigSetlistSheet(app);
+  await expect(savedSetlistButton(app, sheet)).toBeVisible();
   await app.settle();
+  return sheet;
 }

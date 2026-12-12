@@ -649,12 +649,13 @@
     <li>Save the gig.</li>
   </ol>
   <p>The gig gets its own setlist, named after the gig. When the gig's setlist changes, the lineup gets one push with what changed.</p>
-  <aside class="note tip">If the gig has no setlist, its overview says <b class="ui">NO SETLIST ASSIGNED</b>; admins can add songs right there (see <a data-ref="edit-a-gig-setlist">Edit a gig's setlist from its overview</a>).</aside>
+  <aside class="note tip">If the gig has no setlist, its overview says <b class="ui">NO SETLIST ASSIGNED</b>; admins can add songs right there (see <a data-ref="edit-a-gig-setlist">Edit a gig's setlist</a>).</aside>
 
-  <h3 id="art-edit-a-gig-setlist" data-roles="admin">Edit a gig's setlist from its overview</h3>
-  <p>Reorder, add and remove songs right in the gig, without opening the edit form.</p>
+  <h3 id="art-edit-a-gig-setlist" data-roles="admin">Edit a gig's setlist</h3>
+  <p>Reorder, add and remove songs from the gig's overview, without opening the edit form.</p>
   <ol class="steps">
-    <li>Open an upcoming gig. The <b class="ui">SETLIST</b> section of the overview shows its songs.</li>
+    <li>Open an upcoming gig. The <b class="ui">SETLIST</b> section of the overview previews it: the song count by the title and the first songs (with sets, each set's name, its count and its first songs).</li>
+    <li>Tap <b class="ui">EDIT</b> next to <b class="ui">SETLIST</b>. The setlist opens in a sheet.</li>
     <li>To move a song within its set, long-press it and drag it. With a keyboard, focus its grip and use the up and down arrows.</li>
     <li>To remove a song, tap its X (<b class="ui">Remove song</b>).</li>
     <li>To add songs, tap <b class="ui">Add songs</b> under the set (<b class="ui">Add songs to Set …</b> when there are several). Tick the songs, then tap <b class="ui">Add … songs</b>. Songs already in that set show <b class="ui">In set</b>; songs in another set show <b class="ui">In Set …</b> and move here when ticked.</li>
@@ -665,12 +666,12 @@
     <li>Nothing is written until you tap <b class="ui">Save</b>. Then the gig's lineup (everyone who hasn't declined) gets one push, for example <b class="ui">“Setlist updated · Rooftop Session”</b> and <b class="ui">“Leo M.: 1 song moved, 1 added.”</b></li>
     <li>A gig with no setlist yet gets one when you save, named after the gig.</li>
     <li>Leaving the gig with changes not saved asks <b class="ui">“Save the setlist changes?”</b>.</li>
-    <li>Tapping <b class="ui">SETLIST</b> or the song count opens the full list in a sheet, where you can edit the same way.</li>
-    <li>Quotes show the setlist read-only here. On a past gig you edit it in the sheet (<b class="ui">SETLIST</b> or the song count); a rehearsal's songs with <b class="ui">EDIT</b> next to <b class="ui">FOCUS SONGS</b>.</li>
+    <li><b class="ui">+ … more songs</b> under the preview opens the whole setlist read-only; <b class="ui">Edit setlist</b> at the bottom of the sheet switches to editing.</li>
+    <li>The overview never edits the setlist itself: no grips and no X there. Quotes show it read-only; a rehearsal's songs open with <b class="ui">EDIT</b> next to <b class="ui">FOCUS SONGS</b>.</li>
   </ul>
   <div class="roles">
-    <div data-role="admin">Edits the setlist in the overview of upcoming band gigs.</div>
-    <div data-role="member">Sees the songs, artists and durations read-only. With no setlist, the sheet says <b class="ui">“The band admin has not attached a setlist yet.”</b></div>
+    <div data-role="admin">Edits the setlist of band gigs with <b class="ui">EDIT</b> next to <b class="ui">SETLIST</b>.</div>
+    <div data-role="member">Sees the first songs in the overview and the whole setlist with <b class="ui">+ … more songs</b>, read-only. With no setlist, the sheet says <b class="ui">“The band admin has not attached a setlist yet.”</b></div>
   </div>
   <div class="devnote" data-devices="tablet">The gig workspace has its own <b class="ui">SETLIST</b> tab next to <b class="ui">OVERVIEW</b>, <b class="ui">RIDER &amp; STAGE</b> and <b class="ui">MONEY</b>.</div>
 

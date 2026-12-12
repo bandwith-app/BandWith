@@ -1241,8 +1241,8 @@ const music: AreaText = {
     },
     {
       id: "edit-a-gig-setlist",
-      title: "Modifier la setlist d’un concert depuis son aperçu",
-      summary: "Réordonne, ajoute et retire des morceaux directement dans le concert, sans ouvrir le formulaire.",
+      title: "Modifier la setlist d’un concert",
+      summary: "Réordonne, ajoute et retire des morceaux depuis l’aperçu du concert, sans ouvrir le formulaire.",
       roles: ["admin"],
       kind: "task",
       keywords: ["réordonner les morceaux", "aperçu du concert", "nouveau set", "déplacer un morceau vers un autre set", "glisser les morceaux"],
@@ -1251,7 +1251,8 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "Ouvre un concert à venir. La section **SETLIST** de l’aperçu affiche ses morceaux.",
+            "Ouvre un concert à venir. La section **SETLIST** de l’aperçu en montre un extrait : le nombre de morceaux à côté du titre et les premiers morceaux (avec des sets, le nom de chaque set, son nombre de morceaux et ses premiers morceaux).",
+            "Touche **MODIFIER** à côté de **SETLIST**. La setlist s’ouvre dans une feuille.",
             "Pour déplacer un morceau dans son set, appuie longuement dessus et fais-le glisser. Au clavier, place le focus sur sa poignée et utilise les flèches haut et bas.",
             "Pour retirer un morceau, touche son X (**Retirer le morceau**).",
             "Pour ajouter des morceaux, touche **Ajouter morceaux** sous le set (**Ajouter des morceaux au Set …** quand il y en a plusieurs). Coche les morceaux, puis touche **Ajouter … morceaux**. Les morceaux déjà dans ce set affichent **Dans le set** ; ceux d’un autre set affichent **Dans le Set …** et viennent ici quand tu les coches.",
@@ -1265,15 +1266,15 @@ const music: AreaText = {
             "Rien n’est enregistré tant que tu n’as pas touché **Enregistrer**. Ensuite, le line-up du concert (tous ceux qui n’ont pas refusé) reçoit un seul push, par exemple « Setlist mise à jour · Rooftop Session » et « Leo M. : 1 morceau déplacé, 1 ajouté. »",
             "Un concert sans setlist en reçoit une à l’enregistrement, nommée d’après le concert.",
             "Si tu quittes le concert sans enregistrer, l’app demande « Enregistrer les modifications de la setlist ? ».",
-            "Toucher **SETLIST** ou le nombre de morceaux ouvre la liste complète dans une feuille, où tu peux modifier de la même façon.",
-            "Les devis affichent ici la setlist en lecture seule. Sur un concert passé, tu la modifies dans la feuille (**SETLIST** ou le nombre de morceaux) ; les morceaux d’une répétition avec **MODIFIER** à côté de **MORCEAUX À BOSSER**.",
+            "**+ … autres morceaux** sous l’extrait ouvre toute la setlist en lecture seule ; **Modifier la setlist** en bas de la feuille passe en modification.",
+            "L’aperçu ne modifie jamais la setlist lui-même : ni poignées ni X à cet endroit. Les devis l’affichent en lecture seule ; les morceaux d’une répétition s’ouvrent avec **MODIFIER** à côté de **MORCEAUX À BOSSER**.",
           ],
         },
         {
           type: "roles",
           rows: [
-            { role: "admin", text: "Modifie la setlist dans l’aperçu des concerts du groupe à venir." },
-            { role: "member", text: "Voit les morceaux, les artistes et les durées en lecture seule. Sans setlist, la feuille indique « L’admin du groupe n’a pas encore ajouté de setlist. »" },
+            { role: "admin", text: "Modifie la setlist des concerts du groupe avec **MODIFIER** à côté de **SETLIST**." },
+            { role: "member", text: "Voit les premiers morceaux dans l’aperçu et toute la setlist avec **+ … autres morceaux**, en lecture seule. Sans setlist, la feuille indique « L’admin du groupe n’a pas encore ajouté de setlist. »" },
           ],
         },
         {

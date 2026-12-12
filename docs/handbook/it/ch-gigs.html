@@ -298,7 +298,7 @@
     <li><b class="ui">GEAR KIT</b>: il kit di attrezzatura destinato al gig (<a data-ref="gear-kits">kit</a>).</li>
     <li>Compenso: <b class="ui">Band fee</b> con <b class="ui">FEE &amp; PAYOUTS</b> (admin), <b class="ui">Your fee</b> con <b class="ui">PAYOUT DETAILS</b> (membri) (<a data-ref="fee-and-payouts-on-a-gig">compenso e pagamenti</a>).</li>
     <li><b class="ui">LINEUP · {confirmed}/{total}</b>: chi suona e le risposte; un tocco o <b class="ui">DETAILS</b> apre l'elenco completo.</li>
-    <li><b class="ui">RIDER &amp; STAGE</b> con <b class="ui">OPEN</b> (<a data-ref="rider-and-stage">rider</a>); <b class="ui">SETLIST</b> con il numero di brani (<a data-ref="gig-setlist">scaletta</a>).</li>
+    <li><b class="ui">RIDER &amp; STAGE</b> con <b class="ui">OPEN</b> (<a data-ref="rider-and-stage">rider</a>); <b class="ui">SETLIST · {count} songs</b>: anteprima in sola lettura, con <b class="ui">EDIT</b> per l'admin (<a data-ref="gig-setlist">scaletta</a>).</li>
     <li><b class="ui">TASKS</b> con <b class="ui">{done} of {total} done</b>: un tocco spunta l'attività.</li>
     <li><b class="ui">CLIENT &amp; NOTES</b> (admin) o <b class="ui">NOTES</b>: un tocco o <b class="ui">DETAILS</b> apre <b class="ui">Logistics &amp; notes</b> (locale, copia indirizzo, contatti cliente, dress code, setting, ospiti, note). Lì gli admin hanno <b class="ui">EDIT</b> per cambiare cliente e note.</li>
     <li>Azioni. In fondo: <b class="ui">EVENT CHAT</b> (<a data-ref="event-and-rehearsal-chats">chat</a>). In <b class="ui">Options</b> (…): gli admin hanno <b class="ui">Edit title, date &amp; times</b>, <b class="ui">Add to calendar</b>, <b class="ui">Revert to quote</b> e <b class="ui">Delete this gig</b>, e tutto il resto si modifica nella propria sezione (<a data-ref="edit-a-gig">modificare un gig</a>); i membri hanno <b class="ui">Add to calendar</b> e <b class="ui">Drop out of this gig</b>.</li>
@@ -341,7 +341,8 @@
   <ul>
     <li>Numerazione continua tra i set (01, 02…), titolo, artista, tonalità, durata, <b class="ui">LYRICS</b> se c'è testo o accordi.</li>
     <li><b class="ui">SET FLOW · ENERGY</b>: una colonna di punti per brano, alta quanto la sua durata, da <b class="ui">OPENER → ENCORE</b> (da 2 a 24 brani); <b class="ui">{duration} TOTAL</b> per il set.</li>
-    <li>Il numero di brani apre <b class="ui">Setlist · {count}</b> in un pannello.</li>
+    <li>Nella panoramica la setlist è un'anteprima in sola lettura: i primi 5 brani (con più set, nome, numero di brani e primi brani di ogni set), poi <b class="ui">+ {count} more songs</b>, che apre <b class="ui">Setlist · {count}</b> in un pannello. Lì niente maniglie né X.</li>
+    <li><b class="ui">EDIT</b> accanto a <b class="ui">SETLIST</b> (admin) apre la modifica della setlist in quel pannello; in sola lettura il pannello ha <b class="ui">Edit setlist</b>.</li>
   </ul>
   <div class="roles">
     <div data-role="admin">Modifica qui: riordina, <b class="ui">Add songs</b> in un set, <b class="ui">New set</b>, oppure <b class="ui">Start from a saved setlist</b> (anche su un gig passato, nel foglio).</div>
