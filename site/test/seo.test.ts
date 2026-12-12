@@ -430,4 +430,16 @@ describe('IndexNow', () => {
     expect(readFileSync(path.join(SITE, 'public', keys[0]), 'utf8').trim()).toBe(key);
     expect(readFileSync(path.join(SITE, '../scripts/indexnow.sh'), 'utf8')).toContain(`KEY="${key}"`);
   });
+
+  test('the Academy host serves the same key and the script sends its sitemap too', () => {
+    // IndexNow only accepts URLs whose host serves the key: the Academy lives on
+    // app.bandwith.fun, so the app's public/ carries the same file.
+    const key = readdirSync(path.join(SITE, 'public')).find((f) => /^[0-9a-f]{32}\.txt$/.test(f))!;
+    const appKey = path.join(SITE, '../public', key);
+    expect(existsSync(appKey)).toBe(true);
+    expect(readFileSync(appKey, 'utf8').trim()).toBe(key.slice(0, -4));
+    const script = readFileSync(path.join(SITE, '../scripts/indexnow.sh'), 'utf8');
+    expect(script).toContain('app.bandwith.fun /academy/sitemap.xml');
+    expect(script).toContain('bandwith.fun /sitemap.xml');
+  });
 });
