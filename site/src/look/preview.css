@@ -1,0 +1,23 @@
+/* What is not in the app yet says so, in plain sight: on the first screen, on every section and on every screen
+   (community: "Opens next"; agencies: "Design preview"). Readable on a phone: 14px bold, never smaller. */
+.pv{display:inline-flex;align-items:center;gap:8px;width:fit-content;max-width:none;min-height:32px;margin:0;padding:0 13px 1px 11px;border-radius:99px;border:2px solid currentColor;font-weight:700;font-size:14px;letter-spacing:.01em;line-height:1;white-space:nowrap;text-transform:none;flex:none}
+.pv::before{content:"";width:9px;height:9px;border-radius:3px;background:currentColor;flex:none}
+#main .pv+h2,#main .pv+.ag-th{margin-top:16px}
+/* on a screen: its own colours, whatever the screen's are */
+.c-crop>.pv,.pv-w>.pv,.ag-mods .pv,.ag-bt .pv{background:#fff;color:#000;border-color:#000}
+.c-crop>.pv{margin:0 0 10px 10px}
+.pv-w{display:grid;gap:12px;justify-items:start;min-width:0}
+.ag-mods .pv{margin-bottom:12px}
+.ag-dkw .pv-w{justify-items:start}
+/* the first screen */
+.c-soon{color:#fff;min-height:44px;font-weight:700}
+/* who, and the label, on one line (or two on a narrow phone) */
+.c-wl{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 12px}
+.c-tag b{font-weight:inherit}.c-tag .pv{margin-left:6px}
+/* pieces of one line, each translated on its own */
+.c-rt small span+span::before{content:" · "}
+.c-bar u,.c-seen u{text-decoration:none}.c-bar small u+u::before{content:", "}
+/* agencies: the way to the form stays on screen (the header keeps the site's own button) */
+@media(min-width:861px){.ag-float{display:flex;left:auto;right:var(--g);bottom:22px;height:58px;padding:0 26px}}
+.ag-tyb{display:flex;flex-wrap:wrap;gap:8px}.ag-ol{--b:transparent;--c:#000;box-shadow:inset 0 0 0 2px #000}
+@media(hover:hover){.ag-ol:hover{box-shadow:inset 0 0 0 2px #000}}

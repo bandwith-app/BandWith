@@ -16,6 +16,8 @@ import * as H from './home';
 import { ASK } from './homeData';
 import { homeAcademy, ACADEMY_COUNT } from './homeAcademy';
 import { featurePage, appActs } from './featurePage';
+import { communityMain } from './community';
+import { agenciesMain } from './agencies';
 
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const accentVar = (c: Channel) => `var(--${c.accent === 'rehearsal' ? 'rehearsal-ink' : c.accent})`;
@@ -224,4 +226,7 @@ export const GENERATED: Record<string, (arg?: string) => string> = {
   feature: (slug) => featurePage(slug ?? ''),
   'app-acts': appActs,
   'academy-count': () => String(ACADEMY_COUNT),
+  // What comes next, as previews (content/community.ts, content/agencies.ts).
+  community: communityMain,
+  agencies: agenciesMain,
 };

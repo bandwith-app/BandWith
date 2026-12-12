@@ -62,7 +62,7 @@ describe('the header', () => {
   it('the app, what is coming, pricing, the Academy, then Log in; Start free beside it, the waitlist in its place once full', () => {
     const n = nav('index.html');
     expect([...n.querySelectorAll('#menu > a')].map((a) => [text(a), a.getAttribute('href')])).toEqual([
-      ['The app', '/app/'], ['Community Next', '/#sub'], ['Agencies Coming', '/#agency'], ['Pricing', '/pricing/'],
+      ['The app', '/app/'], ['Community Next', '/community/'], ['Agencies Coming', '/agencies/'], ['Pricing', '/pricing/'],
       ['Academy', 'https://app.bandwith.fun/academy/en/'], ['Log in', 'https://app.bandwith.fun/?bw_screen=sign-in'],
     ]);
     expect(text(n.querySelector(':scope > a.btn[data-web-cta]'))).toBe('Start free');

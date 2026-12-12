@@ -23,6 +23,8 @@ pnpm preview:site  # serve the build on :5181
 | Get the beta | `get/index.html` | `src/pages/get.ts` |
 | Questions & answers | `faq/index.html` | `src/pages/faq.ts` |
 | Pricing | `pricing/index.html` | `src/pages/pricing.ts` |
+| Community (opens next, not built) | `community/index.html` | `src/pages/community.ts` |
+| Agencies (design preview, not built) | `agencies/index.html` | `src/pages/agencies.ts` |
 | Not found | `404.html` | `src/pages/faq.ts` |
 
 New pages go in `PAGES` in `vite.config.ts`. A feature page goes live by
@@ -289,3 +291,13 @@ threshold, the in-app browser bar, 44px controls), `release-fixes.spec.ts`
 `capabilities.spec.ts` (the three panels and the spec sheet at each width,
 captures fitted, fragments in the page's language), `no-photos.spec.ts` and
 `menu.spec.ts` (the panel, the sheet, keyboard and focus).
+
+### Community and Agencies: previews of what is not built
+
+Both pages show designs, not features. Every section and every mockup screen carries a label a visitor can read
+(`.pv` in `src/look/preview.css`): "Opens next" on Community, "Design preview" on Agencies. Their copy is in
+`src/content/community.ts` and `src/content/agencies.ts`, their motion in `src/look3d/`, their mockups in
+`public/shots/`, and their Italian and Spanish in `src/i18n/dict/preview.it.json` and `preview.es.json`
+(merged under the main dictionaries, so a key that exists there keeps its translation). The agencies form sends
+nothing: its last step opens the visitor's own email. `test/previews.test.ts` and `e2e/site/previews.spec.ts`
+keep the labels on.

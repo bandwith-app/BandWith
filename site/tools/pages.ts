@@ -12,6 +12,8 @@ export const SITE_ROOT = path.resolve(__dirname, '..');
 export const PAGES: Record<string, string> = {
   home: 'index.html',
   app: 'app/index.html',
+  community: 'community/index.html',
+  agencies: 'agencies/index.html',
   calendarGigs: 'features/calendar-gigs/index.html',
   quotesContracts: 'features/quotes-contracts/index.html',
   money: 'features/money/index.html',
