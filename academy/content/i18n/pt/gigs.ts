@@ -254,7 +254,7 @@ const gigs: AreaText = {
           title: "Etapa 3 · Revisar e confirmar",
           items: [
             "Confira o cartão de resumo: título, data e horários, local e formação. Toque em **Editar formação** ou **Editar data e local** para voltar.",
-            "Abra **Setlist e músicas** para adicionar músicas (opcional). Carregue uma setlist salva em **Carregar de modelos**, ou toque em **Adicionar músicas** para escolher na sua biblioteca. **Adicionar set** acrescenta outro set. Veja [[build-a-setlist]].",
+            "Abra **Setlist e músicas** para adicionar músicas (opcional). Toque em **Começar de um setlist salvo**, ou em **Adicionar músicas** para escolher na sua biblioteca. **Novo set** acrescenta outro set, com o seu próprio **Adicionar músicas ao Set …**. Veja [[build-a-setlist]].",
             "Abra **Logística, convidados e ambiente** (opcional): **Ambiente** (**Interno** ou **Externo**), **Convidados estimados** e **Duração da apresentação**.",
             "Abra **Tarefas e notas para a banda** (opcional): carregue uma lista em **Carregar uma lista de tarefas**, digite tarefas e toque em **Adicionar**, e escreva **Notas para a banda** com indicações ou detalhes.",
             "Toque em **Criar show**.",
@@ -695,12 +695,12 @@ const gigs: AreaText = {
         {
           type: "roles",
           rows: [
-            { role: "admin", text: "Edita a setlist aqui: reordena, **Adicionar músicas**, ou **Carregar de modelos** enquanto está vazia (também num show passado, no painel)." },
+            { role: "admin", text: "Edita a setlist aqui: reordena, **Adicionar músicas** a um set, **Novo set**, ou **Começar de um setlist salvo** (também num show passado, no painel)." },
             { role: "member", text: "Vê a setlist só para leitura. Sem setlist: **O admin da banda ainda não anexou uma setlist.**" },
           ],
         },
         { type: "note", tone: "tip", text: "A setlist fica guardada no celular. Num local sem sinal, o Live continua com as músicas. Se ela nunca foi carregada, a seção avisa." },
-        { type: "p", text: "Para montar setlists do zero, com sets e modelos, veja [[build-a-setlist]]." },
+        { type: "p", text: "Para montar setlists do zero, com sets e setlists salvas, veja [[build-a-setlist]]." },
       ],
     },
     {
@@ -1701,7 +1701,7 @@ const gigs: AreaText = {
     { q: "Por que um show sumiu do meu calendário?", a: "Você recusou ou desistiu, um admin tirou você da formação ou o show foi excluído. Um show que voltou a ser orçamento também sai do calendário dos membros.", roles: ["member"] },
     { q: "Meu show termina às 2h. Ele vai aparecer como passado à meia-noite?", a: "Não. Um show com horário de término anterior ao de início passa da meia-noite e continua entre os próximos até o show terminar." },
     { q: "Como confirmo a data antes de acertar o cachê?", a: "Ative **Cachê a definir** no assistente. O show fica confirmado e os convites dizem que o cachê está a combinar. Defina os cachês depois com o lápis no cartão do cachê (**Editar cachê**).", roles: ["admin"] },
-    { q: "Dá para duplicar um show?", a: "Por enquanto, não. Crie um novo show e carregue a mesma setlist em **Carregar de modelos** e as mesmas tarefas em **Carregar uma lista de tarefas**.", roles: ["admin"] },
+    { q: "Dá para duplicar um show?", a: "Por enquanto, não. Crie um novo show e carregue a mesma setlist em **Começar de um setlist salvo** e as mesmas tarefas em **Carregar uma lista de tarefas**.", roles: ["admin"] },
     { q: "Como eu cancelo um show?", a: "Exclua: abra o show, toque em **Opções**, em **Excluir este show** e depois em **Sim, excluir**. A formação recebe o cancelamento. Se ele estiver voltando para negociação, use **Voltar a orçamento** (também em **Opções**).", roles: ["admin"] },
     { q: "Minha banda vê os meus shows pessoais?", a: "Não. Ela só vê que você está ocupado nesse dia, nas contagens de disponibilidade." },
     { q: "Quem vê os meus rascunhos de show?", a: "Só você. Os rascunhos acompanham você nos seus outros dispositivos, mas ninguém mais os recebe até você criar o show.", roles: ["admin"] },

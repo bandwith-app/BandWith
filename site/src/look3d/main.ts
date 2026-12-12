@@ -5,6 +5,7 @@ import gsap from 'gsap'; import { ScrollTrigger } from 'gsap/ScrollTrigger'; imp
 import { createStage } from './stage'; import { SCREENS, COVER, ic } from './app-ui'; import { faces, forPhone } from './print'; import { faceTr } from './faces';
 import { more } from './home-more';
 import { t, th } from '../i18n/runtime';
+import { ownScroll } from '../core/ownScroll';
 import { WORDS, SRC_ON, patchRows, ASK, SAT, BANDS, ST, AGENCY_DAY, freeOn, PLANS_HOME, priceSpans, planUnit } from '../content/homeData';
 export function start(frame) {
 forPhone(innerWidth < 861);
@@ -132,7 +133,7 @@ function scenes() {
     // on a tall screen the words sit under the pads: they stay put and fade, they never slide over them
     if (tall) gsap.to([h1, '.hero .say'], { y: () => vhPx * .2, autoAlpha: 0, ease: 'none', scrollTrigger: { trigger: '#top', start: 'top top', end: '20% top', scrub: true } }); else { gsap.to(h1, { y: -130, ease: 'none', scrollTrigger: { trigger: '#top', start: 'top top', end: 'bottom top', scrub: true } }); gsap.to('.hero .say', { autoAlpha: 0, y: -50, ease: 'none', scrollTrigger: { trigger: '#top', start: '8% top', end: '55% top', scrub: true } }); }
     const dt = { trigger: '#date', scrub: true }; gsap.fromTo('.date h2,.date .lead', { autoAlpha: 1, y: 0 }, { autoAlpha: 0, y: -60, stagger: .02, ease: 'none', scrollTrigger: { ...dt, start: () => `bottom ${vhPx * 1.85}px`, end: () => `bottom ${vhPx * 1.6}px` } }); gsap.fromTo('.date .st', { '--veil': 0 }, { '--veil': 1, ease: 'none', scrollTrigger: { trigger: '#date', start: 'top 92%', end: 'top 45%', scrub: true } }); gsap.fromTo('.date .veil', { autoAlpha: 1 }, { autoAlpha: 0, ease: 'none', scrollTrigger: { ...dt, start: () => `bottom ${vhPx * 1.6}px`, end: () => `bottom ${vhPx * 1.3}px` } });
-    let last = 0; ScrollTrigger.create({ start: 0, end: 'max', onUpdate(s) { const y = s.scroll(); if (Math.abs(y - last) > 8) { $('.nav').classList.toggle('up', y > last && y > 140 && !$('.nav').classList.contains('open')); last = y; } } });
+    let last = 0; ScrollTrigger.create({ start: 0, end: 'max', onUpdate(s) { const y = s.scroll(); if (Math.abs(y - last) > 8) { $('.nav').classList.toggle('up', ownScroll() && y > last && y > 140 && !$('.nav').classList.contains('open')); last = y; } } });
   } else gsap.set('.sh', { display: 'none' });
   /* six */
   const ph = $('#phone'), sh = $('.sh'), th = $('#thread'); gsap.set(when, { autoAlpha: 0 }); let shown = false;

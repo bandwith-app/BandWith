@@ -253,14 +253,16 @@ a.mk--sign:hover .mk__spot--lime, .nextch__grid:has(.nextch__link:hover) .mk__sp
 .fr-mgr__btns .fr-pill { justify-content: center; height: 3em; font-size: .85em; }
 .fr-pause { display: inline-block; width: .75em; height: .9em; border-inline: .25em solid currentColor; }
 .fr-stop { display: inline-block; width: .8em; height: .8em; border-radius: .2em; border: 2px solid currentColor; }
-.fr-fan { position: relative; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; padding-top: 22px; }
+.fr-fan { position: relative; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: min(8px, 1.6vw); padding-top: 22px; }
 .fr-fan::before { content: ""; position: absolute; left: 16.66%; right: 16.66%; top: 10px; height: 12px; border: 1.5px solid rgba(255,255,255,.3); border-bottom: 0; border-radius: 8px 8px 0 0; }
 .fr-fan::after { content: ""; position: absolute; left: calc(50% - .75px); top: 0; width: 1.5px; height: 10px; background: rgba(255,255,255,.3); }
-.fr-mini { display: grid; align-content: center; justify-items: start; gap: .5em; min-width: 0; padding: .8em; border-radius: 1em; background: #000; border: 1px solid rgba(255,255,255,.18); }
-/* "In riproduzione", "Sonando ahora": the label may take two lines, never leave the card. */
-.fr-mini .fr-m { display: flex; align-items: baseline; gap: .5em; max-width: 100%; font-size: .64em; line-height: 1.25; color: var(--lime); }
+.fr-mini { display: grid; align-content: center; justify-items: start; gap: .5em; min-width: 0; padding: .8em min(.8em, 2.2vw); border-radius: 1em; background: #000; border: 1px solid rgba(255,255,255,.18); }
+/* "In riproduzione", "Sonando ahora": the label may take two lines, never leave the card.
+   12-11: on a 320px phone it did, and so did "September": below 430px the words follow the width.
+   (Only lines that start with .fr- reach the built page, see tools/oldCss.ts: no @media here.) */
+.fr-mini .fr-m { display: flex; align-items: baseline; gap: .5em; max-width: 100%; font-size: min(.64em, 2.4vw); line-height: 1.25; color: var(--lime); }
 .fr-mini .fr-dot { transform: translateY(-.1em); }
-.fr-mini b { font-family: var(--font-display); font-weight: 700; font-size: 1.05em; letter-spacing: -0.02em; }
+.fr-mini b { font-family: var(--font-display); font-weight: 700; font-size: min(1.05em, 3.7vw); letter-spacing: -0.02em; }
 
 /* ── Learn: Academy articles ───────────────────────────────────── */
 .learn__list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 40px; }

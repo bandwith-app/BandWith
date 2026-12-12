@@ -7,6 +7,8 @@ import { isOfflineAuthError, parseStoredSession } from './authSession';
 import { noteRecovery, passwordUpdateWithToken, recoveryExchangeFetch } from './recoveryProof';
 import { signupSourceMeta } from './signupSource';
 import { authStorageKey, supabaseClientUrl } from './supabaseEndpoint';
+import { capacitorSecureStore, createNativeSessionStorage } from './nativeSessionStorage';
+import { syncedFetch } from './lastSynced';
 
 // The project host (<ref>.supabase.co): native apps connect here, and the
 // session's storage key is always derived from it.
@@ -59,36 +61,15 @@ export const supabase = isDemoMode
       // Same key on the project host and on the custom domain, so switching
       // the web app to auth.bandwith.fun keeps everyone signed in.
       storageKey: authStorageKey(projectUrl),
-      storage: Capacitor.isNativePlatform()
-        ? {
-            // For Capacitor native apps, use a simple in-memory + localStorage hybrid
-            getItem: async (key: string) => {
-              try {
-                return localStorage.getItem(key);
-              } catch {
-                return null;
-              }
-            },
-            setItem: async (key: string, value: string) => {
-              try {
-                localStorage.setItem(key, value);
-              } catch {
-                // Storage not available
-              }
-            },
-            removeItem: async (key: string) => {
-              try {
-                localStorage.removeItem(key);
-              } catch {
-                // Storage not available
-              }
-            },
-          }
-        : undefined, // Use default browser localStorage for web
+      // Native apps: the phone's secure storage, written at once (a token
+      // written to localStorage just before the app closed was lost, and the
+      // spent one came back: nativeSessionStorage.ts). Web: localStorage.
+      storage: Capacitor.isNativePlatform() ? createNativeSessionStorage(capacitorSecureStore()) : undefined,
     },
     // Paid plans P3b: a refusal over the band's plan opens its prompt, from any screen.
     // Audit 04 #2: this tab's own reset-link exchange is noted (recoveryProof.ts).
-    global: { fetch: planAwareFetch(recoveryExchangeFetch(refreshDeadlineFetch(fetch.bind(globalThis)))) },
+    // Offline phase 1: every database answer notes the time, for the offline bar (lastSynced.ts).
+    global: { fetch: planAwareFetch(recoveryExchangeFetch(refreshDeadlineFetch(syncedFetch(fetch.bind(globalThis))))) },
   }
 );
 

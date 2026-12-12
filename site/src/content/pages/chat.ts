@@ -21,7 +21,7 @@ export const page: ChannelPage = {
     steps: [
       { title: 'One inbox', body: 'Tap Chat in the bottom bar. Band, event and direct chats share one list, unread first, with ALL, DIRECT, BANDS and EVENTS. Search finds chats, people and words in messages.', shot: 'shot-chat-inbox', region: [0.1, 0.5], badge: '2 unread' },
       { title: 'A chat for each gig', body: 'Open a gig or rehearsal and tap EVENT CHAT or REHEARSAL CHAT. The lineup and the admins are in it. The strip on top shows the day, the load-in or start time and the place: tap it to open the event.', shot: 'shot-event-chat', region: [0, 0.3], badge: 'Load-in 5:00 PM' },
-      { title: 'Reply, mention, read', body: 'Swipe a message to the right to reply to it. Type @ and a name to mention someone. Two coloured ticks mean everyone in the chat has read it.', shot: 'shot-event-chat', region: [0.14, 0.4], badge: 'Read' },
+      { title: 'Reply, mention, read', body: 'Swipe a message to the right to reply to it. Type @ and a name to mention someone. Two colored ticks mean everyone in the chat has read it.', shot: 'shot-event-chat', region: [0.14, 0.4], badge: 'Read' },
       { title: 'Straight to an admin', body: 'Tap + for a new chat: DIRECT, BAND or EVENT. Admins can message anyone in their bands, members message the admins. Two members talk in the band or event chat.', shot: 'shot-chat-inbox', region: [0, 0.28], badge: 'New chat' },
     ],
   },

@@ -108,9 +108,30 @@ test.describe('header (wide screens)', () => {
     await page.mouse.move(700, 500);
     await page.mouse.wheel(0, 1600);
     await expect(nav).toHaveClass(/\bup\b/);
+    // The scroll is eased: turning back before it has arrived only shortens the way down.
+    await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(1550);
     await page.mouse.wheel(0, -500);
     await expect(nav).not.toHaveClass(/\bup\b/);
   });
+
+  // 12-12: on GitHub the header was gone on arrival at /get/#web (the jump to the anchor counted as reading down),
+  // on other runs it was there: which came first, the jump or the script.
+  for (const url of ['/get/#web', '/']) {
+    test(`${url}: a scroll the page makes itself keeps the header; the reader's own scroll still moves it aside`, async ({ page }) => {
+      await page.goto(url);
+      const nav = page.locator('header.nav');
+      await expect(nav).toBeVisible();
+      await page.evaluate(() => window.scrollTo(0, 420));
+      await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(300);
+      await page.evaluate(() => window.scrollTo(0, 640));
+      await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(560);
+      await page.waitForTimeout(300);
+      await expect(nav).not.toHaveClass(/\bup\b/);
+      await page.mouse.move(700, 400);
+      await page.mouse.wheel(0, 500);
+      await expect(nav).toHaveClass(/\bup\b/);
+    });
+  }
 
   for (const lang of ['it', 'es'] as const) {
     test(`/${lang}/: the links are translated, lead to the same language and still fit the pill`, async ({ page }) => {

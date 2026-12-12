@@ -596,38 +596,40 @@
   <h2>Setlists</h2>
 
   <h3 id="art-build-a-setlist" data-roles="admin">Build a setlist</h3>
-  <p>A setlist is created in the Repertoire: add songs from the library, put them in order and save.</p>
+  <p>A setlist is created in the Repertoire: add songs to each set, put them in order and save.</p>
   <ol class="steps">
     <li>In the Repertoire, tap <b class="ui">Setlists</b>, then <b class="ui">New setlist</b>. With no setlists yet you can also tap <b class="ui">Create first setlist</b>.</li>
     <li>Type a <b class="ui">Setlist name *</b>, for example Jazz night 1st set, and tap <b class="ui">Create setlist</b>.</li>
     <li>Tap the new setlist in the list to open it.</li>
-    <li>Tap <b class="ui">Add songs from library…</b>. Search with <b class="ui">Search library…</b> or tap a genre chip to filter. Tap a song to add it; tap it again to take it out. Songs in the setlist are highlighted.</li>
-    <li>Tap <b class="ui">Done</b> to close the library.</li>
-    <li>Drag a song by its grip (<b class="ui">Drag to reorder</b>) to move it. Tap X on a row to remove it.</li>
+    <li>Tap <b class="ui">Add songs</b>. Search, or tap a genre chip to filter, tick the songs, then tap <b class="ui">Add … songs</b>.</li>
+    <li>For a second set, tap <b class="ui">New set</b>: Set 2 is made and <b class="ui">Add songs</b> opens for it. Each set then has its own <b class="ui">Add songs to Set …</b> under its songs.</li>
+    <li>To move a song, long-press it and drag it within its set. Tap X on a row to remove it.</li>
     <li>Change the <b class="ui">Setlist name</b> at the top if you want.</li>
     <li>Tap <b class="ui">Save setlist</b>.</li>
   </ol>
   <p class="steps-title">What the editor shows</p>
   <ul>
     <li><b class="ui">Setlist order (… songs)</b> with the <b class="ui">Total</b> running time.</li>
-    <li>When the setlist has more than one set, a tag per set with its songs and time, and a <b class="ui">Set 1</b>, <b class="ui">Set 2</b> tag on the first song of each set.</li>
+    <li>With more than one set, each set is a block: <b class="ui">Set 1</b>, <b class="ui">Set 2</b>… with its songs and time, and its own <b class="ui">Add songs to Set …</b>.</li>
+    <li>A set's <b class="ui">•••</b> (<b class="ui">Set … options</b>) has <b class="ui">Move set up</b>, <b class="ui">Move set down</b> and <b class="ui">Remove set</b>. Removing a set takes its songs out of the setlist; they stay in the library.</li>
     <li>How many songs have no duration: add one with Edit for an exact total.</li>
   </ul>
   <p>After you save, the band's active members get one push with what changed, for example <b class="ui">“Setlist updated · Rooftop set”</b> and <b class="ui">“Leo M.: 2 songs moved, 1 added.”</b> A rename is mentioned too.</p>
   <aside class="note tip">Leaving the editor with changes not saved asks <b class="ui">“Save the setlist changes?”</b> with <b class="ui">Save changes</b>, <b class="ui">Discard</b> and <b class="ui">Keep editing</b>.</aside>
   <div class="roles">
     <div data-role="admin">Creates, edits, renames and deletes setlists.</div>
-    <div data-role="member">Opens setlists read-only: the order, sets and running time, and <b class="ui">Export setlist as PDF</b>. No name field, no library, no grips, no Save.</div>
+    <div data-role="member">Opens setlists read-only: the order, sets and running time, and <b class="ui">Export setlist as PDF</b>. No name field, no Add songs, no set options, no Save.</div>
   </div>
   <div class="devnote" data-devices="tablet,duoBook,duoLand">The setlist opens in the second pane, beside the list of setlists.</div>
-  <figure class="shot" data-shot="music-setlist-editor" data-device="phone"><figcaption>The setlist editor with the library open and the setlist order below.</figcaption></figure>
+  <figure class="shot" data-shot="music-setlist-editor" data-device="phone"><figcaption>The setlist editor with two sets, each with its own Add songs.</figcaption></figure>
 
-  <h3 id="art-setlists-and-sets" data-roles="admin,member">Setlists, sets and templates</h3>
-  <p>A setlist is an ordered list of band songs, in which each song appears only once. It can be split into sets (Set 1, Set 2…), for example before and after a break.</p>
+  <h3 id="art-setlists-and-sets" data-roles="admin,member">Setlists, sets and saved setlists</h3>
+  <p>A setlist is an ordered list of band songs, split into sets (Set 1, Set 2…), for example before and after a break. A song is in a setlist once.</p>
   <ul>
-    <li>Sets are made when you set up a gig's setlist: <b class="ui">Add set</b> in the gig form, or <b class="ui">New set</b> when adding songs in the gig overview.</li>
-    <li>In the Repertoire's setlist editor you see the sets and can move songs between them by dragging across the boundary; a new song joins the last set. Empty sets disappear when you save.</li>
-    <li>Setlists marked as templates show a <b class="ui">Template</b> tag in the list. The gig form offers your saved setlists under <b class="ui">Load from templates</b>.</li>
+    <li>Sets work the same in the Repertoire, the gig form and the gig overview: each set is a block with its own <b class="ui">Add songs to Set …</b>, and <b class="ui">New set</b> under the last one makes the next set.</li>
+    <li>To move a song to another set, tap <b class="ui">Add songs to Set …</b> on that set and tick it: songs in another set show <b class="ui">In Set …</b>, and once ticked <b class="ui">Moves from Set …</b>. It leaves its old set.</li>
+    <li>A set's <b class="ui">•••</b> moves it up or down or removes it. Sets are numbered in order; a set with no songs is not saved.</li>
+    <li>Every setlist in the Repertoire is a saved setlist. A gig offers them under <b class="ui">Start from a saved setlist</b> (<b class="ui">Replace with a saved setlist</b> once the gig has songs): first the ones made in the Repertoire, then <b class="ui">From other gigs</b>.</li>
     <li>When you load a saved setlist into a gig, the gig gets its own copy, named after the gig (for example “Rooftop Session setlist”). Changing the gig's setlist later doesn't change the one you loaded from.</li>
     <li>Every gig setlist also appears in the Repertoire under <b class="ui">Setlists</b>.</li>
   </ul>
@@ -639,36 +641,37 @@
   <h3 id="art-attach-a-setlist-to-a-gig" data-roles="admin">Attach a setlist to a gig</h3>
   <p>Add songs or a saved setlist while you create a gig; on an existing gig, use its <b class="ui">SETLIST</b> section.</p>
   <ol class="steps">
-    <li>Create a gig (see <a data-ref="create-a-gig">Create a gig</a>). For a gig you already have, open it and use its <b class="ui">SETLIST</b> section instead, which offers the same templates and songs.</li>
+    <li>Create a gig (see <a data-ref="create-a-gig">Create a gig</a>). For a gig you already have, open it and use its <b class="ui">SETLIST</b> section instead, which works the same way.</li>
     <li>Open the <b class="ui">Setlist &amp; songs</b> section.</li>
-    <li>To start from a saved setlist, tap it under <b class="ui">Load from templates</b>. Once there are songs, <b class="ui">Templates</b> shows the list again as <b class="ui">Replace with a template</b>.</li>
-    <li>To add songs, tap <b class="ui">From library</b> under a set, or <b class="ui">Manual</b> to type one in. <b class="ui">Add songs</b> adds to a set you pick.</li>
-    <li>Tap <b class="ui">Add set</b> for another set and give it a name in <b class="ui">Set name...</b>; <b class="ui">Remove set</b> deletes it.</li>
+    <li>To start from a saved setlist, tap <b class="ui">Start from a saved setlist</b> and pick one. Once there are songs, the same button reads <b class="ui">Replace with a saved setlist</b>.</li>
+    <li>To add songs, tap <b class="ui">Add songs</b>, tick them, then tap <b class="ui">Add … songs</b>. A song that isn't in the library yet: type its title and tap <b class="ui">+ Add … as a new song</b>.</li>
+    <li>For another set, tap <b class="ui">New set</b>: <b class="ui">Add songs</b> opens for it. Each set has its own <b class="ui">Add songs to Set …</b>; its <b class="ui">•••</b> moves or removes it.</li>
     <li>Save the gig.</li>
   </ol>
   <p>The gig gets its own setlist, named after the gig. When the gig's setlist changes, the lineup gets one push with what changed.</p>
-  <aside class="note tip">If the gig has no setlist, its overview says <b class="ui">NO SETLIST ASSIGNED</b>; admins can add songs right there (see <a data-ref="edit-a-gig-setlist">Edit a gig's setlist from its overview</a>).</aside>
+  <aside class="note tip">If the gig has no setlist, its overview says <b class="ui">NO SETLIST ASSIGNED</b>; admins can add songs right there (see <a data-ref="edit-a-gig-setlist">Edit a gig's setlist</a>).</aside>
 
-  <h3 id="art-edit-a-gig-setlist" data-roles="admin">Edit a gig's setlist from its overview</h3>
-  <p>Reorder, add and remove songs right in the gig, without opening the edit form.</p>
+  <h3 id="art-edit-a-gig-setlist" data-roles="admin">Edit a gig's setlist</h3>
+  <p>Reorder, add and remove songs from the gig's overview, without opening the edit form.</p>
   <ol class="steps">
-    <li>Open an upcoming gig. The <b class="ui">SETLIST</b> section of the overview shows its songs.</li>
-    <li>To move a song, long-press it and drag it. With a keyboard, focus its grip and use the up and down arrows.</li>
+    <li>Open an upcoming gig. The <b class="ui">SETLIST</b> section of the overview previews it: the song count by the title and the first songs (with sets, each set's name, its count and its first songs).</li>
+    <li>Tap <b class="ui">EDIT</b> next to <b class="ui">SETLIST</b>. The setlist opens in a sheet.</li>
+    <li>To move a song within its set, long-press it and drag it. With a keyboard, focus its grip and use the up and down arrows.</li>
     <li>To remove a song, tap its X (<b class="ui">Remove song</b>).</li>
-    <li>To add songs, tap <b class="ui">Add songs</b>. With more than one set, <b class="ui">Which set?</b> asks where; tap a set or <b class="ui">New set</b>.</li>
-    <li>In <b class="ui">Add songs</b>, tick the songs (<b class="ui">From library</b>), then tap <b class="ui">Add … songs</b>. Songs already in the set show <b class="ui">In set</b>. <b class="ui">Manual</b> creates a new song and adds it.</li>
+    <li>To add songs, tap <b class="ui">Add songs</b> under the set (<b class="ui">Add songs to Set …</b> when there are several). Tick the songs, then tap <b class="ui">Add … songs</b>. Songs already in that set show <b class="ui">In set</b>; songs in another set show <b class="ui">In Set …</b> and move here when ticked.</li>
+    <li>For another set, tap <b class="ui">New set</b> under the last one. A set's <b class="ui">•••</b> has <b class="ui">Move set up</b>, <b class="ui">Move set down</b> and <b class="ui">Remove set</b>.</li>
     <li>Tap <b class="ui">Save</b> in the <b class="ui">Unsaved changes</b> bar, or <b class="ui">Cancel</b> to drop the changes.</li>
   </ol>
   <ul>
     <li>Nothing is written until you tap <b class="ui">Save</b>. Then the gig's lineup (everyone who hasn't declined) gets one push, for example <b class="ui">“Setlist updated · Rooftop Session”</b> and <b class="ui">“Leo M.: 1 song moved, 1 added.”</b></li>
     <li>A gig with no setlist yet gets one when you save, named after the gig.</li>
     <li>Leaving the gig with changes not saved asks <b class="ui">“Save the setlist changes?”</b>.</li>
-    <li>Tapping <b class="ui">SETLIST</b> or the song count opens the full list in a sheet, where you can edit the same way.</li>
-    <li>Quotes show the setlist read-only here. On a past gig you edit it in the sheet (<b class="ui">SETLIST</b> or the song count); a rehearsal's songs with <b class="ui">EDIT</b> next to <b class="ui">FOCUS SONGS</b>.</li>
+    <li><b class="ui">+ … more songs</b> under the preview opens the whole setlist read-only; <b class="ui">Edit setlist</b> at the bottom of the sheet switches to editing.</li>
+    <li>The overview never edits the setlist itself: no grips and no X there. Quotes show it read-only; a rehearsal's songs open with <b class="ui">EDIT</b> next to <b class="ui">FOCUS SONGS</b>.</li>
   </ul>
   <div class="roles">
-    <div data-role="admin">Edits the setlist in the overview of upcoming band gigs.</div>
-    <div data-role="member">Sees the songs, artists and durations read-only. With no setlist, the sheet says <b class="ui">“The band admin has not attached a setlist yet.”</b></div>
+    <div data-role="admin">Edits the setlist of band gigs with <b class="ui">EDIT</b> next to <b class="ui">SETLIST</b>.</div>
+    <div data-role="member">Sees the first songs in the overview and the whole setlist with <b class="ui">+ … more songs</b>, read-only. With no setlist, the sheet says <b class="ui">“The band admin has not attached a setlist yet.”</b></div>
   </div>
   <div class="devnote" data-devices="tablet">The gig workspace has its own <b class="ui">SETLIST</b> tab next to <b class="ui">OVERVIEW</b>, <b class="ui">RIDER &amp; STAGE</b> and <b class="ui">MONEY</b>.</div>
 

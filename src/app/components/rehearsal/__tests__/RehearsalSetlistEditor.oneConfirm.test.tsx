@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { render, screen, cleanup, fireEvent, within } from '@testing-library/react';
+import { render, screen, cleanup, fireEvent, within, waitFor } from '@testing-library/react';
 
 /**
  * Part U · U1.8: the setlist editor keeps one confirm button; "Save as new"
@@ -14,6 +14,18 @@ vi.mock('@/lib/BandContext', () => ({
   useOptionalBand: () => ({ selectedBand: { id: 'b1', name: 'Hudson Line', members: [] } }),
 }));
 vi.mock('@/lib/supabase', () => ({ supabase: {} }));
+// The shared song picker (#536) loads the band's library itself.
+vi.mock('@/lib/services/songs', async (orig) => ({
+  ...(await orig<typeof import('@/lib/services/songs')>()),
+  getSongs: vi.fn(async () => ({
+    data: [
+      { id: 's1', title: 'Brooklyn Lights', artist: 'Hudson Line', duration_seconds: 240 },
+      { id: 's2', title: 'Queens Express', artist: 'Hudson Line', duration_seconds: 240 },
+      { id: 's3', title: 'Harbor Fog', artist: 'Hudson Line', duration_seconds: 240 },
+    ],
+    error: null,
+  })),
+}));
 
 import { RehearsalSetlistEditorModal } from '../RehearsalSetlistEditorModal';
 
@@ -47,15 +59,34 @@ describe('setlist editor: one confirm', () => {
     expect(footer.contains(asNew)).toBe(false);
   });
 
-  it('the picker opens as its own sheet over the setlist, with its own Done', () => {
+  it('Add songs opens the one song picker of the app (#536), over the setlist', async () => {
     open();
-    fireEvent.click(screen.getByRole('button', { name: /Search library to add/ }));
+    expect(screen.queryByText(/Search library to add/)).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Add songs' }));
     const dialogs = screen.getAllByRole('dialog');
     expect(dialogs.length).toBe(2);
     const picker = dialogs.find((d) => within(d).queryByRole('heading', { name: 'Add songs' }))!;
-    expect(picker).toBeTruthy();
-    expect(within(picker).getByRole('button', { name: /Done · 1 song/ })).toBeTruthy();
+    // Same sheet as a gig's sets and the Repertoire: search, source chips, tags, New song.
+    expect(within(picker).getByPlaceholderText('Title or artist')).toBeTruthy();
+    expect(within(picker).getByRole('button', { name: 'From library' })).toBeTruthy();
+    expect(within(picker).getByRole('button', { name: 'Manual' })).toBeTruthy();
+    expect(within(picker).getByRole('button', { name: 'New song' })).toBeTruthy();
+    const inList = await within(picker).findByRole('button', { name: /Brooklyn Lights/ });
+    expect(within(inList).getByText('In set')).toBeTruthy();
     // The setlist sheet is still there under it, with its title.
     expect(dialogs.some((d) => within(d).queryByRole('heading', { name: 'Edit setlist' }))).toBe(true);
+
+    fireEvent.click(within(picker).getByRole('button', { name: /Queens Express/ }));
+    fireEvent.click(within(picker).getByRole('button', { name: 'Add 1 song' }));
+    await waitFor(() => expect(screen.getAllByRole('dialog')).toHaveLength(1));
+    expect(screen.getByRole('button', { name: 'Reorder Queens Express' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /Update setlist/ })).toBeTruthy();
+  });
+
+  it('the list reorders and removes like a gig set (no own drag code)', () => {
+    open();
+    expect(screen.getByRole('button', { name: 'Reorder Brooklyn Lights' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Remove song' }));
+    expect(screen.queryByRole('button', { name: 'Reorder Brooklyn Lights' })).toBeNull();
   });
 });

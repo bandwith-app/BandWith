@@ -251,7 +251,7 @@ const gigs: AreaText = {
           title: "Paso 3 · Revisar y confirmar",
           items: [
             "Revisa la tarjeta de resumen: título, fecha y horarios, lugar y formación. Toca **Editar formación** o **Editar fecha y sala** para volver.",
-            "Abre **Setlist y canciones** para añadir canciones (opcional). Carga una setlist guardada en **Cargar desde plantillas**, o toca **Añadir canciones** para elegirlas de tu biblioteca. **Añadir set** añade otro set. Consulta [[build-a-setlist]].",
+            "Abre **Setlist y canciones** para añadir canciones (opcional). Toca **Empezar con un setlist guardado**, o **Añadir canciones** para elegirlas de tu biblioteca. **Nuevo set** añade otro set, con su propio **Añadir canciones al Set …**. Consulta [[build-a-setlist]].",
             "Abre **Logística, invitados y espacio** (opcional): **Espacio** (**Interior** o **Exterior**), **Invitados estimados** y **Duración de la actuación**.",
             "Abre **Tareas y notas para la banda** (opcional): carga una lista en **Cargar una lista de tareas**, escribe tareas y toca **Añadir**, y escribe **Notas para la banda** con indicaciones o detalles.",
             "Toca **Crear concierto**.",
@@ -690,12 +690,12 @@ const gigs: AreaText = {
         {
           type: "roles",
           rows: [
-            { role: "admin", text: "Edita la setlist aquí: reordena, **Añadir canciones**, o **Cargar desde plantillas** mientras está vacía (también en un concierto pasado, en la hoja)." },
+            { role: "admin", text: "Edita la setlist aquí: reordena, **Añadir canciones** a un set, **Nuevo set**, o **Empezar con un setlist guardado** (también en un concierto pasado, en la hoja)." },
             { role: "member", text: "Ve la setlist en modo solo lectura. Si no hay: **El admin de la banda aún no ha añadido una setlist.**" },
           ],
         },
         { type: "note", tone: "tip", text: "La setlist se guarda en el móvil. En una sala sin cobertura, el Live sigue teniendo las canciones. Si nunca se llegó a cargar, la sección lo indica." },
-        { type: "p", text: "Para crear setlists desde cero, con sets y plantillas, consulta [[build-a-setlist]]." },
+        { type: "p", text: "Para crear setlists desde cero, con sets y setlists guardadas, consulta [[build-a-setlist]]." },
       ],
     },
     {
@@ -1693,7 +1693,7 @@ const gigs: AreaText = {
     { q: "¿Por qué ha desaparecido un concierto de mi calendario?", a: "Lo rechazaste o te retiraste, un admin te quitó de la formación o el concierto se eliminó. Un concierto que vuelve a ser presupuesto también sale de los calendarios de los miembros.", roles: ["member"] },
     { q: "Mi show acaba a las 2:00. ¿Aparecerá como pasado a medianoche?", a: "No. Un concierto cuya hora de fin es anterior a la de inicio pasa de medianoche y sigue entre los próximos hasta que termina el show." },
     { q: "¿Cómo confirmo la fecha antes de cerrar el caché?", a: "Activa **Caché por definir** en el asistente. El concierto queda confirmado y las invitaciones dicen que el caché está por hablar. Fija los cachés más tarde con el lápiz de la tarjeta del caché (**Editar caché**).", roles: ["admin"] },
-    { q: "¿Puedo duplicar un concierto?", a: "De momento no. Crea un concierto nuevo y carga la misma setlist desde **Cargar desde plantillas** y las mismas tareas desde **Cargar una lista de tareas**.", roles: ["admin"] },
+    { q: "¿Puedo duplicar un concierto?", a: "De momento no. Crea un concierto nuevo y carga la misma setlist desde **Empezar con un setlist guardado** y las mismas tareas desde **Cargar una lista de tareas**.", roles: ["admin"] },
     { q: "¿Cómo cancelo un concierto?", a: "Elimínalo: abre el concierto, toca **Opciones**, **Eliminar este concierto** y luego **Sí, eliminar**. La formación recibe la cancelación. Si vuelve a estar en negociación, usa **Volver a presupuesto** (también en **Opciones**).", roles: ["admin"] },
     { q: "¿Mi banda ve mis conciertos personales?", a: "No. Solo ven que estás ocupado ese día en los números de disponibilidad." },
     { q: "¿Quién ve mis borradores de concierto?", a: "Solo tú. Los borradores te siguen a tus otros dispositivos, pero nadie más los recibe hasta que creas el concierto.", roles: ["admin"] },

@@ -1,6 +1,8 @@
 // The words printed on the pads, in the page's language: "~" marks a dim line, "@name" an icon (never words).
-import { t } from '../i18n/runtime';
+import { LANG, t } from '../i18n/runtime';
 
 type Face = string[] & { plain?: number; size?: number };
+// "Free" is also a plan's name, never translated (i18n/same.ts): on a pad it says a player or a band has the day free.
+const word = (x: string) => (x === 'Free' && LANG !== 'en' ? t('Is free') : t(x));
 export const faceTr = (d: Face): Face =>
-  Object.assign(d.map((x) => (!x || x[0] === '@' ? x : x[0] === '~' ? '~' + t(x.slice(1)) : t(x))), { plain: d.plain, size: d.size });
+  Object.assign(d.map((x) => (!x || x[0] === '@' ? x : x[0] === '~' ? '~' + word(x.slice(1)) : word(x))), { plain: d.plain, size: d.size });

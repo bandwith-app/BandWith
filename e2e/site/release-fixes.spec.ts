@@ -165,6 +165,13 @@ test.describe('narrow phones', () => {
         expect(menu.x + menu.width, 'menu button inside the bar').toBeLessThanOrEqual(nav.x + nav.width - 4);
         expect(cta.x + cta.width, 'app button before the menu button').toBeLessThanOrEqual(menu.x);
         expect(brand.x + brand.width, 'brand before the app button').toBeLessThanOrEqual(cta.x);
+        // 12-11: the words themselves, not only their boxes: "BANDWITH" ran under "Empieza gratis", which ran out of its button
+        const words = await page.evaluate(() => Object.fromEntries(['.nav .logo', '.nav > a.btn[data-web-cta]'].map((sel) => {
+          const g = document.createRange(); g.selectNodeContents(document.querySelector(sel)!); const r = g.getBoundingClientRect(); return [sel, [r.left, r.right]];
+        })) as Record<string, [number, number]>);
+        expect(words['.nav .logo'][1], 'the brand name ends before the app button').toBeLessThanOrEqual(cta.x - 3);
+        expect(words['.nav > a.btn[data-web-cta]'][0], 'the app button holds its words (left)').toBeGreaterThanOrEqual(cta.x + 6);
+        expect(words['.nav > a.btn[data-web-cta]'][1], 'the app button holds its words (right)').toBeLessThanOrEqual(cta.x + cta.width - 6);
         expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
         await page.context().close();
       });
@@ -175,5 +182,68 @@ test.describe('narrow phones', () => {
         await page.context().close();
       });
     }
+  }
+});
+
+test.describe('the film’s chapters', () => {
+  // 12-11 (owner): on a ~1000px screen "Book the gig" ran over its time (0:17) and "Quotes & contracts ↗" lost its arrow.
+  const SIZES: [number, number][] = [[1920, 1080], [1440, 900], [1280, 800], [1100, 800], [1000, 760], [951, 669], [951, 334], [880, 700], [820, 1180], [466, 678], [390, 844], [320, 700]];
+  for (const lang of ['en', 'it', 'es'] as const) {
+    test(`${lang}: each chapter's name, time and tool link fit in its box, at every size`, async ({ browser }) => {
+      test.slow(); // the home with its 3D pads, drawn in software by a headless browser
+      const page = await open(browser, lang === 'en' ? '/' : `/${lang}/`);
+      await expect(page.locator('.chap li')).toHaveCount(6);
+      await page.evaluate(() => document.fonts.ready);
+      const bad: string[] = [];
+      for (const [width, height] of SIZES) {
+        await page.setViewportSize({ width, height });
+        await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+        bad.push(...await page.evaluate((size) => [...document.querySelectorAll('.chap li')].flatMap((li) => {
+          const out: string[] = [];
+          const r = (el: Element) => el.getBoundingClientRect();
+          const box = r(li), b = li.querySelector('b')!, small = li.querySelector('small')!, a = li.querySelector('a')!;
+          const name = b.textContent!.trim();
+          const inside = (el: Element, what: string) => {
+            const e = r(el);
+            if (e.left < box.left - 0.5 || e.right > box.right + 0.5 || e.bottom > box.bottom + 0.5) out.push(`${size} ${name}: ${what} outside its box`);
+          };
+          inside(b, 'the name'); inside(small, 'the time'); inside(a, 'the tool link');
+          const arrow = a.querySelector('svg, [data-i], .ic');
+          if (arrow) inside(arrow, 'the link’s arrow');
+          if (b.scrollWidth > b.clientWidth + 1) out.push(`${size} ${name}: the name is cut`);
+          const [x, y] = [r(b), r(small)];
+          if (x.right > y.left + 0.5 && x.left < y.right - 0.5 && x.bottom > y.top + 0.5 && x.top < y.bottom - 0.5) out.push(`${size} ${name}: the name runs over the time`);
+          return out;
+        }), `${width}×${height}`));
+      }
+      expect(bad).toEqual([]);
+      await page.context().close();
+    });
+  }
+});
+
+test.describe('the film plays in the page', () => {
+  // 12-11 (owner): pressing play also opened the film on YouTube in a new tab (the button was a link).
+  for (const lang of ['en', 'it', 'es'] as const) {
+    test(`${lang}: play loads the site's own film with sound, and nothing else opens`, async ({ browser }) => {
+      test.slow(); // the home with its 3D pads, drawn in software by a headless browser
+      const page = await open(browser, lang === 'en' ? '/' : `/${lang}/`);
+      const opened: string[] = [];
+      page.context().on('page', (p) => opened.push(p.url()));
+      const url = page.url();
+      const play = page.locator('#vplay');
+      await play.scrollIntoViewIfNeeded();
+      await expect(play).toBeVisible();
+      expect(await play.evaluate((e) => e.tagName)).toBe('BUTTON');
+      expect(await page.locator('#film a[href*="youtu"]').count(), 'no link to YouTube in the film (with the script on)').toBe(0);
+      await play.click();
+      await expect.poll(() => page.evaluate(() => (document.querySelector('#vid') as HTMLVideoElement).src)).toContain('/videos/film/one-gig.mp4');
+      expect(await page.evaluate(() => (document.querySelector('#vid') as HTMLVideoElement).muted)).toBe(false);
+      expect(await page.evaluate(() => [...document.querySelectorAll('#vid track')].map((t) => (t as HTMLTrackElement).srclang))).toEqual([lang]);
+      await page.waitForTimeout(400);
+      expect(page.url(), 'the page stays where it was').toBe(url);
+      expect(opened, 'no new tab').toEqual([]);
+      await page.context().close();
+    });
   }
 });

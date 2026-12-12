@@ -36,6 +36,13 @@ describe('Terms of Service: plans, billing and refunds', () => {
     expect(section).toMatch(/end of the period you paid for/);
   });
 
+  it('defines founding bands without the beta (BandWith is official since Dec 2026)', () => {
+    // A founding band = a rehearsal or gig before paid plans start; matches
+    // plan_settings.founding_rules.launch_date (migration 220).
+    expect(terms).not.toMatch(/\bbeta\b/i);
+    expect(section).toMatch(/Founding bands\.<\/strong> A band that created at least one rehearsal or gig before paid plans start/);
+  });
+
   it('has a refund policy with an anchor the checkout can link to', () => {
     expect(section).toContain('id="refunds"');
     expect(section).toMatch(/full refund/);

@@ -427,7 +427,11 @@ test.describe('Get page: the open consent card leaves the device picker and the 
       const { context, page } = await visitor(browser, { ua, touch: ua === UA.windows ? 0 : 5, viewport, consent: null });
       await page.goto('/get/');
       await ready(page);
+      // 12-11: the card now waits below the first screen on every size (it sat on "Start free" on computers too):
+      // it comes with the first scroll, and must still leave the picker and the door alone back at the top.
+      await page.evaluate(() => scrollTo(0, innerHeight));
       await expect(page.locator('[data-consent-banner]')).toBeVisible();
+      await page.evaluate(() => scrollTo(0, 0));
       await page.waitForTimeout(700);
       const c = await box(page, '[data-consent-banner]');
       // Each choice of the picker (its row is as wide as the page), and the first door's button.
@@ -469,8 +473,8 @@ test.describe('Facebook’s and Instagram’s in-app browsers', () => {
     expect(b.y).toBe(0);
     expect(Math.round(b.width)).toBe(PHONE.width);
     expect(b.height).toBeLessThanOrEqual(96);
-    const nav = await box(page, '.nav');
-    expect(nav.y).toBeGreaterThanOrEqual(b.y + b.height);
+    // (the header slides to its place: on a slow machine it is read again until it has arrived)
+    await expect.poll(async () => (await box(page, '.nav')).y).toBeGreaterThanOrEqual(b.y + b.height);
     for (const sel of ['.nav > .btn:visible', '#burger', '[data-door="web"]']) expect(apart(b, await box(page, sel)), sel).toBe(true);
     // Its own controls take a tap.
     for (const sel of ['[data-iab-chrome]', '.iab__x']) {

@@ -2,7 +2,7 @@ import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react'
 import { raiseAboveOpenPanes, revealMenu, MENU_SCROLL_MARGIN } from '@/lib/raiseLayer';
 import { useLaptopPose } from '@/app/components/duo/FoldSplit';
 import { createPortal } from 'react-dom';
-import { motion, AnimatePresence, Reorder, useDragControls } from 'motion/react';
+import { motion, AnimatePresence } from 'motion/react';
 import {
   Plus,
   X,
@@ -12,12 +12,10 @@ import {
   Search,
   Play,
   ListMusic,
-  GripVertical,
   Check,
   Save,
   AlertTriangle,
   ChevronRight,
-  CheckCircle2,
   FileText,
   Upload,
   MessageSquare,
@@ -59,7 +57,7 @@ import { OptionsButton, OptionsSheet } from '@/app/components/bw/Sheets';
 import { HubLayout, useHubShell, type HubTab } from '@/app/components/bw/HubLayout';
 import { PillButton, PillField, Selector, FormError } from '@/app/components/bw/Form';
 import { adoptSuggestionFiles, hasUnadoptedFiles, isStorageFullError, isStoredSongFile, openSongResource, songFilesFit, sweepAdoptedFiles } from '@/lib/services/songFiles';
-import { formatHoursMinutes, genresOf, parseGenres, songHasGenre } from '@/lib/songGenres';
+import { formatHoursMinutes } from '@/lib/songGenres';
 import { playTrack } from '@/lib/audioPlayer';
 import { t, useT } from '@/lib/i18n';
 import { userMessage } from '@/lib/userError';
@@ -73,6 +71,9 @@ import { useBandFeatures } from '@/lib/bandFeatures';
 import { madeWithMark } from '@/lib/planText';
 import { SongPage } from '@/app/components/songs/SongPage';
 import { OfflineAudioCard } from '@/app/components/event/OfflineAudioCard';
+import { SetBlocks } from '@/app/components/ui/SetBlocks';
+import { SongPicker, type PickedSong } from '@/app/components/ui/SongPicker';
+import { addSongsToSet, moveSet, removeSet, setNamesBySong } from '@/lib/setBlocks';
 import { keepRepertoire, keptSetlist, readRepertoire, type KeptSetlist } from '@/lib/offline/repertoire';
 import { isOfflineError } from '@/lib/offline/networkErrors';
 import { useAlive } from '@/lib/useAlive';
@@ -102,7 +103,7 @@ const ReadinessDots: React.FC<{ ready: number; learning: number; suggested: numb
 
 /** One song in the setlist editor (a song can only appear once, but rows need stable keys). */
 interface EditorItem {
-  key: string;
+  uid: string;
   songId: string;
   /** The stored row this performance is (188 keeps it: notes, singers); none for a song just added. */
   rowId?: string;
@@ -117,67 +118,26 @@ const compactSets = (sets: number[]): number[] => {
   return sets.map((n) => distinct.indexOf(n) + 1);
 };
 
+/** A set of the setlist being edited (SetBlocks). */
+interface EditorBlock {
+  uid: string;
+  songs: EditorItem[];
+}
+
+/** Songs with their stored set numbers, one block per set in play order. */
+const blocksOf = (items: EditorItem[], sets: number[]): EditorBlock[] => {
+  const numbers = compactSets(sets);
+  const blocks: EditorBlock[] = [];
+  items.forEach((it, i) => {
+    const k = (numbers[i] ?? 1) - 1;
+    while (blocks.length <= k) blocks.push({ uid: newEditorKey(), songs: [] });
+    blocks[k].songs.push(it);
+  });
+  return blocks;
+};
+
 /** Translated reason, never the server's own text (src/lib/userError.ts). */
 const errorText = (error: unknown, fallback: string) => userMessage(error ?? new Error(''), fallback);
-
-/**
- * Setlist row that reorders by dragging its grip (pointer events, so it works
- * with touch). Only the grip starts a drag, so the list still scrolls.
- */
-const SetlistOrderRow: React.FC<{
-  item: EditorItem;
-  song: Song;
-  index: number;
-  setLabel?: string;
-  duration: string;
-  onRemove: () => void;
-  /** Members read setlists: no grip, no remove. */
-  readOnly?: boolean;
-}> = ({ item, song, index, setLabel, duration, onRemove, readOnly = false }) => {
-  const t = useT();
-  const controls = useDragControls();
-  const [dragging, setDragging] = useState(false);
-  return (
-    <Reorder.Item
-      as="li"
-      value={item}
-      dragListener={false}
-      dragControls={controls}
-      onDragStart={() => setDragging(true)}
-      onDragEnd={() => setDragging(false)}
-      whileDrag={{ scale: 1.02 }}
-      className={cn(
-        'relative flex items-center gap-3 p-3 rounded-[16px] bg-card border-[1.5px] transition-[border-color,box-shadow] select-none',
-        dragging ? 'z-10 border-foreground shadow-lg' : 'border-transparent',
-      )}
-    >
-      {!readOnly && <span
-        onPointerDown={(e) => {
-          e.preventDefault();
-          controls.start(e);
-        }}
-        className="-my-2 -ml-2 w-9 h-11 flex items-center justify-center shrink-0 text-muted-foreground cursor-grab active:cursor-grabbing"
-        style={{ touchAction: 'none' }}
-        title={t('Drag to reorder')}
-        aria-hidden
-      >
-        <GripVertical className="w-4 h-4" />
-      </span>}
-      <span className="w-8 h-8 rounded-full border-[1.5px] border-foreground/30 flex items-center justify-center bw-label-sm shrink-0">
-        {index + 1}
-      </span>
-      <div className="flex-1 min-w-0 flex flex-col gap-1">
-        <p className="bw-label-md truncate flex items-center gap-2 min-w-0">
-          <span className="truncate">{song.title}</span>
-          {setLabel && <Tag variant="accent">{setLabel}</Tag>}
-        </p>
-        <p className="bw-body-sm text-muted-foreground truncate">{song.artist || t('Unknown artist')}</p>
-      </div>
-      <span className="bw-label-sm shrink-0">{duration}</span>
-      {!readOnly && <IconButton label={t('Remove {title}', { title: song.title })} variant="ghost" size="sm" icon={<X />} onClick={onRemove} />}
-    </Reorder.Item>
-  );
-};
 
 interface SetlistManagerViewProps {
   onClose: () => void;
@@ -276,15 +236,16 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
   // Setlist editor state
   const [editingSetlistId, setEditingSetlistId] = useState<string | null>(null);
   const [editingSetlistName, setEditingSetlistName] = useState('');
-  const [editorItems, setEditorItems] = useState<EditorItem[]>([]);
-  /** Set number for each position in `editorItems` (sets keep their size when songs move). */
-  const [editorSets, setEditorSets] = useState<number[]>([]);
+  /** The sets being edited, one block each (SetBlocks); an empty one lasts until Save. */
+  const [editorBlocks, setEditorBlocks] = useState<EditorBlock[]>([]);
+  /** Every song in play order, and each one's set number (as saved). */
+  const editorItems = useMemo(() => editorBlocks.flatMap((b) => b.songs), [editorBlocks]);
+  const editorSets = useMemo(() => editorBlocks.flatMap((b, i) => b.songs.map(() => i + 1)), [editorBlocks]);
+  /** The song picker for this set (SongPicker, as in the gig). */
+  const [editorPickerSet, setEditorPickerSet] = useState<string | null>(null);
+  const [editorPickerOpen, setEditorPickerOpen] = useState(false);
   const [setlistEditorLoading, setSetlistEditorLoading] = useState(false);
   const [setlistEditorSaving, setSetlistEditorSaving] = useState(false);
-  const [setlistEditorSearch, setSetlistEditorSearch] = useState(false);
-  const [setlistSearchQuery, setSetlistSearchQuery] = useState('');
-  const [setlistSelectedToAdd, setSetlistSelectedToAdd] = useState<string[]>([]);
-  const [editorGenre, setEditorGenre] = useState<string | null>(null);
 
   const alive = useAlive();
   useEffect(() => {
@@ -718,13 +679,10 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
     setEditorConflict(null);
     setEditingSetlistId(setlistId);
     setSetlistEditorLoading(true);
-    setSetlistEditorSearch(false);
-    setSetlistSearchQuery('');
-    setSetlistSelectedToAdd([]);
+    setEditorPickerOpen(false);
     setEditorError(null);
     setEditorLoadFailed(false);
-    setEditorItems([]);
-    setEditorSets([]);
+    setEditorBlocks([]);
     setEditorBaseline(null);
 
     const { data, error } = await getSetlistOrKept(setlistId);
@@ -757,8 +715,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
       })),
     };
     setEditingSetlistName(data.name);
-    setEditorItems(ordered.map((s) => ({ key: s.id || newEditorKey(), songId: s.song_id, ...(s.id ? { rowId: s.id } : {}) })));
-    setEditorSets(compactSets(ordered.map((s) => s.set_number ?? 1)));
+    setEditorBlocks(blocksOf(ordered.map((s) => ({ uid: s.id || newEditorKey(), songId: s.song_id, ...(s.id ? { rowId: s.id } : {}) })), ordered.map((s) => s.set_number ?? 1)));
     setEditorBaseline(editorSnapshot(data.name, ordered.map((s) => s.song_id), ordered.map((s) => s.set_number ?? 1), ordered.map((s) => s.id || undefined)));
     setEditorLoadFailed(false);
   }
@@ -802,7 +759,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
     setEditorConflict(null);
     setEditorLoadedId(null);
     setEditingSetlistId(null);
-    setSetlistEditorSearch(false);
+    setEditorPickerOpen(false);
     setEditorError(null);
   };
   // Leaving the editor with changes not saved asks first.
@@ -938,31 +895,27 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
     closeSetlistEditor();
   };
 
-  const handleEditorRemoveSong = (key: string) => {
-    const index = editorItems.findIndex((it) => it.key === key);
-    if (index < 0) return;
-    setEditorItems(prev => prev.filter((_, i) => i !== index));
-    setEditorSets(prev => prev.filter((_, i) => i !== index));
-  };
+  const handleEditorRemoveSong = (setUid: string, uid: string) =>
+    setEditorBlocks((prev) => prev.map((b) => (b.uid === setUid ? { ...b, songs: b.songs.filter((it) => it.uid !== uid) } : b)));
 
-  const handleEditorAddSelected = () => {
-    setSetlistSelectedToAdd([]);
-    setEditorGenre(null);
-    setSetlistSearchQuery('');
-    setSetlistEditorSearch(false);
+  // Adding to a set: a song in another set moves here (a song is in a setlist once).
+  const handleEditorAddSongs = (picked: PickedSong[]) =>
+    setEditorBlocks((prev) =>
+      addSongsToSet<EditorItem, EditorBlock>(
+        prev,
+        editorPickerSet,
+        picked.filter((p) => p.id).map((p) => ({ uid: newEditorKey(), songId: p.id })),
+        () => ({ uid: newEditorKey(), songs: [] }),
+      ),
+    );
+  const openEditorPicker = (setUid: string | null) => {
+    setEditorPickerSet(setUid);
+    setEditorPickerOpen(true);
   };
-
-  const handleEditorToggleSelect = (songId: string) => {
-    const index = editorItems.findIndex((it) => it.songId === songId);
-    if (index >= 0) {
-      setEditorItems(prev => prev.filter((_, i) => i !== index));
-      setEditorSets(prev => prev.filter((_, i) => i !== index));
-      return;
-    }
-    // New songs go at the end, in the last set.
-    const lastSet = editorSets[editorSets.length - 1] ?? 1;
-    setEditorItems(prev => [...prev, { key: newEditorKey(), songId }]);
-    setEditorSets(prev => [...prev, lastSet]);
+  const handleEditorNewSet = () => {
+    const uid = newEditorKey();
+    setEditorBlocks((prev) => [...prev, { uid, songs: [] }]);
+    openEditorPicker(uid);
   };
 
   const songsById = useMemo(() => new Map(songs.map((s) => [s.id, s])), [songs]);
@@ -978,52 +931,26 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
   const editorSongs = useMemo(() => editorRows.map((r) => r.song), [editorRows]);
   /** For "Audio on this device": every song with a recording. */
   const editorAudio = useMemo(() => editorSongs.map((s) => ({ title: s.title, audio: s.audio_url || undefined })), [editorSongs]);
-  const editorVisibleItems = useMemo(() => editorRows.map((r) => r.item), [editorRows]);
-  const editorMultiSet = useMemo(() => new Set(editorSets).size > 1, [editorSets]);
-  const editorSetNumbers = useMemo(() => compactSets(editorSets), [editorSets]);
 
-  /** Running time of the setlist (and of each set), plus songs with no duration. */
+  /** Running time of the setlist, plus songs with no duration. */
   const editorTotals = useMemo(() => {
-    const perSet = new Map<number, { count: number; seconds: number }>();
     let seconds = 0;
     let missing = 0;
-    for (const { fullIndex, song } of editorRows) {
+    for (const { song } of editorRows) {
       const d = song.duration_seconds || 0;
       seconds += d;
       if (!d) missing += 1;
-      const n = editorSetNumbers[fullIndex] ?? 1;
-      const acc = perSet.get(n) || { count: 0, seconds: 0 };
-      acc.count += 1;
-      acc.seconds += d;
-      perSet.set(n, acc);
     }
-    return { seconds, missing, perSet: [...perSet.entries()].sort((a, b) => a[0] - b[0]) };
-  }, [editorRows, editorSetNumbers]);
+    return { seconds, missing };
+  }, [editorRows]);
 
-  // Reorder moves songs; set sizes stay put, so a song dragged across a
-  // boundary joins the set it lands in.
-  const handleEditorReorder = (nextVisible: EditorItem[]) => {
-    setEditorItems((prev) => {
-      const visible = new Set(editorVisibleItems);
-      let k = 0;
-      return prev.map((it) => (visible.has(it) ? nextVisible[k++] ?? it : it));
-    });
+  /** "5 songs · 19 min" under a set's name. */
+  const editorSetMeta = (items: EditorItem[]) => {
+    const seconds = items.reduce((n, it) => n + (songsById.get(it.songId)?.duration_seconds || 0), 0);
+    const count = items.length === 1 ? t('{count} song', { count: 1 }) : t('{count} songs', { count: items.length });
+    return seconds ? `${count} · ${formatHoursMinutes(seconds)}` : count;
   };
-
-  // The whole library stays listed while building a setlist: songs already
-  // in it are highlighted, a tap adds or removes one. Genre chips filter it.
-  const editorInSetlist = useMemo(() => new Set(editorItems.map((it) => it.songId)), [editorItems]);
-  const editorGenres = useMemo(() => genresOf(songs), [songs]);
-  const editorFilteredLibrary = useMemo(() => {
-    let result = songs.filter(s => songHasGenre(s, editorGenre));
-    if (setlistSearchQuery) {
-      const q = setlistSearchQuery.toLowerCase();
-      result = result.filter(s =>
-        s.title.toLowerCase().includes(q) || (s.artist || '').toLowerCase().includes(q)
-      );
-    }
-    return result;
-  }, [songs, editorGenre, setlistSearchQuery]);
+  const editorPickerIndex = Math.max(0, editorBlocks.findIndex((b) => b.uid === editorPickerSet));
 
   // ── Render ──
 
@@ -1346,7 +1273,6 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
                       <span className="flex-1 min-w-0 flex flex-col gap-1">
                         <span className="flex items-center gap-2 min-w-0">
                           <span className="bw-h3 truncate">{setlist.name}</span>
-                          {setlist.is_template && <Tag variant="accent">{t('Template')}</Tag>}
                         </span>
                         <span className="bw-body-sm text-muted-foreground">{(setlist.song_count || 0) === 1 ? t('{count} song', { count: 1 }) : t('{count} songs', { count: setlist.song_count || 0 })}</span>
                       </span>
@@ -1452,6 +1378,31 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
         onConfirm={(ids) => void deleteManySongs(ids)}
       />
       {confirmNode}
+
+      {/* Add songs to a set: the same picker as in a gig; a song from another set moves here. */}
+      {editingSetlistId && editorPickerOpen && typeof document !== 'undefined' &&
+        createPortal(
+          <SongPicker
+            isOpen
+            multiSelect
+            zIndex={95}
+            bandId={selectedBand?.id}
+            overline={editorBlocks.length > 1 ? t('Set {n}', { n: editorPickerIndex + 1 }) : editingSetlistName.trim() || t('Setlist')}
+            selectedIds={(editorBlocks[editorPickerIndex]?.songs ?? []).map((it) => it.songId)}
+            elsewhere={setNamesBySong(editorBlocks, editorBlocks[editorPickerIndex]?.uid ?? null, (n) => t('Set {n}', { n }))}
+            onClose={() => setEditorPickerOpen(false)}
+            onSelect={(song) => handleEditorAddSongs([song])}
+            onRemoveSelected={(ids) => {
+              const uid = editorBlocks[editorPickerIndex]?.uid;
+              if (uid) setEditorBlocks((prev) => prev.map((b) => (b.uid === uid ? { ...b, songs: b.songs.filter((it) => !ids.includes(it.songId)) } : b)));
+            }}
+            onSelectMultiple={(picked) => {
+              handleEditorAddSongs(picked);
+              setEditorPickerOpen(false);
+            }}
+          />,
+          document.body,
+        )}
 
       {/* The setlist editor's Options: Export PDF, and Delete setlist last and red. */}
       <OptionsSheet
@@ -1605,97 +1556,6 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
                       />
                     )}
 
-                    {/* Add songs from the library */}
-                    {!canEditSetlists ? null : !setlistEditorSearch ? (
-                      <button
-                        type="button"
-                        onClick={() => setSetlistEditorSearch(true)}
-                        className="flex items-center gap-3 h-[52px] px-4 rounded-full bg-field border border-border text-left"
-                      >
-                        <Search className="w-5 h-5 shrink-0" aria-hidden />
-                        <span className="flex-1 min-w-0 truncate bw-body-lg text-muted-foreground/60">{t('Add songs from library…')}</span>
-                        <Tag variant="subtle">{t('{count} available', { count: songs.length })}</Tag>
-                      </button>
-                    ) : (
-                      <AnimatePresence>
-                        <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 10 }}>
-                          <Card className="gap-4">
-                            <div className="flex items-center gap-2">
-                              <SearchField
-                                className="flex-1"
-                                value={setlistSearchQuery}
-                                onChange={setSetlistSearchQuery}
-                                label={t('Search library')}
-                                placeholder={t('Search library…')}
-                                autoFocus
-                              />
-                              <IconButton
-                                label={t('Close library search')}
-                                variant="ghost"
-                                icon={<X />}
-                                onClick={() => {
-                                  setSetlistEditorSearch(false);
-                                  setSetlistSearchQuery('');
-                                  setSetlistSelectedToAdd([]);
-                                }}
-                              />
-                            </div>
-                            {editorGenres.length > 0 && (
-                              <div className="flex flex-wrap gap-2" role="group" aria-label={t('Filter by genre')}>
-                                <Selector size="sm" selected={!editorGenre} onClick={() => setEditorGenre(null)}>{t('All')}</Selector>
-                                {editorGenres.map((g) => (
-                                  <Selector key={g} size="sm" selected={editorGenre === g} onClick={() => setEditorGenre(editorGenre === g ? null : g)}>
-                                    {g}
-                                  </Selector>
-                                ))}
-                              </div>
-                            )}
-                            <div className="flex items-center justify-between bw-label-sm text-muted-foreground">
-                              <span>{editorFilteredLibrary.length === 1 ? t('{count} result', { count: 1 }) : t('{count} results', { count: editorFilteredLibrary.length })}</span>
-                              <span className="text-foreground">{editorItems.length === 1 ? t('{count} song in setlist', { count: 1 }) : t('{count} songs in setlist', { count: editorItems.length })}</span>
-                            </div>
-                            <div className="max-h-72 overflow-y-auto -mx-1 px-1 flex flex-col gap-2">
-                              {editorFilteredLibrary.length === 0 && (
-                                <p className="py-6 text-center bw-body-sm text-muted-foreground">{t('No matching songs')}</p>
-                              )}
-                              {editorFilteredLibrary.map((song) => {
-                                const isSelected = editorInSetlist.has(song.id);
-                                return (
-                                  <button
-                                    key={song.id}
-                                    type="button"
-                                    aria-pressed={isSelected}
-                                    onClick={() => handleEditorToggleSelect(song.id)}
-                                    className={cn(
-                                      'w-full flex items-center gap-3 p-3 pl-4 rounded-[16px] text-left transition-colors',
-                                      isSelected ? 'bg-surface-inverse text-surface-inverse-foreground' : 'bg-field text-foreground',
-                                    )}
-                                  >
-                                    <span className="flex-1 min-w-0 flex flex-col gap-1">
-                                      <span className="bw-label-md truncate">{song.title}</span>
-                                      <span className={cn('bw-body-sm truncate', !isSelected && 'text-muted-foreground')}>
-                                        {[song.artist || t('Unknown artist'), parseGenres(song.genre).join(', ')].filter(Boolean).join(' · ')}
-                                      </span>
-                                    </span>
-                                    <span className="bw-label-sm shrink-0">{formatClock(song.duration_seconds)}</span>
-                                    {isSelected ? <CheckCircle2 className="w-5 h-5 shrink-0" /> : <Plus className="w-5 h-5 shrink-0" />}
-                                  </button>
-                                );
-                              })}
-                            </div>
-                            <PillButton
-                              size="md"
-                              variant="dark"
-                              icon={<Check className="w-4 h-4" />}
-                              onClick={handleEditorAddSelected}
-                            >
-                              {t('Done')}
-                            </PillButton>
-                          </Card>
-                        </motion.div>
-                      </AnimatePresence>
-                    )}
-
                     {/* Its recordings on this device, for every member (nothing without recordings). */}
                     <OfflineAudioCard personal songs={editorAudio} />
 
@@ -1709,17 +1569,6 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
                           </span>
                         )}
                       </div>
-                      {editorMultiSet && editorTotals.perSet.length > 1 && (
-                        <div className="flex flex-wrap gap-2">
-                          {editorTotals.perSet.map(([n, tot]) => (
-                            <Tag key={n} className="h-6 px-2.5">
-                              {tot.count === 1
-                                ? t('Set {number} · {count} song · {duration}', { number: n, count: 1, duration: formatHoursMinutes(tot.seconds) })
-                                : t('Set {number} · {count} songs · {duration}', { number: n, count: tot.count, duration: formatHoursMinutes(tot.seconds) })}
-                            </Tag>
-                          ))}
-                        </div>
-                      )}
                       {editorTotals.missing > 0 && (
                         <p className="bw-body-sm text-muted-foreground">
                           {editorTotals.missing === 1
@@ -1727,40 +1576,41 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
                             : t('{count} songs without a duration: add it with Edit for an exact total.', { count: editorTotals.missing })}
                         </p>
                       )}
-                      {editorSongs.length === 0 ? (
+                      {editorSongs.length === 0 && (
                         <Card className="items-center text-center py-10 gap-3">
                           <ListMusic className="w-10 h-10 text-muted-foreground" />
                           <h3 className="bw-h3">{t('Setlist is empty')}</h3>
                           {canEditSetlists && (
-                            <p className="bw-body-sm text-muted-foreground max-w-[240px]">{t('Tap "Add songs from library" above to build your set.')}</p>
+                            <p className="bw-body-sm text-muted-foreground max-w-[240px]">{t('Tap Add songs to build your set.')}</p>
                           )}
                         </Card>
-                      ) : (
-                        <Reorder.Group
-                          as="ol"
-                          axis="y"
-                          values={editorVisibleItems}
-                          onReorder={canEditSetlists ? handleEditorReorder : () => {}}
-                          className="flex flex-col gap-2"
-                        >
-                          {editorRows.map(({ item, fullIndex, song }, i) => {
-                            const firstOfSet =
-                              editorMultiSet && (fullIndex === 0 || editorSets[fullIndex] !== editorSets[fullIndex - 1]);
-                            return (
-                              <SetlistOrderRow
-                                key={item.key}
-                                item={item}
-                                song={song}
-                                index={i}
-                                setLabel={firstOfSet ? t('Set {number}', { number: editorSetNumbers[fullIndex] }) : undefined}
-                                duration={formatClock(song.duration_seconds)}
-                                onRemove={() => handleEditorRemoveSong(item.key)}
-                                readOnly={!canEditSetlists}
-                              />
-                            );
-                          })}
-                        </Reorder.Group>
                       )}
+                      {/* The sets as blocks, the same as in a gig (SetBlocks). */}
+                      <SetBlocks
+                        sets={editorBlocks.map((b) => ({ ...b, songs: b.songs.map((it) => ({ ...it, title: songsById.get(it.songId)?.title })) }))}
+                        canEdit={canEditSetlists}
+                        layerZ={90}
+                        onReorder={(setUid, list) => setEditorBlocks((prev) => prev.map((b) => (b.uid === setUid ? { ...b, songs: list } : b)))}
+                        onRemoveSong={handleEditorRemoveSong}
+                        onAddSongs={openEditorPicker}
+                        onNewSet={handleEditorNewSet}
+                        onMoveSet={(uid, delta) => setEditorBlocks((prev) => moveSet(prev, uid, delta))}
+                        onRemoveSet={(uid) => setEditorBlocks((prev) => removeSet(prev, uid))}
+                        setMeta={(block) => editorSetMeta(block.songs)}
+                        renderRow={(item, { number }) => {
+                          const song = songsById.get(item.songId);
+                          return (
+                            <>
+                              <span className="bw-label-sm text-muted-foreground min-w-5 shrink-0 tabular-nums">{number}</span>
+                              <span className="flex-1 min-w-0 flex flex-col">
+                                <span className="bw-body-md text-foreground truncate">{song?.title || t('Untitled song')}</span>
+                                <span className="bw-label-xs text-muted-foreground truncate mt-1">{song?.artist || t('Unknown artist')}</span>
+                              </span>
+                              <span className="bw-label-sm shrink-0 tabular-nums">{formatClock(song?.duration_seconds)}</span>
+                            </>
+                          );
+                        }}
+                      />
                     </section>
                   </div>
                 </motion.div>

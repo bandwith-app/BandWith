@@ -746,8 +746,9 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onCreate, ed
     setTemplates(prev => [newTemplate, ...prev]);
   };
 
-  const handleSongPicked = async (picked: PickedSong) => {
-    const rehearsalSong: RehearsalSong = {
+  // 12-11 one song picker: several songs at once, as in a gig's sets (#536).
+  const handleSongsPicked = (pickedSongs: PickedSong[]) => {
+    const songs: RehearsalSong[] = pickedSongs.map((picked) => ({
       id: picked.id,
       title: picked.title,
       artist: picked.artist,
@@ -757,16 +758,14 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onCreate, ed
       priority: 'medium',
       type: 'song',
       category: picked.category,
-    };
-    if (!library.find(s => s.id === picked.id)) {
-      setLibrary(prev => [rehearsalSong, ...prev]);
-    }
-    // A song is in the setlist once: picking one that's "In set" again is a no-op.
-    setData(prev => (prev.setlist.some(s => s.id === rehearsalSong.id) ? prev : {
-      ...prev,
-      setlist: [...prev.setlist, rehearsalSong],
     }));
-    setSongPickerOpen(false);
+    const fresh = songs.filter((song) => !library.some((s) => s.id === song.id));
+    if (fresh.length > 0) setLibrary(prev => [...fresh, ...prev]);
+    // A song is in the setlist once: picking one that's "In set" again is a no-op.
+    setData(prev => {
+      const add = songs.filter((song, i) => !prev.setlist.some(s => s.id === song.id) && songs.findIndex(x => x.id === song.id) === i);
+      return add.length > 0 ? { ...prev, setlist: [...prev.setlist, ...add] } : prev;
+    });
   };
 
   // Plan A3 (097): songs with open rehearsal notes, one tap to add as focus songs.
@@ -1882,10 +1881,14 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onCreate, ed
         {songPickerOpen && (
           <SongPicker
             isOpen={songPickerOpen}
+            multiSelect
             onClose={() => setSongPickerOpen(false)}
-            onSelect={handleSongPicked}
+            // A new song (Manual) lands at once; ticked songs on Add.
+            onSelect={(song) => handleSongsPicked([song])}
+            onSelectMultiple={handleSongsPicked}
+            onRemoveSelected={(ids) => setData(prev => ({ ...prev, setlist: prev.setlist.filter(s => !ids.includes(s.id)) }))}
             selectedIds={data.setlist.map(s => s.id)}
-            theme="blue"
+            overline={t('Setlist')}
           />
         )}
       </AnimatePresence>

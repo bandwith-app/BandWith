@@ -48,6 +48,7 @@ const settle = (page: Page) => page.evaluate(() => new Promise<void>((done) => {
   s.live = true;
   let last = NaN, same = 0, n = 0;
   const tick = () => {
+    s.live = true; // on a machine with no graphics card the stage draws a few times a second: asking again draws now
     same = Math.abs(s.T - last) < 1e-3 ? same + 1 : 0;
     last = s.T;
     if ((same >= 3 && n > 4) || n > 120) { s.live = false; done(); } else { n++; requestAnimationFrame(tick); }

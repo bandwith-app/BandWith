@@ -156,3 +156,5 @@
   .qc { padding: 18px 16px; }
   .qdp { border-width: 3px; }
 }
+/* 12-11: the client's page is white paper: the lime ring of the demos cannot be seen on it */
+.qd .qc :focus-visible, .qc.qc :focus-visible, .qdb__page.qdb__page:focus-visible { outline-color: #2f6bff; }

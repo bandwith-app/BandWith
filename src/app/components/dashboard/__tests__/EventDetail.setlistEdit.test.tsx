@@ -90,7 +90,12 @@ afterEach(() => {
 
 const order = () => screen.getAllByRole('button', { name: /^Reorder / }).map((b) => b.getAttribute('aria-label'));
 
-describe('EventDetail setlist editing in the overview', () => {
+/** The overview is a preview (12-11): EDIT opens the editor in the setlist sheet. */
+const openEditor = async () => {
+  fireEvent.click(await screen.findByRole('button', { name: 'EDIT: SETLIST' }));
+};
+
+describe('EventDetail setlist editing (EDIT opens the setlist sheet)', () => {
   it('members see the list without reorder controls or Add songs', async () => {
     render(<EventDetail event={gig} onClose={vi.fn()} isAdmin={false} currentUserId="u-2" />);
     await waitFor(() => expect(screen.queryAllByText('O sole mio').length).toBeGreaterThan(0));
@@ -101,6 +106,7 @@ describe('EventDetail setlist editing in the overview', () => {
   it('admin reorders, sees Unsaved changes, and Save writes once and notifies once', async () => {
     const onClose = vi.fn();
     render(<EventDetail event={gig} onClose={onClose} isAdmin currentUserId="u-1" />);
+    await openEditor();
     await waitFor(() => expect(order()).toEqual(['Reorder O sole mio', 'Reorder Volare']));
     expect(screen.queryByRole('region', { name: 'Unsaved changes' })).toBeNull();
 
@@ -108,6 +114,13 @@ describe('EventDetail setlist editing in the overview', () => {
     expect(order()).toEqual(['Reorder Volare', 'Reorder O sole mio']);
     expect(screen.getByRole('region', { name: 'Unsaved changes' })).toBeTruthy();
     expect(mocks.replaceSetlistSongs).not.toHaveBeenCalled();
+
+    // Closing the sheet keeps the changes waiting; the overview shows the new order.
+    fireEvent.click(screen.getByRole('button', { name: 'Close sheet' }));
+    await waitFor(() => expect(screen.queryAllByRole('button', { name: /^Reorder / })).toHaveLength(0));
+    const preview = screen.getByRole('region', { name: 'Setlist preview' });
+    expect(preview.textContent!.indexOf('Volare')).toBeLessThan(preview.textContent!.indexOf('O sole mio'));
+    expect(screen.getByRole('region', { name: 'Unsaved changes' })).toBeTruthy();
 
     // Leaving asks first and doesn't close.
     fireEvent.click(screen.getAllByRole('button', { name: /back/i })[0]);
@@ -140,6 +153,7 @@ describe('EventDetail setlist editing in the overview', () => {
 
   it('Cancel puts the saved order back without writing', async () => {
     render(<EventDetail event={gig} onClose={vi.fn()} isAdmin currentUserId="u-1" />);
+    await openEditor();
     await waitFor(() => expect(order()).toHaveLength(2));
     fireEvent.click(screen.getAllByRole('button', { name: 'Remove song' })[0]);
     expect(order()).toEqual(['Reorder Volare']);

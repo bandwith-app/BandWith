@@ -43,7 +43,7 @@ describe('recovery proof (audit 04 #2)', () => {
 
   it('the app records it on PASSWORD_RECOVERY and checks it before changing a password', () => {
     expect(sb).toMatch(/event === 'PASSWORD_RECOVERY'\) noteRecovery\(session\?\.user\?\.id, undefined, undefined, session\?\.access_token\)/);
-    expect(sb).toMatch(/fetch: planAwareFetch\(recoveryExchangeFetch\(refreshDeadlineFetch\(fetch/);
+    expect(sb).toMatch(/fetch: planAwareFetch\(recoveryExchangeFetch\(refreshDeadlineFetch\((syncedFetch\()?fetch/);
     expect(ctx).toMatch(/await updatePasswordForProvenAccount\(newPassword, user\?\.id, \{\s*update: updatePasswordWithToken/);
     expect(ctx).toMatch(/isPasswordRecovery: isPasswordRecovery && \(user \? hasRecoveryProof\(user\.id\)/);
   });

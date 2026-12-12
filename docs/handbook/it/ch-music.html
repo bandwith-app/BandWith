@@ -596,38 +596,40 @@
   <h2>Le setlist</h2>
 
   <h3 id="art-build-a-setlist" data-roles="admin">Comporre una setlist</h3>
-  <p>La scaletta (setlist) si crea nel Repertoire: si aggiungono brani dalla libreria, si ordinano e si salva.</p>
+  <p>La scaletta (setlist) si crea nel Repertoire: si aggiungono brani a ogni set, si ordinano e si salva.</p>
   <ol class="steps">
     <li>Nel Repertoire l'admin tocca <b class="ui">Setlists</b> e poi <b class="ui">New setlist</b>. Se non ci sono ancora setlist c'è anche <b class="ui">Create first setlist</b>.</li>
     <li>Inserisce un <b class="ui">Setlist name *</b>, ad esempio Jazz night 1st set, e tocca <b class="ui">Create setlist</b>.</li>
     <li>Tocca la nuova setlist nell'elenco per aprirla.</li>
-    <li>Tocca <b class="ui">Add songs from library…</b>; cerca con <b class="ui">Search library…</b> o filtra con un chip di genere. Un tocco aggiunge il brano, un secondo tocco lo toglie; i brani già in setlist sono evidenziati.</li>
-    <li><b class="ui">Done</b> chiude la libreria.</li>
-    <li>Trascinando un brano per la maniglia (<b class="ui">Drag to reorder</b>) lo sposta; la X sulla riga lo rimuove.</li>
+    <li>Tocca <b class="ui">Add songs</b>; cerca o filtra con un chip di genere, spunta i brani e tocca <b class="ui">Add … songs</b>.</li>
+    <li>Per un secondo set tocca <b class="ui">New set</b>: nasce il Set 2 e <b class="ui">Add songs</b> si apre per quel set. Da lì ogni set ha il suo <b class="ui">Add songs to Set …</b> sotto i brani.</li>
+    <li>Per spostare un brano lo tiene premuto e lo trascina dentro il suo set; la X sulla riga lo rimuove.</li>
     <li>Se vuole, cambia il <b class="ui">Setlist name</b> in alto.</li>
     <li>Tocca <b class="ui">Save setlist</b>.</li>
   </ol>
   <p class="steps-title">Cosa mostra l'editor</p>
   <ul>
     <li><b class="ui">Setlist order (… songs)</b> con il <b class="ui">Total</b> della durata.</li>
-    <li>Se la setlist ha più set, un'etichetta per set con i suoi brani e la durata, e un'etichetta <b class="ui">Set 1</b>, <b class="ui">Set 2</b> sul primo brano di ogni set.</li>
+    <li>Con più set, ogni set è un blocco: <b class="ui">Set 1</b>, <b class="ui">Set 2</b>… con i suoi brani e la durata, e il suo <b class="ui">Add songs to Set …</b>.</li>
+    <li>Il <b class="ui">•••</b> di un set (<b class="ui">Set … options</b>) ha <b class="ui">Move set up</b>, <b class="ui">Move set down</b> e <b class="ui">Remove set</b>. Rimuovere un set toglie i suoi brani dalla setlist; restano nella libreria.</li>
     <li>Quanti brani non hanno durata: aggiungendola con Edit il totale diventa esatto.</li>
   </ul>
   <p>Dopo il salvataggio i membri attivi della band ricevono un'unica push con le modifiche, ad esempio <b class="ui">“Setlist updated · Rooftop set”</b> e <b class="ui">“Leo M.: 2 songs moved, 1 added.”</b>; anche un cambio di nome viene segnalato.</p>
   <aside class="note tip">Uscendo dall'editor con modifiche non salvate compare <b class="ui">“Save the setlist changes?”</b> con <b class="ui">Save changes</b>, <b class="ui">Discard</b> e <b class="ui">Keep editing</b>.</aside>
   <div class="roles">
     <div data-role="admin">Crea, modifica, rinomina ed elimina le setlist.</div>
-    <div data-role="member">Apre le setlist in sola lettura: ordine, set, durata e <b class="ui">Export setlist as PDF</b>. Niente campo nome, libreria, maniglie né Save.</div>
+    <div data-role="member">Apre le setlist in sola lettura: ordine, set, durata e <b class="ui">Export setlist as PDF</b>. Niente campo nome, <b class="ui">Add songs</b>, opzioni dei set né Save.</div>
   </div>
   <div class="devnote" data-devices="tablet,duoBook,duoLand">La setlist si apre nel secondo pannello, accanto all'elenco delle setlist.</div>
-  <figure class="shot" data-shot="music-setlist-editor" data-device="phone"><figcaption>L'editor della setlist con la libreria aperta e l'ordine della setlist sotto.</figcaption></figure>
+  <figure class="shot" data-shot="music-setlist-editor" data-device="phone"><figcaption>L'editor della setlist con due set, ognuno con il suo Add songs.</figcaption></figure>
 
-  <h3 id="art-setlists-and-sets" data-roles="admin,member">Setlist, set e modelli</h3>
-  <p>Una setlist è un elenco ordinato di brani della band, in cui ogni brano compare una sola volta. Può essere divisa in set (Set 1, Set 2…), ad esempio prima e dopo una pausa.</p>
+  <h3 id="art-setlists-and-sets" data-roles="admin,member">Setlist, set e setlist salvate</h3>
+  <p>Una setlist è un elenco ordinato di brani della band, diviso in set (Set 1, Set 2…), ad esempio prima e dopo una pausa. Un brano sta in una setlist una volta sola.</p>
   <ul>
-    <li>I set si creano impostando la setlist di un gig: <b class="ui">Add set</b> nel modulo del gig, oppure <b class="ui">New set</b> aggiungendo brani dalla panoramica del gig.</li>
-    <li>Nell'editor delle setlist del Repertoire i set sono visibili e i brani si spostano da un set all'altro trascinandoli oltre il confine; un brano nuovo entra nell'ultimo set. I set vuoti scompaiono al salvataggio.</li>
-    <li>Le setlist contrassegnate come modelli mostrano l'etichetta <b class="ui">Template</b> nell'elenco. Il modulo del gig propone le setlist salvate sotto <b class="ui">Load from templates</b>.</li>
+    <li>I set funzionano allo stesso modo nel Repertoire, nel modulo del gig e nella panoramica del gig: ogni set è un blocco con il suo <b class="ui">Add songs to Set …</b>, e <b class="ui">New set</b> sotto l'ultimo crea il set successivo.</li>
+    <li>Per spostare un brano in un altro set si tocca <b class="ui">Add songs to Set …</b> su quel set e lo si spunta: i brani di un altro set mostrano <b class="ui">In Set …</b>, e una volta spuntati <b class="ui">Moves from Set …</b>. Il brano lascia il set di prima.</li>
+    <li>Il <b class="ui">•••</b> di un set lo sposta su o giù o lo rimuove. I set sono numerati in ordine; un set senza brani non viene salvato.</li>
+    <li>Ogni setlist del Repertoire è una setlist salvata. Un gig le propone sotto <b class="ui">Start from a saved setlist</b> (<b class="ui">Replace with a saved setlist</b> quando il gig ha già brani): prima quelle create nel Repertoire, poi <b class="ui">From other gigs</b>.</li>
     <li>Caricando una setlist salvata in un gig, il gig ne riceve una copia propria, con il nome del gig (ad esempio “Rooftop Session setlist”). Modificare in seguito la setlist del gig non cambia quella di partenza.</li>
     <li>Ogni setlist di un gig compare anche nel Repertoire sotto <b class="ui">Setlists</b>.</li>
   </ul>
@@ -639,36 +641,37 @@
   <h3 id="art-attach-a-setlist-to-a-gig" data-roles="admin">Associare una setlist a un gig</h3>
   <p>Brani o una setlist salvata si aggiungono mentre si crea un gig; su un gig esistente si usa la sua sezione <b class="ui">SETLIST</b>.</p>
   <ol class="steps">
-    <li>L'admin crea un gig (vedi <a data-ref="create-a-gig">Creare un gig</a>). Per un gig già esistente si apre il gig e si usa invece la sua sezione <b class="ui">SETLIST</b>, che offre gli stessi modelli e brani.</li>
+    <li>L'admin crea un gig (vedi <a data-ref="create-a-gig">Creare un gig</a>). Per un gig già esistente si apre il gig e si usa invece la sua sezione <b class="ui">SETLIST</b>, che funziona allo stesso modo.</li>
     <li>Apre la sezione <b class="ui">Setlist &amp; songs</b>.</li>
-    <li>Per partire da una setlist salvata la tocca sotto <b class="ui">Load from templates</b>. Quando ci sono già brani, <b class="ui">Templates</b> ripropone l'elenco come <b class="ui">Replace with a template</b>.</li>
-    <li>Per aggiungere brani tocca <b class="ui">From library</b> sotto un set, oppure <b class="ui">Manual</b> per inserirne uno a mano. <b class="ui">Add songs</b> aggiunge a un set a scelta.</li>
-    <li><b class="ui">Add set</b> crea un altro set, a cui si dà un nome in <b class="ui">Set name...</b>; <b class="ui">Remove set</b> lo elimina.</li>
+    <li>Per partire da una setlist salvata tocca <b class="ui">Start from a saved setlist</b> e ne sceglie una. Quando ci sono già brani, lo stesso pulsante dice <b class="ui">Replace with a saved setlist</b>.</li>
+    <li>Per aggiungere brani tocca <b class="ui">Add songs</b>, li spunta e tocca <b class="ui">Add … songs</b>. Un brano non ancora in libreria: ne scrive il titolo e tocca <b class="ui">+ Add … as a new song</b>.</li>
+    <li>Per un altro set tocca <b class="ui">New set</b>: <b class="ui">Add songs</b> si apre per quel set. Ogni set ha il suo <b class="ui">Add songs to Set …</b>; il suo <b class="ui">•••</b> lo sposta o lo rimuove.</li>
     <li>Salva il gig.</li>
   </ol>
   <p>Il gig riceve una setlist propria con il nome del gig. Quando la setlist del gig cambia, la formazione riceve un'unica push con le modifiche.</p>
-  <aside class="note tip">Se il gig non ha setlist, la panoramica mostra <b class="ui">NO SETLIST ASSIGNED</b>; l'admin può aggiungere brani direttamente lì (vedi <a data-ref="edit-a-gig-setlist">Modificare la setlist dalla panoramica</a>).</aside>
+  <aside class="note tip">Se il gig non ha setlist, la panoramica mostra <b class="ui">NO SETLIST ASSIGNED</b>; l'admin può aggiungere brani direttamente lì (vedi <a data-ref="edit-a-gig-setlist">Modificare la setlist di un gig</a>).</aside>
 
-  <h3 id="art-edit-a-gig-setlist" data-roles="admin">Modificare la setlist di un gig dalla panoramica</h3>
-  <p>Brani riordinati, aggiunti e rimossi direttamente nel gig.</p>
+  <h3 id="art-edit-a-gig-setlist" data-roles="admin">Modificare la setlist di un gig</h3>
+  <p>Brani riordinati, aggiunti e rimossi dalla panoramica del gig, senza aprire il modulo di modifica.</p>
   <ol class="steps">
-    <li>L'admin apre un gig in programma: la sezione <b class="ui">SETLIST</b> della panoramica ne mostra i brani.</li>
-    <li>Per spostare un brano tiene premuto e trascina; da tastiera mette a fuoco la maniglia e usa le frecce su e giù.</li>
+    <li>L'admin apre un gig in programma: la sezione <b class="ui">SETLIST</b> della panoramica ne mostra un'anteprima, con il numero di brani accanto al titolo e i primi brani (con più set, nome, numero di brani e primi brani di ogni set).</li>
+    <li>Tocca <b class="ui">EDIT</b> accanto a <b class="ui">SETLIST</b>: la setlist si apre in un foglio.</li>
+    <li>Per spostare un brano dentro il suo set tiene premuto e trascina; da tastiera mette a fuoco la maniglia e usa le frecce su e giù.</li>
     <li>Per rimuovere un brano tocca la sua X (<b class="ui">Remove song</b>).</li>
-    <li>Per aggiungere brani tocca <b class="ui">Add songs</b>. Con più set, <b class="ui">Which set?</b> chiede dove: si tocca un set o <b class="ui">New set</b>.</li>
-    <li>In <b class="ui">Add songs</b> spunta i brani (<b class="ui">From library</b>) e tocca <b class="ui">Add … songs</b>. I brani già presenti nel set mostrano <b class="ui">In set</b>. <b class="ui">Manual</b> crea un brano nuovo e lo aggiunge.</li>
+    <li>Per aggiungere brani tocca <b class="ui">Add songs</b> sotto il set (<b class="ui">Add songs to Set …</b> quando ce ne sono più di uno), spunta i brani e tocca <b class="ui">Add … songs</b>. I brani già nel set mostrano <b class="ui">In set</b>; quelli di un altro set mostrano <b class="ui">In Set …</b> e, spuntati, si spostano qui.</li>
+    <li>Per un altro set tocca <b class="ui">New set</b> sotto l'ultimo. Il <b class="ui">•••</b> di un set ha <b class="ui">Move set up</b>, <b class="ui">Move set down</b> e <b class="ui">Remove set</b>.</li>
     <li>Tocca <b class="ui">Save</b> nella barra <b class="ui">Unsaved changes</b>, oppure <b class="ui">Cancel</b> per annullare.</li>
   </ol>
   <ul>
     <li>Nulla viene scritto prima di <b class="ui">Save</b>. A quel punto la formazione del gig (chiunque non abbia rifiutato) riceve un'unica push, ad esempio <b class="ui">“Setlist updated · Rooftop Session”</b> e <b class="ui">“Leo M.: 1 song moved, 1 added.”</b></li>
     <li>Un gig ancora senza setlist ne riceve una al salvataggio, con il nome del gig.</li>
     <li>Uscendo dal gig con modifiche non salvate compare <b class="ui">“Save the setlist changes?”</b>.</li>
-    <li>Toccando <b class="ui">SETLIST</b> o il numero di brani si apre l'elenco completo in un foglio, modificabile allo stesso modo.</li>
-    <li>I preventivi mostrano qui la setlist in sola lettura. Su un gig passato la si modifica nel foglio (<b class="ui">SETLIST</b> o il numero di brani); i brani di una prova con <b class="ui">EDIT</b> accanto a <b class="ui">FOCUS SONGS</b>.</li>
+    <li><b class="ui">+ … more songs</b> sotto l'anteprima apre la setlist completa in sola lettura; <b class="ui">Edit setlist</b> in fondo al foglio passa alla modifica.</li>
+    <li>La panoramica non modifica mai la setlist: lì niente maniglie né X. I preventivi la mostrano in sola lettura; i brani di una prova si aprono con <b class="ui">EDIT</b> accanto a <b class="ui">FOCUS SONGS</b>.</li>
   </ul>
   <div class="roles">
-    <div data-role="admin">Modifica la setlist nella panoramica dei gig della band in programma.</div>
-    <div data-role="member">Vede brani, artisti e durate in sola lettura. Senza setlist, il foglio indica <b class="ui">“The band admin has not attached a setlist yet.”</b></div>
+    <div data-role="admin">Modifica la setlist dei gig della band con <b class="ui">EDIT</b> accanto a <b class="ui">SETLIST</b>.</div>
+    <div data-role="member">Vede i primi brani nella panoramica e la setlist completa con <b class="ui">+ … more songs</b>, in sola lettura. Senza setlist, il foglio indica <b class="ui">“The band admin has not attached a setlist yet.”</b></div>
   </div>
   <div class="devnote" data-devices="tablet">Il workspace del gig ha una scheda <b class="ui">SETLIST</b> dedicata, accanto a <b class="ui">OVERVIEW</b>, <b class="ui">RIDER &amp; STAGE</b> e <b class="ui">MONEY</b>.</div>
 

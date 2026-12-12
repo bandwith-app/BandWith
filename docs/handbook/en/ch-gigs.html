@@ -126,7 +126,7 @@
   <p class="steps-title">Step 3 · Review &amp; confirm</p>
   <ol class="steps">
     <li>The summary (title, date and times, venue, lineup); <b class="ui">Edit lineup</b> and <b class="ui">Edit date &amp; venue</b> go back.</li>
-    <li><b class="ui">Setlist &amp; songs</b> (optional): a saved setlist from <b class="ui">Load from templates</b>, songs from the library with <b class="ui">Add songs</b>, more sets with <b class="ui">Add set</b> (<a data-ref="build-a-setlist">build a setlist</a>).</li>
+    <li><b class="ui">Setlist &amp; songs</b> (optional): a saved setlist with <b class="ui">Start from a saved setlist</b>, songs from the library with <b class="ui">Add songs</b>, more sets with <b class="ui">New set</b> (<a data-ref="build-a-setlist">build a setlist</a>).</li>
     <li><b class="ui">Logistics, guests &amp; setting</b> (optional): <b class="ui">Setting</b> (<b class="ui">Indoor</b>/<b class="ui">Outdoor</b>), <b class="ui">Estimated guests</b>, <b class="ui">Performance duration</b>.</li>
     <li><b class="ui">Tasks &amp; band notes</b> (optional): a list from <b class="ui">Load a to-do list</b>, tasks typed and added with <b class="ui">Add</b>, <b class="ui">Band notes</b> for directions.</li>
     <li><b class="ui">Create gig</b>.</li>
@@ -298,7 +298,7 @@
     <li><b class="ui">GEAR KIT</b>: the inventory kit going to this gig (<a data-ref="gear-kits">kits</a>).</li>
     <li>The fee card: <b class="ui">Band fee</b> with <b class="ui">FEE &amp; PAYOUTS</b> (admins), <b class="ui">Your fee</b> with <b class="ui">PAYOUT DETAILS</b> (members) (<a data-ref="fee-and-payouts-on-a-gig">fee and payouts</a>).</li>
     <li><b class="ui">LINEUP · {confirmed}/{total}</b>: who plays and their answers; a tap or <b class="ui">DETAILS</b> opens the full list.</li>
-    <li><b class="ui">RIDER &amp; STAGE</b> with <b class="ui">OPEN</b> (<a data-ref="rider-and-stage">rider</a>); <b class="ui">SETLIST</b> with the song count (<a data-ref="gig-setlist">setlist</a>).</li>
+    <li><b class="ui">RIDER &amp; STAGE</b> with <b class="ui">OPEN</b> (<a data-ref="rider-and-stage">rider</a>); <b class="ui">SETLIST · {count} songs</b>: a read-only preview with <b class="ui">EDIT</b> for admins (<a data-ref="gig-setlist">setlist</a>).</li>
     <li><b class="ui">TASKS</b> with <b class="ui">{done} of {total} done</b>: a tap ticks the task.</li>
     <li><b class="ui">CLIENT &amp; NOTES</b> (admins) or <b class="ui">NOTES</b>: a tap or <b class="ui">DETAILS</b> opens <b class="ui">Logistics &amp; notes</b> (venue, copy address, client contacts, dress code, setting, guests, notes). There admins have <b class="ui">EDIT</b> to change the client and the notes.</li>
     <li>Actions. At the bottom: <b class="ui">EVENT CHAT</b> (<a data-ref="event-and-rehearsal-chats">chat</a>). In <b class="ui">Options</b> (…): admins have <b class="ui">Edit title, date &amp; times</b>, <b class="ui">Add to calendar</b>, <b class="ui">Revert to quote</b> and <b class="ui">Delete this gig</b>, and change everything else in its own section (<a data-ref="edit-a-gig">edit a gig</a>); members have <b class="ui">Add to calendar</b> and <b class="ui">Drop out of this gig</b>.</li>
@@ -341,14 +341,15 @@
   <ul>
     <li>Numbers that run across sets (01, 02…), title, artist, key, length, and <b class="ui">LYRICS</b> when there are lyrics or a chart.</li>
     <li><b class="ui">SET FLOW · ENERGY</b>: a dot column per song, as tall as the song is long, from <b class="ui">OPENER → ENCORE</b> (2 to 24 songs); <b class="ui">{duration} TOTAL</b> for the set.</li>
-    <li>The song count opens <b class="ui">Setlist · {count}</b> in a sheet.</li>
+    <li>In the overview the setlist is a read-only preview: the first 5 songs (with sets, each set's name, count and first songs), then <b class="ui">+ {count} more songs</b>, which opens <b class="ui">Setlist · {count}</b> in a sheet. No grips and no X there.</li>
+    <li><b class="ui">EDIT</b> next to <b class="ui">SETLIST</b> (admins) opens the setlist editor in that sheet; read-only, the sheet has <b class="ui">Edit setlist</b>.</li>
   </ul>
   <div class="roles">
-    <div data-role="admin">Edits it here: reorder, <b class="ui">Add songs</b>, or <b class="ui">Load from templates</b> while it is empty (also on a past gig, in the sheet).</div>
+    <div data-role="admin">Edits it here: reorder, <b class="ui">Add songs</b> to a set, <b class="ui">New set</b>, or <b class="ui">Start from a saved setlist</b> (also on a past gig, in the sheet).</div>
     <div data-role="member">Read-only. Without a setlist: <b class="ui">The band admin has not attached a setlist yet.</b></div>
   </div>
   <aside class="note tip">The setlist is kept on the phone: at a venue with no signal, Live still has the songs. If it was never loaded, the section says so.</aside>
-  <p>Setlists from scratch, sets and templates: <a data-ref="build-a-setlist">build a setlist</a>.</p>
+  <p>Setlists from scratch, sets and saved setlists: <a data-ref="build-a-setlist">build a setlist</a>.</p>
 
   <h3 id="art-rider-and-stage" data-roles="admin,member">Rider and stage plot</h3>
   <p>Every band gig has <b class="ui">RIDER &amp; STAGE</b>: <b class="ui">OPEN</b> shows the rider, the stage plot, the input list and who brings what.</p>
@@ -781,7 +782,7 @@
     <dt>How do I confirm the date before the fee is agreed?</dt>
     <dd>With <b class="ui">Fee to be discussed (TBD)</b>: the gig is confirmed and invitations say the fee is to be discussed; set the fees later with the pencil on the fee card (<b class="ui">Edit fee</b>).</dd>
     <dt>Can I duplicate a gig?</dt>
-    <dd>There is no duplicate feature: create a new gig and load the same setlist from <b class="ui">Load from templates</b> and the same tasks from <b class="ui">Load a to-do list</b>.</dd>
+    <dd>There is no duplicate feature: create a new gig and load the same setlist from <b class="ui">Start from a saved setlist</b> and the same tasks from <b class="ui">Load a to-do list</b>.</dd>
     <dt>Can band gigs go into the phone’s calendar?</dt>
     <dd>From an invitation, with <b class="ui">Add to Google Calendar</b>. Deputies can also use <b class="ui">Subscribe to my gigs</b> for a live feed. Every member can subscribe to all their events in <b class="ui">Settings › Calendar sync</b> (<a data-ref="calendar-sync">Sync your events with your calendar</a>).</dd>
     <dt>Can I edit the stage plot on my phone?</dt>

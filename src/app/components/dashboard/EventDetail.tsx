@@ -139,6 +139,7 @@ import { RiderStageCard } from '@/app/components/event/rider/RiderParts';
 import { RiderStageContent, RiderStageScreen } from '@/app/components/event/rider/RiderStage';
 import { useRailLayout } from '@/lib/deviceRegions';
 import { GigSetlistEditor, useGigSetlistDraft } from '@/app/components/event/GigSetlistEditor';
+import { SetlistPreviewCard, SetlistReadOnly, type PreviewSong } from '@/app/components/event/SetlistPreview';
 import { UnsavedChangesBar, UnsavedChangesSheet } from '@/app/components/bw/UnsavedChanges';
 import { useSystemBack } from '@/lib/backStack';
 import { useUnsavedGuard } from '@/lib/unsavedGuard';
@@ -418,6 +419,11 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   const [isConfirming, setIsConfirming] = useState(false);
   const [isReverting, setIsReverting] = useState(false);
   const [activeSheet, setActiveSheet] = useState<ActiveSheetType>(null);
+  /** The setlist sheet shows the whole list read-only ("+ N more songs" in the overview). */
+  const [setlistViewOnly, setSetlistViewOnly] = useState(false);
+  useEffect(() => {
+    if (activeSheet !== 'setlist') setSetlistViewOnly(false);
+  }, [activeSheet]);
   /** Member who declined, being replaced by a deputy ("Find a deputy"). */
   const [deputyFor, setDeputyFor] = useState<ResolvedMember | null>(null);
   /** Deputies asked for this gig and their answers (084, admins only). */
@@ -1586,6 +1592,21 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     setlistSongs.every((s) => !!s.songId);
   // Song counts in the titles follow the edits while they wait for Save.
   const shownSongs = canEditSetlist ? setlistDraft.sets.reduce((n, s) => n + s.songs.length, 0) : numSongs;
+  // What the overview and the read-only sheet show: the edits waiting for Save, else the saved setlist.
+  // (No hook here: EventDetail returns early above.)
+  const previewSongs: PreviewSong[] = canEditSetlist
+    ? setlistDraft.sets
+        .filter((set) => set.songs.length > 0)
+        .flatMap((set, i) =>
+          set.songs.map((sg) => ({ ...((sg.source ?? {}) as Partial<PreviewSong>), title: sg.title, artist: sg.artist, setNumber: i + 1 })),
+        )
+    : setlistSongs;
+  /** The setlist sheet: the editor ('edit', admins) or the whole list read-only ('view', "+ N more songs"). */
+  const openSetlistSheet = (mode: 'edit' | 'view') => {
+    setSetlistViewOnly(mode === 'view');
+    setActiveSheet('setlist');
+  };
+  const setlistEditorShown = canEditSetlist && !setlistViewOnly;
   const chatLabel = isRehearsal ? t('REHEARSAL CHAT') : t('EVENT CHAT');
 
   // ─── RSVP ───
@@ -2124,7 +2145,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                     <p className="bw-body-sm text-muted-foreground">{t('Loading…')}</p>
                   ) : canEditSetlist ? (
                     <div className="bg-card rounded-[16px] p-4">
-                      <GigSetlistEditor draft={setlistDraft} templatesBandId={event.band_id} />
+                      <GigSetlistEditor draft={setlistDraft} templatesBandId={event.band_id} ownSetlistId={event.setlistId} />
                     </div>
                   ) : numSongs > 0 ? (
                     <ol className="bg-card rounded-[16px] px-4 py-1 flex flex-col">
@@ -2488,49 +2509,40 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                   }}
                   className="flex flex-col gap-6"
                 >
+                  {/* Owner + partner 12-11: a read-only preview. The count by the
+                      title, EDIT like the other sections; "+ N more songs" opens
+                      the whole setlist. Editing is in the setlist sheet. */}
                   <SectionTitle
                     title={t('SETLIST')}
-                    actionLabel={
-                      setlistLoading
-                        ? '...'
-                        : shownSongs === 1
-                          ? t('{count} SONG', { count: shownSongs })
-                          : t('{count} SONGS', { count: shownSongs })
-                    }
-                    onAction={() => setActiveSheet('setlist')}
+                    meta={setlistLoading ? undefined : shownSongs === 1 ? t('{count} song', { count: 1 }) : t('{count} songs', { count: shownSongs })}
+                    actionLabel={canEditSetlist || (isAdmin && onEdit) ? t('EDIT') : undefined}
+                    onAction={canEditSetlist ? () => openSetlistSheet('edit') : isAdmin && onEdit ? onEdit : undefined}
                   />
-                  {canEditSetlist && !isPast && !setlistLoading ? (
-                    <div className="bg-card rounded-[16px] p-4 flex flex-col gap-3">
-                      {showSetFlow && (
-                        <span className="flex flex-col gap-2 w-full pb-3 border-b border-border">
-                          <SetFlow seconds={songSeconds} max={maxSongSeconds} />
-                          <span className="flex items-center justify-between bw-label-xs text-muted-foreground">
-                            <span>{t('SET FLOW · ENERGY')}</span>
-                            <span>{t('OPENER → ENCORE')}</span>
+                  {setlistLoading || previewSongs.length === 0 ? (
+                    <button
+                      type="button"
+                      onClick={() => openSetlistSheet('edit')}
+                      className="bg-card rounded-[16px] p-4 flex flex-col gap-3 text-left cursor-pointer active:scale-[0.99] transition-transform"
+                    >
+                      {setlistLoading ? (
+                        <span className="bw-label-sm text-muted-foreground">{t('LOADING SETLIST…')}</span>
+                      ) : (
+                        <span className="flex items-center justify-between gap-3 w-full">
+                          <span className="bw-label-sm text-warning inline-flex items-center gap-1.5">
+                            <AlertCircle className="w-3.5 h-3.5" />
+                            {t('NO SETLIST ASSIGNED')}
                           </span>
+                          <ArrowUpRight className="w-4 h-4 text-muted-foreground" />
                         </span>
                       )}
-                      <GigSetlistEditor draft={setlistDraft} templatesBandId={event.band_id} />
-                    </div>
+                    </button>
                   ) : (
-                  <button
-                    type="button"
-                    onClick={() => setActiveSheet('setlist')}
-                    className="bg-card rounded-[16px] p-4 flex flex-col gap-3 text-left cursor-pointer active:scale-[0.99] transition-transform"
-                  >
-                    {setlistLoading ? (
-                      <span className="bw-label-sm text-muted-foreground">{t('LOADING SETLIST…')}</span>
-                    ) : numSongs === 0 ? (
-                      <span className="flex items-center justify-between gap-3 w-full">
-                        <span className="bw-label-sm text-warning inline-flex items-center gap-1.5">
-                          <AlertCircle className="w-3.5 h-3.5" />
-                          {t('NO SETLIST ASSIGNED')}
-                        </span>
-                        <ArrowUpRight className="w-4 h-4 text-muted-foreground" />
-                      </span>
-                    ) : (
-                      <>
-                        {showSetFlow && (
+                    <SetlistPreviewCard
+                      songs={previewSongs}
+                      onMore={() => openSetlistSheet('view')}
+                      totalLabel={totalSongSeconds > 0 ? t('{duration} TOTAL', { duration: formatTotalDuration(totalSongSeconds) }) : undefined}
+                      header={
+                        showSetFlow ? (
                           <span className="flex flex-col gap-2 w-full pb-3 border-b border-border">
                             <SetFlow seconds={songSeconds} max={maxSongSeconds} />
                             <span className="flex items-center justify-between bw-label-xs text-muted-foreground">
@@ -2538,33 +2550,9 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                               <span>{t('OPENER → ENCORE')}</span>
                             </span>
                           </span>
-                        )}
-                        <span className="flex flex-col gap-3 w-full">
-                          {setlistSongs.slice(0, 3).map((song, i) => (
-                            <span key={i} className="flex items-center gap-3 w-full min-w-0">
-                              <span className="bw-label-md text-muted-foreground w-5 shrink-0">
-                                {String(i + 1).padStart(2, '0')}
-                              </span>
-                              <span className="bw-body-lg flex-1 min-w-0 truncate">{song.title}</span>
-                              {song.duration && (
-                                <span className="bw-label-sm text-muted-foreground shrink-0">{song.duration}</span>
-                              )}
-                            </span>
-                          ))}
-                        </span>
-                        {(numSongs > 3 || totalSongSeconds > 0) && (
-                          <span className="bw-label-xs text-muted-foreground">
-                            {[
-                              numSongs > 3 ? t('+ {count} MORE', { count: numSongs - 3 }) : '',
-                              totalSongSeconds > 0 ? t('{duration} TOTAL', { duration: formatTotalDuration(totalSongSeconds) }) : '',
-                            ]
-                              .filter(Boolean)
-                              .join(' · ')}
-                          </span>
-                        )}
-                      </>
-                    )}
-                  </button>
+                        ) : undefined
+                      }
+                    />
                   )}
                   {liveReadiness}
                   {offlineReady}
@@ -2965,7 +2953,11 @@ export const EventDetail: React.FC<EventDetailProps> = ({
             </>
           }
           footer={
-            activeSheet === 'setlist' && setlistDraft.dirty ? (
+            activeSheet === 'setlist' && canEditSetlist && setlistViewOnly ? (
+              <PillButton variant="primary" icon={<Pencil className="w-[18px] h-[18px]" />} onClick={() => setSetlistViewOnly(false)}>
+                {t('Edit setlist')}
+              </PillButton>
+            ) : activeSheet === 'setlist' && setlistDraft.dirty ? (
               <UnsavedChangesBar
                 inSheet
                 onCancel={setlistDraft.discard}
@@ -3018,38 +3010,11 @@ export const EventDetail: React.FC<EventDetailProps> = ({
               />
             )}
 
-            {activeSheet === 'setlist' && canEditSetlist && <GigSetlistEditor draft={setlistDraft} layerZ={120} templatesBandId={event.band_id} />}
-            {activeSheet === 'setlist' && !canEditSetlist && (
+            {activeSheet === 'setlist' && setlistEditorShown && <GigSetlistEditor draft={setlistDraft} layerZ={120} templatesBandId={event.band_id} ownSetlistId={event.setlistId} />}
+            {activeSheet === 'setlist' && !setlistEditorShown && (
               <>
-                {numSongs > 0 ? (
-                  <div className="flex flex-col gap-2">
-                    {setlistSongs.map((song, i) => (
-                      <div
-                        key={i}
-                        className="flex items-center justify-between gap-3 rounded-[16px] bg-foreground/[0.08] px-4 py-3"
-                      >
-                        <div className="flex items-center gap-3 min-w-0">
-                          <span className="bw-label-sm text-muted-foreground w-5 shrink-0">
-                            {String(i + 1).padStart(2, '0')}
-                          </span>
-                          <div className="flex flex-col min-w-0">
-                            <span className="bw-body-md truncate">{song.title}</span>
-                            {song.artist && (
-                              <span className="bw-label-xs text-muted-foreground truncate mt-1">
-                                {song.artist}
-                              </span>
-                            )}
-                          </div>
-                        </div>
-                        <div className="flex items-center gap-2 shrink-0">
-                          {song.key && <Tag variant="subtle" className="normal-case">{song.key}</Tag>}
-                          {song.duration && (
-                            <span className="bw-label-sm text-muted-foreground">{song.duration}</span>
-                          )}
-                        </div>
-                      </div>
-                    ))}
-                  </div>
+                {previewSongs.length > 0 ? (
+                  <SetlistReadOnly songs={previewSongs} />
                 ) : (
                   <div className="py-8 flex flex-col items-center justify-center text-center gap-3">
                     <AlertCircle className="w-8 h-8 text-warning" />

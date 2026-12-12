@@ -85,7 +85,7 @@ export const page: ChannelPage = {
   },
   learn: [
     { id: 'device-differences', title: 'On every device', line: 'Layout and features, device by device.' },
-    { id: 'ipad-layout', title: 'On a tablet', line: 'Two panes, centred sheets, one-screen composers.' },
+    { id: 'ipad-layout', title: 'On a tablet', line: 'Two panes, centered sheets, one-screen composers.' },
     { id: 'duo-laptop-pose', title: 'Laptop pose', line: 'Read on the top half, touch on the bottom.' },
     { id: 'using-the-web-app', title: 'In a web browser', line: 'What works on the web, and what needs the app.' },
     { id: 'android-app', title: 'On Android', line: 'Install from Google Play, Back and exit.' },

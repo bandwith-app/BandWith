@@ -19,6 +19,7 @@ import { SAME } from '../src/i18n/same';
 import { basePath, langOfPath, localizeHref, pathIn } from '../src/i18n/langs';
 import { languageFor, suggestion, placeName } from '../src/i18n/suggest';
 import { SLOTS, OTHERS } from '../src/ui/demos/rehearsals-polls';
+import { WORDS } from '../src/content/homeData';
 
 const FILES = Object.values(PAGES);
 
@@ -92,6 +93,57 @@ describe('text written by scripts', () => {
       expect(pollSentences.filter((p) => t.text(p) == null)).toEqual([]);
     });
   }
+});
+
+// 12-11: the home's kit prints its pads' faces on a canvas (look3d/home-more.ts KIT), where the
+// page check cannot read them: "Every date", "Price a show"… stayed English over "Calendario".
+describe('the kit pads on the home', () => {
+  const src = readFileSync(path.resolve(__dirname, '../src/look3d/home-more.ts'), 'utf8');
+  const kit = src.match(/const KIT = (\[\[.*?\]\]\]);/)?.[1] ?? '';
+  const faces = [...kit.matchAll(/'~?([^']+)'/g)].map((m) => m[1]);
+  test('the faces are read from the script', () => { expect(faces.length).toBeGreaterThanOrEqual(19); expect(faces).toContain('Every date'); });
+  for (const [lang, dict] of [['it', IT], ['es', ES]] as const) {
+    test(`${lang}: every word on a pad has a translation`, () => {
+      const t = makeTranslator(lang, dict, SAME);
+      expect(faces.filter((f) => !t.skip(f) && t.text(f) == null)).toEqual([]);
+    });
+  }
+});
+
+// 12-11: the same for the words on the hero pads of the home (content/homeData.ts WORDS) and of
+// every feature page (look3d/features.ts): "Nearby", "3 free", "All of it", "Own part" stayed English.
+describe('the hero pads', () => {
+  const lit = (src: string) => [...src.matchAll(/'((?:[^'\\\n]|\\.)*)'/g)].map((m) => m[1].replace(/\\'/g, "'").replace(/^~/, '')).filter((x) => x && x[0] !== '@');
+  const home = WORDS.flatMap((w) => w[5].flat()).map((x) => x.replace(/^~/, '')).filter((x) => x && x[0] !== '@');
+  const feat = readFileSync(path.resolve(__dirname, '../src/look3d/features.ts'), 'utf8').split('\n').filter((l) => /^\s+['\w-]+: \[\[/.test(l)).flatMap((l) => lit(l.slice(l.indexOf('[['))));
+  test('the faces are read', () => { expect(home).toContain('Nearby'); expect(feat).toContain('All of it'); });
+  // "Free" is a plan's name too, and stays English wherever it is one: on a pad it is a word, with one of its own.
+  test('"Free" on a pad is a short word of the language, not the plan’s name', () => {
+    const src = readFileSync(path.resolve(__dirname, '../src/look3d/faces.ts'), 'utf8');
+    expect(src).toMatch(/x === 'Free' && LANG !== 'en' \? t\('Is free'\)/);
+    expect(IT['Is free']).toBe('Libero');
+    expect(ES['Is free']).toBe('Libre');
+  });
+  for (const [lang, dict] of [['it', IT], ['es', ES]] as const) {
+    test(`${lang}: every word on a hero pad has a translation`, () => {
+      const t = makeTranslator(lang, dict, SAME);
+      expect([...new Set([...home, ...feat])].filter((f) => !t.skip(f) && t.text(f) == null)).toEqual([]);
+    });
+  }
+});
+
+// 12-11: on the Spanish home one date of the agency grid stayed "May 29" among "may 15", "may 22": the page badge's
+// value ("<small>May</small>29") read the same without its tags, so the grid's button passed as already Spanish.
+test('es: every date of the agency grid has its month in Spanish', () => {
+  const dom = new JSDOM(`<main>${[1, 8, 15, 22, 29].map((n) => `<button>May<small>${n}</small></button>`).join('')}</main>`);
+  translateTree(dom.window.document.body, makeTranslator('es', ES, SAME));
+  expect([...dom.window.document.querySelectorAll('button')].map((b) => b.firstChild!.textContent)).toEqual(['may', 'may', 'may', 'may', 'may']);
+});
+
+// 12-11: on the Spanish Live phones a song read "ESTROFA / CHORUS / ESTROFA": half translated.
+test('es: the parts of a song are all in Spanish', () => {
+  const t = makeTranslator('es', ES, SAME);
+  expect(['Verse', 'Chorus', 'Verse 1', 'Verse 2'].map((p) => t.text(p))).toEqual(['Estrofa', 'Estribillo', 'Estrofa 1', 'Estrofa 2']);
 });
 
 describe('built pages in Italian and Spanish', () => {
@@ -196,6 +248,19 @@ describe('translator', () => {
     expect(doc.querySelector('span')!.textContent).toBe('Descubre Calendario y conciertos');
     expect([...t2.misses]).toEqual(['Descubre something in English']);
   });
+  // 12-11: with scripts on, a <noscript> holds its markup as plain text: the browser read
+  // "<p class="ytns"><a …>Guarda il film su YouTube</a></p>" (already translated by the build) as a miss.
+  test('a <noscript> the browser sees as text is left alone; the build, which sees its elements, translates it', () => {
+    const dom = new JSDOM('<main><noscript></noscript></main>');
+    dom.window.document.querySelector('noscript')!.textContent = '<p class="ytns"><a href="https://example.com/">Guarda il film su YouTube</a></p>';
+    const live = makeTranslator('it', IT, SAME);
+    translateTree(dom.window.document.body, live);
+    expect([...live.misses]).toEqual([]);
+    const built = new JSDOM('<main><noscript><p><a href="https://example.com/">Watch the film on YouTube</a></p></noscript></main>');
+    translateTree(built.window.document.body, live);
+    expect(built.window.document.querySelector('noscript a')!.textContent).toBe('Guarda il film su YouTube');
+  });
+
   test('a missing unit is reported, and stays as it was', () => {
     const before = translatorFor('it').misses.size;
     expect(tr('<p>Something nobody wrote down</p>')).toBe('<p>Something nobody wrote down</p>');

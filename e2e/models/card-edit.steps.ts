@@ -2,7 +2,7 @@ import type { Locator } from '@playwright/test';
 import { expect } from '../fixtures';
 import type { App } from '../fixtures';
 import { eventDetail, openEvent, SEED, systemBack } from '../support/flows';
-import { editSheet, EVENT_IDS, lineupList, sectionEdit, showGigSetlist } from '../support/event';
+import { editSheet, EVENT_IDS, gigSetlistSheet, lineupList, savedSetlistButton, sectionEdit, showGigSetlist } from '../support/event';
 import { cardEdit, setlistDraft, type Card } from './card-edit.model.ts';
 import { stepsFor, type Ctx } from './steps.ts';
 
@@ -253,7 +253,9 @@ const SONGS: Record<string, SongsDef> = {
   'gig setlist': {
     event: SEED.gigToday,
     id: EVENT_IDS.rooftop,
-    open: (app) => showGigSetlist(app),
+    open: async (app) => {
+      await showGigSetlist(app);
+    },
     template: /Wedding — dinner \+ party/i,
     newSong: 'I Wish',
     savedCount: 10,
@@ -275,8 +277,10 @@ const SONGS: Record<string, SongsDef> = {
 };
 const songs = (c: Ctx) => SONGS[c.variant];
 const songsSheet = (app: App) => app.page.getByRole('dialog').filter({ hasText: new RegExp(app.t('Focus songs'), 'i') }).last();
-/** Where the songs are edited: the sheet (rehearsal) or the overview (gig). */
-const songsHost = (c: Ctx) => (c.variant === 'focus songs' ? songsSheet(c.app) : eventDetail(c.app));
+/** Where the songs are edited: a sheet (rehearsal; gig on phones) or the gig's Setlist tab (tablets). */
+const songsHost = (c: Ctx) => (c.variant === 'focus songs' ? songsSheet(c.app) : gigSetlistSheet(c.app).or(eventDetail(c.app)));
+/** The sheet the songs are edited in, if any. */
+const editSheetOf = (c: Ctx) => (c.variant === 'focus songs' ? songsSheet(c.app) : gigSetlistSheet(c.app));
 const bar = (app: App) => app.page.getByRole('region', { name: app.t('Unsaved changes') }).filter({ visible: true });
 const barBtn = (app: App, name: string) => bar(app).getByRole('button', { name: app.t(name), exact: true });
 const setlistQuestion = (app: App) => app.page.getByRole('dialog').filter({ hasText: app.t('Save the setlist changes?') }).last();
@@ -295,7 +299,7 @@ export const setlistDraftSteps = stepsFor(setlistDraft, {
       await expect(eventDetail(c.app)).toBeVisible();
     },
     clean: async (c) => {
-      await expect(songsHost(c).getByRole('button', { name: c.app.t('Templates'), exact: true }).or(songsHost(c).getByRole('button', { name: songs(c).template }).first()).first()).toBeVisible();
+      await expect(savedSetlistButton(c.app, songsHost(c))).toBeVisible();
       await expect(bar(c.app)).toHaveCount(0);
       await expect.poll(() => dbSongs(c)).toBe(songs(c).savedCount);
       await c.app.check(`${c.variant} editor`);
@@ -308,7 +312,7 @@ export const setlistDraftSteps = stepsFor(setlistDraft, {
       await c.app.check(`${c.variant} draft`);
     },
     draftKept: async (c) => {
-      await expect(songsSheet(c.app)).toHaveCount(0);
+      await expect(editSheetOf(c)).toHaveCount(0);
       await expect(bar(c.app)).toBeVisible();
       await expect(setlistQuestion(c.app)).toHaveCount(0);
       await expect.poll(() => dbSongs(c)).toBe(songs(c).savedCount);
@@ -335,10 +339,9 @@ export const setlistDraftSteps = stepsFor(setlistDraft, {
     OPEN_EVENT: (c) => openEvent(c.app, songs(c).event),
     OPEN_SONGS: (c) => songs(c).open(c.app),
     CHANGE: async (c) => {
-      const host = songsHost(c);
-      const templates = host.getByRole('button', { name: c.app.t('Templates'), exact: true });
-      if (await templates.count()) await templates.click();
-      await host.getByRole('button', { name: songs(c).template }).first().click();
+      // "Start from a saved setlist" opens the band's setlists in a sheet of its own.
+      await savedSetlistButton(c.app, songsHost(c)).click();
+      await c.app.page.getByRole('button', { name: songs(c).template }).last().click();
       await c.app.settle();
     },
     CANCEL_DRAFT: (c) => barBtn(c.app, 'Cancel').click(),
@@ -347,8 +350,10 @@ export const setlistDraftSteps = stepsFor(setlistDraft, {
       await c.app.settle();
     },
     CLOSE_SONGS: async (c) => {
-      if (c.variant !== 'focus songs') return;
-      await songsSheet(c.app).getByRole('button', { name: c.app.t('Close sheet'), exact: true }).click();
+      // Gig on tablets: nothing (the Setlist tab is the editor).
+      const sheet = editSheetOf(c);
+      if (!(await sheet.count())) return;
+      await sheet.getByRole('button', { name: c.app.t('Close sheet'), exact: true }).click();
       await c.app.settle();
     },
     LEAVE_EVENT: async (c) => {

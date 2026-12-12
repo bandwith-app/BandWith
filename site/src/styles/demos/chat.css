@@ -160,8 +160,10 @@
 }
 @media (max-width: 520px) {
   .cd__tabs { width: 100%; }
-  .cd__tabs button { flex: 1 1 0; padding: 0 10px; }
+  .cd__tabs button { flex: 1 1 auto; padding: 0 10px; }
   .cd__marks { grid-template-columns: minmax(0, 1fr); }
   .cd__ticks { padding: 16px; }
 }
 .cd__lab[hidden] { display: none; }
+/* 12-11: "CHAT DELL’EVENTO" left its tab at 320px. */
+@media (max-width: 380px) { .cd__tabs button { gap: 6px; padding: 0 8px; font-size: 11px; } }

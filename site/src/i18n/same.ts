@@ -11,6 +11,8 @@ export const SAME: string[] = [
   // The plans' names (docs/plans/paid-plans.md §0): the app keeps them in every language.
   'Free', 'Pro', 'Bandleader', '1 GB', '10 GB',
   'Leo M.', 'Sara', 'Nico', 'Tom', 'Lena P.', 'Ivo M.', 'Luca T.', 'Ale', 'Velvet Static', 'Glenwood Manor',
+  // Names and styles printed on the hero pads, one line each (content/homeData.ts, look3d/features.ts).
+  'Gold Street', 'Night Shift', 'Late Trains', 'Uptown', 'Hudson', 'Valley', 'Glenwood', 'Manor', 'Ivo', 'Soul,', 'Motown', '50 mi',
   // Microphones and channel names on the stage plot's input list.
   'Beta 52', 'SM57', 'OH L', 'OH R',
   // The new site's examples (12-11): people, bands, songs and lyrics that read the same everywhere.

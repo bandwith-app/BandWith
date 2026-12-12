@@ -126,7 +126,7 @@
   <p class="steps-title">Passo 3 · Review &amp; confirm</p>
   <ol class="steps">
     <li>Riepilogo (titolo, data e orari, locale, formazione); <b class="ui">Edit lineup</b> ed <b class="ui">Edit date &amp; venue</b> riportano indietro.</li>
-    <li><b class="ui">Setlist &amp; songs</b> (facoltativo): scaletta salvata da <b class="ui">Load from templates</b>, brani dalla libreria con <b class="ui">Add songs</b>, altri set con <b class="ui">Add set</b> (<a data-ref="build-a-setlist">costruire una scaletta</a>).</li>
+    <li><b class="ui">Setlist &amp; songs</b> (facoltativo): scaletta salvata con <b class="ui">Start from a saved setlist</b>, brani dalla libreria con <b class="ui">Add songs</b>, altri set con <b class="ui">New set</b> (<a data-ref="build-a-setlist">costruire una scaletta</a>).</li>
     <li><b class="ui">Logistics, guests &amp; setting</b> (facoltativo): <b class="ui">Setting</b> (<b class="ui">Indoor</b>/<b class="ui">Outdoor</b>), <b class="ui">Estimated guests</b>, <b class="ui">Performance duration</b>.</li>
     <li><b class="ui">Tasks &amp; band notes</b> (facoltativo): elenco da <b class="ui">Load a to-do list</b>, attività scritte e aggiunte con <b class="ui">Add</b>, <b class="ui">Band notes</b> con indicazioni.</li>
     <li><b class="ui">Create gig</b>.</li>
@@ -298,7 +298,7 @@
     <li><b class="ui">GEAR KIT</b>: il kit di attrezzatura destinato al gig (<a data-ref="gear-kits">kit</a>).</li>
     <li>Compenso: <b class="ui">Band fee</b> con <b class="ui">FEE &amp; PAYOUTS</b> (admin), <b class="ui">Your fee</b> con <b class="ui">PAYOUT DETAILS</b> (membri) (<a data-ref="fee-and-payouts-on-a-gig">compenso e pagamenti</a>).</li>
     <li><b class="ui">LINEUP · {confirmed}/{total}</b>: chi suona e le risposte; un tocco o <b class="ui">DETAILS</b> apre l'elenco completo.</li>
-    <li><b class="ui">RIDER &amp; STAGE</b> con <b class="ui">OPEN</b> (<a data-ref="rider-and-stage">rider</a>); <b class="ui">SETLIST</b> con il numero di brani (<a data-ref="gig-setlist">scaletta</a>).</li>
+    <li><b class="ui">RIDER &amp; STAGE</b> con <b class="ui">OPEN</b> (<a data-ref="rider-and-stage">rider</a>); <b class="ui">SETLIST · {count} songs</b>: anteprima in sola lettura, con <b class="ui">EDIT</b> per l'admin (<a data-ref="gig-setlist">scaletta</a>).</li>
     <li><b class="ui">TASKS</b> con <b class="ui">{done} of {total} done</b>: un tocco spunta l'attività.</li>
     <li><b class="ui">CLIENT &amp; NOTES</b> (admin) o <b class="ui">NOTES</b>: un tocco o <b class="ui">DETAILS</b> apre <b class="ui">Logistics &amp; notes</b> (locale, copia indirizzo, contatti cliente, dress code, setting, ospiti, note). Lì gli admin hanno <b class="ui">EDIT</b> per cambiare cliente e note.</li>
     <li>Azioni. In fondo: <b class="ui">EVENT CHAT</b> (<a data-ref="event-and-rehearsal-chats">chat</a>). In <b class="ui">Options</b> (…): gli admin hanno <b class="ui">Edit title, date &amp; times</b>, <b class="ui">Add to calendar</b>, <b class="ui">Revert to quote</b> e <b class="ui">Delete this gig</b>, e tutto il resto si modifica nella propria sezione (<a data-ref="edit-a-gig">modificare un gig</a>); i membri hanno <b class="ui">Add to calendar</b> e <b class="ui">Drop out of this gig</b>.</li>
@@ -341,14 +341,15 @@
   <ul>
     <li>Numerazione continua tra i set (01, 02…), titolo, artista, tonalità, durata, <b class="ui">LYRICS</b> se c'è testo o accordi.</li>
     <li><b class="ui">SET FLOW · ENERGY</b>: una colonna di punti per brano, alta quanto la sua durata, da <b class="ui">OPENER → ENCORE</b> (da 2 a 24 brani); <b class="ui">{duration} TOTAL</b> per il set.</li>
-    <li>Il numero di brani apre <b class="ui">Setlist · {count}</b> in un pannello.</li>
+    <li>Nella panoramica la setlist è un'anteprima in sola lettura: i primi 5 brani (con più set, nome, numero di brani e primi brani di ogni set), poi <b class="ui">+ {count} more songs</b>, che apre <b class="ui">Setlist · {count}</b> in un pannello. Lì niente maniglie né X.</li>
+    <li><b class="ui">EDIT</b> accanto a <b class="ui">SETLIST</b> (admin) apre la modifica della setlist in quel pannello; in sola lettura il pannello ha <b class="ui">Edit setlist</b>.</li>
   </ul>
   <div class="roles">
-    <div data-role="admin">Modifica qui: riordina, <b class="ui">Add songs</b>, oppure <b class="ui">Load from templates</b> finché è vuota (anche su un gig passato, nel foglio).</div>
+    <div data-role="admin">Modifica qui: riordina, <b class="ui">Add songs</b> in un set, <b class="ui">New set</b>, oppure <b class="ui">Start from a saved setlist</b> (anche su un gig passato, nel foglio).</div>
     <div data-role="member">Sola lettura. Senza scaletta: <b class="ui">The band admin has not attached a setlist yet.</b></div>
   </div>
   <aside class="note tip">La scaletta resta sul telefono: in un locale senza segnale Live ha i brani. Se non è mai stata caricata, la sezione lo dice.</aside>
-  <p>Scalette da zero, set e modelli: <a data-ref="build-a-setlist">costruire una scaletta</a>.</p>
+  <p>Scalette da zero, set e scalette salvate: <a data-ref="build-a-setlist">costruire una scaletta</a>.</p>
 
   <h3 id="art-rider-and-stage" data-roles="admin,member">Rider e stage plot</h3>
   <p>Ogni gig di band ha <b class="ui">RIDER &amp; STAGE</b>: <b class="ui">OPEN</b> mostra rider, stage plot, input list e chi porta cosa.</p>
@@ -781,7 +782,7 @@
     <dt>Come si conferma la data prima di concordare il compenso?</dt>
     <dd>Con <b class="ui">Fee to be discussed (TBD)</b>: il gig è confermato e gli inviti indicano il compenso come da definire; i compensi si impostano poi con la matita sulla scheda del compenso (<b class="ui">Edit fee</b>).</dd>
     <dt>Si può duplicare un gig?</dt>
-    <dd>Non c'è una funzione di duplicazione: si crea un nuovo gig e si caricano la stessa scaletta da <b class="ui">Load from templates</b> e le stesse attività da <b class="ui">Load a to-do list</b>.</dd>
+    <dd>Non c'è una funzione di duplicazione: si crea un nuovo gig e si caricano la stessa scaletta da <b class="ui">Start from a saved setlist</b> e le stesse attività da <b class="ui">Load a to-do list</b>.</dd>
     <dt>I gig della band si possono aggiungere al calendario del telefono?</dt>
     <dd>Da un invito, con <b class="ui">Add to Google Calendar</b>. I sostituti possono anche usare <b class="ui">Subscribe to my gigs</b> per un feed sempre aggiornato. Ogni membro può abbonarsi a tutti i propri eventi in <b class="ui">Settings › Calendar sync</b> (<a data-ref="calendar-sync">Sincronizzare gli eventi con il calendario</a>).</dd>
     <dt>Lo stage plot si modifica dal telefono?</dt>
