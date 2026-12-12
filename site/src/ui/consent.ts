@@ -15,7 +15,8 @@
  *   ad_personalization stay denied, Google signals and ad personalisation are
  *   off. Reject after a yes switches GA off on the spot (ga-disable flag), removes
  *   the _ga cookies, and later pages don't load gtag.js.
- * - It waits for the language suggestion (ui/langSuggest.ts): one at a time.
+ * - It waits for the language suggestion (ui/langSuggest.ts): one at a time,
+ *   and on a phone for the first scroll past the first screen (whenPastFirstScreen).
  *
  * Its words come from the page's dictionary (i18n/dict/live.ts).
  */
@@ -109,5 +110,17 @@ export function initConsent(after: Promise<unknown>) {
     }
   });
   if (stored()) return;
-  void after.then(() => { if (!stored()) showConsent(); });
+  void after.then(() => { if (!stored()) whenPastFirstScreen(showConsent); });
+}
+
+/**
+ * On a phone the card would sit on the first screen's main button (the hero's
+ * Start free): it waits until the visitor has scrolled past most of that
+ * screen. Wider screens have room beside it and get it right away.
+ */
+function whenPastFirstScreen(fn: () => void) {
+  const past = () => scrollY > innerHeight * 0.6;
+  if (!matchMedia('(max-width: 720px)').matches || past()) { fn(); return; }
+  const on = () => { if (!past()) return; removeEventListener('scroll', on); fn(); };
+  addEventListener('scroll', on, { passive: true });
 }

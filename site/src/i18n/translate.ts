@@ -175,8 +175,10 @@ export function makeTranslator(lang: Lang, dict: Dict, same: Iterable<string> = 
     .map((p) => new RegExp(`^${p.out.split('{x}').map((part) => part.replace(ESC_RE, '\\$&')).join('(.+?)')}$`, 'u'));
   // The same for a pattern with numbers, amounts, times or days ("Annuale <span>Risparmi il 17%</span>",
   // "12,42 $ al mese…"): a script that moves or re-renders such a piece meets text the build already wrote.
+  // Both as HTML and as plain text: the observer meets either.
   const numShapes = patterns.filter((p) => p.slots.length && !p.slots.every((x) => x === 'x'))
-    .map((p) => new RegExp(`^${p.out.split(/\{(?:n|num|usd|x|t|d)\}/).map((part) => norm(part).replace(ESC_RE, '\\$&')).join('(.+?)')}$`, 'u'));
+    .flatMap((p) => [p.out, plainOf(p.out)])
+    .map((out) => new RegExp(`^${out.split(/\{(?:n|num|usd|x|t|d)\}/).map((part) => norm(part).replace(ESC_RE, '\\$&')).join('(.+?)')}$`, 'u'));
   const produced = (s: string) => numShapes.some((re) => re.test(s)) || outShapes.some((re) => {
     const m = re.exec(s);
     return !!m && m.slice(1).every((x) => values.has(norm(x)) || fixed(x));

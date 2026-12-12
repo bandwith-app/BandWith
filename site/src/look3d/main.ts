@@ -17,7 +17,7 @@ let lenis = null; frame.onMenu(v => v ? lenis?.stop() : lenis?.start()); if (!st
 /* ---------- hero: the sentence and the pads ---------- */
 let stage = null; try { stage = createStage($('#gl'), { faces, reduced: still, tr: faceTr }); } catch (e) { console.warn('3D off', e); $('#gl').remove(); }
 
-const word = $('#word'), pick = $('#pick'); let cur = 0, auto = null;
+const word = $('#word'), pick = $('#pick'); word.setAttribute('data-i18n-skip', ''); /* written whole through t(), letter by letter */ let cur = 0, auto = null;
 const pb = $$('button', pick); $('#snd').hidden = false;
 const chars = t => [...t].map(c => `<span class="ch">${c}</span>`).join('');
 function setWord(i, user) { const n = WORDS[i], old = $$('.ch', word); if (user) { clearInterval(auto); pick.classList.remove('auto'); } if (i === cur && word.firstChild?.className === 'ch') return; cur = i;
@@ -33,7 +33,7 @@ const play = i => { if (!on) return; ac ||= new (window.AudioContext || window.w
   const osc = (f, ty, v, d, f2) => { const o = ac.createOscillator(), k = ac.createGain(); o.type = ty; o.frequency.setValueAtTime(f, t); f2 && o.frequency.exponentialRampToValueAtTime(f2, t + d * .6); k.gain.setValueAtTime(v, t); k.gain.exponentialRampToValueAtTime(.001, t + d); o.connect(k).connect(g); o.start(t); o.stop(t + d); };
   const nz = (v, d, hp) => { const b = ac.createBuffer(1, ac.sampleRate * d, ac.sampleRate), c = b.getChannelData(0); for (let n = 0; n < c.length; n++) c[n] = (Math.random() * 2 - 1) * (1 - n / c.length) ** 2; const s = ac.createBufferSource(), f = ac.createBiquadFilter(), k = ac.createGain(); s.buffer = b; f.type = 'highpass'; f.frequency.value = hp; k.gain.value = v; s.connect(f).connect(k).connect(g); s.start(t); };
   [() => osc(150, 'sine', .8, .38, 42), () => { nz(.34, .19, 1400); osc(210, 'triangle', .3, .12, 140); }, () => nz(.2, .06, 7500), () => osc(73.400, 'triangle', .55, .55), () => [293.700, 349.200, 440].forEach(f => osc(f, 'triangle', .12, .7)), () => [261.600, 329.600, 392].forEach(f => osc(f, 'triangle', .12, .7)), () => nz(.26, .14, 2600), () => [587.300, 698.500, 880, 1174.700].forEach(f => osc(f, 'sine', .09, 1.100))][i](); };
-const snd = $('#snd'); snd.onclick = () => { on = !on; snd.setAttribute('aria-pressed', on); $('span', snd).textContent = t(on ? 'Tap a pad' : 'Play the pads'); if (on) { play(7); stage && stage.hit(7); } };
+const snd = $('#snd'); snd.onclick = () => { on = !on; snd.setAttribute('aria-pressed', on); $('span', snd).textContent = t(on ? 'Tap a pad' : 'Play the pads'); snd.setAttribute('aria-label', t(on ? 'Tap a pad' : 'Play the pads')); if (on) { play(7); stage && stage.hit(7); } };
 if (stage) { const hero = $('#top'); addEventListener('pointermove', e => stage.pointer(e.clientX, e.clientY - (onScroll.d || 0), e.pointerType !== 'touch'), { passive: true }); document.addEventListener('pointerleave', () => stage.pointer(0, 0, false));
   hero.addEventListener('pointerdown', e => { if (e.target.closest('a,button')) return; const i = stage.tap(e.clientX, e.clientY); if (i >= 0) play(i); }); addEventListener('keydown', e => { const i = '12345678'.indexOf(e.key); if (i >= 0 && e.key && on && scrollY < innerHeight) { stage.hit(i); play(i); } }); }
 

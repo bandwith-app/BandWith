@@ -115,3 +115,8 @@ html.still .date{height:auto}html.still .date .st{height:auto;min-height:70vh}
 
 /* narrow screens: a long line (Italian, Spanish) wraps instead of running off the side */
 @media(max-width:860px),(max-aspect-ratio:19/20){.act h2,.sh h2,.page h2,.end h2{white-space:normal;overflow-wrap:break-word}}
+
+/* a long label (Spanish, Italian) on a small phone wraps inside its button instead of pushing the page sideways */
+.btn{max-width:100%}@media(max-width:400px){.btn.big{white-space:normal;text-align:center;line-height:1.15;padding-block:10px}}
+/* a demo's no-script picture never pushes a small phone sideways */
+noscript img{max-width:100%;height:auto}
