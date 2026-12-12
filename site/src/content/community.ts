@@ -59,7 +59,7 @@ const RULES: [string, string, string][] = [
 ];
 const NOW: [string, string, string[]][] = [
   ['In the app today', 'now', ['Your own list of deputies', 'Ask them with a link, by text or email', 'They answer from any browser', 'Quotes and contracts for your clients']],
-  ['Opens around New York', '', ['Search for a player who’s free', 'Open spots for musicians', 'Clients look for a band by event']],
+  ['Opens around New York', '', ['Search for a player who’s free', 'Openings for musicians', 'Clients look for a band by event']],
   ['Opens everywhere', '', ['Your band’s page and its link', 'Look up a band by name', 'Your own page as a musician']],
 ];
 
