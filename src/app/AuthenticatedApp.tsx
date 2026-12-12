@@ -111,6 +111,7 @@ import { PastEventsView } from "@/app/views/PastEventsView";
 import { DeputyGigsScreen } from "@/app/components/deputy/DeputyGigsScreen";
 import { focusFirstRequest } from "@/app/components/deputy/focusFirstRequest";
 import { useDeputyClaim } from "@/lib/deputyClaim";
+import { emailActionScreen, takePendingEmailAction } from "@/lib/emailAction";
 import { listMyDeputyGigs } from "@/lib/services/deputies";
 import { AppOfflineBanner } from "@/app/components/ui/OfflineBanner";
 import { useNetworkStatus, isOfflineError, reportNetworkStatus } from "@/lib/offline/useNetworkStatus";
@@ -1557,6 +1558,15 @@ export default function AuthenticatedApp() {
       } else if (d.screen === "repertoire") {
         closeLayersFor("view");
         setShowSetlistManager(true);
+      } else if (d.screen === "newGig") {
+        // "Add a gig" in the quiet band reminder email (230): the new gig form.
+        if (isAdminRef.current) {
+          closeLayersFor("view");
+          setEditingEventData(null);
+          setCreateEventInitialDate(null);
+          setCreateEventType("gig");
+          setIsCreateEventOpen(true);
+        } else setActiveTab("Home");
       } else if (d.screen === "songSuggestions") {
         // The repertoire beneath (the leading page on the open Duo / iPad),
         // the suggestion on top.
@@ -1584,6 +1594,20 @@ export default function AuthenticatedApp() {
     window.addEventListener("push-navigate", handler);
     return () => window.removeEventListener("push-navigate", handler);
   }, [navigateToEvent, closeLayersFor]);
+
+  // A button in the quiet band reminder email (230, src/lib/emailAction.ts):
+  // once the bands are known, open its step in its band, once.
+  useEffect(() => {
+    if (bandsLoading || !realBands?.length) return;
+    const action = takePendingEmailAction();
+    if (!action) return;
+    // Not cancelled when the bands refresh meanwhile: the step is already taken.
+    window.setTimeout(() => {
+      window.dispatchEvent(new CustomEvent("push-navigate", {
+        detail: { screen: emailActionScreen(action.step), bandId: action.bandId ?? undefined },
+      }));
+    }, 300);
+  }, [bandsLoading, realBands]);
 
   const setEvents = (updater: typeof localEvents | ((prev: typeof localEvents) => typeof localEvents)) => {
     setLocalEvents(typeof updater === "function" ? updater : () => updater);

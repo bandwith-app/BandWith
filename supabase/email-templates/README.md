@@ -41,6 +41,7 @@ Placeholders are `{{Name}}`. Values must be HTML-escaped and links checked again
 | `invite-expired.html` | `invite_expired` (to the inviting admin) | Ink | `BandName` `InviteeName` `Role` `AppURL` |
 | `welcome.html` | `welcome` (after email confirmation) | Lime | `NameSuffix` (", Alex", or ", " + the address) `To` `AppURL` |
 | `product-update.html` | product news (broadcast) | Lime | `IssueLabel` `Preheader` `Headline` `Intro` `CtaLabel` `CtaURL` `Item1–3Title/Text` `Item1–2URL` `UnsubscribeURL` `AppURL` |
+| `band-nudge.html` | `band_nudge` (to a quiet band's admins) | Lime | every word is a value in the admin's language (EN, IT, ES) from `supabase/functions/_shared/band-nudge.ts`: `Subject` `Preheader` `Kicker` `BandName` `Headline` `Greeting` `Intro` `CtaLabel` `CtaURL` `StepsTitle` `Step1–2Title/Text/Cta/URL` `HelpTitle` `HelpText` `FooterReason` `UnsubscribeLabel` `UnsubscribeURL` |
 
 **Names, not addresses.** Wherever an email names a person, it shows their name and falls back to their address only when there is no name. Sign-up saves the part of the address before the @ as `full_name` when no name was given, so `send-email` treats that as no name. The inviter's name is read on the server, not taken from the app.
 
@@ -52,8 +53,9 @@ Placeholders are `{{Name}}`. Values must be HTML-escaped and links checked again
 | `onboarding_invite` | The app, when an admin invites a new address (`invitations.ts`) |
 | `member_joined` | Database: the `member_joined` notification (046) for each **admin** recipient → `bw_dispatch_email` (063), unless they turned email off |
 | `welcome` | Database: once per user when `auth.users.email_confirmed_at` is set (063), logged in `bw_email_log` |
-| `onboarding_reminder` | Database: daily job `bw-invite-emails` (pg_cron, 08:00 UTC, 064) → once per pending invite with 2 days or less left, to the invited address |
-| `invite_expired` | Same job → once to the admin who sent it, for invites that expired in the last 3 days |
+| `onboarding_reminder` | Database: daily job `bw-invite-emails` (pg_cron, 08:00 UTC, 064; rule since 230) → when a pending invite runs out on day 7 without a reminder, it gets 7 more days, once, and the invited address gets the reminder with the same Join button |
+| `invite_expired` | Same job → once to the admin who sent it, when an invite runs out after its reminder (day 14), for invites that expired in the last 3 days |
+| `band_nudge` | Database: daily job `bw-band-nudges` (pg_cron, 15:00 UTC = 10 AM New York, 230) → to the admins of a band with no activity for more than 7 days: once per quiet spell, one email per person (all their quiet bands), at most one every 7 days. Never our own bands (test names, or an admin in `beta_capacity_exempt`). Same opt-out and unsubscribe link as product news. Each step's button opens the app on it: `/?go=invite\|gig\|setlist&band=<id>` (`src/lib/emailAction.ts`) |
 | `product_update` | By hand, with the owner's OK: insert a row in `bw_product_updates`, test with `select bw_send_product_update('<id>', array['<user id>']::uuid[])`, then send with `select bw_send_product_update('<id>')` (065). Everyone with a confirmed account, unless they turned off Product news or Email (opt-out); once per person per issue; 20 per Resend batch call |
 
 Database calls authenticate with `x-bw-dispatch-secret` (Vault `bw_email_dispatch_secret`, checked by `bw_verify_email_dispatch_secret`) and pass the gateway with the public anon key from Vault `bw_anon_key`. The function looks up every address from the ids it receives, and re-checks invitations at send time (accepted or declined ones are skipped). `band_invitations.reminder_sent_at` / `expiry_notified_at` make each email go out once; `invite-member` resets them when an address is invited again.
