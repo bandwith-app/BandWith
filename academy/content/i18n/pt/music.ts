@@ -1192,7 +1192,7 @@ const music: AreaText = {
           type: "list",
           items: [
             "Os sets funcionam do mesmo jeito no Repertório, no formulário do show e na visão geral do show: cada set é um bloco com o seu próprio **Adicionar músicas ao Set …**, e **Novo set** embaixo do último cria o set seguinte.",
-            "Para mover uma música para outro set, toque em **Adicionar músicas ao Set …** nesse set e marque-a: as músicas de outro set mostram **No Set …** e, depois de marcadas, **Sai do Set …**. Ela deixa o set antigo.",
+            "Para mover uma música para outro set, toque em ⇄ na linha dela e escolha o set, ou **Novo set** para dar a ela um set próprio no final. Adicioná-la por **Adicionar músicas ao Set …** de outro set também a move: as músicas de outro set mostram **No Set …** e, depois de marcadas, **Sai do Set …**.",
             "O **•••** de um set o move para cima ou para baixo ou o remove. Os sets são numerados em ordem; um set sem músicas não é salvo.",
             "Toda setlist do Repertório é uma setlist salva. Um show as oferece em **Começar de um setlist salvo** (**Substituir por um setlist salvo** quando o show já tem músicas): primeiro as criadas no Repertório, depois **De outros shows**.",
             "Quando você carrega uma setlist salva num show, o show ganha uma cópia própria, com o nome do show (por exemplo “Setlist de Rooftop Session”). Mudar depois a setlist do show não muda a setlist de origem.",

@@ -53,6 +53,28 @@ export function addSongsToSet<S extends BlockSong, B extends SetBlock<S>>(
   return rest.map((s) => (s.uid === target.uid ? { ...s, songs: [...(s.songs || []), ...added] } : s));
 }
 
+/**
+ * Moves one song (by its row uid) to the end of another set, keeping its own
+ * entry; `toSetUid` null makes a new set at the end for it (owner 12-12:
+ * songs move between sets often). Unknown song or set, or the same set:
+ * unchanged.
+ */
+export function moveSongToSet<S extends BlockSong, B extends SetBlock<S>>(
+  sets: B[],
+  songUid: string,
+  toSetUid: string | null,
+  newSet: () => B,
+): B[] {
+  const from = sets.find((s) => (s.songs || []).some((sg) => sg.uid === songUid));
+  if (!from || toSetUid === from.uid) return sets;
+  const target = toSetUid ? sets.find((s) => s.uid === toSetUid) : undefined;
+  if (toSetUid && !target) return sets;
+  const song = (from.songs || []).find((sg) => sg.uid === songUid)!;
+  const out = sets.map((s) => (s.uid === from.uid ? { ...s, songs: (s.songs || []).filter((sg) => sg.uid !== songUid) } : s));
+  if (target) return out.map((s) => (s.uid === target.uid ? { ...s, songs: [...(s.songs || []), song] } : s));
+  return [...out, { ...newSet(), songs: [song] }];
+}
+
 /** The set one place up (-1) or down (+1); unchanged at the ends. */
 export function moveSet<B extends { uid: string }>(sets: B[], setUid: string, delta: -1 | 1): B[] {
   const i = sets.findIndex((s) => s.uid === setUid);

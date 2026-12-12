@@ -11,7 +11,7 @@ import { useT } from '@/lib/i18n';
 import { supabase } from '@/lib/supabase';
 import { createSetlist, getSetlist, getSetlists, replaceSetlistSongs, type Setlist } from '@/lib/services/songs';
 import { diffSetlist, entriesFromRows, type SetlistEntry } from '@/lib/setlistChanges';
-import { addSongsToSet, moveSet as moveSetIn, removeSet as removeSetFrom, setNamesBySong } from '@/lib/setBlocks';
+import { addSongsToSet, moveSet as moveSetIn, moveSongToSet, removeSet as removeSetFrom, setNamesBySong } from '@/lib/setBlocks';
 import { notifySetlistSaved } from '@/lib/services/setlistNotify';
 import { userMessage } from '@/lib/userError';
 
@@ -103,6 +103,8 @@ export interface GigSetlistDraft {
   /** Adds songs to a set; a song in another set moves there (once per setlist). */
   add: (setUid: string | null, picked: PickedSong[]) => void;
   addSet: () => string;
+  /** Moves a song (row uid) to the end of another set; null: a new set at the end. */
+  moveSong: (songUid: string, toSetUid: string | null) => void;
   moveSet: (setUid: string, delta: -1 | 1) => void;
   removeSet: (setUid: string) => void;
   /** Replaces the whole list (a saved setlist loaded as a template). */
@@ -183,6 +185,11 @@ export function useGigSetlistDraft(opts: {
     update((prev) => [...prev, { uid, songs: [] }]);
     return uid;
   }, [update]);
+  const moveSong = useCallback(
+    (songUid: string, toSetUid: string | null) =>
+      update((prev) => moveSongToSet<DraftSong, DraftSet>(prev, songUid, toSetUid, () => ({ uid: newUid('set'), songs: [] }))),
+    [update]
+  );
   const moveSet = useCallback((setUid: string, delta: -1 | 1) => update((prev) => moveSetIn(prev, setUid, delta)), [update]);
   const removeSet = useCallback((setUid: string) => update((prev) => removeSetFrom(prev, setUid)), [update]);
   const load = useCallback((list: GigSetlistSong[]) => update(() => setsFromGigSongs(list)), [update]);
@@ -248,7 +255,7 @@ export function useGigSetlistDraft(opts: {
     }
   }, [draft, saving, dirty, setlistId, bandId, eventId, eventTitle, onSaved, t, songs]);
 
-  return { sets, dirty, saving, error, reorder, remove, removeSongs, add, addSet, moveSet, removeSet, load, discard, save };
+  return { sets, dirty, saving, error, reorder, remove, removeSongs, add, addSet, moveSong, moveSet, removeSet, load, discard, save };
 }
 
 /** The editable list: each set a block with its own Add songs (SetBlocks), New set, a saved setlist to start from. */
@@ -314,6 +321,7 @@ export const GigSetlistEditor: React.FC<{
         layerZ={layerZ}
         onReorder={draft.reorder}
         onRemoveSong={draft.remove}
+        onMoveSong={draft.moveSong}
         onAddSongs={openPicker}
         onNewSet={() => openPicker(draft.addSet())}
         onMoveSet={draft.moveSet}

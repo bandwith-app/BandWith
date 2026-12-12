@@ -1192,7 +1192,7 @@ const music: AreaText = {
           type: "list",
           items: [
             "Sets funktionieren im Repertoire, im Gig-Formular und in der Gig-Übersicht gleich: Jedes Set ist ein Block mit eigenem **Songs zu Set … hinzufügen**, und **Neues Set** unter dem letzten legt das nächste Set an.",
-            "Um einen Song in ein anderes Set zu verschieben, tippe bei diesem Set auf **Songs zu Set … hinzufügen** und hake ihn an: Songs aus einem anderen Set zeigen **In Set …**, angehakt dann **Wechselt aus Set …**. Er verlässt sein altes Set.",
+            "Um einen Song in ein anderes Set zu verschieben, tippe in seiner Zeile auf ⇄ und wähle das Set, oder **Neues Set**, um ihm am Ende ein eigenes Set zu geben. Auch über **Songs zu Set … hinzufügen** eines anderen Sets wechselt er: Songs aus einem anderen Set zeigen **In Set …**, angehakt dann **Wechselt aus Set …**.",
             "Das **•••** eines Sets schiebt es nach oben oder unten oder entfernt es. Sets werden der Reihe nach nummeriert; ein Set ohne Songs wird nicht gespeichert.",
             "Jede Setlist im Repertoire ist eine gespeicherte Setlist. Ein Gig bietet sie unter **Mit einer gespeicherten Setlist starten** an (**Durch eine gespeicherte Setlist ersetzen**, sobald der Gig Songs hat): zuerst die im Repertoire erstellten, dann **Aus anderen Gigs**.",
             "Lädst du eine gespeicherte Setlist in einen Gig, bekommt der Gig eine eigene Kopie, benannt nach dem Gig (zum Beispiel „Setlist Rooftop Session“). Spätere Änderungen an der Setlist des Gigs ändern die Setlist nicht, aus der du geladen hast.",
