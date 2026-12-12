@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { addSongsToSet, moveSet, removeSet, setNamesBySong } from '../setBlocks';
+import { addSongsToSet, moveSet, moveSongToSet, removeSet, setNamesBySong } from '../setBlocks';
 
 // Sets of a setlist as the editors hold them (12-11, simpler sets): a song is
 // in a setlist once, so adding it to another set moves it there.
@@ -62,5 +62,28 @@ describe('setNamesBySong', () => {
       { uid: 's2', songs: [song('C')] },
     ];
     expect(setNamesBySong(sets, 's2', (n) => `Set ${n}`)).toEqual({ A: 'Set 1', B: 'Set 1' });
+  });
+});
+
+describe('moveSongToSet (owner 12-12: songs move between sets often)', () => {
+  const two = (): Set[] => [
+    { uid: 'a', songs: [song('s1'), song('s2', { rowId: 'r2' }), song('s3')] },
+    { uid: 'b', songs: [song('s4')] },
+  ];
+  it('takes the song out of its set and puts it at the end of the other, with its own entry', () => {
+    const out = moveSongToSet(two(), 'u-s2', 'b', newSet);
+    expect(ids(out)).toEqual([['s1', 's3'], ['s4', 's2']]);
+    expect(out[1].songs[1].rowId).toBe('r2');
+  });
+  it('null makes a new set at the end for it', () => {
+    const out = moveSongToSet(two(), 'u-s1', null, newSet);
+    expect(out.map((s) => s.uid)).toEqual(['a', 'b', 'set-new']);
+    expect(ids(out)).toEqual([['s2', 's3'], ['s4'], ['s1']]);
+  });
+  it('same set, unknown song or unknown set: unchanged', () => {
+    const sets = two();
+    expect(moveSongToSet(sets, 'u-s1', 'a', newSet)).toBe(sets);
+    expect(moveSongToSet(sets, 'u-nope', 'b', newSet)).toBe(sets);
+    expect(moveSongToSet(sets, 'u-s1', 'zz', newSet)).toBe(sets);
   });
 });

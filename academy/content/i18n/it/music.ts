@@ -1192,7 +1192,7 @@ const music: AreaText = {
           type: "list",
           items: [
             "I set funzionano allo stesso modo nel Repertorio, nel modulo del gig e nella panoramica del gig: ogni set è un blocco con il suo **Aggiungi brani al Set …**, e **Nuovo set** sotto l’ultimo crea il set successivo.",
-            "Per spostare un brano in un altro set, tocca **Aggiungi brani al Set …** su quel set e spuntalo: i brani di un altro set mostrano **Nel Set …** e, una volta spuntati, **Si sposta dal Set …**. Il brano lascia il set di prima.",
+            "Per spostare un brano in un altro set, tocca ⇄ sulla sua riga e scegli il set, oppure **Nuovo set** per dargli un set tutto suo in fondo. Anche aggiungerlo da **Aggiungi brani al Set …** di un altro set lo sposta: i brani di un altro set mostrano **Nel Set …** e, una volta spuntati, **Si sposta dal Set …**.",
             "Il **•••** di un set lo sposta su o giù o lo rimuove. I set sono numerati in ordine; un set senza brani non viene salvato.",
             "Ogni scaletta del Repertorio è una scaletta salvata. Un gig le propone sotto **Parti da una scaletta salvata** (**Sostituisci con una scaletta salvata** quando il gig ha già dei brani): prima quelle create nel Repertorio, poi **Da altri concerti**.",
             "Quando carichi una scaletta salvata in un gig, il gig riceve una sua copia, con il nome del gig (per esempio “Scaletta Rooftop Session”). Se poi cambi la scaletta del gig, quella da cui l’hai caricata non cambia.",

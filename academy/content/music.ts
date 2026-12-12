@@ -1202,7 +1202,7 @@ const music: AreaModule = {
           type: "list",
           items: [
             "Sets work the same in the Repertoire, the gig form and the gig overview: each set is a block with its own **Add songs to Set …**, and **New set** under the last one makes the next set.",
-            "To move a song to another set, tap **Add songs to Set …** on that set and tick it: songs in another set show **In Set …**, and once ticked **Moves from Set …**. It leaves its old set.",
+            "To move a song to another set, tap ⇄ on its row and pick the set, or **New set** to give it a set of its own at the end. Adding it from another set's **Add songs to Set …** moves it too: songs in another set show **In Set …**, and once ticked **Moves from Set …**.",
             "A set's **•••** moves it up or down or removes it. Sets are numbered in order; a set with no songs is not saved.",
             "Every setlist in the Repertoire is a saved setlist. A gig offers them under **Start from a saved setlist** (**Replace with a saved setlist** once the gig has songs): first the ones made in the Repertoire, then **From other gigs**.",
             "When you load a saved setlist into a gig, the gig gets its own copy, named after the gig (for example “Rooftop Session setlist”). Changing the gig's setlist later doesn't change the one you loaded from.",

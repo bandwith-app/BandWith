@@ -51,7 +51,7 @@ import { setStartNumbers, withSetSongs } from '@/lib/setlistOrder';
 import { SortableSongList } from '@/app/components/ui/SortableSongList';
 import { SetBlocks } from '@/app/components/ui/SetBlocks';
 import { SavedSetlistSheet } from '@/app/components/ui/SavedSetlistSheet';
-import { addSongsToSet, moveSet, removeSet, setNamesBySong } from '@/lib/setBlocks';
+import { addSongsToSet, moveSet, moveSongToSet, removeSet, setNamesBySong } from '@/lib/setBlocks';
 import { UnsavedChangesSheet } from '@/app/components/bw/UnsavedChanges';
 import { supabase } from '@/lib/supabase';
 import { listEventTasks } from '@/lib/services/eventTasks';
@@ -1793,6 +1793,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
       layerZ={110}
       onReorder={(uid, songs) => setSetlist(prev => withSetSongs(prev, uid, songs))}
       onRemoveSong={removeSongFromSet}
+      onMoveSong={(songUid, to) => setSetlist(prev => moveSongToSet(prev, songUid, to, newWizardSet))}
       onAddSongs={openSongPicker}
       onNewSet={addSet}
       onMoveSet={(uid, delta) => setSetlist(prev => moveSet(prev, uid, delta))}

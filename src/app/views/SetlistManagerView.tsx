@@ -73,7 +73,7 @@ import { SongPage } from '@/app/components/songs/SongPage';
 import { OfflineAudioCard } from '@/app/components/event/OfflineAudioCard';
 import { SetBlocks } from '@/app/components/ui/SetBlocks';
 import { SongPicker, type PickedSong } from '@/app/components/ui/SongPicker';
-import { addSongsToSet, moveSet, removeSet, setNamesBySong } from '@/lib/setBlocks';
+import { addSongsToSet, moveSet, moveSongToSet, removeSet, setNamesBySong } from '@/lib/setBlocks';
 import { keepRepertoire, keptSetlist, readRepertoire, type KeptSetlist } from '@/lib/offline/repertoire';
 import { isOfflineError } from '@/lib/offline/networkErrors';
 import { useAlive } from '@/lib/useAlive';
@@ -1592,6 +1592,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
                         layerZ={90}
                         onReorder={(setUid, list) => setEditorBlocks((prev) => prev.map((b) => (b.uid === setUid ? { ...b, songs: list } : b)))}
                         onRemoveSong={handleEditorRemoveSong}
+                        onMoveSong={(songUid, to) => setEditorBlocks((prev) => moveSongToSet(prev, songUid, to, () => ({ uid: newEditorKey(), songs: [] })))}
                         onAddSongs={openEditorPicker}
                         onNewSet={handleEditorNewSet}
                         onMoveSet={(uid, delta) => setEditorBlocks((prev) => moveSet(prev, uid, delta))}

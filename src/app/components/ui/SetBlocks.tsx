@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { BwSheet, IconButton, ListRow } from '@/app/components/bw/Screen';
 import { PillButton } from '@/app/components/bw/Form';
-import { ChevronDown, ChevronUp, Layers, MoreHorizontal, Plus, Trash2 } from '@/app/components/icons';
+import { ArrowLeftRight, ChevronDown, ChevronUp, Layers, MoreHorizontal, Plus, Trash2 } from '@/app/components/icons';
 import { SortableSongList, type SortableSong } from '@/app/components/ui/SortableSongList';
 import { cn } from '@/app/components/ui/utils';
 import { useT } from '@/lib/i18n';
@@ -13,7 +13,8 @@ import { setStartNumbers } from '@/lib/setlistOrder';
  * - a set's songs, long-press and drag to reorder them, ✕ to remove one;
  * - "Add songs to Set N" under each set (just "Add songs" with one set);
  * - "New set" under the last one; a set's ··· moves it up or down or removes it.
- * A song goes into another set by adding it there: the picker moves it.
+ * - ⇄ on a song moves it to another set or to a new one (owner 12-12); adding
+ *   a song from another set in the picker moves it too.
  * Members see the same sets without any control.
  */
 export interface SetBlocksSet<S extends SortableSong = SortableSong> {
@@ -26,6 +27,8 @@ interface SetBlocksProps<S extends SortableSong> {
   canEdit: boolean;
   onReorder?: (setUid: string, songs: S[]) => void;
   onRemoveSong?: (setUid: string, songUid: string) => void;
+  /** Moves a song (row uid) to the end of another set; null: a new set at the end. */
+  onMoveSong?: (songUid: string, toSetUid: string | null) => void;
   /** Opens the song picker for this set (null: no set yet, the first one is made). */
   onAddSongs?: (setUid: string | null) => void;
   onNewSet?: () => void;
@@ -46,6 +49,7 @@ export function SetBlocks<S extends SortableSong>({
   canEdit,
   onReorder,
   onRemoveSong,
+  onMoveSong,
   onAddSongs,
   onNewSet,
   onMoveSet,
@@ -64,6 +68,10 @@ export function SetBlocks<S extends SortableSong>({
   const nameOf = (i: number) => t('Set {n}', { n: i + 1 });
   const countOf = (n: number) => (n === 1 ? t('{count} song', { count: n }) : t('{count} songs', { count: n }));
   const menuIndex = sets.findIndex((s) => s.uid === menuSet);
+  const [moving, setMoving] = useState<{ setUid: string; songUid: string; title: string } | null>(null);
+  const movingFrom = moving ? sets.find((s) => s.uid === moving.setUid) : undefined;
+  // A new set for it only when its set keeps other songs.
+  const canMoveToNew = !!movingFrom && movingFrom.songs.length > 1;
 
   return (
     <div className={cn('flex flex-col gap-4', className)}>
@@ -96,6 +104,23 @@ export function SetBlocks<S extends SortableSong>({
               label={many ? nameOf(i) : t('Setlist')}
               onReorder={(list) => onReorder?.(set.uid, list)}
               onRemove={canEdit && onRemoveSong ? (uid) => onRemoveSong(set.uid, uid) : undefined}
+              rowAction={
+                canEdit && onMoveSong && (many || set.songs.length > 1)
+                  ? (song) => {
+                      const title = song.title || t('Untitled song');
+                      return (
+                        <IconButton
+                          label={t('Move {title} to another set', { title })}
+                          variant="ghost"
+                          size="sm"
+                          icon={<ArrowLeftRight />}
+                          className="w-8 h-8 -my-1 shrink-0"
+                          onClick={() => setMoving({ setUid: set.uid, songUid: song.uid, title })}
+                        />
+                      );
+                    }
+                  : undefined
+              }
               renderRow={renderRow}
             />
           ) : (
@@ -132,6 +157,43 @@ export function SetBlocks<S extends SortableSong>({
           {t('New set')}
         </PillButton>
       )}
+
+      <BwSheet
+        open={!!movingFrom}
+        onClose={() => setMoving(null)}
+        overline={t('Move to set')}
+        title={moving?.title ?? ''}
+        zIndex={layerZ}
+        portal
+      >
+        <div className="dark flex flex-col gap-2">
+          {sets.map((s, i) =>
+            s.uid === moving?.setUid ? null : (
+              <ListRow
+                key={s.uid}
+                icon={<Layers />}
+                title={nameOf(i)}
+                subtitle={countOf(s.songs.length)}
+                onClick={() => {
+                  if (moving) onMoveSong?.(moving.songUid, s.uid);
+                  setMoving(null);
+                }}
+              />
+            )
+          )}
+          {canMoveToNew && (
+            <ListRow
+              icon={<Plus />}
+              title={t('New set')}
+              subtitle={t('Set {n}, at the end', { n: sets.length + 1 })}
+              onClick={() => {
+                if (moving) onMoveSong?.(moving.songUid, null);
+                setMoving(null);
+              }}
+            />
+          )}
+        </div>
+      </BwSheet>
 
       <BwSheet
         open={menuIndex >= 0}

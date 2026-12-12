@@ -1087,7 +1087,7 @@ const music: AreaText = {
           type: "list",
           items: [
             "Los sets funcionan igual en el Repertorio, en el formulario del concierto y en el resumen del concierto: cada set es un bloque con su propio **Añadir canciones al Set …**, y **Nuevo set** debajo del último crea el siguiente set.",
-            "Para mover una canción a otro set, toca **Añadir canciones al Set …** en ese set y márcala: las canciones de otro set muestran **En el Set …** y, una vez marcadas, **Se mueve desde el Set …**. Sale de su set anterior.",
+            "Para mover una canción a otro set, toca ⇄ en su fila y elige el set, o **Nuevo set** para darle un set propio al final. Añadirla desde **Añadir canciones al Set …** de otro set también la mueve: las canciones de otro set muestran **En el Set …** y, una vez marcadas, **Se mueve desde el Set …**.",
             "El **•••** de un set lo sube, lo baja o lo quita. Los sets se numeran en orden; un set sin canciones no se guarda.",
             "Todas las setlists del Repertorio son setlists guardadas. Un concierto las ofrece en **Empezar con un setlist guardado** (**Reemplazar con un setlist guardado** cuando el concierto ya tiene canciones): primero las creadas en el Repertorio y luego **De otros conciertos**.",
             "Cuando cargas una setlist guardada en un concierto, el concierto recibe su propia copia, con el nombre del concierto (por ejemplo «Setlist Rooftop Session»). Cambiar después la setlist del concierto no cambia la que cargaste.",
