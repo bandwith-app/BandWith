@@ -202,7 +202,21 @@
     var role = p.get('role');
     localStorage.setItem(PENDING_KEY, u.search.slice(1));
     var reload = function () {
-      location.reload();
+      // The Android emulator's WebView aborted (Chromium "dangling raw_ptr",
+      // 12-12) when the page reloaded while the splash video was decoding:
+      // stop every video first, then reload a moment later.
+      document.querySelectorAll('video').forEach(function (v) {
+        try {
+          v.pause();
+          v.removeAttribute('src');
+          v.load();
+        } catch (e) {
+          /* already gone */
+        }
+      });
+      setTimeout(function () {
+        location.reload();
+      }, 150);
     };
     if ((role || p.get('signout') === '1') && p.get('keep') !== '1') {
       // src/lib/offline/storage.ts: IndexedDB with a localStorage fallback.
