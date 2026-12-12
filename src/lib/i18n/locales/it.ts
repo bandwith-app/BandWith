@@ -1257,6 +1257,7 @@ const dict: Dictionary = {
   "Final tracklist": "Scaletta finale",
   "Drag to reorder": "Trascina per riordinare",
   "Edit setlist": "Modifica scaletta",
+  "Setlist preview": "Anteprima scaletta",
   "Done · {count} song": "Fatto · {count} brano",
   "Done · {count} songs": "Fatto · {count} brani",
   "Save as new": "Salva come nuova",

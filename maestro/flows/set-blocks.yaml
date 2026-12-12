@@ -11,12 +11,22 @@ tags: [ios, android]
     file: ../subflows/open-event.yaml
     env:
       TITLE: rooftop session
-# Tablets show the gig workspace as tabs; phones keep the setlist in the overview.
+# Tablets show the gig workspace as tabs; phones preview the setlist in the
+# overview (read-only, 12-11) and edit it in the setlist sheet (EDIT).
 - runFlow:
     when:
       true: ${FORM != 'phone'}
     commands:
       - tapOn: "(?i)^setlist$"
+- runFlow:
+    when:
+      true: ${FORM == 'phone'}
+    commands:
+      - scrollUntilVisible:
+          element: "(?i)edit: setlist"
+          timeout: 40000
+      - takeScreenshot: set-blocks-preview
+      - tapOn: "(?i)edit: setlist"
 - scrollUntilVisible:
     element: "(?i)add songs to set 2"
     timeout: 40000

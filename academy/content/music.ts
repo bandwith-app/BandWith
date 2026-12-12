@@ -1251,8 +1251,8 @@ const music: AreaModule = {
     },
     {
       id: "edit-a-gig-setlist",
-      title: "Edit a gig's setlist from its overview",
-      summary: "Reorder, add and remove songs right in the gig, without opening the edit form.",
+      title: "Edit a gig's setlist",
+      summary: "Reorder, add and remove songs from the gig's overview, without opening the edit form.",
       roles: ["admin"],
       kind: "task",
       keywords: ["reorder songs", "gig overview", "new set", "move song to another set", "drag songs"],
@@ -1261,7 +1261,8 @@ const music: AreaModule = {
         {
           type: "steps",
           items: [
-            "Open an upcoming gig. The **SETLIST** section of the overview shows its songs.",
+            "Open an upcoming gig. The **SETLIST** section of the overview previews it: the song count by the title and the first songs (with sets, each set's name, its count and its first songs).",
+            "Tap **EDIT** next to **SETLIST**. The setlist opens in a sheet.",
             "To move a song within its set, long-press it and drag it. With a keyboard, focus its grip and use the up and down arrows.",
             "To remove a song, tap its X (**Remove song**).",
             "To add songs, tap **Add songs** under the set (**Add songs to Set …** when there are several). Tick the songs, then tap **Add … songs**. Songs already in that set show **In set**; songs in another set show **In Set …** and move here when ticked.",
@@ -1275,15 +1276,15 @@ const music: AreaModule = {
             "Nothing is written until you tap **Save**. Then the gig's lineup (everyone not declined) gets one push, for example “Setlist updated · Rooftop Session” and “Leo M.: 1 song moved, 1 added.”",
             "A gig with no setlist yet gets one when you save, named after the gig.",
             "Leaving the gig with changes not saved asks “Save the setlist changes?”.",
-            "Tapping **SETLIST** or the song count opens the full list in a sheet, where you can edit the same way.",
-            "Quotes show the setlist read-only here. On a past gig you edit it in the sheet (**SETLIST** or the song count); a rehearsal’s songs with **EDIT** next to **FOCUS SONGS**.",
+            "**+ … more songs** under the preview opens the whole setlist read-only; **Edit setlist** at the bottom of the sheet switches to editing.",
+            "The overview never edits the setlist itself: no grips and no X there. Quotes show it read-only; a rehearsal’s songs open with **EDIT** next to **FOCUS SONGS**.",
           ],
         },
         {
           type: "roles",
           rows: [
-            { role: "admin", text: "Edits the setlist in the overview of upcoming band gigs." },
-            { role: "member", text: "Sees the songs, artists and durations read-only. With no setlist, the sheet says “The band admin has not attached a setlist yet.”" },
+            { role: "admin", text: "Edits the setlist of band gigs with **EDIT** next to **SETLIST**." },
+            { role: "member", text: "Sees the first songs in the overview and the whole setlist with **+ … more songs**, read-only. With no setlist, the sheet says “The band admin has not attached a setlist yet.”" },
           ],
         },
         {

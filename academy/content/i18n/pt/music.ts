@@ -1241,8 +1241,8 @@ const music: AreaText = {
     },
     {
       id: "edit-a-gig-setlist",
-      title: "Editar a setlist de um show na visão geral",
-      summary: "Reordene, adicione e remova músicas direto no show, sem abrir o formulário de edição.",
+      title: "Editar a setlist de um show",
+      summary: "Reordene, adicione e remova músicas a partir da visão geral do show, sem abrir o formulário de edição.",
       roles: ["admin"],
       kind: "task",
       keywords: ["reordenar músicas", "visão geral do show", "novo set", "mover música para outro set", "arrastar músicas"],
@@ -1251,7 +1251,8 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "Abra um show futuro. A seção **SETLIST** da visão geral mostra as músicas.",
+            "Abra um show futuro. A seção **SETLIST** da visão geral mostra uma prévia: o número de músicas ao lado do título e as primeiras músicas (com sets, o nome de cada set, quantas músicas tem e as primeiras dele).",
+            "Toque em **EDITAR** ao lado de **SETLIST**. A setlist abre num painel.",
             "Para mover uma música dentro do set dela, toque e segure e arraste-a. Com teclado, foque na alça e use as setas para cima e para baixo.",
             "Para remover uma música, toque no X dela (**Remover música**).",
             "Para adicionar músicas, toque em **Adicionar músicas** embaixo do set (**Adicionar músicas ao Set …** quando há vários). Marque as músicas e toque em **Adicionar … músicas**. As que já estão nesse set mostram **No set**; as de outro set mostram **No Set …** e vêm para cá quando marcadas.",
@@ -1265,15 +1266,15 @@ const music: AreaText = {
             "Nada é gravado até você tocar em **Salvar**. Aí a formação do show (todos que não recusaram) recebe um único push, por exemplo “Setlist atualizada · Rooftop Session” e “Leo M.: 1 música movida, 1 adicionada.”",
             "Um show ainda sem setlist ganha uma quando você salva, com o nome do show.",
             "Sair do show com alterações não salvas pergunta “Salvar as alterações da setlist?”.",
-            "Tocar em **SETLIST** ou no número de músicas abre a lista completa numa janela, onde você pode editar do mesmo jeito.",
-            "Orçamentos mostram a setlist aqui só para leitura. Num show passado, você a edita no painel (**SETLIST** ou o número de músicas); as músicas de um ensaio, com **EDITAR** ao lado de **MÚSICAS EM FOCO**.",
+            "**+ … músicas a mais** embaixo da prévia abre a setlist inteira só para leitura; **Editar setlist** no fim do painel passa para a edição.",
+            "A visão geral nunca edita a setlist: ali não há alças nem X. Orçamentos a mostram só para leitura; as músicas de um ensaio abrem com **EDITAR** ao lado de **MÚSICAS EM FOCO**.",
           ],
         },
         {
           type: "roles",
           rows: [
-            { role: "admin", text: "Edita a setlist na visão geral dos próximos shows da banda." },
-            { role: "member", text: "Vê as músicas, os artistas e as durações só para leitura. Sem setlist, a janela diz “O admin da banda ainda não anexou uma setlist.”" },
+            { role: "admin", text: "Edita a setlist dos shows da banda com **EDITAR** ao lado de **SETLIST**." },
+            { role: "member", text: "Vê as primeiras músicas na visão geral e a setlist inteira com **+ … músicas a mais**, só para leitura. Sem setlist, a janela diz “O admin da banda ainda não anexou uma setlist.”" },
           ],
         },
         {

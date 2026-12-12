@@ -1,8 +1,9 @@
 import { test, expect } from '../fixtures';
-import { openEvent, eventDetail, eventOption, openEventOptions, systemBack, SEED } from '../support/flows';
+import { openEvent, eventDetail, eventOption, openEventOptions, systemBack, SEED, escapeRe } from '../support/flows';
 import {
   EVENT_IDS,
   editSheet,
+  gigSetlistSheet,
   lineupList,
   openEditor,
   saveSheet,
@@ -167,8 +168,7 @@ test.describe('admin edits a gig from its overview', () => {
   });
 
   test('setlist: loading a saved setlist replaces the songs once saved', async ({ app }) => {
-    await showGigSetlist(app);
-    const detail = eventDetail(app);
+    const detail = await showGigSetlist(app);
     await savedSetlistButton(app, detail).click();
     await app.page.getByRole('button', { name: /Wedding — dinner \+ party/i }).last().click();
     await expect(detail.getByRole('button', { name: 'Reorder I Wish' })).toBeVisible();
@@ -184,8 +184,7 @@ test.describe('admin edits a gig from its overview', () => {
   });
 
   test('setlist: removing a song is saved', async ({ app }) => {
-    await showGigSetlist(app);
-    const detail = eventDetail(app);
+    const detail = await showGigSetlist(app);
     await detail.getByRole('button', { name: app.t('Remove song') }).first().click();
     await expect(detail.getByRole('button', { name: 'Reorder Superstition' })).toHaveCount(0);
     await app.page.getByRole('button', { name: app.t('Save'), exact: true }).last().click();
@@ -193,6 +192,38 @@ test.describe('admin edits a gig from its overview', () => {
     const db = await app.readDb();
     const setlistId = db.events.find((e) => e.id === EVENT_IDS.rooftop)?.setlist_id;
     expect(db.setlist_songs.filter((s) => s.setlist_id === setlistId)).toHaveLength(9);
+  });
+
+  test('setlist: the overview is a read-only preview; + more opens the list, EDIT the editor', async ({ app }) => {
+    const detail = eventDetail(app);
+    const edit = sectionEdit(app, 'SETLIST');
+    await expect(detail.getByRole('tablist').or(edit).first()).toBeVisible();
+    test.skip((await detail.getByRole('tablist').count()) > 0, 'Tablets: the setlist is its own tab, the editor.');
+
+    // Owner + partner 12-11: no drag handles, no ✕, no hint in the overview.
+    const preview = detail.getByRole('region', { name: app.t('Setlist preview') });
+    await expect(preview).toBeVisible();
+    await expect(detail.getByRole('button', { name: /^Reorder / })).toHaveCount(0);
+    await expect(detail.getByRole('button', { name: app.t('Remove song') })).toHaveCount(0);
+    await expect(detail.getByText(app.t('Long-press a song and drag to reorder'))).toHaveCount(0);
+    await app.check('setlist preview');
+
+    // "+ N more songs" opens the whole setlist, read-only, with Edit setlist.
+    const more = new RegExp(`^${escapeRe(app.t('+ {count} more songs', { count: 999 })).replace('999', '\\d+')}$`);
+    await preview.getByRole('button', { name: more }).click();
+    const sheet = gigSetlistSheet(app);
+    await expect(sheet).toBeVisible();
+    await expect(sheet.getByText('Superstition')).toBeVisible();
+    await expect(sheet.getByRole('button', { name: /^Reorder / })).toHaveCount(0);
+    await app.check('whole setlist, read-only');
+    await sheet.getByRole('button', { name: app.t('Edit setlist'), exact: true }).click();
+    await expect(sheet.getByRole('button', { name: 'Reorder Superstition' })).toBeVisible();
+    await sheet.getByRole('button', { name: app.t('Close sheet'), exact: true }).click();
+
+    // EDIT opens the editor straight away.
+    await edit.click();
+    await expect(gigSetlistSheet(app).getByRole('button', { name: 'Reorder Superstition' })).toBeVisible();
+    await expect(savedSetlistButton(app, gigSetlistSheet(app))).toBeVisible();
   });
 
   test('to-dos: load a to-do list, then add one by hand', async ({ app }) => {

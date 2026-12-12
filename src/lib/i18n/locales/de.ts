@@ -1257,6 +1257,7 @@ const dict: Dictionary = {
   "Final tracklist": "Finale Titelliste",
   "Drag to reorder": "Zum Sortieren ziehen",
   "Edit setlist": "Setlist bearbeiten",
+  "Setlist preview": "Setlist-Vorschau",
   "Done · {count} song": "Fertig · {count} Song",
   "Done · {count} songs": "Fertig · {count} Songs",
   "Save as new": "Als neu speichern",

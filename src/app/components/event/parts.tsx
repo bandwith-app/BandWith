@@ -22,13 +22,18 @@ export const KeyValueRow: React.FC<{ label: React.ReactNode; value: React.ReactN
   </span>
 );
 
-export const SectionTitle: React.FC<{ title: string; actionLabel?: string; onAction?: () => void }> = ({
-  title,
-  actionLabel,
-  onAction,
-}) => (
+export const SectionTitle: React.FC<{
+  title: string;
+  /** Next to the title, quieter: "· 22 songs" (the setlist's count, 12-11). */
+  meta?: string;
+  actionLabel?: string;
+  onAction?: () => void;
+}> = ({ title, meta, actionLabel, onAction }) => (
   <div className="flex items-center justify-between gap-3 min-h-10">
-    <h2 className="bw-h1 min-w-0">{title}</h2>
+    <h2 className="bw-h1 min-w-0">
+      {title}
+      {meta && <span className="bw-label-md normal-case text-muted-foreground align-middle">{` · ${meta}`}</span>}
+    </h2>
     {actionLabel && onAction && (
       <button
         type="button"
