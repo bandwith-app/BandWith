@@ -8,6 +8,7 @@ import { initLangSuggest } from '../ui/langSuggest';
 import { initConsent } from '../ui/consent';
 import { initInAppBar } from '../ui/inAppBar';
 import { initTracking } from './track';
+import { ownScroll } from './ownScroll';
 import { initStoreBanner } from '../ui/storeBanner';
 
 /**
@@ -59,12 +60,12 @@ export function frame(): Frame {
   nav?.querySelectorAll<HTMLAnchorElement>('[data-nav-page]').forEach((a) => {
     if (a.dataset.navPage === section) a.setAttribute('aria-current', 'page');
   });
-  /* the header steps up while you scroll down, and comes back when you scroll up */
+  /* the header steps up while you scroll down (by hand: ownScroll.ts), and comes back when you scroll up */
   let last = scrollY;
   addEventListener('scroll', () => {
     const y = scrollY;
     if (Math.abs(y - last) < 8 || !nav) return;
-    nav.classList.toggle('up', y > last && y > 140 && !nav.classList.contains('open'));
+    nav.classList.toggle('up', ownScroll() && y > last && y > 140 && !nav.classList.contains('open'));
     last = y;
   }, { passive: true });
 
