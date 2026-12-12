@@ -43,7 +43,7 @@ const started = (page: Page) => page.waitForFunction(() => (window as unknown as
  * while it draws, every step of a test waits for it.
  */
 const settle = (page: Page) => page.evaluate(() => new Promise<void>((done) => {
-  const s = (window as unknown as { __bw: { stage: { live: boolean; T: number } | null } }).__bw.stage;
+  const s = (window as unknown as { __bw: { stage: { live: boolean; T: number; ready?: boolean } | null } }).__bw.stage;
   if (!s) return done();
   s.live = true;
   let last = NaN, same = 0, n = 0;
@@ -51,7 +51,8 @@ const settle = (page: Page) => page.evaluate(() => new Promise<void>((done) => {
     s.live = true; // on a machine with no graphics card the stage draws a few times a second: asking again draws now
     same = Math.abs(s.T - last) < 1e-3 ? same + 1 : 0;
     last = s.T;
-    if ((same >= 3 && n > 4) || n > 120) { s.live = false; done(); } else { n++; requestAnimationFrame(tick); }
+    // the pads come on the page once their first frame is drawn (stage.ts warmUp: seconds with no graphics card)
+    if ((same >= 3 && n > 4 && s.ready !== false) || n > 900) { s.live = false; done(); } else { n++; requestAnimationFrame(tick); }
   };
   requestAnimationFrame(tick);
 }));
