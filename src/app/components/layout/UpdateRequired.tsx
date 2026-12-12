@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { BrandMark, PillButton } from '@/app/components/bw';
+import { BrandMark, BwSheet, PillButton } from '@/app/components/bw';
 import { useMinVersion, type Platform } from '@/lib/minVersion';
 import { ANDROID_APK_URL, checkAndroidUpdate, openAndroidUpdate } from '@/lib/androidUpdate';
 import { openExternal } from '@/lib/nativeFiles';
@@ -12,6 +12,16 @@ import { isApkFarewellBuild } from '@/lib/apkFarewell';
 
 const TESTFLIGHT_URL = 'itms-beta://';
 const reloadKey = (min: string) => `bw-min-reloaded:${min}`;
+/** "Later" on the soft update, remembered per platform and version. */
+export const softUpdateKey = (platform: Platform, latest: string) => `bw-soft-update-later:${platform}:${latest}`;
+
+const laterSaid = (platform: Platform, latest: string): boolean => {
+  try {
+    return localStorage.getItem(softUpdateKey(platform, latest)) === '1';
+  } catch {
+    return false;
+  }
+};
 
 async function update(platform: Platform, storeUrl: string | null) {
   if (platform === 'android' && isPlayBuild()) {
@@ -79,7 +89,7 @@ export const UpdateRequired: React.FC = () => {
     };
   }, [shown]);
 
-  if (!shown) return null;
+  if (!shown) return <SoftUpdate status={status} platform={platform} storeUrl={info?.storeUrl ?? null} latest={info?.latestVersion ?? null} />;
 
   const button = platform === 'web' ? t('Reload') : platform === 'ios' && !info?.storeUrl?.startsWith('https://') ? t('Open TestFlight') : t('Update');
 
@@ -113,6 +123,78 @@ export const UpdateRequired: React.FC = () => {
       </div>
     </div>,
     document.body,
+  );
+};
+
+/**
+ * A newer version is on the store (app_versions.latest_version, set by the
+ * release once the build is live there) but this one still works: a branded
+ * sheet offers the update, once per version ("Later" remembers it). Not on
+ * the web (a newer bundle loads by itself), never over Stage / Live mode,
+ * never in the farewell APK (its own screen sends to Google Play).
+ */
+const SoftUpdate: React.FC<{ status: string; platform: Platform; storeUrl: string | null; latest: string | null }> = ({
+  status,
+  platform,
+  storeUrl,
+  latest,
+}) => {
+  const t = useT();
+  const offered = status === 'soft' && platform !== 'web' && !!latest && !isApkFarewellBuild();
+  const [later, setLater] = useState(() => (offered && latest ? laterSaid(platform, latest) : false));
+  const [live, setLive] = useState(inLiveMode);
+
+  useEffect(() => {
+    setLater(offered && latest ? laterSaid(platform, latest) : false);
+  }, [offered, platform, latest]);
+
+  // Wait for Live mode to end before offering anything.
+  useEffect(() => {
+    if (!offered) return;
+    setLive(inLiveMode());
+    const id = window.setInterval(() => setLive(inLiveMode()), 15_000);
+    return () => window.clearInterval(id);
+  }, [offered]);
+
+  const open = offered && !later && !live;
+  if (!open || !latest) return null;
+
+  const dismiss = () => {
+    try {
+      localStorage.setItem(softUpdateKey(platform, latest), '1');
+    } catch {
+      // Private mode: it shows again next time, nothing else.
+    }
+    setLater(true);
+  };
+
+  return (
+    <BwSheet
+      open
+      onClose={dismiss}
+      tone="light"
+      zIndex={190}
+      title={
+        <span className="flex items-center gap-3" data-testid="soft-update">
+          <BrandMark size={32} title="" />
+          <span>{t('A new version of BandWith is out')}</span>
+        </span>
+      }
+      footer={
+        <div className="flex flex-col gap-2">
+          <PillButton onClick={() => void update(platform, storeUrl)}>{t('Update')}</PillButton>
+          <PillButton variant="outline" onClick={dismiss}>
+            {t('Later')}
+          </PillButton>
+        </div>
+      }
+    >
+      <p className="bw-body-md text-muted-foreground">
+        {platform === 'ios'
+          ? t('Update from the App Store to get the latest fixes and features. Nothing is lost.')
+          : t('Update from Google Play to get the latest fixes and features. Nothing is lost.')}
+      </p>
+    </BwSheet>
   );
 };
 
