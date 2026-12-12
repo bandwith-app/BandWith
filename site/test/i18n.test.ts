@@ -100,7 +100,7 @@ describe('built pages in Italian and Spanish', () => {
       const misses: Misses = new Map();
       for (const rel of FILES) finalizePage(englishPage(rel), rel, lang, misses);
       expect([...misses.keys()]).toEqual([]);
-    });
+    }, 60_000); // every page is built here: slow on a busy runner
   }
 
   test('an Italian page: lang, head, links', () => {

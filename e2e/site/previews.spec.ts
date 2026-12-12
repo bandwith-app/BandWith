@@ -136,8 +136,9 @@ for (const p of PREVIEWS) {
         await expect(page.locator('#thanks')).toBeVisible();
         await expect(page.locator('#mailit')).toHaveAttribute('href', /^mailto:ciao@bandwith\.fun\?subject=.*Harbor/);
       } else {
-        await page.locator('#an input[type="email"]').fill('someone@example.com');
-        await page.locator('#an form').evaluate((f: HTMLFormElement) => f.requestSubmit());
+        // "Where it opens": words and a link to the app as it is today. No field, no list to join.
+        await expect(page.locator('#an form, #an input')).toHaveCount(0);
+        await expect(page.locator('#an a.btn')).toHaveAttribute('href', `/${lang}/app/`);
         await page.locator('#yn').fill('Sam Carter');
       }
       await page.waitForTimeout(2500);
@@ -147,3 +148,17 @@ for (const p of PREVIEWS) {
     });
   }
 }
+
+test('the home sends people to the two pages, and /community/#yours opens on that section', async ({ page }, info) => {
+  test.skip(info.project.name !== 'site-desktop', 'one browser is enough for links');
+  test.setTimeout(120_000);
+  for (const lang of ['en', 'it', 'es'] as const) {
+    const pre = lang === 'en' ? '' : `/${lang}`;
+    await open(page, `${pre}/`);
+    const hrefs = await page.locator('#main a[href]').evaluateAll((l) => l.map((a) => a.getAttribute('href')));
+    expect(hrefs, lang).toEqual(expect.arrayContaining([`${pre}/community/#yours`, `${pre}/community/`, `${pre}/agencies/`]));
+  }
+  await open(page, '/community/#yours');
+  await expect.poll(() => page.locator('#yours').evaluate((s) => Math.round(s.getBoundingClientRect().top)), { timeout: 15_000 }).toBeLessThan(200);
+  expect(await page.locator('#yours').evaluate((s) => s.getBoundingClientRect().bottom)).toBeGreaterThan(200);
+});

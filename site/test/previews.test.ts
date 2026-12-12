@@ -160,6 +160,37 @@ describe('the agencies form sends nothing by itself', () => {
  * dictionaries in the browser. A string a script can show must have Italian and Spanish words: here, the ones
  * each script keeps in its lists; the e2e suite (e2e/site/previews.spec.ts) reads the misses in a real browser.
  */
+describe('nothing asks for an email to wait in line', () => {
+  // BandWith is official and keeps no waiting list (owner, 12-11): Community says where it opens and links to the app.
+  test('community: no field or form in the page or in what its script writes', () => {
+    const doc = built(PAGES.community, 'en');
+    // (the one form left is the "Your page in four answers" demo: a name and three picks, saved nowhere)
+    expect(doc.querySelectorAll('#main input[type="email"], #opens form, #opens input')).toHaveLength(0);
+    expect([...doc.querySelectorAll('#main form')].map((f) => f.id)).toEqual(['yf']);
+    const src = readFileSync(path.join(SITE, 'src/look3d/community.ts'), 'utf8');
+    expect(src).not.toMatch(/<form|type="email"|Tell me when/);
+    expect(src).toContain('<span>See the app today</span>');
+  });
+});
+
+describe('the home leads to the two pages', () => {
+  for (const lang of LANGS) {
+    test(`${lang}: "See what’s coming", "See the community" and "See the design" open them`, () => {
+      const doc = built(PAGES.home, lang);
+      const pre = lang === 'en' ? '' : `/${lang}`;
+      const href = (en: string) => [...doc.querySelectorAll('#main a')].find((a) => text(a) === said(en, lang))?.getAttribute('href');
+      expect(href('See what’s coming')).toBe(`${pre}/community/#yours`);
+      expect(href('See the community')).toBe(`${pre}/community/`);
+      expect(href('See the design')).toBe(`${pre}/agencies/`);
+      // nothing in the home's sections jumps to a home anchor in their place
+      expect([...doc.querySelectorAll('#main section a[href="#sub"], #main section a[href="#agency"]')]).toHaveLength(0);
+    });
+  }
+  test('the page those links name has that section', () => {
+    expect(built(PAGES.community, 'en').getElementById('yours')).not.toBeNull();
+  });
+});
+
 describe('what the scripts write has Italian and Spanish words', () => {
   const src = (f: string) => readFileSync(path.join(SITE, 'src/look3d', f), 'utf8');
   const keysOf = (code: string, re: RegExp) => [...code.matchAll(re)].map((m) => m[1]);
