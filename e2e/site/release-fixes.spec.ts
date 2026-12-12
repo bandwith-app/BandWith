@@ -177,3 +177,40 @@ test.describe('narrow phones', () => {
     }
   }
 });
+
+test.describe('the film’s chapters', () => {
+  // 12-11 (owner): on a ~1000px screen "Book the gig" ran over its time (0:17) and "Quotes & contracts ↗" lost its arrow.
+  const SIZES: [number, number][] = [[1920, 1080], [1440, 900], [1280, 800], [1100, 800], [1000, 760], [951, 669], [951, 334], [880, 700], [820, 1180], [466, 678], [390, 844], [320, 700]];
+  for (const lang of ['en', 'it', 'es'] as const) {
+    test(`${lang}: each chapter's name, time and tool link fit in its box, at every size`, async ({ browser }) => {
+      test.slow(); // the home with its 3D pads, drawn in software by a headless browser
+      const page = await open(browser, lang === 'en' ? '/' : `/${lang}/`);
+      await expect(page.locator('.chap li')).toHaveCount(6);
+      await page.evaluate(() => document.fonts.ready);
+      const bad: string[] = [];
+      for (const [width, height] of SIZES) {
+        await page.setViewportSize({ width, height });
+        await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+        bad.push(...await page.evaluate((size) => [...document.querySelectorAll('.chap li')].flatMap((li) => {
+          const out: string[] = [];
+          const r = (el: Element) => el.getBoundingClientRect();
+          const box = r(li), b = li.querySelector('b')!, small = li.querySelector('small')!, a = li.querySelector('a')!;
+          const name = b.textContent!.trim();
+          const inside = (el: Element, what: string) => {
+            const e = r(el);
+            if (e.left < box.left - 0.5 || e.right > box.right + 0.5 || e.bottom > box.bottom + 0.5) out.push(`${size} ${name}: ${what} outside its box`);
+          };
+          inside(b, 'the name'); inside(small, 'the time'); inside(a, 'the tool link');
+          const arrow = a.querySelector('svg, [data-i], .ic');
+          if (arrow) inside(arrow, 'the link’s arrow');
+          if (b.scrollWidth > b.clientWidth + 1) out.push(`${size} ${name}: the name is cut`);
+          const [x, y] = [r(b), r(small)];
+          if (x.right > y.left + 0.5 && x.left < y.right - 0.5 && x.bottom > y.top + 0.5 && x.top < y.bottom - 0.5) out.push(`${size} ${name}: the name runs over the time`);
+          return out;
+        }), `${width}×${height}`));
+      }
+      expect(bad).toEqual([]);
+      await page.context().close();
+    });
+  }
+});
