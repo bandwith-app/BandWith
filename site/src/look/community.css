@@ -64,3 +64,9 @@
 @media(min-width:861px){.still .c-card{background:#fff;color:#000;border-radius:38px;padding:26px;display:flex;flex-direction:column}.still .c-card.them{background:#000;color:#fff}.still .c-card h3{font-size:38px;letter-spacing:-.05em;margin-top:20px}.still .c-tx p{margin:12px 0 22px;font-size:18px}.still .c-card.them .c-tx p{color:var(--dim)}.still .c-card.them .c-who i{background:var(--lime);color:#000}.still .c-crop{margin:auto auto 0}}
 #main h3,.c-sen,.c-rt b,.c-lb span,.c-view p,.c-page dd,.c-rule button,.c-ct button,.c-nm,.c-show{word-spacing:.07em}
 #top .say p{text-wrap:pretty}
+/* 12-12: "Prepárate" is wider than the column at the heading's largest size: Spanish takes the size of the page's other headings */
+@media(min-width:861px){html[lang="es"] .c-e h2{font-size:clamp(42px,min(7vw,12vh),124px)}}
+/* the three search tabs hold longer Spanish words at every width ("Encuentra un músico"): two lines before a word leaves its tab */
+.c-tool .seg button{white-space:normal;line-height:1.08;text-wrap:balance;padding-block:7px}
+/* the words under a bar that never opens are not drawn: they must not widen the page either ("Nunca se muestra" at 320px) */
+.c-view .nv p>b{overflow:hidden}

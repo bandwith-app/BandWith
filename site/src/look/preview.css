@@ -26,3 +26,11 @@
 html[lang="it"] :is(.c-crop,.pv-w,figure,.c-wl,.c-tag) .pv::after{content:"· schermate in inglese";font-weight:500}
 html[lang="es"] :is(.c-crop,.pv-w,figure,.c-wl,.c-tag) .pv::after{content:"· pantallas en inglés";font-weight:500}
 html:is([lang="it"],[lang="es"]) :is(.c-crop,.pv-w,figure,.c-wl,.c-tag) .pv{flex-wrap:wrap;gap:3px 8px;max-width:100%;padding-top:7px;padding-bottom:8px;border-radius:17px;line-height:1.1;flex:0 1 auto}
+/* 12-12: the home's Italian and Spanish headline size (style.css, html[lang] .hero h1) is for the home's short words.
+   On these pages the inner hero keeps the size that fits its longest line (kit.css), before any script. */
+@media(max-width:860px){html:is([lang="it"],[lang="es"]) .hero.fh h1{font-size:min(min(11.600vw,8.500vh),var(--fit,999px))}}
+@media(max-aspect-ratio:19/20) and (min-width:861px){html:is([lang="it"],[lang="es"]) .hero.fh h1{font-size:min(11vw,var(--fit,999px))}}
+/* the hero's two buttons go one over the other before a longer word leaves its button ("Habla con nosotros", "Ver la vista previa") */
+.hero.fh .cta{flex-wrap:wrap}.hero.fh .cta .btn{flex-shrink:0}
+/* on a 320px phone the first screen's label is longer than the screen in Italian and Spanish: two lines, never a page that scrolls sideways */
+.c-soon{white-space:normal;line-height:1.15;max-width:100%}.c-soon::before{flex:none}
