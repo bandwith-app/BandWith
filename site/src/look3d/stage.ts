@@ -3,6 +3,7 @@
 // mark -> a year of dates -> one date -> the floor under the phone -> the mark again, as the app's tools -> a map of players -> the mark again
 import * as THREE from 'three';
 import { softGL } from './soft';
+import { pause } from '../core/pause';
 
 const COLS = 26, ROWS = 14, N = COLS * ROWS, LIME_I = 7;
 const LIME = new THREE.Color('#d5fb46'), DARK = new THREE.Color('#242424');
@@ -48,12 +49,15 @@ function studio(renderer) {
   const p = new THREE.PMREMGenerator(renderer), t = p.fromScene(s, .035).texture; p.dispose(); return t;
 }
 
-export function createStage(canvas, { faces, reduced, tr = (d) => d }) {
+export async function createStage(canvas, { faces, reduced, tr = (d) => d }) {
   const soft = softGL(); /* no graphics acceleration: a sixth of the pixels, no smoothing, a few frames a second (soft.ts) */
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: !soft, alpha: true, powerPreference: 'high-performance' });
-  renderer.setClearColor(0, 0); renderer.toneMapping = THREE.NoToneMapping;
+  await pause(); /* built in short pieces (core/pause.ts): the page answers in between */
+  /* three.js draws on a canvas of its own, out of the page, until its first frame is ready (warmUp below) */
+  const work = document.createElement('canvas'); work.setAttribute('aria-hidden', 'true'); let shown = canvas;
+  const renderer = new THREE.WebGLRenderer({ canvas: work, antialias: !soft, alpha: true, powerPreference: 'high-performance' });
+  renderer.setClearColor(0, 0); renderer.toneMapping = THREE.NoToneMapping; await pause();
   const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(28, 1, .1, 120), D = 20; cam.position.z = D;
-  scene.environment = studio(renderer); scene.environmentIntensity = .62;
+  scene.environment = studio(renderer); scene.environmentIntensity = .62; await pause();
   const key = new THREE.DirectionalLight('#fff', 1.5); key.position.set(-5, 9, 10); scene.add(key);
   const glowL = new THREE.PointLight('#d5fb46', 0, 14, 1.6), ptrL = new THREE.PointLight('#fff', 0, 9, 1.8);
   const G = new THREE.Group(); scene.add(G); G.add(glowL, ptrL);
@@ -135,10 +139,25 @@ export function createStage(canvas, { faces, reduced, tr = (d) => d }) {
 
   function locate() { ndc.set(ptr.px / vw * 2 - 1, 1 - ptr.py / vh * 2); ray.setFromCamera(ndc, cam); nrm.set(0, 0, 1).applyQuaternion(G.quaternion); plane.setFromNormalAndCoplanarPoint(nrm, G.position); if (ray.ray.intersectPlane(plane, hitP)) { G.worldToLocal(hitP); ptr.lx = hitP.x; ptr.ly = hitP.y; } }
 
+  /* The light, the shaders and the first frame are built on a canvas out of the page; it takes the page's canvas
+     place once the graphics process says it has finished them (a fence). That takes a moment, seconds on a processor
+     with no graphics card, and a canvas on the page is read back as soon as it is drawn on: the page would wait for
+     all of it in one long task. Out of the page, nothing waits (Lighthouse 12-12). Until then the page's canvas stays
+     as it always was before the first frame: empty. */
+  const gl = renderer.getContext(); let warm = gl.fenceSync ? 0 : 2, fence = null, warmAt = 0;
+  const show = () => { work.id = canvas.id; work.className = canvas.className; work.style.cssText = canvas.style.cssText; canvas.replaceWith(work); shown = work; };
+  if (warm) show();
+  function warmUp(now) {
+    if (warm === 0) { renderer.render(scene, cam); fence = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); gl.flush(); warm = 1; warmAt = now; return false; }
+    if (gl.getSyncParameter(fence, gl.SYNC_STATUS) !== gl.SIGNALED && now - warmAt < 6000) return false; /* a fence that never answers: the pads come anyway */
+    gl.deleteSync(fence); fence = null; warm = 2; show(); t0 = now; last = 0; due = true; return true; /* the intro starts now, on screen */
+  }
+
   function frame(now) {
+    let first = false; if (warm < 2) { if (!warmUp(now)) return; first = true; } /* the frame that swaps the canvas in is always drawn, paused or not */
     if (soft && !due && now - last < (intro < 4 || Math.abs(goal - T) > .002 || ptr.goal > 0 || ptr.on > .02 || pads.some(p => p.next || p.flipGoal - p.flip > .01 || p.press > .05) ? 150 : 600)) return; /* still scene: under two frames a second */
     due = false;
-    const dt = Math.min(soft ? .16 : .05, (now - last) / 1000 || .016); last = now; if (!live) return;
+    const dt = Math.min(soft ? .16 : .05, (now - last) / 1000 || .016); last = now; if (!live && !first) return;
     const t = (now - t0) / 1000; intro += dt;
     T += (goal - T) * (reduced || Math.abs(goal - T) > 1.5 ? 1 : 1 - Math.exp(-dt * 9)); if (Math.abs(goal - T) < .0004) T = goal;
     const k = Math.min(LAY.length - 2, Math.floor(T)), f = clamp(T - k), st = k === 0 ? .9 : k === 1 ? .35 : .25, gf = smooth(f);
@@ -177,6 +196,10 @@ export function createStage(canvas, { faces, reduced, tr = (d) => d }) {
   }
 
   return {
+    /** The canvas on the page: the page's own until the first frame is ready, then the one three.js draws on. */
+    get canvas() { return shown; },
+    /** The pads are on the page (their first frame is drawn). */
+    get ready() { return warm === 2; },
     frame, set live(v) { live = v; due = true; }, get T() { return T; }, N,
     set T(v) { goal = v; }, jump(v) { goal = T = v; }, set rect(r) { rect = r; }, set box(b) { fit(fits[0], b, -.2, portrait ? -.3 : -.5, .06); }, set endBox(b) { fit(fits[1], b, -.2, portrait ? .3 : .34, -.05); }, set kitBox(b) { fit(fits[2], b, portrait ? -.32 : -.22, portrait ? .22 : .46, -.04); }, set sel(i) { sel = i; }, set groove(g) { groove = g; }, set onStep(fn) { onStep = fn; },
     resize(w, h) { vw = w; vh = h; if (soft) dpr = Math.min(1, Math.max(.4, Math.sqrt(2e5 / (w * h)))); /* about 0.2 megapixels on any screen */ due = true; renderer.setPixelRatio(dpr); renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); cam.updateMatrixWorld(true); H = 2 * D * Math.tan(cam.fov * Math.PI / 360); W = H * cam.aspect; portrait = w / h < .95; layoutCells(); },

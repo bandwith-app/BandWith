@@ -6,7 +6,11 @@
 <link rel="icon" type="image/png" sizes="192x192" href="/brand/icon-192.png" />
 <link rel="apple-touch-icon" href="/brand/apple-touch-icon.png" />
 <link rel="manifest" href="/site.webmanifest" />
+<!-- Adobe Fonts (TypeKit, hosted by Adobe as its licence requires): the kit's CSS and the p.typekit.net sheet it imports
+     are plain requests, the fonts are CORS ones, and each kind needs its own connection: open all three before the parser asks. -->
+<link rel="preconnect" href="https://use.typekit.net" />
 <link rel="preconnect" href="https://use.typekit.net" crossorigin />
+<link rel="preconnect" href="https://p.typekit.net" />
 <link rel="stylesheet" href="https://use.typekit.net/mzr4hzv.css" />
 <link rel="preload" href="/fonts/geist-mono-latin.woff2" as="font" type="font/woff2" crossorigin />
 <!-- Google Analytics 4, Consent Mode v2 basic (src/ui/consent.ts): everything denied, and gtag.js is fetched only after Accept; no ad features. -->

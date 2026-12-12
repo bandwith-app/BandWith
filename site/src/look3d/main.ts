@@ -6,8 +6,11 @@ import { createStage } from './stage'; import { SCREENS, COVER, ic } from './app
 import { more } from './home-more';
 import { t, th } from '../i18n/runtime';
 import { ownScroll } from '../core/ownScroll';
+import { pause } from '../core/pause';
 import { WORDS, SRC_ON, patchRows, ASK, SAT, BANDS, ST, AGENCY_DAY, freeOn, PLANS_HOME, priceSpans, planUnit } from '../content/homeData';
-export function start(frame) {
+// Starts in short pieces with a pause between them (core/pause.ts): one long task kept a slow phone from answering for seconds.
+export async function start(frame) {
+await pause();
 forPhone(innerWidth < 861);
 gsap.registerPlugin(ScrollTrigger, SplitText); gsap.defaults({ ease: 'expo.out', duration: .9 });
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)], root = document.documentElement;
@@ -16,7 +19,7 @@ $$('[data-i]').forEach(e => { e.outerHTML = ic(e.dataset.i); }); if (still) root
 let lenis = null; frame.onMenu(v => v ? lenis?.stop() : lenis?.start()); if (!still) { lenis = new Lenis({ lerp: .1, anchors: { offset: 0 } }); lenis.on('scroll', ScrollTrigger.update); gsap.ticker.add(t => lenis.raf(t * 1000)); gsap.ticker.lagSmoothing(0); }
 
 /* ---------- hero: the sentence and the pads ---------- */
-let stage = null; try { stage = createStage($('#gl'), { faces, reduced: still, tr: faceTr }); } catch (e) { console.warn('3D off', e); $('#gl').remove(); }
+let stage = null; try { stage = await createStage($('#gl'), { faces, reduced: still, tr: faceTr }); } catch (e) { console.warn('3D off', e); $('#gl').remove(); }
 
 const word = $('#word'), pick = $('#pick'); word.setAttribute('data-i18n-skip', ''); /* written whole through t(), letter by letter */ let cur = 0, auto = null;
 const pb = $$('button', pick); $('#snd').hidden = false;
@@ -52,6 +55,7 @@ function show(i) { if (i === step) return; const dir = i > step ? 1 : -1, prev =
   const ctx = gsap.context(() => SCREENS[i].run(tl, q), n); tl.delay(first ? .35 : .15); n._c = ctx; while (scr.children.length > 2) scr.firstElementChild.remove(); }
 function thread() { if (small() || step < -1) return; const i = Math.max(0, step); let y = 0; li.forEach((l, k) => { const q = $('.q', l).offsetHeight; if (k < i) y += q * .58 + 26; if (k === i) y += q * .5 + 34; }); gsap.to(ol, { y: -y, duration: 1, overwrite: 'auto' }); }
 
+await pause();
 /* ---------- patchbay ---------- */
 const E = [...SRC_ON], LINK = [[0, 0], [0, 1], [0, 3], [1, 2], [2, 3], [2, 4]];
 const rows = () => patchRows(E);
@@ -112,6 +116,7 @@ function heroBox() { const n = $('.nav'), h = $('.hero h1'), top = n.offsetTop +
 function endBox() { const n = $('.nav'), h = $('.end h2'), sb = $('.end .st'), top = n.offsetTop + n.offsetHeight, g = n.offsetLeft, w = innerWidth, st = sb.offsetHeight, kids = [...sb.children].filter(e => e.offsetWidth && !e.hidden);
   if (w < vhPx * .95) { const b = Math.min(...kids.map(e => e.offsetTop)) - 18; return b - (top + 12) < 90 ? [g + 2, -vhPx * .6, w - g - 2, -vhPx * .2] : [g + 2, top + 12, w - g - 2, b]; } // no room above the words: the pads wait above the screen
   const right = Math.max(h.offsetLeft + longest(h, ['Run the band.', 'Play the show.']), ...kids.filter(e => e !== h).map(e => e.offsetLeft + e.offsetWidth)); return [right + w * .04, vhPx < 520 ? 14 : top + 20, w - g, Math.max(st - 10, vhPx * .6)]; }
+await pause();
 const api = more({ gsap, ScrollTrigger, ic, still, small, $, $$, clamp, lenis: () => lenis, stage: () => stage, shift: () => onScroll.d || 0 });
 /* the veil over the year ends under the words, however short the screen (phones inside a browser bar, the Duo closed) */
 function veilTo() { const st = $('.date .st'), l = $('.date .lead'); if (st && l) st.style.setProperty('--dtb', l.offsetTop + l.offsetHeight + 22 + 'px'); }
@@ -124,10 +129,9 @@ const Tat = y => { for (let i = 1; i < keysT.length; i++) if (y < keysT[i][0]) {
 function onScroll() { const y = scrollY; if (!stage || !keysT.length) return; const t = Tat(y); Math.abs(t - stage.T) > 1.2 ? stage.jump(t) : stage.T = t; stage.live = !cover.some(([a, b]) => y > a && y < b);
   // the map of players belongs to its section: it arrives and leaves with it, so the names stay on their pads
   // the tools ride with their section the whole way: the pads stay inside their box while the page scrolls
-  if (glue) { let d = 0; const [[a, b, v], [ka, kb]] = glue; if (y > ka - v && y < kb) d = ka - y; else d = y > a - v && y < a ? a - y : y > b && y < b + v ? b - y : 0; if (d !== onScroll.d) { onScroll.d = d; gl.style.transform = d ? `translateY(${d}px)` : ''; } } }
-const gl = $('#gl') || { style: {} };
+  if (glue) { let d = 0; const [[a, b, v], [ka, kb]] = glue; if (y > ka - v && y < kb) d = ka - y; else d = y > a - v && y < a ? a - y : y > b && y < b + v ? b - y : 0; if (d !== onScroll.d) { onScroll.d = d; stage.canvas.style.transform = d ? `translateY(${d}px)` : ''; } } }
 
-function scenes() {
+async function scenes() {
   if (!still) {
     const h1 = $('.hero h1'), tall = innerWidth < innerHeight * .95;
     // on a tall screen the words sit under the pads: they stay put and fade, they never slide over them
@@ -144,6 +148,7 @@ function scenes() {
   /* patch */
   if (!still) { gsap.from('#patch', { borderRadius: '50vw 50vw 0 0', ease: 'none', scrollTrigger: { trigger: '#patch', start: 'top bottom', end: 'top 30%', scrub: true } }); gsap.from(sb.concat(dl), { y: small() ? 26 : 90, opacity: 0, stagger: .05, duration: 1, clearProps: 'transform,opacity', scrollTrigger: { trigger: '#rig', start: 'top 78%' }, onComplete() { gsap.delayedCall(.6, () => { cables(); gsap.to('#cab', { opacity: 1, duration: .4 }); }); } }); gsap.set('#cab', { opacity: 0 });
     ScrollTrigger.create({ trigger: '#rig', start: 'top 45%', once: true, onEnter: () => [1, 2].forEach((k, n) => gsap.delayedCall(1 + n * 1.7, () => touched || flip(k))) }); }
+  await pause();
   /* page */
   const fd = $$('#feeds li'), roll = $('.roll'), mg = $('.msg'); const off = s => () => { const e = $(s), h = $('.win').offsetHeight; return -clamp(e.offsetTop + e.offsetHeight - h + 40, 0, 1e5); };
   if (!still) { mg.setAttribute('data-i18n-skip', ''); mg.innerHTML = [...mg.textContent].map(c => `<span>${c}</span>`).join(''); /* typed letter by letter: the message is in the page's language already */ const tl = gsap.timeline({ defaults: { ease: 'power2.out' }, scrollTrigger: { trigger: '#page', start: 'top top', end: 'bottom bottom', scrub: .6, invalidateOnRefresh: true, onUpdate: s => { const p = s.progress; fd.forEach((f, i) => f.classList.toggle('on', p > .02 + i * .235)); } } });
@@ -157,6 +162,7 @@ function scenes() {
   ScrollTrigger.create({ trigger: '#sub', start: 'top 70%', once: true, onEnter: () => ask(0) });
   let subK = -1;
   if (!still) ScrollTrigger.create({ trigger: '#sub', start: 'top top', end: 'bottom bottom', onUpdate(s) { const i = Math.min(2, Math.floor(s.progress * 3)); if (s.direction && i !== subK) { subK = i; ask(i); } } });
+  await pause();
   /* agency */
   if (!still) { gsap.from('#grid i', { scale: 0, duration: .6, ease: 'back.out(1.400)', stagger: { grid: 'auto', from: 'start', amount: .7 }, clearProps: 'transform', scrollTrigger: { trigger: '#ros', start: 'top 72%' } }); ScrollTrigger.create({ trigger: '#ros', start: 'top 50%', once: true, onEnter() { const o = small() ? [2, 3, 4, 5, 6, 3] : [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 3], v = { i: 0 }; scan = gsap.to(v, { i: o.length - 1, duration: 2.6, delay: .8, ease: 'power1.inOut', onUpdate: () => dayTo(o[Math.round(v.i)]) }); } });
     gsap.from('.plan', { rotateX: -55, y: 160, opacity: 0, transformOrigin: '50% 100%', stagger: .12, duration: 1.2, scrollTrigger: { trigger: '#plans', start: 'top 82%' } });
@@ -168,12 +174,12 @@ function scenes() {
 async function run() {
   await Promise.all(['400', '500', '700'].map(w => document.fonts.load(w + ' 40px neue-haas-grotesk-display', 'Ab'))).catch(() => { }); document.fonts.addEventListener?.('loadingdone', () => { if (!stage) return; stage.numbers(); WORDS[Math.max(0, cur)][5].forEach((d, i) => stage.print(i, d)); measure(); });
   stage && stage.numbers(); const size = () => { if (small() && Math.abs(innerHeight - vhPx) < 130 && size.w === innerWidth) return; size.w = innerWidth; vhPx = innerHeight; root.style.setProperty('--vh', small() ? vhPx + 'px' : '100svh'); stage && stage.resize(innerWidth, small() ? $('#gl').clientHeight : innerHeight); cables(); measure(); };
-  size(); splitHeads(); scenes(); api.scenes(); ScrollTrigger.addEventListener('refresh', () => { measure(); cables(); onScroll(); }); let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { size(); ScrollTrigger.refresh(); atab >= 0 && (atab = -1, ask(0)); }, 160); });
+  size(); await pause(); splitHeads(); await pause(); await scenes(); api.scenes(); await pause(); ScrollTrigger.addEventListener('refresh', () => { measure(); cables(); onScroll(); }); let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { size(); ScrollTrigger.refresh(); atab >= 0 && (atab = -1, ask(0)); }, 160); });
   word.innerHTML = chars(word.textContent); if (stage) { stage.words(WORDS[0][5], true); stage.groove = PAT; let face = 0; const faceTo = n => { if (n === face) return; face = n; WORDS[n][5].forEach((d, i) => stage.print(i, d)); }; setWord.sync = i => { face = i; }; stage.onStep = T => { api.kitT && api.kitT(T); if (T > .04) { if (T > 3.3 && T < 4.7) { face = 9; } else if (T > .5) faceTo(0); else if (face && face === cur) stage.print(7, WORDS[0][5][7]), face = -1; } else if (face !== cur && T < .02) { face = cur; WORDS[cur][5].forEach((d, i) => stage.print(i, d)); }  if (T > 4.9 && T < 5.1) $$('span', pins).forEach((s, i) => { if (ids[i] === undefined) return; const [x, y] = stage.project(ids[i]), w = innerWidth; s.style.left = clamp(x - 14, 10, w - s.offsetWidth - 10) + 'px'; s.style.top = y - 62 + 'px'; s.style.visibility = pinHits(s) ? 'hidden' : ''; }); }; }
   let seen = false; gsap.ticker.add((t) => { stage && stage.frame(performance.now()); if (sv.some(s => s.a > .15)) { strs(t); seen = true; } else if (seen) { strs(0); seen = false; } });
-  addEventListener('scroll', onScroll, { passive: true }); ScrollTrigger.refresh(); onScroll();
+  await pause(); addEventListener('scroll', onScroll, { passive: true }); ScrollTrigger.refresh(); onScroll();
   if (!still) { pick.classList.add('auto'); auto = setInterval(() => { if (!document.hidden && scrollY < innerHeight * .4) setWord((cur + 1) % 4); }, 4600); }
   window.__bw = { stage, lenis, ScrollTrigger };
 }
-run();
+await run();
 }

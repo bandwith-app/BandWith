@@ -70,6 +70,8 @@ describe('Privacy Policy covers the website', () => {
   // Every third-party host a site page loads must be named in the policy.
   const PROVIDERS: Record<string, string> = {
     'use.typekit.net': 'Adobe Fonts',
+    // the sheet the kit's CSS imports (Adobe counts page views for the licence): preconnected since 12-12
+    'p.typekit.net': 'Adobe Fonts',
     'www.googletagmanager.com': 'Google (Google Analytics)',
   };
 
