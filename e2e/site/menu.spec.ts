@@ -1,178 +1,155 @@
 import { expect, test, type Page } from '@playwright/test';
 
 /**
- * The menu. Wide screens: Features opens "The index" (every page and its
- * one-liner, the page dimmed behind, as wide as the header). Phones and
- * tablets: the menu button opens a sheet with the account first, the four
- * groups as an accordion and the app pinned at the bottom.
- * Keyboard and focus as designed: a button with aria-expanded, Enter / Space /
- * ↓ open and focus the first link, Esc closes and returns focus, Tab out of
- * either end closes, focus stays inside the sheet, aria-current on the page
- * you are on, reduced motion = a fade only.
+ * The header (the new site, 12-11): one dark pill with the logo, one list of
+ * links (The app · Community · Agencies · Pricing · Academy · Log in) and the
+ * main button. Wide screens: the list sits in the pill. Phones and tablets
+ * (≤1080px): the burger opens the same list as a sheet under the pill
+ * (core/frame.ts).
+ * Keyboard and focus as designed: the burger is a button with aria-expanded
+ * and aria-controls, Enter / Space open it, Esc closes and returns focus, focus
+ * moves into the open sheet and stays in the header (the page behind is inert),
+ * the burger's label says Close menu while it is open, a link closes it; aria-current on the section
+ * you are on (a feature page belongs to The app); 44px targets; reduced
+ * motion = no movement.
  * Markup and content: site/test/menu.test.ts.
+ * (The old "Features" mega panel, "The index", its hover and its accordion
+ * sheet are gone by design: their tests went with them.)
  */
 const quiet = async (page: Page) => {
   await page.route('**/api/geo', (r) => r.fulfill({ json: { country: null, region: '' } }));
+  await page.route('**/rest/v1/**', (r) => r.fulfill({ contentType: 'application/json', body: 'null' }));
   await page.addInitScript(() => {
     try { localStorage.setItem('bw-site-lang', 'no'); localStorage.setItem('bw-site-consent', 'denied'); } catch { /* private mode */ }
   });
 };
 const LIME = 'rgb(213, 251, 70)';
-const active = (page: Page) => page.evaluate(() => {
-  const a = document.activeElement as HTMLElement | null;
-  return a ? (a.getAttribute('href') ?? a.dataset.rackBtn ?? a.getAttribute('aria-label') ?? a.textContent ?? '').trim() : '';
-});
+/** The section you are on, among the header's links (the language switch marks its own language apart). */
+const CURRENT = '#menu > a[aria-current="page"]';
+const LINKS = ['/app/', '/#sub', '/#agency', '/pricing/', 'https://app.bandwith.fun/academy/en/', 'https://app.bandwith.fun/?bw_screen=sign-in'];
+/** Records where focus goes (one round trip at the end instead of one per key: the 3D pages are slow under load). */
+const focusLog = async (page: Page, keys: string[]) => {
+  await page.evaluate(() => {
+    const w = window as unknown as { bwFocus: string[] };
+    w.bwFocus = [];
+    document.addEventListener('focusin', (e) => {
+      const a = e.target as HTMLElement;
+      // "Skip to content" sits before the header and stays out of the inert page on purpose (core/frame.ts).
+      const where = a.closest('#menu') ? 'sheet' : a.closest('header.nav') ? 'header' : a.matches('a.skip') ? 'skip' : 'behind';
+      w.bwFocus.push(`${where}|${(a.getAttribute('href') ?? a.id ?? a.textContent ?? '').trim().slice(0, 80)}`);
+    });
+  });
+  for (const k of keys) await page.keyboard.press(k);
+  return page.evaluate(() => (window as unknown as { bwFocus: string[] }).bwFocus);
+};
+const noSideScroll = async (page: Page) =>
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
 
-test.describe('features panel (wide screens)', () => {
+test.describe('header (wide screens)', () => {
   test.beforeEach(async ({ page }, info) => {
-    test.skip(info.project.name !== 'site-desktop', 'the panel exists from 1081px');
+    test.skip(info.project.name !== 'site-desktop', 'the list sits in the pill from 1081px');
     await quiet(page);
   });
 
-  test('a click opens the index: eleven pages with their one-liners, the page dimmed, the panel as wide as the header', async ({ page }) => {
+  test('every link in the pill, on one line, no burger; the section you are on is the lime one, and only that one', async ({ page }) => {
     await page.goto('/features/stage/');
-    const btn = page.locator('[data-rack-btn]');
-    const panel = page.locator('#rack-panel');
-    await expect(panel).toBeHidden();
-    await expect(btn).toHaveAttribute('aria-expanded', 'false');
-    await btn.click();
-    await expect(panel).toBeVisible();
-    await expect(btn).toHaveAttribute('aria-expanded', 'true');
-    await expect(page.locator('[data-rack-scrim]')).toBeVisible();
-    const rows = panel.locator('a.mm__row');
-    await expect(rows).toHaveCount(11);
-    // Nothing waits for a hover: every name and every line can be read.
-    for (let i = 0; i < 11; i++) {
-      await expect(rows.nth(i).locator('.mm__name')).toBeVisible();
-      await expect(rows.nth(i).locator('.mm__line')).toBeVisible();
+    const menu = page.locator('#menu');
+    await expect(menu).toBeVisible();
+    await expect(page.locator('#burger')).toBeHidden();
+    const links = menu.locator(':scope > a');
+    await expect(links).toHaveCount(LINKS.length);
+    for (let i = 0; i < LINKS.length; i++) {
+      await expect(links.nth(i)).toBeVisible();
+      await expect(links.nth(i)).toHaveAttribute('href', LINKS[i]);
     }
-    await expect(panel.locator('h2.mm__t')).toHaveText(['Book & get paid', 'Line up the band', 'Play the show', 'Built in']);
-    await expect.poll(async () => {
-      const [n, p] = await Promise.all([page.locator('header.nav').boundingBox(), panel.boundingBox()]);
-      return Math.abs(n!.width - p!.width) + Math.abs(n!.x - p!.x);
-    }).toBeLessThanOrEqual(2);
-    // The four lists start on one line.
-    const tops = await panel.locator('.mm__list').evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().top)));
-    expect(new Set(tops).size).toBe(1);
-    // No picture in it any more.
-    await expect(panel.locator('img')).toHaveCount(0);
-    expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
-    // A second click closes it.
-    await btn.click();
-    await expect(panel).toBeHidden();
-    await expect(page.locator('[data-rack-scrim]')).toBeHidden();
-    await expect(btn).toHaveAttribute('aria-expanded', 'false');
-  });
-
-  test('the page you are on is the lime one, and only that one', async ({ page }) => {
-    await page.goto('/features/stage/');
-    await page.locator('[data-rack-btn]').click();
-    const current = page.locator('#rack-panel a[aria-current="page"]');
-    await expect(current).toHaveCount(1);
-    await expect(current.locator('.mm__name')).toHaveText('Live');
-    await expect(current.locator('.mm__name')).toHaveCSS('color', LIME);
-    await expect(current.locator('.mm__cell')).toHaveCSS('background-color', LIME);
-    await page.goto('/');
-    await page.locator('[data-rack-btn]').click();
-    await expect(page.locator('#rack-panel a[aria-current="page"]')).toHaveCount(0);
-  });
-
-  test('keyboard: Enter opens and focuses the first link, Tab reads column by column, Esc closes and returns focus', async ({ page }) => {
-    await page.goto('/features/stage/');
-    const btn = page.locator('[data-rack-btn]');
-    const panel = page.locator('#rack-panel');
-    // On the first page of a visit the bar draws itself in: its controls can take focus once they show.
-    await expect(btn).toBeVisible();
-    await btn.focus();
-    await expect(btn).toBeFocused();
-    await page.keyboard.press('Enter');
-    await expect(panel).toBeVisible();
-    await expect.poll(() => active(page)).toBe('/features/calendar-gigs/');
-    const seen = ['/features/calendar-gigs/'];
-    for (let i = 0; i < 10; i++) { await page.keyboard.press('Tab'); seen.push(await active(page)); }
-    expect(seen).toEqual([
-      '/features/calendar-gigs/', '/features/quotes-contracts/', '/features/money/',
-      '/features/rehearsals-polls/', '/features/people/', '/features/chat/',
-      '/features/songs/', '/features/stage/', '/features/stage-plot-rider/',
-      '/features/privacy/', '/features/devices/',
-    ]);
-    await page.keyboard.press('Escape');
-    await expect(panel).toBeHidden();
-    await expect(btn).toBeFocused();
-    await expect(btn).toHaveAttribute('aria-expanded', 'false');
-  });
-
-  test('keyboard: Space and ↓ open it too; Tab out of either end closes it and goes back to the button', async ({ page }) => {
-    await page.goto('/features/stage/');
-    const btn = page.locator('[data-rack-btn]');
-    const panel = page.locator('#rack-panel');
-    // On the first page of a visit the bar draws itself in: its controls can take focus once they show.
-    await expect(btn).toBeVisible();
-    await btn.focus();
-    await expect(btn).toBeFocused();
-    await page.keyboard.press('Space');
-    await expect(panel).toBeVisible();
-    await expect.poll(() => active(page)).toBe('/features/calendar-gigs/');
-    // Back out of the first link.
-    await page.keyboard.press('Shift+Tab');
-    await expect(panel).toBeHidden();
-    await expect(btn).toBeFocused();
-    await page.keyboard.press('ArrowDown');
-    await expect(panel).toBeVisible();
-    await expect.poll(() => active(page)).toBe('/features/calendar-gigs/');
-    // Forward out of the last one ("All eleven on one page").
-    await panel.locator('a.mm__all').focus();
-    await page.keyboard.press('Tab');
-    await expect(panel).toBeHidden();
-    await expect(btn).toBeFocused();
-  });
-
-  test('hover opens it after a moment; a click on the dimmed page closes it', async ({ page }) => {
-    await page.goto('/features/stage/');
-    const panel = page.locator('#rack-panel');
-    await page.locator('[data-rack-btn]').hover();
-    await expect(panel).toBeVisible();
-    await page.mouse.click(700, 760);
-    await expect(panel).toBeHidden();
-  });
-
-  test('reduced motion: the panel only fades (it never moves)', async ({ page }) => {
-    await page.emulateMedia({ reducedMotion: 'reduce' });
-    await page.goto('/features/stage/');
-    const panel = page.locator('#rack-panel');
-    const moved: string[] = [];
-    await page.exposeFunction('bwSeen', (t: string) => { moved.push(t); });
-    await page.evaluate(() => {
-      const p = document.querySelector<HTMLElement>('#rack-panel')!;
-      new MutationObserver(() => (window as unknown as { bwSeen: (t: string) => void }).bwSeen(p.style.transform + '|' + p.style.clipPath)).observe(p, { attributes: true, attributeFilter: ['style'] });
+    const lay = await page.evaluate(() => {
+      const nav = document.querySelector('header.nav')!.getBoundingClientRect();
+      const rs = [...document.querySelectorAll('#menu > a')].map((e) => e.getBoundingClientRect());
+      return { lines: new Set(rs.map((r) => Math.round(r.top))).size, outside: rs.filter((r) => r.top < nav.top - 1 || r.bottom > nav.bottom + 1).length };
     });
-    await page.locator('[data-rack-btn]').click();
-    await expect(panel).toBeVisible();
-    await expect(panel).toHaveCSS('opacity', '1');
-    expect(moved.filter((t) => /translate\(0px, -|translate3d\(0px, -|inset/.test(t))).toEqual([]);
+    expect(lay.lines, 'a link wrapped onto a second line').toBe(1);
+    expect(lay.outside, 'a link sticks out of the pill').toBe(0);
+    // A feature page belongs to The app.
+    const current = page.locator(CURRENT);
+    await expect(current).toHaveCount(1);
+    await expect(current).toHaveAttribute('href', '/app/');
+    await expect(current).toHaveCSS('color', LIME);
+    await noSideScroll(page);
   });
 
-  test('the header: FAQ in the deck, the account and the app as before, one line even when it tightens', async ({ page }) => {
+  for (const [path, href] of [['/app/', '/app/'], ['/pricing/', '/pricing/'], ['/', null], ['/faq/', null]] as const) {
+    test(`on ${path} the header marks ${href ?? 'nothing'}`, async ({ page }) => {
+      await page.goto(path);
+      const current = page.locator(CURRENT);
+      if (href) {
+        await expect(current).toHaveCount(1);
+        await expect(current).toHaveAttribute('href', href);
+      } else {
+        await expect(page.locator('header.nav a').first()).toBeVisible();
+        await expect(current).toHaveCount(0);
+      }
+    });
+  }
+
+  test('keyboard: Skip to content, the logo, every link, then the main button, in that order', async ({ page }) => {
     await page.goto('/features/stage/');
-    await expect(page.locator('.nav__deck .nav__item .sr-only')).toHaveText(['Features', 'How it works', 'Guide', 'Pricing', 'FAQ']);
-    await expect(page.locator('.nav__deck a[href="/faq/"]')).toBeVisible();
-    await expect(page.locator('.nav__login')).toBeVisible();
-    await expect(page.locator('.nav__cta')).toHaveAttribute('href', '/get/');
-    await page.evaluate(() => window.scrollTo(0, 1800));
-    await expect(page.locator('header.nav')).toHaveClass(/is-tight/);
-    await page.waitForTimeout(1000);
-    const heights = await page.locator('.nav__deck .nav__item').evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().height)));
-    expect(Math.max(...heights), 'a deck label wrapped').toBeLessThanOrEqual(40);
-    // The panel follows the tightened header.
-    await page.locator('[data-rack-btn]').click();
-    const [n, p] = await Promise.all([page.locator('header.nav').boundingBox(), page.locator('#rack-panel').boundingBox()]);
-    expect(Math.abs(n!.width - p!.width)).toBeLessThanOrEqual(2);
+    await expect(page.locator('#menu')).toBeVisible();
+    const seen = (await focusLog(page, Array(2 + LINKS.length + 1).fill('Tab'))).map((f) => f.split('|')[1]);
+    expect(seen.slice(0, 2)).toEqual(['#main', '/']);
+    expect(seen.slice(2, 2 + LINKS.length)).toEqual(LINKS);
+    // The main button (Start free) comes right after Log in.
+    expect(seen[2 + LINKS.length]).toMatch(/^https:\/\/app\.bandwith\.fun\/\?start=signup/);
   });
 
-  test('on the FAQ page the deck marks it', async ({ page }) => {
-    await page.goto('/faq/');
-    await expect(page.locator('.nav__deck a[href="/faq/"]')).toHaveAttribute('aria-current', 'page');
+  test('the header steps aside while you read down and comes back when you scroll up', async ({ page }) => {
+    await page.goto('/features/stage/');
+    const nav = page.locator('header.nav');
+    await expect(nav).toBeVisible();
+    await page.mouse.move(700, 500);
+    await page.mouse.wheel(0, 1600);
+    await expect(nav).toHaveClass(/\bup\b/);
+    // The scroll is eased: turning back before it has arrived only shortens the way down.
+    await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(1550);
+    await page.mouse.wheel(0, -500);
+    await expect(nav).not.toHaveClass(/\bup\b/);
   });
+
+  // 12-12: on GitHub the header was gone on arrival at /get/#web (the jump to the anchor counted as reading down),
+  // on other runs it was there: which came first, the jump or the script.
+  for (const url of ['/get/#web', '/']) {
+    test(`${url}: a scroll the page makes itself keeps the header; the reader's own scroll still moves it aside`, async ({ page }) => {
+      await page.goto(url);
+      const nav = page.locator('header.nav');
+      await expect(nav).toBeVisible();
+      await page.evaluate(() => window.scrollTo(0, 420));
+      await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(300);
+      await page.evaluate(() => window.scrollTo(0, 640));
+      await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(560);
+      await page.waitForTimeout(300);
+      await expect(nav).not.toHaveClass(/\bup\b/);
+      await page.mouse.move(700, 400);
+      await page.mouse.wheel(0, 500);
+      await expect(nav).toHaveClass(/\bup\b/);
+    });
+  }
+
+  for (const lang of ['it', 'es'] as const) {
+    test(`/${lang}/: the links are translated, lead to the same language and still fit the pill`, async ({ page }) => {
+      await page.goto(`/${lang}/features/stage/`);
+      const links = page.locator('#menu > a');
+      await expect(links.first()).toHaveAttribute('href', `/${lang}/app/`);
+      await expect(page.locator(`#menu > a[href="/${lang}/pricing/"]`)).toHaveCount(1);
+      await expect(page.locator(CURRENT)).toHaveAttribute('href', `/${lang}/app/`);
+      await expect(links.first()).not.toHaveText('The app');
+      const tops = await links.evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().top)));
+      expect(new Set(tops).size, 'a link wrapped onto a second line').toBe(1);
+      // The last link ends before the main button starts.
+      const last = (await links.last().boundingBox())!;
+      const btn = (await page.locator('header.nav > a.btn').filter({ visible: true }).first().boundingBox())!;
+      expect(last.x + last.width).toBeLessThanOrEqual(btn.x + 1);
+      await noSideScroll(page);
+    });
+  }
 });
 
 test.describe('menu sheet (phones and tablets)', () => {
@@ -180,127 +157,164 @@ test.describe('menu sheet (phones and tablets)', () => {
     test.skip(info.project.name !== 'site-phone', 'the sheet exists up to 1080px');
     await quiet(page);
   });
+  const burger = (page: Page) => page.locator('#burger');
   const openSheet = async (page: Page) => {
-    await page.locator('[data-menu-btn]').click();
+    await burger(page).click();
+    await expect(page.locator('#menu')).toBeVisible();
+    await page.waitForTimeout(700); // the sheet unrolls in .55s
+  };
+
+  test('closed: the list is out of sight; the burger opens every link in a sheet that fits the screen, and closes it', async ({ page }) => {
+    await page.goto('/');
+    const sheet = page.locator('#menu');
+    const btn = burger(page);
+    await expect(btn).toBeVisible();
+    await expect(btn).toHaveAttribute('aria-controls', 'menu');
+    await expect(btn).toHaveAttribute('aria-expanded', 'false');
+    await expect(btn).toHaveAttribute('aria-label', 'Menu');
+    await expect(sheet).toBeHidden();
+    await openSheet(page);
+    await expect(btn).toHaveAttribute('aria-expanded', 'true');
+    await expect(btn).toHaveAttribute('aria-label', 'Close menu');
+    const links = sheet.locator(':scope > a');
+    await expect(links).toHaveCount(LINKS.length);
+    const vh = page.viewportSize()!.height;
+    for (let i = 0; i < LINKS.length; i++) {
+      await expect(links.nth(i)).toHaveAttribute('href', LINKS[i]);
+      await expect(links.nth(i)).toBeInViewport({ ratio: 1 });
+    }
+    expect((await links.last().boundingBox())!.y).toBeLessThan(vh);
+    // On Home no section is the current one.
+    await expect(page.locator(CURRENT)).toHaveCount(0);
+    await noSideScroll(page);
+    await btn.click();
+    await expect(sheet).toBeHidden();
+    await expect(btn).toHaveAttribute('aria-expanded', 'false');
+    await expect(btn).toHaveAttribute('aria-label', 'Menu');
+  });
+
+  test('the section you are on is marked in the sheet, and a link leads to its page and closes the sheet', async ({ page }) => {
+    await page.goto('/features/stage/');
+    await openSheet(page);
+    const sheet = page.locator('#menu');
+    const current = page.locator(CURRENT);
+    await expect(current).toHaveCount(1);
+    await expect(current).toHaveAttribute('href', '/app/');
+    await expect(current).toHaveCSS('color', LIME);
+    await sheet.locator('a[href="/pricing/"]').click();
+    await expect(page).toHaveURL(/\/pricing\/$/);
+    await expect(page.locator('#menu')).toBeHidden();
+    await expect(burger(page)).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  test('every control in the header and the sheet is at least 44px (the logo at least 24px)', async ({ page }) => {
+    await page.goto('/features/stage/');
+    // The logo is a word-mark link (24px tall, WCAG 2.5.8's minimum); everything you tap to act is 44px.
+    expect((await page.locator('header.nav a.logo').boundingBox())!.height).toBeGreaterThanOrEqual(24);
+    const check = async () => {
+      const small = await page.locator('header.nav').locator('a[href]:not(.logo):visible, button:visible').evaluateAll((els) => els
+        .map((e) => ({ t: (e.textContent || e.getAttribute('aria-label') || '').trim().slice(0, 24), h: e.getBoundingClientRect().height, w: e.getBoundingClientRect().width }))
+        .filter((x) => x.h < 43.5 || x.w < 43.5).map((x) => `${x.t} ${Math.round(x.w)}×${Math.round(x.h)}`));
+      expect(small).toEqual([]);
+    };
+    await check();
+    await openSheet(page);
+    await check();
+  });
+
+  test('keyboard: Enter and Space open it, Esc closes it and returns focus to the burger', async ({ page }) => {
+    await page.goto('/features/stage/');
+    const btn = burger(page);
+    const sheet = page.locator('#menu');
+    await expect(btn).toBeVisible();
+    await btn.focus();
+    await page.keyboard.press('Enter');
+    await expect(sheet).toBeVisible();
+    await expect(btn).toHaveAttribute('aria-expanded', 'true');
+    await page.keyboard.press('Escape');
+    await expect(sheet).toBeHidden();
+    await expect(btn).toBeFocused();
+    await expect(btn).toHaveAttribute('aria-expanded', 'false');
+    await page.keyboard.press('Space');
+    await expect(sheet).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(sheet).toBeHidden();
+    await expect(btn).toBeFocused();
+  });
+
+  test('reduced motion: the sheet does not unroll, it is there at once', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('/features/stage/');
+    await burger(page).click();
+    const sheet = page.locator('#menu');
+    await expect(sheet).toBeVisible();
+    const s = await sheet.evaluate((el) => {
+      const cs = getComputedStyle(el);
+      return { dur: cs.transitionDuration.split(',').every((d) => parseFloat(d) === 0), clip: cs.clipPath };
+    });
+    expect(s.dur).toBe(true);
+    expect(s.clip).not.toMatch(/100%/);
+  });
+
+  for (const lang of ['it', 'es'] as const) {
+    test(`/${lang}/: the sheet is translated, leads to the same language, and nothing is cut`, async ({ page }) => {
+      await page.goto(`/${lang}/features/stage/`);
+      await openSheet(page);
+      const sheet = page.locator('#menu');
+      const links = sheet.locator(':scope > a');
+      await expect(links.first()).toHaveAttribute('href', `/${lang}/app/`);
+      await expect(links.first()).not.toHaveText('The app');
+      await expect(page.locator(CURRENT)).toHaveAttribute('href', `/${lang}/app/`);
+      const w = page.viewportSize()!.width;
+      const cut = await links.evaluateAll((els, vw) => els
+        .filter((e) => e.scrollWidth > e.clientWidth + 1 || e.getBoundingClientRect().right > vw)
+        .map((e) => e.textContent!.trim()), w);
+      expect(cut).toEqual([]);
+      for (let i = 0; i < LINKS.length; i++) await expect(links.nth(i)).toBeInViewport({ ratio: 1 });
+      await noSideScroll(page);
+    });
+  }
+
+  test('the sheet offers the other languages for the same page', async ({ page }) => {
+    await page.goto('/features/stage/');
+    await openSheet(page);
+    const sw = page.locator('#menu [data-lang-switch]');
+    await expect(sw).toBeVisible();
+    await expect(sw.locator('a')).toHaveText(['EN', 'IT', 'ES']);
+    await expect(sw.locator('a[hreflang="it"]')).toHaveAttribute('href', '/it/features/stage/');
+    await expect(sw.locator('[aria-current="page"]')).toHaveText('EN');
+  });
+});
+
+/* Chromium at a phone's width: WebKit's Tab skips links (Safari's default), so it can't tell where focus goes. */
+test.describe('menu sheet focus (Chromium, phone width)', () => {
+  test.beforeEach(async ({ page }, info) => {
+    test.skip(info.project.name !== 'site-desktop', 'Chromium tabs through links; the phone project is WebKit');
+    await quiet(page);
+  });
+  const burger = (page: Page) => page.locator('#burger');
+  const openSheet = async (page: Page) => {
+    await burger(page).click();
     await expect(page.locator('#menu')).toBeVisible();
     await page.waitForTimeout(700);
   };
 
-  test('account first, the four groups on the first screen, the app pinned at the bottom', async ({ page }) => {
-    await page.goto('/');
-    await openSheet(page);
-    const sheet = page.locator('#menu');
-    await expect(page.locator('[data-menu-btn]')).toHaveAttribute('aria-expanded', 'true');
-    await expect(page.locator('[data-menu-btn]')).toHaveAttribute('aria-label', 'Close menu');
-    const vh = page.viewportSize()!.height;
-    // Log in and Sign up come before anything else.
-    const order = await sheet.locator('a[href]:visible, button:visible').evaluateAll((els) => els.slice(0, 6).map((e) => (e.querySelector('.acc__t') ?? e).textContent!.trim()));
-    expect(order).toEqual(['Log in', 'Sign up', 'Book & get paid', 'Line up the band', 'Play the show', 'Built in']);
-    // On Home no page is the current one: the four groups are closed and all fit above the pinned button.
-    await expect(sheet.locator('[data-acc-btn][aria-expanded="true"]')).toHaveCount(0);
-    const cta = sheet.locator('.sheet__cta a');
-    await expect(cta).toBeVisible();
-    const ctaBox = (await cta.boundingBox())!;
-    expect(ctaBox.y + ctaBox.height).toBeLessThanOrEqual(vh);
-    expect(ctaBox.y).toBeGreaterThan(vh * 0.75);
-    const lastHead = (await sheet.locator('[data-acc-btn]').nth(3).boundingBox())!;
-    expect(lastHead.y + lastHead.height).toBeLessThanOrEqual(ctaBox.y);
-    // The one lime button of the screen.
-    await expect(cta).toHaveCSS('background-color', LIME);
-    // It stays where it is when the sheet scrolls.
-    await sheet.locator('[data-menu-scroll]').evaluate((el) => el.scrollTo(0, el.scrollHeight));
-    expect(Math.abs((await cta.boundingBox())!.y - ctaBox.y)).toBeLessThanOrEqual(1);
-    // At the end: four chips, then the language.
-    await expect(sheet.locator('.sheet__util a')).toHaveText(['How it works', 'Guide', 'Pricing', 'FAQ']);
-    const chips = (await sheet.locator('.sheet__util').boundingBox())!;
-    const lang = (await sheet.locator('[data-lang-switch]').boundingBox())!;
-    expect(lang.y).toBeGreaterThanOrEqual(chips.y + chips.height);
-    expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
-  });
-
-  test('the current page’s group is open and its row is marked; one group open at a time', async ({ page }) => {
-    await page.goto('/features/stage/');
-    await openSheet(page);
-    const sheet = page.locator('#menu');
-    const heads = sheet.locator('[data-acc-btn]');
-    await expect(heads.nth(2)).toHaveAttribute('aria-expanded', 'true');
-    for (const i of [0, 1, 3]) await expect(heads.nth(i)).toHaveAttribute('aria-expanded', 'false');
-    const current = sheet.locator('a.acc__row[aria-current="page"]');
-    await expect(current).toHaveCount(1);
-    await expect(current).toBeVisible();
-    await expect(current.locator('b')).toHaveText('Live');
-    await expect(current.locator('b')).toHaveCSS('color', LIME);
-    // Closed groups keep their rows out of sight and out of the tab order.
-    await expect(sheet.locator('a[href="/features/money/"]')).toBeHidden();
-    // Another group: it opens, the first one closes.
-    await heads.nth(0).click();
-    await expect(heads.nth(0)).toHaveAttribute('aria-expanded', 'true');
-    await expect(heads.nth(2)).toHaveAttribute('aria-expanded', 'false');
-    await expect(sheet.locator('a[href="/features/money/"]')).toBeVisible();
-    await expect(current).toBeHidden();
-    // The same head again closes it.
-    await heads.nth(0).click();
-    await expect(sheet.locator('[data-acc-btn][aria-expanded="true"]')).toHaveCount(0);
-    // Closing and reopening the sheet starts again from the page you are on.
-    await page.locator('[data-menu-btn]').click();
-    await expect(sheet).toBeHidden();
-    await openSheet(page);
-    await expect(heads.nth(2)).toHaveAttribute('aria-expanded', 'true');
-  });
-
-  test('every control is at least 44px tall, and a row leads to its page', async ({ page }) => {
-    await page.goto('/features/stage/');
-    await openSheet(page);
-    const sheet = page.locator('#menu');
-    const small = await sheet.locator('a[href]:visible, button:visible').evaluateAll((els) => els
-      .map((e) => ({ t: e.textContent!.trim().slice(0, 24), h: e.getBoundingClientRect().height, w: e.getBoundingClientRect().width }))
-      .filter((x) => x.h < 43.5 || x.w < 43.5).map((x) => `${x.t} ${Math.round(x.w)}×${Math.round(x.h)}`));
-    expect(small).toEqual([]);
-    expect((await page.locator('[data-menu-btn]').boundingBox())!.height).toBeGreaterThanOrEqual(44);
-    await sheet.locator('a[href="/features/songs/"]').click();
-    await expect(page).toHaveURL(/\/features\/songs\/$/);
-    await expect(page.locator('#menu')).toBeHidden();
-  });
-
-  test('focus stays inside the sheet, the page behind is inert, Esc closes and returns focus', async ({ page }) => {
-    await page.goto('/features/stage/');
-    await openSheet(page);
-    const btn = page.locator('[data-menu-btn]');
-    expect(await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('main, footer')].every((el) => el.inert))).toBe(true);
-    // From the last control, Tab goes to the close button; from it, Shift+Tab goes to the last control.
-    await page.locator('#menu .sheet__cta a').focus();
-    await page.keyboard.press('Tab');
-    await expect(btn).toBeFocused();
-    await page.keyboard.press('Shift+Tab');
-    await expect(page.locator('#menu .sheet__cta a')).toBeFocused();
-    await page.keyboard.press('Escape');
-    await expect(page.locator('#menu')).toBeHidden();
-    await expect(btn).toBeFocused();
-    await expect(btn).toHaveAttribute('aria-expanded', 'false');
-    expect(await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('main, footer')].some((el) => el.inert))).toBe(false);
-  });
-
-  test('reduced motion: the sheet only fades', async ({ page }) => {
+  test('focus goes into the open sheet and stays in the header: Tab and Shift+Tab never reach the page behind', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    // Reduced motion: the page behind stops animating, so each key press is answered quickly (focus works the same).
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto('/features/stage/');
-    await page.locator('[data-menu-btn]').click();
-    const sheet = page.locator('#menu');
-    await expect(sheet).toBeVisible();
-    await expect(sheet).toHaveCSS('opacity', '1');
-    expect(await sheet.evaluate((el) => (el as HTMLElement).style.clipPath)).toBe('');
+    await openSheet(page);
+    // Opening puts focus on the sheet's first link.
+    await expect(page.locator('#menu a').first()).toBeFocused();
+    // Across the edge both ways: back from the first link past the logo, then forward past the burger and round
+    // again (the sheet has 9 links with the languages, plus the logo, Start free and the burger). Every focused
+    // control is in the sheet or the pill (or the skip link before it); nothing in the page behind takes focus.
+    const log = await focusLog(page, [...Array(3).fill('Shift+Tab'), ...Array(12).fill('Tab')]);
+    const where = log.map((f) => f.split('|')[0]);
+    expect(log.filter((f) => f.startsWith('behind'))).toEqual([]);
+    expect(where.length).toBeGreaterThanOrEqual(13);
+    expect(where).toContain('sheet');
+    expect(where).toContain('header');
   });
-
-  for (const [lang, show] of [['it', 'Fai lo show'], ['es', 'Sal a tocar']] as const) {
-    test(`/${lang}/: the groups are translated and nothing is cut`, async ({ page }) => {
-      await page.goto(`/${lang}/features/stage/`);
-      await openSheet(page);
-      const sheet = page.locator('#menu');
-      await expect(sheet.locator('[data-acc-btn][aria-expanded="true"] .acc__t')).toHaveText(show);
-      await expect(sheet.locator('a.acc__row[aria-current="page"]')).toHaveAttribute('href', `/${lang}/features/stage/`);
-      const cut = await sheet.locator('.acc__t, .acc__row b, .sheet__door, .sheet__util a, .menu__cta').evaluateAll((els) => els
-        .filter((e) => (e as HTMLElement).offsetParent !== null && e.scrollWidth > e.clientWidth + 1).map((e) => e.textContent!.trim()));
-      expect(cut).toEqual([]);
-      expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
-    });
-  }
 });

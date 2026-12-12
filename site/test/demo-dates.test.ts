@@ -129,12 +129,15 @@ describe('fixed dates left on the site', () => {
       return statSync(p).isDirectory() ? sources(p) : /\.ts$/.test(f) ? [p] : [];
     });
 
+  // A file whose story is set in another year says so once: "// Demo year: 2027" (the home's spring wedding).
   it('every "Tue, Nov 17" in the English copy is that weekday (2026 unless a year is written)', () => {
     const re = /\b(Sun|Mon|Tue|Wed|Thu|Fri|Sat)[a-z]*, (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]* (\d{1,2})\b(?:, (\d{4}))?/g;
     const wrong: string[] = [];
     for (const file of sources(SRC)) {
-      for (const m of readFileSync(file, 'utf8').matchAll(re)) {
-        const is = wd(Number(m[4] ?? 2026), MONTHS.indexOf(m[2].toLowerCase()), Number(m[3]));
+      const src = readFileSync(file, 'utf8');
+      const year = Number(/\/\/ Demo year: (\d{4})/.exec(src)?.[1] ?? 2026);
+      for (const m of src.matchAll(re)) {
+        const is = wd(Number(m[4] ?? year), MONTHS.indexOf(m[2].toLowerCase()), Number(m[3]));
         if (EN_WD.indexOf(m[1].toLowerCase()) !== is) wrong.push(`${path.relative(SRC, file)}: ${m[0]} is a ${EN_WD[is]}`);
       }
     }

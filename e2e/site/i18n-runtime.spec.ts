@@ -2,29 +2,36 @@ import { expect, test, type Page } from '@playwright/test';
 import { appendFileSync } from 'fs';
 
 /**
- * What the scripts write on /it/ and /es/ (demos, the capacity counter, the
- * home explorer, form replies) is in the page's language too. The page's
+ * What the scripts write on /it/ and /es/ (demos, the home's scenes and
+ * pickers, the feature pages' controls) is in the page's language too. The page's
  * translator collects every unit its dictionary lacks in
  * window.__bwI18nMisses; after using every control of the page it must be
  * empty. The built HTML itself is checked by site/test/i18n.test.ts.
  */
 
 const PAGES = [
-  '', 'get/', 'features/calendar-gigs/', 'features/quotes-contracts/', 'features/money/', 'features/rehearsals-polls/',
+  '', 'app/', 'get/', 'pricing/', 'features/calendar-gigs/', 'features/quotes-contracts/', 'features/money/', 'features/rehearsals-polls/',
   'features/chat/', 'features/songs/', 'features/stage/', 'features/stage-plot-rider/', 'features/people/',
   'features/privacy/', 'features/devices/', 'faq/',
 ];
 
-async function stubNetwork(page: Page, state: 'open' | 'invites' | 'full') {
+/**
+ * Pages with a known site bug (untranslated runtime units), as `${lang}/${page}` → note: marked fixme until fixed.
+ * BW_I18N_ALL=1 runs them anyway. Empty: every page must pass.
+ */
+const KNOWN_MISSES: Record<string, string> = {};
+
+async function stubNetwork(page: Page) {
+  // No WebGL: the 3D pads are decoration only (every word is in the page) and, drawn without a GPU, they make
+  // each frame of the home take seconds. The page runs as it does where 3D is off (look3d/main.ts: "3D off").
+  await page.addInitScript(() => {
+    const get = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, id: string, ...rest: unknown[]) {
+      return /webgl/i.test(id) ? null : (get as (...a: unknown[]) => unknown).call(this, id, ...rest);
+    } as typeof get;
+  });
   await page.route(/google-analytics\.com\/(g|mp)\/collect/, (r) => r.fulfill({ status: 204, body: '' }));
   await page.route('**/api/geo', (r) => r.fulfill({ contentType: 'application/json', body: '{"country":null}' }));
-  const cap = {
-    open: { cap: 300, reserved: 45, taken: 142, public_left: 113, invite_left: 158, state: 'open' },
-    invites: { cap: 300, reserved: 45, taken: 271, public_left: 0, invite_left: 29, state: 'invites' },
-    full: { cap: 300, reserved: 45, taken: 300, public_left: 0, invite_left: 0, state: 'full' },
-  }[state];
-  await page.route('**/rest/v1/rpc/bw_capacity_status', (r) => r.fulfill({ contentType: 'application/json', body: JSON.stringify(cap) }));
-  await page.route('**/rest/v1/rpc/bw_join_waitlist', (r) => r.fulfill({ contentType: 'application/json', body: '{"ok":true,"position":37}' }));
 }
 
 async function misses(page: Page) {
@@ -56,42 +63,30 @@ for (const lang of ['it', 'es'] as const) {
   for (const p of PAGES) {
     test(`/${lang}/${p}: every script-written text is translated`, async ({ page }, info) => {
       test.skip(info.project.name !== 'site-desktop', 'one browser is enough for text');
-      test.setTimeout(120_000);
-      await stubNetwork(page, 'open');
+      if (!process.env.BW_I18N_ALL) test.fixme(`${lang}/${p}` in KNOWN_MISSES, `site bug: ${KNOWN_MISSES[`${lang}/${p}`]}`);
+      test.setTimeout(p === '' ? 180_000 : 120_000); // the home is 25k px tall
+      await stubNetwork(page);
+      // Stay on the page: a control that opens another page (the Academy) would take the misses with it.
+      // A navigation answered 204 No Content leaves the browser where it is.
+      let loaded = false;
+      await page.route('**/*', (r) => (loaded && r.request().isNavigationRequest() && r.request().frame() === page.mainFrame() ? r.fulfill({ status: 204, body: '' }) : r.fallback()));
       await page.goto(`/${lang}/${p}`);
+      loaded = true;
+      const url = page.url();
       await expect(page.locator('html')).toHaveAttribute('data-lang-checked', /.+/);
-      // Scroll through, so scroll-driven scenes write their text.
+      // The home's hero sentence changes by itself every 4.6 s while the visitor stays on top: watch it go round.
+      if (p === '') await page.waitForTimeout(15_000);
+      // Then the controls of the first screen (the home's sentence picker hides once scrolled past),
+      // then scroll through, so scroll-driven scenes write their text.
+      await useControls(page, 'main');
+      await page.evaluate(() => window.scrollTo(0, 0));
       const h = await page.evaluate(() => document.documentElement.scrollHeight);
-      for (let y = 0; y < h; y += 500) { await page.mouse.wheel(0, 500); await page.waitForTimeout(60); }
-      await useControls(page, '#try-demo');
-      await useControls(page, '#rack');
-      await useControls(page, '#roles');
-      await useControls(page, '[data-flow]');
+      for (let y = 0; y < h; y += 800) { await page.evaluate((top) => window.scrollTo(0, top), y); await page.waitForTimeout(60); }
+      // Every control of the page: the home's sentence picker and tabs, the feature demos, the roles, the flows.
+      await useControls(page, 'main');
       await page.waitForTimeout(600);
+      expect(page.url()).toBe(url);
       expect(await misses(page)).toEqual([]);
-    });
-  }
-
-  for (const state of ['invites', 'full'] as const) {
-    test(`/${lang}/get/ with capacity ${state}: counter and waitlist are translated`, async ({ page }, info) => {
-      test.skip(info.project.name !== 'site-desktop', 'one browser is enough for text');
-      await stubNetwork(page, state);
-      await page.goto(`/${lang}/get/`);
-      await expect(page.locator('html')).toHaveAttribute('data-lang-checked', /.+/);
-      await page.waitForTimeout(400);
-      const form = page.locator('[data-beta-form="waitlist"]');
-      if (await form.isVisible()) {
-        await form.locator('button[type="submit"]').click();
-        await form.locator('input[name="email"]').fill('not-an-email');
-        await form.locator('input[name="email"]').blur();
-        await form.locator('input[name="email"]').fill('someone@example.com');
-        await form.locator('button[type="submit"]').click();
-        await expect(form.locator('[data-form-done]')).toBeVisible();
-      }
-      const onGet = await misses(page);
-      await page.goto(`/${lang}/`);
-      await page.waitForTimeout(400);
-      expect([...onGet, ...(await misses(page))]).toEqual([]);
     });
   }
 }

@@ -1,12 +1,11 @@
 /**
- * The menu (2026-11): "The index" on wide screens, an accordion on the phone
- * sheet, one information architecture for both.
- * - Three verbs in the order of a band's week, then "Built in"; the pages
- *   keep their names.
- * - Desktop panel: every page and its one-liner in the markup (nothing waits
- *   for a hover), a button with aria-expanded, no preview image.
- * - Sheet: account first, the four groups as an accordion, four chips, the
- *   language last, the app pinned under the scroll area.
+ * The menu (the new site, 12-11): one list in the header that is also the
+ * phone's menu (the burger opens it, core/frame.ts), and the footer that lists
+ * every tool by group. One information architecture for both:
+ * - three verbs in the order of a band's week, then "Built in"; the pages keep
+ *   their names;
+ * - the header: the app, what's coming, pricing, the Academy, Log in, and
+ *   Start free.
  * Behaviour (open, close, keyboard, focus, current page): e2e/site/menu.spec.ts.
  */
 import { describe, expect, it } from 'vitest';
@@ -14,9 +13,7 @@ import { JSDOM } from 'jsdom';
 import { readFileSync, readdirSync, statSync } from 'fs';
 import path from 'path';
 import { CHANNELS, GROUPS, MENU, bySlug, channelsOf } from '../src/content/features';
-import { GENERATED } from '../src/content/render';
 import { PAGES as FILES, englishPage } from '../tools/pages';
-import { pageMain } from '../src/content/pageRender';
 import { it as IT } from '../src/i18n/dict/it';
 import { es as ES } from '../src/i18n/dict/es';
 
@@ -41,12 +38,14 @@ describe('information architecture', () => {
     expect(GROUPS).toEqual(MENU.map((g) => g.name));
   });
 
-  it('a channel hero says what the band is doing, then the page', () => {
+  it('a feature page leads back to the app page, where its group is an act', () => {
     for (const c of CHANNELS) {
-      const doc = new JSDOM(`<main>${pageMain(c.slug)}</main>`).window.document;
-      expect(text(doc.querySelector('.fhero__ch')), c.slug).toBe(`${c.group}${c.name}`);
-      expect(doc.querySelector('.fhero__ch .fhero__of')!.textContent).toBe(c.name);
+      const doc = new JSDOM(englishPage(`features/${c.slug}/index.html`)).window.document;
+      expect(doc.querySelector('.hero .back')!.getAttribute('href'), c.slug).toBe('/app/');
+      expect(doc.body.dataset.section, c.slug).toBe('app');
     }
+    const app = new JSDOM(englishPage('app/index.html')).window.document;
+    expect([...app.querySelectorAll('.act')].map((a) => [...a.querySelectorAll('.tool')].map((t) => (t as HTMLElement).dataset.s))).toEqual(MENU.map((g) => g.slugs));
   });
 
   it('Italian and Spanish have the groups and their promises', () => {
@@ -57,110 +56,43 @@ describe('information architecture', () => {
   });
 });
 
-describe('the header and the features panel', () => {
-  const doc = new JSDOM(englishPage('features/stage/index.html')).window.document;
-  const nav = doc.querySelector('header.nav')!;
-  const panel = doc.querySelector('#rack-panel')!;
+describe('the header', () => {
+  const nav = (rel: string) => new JSDOM(englishPage(rel)).window.document.querySelector('header.nav')!;
 
-  it('Features is a button that says whether its panel is open; the deck ends with FAQ', () => {
-    const btn = nav.querySelector('[data-rack-btn]')!;
-    expect(btn.tagName).toBe('BUTTON');
-    expect(btn.getAttribute('aria-expanded')).toBe('false');
-    expect(btn.getAttribute('aria-controls')).toBe('rack-panel');
-    expect([...nav.querySelectorAll('.nav__deck .nav__item')].map(text)).toEqual(['Features', 'How it works', 'Guide', 'Pricing', 'FAQ']);
-    expect(nav.querySelector('.nav__deck a[href="/faq/"]')).not.toBeNull();
-  });
-
-  it('keeps the account and the app where they were: Log in, Sign up, Get the app → /get/', () => {
-    expect(text(nav.querySelector('.nav__login'))).toBe('Log in');
-    expect(text(nav.querySelector('.nav__signup[data-web-door]'))).toMatch(/^Sign up/);
-    expect(nav.querySelector('.nav__cta')!.getAttribute('href')).toBe('/get/');
-    expect(text(nav.querySelector('.nav__cta'))).toMatch(/^Get the app/);
-  });
-
-  it('shows the four groups as columns, every page a link with its one-liner, in the menu’s order', () => {
-    expect(panel.hasAttribute('hidden')).toBe(true);
-    const cols = [...panel.querySelectorAll('.mm__cols > section.mm__g')];
-    expect(cols.map((c) => [text(c.querySelector('.mm__n')), text(c.querySelector('h2.mm__t')), text(c.querySelector('.mm__p'))]))
-      .toEqual(MENU.map((g) => [g.no, g.name, g.promise]));
-    cols.forEach((col, i) => {
-      const rows = [...col.querySelectorAll('ul.mm__list > li > a.mm__row')];
-      expect(rows.map((a) => a.getAttribute('href'))).toEqual(MENU[i].slugs.map((s) => `/features/${s}/`));
-      expect(rows.map((a) => [text(a.querySelector('.mm__name')), text(a.querySelector('.mm__line'))])).toEqual(channelsOf(MENU[i]).map((c) => [c.name, c.line]));
-      // Named by its heading, for a screen reader moving by region.
-      expect(col.getAttribute('aria-labelledby')).toBe(col.querySelector('h2')!.id);
-    });
-    expect(panel.querySelectorAll('a.mm__row')).toHaveLength(11);
-  });
-
-  it('ends with the way to all eleven, and has no preview image any more', () => {
-    const all = panel.querySelector('.mm__foot a.mm__all')!;
-    expect(text(all)).toBe('All eleven on one page');
-    expect(all.getAttribute('href')).toBe('/#rack');
-    expect(panel.querySelector('img, .crop, .fp__preview, [data-fp-crop]')).toBeNull();
-    expect(doc.querySelector('[data-rack-scrim]')!.hasAttribute('hidden')).toBe(true);
-  });
-});
-
-describe('the menu sheet', () => {
-  const doc = new JSDOM(englishPage('features/stage/index.html')).window.document;
-  const sheet = doc.querySelector('#menu[data-menu]')!;
-  const scroll = sheet.querySelector('[data-menu-scroll]')!;
-
-  it('runs in this order: account, the four groups, four chips, the language; the app is pinned under it', () => {
-    expect([...sheet.children].map((el) => el.className)).toEqual(['sheet__scroll', 'sheet__cta']);
-    const order = [...scroll.children].map((el) => el.className.split(' ').pop());
-    expect(order).toEqual(['sheet__acct', 'sheet__web', 'acc', 'sheet__util', 'sheet__end']);
-    expect([...scroll.querySelectorAll('.sheet__acct a')].map(text)).toEqual(['Log in', 'Sign up', 'Join the waitlist']);
-    expect([...scroll.querySelectorAll('.sheet__util a')].map((a) => [text(a), a.getAttribute('href')])).toEqual([
-      ['How it works', '/#night'], ['Guide', 'https://app.bandwith.fun/academy/en/'], ['Pricing', '/pricing/'], ['FAQ', '/faq/'],
+  it('the app, what is coming, pricing, the Academy, then Log in; Start free beside it', () => {
+    const n = nav('index.html');
+    expect([...n.querySelectorAll('#menu > a')].map((a) => [text(a), a.getAttribute('href')])).toEqual([
+      ['The app', '/app/'], ['Community Next', '/#sub'], ['Agencies Coming', '/#agency'], ['Pricing', '/pricing/'],
+      ['Academy', 'https://app.bandwith.fun/academy/en/'], ['Log in', 'https://app.bandwith.fun/?bw_screen=sign-in'],
     ]);
-    // The language switch is the last thing in the scroll area.
-    expect(scroll.lastElementChild!.innerHTML).toContain('<!--@lang-switch-->'); // filled per page and language by tools/i18n.ts
-    const cta = sheet.querySelector('.sheet__cta a.btn--lime')!;
-    expect(text(cta)).toMatch(/^Get the app/);
-    expect(cta.getAttribute('href')).toBe('/get/');
-    // One lime button in the sheet.
-    expect(sheet.querySelectorAll('.btn--lime')).toHaveLength(1);
-  });
-
-  it('is an accordion: each group a button that controls a hidden list of its pages', () => {
-    const groups = [...scroll.querySelectorAll('[data-acc-group]')];
-    expect(groups).toHaveLength(4);
-    groups.forEach((g, i) => {
-      const btn = g.querySelector('button[data-acc-btn]')!;
-      const list = g.querySelector('[data-acc-panel]')!;
-      expect(btn.getAttribute('aria-expanded')).toBe('false');
-      expect(btn.getAttribute('aria-controls')).toBe(list.id);
-      expect(list.getAttribute('aria-labelledby')).toBe(btn.id);
-      expect(list.hasAttribute('hidden')).toBe(true);
-      expect(text(btn.querySelector('.acc__t'))).toBe(MENU[i].name);
-      expect(text(btn.querySelector('.acc__p'))).toBe(MENU[i].promise);
-      expect([...list.querySelectorAll('a.acc__row')].map((a) => [a.getAttribute('href'), text(a.querySelector('b')), text(a.querySelector('em'))]))
-        .toEqual(channelsOf(MENU[i]).map((c) => [`/features/${c.slug}/`, c.name, c.line]));
-    });
+    expect(text(n.querySelector(':scope > a.btn[data-web-cta]'))).toBe('Start free');
+    expect(n.querySelectorAll(':scope > a.btn')).toHaveLength(1);
+    const b = n.querySelector('#burger')!;
+    expect([b.getAttribute('aria-controls'), b.getAttribute('aria-expanded'), b.getAttribute('aria-label')]).toEqual(['menu', 'false', 'Menu']);
   });
 
   it('is the same on every page', () => {
-    for (const rel of Object.values(FILES)) {
-      const d = new JSDOM(englishPage(rel)).window.document;
-      expect(d.querySelectorAll('#menu [data-acc-group]').length, rel).toBe(4);
-      expect(d.querySelectorAll('#rack-panel a.mm__row').length, rel).toBe(11);
-    }
+    const first = nav('index.html').outerHTML;
+    for (const rel of Object.values(FILES)) expect(nav(rel).outerHTML, rel).toBe(first);
+  });
+});
+
+describe('the footer', () => {
+  it('lists every tool by group, in the menu’s order, then BandWith’s own pages', () => {
+    const doc = new JSDOM(englishPage('features/money/index.html')).window.document;
+    const groups = [...doc.querySelectorAll('footer.ft .ft1 > section')];
+    expect(groups.slice(0, MENU.length).map((g) => [text(g.querySelector('h2')), [...g.querySelectorAll('a')].map((a) => a.getAttribute('href'))]))
+      .toEqual(MENU.map((g) => [g.name, channelsOf(g).map((c) => `/features/${c.slug}/`)]));
+    expect(text(groups[MENU.length].querySelector('h2'))).toBe('BandWith');
   });
 });
 
 describe('the old menu is gone', () => {
-  it('no hover preview, no four departments, in markup, script or styles', () => {
-    const walk = (d: string): string[] => readdirSync(d).flatMap((f) => {
-      const p = path.join(d, f);
-      return statSync(p).isDirectory() ? walk(p) : [p];
-    });
-    const files = [...walk(path.join(SITE, 'src')), ...walk(path.join(SITE, 'partials'))].filter((f) => /\.(css|ts|html)$/.test(f));
-    for (const f of files) {
-      const src = readFileSync(f, 'utf8');
-      expect(src, path.relative(SITE, f)).not.toMatch(/fp__|data-fp\b|data-fp-|menu__row|menu__links|menu__label/);
-    }
-    expect(GENERATED['feature-panel']()).not.toMatch(/Business|Everywhere/);
+  it('no sheet, no features panel, no preview, in markup, script or styles', () => {
+    const files = (d: string): string[] => readdirSync(d).flatMap((f) => { const p = path.join(d, f); return statSync(p).isDirectory() ? files(p) : [p]; });
+    const html = Object.values(FILES).map((rel) => englishPage(rel)).join('');
+    expect(html).not.toMatch(/data-menu|nav__deck|sheet__|data-features-panel/);
+    const pages = files(path.join(SITE, 'src/pages')).map((f) => readFileSync(f, 'utf8')).join('');
+    expect(pages).not.toMatch(/styles\/menu\.css|ui\/nav'/);
   });
 });

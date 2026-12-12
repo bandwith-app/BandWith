@@ -229,10 +229,10 @@ export function initChatDemo(root: HTMLElement | null, reduce: boolean) {
       later(1700, () => say('Leo M. and Nico have it · Tom is offline, so the ticks wait for him'));
       later(3400, () => { s.tomOnline = true; paintHead(); setStatus(t, m.id, 'delivered'); say('Tom comes online · <b>Delivered</b>, two grey ticks'); });
       later(4700, () => say('Leo M. and Nico read it · still grey until Tom does'));
-      later(6000, () => { setStatus(t, m.id, 'read'); say('Tom reads it · <b>Read</b>, two coloured ticks'); });
+      later(6000, () => { setStatus(t, m.id, 'read'); say('Tom reads it · <b>Read</b>, two colored ticks'); });
     } else {
       later(1500, () => { setStatus(t, m.id, 'delivered'); say(`<b>Delivered</b>, two grey ticks · it reached ${group ? 'everyone’s' : 'Leo’s'} phone`); });
-      later(2900, () => { setStatus(t, m.id, 'read'); say(`<b>Read</b>, two coloured ticks · ${group ? 'everyone' : 'Leo M.'} opened the chat`); });
+      later(2900, () => { setStatus(t, m.id, 'read'); say(`<b>Read</b>, two colored ticks · ${group ? 'everyone' : 'Leo M.'} opened the chat`); });
     }
     const who = group ? answerer(text, re?.from, s.sent) : 'leo';
     later(slow ? 7300 : 4100, () => {

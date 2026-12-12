@@ -1,5 +1,4 @@
-import { runChannelPage } from './channel';
-import '../styles/demos/calendar-gigs.css';
+import { runFeaturePage } from './feature';
 import { initCalendarGigsDemo } from '../ui/demos/calendar-gigs';
 
-runChannelPage(({ reduce }) => initCalendarGigsDemo(document.querySelector('[data-cg-demo]'), reduce));
+runFeaturePage((reduce) => initCalendarGigsDemo(document.querySelector('[data-cg-demo]'), reduce));

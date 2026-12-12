@@ -36,6 +36,8 @@ html.is-full .capblock__nums b { color: var(--personal); }
 .gdoor__head .door__ico { margin: 0; }
 .gdoor__no { margin: 0; color: #6b6a68; }
 .gdoor__name { margin: 12px 0 0; font-family: var(--font-display); font-weight: 700; text-transform: uppercase; font-size: clamp(34px, 3.2vw, 52px); line-height: .9; letter-spacing: -0.03em; }
+.gdoor [data-ios] { display: contents; }
+.gdoor [data-ios][hidden] { display: none; }
 .gdoor__line { margin: 0; font-size: 16px; line-height: 1.45; color: var(--ink-copy); }
 .gdoor__facts { list-style: none; margin: 4px 0 0; padding: 0; display: grid; }
 .gdoor__facts li { display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: 10px; padding: 12px 0; border-top: 1px solid rgba(0,0,0,.12); font-size: 15px; color: var(--ink-copy); }
@@ -163,3 +165,5 @@ html.is-full:not(.is-invites) .gdoor { opacity: .55; }
 .gdoors__grid > .gdoor:first-of-type { background: var(--lime); }
 .gdoors__grid > .gdoor:first-of-type .gdoor__no,
 .gdoors__grid > .gdoor:first-of-type .gdoor__line { color: #000; }
+/* 12-11: "SCARICALA DA GOOGLE PLAY" ran out of its button at 320px: it takes two lines. */
+@media (max-width: 400px) { .gdoor__act .btn { white-space: normal; text-align: center; text-wrap: balance; line-height: 1.15; padding: 10px 20px; } }

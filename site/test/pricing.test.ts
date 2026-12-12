@@ -10,7 +10,8 @@ import { JSDOM } from 'jsdom';
 import { FIGURES, PLANS, PLAN_ANSWERS, COMPARE, perMonth, yearlySaving } from '../src/content/pricing';
 import { pricingPage } from '../src/content/pricingRender';
 import { faqPage } from '../src/content/answersRender';
-import { englishPage } from '../tools/pages';
+import { PAGES, englishPage } from '../tools/pages';
+import { oldCss } from '../tools/oldCss';
 
 const SRC = readFileSync(path.resolve(__dirname, '../src/content/pricing.ts'), 'utf8');
 const doc = new JSDOM(`<main>${pricingPage()}</main>`).window.document;
@@ -70,12 +71,12 @@ describe('pricing page', () => {
     expect(doc.body.textContent).not.toMatch(/Chosen in the app/);
   });
 
-  it('is in the header, the menu and the footer of every page', () => {
-    const html = englishPage('index.html');
-    const page = new JSDOM(html).window.document;
-    expect(page.querySelector('.nav__deck a[href="/pricing/"]')).not.toBeNull();
-    expect(page.querySelector('.sheet__util a[href="/pricing/"]')).not.toBeNull();
-    expect(page.querySelector('.foot a[href="/pricing/"]')).not.toBeNull();
+  it('is in the header (the same list is the menu on phones) and the footer of every page', () => {
+    for (const rel of Object.values(PAGES)) {
+      const page = new JSDOM(englishPage(rel)).window.document;
+      expect(page.querySelector('.nav #menu a[href="/pricing/"]'), rel).not.toBeNull();
+      expect(page.querySelector('footer.ft a[href="/pricing/"]'), rel).not.toBeNull();
+    }
   });
 
   it('says how paying works and links the refund policy', () => {
@@ -126,6 +127,15 @@ describe('pricing page: monthly or yearly', () => {
     expect(perMonth('$249')).toBe('$20.75');
   });
 
+  // 12-11: the old styles are nested whole inside `.old{…}`, and the page's <main> IS that element: as written,
+  // `.old main:has(#period-month:checked) .p-year` matched nothing and the switch changed no price on the live page.
+  it('in the built stylesheet the switch rules hang on the nest itself, not on a <main> inside it', () => {
+    const css = oldCss();
+    expect(css).toMatch(/&:has\(#period-month:checked\)[^{]*\.p-year\s*\{[^}]*display:\s*none/);
+    expect(css).toMatch(/&:has\(#period-month:checked\)[^{]*\.p-month\s*\{[^}]*display:/);
+    expect(css).not.toMatch(/(^|[\s,{}])main(?![\w-])[^{}]*\{/);
+  });
+
   it('the switch shows one period at a time with CSS alone, and moves nothing for reduced motion', () => {
     expect(PAGE_CSS).toMatch(/:has\(#period-month:checked\)[^{]*\.p-year\s*\{[^}]*display:\s*none/);
     expect(PAGE_CSS).toMatch(/\.p-month\s*\{[^}]*display:\s*none/);
@@ -158,8 +168,14 @@ describe('pricing page: founding bands', () => {
     expect(found?.querySelectorAll('input')).toHaveLength(0);
   });
 
+  it('the head note: paid plans in January, founding = a gig or rehearsal before paid plans start (owner, 12-11)', () => {
+    expect(doc.querySelector('.prhead__note')?.textContent).toBe(
+      `Start free, no card. Paid plans start in January. Founding bands (a gig or rehearsal before paid plans start) get ${FIGURES.founding.months} months of Pro free when they do.`,
+    );
+  });
+
   it('says who qualifies and the three steps', () => {
-    expect(found?.textContent).toMatch(/at least one rehearsal or gig during the beta/);
+    expect(found?.textContent).toMatch(/at least one rehearsal or gig before paid plans start/);
     expect(found?.textContent).toMatch(/No minimum number of members/);
     const steps = [...(found?.querySelectorAll('.prfound__steps > li') ?? [])].map((li) => li.textContent);
     expect(steps).toHaveLength(3);

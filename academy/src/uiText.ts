@@ -9,7 +9,7 @@ import type { Lang } from './langs';
 export type Dict = Record<string, string>;
 
 const IT: Dict = {
-  Features: 'Funzioni',
+  'The app': 'L’app',
   Pricing: 'Prezzi',
   'Start free': 'Inizia gratis',
   Menu: 'Menu',
@@ -83,7 +83,7 @@ const IT: Dict = {
 };
 
 const ES: Dict = {
-  Features: 'Funciones',
+  'The app': 'La app',
   Pricing: 'Precios',
   'Start free': 'Empieza gratis',
   Menu: 'Menú',
@@ -157,7 +157,7 @@ const ES: Dict = {
 };
 
 const FR: Dict = {
-  Features: 'Fonctionnalités',
+  'The app': 'L’app',
   Pricing: 'Tarifs',
   'Start free': 'Commencer gratuitement',
   Menu: 'Menu',
@@ -231,7 +231,7 @@ const FR: Dict = {
 };
 
 const DE: Dict = {
-  Features: 'Funktionen',
+  'The app': 'Die App',
   Pricing: 'Preise',
   'Start free': 'Kostenlos starten',
   Menu: 'Menü',
@@ -305,7 +305,7 @@ const DE: Dict = {
 };
 
 const PT: Dict = {
-  Features: 'Recursos',
+  'The app': 'O app',
   Pricing: 'Preços',
   'Start free': 'Começar grátis',
   Menu: 'Menu',

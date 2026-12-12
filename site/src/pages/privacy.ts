@@ -1,5 +1,4 @@
-import { runChannelPage } from './channel';
-import '../styles/roles.css';
+import { runFeaturePage } from './feature';
 import { initRoles } from '../ui/roles';
 
-runChannelPage(({ reduce }) => initRoles(document.querySelector('[data-roles]'), reduce));
+runFeaturePage((reduce) => initRoles(document.querySelector('[data-roles]'), reduce));

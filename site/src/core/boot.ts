@@ -13,7 +13,6 @@ import { clock } from '../motion/clock';
 import { dotSvg } from '../ui/dotText';
 import { initNav } from '../ui/nav';
 import { initFootEq } from '../ui/footEq';
-import { renderCapacity } from './capacity';
 import { initCrops } from '../ui/crop';
 import { initLangSuggest } from '../ui/langSuggest';
 import { initConsent } from '../ui/consent';
@@ -169,7 +168,6 @@ export function finish(ctx: Ctx) {
   const nav = document.querySelector<HTMLElement>('[data-nav]');
   if (nav) initNav({ nav, reduce, time: () => clock.time(), lock: (on) => { if (on) lenis?.stop(); else lenis?.start(); } });
 
-  void renderCapacity().then(() => ScrollTrigger.refresh());
   // One question at a time: the language first, then analytics cookies.
   initConsent(initLangSuggest());
   // Demo and app-link events, sent only after a yes (core/track.ts).

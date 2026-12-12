@@ -12,6 +12,10 @@ import { homeAnswers, faqPage } from './answersRender';
 import { pricingPage } from './pricingRender';
 import { deviceOf, doorOrder, isPhone } from '../core/device';
 import { INAPP_CLOSED_KEY, chromeIntentUrl, inAppBrowser } from '../core/inApp';
+import * as H from './home';
+import { ASK } from './homeData';
+import { homeAcademy, ACADEMY_COUNT } from './homeAcademy';
+import { featurePage, appActs } from './featurePage';
 
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const accentVar = (c: Channel) => `var(--${c.accent === 'rehearsal' ? 'rehearsal-ink' : c.accent})`;
@@ -197,4 +201,27 @@ export const GENERATED: Record<string, (arg?: string) => string> = {
   'door-order': doorOrderScript,
   'made-by': () => madeBy(),
   'inapp-bar': inAppBar,
+  // Home (content/home.ts): every word in the page, the scripts only animate it.
+  'home-pick': H.heroPick,
+  'home-six': H.sixThread,
+  'home-when': H.sixWhen,
+  'home-chapters': H.filmChapters,
+  'home-pads': H.padsKit,
+  'home-tools': () => JSON.stringify(H.TOOLS).replace(/</g, '\\u003c'),
+  'home-patch': H.patchRig,
+  'home-feeds': H.pageFeeds,
+  'home-site': H.pageSite,
+  'home-sen': () => H.askSentence(ASK[0]),
+  'home-tabs': H.subTabs,
+  'home-pins': () => H.askPins(ASK[0]),
+  'home-rq': H.agencyQuestion,
+  'home-grid': () => H.agencyGrid(),
+  'home-grid-text': H.agencySummary,
+  'home-plans': H.homePlans,
+  'home-academy': homeAcademy,
+  'foot-tools': H.footTools,
+  'home-what': H.homeWhat,
+  feature: (slug) => featurePage(slug ?? ''),
+  'app-acts': appActs,
+  'academy-count': () => String(ACADEMY_COUNT),
 };

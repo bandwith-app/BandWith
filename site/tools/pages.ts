@@ -5,11 +5,13 @@
 import { readFileSync } from 'fs';
 import path from 'path';
 import { GENERATED } from '../src/content/render';
+import { withIcons } from '../src/look/icons';
 
 export const SITE_ROOT = path.resolve(__dirname, '..');
 
 export const PAGES: Record<string, string> = {
   home: 'index.html',
+  app: 'app/index.html',
   calendarGigs: 'features/calendar-gigs/index.html',
   quotesContracts: 'features/quotes-contracts/index.html',
   money: 'features/money/index.html',
@@ -37,7 +39,7 @@ const once = (html: string) =>
   html
     .replace(/<!--#([a-z-]+)-->/g, (_, name: string) => read(name))
     .replace(/<!--@([a-z-]+)(?::([a-z-]+))?-->/g, (m, name: string, arg?: string) => GENERATED[name]?.(arg) ?? m);
-export const fillPartials = (html: string) => once(once(html));
+export const fillPartials = (html: string) => withIcons(once(once(html)));
 
 /** A page's English HTML with its partials filled. */
 export const englishPage = (rel: string) => fillPartials(readFileSync(path.resolve(SITE_ROOT, rel), 'utf8'));

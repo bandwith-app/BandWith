@@ -34,6 +34,8 @@ export { AI_CRAWLERS, robotsAllows } from './crawl';
 
 export const ACADEMY_ORIGIN = 'https://app.bandwith.fun';
 const SITE_ORIGIN = 'https://bandwith.fun';
+/** A page of bandwith.fun in the reader's language when the site has it (English, Italian, Spanish), else in English. */
+const siteHref = (lang: string, page: string) => `${SITE_ORIGIN}${lang === 'it' || lang === 'es' ? `/${lang}` : ''}/${page}`;
 
 /**
  * schema.org nodes shared with the product site (site/, bandwith.fun): the
@@ -322,7 +324,7 @@ ${jsonLd(s.graph)}
 </head>
 <body class="ac">
 <header class="sn" id="sn"><a class="sn__logo" href="https://bandwith.fun/" aria-label="BandWith">${LOGO}<span>BandWith</span></a>
-<nav class="sn__menu" id="sn-menu" aria-label="BandWith"><a href="https://bandwith.fun/#rack">${esc(t(c, 'Features'))}</a><a href="https://bandwith.fun/pricing/">${esc(t(c, 'Pricing'))}</a><a href="${pathOf(lang, '')}" aria-current="page">Academy</a><a href="${pathOf(lang, 'faq')}">${esc(t(c, 'FAQ'))}</a><a href="${pathOf(lang, 'glossary')}">${esc(t(c, 'Glossary'))}</a></nav>
+<nav class="sn__menu" id="sn-menu" aria-label="BandWith"><a href="${siteHref(lang, 'app/')}">${esc(t(c, 'The app'))}</a><a href="${siteHref(lang, 'pricing/')}">${esc(t(c, 'Pricing'))}</a><a href="${pathOf(lang, '')}" aria-current="page">Academy</a><a href="${pathOf(lang, 'faq')}">${esc(t(c, 'FAQ'))}</a><a href="${pathOf(lang, 'glossary')}">${esc(t(c, 'Glossary'))}</a></nav>
 <a class="sn__btn" href="/">${esc(t(c, 'Start free'))}</a><button class="sn__burger" id="sn-burger" type="button" aria-expanded="false" aria-controls="sn-menu" aria-label="${esc(t(c, 'Menu'))}"><i></i><i></i></button></header>
 <main class="main main--${s.kind === 'index' ? 'home' : s.kind}" id="main">
 ${withSearch(s.main, `<a class="gopen" href="${interactive}">${SEARCH}<span>${esc(t(c, 'Search the Academy'))}</span></a>`)}

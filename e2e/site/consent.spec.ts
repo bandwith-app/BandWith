@@ -30,6 +30,8 @@ async function visit(page: Page, path: string, country: string | null = null) {
   await page.route('**/rest/v1/rpc/**', (r) => r.fulfill({ contentType: 'application/json', body: '{"cap":300,"reserved":45,"taken":142,"public_left":113,"invite_left":158,"state":"open"}' }));
   await page.route(/google-analytics\.com\/(g|mp)\/collect/, (r) => r.fulfill({ status: 204, body: '' }));
   await page.goto(path);
+  // On a phone the card waits until the first screen (and its Start free) is scrolled past.
+  await page.evaluate(() => scrollTo(0, innerHeight));
 }
 
 type Cmd = [string, ...unknown[]];
@@ -115,7 +117,8 @@ test.describe('analytics consent', () => {
   });
 
   test('the footer reopens the choice; a withdrawal switches GA off and removes its cookies', async ({ page }) => {
-    await visit(page, '/');
+    // The Get page: the footer is a short scroll away (the home's 3D pads, drawn in software here, make it slow).
+    await visit(page, '/get/');
     await page.locator(BANNER).locator('[data-consent="accept"]').click();
     await expect(page.locator(BANNER)).toBeHidden();
     // As GA would after a yes (the script is stubbed here).
@@ -138,6 +141,60 @@ test.describe('analytics consent', () => {
     await page.waitForTimeout(1000);
     expect(hits(page)).toEqual([]);
   });
+
+  test('on a phone the card waits below the first screen, so it never covers Start free', async ({ browser }) => {
+    const page = await browser.newPage({ viewport: { width: 375, height: 812 }, isMobile: true, hasTouch: true });
+    await page.route('**/api/geo', (r) => r.fulfill({ contentType: 'application/json', body: JSON.stringify({ country: null, region: '' }) }));
+    await page.goto('/');
+    await expect(page.locator('#cta')).toBeVisible();
+    await page.waitForTimeout(2500);
+    await expect(page.locator(`${BANNER}.is-in`)).toHaveCount(0);
+    await page.evaluate(() => scrollTo(0, innerHeight));
+    await expect(page.locator(BANNER)).toBeVisible();
+    await page.close();
+  });
+
+  test('on a computer too: the card waits below the first screen, and Start free can be pressed', async ({ browser }) => {
+    // 12-11: at 1280×720 the card sat on the hero's sentence and on Start free.
+    test.slow();
+    const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+    await page.route('**/api/geo', (r) => r.fulfill({ contentType: 'application/json', body: JSON.stringify({ country: null, region: '' }) }));
+    await page.goto('/');
+    await expect(page.locator('#cta')).toBeVisible();
+    await page.waitForTimeout(2500);
+    await expect(page.locator(`${BANNER}.is-in`)).toHaveCount(0);
+    await page.locator('#cta').click({ trial: true });
+    await page.evaluate(() => scrollTo(0, innerHeight));
+    await expect(page.locator(BANNER)).toBeVisible();
+    await page.close();
+  });
+
+  for (const [w, h] of [[390, 844], [1280, 720]] as const) {
+    test(`${w}×${h}: with the card still open, the footer's last row can be read above it`, async ({ browser }) => {
+      // 12-11: until a choice was made the card lay on Privacy, Terms, Cookie preferences and the languages.
+      const page = await browser.newPage({ viewport: { width: w, height: h } });
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      await page.route('**/api/geo', (r) => r.fulfill({ contentType: 'application/json', body: JSON.stringify({ country: null, region: '' }) }));
+      await page.goto('/pricing/');
+      await page.evaluate(() => scrollTo(0, innerHeight));
+      await expect(page.locator(`${BANNER}.is-in`)).toBeVisible();
+      await page.waitForTimeout(500);
+      await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
+      await page.waitForTimeout(400);
+      const over = await page.evaluate((sel) => {
+        const c = document.querySelector(sel)!.getBoundingClientRect();
+        return [...document.querySelectorAll<HTMLElement>('footer .ft2 a, footer .ft2 button')].filter((e) => e.getClientRects().length)
+          .filter((e) => { const r = e.getBoundingClientRect(); return r.left < c.right && c.left < r.right && r.top < c.bottom && c.top < r.bottom; }).map((e) => (e.textContent || '').trim());
+      }, BANNER);
+      expect(over).toEqual([]);
+      // Only a phone needs room under the footer: a computer's corner card leaves the row clear as it is.
+      if (w > 900) expect(await page.evaluate(() => getComputedStyle(document.body).paddingBottom)).toBe('0px');
+      await page.locator(`${BANNER} [data-consent="reject"]`).click();
+      await expect(page.locator(BANNER)).toHaveCount(0);
+      expect(await page.evaluate(() => getComputedStyle(document.body).paddingBottom)).toBe('0px');
+      await page.close();
+    });
+  }
 
   test('the language popup comes first, then the banner', async ({ page }) => {
     await visit(page, '/', 'ES');

@@ -16,6 +16,8 @@ import { PAGES, fillPartials } from './tools/pages';
 import { STUB, finalizePage, pageOf, translatorFor, writeMirrors, type Misses } from './tools/i18n';
 import { GIG_PAGE, INDEXED, NOT_FOUND, seoFiles } from './tools/seo';
 import { publicEnvError, publicEnvProblems } from './tools/env';
+import { academyIndex } from './src/content/homeAcademy';
+import { oldCssPlugin } from './tools/oldCss';
 
 const root = __dirname;
 const SHOTS = path.resolve(root, '../academy/public/shots');
@@ -73,6 +75,8 @@ function partials(): Plugin {
       if (missing.length) throw new Error(`bw-partials: built pages missing in ${outDir}: ${missing.join(', ')}`);
       const english = INDEXED.map((rel) => ({ rel, html: readFileSync(path.join(outDir, rel), 'utf8') }));
       for (const [name, body] of Object.entries(seoFiles(english))) writeFileSync(path.join(outDir, name), body);
+      // Home's Academy search box: the articles' titles and summaries, one small file per language (content/homeAcademy.ts).
+      for (const l of ['en', 'it', 'es'] as const) writeFileSync(path.join(outDir, `academy-index-${l}.js`), academyIndex(l));
       // For translators: every unit still in English on /it/ and /es/ (site/.i18n-missing.json).
       const list = [...misses].map(([text, pages]) => ({ text, pages: [...pages].sort() }));
       writeFileSync(path.resolve(root, '.i18n-missing.json'), JSON.stringify(list, null, 2) + '\n');
@@ -150,7 +154,7 @@ export default defineConfig({
   // The app's .env files (repo root): the site reads only VITE_SUPABASE_URL and
   // VITE_SUPABASE_PUBLISHABLE_KEY (public) for the beta counter and the waitlist.
   envDir: ENV_DIR,
-  plugins: [publicEnv(ENV_DIR), gigPage(), partials(), academyShots(), geoApi()],
+  plugins: [publicEnv(ENV_DIR), gigPage(), partials(), oldCssPlugin(), academyShots(), geoApi()],
   server: { port: 5180, host: '127.0.0.1' },
   preview: { port: 5181, host: '127.0.0.1' },
   build: {

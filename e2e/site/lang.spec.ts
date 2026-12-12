@@ -8,6 +8,9 @@ import { expect, test, type Page } from '@playwright/test';
  * Italy and Italian-speaking places suggest Italian, English-speaking
  * countries suggest English; only when that differs from the page's language.
  * Every other country: no suggestion. The choice (yes or no) is remembered.
+ * Then: the EN · IT · ES switcher, lang/title/hreflang/og:locale per page, and the
+ * longer Italian and Spanish words still fitting the hero and the header.
+ * (The waitlist's language test went with the waitlist, 12-11: BandWith is out of beta.)
  */
 
 const POPUP = '[data-lang-suggest]';
@@ -19,13 +22,8 @@ async function visit(page: Page, path: string, country: string | null, region = 
   await page.route('**/api/geo', (r) =>
     r.fulfill({ contentType: 'application/json', body: JSON.stringify({ country, region }) }),
   );
-  // No real Supabase from the tests: the counter stays open, the waitlist answers place 37.
-  await page.route('**/rest/v1/rpc/bw_capacity_status', (r) =>
-    r.fulfill({ contentType: 'application/json', body: JSON.stringify({ cap: 300, reserved: 45, taken: 142, public_left: 113, invite_left: 158, state: 'open' }) }),
-  );
-  await page.route('**/rest/v1/rpc/bw_join_waitlist', (r) =>
-    r.fulfill({ contentType: 'application/json', body: JSON.stringify({ ok: true, position: 37 }) }),
-  );
+  // No real Supabase from the tests (any call the page still makes is answered empty).
+  await page.route('**/rest/v1/**', (r) => r.fulfill({ contentType: 'application/json', body: 'null' }));
   await page.goto(path);
 }
 
@@ -155,7 +153,10 @@ test.describe('language switcher and pages', () => {
     test(`/${lang}/: lang, title, hreflang, og:locale and translated links`, async ({ page }) => {
       await visit(page, `/${lang}/`, null);
       await expect(page.locator('html')).toHaveAttribute('lang', lang);
-      const enTitle = 'BandWith · Run the band. Play the show.';
+      // The title is translated: not the English home's.
+      const enHtml = await (await page.request.get('/')).text();
+      const enTitle = /<title>([^<]*)<\/title>/.exec(enHtml)![1].replace(/&amp;/g, '&');
+      expect(enTitle).toContain('BandWith');
       await expect(page).not.toHaveTitle(enTitle);
       const alt = (h: string) => page.locator(`head link[rel="alternate"][hreflang="${h}"]`);
       await expect(alt('en')).toHaveAttribute('href', 'https://bandwith.fun/');
@@ -166,25 +167,15 @@ test.describe('language switcher and pages', () => {
       await expect(page.locator('head meta[property="og:locale"]')).toHaveAttribute('content', lang === 'it' ? 'it_IT' : 'es_ES');
       const desc = await page.locator('head meta[name="description"]').getAttribute('content');
       expect(desc).not.toContain('runs a working band');
-      // Site links stay in the language; the Guide opens in it.
-      await expect(page.locator(`a.btn[href="/${lang}/get/"]`).first()).toBeAttached();
-      await expect(page.locator('a[href="/get/"]')).toHaveCount(0);
-      // The Guide opens on its static page in the same language (never the app shell or a #/a/ fragment).
+      // Site links stay in the language (the header, the footer, the home); the Academy opens in it.
+      await expect(page.locator(`a[href="/${lang}/get/"]`).first()).toBeAttached();
+      await expect(page.locator(`header.nav a[href="/${lang}/pricing/"]`)).toHaveCount(1);
+      await expect(page.locator(`header.nav a[href="/${lang}/app/"]`)).toHaveCount(1);
+      await expect(page.locator('a[href="/get/"], a[href="/pricing/"], a[href="/app/"]')).toHaveCount(0);
+      // The Academy opens on its static page in the same language (never the app shell or a #/a/ fragment).
       const guide = await page.locator('a[href^="https://app.bandwith.fun/academy"]').evaluateAll((els) => els.map((a) => a.getAttribute('href') ?? ''));
       expect(guide.length).toBeGreaterThan(2);
       expect(guide.filter((h) => !new RegExp(`^https://app\\.bandwith\\.fun/academy/${lang}/(a/[a-z0-9-]+/)?$`).test(h))).toEqual([]);
-    });
-
-    test(`/${lang}/get/: the waitlist answers in the page's language`, async ({ page }) => {
-      await visit(page, `/${lang}/get/?capacity=full`, null);
-      const form = page.locator('[data-beta-form="waitlist"]');
-      await form.locator('input[name="email"]').fill('someone@example.com');
-      await form.locator('button[type="submit"]').click();
-      const done = form.locator('[data-form-done]');
-      await expect(done).toBeVisible();
-      await expect(done).toContainText('#37');
-      await expect(done).not.toContainText('in line');
-      await expect(done).toContainText(lang === 'it' ? 'in lista' : 'en la lista');
     });
   }
 
@@ -199,29 +190,51 @@ test.describe('language switcher and pages', () => {
 
 test.describe('longer words still fit', () => {
   for (const path of ['/', '/it/', '/es/']) {
-    test(`${path}: the hero headline isn't cut, the chips don't overlap, the nav holds its menu`, async ({ page }) => {
+    test(`${path}: every hero word fits the screen, the picks hold their words, the header holds its buttons`, async ({ page }) => {
+      // Reduced motion: the word never rotates by itself while it is measured.
+      await page.emulateMedia({ reducedMotion: 'reduce' });
       await visit(page, path, null);
-      await expect(page.locator('.hero__title')).toBeVisible();
-      await page.waitForTimeout(1500); // the headline's lines are cut by SplitText after the fonts load
-      const cut = await page.locator('.hero__title .line').evaluateAll((ls) =>
-        ls.filter((l) => l.scrollWidth > l.clientWidth + 1).map((l) => l.textContent));
-      expect(cut).toEqual([]);
-      const overlaps = await page.locator('.hero__picks .pick').evaluateAll((ps) => {
+      await expect(page.locator('.hero h1')).toBeVisible();
+      const picks = page.locator('#pick button');
+      await expect(picks).toHaveCount(4);
+      const vw = page.viewportSize()!.width;
+      // Each of the four endings (what a pick puts in the headline) is set as the word, the way the pick does,
+      // and each line of the headline (the long Italian and Spanish words included) must end inside the screen.
+      const words = (await picks.allTextContents()).map((w) => w.trim());
+      for (const word of words) {
+        const out = await page.evaluate(([w, max]) => {
+          const el = document.getElementById('word')!;
+          el.innerHTML = [...w].map((c) => `<span class="ch">${c}</span>`).join('');
+          return [...document.querySelectorAll('.hero h1 .l')]
+            .filter((l) => l.getBoundingClientRect().right > max + 1)
+            .map((l) => `${l.textContent} → ${Math.round(l.getBoundingClientRect().right)}`);
+        }, [word, vw] as const);
+        expect(out, `"${word}" runs off a ${vw}px screen`).toEqual([]);
+      }
+      // The four picks: none cuts its word, none sits over the next.
+      const bad = await picks.evaluateAll((bs) => {
         const out: string[] = [];
-        ps.forEach((p, i) => {
-          const next = ps[i + 1];
-          if (!next) return;
-          const range = document.createRange();
-          range.selectNodeContents(p);
-          if (range.getBoundingClientRect().right > next.getBoundingClientRect().left + 1) out.push(`${p.textContent} | ${next.textContent}`);
+        bs.forEach((b, i) => {
+          if (b.scrollWidth > b.clientWidth + 1) out.push(`cut: ${b.textContent}`);
+          const next = bs[i + 1];
+          if (next && next.getBoundingClientRect().top === b.getBoundingClientRect().top
+            && b.getBoundingClientRect().right > next.getBoundingClientRect().left + 1) out.push(`${b.textContent} | ${next.textContent}`);
         });
         return out;
       });
-      expect(overlaps).toEqual([]);
-      // The nav keeps its menu button inside the bar.
-      const nav = await page.locator('[data-nav]').boundingBox();
-      const menu = await page.locator('[data-menu-btn]').boundingBox();
-      if (nav && menu && (await page.locator('[data-menu-btn]').isVisible())) expect(menu.x + menu.width).toBeLessThanOrEqual(nav.x + nav.width + 1);
+      expect(bad).toEqual([]);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+      // The header pill keeps its main button and (on phones) the menu button inside it, the button on one line.
+      const pill = await page.evaluate(() => {
+        const nav = document.querySelector('header.nav')!.getBoundingClientRect();
+        const els = [...document.querySelectorAll<HTMLElement>('header.nav > a.btn, #burger')].filter((e) => e.offsetParent !== null);
+        return { n: els.length, bad: els.filter((e) => {
+          const r = e.getBoundingClientRect();
+          return r.right > nav.right + 1 || r.left < nav.left - 1 || e.scrollWidth > e.clientWidth + 1 || r.height >= 70;
+        }).map((e) => e.textContent!.trim() || e.id) };
+      });
+      expect(pill.n).toBeGreaterThan(0);
+      expect(pill.bad).toEqual([]);
     });
   }
 });

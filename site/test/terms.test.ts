@@ -5,7 +5,8 @@ import { FIGURES, FOUNDING } from '../src/content/pricing';
 
 /**
  * Terms §6 and the pricing page describe founding bands the same way: any band
- * that used the beta (no minimum number of members), Pro free for the founding
+ * that created a rehearsal or gig before paid plans start (owner, 12-11: "Prima di gennaio";
+ * plan_settings.founding_rules.launch_date), no minimum number of members, Pro free for the founding
  * months, then the founding price for as long as the subscription stays active.
  * The Terms carry no prices: those live on the pricing page.
  */
@@ -26,8 +27,11 @@ describe('Terms §6: founding bands', () => {
   it('defines a founding band as the pricing page does, with no minimum number of members', () => {
     const text = item('Founding bands.');
     const definition = FOUNDING.who.split('. ')[0] + '.';
-    expect(definition).toBe('A band that created at least one rehearsal or gig during the beta is a founding band.');
-    expect(text.startsWith(definition)).toBe(true);
+    expect(definition).toBe('A band that created at least one rehearsal or gig before paid plans start is a founding band.');
+    // The same sentence in the Terms, which also give the planned month.
+    expect(text.replace(' (planned for January 2027)', '').startsWith(definition)).toBe(true);
+    expect(text).toContain('before paid plans start (planned for January 2027)');
+    expect(TERMS).not.toMatch(/\bbeta\b/i);
     expect(FOUNDING.who).toMatch(/No minimum number of members/);
     expect(text).not.toMatch(/members|minimum/i);
   });

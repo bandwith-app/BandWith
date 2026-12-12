@@ -1,5 +1,6 @@
 import { gsap } from 'gsap';
 import { clock12 } from '../../core/time';
+import { th } from '../../i18n/runtime';
 
 /**
  * Try it: create a gig in three steps as Leo (admin), then see what reaches
@@ -130,7 +131,7 @@ export function initCalendarGigsDemo(root: HTMLElement | null, reduce: boolean) 
     const free = s.day ? freeOn(s.day) : null;
     const c = s.day ? conflict(s.day) : null;
     const status = free == null ? '' : `<p class="cgp__free" data-heat="${heat(free)}" role="status"><i aria-hidden="true"></i>${free >= ROSTER.length ? `${free} of ${ROSTER.length} free · no conflicts` : `${free} of ${ROSTER.length} free`}</p>`;
-    const warn = c ? `<p class="cgp__warn" role="status"><svg class="ico" aria-hidden="true"><use href="#i-zap"/></svg><span>${c.text}${c.next ? ` — <button type="button" data-k="nf" data-act="day" data-day="${c.next}">${c.nextLabel}</button> is free.` : ` — ${c.nextLabel} is free.`}</span></p>` : '';
+    const warn = c ? `<p class="cgp__warn" role="status"><svg class="ico" aria-hidden="true"><use href="#i-zap"/></svg><span data-i18n-skip>${th(`${c.text}${c.next ? ` — <button type="button" data-k="nf" data-act="day" data-day="${c.next}">${c.nextLabel}</button> is free.` : ` — ${c.nextLabel} is free.`}`)}</span></p>` : '';
     return `<p class="cgp__lbl">Venue / location</p><p class="cgp__venue"><svg class="ico" aria-hidden="true"><use href="#i-map-pin"/></svg><span><b>Glenwood Manor</b>14 Orchard Rd, Rhinebeck, NY</span></p>` +
       `<p class="cgp__lbl">Event date</p><div class="cgp__short" role="group" aria-label="Shortcuts">` +
       [['Today', TODAY], ['Tomorrow', TODAY + 1], ['Weekend', 21]].map(([l, d]) => `<button type="button" data-k="sc-${l}" data-act="day" data-day="${d}">${l}</button>`).join('') + `</div>` +
@@ -235,7 +236,8 @@ export function initCalendarGigsDemo(root: HTMLElement | null, reduce: boolean) 
         const d = Number(b.dataset.day);
         s = { ...s, day: d };
         const c = conflict(d);
-        say(c ? `${c.text} · pick ${c.nextLabel} instead` : `<b>${dateLong(d)}</b> · ${freeOn(d)} of ${ROSTER.length} free`);
+        const free = freeOn(d);
+        say(c ? `${c.text} · pick ${c.nextLabel} instead` : free == null ? `<b>${dateLong(d)}</b> · in the past` : `<b>${dateLong(d)}</b> · ${free} of ${ROSTER.length} free`);
         render();
         phone.querySelector<HTMLElement>(`[data-day="${d}"].cgd`)?.focus({ preventScroll: true });
         return;

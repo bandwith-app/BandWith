@@ -5,7 +5,7 @@
    ══════════════════════════════════════════════════════════════════ */
 
 .faq { padding-bottom: calc(var(--section-y) + var(--radius)); }
-.faq__grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); gap: 40px 64px; }
+.faq__grid { display: grid; grid-template-columns: minmax(min-content, 1fr) minmax(0, 1.3fr); gap: 40px 64px; }
 .faq__list details { border-top: 1px solid var(--line); }
 .faq__list details:last-child { border-bottom: 1px solid var(--line); }
 .faq__list summary { position: relative; display: block; padding: 22px 48px 22px 0; cursor: pointer; list-style: none; font-family: var(--font-display); font-weight: 700; font-size: 21px; line-height: 1.15; text-transform: uppercase; letter-spacing: -0.01em; }
@@ -32,13 +32,14 @@
 
 /* /faq/ */
 .faqp__head { padding: calc(var(--nav-h) + clamp(64px, 12vh, 120px)) 0 clamp(40px, 6vh, 64px); }
-.faqp__title { font-size: clamp(56px, 10vw, 168px); }
+/* 12-11: "RESPUESTAS." and "ANSWERED." ran off a 320px phone: the size follows the width below 430px. */
+.faqp__title { font-size: max(min(13vw, 56px), min(10vw, 168px)); }
 .faqp__lead { margin: 32px 0 0; max-width: 34em; }
 .faqp__more { margin: 20px 0 0; color: var(--fg-2); }
 .faqp__more a { color: var(--lime); }
 .faqp { padding-top: 0; }
 .faqp__groups { display: grid; gap: clamp(56px, 8vh, 96px); }
-.faqp__group { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); gap: 24px 64px; scroll-margin-top: calc(var(--nav-h) + 24px); }
+.faqp__group { display: grid; grid-template-columns: minmax(min-content, 1fr) minmax(0, 1.3fr); gap: 24px 64px; scroll-margin-top: calc(var(--nav-h) + 24px); }
 .faqp__h { font-size: clamp(32px, 3.6vw, 56px); }
 @media (max-width: 900px) { .faqp__group { grid-template-columns: minmax(0, 1fr); } }
 

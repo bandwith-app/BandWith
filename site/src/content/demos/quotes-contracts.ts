@@ -19,7 +19,7 @@ const hero =
   `<dt>Venue</dt><dd>Glenwood Manor</dd>` +
   `<dt>City</dt><dd>Rhinebeck, NY</dd>` +
   `<dt>Guests</dt><dd>140</dd>` +
-  `<dt>Line-up</dt><dd>5 musicians</dd>` +
+  `<dt>Lineup</dt><dd>5 musicians</dd>` +
   `</dl></section>`;
 
 const items =

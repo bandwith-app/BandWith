@@ -114,5 +114,10 @@ export function finalizePage(html: string, enRel: string, lang: Lang, misses?: M
 
   // Share card and Schema.org JSON-LD, from the page as it now reads (tools/seo.ts).
   applySeo(doc, enRel, lang, tr);
+  // A feature headline fits before any script: the longest line, in this language, sizes it (look/kit.css --fit).
+  doc.querySelectorAll<HTMLElement>('.hero.fh h1').forEach((h) => {
+    const n = Math.max(0, ...[...h.querySelectorAll('.l > b')].map((b) => (b.textContent ?? '').trim().length));
+    if (n) h.setAttribute('style', `${(h.getAttribute('style') ?? '').replace(/--n:\d+;?/, '')}--n:${n}`);
+  });
   return dom.serialize();
 }

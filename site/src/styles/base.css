@@ -88,7 +88,10 @@ a { color: inherit; }
 button, input { font: inherit; color: inherit; }
 ::selection { background: var(--lime); color: #000; }
 
-:focus-visible { outline: 2px solid var(--lime); outline-offset: 3px; border-radius: 8px; }
+/* 12-11: one ring for every surface: lime vanished on the lime and light cards; this blue keeps 3:1 on black, bone and lime */
+:focus-visible { outline: 2px solid #2f6bff; outline-offset: 3px; border-radius: 8px; }
+/* "Start over" under every demo sits on the light band, where the demos' own lime ring cannot be seen */
+[class*="__reset"][class*="__reset"]:focus-visible { outline-color: #2f6bff; box-shadow: none; }
 
 .wrap { width: 100%; max-width: 1440px; margin: 0 auto; padding: 0 var(--gutter); }
 .sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }

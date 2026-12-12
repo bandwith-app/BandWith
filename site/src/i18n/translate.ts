@@ -173,7 +173,13 @@ export function makeTranslator(lang: Lang, dict: Dict, same: Iterable<string> = 
   // "Explore {x}"): the build wrote it into the page, so the browser meets it without having produced it.
   const outShapes = patterns.filter((p) => p.slots.every((x) => x === 'x'))
     .map((p) => new RegExp(`^${p.out.split('{x}').map((part) => part.replace(ESC_RE, '\\$&')).join('(.+?)')}$`, 'u'));
-  const produced = (s: string) => outShapes.some((re) => {
+  // The same for a pattern with numbers, amounts, times or days ("Annuale <span>Risparmi il 17%</span>",
+  // "12,42 $ al mese…"): a script that moves or re-renders such a piece meets text the build already wrote.
+  // Both as HTML and as plain text: the observer meets either.
+  const numShapes = patterns.filter((p) => p.slots.length && !p.slots.every((x) => x === 'x'))
+    .flatMap((p) => [p.out, plainOf(p.out)])
+    .map((out) => new RegExp(`^${out.split(/\{(?:n|num|usd|x|t|d)\}/).map((part) => norm(part).replace(ESC_RE, '\\$&')).join('(.+?)')}$`, 'u'));
+  const produced = (s: string) => numShapes.some((re) => re.test(s)) || outShapes.some((re) => {
     const m = re.exec(s);
     return !!m && m.slice(1).every((x) => values.has(norm(x)) || fixed(x));
   });
@@ -192,6 +198,7 @@ const isText = (n: Node): n is Text => n.nodeType === 3;
 /** An inline element that is only words: it can be part of a sentence unit. */
 export function wordy(el: Element): boolean {
   if (!INLINE.has(el.tagName.toUpperCase())) return false;
+  if (el.hasAttribute('data-i18n-skip')) return false; // written in the language already (a script translated it whole)
   if (el.tagName.toUpperCase() === 'BR' || el.tagName.toUpperCase() === 'WBR') return true;
   if (!HAS_LETTER.test(el.textContent ?? '') && !/\d/.test(el.textContent ?? '')) return false;
   for (const c of Array.from(el.childNodes)) {
@@ -286,6 +293,8 @@ export function translateTree(root: Node, t: Translator, skip?: string) {
   const visit = (node: Node) => {
     if (isEl(node)) {
       if (SKIP_TAGS.has(node.tagName) || node.hasAttribute('data-i18n-skip') || (skip && node.matches(skip))) return;
+      // With scripts on, a <noscript> holds its markup as one text node, already translated by the build: nothing to read.
+      if (node.tagName === 'NOSCRIPT' && node.firstChild && !node.firstElementChild) return;
       translateAttrs(node, t);
     }
     if (isEl(node) && node.tagName.toUpperCase() === 'TITLE') {

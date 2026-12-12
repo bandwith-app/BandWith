@@ -1,8 +1,8 @@
 // @vitest-environment node
 /**
  * The site's production build needs the public Supabase URL and the
- * publishable key: with them the pages read the beta's capacity, without them
- * the site says "Open beta" whatever the truth. tools/env.ts refuses a build
+ * publishable key: with them the pages read the store switches, without them
+ * the App Store door never opens. tools/env.ts refuses a build
  * without them, and refuses a secret key outright.
  */
 import { describe, expect, it } from 'vitest';
@@ -40,7 +40,7 @@ describe('public settings for the site build', () => {
     expect(publicEnvProblems({ VITE_SUPABASE_URL: 'http://localhost:54321', VITE_SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_abc' })[0]).toMatch(/supabase\.co/);
   });
 
-  it('this repository’s production settings pass: the live build reads the beta’s capacity', () => {
+  it('this repository’s production settings pass: the live build reads the store switches', () => {
     // The same lookup vite.config.ts does for `vite build` (the tracked .env.production, or the host's variables).
     expect(publicEnvProblems(loadEnv('production', ROOT, 'VITE_SUPABASE_'))).toEqual([]);
   });

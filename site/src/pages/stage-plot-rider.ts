@@ -1,5 +1,4 @@
-import { runChannelPage } from './channel';
-import '../styles/demos/stage-plot-rider.css';
+import { runFeaturePage } from './feature';
 import { initStagePlotRiderDemo } from '../ui/demos/stage-plot-rider';
 
-runChannelPage(({ reduce }) => initStagePlotRiderDemo(document.querySelector('[data-sp-demo]'), reduce));
+runFeaturePage((reduce) => initStagePlotRiderDemo(document.querySelector('[data-sp-demo]'), reduce));

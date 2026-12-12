@@ -141,7 +141,7 @@ export const HERO_UI: Record<string, HeroUi> = {
       `<div class="hs-input"><span>Write a message…</span><i class="hs-send" aria-hidden="true">${ico('arrow-right')}</i></div>`,
     notes: notes(
       ['A chat for each gig', 'The day, the load-in and the place stay on top, one tap from the gig.'],
-      ['Read by everyone', 'Two coloured ticks: the whole chat has read it.'],
+      ['Read by everyone', 'Two colored ticks: the whole chat has read it.'],
       ['Reply and mention', 'Swipe to reply, type @ and a name to tell someone.'],
     ),
   },

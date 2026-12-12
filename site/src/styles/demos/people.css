@@ -36,7 +36,7 @@
 .pd__log { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-size: 12px; text-transform: none; letter-spacing: 0; color: var(--ink-copy); }
 .pd__log li { display: flex; gap: 12px; min-width: 0; }
 .pd__log li span { min-width: 0; overflow-wrap: anywhere; }
-.pd__log time { color: #8a8987; }
+.pd__log time { flex: none; color: #8a8987; }
 .pd__log b { color: #000; font-weight: 600; }
 .pd__jump { position: fixed; z-index: 60; left: 50%; bottom: max(16px, env(safe-area-inset-bottom)); transform: translateX(-50%); display: inline-flex; align-items: center; height: 48px; max-width: calc(100vw - 32px); padding: 0 20px; border: 0; border-radius: 99px; background: var(--lime); color: #000; font-family: var(--font-mono); font-size: 12px; font-weight: 600; letter-spacing: var(--track-mono); text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; box-shadow: 0 10px 30px rgba(0,0,0,.35); cursor: pointer; }
 .pd__jump[hidden] { display: none; }
