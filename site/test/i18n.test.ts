@@ -265,3 +265,17 @@ describe('country → language', () => {
     expect(placeName({ country: 'CH', region: 'TI' }, 'it')).toBe('Ticino, Svizzera');
   });
 });
+
+describe('already in the language (data-i18n-skip)', () => {
+  test('a skipped word inside a heading is not read letter by letter as a miss', () => {
+    const doc = new JSDOM('<h1><span class="l"><b>Band with</b></span> <span class="l w"><b id="word" data-i18n-skip><span class="ch">u</span><span class="ch">n</span></b></span></h1>').window.document;
+    const t = makeTranslator('it', { 'Band with': 'Band con' }, SAME);
+    translateTree(doc.querySelector('h1')!, t);
+    expect([...t.misses]).toEqual([]);
+    expect(doc.querySelector('#word')!.textContent).toBe('un');
+  });
+  test('the calendar demo’s conflict hint, button inside, translates whole', () => {
+    const t = makeTranslator('it', IT, SAME);
+    expect(t.html('Nov 9 has a rehearsal — <button type="button" data-k="nf" data-act="day" data-day="10">Nov 10</button> is free.')).toMatch(/^Il 9 nov c’è una prova — il <button[^>]*>.+<\/button> è libero\.$/);
+  });
+});

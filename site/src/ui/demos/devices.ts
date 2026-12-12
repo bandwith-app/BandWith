@@ -60,7 +60,7 @@ export function detailHtml(id: string | null, dev: Dev): string {
   }
   return `<div class="ddx" data-k="${e.kind}">` +
     `<div class="ddx__hero"><button type="button" class="ddx__back" data-dd-back aria-label="Back to the calendar">${ico('arrow-left')}</button>` +
-    `<p class="ddx__kick"><i aria-hidden="true"></i>${KIND[e.kind]} · ${esc(e.status)}</p><p class="ddx__title">${esc(e.title)}</p><p class="ddx__line">${esc(e.when)} · ${esc(e.where)}</p></div>` +
+    `<p class="ddx__kick"><i aria-hidden="true"></i>${KIND[e.kind]}${e.status !== KIND[e.kind] ? ` · ${esc(e.status)}` : ''}</p><p class="ddx__title">${esc(e.title)}</p><p class="ddx__line">${esc(e.when)} · ${esc(e.where)}</p></div>` +
     `<div class="ddx__more">` +
     (e.kind === 'gig' ? `<p class="ddx__tabs" aria-hidden="true"><span>Overview</span><span>Setlist</span><span>Rider &amp; stage</span><span>Money</span></p>` : '') +
     `<dl class="ddx__rows">${e.rows.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>` +
