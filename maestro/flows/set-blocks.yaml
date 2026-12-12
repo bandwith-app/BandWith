@@ -22,9 +22,12 @@ tags: [ios, android]
     when:
       true: ${FORM == 'phone'}
     commands:
+      # Centre it: at the end of a scroll the Edit link can sit under the
+      # floating Open live bar, and a tap there opens Live instead.
       - scrollUntilVisible:
           element: "(?i)edit: setlist"
           timeout: 40000
+          centerElement: true
       - takeScreenshot: set-blocks-preview
       - tapOn: "(?i)edit: setlist"
 - scrollUntilVisible:
