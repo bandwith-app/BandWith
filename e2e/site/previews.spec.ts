@@ -11,6 +11,9 @@ import path from 'path';
  *   after every control was used).
  * PREVIEW_SHOTS=<folder> also saves a screenshot of every section at each width.
  */
+/** On Italian and Spanish pages the pictures of screens are still in English: their labels say so. */
+const SCREENS_IN_ENGLISH = { it: 'schermate in inglese', es: 'pantallas en inglés' } as const;
+
 const PREVIEWS = [
   { key: 'community', label: { en: 'Opens next', it: 'In apertura', es: 'Abre pronto' } },
   { key: 'agencies', label: { en: 'Design preview', it: 'Anteprima del design', es: 'Vista previa del diseño' } },
@@ -51,7 +54,7 @@ const scrollThrough = async (page: Page, step = 450) => {
 };
 
 /** Sections whose label, or one of whose visible mockups' labels, cannot be read. */
-const unlabelled = (page: Page, label: string) => page.evaluate(async (label) => {
+const unlabelled = (page: Page, label: string, note = '') => page.evaluate(async ([label, note]) => {
   const bad: string[] = [];
   const seen = (el: Element) => {
     const r = el.getBoundingClientRect();
@@ -74,10 +77,13 @@ const unlabelled = (page: Page, label: string) => page.evaluate(async (label) =>
       const holder = img.closest('.c-crop, .pv-w, figure') ?? img.closest('.c-ph, .c-win');
       const own = holder?.querySelector('.pv') ?? holder?.parentElement?.querySelector('.pv');
       if (holder && seen(holder) && !(own && (own.textContent ?? '').trim() === label && readable(own, (own.parentElement ?? holder).getBoundingClientRect()))) bad.push(`#${s.id}: ${img.getAttribute('src')} shows without a readable label`);
+      // the pictures keep their English text: on Italian and Spanish pages the label says so, on English ones it adds nothing
+      const after = own ? getComputedStyle(own, '::after').content.replace(/^"|"$/g, '') : '';
+      if (holder && seen(holder) && (note ? !after.includes(note) : !/^(none|normal|)$/.test(after))) bad.push(`#${s.id}: ${img.getAttribute('src')} label ends with "${after}", expected ${note ? `"${note}"` : 'nothing'}`);
     }
   }
   return bad;
-}, label);
+}, [label, note] as const);
 
 for (const p of PREVIEWS) {
   for (const width of [390, 1024, 1440]) {
@@ -104,6 +110,32 @@ for (const p of PREVIEWS) {
   }
 
   for (const lang of ['it', 'es'] as const) {
+    test(`/${lang}/${p.key}/ at 390: each picture's label says the screens are in English, and still fits`, async ({ page }, info) => {
+      test.skip(info.project.name !== 'site-phone', 'the narrowest screen is the hard one for a longer label');
+      test.setTimeout(120_000);
+      const errors = watchErrors(page);
+      await open(page, `/${lang}/${p.key}/`);
+      await scrollThrough(page);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), 'sideways scroll').toBeLessThanOrEqual(1);
+      expect(await unlabelled(page, p.label[lang], SCREENS_IN_ENGLISH[lang])).toEqual([]);
+      // translated words are longer: no heading, line or button may run past its own box (the Spanish "encontrarlos" did)
+      expect(await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('#main :is(h1, h2, h3, h4, p, li, dt, dd, button, label)')].filter((el) => {
+        if (!el.offsetWidth || !(el.textContent ?? '').trim()) return false;
+        const box = el.getBoundingClientRect(); const r = document.createRange(); r.selectNodeContents(el); const t = r.getBoundingClientRect();
+        return t.width > 0 && (t.right > box.right + 2 || t.left < box.left - 2);
+      }).map((el) => `#${el.closest('section')?.id}: "${(el.textContent ?? '').trim().slice(0, 50)}"`)), 'text wider than its box').toEqual([]);
+      if (SHOTS) {
+        mkdirSync(SHOTS, { recursive: true });
+        await page.evaluate(() => {
+          const shown = [...document.querySelectorAll('#main :is(.c-crop, .pv-w, figure) .pv')].find((l) => l.getBoundingClientRect().width > 0);
+          shown?.scrollIntoView({ block: 'center' });
+        });
+        await page.waitForTimeout(900);
+        await page.screenshot({ path: path.join(SHOTS, `${p.key}-${lang}-390-picture-label.png`) });
+      }
+      expect(errors).toEqual([]);
+    });
+
     test(`/${lang}/${p.key}/: the label and every script-written text are in the page's language`, async ({ page }, info) => {
       test.skip(info.project.name !== 'site-desktop', 'one browser is enough for text');
       test.setTimeout(180_000);
@@ -111,7 +143,7 @@ for (const p of PREVIEWS) {
       await open(page, `/${lang}/${p.key}/`);
       await expect(page.locator('html')).toHaveAttribute('lang', lang);
       await scrollThrough(page);
-      expect(await unlabelled(page, p.label[lang])).toEqual([]);
+      expect(await unlabelled(page, p.label[lang], SCREENS_IN_ENGLISH[lang])).toEqual([]);
       // every control, twice: some appear only after a first press (the words of the sentence open a list)
       for (let pass = 0; pass < 2; pass++) {
         const all = page.locator('#main button');

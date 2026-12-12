@@ -21,3 +21,8 @@
 @media(min-width:861px){.ag-float{display:flex;left:auto;right:var(--g);bottom:22px;height:58px;padding:0 26px}}
 .ag-tyb{display:flex;flex-wrap:wrap;gap:8px}.ag-ol{--b:transparent;--c:#000;box-shadow:inset 0 0 0 2px #000}
 @media(hover:hover){.ag-ol:hover{box-shadow:inset 0 0 0 2px #000}}
+/* Italian and Spanish pages: the pictures of screens are still in English, and the label on each one says so.
+   The same words are in i18n/dict/preview.<lang>.json ("screens in English"); test/previews.test.ts keeps the two equal. */
+html[lang="it"] :is(.c-crop,.pv-w,figure,.c-wl,.c-tag) .pv::after{content:"· schermate in inglese";font-weight:500}
+html[lang="es"] :is(.c-crop,.pv-w,figure,.c-wl,.c-tag) .pv::after{content:"· pantallas en inglés";font-weight:500}
+html:is([lang="it"],[lang="es"]) :is(.c-crop,.pv-w,figure,.c-wl,.c-tag) .pv{flex-wrap:wrap;gap:3px 8px;max-width:100%;padding-top:7px;padding-bottom:8px;border-radius:17px;line-height:1.1;flex:0 1 auto}

@@ -160,6 +160,47 @@ describe('the agencies form sends nothing by itself', () => {
  * dictionaries in the browser. A string a script can show must have Italian and Spanish words: here, the ones
  * each script keeps in its lists; the e2e suite (e2e/site/previews.spec.ts) reads the misses in a real browser.
  */
+describe('the pictures of screens are in English: on Italian and Spanish pages their labels say so', () => {
+  // The note is written by look/preview.css (::after) on the label of every picture and device frame.
+  const HOSTS = ['.c-crop', '.pv-w', 'figure', '.c-wl', '.c-tag'];
+  const noted = (doc: Document) => new Set(doc.querySelectorAll(HOSTS.map((h) => `#main ${h} .pv`).join(', ')));
+  const css = readFileSync(path.join(SITE, 'src/look/preview.css'), 'utf8');
+
+  test('the style sheet says it in Italian and Spanish, with the dictionaries’ words, and adds nothing in English', () => {
+    for (const lang of ['it', 'es'] as const) {
+      const words = DICT[lang]['screens in English'];
+      expect(words, lang).toBeTruthy();
+      expect(css).toContain(`html[lang="${lang}"] :is(${HOSTS.join(',')}) .pv::after{content:"· ${words}"`);
+    }
+    expect(DICT.it['screens in English']).not.toBe(DICT.es['screens in English']);
+    expect(css).not.toMatch(/\[lang="en"\][^{]*\.pv::after/);
+    expect(css.match(/\.pv::after\{content:"[^"]/g)).toHaveLength(2);
+  });
+
+  for (const p of PREVIEWS) {
+    test(`/${p.key}/: every picture and every device frame has a label that carries the note; section labels do not`, () => {
+      const doc = built(p.rel, 'it');
+      const set = noted(doc);
+      expect(set.size).toBeGreaterThan(10);
+      for (const img of doc.querySelectorAll('#main img')) {
+        const own = img.closest('.c-crop, .pv-w, figure')?.querySelector('.pv');
+        expect(own && set.has(own), img.getAttribute('src')!).toBe(true);
+      }
+      for (const dev of doc.querySelectorAll('#main .dev')) {
+        const holder = dev.closest('.pv-w, .c-crop, .c-ph, .c-win, figure') ?? dev.parentElement!;
+        const own = holder.querySelector('.pv') ?? holder.parentElement!.querySelector('.pv');
+        expect(own && set.has(own), `a device in #${dev.closest('section')?.id}`).toBe(true);
+      }
+      // a section's own label sits right before its heading, and stays as it is
+      for (const pv of set) expect(pv.nextElementSibling?.matches('h2, h1')).not.toBe(true);
+      for (const s of doc.querySelectorAll('#main > section')) {
+        const first = s.querySelector('.pv, .soon')!;
+        expect(set.has(first), `#${s.id}`).toBe(false);
+      }
+    });
+  }
+});
+
 describe('nothing asks for an email to wait in line', () => {
   // BandWith is official and keeps no waiting list (owner, 12-11): Community says where it opens and links to the app.
   test('community: no field or form in the page or in what its script writes', () => {
