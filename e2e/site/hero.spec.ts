@@ -3,10 +3,11 @@ import { expect, test, type Page } from '@playwright/test';
 /**
  * The heroes at the seven sizes the owner checks (11-30): desktop 1440 and
  * 1280, iPad, iPhone, Duo closed, Duo open as a book and as a laptop.
- * On every page: no horizontal scroll. On a channel page: the hero is the
- * drawn screen (no empty mark cell), nothing in it reads under 10px, and from
- * 900px wide on its side (an open Duo, a tablet) the screen is on the first
- * screen, beside the copy. The markup is in site/test/hero.test.ts.
+ * On every page: no horizontal scroll. On a feature page (new site 12-11: the
+ * hero is the headline, the lead and the 3D pads): nothing in it reads under
+ * 10px, the headline is whole on screen and on the first screen, and the lead
+ * starts on the first screen too. Where the pads go: home-layout.spec.ts.
+ * The markup is in site/test/no-photos.test.ts.
  */
 const SIZES = [
   { name: 'desktop 1440', width: 1440, height: 900 },
@@ -32,43 +33,42 @@ test.describe('heroes at seven sizes', () => {
   test.skip(({ browserName }) => browserName !== 'chromium', 'sizes set per test');
   test.beforeEach(async ({ page }) => { await quiet(page); await page.emulateMedia({ reducedMotion: 'reduce' }); });
 
-  for (const size of SIZES) {
-    test(`${size.name} (${size.width}×${size.height}): no sideways scroll, the drawn hero readable`, async ({ page }) => {
-      test.slow();
+  for (const size of SIZES) for (const url of URLS) {
+    test(`${size.name} (${size.width}×${size.height}) ${url}: no sideways scroll, the feature hero readable and whole`, async ({ page }) => {
       await page.setViewportSize({ width: size.width, height: size.height });
-      const sideBySide = size.width >= 900 && size.width > size.height;
-      for (const url of URLS) {
-        await page.goto(url);
-        await page.evaluate(() => document.fonts.ready);
-        const m = await page.evaluate(() => {
-          const hero = document.querySelector('section.fhero');
-          const out = { overflow: document.documentElement.scrollWidth - window.innerWidth, channel: !!hero, cells: 0, minFont: 99, tiny: '', screenTop: 0, screenLeft: 0, copyRight: 0 };
-          if (!hero) return out;
-          out.cells = hero.querySelectorAll('.mk__c, .mk__cells, .fhero__mark').length;
-          const fh = hero.querySelector('.fh')!;
-          const walk = document.createTreeWalker(fh, NodeFilter.SHOW_TEXT);
-          while (walk.nextNode()) {
-            const el = walk.currentNode.parentElement!;
-            if (!walk.currentNode.textContent!.trim()) continue;
-            const fs = parseFloat(getComputedStyle(el).fontSize);
-            if (fs < out.minFont) { out.minFont = fs; out.tiny = `${el.className}: ${walk.currentNode.textContent!.trim().slice(0, 24)}`; }
-          }
-          const s = hero.querySelector('figure.hs')!.getBoundingClientRect();
-          out.screenTop = s.top + window.scrollY;
-          out.screenLeft = s.left;
-          out.copyRight = hero.querySelector('.fhero__copy')!.getBoundingClientRect().right;
-          return out;
-        });
-        expect(m.overflow, `${url}: sideways scroll`).toBeLessThanOrEqual(0);
-        if (!m.channel) continue;
-        expect(m.cells, `${url}: an empty mark cell`).toBe(0);
-        expect(m.minFont, `${url}: smallest text ${m.tiny}`).toBeGreaterThanOrEqual(10);
-        if (sideBySide) {
-          // Beside the copy, and its top on the first screen.
-          expect(m.screenLeft, `${url}: screen beside the copy`).toBeGreaterThanOrEqual(m.copyRight);
-          expect(m.screenTop, `${url}: screen on the first screen`).toBeLessThan(size.height);
+      await page.goto(url);
+      await page.evaluate(() => document.fonts.ready);
+      // The headline is fitted to its place by the page's script (look3d/kit.ts fitHead) once the fonts are in: give it the time.
+      await page.waitForFunction(() => [...document.querySelectorAll('main > section.hero.fh h1 .l b')].every((b) => {
+        const r = document.createRange();
+        r.selectNodeContents(b);
+        return r.getBoundingClientRect().right <= window.innerWidth + 0.5;
+      }), null, { timeout: 15_000 }).catch(() => { /* measured below */ });
+      const m = await page.evaluate(() => {
+        const hero = document.querySelector('main > section.hero.fh');
+        const out = { overflow: document.documentElement.scrollWidth - window.innerWidth, feature: !!hero, minFont: 99, tiny: '', left: 0, right: 0, top: 0, sayTop: 0 };
+        if (!hero) return out;
+        const walk = document.createTreeWalker(hero, NodeFilter.SHOW_TEXT);
+        while (walk.nextNode()) {
+          const el = walk.currentNode.parentElement!;
+          if (!walk.currentNode.textContent!.trim() || !el.getClientRects().length || getComputedStyle(el).visibility === 'hidden') continue;
+          const fs = parseFloat(getComputedStyle(el).fontSize);
+          if (fs < out.minFont) { out.minFont = fs; out.tiny = `${el.className}: ${walk.currentNode.textContent!.trim().slice(0, 24)}`; }
         }
-      }
+        const lines = [...hero.querySelectorAll('h1 .l b')].map((b) => { const r = document.createRange(); r.selectNodeContents(b); return r.getBoundingClientRect(); });
+        out.left = Math.min(...lines.map((r) => r.left));
+        out.right = Math.max(...lines.map((r) => r.right));
+        out.top = Math.min(...lines.map((r) => r.top)) + window.scrollY;
+        out.sayTop = hero.querySelector('.say p')!.getBoundingClientRect().top + window.scrollY;
+        return out;
+      });
+      expect(m.overflow, `${url}: sideways scroll`).toBeLessThanOrEqual(0);
+      if (!m.feature) return;
+      expect(m.minFont, `${url}: smallest text ${m.tiny}`).toBeGreaterThanOrEqual(10);
+      expect(m.left, `${url}: headline cut on the left`).toBeGreaterThanOrEqual(-0.5);
+      expect(m.right, `${url}: headline wider than the screen`).toBeLessThanOrEqual(size.width + 0.5);
+      expect(m.top, `${url}: headline on the first screen`).toBeLessThan(size.height);
+      expect(m.sayTop, `${url}: the lead starts on the first screen`).toBeLessThan(size.height);
     });
   }
 });

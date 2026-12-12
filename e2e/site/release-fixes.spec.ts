@@ -1,25 +1,17 @@
 import { expect, test, type Browser, type Page } from '@playwright/test';
 
 /**
- * What the site shows after the 11-22 release, in a real browser:
+ * What the site shows after the 11-22 release, in a real browser (kept by the
+ * new site 12-11):
  * - the Stage demo: the click keeps flashing on the phone apps without
  *   internet (Bluetooth), never on the web app; Count in shows on every phone
  *   with a connection, and without one on the phone apps (Bluetooth, PR #311);
  * - the Money demo writes its log in the page's language for any order of taps;
- * - the Get page keeps the closed-beta blocks out of the page while open
- *   spots are left, and shows the right ones when they are gone;
- * - on a narrow phone the menu button stays inside the bar in every language,
- *   and the hero notice keeps its square LED when it wraps.
+ * - BandWith is out of beta (12-11): no page says beta or offers a waitlist;
+ * - on a narrow phone the menu button stays inside the bar in every language.
  */
 
-type State = 'open' | 'invites' | 'full';
-const CAP: Record<State, object> = {
-  open: { cap: 300, reserved: 45, taken: 60, public_left: 195, invite_left: 240, state: 'open' },
-  invites: { cap: 300, reserved: 45, taken: 271, public_left: 0, invite_left: 29, state: 'invites' },
-  full: { cap: 300, reserved: 45, taken: 300, public_left: 0, invite_left: 0, state: 'full' },
-};
-
-async function open(browser: Browser, url: string, o: { width?: number; height?: number; state?: State } = {}): Promise<Page> {
+async function open(browser: Browser, url: string, o: { width?: number; height?: number } = {}): Promise<Page> {
   const context = await browser.newContext({
     viewport: { width: o.width ?? 1440, height: o.height ?? 900 }, locale: 'en-US', reducedMotion: 'reduce',
   });
@@ -29,9 +21,7 @@ async function open(browser: Browser, url: string, o: { width?: number; height?:
   const page = await context.newPage();
   await page.route(/googletagmanager\.com|google-analytics\.com/, (r) => r.fulfill({ status: 204, body: '' }));
   await page.route('**/api/geo', (r) => r.fulfill({ contentType: 'application/json', body: '{"country":null}' }));
-  await page.route('**/rest/v1/rpc/bw_capacity_status', (r) => r.fulfill({ contentType: 'application/json', body: JSON.stringify(CAP[o.state ?? 'open']) }));
-  // ?capacity=… previews a state where the build has no counter of its own.
-  await page.goto(o.state ? `${url}${url.includes('?') ? '&' : '?'}capacity=${o.state}` : url);
+  await page.goto(url);
   return page;
 }
 
@@ -145,65 +135,45 @@ test.describe('Money demo: the log in the page’s language, in any order of tap
   }
 });
 
-test.describe('Get page: the closed-beta blocks', () => {
-  test('open: the waitlist and the invite lines are not on the page at all', async ({ browser }) => {
-    const page = await open(browser, '/get/', { state: 'open' });
-    await expect(page.locator('[data-cap-meter] i').first()).toBeAttached();
-    for (const sel of ['#waitlist', '.full__inv-open', '.full__inv-shut', '.gdoors__inv']) await expect(page.locator(sel), sel).toHaveAttribute('hidden', '');
-    // What a reader, a screen reader or a crawler that runs the page gets: no "full" anywhere.
-    const text = await page.locator('main').innerText();
-    expect(text).not.toMatch(/Tonight’s show is full|Sold out tonight|Your spot is kept|taken too|Your door is still open/i);
-    await page.context().close();
-  });
-
-  test('invites only: the waitlist, "your spot is kept" and the open door line', async ({ browser }) => {
-    const page = await open(browser, '/get/', { state: 'invites' });
-    await expect(page.locator('#waitlist')).toBeVisible();
-    await expect(page.locator('.full__inv-open')).toBeVisible();
-    await expect(page.locator('.full__inv-shut')).toBeHidden();
-    await expect(page.locator('.gdoors__inv')).toBeVisible();
-    await page.context().close();
-  });
-
-  test('full: the waitlist and "the invite spots are taken too"', async ({ browser }) => {
-    const page = await open(browser, '/get/', { state: 'full' });
-    await expect(page.locator('#waitlist')).toBeVisible();
-    await expect(page.locator('.full__inv-shut')).toBeVisible();
-    await expect(page.locator('.full__inv-open')).toBeHidden();
-    await expect(page.locator('.gdoors__inv')).toBeHidden();
-    await page.context().close();
-  });
+test.describe('out of beta', () => {
+  for (const url of ['/', '/it/', '/es/', '/get/', '/pricing/', '/app/', '/faq/', '/features/stage/', '/it/get/', '/es/pricing/']) {
+    test(`${url}: no "beta", no waitlist`, async ({ browser }) => {
+      const page = await open(browser, url);
+      // What a reader, a screen reader or a crawler that runs the page gets.
+      const text = await page.locator('body').innerText();
+      expect(text).not.toMatch(/\bbeta\b/i);
+      expect(text).not.toMatch(/\bwaitlist\b|lista d[’']attesa|lista de espera/i);
+      await expect(page.locator('a[href*="#waitlist"]:visible')).toHaveCount(0);
+      await page.context().close();
+    });
+  }
 });
 
 test.describe('narrow phones', () => {
   for (const lang of ['en', 'it', 'es'] as const) {
     for (const width of [375, 360, 320]) {
       test(`${lang} at ${width}px: the menu button sits inside the bar, next to the app button`, async ({ browser }) => {
+        // 12-11: the end's "Empieza gratis en el navegador" button used to push /es/ 3px sideways at 320px.
+        test.slow(); // the home with its 3D pads, drawn in software by a headless browser
         const page = await open(browser, lang === 'en' ? '/' : `/${lang}/`, { width, height: 812 });
-        const box = async (sel: string) => (await page.locator(sel).first().boundingBox())!;
-        const [nav, cta, menu, brand] = [await box('.nav'), await box('.nav__cta'), await box('.nav__menu'), await box('.nav__brand')];
+        const box = async (sel: string) => {
+          const el = page.locator(sel).first();
+          await expect(el, sel).toBeVisible();
+          return (await el.boundingBox())!;
+        };
+        const [nav, cta, menu, brand] = [await box('.nav'), await box('.nav > a.btn[data-web-cta]'), await box('.nav .burger'), await box('.nav .logo')];
         expect(menu.x + menu.width, 'menu button inside the bar').toBeLessThanOrEqual(nav.x + nav.width - 4);
         expect(cta.x + cta.width, 'app button before the menu button').toBeLessThanOrEqual(menu.x);
         expect(brand.x + brand.width, 'brand before the app button').toBeLessThanOrEqual(cta.x);
         expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
         await page.context().close();
       });
+      test(`${lang} at ${width}px: the Money page has no sideways scroll`, async ({ browser }) => {
+        // 12-11: the demo's role switch ("Il telefono di Sara") pushed /it/ 4px sideways at 320px.
+        const page = await open(browser, `${lang === 'en' ? '' : `/${lang}`}/features/money/`, { width, height: 812 });
+        expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+        await page.context().close();
+      });
     }
-  }
-
-  for (const lang of ['en', 'it', 'es'] as const) {
-    test(`${lang} at 375px, beta closed: the hero notice wraps and its LED stays square`, async ({ browser }) => {
-      const page = await open(browser, lang === 'en' ? '/' : `/${lang}/`, { width: 375, height: 812, state: 'invites' });
-      const notice = page.locator('.hero__cap');
-      await expect(notice).toBeVisible();
-      const led = (await notice.locator('.cap-line__led').boundingBox())!;
-      const text = (await notice.locator('[data-cap-text]').boundingBox())!;
-      expect(text.height, 'the notice takes more than one line').toBeGreaterThan(24);
-      expect(Math.round(led.width)).toBe(7);
-      expect(Math.round(led.height)).toBe(7);
-      // On the first line, not floating in the middle of the block.
-      expect(led.y - text.y).toBeLessThan(12);
-      await page.context().close();
-    });
   }
 });

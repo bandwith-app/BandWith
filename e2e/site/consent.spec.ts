@@ -30,6 +30,8 @@ async function visit(page: Page, path: string, country: string | null = null) {
   await page.route('**/rest/v1/rpc/**', (r) => r.fulfill({ contentType: 'application/json', body: '{"cap":300,"reserved":45,"taken":142,"public_left":113,"invite_left":158,"state":"open"}' }));
   await page.route(/google-analytics\.com\/(g|mp)\/collect/, (r) => r.fulfill({ status: 204, body: '' }));
   await page.goto(path);
+  // On a phone the card waits until the first screen (and its Start free) is scrolled past.
+  await page.evaluate(() => scrollTo(0, innerHeight));
 }
 
 type Cmd = [string, ...unknown[]];
@@ -115,7 +117,8 @@ test.describe('analytics consent', () => {
   });
 
   test('the footer reopens the choice; a withdrawal switches GA off and removes its cookies', async ({ page }) => {
-    await visit(page, '/');
+    // The Get page: the footer is a short scroll away (the home's 3D pads, drawn in software here, make it slow).
+    await visit(page, '/get/');
     await page.locator(BANNER).locator('[data-consent="accept"]').click();
     await expect(page.locator(BANNER)).toBeHidden();
     // As GA would after a yes (the script is stubbed here).
@@ -137,6 +140,18 @@ test.describe('analytics consent', () => {
     await expect(page.locator('html')).toHaveAttribute('data-consent', 'denied');
     await page.waitForTimeout(1000);
     expect(hits(page)).toEqual([]);
+  });
+
+  test('on a phone the card waits below the first screen, so it never covers Start free', async ({ browser }) => {
+    const page = await browser.newPage({ viewport: { width: 375, height: 812 }, isMobile: true, hasTouch: true });
+    await page.route('**/api/geo', (r) => r.fulfill({ contentType: 'application/json', body: JSON.stringify({ country: null, region: '' }) }));
+    await page.goto('/');
+    await expect(page.locator('#cta')).toBeVisible();
+    await page.waitForTimeout(2500);
+    await expect(page.locator(`${BANNER}.is-in`)).toHaveCount(0);
+    await page.evaluate(() => scrollTo(0, innerHeight));
+    await expect(page.locator(BANNER)).toBeVisible();
+    await page.close();
   });
 
   test('the language popup comes first, then the banner', async ({ page }) => {
