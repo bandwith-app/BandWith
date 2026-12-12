@@ -1822,14 +1822,17 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   // Pinned while the page is scrolled; the iPhone Duo has these in its rail.
   const pinnedBar = topBarPinned && !railChrome;
   // Phones (tablets have these as tabs): jump to a section of a band gig.
+  // Same order as the sections down the page (fee card, rider, setlist), so
+  // each chip goes further down than the one before it (owner 12-12: Setlist
+  // jumped to the bottom and Money, the last chip, to the top).
   const jumpTargets: { key: JumpKey; label: string }[] =
     !tab && !isPersonalGig && !isQuote && !isRehearsal
       ? [
           { key: 'overview', label: t('OVERVIEW') },
-          { key: 'setlist', label: t('SETLIST') },
-          ...(showRiderStage ? [{ key: 'rider' as const, label: t('RIDER & STAGE') }] : []),
           // The band's money: admins only (members see their own fee in the overview).
           ...(isAdmin ? [{ key: 'money' as const, label: t('MONEY') }] : []),
+          ...(showRiderStage ? [{ key: 'rider' as const, label: t('RIDER & STAGE') }] : []),
+          { key: 'setlist', label: t('SETLIST') },
         ]
       : [];
 
