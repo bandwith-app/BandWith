@@ -62,6 +62,9 @@ if (tr) {
     observer.disconnect();
     const roots = new Set<Node>();
     for (const m of list) {
+      // A change inside something already in the language (data-i18n-skip) is left alone, before climbing to its sentence.
+      const at = m.target.nodeType === 1 ? (m.target as Element) : m.target.parentElement;
+      if (at?.closest('[data-i18n-skip]')) continue;
       if (m.type === 'attributes') roots.add(m.target);
       else roots.add(unitRoot(m.target));
     }

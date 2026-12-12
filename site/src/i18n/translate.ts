@@ -198,6 +198,7 @@ const isText = (n: Node): n is Text => n.nodeType === 3;
 /** An inline element that is only words: it can be part of a sentence unit. */
 export function wordy(el: Element): boolean {
   if (!INLINE.has(el.tagName.toUpperCase())) return false;
+  if (el.hasAttribute('data-i18n-skip')) return false; // written in the language already (a script translated it whole)
   if (el.tagName.toUpperCase() === 'BR' || el.tagName.toUpperCase() === 'WBR') return true;
   if (!HAS_LETTER.test(el.textContent ?? '') && !/\d/.test(el.textContent ?? '')) return false;
   for (const c of Array.from(el.childNodes)) {

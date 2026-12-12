@@ -3054,5 +3054,9 @@
  "Answer GOING or CAN’T on the rehearsal page.": "Responde VOY o NO PUEDO en la página del ensayo.",
  "Going": "Voy",
  "Created from the poll: the room cost and focus songs came along. The poll is closed.": "Creado desde la encuesta: el coste de la sala y las canciones a preparar vinieron con él. La encuesta está cerrada.",
- "In the bell only: a locked-in date sends no push.": "Solo en la campana: una fecha fijada no envía notificaciones push."
+ "In the bell only: a locked-in date sends no push.": "Solo en la campana: una fecha fijada no envía notificaciones push.",
+ "<b>{x}</b> · in the past": "<b>{x}</b> · ya pasó",
+ "{x} — {x} is free.": "{x} — el {x} está libre.",
+ "Fees back on · {usd} est. total": "Cachés de nuevo activos · {usd} total estimado",
+ "{d}: Nothing on this day.": "{d}: Nada este día."
 }

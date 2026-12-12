@@ -56,6 +56,9 @@ const problems = (page: Page) => page.evaluate(() => {
   const pinned = (e: Element) => { for (let a: Element | null = e; a && a !== document.body; a = a.parentElement) if (/sticky|fixed/.test(getComputedStyle(a).position)) return true; return false; };
   for (const e of document.querySelectorAll('main *, header *, footer *')) {
     if (e.closest('svg,canvas,[aria-hidden="true"],[hidden],.pins')) continue;
+    // inside a closed answer (<details>): not drawn until it opens (its summary is)
+    const shut = e.closest('details:not([open])');
+    if (shut && !e.closest('summary') && e !== shut) continue;
     const r = e.getBoundingClientRect();
     if (!r.width || !r.height || r.bottom < 0 || r.top > VH) continue;
     const cs = getComputedStyle(e);

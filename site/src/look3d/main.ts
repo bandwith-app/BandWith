@@ -19,7 +19,7 @@ let stage = null; try { stage = createStage($('#gl'), { faces, reduced: still, t
 
 const word = $('#word'), pick = $('#pick'); word.setAttribute('data-i18n-skip', ''); /* written whole through t(), letter by letter */ let cur = 0, auto = null;
 const pb = $$('button', pick); $('#snd').hidden = false;
-const chars = t => [...t].map(c => `<span class="ch">${c}</span>`).join('');
+const chars = t => [...t].map(c => `<span class="ch" data-i18n-skip>${c}</span>`).join(''); /* each letter of a word already in the language */
 function setWord(i, user) { const n = WORDS[i], old = $$('.ch', word); if (user) { clearInterval(auto); pick.classList.remove('auto'); } if (i === cur && word.firstChild?.className === 'ch') return; cur = i;
   pb.forEach((b, k) => b.setAttribute('aria-pressed', k === i)); stage && stage.words(n[5], still); setWord.sync && setWord.sync(i);
   const inn = () => { word.innerHTML = chars(t(n[0])); word.setAttribute('aria-label', t(n[0])); if (!still) gsap.from($$('.ch', word), { yPercent: 112, stagger: .028, duration: .75 }); };
@@ -145,7 +145,7 @@ function scenes() {
     ScrollTrigger.create({ trigger: '#rig', start: 'top 45%', once: true, onEnter: () => [1, 2].forEach((k, n) => gsap.delayedCall(1 + n * 1.7, () => touched || flip(k))) }); }
   /* page */
   const fd = $$('#feeds li'), roll = $('.roll'), mg = $('.msg'); const off = s => () => { const e = $(s), h = $('.win').offsetHeight; return -clamp(e.offsetTop + e.offsetHeight - h + 40, 0, 1e5); };
-  if (!still) { mg.innerHTML = [...mg.textContent].map(c => `<span>${c}</span>`).join(''); const tl = gsap.timeline({ defaults: { ease: 'power2.out' }, scrollTrigger: { trigger: '#page', start: 'top top', end: 'bottom bottom', scrub: .6, invalidateOnRefresh: true, onUpdate: s => { const p = s.progress; fd.forEach((f, i) => f.classList.toggle('on', p > .02 + i * .235)); } } });
+  if (!still) { mg.setAttribute('data-i18n-skip', ''); mg.innerHTML = [...mg.textContent].map(c => `<span>${c}</span>`).join(''); /* typed letter by letter: the message is in the page's language already */ const tl = gsap.timeline({ defaults: { ease: 'power2.out' }, scrollTrigger: { trigger: '#page', start: 'top top', end: 'bottom bottom', scrub: .6, invalidateOnRefresh: true, onUpdate: s => { const p = s.progress; fd.forEach((f, i) => f.classList.toggle('on', p > .02 + i * .235)); } } });
     tl.from('.bs li', { x: -220, opacity: 0, stagger: .12, duration: .5 }, .2).from('.bs .hit .ic', { scale: 0, transformOrigin: '50% 50%', duration: .3, ease: 'back.out(3)' }, 1.15)
       .from('.free', { scale: .4, opacity: 0, duration: .45, transformOrigin: '0 50%', ease: 'back.out(1.600)' }, 1.4)
       .to(roll, { y: off('.bm'), duration: .9, ease: 'power2.inOut' }, 2.05).from('.five span', { yPercent: 130, opacity: 0, stagger: .1, duration: .5, ease: 'back.out(1.300)' }, 2.45)
