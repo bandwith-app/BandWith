@@ -165,6 +165,13 @@ test.describe('narrow phones', () => {
         expect(menu.x + menu.width, 'menu button inside the bar').toBeLessThanOrEqual(nav.x + nav.width - 4);
         expect(cta.x + cta.width, 'app button before the menu button').toBeLessThanOrEqual(menu.x);
         expect(brand.x + brand.width, 'brand before the app button').toBeLessThanOrEqual(cta.x);
+        // 12-11: the words themselves, not only their boxes: "BANDWITH" ran under "Empieza gratis", which ran out of its button
+        const words = await page.evaluate(() => Object.fromEntries(['.nav .logo', '.nav > a.btn[data-web-cta]'].map((sel) => {
+          const g = document.createRange(); g.selectNodeContents(document.querySelector(sel)!); const r = g.getBoundingClientRect(); return [sel, [r.left, r.right]];
+        })) as Record<string, [number, number]>);
+        expect(words['.nav .logo'][1], 'the brand name ends before the app button').toBeLessThanOrEqual(cta.x - 3);
+        expect(words['.nav > a.btn[data-web-cta]'][0], 'the app button holds its words (left)').toBeGreaterThanOrEqual(cta.x + 6);
+        expect(words['.nav > a.btn[data-web-cta]'][1], 'the app button holds its words (right)').toBeLessThanOrEqual(cta.x + cta.width - 6);
         expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
         await page.context().close();
       });
@@ -210,6 +217,32 @@ test.describe('the film’s chapters', () => {
         }), `${width}×${height}`));
       }
       expect(bad).toEqual([]);
+      await page.context().close();
+    });
+  }
+});
+
+test.describe('the film plays in the page', () => {
+  // 12-11 (owner): pressing play also opened the film on YouTube in a new tab (the button was a link).
+  for (const lang of ['en', 'it', 'es'] as const) {
+    test(`${lang}: play loads the site's own film with sound, and nothing else opens`, async ({ browser }) => {
+      test.slow(); // the home with its 3D pads, drawn in software by a headless browser
+      const page = await open(browser, lang === 'en' ? '/' : `/${lang}/`);
+      const opened: string[] = [];
+      page.context().on('page', (p) => opened.push(p.url()));
+      const url = page.url();
+      const play = page.locator('#vplay');
+      await play.scrollIntoViewIfNeeded();
+      await expect(play).toBeVisible();
+      expect(await play.evaluate((e) => e.tagName)).toBe('BUTTON');
+      expect(await page.locator('#film a[href*="youtu"]').count(), 'no link to YouTube in the film (with the script on)').toBe(0);
+      await play.click();
+      await expect.poll(() => page.evaluate(() => (document.querySelector('#vid') as HTMLVideoElement).src)).toContain('/videos/film/one-gig.mp4');
+      expect(await page.evaluate(() => (document.querySelector('#vid') as HTMLVideoElement).muted)).toBe(false);
+      expect(await page.evaluate(() => [...document.querySelectorAll('#vid track')].map((t) => (t as HTMLTrackElement).srclang))).toEqual([lang]);
+      await page.waitForTimeout(400);
+      expect(page.url(), 'the page stays where it was').toBe(url);
+      expect(opened, 'no new tab').toEqual([]);
       await page.context().close();
     });
   }

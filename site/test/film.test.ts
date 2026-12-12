@@ -3,8 +3,8 @@
  * same cut as on YouTube. Nothing heavy before play: the page carries a poster
  * and an empty <video preload="none">; the script sets the file and the
  * subtitles in the page's language only when the visitor presses play
- * (look3d/home-more.ts). Without the script the play button is a link to the
- * film on YouTube. Six chapters, each inside the film, each with its tool's page.
+ * (look3d/home-more.ts). Play is a button: the film plays in the page, nothing
+ * else opens. Without the script a line under the film links to it on YouTube. Six chapters, each inside the film, each with its tool's page.
  */
 import { describe, expect, it as test } from 'vitest';
 import { JSDOM } from 'jsdom';
@@ -33,9 +33,16 @@ describe('the film on Home', () => {
       expect(existsSync(path.join(PUBLIC, poster)), poster).toBe(true);
       expect(statSync(path.join(PUBLIC, poster)).size).toBeLessThan(60_000);
       expect(v.getAttribute('aria-label')).toBeTruthy();
-      const yt = new URL(doc.querySelector<HTMLAnchorElement>('#vplay')!.href);
+      // 12-11 (owner): play is a button, never a link: with a link, the film also opened on YouTube in a new tab
+      const play = doc.querySelector('#vplay')!;
+      expect(play.tagName).toBe('BUTTON');
+      expect(play.getAttribute('type')).toBe('button');
+      expect(doc.querySelectorAll('#film a[href*="youtu"]:not(noscript a)')).toHaveLength(0);
+      const ns = new JSDOM(`<body>${doc.querySelector('#film noscript')!.innerHTML}</body>`).window.document;
+      const yt = new URL(ns.querySelector<HTMLAnchorElement>('a')!.href);
       expect(yt.hostname).toBe('www.youtube.com');
       expect(yt.searchParams.get('v')).toBe(FILM_YT);
+      expect(ns.querySelector('a')!.textContent!.trim().length).toBeGreaterThan(8);
       const ch = [...doc.querySelectorAll('#chap > li')];
       expect(ch).toHaveLength(6);
       ch.forEach((li, i) => expect(li.querySelector('a')!.getAttribute('href')).toBe(`${lang === 'en' ? '' : `/${lang}`}/features/${CHAPTERS[i][2]}/`));
@@ -54,6 +61,9 @@ describe('the film on Home', () => {
     const en = cues('videos/film/one-gig.en.vtt');
     expect(en.length).toBeGreaterThan(20);
     for (const l of ['it', 'es']) expect(cues(`videos/film/one-gig.${l}.vtt`), l).toEqual(en);
+    // 12-11: the film with the new closing line ("Free to start", v7): its file, and the last subtitle held to the end of the voice
+    expect(statSync(path.join(PUBLIC, 'videos/film/one-gig.mp4')).size).toBe(15_979_385);
+    expect(en.at(-1)).toBe('00:02:58.010 --> 00:03:03.500');
     const script = readFileSync(path.resolve(__dirname, '../src/look3d/home-more.ts'), 'utf8');
     expect(script).toContain("'/videos/film/one-gig.mp4'");
     expect(script).toContain('`/videos/film/one-gig.${LANG}.vtt`');

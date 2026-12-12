@@ -16,7 +16,7 @@
  *   off. Reject after a yes switches GA off on the spot (ga-disable flag), removes
  *   the _ga cookies, and later pages don't load gtag.js.
  * - It waits for the language suggestion (ui/langSuggest.ts): one at a time,
- *   and on a phone for the first scroll past the first screen (whenPastFirstScreen).
+ *   and for the first scroll past the first screen (whenPastFirstScreen).
  *
  * Its words come from the page's dictionary (i18n/dict/live.ts).
  */
@@ -87,16 +87,25 @@ export function showConsent() {
       `<button type="button" class="btn btn--sm cns__b" data-consent="reject">${esc(t('Reject'))}</button>` +
       `<button type="button" class="btn btn--sm cns__b" data-consent="accept">${esc(t('Accept'))}</button>` +
     `</div>`;
+  // On a phone the card is as wide as the screen and, while it waits, lies on the footer's last row (Privacy,
+  // Terms, the languages): the page gets that much room under the footer, so the row can be scrolled above
+  // the card. Gone with the choice. On wider screens the card is a corner card and the row stays clear.
+  const root = document.documentElement;
+  const room = () => root.style.setProperty('--cns-room', card.offsetWidth > innerWidth * 0.6 ? `${card.offsetHeight + 2 * (parseFloat(getComputedStyle(card).bottom) || 0)}px` : '0px');
   const done = (c: Choice) => {
     setConsent(c);
     card.classList.remove('is-in');
     open = null;
+    removeEventListener('resize', room);
+    root.style.removeProperty('--cns-room');
     window.setTimeout(() => card.remove(), 400);
   };
   card.querySelector('[data-consent="accept"]')!.addEventListener('click', () => done('granted'));
   card.querySelector('[data-consent="reject"]')!.addEventListener('click', () => done('denied'));
   document.body.appendChild(card);
   open = card;
+  room();
+  addEventListener('resize', room);
   requestAnimationFrame(() => requestAnimationFrame(() => card.classList.add('is-in')));
 }
 
@@ -114,13 +123,15 @@ export function initConsent(after: Promise<unknown>) {
 }
 
 /**
- * On a phone the card would sit on the first screen's main button (the hero's
- * Start free): it waits until the visitor has scrolled past most of that
- * screen. Wider screens have room beside it and get it right away.
+ * The card would sit on the first screen's main button (the hero's Start free,
+ * bottom left on a computer too): on every screen it waits until the visitor
+ * has scrolled past most of the first screen. A page too short to scroll that
+ * far (the 404) asks right away.
  */
 function whenPastFirstScreen(fn: () => void) {
-  const past = () => scrollY > innerHeight * 0.6;
-  if (!matchMedia('(max-width: 720px)').matches || past()) { fn(); return; }
+  const far = () => innerHeight * 0.6;
+  const past = () => scrollY > far();
+  if (past() || document.documentElement.scrollHeight - innerHeight <= far()) { fn(); return; }
   const on = () => { if (!past()) return; removeEventListener('scroll', on); fn(); };
   addEventListener('scroll', on, { passive: true });
 }

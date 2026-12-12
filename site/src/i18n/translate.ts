@@ -293,6 +293,8 @@ export function translateTree(root: Node, t: Translator, skip?: string) {
   const visit = (node: Node) => {
     if (isEl(node)) {
       if (SKIP_TAGS.has(node.tagName) || node.hasAttribute('data-i18n-skip') || (skip && node.matches(skip))) return;
+      // With scripts on, a <noscript> holds its markup as one text node, already translated by the build: nothing to read.
+      if (node.tagName === 'NOSCRIPT' && node.firstChild && !node.firstElementChild) return;
       translateAttrs(node, t);
     }
     if (isEl(node) && node.tagName.toUpperCase() === 'TITLE') {

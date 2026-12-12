@@ -38,8 +38,11 @@ export function oldCss(extra: string[] = []) {
   const [frames, b] = cutBlocks(a, '@keyframes');
   // rules about the page itself (html, body) are the frame's: dropped whole, even in a list of selectors
   const body = b
-    .replace(/([^{}]+)\{([^{}]*)\}/g, (rule, sel: string) =>
-      sel.trim().startsWith('@') ? rule : sel.split(',').some((x) => /^(html|body)\b/.test(x.trim())) ? '' : rule)
+    .replace(/([^{}]+)\{([^{}]*)\}/g, (rule, sel: string, decl: string) =>
+      sel.trim().startsWith('@') ? rule : sel.split(',').some((x) => /^(html|body)\b/.test(x.trim())) ? ''
+        // 12-11: `main` is the nest itself (<main class="old">): `.old main:has(#period-month:checked)` matched nothing,
+        // and the Monthly / Yearly switch of the pricing page changed no price.
+        : /(^|,)\s*main(?![\w-])/.test(sel) ? `${sel.replace(/(^|,)(\s*)main(?![\w-])/g, '$1$2&')}{${decl}}` : rule)
     .replace(/(^|[\s,}]):root\b/g, '$1&');
   return [...faces, ...frames].join('\n') + '\n.old{\n' + body + '\n}\n';
 }

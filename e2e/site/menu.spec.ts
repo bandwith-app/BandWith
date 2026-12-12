@@ -108,6 +108,8 @@ test.describe('header (wide screens)', () => {
     await page.mouse.move(700, 500);
     await page.mouse.wheel(0, 1600);
     await expect(nav).toHaveClass(/\bup\b/);
+    // The scroll is eased: turning back before it has arrived only shortens the way down.
+    await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(1550);
     await page.mouse.wheel(0, -500);
     await expect(nav).not.toHaveClass(/\bup\b/);
   });

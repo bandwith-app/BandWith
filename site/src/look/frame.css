@@ -11,9 +11,13 @@
 .ico{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 /* language: EN · IT · ES in the menu and the footer */
 .nav nav .lsw{display:none}.nav nav .lsw a{padding:0 12px}
-@media(max-width:1080px){.nav nav .lsw{display:inline-flex;margin-top:12px;justify-self:start}}
+@media(max-width:1080px){.nav nav .lsw{display:inline-flex;margin-top:12px;justify-self:start}
+/* 12-11: the language switch is a nav inside the menu's nav: it took the menu's own rules (absolute, 38px links, lime on lime) and lay on "Community" */
+.nav nav nav.lsw{position:static;margin:14px 0 0;padding:0 3px;background:none;border-radius:999px;clip-path:none;visibility:inherit;transition:none;max-height:none;overflow:visible}.nav nav nav.lsw a{font-size:12px;font-weight:400;letter-spacing:.04em;padding:0 10px}.nav nav nav.lsw a[aria-current=page]{color:#000}
+/* a phone on its side: the menu is taller than the screen, it scrolls inside itself */
+.nav>nav{max-height:calc(var(--vh,100vh) - 96px);overflow-y:auto;overscroll-behavior:contain}}
 .ft2 .lsw{margin-left:auto}.ft2 p{display:flex;flex-wrap:wrap;gap:6px 22px}.ft2 a{text-decoration:none}.ft2 a:hover,.ftb:hover{color:#fff}
-.ftb{padding:0;border:0;background:none;color:inherit;font:inherit;cursor:pointer}
+.ftb{min-height:24px;padding:0;border:0;background:none;color:inherit;font:inherit;cursor:pointer}
 /* Facebook's and Instagram's browsers: a lime bar above the header (ui/inAppBar.ts) */
 .iab{position:sticky;top:0;z-index:70;display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:8px;padding:calc(6px + env(safe-area-inset-top)) max(6px,env(safe-area-inset-right)) 6px max(16px,env(safe-area-inset-left));background:var(--lime);color:#000}
 .iab[hidden]{display:none}.iab__t{margin:0;font-size:13.5px;line-height:1.3;text-wrap:pretty}.iab__t b{font-weight:700}
@@ -32,3 +36,5 @@ html:not(.js) .six .thread,html:not(.js) .six .when{opacity:1;visibility:visible
 @media(orientation:landscape){.endb{max-width:min(620px,48vw)}}.endl{margin:0;color:#c9c8c5;font-size:17px}
 .enda a{color:#fff}
 .enda{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:baseline;margin:0;font-weight:700}.enda span{font-weight:400;color:#9a9996;font-size:15px}
+/* 12-11: room under the footer while the cookie card is open (ui/consent.ts sets it), so its last row is not under the card */
+body{padding-bottom:var(--cns-room,0px)}

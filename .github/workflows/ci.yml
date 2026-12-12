@@ -150,19 +150,28 @@ jobs:
 
   # Product site (site/): languages, the language suggestion, translated scripts.
   # Always runs: it is the only E2E job left for a site-only change.
+  # The new site (v5) has about a thousand checks, on a computer and on a phone,
+  # and its pages draw a 3D scene: one job reached 133 of 924 in 30 minutes and
+  # was cancelled. Split over 6 shards, like the app's; the scene goes light on a
+  # machine with no graphics card (site/src/look3d/soft.ts). When the slowest
+  # shard nears 30 minutes, add shards here: the total is counted from this list.
   e2e-site:
-    name: E2E site
+    name: E2E site (${{ matrix.shard }}/${{ strategy.job-total }})
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5, 6]
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/e2e-setup
-      - run: pnpm e2e:site
+      - run: pnpm e2e:site --shard=${{ matrix.shard }}/${{ strategy.job-total }}
       - name: Upload report and traces
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: e2e-report-site
+          name: e2e-report-site-${{ matrix.shard }}
           path: |
             e2e/.report/
             e2e/.results-site/

@@ -165,3 +165,5 @@ html.is-full:not(.is-invites) .gdoor { opacity: .55; }
 .gdoors__grid > .gdoor:first-of-type { background: var(--lime); }
 .gdoors__grid > .gdoor:first-of-type .gdoor__no,
 .gdoors__grid > .gdoor:first-of-type .gdoor__line { color: #000; }
+/* 12-11: "SCARICALA DA GOOGLE PLAY" ran out of its button at 320px: it takes two lines. */
+@media (max-width: 400px) { .gdoor__act .btn { white-space: normal; text-align: center; text-wrap: balance; line-height: 1.15; padding: 10px 20px; } }

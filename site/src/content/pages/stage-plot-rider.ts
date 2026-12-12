@@ -70,7 +70,7 @@ export const page: ChannelPage = {
         label: 'On the plot',
         items: [
           { title: 'Hold to add, hold to move', line: 'Hold an empty spot to add a musician or gear right there. A quick swipe still scrolls the page.' },
-          { title: 'More than one layout', line: 'Name each layout and set the stage width and depth in metres. + NEW LAYOUT adds another.' },
+          { title: 'More than one layout', line: 'Name each layout and set the stage width and depth in meters. + NEW LAYOUT adds another.' },
         ],
       },
       {

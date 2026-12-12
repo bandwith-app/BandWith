@@ -14,7 +14,8 @@ const CI = !!process.env.CI;
 export default defineConfig({
   testDir: './site',
   outputDir: './.results-site',
-  timeout: 30_000,
+  // GitHub's machines have two processors and no graphics card: the same test takes a few times longer there.
+  timeout: CI ? 60_000 : 30_000,
   expect: { timeout: 8_000 },
   fullyParallel: true,
   forbidOnly: CI,

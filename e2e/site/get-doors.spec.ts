@@ -235,6 +235,7 @@ test.describe('cookie banner on a phone', () => {
     const { context, page } = await visitor(browser, { viewport: { width: 1440, height: 900 }, consent: null, noWebGL: true });
     await page.goto('/');
     const banner = page.locator('[data-consent-banner]');
+    await scrollPastFirstScreen(page); // 12-11: on a computer too the card waits below the first screen
     await expect(banner).toHaveClass(/is-in/);
     await expect(banner).toContainText('We’d like to use Google Analytics to see which pages help musicians. It sets cookies only if you accept. No ads, and we never sell data.');
     await expect(banner.locator('.cns__short')).toBeHidden();

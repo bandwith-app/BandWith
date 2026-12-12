@@ -11,6 +11,7 @@ import { FIGURES, PLANS, PLAN_ANSWERS, COMPARE, perMonth, yearlySaving } from '.
 import { pricingPage } from '../src/content/pricingRender';
 import { faqPage } from '../src/content/answersRender';
 import { PAGES, englishPage } from '../tools/pages';
+import { oldCss } from '../tools/oldCss';
 
 const SRC = readFileSync(path.resolve(__dirname, '../src/content/pricing.ts'), 'utf8');
 const doc = new JSDOM(`<main>${pricingPage()}</main>`).window.document;
@@ -124,6 +125,15 @@ describe('pricing page: monthly or yearly', () => {
     }
     expect(perMonth('$149')).toBe('$12.42');
     expect(perMonth('$249')).toBe('$20.75');
+  });
+
+  // 12-11: the old styles are nested whole inside `.old{…}`, and the page's <main> IS that element: as written,
+  // `.old main:has(#period-month:checked) .p-year` matched nothing and the switch changed no price on the live page.
+  it('in the built stylesheet the switch rules hang on the nest itself, not on a <main> inside it', () => {
+    const css = oldCss();
+    expect(css).toMatch(/&:has\(#period-month:checked\)[^{]*\.p-year\s*\{[^}]*display:\s*none/);
+    expect(css).toMatch(/&:has\(#period-month:checked\)[^{]*\.p-month\s*\{[^}]*display:/);
+    expect(css).not.toMatch(/(^|[\s,{}])main(?![\w-])[^{}]*\{/);
   });
 
   it('the switch shows one period at a time with CSS alone, and moves nothing for reduced motion', () => {
