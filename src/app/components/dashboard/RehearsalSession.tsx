@@ -82,8 +82,10 @@ export const RehearsalSessionBar: React.FC<{
           <Play className="w-5 h-5" aria-hidden /> {session.ready ? t('Start rehearsal') : t('Loading the rehearsal…')}
         </button>
       ) : (
-        <div className="flex items-center gap-3 min-w-0 min-h-12">
-          <span className="flex flex-col min-w-0">
+        // Wraps instead of overlapping: on a narrow screen (Duo closed) the timer keeps
+        // its room and "End rehearsal?" with its two buttons moves to the next line.
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2 min-w-0 min-h-12" data-bw-session-bar="">
+          <span className="flex flex-col flex-1 min-w-[5.5rem]">
             <span
               role="timer"
               aria-label={t('Rehearsed {time}', { time: formatClock(seconds) })}

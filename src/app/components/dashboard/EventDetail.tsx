@@ -517,9 +517,11 @@ export const EventDetail: React.FC<EventDetailProps> = ({
           songs: songs as LiveSong[],
           partial: !isFlagOn('live_pack'),
         }).catch(() => undefined);
-      setSetlistReloadKey((k) => k + 1);
-      // A new setlist was linked to the gig: the events list picks up its id.
+      // A new setlist was linked to the gig (a rehearsal's first focus songs): the events
+      // list picks up its id, and the new id fetches it. Reloading now would read the
+      // old, empty id and show "· 0" for a moment (12-11 Duo pass).
       if (savedId !== event.setlistId) onEventUpdated?.();
+      else setSetlistReloadKey((k) => k + 1);
     },
   });
   // Leaving (Back, the scrim) or opening Edit with setlist changes not saved: ask first.
