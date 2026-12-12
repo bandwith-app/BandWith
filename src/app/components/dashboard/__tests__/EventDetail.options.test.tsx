@@ -163,21 +163,38 @@ describe('EventDetail · phone jump row in the pinned bar (U2.2 part 2)', () => 
     return scroller;
   };
 
-  it('admins: Overview · Setlist · Money, and a tap scrolls to that section', async () => {
+  it('admins: Overview · Money · Setlist, and a tap scrolls to that section', async () => {
     render(<EventDetail onClose={vi.fn()} isAdmin currentUserId="u-1" event={ev()} onDelete={vi.fn()} />);
     await waitFor(() => expect(screen.getByRole('heading', { name: /Harbor Lights/i })).toBeTruthy());
     const scroller = scrollPage();
     const nav = await screen.findByRole('navigation', { name: 'Gig workspace' });
     const names = within(nav).getAllByRole('button').map((b) => b.textContent);
     expect(names[0]).toBe('OVERVIEW');
-    expect(names).toContain('SETLIST');
-    expect(names[names.length - 1]).toBe('MONEY');
+    expect(names[names.length - 1]).toBe('SETLIST');
+    expect(names).toContain('MONEY');
     const scrollTo = vi.fn();
     scroller.scrollTo = scrollTo as unknown as typeof scroller.scrollTo;
     fireEvent.click(within(nav).getByRole('button', { name: 'SETLIST' }));
     expect(scrollTo).toHaveBeenCalled();
     fireEvent.click(within(nav).getByRole('button', { name: 'OVERVIEW' }));
     expect(scrollTo).toHaveBeenLastCalledWith(expect.objectContaining({ top: 0 }));
+  });
+
+  it('the chips follow the sections down the page (12-12: Setlist went to the bottom, Money to the top)', async () => {
+    render(<EventDetail onClose={vi.fn()} isAdmin currentUserId="u-1" event={ev()} onDelete={vi.fn()} />);
+    await waitFor(() => expect(screen.getByRole('heading', { name: /Harbor Lights/i })).toBeTruthy());
+    const scroller = scrollPage();
+    const nav = await screen.findByRole('navigation', { name: 'Gig workspace' });
+    // jsdom has no layout: give every section its place in the page, 100 px apart.
+    const sections = Array.from(scroller.querySelectorAll('section'));
+    sections.forEach((el, i) => {
+      el.getBoundingClientRect = () => ({ top: 1000 + i * 100, bottom: 1080 + i * 100, left: 0, right: 0, width: 0, height: 80, x: 0, y: 0, toJSON: () => ({}) }) as DOMRect;
+    });
+    const tops: number[] = [];
+    scroller.scrollTo = ((o: ScrollToOptions) => tops.push(o.top ?? 0)) as unknown as typeof scroller.scrollTo;
+    for (const b of within(nav).getAllByRole('button')) fireEvent.click(b);
+    expect(tops.length).toBeGreaterThan(2);
+    expect([...tops].sort((a, b) => a - b)).toEqual(tops);
   });
 
   it('members: no Money', async () => {
