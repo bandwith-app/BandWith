@@ -17,6 +17,7 @@ import {
   savePendingDeputyToken,
   useDeputyClaim,
 } from "@/lib/deputyClaim";
+import { EMAIL_ACTION_PARAMS, emailActionFromUrl, savePendingEmailAction } from "@/lib/emailAction";
 import { listMyDeputyGigs } from "@/lib/services/deputies";
 import { useServerTimezoneSync } from "@/lib/deviceTimeZone";
 import { supabase } from "@/lib/supabase";
@@ -125,6 +126,19 @@ export default function App() {
   const [inviteToken, setInviteToken] = useState<string | null>(() =>
     typeof window === 'undefined' ? null : inviteTokenFromUrl(window.location.href)
   );
+
+  // A button in the quiet band reminder email (`/?go=gig&band=<id>`, 230):
+  // kept until the app is signed in and knows the bands (AuthenticatedApp).
+  useState(() => {
+    if (typeof window === 'undefined') return null;
+    const action = emailActionFromUrl(window.location.href);
+    if (action) savePendingEmailAction(action);
+    return null;
+  });
+
+  useEffect(() => {
+    if (typeof window !== 'undefined' && emailActionFromUrl(window.location.href)) dropUrlParams(EMAIL_ACTION_PARAMS);
+  }, []);
 
   useEffect(() => {
     // Drop the token from the address bar so a refresh doesn't re-open the invite.

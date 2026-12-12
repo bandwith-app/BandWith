@@ -87,12 +87,12 @@ def info_block(kicker, html):
             f'<p style="margin:8px 0 0 0;font-family:{TEXT};font-size:15px;line-height:22px;color:#000000;">{html}</p>')
 
 
-def footer(reason, site="{{ .SiteURL }}", unsubscribe=None):
+def footer(reason, site="{{ .SiteURL }}", unsubscribe=None, unsubscribe_label="Unsubscribe"):
     return f'''<tr><td style="padding:34px 30px 8px 30px;">
 {label("BandWith &mdash; your music, your schedule, your way", "#000000")}
 <p style="margin:10px 0 0 0;font-family:{TEXT};font-size:13px;line-height:19px;color:{MUTED};">{reason}</p>
 <p style="margin:10px 0 0 0;font-family:{TEXT};font-size:13px;line-height:19px;color:{MUTED};">
-<a href="{site}/legal/privacy.html" style="color:#000000;text-decoration:underline;">Privacy</a>&nbsp;&nbsp;&middot;&nbsp;&nbsp;<a href="{site}/legal/terms.html" style="color:#000000;text-decoration:underline;">Terms</a>{"" if not unsubscribe else f'&nbsp;&nbsp;&middot;&nbsp;&nbsp;<a href="{unsubscribe}" style="color:#000000;text-decoration:underline;">Unsubscribe</a>'}</p>
+<a href="{site}/legal/privacy.html" style="color:#000000;text-decoration:underline;">Privacy</a>&nbsp;&nbsp;&middot;&nbsp;&nbsp;<a href="{site}/legal/terms.html" style="color:#000000;text-decoration:underline;">Terms</a>{"" if not unsubscribe else f'&nbsp;&nbsp;&middot;&nbsp;&nbsp;<a href="{unsubscribe}" style="color:#000000;text-decoration:underline;">{unsubscribe_label}</a>'}</p>
 </td></tr>'''
 
 
@@ -412,6 +412,43 @@ def product_update(variant="lime"):
     )
 
 
+# The quiet band reminder (migration 230): to a band's admins when nothing
+# happened in the band for more than 7 days. Every word is a placeholder in
+# the admin's language, filled from supabase/functions/_shared/band-nudge.ts.
+# Each step has its own button: it opens the app on that step (?go=…&band=…,
+# src/lib/emailAction.ts). Lime: a band moment.
+def nudge_steps():
+    def step(no, key, first=False):
+        border = "" if first else "border-top:1px solid #D3D1CE;"
+        return (f'<tr><td valign="top" width="44" style="{border}padding:18px 0;width:44px;font-family:{MONO};font-size:13px;line-height:20px;color:{MUTED};">0{no}</td>'
+                f'<td valign="top" style="{border}padding:18px 0;">'
+                f'<div style="font-family:{DISPLAY};font-size:16px;line-height:20px;font-weight:700;letter-spacing:0.01em;text-transform:uppercase;color:#000000;">{V(key + "Title")}</div>'
+                f'<div style="margin-top:4px;font-family:{TEXT};font-size:15px;line-height:22px;color:#000000;">{V(key + "Text")}</div>'
+                f'<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin-top:14px;"><tr>'
+                f'<td style="background:#000000;border-radius:999px;"><a href="{V(key + "URL")}" target="_blank" '
+                f'style="display:inline-block;padding:11px 18px;font-family:{DISPLAY};font-size:13px;line-height:16px;font-weight:700;'
+                f'letter-spacing:0.02em;text-transform:uppercase;color:{LIME};text-decoration:none;">{V(key + "Cta")}&nbsp;&nbsp;&#8599;&#xFE0E;</a></td>'
+                '</tr></table></td></tr>')
+    return (label(V("StepsTitle"), MUTED)
+            + f'<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-top:6px;">'
+            + step(1, "Step1", first=True) + step(2, "Step2") + '</table>')
+
+
+def band_nudge(variant="lime"):
+    return document(
+        "{{Subject}}",
+        "{{Preheader}}",
+        [
+            hero(variant, "{{Kicker}} &middot; {{BandName}}", "{{Headline}}",
+                 "{{Greeting}}<br>{{Intro}}",
+                 "{{CtaLabel}}", "{{CtaURL}}"),
+            info_card([nudge_steps()]),
+            info_card([info_block("{{HelpTitle}}", "{{HelpText}}")]),
+            footer("{{FooterReason}}", APP, unsubscribe="{{UnsubscribeURL}}", unsubscribe_label="{{UnsubscribeLabel}}"),
+        ],
+    )
+
+
 # ── Client quote emails (migration 099) ────────────────────────────────────
 # They go to the band's CLIENT, in the client's language, so every word is a
 # placeholder filled from supabase/functions/_shared/quote-email-strings.ts.
@@ -588,6 +625,7 @@ TEMPLATES = {
     "quote-reply": quote_reply,
     "reauthentication": reauthentication,
     "product-update": product_update,
+    "band-nudge": band_nudge,
     "welcome": welcome,
     "invite-expired": invite_expired,
     "band-invite": band_invite,
@@ -639,6 +677,7 @@ APP_EMAILS = {
     "invite-expired": "Your invite to {{InviteeName}} for {{BandName}} expired",
     "welcome": "Welcome to BandWith",
     "product-update": "What’s new in BandWith — {{IssueLabel}}",
+    "band-nudge": "{{Subject}}",
     "quote-link": "{{Subject}}",
     "quote-reply": "{{Subject}}",
     "quote-balance": "{{Subject}}",

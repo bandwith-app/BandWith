@@ -30,6 +30,7 @@ import {
   type QuoteBalanceKind,
 } from "../_shared/quote-email-strings.ts";
 import { replyTo } from "../_shared/email-reply-to.ts";
+import { bandNudgeVars, type NudgeBand } from "../_shared/band-nudge.ts";
 import {
   type ClaimClient,
   claimQuoteEmailSlot,
@@ -60,7 +61,8 @@ type EmailType =
   | "member_joined"
   | "invite_expired"
   | "welcome"
-  | "product_update";
+  | "product_update"
+  | "band_nudge";
 
 const TEMPLATE_FOR: Record<EmailType, EmailTemplateName> = {
   onboarding_invite: "band-invite",
@@ -69,6 +71,7 @@ const TEMPLATE_FOR: Record<EmailType, EmailTemplateName> = {
   invite_expired: "invite-expired",
   welcome: "welcome",
   product_update: "product-update",
+  band_nudge: "band-nudge",
 };
 
 interface EmailRequest {
@@ -141,6 +144,8 @@ interface DispatchData {
   invitationId?: string;
   issueId?: string;
   userIds?: string[];
+  /** band_nudge (230): one email per admin, naming their quiet bands. */
+  nudges?: { userId?: string; bandIds?: string[] }[];
 }
 
 /**
@@ -237,6 +242,74 @@ async function sendProductUpdate(admin: SupabaseClient, data: DispatchData) {
 
   if (emails.length) await resend("/emails/batch", emails);
   console.log(`Product update: sent ${emails.length}, skipped ${skipped}`);
+  return { sent: emails.length, skipped };
+}
+
+// ── Quiet band reminder (230) ───────────────────────────────────────────────
+// Server only: bw_band_nudge_sweep() sends {nudges: [{userId, bandIds}]}.
+// Everything is read again here: the person must still be an active admin of
+// each band, with email and product news on (the same opt-out and unsubscribe
+// link as product news).
+const NUDGE_UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+async function nudgeBand(admin: SupabaseClient, userId: string, bandId: string): Promise<NudgeBand | null> {
+  const { data: membership } = await admin
+    .from("band_members")
+    .select("role, is_active, left_at, bands(id, name)")
+    .eq("band_id", bandId)
+    .eq("user_id", userId)
+    .maybeSingle();
+  const m = membership as { role: string; is_active: boolean; left_at: string | null; bands: { id: string; name: string } | null } | null;
+  if (!m || m.role !== "admin" || !m.is_active || m.left_at || !m.bands?.name) return null;
+  const today = new Date().toISOString().slice(0, 10);
+  const count = async (q: PromiseLike<{ count: number | null }>) => (await q).count ?? 0;
+  const [members, upcomingGigs, setlists] = await Promise.all([
+    count(admin.from("band_members").select("user_id", { count: "exact", head: true })
+      .eq("band_id", bandId).eq("is_active", true).is("left_at", null)),
+    count(admin.from("events").select("id", { count: "exact", head: true })
+      .eq("band_id", bandId).eq("event_type", "gig").gte("event_date", today)),
+    count(admin.from("setlists").select("id", { count: "exact", head: true }).eq("band_id", bandId)),
+  ]);
+  return { id: m.bands.id, name: oneLine(m.bands.name, 60), members, upcomingGigs, setlists };
+}
+
+async function sendBandNudges(admin: SupabaseClient, data: DispatchData) {
+  const emails: unknown[] = [];
+  let skipped = 0;
+  for (const nudge of (Array.isArray(data?.nudges) ? data.nudges : []).slice(0, 20)) {
+    const id = String(nudge?.userId ?? "");
+    const bandIds = (Array.isArray(nudge?.bandIds) ? nudge.bandIds : []).map(String).filter((b) => NUDGE_UUID_RE.test(b)).slice(0, 5);
+    if (!NUDGE_UUID_RE.test(id) || !bandIds.length) {
+      skipped++;
+      continue;
+    }
+    const user = await authUser(admin, id);
+    const to = (user?.email ?? "").trim().toLowerCase();
+    const { data: profile } = await admin
+      .from("profiles")
+      .select("full_name, notification_preferences, preferred_language")
+      .eq("id", id)
+      .maybeSingle();
+    const p = profile as { full_name: string | null; notification_preferences: Record<string, unknown> | null; preferred_language: string | null } | null;
+    const prefs = p?.notification_preferences;
+    if (!EMAIL_RE.test(to) || emailOff(prefs) || String(prefs?.product_updates) === "false") {
+      skipped++;
+      continue;
+    }
+    const bands = (await Promise.all(bandIds.map((b) => nudgeBand(admin, id, b)))).filter((b): b is NudgeBand => !!b);
+    const { data: sig } = await admin.rpc("bw_unsubscribe_sig", { p_user: id });
+    if (!bands.length || typeof sig !== "string" || sig.length !== 64) {
+      skipped++;
+      continue;
+    }
+    const unsubscribeUrl = `${appUrl()}/unsubscribe.html?u=${encodeURIComponent(id)}&s=${sig}`;
+    const firstName = realName([p?.full_name, metaName(user?.user_metadata)], to).split(/\s+/)[0] ?? "";
+    const vars = bandNudgeVars({ lang: p?.preferred_language, firstName, bands, appUrl: appUrl(), unsubscribeUrl });
+    const { subject, html } = renderEmail("band-nudge", { ...vars, AppURL: appUrl() });
+    emails.push({ from: FROM_EMAIL, ...REPLY, to: [to], subject, html, headers: { "List-Unsubscribe": `<${unsubscribeUrl}>` } });
+  }
+  if (emails.length) await resend("/emails/batch", emails);
+  console.log(`Band nudge: sent ${emails.length}, skipped ${skipped}`);
   return { sent: emails.length, skipped };
 }
 
@@ -379,7 +452,8 @@ async function resolveDispatch(
       inviterName,
       inviteUrl: `${appUrl()}/?invite=${inv.token}`,
       role: roleLabel(inv.role),
-      daysRemaining: Math.floor(msLeft / 86_400_000),
+      // Round (230): right after the day-7 renewal 6.99 days are left, "in 7 days".
+      daysRemaining: Math.round(msLeft / 86_400_000),
     };
   }
 
@@ -755,6 +829,16 @@ serve(async (req) => {
       if (!dispatchSecret) throw new HttpError(403, "Product updates are sent by the server only");
       if (!RESEND_API_KEY) throw new HttpError(503, "Email sending is not configured");
       const result = await sendProductUpdate(admin, requestData as unknown as DispatchData);
+      return new Response(
+        JSON.stringify({ success: true, ...result }),
+        { headers: { ...corsHeaders, "Content-Type": "application/json" } },
+      );
+    }
+
+    if (type === "band_nudge") {
+      if (!dispatchSecret) throw new HttpError(403, "Band reminders are sent by the server only");
+      if (!RESEND_API_KEY) throw new HttpError(503, "Email sending is not configured");
+      const result = await sendBandNudges(admin, requestData as unknown as DispatchData);
       return new Response(
         JSON.stringify({ success: true, ...result }),
         { headers: { ...corsHeaders, "Content-Type": "application/json" } },
