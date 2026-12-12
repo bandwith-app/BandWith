@@ -7,18 +7,22 @@
  *   node scripts/site-seo-check.mjs http://127.0.0.1:5181   (pnpm preview:site)
  *   node scripts/site-seo-check.mjs --json …               one JSON object per URL
  *
- * For home, /get/, Rehearsals, Songs and Live in English, Italian and Spanish
- * (15 URLs) it checks: HTTP status, final URL (no redirect), canonical,
+ * For home, the app page, pricing, the FAQ, /get/, Rehearsals, Songs and Live in
+ * English, Italian and Spanish (24 URLs) it checks: HTTP status, final URL (no redirect), canonical,
  * the hreflang set (en, it, es, x-default, pointing at each other), <title>,
  * exactly one <h1>, no noindex (meta robots or X-Robots-Tag) and the URL in
  * sitemap.xml. Canonical, hreflang and sitemap always name https://bandwith.fun,
  * whatever host is checked. A Vercel preview sends X-Robots-Tag: noindex on
  * purpose: off the live domain that one is a warning, not a failure.
+ * Site-wide: sitemap.xml served 200 as XML with no redirect, absolute https
+ * URLs and a lastmod on each; robots.txt open and naming the sitemap; llms.txt
+ * linking the app page; the old /features/ index 301'd to /app/ (Vercel only:
+ * a local vite preview has no redirects, so that line fails there).
  * Exit code 1 when any check fails. No dependencies (Node 18+).
  */
 const ORIGIN = 'https://bandwith.fun';
 const LANGS = ['en', 'it', 'es'];
-const PATHS = ['/', '/get/', '/features/rehearsals-polls/', '/features/songs/', '/features/stage/'];
+const PATHS = ['/', '/app/', '/pricing/', '/faq/', '/get/', '/features/rehearsals-polls/', '/features/songs/', '/features/stage/'];
 
 const args = process.argv.slice(2);
 const json = args.includes('--json');
@@ -39,8 +43,23 @@ async function get(url) {
 async function main() {
   const { res: smRes, body: sitemap } = await get(`${base}/sitemap.xml`);
   const inSitemap = new Set([...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1].trim()));
-  let failed = smRes.status !== 200 || !/<urlset/.test(sitemap);
-  if (failed) console.error(`sitemap.xml: HTTP ${smRes.status}, ${/<urlset/.test(sitemap) ? 'XML' : 'not a sitemap'}`);
+  let failed = false;
+  const site = (ok, what) => { if (!ok) { failed = true; console.error(`✗ ${what}`); } };
+  site(smRes.status === 200 && /<urlset/.test(sitemap), `sitemap.xml: HTTP ${smRes.status}, ${/<urlset/.test(sitemap) ? 'XML' : 'not a sitemap'}`);
+  site(!smRes.redirected, `sitemap.xml redirected to ${smRes.url}`);
+  site(/xml/.test(smRes.headers.get('content-type') ?? ''), `sitemap.xml served as ${smRes.headers.get('content-type')}`);
+  site([...inSitemap].every((u) => u.startsWith(`${ORIGIN}/`)), 'sitemap.xml: a URL that is not absolute https://bandwith.fun');
+  site((sitemap.match(/<lastmod>\d{4}-\d\d-\d\d/g) ?? []).length === inSitemap.size, 'sitemap.xml: a URL without lastmod');
+  const { res: rbRes, body: robots } = await get(`${base}/robots.txt`);
+  site(rbRes.status === 200 && /^User-agent: \*\nAllow: \//m.test(robots) && robots.includes(`Sitemap: ${ORIGIN}/sitemap.xml`), 'robots.txt: not open, or no Sitemap line');
+  const { res: llRes, body: llms } = await get(`${base}/llms.txt`);
+  site(llRes.status === 200 && llms.includes(`(${ORIGIN}/app/)`), 'llms.txt: missing, or no link to /app/');
+  for (const lang of LANGS) {
+    const old = await fetch(`${base}${pathIn('/features/', lang)}`, { redirect: 'manual', headers: { 'user-agent': 'bandwith-site-seo-check' } });
+    const to = old.headers.get('location') ?? '';
+    site(old.status === 301 || old.status === 308, `${pathIn('/features/', lang)}: HTTP ${old.status}, not a permanent redirect`);
+    site(to.replace(/^https?:\/\/[^/]+/, '') === pathIn('/app/', lang), `${pathIn('/features/', lang)} goes to ${to || 'nowhere'}, not ${pathIn('/app/', lang)}`);
+  }
 
   const rows = [];
   for (const p of PATHS) {

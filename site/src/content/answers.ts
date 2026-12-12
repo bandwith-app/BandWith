@@ -26,7 +26,7 @@ export const HOME_ANSWERS: QA[] = [
   },
   {
     q: 'Is BandWith free?',
-    a: 'Yes. The Free plan is free forever and has every tool in BandWith: songs, Live, rehearsals, members, deputies and all your money data. Pro and Bandleader are paid plans for bands that work with clients every month. During the beta everything is free; beta spots are limited, and when they’re full you can join the waitlist.',
+    a: 'Yes. The Free plan is free forever and has every tool in BandWith: songs, Live, rehearsals, members, deputies and all your money data. Pro and Bandleader are paid plans for bands that work with clients every month.',
   },
   {
     q: 'Which devices does BandWith run on?',
@@ -222,7 +222,7 @@ export const ANSWERS: Record<string, QA[]> = {
   devices: [
     {
       q: 'Is there a BandWith app for phones and tablets?',
-      a: 'Yes. BandWith has apps for phones and tablets: on Apple devices through TestFlight during the beta, on Android from Google Play. The same account also works in any web browser.',
+      a: 'Yes. BandWith has apps for Android phones and tablets, on Google Play, and for Apple ones. The same account also works in any web browser.',
     },
     {
       q: 'Does BandWith work on tablets and dual-screen phones?',

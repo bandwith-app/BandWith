@@ -39,8 +39,12 @@ type Deps = {
   switches?: () => Promise<unknown>;
 };
 
-/** The public RPC (same way as core/capacity.ts). Null on any problem. */
-async function fetchSwitches(): Promise<unknown> {
+/** The public RPC, asked once per page view (the Get page's Apple door reads it too). Null on any problem. */
+let asked: Promise<unknown> | null = null;
+export function fetchSwitches(): Promise<unknown> {
+  return (asked ??= ask());
+}
+async function ask(): Promise<unknown> {
   const url = import.meta.env.VITE_SUPABASE_URL as string | undefined;
   const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string | undefined;
   if (!url || !key) return null;

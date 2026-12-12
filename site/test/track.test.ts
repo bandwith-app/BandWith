@@ -27,7 +27,7 @@ describe('which way into the app a link is', () => {
 });
 
 describe('the next step after a demo fits the device and the language', () => {
-  it('iPhone or iPad: the TestFlight door; Android: the Google Play door; in the page’s language', () => {
+  it('iPhone or iPad: the Apple door; Android: the Google Play door; in the page’s language', () => {
     expect(platformLink('ios', 'en', 'site-poll')).toEqual({ href: '/get/#ios', platform: 'ios' });
     expect(platformLink('ios', 'it', 'site-poll')).toEqual({ href: '/it/get/#ios', platform: 'ios' });
     expect(platformLink('android', 'es', 'site-poll')).toEqual({ href: '/es/get/#android', platform: 'android' });

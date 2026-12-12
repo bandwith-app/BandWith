@@ -242,8 +242,8 @@ describe('every built page', () => {
     expect(faq.mainEntity.map((q) => q.name).sort()).toEqual([...HOME_ANSWERS, ...PLAN_ANSWERS, ...Object.values(ANSWERS).flat()].map((x) => x.q).sort());
   });
 
-  test('the offer: free, limited availability while the beta’s spots are capped; no invented profiles', () => {
-    expect(OFFER_AVAILABILITY).toBe('https://schema.org/LimitedAvailability');
+  test('the offer: free and in stock (official, no capped spots since 12-11); no invented profiles', () => {
+    expect(OFFER_AVAILABILITY).toBe('https://schema.org/InStock');
     for (const b of BUILT.filter((x) => x.rel === 'index.html')) {
       const [app] = ofType(graph(b.doc), 'SoftwareApplication') as Node[];
       expect((app.offers as { availability: string }).availability).toBe(OFFER_AVAILABILITY);
@@ -253,13 +253,14 @@ describe('every built page', () => {
     }
   });
 
-  test('the Get page keeps the closed-beta blocks out of the page until the count says so', () => {
+  test('the Get page: no waitlist or counter; the Apple door says "on its way" until the store switch turns it to the App Store', () => {
     for (const b of BUILT.filter((x) => x.rel === 'get/index.html')) {
-      const hidden = (sel: string) => [...b.doc.querySelectorAll(sel)].map((el) => el.hasAttribute('hidden'));
-      expect(hidden('#waitlist'), b.url).toEqual([true]);
-      expect(hidden('.full__inv-open, .full__inv-shut'), b.url).toEqual([true, true]);
-      expect(hidden('.gdoors__inv'), b.url).toEqual([true]);
-      expect(b.doc.querySelector('#waitlist')?.getAttribute('data-cap-show')).toBe('closed');
+      expect(b.doc.querySelector('#waitlist, #why, [data-cap-block], form'), b.url).toBeNull();
+      const ios = (k: string) => b.doc.querySelector(`#ios [data-ios="${k}"]`);
+      expect(ios('soon')?.hasAttribute('hidden'), b.url).toBe(false);
+      expect(ios('live')?.hasAttribute('hidden'), b.url).toBe(true);
+      expect(ios('live')?.querySelector('a')?.getAttribute('href')).toBe('https://apps.apple.com/app/id6833975020');
+      expect(ios('soon')?.querySelector('a')?.getAttribute('href')).toBe('https://app.bandwith.fun/?start=signup&src=site-get-ios');
       // The doors themselves are always there.
       expect(b.doc.querySelector('[data-doors]')?.closest('[hidden]')).toBeNull();
     }
@@ -357,13 +358,15 @@ describe('llms.txt', () => {
     expect(full).toContain(DEFINITION);
     expect(full).not.toMatch(/undefined|\[object Object\]|<[a-z]/);
   });
-  test('the full text leaves out what only a closed beta shows, and says nothing the app stopped doing', () => {
+  test('the full text leaves out what the page hides, and says nothing the app stopped doing', () => {
     const full = llmsFullTxt(INDEXED.map((rel) => ({ rel, html: finalizePage(englishPage(rel), rel, 'en') })));
     expect(full).not.toMatch(/Tonight’s show is full|Sold out tonight|Every open spot is taken|Your spot is kept|kept for band invites are taken too|Your door is still open/);
     expect(full).not.toMatch(/click needs the internet|isn’t sent over Bluetooth|Ask the lineup now|Open the gig once while online/);
     // The Get page itself is still there, with its doors and its questions.
     expect(full).toContain('Pick the door that fits your phone.');
-    expect(full).toContain('### Do I need TestFlight on Apple devices?');
+    expect(full).toContain('### How do updates arrive?');
+    expect(full).toContain('BandWith is on its way to the App Store.');
+    expect(full).not.toContain('Install BandWith from the App Store, then sign up in the app.');
     // What the release added.
     for (const words of ['Follow the tempo', 'Count in', 'next 7 days', 'Highlight my part', 'Possible gig – keep the date free', 'Send crash reports', 'Delete this date']) {
       expect(full, words).toContain(words);

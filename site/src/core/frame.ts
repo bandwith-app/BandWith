@@ -4,7 +4,6 @@ import '../look/style.css';
 import '../look/kit.css';
 import '../look/frame.css';
 import '../styles/lang.css';
-import { renderCapacity } from './capacity';
 import { initLangSuggest } from '../ui/langSuggest';
 import { initConsent } from '../ui/consent';
 import { initInAppBar } from '../ui/inAppBar';
@@ -13,7 +12,7 @@ import { initStoreBanner } from '../ui/storeBanner';
 
 /**
  * What every page of the site needs before (and without) the motion: the menu,
- * the header that steps aside while you read, the capacity counter, the language
+ * the header that steps aside while you read, the language
  * suggestion, the cookie question, the in-app browser bar and the store banner.
  * Light on purpose: three.js, GSAP and Lenis come later (motion()), so the words
  * are the first thing on screen (LCP) and work without them.
@@ -65,7 +64,6 @@ export function frame(): Frame {
     last = y;
   }, { passive: true });
 
-  void renderCapacity();
   // One question at a time: the language first, then analytics cookies.
   initConsent(initLangSuggest());
   initTracking();

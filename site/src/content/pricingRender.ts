@@ -66,7 +66,7 @@ export function pricingPage() {
       `<p class="label"><span class="led"></span>Plans</p>` +
       `<h1 class="h1 prhead__title" id="pr-h" data-split>Pay only to work with clients.</h1>` +
       `<p class="lead prhead__lead">Music, the stage, your people and your money are free on every plan. A band pays when it works with clients like a business.</p>` +
-      `<p class="prhead__beta"><span class="cap-line__led" aria-hidden="true"></span><span>Everything is free during the beta. Paid plans start when it ends: every band hears from us first, and founding bands get ${F.founding.months} months of Pro.</span></p>` +
+      `<p class="prhead__note"><span class="cap-line__led" aria-hidden="true"></span><span>Start free, no card. Paid plans start in January. Founding bands (a gig or rehearsal before the official launch) get ${F.founding.months} months of Pro free when they do.</span></p>` +
     `</div></section>`;
 
   const plans =
@@ -101,7 +101,7 @@ export function pricingPage() {
   const founding =
     `<section class="prfound" id="founding" aria-labelledby="found-h"><div class="wrap"><div class="prfound__panel">` +
       `<div class="prfound__top">` +
-        `<div><p class="label"><span class="led"></span>Beta bands</p><h2 class="h2" id="found-h" data-split>Founding bands.</h2></div>` +
+        `<div><p class="label"><span class="led"></span>The first bands</p><h2 class="h2" id="found-h" data-split>Founding bands.</h2></div>` +
         `<p class="lead prfound__who">${esc(FOUNDING.who)}</p>` +
       `</div>` +
       // The same two radios as above the cards: these labels only switch them, so the panel needs no scroll back up.

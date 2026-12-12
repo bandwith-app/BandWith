@@ -39,7 +39,7 @@ export const markup = () =>
     // (ui/demos/rehearsals-polls.ts sets the address: core/platformLink.ts).
     `<div class="rp__next" data-rp-next hidden>` +
       `<a class="btn btn--lime rp__go" href="${signupUrl('site-poll')}" data-rp-go>Plan your band’s next rehearsal <svg class="ico btn__arrow" aria-hidden="true"><use href="#i-arrow-right"/></svg></a>` +
-      `<p class="rp__fine">Free during the beta. The same poll, with your own band.</p>` +
+      `<p class="rp__fine">Free to start. The same poll, with your own band.</p>` +
     `</div>` +
     `<noscript><p class="rp__nojs">The demo needs JavaScript. Here is a poll as it looks in the app:</p><img src="/shots/shot-poll-card@phone.webp" alt="An active availability poll on a phone" width="390" height="844" /></noscript>` +
   `</div>`;
