@@ -26,7 +26,7 @@ const quiet = async (page: Page) => {
 const LIME = 'rgb(213, 251, 70)';
 /** The section you are on, among the header's links (the language switch marks its own language apart). */
 const CURRENT = '#menu > a[aria-current="page"]';
-const LINKS = ['/app/', '/#sub', '/#agency', '/pricing/', 'https://app.bandwith.fun/academy/en/', 'https://app.bandwith.fun/?bw_screen=sign-in'];
+const LINKS = ['/app/', '/community/', '/agencies/', '/pricing/', 'https://app.bandwith.fun/academy/en/', 'https://app.bandwith.fun/?bw_screen=sign-in'];
 /** Records where focus goes (one round trip at the end instead of one per key: the 3D pages are slow under load). */
 const focusLog = async (page: Page, keys: string[]) => {
   await page.evaluate(() => {
