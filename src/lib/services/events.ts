@@ -576,11 +576,15 @@ export const updatePersonalGig = async (
 
     if (fee !== undefined && effectiveUserId) {
       const personalFee = fee != null && !isNaN(Number(fee)) ? Number(fee) : 0;
-      await supabase
+      // The earnings row follows the fee; its failure is the save's failure
+      // (Codex review 12-13 A16), so the change is retried or queued (both
+      // writes can run again) instead of the gig and its earnings disagreeing.
+      const { error: memberError } = await supabase
         .from('event_members')
         .update({ fee: personalFee })
         .eq('event_id', eventId)
         .eq('user_id', effectiveUserId);
+      if (memberError) throw memberError;
     }
 
     return { data: { ...(updatedEvent as any), ...privateFieldsOf(updates as any) }, error: null };

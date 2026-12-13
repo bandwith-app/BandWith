@@ -1,0 +1,45 @@
+import React from 'react';
+import { describe, it, expect, vi, afterEach } from 'vitest';
+import { render, cleanup, fireEvent, act } from '@testing-library/react';
+
+// Codex review 12-13 A5: the online create carried no id; after the 4.5 s
+// race the request was not cancelled and the offline fallback queued a
+// create with a fresh id, so a late answer made two gigs. Both attempts
+// must carry the same id.
+const m = vi.hoisted(() => ({ create: vi.fn(), enqueue: vi.fn() }));
+vi.mock('@/lib/services/events', () => ({ createPersonalGig: m.create, updatePersonalGig: vi.fn() }));
+vi.mock('@/lib/offline/syncQueue', () => ({ enqueueMutation: m.enqueue }));
+vi.mock('@/lib/offline/useNetworkStatus', () => ({
+  isOfflineError: (e: any) => String(e?.message || e).includes('offline'),
+  reportNetworkStatus: vi.fn(),
+  getIsNetworkOnline: () => true,
+}));
+vi.mock('@/app/components/ui/VenueAutocomplete', () => ({ VenueAutocomplete: () => null }));
+
+import { PersonalGigModal } from '../PersonalGigModal';
+
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+});
+
+describe('PersonalGigModal: one id for every attempt at a new gig', () => {
+  it('the online try and the offline fallback after a timeout use the same id', async () => {
+    vi.useFakeTimers();
+    m.create.mockImplementation(() => new Promise(() => {})); // hangs
+    m.enqueue.mockResolvedValue('q1');
+    const { container } = render(
+      <PersonalGigModal isOpen onClose={vi.fn()} userId="u1" initialData={{ title: 'Solo set', eventDate: '2099-01-10' } as any} />,
+    );
+    const form = container.ownerDocument.querySelector('form')!;
+    await act(async () => {
+      fireEvent.submit(form);
+      await vi.advanceTimersByTimeAsync(5000);
+    });
+    expect(m.create).toHaveBeenCalledTimes(1);
+    const id = m.create.mock.calls[0][0].id;
+    expect(typeof id).toBe("string");
+    expect(id).toBeTruthy();
+    expect(m.enqueue).toHaveBeenCalledWith('create_event', expect.objectContaining({ clientId: id }), expect.any(String));
+  });
+});

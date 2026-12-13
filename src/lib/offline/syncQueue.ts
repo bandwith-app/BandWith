@@ -434,11 +434,24 @@ const executeMutation = async (mutation: OfflineMutation, owner: string | null =
             }))
             .filter((m: any) => Boolean(m.user_id))
         : [];
-      if (!isPersonalGig && lineup.length > 0) {
+      // A personal gig's one row is its earnings record (role solo): it is
+      // repaired too (Codex review 12-13 A6: it was skipped, so one lost
+      // answer to the first insert left the gig without its earnings).
+      if (isPersonalGig && lineup.length === 0 && personalGigInput?.userId) {
+        const fee = personalGigInput.fee != null ? Number(personalGigInput.fee) || 0 : 0;
+        lineup.push({ event_id: clientId, user_id: personalGigInput.userId, role: 'solo', fee, status: 'confirmed' });
+      }
+      if (lineup.length > 0) {
         const { error: lineupErr } = await supabase
           .from('event_members')
           .upsert(lineup, { onConflict: 'event_id,user_id', ignoreDuplicates: true });
-        if (lineupErr) console.warn('[syncQueue] lineup after duplicate create:', lineupErr);
+        if (lineupErr) {
+          console.warn('[syncQueue] lineup after duplicate create:', lineupErr);
+          // Signal lost again: the create stays queued and the next pass
+          // repairs the lineup before anything else (A6: it left the queue
+          // and the gig kept no lineup).
+          if (isTransientSyncError(lineupErr)) return { ok: false, error: lineupErr };
+        }
       }
       const extrasLeft = extras ? await replayExtras(clientId, extras, owner) : undefined;
       return { ok: true, realId: clientId, extrasLeft };
