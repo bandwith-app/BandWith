@@ -1,13 +1,13 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { renderHook, act, waitFor, cleanup } from '@testing-library/react';
 
-const h = vi.hoisted(() => ({ runs: [] as Array<{ force?: string[] }>, profileAuto: null as boolean | null }));
+const h = vi.hoisted(() => ({ runs: [] as Array<{ force?: string[]; events?: Array<{ eventId: string; date: string; status?: string }> }>, profileAuto: null as boolean | null }));
 // getPlatform too: without it the flags can't be read and stay at their default (on).
 vi.mock('@capacitor/core', () => ({ Capacitor: { isNativePlatform: () => true, getPlatform: () => 'android' } }));
 vi.mock('@/lib/appResume', () => ({ onAppResume: () => () => undefined }));
 vi.mock('@/lib/livePackStore', () => ({
-  runLivePackPrefetch: async (a: { force?: string[] }) => {
-    h.runs.push({ force: a.force });
+  runLivePackPrefetch: async (a: { force?: string[]; events?: Array<{ eventId: string; date: string; status?: string }> }) => {
+    h.runs.push(a.force ? { force: a.force } : { events: a.events });
     return 0;
   },
 }));
@@ -16,7 +16,7 @@ vi.mock('@/lib/livePackStatus', () => ({
   saveProfileChoice: async () => undefined,
 }));
 
-import { useLivePackPrefetch } from '../useLivePackPrefetch';
+import { prefetchListFrom, useLivePackPrefetch } from '../useLivePackPrefetch';
 import { LIVE_PACK_REFRESH_EVENT } from '@/lib/livePack';
 import { readChoice } from '@/lib/livePackConsent';
 import { __resetAppFlagsForTest, __setAppFlagsForTest, isFlagOn } from '@/lib/appFlags';
@@ -41,6 +41,24 @@ describe('useLivePackPrefetch', () => {
       window.dispatchEvent(new CustomEvent(LIVE_PACK_REFRESH_EVENT, { detail: { eventId: 'ev-9' } }));
     });
     expect(h.runs).toContainEqual({ force: ['ev-9'] });
+  });
+
+  // Codex review 12-13 A1/A11 (review of #553).
+  it('a quote confirmed (only its status changes) runs the prefetch again at once', async () => {
+    const quote = { eventId: 'ev-1', band_id: 'b-1', setlistId: 's-1', date: '2099-01-10', eventType: 'wedding', status: 'QUOTE' };
+    const { rerender } = renderHook(({ list }) => useLivePackPrefetch(list, 'u-1', ['b-1']), { initialProps: { list: [quote] } });
+    await act(async () => { await vi.advanceTimersByTimeAsync(1600); });
+    const before = h.runs.length;
+    rerender({ list: [{ ...quote, status: 'CONFIRMED' }] });
+    await act(async () => { await vi.advanceTimersByTimeAsync(1600); });
+    expect(h.runs.length).toBeGreaterThan(before);
+    expect(h.runs[h.runs.length - 1].events?.[0]?.status).toBe('CONFIRMED');
+  });
+
+  it('a repeating rehearsal is read on the day of the run (next date still on)', () => {
+    const weekly = { eventId: 'r-1', band_id: 'b-1', setlistId: 's-1', date: '2026-12-07', eventType: 'rehearsal', status: 'REHEARSAL', is_recurring: true, recurrence_rule: { frequency: 'weekly' } };
+    expect(prefetchListFrom([weekly], new Date(2026, 11, 13, 23, 0)).map((e) => e.date)).toEqual(['2026-12-14']);
+    expect(prefetchListFrom([weekly], new Date(2026, 11, 15, 0, 5)).map((e) => e.date)).toEqual(['2026-12-21']);
   });
 
   it('switched off: the silent push still reaches the store (it tidies a pack already here)', () => {
