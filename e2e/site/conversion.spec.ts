@@ -257,6 +257,31 @@ test.describe('home hero: the web app is the main door', () => {
     }
   }
 
+  // The "Get the app" banner's room (partials/head.html) is kept before the first paint on an
+  // Android phone. Landing scrolled (#try) with a slow switches answer: the fixed header is never
+  // pushed down over the heading, and giving the room back (switch off) moves nothing on screen.
+  test('#try on Android with slow store switches: the kept banner room never covers the heading or moves the page', async ({ browser }) => {
+    const { context, page } = await visitor(browser, { ua: UA.android, touch: 5, viewport: { width: 360, height: 740 }, consent: 'denied' });
+    let answer: () => void = () => {};
+    const answered = new Promise<void>((r) => { answer = r; });
+    await page.route('**/rest/v1/rpc/bw_store_banner', async (r) => { await answered; await r.fulfill({ contentType: 'application/json', body: '{"ios":false,"android":false}' }); });
+    await page.goto('/features/stage/#try');
+    await ready(page);
+    const look = async () => {
+      const n = await box(page, '[data-nav]');
+      const h = await box(page, '#try h2');
+      return { room: await page.evaluate(() => document.documentElement.hasAttribute('data-sbanner-room')), clear: h.y >= n.y + n.height - 2, h2: Math.round(h.y) };
+    };
+    // The landing settles (fragment scroll, fonts) with the room kept and the heading clear of the header.
+    await expect.poll(async () => { const l = await look(); return { room: l.room, clear: l.clear }; }).toEqual({ room: true, clear: true });
+    const before = await look();
+    answer();
+    // Room given back: the heading stays clear and where it was on screen (the scroll followed).
+    await expect.poll(async () => { const l = await look(); return { room: l.room, clear: l.clear, still: Math.abs(l.h2 - before.h2) <= 2 }; })
+      .toEqual({ room: false, clear: true, still: true });
+    await context.close();
+  });
+
   // Phones: the card spans the screen's foot, so the landings above check the
   // leader's first control sits over it. From 641px up it moves to the right,
   // away from the leader's phone, wherever the page is scrolled.

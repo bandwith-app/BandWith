@@ -74,8 +74,16 @@ function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls: string, text?: s
 const ROOM = 'data-sbanner-room';
 /** No banner after all: the room goes back (the one move left, only when the <head>'s guess was wrong). */
 function giveRoomBack(onResize?: () => void) {
-  if (!document.documentElement.hasAttribute(ROOM)) return;
-  document.documentElement.removeAttribute(ROOM);
+  const root = document.documentElement;
+  if (!root.hasAttribute(ROOM)) return;
+  const pad = () => parseFloat(getComputedStyle(document.body).paddingTop) || 0;
+  const y = window.scrollY;
+  const was = pad();
+  root.removeAttribute(ROOM);
+  if (!root.hasAttribute('data-sbanner')) root.style.removeProperty('--sb-h');
+  // Scrolled (a landing on #try): the page above the screen got shorter, the scroll follows so nothing on screen moves.
+  const gone = was - pad();
+  if (y > 0 && gone > 0) window.scrollTo(0, Math.max(0, y - gone));
   onResize?.();
 }
 
