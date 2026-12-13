@@ -294,6 +294,21 @@ export const STANDARD_TERMS: Record<ContractType, string> = {
   rider: standardTerms('rider'),
 };
 
+/**
+ * Payments review 12-13 (F11): may this contract go to the client now? The
+ * server refuses (BW_PLAN_LIMIT, the plan sheet opens by itself) when its
+ * first send would be over the month's client-event allowance; nothing is
+ * recorded here. A server without the check yet (before migration 242)
+ * answers "go": the guard at markContractSent still holds.
+ */
+export async function checkContractSend(id: string): Promise<{ error: unknown | null }> {
+  const { error } = await supabase.rpc('bw_contract_send_check', { p_contract_id: id });
+  if (!error) return { error: null };
+  const code = (error as { code?: string }).code;
+  if (code === 'PGRST202' || code === '42883') return { error: null };
+  return { error };
+}
+
 export const markContractSent = (id: string, clientEmail?: string | null, now = new Date()) =>
   updateContract(id, {
     status: 'sent',

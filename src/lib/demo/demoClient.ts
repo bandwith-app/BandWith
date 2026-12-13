@@ -637,6 +637,8 @@ class DemoQuery implements PromiseLike<Result> {
         for (const r of rows) {
           const before = { ...r };
           Object.assign(r, this.payload, { updated_at: new Date().toISOString() });
+          // 242 (F16): a contract keeps its first send date; a rider's new version clears it.
+          if (this.name === 'contracts' && before.type !== 'rider' && before.sent_at) r.sent_at = before.sent_at;
           if (this.name === 'rehearsal_notes') guardNote(r, before);
           emitChange({ table: this.name, eventType: 'UPDATE', new: clone(r), old: before });
         }
@@ -2420,6 +2422,26 @@ const rpcOnline = (fn: string, args: Row = {}) => {
       l.updated_at = now;
       persist();
       data = [{ token: l.token, status: l.status, version: l.version, revoked: !!l.revoked_at }];
+      break;
+    }
+    case 'bw_contract_send_check': {
+      // 242 (F11): may this contract's first send go out? Records nothing.
+      const k = table('contracts').find((x) => x.id === args.p_contract_id);
+      if (!k) {
+        error = { message: 'Not allowed', code: '42501' };
+        break;
+      }
+      const engagement = k.event_id ? String(k.event_id) : `contract:${String(k.id)}`;
+      if (k.type !== 'rider' && !k.sent_at && !demoEngagementSent(String(k.band_id), engagement)) {
+        try {
+          demoPlanGuard(k.band_id, 'client_events_month');
+        } catch (e) {
+          error = (e as DemoPlanLimit).planLimit;
+          reportPlanLimit(error);
+          break;
+        }
+      }
+      data = true;
       break;
     }
     case 'bw_quote_link_mark_sent': {

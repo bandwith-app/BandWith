@@ -32,7 +32,8 @@
 -- catches): 180 → 197 (bw_withdraw_song_suggestion starts from 180's body),
 -- 178 → 191 (without 178, 191's DO block does nothing), 217 → 218 (218 re-creates
 -- 217's plan counts without the three unlimited keys), 190 → 219 and 191 → 219
--- (219 re-creates their Live functions for the gig's stage manager).
+-- (219 re-creates their Live functions for the gig's stage manager), 217 → 242 (242
+-- re-creates 217's two send guards with the band's lock).
 SELECT v.fn AS function,
        v.final AS final_migration,
        v.replaces,
@@ -45,7 +46,10 @@ FROM (VALUES
   ('bw_member_stats', '223', '178', 'EXISTS (SELECT 1 FROM payout_receipts pr WHERE pr.event_id = em.event_id AND pr.user_id = em.user_id) AS closed,'),
   -- 217 re-creates 183's send guard for client events (183 → 217, hard); 218 re-creates
   -- 217's counts without deputies, custom_templates and gear_items (217 → 218).
-  ('bw_quote_link_mark_sent', '217', '183', 'AND NOT public.bw_client_engagement_sent(v_band, public.bw_client_engagement_of_quote(p_quote_id)) THEN'),
+  -- 242 re-creates 217's send guards with the band's lock around them (217 → 242, soft):
+  -- the 217 lines stay, so the marker is the lock.
+  ('bw_quote_link_mark_sent', '242', '183, 217', 'PERFORM public.bw_client_send_lock(v_band);'),
+  ('bw_trg_plan_contracts', '242', '161, 217', 'PERFORM public.bw_client_send_lock(NEW.band_id);'),
   ('bw_plan_count', '218', '183, 217', 'GROUP BY s.engagement HAVING min(s.sent_at) >= v_month) x)
     WHEN ''admins'' THEN'),
   ('bw_band_plan_usage', '218', '217', 'FROM unnest(ARRAY[''client_events_month'', ''admins'', ''storage_mb'']) AS k;'),

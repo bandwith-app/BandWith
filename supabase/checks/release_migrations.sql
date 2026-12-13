@@ -47,7 +47,7 @@
 -- 221 (new functions only, none redefined later: its tables, policy, functions and trigger),
 -- 217 and 218 (paid plans L2/L3, live since 12-06): markers in functions no later
 -- migration of the release redefines (217's bw_client_sends, bw_trg_plan_contracts and
--- bw_quote_link_mark_sent; 218's bw_band_plan_usage) and their objects,
+-- bw_quote_link_mark_sent, whose 217 lines 242 keeps; 218's bw_band_plan_usage) and their objects,
 -- 219 (the stage manager of one event, live since 12-06): its column, its three triggers,
 -- 180's guard on events reading the new column, and a line of each function it defines last
 -- (bw_stage_topic_allowed, bw_stage_admin_band, bw_stage_set_signer, bw_stage_manager_left),
@@ -58,6 +58,9 @@
 -- 240 (payments review 12-13, F1 + F2: a Paddle plan from the price paid, a Paddle customer
 -- bound to one payer; a line of its bw_billing_apply and its new bw_billing_sku_for_price;
 -- billing: the owner's OK before it goes in),
+-- 242 (payments review 12-13, F11 + F16 + R8: the client-event limit holds; a line of the
+-- final bw_trg_plan_contracts and bw_quote_link_mark_sent, which keep 217's markers, and its
+-- new bw_contract_send_check; a rule change: the owner's OK before it goes in),
 -- 172 (live before this release), 173 and 170
 -- (one version only, 170 frozen on main: their tables), 177 (no function: a bucket flag), 171 (its
 -- final trigger, read with pg_get_triggerdef).
@@ -205,7 +208,9 @@ marker(m, f, txt) AS (VALUES
   ('219', 'bw_stage_manager_left', 'WHERE e.band_id = OLD.band_id AND e.stage_manager_user_id = OLD.user_id;'),
   ('223', 'bw_member_stats', 'EXISTS (SELECT 1 FROM payout_receipts pr WHERE pr.event_id = em.event_id AND pr.user_id = em.user_id) AS closed,'),
   ('229', 'bw_store_banner', '''android'', coalesce((SELECT f.enabled FROM public.app_flags f WHERE f.key = ''store_banner_android''), false)'),
-  ('240', 'bw_billing_apply', 'v_sku := public.bw_billing_sku_for_price(p_event ->> ''price_id'');')
+  ('240', 'bw_billing_apply', 'v_sku := public.bw_billing_sku_for_price(p_event ->> ''price_id'');'),
+  ('242', 'bw_trg_plan_contracts', 'PERFORM public.bw_client_send_lock(NEW.band_id);'),
+  ('242', 'bw_quote_link_mark_sent', 'PERFORM public.bw_client_send_lock(v_band);')
 ),
 -- Where each proof comes from: the PR that owns the migration
 -- (supabase/checks/release-sources.txt; its branch head is what the markers
@@ -259,7 +264,8 @@ source(m, pr) AS (VALUES
   ('219', '#474'),
   ('223', '#482'),
   ('229', '#508'),
-  ('240', '#554')
+  ('240', '#554'),
+  ('242', '#PENDING')
 ),
 marked(m, ok, fns) AS (
   SELECT k.m,
@@ -495,7 +501,11 @@ FROM (VALUES
           'function bw_store_banner'),
   -- 240 (payments F1 + F2): Paddle's price id names the plan.
   ('240', EXISTS (SELECT 1 FROM fn WHERE n = 'bw_billing_sku_for_price'),
-          'function bw_billing_sku_for_price')
+          'function bw_billing_sku_for_price'),
+  -- 242 (payments F11 + F16 + R8): the contract's check before its first send, the first send date kept.
+  ('242', EXISTS (SELECT 1 FROM fn WHERE n = 'bw_contract_send_check')
+          AND EXISTS (SELECT 1 FROM fn WHERE n = 'bw_trg_contract_first_sent'),
+          'functions bw_contract_send_check, bw_trg_contract_first_sent')
 ) AS v(m, applied, proof)
 LEFT JOIN marked mk ON mk.m = v.m
 LEFT JOIN source src ON src.m = v.m
