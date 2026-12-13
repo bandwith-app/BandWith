@@ -233,7 +233,7 @@ export const plansArticles: Article[] = [
         type: "list",
         title: "How bands join and leave",
         items: [
-          "A band on Pro that you pay joins with the unused time credited. A band on Pro that another admin pays joins only when that plan ends: nobody pays twice and nothing is cancelled for someone else.",
+          "A band on Pro that you pay in the App Store joins at once, with the unused time credited by Apple. A Pro you pay on the web or in Google Play is cancelled first, and its band joins when it ends. A band on Pro that another admin pays joins only when that plan ends: nobody pays twice and nothing is cancelled for someone else.",
           "A band with Pro offered by BandWith keeps it and doesn't take a place.",
           "When you stop being admin of a covered band, it stays covered to the end of the paid period, then goes back to Free.",
           "When you go back to Pro, one band you run keeps Pro and the others go back to Free when the change starts. Nothing is deleted.",

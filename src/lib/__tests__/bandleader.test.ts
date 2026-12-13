@@ -88,7 +88,7 @@ describe('bandleader: one line per band', () => {
     expect(bandleaderBandLine(band({ plan: 'bandleader', coveredUntil: '2026-12-20T12:00:00Z' }), now)).toMatch(/^Covered until .*2026.*: you’re no longer its admin\.$/);
     expect(bandleaderBandLine(band({ plan: 'pro', paidBy: 'other', otherEndsAt: '2026-12-20T12:00:00Z' }), now)).toMatch(/^On Pro, paid by another admin\. It can join Bandleader on .*2026\.$/);
     expect(bandleaderBandLine(band({ plan: 'pro', paidBy: 'other' }), now)).toBe('On Pro, paid by another admin.');
-    expect(bandleaderBandLine(band({ plan: 'pro', paidBy: 'me' }), now)).toBe('On Pro, paid by you. It joins with the unused time credited.');
+    expect(bandleaderBandLine(band({ plan: 'pro', paidBy: 'me' }), now)).toBe('On Pro, paid by you. Bandleader covers it once that plan ends.');
     expect(bandleaderBandLine(band({ plan: 'pro', paidBy: 'bandwith' }), now)).toBe('Offered by BandWith.');
     expect(bandleaderBandLine(band({ plan: 'pro' }), now)).toBe('On a Pro trial.');
     expect(bandleaderBandLine(band({ needsPro: true }), now)).toBe('On Free, at a Free limit.');

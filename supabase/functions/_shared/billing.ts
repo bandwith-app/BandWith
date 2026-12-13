@@ -15,7 +15,8 @@ export interface BillingEvent {
   event_id: string;
   type: string;
   occurred_at: string;
-  kind: "subscription" | "record";
+  /** refund (244, F12): a full refund or chargeback of a subscription: its plan ends now. */
+  kind: "subscription" | "record" | "refund";
   subscription_id?: string | null;
   customer_id?: string | null;
   payer_user_id?: string | null;
@@ -100,10 +101,17 @@ export function paddleEvent(body: unknown): BillingEvent | null {
   const type = str(body.event_type);
   const occurred_at = str(body.occurred_at);
   if (!event_id || !type || !occurred_at) return null;
+  const d = isObj(body.data) ? body.data : {};
+  // 244 (F12): a full refund or chargeback, once approved, ends the plan
+  // (Terms: the band goes back to Free). Partial ones are only recorded.
+  if (type.startsWith("adjustment.")) {
+    const sub = str(d.subscription_id);
+    const ends = (d.action === "refund" || d.action === "chargeback") && d.type === "full" && d.status === "approved";
+    return ends && sub ? { event_id, type, occurred_at, kind: "refund", subscription_id: sub } : { event_id, type, occurred_at, kind: "record" };
+  }
   if (!type.startsWith("subscription.")) {
     return { event_id, type, occurred_at, kind: "record" };
   }
-  const d = isObj(body.data) ? body.data : {};
   const custom = isObj(d.custom_data) ? d.custom_data : {};
   const items = Array.isArray(d.items) ? d.items : [];
   const price = isObj(items[0]) && isObj((items[0] as Obj).price) ? ((items[0] as Obj).price as Obj) : {};
@@ -455,6 +463,29 @@ export async function cancelPaddleOnDeletion(
     }
   }
   return { cancelled, failed };
+}
+
+export interface PortalAccount {
+  provider: string;
+  provider_customer_id: string | null;
+  provider_subscription_id: string | null;
+  payer_user_id: string | null;
+  band_id?: string | null;
+  plan?: string | null;
+}
+
+/**
+ * paddle-portal (244, F6 + F14): the account the caller manages from a band's
+ * Plan screen. The band's paying account when it is the caller's; else the
+ * caller's own live Paddle account bought for this band (a second admin's,
+ * waiting for the band) or their Bandleader (one that covers no band yet).
+ * `own` is the caller's live Paddle accounts, newest first.
+ */
+export function portalAccount(bandAccount: PortalAccount | null, own: PortalAccount[], callerId: string, bandId: string): PortalAccount | null {
+  const usable = (a: PortalAccount | null | undefined): a is PortalAccount =>
+    !!a && a.provider === "paddle" && a.payer_user_id === callerId && !!a.provider_customer_id;
+  if (usable(bandAccount)) return bandAccount;
+  return own.find((a) => usable(a) && a.band_id === bandId) ?? own.find((a) => usable(a) && a.plan === "bandleader") ?? null;
 }
 
 export const paddleApiBase = (env: "sandbox" | "production") =>

@@ -2,12 +2,13 @@
 // change the card, invoices. No billing screens of our own.
 //
 // POST /functions/v1/paddle-portal {band_id} with the signed-in user's JWT.
-// Only the payer of the band's Paddle subscription gets a session URL, and
+// Only the payer of the band's Paddle subscription gets a session URL (or,
+// 244: the caller's own one waiting for the band, or their Bandleader), and
 // only when Paddle's customer has the caller's email (Paddle reuses a
 // customer by email at checkout, F2 12-13); anyone else gets 404. Secrets: PADDLE_ENV, PADDLE_API_KEY[_SANDBOX].
 // Deploy with --no-verify-jwt.
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
-import { paddleApiBase, paddleEnv, paddleSecretName, portalCustomerIsCaller } from "../_shared/billing.ts";
+import { paddleApiBase, paddleEnv, paddleSecretName, portalAccount, portalCustomerIsCaller } from "../_shared/billing.ts";
 import { adminClient, callerClient, cors, reply } from "../_shared/billing-deno.ts";
 
 serve(async (req) => {
@@ -24,11 +25,16 @@ serve(async (req) => {
     return reply({ error: "json" }, 400);
   }
   const { data: plan } = await admin.from("band_plans").select("billing_account_id").eq("band_id", bandId).maybeSingle();
-  const { data: acct } = plan?.billing_account_id
-    ? await admin.from("billing_accounts").select("provider, provider_customer_id, provider_subscription_id, payer_user_id")
-      .eq("id", plan.billing_account_id).maybeSingle()
+  const cols = "provider, provider_customer_id, provider_subscription_id, payer_user_id, band_id, plan";
+  const { data: bandAcct } = plan?.billing_account_id
+    ? await admin.from("billing_accounts").select(cols).eq("id", plan.billing_account_id).maybeSingle()
     : { data: null };
-  if (!acct || acct.provider !== "paddle" || acct.payer_user_id !== caller.userId || !acct.provider_customer_id) {
+  // 244 (F6, F14): also the caller's own subscription waiting for this band, or their Bandleader.
+  const { data: own } = await admin.from("billing_accounts").select(cols)
+    .eq("payer_user_id", caller.userId).eq("provider", "paddle").in("status", ["active", "trialing", "past_due", "paused"])
+    .order("created_at", { ascending: false });
+  const acct = portalAccount(bandAcct ?? null, Array.isArray(own) ? own : [], caller.userId, bandId);
+  if (!acct?.provider_customer_id) {
     return reply({ error: "not_found" }, 404);
   }
   const env = paddleEnv(Deno.env.get("PADDLE_ENV"));

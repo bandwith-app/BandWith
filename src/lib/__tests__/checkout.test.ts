@@ -36,6 +36,10 @@ describe('checkout (L7): the server decides, the app only shows', () => {
   it('every refusal has words', () => {
     expect(checkoutRefusal('already_paid')).toBe('This band already has a paid plan.');
     expect(checkoutRefusal('needs_two_bands')).toMatch(/two or more bands/);
+    // 244 (review 12-13): the new refusals say why.
+    expect(checkoutRefusal('granted')).toBe('BandWith already offers this band a plan.');
+    expect(checkoutRefusal('pro_running')).toMatch(/Cancel it first/);
+    expect(checkoutRefusal('nothing_to_cover')).toBe('None of your bands needs Bandleader right now.');
     expect(checkoutRefusal('off')).toBe('Plans are not open yet.');
     expect(checkoutRefusal(undefined)).toBe('Could not open the checkout. Try again.');
   });
