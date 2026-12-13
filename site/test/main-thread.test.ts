@@ -47,11 +47,20 @@ describe('the 3D stage never makes the page wait for the graphics process', () =
 
   test('the first frame is drawn there, and a fence tells when the graphics process has finished it', () => {
     expect(src).toMatch(/renderer\.render\(scene, cam\); fence = gl\.fenceSync\(gl\.SYNC_GPU_COMMANDS_COMPLETE, 0\); gl\.flush\(\);/);
-    expect(src).toMatch(/gl\.getSyncParameter\(fence, gl\.SYNC_STATUS\) !== gl\.SIGNALED && now - warmAt < 6000\) return false;/);
+    expect(src).toMatch(/if \(!gl\.isContextLost\(\) && gl\.getSyncParameter\(fence, gl\.SYNC_STATUS\) !== gl\.SIGNALED\) return false;/);
     expect(src).toMatch(/if \(warm < 2\) \{ if \(!warmUp\(now\)\) return; first = true; \}/);
     // the frame that swaps the canvas in is drawn even while the stage is paused: never the empty warm-up frame
     expect(src).toMatch(/if \(!live && !first\) return;/);
     expect(src).toMatch(/get ready\(\) \{ return warm === 2; \}/);
+  });
+
+  // 12-13: shown after six seconds whatever the fence said, the canvas made a slow machine wait 1.3 to 4.6 seconds
+  // in one task (CI, two tests at once on two processors). The proof is in e2e/site/main-thread.spec.ts.
+  test('nothing but the fence (or a lost context, which has no fence to answer) shows the canvas: no deadline', () => {
+    const warmUp = src.slice(src.indexOf('function warmUp(now)'), src.indexOf('function frame(now)'));
+    expect(warmUp).toContain('show();');
+    expect(warmUp).not.toMatch(/now - |warmAt|\d{4}/);
+    expect(src).not.toMatch(/warmAt/);
   });
 
   test("then it takes the page's canvas place, with its id, class and style, and the intro starts on screen", () => {

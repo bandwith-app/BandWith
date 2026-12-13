@@ -143,13 +143,17 @@ export async function createStage(canvas, { faces, reduced, tr = (d) => d }) {
      place once the graphics process says it has finished them (a fence). That takes a moment, seconds on a processor
      with no graphics card, and a canvas on the page is read back as soon as it is drawn on: the page would wait for
      all of it in one long task. Out of the page, nothing waits (Lighthouse 12-12). Until then the page's canvas stays
-     as it always was before the first frame: empty. */
-  const gl = renderer.getContext(); let warm = gl.fenceSync ? 0 : 2, fence = null, warmAt = 0;
+     as it always was before the first frame: empty.
+     There is no deadline: the canvas used to be shown anyway after six seconds, and on a machine that needed longer
+     (no graphics card and a busy processor) that was the very wait this avoids, 1.3 to 4.6 seconds in one task
+     (12-13). A lost context has no fence left to answer: then the canvas takes its place at once, ready for the
+     context to come back. */
+  const gl = renderer.getContext(); let warm = gl.fenceSync ? 0 : 2, fence = null;
   const show = () => { work.id = canvas.id; work.className = canvas.className; work.style.cssText = canvas.style.cssText; canvas.replaceWith(work); shown = work; };
   if (warm) show();
   function warmUp(now) {
-    if (warm === 0) { renderer.render(scene, cam); fence = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); gl.flush(); warm = 1; warmAt = now; return false; }
-    if (gl.getSyncParameter(fence, gl.SYNC_STATUS) !== gl.SIGNALED && now - warmAt < 6000) return false; /* a fence that never answers: the pads come anyway */
+    if (warm === 0) { renderer.render(scene, cam); fence = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); gl.flush(); warm = 1; return false; }
+    if (!gl.isContextLost() && gl.getSyncParameter(fence, gl.SYNC_STATUS) !== gl.SIGNALED) return false; /* not done yet: the page's canvas stays empty, and the page free */
     gl.deleteSync(fence); fence = null; warm = 2; show(); t0 = now; last = 0; due = true; return true; /* the intro starts now, on screen */
   }
 
