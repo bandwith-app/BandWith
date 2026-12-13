@@ -56,7 +56,7 @@ import { NewBadge, useNewBadge } from '@/app/components/onboarding/NewBadge';
 import { OptionsButton, OptionsSheet } from '@/app/components/bw/Sheets';
 import { HubLayout, useHubShell, type HubTab } from '@/app/components/bw/HubLayout';
 import { PillButton, PillField, Selector, FormError } from '@/app/components/bw/Form';
-import { adoptSuggestionFiles, hasUnadoptedFiles, isStorageFullError, isStoredSongFile, openSongResource, songFilesFit, sweepAdoptedFiles } from '@/lib/services/songFiles';
+import { adoptSuggestionFiles, hasUnadoptedFiles, isStorageFullError, isStoredSongFile, openSongResource, songFilesFit, storageFullError, sweepAdoptedFiles } from '@/lib/services/songFiles';
 import { formatHoursMinutes } from '@/lib/songGenres';
 import { playTrack } from '@/lib/audioPlayer';
 import { t, useT } from '@/lib/i18n';
@@ -431,7 +431,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
     if (previous === 'suggested' && status !== 'suggested'
         && hasUnadoptedFiles({ status, audio_url: song.audio_url, chart_url: song.chart_url })
         && !(await songFilesFit(selectedBand?.id, [song.audio_url, song.chart_url]))) {
-      setNotice({ text: t('Band storage is full: free up space to add this file.'), error: true });
+      setNotice({ text: storageFullError(selectedBand?.id).message, error: true });
       return;
     }
     // Files move only once the new status is saved (not on the optimistic one).

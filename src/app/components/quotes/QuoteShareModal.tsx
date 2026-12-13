@@ -67,6 +67,7 @@ import {
 } from '@/lib/services/quoteLinks';
 import { useAlive } from '@/lib/useAlive';
 import { planLimitHit } from '@/lib/planLimit';
+import { notePlanUse } from '@/lib/planNudge';
 
 export interface QuoteShareModalProps {
   isOpen: boolean;
@@ -405,6 +406,8 @@ export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
       return false;
     }
     setLink((l) => (l ? { ...l, status: sent.data || l.status } : l));
+    // It may have used the month's last client event: the admin's heads-up (planNudge).
+    void notePlanUse(bandId, 'client_events_month');
     if (String(quote.status || '').toUpperCase() === 'DRAFT' || !quote.status) onSent?.(id);
     onLinkChanged?.();
     return true;
@@ -557,6 +560,7 @@ export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
       console.warn('[QuoteShareModal] Could not mark the quote as sent:', error);
       return;
     }
+    void notePlanUse(bandId, 'client_events_month');
     onSent?.(id);
   };
 

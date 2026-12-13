@@ -1,0 +1,116 @@
+import React from 'react';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, screen, act, fireEvent } from '@testing-library/react';
+import type { Entitlements } from '@/lib/plans';
+
+vi.mock('@/lib/supabase', () => ({ supabase: {}, isDemoMode: true }));
+let current: Entitlements | null = null;
+vi.mock('@/lib/usePlan', () => ({ invalidatePlan: () => Promise.resolve(current) }));
+let offer: { days: number } | null = null;
+vi.mock('@/lib/trial', () => ({ useTrialOffer: () => offer, startTrial: vi.fn() }));
+
+import { PlanLimitSheet } from '../PlanLimitSheet';
+import { openPlanScreen, showPlanLimit, type PlanLimitHit } from '@/lib/planLimit';
+
+const ent = (over: Partial<Entitlements> = {}): Entitlements => ({
+  enforced: true,
+  plan: 'free',
+  source: null,
+  status: null,
+  trialEndsAt: null,
+  grantUntil: null,
+  isPayer: false,
+  isAdmin: true,
+  limits: { client_events_month: 1, storage_mb: 1024, admins: 1 },
+  usage: { client_events_month: 1, storage_mb: 950, admins: 1 },
+  checkout: false,
+  notice: null,
+  ...over,
+});
+
+const show = async (hit: PlanLimitHit) => {
+  await act(async () => {
+    showPlanLimit(hit);
+    await Promise.resolve();
+    await Promise.resolve();
+  });
+};
+const actions = () => screen.getByTestId('plan-limit-actions');
+const buttons = () => Array.from(actions().querySelectorAll('button')).map((b) => b.textContent?.trim());
+
+/** Upgrade nudges (owner 12-13): the heads-up, Upgrade to Pro, and the copy fixes. */
+describe('PlanLimitSheet: upgrade nudges', () => {
+  beforeEach(() => {
+    current = ent();
+    offer = null;
+  });
+
+  it('checkout on: "Upgrade to Pro" first, it opens the plan screen, then "Not now"', async () => {
+    current = ent({ checkout: true });
+    const onOpenPlan = vi.fn();
+    render(<PlanLimitSheet bandId="b1" onOpenPlan={onOpenPlan} />);
+    await show({ key: 'client_events_month', used: 1, limit: 1 });
+    expect(buttons()).toEqual(['Upgrade to Pro', 'Not now']);
+    fireEvent.click(screen.getByRole('button', { name: 'Upgrade to Pro' }));
+    expect(onOpenPlan).toHaveBeenCalledTimes(1);
+  });
+
+  it('checkout off: "See your plan", as before', async () => {
+    render(<PlanLimitSheet bandId="b1" onOpenPlan={vi.fn()} />);
+    await show({ key: 'client_events_month', used: 1, limit: 1 });
+    expect(buttons()).toEqual(['See your plan', 'Not now']);
+  });
+
+  it('a member never gets Upgrade, even with checkout on', async () => {
+    current = ent({ isAdmin: false, checkout: true });
+    render(<PlanLimitSheet bandId="b1" onOpenPlan={vi.fn()} />);
+    await show({ key: 'client_events_month', used: 1, limit: 1 });
+    expect(buttons()).toEqual(['OK']);
+  });
+
+  it('heads-up after the month’s last client event: says when the next one opens', async () => {
+    current = ent({ checkout: true });
+    render(<PlanLimitSheet bandId="b1" onOpenPlan={vi.fn()} />);
+    await show({ key: 'client_events_month', bandId: 'b1', used: 1, limit: 1, near: true });
+    expect(screen.getByText('That was this month’s client event')).toBeTruthy();
+    expect(screen.getByTestId('plan-limit-sheet').textContent).toMatch(/Free includes one client event a month\. The next one opens on [A-Z][a-z]+ 1\. Pro has no monthly limit on client events\./);
+    expect(screen.getByTestId('plan-limit-sheet').getAttribute('data-near')).toBe('true');
+    expect(buttons()).toEqual(['Upgrade to Pro', 'Not now']);
+  });
+
+  it('heads-up near full storage: the amounts, files stay', async () => {
+    render(<PlanLimitSheet bandId="b1" onOpenPlan={vi.fn()} />);
+    await show({ key: 'storage_mb', bandId: 'b1', used: 950, limit: 1024, near: true });
+    expect(screen.getByText('Your band’s storage is almost full')).toBeTruthy();
+    expect(screen.getByTestId('plan-limit-sheet').textContent).toContain('Your band uses 0.9 of 1 GB.');
+  });
+
+  it('the heads-up never offers the trial (that stays for the first limit reached)', async () => {
+    offer = { days: 14 };
+    render(<PlanLimitSheet bandId="b1" onOpenPlan={vi.fn()} />);
+    await show({ key: 'storage_mb', bandId: 'b1', used: 950, limit: 1024, near: true });
+    expect(buttons()).toEqual(['See your plan', 'Not now']);
+  });
+
+  it('a second Free band: the real number of Free bands, not "one"', async () => {
+    render(<PlanLimitSheet bandId={null} onOpenPlan={vi.fn()} />);
+    await show({ key: 'bands_as_admin', used: 2, limit: 2 });
+    expect(screen.getByText('No room for another Free band')).toBeTruthy();
+    expect(screen.getByTestId('plan-limit-sheet').textContent).toContain('Your account already runs 2 Free bands as admin.');
+    expect(screen.queryByText('One Free band per account')).toBeNull();
+  });
+
+  it('a heads-up that reaches a member is not shown at all', async () => {
+    current = ent({ isAdmin: false });
+    render(<PlanLimitSheet bandId="b1" onOpenPlan={vi.fn()} />);
+    await show({ key: 'client_events_month', bandId: 'b1', used: 1, limit: 1, near: true });
+    expect(screen.queryByTestId('plan-limit-sheet')).toBeNull();
+  });
+
+  it('openPlanScreen (Analytics, anywhere) opens the plan screen', () => {
+    const onOpenPlan = vi.fn();
+    render(<PlanLimitSheet bandId="b1" onOpenPlan={onOpenPlan} />);
+    act(() => openPlanScreen());
+    expect(onOpenPlan).toHaveBeenCalledTimes(1);
+  });
+});

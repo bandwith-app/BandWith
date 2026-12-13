@@ -3,6 +3,8 @@ import supabaseSrc from '../../supabase.ts?raw';
 import appSrc from '../../../app/AuthenticatedApp.tsx?raw';
 import demoSrc from '../../demo/demoClient.ts?raw';
 import sheetSrc from '../../../app/components/plans/PlanLimitSheet.tsx?raw';
+import planLimitSrc from '../../planLimit.ts?raw';
+import nudgeSrc from '../../planNudge.ts?raw';
 
 /**
  * Limit prompts (paid plans P3b) are wired once: the Supabase client's fetch
@@ -14,6 +16,8 @@ const files: Record<string, string> = {
   'src/app/AuthenticatedApp.tsx': appSrc,
   'src/lib/demo/demoClient.ts': demoSrc,
   'src/app/components/plans/PlanLimitSheet.tsx': sheetSrc,
+  'src/lib/planLimit.ts': planLimitSrc,
+  'src/lib/planNudge.ts': nudgeSrc,
 };
 const src = (p: string) => files[p];
 
@@ -31,6 +35,9 @@ describe('plan limit wiring', () => {
     expect(demo).toMatch(/reportPlanLimit\(/);
   });
   it('the sheet never opens over Stage / Live mode', () => {
-    expect(src('src/app/components/plans/PlanLimitSheet.tsx')).toMatch(/\.bw-stage/);
+    // The check lives in planLimit.ts (inLiveMode), shared with the heads-up (planNudge).
+    expect(src('src/lib/planLimit.ts')).toMatch(/querySelector\('\.bw-stage'\)/);
+    expect(src('src/app/components/plans/PlanLimitSheet.tsx').match(/if \(inLiveMode\(\)\) return;/g)).toHaveLength(2);
+    expect(src('src/lib/planNudge.ts')).toMatch(/inLiveMode\(\)/);
   });
 });

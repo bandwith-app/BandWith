@@ -2,6 +2,7 @@ import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react'
 import { keyboardSafeTap } from '@/lib/keyboardSafeTap';
 import { usePlan } from '@/lib/usePlan';
 import { limitFor } from '@/lib/plans';
+import { showPlanLimit } from '@/lib/planLimit';
 import { canCoManage, leaveBandBlock, memberInstrument } from '@/lib/bandMembership';
 import { deletionRefusalMessage } from '@/lib/deletionRefusal';
 import { Capacitor } from '@capacitor/core';
@@ -616,7 +617,13 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
                                 ) : canBeAdmin(member) ? (
                                   <MenuRow icon={<Crown />} label={t('Make admin')} onClick={() => handleToggleRole(member)} />
                                 ) : (
-                                  <MenuRow icon={<Crown />} label={t('Make admin')} hint={t('Your band’s plan has room for {count} admins.', { count: adminLimit ?? activeAdmins })} disabled />
+                                  <MenuRow
+                                    icon={<Crown />}
+                                    label={t('Make admin')}
+                                    hint={(adminLimit ?? activeAdmins) === 1 ? t('Your band’s plan has room for one admin.') : t('Your band’s plan has room for {count} admins.', { count: adminLimit ?? activeAdmins })}
+                                    // No dead end (owner 12-13): the plan sheet says why and the way to more admins.
+                                    onClick={() => showPlanLimit({ key: 'admins', bandId: selectedBand?.id ? String(selectedBand.id) : null, used: activeAdmins, limit: adminLimit })}
+                                  />
                                 )}
                                 <MenuRow icon={<Trash2 />} label={t('Remove from band')} danger onClick={() => handleRemoveMember(member)} />
                               </>

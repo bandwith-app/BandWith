@@ -1,14 +1,11 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { BwSheet, PillButton } from '@/app/components/bw';
-import { confirmStorageLimit, onPlanLimit, type PlanLimitHit } from '@/lib/planLimit';
+import { confirmStorageLimit, inLiveMode, onOpenPlanScreen, onPlanLimit, type PlanLimitHit } from '@/lib/planLimit';
 import { invalidatePlan } from '@/lib/usePlan';
 import { startTrial, useTrialOffer } from '@/lib/trial';
 import { limitFor, type Entitlements, type LimitKey } from '@/lib/plans';
 import { planName, storageAmounts } from '@/lib/planText';
-import { useT } from '@/lib/i18n';
-
-/** Stage / Live mode is on screen: a prompt never interrupts it (§5.2). */
-const inLiveMode = () => !!document.querySelector('.bw-stage');
+import { intlLocale, useT } from '@/lib/i18n';
 
 interface Shown {
   hit: PlanLimitHit;
@@ -24,12 +21,22 @@ interface Shown {
  * buttons to buy. Nothing here blocks reading, and it never opens over
  * Stage / Live mode. No prices and no web link: the plan screen has those
  * rules (and none on iOS).
+ *
+ * Upgrade nudges (owner 12-13): the same sheet also opens as a heads-up near
+ * a limit (`hit.near`, planNudge.ts), and with checkout on an admin's way to
+ * the plan reads "Upgrade to Pro" (it opens Settings › Plan, where buying
+ * happens under each store's rules). The trial stays for a limit reached.
  */
 export const PlanLimitSheet: React.FC<{ bandId: string | null; onOpenPlan: () => void }> = ({ bandId, onOpenPlan }) => {
   const t = useT();
   const [shown, setShown] = useState<Shown | null>(null);
   const current = useRef(bandId);
   current.current = bandId;
+
+  // Settings › Plan asked from elsewhere (Analytics' window note).
+  const openPlan = useRef(onOpenPlan);
+  openPlan.current = onOpenPlan;
+  useEffect(() => onOpenPlanScreen(() => openPlan.current()), []);
 
   useEffect(
     () =>
@@ -39,6 +46,8 @@ export const PlanLimitSheet: React.FC<{ bandId: string | null; onOpenPlan: () =>
         // Fresh numbers: the refusal means the cached ones are out of date.
         void invalidatePlan(band).then((ent) => {
           if (hit.unconfirmed && !confirmStorageLimit(ent)) return;
+          // The heads-up is an admin's only (planNudge): never to a member.
+          if (hit.near && !ent?.isAdmin) return;
           if (inLiveMode()) return;
           setShown({ hit, bandId: band, ent });
         });
@@ -55,15 +64,22 @@ export const PlanLimitSheet: React.FC<{ bandId: string | null; onOpenPlan: () =>
   const limit = hit?.limit ?? (key ? limitFor(ent ? { ...ent, enforced: true } : null, key) : null);
   const used = hit?.used ?? (key ? ent?.usage[key] : undefined) ?? null;
 
-  const title = key ? titleFor(t, key) : '';
+  // The heads-up is for admins only (planNudge); a member never gets one.
+  const near = !!hit?.near && isAdmin;
+  const title = !key ? '' : near ? nearTitleFor(t, key, limit) : titleFor(t, key);
   const body = !key
     ? ''
     : !isAdmin
       ? t('Your band’s plan has no room for this. Ask your band admin about the plan.')
-      : bodyFor(t, key, used, limit, ent ? planName(ent) : null);
+      : near
+        ? nearBodyFor(t, key, used, limit, ent ? planName(ent) : null, new Date())
+        : bodyFor(t, key, used, limit, ent ? planName(ent) : null);
   const canOpenPlan = isAdmin && !!shown?.bandId && key !== 'bands_as_admin';
+  // Checkout on (`plans_checkout`, admins only): the way to the plan is the upgrade.
+  const upgrade = canOpenPlan && !!ent?.checkout;
   // P5: the first limit an admin meets can start the Pro trial (164 decides).
-  const offer = useTrialOffer(shown?.bandId ?? null, canOpenPlan && !!shown);
+  const trialOffer = useTrialOffer(shown?.bandId ?? null, canOpenPlan && !near && !!shown);
+  const offer = near ? null : trialOffer;
   const [starting, setStarting] = useState(false);
   const [trialError, setTrialError] = useState<string | null>(null);
   useEffect(() => setTrialError(null), [shown]);
@@ -102,7 +118,7 @@ export const PlanLimitSheet: React.FC<{ bandId: string | null; onOpenPlan: () =>
                   onOpenPlan();
                 }}
               >
-                {t('See your plan')}
+                {upgrade ? t('Upgrade to Pro') : t('See your plan')}
               </PillButton>
               <PillButton variant="outline" onClick={close}>
                 {t('Not now')}
@@ -114,7 +130,7 @@ export const PlanLimitSheet: React.FC<{ bandId: string | null; onOpenPlan: () =>
         </div>
       }
     >
-      <div data-testid="plan-limit-sheet" data-key={key} className="flex flex-col gap-3">
+      <div data-testid="plan-limit-sheet" data-key={key} data-near={near ? 'true' : undefined} className="flex flex-col gap-3">
         <p className="bw-body-md text-muted-foreground">{body}</p>
         {trialError && (
           <p role="alert" className="bw-body-sm text-destructive">
@@ -138,7 +154,7 @@ function titleFor(t: T, key: LimitKey): string {
     case 'storage_mb':
       return t('Your band’s storage is full');
     case 'bands_as_admin':
-      return t('One Free band per account');
+      return t('No room for another Free band');
     default:
       return t('Your band’s plan has no room for this');
   }
@@ -159,12 +175,47 @@ function bodyFor(t: T, key: LimitKey, used: number | null, limit: number | null,
       return storageAmounts(used, limit).unit === 'GB'
         ? t('Your band uses {used} of {limit} GB. Files already there stay; a new upload needs room.', storageAmounts(used, limit))
         : t('Your band uses {used} of {limit} MB. Files already there stay; a new upload needs room.', { used: n(used)!, limit: n(limit)! });
+    // The real number (2 at launch), from the refusal's DETAIL (161).
     case 'bands_as_admin':
-      return t('Your account already runs a Free band as admin. To run another, make one of your bands Pro, or let someone else create it and invite you.');
+      return limit === 1
+        ? t('Your account already runs a Free band as admin. To run another, make one of your bands Pro, or let someone else create it and invite you.')
+        : limit !== null
+          ? t('Your account already runs {limit} Free bands as admin. To run another, make one of your bands Pro, or let someone else create it and invite you.', { limit: n(limit)! })
+          : t('Your account already runs its Free bands as admin. To run another, make one of your bands Pro, or let someone else create it and invite you.');
     default:
       return used !== null && limit !== null
         ? t('Your band’s plan has room for {limit}, and {used} are already there. Everything already there stays.', { used: n(used)!, limit: n(limit)! })
         : t('Your band’s plan has no room for this. Everything already there stays.');
+  }
+}
+
+/** The heads-up near a limit (planNudge): only client events and storage have one. */
+function nearTitleFor(t: T, key: LimitKey, limit: number | null): string {
+  switch (key) {
+    case 'client_events_month':
+      return limit === 1 ? t('That was this month’s client event') : t('That was this month’s last client event');
+    case 'storage_mb':
+      return t('Your band’s storage is almost full');
+    default:
+      return titleFor(t, key);
+  }
+}
+
+function nearBodyFor(t: T, key: LimitKey, used: number | null, limit: number | null, plan: string | null, now: Date): string {
+  switch (key) {
+    case 'client_events_month': {
+      const date = new Intl.DateTimeFormat(intlLocale(), { month: 'long', day: 'numeric' }).format(new Date(now.getFullYear(), now.getMonth() + 1, 1));
+      return limit === 1 || limit === null
+        ? t('{plan} includes one client event a month. The next one opens on {date}. Pro has no monthly limit on client events.', { plan: plan ?? 'Free', date })
+        : t('{plan} includes {limit} client events a month, and this month’s are used. The next ones open on {date}. Pro has no monthly limit on client events.', { plan: plan ?? 'Free', limit: String(limit), date });
+    }
+    case 'storage_mb':
+      if (used === null || limit === null) return t('Your band’s storage is almost full. Files already there stay; once it is full, a new upload needs room.');
+      return storageAmounts(used, limit).unit === 'GB'
+        ? t('Your band uses {used} of {limit} GB. Files already there stay; once it is full, a new upload needs room.', storageAmounts(used, limit))
+        : t('Your band uses {used} of {limit} MB. Files already there stay; once it is full, a new upload needs room.', { used: String(used), limit: String(limit) });
+    default:
+      return bodyFor(t, key, used, limit, plan);
   }
 }
 
