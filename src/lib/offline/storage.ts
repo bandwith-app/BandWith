@@ -73,6 +73,11 @@ export const getCacheKey = (
  * Retrieve an item from IndexedDB with fallback to localStorage.
  */
 export const getOfflineItem = async <T>(key: string): Promise<T | null> => {
+  // A write IndexedDB refused went to localStorage marked as such: it is
+  // newer than whatever IndexedDB still holds (a later IndexedDB write
+  // removes it), so it answers first (Codex review 12-13 A2).
+  const fallback = readFallback<T>(key);
+  if (fallback.found) return fallback.value;
   if (isIndexedDBAvailable()) {
     try {
       const db = await getDB();
@@ -104,10 +109,48 @@ export const getOfflineItem = async <T>(key: string): Promise<T | null> => {
 };
 
 /**
- * Save an item to IndexedDB with fallback to localStorage.
+ * localStorage copy of a write IndexedDB refused: `{ [FALLBACK_MARK]: 1, v }`.
+ * Older builds wrote the bare value; that is still read, after IndexedDB.
  */
-export const setOfflineItem = async <T>(key: string, value: T): Promise<void> => {
-  if (isIndexedDBAvailable()) {
+const FALLBACK_MARK = '__bwFallback';
+type FallbackRow = { [FALLBACK_MARK]: 1; v: unknown };
+const isFallbackRow = (x: unknown): x is FallbackRow =>
+  !!x && typeof x === 'object' && (x as Record<string, unknown>)[FALLBACK_MARK] === 1 && 'v' in (x as object);
+
+function readFallback<T>(key: string): { found: boolean; value: T | null } {
+  try {
+    const raw = localStorage.getItem(key);
+    if (!raw || !raw.includes(FALLBACK_MARK)) return { found: false, value: null };
+    const parsed: unknown = JSON.parse(raw);
+    return isFallbackRow(parsed) ? { found: true, value: (parsed.v ?? null) as T | null } : { found: false, value: null };
+  } catch {
+    return { found: false, value: null };
+  }
+}
+
+/** Drops the marked localStorage copy once IndexedDB holds the newer value. */
+function dropFallback(key: string): void {
+  if (readFallback(key).found) {
+    try {
+      localStorage.removeItem(key);
+    } catch {
+      // Ignore
+    }
+  }
+}
+
+/**
+ * Save an item to IndexedDB with fallback to localStorage.
+ *
+ * Resolves true only once the value is stored: for IndexedDB when its
+ * transaction commits (a quota error can abort it after the put itself
+ * succeeded), else when localStorage took it. False: nothing was stored
+ * (Codex review 12-13 A2: both failures were reported as saved, so an edit
+ * made offline showed "Saved offline" and was gone).
+ */
+export const setOfflineItem = async <T>(key: string, value: T): Promise<boolean> => {
+  const hasIndexedDB = isIndexedDBAvailable();
+  if (hasIndexedDB) {
     try {
       const db = await getDB();
       await new Promise<void>((resolve, reject) => {
@@ -115,23 +158,30 @@ export const setOfflineItem = async <T>(key: string, value: T): Promise<void> =>
           const tx = db.transaction(STORE_NAME, 'readwrite');
           const store = tx.objectStore(STORE_NAME);
           const req = store.put(value, key);
-          req.onsuccess = () => resolve();
-          req.onerror = () => reject(req.error);
+          tx.oncomplete = () => resolve();
+          tx.onabort = () => reject(tx.error || new Error('IndexedDB write aborted'));
+          tx.onerror = () => reject(tx.error || new Error('IndexedDB write failed'));
+          req.onerror = () => reject(req.error || new Error('IndexedDB write failed'));
         } catch (err) {
           reject(err);
         }
       });
-      return;
-    } catch {
-      // Fall through to localStorage
+      dropFallback(key);
+      return true;
+    } catch (err) {
+      console.warn(`[OfflineStorage] IndexedDB refused ${key}, trying localStorage:`, err);
     }
   }
 
-  // Fallback to localStorage
+  // Fallback to localStorage: marked only when IndexedDB holds an older
+  // value it would otherwise answer with; with no IndexedDB, the bare value.
   try {
-    localStorage.setItem(key, JSON.stringify(value));
+    const row: FallbackRow | T = hasIndexedDB ? { [FALLBACK_MARK]: 1, v: value } : value;
+    localStorage.setItem(key, JSON.stringify(row));
+    return true;
   } catch (err) {
     console.warn(`[OfflineStorage] Failed to write ${key} to localStorage:`, err);
+    return false;
   }
 };
 

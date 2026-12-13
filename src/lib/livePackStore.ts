@@ -202,7 +202,7 @@ async function dropPack(key: string, pack: LivePack | null) {
 const generations = new Map<string, number>();
 const generationOf = (userId: string) => generations.get(userId) ?? 0;
 
-/** Saves the pack; refused (false) when "Delete all" ran since `generation` was read. */
+/** Saves the pack; false when "Delete all" ran since `generation` was read, or the device would not store it. */
 export function savePack(pack: LivePack, generation?: number): Promise<boolean> {
   return withUserLock(pack.userId, () => writePack(pack, generation));
 }
@@ -210,7 +210,8 @@ export function savePack(pack: LivePack, generation?: number): Promise<boolean> 
 /** savePack inside the user's lock. */
 async function writePack(pack: LivePack, generation?: number): Promise<boolean> {
   if (generation !== undefined && generation !== generationOf(pack.userId)) return false;
-  await setOfflineItem(packKey(pack.userId, pack.bandId, pack.eventId), pack);
+  // Not stored (storage full): not reported as held (Codex review 12-13 A2).
+  if (!(await setOfflineItem(packKey(pack.userId, pack.bandId, pack.eventId), pack))) return false;
   changed(pack.eventId);
   return true;
 }

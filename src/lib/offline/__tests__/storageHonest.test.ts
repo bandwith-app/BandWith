@@ -1,0 +1,152 @@
+// @vitest-environment jsdom
+// Codex review 12-13 A2: a storage write that failed was reported as saved,
+// so an edit made offline showed "Saved offline" and was gone. IndexedDB is
+// modelled by hand (jsdom has none).
+import { describe, it, expect, beforeEach, vi } from 'vitest';
+
+vi.mock('@/lib/services/events', () => ({ createEvent: vi.fn(), updateEvent: vi.fn(), deleteEvent: vi.fn(), createPersonalGig: vi.fn(), updatePersonalGig: vi.fn() }));
+vi.mock('@/lib/supabase', () => ({ supabase: { auth: { onAuthStateChange: () => ({ data: { subscription: { unsubscribe: () => {} } } }) } } }));
+
+type PutMode = 'ok' | 'abortAtCommit' | 'putError';
+
+/** A minimal IndexedDB: `committed` holds what a completed transaction wrote. */
+function fakeIndexedDB(committed: Map<string, unknown>, mode: () => PutMode) {
+  const fakeDb = {
+    objectStoreNames: { contains: () => true },
+    transaction: () => {
+      const tx: any = { oncomplete: null, onabort: null, onerror: null, error: null };
+      tx.objectStore = () => ({
+        put: (v: unknown, k: string) => {
+          const req: any = {};
+          const m = mode();
+          setTimeout(() => {
+            if (m === 'putError') {
+              req.error = new DOMException('full', 'QuotaExceededError');
+              req.onerror?.();
+              tx.error = req.error;
+              tx.onabort?.();
+              return;
+            }
+            req.onsuccess?.();
+            setTimeout(() => {
+              if (m === 'abortAtCommit') {
+                tx.error = new DOMException('full', 'QuotaExceededError');
+                tx.onabort?.();
+              } else {
+                committed.set(k, v);
+                tx.oncomplete?.();
+              }
+            }, 0);
+          }, 0);
+          return req;
+        },
+        get: (k: string) => {
+          const req: any = {};
+          setTimeout(() => {
+            req.result = committed.get(k);
+            req.onsuccess?.();
+          }, 0);
+          return req;
+        },
+        delete: (k: string) => {
+          const req: any = {};
+          setTimeout(() => {
+            committed.delete(k);
+            req.onsuccess?.();
+          }, 0);
+          return req;
+        },
+      });
+      return tx;
+    },
+  };
+  (window as any).indexedDB = {
+    open: () => {
+      const r: any = {};
+      setTimeout(() => {
+        r.result = fakeDb;
+        r.onsuccess?.();
+      }, 0);
+      return r;
+    },
+  };
+}
+
+beforeEach(() => {
+  localStorage.clear();
+  vi.resetModules();
+  vi.restoreAllMocks();
+  delete (window as any).indexedDB;
+});
+
+describe('setOfflineItem tells the truth', () => {
+  it('no IndexedDB, localStorage full: false, and enqueueMutation refuses (no "Saved offline")', async () => {
+    const q = await import('@/lib/offline/syncQueue');
+    q.setOfflineQueueUser('u1');
+    vi.spyOn(window.localStorage, 'setItem').mockImplementation(() => {
+      throw new DOMException('full', 'QuotaExceededError');
+    });
+    const storage = await import('@/lib/offline/storage');
+    expect(await storage.setOfflineItem('k', [1])).toBe(false);
+    await expect(q.enqueueMutation('update_event', { eventId: 'e1', updates: { venue_name: 'New' } })).rejects.toThrow(q.OFFLINE_SAVE_FAILED);
+  });
+
+  it('IndexedDB put succeeds, the transaction then aborts (quota at commit): not saved there, kept in localStorage', async () => {
+    const committed = new Map<string, unknown>();
+    fakeIndexedDB(committed, () => 'abortAtCommit');
+    const storage = await import('@/lib/offline/storage');
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    expect(await storage.setOfflineItem('bw:offline_queue:u1', [{ id: 'm1' }])).toBe(true);
+    expect(committed.has('bw:offline_queue:u1')).toBe(false);
+    expect(await storage.getOfflineItem('bw:offline_queue:u1')).toEqual([{ id: 'm1' }]);
+  });
+
+  it('IndexedDB refuses, localStorage takes it: the next read answers with the new value, not the old IndexedDB one', async () => {
+    const committed = new Map<string, unknown>([['k', ['old']]]);
+    let mode: PutMode = 'putError';
+    fakeIndexedDB(committed, () => mode);
+    const storage = await import('@/lib/offline/storage');
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    expect(await storage.setOfflineItem('k', ['old', 'new'])).toBe(true);
+    expect(await storage.getOfflineItem('k')).toEqual(['old', 'new']);
+    // IndexedDB works again: it takes the next write and the fallback copy goes.
+    mode = 'ok';
+    expect(await storage.setOfflineItem('k', ['newest'])).toBe(true);
+    expect(localStorage.getItem('k')).toBeNull();
+    expect(await storage.getOfflineItem('k')).toEqual(['newest']);
+  });
+
+  it('both refuse: false', async () => {
+    fakeIndexedDB(new Map(), () => 'abortAtCommit');
+    const storage = await import('@/lib/offline/storage');
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    vi.spyOn(window.localStorage, 'setItem').mockImplementation(() => {
+      throw new DOMException('full', 'QuotaExceededError');
+    });
+    expect(await storage.setOfflineItem('k', [1])).toBe(false);
+  });
+
+  it('IndexedDB fine: true, and a value an older build left bare in localStorage does not shadow it', async () => {
+    const committed = new Map<string, unknown>();
+    fakeIndexedDB(committed, () => 'ok');
+    localStorage.setItem('k', JSON.stringify(['bare']));
+    const storage = await import('@/lib/offline/storage');
+    expect(await storage.setOfflineItem('k', ['idb'])).toBe(true);
+    expect(await storage.getOfflineItem('k')).toEqual(['idb']);
+  });
+});
+
+describe('the queue never loses what it could not store', () => {
+  it('the anonymous queue is adopted only once the account queue holds it', async () => {
+    localStorage.setItem('bw:offline_queue:anonymous', JSON.stringify([{ id: 'a1', type: 'update_event', timestamp: 1, payload: { eventId: 'e1', updates: {} }, retryCount: 0 }]));
+    const real = window.localStorage.setItem.bind(window.localStorage);
+    vi.spyOn(window.localStorage, 'setItem').mockImplementation((k: string, v: string) => {
+      if (k === 'bw:offline_queue:u1') throw new DOMException('full', 'QuotaExceededError');
+      real(k, v);
+    });
+    const q = await import('@/lib/offline/syncQueue');
+    q.setOfflineQueueUser('u1');
+    await q.getPendingMutations();
+    expect(JSON.parse(localStorage.getItem('bw:offline_queue:anonymous') || 'null')).toHaveLength(1);
+  });
+});

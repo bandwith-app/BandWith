@@ -121,16 +121,19 @@ const ownerHint = (m: OfflineMutation): string | undefined =>
 const adoptOrphanQueue = async (fromKey: string, userId: string): Promise<void> => {
   const orphan = await readQueue(fromKey);
   if (orphan === null) return;
-  await removeOfflineItem(fromKey);
-  if (orphan.length === 0) return;
-  if (orphan.some((m) => ownerHint(m) && ownerHint(m) !== userId)) {
-    console.warn(`[SyncQueue] Discarded ${orphan.length} queued mutation(s) from ${fromKey} owned by another user`);
+  if (orphan.length === 0 || orphan.some((m) => ownerHint(m) && ownerHint(m) !== userId)) {
+    if (orphan.length) console.warn(`[SyncQueue] Discarded ${orphan.length} queued mutation(s) from ${fromKey} owned by another user`);
+    await removeOfflineItem(fromKey);
     return;
   }
   const key = getOfflineQueueKey(userId);
   const current = (await readQueue(key)) || [];
   const known = new Set(current.map((m) => m.id));
-  await setOfflineItem(key, [...current, ...orphan.filter((m) => !known.has(m.id))]);
+  // The un-owned copy goes only once the user's queue holds it (A2: a
+  // refused write lost them both).
+  if (await setOfflineItem(key, [...current, ...orphan.filter((m) => !known.has(m.id))])) {
+    await removeOfflineItem(fromKey);
+  }
 };
 
 /**
@@ -252,6 +255,9 @@ const withClientId = (payload: any): any => {
   return { ...payload, clientId };
 };
 
+/** enqueueMutation's error when the device would not store the change. */
+export const OFFLINE_SAVE_FAILED = 'BW_NOT_STORED_ON_DEVICE';
+
 export const enqueueMutation = async (
   type: OfflineMutation['type'],
   payload: any,
@@ -271,7 +277,9 @@ export const enqueueMutation = async (
     const key = getOfflineQueueKey(userId);
     const current = (await readQueue(key)) || [];
     current.push(newMutation);
-    await setOfflineItem(key, current);
+    // Nothing stored (storage full, write aborted): the caller must not say
+    // "Saved offline" (Codex review 12-13 A2).
+    if (!(await setOfflineItem(key, current))) throw new Error(OFFLINE_SAVE_FAILED);
   });
   notifySubscribers();
   return id;
