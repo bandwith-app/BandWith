@@ -370,7 +370,17 @@ export const positionTick = (sync: ChordSync, pos: PlayheadPosition) => {
   return sync.ticksAt[b] + pos.phase * (sync.ticksAt[b + 1] - sync.ticksAt[b]);
 };
 
-export function chordFrame(events: ChordEvent[], sync: ChordSync, pos: PlayheadPosition, opts: { anticipation: number }): ChordFrame {
+/**
+ * `opts.hold`: the held bars (the playhead's state.hold). While the playhead
+ * is in them, what comes after their last bar is their first bar again, so
+ * NEXT and the soft light show the chord the band really plays next.
+ */
+export function chordFrame(
+  events: ChordEvent[],
+  sync: ChordSync,
+  pos: PlayheadPosition,
+  opts: { anticipation: number; hold?: readonly [number, number] | null },
+): ChordFrame {
   if (!events.length || pos.done) return NONE;
   const cur = pos.before ? -Infinity : positionTick(sync, pos);
   // The last event started (binary search).
@@ -388,11 +398,35 @@ export function chordFrame(events: ChordEvent[], sync: ChordSync, pos: PlayheadP
   const beat = sync.beatTicks[Math.min(pos.bar, sync.beatTicks.length - 1)] || 1;
   const ahead = (e: ChordEvent | undefined): ChordAhead | null =>
     e ? { chord: e.chord, key: e.key, ...(e.box ? { box: e.box } : {}), beatsLeft: pos.before ? Math.ceil(e.tick / beat) : Math.max(0, Math.ceil((e.tick - cur) / beat - 1e-6)) } : null;
-  const nextEv = events[idx + 1];
+  // What comes next, in playing order: the events after this one, and in a
+  // held section, after its last bar, its first bar's again (one loop ahead).
+  const last = sync.ticksAt.length - 1;
+  const hold =
+    opts.hold && !pos.before && opts.hold[0] <= pos.bar && pos.bar <= opts.hold[1] && opts.hold[1] < last
+      ? { from: sync.ticksAt[opts.hold[0]], to: sync.ticksAt[opts.hold[1] + 1] }
+      : null;
+  let straight = events.length - (idx + 1);
+  let wrapAt = events.length;
+  if (hold && hold.to > hold.from) {
+    straight = 0;
+    while (idx + 1 + straight < events.length && events[idx + 1 + straight].tick < hold.to - 1e-6) straight++;
+    wrapAt = events.findIndex((e) => e.tick >= hold.from - 1e-6);
+    if (wrapAt < 0) wrapAt = events.length;
+    // A chord still sounding where the loop starts is the loop's first.
+    if (wrapAt > 0 && events[wrapAt - 1].end > hold.from + 1e-6) wrapAt -= 1;
+  }
+  const upcoming = (j: number): ChordEvent | undefined => {
+    if (j < straight) return events[idx + 1 + j];
+    if (!hold) return undefined;
+    const e = events[wrapAt + (j - straight)];
+    // Seen from here, a chord of the loop's start is one pass of the hold later.
+    return e && e.tick < hold.to - 1e-6 ? { ...e, tick: Math.max(e.tick, hold.from) + (hold.to - hold.from) } : undefined;
+  };
+  const nextEv = upcoming(0);
   let changeEv: ChordEvent | undefined;
-  for (let k = idx + 1; k < events.length; k++) {
-    if (!playing || events[k].chord !== playing.chord) {
-      changeEv = events[k];
+  for (let j = 0, e = upcoming(0); e; e = upcoming(++j)) {
+    if (!playing || e.chord !== playing.chord) {
+      changeEv = e;
       break;
     }
   }
