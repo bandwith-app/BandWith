@@ -523,7 +523,10 @@ export const createPersonalGig = async (
       .from('event_members')
       .insert(memberPayload);
 
-    if (memberError) {
+    // 23505: the row is there already (the offline queue's replay of this
+    // same gig repaired it first): saved, never rolled back (that deleted
+    // the gig the queue had just counted as synced).
+    if (memberError && (memberError as { code?: string }).code !== '23505') {
       console.error('Failed to create personal gig event_member record, rolling back:', memberError);
       await supabase.from('events').delete().eq('id', newEvent.id);
       throw new Error(`Failed to save earnings tracker record: ${memberError.message}`);

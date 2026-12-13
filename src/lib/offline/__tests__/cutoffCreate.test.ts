@@ -116,6 +116,56 @@ describe('duplicate-key recovery after a cut-off create', () => {
     expect((up.chain.find((x: { m: string; a: unknown[] }) => x.m === 'upsert')!.a[0] as any[])[0]).toMatchObject({ user_id: 'u1', role: 'solo', fee: 120 });
   });
 
+  it('personal gig edited while pending: the replay that meets the first row applies the edit (review of #565)', async () => {
+    mocks.createPersonalGig.mockResolvedValue({ data: null, error: pgError('23505') });
+    const clientId = '55555555-5555-4555-8555-555555555555';
+    await q.enqueueMutation('create_event', {
+      eventData: { id: 'offline_ev_5', _tempId: 'offline_ev_5' }, isPersonalGig: true,
+      personalGigInput: { userId: 'u1', title: 'Solo', eventDate: '2026-12-20', fee: 100 },
+      memberIds: [{ user_id: 'u1', role: 'solo', fee: 100, status: 'confirmed' }],
+      clientId,
+    }, 'offline_ev_5');
+    await q.enqueueMutation('update_event', {
+      eventId: 'offline_ev_5', updates: { title: 'Solo at Blue Note' }, isPersonalGig: true,
+      personalGigInput: { eventId: 'offline_ev_5', userId: 'u1', title: 'Solo at Blue Note', eventDate: '2026-12-20', fee: 250 },
+    });
+    const r = await q.processSyncQueue();
+    expect(r.synced).toBeGreaterThanOrEqual(1);
+    expect(stored()).toEqual([]);
+    expect(mocks.updatePersonalGig).toHaveBeenCalledWith(expect.objectContaining({ eventId: clientId, title: 'Solo at Blue Note', fee: 250 }));
+    // The repaired earnings row carries the edited fee, not the one typed at create time.
+    const up = mocks.calls.find((c) => c.table === 'event_members' && has(c, 'upsert'))!;
+    expect((up.chain.find((x: { m: string; a: unknown[] }) => x.m === 'upsert')!.a[0] as any[])[0]).toMatchObject({ fee: 250 });
+  });
+
+  it('personal gig, edit cannot be applied (signal lost): the create stays queued', async () => {
+    mocks.createPersonalGig.mockResolvedValue({ data: null, error: pgError('23505') });
+    mocks.updatePersonalGig.mockResolvedValue({ data: null, error: new Error('TypeError: Failed to fetch') });
+    await q.enqueueMutation('create_event', {
+      eventData: { id: 'offline_ev_6', _tempId: 'offline_ev_6' }, isPersonalGig: true,
+      personalGigInput: { userId: 'u1', title: 'Solo', eventDate: '2026-12-20', fee: 100 },
+      clientId: '66666666-6666-4666-8666-666666666666',
+    }, 'offline_ev_6');
+    await q.enqueueMutation('update_event', {
+      eventId: 'offline_ev_6', updates: { title: 'New' }, isPersonalGig: true,
+      personalGigInput: { eventId: 'offline_ev_6', userId: 'u1', title: 'New', eventDate: '2026-12-20', fee: 100 },
+    });
+    await q.processSyncQueue();
+    expect(stored()).toHaveLength(1);
+    expect(stored()[0].payload.personalEdited).toBe(true);
+  });
+
+  it('personal gig not edited: the replay does not write the queued values over the server row', async () => {
+    mocks.createPersonalGig.mockResolvedValue({ data: null, error: pgError('23505') });
+    await q.enqueueMutation('create_event', {
+      eventData: { id: 'offline_ev_7', _tempId: 'offline_ev_7' }, isPersonalGig: true,
+      personalGigInput: { userId: 'u1', title: 'Solo', eventDate: '2026-12-20', fee: 100 },
+      clientId: '77777777-7777-4777-8777-777777777777',
+    }, 'offline_ev_7');
+    await q.processSyncQueue();
+    expect(mocks.updatePersonalGig).not.toHaveBeenCalled();
+  });
+
   it('band gig: the lineup repair loses the signal: the create stays queued, then is repaired', async () => {
     mocks.createEvent.mockResolvedValue({ data: null, error: pgError('23505') });
     let fail = true;
