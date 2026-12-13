@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { useOptionalBand } from '@/lib/BandContext';
 import { personName } from '@/lib/personName';
+import { lineupNames } from '@/lib/services/lineupNames';
 import { useT } from '@/lib/i18n';
 import { lineupSoFar, type LineupRow, type LineupRosterEntry, type LineupSummary } from '@/lib/lineupSoFar';
 
@@ -60,13 +61,9 @@ export function useLineupSoFar(
     if (!missingKey) return;
     let cancelled = false;
     (async () => {
-      const { data } = await supabase.from('profiles').select('id, full_name, email').in('id', missingKey.split(','));
+      // Names only (231: their profile is closed to the band once they left).
+      const map = await lineupNames(missingKey.split(','));
       if (cancelled) return;
-      const map = new Map<string, string>();
-      for (const p of (data || []) as { id: string; full_name?: string | null; email?: string | null }[]) {
-        const n = personName(p, '');
-        if (n) map.set(p.id, n);
-      }
       setExtraNames(map);
     })();
     return () => {

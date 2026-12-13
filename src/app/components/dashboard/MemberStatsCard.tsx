@@ -8,7 +8,7 @@ import { getMemberStats } from '@/lib/services/memberStats';
 import { orderMemberStats, stillOwed, type MemberStats } from '@/lib/memberStats';
 import { initialsOf } from '@/app/components/event/parts';
 import { personName } from '@/lib/personName';
-import { supabase } from '@/lib/supabase';
+import { lineupNames } from '@/lib/services/lineupNames';
 import { getActiveSymbol, money } from '@/lib/currency';
 import { moneyWithCents } from '@/lib/gigExpenses';
 import { MyMoneySheet } from '@/app/components/money/MyMoneySheet';
@@ -81,15 +81,9 @@ export const MemberStatsCard: React.FC<{ bandId: string; isAdmin: boolean; curre
       const info = new Map((roster || []).map((m) => [m.user_id, m]));
       // Former members are not on the active roster: name them from profiles.
       const missing = stats.filter((s) => !info.has(s.user_id)).map((s) => s.user_id);
-      const profileNames = new Map<string, string>();
-      if (missing.length > 0) {
-        const { data: profiles } = await supabase.from('profiles').select('id, full_name, email').in('id', missing);
-        (profiles || []).forEach((p: any) => {
-          const n = personName(p, '');
-          if (n) profileNames.set(p.id, n);
-        });
-        if (cancelled) return;
-      }
+      // Names only (231: their profile is closed to the band once they left).
+      const profileNames = missing.length > 0 ? await lineupNames(missing) : new Map<string, string>();
+      if (cancelled) return;
       const named: Row[] = stats
         .filter((s) => s.is_active || hasActivity(s))
         .map((s) => {
