@@ -52,6 +52,11 @@ const getDB = (): Promise<IDBDatabase> => {
       reject(err);
     }
   });
+  // A failed open is tried again next time, not kept for the whole session
+  // (every write would go to the localStorage fallback).
+  dbPromise.catch(() => {
+    dbPromise = null;
+  });
 
   return dbPromise;
 };
@@ -148,21 +153,43 @@ function dropFallback(key: string): void {
  * (Codex review 12-13 A2: both failures were reported as saved, so an edit
  * made offline showed "Saved offline" and was gone).
  */
-export const setOfflineItem = async <T>(key: string, value: T): Promise<boolean> => {
+/** A write that has not committed by then counts as refused (a hung IndexedDB, e.g. iOS backgrounding). */
+const WRITE_DEADLINE_MS = 8000;
+
+/** Writes to one key run one after the other, so an older one never lands last (it would also drop a newer fallback copy). */
+const writeChains = new Map<string, Promise<unknown>>();
+
+export const setOfflineItem = <T>(key: string, value: T): Promise<boolean> => {
+  const run = (writeChains.get(key) ?? Promise.resolve()).then(() => writeOfflineItem(key, value));
+  const settled = run.catch(() => {});
+  writeChains.set(key, settled);
+  void settled.then(() => {
+    if (writeChains.get(key) === settled) writeChains.delete(key);
+  });
+  return run;
+};
+
+const writeOfflineItem = async <T>(key: string, value: T): Promise<boolean> => {
   const hasIndexedDB = isIndexedDBAvailable();
   if (hasIndexedDB) {
     try {
       const db = await getDB();
       await new Promise<void>((resolve, reject) => {
+        const deadline = setTimeout(() => reject(new Error('IndexedDB write timed out')), WRITE_DEADLINE_MS);
+        const done = (fn: () => void) => () => {
+          clearTimeout(deadline);
+          fn();
+        };
         try {
           const tx = db.transaction(STORE_NAME, 'readwrite');
           const store = tx.objectStore(STORE_NAME);
           const req = store.put(value, key);
-          tx.oncomplete = () => resolve();
-          tx.onabort = () => reject(tx.error || new Error('IndexedDB write aborted'));
-          tx.onerror = () => reject(tx.error || new Error('IndexedDB write failed'));
-          req.onerror = () => reject(req.error || new Error('IndexedDB write failed'));
+          tx.oncomplete = done(() => resolve());
+          tx.onabort = done(() => reject(tx.error || new Error('IndexedDB write aborted')));
+          tx.onerror = done(() => reject(tx.error || new Error('IndexedDB write failed')));
+          req.onerror = done(() => reject(req.error || new Error('IndexedDB write failed')));
         } catch (err) {
+          clearTimeout(deadline);
           reject(err);
         }
       });

@@ -629,13 +629,18 @@ export async function migrateLegacySetlists(
     return;
   }
   if (!keys.length) return;
+  let refused = false;
   for (const m of legacyPacksFrom(legacy, events)) {
     const row = eventRows.get(m.eventId);
     if (!row) continue;
     const date = events.find((e) => e.eventId === m.eventId)?.date;
     // On: the copy keeps the status it had before the switch existed. Off: partial.
-    if (!(await readPack(userId, m.bandId, m.eventId))) await savePackSongs({ userId, event: row, occurrenceDate: date, songs: m.songs, partial: !livePackOn });
+    if (!(await readPack(userId, m.bandId, m.eventId))) {
+      if (!(await savePackSongs({ userId, event: row, occurrenceDate: date, songs: m.songs, partial: !livePackOn }))) refused = true;
+    }
   }
+  // A pack not stored (device full): the old copies stay for the next try (A2).
+  if (refused) return;
   try {
     keys.forEach((k) => localStorage.removeItem(k));
   } catch {

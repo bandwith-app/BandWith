@@ -136,6 +136,58 @@ describe('setOfflineItem tells the truth', () => {
   });
 });
 
+describe('write order and hung writes', () => {
+  it('two writes to one key land in order: the newer value wins, also when IndexedDB refused it', async () => {
+    const committed = new Map<string, unknown>();
+    const modes: PutMode[] = ['ok', 'putError'];
+    fakeIndexedDB(committed, () => modes.shift() ?? 'ok');
+    const storage = await import('@/lib/offline/storage');
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const a = storage.setOfflineItem('k', ['A']);
+    const b = storage.setOfflineItem('k', ['B']);
+    expect(await Promise.all([a, b])).toEqual([true, true]);
+    expect(await storage.getOfflineItem('k')).toEqual(['B']);
+  });
+
+  it('an IndexedDB write that never commits counts as refused after the deadline: localStorage keeps it', async () => {
+    const fakeDb = {
+      objectStoreNames: { contains: () => true },
+      transaction: () => ({ objectStore: () => ({ put: () => ({}), get: () => { const r: any = {}; setTimeout(() => r.onsuccess?.(), 0); return r; } }) }),
+    };
+    (window as any).indexedDB = { open: () => { const r: any = {}; setTimeout(() => { r.result = fakeDb; r.onsuccess?.(); }, 0); return r; } };
+    const storage = await import('@/lib/offline/storage');
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    vi.useFakeTimers();
+    try {
+      const p = storage.setOfflineItem('k', ['late']);
+      await vi.advanceTimersByTimeAsync(8100);
+      expect(await p).toBe(true);
+    } finally {
+      vi.useRealTimers();
+    }
+    expect(await storage.getOfflineItem('k')).toEqual(['late']);
+  });
+
+  it('a failed IndexedDB open is tried again on the next write', async () => {
+    let opens = 0;
+    const committed = new Map<string, unknown>();
+    fakeIndexedDB(committed, () => 'ok');
+    const working = (window as any).indexedDB.open;
+    (window as any).indexedDB = {
+      open: () => {
+        opens++;
+        if (opens === 1) { const r: any = {}; setTimeout(() => r.onerror?.(), 0); return r; }
+        return working();
+      },
+    };
+    const storage = await import('@/lib/offline/storage');
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    await storage.setOfflineItem('k', [1]);
+    await storage.setOfflineItem('k', [2]);
+    expect(committed.get('k')).toEqual([2]);
+  });
+});
+
 describe('the queue never loses what it could not store', () => {
   it('the anonymous queue is adopted only once the account queue holds it', async () => {
     localStorage.setItem('bw:offline_queue:anonymous', JSON.stringify([{ id: 'a1', type: 'update_event', timestamp: 1, payload: { eventId: 'e1', updates: {} }, retryCount: 0 }]));

@@ -291,7 +291,7 @@ export const removeMutation = async (id: string): Promise<void> => {
     const key = getOfflineQueueKey(userId);
     const current = await readQueue(key);
     if (current === null) return;
-    await setOfflineItem(key, current.filter((m) => m.id !== id));
+    if (!(await setOfflineItem(key, current.filter((m) => m.id !== id)))) console.warn('[SyncQueue] could not store the queue without', id);
   });
   notifySubscribers();
 };
@@ -716,7 +716,8 @@ export const processSyncQueue = async (
         if (processed.has(m.id)) return [];
         return [withRealEventId(updated.get(m.id) ?? m)];
       });
-      await setOfflineItem(key, next);
+      // Not stored: the applied ones replay next time (their client ids keep that harmless).
+      if (!(await setOfflineItem(key, next))) console.warn('[SyncQueue] could not store the queue after the sync');
     });
     notifySubscribers();
 

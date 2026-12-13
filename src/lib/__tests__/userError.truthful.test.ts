@@ -59,3 +59,12 @@ describe('handled errors reach the crash reports', () => {
     expect(report).not.toHaveBeenCalled();
   });
 });
+
+describe('a change the device could not store (Codex review 12-13 A2)', () => {
+  it('says try again, never the connection, and is not reported as a fault', async () => {
+    const msg = userMessage(new Error('BW_NOT_STORED_ON_DEVICE'), fb);
+    expect(msg).toBe(`${fb} Try again.`);
+    await flush();
+    expect(report).not.toHaveBeenCalled();
+  });
+});
