@@ -654,7 +654,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
         try {
           const pack =
             (await readPack(currentUserId, event.band_id, event.eventId)) ?? (await readPackBySetlist(currentUserId, setlistId));
-          return pack?.setlistId === setlistId && pack.songs.length ? pack : null;
+          return pack?.setlistId === setlistId ? pack : null;
         } catch {
           return null;
         }
@@ -664,7 +664,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
       let answered = false;
       const showSaved = async () => {
         const pack = await readSaved();
-        if (cancelled || !pack || answered) return;
+        // An empty saved setlist waits for the network (no empty flash).
+        if (cancelled || !pack?.songs.length || answered) return;
         shownFromPack = true;
         setSetlistSongs(pack.songs);
         setSetlistError(false);

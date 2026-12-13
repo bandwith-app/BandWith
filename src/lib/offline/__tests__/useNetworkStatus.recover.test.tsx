@@ -78,6 +78,15 @@ describe('offline after a hung request, device still online', () => {
     expect(probe).toHaveBeenCalledTimes(1);
     expect(result.current.isOnline).toBe(true);
     expect(mocks.process).toHaveBeenLastCalledWith(expect.anything(), { force: true });
+    // One forced pass, not a plain one first (that would leave changes in backoff).
+    expect(mocks.process.mock.calls.filter((c) => c[1]?.force)).toHaveLength(1);
+  });
+
+  it('"Send now" while online sends at once, without asking the server first', async () => {
+    const { result } = await mount();
+    await act(async () => { await result.current.triggerSync(); });
+    expect(probe).not.toHaveBeenCalled();
+    expect(mocks.process).toHaveBeenLastCalledWith(expect.anything(), { force: true });
   });
 
   it('device offline (airplane mode): no probe, only the device brings it back', async () => {

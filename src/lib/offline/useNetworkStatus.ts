@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { processSyncQueue, subscribeToSyncQueue, type DroppedMutation, type SyncResult } from './syncQueue';
-import { probeServer, setDeviceNetworkState, subscribeNetworkStatus } from './networkState';
+import { getIsNetworkOnline, probeServer, setDeviceNetworkState, subscribeNetworkStatus } from './networkState';
 
 export { isOfflineError } from './networkErrors';
 
@@ -57,10 +57,26 @@ export const useNetworkStatus = (
     return result;
   }, []);
 
+  // Coming back after a hung request runs a pass (handleStatusChange); a
+  // "Try again" tap makes it a forced one and answers with its result.
+  const forceRecovery = useRef(false);
+  const recoverySync = useRef<Promise<SyncResult> | null>(null);
+
   // "Send now" / "Try again": after a hung request the app may think it's
-  // offline while the device is not; ask the server first (A4).
+  // offline while the device is not; ask the server first (A4). Fully
+  // online, it sends at once (no probe).
   const triggerSync = useCallback(async () => {
-    if (typeof navigator === 'undefined' || navigator.onLine !== false) await probeServer();
+    const deviceUp = typeof navigator === 'undefined' || navigator.onLine !== false;
+    if (deviceUp && !getIsNetworkOnline()) {
+      forceRecovery.current = true;
+      recoverySync.current = null;
+      try {
+        await probeServer();
+      } finally {
+        forceRecovery.current = false;
+      }
+      if (recoverySync.current) return recoverySync.current;
+    }
     return runSync(true);
   }, [runSync]);
 
@@ -87,7 +103,7 @@ export const useNetworkStatus = (
         // The server answered again after a hung request (A4): the waiting
         // changes go now, as on the device's own `online` event.
         countRetryLater();
-        void runSync(false);
+        recoverySync.current = runSync(forceRecovery.current);
       }
     };
     const unsubscribeStatus = subscribeNetworkStatus(handleStatusChange);

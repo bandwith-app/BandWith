@@ -115,6 +115,7 @@ import { emailActionScreen, takePendingEmailAction } from "@/lib/emailAction";
 import { listMyDeputyGigs } from "@/lib/services/deputies";
 import { AppOfflineBanner } from "@/app/components/ui/OfflineBanner";
 import { useNetworkStatus, isOfflineError, reportNetworkStatus } from "@/lib/offline/useNetworkStatus";
+import { subscribeNetworkStatus } from "@/lib/offline/networkState";
 import { enqueueMutation, getPendingMutations } from "@/lib/offline/syncQueue";
 import { deleteRehearsalDate, moveRehearsalDateOnly, restoreRehearsalDate } from "@/lib/services/rehearsalSkip";
 import { isSkippedOccurrence, mergeRecurrenceRule, occurrenceOn, openDateFor } from "@/lib/recurrenceSkips";
@@ -600,18 +601,28 @@ export default function AuthenticatedApp() {
   }, [realBands]);
   
   const { events: masterEventsList, loading: eventsLoading, refetch: refetchEvents } = useEvents(allMyBandIds);
-  // Back online (the device's event, or the server answering again after a
-  // hung request: Codex review 12-13 A4): the lists read the server again
-  // instead of the copy saved on this phone.
+  // Back online: the dashboard reads the server again instead of the copy
+  // saved on this phone (its own catch-up can run before the state flips).
   const wasOnlineRef = useRef(isOnline);
   useEffect(() => {
     const was = wasOnlineRef.current;
     wasOnlineRef.current = isOnline;
     if (was || !isOnline) return;
-    refetchEvents().catch(() => {});
     if (refetchDashboard) refetchDashboard().catch(() => {});
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOnline]);
+  // The server answering again after a hung request (Codex review 12-13
+  // A4): no `online` event comes, so the events list (which refetches on
+  // that event itself) is asked here.
+  const refetchEventsRef = useRef(refetchEvents);
+  refetchEventsRef.current = refetchEvents;
+  useEffect(
+    () =>
+      subscribeNetworkStatus((online) => {
+        if (online) refetchEventsRef.current().catch(() => {});
+      }),
+    [],
+  );
   
   // (A client-side "dedupe" that silently deleted events sharing title, date
   // and time was removed: it deleted real rows for everyone. Creates are now
