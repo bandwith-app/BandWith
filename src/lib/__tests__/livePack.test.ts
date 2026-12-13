@@ -10,6 +10,7 @@ import {
   packRowFromItem,
   packVersion,
   prefetchCandidates,
+  upcomingOccurrences,
   songFromRow,
   type LivePackCandidate,
 } from '../livePack';
@@ -272,6 +273,50 @@ describe('prefetchCandidates', () => {
   it('lists a recurring event once (its next occurrence)', () => {
     const list = [ev({ eventId: 'weekly', date: '2026-11-27' }), ev({ eventId: 'weekly', date: '2026-11-22' })];
     expect(prefetchCandidates(list, now)).toEqual([ev({ eventId: 'weekly', date: '2026-11-22' })]);
+  });
+
+  // Codex review 12-13 A1: the wizard saves the kind of gig (wedding, club,
+  // pub…) as event_type; only personal gigs and demo data say 'gig'.
+  it('takes band gigs whatever their kind (wizard types), never quotes or drafts', () => {
+    const kinds = ['wedding', 'club', 'pub', 'festival', 'corporate', 'private', 'other', 'gig', 'rehearsal'];
+    const list = kinds.map((k) => ev({ eventId: k, eventType: k, status: k === 'rehearsal' ? 'REHEARSAL' : 'CONFIRMED' }));
+    expect(prefetchCandidates(list, now).map((e) => e.eventId).sort()).toEqual([...kinds].sort());
+    const out = [
+      ev({ eventId: 'quote-type', eventType: 'quote' }),
+      ev({ eventId: 'quote-status', eventType: 'wedding', status: 'QUOTE' }),
+      ev({ eventId: 'draft', eventType: 'club', status: 'DRAFT' }),
+      ev({ eventId: 'tentative', eventType: 'club', status: 'tentative' }),
+      ev({ eventId: 'cancelled', eventType: 'pub', status: 'cancelled' }),
+    ];
+    expect(prefetchCandidates(out, now)).toEqual([]);
+    // A raw server row reads the same way.
+    expect(prefetchCandidates([ev({ eventId: 'raw', eventType: 'wedding', status: 'confirmed' })], now).map((e) => e.eventId)).toEqual(['raw']);
+  });
+});
+
+// Codex review 12-13 A11: the app's event list holds a series once, on its
+// first date; the pack must come down for the next date still on.
+describe('upcomingOccurrences', () => {
+  const now = new Date(2026, 11, 13, 15, 0);
+  const weekly = { eventId: 'weekly', date: '2026-12-07', is_recurring: true, recurrence_rule: { frequency: 'weekly', interval: 1 } };
+
+  it('moves a weekly rehearsal that started last week to its next date', () => {
+    const out = upcomingOccurrences([weekly], now);
+    expect(out.map((e) => e.date)).toEqual(['2026-12-14']);
+    expect(prefetchCandidates(out.map((e) => ({ eventId: e.eventId, bandId: 'b1', setlistId: 's', eventType: 'rehearsal', date: e.date })), now)).toHaveLength(1);
+  });
+
+  it('keeps today, leaves out a deleted date and a series that ended', () => {
+    expect(upcomingOccurrences([{ ...weekly, date: '2026-12-13' }], now).map((e) => e.date)).toEqual(['2026-12-13']);
+    const skipped = { ...weekly, recurrence_rule: { frequency: 'weekly', skip_dates: ['2026-12-14'] } };
+    expect(upcomingOccurrences([skipped], now).map((e) => e.date)).toEqual(['2026-12-21']);
+    const ended = { ...weekly, recurrence_rule: { frequency: 'weekly', until: '2026-12-10' } };
+    expect(upcomingOccurrences([ended], now)).toEqual([]);
+  });
+
+  it('leaves events that do not repeat as they are', () => {
+    const once = { eventId: 'once', date: '2026-12-01' };
+    expect(upcomingOccurrences([once], now)).toEqual([once]);
   });
 });
 

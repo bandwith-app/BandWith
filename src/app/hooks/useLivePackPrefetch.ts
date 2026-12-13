@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { Capacitor } from '@capacitor/core';
 import { onAppResume } from '@/lib/appResume';
-import { LIVE_PACK_REFRESH_EVENT, packRowFromItem, type LivePackItem } from '@/lib/livePack';
+import { LIVE_PACK_REFRESH_EVENT, packRowFromItem, upcomingOccurrences, type LivePackItem } from '@/lib/livePack';
 import { runLivePackPrefetch, type PrefetchEvent } from '@/lib/livePackStore';
 import { LIVE_PACK_CHOICE_EVENT, hasAnswered, readChoice, writeChoice } from '@/lib/livePackConsent';
 import { readProfileAuto } from '@/lib/livePackStatus';
@@ -25,24 +25,28 @@ export const onCellular = (): boolean => {
  * automatic" chosen on another device (profiles.live_pack_auto) counts here.
  */
 export function useLivePackPrefetch(
-  events: Array<LivePackItem & { band_id?: string }>,
+  events: Array<LivePackItem & { band_id?: string; is_recurring?: boolean; recurrence_rule?: unknown }>,
   userId: string | null | undefined,
   /** null while the band list loads. */
   bandIds: string[] | null,
 ) {
+  // A repeating rehearsal is in the list once, on its first date: it comes
+  // down for its next date (Codex review 12-13 A11). Recomputed each day.
+  const today = new Date().toDateString();
   const list = useMemo<PrefetchEvent[]>(
     () =>
-      events
-        .filter((e) => !!e.eventId && !!e.band_id && !!e.setlistId && !!e.date)
+      upcomingOccurrences(events.filter((e) => !!e.eventId && !!e.band_id && !!e.setlistId && !!e.date))
         .map((e) => ({
           eventId: e.eventId!,
           bandId: e.band_id,
           date: (e.date || '').slice(0, 10),
           eventType: e.eventType,
+          // The type alone never decides (wizard gigs are wedding, club…, A1).
+          status: e.status,
           setlistId: e.setlistId,
           row: packRowFromItem(e),
         })),
-    [events],
+    [events, today],
   );
   // Switched off (app_flags live_pack, docs/flags.md): no downloads ahead of
   // time, a running download stops. The tidy-up (old copies moved in, expired

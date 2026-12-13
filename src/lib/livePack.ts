@@ -15,6 +15,7 @@
 import { asSongChart, type SongChart } from './ireal';
 import type { PersonalNote } from './personalNotes';
 import type { RehearsalNote } from './rehearsalNotes';
+import { occurrenceOn } from './recurrenceSkips';
 
 /** Gigs and rehearsals this many days ahead come down by themselves (owner, 11-21). */
 export const LIVE_PACK_WINDOW_DAYS = 7;
@@ -350,9 +351,25 @@ export interface LivePackCandidate {
   /** "YYYY-MM-DD" (a recurring event: the occurrence). */
   date: string;
   eventType?: string;
+  /** The app's status (CONFIRMED, REHEARSAL, QUOTE, DRAFT) or the server's (confirmed, draft…). */
+  status?: string;
   setlistId?: string;
   /** I said I can't make it. */
   declined?: boolean;
+}
+
+/**
+ * A band event whose pack comes down by itself: a rehearsal, or a gig that is
+ * on. The wizard saves the kind of gig as its type (wedding, club, pub…), so
+ * the type alone never decides (Codex review 12-13 A1). Quotes, drafts and
+ * cancelled events: no pack. No status known: any type but a quote.
+ */
+export function packAutoFor(e: { eventType?: string; status?: string }): boolean {
+  const type = (e.eventType || '').toLowerCase();
+  if (type === 'quote') return false;
+  if (type === 'rehearsal') return true;
+  if (e.status == null || e.status === '') return !!type;
+  return ['confirmed', 'completed', 'rehearsal'].includes(e.status.trim().toLowerCase());
 }
 
 const ymd = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -369,12 +386,36 @@ export function prefetchCandidates<T extends LivePackCandidate>(events: T[], now
   const byEvent = new Map<string, T>();
   for (const e of events) {
     if (!e.eventId || !e.bandId || !e.setlistId || e.declined) continue;
-    if (e.eventType !== 'gig' && e.eventType !== 'rehearsal') continue;
+    if (!packAutoFor(e)) continue;
     if (!e.date || e.date < from || e.date > to) continue;
     const seen = byEvent.get(e.eventId);
     if (!seen || e.date < seen.date) byEvent.set(e.eventId, e);
   }
   return [...byEvent.values()].sort((a, b) => a.date.localeCompare(b.date));
+}
+
+/**
+ * The app's event list holds a repeating event once, on its first date (the
+ * calendar views expand it themselves). Each series here moves to its next
+ * date still on from today (deleted dates and the end of the series
+ * respected), or leaves the list when none is left (Codex review 12-13 A11).
+ * Events that don't repeat come back as they are.
+ */
+export function upcomingOccurrences<T extends { date?: string; is_recurring?: boolean | null; recurrence_rule?: unknown }>(
+  events: T[],
+  now: Date = new Date(),
+): T[] {
+  const today = ymd(now);
+  const out: T[] = [];
+  for (const e of events) {
+    if (!e.is_recurring || !e.recurrence_rule) {
+      out.push(e);
+      continue;
+    }
+    const next = occurrenceOn({ ...e, date: (e.date || '').slice(0, 10) }, null, today);
+    if (next) out.push(next as T);
+  }
+  return out;
 }
 
 // ── the old copy (localStorage bw-setlist-songs:, PR #93) ─────────────────
