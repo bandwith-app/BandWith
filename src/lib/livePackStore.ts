@@ -655,7 +655,9 @@ const goneFor = (userId: string) => {
   return m;
 };
 
-const inLineupRule = (type: string | undefined) => type === 'gig' || type === 'rehearsal';
+// Every band event but a quote: the wizard saves the kind of gig (wedding,
+// club…) as its type, and the server's rule (198) holds for all of them.
+const inLineupRule = (type: string | undefined) => !!type && type !== 'quote';
 const isMissingRpc = (e: { code?: unknown; message?: unknown } | null | undefined) =>
   !!e && (e.code === 'PGRST202' || e.code === '42883' || /could not find the function/i.test(String(e.message ?? '')));
 

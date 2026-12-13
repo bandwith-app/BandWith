@@ -956,6 +956,19 @@ describe('round 8 (review #273)', () => {
       expect(await readPack(me, 'b1', 'e1')).toBeNull();
     });
 
+    // Codex review 12-13 A1: the wizard saves the kind of gig as its type.
+    it('a wizard gig (type wedding): downloaded while in the lineup, and the lineup rule asked for it', async () => {
+      writeChoice(me, { auto: true, events: [], wifiOnly: false });
+      songsOk();
+      const wedding = { ...ev('e1', inDays(3), { event_type: 'wedding' }), eventType: 'wedding', status: 'CONFIRMED' };
+      answers['rpc:bw_live_pack_keep'] = (q) => ({ data: (q.filters[0][2] as { p_event_ids: string[] }).p_event_ids, error: null });
+      await runLivePackPrefetch({ userId: me, bandIds: ['b1'], events: [wedding], online: true });
+      expect(await readPack(me, 'b1', 'e1')).not.toBeNull();
+      answers['rpc:bw_live_pack_keep'] = () => ({ data: [], error: null });
+      await runLivePackPrefetch({ userId: me, bandIds: ['b1'], events: [wedding], online: true, now: later() });
+      expect(await readPack(me, 'b1', 'e1')).toBeNull();
+    });
+
     it('still in the lineup: kept. The function missing (198 not applied): the rule before. Any other error: kept', async () => {
       songsOk();
       await refreshPack({ userId: me, event: gig() });
