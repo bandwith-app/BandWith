@@ -10,6 +10,7 @@ import { isOpenedFileUrl, receiveChartFile } from '@/lib/chartInbox';
 import { inviteTokenFromUrl } from "@/lib/services/invitations";
 import { START_PARAM, dropUrlParams } from "@/lib/authCallback";
 import { useOnboarding } from "@/lib/OnboardingContext";
+import { loadOnboardingResume, shouldResumeOnboarding } from '@/lib/onboardingResume';
 import {
   claimPendingDeputyToken,
   deputyTokenFromUrl,
@@ -84,7 +85,19 @@ export default function App() {
   useServerLocaleSync(isAuthenticated && !isPasswordRecovery ? user?.id : null, profile?.preferred_language);
   // And "today" in the device's zone (vote deadlines, date moves; Codex #297 r8).
   useServerTimezoneSync(isAuthenticated && !isPasswordRecovery ? user?.id : null, profile?.timezone);
-  const { startOnboarding, goToStep, resetOnboarding, path: onboardingPath, joinedEarly } = useOnboarding();
+  const {
+    startOnboarding,
+    goToStep,
+    resetOnboarding,
+    resumeOnboarding,
+    path: onboardingPath,
+    joinedEarly,
+    bandId: onboardingBandId,
+    isComplete: onboardingDone,
+  } = useOnboarding();
+  // The band path made its band on "Name your band" and is still going: the
+  // band list now has it, but the onboarding's next steps come first.
+  const onboardingMidway = onboardingPath === 'creator' && !!onboardingBandId && !onboardingDone;
   const deputyClaim = useDeputyClaim();
   const { bands, loading: bandsLoading, refreshBands, error: bandsError } = useBand();
   const [showOnboarding, setShowOnboarding] = useState(true);
@@ -281,9 +294,25 @@ export default function App() {
     // cold start this is false, so someone who left halfway lands in the band.)
     if (joinedEarly) return;
 
+    // The band was just made by the onboarding: its later steps stay on screen.
+    if (onboardingMidway) {
+      setShowOnboarding(true);
+      return;
+    }
+
+    // A reload or an app the system closed halfway through the onboarding
+    // (UX review 12-13, #1): back to the step reached, with its band.
+    const saved = !onboardingPath ? loadOnboardingResume(user?.id) : null;
+    if (saved && user?.id && shouldResumeOnboarding(saved, { userId: user.id, bandIds: bands.map((b) => b.id) })) {
+      resumeOnboarding(saved);
+      setShowOnboarding(true);
+      return;
+    }
+
     // Default logic: show onboarding if no bands exist
     setShowOnboarding(bands.length === 0);
-  }, [isAuthenticated, authLoading, bandsLoading, bands.length, bandsError, userMode, profile?.user_mode, joinedEarly]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `bands` is read through its length and ids
+  }, [isAuthenticated, authLoading, bandsLoading, bands.length, bandsError, userMode, profile?.user_mode, joinedEarly, onboardingMidway, user?.id, resumeOnboarding]);
 
   // Add an effect to warn if we bypass onboarding but have no bands
   useEffect(() => {

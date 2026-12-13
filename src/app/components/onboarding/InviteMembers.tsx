@@ -20,7 +20,7 @@ export const InviteMembers: React.FC<InviteMembersProps> = ({
 }) => {
   const t = useT();
   const inviteDrag = useSheetDrag(() => setShowModal(false));
-  const { invites, addInvite, removeInvite, path } = useOnboarding();
+  const { invites, addInvite, removeInvite, path, sentInvites } = useOnboarding();
 
   const [emailInput, setEmailInput] = useState('');
   const [showModal, setShowModal] = useState(false);
@@ -59,16 +59,17 @@ export const InviteMembers: React.FC<InviteMembersProps> = ({
 
   const handleSubmit = async () => {
     setIsSubmitting(true);
-    // Invites will be sent when onboarding completes
+    // Sent as this step closes (the band exists: OnboardingContext), and
+    // again at the end for any that couldn't go.
     await new Promise((resolve) => setTimeout(resolve, 300));
     setIsSubmitting(false);
     onComplete();
   };
 
   // Skip means "invite nobody now": drop anything queued so completing
-  // onboarding doesn't send it anyway.
+  // onboarding doesn't send it anyway (one already sent stays sent).
   const handleSkip = () => {
-    invites.forEach((i) => removeInvite(i.email));
+    invites.filter((i) => !sentInvites[i.email]).forEach((i) => removeInvite(i.email));
     onComplete();
   };
 
@@ -94,6 +95,8 @@ export const InviteMembers: React.FC<InviteMembersProps> = ({
   };
 
   const { step, total } = wizardStep(path, 'invite');
+  // Back from a later step, some may be sent already: the button counts the rest.
+  const unsent = invites.filter((i) => !sentInvites[i.email]).length;
 
   const initialsFor = (invite: MemberInvite) => {
     const source = invite.name?.trim() || invite.email.split('@')[0];
@@ -139,11 +142,13 @@ export const InviteMembers: React.FC<InviteMembersProps> = ({
             loading={isSubmitting && invites.length > 0}
             trailingIcon={<Send className="w-5 h-5" />}
           >
-            {invites.length > 0
-              ? invites.length === 1
-                ? t('Send {count} invite', { count: invites.length })
-                : t('Send {count} invites', { count: invites.length })
-              : t('Send invites')}
+            {unsent > 0
+              ? unsent === 1
+                ? t('Send {count} invite', { count: unsent })
+                : t('Send {count} invites', { count: unsent })
+              : invites.length > 0
+                ? t('Continue')
+                : t('Send invites')}
           </PillButton>
         </>
       }
@@ -203,16 +208,21 @@ export const InviteMembers: React.FC<InviteMembersProps> = ({
                 </div>
                 <div className="flex-1 min-w-0 flex flex-col gap-1">
                   <p className="text-[16px] leading-[1.45] tracking-[-0.003em] text-foreground truncate">{invite.email}</p>
-                  <p className="bw-label-sm text-muted-foreground truncate">{metaFor(invite)}</p>
+                  <p className="bw-label-sm text-muted-foreground truncate">
+                    {sentInvites[invite.email] ? t('Invite sent') : metaFor(invite)}
+                  </p>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => removeInvite(invite.email)}
-                  aria-label={t('Remove {email}', { email: invite.email })}
-                  className="-m-2.5 p-2.5 text-muted-foreground hover:text-foreground transition-colors shrink-0"
-                >
-                  <X className="w-[18px] h-[18px]" strokeWidth={2} />
-                </button>
+                {/* Sent already (Back from a later step): it can't be taken back here. */}
+                {!sentInvites[invite.email] && (
+                  <button
+                    type="button"
+                    onClick={() => removeInvite(invite.email)}
+                    aria-label={t('Remove {email}', { email: invite.email })}
+                    className="-m-2.5 p-2.5 text-muted-foreground hover:text-foreground transition-colors shrink-0"
+                  >
+                    <X className="w-[18px] h-[18px]" strokeWidth={2} />
+                  </button>
+                )}
               </motion.li>
             ))}
           </AnimatePresence>

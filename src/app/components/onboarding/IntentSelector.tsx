@@ -12,44 +12,49 @@ import { useT } from '@/lib/i18n';
 interface IntentSelectorProps {
   onSelectSolo: () => void;
   onSelectBand: () => void;
+  /** "Join my band": an invited musician who came in without the link. */
+  onSelectJoin: () => void;
   onBack: () => void;
 }
 
-type Intent = 'solo' | 'band';
+type Intent = 'solo' | 'band' | 'join';
 
 interface IntentOption {
   id: Intent;
   title: string;
   description: string;
-  badge: string;
   /** Lit dots out of 5 (1 = just you, 5 = the whole band). */
   dots: number;
-  /** Badge uses the lime accent pill instead of the outline pill. */
-  accentBadge?: boolean;
 }
 
 export const IntentSelector: React.FC<IntentSelectorProps> = ({
   onSelectSolo,
   onSelectBand,
+  onSelectJoin,
   onBack,
 }) => {
   const t = useT();
   // Built here so the text follows the language; the ids are what gets used.
+  // The band first; a way in for invited musicians who came without the
+  // link; no FREE / ADMIN tags (they made running a band read as paid).
   const OPTIONS: IntentOption[] = [
-    {
-      id: 'solo',
-      title: t('Solo schedule'),
-      description: t('Manage personal gigs, keep your own calendar and track your earnings.'),
-      badge: t('Free'),
-      dots: 1,
-    },
     {
       id: 'band',
       title: t('Manage my band'),
       description: t('Coordinate shared schedules, automate quotes and track band finances.'),
-      badge: t('Admin'),
       dots: 5,
-      accentBadge: true,
+    },
+    {
+      id: 'join',
+      title: t('Join my band'),
+      description: t('Your bandleader invited you, or will. Join with the invite link or code.'),
+      dots: 3,
+    },
+    {
+      id: 'solo',
+      title: t('Solo schedule'),
+      description: t('Manage personal gigs, keep your own calendar and track your earnings.'),
+      dots: 1,
     },
   ];
   const { path } = useOnboarding();
@@ -68,6 +73,7 @@ export const IntentSelector: React.FC<IntentSelectorProps> = ({
   const handleContinue = () => {
     if (choice === 'solo') onSelectSolo();
     else if (choice === 'band') onSelectBand();
+    else if (choice === 'join') onSelectJoin();
   };
 
   // AuthScreen's layout, split in two blocks so the Duo in Laptop pose can
@@ -121,14 +127,6 @@ export const IntentSelector: React.FC<IntentSelectorProps> = ({
                         )}
                       />
                     ))}
-                  </span>
-                  <span
-                    className={cn(
-                      'inline-flex items-center h-7 px-3 rounded-full bw-label-sm',
-                      opt.accentBadge ? 'bg-foreground text-background' : 'border border-border text-muted-foreground',
-                    )}
-                  >
-                    {opt.badge}
                   </span>
                 </span>
                 <span className="bw-h1">{opt.title}</span>

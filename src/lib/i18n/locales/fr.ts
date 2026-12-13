@@ -5866,6 +5866,27 @@ const dict: Dictionary = {
   "Stay signed in": "Rester connecté",
   "If you sign out now, you can’t sign back in until you’re online again, and your bands, gigs and songs leave this phone.": "Si tu te déconnectes maintenant, tu ne pourras pas te reconnecter avant d’être de nouveau en ligne, et tes groupes, concerts et morceaux quitteront ce téléphone.",
   "Your bands haven’t been saved on this phone yet. They show up here as soon as you’re back online: no need to sign out.": "Tes groupes ne sont pas encore enregistrés sur ce téléphone. Ils apparaîtront ici dès que tu seras de nouveau en ligne : inutile de te déconnecter.",
+  // Onboarding: band made on "Name your band", Join my band, invite on Ready to rock (UX review 12-13)
+  "Invite another bandmate": "Inviter un autre membre",
+  "Invite sent": "Invitation envoyée",
+  "Invite sent to {email}.": "Invitation envoyée à {email}.",
+  "Send invite": "Envoyer l’invitation",
+  "Sending at the end": "Envoyée à la fin",
+  "Share link": "Partager le lien",
+  "We couldn’t send the invite. Check your connection and try again.": "Impossible d’envoyer l’invitation. Vérifie ta connexion et réessaie.",
+  "Join my band": "Rejoindre mon groupe",
+  "Your bandleader invited you, or will. Join with the invite link or code.": "Le leader de ton groupe t’a invité, ou va le faire. Rejoins-le avec le lien ou le code d’invitation.",
+  "Ask my bandleader": "Demander au leader",
+  "Ask your bandleader to invite you. It shows up here as soon as it’s sent.": "Demande au leader de ton groupe de t’inviter. L’invitation s’affiche ici dès qu’elle est envoyée.",
+  "Ask your bandleader to invite {email}. It shows up here as soon as it’s sent.": "Demande au leader de ton groupe d’inviter {email}. L’invitation s’affiche ici dès qu’elle est envoyée.",
+  "Check again": "Vérifier à nouveau",
+  "Hi! Invite me to our band on BandWith.": "Salut ! Invite-moi dans notre groupe sur BandWith.",
+  "Hi! Invite me to our band on BandWith. My email is {email}.": "Salut ! Invite-moi dans notre groupe sur BandWith. Mon e-mail est {email}.",
+  "Invite me to the band": "Invite-moi dans le groupe",
+  "No invite yet?": "Pas encore d’invitation ?",
+  "Your bandleader sends the invite from BandWith. Open its link, or paste the code here.": "Le leader de ton groupe envoie l’invitation depuis BandWith. Ouvre son lien, ou colle le code ici.",
+  "Change your name": "Modifier ton nom",
+  "We couldn’t create the band. Check your connection and try again.": "Impossible de créer le groupe. Vérifie ta connexion et réessaie.",
 };
 
 export default dict;

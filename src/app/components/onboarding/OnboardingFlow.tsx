@@ -19,6 +19,7 @@ import JoinerInviteLanding from './JoinerInviteLanding';
 import JoinerWelcomeBand from './JoinerWelcomeBand';
 import JoinerEmailLookup from './JoinerEmailLookup';
 import JoinerNoInvites from './JoinerNoInvites';
+import JoinMyBand from './JoinMyBand';
 import { PendingInvitesPrompt } from '@/app/components/notifications/PendingInvitesPrompt';
 import { declineInvitation, declineInvitationByToken, inviteErrorMessage, InviteError } from '@/lib/services/invitations';
 import { closeTopOverlay, isEditableTarget } from '@/lib/overlayBack';
@@ -57,6 +58,8 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
     pendingInvitationId,
     joinEarly,
     resetOnboarding,
+    bandId: onboardingBandId,
+    discardOnboardingBand,
   } = useOnboarding();
 
   const { isAuthenticated, user, authError } = useAuth();
@@ -110,6 +113,8 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
   const [inviteCodeError, setInviteCodeError] = useState<string | null>(null);
   const [joinError, setJoinError] = useState<string | null>(null);
   const [joining, setJoining] = useState(false);
+  // "Join my band" from "What brings you here?" (signed in, no invite link).
+  const [joinMyBand, setJoinMyBand] = useState(false);
 
   // Modal and back handling refs
   const closeInviteInputRef = useRef<(() => boolean) | null>(null);
@@ -126,6 +131,7 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
     inviteData,
     isAuthenticated,
     forgotFrom,
+    joinMyBand,
   });
 
   useEffect(() => {
@@ -137,6 +143,7 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
       inviteData,
       isAuthenticated,
       forgotFrom,
+      joinMyBand,
     };
   });
 
@@ -189,6 +196,7 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
 
   const handleBackToWelcome = useCallback(() => {
     resetOnboarding();
+    setJoinMyBand(false);
     setJoinError(null);
     setDeclineError(null);
     setJoinerSubStep('email-lookup');
@@ -265,17 +273,18 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
 
   // Welcome screen: validate a pasted invite code or link, then show the invite.
   const handleInviteCodeSubmit = useCallback(
-    async (code: string) => {
+    async (code: string): Promise<boolean> => {
       setInviteCodeError(null);
       setInviteCodeLoading(true);
       const result = await acceptInviteCode(code);
       setInviteCodeLoading(false);
       if (!result.ok) {
         setInviteCodeError(result.error);
-        return;
+        return false;
       }
       startOnboarding('joiner');
       setScreenMode('flow');
+      return true;
     },
     [acceptInviteCode, startOnboarding]
   );
@@ -299,6 +308,12 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
     }
 
     const s = backNavStateRef.current;
+
+    // "Join my band" -> "What brings you here?"
+    if (s.joinMyBand) {
+      setJoinMyBand(false);
+      return true;
+    }
 
     // 2. Screen modes: forgot-password -> where it was opened from
     if (s.screenMode === 'forgot-password') {
@@ -468,7 +483,7 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
   const duo = (node: React.ReactNode) => (
     <DuoAuthLayout
       plan={brand}
-      screenKey={`${screenMode}-${path}-${currentStep}-${joinerSubStep}-${isAuthenticated}`}
+      screenKey={`${screenMode}-${path}-${currentStep}-${joinerSubStep}-${isAuthenticated}-${joinMyBand}`}
     >
       {node}
     </DuoAuthLayout>
@@ -578,6 +593,28 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
         );
       }
 
+      // "Join my band": paste the invite, or wait for one to this email.
+      if (currentStep <= 1 && joinMyBand) {
+        return (
+          <JoinMyBand
+            key="join-my-band"
+            onBack={() => setJoinMyBand(false)}
+            loading={inviteCodeLoading}
+            error={inviteCodeError}
+            onSubmitCode={(code) => {
+              void handleInviteCodeSubmit(code).then((ok) => {
+                // The invite is shown (joiner path); Back from it returns to Welcome.
+                if (!ok) return;
+                setJoinMyBand(false);
+                // A band made here before (Back from "Tell us about you"): the empty band goes.
+                if (onboardingBandId) void discardOnboardingBand();
+              });
+            }}
+            onJoined={() => onComplete()}
+          />
+        );
+      }
+
       // Step 0 or 1: Authenticated intent selector
       if (currentStep <= 1) {
         return (
@@ -585,10 +622,16 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
             <IntentSelector
               key="intent"
               onSelectSolo={() => {
+                // Back from "Name your band" after it was made: the empty band goes.
+                if (onboardingBandId) void discardOnboardingBand();
                 startOnboarding('solo');
                 goToStep(1);
               }}
               onSelectBand={() => goToStep(2)}
+              onSelectJoin={() => {
+                setInviteCodeError(null);
+                setJoinMyBand(true);
+              }}
               onBack={handleBackToWelcome}
             />
             {/* Signed in with an invite already waiting (sent to this email) */}
@@ -623,7 +666,7 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
     return duo(
       <AnimatePresence mode="wait">
         <motion.div
-          key={`creator-${currentStep}-${isAuthenticated}`}
+          key={`creator-${currentStep}-${isAuthenticated}-${joinMyBand}`}
           initial={{ opacity: 0, x: 50 }}
           animate={{ opacity: 1, x: 0 }}
           exit={{ opacity: 0, x: -50 }}

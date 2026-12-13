@@ -3,9 +3,12 @@ import React, {
   useContext,
   useState,
   useCallback,
+  useEffect,
+  useRef,
   ReactNode,
 } from 'react';
 import { useAuth } from './AuthContext';
+import { t } from './i18n';
 import {
   supabase,
   getOnboardingProgress,
@@ -20,9 +23,15 @@ import {
   parseInviteCode,
   previewInvitation,
 } from './services/invitations';
-import { createBand } from './services/bands';
+import { createBand, deleteBand, updateBand } from './services/bands';
 import { insertSongRows, type SongSource } from './services/songs';
 import { storeOnboardingBandLogo } from './onboardingBandLogo';
+import {
+  clearOnboardingResume,
+  saveOnboardingResume,
+  type SavedOnboarding,
+  type SentInvite,
+} from './onboardingResume';
 import type { InviteData } from '@/app/components/onboarding/JoinerInviteLanding';
 
 // Onboarding step definitions
@@ -146,6 +155,18 @@ interface OnboardingState {
   invites: MemberInvite[];
   songs: OnboardingSong[];
 
+  /**
+   * The band made on "Name your band" (UX review 12-13, #1): from then on
+   * every step saves into a band that exists, so closing the app halfway
+   * no longer loses it. Null before that step, on the solo path, and when
+   * the account's plan defers the band to after payment.
+   */
+  bandId: string | null;
+  /** Invites already sent from the onboarding, by email (never sent twice). */
+  sentInvites: Record<string, SentInvite>;
+  /** Onboarding songs already in the band's repertoire, by onboarding id. */
+  savedSongIds: string[];
+
   // Checklist
   checklistDismissed: boolean;
 }
@@ -166,6 +187,18 @@ interface OnboardingContextType extends OnboardingState {
    * says why).
    */
   joinEarly: () => Promise<boolean>;
+
+  /**
+   * "Name your band" → Continue: creates the band (or renames the one made
+   * already, after Back). Never throws; `ok: false` with a message to show.
+   */
+  saveBand: (data: { name: string; avatarUrl?: string }) => Promise<{ ok: true } | { ok: false; error: string }>;
+  /** "Just my own gigs" chosen after the band was made: the empty band goes. */
+  discardOnboardingBand: () => Promise<void>;
+  /** "Ready to rock": invites one more bandmate now (the band exists). Throws on failure. */
+  inviteNow: (invite: MemberInvite) => Promise<SentInvite>;
+  /** Picks up a saved onboarding (onboardingResume) after a reload or an app kill. */
+  resumeOnboarding: (saved: SavedOnboarding) => void;
 
   // Data setters
   setAccountData: (data: OnboardingState['accountData']) => void;
@@ -227,14 +260,24 @@ const initialState: OnboardingState = {
   profileData: null,
   invites: [],
   songs: [],
+  bandId: null,
+  sentInvites: {},
+  savedSongIds: [],
   checklistDismissed: false,
 };
+
+/** Profile tiers that may create a band (the P0001 guard on bands). */
+const BAND_TIERS = ['single_band', 'multi_band', 'unlimited'];
 
 export const OnboardingProvider: React.FC<OnboardingProviderProps> = ({
   children,
 }) => {
   const { user, refreshProfile } = useAuth();
   const [state, setState] = useState<OnboardingState>(initialState);
+  // The latest state for the async savers (a step's effect runs after its
+  // commit, so this is never behind what the screen shows).
+  const stateRef = useRef(state);
+  stateRef.current = state;
 
   // Get steps based on path
   const getSteps = useCallback(() => {
@@ -300,6 +343,7 @@ export const OnboardingProvider: React.FC<OnboardingProviderProps> = ({
 
   // Reset to initial state (go back to welcome)
   const resetOnboarding = useCallback(() => {
+    clearOnboardingResume();
     setState(initialState);
   }, []);
 
@@ -325,6 +369,257 @@ export const OnboardingProvider: React.FC<OnboardingProviderProps> = ({
     joiningRef.current = run;
     return run;
   }, [user, state.path, state.inviteToken, state.pendingInvitationId, state.joinedEarly]);
+
+  // ═══════════════════════════════════════════════════════════════
+  // Saving as the steps go (UX review 12-13, #1)
+  // ═══════════════════════════════════════════════════════════════
+
+  /**
+   * A first band needs at least the free single-band tier on the profile
+   * (the bands insert checks it, P0001). False: the plan defers the band
+   * to after payment (completeOnboarding keeps the name for then).
+   */
+  const ensureBandTier = useCallback(async (): Promise<boolean> => {
+    if (!user) return false;
+    const { data: profileRow } = await supabase
+      .from('profiles')
+      .select('user_mode, sub_tier')
+      .eq('id', user.id)
+      .single();
+    let subTier = profileRow?.sub_tier;
+    if (!subTier || subTier === 'free_member') {
+      const { error: tierErr } = await supabase
+        .from('profiles')
+        .update({ sub_tier: 'single_band', user_mode: 'band_admin', role: 'admin' })
+        .eq('id', user.id);
+      if (!tierErr) subTier = 'single_band';
+    }
+    return BAND_TIERS.includes(subTier ?? '');
+  }, [user]);
+
+  const savingBandRef = useRef<Promise<{ ok: true } | { ok: false; error: string }> | null>(null);
+  const saveBand = useCallback(
+    async (data: { name: string; avatarUrl?: string }): Promise<{ ok: true } | { ok: false; error: string }> => {
+      setState((prev) => ({ ...prev, bandData: data }));
+      if (!user || stateRef.current.path !== 'creator') return { ok: true };
+      if (savingBandRef.current) return savingBandRef.current;
+      const run = (async (): Promise<{ ok: true } | { ok: false; error: string }> => {
+        const existing = stateRef.current.bandId;
+        try {
+          if (existing) {
+            // Back to "Name your band" and Continue again: the same band, renamed.
+            const { error } = await updateBand(existing, { name: data.name });
+            if (error) throw error;
+            await storeOnboardingBandLogo(existing, data.avatarUrl);
+            return { ok: true };
+          }
+          if (!(await ensureBandTier())) return { ok: true };
+          const { data: band, error } = await createBand({ name: data.name, logo_url: data.avatarUrl });
+          if (error || !band) throw error ?? new Error('Band creation failed');
+          // The creator's admin row (handle_new_band adds it on the server; the
+          // same upsert the last screen always did, now right after the band).
+          const { error: memberError } = await supabase
+            .from('band_members')
+            .upsert({ band_id: band.id, user_id: user.id, role: 'admin' }, { onConflict: 'band_id,user_id' });
+          if (memberError) console.error('Member Upsert Error:', memberError);
+          // The photo was kept small and inline until the band existed: to Storage now, as its admin.
+          await storeOnboardingBandLogo(band.id, data.avatarUrl);
+          setState((prev) => ({ ...prev, bandId: band.id }));
+          stateRef.current = { ...stateRef.current, bandId: band.id };
+          return { ok: true };
+        } catch (err) {
+          console.error('[Onboarding] Saving the band failed:', err);
+          return { ok: false, error: t('We couldn’t create the band. Check your connection and try again.') };
+        } finally {
+          savingBandRef.current = null;
+        }
+      })();
+      savingBandRef.current = run;
+      return run;
+    },
+    [user, ensureBandTier],
+  );
+
+  const discardOnboardingBand = useCallback(async () => {
+    const bandId = stateRef.current.bandId;
+    if (!bandId) return;
+    setState((prev) => ({ ...prev, bandId: null, sentInvites: {}, savedSongIds: [] }));
+    const { error } = await deleteBand(bandId);
+    if (error) console.warn('[Onboarding] The empty band could not be removed:', error);
+  }, []);
+
+  /** The profile and the creator's instrument in the band (also done again at the end). */
+  const saveCreatorProfile = useCallback(async () => {
+    const s = stateRef.current;
+    if (!user || s.path !== 'creator' || !s.bandId || !s.profileData) return;
+    const { error: profileError } = await supabase
+      .from('profiles')
+      .update({
+        full_name: s.profileData.fullName,
+        instrument: s.profileData.instruments?.join(', '),
+        phone: s.profileData.phone,
+      })
+      .eq('id', user.id);
+    if (profileError) console.warn('[Onboarding] Saving the profile failed (tried again at the end):', profileError);
+    const { error: memberError } = await supabase
+      .from('band_members')
+      .upsert(
+        {
+          band_id: s.bandId,
+          user_id: user.id,
+          role: 'admin',
+          instrument: s.profileData.instruments?.join(', '),
+        },
+        { onConflict: 'band_id,user_id' },
+      );
+    if (memberError) console.warn('[Onboarding] Saving the instrument failed (tried again at the end):', memberError);
+  }, [user]);
+
+  const sendInvite = useCallback(
+    async (bandId: string, invite: MemberInvite): Promise<SentInvite> => {
+      const result = await inviteToBand({
+        bandId,
+        email: invite.email,
+        role: invite.permission === 'admin' ? 'admin' : 'member',
+        inviterName: stateRef.current.profileData?.fullName,
+      });
+      const sent: SentInvite =
+        result.kind === 'invited'
+          ? { inviteUrl: result.inviteUrl, emailSent: result.emailSent }
+          : { inviteUrl: null, emailSent: true };
+      setState((prev) => ({ ...prev, sentInvites: { ...prev.sentInvites, [invite.email]: sent } }));
+      stateRef.current = {
+        ...stateRef.current,
+        sentInvites: { ...stateRef.current.sentInvites, [invite.email]: sent },
+      };
+      return sent;
+    },
+    [],
+  );
+
+  /** Every queued invite not sent yet (Invite step done; and again at the end). */
+  const sendingInvitesRef = useRef<Promise<void> | null>(null);
+  const sendPendingInvites = useCallback(async () => {
+    if (sendingInvitesRef.current) return sendingInvitesRef.current;
+    const run = (async () => {
+      const s = stateRef.current;
+      if (!user || !s.bandId) return;
+      for (const invite of s.invites) {
+        if (stateRef.current.sentInvites[invite.email]) continue;
+        try {
+          await sendInvite(s.bandId, invite);
+        } catch (inviteError) {
+          console.error('Failed to send invitation to', invite.email, inviteError);
+        }
+      }
+    })().finally(() => {
+      sendingInvitesRef.current = null;
+    });
+    sendingInvitesRef.current = run;
+    return run;
+  }, [user, sendInvite]);
+
+  const inviteNow = useCallback(
+    async (invite: MemberInvite): Promise<SentInvite> => {
+      const s = stateRef.current;
+      if (!s.bandId) throw new Error('No band yet');
+      const sent = await sendInvite(s.bandId, invite);
+      setState((prev) =>
+        prev.invites.some((i) => i.email === invite.email) ? prev : { ...prev, invites: [...prev.invites, invite] },
+      );
+      return sent;
+    },
+    [sendInvite],
+  );
+
+  /** The repertoire step's songs not in the band yet (step done; and again at the end). */
+  const savingSongsRef = useRef<Promise<void> | null>(null);
+  const saveSongs = useCallback(async () => {
+    if (savingSongsRef.current) return savingSongsRef.current;
+    const run = (async () => {
+      const s = stateRef.current;
+      if (!user || !s.bandId) return;
+      for (const song of s.songs) {
+        if (stateRef.current.savedSongIds.includes(song.id)) continue;
+        const { error } = await insertSongRows([
+          {
+            band_id: s.bandId,
+            added_by: user.id,
+            title: song.title,
+            artist: song.artist,
+            duration_seconds: song.duration,
+            bpm: song.bpm,
+            key: song.key,
+            genre: song.genre,
+            source: onboardingSongSource(song.source),
+          },
+        ]);
+        if (error) {
+          console.warn('[Onboarding] Saving a song failed (tried again at the end):', error);
+          continue;
+        }
+        setState((prev) => ({ ...prev, savedSongIds: [...prev.savedSongIds, song.id] }));
+        stateRef.current = { ...stateRef.current, savedSongIds: [...stateRef.current.savedSongIds, song.id] };
+      }
+    })().finally(() => {
+      savingSongsRef.current = null;
+    });
+    savingSongsRef.current = run;
+    return run;
+  }, [user]);
+
+  // Each step saves what the one before collected, once its screen is done
+  // (after the commit: a Skip that emptied the list is already in the state).
+  // Creator steps: 2 band, 3 profile, 4 invite, 5 songs, 6 finish.
+  useEffect(() => {
+    if (state.path !== 'creator' || !state.bandId || state.isComplete) return;
+    if (state.currentStep >= 4) void saveCreatorProfile();
+    if (state.currentStep >= 5) void sendPendingInvites();
+    if (state.currentStep >= 6) void saveSongs();
+  }, [state.path, state.bandId, state.currentStep, state.isComplete, saveCreatorProfile, sendPendingInvites, saveSongs]);
+
+  // Kept on the device as it goes (onboardingResume): a reload or an app the
+  // system closed reopens this step. Forgotten once done, or on the joiner path.
+  useEffect(() => {
+    if (!user?.id) return;
+    if (state.isComplete || state.path === 'joiner') {
+      clearOnboardingResume();
+      return;
+    }
+    if ((state.path !== 'creator' && state.path !== 'solo') || state.currentStep < 1) return;
+    saveOnboardingResume({
+      v: 1,
+      userId: user.id,
+      path: state.path,
+      currentStep: state.currentStep,
+      bandId: state.bandId,
+      bandData: state.bandData,
+      profileData: state.profileData,
+      invites: state.invites,
+      sentInvites: state.sentInvites,
+      songs: state.songs,
+      savedSongIds: state.savedSongIds,
+      startedAt: state.startedAt ? state.startedAt.toISOString() : null,
+      savedAt: Date.now(),
+    });
+  }, [user?.id, state]);
+
+  const resumeOnboarding = useCallback((saved: SavedOnboarding) => {
+    setState((prev) => ({
+      ...prev,
+      path: saved.path,
+      currentStep: saved.currentStep,
+      isComplete: false,
+      startedAt: saved.startedAt ? new Date(saved.startedAt) : new Date(),
+      bandId: saved.bandId,
+      bandData: saved.bandData,
+      profileData: saved.profileData,
+      invites: saved.invites ?? [],
+      sentInvites: saved.sentInvites ?? {},
+      songs: saved.songs ?? [],
+      savedSongIds: saved.savedSongIds ?? [],
+    }));
+  }, []);
 
   // Complete onboarding
   const completeOnboarding = useCallback(async () => {
@@ -410,6 +705,34 @@ export const OnboardingProvider: React.FC<OnboardingProviderProps> = ({
     }
 
     // ── From here on we know the user wants to create a band ──
+
+    // The band was made on "Name your band": finish what the steps may not
+    // have saved yet (each of these skips what is done already).
+    const madeBandId = stateRef.current.bandId;
+    if (madeBandId) {
+      const { error: memberError } = await supabase
+        .from('band_members')
+        .upsert(
+          {
+            band_id: madeBandId,
+            user_id: user.id,
+            role: 'admin',
+            instrument: state.profileData?.instruments?.join(', '),
+          },
+          { onConflict: 'band_id,user_id' },
+        );
+      if (memberError) console.error('Member Upsert Error:', memberError);
+      await sendPendingInvites();
+      await saveSongs();
+      await updateOnboardingProgress(user.id, {
+        completed_at: new Date().toISOString(),
+        duration_seconds: duration,
+      });
+      clearOnboardingResume();
+      await refreshProfile();
+      setState((prev) => ({ ...prev, isComplete: true }));
+      return;
+    }
 
     // ═══════════════════════════════════════════════════════════════
     // 4) Free Trial & Subscription Gate
@@ -540,7 +863,7 @@ export const OnboardingProvider: React.FC<OnboardingProviderProps> = ({
       ...prev,
       isComplete: true,
     }));
-  }, [user, state, refreshProfile]);
+  }, [user, state, refreshProfile, sendPendingInvites, saveSongs]);
 
   // Data setters
   const setAccountData = useCallback(
@@ -690,6 +1013,10 @@ export const OnboardingProvider: React.FC<OnboardingProviderProps> = ({
     resetOnboarding,
     completeOnboarding,
     joinEarly,
+    saveBand,
+    discardOnboardingBand,
+    inviteNow,
+    resumeOnboarding,
     setAccountData,
     setBandData,
     setProfileData,

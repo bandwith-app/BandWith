@@ -1,9 +1,14 @@
 import React, { useEffect, useState } from 'react';
-import { motion } from 'motion/react';
-import { ArrowUpRight, Check } from '@/app/components/icons';
+import { createPortal } from 'react-dom';
+import { AnimatePresence, motion } from 'motion/react';
+import { Capacitor } from '@capacitor/core';
+import { ArrowUpRight, Check, Send, X } from '@/app/components/icons';
 import { useOnboarding } from '@/lib/OnboardingContext';
 import { useAuth } from '@/lib/AuthContext';
-import { AuthScreen, FormError, Kicker, PillButton } from '@/app/components/bw/Form';
+import { AuthScreen, FormError, Kicker, PillButton, PillField } from '@/app/components/bw/Form';
+import { OnboardingSheet } from './OnboardingChrome';
+import { useSheetDrag } from '@/app/components/bw/useSheetDrag';
+import { useCloseOnBack } from '@/lib/overlayBack';
 import { Metric } from '@/app/components/bw/Metric';
 import { setStatusBarTone } from '@/lib/systemBars';
 import { useT } from '@/lib/i18n';
@@ -23,9 +28,14 @@ export const CompletionScreen: React.FC<CompletionScreenProps> = ({
   error = null,
 }) => {
   const t = useT();
-  const { bandData, invites, songs, profileData, path } = useOnboarding();
+  const { bandData, bandId, invites, sentInvites, songs, profileData, path, inviteNow } = useOnboarding();
   const { user } = useAuth();
   const [showContent, setShowContent] = useState(false);
+  // A band of one (UX review 12-13, #7): the bandmates are what's missing, so
+  // inviting them is the main button here; the dashboard stays one tap away.
+  const canInvite = path === 'creator' && !!bandId;
+  const askToInvite = canInvite && invites.length === 0 && !error;
+  const [inviteOpen, setInviteOpen] = useState(false);
 
   // Full-bleed dark surface → light status-bar icons in both themes.
   useEffect(() => setStatusBarTone('dark'), []);
@@ -52,14 +62,33 @@ export const CompletionScreen: React.FC<CompletionScreenProps> = ({
       bodyClassName="pt-16 pb-8 gap-6"
       footer={
         <motion.div
+          className="flex flex-col gap-3"
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 1 }}
         >
-          {error && <FormError className="mb-3">{error}</FormError>}
-          <PillButton onClick={onComplete} loading={loading} aria-busy={loading} trailingIcon={<ArrowUpRight className="w-5 h-5" />}>
-            {error ? t('Try again') : t('Go to dashboard')}
-          </PillButton>
+          {error && <FormError>{error}</FormError>}
+          {askToInvite ? (
+            <>
+              <PillButton onClick={() => setInviteOpen(true)} disabled={loading} trailingIcon={<Send className="w-5 h-5" />}>
+                {t('Invite your bandmates')}
+              </PillButton>
+              <PillButton variant="outline" onClick={onComplete} loading={loading} aria-busy={loading}>
+                {t('Go to dashboard')}
+              </PillButton>
+            </>
+          ) : (
+            <>
+              <PillButton onClick={onComplete} loading={loading} aria-busy={loading} trailingIcon={<ArrowUpRight className="w-5 h-5" />}>
+                {error ? t('Try again') : t('Go to dashboard')}
+              </PillButton>
+              {canInvite && !error && (
+                <PillButton variant="ghost" size="sm" onClick={() => setInviteOpen(true)} disabled={loading}>
+                  {t('Invite another bandmate')}
+                </PillButton>
+              )}
+            </>
+          )}
         </motion.div>
       }
     >
@@ -121,6 +150,15 @@ export const CompletionScreen: React.FC<CompletionScreenProps> = ({
         />
       </motion.div>
 
+      {/* Who was invited: one row each, with the link to share where there is one */}
+      {canInvite && invites.length > 0 && (
+        <ul className="flex flex-col gap-2" aria-label={t('Invited ({count})', { count: invites.length })}>
+          {invites.map((invite) => (
+            <InvitedRow key={invite.email} email={invite.email} sent={!!sentInvites[invite.email]} url={sentInvites[invite.email]?.inviteUrl ?? null} band={bandData?.name} />
+          ))}
+        </ul>
+      )}
+
       {/* Signed-in chip */}
       {signedInAs && (
         <motion.div
@@ -133,7 +171,171 @@ export const CompletionScreen: React.FC<CompletionScreenProps> = ({
           <p className="bw-label-sm text-foreground truncate">{t('Signed in as {account}', { account: signedInAs })}</p>
         </motion.div>
       )}
+      {canInvite &&
+        createPortal(
+          <AnimatePresence>
+            {inviteOpen && (
+              <InviteSheet
+                band={bandData?.name}
+                onClose={() => setInviteOpen(false)}
+                onInvite={(email) => inviteNow({ email, permission: 'member' })}
+              />
+            )}
+          </AnimatePresence>,
+          document.body,
+        )}
     </AuthScreen>
+  );
+};
+
+/** Opens the share sheet with the invite (copies it where there is none). True when copied. */
+async function shareInvite(text: string, title: string): Promise<boolean> {
+  try {
+    if (Capacitor.isNativePlatform()) {
+      const { Share } = await import('@capacitor/share');
+      await Share.share({ title, text });
+    } else if (navigator.share) {
+      await navigator.share({ title, text });
+    } else {
+      await navigator.clipboard.writeText(text);
+      return true;
+    }
+  } catch {
+    // Share sheet closed.
+  }
+  return false;
+}
+
+const InvitedRow: React.FC<{ email: string; sent: boolean; url: string | null; band?: string }> = ({ email, sent, url, band }) => {
+  const t = useT();
+  const [copied, setCopied] = useState(false);
+  return (
+    <li className="flex items-center gap-3 rounded-[20px] bg-muted px-4 py-3 min-w-0">
+      <div className="flex-1 min-w-0 flex flex-col gap-0.5">
+        <p className="text-[15px] leading-[1.4] text-foreground truncate">{email}</p>
+        <p className="bw-label-sm text-muted-foreground">{sent ? t('Invite sent') : t('Sending at the end')}</p>
+      </div>
+      {url && (
+        <PillButton
+          variant="outline"
+          size="sm"
+          fullWidth={false}
+          onClick={async () => {
+            const text = [band ? t('Join {band} on BandWith.', { band }) : t('Join our band on BandWith.'), url].join('\n');
+            if (await shareInvite(text, t('BandWith invite'))) {
+              setCopied(true);
+              setTimeout(() => setCopied(false), 2000);
+            }
+          }}
+        >
+          {copied ? t('Copied') : t('Share link')}
+        </PillButton>
+      )}
+    </li>
+  );
+};
+
+/** "Invite your bandmates" on the last screen: an email, sent at once (the band exists). */
+const InviteSheet: React.FC<{
+  band?: string;
+  onClose: () => void;
+  onInvite: (email: string) => Promise<{ inviteUrl: string | null; emailSent: boolean }>;
+}> = ({ band, onClose, onInvite }) => {
+  const t = useT();
+  const drag = useSheetDrag(onClose);
+  useCloseOnBack(true, onClose);
+  const [email, setEmail] = useState('');
+  const [sending, setSending] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [sent, setSent] = useState<{ email: string; url: string | null } | null>(null);
+  const valid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
+
+  const send = async () => {
+    if (!valid || sending) return;
+    setSending(true);
+    setError(null);
+    const address = email.trim().toLowerCase();
+    try {
+      const result = await onInvite(address);
+      setSent({ email: address, url: result.inviteUrl });
+      setEmail('');
+    } catch {
+      setError(t('We couldn’t send the invite. Check your connection and try again.'));
+    } finally {
+      setSending(false);
+    }
+  };
+
+  return (
+    <motion.div className="fixed inset-0 z-[200] flex items-end justify-center" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+      <motion.div className="absolute inset-0 bg-black/60" onClick={onClose} />
+      <motion.div
+        className="relative w-full max-w-md"
+        initial={{ y: '100%' }}
+        animate={{ y: 0 }}
+        exit={{ y: '100%' }}
+        transition={{ type: 'spring', damping: 25 }}
+        {...drag.sheet}
+      >
+        <OnboardingSheet
+          overline={band}
+          title={t('Invite your bandmates')}
+          labelledBy="finish-invite-title"
+          onClose={onClose}
+          handleProps={drag.handle}
+          closeIcon={<X className="w-4 h-4" strokeWidth={2} />}
+        >
+          <div data-keep-keyboard="" className="flex flex-col gap-4">
+            {sent && (
+              <div role="status" className="flex flex-col gap-3 p-4 rounded-[16px] bg-white/[0.08]">
+                <span className="flex items-center gap-2 bw-body-sm">
+                  <Check className="w-4 h-4 shrink-0 text-accent" strokeWidth={2.5} />
+                  {t('Invite sent to {email}.', { email: sent.email })}
+                </span>
+                {sent.url && (
+                  <PillButton
+                    variant="outline"
+                    size="md"
+                    onClick={() =>
+                      void shareInvite(
+                        [band ? t('Join {band} on BandWith.', { band }) : t('Join our band on BandWith.'), sent.url].join('\n'),
+                        t('BandWith invite'),
+                      )
+                    }
+                  >
+                    {t('Share link')}
+                  </PillButton>
+                )}
+              </div>
+            )}
+            <PillField
+              tone="sheet"
+              label={sent ? t('Invite another bandmate') : t('Email address')}
+              type="email"
+              inputMode="email"
+              autoCapitalize="none"
+              autoCorrect="off"
+              value={email}
+              error={error}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="bandmate@email.com"
+              enterKeyHint="send"
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') void send();
+              }}
+            />
+            <PillButton onClick={() => void send()} disabled={!valid} loading={sending} trailingIcon={<Send className="w-5 h-5" />}>
+              {t('Send invite')}
+            </PillButton>
+            {sent && (
+              <PillButton variant="ghost" size="sm" onClick={onClose}>
+                {t('Done')}
+              </PillButton>
+            )}
+          </div>
+        </OnboardingSheet>
+      </motion.div>
+    </motion.div>
   );
 };
 
