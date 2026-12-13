@@ -5,6 +5,11 @@
 /* The slot is in the page's flow, first in <body>: the page starts under it.
    It opens from 0 to the card's height (grid rows), so the page slides down
    instead of jumping; with reduced motion it is simply open. */
+/* One fixed card height (its tallest content: the name, two lines of benefit,
+   the official line, 10px padding): the room the <head> keeps before the first
+   paint (partials/head.html, data-sbanner-room) is exactly the card's. */
+:root { --sb-card: 88px; --sb-room: calc(env(safe-area-inset-top, 0px) + 8px + var(--sb-card)); }
+html[data-sbanner-room] body { padding-top: var(--sb-room); }
 .sbanner-slot {
   position: relative;
   z-index: 47;
@@ -20,10 +25,12 @@
 }
 /* The fixed nav, what opens from it and the strip behind it move down by the
    banner's part still on screen (--sb-h, ui/storeBanner.ts). */
-html[data-sbanner] .nav, html[data-sbanner] .menu, html[data-sbanner] .rackp { margin-top: var(--sb-h, 0px); }
-html[data-sbanner] body::before { top: var(--sb-h, 0px); }
-html[data-sbanner] .menu { height: calc(100svh - 24px - var(--sb-h, 0px)); }
-@media (max-width: 720px) { html[data-sbanner] .menu { height: calc(100svh - 20px - var(--sb-h, 0px)); } }
+html[data-sbanner-room] { --sb-h: var(--sb-room); }
+html[data-sbanner] .nav, html[data-sbanner] .menu, html[data-sbanner] .rackp,
+html[data-sbanner-room] .nav, html[data-sbanner-room] .menu, html[data-sbanner-room] .rackp { margin-top: var(--sb-h, 0px); }
+html[data-sbanner] body::before, html[data-sbanner-room] body::before { top: var(--sb-h, 0px); }
+html[data-sbanner] .menu, html[data-sbanner-room] .menu { height: calc(100svh - 24px - var(--sb-h, 0px)); }
+@media (max-width: 720px) { html[data-sbanner] .menu, html[data-sbanner-room] .menu { height: calc(100svh - 20px - var(--sb-h, 0px)); } }
 
 .sbanner {
   --sb-bg: #1c1c1c;
@@ -31,6 +38,8 @@ html[data-sbanner] .menu { height: calc(100svh - 24px - var(--sb-h, 0px)); }
   --sb-dim: #adadad;
   --sb-line: rgba(255, 255, 255, 0.12);
   position: relative;
+  box-sizing: border-box;
+  min-height: var(--sb-card); /* grows with enlarged text instead of cutting it (then the room is a little short: one small move) */
   max-width: 480px;
   margin: 0 auto;
   display: flex;

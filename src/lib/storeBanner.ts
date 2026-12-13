@@ -32,6 +32,22 @@ export const STORE_BANNER_SNOOZE_KEY = 'bw-store-banner-closed';
 export const STORE_BANNER_SNOOZE_MS = 30 * 24 * 60 * 60 * 1000;
 
 /**
+ * localStorage: the last switches the server gave this browser (JSON). The
+ * site's <head> (site/partials/head.html) reads it before the first paint to
+ * keep the banner's room, so the page never moves when the card arrives.
+ */
+export const STORE_SWITCHES_CACHE_KEY = 'bw-store-banner-switches';
+
+/**
+ * What the <head> assumes on a first visit, before any answer: the switches
+ * as they are in production (Android on since 12-09, iOS off until the App
+ * Store approves 1.0). A wrong guess costs one small move on a first visit,
+ * never a wrong banner: the server's answer still decides. Change it with the
+ * switch (site/test/store-banner-room.test.ts keeps the <head> in step).
+ */
+export const STORE_SWITCHES_GUESS: StoreSwitches = { android: true, ios: false };
+
+/**
  * The store for this device, or null on a computer. iPadOS Safari says it is
  * a Mac; a Mac has no touch screen, so a "Macintosh" with more than one touch
  * point is an iPad. ChromeOS says Linux / CrOS, never Android.

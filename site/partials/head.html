@@ -13,6 +13,46 @@
 <link rel="preconnect" href="https://p.typekit.net" />
 <link rel="stylesheet" href="https://use.typekit.net/mzr4hzv.css" />
 <link rel="preload" href="/fonts/geist-mono-latin.woff2" as="font" type="font/woff2" crossorigin />
+<!-- The "Get the app" banner's room, before the first paint (ui/storeBanner.ts): same device, in-app, /get and 30-day X rules as
+     src/lib/storeBanner.ts, with the last switches this browser saw or the production default (STORE_SWITCHES_GUESS).
+     The card then arrives in it already open, so the page never moves (PageSpeed CLS). The server's answer still decides. -->
+<script data-sbanner-room>
+  (function () {
+    try {
+      var ua = navigator.userAgent, tp = navigator.maxTouchPoints || 0, ls = window.localStorage;
+      var os = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && tp > 1) ? 'ios' : /Android/.test(ua) ? 'android' : null;
+      if (!os || /Instagram|FBAN|FBAV|FB_IAB/.test(ua) || /^\/(?:[a-z]{2}\/)?(?:get(?:\/(?:index\.html)?)?$|g\/)/.test(location.pathname)) return;
+      var sw = { android:true, ios:false }, preview = new URLSearchParams(location.search).get('store-banner') === 'preview';
+      if (!preview) {
+        var c = Number(ls.getItem('bw-store-banner-closed')), now = Date.now();
+        if (c > 0 && c <= now && now - c < 2592e6) return;
+        var s = JSON.parse(ls.getItem('bw-store-banner-switches') || 'null');
+        if (s && typeof s === 'object') sw = { android: s.android === true, ios: s.ios === true };
+      }
+      if (!preview && !sw[os]) return;
+      var root = document.documentElement, ROOM = 'data-sbanner-room';
+      var pad = function () { return document.body ? parseFloat(getComputedStyle(document.body).paddingTop) || 0 : 0; };
+      root.setAttribute(ROOM, os);
+      // The fixed nav sits under the room only as far as the room is on screen (a landing on #try, a restored scroll),
+      // as ui/storeBanner.ts does for the card; it takes --sb-h over when the card arrives.
+      var fit = function () {
+        if (!root.hasAttribute(ROOM)) return removeEventListener('scroll', fit);
+        if (document.body) root.style.setProperty('--sb-h', Math.max(0, pad() - scrollY) + 'px');
+      };
+      addEventListener('scroll', fit, { passive: true });
+      document.addEventListener('DOMContentLoaded', fit);
+      // No card 6 s on (script blocked, server silent): the room goes back, never an empty strip for good;
+      // the scroll moves with it, so what is on screen stays put.
+      setTimeout(function () {
+        if (root.hasAttribute('data-sbanner') || !root.hasAttribute(ROOM)) return;
+        var y = scrollY, was = pad();
+        root.removeAttribute(ROOM);
+        root.style.removeProperty('--sb-h');
+        if (y > 0) scrollTo(0, Math.max(0, y - (was - pad())));
+      }, 6000);
+    } catch (e) { /* no storage: no room, the banner opens as before */ }
+  })();
+</script>
 <!-- Google Analytics 4, Consent Mode v2 basic (src/ui/consent.ts): everything denied, and gtag.js is fetched only after Accept; no ad features. -->
 <script>
   window.dataLayer = window.dataLayer || [];
