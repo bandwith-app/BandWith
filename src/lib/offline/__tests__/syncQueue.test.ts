@@ -223,6 +223,25 @@ describe('fix 3: retry cap', () => {
     expect(mocks.updateEvent).toHaveBeenCalledTimes(q.MAX_RETRIES);
   });
 
+  it('B4: the server cannot reach its database (PostgREST PGRST000–003): kept, never dropped', async () => {
+    for (const code of ['PGRST000', 'PGRST001', 'PGRST002', 'PGRST003']) {
+      expect(q.isTransientSyncError(pgError(code, 'Could not connect with the database'))).toBe(true);
+    }
+    // A request PostgREST refused stays final.
+    expect(q.isTransientSyncError(pgError('PGRST204', "Could not find the 'x' column"))).toBe(false);
+    expect(q.isTransientSyncError(pgError('PGRST116', 'JSON object requested, multiple (or no) rows returned'))).toBe(false);
+
+    // As PostgREST sends it: the code with a 504.
+    mocks.updateEvent.mockResolvedValue({ data: null, error: Object.assign(pgError('PGRST003', 'Timed out acquiring connection from connection pool.'), { status: 504 }) });
+    await q.enqueueMutation('update_event', { eventId: 'real-1', updates: { title: 'x' } });
+    for (let i = 0; i < q.MAX_RETRIES + 2; i++) {
+      const res = await q.processSyncQueue(undefined, { force: true });
+      expect(res.dropped).toBe(0);
+    }
+    expect(stored()).toHaveLength(1);
+    expect(stored()[0].retryCount).toBe(0);
+  });
+
   it('does not count network errors towards the cap and keeps later mutations untouched', async () => {
     mocks.updateEvent.mockResolvedValue({ data: null, error: new Error('Failed to fetch') });
     await q.enqueueMutation('update_event', { eventId: 'real-1', updates: {} });

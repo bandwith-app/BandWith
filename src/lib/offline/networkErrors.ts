@@ -18,3 +18,11 @@ export const isOfflineError = (err: any): boolean => {
     msg.includes('err_network')
   );
 };
+
+/**
+ * PostgREST could not reach its database: PGRST000 (connect), 001 (connection
+ * error), 002 (schema cache loading), 003 (pool timeout). The server's outage,
+ * not a refusal of the request (every other PGRST code is about the request),
+ * and it often comes without an HTTP status.
+ */
+export const isServerUnreachable = (err: any): boolean => /^PGRST00[0-3]$/.test(String(err?.code ?? ''));
