@@ -11,6 +11,9 @@ class FakeResponse {
     public body: string,
     public init: { status?: number; type?: string; contentType?: string; redirected?: boolean } = {},
   ) {}
+  get status() {
+    return this.init.status ?? 200;
+  }
   get ok() {
     const s = this.init.status ?? 200;
     return s >= 200 && s < 300;
@@ -24,6 +27,9 @@ class FakeResponse {
   headers = { get: (k: string) => (k.toLowerCase() === 'content-type' ? this.init.contentType ?? 'text/html; charset=utf-8' : null) };
   clone() {
     return new FakeResponse(this.body, this.init);
+  }
+  async text() {
+    return this.body;
   }
 }
 
@@ -110,7 +116,7 @@ const config = (over: Partial<ShellWorkerConfig> = {}): ShellWorkerConfig => ({
 
 const server = (pages: Record<string, string> = {}) => async (url: string) => {
   const path = new URL(url, ORIGIN).pathname;
-  if (path === '/' || path === '/index.html') return new FakeResponse(pages.index ?? 'shell v1');
+  if (path === '/' || path === '/index.html') return new FakeResponse(`<div id="root"></div>${pages.index ?? 'shell v1'}`);
   if (path.startsWith('/assets/')) return new FakeResponse(`file ${path}`, { contentType: 'text/javascript' });
   return new FakeResponse('not found', { status: 404 });
 };
@@ -132,9 +138,9 @@ describe('the web app shell worker', () => {
 
     net = offline;
     const page = await w.request('/', { mode: 'navigate' });
-    expect(page?.body).toBe('shell v1');
+    expect(page?.body).toContain('shell v1');
     const deep = await w.request('/auth/callback', { mode: 'navigate' });
-    expect(deep?.body).toBe('shell v1');
+    expect(deep?.body).toContain('shell v1');
     const file = await w.request('/assets/main-abc.js');
     expect(file?.body).toBe('file /assets/main-abc.js');
   });
@@ -145,9 +151,9 @@ describe('the web app shell worker', () => {
     shellWorker(w.scope, config());
     await w.lifecycle('install');
     net = server({ index: 'shell v2' });
-    expect((await w.request('/', { mode: 'navigate' }))?.body).toBe('shell v2');
+    expect((await w.request('/', { mode: 'navigate' }))?.body).toContain('shell v2');
     net = offline;
-    expect((await w.request('/', { mode: 'navigate' }))?.body).toBe('shell v2');
+    expect((await w.request('/', { mode: 'navigate' }))?.body).toContain('shell v2');
   });
 
   it('a hanging network opens the kept shell after the deadline', async () => {
@@ -162,7 +168,7 @@ describe('the web app shell worker', () => {
     await vi.advanceTimersByTimeAsync(3000);
     expect(done).toBeNull();
     await vi.advanceTimersByTimeAsync(1500);
-    expect(done!.body).toBe('shell v1');
+    expect(done!.body).toContain('shell v1');
   });
 
   it('never touches other origins (Supabase), writes, other pages or the Academy', async () => {
@@ -177,15 +183,41 @@ describe('the web app shell worker', () => {
     expect(await w.request('/favicon.svg')).toBeNull();
   });
 
-  it('an error page or a redirect is never kept as the shell', async () => {
+  it('a server error opens the kept app; an error page is never kept', async () => {
     let net: (u: string) => Promise<FakeResponse> = server();
     const w = fakeScope((u) => net(u));
     shellWorker(w.scope, config());
     await w.lifecycle('install');
     net = async () => new FakeResponse('down', { status: 503 });
-    expect((await w.request('/', { mode: 'navigate' }))?.body).toBe('down');
+    expect((await w.request('/', { mode: 'navigate' }))?.body).toContain('shell v1');
     net = offline;
-    expect((await w.request('/', { mode: 'navigate' }))?.body).toBe('shell v1');
+    expect((await w.request('/', { mode: 'navigate' }))?.body).toContain('shell v1');
+  });
+
+  it('a captive portal (or any page that is not the app) is never kept as the shell', async () => {
+    let net: (u: string) => Promise<FakeResponse> = server();
+    const w = fakeScope((u) => net(u));
+    shellWorker(w.scope, config());
+    await w.lifecycle('install');
+    net = async () => new FakeResponse('<form>Hotel Wi-Fi login</form>');
+    expect((await w.request('/', { mode: 'navigate' }))?.body).toContain('Hotel Wi-Fi login');
+    net = offline;
+    expect((await w.request('/', { mode: 'navigate' }))?.body).toContain('shell v1');
+    // Static folders with their own index are not app pages.
+    expect(await w.request('/splash/', { mode: 'navigate' })).toBeNull();
+  });
+
+  it('a file the device cannot keep still reaches the page', async () => {
+    const w = fakeScope(server());
+    shellWorker(w.scope, config({ precache: [] }));
+    await w.lifecycle('install');
+    const open = w.scope.caches.open;
+    w.scope.caches.open = (async (name: string) => {
+      const c = await open(name);
+      return { ...c, put: async () => { throw new DOMException('full', 'QuotaExceededError'); } };
+    }) as typeof open;
+    const res = await w.request('/assets/lazy-chunk.js');
+    expect(res?.body).toBe('file /assets/lazy-chunk.js');
   });
 
   it('a new build drops the old files', async () => {

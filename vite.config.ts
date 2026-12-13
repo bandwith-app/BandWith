@@ -1,6 +1,7 @@
 import { defineConfig } from 'vite'
 import path from 'path'
 import { existsSync } from 'fs'
+import { createHash } from 'crypto'
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
 import type { Plugin } from 'vite'
@@ -28,10 +29,12 @@ function shellWorkerPlugin(): Plugin {
     apply: 'build',
     generateBundle(_options, bundle) {
       const precache = precacheList(Object.keys(bundle))
+      // The build minute plus the file list: two builds in one minute get their own cache.
+      const version = `${webBuild}-${createHash('sha256').update(precache.join('\n')).digest('hex').slice(0, 8)}`
       this.emitFile({
         type: 'asset',
         fileName: 'sw.js',
-        source: shellWorkerSource({ version: webBuild, precache, off: process.env.VITE_SHELL_WORKER === 'off' }),
+        source: shellWorkerSource({ version, precache, off: process.env.VITE_SHELL_WORKER === 'off' }),
       })
     },
   }

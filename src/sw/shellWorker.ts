@@ -42,17 +42,24 @@ export function shellWorker(sw: any, config: ShellWorkerConfig): void {
   const SHELL = '/index.html';
   const NAV_TIMEOUT_MS = 4000;
 
-  /** A page of the app (index.html serves every route), not a file or another page. */
+  /** A page of the app (index.html serves every route), not a file, another page or a static folder. */
   const isAppPage = (path: string) => {
     if (path === '/' || path === SHELL) return true;
-    if (path === '/academy' || path.startsWith('/academy/')) return false;
+    for (const dir of ['/academy', '/splash', '/legal', '/brand', '/icons', '/images', '/badges']) {
+      if (path === dir || path.startsWith(`${dir}/`)) return false;
+    }
     const last = path.slice(path.lastIndexOf('/') + 1);
     return !last.includes('.');
   };
 
+  /** The app's own page (its root element), not a captive portal's or a static folder's index. */
+  const SHELL_MARK = 'id="root"';
+
   const keepShell = async (res: any) => {
     const type = String(res.headers.get('content-type') || '');
     if (!res.ok || res.redirected || !type.includes('text/html')) return;
+    const html = await res.clone().text();
+    if (!html.includes(SHELL_MARK)) return;
     const cache = await sw.caches.open(CACHE);
     await cache.put(SHELL, res);
   };
@@ -61,14 +68,22 @@ export function shellWorker(sw: any, config: ShellWorkerConfig): void {
     const fromNetwork = sw.fetch(event.request);
     // The new page is kept for next time, also when it came too late for this one.
     event.waitUntil(fromNetwork.then((res: any) => keepShell(res.clone())).catch(() => {}));
-    const kept = () => sw.caches.open(CACHE).then((c: any) => c.match(SHELL, { ignoreVary: true }));
+    const kept = () =>
+      sw.caches
+        .open(CACHE)
+        .then((c: any) => c.match(SHELL, { ignoreVary: true }))
+        .catch(() => undefined);
     let timer: any;
     const late = new Promise((resolve) => {
       timer = setTimeout(() => resolve('late'), NAV_TIMEOUT_MS);
     });
     try {
       const first: any = await Promise.race([fromNetwork, late]);
-      if (first !== 'late') return first;
+      if (first !== 'late') {
+        // The server is down (5xx): the kept app rather than its error page.
+        if (first.status >= 500) return (await kept()) || first;
+        return first;
+      }
       // The network hangs: the kept shell now, else keep waiting for it.
       return (await kept()) || (await fromNetwork);
     } catch (err) {
@@ -80,15 +95,24 @@ export function shellWorker(sw: any, config: ShellWorkerConfig): void {
     }
   };
 
-  const asset = async (request: any) => {
-    const cache = await sw.caches.open(CACHE);
-    // Module scripts ask with an Origin header and servers answer with
-    // Vary: a hashed file is the same for every request, so Vary is ignored
-    // (else nothing kept at install ever matched: blank page offline).
-    const hit = await cache.match(request, { ignoreVary: true });
-    if (hit) return hit;
+  const asset = async (event: any) => {
+    const request = event.request;
+    let cache: any = null;
+    try {
+      cache = await sw.caches.open(CACHE);
+      // Module scripts ask with an Origin header and servers answer with
+      // Vary: a hashed file is the same for every request, so Vary is ignored
+      // (else nothing kept at install ever matched: blank page offline).
+      const hit = await cache.match(request, { ignoreVary: true });
+      if (hit) return hit;
+    } catch {
+      // Cache Storage unavailable: straight to the network.
+    }
     const res = await sw.fetch(request);
-    if (res.ok && res.type === 'basic') await cache.put(request, res.clone());
+    // Kept after answering: a full device or an odd response never fails the request.
+    if (cache && res.ok && res.type === 'basic' && res.status === 200) {
+      event.waitUntil(cache.put(request, res.clone()).catch(() => {}));
+    }
     return res;
   };
 
@@ -121,7 +145,7 @@ export function shellWorker(sw: any, config: ShellWorkerConfig): void {
       if (isAppPage(url.pathname)) event.respondWith(page(event));
       return;
     }
-    if (url.pathname.startsWith('/assets/')) event.respondWith(asset(request));
+    if (url.pathname.startsWith('/assets/')) event.respondWith(asset(event));
   });
 }
 
