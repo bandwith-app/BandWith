@@ -100,7 +100,7 @@ describe('release checklist, round 6 (review #278)', () => {
 describe('release order with 192–197, 177 out of this release (main, 11-22)', () => {
   // 194 and 184 before 175 (main, 11-22): send-push goes out once, right
   // after 175, with both of them already in, so neither fallback runs.
-  const sequence = ['171', '174', '194', '184', '175', '176', '178', '180', '192', '193', '181', '182', '183', '185', '186', '187', '188', '189', '190', '191', '195', '196', '197', '199', '200', '201', '202', '203', '204', '205', '206', '207', '208', '209', '210', '211', '212', '213', '215', '221', '217', '218', '219', '223', '229'];
+  const sequence = ['171', '174', '194', '184', '175', '176', '178', '180', '192', '193', '181', '182', '183', '185', '186', '187', '188', '189', '190', '191', '195', '196', '197', '199', '200', '201', '202', '203', '204', '205', '206', '207', '208', '209', '210', '211', '212', '213', '215', '221', '217', '218', '219', '223', '229', '240'];
 
   it('the apply step lists every migration once, in an order that keeps the dependencies', () => {
     const line = applyStep.split('\n').find((l) => /^\s+4\. /.test(l)) ?? '';
@@ -167,6 +167,8 @@ describe('release order with 192–197, 177 out of this release (main, 11-22)', 
     // 229's rows go into 173's app_flags and bw_store_banner is plain SQL over it
     // (173 is step 1, before the list: the checklist line says so).
     expect(checklist).toMatch(/\*\*173 → 229\*\*, \*\*hard\*\*/);
+    // 240 builds on 224/225 (live): no order here, but its webhook goes out in the same session and the owner says yes first.
+    expect(checklist).toMatch(/\*\*240\*\*[^\n]*owner's OK[^\n]*`paddle-webhook` and `paddle-portal` are deployed right after it/);
   });
 
   it('177 is not applied in this release: not in the apply step nor in stage 3, but in the sunset list', () => {
@@ -236,6 +238,9 @@ describe('release order with 192–197, 177 out of this release (main, 11-22)', 
     expect(markers.some((k) => k.m === '212' && k.fn === 'bw_money_overview')).toBe(true);
     // 213: fixed after review, so its earlier versions must read as not in: a line of the final bw_set_w9_on_file.
     expect(markers.some((k) => k.m === '213' && k.fn === 'bw_set_w9_on_file')).toBe(true);
+    // 240 (payments F1 + F2): the price-to-sku function, and a line of its bw_billing_apply.
+    expect(checkSql).toMatch(/\('240', EXISTS \(SELECT 1 FROM fn WHERE n = 'bw_billing_sku_for_price'\)/);
+    expect(markers.some((k) => k.m === '240' && k.fn === 'bw_billing_apply')).toBe(true);
   });
 
   it('after the release: the catalogue clean-up, COMMIT only once #340 is on every surface (owner, 11-29)', () => {
