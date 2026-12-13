@@ -87,3 +87,13 @@ describe('#296 round 8 (Codex r8 M1): two tabs replay the same new note', () => 
     expect(answers).toHaveLength(0);
   });
 });
+
+describe('B4: the server cannot reach its database', () => {
+  it('PGRST000–003 are retried, also without a status; other PGRST codes stay final', async () => {
+    const { isRetryableWriteError } = await import('@/lib/rehearsalNotesOutbox');
+    for (const code of ['PGRST000', 'PGRST001', 'PGRST002', 'PGRST003']) {
+      expect(isRetryableWriteError({ code, message: 'Could not connect with the database' })).toBe(true);
+    }
+    expect(isRetryableWriteError({ code: 'PGRST204', message: "Could not find the 'x' column" })).toBe(false);
+  });
+});

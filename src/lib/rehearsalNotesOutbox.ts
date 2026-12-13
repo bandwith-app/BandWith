@@ -201,7 +201,8 @@ export function isRetryableWriteError(error: unknown, status?: number): boolean 
   if (http === 401 || http === 408 || http === 425 || http === 429 || http >= 500) return true;
   const code = e.code == null ? '' : String(e.code);
   // SQLSTATE: connection, rollback (serialization, deadlock), resources, operator intervention (timeouts).
-  if (code === 'PGRST301' || /^(08|40|53|57)[0-9A-Z]{3}$/.test(code)) return true;
+  // PGRST000–003: PostgREST could not reach its database (an outage, also without a status).
+  if (code === 'PGRST301' || /^PGRST00[0-3]$/.test(code) || /^(08|40|53|57)[0-9A-Z]{3}$/.test(code)) return true;
   const msg = String(e.message ?? '').toLowerCase();
   return msg.includes('jwt expired') || msg.includes('timed out') || msg.includes('timeout');
 }
