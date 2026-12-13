@@ -186,7 +186,9 @@ for (const size of WINDOWS) {
       await expect(heading(app, 'Tell us about you')).toBeVisible({ timeout: 15_000 });
       await band('About you');
 
-      await app.page.getByPlaceholder(app.t('Your name'), { exact: true }).fill('Alex Rivera');
+      // The name typed on Create account is not asked again (UX review 12-13, #5).
+      await expect(app.page.getByPlaceholder(app.t('Your name'), { exact: true })).toHaveCount(0);
+      await expect(app.page.getByRole('button', { name: app.t('Change your name'), exact: true })).toBeVisible();
       await button(app, 'Guitar').click();
       await button(app, 'Continue').click();
       await expect(heading(app, 'Invite your bandmates')).toBeVisible();
@@ -212,7 +214,9 @@ for (const size of WINDOWS) {
       await solo('About you (solo)');
       expect(await headerCount(app), 'the solo path has three steps').toEqual({ step: 3, total: 3 });
 
-      await app.page.getByPlaceholder(app.t('Your name'), { exact: true }).fill('Alex Rivera');
+      // The name typed on Create account is not asked again (UX review 12-13, #5).
+      await expect(app.page.getByPlaceholder(app.t('Your name'), { exact: true })).toHaveCount(0);
+      await expect(app.page.getByRole('button', { name: app.t('Change your name'), exact: true })).toBeVisible();
       await button(app, 'Guitar').click();
       await button(app, 'Continue').click();
       await expect(heading(app, 'Ready to rock.')).toBeVisible();

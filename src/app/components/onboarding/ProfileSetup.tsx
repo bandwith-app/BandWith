@@ -35,6 +35,9 @@ export const ProfileSetup: React.FC<ProfileSetupProps> = ({
   );
   const [showCustomInput, setShowCustomInput] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  // The name is asked once (UX review 12-13, #5): the one typed on Create
+  // account, or given by Google / Apple, shows here with a way to change it.
+  const [editingName, setEditingName] = useState(() => fullName.trim().length < 2);
 
   const isCreator = path === 'creator';
   const isValid = fullName.trim().length >= 2 && selectedInstruments.length > 0;
@@ -106,18 +109,36 @@ export const ProfileSetup: React.FC<ProfileSetupProps> = ({
     >
       <Kicker overline={t('Your profile')} title={t('Tell us about you')} />
 
-      {/* Name Input */}
-      <PillField
-        label={t('Your name *')}
-        type="text"
-        value={fullName}
-        onChange={(e) => setFullName(e.target.value)}
-        placeholder={t('Your name')}
-        autoComplete="name"
-        autoCapitalize="words"
-        enterKeyHint="done"
-        icon={<User className="w-5 h-5" strokeWidth={1.75} />}
-      />
+      {/* Name: asked only when it isn't known yet */}
+      {editingName ? (
+        <PillField
+          label={t('Your name *')}
+          type="text"
+          value={fullName}
+          onChange={(e) => setFullName(e.target.value)}
+          placeholder={t('Your name')}
+          autoComplete="name"
+          autoCapitalize="words"
+          enterKeyHint="done"
+          icon={<User className="w-5 h-5" strokeWidth={1.75} />}
+        />
+      ) : (
+        <div className="flex items-center gap-3 min-h-14 px-4 rounded-full border border-border">
+          <User className="w-5 h-5 shrink-0 text-muted-foreground" strokeWidth={1.75} aria-hidden />
+          <div className="flex flex-col min-w-0 flex-1">
+            <span className="bw-label-sm text-muted-foreground">{t('Your name')}</span>
+            <span className="text-[16px] leading-[1.35] font-medium text-foreground truncate">{fullName}</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setEditingName(true)}
+            aria-label={t('Change your name')}
+            className="bw-label-sm underline underline-offset-4 text-foreground shrink-0 min-h-11 px-1"
+          >
+            {t('Change')}
+          </button>
+        </div>
+      )}
 
       {/* Instruments */}
       <div className="flex flex-col gap-3">

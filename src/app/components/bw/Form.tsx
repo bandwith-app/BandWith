@@ -45,6 +45,7 @@ export const PillButton = React.forwardRef<HTMLButtonElement, PillButtonProps>(
       ref={ref}
       type={type}
       disabled={disabled || loading}
+      data-variant={variant}
       className={cn(
         'relative inline-flex items-center rounded-full font-semibold uppercase leading-none whitespace-nowrap select-none',
         'transition-[transform,opacity] active:scale-[var(--press-scale,0.97)] disabled:opacity-40 disabled:active:scale-100',

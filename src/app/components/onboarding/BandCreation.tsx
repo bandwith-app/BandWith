@@ -2,7 +2,7 @@ import React, { useState, useRef } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { ArrowUpRight, Camera, Sparkles } from '@/app/components/icons';
 import { useOnboarding } from '@/lib/OnboardingContext';
-import { AuthScreen, Kicker, PillButton, PillField } from '@/app/components/bw/Form';
+import { AuthScreen, FormError, Kicker, PillButton, PillField } from '@/app/components/bw/Form';
 import { WizardTop, wizardStep } from './OnboardingChrome';
 import { useT } from '@/lib/i18n';
 import { resizeImageToDataUrl } from '@/lib/imageResize';
@@ -17,12 +17,13 @@ export const BandCreation: React.FC<BandCreationProps> = ({
   onComplete,
 }) => {
   const t = useT();
-  const { setBandData, bandData, path } = useOnboarding();
+  const { saveBand, bandData, path } = useOnboarding();
   const [bandName, setBandName] = useState(bandData?.name || '');
   const [avatarUrl, setAvatarUrl] = useState(bandData?.avatarUrl || '');
   const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [showCelebration, setShowCelebration] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const isValid = bandName.trim().length >= 2;
@@ -37,8 +38,8 @@ export const BandCreation: React.FC<BandCreationProps> = ({
       .slice(0, 2);
   };
 
-  // A 256 px thumbnail, not the full photo: it is uploaded to Storage once
-  // the band exists (completeOnboarding), and stays this small if it can't be.
+  // A 256 px thumbnail, not the full photo: it is uploaded to Storage as the
+  // band is made (saveBand), and stays this small if it can't be.
   const handleAvatarChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -55,20 +56,28 @@ export const BandCreation: React.FC<BandCreationProps> = ({
     if (!isValid) return;
 
     setIsSubmitting(true);
-    
-    // Save band data
-    setBandData({
+    setSaveError(null);
+
+    // The band is made now (UX review 12-13, #1): "is born!" is true, and
+    // closing the app on a later step no longer loses it.
+    const saved = await saveBand({
       name: bandName.trim(),
       avatarUrl: avatarUrl || undefined,
     });
+    if (!saved.ok) {
+      setSaveError(saved.error);
+      setIsSubmitting(false);
+      return;
+    }
 
     // Show celebration
     setShowCelebration(true);
-    
+
     // Wait for celebration animation
     await new Promise((resolve) => setTimeout(resolve, 2000));
-    
+
     setShowCelebration(false);
+    setIsSubmitting(false);
     onComplete();
   };
 
@@ -81,14 +90,17 @@ export const BandCreation: React.FC<BandCreationProps> = ({
       top={<WizardTop onBack={onBack} step={step} total={total} />}
       bodyClassName="pt-2 gap-5"
       footer={
-        <PillButton
-          onClick={handleSubmit}
-          disabled={!isValid || isSubmitting}
-          loading={isSubmitting}
-          trailingIcon={<ArrowUpRight className="w-5 h-5" />}
-        >
-          {t('Continue')}
-        </PillButton>
+        <>
+          {saveError && <FormError>{saveError}</FormError>}
+          <PillButton
+            onClick={handleSubmit}
+            disabled={!isValid || isSubmitting}
+            loading={isSubmitting}
+            trailingIcon={<ArrowUpRight className="w-5 h-5" />}
+          >
+            {saveError ? t('Try again') : t('Continue')}
+          </PillButton>
+        </>
       }
     >
       {/* Celebration Overlay */}
