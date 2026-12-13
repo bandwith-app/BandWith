@@ -1416,7 +1416,7 @@ const basics: AreaModule = {
     { id: "basics-home-admin", how: "Open the demo and sign in with any email and password (or tap **Enter demo**). Stay on the **Home** tab, scrolled to the top.", role: "admin", viewport: "phone" },
     { id: "basics-menu", how: "Open the demo, signed in as Leo M. Tap the last tab (**Settings**, menu icon). The menu **Who you are** opens; stay at the top.", role: "admin", viewport: "phone" },
     // Paid plans (docs switch plans, ./plans.ts): seed:plans turns the plans on in the capture only.
-    { id: "plans-screen", how: "Open the demo, signed in as Leo M., with the plans on. Tap the last tab, then **Settings & account**, then **Plan**.", role: "admin", viewport: "phone" },
+    { id: "plans-screen", how: "Open the demo, signed in as Leo M., with the plans on. Tap the last tab, then the **Your band’s plan** card.", role: "admin", viewport: "phone" },
     { id: "plans-limit", how: "Open the demo with the plans on; a send over this month's client event opens the limit sheet (the capture opens it with bw:plan-limit).", role: "admin", viewport: "phone" },
     { id: "plans-bandleader", how: "As plans-screen, with a second band Leo M. runs; scroll to **Bandleader**.", role: "admin", viewport: "phone" },
     { id: "basics-settings-privacy", how: "Open the demo, signed in as Leo M. Tap the last tab, scroll down and tap **Settings & account**, then **Privacy & account**.", role: "admin", viewport: "phone" },

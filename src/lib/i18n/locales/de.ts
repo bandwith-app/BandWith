@@ -4618,6 +4618,7 @@ const dict: Dictionary = {
   "See the plans on the web": "Tarife im Web ansehen",
   "Your band’s plan has room for {count} admins.": "Der Tarif deiner Band erlaubt {count} Admins.",
   "Your band’s plan": "Der Tarif deiner Band",
+  "Upgrade": "Zu Pro wechseln",
   "Checking your band’s plan…": "Tarif deiner Band wird geprüft…",
   "Free for now: every tool, as your role allows.": "Vorerst kostenlos: alle Funktionen, soweit deine Rolle es erlaubt.",
   "Your band is on {plan}. Your band admin looks after the plan.": "Deine Band ist im Tarif {plan}. Um den Tarif kümmert sich der Admin der Band.",

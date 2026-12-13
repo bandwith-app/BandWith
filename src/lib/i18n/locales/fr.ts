@@ -4618,6 +4618,7 @@ const dict: Dictionary = {
   "See the plans on the web": "Voir les formules sur le web",
   "Your band’s plan has room for {count} admins.": "La formule de votre groupe permet {count} admins.",
   "Your band’s plan": "La formule de votre groupe",
+  "Upgrade": "Passer à Pro",
   "Checking your band’s plan…": "Vérification de la formule de votre groupe…",
   "Free for now: every tool, as your role allows.": "Gratuit pour le moment : tous les outils, selon votre rôle.",
   "Your band is on {plan}. Your band admin looks after the plan.": "Votre groupe est en {plan}. L’admin du groupe s’occupe de la formule.",

@@ -17,6 +17,15 @@ export function planName(ent: Entitlements | null | undefined): string {
   return ent.plan === 'pro' ? 'Pro' : ent.plan === 'bandleader' ? 'Bandleader' : 'Free';
 }
 
+/**
+ * The Upgrade call on the plan card (the top of the Account hub and of App
+ * settings): an admin of a Free band, once the plans are on. Members never
+ * see it; with the plans off every band is "Free for now" and nothing is sold.
+ */
+export function planUpgradeShown(ent: Entitlements | null | undefined): boolean {
+  return !!ent?.enforced && ent.isAdmin && ent.plan === 'free';
+}
+
 const DAY_MS = 86_400_000;
 export const longDate = (iso: string): string => dateName(new Date(iso), { day: 'numeric', month: 'long', year: 'numeric' });
 

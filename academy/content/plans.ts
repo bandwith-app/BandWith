@@ -68,7 +68,7 @@ export const plansArticles: Article[] = [
   {
     id: "plan-screen",
     title: "See your band's plan",
-    summary: "Settings › Plan shows the band's plan, what it uses and what you can do next.",
+    summary: "The plan card at the top of the menu shows the band's plan; tap it for what the band uses and what you can do next.",
     roles: ["admin", "member"],
     kind: "task",
     keywords: ["plan", "settings", "usage", "meter", "storage used", "client events", "admins", "subscription"],
@@ -77,11 +77,11 @@ export const plansArticles: Article[] = [
       {
         type: "steps",
         items: [
-          "Open the menu (the last tab), then tap **Settings & account**.",
-          "Tap **Plan**. The row shows the plan of the band you are in.",
+          "Open the menu (the last tab). The dark **Your band’s plan** card right under your profile shows the plan of the band you are in.",
+          "Tap the card. For an admin of a Free band it carries **Upgrade**.",
         ],
       },
-      { type: "shot", id: "plans-screen", caption: "Settings › Plan for an admin on Free: the trial, the checkout and what the band uses." },
+      { type: "shot", id: "plans-screen", caption: "The plan for an admin on Free: the trial, the checkout and what the band uses." },
       {
         type: "list",
         title: "What the screen shows",
@@ -102,7 +102,7 @@ export const plansArticles: Article[] = [
           { role: "member", text: "The plan's name and “Your band is on … Your band admin looks after the plan.” No meters, prices or buttons." },
         ],
       },
-      { type: "p", text: "Before the plans start, admins see a card on Home with the day they start. Tap it to open **Plan**, or tap the cross to hide it." },
+      { type: "p", text: "The same card is the first row of **Settings & account**. Before the plans start, admins also see a card on Home with the day they start. Tap it to open the plan, or tap the cross to hide it." },
     ],
   },
   {
@@ -152,7 +152,7 @@ export const plansArticles: Article[] = [
       {
         type: "steps",
         items: [
-          "Open **Settings & account › Plan**.",
+          "Open the menu (the last tab) and tap the **Your band’s plan** card.",
           "Under **Try Pro free for … days**, tap **Start the trial**. The band is on Pro at once.",
         ],
       },
@@ -180,7 +180,7 @@ export const plansArticles: Article[] = [
       {
         type: "steps",
         items: [
-          "Open **Settings & account › Plan** in the band that needs the plan.",
+          "In the band that needs the plan, open the menu (the last tab) and tap the **Your band’s plan** card (**Upgrade** on Free).",
           "Under **Choose Pro for this band** (or **Choose Bandleader**), tap **Monthly** or **Yearly**. In the phone and tablet apps the buttons show the store's price.",
           "Pay in the window that opens. The price and any taxes show there before you pay.",
           "Back in the app, the plan changes within a few moments.",
