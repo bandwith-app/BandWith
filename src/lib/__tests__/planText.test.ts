@@ -3,7 +3,7 @@ import { describe, it, expect, vi } from 'vitest';
 vi.mock('@/lib/supabase', () => ({ supabase: {} }));
 
 import type { Entitlements } from '../plans';
-import { planLine, planName, planUsageRows, planNotice, PLAN_SITE_URL, madeWithMark, bandWithFooter, storageAmounts, planIncludes, planUpgradeShown } from '../planText';
+import { planLine, planName, planUsageRows, planNotice, PLAN_SITE_URL, madeWithMark, bandWithFooter, storageAmounts, planIncludes, planUpgradeShown, firstOfMonthLabel } from '../planText';
 import { demoPlanLimits } from '../demo/planRows';
 
 const now = new Date('2026-12-01T12:00:00Z');
@@ -191,5 +191,22 @@ describe('plan text: what a plan includes', () => {
 
   it('never a price', () => {
     for (const plan of ['pro', 'bandleader'] as const) expect(planIncludes(plan, free, 5)).not.toMatch(/[$€£]/);
+  });
+});
+
+/**
+ * The heads-up says when the next client event opens: always the 1st of a
+ * month. French writes "1er décembre" and Italian "1° dicembre" (owner 12-13:
+ * "1 décembre" / "il 1 dicembre" read wrong); the other languages keep Intl.
+ */
+describe('firstOfMonthLabel: the 1st of next month, as each language writes it', () => {
+  const dec1 = new Date(2026, 11, 1);
+  it('French: 1er', () => expect(firstOfMonthLabel(dec1, 'fr')).toBe('1er décembre'));
+  it('Italian: 1°', () => expect(firstOfMonthLabel(dec1, 'it')).toBe('1° dicembre'));
+  it('English, German, Spanish, Portuguese: as Intl writes them', () => {
+    expect(firstOfMonthLabel(dec1, 'en')).toBe('December 1');
+    expect(firstOfMonthLabel(dec1, 'de')).toBe('1. Dezember');
+    expect(firstOfMonthLabel(dec1, 'es')).toBe('1 de diciembre');
+    expect(firstOfMonthLabel(dec1, 'pt')).toBe('1 de dezembro');
   });
 });

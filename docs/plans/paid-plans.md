@@ -353,9 +353,57 @@ Built in P3b (part 2), with these choices:
 - **Contracts and riders** already said "Generated with BandWith · date" before the plans: kept while the plans are off, and on a plan that has no branding; a plan that includes branding prints "Generated on date" (`bandWithFooter`).
 - No "Remove the mark" link inside the PDF: the admin finds it on Settings → Plan.
 
+Built in P3b (part 3, upgrade nudges; owner 2026-12-13, "Sì, costruisci gli avvisi di upgrade"):
+
+- **The same sheet, two moments.** The heads-up (`src/lib/planNudge.ts`, `hit.near`) opens right after the action that used the month's last client event (a quote or contract reached the client: QuoteShareModal, ContractsView) or filled the band's storage past 90% (`uploadSongFile`). It shows once per band, limit and month (`bw-plan-nudge:<band>:<key>:<YYYY-MM>` on the device), to admins of a Free band only, with the plans on only (`limitFor` knows no limit while `plans_enforced` is off). It is never over Stage / Live (it waits and is not counted as shown), and a member never sees one. Admins get no heads-up: naming an admin is a choice already. The block at the limit is the sheet as before.
+- **"Upgrade to Pro"**: with `plans_checkout` on (the entitlements' `checkout`, admins only), the admin's way to the plan reads "Upgrade to Pro" instead of "See your plan". It opens Settings → Plan, where buying happens under each store's rules (in-app purchase on iOS and Android, Paddle on the web). The trial button stays first, at a limit reached only (never in the heads-up).
+- **No dead ends**:
+  - "Make admin" over the admins limit opens the sheet instead of a disabled row;
+  - storage full when accepting a suggested song (or moving its files) opens the sheet (`storageFullError(bandId)`);
+  - the Analytics window line has a "See your plan" link for admins (`openPlanScreen`, the `bw:open-plan` event the sheet listens to).
+- **Copy**:
+  - second band: "No room for another Free band" + the real number from the refusal (2 at launch), not "One Free band per account";
+  - "room for one admin" in the singular.
+
 ### 5.3 Before the switch: the beta notice (P3a)
 
 While `plans_enforced` is off and `plan_settings.launch_notice` is set, admins see one dismissible card: plans arrive on a date, the founding offer applies to their band (computed server-side, §6). The date and wording come from the database, so the card can be turned on on the planned notice day without a release.
+
+### 5.4 Launch checklist: limits, settings, switches
+
+On 2026-12-13 production has **no `plan_limits` rows** and `plan_settings` holds only `billing_products`, `billing_sandbox` and `bandleader_band_cap`. A key with no row is unlimited, so turning `plans_enforced` on today would limit nothing, and with no `trial_days` the trial is never offered. Writing these rows is a **data change**: it needs the owner's explicit OK on launch day (no standing OK covers it). In order:
+
+1. **Rows of `plan_limits`**, the public figures of `site/src/content/limits.ts` (the same ones the demo reads, `src/lib/demo/planRows.ts`):
+
+   | plan | client_events_month | admins | storage_mb | analytics_days | branding | bands_as_admin |
+   | --- | --- | --- | --- | --- | --- | --- |
+   | free | 1 | 1 | 1024 | 30 | 0 | 2 |
+   | pro | null | 3 | 10240 | null | null | null |
+   | bandleader | null | 3 | 10240 | null | null | null |
+
+   ```sql
+   INSERT INTO public.plan_limits (plan, key, value) VALUES
+     ('free','client_events_month',1), ('free','admins',1), ('free','storage_mb',1024),
+     ('free','analytics_days',30), ('free','branding',0), ('free','bands_as_admin',2),
+     ('pro','client_events_month',NULL), ('pro','admins',3), ('pro','storage_mb',10240),
+     ('pro','analytics_days',NULL), ('pro','branding',NULL), ('pro','bands_as_admin',NULL),
+     ('bandleader','client_events_month',NULL), ('bandleader','admins',3), ('bandleader','storage_mb',10240),
+     ('bandleader','analytics_days',NULL), ('bandleader','branding',NULL), ('bandleader','bands_as_admin',NULL)
+   ON CONFLICT (plan, key) DO UPDATE SET value = EXCLUDED.value, updated_at = now();
+   ```
+
+2. **`plan_settings`**: `trial_days` = 14 (`LIMITS.trialDays`), and `grace_days`, the owner's number (§4.2; with none, past due keeps the plan until the provider cancels).
+3. **Check before the switch** (read-only):
+   - `SELECT plan, key, value FROM plan_limits ORDER BY 1, 2;` gives 18 rows that match the table;
+   - `bw_band_entitlements` on a test band (GB Admin Band) with plans still off says `enforced: false`;
+   - the site's pricing page says the same figures (`limits.ts`).
+4. **Switches, together, on the owner's word** (§0.5 step 3): `plans_enforced`, `plans_trial`, `plans_checkout`, then the docs switch `plans`.
+5. **After the switch**, on the test band only:
+   - `bw_band_entitlements` returns the limits and `checkout: true` for the admin;
+   - a second client event in the month opens the block with "Upgrade to Pro";
+   - the heads-up showed once after the first.
+
+   Never test on real bands.
 
 ## 6. Grants: trial, founding bands, partner band
 

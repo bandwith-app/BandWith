@@ -68,6 +68,7 @@ import { AcademyHelpButton } from '@/app/components/academy/AcademyHelpButton';
 import { HubLayout, useHubShell } from '@/app/components/bw/HubLayout';
 import { fetchBandPlan } from '@/lib/usePlan';
 import { bandWithFooter } from '@/lib/planText';
+import { notePlanUse } from '@/lib/planNudge';
 
 /** Opens the new-contract form filled from an accepted quote (migration 099). */
 export interface ContractPrefill {
@@ -450,7 +451,10 @@ export const ContractsView: React.FC<ContractsViewProps> = ({ onBack, bandId, pr
           status: contract.status === 'viewed' ? 'viewed' : 'sent',
           sent_at: new Date().toISOString(),
         });
-        if (data) replaceContract(data);
+        if (data) {
+          replaceContract(data);
+          void notePlanUse(bandId, 'client_events_month');
+        }
       }
     } catch (err) {
       console.warn('[contracts] share link:', err);
@@ -541,6 +545,8 @@ export const ContractsView: React.FC<ContractsViewProps> = ({ onBack, bandId, pr
     }
     replaceContract(data);
     setSendingId(null);
+    // It may have used the month's last client event: the admin's heads-up (planNudge).
+    void notePlanUse(bandId, 'client_events_month');
   };
 
   /** Share the PDF with a ready-to-send message; mark as sent only once it has gone out. */

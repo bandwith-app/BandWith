@@ -23,6 +23,8 @@ export interface PlanLimitHit {
   limit?: number | null;
   /** Storage refusals: to be confirmed against the entitlements. */
   unconfirmed?: boolean;
+  /** The heads-up near the limit (planNudge), not a refusal. */
+  near?: boolean;
 }
 
 const DETAIL_RE = /BW_PLAN_LIMIT:([a-z_]+) used=(\d+) limit=(\d+)/;
@@ -68,6 +70,22 @@ export function reportPlanLimit(error: unknown): boolean {
   const hit = planLimitHit(error);
   if (hit) showPlanLimit(hit);
   return !!hit;
+}
+
+/** Stage / Live mode is on screen: a plan prompt never interrupts it (§5.2). */
+export const inLiveMode = () => typeof document !== 'undefined' && !!document.querySelector('.bw-stage');
+
+/**
+ * Opens Settings › Plan from anywhere (Analytics' window note): the app's
+ * one PlanLimitSheet listens and takes the same way as its own button.
+ */
+export const OPEN_PLAN_EVENT = 'bw:open-plan';
+export function openPlanScreen() {
+  if (typeof window !== 'undefined') window.dispatchEvent(new Event(OPEN_PLAN_EVENT));
+}
+export function onOpenPlanScreen(cb: () => void): () => void {
+  window.addEventListener(OPEN_PLAN_EVENT, cb);
+  return () => window.removeEventListener(OPEN_PLAN_EVENT, cb);
 }
 
 export function onPlanLimit(cb: (hit: PlanLimitHit) => void): () => void {

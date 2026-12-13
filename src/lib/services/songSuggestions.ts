@@ -153,7 +153,7 @@ export async function reviewSongSuggestion(
     const files = [opts.song?.audio_url, opts.song?.chart_url];
     if (decision === 'accept' && suggestion.kind === 'new_song' && files.some(isSuggestionFile)) {
       const bandId = files.find(isSuggestionFile)!.slice('sb://song-files/'.length).split('/')[0];
-      if (!(await songFilesFit(bandId, files))) return { status: null, error: storageFullError() };
+      if (!(await songFilesFit(bandId, files))) return { status: null, error: storageFullError(bandId) };
     }
     const { data, error } = await supabase.rpc('bw_review_song_suggestion', {
       p_id: suggestion.id,

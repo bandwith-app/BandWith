@@ -1,6 +1,6 @@
 import { test, expect, DEMO_USER_ID, type App } from '../fixtures';
-import { openEvent, SEED } from '../support/flows';
-import { openHubPage } from '../support/hub';
+import { escapeRe, openEvent, SEED } from '../support/flows';
+import { openHub, openHubPage } from '../support/hub';
 import { bandOf, planSection, switchPlansOn, type Db } from '../support/plans';
 
 /**
@@ -18,15 +18,15 @@ const promptActions = (app: App) => app.page.getByTestId('plan-limit-actions').f
  * launch: it is closed first, like a person would, so the fixture's handler
  * never has to reach it under the prompt's scrim.
  */
-async function refuse(app: App, key: string, used?: number, limit?: number) {
+async function refuse(app: App, key: string, used?: number, limit?: number, near = false) {
   const urgent = app.page.getByRole('button', { name: app.t('Dismiss alert'), exact: true });
   if (await urgent.waitFor({ state: 'visible', timeout: 3_000 }).then(() => true, () => false)) {
     await urgent.click().catch(() => {});
     await expect(urgent).toHaveCount(0);
   }
   await app.page.evaluate(
-    ([k, u, l]) => window.dispatchEvent(new CustomEvent('bw:plan-limit', { detail: { key: k, used: u, limit: l } })),
-    [key, used ?? null, limit ?? null] as const,
+    ([k, u, l, n]) => window.dispatchEvent(new CustomEvent('bw:plan-limit', { detail: { key: k, used: u, limit: l, ...(n ? { near: true } : {}) } })),
+    [key, used ?? null, limit ?? null, near] as const,
   );
 }
 
@@ -69,15 +69,78 @@ test.describe('Limit prompt (admin)', () => {
     await app.check('Gear past an old limit row');
   });
 
-  test('a second Free band: the account wording, no way to a plan from here', async ({ app }) => {
+  test('a second Free band: the account wording with the real number, no way to a plan from here', async ({ app }) => {
     await app.editDb((db) => switchPlansOn(db));
-    await refuse(app, 'bands_as_admin');
+    await refuse(app, 'bands_as_admin', 2, 2);
     await expect(prompt(app)).toBeVisible();
-    await expect(app.page.getByRole('heading', { name: app.t('One Free band per account') })).toBeVisible();
+    // Owner 12-13: the old title said "One Free band per account"; the limit is 2.
+    await expect(app.page.getByRole('heading', { name: app.t('No room for another Free band') })).toBeVisible();
+    await expect(prompt(app)).toContainText(
+      app.t('Your account already runs {limit} Free bands as admin. To run another, make one of your bands Pro, or let someone else create it and invite you.', { limit: '2' }),
+    );
     await expect(promptActions(app).getByRole('button', { name: app.t('See your plan') })).toHaveCount(0);
     await app.check('Limit prompt: second band');
     await promptActions(app).getByRole('button', { name: app.t('OK') }).click();
     await expect(prompt(app)).toHaveCount(0);
+  });
+});
+
+/** Upgrade nudges (owner 12-13, "Sì, costruisci gli avvisi di upgrade"). */
+const checkoutOn = (db: Db) => {
+  switchPlansOn(db);
+  db.platform_switches = [...db.platform_switches.filter((r) => r.key !== 'plans_checkout'), { key: 'plans_checkout', enabled: true }];
+};
+
+test.describe('Upgrade nudges (admin)', () => {
+  test('@smoke checkout on: "Upgrade to Pro" first, to the plan screen', async ({ app }) => {
+    await app.editDb(checkoutOn);
+    await refuse(app, 'client_events_month', 7, 7);
+    await expect(prompt(app)).toBeVisible();
+    await expect(promptActions(app).getByRole('button').first()).toHaveText(app.t('Upgrade to Pro'));
+    await expect(promptActions(app).getByRole('button', { name: app.t('See your plan') })).toHaveCount(0);
+    await app.check('Limit prompt: Upgrade to Pro');
+    await promptActions(app).getByRole('button', { name: app.t('Upgrade to Pro') }).click();
+    await expect(planSection(app)).toBeVisible();
+  });
+
+  test('@smoke heads-up after the month’s last client event: when the next one opens, Upgrade to Pro', async ({ app }) => {
+    await app.editDb(checkoutOn);
+    await refuse(app, 'client_events_month', 7, 7, true);
+    await expect(prompt(app)).toHaveAttribute('data-near', 'true');
+    await expect(app.page.getByRole('heading', { name: app.t('That was this month’s last client event') })).toBeVisible();
+    expect(await prompt(app).innerText()).not.toMatch(/€|\$|£/);
+    await app.check('Heads-up: last client event');
+    await promptActions(app).getByRole('button', { name: app.t('Not now') }).click();
+    await expect(prompt(app)).toHaveCount(0);
+  });
+
+  test('heads-up near full storage: the amounts, files stay', async ({ app }) => {
+    await app.editDb((db) => switchPlansOn(db));
+    await refuse(app, 'storage_mb', 46, 50, true);
+    await expect(app.page.getByRole('heading', { name: app.t('Your band’s storage is almost full') })).toBeVisible();
+    await expect(prompt(app)).toContainText(
+      app.t('Your band uses {used} of {limit} MB. Files already there stay; once it is full, a new upload needs room.', { used: '46', limit: '50' }),
+    );
+    await app.check('Heads-up: storage');
+  });
+
+  test('@smoke Make admin over the limit is no dead end: it opens the plan sheet', async ({ app }) => {
+    await app.editDb((db) => {
+      checkoutOn(db);
+      db.plan_limits.push({ plan: 'free', key: 'admins', value: 1 });
+    });
+    await openHub(app);
+    await app.page.getByRole('button', { name: new RegExp(`^${escapeRe(app.t('Members'))} \\(\\d+\\)`) }).first().click();
+    await app.settle();
+    await app.page.getByRole('button', { name: app.t('Actions for {name}', { name: 'Marta C.' }) }).filter({ visible: true }).first().click();
+    const makeAdmin = app.page.getByRole('menuitem', { name: new RegExp(escapeRe(app.t('Make admin'))) }).filter({ visible: true });
+    await expect(makeAdmin).toBeEnabled();
+    await expect(makeAdmin).toContainText(app.t('Your band’s plan has room for one admin.'));
+    await makeAdmin.click();
+    await expect(prompt(app)).toHaveAttribute('data-key', 'admins');
+    await expect(app.page.getByRole('heading', { name: app.t('No room for another admin') })).toBeVisible();
+    await expect(promptActions(app).getByRole('button').first()).toHaveText(app.t('Upgrade to Pro'));
+    await app.check('Make admin → plan sheet');
   });
 });
 
@@ -91,6 +154,14 @@ test.describe('Limit prompt (member)', () => {
     await expect(promptActions(app).getByRole('button')).toHaveCount(1);
     expect(await prompt(app).innerText()).not.toMatch(/€|\$|£/);
     await app.check('Limit prompt: member');
+  });
+
+  test('a member never gets the heads-up', async ({ app }) => {
+    await app.editDb(checkoutOn);
+    await app.setRole('member');
+    await refuse(app, 'client_events_month', 7, 7, true);
+    await app.settle();
+    await expect(app.page.getByTestId('plan-limit-sheet')).toHaveCount(0);
   });
 });
 
@@ -126,6 +197,9 @@ test.describe('Analytics window (analytics_days)', () => {
     await expect(note(app)).toContainText(app.t('Your plan shows the last {days} days. Older history is on Pro.', { days: 30 }));
     expect(await note(app).innerText()).not.toMatch(/€|\$|£/);
     await app.check('Analytics with a window');
+    // No dead end (owner 12-13): the admin's way to the plan.
+    await note(app).getByRole('button', { name: app.t('See your plan') }).click();
+    await expect(planSection(app)).toBeVisible();
   });
 
   test('plans off (the beta): everything, no note', async ({ app }) => {

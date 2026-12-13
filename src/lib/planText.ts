@@ -4,7 +4,7 @@
  * only; the app never writes a price (Paddle and the stores show it).
  */
 import { APP_URL } from '@/lib/appUrl';
-import { dateName, intlLocale, t } from '@/lib/i18n';
+import { dateName, intlLocale, t, type Locale } from '@/lib/i18n';
 import { limitFor, type Entitlements, type LimitKey } from '@/lib/plans';
 import { LIMITS } from '../../site/src/content/limits';
 
@@ -22,6 +22,18 @@ export function planName(ent: Entitlements | null | undefined): string {
  * settings): an admin of a Free band, once the plans are on. Members never
  * see it; with the plans off every band is "Free for now" and nothing is sold.
  */
+/**
+ * The 1st of a month as a date in a sentence ("opens on {date}"). French
+ * writes "1er décembre" and Italian "1° dicembre"; Intl gives "1 décembre" /
+ * "1 dicembre", which read wrong (owner 12-13). Other languages: Intl.
+ */
+export function firstOfMonthLabel(d: Date, locale: Locale): string {
+  const month = new Intl.DateTimeFormat(intlLocale(locale), { month: 'long' }).format(d);
+  if (locale === 'fr') return `1er ${month}`;
+  if (locale === 'it') return `1° ${month}`;
+  return new Intl.DateTimeFormat(intlLocale(locale), { month: 'long', day: 'numeric' }).format(d);
+}
+
 export function planUpgradeShown(ent: Entitlements | null | undefined): boolean {
   return !!ent?.enforced && ent.isAdmin && ent.plan === 'free';
 }

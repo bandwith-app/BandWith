@@ -17,6 +17,7 @@ import { revenueByType, type GigType, type RevenueEvent } from '@/lib/revenueByT
 import { useAuth } from '@/lib/AuthContext';
 import { usePlan } from '@/lib/usePlan';
 import { limitFor } from '@/lib/plans';
+import { openPlanScreen } from '@/lib/planLimit';
 import { analyticsWindowStart, inAnalyticsWindow, monthBeforeWindow, windowCutsInto } from '@/lib/analyticsWindow';
 import { MemberStatsCard } from '@/app/components/dashboard/MemberStatsCard';
 import { AnalyticsPayoutsCard, type PayoutPerson } from '@/app/components/dashboard/AnalyticsPayoutsCard';
@@ -231,6 +232,15 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ onClose, dashboard
     windowStart && windowDays !== null && windowCutsInto(firstShown, windowStart) ? (
       <p data-testid="analytics-window" className="bw-body-sm text-muted-foreground">
         {t('Your plan shows the last {days} days. Older history is on Pro.', { days: windowDays })}
+        {/* No dead end (owner 12-13): the admin's way to the plan; members only read. */}
+        {isAdmin && (
+          <>
+            {' '}
+            <button type="button" data-testid="analytics-window-plan" onClick={openPlanScreen} className="underline underline-offset-2 text-foreground font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-sm">
+              {t('See your plan')}
+            </button>
+          </>
+        )}
       </p>
     ) : null;
 

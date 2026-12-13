@@ -14,6 +14,8 @@ import { t } from '@/lib/i18n';
 import { UserError } from '../userError';
 import { fetchBandPlan } from '@/lib/usePlan';
 import { canUse, limitFor } from '@/lib/plans';
+import { notePlanUse } from '@/lib/planNudge';
+import { showPlanLimit } from '@/lib/planLimit';
 
 export const SONG_FILES_BUCKET = 'song-files';
 const REF_PREFIX = `sb://${SONG_FILES_BUCKET}/`;
@@ -150,10 +152,13 @@ export const uploadSongFile = async (
   });
   if (error) {
     // Review 12-13 (F20): 161's storage policy refuses a file bigger than the
-    // room left; the plan sheet only opens when 1 MB doesn't fit, so say it here.
-    if (policyRefusal(error) && (await uploadOverStorage(bandId, file.size))) return { ref: null, kind: null, error: storageFullError() };
+    // room left; the plan sheet only opens when 1 MB doesn't fit, so say it here
+    // (and open the sheet: no dead end).
+    if (policyRefusal(error) && (await uploadOverStorage(bandId, file.size))) return { ref: null, kind: null, error: storageFullError(bandId) };
     return { ref: null, kind: null, error: uploadError(error, file.name) };
   }
+  // Past 90% of the band's room now: the admin's heads-up, once a month (planNudge).
+  void notePlanUse(bandId, 'storage_mb');
   return { ref: `${REF_PREFIX}${path}`, kind, error: null };
 };
 
@@ -326,7 +331,7 @@ async function adoptOne(client: AdoptClient, songId: string, field: Field, busyW
       // when the file really doesn't fit the plan (Claude review of
       // a474bbfb: any other refusal, e.g. an expired session, is the plain
       // copy error).
-      if (policyRefusal(copyError) && (await overStorage(bucket, c.from))) return { error: storageFullError() };
+      if (policyRefusal(copyError) && (await overStorage(bucket, c.from))) return { error: storageFullError(c.from.split('/')[0]) };
       return { error: asError(copyError, 'Could not copy the file') };
     } else if (await sameFile(bucket, c.from, candidate, reservation.reserved_at)) {
       to = candidate;
@@ -436,8 +441,15 @@ async function overStorage(bucket: Bucket, path: string): Promise<boolean> {
   }
 }
 
-/** Said when the band's plan has no room for a song's recording or chart. */
-export const storageFullError = () => new UserError(t('Band storage is full: free up space to add this file.'));
+/**
+ * Said when the band's plan has no room for a song's recording or chart.
+ * With the band known, the plan sheet opens too (owner 12-13: no dead end):
+ * an admin sees the way to the plan, a member who to ask.
+ */
+export const storageFullError = (bandId?: string | null) => {
+  if (bandId) showPlanLimit({ key: 'storage_mb', bandId });
+  return new UserError(t('Band storage is full: free up space to add this file.'));
+};
 export const isStorageFullError = (e: unknown) =>
   e instanceof UserError && e.message === t('Band storage is full: free up space to add this file.');
 
