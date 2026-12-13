@@ -844,13 +844,15 @@ export const setPollVote = async (
       if (error) throw error;
       return { error: null };
     }
+    // "None of these work" goes first: if that fails nothing is written, so
+    // the two answers are never both left (no database rule keeps them apart).
+    const { error: unavailableError } = await clearPollUnavailable(pollId, userId);
+    if (unavailableError) throw unavailableError;
     const { error } = await supabase
       .from('rehearsal_poll_votes')
       .insert({ poll_id: pollId, option_id: optionId, user_id: userId });
     // Already there (UNIQUE option_id, user_id): the vote stands.
     if (error && (error as { code?: string }).code !== '23505') throw error;
-    const { error: unavailableError } = await clearPollUnavailable(pollId, userId);
-    if (unavailableError) console.warn('Failed to clear the "none work" answer:', unavailableError);
     return { error: null };
   } catch (error: any) {
     console.error('Failed to set vote:', error);

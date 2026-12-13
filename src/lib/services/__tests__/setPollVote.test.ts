@@ -42,9 +42,16 @@ describe('setPollVote (a set, not a toggle)', () => {
   it('voting inserts the vote and drops "None work"', async () => {
     expect(await setPollVote('p1', 'o1', 'u1', true)).toEqual({ error: null });
     expect(log).toEqual([
-      'rehearsal_poll_votes.insert',
       'rehearsal_poll_unavailable.delete[poll_id:p1,user_id:u1]',
+      'rehearsal_poll_votes.insert',
     ]);
+  });
+
+  it('A20: "None work" not dropped (a lost request): no vote is written and the error comes back', async () => {
+    fail['rehearsal_poll_unavailable.delete'] = { code: '', message: 'Failed to fetch' };
+    const { error } = await setPollVote('p1', 'o1', 'u1', true);
+    expect(error).toMatchObject({ message: 'Failed to fetch' });
+    expect(log).not.toContain('rehearsal_poll_votes.insert');
   });
 
   it('a vote already there counts as done', async () => {
