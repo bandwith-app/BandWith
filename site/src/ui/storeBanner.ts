@@ -20,6 +20,7 @@ import { track } from '../core/track';
 import { LANG, t } from '../i18n/runtime';
 import {
   STORE_BANNER_SNOOZE_KEY,
+  STORE_SWITCHES_CACHE_KEY,
   isInAppBrowser,
   parseStoreSwitches,
   previewSwitches,
@@ -69,20 +70,34 @@ function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls: string, text?: s
   return n;
 }
 
+/** The room the <head> kept for the banner before the first paint (partials/head.html), if any. */
+const ROOM = 'data-sbanner-room';
+/** No banner after all: the room goes back (the one move left, only when the <head>'s guess was wrong). */
+function giveRoomBack(onResize?: () => void) {
+  if (!document.documentElement.hasAttribute(ROOM)) return;
+  document.documentElement.removeAttribute(ROOM);
+  onResize?.();
+}
+
 export async function initStoreBanner(deps: Deps = {}): Promise<void> {
-  if (document.body.dataset.page === 'get' || document.querySelector('[data-store-banner-slot]')) return;
+  if (document.querySelector('[data-store-banner-slot]')) return;
+  if (document.body.dataset.page === 'get') return giveRoomBack(deps.onResize);
   const ua = deps.ua ?? navigator.userAgent;
   const touch = deps.touch ?? navigator.maxTouchPoints ?? 0;
   // A computer, an in-app browser or a recent X never asks the server.
-  if (!storeOsOf(ua, touch) || isInAppBrowser(ua)) return;
+  if (!storeOsOf(ua, touch) || isInAppBrowser(ua)) return giveRoomBack(deps.onResize);
   const base = { ua, maxTouchPoints: touch, native: false, now: Date.now() };
   const preview = previewSwitches(location.search);
   const snoozed = () => (preview ? null : storageGet(STORE_BANNER_SNOOZE_KEY));
-  if (!storeBannerFor({ ...base, switches: { android: true, ios: true } satisfies StoreSwitches, snoozedAt: snoozed() })) return;
+  if (!storeBannerFor({ ...base, switches: { android: true, ios: true } satisfies StoreSwitches, snoozedAt: snoozed() })) return giveRoomBack(deps.onResize);
 
-  const switches = preview ?? parseStoreSwitches(await (deps.switches ?? fetchSwitches)().catch(() => null));
+  const answer = preview ? null : await (deps.switches ?? fetchSwitches)().catch(() => null);
+  // Remembered for the next page: its <head> keeps the room from this answer.
+  if (!preview && answer && typeof answer === 'object') storageSet(STORE_SWITCHES_CACHE_KEY, JSON.stringify(parseStoreSwitches(answer)));
+  const switches = preview ?? parseStoreSwitches(answer);
   const os = storeBannerFor({ ...base, switches, snoozedAt: snoozed() });
-  if (!os || document.querySelector('[data-store-banner-slot]')) return;
+  if (document.querySelector('[data-store-banner-slot]')) return;
+  if (!os) return giveRoomBack(deps.onResize);
 
   const badge = storeBadge(os, LANG);
   const card = el('section', 'sbanner');
@@ -149,12 +164,18 @@ export async function initStoreBanner(deps: Deps = {}): Promise<void> {
     onResize();
     track('store_banner_dismiss', { platform: os });
   });
+  // The <head> kept the room: the card goes in already open and takes the
+  // room over in the same task, so nothing on the page moves. Without a room
+  // (no storage, or the guess said no), it opens as before: next frame, grid
+  // rows 0fr → 1fr, pushing the page down smoothly.
+  const roomKept = root.hasAttribute(ROOM);
+  if (roomKept) slot.classList.add('is-open');
   document.body.prepend(slot);
   root.setAttribute('data-sbanner', os);
+  root.removeAttribute(ROOM); // before measuring: with the room still there the card would sit below it
   place();
   watch?.observe(slot);
   window.addEventListener('scroll', onScroll, { passive: true });
-  // Next frame: the slot opens (grid rows 0fr → 1fr), pushing the page down smoothly.
-  requestAnimationFrame(() => slot.classList.add('is-open'));
+  if (!roomKept) requestAnimationFrame(() => slot.classList.add('is-open'));
   onResize();
 }

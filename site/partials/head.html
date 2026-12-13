@@ -13,6 +13,26 @@
 <link rel="preconnect" href="https://p.typekit.net" />
 <link rel="stylesheet" href="https://use.typekit.net/mzr4hzv.css" />
 <link rel="preload" href="/fonts/geist-mono-latin.woff2" as="font" type="font/woff2" crossorigin />
+<!-- The "Get the app" banner's room, before the first paint (ui/storeBanner.ts): same device, in-app, /get and 30-day X rules as
+     src/lib/storeBanner.ts, with the last switches this browser saw or the production default (STORE_SWITCHES_GUESS).
+     The card then arrives in it already open, so the page never moves (PageSpeed CLS). The server's answer still decides. -->
+<script data-sbanner-room>
+  (function () {
+    try {
+      var ua = navigator.userAgent, tp = navigator.maxTouchPoints || 0, ls = window.localStorage;
+      var os = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && tp > 1) ? 'ios' : /Android/.test(ua) ? 'android' : null;
+      if (!os || /Instagram|FBAN|FBAV|FB_IAB/.test(ua) || /^\/(?:[a-z]{2}\/)?get\/?$/.test(location.pathname)) return;
+      var sw = { android:true, ios:false }, preview = /[?&]store-banner=preview(?:&|$)/.test(location.search);
+      if (!preview) {
+        var c = Number(ls.getItem('bw-store-banner-closed')), now = Date.now();
+        if (c > 0 && c <= now && now - c < 2592e6) return;
+        var s = JSON.parse(ls.getItem('bw-store-banner-switches') || 'null');
+        if (s && typeof s === 'object') sw = { android: s.android === true, ios: s.ios === true };
+      }
+      if (preview || sw[os]) document.documentElement.setAttribute('data-sbanner-room', os);
+    } catch (e) { /* no storage: no room, the banner opens as before */ }
+  })();
+</script>
 <!-- Google Analytics 4, Consent Mode v2 basic (src/ui/consent.ts): everything denied, and gtag.js is fetched only after Accept; no ad features. -->
 <script>
   window.dataLayer = window.dataLayer || [];
