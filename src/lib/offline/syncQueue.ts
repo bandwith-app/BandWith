@@ -423,7 +423,11 @@ const executeMutation = async (mutation: OfflineMutation, owner: string | null =
     if (clientId && isDuplicateKeyError(result.error)) {
       // The first attempt reached the server (e.g. it only timed out on the
       // client) but may have stopped before the lineup: add what is missing.
-      const lineup = Array.isArray(memberIds)
+      // A personal gig's one row is its earnings record (role solo), always
+      // built from the gig itself: a folded edit changes its fee, never
+      // memberIds (Codex review 12-13 A6: it was skipped, so one lost answer
+      // to the first insert left the gig without its earnings).
+      const lineup = !isPersonalGig && Array.isArray(memberIds)
         ? memberIds
             .map((m: any) => ({
               event_id: clientId,
@@ -434,11 +438,27 @@ const executeMutation = async (mutation: OfflineMutation, owner: string | null =
             }))
             .filter((m: any) => Boolean(m.user_id))
         : [];
-      if (!isPersonalGig && lineup.length > 0) {
+      if (isPersonalGig && personalGigInput?.userId) {
+        const fee = personalGigInput.fee != null ? Number(personalGigInput.fee) || 0 : 0;
+        lineup.push({ event_id: clientId, user_id: personalGigInput.userId, role: 'solo', fee, status: 'confirmed' });
+      }
+      if (lineup.length > 0) {
         const { error: lineupErr } = await supabase
           .from('event_members')
           .upsert(lineup, { onConflict: 'event_id,user_id', ignoreDuplicates: true });
-        if (lineupErr) console.warn('[syncQueue] lineup after duplicate create:', lineupErr);
+        if (lineupErr) {
+          console.warn('[syncQueue] lineup after duplicate create:', lineupErr);
+          // Signal lost again: the create stays queued and the next pass
+          // repairs the lineup before anything else (A6: it left the queue
+          // and the gig kept no lineup).
+          if (isTransientSyncError(lineupErr)) return { ok: false, error: lineupErr };
+        }
+      }
+      // Edited while the create was pending (folded into it): the row on
+      // the server still has the first values, so the edit is applied now.
+      if (isPersonalGig && personalGigInput && mutation.payload?.personalEdited) {
+        const { error: editErr } = await eventsService.updatePersonalGig({ ...personalGigInput, eventId: clientId });
+        if (editErr) return { ok: false, error: editErr };
       }
       const extrasLeft = extras ? await replayExtras(clientId, extras, owner) : undefined;
       return { ok: true, realId: clientId, extrasLeft };
@@ -508,6 +528,8 @@ const foldUpdateIntoCreate = (create: OfflineMutation, update: OfflineMutation):
   if (updateExtras?.lineup) payload.memberIds = updateExtras.lineup;
   if (create.payload?.personalGigInput && update.payload?.personalGigInput) {
     payload.personalGigInput = { ...create.payload.personalGigInput, ...gigFields };
+    // A replay that meets the first attempt's row applies these on top.
+    payload.personalEdited = true;
   }
   return { ...create, payload };
 };

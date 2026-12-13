@@ -12,6 +12,7 @@ import { createPersonalGig, updatePersonalGig, type Event } from '@/lib/services
 import { enqueueMutation } from '@/lib/offline/syncQueue';
 import { isOfflineError, reportNetworkStatus, getIsNetworkOnline } from '@/lib/offline/useNetworkStatus';
 import { todayLocal } from '../../../lib/dates';
+import { newUuid } from '@/lib/uuid';
 import { useT } from '@/lib/i18n';
 import { serverErrorText } from '@/lib/deletionRefusal';
 
@@ -96,6 +97,10 @@ export const PersonalGigModal: React.FC<PersonalGigModalProps> = ({
     setIsSubmitting(true);
     setError(null);
 
+    // One id for every attempt at a new gig: a create that times out on the
+    // phone but lands on the server is recognised when the queue replays it,
+    // instead of making a second gig (Codex review 12-13 A5).
+    const newGigId = isEditing ? undefined : newUuid();
     const numericFee = fee.trim() ? parseFloat(fee.replace(/[^0-9.]/g, '')) : 0;
     const cleanFee = isNaN(numericFee) ? 0 : numericFee;
 
@@ -183,6 +188,7 @@ export const PersonalGigModal: React.FC<PersonalGigModalProps> = ({
               notes: notes.trim() || undefined,
             },
             memberIds: [{ user_id: userId, role: 'solo', fee: cleanFee, status: 'confirmed' }],
+            clientId: newGigId,
           },
           tempId
         );
@@ -228,6 +234,7 @@ export const PersonalGigModal: React.FC<PersonalGigModalProps> = ({
         if (data && onSaved) onSaved(data);
       } else {
         const { data, error: createErr } = await withFastTimeout(createPersonalGig({
+          id: newGigId,
           userId,
           title: title.trim(),
           eventDate,
