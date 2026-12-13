@@ -12,7 +12,10 @@
 // A TRANSFER (the purchase moved to another app user) carries no product: the
 // receiving customer's live subscriptions are read from RevenueCat's REST API
 // v2 (REVENUECAT_API_KEY, REVENUECAT_PROJECT_ID) and applied as normal events
-// for the new payer and their band_id attribute. Errors go to the logs, with
+// for the new payer and their band_id attribute; they carry who it moved from
+// (transfer_from), so the database finds the account it was (migration 243:
+// RevenueCat's v2 id is the latest transaction, not the original the webhooks
+// key by). Errors go to the logs, with
 // the setting to check, and answer 500 so RevenueCat resends (idempotent).
 // Deploy with --no-verify-jwt.
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";

@@ -40,7 +40,9 @@ const api = (subs: RcSubscription[], attrs: Record<string, string> = { band_id: 
 
 describe('RevenueCat TRANSFER', () => {
   it('reads who the purchase moved to (app user ids that are our users only)', () => {
-    expect(revenueCatTransfer(transfer())).toEqual({ provider: 'apple', sandbox: true, event_id: 'tr_1', occurred_at: '2026-12-07T16:22:00.000Z', to: [TO] });
+    expect(revenueCatTransfer(transfer())).toEqual({ provider: 'apple', sandbox: true, event_id: 'tr_1', occurred_at: '2026-12-07T16:22:00.000Z', to: [TO], from: [FROM] });
+    // 243 (F3): who it moved from, as RevenueCat names them (an anonymous id can be a customer id here).
+    expect(revenueCatTransfer(transfer({ transferred_from: ['$RCAnonymousID:abc', FROM, FROM, ''] }))?.from).toEqual(['$RCAnonymousID:abc', FROM]);
     expect(revenueCatTransfer(transfer({ transferred_to: ['$RCAnonymousID:abc', TO.toUpperCase()] }))?.to).toEqual([TO]);
     expect(revenueCatTransfer(transfer({ type: 'RENEWAL' }))).toBeNull();
     expect(revenueCatTransfer(transfer({ store: 'PADDLE' }))).toBeNull();
@@ -56,7 +58,7 @@ describe('RevenueCat TRANSFER', () => {
       provider: 'apple', sandbox: true,
       event: { event_id: 'tr_1:sub1', type: 'TRANSFER', occurred_at: '2026-12-07T16:22:00.000Z', kind: 'subscription',
         subscription_id: '2000001234567890', customer_id: TO, payer_user_id: TO, band_id: BAND, sku: 'bw_pro_monthly',
-        status: 'active', period_end: '2026-12-08T16:10:00.000Z', cancel_at: null },
+        status: 'active', period_end: '2026-12-08T16:10:00.000Z', cancel_at: null, transfer_from: [FROM] },
     }]);
     expect(a.calls).toEqual([`subs:${TO}`, `attrs:${TO}`]);
   });

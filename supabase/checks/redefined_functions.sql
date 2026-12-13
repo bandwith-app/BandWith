@@ -34,8 +34,8 @@
 -- 217's plan counts without the three unlimited keys), 190 → 219 and 191 → 219
 -- (219 re-creates their Live functions for the gig's stage manager), 217 → 242 (242
 -- re-creates 217's two send guards with the band's lock), 182 → 233 and
--- 210 → 233 (233 re-creates 182's bw_member_calendar_event and 210's bw_event_rider_answer), 240 → 241 (241
--- re-creates 240's bw_billing_apply and calls its bw_billing_sku_for_price).
+-- 210 → 233 (233 re-creates 182's bw_member_calendar_event and 210's bw_event_rider_answer), 240 → 241 → 243 (241
+-- re-creates 240's bw_billing_apply and calls its bw_billing_sku_for_price; 243 re-creates 241's).
 SELECT v.fn AS function,
        v.final AS final_migration,
        v.replaces,
@@ -61,9 +61,10 @@ FROM (VALUES
   -- the 217 lines stay, so the marker is the lock.
   ('bw_quote_link_mark_sent', '242', '183, 217', 'PERFORM public.bw_client_send_lock(v_band);'),
   ('bw_trg_plan_contracts', '242', '161, 217', 'PERFORM public.bw_client_send_lock(NEW.band_id);'),
-  -- 241 re-creates 240's billing writer with the period-end, payer and sandbox rules
-  -- (240 → 241, soft: it keeps 240's line, so the marker is 241's own).
-  ('bw_billing_apply', '241', '240', 'OR (a.last_event_at = v_at AND a.status = ''ended'' AND v_status <> ''ended'')) THEN'),
+  -- 241 re-creates 240's billing writer with the period-end, payer and sandbox rules, and
+  -- 243 re-creates 241's with the store events (240 → 241 → 243, soft: each keeps the
+  -- earlier lines, so the marker is 243's own).
+  ('bw_billing_apply', '243', '240, 241', 'AND (o.payer_user_id::text = ANY (COALESCE(v_from, ''{}'')) OR o.provider_customer_id = ANY (COALESCE(v_from, ''{}'')))'),
   ('bw_plan_count', '218', '183, 217', 'GROUP BY s.engagement HAVING min(s.sent_at) >= v_month) x)
     WHEN ''admins'' THEN'),
   ('bw_band_plan_usage', '218', '217', 'FROM unnest(ARRAY[''client_events_month'', ''admins'', ''storage_mb'']) AS k;'),
