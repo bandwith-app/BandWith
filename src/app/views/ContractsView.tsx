@@ -50,12 +50,14 @@ import {
   type LinkableEvent,
   mailtoUrl,
   markContractSent,
+  checkContractSend,
   markContractSigned,
   updateContract,
   type Contract,
   type ContractStatus,
 } from '@/lib/services/contracts';
 import type { StageUnits } from '@/lib/stageUnits';
+import { planLimitHit } from '@/lib/planLimit';
 import { DotText } from '@/app/components/bw';
 import { ScreenHeader, IconButton, SearchField, Card, BwSheet } from '@/app/components/bw/Screen';
 import { PillButton, PillField, Selector, FormError } from '@/app/components/bw/Form';
@@ -552,6 +554,12 @@ export const ContractsView: React.FC<ContractsViewProps> = ({ onBack, bandId, pr
     setSendBusy(true);
     setSendError(null);
     try {
+      // F11 (12-13): the month's client-event limit, checked before the PDF goes out.
+      const check = await checkContractSend(sendingContract.id);
+      if (check.error) {
+        if (!planLimitHit(check.error)) setSendError(t('Couldn\'t share the document. {message}', { message: t('Check your connection and try again.') }));
+        return;
+      }
       const contract = { ...sendingContract, client_email: email };
       rememberDocLanguage(email, sendLang);
       await loadLocale(sendLang);

@@ -61,3 +61,34 @@ describe('demo: people and tools have no limit (218)', () => {
     expect((await c.from('task_templates').insert({ band_id: band, name: 'Load-in', is_default: false })).error).toBeNull();
   });
 });
+
+describe('demo: the client-event limit holds (242, review 12-13)', () => {
+  it('F11: a contract is checked before it goes out; the check records nothing', async () => {
+    const { c, band, usage, gig, quote, send } = await setup();
+    const before = Number((await usage()).client_events_month ?? 0);
+    await c.from('plan_limits').insert({ plan: 'free', key: 'client_events_month', value: before + 1 });
+    const gigA = await gig('Riverside Wedding');
+    const draft = (await c.from('contracts').insert({ band_id: band, event_id: gigA, type: 'contract' }).select().single()).data;
+    const ok = await c.rpc('bw_contract_send_check', { p_contract_id: draft.id });
+    expect(ok.error).toBeNull();
+    expect(Number((await usage()).client_events_month)).toBe(before);
+
+    expect(await send(await quote(await gig('Harbor Gala')))).toBeNull();
+    const over = await c.rpc('bw_contract_send_check', { p_contract_id: draft.id });
+    expect(String(over.error?.message)).toBe('BW_PLAN_LIMIT:client_events_month');
+    const rider = (await c.from('contracts').insert({ band_id: band, event_id: gigA, type: 'rider' }).select().single()).data;
+    expect((await c.rpc('bw_contract_send_check', { p_contract_id: rider.id })).error).toBeNull();
+  });
+
+  it('F16: a resent contract keeps its first send date (riders apart)', async () => {
+    const { c, band, gig } = await setup();
+    await c.from('platform_switches').update({ enabled: false }).eq('key', 'plans_enforced');
+    const first = '2026-10-02T15:00:00.000Z';
+    const k = (await c.from('contracts').insert({ band_id: band, event_id: await gig('Old Mill'), type: 'contract', sent_at: first }).select().single()).data;
+    const { data } = await c.from('contracts').update({ status: 'sent', sent_at: new Date().toISOString() }).eq('id', k.id).select().single();
+    expect(data.sent_at).toBe(first);
+    const r = (await c.from('contracts').insert({ band_id: band, type: 'rider', sent_at: first }).select().single()).data;
+    const { data: rv } = await c.from('contracts').update({ status: 'draft', sent_at: null }).eq('id', r.id).select().single();
+    expect(rv.sent_at).toBeNull();
+  });
+});

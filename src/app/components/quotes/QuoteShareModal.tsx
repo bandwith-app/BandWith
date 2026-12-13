@@ -66,6 +66,7 @@ import {
   type QuoteMessageKind,
 } from '@/lib/services/quoteLinks';
 import { useAlive } from '@/lib/useAlive';
+import { planLimitHit } from '@/lib/planLimit';
 
 export interface QuoteShareModalProps {
   isOpen: boolean;
@@ -386,11 +387,17 @@ export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
     return false;
   };
 
-  /** Record the send of the version just published, on its link (183). */
+  /**
+   * Record the send of the version just published, on its link (183).
+   * Payments review 12-13 (F11): called BEFORE the channel gets the link, so
+   * the month's client-event limit (the server's plan guard) holds: refused,
+   * nothing goes out. The plan sheet opens by itself on that refusal.
+   */
   const publishAndRecord = async (channel: QuoteChannel, published: { token: string; version: number }) => {
     const id = String(quote.id);
     const sent = await markQuoteLinkSent(id, kind === 'reminder' ? 'reminded' : 'sent', channel, { token: published.token, version: published.version });
     if (sent.error) {
+      if (planLimitHit(sent.error)) return false;
       if (isLinkChangedError(sent.error) || isVersionChangedError(sent.error)) {
         setStale(true);
         flash(t('The quote changed meanwhile, so this send was not recorded. Close this and open the quote again.'), 'error');
@@ -427,8 +434,10 @@ export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
     // client saved now is checked first (round 5).
     const job = publishForSend();
     if (channel === 'copy') {
-      const text = job.then((p) => {
-        if (!p) throw new Error('not published');
+      // F11: the send is recorded before the text exists to be copied.
+      const recorded = job.then(async (p) => (p && (await publishAndRecord('copy', p)) ? p : null));
+      const text = recorded.then((p) => {
+        if (!p) throw new Error('not recorded');
         return linkMessage(p.token);
       });
       const copied = (() => {
@@ -443,14 +452,13 @@ export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
       })();
       void copied
         .then(async () => {
-          const p = await job;
-          if (!p) return;
+          if (!(await recorded)) return;
           setCopiedLink(true);
           setTimeout(() => setCopiedLink(false), 2500);
-          await publishAndRecord('copy', p);
         })
         .catch(async () => {
-          if (await job) flash(t('Could not copy the link.'), 'error');
+          // Not published or not recorded: that step said why already.
+          if (await recorded) flash(t('Could not copy the link.'), 'error');
         })
         .finally(() => setSending(null));
       return;
@@ -460,7 +468,8 @@ export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
     const pending = channel === 'whatsapp' && !Capacitor.isNativePlatform() ? window.open('', '_blank') : null;
     void job
       .then(async (p) => {
-        if (!p) {
+        // F11: recorded (the plan's limit checked) before the client gets anything.
+        if (!p || !(await publishAndRecord(channel, p))) {
           pending?.close();
           return;
         }
@@ -478,7 +487,7 @@ export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
           }
           pending.location.href = url;
         } else await openExternal(url);
-        if (await publishAndRecord(channel, p)) flash(kind === 'reminder' ? t('Reminder sent') : t('Quote shared'));
+        flash(kind === 'reminder' ? t('Reminder sent') : t('Quote shared'));
       })
       .finally(() => setSending(null));
   };
@@ -496,6 +505,8 @@ export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
       const id = String(quote.id);
       const p = await publishForSend();
       if (!p) return;
+      // F11: recorded (the plan's limit checked) before the email goes.
+      if (!(await publishAndRecord('email', p))) return;
       const res = await sendQuoteEmail(id, kind, p.linkId);
       if (!res.ok && res.code === 'link_changed') {
         setStale(true);
@@ -512,9 +523,7 @@ export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
         const subject = tr('{band} — Quote {ref}', { band: bandName, ref: quote.quoteNumber || '' }).trim();
         void openExternal(`mailto:${encodeURIComponent(current().clientEmail || '')}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(linkMessage(p.token))}`);
       }
-      if (await publishAndRecord('email', p)) {
-        flash(res.ok ? t('Email sent to {email}', { email: current().clientEmail || '' }) : t('Your mail app opened with the message and the link.'));
-      }
+      flash(res.ok ? t('Email sent to {email}', { email: current().clientEmail || '' }) : t('Your mail app opened with the message and the link.'));
     } finally {
       setEmailing(false);
       setSending(null);
