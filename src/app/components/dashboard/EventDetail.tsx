@@ -646,19 +646,46 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     if (setlistReloadKey === 0) setSetlistLoading(true);
     const fetchSetlist = async () => {
       const setlistId = event.setlistId!;
-      // No internet (a venue with no signal): the live pack kept on the
-      // device, so Stage mode still has the songs (and Bluetooth sync).
-      const fromPack = async () => {
-        const pack =
-          (await readPack(currentUserId, event.band_id, event.eventId)) ?? (await readPackBySetlist(currentUserId, setlistId));
-        if (cancelled) return;
-        const songs = pack?.setlistId === setlistId ? pack.songs : null;
-        setSetlistSongs(songs ?? []);
-        setSetlistError(!songs);
-        setSongsFromPack(songs ? pack!.savedAt : null);
+      // The live pack kept on the device comes first (Codex review 12-13
+      // A12): at a venue the connection often hangs instead of failing, and
+      // Stage mode must have the songs (and Bluetooth sync) at once. The
+      // server's answer replaces them when it comes; a failure keeps them.
+      const readSaved = async () => {
+        try {
+          const pack =
+            (await readPack(currentUserId, event.band_id, event.eventId)) ?? (await readPackBySetlist(currentUserId, setlistId));
+          return pack?.setlistId === setlistId ? pack : null;
+        } catch {
+          return null;
+        }
       };
+      let shownFromPack = false;
+      // The network answered (rows or an error): the pack no longer shows over it.
+      let answered = false;
+      const showSaved = async () => {
+        const pack = await readSaved();
+        // An empty saved setlist waits for the network (no empty flash).
+        if (cancelled || !pack?.songs.length || answered) return;
+        shownFromPack = true;
+        setSetlistSongs(pack.songs);
+        setSetlistError(false);
+        setSongsFromPack(pack.savedAt);
+        setSetlistLoading(false);
+      };
+      // No answer from the network: the pack if there is one, else empty.
+      const fromPack = async () => {
+        if (shownFromPack) return;
+        const pack = await readSaved();
+        if (cancelled) return;
+        setSetlistSongs(pack?.songs ?? []);
+        setSetlistError(!pack);
+        setSongsFromPack(pack ? pack.savedAt : null);
+      };
+      // A live reload already has songs on screen: no need to flash the pack.
+      if (setlistReloadKey === 0) void showSaved();
       try {
         const { rows, error } = await fetchSetlistRows(setlistId);
+        answered = true;
         if (cancelled) return;
         if (error || !rows) {
           await fromPack();
@@ -685,6 +712,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
           }).catch(() => undefined);
         }
       } catch {
+        answered = true;
         if (cancelled) return;
         await fromPack();
       } finally {

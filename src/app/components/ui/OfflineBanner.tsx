@@ -106,7 +106,20 @@ export const OfflineBanner: React.FC<OfflineBannerProps> = ({
                     ? t('Offline · updated {when}', { when: updatedWhen(lastSyncedAt) })
                     : t('You’re offline · showing cached info')}
               </span>
-              <RefreshCw className="w-4 h-4 shrink-0" aria-hidden />
+              {onSyncNow ? (
+                // A hung request can leave the app "offline" on a working
+                // connection: this asks the server again (Codex review 12-13 A4).
+                <button
+                  type="button"
+                  onClick={onSyncNow}
+                  aria-label={t('Try again')}
+                  className="relative -m-2 p-2 shrink-0 rounded-full active:scale-[var(--press-scale,0.97)] transition-transform"
+                >
+                  <RefreshCw className="w-4 h-4" aria-hidden />
+                </button>
+              ) : (
+                <RefreshCw className="w-4 h-4 shrink-0" aria-hidden />
+              )}
             </>
           ) : (
             <>

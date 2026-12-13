@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { processSyncQueue, subscribeToSyncQueue, type DroppedMutation, type SyncResult } from './syncQueue';
+import { getIsNetworkOnline, probeServer, setDeviceNetworkState, subscribeNetworkStatus } from './networkState';
 
 export { isOfflineError } from './networkErrors';
 
@@ -15,20 +16,13 @@ export interface NetworkStatus {
 
 /** While online with changes waiting, look again this often (each mutation keeps its own backoff). */
 const PENDING_RECHECK_MS = 60_000;
+/**
+ * Offline after a save or read that hung, while the device says it's
+ * online: ask the server this often (Codex review 12-13 A4).
+ */
+export const SERVER_PROBE_MS = 15_000;
 
-type NetworkListener = (online: boolean) => void;
-const networkListeners = new Set<NetworkListener>();
-let currentOnlineState = typeof navigator !== 'undefined' ? navigator.onLine : true;
-
-export const getIsNetworkOnline = (): boolean => {
-  if (typeof navigator !== 'undefined' && !navigator.onLine) return false;
-  return currentOnlineState;
-};
-
-export const reportNetworkStatus = (online: boolean) => {
-  currentOnlineState = online;
-  networkListeners.forEach((cb) => cb(online));
-};
+export { getIsNetworkOnline, reportNetworkStatus } from './networkState';
 
 export const useNetworkStatus = (
   onSyncSuccess?: (msg: string) => void,
@@ -63,7 +57,28 @@ export const useNetworkStatus = (
     return result;
   }, []);
 
-  const triggerSync = useCallback(() => runSync(true), [runSync]);
+  // Coming back after a hung request runs a pass (handleStatusChange); a
+  // "Try again" tap makes it a forced one and answers with its result.
+  const forceRecovery = useRef(false);
+  const recoverySync = useRef<Promise<SyncResult> | null>(null);
+
+  // "Send now" / "Try again": after a hung request the app may think it's
+  // offline while the device is not; ask the server first (A4). Fully
+  // online, it sends at once (no probe).
+  const triggerSync = useCallback(async () => {
+    const deviceUp = typeof navigator === 'undefined' || navigator.onLine !== false;
+    if (deviceUp && !getIsNetworkOnline()) {
+      forceRecovery.current = true;
+      recoverySync.current = null;
+      try {
+        await probeServer();
+      } finally {
+        forceRecovery.current = false;
+      }
+      if (recoverySync.current) return recoverySync.current;
+    }
+    return runSync(true);
+  }, [runSync]);
 
   // Subscribe to pending queue mutations
   useEffect(() => {
@@ -77,16 +92,25 @@ export const useNetworkStatus = (
 
   // Listen to programmatic network status reports & window online/offline events
   useEffect(() => {
+    let reported = typeof navigator === 'undefined' || navigator.onLine !== false;
     const handleStatusChange = (online: boolean) => {
+      const wasDown = !reported;
+      reported = online;
       setIsOnline(online);
       if (!online) {
         setWasOffline(true);
+      } else if (wasDown) {
+        // The server answered again after a hung request (A4): the waiting
+        // changes go now, as on the device's own `online` event.
+        countRetryLater();
+        recoverySync.current = runSync(forceRecovery.current);
       }
     };
-    networkListeners.add(handleStatusChange);
+    const unsubscribeStatus = subscribeNetworkStatus(handleStatusChange);
 
     const handleOnline = async () => {
-      currentOnlineState = true;
+      setDeviceNetworkState(true);
+      reported = true;
       setIsOnline(true);
       // Back online: which waiting changes go now, which wait for their retry time.
       countRetryLater();
@@ -98,7 +122,8 @@ export const useNetworkStatus = (
     };
 
     const handleOffline = () => {
-      currentOnlineState = false;
+      setDeviceNetworkState(false);
+      reported = false;
       setIsOnline(false);
       setWasOffline(true);
     };
@@ -113,7 +138,7 @@ export const useNetworkStatus = (
     isInitialMount.current = false;
 
     return () => {
-      networkListeners.delete(handleStatusChange);
+      unsubscribeStatus();
       window.removeEventListener('online', handleOnline);
       window.removeEventListener('offline', handleOffline);
     };
@@ -125,6 +150,18 @@ export const useNetworkStatus = (
     const id = setInterval(() => { void runSync(false); }, PENDING_RECHECK_MS);
     return () => clearInterval(id);
   }, [isOnline, pendingSyncCount, runSync]);
+
+  // Offline from a hung request while the device is online: no `online`
+  // event will come, so ask the server now and then (A4). An answer sets
+  // the state back (networkState), which runs the waiting changes.
+  useEffect(() => {
+    if (isOnline) return;
+    const id = setInterval(() => {
+      if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
+      void probeServer();
+    }, SERVER_PROBE_MS);
+    return () => clearInterval(id);
+  }, [isOnline]);
 
   return {
     isOnline,

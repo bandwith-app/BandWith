@@ -9,6 +9,7 @@ import { signupSourceMeta } from './signupSource';
 import { authStorageKey, supabaseClientUrl } from './supabaseEndpoint';
 import { capacitorSecureStore, createNativeSessionStorage } from './nativeSessionStorage';
 import { syncedFetch } from './lastSynced';
+import { answerNotingFetch, setServerProbe } from './offline/networkState';
 
 // The project host (<ref>.supabase.co): native apps connect here, and the
 // session's storage key is always derived from it.
@@ -69,12 +70,35 @@ export const supabase = isDemoMode
     // Paid plans P3b: a refusal over the band's plan opens its prompt, from any screen.
     // Audit 04 #2: this tab's own reset-link exchange is noted (recoveryProof.ts).
     // Offline phase 1: every database answer notes the time, for the offline bar (lastSynced.ts).
-    global: { fetch: planAwareFetch(recoveryExchangeFetch(refreshDeadlineFetch(syncedFetch(fetch.bind(globalThis))))) },
+    // Codex review 12-13 A4: any answer from the server ends an "offline"
+    // that a hung request reported (networkState.ts).
+    global: { fetch: planAwareFetch(recoveryExchangeFetch(refreshDeadlineFetch(syncedFetch(answerNotingFetch(fetch.bind(globalThis)))))) },
   }
 );
 
 // No signal: a session past its hour is never waited for (authRefresh.ts).
 refreshWithoutBlocking(supabase.auth);
+
+// Offline after a hung request while the device is online (A4): the hook
+// asks the server now and then. Any HTTP answer counts, within 5 s.
+if (!isDemoMode && supabaseUrl) {
+  setServerProbe(async () => {
+    const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const timer = setTimeout(() => ctrl?.abort(), 5_000);
+    try {
+      await fetch(`${supabaseUrl}/auth/v1/health`, {
+        headers: { apikey: supabasePublishableKey || '' },
+        cache: 'no-store',
+        signal: ctrl?.signal,
+      });
+      return true;
+    } catch {
+      return false;
+    } finally {
+      clearTimeout(timer);
+    }
+  });
+}
 
 // No signal: a failed read is not tried again after 1, 2 and 4 s (the
 // library's default), which only kept the screen empty for seconds at a
