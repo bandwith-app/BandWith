@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { initialsOf, type ResolvedMember } from './parts';
 import { personName } from '@/lib/personName';
+import { lineupNames } from '@/lib/services/lineupNames';
 import { closeUnconfirmedPayout, confirmPayoutReceived, getEventMemberPayouts, isSharesLocked, isTooEarlyToClose, payEventMembers, payMember, setMemberPayout, type PayoutStamp } from '@/lib/services/payouts';
 import { PAYOUTS_CHANGED } from '@/lib/payoutsDue';
 import type { PayoutDetails } from '@/lib/payouts';
@@ -125,15 +126,9 @@ export function useEventMembers({
 
       // Anyone not on the roster (left the band, external): look up their profile.
       const missing = rows.map((r) => r.user_id).filter((id) => id && !roster.get(id)?.name);
-      const profileNames = new Map<string, string>();
-      if (missing.length > 0) {
-        const { data: profiles } = await supabase.from('profiles').select('id, full_name, email').in('id', missing);
-        (profiles || []).forEach((p: any) => {
-          const n = personName(p, '');
-          if (n) profileNames.set(p.id, n);
-        });
-        if (cancelled) return;
-      }
+      // Names only (231: their profile is closed to the band once they left).
+      const profileNames = missing.length > 0 ? await lineupNames(missing) : new Map<string, string>();
+      if (cancelled) return;
 
       const resolved: ResolvedMember[] = rows.map((em) => {
         const info = roster.get(em.user_id);

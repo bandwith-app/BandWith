@@ -19,7 +19,7 @@ vi.mock('@/lib/supabase', () => {
     get: (_t, prop) => (prop === 'then' ? (res: (v: unknown) => void) => res({ data: db.rows, error: null }) : chain),
     apply: () => chain,
   });
-  return { supabase: { from: () => chain, rpc: vi.fn() } };
+  return { supabase: { from: () => chain, rpc: vi.fn(async () => ({ data: [], error: null })) } };
 });
 // The fees come with the payout details since 207 (getEventMemberPayouts).
 vi.mock('@/lib/services/payouts', () => ({

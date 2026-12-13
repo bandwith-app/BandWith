@@ -27,7 +27,7 @@
 -- Orders these rows depend on (docs/release-checklist.md, "Constraints").
 -- Hard (the later migration raises without the earlier one): 170 → 198, 170 → 171,
 -- 178 → 182, 175 → 193, 175 → 181, 193 → 181, 183 → 187, 185 → 187,
--- 175 → 192, 194 → 192, 205 → 206, 208 → 209, 183 → 217, 178 → 223.
+-- 175 → 192, 194 → 192, 205 → 206, 208 → 209, 183 → 217, 178 → 223, 221 → 231.
 -- Soft (no raise; a wrong order leaves a wrong body, which a row here
 -- catches): 180 → 197 (bw_withdraw_song_suggestion starts from 180's body),
 -- 178 → 191 (without 178, 191's DO block does nothing), 217 → 218 (218 re-creates
@@ -41,6 +41,9 @@ SELECT v.fn AS function,
                    FROM pg_proc p
                   WHERE p.pronamespace = 'public'::regnamespace AND p.proname = v.fn), false) AS ok
 FROM (VALUES
+  -- 231 re-creates 221's payout handles reader: a lineup row counts only for an active member
+  -- of the gig's band (privacy P3; 221 → 231, hard: plain SQL over 221's member_payout_prefs).
+  ('bw_event_payout_prefs', '231', '221', 'AND public.bw_is_band_member(e.band_id, em.user_id)'),
   -- 223 re-creates 178's member stats: paid = payouts closed by a receipt (221), sent apart
   -- (178 → 223 and 221 → 223, hard: plain SQL over 178's bw_event_quote_private and 221's table).
   ('bw_member_stats', '223', '178', 'EXISTS (SELECT 1 FROM payout_receipts pr WHERE pr.event_id = em.event_id AND pr.user_id = em.user_id) AS closed,'),

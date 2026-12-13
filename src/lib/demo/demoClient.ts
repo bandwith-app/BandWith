@@ -15,6 +15,7 @@ import { computeEntitlements, limitFor, resolvePlan, type BandPlanRow, type Enti
 import { reportPlanLimit } from '@/lib/planLimit';
 import { isDateHoldType, isQuoteStageEvent } from '@/lib/dateHoldRules';
 import { applyDemoFixtures, demoFileUrl } from './fixtures/tempoTestSong';
+import { realName } from '@/lib/personName';
 
 // v5: song suggestions (108) refer to seed songs added with them.
 // v7: rider/stage/money waves 1–2 seed (stage extras, day of show, payouts).
@@ -2238,6 +2239,22 @@ const rpcOnline = (fn: string, args: Row = {}) => {
       data = table('member_payout_prefs')
         .filter((p) => lineup.has(p.user_id))
         .map((p) => ({ user_id: p.user_id, method: p.method, handle: p.handle ?? null }));
+      break;
+    }
+    // 231: names only of people on lineups of band gigs the demo user can see.
+    case 'bw_lineup_names': {
+      const ids = new Set<string>(Array.isArray(args.p_user_ids) ? args.p_user_ids : []);
+      const myBands = new Set(
+        table('band_members').filter((m) => m.user_id === demoUid() && m.is_active !== false).map((m) => m.band_id),
+      );
+      const seen = new Set(
+        table('events').filter((e) => e.band_id && myBands.has(e.band_id) && !demoQuoteHidden(e.id)).map((e) => e.id),
+      );
+      const onLineup = new Set(table('event_members').filter((r) => seen.has(r.event_id)).map((r) => r.user_id));
+      data = table('profiles')
+        .filter((p) => ids.has(p.id) && onLineup.has(p.id))
+        .map((p) => ({ user_id: p.id, full_name: realName(p.full_name, p.email) || null }))
+        .filter((p) => p.full_name);
       break;
     }
     // Everyone owed (confirmed, a fee, unpaid: 186) paid with one method and date (207).
