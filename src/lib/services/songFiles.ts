@@ -148,9 +148,25 @@ export const uploadSongFile = async (
     upsert: false,
     cacheControl: '3600',
   });
-  if (error) return { ref: null, kind: null, error: uploadError(error, file.name) };
+  if (error) {
+    // Review 12-13 (F20): 161's storage policy refuses a file bigger than the
+    // room left; the plan sheet only opens when 1 MB doesn't fit, so say it here.
+    if (policyRefusal(error) && (await uploadOverStorage(bandId, file.size))) return { ref: null, kind: null, error: storageFullError() };
+    return { ref: null, kind: null, error: uploadError(error, file.name) };
+  }
   return { ref: `${REF_PREFIX}${path}`, kind, error: null };
 };
+
+/** These bytes don't fit in the band's plan storage (plans on, a limit set); unknown: false. */
+async function uploadOverStorage(bandId: string, bytes: number): Promise<boolean> {
+  try {
+    const ent = await fetchBandPlan(bandId, true);
+    if (!ent?.enforced || limitFor(ent, 'storage_mb') === null) return false;
+    return !fitsPlan(ent, bytes / 1048576);
+  } catch {
+    return false;
+  }
+}
 
 /**
  * The body to send. Storage gets a File as a multipart part and checks the
