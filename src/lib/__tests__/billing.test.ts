@@ -8,6 +8,7 @@ import {
   paddleEvent,
   paddleSecretName,
   parseProducts,
+  portalCustomerIsCaller,
   revenueCatAuthorized,
   revenueCatEvent,
   verifyPaddleSignature,
@@ -48,22 +49,40 @@ describe('Paddle events', () => {
     data: { id: 'sub_1', status: 'active', customer_id: 'ctm_1', custom_data: { band_id: BAND, payer_user_id: USER, sku: 'pro_month' },
       current_billing_period: { ends_at: '2027-01-06T12:00:00Z' }, items: [{ price: { id: 'pri_1', custom_data: { sku: 'pro_month' } } }], ...data },
   });
-  it('a subscription event carries the band, the payer, the sku, the period and a scheduled cancel', () => {
+  it('a subscription event carries the band, the payer, the price paid, the period and a scheduled cancel', () => {
     expect(paddleEvent(sub({ scheduled_change: { action: 'cancel', effective_at: '2027-01-06T12:00:00Z' } }))).toEqual({
       event_id: 'evt_1', type: 'subscription.updated', occurred_at: '2026-12-06T12:00:00Z', kind: 'subscription',
-      subscription_id: 'sub_1', customer_id: 'ctm_1', payer_user_id: USER, band_id: BAND, sku: 'pro_month', status: 'active',
-      period_end: '2027-01-06T12:00:00Z', cancel_at: '2027-01-06T12:00:00Z',
+      subscription_id: 'sub_1', customer_id: 'ctm_1', payer_user_id: USER, band_id: BAND, sku: null, price_id: 'pri_1', item_count: 1,
+      metadata_sku: 'pro_month', status: 'active', period_end: '2027-01-06T12:00:00Z', cancel_at: '2027-01-06T12:00:00Z',
     });
   });
-  it('the sku falls back to the price; a bad id is no id', () => {
+  it('F1: the plan is never the checkout metadata: a Bandleader sku on a Pro price is only compared', () => {
+    const e = paddleEvent(sub({ custom_data: { band_id: BAND, payer_user_id: USER, sku: 'bandleader_month' } }));
+    expect(e?.sku).toBeNull();
+    expect(e?.price_id).toBe('pri_1');
+    expect(e?.metadata_sku).toBe('bandleader_month');
+  });
+  it('the metadata sku falls back to the price; a bad id is no id; several items are counted', () => {
     const e = paddleEvent(sub({ custom_data: { band_id: 'x', payer_user_id: USER } }));
-    expect(e?.sku).toBe('pro_month');
+    expect(e?.metadata_sku).toBe('pro_month');
     expect(e?.band_id).toBeNull();
+    expect(paddleEvent(sub({ items: [{ price: { id: 'pri_1' } }, { price: { id: 'pri_2' } }] }))?.item_count).toBe(2);
   });
   it('payments and refunds are records; junk is nothing', () => {
     expect(paddleEvent({ event_id: 'e', event_type: 'transaction.completed', occurred_at: 't', data: {} })).toEqual({ event_id: 'e', type: 'transaction.completed', occurred_at: 't', kind: 'record' });
     expect(paddleEvent({ event_type: 'subscription.created' })).toBeNull();
     expect(paddleEvent('nope')).toBeNull();
+  });
+});
+
+describe('Paddle portal: the customer must be the caller (F2)', () => {
+  it('opens only when Paddle\'s customer has the caller\'s email, case aside', () => {
+    expect(portalCustomerIsCaller({ data: { id: 'ctm_1', email: 'Pat@Example.com ' } }, 'pat@example.com')).toBe(true);
+    expect(portalCustomerIsCaller({ data: { id: 'ctm_1', email: 'victim@example.com' } }, 'pat@example.com')).toBe(false);
+    expect(portalCustomerIsCaller({ data: { id: 'ctm_1' } }, 'pat@example.com')).toBe(false);
+    expect(portalCustomerIsCaller({ data: { email: 'pat@example.com' } }, null)).toBe(false);
+    expect(portalCustomerIsCaller({ data: { email: '' } }, '')).toBe(false);
+    expect(portalCustomerIsCaller('junk', 'pat@example.com')).toBe(false);
   });
 });
 

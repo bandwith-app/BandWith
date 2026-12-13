@@ -5,7 +5,9 @@
 // or PADDLE_WEBHOOK_SECRET_SANDBOX while PADDLE_ENV is not "production").
 // A bad signature gets 401 and nothing is read. Every event is stored once;
 // subscription events write the band's plan in the database's single writer
-// (migration 224), the rest are recorded. In the sandbox only the listed
+// (migration 224), the rest are recorded. The plan is the price paid: the
+// event carries the item's price id and the database maps it (240); the
+// checkout's custom_data sku is only compared. In the sandbox only the listed
 // test bands are touched (plan_settings.billing_sandbox).
 // Deploy with --no-verify-jwt (Paddle sends no JWT).
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";

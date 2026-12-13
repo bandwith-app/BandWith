@@ -2,11 +2,12 @@
 // change the card, invoices. No billing screens of our own.
 //
 // POST /functions/v1/paddle-portal {band_id} with the signed-in user's JWT.
-// Only the payer of the band's Paddle subscription gets a session URL;
-// anyone else gets 404. Secrets: PADDLE_ENV, PADDLE_API_KEY[_SANDBOX].
+// Only the payer of the band's Paddle subscription gets a session URL, and
+// only when Paddle's customer has the caller's email (Paddle reuses a
+// customer by email at checkout, F2 12-13); anyone else gets 404. Secrets: PADDLE_ENV, PADDLE_API_KEY[_SANDBOX].
 // Deploy with --no-verify-jwt.
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
-import { paddleApiBase, paddleEnv, paddleSecretName } from "../_shared/billing.ts";
+import { paddleApiBase, paddleEnv, paddleSecretName, portalCustomerIsCaller } from "../_shared/billing.ts";
 import { adminClient, callerClient, cors, reply } from "../_shared/billing-deno.ts";
 
 serve(async (req) => {
@@ -33,9 +34,14 @@ serve(async (req) => {
   const env = paddleEnv(Deno.env.get("PADDLE_ENV"));
   const key = Deno.env.get(paddleSecretName("PADDLE_API_KEY", env));
   if (!key) return reply({ error: "not_configured" }, 503);
-  const res = await fetch(`${paddleApiBase(env)}/customers/${encodeURIComponent(acct.provider_customer_id)}/portal-sessions`, {
+  const customerUrl = `${paddleApiBase(env)}/customers/${encodeURIComponent(acct.provider_customer_id)}`;
+  const headers = { Authorization: `Bearer ${key}`, "Content-Type": "application/json" };
+  const who = await fetch(customerUrl, { headers });
+  if (!who.ok) return reply({ error: "paddle" }, 502);
+  if (!portalCustomerIsCaller(await who.json(), caller.email)) return reply({ error: "not_found" }, 404);
+  const res = await fetch(`${customerUrl}/portal-sessions`, {
     method: "POST",
-    headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+    headers,
     body: JSON.stringify({ subscription_ids: acct.provider_subscription_id ? [acct.provider_subscription_id] : [] }),
   });
   if (!res.ok) return reply({ error: "paddle" }, 502);

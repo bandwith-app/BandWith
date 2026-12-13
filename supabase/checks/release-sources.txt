@@ -55,3 +55,4 @@
 219 #474 feat/regia-member 93d39895
 223 #482 fix/member-stats-confirmed 42c49b2e
 229 #508 claude/store-banner 5494d6fe
+240 #552 fix/payments-f1-price-id PENDING

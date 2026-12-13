@@ -55,6 +55,9 @@
 -- its final body and the new output column "sent"),
 -- 229 (the "Get the app" banner's two switches, both off, and their public reader; it needs
 -- the owner's OK: bw_store_banner is granted to anon),
+-- 240 (payments review 12-13, F1 + F2: a Paddle plan from the price paid, a Paddle customer
+-- bound to one payer; a line of its bw_billing_apply and its new bw_billing_sku_for_price;
+-- billing: the owner's OK before it goes in),
 -- 172 (live before this release), 173 and 170
 -- (one version only, 170 frozen on main: their tables), 177 (no function: a bucket flag), 171 (its
 -- final trigger, read with pg_get_triggerdef).
@@ -201,7 +204,8 @@ marker(m, f, txt) AS (VALUES
   ('219', 'bw_stage_set_signer', 'AND (COALESCE(is_admin, false) OR e.stage_manager_user_id = auth.uid())'),
   ('219', 'bw_stage_manager_left', 'WHERE e.band_id = OLD.band_id AND e.stage_manager_user_id = OLD.user_id;'),
   ('223', 'bw_member_stats', 'EXISTS (SELECT 1 FROM payout_receipts pr WHERE pr.event_id = em.event_id AND pr.user_id = em.user_id) AS closed,'),
-  ('229', 'bw_store_banner', '''android'', coalesce((SELECT f.enabled FROM public.app_flags f WHERE f.key = ''store_banner_android''), false)')
+  ('229', 'bw_store_banner', '''android'', coalesce((SELECT f.enabled FROM public.app_flags f WHERE f.key = ''store_banner_android''), false)'),
+  ('240', 'bw_billing_apply', 'v_sku := public.bw_billing_sku_for_price(p_event ->> ''price_id'');')
 ),
 -- Where each proof comes from: the PR that owns the migration
 -- (supabase/checks/release-sources.txt; its branch head is what the markers
@@ -254,7 +258,8 @@ source(m, pr) AS (VALUES
   ('218', '#476'),
   ('219', '#474'),
   ('223', '#482'),
-  ('229', '#508')
+  ('229', '#508'),
+  ('240', '#552')
 ),
 marked(m, ok, fns) AS (
   SELECT k.m,
@@ -487,7 +492,10 @@ FROM (VALUES
   -- 229 (store banner): two switches in 173's app_flags and the function that reads them.
   -- (the rows are not read here: on a database without 173 the table isn't there.)
   ('229', EXISTS (SELECT 1 FROM fn WHERE n = 'bw_store_banner'),
-          'function bw_store_banner')
+          'function bw_store_banner'),
+  -- 240 (payments F1 + F2): Paddle's price id names the plan.
+  ('240', EXISTS (SELECT 1 FROM fn WHERE n = 'bw_billing_sku_for_price'),
+          'function bw_billing_sku_for_price')
 ) AS v(m, applied, proof)
 LEFT JOIN marked mk ON mk.m = v.m
 LEFT JOIN source src ON src.m = v.m

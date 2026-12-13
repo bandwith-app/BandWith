@@ -5,7 +5,8 @@
 // Every provider's event becomes one shape (BillingEvent) and goes to the
 // database's single writer, bw_billing_apply (migration 224). No price, no
 // price id and no secret is here: price ids live in plan_settings, secrets
-// in the functions' environment.
+// in the functions' environment. A Paddle event's plan is its price id,
+// mapped in the database (240), never the checkout's custom_data.
 
 export type BillingStatus = "active" | "trialing" | "past_due" | "paused" | "canceled" | "ended";
 export type Provider = "paddle" | "apple" | "google";
@@ -20,6 +21,12 @@ export interface BillingEvent {
   payer_user_id?: string | null;
   band_id?: string | null;
   sku?: string | null;
+  /** Paddle: the subscription item's price id; the database maps it to the sku (migration 240). */
+  price_id?: string | null;
+  /** Paddle: how many items the subscription has (one, from our checkout). */
+  item_count?: number;
+  /** Paddle: the checkout's custom_data sku, written by the browser: compared, never trusted. */
+  metadata_sku?: string | null;
   status?: BillingStatus;
   period_end?: string | null;
   cancel_at?: string | null;
@@ -109,7 +116,12 @@ export function paddleEvent(body: unknown): BillingEvent | null {
     customer_id: str(d.customer_id),
     payer_user_id: uuid(custom.payer_user_id),
     band_id: uuid(custom.band_id),
-    sku: str(custom.sku) ?? str(priceCustom.sku),
+    // The plan is the price paid (migration 240 maps price_id to the sku);
+    // custom_data comes from the browser, so its sku is only compared.
+    sku: null,
+    price_id: str(price.id),
+    item_count: items.length,
+    metadata_sku: str(custom.sku) ?? str(priceCustom.sku),
     status: status ?? (String(d.status) as BillingStatus),
     period_end: str(period.ends_at),
     cancel_at: change.action === "cancel" ? str(change.effective_at) : str(d.canceled_at),
@@ -387,6 +399,18 @@ export function checkoutChoice(
     priceId: p.paddle_price_id!,
     customData: { band_id: ids.bandId, payer_user_id: ids.userId, sku },
   };
+}
+
+/**
+ * paddle-portal (F2, 12-13): Paddle reuses a customer when a checkout types
+ * its email, so a customer id is only the caller's when Paddle's customer
+ * (GET /customers/{id}) carries the caller's own email. Case and spaces aside.
+ */
+export function portalCustomerIsCaller(customer: unknown, callerEmail: string | null): boolean {
+  const data = isObj(customer) && isObj(customer.data) ? customer.data : null;
+  const email = data ? str(data.email) : null;
+  const norm = (v: string) => v.trim().toLowerCase();
+  return !!email && !!callerEmail && norm(callerEmail) !== "" && norm(email) === norm(callerEmail);
 }
 
 export const paddleApiBase = (env: "sandbox" | "production") =>
