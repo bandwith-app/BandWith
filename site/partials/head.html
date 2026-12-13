@@ -21,7 +21,7 @@
     try {
       var ua = navigator.userAgent, tp = navigator.maxTouchPoints || 0, ls = window.localStorage;
       var os = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && tp > 1) ? 'ios' : /Android/.test(ua) ? 'android' : null;
-      if (!os || /Instagram|FBAN|FBAV|FB_IAB/.test(ua) || /^\/(?:[a-z]{2}\/)?get\/?$/.test(location.pathname)) return;
+      if (!os || /Instagram|FBAN|FBAV|FB_IAB/.test(ua) || /^\/(?:[a-z]{2}\/)?(?:get(?:\/(?:index\.html)?)?$|g\/)/.test(location.pathname)) return;
       var sw = { android:true, ios:false }, preview = /[?&]store-banner=preview(?:&|$)/.test(location.search);
       if (!preview) {
         var c = Number(ls.getItem('bw-store-banner-closed')), now = Date.now();

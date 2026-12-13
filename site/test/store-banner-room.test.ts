@@ -16,7 +16,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { initStoreBanner } from '../src/ui/storeBanner';
-import { STORE_BANNER_SNOOZE_KEY, STORE_SWITCHES_CACHE_KEY, STORE_SWITCHES_GUESS } from '../../src/lib/storeBanner';
+import { STORE_BANNER_SNOOZE_KEY, STORE_SWITCHES_CACHE_KEY, STORE_SWITCHES_GUESS, storeBannerFor } from '../../src/lib/storeBanner';
 
 const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1';
 const PIXEL = 'Mozilla/5.0 (Linux; Android 15; Pixel 9) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36';
@@ -72,8 +72,28 @@ describe('the banner\'s room is kept before the first paint (<head>)', () => {
     expect(head(FB)).toBeNull();
     expect(head(PIXEL, '/get/')).toBeNull();
     expect(head(PIXEL, '/it/get/')).toBeNull();
+    expect(head(PIXEL, '/get/index.html')).toBeNull();
+    expect(head(PIXEL, '/g/mirage-music-nyc')).toBeNull(); // public gig pages never show the banner
     localStorage.setItem(STORE_BANNER_SNOOZE_KEY, String(Date.now() - 1000));
     expect(head(PIXEL)).toBeNull();
+  });
+
+  it('same answer as the shared rules (storeBannerFor) on every device, X and switches', () => {
+    const IPAD = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Safari/605.1.15';
+    const IG = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 Instagram 350.0';
+    const now = Date.now();
+    const devices: [string, number][] = [[IPHONE, 5], [PIXEL, 5], [IPAD, 5], [MAC, 0], [FB, 5], [IG, 5]];
+    const snoozes = [null, String(now - 1000), String(now - 31 * 864e5), String(now + 864e5), 'nonsense'];
+    const caches = [null, { android: true, ios: true }, { android: false, ios: false }, { android: true, ios: false }, 'broken{'];
+    for (const [ua, touch] of devices) for (const snoozedAt of snoozes) for (const cache of caches) {
+      localStorage.clear();
+      if (snoozedAt) localStorage.setItem(STORE_BANNER_SNOOZE_KEY, snoozedAt);
+      if (cache) localStorage.setItem(STORE_SWITCHES_CACHE_KEY, typeof cache === 'string' ? cache : JSON.stringify(cache));
+      root.removeAttribute('data-sbanner-room');
+      const switches = cache && typeof cache === 'object' ? cache : (cache === 'broken{' ? { android: false, ios: false } : STORE_SWITCHES_GUESS);
+      const want = storeBannerFor({ ua, maxTouchPoints: touch, native: false, now, switches, snoozedAt });
+      expect(head(ua, '/', '', touch), `${ua.slice(13, 30)} touch ${touch} X ${snoozedAt} cache ${JSON.stringify(cache)}`).toBe(want);
+    }
   });
 
   it('?store-banner=preview keeps the room whatever the switches say', () => {
