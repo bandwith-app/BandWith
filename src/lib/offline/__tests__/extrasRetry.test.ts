@@ -73,7 +73,7 @@ describe('failed extras stay queued (audit 05 #6)', () => {
     for (let i = 0; i < 8; i++) await q.processSyncQueue(undefined, { force: true });
     const left = stored();
     expect(left).toHaveLength(1);
-    expect(left[0]).toMatchObject({ type: 'update_event', retryCount: 0, lastError: 'BW_REFUSED_FULL', payload: { updates: {}, extrasOnly: true, extras: { setlist: extras.setlist } } });
+    expect(left[0]).toMatchObject({ type: 'update_event', retryCount: 0, lastError: 'BW_REFUSED_FULL', payload: { updates: {}, extrasOnly: true, extras: { setlist: { ...extras.setlist, clientId: expect.any(String) } } } });
     expect(mocks.createEvent).toHaveBeenCalledTimes(1);
     expect(mocks.updateEvent).not.toHaveBeenCalled();
     mocks.replayEventExtras.mockResolvedValue([]);
@@ -107,7 +107,7 @@ describe('failed extras stay queued (audit 05 #6)', () => {
     mocks.replayEventExtras.mockResolvedValueOnce(failures(['setlist'], rls));
     await q.processSyncQueue();
     const [left] = stored();
-    expect(left.payload.extras).toEqual({ setlist: extras.setlist });
+    expect(left.payload.extras).toEqual({ setlist: { ...extras.setlist, clientId: expect.any(String) } });
     expect(left.retryCount).toBe(1);
     expect(left.nextRetryAt).toBeGreaterThan(Date.now());
   });
@@ -126,14 +126,14 @@ describe('failed extras stay queued (audit 05 #6)', () => {
     await q.enqueueMutation('update_event', { eventId: 'ev-1', updates: { title: 'New' }, extras: { setlist: extras.setlist } });
     mocks.replayEventExtras.mockResolvedValueOnce(failures(['setlist'], offline));
     await q.processSyncQueue();
-    expect(stored()[0].payload).toEqual({ eventId: 'ev-1', updates: {}, extrasOnly: true, extras: { setlist: extras.setlist } });
+    expect(stored()[0].payload).toEqual({ eventId: 'ev-1', updates: {}, extrasOnly: true, extras: { setlist: { ...extras.setlist, clientId: expect.any(String) } } });
     await q.processSyncQueue();
     expect(mocks.updateEvent).toHaveBeenCalledTimes(1);
     expect(stored()).toEqual([]);
   });
 
   it('a later edit of the same event waits behind the failed extras, in order', async () => {
-    await q.enqueueMutation('update_event', { eventId: 'ev-1', updates: { title: 'A' }, extras: { setlist: extras.setlist } });
+    await q.enqueueMutation('update_event', { eventId: 'ev-1', updates: { title: 'A' }, extras: { setlist: { ...extras.setlist, clientId: expect.any(String) } } });
     await q.enqueueMutation('update_event', { eventId: 'ev-1', updates: { title: 'B' }, extras: { setlist: { ...extras.setlist, name: 'Newer' } } });
     await q.enqueueMutation('update_event', { eventId: 'ev-2', updates: { title: 'Other' } });
     mocks.replayEventExtras.mockResolvedValueOnce(failures(['setlist'], rls));

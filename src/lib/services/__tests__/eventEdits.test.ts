@@ -167,12 +167,14 @@ describe('saveTasksEdit', () => {
     expect(syncEventTasks).toHaveBeenCalledWith('e1', drafts, '2026-12-05', ['t1', 't2']);
   });
 
-  it('queues them offline with the title as the field', async () => {
+  // A14: the title went back with it, over a rename made meanwhile.
+  it('queues them offline as an extras-only edit: the event row is not written', async () => {
     setOnline(false);
     await saveTasksEdit('e1', [{ title: 'Book van' }], '2026-12-05', [], 'Wedding');
     expect(enqueueMutation).toHaveBeenCalledWith('update_event', {
       eventId: 'e1',
-      updates: { title: 'Wedding', _isPendingSync: true },
+      updates: {},
+      extrasOnly: true,
       extras: { tasks: { drafts: [{ title: 'Book van', clientId: expect.any(String) }], originalIds: [], eventDate: '2026-12-05' } },
     });
   });

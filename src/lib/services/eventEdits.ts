@@ -21,13 +21,20 @@ export type EditSaveResult = { error: Error | null; offline?: boolean };
 
 const offlineNow = () => typeof navigator !== 'undefined' && navigator.onLine === false;
 
-/** Queues the change for the next sync (an update needs a field: the title, unchanged, when only extras changed). */
-async function queueEdit(eventId: string, updates: Record<string, unknown>, title: string, extras?: QueuedEventExtras): Promise<EditSaveResult> {
-  const fields = Object.keys(updates).length > 0 ? updates : { title };
+/**
+ * Queues the change for the next sync. Only to-dos / lineup / setlist
+ * changed: an extras-only entry, so the replay never writes the event row
+ * (A14: the old title went back over a rename made meanwhile). `title` stays
+ * for callers; the queue no longer needs it.
+ */
+async function queueEdit(eventId: string, updates: Record<string, unknown>, _title: string, extras?: QueuedEventExtras): Promise<EditSaveResult> {
+  const hasExtras = !!extras && Object.keys(extras).length > 0;
+  const onlyExtras = Object.keys(updates).length === 0 && hasExtras;
   await enqueueMutation('update_event', {
     eventId,
-    updates: { ...fields, _isPendingSync: true },
-    ...(extras && Object.keys(extras).length > 0 ? { extras } : {}),
+    updates: onlyExtras ? {} : { ...updates, _isPendingSync: true },
+    ...(onlyExtras ? { extrasOnly: true } : {}),
+    ...(hasExtras ? { extras } : {}),
   });
   return { error: null, offline: true };
 }

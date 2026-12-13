@@ -74,6 +74,37 @@ describe('offline event extras', () => {
     expect(rows).toEqual([{ user_id: 'a', status: 'confirmed' }, { user_id: 'c', status: 'pending' }]);
   });
 
+  it('B9: a queued setlist is created with its fixed row id', async () => {
+    const failed = await replayEventExtras('e1', { setlist: { ...setlist, clientId: 'sl-fixed' } });
+    expect(failed).toEqual([]);
+    expect(mocks.createSetlist).toHaveBeenCalledWith({ id: 'sl-fixed', band_id: 'b1', name: 'Gig setlist', song_count: 1 }, setlist.songs);
+    expect(mocks.writes).toContain('events.update');
+  });
+
+  it('B9: made by an earlier try whose link failed: linked, no second setlist', async () => {
+    mocks.createSetlist.mockResolvedValue({ data: null, error: { code: '23505', message: 'duplicate key' } });
+    const failed = await replayEventExtras('e1', { setlist: { ...setlist, clientId: 'sl-fixed' } });
+    expect(failed).toEqual([]);
+    expect(mocks.createSetlist).toHaveBeenCalledTimes(1);
+    expect(mocks.writes).toContain('events.update');
+  });
+
+  it('B9: a duplicate without a fixed id is still an error', async () => {
+    mocks.createSetlist.mockResolvedValue({ data: null, error: { code: '23505', message: 'duplicate key' } });
+    const failed = await replayEventExtras('e1', { setlist });
+    expect(failed).toContain('setlist');
+    expect(mocks.writes).not.toContain('events.update');
+  });
+
+  it('A15: a conflict is filed once, not again on every pass', async () => {
+    mocks.eventSetlistId = 'sl-old';
+    mocks.replaceSetlistSongs.mockResolvedValue({ error: null, conflict: { name: 'Other', songs: [] } });
+    const item = { setlist: { ...setlist, loaded: { id: 'sl-old', songs: [{ song_id: 's9', set_number: 1 }] } } };
+    const first = await replayEventExtras('e1', item);
+    expect(first).toEqual([]);
+    expect(readRefusedLiveOps('u-1')).toHaveLength(1);
+  });
+
   it('creates the setlist and links it when the event has none', async () => {
     const failed = await replayEventExtras('e1', { setlist });
     expect(failed).toEqual([]);
@@ -99,12 +130,14 @@ describe('offline event extras', () => {
     expect(mocks.replaceSetlistSongs).toHaveBeenCalledWith('sl-old', [{ song_id: 's1', set_number: 1 }], { expected: { songs: loaded.songs } });
   });
 
-  it('a setlist someone else changed meanwhile is not overwritten (reported as not saved)', async () => {
+  it('a setlist someone else changed meanwhile is not overwritten (kept in the refused list)', async () => {
     mocks.eventSetlistId = 'sl-old';
     mocks.replaceSetlistSongs.mockResolvedValue({ error: null, conflict: { name: 'Other', songs: [] } });
     const loaded = { id: 'sl-old', songs: [{ song_id: 's9', set_number: 1 }] };
     const failed = await replayEventExtras('e1', { setlist: { ...setlist, loaded } });
-    expect(failed).toContain('setlist');
+    // Kept in the refused list (the app says so): done, not tried again (A15).
+    expect(failed).toEqual([]);
+    expect(readRefusedLiveOps('u-1')).toHaveLength(1);
   });
 
   // Round 6 (Codex B3): the gig now points at another setlist (B) than the
@@ -113,7 +146,9 @@ describe('offline event extras', () => {
     mocks.eventSetlistId = 'sl-new';
     const failed = await replayEventExtras('e1', { setlist: { ...setlist, loaded: { id: 'sl-old', songs: [] } } });
     expect(mocks.replaceSetlistSongs).not.toHaveBeenCalled();
-    expect(failed).toContain('setlist');
+    // Kept in the refused list (the app says so): done, not tried again (A15).
+    expect(failed).toEqual([]);
+    expect(readRefusedLiveOps('u-1')).toHaveLength(1);
   });
 
   // Round 6 (Codex B4): an offline edit that meets a conflict is never thrown
@@ -167,7 +202,9 @@ describe('offline event extras', () => {
     mocks.eventSetlistId = 'sl-theirs';
     const failed = await replayEventExtras('e1', { setlist: { ...setlist, loaded: { id: null, songs: [] } } }, 'u-1');
     expect(mocks.replaceSetlistSongs).not.toHaveBeenCalled();
-    expect(failed).toContain('setlist');
+    // Kept in the refused list (the app says so): done, not tried again (A15).
+    expect(failed).toEqual([]);
+    expect(readRefusedLiveOps('u-1')).toHaveLength(1);
     expect(readRefusedLiveOps('u-1')[0]).toMatchObject({ kind: 'gigSetlist', eventId: 'e1', setlistId: 'sl-theirs' });
   });
 

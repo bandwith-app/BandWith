@@ -26,6 +26,8 @@ export interface QueuedSetlist {
   cleared?: boolean;
   /** Editing: the setlist as the wizard loaded it (never overwrite a newer one). */
   loaded?: LoadedGigSetlist | null;
+  /** The new setlist's row id, fixed when queued: a retry after a failed link finds it instead of making a second one (B9). */
+  clientId?: string;
 }
 
 export interface QueuedEventExtras {
@@ -111,6 +113,10 @@ const saveSetlist = async (eventId: string, setlist: QueuedSetlist, owner?: stri
           }
           throw new RefusedListFullError('The refused list is full.');
         }
+        // Kept in the refused list: this step is done (A15: it counted as
+        // failed, so the copy was filed again on every pass and the gig's
+        // later edits waited behind it).
+        return;
       }
       throw err;
     }
@@ -118,12 +124,15 @@ const saveSetlist = async (eventId: string, setlist: QueuedSetlist, owner?: stri
   }
   if (setlist.songs.length === 0) return;
   const { data: sl, error } = await createSetlist(
-    { band_id: setlist.bandId, name: setlist.name, song_count: setlist.songs.length },
+    { ...(setlist.clientId ? { id: setlist.clientId } : {}), band_id: setlist.bandId, name: setlist.name, song_count: setlist.songs.length },
     setlist.songs,
   );
-  if (error) throw error;
-  if (!sl?.id) return;
-  const { error: linkErr } = await supabase.from('events').update({ setlist_id: sl.id }).eq('id', eventId);
+  // Made by an earlier try whose link failed (B9): link that one.
+  const madeBefore = !!setlist.clientId && (error as { code?: string } | null)?.code === '23505';
+  if (error && !madeBefore) throw error;
+  const setlistId = madeBefore ? setlist.clientId : sl?.id;
+  if (!setlistId) return;
+  const { error: linkErr } = await supabase.from('events').update({ setlist_id: setlistId }).eq('id', eventId);
   if (linkErr) throw linkErr;
 };
 
