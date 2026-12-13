@@ -4128,6 +4128,8 @@ export default function AuthenticatedApp() {
         }
         if (isEdit && queuedMembers.length > 0) {
           extras.lineup = queuedMembers.map((m: any) => ({ user_id: m.id, role: m.role, fee: m.fee, status: m.status }));
+          // Only the change from the lineup the wizard opened with (A3).
+          if (Array.isArray(data._loadedMemberIds)) extras.lineupBase = data._loadedMemberIds;
         }
         const composerStage = isEdit ? null : composerStageOf(data);
         if (composerStage) {

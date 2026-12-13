@@ -644,7 +644,7 @@ const LineupSheet: React.FC<SheetBase & { lineup: ResolvedMember[]; currentUserI
       error={kind === 'gig' && feesUnknown ? t('The fees could not be loaded, so the lineup cannot be saved yet. Try again when you are back online.') : error}
       onSave={() => {
         if (kind === 'gig' && feesUnknown) return;
-        run(() => api.saveLineup(wanted, feePatch, tbd));
+        run(() => api.saveLineup(wanted, feePatch, tbd, initial.ids));
       }}
     >
       {kind === 'gig' && rosterIds.length > 1 && (
@@ -792,6 +792,8 @@ const FeeSheet: React.FC<SheetBase & { lineup: ResolvedMember[]; agreed?: Agreed
             members.map((m) => ({ user_id: m.userId, fee: memberFee(m.userId), status: 'pending' })),
             eventPatch,
             tbd,
+            // Same people: nobody added meanwhile is removed by a fee edit (A3).
+            members.map((m) => m.userId),
           )
         : api.saveFields(eventPatch),
     );

@@ -180,7 +180,8 @@ describe('offline event extras', () => {
       stage: { bandId: 'b1', payload: { stage: null, createRider: true }, gig: { title: 'Gig' } },
     });
     expect(mocks.writes).toContain('event_members.delete');
-    expect(mocks.saveEventLineup).toHaveBeenCalledWith('e1', [{ user_id: 'u1', status: 'pending' }]);
+    // No role queued and none stored: null (a stored role would be kept, A3).
+    expect(mocks.saveEventLineup).toHaveBeenCalledWith('e1', [{ user_id: 'u1', status: 'pending', role: null }]);
     expect(mocks.syncEventTasks).toHaveBeenCalledWith('e1', [{ title: 'Bring cables' }], '2026-12-01', []);
     expect(mocks.persistComposerStage).toHaveBeenCalled();
     expect(failed).toEqual(['tasks']);

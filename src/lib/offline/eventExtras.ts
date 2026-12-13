@@ -33,6 +33,14 @@ export interface QueuedEventExtras {
   tasks?: { drafts: EventTaskDraft[]; originalIds: string[]; eventDate: string | null };
   /** Edit only: the lineup the admin set (a create carries it in memberIds). */
   lineup?: LineupRow[];
+  /**
+   * The lineup (user ids) as the editor loaded it. The replay applies only
+   * the change made from it (Codex review 12-13 A3): it removes only people
+   * taken off that list, and adds only people not on it. Someone another
+   * admin added meanwhile stays; someone another admin removed is not put
+   * back. Missing (changes queued by an older build): the whole list, as before.
+   */
+  lineupBase?: string[];
   /** iPad composer: stage and rider document. */
   stage?: { bandId: string; payload: ComposerStagePayload; gig: { title: string; date?: string; venue?: string; stageUnits?: StageUnits } };
 }
@@ -46,16 +54,24 @@ export const extrasOf = (payload: any): QueuedEventExtras | null => {
 /**
  * Lineup edit as a diff, like the online save: keep everyone's RSVP, remove
  * only who was taken out, add the new ones with the status queued for them.
+ * With `base` (the lineup the editor loaded), only the change made from it:
+ * people on the server but not in `base` (added meanwhile by someone else)
+ * are never removed, and people in `base` no longer on the server (removed
+ * meanwhile by someone else) are not put back.
  */
 export const lineupDiff = (
   existing: { user_id: string; status?: string | null }[],
   wanted: LineupRow[],
+  base?: readonly string[] | null,
 ): { removed: string[]; rows: LineupRow[] } => {
   const statusOf = new Map(existing.map((r) => [r.user_id, r.status]));
   const wantedIds = new Set(wanted.map((r) => r.user_id));
+  const loaded = base ? new Set(base) : null;
   return {
-    removed: existing.map((r) => r.user_id).filter((id) => !wantedIds.has(id)),
-    rows: wanted.map((r) => ({ ...r, status: statusOf.get(r.user_id) || r.status || 'pending' })),
+    removed: existing.map((r) => r.user_id).filter((id) => !wantedIds.has(id) && (!loaded || loaded.has(id))),
+    rows: wanted
+      .filter((r) => !loaded || statusOf.has(r.user_id) || !loaded.has(r.user_id))
+      .map((r) => ({ ...r, status: statusOf.get(r.user_id) || r.status || 'pending' })),
   };
 };
 
@@ -111,13 +127,19 @@ const saveSetlist = async (eventId: string, setlist: QueuedSetlist, owner?: stri
   if (linkErr) throw linkErr;
 };
 
-const saveLineup = async (eventId: string, lineup: LineupRow[]): Promise<void> => {
+const saveLineup = async (eventId: string, lineup: LineupRow[], base?: string[]): Promise<void> => {
   const { data: existing, error: readErr } = await supabase
     .from('event_members')
-    .select('user_id, status')
+    .select('user_id, status, role')
     .eq('event_id', eventId);
   if (readErr) throw readErr;
-  const { removed, rows } = lineupDiff(existing || [], lineup);
+  const current = (existing || []) as { user_id: string; status?: string | null; role?: string | null }[];
+  const roleOf = new Map(current.map((r) => [r.user_id, r.role ?? null]));
+  const diff = lineupDiff(current, lineup, base);
+  const removed = diff.removed;
+  // No role queued (the fee sheet sends none): the one on the lineup stays,
+  // as the online save does (A3: every offline fee edit cleared the roles).
+  const rows = diff.rows.map((r) => (r.role === undefined ? { ...r, role: roleOf.get(r.user_id) ?? null } : r));
   if (removed.length > 0) {
     const { error } = await supabase.from('event_members').delete().eq('event_id', eventId).in('user_id', removed);
     if (error) throw error;
@@ -160,7 +182,7 @@ export async function replayEventExtras(eventId: string, extras: QueuedEventExtr
       if (firstError === undefined) firstError = err;
     }
   };
-  if (extras.lineup) await step('lineup', () => saveLineup(eventId, extras.lineup!));
+  if (extras.lineup) await step('lineup', () => saveLineup(eventId, extras.lineup!, extras.lineupBase));
   if (extras.setlist) await step('setlist', () => saveSetlist(eventId, extras.setlist!, owner));
   if (extras.tasks && (extras.tasks.drafts.length > 0 || extras.tasks.originalIds.length > 0)) {
     await step('tasks', async () => {
@@ -192,7 +214,10 @@ export async function replayEventExtras(eventId: string, extras: QueuedEventExtr
 export const remainingExtras = (extras: QueuedEventExtras, failed: readonly string[]): QueuedEventExtras | null => {
   if (failed.length === 0) return null;
   const left: QueuedEventExtras = {};
-  if (failed.includes('lineup') && extras.lineup) left.lineup = extras.lineup;
+  if (failed.includes('lineup') && extras.lineup) {
+    left.lineup = extras.lineup;
+    if (extras.lineupBase) left.lineupBase = extras.lineupBase;
+  }
   // SETLIST_WAITING (#292): no room in the refused list, the setlist stays queued too.
   if ((failed.includes('setlist') || failed.includes(SETLIST_WAITING)) && extras.setlist) left.setlist = extras.setlist;
   if (failed.includes('tasks') && extras.tasks) left.tasks = extras.tasks;
@@ -214,6 +239,6 @@ export const mergeExtras = (
   update: QueuedEventExtras | null,
 ): QueuedEventExtras | undefined => {
   if (!create && !update) return undefined;
-  const { lineup: _lineup, ...rest } = update || {};
+  const { lineup: _lineup, lineupBase: _base, ...rest } = update || {};
   return { ...(create || {}), ...rest };
 };
