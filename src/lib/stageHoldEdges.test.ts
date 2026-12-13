@@ -39,6 +39,23 @@ describe('A18: tap tempo at the end of a held section', () => {
   });
 });
 
+describe('A18: holds elsewhere in the song', () => {
+  it('the chorus held (bars 4–7): the last tap before its loop point goes back to bar 4', () => {
+    const held = head({ bar: 4, hold: [4, 7] });
+    // Bar 4 starts at 0 here; bar 7 ends at 8 s.
+    const next = nudgeTempo(held, tl, 120, 7_900);
+    expect(next.bar).toBe(4);
+    expect(playheadAt(tl, next, 8_050).bar).toBe(4);
+  });
+
+  it('a hold ending on the song\'s last bar: a tap at its loop point is the loop, not the last beat', () => {
+    const held = head({ bar: 4, hold: [4, 7] });
+    expect(tl.bars.length).toBe(8);
+    const next = nudgeTempo(held, tl, 120, 7_950);
+    expect([next.bar, next.startAt]).toEqual([4, 7_950]);
+  });
+});
+
 describe('A19: NEXT at the end of a held section', () => {
   const sync = buildChordSync(followContext(tl, null), chart, null)!;
 
@@ -54,6 +71,27 @@ describe('A19: NEXT at the end of a held section', () => {
     // The token to light is the verse's first chord.
     expect(f.next?.key).toBe(sync.chart[0].key);
     expect(playheadAt(tl, held, 8_050).bar).toBe(0);
+  });
+
+  it('the chorus held (F G F C, bars 4–7): on its last beat NEXT is F again, one beat away', () => {
+    const held = head({ bar: 4, hold: [4, 7] });
+    const pos = playheadAt(tl, held, 7_600);
+    const f = chordFrame(sync.chart, sync, pos, { anticipation: 0, hold: [4, 7] });
+    expect(f.now?.chord).toBe('C');
+    expect(f.change?.chord).toBe('F');
+    expect(f.next?.beatsLeft).toBe(1);
+    expect(f.next?.key).toBe(sync.chart[4].key);
+  });
+
+  it('a chord still sounding where the loop starts counts as the loop\'s first', () => {
+    const events = [
+      { ...sync.chart[0], chord: 'Am', tick: 0, end: sync.ticksAt[2] + 1 },
+      { ...sync.chart[2], chord: 'G', tick: sync.ticksAt[2] + 1, end: sync.ticksAt[4] },
+    ];
+    const pos = playheadAt(tl, head({ bar: 2, hold: [2, 3] }), 3_900);
+    const f = chordFrame(events, sync, pos, { anticipation: 0, hold: [2, 3] });
+    expect(f.now?.chord).toBe('G');
+    expect(f.change?.chord).toBe('Am');
   });
 
   it('without a hold (or outside it) NEXT is the chord after, as before', () => {

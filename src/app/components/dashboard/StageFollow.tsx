@@ -360,9 +360,11 @@ export function useFollowTempo(opts: {
         frame.barsToNext = pos.barsToNext;
       }
       if (chordSync) {
+        // The hold as the playhead reads it (playheadAt): only when it starts inside it.
+        const hold = state.hold && state.hold[0] <= state.bar && state.bar <= state.hold[1] ? state.hold : null;
         frame.chords = {
-          chart: chordFrame(chordSync.chart, chordSync, pos, { anticipation: early, hold: state.hold }),
-          lyric: chordFrame(chordSync.lyric, chordSync, pos, { anticipation: early, hold: state.hold }),
+          chart: chordFrame(chordSync.chart, chordSync, pos, { anticipation: early, hold }),
+          lyric: chordFrame(chordSync.lyric, chordSync, pos, { anticipation: early, hold }),
         };
       }
       emit(frame);

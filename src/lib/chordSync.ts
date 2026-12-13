@@ -412,13 +412,15 @@ export function chordFrame(
     while (idx + 1 + straight < events.length && events[idx + 1 + straight].tick < hold.to - 1e-6) straight++;
     wrapAt = events.findIndex((e) => e.tick >= hold.from - 1e-6);
     if (wrapAt < 0) wrapAt = events.length;
+    // A chord still sounding where the loop starts is the loop's first.
+    if (wrapAt > 0 && events[wrapAt - 1].end > hold.from + 1e-6) wrapAt -= 1;
   }
   const upcoming = (j: number): ChordEvent | undefined => {
     if (j < straight) return events[idx + 1 + j];
     if (!hold) return undefined;
     const e = events[wrapAt + (j - straight)];
     // Seen from here, a chord of the loop's start is one pass of the hold later.
-    return e && e.tick < hold.to - 1e-6 ? { ...e, tick: e.tick + (hold.to - hold.from) } : undefined;
+    return e && e.tick < hold.to - 1e-6 ? { ...e, tick: Math.max(e.tick, hold.from) + (hold.to - hold.from) } : undefined;
   };
   const nextEv = upcoming(0);
   let changeEv: ChordEvent | undefined;
