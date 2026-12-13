@@ -846,13 +846,23 @@ export const setPollVote = async (
     }
     // "None of these work" goes first: if that fails nothing is written, so
     // the two answers are never both left (no database rule keeps them apart).
-    const { error: unavailableError } = await clearPollUnavailable(pollId, userId);
+    const { error: unavailableError, removed } = await clearPollUnavailable(pollId, userId);
     if (unavailableError) throw unavailableError;
     const { error } = await supabase
       .from('rehearsal_poll_votes')
       .insert({ poll_id: pollId, option_id: optionId, user_id: userId });
     // Already there (UNIQUE option_id, user_id): the vote stands.
-    if (error && (error as { code?: string }).code !== '23505') throw error;
+    if (error && (error as { code?: string }).code !== '23505') {
+      // The vote refused (the poll closed meanwhile, the signal lost): the
+      // "None of these work" answer just dropped is put back (best effort).
+      if (removed) {
+        const { error: restoreError } = await supabase
+          .from(UNAVAILABLE_TABLE)
+          .upsert({ poll_id: pollId, user_id: userId }, { onConflict: 'poll_id,user_id', ignoreDuplicates: true });
+        if (restoreError) console.warn('Failed to restore the "none work" answer:', restoreError);
+      }
+      throw error;
+    }
     return { error: null };
   } catch (error: any) {
     console.error('Failed to set vote:', error);
@@ -864,14 +874,15 @@ export const setPollVote = async (
 export const clearPollUnavailable = async (
   pollId: string,
   userId: string
-): Promise<{ error: Error | null }> => {
-  const { error } = await supabase
+): Promise<{ error: Error | null; removed: boolean }> => {
+  const { data, error } = await supabase
     .from(UNAVAILABLE_TABLE)
     .delete()
     .eq('poll_id', pollId)
-    .eq('user_id', userId);
-  if (error && !isMissingTable(error)) return { error: error as unknown as Error };
-  return { error: null };
+    .eq('user_id', userId)
+    .select('poll_id');
+  if (error && !isMissingTable(error)) return { error: error as unknown as Error, removed: false };
+  return { error: null, removed: Array.isArray(data) && data.length > 0 };
 };
 
 /**
