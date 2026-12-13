@@ -66,4 +66,18 @@ describe('uploadSongFile: a file bigger than the room left (F20)', () => {
     const r = await uploadSongFile('band-1', mp3(1));
     expect(r.error).toBeNull();
   });
+
+  it('opens the plan sheet too, so the admin sees the way to more room (no dead end)', async () => {
+    h.state.plan = plan(96, 100);
+    h.state.uploadError = rls;
+    const hits: unknown[] = [];
+    const on = (e: Event) => hits.push((e as CustomEvent).detail);
+    window.addEventListener('bw:plan-limit', on);
+    try {
+      await uploadSongFile('band-1', mp3(12));
+    } finally {
+      window.removeEventListener('bw:plan-limit', on);
+    }
+    expect(hits).toEqual([expect.objectContaining({ key: 'storage_mb', bandId: 'band-1' })]);
+  });
 });
