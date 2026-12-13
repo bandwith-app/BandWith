@@ -1,6 +1,5 @@
 import { expect, FIXED_NOW, type App } from '../fixtures';
-import { escapeRe } from './flows';
-import { hubRow, openHub } from './hub';
+import { openHub } from './hub';
 
 /**
  * Paid plans in the demo (src/lib/demo/demoClient.ts answers
@@ -39,14 +38,13 @@ export function setBandPlan(db: Db, me: string, row: Record<string, unknown> | n
 
 export const planSection = (app: App) => app.page.getByTestId('plan-section').filter({ visible: true }).first();
 
-/** Settings tab → hub → Settings & account → Plan. */
+/** The band's plan card at the top of the Account hub (and of Settings & account). */
+export const planCard = (app: App) => app.page.getByTestId('plan-card').filter({ visible: true }).first();
+
+/** Settings tab → hub → the plan card at its top (owner 12-13: first level). */
 export async function openPlan(app: App) {
   await openHub(app);
-  await hubRow(app, 'Settings & account').click();
-  await app.settle();
-  const row = app.page.getByRole('button', { name: new RegExp(`^${escapeRe(app.t('Plan'))}\\b`) }).filter({ visible: true }).first();
-  await row.scrollIntoViewIfNeeded();
-  await row.click();
+  await planCard(app).click();
   await app.settle();
   await expect(planSection(app)).toBeVisible();
 }

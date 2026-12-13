@@ -43,6 +43,7 @@ import { useBand } from '@/lib/BandContext';
 import { useBandFeatures } from '@/lib/bandFeatures';
 import { updateBand } from '@/lib/services/bands';
 import { BandColorPicker } from '@/app/components/band/BandColorPicker';
+import { PlanCard } from '@/app/components/plans/PlanCard';
 import { chosenBandColor, resolveBandColors, withBandColor, type BandColorKey } from '@/lib/bandColor';
 import { uploadBandBrandingAsset, getBandPricing, saveBandPricing } from '@/lib/services/pricing';
 import { personName, personInitials, hasRealName } from '@/lib/personName';
@@ -608,6 +609,15 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
           <div className="px-4 pt-5 pb-2 max-w-xl mx-auto w-full flex flex-col gap-4">
             {/* ═══ 1. PROFILE CARD ═══ */}
             {!laptop && profileCard}
+
+            {/* The band's plan, on the first level and set apart (owner 12-13): Settings → Plan. */}
+            {!isSolo && activeBandDetails?.id && onOpenSettings && (
+              <PlanCard
+                bandId={String(activeBandDetails.id)}
+                bandName={activeBandDetails.name || selectedBand.name}
+                onOpen={() => onOpenSettings('plan')}
+              />
+            )}
 
             {/* Deputy for other bands (086): their requests, answered in the app */}
             {deputyBandCount > 0 && onOpenDeputyGigs && (

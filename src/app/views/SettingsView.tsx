@@ -36,6 +36,7 @@ import {
 import { CalendarSyncSection } from '@/app/components/settings/CalendarSyncSection';
 import { OfflineLiveSection } from '@/app/components/settings/OfflineLiveSection';
 import { PlanSection } from '@/app/components/plans/PlanSection';
+import { PlanCard } from '@/app/components/plans/PlanCard';
 import { useOptionalBand } from '@/lib/BandContext';
 import { usePlan } from '@/lib/usePlan';
 import { planName } from '@/lib/planText';
@@ -360,7 +361,16 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 
   const renderMenu = () => (
     <nav aria-label={t('Settings sections')} className="flex flex-col gap-3">
-      {SECTIONS.map((sec) => {
+      {/* The band's plan: the first row, set apart as the plan card (owner 12-13). */}
+      {planBand && (
+        <PlanCard
+          bandId={String(planBand.id)}
+          bandName={planBand.name}
+          selected={twoPane && selectedSection === 'plan'}
+          onOpen={() => setActiveSection('plan')}
+        />
+      )}
+      {SECTIONS.filter((sec) => sec.id !== 'plan').map((sec) => {
         const Icon = sec.icon;
         const selected = twoPane && selectedSection === sec.id;
         return (

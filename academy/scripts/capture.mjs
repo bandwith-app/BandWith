@@ -391,15 +391,15 @@ const RECIPES = {
   'basics-home-admin': ['wait:300'],
   'basics-menu': ['click:Settings', 'wait:1200'],
   // Paid plans (docs switch plans): Settings › Plan for an admin on Free, with the trial, the checkout and the meters.
-  'plans-screen': ['seed:plans', 'click:Settings', 'wait:1200', 'click:Settings & account', 'wait:1200', 'click:Plan', 'wait:1500'],
+  'plans-screen': ['seed:plans', 'click:Settings', 'wait:1200', 'click:Your band’s plan', 'wait:1500'],
   // The limit sheet, as a refused send opens it (bw:plan-limit, src/lib/planLimit.ts).
   'plans-limit': ['seed:plans', 'wait:1500', "js:(window.dispatchEvent(new CustomEvent('bw:plan-limit', { detail: { key: 'client_events_month' } })), true)", 'wait:1500'],
-  'plans-bandleader': ['seed:plans', 'seed:leader', 'click:Settings', 'wait:1200', 'click:Settings & account', 'wait:1200', 'click:Plan', 'wait:1500', 'top:Bandleader|16'],
+  'plans-bandleader': ['seed:plans', 'seed:leader', 'click:Settings', 'wait:1200', 'click:Your band’s plan', 'wait:1500', 'top:Bandleader|16'],
   // On the Duo the menu opens from the rail's profile button (the demo user's initials).
-  'plans-screen@duoClosed': ['seed:plans', 'click:LM, Open profile', 'wait:1200', 'click:Settings & account', 'wait:1200', 'click:Plan', 'wait:1500'],
-  'plans-screen@duoBook': ['seed:plans', 'click:LM, Open profile', 'wait:1200', 'click:Settings & account', 'wait:1200', 'click:Plan', 'wait:1500'],
-  'plans-bandleader@duoClosed': ['seed:plans', 'seed:leader', 'click:LM, Open profile', 'wait:1200', 'click:Settings & account', 'wait:1200', 'click:Plan', 'wait:1500', 'top:Bandleader|16'],
-  'plans-bandleader@duoBook': ['seed:plans', 'seed:leader', 'click:LM, Open profile', 'wait:1200', 'click:Settings & account', 'wait:1200', 'click:Plan', 'wait:1500', 'top:Bandleader|16'],
+  'plans-screen@duoClosed': ['seed:plans', 'click:LM, Open profile', 'wait:1200', 'click:Your band’s plan', 'wait:1500'],
+  'plans-screen@duoBook': ['seed:plans', 'click:LM, Open profile', 'wait:1200', 'click:Your band’s plan', 'wait:1500'],
+  'plans-bandleader@duoClosed': ['seed:plans', 'seed:leader', 'click:LM, Open profile', 'wait:1200', 'click:Your band’s plan', 'wait:1500', 'top:Bandleader|16'],
+  'plans-bandleader@duoBook': ['seed:plans', 'seed:leader', 'click:LM, Open profile', 'wait:1200', 'click:Your band’s plan', 'wait:1500', 'top:Bandleader|16'],
   'basics-settings-privacy': ['click:Settings', 'wait:1200', 'click:Settings & account', 'wait:1200', 'click:Privacy & account', 'wait:1000', 'top:Personal gigs stay private|120'],
   'basics-tablet-home': ['click:Calendar', 'wait:1000', 'click:Rooftop Session', 'wait:1500'],
   'calendar-month': ['click:Calendar', 'wait:1200'],

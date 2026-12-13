@@ -52,6 +52,10 @@ vi.mock('@/lib/services/pricing', () => ({
   saveBandPricing: vi.fn(),
 }));
 vi.mock('@/app/components/ui/VenueAutocomplete', () => ({ VenueAutocomplete: () => null }));
+// The band's plan (owner 12-13: on the first level of the hub).
+vi.mock('@/lib/usePlan', () => ({
+  usePlan: () => ({ enforced: true, plan: 'free', source: null, status: null, trialEndsAt: null, grantUntil: null, isPayer: false, isAdmin: state.isAdmin, limits: {}, usage: {}, checkout: true, notice: null }),
+}));
 
 globalThis.ResizeObserver = class {
   observe() {}
@@ -106,6 +110,8 @@ describe('Account hub with no band', () => {
     expect(screen.queryByText(/band assets & workflows/i)).toBeNull();
     expect(screen.getByText(/^solo schedule$/i)).toBeTruthy();
     expect(screen.getByRole('heading', { name: /^my calendar$/i })).toBeTruthy();
+    // Plans are per band: no plan card without one.
+    expect(screen.queryByTestId('plan-card')).toBeNull();
   });
 
   it('one way on: Create a band', () => {
@@ -144,5 +150,36 @@ describe('Account hub in a band (unchanged)', () => {
     expect(screen.getByRole('button', { name: /^repertoire:/i })).toBeTruthy();
     expect(screen.getByRole('button', { name: /^new band$/i })).toBeTruthy();
     expect(screen.queryByRole('button', { name: /^create a band$/i })).toBeNull();
+  });
+});
+
+describe('Account hub: the band’s plan on the first level (owner 12-13)', () => {
+  const inBand = (role: 'ADMIN' | 'MEMBER') => {
+    state.userMode = role === 'ADMIN' ? 'band_admin' : 'member';
+    state.isAdmin = role === 'ADMIN';
+    state.bands = [{ id: 'band-1', name: 'The Band' }];
+    state.selectedBand = { id: 'band-1', name: 'The Band', members: [], member_count: 4 };
+    const band = { id: 1, name: 'The Band', role, initials: 'TB', members: 4, genre: '', plan: 'Free' } as Band;
+    return renderHub({ selectedBand: band, bands: [band], onOpenSettings: vi.fn() });
+  };
+
+  it('an admin of a Free band: the plan card sits right under the profile, with Upgrade, and opens the plan', () => {
+    const props = inBand('ADMIN');
+    const card = screen.getByTestId('plan-card');
+    expect(card).toHaveTextContent('Free');
+    expect(screen.getByTestId('plan-card-upgrade')).toBeTruthy();
+    // Before the band card and the band assets: first level, at the top.
+    const profile = screen.getByRole('region', { name: /your profile/i });
+    const band = screen.getByRole('region', { name: /current band/i });
+    expect(profile.compareDocumentPosition(card) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(card.compareDocumentPosition(band) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    fireEvent.click(card);
+    expect(props.onOpenSettings).toHaveBeenCalledWith('plan');
+  });
+
+  it('a member: the plan, no Upgrade', () => {
+    inBand('MEMBER');
+    expect(screen.getByTestId('plan-card')).toBeTruthy();
+    expect(screen.queryByTestId('plan-card-upgrade')).toBeNull();
   });
 });

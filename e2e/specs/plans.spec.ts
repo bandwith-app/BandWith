@@ -1,5 +1,6 @@
 import { test, expect, DEMO_USER_ID, type App } from '../fixtures';
-import { bandOf, daysFromNow, openPlan, planSection, switchPlansOn, type Db } from '../support/plans';
+import { bandOf, daysFromNow, openPlan, planCard, planSection, switchPlansOn, type Db } from '../support/plans';
+import { hubRow, openHub } from '../support/hub';
 
 /**
  * Paid plans, P3a (docs/plans/paid-plans.md §5.1, §5.3): Settings → Plan and
@@ -80,6 +81,43 @@ test.describe('Plan, switched on (demo)', () => {
     await expect(section(app)).not.toContainText(app.t('Offered by BandWith.'));
     await expect(section(app).getByRole('list', { name: app.t('What your band uses') })).toHaveCount(0);
     await app.check('Plan (on, member)');
+  });
+});
+
+test.describe('The plan card on the first level (owner 12-13)', () => {
+  test('@smoke admin on Free, plans on: the card tops the Account hub and Settings & account, with Upgrade', async ({ app }) => {
+    await app.editDb(plansOn());
+    await openHub(app);
+    const card = planCard(app);
+    await expect(card).toContainText(app.t('Your band’s plan'));
+    await expect(card).toContainText('Free');
+    await expect(card.getByTestId('plan-card-upgrade')).toHaveText(app.t('Upgrade'));
+    await app.check('Plan card (hub, Free admin)');
+    // Settings & account: the plan card is the first entry, the old Plan row is gone.
+    await hubRow(app, 'Settings & account').click();
+    await app.settle();
+    const nav = app.page.getByRole('navigation', { name: app.t('Settings sections') }).filter({ visible: true }).first();
+    await expect(nav.getByRole('button').first()).toHaveAttribute('data-testid', 'plan-card');
+    await expect(nav.getByRole('button', { name: new RegExp(`^${app.t('Plan')}\\b`) })).toHaveCount(0);
+    await nav.getByTestId('plan-card').click();
+    await app.settle();
+    await expect(section(app)).toContainText(app.t('Every tool, with limits on how many.'));
+    await app.check('Plan card → Plan');
+  });
+
+  test('member: the plan on the card, no Upgrade', async ({ app }) => {
+    await app.editDb(plansOn());
+    await app.setRole('member');
+    await openHub(app);
+    await expect(planCard(app)).toContainText(app.t('Your band is on {plan}. Your band admin looks after the plan.', { plan: 'Free' }));
+    await expect(planCard(app).getByTestId('plan-card-upgrade')).toHaveCount(0);
+    await app.check('Plan card (hub, member)');
+  });
+
+  test('plans off: Free for now, nothing to sell', async ({ app }) => {
+    await openHub(app);
+    await expect(planCard(app)).toContainText(app.t('Free for now: every tool, as your role allows.'));
+    await expect(planCard(app).getByTestId('plan-card-upgrade')).toHaveCount(0);
   });
 });
 

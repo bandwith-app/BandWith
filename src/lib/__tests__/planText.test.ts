@@ -3,7 +3,7 @@ import { describe, it, expect, vi } from 'vitest';
 vi.mock('@/lib/supabase', () => ({ supabase: {} }));
 
 import type { Entitlements } from '../plans';
-import { planLine, planName, planUsageRows, planNotice, PLAN_SITE_URL, madeWithMark, bandWithFooter, storageAmounts, planIncludes } from '../planText';
+import { planLine, planName, planUsageRows, planNotice, PLAN_SITE_URL, madeWithMark, bandWithFooter, storageAmounts, planIncludes, planUpgradeShown } from '../planText';
 import { demoPlanLimits } from '../demo/planRows';
 
 const now = new Date('2026-12-01T12:00:00Z');
@@ -29,6 +29,18 @@ describe('plan text: the name', () => {
     expect(planName(ent({ plan: 'bandleader' }))).toBe('Bandleader');
     expect(planName(ent({ plan: 'pro', enforced: false }))).toBe('Free');
     expect(planName(null)).toBe('Free');
+  });
+});
+
+describe('plan text: the Upgrade call on the plan card (Settings, Account hub)', () => {
+  it('only an admin of a Free band, with the plans on', () => {
+    expect(planUpgradeShown(ent())).toBe(true);
+    expect(planUpgradeShown(ent({ isAdmin: false }))).toBe(false);
+    expect(planUpgradeShown(ent({ plan: 'pro' }))).toBe(false);
+    expect(planUpgradeShown(ent({ plan: 'bandleader' }))).toBe(false);
+    // The plans off (every band "Free for now") or not known yet: nothing to sell.
+    expect(planUpgradeShown(ent({ enforced: false }))).toBe(false);
+    expect(planUpgradeShown(null)).toBe(false);
   });
 });
 
