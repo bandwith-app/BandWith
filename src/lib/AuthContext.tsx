@@ -119,11 +119,7 @@ const takeUnsyncedQueue = async (
   if (!userId) return null;
   try {
     const q = await import('./offline/syncQueue');
-    if (typeof navigator === 'undefined' || navigator.onLine) {
-      await Promise.race([q.processSyncQueue(), new Promise((resolve) => setTimeout(resolve, 6000))]);
-    }
-    const items = await q.getPendingMutations();
-    return items.length > 0 ? { key: q.getOfflineQueueKey(userId), items } : null;
+    return await q.takeQueueForSignOut(userId);
   } catch {
     return null;
   }
