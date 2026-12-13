@@ -4,7 +4,7 @@ import {
   removeOfflineItem,
   LEGACY_MUTATION_QUEUE_KEY,
 } from './storage';
-import { isOfflineError } from './networkErrors';
+import { isOfflineError, isServerUnreachable } from './networkErrors';
 import { extrasOf, mergeExtras, remainingExtras, replayEventExtras, SETLIST_WAITING, type QueuedEventExtras } from './eventExtras';
 import * as eventsService from '@/lib/services/events';
 import { supabase } from '@/lib/supabase';
@@ -337,10 +337,8 @@ export const isTransientSyncError = (err: any): boolean => {
     // SQLSTATE: connection exception, transaction rollback, insufficient resources, operator intervention
     return /^(08|40|53|57)/.test(code);
   }
-  // PostgREST could not reach its database (000 connect, 001 connection
-  // error, 002 schema cache loading, 003 pool timeout): the server's outage,
-  // not a refusal of this edit. Every other PGRST code is about the request.
-  if (code && /^PGRST00[0-3]$/.test(code)) return true;
+  // PostgREST could not reach its database: the server's outage, not a refusal.
+  if (isServerUnreachable(err)) return true;
   if (code && code.startsWith('PGRST')) return false;
   const status = Number(err?.status);
   if (status === 401 || status === 408 || status === 429 || status >= 500) return true;

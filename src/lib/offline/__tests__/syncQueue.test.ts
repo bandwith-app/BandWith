@@ -231,7 +231,8 @@ describe('fix 3: retry cap', () => {
     expect(q.isTransientSyncError(pgError('PGRST204', "Could not find the 'x' column"))).toBe(false);
     expect(q.isTransientSyncError(pgError('PGRST116', 'JSON object requested, multiple (or no) rows returned'))).toBe(false);
 
-    mocks.updateEvent.mockResolvedValue({ data: null, error: pgError('PGRST003', 'Timed out acquiring connection from connection pool.') });
+    // As PostgREST sends it: the code with a 504.
+    mocks.updateEvent.mockResolvedValue({ data: null, error: Object.assign(pgError('PGRST003', 'Timed out acquiring connection from connection pool.'), { status: 504 }) });
     await q.enqueueMutation('update_event', { eventId: 'real-1', updates: { title: 'x' } });
     for (let i = 0; i < q.MAX_RETRIES + 2; i++) {
       const res = await q.processSyncQueue(undefined, { force: true });

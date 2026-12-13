@@ -7,7 +7,7 @@
  * Every change carries its own id, so sending one twice is harmless. Kept per
  * user under `bw:`, which logout wipes.
  */
-import { isOfflineError } from './offline/networkErrors';
+import { isOfflineError, isServerUnreachable } from './offline/networkErrors';
 import type { NoteAnchor, PersonalNote } from './personalNotes';
 import { OUTBOX_EVENT, readOutbox, writeOutbox } from './rehearsalNotesOutbox';
 
@@ -414,6 +414,12 @@ export function flushLiveOutbox(userId: string, api: LiveOutboxApi, opts?: { for
         if (await notMine()) break;
         const { error } = await send(api, op, userId);
         if (error && isOfflineError(error)) break;
+        // The server can't reach its database (every change would fail): waits,
+        // like no signal, and never counts toward the stuck cap.
+        if (error && isServerUnreachable(error)) {
+          backoff(userId);
+          break;
+        }
         // Refused because the session changed meanwhile: kept for its account, not dropped.
         if (error && (await notMine())) break;
         const same = JSON.stringify(op);
