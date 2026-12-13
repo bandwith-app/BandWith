@@ -31,6 +31,8 @@ const BANDLEADER_SYNC = /CREATE OR REPLACE FUNCTION public\.bw_bandleader_sync\(
 const FOUNDING_GRANT = /CREATE OR REPLACE FUNCTION public\.bw_founding_grant\(\)[\s\S]*?\$function\$;/;
 // And the billing path (224): the webhooks' one writer, service role only.
 const BILLING_APPLY = /CREATE OR REPLACE FUNCTION public\.bw_billing_apply\(p_provider text, p_event jsonb, p_sandbox boolean DEFAULT false\)[\s\S]*?\$function\$;/;
+// And the period-end backstop (241, review 12-13): the daily reconcile job, service role only.
+const BILLING_RECONCILE = /CREATE OR REPLACE FUNCTION public\.bw_billing_reconcile\(\)[\s\S]*?\$function\$;/;
 const withoutTrialStart = (path: string, body: string) =>
   path.endsWith('/164_plan_grants.sql')
     ? body.replace(TRIAL_START, '')
@@ -43,6 +45,9 @@ const withoutTrialStart = (path: string, body: string) =>
           // The payments review (12-13): the same writer again, the whole function only.
           : path.endsWith('/240_billing_paddle_price_payer.sql')
             ? body.replace(BILLING_APPLY, '')
+            // 241: the writer, the sync and the reconcile job, each the whole function only.
+            : path.endsWith('/241_billing_period_end_backstop.sql')
+              ? body.replace(BILLING_APPLY, '').replace(BANDLEADER_SYNC, '').replace(BILLING_RECONCILE, '')
       : body;
 
 describe('160 paid plans', () => {
@@ -99,6 +104,18 @@ describe('160 paid plans', () => {
     expect(body.replace(BILLING_APPLY, '')).not.toMatch(/INSERT\s+INTO|UPDATE\s+\w+\s+SET/i);
     expect(body).toMatch(/REVOKE ALL ON FUNCTION public\.bw_billing_apply\(text, jsonb, boolean\) FROM PUBLIC, anon, authenticated;/);
     expect(body).toMatch(/REVOKE ALL ON FUNCTION public\.bw_billing_sku_for_price\(text\) FROM PUBLIC, anon, authenticated;/);
+    expect(body).not.toMatch(/GRANT EXECUTE/);
+  });
+
+  it('the period-end backstop in 241 (review 12-13): writer, sync and reconcile only, service role only', () => {
+    const path = Object.keys(ALL).find((k) => k.endsWith('/241_billing_period_end_backstop.sql'))!;
+    const body = noComments(ALL[path]);
+    for (const fn of [BILLING_APPLY, BANDLEADER_SYNC, BILLING_RECONCILE]) expect(body).toMatch(fn);
+    const rest = body.replace(BILLING_APPLY, '').replace(BANDLEADER_SYNC, '').replace(BILLING_RECONCILE, '');
+    expect(rest).not.toMatch(/INSERT\s+INTO|UPDATE\s+\w+\s+SET/i);
+    for (const sig of ['bw_billing_apply\\(text, jsonb, boolean\\)', 'bw_bandleader_sync\\(uuid\\)', 'bw_billing_reconcile\\(\\)', 'bw_band_effective_plan\\(uuid, timestamptz\\)']) {
+      expect(body).toMatch(new RegExp(`REVOKE ALL ON FUNCTION public\\.${sig} FROM PUBLIC, anon, authenticated;`));
+    }
     expect(body).not.toMatch(/GRANT EXECUTE/);
   });
 
