@@ -19,6 +19,7 @@ import { installKeyboardInsets } from "./lib/keyboardInsets";
 import { initAppAnalytics } from "./lib/appAnalytics";
 import { installCrashReports } from "./lib/crashReports";
 import { installStaleBuildReload } from "./lib/staleBuildReload";
+import { installWebShell } from "./lib/webShell";
 import { localeReady } from "./lib/i18n";
 import { captureSignupSource } from "./lib/signupSource";
 
@@ -41,6 +42,9 @@ captureSignupSource();
 // A tab left open across a web release reloads onto the new build instead of
 // failing on old file names (web only; src/lib/staleBuildReload.ts).
 installStaleBuildReload();
+// The app shell kept by a service worker on app.bandwith.fun, so it and the
+// gigs saved for offline open with no signal (web only; src/lib/webShell.ts).
+installWebShell();
 // Crash reports (Settings › Privacy & account, on by default): JS errors on every platform, Crashlytics natively.
 installCrashReports();
 // The keyboard's window events (Keyboard plugin, iOS and Android); idle in a browser.

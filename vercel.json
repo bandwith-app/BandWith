@@ -10,6 +10,10 @@
   "ignoreCommand": "case \"$VERCEL_GIT_COMMIT_MESSAGE\" in *\"[deploy]\"*) exit 1 ;; *) exit 0 ;; esac",
   "headers": [
     {
+      "source": "/sw.js",
+      "headers": [{ "key": "Cache-Control", "value": "no-cache" }]
+    },
+    {
       "source": "/((?!academy/|academy$|robots\\.txt$|llms\\.txt$).*)",
       "headers": [{ "key": "X-Robots-Tag", "value": "noindex" }]
     }

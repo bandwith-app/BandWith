@@ -278,6 +278,11 @@ npx vercel@latest rollback status
   ```
   Or use "Undo Rollback" in the dashboard.
 - The same works in the dashboard: Project › Deployments › ⋯ › Instant Rollback / Promote.
+- **Web app shell worker (`/sw.js`, `src/sw/shellWorker.ts`).** It keeps the build's files so the web app opens offline. A rollback is safe: the worker fetches pages network first, so people get the promoted build on their next launch. If the worker itself misbehaves, deploy with the kill switch:
+  ```sh
+  VITE_SHELL_WORKER=off scripts/deploy-web.sh
+  ```
+  That build's `/sw.js` deletes its caches and unregisters itself, and the page unregisters it too (`src/lib/webShell.ts`). Every open copy picks this up on its next launch (the worker is fetched with `updateViaCache: 'none'`, served `no-cache`). Deploy again without the variable to turn it back on.
 
 ### Product site: same, for the `bandwith-site` project
 

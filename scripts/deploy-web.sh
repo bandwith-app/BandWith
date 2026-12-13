@@ -39,6 +39,13 @@ if [ -n "$(git status --porcelain --untracked-files=no -- src academy public ind
 fi
 
 CMD=(npx vercel@latest deploy --prod --yes)
+# Kill switch of the web app shell worker (src/sw/shellWorker.ts): Vercel
+# builds remotely, so the variable goes to that build explicitly.
+#   VITE_SHELL_WORKER=off scripts/deploy-web.sh
+if [ -n "${VITE_SHELL_WORKER:-}" ]; then
+  CMD+=(--build-env "VITE_SHELL_WORKER=$VITE_SHELL_WORKER")
+  echo "Web app shell worker: VITE_SHELL_WORKER=$VITE_SHELL_WORKER" >&2
+fi
 if [ -n "$SKIP_EMULATOR_REASON" ]; then
   echo "WARNING: deploying ${SHA:0:12} to production WITHOUT an emulator check: $SKIP_EMULATOR_REASON" >&2
   CMD+=(--meta "emulatorCheckSkipped=$SKIP_EMULATOR_REASON")
