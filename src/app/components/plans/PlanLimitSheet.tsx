@@ -4,8 +4,8 @@ import { confirmStorageLimit, inLiveMode, onOpenPlanScreen, onPlanLimit, type Pl
 import { invalidatePlan } from '@/lib/usePlan';
 import { startTrial, useTrialOffer } from '@/lib/trial';
 import { limitFor, type Entitlements, type LimitKey } from '@/lib/plans';
-import { planName, storageAmounts } from '@/lib/planText';
-import { intlLocale, useT } from '@/lib/i18n';
+import { firstOfMonthLabel, planName, storageAmounts } from '@/lib/planText';
+import { getLocale, useT } from '@/lib/i18n';
 
 interface Shown {
   hit: PlanLimitHit;
@@ -204,7 +204,7 @@ function nearTitleFor(t: T, key: LimitKey, limit: number | null): string {
 function nearBodyFor(t: T, key: LimitKey, used: number | null, limit: number | null, plan: string | null, now: Date): string {
   switch (key) {
     case 'client_events_month': {
-      const date = new Intl.DateTimeFormat(intlLocale(), { month: 'long', day: 'numeric' }).format(new Date(now.getFullYear(), now.getMonth() + 1, 1));
+      const date = firstOfMonthLabel(new Date(now.getFullYear(), now.getMonth() + 1, 1), getLocale());
       return limit === 1 || limit === null
         ? t('{plan} includes one client event a month. The next one opens on {date}. Pro has no monthly limit on client events.', { plan: plan ?? 'Free', date })
         : t('{plan} includes {limit} client events a month, and this month’s are used. The next ones open on {date}. Pro has no monthly limit on client events.', { plan: plan ?? 'Free', limit: String(limit), date });
