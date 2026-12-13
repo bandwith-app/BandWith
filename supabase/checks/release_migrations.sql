@@ -70,6 +70,8 @@
 -- policies' text and lines of the functions it re-creates; 233 re-creates 178's bw_member_calendar_feed,
 -- 182's bw_member_calendar_event and 210's bw_event_rider_answer: redefined_functions.sql checks
 -- their final bodies; it needs the owner's OK),
+-- 235 (offline review 12-13, A9: a changed setlist makes the copies already reported "not
+-- ready"; a line of its marker and of its song trigger function),
 -- 172 (live before this release), 173 and 170
 -- (one version only, 170 frozen on main: their tables), 177 (no function: a bucket flag), 171 (its
 -- final trigger, read with pg_get_triggerdef).
@@ -224,7 +226,9 @@ marker(m, f, txt) AS (VALUES
   ('231', 'bw_lineup_names', 'AND lower(btrim(pr.full_name)) IS DISTINCT FROM lower(split_part(coalesce(pr.email, ''''), ''@'', 1))'),
   ('232', 'bw_band_invitations', 'THEN left(split_part(bi.email, ''@'', 1), 2) || ''•••@'' || split_part(bi.email, ''@'', 2)'),
   ('233', 'bw_trg_quote_notification_text', 'AND public.bw_is_band_admin(q.band_id, NEW.user_id);'),
-  ('233', 'bw_deputy_request_reply', 'SELECT * INTO v_row FROM public.deputy_requests WHERE token = p_token FOR UPDATE;')
+  ('233', 'bw_deputy_request_reply', 'SELECT * INTO v_row FROM public.deputy_requests WHERE token = p_token FOR UPDATE;'),
+  ('235', 'bw_live_pack_mark_stale', 'AND coalesce(e.event_date, e.date) >= current_date - 1'),
+  ('235', 'bw_trg_live_pack_stale_song', 'WHERE o -> k IS DISTINCT FROM n -> k')
 ),
 -- Where each proof comes from: the PR that owns the migration
 -- (supabase/checks/release-sources.txt; its branch head is what the markers
@@ -282,7 +286,8 @@ source(m, pr) AS (VALUES
   ('242', '#559'),
   ('231', '#556'),
   ('232', '#562'),
-  ('233', '#564')
+  ('233', '#564'),
+  ('235', '#572')
 ),
 marked(m, ok, fns) AS (
   SELECT k.m,
@@ -537,7 +542,10 @@ FROM (VALUES
   ('233', EXISTS (SELECT 1 FROM pg_policies p WHERE p.schemaname = 'public' AND p.tablename = 'event_members' AND p.policyname = 'event_members_delete'
                    AND strpos(p.qual, 'bw_can_manage_event') > 0)
           AND NOT has_function_privilege('anon', 'public.bw_is_band_member(uuid, uuid)', 'EXECUTE'),
-          'policy event_members_delete checks bw_can_manage_event; bw_is_band_member not executable by anon')
+          'policy event_members_delete checks bw_can_manage_event; bw_is_band_member not executable by anon'),
+  -- 235 (offline A9): the copies of a changed setlist no longer count as ready.
+  ('235', EXISTS (SELECT 1 FROM fn WHERE n = 'bw_live_pack_mark_stale'),
+          'function bw_live_pack_mark_stale')
 ) AS v(m, applied, proof)
 LEFT JOIN marked mk ON mk.m = v.m
 LEFT JOIN source src ON src.m = v.m
