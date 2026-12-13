@@ -181,6 +181,15 @@ describe('convertQuoteToEvent', () => {
     expect(notify).not.toHaveBeenCalled();
   });
 
+  it("keeps the quote's client notes out of the gig notes members read (privacy P4)", async () => {
+    setup({ quote: { client_notes: 'Deposit 50%: $1,200', internal_notes: 'Call after 6' } });
+    await convertQuoteToEvent('q1');
+    const insert = log.events.flat().find((c) => c.method === 'insert');
+    const row = insert?.args[0] as { notes: string | null; internal_notes: string | null };
+    expect(row.notes).toBeNull();
+    expect(row.internal_notes).toBe('Call after 6\n\nDeposit 50%: $1,200');
+  });
+
   it('names an untitled gig after the client', async () => {
     setup({ quote: { event_name: null, client_name: 'Rachel Kim' } });
     await convertQuoteToEvent('q1');

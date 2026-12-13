@@ -855,8 +855,11 @@ export const convertQuoteToEvent = async (quoteId: string): Promise<{ data: Quot
           client_email: quote.client_email,
           client_phone: quote.client_phone,
           client_company: quote.client_company,
-          notes: quote.client_notes,
-          internal_notes: quote.internal_notes,
+          // Privacy review 12-13 (P4): the quote's client notes (conditions,
+          // prices) are quote data: into the admins' internal notes, never
+          // the gig notes every member reads.
+          notes: null,
+          internal_notes: [quote.internal_notes, quote.client_notes].map((n) => (n ?? '').trim()).filter(Boolean).join('\n\n') || null,
           quote_id: quoteId,
           ...(user?.id ? { created_by: user.id } : {}),
         })
