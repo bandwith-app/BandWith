@@ -91,10 +91,7 @@ const withQueueLock = <T>(fn: () => Promise<T>): Promise<T> => {
  * goes on (a reload).
  */
 export const withOfflineQueuesHeld = async <T>(fn: () => Promise<T>, waitMs = 6000): Promise<T> => {
-  const passDone = async () => {
-    const until = Date.now() + waitMs;
-    while (isProcessing && Date.now() < until) await new Promise((r) => setTimeout(r, 25));
-  };
+  const passDone = () => syncPassDone(waitMs);
   await passDone();
   try {
     return await withQueueLock(fn);
@@ -537,6 +534,51 @@ const foldUpdateIntoCreate = (create: OfflineMutation, update: OfflineMutation):
 };
 
 let isProcessing = false;
+/** Ids a pass took off the queue (applied, folded, dropped): never handed back by the sign-out. */
+const removedByPass = new Set<string>();
+const noteRemoved = (ids: Iterable<string>) => {
+  for (const id of ids) removedByPass.add(id);
+  // Only the latest matter (a sign-out right after a pass).
+  if (removedByPass.size > 500) {
+    const keep = [...removedByPass].slice(-250);
+    removedByPass.clear();
+    for (const id of keep) removedByPass.add(id);
+  }
+};
+
+/** Resolves once no sync pass is running, or after `waitMs`. */
+const syncPassDone = async (waitMs: number) => {
+  const until = Date.now() + waitMs;
+  while (isProcessing && Date.now() < until) await new Promise((r) => setTimeout(r, 25));
+};
+
+/**
+ * Sign-out: sends the user's queued edits (a few seconds at most) and returns
+ * what is still queued, to be stored again after the sign-out. A pass already
+ * running is waited for first (Codex review 12-13 A8): a second pass returns
+ * at once, and a snapshot taken meanwhile still held the edit being applied,
+ * which was then written back and applied again at the next sign-in.
+ */
+export const takeQueueForSignOut = async (
+  userId: string,
+  waitMs = 6000,
+): Promise<{ key: string; items: OfflineMutation[]; stillUnsent: () => OfflineMutation[] } | null> => {
+  const until = Date.now() + waitMs;
+  const left = () => Math.max(0, until - Date.now());
+  await syncPassDone(left());
+  if (typeof navigator === 'undefined' || navigator.onLine) {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    await Promise.race([processSyncQueue(), new Promise((resolve) => (timer = setTimeout(resolve, left())))]);
+    clearTimeout(timer);
+    await syncPassDone(left());
+  }
+  const key = getOfflineQueueKey(userId);
+  const items = (await readQueue(key)) || [];
+  if (items.length === 0) return null;
+  // Out of time with a pass still sending: what it applies before the
+  // queue is put back is left out then (the caller asks at put-back time).
+  return { key, items, stillUnsent: () => items.filter((m) => !removedByPass.has(m.id)) };
+};
 
 export interface SyncOptions {
   /** Retry rejected mutations now, ignoring their backoff (the user asked to sync). */
@@ -698,6 +740,7 @@ export const processSyncQueue = async (
 
     // Reconcile against what is stored *now*, so mutations enqueued during the
     // sync survive and a queue cleared during the sync (logout) is not revived.
+    noteRemoved(processed);
     await withQueueLock(async () => {
       const stored = await readQueue(key);
       if (stored === null) return;

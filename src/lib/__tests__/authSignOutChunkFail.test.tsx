@@ -52,6 +52,7 @@ vi.mock('../offline/syncQueue', () => ({
   processSyncQueue: async () => {},
   getPendingMutations: async () => [],
   getOfflineQueueKey: (u: string) => `bw:offline_queue:${u}`,
+  takeQueueForSignOut: async () => null,
 }));
 // The chunk fails to load.
 vi.mock('../signOutWipe', () => {

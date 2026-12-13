@@ -116,15 +116,11 @@ const dropAccountLists = (gone: string | null) => {
  */
 const takeUnsyncedQueue = async (
   userId: string | undefined
-): Promise<{ key: string; items: unknown[] } | null> => {
+): Promise<{ key: string; items: unknown[]; stillUnsent?: () => unknown[] } | null> => {
   if (!userId) return null;
   try {
     const q = await import('./offline/syncQueue');
-    if (typeof navigator === 'undefined' || navigator.onLine) {
-      await Promise.race([q.processSyncQueue(), new Promise((resolve) => setTimeout(resolve, 6000))]);
-    }
-    const items = await q.getPendingMutations();
-    return items.length > 0 ? { key: q.getOfflineQueueKey(userId), items } : null;
+    return await q.takeQueueForSignOut(userId);
   } catch {
     return null;
   }
@@ -550,7 +546,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
           // Its chunk not there (offline, an old cache): the clear still runs, a deleted account's lists still go.
           () => clearOfflineCache().then(() => dropAccountLists(gone)),
         )
-        .then(() => (pendingQueue && !gone ? setOfflineItem(pendingQueue.key, pendingQueue.items) : undefined))
+        .then(() => (pendingQueue && !gone ? setOfflineItem(pendingQueue.key, pendingQueue.stillUnsent?.() ?? pendingQueue.items) : undefined))
         .catch(() => {});
     } else if (user?.id) {
       // Still signed in: the device gets this account's pushes again, with
