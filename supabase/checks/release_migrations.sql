@@ -66,6 +66,10 @@
 -- bw_event_payout_prefs: redefined_functions.sql checks its final body; it needs the owner's OK),
 -- 232 (privacy P13/P1, external review 12-13: invitations private, no self-join; a line of the
 -- new bw_band_invitations and the policy that is gone; it needs the owner's OK),
+-- 233 (privacy lows, external review 12-13: small guards on doors the app never uses; the
+-- policies' text and lines of the functions it re-creates; 233 re-creates 178's bw_member_calendar_feed,
+-- 182's bw_member_calendar_event and 210's bw_event_rider_answer: redefined_functions.sql checks
+-- their final bodies; it needs the owner's OK),
 -- 172 (live before this release), 173 and 170
 -- (one version only, 170 frozen on main: their tables), 177 (no function: a bucket flag), 171 (its
 -- final trigger, read with pg_get_triggerdef).
@@ -218,7 +222,9 @@ marker(m, f, txt) AS (VALUES
   ('242', 'bw_quote_link_mark_sent', 'PERFORM public.bw_client_send_lock(v_band);'),
   ('231', 'bw_shares_event', 'AND public.bw_is_band_member(e.band_id, b.user_id)'),
   ('231', 'bw_lineup_names', 'AND lower(btrim(pr.full_name)) IS DISTINCT FROM lower(split_part(coalesce(pr.email, ''''), ''@'', 1))'),
-  ('232', 'bw_band_invitations', 'THEN left(split_part(bi.email, ''@'', 1), 2) || ''•••@'' || split_part(bi.email, ''@'', 2)')
+  ('232', 'bw_band_invitations', 'THEN left(split_part(bi.email, ''@'', 1), 2) || ''•••@'' || split_part(bi.email, ''@'', 2)'),
+  ('233', 'bw_trg_quote_notification_text', 'AND public.bw_is_band_admin(q.band_id, NEW.user_id);'),
+  ('233', 'bw_deputy_request_reply', 'SELECT * INTO v_row FROM public.deputy_requests WHERE token = p_token FOR UPDATE;')
 ),
 -- Where each proof comes from: the PR that owns the migration
 -- (supabase/checks/release-sources.txt; its branch head is what the markers
@@ -275,7 +281,8 @@ source(m, pr) AS (VALUES
   ('240', '#554'),
   ('242', '#559'),
   ('231', '#556'),
-  ('232', '#562')
+  ('232', '#562'),
+  ('233', '#564')
 ),
 marked(m, ok, fns) AS (
   SELECT k.m,
@@ -525,7 +532,12 @@ FROM (VALUES
   ('232', NOT EXISTS (SELECT 1 FROM pg_policies p WHERE p.schemaname = 'public' AND p.tablename = 'band_members' AND p.policyname = 'Users can join via invitation')
           AND EXISTS (SELECT 1 FROM pg_proc pp WHERE pp.pronamespace = 'public'::regnamespace AND pp.proname = 'bw_band_invitations'
                        AND 'email_hidden' = ANY (pp.proargnames)),
-          'policy "Users can join via invitation" gone; bw_band_invitations returns email_hidden')
+          'policy "Users can join via invitation" gone; bw_band_invitations returns email_hidden'),
+  -- 233 (privacy lows): only a gig's managers remove lineup rows; the membership helpers are not anon's.
+  ('233', EXISTS (SELECT 1 FROM pg_policies p WHERE p.schemaname = 'public' AND p.tablename = 'event_members' AND p.policyname = 'event_members_delete'
+                   AND strpos(p.qual, 'bw_can_manage_event') > 0)
+          AND NOT has_function_privilege('anon', 'public.bw_is_band_member(uuid, uuid)', 'EXECUTE'),
+          'policy event_members_delete checks bw_can_manage_event; bw_is_band_member not executable by anon')
 ) AS v(m, applied, proof)
 LEFT JOIN marked mk ON mk.m = v.m
 LEFT JOIN source src ON src.m = v.m
