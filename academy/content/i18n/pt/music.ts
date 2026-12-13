@@ -2037,7 +2037,7 @@ const music: AreaText = {
         },
         {
           type: "devices",
-          rows: [{ devices: ["web"], text: "Na web, o app precisa de internet para abrir, então não dá para usá-lo sem sinal. Use o app de celular ou tablet no palco." }],
+          rows: [{ devices: ["web"], text: "Na web, o app também abre sem sinal, num computador onde você já o usou, e mostra o que salvou da última vez. Arquivos e sincronização por Bluetooth só existem nos apps de celular e tablet: use esses no palco." }],
         },
         { type: "shot", id: "live-pack-consent", caption: "A pergunta na primeira vez: Baixar e deixar automático, Só este show ou Agora não." },
         { type: "shot", id: "live-offline-ready", caption: "Embaixo da setlist: Pronto offline e, para os admins, quantos membros estão prontos." },

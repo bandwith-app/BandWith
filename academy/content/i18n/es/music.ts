@@ -1901,7 +1901,7 @@ const music: AreaText = {
         },
         {
           type: "devices",
-          rows: [{ devices: ["web"], text: "En la web la app necesita internet para abrirse, así que no se puede usar sin señal. En el escenario, usa la app de móvil o de tablet." }],
+          rows: [{ devices: ["web"], text: "En la web la app también se abre sin señal, en un ordenador donde ya la usaste, y muestra lo que guardó la última vez. Los archivos y la sincronización por Bluetooth solo están en las apps de móvil y tablet: en el escenario, usa esas." }],
         },
         { type: "shot", id: "live-pack-consent", caption: "La pregunta de la primera vez: Descargar y dejarlo automático, Solo este bolo o Ahora no." },
         { type: "shot", id: "live-offline-ready", caption: "Debajo de la setlist: Listo sin conexión y, para los admins, cuántos miembros están listos." },

@@ -2037,7 +2037,7 @@ const music: AreaText = {
         },
         {
           type: "devices",
-          rows: [{ devices: ["web"], text: "Im Web braucht die App Internet zum Öffnen, daher lässt sie sich ohne Empfang nicht nutzen. Nimm auf der Bühne die App für Handy oder Tablet." }],
+          rows: [{ devices: ["web"], text: "Im Web öffnet sich die App auch ohne Empfang, auf einem Computer, auf dem du sie schon benutzt hast, und zeigt, was sie zuletzt gespeichert hat. Dateien und Bluetooth-Sync gibt es nur in den Apps für Handy und Tablet: Nimm auf der Bühne diese." }],
         },
         { type: "shot", id: "live-pack-consent", caption: "Die Frage beim ersten Mal: Laden und automatisch lassen, Nur diesen Gig oder Nicht jetzt." },
         { type: "shot", id: "live-offline-ready", caption: "Unter der Setlist: Offline bereit und, für Admins, wie viele Mitglieder bereit sind." },

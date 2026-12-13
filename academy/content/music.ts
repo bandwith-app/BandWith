@@ -2047,7 +2047,7 @@ const music: AreaModule = {
         },
         {
           type: "devices",
-          rows: [{ devices: ["web"], text: "On the web the app needs the internet to open, so it can't be used with no signal. Use the phone or tablet app on stage." }],
+          rows: [{ devices: ["web"], text: "On the web the app also opens without signal, on a computer where you have already used it, and shows what it saved last time. Files and Bluetooth sync are only in the phone and tablet apps: use those on stage." }],
         },
         { type: "shot", id: "live-pack-consent", caption: "The question the first time: Download and keep it automatic, Only this gig or Not now." },
         { type: "shot", id: "live-offline-ready", caption: "Under the setlist: Offline ready, and for admins how many members are ready." },

@@ -2037,7 +2037,7 @@ const music: AreaText = {
         },
         {
           type: "devices",
-          rows: [{ devices: ["web"], text: "Sul web l’app ha bisogno di internet per aprirsi, quindi non si può usare senza campo. Sul palco usa l’app per telefono o tablet." }],
+          rows: [{ devices: ["web"], text: "Sul web l’app si apre anche senza campo, su un computer dove l’hai già usata, e mostra quello che ha salvato l’ultima volta. File e sincronizzazione Bluetooth ci sono solo nelle app per telefono e tablet: sul palco usa quelle." }],
         },
         { type: "shot", id: "live-pack-consent", caption: "La domanda della prima volta: Scarica e lascia automatico, Solo questa serata o Non ora." },
         { type: "shot", id: "live-offline-ready", caption: "Sotto la scaletta: Pronto offline e, per gli admin, quanti membri sono pronti." },
