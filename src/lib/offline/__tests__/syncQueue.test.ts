@@ -194,7 +194,7 @@ describe('fix 2: mutations enqueued during a sync', () => {
     const syncing = q.processSyncQueue();
     await vi.waitFor(() => expect(mocks.updateEvent).toHaveBeenCalled());
     // Sign-out starts while the update is on its way.
-    const taking = q.takeQueueForSignOut('u-1');
+    const taking = q.takeQueueForSignOut(USER);
     await new Promise((r) => setTimeout(r, 50));
     release();
     await syncing;
@@ -202,12 +202,28 @@ describe('fix 2: mutations enqueued during a sync', () => {
     expect(mocks.updateEvent).toHaveBeenCalledTimes(1);
   });
 
+  it('A8: out of time while the pass is still sending: what it applies before the put-back is left out', async () => {
+    await q.enqueueMutation('update_event', { eventId: 'real-1', updates: { title: 'Rooftop' } });
+    let release!: () => void;
+    mocks.updateEvent.mockImplementationOnce(
+      () => new Promise((resolve) => { release = () => resolve({ data: { id: 'real-1' }, error: null }); })
+    );
+    const syncing = q.processSyncQueue();
+    await vi.waitFor(() => expect(mocks.updateEvent).toHaveBeenCalled());
+    const taken = await q.takeQueueForSignOut(USER, 60);
+    expect(taken?.items).toHaveLength(1);
+    release();
+    await syncing;
+    expect(taken?.stillUnsent()).toEqual([]);
+  });
+
   it('A8: what still could not be sent is handed back for the next sign-in', async () => {
     mocks.updateEvent.mockResolvedValue({ data: null, error: new Error('Failed to fetch') });
     await q.enqueueMutation('update_event', { eventId: 'real-1', updates: { title: 'Rooftop' } });
-    const taken = await q.takeQueueForSignOut('u-1');
+    const taken = await q.takeQueueForSignOut(USER);
     expect(taken?.items).toHaveLength(1);
-    expect(taken?.key).toBe(q.getOfflineQueueKey('u-1'));
+    expect(taken?.stillUnsent()).toHaveLength(1);
+    expect(taken?.key).toBe(q.getOfflineQueueKey(USER));
   });
 
   it('does not resurrect a queue that was cleared (logout) during the sync', async () => {

@@ -510,6 +510,17 @@ const foldUpdateIntoCreate = (create: OfflineMutation, update: OfflineMutation):
 };
 
 let isProcessing = false;
+/** Ids a pass took off the queue (applied, folded, dropped): never handed back by the sign-out. */
+const removedByPass = new Set<string>();
+const noteRemoved = (ids: Iterable<string>) => {
+  for (const id of ids) removedByPass.add(id);
+  // Only the latest matter (a sign-out right after a pass).
+  if (removedByPass.size > 500) {
+    const keep = [...removedByPass].slice(-250);
+    removedByPass.clear();
+    for (const id of keep) removedByPass.add(id);
+  }
+};
 
 /** Resolves once no sync pass is running, or after `waitMs`. */
 const syncPassDone = async (waitMs: number) => {
@@ -527,16 +538,22 @@ const syncPassDone = async (waitMs: number) => {
 export const takeQueueForSignOut = async (
   userId: string,
   waitMs = 6000,
-): Promise<{ key: string; items: OfflineMutation[] } | null> => {
+): Promise<{ key: string; items: OfflineMutation[]; stillUnsent: () => OfflineMutation[] } | null> => {
   const until = Date.now() + waitMs;
   const left = () => Math.max(0, until - Date.now());
   await syncPassDone(left());
   if (typeof navigator === 'undefined' || navigator.onLine) {
-    await Promise.race([processSyncQueue(), new Promise((resolve) => setTimeout(resolve, left()))]);
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    await Promise.race([processSyncQueue(), new Promise((resolve) => (timer = setTimeout(resolve, left())))]);
+    clearTimeout(timer);
     await syncPassDone(left());
   }
-  const items = (await getPendingMutations()) || [];
-  return items.length > 0 ? { key: getOfflineQueueKey(userId), items } : null;
+  const key = getOfflineQueueKey(userId);
+  const items = (await readQueue(key)) || [];
+  if (items.length === 0) return null;
+  // Out of time with a pass still sending: what it applies before the
+  // queue is put back is left out then (the caller asks at put-back time).
+  return { key, items, stillUnsent: () => items.filter((m) => !removedByPass.has(m.id)) };
 };
 
 export interface SyncOptions {
@@ -699,6 +716,7 @@ export const processSyncQueue = async (
 
     // Reconcile against what is stored *now*, so mutations enqueued during the
     // sync survive and a queue cleared during the sync (logout) is not revived.
+    noteRemoved(processed);
     await withQueueLock(async () => {
       const stored = await readQueue(key);
       if (stored === null) return;
