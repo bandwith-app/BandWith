@@ -14,6 +14,7 @@ import { Capacitor } from '@capacitor/core';
 import { cleanupPresence } from './services/presence';
 import { clearOfflineCache as clearOfflineCacheOf, getOfflineItem, setOfflineItem, getCacheKey } from './offline/storage';
 import { clearStageCache, setStageCacheUser } from './stageBleNative';
+import { forgetPlans, setPlanUser } from './usePlan';
 import { flushQueuedPushRevocations, forgetPushAccount, subscribeToPush, unregisterPushToken } from './services/pushNotifications';
 import { clearRecoveryProof, hasAnyRecoveryProof, hasRecoveryProof, updatePasswordForProvenAccount } from './recoveryProof';
 import { syncAppBadge } from './services/appBadge';
@@ -269,6 +270,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
           setSession(session);
           setUser(session.user);
           setStageCacheUser(session.user.id);
+          setPlanUser(session.user.id);
           const cachedProfile = await getOfflineItem<Profile>(getCacheKey(session.user.id, 'global', 'user_profile'));
           if (cachedProfile) {
             setProfile(cachedProfile);
@@ -336,6 +338,9 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
       // Expired or revoked (not only the sign-out button): the same clean-up as the button's.
       if (event === 'SIGNED_OUT') clearStageCache();
       setStageCacheUser(session?.user?.id);
+      // The band plans on the device are per account (Codex review F17): gone with the session.
+      if (event === 'SIGNED_OUT') forgetPlans();
+      else setPlanUser(session?.user?.id);
 
       // Quick sign-in keeps the refresh token, which Supabase rotates.
       if ((event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED') && session && Capacitor.isNativePlatform()) {
@@ -533,6 +538,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
       clearRecoveryProof();
       setSession(null);
       clearStageCache();
+      forgetPlans();
       // Refused notes stay for this account (#296 round 8): read before the clear, put back after.
       // Awaited, every step (main, three-way sign-out with #287/#292): nothing of it runs after this
       // returns, so what follows (a deleted account's discardAccountWrites) always comes last.

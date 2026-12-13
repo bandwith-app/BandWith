@@ -1,8 +1,9 @@
 import { describe, expect, it, vi } from 'vitest';
 
-vi.mock('@/lib/supabase', () => ({ supabase: {}, isDemoMode: false }));
+const invoke = vi.fn();
+vi.mock('@/lib/supabase', () => ({ supabase: { functions: { invoke: (...a: unknown[]) => invoke(...a) } }, isDemoMode: false }));
 
-import { checkoutHere, checkoutOpen, checkoutRefusal, parseCheckoutOffer, sandboxNoteShown } from '../checkout';
+import { checkoutHere, checkoutOpen, checkoutRefusal, openCheckout, parseCheckoutOffer, sandboxNoteShown } from '../checkout';
 
 // The app's tsconfig has no Node types, hence the loose import.
 const NODE_FS = 'node:fs';
@@ -54,5 +55,33 @@ describe('checkout (L7): the server decides, the app only shows', () => {
     const at = src.indexOf("t('Test checkout (sandbox)')");
     expect(at).toBeGreaterThan(-1);
     expect(src.slice(Math.max(0, at - 160), at)).toMatch(/sandboxNoteShown\(buyPlans\)\s*&&\s*<span[^>]*>\{$/);
+  });
+});
+
+/**
+ * Codex review F18 (12-13): Paddle is initialised once per client token,
+ * with the first checkout's callback, so a second checkout in the same
+ * session refreshed the FIRST band when it was paid. The callback of the
+ * checkout that is open now runs.
+ */
+describe('checkout: the paid band is the one refreshed', () => {
+  it('a second checkout in the same session calls its own onDone', async () => {
+    let callback: ((e: { name?: string }) => void) | null = null;
+    const paddle = {
+      Environment: { set: vi.fn() },
+      Initialize: vi.fn((o: { eventCallback: (e: { name?: string }) => void }) => (callback = o.eventCallback)),
+      Checkout: { open: vi.fn() },
+    };
+    (window as unknown as { Paddle: unknown }).Paddle = paddle;
+    invoke.mockResolvedValue({ data: { priceId: 'pri_1', clientToken: 'tok', customData: {} }, error: null });
+    const first = vi.fn();
+    const second = vi.fn();
+    await openCheckout('band-1', 'pro', 'month', first);
+    await openCheckout('band-2', 'pro', 'month', second);
+    expect(paddle.Initialize).toHaveBeenCalledTimes(1);
+    callback!({ name: 'checkout.completed' });
+    expect(second).toHaveBeenCalledTimes(1);
+    expect(first).not.toHaveBeenCalled();
+    delete (window as unknown as { Paddle?: unknown }).Paddle;
   });
 });
