@@ -1034,6 +1034,9 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
       },
       eventType: (eventType || (modalCategory === 'quote' ? 'wedding' : 'club')) as EventType,
       _originalEventType: editingEvent?.eventType || eventType || 'club',
+      // The lineup this edit started from: offline, only the change from it
+      // is replayed (Codex review 12-13 A3).
+      ...(isEditing && editingEvent?.memberUserIds ? { _loadedMemberIds: [...editingEvent.memberUserIds] } : {}),
       performanceType,
       setting: isEditing && !settingTouchedRef.current ? (editingEvent?.indoorOutdoor ?? null) : setting,
       members: membersWithUserIds,

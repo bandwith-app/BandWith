@@ -544,8 +544,13 @@ const LineupSheet: React.FC<SheetBase & { lineup: ResolvedMember[]; currentUserI
   }, [lineup]);
   const [selected, setSelected] = useState<string[]>(initial.ids);
   const [fees, setFees] = useState<Record<string, string>>(initial.fees);
+  // The lineup as the sheet opened: the base of the change. The live list
+  // can move while the sheet is open (another admin's edit); the change is
+  // still the one made from what was shown (Codex review 12-13 A3).
+  const openedIds = useRef<string[]>(initial.ids);
   useEffect(() => {
     if (!open) return;
+    openedIds.current = initial.ids;
     setSelected(initial.ids);
     setFees(initial.fees);
     setError(null);
@@ -596,7 +601,7 @@ const LineupSheet: React.FC<SheetBase & { lineup: ResolvedMember[]; currentUserI
     });
   };
 
-  const known = new Set(initial.ids);
+  const known = new Set(openedIds.current);
   const feesUnknown = lineup.some((m) => m.feeUnknown);
   // 05 #5: the real fees came in while the sheet was open (back online):
   // the musicians already on the lineup start from them, not the zeros shown.
@@ -644,7 +649,7 @@ const LineupSheet: React.FC<SheetBase & { lineup: ResolvedMember[]; currentUserI
       error={kind === 'gig' && feesUnknown ? t('The fees could not be loaded, so the lineup cannot be saved yet. Try again when you are back online.') : error}
       onSave={() => {
         if (kind === 'gig' && feesUnknown) return;
-        run(() => api.saveLineup(wanted, feePatch, tbd));
+        run(() => api.saveLineup(wanted, feePatch, tbd, openedIds.current));
       }}
     >
       {kind === 'gig' && rosterIds.length > 1 && (
@@ -741,8 +746,13 @@ const FeeSheet: React.FC<SheetBase & { lineup: ResolvedMember[]; agreed?: Agreed
   // F1 (D5): a gig off its accepted quote says why (kept in the internal notes).
   const savedReason = feeNoteOf(event.internalNotes) ?? '';
   const [reason, setReason] = useState(savedReason);
+  // Who the sheet opened with: only their fees are saved. Someone added
+  // while it is open keeps their own fee (A3: it was saved as 0, and on
+  // replay they were part of the stale list).
+  const openedIds = useRef<string[]>(members.map((m) => m.userId));
   useEffect(() => {
     if (!open) return;
+    openedIds.current = members.map((m) => m.userId);
     setTbd(wasTbd);
     setFees(initial.fees);
     setExtra(initial.extra);
@@ -762,7 +772,7 @@ const FeeSheet: React.FC<SheetBase & { lineup: ResolvedMember[]; agreed?: Agreed
     feesWereUnknown.current = feesUnknown;
   }, [open, feesUnknown, initial]);
 
-  const memberFee = (id: string) => (tbd ? 0 : amountOf(fees[id]));
+  const memberFee = (id: string) => (tbd ? 0 : amountOf(id in fees ? fees[id] : initial.fees[id]));
   const feesChanged = members.some((m) => memberFee(m.userId) !== amountOf(initial.fees[m.userId]));
   const feePatch = gigFeePatch({
     memberFees: members.map((m) => memberFee(m.userId)),
@@ -789,9 +799,13 @@ const FeeSheet: React.FC<SheetBase & { lineup: ResolvedMember[]; agreed?: Agreed
       feesChanged
         ? api.saveLineup(
             // Same people, new fees: roles and answers stay as they are.
-            members.map((m) => ({ user_id: m.userId, fee: memberFee(m.userId), status: 'pending' })),
+            members
+              .filter((m) => openedIds.current.includes(m.userId))
+              .map((m) => ({ user_id: m.userId, fee: memberFee(m.userId), status: 'pending' })),
             eventPatch,
             tbd,
+            // Same people: nobody added meanwhile is removed by a fee edit (A3).
+            openedIds.current,
           )
         : api.saveFields(eventPatch),
     );

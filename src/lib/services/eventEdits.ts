@@ -52,6 +52,12 @@ export interface LineupEditContext {
   actorId: string;
   actorName: string;
   feeTbd?: boolean;
+  /**
+   * The lineup (user ids) the editor showed. Only the change made from it is
+   * saved, online and from the offline queue (Codex review 12-13 A3): someone
+   * another admin added meanwhile is not removed.
+   */
+  loadedIds?: string[];
 }
 
 /**
@@ -66,20 +72,21 @@ export async function saveLineupEdit(
   eventPatch: Record<string, unknown> | null,
 ): Promise<EditSaveResult & { added: string[]; removed: string[] }> {
   const none = { added: [] as string[], removed: [] as string[] };
-  if (offlineNow()) return { ...(await queueEdit(ctx.eventId, eventPatch || {}, ctx.title, { lineup: wanted })), ...none };
+  const queued = (): QueuedEventExtras => ({ lineup: wanted, ...(ctx.loadedIds ? { lineupBase: ctx.loadedIds } : {}) });
+  if (offlineNow()) return { ...(await queueEdit(ctx.eventId, eventPatch || {}, ctx.title, queued())), ...none };
 
   const { data: existingRows, error: readErr } = await supabase
     .from('event_members')
     .select('user_id, status, role')
     .eq('event_id', ctx.eventId);
   if (readErr) {
-    if (isOfflineError(readErr)) return { ...(await queueEdit(ctx.eventId, eventPatch || {}, ctx.title, { lineup: wanted })), ...none };
+    if (isOfflineError(readErr)) return { ...(await queueEdit(ctx.eventId, eventPatch || {}, ctx.title, queued())), ...none };
     return { error: new Error(readErr.message), ...none };
   }
   const existing = (existingRows || []) as { user_id: string; status?: string | null; role?: string | null }[];
   const statusOf = new Map(existing.map((r) => [r.user_id, r.status]));
   const roleOf = new Map(existing.map((r) => [r.user_id, r.role ?? null]));
-  const diff = lineupDiff(existing, wanted);
+  const diff = lineupDiff(existing, wanted, ctx.loadedIds);
   const removed = diff.removed;
   // No role given: the one already on the lineup stays.
   const rows = diff.rows.map((r) => (r.role === undefined ? { ...r, role: roleOf.get(r.user_id) ?? null } : r));

@@ -17,7 +17,8 @@ export interface OverviewEditApi {
   /** One card's event fields (null: nothing changed). Resolves an error message, or null when saved. */
   saveFields: (patch: Record<string, unknown> | null) => Promise<string | null>;
   /** The whole lineup after the edit, and the gig fee that follows it. */
-  saveLineup: (wanted: LineupRow[], eventPatch: Record<string, unknown> | null, feeTbd?: boolean) => Promise<string | null>;
+  /** `loadedIds`: the lineup the sheet showed (only the change from it is saved, A3). */
+  saveLineup: (wanted: LineupRow[], eventPatch: Record<string, unknown> | null, feeTbd?: boolean, loadedIds?: string[]) => Promise<string | null>;
   saveTasks: (drafts: EventTaskDraft[], originalIds: string[]) => Promise<string | null>;
   /** One later date of a series to a new date, that date only (Claude #297 round 3). */
   moveDateOnly?: (values: { title: string; date: string; startTime: string; endTime: string; clientId?: string }) => Promise<string | null>;
@@ -69,7 +70,7 @@ export function useOverviewEdit(opts: {
   );
 
   const saveLineup = useCallback<OverviewEditApi['saveLineup']>(
-    async (wanted, eventPatch, feeTbd) => {
+    async (wanted, eventPatch, feeTbd, loadedIds) => {
       if (!event.eventId || !event.band_id) return t('Could not save the lineup.');
       const user = auth?.user;
       const actorId = currentUserId || user?.id || '';
@@ -90,6 +91,7 @@ export function useOverviewEdit(opts: {
             actorId,
             actorName,
             feeTbd,
+            loadedIds,
           },
           wanted,
           eventPatch,
