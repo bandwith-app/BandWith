@@ -6,6 +6,11 @@
  *
  * Unknown (offline, first launch, not a member) is null: the app then never
  * blocks anything; the server decides (P2).
+ *
+ * Kept per account and per band (Codex review F17, 12-13): on a shared phone
+ * or tablet the next person never sees the previous one's plan details
+ * (admin, payer, source). AuthContext names the account (`setPlanUser`) and
+ * forgets every stored plan at sign-out (`forgetPlans`).
  */
 import { useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
@@ -13,18 +18,65 @@ import { onAppResume } from '@/lib/appResume';
 import { parseEntitlements, type Entitlements } from '@/lib/plans';
 
 const TTL_MS = 10 * 60_000;
-const storeKey = (bandId: string) => `bw-plan:${bandId}`;
+const PREFIX = 'bw-plan:';
+/** The signed-in account; without one nothing is kept on the device. */
+let planUser: string | null = null;
+/** Bumped when the account changes: an answer asked for the previous one is dropped. */
+let generation = 0;
+const storeKey = (bandId: string) => (planUser ? `${PREFIX}${planUser}:${bandId}` : null);
 const cache = new Map<string, { at: number; ent: Entitlements }>();
 const inflight = new Map<string, Promise<Entitlements | null>>();
-const listeners = new Set<(bandId: string, ent: Entitlements | null) => void>();
+/** `bandId` null: every band (the account changed). */
+const listeners = new Set<(bandId: string | null, ent: Entitlements | null) => void>();
 
 const readStored = (bandId: string): Entitlements | null => {
+  const key = storeKey(bandId);
+  if (!key) return null;
   try {
-    return parseEntitlements(JSON.parse(localStorage.getItem(storeKey(bandId)) || 'null'));
+    return parseEntitlements(JSON.parse(localStorage.getItem(key) || 'null'));
   } catch {
     return null;
   }
 };
+
+/** Stored plans to drop: every one, or (keep set) all but this account's. */
+const dropStored = (keep: string | null) => {
+  try {
+    const own = keep ? `${PREFIX}${keep}:` : null;
+    Array.from({ length: localStorage.length }, (_, i) => localStorage.key(i) ?? '')
+      .filter((k) => k.startsWith(PREFIX) && (!own || !k.startsWith(own)))
+      .forEach((k) => localStorage.removeItem(k));
+  } catch {
+    /* storage blocked: nothing kept anyway */
+  }
+};
+
+const resetMemory = () => {
+  cache.clear();
+  inflight.clear();
+  generation += 1;
+  listeners.forEach((l) => l(null, null));
+};
+
+/**
+ * The account signed in on this device (null: none). Another account drops
+ * the previous one's plans, in memory and on the device; the same account
+ * keeps them (offline next launch). Older builds' band-only keys always go.
+ */
+export function setPlanUser(userId: string | null | undefined): void {
+  const next = userId || null;
+  dropStored(next);
+  if (next === planUser) return;
+  planUser = next;
+  resetMemory();
+}
+
+/** Sign-out: no plan of any account stays on the device. */
+export function forgetPlans(): void {
+  planUser = null;
+  dropStored(null);
+  resetMemory();
+}
 
 /** The newest known plan for a band (memory, then the device), without asking the server. */
 export const knownPlan = (bandId: string | null | undefined): Entitlements | null =>
@@ -50,23 +102,27 @@ export async function fetchBandPlan(bandId: string, force = false): Promise<Enti
   if (!force && hit && Date.now() - hit.at < TTL_MS) return hit.ent;
   const running = inflight.get(bandId);
   if (running) return running;
+  const asked = generation;
   const p = (async () => {
     try {
       const { data, error } = await supabase.rpc('bw_band_entitlements', { p_band_id: bandId });
+      // Asked for an account that has signed out since: not this one's answer.
+      if (asked !== generation) return knownPlan(bandId);
       const ent = error ? null : parseEntitlements(data);
       if (!ent) return knownPlan(bandId);
       cache.set(bandId, { at: Date.now(), ent });
+      const key = storeKey(bandId);
       try {
-        localStorage.setItem(storeKey(bandId), JSON.stringify(toServerShape(ent)));
+        if (key) localStorage.setItem(key, JSON.stringify(toServerShape(ent)));
       } catch {
         /* storage blocked: memory only */
       }
       listeners.forEach((l) => l(bandId, ent));
       return ent;
     } catch {
-      return knownPlan(bandId);
+      return asked === generation ? knownPlan(bandId) : null;
     } finally {
-      inflight.delete(bandId);
+      if (asked === generation) inflight.delete(bandId);
     }
   })();
   inflight.set(bandId, p);
@@ -92,8 +148,14 @@ export function usePlan(bandId: string | null | undefined): Entitlements | null 
         if (alive) setEnt(e);
       });
     load();
-    const onChange = (id: string, e: Entitlements | null) => {
-      if (alive && id === bandId) setEnt(e);
+    const onChange = (id: string | null, e: Entitlements | null) => {
+      if (!alive) return;
+      if (id === bandId) setEnt(e);
+      // Another account: nothing of the previous one shows, this one's is asked.
+      else if (id === null) {
+        setEnt(null);
+        load();
+      }
     };
     listeners.add(onChange);
     const offResume = onAppResume(load);

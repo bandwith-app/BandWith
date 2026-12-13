@@ -121,6 +121,12 @@ function loadPaddle(): Promise<PaddleJs> {
 }
 
 let initializedWith: string | null = null;
+/**
+ * The checkout open now. Paddle keeps the callback of its first Initialize,
+ * so it reads this instead of the first checkout's `onDone`: a second band
+ * paid in the same session is the one refreshed (Codex review F18, 12-13).
+ */
+let openOnDone: (() => void) | null = null;
 
 /**
  * Opens Paddle's checkout for this band and plan. `onDone` runs when Paddle
@@ -142,12 +148,13 @@ export async function openCheckout(bandId: string, plan: PaidPlan, period: Perio
       return { error: checkoutRefusal(reason) };
     }
     const paddle = await loadPaddle();
+    openOnDone = onDone;
     if (initializedWith !== res.clientToken) {
       if (res.environment === 'sandbox') paddle.Environment.set('sandbox');
       paddle.Initialize({
         token: res.clientToken,
         eventCallback: (e) => {
-          if (e?.name === 'checkout.completed') onDone();
+          if (e?.name === 'checkout.completed') openOnDone?.();
         },
       });
       initializedWith = res.clientToken;
