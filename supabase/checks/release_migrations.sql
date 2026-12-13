@@ -265,7 +265,7 @@ source(m, pr) AS (VALUES
   ('223', '#482'),
   ('229', '#508'),
   ('240', '#554'),
-  ('242', '#PENDING')
+  ('242', '#559')
 ),
 marked(m, ok, fns) AS (
   SELECT k.m,
