@@ -216,6 +216,13 @@ export interface BandInvitation {
   inviterName: string | null;
   /** They already have a BandWith account: the invite shows in their app. */
   hasAccount: boolean;
+  /**
+   * 232 (privacy P13): `email` is masked ("ni•••@…") because they have an
+   * account; send it again by its id, never by that text.
+   */
+  emailHidden: boolean;
+  /** Their name, when the address is hidden. */
+  inviteeName: string | null;
 }
 
 /** The invite link someone opens to join (same as the email's). */
@@ -248,6 +255,8 @@ export async function listBandInvitations(bandId: string): Promise<{ invites: Ba
       token: row.token,
       inviterName: row.inviter_name ?? null,
       hasAccount: !!row.has_account,
+      emailHidden: !!row.email_hidden,
+      inviteeName: row.invitee_name ?? null,
     })),
   };
 }
@@ -273,11 +282,13 @@ export async function inviteToBand(input: {
   /** Either an email, or the id of an existing user from member search. */
   email?: string;
   userId?: string;
+  /** "Send again" for an invite of the band's list whose address is hidden (232). */
+  invitationId?: string;
   role?: 'admin' | 'member';
   inviterName?: string;
 }): Promise<InviteToBandResult> {
   const { data, error } = await supabase.functions.invoke('invite-member', {
-    body: { bandId: input.bandId, email: input.email, userId: input.userId, role: input.role ?? 'member' },
+    body: { bandId: input.bandId, email: input.email, userId: input.userId, invitationId: input.invitationId, role: input.role ?? 'member' },
   });
   if (error) throw error;
   if (!data?.success) throw new Error(data?.error || 'Could not send the invite');
