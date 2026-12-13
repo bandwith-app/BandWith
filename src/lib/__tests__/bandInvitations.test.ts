@@ -34,13 +34,24 @@ describe('band invitations for admins', () => {
         id: 'i1', email: 'salvo@example.com', role: 'admin', status: 'waiting',
         sentAt: '2026-11-18T19:02:00Z', expiresAt: '2026-11-25T19:02:00Z', emailSent: true,
         token: '1bd24b4e-07f5-499d-bdb7-2092a2c157e7', inviterName: 'Gianluca', hasAccount: false,
+        emailHidden: false, inviteeName: null,
       },
       {
         id: 'i2', email: 'late@example.com', role: 'member', status: 'expired',
         sentAt: '2026-11-01T10:00:00Z', expiresAt: '2026-11-08T10:00:00Z', emailSent: false,
         token: 't2', inviterName: null, hasAccount: true,
+        emailHidden: false, inviteeName: null,
       },
     ]);
+  });
+
+  it('an account\'s address comes masked, with the name (232, privacy P13)', async () => {
+    rpc.mockResolvedValue({
+      data: [{ id: 'i3', email: 'ni•••@example.com', role: 'member', status: 'pending', created_at: '2026-12-13T10:00:00Z', expires_at: '2026-12-20T10:00:00Z', email_sent_at: null, token: 't3', inviter_name: null, has_account: true, email_hidden: true, invitee_name: 'Nina New' }],
+      error: null,
+    });
+    const res = await listBandInvitations('band-1');
+    expect(res.invites[0]).toMatchObject({ email: 'ni•••@example.com', emailHidden: true, inviteeName: 'Nina New' });
   });
 
   it('says "not available yet" when the server has no list (before 166)', async () => {
