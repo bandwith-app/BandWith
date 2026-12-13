@@ -106,6 +106,10 @@ export function nudgeTempo(state: PlayheadState, timeline: Timeline, bpm: number
   const scale = pos.before || pos.done ? 1 : timeline.bars[pos.bar]?.tempo ?? 1;
   const base = { ...state, seq: nextSeq(state.seq), bpm: bpm / scale };
   if (pos.before || pos.done) return base;
-  const [bar, ticks] = onBeat(timeline, pos.bar + pos.phase);
+  let [bar, ticks] = onBeat(timeline, pos.bar + pos.phase);
+  // A held section: past its last bar is its first bar again (the loop), never
+  // the bar after it, which would end the hold for the whole band.
+  const hold = state.hold && state.hold[0] <= pos.bar && pos.bar <= state.hold[1] ? state.hold : null;
+  if (hold && bar > hold[1]) [bar, ticks] = [hold[0], 0];
   return { ...base, bar, startAt: lastTap - ticks * tickMs(timeline.bars[bar].meter, bpmOfBar(timeline, bar, base.bpm)) };
 }

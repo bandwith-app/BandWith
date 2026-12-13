@@ -361,8 +361,8 @@ export function useFollowTempo(opts: {
       }
       if (chordSync) {
         frame.chords = {
-          chart: chordFrame(chordSync.chart, chordSync, pos, { anticipation: early }),
-          lyric: chordFrame(chordSync.lyric, chordSync, pos, { anticipation: early }),
+          chart: chordFrame(chordSync.chart, chordSync, pos, { anticipation: early, hold: state.hold }),
+          lyric: chordFrame(chordSync.lyric, chordSync, pos, { anticipation: early, hold: state.hold }),
         };
       }
       emit(frame);
