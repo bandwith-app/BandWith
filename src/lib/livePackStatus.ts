@@ -133,10 +133,36 @@ const msOf = (iso: unknown) => {
   return Number.isFinite(ms) ? ms : 0;
 };
 
+/**
+ * Already reported, but the server marked this device's row (235: the setlist
+ * changed, so the copy is no longer counted as ready). A change undone, or
+ * one the pack doesn't show, leaves the same version here: told again, else
+ * the member would stay "not ready" with the current songs. One read, only
+ * for a whole pack the device already reported; any doubt (offline, no row)
+ * keeps the old answer.
+ */
+async function markedOnServer(p: Parameters<typeof reportPackStatus>[0]): Promise<boolean> {
+  if (p.partial) return false;
+  try {
+    const { data, error } = await supabase
+      .from('live_pack_status')
+      .select('version, partial')
+      .eq('event_id', p.eventId)
+      .eq('user_id', p.userId)
+      .eq('device_id', deviceId())
+      .maybeSingle();
+    if (error || !data) return false;
+    const row = data as { version?: unknown; partial?: unknown };
+    return row.partial === true || (typeof row.version === 'string' && row.version !== p.version.slice(0, 64));
+  } catch {
+    return false;
+  }
+}
+
 async function writeStatus(key: string, p: Parameters<typeof reportPackStatus>[0]): Promise<void> {
   const reported = readReported();
   const stamp = p.partial ? `${p.version}|partial` : p.version;
-  if (reported[key] === stamp) return;
+  if (reported[key] === stamp && !(await markedOnServer(p))) return;
   const row = (ms: number) => ({
     event_id: p.eventId,
     user_id: p.userId,

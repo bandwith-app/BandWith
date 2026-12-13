@@ -115,6 +115,31 @@ describe('live pack status', () => {
     expect(rows?.map((r) => `${r.userId}:${r.version}`).sort()).toEqual(['a:v2', 'b:v1']);
   });
 
+  it('A9: the server marked the copy (setlist changed, then undone): the same version is reported again', async () => {
+    await reportPackStatus(pack);
+    // The row as this device left it: nothing to send.
+    calls.current = { version: 'abc', partial: false };
+    await reportPackStatus(pack);
+    expect(calls.log.filter((c) => c.op === 'upsert')).toHaveLength(1);
+    // 235 marked it partial; the phone rebuilt the pack and got the same version.
+    calls.current = { version: 'abc', partial: true, downloaded_at: pack.savedAt };
+    await reportPackStatus({ ...pack, savedAt: '2026-11-21T21:00:00.000Z' });
+    const ups = calls.log.filter((c) => c.op === 'upsert');
+    expect(ups).toHaveLength(2);
+    expect(ups[1].args[0]).toMatchObject({ version: 'abc', partial: false, downloaded_at: '2026-11-21T21:00:00.000Z' });
+  });
+
+  it('A9: offline or no row: the check keeps the old answer, and a partial pack never asks', async () => {
+    await reportPackStatus(pack);
+    calls.current = null;
+    await reportPackStatus(pack);
+    await reportPackStatus({ ...pack, partial: true });
+    await reportPackStatus({ ...pack, partial: true });
+    const reads = calls.log.filter((c) => c.op === 'maybeSingle');
+    expect(reads).toHaveLength(1);
+    expect(calls.log.filter((c) => c.op === 'upsert').map((c) => (c.args[0] as { partial: boolean }).partial)).toEqual([false, true]);
+  });
+
   it('a partial pack is reported partial, and again once it is whole (round 4)', async () => {
     await reportPackStatus({ ...pack, partial: true });
     await reportPackStatus({ ...pack, partial: true });

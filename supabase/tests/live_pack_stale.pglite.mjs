@@ -40,7 +40,7 @@ CREATE TABLE public.event_members (event_id uuid, user_id uuid, status varchar);
 CREATE TABLE public.setlist_songs (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), setlist_id uuid, song_id uuid, position int,
   set_number int DEFAULT 1, notes text, start_cue jsonb, arrangement jsonb, vocal_parts jsonb);
 CREATE TABLE public.songs (id uuid PRIMARY KEY, band_id uuid, title text, artist text, key text, bpm int, duration_seconds int,
-  lyrics text, chord_chart jsonb, audio_url text, times_played int DEFAULT 0, updated_at timestamptz DEFAULT now());
+  lyrics text, chord_chart jsonb, audio_url text, times_played int DEFAULT 0, updated_at timestamptz DEFAULT now(), tempo_map jsonb);
 -- 002's update_songs_updated_at: every update moves updated_at.
 CREATE FUNCTION public.bump_updated_at() RETURNS trigger LANGUAGE plpgsql AS $f$ BEGIN NEW.updated_at := clock_timestamp(); RETURN NEW; END $f$;
 CREATE TRIGGER update_songs_updated_at BEFORE UPDATE ON public.songs FOR EACH ROW EXECUTE FUNCTION public.bump_updated_at();
@@ -112,7 +112,8 @@ const report = (uid, ev, version, at) => as(uid,
    ON CONFLICT (event_id, user_id, device_id) DO UPDATE SET version = excluded.version, downloaded_at = excluded.downloaded_at, partial = excluded.partial`,
   [ev, uid, version, at]);
 const resetReady = async () => {
-  await db.exec(`DELETE FROM live_pack_status`);
+  // Each case from the same start: the gig on its first setlist.
+  await db.exec(`DELETE FROM live_pack_status; UPDATE events SET setlist_id = '${SL}' WHERE id = '${EV}'`);
   for (const u of [MEM, MEM2]) for (const e of [EV, EV_PAST]) await report(u, e, 'v1', new Date(Date.now() - 60_000).toISOString());
 };
 const partialOf = async (uid, ev = EV) =>
@@ -125,6 +126,11 @@ ok((await partialOf(MEM)) === false && (await partialOf(MEM2)) === false, 'seed:
 await db.exec(`UPDATE setlist_songs SET position = 3 WHERE setlist_id = '${SL}' AND song_id = '${SONG}'`);
 ok((await partialOf(MEM)) === true && (await partialOf(MEM2)) === true, 'a reordered setlist: the reported copies are not ready');
 ok((await partialOf(MEM, EV_PAST)) === false, 'a past gig is left alone');
+await db.exec(`UPDATE events SET event_date = current_date - 1 WHERE id = '${EV_PAST}'`);
+await resetReady();
+await db.exec(`UPDATE setlist_songs SET position = 4 WHERE setlist_id = '${SL}' AND song_id = '${SONG}'`);
+ok((await partialOf(MEM, EV_PAST)) === true, "yesterday in UTC (tonight's gig in New York) still counts");
+await db.exec(`UPDATE events SET event_date = current_date - 7 WHERE id = '${EV_PAST}'`);
 
 // Remind is possible again for such a member (198 refused it while "ready").
 await db.exec(`DELETE FROM notifications`);
@@ -144,9 +150,10 @@ const cases = [
   ['moved to another set', `UPDATE setlist_songs SET set_number = 2 WHERE setlist_id = '${SL}' AND song_id = '${SONG2}'`, true],
   ['lyrics edited', `UPDATE songs SET lyrics = 'Concrete jungle' WHERE id = '${SONG}'`, true],
   ['another setlist on the gig', `UPDATE events SET setlist_id = '${SL2}' WHERE id = '${EV}'`, true],
-  ['vocal parts for the gig (not in the version)', `UPDATE setlist_songs SET vocal_parts = '{"lead":"Ana"}' WHERE setlist_id = '${SL2}'`, false],
-  ['a play counted (not in the pack)', `UPDATE songs SET times_played = times_played + 1 WHERE id = '${SONG3}'`, false],
-  ['a song of another setlist edited', `UPDATE songs SET lyrics = 'Other' WHERE id = '${SONG}'`, false],
+  ['vocal parts for the gig (not in the version)', `UPDATE setlist_songs SET vocal_parts = '{"lead":"Ana"}' WHERE setlist_id = '${SL}'`, false],
+  ['a play counted (not in the pack)', `UPDATE songs SET times_played = times_played + 1 WHERE id = '${SONG}'`, false],
+  ['a tempo map edited (in the pack, not in 170\'s list)', `UPDATE songs SET tempo_map = '{"bpm":[96]}' WHERE id = '${SONG2}'`, true],
+  ['a song of another setlist edited', `UPDATE songs SET lyrics = 'Other' WHERE id = '${SONG3}'`, false],
   ['the gig title (no new version)', `UPDATE events SET title = 'Rooftop Session II' WHERE id = '${EV}'`, false],
 ];
 for (const [what, sql, stale] of cases) {

@@ -14,17 +14,19 @@
 -- silent refresh). The phone's next save reports its new version with
 -- partial = false (src/lib/livePackStatus.ts reports on every new version).
 --
--- Only changes that give the pack a new version (src/lib/livePack.ts
--- packVersion: setlist rows' id, song, set, order, the gig's note, start cue
--- and arrangement; each song's updated_at), so a member's phone always has
--- a new version to report and never stays "not ready" with the current songs:
+-- What counts as a change: what the pack carries (src/lib/livePack.ts):
 --   - setlist_songs: insert, delete, and updates of setlist_id, song_id,
 --     position, set_number, notes, start_cue, arrangement (not vocal_parts:
 --     not in the version);
---   - songs: the fields 170's refresh trigger watches, when updated_at moved
---     (it is in the version);
+--   - songs: any field the pack copies (BASE_SONG_COLUMNS and
+--     EXTRA_SONG_COLUMNS, compared as json so a column a database doesn't
+--     have yet reads as unchanged), never a play count;
 --   - events: a different setlist_id.
--- Upcoming gigs only (today on). Never blocks a save: errors are warnings.
+-- A change undone, or one the pack doesn't show (a note's spaces): the
+-- phone's version stays the same, and the phone, seeing its row marked,
+-- reports again (src/lib/livePackStatus.ts): never stuck "not ready".
+-- Upcoming gigs only (from yesterday in UTC: the night of a gig in New York
+-- is already tomorrow there). Never blocks a save: errors are warnings.
 --
 -- Additive: three new trigger functions and their triggers; no function of
 -- 170/198 is redefined. Needs 198 (live_pack_status.partial).
@@ -56,7 +58,7 @@ AS $$
        SELECT e.id
          FROM public.events e
         WHERE e.band_id IS NOT NULL
-          AND coalesce(e.event_date, e.date) >= current_date
+          AND coalesce(e.event_date, e.date) >= current_date - 1
           AND (
             (p_event_id IS NOT NULL AND e.id = p_event_id)
             OR (p_setlist_id IS NOT NULL AND e.setlist_id = p_setlist_id)
@@ -110,8 +112,20 @@ LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path = public
 AS $$
+DECLARE
+  o jsonb := to_jsonb(OLD);
+  n jsonb := to_jsonb(NEW);
 BEGIN
-  PERFORM public.bw_live_pack_mark_stale(NULL, NULL, NEW.id);
+  IF EXISTS (
+    SELECT 1 FROM unnest(ARRAY[
+      'title', 'artist', 'duration_seconds', 'key', 'bpm', 'lyrics', 'chord_chart', 'audio_url',
+      'time_signature', 'count_in_bars', 'pickup_beats', 'backing_track', 'line_timing', 'vocal_parts',
+      'notes', 'first_downbeat_ms', 'start_cue', 'arrangement', 'tempo_map', 'track_arrangement'
+    ]) AS k
+    WHERE o -> k IS DISTINCT FROM n -> k
+  ) THEN
+    PERFORM public.bw_live_pack_mark_stale(NULL, NULL, NEW.id);
+  END IF;
   RETURN NULL;
 EXCEPTION WHEN others THEN
   RAISE WARNING 'bw_trg_live_pack_stale_song: %', SQLERRM;
@@ -120,21 +134,13 @@ END;
 $$;
 REVOKE ALL ON FUNCTION public.bw_trg_live_pack_stale_song() FROM PUBLIC, anon, authenticated;
 
--- 170's list of what travels in the pack, and only when updated_at moved
--- (the version reads it): never a stale mark the phone can't clear.
+-- Only when updated_at moved (the version reads it), and only for a field
+-- the pack copies (the function compares them).
 DROP TRIGGER IF EXISTS bw_live_pack_stale_song ON public.songs;
 CREATE TRIGGER bw_live_pack_stale_song
   AFTER UPDATE ON public.songs
   FOR EACH ROW
-  WHEN (OLD.updated_at IS DISTINCT FROM NEW.updated_at
-    AND (OLD.title IS DISTINCT FROM NEW.title
-     OR OLD.artist IS DISTINCT FROM NEW.artist
-     OR OLD.key IS DISTINCT FROM NEW.key
-     OR OLD.bpm IS DISTINCT FROM NEW.bpm
-     OR OLD.duration_seconds IS DISTINCT FROM NEW.duration_seconds
-     OR OLD.lyrics IS DISTINCT FROM NEW.lyrics
-     OR OLD.chord_chart IS DISTINCT FROM NEW.chord_chart
-     OR OLD.audio_url IS DISTINCT FROM NEW.audio_url))
+  WHEN (OLD.updated_at IS DISTINCT FROM NEW.updated_at)
   EXECUTE FUNCTION public.bw_trg_live_pack_stale_song();
 
 CREATE OR REPLACE FUNCTION public.bw_trg_live_pack_stale_event()
