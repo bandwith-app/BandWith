@@ -22,14 +22,18 @@
       var ua = navigator.userAgent, tp = navigator.maxTouchPoints || 0, ls = window.localStorage;
       var os = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && tp > 1) ? 'ios' : /Android/.test(ua) ? 'android' : null;
       if (!os || /Instagram|FBAN|FBAV|FB_IAB/.test(ua) || /^\/(?:[a-z]{2}\/)?(?:get(?:\/(?:index\.html)?)?$|g\/)/.test(location.pathname)) return;
-      var sw = { android:true, ios:false }, preview = /[?&]store-banner=preview(?:&|$)/.test(location.search);
+      var sw = { android:true, ios:false }, preview = new URLSearchParams(location.search).get('store-banner') === 'preview';
       if (!preview) {
         var c = Number(ls.getItem('bw-store-banner-closed')), now = Date.now();
         if (c > 0 && c <= now && now - c < 2592e6) return;
         var s = JSON.parse(ls.getItem('bw-store-banner-switches') || 'null');
         if (s && typeof s === 'object') sw = { android: s.android === true, ios: s.ios === true };
       }
-      if (preview || sw[os]) document.documentElement.setAttribute('data-sbanner-room', os);
+      if (!preview && !sw[os]) return;
+      var root = document.documentElement;
+      root.setAttribute('data-sbanner-room', os);
+      // No card 6 s on (script blocked, server silent): the room goes back, never an empty strip for good.
+      setTimeout(function () { if (!root.hasAttribute('data-sbanner')) root.removeAttribute('data-sbanner-room'); }, 6000);
     } catch (e) { /* no storage: no room, the banner opens as before */ }
   })();
 </script>

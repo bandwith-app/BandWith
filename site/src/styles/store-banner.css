@@ -39,7 +39,7 @@ html[data-sbanner] .menu, html[data-sbanner-room] .menu { height: calc(100svh - 
   --sb-line: rgba(255, 255, 255, 0.12);
   position: relative;
   box-sizing: border-box;
-  height: var(--sb-card);
+  min-height: var(--sb-card); /* grows with enlarged text instead of cutting it (then the room is a little short: one small move) */
   max-width: 480px;
   margin: 0 auto;
   display: flex;

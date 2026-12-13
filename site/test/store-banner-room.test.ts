@@ -96,6 +96,25 @@ describe('the banner\'s room is kept before the first paint (<head>)', () => {
     }
   });
 
+  it('no card 6 s after the room was kept (script blocked, server silent) → the room goes back', () => {
+    vi.useFakeTimers();
+    try {
+      expect(head(PIXEL)).toBe('android');
+      vi.advanceTimersByTime(6000);
+      expect(root.hasAttribute('data-sbanner-room')).toBe(false);
+      expect(head(PIXEL)).toBe('android');
+      root.setAttribute('data-sbanner', 'android'); // the card arrived in time: the timer leaves it alone
+      vi.advanceTimersByTime(6000);
+      expect(root.getAttribute('data-sbanner-room')).toBe('android');
+    } finally { vi.useRealTimers(); }
+  });
+
+  it('?store-banner=preview reads the query like the shared code (first value wins)', () => {
+    localStorage.setItem(STORE_SWITCHES_CACHE_KEY, JSON.stringify({ android: false, ios: false }));
+    expect(head(PIXEL, '/', '?store-banner=no&store-banner=preview')).toBeNull();
+    expect(head(PIXEL, '/', '?store-banner=%70review')).toBe('android');
+  });
+
   it('?store-banner=preview keeps the room whatever the switches say', () => {
     localStorage.setItem(STORE_SWITCHES_CACHE_KEY, JSON.stringify({ android: false, ios: false }));
     expect(head(PIXEL, '/', '?store-banner=preview')).toBe('android');
@@ -103,7 +122,7 @@ describe('the banner\'s room is kept before the first paint (<head>)', () => {
 
   it('the room and the card have the same height by construction (one fixed card height)', () => {
     expect(CSS).toMatch(/--sb-card:\s*\d+px/);
-    expect(CSS).toMatch(/\.sbanner\s*\{[^}]*height:\s*var\(--sb-card\)/);
+    expect(CSS).toMatch(/\.sbanner\s*\{[^}]*min-height:\s*var\(--sb-card\)/);
     expect(CSS).toMatch(/--sb-room:\s*calc\([^;]*8px \+ var\(--sb-card\)\)/);
     expect(CSS).toMatch(/html\[data-sbanner-room\] body\s*\{\s*padding-top:\s*var\(--sb-room\)/);
   });
