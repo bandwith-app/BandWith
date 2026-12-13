@@ -16,7 +16,7 @@ import {
   requireCaller,
 } from "../_shared/auth.ts";
 import { callerDeletionRefusal } from "../_shared/deletion-gate.ts";
-import { inviteEmail } from "../_shared/invite-email.ts";
+import { inviteEmail, isMaskedEmail, matchMaskedInvite } from "../_shared/invite-email.ts";
 
 interface InviteRequest {
   email?: string;
@@ -61,6 +61,25 @@ serve(async (req) => {
       bandId = inv.band_id;
       role = role ?? inv.role;
       normalizedEmail = inviteEmail(inv.email);
+    }
+    // Builds shipped before 232 send "Send again" with the masked address the
+    // Invited list shows: once the caller is known to run the band, take the
+    // band's one open invite behind that mask.
+    if (!normalizedEmail && !invitationId && !userId && typeof email === "string" && isMaskedEmail(email) && bandId) {
+      if (caller.kind === "user") {
+        await requireBandAdmin(supabaseAdmin, caller.id, bandId);
+      }
+      const { data: open, error: openError } = await supabaseAdmin
+        .from("band_invitations")
+        .select("email, role")
+        .eq("band_id", bandId)
+        .in("status", ["pending", "expired", "declined"]);
+      if (openError) throw openError;
+      const hit = matchMaskedInvite(email, (open ?? []) as { email: string; role: string | null }[]);
+      if (hit) {
+        normalizedEmail = inviteEmail(hit.email);
+        role = role ?? hit.role ?? undefined;
+      }
     }
     if (!normalizedEmail && !invitationId && typeof userId === "string" && userId) {
       const { data: target, error: targetError } = await supabaseAdmin
