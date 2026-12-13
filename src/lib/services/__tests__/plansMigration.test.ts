@@ -40,6 +40,9 @@ const withoutTrialStart = (path: string, body: string) =>
         ? body.replace(FOUNDING_GRANT, '')
         : path.endsWith('/224_plans_billing.sql') || path.endsWith('/225_plans_billing_plan_change.sql')
           ? body.replace(BILLING_APPLY, '')
+          // The payments review (12-13): the same writer again, the whole function only.
+          : path.endsWith('/240_billing_paddle_price_payer.sql')
+            ? body.replace(BILLING_APPLY, '')
       : body;
 
 describe('160 paid plans', () => {
@@ -86,6 +89,16 @@ describe('160 paid plans', () => {
     expect(body).toMatch(BILLING_APPLY);
     expect(body.replace(BILLING_APPLY, '')).not.toMatch(/band_plans|billing_accounts/);
     expect(body).toMatch(/REVOKE ALL ON FUNCTION public\.bw_billing_apply\(text, jsonb, boolean\) FROM PUBLIC, anon, authenticated;/);
+    expect(body).not.toMatch(/GRANT EXECUTE/);
+  });
+
+  it('the billing path again in 240 (Paddle price and payer, review 12-13): the whole function only, service role only', () => {
+    const path = Object.keys(ALL).find((k) => k.endsWith('/240_billing_paddle_price_payer.sql'))!;
+    const body = noComments(ALL[path]);
+    expect(body).toMatch(BILLING_APPLY);
+    expect(body.replace(BILLING_APPLY, '')).not.toMatch(/INSERT\s+INTO|UPDATE\s+\w+\s+SET/i);
+    expect(body).toMatch(/REVOKE ALL ON FUNCTION public\.bw_billing_apply\(text, jsonb, boolean\) FROM PUBLIC, anon, authenticated;/);
+    expect(body).toMatch(/REVOKE ALL ON FUNCTION public\.bw_billing_sku_for_price\(text\) FROM PUBLIC, anon, authenticated;/);
     expect(body).not.toMatch(/GRANT EXECUTE/);
   });
 
