@@ -10,6 +10,8 @@ const mocks = vi.hoisted(() => ({
   eventSetlistId: null as string | null,
   session: 'u-1' as string | null,
   existingMembers: [] as { user_id: string; status: string }[],
+  setlistRow: null as { id: string } | null,
+  setlistSongs: [] as { song_id: string }[],
   writes: [] as string[],
 }));
 
@@ -20,12 +22,17 @@ const query = (table: string) => {
       if (prop === 'then') {
         return (res: (v: unknown) => void) => {
           mocks.writes.push(`${table}.${op}`);
-          return res({ data: table === 'event_members' && op === 'select' ? mocks.existingMembers : null, error: null });
+          const data = op !== 'select' ? null
+            : table === 'event_members' ? mocks.existingMembers
+            : table === 'setlist_songs' ? mocks.setlistSongs : null;
+          return res({ data, error: null });
         };
       }
-      if (prop === 'maybeSingle') return async () => ({ data: { setlist_id: mocks.eventSetlistId }, error: null });
+      if (prop === 'maybeSingle') {
+        return async () => ({ data: table === 'setlists' ? mocks.setlistRow : { setlist_id: mocks.eventSetlistId }, error: null });
+      }
       return (..._args: unknown[]) => {
-        if (prop === 'update' || prop === 'delete') op = String(prop);
+        if (prop === 'update' || prop === 'delete' || prop === 'insert') op = String(prop);
         return q;
       };
     },
@@ -61,6 +68,8 @@ beforeEach(() => {
   mocks.session = 'u-1';
   localStorage.clear();
   mocks.existingMembers = [];
+  mocks.setlistRow = null;
+  mocks.setlistSongs = [];
   mocks.writes.length = 0;
 });
 
@@ -83,10 +92,27 @@ describe('offline event extras', () => {
 
   it('B9: made by an earlier try whose link failed: linked, no second setlist', async () => {
     mocks.createSetlist.mockResolvedValue({ data: null, error: { code: '23505', message: 'duplicate key' } });
+    mocks.setlistRow = { id: 'sl-fixed' };
+    mocks.setlistSongs = [{ song_id: 's1' }];
     const failed = await replayEventExtras('e1', { setlist: { ...setlist, clientId: 'sl-fixed' } });
     expect(failed).toEqual([]);
     expect(mocks.createSetlist).toHaveBeenCalledTimes(1);
     expect(mocks.writes).toContain('events.update');
+  });
+
+  it('B9: a 23505 from the songs (setlist not there): an error, no link', async () => {
+    mocks.createSetlist.mockResolvedValue({ data: null, error: { code: '23505', message: 'setlist_songs_setlist_id_position_key' } });
+    const failed = await replayEventExtras('e1', { setlist: { ...setlist, clientId: 'sl-fixed' } });
+    expect(failed).toContain('setlist');
+    expect(mocks.writes).not.toContain('events.update');
+  });
+
+  it('B9: left empty by an earlier try: its songs go in, then the link', async () => {
+    mocks.createSetlist.mockResolvedValue({ data: null, error: { code: '23505', message: 'duplicate key' } });
+    mocks.setlistRow = { id: 'sl-fixed' };
+    const failed = await replayEventExtras('e1', { setlist: { ...setlist, clientId: 'sl-fixed' } });
+    expect(failed).toEqual([]);
+    expect(mocks.writes).toEqual(expect.arrayContaining(['setlist_songs.insert', 'events.update']));
   });
 
   it('B9: a duplicate without a fixed id is still an error', async () => {
