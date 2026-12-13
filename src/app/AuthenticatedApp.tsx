@@ -600,6 +600,18 @@ export default function AuthenticatedApp() {
   }, [realBands]);
   
   const { events: masterEventsList, loading: eventsLoading, refetch: refetchEvents } = useEvents(allMyBandIds);
+  // Back online (the device's event, or the server answering again after a
+  // hung request: Codex review 12-13 A4): the lists read the server again
+  // instead of the copy saved on this phone.
+  const wasOnlineRef = useRef(isOnline);
+  useEffect(() => {
+    const was = wasOnlineRef.current;
+    wasOnlineRef.current = isOnline;
+    if (was || !isOnline) return;
+    refetchEvents().catch(() => {});
+    if (refetchDashboard) refetchDashboard().catch(() => {});
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isOnline]);
   
   // (A client-side "dedupe" that silently deleted events sharing title, date
   // and time was removed: it deleted real rows for everyone. Creates are now

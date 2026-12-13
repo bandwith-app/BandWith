@@ -66,3 +66,14 @@ describe('offline: says how old what you see is (offline phase 1)', () => {
     expect(screen.getByText('You’re offline · 2 changes waiting for signal')).toBeInTheDocument();
   });
 });
+
+// Codex review 12-13 A4: a hung request can leave the app offline on a
+// working connection; the offline bar must offer a way back.
+describe('offline: a way back', () => {
+  it('has a "Try again" button that asks again', async () => {
+    const tap = vi.fn();
+    render(<OfflineBanner isOnline={false} wasOffline={false} onSyncNow={tap} />);
+    screen.getByRole('button', { name: 'Try again' }).click();
+    expect(tap).toHaveBeenCalledTimes(1);
+  });
+});
