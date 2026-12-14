@@ -413,6 +413,30 @@ export function portalCustomerIsCaller(customer: unknown, callerEmail: string | 
   return !!email && !!callerEmail && norm(callerEmail) !== "" && norm(email) === norm(callerEmail);
 }
 
+/**
+ * delete-account (F7, 12-13): a deleted payer's live Paddle subscriptions end
+ * at the period's end (Paddle keeps billing otherwise, and the account no
+ * longer has anyone to manage it). Best effort: each subscription once, a
+ * refusal or a network error is reported, never thrown; the period-end
+ * backstop (241) bounds what a missed one costs.
+ */
+export async function cancelPaddleOnDeletion(
+  accounts: Array<{ provider_subscription_id: string | null }>,
+  cancel: (subscriptionId: string) => Promise<{ ok: boolean; status: number }>,
+): Promise<{ cancelled: string[]; failed: string[] }> {
+  const ids = [...new Set(accounts.map((a) => a.provider_subscription_id).filter((v): v is string => !!v))];
+  const cancelled: string[] = [];
+  const failed: string[] = [];
+  for (const id of ids) {
+    try {
+      ((await cancel(id)).ok ? cancelled : failed).push(id);
+    } catch {
+      failed.push(id);
+    }
+  }
+  return { cancelled, failed };
+}
+
 export const paddleApiBase = (env: "sandbox" | "production") =>
   env === "production" ? "https://api.paddle.com" : "https://sandbox-api.paddle.com";
 

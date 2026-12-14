@@ -2,6 +2,7 @@
 // Paid plans L7: the billing edge functions' rules (supabase/functions/_shared/billing.ts).
 import { beforeAll, describe, expect, it } from 'vitest';
 import {
+  cancelPaddleOnDeletion,
   checkoutChoice,
   hmacSha256Hex,
   needsProducts,
@@ -181,5 +182,26 @@ describe('checkout: the server decides the plan and the offering', () => {
   it('sandbox secrets carry _SANDBOX', () => {
     expect(paddleSecretName('PADDLE_API_KEY', 'sandbox')).toBe('PADDLE_API_KEY_SANDBOX');
     expect(paddleSecretName('PADDLE_WEBHOOK_SECRET', 'production')).toBe('PADDLE_WEBHOOK_SECRET');
+  });
+});
+
+describe('delete-account: the deleted payer\'s Paddle subscriptions end at the period\'s end (F7, 12-13)', () => {
+  it('cancels each live subscription once, at the next billing period, and never throws', async () => {
+    const calls: string[] = [];
+    const out = await cancelPaddleOnDeletion(
+      [{ provider_subscription_id: 'sub_a' }, { provider_subscription_id: null }, { provider_subscription_id: 'sub_a' }, { provider_subscription_id: 'sub_b' }],
+      async (sub) => {
+        calls.push(sub);
+        if (sub === 'sub_b') throw new Error('network');
+        return { ok: true, status: 200 };
+      },
+    );
+    expect(calls).toEqual(['sub_a', 'sub_b']);
+    expect(out).toEqual({ cancelled: ['sub_a'], failed: ['sub_b'] });
+  });
+
+  it('a refused cancel is reported, not thrown', async () => {
+    const out = await cancelPaddleOnDeletion([{ provider_subscription_id: 'sub_c' }], async () => ({ ok: false, status: 400 }));
+    expect(out).toEqual({ cancelled: [], failed: ['sub_c'] });
   });
 });

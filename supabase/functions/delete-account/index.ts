@@ -47,6 +47,7 @@ import {
   prepareOutcome,
   retryOnDeadlock,
 } from "../_shared/account-deletion.ts";
+import { cancelPaddleOnDeletion, paddleApiBase, paddleEnv, paddleSecretName } from "../_shared/billing.ts";
 
 const notReady = (what: string, detail?: unknown, committed = false) => {
   console.warn(`delete-account: ${what} not ready`, detail);
@@ -72,6 +73,31 @@ const deletionServer = (admin: ReturnType<typeof adminClient>): DeletionServer =
   deleteUser: (uid) => admin.auth.admin.deleteUser(uid),
 });
 
+// Payments review 12-13 (F7): the payer's live Paddle subscriptions end at
+// the period's end, once the deletion is committed and before the profile
+// goes (it holds the payer id). Best effort: never blocks the deletion; the
+// stores' subscriptions are the person's to cancel in the store, and the
+// period-end backstop (241) bounds what a missed one costs.
+async function cancelPaddleSubscriptions(admin: ReturnType<typeof adminClient>, uid: string) {
+  try {
+    const { data } = await admin.from("billing_accounts").select("provider_subscription_id")
+      .eq("payer_user_id", uid).eq("provider", "paddle").in("status", ["active", "trialing", "past_due", "paused"]).is("cancel_at", null);
+    if (!data?.length) return;
+    const env = paddleEnv(Deno.env.get("PADDLE_ENV"));
+    const key = Deno.env.get(paddleSecretName("PADDLE_API_KEY", env));
+    if (!key) return console.warn("delete-account: Paddle key missing, subscriptions left to the backstop");
+    const out = await cancelPaddleOnDeletion(data, (id) =>
+      fetch(`${paddleApiBase(env)}/subscriptions/${encodeURIComponent(id)}/cancel`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ effective_from: "next_billing_period" }),
+      }));
+    if (out.failed.length) console.warn("delete-account: Paddle cancel failed", out.failed);
+  } catch (e) {
+    console.warn("delete-account: Paddle cancel", e);
+  }
+}
+
 // The server job (180's bw-finish-account-deletions): committed deletions
 // nobody finished, a few per run (each one leased for 4 minutes).
 async function sweep(admin: ReturnType<typeof adminClient>) {
@@ -82,6 +108,7 @@ async function sweep(admin: ReturnType<typeof adminClient>) {
   ).filter(Boolean);
   let finished = 0;
   for (const uid of ids) {
+    await cancelPaddleSubscriptions(admin, uid);
     const result = await finishCommitted(deletionServer(admin), uid);
     if (result.kind === "done") finished++;
     else console.warn(`delete-account sweep: ${result.what} not ready`, result.detail);
@@ -141,6 +168,7 @@ serve(async (req) => {
     // Files, the last step, Auth, the final scrub. Not ready is "not yet":
     // a retry or the job finishes it. The bands: what prepare noted as
     // deleted (round 6, Codex B2: begin's list was only a guess).
+    await cancelPaddleSubscriptions(admin, caller.id);
     const result = await finishCommitted(deletionServer(admin), caller.id);
     if (result.kind === "not_ready") return notReady(result.what, result.detail, true);
 
