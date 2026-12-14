@@ -46,7 +46,10 @@
    column below the block is free, so Live runs to the screen's edge and only
    the rows level with the clock step aside (the strip, the top deck, the
    header). A block at the bottom (closed, turned over) keeps the column: the
-   lyrics would scroll under the camera. */
+   lyrics would scroll under the camera. On its side the safe inset is that
+   column itself and the stage already pads it: the rows subtract it, or the
+   column is cleared twice (12-14: the strip's title got 83 px of 230 on the
+   closed Duo and ran under Options). */
 :root[data-bw-live-v2][data-bw-status-short="top"][data-bw-rail-edge="right"] .bw-stage.bw-stage-full.bw-pane-detail {
   padding-right: var(--safe-right, 0px) !important;
 }
@@ -54,18 +57,18 @@
   padding-left: var(--safe-left, 0px) !important;
 }
 :root[data-bw-live-v2][data-bw-status-short="top"][data-bw-rail-edge="right"] .bw-stage :is([data-v2-strip], [data-bw-clock-row]) {
-  padding-right: max(0px, calc(var(--bw-rail-w) - 1rem));
+  padding-right: max(0px, calc(var(--bw-rail-w) - 1rem - var(--safe-right, 0px)));
   margin-right: 0;
 }
 :root[data-bw-live-v2][data-bw-status-short="top"][data-bw-rail-edge="left"] .bw-stage :is([data-v2-strip], [data-bw-clock-row]) {
-  padding-left: max(0px, calc(var(--bw-rail-w) - 1rem));
+  padding-left: max(0px, calc(var(--bw-rail-w) - 1rem - var(--safe-left, 0px)));
   margin-left: 0;
 }
 :root[data-bw-live-v2][data-bw-status-short="top"][data-bw-rail-edge="right"] .bw-stage [data-v2-top-deck] {
-  padding-right: max(1.25rem, var(--bw-rail-w));
+  padding-right: max(1.25rem, calc(var(--bw-rail-w) - var(--safe-right, 0px)));
 }
 :root[data-bw-live-v2][data-bw-status-short="top"][data-bw-rail-edge="left"] .bw-stage [data-v2-top-deck] {
-  padding-left: max(1.25rem, var(--bw-rail-w));
+  padding-left: max(1.25rem, calc(var(--bw-rail-w) - var(--safe-left, 0px)));
 }
 /* Laptop pose (FloorWedgeMode): the Deck no longer keeps its last row clear
    of the rail laid along its bottom edge. */

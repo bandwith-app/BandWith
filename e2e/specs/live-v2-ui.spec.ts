@@ -92,7 +92,8 @@ async function openV2(app: App) {
  * and icon sits inside its button, 8 px clear of its edges (a pill's curve), and nothing is cut.
  */
 async function transportOverflow(transport: Locator) {
-  return transport.locator('button').evaluateAll((buttons) =>
+  // The no-leader state is a status, not a button: its words count too (Codex on #585).
+  return transport.locator('button, [role="status"]').evaluateAll((buttons) =>
     buttons.flatMap((b) => {
       const out: string[] = [];
       const r = b.getBoundingClientRect();
@@ -116,6 +117,37 @@ async function transportOverflow(transport: Locator) {
       return out;
     }),
   );
+}
+
+/**
+ * Where a strip title wraps inside a word ("SEPTEMBE / R" on the closed Duo, 12-14): every line
+ * after the first must start after a space. Returns the cuts as "SEPTEMBE|R".
+ */
+async function midWordBreaks(title: Locator) {
+  return title.evaluate((el) => {
+    const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    const cuts: string[] = [];
+    for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+      const text = n.textContent ?? '';
+      const range = document.createRange();
+      let prevTop: number | null = null;
+      let spaceSince = false;
+      for (let i = 0; i < text.length; i++) {
+        if (/\s/.test(text[i])) {
+          spaceSince = true;
+          continue;
+        }
+        range.setStart(n, i);
+        range.setEnd(n, i + 1);
+        const q = range.getClientRects()[0];
+        if (!q) continue;
+        if (prevTop !== null && q.top > prevTop + 2 && !spaceSince && !/[-/]/.test(text[i - 1])) cuts.push(`${text.slice(0, i)}|${text.slice(i)}`);
+        prevTop = q.top;
+        spaceSince = false;
+      }
+    }
+    return cuts;
+  });
 }
 
 test.describe('Live v2 screen', () => {
@@ -317,4 +349,69 @@ test.describe('Live v2 screen', () => {
     if (info.project.name === 'ipad-landscape' || info.project.name === 'duo-book') await expect(page.getByText(app.t('Upcoming'), { exact: true }).first()).toBeVisible();
     if (info.project.name === 'duo-book' || info.project.name === 'duo-closed') await expect(page.locator('.bw-duo-rail').first()).toBeVisible();
   });
+});
+
+const stripOnYourOwn = (lang?: 'pt') => async ({ app }: { app: App }, info: { project: { name: string } }) => {
+  // The closed Duo on its side, turned the other way from the profile (G2 Duo sim, 12-14): the clock is a
+  // block at the top left and iOS reports that column as an 84 px inset on the left. The strip there was
+  // 83 px wide (the column cleared twice) and SUPERSTITION ran under Options.
+  if (info.project.name === 'duo-closed-landscape') {
+    await app.page.addInitScript(() => {
+      const r = { status: { x: 0, y: 0, w: 84, h: 82, edge: 'top' }, division: null, hinge: { status: 'closed', angle: 0 }, viewport: { w: 678, h: 466 } };
+      const w = window as unknown as { __bwRegions: unknown; __bwApplyRegions?: (x: unknown) => void };
+      w.__bwRegions = r;
+      document.addEventListener('DOMContentLoaded', () => {
+        document.documentElement.style.setProperty('--safe-area-inset-left', '84px');
+        w.__bwApplyRegions?.(r);
+      });
+    });
+  }
+  await openV2(app);
+  const { page } = app;
+  const transport = page.locator('[data-v2-transport]');
+  await expect(transport).toBeVisible();
+  const next = transport.getByRole('button', { name: app.t('Next song') });
+  const seen: string[] = [];
+  for (let i = 0; i < 10; i++) {
+    let checked = 0;
+    for (const title of await page.locator('[data-v2-strip-title]').all()) {
+      if (!(await title.isVisible())) continue;
+      checked++;
+      seen.push((await title.textContent()) ?? '');
+      expect(await midWordBreaks(title), 'a strip title wraps inside a word').toEqual([]);
+      const cut = await title.evaluate((el) => ({ w: el.scrollWidth > el.clientWidth + 1, h: el.scrollHeight > el.clientHeight + 1 }));
+      expect(cut, 'the strip title is cut').toEqual({ w: false, h: false });
+      // ...and its letters stay inside its own button, not under Options (12-14, closed Duo on its side).
+      const spill = await title.evaluate((el) => {
+        const box = el.closest('button')!.getBoundingClientRect();
+        const r = document.createRange();
+        r.selectNodeContents(el);
+        const text = r.getBoundingClientRect();
+        return Math.max(0, Math.round(text.right - box.right), Math.round(box.left - text.left));
+      });
+      // 1 px: sub-pixel rounding, as FitText's own fit check allows.
+      expect(spill, 'the strip title runs out of its button').toBeLessThanOrEqual(1);
+    }
+    // Phones and the closed Duo show the strip; a wide layout has its own title row instead.
+    if (info.project.name.startsWith('duo-closed') || info.project.name.startsWith('phone')) expect(checked, 'no strip title on screen').toBeGreaterThan(0);
+    // The no-leader state's words fit their box too (12-14: "WAITIN…" on the closed Duo on its side).
+    expect(await transportOverflow(transport), 'transport words cut or spilling' + (lang ? ` (${lang})` : '')).toEqual([]);
+    if (!(await next.isEnabled())) break;
+    await next.click();
+    await app.settle();
+  }
+  // Next moved through the set.
+  if (seen.length) expect(new Set(seen).size, 'Next did not move').toBeGreaterThan(1);
+};
+
+test.describe('Live v2 strip, a member on their own', () => {
+  test.use({ autoOpen: false, role: 'member' });
+
+  test('@smoke no leader, stepping through the set: every title wraps between words, never inside one', stripOnYourOwn());
+});
+
+test.describe('Live v2 strip, a member on their own, in Portuguese (the longest words)', () => {
+  test.use({ autoOpen: false, role: 'member', lang: 'pt' });
+
+  test('@smoke no leader: "Aguardando o líder" and every title fit, whole words', stripOnYourOwn('pt'));
 });

@@ -6,7 +6,8 @@
  *
  * Every control is at least 56 px. Words on every button.
  */
-import React, { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { FIT, FitText } from '@/app/components/bw/FitText';
+import React, { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { AccText } from '@/app/components/ui/Accidentals';
 import { ChevronDown, ChevronLeft, ChevronRight, Minus, Play, Plus, Square, X } from '@/app/components/icons';
 import { cn } from '@/app/components/ui/utils';
@@ -29,6 +30,32 @@ const pad2 = (n: number) => String(n).padStart(2, '0');
 interface StripSong {
   id?: string;
   title: string;
+}
+
+/**
+ * Lines the strip's title may take for the strip's content width: three under
+ * 320 px, where the strip stacks (the closed Duo on its side has room below),
+ * two elsewhere (phones: the lyrics need the height).
+ */
+export const stripTitleLines = (width: number): 2 | 3 => (width > 0 && width < 320 ? 3 : 2);
+
+/** The strip's content width, as its @container queries see it. */
+function useContentWidth(ref: React.RefObject<HTMLElement | null>, mounted: boolean): number {
+  const [width, setWidth] = useState(0);
+  // `mounted`: the element may come later (no song yet, then one): measure it then (review on #585).
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const cs = getComputedStyle(el);
+    setWidth(el.clientWidth - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0));
+    const ro = new ResizeObserver((entries) => {
+      const w = entries[0]?.contentRect.width;
+      if (w) setWidth(w);
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [ref, mounted]);
+  return width;
 }
 
 /** The section bar: one segment per section, the one playing lit. */
@@ -95,12 +122,14 @@ export const StageV2Strip: React.FC<{
   className?: string;
 }> = ({ songs, index, skipped, mode, peekUntil, onStay, onSetlist, onOptions, follow, accent, offline, className }) => {
   const t = useT();
+  const root = useRef<HTMLDivElement>(null);
   const line = setlistLine(songs, index, skipped);
+  const titleLines = stripTitleLines(useContentWidth(root, !!line));
   if (!line) return null;
   const peeking = mode === 'peeking' && !!peekUntil;
   const where = `${pad2(line.position)}/${pad2(line.total)}`;
   return (
-    <div data-v2-strip className={cn('@container flex flex-col gap-2 shrink-0', className)}>
+    <div ref={root} data-v2-strip className={cn('@container flex flex-col gap-2 shrink-0', className)}>
       <div className="flex items-center gap-2 min-h-14">
         {peeking && <PeekRing until={peekUntil!} accent={accent} size={36} />}
         <button
@@ -116,28 +145,37 @@ export const StageV2Strip: React.FC<{
           })}
           className="flex-1 min-w-0 min-h-14 flex items-center gap-3 text-left"
         >
-          {mode === 'own' && (
-            <span className="shrink-0 px-2.5 py-1 rounded-full border border-white/40 bw-label-xs text-white" style={MONO}>
-              {t('On your own')}
-            </span>
-          )}
           <span className="flex flex-col min-w-0 flex-1">
+            {/* Above the title, like "Looking" (12-14: as a pill beside it, it took half the row
+                and the title broke inside a word on the closed Duo). */}
+            {mode === 'own' && (
+              <span data-v2-strip-own className="bw-label-xs text-white/70" style={MONO}>
+                {t('On your own')}
+              </span>
+            )}
             {peeking && (
               <span className="bw-label-xs" style={{ ...MONO, color: accent }}>
                 {t('Looking')} · {where}
               </span>
             )}
             {/* The title has priority: up to two lines; in a narrow strip (under 320 px, the
-                closed Duo on its side) the number goes above it so the title gets the width. */}
-            <span className="flex items-baseline gap-2 min-w-0 @max-[320px]:flex-col @max-[320px]:gap-0">
+                closed Duo on its side) the number goes above it so the title gets the width,
+                and a third line (stripTitleLines).
+                Whole words only: a long one makes the type smaller (12-14: "SEPTEMBE / R"). */}
+            <span className="flex items-baseline gap-2 min-w-0 @max-[320px]:flex-col @max-[320px]:items-stretch @max-[320px]:gap-0">
               {!peeking && (
                 <span className="bw-num text-[15px] text-white/60 shrink-0" style={MONO}>
                   {where}
                 </span>
               )}
-              <span data-v2-strip-title className={cn('min-w-0 font-semibold uppercase line-clamp-2 [overflow-wrap:anywhere] text-white text-[20px] leading-tight', line.struck && 'line-through text-white/50')}>
-                {line.title}
-              </span>
+              <FitText
+                data-v2-strip-title
+                text={line.title}
+                sizes={FIT.strip}
+                maxLines={titleLines}
+                wholeWords
+                className={cn('font-semibold uppercase text-white leading-tight', line.struck && 'line-through text-white/50')}
+              />
             </span>
             {/* Under the title, so the title keeps the whole width. */}
             {!peeking && (
@@ -259,7 +297,11 @@ export const StageV2Transport: React.FC<{
       <div
         className={cn(
           'grid gap-2 items-stretch',
-          onOptions ? 'grid-cols-[1fr_minmax(0,2fr)_1fr_auto] @max-[560px]:grid-cols-[3.5rem_minmax(0,1fr)_3.5rem_auto]' : 'grid-cols-[1fr_minmax(0,2fr)_1fr] @max-[560px]:grid-cols-[3.5rem_minmax(0,1fr)_3.5rem]',
+          // Under 300 px (the closed Duo on its side) Prev / Next are 48 px (still over the 44 px
+          // touch target) so the state's words fit: "AGUARDANDO" needed 74 px of 59 (Codex on #585).
+          onOptions
+            ? 'grid-cols-[1fr_minmax(0,2fr)_1fr_auto] @max-[560px]:grid-cols-[3.5rem_minmax(0,1fr)_3.5rem_auto] @max-[300px]:grid-cols-[3rem_minmax(0,1fr)_3rem_auto]'
+            : 'grid-cols-[1fr_minmax(0,2fr)_1fr] @max-[560px]:grid-cols-[3.5rem_minmax(0,1fr)_3.5rem] @max-[300px]:grid-cols-[3rem_minmax(0,1fr)_3rem]',
         )}
       >
       <button
@@ -321,14 +363,17 @@ const StateButton: React.FC<{
   accent: string;
 }> = ({ state, onPlay, onStop, onFollow, onStayOwn, playHint, hint, accent }) => {
   const t = useT();
-  const base = 'min-h-16 min-w-0 rounded-[28px] flex items-center justify-center gap-3 @max-[560px]:gap-2 px-3 text-left';
-  const words = (main: string, sub?: string, color?: string) => (
+  const base = 'min-h-16 min-w-0 rounded-[28px] flex items-center justify-center gap-3 @max-[560px]:gap-2 px-3 @max-[300px]:px-2 text-left';
+  // `wrap`: the main words wrap between words instead of being cut ("WAITIN…" on the closed Duo on
+  // its side, "Waiting for lead…" in the book pose); under 300 px the second line goes (the strip
+  // above says it already).
+  const words = (main: string, sub?: string, color?: string, wrap = false) => (
     <span className="flex flex-col min-w-0">
-      <span className="bw-button-sm truncate" style={{ ...MONO, color }}>
+      <span className={cn('bw-button-sm', wrap ? 'whitespace-normal' : 'truncate')} style={{ ...MONO, color }}>
         {main}
       </span>
       {sub && (
-        <span className="bw-label-xs truncate @max-[560px]:whitespace-normal opacity-70" style={MONO}>
+        <span className={cn('bw-label-xs truncate @max-[560px]:whitespace-normal opacity-70', wrap && '@max-[300px]:hidden')} style={MONO}>
           {sub}
         </span>
       )}
@@ -380,7 +425,7 @@ const StateButton: React.FC<{
       // No leader on the channel or linked: nothing is followed, Prev / Next move this phone.
       return (
         <div data-state="alone" role="status" className={cn(base, 'border-2 border-white/40 text-white')}>
-          {words(t('Waiting for leader'), t('On your own'))}
+          {words(t('Waiting for leader'), t('On your own'), undefined, true)}
         </div>
       );
     case 'back':

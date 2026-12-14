@@ -16,6 +16,8 @@ export const FIT = {
   stage: [44, 36, 28],
   /** Stage mode title while a song is open in one pane. */
   stageCompact: [28, 24, 20],
+  /** Live's song strip title (phones, the closed Duo). */
+  strip: [20, 18, 16, 14],
   /** Section / list titles set in H1. */
   h1: [32, 26, 22],
 } as const;
@@ -29,6 +31,12 @@ export interface FitTextProps extends Omit<React.HTMLAttributes<HTMLElement>, 'c
   sizes: readonly number[];
   /** Lines allowed before the next step down; the last step clamps here. */
   maxLines?: number;
+  /**
+   * Wrap between words only: a step fits when its longest word fits on a line
+   * (12-14: "SEPTEMBE / R" counted as two fitting lines on the closed Duo). A word
+   * breaks only at the last step, when nothing else fits.
+   */
+  wholeWords?: boolean;
   /** When clamped, a tap shows the whole text (detail screens). */
   expandable?: boolean;
 }
@@ -44,6 +52,7 @@ export const FitText: React.FC<FitTextProps> = ({
   text,
   sizes,
   maxLines = 2,
+  wholeWords = false,
   expandable = false,
   className,
   style,
@@ -70,6 +79,7 @@ export const FitText: React.FC<FitTextProps> = ({
       el.style.webkitLineClamp = 'unset';
       el.style.overflow = 'visible';
       el.style.whiteSpace = 'normal';
+      if (wholeWords) el.style.overflowWrap = 'normal';
       let chosen = sizes.length - 1;
       let fits = false;
       for (let i = 0; i < sizes.length; i++) {
@@ -100,7 +110,7 @@ export const FitText: React.FC<FitTextProps> = ({
       stopFonts();
       ro.disconnect();
     };
-  }, [text, key, maxLines]);
+  }, [text, key, maxLines, wholeWords]);
 
   const clamp = clamped && !expanded;
   const canExpand = expandable && clamped;
@@ -109,7 +119,7 @@ export const FitText: React.FC<FitTextProps> = ({
     <Tag
       ref={ref as React.Ref<never>}
       data-fit-tier={tier}
-      className={cn('min-w-0 [overflow-wrap:anywhere]', canExpand && 'cursor-pointer', className)}
+      className={cn('min-w-0', wholeWords && !clamped ? '[overflow-wrap:normal]' : '[overflow-wrap:anywhere]', canExpand && 'cursor-pointer', className)}
       style={{
         fontSize: sizes[tier],
         ...(clamp
