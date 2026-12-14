@@ -34,6 +34,7 @@ vi.mock('@/lib/supabase', () => ({
           return ch;
         },
         subscribe(cb: (s: string) => void) {
+          (phone as { status?: (s: string) => void }).status = cb;
           cb('SUBSCRIBED');
           return ch;
         },
@@ -66,7 +67,7 @@ const bleStub = { status: 'off', publish: () => {}, publishLive: () => {}, burst
 vi.mock('../useStageBle', () => ({ useStageBle: () => bleStub }));
 
 import { useStageLive } from '../useStageLive';
-import { startPlayhead } from '@/lib/playhead';
+import { startPlayhead, stopPlayhead } from '@/lib/playhead';
 
 /**
  * 12-14 store capture (two phones on a Brooklyn rooftop set): a follower's lit
@@ -83,6 +84,24 @@ const SONGS = [
 ];
 const phone = (isLeader: boolean, v2 = true) =>
   renderHook(() => useStageLive({ eventId: 'gig-1', setlistId: 'list-1', songs: SONGS, open: true, isLeader, v2 }));
+
+
+/** The leader's phone drops off the channel (Wi-Fi gone) or comes back: presence as Supabase tells it. */
+const leaderPresence = (event: 'join' | 'leave') => {
+  const leader = phones.find((p) => p.lead)!;
+  for (const p of phones) {
+    if (p.key === leader.key || !p.handlers.some((h) => h.type === 'presence')) continue;
+    const hear = (to: typeof p, msg: unknown) => to.handlers.filter((h) => h.type === 'presence' && h.event === event).forEach((h) => h.cb(msg));
+    hear(p, event === 'join' ? { key: leader.key, newPresences: [{ lead: true }] } : { key: leader.key, leftPresences: [{ lead: true }] });
+    // Back on the channel, the leader hears the member too (and sends its last state again, same seq).
+    if (event === 'join') hear(leader, { key: p.key, newPresences: [{ lead: false }] });
+  }
+};
+
+/** This phone's own channels drop (its internet gone): no presence leave reaches it. */
+const offline = (key: string) => {
+  for (const p of phones.filter((q) => q.key === key)) (p as { status?: (s: string) => void }).status?.('CHANNEL_ERROR');
+};
 
 beforeEach(() => {
   phones.length = 0;
@@ -113,12 +132,19 @@ describe('useStageLive v2: the follower lands back on the playing song', () => {
     expect(member.result.current.currentId).toBe('row-1');
   });
 
-  it("the leader's playhead on another song than the one shown: a follower goes to it (a missed move)", () => {
+  it("back from a peek: the leader's newer move wins over a playhead whose stop never came", () => {
     const leader = phone(true);
     const member = phone(false);
-    act(() => leader.result.current.select(0));
-    // The leader's move to row-3 never reached this phone; its playhead does.
-    act(() => leader.result.current.playhead.set(startPlayhead({ from: 'x', songId: 'row-3', bpm: 100, startAt: Date.now() })));
+    act(() => leader.result.current.playhead.set(startPlayhead({ from: 'x', songId: 'row-1', bpm: 100, startAt: Date.now() })));
+    act(() => member.result.current.go(1));
+    // The stop is lost on the way; the move to row-3 arrives.
+    const send = bus.send;
+    bus.send = (from, topic, event, payload) => (event.includes('playhead') ? undefined : send(from, topic, event, payload));
+    act(() => leader.result.current.playhead.set(stopPlayhead(leader.result.current.playhead.state!)));
+    act(() => leader.result.current.select(2));
+    bus.send = send;
+    act(() => vi.advanceTimersByTime(8_100));
+    expect(member.result.current.followMode).toBe('following');
     expect(member.result.current.currentId).toBe('row-3');
   });
 
@@ -155,5 +181,32 @@ describe('useStageLive v2: no leader connected', () => {
     expect(member.result.current.currentId).toBe('row-3');
     act(() => member.result.current.go(-1));
     expect(member.result.current.followMode).toBe('peeking');
+  });
+  it('the same leader back after a solo step: the follower goes back to the leader\'s song (its state is sent again, same seq)', () => {
+    const member = phone(false);
+    const leader = phone(true);
+    act(() => leader.result.current.select(0));
+    expect(member.result.current.currentId).toBe('row-1');
+    act(() => leaderPresence('leave'));
+    expect(member.result.current.leaderHere).toBe(false);
+    act(() => member.result.current.go(1));
+    expect(member.result.current.currentId).toBe('row-2');
+    act(() => leaderPresence('join'));
+    expect(member.result.current.leaderHere).toBe(true);
+    expect(member.result.current.followMode).toBe('following');
+    expect(member.result.current.currentId).toBe('row-1');
+  });
+  it("this phone's internet gone, no leave heard: the leader isn't here any more, a step is solo", () => {
+    const leader = phone(true);
+    const member = phone(false);
+    act(() => leader.result.current.select(0));
+    expect(member.result.current.leaderHere).toBe(true);
+    const key = phones[phones.length - 1].key;
+    act(() => offline(key));
+    expect(member.result.current.leaderHere).toBe(false);
+    act(() => member.result.current.go(1));
+    expect(member.result.current.followMode).toBe('following');
+    act(() => vi.advanceTimersByTime(10_000));
+    expect(member.result.current.currentId).toBe('row-2');
   });
 });

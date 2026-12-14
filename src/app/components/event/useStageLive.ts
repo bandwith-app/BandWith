@@ -700,9 +700,6 @@ export function useStageLive<T extends LiveSongRef>({ eventId, setlistId, songs,
       playheadRef.current = state;
       setPlayheadState(state);
       if (state.on) {
-        // Following, the leader's playing song is the song (12-14: a move this phone missed left the
-        // follower on another song, its line dark until the leader played again). Never while peeking.
-        if (state.songId && followingRef.current) setSongId(state.songId);
         syncWith(state.from);
         bleBurst();
       }
@@ -1362,21 +1359,34 @@ export function useStageLive<T extends LiveSongRef>({ eventId, setlistId, songs,
     [ordered, isLeader, setSkipped, eventId, send, songId, index, order],
   );
 
+  /**
+   * Following again: the leader's last state is the song. A leader that never sent one (12-14: back
+   * from a peek, the follower stayed on the song it looked at, its line dark): the song its playhead
+   * plays, else where the peek began. The state wins over a playhead (its stop may have been lost).
+   */
+  const backToLeader = useCallback(
+    (from?: string | null) => {
+      const remote = remoteRef.current;
+      if (remote) {
+        applyRemote(remote);
+        return;
+      }
+      const head = playheadRef.current;
+      if (head?.on && head.from !== clientId && head.songId) setSongId(head.songId);
+      else if (from !== undefined) setSongId(from);
+    },
+    [applyRemote, clientId],
+  );
+
   const setFollowing = useCallback(
     (on: boolean) => {
       setPeekState(on ? followAgain(peekRef.current) : stayHereState(peekRef.current));
       if (!on) return;
       const from = peekFromRef.current;
       peekFromRef.current = undefined;
-      const remote = remoteRef.current;
-      if (remote) applyRemote(remote);
-      // Back on the song the leader plays (12-14: back from a peek, a follower whose leader never
-      // changed song stayed on the song it looked at, its line dark), else where the peek began.
-      const head = playheadRef.current;
-      if (head?.on && head.from !== clientId && head.songId) setSongId(head.songId);
-      else if (!remote && from !== undefined) setSongId(from);
+      backToLeader(from);
     },
-    [applyRemote, setPeekState, clientId],
+    [backToLeader, setPeekState],
   );
 
   /** Live v2, peeking: "Stay here" (on your own until Follow is tapped). */
@@ -1523,9 +1533,20 @@ export function useStageLive<T extends LiveSongRef>({ eventId, setlistId, songs,
   // The leader's phone is reachable: on the channel, or linked over Bluetooth.
   // Linked in any of its states (signed, an older app's, not checkable yet: #288).
   const bleLinked = !isLeader && linkedOverBle(ble.status);
-  const leaderOnline = rtLeaders.size > 0;
+  // On the channel only while this phone is (its internet gone, no leave reaches it: Codex on #584).
+  const leaderOnline = connected && rtLeaders.size > 0;
   const leaderHere = !isLeader && (leaderOnline || bleLinked);
   leaderHereRef.current = leaderHere;
+  // The leader back (its internet, or this phone's): a follower that stepped on its own meanwhile
+  // goes back to the leader's song. The leader sends its last state again with the same seq, which
+  // receive drops as a copy already applied (Codex and review on #584).
+  const leaderWasHere = useRef(leaderHere);
+  useEffect(() => {
+    const was = leaderWasHere.current;
+    leaderWasHere.current = leaderHere;
+    if (was || !leaderHere || !v2 || peekRef.current.mode !== 'following') return;
+    backToLeader();
+  }, [leaderHere, v2, backToLeader]);
   // The leader's phone in Bluetooth reach, its songs followed or not: a phone with an older
   // setlist ('outdated') is linked too, and the leader's click, playhead and count-in reach it.
   const bleNear = !isLeader && bleInReach(ble.status);
