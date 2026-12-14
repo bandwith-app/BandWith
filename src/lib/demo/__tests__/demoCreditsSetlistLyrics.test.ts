@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { buildSeed } from '../seed';
+import { parseLyrics, splitChords } from '../../lyrics';
 
 /**
  * 12-14 follow-ups to the store capture: the made-up songs Paper Boats, Lantern
@@ -37,6 +38,27 @@ describe('demo data: credits and setlists with lyrics', () => {
       expect(list.song_count, String(list.name)).toBe(rows.length);
       const total = rows.reduce((sum, r) => sum + Number(byId.get(r.song_id)?.duration_seconds ?? 0), 0);
       expect(list.total_duration_seconds, String(list.name)).toBe(total);
+    }
+  });
+
+  it('Last Train to Bay Ridge closes both setlists and reads as sections with chords in the app parser', () => {
+    const rowsOf = (setlistId: unknown) => (seed.setlist_songs as Record<string, unknown>[])
+      .filter((r) => r.setlist_id === setlistId)
+      .sort((a, b) => Number(a.set_number) - Number(b.set_number) || Number(a.position) - Number(b.position));
+    for (const list of seed.setlists as Record<string, unknown>[]) {
+      const rows = rowsOf(list.id);
+      expect(byId.get(rows[rows.length - 1].song_id)?.title, String(list.name)).toBe('Last Train to Bay Ridge');
+    }
+    const song = songs.find((x) => x.title === 'Last Train to Bay Ridge')!;
+    const sections = parseLyrics(String(song.lyrics));
+    expect(sections.map((x) => x.name)).toEqual(['Verse 1', 'Chorus', 'Verse 2', 'Bridge', 'Chorus']);
+    for (const section of sections) {
+      for (const line of section.lines.filter((l) => l.trim())) {
+        // Every sung line carries chords the Live chord row understands.
+        const parts = splitChords(line);
+        expect(parts, line).not.toBeNull();
+        expect(parts!.some((p) => p.chord), line).toBe(true);
+      }
     }
   });
 
