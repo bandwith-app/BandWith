@@ -55,7 +55,12 @@ test.describe('Stage and Live mode full screen', () => {
 
   test('@smoke gig Stage mode: Full screen hides the app chrome and keeps the setlist; system Back and the button leave it; the choice is remembered', async ({ app }) => {
     test.slow();
-    await app.open();
+    // The chrome-less setlist is full screen for a setlist with nothing to read: with
+    // lyrics or a chart, Full screen is Song only (stage-song-only.spec). The demo's
+    // closing original has lyrics, so they come off here.
+    await openWith(app, (db) => {
+      for (const s of db.songs) if (s.title === 'Last Train to Bay Ridge') s.lyrics = null;
+    });
     await openEvent(app, SEED.gigToday);
     await openLive(app, 'gig', SEED.gigToday);
     expect(await isFull(app)).toBe(false);
