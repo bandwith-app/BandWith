@@ -14,12 +14,13 @@ vi.mock('@/lib/BandContext', () => ({
   useOptionalBand: () => ({ selectedBand: { id: 'b1', name: 'Hudson Line', members: [] } }),
 }));
 vi.mock('@/lib/supabase', () => ({ supabase: {} }));
-const pricing = vi.hoisted(() => ({ settings: {} as Record<string, unknown> }));
+const pricing = vi.hoisted(() => ({ settings: {} as Record<string, unknown>, pending: false }));
 vi.mock('@/lib/services/pricing', async (orig) => {
   const real = (await orig()) as Record<string, unknown>;
   return {
     ...real,
-    getBandPricing: vi.fn(async () => ({ ...(real.DEFAULT_BAND_PRICING as object), ...pricing.settings })),
+    getBandPricing: vi.fn(() =>
+      pricing.pending ? new Promise(() => {}) : Promise.resolve({ ...(real.DEFAULT_BAND_PRICING as object), ...pricing.settings })),
   };
 });
 vi.mock('@/app/components/ui/TimePicker', () => ({ TimePicker: () => null }));
@@ -37,7 +38,11 @@ globalThis.ResizeObserver = class {
 
 import { QuoteCreationWizard } from '../QuoteCreationWizard';
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  pricing.pending = false;
+  localStorage.clear();
+});
 
 const quote = {
   clientName: 'Maya Chen',
@@ -103,5 +108,13 @@ describe('quote composer fields: the tax word (follow-up 12-14)', () => {
     await openBilling();
     expect(screen.getAllByText('VAT rate').length).toBeGreaterThan(0);
     expect(screen.getAllByText('VAT exempt').length).toBeGreaterThan(0);
+  }, 20_000);
+
+  it('while the pricing loads, a New York band still reads Sales tax (the country it had last time), never VAT 21%', async () => {
+    pricing.pending = true;
+    localStorage.setItem('bandwith_pricing_settings_b1', JSON.stringify({ country: 'US', currency: 'USD' }));
+    await openBilling();
+    expect(screen.getAllByText('Sales tax exempt').length + screen.getAllByText('Sales tax').length).toBeGreaterThan(0);
+    expect(document.body.textContent).not.toMatch(/VAT/);
   }, 20_000);
 });
