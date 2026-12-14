@@ -21,14 +21,14 @@ export const page: ChannelPage = {
     steps: [
       { title: 'Fill the library', body: 'Add a song with just its title, then key, BPM, duration and genre if you want. Or import a CSV or text list of up to 2000 songs. Songs an admin adds start as Ready.', shot: 'music-repertoire', region: [0.3, 0.73], badge: '15 ready' },
       { title: 'Members suggest', body: 'A member suggests a new song, or a fix to the lyrics or chords. The admin sees Changes, Before and After, then taps Accept, Accept with changes or Reject. The band’s song stays the same until then.', shot: 'music-suggestions', region: [0.3, 0.7], badge: 'Waiting' },
-      { title: 'Build the set', body: 'Tap Add songs from library…, filter by genre, tap songs in, drag them into order and tap Save setlist. Load it into a gig and the gig gets its own copy.', shot: 'music-setlist-editor', region: [0.28, 0.72], badge: '10 songs' },
-      { title: 'Read it your way', body: 'Lyrics for the singer, Chords for guitar, keys and bass, Structure for drums and horns. Move the key with − and +: only your screen changes. Singers get their own lines lit with Highlight my part.', shot: 'music-reader', region: [0.05, 0.47], badge: 'Key of G' },
+      { title: 'Build the set', body: 'Tap Add songs, filter by genre, tap songs in, drag them into order and tap Save setlist. Load it into a gig and the gig gets its own copy.', shot: 'music-setlist-editor', region: [0.28, 0.72], badge: '10 songs' },
+      { title: 'Read it your way', body: 'Lyrics for the singer, Lyrics & chords for guitar, keys and bass, Chord chart for drums and horns. Move the key with − and +: only your screen changes. Singers get their own lines lit with Highlight my part.', shot: 'music-reader', region: [0.05, 0.47], badge: 'Key of G' },
     ],
   },
   demo: {
     kind: 'songs',
     heading: { lines: ['Your key.', 'Same song.'] },
-    lead: 'A made-up song in the band’s format. Switch between Lyrics, Chords and Structure, move the key up or down, and tap the key to go back. The band’s copy never moves.',
+    lead: 'A made-up song in the band’s format. Switch between Lyrics, Lyrics & chords and Chord chart, move the key up or down, and tap the key to go back. The band’s copy never moves.',
   },
   roles: {
     heading: { lines: ['Admins edit.', 'Everyone reads.'] },
@@ -92,7 +92,7 @@ export const page: ChannelPage = {
     ],
   },
   learn: [
-    { id: 'read-a-song', title: 'Read a song', line: 'Lyrics, Chords and Structure, text size and key.' },
+    { id: 'read-a-song', title: 'Read a song', line: 'Lyrics, Lyrics & chords or Chord chart, text size and key.' },
     { id: 'transpose-and-tempo', title: 'Transpose and tempo', line: 'For the whole band, or only on your screen.' },
     { id: 'import-from-ireal-pro', title: 'Import from iReal Pro', line: 'Chords, form, key and tempo from the forum.' },
     { id: 'my-notes-and-files', title: 'My notes and files', line: 'Private notes on a line, a word or a chord.' },

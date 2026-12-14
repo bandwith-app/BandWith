@@ -10,7 +10,7 @@ export const markup = () =>
     `<button type="button" class="sg__reset" data-sg-reset>${ico('refresh')}Start over</button></div>` +
     `<div class="sg__floor">` +
       `<div class="sgp" aria-label="Your screen: the song reader">` +
-        `<div class="sgr__top"><p class="sgr__kick" data-sg-kick>Chords · Velvet Static</p><p class="sgr__title">${SONG.title}</p></div>` +
+        `<div class="sgr__top"><p class="sgr__kick" data-sg-kick>Lyrics & chords · Velvet Static</p><p class="sgr__title">${SONG.title}</p></div>` +
         `<div class="sgr__tabs" role="tablist" aria-label="View">` +
           VIEWS.map((v) => `<button type="button" role="tab" id="sg-tab-${v.id}" aria-controls="sg-body" aria-selected="${v.id === 'chords'}" tabindex="${v.id === 'chords' ? 0 : -1}" data-sg-view="${v.id}">${v.label}</button>`).join('') +
         `</div>` +
@@ -29,7 +29,7 @@ export const markup = () =>
         `<pre class="sgb__code"><code>${firstLines}</code></pre>` +
         `<p class="sgb__h">On each screen</p>` +
         `<ul class="sgb__players">` +
-          `<li class="is-you"><span><b>Tom</b> Guitar · Chords</span><span class="sgb__key" data-sg-mine><b>${SONG.key}</b></span></li>` +
+          `<li class="is-you"><span><b>Tom</b> Guitar · Lyrics &amp; chords</span><span class="sgb__key" data-sg-mine><b>${SONG.key}</b></span></li>` +
           PLAYERS.map((p) => `<li><span><b>${p.name}</b> ${p.inst} · ${p.view}</span><span class="sgb__key"><b>${SONG.key}</b></span></li>`).join('') +
         `</ul>` +
         `<p class="sgb__rule">Only your screen moves, and this device keeps your key for this song. To change the key for everyone, an admin uses Transpose for the band in the song form.</p>` +

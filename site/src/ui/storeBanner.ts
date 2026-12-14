@@ -40,7 +40,21 @@ type Deps = {
   switches?: () => Promise<unknown>;
 };
 
-/** The public RPC, asked once per page view (the Get page's Apple door reads it too). Null on any problem. */
+/**
+ * What the page says about the Apple app, by the switch (content/store.ts):
+ * every [data-ios="soon"] or [data-ios="live"] element is shown or hidden by
+ * the ios flag. No answer from the server: the page stays as it was built.
+ */
+export async function applyIosState(switches: () => Promise<unknown> = fetchSwitches): Promise<void> {
+  if (!document.querySelector('[data-ios]')) return;
+  const preview = previewSwitches(location.search);
+  const raw = preview ? null : await switches();
+  if (!preview && raw == null) return;
+  const live = (preview ?? parseStoreSwitches(raw)).ios;
+  document.querySelectorAll<HTMLElement>('[data-ios]').forEach((el) => { el.hidden = (el.dataset.ios === 'live') !== live; });
+}
+
+/** The public RPC, asked once per page view (the Apple copy reads it too). Null on any problem. */
 let asked: Promise<unknown> | null = null;
 export function fetchSwitches(): Promise<unknown> {
   return (asked ??= ask());

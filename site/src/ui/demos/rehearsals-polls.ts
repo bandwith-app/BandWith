@@ -315,7 +315,7 @@ export function initRehearsalsPollsDemo(root: HTMLElement | null, reduce: boolea
         const x = SLOTS[s.locked];
         const where = s.place.trim() || 'Band Practice Space';
         s.place = where;
-        s.notes = [{ t: 'Rehearsal Confirmed', b: `Rehearsal locked in for ${x.long} at 7:00 PM (${where}).`, ico: 'calendar' }, ...s.notes];
+        s.notes = [{ t: 'Rehearsal Confirmed!', b: `Rehearsal locked in for ${x.long} at 7:00 PM (${where}).`, ico: 'calendar' }, ...s.notes];
         s.unread = 1;
         freshOnce.add('ok');
         say(`Rehearsal confirmed · ${x.long}, 7:00 PM · ${where} · the poll closes`);
@@ -324,7 +324,7 @@ export function initRehearsalsPollsDemo(root: HTMLElement | null, reduce: boolea
         if (root) demoComplete(root);
         later(reduce ? 0 : 900, () => {
           s.hold = 'sara'; s.bell = true; s.unread = 0;
-          say('Sara’s bell: Rehearsal Confirmed · no push');
+          say('Sara’s bell: Rehearsal Confirmed! · no push');
           render();
           if (kb) bell.querySelector<HTMLElement>('.rps__x')?.focus({ preventScroll: true });
         });

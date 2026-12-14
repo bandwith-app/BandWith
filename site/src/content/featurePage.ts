@@ -14,6 +14,7 @@ import { academyArticle, signupUrl } from './site';
 import type { FeatureUi } from './pages/types';
 import REGIONS from './regions.json';
 import TOPS from './tops.json';
+import { answerHtml } from './store';
 
 type Dev = 'phone' | 'tablet' | 'duoLaptop';
 type Region = { shot: string; device: Dev; region: number[] };
@@ -22,7 +23,7 @@ const TOP = TOPS as Record<string, string>;
 /** Where a whole screen says it better than a cut of one. */
 const FULL: Record<string, [string, Dev]> = {
   'calendar-gigs/f0': ['calendar-month', 'tablet'], 'stage-plot-rider/f2': ['gig-workspace-admin', 'tablet'],
-  'devices/f1': ['music-stage', 'duoLaptop'], 'devices/f2': ['ipad-gig-composer', 'tablet'],
+  'devices/f1': ['calendar-month', 'duoLaptop'], 'devices/f2': ['ipad-gig-composer', 'tablet'],
 };
 const SIZE: Record<Dev, [number, number]> = { phone: [780, 1688], tablet: [1600, 1112], duoLaptop: [1800, 1125] };
 
@@ -73,7 +74,7 @@ ${demo ? `<section class="try" id="try"><div class="in"><h2 data-split>${lines(P
   <div class="seg" role="group" aria-label="Role">${['Admin', 'Member', 'Deputy'].map((r, i) => `<button type="button" aria-pressed="${!i}">${r}</button>`).join('')}</div>
   <table data-role="0"><caption class="vh">What each role can do</caption><thead class="vh"><tr><th>What</th><th>Admin</th><th>Member</th><th>Deputy</th></tr></thead><tbody>${P.roles.rows.map((r) => `<tr><th scope="row">${esc(r.what)}</th>${[r.admin, r.member, r.deputy].map((c, i) => `<td data-k="${i}">${cell(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div></section>
 <section class="qa" id="guide"><div class="in"><div><h2 data-split>Learn it in the Academy</h2><ul class="learn">${P.learn.map((l) => `<li><a href="${academyArticle(l.id)}"><b>${esc(l.title)}</b><span>${esc(l.line)}</span><i data-i="up"></i></a></li>`).join('')}</ul></div>
-  ${qa.length ? `<div class="ask faq__list"><h2 data-split>People ask</h2>${qa.map((q) => `<details><summary>${esc(q.q)}<i></i></summary><p>${esc(q.a)}</p></details>`).join('')}<a class="allq" href="/faq/">All questions<i data-i="right"></i></a></div>` : ''}</div></section>
+  ${qa.length ? `<div class="ask faq__list"><h2 data-split>People ask</h2>${qa.map((q) => `<details><summary>${esc(q.q)}<i></i></summary>${answerHtml(q)}</details>`).join('')}<a class="allq" href="/faq/">All questions<i data-i="right"></i></a></div>` : ''}</div></section>
 <a class="nextf" href="/features/${next.slug}/"><div class="in"><span>Next</span><b>${esc(next.name)}</b><p>${esc(next.line)}</p><i data-i="right"></i></div></a>`;
 }
 

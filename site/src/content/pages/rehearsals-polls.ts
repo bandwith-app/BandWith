@@ -64,7 +64,7 @@ export const page: ChannelPage = {
       {
         title: 'A vote-by time',
         tag: 'Admin sets it',
-        body: 'Pick a day before the first date and a time. Then the poll shows Voting closed, and an admin locks in a date.',
+        body: 'Pick a day, up to the first date, and a time. Then the poll shows Voting closed, and an admin locks in a date.',
         ui: { shot: 'shot-poll-card', region: [0.13, 0.47], alt: 'A rehearsal poll on Home: Extra rehearsal next week, 3 of 5 answered, three dates and Vote now' },
       },
     ],

@@ -15,7 +15,20 @@
 .md__reset { display: inline-flex; align-items: center; gap: 8px; height: 44px; padding: 0 16px; border: 1px solid rgba(0,0,0,.18); border-radius: 99px; background: none; color: #000; font-family: var(--font-mono); font-size: 12px; font-weight: 500; letter-spacing: var(--track-mono); text-transform: uppercase; cursor: pointer; }
 .md__reset .ico { width: 15px; height: 15px; }
 .md__reset:hover { border-color: #000; }
+/* Whether the client has paid in full: until then the shares are locked (a switch of the demo, not of the app). */
+.md__client { display: inline-flex; align-items: center; gap: 12px; height: 52px; padding: 0 18px 0 8px; border: 0; border-radius: 99px; background: #000; color: #fff; cursor: pointer; text-align: left; }
+.md__client b { display: block; font-family: var(--font-mono); font-size: 12px; font-weight: 600; letter-spacing: var(--track-mono); text-transform: uppercase; white-space: nowrap; }
+.md__client em { font-style: normal; font-size: 12px; color: var(--personal); white-space: nowrap; }
+.md__client .md__on { display: none; color: var(--lime); }
+.md__client.is-on .md__on { display: inline; }
+.md__client.is-on .md__off { display: none; }
+.md__switch { position: relative; flex: none; width: 52px; height: 36px; border-radius: 99px; background: #3a3a3a; transition: background-color .3s; }
+.md__switch i { position: absolute; top: 4px; left: 4px; width: 28px; height: 28px; border-radius: 50%; background: #fff; transition: left .35s var(--ease), background-color .3s; }
+.md__client.is-on .md__switch { background: var(--lime); }
+.md__client.is-on .md__switch i { left: 20px; background: #000; }
 .md button:focus-visible, .mdp__sheet:focus-visible { outline: 2px solid var(--lime); outline-offset: 2px; }
+/* The client switch is a black pill on the light page: its ring is drawn inside, on the black. */
+.md button.md__client:focus-visible { outline-offset: -4px; }
 
 .md__floor { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: clamp(20px, 4vw, 64px); align-items: center; padding: clamp(20px, 3vw, 48px); border-radius: var(--radius); background: var(--ink); color: #fff; }
 .md__side { min-width: 0; display: grid; align-content: center; }
@@ -56,7 +69,13 @@
 .mdp__av { display: flex; align-items: center; flex-wrap: wrap; gap: 0; margin: 0; }
 .mdp__av i { display: grid; place-items: center; width: 8.4cqw; height: 8.4cqw; margin-right: -1.2cqw; border-radius: 50%; background: #fff; color: #000; box-shadow: 0 0 0 .6cqw #3a3a3a; font-family: var(--font-mono); font-style: normal; font-size: 2.6cqw; }
 .mdp__av span { margin-left: 3.4cqw; font-size: 3.2cqw; color: var(--fg-2); }
-.mdp__view { justify-self: start; min-height: 10cqw; padding: 0 4.6cqw; border: 0; border-radius: 99px; background: #fff; color: #000; font-family: var(--font-display); font-weight: 700; font-size: 3.4cqw; text-transform: uppercase; cursor: pointer; }
+.mdp__turn { display: flex; align-items: center; gap: 2cqw; }
+.mdp__turn::before { content: ""; width: 2cqw; height: 2cqw; border-radius: 50%; background: var(--lime); }
+.mdp__none { margin: 0; padding: 4cqw 0 2cqw; font-size: 3.6cqw; color: var(--fg-2); }
+.mdp__home .mdp__hrow { align-items: center; }
+.mdp__home .mdp__ht { min-width: 0; font-size: 5.4cqw; text-transform: none; letter-spacing: -0.02em; }
+.mdp__home .mdp__k { display: block; line-height: 1.35; }
+.mdp__view { flex: none; justify-self: start; min-height: 10cqw; padding: 0 4.6cqw; border: 0; border-radius: 99px; background: #fff; color: #000; font-family: var(--font-display); font-weight: 700; font-size: 3.4cqw; text-transform: uppercase; cursor: pointer; }
 
 .mdp__sheet { display: grid; gap: 2.4cqw; margin: 2cqw -5cqw -6cqw; padding: 3cqw 5cqw 7cqw; border-radius: 7cqw 7cqw 0 0; background: #161616; box-shadow: 0 -2cqw 6cqw rgba(0,0,0,.35); flex: 1 0 auto; align-content: start; }
 .mdp__grab { justify-self: center; width: 11cqw; height: 1.2cqw; border-radius: 99px; background: rgba(255,255,255,.25); }
@@ -65,9 +84,26 @@
 .mdp__due { display: flex; align-items: center; justify-content: space-between; gap: 2cqw; margin: 0; padding: 3cqw 4cqw; border-radius: 4.6cqw; background: var(--lime); color: #000; font-family: var(--font-mono); font-size: 3cqw; letter-spacing: 0.03em; }
 .mdp__due b { font-size: 4.2cqw; font-variant-numeric: tabular-nums; }
 .mdp__rows { list-style: none; margin: 0; padding: 0; display: grid; gap: 1.2cqw; }
-.mdp__row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto auto; align-items: center; gap: 1.8cqw; padding: 1.2cqw; border-radius: 99px; background: rgba(255,255,255,.08); transition: background-color .4s var(--ease); }
+.mdp__row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; gap: 1.8cqw; min-height: 10cqw; padding: 1.2cqw 1.6cqw 1.2cqw 1.2cqw; border-radius: 5.6cqw; background: rgba(255,255,255,.08); transition: background-color .4s var(--ease); }
 .mdp__ini { display: grid; place-items: center; width: 7.6cqw; height: 7.6cqw; border-radius: 50%; background: #fff; color: #000; font-family: var(--font-mono); font-style: normal; font-size: 2.6cqw; }
-.mdp__nm { min-width: 0; font-family: var(--font-mono); font-size: 2.7cqw; letter-spacing: 0.02em; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mdp__nm { min-width: 0; display: grid; gap: .5cqw; font-family: var(--font-mono); font-size: 2.7cqw; letter-spacing: 0.02em; text-transform: uppercase; }
+.mdp__nm > * { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mdp__nm small { font-size: 2.5cqw; color: var(--fg-2); text-transform: none; letter-spacing: 0; }
+.mdp__nm small.is-warn { color: #ffb648; }
+.mdp__pay { min-height: 7.6cqw; padding: 0 3.4cqw; border: 0; border-radius: 99px; background: var(--lime); color: #000; font-family: var(--font-display); font-weight: 700; font-size: 3cqw; text-transform: uppercase; cursor: pointer; position: relative; transition: transform .2s var(--ease), opacity .3s; }
+.mdp__pay::after { content: ""; position: absolute; inset: -6px 0; }
+.mdp__pay:active { transform: scale(.94); }
+.mdp__pay:disabled { opacity: .35; cursor: not-allowed; }
+.mdp__tick { display: grid; place-items: center; width: 7.6cqw; height: 7.6cqw; border-radius: 50%; background: var(--lime); color: #000; }
+.mdp__tick .ico { width: 4cqw; height: 4cqw; }
+.mdp__lock { display: flex; align-items: flex-start; gap: 2.6cqw; padding: 3cqw 4cqw; border-radius: 4.6cqw; box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.3); }
+.mdp__lock .ico { flex: none; width: 4cqw; height: 4cqw; margin-top: .4cqw; }
+.mdp__lock p { margin: 0; display: grid; gap: .8cqw; min-width: 0; }
+.mdp__lock b { font-family: var(--font-mono); font-size: 3cqw; letter-spacing: 0.03em; }
+.mdp__lock span { font-size: 3cqw; line-height: 1.3; color: var(--fg-2); }
+.mdp__got { display: grid; gap: 2.4cqw; padding: 4cqw; border-radius: 5cqw; background: rgba(255,255,255,.08); }
+.mdp__got .mdp__all { position: static; box-shadow: none; margin: 0; text-transform: uppercase; }
+.mdp__hint { margin: 0; font-size: 3cqw; color: var(--fg-2); }
 .mdp__fee { font-family: var(--font-mono); font-weight: 600; font-size: 3.2cqw; font-variant-numeric: tabular-nums; }
 .mdp__badge { padding: .8cqw 1.8cqw; border-radius: 99px; box-shadow: inset 0 0 0 1px rgba(255,255,255,.45); font-family: var(--font-mono); font-size: 2.2cqw; font-weight: 600; letter-spacing: 0.04em; }
 .mdp__badge.is-paid { background: var(--lime); color: #000; box-shadow: none; }

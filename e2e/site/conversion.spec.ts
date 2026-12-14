@@ -7,7 +7,7 @@ import { expect, test, type Browser, type BrowserContext, type Page } from '@pla
  *   (src=site-hero), is the one main button on every device, "Play the pads"
  *   beside it, quieter; the home's last screen has the whole call to action
  *   (src=site-footer), every page's header the short one (src=site-nav);
- * - /features/stage/#try (QR codes, shared links): the leader's first song on
+ * - /features/stage/#try (QR codes, shared links): the leader's song strip (it opens the setlist) on
  *   the first screen, clear of the header and the consent card;
  * - /get/: the door for the device in your hand first (Google Play on
  *   Android; on Apple "Start in Safari" until the App Store switch turns on,
@@ -210,7 +210,7 @@ test.describe('home hero: the web app is the main door', () => {
 
   /**
    * Arriving at /features/stage/#try (hero, QR, a shared link): the heading sits under the
-   * fixed header and the leader's first song can be tapped on the same screen, above the
+   * fixed header and the leader's song strip (the new Live's first control) can be tapped on the same screen, above the
    * consent card while it is open. Phones (upright and on their side), the Duo closed and
    * open (book, and the laptop pose's top half, 951×334), iPad both ways, a desktop.
    */
@@ -234,19 +234,19 @@ test.describe('home hero: the web app is the main door', () => {
     for (const consent of [null, 'denied'] as const) {
       test(`#try on ${name} (${viewport.width}×${viewport.height}), consent card ${consent ? 'closed' : 'open'}`, async ({ browser }) => {
         // Landings that may not fit yet (fixed in 6b0588461: .try:target is compact on short screens; the set is empty).
-        test.fixme(TRY_TOO_LOW.has(`${name}|${consent ? 'closed' : 'open'}`), 'the leader’s first song is not on the first screen at #try');
+        test.fixme(TRY_TOO_LOW.has(`${name}|${consent ? 'closed' : 'open'}`), 'the leader’s song strip is not on the first screen at #try');
         const { context, page } = await visitor(browser, { ua, touch: ua === UA.windows ? 0 : 5, viewport, consent });
         await page.goto('/features/stage/#try');
         await ready(page);
         const card = page.locator('[data-consent-banner]');
         if (consent) await expect(card).toHaveCount(0);
         else await expect(card).toBeVisible();
-        const song = page.locator('#try-demo .sdp--lead .sdl__go[data-i="1"]').first();
+        const song = page.locator('#try-demo .sdp--lead [data-act="list"]').first();
         await expect(song).toBeVisible();
         await expect.poll(async () => {
           const navBottom = (await box(page, '[data-nav]')).y + (await box(page, '[data-nav]')).height;
           const h = await box(page, '#try h2');
-          const s = await box(page, '#try-demo .sdp--lead .sdl__go[data-i="1"]');
+          const s = await box(page, '#try-demo .sdp--lead [data-act="list"]');
           // The card is in the song's way only where it shares its columns (phones: the whole foot; wider: the right side).
           const c = consent ? null : await box(page, '[data-consent-banner]');
           const floor = c && s.x < c.x + c.width && c.x < s.x + s.width ? c.y : viewport.height;
@@ -323,8 +323,8 @@ test.describe('home hero: the web app is the main door', () => {
 
 test.describe('Get page: the app for the device in your hand first, the choice always on screen', () => {
   const doorIds = (page: Page) => page.locator('[data-doors] > .gdoor').evaluateAll((els) => els.map((e) => e.id));
-  const PHONE_LINE = 'Or start right here in the browser, nothing to install. Add the phone app later for Live offline and Bluetooth.';
-  const OTHER_LINE = 'Plan gigs, rehearsals and setlists in your browser. For Live offline on stage, use the phone or tablet app.';
+  const PHONE_LINE = 'Or start right here in the browser, nothing to install. Add the phone app later for automatic downloads and Bluetooth.';
+  const OTHER_LINE = 'Plan gigs, rehearsals and setlists in your browser. For Bluetooth sync on stage with no signal, use the phone or tablet app.';
   const FACT = 'Gigs, rehearsals, setlists and Live, online';
 
   for (const [name, v, order, btnText, href] of [
@@ -388,7 +388,7 @@ test.describe('Get page: the app for the device in your hand first, the choice a
       expect(await doorIds(page)).toEqual(order);
       await expect(page.locator('html')).not.toHaveAttribute('data-phone', '');
       await expect(page.locator('#web .gdoor__line:visible')).toHaveText(OTHER_LINE);
-      await expect(page.locator('#web .gdoor__facts li:visible')).toHaveText([FACT, 'No Bluetooth or Live offline']);
+      await expect(page.locator('#web .gdoor__facts li:visible')).toHaveText([FACT, 'No Bluetooth, no automatic download']);
       const trust = await box(page, '[data-trust]');
       for (const id of order) { const d = await box(page, `#${id}`); expect(trust.y, id).toBeGreaterThanOrEqual(d.y + d.height); }
       expect(await noSideScroll(page)).toBe(true);

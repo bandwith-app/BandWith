@@ -12,7 +12,8 @@
  * facts the channel page and the Academy already state. No plan prices.
  * Every string needs its IT and ES key (src/i18n/dict), like the rest of the copy.
  */
-export type QA = { q: string; a: string };
+/** `aLive`: the answer once the Apple app is in the App Store; until then `a` is shown (content/store.ts). */
+export type QA = { q: string; a: string; aLive?: string };
 
 export const DEFINITION =
   'BandWith is a band-management app for working bands, their musicians and the deputies who cover for them. ' +
@@ -22,7 +23,7 @@ export const DEFINITION =
 export const HOME_ANSWERS: QA[] = [
   {
     q: 'Who is BandWith for?',
-    a: 'Working bands that play gigs: wedding, function, cover and original bands, with one or more admins who run the band. Members see the gigs they play and their own fee. Deputies, the musicians who cover for a member, get only the requests sent to them.',
+    a: 'Working bands that play gigs: wedding, party, cover and original bands, with one or more admins who run the band. Members see the gigs they play and their own fee. Deputies, the musicians who cover for a member, get only the requests sent to them.',
   },
   {
     q: 'Is BandWith free?',
@@ -42,7 +43,7 @@ export const HOME_ANSWERS: QA[] = [
   },
   {
     q: 'Does BandWith work without internet at the venue?',
-    a: 'Yes. BandWith keeps the bands, gigs and setlists you last loaded on the device, and the phone apps download the setlists of your next 7 days once you say yes. In Live the leader’s phone keeps the whole band on the same song and the same click over Bluetooth, with no pairing, when the venue has no signal.',
+    a: 'Yes. BandWith keeps the bands, gigs and setlists you last loaded on the device, and the phone apps download the setlists of your next 7 days once you say yes. In Live the leader’s phone keeps the whole band on the same song and the same count-in over Bluetooth, with no pairing, when the venue has no signal.',
   },
   {
     q: 'Which languages is BandWith in?',
@@ -80,13 +81,13 @@ export const ANSWERS: Record<string, QA[]> = {
     },
     {
       q: 'Do band members know about a gig before the client confirms?',
-      a: 'They see a hold, not the quote. When an admin saves a quote in BandWith, every member gets a card on Home, Possible gig – keep the date free, with the day, time and place, and answers I’m free or I can’t. No client and no fee. If the quote falls through, they’re told the date is free again.',
+      a: 'They see a hold, not the quote. When an admin saves a quote in BandWith, every member gets a Possible gig row under Your turn on Home. Answer opens the card, Possible gig – keep the date free, with the day, time and place, and I’m free or I can’t. No client and no fee. If the quote falls through, they’re told the date is free again.',
     },
   ],
   money: [
     {
       q: 'How do I keep track of what the band owes each musician?',
-      a: 'Every musician has a fee on every gig in BandWith, or Fee to be discussed until it’s set. After the show, Home lists the payouts due, and the admin ticks each musician off as paid.',
+      a: 'Every musician has a fee on every gig in BandWith, or Fee to be discussed until it’s set. After the show, once the client has paid in full, Home lists Payouts due: the admin taps Pay, the payout reads Sent, and it is Paid when the musician taps Received.',
     },
     {
       q: 'Can a gig be confirmed before the fee is agreed?',
@@ -108,7 +109,7 @@ export const ANSWERS: Record<string, QA[]> = {
     },
     {
       q: 'Can rehearsals repeat every week?',
-      a: 'Yes. A BandWith rehearsal can repeat weekly, every two weeks or monthly, with one roster and one answer for the whole series, shown in the calendar about four months ahead. An admin can delete one date or the whole series.',
+      a: 'Yes. A BandWith rehearsal can repeat weekly, every two weeks or monthly, with one roster and one answer for the whole series, and every date on the calendar. An admin can delete one date or the whole series.',
     },
   ],
   chat: [
@@ -128,7 +129,7 @@ export const ANSWERS: Record<string, QA[]> = {
   songs: [
     {
       q: 'How do I build a setlist for a gig?',
-      a: 'In BandWith, open Setlists and tap Add songs from library, filter by genre, tap songs in, drag them into order and save. Load the setlist into a gig and the gig gets its own copy, which admins can change on the night.',
+      a: 'In BandWith, open Setlists and tap Add songs, filter by genre, tap songs in, drag them into order and save. Load the setlist into a gig and the gig gets its own copy, which admins can change on the night.',
     },
     {
       q: 'Can each musician transpose a song for themselves?',
@@ -136,7 +137,7 @@ export const ANSWERS: Record<string, QA[]> = {
     },
     {
       q: 'Can I import chord charts from iReal Pro?',
-      a: 'Yes. Tap a song or a playlist on the iReal Pro forum and BandWith imports the chords, form, key, style and tempo. ChordPro and MusicXML files work too. Melodies and lyrics are not imported.',
+      a: 'Yes. Tap a song or a playlist on the iReal Pro forum and BandWith imports the chords, form, key, style and tempo. iReal Pro charts carry no lyrics or melody. ChordPro and MusicXML files work too, and those bring their lyrics.',
     },
     {
       q: 'Where do the band’s lyrics and chords live?',
@@ -150,23 +151,23 @@ export const ANSWERS: Record<string, QA[]> = {
   stage: [
     {
       q: 'What is Live in BandWith?',
-      a: 'Live is the BandWith gig-day screen: the run of show, the setlist and each song’s lyrics, chords or structure on every phone in the band. The leader moves to the next song and every phone follows.',
+      a: 'Live is the BandWith gig-day screen: it opens on the song, with its lyrics, chords or chord chart, on every phone in the band. The leader moves to the next song or taps Play, and every phone follows.',
     },
     {
       q: 'Does Live work without internet?',
-      a: 'Yes. Say yes once and the BandWith phone apps keep the setlists of your next 7 days on the phone, with lyrics, chords and your notes. With no signal, the leader’s phone keeps the band on the same song, the same count-in and the same visual click over Bluetooth, with no pairing. The web app has no Bluetooth: in a browser the band’s sync needs the internet.',
+      a: 'Yes. Say yes once and the BandWith phone apps keep the setlists of your next 7 days on the phone, with lyrics, chords and your notes. With no signal, the leader’s phone keeps the band on the same song, the same count-in and the same visual click over Bluetooth, with no pairing. The web app has no Bluetooth and no automatic download: a browser keeps a gig you opened readable, and the band’s sync needs the internet.',
     },
     {
       q: 'Is the Live click an audible metronome?',
-      a: 'No. The BandWith click is visual only: a glow flashes around the edge of every phone on the beat, brighter on one, as a tempo reference. It isn’t meant for in-ear monitors. To start a song there is the count-in, which can add a click sound in headphones.',
+      a: 'No. The BandWith click is visual only: a glow flashes around the edge of every phone on the beat, brighter on one, as a tempo reference. It isn’t meant for in-ear monitors. It lives in Options, for rehearsals. To start a song there is the count-in, which can add a click sound in headphones.',
     },
     {
       q: 'How does the band count in a song?',
-      a: 'In BandWith Live the leader taps Count in and every phone shows the same full-screen countdown, one or two bars in the song’s meter, then GO. Stop the count-in ends it on every phone. Each player can add vibration or a click in headphones. With no internet it reaches the phone and tablet apps over Bluetooth, if the gig was opened once online before; in a browser it needs the internet.',
+      a: 'In BandWith Live the leader taps Play and every phone shows the same full-screen countdown, one or two bars in the song’s meter, then GO, and the song starts. Stop ends it on every phone. Each player can add vibration or a click in headphones. With no internet it reaches the phone and tablet apps over Bluetooth, if the gig was opened once online before; in a browser it needs the internet.',
     },
     {
       q: 'Can every phone follow the song bar by bar?',
-      a: 'Yes. Turn on Follow the tempo in BandWith Live: when the leader taps Start, the bar, the lyric line or the section being played is lit on every phone that follows, and a strip says what comes next. The leader can repeat a section or stop. The song needs a BPM.',
+      a: 'Yes. When the leader taps Play in BandWith Live, the chord to play lights up on its beat and the line being sung is tinted on every phone that follows, and Up next names the next song. Each player can turn Moving highlight off in Options. The leader can repeat a section or stop. The song needs a BPM.',
     },
   ],
   'stage-plot-rider': [
@@ -194,7 +195,7 @@ export const ANSWERS: Record<string, QA[]> = {
     },
     {
       q: 'How do I invite musicians to the band?',
-      a: 'In BandWith, open Band members and tap Invite member, then type a name or an email. Anyone not on BandWith gets an email, a link and a code, valid for seven days. Nobody joins without saying yes.',
+      a: 'In BandWith, open Band members and tap Invite member, then type a name or an email. Anyone not on BandWith gets an email, a link and a code, valid for seven days and renewed once for seven more. Nobody joins without saying yes.',
     },
     {
       q: 'Can BandWith track the band’s gear?',
@@ -222,7 +223,8 @@ export const ANSWERS: Record<string, QA[]> = {
   devices: [
     {
       q: 'Is there a BandWith app for phones and tablets?',
-      a: 'Yes. BandWith has apps for Android phones and tablets, on Google Play, and for Apple ones. The same account also works in any web browser.',
+      a: 'Yes. BandWith has an app for Android phones and tablets, on Google Play. The Apple app is on its way to the App Store: until it arrives, Apple phones and tablets use BandWith in the browser, with the same account.',
+      aLive: 'Yes. BandWith has apps for Android phones and tablets, on Google Play, and for Apple ones. The same account also works in any web browser.',
     },
     {
       q: 'Does BandWith work on tablets and dual-screen phones?',
@@ -230,7 +232,7 @@ export const ANSWERS: Record<string, QA[]> = {
     },
     {
       q: 'What can the phone apps do that the web can’t?',
-      a: 'The BandWith phone apps add push notifications, Face ID or fingerprint, app lock, setlists downloaded ahead for gigs with no signal, and Bluetooth sync in Live. The web app has the same data and roles, without those.',
+      a: 'The BandWith phone apps add push notifications, Face ID or fingerprint, app lock, setlists downloaded by themselves for gigs with no signal, and Bluetooth sync in Live. The web app has the same data and roles, without those: it keeps a gig you opened readable offline.',
     },
   ],
 };

@@ -105,18 +105,17 @@ export const HERO_UI: Record<string, HeroUi> = {
   },
   money: {
     from: 'basics-home-admin',
-    alt: 'Fees and payouts on a phone after Hudson Valley Wedding: five musicians with their fees, Leo M. and Sara paid, and Mark all as paid',
+    alt: 'Fees and payouts on a phone after Hudson Valley Wedding: five musicians with their fees, Leo M. and Sara paid, and Pay next to the three still due',
     screen:
       head('Hudson Valley Wedding', 'Fee &amp; payouts', 'Sat, Nov 21 · Payouts due $1,020') +
       `<ul class="hs-pay">${mark(1)}` +
-        [['LM', 'Leo M.', 'Bass', '$480', true], ['SA', 'Sara', 'Vocals', '$400', true], ['NI', 'Nico', 'Drums', '$420', false], ['TO', 'Tom', 'Guitar', '$420', false], ['IM', 'Ivo M.', 'Keys · Deputy', '$180', false]]
-          .map(([ini, n, r, fee, paid], i) => `<li${i === 1 ? ' class="is-you"' : ''}>${i === 1 ? mark(2, 'r') : ''}${avatar(ini as string)}<span><b data-i18n-skip>${n}</b><small>${r}</small></span><b class="hs-fee">${fee}</b><i class="hs-sw${paid ? ' is-on' : ''}" aria-hidden="true"></i></li>`).join('') +
-      `</ul>` +
-      `<span class="hs-btn hs-btn--lime hs-btn--wide">${mark(3)}${ico('check')}Mark all as paid</span>`,
+        [['LM', 'Leo M.', 'Bass', '$480', true], ['SA', 'Sara', 'Vocals', '$400', true], ['NI', 'Nico', 'Drums', '$420', false], ['TO', 'Tom', 'Guitar', '$420', false], ['LP', 'Lena P.', 'Keys', '$180', false]]
+          .map(([ini, n, r, fee, paid], i) => `<li${i === 1 ? ' class="is-you"' : ''}>${i === 1 ? mark(2, 'r') : ''}${avatar(ini as string)}<span><b data-i18n-skip>${n}</b><small>${r}</small></span><b class="hs-fee">${fee}</b><span class="hs-m${paid ? ' hs-dim' : ' hs-pay__go'}">${i === 2 ? mark(3) : ''}${paid ? 'Paid' : 'Pay'}</span></li>`).join('') +
+      `</ul>`,
     notes: notes(
       ['A fee per musician', 'Set on the gig, from each person’s default or the band’s rates.'],
       ['Only your own fee', 'Sara sees her $400 and whether it’s paid. Nobody else’s.'],
-      ['Paid after the show', 'Tick each one off, or Mark all as paid.'],
+      ['Paid after the show', 'Tap Pay: it reads Sent, then Paid when the musician taps Received.'],
     ),
   },
   'rehearsals-polls': {
@@ -164,21 +163,19 @@ export const HERO_UI: Record<string, HeroUi> = {
     ),
   },
   stage: {
-    from: 'music-stage',
-    alt: 'Live on a phone: Rooftop Session at Aurora Rooftop, Brooklyn, load-in next at 5:00 PM, the setlist with Superstition playing, the click at 100 and Next',
+    from: 'live-v2-screen',
+    alt: 'Live on a phone: song 1 of 10, Superstition, with September next, the chords of the verse and the chorus, and Prev, Play with the count-in at 100 BPM, and Next',
     screen:
-      `<div class="hs-head"><p class="hs-m"><i class="hs-led"></i>Live · Nov 29</p><p class="hs-t">Rooftop Session</p><p class="hs-m hs-dim">Aurora Rooftop · Brooklyn</p></div>` +
-      `<div class="hs-times"><div class="is-next"><span class="hs-m">Next · Load in</span><b>5:00 PM</b></div><div><span class="hs-m">Soundcheck</span><b>6:30 PM</b></div><div><span class="hs-m">Show</span><b>9:00 PM</b></div><div><span class="hs-m">End</span><b>11:30 PM</b></div></div>` +
-      `<p class="hs-row hs-row--set"><span class="hs-m">Setlist <span class="hs-dim">10 songs</span></span>${mark(3, 'r')}<span class="hs-m hs-live"><i class="hs-led"></i>Live</span></p>` +
+      `<div class="hs-head"><p class="hs-m"><span data-i18n-skip>01/10</span></p><p class="hs-t">${keep('Superstition')}</p><p class="hs-m hs-dim">Next · ${keep('September')}</p></div>` +
+      `<p class="hs-row hs-row--set"><span class="hs-m">Chord chart</span>${mark(3, 'r')}<span class="hs-m hs-live"><i class="hs-led"></i>Live</span></p>` +
       `<ol class="hs-songs">` +
-        `<li class="is-on"><span class="hs-m">01</span><b>${keep('Superstition')}</b><span class="hs-m" data-i18n-skip>Ebm · 4:05</span></li>` +
-        `<li><span class="hs-m">02</span><b>${keep('September')}</b><span class="hs-m" data-i18n-skip>Ab · 3:35</span></li>` +
-        `<li><span class="hs-m">03</span><b>${keep('Valerie')}</b><span class="hs-m" data-i18n-skip>Eb · 3:53</span></li>` +
+        `<li class="is-on"><span class="hs-m">Verse</span><b data-i18n-skip>E♭m · E♭m</b></li>` +
+        `<li><span class="hs-m">Chorus</span><b data-i18n-skip>B♭7 · A♭7</b></li>` +
       `</ol>` +
-      `<div class="hs-bar hs-bar--live"><span class="hs-btn hs-btn--dim">${ico('chevron-left')}Prev</span><span class="hs-btn hs-btn--click">${mark(2)}<b>100</b><span class="hs-m">Click</span></span><span class="hs-btn hs-btn--lime">${mark(1)}Next${ico('chevron-right')}</span></div>`,
+      `<div class="hs-bar hs-bar--live"><span class="hs-btn hs-btn--dim">${ico('chevron-left')}Prev</span><span class="hs-btn hs-btn--click">${mark(2)}<b>Play</b><span class="hs-m">Count-in · 100 BPM</span></span><span class="hs-btn hs-btn--lime">${mark(1)}Next${ico('chevron-right')}</span></div>`,
     notes: notes(
       ['The leader taps Next', 'Every phone in the band moves to the same song.'],
-      ['A click you can see', 'A glow on every phone, on the same beat. No sound.'],
+      ['Play counts the band in', 'The same countdown on every phone, then the song starts.'],
       ['No signal, still live', 'The leader’s phone keeps the band together over Bluetooth.'],
     ),
   },
@@ -189,7 +186,7 @@ export const HERO_UI: Record<string, HeroUi> = {
       head('Hudson Valley Wedding', 'Rider &amp; stage') +
       `<div class="hs-plot">${mark(1)}<span class="hs-m hs-plot__k">Stage plot</span>` +
         `<i style="left:41%;top:20%" class="is-dr">Drums</i><i style="left:12%;top:46%">Bass</i><i style="left:70%;top:46%">Keys</i><i style="left:24%;top:72%">Guitar</i><i style="left:52%;top:72%" class="is-vx">Vocals</i>` +
-        `<span class="hs-plot__f hs-m">Front of stage</span></div>` +
+        `<span class="hs-plot__f hs-m">AUDIENCE</span></div>` +
       `<div class="hs-card hs-inputs">${mark(2)}<p class="hs-m hs-dim">Input list · 9</p>` +
         [['1', 'Kick', 'Beta 52'], ['2', 'Snare', 'SM57'], ['3', 'OH L', 'C414'], ['4', 'OH R', 'C414']].map(([n, s, m]) => `<p class="hs-in"><span class="hs-m">${n}</span><span>${s}</span><span class="hs-m hs-dim" data-i18n-skip>${m}</span></p>`).join('') +
       `</div>` +

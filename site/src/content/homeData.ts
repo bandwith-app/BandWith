@@ -14,9 +14,9 @@ export type Word = [string, string, string, string, string, string[][]];
 export const WORDS: Word[] = [
   ['a plan', 'The free app for gigging bands.', 'Dates, quotes, songs, subs and pay in one place, and the same setlist on every phone at the show.', 'Start free', signupUrl('site-hero'),
     [['Load-in', '4:30'], ['Songs', '18'], ['Lineup', '5 of 5'], ['Second set', 'September', 'Superstition', 'Valerie', '~My Girl', '~Sir Duke'], ['Quote', '$5,200'], ['Deposit', 'Paid'], ['Keys', 'Dre W.'], ['MAY', '15']]],
-  ['a page', 'Your band’s own page, made by the app.', 'Clients see if you’re free and write to you. The message lands in your band’s chat.', 'Make your page', '#page',
+  ['a page', 'Soon: your band’s own page, made by the app.', 'Clients will see if you’re free and write to you. The message will land in your band’s chat.', 'See what’s coming', '#page',
     [['Songs', '18'], ['Clips', '3'], ['On stage', '5'], ['Your page', 'Velvet', 'Static', '~Soul,', '~Motown', '~and pop'], ['Travels', '50 mi'], ['May 29', 'Free'], ['Answers', '1 day'], ['', '@link']]],
-  ['a sub', 'Someone can’t make it?', 'See who’s free nearby. Players, bands and clients will find each other here, starting in New York.', 'Make your page', '#sub',
+  ['a sub', 'Someone can’t make it?', 'Soon you’ll see who’s free nearby. Players, bands and clients will find each other here, starting in New York.', 'See what’s coming', '#sub',
     [['Bass', 'Leo'], ['Drums', 'Nico'], ['Guitar', 'Tom'], ['Keys', 'Dre W.', 'Free', '~5 miles', '~away'], ['Vocals', 'Sara'], ['Nearby', '3 free'], ['Asked', 'Dre W.'], ['', '@keys']]],
   ['an agency', 'One roster, one calendar.', 'We’re designing it with people who book bands. Tell us about your roster and we’ll write to you.', 'Talk to us', '#agency',
     [['Velvet Static', 'Free'], ['Gold Street', 'Free'], ['Night Shift', 'Hold'], ['Who’s free?', 'Sat', 'May 15'], ['Late Trains', 'Busy'], ['Uptown', 'Free'], ['Harbor Trio', 'Free'], ['', '@grid']]],
@@ -66,11 +66,11 @@ export const SRC: [string, string][] = [['Book May 15', 'Grace’s wedding, Nyac
 export const SRC_ON = [1, 0, 0];
 /** Who finds out, as the switches stand. */
 export const patchRows = (E: number[]): [string, string][] => [
-  ['Your page, May 15', E[0] ? 'Busy. Ask for another day' : 'Free that day'],
+  ['The band’s calendar, May 15', E[0] ? 'Gig, confirmed' : 'Possible gig'],
   ['Grace, the client', E[0] ? 'Your quote is confirmed' : 'Waiting for your answer'],
   ['Dre, who plays keys', E[1] ? (E[0] ? 'Can you play May 15?' : 'Can you keep May 15 free?') : 'Nothing. Dre isn’t needed'],
   ['The band’s phones', `${E[0] ? 'Load-in 4:30, ' : ''}${E[2] ? '19 songs' : '18 songs'}`],
-  ['Songs on your page', E[2] ? '19, with “My Girl”' : '18'],
+  ['The gig’s setlist', E[2] ? '19, with “My Girl”' : '18'],
 ];
 
 /* a page for the band */

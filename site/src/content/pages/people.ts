@@ -61,8 +61,8 @@ export const page: ChannelPage = {
       },
       {
         title: 'Invites that wait, then expire',
-        tag: 'Valid for 7 days',
-        body: 'One reminder when 2 days are left. Under Invited, admins see the open ones, with Send again, Copy link or Cancel invite.',
+        tag: 'Seven days, renewed once',
+        body: 'After 7 days an open invite renews itself once, with a reminder, for 7 more. Under Invited: Send again, Copy link or Cancel invite.',
         ui: { shot: 'people-invite', region: [0.64, 1], alt: 'Invite member: a search for the person, then the role, Member or Admin' },
       },
     ],

@@ -184,8 +184,8 @@ describe('the Get page orders its doors before the first paint', () => {
     }
   });
 
-  const PHONE_LINE = 'Or start right here in the browser, nothing to install. Add the phone app later for Live offline and Bluetooth.';
-  const OTHER_LINE = 'Plan gigs, rehearsals and setlists in your browser. For Live offline on stage, use the phone or tablet app.';
+  const PHONE_LINE = 'Or start right here in the browser, nothing to install. Add the phone app later for automatic downloads and Bluetooth.';
+  const OTHER_LINE = 'Plan gigs, rehearsals and setlists in your browser. For Bluetooth sync on stage with no signal, use the phone or tablet app.';
 
   it('on a phone the web door says it works right here, and drops the minus about Bluetooth', () => {
     for (const ua of [UA.iphone, UA.android, UA.iphoneFacebook]) {
@@ -199,7 +199,7 @@ describe('the Get page orders its doors before the first paint', () => {
     for (const [ua, touch] of [[UA.mac, 0], [UA.mac, 5], [UA.androidTablet, 5], [UA.windows, 10]] as const) {
       const p = open(ua, touch);
       expect(p.webLine).toEqual([OTHER_LINE]);
-      expect(p.webFacts).toEqual(['Gigs, rehearsals, setlists and Live, online', 'No Bluetooth or Live offline']);
+      expect(p.webFacts).toEqual(['Gigs, rehearsals, setlists and Live, online', 'No Bluetooth, no automatic download']);
     }
   });
 

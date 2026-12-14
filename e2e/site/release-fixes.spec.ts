@@ -3,9 +3,11 @@ import { expect, test, type Browser, type Page } from '@playwright/test';
 /**
  * What the site shows after the 11-22 release, in a real browser (kept by the
  * new site 12-11):
- * - the Stage demo: the click keeps flashing on the phone apps without
- *   internet (Bluetooth), never on the web app; Count in shows on every phone
+ * - the Live demo (the new Live since 12-13: the click sits in Options, Play
+ *   counts the band in): the click keeps flashing on the phone apps without
+ *   internet (Bluetooth), never on the web app; the count-in shows on every phone
  *   with a connection, and without one on the phone apps (Bluetooth, PR #311);
+ *   a look at another song comes back by itself;
  * - the Money demo writes its log in the page's language for any order of taps;
  * - BandWith is out of beta (12-11): no page says beta or offers a waitlist;
  * - on a narrow phone the menu button stays inside the bar in every language.
@@ -38,6 +40,9 @@ test.describe('Stage demo: the click and the count-in over Bluetooth', () => {
     await expect(demo.locator('[data-sd-note]')).toContainText('with the click and the count-in, over Bluetooth');
     await expect(demo.locator('[data-sd-note]')).toContainText('The web app has no Bluetooth');
     await expect(demo.locator('[data-sd-note]')).not.toContainText(/click needs the internet|needs a connection|only the leader/);
+    // The click lives in Options, under "For rehearsals" (StageV2Options).
+    await expect(demo.locator('[data-act="click"]')).toHaveCount(0);
+    await demo.locator('[data-act="opts"]').click();
     const click = demo.locator('[data-act="click"]');
     await expect(click).toBeEnabled();
     await click.click();
@@ -54,33 +59,42 @@ test.describe('Stage demo: the click and the count-in over Bluetooth', () => {
     await page.context().close();
   });
 
-  test('Count in: on every phone with a connection, on the phone apps over Bluetooth without one', async ({ browser }) => {
+  test('Play: the count-in on every phone with a connection, on the phone apps over Bluetooth without one', async ({ browser }) => {
     const page = await open(browser, '/features/stage/');
     const demo = page.locator('[data-stage-demo]');
     await demo.scrollIntoViewIfNeeded();
-    const count = demo.locator('[data-act="count"]');
-    await count.click();
+    // The new Live: Prev, Play, Next. Nothing of the old one.
+    await expect(demo.locator('[data-act="count"]')).toHaveCount(0);
+    await expect(demo).not.toContainText(/Count in\b|Follow leader|Following leader/);
+    const play = demo.locator('[data-act="play"]');
+    await expect(play).toContainText('Play');
+    await expect(play).toContainText('Count-in · 100 BPM');
+    await play.click();
     await expect(demo.locator('[data-sd-count]')).toHaveCount(4);
     await expect(demo.locator('[data-sd-log] li').first()).toContainText('on every phone');
-    // It runs to Go and clears by itself (5 beats at 100 BPM).
+    // It runs to Go and clears by itself (5 beats at 100 BPM); then the song plays and the button is Stop.
     await expect(demo.locator('[data-sd-count] .is-go')).toHaveCount(4, { timeout: 6000 });
     await expect(demo.locator('[data-sd-count]')).toHaveCount(0, { timeout: 6000 });
-    await expect(count).toHaveAttribute('aria-pressed', 'false');
+    await expect(play).toHaveAttribute('aria-pressed', 'true');
+    await expect(play).toContainText('Stop');
+    await play.click();
+    await expect(play).toHaveAttribute('aria-pressed', 'false');
+    await expect(demo.locator('[data-sd-log] li').first()).toContainText('Stop · for the whole band');
 
     // No internet: Leo, Sara (iPhone) and Nico (Android) count together; Tom's web app shows nothing.
     await demo.locator('[data-sd-wifi]').click();
-    await count.click();
+    await play.click();
     await expect(demo.locator('[data-sd-count]')).toHaveCount(3);
     for (const who of ['leo', 'sara', 'nico']) await expect(phone(page, who).locator('[data-sd-count]'), who).toHaveCount(1);
     await expect(phone(page, 'tom').locator('[data-sd-count]')).toHaveCount(0);
     await expect(demo.locator('[data-sd-log] li').first()).toContainText('over Bluetooth · the web app misses it');
     // The count-in never starts the click by itself.
-    await expect(demo.locator('[data-act="click"]')).toHaveAttribute('aria-pressed', 'false');
-    // Count in again stops it on every phone.
-    await count.click();
+    await expect(demo).not.toHaveClass(/is-click/);
+    // Stop ends it on every phone.
+    await play.click();
     await expect(demo.locator('[data-sd-count]')).toHaveCount(0);
     // Wi‑Fi back in the middle of a count: the web app joins on the beat the others are on.
-    await count.click();
+    await play.click();
     await expect(demo.locator('[data-sd-count]')).toHaveCount(3);
     await demo.locator('[data-sd-wifi]').click();
     await expect(demo.locator('[data-sd-count]')).toHaveCount(4);
@@ -92,42 +106,115 @@ test.describe('Stage demo: the click and the count-in over Bluetooth', () => {
     await page.context().close();
   });
 
+  // StageV2: a member who steps to another song is Looking; Back now, or 8 seconds, bring the band's song back.
+  test('a look at another song: Back now with its countdown, Stay here, and the screen comes back by itself', async ({ browser }) => {
+    test.slow(); // waits out the 8 seconds
+    const page = await open(browser, '/features/stage/');
+    const demo = page.locator('[data-stage-demo]');
+    await demo.scrollIntoViewIfNeeded();
+    const sara = phone(page, 'sara');
+    await expect(sara.locator('.sdm__mid')).toHaveText('Following');
+    await sara.locator('[data-act="mnext"]').click();
+    await expect(sara.locator('.sdm__mid')).toContainText('Back now');
+    await expect(sara.locator('[data-sd-auto]')).toHaveText(/^Auto in [1-8] s$/);
+    await expect(sara.locator('[data-act="stay"]')).toHaveText('Stay here');
+    await expect(sara).toContainText('Looking');
+    // By itself, after the 8 seconds.
+    await expect(sara.locator('.sdm__mid')).toHaveText('Following', { timeout: 12_000 });
+    await expect(demo.locator('[data-sd-log] li').first()).toContainText('Sara is back with the band, by itself');
+    // Stay here: on your own until Follow.
+    await sara.locator('[data-act="mnext"]').click();
+    await sara.locator('[data-act="stay"]').click();
+    await expect(sara).toContainText('On your own');
+    await expect(sara.locator('.sdm__mid')).toHaveText('Follow');
+    await demo.locator('[data-act="next"]').click();
+    await expect(sara).toContainText('On your own');
+    await sara.locator('.sdm__mid').click();
+    await expect(sara.locator('.sdm__mid')).toHaveText('Following');
+    await page.context().close();
+  });
+
   for (const lang of ['it', 'es'] as const) {
     test(`/${lang}/: the demo's new words are in the page's language`, async ({ browser }) => {
       const page = await open(browser, `/${lang}/features/stage/`);
       const demo = page.locator('[data-stage-demo]');
       await demo.scrollIntoViewIfNeeded();
-      await expect(demo.locator('[data-act="count"]')).toHaveText(lang === 'it' ? 'Conta' : 'Cuenta');
+      // Play is Play in the app's Italian and Spanish too; the line under it is translated.
+      await expect(demo.locator('[data-act="play"]')).toHaveText(lang === 'it' ? /^Play\s*Conteggio · 100 BPM$/ : /^Play\s*Cuenta · 100 BPM$/);
       await demo.locator('[data-sd-wifi]').click();
+      await demo.locator('[data-act="opts"]').click();
       await demo.locator('[data-act="click"]').click();
-      await demo.locator('[data-act="count"]').click();
+      await demo.locator('[data-act="opts"]').click();
+      await phone(page, 'sara').locator('[data-act="mnext"]').click();
+      await demo.locator('[data-act="play"]').click();
       await expect(demo.locator('[data-sd-count] .is-go').first()).toHaveText(lang === 'it' ? 'Via' : 'Ya', { timeout: 6000 });
       await expect(demo.locator('[data-sd-count]')).toHaveCount(0, { timeout: 6000 });
       const misses = await page.evaluate(() => [...((window as unknown as { __bwI18nMisses?: Set<string> }).__bwI18nMisses ?? [])]);
       expect(misses).toEqual([]);
-      await expect(demo).not.toContainText(/Bluetooth · the web app|Count-in|needs a connection|has no Bluetooth/);
+      await expect(demo).not.toContainText(/Bluetooth · the web app|Count-in|needs a connection|has no Bluetooth|Back now|Auto in|Looking|Stay here|Options/);
       await page.context().close();
     });
   }
 });
 
-test.describe('Money demo: the log in the page’s language, in any order of taps', () => {
+test.describe('Money demo: Pay, Sent, Received, and the log in the page’s language, in any order of taps', () => {
+  // Migration 221: the shares wait for the client's money; Pay is Sent until the musician taps Received.
+  test('the shares are locked until the client has paid in full; Pay is Sent, Received is Paid', async ({ browser }) => {
+    const page = await open(browser, '/features/money/');
+    const demo = page.locator('#try-demo');
+    await demo.scrollIntoViewIfNeeded();
+    const phone = demo.locator('[data-md-phone]');
+    await expect(phone).toContainText('Your turn · 1');
+    await expect(phone).toContainText('Payouts locked');
+    await expect(phone).toContainText('SHARES LOCKED');
+    await expect(phone).not.toContainText(/Action center|MARK ALL AS PAID|Ivo|Deputy/i);
+    const pay = (id: string) => phone.locator(`[data-md-act="pay"][data-id="${id}"]`);
+    await expect(pay('sara')).toBeDisabled();
+    await demo.locator('[data-md-client]').click();
+    await expect(phone).toContainText('Payouts due');
+    await expect(phone).not.toContainText('SHARES LOCKED');
+    await pay('sara').click();
+    const last = demo.locator('[data-md-log] li').first();
+    await expect(last).toContainText('Sara · Sent · $1,500 still due');
+    await expect(phone).toContainText('Not confirmed yet');
+    await expect(phone).toContainText('MUSICIANS · 0 OF 5 PAID');
+    // On Sara's phone: the money was sent to her, and she says it arrived.
+    await demo.locator('[data-md-role="member"]').click();
+    await expect(phone).toContainText('$400 sent to you');
+    await expect(phone).not.toContainText(/2,400|1,900|Leo M\.|Payouts due/);
+    await phone.locator('[data-md-act="received"]').click();
+    await expect(last).toContainText('Sara tapped Received · Paid');
+    await demo.locator('[data-md-role="admin"]').click();
+    await expect(phone).toContainText('MUSICIANS · 1 OF 5 PAID');
+    await page.context().close();
+  });
+
   for (const lang of ['it', 'es'] as const) {
-    test(`/${lang}/features/money/: last musician first, then back to pending`, async ({ browser }) => {
+    test(`/${lang}/features/money/: last musician first, then Received`, async ({ browser }) => {
       const page = await open(browser, `/${lang}/features/money/`);
       const demo = page.locator('#try-demo');
       await demo.scrollIntoViewIfNeeded();
-      const sw = (id: string) => demo.locator(`[data-md-act="toggle"][data-id="${id}"]`);
+      const phone = demo.locator('[data-md-phone]');
+      const pay = (id: string) => phone.locator(`[data-md-act="pay"][data-id="${id}"]`);
       const last = demo.locator('[data-md-log] li').first();
-      await sw('ivo').click(); // not the scripted order (Leo first)
-      await expect(last).toContainText(lang === 'it' ? 'Ivo M. pagato · mancano ancora 1.720 $' : 'Ivo M. pagado · quedan 1720 $ por pagar');
-      await sw('sara').click();
-      await expect(last).toContainText(lang === 'it' ? 'Sara pagata · mancano ancora 1.320 $' : 'Sara pagada · quedan 1320 $ por pagar');
-      await sw('ivo').click(); // back to pending
-      await expect(last).toContainText(lang === 'it' ? 'Ivo M. torna in attesa · mancano ancora 1.500 $' : 'Ivo M. vuelve a pendiente · quedan 1500 $ por pagar');
-      for (const id of ['tom', 'nico', 'ivo', 'leo']) await sw(id).click();
-      await expect(last).toContainText(lang === 'it' ? 'Leo M. pagato · tutti pagati' : 'Leo M. pagado · todos pagados');
-      await expect(demo.locator('[data-md-log]')).not.toContainText(/\bpaid\b|still due|back to pending/);
+      await demo.locator('[data-md-client]').click();
+      await expect(last).toContainText(lang === 'it' ? 'Il cliente ha saldato tutto · le quote si sbloccano' : 'El cliente ha pagado todo · las partes se desbloquean');
+      await pay('lena').click(); // not the scripted order (Leo first)
+      await expect(last).toContainText(lang === 'it' ? 'Lena P. · Inviato · mancano ancora 1.720 $' : 'Lena P. · Enviado · quedan 1720 $ por pagar');
+      await pay('sara').click();
+      await expect(last).toContainText(lang === 'it' ? 'Sara · Inviato · mancano ancora 1.320 $' : 'Sara · Enviado · quedan 1320 $ por pagar');
+      for (const id of ['tom', 'nico', 'leo']) await pay(id).click();
+      await expect(last).toContainText(lang === 'it' ? 'Leo M. · Inviato · non resta niente da pagare' : 'Leo M. · Enviado · no queda nada por pagar');
+      // Leo's own share: he is the one who says it arrived.
+      await phone.locator('[data-md-act="received"][data-id="leo"]').click();
+      await expect(last).toContainText(lang === 'it' ? 'Leo M. ha toccato Ricevuto · Pagato' : 'Leo M. ha tocado Recibido · Pagado');
+      // Both phones write a line when picked: those are in the language too.
+      await demo.locator('[data-md-role="member"]').click();
+      await phone.locator('[data-md-act="received"]').click();
+      await demo.locator('[data-md-role="admin"]').click();
+      await demo.locator('[data-md-role="member"]').click();
+      await expect(demo.locator('[data-md-log]')).not.toContainText(/\bSent\b|\bpaid\b|still due|Received|nothing left/);
+      await expect(phone).not.toContainText(/\bSent\b|Received|You’re owed|Payouts|Your turn|Not confirmed/);
       const misses = await page.evaluate(() => [...((window as unknown as { __bwI18nMisses?: Set<string> }).__bwI18nMisses ?? [])]);
       expect(misses).toEqual([]);
       await page.context().close();

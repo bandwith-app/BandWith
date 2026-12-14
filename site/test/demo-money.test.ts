@@ -1,9 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { MUSICIANS, BAND_FEE, initialMoney, togglePaid, markAllPaid, dueTotal, payoutsTotal, bandFund, seesList, paidLine, type MoneyState } from '../src/ui/demos/money';
+import {
+  MUSICIANS, BAND_FEE, initialMoney, setClientPaid, pay, received, payoutOf, locked, due, dueTotal, paidCount, payoutsTotal, bandFund,
+  seesList, sentLine, receivedLine, type MoneyState, type Payout,
+} from '../src/ui/demos/money';
 import { makeTranslator } from '../src/i18n/translate';
 import { SAME } from '../src/i18n/same';
 import { it as IT } from '../src/i18n/dict/it';
 import { es as ES } from '../src/i18n/dict/es';
+
+const open = () => setClientPaid(initialMoney(), true);
 
 describe('money demo: fees and payouts', () => {
   it('matches the home page card: band fee $2,400, five fees $1,900, Sara $400', () => {
@@ -14,45 +19,67 @@ describe('money demo: fees and payouts', () => {
     expect(bandFund()).toBe(500);
   });
 
-  it('counts payouts due down as musicians are marked paid, and back up on undo', () => {
-    let s = initialMoney();
-    expect(dueTotal(s)).toBe(1900);
-    s = togglePaid(s, 'sara');
+  // Deputies are not paid out in BandWith: the payouts are the band's members' (audit 12-13, finding 4).
+  it('pays out members only: no deputy among the five', () => {
+    expect(MUSICIANS.map((m) => m.name)).toEqual(['Leo M.', 'Sara', 'Nico', 'Tom', 'Lena P.']);
+    expect(JSON.stringify(MUSICIANS)).not.toMatch(/Ivo|[Dd]eputy/);
+  });
+
+  // Migration 221: the shares wait for the client's money.
+  it('keeps the shares locked until the client has paid in full: Pay does nothing', () => {
+    const s = initialMoney();
+    expect(locked(s)).toBe(true);
+    expect(pay(s, 'sara')).toBe(s);
+    expect(locked(open())).toBe(false);
+    expect(payoutOf(pay(open(), 'sara'), 'sara')).toBe('sent');
+  });
+
+  it('Pay is Sent, and Paid only when the musician taps Received', () => {
+    let s = pay(open(), 'sara');
+    expect(payoutOf(s, 'sara')).toBe('sent');
+    expect(paidCount(s)).toBe(0); // sent is not paid: "MUSICIANS · 0 OF 5 PAID"
     expect(dueTotal(s)).toBe(1500);
-    s = togglePaid(s, 'sara');
-    expect(dueTotal(s)).toBe(1900);
-    expect(dueTotal(markAllPaid(s))).toBe(0);
+    expect(due(s).map((m) => m.id)).toEqual(['leo', 'nico', 'tom', 'lena']);
+    expect(pay(s, 'sara')).toBe(s); // already sent
+    expect(received(s, 'nico')).toBe(s); // nothing was sent to Nico
+    s = received(s, 'sara');
+    expect(payoutOf(s, 'sara')).toBe('paid');
+    expect(paidCount(s)).toBe(1);
+    expect(received(s, 'sara')).toBe(s);
   });
 
   it('never puts the band fee or other fees on Sara’s phone', () => {
-    const s = { ...togglePaid(initialMoney(), 'sara'), role: 'member' as const };
+    const s = { ...received(pay(open(), 'sara'), 'sara'), role: 'member' as const };
     const shown = seesList(s).filter((x) => x.yes).map((x) => x.v).join(' ');
     expect(shown).toContain('$400');
     expect(shown).toContain('Paid');
     expect(shown).not.toMatch(/2,400|1,900|\$500|\$480|\$420|\$180/);
+    // Whether the client has paid is the admins' business.
+    expect(seesList(s).find((x) => x.what === 'Whether the client has paid')?.yes).toBe(false);
   });
 
-  // Every line the log can write, whatever the order of taps: each of the 32 sets of paid
-  // musicians, and from each one a tap on any of the five switches.
+  // Every line the log can write, whatever the order of taps: each of the 3^5 states of the
+  // five payouts, and from each one Pay or Received on any musician.
   const lines = () => {
     const out = new Set<string>();
-    for (let mask = 0; mask < 1 << MUSICIANS.length; mask++) {
-      const s: MoneyState = { role: 'admin', paid: Object.fromEntries(MUSICIANS.map((m, i) => [m.id, !!(mask & (1 << i))])) };
+    const states: Payout[] = ['due', 'sent', 'paid'];
+    for (let n = 0; n < 3 ** MUSICIANS.length; n++) {
+      const s: MoneyState = { role: 'admin', clientPaid: true, pay: Object.fromEntries(MUSICIANS.map((m, i) => [m.id, states[Math.floor(n / 3 ** i) % 3]])) };
       for (const m of MUSICIANS) {
-        const next = togglePaid(s, m.id);
-        out.add(paidLine(m, !!next.paid[m.id], dueTotal(next)));
+        const sent = pay(s, m.id);
+        if (sent !== s) out.add(sentLine(m, dueTotal(sent)));
+        if (received(s, m.id) !== s) out.add(receivedLine(m));
       }
     }
     return [...out];
   };
 
-  it('writes one line per tap: paid or back to pending, and what is still due', () => {
+  it('writes one line per tap: Sent and what is still due, then Received', () => {
     const [leo, sara] = MUSICIANS;
-    expect(paidLine(leo, true, 1420)).toBe('Leo M. paid · <b>$1,420</b> still due');
-    expect(paidLine(sara, false, 400)).toBe('Sara back to pending · <b>$400</b> still due');
-    expect(paidLine(leo, true, 0)).toBe('Leo M. paid · <b>everyone paid</b> · the gig leaves Payouts on Home');
-    // 5 "everyone paid" lines, and each musician paid or pending with every sum of the others' fees.
-    expect(lines().length).toBeGreaterThan(100);
+    expect(sentLine(leo, 1420)).toBe('Leo M. · Sent · <b>$1,420</b> still due');
+    expect(sentLine(sara, 0)).toBe('Sara · Sent · <b>nothing left to pay</b> · the gig leaves Your turn on Home');
+    expect(receivedLine(sara)).toBe('Sara tapped Received · <b>Paid</b>');
+    expect(lines().length).toBeGreaterThan(50);
   });
 
   for (const [lang, dict] of [['it', IT], ['es', ES]] as const) {
@@ -61,9 +88,9 @@ describe('money demo: fees and payouts', () => {
       const missing = lines().filter((l) => t.html(l) == null);
       expect(missing).toEqual([]);
       // The amount is written the language's way, and no English is left.
-      const out = t.html(paidLine(MUSICIANS[0], false, 1420))!;
+      const out = t.html(sentLine(MUSICIANS[0], 1420))!;
       expect(out).toContain(lang === 'it' ? '<b>1.420 $</b>' : '<b>1420 $</b>');
-      expect(lines().map((l) => t.html(l)!).join(' ')).not.toMatch(/\bpaid\b|still due|back to pending|everyone/);
+      expect(lines().map((l) => t.html(l)!).join(' ')).not.toMatch(/\bSent\b|still due|Received|nothing left/);
     });
   }
 });

@@ -1,10 +1,15 @@
 import { gsap } from 'gsap';
 
 /**
- * Fees & payouts: Hudson Valley Wedding is over. Leo's phone shows Payouts on
- * Home and the Fee & payouts sheet (labels from the app's FeePayoutsContent
- * and PayoutsDueCard); Sara's phone shows only her own payout. Rules from the
- * Academy: payouts-due, fee-and-payouts-on-a-gig, what-members-see-of-money.
+ * Fees & payouts: Hudson Valley Wedding is over. Leo's phone shows Your turn
+ * on Home and the Fee & payouts sheet; Sara's phone shows only her own payout.
+ * Labels and rules are the app's (YourTurnList.tsx, FeePayoutsContent.tsx,
+ * src/lib/payouts.ts, migration 221):
+ * - the musicians' shares stay locked until the client has paid in full
+ *   (SHARES LOCKED, Pay is off);
+ * - an admin taps Pay: the payout reads Sent, "Not confirmed yet";
+ * - the musician taps Received on their own phone: then it is Paid.
+ * Deputies are not paid out in BandWith: the five here are the band's members.
  */
 
 export type Musician = { id: string; name: string; ini: string; role: string; fee: number };
@@ -14,31 +19,44 @@ export const MUSICIANS: Musician[] = [
   { id: 'sara', name: 'Sara', ini: 'SA', role: 'Vocals', fee: 400 },
   { id: 'nico', name: 'Nico', ini: 'NI', role: 'Drums', fee: 420 },
   { id: 'tom', name: 'Tom', ini: 'TO', role: 'Guitar', fee: 420 },
-  { id: 'ivo', name: 'Ivo M.', ini: 'IM', role: 'Keys · Deputy', fee: 180 },
+  { id: 'lena', name: 'Lena P.', ini: 'LP', role: 'Keys', fee: 180 },
 ];
 export type Role = 'admin' | 'member';
-export type MoneyState = { paid: Record<string, boolean>; role: Role };
+/** Where a payout stands (src/lib/payouts.ts, PayoutState): due, sent by the admin, paid once the musician confirms. */
+export type Payout = 'due' | 'sent' | 'paid';
+export type MoneyState = { pay: Record<string, Payout>; clientPaid: boolean; role: Role };
 
-export const initialMoney = (): MoneyState => ({ paid: {}, role: 'admin' });
-export const togglePaid = (s: MoneyState, id: string): MoneyState => ({ ...s, paid: { ...s.paid, [id]: !s.paid[id] } });
-export const markAllPaid = (s: MoneyState): MoneyState => ({ ...s, paid: Object.fromEntries(MUSICIANS.map((m) => [m.id, true])) });
-export const due = (s: MoneyState) => MUSICIANS.filter((m) => !s.paid[m.id]);
+export const initialMoney = (): MoneyState => ({ pay: {}, clientPaid: false, role: 'admin' });
+export const payoutOf = (s: MoneyState, id: string): Payout => s.pay[id] ?? 'due';
+/** The shares wait for the client's money (sharesLocked in the app). */
+export const locked = (s: MoneyState) => !s.clientPaid;
+export const setClientPaid = (s: MoneyState, clientPaid: boolean): MoneyState => ({ ...s, clientPaid });
+/** The admin taps Pay: the payout is Sent. Nothing moves while the shares are locked. */
+export const pay = (s: MoneyState, id: string): MoneyState =>
+  locked(s) || payoutOf(s, id) !== 'due' ? s : { ...s, pay: { ...s.pay, [id]: 'sent' } };
+/** The musician taps Received on their own phone: Paid. */
+export const received = (s: MoneyState, id: string): MoneyState =>
+  payoutOf(s, id) !== 'sent' ? s : { ...s, pay: { ...s.pay, [id]: 'paid' } };
+export const due = (s: MoneyState) => MUSICIANS.filter((m) => payoutOf(s, m.id) === 'due');
 export const dueTotal = (s: MoneyState) => due(s).reduce((t, m) => t + m.fee, 0);
+export const paidCount = (s: MoneyState) => MUSICIANS.filter((m) => payoutOf(s, m.id) === 'paid').length;
 export const payoutsTotal = () => MUSICIANS.reduce((t, m) => t + m.fee, 0);
 export const bandFund = () => BAND_FEE - payoutsTotal();
 
 export const usd = (n: number) => `$${Math.round(n).toLocaleString('en-US')}`;
 
 /**
- * The log line after a tap on a musician's switch: who, paid or back to
- * pending, and what is still due. One sentence per musician and outcome, with
- * the amount as the only moving part, so the Italian and Spanish dictionaries
- * hold it for every order of taps ("{name} paid · <b>{usd}</b> still due",
- * site/test/demo-money.test.ts).
+ * The log line after Pay: who, and what is still due. One sentence per
+ * musician, with the amount as the only moving part, so the Italian and
+ * Spanish dictionaries hold it for every order of taps
+ * (site/test/demo-money.test.ts).
  */
-export const paidLine = (m: Musician, paid: boolean, left: number) =>
-  `${m.name} ${paid ? 'paid' : 'back to pending'} · ${left ? `<b>${usd(left)}</b> still due` : '<b>everyone paid</b> · the gig leaves Payouts on Home'}`;
-const badge = (paid: boolean) => `<span class="mdp__badge${paid ? ' is-paid' : ''}">${paid ? 'PAID' : 'PENDING'}</span>`;
+export const sentLine = (m: Musician, left: number) =>
+  `${m.name} · Sent · ${left ? `<b>${usd(left)}</b> still due` : '<b>nothing left to pay</b> · the gig leaves Your turn on Home'}`;
+export const receivedLine = (m: Musician) => `${m.name} tapped Received · <b>Paid</b>`;
+const BADGE: Record<Payout, string> = { due: 'PENDING', sent: 'SENT', paid: 'PAID' };
+const badge = (p: Payout) => `<span class="mdp__badge${p === 'paid' ? ' is-paid' : ''}">${BADGE[p]}</span>`;
+const GIG = 'Hudson Valley Wedding · Nov 21';
 
 /** What each role's phone holds, for the side panel. A member never gets the band's numbers. */
 export function seesList(s: MoneyState) {
@@ -46,55 +64,69 @@ export function seesList(s: MoneyState) {
     { yes: true, what: 'Band fee', v: usd(BAND_FEE) },
     { yes: true, what: 'Every musician’s fee', v: `Five fees · ${usd(payoutsTotal())}` },
     { yes: true, what: 'Band fund', v: usd(bandFund()) },
-    { yes: true, what: 'Marks musicians paid', v: `${MUSICIANS.length - due(s).length} of ${MUSICIANS.length}` },
+    { yes: true, what: 'Whether the client has paid', v: s.clientPaid ? 'Paid in full' : 'Not yet' },
+    { yes: true, what: 'Who confirmed their payout', v: `${paidCount(s)} of ${MUSICIANS.length}` },
   ];
   return [
     { yes: true, what: 'Her own fee', v: usd(MUSICIANS[1].fee) },
-    { yes: true, what: 'Paid or pending', v: s.paid.sara ? 'Paid' : 'Pending' },
+    { yes: true, what: 'Pending, sent or paid', v: { due: 'Pending', sent: 'Sent', paid: 'Paid' }[payoutOf(s, 'sara')] },
     { yes: false, what: 'The band fee', v: 'Not on her phone' },
     { yes: false, what: 'Other people’s fees', v: 'Not on her phone' },
     { yes: false, what: 'Band fund and deposit', v: 'Not on her phone' },
-    { yes: false, what: 'Marking anyone paid', v: 'Admins only' },
+    { yes: false, what: 'Whether the client has paid', v: 'Not on her phone' },
+    { yes: false, what: 'Paying anyone', v: 'Admins only' },
   ];
 }
+
+/** One row of Home's "Your turn" list: a title, a line under it and the action. */
+const turn = (title: string, meta: string, action: string, amount = false) =>
+  `<p class="mdp__lab mdp__turn">Your turn · 1</p><div class="mdp__home"><div class="mdp__hrow"><p class="mdp__ht"${amount ? ' data-md-own-title' : ''}>${title}</p>` +
+  `<button type="button" class="mdp__view" data-k="view" data-md-act="view">${action}</button></div><p class="mdp__k">${meta}</p></div>`;
+const noTurn = `<p class="mdp__lab mdp__turn">Your turn</p><p class="mdp__none">Nothing needs you right now</p>`;
 
 function adminHtml(s: MoneyState) {
   const d = due(s);
   const total = dueTotal(s);
-  const home = d.length
-    ? `<p class="mdp__lab">Payouts (1)</p><div class="mdp__home"><p class="mdp__k">Hudson Valley Wedding · Sat, Nov 21</p>` +
-      `<div class="mdp__hrow"><p class="mdp__ht">Payouts due</p><p class="mdp__amt" data-md-due="home">${usd(total)}</p></div>` +
-      `<p class="mdp__av">${d.map((m) => `<i>${m.ini}</i>`).join('')}<span>${d.length} musician${d.length === 1 ? '' : 's'} · paid after the show</span></p></div>`
-    : `<p class="mdp__lab">Payouts (0)</p>`;
+  const lock = locked(s);
+  const home = !d.length ? noTurn
+    : lock ? turn('Payouts locked', `Until the client has paid in full · ${GIG}`, 'Open')
+      : turn('Payouts due', `${usd(total)} to ${d.length} · ${GIG}`, 'Pay');
   const rows = MUSICIANS.map((m) => {
-    const p = !!s.paid[m.id];
-    return `<li class="mdp__row${p ? ' is-paid' : ''}"><i class="mdp__ini">${m.ini}</i><span class="mdp__nm">${m.name} · ${m.role}</span>` +
-      `<span class="mdp__fee">${usd(m.fee)}</span>${badge(p)}` +
-      `<button type="button" class="mdp__sw" role="switch" aria-checked="${p}" aria-label="${m.name} paid" data-k="sw-${m.id}" data-md-act="toggle" data-id="${m.id}"><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg></button></li>`;
+    const p = payoutOf(s, m.id);
+    const sub = p === 'due' ? '' : `<small>${p === 'sent' ? 'Sent' : 'Paid'} · Nov 22</small>${p === 'sent' && m.id !== 'leo' ? '<small class="is-warn">Not confirmed yet</small>' : ''}`;
+    // Who is still owed gets Pay (off while the shares are locked); the admin confirms their own payout with Received.
+    const act = p === 'due'
+      ? `<button type="button" class="mdp__pay" data-k="pay-${m.id}" data-md-act="pay" data-id="${m.id}" aria-label="Pay ${m.name}"${lock ? ' disabled' : ''}>Pay</button>`
+      : p === 'sent' && m.id === 'leo'
+        ? `<button type="button" class="mdp__pay" data-k="rec-${m.id}" data-md-act="received" data-id="${m.id}">Received</button>`
+        : p === 'paid' ? `<i class="mdp__tick" aria-hidden="true"><svg class="ico"><use href="#i-check"/></svg></i>` : '';
+    return `<li class="mdp__row is-${p}"><i class="mdp__ini">${m.ini}</i><span class="mdp__nm"><span>${m.name} · ${m.role}</span>${sub}</span>` +
+      `<span class="mdp__fee">${usd(m.fee)}</span>${act}</li>`;
   }).join('');
-  const paidCount = MUSICIANS.length - d.length;
   return `<div class="mdp__screen" data-md-screen>` +
-    `<p class="mdp__k"><span class="mdp__dot"></span>Admin · Velvet Static</p><p class="mdp__h1">Action center</p>${home}` +
-    `<div class="mdp__sheet"><span class="mdp__grab"></span><p class="mdp__k">Admin only</p><p class="mdp__h2">Fee &amp; payouts</p>` +
+    `<p class="mdp__k"><span class="mdp__dot"></span>Admin</p><p class="mdp__h1">Velvet Static</p>${home}` +
+    `<div class="mdp__sheet" data-md-own tabindex="-1"><span class="mdp__grab"></span><p class="mdp__k">Admin only</p><p class="mdp__h2">Fee &amp; payouts</p>` +
     `<p class="mdp__lab">Band fee</p><p class="mdp__big">${usd(BAND_FEE)}</p>` +
+    (lock ? `<div class="mdp__lock"><svg class="ico" aria-hidden="true"><use href="#i-lock"/></svg><p><b>SHARES LOCKED</b><span>They unlock when the client has paid in full.</span></p></div>` : '') +
     (total > 0 ? `<p class="mdp__due"><span>PAYOUTS DUE · ${d.length}</span><b data-md-due="sheet">${usd(total)}</b></p>` : '') +
-    `<p class="mdp__lab">MUSICIANS · ${paidCount} OF ${MUSICIANS.length} PAID</p><ul class="mdp__rows">${rows}</ul>` +
+    `<p class="mdp__lab">MUSICIANS · ${paidCount(s)} OF ${MUSICIANS.length} PAID</p><ul class="mdp__rows">${rows}</ul>` +
     `<p class="mdp__fund"><span>Band fund (${Math.round((bandFund() / BAND_FEE) * 100)}%)</span><b>${usd(bandFund())}</b></p>` +
-    (d.length ? `<button type="button" class="mdp__all" data-k="all" data-md-act="all"><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg>MARK ALL AS PAID</button>` : '') +
     `</div></div>`;
 }
 
 function memberHtml(s: MoneyState) {
   const sara = MUSICIANS[1];
-  const paid = !!s.paid.sara;
-  const home = paid ? '' :
-    `<p class="mdp__lab">Your payouts (1)</p><div class="mdp__home"><p class="mdp__k">Hudson Valley Wedding · Sat, Nov 21</p>` +
-    `<p class="mdp__ht">You’re owed ${usd(sara.fee)}</p>` +
-    `<button type="button" class="mdp__view" data-k="view" data-md-act="view">View payout</button></div>`;
+  const p = payoutOf(s, 'sara');
+  const home = p === 'paid' ? noTurn
+    : p === 'sent' ? turn(`${usd(sara.fee)} sent to you`, GIG, 'Confirm', true)
+      : turn(`You’re owed ${usd(sara.fee)}`, GIG, 'Open', true);
+  const own = p === 'due' ? ''
+    : `<div class="mdp__got"><p class="mdp__k">${p === 'sent' ? 'Sent' : 'Paid'} · Nov 22</p>` +
+      (p === 'sent' ? `<button type="button" class="mdp__all" data-k="rec-sara" data-md-act="received" data-id="sara"><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg>Received</button><p class="mdp__hint">Tap when the money has arrived.</p>` : '') + `</div>`;
   return `<div class="mdp__screen" data-md-screen>` +
     `<p class="mdp__k"><span class="mdp__dot mdp__dot--m"></span>Member</p><p class="mdp__h1">Velvet Static</p>${home}` +
     `<div class="mdp__sheet" data-md-own tabindex="-1"><span class="mdp__grab"></span><p class="mdp__k">Hudson Valley Wedding</p><p class="mdp__h2">Fee &amp; payouts</p>` +
-    `<div class="mdp__own"><div><p class="mdp__lab">Your assigned fee</p><p class="mdp__big">${usd(sara.fee)}</p></div>${badge(paid)}</div></div></div>`;
+    `<div class="mdp__own"><div><p class="mdp__lab">Your assigned fee</p><p class="mdp__big">${usd(sara.fee)}</p></div>${badge(p)}</div>${own}</div></div>`;
 }
 
 export function initMoneyDemo(root: HTMLElement | null, reduce: boolean) {
@@ -103,6 +135,7 @@ export function initMoneyDemo(root: HTMLElement | null, reduce: boolean) {
   const sees = root.querySelector<HTMLElement>('[data-md-sees]');
   const log = root.querySelector<HTMLElement>('[data-md-log]');
   const radios = Array.from(root.querySelectorAll<HTMLButtonElement>('[data-md-role]'));
+  const client = root.querySelector<HTMLButtonElement>('[data-md-client]');
   if (!phone) return;
   root.classList.add('is-live');
   let s = initialMoney();
@@ -135,6 +168,7 @@ export function initMoneyDemo(root: HTMLElement | null, reduce: boolean) {
         seesList(s).map((x) => `<li class="${x.yes ? 'is-yes' : 'is-no'}"><svg class="ico" aria-hidden="true"><use href="#i-${x.yes ? 'check' : 'eye-off'}"/></svg><span>${x.what}</span><b>${x.v}</b></li>`).join('') + `</ul>`;
     }
     radios.forEach((r) => { const on = r.dataset.mdRole === s.role; r.setAttribute('aria-checked', String(on)); r.tabIndex = on ? 0 : -1; });
+    if (client) { client.setAttribute('aria-checked', String(s.clientPaid)); client.classList.toggle('is-on', s.clientPaid); }
     if (focusKey) phone.querySelector<HTMLElement>(`[data-k="${focusKey}"]`)?.focus({ preventScroll: true });
   };
 
@@ -148,7 +182,7 @@ export function initMoneyDemo(root: HTMLElement | null, reduce: boolean) {
       .to(phone, { autoAlpha: 1, y: 0, scale: 1, duration: 0.45, ease: 'power3.out' });
     if (focus) radios.find((r) => r.dataset.mdRole === role)?.focus();
     say(role === 'member'
-      ? `Sara’s phone · her own fee, <b>${usd(MUSICIANS[1].fee)} · ${s.paid.sara ? 'PAID' : 'PENDING'}</b>. No band fee, no one else’s fee`
+      ? `Sara’s phone · her own fee, <b>${usd(MUSICIANS[1].fee)} · ${BADGE[payoutOf(s, 'sara')]}</b>. No band fee, no one else’s fee`
       : `Leo’s phone · <b>${usd(dueTotal(s))}</b> still to pay out`);
   };
 
@@ -165,23 +199,31 @@ export function initMoneyDemo(root: HTMLElement | null, reduce: boolean) {
     const b = (e.target as HTMLElement).closest<HTMLElement>('[data-md-act]');
     if (!b) return;
     const before = dueTotal(s);
-    if (b.dataset.mdAct === 'toggle') {
-      const m = MUSICIANS.find((x) => x.id === b.dataset.id)!;
-      s = togglePaid(s, m.id);
+    const m = MUSICIANS.find((x) => x.id === b.dataset.id);
+    if (b.dataset.mdAct === 'pay' && m) {
+      const next = pay(s, m.id);
+      if (next === s) return;
+      s = next;
       render(before);
-      const left = dueTotal(s);
-      say(paidLine(m, !!s.paid[m.id], left));
-    } else if (b.dataset.mdAct === 'all') {
-      s = markAllPaid(s);
-      render(before);
-      root.querySelector<HTMLElement>('[data-md-role="member"]')?.focus({ preventScroll: true });
-      say('MARK ALL AS PAID · <b>everyone paid</b> · the gig leaves Payouts on Home');
+      say(sentLine(m, dueTotal(s)));
+    } else if (b.dataset.mdAct === 'received' && m) {
+      const next = received(s, m.id);
+      if (next === s) return;
+      s = next;
+      render();
+      say(receivedLine(m));
     } else if (b.dataset.mdAct === 'view') {
       const own = phone.querySelector<HTMLElement>('[data-md-own]');
       own?.focus({ preventScroll: true });
       own?.scrollIntoView?.({ block: 'nearest' });
       if (own && !reduce) gsap.fromTo(own, { boxShadow: '0 0 0 0 rgba(213,251,70,.8)' }, { boxShadow: '0 0 0 12px rgba(213,251,70,0)', duration: 0.7 });
     }
+  });
+
+  client?.addEventListener('click', () => {
+    s = setClientPaid(s, !s.clientPaid);
+    render();
+    say(s.clientPaid ? 'The client paid in full · <b>the shares unlock</b>' : 'The client still owes · <b>the shares are locked</b>');
   });
 
   root.querySelector<HTMLButtonElement>('[data-md-reset]')?.addEventListener('click', () => {

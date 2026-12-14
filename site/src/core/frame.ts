@@ -9,7 +9,7 @@ import { initConsent } from '../ui/consent';
 import { initInAppBar } from '../ui/inAppBar';
 import { initTracking } from './track';
 import { ownScroll } from './ownScroll';
-import { initStoreBanner } from '../ui/storeBanner';
+import { applyIosState, initStoreBanner } from '../ui/storeBanner';
 
 /**
  * What every page of the site needs before (and without) the motion: the menu,
@@ -73,6 +73,8 @@ export function frame(): Frame {
   initConsent(initLangSuggest());
   initTracking();
   void initStoreBanner({ onResize: () => window.dispatchEvent(new Event('resize')) });
+  // The Apple copy and the Get page's Apple door follow the same switch (content/store.ts).
+  void applyIosState();
 
   const motion = <T,>(load: () => Promise<T>) => new Promise<T | null>((ok) => {
     const go = () => load().then(ok, (e) => { console.warn('motion off', e); ok(null); });

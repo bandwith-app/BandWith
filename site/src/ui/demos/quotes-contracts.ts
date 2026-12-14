@@ -170,7 +170,7 @@ export function initQuotesDemo(root: HTMLElement | null, reduce: boolean) {
     if (decline) { decline.hidden = s.status === 'declined'; if (s.status === 'declined') decline.open = false; }
     if (statusBox) {
       statusBox.innerHTML = acc
-        ? `<section class="qc qc--ink" role="status"><h3 class="qc__h2">Accepted. Thank you.</h3><p class="qc__p">${esc(s.name)} accepted this quote on Oct 12, 2026 at ${s.answeredAt.split(', ')[1]} (version 1). Velvet Static will be in touch about the next steps.</p><p class="qc__mute">This is a record of your acceptance, not a signature. Any contract is signed separately.</p></section>`
+        ? `<section class="qc qc--ink" role="status"><h3 class="qc__h2">Accepted. Thank you!</h3><p class="qc__p">${esc(s.name)} accepted this quote on Oct 12, 2026 at ${s.answeredAt.split(', ')[1]} (version 1). Velvet Static will be in touch about the next steps.</p><p class="qc__mute">This is a record of your acceptance, not a signature. Any contract is signed separately.</p></section>`
         : s.status === 'declined'
           ? `<section class="qc" role="status"><h3 class="qc__h2">You declined this quote.</h3>${s.reason ? `<p class="qc__mute">“${esc(s.reason)}”</p>` : ''}<p class="qc__p">Velvet Static has been told. Changed your mind? You can still accept it or write to them.</p></section>`
           : '';
