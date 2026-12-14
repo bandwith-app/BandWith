@@ -336,12 +336,13 @@ html.is-native:not(.is-android)[data-keyboard="open"][data-keyboard-covers] {
    --bw-pill-danger, falling back to foreground and destructive. A dark sheet
    (black in both themes) sets them to its own ink, so CANCEL isn't black on
    black in light mode (12-14, Leave band); a light surface inside it sets
-   them back. Custom properties inherit from the nearest surface that sets them. */
+   them back (a lime card too). Custom properties inherit from the nearest
+   surface that sets them. */
 .bg-sheet {
   --bw-pill-ink: var(--sheet-fg);
   --bw-pill-danger: var(--sheet-destructive);
 }
-:is(.bg-background, .bg-card, .bg-field, .bg-surface-alt, .bg-popover, .bg-muted, .bg-secondary, .bg-white) {
+:is(.bg-background, .bg-card, .bg-field, .bg-surface-alt, .bg-popover, .bg-muted, .bg-secondary, .bg-white, .bg-accent, .bg-primary) {
   --bw-pill-ink: initial;
   --bw-pill-danger: initial;
 }

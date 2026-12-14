@@ -28,7 +28,10 @@ async function sheetButtons(app: App) {
   await expect(dialog).toBeVisible();
   return dialog.evaluate((sheet) => {
     const rgb = (c: string) => (c.match(/[\d.]+/g) || []).slice(0, 3).map(Number);
-    const bg = rgb(getComputedStyle(sheet).backgroundColor);
+    const sheetBg = getComputedStyle(sheet).backgroundColor;
+    const bg = rgb(sheetBg);
+    // An opaque sheet (a transparent one would read as black and pass anything).
+    if (/rgba\(.*,\s*0\)$/.test(sheetBg)) throw new Error(`the sheet has no background: ${sheetBg}`);
     return [...sheet.querySelectorAll('button[data-variant]')].map((b) => {
       const cs = getComputedStyle(b);
       return {
@@ -47,7 +50,10 @@ async function expectReadable(app: App) {
   expect(buttons.length).toBeGreaterThanOrEqual(2);
   for (const b of buttons) {
     expect(contrast(b.color, b.bg), `${b.label} (${b.variant}) label`).toBeGreaterThanOrEqual(4.5);
-    if (b.border) expect(contrast(b.border, b.bg), `${b.label} (${b.variant}) border`).toBeGreaterThanOrEqual(3);
+    if (b.variant === 'outline') {
+      expect(b.border, `${b.label}: an outline pill keeps its border`).not.toBeNull();
+      expect(contrast(b.border!, b.bg), `${b.label} (${b.variant}) border`).toBeGreaterThanOrEqual(3);
+    }
   }
 }
 
