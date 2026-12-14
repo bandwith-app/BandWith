@@ -1,0 +1,69 @@
+import React from 'react';
+import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
+import { render, cleanup, screen } from '@testing-library/react';
+
+vi.mock('@/lib/haptics', () => ({
+  haptic: { tap: vi.fn(), medium: vi.fn(), confirm: vi.fn(), delete: vi.fn(), selection: vi.fn() },
+}));
+
+import { StageMode, type StageLiveControls, type StageSong } from '../StageMode';
+
+import type { PlayheadState } from '@/lib/playhead';
+import { FOLLOW_TEMPO_KEY } from '../StageFollow';
+
+globalThis.ResizeObserver = class {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+} as unknown as typeof ResizeObserver;
+
+afterEach(cleanup);
+beforeEach(() => {
+  localStorage.clear();
+  localStorage.setItem('bw-song-view', 'chords');
+  localStorage.setItem(FOLLOW_TEMPO_KEY, '1');
+});
+const chart = {
+  v: 1 as const, source: 'ireal' as const, title: 'Canal Street', time: '4/4',
+  sections: [
+    { label: 'Verse', bars: [{ chords: ['C'] }, { chords: ['F'] }, { chords: ['G'] }, { chords: ['C'] }] },
+    { label: 'Chorus', bars: [{ chords: ['F'] }, { chords: ['G'] }] },
+  ],
+};
+const lyrics = '# Verse\n[C]Walking down to [F]Canal Street\n[G]The train is running [C]late\n# Chorus\n[F]Hold on\n[G]Hold on tight';
+const songs: StageSong[] = [
+  { id: 'r1', songId: 's1', title: 'Canal Street', key: 'C', bpm: 120, lyrics, chart },
+  { id: 'r2', songId: 's2', title: 'Harbor Lights', key: 'G', lyrics: '[G]Harbor lights are [D]calling' },
+];
+const live = (state: PlayheadState | null, offset: number, v2: boolean, over: Partial<StageLiveControls> = {}): StageLiveControls => ({
+  index: 0, select: vi.fn(), go: vi.fn(), following: true, setFollowing: vi.fn(), leaderSeen: true, connected: true,
+  isLeader: false, canReorder: false, move: vi.fn(), saveState: 'idle', skipped: new Set(),
+  click: { state: null, mine: false, offset: 0, setOn: vi.fn() },
+  playhead: { state, mine: false, offset, set: vi.fn(), clientId: 'member-phone' },
+  ...(v2 ? { v2: true, followMode: 'following' as const } : {}),
+  ...over,
+});
+const Stage = ({ c }: { c: StageLiveControls }) => (
+  <StageMode kind="gig" title="Friday" dateLabel="Fri 27 Nov" date="2026-11-27" steps={[]} songs={songs} live={c} onClose={vi.fn()} />
+);
+
+/**
+ * 12-14 store capture: offline with no leader connected, a member's Live
+ * still said "Following". It now says it waits for the leader and that the
+ * member is on their own (Prev / Next move them, useStageLive).
+ */
+describe('Live v2 with no leader connected', () => {
+  it('says "Waiting for leader · On your own", never "Following"', () => {
+    render(<Stage c={live(null, 0, true, { leaderHere: false, connected: false, leaderSeen: true })} />);
+    expect(document.querySelector('[data-state="alone"]')).toHaveTextContent('Waiting for leader');
+    expect(document.querySelector('[data-state="alone"]')).toHaveTextContent('On your own');
+    expect(document.querySelector('[data-state="following"]')).toBeNull();
+    expect(screen.queryByText('Following')).toBeNull();
+  });
+
+  it('with the leader here: Following, as before', () => {
+    render(<Stage c={live(null, 0, true, { leaderHere: true })} />);
+    expect(document.querySelector('[data-state="following"]')).not.toBeNull();
+    expect(document.querySelector('[data-state="alone"]')).toBeNull();
+  });
+});

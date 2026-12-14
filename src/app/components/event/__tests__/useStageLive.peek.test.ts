@@ -8,7 +8,7 @@ import { renderHook, act } from '@testing-library/react';
  */
 type Handler = { type: string; event: string; cb: (msg: unknown) => void };
 // One entry per channel: the stage topic and, since #283, the clock topic (members' pings) of the same phone.
-const phones: { key: string; topic: string; handlers: Handler[] }[] = [];
+const phones: { key: string; topic: string; handlers: Handler[]; lead?: boolean }[] = [];
 /** The phone whose stage channel was made last: its clock channel (no presence key) comes right after. */
 let lastKey = '';
 /** Clock skew of a phone's pongs (its clock minus the others'). */
@@ -37,10 +37,18 @@ vi.mock('@/lib/supabase', () => ({
           cb('SUBSCRIBED');
           return ch;
         },
-        track: async () => {
+        // Like Supabase presence: the others hear who joined (a leader says so), and the one
+        // joining hears who is already there (Stage tells "no leader here" from it).
+        track: async (meta?: { lead?: boolean }) => {
           if (!stage) return;
-          for (const p of phones)
-            if (p.key !== phone.key) p.handlers.filter((h) => h.type === 'presence' && h.event === 'join').forEach((h) => h.cb({ key: phone.key, newPresences: [{}] }));
+          (phone as { lead?: boolean }).lead = meta?.lead === true;
+          const tell = (to: typeof phone, from: typeof phone) =>
+            to.handlers.filter((h) => h.type === 'presence' && h.event === 'join').forEach((h) => h.cb({ key: from.key, newPresences: [{ lead: (from as { lead?: boolean }).lead }] }));
+          for (const p of phones) {
+            if (p.key === phone.key || !p.handlers.some((h) => h.type === 'presence')) continue;
+            tell(p, phone);
+            tell(phone, p);
+          }
         },
         send: async (m: { event: string; payload: unknown }) => bus.send(phone.key, topic, m.event, m.payload),
         __phone: phone,
