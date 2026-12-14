@@ -3061,6 +3061,7 @@ const dict: Dictionary = {
   "• Location: {place}": "• Lieu : {place}",
   "• Lineup: {count} Musicians": "• Formation : {count} musiciens",
   "• Total Proposal: {amount} (VAT Exempt)": "• Total de la proposition : {amount} (exonéré de TVA)",
+  "• Total Proposal: {amount} (VAT reverse charge)": "• Total de la proposition : {amount} (TVA autoliquidée)",
   "• Total Proposal: {amount} (incl. {rate}% VAT)": "• Total de la proposition : {amount} (TVA {rate} % incluse)",
   "• Total Proposal: {amount}": "• Total de la proposition : {amount}",
   "• Total Proposal: {amount} (incl. {rate}% sales tax)": "• Total de la proposition : {amount} (taxe de vente {rate} % incluse)",

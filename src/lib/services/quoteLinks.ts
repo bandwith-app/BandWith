@@ -326,7 +326,7 @@ function snapshotIn(quote: Partial<Quote>, lang: Locale, defaults: SnapshotDefau
         ? tr('Package Discount Applied ({amount})', { amount: discountPct > 0 ? `${discountPct}%` : money(totals.discount) })
         : null,
     net: totals.net,
-    vatLabel: quoteTaxLabel(lang, { vatExempt: quote.vatExempt, reverseCharge: quote.reverseCharge, vatRate }, defaults.country),
+    vatLabel: quoteTaxLabel(lang, { vatExempt: quote.vatExempt, reverseCharge: quote.reverseCharge, vatRate, currency: quote.currency }, defaults.country),
     vat: totals.vat,
     total: totals.total,
     totalLabel: money(totals.total),

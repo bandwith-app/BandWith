@@ -156,6 +156,11 @@ describe('defaults shared with the PDF', () => {
     expect(snap.vat).toBe(Math.round(3800 * DEFAULT_VAT_RATE) / 100);
   });
 
+  it('a dollar quote from a band with no country set: sales tax, like the app screens (12-14)', () => {
+    expect(buildClientQuoteSnapshot({ ...quote, currency: 'USD', vatRate: 8.875 }, 'en').vatLabel).toBe('Sales tax 8.875%');
+    expect(buildClientQuoteSnapshot({ ...quote, currency: 'USD', vatRate: 0 }, 'en').vatLabel).toBe('Sales tax (exempt)');
+  });
+
   it('the band default VAT rate wins over the shared one', () => {
     expect(buildClientQuoteSnapshot({ ...quote, vatRate: undefined }, 'en', { default_vat_rate: 10 }).vatLabel).toBe('VAT 10%');
   });

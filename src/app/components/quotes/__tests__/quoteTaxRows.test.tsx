@@ -100,5 +100,7 @@ describe('quote tax rows in the app', () => {
     expect(shareTotalLine(tr, quote({ currency: 'EUR' }), { country: 'IT' }, '€3.200')).toBe('• Total Proposal: €3.200');
     expect(shareTotalLine(tr, quote({ currency: 'EUR', vatRate: 22 }), { country: 'IT' }, '€3.904')).toBe('• Total Proposal: €3.904 (incl. 22% VAT)');
     expect(shareTotalLine(tr, quote({ currency: 'EUR', vatExempt: true }), { country: 'IT' }, '€3.200')).toBe('• Total Proposal: €3.200 (VAT Exempt)');
+    // A reverse charge is a statement the client must see, in the message as on the PDF.
+    expect(shareTotalLine(tr, quote({ currency: 'EUR', reverseCharge: true, vatRate: 22 }), { country: 'IT' }, '€3.200')).toBe('• Total Proposal: €3.200 (VAT reverse charge)');
   });
 });

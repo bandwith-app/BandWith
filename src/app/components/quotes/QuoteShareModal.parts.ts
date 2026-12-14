@@ -19,6 +19,7 @@ export const shareTotalLine = (
   const us = quoteTaxCountry(settings.country, quote.currency) === 'US';
   const rate = quote.reverseCharge ? 0 : Number(quote.vatRate ?? settings.default_vat_rate ?? DEFAULT_VAT_RATE) || 0;
   if (!us && quote.vatExempt) return tr('• Total Proposal: {amount} (VAT Exempt)', { amount });
+  if (!us && quote.reverseCharge) return tr('• Total Proposal: {amount} (VAT reverse charge)', { amount });
   if (quote.vatExempt || rate <= 0) return tr('• Total Proposal: {amount}', { amount });
   return us
     ? tr('• Total Proposal: {amount} (incl. {rate}% sales tax)', { amount, rate })

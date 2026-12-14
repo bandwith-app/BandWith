@@ -5,7 +5,7 @@
 import { translate, type Locale } from '@/lib/i18n';
 
 type Tr = (s: string, vars?: Record<string, string | number>) => string;
-type TaxQuote = { vatExempt?: boolean | null; reverseCharge?: boolean | null; vatRate?: number | null };
+type TaxQuote = { vatExempt?: boolean | null; reverseCharge?: boolean | null; vatRate?: number | null; currency?: string | null };
 
 /**
  * The band's tax country: pricing_settings.country when the band set it,
@@ -21,7 +21,8 @@ export function quoteTaxCountry(country?: string | null, currency?: string | nul
 /** The tax line's label with a translator of the caller's choice (in the app: `useT()`). */
 export function quoteTaxText(tr: Tr, q: TaxQuote, country?: string | null): string {
   const rate = Number(q.vatRate) || 0;
-  if (String(country || '').toUpperCase() === 'US') {
+  // The band's country, else the quote's currency (client page, PDF and app screens alike).
+  if (quoteTaxCountry(country, q.currency) === 'US') {
     return q.vatExempt || q.reverseCharge || rate <= 0 ? tr('Sales tax (exempt)') : tr('Sales tax {rate}%', { rate });
   }
   // No tax, no exemption, no reverse charge: nothing to tell the client, no line
