@@ -161,6 +161,14 @@ describe('defaults shared with the PDF', () => {
     expect(buildClientQuoteSnapshot({ ...quote, currency: 'USD', vatRate: 0 }, 'en').vatLabel).toBe('Sales tax (exempt)');
   });
 
+  it("the dollar fallback is wording only: the version key keeps the client's terms apart, as before", () => {
+    const usd = { ...quote, currency: 'USD', vatRate: 0 };
+    const key = (q: Partial<typeof quote>) => buildClientQuoteSnapshot(q, 'en').contentKey;
+    // Zero tax, exempt, reverse charge: different terms for the client, different versions.
+    expect(key({ ...usd, vatExempt: true })).not.toBe(key(usd));
+    expect(key({ ...usd, reverseCharge: true })).not.toBe(key(usd));
+  });
+
   it('the band default VAT rate wins over the shared one', () => {
     expect(buildClientQuoteSnapshot({ ...quote, vatRate: undefined }, 'en', { default_vat_rate: 10 }).vatLabel).toBe('VAT 10%');
   });
