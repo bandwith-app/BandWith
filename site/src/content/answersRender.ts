@@ -9,12 +9,13 @@
 import { ANSWERS, DEFINITION, HOME_ANSWERS, type QA } from './answers';
 import { CHANNELS, channelUrl, pad2, pageLinkLabel } from './features';
 import { PLAN_ANSWERS } from './pricing';
+import { answerHtml } from './store';
 
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const arrow = '<svg class="ico btn__arrow" aria-hidden="true"><use href="#i-arrow-right"/></svg>';
 
 export const qaList = (list: QA[]) =>
-  `<div class="faq__list">${list.map(({ q, a }) => `<details><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join('')}</div>`;
+  `<div class="faq__list">${list.map((q) => `<details><summary>${esc(q.q)}</summary>${answerHtml(q)}</details>`).join('')}</div>`;
 
 /** Home: the definition on the left, the questions on the right. */
 export function homeAnswers() {

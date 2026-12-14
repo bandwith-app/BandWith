@@ -68,7 +68,7 @@ test.describe('narrow phones: words stay in their pills, tabs and buttons', () =
       });
     }
 
-    test(`${lang} at 320px: Count in beside the Wi‑Fi button, the store button, the yearly saving`, async ({ browser }) => {
+    test(`${lang} at 320px: Play beside the Wi‑Fi button, the store button, the yearly saving`, async ({ browser }) => {
       const page = await open(browser, `${base}/app/`, 320, 700);
       await wordsInside(page, '.lc .btn');
       await go(page, `${base}/get/`);

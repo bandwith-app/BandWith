@@ -61,7 +61,7 @@ const NOT_SENTENCES = new Set([
   'Leo cancelled the request · Ivo reads', 'Oct 12,', 'Accepted by', 'Client opens the link · Leo’s quote moves to', 'Leo taps',
   'Message sent · Leo’s quote moves to', 'Leo taps Lock in on', 'Rehearsal locked in for', 'Sara can make', 'Sara takes back',
   'Key of', 'Original key,', 'Your screen is back in', 'Your screen: key of', 'Beta 52', 'We’ll write to', 'You’re', 'You’re already',
-  'Leo →', '14px sans-serif', 'BPM on every phone', 'BPM over Bluetooth · the web app misses it', 's phone (admin) and Ivo M.',
+  'Leo →', 'Auto in', '14px sans-serif', 'BPM on every phone', 'BPM over Bluetooth · the web app misses it', 's phone (admin) and Ivo M.',
 ]);
 
 describe('text written by scripts', () => {

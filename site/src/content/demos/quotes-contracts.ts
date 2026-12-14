@@ -19,7 +19,7 @@ const hero =
   `<dt>Venue</dt><dd>Glenwood Manor</dd>` +
   `<dt>City</dt><dd>Rhinebeck, NY</dd>` +
   `<dt>Guests</dt><dd>140</dd>` +
-  `<dt>Lineup</dt><dd>5 musicians</dd>` +
+  `<dt>Line-up</dt><dd>5 musicians</dd>` +
   `</dl></section>`;
 
 const items =
@@ -36,7 +36,7 @@ const items =
 const answer =
   `<section class="qc" data-qd-answer><h3 class="qc__h2">Does it work for you?</h3>` +
   `<label class="qc__k qc__lab" for="qd-name">Your full name</label>` +
-  `<input class="qc__in" id="qd-name" type="text" autocomplete="off" maxlength="80" placeholder="e.g. Anna Rossi" data-qd-name />` +
+  `<input class="qc__in" id="qd-name" type="text" autocomplete="off" maxlength="80" placeholder="e.g. Emma Parker" data-qd-name />` +
   `<p class="qc__err" id="qd-name-err" data-qd-err="name" hidden>Type your full name to accept.</p>` +
   `<div class="qc__check"><input type="checkbox" id="qd-check" data-qd-check /><label for="qd-check">I accept this quote (Q-2026-0014, version 1).</label></div>` +
   `<p class="qc__err" id="qd-check-err" data-qd-err="check" hidden>Tick the box to confirm.</p>` +

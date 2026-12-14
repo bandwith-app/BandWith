@@ -20,6 +20,8 @@ import { CHANNELS } from '../src/content/features';
 import { academyArticle, ACADEMY_GUIDE } from '../src/content/site';
 import { BY_ID } from '../../academy/content';
 import { SAME } from '../src/i18n/same';
+import { operatingSystems } from '../src/content/store';
+import { STORE_SWITCHES_GUESS } from '../../src/lib/storeBanner';
 
 const SITE = path.resolve(__dirname, '..');
 const words = (s: string) => s.trim().split(/\s+/).filter(Boolean).length;
@@ -211,11 +213,13 @@ describe('every built page', () => {
     });
   }
 
-  test('the app (SoftwareApplication) on the home, Get and Devices pages: every platform, free, no ratings', () => {
+  test('the app (SoftwareApplication) on the home, Get and Devices pages: the platforms it is on today, free, no ratings', () => {
     for (const b of BUILT.filter((x) => ['index.html', 'get/index.html', 'features/devices/index.html'].includes(x.rel))) {
       const [app] = ofType(graph(b.doc), 'SoftwareApplication') as Node[];
       expect(app, `${b.lang} ${b.rel}`).toBeDefined();
-      for (const os of ['iOS', 'iPadOS', 'Android', 'Web']) expect(String(app.operatingSystem)).toContain(os);
+      // The Apple systems only while the App Store has the app: the ios store switch decides (site/test/site-truth.test.ts).
+      expect(app.operatingSystem).toBe(operatingSystems(STORE_SWITCHES_GUESS.ios));
+      for (const os of ['Android', 'Web']) expect(String(app.operatingSystem)).toContain(os);
       const offers = app.offers as { price: string; priceCurrency: string };
       expect(offers.price).toBe('0');
       expect(app.aggregateRating).toBeUndefined();
@@ -368,7 +372,7 @@ describe('llms.txt', () => {
     expect(full).toContain('BandWith is on its way to the App Store.');
     expect(full).not.toContain('Install BandWith from the App Store, then sign up in the app.');
     // What the release added.
-    for (const words of ['Follow the tempo', 'Count in', 'next 7 days', 'Highlight my part', 'Possible gig – keep the date free', 'Send crash reports', 'Delete this date']) {
+    for (const words of ['Moving highlight', 'taps Play', 'next 7 days', 'Highlight my part', 'Possible gig – keep the date free', 'Send crash reports', 'Delete this date']) {
       expect(full, words).toContain(words);
     }
   }, 60_000); // every page is built here: slow on a busy runner

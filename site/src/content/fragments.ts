@@ -7,9 +7,10 @@
  * Each one is checked against the app's own screen and uses the app's labels
  * (src/lib/i18n, English source; the dictionaries hold the Italian and
  * Spanish UI's words):
- * - stage-tempo: Live with Follow the tempo on, Harbor Lights at 88 BPM
- *   (academy capture stage-follow-tempo, lyrics as in music-reader). The strip
- *   is the app's "Next: {section} in {n} bars".
+ * - stage-tempo: Live while the band plays, Harbor Lights at 88 BPM (academy
+ *   capture live-v2-chords-lit, lyrics as in music-reader): the chord to play
+ *   now lit on its beat, the line being sung tinted, and the app's "Up next"
+ *   card with the next song's key and BPM (StageSetlist.tsx).
  * - stage-offline: the gig's "Offline: {n} of {m} members ready" card with
  *   Remind (capture live-offline-ready). The five cells above it are ours:
  *   one cell per member, the one without the setlist left empty.
@@ -33,7 +34,7 @@ const MEMBERS = ['Leo', 'Sara', 'Nico', 'Tom'];
 
 export const FRAGMENTS: Record<string, Fragment> = {
   'stage-tempo': {
-    alt: 'Live following the tempo: the bar being played is lit, and a strip says the chorus comes in 2 bars',
+    alt: 'Live while the band plays: the chord to play now is lit, the line being sung is tinted, and Up next names September in A♭ at 126 BPM',
     html:
       `<div class="frag fr-card fr-tempo">` +
         `<p class="fr-m fr-tempo__top"><span>Harbor Lights · Verse 2</span><span>88 BPM</span></p>` +
@@ -41,7 +42,7 @@ export const FRAGMENTS: Record<string, Fragment> = {
         `<p class="fr-lyr"><span class="is-on" data-i18n-skip>Salt and silver on the shore</span>${keep('Nobody waits here anymore')}</p>` +
         `<p class="fr-m fr-tempo__sec">Chorus</p>` +
         `<p class="fr-lyr">${keep('Sing it slow, sing it clear')}</p>` +
-        `<p class="fr-m fr-next"><i class="fr-dot"></i><span>Next: Chorus in 2 bars</span></p>` +
+        `<p class="fr-m fr-next"><i class="fr-dot"></i><span>Up next</span><span data-i18n-skip>September · A♭ · 126 BPM</span></p>` +
       `</div>`,
   },
   'stage-offline': {

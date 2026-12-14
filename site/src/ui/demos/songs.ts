@@ -1,6 +1,6 @@
 /**
  * Try the song reader: a made-up song in the band's lyrics-and-chords format
- * ("# Verse 1", "[G]word"), read as Lyrics, Chords or Structure, and moved
+ * ("# Verse 1", "[G]word"), read as Lyrics, Lyrics & chords or Chord chart, and moved
  * with − key + on this screen only. The band's copy and the other players'
  * screens stay in the song's key. Transposition rules mirror src/lib/transpose.ts
  * of the app: spelling follows the target key, offsets fold to −5…+6.
@@ -110,12 +110,12 @@ export function parseSong(text: string): Section[] {
   return out;
 }
 
-/** Each section's chord progression, repeats in a row folded (the Structure view). */
+/** Each section's chord progression, repeats in a row folded (the Chord chart view). */
 export const progression = (s: Section) =>
   s.lines.flat().map((x) => x.chord).filter((c): c is string => !!c).filter((c, i, a) => c !== a[i - 1]);
 
 export type View = 'lyrics' | 'chords' | 'structure';
-export const VIEWS: { id: View; label: string }[] = [{ id: 'lyrics', label: 'Lyrics' }, { id: 'chords', label: 'Chords' }, { id: 'structure', label: 'Structure' }];
+export const VIEWS: { id: View; label: string }[] = [{ id: 'lyrics', label: 'Lyrics' }, { id: 'chords', label: 'Lyrics & chords' }, { id: 'structure', label: 'Chord chart' }];
 
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
 
@@ -141,8 +141,8 @@ export function songBody(view: View, semitones: number): string {
 /** The band: what each player's own screen shows (default view by instrument, nobody else moved). */
 export const PLAYERS = [
   { name: 'Sara', inst: 'Vocals', view: 'Lyrics' },
-  { name: 'Leo M.', inst: 'Bass', view: 'Chords' },
-  { name: 'Nico', inst: 'Drums', view: 'Structure' },
+  { name: 'Leo M.', inst: 'Bass', view: 'Lyrics & chords' },
+  { name: 'Nico', inst: 'Drums', view: 'Chord chart' },
 ];
 
 /* ── The demo ───────────────────────────────────────────────────────── */
@@ -197,7 +197,7 @@ export function initSongsDemo(root: HTMLElement | null, reduce: boolean) {
     view = v;
     render();
     if (focus) root.querySelector<HTMLElement>(`[data-sg-view="${v}"]`)?.focus();
-    say(v === 'lyrics' ? 'Lyrics: the words only, chords hidden.' : v === 'chords' ? 'Chords: the words with their chords above them.' : 'Structure: each section’s chord progression in boxes.');
+    say(v === 'lyrics' ? 'Lyrics: the words only, chords hidden.' : v === 'chords' ? 'Lyrics & chords: the words with their chords above them.' : 'Chord chart: each section’s chord progression in boxes.');
     if (!reduce) body.animate([{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], { duration: 300, easing: 'cubic-bezier(0.16, 1, 0.3, 1)' });
   };
 
@@ -214,10 +214,10 @@ export function initSongsDemo(root: HTMLElement | null, reduce: boolean) {
       return;
     }
     if (b === keyBtn) { semis = 0; render(-1); say(keyLine()); keyBtn.blur(); root.querySelector<HTMLElement>('[data-sg-step="1"]')?.focus(); return; }
-    if (b.hasAttribute('data-sg-reset')) { view = 'chords'; semis = 0; render(); say('Back to the start: Chords, in the band’s key of G.'); }
+    if (b.hasAttribute('data-sg-reset')) { view = 'chords'; semis = 0; render(); say('Back to the start: Lyrics & chords, in the band’s key of G.'); }
   });
 
-  // Tabs: arrow keys move between Lyrics, Chords and Structure.
+  // Tabs: arrow keys move between Lyrics, Lyrics & chords and Chord chart.
   root.querySelector('[role="tablist"]')?.addEventListener('keydown', (e) => {
     const k = (e as KeyboardEvent).key;
     const i = VIEWS.findIndex((v) => v.id === view);

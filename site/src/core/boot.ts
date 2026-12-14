@@ -18,7 +18,7 @@ import { initLangSuggest } from '../ui/langSuggest';
 import { initConsent } from '../ui/consent';
 import { initInAppBar } from '../ui/inAppBar';
 import { initTracking } from './track';
-import { initStoreBanner } from '../ui/storeBanner';
+import { applyIosState, initStoreBanner } from '../ui/storeBanner';
 
 /**
  * Shared start for every page. `boot()` runs first (plugins, smooth scroll,
@@ -174,5 +174,6 @@ export function finish(ctx: Ctx) {
   initTracking();
   // Phones and tablets: "Get the app" with the official store badge, when its remote switch is on.
   void initStoreBanner({ onResize: () => ScrollTrigger.refresh() });
+  void applyIosState();
   document.fonts?.ready.then(() => ScrollTrigger.refresh());
 }

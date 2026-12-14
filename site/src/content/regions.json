@@ -392,20 +392,14 @@
 ]
 },
 "stage/0": {
-"shot": "music-stage",
+"shot": "live-v2-screen",
 "device": "phone",
-"region": [
-0,
-0.4405
-]
+"region": [0, 0.4405]
 },
 "stage/1": {
-"shot": "stage-follow-tempo",
+"shot": "live-v2-screen",
 "device": "phone",
-"region": [
-0.0071,
-0.3128
-]
+"region": [0.56, 1]
 },
 "stage/2": {
 "shot": "stage-count-in",
@@ -554,20 +548,14 @@
 ]
 },
 "devices/3": {
-"shot": "music-stage",
+"shot": "live-v2-screen",
 "device": "phone",
-"region": [
-0,
-0.4405
-]
+"region": [0, 0.4405]
 },
 "devices/f0": {
-"shot": "stage-offline-banner",
+"shot": "settings-offline-live",
 "device": "phone",
-"region": [
-0,
-0.3211
-]
+"region": [0, 0.5675]
 },
 "devices/f2": {
 "shot": "ipad-gig-composer",

@@ -20,6 +20,7 @@ import { SAME } from '../src/i18n/same';
 import { it } from '../src/i18n/dict/it';
 import { es } from '../src/i18n/dict/es';
 import { applySeo, UNLISTED } from './seo';
+import { IOS_LIVE } from '../src/content/store';
 
 export const MIRROR_LANGS = LANGS.filter((l): l is Exclude<Lang, 'en'> => l !== 'en');
 export const STUB = '<!--bw:mirror-->';
@@ -74,6 +75,9 @@ export function finalizePage(html: string, enRel: string, lang: Lang, misses?: M
   const dom = new JSDOM(html);
   const doc = dom.window.document;
   doc.documentElement.lang = lang;
+
+  // What depends on the App Store is in the page twice: the build shows the state the switch has in production (content/store.ts).
+  doc.querySelectorAll<HTMLElement>('[data-ios]').forEach((el) => el.toggleAttribute('hidden', (el.getAttribute('data-ios') === 'live') !== IOS_LIVE));
 
   let tr = (s: string) => s;
   if (lang !== 'en') {

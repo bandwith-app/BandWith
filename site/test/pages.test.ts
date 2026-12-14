@@ -146,7 +146,7 @@ describe('channel pages', () => {
   // The approved mockup (2026-11-23, "Three up, then the spec sheet") is the Stage page.
   it('stage: the three panels and the three labels of the approved design', () => {
     const d = PAGES.stage.details;
-    expect(d.featured.map((f) => f.title)).toEqual(['Follow the tempo', 'Ready before the gig', 'The stage manager plays the songs']);
+    expect(d.featured.map((f) => f.title)).toEqual(['The chord to play now', 'Ready before the gig', 'The stage manager plays the songs']);
     expect(d.featured.map((f) => ('fragment' in f.ui ? f.ui.fragment : ''))).toEqual(['stage-tempo', 'stage-offline', 'stage-manager']);
     expect(d.groups.map((g) => [g.label, g.items.length])).toEqual([['Keeping time', 2], ['On your own screen', 4], ['Running the set', 4]]);
   });
@@ -155,8 +155,9 @@ describe('channel pages', () => {
     const used = new Set(Object.values(PAGES).flatMap((p) => p.details.featured).flatMap((f) => ('fragment' in f.ui ? [f.ui.fragment] : [])));
     expect([...used].sort()).toEqual(Object.keys(FRAGMENTS).sort());
     const text = (k: string) => FRAGMENTS[k].html.replace(/<[^>]+>/g, ' ');
-    // src/lib/i18n (English source): "Next: {section} in {n} bars", "Offline: {n} of {m} members ready", "Audio ready {ready}/{total}".
-    expect(text('stage-tempo')).toMatch(/Next: Chorus in 2 bars/);
+    // src/lib/i18n (English source): "Up next", "Offline: {n} of {m} members ready", "Audio ready {ready}/{total}".
+    expect(text('stage-tempo')).toMatch(/Up next\s+September/);
+    expect(text('stage-tempo')).not.toMatch(/Next: Chorus in 2 bars/);
     expect(text('stage-offline')).toMatch(/Offline: 4 of 5 members ready/);
     expect(text('stage-offline')).toMatch(/Who has the setlist on their phone for no signal\./);
     expect(text('stage-manager')).toMatch(/Audio ready 10\/10/);

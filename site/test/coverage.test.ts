@@ -30,8 +30,9 @@ const FEATURES: [string, string, RegExp[]][] = [
   ['music symbols in charts (#228)', 'songs', [/What the symbols mean/, /coda/i]],
   ['stage manager (#223, #243)', 'stage', [/stage manager plays the songs/i, /Audio ready/, /Now playing/]],
   ['full screen (#228)', 'stage', [/Full screen/]],
-  ['Song only and pedals (#236)', 'stage', [/Song only/, /page-turner pedal/i]],
-  ['Full screen is Song only, one way in (#245)', 'stage', [/Full screen is the song/, /Song only: its number and title/]],
+  ['pedals (#236)', 'stage', [/page-turner pedal/i]],
+  // The new Live (live_v2, on in production): Full screen keeps the strip and the three buttons; there is no Song only.
+  ['Full screen, same screen (new Live)', 'stage', [/Full screen gives Live the whole display/, /The strip and the three buttons stay/]],
   ['calendar sync for everyone (#220)', 'calendar-gigs', [/Calendar sync/, /Apple/, /Google/, /Outlook/, /Add to calendar/]],
   ['venue search finds venues by name (#222)', 'calendar-gigs', [/by name/]],
   ['pending invites (#224)', 'people', [/Invited/, /Send again/, /Cancel invite/]],
@@ -42,8 +43,9 @@ const FEATURES: [string, string, RegExp[]][] = [
   ['live without signal: say yes once (#267, #269)', 'stage', [/Say yes once/, /next 7 days/]],
   ['who is ready offline, Remind (#269)', 'stage', [/Offline: 4 of 5 members ready/, /Remind/]],
   ['changes wait for signal (#270, #271)', 'devices', [/changes waiting for signal/, /Settings › Offline & live/, /next 7 days/, /Wi-Fi only/]],
-  ['count-in (#290), over Bluetooth too (#311)', 'stage', [/Count in/, /full-screen countdown/, /Vibrate on every beat/, /Sound in headphones/]],
-  ['follow the tempo (#272, #276)', 'stage', [/Follow the tempo/, /Next: Chorus in 2 bars/, /bar being played is lit/]],
+  ['count-in (#290), over Bluetooth too (#311)', 'stage', [/tap Play/, /count-in/, /Vibrate on every beat/, /Sound in headphones/]],
+  ['the song plays on every phone (new Live)', 'stage', [/chord to play now lights up on its beat/, /line being sung is tinted/, /Up next/]],
+  ['the new Live screen: strip, look and come back, Options', 'stage', [/Live opens on the song/, /Tap the strip for the whole setlist/, /Back now/, /after 8 seconds/, /In Options, for rehearsals/, /Prev, Play or Following, Next/]],
   ['voice parts (#264, #266)', 'songs', [/Lead, 2nd voice, Backing, All or Spoken/, /Highlight my part/, /who sings what/]],
   ['voice parts on stage (#264)', 'stage', [/Highlight my part/, /2nd voice, Backing, All and Spoken/]],
   ['song tempo fields for the stage (#272)', 'songs', [/time signature/, /count-in of 1 or 2 bars/]],
@@ -64,7 +66,9 @@ const IN_THE_GUIDE: [string, string, string, RegExp[]][] = [
   ['the click over Bluetooth (#274)', 'stage', 'stage-click', [/Bluetooth/]],
   ['say yes once (#267)', 'stage', 'live-mode-offline', [/Download and keep it automatic/]],
   ['the count-in over Bluetooth and in a browser (#311)', 'stage', 'count-in', [/Bluetooth/, /same beat/, /in a browser/]],
-  ['follow the tempo: hold, and the BPM it needs (#272, #276)', 'stage', 'follow-the-tempo', [/\*\*Hold\*\* to repeat the current section/, /Add a BPM to follow this song/, /Next: Bridge in 4 bars/]],
+  ['the new Live: the screen, leading, looking at another song, Options', 'stage', 'live-v2-screen', [/Prev/, /Play/, /Next/]],
+  ['looking at another song comes back by itself', 'stage', 'live-v2-follow-the-leader', [/Back now/, /8 seconds/]],
+  ['the click and the count-in live in Options', 'stage', 'live-v2-options', [/For rehearsals/, /Click/, /Count-in/]],
 ];
 
 /** What the app no longer does (or never did): these words must not come back. */
@@ -75,6 +79,10 @@ const GONE: [string, RegExp][] = [
   ['Ask the lineup now switch (#294)', /Ask the lineup|availability check|when you ask the lineup/],
   ['a strip that syncs (#271)', /wait in a strip|sync when the connection comes back/],
   ['the count-in needs a connection (#311)', /count-in needs a connection|only the leader’s phone shows|Only the count-in needs/],
+  // 12-13: the site says only what BandWith is today (site/test/site-truth.test.ts has the rest).
+  ['the old Live: Count in, Follow leader, Follow the tempo, Song only, the run of show on top', /Count in\b|Follow leader|Following leader|Follow the tempo|Song only|[Rr]un of show|Floor wedge/],
+  ['the old Home and payouts: Action center, the paid switches, a deputy paid in BandWith', /Action center|MARK ALL AS PAID|Mark all as paid|Review payouts|View payout|View Analytics|ticks? (each|them|off)/],
+  ['the web has no offline at all', /No Bluetooth or Live offline|Live offline on stage|for Live offline|no setlists downloaded ahead/],
 ];
 
 describe('the site covers the app', () => {
@@ -121,9 +129,9 @@ describe('the site covers the app', () => {
     const a = (slug: string) => ANSWERS[slug].map((x) => `${x.q} ${x.a}`).join(' ');
     expect(HOME_ANSWERS.map((x) => x.a).join(' ')).toMatch(/setlists of your next 7 days/);
     expect(a('stage')).toMatch(/next 7 days/);
-    expect(a('stage')).toMatch(/taps Count in/);
-    expect(a('stage')).toMatch(/Stop the count-in ends it on every phone/);
-    expect(a('stage')).toMatch(/Follow the tempo/);
+    expect(a('stage')).toMatch(/taps Play/);
+    expect(a('stage')).toMatch(/Stop ends it on every phone/);
+    expect(a('stage')).toMatch(/Moving highlight/);
     expect(a('songs')).toMatch(/Highlight my part/);
     expect(a('quotes-contracts')).toMatch(/Possible gig – keep the date free/);
     expect(a('privacy')).toMatch(/Send crash reports/);

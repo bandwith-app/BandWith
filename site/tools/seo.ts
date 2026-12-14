@@ -16,6 +16,7 @@ import { PAGES, SITE_ROOT, englishPage } from './pages';
 import { LANGS, NATIVE, SITE_ORIGIN, pathIn, type Lang } from '../src/i18n/langs';
 import { CHANNELS } from '../src/content/features';
 import { DEFINITION } from '../src/content/answers';
+import { operatingSystems } from '../src/content/store';
 import { PLAY_URL, APP_URL, ACADEMY_HOME, shot } from '../src/content/site';
 import { CHAPTERS, FILM_END, FILM_YT } from '../src/content/homeData';
 
@@ -125,14 +126,15 @@ export function applySeo(doc: Document, enRel: string, lang: Lang, tr: (s: strin
     '@type': 'SoftwareApplication', '@id': APP, name: 'BandWith', url: home,
     description: tr(DEFINITION),
     applicationCategory: 'BusinessApplication',
-    operatingSystem: 'iOS, iPadOS, Android, Web',
+    // The Apple systems only while the App Store has the app: the same switch the page reads (content/store.ts).
+    operatingSystem: operatingSystems(),
     availableOnDevice: 'Phone, tablet, dual-screen phone, web browser',
     inLanguage: APP_LANGS,
     isAccessibleForFree: true,
     offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD', availability: OFFER_AVAILABILITY, url: SITE_ORIGIN + pathIn('/get/', lang) },
     downloadUrl: [PLAY_URL, APP_URL],
     featureList: CHANNELS.map((c) => tr(c.name)),
-    screenshot: ['gig-workspace-admin', 'calendar-month', 'music-stage'].map((id) => `${SITE_ORIGIN}${shot(id)}`),
+    screenshot: ['gig-workspace-admin', 'calendar-month', 'live-v2-screen'].map((id) => `${SITE_ORIGIN}${shot(id)}`),
     publisher: { '@id': ORG },
   };
 
@@ -141,7 +143,8 @@ export function applySeo(doc: Document, enRel: string, lang: Lang, tr: (s: strin
   // the markup, so no question is marked up on two URLs.
   const shown = !FAQ_SCHEMA.includes(enRel) ? [] : [...doc.querySelectorAll('.faq__list details')].map((d) => {
     const s = d.querySelector('summary');
-    return { q: norm(s?.textContent), a: norm(s?.nextElementSibling?.textContent) };
+    // An answer written for both states of the App Store (content/store.ts): the one shown.
+    return { q: norm(s?.textContent), a: norm((d.querySelector(':scope > p:not([hidden])') ?? s?.nextElementSibling)?.textContent) };
   }).filter((x) => x.q && x.a);
 
   const page: Record<string, unknown> = {

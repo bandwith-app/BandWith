@@ -25,7 +25,7 @@ test.describe('feature pages: more', () => {
     await sec.scrollIntoViewIfNeeded();
     const feats = sec.locator('article.feat');
     await expect(feats).toHaveCount(3);
-    await expect(feats.nth(0).locator('h3')).toHaveText('Follow the tempo');
+    await expect(feats.nth(0).locator('h3')).toHaveText('The chord to play now');
     await expect(sec.locator('.spec > section > h3')).toHaveText(['Keeping time', 'On your own screen', 'Running the set']);
     await expect(sec.locator('.spec dt')).toHaveCount(10);
 
@@ -78,6 +78,6 @@ test.describe('feature pages: more', () => {
     const sec = page.locator('section#more');
     await sec.scrollIntoViewIfNeeded();
     await expect(sec.locator('.spec > section > h3').first()).not.toHaveText('Keeping time');
-    await expect(sec.locator('article.feat h3').first()).not.toHaveText('Follow the tempo');
+    await expect(sec.locator('article.feat h3').first()).not.toHaveText('The chord to play now');
   });
 });

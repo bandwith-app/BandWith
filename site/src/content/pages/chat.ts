@@ -35,7 +35,7 @@ export const page: ChannelPage = {
     lead: 'Members talk in the band chat, in the events they play and with the admins. Deputies aren’t band members: the band reaches them through deputy requests in the app.',
     rows: [
       { what: 'Writes in the band chat', admin: true, member: true, deputy: false },
-      { what: 'Opens a gig or rehearsal chat', admin: 'Any event of the band', member: 'After answering going', deputy: false },
+      { what: 'Opens a gig or rehearsal chat', admin: 'Any event of the band', member: 'On the lineup, not declined', deputy: false },
       { what: 'Sends direct messages', admin: 'To anyone in their bands', member: 'To admins only', deputy: false },
       { what: 'Replies to a message, mentions someone', admin: true, member: true, deputy: false },
       { what: 'Gets a push for each new message', admin: true, member: true, deputy: false },

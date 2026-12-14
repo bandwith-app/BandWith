@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
-  initialState, stepSong, leaderStep, leaderGo, toggleStrike, setOnline, toggleClick, toggleCountIn, endCountIn,
-  memberStep, memberFollow, memberStatus, leaderStatus, clickOn, clickReaches, countInReaches, countInSeen, inSync,
+  initialState, stepSong, leaderStep, leaderGo, toggleStrike, setOnline, toggleClick, togglePlay, play, stop, endCountIn, endSong,
+  memberStep, memberFollow, memberOwn, memberStatus, memberButton, leaderStatus, clickOn, clickReaches, countInReaches, countInSeen, playingReaches, inSync, PEEK_MS,
 } from '../src/ui/stageModel';
 import { page as stage } from '../src/content/pages/stage';
 import { ANSWERS, HOME_ANSWERS } from '../src/content/answers';
@@ -35,24 +35,45 @@ describe('Stage demo rules', () => {
 
   it('without internet the apps follow over Bluetooth, the web app stays behind and catches up later', () => {
     let s = setOnline(initialState(), false);
-    expect(leaderStatus(s).label).toBe('Bluetooth');
+    expect(leaderStatus(s).label).toBe('Offline · band via Bluetooth');
     s = leaderGo(s, 4);
     expect(m(s, 'sara').song).toBe(4);
-    expect(memberStatus(s, m(s, 'sara')).label).toBe('Following leader · BT');
+    expect(memberStatus(s, m(s, 'sara')).label).toBe('Offline · band via Bluetooth');
     expect(m(s, 'tom').song).toBe(0);
     expect(memberStatus(s, m(s, 'tom')).label).toBe('Offline');
     s = setOnline(s, true);
     expect(m(s, 'tom').song).toBe(4);
-    expect(memberStatus(s, m(s, 'tom')).label).toBe('Following leader');
+    expect(memberStatus(s, m(s, 'tom')).label).toBe('Following');
   });
 
-  it('a member stepping alone stops following until Follow leader', () => {
+  // The new Live (StageV2.tsx): a step to another song is a look that ends by itself.
+  it('a member who steps to another song is Looking: Back now, or the 8 seconds, bring the band’s song back', () => {
+    expect(PEEK_MS).toBe(8000);
     let s = memberStep(initialState(), 'nico', 1);
-    expect(memberStatus(s, m(s, 'nico')).label).toBe('Follow leader');
+    expect(m(s, 'nico').mode).toBe('peeking');
+    expect(memberStatus(s, m(s, 'nico')).label).toBe('Looking');
+    expect(memberButton(m(s, 'nico'))).toBe('Back now');
+    // The leader moves on: the look stays where it is.
     s = leaderGo(s, 5);
     expect(m(s, 'nico').song).toBe(1);
+    // Back now, and the end of the 8 seconds, are the same move.
     s = memberFollow(s, 'nico');
     expect(m(s, 'nico').song).toBe(5);
+    expect(memberButton(m(s, 'nico'))).toBe('Following');
+  });
+
+  it('Stay here, or a tap on Following, puts a member on their own until Follow', () => {
+    let s = memberOwn(memberStep(initialState(), 'sara', 1), 'sara');
+    expect(memberStatus(s, m(s, 'sara')).label).toBe('On your own');
+    expect(memberButton(m(s, 'sara'))).toBe('Follow');
+    s = leaderGo(s, 4);
+    expect(m(s, 'sara').song).toBe(1);
+    // On their own, another step is no look: nothing brings the screen back.
+    s = memberStep(s, 'sara', 1);
+    expect(m(s, 'sara').mode).toBe('own');
+    s = memberFollow(s, 'sara');
+    expect(m(s, 'sara').song).toBe(4);
+    expect(memberOwn(initialState(), 'tom').members[2].mode).toBe('own');
   });
 
   // The app sends the click over Bluetooth too (PR #274, useStageLive: blePublishLive(CLICK_EVENT)).
@@ -74,11 +95,11 @@ describe('Stage demo rules', () => {
 
   // The count-in travels over Bluetooth too (PR #311, useStageLive.setCountIn: blePublishLive(COUNTIN_EVENT, countInBleWire(state))).
   it('the count-in shows on every phone with a connection, and without one on the phone apps over Bluetooth', () => {
-    let s = toggleCountIn(initialState());
+    let s = play(initialState());
     expect(s.count).toBe(true);
     for (const id of ['sara', 'nico', 'tom']) expect(countInReaches(s, m(s, id)), id).toBe(true);
     expect(countInSeen(s)).toBe(3);
-    s = toggleCountIn(setOnline(initialState(), false));
+    s = play(setOnline(initialState(), false));
     expect(s.count).toBe(true); // the leader's own phone counts
     expect(countInReaches(s, m(s, 'sara'))).toBe(true); // iPhone app, over Bluetooth
     expect(countInReaches(s, m(s, 'nico'))).toBe(true); // Android app, over Bluetooth
@@ -88,11 +109,20 @@ describe('Stage demo rules', () => {
     expect(countInReaches(initialState(), m(s, 'sara'))).toBe(false);
   });
 
-  it('a count-in ends at Go, on Count in again and with another song; losing the Wi‑Fi does not end it', () => {
-    const s = toggleCountIn(initialState());
-    expect(endCountIn(s).count).toBe(false);
-    expect(toggleCountIn(s).count).toBe(false);
+  it('Play counts the band in, then the song plays; Stop and another song end either one; losing the Wi‑Fi does not', () => {
+    const s = play(initialState());
+    // At Go the song starts for everyone who follows.
+    const on = endCountIn(s);
+    expect([on.count, on.playing]).toEqual([false, true]);
+    for (const id of ['sara', 'nico', 'tom']) expect(playingReaches(on, m(on, id)), id).toBe(true);
+    expect(playingReaches(on, m(memberOwn(on, 'tom'), 'tom'))).toBe(false);
+    // The one button: Play, then Stop.
+    expect(togglePlay(s).count).toBe(false);
+    expect(togglePlay(on).playing).toBe(false);
+    expect(stop(initialState())).toEqual(initialState());
+    expect(endSong(on).playing).toBe(false);
     expect(leaderStep(s, 1).count).toBe(false);
+    expect(leaderStep(on, 1).playing).toBe(false);
     // The venue Wi‑Fi drops mid-count: Bluetooth carries it on for the phone apps.
     const off = setOnline(s, false);
     expect(off.count).toBe(true);
@@ -102,8 +132,8 @@ describe('Stage demo rules', () => {
   });
 
   it('the count-in never starts the click by itself', () => {
-    expect(toggleCountIn(initialState()).click).toBe(false);
-    expect(toggleCountIn(toggleClick(initialState())).click).toBe(true);
+    expect(play(initialState()).click).toBe(false);
+    expect(play(toggleClick(initialState())).click).toBe(true);
   });
 });
 

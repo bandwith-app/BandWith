@@ -20,7 +20,7 @@ export const page: ChannelPage = {
     heading: { lines: ['Draw it once.', 'Send it everywhere.'] },
     steps: [
       { title: 'Draw the stage', body: 'Open the gig, tap OPEN next to RIDER & STAGE, then EDIT under Stage plot. Add Vocals, Guitar, Bass, Keys, Drums and the rest, plus wedges, speakers and DI boxes. Hold an item until it lifts, drag it, let go. Save, and the input list fills in.', shot: 'gig-workspace-admin', region: [0, 0.507], badge: 'Plot saved' },
-      { title: 'Send it to the venue', body: 'Tap SHARE LINK WITH THE VENUE, or PDF for a file. The rider shows SENT TO THE VENUE with the date, and show readiness ticks the rider line.', shot: 'gig-workspace-admin', region: [0.627, 0.887], badge: 'Sent to the venue' },
+      { title: 'Send it to the venue', body: 'Tap CREATE RIDER, then SHARE LINK WITH THE VENUE, or PDF for a file. The rider shows SENT TO THE VENUE with the date, and show readiness ticks the rider line.', shot: 'gig-workspace-admin', region: [0.627, 0.887], badge: 'Sent to the venue' },
       { title: 'File it with the contracts', body: 'Riders also live in Contracts & docs. Pick Rider as the document type and link it to the gig: it carries that gig’s stage plot, input list and who brings what.', shot: 'contracts-new-for-gig', region: [0.14, 0.4], badge: 'Rider' },
       { title: 'Changed? Send the next version', body: 'Tap ⋯ and New version. The rider goes back to Draft as the next version. Share it again and the venue sees the new one.', shot: 'contracts-list', region: [0.58, 0.82], badge: 'v3 · Sent' },
     ],
@@ -70,7 +70,7 @@ export const page: ChannelPage = {
         label: 'On the plot',
         items: [
           { title: 'Hold to add, hold to move', line: 'Hold an empty spot to add a musician or gear right there. A quick swipe still scrolls the page.' },
-          { title: 'More than one layout', line: 'Name each layout and set the stage width and depth in meters. + NEW LAYOUT adds another.' },
+          { title: 'More than one layout', line: 'Name each layout and set the stage width and depth in feet. + NEW LAYOUT adds another.' },
         ],
       },
       {
