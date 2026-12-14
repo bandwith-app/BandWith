@@ -37,6 +37,13 @@ const putTitle = (app: App, title: string, at: number) =>
     el.scrollTo({ top: y - bar - (el.clientHeight - bar) * Number(f), behavior: 'auto' });
     el.dispatchEvent(new Event('scroll'));
   }, [title, at] as const);
+/** Waits for the jump's smooth scroll to stop. */
+const settled = (app: App) =>
+  expect.poll(async () => {
+    const a = await scroller(app).evaluate((el) => el.scrollTop);
+    await app.page.waitForTimeout(150);
+    return (await scroller(app).evaluate((el) => el.scrollTop)) === a;
+  }, { message: 'the page stops scrolling' }).toBe(true);
 
 test.describe('the gig page jump row follows the section on screen', () => {
   test('at the bottom of the page Setlist is lit; near the top, Overview', async ({ app }) => {
@@ -54,6 +61,8 @@ test.describe('the gig page jump row follows the section on screen', () => {
     await expect(current(app)).toHaveText(app.t('SETLIST'));
     // SETLIST's title still in the lower part of the screen: the section above it, Rider & stage.
     await putTitle(app, app.t('SETLIST'), 0.6);
+    // (The demo setlist is long enough for the page to stop short of its end here.)
+    expect(await scroller(app).evaluate((el) => el.scrollHeight - el.clientHeight - el.scrollTop), 'room left below').toBeGreaterThan(2);
     await expect(current(app)).toHaveText(app.t('RIDER & STAGE'));
   });
 
@@ -62,8 +71,21 @@ test.describe('the gig page jump row follows the section on screen', () => {
     for (const label of ['SETLIST', 'RIDER & STAGE', 'MONEY', 'SETLIST', 'RIDER & STAGE']) {
       await row(app).getByRole('button', { name: app.t(label), exact: true }).click();
       await expect(current(app), `after a tap on ${label}`).toHaveText(app.t(label));
-      await app.page.waitForTimeout(900);
+      await settled(app);
       await expect(current(app), `${label} once the page settled`).toHaveText(app.t(label));
     }
+  });
+
+  test('after a tap, scrolling away (any way: finger, wheel, scrollbar) lets the row follow the page again', async ({ app }) => {
+    await openGig(app);
+    // Setlist can't come up to the bar; its chip holds while the page sits there.
+    await row(app).getByRole('button', { name: app.t('SETLIST'), exact: true }).click();
+    await settled(app);
+    await expect(current(app)).toHaveText(app.t('SETLIST'));
+    // A plain scroll event (what a scrollbar drag fires) back up the page.
+    await scrollTo(app, 40);
+    await expect(current(app)).toHaveText(app.t('OVERVIEW'));
+    await putTitle(app, app.t('SETLIST'), 0.6);
+    await expect(current(app)).toHaveText(app.t('RIDER & STAGE'));
   });
 });

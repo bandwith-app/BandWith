@@ -766,13 +766,13 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   const jumpRefs = React.useRef<Partial<Record<JumpKey, HTMLElement | null>>>({});
   const pinnedRef = React.useRef<HTMLDivElement>(null);
   const [jumpAt, setJumpAt] = useState<JumpKey>('overview');
-  // A tapped chip stays lit while its own scroll runs and after it, until the
-  // person scrolls by hand: a section the page can't bring up to the bar (the
-  // last ones) would otherwise light the one above it.
-  const jumpLockRef = React.useRef<JumpKey | null>(null);
-  const releaseJumpLock = React.useCallback(() => {
-    jumpLockRef.current = null;
-  }, []);
+  // A tapped chip stays lit while its own scroll heads to the section and once
+  // it's there: a section the page can't bring up to the bar (the last ones)
+  // would otherwise light the one above it. The first scroll that moves away
+  // from where the jump was going (a finger, the wheel, the scrollbar, keys, a
+  // focused field) lets the row follow the page again, and so does the section
+  // going away (role or event change).
+  const jumpLockRef = React.useRef<{ key: JumpKey; target: number; gap: number } | null>(null);
   const handleScroll = React.useCallback(() => {
     const bottom = heroRef.current?.getBoundingClientRect().bottom ?? 0;
     const barHeight = scrimRef.current?.offsetHeight || 24;
@@ -780,9 +780,16 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     const scroller = heroRef.current?.parentElement;
     setTopBarPinned((scroller?.scrollTop ?? 0) > 2);
     if (scroller) {
-      if (jumpLockRef.current) {
-        setJumpAt(jumpLockRef.current);
-        return;
+      const lock = jumpLockRef.current;
+      if (lock) {
+        const gap = Math.abs(scroller.scrollTop - lock.target);
+        const stillThere = lock.key === 'overview' || !!jumpRefs.current[lock.key];
+        if (stillThere && gap <= lock.gap + 2) {
+          lock.gap = Math.min(lock.gap, gap);
+          setJumpAt(lock.key);
+          return;
+        }
+        jumpLockRef.current = null;
       }
       // The section on screen: the last one whose top is above a line 40% down the
       // visible area (not just under the bar: with Rider & stage's short card going
@@ -792,7 +799,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
       const box = scroller.getBoundingClientRect();
       const bar = pinnedRef.current?.offsetHeight ?? 0;
       const line = box.top + bar + (scroller.clientHeight - bar) * 0.4;
-      const atBottom = scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - 2;
+      // (A page too short to scroll is at its top, not its bottom.)
+      const atBottom = scroller.scrollTop > 2 && scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - 2;
       let at: JumpKey = 'overview';
       let best = -Infinity;
       for (const [key, el] of Object.entries(jumpRefs.current) as [JumpKey, HTMLElement | null][]) {
@@ -812,11 +820,13 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     const behavior: ScrollBehavior = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
     const el = key === 'overview' ? null : jumpRefs.current[key];
     if (key !== 'overview' && !el) return;
-    jumpLockRef.current = key;
-    setJumpAt(key);
     const top = el
       ? el.getBoundingClientRect().top - scroller.getBoundingClientRect().top + scroller.scrollTop - (pinnedRef.current?.offsetHeight ?? 0) - 8
       : 0;
+    // Where the scroll will really stop: a late section can't come up past the page's end.
+    const target = Math.min(Math.max(0, top), Math.max(0, scroller.scrollHeight - scroller.clientHeight));
+    jumpLockRef.current = { key, target, gap: Math.abs(scroller.scrollTop - target) };
+    setJumpAt(key);
     scroller.scrollTo?.({ top: Math.max(0, top), behavior });
   };
   useEffect(() => {
@@ -1964,9 +1974,6 @@ export const EventDetail: React.FC<EventDetailProps> = ({
           className="bw-ed-scroll flex-1 min-h-0 overflow-y-auto overscroll-contain"
           onScroll={handleScroll}
           // A scroll by hand (finger, wheel, keys) hands the row back to what is on screen.
-          onTouchStart={releaseJumpLock}
-          onWheel={releaseJumpLock}
-          onKeyDown={releaseJumpLock}
         >
           {/* ═══ HERO (event colour, full-bleed) ═══ */}
           <header
