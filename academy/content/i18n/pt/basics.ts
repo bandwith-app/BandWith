@@ -25,7 +25,7 @@ const basics: AreaText = {
           type: "steps",
           items: [
             "Na tela de boas-vindas, toque em **Começar**.",
-            "Toque em **Continuar com Google** ou **Continuar com Apple** para usar essa conta, ou preencha o formulário de e-mail abaixo de **ou com e-mail**.",
+            "Toque em **Google** ou **Apple** para usar essa conta, ou preencha o formulário de e-mail abaixo de **ou com e-mail**.",
             "No formulário de e-mail, digite seu **Nome completo**, seu **E-mail** e uma **Senha** com pelo menos 8 caracteres (a dica diz **Mín. 8 caracteres**).",
             "Toque em **Continuar** na parte de baixo. Ao continuar, você aceita os **Termos** e a **Política de Privacidade**; os dois abrem pelos links abaixo do formulário.",
             "Se o app mostrar **Confira seu e-mail**, digite o código de 6 dígitos desse e-mail para confirmar o endereço (veja [[confirm-your-email]]).",
@@ -39,7 +39,7 @@ const basics: AreaText = {
           rows: [
             { devices: ["duoBook", "duoLand"], text: "No celular de duas telas aberto, a página da esquerda mostra a apresentação do BandWith com as etapas do cadastro; o formulário fica na página da direita." },
             { devices: ["tablet"], text: "O cadastro, as etapas iniciais e as telas de bloqueio ficam numa coluna fácil de ler no meio da janela, em vez de ocupar toda a largura." },
-            { devices: ["web"], text: "O login com Google e Apple abre na mesma aba e traz você de volta ao app. No app de celular, ele abre um navegador dentro do app; se você fechar sem entrar, os botões voltam a funcionar." },
+            { devices: ["web"], text: "O login com Google e Apple abre na mesma aba e traz você de volta ao app. Nos apps de celular e tablet, ele abre um navegador dentro do app; se você fechar sem entrar, os botões voltam a funcionar. No app da App Store, **Apple** abre a folha Iniciar sessão com a Apple do próprio sistema." },
             { devices: ["duoLaptop"], text: "Na posição notebook, o título e Google / Apple ficam na metade de cima e o formulário de e-mail começa na metade de baixo. Em **O que traz você aqui?**, as opções ficam na metade de baixo: role até **Continuar**." },
           ],
         },
@@ -175,7 +175,7 @@ const basics: AreaText = {
       keywords: ["bloqueio", "bloquear", "código", "pin", "privacidade", "desbloquear", "face id"],
       related: ["quick-sign-in", "privacy-and-account-settings"],
       body: [
-        { type: "p", text: "O bloqueio do app protege suas bandas se alguém pegar seu celular desbloqueado. Ele vem ativado no iPhone, no iPad e no Android. Ele só pede a verificação quando o app abre de novo depois de ser fechado (ou depois que o sistema o encerrou); voltar do segundo plano não pede nada." },
+        { type: "p", text: "O bloqueio do app protege suas bandas se alguém pegar seu celular desbloqueado. Ele vem ativado nos apps de celular e tablet. Ele só pede a verificação quando o app abre de novo depois de ser fechado (ou depois que o sistema o encerrou); voltar do segundo plano não pede nada." },
         { type: "p", text: "A tela **Bloqueada** aparece assim que a tela de abertura some. Você tem três formas de entrar:" },
         {
           type: "list",
@@ -195,7 +195,7 @@ const basics: AreaText = {
           ],
         },
         { type: "note", tone: "tip", text: "Sem internet, só a verificação do próprio telefone abre o app: um telefone sem código, digital ou rosto não consegue. Ative um bloqueio de tela nos ajustes do telefone e volte ao BandWith: ele pede na hora." },
-        { type: "note", tone: "tip", text: "O ajuste vale por dispositivo: desativar no iPad não muda nada no celular." },
+        { type: "note", tone: "tip", text: "O ajuste vale por dispositivo: desativar no tablet não muda nada no celular." },
         { type: "note", tone: "privacy", text: "Com o bloqueio ativado, o seletor de apps (Recentes no Android) mostra uma tela simples do BandWith em vez dos seus shows e valores." },
         {
           type: "devices",
@@ -221,7 +221,7 @@ const basics: AreaText = {
           items: [
             "Na etapa **Nome da banda**, preencha o campo **Nome da banda** (pelo menos 2 caracteres). Toque na foto redonda para adicionar um **Avatar da banda**, ou pule. O cartão de prévia mostra como os membros e os clientes vão ver a banda. Toque em **Continuar**: a banda é criada nesse momento.",
             "Em **Fale sobre você**, o nome que você deu no cadastro já aparece (toque em **Trocar** para editar). Toque em pelo menos um instrumento em **Função / instrumento**. Toque em **Outro…** para digitar um que não está na lista. O cartão **Sua função: admin da banda** confirma que você tem controle total. Toque em **Continuar**.",
-            "Em **Convide seus colegas de banda**, digite um **Endereço de e-mail** e toque no botão de adicionar. Em **Detalhes do convite**, preencha **Nome (opcional)**, a **Função / instrumento** e a **Permissão**: **Membro** (acesso limitado) ou **Admin** (acesso total). Toque em **Adicionar à lista**. Repita para todo mundo e toque em **Enviar convites**, ou em **Pular por agora**.",
+            "Em **Convide seus colegas de banda**, digite um **Endereço de e-mail** e toque no botão de adicionar. Em **Detalhes do convite**, preencha **Nome (opcional)**, a **Função / instrumento** e a **Permissão**: **Membro** (acesso limitado) ou **Admin** (acesso total). Toque em **Adicionar à lista**. Repita para todo mundo e toque no botão de enviar, que conta os convites (**Enviar 3 convites**), ou em **Pular por agora**.",
             "Em **Monte o repertório**, toque em músicas de **Músicas populares**, toque em **+ Adicionar** para digitar as suas ou em **Importar** para carregar um arquivo CSV ou TXT. Toque em **Continuar** ou em **Pular por agora**.",
             "Em **Prontos para tocar.**, confira quantos membros e músicas foram adicionados. Se você é o único membro, o botão principal é **Convide seus colegas de banda**: digite um e-mail e toque em **Enviar convite**, depois em **Compartilhar link** para mandar o convite também por chat. Toque em **Ir para o painel** quando terminar.",
           ],
@@ -252,14 +252,14 @@ const basics: AreaText = {
           type: "roles",
           rows: [
             { role: "admin", text: "Cinco passos: o Início, o calendário, o chat, sua banda e seus valores, e **+**. O último tem **Crie seu primeiro show**." },
-            { role: "member", text: "Quatro passos: seu próximo show no Início, o chat, sugerir músicas e ensaios, e responder a um show. O último tem **Ver meus shows**." },
+            { role: "member", text: "Quatro passos: seu próximo show no Início, o chat, propor um ensaio ou registrar um show seu com **+**, e responder a um show. O último tem **Ver meus shows**." },
             { role: "deputy", text: "Três passos em **Shows como substituto**: seus pedidos, criar sua própria banda e responder ao primeiro pedido (**Ir para meus pedidos**)." },
           ],
         },
         { type: "p", text: "Sem banda (agenda solo) o tour mostra seu Início, suas datas, como entrar numa banda ou criar uma, e termina com **Adicione seu primeiro show**." },
-        { type: "p", text: "**Pular** ou o X guardam o tour: ele volta no mesmo passo da próxima vez que você abrir o app, até você ver tudo. Enquanto uma folha ou outra tela estiver aberta, o tour espera e volta quando ela fecha. Cada passo tem **Saiba mais na Academy**, que abre o guia correspondente." },
+        { type: "p", text: "**Pular** ou o X guardam o tour: ele volta no mesmo passo da próxima vez que você abrir o app, até você ver tudo. Depois de três vezes pulado, ele não volta até você pedir. Enquanto uma folha ou outra tela estiver aberta, o tour espera e volta quando ela fecha. Cada passo tem **Saiba mais na Academy**, que abre o guia correspondente." },
         { type: "note", tone: "tip", text: "Para ver de novo: Ajustes, **Ajuda e suporte**, **Ver o tour outra vez**. Sem banda, um substituto recebe o tour de substituto, sobre **Shows como substituto**." },
-        { type: "devices", rows: [{ devices: ["duoBook", "duoLaptop"], text: "No iPhone Duo aberto, o cartão fica na página do controle que ele mostra. Na posição laptop, fica na metade de baixo, nunca sobre a dobra." }] },
+        { type: "devices", rows: [{ devices: ["duoBook", "duoLaptop"], text: "Num celular de duas telas aberto, o cartão fica na página do controle que ele mostra. Na posição laptop, fica na metade de baixo, nunca sobre a dobra." }] },
       ],
     },
     {
@@ -389,7 +389,7 @@ const basics: AreaText = {
           type: "steps",
           items: [
             "Toque em **Entrar na banda**. O app mostra **Você entrou em …** com o nome da banda e passa para ela.",
-            "Ou toque em **Recusar**. A banda é avisada e o cartão some.",
+            "Ou toque em **Recusar**. O cartão some. Nenhuma notificação é enviada: o admin vê o convite como recusado na lista de convites da banda.",
             "Ou toque no botão de fechar (**Decidir depois**). O cartão volta na próxima vez que o app abrir.",
           ],
         },
@@ -409,7 +409,7 @@ const basics: AreaText = {
           type: "steps",
           title: "Trocar de banda",
           items: [
-            "Na tela Início, toque em **Trocar banda** abaixo do nome da banda, no alto.",
+            "Na tela Início, toque em **Trocar banda** abaixo do nome da banda, no alto. O botão aparece para os admins e para os membros que estão em mais de uma banda.",
             "Em **Suas bandas**, toque na banda. A banda atual está marcada como **Ativa**; cada linha mostra a sua função e o número de membros.",
           ],
         },
@@ -421,7 +421,7 @@ const basics: AreaText = {
             "Abra **Trocar banda** e toque em **Criar banda**, ou no menu toque em **Nova banda** (“Toca em outro projeto?”).",
             "Digite o **Nome da banda**, escolha um **Gênero** e, se quiser, adicione uma **Descrição** e um **Site (opcional)**.",
             "Confira a linha abaixo do nome: o gênero, **1 membro** e o plano com que a banda começa, **Free**.",
-            "Toque em **Criar**. Você é o admin da nova banda e o app passa para ela.",
+            "Toque em **Criar banda**. Você é o admin da nova banda e o app passa para ela.",
           ],
         },
         { type: "p", text: "Tudo o que você vê pertence à banda em que você está: a tela Início, as setlists, os membros e os recursos. O calendário pode mostrar todas as suas bandas ao mesmo tempo com o filtro de bandas ([[filter-the-calendar]])." },
@@ -488,7 +488,7 @@ const basics: AreaText = {
             { role: "member", text: "**Criar** oferece **Adicionar show pessoal** e **Propor ensaio** (sugerir uma data ou um tema ao admin da banda)." },
           ],
         },
-        { type: "p", text: "O cabeçalho no alto da tela Início mostra sua função, o nome da banda e **Trocar banda**. À direita ficam o sino (**Notificações**, com o número de não lidas) e sua foto ou iniciais, que também abrem o menu. O cabeçalho do Calendário tem **Buscar eventos**; o do Chat tem **Nova conversa**." },
+        { type: "p", text: "O cabeçalho no alto da tela Início mostra sua função, o nome da banda e, para os admins e para quem está em mais de uma banda, **Trocar banda**. À direita ficam o sino (**Notificações**, com o número de não lidas) e sua foto ou iniciais, que também abrem o menu. O cabeçalho do Calendário tem **Buscar eventos**; o do Chat tem **Nova conversa**." },
         { type: "p", text: "A barra de abas encolhe quando você rola para baixo e volta quando você rola para cima. Ela some enquanto o teclado está aberto." },
         {
           type: "devices",
@@ -530,8 +530,11 @@ const basics: AreaText = {
           rows: [
             ["**Você topa?**", "Quem está na formação e ainda não respondeu", "**Responder** abre o show ou o ensaio"],
             ["**Possível show**", "Os músicos a quem pediram para deixar uma data livre e que não responderam", "**Responder** abre o cartão com **Estou livre** e **Não posso**"],
-            ["**Pagamentos pendentes**", "Admins", "**Pagar** abre o cachê e os pagamentos do show"],
+            ["**Pagamentos pendentes**", "Admins, depois que o cliente pagou tudo", "**Pagar** abre o cachê e os pagamentos do show"],
+            ["**Pagamentos bloqueados**", "Admins, até o cliente pagar tudo", "**Abrir** abre o cachê e os pagamentos do show"],
+            ["**1 pagamento não confirmado**", "Admins, quando um músico ainda não confirmou um pagamento", "**Abrir** abre o cachê e os pagamentos do show"],
             ["**Você tem {amount} a receber**", "Membros", "**Abrir** mostra o seu próprio pagamento"],
+            ["**{amount} enviados para você**", "Membros que um admin já pagou", "**Confirmar** abre o seu pagamento, onde você toca em **Recebido**"],
             ["**Escolha a data do ensaio**", "Quem foi convidado para uma enquete e ainda não votou", "**Votar** abre a enquete"],
             ["**Proposta de ensaio**", "Admins", "**Criar enquete** abre o criador de enquetes"],
             ["**{name} não respondeu**", "Admins, para os eventos da banda nos próximos 14 dias", "**Abrir** abre o evento"],
@@ -567,7 +570,7 @@ const basics: AreaText = {
         {
           type: "devices",
           rows: [
-            { devices: ["tablet"], text: "Quando a tela Início tem a janela só para ela (em um iPad na vertical, por exemplo), ela tem duas colunas: **Sua vez** e **Em breve** à esquerda, **A seguir** e os cartões de números à direita, e **Sua vez** mostra todas as linhas. Ao lado de um evento aberto, a tela Início fica em uma coluna." },
+            { devices: ["tablet"], text: "Quando a tela Início tem a janela só para ela (em um tablet na vertical, por exemplo), ela tem duas colunas: **Sua vez** e **Em breve** à esquerda, **A seguir** e os cartões de números à direita, e **Sua vez** mostra todas as linhas. Ao lado de um evento aberto, a tela Início fica em uma coluna." },
             { devices: ["duoBook", "duoLand"], text: "Com duas páginas, a tela Início fica em uma coluna na página esquerda; a página direita mostra o próximo evento, ou **Escolha um evento** até você abrir um. Quando a tela aberta conta como uma página só, a tela Início tem as duas colunas." },
             { devices: ["duoClosed"], text: "Fechado, a tela Início é igual à de um celular: uma coluna e as 5 primeiras linhas de **Sua vez**." },
             { devices: ["duoLaptop"], text: "A tela Início vira a mesa da banda: o próximo show como um cartaz na metade de cima (ou o próximo ensaio, quando não há show confirmado) e, na metade de baixo, o que falta fazer e os botões de criar. Os admins também encontram ali **Ver estatísticas**." },
@@ -590,6 +593,7 @@ const basics: AreaText = {
           type: "list",
           items: [
             "O cartão do seu perfil: nome, e-mail e instrumento. **Editar** abre [[edit-your-profile]]. Sem nome ainda, **Adicione seu nome** lembra que a banda vê o seu e-mail até você adicionar um.",
+            "**O plano da sua banda**: um cartão com o nome da banda e o plano em que ela está. Toque nele para abrir **Plano** nos Ajustes. Só quando você está em uma banda.",
             "**Shows como substituto**: só se alguma banda pedir que você toque como substituto ([[deputy-gigs]]).",
             "A banda atual: nome, número de músicos e sua função (**Admin da banda** ou **Membro da banda**). Os admins veem **Editar** e **Ajustes da banda**. **Membros** abre a formação.",
             "**Suas bandas**, com **Trocar** em cada uma das outras bandas, e **Nova banda**.",
@@ -743,14 +747,13 @@ const basics: AreaText = {
       related: ["drafts", "sign-in", "sign-out", "live-mode-offline", "changes-without-signal"],
       body: [
         { type: "p", text: "Suas bandas, shows e setlists continuam disponíveis sem conexão: o app mostra o que carregou por último neste dispositivo. Uma faixa abaixo da barra de status diz **Offline · dados em cache**. Depois que o app carregou com conexão, ela diz quando: **Offline · atualizado 19:05** (ou **ontem 19:05**, ou a data). Quando o sinal volta, tudo se atualiza sozinho." },
-        { type: "p", text: "Criar, editar ou excluir um show ou ensaio funciona offline. O app diz **Salvo offline • Sincroniza quando conectar** e a faixa conta as alterações em espera: **Você está offline · 2 alterações aguardando sinal**." },
+        { type: "p", text: "Criar, editar ou excluir um show ou ensaio funciona offline. O app diz **Salvo offline • Sincroniza quando conectar** e a faixa conta as alterações em espera: **Você está offline · 2 alterações aguardando sinal**. Uma mensagem de chat escrita offline espera na conversa como **Aguardando conexão** e é enviada sozinha quando o sinal volta." },
         { type: "p", text: "Quando a conexão volta, as alterações são enviadas sozinhas. A faixa mostra **Online de novo · enviando 2 alterações** com um botão **Enviar agora** e depois **Online de novo · tudo em dia**. Para o Live, veja [[live-mode-offline]]." },
         {
           type: "list",
           title: "Precisa de conexão",
           items: [
-            "Salvar um orçamento (o evento é salvo offline, o orçamento em si não).",
-            "Enviar mensagens no chat.",
+            "Salvar um orçamento: offline, nada é salvo e o app pede para você tentar de novo quando estiver online.",
             "Responder a convites e entrar numa banda.",
             "Entrar pela primeira vez num dispositivo.",
           ],
@@ -797,10 +800,10 @@ const basics: AreaText = {
           type: "table",
           head: ["Seção", "O que tem", "Vale para"],
           rows: [
+            ["**O plano da sua banda**", "Um cartão acima das seções, quando você está em uma banda: o plano em que a banda está. Ele abre **Plano**", "A banda"],
             ["**Notificações**", "**Notificações push**, **Notificações por e-mail**, **Novidades do produto**", "Sua conta (todos os dispositivos)"],
             ["**Sincronizar calendário**", "Um link privado para os seus eventos para **Calendário Apple**, **Google Agenda** ou Outlook ([[calendar-sync]])", "Sua conta (todos os dispositivos)"],
             ["**Offline e ao vivo**", "**Download automático**, **Só com Wi-Fi**, **Espaço usado** para as setlists guardadas para quando não há sinal ([[offline-and-live-settings]])", "Misto: o **Download automático** segue a sua conta, o resto vale para este dispositivo"],
-            ["**Plano**", "O plano da banda em que você está", "A banda"],
             ["**Aparência**", "Tema: **Claro**, **Escuro**, **Sistema**", "Este dispositivo"],
             ["**Unidades**", "**Quilômetros** ou **Milhas**", "Este dispositivo"],
             ["**Privacidade e conta**", "**Bloqueio do app**, **Estatísticas de uso anônimas**, **Enviar relatórios de erro**, ocultar os detalhes dos shows pessoais, **Exportar meus dados**, Termos, Política de Privacidade, **Excluir conta**", "Misto (veja [[privacy-and-account-settings]])"],
@@ -840,6 +843,7 @@ const basics: AreaText = {
         },
         { type: "p", text: "A linha no alto resume tudo, por exemplo **alertas push e por e-mail ativados** ou **Todos os alertas pausados**. O botão **Notificações** do próprio menu ativa ou desativa push e e-mail juntos." },
         { type: "p", text: "Essas escolhas ficam salvas na sua conta, então valem em todos os seus dispositivos. Se não der para salvar, o botão volta à posição anterior e o app explica o motivo." },
+        { type: "p", text: "**Novidades do produto** também cobre um lembrete amigável: quando nada acontece em uma banda por mais de 7 dias, os admins recebem um e-mail com dois próximos passos fáceis, no máximo uma vez por período parado. Desative **Novidades do produto** ou **Notificações por e-mail** e ele para." },
         { type: "note", tone: "tip", text: "Convites e enquetes urgentes sempre mostram um alerta, mesmo com o push desativado. A caixa de avisos guarda tudo." },
       ],
     },
@@ -993,6 +997,7 @@ const basics: AreaText = {
             "As bandas de que você participa, com o nome de cada uma e a sua função.",
             "Seus shows pessoais (com preço e cliente).",
             "Suas respostas aos shows e o seu cachê em cada um, com o título e a data do show quando você ainda pode vê-los.",
+            "Como você recebe (o método e o identificador que você salvou) e os seus próprios pagamentos marcados como recebidos.",
           ],
         },
         { type: "p", text: "Se algo falhar, o app diz **Não foi possível exportar seus dados.** e não gera um arquivo pela metade." },
@@ -1034,7 +1039,7 @@ const basics: AreaText = {
           type: "steps",
           items: [
             "Abra o menu (a última aba).",
-            "Role até o fim e toque em **Sair**. O botão mostra o endereço com que você está conectado.",
+            "Role até o fim e toque em **Sair**.",
           ],
         },
         { type: "p", text: "As alterações ainda não enviadas não se perdem quando você sai. Se ainda houver alguma à espera, o app pergunta antes: **Enviar agora** envia, **Sair mesmo assim** as mantém neste dispositivo para a sua conta, e elas são enviadas quando você entrar de novo. Os dados em cache dessa conta são removidos do dispositivo, para que a próxima pessoa não os veja. Se algo falhar, o app diz **Não foi possível sair. Tente de novo.**" },
@@ -1105,9 +1110,9 @@ const basics: AreaText = {
             "Em **O que traz você aqui?**, toque em **Gerenciar minha banda** e depois em **Continuar**.",
             "Digite o **Nome da banda**, adicione uma foto para o logo e toque em **Continuar** ([[create-your-band]]).",
             "Digite **Seu nome**, escolha seu instrumento e toque em **Continuar**.",
-            "Adicione o e-mail de cada colega em **Convide seus colegas de banda** com a permissão **Membro** e toque em **Enviar convites**. Você também pode fazer isso depois em **Membros da banda** com **Convidar membro** ([[invite-members]]).",
+            "Adicione o e-mail de cada colega em **Convide seus colegas de banda** com a permissão **Membro** e toque no botão de enviar (**Enviar 3 convites**). Você também pode fazer isso depois em **Membros da banda** com **Convidar membro** ([[invite-members]]).",
             "Toque em algumas **Músicas populares** ou use **Importar** para a sua lista de músicas, depois toque em **Continuar** e em **Ir para o painel**.",
-            "No tour de boas-vindas, toque em **Configurar tarifas** para definir agora os cachês dos músicos e as tarifas para clientes, ou avance com **Próximo** até **Pronto** e faça isso depois em **Preços, cachês e serviços** ([[pricing-sheet]]).",
+            "O tour guiado abre: percorra-o com **Próximo**. O último passo tem **Crie seu primeiro show**. Antes de enviar um orçamento, defina os cachês dos músicos e as tarifas para clientes em **Preços, cachês e serviços** ([[pricing-sheet]]).",
           ],
         },
         {
@@ -1139,7 +1144,7 @@ const basics: AreaText = {
     {
       id: "device-differences",
       title: "O BandWith em cada dispositivo",
-      summary: "Como o layout e os recursos mudam no iPhone, no iPad, nos celulares de duas telas, no Android e na web.",
+      summary: "Como o layout e os recursos mudam nos celulares, nos tablets, nos celulares de duas telas e na web.",
       roles: ["admin", "member", "deputy"],
       kind: "reference",
       keywords: ["ipad", "tablet", "android", "web", "navegador", "duo", "dobrável", "paisagem", "duas telas", "dispositivos"],
@@ -1150,9 +1155,9 @@ const basics: AreaText = {
           type: "table",
           head: ["Dispositivo", "Layout", "O que muda"],
           rows: [
-            ["iPhone / celular Android, em retrato", "Uma tela de cada vez, barra de abas embaixo", "O layout de referência. Face ID / impressão digital, bloqueio do app, push e sincronização do Live por Bluetooth funcionam."],
+            ["Celular, em retrato", "Uma tela de cada vez, barra de abas embaixo", "O layout de referência. Face ID / impressão digital, bloqueio do app, push e sincronização do Live por Bluetooth funcionam."],
             ["Celular em paisagem", "Continua o layout de celular (um celular deitado nunca é tratado como tablet)", "A barra de abas some enquanto o teclado está aberto."],
-            ["iPad (e tablets Android, navegadores de computador)", "Layout largo: coluna da lista (320–420 px) com o detalhe ao lado em paisagem, ou em retrato a partir de 960 px de largura", "Navegação fixa com nomes (barra à esquerda em paisagem, embaixo em retrato), painéis centralizados, Criar como balão, criação em uma tela só para novos shows, ensaios e orçamentos."],
+            ["Tablet (e navegadores de computador)", "Layout largo: coluna da lista (320–420 px) com o detalhe ao lado em paisagem, ou em retrato a partir de 960 px de largura", "Navegação fixa com nomes (barra à esquerda em paisagem, embaixo em retrato), painéis centralizados, Criar como balão, criação em uma tela só para novos shows, ensaios e orçamentos."],
             ["Duas telas, fechado (tela externa)", "Uma página, a barra lateral na coluna do sistema", "Voltar, a busca e o seu perfil ficam na barra lateral."],
             ["Duas telas, modo livro", "Duas páginas: listas à esquerda, detalhes à direita", "Os assistentes mostram uma prévia ao vivo na página da esquerda."],
             ["Duas telas, posição notebook", "Metade de cima (Display) para ler, metade de baixo (Deck) para tocar", "Layouts especiais: mesa da banda, planejador, achar uma data, retorno de palco, mesa de orçamento. Pode ser desativada em **Ajustes › iPhone Duo**."],
@@ -1191,6 +1196,7 @@ const basics: AreaText = {
         { type: "p", text: "No celular, você vê uma tela de cada vez com a barra de abas embaixo. Os painéis sobem da parte de baixo; você os fecha com o botão de fechar, deslizando para baixo ou com Voltar no Android." },
         { type: "p", text: "Se você girar o celular, o layout continua o de celular: em paisagem, um celular nunca é largo o bastante para dois painéis. A barra de abas some enquanto o teclado está aberto, para não cobrir o que você digita." },
         { type: "p", text: "O Live, o retorno de palco, a página de uma música e o leitor de músicas mantêm a tela acesa enquanto estão abertos, assim como uma gravação enquanto toca. Com o app em segundo plano, a tela apaga como sempre." },
+        { type: "p", text: "Quando há uma versão mais nova na loja, uma folha diz **Saiu uma nova versão do BandWith**, com **Atualizar** e **Mais tarde**. Nada se perde ao atualizar." },
       ],
     },
     {
@@ -1202,11 +1208,11 @@ const basics: AreaText = {
       keywords: ["ipad", "tablet", "largo", "tela dividida", "teclado", "criação"],
       related: ["device-differences", "app-navigation", "create-a-gig"],
       body: [
-        { type: "p", text: "Qualquer janela com pelo menos 744 px de largura e 600 px de altura recebe o layout largo: iPad (inclusive o iPad mini em retrato), tablets Android e navegadores de computador." },
+        { type: "p", text: "Qualquer janela com pelo menos 744 px de largura e 600 px de altura recebe o layout largo: tablets (os pequenos também, em retrato) e navegadores de computador." },
         {
           type: "list",
           items: [
-            "Em paisagem (ou em retrato nos iPads grandes, a partir de 960 px), as listas ficam numa coluna à esquerda (320–420 px) e o item que você abre ocupa o resto. A sua seleção continua destacada na lista.",
+            "Em paisagem (ou em retrato nos tablets grandes, a partir de 960 px), as listas ficam numa coluna à esquerda (320–420 px) e o item que você abre ocupa o resto. A sua seleção continua destacada na lista.",
             "As abas ficam fixas, com ícones e nomes: uma barra ao longo da borda esquerda em paisagem, uma barra embaixo em retrato. Nada fica por baixo delas.",
             "Os painéis abrem como cartões centralizados, sem alça. **Criar** abre como um balão acima do botão em retrato, ao lado da barra em paisagem.",
             "O menu, os avisos e outras centrais ocupam a janela inteira até você abrir alguma coisa; aí eles recuam para a coluna da lista.",
@@ -1336,6 +1342,7 @@ const basics: AreaText = {
           items: [
             "Instale o BandWith pelo **Google Play**: procure BandWith na Play Store ou use o botão Android em bandwith.fun/get. Entre com sua conta: suas bandas, músicas e plano estão no servidor.",
             "As atualizações chegam pelo Google Play, como em qualquer outro app. Tinha a versão anterior da página de versões? Abra-a uma vez: ela leva você ao **Google Play** e, quando o novo app estiver no celular e tudo o que foi feito no antigo tiver sido enviado, **Remover a versão antiga** abre a desinstalação do Android. Nada se perde.",
+            "Quando há uma versão mais nova no Google Play, uma folha diz **Saiu uma nova versão do BandWith**, com **Atualizar** e **Mais tarde**. Ela nunca aparece enquanto o Live está aberto, e **Mais tarde** a guarda até a próxima versão.",
             "O botão Voltar do sistema e o gesto de voltar fecham primeiro a camada de cima; na tela Início, aparece **Toque de novo para sair** e um segundo Voltar fecha o app ([[back-behaviour]]).",
             "O acesso rápido usa a sua impressão digital (ou a íris, se o celular tiver). O bloqueio do app também pode recorrer ao PIN ou ao padrão do celular.",
             "Na etapa dos convites dos primeiros passos, **Importar dos contatos** escolhe os colegas de banda na sua agenda de contatos.",
@@ -1374,12 +1381,12 @@ const basics: AreaText = {
     { q: "Esqueci minha senha. O que eu faço?", a: "Na tela de login, toque em **Esqueceu a senha?** e siga o link que enviamos por e-mail. O link vale por uma hora. Veja [[forgot-password]]." },
     { q: "Eu me cadastrei, mas não consigo entrar.", a: "Uma conta nova pode precisar confirmar o endereço antes. Em **Confira seu e-mail**, digite o código de 6 dígitos do e-mail; ou abra o link desse e-mail no dispositivo em que você criou a conta e depois entre. Veja [[confirm-your-email]]." },
     { q: "O Face ID (ou a impressão digital) parou de funcionar.", a: "Entre uma vez com sua senha para reativar o acesso rápido. Isso acontece depois de uma troca de senha ou quando o acesso salvo expira. Veja [[quick-sign-in]]." },
-    { q: "Por que o app pede Face ID toda vez que abre?", a: "É o bloqueio do app. No iPhone, no iPad e no Android, ele pede a verificação quando o app abre depois de ser fechado. Desative em **Ajustes e conta › Privacidade e conta › Bloqueio do app**. Veja [[app-lock]]." },
+    { q: "Por que o app pede Face ID toda vez que abre?", a: "É o bloqueio do app. Nos apps de celular e tablet, ele pede a verificação quando o app abre depois de ser fechado. Desative em **Ajustes e conta › Privacidade e conta › Bloqueio do app**. Veja [[app-lock]]." },
     { q: "Como eu entro na minha banda?", a: "Abra o link do convite no e-mail que o admin da banda enviou, ou toque em **Tenho um código de convite** na tela de boas-vindas e cole o código. Veja [[join-with-an-invite]]." },
     { q: "Não tenho um código de convite.", a: "Toque em **Tenho um código de convite** e depois em **Sem código? Buscar por e-mail**. Em seguida, crie sua conta ou entre com o endereço para o qual o convite foi enviado: o convite aparece ali. Veja [[find-my-invite-by-email]]." },
     { q: "Meu convite não foi encontrado ou expirou.", a: "Olhe a pasta de spam e confira o endereço que você digitou. Se ainda assim não aparecer, peça ao admin da banda para enviar de novo." },
     { q: "Abri o convite, mas ele diz que é para outro endereço.", a: "Você está conectado com outra conta. Toque em **Sair**, abra o convite de novo e entre ou se cadastre com o endereço para o qual ele foi enviado. Veja [[accept-a-band-invite]]." },
-    { q: "Como eu troco de banda?", a: "Na tela Início, toque em **Trocar banda** abaixo do nome da banda e escolha a banda. Veja [[several-bands]]." },
+    { q: "Como eu troco de banda?", a: "Na tela Início, toque em **Trocar banda** abaixo do nome da banda e escolha a banda. Membros que estão em uma banda só não têm o botão. Veja [[several-bands]]." },
     { q: "Posso excluir minha conta se administro uma banda?", a: "Sim, depois que a banda tiver outro admin. Se você for o único admin de uma banda com outros membros, torne um deles admin antes. Veja [[delete-your-account]].", roles: ["admin"] },
     { q: "O BandWith funciona sem conexão?", a: "Sim. Suas bandas, shows e setlists continuam disponíveis, e as alterações em shows e ensaios que você fizer offline são enviadas quando a conexão voltar. Veja [[offline-mode]]." },
   ],

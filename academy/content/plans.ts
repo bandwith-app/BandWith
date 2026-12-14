@@ -125,7 +125,7 @@ export const plansArticles: Article[] = [
         rows: [
           ["Client events this month", "**No room for a new client event this month**. The quote or contract stays as a draft. Revisions, resends and the later documents of the same gig never count again."],
           ["Storage", "**Your band’s storage is full**. Files already there stay readable, playable and downloadable; a new upload waits for room."],
-          ["Admins", "**No room for another admin**. In **Band members**, **Make admin** is greyed out with the number of admins the plan has room for."],
+          ["Admins", "**No room for another admin**. In **Band members**, **Make admin** is grayed out with the number of admins the plan has room for."],
           ["Free bands you run", "**One Free band per account**. To run another band, make one of yours Pro, or let someone else create it and invite you."],
           ["Chart history", "**Analytics** shows the last days the plan includes, with a line that says so. Exports and the money overview are never cut."],
         ],

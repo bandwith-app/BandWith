@@ -25,7 +25,7 @@ const basics: AreaText = {
           type: "steps",
           items: [
             "Tippe auf dem Willkommensbildschirm auf **Loslegen**.",
-            "Tippe auf **Weiter mit Google** oder **Weiter mit Apple**, um dieses Konto zu nutzen, oder füll das E-Mail-Formular unter **oder mit E-Mail** aus.",
+            "Tippe auf **Google** oder **Apple**, um dieses Konto zu nutzen, oder füll das E-Mail-Formular unter **oder mit E-Mail** aus.",
             "Füll im E-Mail-Formular **Vollständiger Name**, **E-Mail** und **Passwort** aus; das Passwort braucht mindestens 8 Zeichen (der Hinweis lautet **Mind. 8 Zeichen**).",
             "Tippe unten auf **Weiter**. Damit akzeptierst du die **Nutzungsbedingungen** und die **Datenschutzerklärung**; beide öffnest du über die Links unter dem Formular.",
             "Zeigt die App **Sieh in dein Postfach**, gib den 6-stelligen Code aus dieser E-Mail ein, um deine Adresse zu bestätigen (siehe [[confirm-your-email]]).",
@@ -39,7 +39,7 @@ const basics: AreaText = {
           rows: [
             { devices: ["duoBook", "duoLand"], text: "Auf dem aufgeklappten Dual-Screen-Handy zeigt die linke Seite die BandWith-Markenseite mit den benannten Einrichtungsschritten; das Formular steht auf der rechten Seite." },
             { devices: ["tablet"], text: "Registrierung, Einrichtung und Sperrbildschirm bleiben in einer gut lesbaren Spalte in der Fenstermitte, statt sich über die ganze Breite zu ziehen." },
-            { devices: ["web"], text: "Die Anmeldung mit Google und Apple öffnet sich im selben Tab und bringt dich danach zurück in die App. In der Handy-App öffnet sie einen In-App-Browser; schließt du ihn ohne Anmeldung, funktionieren die Buttons wieder." },
+            { devices: ["web"], text: "Die Anmeldung mit Google und Apple öffnet sich im selben Tab und bringt dich danach zurück in die App. In den Apps für Handy und Tablet öffnet sie einen In-App-Browser; schließt du ihn ohne Anmeldung, funktionieren die Buttons wieder. In der App aus dem App Store öffnet **Apple** stattdessen das systemeigene Fenster „Mit Apple anmelden“." },
             { devices: ["duoLaptop"], text: "In der Laptop-Haltung bleiben der Titel und Google / Apple in der oberen Hälfte, das E-Mail-Formular beginnt in der unteren. Bei **Was führt dich her?** liegen die Auswahlkarten in der unteren Hälfte: Scroll nach unten zu **Weiter**." },
           ],
         },
@@ -175,7 +175,7 @@ const basics: AreaText = {
       keywords: ["Sperre", "Gerätecode", "PIN", "Datenschutz", "entsperren", "Face ID", "App-Sperre"],
       related: ["quick-sign-in", "privacy-and-account-settings"],
       body: [
-        { type: "p", text: "Die App-Sperre schützt deine Bands, wenn jemand dein entsperrtes Handy in die Hand nimmt. Auf iPhone, iPad und Android ist sie standardmäßig an. Sie fragt nur, wenn die App nach dem Schließen neu startet (oder nachdem das System sie beendet hat); bei der Rückkehr aus dem Hintergrund fragt sie nicht." },
+        { type: "p", text: "Die App-Sperre schützt deine Bands, wenn jemand dein entsperrtes Handy in die Hand nimmt. In den Apps für Handy und Tablet ist sie standardmäßig an. Sie fragt nur, wenn die App nach dem Schließen neu startet (oder nachdem das System sie beendet hat); bei der Rückkehr aus dem Hintergrund fragt sie nicht." },
         { type: "p", text: "Der Bildschirm **Gesperrt** fragt, sobald der Startbildschirm verschwunden ist. Du hast drei Wege hinein:" },
         {
           type: "list",
@@ -195,7 +195,7 @@ const basics: AreaText = {
           ],
         },
         { type: "note", tone: "tip", text: "Ohne Internet öffnet nur die Prüfung des Telefons die App: Ein Telefon ohne Code, Fingerabdruck oder Gesicht kann das nicht. Richte in den Telefoneinstellungen eine Displaysperre ein und geh zurück zu BandWith: Es fragt sofort danach." },
-        { type: "note", tone: "tip", text: "Die Einstellung gilt pro Gerät: Schaltest du sie auf dem iPad aus, bleibt sie auf dem Handy an." },
+        { type: "note", tone: "tip", text: "Die Einstellung gilt pro Gerät: Schaltest du sie auf dem Tablet aus, bleibt sie auf dem Handy an." },
         { type: "note", tone: "privacy", text: "Solange die App-Sperre an ist, zeigt der App-Umschalter (unter Android „Zuletzt verwendet“) nur einen schlichten BandWith-Bildschirm statt deiner Gigs und Beträge." },
         {
           type: "devices",
@@ -221,7 +221,7 @@ const basics: AreaText = {
           items: [
             "Gib bei **Bandname** den **Bandname** ein (mindestens 2 Zeichen). Tippe auf das runde Foto, um einen **Band-Avatar** hinzuzufügen, oder lass es weg. Die Vorschaukarte zeigt, wie Mitglieder und Kunden die Band sehen. Tippe auf **Weiter**: Die Band wird jetzt erstellt.",
             "Bei **Erzähl uns von dir** steht schon der Name aus der Registrierung (mit **Ändern** passt du ihn an). Tippe unter **Rolle / Instrument** mindestens ein Instrument an. Mit **Andere…** tippst du eines ein, das nicht in der Liste steht. Die Karte **Deine Rolle: Band-Admin** bestätigt, dass du die volle Kontrolle hast. Tippe auf **Weiter**.",
-            "Gib bei **Lade deine Mitmusiker ein** eine **E-Mail-Adresse** ein und tippe auf den Hinzufügen-Button. Ergänze unter **Einladungsdetails** einen **Name (optional)**, die **Rolle / Instrument** und die **Berechtigung**: **Mitglied** (eingeschränkter Zugriff) oder **Admin** (voller Zugriff). Tippe auf **Zur Liste hinzufügen**. Wiederhole das für alle und tippe dann auf **Einladungen senden** oder **Überspringen**.",
+            "Gib bei **Lade deine Mitmusiker ein** eine **E-Mail-Adresse** ein und tippe auf den Hinzufügen-Button. Ergänze unter **Einladungsdetails** einen **Name (optional)**, die **Rolle / Instrument** und die **Berechtigung**: **Mitglied** (eingeschränkter Zugriff) oder **Admin** (voller Zugriff). Tippe auf **Zur Liste hinzufügen**. Wiederhole das für alle und tippe dann auf den Senden-Button, der sie zählt (**3 Einladungen senden**), oder auf **Überspringen**.",
             "Tippe bei **Repertoire anlegen** Songs unter **Beliebte Songs** an, tippe auf **+ Song**, um eigene einzugeben, oder auf **Import**, um eine CSV- oder TXT-Datei zu laden. Tippe auf **Weiter** oder **Überspringen**.",
             "Prüfe bei **Bereit zum Rocken.** die Zahl der Mitglieder und Songs. Bist du das einzige Mitglied, ist **Lade deine Mitmusiker ein** der Hauptbutton: Gib eine E-Mail ein und tippe auf **Einladung senden**, dann auf **Link teilen**, um die Einladung auch im Chat zu schicken. Tippe auf **Zum Dashboard**, wenn du fertig bist.",
           ],
@@ -252,14 +252,14 @@ const basics: AreaText = {
           type: "roles",
           rows: [
             { role: "admin", text: "Fünf Schritte: Start, der Kalender, der Chat, deine Band und deine Preise, und **+**. Der letzte hat **Ersten Gig anlegen**." },
-            { role: "member", text: "Vier Schritte: dein nächster Gig auf Start, der Chat, Songs und Proben vorschlagen, und auf einen Gig antworten. Der letzte hat **Meine Gigs ansehen**." },
+            { role: "member", text: "Vier Schritte: dein nächster Gig auf Start, der Chat, mit **+** eine Probe vorschlagen oder einen eigenen Gig eintragen, und auf einen Gig antworten. Der letzte hat **Meine Gigs ansehen**." },
             { role: "deputy", text: "Drei Schritte auf **Vertretungs-Gigs**: deine Anfragen, eine eigene Band gründen und auf deine erste Anfrage antworten (**Zu meinen Anfragen**)." },
           ],
         },
         { type: "p", text: "Ohne Band (Solo-Kalender) zeigt die Tour deinen Start, deine Termine, wie du einer Band beitrittst oder eine gründest, und endet mit **Ersten Gig hinzufügen**." },
-        { type: "p", text: "**Überspringen** oder das X legen die Tour weg: Sie kommt beim nächsten Öffnen der App am selben Schritt wieder, bis du sie ganz gesehen hast. Solange ein Sheet oder ein anderer Bildschirm offen ist, wartet die Tour und kommt danach wieder. Jeder Schritt hat **Mehr dazu in der Academy**, das die passende Anleitung öffnet." },
+        { type: "p", text: "**Überspringen** oder das X legen die Tour weg: Sie kommt beim nächsten Öffnen der App am selben Schritt wieder, bis du sie ganz gesehen hast. Nach dreimal Überspringen bleibt sie weg, bis du sie selbst aufrufst. Solange ein Sheet oder ein anderer Bildschirm offen ist, wartet die Tour und kommt danach wieder. Jeder Schritt hat **Mehr dazu in der Academy**, das die passende Anleitung öffnet." },
         { type: "note", tone: "tip", text: "Zum erneuten Ansehen: Einstellungen, **Hilfe & Support**, **Tour erneut ansehen**. Ohne Band bekommt eine Vertretung die Vertretungs-Tour, über **Vertretungs-Gigs**." },
-        { type: "devices", rows: [{ devices: ["duoBook", "duoLaptop"], text: "Auf dem aufgeklappten iPhone Duo bleibt die Karte auf der Seite des Elements, auf das sie zeigt. In der Laptop-Haltung liegt sie auf der unteren Hälfte, nie über dem Falz." }] },
+        { type: "devices", rows: [{ devices: ["duoBook", "duoLaptop"], text: "Auf einem aufgeklappten Dual-Screen-Handy bleibt die Karte auf der Seite des Elements, auf das sie zeigt. In der Laptop-Haltung liegt sie auf der unteren Hälfte, nie über dem Falz." }] },
       ],
     },
     {
@@ -389,7 +389,7 @@ const basics: AreaText = {
           type: "steps",
           items: [
             "Tippe auf **Beitreten**. Die App zeigt **Du bist … beigetreten** mit dem Namen der Band und wechselt zu ihr.",
-            "Oder tippe auf **Ablehnen**. Die Band erfährt es und die Karte verschwindet.",
+            "Oder tippe auf **Ablehnen**. Die Karte verschwindet. Es wird keine Mitteilung gesendet: Der Admin sieht die Einladung in der Einladungsliste der Band als abgelehnt.",
             "Oder tippe auf den Schließen-Button (**Später entscheiden**). Die Karte erscheint beim nächsten App-Start wieder.",
           ],
         },
@@ -409,7 +409,7 @@ const basics: AreaText = {
           type: "steps",
           title: "Band wechseln",
           items: [
-            "Tippe auf Start oben unter dem Bandnamen auf **Band wechseln**.",
+            "Tippe auf Start oben unter dem Bandnamen auf **Band wechseln**. Den Button haben Admins und Mitglieder, die in mehr als einer Band sind.",
             "Tippe bei **Deine Bands** auf die Band. Die aktive ist mit **Aktiv** markiert; jede Zeile zeigt deine Rolle und die Zahl der Mitglieder.",
           ],
         },
@@ -421,7 +421,7 @@ const basics: AreaText = {
             "Öffne **Band wechseln** und tippe auf **Band erstellen**, oder tippe im Menü auf **Neue Band** („Spielst du noch in einer anderen Band?“).",
             "Gib den **Bandname** ein, wähle ein **Genre** und ergänze, wenn du magst, **Beschreibung** und **Website (optional)**.",
             "Prüfe die Zeile unter dem Namen: das Genre, **1 Mitglied** und den Tarif, mit dem die Band startet, **Free**.",
-            "Tippe auf **Erstellen**. Du bist Admin der neuen Band und die App wechselt zu ihr.",
+            "Tippe auf **Band erstellen**. Du bist Admin der neuen Band und die App wechselt zu ihr.",
           ],
         },
         { type: "p", text: "Alles, was du siehst, gehört zur Band, in der du gerade bist: Start, die Setlists, Mitglieder und Ressourcen. Der Kalender kann mit seinem Bandfilter alle deine Bands auf einmal zeigen ([[filter-the-calendar]])." },
@@ -488,7 +488,7 @@ const basics: AreaText = {
             { role: "member", text: "**Erstellen** bietet **Privaten Gig hinzufügen** und **Probe vorschlagen** (dem Band-Admin einen Termin oder ein Thema vorschlagen)." },
           ],
         },
-        { type: "p", text: "Die Kopfzeile oben auf Start zeigt deine Rolle, den Bandnamen und **Band wechseln**. Rechts sind die Glocke (**Mitteilungen**, mit der Zahl der ungelesenen) und dein Foto oder deine Initialen, die ebenfalls das Menü öffnen. Die Kopfzeile im Kalender hat **Termine suchen**, die im Chat **Neuer Chat**." },
+        { type: "p", text: "Die Kopfzeile oben auf Start zeigt deine Rolle, den Bandnamen und, für Admins und alle, die in mehr als einer Band sind, **Band wechseln**. Rechts sind die Glocke (**Mitteilungen**, mit der Zahl der ungelesenen) und dein Foto oder deine Initialen, die ebenfalls das Menü öffnen. Die Kopfzeile im Kalender hat **Termine suchen**, die im Chat **Neuer Chat**." },
         { type: "p", text: "Die Tab-Leiste wird beim Herunterscrollen kleiner und kommt beim Hochscrollen zurück. Solange die Tastatur offen ist, ist sie ausgeblendet." },
         {
           type: "devices",
@@ -530,8 +530,11 @@ const basics: AreaText = {
           rows: [
             ["**Bist du dabei?**", "Alle in der Besetzung, die noch nicht geantwortet haben", "**Antworten** öffnet den Gig oder die Probe"],
             ["**Möglicher Gig**", "Musiker, die sich einen Termin freihalten sollen und noch nicht geantwortet haben", "**Antworten** öffnet die Karte mit **Ich habe Zeit** und **Ich kann nicht**"],
-            ["**Offene Auszahlungen**", "Admins", "**Bezahlen** öffnet Gage und Auszahlungen des Gigs"],
+            ["**Offene Auszahlungen**", "Admins, sobald der Kunde alles bezahlt hat", "**Bezahlen** öffnet Gage und Auszahlungen des Gigs"],
+            ["**Gagen gesperrt**", "Admins, bis der Kunde alles bezahlt hat", "**Öffnen** öffnet Gage und Auszahlungen des Gigs"],
+            ["**1 Gage nicht bestätigt**", "Admins, wenn ein Musiker eine Zahlung noch nicht bestätigt hat", "**Öffnen** öffnet Gage und Auszahlungen des Gigs"],
             ["**Dir stehen {amount} zu**", "Mitglieder", "**Öffnen** zeigt deine eigene Auszahlung"],
+            ["**{amount} an dich gesendet**", "Mitglieder, die ein Admin bezahlt hat", "**Bestätigen** öffnet deine Auszahlung, dort tippst du auf **Erhalten**"],
             ["**Wähle einen Probentermin**", "Alle, die zu einer Umfrage eingeladen sind und noch nicht abgestimmt haben", "**Abstimmen** öffnet die Umfrage"],
             ["**Probenvorschlag**", "Admins", "**Zur Umfrage** öffnet den Umfrage-Editor"],
             ["**{name} hat nicht geantwortet**", "Admins, für Band-Termine in den nächsten 14 Tagen", "**Öffnen** öffnet den Termin"],
@@ -567,7 +570,7 @@ const basics: AreaText = {
         {
           type: "devices",
           rows: [
-            { devices: ["tablet"], text: "Hat Start das Fenster für sich (zum Beispiel auf einem iPad im Hochformat), gibt es zwei Spalten: links **Du bist dran** und **Demnächst**, rechts **Als Nächstes** und die Zahlenkarten, und **Du bist dran** zeigt alle Zeilen. Neben einem geöffneten Termin bleibt Start einspaltig." },
+            { devices: ["tablet"], text: "Hat Start das Fenster für sich (zum Beispiel auf einem Tablet im Hochformat), gibt es zwei Spalten: links **Du bist dran** und **Demnächst**, rechts **Als Nächstes** und die Zahlenkarten, und **Du bist dran** zeigt alle Zeilen. Neben einem geöffneten Termin bleibt Start einspaltig." },
             { devices: ["duoBook", "duoLand"], text: "Mit zwei Seiten bleibt Start auf der linken Seite einspaltig; die rechte Seite zeigt den nächsten Termin oder **Wähle einen Termin**, bis du einen öffnest. Zählt das offene Display als eine Seite, hat Start die zwei Spalten." },
             { devices: ["duoClosed"], text: "Zugeklappt ist Start wie auf einem Handy: eine Spalte und die ersten 5 Zeilen von **Du bist dran**." },
             { devices: ["duoLaptop"], text: "Start wird zum Band-Pult: oben der nächste Gig als Plakat (oder die nächste Probe, wenn kein Gig bestätigt ist), unten was zu tun ist und die Erstellen-Buttons. Admins finden dort auch **Statistiken ansehen**." },
@@ -590,6 +593,7 @@ const basics: AreaText = {
           type: "list",
           items: [
             "Deine Profilkarte: Name, E-Mail und Instrument. **Ändern** öffnet [[edit-your-profile]]. Fehlt noch ein Name, erinnert dich **Füge deinen Namen hinzu** daran, dass deine Band so lange deine E-Mail sieht.",
+            "**Der Tarif deiner Band**: eine Karte mit dem Namen der Band und ihrem Tarif. Tippe darauf, um in den Einstellungen **Tarif** zu öffnen. Nur wenn du in einer Band bist.",
             "**Vertretungs-Gigs**: nur wenn Bands dich als Vertretung anfragen ([[deputy-gigs]]).",
             "Die aktuelle Band: Name, Zahl der Musiker und deine Rolle (**Band-Admin** oder **Bandmitglied**). Admins sehen **Ändern** und **Band-Einstellungen**. **Mitglieder** öffnet die Besetzung.",
             "**Deine Bands**, mit **Wechseln** bei jeder anderen Band, und **Neue Band**.",
@@ -743,14 +747,13 @@ const basics: AreaText = {
       related: ["drafts", "sign-in", "sign-out", "live-mode-offline", "changes-without-signal"],
       body: [
         { type: "p", text: "Deine Bands, Gigs und Setlists bleiben auch ohne Verbindung verfügbar: Die App zeigt, was sie zuletzt auf diesem Gerät geladen hat. Ein Streifen unter der Statusleiste zeigt **Offline · gespeicherte Daten**. Sobald die App einmal mit Verbindung geladen hat, steht dort stattdessen, wann: **Offline · aktualisiert 19:05** (oder **gestern 19:05**, oder das Datum). Kommt der Empfang zurück, aktualisiert sich alles von selbst." },
-        { type: "p", text: "Einen Gig oder eine Probe erstellen, bearbeiten oder löschen klappt auch offline. Die App meldet **Offline gespeichert • Wird bei Verbindung synchronisiert** und der Streifen zählt die wartenden Änderungen: **Offline · wartet auf Empfang: 2 Änderungen**." },
+        { type: "p", text: "Einen Gig oder eine Probe erstellen, bearbeiten oder löschen klappt auch offline. Die App meldet **Offline gespeichert • Wird bei Verbindung synchronisiert** und der Streifen zählt die wartenden Änderungen: **Offline · wartet auf Empfang: 2 Änderungen**. Eine offline geschriebene Chatnachricht wartet in ihrem Chat als **Warte auf Verbindung** und wird von selbst gesendet, sobald der Empfang zurück ist." },
         { type: "p", text: "Kommt die Verbindung zurück, werden die Änderungen von selbst gesendet. Der Streifen zeigt **Wieder online · wird gesendet: 2 Änderungen** mit einem Button **Jetzt senden** und danach **Wieder online · alles aktuell**. Zum Live siehe [[live-mode-offline]]." },
         {
           type: "list",
           title: "Braucht eine Verbindung",
           items: [
-            "Ein Angebot speichern (der Termin wird offline gespeichert, das Angebot selbst nicht).",
-            "Chatnachrichten senden.",
+            "Ein Angebot speichern: Offline wird nichts gespeichert, und die App sagt dir, dass du es noch mal versuchen sollst, wenn du wieder online bist.",
             "Auf Einladungen antworten und einer Band beitreten.",
             "Die erste Anmeldung auf einem Gerät.",
           ],
@@ -797,10 +800,10 @@ const basics: AreaText = {
           type: "table",
           head: ["Bereich", "Was drin ist", "Gilt für"],
           rows: [
+            ["**Der Tarif deiner Band**", "Eine Karte über den Bereichen, wenn du in einer Band bist: der Tarif, den die Band hat. Sie öffnet **Tarif**", "Die Band"],
             ["**Mitteilungen**", "**Push-Mitteilungen**, **E-Mail-Mitteilungen**, **Produktneuigkeiten**", "Dein Konto (alle Geräte)"],
             ["**Kalender-Sync**", "Ein privater Link zu deinen Terminen für **Apple Kalender**, **Google Kalender** oder Outlook ([[calendar-sync]])", "Dein Konto (alle Geräte)"],
             ["**Offline & live**", "**Automatischer Download**, **Nur über WLAN**, **Belegter Speicher** für die Setlists, die für Orte ohne Empfang gespeichert sind ([[offline-and-live-settings]])", "Gemischt: **Automatischer Download** folgt deinem Konto, der Rest gilt für dieses Gerät"],
-            ["**Tarif**", "Der Tarif der Band, in der du gerade bist", "Die Band"],
             ["**Darstellung**", "Design: **Hell**, **Dunkel**, **System**", "Dieses Gerät"],
             ["**Einheiten**", "**Kilometer** oder **Meilen**", "Dieses Gerät"],
             ["**Datenschutz & Konto**", "**App-Sperre**, **Anonyme Nutzungsstatistiken**, **Absturzberichte senden**, Details privater Gigs verbergen, **Meine Daten exportieren**, Nutzungsbedingungen, Datenschutzerklärung, **Konto löschen**", "Gemischt (siehe [[privacy-and-account-settings]])"],
@@ -840,6 +843,7 @@ const basics: AreaText = {
         },
         { type: "p", text: "Die Zeile oben fasst es zusammen, zum Beispiel **Push- & E-Mail-Mitteilungen an** oder **Alle Mitteilungen pausiert**. Der eigene Schalter **Mitteilungen** im Menü schaltet Push und E-Mail gemeinsam ein oder aus." },
         { type: "p", text: "Diese Einstellungen werden in deinem Konto gespeichert und gelten deshalb auf allen deinen Geräten. Schlägt das Speichern fehl, springt der Schalter zurück und die App sagt dir, warum." },
+        { type: "p", text: "**Produktneuigkeiten** deckt auch eine freundliche Erinnerung ab: Ist in einer Band seit mehr als 7 Tagen nichts passiert, bekommen ihre Admins eine E-Mail mit zwei einfachen nächsten Schritten, höchstens einmal pro ruhiger Phase. Schalte **Produktneuigkeiten** oder **E-Mail-Mitteilungen** aus, und sie bleibt aus." },
         { type: "note", tone: "tip", text: "Dringende Einladungen und Umfragen zeigen immer ein Pop-up, auch wenn Push aus ist. Im Posteingang bleibt alles erhalten." },
       ],
     },
@@ -958,7 +962,7 @@ const basics: AreaText = {
           items: [
             "**App-Sperre** (nur Handys und Tablets): fragt nach Face ID, Fingerabdruck oder Gerätecode, wenn BandWith nach dem Schließen neu startet. Gilt pro Gerät ([[app-lock]]).",
             "**Anonyme Nutzungsstatistiken** (nur Android- und iOS-Apps): aus, bis du zustimmst. BandWith fragt einmal, nach der ersten Tour; die Antwort kannst du hier jederzeit ändern. Geteilt wird nur, welche Bildschirme wie oft genutzt werden, nie deine Songs, Gigs, Nachrichten oder Kontakte und nichts für Werbung. Ausschalten löscht, was auf diesem Gerät gesammelt wurde. Gilt pro Gerät. Mit einem Ja senden die Handy-Apps auch die Absturzdetails, falls die App abstürzt.",
-            "**Absturzberichte senden**: an, solange du es nicht ausschaltest. Wenn etwas schiefgeht, sendet BandWith den Fehler, den Bildschirm, auf dem er passiert ist, und die App-Version, damit er behoben werden kann. Nie deine Songs, Gigs, Nachrichten oder Kontakte. Gilt pro Gerät. In den Handy-Apps gehen vollständige Absturzdetails nur mit eingeschalteten **Anonymen Nutzungsstatistiken** raus.",
+            "**Absturzberichte senden**: an, solange du es nicht ausschaltest. Wenn etwas schiefgeht, sendet BandWith den Fehler, den Bildschirm, auf dem er passiert ist, und die App-Version, damit er behoben werden kann. Nie deine Songs, Gigs, Nachrichten oder Kontakte. Gilt pro Gerät. In den Handy-Apps gehen vollständige Absturzdetails nur raus, wenn **Anonyme Nutzungsstatistiken** eingeschaltet ist.",
             "**Private Gigs bleiben privat**: eine Infozeile, kein Schalter. Titel und Ort deiner privaten Gigs siehst nur du; Bands sehen nur, dass du beschäftigt bist ([[personal-gigs]]).",
             "**Meine Daten exportieren**: eine JSON-Kopie von allem, was dir gehört ([[export-your-data]]).",
             "**Nutzungsbedingungen** und **Datenschutzerklärung**: öffnen die Dokumente direkt in der App.",
@@ -993,6 +997,7 @@ const basics: AreaText = {
             "Deine Band-Mitgliedschaften, mit dem Namen jeder Band und deiner Rolle.",
             "Deine privaten Gigs (mit Preis und Kunde).",
             "Deine Antworten auf Gigs und deine eigene Gage bei jedem, mit Titel und Datum des Gigs, soweit du sie noch sehen kannst.",
+            "Wie du bezahlt wirst (die Methode und die Kennung, die du gespeichert hast) und deine eigenen Auszahlungen, die als erhalten markiert sind.",
           ],
         },
         { type: "p", text: "Schlägt etwas fehl, meldet die App **Deine Daten konnten nicht exportiert werden.** und erstellt keine unvollständige Datei." },
@@ -1034,7 +1039,7 @@ const basics: AreaText = {
           type: "steps",
           items: [
             "Öffne das Menü (den letzten Tab).",
-            "Scroll ganz nach unten und tippe auf **Abmelden**. Dort steht die Adresse, mit der du angemeldet bist.",
+            "Scroll ganz nach unten und tippe auf **Abmelden**.",
           ],
         },
         { type: "p", text: "Noch nicht gesendete Änderungen gehen beim Abmelden nicht verloren. Warten noch welche, fragt die App zuerst: **Jetzt senden** sendet sie, **Trotzdem abmelden** behält sie auf diesem Gerät für dein Konto, und sie werden gesendet, wenn du dich wieder anmeldest. Die zwischengespeicherten Daten dieses Kontos werden vom Gerät entfernt, damit die nächste Person sie nicht sieht. Klappt es nicht, meldet die App **Abmelden hat nicht geklappt. Versuch es noch mal.**" },
@@ -1105,9 +1110,9 @@ const basics: AreaText = {
             "Tippe bei **Was führt dich her?** auf **Meine Band verwalten** und dann auf **Weiter**.",
             "Gib den **Bandname** ein, füge ein Foto als Logo hinzu und tippe auf **Weiter** ([[create-your-band]]).",
             "Gib **Dein Name** ein, wähle dein Instrument und tippe auf **Weiter**.",
-            "Füge bei **Lade deine Mitmusiker ein** die E-Mail jedes Bandkollegen mit der Berechtigung **Mitglied** hinzu und tippe auf **Einladungen senden**. Das geht auch später unter **Bandmitglieder** mit **Mitglied einladen** ([[invite-members]]).",
+            "Füge bei **Lade deine Mitmusiker ein** die E-Mail jedes Bandkollegen mit der Berechtigung **Mitglied** hinzu und tippe auf den Senden-Button (**3 Einladungen senden**). Das geht auch später unter **Bandmitglieder** mit **Mitglied einladen** ([[invite-members]]).",
             "Tippe ein paar **Beliebte Songs** an oder nutze **Import** für deine Songliste, dann **Weiter** und **Zum Dashboard**.",
-            "Tippe in der Willkommenstour auf **Preise festlegen**, um Musikergagen und Kundenpreise gleich festzulegen, oder blättere mit **Weiter** bis **Fertig** und erledige das später unter **Preise, Gagen & Leistungen** ([[pricing-sheet]]).",
+            "Die geführte Tour öffnet sich: Geh sie mit **Weiter** durch. Ihr letzter Schritt hat **Ersten Gig anlegen**. Bevor du ein Angebot sendest, leg deine Musikergagen und Kundenpreise unter **Preise, Gagen & Leistungen** fest ([[pricing-sheet]]).",
           ],
         },
         {
@@ -1139,7 +1144,7 @@ const basics: AreaText = {
     {
       id: "device-differences",
       title: "BandWith auf jedem Gerät",
-      summary: "Wie sich Layout und Funktionen auf iPhone, iPad, Dual-Screen-Handys, Android und im Web ändern.",
+      summary: "Wie sich Layout und Funktionen auf Handys, Tablets, Dual-Screen-Handys und im Web ändern.",
       roles: ["admin", "member", "deputy"],
       kind: "reference",
       keywords: ["iPad", "Tablet", "Android", "Web", "Browser", "Duo", "faltbar", "Querformat", "Dual-Screen", "Geräte"],
@@ -1150,9 +1155,9 @@ const basics: AreaText = {
           type: "table",
           head: ["Gerät", "Layout", "Was anders ist"],
           rows: [
-            ["iPhone / Android-Handy, Hochformat", "Ein Bildschirm nach dem anderen, Tab-Leiste unten", "Das Referenz-Layout. Face ID / Fingerabdruck, App-Sperre, Push und Bühnen-Sync per Bluetooth funktionieren alle."],
+            ["Handy, Hochformat", "Ein Bildschirm nach dem anderen, Tab-Leiste unten", "Das Referenz-Layout. Face ID / Fingerabdruck, App-Sperre, Push und Bühnen-Sync per Bluetooth funktionieren alle."],
             ["Handy im Querformat", "Weiterhin das Handy-Layout (ein quer gehaltenes Handy wird nie als Tablet behandelt)", "Die Tab-Leiste verschwindet, solange die Tastatur offen ist."],
-            ["iPad (und Android-Tablets, Desktop-Browser)", "Breites Layout: Listenspalte (320–420 px) mit dem Detail daneben im Querformat, im Hochformat ab 960 px Breite", "Angedockte Navigation mit Beschriftung (Leiste links im Querformat, unten im Hochformat), zentrierte Fenster, Erstellen als Popover, Editoren auf einem Bildschirm für neue Gigs, Proben und Angebote."],
+            ["Tablet (und Desktop-Browser)", "Breites Layout: Listenspalte (320–420 px) mit dem Detail daneben im Querformat, im Hochformat ab 960 px Breite", "Angedockte Navigation mit Beschriftung (Leiste links im Querformat, unten im Hochformat), zentrierte Fenster, Erstellen als Popover, Editoren auf einem Bildschirm für neue Gigs, Proben und Angebote."],
             ["Dual-Screen, zugeklappt (Außendisplay)", "Eine Seite, die seitliche Leiste in der Systemspalte", "Zurück, Suche und dein Profil sitzen in der Leiste."],
             ["Dual-Screen, Buch", "Zwei Seiten: Listen links, Details rechts", "Assistenten zeigen links eine Live-Vorschau."],
             ["Dual-Screen, Laptop-Haltung", "Obere Hälfte (Display) zum Lesen, untere Hälfte (Deck) zum Tippen", "Eigene Layouts: Band-Pult, Planer, Termin finden, Bühnenmonitor, Angebots-Pult. Abschaltbar unter **Einstellungen › iPhone Duo**."],
@@ -1191,6 +1196,7 @@ const basics: AreaText = {
         { type: "p", text: "Auf dem Handy siehst du einen Bildschirm nach dem anderen, mit der Tab-Leiste unten. Fenster gleiten von unten herein; du schließt sie mit ihrem Schließen-Button, durch Wischen nach unten oder unter Android mit Zurück." },
         { type: "p", text: "Drehst du das Handy quer, bleibt es beim Handy-Layout: Ein Handy im Querformat ist nie breit genug für zwei Bereiche. Die Tab-Leiste verschwindet, solange die Tastatur offen ist, damit sie nicht verdeckt, was du tippst." },
         { type: "p", text: "Live, Bühnenmonitor, die Seite eines Songs und der Song-Reader halten den Bildschirm wach, solange sie offen sind, ebenso eine Aufnahme, solange sie läuft. Im Hintergrund geht der Bildschirm wie gewohnt aus." },
+        { type: "p", text: "Gibt es im Store eine neuere Version, meldet ein Fenster **Eine neue Version von BandWith ist da**, mit **Aktualisieren** und **Später**. Durch das Aktualisieren geht nichts verloren." },
       ],
     },
     {
@@ -1202,11 +1208,11 @@ const basics: AreaText = {
       keywords: ["iPad", "Tablet", "breit", "geteilte Ansicht", "Tastatur", "Editor"],
       related: ["device-differences", "app-navigation", "create-a-gig"],
       body: [
-        { type: "p", text: "Jedes Fenster mit mindestens 744 px Breite und 600 px Höhe bekommt das breite Layout: iPad (auch das iPad mini im Hochformat), Android-Tablets und Desktop-Browser." },
+        { type: "p", text: "Jedes Fenster mit mindestens 744 px Breite und 600 px Höhe bekommt das breite Layout: Tablets (kleine auch im Hochformat) und Desktop-Browser." },
         {
           type: "list",
           items: [
-            "Im Querformat (oder im Hochformat auf großen iPads ab 960 px) stehen Listen in einer Spalte links (320–420 px), und was du öffnest, füllt den Rest. Deine Auswahl bleibt in der Liste hervorgehoben.",
+            "Im Querformat (oder im Hochformat auf großen Tablets ab 960 px) stehen Listen in einer Spalte links (320–420 px), und was du öffnest, füllt den Rest. Deine Auswahl bleibt in der Liste hervorgehoben.",
             "Die Tabs sind angedockt, mit Symbolen und Beschriftungen: eine Leiste am linken Rand im Querformat, eine Leiste unten im Hochformat. Nichts liegt darunter.",
             "Fenster öffnen sich als zentrierte Karten ohne Griff. **Erstellen** öffnet sich als Popover über seinem Button im Hochformat, neben der Leiste im Querformat.",
             "Das Menü, der Posteingang und andere Übersichten füllen das ganze Fenster, bis du etwas öffnest; dann treten sie in die Listenspalte zurück.",
@@ -1336,6 +1342,7 @@ const basics: AreaText = {
           items: [
             "Installiere BandWith über **Google Play**: Suche im Play Store nach BandWith oder nutze den Android-Button auf bandwith.fun/get. Melde dich mit deinem Konto an: Deine Bands, Songs und dein Tarif liegen auf dem Server.",
             "Updates kommen über Google Play, wie bei jeder anderen App. Du hattest die frühere Version von der Release-Seite? Öffne sie einmal: Sie führt dich zu **Google Play**, und sobald die neue App auf dem Handy ist und alles von der alten gesendet wurde, öffnet **Alte Version entfernen** die Deinstallation von Android. Nichts geht verloren.",
+            "Gibt es bei Google Play eine neuere Version, meldet ein Fenster **Eine neue Version von BandWith ist da**, mit **Aktualisieren** und **Später**. Es erscheint nie, solange Live offen ist, und **Später** legt es bis zur nächsten Version weg.",
             "Die Zurück-Taste des Systems und die Zurück-Geste schließen zuerst die oberste Ebene; auf Start erscheint **Zum Beenden erneut tippen**, ein zweites Zurück schließt dann die App ([[back-behaviour]]).",
             "Die Schnellanmeldung nutzt deinen Fingerabdruck (oder die Iris, wenn das Handy das kann). Die App-Sperre kann auch auf PIN oder Muster des Handys zurückgreifen.",
             "Im Einladungsschritt der Einrichtung wählst du mit **Aus Kontakten importieren** Mitmusiker aus deinem Adressbuch.",
@@ -1374,12 +1381,12 @@ const basics: AreaText = {
     { q: "Ich habe mein Passwort vergessen. Was tun?", a: "Tippe auf dem Anmeldebildschirm auf **Passwort vergessen?** und folge dem Link, den wir dir per E-Mail schicken. Der Link gilt eine Stunde lang. Siehe [[forgot-password]]." },
     { q: "Ich habe mich registriert, kann mich aber nicht anmelden.", a: "Bei einem neuen Konto muss eventuell erst die Adresse bestätigt werden. Gib bei **Sieh in dein Postfach** den 6-stelligen Code aus der E-Mail ein; oder öffne den Link in dieser E-Mail auf dem Gerät, auf dem du das Konto erstellt hast, und melde dich dann an. Siehe [[confirm-your-email]]." },
     { q: "Face ID (oder Fingerabdruck) funktioniert nicht mehr.", a: "Melde dich einmal mit deinem Passwort an, um die Schnellanmeldung wieder einzuschalten. Das passiert nach einer Passwortänderung oder wenn die gespeicherte Anmeldung abläuft. Siehe [[quick-sign-in]]." },
-    { q: "Warum fragt die App bei jedem Start nach Face ID?", a: "Das ist die App-Sperre. Auf iPhone, iPad und Android fragt sie, wenn die App nach dem Schließen neu startet. Ausschalten kannst du sie unter **Einstellungen & Konto › Datenschutz & Konto › App-Sperre**. Siehe [[app-lock]]." },
+    { q: "Warum fragt die App bei jedem Start nach Face ID?", a: "Das ist die App-Sperre. In den Apps für Handy und Tablet fragt sie, wenn die App nach dem Schließen neu startet. Ausschalten kannst du sie unter **Einstellungen & Konto › Datenschutz & Konto › App-Sperre**. Siehe [[app-lock]]." },
     { q: "Wie trete ich meiner Band bei?", a: "Öffne den Einladungslink aus der E-Mail deines Band-Admins oder tippe auf dem Willkommensbildschirm auf **Ich habe einen Einladungscode** und füge den Code ein. Siehe [[join-with-an-invite]]." },
     { q: "Ich habe keinen Einladungscode.", a: "Tippe auf **Ich habe einen Einladungscode** und dann auf **Kein Code? Per E-Mail suchen**. Erstelle danach dein Konto oder melde dich mit der Adresse an, an die die Einladung ging: Dort erscheint sie. Siehe [[find-my-invite-by-email]]." },
     { q: "Meine Einladung wird nicht gefunden oder ist abgelaufen.", a: "Schau in deinen Spam-Ordner und prüfe die eingegebene Adresse. Ist sie immer noch nicht da, bitte deinen Band-Admin, sie noch einmal zu schicken." },
     { q: "Ich habe die Einladung geöffnet, aber sie ist für eine andere Adresse.", a: "Du bist mit einem anderen Konto angemeldet. Tippe auf **Abmelden**, öffne die Einladung erneut und melde dich mit der Adresse an (oder registriere dich), an die sie ging. Siehe [[accept-a-band-invite]]." },
-    { q: "Wie wechsle ich zwischen meinen Bands?", a: "Tippe auf Start unter dem Bandnamen auf **Band wechseln** und wähle die Band. Siehe [[several-bands]]." },
+    { q: "Wie wechsle ich zwischen meinen Bands?", a: "Tippe auf Start unter dem Bandnamen auf **Band wechseln** und wähle die Band. Mitglieder, die nur in einer Band sind, haben den Button nicht. Siehe [[several-bands]]." },
     { q: "Kann ich mein Konto löschen, wenn ich eine Band leite?", a: "Ja, sobald die Band einen weiteren Admin hat. Bist du der einzige Admin einer Band mit weiteren Mitgliedern, mach zuerst eines davon zum Admin. Siehe [[delete-your-account]].", roles: ["admin"] },
     { q: "Funktioniert BandWith ohne Verbindung?", a: "Ja. Deine Bands, Gigs und Setlists bleiben verfügbar, und Änderungen an Gigs und Proben, die du offline machst, werden gesendet, sobald die Verbindung zurück ist. Siehe [[offline-mode]]." },
   ],

@@ -59,7 +59,7 @@ export const liveV2Texts: AreaText['articles'] = [
           { devices: ["phone", "phoneLand", "duoClosed"], text: "La franja, la canción y los botones, como se describe arriba." },
           {
             devices: ["tablet", "web", "duoBook"],
-            text: "En una pantalla ancha en horizontal y en el Duo abierto como libro, una columna junto a la canción tiene el local, **Setlist** con todas las canciones (la actual resaltada, la siguiente con un aro y su entrada debajo), el acorde que toca ahora y el siguiente en grande, por dónde va la banda (“Estrofa 1 · Compás 7”) y un mapa de las secciones. Toca una canción de la columna para ir a ella. Una fila de título sobre la canción dice **Diriges tú**, **Siguiendo**, **Mirando** o **Por tu cuenta**. **Opciones** pasa al final de la fila de abajo.",
+            text: "En una pantalla ancha en horizontal y en un móvil de doble pantalla abierto como libro, una columna junto a la canción tiene el local, **Setlist** con todas las canciones (la actual resaltada, la siguiente con un aro y su entrada debajo), el acorde que toca ahora y el siguiente en grande, por dónde va la banda (“Estrofa 1 · Compás 7”) y un mapa de las secciones. Toca una canción de la columna para ir a ella. Una fila de título sobre la canción dice **Diriges tú**, **Siguiendo**, **Mirando** o **Por tu cuenta**. **Opciones** pasa al final de la fila de abajo.",
           },
           {
             devices: ["tablet"],
@@ -100,7 +100,7 @@ export const liveV2Texts: AreaText['articles'] = [
           ["**Resaltado en movimiento**", "Activado, el acorde que toca ahora se enciende mientras la banda toca. Desactivado, lo oculta en este dispositivo (ver [[live-v2-chords-on-the-beat]])."],
           ["**Mostrar el siguiente acorde**", "**Desactivada**, **½ tiempo** o **1 tiempo**: con cuánta antelación se marca el contorno del siguiente acorde, en este dispositivo."],
           ["**Conexión**", "**Internet** y **Bluetooth**: un punto encendido significa que ese enlace con la banda funciona ahora."],
-          ["**Para ensayos**", "**Clic** y **Cuenta** abren el clic y las opciones de la cuenta (ver [[stage-click]] y [[count-in]])."],
+          ["**Para ensayos**", "**Clic** inicia o detiene el clic. **Cuenta** abre las opciones de la cuenta (ver [[stage-click]] y [[count-in]])."],
           ["**Mientras suena la canción**", "**Repetir** y **Tap tempo** del líder, que se muestran mientras la banda toca la canción (ver [[live-v2-lead-a-song]])."],
           ["Tus notas", "El interruptor y los botones de tus notas sobre esta canción (ver [[my-notes-and-files]])."],
           ["**Cabina: audio desde aquí**", "Los admins, y el miembro elegido como cabina para el evento: hace que este dispositivo sea el que reproduce el audio de las canciones (ver [[stage-manager]]). Cuando reproduce, sus controles vuelven a la pantalla."],
@@ -235,7 +235,7 @@ export const liveV2Texts: AreaText['articles'] = [
         type: "list",
         items: [
           "Los acordes escritos como una fila al principio de una sección, por ejemplo ♪ [Am] [F] [C] [G], son la progresión de esa sección: se repiten compás a compás bajo las líneas cantadas, y la fila queda iluminada suavemente mientras suena. Las barras (|) o un espacio más ancho marcan los compases; sin ellos, cada acorde es un compás.",
-          "Una fila sin nada cantado después, como una intro o un solo, toca sus compases tantas veces como dice su **x2**, **(x3)** o **repeat**. Palabras como **to top** o **D.C.** se muestran, no se tocan.",
+          "Una fila sin nada cantado después, como una intro o un solo, toca sus compases tantas veces como dice su “x2”, “(x3)” o “repeat”. Palabras como “to top” o “D.C.” se muestran, no se tocan.",
           "Una sección escrita sin acordes propios, como una segunda estrofa, toca la fila de la última sección del mismo tipo. Su acorde aparece en **Acordes grandes** y junto a la canción en pantallas anchas; en la otra sección no se ilumina nada.",
           "El siguiente acorde se marca con un contorno un poco antes, para que veas venir el cambio. Una repetición del acorde que suena no se marca.",
           "Elige la antelación en **Opciones**, en **Mostrar el siguiente acorde**: **Desactivada**, **½ tiempo** o **1 tiempo**. Empieza en **½ tiempo**.",
@@ -324,7 +324,7 @@ export const liveV2Texts: AreaText['articles'] = [
         type: "devices",
         rows: [
           { devices: ["tablet", "web", "duoBook"], text: "En horizontal, la entrada está también bajo la canción siguiente en la columna de la setlist." },
-          { devices: ["tablet", "duoLaptop"], text: "En una tablet en vertical y en la mitad plana del Duo, la entrada de la canción siguiente está en el deck durante toda la canción: una tarjeta rellena **Empiezas tú** cuando te toca, una línea en los demás casos." },
+          { devices: ["tablet", "duoLaptop"], text: "En una tablet en vertical y en la mitad plana de un móvil de doble pantalla plegado como un portátil, la entrada de la canción siguiente está en el deck durante toda la canción: una tarjeta rellena **Empiezas tú** cuando te toca, una línea en los demás casos." },
         ],
       },
     ],
@@ -517,7 +517,7 @@ export const liveV2Texts: AreaText['articles'] = [
       {
         type: "steps",
         title: "Marca al ritmo de la pista",
-        items: ["Toca **Play**. En el botón grande ves la siguiente línea que marcar. En el iPhone Duo en postura Laptop, las líneas están en la mitad de arriba y los botones en la de abajo, bajo tus manos.", "Toca el botón cuando empieza cada línea. Una fila de acordes sin nada cantado después, como una intro o un solo, se marca cuando empiezan sus acordes; una fila con líneas cantadas después empieza con ellas.", "¿Tocaste antes de tiempo? **Deshacer** quita el último toque. ¿Te perdiste? **Atrás 5 s** lleva la pista atrás y quita las líneas marcadas después de ese punto. **Empezar de nuevo** las quita todas.", "Cuando todas las líneas estén marcadas, toca **Guardar**."],
+        items: ["Toca **Play**. En el botón grande ves la siguiente línea que marcar. En un dispositivo de doble pantalla plegado como un portátil, las líneas están en la mitad de arriba y los botones en la de abajo, bajo tus manos.", "Toca el botón cuando empieza cada línea. Una fila de acordes sin nada cantado después, como una intro o un solo, se marca cuando empiezan sus acordes; una fila con líneas cantadas después empieza con ellas.", "¿Tocaste antes de tiempo? **Deshacer** quita el último toque. ¿Te perdiste? **Atrás 5 s** lleva la pista atrás y quita las líneas marcadas después de ese punto. **Empezar de nuevo** las quita todas.", "Cuando todas las líneas estén marcadas, toca **Guardar**."],
       },
       { type: "shot", id: "live-v2-sync-lines", caption: "Sincronizar líneas mientras suena la pista: tres líneas marcadas, la siguiente en el botón grande." },
       {

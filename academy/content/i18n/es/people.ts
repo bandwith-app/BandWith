@@ -31,11 +31,11 @@ const people: AreaText = {
           type: "list",
           title: "Qué ves",
           items: [
-            "Tres contadores: **Total**, **Admins** y **Miembros**.",
+            "Una línea bajo el título con el tamaño de la banda, por ejemplo «5 miembros · 1 admin». Un móvil de doble pantalla plegado como un portátil muestra en su lugar tres contadores: **Total**, **Admins** y **Miembros**.",
             "Una fila por persona: foto o iniciales, nombre (el nombre artístico si lo tiene), instrumento y rol (**Admin** o **Miembro**).",
             "Toca una fila para abrir la página de esa persona. Consulta [[member-detail]].",
             "Toca **⋯** (**Acciones para …**) en una fila para abrir un menú corto: **Email**; en tu propia fila, **Salir de la banda**; para los admins, en las filas de los demás, **Hacer admin** o **Hacer miembro** y **Quitar de la banda**.",
-            "Los admins también ven el botón **Invitar miembro** (arriba a la derecha y abajo) y, debajo de la lista, la sección **Sustitutos**. Consulta [[deputies]].",
+            "Los admins también ven el botón **Invitar miembro** abajo y, debajo de la lista, la sección **Sustitutos**. Consulta [[deputies]].",
           ],
         },
         {
@@ -45,7 +45,7 @@ const people: AreaText = {
             { role: "member", text: "Ve a todos y sus datos de contacto, y puede escribirles un email. Sin botón de invitar, sin cambios de rol y sin lista de sustitutos." },
           ],
         },
-        { type: "shot", id: "people-band-members", caption: "Miembros de la banda como admin: contadores, la formación y el botón Invitar miembro." },
+        { type: "shot", id: "people-band-members", caption: "Miembros de la banda como admin: el tamaño de la banda, la formación y el botón Invitar miembro." },
         {
           type: "devices",
           rows: [
@@ -71,7 +71,7 @@ const people: AreaText = {
         {
           type: "steps",
           items: [
-            "En **Miembros de la banda**, toca **Invitar miembro** (el + de arriba a la derecha o el botón de abajo).",
+            "En **Miembros de la banda**, toca **Invitar miembro** abajo.",
             "Escribe al menos 3 caracteres de un nombre o de un email en el campo de búsqueda.",
             "Si la persona ya está en BandWith, aparece en **Encontrados en BandWith**. Toca **Invitación** junto a ella.",
             "Si no se encuentra a nadie, escribe su email completo y toca **Invitar a …**.",
@@ -85,7 +85,7 @@ const people: AreaText = {
           items: [
             "Usuario existente: recibe una notificación y una tarjeta **Invitación de banda** la próxima vez que abre BandWith. Tú ves «Invitación enviada a …. La verá la próxima vez que abra BandWith.»",
             "Persona nueva: BandWith envía la invitación por email cuando puede. Ves «Invitación enviada por email a …» o, sin email, «Invitación creada para …. Compártela para que pueda unirse.»",
-            "Una invitación vale 7 días. Cuando quedan 2 días o menos, la dirección invitada recibe un email de recordatorio. Si caduca, recibes un email.",
+            "Una invitación vale 7 días. El día 7, si sigue abierta, BandWith la renueva una vez por su cuenta 7 días más y envía a la dirección invitada un email de recordatorio. Si caduca después, el día 14, recibes un email.",
             "Volver a invitar a la misma dirección renueva la invitación otros 7 días.",
             "Cuando se une, todos los de la banda reciben «… se ha unido a …».",
           ],
@@ -94,7 +94,7 @@ const people: AreaText = {
           type: "list",
           title: "Mira quién no se ha unido todavía",
           items: [
-            "Los admins ven las invitaciones abiertas en **Miembros de la banda**, bajo **Invitados**: el email, el rol y **Sin aceptar**, **Caducado** o **Rechazado**.",
+            "Los admins ven las invitaciones abiertas en **Miembros de la banda**, bajo **Invitados**: el nombre de la persona con un email medio oculto cuando ya usa BandWith (el email completo si es alguien nuevo), el rol y **Sin aceptar**, **Caducado** o **Rechazado**.",
             "Toca ⋯ junto a una invitación y luego **Enviar de nuevo**: la invitación dura 7 días más y se vuelve a enviar. Si caducó o fue rechazada, el botón es **Invitar de nuevo**.",
             "**Copiar enlace** copia el enlace de invitación para que lo mandes tú a alguien nuevo en BandWith.",
             "**Cancelar invitación** y luego **Sí, cancélala**: el enlace y el código dejan de funcionar.",
@@ -132,6 +132,7 @@ const people: AreaText = {
             "Crea tu cuenta o inicia sesión con la dirección de email a la que se envió la invitación. Estás en la banda en cuanto la cuenta está lista.",
           ],
         },
+        { type: "p", text: "¿Te registraste sin el enlace? Cuando la app te pregunte qué te trae por aquí, toca **Unirme a mi banda**: pega el código en **Código o enlace de invitación**, o toca **Pedírselo al líder** para enviarle un mensaje ya preparado. Una invitación enviada a tu email aparece ahí por sí sola; **Volver a comprobar** la busca." },
         {
           type: "list",
           title: "Si no funciona",
@@ -161,7 +162,7 @@ const people: AreaText = {
           ],
         },
         { type: "note", tone: "warning", text: "Una banda necesita al menos un admin. La app no te deja quitar al último admin ni convertirlo en miembro: «Una banda necesita al menos un admin. Primero haz admin a otra persona.» La misma regla impide eliminar tu cuenta mientras seas el único admin de una banda." },
-        { type: "p", text: "Un admin puede hacer admin a cualquiera de la banda. Cuando el plan de la banda no tiene sitio para otro admin, **Hacer admin** aparece en gris y dice cuántos admins admite el plan." },
+        { type: "p", text: "Un admin puede hacer admin a cualquiera de la banda." },
         { type: "p", text: "Para la lista completa de datos que puede leer cada rol, consulta [[who-sees-what]]." },
       ],
     },
@@ -480,7 +481,7 @@ const people: AreaText = {
             "«Este enlace no funciona.» La banda ha desvinculado al sustituto o el enlace está mal. Pide a la banda que vuelva a enviar la solicitud.",
           ],
         },
-        { type: "note", tone: "privacy", text: "El enlace es la llave: cualquiera que lo tenga puede responder. Si ha llegado a la persona equivocada, un admin puede desvincular al sustituto, lo que sustituye todos los enlaces ([[unlink-a-deputy]])." },
+        { type: "note", tone: "privacy", text: "El enlace es la llave: cualquiera que lo tenga puede responder. Si ha llegado a la persona equivocada, un admin puede desvincular al sustituto, lo que sustituye todos los enlaces ([[unlink-a-deputy]]). Si el sustituto no tiene cuenta de BandWith, el admin abre el sustituto y toca **Revocar enlaces enviados**." },
       ],
     },
     {
@@ -625,8 +626,8 @@ const people: AreaText = {
           type: "steps",
           title: "Ábrelo",
           items: [
-            "Admins: en Inicio, en **Accesos rápidos**, toca **Equipo**.",
-            "Todos: toca tu avatar y luego la casilla **Equipo e inventario** en **Recursos y flujos de la banda**.",
+            "En Inicio, en **Accesos rápidos**, toca **Equipo**.",
+            "O toca tu avatar y luego la casilla **Equipo e inventario** en **Recursos y flujos de la banda**.",
           ],
         },
         {
@@ -636,7 +637,7 @@ const people: AreaText = {
             "Dos pestañas: **Elementos** y **Kits** ([[gear-kits]]).",
             "Un campo de búsqueda (**Buscar equipo, micros, cables…**) y etiquetas de categoría con su número: **Todo**, **Instrumentos**, **Cables**, **Micrófonos**, **Altavoces**, **Soportes**, **Iluminación**, **Estuches**, las categorías propias de la banda y luego **Otro**.",
             "Cada elemento: nombre, punto de estado y una línea con «Personal · {name}» para el equipo propio de alguien, la categoría, «cant. {count}» y la ubicación.",
-            "Los elementos que puedes cambiar tienen un botón de editar y uno de eliminar. Los que no puedes cambiar muestran un candado, y una nota bajo la lista dice quién puede cambiarlos.",
+            "Los elementos que puedes cambiar tienen un menú **⋯** con **Editar** y **Eliminar artículo**. Los que no puedes cambiar muestran un candado, y una nota bajo la lista dice quién puede cambiarlos.",
           ],
         },
         {
@@ -669,7 +670,7 @@ const people: AreaText = {
         {
           type: "steps",
           items: [
-            "En **Equipo e inventario**, toca **Añadir equipo** (admins) o **Añadir mi equipo** (miembros), o el + de arriba a la derecha.",
+            "En **Equipo e inventario**, toca **Añadir equipo** (admins) o **Añadir mi equipo** (miembros).",
             "Escribe el **Nombre del concepto**, por ejemplo «Shure SM58».",
             "Admins: en **De quién es**, elige **La banda** o **Mío (personal)**. Los elementos de los miembros siempre son suyos.",
             "Elige una **Categoría** y un **Estado**, fija la **Cantidad** y rellena **Ubicación / quién lo tiene**.",
@@ -858,11 +859,11 @@ const people: AreaText = {
     { q: "¿Los miembros pueden ver lo que cobran los demás?", a: "No. Un miembro solo ve su propio caché en cada concierto y sus propios totales del año. Los admins ven los de todos." },
     { q: "¿Cómo salgo de una banda?", a: "En **Miembros de la banda**, toca **⋯** en tu propia fila, luego **Salir de la banda** y confirma. Un admin puede salir mientras la banda tenga otro admin. Consulta [[leave-a-band]].", roles: ["admin", "member"] },
     { q: "¿Por qué no puedo quitar al último admin?", a: "Toda banda necesita al menos un admin. Primero haz admin a otra persona y luego cambia o quita al primero.", roles: ["admin"] },
-    { q: "¿Cuánto tiempo vale una invitación?", a: "7 días. La dirección invitada recibe un recordatorio cuando quedan 2 días. Volver a invitar a la misma dirección la renueva.", roles: ["admin"] },
+    { q: "¿Cuánto tiempo vale una invitación?", a: "7 días. El día 7 se renueva una vez por su cuenta 7 días más, con un recordatorio a la dirección invitada. Volver a invitar a la misma dirección también la renueva.", roles: ["admin"] },
     { q: "La persona a la que invité dice que la invitación no funciona.", a: "Tiene que iniciar sesión con la dirección de email exacta a la que invitaste. Si ha caducado, vuelve a invitarla.", roles: ["admin"] },
     { q: "¿Un sustituto necesita la app?", a: "No. El enlace de la solicitud abre una página web donde responde con un toque. Con la app recibe notificaciones y ve todas sus solicitudes en Bolos como sustituto." },
     { q: "¿Un sustituto puede ver el precio del concierto o el cliente?", a: "No. Un sustituto solo ve la logística, su papel y el caché que se le ofrece. La dirección aparece después de que diga que sí." },
-    { q: "La persona equivocada ha abierto el enlace de un sustituto. ¿Qué hago?", a: "Abre el sustituto en Miembros de la banda, toca Desvincular cuenta y confirma. Todos los enlaces antiguos dejan de funcionar; envía la próxima solicitud por mensaje.", roles: ["admin"] },
+    { q: "La persona equivocada ha abierto el enlace de un sustituto. ¿Qué hago?", a: "Abre el sustituto en Miembros de la banda, toca Desvincular cuenta y confirma (si el sustituto no tiene cuenta, Revocar enlaces enviados). Todos los enlaces antiguos dejan de funcionar; envía la próxima solicitud por mensaje.", roles: ["admin"] },
     { q: "¿Los miembros pueden añadir equipo?", a: "Sí, su propio equipo personal con Añadir mi equipo. Solo pueden cambiar o eliminar ese. El equipo de la banda lo gestionan los admins.", roles: ["member"] },
     { q: "¿Los miembros ven a los sustitutos?", a: "No. La lista de sustitutos y las solicitudes son solo para admins." },
     { q: "¿Dónde cambio el logo de la banda?", a: "Perfil y cuenta, tarjeta de la banda actual, Editar, Logo de la banda. También aparece en los PDF de tus presupuestos.", roles: ["admin"] },

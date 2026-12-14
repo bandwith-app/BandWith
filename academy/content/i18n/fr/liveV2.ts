@@ -59,7 +59,7 @@ export const liveV2Texts: AreaText['articles'] = [
           { devices: ["phone", "phoneLand", "duoClosed"], text: "Le bandeau, le morceau et les boutons, comme décrit ci-dessus." },
           {
             devices: ["tablet", "web", "duoBook"],
-            text: "Sur un grand écran en paysage et sur le Duo ouvert comme un livre, une colonne à côté du morceau contient le lieu, **Setlist** avec tous les morceaux (celui en cours en surbrillance, le suivant entouré avec son départ dessous), l’accord à jouer maintenant et le suivant en grand, l’endroit où en est le groupe (« Couplet 1 · Mesure 7 ») et une carte des sections. Touche un morceau dans la colonne pour y aller. Une ligne de titre au-dessus du morceau indique **Tu mènes**, **Tu suis**, **Aperçu** ou **En solo**. **Options** passe au bout de la rangée du bas.",
+            text: "Sur un grand écran en paysage et sur un téléphone à double écran ouvert comme un livre, une colonne à côté du morceau contient le lieu, **Setlist** avec tous les morceaux (celui en cours en surbrillance, le suivant entouré avec son départ dessous), l’accord à jouer maintenant et le suivant en grand, l’endroit où en est le groupe (« Couplet 1 · Mesure 7 ») et une carte des sections. Touche un morceau dans la colonne pour y aller. Une ligne de titre au-dessus du morceau indique **Tu mènes**, **Tu suis**, **Aperçu** ou **En solo**. **Options** passe au bout de la rangée du bas.",
           },
           {
             devices: ["tablet"],
@@ -100,7 +100,7 @@ export const liveV2Texts: AreaText['articles'] = [
           ["**Surlignage mobile**", "Activé, l’accord à jouer maintenant s’allume pendant que le groupe joue. Désactivé, il est masqué sur cet appareil (voir [[live-v2-chords-on-the-beat]])."],
           ["**Afficher l’accord suivant**", "**Désactivée**, **½ temps** ou **1 temps** : avec quelle avance l’accord suivant est entouré, sur cet appareil."],
           ["**Connexion**", "**Internet** et **Bluetooth** : un point allumé veut dire que ce lien avec le groupe fonctionne en ce moment."],
-          ["**Pour les répétitions**", "**Clic** et **Décompte** ouvrent le clic et les options du décompte (voir [[stage-click]] et [[count-in]])."],
+          ["**Pour les répétitions**", "**Clic** lance ou arrête le clic. **Décompte** ouvre les options du décompte (voir [[stage-click]] et [[count-in]])."],
           ["**Pendant le morceau**", "**Répéter** et **Tap tempo** du leader, affichés pendant que le groupe joue le morceau (voir [[live-v2-lead-a-song]])."],
           ["Tes notes", "L’interrupteur et les boutons de tes notes sur ce morceau (voir [[my-notes-and-files]])."],
           ["**Régie : audio d’ici**", "Les admins, et le membre choisi comme régie pour l’événement : fait de cet appareil celui qui joue l’audio des morceaux (voir [[stage-manager]]). Une fois qu’il joue, ses commandes reviennent à l’écran."],
@@ -235,7 +235,7 @@ export const liveV2Texts: AreaText['articles'] = [
         type: "list",
         items: [
           "Les accords écrits en ligne en haut d’une partie, par exemple ♪ [Am] [F] [C] [G], sont la grille de cette partie : ils se répètent mesure par mesure sous les lignes chantées, et la ligne reste doucement allumée pendant qu’elle joue. Les barres (|) ou un espace plus large marquent les mesures ; sans eux, chaque accord fait une mesure.",
-          "Une ligne sans rien de chanté après, comme une intro ou un solo, joue ses mesures autant de fois que l’indique son **x2**, **(x3)** ou **repeat**. Des mots comme **to top** ou **D.C.** sont affichés, pas joués.",
+          "Une ligne sans rien de chanté après, comme une intro ou un solo, joue ses mesures autant de fois que l’indique son « x2 », « (x3) » ou « repeat ». Des mots comme « to top » ou « D.C. » sont affichés, pas joués.",
           "Une partie écrite sans accords à elle, comme un deuxième couplet, joue la ligne de la dernière partie du même type. Son accord s’affiche dans **Gros accords** et à côté du morceau sur les grands écrans ; rien ne s’allume dans l’autre partie.",
           "L’accord suivant est entouré un peu avant, pour que tu voies venir le changement. Une répétition de l’accord en cours n’est pas entourée.",
           "Choisis l’avance dans **Options**, sous **Afficher l’accord suivant** : **Désactivée**, **½ temps** ou **1 temps**. Au départ c’est **½ temps**.",
@@ -324,7 +324,7 @@ export const liveV2Texts: AreaText['articles'] = [
         type: "devices",
         rows: [
           { devices: ["tablet", "web", "duoBook"], text: "En paysage, le départ est aussi sous le morceau suivant dans la colonne de la setlist." },
-          { devices: ["tablet", "duoLaptop"], text: "Sur une tablette en portrait et sur la moitié à plat du Duo, le départ du morceau suivant est sur le deck pendant tout le morceau : une carte pleine **Tu commences** quand c’est ton tour, une ligne sinon." },
+          { devices: ["tablet", "duoLaptop"], text: "Sur une tablette en portrait et sur la moitié à plat d’un téléphone à double écran plié comme un ordinateur portable, le départ du morceau suivant est sur le deck pendant tout le morceau : une carte pleine **Tu commences** quand c’est ton tour, une ligne sinon." },
         ],
       },
     ],
@@ -517,7 +517,7 @@ export const liveV2Texts: AreaText['articles'] = [
       {
         type: "steps",
         title: "Tape en rythme sur la piste",
-        items: ["Touche **Play**. Sur le grand bouton, tu vois la prochaine ligne à taper. Sur l’iPhone Duo en posture Laptop, les lignes sont sur la moitié du haut et les boutons sur celle du bas, sous tes mains.", "Touche le bouton quand chaque ligne commence. Une ligne d’accords sans rien de chanté après, comme une intro ou un solo, se tape quand ses accords commencent ; une ligne d’accords suivie de lignes chantées commence avec elles.", "Trop tôt ? **Annuler** retire le dernier tap. Perdu ? **Retour 5 s** ramène la piste en arrière et retire les lignes tapées après ce point. **Recommencer** les retire toutes.", "Quand toutes les lignes sont marquées, touche **Enregistrer**."],
+        items: ["Touche **Play**. Sur le grand bouton, tu vois la prochaine ligne à taper. Sur un appareil à double écran plié comme un ordinateur portable, les lignes sont sur la moitié du haut et les boutons sur celle du bas, sous tes mains.", "Touche le bouton quand chaque ligne commence. Une ligne d’accords sans rien de chanté après, comme une intro ou un solo, se tape quand ses accords commencent ; une ligne d’accords suivie de lignes chantées commence avec elles.", "Trop tôt ? **Annuler** retire le dernier tap. Perdu ? **Retour 5 s** ramène la piste en arrière et retire les lignes tapées après ce point. **Recommencer** les retire toutes.", "Quand toutes les lignes sont marquées, touche **Enregistrer**."],
       },
       { type: "shot", id: "live-v2-sync-lines", caption: "Synchroniser les lignes pendant que la piste joue : trois lignes tapées, la suivante sur le grand bouton." },
       {

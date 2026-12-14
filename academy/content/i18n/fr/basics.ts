@@ -25,7 +25,7 @@ const basics: AreaText = {
           type: "steps",
           items: [
             "Sur l’écran d’accueil, touche **Commencer**.",
-            "Touche **Continuer avec Google** ou **Continuer avec Apple** pour utiliser ce compte, ou remplis le formulaire sous **ou par e-mail**.",
+            "Touche **Google** ou **Apple** pour utiliser ce compte, ou remplis le formulaire sous **ou par e-mail**.",
             "Dans le formulaire, saisis ton **Nom complet**, ton **E-mail** et un **Mot de passe** d’au moins 8 caractères (l’indication affiche **8 caractères min.**).",
             "Touche **Continuer** en bas. En continuant, tu acceptes les **Conditions** et la **Politique de confidentialité** ; les deux s’ouvrent depuis les liens sous le formulaire.",
             "Si l’app affiche **Consulte tes e-mails**, saisis le code à 6 chiffres de cet e-mail pour confirmer ton adresse (voir [[confirm-your-email]]).",
@@ -39,7 +39,7 @@ const basics: AreaText = {
           rows: [
             { devices: ["duoBook", "duoLand"], text: "Sur le téléphone double écran ouvert, la page de gauche montre la page de marque BandWith avec les étapes d’accueil nommées ; le formulaire est sur la page de droite." },
             { devices: ["tablet"], text: "L’inscription, l’accueil et les écrans de verrouillage restent dans une colonne lisible au milieu de la fenêtre au lieu de s’étirer sur toute la largeur." },
-            { devices: ["web"], text: "La connexion Google et Apple s’ouvre dans le même onglet et te ramène à l’app. Dans l’app mobile, elle s’ouvre dans un navigateur intégré ; si tu le fermes sans te connecter, les boutons fonctionnent de nouveau." },
+            { devices: ["web"], text: "La connexion Google et Apple s’ouvre dans le même onglet et te ramène à l’app. Dans les apps pour téléphone et tablette, elle s’ouvre dans un navigateur intégré ; si tu le fermes sans te connecter, les boutons fonctionnent de nouveau. Dans l’app de l’App Store, **Apple** ouvre à la place la feuille « Se connecter avec Apple » du système." },
             { devices: ["duoLaptop"], text: "En position ordinateur, le titre et Google / Apple restent sur la moitié haute et le formulaire e-mail commence sur la moitié basse. Sur **Qu’est-ce qui t’amène ?**, les choix sont sur la moitié basse : fais défiler jusqu’à **Continuer**." },
           ],
         },
@@ -175,7 +175,7 @@ const basics: AreaText = {
       keywords: ["verrouillage", "code", "pin", "confidentialité", "déverrouiller", "face id"],
       related: ["quick-sign-in", "privacy-and-account-settings"],
       body: [
-        { type: "p", text: "Le verrouillage protège tes groupes si quelqu’un prend ton téléphone déverrouillé. Il est activé par défaut sur iPhone, iPad et Android. Il ne se déclenche que lorsque l’app redémarre après avoir été fermée (ou arrêtée par le système) ; revenir depuis l’arrière-plan ne le déclenche pas." },
+        { type: "p", text: "Le verrouillage protège tes groupes si quelqu’un prend ton téléphone déverrouillé. Il est activé par défaut dans les apps pour téléphone et tablette. Il ne se déclenche que lorsque l’app redémarre après avoir été fermée (ou arrêtée par le système) ; revenir depuis l’arrière-plan ne le déclenche pas." },
         { type: "p", text: "L’écran **Verrouillée** s’affiche dès que l’écran de démarrage disparaît. Tu as trois façons d’entrer :" },
         {
           type: "list",
@@ -195,7 +195,7 @@ const basics: AreaText = {
           ],
         },
         { type: "note", tone: "tip", text: "Sans internet, seule la vérification du téléphone ouvre l’app : un téléphone sans code, empreinte ni visage ne le peut pas. Active un verrouillage de l’écran dans les réglages du téléphone et reviens dans BandWith : il te le demande aussitôt." },
-        { type: "note", tone: "tip", text: "Le réglage vaut pour chaque appareil : le désactiver sur ton iPad le laisse actif sur ton téléphone." },
+        { type: "note", tone: "tip", text: "Le réglage vaut pour chaque appareil : le désactiver sur ta tablette le laisse actif sur ton téléphone." },
         { type: "note", tone: "privacy", text: "Tant que le verrouillage est actif, le sélecteur d’apps (Récents sur Android) montre un écran BandWith neutre au lieu de tes concerts et de tes montants." },
         {
           type: "devices",
@@ -221,7 +221,7 @@ const basics: AreaText = {
           items: [
             "Sur **Nom du groupe**, saisis le **Nom du groupe** (au moins 2 caractères). Touche la photo ronde pour ajouter un **Avatar du groupe**, ou passe. La carte d’aperçu montre ce que verront les membres et les clients. Touche **Continuer** : le groupe est créé à ce moment-là.",
             "Sur **Parle-nous de toi**, le nom donné à l’inscription est déjà là (touche **Changer** pour le modifier). Touche au moins un instrument sous **Rôle / instrument**. Touche **Autre…** pour en saisir un qui n’est pas dans la liste. La carte **Ton rôle : admin du groupe** confirme que tu as le contrôle total. Touche **Continuer**.",
-            "Sur **Invite les membres de ton groupe**, saisis une **Adresse e-mail** et touche le bouton d’ajout. Dans **Détails de l’invitation**, ajoute un **Nom (facultatif)**, son **Rôle / instrument** et l’**Autorisation** : **Membre** (accès limité) ou **Admin** (accès complet). Touche **Ajouter à la liste**. Recommence pour chacun, puis touche **Envoyer les invitations**, ou **Passer pour l’instant**.",
+            "Sur **Invite les membres de ton groupe**, saisis une **Adresse e-mail** et touche le bouton d’ajout. Dans **Détails de l’invitation**, ajoute un **Nom (facultatif)**, son **Rôle / instrument** et l’**Autorisation** : **Membre** (accès limité) ou **Admin** (accès complet). Touche **Ajouter à la liste**. Recommence pour chacun, puis touche le bouton d’envoi, qui les compte (**Envoyer 3 invitations**), ou **Passer pour l’instant**.",
             "Sur **Crée ton répertoire**, touche des morceaux sous **Morceaux populaires**, touche **+ Ajouter** pour saisir les tiens, ou **Importer** pour charger un fichier CSV ou TXT. Touche **Continuer**, ou **Passer pour l’instant**.",
             "Sur **Prêts à jouer.**, vérifie le nombre de membres et de morceaux. Si tu es le seul membre, le bouton principal est **Invite les membres de ton groupe** : saisis un e-mail et touche **Envoyer l’invitation**, puis **Partager le lien** pour envoyer l’invitation aussi dans une discussion. Touche **Aller au tableau de bord** quand tu as fini.",
           ],
@@ -252,14 +252,14 @@ const basics: AreaText = {
           type: "roles",
           rows: [
             { role: "admin", text: "Cinq étapes : l’accueil, le calendrier, la discussion, ton groupe et tes tarifs, et **+**. La dernière a **Crée ton premier concert**." },
-            { role: "member", text: "Quatre étapes : ton prochain concert sur l’accueil, la discussion, proposer des morceaux et des répétitions, et répondre à un concert. La dernière a **Voir mes concerts**." },
+            { role: "member", text: "Quatre étapes : ton prochain concert sur l’accueil, la discussion, proposer une répétition ou noter un concert perso avec **+**, et répondre à un concert. La dernière a **Voir mes concerts**." },
             { role: "deputy", text: "Trois étapes sur **Dates de remplaçant** : tes demandes, créer ton propre groupe et répondre à ta première demande (**Aller à mes demandes**)." },
           ],
         },
         { type: "p", text: "Sans groupe (agenda solo) la visite montre ton accueil, tes dates, comment rejoindre ou créer un groupe, et se termine par **Ajoute ton premier concert**." },
-        { type: "p", text: "**Passer** ou la X rangent la visite : elle revient à la même étape la prochaine fois que tu ouvres l’app, jusqu’à ce que tu l’aies vue en entier. Quand une feuille ou un autre écran est ouvert, la visite attend et revient quand il se ferme. Chaque étape a **En savoir plus dans l’Academy**, qui ouvre le guide correspondant." },
+        { type: "p", text: "**Passer** ou la X rangent la visite : elle revient à la même étape la prochaine fois que tu ouvres l’app, jusqu’à ce que tu l’aies vue en entier. Après trois fois, elle ne revient plus tant que tu ne la demandes pas. Quand une feuille ou un autre écran est ouvert, la visite attend et revient quand il se ferme. Chaque étape a **En savoir plus dans l’Academy**, qui ouvre le guide correspondant." },
         { type: "note", tone: "tip", text: "Pour la revoir : Réglages, **Aide et assistance**, **Revoir la visite**. Sans groupe, un remplaçant a la visite du remplaçant, sur **Dates de remplaçant**." },
-        { type: "devices", rows: [{ devices: ["duoBook", "duoLaptop"], text: "Sur l’iPhone Duo ouvert, la carte reste sur la page de la commande qu’elle montre. En position portable, elle est sur la moitié basse, jamais sur le pli." }] },
+        { type: "devices", rows: [{ devices: ["duoBook", "duoLaptop"], text: "Sur un téléphone à double écran ouvert, la carte reste sur la page de la commande qu’elle montre. En position portable, elle est sur la moitié basse, jamais sur le pli." }] },
       ],
     },
     {
@@ -389,7 +389,7 @@ const basics: AreaText = {
           type: "steps",
           items: [
             "Touche **Rejoindre**. L’app affiche **Tu as rejoint** avec le nom du groupe et bascule dessus.",
-            "Ou touche **Refuser**. Le groupe est prévenu et la carte disparaît.",
+            "Ou touche **Refuser**. La carte disparaît. Aucune notification n’est envoyée : l’admin voit l’invitation comme refusée dans la liste des invitations du groupe.",
             "Ou touche le bouton de fermeture (**Décider plus tard**). La carte revient au prochain démarrage de l’app.",
           ],
         },
@@ -409,7 +409,7 @@ const basics: AreaText = {
           type: "steps",
           title: "Changer de groupe",
           items: [
-            "Sur l’accueil, touche **Changer de groupe** sous le nom du groupe, en haut.",
+            "Sur l’accueil, touche **Changer de groupe** sous le nom du groupe, en haut. Le bouton est là pour les admins, et pour les membres qui sont dans plusieurs groupes.",
             "Dans **Tes groupes**, touche le groupe. Le groupe actif est marqué **Actif** ; chaque ligne montre ton rôle et le nombre de membres.",
           ],
         },
@@ -421,7 +421,7 @@ const basics: AreaText = {
             "Ouvre **Changer de groupe** et touche **Créer un groupe**, ou, dans le menu, touche **Nouveau groupe** (« Tu joues dans un autre projet ? »).",
             "Saisis le **Nom du groupe**, choisis un **Genre**, et ajoute une **Description** et un **Site web (facultatif)** si tu veux.",
             "Vérifie la ligne sous le nom : le genre, **1 membre** et la formule de départ du groupe, **Free**.",
-            "Touche **Créer**. Tu es l’admin du nouveau groupe et l’app bascule dessus.",
+            "Touche **Créer un groupe**. Tu es l’admin du nouveau groupe et l’app bascule dessus.",
           ],
         },
         { type: "p", text: "Tout ce que tu vois appartient au groupe où tu te trouves : l’accueil, les setlists, les membres et les ressources. Le calendrier peut afficher tous tes groupes à la fois grâce à son filtre de groupe ([[filter-the-calendar]])." },
@@ -488,7 +488,7 @@ const basics: AreaText = {
             { role: "member", text: "**Créer** propose **Ajouter un concert perso** et **Proposer une répétition** (suggérer une date ou un sujet à l’admin du groupe)." },
           ],
         },
-        { type: "p", text: "L’en-tête de l’accueil montre ton rôle, le nom du groupe et **Changer de groupe**. À droite se trouvent la cloche (**Notifications**, avec le nombre de non lues) et ta photo ou tes initiales, qui ouvrent aussi le menu. L’en-tête du calendrier a **Rechercher des événements** ; celui du chat a **Nouvelle discussion**." },
+        { type: "p", text: "L’en-tête de l’accueil montre ton rôle, le nom du groupe et, pour les admins et pour toute personne dans plusieurs groupes, **Changer de groupe**. À droite se trouvent la cloche (**Notifications**, avec le nombre de non lues) et ta photo ou tes initiales, qui ouvrent aussi le menu. L’en-tête du calendrier a **Rechercher des événements** ; celui du chat a **Nouvelle discussion**." },
         { type: "p", text: "La barre d’onglets se réduit quand tu fais défiler vers le bas et revient quand tu remontes. Elle se masque quand le clavier est ouvert." },
         {
           type: "devices",
@@ -530,8 +530,11 @@ const basics: AreaText = {
           rows: [
             ["**Tu en es ?**", "Les musiciens prévus qui n’ont pas encore répondu", "**Répondre** ouvre le concert ou la répétition"],
             ["**Concert possible**", "Les musiciens à qui on a demandé de garder une date libre et qui n’ont pas répondu", "**Répondre** ouvre la carte avec **Je suis libre** et **Je ne peux pas**"],
-            ["**Paiements à faire**", "Admins", "**Payer** ouvre le cachet et les paiements du concert"],
+            ["**Paiements à faire**", "Admins, une fois que le client a tout payé", "**Payer** ouvre le cachet et les paiements du concert"],
+            ["**Cachets bloqués**", "Admins, tant que le client n’a pas tout payé", "**Ouvrir** ouvre le cachet et les paiements du concert"],
+            ["**1 cachet non confirmé**", "Admins, quand un musicien n’a pas encore confirmé un paiement", "**Ouvrir** ouvre le cachet et les paiements du concert"],
             ["**On te doit {amount}**", "Membres", "**Ouvrir** montre ton propre paiement"],
+            ["**{amount} envoyés pour toi**", "Membres qu’un admin a payés", "**Confirmer** ouvre ton paiement, où tu touches **Reçu**"],
             ["**Choisissez la date de répétition**", "Les invités d’un sondage qui n’ont pas encore voté", "**Voter** ouvre le sondage"],
             ["**Proposition de répétition**", "Admins", "**Créer sondage** ouvre la création du sondage"],
             ["**{name} n’a pas répondu**", "Admins, pour les événements du groupe des 14 prochains jours", "**Ouvrir** ouvre l’événement"],
@@ -567,7 +570,7 @@ const basics: AreaText = {
         {
           type: "devices",
           rows: [
-            { devices: ["tablet"], text: "Quand l’accueil a la fenêtre pour lui seul (sur un iPad en portrait, par exemple), il a deux colonnes : **À vous** et **À venir** à gauche, **À suivre** et les cartes de chiffres à droite, et **À vous** affiche toutes les lignes. À côté d’un événement ouvert, l’accueil reste sur une colonne." },
+            { devices: ["tablet"], text: "Quand l’accueil a la fenêtre pour lui seul (sur une tablette en portrait, par exemple), il a deux colonnes : **À vous** et **À venir** à gauche, **À suivre** et les cartes de chiffres à droite, et **À vous** affiche toutes les lignes. À côté d’un événement ouvert, l’accueil reste sur une colonne." },
             { devices: ["duoBook", "duoLand"], text: "Avec deux pages, l’accueil reste sur une colonne sur la page de gauche ; la page de droite montre le prochain événement, ou **Choisis un événement** tant que tu n’en as pas ouvert. Quand l’écran ouvert compte pour une seule page, l’accueil a les deux colonnes." },
             { devices: ["duoClosed"], text: "Fermé, l’accueil est le même que sur un téléphone : une colonne et les 5 premières lignes de **À vous**." },
             { devices: ["duoLaptop"], text: "L’accueil devient le bureau du groupe : le prochain concert en affiche sur la moitié haute (ou la prochaine répétition quand aucun concert n’est confirmé), et ce qui reste à faire avec les boutons de création sur la moitié basse. Les admins y trouvent aussi **Voir les stats**." },
@@ -590,6 +593,7 @@ const basics: AreaText = {
           type: "list",
           items: [
             "Ta carte de profil : nom, e-mail et instrument. **Modifier** ouvre [[edit-your-profile]]. Sans nom, **Ajoute ton nom** te rappelle que ton groupe voit ton e-mail tant que tu n’en as pas ajouté.",
+            "**La formule de votre groupe** : une carte avec le nom du groupe et sa formule. Touche-la pour ouvrir **Formule** dans les réglages. Seulement quand tu es dans un groupe.",
             "**Dates de remplaçant** : seulement si des groupes te demandent de jouer comme remplaçant ([[deputy-gigs]]).",
             "Le groupe actuel : nom, nombre de musiciens et ton rôle (**Admin du groupe** ou **Membre du groupe**). Les admins voient **Modifier** et **Réglages du groupe**. **Membres** ouvre le line-up.",
             "**Tes groupes**, avec **Changer** sur chacun des autres groupes, et **Nouveau groupe**.",
@@ -743,14 +747,13 @@ const basics: AreaText = {
       related: ["drafts", "sign-in", "sign-out", "live-mode-offline", "changes-without-signal"],
       body: [
         { type: "p", text: "Tes groupes, concerts et setlists restent disponibles sans connexion : l’app montre ce qu’elle a chargé en dernier sur cet appareil. Un bandeau sous la barre d’état indique **Hors ligne · données en cache**. Dès que l’app a chargé avec une connexion, il indique quand : **Hors ligne · mis à jour 19:05** (ou **hier 19:05**, ou la date). Quand le réseau revient, tout se met à jour tout seul." },
-        { type: "p", text: "Créer, modifier ou supprimer un concert ou une répétition fonctionne hors ligne. L’app indique **Enregistré hors ligne • Synchro dès la connexion** et le bandeau compte les modifications en attente : **Hors ligne · 2 modifications en attente de réseau**." },
+        { type: "p", text: "Créer, modifier ou supprimer un concert ou une répétition fonctionne hors ligne. L’app indique **Enregistré hors ligne • Synchro dès la connexion** et le bandeau compte les modifications en attente : **Hors ligne · 2 modifications en attente de réseau**. Un message de chat écrit hors ligne attend dans sa discussion avec **En attente de connexion** et part tout seul quand le réseau revient." },
         { type: "p", text: "Quand la connexion revient, les modifications partent d’elles-mêmes. Le bandeau affiche **De retour en ligne · envoi de 2 modifications** avec un bouton **Envoyer maintenant**, puis **De retour en ligne · tout est à jour**. Pour le Live, voir [[live-mode-offline]]." },
         {
           type: "list",
           title: "Il faut une connexion pour",
           items: [
-            "Enregistrer un devis (l’événement est enregistré hors ligne, mais pas le devis lui-même).",
-            "Envoyer des messages de chat.",
+            "Enregistrer un devis : hors ligne, rien n’est enregistré et l’app te dit de réessayer une fois de retour en ligne.",
             "Répondre aux invitations et rejoindre un groupe.",
             "Se connecter pour la première fois sur un appareil.",
           ],
@@ -797,10 +800,10 @@ const basics: AreaText = {
           type: "table",
           head: ["Section", "Contenu", "S’applique à"],
           rows: [
+            ["**La formule de votre groupe**", "Une carte au-dessus des sections, quand tu es dans un groupe : la formule du groupe. Elle ouvre **Formule**", "Le groupe"],
             ["**Notifications**", "**Notifications push**, **Notifications par e-mail**, **Nouveautés**", "Ton compte (tous les appareils)"],
             ["**Synchroniser le calendrier**", "Un lien privé vers tes événements pour **Calendrier Apple**, **Google Agenda** ou Outlook ([[calendar-sync]])", "Ton compte (tous les appareils)"],
             ["**Hors ligne et live**", "**Téléchargement automatique**, **Wi-Fi uniquement**, **Espace utilisé** pour les setlists gardées pour les endroits sans réseau ([[offline-and-live-settings]])", "Variable : **Téléchargement automatique** suit ton compte, le reste vaut pour cet appareil"],
-            ["**Formule**", "La formule du groupe dans lequel tu es", "Le groupe"],
             ["**Apparence**", "Thème : **Clair**, **Sombre**, **Système**", "Cet appareil"],
             ["**Unités**", "**Kilomètres** ou **Miles**", "Cet appareil"],
             ["**Confidentialité et compte**", "**Verrouillage de l’app**, **Statistiques d’utilisation anonymes**, **Envoyer les rapports d’erreur**, masquer les détails des concerts perso, **Exporter mes données**, conditions, politique de confidentialité, **Supprimer le compte**", "Variable (voir [[privacy-and-account-settings]])"],
@@ -840,6 +843,7 @@ const basics: AreaText = {
         },
         { type: "p", text: "La ligne du haut résume le tout, par exemple **alertes push et e-mail activées** ou **Toutes les alertes en pause**. L’interrupteur **Notifications** du menu active ou coupe le push et l’e-mail ensemble." },
         { type: "p", text: "Ces choix sont enregistrés sur ton compte : ils valent sur tous tes appareils. Si l’enregistrement échoue, l’interrupteur revient en arrière et l’app explique pourquoi." },
+        { type: "p", text: "**Nouveautés** couvre aussi un rappel amical : quand il ne s’est rien passé dans un groupe depuis plus de 7 jours, ses admins reçoivent un e-mail avec deux prochaines étapes faciles, une fois au plus par période de calme. Désactive **Nouveautés** ou **Notifications par e-mail** et il s’arrête." },
         { type: "note", tone: "tip", text: "Les invitations et sondages urgents affichent toujours une alerte, même quand le push est désactivé. Les alertes gardent tout." },
       ],
     },
@@ -993,6 +997,7 @@ const basics: AreaText = {
             "Tes adhésions à des groupes, avec le nom de chaque groupe et ton rôle.",
             "Tes concerts perso (avec leur prix et leur client).",
             "Tes réponses aux concerts et ton propre cachet pour chacun, avec le titre et la date du concert quand tu peux encore les voir.",
+            "Ta façon d’être payé (le moyen et l’identifiant que tu as enregistrés) et tes propres paiements marqués comme reçus.",
           ],
         },
         { type: "p", text: "En cas d’échec, l’app affiche **Impossible d’exporter vos données.** et ne crée aucun fichier partiel." },
@@ -1034,7 +1039,7 @@ const basics: AreaText = {
           type: "steps",
           items: [
             "Ouvre le menu (le dernier onglet).",
-            "Fais défiler jusqu’en bas et touche **Se déconnecter**. Le bouton montre l’adresse avec laquelle tu es connecté.",
+            "Fais défiler jusqu’en bas et touche **Se déconnecter**.",
           ],
         },
         { type: "p", text: "Les modifications pas encore envoyées ne sont pas perdues quand tu te déconnectes. S’il en reste en attente, l’app demande d’abord : **Envoyer maintenant** les envoie, **Se déconnecter quand même** les garde sur cet appareil pour ton compte, et elles partent à ta prochaine connexion. Les données en cache de ce compte sont retirées de l’appareil, pour que la personne suivante ne puisse pas les voir. En cas d’échec, l’app affiche **Impossible de se déconnecter. Réessaie.**" },
@@ -1105,9 +1110,9 @@ const basics: AreaText = {
             "Sur **Qu’est-ce qui t’amène ?**, touche **Gérer mon groupe**, puis **Continuer**.",
             "Saisis le **Nom du groupe**, ajoute une photo pour le logo et touche **Continuer** ([[create-your-band]]).",
             "Saisis **Ton nom**, choisis ton instrument et touche **Continuer**.",
-            "Ajoute l’e-mail de chaque membre sur **Invite les membres de ton groupe** avec l’autorisation **Membre**, puis touche **Envoyer les invitations**. Tu peux aussi le faire plus tard sur **Membres du groupe** avec **Inviter un membre** ([[invite-members]]).",
+            "Ajoute l’e-mail de chaque membre sur **Invite les membres de ton groupe** avec l’autorisation **Membre**, puis touche le bouton d’envoi (**Envoyer 3 invitations**). Tu peux aussi le faire plus tard sur **Membres du groupe** avec **Inviter un membre** ([[invite-members]]).",
             "Touche quelques **Morceaux populaires** ou **Importer** ta liste de morceaux, puis **Continuer** et **Aller au tableau de bord**.",
-            "Dans la visite de bienvenue, touche **Configurer les tarifs** pour fixer dès maintenant les cachets des musiciens et les tarifs clients, ou avance avec **Suivant** jusqu’à **OK** et fais-le plus tard dans **Tarifs, cachets et prestations** ([[pricing-sheet]]).",
+            "La visite guidée s’ouvre : parcours-la avec **Suivant**. Sa dernière étape a **Crée ton premier concert**. Avant d’envoyer un devis, fixe les cachets des musiciens et les tarifs clients dans **Tarifs, cachets et prestations** ([[pricing-sheet]]).",
           ],
         },
         {
@@ -1139,7 +1144,7 @@ const basics: AreaText = {
     {
       id: "device-differences",
       title: "BandWith sur chaque appareil",
-      summary: "Comment la mise en page et les fonctions changent sur iPhone, iPad, téléphones double écran, Android et le web.",
+      summary: "Comment la mise en page et les fonctions changent sur téléphone, tablette, téléphone double écran et le web.",
       roles: ["admin", "member", "deputy"],
       kind: "reference",
       keywords: ["ipad", "tablette", "android", "web", "navigateur", "duo", "pliable", "paysage", "double écran", "appareils"],
@@ -1150,9 +1155,9 @@ const basics: AreaText = {
           type: "table",
           head: ["Appareil", "Mise en page", "Différences"],
           rows: [
-            ["iPhone / téléphone Android, portrait", "Un écran à la fois, barre d’onglets en bas", "La mise en page de référence. Face ID / empreinte, verrouillage de l’app, push et synchro Bluetooth du Live fonctionnent."],
+            ["Téléphone, portrait", "Un écran à la fois, barre d’onglets en bas", "La mise en page de référence. Face ID / empreinte, verrouillage de l’app, push et synchro Bluetooth du Live fonctionnent."],
             ["Téléphone en paysage", "Toujours la mise en page téléphone (un téléphone couché n’est jamais traité comme une tablette)", "La barre d’onglets se masque quand le clavier est ouvert."],
-            ["iPad (et tablettes Android, navigateurs d’ordinateur)", "Mise en page large : colonne de liste (320–420 px) avec le détail à côté en paysage, ou en portrait à partir de 960 px de large", "Navigation fixée avec libellés (barre à gauche en paysage, en bas en portrait), feuilles centrées, Créer dans une bulle, éditeurs sur un seul écran pour les nouveaux concerts, répétitions et devis."],
+            ["Tablette (et navigateurs d’ordinateur)", "Mise en page large : colonne de liste (320–420 px) avec le détail à côté en paysage, ou en portrait à partir de 960 px de large", "Navigation fixée avec libellés (barre à gauche en paysage, en bas en portrait), feuilles centrées, Créer dans une bulle, éditeurs sur un seul écran pour les nouveaux concerts, répétitions et devis."],
             ["Double écran, fermé (écran extérieur)", "Une page, le rail latéral dans la colonne système", "Retour, Recherche et ton profil se trouvent dans le rail."],
             ["Double écran, livre", "Deux pages : listes à gauche, détails à droite", "Les assistants montrent un aperçu en direct sur la page de gauche."],
             ["Double écran, position ordinateur", "Moitié haute (Display) pour lire, moitié basse (Deck) pour toucher", "Mises en page spéciales : bureau du groupe, planning, trouver une date, retour de scène, bureau des devis. Désactivable dans **Réglages › iPhone Duo**."],
@@ -1191,6 +1196,7 @@ const basics: AreaText = {
         { type: "p", text: "Sur un téléphone, tu vois un écran à la fois, avec la barre d’onglets en bas. Les feuilles montent depuis le bas ; tu les fermes avec leur bouton de fermeture, en les faisant glisser vers le bas, ou avec Retour sur Android." },
         { type: "p", text: "Si tu tournes le téléphone, la mise en page reste celle du téléphone : un téléphone en paysage n’est jamais assez large pour deux volets. La barre d’onglets se masque quand le clavier est sorti, pour ne pas cacher ce que tu tapes." },
         { type: "p", text: "Le Live, le retour de scène, la page d’un morceau et le lecteur de morceaux gardent l’écran allumé tant qu’ils sont ouverts, tout comme un enregistrement pendant sa lecture. Quand l’app passe en arrière-plan, l’écran se met en veille comme d’habitude." },
+        { type: "p", text: "Quand une version plus récente est dans la boutique, une feuille indique **Une nouvelle version de BandWith est disponible**, avec **Mettre à jour** et **Plus tard**. Mettre à jour ne fait rien perdre." },
       ],
     },
     {
@@ -1202,11 +1208,11 @@ const basics: AreaText = {
       keywords: ["ipad", "tablette", "large", "écran partagé", "clavier", "éditeur"],
       related: ["device-differences", "app-navigation", "create-a-gig"],
       body: [
-        { type: "p", text: "Toute fenêtre d’au moins 744 px de large et 600 px de haut passe en mise en page large : iPad (y compris l’iPad mini en portrait), tablettes Android et navigateurs d’ordinateur." },
+        { type: "p", text: "Toute fenêtre d’au moins 744 px de large et 600 px de haut passe en mise en page large : les tablettes (les petites aussi, en portrait) et les navigateurs d’ordinateur." },
         {
           type: "list",
           items: [
-            "En paysage (ou en portrait sur les grands iPad à partir de 960 px), les listes se placent dans une colonne à gauche (320–420 px) et l’élément ouvert occupe le reste. Ta sélection reste surlignée dans la liste.",
+            "En paysage (ou en portrait sur les grandes tablettes à partir de 960 px), les listes se placent dans une colonne à gauche (320–420 px) et l’élément ouvert occupe le reste. Ta sélection reste surlignée dans la liste.",
             "Les onglets sont fixés, avec icônes et libellés : une barre le long du bord gauche en paysage, une barre en bas en portrait. Rien ne passe dessous.",
             "Les feuilles s’ouvrent comme des cartes centrées, sans poignée. **Créer** s’ouvre dans une bulle au-dessus de son bouton en portrait, à côté de la barre en paysage.",
             "Le menu, les alertes et les autres hubs occupent toute la fenêtre jusqu’à ce que tu ouvres quelque chose ; ils se replient alors dans la colonne de liste.",
@@ -1336,6 +1342,7 @@ const basics: AreaText = {
           items: [
             "Installez BandWith depuis **Google Play** : cherchez BandWith dans le Play Store ou utilisez le bouton Android sur bandwith.fun/get. Connectez-vous avec votre compte : vos groupes, morceaux et forfait sont sur le serveur.",
             "Les mises à jour arrivent par Google Play, comme pour toute autre app. Vous aviez l’ancienne version de la page des versions ? Ouvrez-la une fois : elle vous mène à **Google Play**, et une fois la nouvelle app sur le téléphone et tout ce qui a été fait sur l’ancienne envoyé, **Supprimer l’ancienne version** ouvre la désinstallation d’Android. Rien n’est perdu.",
+            "Quand une version plus récente est sur Google Play, une feuille indique **Une nouvelle version de BandWith est disponible**, avec **Mettre à jour** et **Plus tard**. Elle ne s’affiche jamais pendant que le Live est ouvert, et **Plus tard** la range jusqu’à la version suivante.",
             "Le bouton Retour du système et le geste retour ferment d’abord la couche du dessus ; sur l’accueil, **Touche encore pour quitter** puis un deuxième Retour ferment l’app ([[back-behaviour]]).",
             "La connexion rapide utilise ton empreinte (ou l’iris, si le téléphone le permet). Le verrouillage peut aussi se rabattre sur le code PIN ou le schéma du téléphone.",
             "À l’étape des invitations de l’accueil, **Importer des contacts** te permet de choisir des membres dans ton carnet d’adresses.",
@@ -1374,12 +1381,12 @@ const basics: AreaText = {
     { q: "J’ai oublié mon mot de passe. Que faire ?", a: "Sur l’écran de connexion, touche **Mot de passe oublié ?** et suis le lien envoyé par e-mail. Le lien reste valable une heure. Voir [[forgot-password]]." },
     { q: "Je me suis inscrit mais je n’arrive pas à me connecter.", a: "Un nouveau compte peut devoir confirmer son adresse d’abord. Sur **Consulte tes e-mails**, saisis le code à 6 chiffres reçu par e-mail ; ou ouvre le lien de cet e-mail sur l’appareil où tu as créé le compte, puis connecte-toi. Voir [[confirm-your-email]]." },
     { q: "Face ID (ou l’empreinte) ne marche plus.", a: "Connecte-toi une fois avec ton mot de passe pour réactiver la connexion rapide. Cela arrive après un changement de mot de passe ou quand la connexion enregistrée expire. Voir [[quick-sign-in]]." },
-    { q: "Pourquoi l’app demande-t-elle Face ID à chaque démarrage ?", a: "C’est le verrouillage de l’app. Sur iPhone, iPad et Android, il se déclenche quand l’app démarre après avoir été fermée. Désactive-le dans **Réglages et compte › Confidentialité et compte › Verrouillage de l’app**. Voir [[app-lock]]." },
+    { q: "Pourquoi l’app demande-t-elle Face ID à chaque démarrage ?", a: "C’est le verrouillage de l’app. Dans les apps pour téléphone et tablette, il se déclenche quand l’app démarre après avoir été fermée. Désactive-le dans **Réglages et compte › Confidentialité et compte › Verrouillage de l’app**. Voir [[app-lock]]." },
     { q: "Comment rejoindre mon groupe ?", a: "Ouvre le lien d’invitation de l’e-mail envoyé par l’admin de ton groupe, ou touche **J’ai un code d’invitation** sur l’écran d’accueil et colle le code. Voir [[join-with-an-invite]]." },
     { q: "Je n’ai pas de code d’invitation.", a: "Touche **J’ai un code d’invitation**, puis **Pas de code ? Chercher par e-mail**. Crée ensuite ton compte ou connecte-toi avec l’adresse à laquelle l’invitation a été envoyée : l’invitation y apparaît. Voir [[find-my-invite-by-email]]." },
     { q: "Mon invitation est introuvable, ou elle a expiré.", a: "Regarde dans tes spams et vérifie l’adresse saisie. Si elle n’y est toujours pas, demande à l’admin de ton groupe de la renvoyer." },
     { q: "J’ai ouvert l’invitation, mais elle indique qu’elle est pour une autre adresse.", a: "Tu es connecté avec un autre compte. Touche **Se déconnecter**, puis rouvre l’invitation et connecte-toi ou inscris-toi avec l’adresse à laquelle elle a été envoyée. Voir [[accept-a-band-invite]]." },
-    { q: "Comment passer d’un groupe à l’autre ?", a: "Sur l’accueil, touche **Changer de groupe** sous le nom du groupe et choisis le groupe. Voir [[several-bands]]." },
+    { q: "Comment passer d’un groupe à l’autre ?", a: "Sur l’accueil, touche **Changer de groupe** sous le nom du groupe et choisis le groupe. Les membres qui ne sont que dans un groupe n’ont pas le bouton. Voir [[several-bands]]." },
     { q: "Puis-je supprimer mon compte si je dirige un groupe ?", a: "Oui, dès que le groupe a un autre admin. Si tu es le seul admin d’un groupe qui a d’autres membres, nomme d’abord l’un d’eux admin. Voir [[delete-your-account]].", roles: ["admin"] },
     { q: "BandWith fonctionne-t-il sans connexion ?", a: "Oui. Tes groupes, concerts et setlists restent disponibles, et les modifications de concerts et de répétitions faites hors ligne partent quand la connexion revient. Voir [[offline-mode]]." },
   ],

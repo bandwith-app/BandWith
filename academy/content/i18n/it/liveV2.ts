@@ -59,7 +59,7 @@ export const liveV2Texts: AreaText['articles'] = [
           { devices: ["phone", "phoneLand", "duoClosed"], text: "La striscia, il brano e i pulsanti, come descritto sopra." },
           {
             devices: ["tablet", "web", "duoBook"],
-            text: "Su uno schermo largo in orizzontale e sul Duo aperto a libro, una colonna accanto al brano contiene il locale, **Scaletta** con tutti i brani (quello in corso evidenziato, il successivo cerchiato con il suo attacco sotto), l’accordo da suonare ora e il successivo in grande, il punto in cui è la band (“Strofa 1 · Battuta 7”) e una mappa delle sezioni. Tocca un brano nella colonna per andarci. Una riga del titolo sopra il brano dice **Guidi tu**, **Stai seguendo**, **Stai guardando** oppure **Per conto tuo**. **Opzioni** si sposta in fondo alla riga in basso.",
+            text: "Su uno schermo largo in orizzontale e su un telefono a doppio schermo aperto a libro, una colonna accanto al brano contiene il locale, **Scaletta** con tutti i brani (quello in corso evidenziato, il successivo cerchiato con il suo attacco sotto), l’accordo da suonare ora e il successivo in grande, il punto in cui è la band (“Strofa 1 · Battuta 7”) e una mappa delle sezioni. Tocca un brano nella colonna per andarci. Una riga del titolo sopra il brano dice **Guidi tu**, **Stai seguendo**, **Stai guardando** oppure **Per conto tuo**. **Opzioni** si sposta in fondo alla riga in basso.",
           },
           {
             devices: ["tablet"],
@@ -100,7 +100,7 @@ export const liveV2Texts: AreaText['articles'] = [
           ["**Evidenziazione mobile**", "Attiva, l’accordo da suonare ora si accende mentre la band suona. Disattivata, lo nasconde su questo dispositivo (vedi [[live-v2-chords-on-the-beat]])."],
           ["**Mostra l’accordo successivo**", "**Disattivata**, **½ movimento** o **1 movimento**: con quanto anticipo viene contornato l’accordo successivo, su questo dispositivo."],
           ["**Connessione**", "**Internet** e **Bluetooth**: un punto acceso vuol dire che quel collegamento con la band funziona adesso."],
-          ["**Per le prove**", "**Click** e **Conteggio** aprono il click e le opzioni del conteggio (vedi [[stage-click]] e [[count-in]])."],
+          ["**Per le prove**", "**Click** avvia o ferma il click. **Conteggio** apre le opzioni del conteggio (vedi [[stage-click]] e [[count-in]])."],
           ["**Mentre suona il brano**", "**Ripeti** e **Tap tempo** del leader, mostrati mentre la band suona il brano (vedi [[live-v2-lead-a-song]])."],
           ["Le tue note", "L’interruttore e i pulsanti delle tue note su questo brano (vedi [[my-notes-and-files]])."],
           ["**Regia: audio da qui**", "Gli admin, e il membro scelto come regia per l’evento: fa di questo dispositivo quello che riproduce l’audio dei brani (vedi [[stage-manager]]). Quando riproduce, i suoi comandi tornano sullo schermo."],
@@ -235,7 +235,7 @@ export const liveV2Texts: AreaText['articles'] = [
         type: "list",
         items: [
           "Gli accordi scritti come riga in cima a una sezione, per esempio ♪ [Am] [F] [C] [G], sono la progressione di quella sezione: si ripetono battuta per battuta sotto le righe cantate e la riga resta accesa piano mentre suona. Le stanghette (|) o uno spazio più largo segnano le battute; senza, ogni accordo è una battuta.",
-          "Una riga senza nulla da cantare dopo, come un intro o un assolo, suona le sue battute tante volte quante dice il suo **x2**, **(x3)** o **repeat**. Parole come **to top** o **D.C.** si vedono ma non si suonano.",
+          "Una riga senza nulla da cantare dopo, come un intro o un assolo, suona le sue battute tante volte quante dice il suo “x2”, “(x3)” o “repeat”. Parole come “to top” o “D.C.” si vedono ma non si suonano.",
           "Una sezione scritta senza accordi propri, come una seconda strofa, suona la riga dell’ultima sezione dello stesso tipo. L’accordo compare in **Accordi grandi** e accanto al brano sugli schermi larghi; nell’altra sezione non si accende nulla.",
           "L’accordo successivo viene contornato un po’ prima, così vedi arrivare il cambio. La ripetizione dell’accordo in corso non viene contornata.",
           "Scegli l’anticipo in **Opzioni**, sotto **Mostra l’accordo successivo**: **Disattivata**, **½ movimento** o **1 movimento**. All’inizio è **½ movimento**.",
@@ -324,7 +324,7 @@ export const liveV2Texts: AreaText['articles'] = [
         type: "devices",
         rows: [
           { devices: ["tablet", "web", "duoBook"], text: "In orizzontale, l’attacco sta anche sotto il brano successivo nella colonna della scaletta." },
-          { devices: ["tablet", "duoLaptop"], text: "Su un tablet in verticale e sulla metà piana del Duo, l’attacco del brano successivo è sul deck per tutto il brano: una scheda piena **Parti tu** quando tocca a te, una riga negli altri casi." },
+          { devices: ["tablet", "duoLaptop"], text: "Su un tablet in verticale e sulla metà piana di un telefono a doppio schermo piegato come un portatile, l’attacco del brano successivo è sul deck per tutto il brano: una scheda piena **Parti tu** quando tocca a te, una riga negli altri casi." },
         ],
       },
     ],
@@ -517,7 +517,7 @@ export const liveV2Texts: AreaText['articles'] = [
       {
         type: "steps",
         title: "Tocca a tempo sulla traccia",
-        items: ["Tocca **Play**. Sul pulsante grande vedi la prossima riga da toccare. Sull’iPhone Duo in posizione Laptop le righe sono nella metà in alto e i pulsanti nella metà in basso, sotto le mani.", "Tocca il pulsante quando inizia ogni riga. Una riga di accordi senza nulla di cantato dopo, come un intro o un assolo, si tocca quando partono i suoi accordi; una riga con righe cantate dopo parte con loro.", "Toccato troppo presto? **Annulla** toglie l’ultimo tocco. Hai perso il punto? **Indietro 5 s** riporta indietro la traccia e toglie le righe toccate dopo quel punto. **Ricomincia** le toglie tutte.", "Quando tutte le righe sono segnate, tocca **Salva**."],
+        items: ["Tocca **Play**. Sul pulsante grande vedi la prossima riga da toccare. Su un dispositivo a doppio schermo piegato come un portatile, le righe sono nella metà in alto e i pulsanti nella metà in basso, sotto le mani.", "Tocca il pulsante quando inizia ogni riga. Una riga di accordi senza nulla di cantato dopo, come un intro o un assolo, si tocca quando partono i suoi accordi; una riga con righe cantate dopo parte con loro.", "Toccato troppo presto? **Annulla** toglie l’ultimo tocco. Hai perso il punto? **Indietro 5 s** riporta indietro la traccia e toglie le righe toccate dopo quel punto. **Ricomincia** le toglie tutte.", "Quando tutte le righe sono segnate, tocca **Salva**."],
       },
       { type: "shot", id: "live-v2-sync-lines", caption: "Sincronizza righe mentre suona la traccia: tre righe toccate, la successiva sul pulsante grande." },
       {

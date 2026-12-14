@@ -32,11 +32,11 @@ const people: AreaText = {
           type: "list",
           title: "Ce que tu vois",
           items: [
-            "Trois compteurs : **Total**, **Admins** et **Membres**.",
+            "Une ligne sous le titre avec la taille du groupe, par exemple « 5 membres · 1 admin ». Un téléphone à double écran plié comme un ordinateur portable affiche à la place trois compteurs : **Total**, **Admins** et **Membres**.",
             "Une ligne par personne : photo ou initiales, nom (le nom de scène s’il y en a un), instrument et rôle (**Admin** ou **Membre**).",
             "Touche une ligne pour ouvrir la page de la personne. Voir [[member-detail]].",
             "Touche **⋯** (**Actions pour …**) sur une ligne pour un petit menu : **E-mail** ; sur ta propre ligne **Quitter le groupe** ; pour les admins, sur la ligne des autres, **Nommer admin** ou **Rendre membre** et **Retirer du groupe**.",
-            "Les admins voient aussi le bouton **Inviter un membre** (en haut à droite et en bas) et, sous la liste, la section **Remplaçants**. Voir [[deputies]].",
+            "Les admins voient aussi le bouton **Inviter un membre** en bas et, sous la liste, la section **Remplaçants**. Voir [[deputies]].",
           ],
         },
         {
@@ -46,7 +46,7 @@ const people: AreaText = {
             { role: "member", text: "Voit tout le monde et leurs coordonnées, et peut leur écrire un e-mail. Pas de bouton d’invitation, pas de changement de rôle, pas de liste de remplaçants." },
           ],
         },
-        { type: "shot", id: "people-band-members", caption: "Membres du groupe vu par un admin : compteurs, line-up et bouton Inviter un membre." },
+        { type: "shot", id: "people-band-members", caption: "Membres du groupe vu par un admin : la taille du groupe, le line-up et le bouton Inviter un membre." },
         {
           type: "devices",
           rows: [
@@ -72,7 +72,7 @@ const people: AreaText = {
         {
           type: "steps",
           items: [
-            "Sur **Membres du groupe**, touche **Inviter un membre** (le + en haut à droite ou le bouton en bas).",
+            "Sur **Membres du groupe**, touche **Inviter un membre** en bas.",
             "Saisis au moins 3 caractères d’un nom ou d’une adresse e-mail dans le champ de recherche.",
             "Si la personne utilise déjà BandWith, elle apparaît sous **Trouvés sur BandWith**. Touche **Invitation** à côté d’elle.",
             "Si personne n’est trouvé, saisis son adresse e-mail complète et touche **Inviter …**.",
@@ -86,7 +86,7 @@ const people: AreaText = {
           items: [
             "Utilisateur existant : il reçoit une notification et une carte **Invitation de groupe** à sa prochaine ouverture de BandWith. Tu vois « Invitation envoyée à {name} ».",
             "Nouvelle personne : BandWith envoie l’invitation par e-mail quand c’est possible. Tu vois « Invitation envoyée par e-mail à {name} » ou, sans e-mail, « Invitation créée pour {name}. Partage-la pour lui permettre de rejoindre le groupe. »",
-            "Une invitation est valable 7 jours. Quand il reste 2 jours ou moins, l’adresse invitée reçoit un e-mail de rappel. Si elle expire, tu reçois un e-mail.",
+            "Une invitation est valable 7 jours. Au 7e jour, si elle est encore ouverte, BandWith la renouvelle une fois tout seul pour 7 jours de plus et envoie un e-mail de rappel à l’adresse invitée. Si elle expire ensuite, au 14e jour, tu reçois un e-mail.",
             "Inviter de nouveau la même adresse renouvelle l’invitation pour 7 jours.",
             "Quand la personne rejoint le groupe, tout le monde reçoit « {name} a rejoint {band} ».",
           ],
@@ -95,7 +95,7 @@ const people: AreaText = {
           type: "list",
           title: "Voir qui n’a pas encore rejoint",
           items: [
-            "Les admins voient les invitations ouvertes dans **Membres du groupe**, sous **Invités** : l’e-mail, le rôle et **En attente**, **Expiré** ou **Refusé**.",
+            "Les admins voient les invitations ouvertes dans **Membres du groupe**, sous **Invités** : le nom de la personne avec un e-mail en partie masqué quand elle utilise déjà BandWith (l’e-mail complet pour quelqu’un de nouveau), le rôle et **En attente**, **Expiré** ou **Refusé**.",
             "Touche ⋯ à côté d’une invitation, puis **Renvoyer** : l’invitation dure 7 jours de plus et repart. Pour une invitation expirée ou refusée, le bouton est **Inviter à nouveau**.",
             "**Copier le lien** copie le lien d’invitation pour que tu l’envoies toi-même à quelqu’un de nouveau sur BandWith.",
             "**Annuler l’invitation**, puis **Oui, l’annuler** : le lien et le code ne marchent plus.",
@@ -133,6 +133,7 @@ const people: AreaText = {
             "Crée ton compte ou connecte-toi avec l’adresse e-mail à laquelle l’invitation a été envoyée. Tu es dans le groupe dès que le compte est prêt.",
           ],
         },
+        { type: "p", text: "Inscrit sans le lien ? Quand l’app te demande ce qui t’amène, touche **Rejoindre mon groupe** : colle le code sous **Code ou lien d’invitation**, ou touche **Demander au leader** pour lui envoyer un message tout prêt. Une invitation envoyée à ton e-mail y apparaît toute seule ; **Vérifier à nouveau** la recherche." },
         {
           type: "list",
           title: "Si ça ne marche pas",
@@ -162,7 +163,7 @@ const people: AreaText = {
           ],
         },
         { type: "note", tone: "warning", text: "Un groupe a besoin d’au moins un admin. L’app ne te laisse pas retirer le dernier admin ni le rendre membre : « Un groupe a besoin d’au moins un admin. Nomme d’abord quelqu’un d’autre admin. » La même règle empêche de supprimer ton compte tant que tu es le seul admin d’un groupe." },
-        { type: "p", text: "Un admin peut nommer admin n’importe qui dans le groupe. Quand la formule du groupe n’a plus de place pour un autre admin, **Nommer admin** est grisé et indique combien d’admins la formule permet." },
+        { type: "p", text: "Un admin peut nommer admin n’importe qui dans le groupe." },
         { type: "p", text: "Pour la liste complète des données que chaque rôle peut lire, voir [[who-sees-what]]." },
       ],
     },
@@ -483,7 +484,7 @@ const people: AreaText = {
             "« Ce lien ne fonctionne pas. » Le groupe a dissocié le remplaçant ou le lien est erroné. Demande au groupe de renvoyer la demande.",
           ],
         },
-        { type: "note", tone: "privacy", text: "Le lien fait office de clé : quiconque l’a peut répondre. S’il est arrivé chez la mauvaise personne, un admin peut dissocier le remplaçant, ce qui remplace tous les liens ([[unlink-a-deputy]])." },
+        { type: "note", tone: "privacy", text: "Le lien fait office de clé : quiconque l’a peut répondre. S’il est arrivé chez la mauvaise personne, un admin peut dissocier le remplaçant, ce qui remplace tous les liens ([[unlink-a-deputy]]). Pour un remplaçant sans compte BandWith, l’admin ouvre le remplaçant et touche **Révoquer les liens envoyés**." },
       ],
     },
     {
@@ -630,8 +631,8 @@ const people: AreaText = {
           type: "steps",
           title: "L’ouvrir",
           items: [
-            "Admins : sur l’accueil, sous **Raccourcis**, touche **Matériel**.",
-            "Tout le monde : touche ton avatar, puis la tuile **Matériel & stock** sous **Ressources et outils du groupe**.",
+            "Sur l’accueil, sous **Raccourcis**, touche **Matériel**.",
+            "Ou touche ton avatar, puis la tuile **Matériel & stock** sous **Ressources et outils du groupe**.",
           ],
         },
         {
@@ -641,7 +642,7 @@ const people: AreaText = {
             "Deux onglets : **Éléments** et **Kits** ([[gear-kits]]).",
             "Un champ de recherche (**Rechercher matériel, micros, câbles…**) et des puces de catégorie avec leur nombre : **Tout**, **Instruments**, **Câbles**, **Micros**, **Enceintes**, **Pieds**, **Lumières**, **Étuis**, les catégories créées par le groupe, puis **Autre**.",
             "Chaque élément : nom, point de statut, et une ligne avec « Perso · {name} » pour le matériel de quelqu’un, la catégorie, « qté {count} » et l’emplacement.",
-            "Les éléments que tu peux changer ont un bouton de modification et un bouton de suppression. Ceux que tu ne peux pas changer affichent un cadenas, et une note sous la liste indique qui peut les modifier.",
+            "Les éléments que tu peux changer ont un menu **⋯** avec **Modifier** et **Supprimer l’élément**. Ceux que tu ne peux pas changer affichent un cadenas, et une note sous la liste indique qui peut les modifier.",
           ],
         },
         {
@@ -674,7 +675,7 @@ const people: AreaText = {
         {
           type: "steps",
           items: [
-            "Sur **Matériel & stock**, touche **Ajouter du matériel** (admins) ou **Ajouter mon matériel** (membres), ou le + en haut à droite.",
+            "Sur **Matériel & stock**, touche **Ajouter du matériel** (admins) ou **Ajouter mon matériel** (membres).",
             "Saisis le **Nom de la ligne**, par exemple « Shure SM58 ».",
             "Admins : sous **Appartient à**, choisis **Le groupe** ou **Moi (perso)**. Les éléments des membres sont toujours à eux.",
             "Choisis une **Catégorie** et un **Statut**, règle la **Quantité** et remplis **Emplacement / qui l’a**.",
@@ -865,11 +866,11 @@ const people: AreaText = {
     { q: "Les membres voient-ils combien les autres sont payés ?", a: "Non. Un membre ne voit que son propre cachet sur chaque concert et ses propres totaux annuels. Les admins voient ceux de tout le monde." },
     { q: "Comment quitter un groupe ?", a: "Sur **Membres du groupe**, touche **⋯** sur ta propre ligne, puis **Quitter le groupe** et confirme. Un admin peut partir tant que le groupe a un autre admin. Voir [[leave-a-band]].", roles: ["admin", "member"] },
     { q: "Pourquoi je ne peux pas retirer le dernier admin ?", a: "Chaque groupe a besoin d’au moins un admin. Nomme d’abord quelqu’un d’autre admin, puis change ou retire le premier.", roles: ["admin"] },
-    { q: "Combien de temps une invitation est-elle valable ?", a: "7 jours. L’adresse invitée reçoit un rappel quand il reste 2 jours. Inviter de nouveau la même adresse la renouvelle.", roles: ["admin"] },
+    { q: "Combien de temps une invitation est-elle valable ?", a: "7 jours. Au 7e jour, elle se renouvelle une fois toute seule pour 7 jours de plus, avec un rappel à l’adresse invitée. Inviter de nouveau la même adresse la renouvelle aussi.", roles: ["admin"] },
     { q: "La personne que j’ai invitée dit que l’invitation ne marche pas.", a: "Elle doit se connecter avec exactement l’adresse e-mail que tu as invitée. Si l’invitation a expiré, invite-la de nouveau.", roles: ["admin"] },
     { q: "Un remplaçant a-t-il besoin de l’app ?", a: "Non. Le lien de la demande ouvre une page web où il répond d’un toucher. Avec l’app, il reçoit des notifications et voit toutes ses demandes dans Dates de remplaçant." },
     { q: "Un remplaçant peut-il voir le prix du concert ou le client ?", a: "Non. Un remplaçant ne voit que la logistique, son rôle et le cachet qu’on lui propose. L’adresse apparaît après son oui." },
-    { q: "La mauvaise personne a ouvert un lien de remplaçant. Que faire ?", a: "Ouvre le remplaçant sur Membres du groupe, touche Dissocier le compte et confirme. Tous les anciens liens cessent de fonctionner ; envoie la prochaine demande par message.", roles: ["admin"] },
+    { q: "La mauvaise personne a ouvert un lien de remplaçant. Que faire ?", a: "Ouvre le remplaçant sur Membres du groupe, touche Dissocier le compte et confirme (pour un remplaçant sans compte, Révoquer les liens envoyés). Tous les anciens liens cessent de fonctionner ; envoie la prochaine demande par message.", roles: ["admin"] },
     { q: "Les membres peuvent-ils ajouter du matériel ?", a: "Oui, leur propre matériel perso avec Ajouter mon matériel. Ils ne peuvent modifier ou supprimer que celui-là. Le matériel du groupe est géré par les admins.", roles: ["member"] },
     { q: "Les membres voient-ils les remplaçants ?", a: "Non. La liste des remplaçants et les demandes sont réservées aux admins." },
     { q: "Où changer le logo du groupe ?", a: "Espace compte, carte du groupe actuel, Modifier, Logo du groupe. Il apparaît aussi sur tes PDF de devis.", roles: ["admin"] },

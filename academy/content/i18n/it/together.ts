@@ -60,11 +60,11 @@ const together: AreaText = {
           rows: [
             {
               devices: ["tablet"],
-              text: "Su un iPad la procedura è un’unica schermata con quattro schede: **Sessione**, **Data e ora**, **Luogo e costo** e **Obiettivi, nota e compiti**, più un’**Anteprima live** “Come la vede la band”. La striscia delle date mostra i **Prossimi 7 giorni** con quanti membri sono liberi ogni giorno **Dai calendari della band**. Puoi anche scrivere un **Obiettivo / note (facoltativo)** per la band. Tocca **Pianifica prova** quando il contatore delle schede è completo.",
+              text: "Su un tablet la procedura è un’unica schermata con quattro schede: **Sessione**, **Data e ora**, **Luogo e costo** e **Obiettivi, nota e compiti**, più un’**Anteprima live** “Come la vede la band”. La striscia delle date mostra i **Prossimi 7 giorni** con quanti membri sono liberi ogni giorno **Dai calendari della band**. Puoi anche scrivere un **Obiettivo / note (facoltativo)** per la band. Tocca **Pianifica prova** quando il contatore delle schede è completo.",
             },
             {
               devices: ["duoClosed", "duoBook", "duoLaptop", "duoLand"],
-              text: "Su iPhone Duo si usa la procedura del telefono. I comandi per chiudere e tornare indietro passano nella barra laterale quando è visibile.",
+              text: "Su un telefono a doppio schermo si usa la procedura del telefono. I comandi per chiudere e tornare indietro passano nella barra laterale quando è visibile.",
             },
           ],
         },
@@ -154,7 +154,7 @@ const together: AreaText = {
         {
           type: "note",
           tone: "tip",
-          text: "Le prove passate si modificano allo stesso modo, anche su iPad. I membri vedono la pagina senza matite e senza **MODIFICA**.",
+          text: "Le prove passate si modificano allo stesso modo, anche su un tablet. I membri vedono la pagina senza matite e senza **MODIFICA**.",
         },
       ],
     },
@@ -215,7 +215,7 @@ const together: AreaText = {
         },
         {
           type: "devices",
-          rows: [{ devices: ["tablet"], text: "Su iPad il composer a schermata unica ha il suo pulsante per salvare la bozza nell’intestazione." }],
+          rows: [{ devices: ["tablet"], text: "Su un tablet il composer a schermata unica ha il suo pulsante per salvare la bozza nell’intestazione." }],
         },
       ],
     },
@@ -230,7 +230,7 @@ const together: AreaText = {
       body: [
         {
           type: "p",
-          text: "Quando imposti una **Ricorrenza** diversa da **Una volta**, BandWith salva un’unica prova con una regola di ripetizione. Le prossime date compaiono in calendario per circa quattro mesi, fino a 24 date.",
+          text: "Quando imposti una **Ricorrenza** diversa da **Una volta**, BandWith salva un’unica prova con una regola di ripetizione. L’elenco **In arrivo** mostra le sue prossime date, fino a 24; la griglia del mese ne mostra di più, fino a due anni avanti.",
         },
         {
           type: "table",
@@ -268,6 +268,7 @@ const together: AreaText = {
             "**Ci sarai?**: la scheda per rispondere, per i membri invitati (vedi [[answer-a-rehearsal-invite]]).",
             "**Apri Live**, il pulsante play in alto a destra (nella barra laterale su un dispositivo a doppio schermo), sulle prove in programma (il giorno della prova è invece il grande pulsante in basso): i brani da provare con testo, accordi e click, con l’admin che guida. Vedi [[stage-mode]].",
             "Riquadri degli orari: **INIZIO**, **FINE** e **SALA**.",
+            "**Regia**, sotto i brani da provare (admin): fai riprodurre a un membro l’audio dei brani e spostare lo schermo di tutti solo per questa prova. Vedi [[stage-manager]].",
             "**PRESENZE**: chi è invitato e cosa ha risposto.",
             "**BRANI DA PROVARE**: fino a otto brani, con **+ ALTRI {count}** e **SCALETTA** per vedere l’elenco completo.",
             "**NOTE**: la nota della prova, quando c’è.",
@@ -287,7 +288,7 @@ const together: AreaText = {
         {
           type: "note",
           tone: "privacy",
-          text: "Il costo totale della sala riguarda i soldi della band e resta agli admin. Durante un sondaggio, i membri vedono solo la propria quota (“12 € a testa”).",
+          text: "Il costo totale della sala riguarda i soldi della band e resta agli admin. Durante un sondaggio, i membri vedono solo la propria quota (“$12 a testa”).",
         },
       ],
     },
@@ -326,7 +327,7 @@ const together: AreaText = {
         },
         {
           type: "devices",
-          rows: [{ devices: ["duoClosed", "duoBook", "duoLand"], text: "Su iPhone Duo, **Opzioni** si trova nella barra laterale con le altre azioni dell’intestazione." }],
+          rows: [{ devices: ["duoClosed", "duoBook", "duoLand"], text: "Su un telefono a doppio schermo, **Opzioni** si trova nella barra laterale con le altre azioni dell’intestazione." }],
         },
       ],
     },
@@ -352,7 +353,7 @@ const together: AreaText = {
         },
         {
           type: "p",
-          text: "Gli admin della band ricevono una notifica e una push “Nuova proposta di prova”. Nella tua Home e nel **Calendario** la proposta compare come **La tua proposta di prova** con **Attesa admin** e **Aperta fino a** il suo ultimo giorno: l’ultimo dei tuoi giorni preferiti nella settimana successiva, oppure 7 giorni se non ne hai scelti. Resta lì finché un admin non la trasforma in un sondaggio o la rifiuta, o finché quel giorno non passa: poi esce da tutti gli elenchi.",
+          text: "Gli admin della band ricevono una notifica e una push “Nuova proposta di prova”. Nel **Calendario** la proposta compare come **La tua proposta di prova** con **Attesa admin** e **Aperta fino a** il suo ultimo giorno: l’ultimo dei tuoi giorni preferiti nella settimana successiva, oppure 7 giorni se non ne hai scelti. Resta lì finché un admin non la trasforma in un sondaggio o la rifiuta, o finché quel giorno non passa: poi esce da tutti gli elenchi.",
         },
         {
           type: "note",
@@ -386,7 +387,7 @@ const together: AreaText = {
             "Trova la proposta nella Home in **Tocca a te** (**Proposta di prova**) o nel **Calendario** sotto **Organizzazione prove**. La sua scheda nel Calendario mostra **Proposta di prova di un membro**, **Proposta da**, i **Giorni preferiti** e la nota. Puoi aprirla anche dalla notifica “Nuova proposta di prova”.",
             "Tocca la scheda della proposta, o il suo **Crea sondaggio** (nel foglio della notifica: **Crea sondaggio dalla proposta**). Si apre il sondaggio con l’argomento come titolo, la nota e i giorni preferiti già selezionati.",
             "Aggiungi gli orari e pubblica come in [[create-a-rehearsal-poll]].",
-            "Oppure tocca **Rifiuta** per chiudere la proposta senza sondaggio. In **Rifiutare questa proposta?** scrivi, se vuoi, un **Motivo**, poi tocca **Rifiuta**. Il membro che l’ha proposta riceve “Proposta di prova rifiutata” (notifica e push) con il tuo motivo.",
+            "Oppure tocca **Rifiuta** per chiudere la proposta senza sondaggio. In **Rifiutare questa proposta?** scrivi, se vuoi, un **Motivo (facoltativo, lo vedrà …)**, poi tocca **Rifiuta**. Il membro che l’ha proposta riceve “Proposta di prova rifiutata” (notifica e push) con il tuo motivo.",
             "Se non fai nulla, la proposta esce dall’elenco dopo il giorno indicato in **Aperta fino a**.",
           ],
         },
@@ -445,7 +446,7 @@ const together: AreaText = {
           rows: [
             {
               devices: ["tablet"],
-              text: "Su un iPad il sondaggio è un composer a schermata unica, **Nuova prova** con “Sondaggio · i membri votano le date”. Schede: **Sessione e organico**, **Orari proposti** (una striscia della settimana colorata in base a quanti membri sono liberi; tocca un giorno per aggiungerlo con gli orari scelti), **Luogo, costo e brani** e **Scadenza del voto e nota**. Un’**Anteprima live** mostra gli orari “Come votano i membri”, con la **Preferita**.",
+              text: "Su un tablet il sondaggio è un composer a schermata unica, **Nuova prova** con “Sondaggio · i membri votano le date”. Schede: **Sessione e organico**, **Orari proposti** (una striscia della settimana colorata in base a quanti membri sono liberi; tocca un giorno per aggiungerlo con gli orari scelti), **Luogo, costo e brani** e **Scadenza del voto e nota**. Un’**Anteprima live** mostra gli orari “Come votano i membri”, con la **Preferita**.",
             },
           ],
         },
@@ -473,8 +474,8 @@ const together: AreaText = {
         {
           type: "list",
           items: [
-            "Solo i membri invitati ricevono la notifica del sondaggio e possono votare. Gli altri della band possono aprire il sondaggio in sola lettura, con l’etichetta **Non invitato**; il server rifiuta i loro voti.",
-            "Gli admin della band vedono sempre il sondaggio. L’admin che lo pubblica è sempre nell’elenco.",
+            "Solo i membri invitati ricevono il sondaggio e possono votare. I membri che lasci fuori non lo ricevono e non possono aprirlo: il server non glielo mostra.",
+            "Gli admin della band vedono sempre il sondaggio. Un admin che non è nell’elenco lo apre in sola lettura, con l’etichetta **Non invitato**. L’admin che lo pubblica è sempre nell’elenco.",
             "Quando confermi una data, nella prova vengono messi solo i membri invitati: anche tu se eri invitato o hai votato. In ogni caso la gestisci tu.",
             "La quota del costo della sala si divide per il numero di persone chiamate a votare.",
           ],
@@ -526,7 +527,7 @@ const together: AreaText = {
           type: "list",
           title: "Cosa vedi mentre voti",
           items: [
-            "Il luogo e la tua quota della sala (“Blackbox Studios · 12 € a testa”) e i brani da provare.",
+            "Il luogo e la tua quota della sala (“Blackbox Studios · $12 a testa”) e i brani da provare.",
             "“{answered} di {total} hanno risposto”, e la scadenza del voto quando c’è.",
             "Sotto **Risposte**, chi ha votato quale data, appena qualcuno ha votato.",
           ],
@@ -632,7 +633,7 @@ const together: AreaText = {
         },
         {
           type: "p",
-          text: "I sondaggi in cui devi ancora votare e le proposte che aspettano un admin compaiono nella Home in **Tocca a te**. Tutte le proposte e i sondaggi aperti sono in cima al **Calendario** sotto **Organizzazione prove ({count})**. Nel **Calendario** seguono il filtro per band.",
+          text: "I sondaggi in cui devi ancora votare compaiono nella Home in **Tocca a te**; lì gli admin vedono anche le proposte mandate dai membri. La tua proposta non è nella Home: la trovi nel **Calendario**. Tutte le proposte e i sondaggi aperti sono in cima al **Calendario** sotto **Organizzazione prove ({count})**. Nel **Calendario** seguono il filtro per band.",
         },
         {
           type: "roles",
@@ -685,7 +686,7 @@ const together: AreaText = {
           type: "devices",
           rows: [
             { devices: ["tablet", "duoBook", "duoLand"], text: "L’elenco e la conversazione aperta stanno affiancati; la chat aperta è evidenziata nell’elenco." },
-            { devices: ["duoClosed", "duoBook", "duoLand"], text: "Su iPhone Duo il campo di ricerca si trova nella barra laterale." },
+            { devices: ["duoClosed", "duoBook", "duoLand"], text: "Su un telefono a doppio schermo il campo di ricerca si trova nella barra laterale." },
           ],
         },
         {
@@ -751,7 +752,7 @@ const together: AreaText = {
           type: "steps",
           title: "Rispondere a un messaggio",
           items: [
-            "Su un telefono o un tablet, scorri il messaggio verso destra. Con il mouse, passaci sopra e fai clic su **Rispondi al messaggio**.",
+            "Su un telefono o un tablet, scorri il messaggio verso destra, oppure tieni premuto il suo fumetto. Con il mouse, passaci sopra e fai clic su **Rispondi al messaggio**.",
             "Il campo di scrittura mostra **Rispondi a …**. Scrivi e invia. Tocca **Annulla risposta** per lasciar perdere.",
           ],
         },
@@ -822,11 +823,11 @@ const together: AreaText = {
           rows: [
             {
               devices: ["tablet", "duoBook", "duoLand"],
-              text: "Con due pannelli (un iPad in orizzontale o un iPhone Duo aperto), un pannello accanto alla conversazione mostra gli orari (**Carico**, **Soundcheck**, **Show**, **Fine**), il luogo, lo stato, **In questa chat · Formazione …/…** e chi è online, con **Apri il gig**.",
+              text: "Con due pannelli (un tablet in orizzontale o un telefono a doppio schermo aperto), un pannello accanto alla conversazione mostra gli orari (**Carico**, **Soundcheck**, **Show**, **Fine**), il luogo, lo stato, **In questa chat · Formazione …/…** e chi è online, con **Apri il gig**.",
             },
           ],
         },
-        { type: "shot", id: "shot-event-chat", caption: "La chat di un evento su iPad, con la striscia dell’evento e il pannello laterale." },
+        { type: "shot", id: "shot-event-chat", caption: "La chat di un evento su un tablet, con la striscia dell’evento e il pannello laterale." },
         {
           type: "note",
           tone: "tip",
@@ -914,7 +915,7 @@ const together: AreaText = {
         {
           type: "steps",
           items: [
-            "Nell’elenco delle chat, scorri la chat verso sinistra e tocca il pulsante di eliminazione. Oppure apri la chat e tocca **Elimina chat** (il cestino) in alto a destra.",
+            "Nell’elenco delle chat, scorri la chat verso sinistra e tocca il pulsante di eliminazione. Oppure apri la chat, tocca **Opzioni** (…) in alto a destra, poi **Elimina chat**.",
             "Conferma con **Elimina**, oppure tocca **Annulla**.",
           ],
         },
@@ -983,8 +984,8 @@ const together: AreaText = {
     },
     {
       q: "Perché un sondaggio dice Non invitato?",
-      a: "L’admin ti ha escluso in **Chi vota**. Puoi leggere il sondaggio, ma votano solo i membri invitati.",
-      roles: ["member"],
+      a: "Sei un admin della band, e l’admin che ha pubblicato il sondaggio ti ha escluso in **Chi vota**. Puoi leggere il sondaggio, ma votano solo i membri invitati. I membri esclusi non vedono affatto il sondaggio.",
+      roles: ["admin"],
     },
     {
       q: "Il sondaggio si chiude alla scadenza del voto?",
@@ -992,7 +993,7 @@ const together: AreaText = {
     },
     {
       q: "I membri vedono quanto costa la sala prove?",
-      a: "Durante un sondaggio vedono solo la loro quota (“12 € a testa”). Il costo totale della sala nella pagina della prova lo vedono solo gli admin.",
+      a: "Durante un sondaggio vedono solo la loro quota (“$12 a testa”). Il costo totale della sala nella pagina della prova lo vedono solo gli admin.",
     },
     {
       q: "Posso scrivere direttamente a un altro membro?",
@@ -1014,7 +1015,7 @@ const together: AreaText = {
     },
     {
       q: "Cosa succede ai messaggi che invio senza connessione?",
-      a: "Non partono. Il testo torna nel campo di scrittura, così puoi inviarlo di nuovo quando sei online.",
+      a: "Aspettano nella chat, con la scritta In attesa di connessione, e partono da soli quando torna la connessione. Un messaggio che il server rifiuta dice Non inviato, con un modo per riprovare.",
     },
     {
       q: "I sostituti possono usare la chat?",

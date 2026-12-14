@@ -60,11 +60,11 @@ const together: AreaText = {
           rows: [
             {
               devices: ["tablet"],
-              text: "No iPad, o assistente é uma tela só com quatro cartões: **Sessão**, **Data e hora**, **Local e custo** e **Foco, nota e tarefas**, mais uma **Prévia ao vivo** “Como a banda vê”. A faixa de datas mostra os **Próximos 7 dias** com quantos membros estão livres em cada dia, **Dos calendários da banda**. Você também pode escrever um **Objetivo / notas (opcional)** para a banda. Toque em **Agendar ensaio** quando o contador de cartões estiver completo.",
+              text: "No tablet, o assistente é uma tela só com quatro cartões: **Sessão**, **Data e hora**, **Local e custo** e **Foco, nota e tarefas**, mais uma **Prévia ao vivo** “Como a banda vê”. A faixa de datas mostra os **Próximos 7 dias** com quantos membros estão livres em cada dia, **Dos calendários da banda**. Você também pode escrever um **Objetivo / notas (opcional)** para a banda. Toque em **Agendar ensaio** quando o contador de cartões estiver completo.",
             },
             {
               devices: ["duoClosed", "duoBook", "duoLaptop", "duoLand"],
-              text: "No iPhone Duo, é usado o assistente de celular. Os botões de fechar e voltar passam para a barra lateral quando ela aparece.",
+              text: "Num celular de duas telas, é usado o assistente de celular. Os botões de fechar e voltar passam para a barra lateral quando ela aparece.",
             },
           ],
         },
@@ -154,7 +154,7 @@ const together: AreaText = {
         {
           type: "note",
           tone: "tip",
-          text: "Ensaios passados são editados do mesmo jeito, também no iPad. Os membros veem a página sem lápis e sem **EDITAR**.",
+          text: "Ensaios passados são editados do mesmo jeito, também no tablet. Os membros veem a página sem lápis e sem **EDITAR**.",
         },
       ],
     },
@@ -215,7 +215,7 @@ const together: AreaText = {
         },
         {
           type: "devices",
-          rows: [{ devices: ["tablet"], text: "No iPad, a tela de criação única tem o próprio botão de salvar como rascunho no cabeçalho." }],
+          rows: [{ devices: ["tablet"], text: "No tablet, a tela de criação única tem o próprio botão de salvar como rascunho no cabeçalho." }],
         },
       ],
     },
@@ -230,7 +230,7 @@ const together: AreaText = {
       body: [
         {
           type: "p",
-          text: "Quando você define uma **Recorrência** diferente de **Uma vez**, o BandWith salva um único ensaio com uma regra de repetição. As próximas datas aparecem no calendário cerca de quatro meses à frente, até 24 datas.",
+          text: "Quando você define uma **Recorrência** diferente de **Uma vez**, o BandWith salva um único ensaio com uma regra de repetição. A lista **Próximos** mostra as próximas datas dele, até 24; a grade do mês mostra mais, até dois anos à frente.",
         },
         {
           type: "table",
@@ -268,6 +268,7 @@ const together: AreaText = {
             "**Você vem?**: o cartão de resposta para os membros convidados (veja [[answer-a-rehearsal-invite]]).",
             "**Abrir o Live**, o botão de play no canto superior direito (na barra lateral num aparelho de duas telas), nos ensaios futuros (no dia do ensaio é o botão grande embaixo): as músicas em foco com letra, acordes e clique, com o admin guiando. Veja [[stage-mode]].",
             "Blocos de horário: **INÍCIO**, **FIM** e **SALA**.",
+            "**Cabine**, abaixo das músicas em foco (admins): deixe um membro tocar o áudio das músicas e mover a tela de todos só neste ensaio. Veja [[stage-manager]].",
             "**PRESENÇA**: quem foi convidado e o que respondeu.",
             "**MÚSICAS EM FOCO**: até oito músicas, com **+ {count} MAIS** e **SETLIST** para ver a lista completa.",
             "**NOTAS**: a nota do ensaio, quando houver.",
@@ -287,7 +288,7 @@ const together: AreaText = {
         {
           type: "note",
           tone: "privacy",
-          text: "O custo total da sala é dinheiro da banda e fica com os admins. Durante uma enquete, os membros veem só a parte deles (“€ 12 cada um”).",
+          text: "O custo total da sala é dinheiro da banda e fica com os admins. Durante uma enquete, os membros veem só a parte deles (“$12 cada um”).",
         },
       ],
     },
@@ -326,7 +327,7 @@ const together: AreaText = {
         },
         {
           type: "devices",
-          rows: [{ devices: ["duoClosed", "duoBook", "duoLand"], text: "No iPhone Duo, **Opções** fica na barra lateral com as outras ações do cabeçalho." }],
+          rows: [{ devices: ["duoClosed", "duoBook", "duoLand"], text: "Num celular de duas telas, **Opções** fica na barra lateral com as outras ações do cabeçalho." }],
         },
       ],
     },
@@ -352,7 +353,7 @@ const together: AreaText = {
         },
         {
           type: "p",
-          text: "Os admins da banda recebem uma notificação “Nova proposta de ensaio” e um push. Na sua tela Início e no **Calendário**, a proposta aparece como **Sua proposta de ensaio** com **Aguarda admin** e **Aberta até** o seu último dia: o último dos seus dias preferidos na semana seguinte, ou 7 dias se você não escolheu nenhum. Ela fica até um admin transformá-la em enquete ou recusá-la, ou até esse dia passar: aí sai de todas as listas.",
+          text: "Os admins da banda recebem uma notificação “Nova proposta de ensaio” e um push. No **Calendário**, a proposta aparece como **Sua proposta de ensaio** com **Aguarda admin** e **Aberta até** o seu último dia: o último dos seus dias preferidos na semana seguinte, ou 7 dias se você não escolheu nenhum. Ela fica até um admin transformá-la em enquete ou recusá-la, ou até esse dia passar: aí sai de todas as listas.",
         },
         {
           type: "note",
@@ -386,7 +387,7 @@ const together: AreaText = {
             "Encontre a proposta na tela Início, em **Sua vez** (**Proposta de ensaio**), ou no **Calendário**, em **Organização de ensaios**. O cartão dela no Calendário mostra **Proposta de ensaio de um membro**, **Proposta de**, os **Dias preferidos** e a nota. Você também pode abri-la pela notificação “Nova proposta de ensaio”.",
             "Toque no cartão da proposta, ou no seu botão **Criar enquete** (na janela da notificação: **Criar enquete a partir da proposta**). O criador de enquetes abre com o tema como título, a nota e os dias preferidos já selecionados.",
             "Adicione horários e publique como em [[create-a-rehearsal-poll]].",
-            "Ou toque em **Recusar** para fechar a proposta sem enquete. Em **Recusar esta proposta?**, digite se quiser um **Motivo** e toque em **Recusar**. O membro que a fez recebe “Proposta de ensaio recusada” (notificação e push) com o seu motivo.",
+            "Ou toque em **Recusar** para fechar a proposta sem enquete. Em **Recusar esta proposta?**, digite se quiser um **Motivo (opcional, … vai ver)** e toque em **Recusar**. O membro que a fez recebe “Proposta de ensaio recusada” (notificação e push) com o seu motivo.",
             "Se você não fizer nada, a proposta sai da lista depois do dia mostrado em **Aberta até**.",
           ],
         },
@@ -445,7 +446,7 @@ const together: AreaText = {
           rows: [
             {
               devices: ["tablet"],
-              text: "No iPad, a enquete é uma tela de criação única, **Novo ensaio** com “Enquete · os membros votam nas datas”. Cartões: **Sessão e elenco**, **Horários propostos** (uma faixa da semana colorida conforme quantos membros estão livres; toque num dia para adicioná-lo com os horários escolhidos), **Local, custo e músicas** e **Prazo de votação e nota**. Uma **Prévia ao vivo** mostra os horários “Como os membros votam”, com a **Favorita**.",
+              text: "No tablet, a enquete é uma tela de criação única, **Novo ensaio** com “Enquete · os membros votam nas datas”. Cartões: **Sessão e elenco**, **Horários propostos** (uma faixa da semana colorida conforme quantos membros estão livres; toque num dia para adicioná-lo com os horários escolhidos), **Local, custo e músicas** e **Prazo de votação e nota**. Uma **Prévia ao vivo** mostra os horários “Como os membros votam”, com a **Favorita**.",
             },
           ],
         },
@@ -473,8 +474,8 @@ const together: AreaText = {
         {
           type: "list",
           items: [
-            "Só os membros convidados recebem a notificação da enquete e podem votar. Os outros da banda podem abrir a enquete só para leitura, marcada como **Não convidado**; o servidor recusa os votos deles.",
-            "Os admins da banda sempre veem a enquete. O admin que a publica está sempre na lista.",
+            "Só os membros convidados recebem a enquete e podem votar. Os membros que você deixa de fora não a recebem e não conseguem abri-la: o servidor não a mostra a eles.",
+            "Os admins da banda sempre veem a enquete. Um admin que não está na lista a abre só para leitura, marcada como **Não convidado**. O admin que a publica está sempre na lista.",
             "Quando você fixa uma data, só os membros convidados entram no ensaio: você também, se foi convidado ou votou. De qualquer forma, quem gerencia é você.",
             "A parte do custo da sala é dividida pelo número de pessoas chamadas a votar.",
           ],
@@ -526,7 +527,7 @@ const together: AreaText = {
           type: "list",
           title: "O que você vê ao votar",
           items: [
-            "O lugar e a sua parte da sala (“Blackbox Studios · € 12 cada um”) e as músicas em foco.",
+            "O lugar e a sua parte da sala (“Blackbox Studios · $12 cada um”) e as músicas em foco.",
             "“{answered} de {total} responderam” e o prazo de votação, quando houver.",
             "Em **Respostas**, quem votou em qual data, assim que alguém tiver votado.",
           ],
@@ -632,7 +633,7 @@ const together: AreaText = {
         },
         {
           type: "p",
-          text: "As enquetes em que você ainda precisa votar e as propostas que esperam um admin aparecem na tela Início, em **Sua vez**. Todas as propostas e enquetes abertas ficam no alto do **Calendário**, em **Organização de ensaios ({count})**. No **Calendário**, elas seguem o filtro de banda.",
+          text: "As enquetes em que você ainda precisa votar aparecem na tela Início, em **Sua vez**; os admins também veem ali as propostas enviadas pelos membros. A sua própria proposta não fica na tela Início: procure-a no **Calendário**. Todas as propostas e enquetes abertas ficam no alto do **Calendário**, em **Organização de ensaios ({count})**. No **Calendário**, elas seguem o filtro de banda.",
         },
         {
           type: "roles",
@@ -685,7 +686,7 @@ const together: AreaText = {
           type: "devices",
           rows: [
             { devices: ["tablet", "duoBook", "duoLand"], text: "A lista e a conversa aberta ficam lado a lado; a conversa aberta fica destacada na lista." },
-            { devices: ["duoClosed", "duoBook", "duoLand"], text: "No iPhone Duo, o campo de busca fica na barra lateral." },
+            { devices: ["duoClosed", "duoBook", "duoLand"], text: "Num celular de duas telas, o campo de busca fica na barra lateral." },
           ],
         },
         {
@@ -751,7 +752,7 @@ const together: AreaText = {
           type: "steps",
           title: "Responder a uma mensagem",
           items: [
-            "No celular ou tablet, deslize a mensagem para a direita. Com mouse, passe o cursor sobre ela e clique em **Responder à mensagem**.",
+            "No celular ou tablet, deslize a mensagem para a direita, ou mantenha o balão pressionado. Com mouse, passe o cursor sobre ela e clique em **Responder à mensagem**.",
             "O campo de texto mostra **Respondendo a …**. Digite e envie. Toque em **Cancelar resposta** para desistir.",
           ],
         },
@@ -822,11 +823,11 @@ const together: AreaText = {
           rows: [
             {
               devices: ["tablet", "duoBook", "duoLand"],
-              text: "Com dois painéis (um iPad na horizontal ou o iPhone Duo aberto), um painel de contexto ao lado da conversa mostra os horários (**Montagem**, **Passagem de som**, **Show**, **Fim**), o lugar, o status, **Neste chat · Formação …/…** e quem está online, com **Abrir o show**.",
+              text: "Com dois painéis (um tablet na horizontal ou um celular de duas telas aberto), um painel de contexto ao lado da conversa mostra os horários (**Montagem**, **Passagem de som**, **Show**, **Fim**), o lugar, o status, **Neste chat · Formação …/…** e quem está online, com **Abrir o show**.",
             },
           ],
         },
-        { type: "shot", id: "shot-event-chat", caption: "Uma conversa de evento no iPad com a faixa do evento e o painel de contexto." },
+        { type: "shot", id: "shot-event-chat", caption: "Uma conversa de evento num tablet com a faixa do evento e o painel de contexto." },
         {
           type: "note",
           tone: "tip",
@@ -914,7 +915,7 @@ const together: AreaText = {
         {
           type: "steps",
           items: [
-            "Na lista de conversas, deslize a conversa para a esquerda e toque no botão de excluir. Ou abra a conversa e toque em **Excluir conversa** (a lixeira) no canto superior direito.",
+            "Na lista de conversas, deslize a conversa para a esquerda e toque no botão de excluir. Ou abra a conversa, toque em **Opções** (…) no canto superior direito e depois em **Excluir conversa**.",
             "Confirme com **Excluir** ou toque em **Cancelar**.",
           ],
         },
@@ -983,8 +984,8 @@ const together: AreaText = {
     },
     {
       q: "Por que uma enquete diz Não convidado?",
-      a: "O admin deixou você de fora em **Quem vota**. Você pode ler a enquete, mas só os membros convidados votam nela.",
-      roles: ["member"],
+      a: "Você é admin da banda, e o admin que publicou a enquete deixou você de fora em **Quem vota**. Você pode ler a enquete, mas só os membros convidados votam nela. Os membros que ficaram de fora nem veem a enquete.",
+      roles: ["admin"],
     },
     {
       q: "A enquete fecha no prazo de votação?",
@@ -992,7 +993,7 @@ const together: AreaText = {
     },
     {
       q: "Os membros podem ver quanto custa a sala de ensaio?",
-      a: "Durante uma enquete, eles veem só a parte deles (“€ 12 cada um”). O custo total do estúdio na página do ensaio aparece só para os admins.",
+      a: "Durante uma enquete, eles veem só a parte deles (“$12 cada um”). O custo total do estúdio na página do ensaio aparece só para os admins.",
     },
     {
       q: "Posso mandar mensagem direta para outro membro?",
@@ -1014,7 +1015,7 @@ const together: AreaText = {
     },
     {
       q: "O que acontece com as mensagens que envio sem conexão?",
-      a: "Elas não são enviadas. O texto volta para o campo de texto para você enviar de novo quando estiver online.",
+      a: "Elas esperam na conversa, marcadas como Aguardando conexão, e são enviadas sozinhas quando a conexão volta. Uma mensagem que o servidor recusa diz Não enviada, com um jeito de tentar de novo.",
     },
     {
       q: "Os substitutos podem usar o chat?",

@@ -64,7 +64,7 @@ export const liveV2Articles: Article[] = [
           { devices: ["phone", "phoneLand", "duoClosed"], text: "The strip, the song and the buttons, as described above." },
           {
             devices: ["tablet", "web", "duoBook"],
-            text: "On a wide screen in landscape and on the Duo open as a book, a column beside the song holds the venue, **Setlist** with every song (the current one highlighted, the next one ringed with its start cue under it), the chord to play now and the next one in big type, where the band is (“Verse 1 · Bar 7”) and a map of the sections. Tap a song in the column to go to it. A title row over the song says **Leading**, **Following**, **Looking** or **On your own**. **Options** moves to the end of the bottom row.",
+            text: "On a wide screen in landscape and on a dual-screen phone open as a book, a column beside the song holds the venue, **Setlist** with every song (the current one highlighted, the next one ringed with its start cue under it), the chord to play now and the next one in big type, where the band is (“Verse 1 · Bar 7”) and a map of the sections. Tap a song in the column to go to it. A title row over the song says **Leading**, **Following**, **Looking** or **On your own**. **Options** moves to the end of the bottom row.",
           },
           {
             devices: ["tablet"],
@@ -105,7 +105,7 @@ export const liveV2Articles: Article[] = [
           ["**Moving highlight**", "On, the chord to play now lights up while the band plays. Off hides it on this device (see [[live-v2-chords-on-the-beat]])."],
           ["**Show the next chord**", "**Off**, **½ beat** or **1 beat**: how early the next chord is outlined, on this device."],
           ["**Connection**", "**Internet** and **Bluetooth**: a lit dot means that link to the band works now."],
-          ["**For rehearsals**", "**Click** and **Count-in** open the click and the count-in options (see [[stage-click]] and [[count-in]])."],
+          ["**For rehearsals**", "**Click** starts or stops the click. **Count-in** opens the count-in options (see [[stage-click]] and [[count-in]])."],
           ["**While the song plays**", "The leader's **Hold** and **Tap tempo**, shown while the band plays the song (see [[live-v2-lead-a-song]])."],
           ["Your notes", "The switch and the buttons for your own notes on this song (see [[my-notes-and-files]])."],
           ["**Stage manager: play audio here**", "Admins, and the member named stage manager for the event: makes this device the one that plays the songs' audio (see [[stage-manager]]). Once it plays, its controls are on the screen again."],
@@ -240,7 +240,7 @@ export const liveV2Articles: Article[] = [
         type: "list",
         items: [
           "Chords written as a row at the top of a section, for example ♪ [Am] [F] [C] [G], are that section's progression: they repeat bar by bar under the sung lines, and the row stays softly lit while it plays. Bar lines (|) or a wider gap mark the bars; with neither, each chord is one bar.",
-          "A row with nothing sung after it, such as an intro or a solo, plays its bars as many times as its **x2**, **(x3)** or **repeat** says. Words like **to top** or **D.C.** are shown, not played.",
+          "A row with nothing sung after it, such as an intro or a solo, plays its bars as many times as its “x2”, “(x3)” or “repeat” says. Words like “to top” or “D.C.” are shown, not played.",
           "A section written with no chords of its own, such as a second verse, plays the row of the last section of the same kind. Its chord shows in **Big chords** and beside the song on wide screens; nothing lights in the other section.",
           "The next chord is outlined a little early, so you see the change coming. A repeat of the chord being played is not outlined.",
           "Choose how early in **Options**, under **Show the next chord**: **Off**, **½ beat** or **1 beat**. It starts on **½ beat**.",
@@ -329,7 +329,7 @@ export const liveV2Articles: Article[] = [
         type: "devices",
         rows: [
           { devices: ["tablet", "web", "duoBook"], text: "In landscape, the start cue also sits under the next song in the setlist column." },
-          { devices: ["tablet", "duoLaptop"], text: "On an upright tablet and on the Duo's flat half, the next song's cue is on the deck all through the song: a filled **You start** card when it is yours, one line otherwise." },
+          { devices: ["tablet", "duoLaptop"], text: "On an upright tablet and on the flat half of a dual-screen phone folded like a laptop, the next song's cue is on the deck all through the song: a filled **You start** card when it is yours, one line otherwise." },
         ],
       },
     ],
@@ -522,7 +522,7 @@ export const liveV2Articles: Article[] = [
       {
         type: "steps",
         title: "Tap along with the track",
-        items: ["Tap **Play**. On the big button you see the next line to tap. On the iPhone Duo in Laptop pose, the lines are on the upper half and the buttons on the lower half, under your hands.", "Tap the button as each line starts. A chord row with nothing sung after it, such as an intro or a solo, is tapped when its chords start; a row with sung lines after it starts with them.", "Tapped too early? **Undo** takes the last tap back. Lost your place? **Back 5 s** moves the track back and drops the lines tapped after that point. **Start over** clears them all.", "When every line is tapped, tap **Save**."],
+        items: ["Tap **Play**. On the big button you see the next line to tap. On a dual-screen device folded like a laptop, the lines are on the upper half and the buttons on the lower half, under your hands.", "Tap the button as each line starts. A chord row with nothing sung after it, such as an intro or a solo, is tapped when its chords start; a row with sung lines after it starts with them.", "Tapped too early? **Undo** takes the last tap back. Lost your place? **Back 5 s** moves the track back and drops the lines tapped after that point. **Start over** clears them all.", "When every line is tapped, tap **Save**."],
       },
       { type: "shot", id: "live-v2-sync-lines", caption: "Sync lines while the track plays: three lines tapped, the next one on the big button." },
       {

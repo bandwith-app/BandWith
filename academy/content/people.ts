@@ -38,11 +38,11 @@ const people: AreaModule = {
           type: 'list',
           title: 'What you see',
           items: [
-            'Three counters: **Total**, **Admins** and **Members**.',
+            'A line under the title with the size of the band, such as “5 members · 1 admin”. A dual-screen phone folded like a laptop shows three counters instead: **Total**, **Admins** and **Members**.',
             'One row per person: photo or initials, name (the stage name when one is set), instrument and role (**Admin** or **Member**).',
             'Tap a row to open that person’s page. See [[member-detail]].',
             'Tap **⋯** (**Actions for {name}**) on a row for a short menu: **Email**; on your own row **Leave band**; for admins, on other people’s rows, **Make admin** or **Make member** and **Remove from band**.',
-            'Admins also see the **Invite member** button (top right and at the bottom) and, under the list, the **Deputies** section. See [[deputies]].',
+            'Admins also see the **Invite member** button at the bottom and, under the list, the **Deputies** section. See [[deputies]].',
           ],
         },
         {
@@ -52,7 +52,7 @@ const people: AreaModule = {
             { role: 'member', text: 'Sees everyone and their contact details, and can email them. No invite button, no role changes, no deputies list.' },
           ],
         },
-        { type: 'shot', id: 'people-band-members', caption: 'Band members as an admin: counters, the lineup and the Invite member button.' },
+        { type: 'shot', id: 'people-band-members', caption: 'Band members as an admin: the size of the band, the lineup and the Invite member button.' },
         {
           type: 'devices',
           rows: [
@@ -78,7 +78,7 @@ const people: AreaModule = {
         {
           type: 'steps',
           items: [
-            'On **Band members**, tap **Invite member** (the + at the top right or the button at the bottom).',
+            'On **Band members**, tap **Invite member** at the bottom.',
             'Type at least 3 characters of a name or an email address in the search field.',
             'If the person is already on BandWith, they appear under **Found in BandWith**. Tap **Invite** next to them.',
             'If nobody is found, type their full email address and tap **Invite {email}**.',
@@ -92,7 +92,7 @@ const people: AreaModule = {
           items: [
             'Existing user: they get a notification and a **Band invite** card the next time they open BandWith. You see “Invite sent to {name}”.',
             'New person: BandWith emails the invite when it can. You see “Invite emailed to {name}” or, without an email, “Invite created for {name}. Share it so they can join.”',
-            'An invite is valid for 7 days. When 2 days or less are left, the invited address gets one reminder email. If it runs out, you get an email.',
+            'An invite is valid for 7 days. On day 7, if it is still open, BandWith renews it once by itself for 7 more days and sends the invited address one reminder email. If it runs out after that, on day 14, you get an email.',
             'Inviting the same address again renews the invite for another 7 days.',
             'When they join, everyone in the band gets “{name} joined {band}”.',
           ],
@@ -101,7 +101,7 @@ const people: AreaModule = {
           type: 'list',
           title: 'See who hasn’t joined yet',
           items: [
-            'Admins see open invites on **Band members** under **Invited**: the email, the role and **Not accepted yet**, **Expired** or **Declined**.',
+            'Admins see open invites on **Band members** under **Invited**: the person’s name with a partly hidden email when they already use BandWith (the full email for someone new), the role and **Not accepted yet**, **Expired** or **Declined**.',
             'Tap the ⋯ next to an invite, then **Send again**: the invite gets 7 more days and goes out again. For an expired or declined invite the button is **Invite again**.',
             '**Copy link** copies the invite link, so you can send it yourself to someone new to BandWith.',
             '**Cancel invite**, then **Yes, cancel it**: the link and the code stop working.',
@@ -139,6 +139,7 @@ const people: AreaModule = {
             'Create your account or sign in with the email address the invite was sent to. You are in the band as soon as the account is ready.',
           ],
         },
+        { type: 'p', text: 'Signed up without the link? When the app asks what brings you here, tap **Join my band**: paste the code under **Invite code or link**, or tap **Ask my bandleader** to send them a ready message. An invite sent to your email shows up there by itself; **Check again** looks for it.' },
         {
           type: 'list',
           title: 'If it doesn’t work',
@@ -168,7 +169,7 @@ const people: AreaModule = {
           ],
         },
         { type: 'note', tone: 'warning', text: 'A band needs at least one admin. The app won’t let you remove the last admin or turn them into a member: “A band needs at least one admin. Make someone else admin first.” The same rule blocks deleting your account while you are the only admin of a band.' },
-        { type: 'p', text: 'An admin can make anyone in the band admin. When the band’s plan has no room for another admin, **Make admin** is greyed out and says how many admins the plan has room for.' },
+        { type: 'p', text: 'An admin can make anyone in the band admin.' },
         { type: 'p', text: 'For the full list of data each role can read, see [[who-sees-what]].' },
       ],
     },
@@ -489,7 +490,7 @@ const people: AreaModule = {
             '“This link doesn’t work.” The band unlinked the deputy or the link is wrong. Ask the band to send the request again.',
           ],
         },
-        { type: 'note', tone: 'privacy', text: 'The link is the key: anyone who has it can answer. If it reached the wrong person, an admin can unlink the deputy, which replaces every link ([[unlink-a-deputy]]).' },
+        { type: 'note', tone: 'privacy', text: 'The link is the key: anyone who has it can answer. If it reached the wrong person, an admin can unlink the deputy, which replaces every link ([[unlink-a-deputy]]). For a deputy with no BandWith account, the admin opens the deputy and taps **Revoke sent links**.' },
       ],
     },
     {
@@ -553,7 +554,7 @@ const people: AreaModule = {
           ],
         },
         { type: 'p', text: 'Open requests come first; closed ones are under **Past and closed**. Requests show from 30 days ago on. The line at the top lists “Bands that call you as a deputy”.' },
-        { type: 'p', text: '**Subscribe to my gigs** adds a calendar feed of your confirmed gigs with that band. It follows every change and marks cancelled gigs, so your calendar stays right without opening BandWith.' },
+        { type: 'p', text: '**Subscribe to my gigs** adds a calendar feed of your confirmed gigs with that band. It follows every change and marks canceled gigs, so your calendar stays right without opening BandWith.' },
         { type: 'shot', id: 'people-deputy-gigs', caption: 'Deputy gigs: a request from another band waiting for an answer.' },
         {
           type: 'devices',
@@ -613,7 +614,7 @@ const people: AreaModule = {
             ['A new request, or **Ask in the app** again', 'Linked deputy', '“{band}: can you play?”'],
             ['**Recap in the app** after a yes', 'Linked deputy', '“You’re confirmed: {gig}”'],
             ['Date, times or venue change after they answered', 'Linked deputy', '“{gig} has changed”, with what changed and “Still OK?”'],
-            ['The gig is cancelled', 'Linked deputy', '“{gig} is cancelled”'],
+            ['The gig is canceled', 'Linked deputy', '“{gig} is cancelled”'],
             ['The admin cancels the request', 'Linked deputy', '“{band} no longer needs you”'],
           ],
         },
@@ -636,8 +637,8 @@ const people: AreaModule = {
           type: 'steps',
           title: 'Open it',
           items: [
-            'Admins: on Home, under **Quick Actions**, tap **Gear list**.',
-            'Everyone: tap your avatar, then the **Gear & inventory** tile under **Band assets & workflows**.',
+            'On Home, under **Quick Actions**, tap **Gear list**.',
+            'Or tap your avatar, then the **Gear & inventory** tile under **Band assets & workflows**.',
           ],
         },
         {
@@ -647,7 +648,7 @@ const people: AreaModule = {
             'Two tabs: **Items** and **Kits** ([[gear-kits]]).',
             'A search field (**Search equipment, mics, cables…**) and category chips with counts: **All**, **Instruments**, **Cables**, **Microphones**, **Speakers**, **Stands**, **Lighting**, **Cases**, the band’s own categories, then **Other**.',
             'Each item: name, status dot, and a line with “Personal · {name}” for someone’s own gear, the category, “qty {count}” and the location.',
-            'Items you may change have an edit and a delete button. Items you can’t change show a lock instead, and a note under the list says who can change them.',
+            'Items you may change have a **⋯** menu with **Edit** and **Delete item**. Items you can’t change show a lock instead, and a note under the list says who can change them.',
           ],
         },
         {
@@ -680,7 +681,7 @@ const people: AreaModule = {
         {
           type: 'steps',
           items: [
-            'On **Gear & inventory**, tap **Add equipment** (admins) or **Add my gear** (members), or the + at the top right.',
+            'On **Gear & inventory**, tap **Add equipment** (admins) or **Add my gear** (members).',
             'Type the **Item name**, for example “Shure SM58”.',
             'Admins: under **Belongs to**, pick **The band** or **Me (personal)**. Members’ items are always theirs.',
             'Pick a **Category** and a **Status**, set the **Quantity**, and fill in **Location / who has it**.',
@@ -871,11 +872,11 @@ const people: AreaModule = {
     { q: 'Can members see what the others are paid?', a: 'No. A member sees only their own fee on each gig and their own yearly totals. Admins see everyone’s.' },
     { q: 'How do I leave a band?', a: 'On **Band members**, tap **⋯** on your own row, then **Leave band** and confirm. An admin can leave while the band has another admin. See [[leave-a-band]].', roles: ['admin', 'member'] },
     { q: 'Why can’t I remove the last admin?', a: 'Every band needs at least one admin. Make someone else admin first, then change or remove the first one.', roles: ['admin'] },
-    { q: 'How long is an invite valid?', a: '7 days. The invited address gets a reminder when 2 days are left. Inviting the same address again renews it.', roles: ['admin'] },
+    { q: 'How long is an invite valid?', a: '7 days. On day 7 it is renewed once by itself for 7 more days, with one reminder to the invited address. Inviting the same address again renews it too.', roles: ['admin'] },
     { q: 'The person I invited says the invite doesn’t work.', a: 'They must sign in with the exact email address you invited. If it expired, invite them again.', roles: ['admin'] },
     { q: 'Does a deputy need the app?', a: 'No. The request link opens a web page where they answer in one tap. With the app they get notifications and see all their requests in Deputy gigs.' },
     { q: 'Can a deputy see the gig price or the client?', a: 'No. A deputy sees only the logistics, their role and the fee offered to them. The street address appears after they say yes.' },
-    { q: 'The wrong person opened a deputy link. What do I do?', a: 'Open the deputy on Band members, tap Unlink account and confirm. All old links stop working; send the next request by message.', roles: ['admin'] },
+    { q: 'The wrong person opened a deputy link. What do I do?', a: 'Open the deputy on Band members, tap Unlink account and confirm (for a deputy with no account, Revoke sent links). All old links stop working; send the next request by message.', roles: ['admin'] },
     { q: 'Can members add gear?', a: 'Yes, their own personal gear with Add my gear. They can change or delete only that. The band’s gear is managed by admins.', roles: ['member'] },
     { q: 'Do members see deputies?', a: 'No. The deputies list and the requests are admin-only.' },
     { q: 'Where do I change the band logo?', a: 'Account Hub, current band card, Edit, Band logo. It also goes on your quote PDFs.', roles: ['admin'] },

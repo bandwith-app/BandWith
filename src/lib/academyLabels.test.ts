@@ -49,6 +49,15 @@ const CHECKED = [
   'invoice-and-receipt',
   'money-overview',
   'exports-and-year-end',
+  // Audit of 12-13: the Live guides describe the screen everyone has now.
+  'stage-mode',
+  'stage-mode-on-devices',
+  'live-v2-screen',
+  'live-v2-options',
+  'live-v2-chords-on-the-beat',
+  'live-v2-up-next',
+  'live-v2-sync-lines',
+  'payouts-due',
 ];
 
 /**
@@ -61,6 +70,7 @@ const BUILT_IN_CODE = new Set([
   'Zelle', // statementPdf.ts payoutMethodLabels: brand names, the same in every language
   'Venmo',
   'PayPal',
+  '48V', // InputListEditor: the switch reads 48V in every language (its aria-label is “48V phantom power”)
 ]);
 
 const ACADEMY: Record<string, AreaText[]> = { it: it_, es, fr, de, pt };

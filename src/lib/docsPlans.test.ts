@@ -135,9 +135,9 @@ describe('always-shown texts about plans', () => {
     expect(bad).toEqual([]);
   });
 
-  it('Settings lists Plan among its sections', () => {
+  it('Settings lists the band’s plan card among its sections', () => {
     const settings = ALL_AREAS.flatMap((m) => m.articles).find((a) => a.id === 'settings-overview')!;
     const table = settings.body.find((b) => b.type === 'table') as Extract<Block, { type: 'table' }>;
-    expect(table.rows.map((r) => r[0])).toContain('**Plan**');
+    expect(table.rows.map((r) => r[0])).toContain('**Your band’s plan**');
   });
 });
