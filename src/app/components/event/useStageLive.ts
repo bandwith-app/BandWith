@@ -1265,11 +1265,11 @@ export function useStageLive<T extends LiveSongRef>({ eventId, setlistId, songs,
       if (isLeader) {
         void channelRef.current?.send({ type: 'broadcast', event: PLAYHEAD_EVENT, payload: state });
         blePublishLive(PLAYHEAD_EVENT, state);
-        // Play on a song the leader never sent (it opened Live and pressed Play): its song goes out
-        // as a state too. Followers come back to a state after a long drop, or over Bluetooth, where
-        // a playhead alone is not trusted to pick the song (follow-up 12-14).
-        const last = lastRef.current;
-        if (state.on && state.songId && !(last?.from === clientId && last.songId === state.songId)) {
+        // Play on a song no state carries yet (the leader opened Live and pressed Play): its song goes
+        // out as a state too. Followers come back to a state after a long drop, or over Bluetooth, where
+        // a playhead alone is not trusted to pick the song (follow-up 12-14). The song only: on the
+        // song another leader already sent, Play must not take the lead from it (review on #586).
+        if (state.on && state.songId && lastRef.current?.songId !== state.songId) {
           send({ songId: state.songId, order });
         }
       }
