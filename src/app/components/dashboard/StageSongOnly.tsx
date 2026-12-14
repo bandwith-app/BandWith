@@ -165,7 +165,12 @@ export const StageSongOnly: React.FC<{
             aria-label={t('Previous song')}
             className="flex items-center justify-center gap-2 min-h-14 min-w-0 rounded-[20px] bg-white/10 text-white bw-button-sm disabled:opacity-40"
           >
-            <ChevronLeft className="w-6 h-6 shrink-0" /> <span className="truncate">{t('Prev')}</span>
+            {/* The word shows whole beside the chevron, or wraps to a second row the button clips: never
+                "PR…" (a 390 pt phone once Count in joined the bar, 12-14). The button keeps its name. */}
+            <span className={STEP_ROW}>
+              <ChevronLeft className="w-6 h-6 shrink-0" />
+              <span className="whitespace-nowrap">{t('Prev')}</span>
+            </span>
           </button>
           {click}
           <button
@@ -179,7 +184,11 @@ export const StageSongOnly: React.FC<{
             className="flex items-center justify-center gap-2 min-h-14 min-w-0 rounded-[20px] text-black bw-button-sm disabled:opacity-40"
             style={{ backgroundColor: accent }}
           >
-            <span className="truncate">{t('Next')}</span> <ChevronRight className="w-6 h-6 shrink-0" />
+            {/* Chevron first, drawn last (row-reverse): when the word doesn't fit, the word wraps away, not the chevron. */}
+            <span className={cn(STEP_ROW, 'flex-row-reverse')}>
+              <ChevronRight className="w-6 h-6 shrink-0" />
+              <span className="whitespace-nowrap">{t('Next')}</span>
+            </span>
           </button>
         </div>
       </div>
@@ -188,6 +197,9 @@ export const StageSongOnly: React.FC<{
   );
   return typeof document === 'undefined' ? node : createPortal(node, document.body);
 };
+
+/** Prev / Next content: one 24 px row; what doesn't fit wraps below it and is clipped. */
+const STEP_ROW = 'flex flex-wrap content-start items-center justify-center gap-x-2 h-6 min-w-0 overflow-hidden';
 
 /** The song inside FollowArea when Follow the tempo is there. */
 const FollowSlot: React.FC<{ follow?: FollowTempo; accent: string; children: React.ReactNode }> = ({ follow, accent, children }) =>

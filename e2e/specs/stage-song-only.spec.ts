@@ -103,6 +103,40 @@ async function expectSongOnly(app: App, song: string, text: RegExp) {
     await expectOffFolds(b, names[i] ?? 'control');
   }
   await expectOffFolds(view.locator('[data-song-only-body]'), 'the song');
+  await expectWholeLabels(view, [app.t('Previous song'), app.t('Next song')]);
+}
+
+/**
+ * 12-14: on a 390 pt phone Prev and Next read "PR…" and "NE…" once Count in joined the bar.
+ * A label is never cut: it shows whole beside its chevron, or not at all (the button keeps its
+ * name for the reader and its chevron for the eye).
+ */
+async function expectWholeLabels(view: Locator, stepNames: string[]) {
+  const labels = await view.locator('button').evaluateAll((all, names) =>
+    all.filter((b) => names.includes(b.getAttribute('aria-label') ?? '')).map((b) => {
+      // The word: the innermost element with text (its row clips what doesn't fit beside the chevron).
+      const label = [...b.querySelectorAll('span')].find((x) => !x.querySelector('span') && x.textContent?.trim()) as HTMLElement | undefined;
+      const chevron = b.querySelector('svg')!.getBoundingClientRect();
+      const box = b.getBoundingClientRect();
+      const clip = (label!.parentElement as HTMLElement).getBoundingClientRect();
+      const r = label!.getBoundingClientRect();
+      const shown = r.top >= clip.top - 0.5 && r.bottom <= clip.bottom + 0.5;
+      return {
+        name: b.getAttribute('aria-label'),
+        text: label!.textContent,
+        shown,
+        hidden: r.top >= clip.bottom - 0.5,
+        cut: label!.scrollWidth > label!.clientWidth + 1 || r.left < box.left - 0.5 || r.right > box.right + 0.5,
+        chevron: chevron.width > 0 && chevron.left >= box.left && chevron.right <= box.right,
+      };
+    }), stepNames);
+  expect(labels).toHaveLength(2);
+  for (const l of labels) {
+    expect(l.chevron, `${l.name}: its chevron shows`).toBe(true);
+    expect(l.shown || l.hidden, `${l.name}: "${l.text}" shows whole or not at all`).toBe(true);
+    if (l.shown) expect(l.cut, `${l.name}: "${l.text}" is not cut`).toBe(false);
+  }
+  return labels;
 }
 
 /** The one way in: the header's Full screen (in Laptop pose the rail's). */
