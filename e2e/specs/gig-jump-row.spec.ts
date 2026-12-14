@@ -39,10 +39,10 @@ const putTitle = (app: App, title: string, at: number) =>
   }, [title, at] as const);
 /** Waits for the jump's smooth scroll to stop. */
 const settled = async (app: App) => {
-  await app.page.waitForTimeout(200); // let the smooth scroll start
+  await app.page.waitForTimeout(300); // let the smooth scroll start
   await expect.poll(async () => {
     const a = await scroller(app).evaluate((el) => el.scrollTop);
-    await app.page.waitForTimeout(150);
+    await app.page.waitForTimeout(500);
     return (await scroller(app).evaluate((el) => el.scrollTop)) === a;
   }, { message: 'the page stops scrolling' }).toBe(true);
 };

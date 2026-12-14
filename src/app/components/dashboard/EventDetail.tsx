@@ -778,8 +778,9 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   const jumpRestTimer = React.useRef<number | undefined>(undefined);
   useEffect(() => () => window.clearTimeout(jumpRestTimer.current), []);
   const handleScrollRef = React.useRef<() => void>(() => {});
-  // Checks the lock once the page has rested 250 ms (armed by the tap and by every scroll on its way).
-  const armJumpRest = React.useCallback((scroller: HTMLElement) => {
+  // Checks the lock once the page has rested (armed by every scroll on the jump's way, 400 ms;
+  // by the tap itself, 1 s: a slow device can take a while to start the smooth scroll).
+  const armJumpRest = React.useCallback((scroller: HTMLElement, wait = 400) => {
     const lock = jumpLockRef.current;
     window.clearTimeout(jumpRestTimer.current);
     jumpRestTimer.current = window.setTimeout(() => {
@@ -787,7 +788,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
       if (Math.abs(scroller.scrollTop - lock.target) <= 2) return;
       jumpLockRef.current = null;
       handleScrollRef.current();
-    }, 250);
+    }, wait);
   }, []);
   const handleScroll = React.useCallback(() => {
     const bottom = heroRef.current?.getBoundingClientRect().bottom ?? 0;
@@ -855,7 +856,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     setJumpAt(key);
     scroller.scrollTo?.({ top: Math.max(0, top), behavior });
     // A jump cancelled before its first scroll event can't hold the chip either.
-    armJumpRest(scroller);
+    armJumpRest(scroller, 1000);
   };
   useEffect(() => {
     if (!heroUnderBar) return;
