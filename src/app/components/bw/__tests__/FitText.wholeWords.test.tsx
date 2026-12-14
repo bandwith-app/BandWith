@@ -1,0 +1,47 @@
+import { describe, it, expect, beforeAll, afterAll } from 'vitest';
+import { render } from '@testing-library/react';
+import { FitText } from '../FitText';
+
+/**
+ * jsdom has no layout: a tiny one for FitText's measuring. A 100 px box; each
+ * character is 0.6 em wide. With `overflow-wrap: anywhere` a long word breaks
+ * over lines; with `normal` it runs out of the box (scrollWidth > clientWidth).
+ */
+const BOX = 100;
+const measure = (el: HTMLElement) => {
+  const size = parseFloat(el.style.fontSize) || 20;
+  const words = (el.textContent ?? '').split(/\s+/).filter(Boolean);
+  const longest = Math.max(...words.map((w) => w.length * size * 0.6));
+  const whole = (el.textContent ?? '').length * size * 0.6;
+  const breaksWords = el.style.overflowWrap !== 'normal' && !el.className.includes('[overflow-wrap:normal]');
+  return {
+    scrollWidth: breaksWords ? BOX : Math.max(BOX, longest),
+    lines: Math.max(1, Math.ceil((breaksWords ? whole : Math.max(whole, longest)) / BOX)),
+    size,
+  };
+};
+const saved: Record<string, PropertyDescriptor | undefined> = {};
+beforeAll(() => {
+  for (const k of ['clientWidth', 'scrollWidth', 'scrollHeight']) saved[k] = Object.getOwnPropertyDescriptor(HTMLElement.prototype, k);
+  Object.defineProperty(HTMLElement.prototype, 'clientWidth', { configurable: true, get: () => BOX });
+  Object.defineProperty(HTMLElement.prototype, 'scrollWidth', { configurable: true, get(this: HTMLElement) { return measure(this).scrollWidth; } });
+  Object.defineProperty(HTMLElement.prototype, 'scrollHeight', { configurable: true, get(this: HTMLElement) { const m = measure(this); return m.lines * m.size; } });
+});
+afterAll(() => {
+  for (const [k, d] of Object.entries(saved)) if (d) Object.defineProperty(HTMLElement.prototype, k, d);
+});
+
+describe('FitText wholeWords (12-14: "SEPTEMBE / R" on the closed Duo)', () => {
+  it('steps down until the longest word fits on a line, instead of breaking it', () => {
+    // SUPERSTITION: 12 × 0.6 × 20 = 144 px, × 16 = 115 px, × 12 = 86 px in a 100 px box.
+    const { container } = render(<FitText text="SUPERSTITION" sizes={[20, 16, 12]} maxLines={2} wholeWords />);
+    const el = container.firstElementChild as HTMLElement;
+    expect(el.dataset.fitTier).toBe('2');
+    expect(el.style.fontSize).toBe('12px');
+  });
+
+  it('without it, a word broken over two lines still counts as fitting (the old behaviour, other screens)', () => {
+    const { container } = render(<FitText text="SUPERSTITION" sizes={[20, 16, 12]} maxLines={2} />);
+    expect((container.firstElementChild as HTMLElement).dataset.fitTier).toBe('0');
+  });
+});
