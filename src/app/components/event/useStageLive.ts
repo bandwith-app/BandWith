@@ -541,6 +541,8 @@ export function useStageLive<T extends LiveSongRef>({ eventId, setlistId, songs,
   // Offline on stage: the same states over Bluetooth (native apps only).
   const receiveBle = useCallback((state: StageLiveState, signed?: boolean) => receive(state, signed ? 'signed' : 'bluetooth'), [receive]);
   const ble = useStageBle({ eventId, savedIds, open: live, isLeader, onState: receiveBle, onLive: onBleLive, farewell: bleFarewell });
+  const bleStatusRef = useRef(ble.status);
+  bleStatusRef.current = ble.status;
   /**
    * A leader's clock offset, measured over Bluetooth or Realtime (0 when none
    * was), read from the refs set at once; null when it is more than 5 minutes
@@ -1180,6 +1182,7 @@ export function useStageLive<T extends LiveSongRef>({ eventId, setlistId, songs,
     setSongId(null);
     setFallbackIndex(0);
     setPeekState(FOLLOWING);
+    peekFromRef.current = undefined;
     setLeaderSeen(false);
     setSaveState('idle');
     lastRef.current = null;
@@ -1329,7 +1332,10 @@ export function useStageLive<T extends LiveSongRef>({ eventId, setlistId, songs,
         send({ songId: id, order });
       } else if (v2 && !leaderHereRef.current && peekRef.current.mode === 'following') {
         // Live v2, no leader on the channel or linked (offline, say): nobody to come back to, so
-        // a step moves this phone like solo mode; the leader leads again once it is here.
+        // a step moves this phone on its own, like "Stay here"; Follow (one tap) once a leader is
+        // here. Not back by itself: a leader's re-sent state may be stale, another leader's, or
+        // a copy dropped as already applied (Codex on #584).
+        setPeekState(stayHereState(peekRef.current));
       } else if (v2) {
         // Live v2: stepping on your own is a peek; the screen comes back by itself.
         if (peekRef.current.mode === 'following') peekFromRef.current = ordered[index]?.id ?? null;
@@ -1371,7 +1377,8 @@ export function useStageLive<T extends LiveSongRef>({ eventId, setlistId, songs,
         applyRemote(remote);
         return;
       }
-      const head = playheadRef.current;
+      // Not over a Bluetooth link with an older setlist: its songs are not this phone's (#288).
+      const head = bleStatusRef.current === 'outdated' ? null : playheadRef.current;
       if (head?.on && head.from !== clientId && head.songId) setSongId(head.songId);
       else if (from !== undefined) setSongId(from);
     },
@@ -1537,16 +1544,6 @@ export function useStageLive<T extends LiveSongRef>({ eventId, setlistId, songs,
   const leaderOnline = connected && rtLeaders.size > 0;
   const leaderHere = !isLeader && (leaderOnline || bleLinked);
   leaderHereRef.current = leaderHere;
-  // The leader back (its internet, or this phone's): a follower that stepped on its own meanwhile
-  // goes back to the leader's song. The leader sends its last state again with the same seq, which
-  // receive drops as a copy already applied (Codex and review on #584).
-  const leaderWasHere = useRef(leaderHere);
-  useEffect(() => {
-    const was = leaderWasHere.current;
-    leaderWasHere.current = leaderHere;
-    if (was || !leaderHere || !v2 || peekRef.current.mode !== 'following') return;
-    backToLeader();
-  }, [leaderHere, v2, backToLeader]);
   // The leader's phone in Bluetooth reach, its songs followed or not: a phone with an older
   // setlist ('outdated') is linked too, and the leader's click, playhead and count-in reach it.
   const bleNear = !isLeader && bleInReach(ble.status);

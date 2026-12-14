@@ -159,12 +159,12 @@ describe('useStageLive v2: the follower lands back on the playing song', () => {
 });
 
 describe('useStageLive v2: no leader connected', () => {
-  it('Next moves the follower like solo mode: no peek, nothing to come back to', () => {
+  it('Next moves this phone on its own, like "Stay here": no peek, no "Following"', () => {
     const member = phone(false);
     expect(member.result.current.leaderHere).toBe(false);
     act(() => member.result.current.go(1));
     expect(member.result.current.currentId).toBe('row-2');
-    expect(member.result.current.followMode).toBe('following');
+    expect(member.result.current.followMode).toBe('own');
     expect(member.result.current.peekUntil).toBeNull();
     act(() => vi.advanceTimersByTime(10_000));
     expect(member.result.current.currentId).toBe('row-2');
@@ -172,9 +172,8 @@ describe('useStageLive v2: no leader connected', () => {
     expect(member.result.current.currentId).toBe('row-3');
   });
 
-  it('once a leader is here, a step is a peek again and the leader leads', () => {
+  it('a leader here: the follower follows it, and a step is a peek again', () => {
     const member = phone(false);
-    act(() => member.result.current.go(1));
     const leader = phone(true);
     expect(member.result.current.leaderHere).toBe(true);
     act(() => leader.result.current.select(2));
@@ -182,20 +181,23 @@ describe('useStageLive v2: no leader connected', () => {
     act(() => member.result.current.go(-1));
     expect(member.result.current.followMode).toBe('peeking');
   });
-  it('the same leader back after a solo step: the follower goes back to the leader\'s song (its state is sent again, same seq)', () => {
+
+  it('the leader back after a solo step: this phone stays where it went until Follow, then lands on the leader\'s song', () => {
     const member = phone(false);
     const leader = phone(true);
     act(() => leader.result.current.select(0));
-    expect(member.result.current.currentId).toBe('row-1');
     act(() => leaderPresence('leave'));
     expect(member.result.current.leaderHere).toBe(false);
     act(() => member.result.current.go(1));
-    expect(member.result.current.currentId).toBe('row-2');
     act(() => leaderPresence('join'));
     expect(member.result.current.leaderHere).toBe(true);
-    expect(member.result.current.followMode).toBe('following');
+    // Not pulled away by itself (and not "Following" on the wrong song): Follow is one tap.
+    expect(member.result.current.followMode).toBe('own');
+    expect(member.result.current.currentId).toBe('row-2');
+    act(() => member.result.current.setFollowing(true));
     expect(member.result.current.currentId).toBe('row-1');
   });
+
   it("this phone's internet gone, no leave heard: the leader isn't here any more, a step is solo", () => {
     const leader = phone(true);
     const member = phone(false);
@@ -205,8 +207,41 @@ describe('useStageLive v2: no leader connected', () => {
     act(() => offline(key));
     expect(member.result.current.leaderHere).toBe(false);
     act(() => member.result.current.go(1));
-    expect(member.result.current.followMode).toBe('following');
+    expect(member.result.current.followMode).toBe('own');
     act(() => vi.advanceTimersByTime(10_000));
+    expect(member.result.current.currentId).toBe('row-2');
+  });
+});
+
+describe('useStageLive v2: Follow again, the edge cases', () => {
+  it('a phone with an older setlist (Bluetooth "outdated") is not moved by the playhead it hears', () => {
+    bleStub.status = 'outdated';
+    try {
+      const leader = phone(true);
+      const member = phone(false);
+      act(() => leader.result.current.playhead.set(startPlayhead({ from: 'x', songId: 'row-1', bpm: 100, startAt: Date.now() })));
+      act(() => member.result.current.setFollowing(false));
+      act(() => member.result.current.go(1));
+      act(() => member.result.current.setFollowing(true));
+      expect(member.result.current.currentId).toBe('row-2');
+    } finally {
+      bleStub.status = 'off';
+    }
+  });
+
+  it('a peek left open when Live closed is forgotten: Follow next time does not jump to its song', () => {
+    const leader = phone(true);
+    const member = renderHook((p: { open: boolean }) => useStageLive({ eventId: 'gig-1', setlistId: 'list-1', songs: SONGS, open: p.open, isLeader: false, v2: true }), { initialProps: { open: true } });
+    act(() => leader.result.current.select(2));
+    act(() => member.result.current.go(-2));
+    expect(member.result.current.followMode).toBe('peeking');
+    member.rerender({ open: false });
+    leader.unmount();
+    member.rerender({ open: true });
+    act(() => member.result.current.setFollowing(false));
+    act(() => member.result.current.go(1));
+    expect(member.result.current.currentId).toBe('row-2');
+    act(() => member.result.current.setFollowing(true));
     expect(member.result.current.currentId).toBe('row-2');
   });
 });
