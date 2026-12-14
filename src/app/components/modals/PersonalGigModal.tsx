@@ -9,7 +9,7 @@ import { TimePicker } from '@/app/components/ui/TimePicker';
 import { VenueAutocomplete } from '@/app/components/ui/VenueAutocomplete';
 import { venueFields } from '@/lib/services/location';
 import { createPersonalGig, updatePersonalGig, type Event } from '@/lib/services/events';
-import { enqueueMutation } from '@/lib/offline/syncQueue';
+import { enqueueMutation, OFFLINE_SAVE_FAILED } from '@/lib/offline/syncQueue';
 import { isOfflineError, reportNetworkStatus, getIsNetworkOnline } from '@/lib/offline/useNetworkStatus';
 import { todayLocal } from '../../../lib/dates';
 import { newUuid } from '@/lib/uuid';
@@ -256,13 +256,22 @@ export const PersonalGigModal: React.FC<PersonalGigModalProps> = ({
       }
 
       onClose();
-    } catch (err: any) {
-      if (isOfflineError(err)) {
-        await savePersonalGigOffline();
-        return;
+    } catch (caught: any) {
+      let err = caught;
+      if (err?.message !== OFFLINE_SAVE_FAILED && isOfflineError(err)) {
+        try {
+          await savePersonalGigOffline();
+          return;
+        } catch (offlineErr) {
+          err = offlineErr;
+        }
       }
       console.error('Failed to save personal gig:', err);
-      setError(serverErrorText(err, t('Failed to save personal gig. Please try again.')));
+      // The device would not store it offline (Codex review 12-13 A2): the
+      // form stays open with the gig in it, never "saved".
+      setError(err?.message === OFFLINE_SAVE_FAILED
+        ? t('Failed to save personal gig. Please try again.')
+        : serverErrorText(err, t('Failed to save personal gig. Please try again.')));
     } finally {
       setIsSubmitting(false);
     }

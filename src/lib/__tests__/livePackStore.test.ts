@@ -545,6 +545,23 @@ describe('migrateLegacySetlists', () => {
   });
 });
 
+describe('migrateLegacySetlists, device full (Codex review 12-13 A2)', () => {
+  it('a pack the device would not store keeps the old copy for the next try', async () => {
+    localStorage.setItem('bw-setlist-songs:s1', JSON.stringify(songs));
+    const events = [{ eventId: 'e1', bandId: 'b1', date: inDays(2), eventType: 'gig', setlistId: 's1' }];
+    const real = window.localStorage.setItem.bind(window.localStorage);
+    const spy = vi.spyOn(window.localStorage, 'setItem').mockImplementation((k: string, v: string) => {
+      if (k.includes('live_pack:')) throw new DOMException('full', 'QuotaExceededError');
+      real(k, v);
+    });
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    await migrateLegacySetlists(me, events, new Map([['e1', gig()]]), false);
+    spy.mockRestore();
+    expect(await readPack(me, 'b1', 'e1')).toBeNull();
+    expect(localStorage.getItem('bw-setlist-songs:s1')).not.toBeNull();
+  });
+});
+
 describe('migrateLegacySetlists with live_pack on (round 4)', () => {
   it('a moved copy keeps the status it had before the switch existed', async () => {
     localStorage.setItem('bw-setlist-songs:s1', JSON.stringify(songs));

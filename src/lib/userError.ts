@@ -36,6 +36,9 @@ export function userMessage(error: unknown, fallback: string): string {
   if (code === 'BWF01' || /BW_FILE_IN_USE:/.test(msg)) {
     return `${fallback} ${t('This file belongs to another song: upload it again.')}`;
   }
+  // The device would not store a change made offline (offline queue, A2):
+  // no server fault, nothing to report.
+  if (/BW_NOT_STORED_ON_DEVICE/.test(msg)) return `${fallback} ${t('Try again.')}`;
   // The server answered (an SQL state or an HTTP status): never "your connection".
   const answered = /^[0-9A-Z]{5}$/.test(code) || status > 0;
   if (code === '57014' || code === '55P03' || status === 504 || /statement timeout|canceling statement|lock timeout/i.test(msg)) {

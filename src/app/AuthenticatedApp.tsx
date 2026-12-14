@@ -116,7 +116,7 @@ import { listMyDeputyGigs } from "@/lib/services/deputies";
 import { AppOfflineBanner } from "@/app/components/ui/OfflineBanner";
 import { useNetworkStatus, isOfflineError, reportNetworkStatus } from "@/lib/offline/useNetworkStatus";
 import { subscribeNetworkStatus } from "@/lib/offline/networkState";
-import { enqueueMutation, getPendingMutations } from "@/lib/offline/syncQueue";
+import { enqueueMutation, getPendingMutations, OFFLINE_SAVE_FAILED } from "@/lib/offline/syncQueue";
 import { deleteRehearsalDate, moveRehearsalDateOnly, restoreRehearsalDate } from "@/lib/services/rehearsalSkip";
 import { isSkippedOccurrence, mergeRecurrenceRule, occurrenceOn, openDateFor } from "@/lib/recurrenceSkips";
 import { occurrenceStart } from "@/lib/eventOverviewEdit";
@@ -4337,6 +4337,11 @@ export default function AuthenticatedApp() {
       if (refetchDashboard) refetchDashboard().catch(() => {});
       return true;
     } catch (err: any) {
+      // The device would not store it offline (A2): the wizard stays open.
+      if (err?.message === OFFLINE_SAVE_FAILED) {
+        setSaveToast({ message: t('Could not save the event. Please try again.'), type: 'error' });
+        return false;
+      }
       if (saveEventOffline && (!isOnline || isOfflineError(err))) {
         try {
           await saveEventOffline(Boolean(data._editing && data._editingEventId), data._editingEventId);
