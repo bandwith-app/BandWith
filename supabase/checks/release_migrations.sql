@@ -64,6 +64,8 @@
 -- 231 (privacy P3/P6, external review 12-13: a band gig's lineup holds only band members; the
 -- insert policy's text, a line of bw_shares_event and bw_lineup_names; 231 re-creates 221's
 -- bw_event_payout_prefs: redefined_functions.sql checks its final body; it needs the owner's OK),
+-- 232 (privacy P13/P1, external review 12-13: invitations private, no self-join; a line of the
+-- new bw_band_invitations and the policy that is gone; it needs the owner's OK),
 -- 172 (live before this release), 173 and 170
 -- (one version only, 170 frozen on main: their tables), 177 (no function: a bucket flag), 171 (its
 -- final trigger, read with pg_get_triggerdef).
@@ -215,7 +217,8 @@ marker(m, f, txt) AS (VALUES
   ('242', 'bw_trg_plan_contracts', 'PERFORM public.bw_client_send_lock(NEW.band_id);'),
   ('242', 'bw_quote_link_mark_sent', 'PERFORM public.bw_client_send_lock(v_band);'),
   ('231', 'bw_shares_event', 'AND public.bw_is_band_member(e.band_id, b.user_id)'),
-  ('231', 'bw_lineup_names', 'AND lower(btrim(pr.full_name)) IS DISTINCT FROM lower(split_part(coalesce(pr.email, ''''), ''@'', 1))')
+  ('231', 'bw_lineup_names', 'AND lower(btrim(pr.full_name)) IS DISTINCT FROM lower(split_part(coalesce(pr.email, ''''), ''@'', 1))'),
+  ('232', 'bw_band_invitations', 'THEN left(split_part(bi.email, ''@'', 1), 2) || ''•••@'' || split_part(bi.email, ''@'', 2)')
 ),
 -- Where each proof comes from: the PR that owns the migration
 -- (supabase/checks/release-sources.txt; its branch head is what the markers
@@ -271,7 +274,8 @@ source(m, pr) AS (VALUES
   ('229', '#508'),
   ('240', '#554'),
   ('242', '#559'),
-  ('231', '#556')
+  ('231', '#556'),
+  ('232', '#562')
 ),
 marked(m, ok, fns) AS (
   SELECT k.m,
@@ -516,7 +520,12 @@ FROM (VALUES
   ('231', EXISTS (SELECT 1 FROM pg_policies p WHERE p.schemaname = 'public' AND p.tablename = 'event_members' AND p.policyname = 'event_members_insert'
                    AND strpos(p.with_check, 'bw_is_band_member') > 0)
           AND EXISTS (SELECT 1 FROM fn WHERE n = 'bw_lineup_names'),
-          'policy event_members_insert checks bw_is_band_member; function bw_lineup_names')
+          'policy event_members_insert checks bw_is_band_member; function bw_lineup_names'),
+  -- 232 (privacy P13/P1): no self-join by invitation; the Invited list says when an address is masked.
+  ('232', NOT EXISTS (SELECT 1 FROM pg_policies p WHERE p.schemaname = 'public' AND p.tablename = 'band_members' AND p.policyname = 'Users can join via invitation')
+          AND EXISTS (SELECT 1 FROM pg_proc pp WHERE pp.pronamespace = 'public'::regnamespace AND pp.proname = 'bw_band_invitations'
+                       AND 'email_hidden' = ANY (pp.proargnames)),
+          'policy "Users can join via invitation" gone; bw_band_invitations returns email_hidden')
 ) AS v(m, applied, proof)
 LEFT JOIN marked mk ON mk.m = v.m
 LEFT JOIN source src ON src.m = v.m

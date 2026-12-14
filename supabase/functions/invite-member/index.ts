@@ -16,18 +16,22 @@ import {
   requireCaller,
 } from "../_shared/auth.ts";
 import { callerDeletionRefusal } from "../_shared/deletion-gate.ts";
+import { inviteEmail, isMaskedEmail, matchMaskedInvite } from "../_shared/invite-email.ts";
 
 interface InviteRequest {
   email?: string;
   /** Existing user picked from member search (the client only sees a masked email). */
   userId?: string;
+  /**
+   * "Send again" for an invite already in the band's list (232: an account's
+   * address is masked there): the server reads the address and role itself.
+   */
+  invitationId?: string;
   bandId: string;
   bandName?: string;
   role?: string;
   inviterName?: string;
 }
-
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 serve(async (req) => {
   if (req.method === "OPTIONS") {
@@ -41,18 +45,52 @@ serve(async (req) => {
     const deleting = await callerDeletionRefusal(supabaseAdmin, caller);
     if (deleting) return json(deleting.body, deleting.status);
 
-    const { email, userId, bandId, role } = (await req.json()) as InviteRequest;
-    let normalizedEmail = typeof email === "string" ? email.trim().toLowerCase() : "";
-    if (!normalizedEmail && typeof userId === "string" && userId) {
+    const body = (await req.json()) as InviteRequest;
+    const { email, userId, invitationId } = body;
+    let { bandId, role } = body;
+    // A masked address ("ni•••@…", search or Invited list) is never one (232).
+    let normalizedEmail = inviteEmail(email);
+    if (!normalizedEmail && typeof invitationId === "string" && invitationId) {
+      const { data: inv, error: invError } = await supabaseAdmin
+        .from("band_invitations")
+        .select("band_id, email, role")
+        .eq("id", invitationId)
+        .maybeSingle();
+      if (invError) throw invError;
+      if (!inv || (bandId && inv.band_id !== bandId)) throw new HttpError(404, "Invitation not found");
+      bandId = inv.band_id;
+      role = role ?? inv.role;
+      normalizedEmail = inviteEmail(inv.email);
+    }
+    // Builds shipped before 232 send "Send again" with the masked address the
+    // Invited list shows: once the caller is known to run the band, take the
+    // band's one open invite behind that mask.
+    if (!normalizedEmail && !invitationId && !userId && typeof email === "string" && isMaskedEmail(email) && bandId) {
+      if (caller.kind === "user") {
+        await requireBandAdmin(supabaseAdmin, caller.id, bandId);
+      }
+      const { data: open, error: openError } = await supabaseAdmin
+        .from("band_invitations")
+        .select("email, role")
+        .eq("band_id", bandId)
+        .in("status", ["pending", "expired", "declined"]);
+      if (openError) throw openError;
+      const hit = matchMaskedInvite(email, (open ?? []) as { email: string; role: string | null }[]);
+      if (hit) {
+        normalizedEmail = inviteEmail(hit.email);
+        role = role ?? hit.role ?? undefined;
+      }
+    }
+    if (!normalizedEmail && !invitationId && typeof userId === "string" && userId) {
       const { data: target, error: targetError } = await supabaseAdmin
         .from("profiles")
         .select("email")
         .eq("id", userId)
         .maybeSingle();
       if (targetError) throw targetError;
-      normalizedEmail = (target?.email ?? "").trim().toLowerCase();
+      normalizedEmail = inviteEmail(target?.email);
     }
-    if (!EMAIL_RE.test(normalizedEmail) || !bandId) {
+    if (!normalizedEmail || !bandId) {
       throw new HttpError(400, "Missing or invalid email or bandId");
     }
 

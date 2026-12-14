@@ -1564,7 +1564,6 @@ const rpcOnline = (fn: string, args: Row = {}) => {
         .filter((r) => r.band_id === args.p_band_id && ['pending', 'expired', 'declined'].includes(String(r.status)))
         .map((r) => ({
           id: r.id,
-          email: r.email,
           role: r.role === 'admin' ? 'admin' : 'member',
           status: r.status === 'pending' && r.expires_at && Date.parse(String(r.expires_at)) <= now ? 'expired' : r.status,
           created_at: r.created_at,
@@ -1572,7 +1571,13 @@ const rpcOnline = (fn: string, args: Row = {}) => {
           email_sent_at: r.email_sent_at ?? null,
           token: r.token,
           inviter_name: null,
-          has_account: table('profiles').some((p) => String(p.email ?? '').toLowerCase() === String(r.email).toLowerCase()),
+          ...((acc) => ({
+            // 232: an account's address is masked, with their name.
+            email: acc ? `${String(r.email).split('@')[0].slice(0, 2)}•••@${String(r.email).split('@')[1] ?? ''}` : r.email,
+            has_account: !!acc,
+            email_hidden: !!acc,
+            invitee_name: acc ? String(acc.full_name ?? '').trim() || null : null,
+          }))(table('profiles').find((p) => String(p.email ?? '').toLowerCase() === String(r.email).toLowerCase())),
         }));
       break;
     }

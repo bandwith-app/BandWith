@@ -12,6 +12,9 @@ import {
   type BandInvitation,
 } from '@/lib/services/invitations';
 
+/** Who an invite is for: their name when the address is hidden (232), else the address. */
+const whoOf = (inv: BandInvitation): string => (inv.emailHidden && inv.inviteeName) || inv.email;
+
 const shortDate = (iso: string | null) =>
   iso ? dateName(new Date(iso), { day: 'numeric', month: 'short' }) : '';
 
@@ -80,9 +83,14 @@ export const PendingInvitesSection: React.FC<{ bandId: string; inviterName?: str
     setBusyId(inv.id);
     setError(null);
     try {
-      await inviteToBand({ bandId, email: inv.email, role: inv.role, inviterName });
+      // 232: a hidden address goes by the invite's id, never by its masked text.
+      await inviteToBand(
+        inv.emailHidden
+          ? { bandId, invitationId: inv.id, role: inv.role, inviterName }
+          : { bandId, email: inv.email, role: inv.role, inviterName },
+      );
       setOpenId(null);
-      flash(t('Invite sent again to {email}.', { email: inv.email }));
+      flash(t('Invite sent again to {email}.', { email: whoOf(inv) }));
       await load();
     } catch {
       setError(t('We couldn’t send the invite. Try again.'));
@@ -152,7 +160,10 @@ export const PendingInvitesSection: React.FC<{ bandId: string; inviterName?: str
                   )}
                 >
                   <span className="flex-1 min-w-0 flex flex-col gap-1">
-                    <span className="bw-label-md truncate">{inv.email}</span>
+                    <span className="bw-label-md truncate">{whoOf(inv)}</span>
+                    {inv.emailHidden && inv.inviteeName && (
+                      <span className="bw-body-sm text-muted-foreground truncate">{inv.email}</span>
+                    )}
                     <span className="flex items-center gap-2 min-w-0">
                       <Tag variant={inv.status === 'expired' ? 'outline' : 'subtle'}>
                         {inv.status === 'waiting' ? t('Not accepted yet') : inv.status === 'expired' ? t('Expired') : t('Declined')}
@@ -161,7 +172,7 @@ export const PendingInvitesSection: React.FC<{ bandId: string; inviterName?: str
                     </span>
                   </span>
                   <IconButton
-                    label={t('Actions for {email}', { email: inv.email })}
+                    label={t('Actions for {email}', { email: whoOf(inv) })}
                     variant="ghost"
                     size="sm"
                     icon={<MoreHorizontal />}
@@ -178,7 +189,7 @@ export const PendingInvitesSection: React.FC<{ bandId: string; inviterName?: str
                     {confirming ? (
                       <div className="p-3 flex flex-col gap-3">
                         <p className="bw-body-md text-sheet-foreground">
-                          {t('Cancel the invite to {email}? The link stops working.', { email: inv.email })}
+                          {t('Cancel the invite to {email}? The link stops working.', { email: whoOf(inv) })}
                         </p>
                         <div className="flex flex-wrap gap-2">
                           <PillButton size="sm" variant="danger" fullWidth={false} disabled={busy} onClick={() => void cancel(inv)}>

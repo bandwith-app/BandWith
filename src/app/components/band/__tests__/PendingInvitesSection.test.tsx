@@ -22,10 +22,19 @@ const past = new Date(Date.now() - 2 * 86_400_000).toISOString();
 const waiting = {
   id: 'i1', email: 'salvo@example.com', role: 'admin' as const, status: 'waiting' as const,
   sentAt: past, expiresAt: future, emailSent: true, token: 'tok-1', inviterName: 'Gianluca', hasAccount: false,
+  emailHidden: false, inviteeName: null,
 };
 const expired = {
   id: 'i2', email: 'late@example.com', role: 'member' as const, status: 'expired' as const,
   sentAt: past, expiresAt: past, emailSent: true, token: 'tok-2', inviterName: null, hasAccount: false,
+  emailHidden: false, inviteeName: null,
+};
+
+// 232 (privacy P13): someone with an account, invited from the search.
+const hidden = {
+  id: 'i3', email: 'ni•••@example.com', role: 'member' as const, status: 'waiting' as const,
+  sentAt: past, expiresAt: future, emailSent: false, token: 'tok-3', inviterName: 'Gianluca', hasAccount: true,
+  emailHidden: true, inviteeName: 'Nina New',
 };
 
 const openMenu = (email: string) => fireEvent.click(screen.getByRole('button', { name: `Actions for ${email}` }));
@@ -68,6 +77,21 @@ describe('PendingInvitesSection', () => {
     );
     await screen.findByText('Invite sent again to salvo@example.com.');
     expect(list).toHaveBeenCalledTimes(2);
+  });
+
+  it('an account invited from the search: their name and the masked address; sent again by the invite id, never the masked text (232)', async () => {
+    list.mockResolvedValue({ invites: [hidden], unavailable: false });
+    invite.mockResolvedValue({ kind: 'existing_user' });
+    render(<PendingInvitesSection bandId="b1" inviterName="Gianluca" />);
+    await screen.findByText('Nina New');
+    expect(screen.getByText('ni•••@example.com')).toBeTruthy();
+    openMenu('Nina New');
+    fireEvent.click(screen.getByRole('menuitem', { name: /Send again/ }));
+    await waitFor(() =>
+      expect(invite).toHaveBeenCalledWith({ bandId: 'b1', invitationId: 'i3', role: 'member', inviterName: 'Gianluca' }),
+    );
+    expect(JSON.stringify(invite.mock.calls)).not.toContain('•••');
+    await screen.findByText('Invite sent again to Nina New.');
   });
 
   it('copies the invite link', async () => {
