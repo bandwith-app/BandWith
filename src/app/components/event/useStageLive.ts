@@ -281,6 +281,8 @@ export function useStageLive<T extends LiveSongRef>({ eventId, setlistId, songs,
   followingRef.current = following;
   /** A leader is on the channel or linked over Bluetooth (set where it is worked out, below). */
   const leaderHereRef = useRef(false);
+  /** The playhead held came over the live channel (only admins send there), not over Bluetooth. */
+  const playheadOnlineRef = useRef(false);
   /** The song shown when a peek began: where "Follow" goes back to when no leader said where it is. */
   const peekFromRef = useRef<string | null | undefined>(undefined);
   peekRef.current = peekState;
@@ -694,12 +696,13 @@ export function useStageLive<T extends LiveSongRef>({ eventId, setlistId, songs,
   );
 
   const receivePlayhead = useCallback(
-    (state: PlayheadState) => {
+    (state: PlayheadState, online = false) => {
       // Follow the tempo switched off (follow_tempo): a leader whose switch isn't read yet is not followed.
       if (!followTempoOnRef.current) return;
       if (state.from === clientId) return;
       if (playheadRef.current && !isNewer(state, playheadRef.current)) return;
       playheadRef.current = state;
+      playheadOnlineRef.current = online;
       setPlayheadState(state);
       if (state.on) {
         syncWith(state.from);
@@ -929,7 +932,7 @@ export function useStageLive<T extends LiveSongRef>({ eventId, setlistId, songs,
       })
       .on('broadcast', { event: PLAYHEAD_EVENT }, (msg: { payload?: unknown }) => {
         const state = parsePlayheadState(msg?.payload);
-        if (state) receivePlayhead(state);
+        if (state) receivePlayhead(state, true);
       })
       .on('broadcast', { event: COUNTIN_EVENT }, (msg: { payload?: unknown }) => {
         const state = parseCountInState(msg?.payload);
@@ -1004,7 +1007,9 @@ export function useStageLive<T extends LiveSongRef>({ eventId, setlistId, songs,
         if (lastRef.current.from !== clientId) return;
         void channel.send({ type: 'broadcast', event: 'state', payload: lastRef.current });
       })
-      .on('presence', { event: 'leave' }, (msg: { key?: string }) => {
+      .on('presence', { event: 'leave' }, (msg: { key?: string; currentPresences?: unknown[] }) => {
+        // An old presence leaving after the same phone joined again (a reconnect): still here.
+        if (msg?.currentPresences?.length) return;
         if (msg?.key) present.delete(msg.key);
         const gone = msg?.key;
         if (gone) setRtLeaders((s) => (s.has(gone) ? new Set([...s].filter((k) => k !== gone)) : s));
@@ -1330,11 +1335,12 @@ export function useStageLive<T extends LiveSongRef>({ eventId, setlistId, songs,
       if (count?.on && count.songId !== id && (isLeader || count.from === clientId)) setCountIn(stopCountIn(count));
       if (isLeader) {
         send({ songId: id, order });
-      } else if (v2 && !leaderHereRef.current && peekRef.current.mode === 'following') {
+      } else if (v2 && !leaderHereRef.current && peekRef.current.mode !== 'own') {
         // Live v2, no leader on the channel or linked (offline, say): nobody to come back to, so
         // a step moves this phone on its own, like "Stay here"; Follow (one tap) once a leader is
         // here. Not back by itself: a leader's re-sent state may be stale, another leader's, or
         // a copy dropped as already applied (Codex on #584).
+        peekFromRef.current = undefined;
         setPeekState(stayHereState(peekRef.current));
       } else if (v2) {
         // Live v2: stepping on your own is a peek; the screen comes back by itself.
@@ -1372,17 +1378,20 @@ export function useStageLive<T extends LiveSongRef>({ eventId, setlistId, songs,
    */
   const backToLeader = useCallback(
     (from?: string | null) => {
+      // The stage manager leads: an old peek (from before it was made one) takes it nowhere.
+      if (isLeader) return;
       const remote = remoteRef.current;
       if (remote) {
         applyRemote(remote);
         return;
       }
-      // Not over a Bluetooth link with an older setlist: its songs are not this phone's (#288).
-      const head = bleStatusRef.current === 'outdated' ? null : playheadRef.current;
+      // Only a playhead from the live channel: over Bluetooth its songs were not checked (an older
+      // setlist, a clock off) the way a song state is (#288, Codex on #584).
+      const head = playheadOnlineRef.current && bleStatusRef.current !== 'outdated' ? playheadRef.current : null;
       if (head?.on && head.from !== clientId && head.songId) setSongId(head.songId);
       else if (from !== undefined) setSongId(from);
     },
-    [applyRemote, clientId],
+    [applyRemote, clientId, isLeader],
   );
 
   const setFollowing = useCallback(

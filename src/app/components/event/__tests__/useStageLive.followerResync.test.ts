@@ -64,10 +64,17 @@ vi.mock('@/lib/supabase', () => ({
 }));
 // Stable functions, like the real hook's.
 const bleStub = { status: 'off', publish: () => {}, publishLive: () => {}, burst: () => {}, clock: null };
-vi.mock('../useStageBle', () => ({ useStageBle: () => bleStub }));
+// The options each phone gave Bluetooth: a test plays what its link hears (onLive).
+const bleOpts: Array<{ onLive: (event: string, payload: unknown, signed?: boolean) => void }> = [];
+vi.mock('../useStageBle', () => ({
+  useStageBle: (o: (typeof bleOpts)[number]) => {
+    bleOpts.push(o);
+    return bleStub;
+  },
+}));
 
 import { useStageLive } from '../useStageLive';
-import { startPlayhead, stopPlayhead } from '@/lib/playhead';
+import { PLAYHEAD_EVENT, startPlayhead, stopPlayhead } from '@/lib/playhead';
 
 /**
  * 12-14 store capture (two phones on a Brooklyn rooftop set): a follower's lit
@@ -87,12 +94,14 @@ const phone = (isLeader: boolean, v2 = true) =>
 
 
 /** The leader's phone drops off the channel (Wi-Fi gone) or comes back: presence as Supabase tells it. */
-const leaderPresence = (event: 'join' | 'leave') => {
+const leaderPresence = (event: 'join' | 'leave', stillThere = false) => {
   const leader = phones.find((p) => p.lead)!;
   for (const p of phones) {
     if (p.key === leader.key || !p.handlers.some((h) => h.type === 'presence')) continue;
     const hear = (to: typeof p, msg: unknown) => to.handlers.filter((h) => h.type === 'presence' && h.event === event).forEach((h) => h.cb(msg));
-    hear(p, event === 'join' ? { key: leader.key, newPresences: [{ lead: true }] } : { key: leader.key, leftPresences: [{ lead: true }] });
+    // A reconnect: the old presence leaves after the new one joined, under the same key.
+    const left = { key: leader.key, leftPresences: [{ lead: true }], currentPresences: stillThere ? [{ lead: true }] : [] };
+    hear(p, event === 'join' ? { key: leader.key, newPresences: [{ lead: true }] } : left);
     // Back on the channel, the leader hears the member too (and sends its last state again, same seq).
     if (event === 'join') hear(leader, { key: p.key, newPresences: [{ lead: false }] });
   }
@@ -243,5 +252,46 @@ describe('useStageLive v2: Follow again, the edge cases', () => {
     expect(member.result.current.currentId).toBe('row-2');
     act(() => member.result.current.setFollowing(true));
     expect(member.result.current.currentId).toBe('row-2');
+  });
+  it('the leader gone during a peek: the next step is on its own too, no jump back to where the peek began', () => {
+    const leader = phone(true);
+    const member = phone(false);
+    act(() => member.result.current.go(1));
+    expect(member.result.current.followMode).toBe('peeking');
+    act(() => leaderPresence('leave'));
+    act(() => member.result.current.go(1));
+    expect(member.result.current.followMode).toBe('own');
+    act(() => vi.advanceTimersByTime(10_000));
+    expect(member.result.current.currentId).toBe('row-3');
+    expect(leader.result.current.isLeader).toBe(true);
+  });
+
+  it("a leader's old presence leaving after its new one joined (a reconnect): the leader is still here", () => {
+    phone(true);
+    const member = phone(false);
+    act(() => leaderPresence('leave', true));
+    expect(member.result.current.leaderHere).toBe(true);
+  });
+
+  it('Follow never takes its song from a playhead heard only over Bluetooth (its songs not checked)', () => {
+    const member = phone(false);
+    const ble = bleOpts[bleOpts.length - 1];
+    act(() => ble.onLive(PLAYHEAD_EVENT, startPlayhead({ from: 'ble-leader', songId: 'row-1', bpm: 100, startAt: Date.now() }), true));
+    expect(member.result.current.playhead.state).toMatchObject({ on: true });
+    act(() => member.result.current.setFollowing(false));
+    act(() => member.result.current.go(1));
+    act(() => member.result.current.setFollowing(true));
+    expect(member.result.current.currentId).toBe('row-2');
+  });
+
+  it('a member made stage manager while peeking: the old peek does not take this phone back', () => {
+    phone(true);
+    const me = renderHook((p: { isLeader: boolean }) => useStageLive({ eventId: 'gig-1', setlistId: 'list-1', songs: SONGS, open: true, isLeader: p.isLeader, v2: true }), { initialProps: { isLeader: false } });
+    act(() => me.result.current.go(1));
+    expect(me.result.current.followMode).toBe('peeking');
+    me.rerender({ isLeader: true });
+    act(() => me.result.current.select(2));
+    act(() => vi.advanceTimersByTime(8_100));
+    expect(me.result.current.currentId).toBe('row-3');
   });
 });
