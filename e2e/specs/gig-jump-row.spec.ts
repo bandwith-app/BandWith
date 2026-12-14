@@ -38,12 +38,14 @@ const putTitle = (app: App, title: string, at: number) =>
     el.dispatchEvent(new Event('scroll'));
   }, [title, at] as const);
 /** Waits for the jump's smooth scroll to stop. */
-const settled = (app: App) =>
-  expect.poll(async () => {
+const settled = async (app: App) => {
+  await app.page.waitForTimeout(200); // let the smooth scroll start
+  await expect.poll(async () => {
     const a = await scroller(app).evaluate((el) => el.scrollTop);
     await app.page.waitForTimeout(150);
     return (await scroller(app).evaluate((el) => el.scrollTop)) === a;
   }, { message: 'the page stops scrolling' }).toBe(true);
+};
 
 test.describe('the gig page jump row follows the section on screen', () => {
   test('at the bottom of the page Setlist is lit; near the top, Overview', async ({ app }) => {
@@ -74,6 +76,15 @@ test.describe('the gig page jump row follows the section on screen', () => {
       await settled(app);
       await expect(current(app), `${label} once the page settled`).toHaveText(app.t(label));
     }
+  });
+
+  test('a jump cut short (the page stops before the section) lets the row follow the page', async ({ app }) => {
+    await openGig(app);
+    await row(app).getByRole('button', { name: app.t('SETLIST'), exact: true }).click();
+    // The reader stops the page on the way down, Rider & stage's title near the top of the screen.
+    await putTitle(app, app.t('RIDER & STAGE'), 0.2);
+    await settled(app);
+    await expect(current(app)).toHaveText(app.t('RIDER & STAGE'));
   });
 
   test('after a tap, scrolling away (any way: finger, wheel, scrollbar) lets the row follow the page again', async ({ app }) => {

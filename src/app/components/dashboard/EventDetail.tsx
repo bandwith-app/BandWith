@@ -771,8 +771,12 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   // would otherwise light the one above it. The first scroll that moves away
   // from where the jump was going (a finger, the wheel, the scrollbar, keys, a
   // focused field) lets the row follow the page again, and so does the section
-  // going away (role or event change).
+  // going away (role or event change). When the page comes to rest short of
+  // where the jump was going (the jump was interrupted, or the page moved under
+  // it), the row follows the page too.
   const jumpLockRef = React.useRef<{ key: JumpKey; target: number; gap: number } | null>(null);
+  const jumpRestTimer = React.useRef<number | undefined>(undefined);
+  useEffect(() => () => window.clearTimeout(jumpRestTimer.current), []);
   const handleScroll = React.useCallback(() => {
     const bottom = heroRef.current?.getBoundingClientRect().bottom ?? 0;
     const barHeight = scrimRef.current?.offsetHeight || 24;
@@ -787,6 +791,13 @@ export const EventDetail: React.FC<EventDetailProps> = ({
         if (stillThere && gap <= lock.gap + 2) {
           lock.gap = Math.min(lock.gap, gap);
           setJumpAt(lock.key);
+          window.clearTimeout(jumpRestTimer.current);
+          jumpRestTimer.current = window.setTimeout(() => {
+            if (jumpLockRef.current !== lock) return;
+            if (Math.abs(scroller.scrollTop - lock.target) <= 2) return;
+            jumpLockRef.current = null;
+            scroller.dispatchEvent(new Event('scroll'));
+          }, 250);
           return;
         }
         jumpLockRef.current = null;
@@ -813,6 +824,14 @@ export const EventDetail: React.FC<EventDetailProps> = ({
       setJumpAt(at);
     }
   }, []);
+  // A locked chip whose section went away (role or event change): follow the page now.
+  useEffect(() => {
+    const lock = jumpLockRef.current;
+    if (lock && lock.key !== 'overview' && !jumpRefs.current[lock.key]) {
+      jumpLockRef.current = null;
+      handleScroll();
+    }
+  });
   const jumpTo = (key: JumpKey) => {
     const scroller = heroRef.current?.parentElement;
     if (!scroller) return;
