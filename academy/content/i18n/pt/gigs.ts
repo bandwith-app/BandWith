@@ -681,6 +681,7 @@ const gigs: AreaText = {
             "Uma barra mostra **Alterações não salvas**. Toque em **Salvar**, ou em **Cancelar** para desfazer.",
           ],
         },
+        { type: "shot", id: "gig-setlist-preview", caption: "A secção SETLIST de um concerto: uma pré-visualização só de leitura das primeiras músicas, com EDITAR para os admins." },
         { type: "p", text: "Ao salvar, a formação recebe uma única notificação dizendo o que mudou, como “2 músicas mudaram de lugar, 1 adicionada”. Sair do show com alterações não salvas pergunta **Salvar as alterações da setlist?**." },
         {
           type: "list",

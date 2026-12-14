@@ -676,6 +676,7 @@ const gigs: AreaText = {
             "Una barra muestra **Cambios sin guardar**. Toca **Guardar**, o **Cancelar** para deshacer.",
           ],
         },
+        { type: "shot", id: "gig-setlist-preview", caption: "La sección SETLIST de un bolo: una vista previa de solo lectura de las primeras canciones, con EDITAR para los admins." },
         { type: "p", text: "Al guardar, la formación recibe un único aviso con lo que ha cambiado, por ejemplo «2 canciones movidas, 1 añadida». Si sales del concierto con cambios sin guardar, la app pregunta **¿Guardar los cambios de la setlist?**." },
         {
           type: "list",

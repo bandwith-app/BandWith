@@ -319,6 +319,9 @@ const RECIPES = {
   'payout-how-paid': ['seed:settled', 'click:Calendar', 'click:Hudson Valley Wedding', 'wait:1200', 'click:Fee & payouts', 'wait:1200', ...PAY_LENA],
   'payout-how-paid@wide': ['seed:settled', 'click:Calendar', 'click:Hudson Valley Wedding', 'wait:1200', 'click:Money', 'wait:1200', ...PAY_LENA],
   // Plan F4: the demo user's own year (one gig paid by Zelle, one due, three coming up).
+  'payouts-fee-sheet': ['seed:settled', 'click:Calendar', 'click:Hudson Valley Wedding', 'wait:1200', 'click:Fee & payouts', 'wait:1500'],
+  'payouts-fee-sheet@wide': ['seed:settled', 'click:Calendar', 'click:Hudson Valley Wedding', 'wait:1200', 'click:Money', 'wait:1500', 'top:Band fee|130', 'wait:500'],
+  'gig-setlist-preview': ['click:Calendar', 'click:Hudson Valley Wedding', 'wait:1500', "js:(() => { const h = [...document.querySelectorAll('h2,h3')].find((e) => /^SETLIST ·/i.test(e.innerText.trim()) && e.getBoundingClientRect().width > 0); h.scrollIntoView({ block: 'start' }); let p = h.parentElement; while (p && p.scrollHeight <= p.clientHeight) p = p.parentElement; if (p) p.scrollTop -= 120; return true; })()", 'wait:600'],
   'my-money': ['click:Members', 'wait:1000', 'click:Open Leo M.', 'wait:1200', 'click:My money', 'wait:1500'],
   // ── Wave 3: band rider, monitor mixes, the venue's answer, invoice, money overview, exports ──
   // Plan R6: Velvet Static's band rider, from Band settings › Travel & sound.
@@ -390,6 +393,9 @@ const RECIPES = {
   'basics-welcome': ["js:(localStorage.removeItem('bw-demo-session'), location.reload(), true)", 'wait:3500'],
   'basics-home-admin': ['wait:300'],
   'basics-menu': ['click:Settings', 'wait:1200'],
+  'basics-menu@duoClosed': ['click:LM, Open profile', 'wait:1200'],
+  'basics-menu@duoBook': ['click:LM, Open profile', 'wait:1200'],
+  'basics-menu@duoLaptop': ['click:LM, Open profile', 'wait:1200'],
   // Paid plans (docs switch plans): Settings › Plan for an admin on Free, with the trial, the checkout and the meters.
   'plans-screen': ['seed:plans', 'click:Settings', 'wait:1200', 'click:Your band’s plan', 'wait:1500'],
   // The limit sheet, as a refused send opens it (bw:plan-limit, src/lib/planLimit.ts).

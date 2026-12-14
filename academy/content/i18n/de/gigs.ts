@@ -681,6 +681,7 @@ const gigs: AreaText = {
             "Eine Leiste zeigt **Ungespeicherte Änderungen**. Tippe auf **Speichern** oder auf **Abbrechen**, um alles rückgängig zu machen.",
           ],
         },
+        { type: "shot", id: "gig-setlist-preview", caption: "Der Bereich SETLIST eines Gigs: eine schreibgeschützte Vorschau der ersten Songs, mit ÄNDERN für Admins." },
         { type: "p", text: "Beim Speichern bekommt die Besetzung eine Mitteilung mit dem, was sich geändert hat, etwa „2 Songs verschoben, 1 hinzugefügt“. Verlässt du den Gig mit ungespeicherten Änderungen, fragt die App **Änderungen an der Setlist speichern?**." },
         {
           type: "list",

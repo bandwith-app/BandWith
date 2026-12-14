@@ -899,6 +899,7 @@ const business: AreaText = {
             "Ou touche **TOUT MARQUER COMME PAYÉ**. Cela note le paiement pour les musiciens à qui il est dû : ceux qui ont confirmé, ont un cachet supérieur à zéro et ne sont pas encore payés. Ceux qui n’ont pas confirmé restent tels quels. Le bouton est masqué tant que les parts sont bloquées.",
           ],
         },
+        { type: "shot", id: "payouts-fee-sheet", caption: "La feuille Cachet & paiements : le cachet du groupe, les paiements à faire et Payer pour chaque musicien encore à payer." },
         { type: "p", text: "Les statistiques ont la même liste avec **TOUT MARQUER COMME PAYÉ** par concert, voir [[analytics]]. Un musicien que tu as payé quitte la liste aussitôt ; sur l’accueil, **1 cachet non confirmé** reste dans À vous jusqu’à sa confirmation." },
         {
           type: "roles",
