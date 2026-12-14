@@ -3,6 +3,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import {
   cancelPaddleOnDeletion,
+  portalAccount,
   checkoutChoice,
   hmacSha256Hex,
   needsProducts,
@@ -68,6 +69,16 @@ describe('Paddle events', () => {
     expect(e?.metadata_sku).toBe('pro_month');
     expect(e?.band_id).toBeNull();
     expect(paddleEvent(sub({ items: [{ price: { id: 'pri_1' } }, { price: { id: 'pri_2' } }] }))?.item_count).toBe(2);
+  });
+  it('a full refund or chargeback, once approved, ends the plan (244, F12); anything less is a record', () => {
+    const adj = (data: Record<string, unknown>, type = 'adjustment.updated') => paddleEvent({ event_id: 'evt_r', event_type: type, occurred_at: '2026-12-08T12:00:00Z',
+      data: { id: 'adj_1', action: 'refund', type: 'full', status: 'approved', subscription_id: 'sub_1', customer_id: 'ctm_1', ...data } });
+    expect(adj({})).toEqual({ event_id: 'evt_r', type: 'adjustment.updated', occurred_at: '2026-12-08T12:00:00Z', kind: 'refund', subscription_id: 'sub_1' });
+    expect(adj({ action: 'chargeback' }, 'adjustment.created')?.kind).toBe('refund');
+    expect(adj({ type: 'partial' })?.kind).toBe('record');
+    expect(adj({ status: 'pending_approval' })?.kind).toBe('record');
+    expect(adj({ action: 'credit' })?.kind).toBe('record');
+    expect(adj({ subscription_id: null })?.kind).toBe('record');
   });
   it('payments and refunds are records; junk is nothing', () => {
     expect(paddleEvent({ event_id: 'e', event_type: 'transaction.completed', occurred_at: 't', data: {} })).toEqual({ event_id: 'e', type: 'transaction.completed', occurred_at: 't', kind: 'record' });
@@ -212,5 +223,27 @@ describe('delete-account: the deleted payer\'s Paddle subscriptions end at the p
   it('a refused cancel is reported, not thrown', async () => {
     const out = await cancelPaddleOnDeletion([{ provider_subscription_id: 'sub_c' }], async () => ({ ok: false, status: 400 }));
     expect(out).toEqual({ cancelled: [], failed: ['sub_c'] });
+  });
+});
+
+describe('paddle-portal: which account the caller manages (244, F6 + F14)', () => {
+  const OTHER = '11111111-1111-4111-8111-111111111111';
+  const acct = (o: Record<string, unknown>) => ({ provider: 'paddle', provider_customer_id: 'ctm_1', provider_subscription_id: 'sub_1', payer_user_id: USER, band_id: BAND, plan: 'pro', ...o });
+  it('the band\'s paying account when it is the caller\'s', () => {
+    expect(portalAccount(acct({}), [], USER, BAND)?.provider_subscription_id).toBe('sub_1');
+  });
+  it('a second admin\'s subscription, waiting for the band, is still theirs to cancel (F6)', () => {
+    const mine = acct({ provider_subscription_id: 'sub_2', provider_customer_id: 'ctm_2' });
+    expect(portalAccount(acct({ payer_user_id: OTHER }), [mine], USER, BAND)?.provider_subscription_id).toBe('sub_2');
+  });
+  it('a Bandleader that covers no band yet (F14)', () => {
+    const bl = acct({ provider_subscription_id: 'sub_bl', band_id: null, plan: 'bandleader' });
+    expect(portalAccount(null, [bl], USER, BAND)?.provider_subscription_id).toBe('sub_bl');
+    expect(portalAccount(null, [acct({ band_id: OTHER, provider_subscription_id: 'sub_x' }), bl], USER, BAND)?.provider_subscription_id).toBe('sub_bl');
+  });
+  it('nothing of the caller\'s: nothing; a store account or one with no customer is never a portal', () => {
+    expect(portalAccount(acct({ payer_user_id: OTHER }), [], USER, BAND)).toBeNull();
+    expect(portalAccount(acct({ provider: 'apple' }), [], USER, BAND)).toBeNull();
+    expect(portalAccount(null, [acct({ provider_customer_id: null })], USER, BAND)).toBeNull();
   });
 });

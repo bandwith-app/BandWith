@@ -225,7 +225,7 @@ export const plansTexts: AreaText['articles'] = [
         type: "list",
         title: "Come le band entrano ed escono",
         items: [
-          "Una band su Pro che paghi tu entra con il tempo non usato accreditato. Una band su Pro pagata da un altro admin entra solo quando quel piano finisce: nessuno paga due volte e non si annulla nulla al posto di qualcun altro.",
+          "Una band su Pro che paghi nell’App Store entra subito, con il tempo non usato accreditato da Apple. Un Pro pagato sul web o su Google Play va annullato prima, e la sua band entra quando finisce. Una band su Pro pagata da un altro admin entra solo quando quel piano finisce: nessuno paga due volte e non si annulla nulla al posto di qualcun altro.",
           "Una band con il Pro offerto da BandWith lo tiene e non occupa un posto.",
           "Quando smetti di essere admin di una band coperta, resta coperta fino alla fine del periodo pagato, poi torna su Free.",
           "Quando torni a Pro, una delle band che gestisci tiene Pro e le altre tornano su Free quando parte il cambio. Non si cancella nulla.",

@@ -59,6 +59,13 @@ export function checkoutRefusal(reason: string | null | undefined): string {
       return t('Only band admins can do this.');
     case 'needs_two_bands':
       return t('Bandleader is for people who run two or more bands.');
+    // 244 (review 12-13, F15, F5, F14).
+    case 'granted':
+      return t('BandWith already offers this band a plan.');
+    case 'pro_running':
+      return t('You already pay for Pro. Cancel it first, then choose Bandleader.');
+    case 'nothing_to_cover':
+      return t('None of your bands needs Bandleader right now.');
     case 'off':
     case 'sandbox_not_listed':
       return t('Plans are not open yet.');

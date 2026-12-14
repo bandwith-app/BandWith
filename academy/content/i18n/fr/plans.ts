@@ -225,7 +225,7 @@ export const plansTexts: AreaText['articles'] = [
         type: "list",
         title: "Comment les groupes entrent et sortent",
         items: [
-          "Un groupe en Pro que tu paies rejoint Bandleader avec le temps non utilisé crédité. Un groupe en Pro payé par un autre admin ne le rejoint que lorsque cette formule se termine : personne ne paie deux fois et rien n’est résilié à la place de quelqu’un d’autre.",
+          "Un groupe en Pro que tu paies sur l’App Store rejoint Bandleader tout de suite, avec le temps non utilisé crédité par Apple. Un Pro payé sur le web ou sur Google Play s’annule d’abord, et son groupe rejoint Bandleader quand il se termine. Un groupe en Pro payé par un autre admin ne le rejoint que lorsque cette formule se termine : personne ne paie deux fois et rien n’est résilié à la place de quelqu’un d’autre.",
           "Un groupe dont le Pro est offert par BandWith le garde et n’occupe pas de place.",
           "Quand tu cesses d’être admin d’un groupe couvert, il reste couvert jusqu’à la fin de la période payée, puis repasse en Free.",
           "Quand tu reviens à Pro, un des groupes que tu gères garde Pro et les autres repassent en Free au moment où le changement commence. Rien n’est supprimé.",

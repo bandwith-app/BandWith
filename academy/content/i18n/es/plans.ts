@@ -225,7 +225,7 @@ export const plansTexts: AreaText['articles'] = [
         type: "list",
         title: "Cómo entran y salen las bandas",
         items: [
-          "Una banda en Pro que pagas tú se une con el tiempo no usado acreditado. Una banda en Pro que paga otro admin se une solo cuando ese plan termina: nadie paga dos veces y no se le cancela nada a otra persona.",
+          "Una banda en Pro que pagas en el App Store se une enseguida, con el tiempo no usado acreditado por Apple. Un Pro que pagas en la web o en Google Play se cancela primero, y su banda se une cuando termina. Una banda en Pro que paga otro admin se une solo cuando ese plan termina: nadie paga dos veces y no se le cancela nada a otra persona.",
           "Una banda con Pro ofrecido por BandWith lo conserva y no ocupa un puesto.",
           "Cuando dejas de ser admin de una banda cubierta, sigue cubierta hasta el final del periodo pagado y luego vuelve a Free.",
           "Cuando vuelves a Pro, una banda que llevas conserva Pro y las demás vuelven a Free cuando empieza el cambio. No se borra nada.",

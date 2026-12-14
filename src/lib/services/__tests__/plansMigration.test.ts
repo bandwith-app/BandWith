@@ -33,6 +33,8 @@ const FOUNDING_GRANT = /CREATE OR REPLACE FUNCTION public\.bw_founding_grant\(\)
 const BILLING_APPLY = /CREATE OR REPLACE FUNCTION public\.bw_billing_apply\(p_provider text, p_event jsonb, p_sandbox boolean DEFAULT false\)[\s\S]*?\$function\$;/;
 // And the period-end backstop (241, review 12-13): the daily reconcile job, service role only.
 const BILLING_RECONCILE = /CREATE OR REPLACE FUNCTION public\.bw_billing_reconcile\(\)[\s\S]*?\$function\$;/;
+// And (244) a waiting subscription taking its band: called by the writer and the daily job only.
+const ATTACH_WAITING = /CREATE OR REPLACE FUNCTION public\.bw_billing_attach_waiting\(p_band_id uuid\)[\s\S]*?\$function\$;/;
 const withoutTrialStart = (path: string, body: string) =>
   path.endsWith('/164_plan_grants.sql')
     ? body.replace(TRIAL_START, '')
@@ -51,6 +53,9 @@ const withoutTrialStart = (path: string, body: string) =>
               // 243: the writer again (store events), the whole function only.
               : path.endsWith('/243_billing_store_events.sql')
                 ? body.replace(BILLING_APPLY, '')
+                // 244: the writer, the daily job and the attach helper, each the whole function only.
+                : path.endsWith('/244_billing_one_payment_one_plan.sql')
+                  ? body.replace(BILLING_APPLY, '').replace(BILLING_RECONCILE, '').replace(ATTACH_WAITING, '')
       : body;
 
 describe('160 paid plans', () => {
@@ -129,6 +134,17 @@ describe('160 paid plans', () => {
     expect(body.replace(BILLING_APPLY, '')).not.toMatch(/INSERT\s+INTO|UPDATE\s+\w+\s+SET/i);
     expect(body).toMatch(/REVOKE ALL ON FUNCTION public\.bw_billing_apply\(text, jsonb, boolean\) FROM PUBLIC, anon, authenticated;/);
     expect(body).not.toMatch(/GRANT EXECUTE/);
+  });
+
+  it('one payment, one plan in 244 (review 12-13): writer, daily job, attach helper; only the offer is granted', () => {
+    const path = Object.keys(ALL).find((k) => k.endsWith('/244_billing_one_payment_one_plan.sql'))!;
+    const body = noComments(ALL[path]);
+    for (const fn of [BILLING_APPLY, BILLING_RECONCILE, ATTACH_WAITING]) expect(body).toMatch(fn);
+    expect(body.replace(BILLING_APPLY, '').replace(BILLING_RECONCILE, '').replace(ATTACH_WAITING, '')).not.toMatch(/INSERT\s+INTO|UPDATE\s+\w+\s+SET/i);
+    for (const sig of ['bw_billing_apply\\(text, jsonb, boolean\\)', 'bw_billing_reconcile\\(\\)', 'bw_billing_attach_waiting\\(uuid\\)']) {
+      expect(body).toMatch(new RegExp(`REVOKE ALL ON FUNCTION public\\.${sig} FROM PUBLIC, anon, authenticated;`));
+    }
+    expect(body.match(/GRANT EXECUTE[^;]*;/g)).toEqual(['GRANT EXECUTE ON FUNCTION public.bw_checkout_offer(uuid, text) TO authenticated;']);
   });
 
   it('the founding grant in 220 is the other exempted write: service role only, still there', () => {

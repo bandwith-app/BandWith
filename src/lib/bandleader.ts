@@ -110,7 +110,7 @@ export function bandleaderBandLine(b: BandleaderBand, _now: Date): string {
       ? t('On {plan}, paid by another admin. It can join Bandleader on {date}.', { plan: planWord(b.plan), date: longDate(b.otherEndsAt) })
       : t('On {plan}, paid by another admin.', { plan: planWord(b.plan) });
   }
-  if (b.paidBy === 'me') return t('On Pro, paid by you. It joins with the unused time credited.');
+  if (b.paidBy === 'me') return t('On Pro, paid by you. Bandleader covers it once that plan ends.');
   if (b.paidBy === 'bandwith') return b.grantUntil ? t('Offered by BandWith until {date}.', { date: longDate(b.grantUntil) }) : t('Offered by BandWith.');
   if (b.plan !== 'free') return t('On a Pro trial.');
   return b.needsPro ? t('On Free, at a Free limit.') : t('On Free.');

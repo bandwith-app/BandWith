@@ -225,7 +225,7 @@ export const plansTexts: AreaText['articles'] = [
         type: "list",
         title: "Wie Bands dazukommen und ausscheiden",
         items: [
-          "Eine Band auf Pro, die du bezahlst, kommt dazu, und die ungenutzte Zeit wird gutgeschrieben. Eine Band auf Pro, die ein anderer Admin bezahlt, kommt erst dazu, wenn dieser Tarif endet: Niemand zahlt doppelt, und nichts wird für jemand anderen gekündigt.",
+          "Eine Band auf Pro, die du im App Store bezahlst, kommt sofort dazu, und Apple schreibt die ungenutzte Zeit gut. Ein Pro, das du im Web oder bei Google Play bezahlst, kündigst du zuerst; seine Band kommt dazu, wenn es endet. Eine Band auf Pro, die ein anderer Admin bezahlt, kommt erst dazu, wenn dieser Tarif endet: Niemand zahlt doppelt, und nichts wird für jemand anderen gekündigt.",
           "Eine Band mit einem von BandWith angebotenen Pro behält es und belegt keinen Platz.",
           "Wenn du nicht mehr Admin einer abgedeckten Band bist, bleibt sie bis zum Ende des bezahlten Zeitraums abgedeckt und geht dann zurück auf Free.",
           "Wenn du zu Pro zurückwechselst, behält eine Band, die du leitest, Pro, und die anderen gehen zurück auf Free, sobald der Wechsel gilt. Nichts wird gelöscht.",
