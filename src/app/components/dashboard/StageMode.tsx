@@ -555,7 +555,10 @@ export const StageMode: React.FC<StageModeProps> = ({
     counting: countUi.counting,
     playing: playheadHere,
     canPlay: countUi.available,
+    leaderHere: live?.leaderHere,
   });
+  // No leader on the channel or linked: the strip says "On your own", not "Following" (12-14).
+  const v2Mode = live?.followMode === 'following' && !live.isLeader && live.leaderHere === false ? 'own' : live?.followMode;
   useSwipeNav(lyricsRef, !!live?.v2 && showLyrics && !regiaFull, (d) => stepSong(d, true));
   // Song only has its own pedals.
   // Live v2 (S3): the leader's pedal while the band plays the song steps its sections.
@@ -873,7 +876,7 @@ export const StageMode: React.FC<StageModeProps> = ({
             index={Math.max(0, current)}
             skipped={live?.skipped}
             place={place}
-            mode={live?.followMode}
+            mode={v2Mode}
             leader={!!live?.isLeader}
             onStay={live?.stayHere}
             follow={follow}
@@ -888,7 +891,7 @@ export const StageMode: React.FC<StageModeProps> = ({
         ) : v2Layout === 'rail' ? (
           <>
             <div style={{ gridColumn: 2, gridRow: 1 }} className="bw-status-clear-shift">
-              <StageV2TitleRow songs={songs} index={Math.max(0, current)} mode={live?.followMode} leader={!!live?.isLeader} onStay={live?.stayHere} accent={accentColor} offline={v2Offline} />
+              <StageV2TitleRow songs={songs} index={Math.max(0, current)} mode={v2Mode} leader={!!live?.isLeader} onStay={live?.stayHere} accent={accentColor} offline={v2Offline} />
             </div>
             <div style={{ gridColumn: 1, gridRow: '1 / span 3' }} className="min-h-0 flex flex-col">
               <StageV2Rail
@@ -911,7 +914,7 @@ export const StageMode: React.FC<StageModeProps> = ({
             songs={songs}
             index={Math.max(0, current)}
             skipped={live?.skipped}
-            mode={live?.followMode}
+            mode={v2Mode}
             peekUntil={live?.peekUntil}
             onStay={live?.stayHere}
             onSetlist={() => setView('setlist')}
@@ -1682,7 +1685,7 @@ export const StageMode: React.FC<StageModeProps> = ({
           display={
             <div className="bw-fold-pad flex flex-col gap-3 px-4 pt-3 pb-6 text-white">
               {/* Pinned: the display half scrolls to the lit line, the title stays in sight. */}
-              <StageV2TitleRow songs={songs} index={Math.max(0, current)} mode={live.followMode} leader={!!live.isLeader} onStay={live.stayHere} accent={accentColor} offline={v2Offline} className="sticky top-0 z-[2] bg-black -mt-3 pt-3 pb-2" />
+              <StageV2TitleRow songs={songs} index={Math.max(0, current)} mode={v2Mode} leader={!!live.isLeader} onStay={live.stayHere} accent={accentColor} offline={v2Offline} className="sticky top-0 z-[2] bg-black -mt-3 pt-3 pb-2" />
               <TransposeProvider semitones={semitones} songKey={lyricsKey}>
                 <FollowArea follow={follow} accent={accentColor}>
                   <div data-v2-laptop-song>

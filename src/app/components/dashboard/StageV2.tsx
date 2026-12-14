@@ -376,6 +376,13 @@ const StateButton: React.FC<{
           {words(t('Following'), hint ?? t('The leader leads'), accent)}
         </button>
       );
+    case 'alone':
+      // No leader on the channel or linked: nothing is followed, Prev / Next move this phone.
+      return (
+        <div data-state="alone" role="status" className={cn(base, 'border-2 border-white/40 text-white')}>
+          {words(t('Waiting for leader'), t('On your own'))}
+        </div>
+      );
     case 'back':
       return <BackNow until={state.until} onFollow={press(onFollow)} accent={accent} />;
     case 'follow':

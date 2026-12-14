@@ -16,6 +16,8 @@ export type TransportState =
   | { kind: 'back'; until: number }
   /** Member, on their own: follow again. */
   | { kind: 'follow' }
+  /** Member, no leader on the channel or linked (offline, say): waiting, Prev / Next move them. */
+  | { kind: 'alone' }
   /** No live link (plain Stage mode). */
   | { kind: 'none' };
 
@@ -31,6 +33,8 @@ export interface TransportInput {
   playing: boolean;
   /** The leader can press Play here (a BPM, count-in on). */
   canPlay: boolean;
+  /** A leader is on the channel or linked over Bluetooth (useStageLive). Unknown: as if it were. */
+  leaderHere?: boolean;
 }
 
 export function transportState(s: TransportInput): TransportState {
@@ -41,5 +45,6 @@ export function transportState(s: TransportInput): TransportState {
   }
   if (s.followMode === 'peeking' && s.peekUntil) return { kind: 'back', until: s.peekUntil };
   const own = s.followMode ? s.followMode === 'own' : !s.following;
-  return own ? { kind: 'follow' } : { kind: 'following' };
+  if (own) return { kind: 'follow' };
+  return s.leaderHere === false ? { kind: 'alone' } : { kind: 'following' };
 }

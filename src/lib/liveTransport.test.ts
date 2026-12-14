@@ -23,6 +23,18 @@ describe('live v2 transport: the state button (plan part D)', () => {
     expect(transportState({ ...base, playing: true, counting: true, canPlay: true }).kind).toBe('following');
   });
 
+  // 12-14 store capture: offline with no leader, "Following" stayed on.
+  it('member with no leader on the channel or linked: no "Following", they move on their own', () => {
+    expect(transportState({ ...base, leaderHere: false })).toEqual({ kind: 'alone' });
+    // Still on their own by choice, or peeking when the leader went: as before.
+    expect(transportState({ ...base, leaderHere: false, followMode: 'own', following: false })).toEqual({ kind: 'follow' });
+    expect(transportState({ ...base, leaderHere: false, followMode: 'peeking', peekUntil: 9_000, following: false })).toEqual({ kind: 'back', until: 9_000 });
+    // Not known (older callers): Following, as before.
+    expect(transportState(base)).toEqual({ kind: 'following' });
+    // The leader is never alone.
+    expect(transportState({ ...base, isLeader: true, leaderHere: false, canPlay: true })).toEqual({ kind: 'play' });
+  });
+
   it('no live link: no state button', () => {
     expect(transportState({ ...base, live: false })).toEqual({ kind: 'none' });
   });

@@ -111,6 +111,7 @@ vi.mock('@/lib/services/setlistNotify', () => ({ notifySetlistSaved: async () =>
 
 import { useStageLive } from '../useStageLive';
 import * as click from '@/lib/stageClick';
+import { startPlayhead } from '@/lib/playhead';
 
 const { CLICK_EVENT, PING_EVENT, PONG_EVENT } = click;
 /** Answers to members' pings (clock topic) have an event of their own (Codex on #283). */
@@ -350,6 +351,48 @@ describe("useStageLive: an ordinary member measures the leader's clock (audit #9
     const me = member.result.current.clientId;
     const boss = leader.result.current.clientId;
     act(() => leader.result.current.click.setOn(true, { bpm: 120, beats: 4 }));
+    // Three rounds lost: the next retry is 6 s away.
+    await waitFor(() => expect(net.log.filter((m) => m.event === PING_EVENT && m.from === me).length).toBeGreaterThanOrEqual(18), { timeout: 11_000 });
+    await new Promise((r) => setTimeout(r, 300));
+    act(() => joinClocks());
+    const stage = phones.find((p) => p.topic === 'stage:event:gig-1' && p.key === me)!;
+    const at = Date.now();
+    act(() => stage.handlers.filter((h) => h.type === 'presence' && h.event === 'join').forEach((h) => h.cb({ key: boss, newPresences: [{ lead: true }] })));
+    await waitFor(() => expect(net.log.some((m) => isPong(m.event) && (m.payload as { to?: string }).to === me)).toBe(true), { timeout: 1500 });
+    expect(Date.now() - at).toBeLessThan(1500);
+  }, 16_000);
+
+  // 12-14 store capture: the leader's playhead (Follow the tempo) reached a follower before the two
+  // clocks were measured, with no click running. The rejoin and the leader's presence asked again
+  // only for a click, so the follower read the position on its own clock until a retry (up to a
+  // minute) or the leader's next Play.
+  it("the clock channel joining late with the leader's playhead running (no click): the member measures again once it is in", async () => {
+    net.holdClock = true;
+    const leader = phone(true);
+    const member = phone(false);
+    const me = member.result.current.clientId;
+    act(() => leader.result.current.playhead.set(startPlayhead({ from: 'x', songId: 'row-1', bpm: 96, startAt: Date.now() })));
+    expect(member.result.current.click.state).toBeNull();
+    expect(member.result.current.playhead.state?.on).toBe(true);
+    await new Promise((r) => setTimeout(r, 1500));
+    expect(net.log.some((m) => m.event === PING_EVENT && m.from === me)).toBe(false);
+    // Between two retries (the second round's pings end by 5.2 s, the third starts after 7.9 s):
+    // the join itself must ask again, at once.
+    await new Promise((r) => setTimeout(r, 4000));
+    const at = Date.now();
+    act(() => joinClocks());
+    await waitFor(() => expect(net.log.some((m) => isPong(m.event) && (m.payload as { to?: string }).to === me)).toBe(true), { timeout: 1500 });
+    expect(Date.now() - at).toBeLessThan(1500);
+  }, 12_000);
+
+  it("the playhead's leader showing up (presence) while the member waits between retries: it pings at once (no click running)", async () => {
+    net.holdClock = true;
+    const leader = phone(true);
+    net.holdClock = false;
+    const member = phone(false);
+    const me = member.result.current.clientId;
+    const boss = leader.result.current.clientId;
+    act(() => leader.result.current.playhead.set(startPlayhead({ from: 'x', songId: 'row-1', bpm: 96, startAt: Date.now() })));
     // Three rounds lost: the next retry is 6 s away.
     await waitFor(() => expect(net.log.filter((m) => m.event === PING_EVENT && m.from === me).length).toBeGreaterThanOrEqual(18), { timeout: 11_000 });
     await new Promise((r) => setTimeout(r, 300));

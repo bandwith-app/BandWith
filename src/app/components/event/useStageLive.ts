@@ -279,6 +279,12 @@ export function useStageLive<T extends LiveSongRef>({ eventId, setlistId, songs,
   const ledRef = useRef(false);
   const followingRef = useRef(following);
   followingRef.current = following;
+  /** A leader is on the channel or linked over Bluetooth (set where it is worked out, below). */
+  const leaderHereRef = useRef(false);
+  /** The playhead held came over the live channel (only admins send there), not over Bluetooth. */
+  const playheadOnlineRef = useRef(false);
+  /** The song shown when a peek began: where "Follow" goes back to when no leader said where it is. */
+  const peekFromRef = useRef<string | null | undefined>(undefined);
   peekRef.current = peekState;
   const saveTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   /** Order waiting for its save (several moves, one save); flushed on close. */
@@ -537,6 +543,8 @@ export function useStageLive<T extends LiveSongRef>({ eventId, setlistId, songs,
   // Offline on stage: the same states over Bluetooth (native apps only).
   const receiveBle = useCallback((state: StageLiveState, signed?: boolean) => receive(state, signed ? 'signed' : 'bluetooth'), [receive]);
   const ble = useStageBle({ eventId, savedIds, open: live, isLeader, onState: receiveBle, onLive: onBleLive, farewell: bleFarewell });
+  const bleStatusRef = useRef(ble.status);
+  bleStatusRef.current = ble.status;
   /**
    * A leader's clock offset, measured over Bluetooth or Realtime (0 when none
    * was), read from the refs set at once; null when it is more than 5 minutes
@@ -608,6 +616,13 @@ export function useStageLive<T extends LiveSongRef>({ eventId, setlistId, songs,
    * time and at a random moment, for as long as that leader's click or
    * playhead runs.
    */
+  /** Whose clock this phone needs now: the leader of a running click, else of a running playhead. */
+  const clockPeer = (): string | null => {
+    const running = clickRef.current;
+    if (running?.on && running.from !== clientId) return running.from;
+    const head = playheadRef.current;
+    return head?.on && head.from !== clientId ? head.from : null;
+  };
   const syncWith = useCallback(
     (peer: string, again = false) => {
       const book = samplesRef.current;
@@ -681,12 +696,13 @@ export function useStageLive<T extends LiveSongRef>({ eventId, setlistId, songs,
   );
 
   const receivePlayhead = useCallback(
-    (state: PlayheadState) => {
+    (state: PlayheadState, online = false) => {
       // Follow the tempo switched off (follow_tempo): a leader whose switch isn't read yet is not followed.
       if (!followTempoOnRef.current) return;
       if (state.from === clientId) return;
       if (playheadRef.current && !isNewer(state, playheadRef.current)) return;
       playheadRef.current = state;
+      playheadOnlineRef.current = online;
       setPlayheadState(state);
       if (state.on) {
         syncWith(state.from);
@@ -889,14 +905,15 @@ export function useStageLive<T extends LiveSongRef>({ eventId, setlistId, songs,
       .on('broadcast', { event: PING_EVENT }, (msg: { payload?: unknown }) => answerPing(msg?.payload, false))
       .subscribe((status: string) => {
         clockJoined.current = status === 'SUBSCRIBED';
-        // Joined (or back after a reconnect) with a leader's click running and no
-        // measure yet: the pings sent meanwhile went nowhere, measure again.
-        const running = clickRef.current;
-        if (status !== 'SUBSCRIBED' || !running?.on || running.from === clientId) return;
+        // Joined (or back after a reconnect) with a leader's click or playhead running and no
+        // measure yet: the pings sent meanwhile went nowhere, measure again (12-14: the playhead
+        // alone waited for a retry, up to a minute, its line read on this phone's clock).
+        const peer = clockPeer();
+        if (status !== 'SUBSCRIBED' || !peer) return;
         const book = samplesRef.current;
-        if (book.peer === running.from && bestSample(book.samples)) return;
+        if (book.peer === peer && bestSample(book.samples)) return;
         samplesRef.current = { peer: '', at: 0, samples: [], sent: [] };
-        syncWith(running.from);
+        syncWith(peer);
       });
     channel
       .on('broadcast', { event: 'state' }, (msg: { payload?: unknown }) => {
@@ -915,7 +932,7 @@ export function useStageLive<T extends LiveSongRef>({ eventId, setlistId, songs,
       })
       .on('broadcast', { event: PLAYHEAD_EVENT }, (msg: { payload?: unknown }) => {
         const state = parsePlayheadState(msg?.payload);
-        if (state) receivePlayhead(state);
+        if (state) receivePlayhead(state, true);
       })
       .on('broadcast', { event: COUNTIN_EVENT }, (msg: { payload?: unknown }) => {
         const state = parseCountInState(msg?.payload);
@@ -958,14 +975,14 @@ export function useStageLive<T extends LiveSongRef>({ eventId, setlistId, songs,
         const joined = msg?.key;
         if (joined && msg?.newPresences?.some((p) => p?.lead === true)) setRtLeaders((s) => (s.has(joined) ? s : new Set(s).add(joined)));
         // (A reopened leader's next state is taken by receive: a leader not heard before.)
-        // The click's leader (re)joined while this phone has no measure of its clock (its
-        // clock channel late, say): ping now, not at the next, backed-off, retry.
-        const clickNow = clickRef.current;
-        if (clickNow?.on && clickNow.from !== clientId && clickNow.from === msg?.key) {
+        // The click's or the playhead's leader (re)joined while this phone has no measure of its
+        // clock (its clock channel late, say): ping now, not at the next, backed-off, retry.
+        const peer = clockPeer();
+        if (peer && peer === msg?.key) {
           const book = samplesRef.current;
-          if (!(book.peer === clickNow.from && bestSample(book.samples))) {
+          if (!(book.peer === peer && bestSample(book.samples))) {
             samplesRef.current = { peer: '', at: 0, samples: [], sent: [] };
-            syncWith(clickNow.from);
+            syncWith(peer);
           }
         }
         // A running click of ours reaches late arrivals too.
@@ -990,7 +1007,9 @@ export function useStageLive<T extends LiveSongRef>({ eventId, setlistId, songs,
         if (lastRef.current.from !== clientId) return;
         void channel.send({ type: 'broadcast', event: 'state', payload: lastRef.current });
       })
-      .on('presence', { event: 'leave' }, (msg: { key?: string }) => {
+      .on('presence', { event: 'leave' }, (msg: { key?: string; currentPresences?: unknown[] }) => {
+        // An old presence leaving after the same phone joined again (a reconnect): still here.
+        if (msg?.currentPresences?.length) return;
         if (msg?.key) present.delete(msg.key);
         const gone = msg?.key;
         if (gone) setRtLeaders((s) => (s.has(gone) ? new Set([...s].filter((k) => k !== gone)) : s));
@@ -1168,6 +1187,7 @@ export function useStageLive<T extends LiveSongRef>({ eventId, setlistId, songs,
     setSongId(null);
     setFallbackIndex(0);
     setPeekState(FOLLOWING);
+    peekFromRef.current = undefined;
     setLeaderSeen(false);
     setSaveState('idle');
     lastRef.current = null;
@@ -1315,15 +1335,23 @@ export function useStageLive<T extends LiveSongRef>({ eventId, setlistId, songs,
       if (count?.on && count.songId !== id && (isLeader || count.from === clientId)) setCountIn(stopCountIn(count));
       if (isLeader) {
         send({ songId: id, order });
+      } else if (v2 && !leaderHereRef.current && peekRef.current.mode !== 'own') {
+        // Live v2, no leader on the channel or linked (offline, say): nobody to come back to, so
+        // a step moves this phone on its own, like "Stay here"; Follow (one tap) once a leader is
+        // here. Not back by itself: a leader's re-sent state may be stale, another leader's, or
+        // a copy dropped as already applied (Codex on #584).
+        peekFromRef.current = undefined;
+        setPeekState(stayHereState(peekRef.current));
       } else if (v2) {
         // Live v2: stepping on your own is a peek; the screen comes back by itself.
+        if (peekRef.current.mode === 'following') peekFromRef.current = ordered[index]?.id ?? null;
         setPeekState(peek(peekRef.current, Date.now(), peekMs));
       } else if (followingRef.current) {
         // Stepping on your own: stop following until turned back on.
         setPeekState(stayHereState(peekRef.current));
       }
     },
-    [ordered, isLeader, send, order, setPlayhead, setCountIn, clientId, v2, peekMs, setPeekState],
+    [ordered, index, isLeader, send, order, setPlayhead, setCountIn, clientId, v2, peekMs, setPeekState],
   );
 
   const skippedSet = useMemo(() => new Set(skipped), [skipped]);
@@ -1343,13 +1371,38 @@ export function useStageLive<T extends LiveSongRef>({ eventId, setlistId, songs,
     [ordered, isLeader, setSkipped, eventId, send, songId, index, order],
   );
 
+  /**
+   * Following again: the leader's last state is the song. A leader that never sent one (12-14: back
+   * from a peek, the follower stayed on the song it looked at, its line dark): the song its playhead
+   * plays, else where the peek began. The state wins over a playhead (its stop may have been lost).
+   */
+  const backToLeader = useCallback(
+    (from?: string | null) => {
+      // The stage manager leads: an old peek (from before it was made one) takes it nowhere.
+      if (isLeader) return;
+      const remote = remoteRef.current;
+      if (remote) {
+        applyRemote(remote);
+        return;
+      }
+      // Only a playhead from the live channel: over Bluetooth its songs were not checked (an older
+      // setlist, a clock off) the way a song state is (#288, Codex on #584).
+      const head = playheadOnlineRef.current && bleStatusRef.current !== 'outdated' ? playheadRef.current : null;
+      if (head?.on && head.from !== clientId && head.songId) setSongId(head.songId);
+      else if (from !== undefined) setSongId(from);
+    },
+    [applyRemote, clientId, isLeader],
+  );
+
   const setFollowing = useCallback(
     (on: boolean) => {
       setPeekState(on ? followAgain(peekRef.current) : stayHereState(peekRef.current));
-      const remote = remoteRef.current;
-      if (on && remote) applyRemote(remote);
+      if (!on) return;
+      const from = peekFromRef.current;
+      peekFromRef.current = undefined;
+      backToLeader(from);
     },
-    [applyRemote, setPeekState],
+    [backToLeader, setPeekState],
   );
 
   /** Live v2, peeking: "Stay here" (on your own until Follow is tapped). */
@@ -1496,8 +1549,10 @@ export function useStageLive<T extends LiveSongRef>({ eventId, setlistId, songs,
   // The leader's phone is reachable: on the channel, or linked over Bluetooth.
   // Linked in any of its states (signed, an older app's, not checkable yet: #288).
   const bleLinked = !isLeader && linkedOverBle(ble.status);
-  const leaderOnline = rtLeaders.size > 0;
+  // On the channel only while this phone is (its internet gone, no leave reaches it: Codex on #584).
+  const leaderOnline = connected && rtLeaders.size > 0;
   const leaderHere = !isLeader && (leaderOnline || bleLinked);
+  leaderHereRef.current = leaderHere;
   // The leader's phone in Bluetooth reach, its songs followed or not: a phone with an older
   // setlist ('outdated') is linked too, and the leader's click, playhead and count-in reach it.
   const bleNear = !isLeader && bleInReach(ble.status);
