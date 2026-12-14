@@ -40,6 +40,22 @@ describe('FitText wholeWords (12-14: "SEPTEMBE / R" on the closed Duo)', () => {
     expect(el.style.fontSize).toBe('12px');
   });
 
+  it('stops at the first step where the word fits, and wraps between words there (no clamp)', () => {
+    // SEPTEMBER: 9 × 0.6 × 20 = 108 px, × 16 = 86 px: fits at the middle step.
+    const { container } = render(<FitText text="SEPTEMBER" sizes={[20, 16, 12]} maxLines={2} wholeWords />);
+    const el = container.firstElementChild as HTMLElement;
+    expect(el.dataset.fitTier).toBe('1');
+    expect(el.className).toContain('[overflow-wrap:normal]');
+    expect(el.style.webkitLineClamp).toBe('');
+  });
+
+  it('a word wider than the box at the last step: clamped, and only then may it break', () => {
+    const { container } = render(<FitText text="SUPERSTITIONS" sizes={[20, 16]} maxLines={2} wholeWords />);
+    const el = container.firstElementChild as HTMLElement;
+    expect(el.dataset.fitTier).toBe('1');
+    expect(el.className).toContain('[overflow-wrap:anywhere]');
+  });
+
   it('without it, a word broken over two lines still counts as fitting (the old behaviour, other screens)', () => {
     const { container } = render(<FitText text="SUPERSTITION" sizes={[20, 16, 12]} maxLines={2} />);
     expect((container.firstElementChild as HTMLElement).dataset.fitTier).toBe('0');

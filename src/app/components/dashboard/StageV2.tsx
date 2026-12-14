@@ -40,8 +40,9 @@ interface StripSong {
 export const stripTitleLines = (width: number): 2 | 3 => (width > 0 && width < 320 ? 3 : 2);
 
 /** The strip's content width, as its @container queries see it. */
-function useContentWidth(ref: React.RefObject<HTMLElement | null>): number {
+function useContentWidth(ref: React.RefObject<HTMLElement | null>, mounted: boolean): number {
   const [width, setWidth] = useState(0);
+  // `mounted`: the element may come later (no song yet, then one): measure it then (review on #585).
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;
@@ -53,7 +54,7 @@ function useContentWidth(ref: React.RefObject<HTMLElement | null>): number {
     });
     ro.observe(el);
     return () => ro.disconnect();
-  }, [ref]);
+  }, [ref, mounted]);
   return width;
 }
 
@@ -122,8 +123,8 @@ export const StageV2Strip: React.FC<{
 }> = ({ songs, index, skipped, mode, peekUntil, onStay, onSetlist, onOptions, follow, accent, offline, className }) => {
   const t = useT();
   const root = useRef<HTMLDivElement>(null);
-  const titleLines = stripTitleLines(useContentWidth(root));
   const line = setlistLine(songs, index, skipped);
+  const titleLines = stripTitleLines(useContentWidth(root, !!line));
   if (!line) return null;
   const peeking = mode === 'peeking' && !!peekUntil;
   const where = `${pad2(line.position)}/${pad2(line.total)}`;
@@ -147,7 +148,7 @@ export const StageV2Strip: React.FC<{
           <span className="flex flex-col min-w-0 flex-1">
             {/* Above the title, like "Looking" (12-14: as a pill beside it, it took half the row
                 and the title broke inside a word on the closed Duo). */}
-            {mode === 'own' && !peeking && (
+            {mode === 'own' && (
               <span data-v2-strip-own className="bw-label-xs text-white/70" style={MONO}>
                 {t('On your own')}
               </span>
@@ -296,7 +297,11 @@ export const StageV2Transport: React.FC<{
       <div
         className={cn(
           'grid gap-2 items-stretch',
-          onOptions ? 'grid-cols-[1fr_minmax(0,2fr)_1fr_auto] @max-[560px]:grid-cols-[3.5rem_minmax(0,1fr)_3.5rem_auto]' : 'grid-cols-[1fr_minmax(0,2fr)_1fr] @max-[560px]:grid-cols-[3.5rem_minmax(0,1fr)_3.5rem]',
+          // Under 300 px (the closed Duo on its side) Prev / Next are 48 px (still over the 44 px
+          // touch target) so the state's words fit: "AGUARDANDO" needed 74 px of 59 (Codex on #585).
+          onOptions
+            ? 'grid-cols-[1fr_minmax(0,2fr)_1fr_auto] @max-[560px]:grid-cols-[3.5rem_minmax(0,1fr)_3.5rem_auto] @max-[300px]:grid-cols-[3rem_minmax(0,1fr)_3rem_auto]'
+            : 'grid-cols-[1fr_minmax(0,2fr)_1fr] @max-[560px]:grid-cols-[3.5rem_minmax(0,1fr)_3.5rem] @max-[300px]:grid-cols-[3rem_minmax(0,1fr)_3rem]',
         )}
       >
       <button
@@ -358,16 +363,17 @@ const StateButton: React.FC<{
   accent: string;
 }> = ({ state, onPlay, onStop, onFollow, onStayOwn, playHint, hint, accent }) => {
   const t = useT();
-  const base = 'min-h-16 min-w-0 rounded-[28px] flex items-center justify-center gap-3 @max-[560px]:gap-2 px-3 text-left';
-  // `narrow`: under 300 px (the closed Duo on its side) the main words wrap between words instead
-  // of "WAITIN…", and the second line goes (the strip above says it already).
-  const words = (main: string, sub?: string, color?: string, narrow = false) => (
+  const base = 'min-h-16 min-w-0 rounded-[28px] flex items-center justify-center gap-3 @max-[560px]:gap-2 px-3 @max-[300px]:px-2 text-left';
+  // `wrap`: the main words wrap between words instead of being cut ("WAITIN…" on the closed Duo on
+  // its side, "Waiting for lead…" in the book pose); under 300 px the second line goes (the strip
+  // above says it already).
+  const words = (main: string, sub?: string, color?: string, wrap = false) => (
     <span className="flex flex-col min-w-0">
-      <span className={cn('bw-button-sm truncate', narrow && '@max-[300px]:whitespace-normal')} style={{ ...MONO, color }}>
+      <span className={cn('bw-button-sm', wrap ? 'whitespace-normal' : 'truncate')} style={{ ...MONO, color }}>
         {main}
       </span>
       {sub && (
-        <span className={cn('bw-label-xs truncate @max-[560px]:whitespace-normal opacity-70', narrow && '@max-[300px]:hidden')} style={MONO}>
+        <span className={cn('bw-label-xs truncate @max-[560px]:whitespace-normal opacity-70', wrap && '@max-[300px]:hidden')} style={MONO}>
           {sub}
         </span>
       )}
