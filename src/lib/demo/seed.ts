@@ -120,24 +120,27 @@ export const buildSeed = (): DemoDB => {
   }));
 
   // A made-up song with made-up lyrics (never real lyrics in the demo), and
-  // members' suggestions for the admin to review (108).
+  // members' suggestions for the admin to review (108). Its sections are in
+  // English and its writer is made up too (12-14 store capture: "[Strofa]",
+  // "Rit.:" and "The Demo Band" showed in the screenshots).
+  const HARBOR_WRITER = 'Nora Whitfield';
   const HARBOR_LIGHTS = [
-    '[Strofa]',
+    '# Verse 1',
     'A              E',
     'Harbor lights are burning low',
     'F#m            D',
     'Every boat is coming home',
     '',
-    'Rit.:',
+    '# Chorus',
     'D          E           A',
     'Sing it slow, sing it clear',
     '',
-    '[Strofa]',
+    '# Verse 2',
     'Salt and silver on the shore',
     'Nobody waits here anymore',
   ].join('\n');
   const HARBOR_CHART = {
-    v: 1, source: 'ireal', title: 'Harbor Lights', composer: 'The Demo Band', style: 'Soul Ballad', key: 'G', bpm: 88, time: '4/4',
+    v: 1, source: 'ireal', title: 'Harbor Lights', composer: HARBOR_WRITER, style: 'Soul Ballad', key: 'G', bpm: 88, time: '4/4',
     sections: [
       // Repeats, segno / coda and a D.S.: the chart's symbols (src/lib/musicSymbols.ts) in the demo.
       { label: 'A', bars: [{ chords: ['G'], repeatStart: true, segno: true }, { chords: ['D'] }, { chords: ['E-'] }, { chords: ['C'], repeatEnd: true, text: '2x' }] },
@@ -189,7 +192,7 @@ export const buildSeed = (): DemoDB => {
     },
     {
       // Made-up song with an iReal-style chart, lyrics pasted as "chords over words" in the wrong key (chord editor checks).
-      id: id(352), band_id: IDS.band, title: 'Harbor Lights', artist: 'The Demo Band', duration_seconds: 201, bpm: 88, key: 'G',
+      id: id(352), band_id: IDS.band, title: 'Harbor Lights', artist: HARBOR_WRITER, duration_seconds: 201, bpm: 88, key: 'G',
       genre: 'Soul / Funk', category: 'repertoire', status: 'learning', priority: 'normal', times_played: 0, added_by: IDS.me,
       lyrics: HARBOR_LIGHTS, chord_chart: HARBOR_CHART, created_at: created, updated_at: created,
     },
