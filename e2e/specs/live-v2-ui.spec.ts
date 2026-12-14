@@ -153,8 +153,21 @@ test.describe('Live v2 screen', () => {
       const underClock = await page.locator('[data-bw-stage]').evaluate(
         (stage, b) =>
           Array.from(stage.querySelectorAll('button, h2, p, li'))
-            .map((el) => ({ el, r: el.getBoundingClientRect() }))
-            .filter(({ r }) => r.width > 0 && r.top < b.y + b.h && r.bottom > b.y && r.right > b.x + 1)
+            .map((el) => {
+              // What is really drawn: the box clipped by every scrolling or clipping ancestor
+              // (a long setlist's last dots sit past the strip's edge, out of sight).
+              const r = el.getBoundingClientRect();
+              let { left, top, right, bottom } = r;
+              for (let a = el.parentElement; a && a !== stage.parentElement; a = a.parentElement) {
+                const cs = getComputedStyle(a);
+                if (cs.overflowX === 'visible' && cs.overflowY === 'visible') continue;
+                const c = a.getBoundingClientRect();
+                left = Math.max(left, c.left); top = Math.max(top, c.top);
+                right = Math.min(right, c.right); bottom = Math.min(bottom, c.bottom);
+              }
+              return { el, r: { width: Math.max(0, right - left), top, bottom, right } };
+            })
+            .filter(({ r }) => r.width > 0 && r.bottom > r.top && r.top < b.y + b.h && r.bottom > b.y && r.right > b.x + 1)
             .map(({ el }) => (el.getAttribute('aria-label') ?? el.textContent ?? '').trim().slice(0, 40)),
         block,
       );
