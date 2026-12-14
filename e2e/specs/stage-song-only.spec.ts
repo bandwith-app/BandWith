@@ -127,7 +127,9 @@ async function expectWholeLabels(view: Locator, stepNames: string[]) {
         shown,
         hidden: r.top >= clip.bottom - 0.5,
         cut: label!.scrollWidth > label!.clientWidth + 1 || r.left < box.left - 0.5 || r.right > box.right + 0.5,
-        chevron: chevron.width > 0 && chevron.left >= box.left && chevron.right <= box.right,
+        // Inside its clipping row on every side: not squeezed out, not wrapped onto the hidden row.
+        chevron: chevron.width > 0 && chevron.left >= clip.left - 0.5 && chevron.right <= clip.right + 0.5
+          && chevron.top >= clip.top - 0.5 && chevron.bottom <= clip.bottom + 0.5,
       };
     }), stepNames);
   expect(labels).toHaveLength(2);
