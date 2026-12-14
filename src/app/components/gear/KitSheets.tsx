@@ -70,7 +70,7 @@ export const KitEditorSheet: React.FC<{
             {kit ? t('Save changes') : t('Create kit')}
           </PillButton>
           {kit && onDelete && (
-            <PillButton variant="ghost" className="text-destructive" loading={deleting} disabled={saving} onClick={() => (confirmDelete ? onDelete() : setConfirmDelete(true))}>
+            <PillButton variant="danger" loading={deleting} disabled={saving} onClick={() => (confirmDelete ? onDelete() : setConfirmDelete(true))}>
               {confirmDelete ? t('Tap again to delete the kit') : t('Delete kit')}
             </PillButton>
           )}

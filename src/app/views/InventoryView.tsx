@@ -627,8 +627,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
             </PillButton>
             {!isNew && (
               <PillButton
-                variant="ghost"
-                className="text-destructive"
+                variant="danger"
                 icon={<Trash2 className="w-[18px] h-[18px]" />}
                 disabled={saving}
                 onClick={() => editing && !isNew && requestDeleteItem(editing as InventoryItem)}

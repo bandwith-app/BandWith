@@ -58,6 +58,7 @@
   --field: #FFFFFF;
   --sheet: #050505;
   --sheet-fg: #FFFFFF;
+  --sheet-destructive: #FF8080; /* 8.4:1 on --sheet (the light red, #C41414, was 3.3:1) */
   --muted: #D3D1CE;
   --muted-fg: #5A5958; /* 4.59:1 on --muted (was #5C5B5A, 4.45:1) */
 
@@ -135,6 +136,7 @@
   --field: #3B3B3B;
   --sheet: #1C1C1C;
   --sheet-fg: #FFFFFF;
+  --sheet-destructive: #FF8080;
   --muted: #434343;
   --muted-fg: #ADADAD;
 
@@ -298,6 +300,7 @@ html.is-native:not(.is-android)[data-keyboard="open"][data-keyboard-covers] {
   --color-field: var(--field);
   --color-sheet: var(--sheet);
   --color-sheet-foreground: var(--sheet-fg);
+  --color-sheet-destructive: var(--sheet-destructive);
   --color-dot-on: var(--dot-on);
   --color-dot-off: var(--dot-off);
   --color-dot-mid: var(--dot-mid);
@@ -326,6 +329,22 @@ html.is-native:not(.is-android)[data-keyboard="open"][data-keyboard-covers] {
   --ease-out: var(--ease-out);
   --ease-in: var(--ease-in);
   --ease-in-out: var(--ease-in-out);
+}
+
+/* ═══ Pill ink on dark sheets ═══
+   Outline, ghost and danger pills (PillButton) draw in --bw-pill-ink and
+   --bw-pill-danger, falling back to foreground and destructive. A dark sheet
+   (black in both themes) sets them to its own ink, so CANCEL isn't black on
+   black in light mode (12-14, Leave band); a light surface inside it sets
+   them back (a lime card too). Custom properties inherit from the nearest
+   surface that sets them. */
+.bg-sheet {
+  --bw-pill-ink: var(--sheet-fg);
+  --bw-pill-danger: var(--sheet-destructive);
+}
+:is(.bg-background, .bg-card, .bg-field, .bg-surface-alt, .bg-popover, .bg-muted, .bg-secondary, .bg-white, .bg-accent, .bg-primary) {
+  --bw-pill-ink: initial;
+  --bw-pill-danger: initial;
 }
 
 /* ═══ Accent ink on light surfaces ═══
