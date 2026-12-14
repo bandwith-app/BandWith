@@ -12,13 +12,16 @@ import { t, useT } from '@/lib/i18n';
 type PillVariant = 'primary' | 'dark' | 'outline' | 'white' | 'ghost' | 'danger';
 type PillSize = 'lg' | 'md' | 'sm';
 
+// Outline, ghost and danger draw in the ink of the surface they sit on
+// (--bw-pill-ink / --bw-pill-danger, src/styles/theme.css): on a dark sheet,
+// black in both themes, "foreground" was black on black in light mode (12-14).
 const VARIANT: Record<PillVariant, string> = {
   primary: 'bg-accent text-accent-foreground',
   dark: 'bg-surface-inverse text-surface-inverse-foreground',
-  outline: 'border-[1.5px] border-foreground text-foreground',
+  outline: 'border-[1.5px] border-[color:var(--bw-pill-ink,var(--color-foreground))] text-[color:var(--bw-pill-ink,var(--color-foreground))]',
   white: 'bg-white text-black',
-  ghost: 'text-foreground',
-  danger: 'text-destructive',
+  ghost: 'text-[color:var(--bw-pill-ink,var(--color-foreground))]',
+  danger: 'text-[color:var(--bw-pill-danger,var(--color-destructive))]',
 };
 
 const SIZE: Record<PillSize, string> = {

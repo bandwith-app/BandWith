@@ -22,13 +22,14 @@ describe('draft sheet', () => {
     const onDelete = vi.fn();
     render(<DraftPreviewSheet draft={draft} onClose={vi.fn()} onContinue={vi.fn()} onDelete={onDelete} />);
     const del = screen.getByRole('button', { name: /Delete draft/ });
-    expect(del.className).not.toMatch(/text-destructive/);
+    // Red is the danger variant (its ink: --bw-pill-danger on a dark sheet, else destructive).
+    expect(del.getAttribute('data-variant')).not.toBe('danger');
     expect(del.className).toMatch(/h-9/);
     expect(del.className).not.toMatch(/w-full/);
     fireEvent.click(del);
     // The confirm step is where it turns red.
     const confirm = screen.getByRole('button', { name: 'Delete' });
-    expect(confirm.className).toMatch(/text-destructive/);
+    expect(confirm.getAttribute('data-variant')).toBe('danger');
     fireEvent.click(confirm);
     expect(onDelete).toHaveBeenCalled();
   });
