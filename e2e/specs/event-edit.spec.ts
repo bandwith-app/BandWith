@@ -169,6 +169,10 @@ test.describe('admin edits a gig from its overview', () => {
 
   test('setlist: loading a saved setlist replaces the songs once saved', async ({ app }) => {
     const detail = await showGigSetlist(app);
+    // As many songs as the saved setlist holds (from the seed, not a number to keep in step).
+    const before = await app.readDb();
+    const wedding = before.setlists.find((l) => /Wedding — dinner \+ party/.test(String(l.name)))!.id;
+    const weddingCount = before.setlist_songs.filter((s) => s.setlist_id === wedding).length;
     await savedSetlistButton(app, detail).click();
     await app.page.getByRole('button', { name: /Wedding — dinner \+ party/i }).last().click();
     await expect(detail.getByRole('button', { name: 'Reorder I Wish' })).toBeVisible();
@@ -178,20 +182,23 @@ test.describe('admin edits a gig from its overview', () => {
     const db = await app.readDb();
     const setlistId = db.events.find((e) => e.id === EVENT_IDS.rooftop)?.setlist_id;
     const songs = db.setlist_songs.filter((s) => s.setlist_id === setlistId);
-    expect(songs).toHaveLength(8);
+    expect(songs).toHaveLength(weddingCount);
     await expect(detail.getByRole('button', { name: 'Reorder I Wish' })).toBeVisible();
     await expect(app.page.getByRole('button', { name: app.t('Save'), exact: true })).toHaveCount(0);
   });
 
   test('setlist: removing a song is saved', async ({ app }) => {
     const detail = await showGigSetlist(app);
+    const before = await app.readDb();
+    const listId = before.events.find((e) => e.id === EVENT_IDS.rooftop)?.setlist_id;
+    const count = before.setlist_songs.filter((s) => s.setlist_id === listId).length;
     await detail.getByRole('button', { name: app.t('Remove song') }).first().click();
     await expect(detail.getByRole('button', { name: 'Reorder Superstition' })).toHaveCount(0);
     await app.page.getByRole('button', { name: app.t('Save'), exact: true }).last().click();
     await app.settle();
     const db = await app.readDb();
     const setlistId = db.events.find((e) => e.id === EVENT_IDS.rooftop)?.setlist_id;
-    expect(db.setlist_songs.filter((s) => s.setlist_id === setlistId)).toHaveLength(9);
+    expect(db.setlist_songs.filter((s) => s.setlist_id === setlistId)).toHaveLength(count - 1);
   });
 
   test('setlist: the overview is a read-only preview; + more opens the list, EDIT the editor', async ({ app }) => {

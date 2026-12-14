@@ -440,7 +440,7 @@ const RECIPES = {
   // ── Live-ready release (Dec 6): the new Live, Ready for Live, Sync lines, Sections, bar 1, the full-screen stage manager ──
   // The stage manager's full screen (#457): every song's audio loaded, Paper Boats cued (not sent yet).
   'stage-manager': ['seed:v2', 'seed:ferry', 'seed:audio', ...STAGE, TOP_CLICK('Options'), 'wait:800', 'click:Stage manager: play audio here',
-    'until:/Audio ready 10\\/10/i.test(document.body.innerText)', 'wait:600', OPEN_SETLIST, 'wait:800', 'click:Cue Paper Boats', 'wait:1200'],
+    'until:/Audio ready (\\d+)\\/\\1\\b/i.test(document.body.innerText)', 'wait:600', OPEN_SETLIST, 'wait:800', 'click:Cue Paper Boats', 'wait:1200'],
   'live-v2-screen': ['seed:v2', 'seed:ferry', ...STAGE],
   // Ferry Lights played by the leader: the second line of the verse sung, G lit in the chord row.
   'live-v2-chords-lit': ['seed:v2', 'seed:ferry', ...STAGE, 'click:Play', `until:/Staten/.test(document.querySelector('[data-line][data-follow-now]')?.innerText || '')`, 'wait:900', 'now'],

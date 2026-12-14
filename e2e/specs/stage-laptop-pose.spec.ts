@@ -111,7 +111,7 @@ test.describe('Stage mode in Laptop pose with the device’s status-bar inset', 
     expect(bottom).toBeGreaterThan(DEVICE_INSETS.top + 30);
     const firstRow = await box(display.getByText(SEED.gigToday, { exact: false }).first());
     expect(firstRow.y, 'the gig’s name is below the bar').toBeGreaterThanOrEqual(bottom);
-    const counter = await box(display.getByText(/^1\s*\/\s*10$/).first());
+    const counter = await box(display.getByText(/^1\s*\/\s*\d+$/).first());
     expect(counter.y, 'the song counter is below the bar').toBeGreaterThanOrEqual(bottom);
     await app.check('laptop wedge offline, device inset');
 

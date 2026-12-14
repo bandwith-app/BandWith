@@ -124,6 +124,10 @@ export const buildSeed = (): DemoDB => {
   // English and its writer is made up too (12-14 store capture: "[Strofa]",
   // "Rit.:" and "The Demo Band" showed in the screenshots).
   const HARBOR_WRITER = 'Nora Whitfield';
+  // The other made-up songs get made-up credits too, never "The Demo Band" (12-14 follow-up).
+  const PAPER_BOATS_WRITER = 'June Calloway';
+  const LANTERN_STREET_WRITER = 'Marlowe & Pine';
+  const FERRY_LIGHTS_WRITER = 'Theo Castellan';
   const HARBOR_LIGHTS = [
     '# Verse 1',
     'A              E',
@@ -176,9 +180,39 @@ export const buildSeed = (): DemoDB => {
     'Hold the rail and sing it',
     'All the way back home',
   ].join('\n');
+  // A made-up song with made-up words that closes both setlists (12-14 follow-up: no demo setlist had a
+  // song with lyrics, so Live only showed covers with an empty Lyrics & chords view). It goes last, so the
+  // running order the Academy captures and the e2e suite step through stays the same.
+  const BAY_RIDGE = [
+    '# Verse 1',
+    '[G]Coat on the [D]hook and the [Em]lights turned [C]low',
+    '[G]Platform is [D]empty, the [C]last one to [D]go',
+    '',
+    '# Chorus',
+    '[C]Leave the porch [D]light on a [G]little while [Em]more',
+    '[C]Last train to [D]Bay Ridge, [G]rolling to your door',
+    '',
+    '# Verse 2',
+    '[G]Fourth Avenue [D]humming a [Em]song of its [C]own',
+    '[G]Every stop [D]closer, the [C]city goes [D]slow',
+    '',
+    '# Bridge',
+    '[Em]Nine more [D]stations and a [C]paper [G]cup',
+    '[Em]Coffee gone [D]cold while the [C]river comes [D]up',
+    '',
+    '# Chorus',
+    '[C]Leave the porch [D]light on a [G]little while [Em]more',
+    '[C]Last train to [D]Bay Ridge, [G]rolling to your door',
+  ].join('\n');
   songs.push(
     {
-      id: id(353), band_id: IDS.band, title: 'Ferry Lights', artist: 'The Demo Band', duration_seconds: 32, bpm: 120, key: 'C',
+      id: id(354), band_id: IDS.band, title: 'Last Train to Bay Ridge', artist: HARBOR_WRITER, duration_seconds: 222, bpm: 108, key: 'G',
+      genre: 'Soul / Funk', category: 'repertoire', status: 'ready', priority: 'normal', times_played: 5, added_by: IDS.me,
+      lyrics: BAY_RIDGE, time_signature: '4/4', count_in_bars: 1, pickup_beats: 0, backing_track: false, line_timing: null,
+      created_at: created, updated_at: created,
+    },
+    {
+      id: id(353), band_id: IDS.band, title: 'Ferry Lights', artist: FERRY_LIGHTS_WRITER, duration_seconds: 32, bpm: 120, key: 'C',
       genre: 'Soul / Funk', category: 'repertoire', status: 'ready', priority: 'normal', times_played: 1, added_by: IDS.me,
       lyrics: FERRY_LIGHTS, time_signature: '4/4', count_in_bars: 1, pickup_beats: 0, backing_track: true,
       // Its lines tapped along with the track (Sync lines): a line every 2 bars, through the tempo change.
@@ -186,7 +220,7 @@ export const buildSeed = (): DemoDB => {
       audio_url: TEMPO_TEST_AUDIO, first_downbeat_ms: 1000, tempo_map: TEMPO_TEST_MAP, created_at: created, updated_at: created,
     },
     {
-      id: id(350), band_id: IDS.band, title: 'Paper Boats', artist: 'The Demo Band', duration_seconds: 214, bpm: 96, key: 'C',
+      id: id(350), band_id: IDS.band, title: 'Paper Boats', artist: PAPER_BOATS_WRITER, duration_seconds: 214, bpm: 96, key: 'C',
       genre: 'Soul / Funk', category: 'repertoire', status: 'ready', priority: 'normal', times_played: 3, added_by: IDS.me,
       lyrics: PAPER_BOATS, notes: 'Capo 2 on acoustic.', created_at: created, updated_at: created,
     },
@@ -197,7 +231,7 @@ export const buildSeed = (): DemoDB => {
       lyrics: HARBOR_LIGHTS, chord_chart: HARBOR_CHART, created_at: created, updated_at: created,
     },
     {
-      id: id(351), band_id: IDS.band, title: 'Lantern Street', artist: 'The Demo Band', duration_seconds: 188, bpm: 104, key: 'G',
+      id: id(351), band_id: IDS.band, title: 'Lantern Street', artist: LANTERN_STREET_WRITER, duration_seconds: 188, bpm: 104, key: 'G',
       genre: 'Soul / Funk', category: 'repertoire', status: 'suggested', priority: 'medium', times_played: 0, added_by: IDS.sam,
       created_at: ago(60 * 26), updated_at: ago(60 * 26),
     },
@@ -220,13 +254,20 @@ export const buildSeed = (): DemoDB => {
     },
   ];
 
-  const setlists: Row[] = [
-    { id: id(400), band_id: IDS.band, name: 'Rooftop set', description: 'Two sets, dance-heavy second half', is_template: false, song_count: 10, total_duration_seconds: 2150, created_by: IDS.me, created_at: created, updated_at: created },
-    { id: id(401), band_id: IDS.band, name: 'Wedding — dinner + party', description: null, is_template: true, song_count: 8, total_duration_seconds: 1700, created_by: IDS.me, created_at: created, updated_at: created },
-  ];
+  const bayRidge = songs.find((s) => s.id === id(354))!;
   const setlist_songs: Row[] = [
-    ...songs.slice(0, 10).map((s, i) => ({ id: id(500 + i), setlist_id: id(400), song_id: s.id, position: i + 1, set_number: i < 5 ? 1 : 2, notes: null, created_at: created })),
-    ...songs.slice(4, 12).map((s, i) => ({ id: id(520 + i), setlist_id: id(401), song_id: s.id, position: i + 1, set_number: 1, notes: null, created_at: created })),
+    ...[...songs.slice(0, 10), bayRidge].map((s, i) => ({ id: id(500 + i), setlist_id: id(400), song_id: s.id, position: i + 1, set_number: i < 5 ? 1 : 2, notes: null, created_at: created })),
+    ...[...songs.slice(4, 12), bayRidge].map((s, i) => ({ id: id(520 + i), setlist_id: id(401), song_id: s.id, position: i + 1, set_number: 1, notes: null, created_at: created })),
+  ];
+  // Counters from the rows themselves, so they never drift from what the list holds.
+  const listStats = (setlistId: string) => {
+    const rows = setlist_songs.filter((r) => r.setlist_id === setlistId);
+    const total = rows.reduce((sum, r) => sum + Number(songs.find((s) => s.id === r.song_id)?.duration_seconds ?? 0), 0);
+    return { song_count: rows.length, total_duration_seconds: total };
+  };
+  const setlists: Row[] = [
+    { id: id(400), band_id: IDS.band, name: 'Rooftop set', description: 'Two sets, dance-heavy second half', is_template: false, ...listStats(id(400)), created_by: IDS.me, created_at: created, updated_at: created },
+    { id: id(401), band_id: IDS.band, name: 'Wedding — dinner + party', description: null, is_template: true, ...listStats(id(401)), created_by: IDS.me, created_at: created, updated_at: created },
   ];
 
   const ev = (n: number, e: Row): Row => ({

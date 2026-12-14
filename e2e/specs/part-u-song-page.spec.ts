@@ -16,7 +16,7 @@ test('@smoke @duo-book a song opens its page: chips, tabs, Practice and Options'
   const page = songPage(app);
 
   await expect(page.getByRole('heading', { name: 'Paper Boats' })).toBeVisible();
-  await expect(page).toContainText('The Demo Band');
+  await expect(page).toContainText('June Calloway');
   const chips = page.getByRole('list', { name: app.t('Song details') });
   for (const c of ['C', '96 BPM', '3:34']) await expect(chips).toContainText(c);
   await expect(chips).toContainText(app.t('Ready'));

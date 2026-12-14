@@ -258,8 +258,9 @@ const SONGS: Record<string, SongsDef> = {
     },
     template: /Wedding — dinner \+ party/i,
     newSong: 'I Wish',
-    savedCount: 10,
-    newCount: 8,
+    // The demo's Rooftop Session and Wedding template (src/lib/demo/seed.ts).
+    savedCount: 11,
+    newCount: 9,
   },
   'focus songs': {
     event: SEED.rehearsalTomorrow,
@@ -272,7 +273,7 @@ const SONGS: Record<string, SongsDef> = {
     template: /Rooftop set/i,
     newSong: 'Superstition',
     savedCount: 0,
-    newCount: 10,
+    newCount: 11,
   },
 };
 const songs = (c: Ctx) => SONGS[c.variant];
