@@ -765,21 +765,6 @@ export function cachedBandCountry(bandId: string | null | undefined): string | n
   }
 }
 
-/**
- * The band's pricing as its last load left it, without a round trip, for a
- * screen's first paint (the quote wizard used to start on the defaults, euros
- * and 21% VAT, until the load answered). Null when nothing is cached.
- */
-export function cachedBandPricing(bandId: string | null | undefined): BandPricingSettings | null {
-  if (!bandId) return null;
-  try {
-    const cached = localStorage.getItem(`${STORAGE_KEY_PREFIX}${bandId}`);
-    return cached ? normalizeBandPricingSettings(JSON.parse(cached) as BandPricingSettings, bandId) : null;
-  } catch {
-    return null;
-  }
-}
-
 export async function getBandPricing(bandId: string): Promise<BandPricingSettings> {
   const effectiveId = bandId || 'default';
   const localKey = `${STORAGE_KEY_PREFIX}${effectiveId}`;

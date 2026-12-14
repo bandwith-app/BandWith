@@ -61,7 +61,7 @@ import {
 } from '@/lib/services/quoteMath';
 import {
   getBandPricing,
-  cachedBandPricing,
+  cachedBandCountry,
   DEFAULT_BAND_PRICING,
   calculateLineupBaseFromSettings,
   calculateTravelFeeFromSettings,
@@ -453,9 +453,7 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
   useEffect(() => {
     void refreshMembers?.();
   }, []);
-  // The pricing it had last time until the load answers, not the defaults (euros, 21% VAT): a New
-  // York band read "VAT 21%" and euros for a moment (Codex on #587).
-  const [pricingSettings, setPricingSettings] = useState<BandPricingSettings>(() => cachedBandPricing(selectedBand?.id) ?? DEFAULT_BAND_PRICING);
+  const [pricingSettings, setPricingSettings] = useState<BandPricingSettings>(DEFAULT_BAND_PRICING);
   const [step, setStep] = useState(0);
 
   // Distances are kept in km; per-distance services are priced and counted in the chosen unit.
@@ -464,7 +462,11 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
   const quoteCurrency = quoteCurrencyFor(initialData, pricingSettings.currency);
   // The band's word for the tax, by the rule the PDF and the client's page use (quoteTax.ts, #582):
   // Sales tax for a US band (or one with no country invoicing in dollars), VAT elsewhere.
-  const bandTaxCountry = quoteTaxCountry(pricingSettings.country, quoteCurrency);
+  // Until the band's pricing has loaded (the defaults have no country), the country its last load
+  // cached: a New York band read "VAT 21%" for a moment (Codex on #587). Only the word: the
+  // pricing itself waits for the load (starting from the cache could save stale prices).
+  const bandCountry = pricingSettings.country || cachedBandCountry(selectedBand?.id) || undefined;
+  const bandTaxCountry = quoteTaxCountry(bandCountry, quoteCurrency);
   const salesTax = bandTaxCountry === 'US';
   const tax = (vat: string, sales: string, vars?: Record<string, string | number>) => t(salesTax ? sales : vat, vars);
   const currencySymbol = useMemo(() => symbolOf(quoteCurrency), [quoteCurrency]);
@@ -2948,13 +2950,13 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
       <div className="max-w-xl mx-auto w-full flex items-center justify-between gap-3">
         <div className="flex flex-col gap-1 min-w-0">
           <span className="bw-label-sm">{t('Total estimate')}</span>
-          {/* Up to two lines, breaking between the parts ("VAT 21% €220.50" stays whole); a part longer
-              than the line ("Impuesto sobre las ventas 8.875% $88,75" on a phone) wraps inside itself. */}
+          {/* Up to two lines. Each number stays with the word before it ("VAT 21% €220.50" whole); a long
+              tax name ("Impuesto sobre las ventas 8.875% $88,75" on a phone) can break between its words. */}
           <span className="bw-body-sm line-clamp-2 opacity-80">
             {estimateSubtitle.split(' · ').map((part, i) => (
               <React.Fragment key={i}>
                 {i > 0 && ' · '}
-                <span className="inline-block max-w-full">{part}</span>
+                <span>{part.replace(/ (?=\S*\d)/g, '\u00a0')}</span>
               </React.Fragment>
             ))}
           </span>
@@ -3394,7 +3396,7 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
     ];
     // The same tax line the client gets in the PDF (quoteTax.ts): "Sales tax
     // (exempt)" for a US band, none at all when there is nothing to say.
-    const vatLabel = quoteTaxLabel(docLang, { vatExempt, reverseCharge, vatRate, currency: quoteCurrency }, pricingSettings.country);
+    const vatLabel = quoteTaxLabel(docLang, { vatExempt, reverseCharge, vatRate, currency: quoteCurrency }, bandCountry);
 
     const clientCard = (
       <ComposerCard n={1} title={t('Client & event')} done={doneClient}>
