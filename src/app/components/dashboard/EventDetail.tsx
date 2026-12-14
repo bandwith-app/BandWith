@@ -766,6 +766,30 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   const jumpRefs = React.useRef<Partial<Record<JumpKey, HTMLElement | null>>>({});
   const pinnedRef = React.useRef<HTMLDivElement>(null);
   const [jumpAt, setJumpAt] = useState<JumpKey>('overview');
+  // A tapped chip stays lit while its own scroll heads to the section and once
+  // it's there: a section the page can't bring up to the bar (the last ones)
+  // would otherwise light the one above it. The first scroll that moves away
+  // from where the jump was going (a finger, the wheel, the scrollbar, keys, a
+  // focused field) lets the row follow the page again, and so does the section
+  // going away (role or event change). When the page comes to rest short of
+  // where the jump was going (the jump was interrupted, or the page moved under
+  // it), the row follows the page too.
+  const jumpLockRef = React.useRef<{ key: JumpKey; target: number; gap: number } | null>(null);
+  const jumpRestTimer = React.useRef<number | undefined>(undefined);
+  useEffect(() => () => window.clearTimeout(jumpRestTimer.current), []);
+  const handleScrollRef = React.useRef<() => void>(() => {});
+  // Checks the lock once the page has rested (armed by every scroll on the jump's way, 400 ms;
+  // by the tap itself, 1 s: a slow device can take a while to start the smooth scroll).
+  const armJumpRest = React.useCallback((scroller: HTMLElement, wait = 400) => {
+    const lock = jumpLockRef.current;
+    window.clearTimeout(jumpRestTimer.current);
+    jumpRestTimer.current = window.setTimeout(() => {
+      if (!lock || jumpLockRef.current !== lock) return;
+      if (Math.abs(scroller.scrollTop - lock.target) <= 2) return;
+      jumpLockRef.current = null;
+      handleScrollRef.current();
+    }, wait);
+  }, []);
   const handleScroll = React.useCallback(() => {
     const bottom = heroRef.current?.getBoundingClientRect().bottom ?? 0;
     const barHeight = scrimRef.current?.offsetHeight || 24;
@@ -773,19 +797,49 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     const scroller = heroRef.current?.parentElement;
     setTopBarPinned((scroller?.scrollTop ?? 0) > 2);
     if (scroller) {
-      const line = scroller.getBoundingClientRect().top + (pinnedRef.current?.offsetHeight ?? 0) + 24;
+      const lock = jumpLockRef.current;
+      if (lock) {
+        const gap = Math.abs(scroller.scrollTop - lock.target);
+        const stillThere = lock.key === 'overview' || !!jumpRefs.current[lock.key];
+        if (stillThere && gap <= lock.gap + 2) {
+          lock.gap = Math.min(lock.gap, gap);
+          setJumpAt(lock.key);
+          armJumpRest(scroller);
+          return;
+        }
+        jumpLockRef.current = null;
+      }
+      // The section on screen: the last one whose top is above a line 40% down the
+      // visible area (not just under the bar: with Rider & stage's short card going
+      // off the top and SETLIST filling the screen, RIDER stayed lit, 12-14). At the
+      // bottom of the page, the last section in view: Setlist, the last one, can
+      // never bring its top up to the line.
+      const box = scroller.getBoundingClientRect();
+      const bar = pinnedRef.current?.offsetHeight ?? 0;
+      const line = box.top + bar + (scroller.clientHeight - bar) * 0.4;
+      // (A page too short to scroll is at its top, not its bottom.)
+      const atBottom = scroller.scrollTop > 2 && scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - 2;
       let at: JumpKey = 'overview';
       let best = -Infinity;
       for (const [key, el] of Object.entries(jumpRefs.current) as [JumpKey, HTMLElement | null][]) {
         const top = el?.getBoundingClientRect().top;
-        if (top != null && top <= line && top > best) {
+        if (top != null && (top <= line || (atBottom && top < box.bottom)) && top > best) {
           best = top;
           at = key;
         }
       }
       setJumpAt(at);
     }
-  }, []);
+  }, [armJumpRest]);
+  handleScrollRef.current = handleScroll;
+  // A locked chip whose section went away (role or event change): follow the page now.
+  useEffect(() => {
+    const lock = jumpLockRef.current;
+    if (lock && lock.key !== 'overview' && !jumpRefs.current[lock.key]) {
+      jumpLockRef.current = null;
+      handleScroll();
+    }
+  });
   const jumpTo = (key: JumpKey) => {
     const scroller = heroRef.current?.parentElement;
     if (!scroller) return;
@@ -796,7 +850,13 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     const top = el
       ? el.getBoundingClientRect().top - scroller.getBoundingClientRect().top + scroller.scrollTop - (pinnedRef.current?.offsetHeight ?? 0) - 8
       : 0;
+    // Where the scroll will really stop: a late section can't come up past the page's end.
+    const target = Math.min(Math.max(0, top), Math.max(0, scroller.scrollHeight - scroller.clientHeight));
+    jumpLockRef.current = { key, target, gap: Math.abs(scroller.scrollTop - target) };
+    setJumpAt(key);
     scroller.scrollTo?.({ top: Math.max(0, top), behavior });
+    // A jump cancelled before its first scroll event can't hold the chip either.
+    armJumpRest(scroller, 1000);
   };
   useEffect(() => {
     if (!heroUnderBar) return;
@@ -1939,7 +1999,11 @@ export const EventDetail: React.FC<EventDetailProps> = ({
             </div>
           </div>
         )}
-        <div className="bw-ed-scroll flex-1 min-h-0 overflow-y-auto overscroll-contain" onScroll={handleScroll}>
+        <div
+          className="bw-ed-scroll flex-1 min-h-0 overflow-y-auto overscroll-contain"
+          onScroll={handleScroll}
+          // A scroll by hand (finger, wheel, keys) hands the row back to what is on screen.
+        >
           {/* ═══ HERO (event colour, full-bleed) ═══ */}
           <header
             ref={heroRef}
