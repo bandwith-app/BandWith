@@ -766,6 +766,13 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   const jumpRefs = React.useRef<Partial<Record<JumpKey, HTMLElement | null>>>({});
   const pinnedRef = React.useRef<HTMLDivElement>(null);
   const [jumpAt, setJumpAt] = useState<JumpKey>('overview');
+  // A tapped chip stays lit while its own scroll runs and after it, until the
+  // person scrolls by hand: a section the page can't bring up to the bar (the
+  // last ones) would otherwise light the one above it.
+  const jumpLockRef = React.useRef<JumpKey | null>(null);
+  const releaseJumpLock = React.useCallback(() => {
+    jumpLockRef.current = null;
+  }, []);
   const handleScroll = React.useCallback(() => {
     const bottom = heroRef.current?.getBoundingClientRect().bottom ?? 0;
     const barHeight = scrimRef.current?.offsetHeight || 24;
@@ -773,12 +780,24 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     const scroller = heroRef.current?.parentElement;
     setTopBarPinned((scroller?.scrollTop ?? 0) > 2);
     if (scroller) {
-      const line = scroller.getBoundingClientRect().top + (pinnedRef.current?.offsetHeight ?? 0) + 24;
+      if (jumpLockRef.current) {
+        setJumpAt(jumpLockRef.current);
+        return;
+      }
+      // The section on screen: the last one whose top is above a line 40% down the
+      // visible area (not just under the bar: with Rider & stage's short card going
+      // off the top and SETLIST filling the screen, RIDER stayed lit, 12-14). At the
+      // bottom of the page, the last section in view: Setlist, the last one, can
+      // never bring its top up to the line.
+      const box = scroller.getBoundingClientRect();
+      const bar = pinnedRef.current?.offsetHeight ?? 0;
+      const line = box.top + bar + (scroller.clientHeight - bar) * 0.4;
+      const atBottom = scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - 2;
       let at: JumpKey = 'overview';
       let best = -Infinity;
       for (const [key, el] of Object.entries(jumpRefs.current) as [JumpKey, HTMLElement | null][]) {
         const top = el?.getBoundingClientRect().top;
-        if (top != null && top <= line && top > best) {
+        if (top != null && (top <= line || (atBottom && top < box.bottom)) && top > best) {
           best = top;
           at = key;
         }
@@ -793,6 +812,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     const behavior: ScrollBehavior = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
     const el = key === 'overview' ? null : jumpRefs.current[key];
     if (key !== 'overview' && !el) return;
+    jumpLockRef.current = key;
+    setJumpAt(key);
     const top = el
       ? el.getBoundingClientRect().top - scroller.getBoundingClientRect().top + scroller.scrollTop - (pinnedRef.current?.offsetHeight ?? 0) - 8
       : 0;
@@ -1939,7 +1960,14 @@ export const EventDetail: React.FC<EventDetailProps> = ({
             </div>
           </div>
         )}
-        <div className="bw-ed-scroll flex-1 min-h-0 overflow-y-auto overscroll-contain" onScroll={handleScroll}>
+        <div
+          className="bw-ed-scroll flex-1 min-h-0 overflow-y-auto overscroll-contain"
+          onScroll={handleScroll}
+          // A scroll by hand (finger, wheel, keys) hands the row back to what is on screen.
+          onTouchStart={releaseJumpLock}
+          onWheel={releaseJumpLock}
+          onKeyDown={releaseJumpLock}
+        >
           {/* ═══ HERO (event colour, full-bleed) ═══ */}
           <header
             ref={heroRef}
