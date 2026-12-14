@@ -245,6 +245,13 @@ export const generateClientId = (): string => {
 };
 
 /** Give create payloads a stable row id so a replayed insert cannot duplicate. */
+/** A setlist the replay creates gets its row id now, so a retry cannot make a second one (B9). */
+const withSetlistClientId = (payload: any): any => {
+  const setlist = payload?.extras?.setlist;
+  if (!setlist || typeof setlist !== 'object' || setlist.clientId) return payload;
+  return { ...payload, extras: { ...payload.extras, setlist: { ...setlist, clientId: generateClientId() } } };
+};
+
 const withClientId = (payload: any): any => {
   if (!payload || typeof payload !== 'object' || payload.clientId) return payload;
   const existing = payload.eventData?.id;
@@ -265,7 +272,7 @@ export const enqueueMutation = async (
     id,
     type,
     timestamp: Date.now(),
-    payload: type === 'create_event' ? withClientId(payload) : payload,
+    payload: withSetlistClientId(type === 'create_event' ? withClientId(payload) : payload),
     retryCount: 0,
   };
 

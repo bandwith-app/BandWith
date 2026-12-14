@@ -10,6 +10,8 @@ const mocks = vi.hoisted(() => ({
   eventSetlistId: null as string | null,
   session: 'u-1' as string | null,
   existingMembers: [] as { user_id: string; status: string }[],
+  setlistRow: null as { id: string } | null,
+  setlistSongs: [] as { song_id: string }[],
   writes: [] as string[],
 }));
 
@@ -20,12 +22,17 @@ const query = (table: string) => {
       if (prop === 'then') {
         return (res: (v: unknown) => void) => {
           mocks.writes.push(`${table}.${op}`);
-          return res({ data: table === 'event_members' && op === 'select' ? mocks.existingMembers : null, error: null });
+          const data = op !== 'select' ? null
+            : table === 'event_members' ? mocks.existingMembers
+            : table === 'setlist_songs' ? mocks.setlistSongs : null;
+          return res({ data, error: null });
         };
       }
-      if (prop === 'maybeSingle') return async () => ({ data: { setlist_id: mocks.eventSetlistId }, error: null });
+      if (prop === 'maybeSingle') {
+        return async () => ({ data: table === 'setlists' ? mocks.setlistRow : { setlist_id: mocks.eventSetlistId }, error: null });
+      }
       return (..._args: unknown[]) => {
-        if (prop === 'update' || prop === 'delete') op = String(prop);
+        if (prop === 'update' || prop === 'delete' || prop === 'insert') op = String(prop);
         return q;
       };
     },
@@ -61,6 +68,8 @@ beforeEach(() => {
   mocks.session = 'u-1';
   localStorage.clear();
   mocks.existingMembers = [];
+  mocks.setlistRow = null;
+  mocks.setlistSongs = [];
   mocks.writes.length = 0;
 });
 
@@ -72,6 +81,54 @@ describe('offline event extras', () => {
     );
     expect(removed).toEqual(['b']);
     expect(rows).toEqual([{ user_id: 'a', status: 'confirmed' }, { user_id: 'c', status: 'pending' }]);
+  });
+
+  it('B9: a queued setlist is created with its fixed row id', async () => {
+    const failed = await replayEventExtras('e1', { setlist: { ...setlist, clientId: 'sl-fixed' } });
+    expect(failed).toEqual([]);
+    expect(mocks.createSetlist).toHaveBeenCalledWith({ id: 'sl-fixed', band_id: 'b1', name: 'Gig setlist', song_count: 1 }, setlist.songs);
+    expect(mocks.writes).toContain('events.update');
+  });
+
+  it('B9: made by an earlier try whose link failed: linked, no second setlist', async () => {
+    mocks.createSetlist.mockResolvedValue({ data: null, error: { code: '23505', message: 'duplicate key' } });
+    mocks.setlistRow = { id: 'sl-fixed' };
+    mocks.setlistSongs = [{ song_id: 's1' }];
+    const failed = await replayEventExtras('e1', { setlist: { ...setlist, clientId: 'sl-fixed' } });
+    expect(failed).toEqual([]);
+    expect(mocks.createSetlist).toHaveBeenCalledTimes(1);
+    expect(mocks.writes).toContain('events.update');
+  });
+
+  it('B9: a 23505 from the songs (setlist not there): an error, no link', async () => {
+    mocks.createSetlist.mockResolvedValue({ data: null, error: { code: '23505', message: 'setlist_songs_setlist_id_position_key' } });
+    const failed = await replayEventExtras('e1', { setlist: { ...setlist, clientId: 'sl-fixed' } });
+    expect(failed).toContain('setlist');
+    expect(mocks.writes).not.toContain('events.update');
+  });
+
+  it('B9: left empty by an earlier try: its songs go in, then the link', async () => {
+    mocks.createSetlist.mockResolvedValue({ data: null, error: { code: '23505', message: 'duplicate key' } });
+    mocks.setlistRow = { id: 'sl-fixed' };
+    const failed = await replayEventExtras('e1', { setlist: { ...setlist, clientId: 'sl-fixed' } });
+    expect(failed).toEqual([]);
+    expect(mocks.writes).toEqual(expect.arrayContaining(['setlist_songs.insert', 'events.update']));
+  });
+
+  it('B9: a duplicate without a fixed id is still an error', async () => {
+    mocks.createSetlist.mockResolvedValue({ data: null, error: { code: '23505', message: 'duplicate key' } });
+    const failed = await replayEventExtras('e1', { setlist });
+    expect(failed).toContain('setlist');
+    expect(mocks.writes).not.toContain('events.update');
+  });
+
+  it('A15: a conflict is filed once, not again on every pass', async () => {
+    mocks.eventSetlistId = 'sl-old';
+    mocks.replaceSetlistSongs.mockResolvedValue({ error: null, conflict: { name: 'Other', songs: [] } });
+    const item = { setlist: { ...setlist, loaded: { id: 'sl-old', songs: [{ song_id: 's9', set_number: 1 }] } } };
+    const first = await replayEventExtras('e1', item);
+    expect(first).toEqual([]);
+    expect(readRefusedLiveOps('u-1')).toHaveLength(1);
   });
 
   it('creates the setlist and links it when the event has none', async () => {
@@ -99,12 +156,14 @@ describe('offline event extras', () => {
     expect(mocks.replaceSetlistSongs).toHaveBeenCalledWith('sl-old', [{ song_id: 's1', set_number: 1 }], { expected: { songs: loaded.songs } });
   });
 
-  it('a setlist someone else changed meanwhile is not overwritten (reported as not saved)', async () => {
+  it('a setlist someone else changed meanwhile is not overwritten (kept in the refused list)', async () => {
     mocks.eventSetlistId = 'sl-old';
     mocks.replaceSetlistSongs.mockResolvedValue({ error: null, conflict: { name: 'Other', songs: [] } });
     const loaded = { id: 'sl-old', songs: [{ song_id: 's9', set_number: 1 }] };
     const failed = await replayEventExtras('e1', { setlist: { ...setlist, loaded } });
-    expect(failed).toContain('setlist');
+    // Kept in the refused list (the app says so): done, not tried again (A15).
+    expect(failed).toEqual([]);
+    expect(readRefusedLiveOps('u-1')).toHaveLength(1);
   });
 
   // Round 6 (Codex B3): the gig now points at another setlist (B) than the
@@ -113,7 +172,9 @@ describe('offline event extras', () => {
     mocks.eventSetlistId = 'sl-new';
     const failed = await replayEventExtras('e1', { setlist: { ...setlist, loaded: { id: 'sl-old', songs: [] } } });
     expect(mocks.replaceSetlistSongs).not.toHaveBeenCalled();
-    expect(failed).toContain('setlist');
+    // Kept in the refused list (the app says so): done, not tried again (A15).
+    expect(failed).toEqual([]);
+    expect(readRefusedLiveOps('u-1')).toHaveLength(1);
   });
 
   // Round 6 (Codex B4): an offline edit that meets a conflict is never thrown
@@ -167,7 +228,9 @@ describe('offline event extras', () => {
     mocks.eventSetlistId = 'sl-theirs';
     const failed = await replayEventExtras('e1', { setlist: { ...setlist, loaded: { id: null, songs: [] } } }, 'u-1');
     expect(mocks.replaceSetlistSongs).not.toHaveBeenCalled();
-    expect(failed).toContain('setlist');
+    // Kept in the refused list (the app says so): done, not tried again (A15).
+    expect(failed).toEqual([]);
+    expect(readRefusedLiveOps('u-1')).toHaveLength(1);
     expect(readRefusedLiveOps('u-1')[0]).toMatchObject({ kind: 'gigSetlist', eventId: 'e1', setlistId: 'sl-theirs' });
   });
 
