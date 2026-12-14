@@ -67,8 +67,14 @@ export interface QuoteDeskModeProps {
   vatRate?: number;
   vatExempt?: boolean;
   reverseCharge?: boolean;
-  /** Country code of the billing country, for the tax label (IVA, MwSt…). */
+  /** The client's billing country (kept on the quote; not the tax word). */
   billingCountry?: string;
+  /**
+   * The band's tax country, for the tax word (Sales tax, IVA, MwSt…): the rule the PDF and
+   * the client's page use (quoteTaxCountry, #582). The client's billing country said "IVA"
+   * to a New York band (12-14).
+   */
+  taxCountry?: string | null;
   depositPercentage?: number;
   /** Controlled highlighted line; otherwise the last one touched on the Deck. */
   activeLineId?: string | null;
@@ -101,7 +107,7 @@ export const QuoteDeskMode: React.FC<QuoteDeskModeProps> = ({
   vatRate = 0,
   vatExempt = false,
   reverseCharge = false,
-  billingCountry,
+  taxCountry,
   depositPercentage,
   activeLineId,
   onActiveLineChange,
@@ -133,7 +139,8 @@ export const QuoteDeskMode: React.FC<QuoteDeskModeProps> = ({
       }),
     [lines, discountType, discountValue, vatRate, vatExempt, reverseCharge],
   );
-  const taxLabel = findCountryPreset(billingCountry)?.taxLabel ?? t('VAT');
+  const preset = taxCountry ? findCountryPreset(taxCountry) : undefined;
+  const taxLabel = preset ? t(preset.taxLabel) : t('VAT');
   const taxLine = vatExempt
     ? t('{tax} exempt', { tax: taxLabel })
     : reverseCharge

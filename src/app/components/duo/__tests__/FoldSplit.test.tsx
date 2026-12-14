@@ -168,4 +168,27 @@ describe('Laptop pose modes render with real-shaped data and empty states', () =
     expect(onQty).toHaveBeenCalledWith('l1', 2);
     expect(screen.getAllByText('€1,220').length).toBeGreaterThan(0);
   });
+
+  it('QuoteDeskMode: a New York band reads Sales tax, never IVA (the client billed in Italy or not) (follow-up 12-14)', () => {
+    tabletop();
+    render(
+      <QuoteDeskMode
+        title="Chen wedding"
+        lines={[{ id: 'l1', description: 'Band', quantity: 1, unitPrice: 1600 }]}
+        vatExempt
+        taxCountry="US"
+        billingCountry="IT"
+        onQuantityChange={() => {}}
+        onSend={() => {}}
+      />,
+    );
+    expect(document.body.textContent).toContain('Sales tax exempt');
+    expect(document.body.textContent).not.toMatch(/IVA|VAT/);
+  });
+
+  it('QuoteDeskMode: a band in Italy keeps IVA', () => {
+    tabletop();
+    render(<QuoteDeskMode title="Matrimonio" lines={[{ id: 'l1', description: 'Band', quantity: 1, unitPrice: 1000 }]} vatRate={22} taxCountry="IT" onQuantityChange={() => {}} onSend={() => {}} />);
+    expect(document.body.textContent).toContain('IVA 22%');
+  });
 });
