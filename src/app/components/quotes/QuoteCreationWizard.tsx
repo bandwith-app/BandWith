@@ -59,8 +59,10 @@ import {
   calculateDepositAmount,
   formatQuoteMoney,
 } from '@/lib/services/quoteMath';
+import { glueLabelToNumber } from '@/lib/glueLabelToNumber';
 import {
   getBandPricing,
+  cachedBandCountry,
   DEFAULT_BAND_PRICING,
   calculateLineupBaseFromSettings,
   calculateTravelFeeFromSettings,
@@ -79,7 +81,7 @@ import { docLanguageFor, rememberDocLanguage } from '@/lib/i18n/docLanguage';
 import { DocLanguagePicker } from '@/app/components/bw/DocLanguagePicker';
 import { BwSheet } from '@/app/components/bw/Screen';
 import { ComposerCard, ComposerPreview, ComposerShell, useComposerLayout } from '@/app/components/composer/Composer';
-import { quoteTaxLabel } from '@/lib/quoteTax';
+import { quoteTaxCountry, quoteTaxLabel } from '@/lib/quoteTax';
 import { builtinText } from '@/lib/i18n/builtins';
 import { instrumentText } from '@/lib/instruments';
 import { currencySymbol as symbolOf } from '@/lib/currency';
@@ -459,6 +461,15 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
   const distanceUnit = useDistanceUnit();
   // 08 #9: a saved quote keeps its own currency; the band's is for new quotes.
   const quoteCurrency = quoteCurrencyFor(initialData, pricingSettings.currency);
+  // The band's word for the tax, by the rule the PDF and the client's page use (quoteTax.ts, #582):
+  // Sales tax for a US band (or one with no country invoicing in dollars), VAT elsewhere.
+  // Until the band's pricing has loaded (the defaults have no country), the country its last load
+  // cached: a New York band read "VAT 21%" for a moment (Codex on #587). Only the word: the
+  // pricing itself waits for the load (starting from the cache could save stale prices).
+  const bandCountry = pricingSettings.country || cachedBandCountry(selectedBand?.id) || undefined;
+  const bandTaxCountry = quoteTaxCountry(bandCountry, quoteCurrency);
+  const salesTax = bandTaxCountry === 'US';
+  const tax = (vat: string, sales: string, vars?: Record<string, string | number>) => t(salesTax ? sales : vat, vars);
   const currencySymbol = useMemo(() => symbolOf(quoteCurrency), [quoteCurrency]);
 
   const availableMusicians = useMemo<QuoteMusician[]>(() => {
@@ -2171,14 +2182,16 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
       </div>
 
       {/* VAT · deposit · validity */}
+      {/* Fields aligned at the bottom: a label that wraps (a long translation) doesn't push its own down. */}
       <div className="grid grid-cols-3 gap-2">
-        <div className="flex flex-col gap-2 min-w-0">
-          <FieldLabel>{t('VAT rate')}</FieldLabel>
+        <div className="flex flex-col justify-end gap-2 min-w-0">
+          {/* "Sales tax" alone: "Sales tax rate" took two lines on the closed Duo (the field says %). */}
+          <FieldLabel>{tax('VAT rate', 'Sales tax')}</FieldLabel>
           {vatExempt ? (
             <span className="h-11 px-3 rounded-full bg-field border border-border bw-body-lg flex items-center text-muted-foreground">0%</span>
           ) : (
             <MiniNumber
-              label={t('VAT rate')}
+              label={tax('VAT rate', 'Sales tax rate')}
               suffix="%"
               min="0"
               max="50"
@@ -2187,7 +2200,7 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
             />
           )}
         </div>
-        <div className="flex flex-col gap-2 min-w-0">
+        <div className="flex flex-col justify-end gap-2 min-w-0">
           <FieldLabel>{t('Deposit')}</FieldLabel>
           <div className="relative">
             <select
@@ -2209,7 +2222,7 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
             <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
           </div>
         </div>
-        <div className="flex flex-col gap-2 min-w-0">
+        <div className="flex flex-col justify-end gap-2 min-w-0">
           <FieldLabel>{t('Validity')}</FieldLabel>
           <div className="relative">
             <select
@@ -2237,10 +2250,10 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
           className="flex items-center justify-between gap-3 p-4 rounded-[16px] bg-background cursor-pointer"
         >
           <span className="flex flex-col gap-1 min-w-0">
-            <span className="bw-body-lg">{t('VAT exempt')}</span>
-            <span className="bw-body-sm text-muted-foreground">{t('Quote at 0% VAT')}</span>
+            <span className="bw-body-lg">{tax('VAT exempt', 'Sales tax exempt')}</span>
+            <span className="bw-body-sm text-muted-foreground">{tax('Quote at 0% VAT', 'Quote at 0% sales tax')}</span>
           </span>
-          <Toggle checked={vatExempt} onCheckedChange={() => setVatExempt(!vatExempt)} onClick={e => e.stopPropagation()} aria-label={t('VAT exempt')} />
+          <Toggle checked={vatExempt} onCheckedChange={() => setVatExempt(!vatExempt)} onClick={e => e.stopPropagation()} aria-label={tax('VAT exempt', 'Sales tax exempt')} />
         </div>
         <div
           onClick={() => setShowBankDetailsOnPdf(!showBankDetailsOnPdf)}
@@ -2509,7 +2522,7 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
               <div key={opt.id} className="p-4 rounded-[16px] bg-background flex flex-col gap-3">
                 <div className="flex items-center justify-between gap-2">
                   <span className="bw-label-sm text-foreground">
-                    {t('Option {number} · incl. VAT {amount}', { number: String(idx + 1).padStart(2, '0'), amount: formatQuoteMoney(opt.totalWithVat, currencySymbol, intlLocale()) })}
+                    {tax('Option {number} · incl. VAT {amount}', 'Option {number} · incl. sales tax {amount}', { number: String(idx + 1).padStart(2, '0'), amount: formatQuoteMoney(opt.totalWithVat, currencySymbol, intlLocale()) })}
                   </span>
                   {quoteOptions.length > 1 && (
                     <IconButton size="sm" variant="ghost" label={t('Remove option {number}', { number: idx + 1 })} icon={<Trash2 />} onClick={() => removePackageOption(opt.id)} />
@@ -2659,7 +2672,7 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
   const extrasNames = customItems.map(it => builtinText(it.name || it.description)).filter(Boolean) as string[];
 
   const billingSummary = [
-    vatExempt || reverseCharge ? t('VAT exempt') : t('{rate}% VAT', { rate: vatRate }),
+    vatExempt || reverseCharge ? tax('VAT exempt', 'Sales tax exempt') : tax('{rate}% VAT', '{rate}% sales tax', { rate: vatRate }),
     depositRequired && depositPercentage > 0 ? t('{percent}% deposit', { percent: depositPercentage }) : t('No deposit'),
     t('valid {count} days', { count: validityDays }),
     totals.discountAmount > 0 ? `−${formatQuoteMoney(totals.discountAmount, currencySymbol, intlLocale())}` : null,
@@ -2789,7 +2802,7 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
           <LedgerRow label={t('Discount')} value={`−${formatQuoteMoney(totals.discountAmount, currencySymbol, intlLocale())}`} tone="success" />
         )}
         <LedgerRow
-          label={t('VAT {rate}', { rate: vatExempt || reverseCharge ? t('0% (exempt)') : `${vatRate}%` })}
+          label={tax('VAT {rate}', 'Sales tax {rate}', { rate: vatExempt || reverseCharge ? t('0% (exempt)') : `${vatRate}%` })}
           value={formatQuoteMoney(totals.vatAmount, currencySymbol, intlLocale())}
         />
         <hr className="border-0 h-px bg-border" />
@@ -2801,7 +2814,7 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
         </div>
       </section>
 
-      {renderReviewDrawer('billing', t('Billing, discounts, VAT & deposit'), billingSummary, renderBillingControls())}
+      {renderReviewDrawer('billing', tax('Billing, discounts, VAT & deposit', 'Billing, discounts, sales tax & deposit'), billingSummary, renderBillingControls())}
       {renderReviewDrawer('logistics', t('Production & travel'), logisticsSummary, renderLogisticsAndCustomItemsControls())}
       {renderReviewDrawer('proposal_terms', t('Multi-option proposal & terms'), proposalSummary, renderProposalAndTermsControls())}
 
@@ -2892,7 +2905,7 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
         onToggle={() => toggleEditSection('pricing_billing')}
         stepNumber="04"
         title={t('Pricing, logistics & billing')}
-        summary={t('Net {net} · VAT {rate}% · total {total}', {
+        summary={tax('Net {net} · VAT {rate}% · total {total}', 'Net {net} · Sales tax {rate}% · total {total}', {
           net: formatQuoteMoney(totals.netAmount, currencySymbol, intlLocale()),
           rate: vatRate,
           total: formatQuoteMoney(totals.total, currencySymbol, intlLocale()),
@@ -2928,8 +2941,8 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
         ? `${travelMode === 'included' ? t('Incl. travel') : travelMode === 'separate' ? t('Travel +{amount}', { amount: `${currencySymbol}${travelFee}` }) : t('Travel by client')} · ${numberOfSets} × ${setDuration} min`
         : `${t('Net {amount}', { amount: formatQuoteMoney(totals.netAmount, currencySymbol, intlLocale()) })} · ${
             vatExempt || reverseCharge
-              ? t('VAT exempt')
-              : t('VAT {rate}% {amount}', { rate: vatRate, amount: formatQuoteMoney(totals.vatAmount, currencySymbol, intlLocale()) })
+              ? tax('VAT exempt', 'Sales tax exempt')
+              : tax('VAT {rate}% {amount}', 'Sales tax {rate}% {amount}', { rate: vatRate, amount: formatQuoteMoney(totals.vatAmount, currencySymbol, intlLocale()) })
           }`;
   const totalLabel = formatQuoteMoney(totals.total, currencySymbol, intlLocale());
 
@@ -2938,12 +2951,13 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
       <div className="max-w-xl mx-auto w-full flex items-center justify-between gap-3">
         <div className="flex flex-col gap-1 min-w-0">
           <span className="bw-label-sm">{t('Total estimate')}</span>
-          {/* Up to two lines, breaking between the parts ("VAT 21% €220.50" stays whole). */}
+          {/* Up to two lines. Each number stays with the word before it ("VAT 21% €220.50" whole); a long
+              tax name ("Impuesto sobre las ventas 8.875% $88,75" on a phone) can break between its words. */}
           <span className="bw-body-sm line-clamp-2 opacity-80">
             {estimateSubtitle.split(' · ').map((part, i) => (
               <React.Fragment key={i}>
                 {i > 0 && ' · '}
-                <span className="whitespace-nowrap">{part}</span>
+                <span>{glueLabelToNumber(part)}</span>
               </React.Fragment>
             ))}
           </span>
@@ -3038,6 +3052,7 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
       vatExempt={vatExempt}
       reverseCharge={reverseCharge}
       billingCountry={billingCountry}
+      taxCountry={bandTaxCountry}
       depositPercentage={depositRequired ? depositPercentage : undefined}
       onQuantityChange={handleDeskQuantityChange}
       onAddLine={handleDeskAddLine}
@@ -3100,7 +3115,7 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
           ? [{ label: t('Discount'), value: `−${formatQuoteMoney(totals.discountAmount, currencySymbol, intlLocale())}`, tone: 'success' as const }]
           : []),
         {
-          label: t('VAT {rate}', { rate: vatExempt || reverseCharge ? t('0% (exempt)') : `${vatRate}%` }),
+          label: tax('VAT {rate}', 'Sales tax {rate}', { rate: vatExempt || reverseCharge ? t('0% (exempt)') : `${vatRate}%` }),
           value: formatQuoteMoney(totals.vatAmount, currencySymbol, intlLocale()),
         },
       ]}
@@ -3382,7 +3397,7 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
     ];
     // The same tax line the client gets in the PDF (quoteTax.ts): "Sales tax
     // (exempt)" for a US band, none at all when there is nothing to say.
-    const vatLabel = quoteTaxLabel(docLang, { vatExempt, reverseCharge, vatRate, currency: quoteCurrency }, pricingSettings.country);
+    const vatLabel = quoteTaxLabel(docLang, { vatExempt, reverseCharge, vatRate, currency: quoteCurrency }, bandCountry);
 
     const clientCard = (
       <ComposerCard n={1} title={t('Client & event')} done={doneClient}>
@@ -3492,7 +3507,7 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
     const billingCard = (
       <ComposerCard n={5} title={t('Billing & terms')} done trailing={editButton('billing', t('Edit billing & terms'))}>
         <div className="flex flex-col">
-          {row(t('VAT'), vatExempt || reverseCharge ? t('VAT exempt') : `${vatRate}%`)}
+          {row(tax('VAT', 'Sales tax'), vatExempt || reverseCharge ? tax('VAT exempt', 'Sales tax exempt') : `${vatRate}%`)}
           {row(t('Deposit'), depositRequired && depositPercentage > 0 ? `${depositPercentage}%` : t('No deposit'))}
           {row(t('Valid for'), t('{count} days', { count: validityDays }))}
           {row(

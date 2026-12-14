@@ -1,6 +1,6 @@
 import React from 'react';
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { render, screen, cleanup, within } from '@testing-library/react';
+import { render, screen, cleanup, within, fireEvent } from '@testing-library/react';
 
 // The tablet composer's Live PDF shows the tax line the client will get
 // (quoteTax.ts): a New York band reads "Sales tax (exempt)", never "VAT 0%";
@@ -14,12 +14,13 @@ vi.mock('@/lib/BandContext', () => ({
   useOptionalBand: () => ({ selectedBand: { id: 'b1', name: 'Hudson Line', members: [] } }),
 }));
 vi.mock('@/lib/supabase', () => ({ supabase: {} }));
-const pricing = vi.hoisted(() => ({ settings: {} as Record<string, unknown> }));
+const pricing = vi.hoisted(() => ({ settings: {} as Record<string, unknown>, pending: false }));
 vi.mock('@/lib/services/pricing', async (orig) => {
   const real = (await orig()) as Record<string, unknown>;
   return {
     ...real,
-    getBandPricing: vi.fn(async () => ({ ...(real.DEFAULT_BAND_PRICING as object), ...pricing.settings })),
+    getBandPricing: vi.fn(() =>
+      pricing.pending ? new Promise(() => {}) : Promise.resolve({ ...(real.DEFAULT_BAND_PRICING as object), ...pricing.settings })),
   };
 });
 vi.mock('@/app/components/ui/TimePicker', () => ({ TimePicker: () => null }));
@@ -37,7 +38,11 @@ globalThis.ResizeObserver = class {
 
 import { QuoteCreationWizard } from '../QuoteCreationWizard';
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  pricing.pending = false;
+  localStorage.clear();
+});
 
 const quote = {
   clientName: 'Maya Chen',
@@ -71,5 +76,45 @@ describe('quote composer Live PDF: the tax line', () => {
     pricing.settings = { country: 'CA', currency: 'CAD', default_vat_rate: 0 };
     const text = await livePdfText();
     expect(text).not.toMatch(/VAT 0%/);
+  }, 20_000);
+});
+
+/** The composer with its billing sheet open (the fields a band edits). */
+async function openBilling() {
+  await livePdfText();
+  fireEvent.click(await screen.findByRole('button', { name: 'Edit billing & terms' }));
+}
+
+describe('quote composer fields: the tax word (follow-up 12-14)', () => {
+  it('a New York band edits a Sales tax rate and a Sales tax exemption, never VAT', async () => {
+    pricing.settings = { country: 'US', currency: 'USD', default_vat_rate: 0 };
+    await openBilling();
+    expect(screen.getAllByText('Sales tax').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Sales tax exempt').length).toBeGreaterThan(0);
+    expect(screen.getByText('Quote at 0% sales tax')).toBeTruthy();
+    expect(document.body.textContent).not.toMatch(/VAT/);
+    expect(screen.queryAllByLabelText(/VAT/)).toEqual([]);
+  }, 20_000);
+
+  it('a band with no country, invoicing in dollars: Sales tax too (the same rule as the PDF)', async () => {
+    pricing.settings = { country: null, currency: 'USD', default_vat_rate: 0 };
+    await openBilling();
+    expect(screen.getAllByText('Sales tax exempt').length).toBeGreaterThan(0);
+    expect(document.body.textContent).not.toMatch(/VAT/);
+  }, 20_000);
+
+  it('a band in Italy keeps VAT', async () => {
+    pricing.settings = { country: 'IT', currency: 'EUR', default_vat_rate: 22 };
+    await openBilling();
+    expect(screen.getAllByText('VAT rate').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('VAT exempt').length).toBeGreaterThan(0);
+  }, 20_000);
+
+  it('while the pricing loads, a New York band still reads Sales tax (the country it had last time), never VAT 21%', async () => {
+    pricing.pending = true;
+    localStorage.setItem('bandwith_pricing_settings_b1', JSON.stringify({ country: 'US', currency: 'USD' }));
+    await openBilling();
+    expect(screen.getAllByText('Sales tax exempt').length + screen.getAllByText('Sales tax').length).toBeGreaterThan(0);
+    expect(document.body.textContent).not.toMatch(/VAT/);
   }, 20_000);
 });
