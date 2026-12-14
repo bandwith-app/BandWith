@@ -23,6 +23,8 @@ import { clientQuoteItems, type QuoteMessageKind } from '@/lib/services/quoteLin
 import { QuoteClientLink } from './QuoteClientLink';
 import { DateHoldAnswers } from '@/app/components/dashboard/DateHoldAnswers';
 import { clockRange } from '@/lib/clock';
+import { quoteTaxText, quoteTaxCountry } from '@/lib/quoteTax';
+import { cachedBandCountry } from '@/lib/services/pricing';
 
 interface QuoteDetailModalProps {
   quote: Quote;
@@ -150,6 +152,8 @@ export const QuoteDetailModal: React.FC<QuoteDetailModalProps> = ({
         }));
 
   const vatRate = quote.vatExempt || quote.reverseCharge ? 0 : quote.vatRate || 0;
+  // The band's own word for it: Sales tax in the US, VAT elsewhere, no row without tax (quoteTax.ts).
+  const taxLabel = quoteTaxText(t, { ...quote, vatRate }, quoteTaxCountry(cachedBandCountry(quote.bandId || selectedBand?.id), quote.currency));
   // 0% or "no deposit" means no deposit (not the 30% it used to fall back to).
   const dp = quoteDepositPercent(quote);
   const depositAmount = calculateDepositAmount(displayTotal, dp);
@@ -308,7 +312,7 @@ export const QuoteDetailModal: React.FC<QuoteDetailModalProps> = ({
                 {itemRows.length > 0 && <hr className="border-0 h-px bg-border" />}
                 <KeyValueRow label={t('Subtotal')} value={money(hasMath ? totals.subtotal : displayTotal)} />
                 {hasMath && totals.discount > 0 && <KeyValueRow label={t('Discount')} value={`−${money(totals.discount)}`} />}
-                {hasMath && <KeyValueRow label={t('VAT {rate}%', { rate: vatRate })} value={money(totals.vat)} />}
+                {hasMath && taxLabel && <KeyValueRow label={taxLabel} value={money(totals.vat)} />}
                 <KeyValueRow label={t('Total')} value={money(displayTotal)} strong />
               </Card>
             </section>

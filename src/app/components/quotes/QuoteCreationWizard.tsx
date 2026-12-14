@@ -3382,7 +3382,7 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = ({
     ];
     // The same tax line the client gets in the PDF (quoteTax.ts): "Sales tax
     // (exempt)" for a US band, none at all when there is nothing to say.
-    const vatLabel = quoteTaxLabel(docLang, { vatExempt, reverseCharge, vatRate }, pricingSettings.country);
+    const vatLabel = quoteTaxLabel(docLang, { vatExempt, reverseCharge, vatRate, currency: quoteCurrency }, pricingSettings.country);
 
     const clientCard = (
       <ComposerCard n={1} title={t('Client & event')} done={doneClient}>

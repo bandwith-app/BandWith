@@ -33,7 +33,8 @@ import {
   uploadQuotePdfForSharing,
 } from '@/lib/services/quotePdf';
 import { parseLocalDate } from '@/lib/dates';
-import { DEFAULT_VAT_RATE, formatQuoteMoney } from '@/lib/services/quoteMath';
+import { formatQuoteMoney } from '@/lib/services/quoteMath';
+import { shareTotalLine } from './QuoteShareModal.parts';
 import { currencySymbol } from '@/lib/currency';
 import { isUuid, sendQuote } from '@/lib/services/quotes';
 import { shareFile, openFile, openExternal } from '@/lib/nativeFiles';
@@ -617,9 +618,7 @@ export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
       tr('• Event Date: {date}', { date: eventDateStr }),
       tr('• Location: {place}', { place: venueLocation || tr('TBD', { context: 'doc' }) }),
       tr('• Lineup: {count} Musicians', { count: quote.musicianCount || (quote.musicians || []).length || 1 }),
-      quote.vatExempt
-        ? tr('• Total Proposal: {amount} (VAT Exempt)', { amount })
-        : tr('• Total Proposal: {amount} (incl. {rate}% VAT)', { amount, rate: quote.reverseCharge ? 0 : quote.vatRate ?? settings.default_vat_rate ?? DEFAULT_VAT_RATE }),
+      shareTotalLine(tr, quote, settings, amount),
       snap.deposit
         ? tr('• Booking Deposit ({percent}%): {amount}', {
             percent: snap.deposit.percent,

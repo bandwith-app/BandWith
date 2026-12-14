@@ -261,7 +261,7 @@ const renderQuoteSheets = (params: SingleQuotePageParams): Sheet[] => {
   const depositAmount = optionOverride ? optionOverride.depositAmount : calculateDepositAmount(total, depositPct);
   const hasDeposit = quote.depositRequired !== false && depositPct > 0 && depositAmount > 0;
   // A US band says "Sales tax"; everyone else keeps VAT / IVA (quoteTax.ts).
-  const taxLabel = quoteTaxLabel(lang, { vatExempt: quote.vatExempt, reverseCharge: quote.reverseCharge, vatRate }, settings.country);
+  const taxLabel = quoteTaxLabel(lang, { vatExempt: quote.vatExempt, reverseCharge: quote.reverseCharge, vatRate, currency: quote.currency }, settings.country);
 
   const issued = docDay(quote.createdAt) ?? new Date();
   const validityDays = quote.validityDays || settings.default_validity_days || 30;
@@ -900,7 +900,7 @@ const renderProposalSummaryPage = (params: ProposalSummaryPageParams): Sheet => 
     options.map((o) => formatMoney(o.netSubtotal, sym)),
     { rowH: 46, labelBold: true }
   );
-  const compTaxLabel = quoteTaxLabel(lang, { vatExempt: quote.vatExempt, reverseCharge: quote.reverseCharge, vatRate }, settings.country);
+  const compTaxLabel = quoteTaxLabel(lang, { vatExempt: quote.vatExempt, reverseCharge: quote.reverseCharge, vatRate, currency: quote.currency }, settings.country);
   if (compTaxLabel) {
     drawCompRow(
       compTaxLabel,

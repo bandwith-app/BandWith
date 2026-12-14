@@ -1,0 +1,106 @@
+/**
+ * 12-14 store capture: a New York band's quote read "VAT 0%" in the app (the
+ * quote's page and the event's line items), while its PDF and client page
+ * said "Sales tax (exempt)". The app's rows now ask quoteTax.ts like the
+ * documents do: a US band never reads "VAT", and elsewhere a quote with no
+ * tax has no tax row.
+ */
+import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
+import { render, cleanup, screen } from '@testing-library/react';
+
+const band = { id: 'b1', name: 'Velvet Static' };
+// The band's pricing as BandContext's load left it (admins only): its country.
+const setCountry = (country: string | null) =>
+  localStorage.setItem('bandwith_pricing_settings_b1', JSON.stringify(country ? { country } : {}));
+vi.mock('@/lib/supabase', () => {
+  const chain: any = new Proxy(function () {}, {
+    get: (_t, prop) => (prop === 'then' ? (res: (v: unknown) => void) => res({ data: null, error: null }) : chain),
+    apply: () => chain,
+  });
+  return { supabase: new Proxy({}, { get: () => () => chain }), getSafeUser: vi.fn() };
+});
+vi.mock('@/lib/BandContext', () => ({
+  useBand: () => ({ selectedBand: band, bands: [band] }),
+  useOptionalBand: () => null,
+}));
+vi.mock('@/app/components/quotes/QuoteShareModal', () => ({ QuoteShareModal: () => null }));
+vi.mock('@/app/components/ui/WeatherWidget', () => ({ WeatherWidget: () => null }));
+vi.mock('@/app/components/quotes/QuoteClientLink', () => ({ QuoteClientLink: () => null }));
+vi.mock('@/app/components/dashboard/DateHoldAnswers', () => ({ DateHoldAnswers: () => null }));
+
+globalThis.ResizeObserver = class {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+} as unknown as typeof ResizeObserver;
+
+import { QuoteLineItems } from '@/app/components/event/QuoteSections';
+import { QuoteDetailModal } from '../QuoteDetailModal';
+import { shareTotalLine } from '../QuoteShareModal.parts';
+import { translate } from '@/lib/i18n';
+
+const quote = (over: Record<string, unknown> = {}): any => ({
+  id: 'q1',
+  bandId: 'b1',
+  quoteNumber: 'Q-2026-014',
+  status: 'SENT',
+  eventTitle: 'Hudson Valley Wedding',
+  eventType: 'wedding',
+  eventDate: '2026-12-19',
+  currency: 'USD',
+  subtotal: 3200,
+  lineItems: [{ id: 'li1', description: 'Band fee', quantity: 1, unitPrice: 3200 }],
+  discount: 0,
+  vatRate: 0,
+  vatExempt: false,
+  reverseCharge: false,
+  depositPercent: 0,
+  ...over,
+});
+
+beforeEach(() => setCountry('US'));
+afterEach(() => {
+  cleanup();
+  localStorage.clear();
+});
+
+describe('quote tax rows in the app', () => {
+  it("the event's line items: a US band reads Sales tax, never VAT 0%", () => {
+    render(<QuoteLineItems quote={quote()} fallbackTotal={0} />);
+    expect(document.body.textContent).not.toMatch(/VAT/);
+    expect(screen.getByText('Sales tax (exempt)')).toBeTruthy();
+  });
+
+  it("the event's line items: a dollar quote of a band with no country set is a US one", () => {
+    setCountry(null);
+    render(<QuoteLineItems quote={quote({ vatRate: 8.875 })} fallbackTotal={0} />);
+    expect(document.body.textContent).not.toMatch(/VAT/);
+    expect(screen.getByText('Sales tax 8.875%')).toBeTruthy();
+  });
+
+  it("the event's line items: a euro quote with no tax has no tax row, with VAT it keeps it", () => {
+    setCountry('IT');
+    render(<QuoteLineItems quote={quote({ currency: 'EUR' })} fallbackTotal={0} />);
+    expect(document.body.textContent).not.toMatch(/VAT|tax/i);
+    cleanup();
+    render(<QuoteLineItems quote={quote({ currency: 'EUR', vatRate: 22 })} fallbackTotal={0} />);
+    expect(screen.getByText('VAT 22%')).toBeTruthy();
+  });
+
+  it("the quote's page: a US band reads Sales tax, never VAT 0%", () => {
+    render(<QuoteDetailModal quote={quote()} onClose={vi.fn()} />);
+    expect(document.body.textContent).not.toMatch(/VAT/);
+    expect(screen.getByText('Sales tax (exempt)')).toBeTruthy();
+  });
+
+  it('the message to the client: no VAT for a US band, no "incl. 0% VAT" anywhere', () => {
+    const tr = (s: string, vars?: Record<string, string | number>) => translate('en', s, vars);
+    expect(shareTotalLine(tr, quote(), { country: 'US' }, '$3,200')).toBe('• Total Proposal: $3,200');
+    expect(shareTotalLine(tr, quote({ vatRate: 8.875 }), { country: 'US' }, '$3,483')).toBe('• Total Proposal: $3,483 (incl. 8.875% sales tax)');
+    expect(shareTotalLine(tr, quote({ currency: 'EUR' }), { country: 'IT' }, '€3.200')).toBe('• Total Proposal: €3.200');
+    expect(shareTotalLine(tr, quote({ currency: 'EUR', vatRate: 22 }), { country: 'IT' }, '€3.904')).toBe('• Total Proposal: €3.904 (incl. 22% VAT)');
+    expect(shareTotalLine(tr, quote({ currency: 'EUR', vatExempt: true }), { country: 'IT' }, '€3.200')).toBe('• Total Proposal: €3.200 (VAT Exempt)');
+    // A reverse charge is a statement the client must see, in the message as on the PDF.
+    expect(shareTotalLine(tr, quote({ currency: 'EUR', reverseCharge: true, vatRate: 22 }), { country: 'IT' }, '€3.200')).toBe('• Total Proposal: €3.200 (VAT reverse charge)');
+  });
+});

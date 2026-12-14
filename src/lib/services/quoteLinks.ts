@@ -241,7 +241,9 @@ export function buildClientQuoteSnapshot(quote: Partial<Quote>, lang: Locale, de
     ...snapshotIn(quote, lang, defaults),
     // The country only changes the tax wording ("Sales tax" in the US): kept
     // out of the key, so the new wording is not a new version for the client.
-    contentKey: contentHash(JSON.stringify(snapshotIn(quote, 'en', { ...defaults, country: undefined }))),
+    // The dollar fallback for the tax wording (12-14) stays out of it too: the key reads the
+    // tax terms as before, so a published dollar quote keeps its version (Codex on #582).
+    contentKey: contentHash(JSON.stringify(snapshotIn(quote, 'en', { ...defaults, country: undefined }, true))),
     // Round 6: the client it was built for, outside contentKey (a name fixed
     // is not a new version). Checked by the server, never stored.
     client: { name: String(quote.clientName || '').trim(), email: String(quote.clientEmail || '').trim() },
@@ -251,7 +253,7 @@ export function buildClientQuoteSnapshot(quote: Partial<Quote>, lang: Locale, de
   };
 }
 
-function snapshotIn(quote: Partial<Quote>, lang: Locale, defaults: SnapshotDefaults): ClientQuoteSnapshot {
+function snapshotIn(quote: Partial<Quote>, lang: Locale, defaults: SnapshotDefaults, forKey = false): ClientQuoteSnapshot {
   const tr = (s: string, vars?: TranslateVars) => translate(lang, s, vars);
   const currency = (quote.currency || 'EUR').toUpperCase();
   const sym = currencySymbol(currency);
@@ -326,7 +328,7 @@ function snapshotIn(quote: Partial<Quote>, lang: Locale, defaults: SnapshotDefau
         ? tr('Package Discount Applied ({amount})', { amount: discountPct > 0 ? `${discountPct}%` : money(totals.discount) })
         : null,
     net: totals.net,
-    vatLabel: quoteTaxLabel(lang, { vatExempt: quote.vatExempt, reverseCharge: quote.reverseCharge, vatRate }, defaults.country),
+    vatLabel: quoteTaxLabel(lang, { vatExempt: quote.vatExempt, reverseCharge: quote.reverseCharge, vatRate, currency: forKey ? null : quote.currency }, defaults.country),
     vat: totals.vat,
     total: totals.total,
     totalLabel: money(totals.total),
