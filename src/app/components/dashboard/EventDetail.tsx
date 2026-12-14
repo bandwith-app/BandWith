@@ -777,6 +777,18 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   const jumpLockRef = React.useRef<{ key: JumpKey; target: number; gap: number } | null>(null);
   const jumpRestTimer = React.useRef<number | undefined>(undefined);
   useEffect(() => () => window.clearTimeout(jumpRestTimer.current), []);
+  const handleScrollRef = React.useRef<() => void>(() => {});
+  // Checks the lock once the page has rested 250 ms (armed by the tap and by every scroll on its way).
+  const armJumpRest = React.useCallback((scroller: HTMLElement) => {
+    const lock = jumpLockRef.current;
+    window.clearTimeout(jumpRestTimer.current);
+    jumpRestTimer.current = window.setTimeout(() => {
+      if (!lock || jumpLockRef.current !== lock) return;
+      if (Math.abs(scroller.scrollTop - lock.target) <= 2) return;
+      jumpLockRef.current = null;
+      handleScrollRef.current();
+    }, 250);
+  }, []);
   const handleScroll = React.useCallback(() => {
     const bottom = heroRef.current?.getBoundingClientRect().bottom ?? 0;
     const barHeight = scrimRef.current?.offsetHeight || 24;
@@ -791,13 +803,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
         if (stillThere && gap <= lock.gap + 2) {
           lock.gap = Math.min(lock.gap, gap);
           setJumpAt(lock.key);
-          window.clearTimeout(jumpRestTimer.current);
-          jumpRestTimer.current = window.setTimeout(() => {
-            if (jumpLockRef.current !== lock) return;
-            if (Math.abs(scroller.scrollTop - lock.target) <= 2) return;
-            jumpLockRef.current = null;
-            scroller.dispatchEvent(new Event('scroll'));
-          }, 250);
+          armJumpRest(scroller);
           return;
         }
         jumpLockRef.current = null;
@@ -823,7 +829,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
       }
       setJumpAt(at);
     }
-  }, []);
+  }, [armJumpRest]);
+  handleScrollRef.current = handleScroll;
   // A locked chip whose section went away (role or event change): follow the page now.
   useEffect(() => {
     const lock = jumpLockRef.current;
@@ -847,6 +854,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     jumpLockRef.current = { key, target, gap: Math.abs(scroller.scrollTop - target) };
     setJumpAt(key);
     scroller.scrollTo?.({ top: Math.max(0, top), behavior });
+    // A jump cancelled before its first scroll event can't hold the chip either.
+    armJumpRest(scroller);
   };
   useEffect(() => {
     if (!heroUnderBar) return;
