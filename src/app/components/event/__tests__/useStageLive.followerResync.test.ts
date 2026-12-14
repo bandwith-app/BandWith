@@ -226,9 +226,12 @@ describe('useStageLive v2: Follow again, the edge cases', () => {
   it('a phone with an older setlist (Bluetooth "outdated") is not moved by the playhead it hears', () => {
     bleStub.status = 'outdated';
     try {
-      const leader = phone(true);
       const member = phone(false);
-      act(() => leader.result.current.playhead.set(startPlayhead({ from: 'x', songId: 'row-1', bpm: 100, startAt: Date.now() })));
+      // The playhead alone, from the live channel: since 12-14 a leader's Play also sends its song as a
+      // state, which moves an outdated phone like any leader's step; the playhead by itself must not.
+      const stage = phones.find((p) => p.handlers.some((h) => h.type === 'presence'))!;
+      act(() => bus.send('leader-phone', stage.topic, PLAYHEAD_EVENT, startPlayhead({ from: 'leader-phone', songId: 'row-1', bpm: 100, startAt: Date.now() })));
+      expect(member.result.current.playhead.state).toMatchObject({ on: true, songId: 'row-1' });
       act(() => member.result.current.setFollowing(false));
       act(() => member.result.current.go(1));
       act(() => member.result.current.setFollowing(true));
@@ -293,5 +296,85 @@ describe('useStageLive v2: Follow again, the edge cases', () => {
     act(() => me.result.current.select(2));
     act(() => vi.advanceTimersByTime(8_100));
     expect(me.result.current.currentId).toBe('row-3');
+  });
+});
+
+describe('useStageLive v2: a leader that only pressed Play (follow-up 12-14)', () => {
+  it("Play sends the leader's song as a state too: a follower without the channel finds it over Bluetooth", () => {
+    const sent: unknown[] = [];
+    const publish = bleStub.publish;
+    bleStub.publish = ((state: unknown) => void sent.push(state)) as unknown as typeof bleStub.publish;
+    try {
+      const leader = phone(true);
+      const member = phone(false);
+      // A long drop: the member's internet is gone before the leader plays; nothing reaches it
+      // over Realtime any more (its channels leave the bus), only Bluetooth links them.
+      const memberKey = phones[phones.length - 1].key;
+      act(() => offline(memberKey));
+      for (const p of phones) if (p.key === memberKey) p.topic = 'dropped';
+      // The leader never moved: it opened Live on song 1 and pressed Play on song 2's row.
+      act(() => leader.result.current.playhead.set(startPlayhead({ from: 'x', songId: 'row-2', bpm: 100, startAt: Date.now() })));
+      expect(sent).toContainEqual(expect.objectContaining({ songId: 'row-2' }));
+      expect(member.result.current.currentId).toBe('row-1');
+      // On its own it went to song 3, and stays there past any return-from-peek timer.
+      act(() => member.result.current.go(2));
+      act(() => vi.advanceTimersByTime(12_000));
+      expect(member.result.current.currentId).toBe('row-3');
+      // Bluetooth still links them: the leader's state arrives, signed, as on the device.
+      const ble = bleOpts[bleOpts.length - 1] as unknown as { onState: (s: unknown, signed?: boolean) => void };
+      act(() => ble.onState(sent[sent.length - 1], true));
+      act(() => member.result.current.setFollowing(true));
+      expect(member.result.current.currentId).toBe('row-2');
+    } finally {
+      bleStub.publish = publish;
+    }
+  });
+
+  it('Play, then a re-align on the same song: one state, not one per call (Codex on #586)', () => {
+    const sent: unknown[] = [];
+    const publish = bleStub.publish;
+    bleStub.publish = ((state: unknown) => void sent.push(state)) as unknown as typeof bleStub.publish;
+    try {
+      const leader = phone(true);
+      act(() => leader.result.current.playhead.set(startPlayhead({ from: 'x', songId: 'row-2', bpm: 100, startAt: Date.now() })));
+      act(() => leader.result.current.playhead.set(startPlayhead({ from: 'x', songId: 'row-2', bpm: 100, startAt: Date.now() + 500 })));
+      act(() => leader.result.current.playhead.set(startPlayhead({ from: 'x', songId: 'row-2', bpm: 104, startAt: Date.now() + 900 })));
+      expect(sent.filter((x) => (x as { songId?: string }).songId === 'row-2')).toHaveLength(1);
+    } finally {
+      bleStub.publish = publish;
+    }
+  });
+
+  it('Play again on the same song does not send another state', () => {
+    const sent: unknown[] = [];
+    const publish = bleStub.publish;
+    bleStub.publish = ((state: unknown) => void sent.push(state)) as unknown as typeof bleStub.publish;
+    try {
+      const leader = phone(true);
+      act(() => leader.result.current.select(1));
+      const before = sent.length;
+      act(() => leader.result.current.playhead.set(startPlayhead({ from: 'x', songId: 'row-2', bpm: 100, startAt: Date.now() })));
+      expect(sent.length).toBe(before);
+    } finally {
+      bleStub.publish = publish;
+    }
+  });
+
+  it("Play on the song another leader already sent: no new state, the lead does not change hands (review on #586)", () => {
+    // The hook takes Bluetooth's publish when it renders: record from the start.
+    const sent: unknown[] = [];
+    const publish = bleStub.publish;
+    bleStub.publish = ((state: unknown) => void sent.push(state)) as unknown as typeof bleStub.publish;
+    try {
+      const a = phone(true);
+      const b = phone(true);
+      act(() => b.result.current.select(2));
+      expect(a.result.current.currentId).toBe('row-3');
+      const before = sent.length;
+      act(() => a.result.current.playhead.set(startPlayhead({ from: 'x', songId: 'row-3', bpm: 100, startAt: Date.now() })));
+      expect(sent.length).toBe(before);
+    } finally {
+      bleStub.publish = publish;
+    }
   });
 });
