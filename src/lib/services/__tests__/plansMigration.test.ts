@@ -48,6 +48,9 @@ const withoutTrialStart = (path: string, body: string) =>
             // 241: the writer, the sync and the reconcile job, each the whole function only.
             : path.endsWith('/241_billing_period_end_backstop.sql')
               ? body.replace(BILLING_APPLY, '').replace(BANDLEADER_SYNC, '').replace(BILLING_RECONCILE, '')
+              // 243: the writer again (store events), the whole function only.
+              : path.endsWith('/243_billing_store_events.sql')
+                ? body.replace(BILLING_APPLY, '')
       : body;
 
 describe('160 paid plans', () => {
@@ -116,6 +119,15 @@ describe('160 paid plans', () => {
     for (const sig of ['bw_billing_apply\\(text, jsonb, boolean\\)', 'bw_bandleader_sync\\(uuid\\)', 'bw_billing_reconcile\\(\\)', 'bw_band_effective_plan\\(uuid, timestamptz\\)']) {
       expect(body).toMatch(new RegExp(`REVOKE ALL ON FUNCTION public\\.${sig} FROM PUBLIC, anon, authenticated;`));
     }
+    expect(body).not.toMatch(/GRANT EXECUTE/);
+  });
+
+  it('the store events in 243 (review 12-13): the writer only, service role only', () => {
+    const path = Object.keys(ALL).find((k) => k.endsWith('/243_billing_store_events.sql'))!;
+    const body = noComments(ALL[path]);
+    expect(body).toMatch(BILLING_APPLY);
+    expect(body.replace(BILLING_APPLY, '')).not.toMatch(/INSERT\s+INTO|UPDATE\s+\w+\s+SET/i);
+    expect(body).toMatch(/REVOKE ALL ON FUNCTION public\.bw_billing_apply\(text, jsonb, boolean\) FROM PUBLIC, anon, authenticated;/);
     expect(body).not.toMatch(/GRANT EXECUTE/);
   });
 

@@ -30,6 +30,10 @@ export interface BillingEvent {
   status?: BillingStatus;
   period_end?: string | null;
   cancel_at?: string | null;
+  /** RevenueCat (243, F8/F9): a cancellation or a scheduled pause: the account keeps its status, only its end is set. */
+  keep_status?: boolean;
+  /** RevenueCat TRANSFER (243, F3): the app users it moved from, to find the account it was. */
+  transfer_from?: string[];
 }
 
 type Obj = Record<string, unknown>;
@@ -170,27 +174,36 @@ export function revenueCatEvent(body: unknown, products: Record<string, Product>
   const live: BillingStatus = e.period_type === "TRIAL" ? "trialing" : "active";
   let status: BillingStatus | null = null;
   let cancel_at: string | null = null;
+  let keep = false;
   let sku = storeSku(str(e.product_id));
   switch (type) {
     case "INITIAL_PURCHASE":
     case "RENEWAL":
     case "UNCANCELLATION":
     case "SUBSCRIPTION_EXTENDED":
+    // 243 (F19): a refund undone (App Store) brings access back.
+    case "REFUND_REVERSED":
       status = live;
       break;
     case "CANCELLATION":
       // Auto-renew off: Pro to the end of the period. A refund ends it now.
+      // 243 (F9): the account keeps its status (a billing error stays past due,
+      // an ended subscription stays ended); only its end is set.
       if (e.cancel_reason === "CUSTOMER_SUPPORT") status = "ended";
       else {
         status = live;
         cancel_at = expires;
+        keep = true;
       }
       break;
     case "BILLING_ISSUE":
       status = "past_due";
       break;
     case "SUBSCRIPTION_PAUSED":
-      status = "paused";
+      // 243 (F8): the pause is scheduled; access lasts until its EXPIRATION.
+      status = live;
+      cancel_at = expires;
+      keep = true;
       break;
     case "EXPIRATION":
       status = "ended";
@@ -222,6 +235,7 @@ export function revenueCatEvent(body: unknown, products: Record<string, Product>
       status,
       period_end: expires,
       cancel_at,
+      ...(keep ? { keep_status: true } : {}),
     },
   };
 }
@@ -238,6 +252,8 @@ export interface RcTransfer {
   event_id: string;
   occurred_at: string;
   to: string[];
+  /** 243 (F3): who it moved from, as RevenueCat names them. */
+  from: string[];
 }
 
 export function revenueCatTransfer(body: unknown): RcTransfer | null {
@@ -248,7 +264,8 @@ export function revenueCatTransfer(body: unknown): RcTransfer | null {
   const occurred_at = iso(e.event_timestamp_ms);
   if (!provider || !event_id || !occurred_at) return null;
   const to = Array.isArray(e.transferred_to) ? e.transferred_to.map(uuid).filter((u): u is string => !!u) : [];
-  return { provider, sandbox: e.environment === "SANDBOX", event_id, occurred_at, to: [...new Set(to)] };
+  const from = Array.isArray(e.transferred_from) ? e.transferred_from.map((v) => str(v)).filter((v): v is string => !!v) : [];
+  return { provider, sandbox: e.environment === "SANDBOX", event_id, occurred_at, to: [...new Set(to)], from: [...new Set(from)] };
 }
 
 /** A customer's subscription, as RevenueCat's REST API v2 lists it (the fields used here). */
@@ -327,6 +344,9 @@ export async function transferEvents(
             status,
             period_end,
             cancel_at: status !== "ended" && s.auto_renewal_status === "will_not_renew" ? period_end : null,
+            // 243 (F3): the id above is RevenueCat's latest transaction, not the original
+            // the webhooks key by: the database finds the account by who it moved from.
+            transfer_from: t.from,
           },
         });
       }

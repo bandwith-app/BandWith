@@ -105,11 +105,20 @@ describe('RevenueCat events', () => {
   it('the lifecycle: trial, auto-renew off, refund, billing issue, expiration', () => {
     const st = (e: Record<string, unknown>) => revenueCatEvent(rc(e))?.event;
     expect(st({ period_type: 'TRIAL' })?.status).toBe('trialing');
-    expect(st({ type: 'CANCELLATION' })).toMatchObject({ status: 'active', cancel_at: '2027-01-06T12:00:00.000Z' });
+    // 243 (F9): a cancellation never changes the account's status (keep_status): it only sets the end.
+    expect(st({ type: 'CANCELLATION' })).toMatchObject({ status: 'active', cancel_at: '2027-01-06T12:00:00.000Z', keep_status: true });
+    expect(st({ type: 'CANCELLATION', cancel_reason: 'BILLING_ERROR' })).toMatchObject({ cancel_at: '2027-01-06T12:00:00.000Z', keep_status: true });
     expect(st({ type: 'CANCELLATION', cancel_reason: 'CUSTOMER_SUPPORT' })?.status).toBe('ended');
     expect(st({ type: 'BILLING_ISSUE' })?.status).toBe('past_due');
     expect(st({ type: 'EXPIRATION' })?.status).toBe('ended');
     expect(st({ type: 'TEST' })?.kind).toBe('record');
+    expect(st({})).not.toHaveProperty('keep_status');
+  });
+  it('a scheduled pause keeps access to its date; a reversed refund brings it back (243, F8 + F19)', () => {
+    const st = (e: Record<string, unknown>) => revenueCatEvent(rc(e))?.event;
+    expect(st({ type: 'SUBSCRIPTION_PAUSED', store: 'PLAY_STORE' })).toMatchObject({ kind: 'subscription', status: 'active', cancel_at: '2027-01-06T12:00:00.000Z', keep_status: true });
+    expect(st({ type: 'REFUND_REVERSED' })).toMatchObject({ kind: 'subscription', status: 'active', cancel_at: null });
+    expect(st({ type: 'REFUND_REVERSED' })).not.toHaveProperty('keep_status');
   });
   it('Play is google, production is not sandbox; Paddle through RevenueCat is ignored', () => {
     const g = revenueCatEvent(rc({ store: 'PLAY_STORE', environment: 'PRODUCTION' }));

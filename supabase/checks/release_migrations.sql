@@ -75,6 +75,8 @@
 -- 241 (payments review 12-13, R7 + F7 + F10 + R6: an end always ends; a line of its
 -- bw_billing_apply, which keeps 240's, and its new bw_billing_reconcile with the daily job;
 -- billing: the owner's OK before it goes in),
+-- 243 (payments review 12-13, F3 + F4 + F13 + F8/F9: store events as the stores mean them;
+-- a line of its bw_billing_apply, which keeps 240's and 241's; billing: the owner's OK),
 -- 172 (live before this release), 173 and 170
 -- (one version only, 170 frozen on main: their tables), 177 (no function: a bucket flag), 171 (its
 -- final trigger, read with pg_get_triggerdef).
@@ -233,6 +235,7 @@ marker(m, f, txt) AS (VALUES
   ('235', 'bw_live_pack_mark_stale', 'AND coalesce(e.event_date, e.date) >= current_date - 1'),
   ('235', 'bw_trg_live_pack_stale_song', 'WHERE o -> k IS DISTINCT FROM n -> k'),
   ('241', 'bw_billing_apply', 'OR (a.last_event_at = v_at AND a.status = ''ended'' AND v_status <> ''ended'')) THEN'),
+  ('243', 'bw_billing_apply', 'AND (o.payer_user_id::text = ANY (COALESCE(v_from, ''{}'')) OR o.provider_customer_id = ANY (COALESCE(v_from, ''{}'')))'),
   ('241', 'bw_band_effective_plan', 'WHEN public.bw_billing_account_over(a.cancel_at, a.current_period_end, g.days, p_at) THEN ''free''')
 ),
 -- Where each proof comes from: the PR that owns the migration
@@ -293,7 +296,8 @@ source(m, pr) AS (VALUES
   ('232', '#562'),
   ('233', '#564'),
   ('235', '#572'),
-  ('241', '#567')
+  ('241', '#567'),
+  ('243', '#568')
 ),
 marked(m, ok, fns) AS (
   SELECT k.m,
@@ -555,7 +559,10 @@ FROM (VALUES
   -- 241 (payments R7 + F7 + F10 + R6): the period-end backstop and its daily job.
   ('241', EXISTS (SELECT 1 FROM fn WHERE n = 'bw_billing_reconcile')
           AND EXISTS (SELECT 1 FROM fn WHERE n = 'bw_billing_account_over'),
-          'functions bw_billing_reconcile, bw_billing_account_over')
+          'functions bw_billing_reconcile, bw_billing_account_over'),
+  -- 243 (payments F3 + F4 + F13 + F8/F9): no new function; bw_billing_apply reads a TRANSFER's transfer_from.
+  ('243', EXISTS (SELECT 1 FROM body WHERE n = 'bw_billing_apply' AND strpos(src, 'transfer_from') > 0),
+          'bw_billing_apply reads transfer_from')
 ) AS v(m, applied, proof)
 LEFT JOIN marked mk ON mk.m = v.m
 LEFT JOIN source src ON src.m = v.m
