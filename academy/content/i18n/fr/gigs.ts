@@ -681,6 +681,7 @@ const gigs: AreaText = {
             "Une barre affiche **Modifications non enregistrées**. Touche **Enregistrer**, ou **Annuler** pour revenir en arrière.",
           ],
         },
+        { type: "shot", id: "gig-setlist-preview", caption: "La section SETLIST d'un concert : un aperçu en lecture seule des premiers morceaux, avec MODIFIER pour les admins." },
         { type: "p", text: "L’enregistrement envoie au line-up une seule notification qui dit ce qui a changé, par exemple « 2 morceaux déplacés, 1 ajouté ». Quitter le concert avec des modifications non enregistrées demande **Enregistrer les modifications de la setlist ?**." },
         {
           type: "list",

@@ -899,6 +899,7 @@ const business: AreaText = {
             "Ou toque em **MARCAR TODOS COMO PAGOS**. Isso registra o pagamento dos músicos que têm algo a receber: os que confirmaram, têm um cachê acima de zero e ainda não foram pagos. Quem não confirmou fica como está. O botão fica oculto enquanto as partes estão bloqueadas.",
           ],
         },
+        { type: "shot", id: "payouts-fee-sheet", caption: "A folha Cachê e pagamentos: o cachê da banda, os pagamentos pendentes e Pagar para cada músico a quem ainda se deve." },
         { type: "p", text: "As estatísticas têm a mesma lista com **MARCAR TODOS COMO PAGOS** por show; veja [[analytics]]. Um músico que você pagou sai da lista na hora; na tela Início, **1 pagamento não confirmado** fica em Sua vez até ele confirmar." },
         {
           type: "roles",

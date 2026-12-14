@@ -681,6 +681,7 @@ const gigs: AreaText = {
             "Una barra mostra **Modifiche non salvate**. Tocca **Salva**, oppure **Annulla** per tornare indietro.",
           ],
         },
+        { type: "shot", id: "gig-setlist-preview", caption: "La sezione SCALETTA di un gig: un'anteprima in sola lettura dei primi brani, con MODIFICA per gli admin." },
         { type: "p", text: "Salvando, la formazione riceve un’unica notifica che dice cosa è cambiato, per esempio “2 brani spostati, 1 aggiunto”. Se lasci il gig con modifiche non salvate, l’app chiede **Salvare le modifiche alla scaletta?**." },
         {
           type: "list",

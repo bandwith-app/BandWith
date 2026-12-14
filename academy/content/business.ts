@@ -907,6 +907,7 @@ const business: AreaModule = {
             'Or tap **MARK ALL AS PAID**. It records the payment for the musicians who are owed: those who confirmed, have a fee above zero and are not paid yet. Musicians who have not confirmed stay as they are. The button is hidden while the shares are locked.',
           ],
         },
+        { type: 'shot', id: 'payouts-fee-sheet', caption: 'The Fee & payouts sheet: the band fee, the payouts due and a Pay button for each musician still owed.' },
         { type: 'p', text: 'Analytics has the same list with **MARK ALL AS PAID** per gig, see [[analytics]]. A musician you paid leaves the list at once; on Home, **1 payout not confirmed** stays under Your turn until they confirm.' },
         {
           type: 'roles',
@@ -1391,6 +1392,12 @@ const business: AreaModule = {
   ],
 
   shots: [
+    {
+      id: 'payouts-fee-sheet',
+      how: 'Open the web demo with the client of Hudson Valley Wedding marked as paid in full (capture.mjs sets it). Tap **Calendar**, then **Hudson Valley Wedding**, then **FEE & PAYOUTS** (on tablet, the **MONEY** tab): the band fee, **PAYOUTS DUE** and **Pay** on each musician still owed.',
+      role: 'admin',
+      viewport: 'phone',
+    },
     {
       id: 'quote-wizard-review',
       how: 'Home > tap + (Create) in the bottom bar > New quote > type "Rachel Kim" in Client name > Next > pick a date > Next. Capture step 3 (REVIEW & CONFIRM) with the Billing drawer open.',

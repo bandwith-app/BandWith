@@ -899,6 +899,7 @@ const business: AreaText = {
             "Oder tippe auf **ALLE ALS BEZAHLT MARKIEREN**. Das hält die Zahlung für die Musiker fest, denen etwas zusteht: die zugesagt haben, eine Gage über null haben und noch nicht bezahlt sind. Wer nicht zugesagt hat, bleibt, wie er ist. Der Button ist ausgeblendet, solange die Anteile gesperrt sind.",
           ],
         },
+        { type: "shot", id: "payouts-fee-sheet", caption: "Das Blatt Gage & Auszahlungen: die Band-Gage, die offenen Auszahlungen und Bezahlen für jeden Musiker, der noch Geld bekommt." },
         { type: "p", text: "Die Statistiken haben dieselbe Liste mit **ALLE ALS BEZAHLT MARKIEREN** pro Gig, siehe [[analytics]]. Ein Musiker, den du bezahlt hast, verschwindet sofort aus der Liste; auf Start bleibt **1 Gage nicht bestätigt** unter Du bist dran, bis er bestätigt." },
         {
           type: "roles",

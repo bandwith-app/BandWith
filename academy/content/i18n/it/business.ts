@@ -899,6 +899,7 @@ const business: AreaText = {
             "Oppure tocca **SEGNA TUTTI COME PAGATI**. Registra il pagamento per i musicisti che devono essere pagati: quelli che hanno confermato, hanno un compenso sopra zero e non sono ancora pagati. Chi non ha confermato resta com’è. Il pulsante è nascosto finché le quote sono bloccate.",
           ],
         },
+        { type: "shot", id: "payouts-fee-sheet", caption: "Il foglio Compensi e pagamenti: il compenso della band, i pagamenti da fare e Paga per ogni musicista ancora da pagare." },
         { type: "p", text: "Le statistiche hanno lo stesso elenco con **SEGNA TUTTI COME PAGATI** per ogni gig, vedi [[analytics]]. Un musicista che hai pagato esce subito dall’elenco; nella Home, **1 compenso non confermato** resta in Tocca a te finché non conferma." },
         {
           type: "roles",

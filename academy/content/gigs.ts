@@ -690,6 +690,7 @@ const gigs: AreaModule = {
             'A bar shows **Unsaved changes**. Tap **Save**, or **Cancel** to undo.',
           ],
         },
+        { type: 'shot', id: 'gig-setlist-preview', caption: 'The SETLIST section of a gig: a read-only preview of the first songs, with EDIT for admins.' },
         { type: 'p', text: 'Saving sends the lineup one notification that says what changed, such as "2 songs moved, 1 added". Leaving the gig with unsaved changes asks **Save the setlist changes?**.' },
         {
           type: 'list',
@@ -1748,6 +1749,12 @@ const gigs: AreaModule = {
   ],
 
   shots: [
+    {
+      id: 'gig-setlist-preview',
+      how: 'Open the web demo. Tap **Calendar**, then **Hudson Valley Wedding**, and scroll to **SETLIST**: the read-only preview with **EDIT**.',
+      role: 'admin',
+      viewport: 'phone',
+    },
     {
       id: 'calendar-month',
       how: 'Open the web demo. Tap **Calendar** in the bottom bar. Leave the filter on **ALL** and scroll so the type filters, the month grid, the legend and the first upcoming card (Rooftop Session) are in view.',
