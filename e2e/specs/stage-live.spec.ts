@@ -1011,7 +1011,11 @@ test.describe('Stage manager mode (Regia): the admin plays, the band follows', (
     await stage.getByRole('button', { name: app.t('Stage manager: play audio here') }).click();
     const bar = stage.getByRole('region', { name: app.t('Stage manager') });
     await expect(bar).toBeVisible();
-    await expect(bar.getByText(app.t('Audio ready {ready}/{total}', { ready: 10, total: 10 }))).toBeVisible({ timeout: 20_000 });
+    // Every song of tonight's set (from the seed, not a number to keep in step).
+    const seeded = await app.readDb();
+    const setId = seeded.events.find((e) => e.title === title)?.setlist_id;
+    const inSet = seeded.setlist_songs.filter((s) => s.setlist_id === setId).length;
+    await expect(bar.getByText(app.t('Audio ready {ready}/{total}', { ready: inSet, total: inSet }))).toBeVisible({ timeout: 20_000 });
     await app.check('Stage mode, Regia on');
 
     // A member's device, opened after.
